@@ -126,6 +126,7 @@ function asksBlock(chips: readonly WordsChip[]): string {
       case "lands": lines.push(`- ${c.rule.lean === "fewer" ? "Fewer" : "More"} lands than usual: shape the curve for it.`); break;
       case "sets": lines.push(`- Only cards from ${c.rule.name} (the pool already holds only those, lands aside).`); break;
       case "avoid": break; // Already out of the pool.
+      case "pull": break; // Only preselects the deck on the sheet; the decks the player kept selected price the pool. No deck name goes into a prompt.
       case "theme": lines.push(`- ${playerText("A theme the player asked for", c.rule.text, 120)}${c.rule.type ? ` (creature type: ${c.rule.type})` : ""}`); break;
       case "style": lines.push(`- ${playerText("A style the player asked for", c.rule.text, 120)}`); break;
     }

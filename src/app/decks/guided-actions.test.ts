@@ -15,6 +15,7 @@ const h = vi.hoisted(() => ({
   introSeen: vi.fn(async (_u: string): Promise<Date | null> => null),
   introMark: vi.fn(async (_u: string) => true),
   art: vi.fn(async (_user: string, _id: string): Promise<string | null> => "https://cards.scryfall.io/art_crop/x.jpg"),
+  pullDecks: vi.fn(async (_u: string, _ids: readonly string[]): Promise<{ id: string; name: string }[]> => [{ id: "d1", name: "Elves" }]),
 }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("../../lib/auth", () => ({ requireUserId: async () => "u1" }));
@@ -36,6 +37,7 @@ vi.mock("../../lib/guided/v2/run", () => ({ liveReadCall: () => vi.fn(), READ_MO
 vi.mock("../../lib/guided/inputs", () => ({ loadCommanderArt: h.art, loadCommanderHeads: async (ids: string[]) => ids.map((id) => ({ oracleId: id, name: id, manaCost: null, typeLine: "Legendary Creature", oracleText: null })) }));
 vi.mock("../../lib/words/read", async (original) => ({ ...(await original<typeof import("../../lib/words/read")>()), readWords: h.readWords }));
 vi.mock("../../lib/rate/observe", () => ({ enforceHit: async () => h.limit }));
+vi.mock("../../lib/guided/v2/pull-decks", () => ({ loadPullDecks: h.pullDecks }));
 vi.mock("../../lib/guided/note-model", () => ({ noteCallAllowed: async () => h.noteOk }));
 
 import { hideGuidedIntroAction, markGuidedSeenAction, readCommanderReadAction, readGuidedStateAction, readWordsAction } from "./guided-actions";
@@ -100,9 +102,9 @@ describe("readCommanderReadAction", () => {
     vi.mocked(loadGuidedOffer).mockResolvedValue({ strategies: [{ key: "equipment", label: "Equipment" }] } as never);
     h.cachedRead.mockResolvedValueOnce(null);
     // A read that could not be made still carries How it works' facts: the sheet is v2 either way.
-    expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "failed", intro: { seen: false, art: "https://cards.scryfall.io/art_crop/x.jpg" } });
+    expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "failed", intro: { seen: false, art: "https://cards.scryfall.io/art_crop/x.jpg" }, pullDecks: [{ id: "d1", name: "Elves" }] });
     h.cachedRead.mockRejectedValueOnce(new Error("timeout"));
-    expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "failed" });
+    expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "failed", pullDecks: [{ id: "d1", name: "Elves" }] });
   });
 
   it("lets a read that is not cached call only past the note gate and the daily count", async () => {
@@ -125,7 +127,7 @@ describe("readCommanderReadAction", () => {
     vi.mocked(loadGuidedOffer).mockResolvedValue({ strategies: [{ key: "equipment", label: "Equipment" }] } as never);
     const read = { themes: [{ label: "Equipment", key: "equipment", cardWord: "Equipment", target: 12, why: "" }], notes: [] };
     h.cachedRead.mockResolvedValueOnce({ read, billed: null, cached: true });
-    expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "read", read, intro: { seen: false, art: "https://cards.scryfall.io/art_crop/x.jpg" } });
+    expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "read", read, intro: { seen: false, art: "https://cards.scryfall.io/art_crop/x.jpg" }, pullDecks: [{ id: "d1", name: "Elves" }] });
     // The art is the reader's own printing (Hugh, 2026-12-21), so the read names the player.
     expect(h.art).toHaveBeenCalledWith("u1", CMDR);
     expect(h.cachedRead.mock.calls.at(-1)?.[1]).toEqual([{ key: "equipment", label: "Equipment" }]);
@@ -141,7 +143,7 @@ describe("readCommanderReadAction", () => {
     h.cachedRead.mockResolvedValueOnce({ read, billed: null, cached: true });
     h.introSeen.mockRejectedValueOnce(new Error("db"));
     h.art.mockRejectedValueOnce(new Error("db"));
-    expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "read", read, intro: { seen: false, art: null } });
+    expect(await readCommanderReadAction(CMDR, null)).toEqual({ at: "read", read, intro: { seen: false, art: null }, pullDecks: [{ id: "d1", name: "Elves" }] });
   });
 });
 

@@ -1,4 +1,5 @@
 import { revalidateClaims } from "../decks/revalidate-claims";
+import { pullDeckIds } from "./pull-deck-ids";
 import { callModel } from "../model/client";
 import type { Billed } from "../model/allowance";
 import { UPGRADE_INPUT_CEILING_TOKENS, UPGRADE_MODEL } from "../precons/upgrade/constants";
@@ -54,6 +55,8 @@ export type GuidedPicks = {
   /** Guided v2 (addendum-ready-trust S1): the themes the player kept from the commander read, lead first (the lead is `strategyKey`
    *  when it has a key). Absent: the shipped single pick. */
   themes?: readonly ReadyTheme[] | null;
+  /** Guided v2: the decks selected under Take cards from your decks? (Hugh, 2026-12-22). Untrusted: kept to well-formed ids (`pullDeckIds`). */
+  pullDeckIds?: readonly string[] | null;
 };
 
 /** A deck holds 99 cards: more kept ids than that is not a deck's list. */
@@ -80,12 +83,18 @@ const CREATURE_TYPE_SET = new Set<string>(CREATURE_TYPES);
  * itself (the note call). The key binds a read to its words but does not prove the app made it: a forged one can only name
  * catalog types, as typing them would, and only skips the free-to-the-player note call.
  */
+/** A read holds at most `WORDS_CHIPS_MAX` drawn chips, and as many pull chips after them (`resolveReading`). */
+function overCap(chips: readonly unknown[]): boolean {
+  const pulls = chips.filter((c) => (c as { rule?: { kind?: unknown } } | null)?.rule?.kind === "pull").length;
+  return pulls > WORDS_CHIPS_MAX || chips.length - pulls > WORDS_CHIPS_MAX;
+}
+
 export function wordsThemeTypes(words: unknown, direction: string): string[] | null {
   if (typeof words !== "object" || words === null) return null;
   const { read, removed } = words as { read?: unknown; removed?: unknown };
   if (typeof read !== "object" || read === null || !Array.isArray(removed) || removed.length > WORDS_CHIPS_MAX || !removed.every((r) => typeof r === "string")) return null;
   const { wordsKey: key, chips } = read as { wordsKey?: unknown; chips?: unknown };
-  if (typeof key !== "string" || key !== wordsKey(direction) || !Array.isArray(chips) || chips.length > WORDS_CHIPS_MAX) return null;
+  if (typeof key !== "string" || key !== wordsKey(direction) || !Array.isArray(chips) || overCap(chips)) return null;
   const off = new Set<string>(removed);
   const themes = chips.flatMap((c: unknown) => {
     const chip = c as { id?: unknown; rule?: { kind?: unknown; type?: unknown } } | null;
@@ -240,13 +249,15 @@ export const beginV2: GuidedV2Start = async (userId, deckId, picks, words, env, 
     // The deck's commander and its partner, as the sheet's read (`readWordsAction`), so the two reads see the same thing.
     const out = await readWords(userId, words, deck.commanderIds, { allowed: await noteCallAllowed(userId, env, now), now });
     if (out.billed) console.info(`[words-read] model=${out.billed.model} in=${out.billed.usage.inputTokens} out=${out.billed.usage.outputTokens}`);
-    if (out.ok) chips = withoutRemoved(out.read.chips, picks.words);
+    // A pull chip only preselects its deck on the sheet: the box (`pullDeckIds`) alone prices the pool, so Ready never names it.
+    if (out.ok) chips = withoutRemoved(out.read.chips, picks.words).filter((c) => c.rule.kind !== "pull");
   }
   // Loaded on use: the v2 run carries its own model calls and catalog reads, which a v1 run never needs.
   const { beginGuidedV2 } = await import("./v2/run");
   const begun = await beginGuidedV2(userId, deckId, {
     strategyKey: picks.strategyKey, bracket: picks.bracket, poolMode: picks.poolMode,
     budgetCents: picks.poolMode === "budget" ? picks.budgetCents : null, kept: picks.kept, direction: words.trim() === "" ? null : words, themes: picks.themes,
+    pullDeckIds: pullDeckIds(picks.pullDeckIds),
   }, chips, env, { now: () => now });
   if (!begun.ok) return begun;
   // H4: the first drafted build folds How it works for good. The pool loads inside the run, so the mark waits for it: a run that

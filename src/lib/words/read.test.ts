@@ -3,10 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("../../db", () => ({ db: {} }));
 vi.mock("../rate/observe", () => ({ enforceHit: vi.fn(async () => null) }));
 
-import { creatureTypeOf, fold, lookupsOver, rawOf, readWords, wordsKey, type WordsCall } from "./read";
+import { creatureTypeOf, deckNamed, fold, lookupsOver, rawOf, readWords, wordsKey, type WordsCall } from "./read";
 import type { Lookups } from "./rules";
 
-const reply = { sets: [], keep: ["Sol Ring"], avoid: [], want: [], lands: "fewer" as const, themes: [], styles: [] };
+const reply = { sets: [], keep: ["Sol Ring"], avoid: [], want: [], lands: "fewer" as const, themes: [], styles: [], pull: [] };
 const usage = { inputTokens: 900, outputTokens: 120, cacheReadTokens: 0, cacheWriteTokens: 0 };
 const okCall: WordsCall = async () => ({ ok: true, value: reply, usage });
 const catalog = async (): Promise<Lookups> => lookupsOver([{ oracleId: "o-sol", name: "Sol Ring", colorIdentity: [], commanderLegal: true }], new Map(), new Set(["U"]));
@@ -107,3 +107,16 @@ describe("helpers", () => {
     expect(wordsKey("a b")).not.toBe(wordsKey("a c"));
   });
 });
+
+describe("deckNamed", () => {
+  const rows = [{ id: "a", name: "Elves" }, { id: "b", name: "Thranduil" }, { id: "c", name: "Goblins (old)" }, { id: "d", name: "Goblins (new)" }];
+  it("finds the deck a phrase names, with or without my and deck", () => {
+    expect(deckNamed("my Elves deck", rows)?.id).toBe("a");
+    expect(deckNamed("elves", rows)?.id).toBe("a");
+  });
+  it("names none when two decks fit, or none does", () => {
+    expect(deckNamed("Goblins", rows)).toBeNull();
+    expect(deckNamed("Zombies", rows)).toBeNull();
+  });
+});
+

@@ -38,11 +38,16 @@ import { ACCENT_PRESS, FOOT, FOOT_LINE, GHOST_PRESS } from "./guided-run-view";
 import { WordsReadBack } from "../words-read-back";
 import { wordsReadCopy } from "../../../lib/copy/words-read";
 import type { WordsReadState } from "../../../lib/words/state";
+import { liveChips } from "../../../lib/words/rules";
+import { PullDecksBox } from "./pull-decks-box";
+import type { PullDeck } from "../../../lib/guided/pull-deck-ids";
 import type { CommanderRead } from "../../../lib/guided/v2/commander-read";
 import { ReadNotes } from "./read-notes";
 import type { ReadyTheme } from "../../../lib/guided/ready-v2";
 
 const copy = guidedBuildCopy.sheet;
+/** No deck to offer under Take cards from your decks?: one array, so the words preselect effect does not run on every render. */
+const NO_PULL_DECKS: readonly PullDeck[] = [];
 const OPTION = "flex w-full cursor-pointer gap-[12px] rounded-[10px] border border-solid p-[12px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] ";
 const ON = "border-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,var(--surface))]";
 const OFF = "border-[color:var(--border-strong)] bg-[color:var(--surface)]";
@@ -80,13 +85,15 @@ const noSearch = async (): Promise<NoteCardHit[] | null> => null;
  * row with `optional` and the card-tag tip, the sunken TaggedBox with the `[[ ]]` key, its words and the `n / 800` counter, and the
  * caption under it. Optional: an empty box steers nothing. The box refuses a keystroke or paste that would pass the cap, as there.
  */
-function DirectionField({ value, onChange, carried, search, id }: {
+function DirectionField({ value, onChange, carried, search, id, pulls = false }: {
   value: string;
   onChange: (body: string) => void;
   /** The words are Help me choose's, unchanged: `from your answers` beside the label. */
   carried: boolean;
   search: (query: string) => Promise<NoteCardHit[] | null>;
   id: string;
+  /** The sheet offers Take cards from your decks? (guided v2): the example names it. */
+  pulls?: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const { field, picker } = useTaggedField({ value, onChange, search, max: DIRECTION_MAX_CHARS, maxTags: DIRECTION_TAGS_MAX, field: ref });
@@ -114,7 +121,7 @@ function DirectionField({ value, onChange, carried, search, id }: {
             ref={ref}
             id={id}
             value={field.text}
-            placeholder={copy.direction.placeholder}
+            placeholder={pulls ? copy.direction.placeholderPull : copy.direction.placeholder}
             aria-describedby={`${id}-info ${id}-caption`}
             {...picker.fieldProps}
             onChange={(e) => picker.typed(e.target.value, e.target.selectionStart)}
@@ -177,7 +184,8 @@ function Tracker({ picks, step, labels, onGo }: { picks: SheetPicks; step: Sheet
 
 /** Guided v2 (addendum-ready-trust S1 to S5): the commander read as the parent holds it. Absent: the shipped single pick. Failed: the answers' themes, else
  *  the single pick, else Try again. */
-export type CommanderReadState = { at: "reading" } | { at: "read"; read: CommanderRead; intro?: GuidedIntroState } | { at: "failed"; intro?: GuidedIntroState };
+/** `pullDecks`: the player's decks the Cards step offers to take cards from (Hugh, 2026-12-22); absent or empty draws no box. */
+export type CommanderReadState = { at: "reading" } | { at: "read"; read: CommanderRead; intro?: GuidedIntroState; pullDecks?: readonly PullDeck[] } | { at: "failed"; intro?: GuidedIntroState; pullDecks?: readonly PullDeck[] };
 /** How it works' facts (H4, A1), carried by the commander read whether or not the read itself could be made. */
 export type GuidedIntroState = { seen: boolean; art: string | null };
 /** S3: a run builds toward three themes at most. */
@@ -290,6 +298,25 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   });
   const carried = { strategy: carry.strategyKey !== null && picks.strategyKey === carry.strategyKey, bracket: carry.bracket !== null && picks.bracket === carry.bracket, pool: carry.poolMode !== null && picks.poolMode === carry.poolMode };
   const [step, setStep] = useState<SheetStep>("strategy");
+  // Take cards from your decks? (Hugh, 2026-12-22): the decks offered ride the commander read; a deck the words name arrives
+  // selected, once per chip, so clearing it wins over the words. The read-back draws no pull chip: the start reads only the box
+  // (`pullDeckIds`), so a chip for a deck the box does not offer would promise free cards the build never gets.
+  const offered = (commanderRead && commanderRead.at !== "reading" ? commanderRead.pullDecks : undefined) ?? NO_PULL_DECKS;
+  const [pulls, setPulls] = useState<ReadonlySet<string>>(() => new Set());
+  const seenPull = useRef(new Set<string>());
+  const touched = useRef(new Set<string>());
+  useEffect(() => {
+    if (read.at !== "read" || offered.length === 0) return;
+    const named = liveChips(read.read, read.removed).flatMap((c) => (c.rule.kind === "pull" && !seenPull.current.has(c.id) ? [c] : []));
+    if (named.length === 0) return;
+    named.forEach((c) => seenPull.current.add(c.id));
+    // A deck the player already selected or cleared by hand keeps their choice.
+    const ids = named.flatMap((c) => { const r = c.rule; return r.kind === "pull" && offered.some((d) => d.id === r.deckId) && !touched.current.has(r.deckId) ? [r.deckId] : []; });
+    if (ids.length > 0) setPulls((s) => new Set([...s, ...ids]));
+  }, [read, offered]);
+  const togglePull = (id: string) => setPulls((s) => {
+    touched.current.add(id); const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const shownRead: WordsReadState = read.at === "read" ? { ...read, read: { ...read.read, chips: read.read.chips.filter((c) => c.rule.kind !== "pull") } } : read;
   // How it works unmounts off the strategy step: a Hide pressed in this sheet keeps it folded on the way back (H4).
   const [introHidden, setIntroHidden] = useState(false);
   // Guided v2 (S1, S3): the read's themes start kept, lead first; an offered strategy can be added, three at most. Order is weight.
@@ -344,7 +371,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   }, [step, dirId]);
   // A read only holds the confirm while its block is on screen: words cleared mid-read leave nothing to wait for.
   const reading = read.at === "reading" && directionShown(words) !== "";
-  const out = (() => { const o = toGuidedPicks(effective); return o && { ...o, direction: words.trim() === "" ? null : words, ...(v2 ? { themes } : {}) }; })();
+  const out = (() => { const o = toGuidedPicks(effective); return o && { ...o, direction: words.trim() === "" ? null : words, ...(v2 ? { themes } : {}), ...(commanderRead !== undefined ? { pullDeckIds: offered.flatMap((d) => (pulls.has(d.id) ? [d.id] : [])) } : {}) }; })();
   const strategyDone = v2 ? live.at === "read" && themes.length > 0 && leadKey !== null : stepDone(picks, "strategy");
   const removeTheme = (t: ReadyTheme) => { setThemes((ts) => ts.filter((x) => themeId(x) !== themeId(t))); setRemovedThemes((rs) => [...rs, t]); setRefocusRead((n) => n + 1); };
   // Put back returns the removed themes behind the kept ones, as far as the three allow; any that do not fit stay removed (and listed).
@@ -444,7 +471,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
                     );
                   })}
                 </div>}
-                <DirectionField id={dirId} value={words} onChange={setWords} carried={wordsCarried} search={searchCards} />
+                <DirectionField id={dirId} value={words} onChange={setWords} carried={wordsCarried} search={searchCards} pulls={commanderRead !== undefined} />
               </Step>
             )}
             {step === "bracket" && (
@@ -501,9 +528,10 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
                     </span>
                   </label>
                 )}
+                {commanderRead !== undefined && offered.length > 0 && <PullDecksBox decks={offered} selected={pulls} onToggle={togglePull} />}
                 {directionShown(words) !== "" && (
                   <Wrote text={directionShown(words)} onEdit={() => { setStep("strategy"); refocus.current = true; }}>
-                    <WordsReadBack state={read} onRemove={onReadRemove} onPutBack={onReadPutBack} onRetry={onReadRetry} />
+                    <WordsReadBack state={shownRead} onRemove={onReadRemove} onPutBack={onReadPutBack} onRetry={onReadRetry} />
                   </Wrote>
                 )}
                 {keeps.length > 0 && (

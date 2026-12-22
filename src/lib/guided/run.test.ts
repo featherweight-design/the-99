@@ -350,6 +350,12 @@ describe("beginV2 with words checks the pick before the read", () => {
     }
   });
 
+  it("hands the selected decks on, kept to well-formed ids (Take cards from your decks?)", async () => {
+    const elves = "11111111-1111-4111-8111-111111111111";
+    await beginV2("u1", "d1", { ...picks("lands-matter"), pullDeckIds: [elves, "nope", elves] }, "", env, new Date());
+    expect(v2.begin).toHaveBeenLastCalledWith("u1", "d1", expect.objectContaining({ pullDeckIds: [elves] }), [], env, expect.anything());
+  });
+
   it("turns any other away", async () => {
     expect(await beginV2("u1", "d1", picks("made-up"), "more lands", env, new Date())).toEqual({ ok: false, reason: "notOffered" });
     expect(v2.begin).not.toHaveBeenCalled();

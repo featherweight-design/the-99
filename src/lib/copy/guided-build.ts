@@ -122,6 +122,8 @@ export const guidedBuildCopy = {
       label: "In your own words",
       optional: "optional",
       placeholder: "e.g. sharks and pirates, or steal what the table plays",
+      /** Guided v2, where the Cards step offers Take cards from your decks? (Hugh, 2026-12-22). */
+      placeholderPull: "e.g. sharks and pirates, or take cards from my Elves deck",
       /** The card-tag tip: Help me choose's first line, then what a tag does here. */
       tagHelp: [
         "Type [[ and the start of a card’s name to tag it, or press [[ ]] to start one.",
@@ -142,6 +144,12 @@ export const guidedBuildCopy = {
     cards: {
       q: "Which cards can it use?",
       sub: "All three start from your cards. A card already in another deck counts as a buy.",
+      /** Take cards from your decks? (Hugh, 2026-12-22): the player's decks holding cards the build could take; a selected one's are free. */
+      pull: {
+        q: "Take cards from your decks?",
+        line: "These decks hold cards that could go in this one. Select a deck and its cards count as free, not toward your budget.",
+        more: (n: number) => `+ ${n} more`,
+      },
       own: { name: "Only cards I own", line: "Buys nothing. Basics fill what your cards can’t." },
       buy: { name: "Buy some cards", line: "Buys what’s missing, up to $12 a card. They land in Shopping." },
       budget: { name: "Buy within a budget", line: "Buys what’s missing, up to $12 a card and a total you set. They land in Shopping." },

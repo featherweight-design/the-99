@@ -1,5 +1,7 @@
 "use server";
 
+import type { PullDeck } from "../../lib/guided/pull-deck-ids";
+import { loadPullDecks } from "../../lib/guided/v2/pull-decks";
 import { after } from "next/server";
 
 import { requireUserId } from "../../lib/auth";
@@ -117,7 +119,7 @@ export async function readWordsAction(commanderOracleId: string, words: string, 
 }
 
 /** The Strategy step's commander read (guided v2, S1/S4): the themes and how the commander plays, or why there are none. */
-export type CommanderReadAnswer = { at: "read"; read: CommanderRead; intro: GuidedIntroFacts } | { at: "failed"; intro?: GuidedIntroFacts };
+export type CommanderReadAnswer = { at: "read"; read: CommanderRead; intro: GuidedIntroFacts; pullDecks?: PullDeck[] } | { at: "failed"; intro?: GuidedIntroFacts; pullDecks?: PullDeck[] };
 /** What How it works (addendum-guided-wait H4, A1) needs, read with the commander read: whether the account is done with it, and the
  *  lead commander's art crop. */
 export type GuidedIntroFacts = { seen: boolean; art: string | null };
@@ -133,21 +135,24 @@ export async function readCommanderReadAction(commanderOracleId: string, partner
   const env = await requestFlags(userId);
   if (!guidedV2Enabled(env) || !isUuid(commanderOracleId) || (partnerOracleId !== null && !isUuid(partnerOracleId))) return null;
   const ids = partnerOracleId === null ? [commanderOracleId] : [commanderOracleId, partnerOracleId];
+  // The Cards step's Take cards from your decks? rides the answer whatever becomes of the read (Hugh, 2026-12-22): a failed list
+  // only leaves the box out.
+  const pulling = loadPullDecks(userId, ids).catch(() => []);
   try {
     const [heads, offer] = await Promise.all([loadCommanderHeads(ids), loadGuidedOffer(userId, ids, env)]);
-    if (heads.length !== ids.length) return { at: "failed" };
+    if (heads.length !== ids.length) return { at: "failed", pullDecks: await pulling };
     const now = new Date();
     const got = await cachedCommanderRead(heads, offer.strategies.map((s) => ({ key: s.key, label: s.label })), liveReadCall(), READ_MODEL, {
       mayCall: async () => (await noteCallAllowed(userId, env, now)) && (await enforceHit(userId, "commander-read", now)) === null,
     });
     if (got?.billed) console.info(`[commander-read] model=${got.billed.model} in=${got.billed.usage.inputTokens} out=${got.billed.usage.outputTokens}`);
     // How it works rides the read (H4, A1), and a read that could not be made still carries it: the sheet is v2 either way.
-    const intro = await introFacts(userId, commanderOracleId);
-    if (!got || got.read.themes.length === 0) return { at: "failed", intro };
-    return { at: "read", read: got.read, intro };
+    const [intro, pullDecks] = await Promise.all([introFacts(userId, commanderOracleId), pulling]);
+    if (!got || got.read.themes.length === 0) return { at: "failed", intro, pullDecks };
+    return { at: "read", read: got.read, intro, pullDecks };
   } catch (err) {
     console.warn("commander read failed", err);
-    return { at: "failed" };
+    return { at: "failed", pullDecks: await pulling };
   }
 }
 

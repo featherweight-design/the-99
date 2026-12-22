@@ -17,7 +17,9 @@ export type WordsRule =
   /** `type`: the catalog creature type the theme names, when it names one (the pool's theme cards come from it). */
   | { kind: "theme"; text: string; type?: string }
   | { kind: "style"; text: string }
-  | { kind: "want"; oracleId: string; name: string };
+  | { kind: "want"; oracleId: string; name: string }
+  /** Another of the player's decks the words let the build take cards from: its copies are free to this build (Hugh, 2026-12-22). */
+  | { kind: "pull"; deckId: string; name: string };
 
 export type WordsChip = { id: string; hard: boolean; rule: WordsRule; label: string };
 
@@ -38,6 +40,8 @@ export type RawReading = {
   lands: "fewer" | "more" | null;
   themes: string[];
   styles: string[];
+  /** Other decks of the player's, by name as the words say it, that the build may take cards from. */
+  pull: string[];
 };
 
 /** What resolution needs from the catalog, read by the caller (`read.ts`), so this stays pure. */
@@ -48,9 +52,11 @@ export type Lookups = {
   sets: (phrase: string) => { codes: string[]; name: string } | null;
   /** A word or phrase to the creature type it names, when it names one. */
   creatureType: (text: string) => string | null;
+  /** A deck phrase to one of the player's own decks, when it names exactly one. */
+  deck: (phrase: string) => { id: string; name: string } | null;
 };
 
-const HARD = new Set<WordsRule["kind"]>(["sets", "keep", "avoid"]);
+const HARD = new Set<WordsRule["kind"]>(["sets", "keep", "avoid", "pull"]);
 const trimLabel = (text: string) => {
   const t = text.replace(/\s+/g, " ").trim();
   return t.length <= FREE_LABEL_MAX ? t : `${t.slice(0, FREE_LABEL_MAX - 1).trimEnd()}…`;
@@ -63,6 +69,7 @@ export function labelOf(rule: WordsRule): string {
     case "keep": return `Keep ${rule.name}`;
     case "avoid": return `No ${rule.name}`;
     case "want": return `Wants ${rule.name}`;
+    case "pull": return `${rule.name} cards are free`;
     case "lands": return rule.lean === "fewer" ? "Fewer lands" : "More lands";
     case "theme": return upperFirst(trimLabel(rule.text));
     case "style": return upperFirst(trimLabel(rule.text));
@@ -74,6 +81,7 @@ const keyOf = (r: WordsRule): string => {
     case "sets": return `sets:${[...r.setCodes].sort().join(",")}`;
     case "keep": case "avoid": case "want": return `card:${r.oracleId}`;
     case "lands": return "lands";
+    case "pull": return `pull:${r.deckId}`;
     case "theme": return `theme:${(r.type ?? r.text).toLowerCase()}`;
     case "style": return `style:${r.text.toLowerCase()}`;
   }
@@ -82,7 +90,8 @@ const keyOf = (r: WordsRule): string => {
 /**
  * The reading as chips. A card that is not a card, not Commander-legal or off the commanders' colours is dropped before it
  * is drawn. A card named twice keeps its strongest ask (avoid over keep over want: the player turning a card down wins). A
- * tagged card is a want unless the words keep or avoid it. Hard chips come first; past `WORDS_CHIPS_MAX`, soft chips go first.
+ * tagged card is a want unless the words keep or avoid it. Hard chips come first; past `WORDS_CHIPS_MAX`, soft chips go first. Pull chips are
+ * never drawn, so they ride after the drawn ones, outside that cap (as many again at most).
  */
 export function resolveReading(raw: RawReading, taggedIds: readonly { oracleId: string; name: string }[], look: Lookups): WordsChip[] {
   const rules: WordsRule[] = [];
@@ -113,12 +122,18 @@ export function resolveReading(raw: RawReading, taggedIds: readonly { oracleId: 
     rules.push(type ? { kind: "theme", text, type } : { kind: "theme", text });
   }
   for (const text of raw.styles) rules.push({ kind: "style", text });
+  for (const phrase of raw.pull) {
+    const d = look.deck(phrase);
+    if (d) rules.push({ kind: "pull", deckId: d.id, name: d.name });
+  }
 
   const seen = new Set<string>();
   const unique = rules.filter((r) => { const k = keyOf(r); if (seen.has(k)) return false; seen.add(k); return true; });
-  const hard = unique.filter((r) => HARD.has(r.kind));
+  // A pull chip is never drawn (the sheet's box shows it), so it takes none of the drawn chips' places.
+  const hard = unique.filter((r) => HARD.has(r.kind) && r.kind !== "pull");
   const soft = unique.filter((r) => !HARD.has(r.kind));
-  return [...hard, ...soft].slice(0, WORDS_CHIPS_MAX).map((rule) => ({ id: keyOf(rule), hard: HARD.has(rule.kind), rule, label: labelOf(rule) }));
+  const pull = unique.filter((r) => r.kind === "pull");
+  return [...[...hard, ...soft].slice(0, WORDS_CHIPS_MAX), ...pull.slice(0, WORDS_CHIPS_MAX)].map((rule) => ({ id: keyOf(rule), hard: HARD.has(rule.kind), rule, label: labelOf(rule) }));
 }
 
 /** The chips a run acts on: the read's, less the ones the player removed. */
