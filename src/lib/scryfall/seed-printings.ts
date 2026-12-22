@@ -221,6 +221,16 @@ function countBySet(rows: { setCode: string }[]): Record<string, number> {
  * limitation rather than repaired in a PR about set completion.
  */
 export async function seedPrintings(): Promise<SeedPrintingsResult> {
+  // The stamp is in a `finally`: every batch commits by itself, so a pass, a stream or a token publish that
+  // THROWS part way must still retire the caches keyed on the catalog generation.
+  try {
+    return await ingestPrintings();
+  } finally {
+    await stampCatalogRefresh();
+  }
+}
+
+async function ingestPrintings(): Promise<SeedPrintingsResult> {
   const index = await fetchBulkIndex("default_cards");
 
   // printings.oracle_id has an FK to cards.oracle_id, and the two ingests are not
@@ -331,15 +341,7 @@ export async function seedPrintings(): Promise<SeedPrintingsResult> {
   // The token catalog is built from the same pass and published in its own transaction, BEFORE the
   // stamp so the stamp covers it. It never touches the printings above: a refusal or a skip changes
   // nothing already written, and is reported for the CLI to exit on.
-  // The stamp is in a `finally`: the printings above are already committed, so a token publish that
-  // THROWS must still retire the caches keyed on the catalog generation. The old order always
-  // stamped after a successful printings pass.
-  let tokens: TokenPublishReport;
-  try {
-    tokens = await publishTokenCatalog(tokenBuilder.finish(known));
-  } finally {
-    await stampCatalogRefresh();
-  }
+  const tokens = await publishTokenCatalog(tokenBuilder.finish(known));
   return {
     tokens,
     upserted, skippedOrphan, skippedLayout, skippedReversible,

@@ -68,34 +68,9 @@ export default async function CollectionPage({
   const [{ cards, pricesFailed, comboPairCount }, ownedSets, availability, savedToken, store, findADeck] = await Promise.all([
     // The heaviest read on this page by an order of magnitude, which is why it
     // is the one cached across visits.
-    // The version is history: since the deployment joined every `cacheForUser` key
-    // (`cache/deployment.ts`), a deploy retires the previous build's entry on its own, and
-    // a new field needs no new `browse-N`. The record of why each one moved:
-    //
-    // "browse-9" because the entry keeps the own-both pairs and no longer the marks drawn from them.
-    //
-    // "browse-8" because the entry gained the reader's tokens (`kind: "token"` rows); an entry written before has none.
-    //
-    // "browse-7" because the entry gained `comboPairCount` beside the packed cards (the Two-card combos
-    // chip's figure); an entry written by the previous deploy has none, and the deployment id retires it.
-    //
-    // "browse-6" because the entry became columns under brotli (`packCollection`), a shape the
-    // previous deploy's reader cannot open; the deployment id retires its entries all the same.
-    //
-    // "browse-5" before it, because the payload gained `comboOtherPartners`, the figure the marker's
-    // tooltip counts. An entry written by the previous deploy carries no such field, so every
-    // marker would say `You own both` where it should say `and 3 others` until the hour
-    // ceiling expired it, with the loader never running.
-    //
-    // "browse-4" before it, because the payload gained `comboPartner` for state 1.
-    // Same reason as "browse-3" before it, which added `facts`, and "browse-2" before that:
-    // an entry written by the previous deploy carries no such field, so every card would
-    // draw no clause until the hour ceiling expired it, with the loader never running. The
-    // key WAS the version then; the deployment id does that job now.
-    //
     // THE DECK-DEPENDENT HALF IS NOT SAVED. `comboPartner` means "both halves owned AND no single
     // deck holds both", so `loadCollectionList` keeps the pairs and reads the decks on every visit.
-    perf.timed("list", () => storeRead.then((store) => loadCollectionList(userId, store))),
+    perf.timed("list", () => storeRead.then((store) => loadCollectionList(userId, store, "visit", env))),
     // Set names + release dates for the Set ▾ panel (#86).
     perf.timed("ownedSets", () => loadOwnedSetMeta(userId)),
     // One aggregate for the whole page — never per row (Addendum 2).

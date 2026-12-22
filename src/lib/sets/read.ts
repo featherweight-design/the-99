@@ -463,7 +463,7 @@ export async function loadSetGrid(userId: string, code: string, store: Store = "
     // NOT caught. Swallowing a failed price read into an empty result was worse than the
     // error it avoided: `price === null` means "never stocked" to both the cell and the
     // cost figure, so a transient outage would tell every reader that nothing in the set
-    // has ever been carried — and `cacheForUser` would remember that for an hour. An
+    // has ever been carried — and `cacheForCollection` would remember that for a day. An
     // error page is loud, wrong for one request, and recovers on the next.
     loadSetPrices(lower, store),
     picksFor(userId, lower),

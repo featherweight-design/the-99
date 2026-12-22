@@ -12,6 +12,7 @@ import { requireUserId } from "../../../../../lib/auth";
 import { requestFlags } from "../../../../../lib/flags/request";
 import { readerStoreForPage } from "../../../../../lib/stores/preference";
 import { StoreProvider } from "../../../../../components/stores/store-provider";
+import { cacheForCollection } from "../../../../../lib/cache/collection-cache";
 import { cacheForUser } from "../../../../../lib/cache/user-lists";
 import { loadSetGrid } from "../../../../../lib/sets/read";
 import { colourFitsRelease, loadSetPageDeckFits, setPageRelease } from "../../../../../lib/releases/set-page";
@@ -43,20 +44,13 @@ export default async function SetGridPage({
 }) {
   const { code } = await params;
   const userId = await requireUserId();
-  // `-3`: the payload gained each printing's BACK face, so a cell can open the modal at its
-  // own printing on both sides. `-2` gained the full-size front, for the front half of the
-  // same job. Same convention as `browse-2` — an entry written before a shape change is not
-  // stale, it is a different shape, and it would otherwise be served for up to the hour-long
-  // ceiling with the field simply absent: here that means a warm grid keeps handing the
-  // modal a front with no back, which is exactly the printing mismatch this shape closes.
-  //
   // The reader's store (store preference) prices the grid and keys the entry, so a store change can never serve
   // another store's figures from a warm cache. Mana Pool when they chose none or the read fails.
   const env = await requestFlags(userId);
   const store = await readerStoreForPage(userId);
   const colourRelease = colourFitsRelease(code, env, new Date());
   const [grid, deckFits] = await Promise.all([
-    cacheForUser(userId, ["set-grid-3", code.toLowerCase(), store], () => loadSetGrid(userId, code, store)),
+    cacheForCollection(userId, "set-grid", [code.toLowerCase(), store], () => loadSetGrid(userId, code, store), env),
     // Deck ▾ (new cards for your decks): cached apart from the grid, under the same reader tag, which a deck edit clears.
     // A failed read draws the page without the control rather than failing it. Ten minutes, not the hour: fits also
     // read `edhrec_cache`, whose writes (a commander's page fetched for the first time, or refreshed) clear no tag.

@@ -1,7 +1,7 @@
 // The fingerprint of the code behind each cached page: what `cachePageForUser` files a reader's payload under, in place
 // of the deployment, so a release that leaves that code alone leaves the saved list alone (`src/lib/cache/code-key.ts`).
 //
-// COMPUTED from the page's own `cachePageForUser(...)` call, never listed: the call's text, every declaration of the page
+// COMPUTED from the page's own `cachePageForUser(...)` or `cacheForCollection(...)` call, never listed: the call's text, every declaration of the page
 // it names, and every import those name, bundled with all they import in turn. So a loader added to the call is covered by
 // being written there. On top of that go the inputs no source shows: the lockfile, the migrations, and the build's own
 // values of the environment variables the bundle reads.
@@ -19,10 +19,16 @@ export const CODE_KEYED_PAGES = {
   home: "src/app/page.tsx",
   decks: "src/app/decks/page.tsx",
   cart: "src/app/decks/shopping/page.tsx",
+  // Keyed on what the reader owns (`collection-cache.ts`) rather than on every per-user table.
+  collection: "src/lib/collection/payload.ts",
+  sets: "src/app/collection/(list)/sets/page.tsx",
+  "set-grid": "src/app/collection/(list)/sets/[code]/page.tsx",
 };
 
-/** Behind every entry whichever page it is: the wrapper that keys and encodes it. */
-const ALWAYS = ["src/lib/cache/page-cache.ts"];
+/** Behind every entry whichever page it is: the wrappers that key and encode it. */
+const ALWAYS = ["src/lib/cache/page-cache.ts", "src/lib/cache/collection-cache.ts"];
+/** The calls that save a list, each with the list's name as its second argument. */
+const CACHING = new Set(["cachePageForUser", "cacheForCollection"]);
 
 const sha = (text) => createHash("sha256").update(text).digest("hex");
 
@@ -64,14 +70,14 @@ export function cachedCall(source, page) {
     }
     if (ts.isVariableDeclaration(node)) declare(node.name, node);
     if ((ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node)) && node.name) declare(node.name, node);
-    if (ts.isCallExpression(node) && node.expression.getText(file) === "cachePageForUser") {
+    if (ts.isCallExpression(node) && CACHING.has(node.expression.getText(file))) {
       const name = node.arguments[1];
       if (name && ts.isStringLiteral(name) && name.text === page) calls.push(node);
     }
     ts.forEachChild(node, collect);
   };
   collect(file);
-  if (calls.length === 0) throw new Error(`no cachePageForUser call is named "${page}"`);
+  if (calls.length === 0) throw new Error(`no cachePageForUser or cacheForCollection call is named "${page}"`);
 
   const parts = new Set();
   const used = new Map();

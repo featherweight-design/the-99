@@ -11,7 +11,7 @@
  * also helps a first visit, which no client cache can reach. See the caching
  * section in AGENTS.md for the client-side rule this sits underneath.
  *
- * Every entry carries one tag, `user-lists:<userId>`, and every write path that
+ * Every entry carries one tag, `user-lists:<userId>` (but a list keyed on what the reader owns, `collection-cache.ts`), and every write path that
  * revalidates a list surface clears it — see `revalidateUserLists`. The hour
  * ceiling is a backstop, not the invalidation story: a write whose tag call was
  * missed self-heals within the hour instead of persisting until the next deploy.
@@ -84,12 +84,16 @@ function tagFor(userId: string): string {
  *
  * `opts.code` is the fingerprint of the code behind the payload (`codeKey`), and it takes the deployment's place in the
  * key. Only for an entry whose rows are named by the key as well: a deploy also hid a missed tag call, and this does not.
+ *
+ * `opts.tagged: false` leaves the reader's tag off, for an entry whose key names every row it reads (`collection-cache.ts`):
+ * the tag would throw it away on writes that cannot have changed it. It takes `opts.code` with it: while the catalog's
+ * generation is unread the key names neither, so the entry keeps the tag and the default ceiling.
  */
 export async function cacheForUser<T>(
   userId: string,
   key: string[],
   load: () => Promise<T>,
-  opts: { store?: (value: T) => boolean; ceilingSeconds?: number; code?: string | null } = {},
+  opts: { store?: (value: T) => boolean; ceilingSeconds?: number; code?: string | null; tagged?: boolean } = {},
 ): Promise<T> {
   // THE CATALOG IS AN INPUT TO EVERY ONE OF THESE PAYLOADS, and the tag cannot express it:
   // the tag is per reader, and the weekly refresh has no list of readers to drop. In the key
@@ -109,12 +113,13 @@ export async function cacheForUser<T>(
         return value;
       }
     : load;
+  const keyed = opts.tagged === false && code !== null;
   // Next puts the function's own text in the key, and a build names its variables afresh each time.
   const filed = code ? Object.assign(() => run(), { toString: () => "user-lists" }) : run;
   try {
     return await unstable_cache(filed, ["user-lists", userId, code ?? DEPLOYMENT_ID, catalog, ...key, databaseKey()], {
-      tags: [tagFor(userId)],
-      revalidate: opts.ceilingSeconds ?? CEILING_SECONDS,
+      tags: keyed ? [] : [tagFor(userId)],
+      revalidate: opts.tagged === false && !keyed ? CEILING_SECONDS : (opts.ceilingSeconds ?? CEILING_SECONDS),
     })();
   } catch (error) {
     // not a fallback: a value served unstored, or the loader's own error rethrown.

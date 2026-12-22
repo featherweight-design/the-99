@@ -6,7 +6,7 @@
 // filters cross the boundary in either direction.
 
 import { requireUserId } from "../../../../lib/auth";
-import { cacheForUser } from "../../../../lib/cache/user-lists";
+import { cacheForCollection } from "../../../../lib/cache/collection-cache";
 import { loadOwnedSets } from "../../../../lib/sets/read";
 import { getCollectionStats } from "../../../../lib/home/summary";
 import { SetIndexView } from "../../../../components/sets/set-index-view";
@@ -16,12 +16,10 @@ import { searchSetsAction } from "./actions";
 export default async function SetsPage() {
   const userId = await requireUserId();
 
-  // Cached under the reader's own tag, like the other list routes. The catalog half of
-  // this payload (booster, rarity, base_set_size) is written by the weekly refresh, which
-  // does not clear that tag — so a set re-indexed between visits shows its previous figure
-  // until the hour ceiling. Both inputs move weekly, so the bound sits inside the cadence.
+  // Keyed on what the reader owns and on the catalog's generation, which the refresh that writes the catalog half
+  // (booster, rarity, base_set_size) moves.
   const [sets, stats] = await Promise.all([
-    cacheForUser(userId, ["sets-index"], () => loadOwnedSets(userId)),
+    cacheForCollection(userId, "sets", [], () => loadOwnedSets(userId)),
     getCollectionStats(userId),
   ]);
 

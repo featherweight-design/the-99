@@ -1,11 +1,12 @@
 // `check:list-cache`'s failure paths, each written as the shape that would let a stale page pass.
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { join, relative } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
-  COLLECTION_STAMP_TABLES, KEYED_BY_SWITCHES, collectionStampTables, importsOf, listCacheProblems, loaderFiles, perRequestProblems, schemaTables, socialKeyProblems, switchReaders, tablesRead, triggeredTables, unrecordedCatches,
+  COLLECTION_LISTS, COLLECTION_STAMP_TABLES, KEYED_BY_SWITCHES, collectionCallTables, collectionListProblems, collectionStampTables, importsOf, listCacheProblems, loaderFiles, perRequestProblems, schemaTables, socialKeyProblems, switchReaders, tablesRead, triggeredTables, unrecordedCatches,
 } from "./list-cache-tables.mjs";
 
 const create = (table: string, column: string, deferred = true) =>
@@ -19,6 +20,67 @@ describe("the collection's own counter", () => {
     expect(collectionStampTables().sort()).toEqual([...COLLECTION_STAMP_TABLES].sort());
     const triggers = triggeredTables();
     for (const table of COLLECTION_STAMP_TABLES) expect(triggers.get(table), table).toBe("user_id");
+  });
+
+  describe("the loaders that save a list under it", () => {
+    let dir: string;
+    const write = (file: string, text: string) => writeFileSync(join(dir, file), text);
+    beforeEach(() => {
+      dir = mkdtempSync(join(tmpdir(), "collection-lists-"));
+      write("page.ts", `import { loadOwned } from "./loader"; import { cacheForCollection } from "./cache"; import { decksOf } from "./loader";
+        export const page = async (u) => { await decksOf(u); return cacheForCollection(u, "collection", [], () => loadOwned(u)); };`);
+      write("cache.ts", "export const cacheForCollection = (...a) => a;");
+    });
+    afterEach(() => rmSync(dir, { recursive: true, force: true }));
+    const problems = () => collectionListProblems([join(dir, "page.ts")]);
+    const loader = (body: string) => write("loader.ts", `const db = { execute: (q) => q };
+      export const decksOf = (u) => db.execute(\`select 1 from decks where user_id = \${u}\`);
+      ${body}`);
+
+    it("reads what the loader reaches, and not what its file or the page reads beside it", () => {
+      loader("export const loadOwned = (u) => db.execute(`select 1 from collection_items join cards c on true`);");
+      expect(collectionCallTables(join(dir, "page.ts")).perUser).toEqual(["collection_items"]);
+      expect(problems()).toEqual([]);
+    });
+
+    it.each([
+      ["a helper of its own file", "export const loadOwned = (u) => decksOf(u);"],
+      ["a dynamic import's member", 'export const loadOwned = async (u) => (await import("./other")).heldIn(u);'],
+      ["a dynamic import's destructured name", 'export const loadOwned = async (u) => { const { heldIn: held } = await import("./other"); return held(u); };'],
+    ])("reports a deck read through %s", (_name, body) => {
+      write("other.ts", "export const heldIn = (u) => `select 1 from deck_cards`; export const fine = 1;");
+      loader(body);
+      expect(problems()).toEqual([expect.stringMatching(/^UNOWNED deck(s|_cards) /)]);
+    });
+
+    it("reports a dynamic import it cannot follow, rather than passing it", () => {
+      loader('export const loadOwned = (u) => import("./other").then((m) => m.heldIn(u));');
+      expect(problems()).toEqual([expect.stringMatching(/^UNREAD /)]);
+    });
+
+    it("reads a table named off the whole schema, and reports a schema used whole", () => {
+      const schema = join(process.cwd(), "src/db/schema");
+      loader(`import * as schema from ${JSON.stringify(relative(dir, schema))};\nexport const loadOwned = (u) => db.execute(schema.decks);`);
+      expect(problems()).toEqual([expect.stringMatching(/^UNOWNED decks /)]);
+      loader(`import * as schema from ${JSON.stringify(relative(dir, schema))};\nexport const loadOwned = (u) => db.execute(schema);`);
+      expect(problems()).toEqual([expect.stringMatching(/^UNREAD /)]);
+    });
+
+    it("reports a listed file that saves no list", () => {
+      write("page.ts", "export const page = 1;");
+      expect(problems()).toEqual([expect.stringMatching(/^STALE /)]);
+    });
+
+    it("holds the shipped lists, and finds every table the counter moves for between them", () => {
+      expect(collectionListProblems()).toEqual([]);
+      expect(new Set(COLLECTION_LISTS.flatMap((f) => collectionCallTables(f).perUser))).toEqual(new Set(COLLECTION_STAMP_TABLES));
+    });
+
+    it("lists every file that calls cacheForCollection", () => {
+      const callers = execFileSync("git", ["grep", "-l", "cacheForCollection(", "--", "src"], { encoding: "utf8" }).trim().split("\n")
+        .filter((f) => !/\.test\.|cache\/collection-cache\.ts$/.test(f));
+      expect(callers.sort()).toEqual([...COLLECTION_LISTS].sort());
+    });
   });
 
   it("reads the last definition, not the first", () => {

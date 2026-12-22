@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
 import { spellbookVariantCards, spellbookVariants } from "../../db/schema";
 import { isInfiniteOrGameEnding } from "../spellbook/combo-features";
@@ -55,7 +55,7 @@ export type PairRow = {
   missing_id: string;
   missing_name: string;
   missing_must_be_commander: boolean;
-  /** `ownBothPairsQuery` only: the reader's deck that holds BOTH pieces (`held_deck_rule`), null when none does. */
+  /** `ownBothPairsInDecksQuery` only: the reader's deck that holds BOTH pieces (`held_deck_rule`), null when none does. */
   held_deck_id?: string | null;
   held_deck_name?: string | null;
 };
@@ -73,7 +73,7 @@ export type DistinctPair = {
   b: { oracleId: string; name: string };
   /** Own-one only: which of the two cards the reader does not hold. Absent for an own-both pair. */
   missingId?: string;
-  /** Own-both only, from `ownBothPairsQuery`: the reader's deck already holding both pieces. Absent when no deck does. */
+  /** Own-both only, from `ownBothPairsInDecksQuery`: the reader's deck already holding both pieces. Absent when no deck does. */
   heldIn?: { id: string; name: string };
 };
 
@@ -459,12 +459,8 @@ export function ownBothQuery(userIdValue: string, oracleIds: readonly string[] |
  * `held_deck_*` is the holding deck, the same test `ownBothQuery` excludes on (a deck's draft list, its
  * commander or its partner, for both pieces). WHEN SEVERAL DECKS HOLD THE PAIR, the rule is alphabetical by deck
  * name, then id: stable between loads, and it names no deck the reader did not build with.
- *
- * `{ deck: false }` is the LIST's form: the same pair set and nothing about any deck, because the collection's saved
- * list keeps these rows and a deck write must not be able to make them wrong. Which pairs a deck holds is read per
- * request (`loadUnassembledPartners`). Only the view's route pays for the deck's name.
  */
-export function ownBothPairsQuery(userIdValue: string, opts: { deck: boolean }) {
+export function ownBothPairsInDecksQuery(userIdValue: string) {
   const userId = sql.param(userIdValue);
   const holds = sql`
         d.user_id = ${userId}
@@ -476,15 +472,28 @@ export function ownBothPairsQuery(userIdValue: string, opts: { deck: boolean }) 
                      where dc.deck_id = d.id and dc.oracle_id = b.oracle_id)
              or d.commander_oracle_id = b.oracle_id
              or d.partner_oracle_id = b.oracle_id)`;
-  const heldCols = opts.deck ? sql`, hd.id as held_deck_id, hd.name as held_deck_name` : sql``;
-  const heldJoin = opts.deck
-    ? sql`left join lateral (
+  return ownBothSelect(userId, {
+    columns: sql`, hd.id as held_deck_id, hd.name as held_deck_name`,
+    join: sql`left join lateral (
       select d.id, d.name from decks d
       where ${holds}
       order by d.name, d.id
       limit 1
-    ) hd on true`
-    : sql``;
+    ) hd on true`,
+  });
+}
+
+/**
+ * The LIST's form: the same pair set and nothing about any deck, because the collection's saved list keeps these rows
+ * and a deck write must not be able to make them wrong. Which pairs a deck holds is read per request
+ * (`loadUnassembledPartners`). A function of its own, so `check:list-cache` can see that it reads no deck.
+ */
+export function ownBothPairsQuery(userIdValue: string) {
+  return ownBothSelect(sql.param(userIdValue), { columns: sql``, join: sql`` });
+}
+
+/** The one pair set both forms read, so the chip's count and the view cannot disagree. */
+function ownBothSelect(userId: ReturnType<typeof sql.param>, held: { columns: SQL; join: SQL }) {
   return sql`
     with owned as (
       select distinct oracle_id from collection_items where user_id = ${userId}
@@ -506,14 +515,14 @@ export function ownBothPairsQuery(userIdValue: string, opts: { deck: boolean }) 
            b.oracle_id as missing_id,
            c.name as missing_name,
            false as missing_must_be_commander
-           ${heldCols}
+           ${held.columns}
     from pair p
     join ${spellbookVariantCards} a on a.variant_id = p.variant_id
     join ${spellbookVariantCards} b
       on b.variant_id = p.variant_id and b.oracle_id <> a.oracle_id
     join cards ca on ca.oracle_id = a.oracle_id
     join cards c on c.oracle_id = b.oracle_id
-    ${heldJoin}
+    ${held.join}
     where a.oracle_id in (select oracle_id from owned)
       and b.oracle_id in (select oracle_id from owned)
   `;
@@ -590,7 +599,7 @@ export async function loadOwnBothPartners(args: { userId: string; oracleIds: rea
 export type OwnBothPairs = { rows: OwnBothRow[]; pairCount: number };
 
 export async function loadOwnBothPairs(userId: string): Promise<OwnBothPairs> {
-  const all = (await db.execute(ownBothPairsQuery(userId, { deck: false }))).rows as PairRow[];
+  const all = (await db.execute(ownBothPairsQuery(userId))).rows as PairRow[];
   return {
     rows: all
       .filter((r) => isInfiniteOrGameEnding(r.produces))
@@ -601,7 +610,7 @@ export async function loadOwnBothPairs(userId: string): Promise<OwnBothPairs> {
 
 /**
  * Which of these cards each of the reader's decks holds: in its list, as its commander or as its partner. The same
- * three places `ownBothQuery` and `ownBothPairsQuery` test, so the list and the card-detail clause agree.
+ * three places `ownBothQuery` and `ownBothPairsInDecksQuery` test, so the list and the card-detail clause agree.
  */
 export function deckHoldingsQuery(userIdValue: string, oracleIds: readonly string[]) {
   const userId = sql.param(userIdValue);

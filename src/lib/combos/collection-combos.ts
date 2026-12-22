@@ -3,7 +3,7 @@
 // chip's count (`comboPairCount`).
 //
 // WHAT EACH SIDE MEANS
-//   both: `ownBothPairsQuery`: every pair, assembled ones included, with `heldIn` naming the reader's deck that
+//   both: `ownBothPairsInDecksQuery`: every pair, assembled ones included, with `heldIn` naming the reader's deck that
 //         holds both (alphabetical by name, then id, when several do). No `heldIn` is "In no deck together".
 //         The card-detail clause's `ownBothQuery` still drops assembled pairs; this view is the one that draws them.
 //   one:  `ownOneQuery`: one piece held, the other not. The missing piece carries the reader's cheapest live
@@ -18,7 +18,7 @@ import { chainArt } from "../cards/chain-art";
 import { cheapestLiveCents } from "../cards/price-lookup";
 import { loadOwnedPrintingPrices } from "../cards/prices";
 import type { Store } from "../stores/rows";
-import { distinctPairs, ownBothPairsQuery, ownOneQuery, type DistinctPair, type PairRow } from "./near-miss";
+import { distinctPairs, ownBothPairsInDecksQuery, ownOneQuery, type DistinctPair, type PairRow } from "./near-miss";
 
 export type ComboSide = "both" | "one";
 
@@ -72,7 +72,7 @@ async function wantedByDecks(userId: string, oracleIds: string[]): Promise<Map<s
   const out = new Map<string, { id: string; name: string }[]>();
   if (oracleIds.length === 0) return out;
   // A deck WANTS a card when its draft list holds it or when it is the deck's commander or partner, the same
-  // holding test `ownBothPairsQuery` uses (a commander is not a `deck_cards` row).
+  // holding test `ownBothPairsInDecksQuery` uses (a commander is not a `deck_cards` row).
   const drafted = await db
     .select({ oracleId: deckCards.oracleId, id: decks.id, name: decks.name })
     .from(deckCards)
@@ -107,7 +107,7 @@ const noDecks = new Map<string, { id: string; name: string }[]>();
 
 export async function loadCollectionCombos(args: { userId: string; store: Store; side: ComboSide; limit?: number }): Promise<CollectionCombos> {
   const { userId, store, side, limit = COMBO_SIDE_CEILING } = args;
-  const query = side === "both" ? ownBothPairsQuery(userId, { deck: true }) : ownOneQuery(userId);
+  const query = side === "both" ? ownBothPairsInDecksQuery(userId) : ownOneQuery(userId);
   const rows = (await db.execute(query)).rows as PairRow[];
   const all: DistinctPair[] = distinctPairs(rows, { oneSided: side === "one" });
   const picked = all.slice(0, limit);

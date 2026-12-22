@@ -88,16 +88,20 @@ export async function seedCards(): Promise<{ upserted: number; skipped: number; 
     batch = [];
   };
 
-  for await (const value of streamBulkEntries(index)) {
-    const row = toCardRow(value as import("./transform").ScryfallCard);
-    if (!row) { skipped++; continue; }
-    batch.push(row);
-    if (batch.length >= 500) await flush();
+  try {
+    for await (const value of streamBulkEntries(index)) {
+      const row = toCardRow(value as import("./transform").ScryfallCard);
+      if (!row) { skipped++; continue; }
+      batch.push(row);
+      if (batch.length >= 500) await flush();
+    }
+    await flush();
+  } finally {
+    // Every cached list payload carries card names, art and colour identities, so this run
+    // changed all of them. The stamp is what retires them; see `catalog-generation.ts`. In a
+    // `finally` because each batch commits by itself: a run that dies part way has changed cards too.
+    await stampCatalogRefresh();
   }
-  await flush();
-  // Every cached list payload carries card names, art and colour identities, so this run
-  // changed all of them. The stamp is what retires them; see `catalog-generation.ts`.
-  await stampCatalogRefresh();
   // In the job's own output, where a lost entry is seen; the caller's summary line is not ours.
   if (logging) console.log(`deck notices: ${log.written} change log entries written, ${log.lost} lost.`);
   return { upserted, skipped, log };
