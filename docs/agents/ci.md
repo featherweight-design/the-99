@@ -32,7 +32,7 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   point — a fixture-only check passes forever over a feed that has moved.
 
 - `pnpm.overrides` in `package.json` pins nine transitive packages to their patched versions.
-  They are overrides rather than dependency bumps because not one of the nine is declared here.
+  They are overrides rather than dependency bumps because only `esbuild` is declared here; for that one, move both.
   Two rules learned from the round that added them: an override can force a version the PARENT
   never tested against, so it has to be exercised, not assumed — forcing `brace-expansion@5`
   broke ESLint outright (`minimatch@3.1.5` calls `expand` as a function and 5.x changed its
@@ -41,7 +41,8 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   are the proof for that one and both pass.
 - `glob@13` and `minimatch@10` are forced one major up (2026-12-22), because their fixes shipped only in
   glob 14.0.6 and minimatch 11.0.8. `glob` serves Sentry's source map upload in the Vercel build and `minimatch`
-  serves typescript-eslint; the proof is Sentry's `globFiles` returning the same files as glob 13, and `pnpm lint`.
+  serves typescript-eslint; the proof for `glob` is Sentry's `globFiles` returning the same files as glob 13. `pnpm lint` proves
+  only that `minimatch` loads: typescript-eslint calls it for `allowDefaultProject` alone, which no config here sets.
   Sentry's bundler plugins 11.29.0 and typescript-eslint 8.77.0 ask for these majors themselves, so drop each
   override once those are in.
 
