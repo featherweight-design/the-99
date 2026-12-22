@@ -1,5 +1,5 @@
 {
-  "feature": "/privacy and /terms, signed out (launch epic B1): LegalPage with the legal header, bare",
+  "feature": "/privacy, /terms and /ai, signed out (launch epic B1): LegalPage with the legal header, bare",
   "note": "No sign-in: `signedOut` skips it. The legal header sits outside <main>, so the top row shows it through the page's own first screen.",
   "out": "contact-sheets/legal-pages-signed-out",
   "signedOut": true,
@@ -69,6 +69,18 @@
         {
           "scrollTo": "#questions",
           "settle": 600
+        }
+      ]
+    },
+    {
+      "id": "legal-out-ai",
+      "label": "/ai signed out: title, Last updated, On this page and the first section with the AI icon in it",
+      "view": "src/components/legal/legal-page.tsx",
+      "steps": [
+        {
+          "goto": "/ai",
+          "wait": "article",
+          "settle": 900
         }
       ]
     }

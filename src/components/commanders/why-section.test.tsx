@@ -36,6 +36,14 @@ describe("WhySection", () => {
 
   // State 2 — a failed generation is a null, and a null is a state the design draws.
   // No note, no skeleton, no apology for the missing sentence.
+  it("carries the AI icon on the stored sentence alone, never on the templated lines", () => {
+    const { unmount } = renderSection();
+    expect(screen.getByTestId("ai-label")).toBeInTheDocument();
+    unmount();
+    renderSection({ prose: null });
+    expect(screen.queryByTestId("ai-label")).toBeNull();
+  });
+
   it("keeps the templated sentences when there is no stored prose", () => {
     renderSection({ prose: null });
     expect(screen.getByRole("heading", { name: explainedCopy.prose.heading })).toBeInTheDocument();

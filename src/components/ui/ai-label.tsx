@@ -26,12 +26,26 @@ export function AiLabel({ tools = false, className = "" }: { tools?: boolean; cl
   const button = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLSpanElement>(null);
   const id = useId();
-  // Slides left just enough to stay 16px inside the screen.
+  // Drawn in the browser's top layer, so neither a box that clips what spills out of it (a one-line write-up's) nor a sheet cuts
+  // it off. It hangs from the icon, stays 16px inside the screen's right edge, and goes above the icon with no room below.
   useLayoutEffect(() => {
     const el = pop.current;
     if (!open || !el) return;
-    const over = el.getBoundingClientRect().right - (document.documentElement.clientWidth - 16);
-    if (over > 0) el.style.marginLeft = `${-Math.ceil(over)}px`;
+    el.showPopover?.();
+    const place = () => {
+      const at = button.current?.getBoundingClientRect();
+      if (!at) return;
+      const { width, height } = el.getBoundingClientRect();
+      el.style.left = `${Math.max(16, Math.min(at.left, document.documentElement.clientWidth - 16 - width))}px`;
+      el.style.top = `${at.bottom + height > window.innerHeight && at.top > height ? at.top - height : at.bottom}px`;
+    };
+    place();
+    window.addEventListener("scroll", place, { capture: true, passive: true });
+    window.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("scroll", place, { capture: true });
+      window.removeEventListener("resize", place);
+    };
   }, [open]);
   useEffect(() => {
     if (!open) return;
@@ -71,8 +85,8 @@ export function AiLabel({ tools = false, className = "" }: { tools?: boolean; cl
         <AiMark />
       </button>
       {open && (
-        // The 8px above the box is part of it, so the pointer can cross to the link.
-        <span id={id} ref={pop} className="absolute left-0 top-full z-20 pt-[8px]">
+        // The 8px between the icon and the box is part of it, so the pointer can cross to the link.
+        <span id={id} ref={pop} popover="manual" className="fixed inset-auto m-0 overflow-visible border-0 bg-transparent p-0 py-[8px]">
           <span className="block w-[250px] rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--elevated)] px-[14px] py-[12px] text-left text-[13px] leading-[1.5] text-[color:var(--fg-body)] shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
             {words}
             <Link href={c.href} className="block w-fit whitespace-nowrap text-[color:var(--accent-text)] underline underline-offset-2">{c.link}<PendingReporter href={c.href} /></Link>

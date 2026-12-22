@@ -65,7 +65,7 @@ try {
       const context = await browser.newContext({ viewport: w.viewport, isMobile: w.isMobile, hasTouch: w.hasTouch });
       const page = await context.newPage();
       await signIn(page, process.env.E2E_AUDIT_USER_EMAIL);
-      for (const route of ["/", "/decks", "/collection", "/privacy", "/terms", "/probe-missing"]) {
+      for (const route of ["/", "/decks", "/collection", "/privacy", "/terms", "/ai", "/probe-missing"]) {
         const name = `signed in ${route} @${w.label}`;
         await page.goto(`${BASE}${route}`, { waitUntil: "networkidle" });
         const g = await page.evaluate(() => {

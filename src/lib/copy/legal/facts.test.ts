@@ -16,6 +16,7 @@ import { WELCOME_DAYS, WELCOME_UNITS } from "../../payments/welcome";
 import { RETAIN_MS } from "../../rate/rules";
 import { privacyDoc } from "./privacy";
 import { type LegalBlock, type LegalDoc } from "./shared";
+import { aiUseDoc } from "./ai-use";
 import { termsDoc } from "./terms";
 
 const flat = (doc: LegalDoc) =>
@@ -170,7 +171,7 @@ describe("the processors", () => {
 
 describe("the style", () => {
   it("has no em dash and no British spelling", () => {
-    for (const text of [privacy, terms]) {
+    for (const text of [privacy, terms, flat(aiUseDoc)]) {
       expect(text).not.toContain("—");
       expect(text).not.toMatch(/\b(colour|organis(e|ed|ation)|behaviour|licence|cancelled|catalogue)\b/i);
     }
