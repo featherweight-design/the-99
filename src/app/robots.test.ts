@@ -1,8 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import robots from "./robots";
 
+const RULES = { userAgent: "*", allow: "/", disallow: ["/api/", "/join/", "/friend/", "/d/"] };
+
 describe("robots.txt", () => {
-  it("lets crawlers in, and keeps them off the API and personal links", () => {
-    expect(robots()).toEqual({ rules: { userAgent: "*", allow: "/", disallow: ["/api/", "/join/", "/friend/", "/d/"] } });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("lets crawlers in, keeps them off the API and personal links, and names the sitemap", () => {
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "the-99.dev");
+    expect(robots()).toEqual({ rules: RULES, sitemap: "https://the-99.dev/sitemap.xml" });
+  });
+
+  it("names no sitemap where the deployment has no domain", () => {
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "");
+    expect(robots()).toEqual({ rules: RULES });
   });
 });
