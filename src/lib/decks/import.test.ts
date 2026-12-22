@@ -712,4 +712,10 @@ describe("buildDeckImport — a Background", () => {
     expect(result.declaredPartner?.oracleId).toBe(CULTIST.oracleId);
     expect(result.backgroundCandidates).toEqual([]);
   });
+
+  it("leads with a Background that is a creature, which takes another Background", () => {
+    const FACELESS = card({ name: "Faceless One", typeLine: "Legendary Enchantment Creature — Background", oracleText: "Choose a Background (You can have a Background as a second commander.)" });
+    const result = build("Commander\n1 Cultist of the Absolute\n1 Faceless One\n\nDeck\n1 Sol Ring", [...catalog, FACELESS]);
+    expect(result.declaredCommander?.oracleId).toBe(FACELESS.oracleId);
+  });
 });

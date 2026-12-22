@@ -389,9 +389,10 @@ export function buildDeckImport(input: DeckImportInput): DeckImport {
     }
   }
 
-  // A source may name the Background first (an A to Z export does), and a Background never leads.
-  const typeOf = (d: DeclaredCommander) => byOracleId.get(d.oracleId)?.typeLine ?? null;
-  if (declaredCommander && declaredPartner && isBackground(typeOf(declaredCommander)) && !isBackground(typeOf(declaredPartner))) {
+  // A source may name the Background first (an A to Z export does), and that enchantment never leads. Read
+  // off who can lead rather than off the subtype: Faceless One is a Background that leads and takes another.
+  const leads = (d: DeclaredCommander) => { const c = byOracleId.get(d.oracleId); return c !== undefined && isCommanderCandidate(c); };
+  if (declaredCommander && declaredPartner && !leads(declaredCommander) && leads(declaredPartner)) {
     [declaredCommander, declaredPartner] = [declaredPartner, declaredCommander];
   }
 

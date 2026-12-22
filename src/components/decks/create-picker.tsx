@@ -439,6 +439,8 @@ export function CreatePicker(props: CreatePickerProps) {
       return;
     }
     setError(null);
+    // A partner list still being waited on is dropped, or it would open over whatever this press leads to.
+    setPartnerSheetFor(null);
     // Guided: the sheet picks first, and its confirm is what creates the deck (`confirmGuided`).
     if (!isImport && build === "guided") {
       setBuildSheet(false);
@@ -973,7 +975,12 @@ export function CreatePicker(props: CreatePickerProps) {
           {/* §Submit button: full-width, 48px (B3) */}
           <PrimaryButton
             // The dock asks how to build in the sheet (N3); import mode creates straight away as before.
-            onClick={() => (isImport ? handleCreate() : canCreate && !isPending && !inFlight.current && setBuildSheet(true))}
+            onClick={() => {
+              if (isImport) return handleCreate();
+              if (!canCreate || isPending || inFlight.current) return;
+              setPartnerSheetFor(null);
+              setBuildSheet(true);
+            }}
             disabled={!canCreate}
             {...waiting(isPending)}
             className="w-full text-[15px] transition-opacity disabled:opacity-50 px-0 h-[48px] py-0"

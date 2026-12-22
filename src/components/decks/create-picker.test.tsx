@@ -156,6 +156,19 @@ describe("CreatePicker — the partner list", () => {
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
+  it("drops a wait when the deck is created, so a refused create is not covered by the sheet", async () => {
+    partnerChoicesAction.mockResolvedValue(choices());
+    vi.mocked(createDeck).mockRejectedValue(new Error("down"));
+    render(<CreatePicker legalCommanders={[ishai, bruse]} />);
+    pick(/Ishai/);
+    fireEvent.change(document.getElementById("picker-deck-name")!, { target: { value: "Solo" } });
+    fireEvent.click(addButton());
+    await act(async () => fireEvent.click(screen.getAllByRole("button", { name: /create deck/i })[0]));
+    await settle();
+    expect(screen.getAllByText(addPanelCopy.createPicker.failed).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("drops a wait when another commander is picked", async () => {
     partnerChoicesAction.mockResolvedValue(choices());
     render(<CreatePicker legalCommanders={[ishai, bruse]} />);

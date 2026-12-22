@@ -72,7 +72,7 @@ async function createDeck(page, partner, label) {
   if (partner) {
     await page.locator('button[aria-label^="Add a partner"]:visible').first().click();
     await page.waitForTimeout(350);
-    await page.locator(`li button:has-text("${PARTNER}"):visible`).first().click();
+    await page.locator(`[role="dialog"] li button:has-text("${PARTNER}")`).first().click();
     await page.waitForTimeout(300);
   }
   const name = `Probe union ${label} ${Date.now()}`;
