@@ -141,6 +141,9 @@ function Row({ set }: { set: SetIndexRow }) {
   );
 }
 
+/** Your own sets, the list with no search in it. The rows are the page's own, read as they stand. */
+const AT_REST = { query: "", rows: [] as SetIndexRow[] };
+
 export function SetIndexView({
   sets,
   cardCount,
@@ -155,7 +158,12 @@ export function SetIndexView({
   // navigation, and `/collection/sets?q=blood` was ignored on arrival.
   const params = useSearchParams();
   const [query, setQuery] = useState(params.get("q") ?? "");
-  const [results, setResults] = useState<SetIndexRow[] | null>(null);
+  // What the list is drawn from, and the query it answers: "" is your own sets. It stands until the next query is
+  // answered, so typing never empties the page between two lists. Null is nothing to stand on: a link that arrived
+  // with a query, or the search after a failed one.
+  const [answer, setAnswer] = useState<{ query: string; rows: SetIndexRow[] } | null>(
+    () => ((params.get("q") ?? "").trim() === "" ? AT_REST : null),
+  );
   const [failed, setFailed] = useState(false);
   // Initialised from the URL's own query: starting false meant a shared link painted its
   // no-match state for one frame before the mount effect ran.
@@ -178,8 +186,8 @@ export function SetIndexView({
   }, [urlQuery]);
 
   const held = new Set(sets.map((s) => s.code));
-  const searching = query.trim() !== "";
-  const shown = searching ? (results ?? []) : sets;
+  const atRest = answer?.query === "";
+  const shown = atRest ? sets : (answer?.rows ?? []);
 
   // Each keystroke starts its own request, and they can resolve out of order: an earlier
   // one landing late would overwrite the current query's rows, or repopulate a field the
@@ -216,14 +224,14 @@ export function SetIndexView({
     setFailed(false);
     if (debounce.current !== null) clearTimeout(debounce.current);
     if (trimmed === "") {
-      setResults(null);
+      setAnswer(AT_REST);
       setPending(false);
       return;
     }
     const key = trimmed.toLowerCase();
     const hit = cache.current.get(key);
     if (hit !== undefined) {
-      setResults(hit);
+      setAnswer({ query: trimmed, rows: hit });
       setPending(false);
       return;
     }
@@ -244,22 +252,25 @@ export function SetIndexView({
           // visit then served those stale rows without asking again.
           if (ticket !== latest.current) return;
           cache.current.set(key, rows);
-          startTransition(() => { setResults(rows); setPending(false); });
+          startTransition(() => { setAnswer({ query: trimmed, rows }); setPending(false); });
         })
         .catch((e) => {
           // A failed request is not "no such set". Without this the no-match branch spoke
           // for a database that was simply unreachable, and the rejection went unhandled.
           if (ticket !== latest.current) return;
           captureClientError("sets.index-search", e);
-          startTransition(() => { setResults([]); setFailed(true); setPending(false); });
+          startTransition(() => { setAnswer(null); setFailed(true); setPending(false); });
         });
     }, 150);
   }
 
+  // The two empty states stand until the first answer too, so only a screen reader is told the search is out.
+  const looking = pending ? <p role="status" className="sr-only">{setsIndexCopy.search.pending}</p> : null;
+
   // `cardCount === 0`, not "no sets": a reader holding only promos, tokens or digital
   // products has a real collection and no collectible set in it, and telling them to
   // upload one would be false.
-  if (sets.length === 0 && cardCount > 0 && !searching) {
+  if (sets.length === 0 && cardCount > 0 && atRest) {
     return (
       <div>
         <SearchField
@@ -271,6 +282,7 @@ export function SetIndexView({
           placeholder={setsIndexCopy.search.placeholder}
           aria-label={setsIndexCopy.search.ariaLabel}
         />
+        {looking}
         <EmptyState>
           <div className="mb-[22px] md:mb-[26px]">
             <PageMark mark={(size) => <SetGemMark size={size} />} />
@@ -282,7 +294,7 @@ export function SetIndexView({
     );
   }
 
-  if (sets.length === 0 && !searching) {
+  if (sets.length === 0 && atRest) {
     return (
       <div>
         <SearchField
@@ -294,6 +306,7 @@ export function SetIndexView({
           placeholder={setsIndexCopy.search.placeholder}
           aria-label={setsIndexCopy.search.ariaLabel}
         />
+        {looking}
         <EmptyState>
         <div className="mb-[22px] md:mb-[26px]">
           <PageMark mark={(size) => <SetGemMark size={size} />} />
@@ -313,7 +326,7 @@ export function SetIndexView({
     );
   }
 
-  const newToYou = searching ? shown.filter((s) => !held.has(s.code)).length : 0;
+  const newToYou = !atRest ? shown.filter((s) => !held.has(s.code)).length : 0;
 
   return (
     <div>
@@ -327,17 +340,19 @@ export function SetIndexView({
         aria-label={setsIndexCopy.search.ariaLabel}
       />
 
-      {/* Suppressed while a request is in flight or after one failed: "0 collectible sets
-          match" above "Looking…" is a count nobody has computed. */}
-      {searching && (pending || failed) ? null : (
-        <p className="mb-[10px] font-mono text-[11px]" style={{ color: "var(--fg-muted)" }}>
-          {searching
-            ? setsIndexCopy.resultLine(shown.length, newToYou)
-            : setsIndexCopy.restLine(sets.length, cardCount)}
+      {/* While a search is out the last answer stands and this line says "Looking…" in the count's place: a count beside
+          the new query is one nobody has computed. No line after a failure, or with nothing standing under it. */}
+      {answer === null ? null : (
+        <p role="status" className="mb-[10px] font-mono text-[11px]" style={{ color: "var(--fg-muted)" }}>
+          {pending
+            ? setsIndexCopy.search.pending
+            : atRest
+              ? setsIndexCopy.restLine(sets.length, cardCount)
+              : setsIndexCopy.resultLine(shown.length, newToYou)}
         </p>
       )}
 
-      {searching && pending ? (
+      {pending && answer === null ? (
         <p
           role="status"
           aria-live="polite"
@@ -346,12 +361,12 @@ export function SetIndexView({
         >
           {setsIndexCopy.search.pending}
         </p>
-      ) : searching && shown.length === 0 ? (
+      ) : !atRest && shown.length === 0 ? (
         <EmptyState>
           <EmptyStateTitle level={2}>
             {failed
               ? setsIndexCopy.searchFailed.heading
-              : setsIndexCopy.noMatch.heading(query.trim())}
+              : setsIndexCopy.noMatch.heading(answer?.query ?? query.trim())}
           </EmptyStateTitle>
           <EmptyStateBody>
             {failed ? setsIndexCopy.searchFailed.body : setsIndexCopy.noMatch.body}
@@ -366,7 +381,7 @@ export function SetIndexView({
           </div>
         </EmptyState>
       ) : (
-        <ul className="flex flex-col gap-[2px]">
+        <ul aria-busy={pending || undefined} className="flex flex-col gap-[2px]">
           {shown.map((s) => <Row key={s.code} set={s} />)}
         </ul>
       )}
