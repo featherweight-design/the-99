@@ -1,0 +1,1 @@
+proposal.diff on main 80e2bf7f: a sketch, not the build (see READINESS.md). Work dir /home/user/work: build/css/page/shot.mjs + stubs from scan-finish-picker, entry.tsx, specs.json here; art via Scryfall (cards.json order -> out/art/s-N.jpg).
