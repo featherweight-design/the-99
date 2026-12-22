@@ -11,7 +11,7 @@ Canvas: https://claude.ai/artifact/Cvjpr6vbHjrQ6DGMzqej4g (boards Main, States, 
 
 ## The calls (J1–J5)
 - **J1** The box under the card takes the landing's email form: its field, *Tell me at launch*, its errors and its
-  answer, saving to the same launch list. The press sits under the field at every width. *Sign in* becomes a quiet link,
+  answer, saving to the same launch list. The press sits under the field, except on a tablet (768 to 1023px), where the box is full width and takes the landing's side-by-side row. *Sign in* becomes a quiet link,
   because members see this box too.
 - **J2** *See how it works →* opens the landing page (`/`).
 - **J3** *Join* in the public top bar, beside the Scryfall link, on all three pages at every width. It jumps to the box

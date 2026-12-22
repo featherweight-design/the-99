@@ -12,7 +12,7 @@ export const publicPagesCopy = {
     homeLabel: "The 99, home",
     scryfallSearch: "Find another card on Scryfall",
     scryfallSearchPhone: "Search Scryfall",
-    /** Jumps to the signed-out block, which on a phone sits under the whole list. */
+    /** Jumps to the signed-out block, which below `lg` sits under the whole list. */
     join: "Join",
   },
   signedOut: {

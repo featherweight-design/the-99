@@ -5,7 +5,8 @@
 // the hero sees the same `sent` card in the close, so the list's answer is shared between the two panels (`LaunchListProvider`)
 // while each keeps its own field.
 //
-// The save is a server action the ROOT PAGE hands in as a prop (`app/landing-entry.tsx`): this directory is walked as public
+// The save is a server action the ROUTE hands in as a prop (the root page's `app/landing-entry.tsx`, `/sign-up`, and the public
+// card, commander and deck pages, whose signed-out block draws `LaunchForm`): this directory is walked as public
 // surface (`check:public-reads`), which forbids importing an action. `Already on the list` answers exactly as `sent` does
 // (the action returns the same `ok`), so the page never says whether an address is listed. A refusal of the field is the
 // shipped line; a transport failure keeps the field as typed.
@@ -69,7 +70,10 @@ export function LaunchSent({ email }: { email: string }) {
   );
 }
 
-/** The field and `Tell me at launch`. `stacked` keeps the press under the field at every width (the public pages' 384px column). */
+/**
+ * The field and `Tell me at launch`, side by side from `md`. `stacked` puts the press back under the field from `lg`, where the
+ * public pages' block sits in a 384px column.
+ */
 export function LaunchForm({ stacked = false }: { stacked?: boolean }) {
   const shared = useContext(Launch);
   const id = useId();
@@ -102,9 +106,9 @@ export function LaunchForm({ stacked = false }: { stacked?: boolean }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className={`flex flex-col gap-[10px] ${stacked ? "" : "md:flex-row md:items-start"}`}>
+    <form onSubmit={submit} noValidate className={`flex flex-col gap-[10px] ${stacked ? "md:max-lg:flex-row md:max-lg:items-start" : "md:flex-row md:items-start"}`}>
       <div className="flex min-w-0 flex-1 flex-col gap-[6px]">
-        <label htmlFor={`${id}-email`} className={`font-mono text-[10.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)] ${stacked ? "" : "md:sr-only"}`}>
+        <label htmlFor={`${id}-email`} className={`font-mono text-[10.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)] ${stacked ? "md:max-lg:sr-only" : "md:sr-only"}`}>
           {c.emailLabel}
         </label>
         {/* The frame takes the border and the focus (`AFFIX_FOCUS`); the input inside wears only `AFFIX_INPUT`. */}
@@ -113,10 +117,10 @@ export function LaunchForm({ stacked = false }: { stacked?: boolean }) {
             line === c.notAnEmail ? "[border:1px_solid_var(--warning)]" : "[border:1px_solid_var(--border-strong)]"
           }`}
         >
+          {/* No `name`: a press before the page is interactive submits natively, and a named field would put the address in the URL. */}
           <input
             id={`${id}-email`}
             type="email"
-            name="email"
             autoComplete="email"
             inputMode="email"
             value={email}
@@ -141,7 +145,7 @@ export function LaunchForm({ stacked = false }: { stacked?: boolean }) {
       <button
         type="submit"
         {...waiting(busy)}
-        className={`${PRIMARY} ${BUSY_HOST} box-border inline-flex h-[48px] w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-[8px] border-0 px-[22px] font-sans text-[15px] font-semibold aria-disabled:cursor-default ${stacked ? "" : "md:w-auto"}`}
+        className={`${PRIMARY} ${BUSY_HOST} box-border inline-flex h-[48px] w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-[8px] border-0 px-[22px] font-sans text-[15px] font-semibold aria-disabled:cursor-default ${stacked ? "md:max-lg:w-auto" : "md:w-auto"}`}
       >
         <SteadyLabel hold={[c.press, c.sending]}>{busy ? c.sending : c.press}</SteadyLabel>
         <BusyEdge busy={busy} />

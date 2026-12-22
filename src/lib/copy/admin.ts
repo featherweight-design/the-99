@@ -1035,7 +1035,7 @@ export const flagCopy: Readonly<Record<SwitchName, { label: string; description:
   PAYMENTS_ENABLED: { label: "Buying credits", description: "Buy credit packs. Off stops new purchases; payments already made still settle." },
   RELEASE_ENABLED: { label: "Set release", description: "The /release page for each new set with Commander decks, its Home card, Settings row and push, the release-day takeover and the precon buy links. The admin preview at /release/{code}/preview works either way." },
   PRECON_UPGRADE_ENABLED: { label: "Upgrade this precon", description: "Pick a strategy for a precon and get 12 to 18 swaps for 2 credits. Turns on the paid run, so it asks before a write." },
-  PUBLIC_LANDING_ENABLED: { label: "Public landing page", description: "The signed-out home page: the made-up binder, the launch list and the catalog numbers. Off, a signed-out visitor sees the short sign-in page." },
+  PUBLIC_LANDING_ENABLED: { label: "Public landing page", description: "The signed-out home page: the made-up binder, the launch list and the catalog numbers. Also the email form on the public card, commander and deck pages. Off, a signed-out visitor sees the short sign-in page, and those pages offer Sign in alone." },
   PUBLIC_DECK_LINKS_ENABLED: { label: "Public deck links", description: "The deck menu's Share a link and the read-only /d page it opens. An opened link follows its owner's switch." },
   PUBLIC_PAGES_ENABLED: { label: "Public pages", description: "The signed-out card and commander pages at /card and /commander. Off, both answer 404." },
   SCAN_LAB_ENABLED: { label: "Card-scan lab", description: "A camera page at /lab/scan that tries the card scanner and records whether each guess was right. Not linked anywhere." },

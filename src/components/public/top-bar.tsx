@@ -33,7 +33,7 @@ export function PublicTopBar({ join = false }: { join?: boolean } = {}) {
       </a>
       {/* The 44px target is the link itself, not a wrapper around it. */}
       <span className="flex items-center gap-[4px] md:gap-[18px]">
-        <ExternalLink href={SCRYFALL_SEARCH} label={c.scryfallSearchPhone} className="md:hidden inline-flex min-h-[44px] items-center px-[8px] text-[13.5px]" />
+        <ExternalLink href={SCRYFALL_SEARCH} label={c.scryfallSearchPhone} className="md:hidden inline-flex min-h-[44px] items-center px-[8px] max-[340px]:px-[3px] text-[13.5px]" />
         <ExternalLink href={SCRYFALL_SEARCH} label={c.scryfallSearch} className="max-md:hidden inline-flex min-h-[44px] items-center" />
         {join ? (
           <a href={`#${JOIN_ANCHOR}`} data-testid="public-join" className="group inline-flex min-h-[44px] items-center px-[8px] no-underline outline-none md:px-0">

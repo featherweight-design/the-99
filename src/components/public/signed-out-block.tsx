@@ -11,10 +11,10 @@ import { GROUP_RING } from "./top-bar";
 const c = publicPagesCopy.signedOut;
 
 /**
- * The signed-out block (C1, README call 4): one in-flow block, the same on every public page, under the card from `md` and
- * last before the footer on the phone, where the top bar's `Join` jumps to it. The mark, `This is The 99`, what it does,
+ * The signed-out block (C1, README call 4): one in-flow block, the same on every public page, under the card from `lg` and
+ * last before the footer below it, where the top bar's `Join` jumps to it. The mark, `This is The 99`, what it does,
  * then something a stranger can do: leave an address for launch (the landing's own form and action, handed down by the
- * route) or see how it works. `Sign in` stays, quieter. It reads no session: a member who opens a public page is shown it
+ * route) or see how it works (`/`, which is the landing for a stranger and Home for a member). `Sign in` stays, quieter. It reads no session: a member who opens a public page is shown it
  * too, so the page stays the same for everyone. `launchAction` is null while there is no launch list
  * (`PUBLIC_LANDING_ENABLED` off): the block then says the way in is a friend, and has no field or tour link.
  */

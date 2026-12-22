@@ -5,8 +5,9 @@
 // (`welcome-actions.ts`, `tour-actions.ts`) because the landing is the signed-out branch of `/` (`page.tsx`).
 //
 // Its callers receive it as a prop, because the public surface may not import a server action: the landing's launch panel
-// from the root page (`landing-entry.tsx`), and the signed-out block from the public card, commander and deck routes, whose
-// page files alone may import this module (`PAGE_ONLY_MODULES` in `scripts/lib/public-reads.mjs`).
+// from the root page (`landing-entry.tsx`), the same panel from `/sign-up`, and the signed-out block from the public card,
+// commander and deck routes. On those three only the page file may import this module (`PAGE_ONLY_MODULES` in
+// `scripts/lib/public-reads.mjs`).
 
 import { headers } from "next/headers";
 import { saveLaunchEmailNoCode } from "../lib/flyer/launch-list";

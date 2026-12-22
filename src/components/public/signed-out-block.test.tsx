@@ -24,6 +24,8 @@ describe("the signed-out block with a launch list", () => {
     expect(block().getByText(c.untilLaunch)).toBeTruthy();
     expect(block().getByLabelText(launch.emailLabel)).toBeTruthy();
     expect(block().getByRole("button", { name: launch.press })).toBeTruthy();
+    // A native submit before hydration must not carry the address into the URL.
+    expect(block().getByLabelText(launch.emailLabel).hasAttribute("name")).toBe(false);
     expect(block().getByRole("link", { name: new RegExp(c.tour) }).getAttribute("href")).toBe("/");
     expect(block().getByRole("link", { name: c.signIn }).getAttribute("href")).toBe("/sign-in");
     expect(block().queryByText(new RegExp(c.inviteOnly))).toBeNull();

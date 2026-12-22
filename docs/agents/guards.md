@@ -324,7 +324,7 @@ Card of the week's `/lore/[slug]` keeps its page the same for every visitor too:
 cards by this artist) are a client island (`components/lore/lore-yours.tsx`) that GETs `/api/lore-yours` from the browser.
 It imports no action and no session; signed out the proxy turns the request away and the island draws nothing.
 
-A page file imports two modules unwalked (`PAGE_ONLY_MODULES`: the anonymous counter and the switch resolver); a link-preview
+A page file imports three modules unwalked (`PAGE_ONLY_MODULES`: the anonymous counter, the switch resolver and the launch list's action); a link-preview
 image route (`opengraph-image.tsx`) imports only the switch resolver unwalked (`IMAGE_ROUTE_MODULES`), and may not call
 `headers()`.
 
