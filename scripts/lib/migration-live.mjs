@@ -2,10 +2,11 @@
 //
 // Migrations apply during the production BUILD (`scripts/vercel-migrate.ts`), so the code already serving meets the new
 // schema first: for the minutes of a build, and then for as long as Skew Protection keeps an open tab on its old
-// deployment. A migration that only adds is safe through all of it. One that
-// removes, renames, narrows or rewrites is not, unless nothing still running uses the old shape.
+// deployment. A migration that only adds is safe through all of it. One that removes, renames, narrows or rewrites is
+// not, unless nothing still running uses the old shape.
 //
-// Static and conservative: it reads SQL, not intent. A migration it flags says which it is, in a comment:
+// Static and conservative: it reads SQL, not intent, and flags any statement it does not recognise. A migration it flags
+// says which it is, in a comment:
 //   -- live-safe: <why the version already live keeps working>
 //   -- needs-live: <commit sha that stopped using the old shape>
 // The second is checked: that commit must be on main and older than LIVE_WINDOW_DAYS.
@@ -33,6 +34,8 @@ export function splitStatements(sql) {
     bare = "";
   };
   for (let i = 0; i < sql.length; ) {
+    // Drizzle's own separator ends a statement, with or without a semicolon before it.
+    if (sql.startsWith("--> statement-breakpoint", i)) push();
     if (sql.startsWith("--", i)) {
       const end = sql.indexOf("\n", i);
       i = end === -1 ? sql.length : end;
@@ -74,7 +77,43 @@ export function splitStatements(sql) {
 }
 
 const NAME = String.raw`(?:"?public"?\.)?"?([A-Za-z0-9_]+)"?`;
-const literals = (s) => new Set([...s.matchAll(/'((?:[^']|'')*)'/g)].map((m) => m[1]));
+
+/** `s` cut on `separator` wherever it stands outside quotes and parentheses. */
+function splitTop(s, separator = ",") {
+  const out = [""];
+  let depth = 0;
+  for (let i = 0; i < s.length; i += 1) {
+    const quote = s[i] === "'" || s[i] === '"' ? s.indexOf(s[i], i + 1) : -1;
+    if (quote !== -1) {
+      out[out.length - 1] += s.slice(i, quote + 1);
+      i = quote;
+      continue;
+    }
+    if (s[i] === "(") depth += 1;
+    if (s[i] === ")") depth -= 1;
+    if (depth === 0 && s[i] === separator) out.push("");
+    else out[out.length - 1] += s[i];
+  }
+  return out.map((part) => part.trim());
+}
+
+/** `s` with quoted text and everything in parentheses blanked, at its own length: what is left stands at the top level. */
+function topOnly(s) {
+  let out = "";
+  let depth = 0;
+  for (let i = 0; i < s.length; i += 1) {
+    const quote = s[i] === "'" || s[i] === '"' ? s.indexOf(s[i], i + 1) : -1;
+    if (quote !== -1) {
+      out += " ".repeat(quote + 1 - i);
+      i = quote;
+      continue;
+    }
+    if (s[i] === "(") depth += 1;
+    out += depth > 0 ? " " : s[i];
+    if (s[i] === ")") depth -= 1;
+  }
+  return out;
+}
 
 /** The text up to the close of its first parenthesis: inside a CREATE TABLE a CHECK is followed by other constraints. */
 function firstGroup(s) {
@@ -88,99 +127,168 @@ function firstGroup(s) {
   return s;
 }
 
-/**
- * The CHECK last put on `name` by the migrations before this one, or null. A constraint is swapped by dropping and
- * re-adding it, so widening is only visible against the text it replaces.
- */
-function previousCheck(name, earlier) {
+/** The constraint last written as `name` by the migrations before this one, as `{ kind, body }`, or null. */
+function previousConstraint(name, earlier) {
+  const re = new RegExp(String.raw`CONSTRAINT\s+"${name}"\s+(CHECK|UNIQUE|PRIMARY\s+KEY|FOREIGN\s+KEY)\b\s*([\s\S]*)`, "i");
   for (const sql of [...earlier].reverse()) {
-    const found = splitStatements(sql).reverse().map((s) => new RegExp(String.raw`CONSTRAINT\s+"${name}"\s+CHECK\s*([\s\S]*)`, "i").exec(s.text)).find(Boolean);
-    if (found) return firstGroup(found[1]);
+    if (!sql.includes(`"${name}"`)) continue;
+    const found = splitStatements(sql).reverse().map((s) => re.exec(s.text)).find(Boolean);
+    if (found) return { kind: found[1].toUpperCase().split(/\s/)[0], body: firstGroup(found[2]) };
   }
   return null;
 }
 
-/**
- * True when the new CHECK is the old one with more values in one list, and nothing else changed: the text is the same
- * once every quoted value is taken out, and every old value is still there.
- */
-function widens(before, after) {
-  const shape = (s) => s.replace(/'(?:[^']|'')*'/g, "?").replace(/\?(\s*,\s*\?)+/g, "?").replace(/\s+/g, "");
-  const had = literals(before);
-  const has = literals(after);
-  return shape(before) === shape(after) && [...had].every((v) => has.has(v));
+/** True when an earlier migration made `name` as a plain index: dropping it can slow the live code, not break it. */
+function wasPlainIndex(name, earlier) {
+  const re = new RegExp(String.raw`CREATE\s+(UNIQUE\s+)?INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+NOT\s+EXISTS\s+)?"?${name}"?\s`, "i");
+  const found = [...earlier].reverse().map((sql) => re.exec(sql)).find(Boolean);
+  return Boolean(found) && !found[1];
 }
 
-/** Every statement of `sql` that can break running code, as `{ statement, why }`. `earlier` is each prior migration's SQL, in order. */
+/**
+ * True when the new CHECK is the old one with more values in its `in (...)` lists and nothing else changed. Each list is
+ * compared with the one in its own place. A rule holding a `not` is never called wider, since a longer list there is
+ * narrower.
+ */
+function widens(before, after) {
+  const read = (s) => {
+    const lists = [];
+    const rest = s.replace(/\bin\s*\(((?:\s*(?:'(?:[^']|'')*'|-?\d+)\s*,?)+)\)/gi, (_m, list) => {
+      lists.push(new Set(splitTop(list)));
+      return "in ?";
+    });
+    return { lists, rest: rest.replace(/\s+/g, " ").trim() };
+  };
+  const a = read(before);
+  const b = read(after);
+  if (a.rest !== b.rest || a.lists.length !== b.lists.length) return false;
+  if (/\bnot\b/i.test(a.rest.replace(/\bis\s+not\s+null\b/gi, ""))) return false;
+  return a.lists.every((list, i) => [...list].every((v) => b.lists[i].has(v)));
+}
+
+/** What an UPDATE writes: the column names of its own SET, not those of a subselect. */
+function writtenColumns(bare) {
+  const top = topOnly(bare);
+  const set = /\bSET\b/i.exec(top);
+  if (!set) return [];
+  const from = set.index + 3;
+  const end = /\b(?:FROM|WHERE|RETURNING)\b/i.exec(top.slice(from));
+  return splitTop(bare.slice(from, end ? from + end.index : undefined)).map((part) => /^"?([A-Za-z0-9_]+)"?\s*=/.exec(part)?.[1] ?? "?");
+}
+
+/**
+ * Every statement of `sql` that can break running code, as `{ statement, why }`. `earlier` is each prior migration's SQL,
+ * in order. A list of what is known to be SAFE: anything it does not recognise is flagged.
+ */
 export function breakingStatements(sql, earlier = []) {
   const statements = splitStatements(sql);
   const newTables = new Set();
+  /** Columns this migration adds. The running code writes none of them, so they hold their default, or null. */
   const newColumns = new Set();
+  const newNullable = new Set();
   const triggers = new Set();
   const newFunctions = new Set();
+  const ALTER = new RegExp(String.raw`^ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?${NAME}\s+([\s\S]*)$`, "i");
+  const ADD_COLUMN = /^ADD\s+COLUMN\s+(?:IF\s+NOT\s+EXISTS\s+)?"?([A-Za-z0-9_]+)"?\s+([\s\S]*)$/i;
   for (const { bare } of statements) {
     const table = new RegExp(String.raw`^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?${NAME}`, "i").exec(bare);
     if (table) newTables.add(table[1]);
-    const on = new RegExp(String.raw`^ALTER\s+TABLE\s+(?:ONLY\s+)?(?:IF\s+EXISTS\s+)?${NAME}`, "i").exec(bare);
-    if (on) for (const m of bare.matchAll(/ADD\s+COLUMN\s+(?:IF\s+NOT\s+EXISTS\s+)?"?([A-Za-z0-9_]+)"?/gi)) newColumns.add(`${on[1]}.${m[1]}`);
+    const alter = ALTER.exec(bare);
+    for (const action of alter ? splitTop(alter[2]) : []) {
+      const column = ADD_COLUMN.exec(action);
+      if (!column) continue;
+      newColumns.add(`${alter[1]}.${column[1]}`);
+      if (!/\b(?:NOT\s+NULL|DEFAULT|GENERATED)\b/i.test(topOnly(column[2]))) newNullable.add(`${alter[1]}.${column[1]}`);
+    }
     const trigger = /^CREATE\s+(?:OR\s+REPLACE\s+)?(?:CONSTRAINT\s+)?TRIGGER\s+"?([A-Za-z0-9_]+)"?/i.exec(bare);
     if (trigger) triggers.add(trigger[1]);
     const fn = new RegExp(String.raw`^CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+${NAME}`, "i").exec(bare);
     if (fn) newFunctions.add(fn[1]);
   }
 
-  const out = [];
-  for (const { text, bare } of statements) {
-    const flag = (why) => out.push({ statement: text.replace(/\s+/g, " ").slice(0, 140), why });
+  /** Why one action of an ALTER TABLE on a table that was already there can break running code, or null. */
+  const alterWhy = (table, action) => {
+    const column = ADD_COLUMN.exec(action);
+    if (column) {
+      const rule = topOnly(column[2]);
+      return /\bNOT\s+NULL\b/i.test(rule) && !/\b(?:DEFAULT|GENERATED)\b/i.test(rule) ? "adds a required column running code does not fill" : null;
+    }
+    if (/^RENAME\b/i.test(action)) return "renames a table or column";
+    if (/^DROP\s+COLUMN\b/i.test(action)) return "drops a column";
+    if (/^ALTER\s+COLUMN\s+\S+\s+SET\s+NOT\s+NULL$/i.test(action)) return "refuses the nulls running code may write";
+    if (/^ALTER\s+COLUMN\s+\S+\s+(?:SET\s+DATA\s+)?TYPE\b/i.test(action)) return "changes a column's type";
+    if (/^ALTER\s+COLUMN\s+\S+\s+(?:DROP\s+NOT\s+NULL|SET\s+DEFAULT\b[\s\S]*)$/i.test(action)) return null;
+
+    const dropped = /^DROP\s+CONSTRAINT\s+(?:IF\s+EXISTS\s+)?"?([A-Za-z0-9_]+)"?/i.exec(action);
+    if (dropped) {
+      const kind = previousConstraint(dropped[1], earlier)?.kind;
+      return kind === "CHECK" || kind === "FOREIGN" ? null : `drops "${dropped[1]}", a key running code's upserts may name`;
+    }
+
+    const added = /^ADD\s+CONSTRAINT\s+"?([A-Za-z0-9_]+)"?\s+(CHECK|UNIQUE|PRIMARY\s+KEY|FOREIGN\s+KEY)\b\s*([\s\S]*)$/i.exec(action);
+    if (!added) return "changes the table in a way this check does not know";
+    const [, name, kind, body] = added;
+    const refuses = `"${name}" may refuse what running code writes`;
+    if (/^CHECK$/i.test(kind)) {
+      const before = previousConstraint(name, earlier);
+      if (before?.kind === "CHECK" && widens(before.body, firstGroup(body))) return null;
+      const columns = [...body.matchAll(/"([A-Za-z0-9_]+)"\."([A-Za-z0-9_]+)"/g)].map((m) => `${m[1]}.${m[2]}`);
+      return columns.length > 0 && columns.every((c) => newColumns.has(c)) ? null : refuses;
+    }
+    const columns = splitTop(firstGroup(body).slice(1, -1)).map((c) => `${table}.${c.replaceAll('"', "")}`);
+    if (/^UNIQUE$/i.test(kind)) return columns.some((c) => newNullable.has(c)) ? null : refuses;
+    if (/^FOREIGN/i.test(kind)) return columns.some((c) => newNullable.has(c)) ? null : refuses;
+    return refuses;
+  };
+
+  /** Why one statement can break running code, or null. */
+  const statementWhy = (bare) => {
     const target = (re) => new RegExp(re, "i").exec(bare)?.[1];
 
     // The body runs now, and this check does not read PL/pgSQL.
-    if (/^DO\b/i.test(bare)) { flag("runs a DO block, which this check cannot read"); continue; }
+    if (/^DO\b/i.test(bare)) return "runs a DO block, which this check cannot read";
 
-    const dml = target(String.raw`^(?:WITH\b[\s\S]*?\b)?(?:DELETE\s+FROM|UPDATE|TRUNCATE(?:\s+TABLE)?)\s+(?:ONLY\s+)?${NAME}`);
-    if (dml && !/^(INSERT|CREATE|ALTER)\b/i.test(bare)) {
-      const sets = /\bSET\s+([\s\S]*?)(?:\bFROM\b|\bWHERE\b|$)/i.exec(bare)?.[1] ?? "";
-      const written = [...sets.matchAll(/(?:^|,)\s*"?([A-Za-z0-9_]+)"?\s*=/g)].map((m) => m[1]);
-      const backfill = /\bUPDATE\b/i.test(bare) && written.length > 0 && written.every((c) => newColumns.has(`${dml}.${c}`));
-      if (!newTables.has(dml) && !backfill) flag(`changes or removes rows of "${dml}" that running code reads`);
-      continue;
-    }
-
-    const dropped = /^DROP\s+(TABLE|VIEW|MATERIALIZED\s+VIEW|TYPE|SCHEMA|SEQUENCE)\b/i.exec(bare);
-    if (dropped) { flag(`drops a ${dropped[1].toLowerCase()}`); continue; }
-    const fn = target(String.raw`^DROP\s+FUNCTION\s+(?:IF\s+EXISTS\s+)?${NAME}`);
-    if (fn) { if (!newFunctions.has(fn)) flag("drops a function"); continue; }
-    const trigger = target(String.raw`^DROP\s+TRIGGER\s+(?:IF\s+EXISTS\s+)?"?([A-Za-z0-9_]+)"?`);
-    if (trigger) { if (!triggers.has(trigger)) flag("drops a trigger it does not put back"); continue; }
+    if (/^CREATE\s+(?:TABLE|INDEX|TYPE|SEQUENCE|EXTENSION|SCHEMA|(?:OR\s+REPLACE\s+)?(?:VIEW|FUNCTION|TRIGGER|CONSTRAINT\s+TRIGGER))\b/i.test(bare)) return null;
+    if (/^COMMENT\s+ON\b/i.test(bare) || /^SET\s+(?:LOCAL\s+)?(?:statement_timeout|lock_timeout)\b/i.test(bare)) return null;
+    if (/^ALTER\s+TYPE\b[\s\S]*\bADD\s+VALUE\b/i.test(bare)) return null;
 
     const unique = target(String.raw`^CREATE\s+UNIQUE\s+INDEX\b[\s\S]*?\bON\s+(?:ONLY\s+)?${NAME}`);
     if (unique) {
-      const columns = [...(/\(([\s\S]*)\)/.exec(bare)?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((m) => `${unique}.${m[1]}`);
-      // A null never collides, so an index that takes in a column running code does not write refuses nothing of its.
-      if (!newTables.has(unique) && !columns.some((c) => newColumns.has(c))) flag(`makes "${unique}" refuse rows it accepts today`);
-      continue;
+      const list = bare.slice(topOnly(bare).search(/\bON\b/i)).replace(/^[^(]*/, "");
+      const columns = splitTop(firstGroup(list).slice(1, -1)).map((c) => `${unique}.${c.replace(/\s+(?:ASC|DESC|NULLS)\b[\s\S]*$/i, "").replaceAll('"', "")}`);
+      // A null never collides, so an index that takes in a new column left null refuses nothing the running code writes.
+      const nulls = columns.some((c) => newNullable.has(c)) && !/\bNULLS\s+NOT\s+DISTINCT\b/i.test(bare);
+      return newTables.has(unique) || nulls ? null : `makes "${unique}" refuse rows it accepts today`;
     }
 
-    const table = target(String.raw`^ALTER\s+TABLE\s+(?:ONLY\s+)?(?:IF\s+EXISTS\s+)?${NAME}`);
-    if (!table || newTables.has(table)) continue;
-    if (/\bRENAME\b/i.test(bare)) flag("renames a table or column");
-    if (/\bDROP\s+COLUMN\b/i.test(bare)) flag("drops a column");
-    if (/\bSET\s+NOT\s+NULL\b/i.test(bare)) flag("refuses the nulls running code may write");
-    if (/\bALTER\s+COLUMN\s+\S+\s+(?:SET\s+DATA\s+)?TYPE\b/i.test(bare)) flag("changes a column's type");
-    if (/\bADD\s+COLUMN\b/i.test(bare) && /\bNOT\s+NULL\b/i.test(bare) && !/\bDEFAULT\b|\bGENERATED\b/i.test(bare)) flag("adds a required column running code does not fill");
-    if (/\bDROP\s+CONSTRAINT\b[\s\S]*_pk(?:ey)?"/i.test(bare)) flag("drops a primary key, which running code's upserts name");
-    const added = /\bADD\s+CONSTRAINT\s+"([^"]+)"\s+(CHECK|UNIQUE|PRIMARY\s+KEY|FOREIGN\s+KEY)\b\s*([\s\S]*)/i.exec(bare);
-    if (!added) continue;
-    const [, name, kind, body] = added;
-    if (/^CHECK$/i.test(kind)) {
-      const before = previousCheck(name, earlier);
-      const columns = [...body.matchAll(/"([A-Za-z0-9_]+)"\."([A-Za-z0-9_]+)"/g)].map((m) => `${m[1]}.${m[2]}`);
-      const onNewColumns = columns.length > 0 && columns.every((c) => newColumns.has(c));
-      if (!onNewColumns && !(before && widens(before, firstGroup(body)))) flag(`"${name}" may refuse a value running code writes`);
-    } else {
-      const columns = [.../\(([^)]*)\)/.exec(body)?.[1].matchAll(/"([^"]+)"/g) ?? []].map((m) => `${table}.${m[1]}`);
-      if (!(columns.length > 0 && columns.every((c) => newColumns.has(c)))) flag(`"${name}" may refuse a row running code writes`);
+    const inserted = target(String.raw`^INSERT\s+INTO\s+${NAME}`);
+    if (inserted) {
+      return newTables.has(inserted) || !/\bDO\s+UPDATE\b/i.test(topOnly(bare)) ? null : `rewrites rows of "${inserted}" that running code reads`;
     }
+    const changed = target(String.raw`^(?:DELETE\s+FROM|UPDATE|TRUNCATE(?:\s+TABLE)?)\s+(?:ONLY\s+)?${NAME}`);
+    if (changed) {
+      const written = /^UPDATE\b/i.test(bare) ? writtenColumns(bare) : [];
+      const backfill = written.length > 0 && written.every((c) => newColumns.has(`${changed}.${c}`));
+      return newTables.has(changed) || backfill ? null : `changes or removes rows of "${changed}" that running code reads`;
+    }
+
+    const index = target(String.raw`^DROP\s+INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+EXISTS\s+)?${NAME}`);
+    if (index) return wasPlainIndex(index, earlier) ? null : `drops "${index}", an index running code's upserts may name`;
+    const fn = target(String.raw`^DROP\s+FUNCTION\s+(?:IF\s+EXISTS\s+)?${NAME}`);
+    if (fn) return newFunctions.has(fn) ? null : "drops a function";
+    const trigger = target(String.raw`^DROP\s+TRIGGER\s+(?:IF\s+EXISTS\s+)?"?([A-Za-z0-9_]+)"?`);
+    if (trigger) return triggers.has(trigger) ? null : "drops a trigger it does not put back";
+    const dropped = target(String.raw`^DROP\s+(\w+)`);
+    if (dropped) return `drops a ${dropped.toLowerCase()}`;
+    return "is a kind of statement this check does not know";
+  };
+
+  const out = [];
+  for (const { text, bare } of statements) {
+    const statement = text.replace(/\s+/g, " ").slice(0, 140);
+    const alter = ALTER.exec(bare);
+    const whys = alter ? (newTables.has(alter[1]) ? [] : splitTop(alter[2]).map((a) => alterWhy(alter[1], a))) : [statementWhy(bare)];
+    for (const why of whys) if (why) out.push({ statement, why });
   }
   return out;
 }
