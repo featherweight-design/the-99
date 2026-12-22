@@ -18,7 +18,11 @@ const event = (id: string, extra: Query = {}): Query => ({ kind: "EventsNode", e
 /** Readers who did it: unique persons active in the interval (`weekly_active`; `dau` counts per day, which is not a weekly figure). */
 const readers = (id: string, label: string): Query => event(id, { math: "weekly_active", custom_name: label });
 
-const viz = (source: Query): Query => ({ kind: "InsightVizNode", source });
+/**
+ * Every chart asks PostHog to leave out the accounts marked internal (the owner's and the test accounts). The newcomer funnel's
+ * events are personless, so nothing ties them to a marked account: it still counts one.
+ */
+const viz = (source: Query): Query => ({ kind: "InsightVizNode", source: { ...source, filterTestAccounts: true } });
 
 const weekly = (series: Query[], extra: Query = {}, dateRange: Query = DAYS_90): Query =>
   viz({

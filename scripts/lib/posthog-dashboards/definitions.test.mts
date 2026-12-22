@@ -27,6 +27,11 @@ describe("the dashboard definitions", () => {
     }
   });
 
+  it("ask PostHog to filter out internal accounts in every insight", () => {
+    const counted = DASHBOARDS.flatMap((d) => d.insights).filter((i) => (i.query.source as Record<string, unknown>).filterTestAccounts !== true);
+    expect(counted.map((i) => i.name)).toEqual([]);
+  });
+
   it("break down only by a property the event carries", () => {
     for (const i of all) {
       const src = i.query.source as { series?: { event: string }[]; breakdownFilter?: { breakdown: string } };
