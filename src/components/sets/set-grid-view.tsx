@@ -61,7 +61,7 @@ import { DeltaStrip } from "./delta-strip";
 import { useHeadCollapse } from "./use-head-collapse";
 import { mirrorUrl } from "../../lib/url/mirror";
 import { SearchIcon } from "../ui/search-icon";
-import { CARD_GRID_TRACKS } from "../ui/card-grid";
+import { CARD_GRID_TRACKS, GRID_EAGER_TILES } from "../ui/card-grid";
 import { RIDES_HEADER, UNDER_HEADER } from "../ui/under-header";
 import { noteAppScroll } from "../../lib/ui/reveal";
 import { useStoreInfo } from "../stores/store-provider";
@@ -1916,6 +1916,7 @@ export function SetGridView(props: SetGridViewProps) {
             title={setPageCopy.sections.base}
             ratio={`${sections.baseOwned} / ${sections.baseTotal}`}
             cells={shownBase}
+            eagerTiles={GRID_EAGER_TILES}
             priceFor={priceFor}
             newest={newest}
             siblings={siblingIds}
@@ -2032,11 +2033,13 @@ function OwnershipToggles({
 }
 
 function Section({
-  id, title, ratio, boxed = false, cells, priceFor, newest, siblings, setCode, onOpenCard,
+  id, title, ratio, boxed = false, eagerTiles = 0, cells, priceFor, newest, siblings, setCode, onOpenCard,
 }: {
   id?: string;
   /** Inside a deck box (Deck ▾): the box's band is the heading, so no h2 and the box's own padding. */
   boxed?: boolean;
+  /** How many of its first cells ask for their art in the server HTML: the section that opens the page. */
+  eagerTiles?: number;
   /** Omitted inside a deck box, whose band is the heading. */
   title?: string;
   ratio?: string;
@@ -2072,9 +2075,10 @@ function Section({
         data-set-grid
         className={`${boxed ? "" : "mt-[10px] "}grid ${CARD_GRID_TRACKS} gap-x-[8px] gap-y-[18px] md:gap-x-[20px]`}
       >
-        {cells.map((c) => (
+        {cells.map((c, i) => (
           <SetCell
             key={c.scryfallId}
+            eager={i < eagerTiles}
             cell={c}
             price={priceFor.get(c.scryfallId) ?? null}
             newestAsOf={newest}

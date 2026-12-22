@@ -322,7 +322,7 @@ function CardPicker({ card, error, onPick }: { card: Draft["card"]; error: strin
                       className="flex w-full cursor-pointer flex-col gap-[4px] border-0 bg-transparent p-0 text-left"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element -- card art is a remote Scryfall image */}
-                      {p.image && <img src={p.image} alt="" className="block aspect-[488/680] w-full rounded-[5px] object-cover" />}
+                      {p.image && <img src={p.image} alt="" loading="lazy" className="block aspect-[488/680] w-full rounded-[5px] object-cover" />}
                       <span className="font-mono text-[10px] leading-[1.35] text-[color:var(--fg-muted)]">{`${p.setName}${p.year ? ` · ${p.year}` : ""}`}</span>
                     </button>
                     <BusyEdge busy={busy === `print:${p.scryfallId}`} />

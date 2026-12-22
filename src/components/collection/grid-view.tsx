@@ -16,7 +16,7 @@ import { waiting } from "../ui/pending-mark";
 import { memo } from "react";
 import { TokenChip } from "../cards/token-tag";
 import type { BrowseListCard } from "../../lib/collection/browse";
-import { CARD_GRID_TRACKS } from "../ui/card-grid";
+import { CARD_GRID_TRACKS, GRID_EAGER_TILES } from "../ui/card-grid";
 import { readCardPrice } from "../../lib/cards/copy-price";
 import { useZone } from "../zone-context";
 import { DateFigure, dateSpoken, readCardDate } from "./date-figure";
@@ -53,17 +53,7 @@ import { FindADeckButton, type FindADeckButtons } from "./find-a-deck-button";
  */
 const MAX_TILE_MARKS = 3;
 
-/**
- * Tiles whose art the server HTML asks for. The server cannot know the width, so this is a fixed
- * count rather than columns times rows. The track is `minmax(178px, 1fr)` with a 20px gap beside
- * the 62px rail and 34px of padding a side, so it holds 6 columns at 1300px, 7 at 1536 and 9 at
- * 1920, and a first screen is about 18 tiles at 1300x900 and 27 at 1920x1080; on a phone it is
- * two columns, about 4 tiles. Every eager tile is art downloading beside the page's scripts,
- * so the count is a trade between first art and time to interactive. Measured on the slow profile
- * (list payload plan, PR 4): 4 eager tiles hydrate as fast as bare `/collection` at 1300 and 390
- * and paint first art 10.5s and 4.3s sooner than none; 12 cost ~4.7s of hydration at 1300.
- */
-export const GRID_EAGER_TILES = 4;
+export { GRID_EAGER_TILES };
 
 export const GridView = memo(function GridView({
   cards,

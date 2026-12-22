@@ -31,7 +31,7 @@ import { useStoreInfo } from "../stores/store-provider";
 import { PriceFigure, priceSpoken } from "../collection/price-figure";
 import { copiesPriceCode } from "../../lib/collection/copy-price";
 import type { Cell } from "../../lib/sets/completion";
-import { FadingImg } from "../ui/hydrated-art";
+import { HydratedImg } from "../ui/hydrated-art";
 
 // The cell carries NO width or height literal, at any width (addendum R2 §27). The grid
 // track sets the width and `aspect-ratio: 63/88` sets the height, which makes the
@@ -45,7 +45,10 @@ export function SetCell({
   newestAsOf,
   onOpen,
   showcase = false,
+  eager = false,
 }: {
+  /** One of the first screen's tiles (`GRID_EAGER_TILES`): its art is asked for in the server HTML. Every other waits for the page. */
+  eager?: boolean;
   /**
    * Set release R16: the release page shows a new set's art at full strength, owned or not (Hugh 2026-12-18: seeing the
    * art is the fun of a release). Missing keeps its other two carriers, the dashed edge and the price tag; only the dim
@@ -139,10 +142,11 @@ export function SetCell({
         }}
       >
         {picture ? (
-          <FadingImg
+          <HydratedImg
+            eager={eager}
             src={picture}
             alt=""
-            loading="lazy"
+            decoding="async"
             className="art-lift h-full w-full object-cover"
             style={cell.owned || showcase
               ? { opacity: 1 }
