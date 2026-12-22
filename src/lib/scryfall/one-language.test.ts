@@ -120,7 +120,7 @@ describe("onlyForeign", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     let calls = 0;
     vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
-      if (++calls > 1) throw new Error("timed out");
+      if (++calls > 1) throw new Error("socket closed");
       const { identifiers } = JSON.parse(init.body as string) as { identifiers: { id: string }[] };
       return new Response(JSON.stringify({ data: identifiers.map(({ id }) => ({ id, lang: "ja" })) }));
     });
