@@ -25,4 +25,16 @@ describe("DeckOpenLoading after a guided start", () => {
     expect(container.querySelector("[data-guided-loading]")).toBeNull();
     expect(container.querySelector("[data-loading-screen]")).not.toBeNull();
   });
+
+  it("draws the wait's shape in the press overlay when the address it goes to is a building deck's", () => {
+    nav.search = "";
+    const { container } = render(<DeckOpenLoading to="/decks/d1?guided=building" />);
+    expect(container.querySelector("[data-guided-loading]")).not.toBeNull();
+  });
+
+  it("draws the deck's shape in the overlay for a plain deck address, whatever the page being left carries", () => {
+    nav.search = "guided=building";
+    const { container } = render(<DeckOpenLoading to="/decks/d2" />);
+    expect(container.querySelector("[data-guided-loading]")).toBeNull();
+  });
 });

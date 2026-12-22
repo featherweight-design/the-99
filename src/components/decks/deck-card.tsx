@@ -627,7 +627,7 @@ export function DeckCard({
         className="absolute inset-0"
         aria-label={ariaLabel}
       >
-        <PendingReporter href={`/decks/${deck.id}`} />
+        <PendingReporter href={deckOpenHref(deck.id, deck.guided)} />
       </IntentPrefetchLink>
     </article>
   );

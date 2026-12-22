@@ -370,10 +370,11 @@ const serverNull = () => null;
  * left. The provider watches that wait, so this one carries no `StallWatch`.
  */
 export function DeckOpenLoading({ lean, to }: { lean?: LeanOpenFacts; to?: string }) {
-  // A drafted guided build that just started owns the page (`GuidedGate`): its loading draws the wait's shape, never the deck's.
-  // The overlay is never asked for one (`pendingRouteFor`), and the address it stands over is not the deck's.
-  const building = useSearchParams().get(GUIDED_REFUSED_PARAM) === GUIDED_BUILDING_VALUE;
-  if (to === undefined && building) return <GuidedWaitLoading />;
+  // A drafted guided build that is going owns the page (`GuidedGate`): its loading draws the wait's shape, never the deck's. The
+  // overlay reads it from the address the press goes to (`deckOpenHref`), the route's own boundary from the router's.
+  const here = useSearchParams();
+  const params = to === undefined ? here : new URLSearchParams(to.split("#")[0]!.split("?")[1] ?? "");
+  if (params.get(GUIDED_REFUSED_PARAM) === GUIDED_BUILDING_VALUE) return <GuidedWaitLoading />;
   return <DeckShapeLoading lean={lean} to={to} />;
 }
 

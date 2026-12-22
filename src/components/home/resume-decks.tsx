@@ -310,7 +310,7 @@ function ResumeRow(
           </span>
         </span>
       </span>
-      <PendingReporter href={`/decks/${deck.id}`} />
+      <PendingReporter href={deckOpenHref(deck.id, deck.guided)} />
     </IntentPrefetchLink>
   );
 }
