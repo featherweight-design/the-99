@@ -17,7 +17,7 @@ import { databaseKey } from "./database-key";
 import { DEPLOYMENT_ID } from "./deployment";
 import { packJson, unpackJson } from "./packed";
 
-/** A day, as `cacheForCollection`: the key names every input, and this heals a stamp an ingest failed to write. */
+/** A day, as `cacheForCollection`: the key names every input, and this bounds what a stamp an ingest failed to write can cost (`stamp-catalog.ts` warns). */
 const CEILING_SECONDS = 24 * 60 * 60;
 
 export async function cacheForCatalog<T>(

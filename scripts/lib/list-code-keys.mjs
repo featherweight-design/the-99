@@ -1,7 +1,7 @@
 // The fingerprint of the code behind each cached page: what `cachePageForUser` files a reader's payload under, in place
 // of the deployment, so a release that leaves that code alone leaves the saved list alone (`src/lib/cache/code-key.ts`).
 //
-// COMPUTED from the page's own `cachePageForUser(...)` or `cacheForCollection(...)` call, never listed: the call's text, every declaration of the page
+// COMPUTED from the page's own `cachePageForUser(...)`, `cacheForCollection(...)` or `cacheForCatalog(...)` call, never listed: the call's text, every declaration of the page
 // it names, and every import those name, bundled with all they import in turn. So a loader added to the call is covered by
 // being written there. On top of that go the inputs no source shows: the lockfile, the migrations, and the build's own
 // values of the environment variables the bundle reads.
