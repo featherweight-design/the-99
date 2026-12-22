@@ -44,15 +44,10 @@ import { SteadyLabel } from "../ui/steady-label";
 import { captureEngagement } from "../../lib/analytics/posthog";
 import { rethrowAfterRedirect } from "../../lib/analytics/engagement-redirect";
 import { ArrowLabel } from "../ui/chevron";
-import { deckImportCopy } from "../../lib/copy/deck-import";
-import { partnerAbilityLabel } from "../../lib/decks/partner";
 import type { PartnerChoices } from "../../lib/decks/partner-choices";
-import { BuyTag } from "./buy-tag";
-import { AvailabilityMarker } from "../ui/availability-marker";
 import { commanderDisplayName } from "../../lib/cards/printed-name";
-import { createRow } from "./commander-picker-row";
 import { PartnerSheet } from "./partner-sheet";
-import { PartnerSlot } from "./partner-slot";
+import { PartnerChoiceSlot, pickedPartner, useSlotFocus } from "./partner-choice";
 
 /** How it works' Hide (addendum-guided-wait H4): the panel folds on the press; a failed mark only leaves it open next visit. */
 const hideGuidedIntro = () => {
@@ -111,15 +106,6 @@ const handOffCopy = helpMeChooseCopy.handOff;
 // Component
 // ---------------------------------------------------------------------------
 
-/** The empty slot's line: both groups' counts, or the one there is (the slot's own line when nothing is left to buy). */
-function partnerLine({ ability, yours, toBuy }: PartnerChoices): string | undefined {
-  if (toBuy.length === 0) return undefined;
-  const label = partnerAbilityLabel(ability);
-  return yours.length === 0
-    ? deckImportCopy.commander.partnerBuyOnly(label, toBuy.length)
-    : deckImportCopy.commander.partnerYoursAndBuy(label, yours.length, toBuy.length);
-}
-
 /** A stable lookup for the sheet's `[[` picker: a new function each render would reset the field's search. */
 const searchGuidedCards = (query: string) => searchTagCards("guided", query);
 
@@ -141,9 +127,7 @@ export function CreatePreFilled({
   // The second commander (New deck's partner slot): picked in a sheet, since this screen has no commander list.
   const [partnerId, setPartnerId] = useState<string | null>(null);
   const [partnerSheet, setPartnerSheet] = useState(false);
-  const partner = partnerId === null || !pairing ? null : [...pairing.yours, ...pairing.toBuy].find((p) => p.oracleId === partnerId) ?? null;
-  const partnerHeld = pairing?.yours.find((p) => p.oracleId === partnerId)?.held ?? null;
-  const partnerToBuy = pairing?.toBuy.find((p) => p.oracleId === partnerId) ?? null;
+  const partner = pickedPartner(pairing, partnerId);
   const partnerName = partner ? commanderDisplayName(partner) : null;
   const identity = partner ? inWubrgOrder([...new Set([...colorIdentity, ...partner.colorIdentity])]) : colorIdentity;
   // The page read the Guided offer for the commander alone; a pair's strategies are its own, so a partner reads them again. Keyed on
@@ -194,25 +178,17 @@ export function CreatePreFilled({
     if (words === readFor.current && read.at !== "failed" && read.at !== "idle") return;
     startRead(words);
   };
+  const focusSlot = useSlotFocus(partnerId);
   /** Set or clear the partner. The words' chips are bounded by the deck's colors, so they are read again for the new pair. */
   const pickPartner = (id: string | null) => {
     setPartnerSheet(false);
     if (id === partnerId) return;
-    slotFocus.current = true;
+    focusSlot();
     setPartnerId(id);
     readSeq.current++;
     readFor.current = "";
     setRead({ at: "idle" });
   };
-  // Picking and Remove each unmount the button pressed (or the one that opened the sheet), so focus goes to the slot's first
-  // button in what replaced it, in the copy of the slot this width draws.
-  const slotFocus = useRef(false);
-  useEffect(() => {
-    if (!slotFocus.current) return;
-    slotFocus.current = false;
-    const slots = [...document.querySelectorAll<HTMLElement>("[data-pre-filled-partner]")];
-    (slots.find((s) => s.getClientRects().length > 0) ?? slots[0])?.querySelector("button")?.focus();
-  }, [partnerId]);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const readReach = handOff?.readReach === true && handOff.drawBlock;
@@ -312,23 +288,15 @@ export function CreatePreFilled({
     ...(picks.length > 0 ? [guidedBuildCopy.sheet.cards.picks(picks.length)] : []),
   ];
 
-  const openPartners = () => { if (!isPending) setPartnerSheet(true); };
   const partnerSlot = pairing ? (
-    <PartnerSlot
+    <PartnerChoiceSlot
       primaryName={name}
       ability={pairing.ability}
-      partner={partner && partnerName ? {
-        name: partnerName, colorIdentity: partner.colorIdentity, imageUri: partner.imageUri,
-        caption: createRow(partner).metaDesktop, ariaLabel: partnerName,
-        mark: partnerToBuy ? <BuyTag variant="row" price={partnerToBuy.price} newestAsOf={pairing.newestAsOf} />
-          : partnerHeld ? <AvailabilityMarker nameless availability={partnerHeld} density="row" className="font-mono text-[10px]" /> : undefined,
-      } : null}
-      pairableCount={pairing.yours.length}
-      emptyLine={partnerLine(pairing)}
-      onAdd={openPartners}
-      onChange={openPartners}
+      choices={pairing}
+      partnerId={partnerId}
       held={isPending}
-      onRemove={() => { if (!isPending) pickPartner(null); }}
+      onOpen={() => setPartnerSheet(true)}
+      onRemove={() => pickPartner(null)}
     />
   ) : null;
 
@@ -448,7 +416,7 @@ export function CreatePreFilled({
               </p>
             </div>
             </div>
-            {partnerSlot && <div data-pre-filled-partner="">{partnerSlot}</div>}
+            {partnerSlot}
           </div>
 
           {/* Desktop: full card §Commander full card: 220px wide, 63/88 aspect, br 12px */}
@@ -489,7 +457,7 @@ export function CreatePreFilled({
             >
               {typeLine}
             </p>
-            {partnerSlot && <div data-pre-filled-partner="" className="w-[220px]">{partnerSlot}</div>}
+            {partnerSlot && <div className="w-[220px]">{partnerSlot}</div>}
           </div>
         </div>
 

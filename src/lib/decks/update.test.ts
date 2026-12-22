@@ -28,6 +28,7 @@ function parsed(over: Partial<DeckImport> = {}): DeckImport {
     cards: [],
     unresolved: [],
     legendaryCandidates: [],
+    backgroundCandidates: [],
     declaredCommander: null,
     declaredPartner: null,
     lineCount: 0,

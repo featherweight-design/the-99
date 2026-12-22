@@ -146,11 +146,11 @@ async function run() {
       judge(`${label} /decks/new, ${last.name}`, m);
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/new-${label}.png` });
 
-      // Pressing it re-heads the list to the legal partners; picking the last one fills the slot,
-      // which must come back into view the same way.
+      // Pressing it opens the partner sheet once the list has answered; picking the last one closes it with the slot
+      // filled, which must still be in view.
       await page.getByRole("button", { name: /^Add a partner for / }).locator("visible=true").click();
-      await page.waitForTimeout(400);
-      const partners = onPage(page, "[data-picker-row]");
+      await page.locator("[role='dialog'] [data-picker-row]").first().waitFor({ timeout: 15_000 });
+      const partners = page.locator("[role='dialog'] [data-picker-row]");
       const lastPartner = partners.nth((await partners.count()) - 1);
       await lastPartner.scrollIntoViewIfNeeded();
       await lastPartner.click();

@@ -76,6 +76,13 @@ describe("handOffBracketReach's partner", () => {
     expect(m.trial.mock.calls[0][6]).toEqual([GC, OFF_COLOR]);
   });
 
+  it("reads the reach with a Background beside a commander that chooses one", async () => {
+    commander.oracleText = "Choose a Background (You can have a Background as a second commander.)";
+    m.partner = { ...card, typeLine: "Legendary Enchantment — Background", oracleText: "" };
+    await handOffBracketReach(COMMANDER, asked, [], PARTNER);
+    expect(m.trial.mock.calls[0][2].map((c: { oracleId: string }) => c.oracleId)).toEqual([COMMANDER, PARTNER]);
+  });
+
   it("refuses a card that cannot pair, and an id of the wrong shape", async () => {
     commander.oracleText = "Partner";
     m.partner = { ...card, oracleText: "Flying" };

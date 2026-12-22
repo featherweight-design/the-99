@@ -8,16 +8,17 @@
 // under a thumb.
 //
 // State A — absent — is the caller's: the slot draws only where a partner is
-// possible, so the caller gates on `partnerAbility` and this component is handed
+// possible, so the caller gates on `addAbility` and this component is handed
 // the resolved ability. That keeps one computation deciding both the slot and the
 // `Commander` / `Partner` eyebrows, which appear with the slot and never before
 // it, and it is what leaves a single-commander sidebar pixel-identical to today.
 
 import type { ReactNode } from "react";
-import { held } from "../ui/pending-mark";
+import { held, waiting } from "../ui/pending-mark";
 import { CommanderThumb } from "../ui/commander-thumb";
 import { deckImportCopy } from "../../lib/copy/deck-import";
-import { partnerAbilityLabel, type PartnerAbility } from "../../lib/decks/partner";
+import { partnerAddCopy } from "../../lib/copy/partner-add";
+import { partnerAbilityLabel, secondNoun, type PartnerAbility } from "../../lib/decks/partner";
 
 const copy = deckImportCopy.commander;
 
@@ -56,6 +57,8 @@ type PartnerSlotProps = {
   onRemove: () => void;
   /** The create is on its way: the presses keep their look and are held (pending pattern K1, K4). The caller guards the press. */
   held?: boolean;
+  /** The list the press asked for is on its way (K1, K4): the pressed button draws the busy edge. */
+  busy?: boolean;
 };
 
 // Dashed means not settled — the app's existing vocabulary for a soft claim, and
@@ -80,9 +83,13 @@ export function PartnerSlot({
   onChange,
   onRemove,
   held: isHeld = false,
+  busy = false,
 }: PartnerSlotProps) {
+  const noun = secondNoun(ability);
+  const opens = busy ? waiting(true) : held(isHeld);
+  const add = partnerAddCopy.section.title(ability.kind);
   return (
-    <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px solid var(--border)" }}>
+    <div data-partner-box="" style={{ marginTop: 16, paddingTop: 16, borderTop: "1px solid var(--border)" }}>
       <p
         className="font-mono uppercase"
         style={{
@@ -92,7 +99,7 @@ export function PartnerSlot({
           marginBottom: 7,
         }}
       >
-        {copy.partnerLabel}
+        {copy.partnerLabel(noun)}
       </p>
 
       {partner ? (
@@ -140,7 +147,7 @@ export function PartnerSlot({
             <button
               type="button"
               onClick={onChange}
-              {...held(isHeld)}
+              {...opens}
               className="font-mono text-[11px] text-[color:var(--fg-body)] border-b border-b-[color:var(--border-strong)] border-[color:var(--border-strong)]"
             >
               {copy.change}
@@ -162,9 +169,9 @@ export function PartnerSlot({
         <button
           type="button"
           onClick={onAdd}
-          {...held(isHeld)}
-          aria-label={copy.addPartnerAria(primaryName)}
-          className="w-full flex items-center gap-[11px] min-h-[44px] text-left"
+          {...opens}
+          aria-label={copy.addPartnerAria(add, primaryName)}
+          className="w-full rounded-[6px] flex items-center gap-[11px] min-h-[44px] text-left"
         >
           <span className={EMPTY_PLATE} />
           <span className="min-w-0 flex-1">
@@ -172,7 +179,7 @@ export function PartnerSlot({
               className="block font-display font-semibold"
               style={{ fontSize: 13.5, lineHeight: 1.25, color: "var(--fg)" }}
             >
-              {copy.addPartner}
+              {add}
             </span>
             {/* The ability verbatim, then the count: the card's own words for
                 why this deck may have two, rather than ours. */}
@@ -181,8 +188,8 @@ export function PartnerSlot({
               style={{ fontSize: 10, lineHeight: 1.4, color: "var(--fg-faint)", marginTop: 4 }}
             >
               {emptyLine ?? (pairableCount === 0
-                ? copy.partnerNoneOwned(partnerAbilityLabel(ability))
-                : copy.partnerAvailable(partnerAbilityLabel(ability), pairableCount))}
+                ? copy.partnerNoneOwned(partnerAbilityLabel(ability), noun)
+                : copy.partnerAvailable(partnerAbilityLabel(ability), pairableCount, noun))}
             </span>
           </span>
         </button>

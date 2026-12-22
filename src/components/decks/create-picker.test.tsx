@@ -7,6 +7,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { addPanelCopy } from "../../lib/copy/decks-builder";
+import { deckImportCopy } from "../../lib/copy/deck-import";
+import { OFFER_SETTLE_MS } from "../../lib/guided/choice";
 import { preconsCopy } from "../../lib/copy/precons";
 import { helpMeChooseHistoryCopy } from "../../lib/copy/help-me-choose-history";
 import { helpMeChooseCopy } from "../../lib/copy/help-me-choose";
@@ -14,6 +16,9 @@ import { helpMeChooseCopy } from "../../lib/copy/help-me-choose";
 vi.mock("../../app/decks/actions", () => ({ createDeck: vi.fn() }));
 // The Guided row's per-pick read (new deck build choice N6): each test says what it answers.
 vi.mock("../../app/decks/guided-actions", () => ({ guidedOfferAction: vi.fn() }));
+// The partner list's per-pick read: unanswered unless a test says what it answers.
+const partnerChoicesAction = vi.hoisted(() => vi.fn((): Promise<unknown> => new Promise(() => {})));
+vi.mock("../../app/decks/new/partner-actions", () => ({ partnerChoicesAction }));
 // Partial, not a bare stub: the component imports `unstable_rethrow` from this
 // module, and a stub that omits it hands the catch path an undefined to call.
 vi.mock("next/navigation", async (importOriginal) => ({
@@ -103,77 +108,117 @@ describe("CreatePicker — phone bottom stack", () => {
   });
 });
 
-// `partnerNoneOwned` is a statement about the collection, not about the search:
-// it says nobody the player owns can pair with this commander. Printing it over
-// a query that simply matched nothing would tell a player they own no partner
-// while the partner they own sits one typo away.
-describe("CreatePicker — the partner list's empty state", () => {
-  const pairable = [
-    {
-      oracleId: "oracle-a",
-      name: "Ishai, Ojutai Dragonspeaker",
-      colorIdentity: ["W", "U"],
-      imageUri: null,
-      oracleText: "Partner (You can have two commanders if both have partner.)",
-      typeLine: "Legendary Creature — Human",
-      poolCount: 3,
-    },
-    {
-      oracleId: "oracle-b",
-      name: "Bruse Tarl, Boorish Herder",
-      colorIdentity: ["R", "W"],
-      imageUri: null,
-      oracleText: "Partner (You can have two commanders if both have partner.)",
-      typeLine: "Legendary Creature — Human",
-      poolCount: 2,
-    },
-  ];
+// The picker's partner slot opens the sheet the screen a commander's page opens uses, over the same list, read for the pick.
+describe("CreatePicker — the partner list", () => {
+  const ishai = {
+    oracleId: "oracle-a", name: "Ishai, Ojutai Dragonspeaker", colorIdentity: ["W", "U"], imageUri: null,
+    oracleText: "Partner (You can have two commanders if both have partner.)", typeLine: "Legendary Creature — Human", poolCount: 3,
+  };
+  const bruse = { ...ishai, oracleId: "oracle-b", name: "Bruse Tarl, Boorish Herder", colorIdentity: ["R", "W"], poolCount: 2 };
+  const tana = { ...ishai, oracleId: "oracle-c", name: "Tana, the Bloodsower", colorIdentity: ["R", "G"], price: null };
+  const choices = (yours: object[] = [{ ...bruse, held: null }], toBuy: object[] = [tana]) =>
+    ({ ability: { kind: "generic" }, yours, toBuy, newestAsOf: null });
+  const slotLines = deckImportCopy.commander;
+  const addButton = () => screen.getAllByRole("button", { name: /^Add a / })[0];
+  const pick = (name: RegExp) => fireEvent.click(screen.getAllByRole("button", { name })[0]);
+  const settle = () => act(async () => { await new Promise((r) => setTimeout(r, OFFER_SETTLE_MS + 20)); });
 
-  function enterPairingMode() {
-    render(<CreatePicker legalCommanders={pairable} />);
-    fireEvent.click(screen.getAllByRole("button", { name: /Ishai/ })[0]);
-    fireEvent.click(screen.getAllByRole("button", { name: /^Add a partner/ })[0]);
-  }
+  afterEach(() => { partnerChoicesAction.mockReset().mockReturnValue(new Promise(() => {})); vi.mocked(createDeck).mockReset(); });
 
-  it("says nobody can pair only when the list is empty on its own terms", () => {
-    render(
-      <CreatePicker
-        legalCommanders={[{ ...pairable[0], oracleText: "Partner—Father & son" }]}
-      />,
-    );
-    fireEvent.click(screen.getAllByRole("button", { name: /Ishai/ })[0]);
-    fireEvent.click(screen.getAllByRole("button", { name: /^Add a partner/ })[0]);
-
-    // The slot's own caption says this too when the count is zero, so the
-    // assertion is that it is said — not that it is said exactly once.
-    expect(screen.getAllByText(/none of your commanders can pair/).length).toBeGreaterThan(0);
+  it("lists the player's own and those to buy, and creates with one to buy", async () => {
+    partnerChoicesAction.mockResolvedValue(choices());
+    render(<CreatePicker legalCommanders={[ishai, bruse]} />);
+    pick(/Ishai/);
+    await settle();
+    expect(partnerChoicesAction).toHaveBeenCalledWith("oracle-a");
+    expect(screen.getAllByText(slotLines.partnerYoursAndBuy("Partner", 1, 1, "partner"))).toHaveLength(2);
+    fireEvent.click(addButton());
+    const sheet = within(screen.getByRole("dialog"));
+    expect(sheet.getByRole("button", { name: /Bruse/ })).toBeTruthy();
+    fireEvent.click(sheet.getByRole("button", { name: /Tana/ }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getAllByRole("group", { name: tana.name })[0].textContent).toContain(addPanelCopy.unowned.tag);
+    fireEvent.change(document.getElementById("picker-deck-name")!, { target: { value: "Pair" } });
+    await act(async () => fireEvent.click(screen.getAllByRole("button", { name: /create deck/i })[0]));
+    expect(createDeck).toHaveBeenCalledWith("oracle-a", "Pair", [], "oracle-c", null, "free");
   });
 
-  it("offers a Doctor's companion to a Time Lord Doctor, read off the Doctor's type line", () => {
-    const doctor = {
-      ...pairable[0], oracleId: "oracle-doctor", name: "The Tenth Doctor",
-      oracleText: "Allons-y! — Whenever The Tenth Doctor attacks, ...", typeLine: "Legendary Creature — Time Lord Doctor",
-    };
-    const rose = {
-      ...pairable[1], oracleId: "oracle-rose", name: "Rose Tyler",
-      oracleText: "Doctor's companion (You can have two commanders if the other is the Doctor.)", typeLine: "Legendary Creature — Human",
-    };
-    render(<CreatePicker legalCommanders={[doctor, rose, pairable[0]]} />);
-    fireEvent.click(screen.getAllByRole("button", { name: /Tenth Doctor/ })[0]);
-    fireEvent.click(screen.getAllByRole("button", { name: /^Add a partner/ })[0]);
+  it("waits on the slot when pressed before the list answers, then opens", async () => {
+    let answer: (v: unknown) => void = () => {};
+    partnerChoicesAction.mockReturnValue(new Promise((r) => { answer = r; }));
+    render(<CreatePicker legalCommanders={[ishai, bruse]} />);
+    pick(/Ishai/);
+    fireEvent.click(addButton());
+    expect(addButton()).toHaveAttribute("aria-busy", "true");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await settle();
+    await act(async () => answer(choices()));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
 
-    expect(screen.getAllByRole("button", { name: /Rose Tyler/ }).length).toBeGreaterThan(0);
+  it("drops a wait when the deck is created, so a refused create is not covered by the sheet", async () => {
+    partnerChoicesAction.mockResolvedValue(choices());
+    vi.mocked(createDeck).mockRejectedValue(new Error("down"));
+    render(<CreatePicker legalCommanders={[ishai, bruse]} />);
+    pick(/Ishai/);
+    fireEvent.change(document.getElementById("picker-deck-name")!, { target: { value: "Solo" } });
+    fireEvent.click(addButton());
+    await act(async () => fireEvent.click(screen.getAllByRole("button", { name: /create deck/i })[0]));
+    await settle();
+    expect(screen.getAllByText(addPanelCopy.createPicker.failed).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("drops a wait when another commander is picked", async () => {
+    partnerChoicesAction.mockResolvedValue(choices());
+    render(<CreatePicker legalCommanders={[ishai, bruse]} />);
+    pick(/Ishai/);
+    fireEvent.click(addButton());
+    pick(/Bruse/);
+    await settle();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("falls back to the player's own when the list cannot be read, and says so when they own none", async () => {
+    partnerChoicesAction.mockRejectedValue(new Error("down"));
+    const both = render(<CreatePicker legalCommanders={[ishai, bruse]} />);
+    pick(/Ishai/);
+    await settle();
+    fireEvent.click(addButton());
+    await settle();
+    expect(partnerChoicesAction).toHaveBeenCalledTimes(2);
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: /Bruse/ })).toBeTruthy();
+    both.unmount();
+    render(<CreatePicker legalCommanders={[ishai]} />);
+    pick(/Ishai/);
+    await settle();
+    expect(screen.getAllByText(slotLines.partnerUnread("Partner"))).toHaveLength(2);
+    partnerChoicesAction.mockResolvedValue(choices([]));
+    fireEvent.click(addButton());
+    await settle();
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: /Tana/ })).toBeTruthy();
+  });
+
+  it("draws the slot for a commander that chooses a Background", () => {
+    render(<CreatePicker legalCommanders={[{ ...ishai, oracleText: "Choose a Background (You can have a Background as a second commander.)" }]} />);
+    pick(/Ishai/);
+    expect(addButton()).toHaveAccessibleName(/^Add a Background for /);
+  });
+
+  it("an import pairs from its own list, a Background only as the second half", () => {
+    const line = (c: typeof ishai, sourceLine: number) => ({ ...c, sourceLine, owned: true });
+    const wilson = { ...ishai, oracleId: "oracle-w", name: "Wilson, Refined Grizzly", oracleText: "Choose a Background (You can have a Background as a second commander.)" };
+    const cultist = { ...ishai, oracleId: "oracle-bg", name: "Cultist of the Absolute", oracleText: "", typeLine: "Legendary Enchantment — Background" };
+    const onSubmit = vi.fn();
+    render(<CreatePicker mode="import" candidates={[line(wilson, 1), line(ishai, 3)] as never} backgrounds={[line(cultist, 2)] as never} initialName="Bears" onSubmit={onSubmit} />);
+    expect(screen.queryByText(cultist.name)).toBeNull();
+    pick(/Wilson/);
+    fireEvent.click(addButton());
     expect(screen.queryAllByRole("button", { name: /Ishai/ })).toHaveLength(0);
-  });
-
-  it("falls back to the ordinary no-match message when a query emptied the list", () => {
-    enterPairingMode();
-    fireEvent.change(screen.getAllByPlaceholderText(addPanelCopy.createPicker.searchPlaceholder)[0], {
-      target: { value: "zzzznotacommander" },
-    });
-
-    expect(screen.getByText(/No commanders match/)).toBeInTheDocument();
-    expect(screen.queryByText(/none of your commanders can pair/)).toBeNull();
+    pick(/Cultist/);
+    fireEvent.click(screen.getAllByRole("button", { name: slotLines.submit })[0]);
+    expect(onSubmit).toHaveBeenCalledWith("oracle-w", "Bears", "oracle-bg");
+    expect(partnerChoicesAction).not.toHaveBeenCalled();
   });
 });
 
@@ -332,17 +377,6 @@ describe("CreatePicker — a pick brings the partner slot into view", () => {
     const [el, block] = vi.mocked(reveal).mock.calls[0];
     expect((el as Element).hasAttribute("data-partner-slot")).toBe(true);
     expect(block).toBe("center");
-  });
-
-  it("reveals the filled slot once the partner is picked from the list", () => {
-    slotAt(-5000);
-    render(<CreatePicker legalCommanders={[lone, ishai, tana]} />);
-    fireEvent.click(screen.getAllByRole("button", { name: /Ishai/ })[0]);
-    fireEvent.click(screen.getAllByRole("button", { name: /^Add a partner/ })[0]);
-    vi.mocked(reveal).mockClear();
-    fireEvent.click(screen.getAllByRole("button", { name: /Tana/ })[0]);
-
-    expect(reveal).toHaveBeenCalledTimes(1);
   });
 
   it("leaves the page alone when the slot is already in view", () => {

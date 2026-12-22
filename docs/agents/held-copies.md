@@ -81,9 +81,10 @@ The new deck pays one of two prices: the cost of a second copy, or taking the ca
 | Shopping list | By role splits Spoken for by holding deck ("12 · in Elves", several decks last); By type / By tag name it in the row marker's tooltip | Follows H6 |
 | Commander page, Role coverage + EDHREC synergy | Hand-picked; held copies show the count-only chip, never selected; synergy + adds a pick, nothing priced as a second copy | Follows H8; H6 count-only exception (C1) |
 | New deck pick tiles | Owned pick draws its capacity chip (`loadSelectedPicks` reads availability) | H6 count-only exception (C4) |
-| New deck from a commander's page, partner sheet (`loadPartnerChoices`) | Hand-picked; an owned partner with no free copy keeps its place under Yours and draws the count-only chip, in the row and in the slot | Follows H8; H6 count-only exception (the row and the 220px slot have no room for a name) |
+| A new deck's partner sheet, from New deck, a commander's page or Help me choose (`loadPartnerChoices`) | Hand-picked; an owned partner with no free copy keeps its place under Yours and draws the count-only chip, in the row and in the slot | Follows H8; H6 count-only exception (the row and the 220px slot have no room for a name) |
 | New deck's own commander list | Hand-picked; an owned commander another deck holds draws no marker | H8; H6 not followed |
 | To-do card *Pull these* | One row for the deck holding 3+ of the list's spoken-for cards; one press pulls them all (`pullManyFromDeck`), one Undo | Follows H3 |
+| Change commander, Yours and Add a partner | Hand-picked; an owned commander with no free copy draws the count-only chip | Follows H8; H6 count-only exception (as the new deck's sheet, Hugh, 2026-12-21) |
 
 ## Open
 

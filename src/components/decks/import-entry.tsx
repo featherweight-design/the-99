@@ -61,7 +61,7 @@ type SubmitArgs = { commanderOracleId?: string; name: string; partnerOracleId: s
  * legendary creatures, the dead end when it does not. A *declared* commander
  * never gets here — `importDeck` uses it and says nothing.
  */
-type CommanderStep = { candidates: ImportCommanderCandidate[]; lineCount: number };
+type CommanderStep = { candidates: ImportCommanderCandidate[]; backgrounds: ImportCommanderCandidate[]; lineCount: number };
 
 const ACCEPTED_EXTENSIONS = [".csv", ".txt"];
 
@@ -253,7 +253,7 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
         // States 11–12. Nothing was written; the list is still in `pasteText` /
         // `file`, so the second pass re-sends it with the commander the player picked.
         if (result.reason === "commanderNeeded") {
-          setCommanderStep({ candidates: result.candidates, lineCount: result.lineCount });
+          setCommanderStep({ candidates: result.candidates, backgrounds: result.backgrounds, lineCount: result.lineCount });
           return;
         }
       } catch (e) {
@@ -317,6 +317,7 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
       <CreatePicker
         mode="import"
         candidates={commanderStep.candidates}
+        backgrounds={commanderStep.backgrounds}
         initialName={deckName}
         onSubmit={(oracleId, name, partnerOracleId) => submit(oracleId, name, partnerOracleId)}
       />

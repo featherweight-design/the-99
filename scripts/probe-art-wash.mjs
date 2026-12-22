@@ -1106,10 +1106,10 @@ try {
         if (!emptyPlate) note(`  FAIL the empty partner slot draws no 44×62 dashed plate`);
 
         await addPartner.click();
-        await page.waitForTimeout(400);
-        const partnerCandidate = page.locator('li button[aria-pressed]').first();
+        const partnerCandidate = page.locator('[role="dialog"] li button[aria-pressed]').first();
+        await partnerCandidate.waitFor({ timeout: 15_000 }).catch(() => {});
         if (!(await partnerCandidate.count())) {
-          note(`  FAIL pairing mode offered no partner to choose`);
+          note(`  FAIL the partner sheet offered no partner to choose`);
           break;
         }
         await partnerCandidate.click();

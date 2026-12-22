@@ -119,7 +119,7 @@ await page.locator(`li button:has-text("${PAIRS}"):visible`).first().click();
 await page.waitForTimeout(250);
 await page.locator('button[aria-label^="Add a partner"]:visible').first().click();
 await page.waitForTimeout(350);
-await page.locator(`li button:has-text("${PARTNER}"):visible`).first().click();
+await page.locator(`[role="dialog"] li button:has-text("${PARTNER}")`).first().click();
 await page.waitForTimeout(300);
 const name = `Probe home ${Date.now()}`;
 await page.locator('input#picker-deck-name, input[type="text"]:visible').first().fill(name);

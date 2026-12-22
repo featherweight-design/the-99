@@ -12,10 +12,9 @@ import type { db } from "../../db";
 import { cards, deckCards, decks } from "../../db/schema";
 import { deckBodySize } from "../decks/deck-size";
 import { liveLockedIds, pruneOrphanLocks } from "../decks/locks";
-import { backgroundPairs, canAddSecond } from "../decks/partner";
+import { pairLegal } from "../decks/pair-legal";
 import { pruneOrphanProxies } from "../decks/prune-proxies";
 import { touchDeck } from "../decks/touch";
-import { isCommanderCandidate } from "../recs/score";
 import { commanderMoved, tradeShape, type CommanderPair } from "./pending";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -51,20 +50,6 @@ export function cutAllowed(
 /** Sorted, so two identities compare as sets. */
 function identity(rows: readonly { colorIdentity: string[] }[]): string[] {
   return [...new Set(rows.flatMap((r) => r.colorIdentity))].sort();
-}
-
-type Half = { name: string; typeLine: string; oracleText: string | null; manaCost: string | null; layout: string | null };
-
-/**
- * The legality of the cards a change would lead the deck with: each half a commander candidate and
- * a second half one that `canAddSecond` pairs. A Background is only ever the second half beside a
- * commander that chooses one: it never leads, so `isCommanderCandidate` still gates the first half,
- * and the second unless it is such a Background.
- */
-export function pairLegal(a: Half, b: Half | undefined): boolean {
-  if (!isCommanderCandidate(a)) return false;
-  if (b === undefined) return true;
-  return (backgroundPairs(a, b) || isCommanderCandidate(b)) && canAddSecond(a, b);
 }
 
 /** Whether the new leader's identity (both sorted) fits the deck's: equal, or a superset when a

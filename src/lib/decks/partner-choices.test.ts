@@ -1,20 +1,21 @@
 // The New deck screen's partner list: the player's own first, then the ones to buy, each only where the two cards pair.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ mine: vi.fn(), sources: vi.fn(), prices: vi.fn(), rows: [] as unknown[][], capture: vi.fn(), claims: vi.fn() }));
+const m = vi.hoisted(() => ({ mine: vi.fn(), sources: vi.fn(), prices: vi.fn(), rows: [] as unknown[][], printings: vi.fn(), capture: vi.fn(), claims: vi.fn() }));
 vi.mock("../../db", () => {
   const chain = (): unknown => {
     const c: Record<string, unknown> = {};
-    for (const k of ["from", "innerJoin", "where", "groupBy"]) c[k] = () => c;
+    for (const k of ["from", "innerJoin", "where", "groupBy", "orderBy"]) c[k] = () => c;
     c.then = (ok: (v: unknown) => unknown) => ok(m.rows.shift());
     return c;
   };
-  return { db: { select: chain } };
+  return { db: { select: chain, selectDistinctOn: chain } };
 });
 vi.mock("../sentry/capture", () => ({ captureServerError: m.capture }));
 vi.mock("../stores/preference", () => ({ readerStoreForPage: async () => "manapool" }));
 vi.mock("../commander-change/partner-add", () => ({ partnerSources: m.sources }));
 vi.mock("./availability-query", () => ({ loadAvailability: m.claims }));
+vi.mock("../collection/owned-printings", () => ({ resolveOwnedPrintings: m.printings }));
 vi.mock("./price-query", () => ({ loadPrices: m.prices }));
 vi.mock("./read", async (importOriginal) => ({ ...(await importOriginal<typeof import("./read")>()), listOwnedLegalCommanders: m.mine }));
 
@@ -69,5 +70,16 @@ describe("loadPartnerChoices", () => {
     const out = (await loadPartnerChoices("u", TYMNA))!;
     expect(out.toBuy.map((c) => c.price)).toEqual([null, null]);
     expect(m.capture).toHaveBeenCalledWith("deck.partner-prices", expect.any(Error));
+  });
+
+  it("offers a commander that chooses a Background the Backgrounds, the player's own in their printing", async () => {
+    const bg = (id: string, ci: string[]) => ({ ...card(id, "", ci), typeLine: "Legendary Enchantment — Background" });
+    m.sources.mockResolvedValue([source("cultist", 0), source("raised", 0)]);
+    m.printings.mockResolvedValue(new Map([["cultist", { printedName: null, imageUri: "mine.jpg" }]]));
+    m.rows = [[{ identity: ["B"], n: 3 }, { identity: [], n: 2 }], [bg("cultist", ["B"])], [bg("raised", ["G"])]];
+    const out = (await loadPartnerChoices("u", { ...TYMNA, oracleText: "Choose a Background (You can have a Background as a second commander.)" }))!;
+    expect(out.ability).toEqual({ kind: "chooseBackground" });
+    expect(out.yours.map((c) => [c.oracleId, c.imageUri, c.poolCount])).toEqual([["cultist", "mine.jpg", 4]]);
+    expect(out.toBuy.map((c) => c.oracleId)).toEqual(["raised"]);
   });
 });

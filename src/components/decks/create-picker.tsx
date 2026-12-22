@@ -20,12 +20,16 @@ import { createDeck } from "../../app/decks/actions";
 import type { ImportCommanderCandidate } from "../../app/decks/import-actions";
 import type { OwnedLegalCommander } from "../../lib/decks/read";
 import { colorLabel } from "../../lib/decks/format";
-import { pairablePartners, partnerAbility, partnerAbilityLabel } from "../../lib/decks/partner";
+import { addAbility, pairablePartners, partnerAbilityLabel, secondNoun } from "../../lib/decks/partner";
+import type { PartnerChoices } from "../../lib/decks/partner-choices";
 import { deckImportCopy } from "../../lib/copy/deck-import";
 import { addPanelCopy, renameCopy, shortCommanderName } from "../../lib/copy/decks-builder";
 import { commanderDisplayName } from "../../lib/cards/printed-name";
 import { CommanderPickerRow, createRow, type PickerRow } from "./commander-picker-row";
+import { PartnerChoiceSlot, pickedPartner, useSlotFocus } from "./partner-choice";
+import { PartnerSheet } from "./partner-sheet";
 import { PartnerSlot } from "./partner-slot";
+import { usePartnerChoices } from "./use-partner-choices";
 import { PrimaryButton } from "@/components/ui/button";
 import { waiting } from "@/components/ui/pending-mark";
 import { SearchField, TextField } from "@/components/ui/text-field";
@@ -108,6 +112,8 @@ type ImportModeProps = {
   /** Only the legendary creatures the import brought over. Never empty — an empty
    *  list is state 12, a dead end, and is a different surface entirely. */
   candidates: ImportCommanderCandidate[];
+  /** The list's Backgrounds: never a row to lead with, only offered beside a commander that chooses one. */
+  backgrounds?: ImportCommanderCandidate[];
   /** Pre-filled from the source, and editable (design table §8, README:224–226). */
   initialName: string;
   onSubmit: (oracleId: string, name: string, partnerOracleId: string | null) => void;
@@ -142,6 +148,7 @@ export function CreatePicker(props: CreatePickerProps) {
   // dependency on `props` would be a fresh object on every parent render — which
   // in import mode is every keystroke in the owner — and memoise nothing.
   const candidates = props.mode === "import" ? props.candidates : null;
+  const backgrounds = props.mode === "import" ? props.backgrounds : undefined;
   const legalCommanders = props.mode === "import" ? null : props.legalCommanders;
 
   // Memoised because create mode maps the player's whole legal-commander pool,
@@ -150,13 +157,15 @@ export function CreatePicker(props: CreatePickerProps) {
     () => (candidates ? candidates.map(importRow) : (legalCommanders ?? []).map(createRow)),
     [candidates, legalCommanders],
   );
+  // What an import's second slot may hold: the same legends, and the list's Backgrounds.
+  const listed = useMemo(() => (candidates ? [...candidates, ...(backgrounds ?? [])] : null), [candidates, backgrounds]);
 
   // What the second slot needs from a row, looked up rather than carried on
   // `PickerRow`: the row draws neither the oracle text nor the source line, and
   // the two modes carry them on different types.
   const sourceById = useMemo(() => {
     const source: (ImportCommanderCandidate | OwnedLegalCommander)[] =
-      candidates ?? legalCommanders ?? [];
+      listed ?? legalCommanders ?? [];
     return new Map(
       source.map((c) => [
         c.oracleId,
@@ -168,15 +177,18 @@ export function CreatePicker(props: CreatePickerProps) {
         },
       ]),
     );
-  }, [candidates, legalCommanders]);
+  }, [listed, legalCommanders]);
 
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(
     props.mode === "import" ? null : (props.initialSelectedId ?? null),
   );
   const [partnerId, setPartnerId] = useState<string | null>(null);
-  /** True while the list is re-headed and filtered to the primary's legal partners. */
+  /** Import only: true while the list is re-headed and filtered to the primary's legal partners. */
   const [pairing, setPairing] = useState(false);
+  /** Create only: the commander whose partner sheet was asked for. It opens once that commander's list has answered. */
+  const [partnerSheetFor, setPartnerSheetFor] = useState<string | null>(null);
+  const focusSlot = useSlotFocus(partnerId);
   const [deckName, setDeckName] = useState(props.mode === "import" ? props.initialName : "");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -220,15 +232,27 @@ export function CreatePicker(props: CreatePickerProps) {
     return () => observer.disconnect();
   }, []);
 
-  // The commanders that may fill the second slot. Memoised on the id, or every keystroke
-  // would re-filter the player's whole legal pool.
+  // The import's legends and Backgrounds that may fill the second slot.
   const pairable = useMemo(() => {
-    const source: (ImportCommanderCandidate | OwnedLegalCommander)[] = candidates ?? legalCommanders ?? [];
-    const primary = source.find((c) => c.oracleId === selectedId);
-    if (!primary) return [];
-    const ids = new Set(pairablePartners(primary, source).map((c) => c.oracleId));
-    return rows.filter((r) => ids.has(r.oracleId));
-  }, [rows, selectedId, candidates, legalCommanders]);
+    const primary = listed?.find((c) => c.oracleId === selectedId);
+    return primary && listed ? pairablePartners(primary, listed).map(importRow) : [];
+  }, [listed, selectedId]);
+
+  // State A is decided here and nowhere else, so the slot and the eyebrows that
+  // appear with it can never disagree about whether a pair is possible.
+  const primarySource = selectedId === null ? undefined : sourceById.get(selectedId);
+  const printed = primarySource ? addAbility(primarySource.oracleText, primarySource.typeLine) : null;
+  // The player's own partners, which the picker already holds: they stand in when the list cannot be read.
+  const ownedChoices = useMemo((): PartnerChoices | null => {
+    const primary = legalCommanders?.find((c) => c.oracleId === selectedId);
+    const ability = primary ? addAbility(primary.oracleText, primary.typeLine) : null;
+    if (!primary || !ability) return null;
+    return { ability, yours: pairablePartners(primary, legalCommanders ?? []).map((c) => ({ ...c, held: null })), toBuy: [], newestAsOf: null };
+  }, [legalCommanders, selectedId]);
+  // Declared before the Guided offer's read, so it goes first: actions run one at a time and the slot is the nearer press.
+  const partners = usePartnerChoices(!isImport && printed ? selectedId : null, ownedChoices);
+  // Nothing legal pairs with it: no slot, as on the screen a commander's page opens.
+  const primaryAbility = !isImport && !partners.reading && !partners.failed && partners.choices === null ? null : printed;
 
   // Client-side substring filter over loaded list. The import picker has no search:
   // it lists the handful of legends one decklist contained.
@@ -286,18 +310,12 @@ export function CreatePicker(props: CreatePickerProps) {
     return () => mq.removeEventListener("change", close);
   }, [buildSheet]);
 
-  // State A is decided here and nowhere else, so the slot and the eyebrows that
-  // appear with it can never disagree about whether a pair is possible.
-  const primaryAbility = selected
-    ? partnerAbility(
-        sourceById.get(selected.oracleId)?.oracleText ?? null,
-        sourceById.get(selected.oracleId)?.typeLine ?? null,
-      )
-    : null;
-
-  const partnerRow = partnerId ? (rows.find((r) => r.oracleId === partnerId) ?? null) : null;
+  // The second half: the chosen partner in create mode, a row of the list in import mode.
+  const chosen = pickedPartner(partners.choices, partnerId);
+  const listedPartner = partnerId ? (pairable.find((r) => r.oracleId === partnerId) ?? null) : null;
+  const partnerRow = isImport ? listedPartner : chosen ? createRow(chosen) : null;
   const partnerSourceLine = partnerId ? (sourceById.get(partnerId)?.sourceLine ?? null) : null;
-  const partnerCard = partnerRow
+  const partnerCard = isImport && partnerRow
     ? {
         // The drawn name, as everywhere the reader is being shown a card they hold.
         name: commanderDisplayName(partnerRow),
@@ -305,13 +323,10 @@ export function CreatePicker(props: CreatePickerProps) {
         imageUri: partnerRow.imageUri,
         // In import mode both halves came from the paste, so the caption says so
         // and names the line — auditable against the list rather than merely
-        // reversible. In create mode the partner is a pick like any other and
-        // reads the same meta line the primary above it does.
-        caption:
-          partnerSourceLine !== null ? copy.proposed(partnerSourceLine) : partnerRow.metaDesktop,
+        // reversible.
+        caption: partnerSourceLine !== null ? copy.proposed(partnerSourceLine) : partnerRow.metaDesktop,
         // The proposal's own accessible name, which says it is reversible before
-        // it says who it is. A create-mode pick is not a proposal, so it is named
-        // plainly and the `Change` and `Remove` buttons speak for themselves.
+        // it says who it is.
         ariaLabel:
           partnerSourceLine !== null
             ? copy.proposedAria(commanderDisplayName(partnerRow))
@@ -335,6 +350,7 @@ export function CreatePicker(props: CreatePickerProps) {
       revealSlotRef.current = true;
       return;
     }
+    setPartnerSheetFor(null);
     // A partner belongs to the commander it was chosen for, so changing or
     // clearing the primary drops it rather than carrying it onto a pair that was
     // never checked.
@@ -346,6 +362,43 @@ export function CreatePicker(props: CreatePickerProps) {
     // for. Escape or the field's clear button still empties it.
     if (picking) revealSlotRef.current = true;
   }
+
+  // Create mode's partner sheet: the press opens it, waiting on the row until the list answers; a list that failed is read
+  // again first.
+  const sheetAsked = selectedId !== null && partnerSheetFor === selectedId;
+  const openPartners = () => {
+    setPartnerSheetFor(selectedId);
+    if (partners.failed) partners.again();
+  };
+  const pickPartner = (id: string | null) => {
+    setPartnerSheetFor(null);
+    if (id === partnerId) return;
+    focusSlot();
+    setPartnerId(id);
+  };
+  const partnerSlot = !selected || !primaryAbility ? null : isImport ? (
+    <PartnerSlot
+      primaryName={commanderDisplayName(selected)}
+      ability={primaryAbility}
+      partner={partnerCard}
+      pairableCount={pairable.length}
+      onAdd={() => setPairingMode(true)}
+      onChange={() => setPairingMode(true)}
+      onRemove={() => setPartnerId(null)}
+    />
+  ) : (
+    <PartnerChoiceSlot
+      primaryName={commanderDisplayName(selected)}
+      ability={primaryAbility}
+      choices={partners.choices}
+      partnerId={partnerId}
+      unread={partners.failed && partners.choices === null}
+      busy={sheetAsked && partners.reading}
+      held={isPending}
+      onOpen={openPartners}
+      onRemove={() => pickPartner(null)}
+    />
+  );
 
   // A pick that draws the partner slot, or fills it, brings the slot into view when it is not. On a
   // phone the slot sits in the scrolling flow above the list (partners handoff decision 20), so a
@@ -386,6 +439,8 @@ export function CreatePicker(props: CreatePickerProps) {
       return;
     }
     setError(null);
+    // A partner list still being waited on is dropped, or it would open over whatever this press leads to.
+    setPartnerSheetFor(null);
     // Guided: the sheet picks first, and its confirm is what creates the deck (`confirmGuided`).
     if (!isImport && build === "guided") {
       setBuildSheet(false);
@@ -457,6 +512,15 @@ export function CreatePicker(props: CreatePickerProps) {
 
   return (
     <section>
+      {sheetAsked && !partners.reading && partners.choices && selected && !isPending && !guidedSheet && !buildSheet && (
+        <PartnerSheet
+          primaryShort={shortCommanderName(commanderDisplayName(selected))}
+          choices={partners.choices}
+          selectedId={partnerId}
+          onPick={pickPartner}
+          onClose={() => setPartnerSheetFor(null)}
+        />
+      )}
       {guidedSheet && selected && currentOffer && (
         <GuidedSheet
           commanderName={partnerRow
@@ -657,21 +721,9 @@ export function CreatePicker(props: CreatePickerProps) {
           {/* The slot on a phone sits in the scrolling flow beside the name
               field — never in the dock, whose own comment says nothing else may
               live there or its height moves under a thumb. */}
-          {selected && primaryAbility && (
-            <div data-partner-slot className="md:hidden mb-[16px]">
-              <PartnerSlot
-                primaryName={commanderDisplayName(selected)}
-                ability={primaryAbility}
-                partner={partnerCard}
-                pairableCount={pairable.length}
-                onAdd={() => setPairingMode(true)}
-                onChange={() => setPairingMode(true)}
-                onRemove={() => setPartnerId(null)}
-              />
-            </div>
-          )}
+          {partnerSlot && <div data-partner-slot className="md:hidden mb-[16px]">{partnerSlot}</div>}
 
-          {/* Picking the partner re-heads the list. The strip says which
+          {/* An import's partner comes from its own list, so picking one re-heads the list. The strip says which
               commander is being paired — the primary scrolls out of view on a
               phone — and prints the count, so a filter returning 3 of 400 is
               visibly a filter and not a broken list. */}
@@ -687,7 +739,7 @@ export function CreatePicker(props: CreatePickerProps) {
                 className="font-mono text-[11px] flex-1 min-w-0"
                 style={{ color: "var(--fg-body)" }}
               >
-                {copy.pairingFor(shortCommanderName(commanderDisplayName(selected)), pairable.length)}
+                {copy.pairingFor(shortCommanderName(commanderDisplayName(selected)), pairable.length, primaryAbility ? secondNoun(primaryAbility) : "partner")}
               </span>
               <button
                 type="button"
@@ -719,7 +771,7 @@ export function CreatePicker(props: CreatePickerProps) {
                   otherwise would tell a player they own no partner when they
                   own one whose name they mistyped. */}
               {pairing && primaryAbility && query.trim() === "" ? (
-                copy.partnerNoneOwned(partnerAbilityLabel(primaryAbility))
+                copy.partnerNoneOwned(partnerAbilityLabel(primaryAbility), secondNoun(primaryAbility))
               ) : (
                 <>{addPanelCopy.createPicker.noMatch(query)}</>
               )}
@@ -816,17 +868,7 @@ export function CreatePicker(props: CreatePickerProps) {
                 </div>
               </div>
 
-              {primaryAbility && (
-                <PartnerSlot
-                  primaryName={commanderDisplayName(selected)}
-                  ability={primaryAbility}
-                  partner={partnerCard}
-                  pairableCount={pairable.length}
-                  onAdd={() => setPairingMode(true)}
-                  onChange={() => setPairingMode(true)}
-                  onRemove={() => setPartnerId(null)}
-                />
-              )}
+              {partnerSlot}
 
               {/* §Selected summary — deck name input. The visible label is the
                   import picker's; the create surface has never drawn one, and
@@ -933,7 +975,12 @@ export function CreatePicker(props: CreatePickerProps) {
           {/* §Submit button: full-width, 48px (B3) */}
           <PrimaryButton
             // The dock asks how to build in the sheet (N3); import mode creates straight away as before.
-            onClick={() => (isImport ? handleCreate() : canCreate && !isPending && !inFlight.current && setBuildSheet(true))}
+            onClick={() => {
+              if (isImport) return handleCreate();
+              if (!canCreate || isPending || inFlight.current) return;
+              setPartnerSheetFor(null);
+              setBuildSheet(true);
+            }}
             disabled={!canCreate}
             {...waiting(isPending)}
             className="w-full text-[15px] transition-opacity disabled:opacity-50 px-0 h-[48px] py-0"
