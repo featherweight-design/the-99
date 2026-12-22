@@ -31,7 +31,8 @@ const tab = () => screen.getByRole("tab", { name: new RegExp(b.waiting) });
 const hideFirst = () => fireEvent.click(document.querySelector<HTMLElement>("[data-feed-dismiss]")!);
 
 afterEach(cleanup);
-beforeEach(() => m.dismiss.mockReset());
+// A block body: a returned mock is run as the hook's teardown, and here it would wait on a write that never lands.
+beforeEach(() => { m.dismiss.mockReset(); });
 
 describe("RequestsBox, emptied by the ✕", () => {
   it("draws the empty state at the press that hides the last row, while the write is still out", () => {
