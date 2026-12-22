@@ -223,7 +223,7 @@ function Body({
       <Head row={row} kind={multi ? `${t.variations(set.length)} · ${leafOf(row.key)}` : t.kind(leafOf(row.key), cap)} onClose={onClose} />
       {set.map((r, i) => {
         const c = checks[i];
-        const label = multi ? variationLabel(r.context, i, copyEditorCopy.editor.when, t.otherwise, t.variationN) : null;
+        const label = multi ? variationLabel(r.context, i, t) : null;
         return (
           <div key={r.key} className="mb-3">
             {label && (

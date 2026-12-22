@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { copyEditorCopy } from "../copy/copy-editor";
 import { baseKey, check, settled, unusedFills, usedFills, variationLabel, variationsOf } from "./edits";
 import type { EditorRow } from "./rows";
 
 const row = (key: string, text: string, over: Partial<EditorRow> = {}): EditorRow => ({ key, kind: "text", text, placeholders: [], context: "", readOnly: "", ...over });
-const when = (c: string) => `When ${c}`;
-const fallback = (i: number) => `Variation ${i}`;
+const words = copyEditorCopy.editor;
 
 describe("baseKey", () => {
   it("strips the variation suffix only", () => {
@@ -27,9 +27,16 @@ describe("variationsOf", () => {
 
 describe("variationLabel", () => {
   it("names the condition, the negation and the missing case", () => {
-    expect(variationLabel("(n) when n === 1", 0, when, "Otherwise", fallback)).toBe("When n is 1");
-    expect(variationLabel("(n) when not (n === 1)", 1, when, "Otherwise", fallback)).toBe("Otherwise");
-    expect(variationLabel("", 1, when, "Otherwise", fallback)).toBe("Variation 2");
+    expect(variationLabel("(n) when n === 1", 0, words)).toBe("When n is 1");
+    expect(variationLabel("(n) when not (n === 1)", 1, words)).toBe("Otherwise");
+    expect(variationLabel("", 1, words)).toBe("Variation 2");
+  });
+  it("says where words inside a fill-in sit, and reads two conditions", () => {
+    expect(variationLabel("(n) when inside {h1} and n === 1", 0, words)).toBe("In {h1} when n is 1");
+    expect(variationLabel("(n) when inside {h1} and not (n === 1)", 1, words)).toBe("In {h1} otherwise");
+    expect(variationLabel("(n) when inside {h2} and the plural form", 1, words)).toBe("In {h2} when there are more");
+    expect(variationLabel("(n) when inside {h1}", 1, words)).toBe("In {h1}");
+    expect(variationLabel("(n) when not (n === 0) and n === 1", 1, words)).toBe("When n is not 0 and n is 1");
   });
 });
 

@@ -17,15 +17,40 @@ export function variationsOf(rows: readonly EditorRow[], row: EditorRow): Editor
   return all.length > 1 ? all : [row];
 }
 
+/** The words a label is built from (`copyEditorCopy.editor`). */
+export type LabelWords = {
+  when: (cond: string) => string;
+  otherwise: string;
+  variationN: (variationNumber: number) => string;
+  /** The words sit in one fill-in of a longer line. */
+  inHole: (hole: string) => string;
+  isNot: (name: string, value: string) => string;
+  one: string;
+  many: string;
+};
+
+/** One recorded condition in words: `n === 1` is "n is 1", `not (n === 0)` is "n is not 0", the rest as recorded. */
+function inWords(cond: string, t: LabelWords): string {
+  if (cond === "the singular form") return t.one;
+  if (cond === "the plural form") return t.many;
+  const not = /^not \((\S+) === ([^&|]+)\)$/.exec(cond);
+  if (not) return t.isNot(not[1], not[2]);
+  return cond.replace(/\s*===\s*/g, " is ");
+}
+
 /**
  * What a variation is for, from the condition the export records ("(n) when n === 1"): "When n is 1", "Otherwise" for a
- * negation, "When <condition>" for any other, and "Variation <i>" when the export recorded none.
+ * lone negation, "In {h1} when n is 1" for words inside a longer line's fill-in, and "Variation <i>" when the export
+ * recorded none.
  */
-export function variationLabel(context: string, index: number, when: (cond: string) => string, otherwise: string, fallback: (i: number) => string): string {
+export function variationLabel(context: string, index: number, t: LabelWords): string {
   const cond = /\bwhen (.+)$/.exec(context.split(" | ")[0])?.[1]?.trim();
-  if (!cond) return fallback(index + 1);
-  if (/^not \(.+\)$/.test(cond)) return otherwise;
-  return when(cond.replace(/\s*===\s*/g, " is "));
+  if (!cond) return t.variationN(index + 1);
+  const [, hole, rest = ""] = /^(?:inside \{(\w+)\})?(?: and )?(.*)$/.exec(cond) ?? [];
+  const conds = rest ? rest.split(" and ") : [];
+  const words = conds.length === 0 ? "" : conds.length === 1 && /^not \(.+\)$/.test(conds[0]) ? t.otherwise : t.when(conds.map((c) => inWords(c, t)).join(" and "));
+  if (!hole) return words;
+  return words ? `${t.inHole(hole)} ${words.charAt(0).toLowerCase()}${words.slice(1)}` : t.inHole(hole);
 }
 
 export type Check = { problems: string[]; words: number; cap: number | undefined };

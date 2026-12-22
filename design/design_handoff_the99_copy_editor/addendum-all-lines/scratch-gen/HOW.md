@@ -1,0 +1,1 @@
+The shots are the real component in Chromium, outside the app: `ENTRY=entry-l.tsx OUTJS=list node build.mjs`, `ENTRY=entry-l.tsx node css.mjs`, `node shot-l.mjs`. The scripts hold absolute paths to a worktree and a stub folder, and do not run from the repo.
