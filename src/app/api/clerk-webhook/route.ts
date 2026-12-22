@@ -10,6 +10,7 @@ import { resolveFlagsStrict } from "../../../lib/flags/snapshot";
 import { captureServerError, captureServerWarning } from "../../../lib/sentry/capture";
 import { captureSessionEvent, isSessionEvent } from "../../../lib/analytics/session-events";
 import { trackFunnel } from "../../../lib/analytics/funnel";
+import { isMeasureAccount } from "../../../lib/measure/account";
 
 // Pin to Node: the neon-serverless websocket driver does not run on Edge.
 export const runtime = "nodejs";
@@ -92,6 +93,8 @@ async function handleCreated(data: { id?: unknown; created_at?: unknown; first_n
   if (typeof data.id !== "string" || data.id.length === 0) return new Response("No user id", { status: 400 });
   const mailboxes = await syncMailboxes(data);
   if (mailboxes !== null) return mailboxes;
+  // The timing account (`lib/measure/account.ts`) is no player: no invite, no welcome credits, not a new account in the funnel.
+  if (isMeasureAccount(data.public_metadata)) return new Response("Handled", { status: 200 });
   const invite = await spendOnCreated(data);
   if (invite.status >= 500) return invite;
   try {

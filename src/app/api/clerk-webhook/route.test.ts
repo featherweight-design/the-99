@@ -232,6 +232,14 @@ describe("POST /api/clerk-webhook", () => {
       expect(spend).not.toHaveBeenCalled();
     });
 
+    it("gives the timing account no credits and counts no new player", async () => {
+      verify.mockResolvedValue(created({ measure: true }));
+      expect((await POST(req())).status).toBe(200);
+      expect(spend).not.toHaveBeenCalled();
+      expect(grant).not.toHaveBeenCalled();
+      expect(trackFunnel).not.toHaveBeenCalled();
+    });
+
     describe("every welcome skip is observable", () => {
       // A verified primary address and a usable key, so the only warnings are the ones the skip reason itself raises.
       const withMailbox = () => {

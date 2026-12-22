@@ -17,6 +17,7 @@ const ALLOWED: Record<string, { names: string[]; why: string }> = {
   "src/app/credits/actions.ts": { names: ["currentUser"], why: "Buy: the VERIFIED primary email lives only in Clerk, and Stripe's round trip that follows dwarfs it; once per purchase" },
   "src/app/admin/invites/email-preview-actions.ts": { names: ["currentUser"], why: "the admin Email previews press: the admin's own primary address lives only in Clerk; admin only, once per press, one press per five minutes" },
   "src/lib/admin/accounts.ts": { names: ["clerkClient"], why: "the admin Accounts pages: emails and sign-in times live only in Clerk; admin only" },
+  "src/lib/measure/account.ts": { names: ["clerkClient"], why: "the timing job's sign-in ticket: Clerk owns sign-ins; once per run of the job, never on a reader's request" },
   "src/lib/invites/clerk.ts": { names: ["clerkClient"], why: "email invitations and the 'already has an account' check: Clerk owns invitations; once per email invite" },
 };
 
