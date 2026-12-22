@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { and, eq, inArray, notInArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, notInArray, or, sql } from "drizzle-orm";
 
 import { db } from "../../db";
 import { cards, decks, sets } from "../../db/schema";
@@ -159,8 +159,11 @@ async function readCatalog(raw: RawReading, tagged: readonly { name: string }[],
       .where(and(inArray(sets.parentSetCode, codes), notInArray(sets.setType, NOT_DECK_SET_TYPES), sql`not ${sets.digital}`));
     setsByPhrase.set(key, [...new Map([...direct, ...children].map((r) => [r.code, r])).values()]);
   }
-  // Owner-scoped: only the reader's own decks can be named.
-  const deckRows: DeckRow[] = raw.pull.length === 0 ? [] : await db.select({ id: decks.id, name: decks.name }).from(decks).where(eq(decks.userId, userId));
+  // Owner-scoped: only the reader's own decks can be named. A deck led by this commander is left out: it is most likely the one
+  // being built, and a chip naming it would free nothing.
+  const lead = commanderIds[0];
+  const deckRows: DeckRow[] = raw.pull.length === 0 ? [] : await db.select({ id: decks.id, name: decks.name }).from(decks)
+    .where(lead === undefined ? eq(decks.userId, userId) : and(eq(decks.userId, userId), ne(decks.commanderOracleId, lead)));
   return lookupsOver(cardRows, setsByPhrase, identity, deckRows);
 }
 

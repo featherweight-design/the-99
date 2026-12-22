@@ -2,7 +2,7 @@ import { and, arrayContained, eq, gt, inArray, notInArray, sql } from "drizzle-o
 
 import { db } from "../../../db";
 import { cardBracketFlags, cards, collectionItems, commanderSupportCards } from "../../../db/schema";
-import { hardDecks, type Availability } from "../../cards/availability";
+import { holdsCopy, type Availability } from "../../cards/availability";
 import { loadAvailability } from "../../decks/availability-query";
 import { oracleIdsPrintedIn } from "../../decks/fill-plan";
 import { isHeldCopy, isSpareCopy } from "../../decks/held-copy";
@@ -23,10 +23,11 @@ import { shapePool, type DraftPoolCard, type PoolInRow } from "./pool";
  */
 export function poolOwnership(a: Availability | undefined, inThisDeck: boolean, pullable: ReadonlySet<string> = new Set()): { spare: boolean; held: boolean } {
   // A held copy every holder of which the player's words let the build pull from is theirs to move: free, like a spare (Hugh, 2026-12-22).
+  // A commander or a locked card can never be pulled, so a deck holding one that way keeps it a buy.
   if (a && pullable.size > 0 && a.owned > 0) {
-    const holders = hardDecks(a);
+    const holders = a.claims.filter(holdsCopy);
     const short = inThisDeck ? a.free < 0 : isHeldCopy(a);
-    if (short && holders.length > 0 && holders.every((d) => pullable.has(d.id))) return { spare: true, held: false };
+    if (short && holders.length > 0 && holders.every((c) => pullable.has(c.id) && !c.commander && c.locked !== true)) return { spare: true, held: false };
   }
   if (!inThisDeck) return { spare: isSpareCopy(a), held: isHeldCopy(a) };
   const owns = a !== undefined && a.owned > 0;

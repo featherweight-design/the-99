@@ -27,6 +27,9 @@ describe("poolOwnership", () => {
     // Also held by a deck the words did not name: still a second copy.
     expect(poolOwnership(held([...elves, { id: "d-gob", name: "Goblins", mature: true }]), false, new Set(["d-elves"]))).toEqual({ spare: false, held: true });
     expect(poolOwnership(held(elves), false)).toEqual({ spare: false, held: true });
+    // A commander or a locked card can never be pulled.
+    expect(poolOwnership(held([{ ...elves[0], commander: true } as never]), false, new Set(["d-elves"]))).toEqual({ spare: false, held: true });
+    expect(poolOwnership(held([{ ...elves[0], locked: true } as never]), false, new Set(["d-elves"]))).toEqual({ spare: false, held: true });
   });
 });
 
