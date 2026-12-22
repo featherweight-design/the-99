@@ -1,4 +1,6 @@
-// The Spares tab's decks read: the reader's own decks only, in the house order, and a failed read draws no line and no box.
+// The Spares tab's decks read: the reader's own decks only, in the Wishlist's order, and a failed read draws no line and no box.
+import type { SQL } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
@@ -27,8 +29,8 @@ describe("loadDecksNeeding", () => {
     expect(await loadDecksNeeding("v")).toEqual({ byCard: { a: [{ id: "d1", name: "Alpha" }] }, decks: [{ id: "d1", name: "Alpha" }] });
     expect(m.rows).toHaveBeenCalledWith("v");
     expect(m.where).toHaveBeenCalledTimes(1);
-    // Ordered by lower(name) then id, so the line reads in the house order.
-    expect(m.orderBy.mock.calls[0]).toHaveLength(2);
+    // By name as `loadWishlistDeckNames` orders the Wishlist's boxes, so both tabs draw the decks in one order; then id.
+    expect(m.orderBy.mock.calls[0]!.map((o: SQL) => new PgDialect().sqlToQuery(o).sql)).toEqual(['"decks"."name" asc', '"decks"."id" asc']);
   });
 
   it("is empty when a read fails, reported under the deck-need tag", async () => {

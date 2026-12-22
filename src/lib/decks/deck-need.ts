@@ -2,7 +2,7 @@
 // needs a card when its Shopping list has a body row for it: the draft decklist wants more copies than the shelf holds
 // for it. A commander or partner draws in a group of its own on that list, with no spare glyph, so it is left out here
 // exactly as `loadToolFits` leaves it out.
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { db } from "../../db";
 import { decks } from "../../db/schema";
 import { captureServerError } from "../sentry/capture";
@@ -46,7 +46,7 @@ export async function loadDeckNeed(userId: string): Promise<Record<string, numbe
 
 /** One of the reader's own decks, as the Spares tab names and links it. */
 export type DeckRef = { id: string; name: string };
-/** The reader's decks that need each card, and every deck of theirs, both in the house order (`lower(name)` then id). */
+/** The reader's decks that need each card, and every deck of theirs, both by name as the Wishlist's boxes are (`loadWishlistDeckNames`), then id. */
 export type DecksNeeding = { byCard: Record<string, DeckRef[]>; decks: DeckRef[] };
 
 /**
@@ -69,7 +69,7 @@ export async function loadDecksNeeding(userId: string): Promise<DecksNeeding> {
         .select({ id: decks.id, name: decks.name, commander: decks.commanderOracleId, partner: decks.partnerOracleId })
         .from(decks)
         .where(eq(decks.userId, userId))
-        .orderBy(asc(sql`lower(${decks.name})`), asc(decks.id)),
+        .orderBy(asc(decks.name), asc(decks.id)),
     ]);
     return { byCard: decksByCard(rows, slots), decks: slots.map((d) => ({ id: d.id, name: d.name })) };
   } catch (error) {
