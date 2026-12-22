@@ -155,7 +155,7 @@ export function CreatePreFilled({
   const build: CreateBuildKind = picked === "guided" && !(guided && guidedChoice(guided).state === "ready") ? "free" : picked;
   const [sheet, setSheet] = useState(false);
   // Guided v2 (S1): the commander read, asked once the sheet opens on a v2 offer.
-  const commanderRead = useCommanderRead(oracleId, partnerId, sheet && guided?.v2 === true);
+  const [commanderRead, retryCommanderRead] = useCommanderRead(oracleId, partnerId, sheet && guided?.v2 === true);
   // The typed direction lives here, not in the sheet: closing the sheet keeps the words (C11/E7), leaving the screen drops them.
   const [direction, setDirection] = useState<string | undefined>(undefined);
   // Decision 9: the words read back as chips. Read when Next leaves the Strategy step with words that changed since the last read;
@@ -195,9 +195,9 @@ export function CreatePreFilled({
   // The Bracket row's reach, read for the inputs the create is handed. A failed read falls back to
   // today's ceiling line and leaves *Create deck* live: the create still builds to the answers.
   //
-  // THE RESULT AND THE PICK ARE KEYED ON THOSE INPUTS (the commanders, the answers, the picks). A
-  // same-route change of any of them makes the stored pair someone else's, so it is read as pending
-  // with no pick DURING RENDER, never corrected in an effect: a stale "Hit" must not submit even once.
+  // THE RESULT IS KEYED ON THOSE INPUTS (the commanders, the answers, the picks). A same-route change of
+  // any of them makes the stored one someone else's, so it is read as pending DURING RENDER, never
+  // corrected in an effect: the old answers' bracket must not submit even once.
   const create = handOff?.create;
   const readKey = readReach && create ? JSON.stringify([oracleId, create, selectedOracleIds ?? [], partnerId]) : null;
   const [stored, setStored] = useState<{ key: string | null; reach: BracketReachState | undefined }>(
@@ -214,7 +214,6 @@ export function CreatePreFilled({
     const [id, asked, picks, second] = JSON.parse(readKey) as [string, CreateAnswers, string[], string | null];
     const land = (r: BracketReachState) => {
       if (!live) return;
-      // The pick stays only when it was made for these same inputs.
       setStored({ key: readKey, reach: r });
     };
     // The picks the create places too: the read must see the deck the create builds.
@@ -326,6 +325,7 @@ export function CreatePreFilled({
           onReadPutBack={() => setRead((r) => (r.at === "read" ? { ...r, removed: [] } : r))}
           onReadRetry={() => startRead(readFor.current)}
           commanderRead={commanderRead}
+          onCommanderReadRetry={retryCommanderRead}
           onIntroHide={hideGuidedIntro}
         />
       )}

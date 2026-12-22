@@ -11,7 +11,7 @@ import {
 import { readSwapPartners } from "../precons/upgrade/swap-partners";
 import type { StoredPair } from "../precons/upgrade/validate";
 import { BUDGET_MAX_CENTS, BUDGET_MIN_CENTS, POOL_MODES, type PoolMode } from "./constants";
-import { guidedStrategies, loadGuidedDeck, loadGuidedPool } from "./inputs";
+import { commanderThemes, guidedStrategies, loadGuidedDeck, loadGuidedPool } from "./inputs";
 import { noteCallAllowed, noteThemes, type NoteThemes } from "./note-model";
 import { creatureTypesNamed, isOfTypes, NOTE_TYPES_MAX, THEME_HOLD_MAX } from "./note-themes";
 import { CREATURE_TYPES } from "../strategy/creature-types.generated";
@@ -232,7 +232,11 @@ export const beginV2: GuidedV2Start = async (userId, deckId, picks, words, env, 
   if (words.trim() !== "") {
     const deck = await loadGuidedDeck(userId, deckId);
     if (!deck) return { ok: false, reason: "notFound" };
-    if (!(await guidedStrategies(userId, deck.commanderIds, deck.lines)).some((s) => s.key === picks.strategyKey)) return { ok: false, reason: "notOffered" };
+    // A plain theme of the commander read (`label:`) is checked against the cached read at the start (`beginGuidedV2`).
+    const known = picks.strategyKey.startsWith("label:")
+      || (await guidedStrategies(userId, deck.commanderIds, deck.lines)).some((s) => s.key === picks.strategyKey)
+      || (await commanderThemes(deck.commanderIds, deck.lines, [picks.strategyKey])).length > 0;
+    if (!known) return { ok: false, reason: "notOffered" };
     // The deck's commander and its partner, as the sheet's read (`readWordsAction`), so the two reads see the same thing.
     const out = await readWords(userId, words, deck.commanderIds, { allowed: await noteCallAllowed(userId, env, now), now });
     if (out.billed) console.info(`[words-read] model=${out.billed.model} in=${out.billed.usage.inputTokens} out=${out.billed.usage.outputTokens}`);

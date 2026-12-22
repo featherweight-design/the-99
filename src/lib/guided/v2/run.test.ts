@@ -12,6 +12,7 @@ vi.mock("../inputs", () => ({
     { oracleId: "cmdr", name: "Cmdr", manaCost: "{G}", typeLine: "Legendary Creature", oracleText: null, keywords: [], cmc: 1, commanderLegal: true, quantity: 1, isCommander: true, colorIdentity: ["G"] },
   ] }),
   guidedStrategies: async () => [{ key: "elves", label: "Elves", blurb: "Go wide.", backingIds: [], backing: [] }],
+  commanderThemes: async (_ids: string[], _lines: unknown, keys: unknown[]) => keys.filter((k) => k === "lands-matter").map((key) => ({ key, label: "Lands Matter", blurb: "Get extra lands and use them." })),
 }));
 const poolLoad = vi.fn();
 vi.mock("./pool-load", () => ({ loadDraftPool: (...a: unknown[]) => poolLoad(...a) }));
@@ -172,6 +173,49 @@ describe("beginGuidedV2", () => {
   });
 });
 
+describe("beginGuidedV2 themes beyond the offer", () => {
+  beforeEach(() => { finish.mockClear(); start.mockClear(); stage.mockClear(); poolLoad.mockReset(); poolLoad.mockResolvedValue([card(1), card(2)]); });
+  const env = {} as NodeJS.ProcessEnv;
+  const models = { draft: "m", critic: null };
+  const lands = { ...picks, strategyKey: "lands-matter", themes: [{ label: "Client words", key: "lands-matter" }, { label: "Elves", key: "elves" }] };
+  const drafting = () => {
+    const users: string[] = [];
+    const draftCall: DraftCall = async (req) => { users.push(req.user); return { ok: true, usage, value: { cards: [{ n: 1, role: "engine", reason: "r" }], winCons: [], plan: null } }; };
+    return { users, draftCall };
+  };
+
+  it("starts on the commander's own theme no card count offered, by our label, and still asks for it when the read fails", async () => {
+    const { users, draftCall } = drafting();
+    const begun = await beginGuidedV2("u", "d", lands, [], env, { draftCall, readCall: async () => ({ ok: false, errorClass: "timeout" }), combosOf: noCombos, models });
+    if (!begun.ok) throw new Error("not begun");
+    expect(start.mock.calls[0][2]).toMatchObject({ strategy: { key: "lands-matter", label: "Lands Matter" } });
+    await begun.run();
+    expect(stage.mock.calls[1][2]).toEqual({ themes: ["Lands Matter", "Elves"] });
+    expect(users[0]).toContain("- Lands Matter: a real share of the deck");
+    expect(users[0]).toContain("- Elves: a real share of the deck");
+    expect(users[0]).not.toContain("Client words");
+  });
+
+  it("leads a retry, which sends the pick alone, with that theme before the read's", async () => {
+    const { draftCall } = drafting();
+    const begun = await beginGuidedV2("u", "d", { ...picks, strategyKey: "lands-matter" }, [], env, { draftCall, readCall, combosOf: noCombos, models });
+    if (!begun.ok) throw new Error("not begun");
+    await begun.run();
+    expect(stage.mock.calls[1][2]).toEqual({ themes: ["Lands Matter", "Elves"] });
+  });
+
+  it("takes a plain theme only when the cached read names it, and makes no call to find out", async () => {
+    const load = async () => ({ themes: [{ label: "Charge counters", key: null, cardWord: null, target: 8, why: "w" }], notes: [] });
+    const call = vi.fn(readCall);
+    const begun = await beginGuidedV2("u", "d", { ...picks, strategyKey: "label:Charge counters" }, [], env, { readCall: call, readCache: { load }, combosOf: noCombos, models });
+    expect(begun.ok).toBe(true);
+    expect(call).not.toHaveBeenCalled();
+    for (const strategyKey of ["label:Made up", "made-up"]) {
+      expect(await beginGuidedV2("u", "d", { ...picks, strategyKey }, [], env, { readCall: call, readCache: { load }, combosOf: noCombos, models })).toEqual({ ok: false, reason: "notOffered" });
+    }
+  });
+});
+
 describe("rankedReply", () => {
   it("lists the held picks in order, then the draft's spares it did not hold, then the utility lands", () => {
     const pool = [card(1), card(2), card(3), card(4, { land: true })];
@@ -201,5 +245,9 @@ describe("steerRead", () => {
     expect(out.themes.map((t) => t.label)).toEqual(["Landfall", "Elves"]);
     expect(out.themes[0]).toMatchObject({ cardWord: null, target: 0 });
     expect(out.themes[1]).toBe(read.themes[0]);
+  });
+
+  it("finds the read's plain theme by name for a keyed one, so its card word and count still count", () => {
+    expect(steerRead(read, [{ label: "tokens", key: "tokens" }]).themes[0]).toBe(read.themes[1]);
   });
 });

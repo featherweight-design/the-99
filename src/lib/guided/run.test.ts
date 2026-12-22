@@ -24,6 +24,7 @@ vi.mock("../model/allowance", () => ({ readAllowance: async () => ({ paused: tru
 vi.mock("./inputs", () => ({
   loadGuidedDeck: async () => h.deck,
   guidedStrategies: async () => h.strategies,
+  commanderThemes: async (_ids: string[], _lines: unknown, keys: string[]) => keys.filter((k) => k === "lands-matter").map((key) => ({ key, label: "Lands Matter", blurb: "b" })),
   loadGuidedPool: async (...a: unknown[]) => { h.poolArgs.push(a); return { deck: { prompt: [], entries: [] }, pool: h.pool }; },
 }));
 vi.mock("../stores/preference", () => ({ readerStoreForPage: async () => h.store }));
@@ -332,5 +333,22 @@ describe("beginV2 folds How it works (H4)", () => {
     const out = await beginV2("u1", "d1", v2Picks, "", env, new Date());
     expect(out.ok).toBe(true);
     if (out.ok) await expect(out.run()).resolves.toBeUndefined();
+  });
+});
+
+describe("beginV2 with words checks the pick before the read", () => {
+  const picks = (strategyKey: string): GuidedPicks => ({ strategyKey, bracket: 3, poolMode: "owned", budgetCents: null, kept: [] });
+  beforeEach(() => { v2.begin.mockReset(); v2.begin.mockResolvedValue({ ok: false, reason: "allowance" }); h.blocked = null; h.strategies = []; h.deck = { deckName: "C", commanderIds: ["cmd"], lines: [] }; });
+
+  it("takes one of the commander's own themes with nothing offered, and leaves a read's plain theme to the start", async () => {
+    for (const key of ["lands-matter", "label:Charge counters"]) {
+      await beginV2("u1", "d1", picks(key), "more lands", env, new Date());
+      expect(v2.begin).toHaveBeenLastCalledWith("u1", "d1", expect.objectContaining({ strategyKey: key }), [], env, expect.anything());
+    }
+  });
+
+  it("turns any other away", async () => {
+    expect(await beginV2("u1", "d1", picks("made-up"), "more lands", env, new Date())).toEqual({ ok: false, reason: "notOffered" });
+    expect(v2.begin).not.toHaveBeenCalled();
   });
 });

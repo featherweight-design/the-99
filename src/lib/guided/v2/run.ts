@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 
 import { db } from "../../../db";
 import { deckCards } from "../../../db/schema";
+import { strategiesCopy } from "../../copy/strategies";
 import { resolveTaggedText } from "../../cards/tagged-text";
 import { loadCatalogBasics } from "../../decks/catalog-basics";
 import { deckBodySize } from "../../decks/deck-size";
@@ -13,7 +14,7 @@ import { readerStoreForPage } from "../../stores/preference";
 import type { WordsChip } from "../../words/rules";
 import { BUDGET_MAX_CENTS, BUDGET_MIN_CENTS, POOL_MODES, type PoolMode } from "../constants";
 import type { DraftCard, StartRow } from "../draft";
-import { guidedStrategies, loadGuidedDeck } from "../inputs";
+import { commanderThemes, guidedStrategies, loadGuidedDeck, type BuildTheme } from "../inputs";
 import { finishGuided, reapGuided, setGuidedStage, startGuided, type GuidedHandle } from "../store";
 import type { GuidedStage, StageFacts } from "../stages";
 import { GUIDED_V2_UNITS } from "../constants";
@@ -25,7 +26,7 @@ import type { DraftPoolCard } from "./pool";
 import { loadDraftPool } from "./pool-load";
 import { buildDraftPrompt, draftReplySchema, type DraftReply } from "./prompt";
 import { checkDraft, type DraftChecked } from "./validate";
-import { draftFacts, runThemes } from "./facts";
+import { draftFacts, RUN_THEMES_MAX, runThemes } from "./facts";
 import { cachedCommanderRead, type ReadCacheDeps } from "./read-cache";
 
 /**
@@ -78,7 +79,7 @@ export type V2Picks = {
   kept: readonly string[];
   /** The player's words, tags in the wire form; null when none. */
   direction: string | null;
-  /** The themes the player kept on the Strategy step, lead first (untrusted: `runThemes` holds them to the read and the offers).
+  /** The themes the player kept on the Strategy step, lead first (untrusted: `runThemes` holds them to the read, the offers and the commander's own themes).
    *  Absent: the read's own themes stand. */
   themes?: unknown;
 };
@@ -168,9 +169,23 @@ export function dropCodeAdded(draft: DraftCard[], combos: readonly (readonly str
  * added asked for by name (no card word or count: the read never weighed it).
  */
 export function steerRead(read: CommanderRead, themes: readonly { label: string; key: string | null }[]): CommanderRead {
-  const same = (t: { label: string; key: string | null }, x: { label: string; key: string | null }) => (t.key !== null ? t.key === x.key : x.key === null && t.label === x.label);
+  // The read has no key for a theme no strategy was offered for, so a keyed theme also finds a plain one by its name.
+  const same = (t: { label: string; key: string | null }, x: { label: string; key: string | null }) => (t.key !== null && x.key !== null ? t.key === x.key : x.key === null && t.label.trim().toLowerCase() === x.label.trim().toLowerCase());
   const steered = themes.map((t) => read.themes.find((x) => same(t, x)) ?? { label: t.label, key: t.key, cardWord: null, target: 0, why: "The player asked for it." });
   return { ...read, themes: steered };
+}
+
+/** The keys of the themes the sheet sent (untrusted); a plain theme has none. */
+function sentKeys(themes: unknown): unknown[] {
+  return Array.isArray(themes) ? themes.slice(0, RUN_THEMES_MAX * 2).map((t: unknown) => (t as { key?: unknown } | null)?.key) : [];
+}
+
+/** The sheet's id for a theme with no strategy key (`label:<its label>`), found in the cached read; null when no read names it. No call. */
+async function readTheme(id: string, commanders: Parameters<typeof cachedCommanderRead>[0], offered: Parameters<typeof cachedCommanderRead>[1], cache?: ReadCacheDeps): Promise<BuildTheme | null> {
+  if (!id.startsWith("label:")) return null;
+  const got = await cachedCommanderRead(commanders, offered, liveReadCall(), READ_MODEL, { ...cache, mayCall: async () => false });
+  const theme = got?.read.themes.find((t) => t.key === null && `label:${t.label}` === id);
+  return theme ? { key: id, label: theme.label, blurb: strategiesCopy.other(theme.label) } : null;
 }
 
 const BASIC_COLOR: Record<string, string> = { Plains: "W", Island: "U", Swamp: "B", Mountain: "R", Forest: "G", Wastes: "C" };
@@ -219,7 +234,15 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
   const deck = await loadGuidedDeck(userId, deckId);
   if (!deck) return { ok: false, reason: "notFound" };
   const strategies = await guidedStrategies(userId, deck.commanderIds, deck.lines);
-  const pick = strategies.find((s) => s.key === picks.strategyKey);
+  const commanders = deck.lines.filter((l) => l.isCommander);
+  // The read asks with the Strategy step's own offer (`loadGuidedOffer`: the commanders alone, by what the player owns), so the
+  // read the sheet cached is the one found here.
+  const readOffered = (await guidedStrategies(userId, deck.commanderIds, [])).map((x) => ({ key: x.key, label: x.label }));
+  // What the player asked for beyond the offer: the commander's own themes, or a theme only the read names (no key of its own).
+  const askedKeys = [picks.strategyKey, ...sentKeys(picks.themes)].filter((k) => !strategies.some((s) => s.key === k));
+  const asked = await commanderThemes(deck.commanderIds, deck.lines, askedKeys);
+  const pick: BuildTheme | null = [...strategies, ...asked].find((s) => s.key === picks.strategyKey)
+    ?? await readTheme(picks.strategyKey, commanders, readOffered, deps.readCache);
   if (!pick) return { ok: false, reason: "notOffered" };
 
   const resolved = picks.direction?.trim() ? await resolveTaggedText(picks.direction, { commanderLegalOnly: true }) : null;
@@ -237,16 +260,12 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
   let pool: DraftPoolCard[] = [];
 
   const body = deckBodySize(deck.commanderIds.length > 1);
-  const commanders = deck.lines.filter((l) => l.isCommander);
   const promptFor = (read: CommanderRead | null) => buildDraftPrompt({
     commanders, read, strategy: { label: pick.label, blurb: pick.blurb }, otherThemes: strategies.filter((s) => s.key !== pick.key).map((s) => s.label),
     bracket: picks.bracket, mode: picks.poolMode, budgetCents, chips, words: resolved?.text.trim() || null, pool, nonlandTarget: body - 34, reasonWords: models.trim?.reasonWords, keySentences: models.trim?.keySentences,
   });
 
-  const offered = strategies.map((x) => ({ key: x.key, label: x.label }));
-  // The read asks with the Strategy step's own offer (`loadGuidedOffer`: the commanders alone, by what the player owns), so the
-  // read the sheet cached is the one found here.
-  const readOffered = (await guidedStrategies(userId, deck.commanderIds, [])).map((x) => ({ key: x.key, label: x.label }));
+  const offered = [...strategies, ...asked].map((x) => ({ key: x.key, label: x.label }));
   const started = await startGuided(userId, deckId, {
     strategy: { key: pick.key, label: pick.label }, bracketTarget: picks.bracket, poolMode: picks.poolMode, poolCapCents: null, budgetCents, kept,
     direction: resolved?.body.trim() || null, draft: { startDeck }, units: GUIDED_V2_UNITS,
@@ -285,8 +304,11 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
         console.warn("guided v2 commander read failed; the draft goes on without it", err);
       }
       // The themes the player kept steer the draft: a read theme they removed is not asked for, an offer they added is.
-      const themes = runThemes(picks.themes, read, offered, { key: pick.key, label: pick.label });
-      if (read) read = steerRead(read, themes);
+      // A retry sends the pick alone: one the commander's own themes answered leads the read's.
+      const sent = picks.themes ?? (asked.some((a) => a.key === pick.key) ? [pick, ...(read?.themes ?? [])] : undefined);
+      const themes = runThemes(sent, read, offered, { key: pick.key, label: pick.label });
+      // With no read the kept themes still reach the draft: they are the player's, not the read's.
+      if (read || Array.isArray(sent)) read = steerRead(read ?? { themes: [], notes: [] }, themes);
       report.read = read;
       await stage(handle, "drafting", { themes: themes.map((t) => t.label) });
       const draftOut = await (deps.draftCall ?? liveDraftCall(models.draft, models.trim?.draftEffort))(promptFor(read));

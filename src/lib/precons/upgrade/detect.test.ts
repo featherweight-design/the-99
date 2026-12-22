@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { MIN_BACKING } from "./constants";
-import { detectStrategies, type DeckCardFact } from "./detect";
+import { creatureTheme, DETECT_SLUGS, detectStrategies, knownBlurb, type DeckCardFact } from "./detect";
 
 let n = 0;
 const card = (over: Partial<DeckCardFact> = {}): DeckCardFact => ({ oracleId: `id${++n}`, name: `Card ${n}`, typeLine: "Creature — Human", oracleText: "", isCommander: false, ...over });
@@ -62,5 +62,20 @@ describe("detectStrategies", () => {
 
   it("offers nothing for a precon with no tags and no Overview plan", () => {
     expect(detectStrategies({ tags: [], deck: many(40, {}) })).toEqual([]);
+  });
+});
+
+describe("theme slugs", () => {
+  it("spells each as EDHREC does, so a stored tag matches", () => {
+    for (const slug of ["lands-matter", "plus-1-plus-1-counters", "minus-1-minus-1-counters", "card-draw", "enchantress", "group-hug"]) expect(DETECT_SLUGS).toContain(slug);
+    for (const dead of ["lands", "counters", "1-1-counters", "-1-1-counters", "draw", "enchantments", "group"]) expect(DETECT_SLUGS).not.toContain(dead);
+  });
+
+  it("knows a sentence only for its own slugs, and a creature theme only for a type the card has", () => {
+    expect(knownBlurb("landfall")).toBeTruthy();
+    expect(knownBlurb("constructor")).toBeNull();
+    expect(creatureTheme("elves", [{ typeLine: "Legendary Creature — Elf Druid" }])?.label).toBe("Elves");
+    expect(creatureTheme("elves", [{ typeLine: "Legendary Creature — Goblin" }])).toBeNull();
+    expect(creatureTheme("lands-matter", [{ typeLine: "Legendary Creature — Elf" }])).toBeNull();
   });
 });

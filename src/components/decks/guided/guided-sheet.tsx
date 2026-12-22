@@ -183,6 +183,8 @@ export type GuidedIntroState = { seen: boolean; art: string | null };
 export const THEMES_MAX = 3;
 /** A theme's own id: its strategy key, or its label for a plain theme the offered strategies do not name. */
 const themeId = (t: ReadyTheme) => t.key ?? `label:${t.label}`;
+/** The same theme by key, or by name: the read has no key for a theme no strategy was offered for. */
+const sameTheme = (a: ReadyTheme, b: ReadyTheme) => themeId(a) === themeId(b) || a.label.trim().toLowerCase() === b.label.trim().toLowerCase();
 const HEAD = "m-0 font-sans text-[14px] font-semibold leading-[1.3] text-[color:var(--fg)]";
 const ROW_LABEL = "font-sans text-[12px] font-medium leading-[1.3] text-[color:var(--fg-muted)] md:w-[104px] md:flex-none md:pt-[4px]";
 const TEXT_PRESS = "relative cursor-pointer border-0 bg-transparent p-0 font-sans text-[12.5px] text-[color:var(--accent-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] pointer-coarse:after:absolute pointer-coarse:after:-inset-[12px] pointer-coarse:after:content-['']";
@@ -290,16 +292,18 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   // How it works unmounts off the strategy step: a Hide pressed in this sheet keeps it folded on the way back (H4).
   const [introHidden, setIntroHidden] = useState(false);
   // Guided v2 (S1, S3): the read's themes start kept, lead first; an offered strategy can be added, three at most. Order is weight.
-  // With no strategy to fall back on, a failed read keeps the answers' themes; with none of those either, the step reads again.
-  const bare = commanderRead?.at === "failed" && strategies.length === 0;
+  // A failed read keeps the answers' themes; with none of those the offered strategies stand as the single pick; with neither, the
+  // step reads again (`bare`).
+  const unread = commanderRead?.at === "failed";
+  const bare = unread && strategies.length === 0 && carry.themes.length === 0;
   const live: { at: "reading" } | { at: "read"; read: CommanderRead } | null = commanderRead?.at === "reading" || commanderRead?.at === "read" ? commanderRead
-    : bare && carry.themes.length > 0 ? { at: "read", read: { themes: [], notes: [] } } : null;
+    : unread && carry.themes.length > 0 ? { at: "read", read: { themes: [], notes: [] } } : null;
   // Null until the player changes them: the read's own themes stand, so a read that lands after the sheet opens still seeds them.
   const [themesTouched, setThemesTouched] = useState<ReadyTheme[] | null>(null);
   const [removedThemes, setRemovedThemes] = useState<ReadyTheme[]>([]);
-  // One chip per theme: a read naming the same key (or plain label) twice keeps the first.
+  // One chip per theme: the first of two that share a key or a label stands (an answered theme over the read's plain one).
   const themes: ReadyTheme[] = themesTouched ?? (live?.at === "read"
-    ? [...carry.themes, ...live.read.themes.map((t) => ({ label: t.label, key: t.key }))].filter((t, i, all) => all.findIndex((x) => themeId(x) === themeId(t)) === i).slice(0, THEMES_MAX)
+    ? [...carry.themes, ...live.read.themes.map((t) => ({ label: t.label, key: t.key }))].filter((t, i, all) => all.findIndex((x) => sameTheme(x, t)) === i).slice(0, THEMES_MAX)
     : []);
   const setThemes = (f: (ts: ReadyTheme[]) => ReadyTheme[]) => setThemesTouched(f(themes));
   // ×, Put back and + Add each unmount the button pressed: focus goes to the read's head, not to the page.
@@ -315,8 +319,8 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   const visible = useVisualViewportFrame();
   const chosen = strategies.find((s) => s.key === picks.strategyKey) ?? null;
   const v2 = live !== null;
-  // The run's strategy pick is the first kept theme an offered strategy names; a read naming none still builds toward the first offer.
-  const leadKey = !v2 ? null : themes.length === 0 ? null : (themes.find((t) => t.key && strategies.some((s) => s.key === t.key))?.key ?? themeId(themes[0]!));
+  // The run's strategy pick is the first kept theme with a key; plain themes alone build toward the first offer, or with none, toward the lead.
+  const leadKey = !v2 || themes.length === 0 ? null : (themes.find((t) => t.key !== null)?.key ?? strategies[0]?.key ?? themeId(themes[0]!));
   // Guided v2: the lead stands as the strategy pick wherever the shipped steps read one (tracker, step checks, the confirm's picks).
   const effective = v2 ? { ...picks, strategyKey: leadKey } : picks;
   const leadLabel = v2 ? (themes[0]?.label ?? "") : (chosen?.label ?? "");
@@ -376,7 +380,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
               <GuidedIntro initiallyOpen={!commanderRead.intro.seen && !introHidden} commanderName={commanderName} art={commanderRead.intro.art} onHide={() => { setIntroHidden(true); onIntroHide(); }} />
             )}
             {step === "strategy" && (
-              <Step q={copy.strategy.q} sub={bare ? undefined : v2 ? copy.read.sub(commanderName) : copy.strategy.sub(commanderName)}>
+              <Step q={copy.strategy.q} sub={unread && (v2 || bare) ? undefined : v2 ? copy.read.sub(commanderName) : copy.strategy.sub(commanderName)}>
                 {live && (
                   <ReadThemes headRef={readHead} commanderName={commanderName} state={live} answered={themes.filter((t) => carry.themes.some((c) => c.key === t.key))} themes={themes} removed={removedThemes} onRemove={removeTheme} onPutBack={putBack} />
                 )}
@@ -412,9 +416,9 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
                     </div>
                   );
                 })()}
-                {bare && !live && (
+                {bare && (
                   <p role="status" className="m-0 flex flex-wrap items-baseline gap-x-[10px] font-mono text-[11px] leading-[1.5]" style={{ color: "var(--warning)" }}>
-                    {copy.read.unread(commanderName)}<button type="button" onClick={onCommanderReadRetry} className={TEXT_PRESS}>{copy.read.readAgain}</button>
+                    {copy.read.unread(commanderName)}<button type="button" onClick={() => { onCommanderReadRetry(); setRefocusRead((n) => n + 1); }} className={TEXT_PRESS}>{copy.read.readAgain}</button>
                   </p>
                 )}
                 {!v2 && !bare && <div role="radiogroup" aria-label={copy.strategy.q} className="grid gap-[10px] md:grid-cols-2">

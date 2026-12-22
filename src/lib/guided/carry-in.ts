@@ -19,7 +19,8 @@ export type CarryIn = {
 };
 
 export type CarryAnswers = {
-  themes: readonly { slug: string; label: string }[];
+  /** `pct` is null for a theme the commander has none of (one of an any-of answer): nothing to build toward. */
+  themes: readonly { slug: string; label: string; pct?: number | null }[];
   pool: "any" | "own";
   card: { oracleId: string } | null;
   budgetDollars: number | null;
@@ -45,7 +46,7 @@ export function carryIn(answers: CarryAnswers | null, offered: readonly { key: s
   const budget = cents !== null && Number.isFinite(cents) && cents >= BUDGET_MIN_CENTS && cents <= BUDGET_MAX_CENTS ? cents : null;
   return {
     strategyKey: strategy?.key ?? null,
-    themes: answers.themes.map((t) => ({ label: t.label, key: t.slug })),
+    themes: answers.themes.filter((t) => t.pct !== null).map((t) => ({ label: t.label, key: t.slug })),
     bracket,
     poolMode: answers.pool === "own" ? "owned" : budget !== null ? "budget" : null,
     budgetCents: budget,

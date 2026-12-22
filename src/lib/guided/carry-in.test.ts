@@ -35,4 +35,9 @@ describe("carryIn", () => {
     expect(carryIn(answers({ words: "   " }), offered).direction).toBeNull();
     expect(carryIn(answers(), offered).direction).toBeNull();
   });
+
+  it("carries every answered theme in the order asked, offered or not, and leaves out one the commander has none of", () => {
+    const themes = [{ slug: "lands-matter", label: "Lands Matter", pct: 14 }, { slug: "mill", label: "Mill", pct: null }, { slug: "landfall", label: "Landfall", pct: 0 }];
+    expect(carryIn(answers({ themes }), offered).themes).toEqual([{ label: "Lands Matter", key: "lands-matter" }, { label: "Landfall", key: "landfall" }]);
+  });
 });

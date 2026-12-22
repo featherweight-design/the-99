@@ -17,9 +17,9 @@ type Glyph = LabelTheme | JudgedTheme | FixedAxis | "typal" | "graveyard" | "fal
  */
 const SLUG_GLYPHS: Record<string, Glyph> = {
   graveyard: "graveyard", reanimator: "recursion", sacrifice: "sacOutlet", flying: "evasion",
-  "1-1-counters": "counters", "-1-1-counters": "minusCounters", ramp: "bigMana", lands: "landfall", "lands-matter": "landfall",
+  ramp: "bigMana", "lands-matter": "landfall",
   "plus-1-plus-1-counters": "counters", "minus-1-minus-1-counters": "minusCounters", "card-draw": "draw", enchantress: "enchantments", "group-hug": "groupHug",
-  equipment: "voltron", auras: "enchantments", wheels: "draw", group: "groupHug",
+  equipment: "voltron", auras: "enchantments", wheels: "draw",
 };
 
 /** The spears every creature type is drawn with, and the `tribal` theme a creature type replaces. */

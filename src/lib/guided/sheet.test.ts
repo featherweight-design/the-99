@@ -85,4 +85,8 @@ describe("a refused start is never silent", () => {
   it("draws the row off with its reason when no strategy is backed", () => {
     expect(guidedChoice(offer(0)).state).toBe("none");
   });
+
+  it("never draws v2 off for the cards the player owns: only credits decide it", () => {
+    expect(guidedChoice({ ...offer(0), v2: true }).state).toBe("ready");
+  });
 });

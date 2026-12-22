@@ -127,4 +127,44 @@ describe("GuidedSheet commander read (addendum-ready-trust S1 to S5)", () => {
     fireEvent.click(screen.getByRole("button", { name: copy.confirm.press("Scrappy survivors") }));
     expect((confirm.mock.calls[0]![0] as GuidedPicks).strategyKey).toBe("auras");
   });
+
+  describe("with Help me choose's answers, or nothing offered", () => {
+    const answers = [{ label: "Lands Matter", key: "lands-matter" }, { label: "Landfall", key: "landfall" }];
+    const failed: CommanderReadState = { at: "failed" };
+    const draw = (commanderRead: CommanderReadState, over: { themes?: CarryIn["themes"]; offers?: never; onConfirm?: (p: GuidedPicks) => void; onRetry?: () => void } = {}) =>
+      render(<GuidedSheet commanderName="Dogmeat" deckName="Scrappy" strategies={over.offers ?? ([] as never)} carry={{ ...carry, themes: over.themes ?? [] }} extraKept={[]} keeps={[]} pending={false} onConfirm={over.onConfirm ?? (() => {})} onClose={() => {}} commanderRead={commanderRead} onCommanderReadRetry={over.onRetry} />);
+    const chips = () => screen.getAllByRole("button", { name: /^Remove / }).map((b) => b.getAttribute("aria-label"));
+
+    it("opens on the answered themes first, then the read's, once each, three at most, and builds toward the first", () => {
+      const confirm = vi.fn();
+      // The read has no key for Landfall when nothing was offered: it is the answered one again.
+      draw(read([{ label: "Landfall", key: null }, { label: "Charge counters", key: null }, { label: "Flying", key: null }]), { themes: answers, onConfirm: confirm });
+      expect(chips()).toEqual(["Lands Matter", "Landfall", "Charge counters"].map((l) => copy.read.removeAria(l)));
+      expect(screen.getByText(copy.read.lineAnswers("Lands Matter and Landfall"))).toBeTruthy();
+      fireEvent.click(next());
+      fireEvent.click(screen.getByRole("button", { name: copy.next.cards }));
+      fireEvent.click(screen.getByRole("button", { name: copy.confirm.press("Lands Matter") }));
+      expect(confirm.mock.calls[0]![0]).toMatchObject({ strategyKey: "lands-matter", themes: [...answers, { label: "Charge counters", key: null }] });
+    });
+
+    it("keeps the answers as your themes when the read failed, offers or not", () => {
+      const { unmount } = draw(failed, { themes: answers });
+      expect(screen.getByText(copy.read.headUnread)).toBeTruthy();
+      expect(next().disabled).toBe(false);
+      unmount();
+      draw(failed, { themes: answers, offers: strategies });
+      expect(screen.getByText(copy.read.headUnread)).toBeTruthy();
+      expect(screen.getByRole("button", { name: copy.read.addAria("Tokens") })).toBeTruthy();
+    });
+
+    it("with no theme from anywhere, says so, holds Next and reads again on the press", () => {
+      const retry = vi.fn();
+      draw(failed, { onRetry: retry });
+      expect(screen.getByText(copy.read.unread("Dogmeat"))).toBeTruthy();
+      expect(screen.queryByRole("radiogroup", { name: copy.strategy.q })).toBeNull();
+      expect(next().disabled).toBe(true);
+      fireEvent.click(screen.getByRole("button", { name: copy.read.readAgain }));
+      expect(retry).toHaveBeenCalledTimes(1);
+    });
+  });
 });
