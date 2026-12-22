@@ -30,6 +30,7 @@ import { Face } from "../social/face";
 import { ANCHORED_PANEL_CLASS, useAnchoredPanel } from "../ui/anchored-panel";
 import { ArtLayer } from "../ui/art-layer";
 import { PrimaryButton } from "../ui/button";
+import { LineShape, LoadingShapes } from "../ui/loading-shapes";
 import { SearchIcon } from "../ui/search-icon";
 import { Sheet, SheetHeader } from "../ui/sheet";
 import { SearchField } from "../ui/text-field";
@@ -85,10 +86,30 @@ function useCommanderSearch(query: string, run: (q: string) => Promise<OpponentC
   return { search, reset };
 }
 
+/** The most of a friend's decks drawn as shapes, about a phone sheet of them. Another commander and Just <name> follow, and A deck not listed for a friend who withholds decks. */
+const DECK_SHAPES = 6;
+
+/** The picker's rows on the way, at `ROW`'s height: the art, the name, and a deck row's second line. */
+function RowShapes({ rows = 3, twoLine = false }: { rows?: number; twoLine?: boolean }) {
+  return (
+    <LoadingShapes label={copy.searching}>
+      {Array.from({ length: rows }, (_, i) => [58, 44, 66, 50][i % 4]).map((w, i) => (
+        <div key={i} className="flex min-h-[52px] items-center gap-[12px] px-[14px] py-[6px]">
+          <span className="h-[40px] w-[56px] shrink-0 rounded-[6px] bg-[color:var(--elevated)]" />
+          <span className="min-w-0 flex-1">
+            <LineShape w={`${w}%`} h={11} line={20} />
+            {twoLine ? <LineShape w={`${w - 18}%`} h={8} line={16} /> : null}
+          </span>
+        </div>
+      ))}
+    </LoadingShapes>
+  );
+}
+
 function CommanderRows({ query, search, onPick, noMatch = copy.noMatch }: { query: string; search: Search; onPick: (hit: OpponentCommanderHit) => void; noMatch?: string }) {
   if (query.trim().length < 2) return null;
   if (search.state === "failed") return <li role="alert" className={NOTE}>{copy.failed}</li>;
-  if (search.state === "busy") return <li className="px-[14px] py-[10px] font-mono text-[11px] text-[color:var(--fg-faint)]">{copy.searching}</li>;
+  if (search.state === "busy") return <li><RowShapes /></li>;
   if (search.state !== "done") return null;
   if (search.items.length === 0) return <li className={NOTE}>{noMatch}</li>;
   return search.items.map((hit) => (
@@ -192,7 +213,7 @@ function Decks({ friend, onPick, onCommander, onBack, describedBy }: {
       </div>
       <div data-seat-body className={SCROLL_BODY}>
       <ul className="m-0 list-none p-0 pb-[6px]">
-        {decks.state === "busy" && <li className="px-[14px] py-[10px] font-mono text-[11px] text-[color:var(--fg-faint)]">{copy.searching}</li>}
+        {decks.state === "busy" && <li><RowShapes rows={Math.min(friend.deckCount, DECK_SHAPES) + (friend.withheld ? 3 : 2)} twoLine /></li>}
         {decks.state === "failed" && <li role="alert" className={NOTE}><PersonText text={copy.decksFailed(friend.displayName)} /></li>}
         {/* "has no decks" would be untrue of a friend whose rules withhold decks: they get A deck not listed instead. */}
         {none && !friend.withheld && <li className={NOTE}><PersonText text={copy.noDecks(friend.displayName)} /></li>}
@@ -397,7 +418,16 @@ function Body({
 
   // Asked to open on a friend: wait for the friends rather than draw the generic list and jump.
   if (openAt && !view && friends.state === "busy") {
-    return <p className="m-0 px-[14px] py-[14px] font-mono text-[11px] text-[color:var(--fg-faint)]">{copy.searching}</p>;
+    return (
+      <div className={STEP}>
+        <div aria-hidden className="anim-skeleton flex shrink-0 items-center gap-[10px] px-[12px] pt-[12px] md:pt-[10px]">
+          <span className="h-[32px] w-[32px] shrink-0 rounded-full bg-[color:var(--elevated)]" />
+          <span className="h-[26px] w-[26px] shrink-0 rounded-full bg-[color:var(--elevated)]" />
+          <LineShape w={120} h={11} line={20} />
+        </div>
+        <div className={SCROLL_BODY}><RowShapes twoLine /></div>
+      </div>
+    );
   }
 
   if (current.step === "background") {

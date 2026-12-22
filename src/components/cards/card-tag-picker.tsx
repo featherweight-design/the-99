@@ -14,6 +14,7 @@ import { deckNotesCopy } from "../../lib/copy/deck-notes";
 import { fieldCount, fieldText, insertOpenTag, taggedCount, insertPick, openTagAt, type Picked } from "../../lib/decks/notes-field";
 import type { NoteCardHit } from "../../lib/decks/notes-store";
 import { appScrolling, reveal } from "../../lib/ui/reveal";
+import { LineShape, LoadingShapes } from "../ui/loading-shapes";
 
 /** A card the surface holds, for the picker's local "In this deck" group. */
 export type DeckCardOption = { oracleId: string; name: string; typeLine: string; imageUri: string | null };
@@ -428,7 +429,16 @@ export function CardTagList({
               </div>
             </div>
           ))}
-          {remoteStatus === "pending" && <p className="m-0 px-[12px] py-[6px] font-mono text-[10.5px] text-[color:var(--fg-faint)]">{p.searching}</p>}
+          {remoteStatus === "pending" && (
+            <LoadingShapes label={p.searching} role={null}>
+              {[138, 104].map((w) => (
+                <div key={w} className="flex min-h-[48px] flex-col justify-center px-[12px] py-[4px] md:min-h-0">
+                  <LineShape w={w} line={19.5} />
+                  <LineShape w={w - 32} h={8} line={15} />
+                </div>
+              ))}
+            </LoadingShapes>
+          )}
           {!scoped && remoteStatus === "ok" && options.length === 0 && <p className="m-0 px-[12px] py-[6px] font-mono text-[10.5px] text-[color:var(--fg-faint)]">{p.noCard}</p>}
           {remoteStatus === "refused" && <p className="m-0 px-[12px] py-[6px] font-mono text-[10.5px] text-[color:var(--warning)]">{p.refused}</p>}
         </>

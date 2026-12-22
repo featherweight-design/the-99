@@ -17,6 +17,7 @@ import { MutationError } from "../ui/mutation-error";
 import { CostPips } from "../ui/cost-pips";
 import { Chevron } from "../ui/chevron";
 import { GhostButton, PrimaryButton } from "../ui/button";
+import { LineShape, LoadingShapes } from "../ui/loading-shapes";
 import { SheetGroupHeading } from "../ui/sheet-group";
 import { changeCommander, readOpenedCards } from "../../lib/commander-change/actions";
 import type { OpenedCard } from "../../lib/commander-change/opened-cards";
@@ -169,7 +170,7 @@ export function PartnerAddConfirm({
               {copy.confirm.widens(guildLabel(widens))}
             </span>
             {opened === null ? (
-              <span role="status" className="font-mono text-[11px]" style={{ color: "var(--fg-faint)" }}>{copy.confirm.opensLoading}</span>
+              <LoadingShapes label={copy.confirm.opensLoading}><LineShape w={250} line={36} /></LoadingShapes>
             ) : opened.length > 0 ? (
               <>
                 <button

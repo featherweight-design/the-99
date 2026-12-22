@@ -16,6 +16,7 @@ import { finishesByPrinting, type FinishSplit } from "../../lib/collection/edit-
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import { BUSY_HOST, held, waiting } from "../ui/pending-mark";
+import { LineShape, LoadingShapes } from "../ui/loading-shapes";
 import { createPortal } from "react-dom";
 import { editCollection, loadEditSheet, loadTokenEditSheet } from "../../app/collection/edit-actions";
 import { useBackDismiss, useDialogA11y } from "../../lib/a11y/dialog";
@@ -73,6 +74,33 @@ type Warning = { decks: ShortDeck[]; fresh: ReadonlySet<string>; changed: boolea
 const signed = (n: number) => `${n < 0 ? "−" : "+"}${Math.abs(n)}`;
 const GHOST =
   "cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent text-[color:var(--fg)] disabled:cursor-default disabled:opacity-50";
+
+/** The card's copies on the way: one line as `AddLine` draws it and Add a printing under it, or a removal's one-line row. */
+function CopiesLoading({ removing }: { removing: boolean }) {
+  const box = "rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--bg)] p-[12px]";
+  const pill = "block h-[44px] border border-solid border-[color:var(--border-strong)] md:h-[28px]";
+  if (removing) {
+    return <LoadingShapes label={c.loading} className={box}><LineShape w="55%" line={20} /></LoadingShapes>;
+  }
+  return (
+    <LoadingShapes label={c.loading}>
+      <div className={`flex flex-col gap-[10px] ${box}`}>
+        <div className="flex items-start gap-[12px]">
+          <span className="h-[42px] w-[30px] shrink-0 rounded-[4px] bg-[color:var(--elevated)]" />
+          <span className="flex min-w-0 flex-1 flex-col gap-[6px] md:gap-[4px]">
+            <LineShape w={130} h={11} line={21} />
+            <span className="block h-[32px] w-[104px] rounded-[7px] border border-solid border-[color:var(--border-strong)] md:h-[24px] md:rounded-[6px]" />
+          </span>
+        </div>
+        <div className="flex items-center gap-[8px]">
+          <span className={`${pill} w-[76px] rounded-full`} />
+          <span className={`${pill} w-[132px] rounded-[9px] md:w-[92px] md:rounded-[7px]`} />
+        </div>
+      </div>
+      <span className={`mt-[12px] block h-[44px] w-full md:h-[38px] ${GHOST} pointer-events-none border-dashed`} />
+    </LoadingShapes>
+  );
+}
 
 export function EditCopiesSheet({
   card,
@@ -331,7 +359,8 @@ export function EditCopiesSheet({
   }
 
   const title = owned || read.k === "loading" ? c.sheetTitle : c.addToCollection;
-  const sub = !loaded ? null : owned
+  // The card's name holds the line until its counts are read, so the lines under it do not move when they land.
+  const sub = !loaded ? card.name : owned
     ? c.sheetSub(card.name, sum.held, new Set(holdings.map((h) => `${h.setCode}|${h.collectorNumber}`)).size)
     : c.sheetSubNone(card.name);
   const parts = diffParts(sum);
@@ -399,7 +428,7 @@ export function EditCopiesSheet({
           ) : null}
 
           {read.k === "loading" ? (
-            <p role="status" className="m-0 py-[16px] text-[13.5px] text-[color:var(--fg-muted)]">{c.loading}</p>
+            <CopiesLoading removing={removing} />
           ) : read.k === "failed" ? (
             <div role="alert" className="flex flex-col items-start gap-[10px] py-[16px]">
               <span className="text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">{c.loadFailed}</span>

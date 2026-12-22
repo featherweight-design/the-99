@@ -22,6 +22,7 @@ import { signOutDeviceAction } from "../../app/settings/account-actions";
 import { accountCopy, type SignInMethod } from "../../lib/copy/account";
 import { socialCopy } from "../../lib/copy/social";
 import { deviceRows, type DeviceKind, type DeviceRow } from "../../lib/account/devices";
+import { LineShape, LoadingShapes } from "../ui/loading-shapes";
 import { SECTION_HEAD } from "../social/friends-list";
 import { NameField } from "../social/name-field";
 import { SocialToast, type SocialToastState } from "../social/social-toast";
@@ -202,9 +203,17 @@ export function AccountSection({ facts }: { facts: AccountFacts }) {
       <h3 className={SUB}>{a.devices.head(count)}</h3>
       <p className="m-0 mt-[6px] text-[13px] leading-[1.55] text-[color:var(--fg-muted)]">{a.devices.explain}</p>
       {shown.state === "loading" ? (
-        <p role="status" className="m-0 mt-[12px] flex min-h-[44px] items-center font-mono text-[11px] text-[color:var(--fg-faint)]">
-          {a.devices.loading}
-        </p>
+        <LoadingShapes label={a.devices.loading} className="mt-[6px]">
+          {[118, 142].map((w) => (
+            <div key={w} className={`${DEVICE_ROW} [&+&]:[border-top:1px_solid_var(--border)]`}>
+              <span className="h-[18px] w-[18px] flex-none rounded-[4px] bg-[color:var(--elevated)]" />
+              <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
+                <LineShape w={w} h={11} line={21} />
+                <LineShape w={w + 40} h={9} line={18} />
+              </span>
+            </div>
+          ))}
+        </LoadingShapes>
       ) : shown.state === "failed" ? (
         <p role="alert" className="m-0 mt-[6px] flex min-h-[44px] flex-wrap items-center gap-x-[4px] text-[13px] text-[color:var(--fg-muted)]">
           {a.devices.readFailed}
