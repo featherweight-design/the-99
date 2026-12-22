@@ -83,6 +83,10 @@ export interface LastSlotsStripProps {
   onAnnounce: (message: string) => void;
   /** True while the commit is running. The shell uses it to disable quick-add. */
   onInflight?: (inflight: boolean) => void;
+  /** The candidates are on their way (`DeckStage`): the row stands with its count and its press, and says nothing of the
+   *  pool. A press is kept as an `openRequest` and shows the busy edge until the list can open. */
+  waiting?: boolean;
+  onWaitingPress?: () => void;
   /** Another surface asked for the list open (Suggested changes v2's `Top off on Your deck →`): each new value opens it
    *  once, when there are cards to offer, and is answered either way so its owner can drop it. */
   openRequest?: number | null;
@@ -101,6 +105,20 @@ export function LastSlotsStrip(props: LastSlotsStripProps) {
   return <LastSlotsStripInner {...props} />;
 }
 
+/** The row's tint hides the skeleton's own fill, so these shapes are drawn off the ink. Inline, on the words' own lines. */
+const ROW_BAR = "inline-block h-[9px] rounded-[3px] bg-[color:color-mix(in_srgb,var(--fg)_14%,transparent)] align-middle";
+
+/** The row's sentence while its cards are on their way: shapes, two lines on a phone and one from `md`, as the words draw. */
+function BodyWaiting() {
+  return (
+    <span aria-hidden data-testid="last-slots-waiting" className="anim-skeleton">
+      <span className={`${ROW_BAR} w-[150px] md:w-[270px]`} />
+      <br className="md:hidden" />
+      <span className={`${ROW_BAR} w-[96px] md:hidden`} />
+    </span>
+  );
+}
+
 function LastSlotsStripInner({
   deckId,
   openSlots,
@@ -116,6 +134,8 @@ function LastSlotsStripInner({
   onAnnounce,
   onInflight,
   openRequest = null,
+  waiting = false,
+  onWaitingPress,
   onOpenRequestAnswered,
   figures = [],
 }: LastSlotsStripProps) {
@@ -315,7 +335,8 @@ function LastSlotsStripInner({
   });
   const answeredOpen = useRef<number | null>(null);
   useEffect(() => {
-    if (openRequest === null || answeredOpen.current === openRequest) return;
+    // A press made while the cards are on their way is answered when they land.
+    if (waiting || openRequest === null || answeredOpen.current === openRequest) return;
     answeredOpen.current = openRequest;
     answeredRef.current?.();
     if (!open && candidates.length > 0) {
@@ -326,12 +347,12 @@ function LastSlotsStripInner({
     // itself rather than leaving focus on the document.
     rootRef.current?.focus({ preventScroll: true });
     reveal(rootRef.current, "start");
-  }, [openRequest, open, candidates.length]);
+  }, [openRequest, open, candidates.length, waiting]);
 
   // State 13: nothing left to offer, and the row says why and points to Consider instead.
   // The open list outranks it: a quick-add can take the last candidates while the list is up, and
   // tearing the pass down mid-selection is the whole of what state 17's frozen pool forbids.
-  const exhausted = candidates.length === 0 && !open;
+  const exhausted = !waiting && candidates.length === 0 && !open;
 
   // The body states the seeded figure rather than the owned one, which means the SEEDABLE count:
   // the promise and the seed read the same list, or the body overstates by exactly the cards whose
@@ -379,7 +400,7 @@ function LastSlotsStripInner({
           tone="action"
           mark={n}
           title={topOffCopy.strip.open(n)}
-          body={body}
+          body={waiting ? <BodyWaiting /> : body}
           next={next}
           pressRef={open ? pressRef : doorRefs}
           // The row is the sheet's door and only that (C3): it no longer turns into `Close`, because the sheet carries
@@ -387,7 +408,8 @@ function LastSlotsStripInner({
           press={{
             label: topOffCopy.strip.openShort,
             name: topOffCopy.strip.openAria(n),
-            onPress: openList,
+            onPress: waiting ? () => onWaitingPress?.() : openList,
+            busy: waiting && openRequest !== null,
             expanded: open,
             controls: listId,
             describedBy: open ? undefined : doorMoment["aria-describedby"],

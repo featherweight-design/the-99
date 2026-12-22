@@ -7,11 +7,12 @@ import { DeckOpenLoading } from "../../../components/decks/deck-open-loading";
 import { ZoneProvider } from "../../../components/zone-context";
 import { resolveZone } from "../../../lib/zone/server";
 import { perfRoute } from "../../../lib/perf/timing";
+import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { preload } from "react-dom";
 import { loadCandidateFacts } from "../../../lib/profile/candidate-facts";
 import { loadCompletionPartners } from "../../../lib/combos/near-miss";
-import { comboFor, comboLookupIds } from "../../../lib/combos/attach";
+import { comboFor, comboLookupIds, deckComboMarks } from "../../../lib/combos/attach";
 import { assembleDeckCards, assembleTopOffCandidates, priceRow } from "../../../lib/decks/assemble-cards";
 import { dropDismissed, readDismissedSuggestions } from "../../../lib/precons/suggestion-dismissed";
 import { readPreconAddReceipt } from "../../../lib/precons/add-receipt-read";
@@ -39,7 +40,8 @@ import { loadInDeckPartnersCached } from "../../../lib/combos/in-deck-cache";
 import { loadNearCombos } from "../../../lib/combos/near-combos";
 import { loadDeckSuggestions } from "../../../lib/decks/suggestions-read";
 import { applyConsiderLabels, considerLabelDeps, considerLabels } from "../../../lib/decks/consider-labels";
-import { BuilderShell } from "../../../components/decks/builder-shell";
+import { DeckStage, type DeckRest } from "../../../components/decks/deck-stage";
+import { isServerActionRequest } from "../../../lib/wishlist/sync-trigger";
 import { readStoredPermits } from "../../../lib/profile/stored";
 import { randomUUID } from "node:crypto";
 import { LandingKeyed } from "../../../components/decks/landing-keyed";
@@ -68,7 +70,6 @@ import { readFillPasses } from "../../../lib/decks/fill-passes";
 import { deckBodySize } from "../../../lib/decks/deck-size";
 import { hasChanges, loadDraftState, loadVersionShape } from "../../../lib/decks/draft-state";
 import { listVersions } from "../../../lib/decks/versions";
-import type { JobRowsByCard } from "../../../lib/decks/job-tally";
 import { roleCounterFor } from "../../../lib/decks/label-role-counts";
 import { readDeckNotes } from "../../../lib/decks/notes-read";
 import { loadJobRows } from "../../../lib/decks/job-rows";
@@ -223,6 +224,17 @@ async function DeckBuilderBody({
   // fatal in Node. The marking does not swallow anything: the promise itself still rejects for
   // the `Promise.all` that awaits it.
   const early = <T,>(p: Promise<T>): Promise<T> => { p.catch(() => {}); return p; };
+  // THE CARD LIST FIRST (Hugh, 2026-12-21). A plain open, a deck with cards at its bare address, sends the header and the
+  // list as soon as their reads land and streams the rest (`DeckRest`) behind them. An open that lands somewhere (any
+  // parameter: a tab, a receipt, a Try it) may need the rest on its first frame, and a Server Action's own refresh draws over
+  // a page that already holds it, so both wait for everything.
+  const h = await headers();
+  const plain = Object.keys(query).length === 0
+    && !isServerActionRequest({ action: h.get("next-action"), contentType: h.get("content-type") });
+  // The rest's reads are the page's slow ones, and the database pool is small: on a plain open they start once the
+  // list's own reads have landed (`listReady`), so they never queue in front of them. Otherwise they start at once.
+  let listReady: () => void = () => {};
+  const listRead = perf.timed("list", () => new Promise<void>((resolve) => { listReady = resolve; }));
   // The reader's store (store choice, design #3200): Mana Pool unless they chose another. The
   // deck's prices and its tokens' are read in it, and every price surface below draws its name. An
   // unreadable preference prices in Mana Pool, the default, rather than failing the page.
@@ -239,6 +251,7 @@ async function DeckBuilderBody({
     }),
   );
   const detailRead = early(perf.timed("getDeckDetail", () => getDeckDetail(id, userId, availabilityRead)));
+  const restTurn = early(plain ? detailRead.then((d) => (d && d.cards.length > 0 ? listRead : undefined)) : Promise.resolve());
   // The Jobs card's labels start the moment the detail resolves, beside every other read, and are
   // awaited only where the card is drawn.
   // One label read serves the Jobs card and the Mana colors card's non-land sources.
@@ -262,7 +275,7 @@ async function DeckBuilderBody({
   // the deck's own card and commander ids. It used to start with the candidate-keyed reads below and, at ~390ms, was the last to
   // finish. Cached by its inputs (`in-deck-cache.ts`); a read that fails answers null, as it did inline.
   const inDeckCombosRead = early(
-    detailRead.then((d) =>
+    restTurn.then(() => detailRead).then((d) =>
       d
         ? perf.timed("inDeckCombos", () => loadInDeckPartnersCached({
             userId,
@@ -279,9 +292,12 @@ async function DeckBuilderBody({
   const nearCombosRead = early(
     // Uncapped: the sheet lists every combo its count names, so the segment's count and the sheet's
     // rows always agree. Two-card near combos run to 54 on staging's busiest deck, a small payload.
-    perf.timed("nearCombos", async () => loadNearCombos({ userId, deckId: id, maxPieces: 2, cap: Number.POSITIVE_INFINITY, store: await storeRead })).catch(() => null),
+    restTurn.then(() => perf.timed("nearCombos", async () => loadNearCombos({ userId, deckId: id, maxPieces: 2, cap: Number.POSITIVE_INFINITY, store: await storeRead }))).catch(() => null),
   );
-  const suggestionsRead = early(indexGenRead.then((indexGen) =>
+  // The mix strip's targets for the list's own frame. The rest brings the suggestions payload's mix, resolved through the
+  // same `recommendedMix` chain, so the strip and the shelves are one figure once it lands.
+  const listMixRead = plain ? early(perf.timed("mix", () => loadDeckMix(id, userId, "labels"))) : null;
+  const suggestionsRead = early(restTurn.then(() => indexGenRead).then((indexGen) =>
     // The mix is always counted by label, so no switch decides it and none rides in the key.
     // The UTC day rides in the key: the New in shelf's window (new cards for your decks C1) moves at midnight, and a set
     // entering it must not wait out an entry stored the day before.
@@ -293,7 +309,7 @@ async function DeckBuilderBody({
     ))));
   // New cards for your decks (G2): the newest set in its window, for Suggested changes' New in chip on any deck. One small
   // catalog read beside the others; a failure offers no chip rather than failing the page.
-  const recentSetRead = early(perf.timed("recentSet", () => loadRecentSet(new Date().toISOString().slice(0, 10))).catch(() => {
+  const recentSetRead = early(restTurn.then(() => perf.timed("recentSet", () => loadRecentSet(new Date().toISOString().slice(0, 10)))).catch(() => {
     recordSoftFailure();
     return null;
   }));
@@ -316,7 +332,7 @@ async function DeckBuilderBody({
   }));
   // The deck's strategy and its focus, uncached: a card edit revalidates this page, and the
   // block's +N / −N counts the list as it stands. A failed read costs the block, nothing else.
-  const strategyRead = early(perf.timed("strategy", () => loadDeckStrategy(userId, id)).catch(() => null));
+  const strategyRead = early(restTurn.then(() => perf.timed("strategy", () => loadDeckStrategy(userId, id))).catch(() => null));
   // Whether the Tuning landing's how-to intro draws folded (R5c G1), per account and uncached: the run that sets it
   // revalidates nothing, so a cached payload would hold the panel open. A failed read draws it open, as for a new reader.
   const tuningIntroRead = early(perf.timed("tuningIntro", () => readTuningIntroSeen(userId)).then((at) => at !== null, (error) => {
@@ -371,7 +387,7 @@ async function DeckBuilderBody({
   // help-me-choose's intake form reads. Degrades to an empty picker rather than failing the page.
   // The Set picker lives inside Suggested changes' panel alone (`builder-shell.tsx`), on the Tuning tab, which always
   // draws (its switch and Suggested changes' are retired), so this read runs on every page render.
-  const printedInSetsRead = early(perf.timed("printedInSets", () => loadCommanderPrintings().then((x) => x.sets).catch(() => [])));
+  const printedInSetsRead = early(restTurn.then(() => perf.timed("printedInSets", () => loadCommanderPrintings().then((x) => x.sets))).catch(() => []));
   const detail = await detailRead;
   // A Try it (`?tool=`) aimed at a deck that is gone since its card rendered lands on `/decks`, with no halo, rather
   // than on the not-found page (discovery R2, STATES-showcase-reference: "Deck gone since render", L2).
@@ -456,6 +472,19 @@ async function DeckBuilderBody({
   // is two lines we could not name has no last slots to rank candidates for.
   const openSlots = deckBodySize(detail.partner !== null) - detail.total;
 
+  // One price rule for both waves: the deck's held printing picks ride in the same statement (deck printings), so a picked
+  // card is priced as the buy tag rules, its pick when in stock, else today's figure. A failed read prices nothing.
+  const pricesOf = (oracleIds: string[]) => perf.timed("prices", async () => loadPrices(
+    [...new Set(oracleIds)], await readHeldPricePicks(userId, [id]), [], await storeRead,
+  )).catch(() => null);
+  // The commanders too (H28): an unowned or spoken-for commander is on the Shopping list, and its row carries a price like
+  // every other row there.
+  const pricedRead = early(pricesOf([
+    ...detail.cards.map((c) => c.oracleId),
+    detail.commander.oracleId,
+    ...(detail.partner ? [detail.partner.oracleId] : []),
+  ]));
+
   // A pair's legal pool is the union of both identities, the same union
   // `ownedColorLegalPool` filters the suggestion pool by.
   const commanderIdentity = [
@@ -465,241 +494,277 @@ async function DeckBuilderBody({
     ]),
   ];
 
-  const [
-    { suggestions, degraded, shoppingFigures, mix },
-    allDecks,
-    { ranked, ownedArt },
-    games,
-    fillPasses,
-    draft,
-    versions,
-    printedInSets,
-    deckOpponents,
-  ] = await Promise.all([
-      suggestionsRead,
-      allDecksRead,
-      // The one read in this wave that needs the detail: the commander ids key it. Read the ranked
-      // support list only when the strip can render. A completed deck (openSlots ≤ 0) would never
-      // show the strip, so the query would be pure waste — skipping it saves a join on every
-      // committed-deck page load. The in-deck filter belongs to listLastSlotsCandidates, not here:
-      // passing detail.cards as coveredOracleIds would apply the role-coverage exclusion to them,
-      // which is a different exclusion with a different meaning.
+  // THE STRIP COUNTS BY LABEL (LABEL_ROLE_COUNTS retired, Hugh 2026-10-31): the Jobs card's own tally, over the rows it
+  // reads. The map covers the cards the page holds (a search result or a resolved row is not among them, and falls back to
+  // card.role in the toast): the deck's (already read) and the version a draft compares to here, and the suggestions and
+  // candidates a reader can add once the rest lands. Null (the deck's read failed) counts by `card.role`, and then the
+  // targets must be the classifier's too, or the strip grades classifier counts against `label_*` targets.
+  const labelsRead = early((async () => {
+    const [draft, base] = await Promise.all([draftRead, statsJobsRead]);
+    // The figures the version held, for the `was n` line in the mix cells. Read only when there is a draft to compare
+    // against, and through the same counter the strip itself uses: two folds would put two different decks in one cell.
+    const versionShape = hasChanges(draft) && draft.version
+      ? await perf.timed("versionShape", () => loadVersionShape(draft.version!.id))
+      : null;
+    const inDeck = new Set(detail.cards.map((c) => c.oracleId));
+    const dropped = (versionShape ?? []).flatMap((c) => (c.oracleId !== undefined && !inDeck.has(c.oracleId) ? [{ oracleId: c.oracleId, typeLine: c.typeLine }] : []));
+    const droppedRows = base && dropped.length > 0 ? await perf.timed("labelRowsVersion", () => loadJobRows(dropped)) : {};
+    const settled = settleLabelRead([base, droppedRows], [...inDeck, ...dropped.map((c) => c.oracleId)]);
+    // Counted again by the rest over the rows it settles on, so the strip and its `was n` line never count two ways.
+    const wasCounts = (rows: typeof settled.rows) => (versionShape ? roleCounterFor(rows)(versionShape) : undefined);
+    return { rows: settled.rows, queried: settled.queried, wasCounts };
+  })());
+
+  // EVERYTHING BEHIND THE LIST: what Tuning offers, the last N's pool, the combo marks and the status line's near combos.
+  // Started here and awaited below, unless this open streams it.
+  const restRead = early((async (): Promise<DeckRest> => {
+    await restTurn;
+    const [
+      { suggestions, degraded, shoppingFigures, mix },
+      { ranked, ownedArt },
+      printedInSets,
+    ] = await Promise.all([
+        suggestionsRead,
+        // The one read in this wave that needs the detail: the commander ids key it. Read the ranked
+        // support list only when the strip can render. A completed deck (openSlots ≤ 0) would never
+        // show the strip, so the query would be pure waste — skipping it saves a join on every
+        // committed-deck page load. The in-deck filter belongs to listLastSlotsCandidates, not here:
+        // passing detail.cards as coveredOracleIds would apply the role-coverage exclusion to them,
+        // which is a different exclusion with a different meaning.
+        openSlots > 0
+          ? perf.timed("synergy", async () => {
+              const read = await readDeckSynergy(userId, detail.commander.oracleId, detail.partner?.oracleId ?? null);
+              // The art a candidate is drawn with, so the Top-off hover shows the printing card details opens
+              // (the owned copy, else the printing an unowned card opens on). `readSynergyCards` carries the
+              // catalog's one arbitrary printing per card. Read here, inside the synergy read's own slot in the wave, so it overlaps the
+              // other reads rather than following them; overlaid below at the draw, not in the cached
+              // loader `/commanders/[slug]` shares.
+              const art = await perf.timed("topOffArt", async () => chainArt(userId, null, read.map((c) => c.oracleId), await storeRead));
+              return { ranked: read, ownedArt: art };
+            })
+          : { ranked: [], ownedArt: new Map<string, string>() },
+        printedInSetsRead,
+      ]);
+
+    // The whole pool the top-off list offers, in rank order and uncapped — the
+    // cap belongs to the selection, not to the list. TWO exclusions: a card the
+    // deck already holds, because a row the player cannot tick is a row the list
+    // has no reason to draw; and a card whose synergy is negative, which is EDHREC
+    // arguing against the card under a heading that offers it. Both live in
+    // `listLastSlotsCandidates`, which is where the reasoning for each one is.
+    const inDeckOracleIds = new Set(detail.cards.map((r) => r.oracleId));
+    const candidateCards = listLastSlotsCandidates({ ranked, inDeckOracleIds });
+    // Why the pool is empty, when it is. An empty list has two causes now and the
+    // strip's shipped sentence only describes one of them — see
+    // `poolEmptiedByNegativeCut`.
+    const allNegative = poolEmptiedByNegativeCut({ ranked, inDeckOracleIds });
+
+    // Sequential, not part of the Promise.all above: the suggestion and candidate
+    // oracle ids come out of those calls, so there is nothing to price until they
+    // resolve. Availability is the exception: the page's one read (`availabilityRead`)
+    // started with the request over the whole collection, so it waits on nothing here.
+    //
+    // The price read is scoped to the unowned half of the candidate list: only an unowned row draws a
+    // BuyTag, so pricing an owned candidate buys nothing. Availability is looked up for the owned
+    // half only (`loadAvailability` is driven by the collection, so an unowned id is never in it),
+    // and `excludeDeckId` is the deck being built, so its own claims do not count against its own
+    // candidates.
+    //
+    // The Consider tiles take their markers from this same read, rather than from
+    // the cached suggestions payload: a claim is point-in-time — another deck of
+    // the reader's own can commit and change it — so it must not be stored, and
+    // the candidates already ask the same question from the same vantage.
+    //
+    // Both are swallowed. A failed price read degrades to bare rows and a failed
+    // availability read to no markers, rather than taking the builder down — the
+    // same treatment search-action.ts gives availability.
+    // THE MAYBEBOARD'S CARDS THE POOL LACKS (top-off refresh T1): the list's first group is every legal card on the box
+    // that is not in the deck, EDHREC-ranked or not. The box read started with the detail, so this waits on little; the
+    // ids ride the price read below and the card rows read, and `maybeExtras` turns them into candidates after the wave.
+    const openMaybe = openSlots > 0
+      ? ((await maybeRead) ?? []).filter((m) => !m.notLegal && !inDeckOracleIds.has(m.oracleId))
+      : [];
+    const ownedIds = [
+      ...new Set([
+        ...candidateCards.filter((c) => c.owned).map((c) => c.oracleId),
+        ...openMaybe.filter((m) => m.owned).map((m) => m.oracleId),
+        ...suggestions.filter((s) => s.owned).map((s) => s.oracleId),
+      ]),
+    ];
+    // THE CARD-NOTE FACTS, for the whole pool in ONE statement.
+    //
+    // `loadCandidateFacts` has had no caller since it landed — the same shape as
+    // `cachedDeckProfile` before PR 1b and `commitVersion`'s snapshot before PR 3b:
+    // a payload built, tested and never reached. Round 4's card note draws these,
+    // and it cannot be built against a loader nothing calls.
+    //
+    // BATCHED, because the alternative does not ship. Measured on staging with
+    // `pnpm measure:facts-cost`: one statement for a 480-candidate pool is
+    // 177-192ms, where the same work candidate by candidate is ~195ms each — 91
+    // to 95 seconds for the pool, 480 to 540 times more.
+    //
+    // In the same `Promise.all` as the price and availability reads rather than
+    // after them: it needs only the candidate ids, which are already resolved, so
+    // sequencing it later would add its latency to theirs for nothing.
+    //
+    // Swallowed like its neighbours. A failed facts read degrades to rows with no
+    // note, which is the state the round draws for a card that has no facts
+    // anyway — never the builder going down.
+    const [priced, availability, candidateFacts, completions, considerRead, inDeckCombos, nearCombos, topOffRows, strategy, recentSet] = await Promise.all([
+      // What the list's own price read did not ask for (it covers the deck's cards and commanders): the suggestions, every
+      // candidate, owned ones included (a held copy is a buy at a new copy's price, held-copies.md H1/H2, and which owned
+      // card is held is not known until availability resolves), and the Maybeboard's.
+      pricesOf([
+        ...suggestions.map((s) => s.oracleId),
+        ...candidateCards.map((c) => c.oracleId),
+        ...openMaybe.map((m) => m.oracleId),
+      ]),
+      // The page's one read, started with the request (above); only `.get` is used on it.
+      ownedIds.length > 0 ? availabilityRead : null,
+      // BOTH POOLS IN ONE READ, which is 8b widening the read 8a scoped to the candidates.
+      //
+      // `DeckSuggestion` now DECLARES `facts`, so the Add panel's tiles are forced to read it
+      // rather than inheriting it untyped through a spread — the dead-payload shape 8a refused
+      // to ship halfway. The two pools overlap heavily and `loadCandidateFacts` dedupes its ids,
+      // so asking once costs less than asking twice for a set that is mostly the same.
+      perf.timed("candidateFacts", () => loadCandidateFacts(
+        [...candidateCards.map((c) => c.oracleId), ...suggestions.map((s) => s.oracleId)],
+        detail.cards.map((c) => c.oracleId),
+      )).catch(() => null),
+      // STATES 2 AND 3: which candidates complete a two-card combo already half-built in this
+      // deck. Swallowed like its neighbours — a failed read draws rows with no clause, which is
+      // what a card with no combo already looks like, and is never the builder going down.
+      //
+      // The COMMANDERS are passed separately from the deck's cards because §4.3b's rule 3 says
+      // so: a commander counts as held, and it is a column on `decks` rather than a `deck_cards`
+      // row, so a read taking only the list would miss every combo the commander is half of.
+      perf.timed("completions", () => loadCompletionPartners({
+        deckOracleIds: detail.cards.map((c) => c.oracleId),
+        commanderOracleIds: [
+          detail.commander.oracleId,
+          ...(detail.partner ? [detail.partner.oracleId] : []),
+        ],
+        // BOTH LISTS IN ONE READ. The Add panel's suggestions and the Last 31's candidates are
+        // two different rankings over the same question, and asking twice would pay the join
+        // twice for an overlapping set of ids.
+        candidateOracleIds: comboLookupIds(candidateCards, suggestions),
+      })).catch(() => null),
+      // THE CONSIDER FILTER's labels (card labels item 7), for the suggestion ids alone, in one read.
+      // Here, AFTER the cached payload resolved and outside its entry, because a label publish moves
+      // nothing that entry's key carries. Swallowed like its neighbours: a failed read filters nothing.
+      perf.timed("considerLabels", () => considerLabels({
+        suggestionIds: suggestions.map((s) => s.oracleId),
+      }, considerLabelDeps())).catch(() => null),
+      // THE ROW'S COMBO MARK: each card's two-card combo partner already in this deck, the commanders counted (rule 3). Started with the
+      // detail (above), cached by its inputs; swallowed like its neighbours: a failed read draws no mark.
+      inDeckCombosRead,
+      // Combos one piece away (above); null when it failed.
+      nearCombosRead,
+      // THE TOP-OFF LIST'S ROLES AND THE MAYBEBOARD'S IDENTITIES, in one statement over the pool and the box
+      // (`top-off-cards.ts`). Swallowed like its neighbours: a failed read draws every row under Threats & synergy and
+      // no Maybeboard-only rows.
       openSlots > 0
-        ? perf.timed("synergy", async () => {
-            const read = await readDeckSynergy(userId, detail.commander.oracleId, detail.partner?.oracleId ?? null);
-            // The art a candidate is drawn with, so the Top-off hover shows the printing card details opens
-            // (the owned copy, else the printing an unowned card opens on). `readSynergyCards` carries the
-            // catalog's one arbitrary printing per card. Read here, inside the synergy read's own slot in the wave, so it overlaps the
-            // other five reads rather than following them; overlaid below at the draw, not in the cached
-            // loader `/commanders/[slug]` shares.
-            const art = await perf.timed("topOffArt", async () => chainArt(userId, null, read.map((c) => c.oracleId), await storeRead));
-            return { ranked: read, ownedArt: art };
-          })
-        : { ranked: [], ownedArt: new Map<string, string>() },
-      gamesRead,
-      fillPassesRead,
-      draftRead,
-      versionsRead,
-      printedInSetsRead,
-      opponentsRead,
+        ? perf.timed("topOffCards", () => readTopOffCardRows([...candidateCards.map((c) => c.oracleId), ...openMaybe.map((m) => m.oracleId)])).catch(() => null)
+        : null,
+      strategyRead,
+      recentSetRead,
     ]);
 
-  // The figures the version held, for the `was n` line in the mix cells. Read
-  // only when there is a draft to compare against, and through the same
-  // `computeRoleCounts` the strip itself uses — two folds would put two
-  // different decks in one cell.
-  const versionShape = hasChanges(draft) && draft.version
-    ? await perf.timed("versionShape", () => loadVersionShape(draft.version!.id))
-    : null;
-  // `wasCounts` is folded below, after the label rows it may need are read.
+    // Owned tiles only, for the reason the read above is scoped that way: an
+    // unowned oracle id can never come back from the collection.
+    //
+    // A role-gap pick whose fresh label names no job of the role it fills is left out here
+    // (`filterConsider`). Never an EDHREC pick, and never a card with no fresh label. The ids it
+    // drops were priced above with the rest, which costs a row in a read already made.
+    const pricedSuggestions = applyConsiderLabels(suggestions, considerRead).map((s) => ({
+      ...priceRow(s, priced, id),
+      availability: s.owned ? (availability?.get(s.oracleId) ?? null) : null,
+      // The card note's facts, on the tile rather than in a map beside it — same reason the
+      // price and the availability figures are attached here, and same `null` for a failed
+      // read as for a card that carries nothing. Both render as no note at all.
+      //
+      // REQUIRED on `DeckSuggestionWithFacts`, which is what `BuilderShell` takes: deleting
+      // this line fails typecheck rather than silently drawing no note on any Consider tile.
+      // An optional field closed that hole only for as long as somebody remembered.
+      facts: candidateFacts?.get(s.oracleId) ?? null,
+      // Declared on the suggestion type, so a consumer is forced to read it rather than
+      // inheriting it untyped through this spread — the dead-payload shape the note above
+      // refuses. (`comboPartner` is still optional on `DeckSuggestion` itself; that is sub-
+      // project 3's field and its own chain, not this round's to change.)
+      comboPartner: comboFor(s.oracleId, completions),
+    }));
+
+    // Attached here for the same reason `priceRow` above attaches its figure:
+    // the row component then reads a field rather than doing two map lookups per
+    // render, and BuilderShell takes one list rather than a list plus two maps.
+    // The candidates with their art, price, availability, card-note facts and combo partner attached, each on the row
+    // rather than in a map beside it (`assembleTopOffCandidates`, shared with the landing demo's exporter).
+    const topOffPool = [
+      ...candidateCards,
+      ...maybeExtras({
+        maybe: openMaybe,
+        poolIds: new Set(candidateCards.map((c) => c.oracleId)),
+        inDeckOracleIds,
+        rows: topOffRows,
+        deckIdentity: [...detail.commander.colorIdentity, ...(detail.partner?.colorIdentity ?? [])],
+      }),
+    ];
+    const candidates: TopOffCandidateWithFacts[] = assembleTopOffCandidates({
+      candidateCards: topOffPool, ownedArt, priced, availability, candidateFacts, completions, roles: topOffRoles(topOffRows),
+    });
+
+    // WHAT THIS DECK IS COMPARED TO, taken off the suggestions payload rather than resolved
+    // again here. `loadDeckSuggestions` already ran in the first wave above and already built
+    // this exact mix for its own shelf headers, so reading it back costs nothing and makes the
+    // strip and the Add panel agree BY CONSTRUCTION rather than by two readers happening to
+    // reach the same basis. A `loadDeckProfile` here would have assembled bracket flags, the
+    // Spellbook aggregation, tutor classification and the staples join to produce five integers
+    // the page was already holding.
+    // The deck's rows and the draft's version are read already (`labelsRead`); one more read for the cards they do not cover.
+    const labels = await labelsRead;
+    const offered = [...pricedSuggestions, ...candidates];
+    const known = new Set(labels.queried ?? []);
+    const unread = offered.filter((c) => !known.has(c.oracleId)).map((c) => ({ oracleId: c.oracleId, typeLine: c.typeLine }));
+    const more = labels.rows && unread.length > 0 ? await perf.timed("labelRowsExtra", () => loadJobRows(unread)) : {};
+    const all = settleLabelRead([labels.rows, more], [...(labels.queried ?? []), ...offered.map((c) => c.oracleId)]);
+    return {
+      suggestions: pricedSuggestions,
+      degraded,
+      shoppingFigures,
+      printedInSets,
+      candidates,
+      candidatesAllNegative: allNegative,
+      strategy,
+      recentSet: recentSet ? { name: recentSet.name, lastDay: recentSet.lastDay } : null,
+      nearCombos,
+      comboMarks: deckComboMarks(inDeckCombos),
+      mix: all.classifierTargets ? await loadDeckMix(id, userId, "classifier") : mix,
+      labelRows: all.rows,
+      labelQueried: all.queried,
+      wasCounts: labels.wasCounts(all.rows),
+    };
+  })());
+
+  // THE LIST'S OWN READS: what the header, the to-do card, the mix and the card list draw.
+  const [allDecks, games, fillPasses, draft, versions, deckOpponents] = await Promise.all([
+    allDecksRead, gamesRead, fillPassesRead, draftRead, versionsRead, opponentsRead,
+  ]);
 
   // Summarised here rather than in the panel: the function is pure and this is
   // already a server component, so aggregating on the client would ship the
   // work to the browser for nothing.
   const gameSummary = summarizeGames(games);
 
-  // The whole pool the top-off list offers, in rank order and uncapped — the
-  // cap belongs to the selection, not to the list. TWO exclusions: a card the
-  // deck already holds, because a row the player cannot tick is a row the list
-  // has no reason to draw; and a card whose synergy is negative, which is EDHREC
-  // arguing against the card under a heading that offers it. Both live in
-  // `listLastSlotsCandidates`, which is where the reasoning for each one is.
-  const inDeckOracleIds = new Set(detail.cards.map((r) => r.oracleId));
-  const candidateCards = listLastSlotsCandidates({ ranked, inDeckOracleIds });
-  // Why the pool is empty, when it is. An empty list has two causes now and the
-  // strip's shipped sentence only describes one of them — see
-  // `poolEmptiedByNegativeCut`.
-  const allNegative = poolEmptiedByNegativeCut({ ranked, inDeckOracleIds });
-
-  // Sequential, not part of the Promise.all above: the suggestion and candidate
-  // oracle ids come out of those calls, so there is nothing to price until they
-  // resolve. Availability is the exception: the page's one read (`availabilityRead`)
-  // started with the request over the whole collection, so it waits on nothing here.
-  //
-  // The price read is scoped to the unowned half of the candidate list: only an unowned row draws a
-  // BuyTag, so pricing an owned candidate buys nothing. Availability is looked up for the owned
-  // half only (`loadAvailability` is driven by the collection, so an unowned id is never in it),
-  // and `excludeDeckId` is the deck being built, so its own claims do not count against its own
-  // candidates.
-  //
-  // The Consider tiles take their markers from this same read, rather than from
-  // the cached suggestions payload: a claim is point-in-time — another deck of
-  // the reader's own can commit and change it — so it must not be stored, and
-  // the candidates already ask the same question from the same vantage.
-  //
-  // Both are swallowed. A failed price read degrades to bare rows and a failed
-  // availability read to no markers, rather than taking the builder down — the
-  // same treatment search-action.ts gives availability.
-  // THE MAYBEBOARD'S CARDS THE POOL LACKS (top-off refresh T1): the list's first group is every legal card on the box
-  // that is not in the deck, EDHREC-ranked or not. The box read started with the detail, so this waits on little; the
-  // ids ride the price read below and the card rows read, and `maybeExtras` turns them into candidates after the wave.
-  const openMaybe = openSlots > 0
-    ? ((await maybeRead) ?? []).filter((m) => !m.notLegal && !inDeckOracleIds.has(m.oracleId))
-    : [];
-  const ownedIds = [
-    ...new Set([
-      ...candidateCards.filter((c) => c.owned).map((c) => c.oracleId),
-      ...openMaybe.filter((m) => m.owned).map((m) => m.oracleId),
-      ...suggestions.filter((s) => s.owned).map((s) => s.oracleId),
-    ]),
-  ];
-  // THE CARD-NOTE FACTS, for the whole pool in ONE statement.
-  //
-  // `loadCandidateFacts` has had no caller since it landed — the same shape as
-  // `cachedDeckProfile` before PR 1b and `commitVersion`'s snapshot before PR 3b:
-  // a payload built, tested and never reached. Round 4's card note draws these,
-  // and it cannot be built against a loader nothing calls.
-  //
-  // BATCHED, because the alternative does not ship. Measured on staging with
-  // `pnpm measure:facts-cost`: one statement for a 480-candidate pool is
-  // 177-192ms, where the same work candidate by candidate is ~195ms each — 91
-  // to 95 seconds for the pool, 480 to 540 times more.
-  //
-  // In the same `Promise.all` as the price and availability reads rather than
-  // after them: it needs only the candidate ids, which are already resolved, so
-  // sequencing it later would add its latency to theirs for nothing.
-  //
-  // Swallowed like its neighbours. A failed facts read degrades to rows with no
-  // note, which is the state the round draws for a card that has no facts
-  // anyway — never the builder going down.
-  const [priced, availability, candidateFacts, completions, considerRead, inDeckCombos, nearCombos, topOffRows] = await Promise.all([
-    // The deck's held printing picks ride in the same price statement (deck printings), so a
-    // picked card is priced as the buy tag rules: its pick when in stock, else today's figure.
-    perf.timed("prices", async () => loadPrices([
-      ...new Set([
-        ...detail.cards.map((c) => c.oracleId),
-        // The commanders too (H28): an unowned or spoken-for commander is on the Shopping list,
-        // and its row carries a price like every other row there.
-        detail.commander.oracleId,
-        ...(detail.partner ? [detail.partner.oracleId] : []),
-        ...suggestions.map((s) => s.oracleId),
-        // Every candidate, owned ones included: a held copy is a buy at a new copy's price (held-copies.md H1/H2), and
-        // which owned card is held is not known until availability resolves in this same wave.
-        ...candidateCards.map((c) => c.oracleId),
-        ...openMaybe.map((m) => m.oracleId),
-      ]),
-    ], await readHeldPricePicks(userId, [id]), [], await storeRead)).catch(() => null),
-    // The page's one read, started with the request (above); only `.get` is used on it.
-    ownedIds.length > 0 ? availabilityRead : null,
-    // BOTH POOLS IN ONE READ, which is 8b widening the read 8a scoped to the candidates.
-    //
-    // `DeckSuggestion` now DECLARES `facts`, so the Add panel's tiles are forced to read it
-    // rather than inheriting it untyped through a spread — the dead-payload shape 8a refused
-    // to ship halfway. The two pools overlap heavily and `loadCandidateFacts` dedupes its ids,
-    // so asking once costs less than asking twice for a set that is mostly the same.
-    perf.timed("candidateFacts", () => loadCandidateFacts(
-      [...candidateCards.map((c) => c.oracleId), ...suggestions.map((s) => s.oracleId)],
-      detail.cards.map((c) => c.oracleId),
-    )).catch(() => null),
-    // STATES 2 AND 3: which candidates complete a two-card combo already half-built in this
-    // deck. Swallowed like its neighbours — a failed read draws rows with no clause, which is
-    // what a card with no combo already looks like, and is never the builder going down.
-    //
-    // The COMMANDERS are passed separately from the deck's cards because §4.3b's rule 3 says
-    // so: a commander counts as held, and it is a column on `decks` rather than a `deck_cards`
-    // row, so a read taking only the list would miss every combo the commander is half of.
-    perf.timed("completions", () => loadCompletionPartners({
-      deckOracleIds: detail.cards.map((c) => c.oracleId),
-      commanderOracleIds: [
-        detail.commander.oracleId,
-        ...(detail.partner ? [detail.partner.oracleId] : []),
-      ],
-      // BOTH LISTS IN ONE READ. The Add panel's suggestions and the Last 31's candidates are
-      // two different rankings over the same question, and asking twice would pay the join
-      // twice for an overlapping set of ids.
-      candidateOracleIds: comboLookupIds(candidateCards, suggestions),
-    })).catch(() => null),
-    // THE CONSIDER FILTER's labels (card labels item 7), for the suggestion ids alone, in one read.
-    // Here, AFTER the cached payload resolved and outside its entry, because a label publish moves
-    // nothing that entry's key carries. Swallowed like its neighbours: a failed read filters nothing.
-    perf.timed("considerLabels", () => considerLabels({
-      suggestionIds: suggestions.map((s) => s.oracleId),
-    }, considerLabelDeps())).catch(() => null),
-    // THE ROW'S COMBO MARK: each card's two-card combo partner already in this deck, the commanders counted (rule 3). Started with the
-    // detail (above), cached by its inputs; swallowed like its neighbours: a failed read draws no mark.
-    inDeckCombosRead,
-    // Combos one piece away (above); null when it failed.
-    nearCombosRead,
-    // THE TOP-OFF LIST'S ROLES AND THE MAYBEBOARD'S IDENTITIES, in one statement over the pool and the box
-    // (`top-off-cards.ts`). Swallowed like its neighbours: a failed read draws every row under Threats & synergy and
-    // no Maybeboard-only rows.
-    openSlots > 0
-      ? perf.timed("topOffCards", () => readTopOffCardRows([...candidateCards.map((c) => c.oracleId), ...openMaybe.map((m) => m.oracleId)])).catch(() => null)
-      : null,
-  ]);
-
+  const [priced, labels] = await Promise.all([pricedRead, labelsRead]);
   // Attached here, server-side, on lists that are being built anyway — so no
   // component below does a map lookup during render, and BuilderShell takes one
   // extra scalar rather than a collection across the boundary. The deck's rows and commanders,
-  // priced and combo-marked, from what the waves above loaded; extracted so the landing demo's
+  // priced; their combo marks come with the rest (`comboMarks`). Extracted so the landing demo's
   // exporter (PR 6b) can assemble the same rows (`assemble-cards.ts`). The suggestions below take
   // the same price rule through `priceRow`.
-  const { cards, commander, partner } = assembleDeckCards({ deckId: id, detail, priced, inDeckCombos });
-  // Owned tiles only, for the reason the read above is scoped that way: an
-  // unowned oracle id can never come back from the collection.
-  //
-  // A role-gap pick whose fresh label names no job of the role it fills is left out here
-  // (`filterConsider`). Never an EDHREC pick, and never a card with no fresh label. The ids it
-  // drops were priced above with the rest, which costs a row in a read already made.
-  const pricedSuggestions = applyConsiderLabels(suggestions, considerRead).map((s) => ({
-    ...priceRow(s, priced, id),
-    availability: s.owned ? (availability?.get(s.oracleId) ?? null) : null,
-    // The card note's facts, on the tile rather than in a map beside it — same reason the
-    // price and the availability figures are attached here, and same `null` for a failed
-    // read as for a card that carries nothing. Both render as no note at all.
-    //
-    // REQUIRED on `DeckSuggestionWithFacts`, which is what `BuilderShell` takes: deleting
-    // this line fails typecheck rather than silently drawing no note on any Consider tile.
-    // An optional field closed that hole only for as long as somebody remembered.
-    facts: candidateFacts?.get(s.oracleId) ?? null,
-    // Declared on the suggestion type, so a consumer is forced to read it rather than
-    // inheriting it untyped through this spread — the dead-payload shape the note above
-    // refuses. (`comboPartner` is still optional on `DeckSuggestion` itself; that is sub-
-    // project 3's field and its own chain, not this round's to change.)
-    comboPartner: comboFor(s.oracleId, completions),
-  }));
-
+  const { cards, commander, partner } = assembleDeckCards({ deckId: id, detail, priced, inDeckCombos: null });
   // First-run: user's only deck and it has no cards yet.
   const firstRun = allDecks.length === 1 && detail.built === 0;
-
-  // Attached here for the same reason `priceRow` above attaches its figure:
-  // the row component then reads a field rather than doing two map lookups per
-  // render, and BuilderShell takes one list rather than a list plus two maps.
-  // The candidates with their art, price, availability, card-note facts and combo partner attached, each on the row
-  // rather than in a map beside it (`assembleTopOffCandidates`, shared with the landing demo's exporter).
-  const topOffPool = [
-    ...candidateCards,
-    ...maybeExtras({
-      maybe: openMaybe,
-      poolIds: new Set(candidateCards.map((c) => c.oracleId)),
-      inDeckOracleIds,
-      rows: topOffRows,
-      deckIdentity: [...detail.commander.colorIdentity, ...(detail.partner?.colorIdentity ?? [])],
-    }),
-  ];
-  const candidates: TopOffCandidateWithFacts[] = assembleTopOffCandidates({
-    candidateCards: topOffPool, ownedArt, priced, availability, candidateFacts, completions, roles: topOffRoles(topOffRows),
-  });
 
   // Try it's one-time `?tool=` (discovery R2, E11): a deck tool whose switch is on for this reader opens its tab
   // and view, and the shell lands on its target. Anything else is null, and the shell strips it with no halo.
@@ -715,47 +780,9 @@ async function DeckBuilderBody({
   const notices = await initialNotices;
   // Started in stage A; see `shoppingLimitRead` there.
   const shoppingLimit = await shoppingLimitRead;
-  // WHAT THIS DECK IS COMPARED TO, taken off the suggestions payload rather than resolved
-  // again here. `loadDeckSuggestions` already ran in the first wave above and already built
-  // this exact mix for its own shelf headers, so reading it back costs nothing and makes the
-  // strip and the Add panel agree BY CONSTRUCTION rather than by two readers happening to
-  // reach the same basis. A `loadDeckProfile` here would have assembled bracket flags, the
-  // Spellbook aggregation, tutor classification and the staples join to produce five integers
-  // the page was already holding.
-
-  // THE STRIP COUNTS BY LABEL (LABEL_ROLE_COUNTS retired, Hugh 2026-10-31): the Jobs card's own tally, over
-  // the rows it reads. The map covers the cards the page holds (a search result or a resolved row is not among them, and falls back to card.role in the toast): the deck's (already read), the
-  // version a draft compares to, and the suggestions and candidates a reader can add, which the
-  // toast and the shelves count against. One more read for the cards the deck's does not cover. Null
-  // (the deck's read failed) counts by `card.role`.
-  // The read failed: the counts fall back to the classifier, so the targets must
-  // too, or the strip grades classifier counts against `label_*` targets.
-  let shellMix = mix;
-  const base = await statsJobsRead;
-  const extra: { oracleId: string; typeLine: string }[] = [];
-  const wanted = [...(versionShape ?? []), ...pricedSuggestions, ...candidates];
-  if (base) {
-    const known = new Set(Object.keys(base));
-    for (const c of wanted) {
-      if (c.oracleId !== undefined && !known.has(c.oracleId)) extra.push({ oracleId: c.oracleId, typeLine: c.typeLine });
-    }
-  }
-  const more = base && extra.length > 0 ? await perf.timed("labelRowsExtra", () => loadJobRows(extra)) : {};
-  const settled = settleLabelRead([base, more], [
-    ...detail.cards.map((c) => c.oracleId),
-    ...wanted.map((c) => c.oracleId).filter((id): id is string => id !== undefined),
-  ]);
-  const labelRows: JobRowsByCard | null = settled.rows;
-  // The ids that read covered. The map is sparse (an unlabeled card has no entry), so this is what
-  // tells a card with no label from a search result the page never asked about.
-  const labelQueried: string[] | null = settled.queried;
-  if (settled.classifierTargets) shellMix = await loadDeckMix(id, userId, "classifier");
-  const wasCounts = versionShape ? roleCounterFor(labelRows)(versionShape) : undefined;
-
   const thisDeck = allDecks.find((d) => d.id === id);
   const folders = await foldersRead;
   const friendPrefs = await friendPrefsRead;
-  const strategy = await strategyRead;
   const tuningIntroSeen = await tuningIntroRead;
   const toursSeen = await pageToursRead;
   const wishlistKeep = (await wishlistOnRead) && thisDeck ? { kept: thisDeck.offWishlist === true } : undefined;
@@ -768,16 +795,24 @@ async function DeckBuilderBody({
         folderName: thisDeck.folderName,
       }
     : undefined;
-  const recentSet = await recentSetRead;
+  // The rest streams behind the list on a plain open of a deck with cards (`plain`, above).
+  const streams = plain && detail.cards.length > 0;
+  const whole = streams ? null : await restRead;
+  // The strip's targets on the list's own frame; the classifier's when the labels could not be read, as the counts are then.
+  const mix = whole
+    ? whole.mix
+    : (labels.rows !== null && (await listMixRead)) || (await loadDeckMix(id, userId, "classifier"));
   const shell = (
-    <BuilderShell
+    <DeckStage
       // One builder per deck: a client navigation to another deck reuses this element, and its
       // state (the tab, the list's Stats panel) would otherwise carry across. The providers
       // around it are keyed per deck only while their switches are on.
       key={id}
-      mix={shellMix}
-      labelRows={labelRows}
-      labelQueried={labelQueried}
+      // Streamed behind the list on a plain open; every other open waits for it here, as the page always did.
+      rest={whole ?? restRead}
+      mix={mix}
+      labelRows={labels.rows}
+      labelQueried={labels.queried}
       deck={{ ...detail, cards, commander, partner }}
       shelf={shelf}
       flipDecks={allDecks.map((d) => ({ id: d.id, name: d.name, createdAt: d.createdAt.getTime(), lastPlayedAt: d.lastPlayedAt?.getTime() ?? null, sortPosition: d.sortPosition ?? null }))}
@@ -785,22 +820,16 @@ async function DeckBuilderBody({
       friendHide={friendHide}
       publicLink={publicLink}
       wishlistKeep={wishlistKeep}
-      suggestions={pricedSuggestions}
       newestAsOf={priced?.newestAsOf ?? null}
       // Derived here and passed as a form, never as a clock. provenanceForm
       // compares against `now`, so calling it again in the browser could flip
       // `behind` between the server render and hydration.
       provenance={priced?.newestAsOf ? provenanceForm(priced.newestAsOf, new Date()) : null}
-      degraded={degraded}
-      shoppingFigures={shoppingFigures}
-      printedInSets={printedInSets}
       firstRun={firstRun}
       commanderIdentity={commanderIdentity}
-      candidates={candidates}
-      candidatesAllNegative={allNegative}
       fillPasses={fillPasses}
       draft={draft}
-      wasCounts={wasCounts}
+      wasCounts={labels.wasCounts(labels.rows)}
       games={games}
       gameOpponents={deckOpponents ? opponentsWire(deckOpponents) : null}
       gameSummary={gameSummary}
@@ -841,7 +870,6 @@ async function DeckBuilderBody({
           quantity: 1,
         })),
       }}
-      strategy={strategy}
       tuningIntroSeen={tuningIntroSeen}
       gamePrefill={prefillRead ? await prefillRead : null}
       // The cross-deck Games view's rows land on a game (`?tab=games&game=<id>`): validated here, ringed by the Games tab.
@@ -849,7 +877,6 @@ async function DeckBuilderBody({
       // A game from /play's result (`?tab=games&players=N&result=...`): validated here, filled in by the Games tab.
       gameQuick={quickLogPrefill(query)}
       suggestedChangesV2
-      recentSet={recentSet ? { name: recentSet.name, lastDay: recentSet.lastDay } : null}
       initialNotices={notices}
       // The tile's `!` asks for the sheet (`noticesHref`). The shell opens it on arrival and strips
       // the parameter, so a refresh lands on the deck alone.
@@ -858,7 +885,6 @@ async function DeckBuilderBody({
       storedPermitsUnknown={storedRead === undefined}
       landing={landing}
       landingRequest={landingRequest}
-      nearCombos={nearCombos}
       // `?panel=`: the ?'s way back to Shopping, Stats or Notes (About PR 6a); the builder reads it on the deck tab only.
       initialBody={readDeckBody(query[BODY_PARAM])}
       // Consider is a Tuning tool (tool discovery B2): a Consider landing or the retired `?tab=consider` opens it there.
@@ -902,10 +928,13 @@ async function DeckBuilderBody({
   const deckTokens = await tokensRead;
   const deckMaybe = await maybeRead;
   const deckCardTags = await tagsRead;
+  const guidedGate = await guidedGateRead;
   // The buy box's figure includes the tokens' prices, which can be older than the cards' (the token ingest
   // refuses on its own floor), so its date is the older of the two.
   const tokenNewest = deckTokens.status === "ok" ? deckTokens.newestPriceAsOf : null;
   const combinedAsOf = tokenNewest && priced?.newestAsOf && tokenNewest < priced.newestAsOf ? tokenNewest : null;
+  // Everything the list's frame draws has landed: the rest's reads may take the database now.
+  listReady();
   return (
     <DeckTokensProvider
       deckId={id}
@@ -923,7 +952,7 @@ async function DeckBuilderBody({
           <DeckMaybeProvider key={id} deckId={id} cards={deckMaybe}>
             <DeckCardTagsProvider key={id} deckId={id} read={deckCardTags}>
               {/* Guided v2 (addendum-guided-wait G1): a drafted build owns the page while it runs, and shows its result once. */}
-              <GuidedGate deckId={id} deckName={detail.name} initial={await guidedGateRead} onSeen={markGuidedSeenAction}>{landed}</GuidedGate>
+              <GuidedGate deckId={id} deckName={detail.name} initial={guidedGate} onSeen={markGuidedSeenAction}>{landed}</GuidedGate>
             </DeckCardTagsProvider>
           </DeckMaybeProvider>
         </ZoneProvider>

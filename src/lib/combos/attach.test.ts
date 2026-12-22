@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comboFor, comboLookupIds, deckComboFields } from "./attach";
+import { comboFor, comboLookupIds, deckComboFields, deckComboMarks, withComboMarks } from "./attach";
 import type { ComboPartner } from "./near-miss";
 
 const partner = (over: Partial<ComboPartner> = {}): ComboPartner => ({
@@ -75,5 +75,23 @@ describe("deckComboFields", () => {
   it("is a present null for a card with no partner, or a failed read", () => {
     expect(deckComboFields("c-2", new Map([["c-1", partner()]]))).toEqual({ comboPartner: null });
     expect(deckComboFields("c-1", null)).toEqual({ comboPartner: null });
+  });
+});
+
+describe("deckComboMarks and withComboMarks", () => {
+  const marks = deckComboMarks(new Map([["c-1", partner({ otherPartners: 2 })]]));
+
+  it("gives a card its marks when they arrive behind it, over the null it was drawn with", () => {
+    expect(withComboMarks({ oracleId: "c-1", comboPartner: null }, marks)).toEqual({
+      oracleId: "c-1",
+      comboPartner: { oracleId: "p-1", name: "Isochron Scepter" },
+      comboOtherPartners: 2,
+    });
+  });
+
+  it("hands back the same card when it has none, so its row does not redraw", () => {
+    const card = { oracleId: "c-2" };
+    expect(withComboMarks(card, marks)).toBe(card);
+    expect(withComboMarks(card, deckComboMarks(null))).toBe(card);
   });
 });

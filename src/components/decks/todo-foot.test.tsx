@@ -53,6 +53,16 @@ const provenance = () => screen.getByRole("button", { name: topOffCopy.ledger.he
 const drafts = () => screen.getByRole("button", { name: availabilityCopy.deckRollup.softFoot(4) });
 
 describe("the to-do card's foot", () => {
+  it("holds the combos' place while they are counted, and draws the segment there when they land", () => {
+    const waiting = draw({ ...NONE, nearCombosWaiting: true });
+    expect(document.querySelector("[data-combos-waiting]")).not.toBeNull();
+    expect(document.querySelector("[data-combos-close]")).toBeNull();
+    waiting.unmount();
+    draw({ ...NONE, nearCombos: { count: 6, onOpen: vi.fn() }, nearCombosWaiting: false });
+    expect(document.querySelector("[data-combos-waiting]")).toBeNull();
+    expect(document.querySelector("[data-combos-close]")).not.toBeNull();
+  });
+
   it("states version · proxies · provenance · other drafts, in that order, one separator between each", () => {
     draw(FULL, { ...QUIET, unresolved: 2 });
     expect(wide(foot())).toBe(

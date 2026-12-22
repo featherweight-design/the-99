@@ -47,10 +47,15 @@ describe("the deck page assembles its rows through assembleDeckCards", () => {
     const arg = call.arguments[0];
     expect(ts.isObjectLiteralExpression(arg)).toBe(true);
     const props = (arg as ts.ObjectLiteralExpression).properties.map((p) => p.getText(src)).sort();
-    expect(props).toEqual(["deckId: id", "detail", "inDeckCombos", "priced"]);
+    expect(props).toEqual(["deckId: id", "detail", "inDeckCombos: null", "priced"]);
     let p: ts.Node = call.parent;
     while (p && !ts.isVariableDeclaration(p)) p = p.parent;
     expect(bound(p as ts.VariableDeclaration).sort()).toEqual(["cards", "commander", "partner"]);
+  });
+
+  // The rows go out before their combo marks are read; the marks follow by oracle id, through the same fields.
+  it("sends the rows' combo marks behind them", () => {
+    expect(calls("deckComboMarks").map((c) => c.arguments.map((a) => a.getText(src)))).toEqual([["inDeckCombos"]]);
   });
 
   it("declares cards, commander and partner nowhere else", () => {
