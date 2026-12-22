@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { bandName } from "../decks/deck-box";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UploadPreview } from "../../app/collection/actions";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { replaceCopy } from "../../lib/copy/replace";
@@ -684,5 +684,22 @@ describe("ReplaceFlow · the choice, keyboard and concurrency", () => {
     fireEvent.keyDown(add, { key: "ArrowLeft" });
     expect(replace.getAttribute("aria-checked")).toBe("true");
     expect(document.activeElement).toBe(replace);
+  });
+});
+
+describe("ReplaceFlow: a new step opens at the page's top", () => {
+  const scrollTo = vi.fn();
+  const at = (y: number) => Object.defineProperty(window, "scrollY", { value: y, configurable: true, writable: true });
+  beforeEach(() => { scrollTo.mockReset().mockImplementation(() => at(0)); vi.stubGlobal("scrollTo", scrollTo); });
+  afterEach(() => { at(0); vi.unstubAllGlobals(); });
+
+  it("draws the review from its top, and the upload step after Cancel", async () => {
+    at(400);
+    await reachReview(0);
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    at(400);
+    scrollTo.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
   });
 });

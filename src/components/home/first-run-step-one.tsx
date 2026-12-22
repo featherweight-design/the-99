@@ -10,13 +10,14 @@
 // The fan is handed in from the server file rather than drawn here, so this module carries the
 // state and nothing else.
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { settleCollectionWrite } from "../../app/collection/edit-actions";
 import { AddCardsSheet } from "../collection/add-cards-sheet";
 import { ReplaceFlow } from "../collection/replace-flow";
 import { refreshCopy } from "../../lib/copy/refresh";
 import { WaysGroup } from "../collection/ways-group";
 import { useTarget } from "../discovery/targets-provider";
+import { startInView } from "../ui/scroll-reset";
 import { useIsDesktop } from "../ui/use-is-desktop";
 
 /**
@@ -34,6 +35,19 @@ export function FirstRunStepOne({ fan }: { fan: React.ReactNode }) {
   // group's first row, Precons I own (`PhoneLitBox`), with the fan above the fold (discovery r4, call 1).
   const tourTarget = useTarget("tour:step-one");
   const desktop = useIsDesktop();
+  // A review opens (and closes) in the card, so the card's own top comes back into view when the reader was past it.
+  const card = useRef<HTMLDivElement | null>(null);
+  const cardRef = useCallback((el: HTMLDivElement | null) => {
+    card.current = el;
+    if (desktop) tourTarget(el);
+  }, [desktop, tourTarget]);
+  const inReview = reviewing !== null;
+  const wasInReview = useRef(inReview);
+  useLayoutEffect(() => {
+    if (wasInReview.current === inReview) return;
+    wasInReview.current = inReview;
+    startInView(card.current);
+  }, [inReview]);
   const openAdd = (how: "hand" | "scan") => (el: HTMLElement) => {
     trigger.current = el;
     saved.current = false;
@@ -54,7 +68,7 @@ export function FirstRunStepOne({ fan }: { fan: React.ReactNode }) {
       data-reviewing={reviewing ? "" : undefined}
       // The nav's "Go to step 1" lands here when the review has replaced the upload entry.
       data-step1-card=""
-      ref={desktop ? tourTarget : undefined}
+      ref={cardRef}
       tabIndex={-1}
     >
       {/* `sm:items-start` on the card above keeps this pinned while the text

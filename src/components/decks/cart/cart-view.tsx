@@ -46,6 +46,7 @@ import type { FriendSpare, SpareFriend } from "../../../lib/social/spares";
 import { PendingReporter } from "../../shell/pending-reporter";
 import { HoverPreviewProvider } from "../hover-preview";
 import { CardDetailProvider, CardSet } from "../../cards/card-detail-provider";
+import { startUnder } from "../../ui/scroll-reset";
 import { TOUCH_HIT } from "../../ui/touch-hit";
 import { RIDES_HEADER, UNDER_HEADER } from "../../ui/under-header";
 import { PageMark } from "../../ui/empty-marks";
@@ -214,8 +215,18 @@ function CartBody({
   // the address on arrival (A15), and a friend the landed read does not know is stripped when it is dropped.
   const friendKey = friendParam(friend);
   useEffect(() => { writeUrl({}); }, [friendKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Another view, order, search or filter is another list: it reads from its first row. Desktop scrolls the list's own box;
+  // the phone's page returns to where the list starts under the pinned controls, and only when it was past there.
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const listFromTop = () => requestAnimationFrame(() => {
+    if (listRef.current) listRef.current.scrollTop = 0;
+    let first = controlsRef.current?.nextElementSibling;
+    while (first && first.getClientRects().length === 0) first = first.nextElementSibling;
+    if (first instanceof HTMLElement) startUnder(first, controlsRef.current);
+  });
   const chooseView = (next: CartViewMode) => {
     setView(next);
+    listFromTop();
     // Mirrored, not routed: the payload already holds both views. Dropping `?deck=` too, which was a one-time
     // focus for arrival.
     writeUrl({ view: next }, true);
@@ -224,21 +235,25 @@ function CartBody({
     // The cap holds for typing and pasting as it does for an arrival; spaces stay while the reader types.
     const next = typed.slice(0, MAX_QUERY);
     setQuery(next);
+    listFromTop();
     writeUrl({ query: next });
   };
   const chooseSort = (drawn: CartViewMode, next: string) => {
     const nextSorts = { ...sorts, [drawn]: parseSort(drawn, next) };
     setSorts(nextSorts);
+    listFromTop();
     // The address names the view's sort only while the view on screen is the one asked for (a By friend drawn as By card,
     // with spare requests off, keeps its own sort for the visit and does not write the card's over it).
     if (drawn === view) writeUrl({ sorts: nextSorts });
   };
   const chooseFriend = (next: FriendFilter) => {
     setFriend(next);
+    listFromTop();
     writeUrl({ friend: next });
   };
   const chooseOwned = (next: OwnedFilter) => {
     setOwned(next);
+    listFromTop();
     writeUrl({ owned: next });
   };
   // Clear all takes every filter and the search, never the sort (`chassisCopy.chips.clearAllAria`).
@@ -246,6 +261,7 @@ function CartBody({
     setQuery("");
     setFriend(null);
     setOwned("any");
+    listFromTop();
     writeUrl({ query: "", friend: null, owned: "any" });
   };
   const fold = (id: string) => setOpen((prev) => {
@@ -539,6 +555,7 @@ function CartBody({
               {/* The controls and the list heading: pinned at the top of the phone's page while the cards
                   scroll under them, and plain blocks on desktop, where the list has its own box. */}
               <div
+                ref={controlsRef}
                 data-cart-controls
                 {...RIDES_HEADER}
                 className={`sticky ${UNDER_HEADER} z-[2] -mx-[16px] flex flex-col gap-[12px] border-b border-b-[color:var(--border)] bg-[color:var(--bg)] px-[16px] py-[10px] md:static md:mx-0 md:border-b-0 md:bg-transparent md:p-0`}

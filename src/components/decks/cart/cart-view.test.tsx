@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { gotItCopy } from "../../../lib/copy/i-got-it";
 
@@ -884,5 +884,43 @@ describe("CartView, By deck's row facts (v2 PR 5)", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe("the list's scroll", () => {
+  // Frames run at once, and every element has a box, as in a browser: jsdom gives none.
+  const into = vi.fn();
+  const had = Element.prototype.scrollIntoView;
+  beforeEach(() => {
+    vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => { f(0); return 1; });
+    vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+    into.mockReset();
+    Element.prototype.scrollIntoView = into;
+  });
+  afterEach(() => {
+    Element.prototype.scrollIntoView = had;
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+  const box = () => screen.getByRole("region", { name: copy.list.regionAria });
+
+  it("reads another view, and a search, from its first row", () => {
+    render(<CartView cart={cart()} provenance={provenance} />);
+    box().scrollTop = 400;
+    fireEvent.click(screen.getByRole("radio", { name: copy.view.byDeck }));
+    expect(box().scrollTop).toBe(0);
+    box().scrollTop = 400;
+    fireEvent.change(document.querySelector("[data-cart-controls] input")!, { target: { value: "sol" } });
+    expect(box().scrollTop).toBe(0);
+  });
+
+  it("brings the page back to where the list starts, under the phone's pinned controls", () => {
+    render(<CartView cart={cart()} provenance={provenance} />);
+    const controls = document.querySelector<HTMLElement>("[data-cart-controls]")!;
+    controls.getBoundingClientRect = () => ({ top: 0, bottom: 200 }) as DOMRect;
+    // Everything under the controls has gone up behind them.
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ top: -900, bottom: -880 } as DOMRect);
+    fireEvent.change(document.querySelector("[data-cart-controls] input")!, { target: { value: "sol" } });
+    expect(into.mock.instances).toEqual([controls.nextElementSibling]);
   });
 });

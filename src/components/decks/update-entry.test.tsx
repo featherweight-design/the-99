@@ -3,7 +3,7 @@
 // promise the whole surface rests on: the compare writes nothing.
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { deckImportCopy } from "../../lib/copy/deck-import";
 
 const previewDeckUpdate = vi.fn();
@@ -380,5 +380,28 @@ describe("applying", () => {
     expect(
       await screen.findByRole("heading", { name: deckImportCopy.update.diff.heading }),
     ).toBeInTheDocument();
+  });
+});
+
+// Each step takes the last one's place on the page, which would otherwise keep the scroll the list was left at.
+describe("a new step opens at the page's top", () => {
+  const scrollTo = vi.fn();
+  const at = (y: number) => Object.defineProperty(window, "scrollY", { value: y, configurable: true, writable: true });
+  beforeEach(() => { scrollTo.mockReset().mockImplementation(() => at(0)); vi.stubGlobal("scrollTo", scrollTo); });
+  afterEach(() => { at(0); vi.unstubAllGlobals(); });
+
+  it("draws the comparison from its top", async () => {
+    previewDeckUpdate.mockResolvedValue({ ...preview, out: [], noChange: true });
+    renderEntry();
+    paste();
+    at(500);
+    expect(scrollTo).not.toHaveBeenCalled();
+    compare();
+    await screen.findByRole("button", { name: copy.noChange.retry });
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    at(300);
+    scrollTo.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: copy.noChange.retry }));
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
   });
 });

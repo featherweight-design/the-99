@@ -2,10 +2,11 @@
 // with it, and the shell must fall back to the deck rather than leave no tab selected over an
 // empty rail.
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DeckDetail } from "../../lib/decks/read";
 import type { DeckOrigin } from "../../lib/precons/origin";
 import { recommendedMix } from "../../lib/decks/mix";
+import { COMMIT_RECEIPT_HASH, DISCARD_RECEIPT_HASH } from "./draft-announcer";
 import { deckVersioningCopy } from "../../lib/copy/deck-versioning";
 
 vi.mock("../../app/decks/actions", () => ({
@@ -63,5 +64,18 @@ describe("BuilderShell — a linked brew unlinked from v0", () => {
     expect(screen.queryByRole("tab", { name: /version/i })).toBeNull();
     expect(within(screen.getAllByRole("tablist")[0]).getByRole("tab", { selected: true })).toBeTruthy();
     expect(screen.queryByTestId("rail")).toBeNull();
+  });
+});
+
+describe("BuilderShell: arriving from a commit or a discard", () => {
+  afterEach(() => { history.replaceState(null, "", "/"); vi.unstubAllGlobals(); });
+
+  it.each([[COMMIT_RECEIPT_HASH, 1], [DISCARD_RECEIPT_HASH, 1], ["", 0]])("with %j moves the page to its top %i time(s)", (hash, times) => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal("scrollTo", scrollTo);
+    vi.stubGlobal("scrollY", 700);
+    history.replaceState(null, "", `/decks/deck-1${hash}`);
+    render(shell(null));
+    expect(scrollTo.mock.calls).toEqual(Array.from({ length: times }, () => [0, 0]));
   });
 });

@@ -253,7 +253,11 @@ describe("the quiet strip", () => {
 describe("the version segment", () => {
   it.each([COMMIT_RECEIPT_HASH, DISCARD_RECEIPT_HASH])("takes focus when %s lands it here, and drops the hash", (hash) => {
     history.replaceState(null, "", `/decks/d${hash}`);
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
     draw({ ...NONE, version: FULL.version });
+    // The page has just been put at its top: the focus must not scroll it off again.
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
+    focus.mockRestore();
     expect(document.activeElement).toBe(screen.getByText(VERSION).closest("[tabindex]"));
     expect(window.location.hash).toBe("");
   });

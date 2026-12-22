@@ -303,7 +303,8 @@ function VersionSegment({ full, short, className }: { full: string; short: strin
   useEffect(() => {
     const hash = window.location.hash;
     if (hash !== COMMIT_RECEIPT_HASH && hash !== DISCARD_RECEIPT_HASH) return;
-    ref.current?.focus();
+    // The shell has just put the page at its top (`builder-shell.tsx`): focus names the line without moving the page off it.
+    ref.current?.focus({ preventScroll: true });
     // `replaceState`, so the receipt does not become an entry the reader can go back to and re-fire.
     mirrorUrl(`${window.location.pathname}${window.location.search}`);
   }, []);

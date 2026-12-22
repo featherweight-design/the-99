@@ -6,6 +6,7 @@
 //   useDiscardedScroll  a scroll box whose steps or lists replace each other
 //   useScreenScroll     a sheet with screens and a Back: a new screen opens at its top, Back returns to where it was
 //   useWindowTop        a page whose steps replace each other under the window's own scroll
+//   startInView         a card on someone else's page whose own steps replace each other
 //   startUnder          a list under a pinned bar, when the bar's own switch or field changes what is listed
 //
 // The first of them, for every list that becomes a scroll box when it opens:
@@ -93,4 +94,14 @@ export function startUnder(start: HTMLElement | null, bar: HTMLElement | null) {
   start.style.scrollMarginTop = `${bar.offsetHeight}px`;
   noteAppScroll();
   start.scrollIntoView({ block: "start" });
+}
+
+/** Brings a card whose contents were swapped back to its own top, when the window has scrolled past it. */
+export function startInView(el: HTMLElement | null) {
+  if (!el) return;
+  // What the phone's header covers is not in view: the page's own scroll padding, which the scroll below lands under.
+  const covered = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+  if (el.getBoundingClientRect().top >= covered) return;
+  noteAppScroll();
+  el.scrollIntoView({ block: "start" });
 }

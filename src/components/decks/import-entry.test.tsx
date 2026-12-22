@@ -3,7 +3,7 @@
 // The link mode's states are not tested because they are not built: every
 // Moxfield host answers 403 behind bot protection (#191).
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DECK_IMPORT_FILE_MAX_BYTES } from "../../lib/upload-limits";
 import { deckImportCopy } from "../../lib/copy/deck-import";
 
@@ -424,5 +424,24 @@ describe("state 12 — no legendary creature", () => {
     fireEvent.click(screen.getByRole("button", { name: deckImportCopy.commander.noneCta }));
     expect(push).toHaveBeenCalledWith("/decks/new");
     expect(pushed).toContain("/decks/new");
+  });
+});
+
+describe("a new step opens at the page's top", () => {
+  const scrollTo = vi.fn();
+  const at = (y: number) => Object.defineProperty(window, "scrollY", { value: y, configurable: true, writable: true });
+  beforeEach(() => { scrollTo.mockReset().mockImplementation(() => at(0)); vi.stubGlobal("scrollTo", scrollTo); });
+  afterEach(() => { at(0); vi.unstubAllGlobals(); });
+
+  it("draws the commander step from its top", async () => {
+    let answer: (v: unknown) => void = () => {};
+    importDeck.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    render(<ImportEntry />);
+    fillPaste();
+    submit();
+    at(400);
+    await act(async () => answer({ ok: false, reason: "commanderNeeded", candidates: [candidate("Atraxa, Praetors' Voice", 4)], lineCount: 99, notes: [] }));
+    expect(screen.getByText(deckImportCopy.commander.heading)).toBeInTheDocument();
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
   });
 });
