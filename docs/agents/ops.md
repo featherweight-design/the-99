@@ -239,6 +239,10 @@ The rule-form bullets `AGENTS.md` carried for this area until 2026-10-28, verbat
 
 `vercel-build` and `build` both run `next build` with `--max-old-space-size=6144`. The type check inside `next build` outgrew a 4096 heap when Admin › Lore merged (3d3b9810): every production deploy failed with "JavaScript heap out of memory" / "Failed to type check" until it was raised. Vercel's standard build machine has 8 GB. Keep the two scripts on the same value; reproduce a deploy failure with `NODE_OPTIONS=--max-old-space-size=<n> npx next build` on a stub `DATABASE_URL`.
 
+## Release alert (2026-12-22)
+
+`.github/workflows/release-alert.yml` runs on Vercel's `deployment_status` events for `Production – the-99`. A failed release opens one issue, "Production releases are failing", labelled `release` and assigned to the owner, because GitHub emails an assignee. Later failures add a line to that issue, and the next release that succeeds comments and closes it. A build cancelled in Vercel posts `inactive` and starts no run. It exists because on 2026-12-18 twelve production builds failed over three hours while the site stayed up on the older version, so nothing else noticed. The workflow runs from the default branch, so a change to it takes effect only once merged. It does not see a build Vercel never started.
+
 ## Cron heartbeats
 
 Each Vercel cron pings an uptime-monitor heartbeat after its handler succeeds (`src/lib/cron/heartbeat.ts`; never on an error, never when paused on staging). The URL sits in `BETTERSTACK_HEARTBEAT_ACCOUNT_SWEEP`, `_INVITE_SWEEP`, `_PUSH_FLUSH` or `_ANNOUNCEMENTS` (Production scope, Sensitive); an unset variable is a no-op. The app pool in `src/db/index.ts` is capped at 5 per instance and relies on the `-pooler` host in `DATABASE_URL`.
