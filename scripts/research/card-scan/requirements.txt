@@ -1,12 +1,13 @@
 # The card-scan feasibility spike (research only; nothing here ships). Create the venv OUTSIDE the
-# repository, on arm64 on Apple silicon (an x86_64 Python runs under Rosetta and times ~3x slower):
-#   arch -arm64 /usr/bin/python3 -m venv "$CARD_SCAN_DIR/venv-arm"
+# repository, with Python 3.12 (the version scan-index.yml runs; onnx and requests need 3.10 or later for their
+# security fixes), on arm64 on Apple silicon (an x86_64 Python runs under Rosetta and times ~3x slower):
+#   arch -arm64 python3.12 -m venv "$CARD_SCAN_DIR/venv-arm"
 #   arch -arm64 "$CARD_SCAN_DIR/venv-arm/bin/pip" install -r requirements.txt
-# onnxruntime 1.19.2 is the newest for the system Python 3.9; it rejects HanClinto's detector for a
-# duplicate node name, so fix_detector.py writes a copy with the names made unique (weights unchanged).
+# onnxruntime stays at 1.19.2, the version the scan index's vectors were made with; it rejects
+# HanClinto's detector for a duplicate node name, so fix_detector.py writes a copy with the names made unique (weights unchanged).
 numpy==2.0.2
-onnx==1.19.1
+onnx==1.22.0
 onnxruntime==1.19.2
 opencv-python-headless==5.0.0.93
 psycopg[binary]==3.2.13
-requests==2.32.5
+requests==2.33.0
