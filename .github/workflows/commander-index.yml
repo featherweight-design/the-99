@@ -15,9 +15,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Build on staging then copy, or copy staging's last good build only
+        description: Build on staging then copy, copy staging's last good build only, or copy the sentences alone
         type: choice
-        options: [build+copy, copy-only]
+        options: [build+copy, copy-only, prose-only]
         default: build+copy
       prose:
         description: >-
@@ -28,7 +28,7 @@ on:
         default: generate
       dry_run:
         description: >-
-          With copy-only: run the index and sentence copies as DRY RUNS against production (no write; the re-stamp reports what it would do)
+          With copy-only or prose-only: run the index and sentence copies as DRY RUNS against production (no write; the re-stamp reports what it would do)
           and print each guard's verdict. Refused with build+copy, which writes staging.
         type: boolean
         default: false
@@ -70,8 +70,8 @@ jobs:
           DRY_RUN: ${{ github.event.inputs.dry_run }}
           MODE: ${{ github.event.inputs.mode }}
         run: |
-          if [ "$DRY_RUN" = "true" ] && [ "$MODE" != "copy-only" ]; then
-            echo "::error::dry_run needs mode copy-only: a build writes staging."
+          if [ "$DRY_RUN" = "true" ] && [ "$MODE" != "copy-only" ] && [ "$MODE" != "prose-only" ]; then
+            echo "::error::dry_run needs mode copy-only or prose-only: a build writes staging."
             exit 1
           fi
       - uses: actions/checkout@v4
@@ -101,7 +101,7 @@ jobs:
 
   build:
     needs: gate
-    if: needs.gate.outputs.due == 'true' && github.event.inputs.mode != 'copy-only'
+    if: needs.gate.outputs.due == 'true' && github.event.inputs.mode != 'copy-only' && github.event.inputs.mode != 'prose-only'
     runs-on: ubuntu-latest
     # 240 since the theme pass (engine plan A3): about 4,544 more serial pages, roughly 40 minutes, on
     # a build measured at 92 minutes (2026-11-11).
@@ -169,7 +169,7 @@ jobs:
 
   prose:
     needs: build
-    # A copy-only dispatch skips `build`, and so this; a dispatch can also skip it outright.
+    # A copy-only or prose-only dispatch skips `build`, and so this; a dispatch can also skip it outright.
     if: needs.build.result == 'success' && github.event.inputs.prose != 'skip'
     runs-on: ubuntu-latest
     timeout-minutes: 240
@@ -219,7 +219,7 @@ jobs:
     if: >-
       ${{ !cancelled() && needs.gate.outputs.due == 'true' &&
       (needs.build.result == 'success' ||
-       (github.event.inputs.mode == 'copy-only' && needs.build.result == 'skipped')) }}
+       (contains(fromJSON('["copy-only", "prose-only"]'), github.event.inputs.mode) && needs.build.result == 'skipped')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: catalog-production
@@ -260,7 +260,10 @@ jobs:
         run: |
           flag=""; [ "$DRY_RUN" = "true" ] && flag="--dry-run"
           pnpm --silent db:restamp:prose $flag | tee -a "$GITHUB_STEP_SUMMARY"
+      # `prose-only` leaves the index as it stands: sentences rewritten between builds can go out after the catalog has
+      # moved on, which this copy rightly refuses. The sentence copy below checks every row against production's inputs.
       - name: Copy the index to production
+        if: ${{ github.event.inputs.mode != 'prose-only' }}
         env:
           DRY_RUN: ${{ github.event.inputs.dry_run }}
         run: |
