@@ -100,7 +100,7 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   the browser print the same thing. The year goes within the current year through `formatPlayed`. Each press keeps the full sentence
   as its `aria-label`. `scripts/probe-deck-tokens-short-forms.mjs` (run by path, like the status probe) pins 390, 767, 768, 769 and 1300.
 
-- **Tokens ride the `/collection` list** (task 8.12, PR 4; cache key `browse-9`). `loadTokenListCards`
+- **Tokens ride the `/collection` list** (task 8.12, PR 4; entry `collection`). `loadTokenListCards`
   (`src/lib/tokens/list-cards.ts`) builds one `kind: "token"` list card per token the player EFFECTIVELY holds
   (`heldTokenTotals` in `hand.ts`: the hand row, else the ownership row, above 0), through the same
   `assembleTokenDetail` the details sheet uses, and `loadBrowseCards` appends them after the cards. `quantity` is

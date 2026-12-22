@@ -5,15 +5,15 @@ import { recordSoftFailure } from "../cache/soft-failure";
 // Next puts this on `globalThis` on the server and soft-failure.ts reads it from there; these tests run outside Next.
 (globalThis as { AsyncLocalStorage?: typeof AsyncLocalStorage }).AsyncLocalStorage ??= AsyncLocalStorage;
 
-// `cacheForUser` stood in by what `unstable_cache` does: store what a load returns, store nothing
+// `cacheForCollection` stood in by what `unstable_cache` does: store what a load returns, store nothing
 // for a throw. The catalog generation that a price refresh moves is part of the real key.
 const store = new Map<string, unknown>();
 let generation = "g1";
-const ceilings: (number | undefined)[] = [];
-vi.mock("../cache/user-lists", () => ({
-  cacheForUser: async (userId: string, key: string[], load: () => Promise<unknown>, opts?: { ceilingSeconds?: number }) => {
-    ceilings.push(opts?.ceilingSeconds);
-    const k = [userId, generation, ...key].join("|");
+const envs: (NodeJS.ProcessEnv | undefined)[] = [];
+vi.mock("../cache/collection-cache", () => ({
+  cacheForCollection: async (userId: string, list: string, key: string[], load: () => Promise<unknown>, env?: NodeJS.ProcessEnv) => {
+    envs.push(env);
+    const k = [userId, generation, list, ...key].join("|");
     if (store.has(k)) return store.get(k);
     const value = await load();
     store.set(k, value);
@@ -32,7 +32,7 @@ const { loadCollectionList, warmCollectionList } = await import("./payload");
 
 beforeEach(() => {
   store.clear();
-  ceilings.length = 0;
+  envs.length = 0;
   generation = "g1";
   loadBrowseCards.mockReset();
   markComboPartners.mockReset();
@@ -64,7 +64,7 @@ describe("loadCollectionList", () => {
     expect(store.size).toBe(1);
   });
 
-  // Store preference: the store prices the read and keys the entry, and Mana Pool's entry is the one it always was.
+  // Store preference: the store prices the read and keys the entry.
   it("reads and files a list per store", async () => {
     loadBrowseCards.mockResolvedValue({ cards: [{ oracleId: "a", price: 80 }], pricesFailed: false, comboPairs: pairs(0) });
     await loadCollectionList("u");
@@ -72,7 +72,7 @@ describe("loadCollectionList", () => {
     await loadCollectionList("u", "tcgplayer");
     expect(loadBrowseCards).toHaveBeenCalledTimes(2);
     expect(loadBrowseCards.mock.calls.map((c) => c[2])).toEqual(["manapool", "tcgplayer"]);
-    expect([...store.keys()]).toEqual(["u|g1|browse-9", "u|g1|browse-9|tcgplayer"]);
+    expect([...store.keys()]).toEqual(["u|g1|collection|manapool", "u|g1|collection|tcgplayer"]);
   });
 
   // What this pins is that the list is cached and that its key is the generation the cache layer
@@ -88,12 +88,11 @@ describe("loadCollectionList", () => {
     expect(loadBrowseCards).toHaveBeenCalledTimes(2);
   });
 
-  it("files the list for a day, and logs a line only when the loader ran", async () => {
+  it("logs a line only when the loader ran", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     loadBrowseCards.mockResolvedValue({ cards: [{ oracleId: "a", price: 80 }], pricesFailed: false, comboPairs: pairs(0) });
     await loadCollectionList("u");
     await loadCollectionList("u");
-    expect(ceilings).toEqual([86_400, 86_400]);
     expect(log).toHaveBeenCalledTimes(1);
     expect(log.mock.calls[0][0]).toMatch(/^\[collection\] list rebuilt \d+ms source=visit pool=\S+>\S+/);
     log.mockRestore();
@@ -118,7 +117,10 @@ describe("loadCollectionList", () => {
   it("draws the combo marks on each visit, from the saved pairs, and saves none", async () => {
     const rows = [{ variant_id: "v1", popularity: 1, present_id: "a", missing_id: "z", missing_name: "Zed" }];
     loadBrowseCards.mockResolvedValue({ cards: [{ oracleId: "a", price: 80 }], pricesFailed: false, comboPairs: pairs(1, rows) });
-    await warmCollectionList("u", "manapool");
+    const env = { LIST_CACHE_ENABLED: "true" } as unknown as NodeJS.ProcessEnv;
+    await warmCollectionList("u", "manapool", env);
+    // `after()` cannot read the request, so the warm hands on the switches its action took.
+    expect(envs).toEqual([env]);
     expect(markComboPartners).not.toHaveBeenCalled();
     markComboPartners.mockImplementationOnce(async (...args: unknown[]) => { (args[1] as { comboPartner?: unknown }[])[0].comboPartner = { name: "Zed" }; });
     expect((await loadCollectionList("u")).cards[0].comboPartner).toEqual({ name: "Zed" });

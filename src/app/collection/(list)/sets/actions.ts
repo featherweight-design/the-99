@@ -30,7 +30,7 @@ export async function searchSetsAction(query: string): Promise<SetIndexRow[]> {
  * so the strip would offer nothing.
  *
  * Taken from the COLLECTION, not from placed cells. Placement depends on the catalog, and
- * the page's baseline can be an hour-old cached payload: a catalog refresh that rekeys a
+ * the page's baseline can be a day-old cached payload: a catalog refresh that rekeys a
  * printing would change the placement without the reader writing anything, and the strip
  * would announce an upload that never happened. The holdings and picks are what an upload
  * actually changes.

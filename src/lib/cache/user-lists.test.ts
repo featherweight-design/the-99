@@ -139,6 +139,17 @@ describe("cacheForUser", () => {
     expect(calls.tags[0]).toEqual(["user-lists:u1"]);
   });
 
+  it("leaves the tag off an entry whose key names every row it reads", async () => {
+    await cacheForUser("u1", ["owned", "sets", "7"], async () => "payload", { code: "code:a", tagged: false });
+    expect(calls.tags[0]).toEqual([]);
+  });
+
+  // Without a code the key does not say which catalog or build it came from, so the tag stays.
+  it("keeps the tag when the entry has no code to stand on", async () => {
+    await cacheForUser("u1", ["owned", "sets", "7"], async () => "payload", { code: null, tagged: false });
+    expect(calls.tags[0]).toEqual(["user-lists:u1"]);
+  });
+
   it("still separates readers and parameters", async () => {
     const mine = await keyFor("u1", ["sets-index"]);
     const theirs = await keyFor("u2", ["sets-index"]);

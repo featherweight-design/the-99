@@ -120,7 +120,7 @@ export const announcementsStore: IngestStore = {
   },
 
   async stampCatalog() {
-    // Never throws: a failed stamp costs one hour's staleness, never the ingest (`stamp-catalog.ts`).
+    // Never throws: a failed stamp costs up to a day's staleness, never the ingest (`stamp-catalog.ts`).
     await stampCatalogRefresh();
   },
 };

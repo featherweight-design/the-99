@@ -1,6 +1,6 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, it, expect } from "vitest";
-import { deckHoldingsQuery, inDeckPairsQuery, ownBothPairsQuery, ownBothQuery, ownOneQuery, pairsWithOnePiece } from "./near-miss";
+import { deckHoldingsQuery, inDeckPairsQuery, ownBothPairsInDecksQuery, ownBothPairsQuery, ownBothQuery, ownOneQuery, pairsWithOnePiece } from "./near-miss";
 
 /**
  * THE EMITTED SQL, rendered rather than executed.
@@ -211,7 +211,7 @@ describe("ownOneQuery", () => {
 
 describe("the assembled-pair rule: the clause drops them, the view keeps them", () => {
   const clause = dialect.sqlToQuery(ownBothQuery("u-1", null)).sql.replace(/\s+/g, " ");
-  const view = dialect.sqlToQuery(ownBothPairsQuery("u-1", { deck: true })).sql.replace(/\s+/g, " ");
+  const view = dialect.sqlToQuery(ownBothPairsInDecksQuery("u-1")).sql.replace(/\s+/g, " ");
 
   // Guards the card-detail clause: it must keep excluding a pair a single deck holds both of.
   it("ownBothQuery still excludes a pair one deck holds both of", () => {
@@ -219,7 +219,7 @@ describe("the assembled-pair rule: the clause drops them, the view keeps them", 
   });
 
   // Guards the view: no exclusion, and the holding deck comes from the reader's own decks, one deterministically.
-  it("ownBothPairsQuery excludes nothing and names one holding deck of the reader's, by name then id", () => {
+  it("ownBothPairsInDecksQuery excludes nothing and names one holding deck of the reader's, by name then id", () => {
     expect(view).not.toContain("not exists");
     expect(view).toContain("left join lateral ( select d.id, d.name from decks d where d.user_id = $");
     expect(view).toContain("order by d.name, d.id limit 1");
@@ -229,7 +229,7 @@ describe("the assembled-pair rule: the clause drops them, the view keeps them", 
 
   // Guards the list's form, whose rows are SAVED: the same pair set, and no deck read at all.
   it("the list's form reads no deck and has the same pair-set text", () => {
-    const count = dialect.sqlToQuery(ownBothPairsQuery("u-1", { deck: false })).sql.replace(/\s+/g, " ");
+    const count = dialect.sqlToQuery(ownBothPairsQuery("u-1")).sql.replace(/\s+/g, " ");
     expect(count).not.toMatch(/\bdecks\b|\bdeck_cards\b/);
     const pairSet = (q: string) => q.slice(q.indexOf("with owned"), q.indexOf("select p.variant_id"));
     expect(pairSet(count)).toBe(pairSet(view));

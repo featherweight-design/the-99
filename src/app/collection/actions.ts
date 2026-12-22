@@ -525,7 +525,7 @@ export async function confirmUpload(
   // The collection list goes FIRST and the scores after it: the next press is "View your
   // collection", which reads the list, and the two warms on one database slowed each other.
   after(async () => {
-    await warmCollectionList(userId, await readerStoreForPage(userId));
+    await warmCollectionList(userId, await readerStoreForPage(userId), env);
     await warmCommanderScores(userId, env);
   });
 }

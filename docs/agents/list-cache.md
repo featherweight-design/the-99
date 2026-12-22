@@ -67,7 +67,7 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   as `LIST_CODE_KEYS`. Over 149 releases (Dec 16 to 21, 2026) the fingerprints changed in 34 (Home), 35 (Decks) and 33 (cart).
 - **It falls back to the deployment** on a local server, when the build could not compute a fingerprint, and when the
   catalog's generation cannot be read. CI runs `pnpm check:list-code-keys`, which fails instead.
-- **Every other cached list keeps the deployment in its key.** Those that call `cacheForUser` directly are retired by the
+- **Every other cached list keeps the deployment in its key** (Collection and Sets moved on 2026-12-22, next section). Those that call `cacheForUser` directly are retired by the
   reader's tag, and a deploy hides a missed tag call. The rest of `cachePageForUser`'s (the precon pages, Stats, the
   guided form's reach) are keyed on the stamp and simply not moved yet. Before adding one to `CODE_KEYED_PAGES`, prove every write it depends on reaches its key.
 - **To retire every saved list at once without a deploy:** stamp the catalog (`scripts/stamp-catalog.ts`). To stop serving
@@ -92,6 +92,19 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   table carrying the trigger does, so Home rebuilds once after a token edit though it draws none.
 - **A table joins the list in two places**: the function (a new migration) and `COLLECTION_STAMP_TABLES`. A test holds
   them equal. `pnpm probe:list-stamp` proves both counters, a transaction that writes both kinds of table included.
+
+- **Collection, the Sets index and a set's grid are saved on it** through `cacheForCollection`
+  (`src/lib/cache/collection-cache.ts`): the key names `collection_stamp`, the list's code fingerprint (`CODE_KEYED_PAGES`:
+  `collection`, `sets`, `set-grid`) and the catalog generation, and the entry carries NO reader tag, since every deck write
+  clears the tag. So a release, a deck edit and a tag clear all leave them alone, and a card, token or art write retires them.
+  The ceiling is a day. Behind `LIST_CACHE_ENABLED`; with it off, or the counter unreadable, they are saved under the tag
+  and the deployment for an hour, and the writes still clear the tag, so turning it off is safe at any moment.
+- **Their loaders may read only the six tables.** `check:list-cache` follows each call function by function
+  (`collectionCallTables`), dynamic imports included, and fails on any other per-user table. That is why "You own both" is
+  drawn after the cache (`markComboPartners`) and the list's pairs query reads no deck.
+- **`set-deck-fits` stays on the tag, on purpose:** it reads the reader's decks and `edhrec_cache`.
+- **A write that changes a card must still clear the tag** (`invalidateCollectionReaders`): For you, Discover, Settings and
+  the deck lists that call `cacheForUser` directly have nothing else.
 
 ## From AGENTS.md (moved 2026-10-28)
 

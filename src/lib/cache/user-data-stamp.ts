@@ -13,10 +13,19 @@ import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { userDataStamps } from "../../db/schema";
 
-export async function userDataStamp(userId: string): Promise<number | null> {
+export function userDataStamp(userId: string): Promise<number | null> {
+  return readStamp(userId, userDataStamps.stamp);
+}
+
+/** The counter that moves only for what the reader owns: cards, art picks and tokens (`cache/collection-cache.ts`). */
+export function collectionStamp(userId: string): Promise<number | null> {
+  return readStamp(userId, userDataStamps.collectionStamp);
+}
+
+async function readStamp(userId: string, column: typeof userDataStamps.stamp | typeof userDataStamps.collectionStamp): Promise<number | null> {
   try {
     const [row] = await db
-      .select({ stamp: userDataStamps.stamp })
+      .select({ stamp: column })
       .from(userDataStamps)
       .where(eq(userDataStamps.userId, userId));
     // No row means no write since the trigger shipped.

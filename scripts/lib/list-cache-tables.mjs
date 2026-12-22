@@ -590,3 +590,132 @@ export function socialKeyProblems(
   }
   return out;
 }
+
+const TABLE_MODULE = "src/db/schema.ts";
+
+/** A file's top-level names: what each declares, imports or re-exports. Read once per check. */
+function moduleOf(file, cache) {
+  if (cache.has(file)) return cache.get(file);
+  const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true, file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const out = { source, declared: new Map(), imported: new Map(), stars: [] };
+  for (const node of source.statements) {
+    if (ts.isImportDeclaration(node) && node.importClause && !node.importClause.isTypeOnly) {
+      const from = resolveImport(file, node.moduleSpecifier.text);
+      const { name, namedBindings } = node.importClause;
+      if (name) out.imported.set(name.text, [from, "default"]);
+      if (namedBindings && ts.isNamespaceImport(namedBindings)) out.imported.set(namedBindings.name.text, [from, "*"]);
+      else for (const e of namedBindings?.elements ?? []) if (!e.isTypeOnly) out.imported.set(e.name.text, [from, (e.propertyName ?? e.name).text]);
+    } else if (ts.isExportDeclaration(node) && !node.isTypeOnly && node.moduleSpecifier) {
+      const from = resolveImport(file, node.moduleSpecifier.text);
+      if (!node.exportClause) out.stars.push(from);
+      else if (ts.isNamedExports(node.exportClause)) for (const e of node.exportClause.elements) out.imported.set(e.name.text, [from, (e.propertyName ?? e.name).text]);
+    } else if (ts.isVariableStatement(node)) {
+      const bind = (name, d) => (ts.isIdentifier(name) ? out.declared.set(name.text, d) : name.elements.forEach((e) => ts.isBindingElement(e) && bind(e.name, d)));
+      node.declarationList.declarations.forEach((d) => bind(d.name, d));
+    } else if ((ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node)) && node.name) {
+      out.declared.set(node.name.text, node);
+    }
+  }
+  cache.set(file, out);
+  return out;
+}
+
+/** The module an `await import("x")` names, or null: `(await import("x")).name` and `const { name } = await import("x")`. */
+function awaitedImport(node) {
+  while (ts.isParenthesizedExpression(node)) node = node.expression;
+  if (!ts.isAwaitExpression(node)) return null;
+  node = node.expression;
+  return ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword && ts.isStringLiteral(node.arguments[0]) ? node.arguments[0].text : null;
+}
+
+/**
+ * The per-user tables a `cacheForCollection` call's loader reads, followed FUNCTION BY FUNCTION from the call.
+ *
+ * `loaderFiles` follows whole files, which is right for a page keyed on every table the reader has and useless here: the
+ * file that pairs a reader's cards also asks which decks hold them, and only the first may be in the saved list. A name
+ * reached by a dynamic import counts as a static one does. A dynamic import whose names cannot be read is a problem of
+ * its own rather than a silence.
+ */
+export function collectionCallTables(file, tables = schemaTables()) {
+  const cache = new Map();
+  const calls = [];
+  const found = new Map();
+  const unread = [];
+  const byName = new Map([...tables.values()].map((t) => [t.name, t]));
+  const seen = new Set();
+  const root = resolve(file);
+  const queue = [];
+  const read = (from, name, by = root) => {
+    if (!from) return;
+    if (relative(process.cwd(), from) === TABLE_MODULE) {
+      // The database client takes the whole schema and reads nothing with it. Anyone else's tables cannot be told apart.
+      const whole = `${relative(process.cwd(), by)} uses the whole schema without naming a table`;
+      if (name === "*" && !relative(process.cwd(), by).startsWith("src/db/") && !unread.includes(whole)) unread.push(whole);
+      const table = tables.get(name);
+      if (table) found.set(table.name, table);
+      return;
+    }
+    const id = `${from} ${name}`;
+    if (seen.has(id)) return;
+    seen.add(id);
+    const mod = moduleOf(from, cache);
+    if (mod.declared.has(name)) queue.push([from, mod.declared.get(name)]);
+    else if (mod.imported.has(name)) read(...mod.imported.get(name), from);
+    else if (name === "*") for (const each of mod.declared.keys()) read(from, each);
+    else for (const star of mod.stars) read(star, name);
+  };
+  const walk = (from, top) => {
+    const mod = moduleOf(from, cache);
+    const visit = (node) => {
+      if (ts.isTypeNode(node)) return;
+      if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node)) {
+        for (const m of node.text.replace(/--.*$/gm, "").matchAll(/\b(?:from|join)\s+"?([a-z_]+)"?/gi)) if (byName.has(m[1])) found.set(m[1], byName.get(m[1]));
+      }
+      if (ts.isPropertyAccessExpression(node)) {
+        const spec = awaitedImport(node.expression);
+        if (spec) return read(resolveImport(from, spec), node.name.text);
+        // `schema.decks`, off an `import * as schema`.
+        const whole = ts.isIdentifier(node.expression) && mod.imported.get(node.expression.text);
+        if (whole && whole[1] === "*") return read(whole[0], node.name.text, from);
+        return visit(node.expression);
+      }
+      if (ts.isVariableDeclaration(node) && node.initializer && ts.isObjectBindingPattern(node.name)) {
+        const spec = awaitedImport(node.initializer);
+        if (spec) return node.name.elements.forEach((e) => read(resolveImport(from, spec), (e.propertyName ?? e.name).getText()));
+      }
+      if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+        unread.push(`${relative(process.cwd(), from)} imports ${node.arguments[0].getText()} without naming what it takes`);
+        return;
+      }
+      if (ts.isPropertyAssignment(node)) return visit(node.initializer);
+      if (ts.isIdentifier(node) && (mod.declared.has(node.text) || mod.imported.has(node.text))) read(from, node.text);
+      ts.forEachChild(node, visit);
+    };
+    visit(top);
+  };
+  const find = (node) => {
+    if (ts.isCallExpression(node) && node.expression.getText() === "cacheForCollection") calls.push(node);
+    ts.forEachChild(node, find);
+  };
+  find(moduleOf(root, cache).source);
+  for (const call of calls) walk(root, call.arguments[3]);
+  while (queue.length) walk(...queue.pop());
+  return { calls: calls.length, perUser: [...found.values()].filter((t) => t.owner).map((t) => t.name).sort(), unread };
+}
+
+/** The files that save a list under the collection's counter: each names it once, by a literal the build fingerprints. */
+export const COLLECTION_LISTS = [
+  "src/lib/collection/payload.ts", "src/app/collection/(list)/sets/page.tsx", "src/app/collection/(list)/sets/[code]/page.tsx",
+];
+
+/** Every table a collection list saves that its counter does not cover, and every read the check could not follow. */
+export function collectionListProblems(files = COLLECTION_LISTS, covered = COLLECTION_STAMP_TABLES) {
+  return files.flatMap((file) => {
+    const { calls, perUser, unread } = collectionCallTables(file);
+    return [
+      ...(calls === 0 ? [`STALE   ${file} is listed in COLLECTION_LISTS and calls cacheForCollection nowhere`] : []),
+      ...perUser.filter((t) => !covered.includes(t)).map((t) => `UNOWNED ${t} is read into a list ${file} saves, and a write to it does not move collection_stamp`),
+      ...unread.map((u) => `UNREAD  ${u}, so what it reads into a saved list cannot be checked`),
+    ];
+  });
+}

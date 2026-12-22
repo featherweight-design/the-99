@@ -42,6 +42,11 @@ describe("cachedCall", () => {
     expect(text(page("loadDecks(userId, 2)"))).not.toBe(text(page()));
   });
 
+  it("reads a list saved under what the reader owns the same way", () => {
+    const source = page().replaceAll("cachePageForUser", "cacheForCollection").replace("async () => ({ value: await loadDecks(userId), store: true })", "() => loadDecks(userId)");
+    expect(names(source)).toEqual(["cacheForCollection", "loadDecks"]);
+  });
+
   it("throws when no call carries the name", () => {
     expect(() => cachedCall(page(), "decks")).toThrow(/"decks"/);
   });
@@ -68,6 +73,7 @@ describe("listCodeKeys", () => {
     write("drizzle/meta/_journal.json", "[]");
     write("src/app/page.tsx", page());
     write("src/lib/cache/page-cache.ts", "export const cachePageForUser = (...a: unknown[]) => a;");
+    write("src/lib/cache/collection-cache.ts", "export const cacheForCollection = (...a: unknown[]) => a;");
     write("src/lib/decks.ts", `import { deep } from "./deep"; export const loadDecks = (id: string) => [id, deep, process.env.MODE];`);
     write("src/lib/deep.ts", "export const deep = 1;");
     write("src/lib/helper.ts", "export const helper = 1;");

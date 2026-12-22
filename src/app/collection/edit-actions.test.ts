@@ -30,6 +30,7 @@ const stub = vi.hoisted(() => ({
   choices: vi.fn(),
   invalidate: vi.fn(),
   warm: vi.fn(),
+  warmList: vi.fn(),
   tokensExist: vi.fn(),
   tokenPrintings: vi.fn(),
   // When set, `after` queues its callbacks here instead of running them.
@@ -56,6 +57,8 @@ vi.mock("../../lib/collection/invalidate", () => ({ invalidateCollectionReaders:
 // `after` runs its callback at once, so a test sees the warm the response would have scheduled.
 vi.mock("next/server", () => ({ after: (fn: () => unknown) => (stub.deferred ? stub.deferred.push(fn) : fn()) }));
 vi.mock("../../lib/recs/warm", () => ({ warmCommanderScores: stub.warm }));
+vi.mock("../../lib/collection/payload", () => ({ warmCollectionList: stub.warmList }));
+vi.mock("../../lib/stores/preference", () => ({ readerStoreForPage: async () => "cardkingdom" }));
 
 import { addToCollection, editCollection, settleCollectionWrite, loadPrintingChoices, searchCollectionCards } from "./edit-actions";
 
@@ -64,7 +67,7 @@ const catalogHolds = (finishes = ["nonfoil", "foil"]) =>
 
 beforeEach(() => {
   stub.deferred = null;
-  for (const f of [stub.apply, stub.resolve, stub.search, stub.choices, stub.invalidate, stub.warm, stub.tokensExist, stub.tokenPrintings]) f.mockReset();
+  for (const f of [stub.apply, stub.resolve, stub.search, stub.choices, stub.invalidate, stub.warm, stub.warmList, stub.tokensExist, stub.tokenPrintings]) f.mockReset();
   stub.tokensExist.mockResolvedValue(new Set([TOKEN]));
   stub.tokenPrintings.mockResolvedValue(new Map([[TOKEN_PRINTING, TOKEN]]));
   stub.resolve.mockResolvedValue(new Map());
@@ -116,8 +119,21 @@ describe("addToCollection", () => {
   });
 
   it("settleCollectionWrite invalidates inside the action", async () => {
+    stub.deferred = [];
     await settleCollectionWrite();
     expect(stub.invalidate).toHaveBeenCalledWith("user_1");
+  });
+
+  it("rebuilds the saved list once the sheet closes, at the reader's store, after the response and never per save", async () => {
+    catalogHolds();
+    stub.apply.mockResolvedValue({ status: "applied", entry: { id: ACTION } });
+    await addToCollection(ACTION, [line]);
+    expect(stub.warmList).not.toHaveBeenCalled();
+    stub.deferred = [];
+    await settleCollectionWrite();
+    expect(stub.warmList).not.toHaveBeenCalled();
+    for (const run of stub.deferred) await run();
+    expect(stub.warmList.mock.calls).toEqual([["user_1", "cardkingdom", RESOLVED]]);
   });
 
   it("refuses a printing the catalog does not hold, or a finish it was never printed in", async () => {
