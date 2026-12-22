@@ -374,7 +374,7 @@ export function DeckOpenLoading({ lean, to }: { lean?: LeanOpenFacts; to?: strin
   // overlay reads it from the address the press goes to (`deckOpenHref`), the route's own boundary from the router's.
   const here = useSearchParams();
   const params = to === undefined ? here : new URLSearchParams(to.split("#")[0]!.split("?")[1] ?? "");
-  if (params.get(GUIDED_REFUSED_PARAM) === GUIDED_BUILDING_VALUE) return <GuidedWaitLoading />;
+  if (params.get(GUIDED_REFUSED_PARAM) === GUIDED_BUILDING_VALUE) return <GuidedWaitLoading watch={to === undefined} />;
   return <DeckShapeLoading lean={lean} to={to} />;
 }
 
