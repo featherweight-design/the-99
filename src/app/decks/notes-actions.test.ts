@@ -135,7 +135,8 @@ describe("the other writes", () => {
     expect(stub.calls.map((c) => c.fn)).toEqual(["updateNoteBody", "setNoteDone", "setNoteDone", "removeNote"]);
     expect(stub.calls[1].args).toEqual([DECK, "user-1", NOTE, true]);
     expect(stub.calls[2].args).toEqual([DECK, "user-1", NOTE, false]);
-    expect(stub.paths).toHaveLength(16);
+    // One per write, and the deck's own page alone: a shared page's path would clear it for every reader.
+    expect(stub.paths).toEqual(Array(4).fill(`/decks/${DECK}`));
   });
 
   it("refuses an edit of a note that is not the player's, and revalidates nothing", async () => {
