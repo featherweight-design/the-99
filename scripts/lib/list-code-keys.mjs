@@ -19,6 +19,8 @@ export const CODE_KEYED_PAGES = {
   home: "src/app/page.tsx",
   decks: "src/app/decks/page.tsx",
   cart: "src/app/decks/shopping/page.tsx",
+  commanders: "src/lib/commanders/payload.ts",
+  discover: "src/lib/discovery/payload.ts",
   // Keyed on what the reader owns (`collection-cache.ts`) rather than on every per-user table.
   collection: "src/lib/collection/payload.ts",
   sets: "src/app/collection/(list)/sets/page.tsx",

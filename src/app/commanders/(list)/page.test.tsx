@@ -1,16 +1,11 @@
-// The rankings payload is filed only when it was counted by the basis its key names: a ranking
-// counted by the classifier because the label read failed is served and never filed under the
-// labels key (admin PR 6d-2, Copilot round 5).
+// `/commanders` draws the saved list (`lib/commanders/payload.ts`, which has its own test) and its empty states.
 import { describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
 
 const seen = vi.hoisted(() => ({
-  store: undefined as ((v: { labelFallback?: true }) => boolean) | undefined,
   env: {} as Record<string, string>,
   candidateCount: 0,
   hiddenCount: 0,
-  key: [] as string[],
-  loadedWith: undefined as readonly string[] | undefined,
 }));
 vi.mock("../../../lib/auth", () => ({ requireUserId: async () => "user_1" }));
 vi.mock("../../../lib/flags/request", () => ({ requestFlags: async () => seen.env as NodeJS.ProcessEnv }));
@@ -24,46 +19,16 @@ vi.mock("../../../lib/sets/lane-printed-in", () => ({
   lanePrintedInFor: async () => null,
 }));
 vi.mock("../../../lib/themes/lane-themes", () => ({ laneThemesFor: async () => undefined }));
-vi.mock("../../../lib/commanders/hidden", () => ({ loadHiddenIds: async () => ["h2", "h1"] }));
-vi.mock("../../../lib/commanders/rankings", () => ({
-  commanderRankingsKey: (hiddenIds: readonly string[]) => ["commander-rankings", hiddenIds.join(",")],
-  loadCommanderRankings: async (_u: string, _env: unknown, hiddenIds?: readonly string[]) => {
-    seen.loadedWith = hiddenIds;
-    return {};
-  },
-}));
-vi.mock("../../../lib/cache/user-lists", () => ({
-  cacheForUser: async (_u: string, key: string[], load: () => Promise<unknown>, opts: { store?: typeof seen.store } = {}) => {
-    seen.store = opts.store;
-    seen.key = key;
-    await load();
-    return {
-      items: [], degraded: false, uniqueCardsRead: 10, candidateCount: seen.candidateCount,
-      hiddenCount: seen.hiddenCount, freeRanking: null, availOk: true,
-    };
-  },
+vi.mock("../../../lib/commanders/payload", () => ({
+  loadRankingsPayload: async () => ({
+    items: [], degraded: false, uniqueCardsRead: 10, candidateCount: seen.candidateCount,
+    hiddenCount: seen.hiddenCount, freeRanking: null, availOk: true,
+  }),
 }));
 vi.mock("../actions", () => ({ retryRecs: async () => {} }));
 
 const { default: CommandersPage } = await import("./page");
 const { CommandersView } = await import("../../../components/commanders/commanders-view");
-
-describe("/commanders", () => {
-  it("files a ranking only when it did not fall back to the classifier", async () => {
-    await CommandersPage({ searchParams: Promise.resolve({}) });
-    expect(seen.store).toBeTypeOf("function");
-    expect(seen.store!({})).toBe(true);
-    expect(seen.store!({ labelFallback: true })).toBe(false);
-  });
-
-  // Hide follow-up D1: the entry is keyed on the hidden set read before the cached call, and the loader drops that
-  // same set rather than reading it again, so a build can only be filed under the set it was built from.
-  it("keys the ranking on the hidden set and hands the loader that same set", async () => {
-    await CommandersPage({ searchParams: Promise.resolve({}) });
-    expect(seen.key).toEqual(["commander-rankings", "h2,h1"]);
-    expect(seen.loadedWith).toEqual(["h2", "h1"]);
-  });
-});
 
 // The page hands the view `firstRun` (no confirmed deck yet). Help me choose's door moved into the Commanders place head, so the page no longer passes the switch.
 describe("/commanders' first-run flag", () => {

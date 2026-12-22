@@ -67,7 +67,7 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   as `LIST_CODE_KEYS`. Over 149 releases (Dec 16 to 21, 2026) the fingerprints changed in 34 (Home), 35 (Decks) and 33 (cart).
 - **It falls back to the deployment** on a local server, when the build could not compute a fingerprint, and when the
   catalog's generation cannot be read. CI runs `pnpm check:list-code-keys`, which fails instead.
-- **Every other cached list keeps the deployment in its key** (Collection and Sets moved on 2026-12-22, next section). Those that call `cacheForUser` directly are retired by the
+- **Every other cached list keeps the deployment in its key** (Collection, Sets, Commanders and Discover moved on 2026-12-22, below). Those that call `cacheForUser` directly are retired by the
   reader's tag, and a deploy hides a missed tag call. The rest of `cachePageForUser`'s (the precon pages, Stats, the
   guided form's reach) are keyed on the stamp and simply not moved yet. Before adding one to `CODE_KEYED_PAGES`, prove every write it depends on reaches its key.
 - **To retire every saved list at once without a deploy:** stamp the catalog (`scripts/stamp-catalog.ts`). To stop serving
@@ -116,6 +116,21 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
 - **`set-deck-fits` stays on the tag, on purpose:** it reads the reader's decks and `edhrec_cache`.
 - **A write that changes a card must still clear the tag** (`invalidateCollectionReaders`): For you, Discover, Settings and
   the deck lists that call `cacheForUser` directly have nothing else.
+
+## Commanders and Discover (2026-12-22)
+
+- **Both are saved on `stamp` through `cachePageForUser`**, from files of their own (`src/lib/commanders/payload.ts`,
+  `src/lib/discovery/payload.ts`), under their code. Until then a release emptied them: on production, four rebuilds each
+  took 1.3 to 3.7 s (Commanders) and 2.0 to 4.8 s (Discover), against under 0.2 s saved.
+- **The key also names** the hidden set, the label generation (a label build moves no catalog stamp) and, for Discover, the
+  sort and the store. `check:list-cache` holds the rest (`KEYED_LISTS`).
+- **They move with any write that moves `stamp`**, not only the ones that change a ranking, so a logged game costs each one
+  rebuild. The first Commanders visit after a card write saves the reader's scores, which moves `stamp` too, so the next
+  visit rebuilds once more.
+- **`unstamped: "tag"`**: with `LIST_CACHE_ENABLED` off or the stamp unreadable they go back to the tag, the deployment and
+  the hour, as before. Discover's fields route reads the same entry for every batch, so unsaved it would rebuild for each.
+- A read that fell back (availability, prices) is served and no longer saved. A degraded ranking is still saved, for the hour.
+- **Both are packed** (`packed.ts`): `cachePageForUser` files text inside JSON, so every quote costs twice what it did.
 
 ## From AGENTS.md (moved 2026-10-28)
 

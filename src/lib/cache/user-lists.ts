@@ -23,7 +23,7 @@
  *
  * So is the DEPLOYMENT (`deployment.ts`): a build that changes what a payload says for
  * unchanged rows must not serve the previous build's entries, and the tag cannot see a deploy.
- * Home, `/decks` and the cart name the CODE that makes the payload instead (`code-key.ts`), so
+ * The lists of `CODE_KEYED_PAGES` name the CODE that makes the payload instead (`code-key.ts`), so
  * their entries outlive a release that leaves it alone.
  *
  * And the DATABASE (`database-key.ts`): staging and production share one data cache.

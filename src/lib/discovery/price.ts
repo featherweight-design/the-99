@@ -1,4 +1,5 @@
 import { eq, inArray, sql } from "drizzle-orm";
+import { recordSoftFailure } from "../cache/soft-failure";
 import { db } from "../../db";
 import { printingPrices, printings } from "../../db/schema";
 import { storeRows } from "../decks/price-query";
@@ -122,8 +123,8 @@ export async function loadPrices(oracleIds: string[], store: Store = "manapool")
 export type PriceRead = {
   prices: Map<string, PriceAggRow>;
   /** False when the read failed. The surface omits every price figure rather
-      than drawing `absent`, and a fresh payload after the hour ceiling — or
-      after any write that drops the tag — reads prices again. */
+      than drawing `absent`, and the payload is not saved, so the next visit
+      reads prices again. */
   ok: boolean;
 };
 
@@ -146,6 +147,7 @@ export async function readPrices(
   try {
     return { prices: await load(oracleIds, store), ok: true };
   } catch {
+    recordSoftFailure();
     return { prices: new Map(), ok: false };
   }
 }

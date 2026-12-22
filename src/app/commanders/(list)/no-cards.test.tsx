@@ -19,12 +19,7 @@ vi.mock("../../../lib/sets/lane-printed-in", () => ({
   lanePrintedInFor: async () => null,
 }));
 vi.mock("../../../lib/themes/lane-themes", () => ({ laneThemesFor: async () => undefined }));
-vi.mock("../../../lib/commanders/hidden", () => ({ loadHiddenIds: async () => [] }));
-vi.mock("../../../lib/commanders/rankings", () => ({
-  commanderRankingsKey: () => ["commander-rankings"],
-  loadCommanderRankings: async () => ({}),
-}));
-vi.mock("../../../lib/cache/user-lists", () => ({ cacheForUser: async () => ({}) }));
+vi.mock("../../../lib/commanders/payload", () => ({ loadRankingsPayload: async () => ({}) }));
 vi.mock("../actions", () => ({ retryRecs: async () => {} }));
 vi.mock("../../../lib/discovery/payload", () => ({ loadDiscoveryPayload: async () => ({}) }));
 vi.mock("../../../components/commanders/discovery-view", () => ({ DiscoveryView: () => null }));
