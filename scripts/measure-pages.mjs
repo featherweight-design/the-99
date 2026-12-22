@@ -44,6 +44,9 @@ try {
   const pages = PAGES.map(([label, path]) => ({ label, path, loads: [] }));
   for (const { label, from, like, take } of LINKED) {
     await open(home, from);
+    // The list can stream in after the page's own content counts as drawn, so wait for a link to it before reading them.
+    await home.waitForFunction((pattern) => [...document.querySelectorAll("main a[href]")]
+      .some((a) => new URL(a.href).origin === location.origin && new RegExp(pattern).test(new URL(a.href).pathname)), like, { timeout: 10_000 }).catch(() => {});
     const found = await home.evaluate((pattern) => [...new Set([...document.querySelectorAll("main a[href]")]
       .map((a) => new URL(a.href)).filter((u) => u.origin === location.origin && new RegExp(pattern).test(u.pathname))
       .map((u) => u.pathname))].sort(), like);
