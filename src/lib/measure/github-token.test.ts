@@ -50,6 +50,7 @@ describe("isMeasureRun", () => {
     expect(await isMeasureRun(token({}, { alg: "none" }), { now: NOW, keys })).toBe(false);
     expect(await isMeasureRun(token({}, { kid: "k2" }), { now: NOW, keys })).toBe(false);
     expect(await isMeasureRun("not.a.token", { now: NOW, keys })).toBe(false);
+    expect(await isMeasureRun("bnVsbA.bnVsbA.x", { now: NOW, keys })).toBe(false); // `null` for both halves
     expect(await isMeasureRun("", { now: NOW, keys })).toBe(false);
   });
 });

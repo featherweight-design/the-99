@@ -1,5 +1,5 @@
 /**
- * The timing account: the one account `measure:decks` signs in as, on staging and on production. It is nobody's, holds
+ * The timing account: the one account the `Measure decks` workflow signs in as, on staging and on production. It is nobody's, holds
  * copies of decks and no credits, and `MEASURE_METADATA` marks it so the sign-up webhook gives it no welcome credits and
  * does not count it as a new player.
  *

@@ -56,7 +56,7 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   event on the slow profile.
 
   **`MEASURE_DEPLOYED=1` measures deployed staging instead** (Hugh, 2026-10-12: a local server skews
-  the figures; option C, production, is off). It refuses any host but `staging.the-99.dev`, and the harness itself writes to no
+  the figures; option C, production, is off for this harness; the `Measure decks` workflow below times production). It refuses any host but `staging.the-99.dev`, and the harness itself writes to no
   database (the pages it loads write what any reader's visit writes, on the measurement account): it signs in with a Clerk sign-in token minted from
   `THE_99_CLERK_SECRET_KEY_STAGING` for the account `THE_99_E2E_AUDIT_USER_EMAIL` names (a testing
   token works only on a development instance; that account holds a copy of Hugh's staging decks and
@@ -142,7 +142,7 @@ The rule-form bullets `AGENTS.md` carried for this area until 2026-10-28, verbat
 
 Hugh: measure many decks rather than one, on production, without asking him to open them. This replaces the older ruling that production is off for timing runs, for this job alone; `measure:load` still refuses production.
 
-- **Run it**: dispatch the `Measure decks` workflow (`base`, `rounds`) and read its log. Each deck of the timing account is opened `rounds` times at 1300 wide. `list` is when the first card row is drawn; `full` is when the server has sent the whole page. The first load of the run is kept apart, because it pays for a server that was asleep.
+- **Run it**: dispatch the `Measure decks` workflow (`base`, `rounds`) and read its log. Each deck of the timing account is opened `rounds` times at 1300 wide. `list` is when the first card row is drawn; `full` is when the server has sent the whole page. Each deck's first load of the run is kept apart from its later ones. None of them is a cold start: the job signs in and opens `/decks` first.
 - **Which read was slow**: with `PERF_TIMING=1` on the project, each load's request id finds its `[perf]` line in Vercel's runtime logs. The line holds the route pattern and milliseconds, never a player or a deck.
 - **The timing account** is nobody's (`src/lib/measure/account.ts`): copies of Hugh's decks and collection as of 2026-12-22, no credits, no welcome. `POST /api/measure/session` hands a ticket for that account alone, to a token GitHub signed for that workflow file on main. There is no secret to keep. Delete the account in Clerk and the purge takes its rows; the next run makes an empty one.
 - **The runner is not a phone in Denver**: compare runs with each other, never with a person's stopwatch.

@@ -53,7 +53,7 @@ try {
       .map((a) => new URL(a.href).pathname)
       .filter((p) => /^\/decks\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(p)),
   )].sort());
-  await signIn.close();
+  // Left open: its Clerk keeps the session cookie fresh, so no timed load pays for a refresh.
   if (decks.length === 0) throw new Error("The timing account has no decks to open.");
 
   await context.addInitScript(mark);
@@ -71,7 +71,7 @@ try {
         }, null, { timeout: TIMEOUT, polling: 50 }).then((h) => h.jsonValue());
         const id = (await response.headerValue("x-vercel-id"))?.split("::").pop() ?? "none";
         loads[i].push(at);
-        console.log(`round ${round + 1} deck ${i + 1}: first byte ${Math.round(at.first)} list ${Math.round(at.list)} full ${Math.round(at.full)} request ${id}`);
+        console.log(`round ${round + 1} deck ${i + 1}: first byte ${Math.round(at.first)} list ${Math.round(at.list)} full ${Math.round(at.full)} request ${id}${response.request().redirectedFrom() ? " redirected" : ""}`);
       } catch (error) {
         failed += 1;
         // The message can quote the address, which holds the deck's id.
@@ -81,9 +81,10 @@ try {
       }
     }
   }
-  const all = loads.flat();
-  const summary = `### Decks on ${BASE}\n\n${decks.length} decks, ${all.length} loads, ${failed} failed. Median card list ${median(all.map((l) => l.list))} ms, `
-    + `median full page ${median(all.map((l) => l.full))} ms.\n\n${table(loads)}\n`;
+  const count = loads.flat().length;
+  const later = loads.flatMap((l) => l.slice(1));
+  const summary = `### Decks on ${BASE}\n\n${decks.length} decks, ${count} loads, ${failed} failed. After each deck's first load: median card list ${median(later.map((l) => l.list)) ?? "-"} ms, `
+    + `median full page ${median(later.map((l) => l.full)) ?? "-"} ms.\n\n${table(loads)}\n`;
   console.log(summary);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
 } finally {

@@ -10,7 +10,7 @@ import { createPublicKey, verify, type JsonWebKey } from "node:crypto";
 const ISSUER = "https://token.actions.githubusercontent.com";
 export const MEASURE_AUDIENCE = "the-99-measure";
 const REPOSITORY = "featherweight-design/the-99";
-/** The repository's own id, which a repository renamed or recreated under the same name would not have. */
+/** The repository's own id: another repository made under the same name would not have it. */
 const REPOSITORY_ID = "1305223398";
 const WORKFLOW = `${REPOSITORY}/.github/workflows/measure-decks.yml@refs/heads/main`;
 /** Two clocks are being compared, so a little slack either way. */
@@ -24,7 +24,11 @@ async function githubKeys(): Promise<SigningKey[]> {
   return ((await response.json()) as { keys: SigningKey[] }).keys;
 }
 
-const decode = (part: string): Record<string, unknown> => JSON.parse(Buffer.from(part, "base64url").toString("utf8"));
+function decode(part: string): Record<string, unknown> {
+  const value: unknown = JSON.parse(Buffer.from(part, "base64url").toString("utf8"));
+  if (typeof value !== "object" || value === null) throw new Error("not an object");
+  return value as Record<string, unknown>;
+}
 
 /** Whether `token` is a live identity token of the timing workflow on main. A key fetch that fails throws; a bad token is false. */
 export async function isMeasureRun(
