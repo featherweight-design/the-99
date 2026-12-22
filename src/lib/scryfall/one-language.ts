@@ -1,10 +1,14 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { moveSocialPrintingsIn } from "../social/move-printing";
+import { SCRYFALL_HEADERS } from "./http";
 import type { PrintingRow } from "./transform-printings";
 
 /** A foreign-language record, and the English one with the same card, set and collector number. */
 export type LanguageDuplicate = { duplicate: string; english: string };
+
+/** What says two records are the same printing. */
+type Numbered = Pick<PrintingRow, "scryfallId" | "oracleId" | "setCode" | "collectorNumber">;
 
 const CHUNK = 500;
 
@@ -20,10 +24,12 @@ const CHUNK = 500;
  */
 export class OneLanguage {
   private readonly english = new Map<string, string>();
+  private readonly inBulk = new Set<string>();
   private held: PrintingRow[] = [];
 
   /** The row to write now, or null for one held until `finish`. An entry naming no language reads as English. */
   add(row: PrintingRow, lang: unknown): PrintingRow | null {
+    this.inBulk.add(row.scryfallId);
     if (typeof lang === "string" && lang !== "en") {
       this.held.push(row);
       return null;
@@ -44,9 +50,73 @@ export class OneLanguage {
     this.held = [];
     return { keep, duplicates };
   }
+
+  /**
+   * The stored rows that may be foreign duplicates the bulk has dropped: not in the bulk just read, while an
+   * English record of the same number is. The 80 of 2026-11-12 are these. Scryfall took the Japanese records out
+   * of `default_cards` again, so no bulk pairs them, and an ingest that only upserts kept them for good.
+   * Only candidates: `printings` holds no language, and an English record reissued under a new id looks the same,
+   * so `onlyForeign` settles which go. A row with no English record in the bulk is never one, so this never takes
+   * a card's one printing.
+   */
+  withdrawn(stored: Numbered[]): (LanguageDuplicate & { setCode: string })[] {
+    return stored.flatMap((row) => {
+      const english = this.english.get(keyOf(row));
+      return english === undefined || this.inBulk.has(row.scryfallId) ? []
+        : [{ duplicate: row.scryfallId, english, setCode: row.setCode }];
+    });
+  }
 }
 
-const keyOf = (r: PrintingRow) => `${r.oracleId}|${r.setCode}|${r.collectorNumber}`;
+/** The stored printings that share their card, set and number with another: a handful, or none. */
+export async function storedSharingNumber(): Promise<Numbered[]> {
+  const { rows } = await db.execute(sql`
+    select p.scryfall_id as "scryfallId", p.oracle_id as "oracleId", p.set_code as "setCode", p.collector_number as "collectorNumber"
+      from printings p
+     where exists (
+       select 1 from printings q
+        where q.oracle_id = p.oracle_id and q.set_code = p.set_code
+          and q.collector_number = p.collector_number and q.scryfall_id <> p.scryfall_id)`);
+  return rows as Numbered[];
+}
+
+/** Scryfall's cap on one `/cards/collection` request, and the pause it asks for between two. */
+const LOOKUP = 75;
+const LOOKUP_PAUSE_MS = 500;
+
+/**
+ * The pairs whose duplicate Scryfall itself says is not English. An English record reissued under a new id stays
+ * stored: precons, price history and scans still name the old one. So does an id Scryfall no longer knows.
+ * Those kept are asked about again on each run; with no candidates, no request is made.
+ *
+ * This is the printings ingest's one live read, outside the shared artifact, since the bulk no longer names these ids.
+ * A lookup that fails keeps its rows, says so in the run summary and never fails the ingest, whose printings are
+ * already written: the next run settles them, and until then that database shows the number twice, as it did.
+ */
+export async function onlyForeign<T extends LanguageDuplicate>(pairs: T[]): Promise<T[]> {
+  const foreign = new Set<string>();
+  for (let i = 0; i < pairs.length; i += LOOKUP) {
+    if (i > 0) await new Promise((resolve) => setTimeout(resolve, LOOKUP_PAUSE_MS));
+    try {
+      const res = await fetch("https://api.scryfall.com/cards/collection", {
+        method: "POST",
+        headers: { ...SCRYFALL_HEADERS, "Content-Type": "application/json" },
+        body: JSON.stringify({ identifiers: pairs.slice(i, i + LOOKUP).map((p) => ({ id: p.duplicate })) }),
+        signal: AbortSignal.timeout(30_000),
+      });
+      if (!res.ok) throw new Error(`cards/collection ${res.status}`);
+      const { data } = (await res.json()) as { data: { id: string; lang?: unknown }[] };
+      for (const card of data) if (typeof card.lang === "string" && card.lang !== "en") foreign.add(card.id);
+    } catch (error) {
+      // To stdout, which the refresh pipes into its summary.
+      console.log(`Could not read the language of ${pairs.length - i} withdrawn printings, so they stay stored: ${String(error)}`);
+      break;
+    }
+  }
+  return pairs.filter((p) => foreign.has(p.duplicate));
+}
+
+const keyOf = (r: Numbered) => `${r.oracleId}|${r.setCode}|${r.collectorNumber}`;
 
 /**
  * Deletes the duplicates an earlier refresh stored, and answers how many went.
@@ -58,9 +128,8 @@ const keyOf = (r: PrintingRow) => `${r.oracleId}|${r.setCode}|${r.collectorNumbe
  * price job fills it again. `precon_cards` is not moved: the precons ingest rewrites it whole from the feed's own
  * ids. Prices cascade, and `scan_index` rows are left, since a scan already ignores an id the catalog lacks.
  *
- * It deletes only ids this run's own bulk paired with an English record, and only while that record is in
- * the table, so a short or failed read can never remove a card's one printing. The other side of that: a
- * duplicate Scryfall withdraws before a run has paired it stays stored, as any withdrawn printing does.
+ * It deletes only ids whose number this run's own bulk holds in English, and only while that English record is
+ * in the table, so a short or failed read can never remove a card's one printing.
  */
 export async function removeLanguageDuplicates(pairs: LanguageDuplicate[]): Promise<number> {
   let removed = 0;
@@ -79,8 +148,9 @@ export async function removeLanguageDuplicates(pairs: LanguageDuplicate[]): Prom
       // Locked first, so a pick of the duplicate made meanwhile waits on its foreign key and is refused
       // rather than landing after the move and going null with the delete.
       await tx.execute(sql`${stored} for update of d`);
-      // These two, and a trade's card below, carry no foreign key, so an upload naming the foreign copy, an undo or a write that
-      // raced this one can store the id after its row is gone. Every run heals them, not only the first.
+      // These two, and a trade's card below, carry no foreign key, so an upload naming the foreign copy, an
+      // undo or a write that raced this one can store the id after its row is gone. Every run whose bulk pairs the two heals them; a
+      // withdrawn record's leftovers read like any other id the catalog lacks.
       await tx.execute(sql`with p as (${paired})
         update collection_items t set scryfall_id = p.english from p where t.scryfall_id = p.duplicate`);
       await tx.execute(sql`with p as (${paired})

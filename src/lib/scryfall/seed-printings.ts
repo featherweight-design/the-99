@@ -3,7 +3,7 @@ import { db } from "../../db";
 import { cards, printings, skippedPrintings } from "../../db/schema";
 import { fetchBulkIndex, streamBulkEntries } from "./bulk";
 import { stampCatalogRefresh } from "../cache/stamp-catalog";
-import { OneLanguage, removeLanguageDuplicates } from "./one-language";
+import { OneLanguage, onlyForeign, removeLanguageDuplicates, storedSharingNumber } from "./one-language";
 import {
   classifyPrinting,
   type PrintingRow,
@@ -23,7 +23,9 @@ export type SeedPrintingsResult = {
   skippedReversible: number;
   /** Foreign-language records whose number the bulk also has in English (`one-language.ts`). */
   skippedLanguage: number;
-  /** Of those, the ones an earlier refresh had stored and this one deleted. */
+  /** Stored foreign records the bulk no longer holds, beside an English one it does, counted by set code. */
+  withdrawn: Record<string, number>;
+  /** Of both, the rows an earlier refresh had stored and this one deleted. */
   removedLanguage: number;
   representatives: number;
   baseSetSizes: number;
@@ -193,6 +195,12 @@ export function unsizedRunFailure(
     + "file if it repeats.";
 }
 
+function countBySet(rows: { setCode: string }[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const { setCode } of rows) counts[setCode] = (counts[setCode] ?? 0) + 1;
+  return counts;
+}
+
 /**
  * Ingests every printing from Scryfall's `default_cards` bulk (~77MB gzipped).
  *
@@ -200,7 +208,8 @@ export function unsizedRunFailure(
  * the skipped ledger both upsert on `scryfall_id`, and the representative pass is reset-then-set.
  *
  * IT UPSERTS, AND DELETES ONLY A FOREIGN-LANGUAGE DUPLICATE of an English printing in the same
- * bulk (`one-language.ts`); nothing else reconciles the table against the bulk it just read. A printing Scryfall withdraws therefore stays in `printings` forever, which means
+ * bulk (`one-language.ts`), whether that bulk still holds the foreign record or not. Nothing else reconciles the table against the bulk it just read. Any other printing
+ * Scryfall withdraws therefore stays in `printings` forever, which means
  * a set grid can draw a cell for a card no longer in the catalogue and `base_set_size` can
  * count it. The figure is then very slightly wrong in the reader's favour — a denominator
  * one too large — and the cell is a card nobody can buy.
@@ -302,7 +311,8 @@ export async function seedPrintings(): Promise<SeedPrintingsResult> {
   await flush();
   await flushSkipped();
   // After the last flush, so every English twin is stored; before the passes below, which count these rows.
-  const removedLanguage = await removeLanguageDuplicates(duplicates);
+  const withdrawn = await onlyForeign(oneLanguage.withdrawn(await storedSharingNumber()));
+  const removedLanguage = await removeLanguageDuplicates([...duplicates, ...withdrawn]);
 
   const representatives = await setRepresentativePrintings();
   // Denominators are published only from a run that saw the WHOLE bulk. Orphans are
@@ -333,6 +343,6 @@ export async function seedPrintings(): Promise<SeedPrintingsResult> {
   return {
     tokens,
     upserted, skippedOrphan, skippedLayout, skippedReversible,
-    skippedLanguage: duplicates.length, removedLanguage, representatives, baseSetSizes,
+    skippedLanguage: duplicates.length, withdrawn: countBySet(withdrawn), removedLanguage, representatives, baseSetSizes,
   };
 }

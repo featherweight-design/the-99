@@ -19,8 +19,12 @@ withCatalogIngestLock(process.env.DATABASE_URL!, () => seedPrintings())
       `Seeded ${r.upserted} printings (${r.representatives} representative, ` +
       `${r.baseSetSizes} sets sized); ` +
       `skipped ${r.skippedLayout} non-card (tokens, emblems, fronts, planes), ${r.skippedReversible} reversible, ` +
-      `${r.skippedOrphan} orphan, ${r.skippedLanguage} foreign copies of an English printing (${r.removedLanguage} deleted).`,
+      `${r.skippedOrphan} orphan, ${r.skippedLanguage} foreign copies of an English printing; ` +
+      `deleted ${r.removedLanguage} stored ones.`,
     );
+    // By set, so a run that deletes any says which cards went.
+    const withdrawn = Object.entries(r.withdrawn).map(([set, n]) => `${set} ${n}`).join(", ");
+    if (withdrawn) console.log(`Foreign copies the bulk no longer holds: ${withdrawn}.`);
     // A run that ingested printings and sized no set is a failed refresh, and it used to
     // report success — the summary said `0 sets sized` in passing and the job went green,
     // while every set on the site read `not indexed yet` (#704). The data is intact either

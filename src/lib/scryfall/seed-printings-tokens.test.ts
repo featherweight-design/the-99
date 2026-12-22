@@ -9,10 +9,13 @@ const H = vi.hoisted(() => ({
   inserted: [] as unknown[],
   conflicts: [] as { table: unknown; set: Record<string, unknown> }[],
   removed: [] as { pairs: unknown; after: number }[],
+  sharing: [] as Record<string, string>[],
 }));
 
 vi.mock("./one-language", async (orig) => ({
   ...(await orig<typeof import("./one-language")>()),
+  storedSharingNumber: async () => H.sharing,
+  onlyForeign: async (pairs: { duplicate: string }[]) => pairs.filter((p) => p.duplicate.startsWith("ja")),
   removeLanguageDuplicates: async (pairs: unknown[]) => { H.removed.push({ pairs, after: H.inserted.length }); return pairs.length; },
 }));
 
@@ -69,7 +72,7 @@ const entries = () => [
 describe("seedPrintings keeps one language per number", () => {
   beforeEach(() => {
     H.order = []; H.published = []; H.inserted = []; H.conflicts = []; H.publishThrows = false;
-    H.removed = []; H.known = [{ oracleId: CARD }];
+    H.removed = []; H.sharing = []; H.known = [{ oracleId: CARD }];
   });
   const printing = (id: string, lang: string, number: string) =>
     ({ id, lang, oracle_id: CARD, layout: "normal", name: "Maker", type_line: "Creature", set: "tst", collector_number: number });
@@ -81,6 +84,14 @@ describe("seedPrintings keeps one language per number", () => {
     expect(r).toMatchObject({ upserted: 2, skippedLanguage: 1, removedLanguage: 1 });
     // Handed to the delete, and only once every row is written: the English twin has to be stored first.
     expect(H.removed).toEqual([{ pairs: [{ duplicate: "ja-1", english: "en-1" }], after: 2 }]);
+  });
+
+  it("deletes a stored duplicate the bulk no longer holds, and counts it by set", async () => {
+    H.entries = [printing("en-1", "en", "1")];
+    H.sharing = ["en-1", "ja-1", "reissued-1"].map((scryfallId) => ({ scryfallId, oracleId: CARD, setCode: "tst", collectorNumber: "1" }));
+    const r = await seedPrintings();
+    expect(r).toMatchObject({ skippedLanguage: 0, withdrawn: { tst: 1 }, removedLanguage: 1 });
+    expect(H.removed).toEqual([{ pairs: [{ duplicate: "ja-1", english: "en-1", setCode: "tst" }], after: 1 }]);
   });
 });
 
