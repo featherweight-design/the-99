@@ -9,11 +9,13 @@ import {
 } from "../../lib/collection/catalog-read";
 import { invalidateCollectionReaders } from "../../lib/collection/invalidate";
 import { isFinish, type CollectionItemIdentity } from "../../lib/collection/key";
+import { warmCollectionList } from "../../lib/collection/payload";
 import type { PendingItem } from "../../lib/collection/pending";
 import {
   applyCollectionChange, parseShortDecks, type ChangeResult, type EditRow, type ShortChoice, type ShortDeck,
 } from "../../lib/collection/write";
 import type { AssignRefusal } from "../../lib/decks/assign";
+import { readerStoreForPage } from "../../lib/stores/preference";
 import { existingTokens, loadTokenEditSheetData, resolveTokenPrintings, searchCollectionTokens, type TokenHolding, type TokenPrintingChoice, type TokenSearchResult } from "../../lib/tokens/catalog-read";
 import { MAX_TOKEN_COUNT, type TokenLine, type TokenStale } from "../../lib/tokens/edit";
 import { warmCommanderScores } from "../../lib/recs/warm";
@@ -43,9 +45,15 @@ async function signedInEditorEnv(): Promise<{ userId: string; env: NodeJS.Proces
  * draw the old list from its cache. This invalidates inside the action instead, so the reply
  * carries the page as it now is and nothing races: by the time the sheet closes, the reader is
  * about to look at that page anyway.
+ *
+ * THE LIST IS REBUILT HERE, once per sheet, so the next visit to Collection opens it saved. Never per save (`settled`):
+ * each of a session's ten to forty would build a list the next one retires. Closed over /collection itself, the reply
+ * above has already drawn and saved the list, and the warm finds it.
  */
 export async function settleCollectionWrite(): Promise<void> {
-  invalidateCollectionReaders(await signedInEditor());
+  const { userId, env } = await signedInEditorEnv();
+  invalidateCollectionReaders(userId);
+  after(async () => warmCollectionList(userId, await readerStoreForPage(userId), env));
 }
 
 /** A sheet session is ten to forty cards; this is a bound on a request, not on a session. */
