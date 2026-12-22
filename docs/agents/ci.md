@@ -31,14 +31,20 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   fixture, so it can fail for an upstream change that is correct and expected. That is the
   point — a fixture-only check passes forever over a feed that has moved.
 
-- `pnpm.overrides` in `package.json` pins seven transitive packages to their patched versions.
-  They are overrides rather than dependency bumps because not one of the seven is declared here.
+- `pnpm.overrides` in `package.json` pins nine transitive packages to their patched versions.
+  They are overrides rather than dependency bumps because only `esbuild` is declared here; for that one, move both.
   Two rules learned from the round that added them: an override can force a version the PARENT
   never tested against, so it has to be exercised, not assumed — forcing `brace-expansion@5`
   broke ESLint outright (`minimatch@3.1.5` calls `expand` as a function and 5.x changed its
   export shape), and the `esbuild` pin rewires `drizzle-kit` from 0.18.20 across several
   breaking 0.x boundaries on a path CI never runs, so `pnpm db:generate` and `drizzle-kit check`
   are the proof for that one and both pass.
+- `glob@13` and `minimatch@10` are forced one major up (2026-12-22), because their fixes shipped only in
+  glob 14.0.6 and minimatch 11.0.8. `glob` serves Sentry's source map upload in the Vercel build and `minimatch`
+  serves typescript-eslint; the proof for `glob` is Sentry's `globFiles` returning the same files as glob 13. `pnpm lint` proves
+  only that `minimatch` loads: typescript-eslint calls it for `allowDefaultProject` alone, which no config here sets.
+  Sentry's bundler plugins 11.29.0 and typescript-eslint 8.77.0 ask for these majors themselves, so drop each
+  override once those are in.
 
 ## The Node version
 
@@ -74,4 +80,4 @@ The rule-form bullets `AGENTS.md` carried for this area until 2026-10-28, verbat
 - `pnpm check:cardkingdom` validates Card Kingdom's pricelist contract (meta, each required field present on at least 95% of entries, a real parse, the share of unusable rows and the parsed printing count) without touching a database, daily in the same workflow. The endpoint is public but undocumented, so this is the only warning of a shape change before the store-prices step fails on it.
 - `pnpm check:scryfall` also pins what the TCGplayer store pass reads: `default_cards` entries carry `prices` with `usd`, `usd_foil` and `usd_etched` keys, and the index carries `updated_at` (the store rows' `as_of`).
 - `pnpm check:spellbook` validates Spellbook's LIVE feed contract, no database, daily.
-- `pnpm.overrides` in `package.json` pins seven transitive packages to patched versions. An override can force a version its parent never tested, so exercise it (`brace-expansion@5` broke ESLint; the `esbuild` pin is proved by `pnpm db:generate` and `drizzle-kit check`).
+- `pnpm.overrides` in `package.json` pins nine transitive packages to patched versions. An override can force a version its parent never tested, so exercise it (`brace-expansion@5` broke ESLint; the `esbuild` pin is proved by `pnpm db:generate` and `drizzle-kit check`).
