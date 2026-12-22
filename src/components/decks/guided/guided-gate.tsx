@@ -69,10 +69,13 @@ export function dropBuildingParam(w: Pick<Window, "location" | "history"> = wind
 function Landed({ revealed, run, deckId, deckName, children }: { revealed: boolean; run: GuidedState | null; deckId: string; deckName: string; children: ReactNode }) {
   useEffect(() => {
     if (!revealed) return;
+    // The result page was scrolled to its Open press: the deck that replaces it in place starts at its top, not at that offset
+    // (Hugh, 2026-12-21: Open landed part way down the deck list).
+    window.scrollTo(0, 0);
     const h = document.querySelector<HTMLElement>("main h1");
     if (!h) return;
     if (!h.hasAttribute("tabindex")) h.setAttribute("tabindex", "-1");
-    h.focus();
+    h.focus({ preventScroll: true });
   }, [revealed]);
   if (!markShows(run)) return <>{children}</>;
   return <OverviewProvider run={run} deckId={deckId} deckName={deckName}>{children}</OverviewProvider>;
