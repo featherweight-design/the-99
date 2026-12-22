@@ -20,6 +20,10 @@ Canvas: https://claude.ai/artifact/Cvjpr6vbHjrQ6DGMzqej4g (boards Main, States, 
   ships with the work that opens sign-up. `proposal.diff` still holds the hard-coded version drawn for the board.
 - **J5** Unchanged: where the box sits, the page for a dead link (no box, so no *Join*), and a deck's owner is never named.
 
+Added after R1 (board `Sizes.dc.html`), awaiting Hugh's review:
+- **J6** On a tablet (768 to 1023px) the box is full width, so the field and the press sit side by side, as on the landing.
+- **J7** On the narrowest phones (320px) the top bar's links sit closer, so *Search Scryfall* stays on one line beside *Join*.
+
 With the public landing switched off (`PUBLIC_LANDING_ENABLED`) there is no launch list: the box says a friend is the way
 in and offers *Sign in* alone.
 
@@ -35,4 +39,4 @@ in and offers *Sign in* alone.
 The field, the press, the errors and the answer are the landing's own (`landingCopy.launch`).
 
 ## Files
-`Main.dc.html`, `States.dc.html`, `Pages.dc.html` with `art/`; `art/built-sheet.webp` is the shipped code, photographed.
+`Main.dc.html`, `States.dc.html`, `Pages.dc.html`, `Sizes.dc.html` with `art/`; `art/built-sheet.webp` is the shipped code, photographed.
