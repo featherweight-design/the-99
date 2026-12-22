@@ -328,11 +328,17 @@ export const deckImportCopy = {
     // pairing. Short rather than full because the strip also carries the count
     // and a Cancel, and the full name is 27 characters of a 358px row.
     pairingFor: (short: string, commanderCount: number, noun: SecondNoun) =>
-      `${noun === "doctor" ? "Doctors" : noun === "companion" ? "Companions" : noun === "background" ? "Backgrounds" : "Partners"} for ${short} · ${commanderCount}`,
+      noun === "doctor" ? `Doctors for ${short} · ${commanderCount}`
+      : noun === "companion" ? `Companions for ${short} · ${commanderCount}`
+      : noun === "background" ? `Backgrounds for ${short} · ${commanderCount}`
+      : `Partners for ${short} · ${commanderCount}`,
     pairingCancel: "Cancel",
     // The partner sheet's title. No count: the slot that opened it just gave one.
     pairingSheet: (short: string, noun: SecondNoun) =>
-      `${noun === "doctor" ? "Doctors" : noun === "companion" ? "Companions" : noun === "background" ? "Backgrounds" : "Partners"} for ${short}`,
+      noun === "doctor" ? `Doctors for ${short}`
+      : noun === "companion" ? `Companions for ${short}`
+      : noun === "background" ? `Backgrounds for ${short}`
+      : `Partners for ${short}`,
 
     // ---- The header's second card trigger ----------------------------------
     //
