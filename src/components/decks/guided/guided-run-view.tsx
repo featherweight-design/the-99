@@ -165,11 +165,20 @@ function useElapsed(startedAt: number): number {
   return now - startedAt;
 }
 
-/** When the run reached the step it is on, as this page saw it: a step reached before the page opened counts from the opening. */
-function useReachedAt(at: number): number {
-  const [reached, setReached] = useState(() => ({ at, t: Date.now() }));
-  if (reached.at !== at) setReached({ at, t: Date.now() });
-  return reached.t;
+/**
+ * The share of its segment the step the run is on draws: it creeps toward full over the step's usual time and never gets there
+ * (loading bars never fill). Counted from when this page saw the step begin (a step reached before the page opened counts from
+ * the opening); ticks each second.
+ */
+function useStepCreep(at: number, usualMs: number): number {
+  const [now, setNow] = useState(() => Date.now());
+  const [reached, setReached] = useState(() => ({ at, t: now }));
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  if (reached.at !== at) setReached({ at, t: now });
+  return creep(now - (reached.at === at ? reached.t : now), usualMs);
 }
 
 /**
@@ -186,9 +195,7 @@ function StagedWait({ run, deckName, lost }: { run: GuidedState; deckName: strin
   const s = copy.staged;
   // No step written yet (the run has just begun, or the stage write failed): the first row is the one running.
   const at = run.stage ? GUIDED_STAGES.indexOf(stageRow(run.stage)) : 0;
-  const reachedAt = useReachedAt(at);
-  // The step it is on creeps toward full over its usual time and never gets there (loading bars never fill): it ticks with the clock.
-  const nowShare = creep(Date.now() - reachedAt, STAGE_SECONDS[GUIDED_STAGES[at] ?? "pool"] * 1000);
+  const nowShare = useStepCreep(at, STAGE_SECONDS[GUIDED_STAGES[at] ?? "pool"] * 1000);
   const facts = run.stageFacts ?? {};
   const commander = run.commanderName ?? s.commander;
   const stateOf = (i: number): RowState => (i < at ? "done" : i === at ? "now" : "next");
