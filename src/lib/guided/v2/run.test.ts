@@ -35,6 +35,7 @@ const card = (i: number, over: Partial<DraftPoolCard> = {}): DraftPoolCard => ({
 });
 const usage = { inputTokens: 1000, outputTokens: 500, cacheReadTokens: 0, cacheWriteTokens: 0 };
 const noCombos: CombosOf = async () => [];
+const noFlags = async () => new Map<string, { gameChanger: boolean; fastMana: boolean; extraTurn: boolean }>();
 const readCall: ReadCall = async () => ({ ok: true, usage, value: { themes: [{ label: "Elves", key: null, cardWord: "Elf", target: 20, why: "w" }], notes: ["n"] } });
 const picks = { strategyKey: "elves", bracket: 2 as const, poolMode: "cap" as const, budgetCents: null, kept: [], direction: "go wide" };
 
@@ -152,12 +153,12 @@ describe("beginGuidedV2", () => {
     poolLoad.mockResolvedValue([card(1), card(2)]);
     const draftCall: DraftCall = async () => ({ ok: true, usage, value: { cards: [1, 2].map((n) => ({ n, role: "engine", reason: "r" })), winCons: [], plan: null } });
     const combosOf = vi.fn<CombosOf>(async () => [["o1", "o2"]]);
-    const begun = await beginGuidedV2("u", "d", { ...picks, bracket: 4 }, [], {} as NodeJS.ProcessEnv, { draftCall, readCall, combosOf, models: { draft: "m", critic: null } });
+    const begun = await beginGuidedV2("u", "d", { ...picks, bracket: 4 }, [], {} as NodeJS.ProcessEnv, { draftCall, readCall, combosOf, reachFlags: noFlags, models: { draft: "m", critic: null } });
     if (!begun.ok) throw new Error("not begun");
     const report = await begun.run();
-    // The pool's combos for the draft, the bracket read and the facts' look at the finished deck: nothing is taken out, the
-    // combo reaches High-Power, and Ready says a combo stays.
-    expect(combosOf).toHaveBeenCalledTimes(3);
+    // The pool's combos for the draft, the bracket read, its read of the finished deck and the facts' look: nothing is taken
+    // out, the combo reaches High-Power, and Ready says a combo stays.
+    expect(combosOf).toHaveBeenCalledTimes(4);
     expect(report.checked!.picks.map((p) => p.oracleId)).toEqual(["o1", "o2"]);
     expect(report.reach).toEqual({ target: 4, reached: true, heldBy: null });
     expect((finish.mock.calls[0][1] as { facts: { combos: boolean } }).facts.combos).toBe(true);
@@ -167,7 +168,7 @@ describe("beginGuidedV2", () => {
     const pool = [...[1, 2, 3, 4].map((i) => card(i)), ...[5, 6, 7, 8].map((i) => card(i, { gameChanger: true }))];
     poolLoad.mockResolvedValue(pool);
     const draftCall: DraftCall = async () => ({ ok: true, usage, value: { cards: [1, 2, 3, 4].map((n) => ({ n, role: "engine", reason: "r" })), winCons: [], plan: null } });
-    const begun = await beginGuidedV2("u", "d", { ...picks, bracket: 4 }, [], {} as NodeJS.ProcessEnv, { draftCall, readCall, combosOf: noCombos, models: { draft: "m", critic: null } });
+    const begun = await beginGuidedV2("u", "d", { ...picks, bracket: 4 }, [], {} as NodeJS.ProcessEnv, { draftCall, readCall, combosOf: noCombos, reachFlags: noFlags, models: { draft: "m", critic: null } });
     if (!begun.ok) throw new Error("not begun");
     const report = await begun.run();
     expect(report.reach).toEqual({ target: 4, reached: true, heldBy: null });
@@ -178,9 +179,30 @@ describe("beginGuidedV2", () => {
     // Only cards the player owns, and none of them reaches: the deck stands and the miss is the player's limit.
     finish.mockClear();
     poolLoad.mockResolvedValue([1, 2, 3, 4].map((i) => card(i, { source: "spare", cents: 0 })));
-    const owned = await beginGuidedV2("u", "d", { ...picks, bracket: 4, poolMode: "owned" }, [], {} as NodeJS.ProcessEnv, { draftCall, readCall, combosOf: noCombos, models: { draft: "m", critic: null } });
+    const owned = await beginGuidedV2("u", "d", { ...picks, bracket: 4, poolMode: "owned" }, [], {} as NodeJS.ProcessEnv, { draftCall, readCall, combosOf: noCombos, reachFlags: noFlags, models: { draft: "m", critic: null } });
     if (!owned.ok) throw new Error("not begun");
     expect((await owned.run()).reach).toEqual({ target: 4, reached: false, heldBy: "owned" });
+  });
+
+  it("counts a commander's marks, and never reaches Clash by completing a combo", async () => {
+    const draftCall: DraftCall = async () => ({ ok: true, usage, value: { cards: [1, 2].map((n) => ({ n, role: "engine", reason: "r" })), winCons: [], plan: null } });
+    const run = async (bracket: 3 | 4, combosOf: CombosOf, reachFlags = noFlags) => {
+      finish.mockClear();
+      const begun = await beginGuidedV2("u", "d", { ...picks, bracket }, [], {} as NodeJS.ProcessEnv, { draftCall, readCall, combosOf, reachFlags, models: { draft: "m", critic: null } });
+      if (!begun.ok) throw new Error("not begun");
+      return begun.run();
+    };
+    // Clash: the one game changer in the pool completes a combo with a drafted card, so the route is refused and the miss logged.
+    poolLoad.mockResolvedValue([card(1), card(2), card(3, { gameChanger: true })]);
+    const comboWithGc: CombosOf = async (ids) => (ids.includes("o3") && ids.includes("o1") ? [["o1", "o3"]] : []);
+    const clash = await run(3, comboWithGc);
+    expect(clash.reach).toEqual({ target: 3, reached: false, heldBy: null });
+    expect(clash.checked!.picks.map((p) => p.oracleId)).not.toContain("o3");
+    // A game-changer commander reaches Clash on its own: nothing is added.
+    const gcCommander = async () => new Map([["cmdr", { gameChanger: true, fastMana: false, extraTurn: false }]]);
+    const own = await run(3, noCombos, gcCommander);
+    expect(own.reach).toEqual({ target: 3, reached: true, heldBy: null });
+    expect(own.reachAdded).toBeUndefined();
   });
 
   it("fails the run, billing what came back, when the draft call fails; fails an empty pool with nothing billed", async () => {

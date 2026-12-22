@@ -27,6 +27,12 @@ export function reaches(target: 1 | 2 | 3 | 4 | 5, counts: ReachCounts): boolean
   return target === 3 ? v.violatesB2 : v.violatesB3;
 }
 
+/** Reached and still inside the bracket: a route that reaches Clash by completing a combo has overshot it. */
+export function lands(target: 3 | 4, counts: ReachCounts): boolean {
+  const v = violationsFor({ ...counts, massLandDenial: 0, loops: 0 });
+  return reaches(target, counts) && !(target === 3 ? v.violatesB3 : v.violatesB4);
+}
+
 /** Why a deck that missed its bracket missed it: something the player set, or nothing (code's miss, which the run logs). */
 export type ReachHeldBy = "owned" | "budget" | "words" | null;
 

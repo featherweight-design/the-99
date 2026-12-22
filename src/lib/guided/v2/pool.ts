@@ -92,10 +92,10 @@ export const REACH_SHOWN_MAX = 16;
 
 const shown0 = (c: DraftPoolCard) => c.keep || c.inDeck;
 
-/** A card that takes a deck into the bracket: a game changer at Clash (from Battlecruiser) and High-Power, an extra-turn card at
+/** A card that takes a deck into the bracket: a game changer at Clash (never fast mana, which Clash forbids) and High-Power, an extra-turn card at
  *  High-Power (two of them leave Clash). Combo pieces are shown to the draft as combos (`prompt.ts`). */
-export function reachCard(c: Pick<DraftPoolCard, "gameChanger" | "extraTurn">, bracket: 1 | 2 | 3 | 4 | 5): boolean {
-  if (bracket === 3) return c.gameChanger;
+export function reachCard(c: Pick<DraftPoolCard, "gameChanger" | "fastMana" | "extraTurn">, bracket: 1 | 2 | 3 | 4 | 5): boolean {
+  if (bracket === 3) return c.gameChanger && !c.fastMana;
   if (bracket === 4) return c.gameChanger || c.extraTurn === true;
   return false;
 }

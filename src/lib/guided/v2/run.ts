@@ -23,9 +23,9 @@ import { commanderReadSchema, readShortfalls, type CommanderRead, type Commander
 import { buildCriticPrompt, criticNumbering, criticReplySchema, takeCritic, type CriticReply } from "./critic";
 import { planManaBase, type Basic } from "./mana";
 import type { DraftPoolCard } from "./pool";
-import { loadDraftPool } from "./pool-load";
+import { loadDraftPool, loadReachFlags } from "./pool-load";
 import { buildDraftPrompt, draftReplySchema, type DraftReply } from "./prompt";
-import { reachCounts, reaches, reachRoutes, type ReachFacts, type ReachHeldBy, type ReachRoute } from "./reach";
+import { lands, reachCounts, reaches, reachRoutes, type ReachFacts, type ReachHeldBy, type ReachRoute } from "./reach";
 import { checkDraft, type DraftChecked } from "./validate";
 import { draftFacts, RUN_THEMES_MAX, runThemes } from "./facts";
 import { cachedCommanderRead, type ReadCacheDeps } from "./read-cache";
@@ -142,10 +142,11 @@ export const REACH_ROUTES_TRIED = 4;
 
 /**
  * The checked deck as a ranked reply with a route's cards at its head: ranked first, they make the cut and are paid for before
- * the rest, so the lowest-ranked unprotected cards make room. Each takes its first role from the pool, and no sentence.
+ * the rest, so the lowest-ranked unprotected cards make room; no spares, so a freed slot cannot bring back a card the critic took
+ * out or an unchecked combo piece. Each takes its first role from the pool, and no sentence.
  */
-export function withReach(checked: DraftChecked, draft: DraftReply, pool: readonly DraftPoolCard[], add: readonly string[]): DraftReply {
-  const ranked = rankedReply(checked, draft, pool);
+export function withReach(checked: DraftChecked, draft: DraftReply, pool: readonly DraftPoolCard[], add: readonly string[], removed: ReadonlySet<string> = new Set()): DraftReply {
+  const ranked = rankedReply(checked, draft, pool, { removed, spares: false });
   const indexOf = new Map(pool.map((p, i) => [p.oracleId, i + 1]));
   const head = add.flatMap((id) => {
     const n = indexOf.get(id);
@@ -240,6 +241,8 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
   criticCall?: CriticCall;
   readCall?: ReadCall;
   combosOf?: CombosOf;
+  /** The bracket marks of cards outside the pool; `loadReachFlags` when absent. */
+  reachFlags?: (ids: readonly string[]) => Promise<Map<string, { gameChanger: boolean; fastMana: boolean; extraTurn: boolean }>>;
   now?: () => Date;
   /** The read's cache; the eval passes none of its own and reads through the same table. */
   readCache?: ReadCacheDeps;
@@ -397,26 +400,32 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
         }
       }
       // The bracket is a target as well as a ceiling (Hugh, 2026-12-22: "if I pick Bracket 4, I expect bracket 4"), read by the
-      // analysis's arithmetic (`reach.ts`). Short of it, code takes the first route the pool and the budget allow; what still
-      // misses is the player's own limit (only their cards, the budget, their words), which Ready says, or code's miss, logged.
+      // analysis's arithmetic (`reach.ts`) over the commanders and the picks. Short of it, code takes the first route the pool and
+      // the budget allow that stays inside the bracket (a Clash game changer completing a combo would overshoot); what still misses
+      // is the player's own limit (only their cards, the budget, their words), stored for Ready, or code's miss, logged.
       let reach: ReachFacts | null = null;
+      const reachFlags = (ids: readonly string[]) => (deps.reachFlags ?? loadReachFlags)(ids);
+      let flagsOf = new Map<string, { gameChanger: boolean; fastMana: boolean; extraTurn: boolean }>();
+      const countsOf = async (ids: readonly string[]) => reachCounts(
+        [...deck.commanderIds, ...ids].flatMap((id) => byPoolId.get(id) ?? flagsOf.get(id) ?? []),
+        (await combosOf(ids, deck.commanderIds)).length,
+      );
       if (picks.bracket === 3 || picks.bracket === 4) {
         const target = picks.bracket;
         try {
-          const countsOf = async (c: DraftChecked) => reachCounts(
-            c.picks.flatMap((p) => byPoolId.get(p.oracleId) ?? []),
-            target === 4 ? (await combosOf(c.picks.map((p) => p.oracleId), deck.commanderIds)).length : 0,
-          );
-          let counts = await countsOf(checked);
+          flagsOf = await reachFlags(deck.commanderIds);
+          let counts = await countsOf(checked.picks.map((p) => p.oracleId));
           let routesTried = 0;
           if (!reaches(target, counts)) {
-            const held = new Set(checked.picks.map((p) => p.oracleId));
+            const held = new Set([...checked.picks.map((p) => p.oracleId), ...deck.commanderIds]);
             const spare = pool.filter((c) => !c.land && !held.has(c.oracleId) && !banned.has(c.oracleId));
+            // As in the combo rounds: a slot the route frees stays empty (the free top-up fills it), never a card the critic took out.
+            const removed = new Set([...preCritic].filter((id) => !checked.picks.some((p) => p.oracleId === id)));
             for (const route of reachRoutes({ target, counts, spare, poolCombos, held }).slice(0, REACH_ROUTES_TRIED)) {
               routesTried++;
-              const next = checkDraft(withReach(checked, draftOut.value, pool, route.add), pool, { ...checkOpts, banned });
-              const nextCounts = await countsOf(next);
-              if (reaches(target, nextCounts)) {
+              const next = checkDraft(withReach(checked, draftOut.value, pool, route.add, removed), pool, { ...checkOpts, banned });
+              const nextCounts = await countsOf(next.picks.map((p) => p.oracleId));
+              if (lands(target, nextCounts)) {
                 checked = next;
                 counts = nextCounts;
                 report.reachAdded = route;
@@ -489,6 +498,19 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       let combos = false;
       if (picks.bracket >= 4) {
         try { combos = (await combosOf(draft.map((d) => d.oracleId), deck.commanderIds)).length > 0; } catch { combos = false; }
+      }
+      // The finished deck is read once more, the mana base's lands and the free top-up included, so the stored reach is the deck's.
+      if (reach && manaBuilt) {
+        try {
+          const ids = draft.map((d) => d.oracleId);
+          const outside = ids.filter((id) => !byPoolId.has(id) && !flagsOf.has(id));
+          if (outside.length) flagsOf = new Map([...flagsOf, ...(await reachFlags(outside))]);
+          const reached = reaches(reach.target, await countsOf(ids));
+          reach = { ...reach, reached, heldBy: reached ? null : reach.heldBy };
+          report.reach = reach;
+        } catch (err) {
+          console.warn("guided v2 final bracket read failed; the earlier read stands", err);
+        }
       }
       const basicIds = new Set(mana.rows.filter((r) => basicNames.has(r.oracleId)).map((r) => r.oracleId));
       const facts = !manaBuilt ? null : draftFacts({ checked, draft, pool, basicIds, read, bracket: picks.bracket, chips, criticSwaps: report.applied.length, combos, reach });
