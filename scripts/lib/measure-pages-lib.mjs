@@ -21,14 +21,17 @@ export const PAGES = [
   ["Commanders: Help me choose", "/commanders/choose"],
   ["Commanders: Hidden", "/commanders/hidden"],
   ["Friends", "/friends"],
+  ["Friends: Requests", "/friends/requests"],
   ["Play", "/play"],
   ["Credits", "/credits"],
   ["Settings", "/settings"],
   ["What's new", "/announcements"],
   ["About", "/about"],
+  ["About: Brackets and rules", "/about/rules"],
+  ["Lore", "/lore"],
   ["Report a problem", "/report"],
-  ["Public card page", "/card/sol-ring"],
-  ["Public commander page", "/commander/atraxa-praetors-voice"],
+  ["Public card page", "/card/sol-ring-6ad8011d3471"],
+  ["Public commander page", "/commander/atraxa-praetors-voice-7e6b9b59cd68"],
 ];
 
 /** Pages whose address only a list can give: the first `take` addresses on `from` matching `like`, sorted so a run opens what the last one did. */

@@ -1,6 +1,6 @@
 name: Measure decks
 
-# Times production (or staging) as the timing account: every page and the presses between them (`scripts/measure-pages.mjs`),
+# Times production (or staging) as the timing account: its pages and the presses between them (`scripts/measure-pages.mjs`),
 # or every one of its decks (`scripts/measure-decks.mjs`). docs/agents/measure.md, "Timing production". Dispatch only, from main: the app hands its sign-in to this
 # file on main and to nothing else (`src/lib/measure/github-token.ts`), so there is no secret here. The log is public and
 # numbers the decks, never naming one.

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { parsePublicSlug } from "../../src/lib/public/slug";
 import { LINKED, PAGES, PRESSES, table } from "./measure-pages-lib.mjs";
 
 describe("measure-pages", () => {
@@ -19,6 +20,12 @@ describe("measure-pages", () => {
     const like = new RegExp(LINKED.find((l) => l.label === "Commander")!.like);
     expect(like.test("/commanders/atraxa-praetors-voice")).toBe(true);
     expect(["/commanders/discover", "/commanders/choose", "/commanders/hidden"].some((p) => like.test(p))).toBe(false);
+  });
+
+  it("gives the two public pages addresses the app can read", () => {
+    const slugs = PAGES.filter(([, path]) => /^\/(card|commander)\//.test(path)).map(([, path]) => path.split("/")[2]);
+    expect(slugs).toHaveLength(2);
+    expect(slugs.every((s) => parsePublicSlug(s) !== null)).toBe(true);
   });
 
   it("names every page once, and presses only patterns it knows", () => {
