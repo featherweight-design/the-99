@@ -46,6 +46,9 @@ describe("buildDraftPrompt bracket", () => {
     expect(high).toContain("- 1 + 3");
     expect(high).toContain("- the commander + 2");
     expect(buildDraftPrompt(input({ bracket: 3, pool, combos: [["a", "c"]] })).user).not.toContain("COMBOS");
+    // Partners are told apart by name.
+    const partners = [{ oracleId: "k", name: "Kratos", manaCost: null, typeLine: "Legendary Creature", oracleText: null }, { oracleId: "at", name: "Atreus", manaCost: null, typeLine: "Legendary Creature", oracleText: null }];
+    expect(buildDraftPrompt(input({ bracket: 4, pool, commanders: partners, combos: [["at", "a"]] })).user).toContain("- Atreus + 1");
   });
 });
 

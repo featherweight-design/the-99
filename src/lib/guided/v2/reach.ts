@@ -33,8 +33,9 @@ export function lands(target: 3 | 4, counts: ReachCounts): boolean {
   return reaches(target, counts) && !(target === 3 ? v.violatesB3 : v.violatesB4);
 }
 
-/** Why a deck that missed its bracket missed it: something the player set, or nothing (code's miss, which the run logs). */
-export type ReachHeldBy = "owned" | "budget" | "words" | null;
+/** Why a deck that missed its bracket missed it: something the player set (only their cards, Buy some's per-card cap, the budget,
+ *  their words), or nothing (code's miss, which the run logs). */
+export type ReachHeldBy = "owned" | "cap" | "budget" | "words" | null;
 
 export type ReachFacts = { target: 1 | 2 | 3 | 4 | 5; reached: boolean; heldBy: ReachHeldBy };
 
@@ -43,7 +44,7 @@ export type ReachRoute = { kind: "gameChangers" | "fastMana" | "extraTurns" | "c
 
 /**
  * The routes code can still take when the draft and the critic left the deck short, fewest cards first, then the best-ranked.
- * Only cards the deck does not hold and the player can have (in the pool, inside the budget that is left). Fast mana is the last
+ * Only cards the deck does not hold and the pool offers; the run leaves out a route the budget cannot pay for. Fast mana is the last
  * resort: one card reaches High-Power, but it changes how every deck plays, so it is taken only when nothing on the plan reaches.
  */
 export function reachRoutes(input: {

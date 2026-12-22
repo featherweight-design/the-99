@@ -203,6 +203,12 @@ describe("beginGuidedV2", () => {
     const own = await run(3, noCombos, gcCommander);
     expect(own.reach).toEqual({ target: 3, reached: true, heldBy: null });
     expect(own.reachAdded).toBeUndefined();
+    // A budget that cannot pay for any route: the miss is the budget's.
+    poolLoad.mockResolvedValue([card(1), card(2), ...[3, 4, 5, 6].map((i) => card(i, { gameChanger: true, cents: 9000 }))]);
+    finish.mockClear();
+    const tight = await beginGuidedV2("u", "d", { ...picks, bracket: 4, poolMode: "budget", budgetCents: 5000 }, [], {} as NodeJS.ProcessEnv, { draftCall, readCall, combosOf: noCombos, reachFlags: noFlags, models: { draft: "m", critic: null } });
+    if (!tight.ok) throw new Error("not begun");
+    expect((await tight.run()).reach).toEqual({ target: 4, reached: false, heldBy: "budget" });
   });
 
   it("fails the run, billing what came back, when the draft call fails; fails an empty pool with nothing billed", async () => {

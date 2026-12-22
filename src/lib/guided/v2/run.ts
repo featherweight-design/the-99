@@ -415,14 +415,23 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
         try {
           flagsOf = await reachFlags(deck.commanderIds);
           let counts = await countsOf(checked.picks.map((p) => p.oracleId));
-          let routesTried = 0;
+          // Whether a route failed on something the player set (the budget left it out) rather than on code's own rules.
+          let budgetRefused = false;
+          let overshot = false;
           if (!reaches(target, counts)) {
             const held = new Set([...checked.picks.map((p) => p.oracleId), ...deck.commanderIds]);
             const spare = pool.filter((c) => !c.land && !held.has(c.oracleId) && !banned.has(c.oracleId));
             // As in the combo rounds: a slot the route frees stays empty (the free top-up fills it), never a card the critic took out.
             const removed = new Set([...preCritic].filter((id) => !checked.picks.some((p) => p.oracleId === id)));
-            for (const route of reachRoutes({ target, counts, spare, poolCombos, held }).slice(0, REACH_ROUTES_TRIED)) {
-              routesTried++;
+            // A route the budget cannot pay for, even with the slots it frees, is not tried: it would only spend a try.
+            const room = budgetCents === null ? Infinity : budgetCents - checked.spentCents;
+            const freed = checked.picks.filter((p) => !p.land && !p.protected).map((p) => p.cents).reverse();
+            const centsOf = new Map(pool.map((c) => [c.oracleId, c.cents]));
+            const affordable = (r: ReachRoute) =>
+              r.add.reduce((n, id) => n + (centsOf.get(id) ?? 0), 0) <= room + freed.slice(0, r.add.length).reduce((n, c) => n + c, 0);
+            const routes = reachRoutes({ target, counts, spare, poolCombos, held });
+            budgetRefused = routes.some((r) => !affordable(r));
+            for (const route of routes.filter(affordable).slice(0, REACH_ROUTES_TRIED)) {
               const next = checkDraft(withReach(checked, draftOut.value, pool, route.add, removed), pool, { ...checkOpts, banned });
               const nextCounts = await countsOf(next.picks.map((p) => p.oracleId));
               if (lands(target, nextCounts)) {
@@ -431,12 +440,19 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
                 report.reachAdded = route;
                 break;
               }
+              if (reaches(target, nextCounts)) overshot = true;
+              else if (budgetCents !== null) budgetRefused = true;
             }
+            // A critic swap whose card a route pushed out is no longer the deck's.
+            const names = new Set(checked.picks.map((p) => p.name));
+            report.applied = report.applied.filter((a) => names.has(a.in));
           }
           const reached = reaches(target, counts);
-          const heldBy: ReachHeldBy = reached ? null
+          // Only a limit the player set explains a miss; a route refused for overshooting is code's own (logged below).
+          const heldBy: ReachHeldBy = reached || overshot ? null
             : picks.poolMode === "owned" ? "owned"
-            : routesTried > 0 && picks.poolMode === "budget" ? "budget"
+            : picks.poolMode === "cap" ? "cap"
+            : budgetRefused ? "budget"
             : chips.some((c) => c.hard) ? "words"
             : null;
           if (!reached && heldBy === null) console.warn("guided v2 missed its bracket with no limit of the player's", { target, counts });
@@ -505,7 +521,10 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
           const ids = draft.map((d) => d.oracleId);
           const outside = ids.filter((id) => !byPoolId.has(id) && !flagsOf.has(id));
           if (outside.length) flagsOf = new Map([...flagsOf, ...(await reachFlags(outside))]);
-          const reached = reaches(reach.target, await countsOf(ids));
+          // Inside the bracket as well as up to it: a land or a top-up card that takes the deck past the target is not a reach.
+          const final = await countsOf(ids);
+          const reached = (reach.target === 3 || reach.target === 4) ? lands(reach.target, final) : true;
+          if (reaches(reach.target, final) && !reached) console.warn("guided v2 code's own adds took the deck past its bracket", { target: reach.target, final });
           reach = { ...reach, reached, heldBy: reached ? null : reach.heldBy };
           report.reach = reach;
         } catch (err) {

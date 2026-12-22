@@ -17,7 +17,7 @@ import type { DraftPoolCard } from "./pool";
  */
 
 export type DraftInput = {
-  commanders: readonly { name: string; manaCost: string | null; typeLine: string; oracleText: string | null }[];
+  commanders: readonly { oracleId?: string; name: string; manaCost: string | null; typeLine: string; oracleText: string | null }[];
   strategy: { label: string; blurb: string };
   /** What the commander's own text asks for (`commander-read.ts`); null when the read failed. */
   read: CommanderRead | null;
@@ -140,8 +140,10 @@ function combosBlock(i: DraftInput): string {
   if (i.bracket !== 4 || !i.combos?.length) return "";
   const numberOf = new Map(i.pool.map((c, n) => [c.oracleId, n + 1]));
   const lines = i.combos.slice(0, COMBOS_SHOWN_MAX).flatMap((combo) => {
-    const parts = combo.map((id) => (numberOf.has(id) ? String(numberOf.get(id)) : "the commander"));
-    return parts.every((p) => p === "the commander") ? [] : [`- ${parts.join(" + ")}`];
+    // A piece outside the pool is a commander, named (partners need telling apart).
+    const commanderOf = (id: string) => i.commanders.find((c) => c.oracleId === id)?.name ?? "the commander";
+    if (combo.every((id) => !numberOf.has(id))) return [];
+    return [`- ${combo.map((id) => (numberOf.has(id) ? String(numberOf.get(id)) : commanderOf(id))).join(" + ")}`];
   });
   return lines.length ? `\n\nCOMBOS the pool can build (pool numbers; each is a two-card combo that wins or loops)\n${lines.join("\n")}` : "";
 }
