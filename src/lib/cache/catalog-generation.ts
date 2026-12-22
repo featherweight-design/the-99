@@ -21,6 +21,7 @@ import { cache } from "react";
 
 import { db } from "../../db";
 import { catalogRefreshes, CATALOG_ROW_ID } from "../../db/schema";
+import { databaseKey } from "./database-key";
 
 /** Used when the stamp cannot be read, and when no ingest has ever run. */
 const UNSTAMPED = "0";
@@ -93,7 +94,8 @@ export const catalogGeneration: () => Promise<string> = cache(async (): Promise<
   try {
     cached ??= unstable_cache(
       readCatalogGeneration,
-      ["catalog-generation"],
+      // The database too: staging and production share one data cache (`database-key.ts`), and each has its own catalog.
+      ["catalog-generation", databaseKey()],
       // No tag: nothing invalidates this on purpose. The window IS the invalidation story,
       // and a tag would need the same fan-out over readers this design exists to avoid.
       { revalidate: 60 },

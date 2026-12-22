@@ -1,6 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { after } from "next/server";
+import { databaseKey } from "../cache/database-key";
 import { isOverrideName } from "./registry";
 import { resolveEnv, type OverrideRow, type SwitchSnapshot } from "./resolve";
 
@@ -115,19 +116,6 @@ let shared: (() => Promise<SnapshotRows>) | null = null;
 /** Set by a write on this instance: its next refresh reads Neon, not the entry the write is retiring. */
 let wroteHere = false;
 let warnedNoCache = false;
-
-/**
- * The database's host, in the entry's key: two environments that share a data-cache namespace (previews, a branch
- * swap) never read each other's switches. The host only, never the credentials.
- */
-function databaseKey(): string {
-  try {
-    return new URL(process.env.DATABASE_URL ?? "").host;
-  } catch {
-    // not a fallback: an unparsable URL fails the read itself; the key only needs to be stable.
-    return "unknown";
-  }
-}
 
 /**
  * The memo's refresh: the shared entry, filled from Neon on a miss. Where Next has no data cache to give (outside a

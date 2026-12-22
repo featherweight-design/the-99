@@ -78,7 +78,7 @@ describe("cacheForUser", () => {
 
   it("files an entry under the catalog it was built from", async () => {
     expect(await keyFor("u1", ["sets-index"])).toEqual([
-      "user-lists", "u1", "dpl_a", "111", "sets-index",
+      "user-lists", "u1", "dpl_a", "111", "sets-index", "localhost",
     ]);
   });
 

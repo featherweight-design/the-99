@@ -23,11 +23,14 @@
  *
  * So is the DEPLOYMENT (`deployment.ts`): a build that changes what a payload says for
  * unchanged rows must not serve the previous build's entries, and the tag cannot see a deploy.
+ *
+ * And the DATABASE (`database-key.ts`): staging and production share one data cache.
  */
 
 import { unstable_cache, updateTag } from "next/cache";
 
 import { catalogGeneration } from "./catalog-generation";
+import { databaseKey } from "./database-key";
 import { DEPLOYMENT_ID } from "./deployment";
 
 const CEILING_SECONDS = 60 * 60;
@@ -99,7 +102,7 @@ export async function cacheForUser<T>(
       }
     : load;
   try {
-    return await unstable_cache(run, ["user-lists", userId, DEPLOYMENT_ID, catalog, ...key], {
+    return await unstable_cache(run, ["user-lists", userId, DEPLOYMENT_ID, catalog, ...key, databaseKey()], {
       tags: [tagFor(userId)],
       revalidate: opts.ceilingSeconds ?? CEILING_SECONDS,
     })();

@@ -44,6 +44,13 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
     sat still while writes landed says nothing about them, and a new deployment starts every
     reader on a fresh miss (the deployment is in the key).
 
+- **Every `unstable_cache` key names the database** (`databaseKey()`, `src/lib/cache/database-key.ts`, 2026-12-21).
+  On Pro every project in the team shares one data cache, split only by `VERCEL_ENV`
+  (<https://vercel.com/docs/runtime-cache/data-cache#storage-scope-by-plan>), and staging deploys as `production`. The
+  catalog and index generations named neither the database nor the deployment, so staging and production could answer
+  each other's. The shared wrappers (`cacheForUser`, `cachedWhen`, `servePreview`) add it; a new direct
+  `unstable_cache` over a database read must too. The admin's cost entry reads no database and does not.
+
 ## From AGENTS.md (moved 2026-10-28)
 
 The rule-form bullets `AGENTS.md` carried for this area until 2026-10-28, verbatim. Where they and the text above differ in wording, both are current.
