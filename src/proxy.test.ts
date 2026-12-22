@@ -281,6 +281,19 @@ describe("the Resend webhook", () => {
   });
 });
 
+describe("the timing job's sign-in", () => {
+  // The job has no session; its route verifies GitHub's identity token.
+  it("is public at its exact path alone", async () => {
+    for (const path of ["/api/measure/session", "/api/measure/session/"]) {
+      protect.mockClear();
+      await proxy(auth, request(path));
+      expect(protect).not.toHaveBeenCalled();
+    }
+    await proxy(auth, request("/api/measure/session-other"));
+    expect(protect).toHaveBeenCalled();
+  });
+});
+
 describe("the CSP report endpoint", () => {
   // A browser sends a report with no session, so it must not be session-protected.
   it("is public at its exact path, with or without the trailing slash", async () => {

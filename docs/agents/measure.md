@@ -137,3 +137,13 @@ The rule-form bullets `AGENTS.md` carried for this area until 2026-10-28, verbat
 - `pnpm measure:load` times pages and the card-details press in a real browser at 1300x900 and 390x844: the before/after tool every performance PR puts in its body. Point it at `next start`, never `next dev`, on a scratch Neon branch holding a `pull:staging` copy whose URL the worktree's `.env` `DATABASE_URL` names; it refuses production and staging for its one write, by `neon.branch_id`. Presses are timed IN THE PAGE (`scripts/lib/press-probe.mjs`), never by a Playwright wait. Options (`MEASURE_PROFILE`, `MEASURE_ROUTES`, `MEASURE_DB_URL`, `MEASURE_DEPLOYED=1` for staging.the-99.dev only) are in the background file.
 - **Loading the deck page's Tuning tools on demand was tried and reverted** (#1639, 2026-10-13). Do not retry without reading the tables at https://github.com/HartiganHM/the-99/pull/1639#issuecomment-6143963075. #1633's cut stands, with its guard `scripts/lib/client-graph.test.mts`.
 - `scripts/measure-gap-line.mts` measures the commander row's gap line against a real database (read-only; `MEASURE_USER_ID` picks the account, default the busiest). The frequency is a property of the reader's played set, so measure the right account. It must import and call shipped rules (`byNovelty`), never restate them, and its figures include brews.
+
+## Decks on production (2026-12-22)
+
+Hugh: measure many decks rather than one, on production, without asking him to open them. This replaces the older ruling that production is off for timing runs, for this job alone; `measure:load` still refuses production.
+
+- **Run it**: dispatch the `Measure decks` workflow (`base`, `rounds`) and read its log. Each deck of the timing account is opened `rounds` times at 1300 wide. `list` is when the first card row is drawn; `full` is when the server has sent the whole page. The first load of the run is kept apart, because it pays for a server that was asleep.
+- **Which read was slow**: with `PERF_TIMING=1` on the project, each load's request id finds its `[perf]` line in Vercel's runtime logs. The line holds the route pattern and milliseconds, never a player or a deck.
+- **The timing account** is nobody's (`src/lib/measure/account.ts`): copies of Hugh's decks and collection as of 2026-12-22, no credits, no welcome. `POST /api/measure/session` hands a ticket for that account alone, to a token GitHub signed for that workflow file on main. There is no secret to keep. Delete the account in Clerk and the purge takes its rows; the next run makes an empty one.
+- **The runner is not a phone in Denver**: compare runs with each other, never with a person's stopwatch.
+- The repository is public, so the log numbers the decks and names nothing.

@@ -1,0 +1,61 @@
+name: Measure decks
+
+# Times every deck of the timing account on production (or staging): when the card list draws, and when the whole page has
+# arrived (`scripts/measure-decks.mjs`, docs/agents/measure.md). Dispatch only, from main: the app hands its sign-in to this
+# file on main and to nothing else (`src/lib/measure/github-token.ts`), so there is no secret here. The log is public and
+# numbers the decks, never naming one.
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: 'Origin to time'
+        type: choice
+        options: ['https://the-99.dev', 'https://staging.the-99.dev']
+        default: 'https://the-99.dev'
+      rounds:
+        description: 'Times each deck is opened (1 to 9)'
+        required: false
+        default: '4'
+
+permissions:
+  contents: read
+  # The identity token the app checks.
+  id-token: write
+
+concurrency:
+  group: measure-decks
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      # Only Playwright is needed, as in synthetic-probe.yml.
+      - name: Install Playwright
+        id: pw
+        run: |
+          version=$(node -p "require('./package.json').devDependencies.playwright.replace(/^[^0-9]*/, '')")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts "playwright@$version"
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Time the decks
+        env:
+          MEASURE_BASE: ${{ inputs.base }}
+          MEASURE_ROUNDS: ${{ inputs.rounds }}
+        run: node scripts/measure-decks.mjs
