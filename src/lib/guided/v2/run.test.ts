@@ -35,7 +35,7 @@ const card = (i: number, over: Partial<DraftPoolCard> = {}): DraftPoolCard => ({
 });
 const usage = { inputTokens: 1000, outputTokens: 500, cacheReadTokens: 0, cacheWriteTokens: 0 };
 const noCombos: CombosOf = async () => [];
-const noFlags = async () => new Map<string, { gameChanger: boolean; fastMana: boolean; extraTurn: boolean }>();
+const noFlags = async () => new Map<string, { name: string; gameChanger: boolean; fastMana: boolean; extraTurn: boolean }>();
 const readCall: ReadCall = async () => ({ ok: true, usage, value: { themes: [{ label: "Elves", key: null, cardWord: "Elf", target: 20, why: "w" }], notes: ["n"] } });
 const picks = { strategyKey: "elves", bracket: 2 as const, poolMode: "cap" as const, budgetCents: null, kept: [], direction: "go wide" };
 
@@ -156,9 +156,9 @@ describe("beginGuidedV2", () => {
     const begun = await beginGuidedV2("u", "d", { ...picks, bracket: 4 }, [], {} as NodeJS.ProcessEnv, { draftCall, readCall, combosOf, reachFlags: noFlags, models: { draft: "m", critic: null } });
     if (!begun.ok) throw new Error("not begun");
     const report = await begun.run();
-    // The pool's combos for the draft, the bracket read, its read of the finished deck (count, then names) and the facts' look:
-    // nothing is taken out, the combo reaches High-Power, and Ready says a combo stays.
-    expect(combosOf).toHaveBeenCalledTimes(5);
+    // The pool's combos for the draft, the bracket read, its read of the finished deck and the facts' look: nothing is taken
+    // out, the combo reaches High-Power, and Ready says a combo stays.
+    expect(combosOf).toHaveBeenCalledTimes(4);
     expect(report.checked!.picks.map((p) => p.oracleId)).toEqual(["o1", "o2"]);
     expect(report.reach).toMatchObject({ target: 4, reached: true, heldBy: null, by: ["combo"], combos: [["Card 1", "Card 2"]] });
     expect((finish.mock.calls[0][1] as { facts: { combos: boolean } }).facts.combos).toBe(true);
@@ -200,7 +200,7 @@ describe("beginGuidedV2", () => {
     expect(clash.reach).toMatchObject({ target: 3, reached: false, heldBy: null });
     expect(clash.checked!.picks.map((p) => p.oracleId)).not.toContain("o3");
     // A game-changer commander reaches Clash on its own: nothing is added.
-    const gcCommander = async () => new Map([["cmdr", { gameChanger: true, fastMana: false, extraTurn: false }]]);
+    const gcCommander = async () => new Map([["cmdr", { name: "Cmdr", gameChanger: true, fastMana: false, extraTurn: false }]]);
     const own = await run(3, noCombos, gcCommander);
     expect(own.reach).toMatchObject({ target: 3, reached: true, heldBy: null });
     expect(own.reachAdded).toBeUndefined();

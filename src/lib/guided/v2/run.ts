@@ -23,7 +23,7 @@ import { commanderReadSchema, readShortfalls, type CommanderRead, type Commander
 import { buildCriticPrompt, criticNumbering, criticReplySchema, takeCritic, type CriticReply } from "./critic";
 import { planManaBase, type Basic } from "./mana";
 import type { DraftPoolCard } from "./pool";
-import { loadDraftPool, loadReachFlags } from "./pool-load";
+import { loadDraftPool, loadReachFlags, type ReachFlags } from "./pool-load";
 import { buildDraftPrompt, draftReplySchema, type DraftReply } from "./prompt";
 import { lands, reachBy, reachCounts, reaches, reachRoutes, type ReachFacts, type ReachHeldBy, type ReachRoute } from "./reach";
 import { checkDraft, type DraftChecked } from "./validate";
@@ -242,7 +242,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
   readCall?: ReadCall;
   combosOf?: CombosOf;
   /** The bracket marks of cards outside the pool; `loadReachFlags` when absent. */
-  reachFlags?: (ids: readonly string[]) => Promise<Map<string, { gameChanger: boolean; fastMana: boolean; extraTurn: boolean }>>;
+  reachFlags?: (ids: readonly string[]) => Promise<Map<string, ReachFlags>>;
   now?: () => Date;
   /** The read's cache; the eval passes none of its own and reads through the same table. */
   readCache?: ReadCacheDeps;
@@ -405,11 +405,13 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       // is the player's own limit (only their cards, the budget, their words), stored for Ready, or code's miss, logged.
       let reach: ReachFacts | null = null;
       const reachFlags = (ids: readonly string[]) => (deps.reachFlags ?? loadReachFlags)(ids);
-      let flagsOf = new Map<string, { gameChanger: boolean; fastMana: boolean; extraTurn: boolean }>();
-      const countsOf = async (ids: readonly string[]) => reachCounts(
-        [...deck.commanderIds, ...ids].flatMap((id) => byPoolId.get(id) ?? flagsOf.get(id) ?? []),
-        (await combosOf(ids, deck.commanderIds)).length,
-      );
+      let flagsOf = new Map<string, ReachFlags>();
+      // The deck's last combo read, kept so the names Ready shows come from the same read as the count.
+      let lastCombos: (readonly string[])[] = [];
+      const countsOf = async (ids: readonly string[]) => {
+        lastCombos = await combosOf(ids, deck.commanderIds);
+        return reachCounts([...deck.commanderIds, ...ids].flatMap((id) => byPoolId.get(id) ?? flagsOf.get(id) ?? []), lastCombos.length);
+      };
       if (picks.bracket === 3 || picks.bracket === 4) {
         const target = picks.bracket;
         try {
@@ -527,8 +529,11 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
           const reached = lands(target, final);
           if (reaches(target, final) && !reached) console.warn("guided v2 code's own adds took the deck past its bracket", { target, final });
           // What Ready says took it there: the routes, the extra-turn count, and the combos by name.
-          const nameOf = new Map([...pool.map((c) => [c.oracleId, c.name] as const), ...commanders.map((c) => [c.oracleId, c.name] as const)]);
-          const combos = final.combos === 0 ? [] : (await combosOf(ids, deck.commanderIds)).map((c) => c.map((id) => nameOf.get(id) ?? "")).filter((c) => c.every((n) => n !== ""));
+          const nameOf = new Map([
+            ...pool.map((c) => [c.oracleId, c.name] as const), ...commanders.map((c) => [c.oracleId, c.name] as const),
+            ...[...flagsOf].map(([id, f]) => [id, f.name] as const),
+          ]);
+          const combos = lastCombos.map((c) => c.map((id) => nameOf.get(id) ?? "a card"));
           reach = { ...reach, reached, heldBy: reached ? null : reach.heldBy, by: reachBy(target, final), extraTurns: final.extraTurns, combos };
           report.reach = reach;
         } catch (err) {
