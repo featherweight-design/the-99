@@ -36,13 +36,13 @@ export const LANDS_MAX = 40;
 export const LANDS_LEAN = 2;
 /** Cards left out of the land count, at most: those drafted as "reveal", then an uncast commander's big cards, together. */
 export const REVEAL_UNCOUNTED_MAX = 8;
-/** With an `uncast` commander, nonland cards of this mana value or more count as revealed, not cast, for the land count (within `REVEAL_UNCOUNTED_MAX`, so the land count cannot collapse). */
+/** With an `uncast` commander, nonland cards of this mana value or more count as revealed, not cast: each leaves the curve and takes a land's slot (at most `REVEAL_UNCOUNTED_MAX` of them, never below `LANDS_MIN`). */
 export const UNCAST_MV_MIN = 7;
 /**
  * A card a commander puts into play for free (the read's `freeKinds`) weighs at most this for the land count: a mid-curve card,
  * since the deck mostly pays for the commander, not the card, and casts one now and then. Above 3, so a free card never turns into cheap
- * ramp (Kaalia, 2026-12-21: 40 lands at an average mana value of 4.4,
- * about 36 with this).
+ * ramp (Kaalia, 2026-12-21: 40 lands at an average mana value of 4.4
+ * by the earlier fit, 39 by today's, about 36 with this).
  */
 export const FREE_MV = 3.5;
 
@@ -79,7 +79,7 @@ export function checkDraft(reply: DraftReply, pool: readonly DraftPoolCard[], op
   chips: readonly WordsChip[];
   /** Cards taken out to break a two-card combo below bracket 4 (`run.ts`); a Keep card is never taken out. */
   banned?: ReadonlySet<string>;
-  /** The commander read says the commander gets value from cards it never casts: its most expensive cards leave the land count too. */
+  /** The commander read says the commander gets value from cards it never casts: its most expensive cards leave the curve and take a land's slot each. */
   uncast?: boolean;
   /** The read's `freeKinds`: cards of those kinds weigh `FREE_MV` at most for the land count. */
   freeKinds?: readonly string[];
@@ -140,9 +140,15 @@ export function checkDraft(reply: DraftReply, pool: readonly DraftPoolCard[], op
   // player's Yuriko deck: 26 lands beside 7 revealed cards, where its cast curve alone would run 35). Only those code picked by
   // mana value: a card the draft tags "reveal" may still be put into play, and the commander is cast all the same.
   const slotIds = new Set(uncastPicks.map((p) => p.oracleId).filter((id) => revealIds.has(id)));
-  const landsFor = (list: readonly DraftPick[]) => Math.max(LANDS_MIN, landCountFor(facts(list), leanOf) - slotIds.size);
-  let lands = landsFor(nonland.slice(0, opts.body - 36));
-  lands = landsFor(nonland.slice(0, opts.body - lands));
+  const landsFor = (list: readonly DraftPick[]) => {
+    const cast = landCountFor(facts(list), leanOf);
+    return { cast, lands: Math.max(LANDS_MIN, cast - list.filter((p) => slotIds.has(p.oracleId)).length) };
+  };
+  let count = landsFor(nonland.slice(0, opts.body - 36));
+  count = landsFor(nonland.slice(0, opts.body - count.lands));
+  let lands = count.lands;
+  /** Lands the big cards took, at most what the floor let them take. */
+  const taken = count.cast - count.lands;
   const utility = draftedLands.slice(0, Math.max(0, lands - 20));
   for (const p of draftedLands.slice(utility.length)) drops.push({ name: p.name, rule: "trimmed" });
   const slots = opts.body - lands;
@@ -167,10 +173,10 @@ export function checkDraft(reply: DraftReply, pool: readonly DraftPoolCard[], op
       if (p.cents === 0 || p.cents <= room) { room -= p.cents; keepIds.add(p.oracleId); }
     }
     for (const p of kept.filter((k) => !keepIds.has(k.oracleId))) drops.push({ name: p.name, rule: "budget" });
+    // A big card the budget lets go gives back the land it took: its slot is empty, so the deck stays its size.
+    lands += Math.min(taken, kept.filter((k) => slotIds.has(k.oracleId) && !keepIds.has(k.oracleId)).length);
     kept = kept.filter((k) => keepIds.has(k.oracleId));
   }
-  // A big card the cut or the budget let go gives its land back.
-  lands += [...slotIds].filter((id) => !kept.some((k) => k.oracleId === id)).length;
   const keptIds = new Set(kept.map((k) => k.oracleId));
   for (const p of nonland) if (!keptIds.has(p.oracleId) && !drops.some((d) => d.name === p.name)) drops.push({ name: p.name, rule: "trimmed" });
 

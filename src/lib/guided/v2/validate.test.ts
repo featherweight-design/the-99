@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { DraftPoolCard } from "./pool";
 import type { DraftReply } from "./prompt";
-import { checkDraft, landCountFor, LANDS_MAX } from "./validate";
+import { checkDraft, landCountFor, LANDS_MAX, LANDS_MIN } from "./validate";
 
 const card = (i: number, over: Partial<DraftPoolCard> = {}): DraftPoolCard => ({
   oracleId: `o${i}`, name: `Card ${i}`, manaCost: null, typeLine: "Creature", oracleText: null, cmc: 3, roles: [], inclusion: null,
@@ -19,7 +19,7 @@ describe("landCountFor", () => {
     expect(landCountFor(low, null)).toBe(34);
     expect(landCountFor(mid, null)).toBe(35);
     expect(landCountFor(mid, "fewer")).toBe(33);
-    // A 3.4 curve with 10 cheap ramp (Gods, 2026-12-22: 39 lands by the earlier fit; the player's own runs 37).
+    // A 3.4 curve with 10 cheap ramp (Gods, 2026-12-22: 38 by the earlier fit; the build drew 39 and the player's own runs 37).
     const gods = [...Array(10)].map(() => ({ cmc: 2, roles: ["ramp"] })).concat([...Array(25)].map(() => ({ cmc: 3, roles: [] })), [...Array(23)].map(() => ({ cmc: 4.3, roles: [] })));
     expect(landCountFor(gods, null)).toBe(36);
     expect(landCountFor([{ cmc: 9, roles: [] }], null)).toBe(LANDS_MAX);
@@ -127,6 +127,18 @@ describe("checkDraft reveal and combo", () => {
     const cut = checkDraft(draft, dear, { ...opts, uncast: true, mode: "budget", budgetCents: 10000 });
     expect(cut.picks.filter((p) => ["o1", "o2", "o3", "o4", "o5", "o6", "o7"].includes(p.oracleId))).toHaveLength(2);
     expect(cut.landsToAdd).toBe(32);
+    expect(cut.picks.length + cut.short + cut.landsToAdd).toBe(99);
+    // A big card ranked past the cut takes no land, and the deck stays its size.
+    const late = [...range(1, 72).map((i) => card(i, { cmc: 2, roles: i <= 8 ? ["ramp"] : [] })), card(73, { cmc: 12 }), ...range(74, 80).map((i) => card(i, { cmc: 2 }))];
+    const lateOut = checkDraft({ cards: range(1, 80).map((n) => ({ n, role: "engine", reason: "r" })), winCons: [], plan: null }, late, { ...opts, uncast: true });
+    expect(lateOut.picks.length + lateOut.short + lateOut.landsToAdd).toBe(99);
+    expect(lateOut.landsToAdd).toBe(34);
+    // The floor holds: eight big cards beside a one-drop curve with heavy ramp never take the count below 26, nor give back more than they took.
+    const floor = [...range(1, 8).map((i) => card(i, { cmc: 12, cents: 5000 })), ...range(9, 90).map((i) => card(i, { cmc: 1, cents: 0, roles: i <= 40 ? ["ramp"] : [] }))];
+    const floorDraft = { cards: range(1, 90).map((n) => ({ n, role: "engine", reason: "r" })), winCons: [], plan: null };
+    expect(checkDraft(floorDraft, floor, { ...opts, uncast: true }).landsToAdd).toBe(LANDS_MIN);
+    const floorCut = checkDraft(floorDraft, floor, { ...opts, uncast: true, mode: "budget", budgetCents: 100 });
+    expect(floorCut.landsToAdd).toBe(LANDS_MIN);
   });
 
   it("spends the reveal cap only on picks that can make the deck", () => {
