@@ -44,6 +44,16 @@ describe("AiLabel", () => {
     window.removeEventListener("keydown", dialog);
   });
 
+  it("gives the keyboard back to the icon when Esc closes the panel under its link", () => {
+    render(<AiLabel />);
+    const button = screen.getByRole("button");
+    fireEvent.click(button);
+    link()!.focus();
+    fireEvent.keyDown(link()!, { key: "Escape" });
+    expect(link()).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+
   it("says the tools' words on Where credits work", () => {
     render(<AiLabel tools />);
     expect(screen.getByRole("button", { name: c.tools })).toBeTruthy();

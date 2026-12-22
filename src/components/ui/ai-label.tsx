@@ -23,6 +23,7 @@ export function AiLabel({ tools = false, className = "" }: { tools?: boolean; cl
   const [pinned, setPinned] = useState(false);
   const open = hover || pinned;
   const box = useRef<HTMLSpanElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLSpanElement>(null);
   const id = useId();
   // Slides left just enough to stay 16px inside the screen.
@@ -36,7 +37,14 @@ export function AiLabel({ tools = false, className = "" }: { tools?: boolean; cl
     if (!open) return;
     const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setPinned(false); };
     // Stopped here, before a dialog's own Esc on `window`: the first Esc closes this panel, the next one the dialog.
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); setPinned(false); setHover(false); } };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      // Its link is about to go: a keyboard on it goes back to the icon, never to the top of the page.
+      if (pop.current?.contains(document.activeElement)) button.current?.focus();
+      setPinned(false);
+      setHover(false);
+    };
     document.addEventListener("pointerdown", away);
     document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
@@ -52,6 +60,7 @@ export function AiLabel({ tools = false, className = "" }: { tools?: boolean; cl
       onBlur={(e) => { if (e.relatedTarget && !box.current?.contains(e.relatedTarget as Node)) setPinned(false); }}
     >
       <button
+        ref={button}
         type="button"
         aria-label={words}
         aria-expanded={open}
