@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { DraftPoolCard } from "./pool";
 import type { DraftReply } from "./prompt";
-import { checkDraft, landCountFor, LANDS_MAX, LANDS_MIN } from "./validate";
+import { checkDraft, landCountFor, LANDS_MAX } from "./validate";
 
 const card = (i: number, over: Partial<DraftPoolCard> = {}): DraftPoolCard => ({
   oracleId: `o${i}`, name: `Card ${i}`, manaCost: null, typeLine: "Creature", oracleText: null, cmc: 3, roles: [], inclusion: null,
@@ -13,14 +13,17 @@ const opts = { body: 99, bracket: 3 as const, mode: "cap" as const, budgetCents:
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
 describe("landCountFor", () => {
-  it("follows the curve: a low ninja curve runs 27, a three-drop midrange deck 35", () => {
+  it("follows a player's decks: a two-drop curve runs 34, a three-drop deck 35, a top-heavy one up to the cap", () => {
     const low = [...Array(8)].map(() => ({ cmc: 2, roles: ["ramp"] })).concat([...Array(60)].map(() => ({ cmc: 2, roles: [] })));
     const mid = [...Array(10)].map(() => ({ cmc: 3, roles: ["ramp"] })).concat([...Array(54)].map(() => ({ cmc: 3, roles: [] })));
-    expect(landCountFor(low, null)).toBe(27);
+    expect(landCountFor(low, null)).toBe(34);
     expect(landCountFor(mid, null)).toBe(35);
     expect(landCountFor(mid, "fewer")).toBe(33);
+    // A 3.4 curve with 10 cheap ramp (Gods, 2026-12-22: 39 lands by the earlier fit; the player's own runs 37).
+    const gods = [...Array(10)].map(() => ({ cmc: 2, roles: ["ramp"] })).concat([...Array(25)].map(() => ({ cmc: 3, roles: [] })), [...Array(23)].map(() => ({ cmc: 4.3, roles: [] })));
+    expect(landCountFor(gods, null)).toBe(36);
     expect(landCountFor([{ cmc: 9, roles: [] }], null)).toBe(LANDS_MAX);
-    expect(landCountFor([{ cmc: 0, roles: [] }], null)).toBe(LANDS_MIN);
+    expect(landCountFor([{ cmc: 0, roles: [] }], "fewer")).toBe(32);
   });
 });
 
@@ -91,7 +94,7 @@ describe("checkDraft reveal and combo", () => {
   });
 
   it("reads a commander's free cards near its own mana value for the land count (Kaalia, 2026-12-21)", () => {
-    // Kaalia's staging build: 39 Angels, Demons and Dragons around six mana, 20 cheap spells, 8 of them ramp: 40 lands as cast.
+    // Kaalia's staging build: 39 Angels, Demons and Dragons around six mana, 20 cheap spells, 8 of them ramp: 39 lands as cast.
     const pool = [
       ...range(1, 39).map((i) => card(i, { cmc: 6, typeLine: i % 3 === 0 ? "Creature — Dragon" : i % 3 === 1 ? "Creature — Angel" : "Creature — Demon" })),
       ...range(40, 47).map((i) => card(i, { cmc: 2, typeLine: "Artifact", roles: ["ramp"] })),
@@ -100,12 +103,22 @@ describe("checkDraft reveal and combo", () => {
     const draft = { cards: range(1, 59).map((n) => ({ n, role: "payoff", reason: "r" })), winCons: [], plan: null };
     const plain = checkDraft(draft, pool, opts);
     const free = checkDraft(draft, pool, { ...opts, freeKinds: ["Angel", "Demon", "Dragon"] });
-    expect(plain.landsToAdd).toBe(LANDS_MAX);
+    expect(plain.landsToAdd).toBe(39);
     expect(free.landsToAdd).toBeGreaterThanOrEqual(34);
     expect(free.landsToAdd).toBeLessThanOrEqual(37);
     // A kind none of the cards carries, or no kinds at all, leaves the count as cast.
-    expect(checkDraft(draft, pool, { ...opts, freeKinds: ["Ninja"] }).landsToAdd).toBe(LANDS_MAX);
-    expect(checkDraft(draft, pool, { ...opts, freeKinds: [] }).landsToAdd).toBe(LANDS_MAX);
+    expect(checkDraft(draft, pool, { ...opts, freeKinds: ["Ninja"] }).landsToAdd).toBe(39);
+    expect(checkDraft(draft, pool, { ...opts, freeKinds: [] }).landsToAdd).toBe(39);
+  });
+
+  it("gives each revealed card a land's slot (a player's Yuriko deck: 26 lands beside 7 revealed cards)", () => {
+    const pool = [...range(1, 7).map((i) => card(i, { cmc: 12 })), ...range(8, 15).map((i) => card(i, { cmc: 2, roles: ["ramp"] })), ...range(16, 80).map((i) => card(i, { cmc: 2 }))];
+    const draft = { cards: range(1, 80).map((n) => ({ n, role: "engine", reason: "r" })), winCons: [], plan: null };
+    const out = checkDraft(draft, pool, { ...opts, uncast: true });
+    expect(out.reveals).toBe(7);
+    expect(out.landsToAdd).toBe(27);
+    // Cast, the same cards run a mid-curve count.
+    expect(checkDraft(draft, pool, opts).landsToAdd).toBe(36);
   });
 
   it("spends the reveal cap only on picks that can make the deck", () => {

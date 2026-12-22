@@ -47,14 +47,15 @@ export const UNCAST_MV_MIN = 7;
 export const FREE_MV = 3.5;
 
 /**
- * Lands for a nonland list: rises with the curve, falls with cheap ramp. Fitted to two decks a player plays: a two-drop ninja
- * deck with 8 ramp runs 27 lands, a three-drop midrange deck with 10 ramp runs 35 (the common figure). Held to 26-40.
+ * Lands for the cards a deck casts: rises gently with the curve, falls with cheap ramp. Fitted to one player's twenty decks
+ * (2026-12-22): about 36 lands at an average mana value of 3 beside 8 cheap ramp, 1.6 more for each point of curve, one fewer for
+ * each three more cheap ramp. The earlier fit, from two decks, added eight lands a point and ran mid-curve decks 2 to 5 lands high. Held to 26-40.
  */
 export function landCountFor(nonland: readonly { cmc: number; roles: readonly string[] }[], lean: "fewer" | "more" | null): number {
   if (nonland.length === 0) return 36;
   const avg = nonland.reduce((s, c) => s + c.cmc, 0) / nonland.length;
   const ramp = nonland.filter((c) => c.roles.includes("ramp") && c.cmc <= 3).length;
-  const base = Math.round(12.2 + 8.6 * avg - 0.3 * ramp);
+  const base = Math.round(33.6 + 1.6 * avg - 0.3 * ramp);
   const leaned = base + (lean === "fewer" ? -LANDS_LEAN : lean === "more" ? LANDS_LEAN : 0);
   return Math.min(LANDS_MAX, Math.max(LANDS_MIN, leaned));
 }
@@ -135,8 +136,14 @@ export function checkDraft(reply: DraftReply, pool: readonly DraftPoolCard[], op
   // A free card past `FREE_MV` weighs it; at 3.5 it is never cheap ramp (`landCountFor` counts ramp at 3 or less).
   const facts = (list: readonly DraftPick[]) => list.filter((p) => !revealIds.has(p.oracleId)).map((p) => byId.get(p.oracleId)!)
     .map((c) => (isFree(c) ? { ...c, cmc: FREE_MV } : c));
-  let lands = landCountFor(facts(nonland.slice(0, opts.body - 36)), leanOf);
-  lands = landCountFor(facts(nonland.slice(0, opts.body - lands)), leanOf);
+  // A revealed card takes a land's slot: the deck casts the rest, and a hand that holds it is not short of mana (a player's
+  // Yuriko deck: 26 lands beside 7 revealed cards, where its cast curve alone would run 35).
+  const landsFor = (list: readonly DraftPick[]) => {
+    const cast = facts(list);
+    return Math.max(LANDS_MIN, landCountFor(cast, leanOf) - (list.length - cast.length));
+  };
+  let lands = landsFor(nonland.slice(0, opts.body - 36));
+  lands = landsFor(nonland.slice(0, opts.body - lands));
   const utility = draftedLands.slice(0, Math.max(0, lands - 20));
   for (const p of draftedLands.slice(utility.length)) drops.push({ name: p.name, rule: "trimmed" });
   const slots = opts.body - lands;
