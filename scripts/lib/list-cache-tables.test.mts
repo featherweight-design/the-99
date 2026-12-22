@@ -5,12 +5,27 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  KEYED_BY_SWITCHES, importsOf, listCacheProblems, loaderFiles, perRequestProblems, schemaTables, socialKeyProblems, switchReaders, tablesRead, triggeredTables, unrecordedCatches,
+  COLLECTION_STAMP_TABLES, KEYED_BY_SWITCHES, collectionStampTables, importsOf, listCacheProblems, loaderFiles, perRequestProblems, schemaTables, socialKeyProblems, switchReaders, tablesRead, triggeredTables, unrecordedCatches,
 } from "./list-cache-tables.mjs";
 
 const create = (table: string, column: string, deferred = true) =>
   `CREATE CONSTRAINT TRIGGER user_data_touch AFTER INSERT OR UPDATE OR DELETE ON "${table}"\n  ` +
   `${deferred ? "DEFERRABLE INITIALLY DEFERRED " : ""}FOR EACH ROW EXECUTE FUNCTION user_data_touch('${column}');`;
+
+describe("the collection's own counter", () => {
+  // Guards the two copies of one list: the function's (SQL, in the last migration that defines it) and the one the
+  // checks read. A table in one and not the other either never retires Collection or is never checked.
+  it("moves for exactly the tables that say what a reader owns, each with the trigger keyed on the reader", () => {
+    expect(collectionStampTables().sort()).toEqual([...COLLECTION_STAMP_TABLES].sort());
+    const triggers = triggeredTables();
+    for (const table of COLLECTION_STAMP_TABLES) expect(triggers.get(table), table).toBe("user_id");
+  });
+
+  it("reads the last definition, not the first", () => {
+    const fn = (names: string) => `CREATE OR REPLACE FUNCTION user_data_touch() RETURNS trigger AS $$ x := TG_TABLE_NAME IN (${names}); $$ LANGUAGE plpgsql;`;
+    expect(collectionStampTables([fn("'a'"), fn("'b', 'c'")])).toEqual(["b", "c"]);
+  });
+});
 
 describe("schemaTables", () => {
   it("names a table per-user by its own owner column, and catalog-wide without one", () => {

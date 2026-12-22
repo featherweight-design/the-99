@@ -82,6 +82,17 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   each other's. The shared wrappers (`cacheForUser`, `cachedWhen`, `servePreview`) add it; a new direct
   `unstable_cache` over a database read must too. The admin's cost entry reads no database and does not.
 
+## The second counter: what a reader owns (migration 0318, 2026-12-22)
+
+- **`user_data_stamps.collection_stamp` moves only for the six tables that say what a reader owns** (`COLLECTION_STAMP_TABLES`:
+  cards, art picks and the four token tables). `stamp` is too broad for Collection and Sets: a deck edit and the
+  commander scores move it, and neither changes a card. Both sit in one row and move in one upsert, so there is still
+  one lock per reader, taken last.
+- **The token tables gained the trigger with it.** Until then a token edit moved no stamp. They move `stamp` too, as every
+  table carrying the trigger does, so Home rebuilds once after a token edit though it draws none.
+- **A table joins the list in two places**: the function (a new migration) and `COLLECTION_STAMP_TABLES`. A test holds
+  them equal. `pnpm probe:list-stamp` proves both counters, a transaction that writes both kinds of table included.
+
 ## From AGENTS.md (moved 2026-10-28)
 
 The rule-form bullets `AGENTS.md` carried for this area until 2026-10-28, verbatim. Where they and the text above differ in wording, both are current.
