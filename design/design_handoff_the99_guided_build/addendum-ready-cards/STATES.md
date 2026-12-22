@@ -24,3 +24,16 @@
 | A run stored before the sentences | Its shorter reasons, on the plan's roles only |
 | Grid tile without an image | The plate with the card's name on it |
 | Basics in the Lands grid | One tile with its count |
+
+## R3 (K12 to K14)
+
+| State | Draws |
+|---|---|
+| Reached by one route | "{n} · {name}, through {route}", its cards under it |
+| Reached by several | Every route in the head, one line each |
+| Clash, reached | "3 · Clash, through Game Changers", then "No two-card combos." |
+| Battlecruiser | "2 · Battlecruiser", no route: nothing is chased there |
+| Missed, a limit of the player's | The call-out, and the bracket it plays as in the fact and the row, no route named |
+| Missed, no limit of the player's | No call-out; the fact and the row show the bracket it plays as |
+| A run stored without `reach` | The picked bracket by number and name, its Game Changers, no route |
+| A miss stored without `plays` | The picked bracket, no call-out |

@@ -20,3 +20,7 @@ None.
 ## R2 (K8 to K10), 2026-12-21
 
 **Verdict:** 🟢 Green. Every state is in STATES.md; shipped parts only (`CardImage`, `HydratedImg`, `SheetFrame`, `BuyTag`). The sentences come from the guided build thread; until they land the shorter reasons draw in their place.
+
+## R3 (K12 to K14), 2026-12-22
+
+**Verdict:** 🟢 Green. Every state is in STATES.md; nothing here is a press. The call-out takes the app's "!" ring and `--warning`. It needs E6 from the build; without it a run draws the picked bracket and no call-out.
