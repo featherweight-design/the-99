@@ -255,7 +255,7 @@ Board `:root` tokens used below: `--bg` #0E0F14 · `--surface-raised` #191B22 ·
 |---|---|
 | Height | 2px |
 | Background | `var(--border)` |
-| Fill | `<i>` absolute, left 0, top 0, bottom 0, width 38%, background `var(--accent)` |
+| Fill | `<i>` absolute, left 0, top 0, bottom 0, creeps from 0 toward 90% (`.anim-creep`, never full; 45% under reduced motion), background `var(--accent)` |
 | Margin | 0 0 4px |
 | Overflow | hidden |
 | Position | first child of the dropdown, above the header |
@@ -519,7 +519,7 @@ Drawn as the shipped 820 card modal; nothing in it is new. Values below are the 
 | D1h | Pointer on the slot | Rail-Desktop D1h | Slot lit (`--elevated`, `--fg`); name tag `Search all cards` + `⌘K` at left 72 / top 76 |
 | D2 | Press or ⌘K, recent cards exist | Rail-Desktop D2 | Slot lit; 540 field at left 74 / top 69 with caret, placeholder, `⌘K` chip; dropdown with `Recent cards` header, `Clear`, 5 rows, first active; no foot line |
 | D2n | Press or ⌘K, no recent cards | Rail-Desktop D2n | Same field; dropdown holds graphic A at 62% (124x93) beside title and body |
-| D3 | 2+ characters typed, first search in flight | Rail-Desktop D3 | Field with `in`, caret, ✕; dropdown: 2px accent bar at 38%, `Searching…`, 3 skeleton rows |
+| D3 | 2+ characters typed, first search in flight | Rail-Desktop D3 | Field with `in`, caret, ✕; dropdown: 2px accent bar creeping toward 90% (`.anim-creep`), `Searching…`, 3 skeleton rows |
 | D4 | Read returned rows | Rail-Desktop D4 | Count header (`10 cards`), 8 rows drawn with typed letters in accent, row 3 active, bookmarks on rows 2 and 4, foot line with keys hint and shortcut |
 | D5 | Read returned none | Rail-Desktop D5 | Field `zqx` with ✕; dropdown holds the shipped no-results title and body only |
 | D6 | Read failed | Rail-Desktop D6 | Field `in`, ✕, no caret; dropdown holds the failure sentence (`role="alert"`) and Try again |

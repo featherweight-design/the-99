@@ -105,7 +105,7 @@ try {
       check(w.name, "the step draws while the server's answer is held (status line)", (await status.count()) > 0);
       check(w.name, "Cancel is live", await page.getByRole("button", { name: "Cancel" }).first().isEnabled().catch(() => false));
       check(w.name, "Continue is held", await nativeDisabled(page.getByRole("button", { name: /Continue|Review the/ }).last()).catch(() => false));
-      check(w.name, "a progress edge runs", (await page.locator(".anim-search-progress").count()) > 0);
+      check(w.name, "a progress edge runs", (await page.locator(".anim-creep").count()) > 0);
       check(w.name, "no sideways scroll while reading", (await sideways()) <= 0, `overflow ${await sideways()}px`);
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/upload-reading-${w.name}.png`, fullPage: true });
       release();

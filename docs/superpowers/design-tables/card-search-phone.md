@@ -97,7 +97,7 @@ frame, the 20-result foot line frame, and any safe-area inset. Each is noted in 
 |---|---|
 | Placement | directly under the field row, full width |
 | Track | `height: 2px`, `background: var(--border)`, `overflow: hidden` |
-| Fill | `var(--accent)`, `width: 38%` from left (drawn static; indeterminate in build) |
+| Fill | `var(--accent)`, creeps from the left toward 90%, never full (`.anim-creep`) |
 | When | a search is in flight (first search AND a later one) |
 
 ## Sheet states

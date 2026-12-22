@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { act, render, screen } from "@testing-library/react";
 import type { GuidedState } from "../../../lib/guided/store";
 import { guidedBuildCopy } from "../../../lib/copy/guided-build";
 import { GuidedRunDialog, GuidedRunPage } from "./guided-run-view";
@@ -45,5 +45,24 @@ describe("the guided v2 wait on the deck's page (addendum-guided-wait W1, W5)", 
     render(<GuidedRunDialog deckId="d1" deckName="Zimone" g={g} revisit onClose={() => {}} />);
     expect(screen.getByText(copy.result.revisit.back)).toBeTruthy();
     expect(screen.queryByText(line)).toBeNull();
+  });
+});
+
+describe("the guided v2 wait's bar creeps and never fills (Hugh, 2026-12-22)", () => {
+  it("grows the current step's segment with time, short of full", () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = page(run({ stage: null }));
+      const fill = () => container.querySelector("[aria-busy] .flex.h-\\[4px\\] > span > span") as HTMLElement;
+      expect(fill().style.width).toBe("0%");
+      act(() => { vi.advanceTimersByTime(2000); });
+      const at2 = parseFloat(fill().style.width);
+      expect(at2).toBeGreaterThan(25);
+      act(() => { vi.advanceTimersByTime(60_000); });
+      expect(parseFloat(fill().style.width)).toBeGreaterThan(at2);
+      expect(parseFloat(fill().style.width)).toBeLessThanOrEqual(90);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

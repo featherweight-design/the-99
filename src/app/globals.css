@@ -931,13 +931,6 @@ html { --modal-shadow: 0 40px 100px rgba(0, 0, 0, 0.7); }
   from { box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 55%, transparent); }
   to { box-shadow: 0 0 0 2px transparent; }
 }
-/* Card search's bar while a read is in flight (S3): the drawn 38% fill, run across the track. translateX is of the
-   fill's own width, so `--sweep-end` lets a narrower fill leave the track too: the card scanner's loading L4 bar is a
-   34% fill and sets 295% (100% / 34% = 294.2%). */
-@keyframes search-progress {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(var(--sweep-end, 265%)); }
-}
 /* Loading bars creep, never fill (Hugh, 2026-12-22; `src/lib/ui/creep.ts`): quick at first, then ever slower, holding short
    of full until the result replaces the bar. Paced on a ~6 s wait; a longer one sits near the end, still short of it. */
 @keyframes creep {
@@ -1034,7 +1027,6 @@ html { --modal-shadow: 0 40px 100px rgba(0, 0, 0, 0.7); }
 }
 /* A line the Add cards sheet folded a duplicate into: its edge pulses once (240ms). */
 .anim-line-pulse { animation: line-pulse 240ms var(--motion-ease) both; }
-.anim-search-progress { animation: search-progress 1100ms var(--motion-ease) infinite; }
 .anim-creep { width: 90%; animation: creep 24s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
 .anim-menu-in { animation: menu-in var(--motion-quick) var(--motion-ease) both; }
 /* The landing's credit tip (public landing addendum A4, call 3): below 768 it opens in the list's flow and eases in as the account
@@ -1641,8 +1633,6 @@ img[data-arrival="failed"] ~ [data-foil] { opacity: 0; }
   .anim-sheet-in,
   .anim-sheet-in-phone,
   .anim-line-pulse,
-  /* The search bar stands still at its drawn 38%. */
-  .anim-search-progress,
   /* A creeping bar stands still at 45%: part way, never full. */
   .anim-creep,
   /* Both account-menu surfaces appear at final position, fully opaque. */
