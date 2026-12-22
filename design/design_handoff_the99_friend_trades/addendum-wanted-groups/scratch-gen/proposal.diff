@@ -1,0 +1,355 @@
+diff --git a/src/components/social/trade-sheet.tsx b/src/components/social/trade-sheet.tsx
+index 34424521a..bda8f8099 100644
+--- a/src/components/social/trade-sheet.tsx
++++ b/src/components/social/trade-sheet.tsx
+@@ -39,7 +39,11 @@ import { addableCopies } from "../../lib/social/spare-rules";
+ import { socialCopy } from "../../lib/copy/social";
+ import { useZone } from "../zone-context";
+ import type { FriendSpareLine } from "../../lib/social/spares";
+-import type { SpareBrowseLine } from "../../lib/social/spare-browse";
++import { wantedGroups, type SpareBrowseLine } from "../../lib/social/spare-browse";
++import { cartPanel } from "../../lib/copy/all-decks-cart";
++import { wishlistCopy } from "../../lib/copy/wishlist";
++import { FilterPanel } from "../ui/filter-panel";
++import { FilterChipPill } from "../ui/filter-chassis";
+ import { AskChip, WantedChip, wantedKind } from "./tile-chip";
+ import { KEY_BOX, MarkKey } from "../decks/mark-key";
+ import { theirKeyMarks } from "./spares-wanted-callout";
+@@ -65,11 +69,16 @@ type Compose = {
+   mode: "draft" | "askBack" | "counterDraft" | "revise"; theirs: string[]; yours: string[]; side: "them" | "you";
+   /** The picker's search, one per side (addendum S7): each side keeps its own, and both go when the sheet closes. */
+   query: { them: string; you: string };
++  /** The picker's Wanted groups that are on, one list per side: `hand` or a deck's id on theirs, `theirs` on yours. */
++  wanted: { them: readonly string[]; you: readonly string[] };
+   /** Make it a trade: the Yes card, which stays on the reader's side (the picker cannot take it out). */
+   agreed?: string;
+ };
+ 
+ const NO_QUERY = { them: "", you: "" };
++const NO_WANTED = { them: [], you: [] };
++/** `Wanted ▾`: a count on the trigger, which holds one width; the names sit in the chips under it. */
++const WANTED_PANEL = { ...cartPanel(sparesSearchCopy.wanted.label), triggerOne: undefined, triggerCount: (n: number) => (n ? `${sparesSearchCopy.wanted.label} ${n}` : sparesSearchCopy.wanted.label) };
+ /** Tiles drawn per side before Show more, and how many each press adds (addendum S8). */
+ const PAGE = 60;
+ 
+@@ -121,8 +130,8 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
+     open.kind === "new"
+       // From a friend's Wishlist tab the sheet opens on the reader's side (W1), or with the card the friend wants already
+       // there and the picker on the friend's side, for what to ask back (W2).
+-      ? { mode: "draft", theirs: open.first ? [open.first] : [], yours: open.mine ? [open.mine] : [], side: open.mine ? "them" : open.first || open.side === "you" ? "you" : "them", query: NO_QUERY }
+-      : open.kind === "askBack" ? { mode: "askBack", theirs: [], yours: [open.yes.oracleId], side: "them", agreed: open.yes.oracleId, query: NO_QUERY }
++      ? { mode: "draft", theirs: open.first ? [open.first] : [], yours: open.mine ? [open.mine] : [], side: open.mine ? "them" : open.first || open.side === "you" ? "you" : "them", query: NO_QUERY, wanted: NO_WANTED }
++      : open.kind === "askBack" ? { mode: "askBack", theirs: [], yours: [open.yes.oracleId], side: "them", agreed: open.yes.oracleId, query: NO_QUERY, wanted: NO_WANTED }
+       : null,
+   );
+   const fromRequestId = open.kind === "askBack" ? open.fromRequestId : null;
+@@ -200,7 +209,7 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
+   const startCounter = (mode: "counterDraft" | "revise") => {
+     if (!view) return;
+     const ids = (cs: readonly TradeCard[]) => cs.map((c) => c.oracleId).filter((id) => !view.gone.includes(id));
+-    setCompose({ mode, theirs: ids(view.cards.theirs), yours: ids(view.cards.yours), side: "them", query: NO_QUERY });
++    setCompose({ mode, theirs: ids(view.cards.theirs), yours: ids(view.cards.yours), side: "them", query: NO_QUERY, wanted: NO_WANTED });
+   };
+ 
+   // The box's state and cards.
+@@ -282,7 +291,7 @@ export function TradeSheet({ friend, open, held, theirSpares, yourSpares, offere
+                 confirm.reread();
+                 return true;
+               })}
+-              onNewTrade={held ? undefined : () => setCompose({ mode: "draft", theirs: [], yours: [], side: "them", query: NO_QUERY })} />
++              onNewTrade={held ? undefined : () => setCompose({ mode: "draft", theirs: [], yours: [], side: "them", query: NO_QUERY, wanted: NO_WANTED })} />
+             {compose ? (
+               <Picker friend={friend} compose={compose} setCompose={setCompose} theirSpares={theirSpares} yourSpares={yourSpares} prices={boxPrices}
+                 offered={offered} promised={promised} asked={asked} exclude={draft ? null : view?.id ?? null} onOpen={onOpen} onLeave={onClose} />
+@@ -321,10 +330,18 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices,
+   const all = side === "them" ? theirSpares : mine;
+   // The Spares tab's matcher (`filterSpares`' search): a name, or the words of the front face's type line. Order holds, so
+   // Wanted first holds inside the results (S4).
++  // Wanted: on their side the reader's own Wishlist boxes (`Added to your wishlist`, then `For {deck}`); on yours the
++  // friend's wishlist as one group, since a reader may not see how a friend's wishlist lines came to be (`loadOwnSparesFor`).
++  const groups = useMemo(() => (side === "them"
++    ? wantedGroups(theirSpares).map((b) => ({ code: b.key, label: b.deck ? wishlistCopy.page.groups.deck(b.deck.name) : sparesSearchCopy.wanted.added, ids: b.lines.map((l) => l.oracleId) }))
++    : [{ code: "theirs", label: t.pick.onTheirList, ids: mine.filter((l) => l.onWishlist).map((l) => l.oracleId) }].filter((g) => g.ids.length > 0)), [side, theirSpares, mine]);
++  // A group can leave while it is on (a refresh after the last card of a deck is taken): it stops filtering with its row.
++  const on = useMemo(() => groups.filter((g) => compose.wanted[side].includes(g.code)), [groups, compose.wanted, side]);
+   const lines = useMemo(() => {
+     const q = query.trim().toLowerCase();
+-    return q ? all.filter((l) => matchesSearch({ name: l.name, printedName: null, typeLine: l.typeLine }, q)) : all;
+-  }, [all, query]);
++    const within = on.length ? new Set(on.flatMap((g) => g.ids)) : null;
++    return all.filter((l) => (!within || within.has(l.oracleId)) && (!q || matchesSearch({ name: l.name, printedName: null, typeLine: l.typeLine }, q)));
++  }, [all, query, on]);
+   const pickedIds = side === "them" ? compose.theirs : compose.yours;
+   const picked = new Set(pickedIds);
+   // Every copy a Yes already promised (addendum-promised C1): drawn in place and never added. A picked card stays as it
+@@ -351,7 +368,7 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices,
+   const anyAccepted = lines.some((l) => askOf(l) === "accepted");
+   const shownIds = new Set(lines.map((l) => l.oracleId));
+   // S6: a picked card the query hides stays in the box above; one line says so.
+-  const hidden = query.trim() ? all.filter((l) => picked.has(l.oracleId) && !shownIds.has(l.oracleId)).map((l) => shortName(l.name)) : [];
++  const hidden = query.trim() || on.length ? all.filter((l) => picked.has(l.oracleId) && !shownIds.has(l.oracleId)).map((l) => shortName(l.name)) : [];
+   const drawn = lines.slice(0, more[side]);
+   const toggle = (id: string) => {
+     if (id === compose.agreed) return;
+@@ -370,6 +387,14 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices,
+     setCompose({ ...compose, query: { ...compose.query, [side]: next } });
+     listFromTop();
+   };
++  const setWanted = (codes: readonly string[]) => {
++    setPopOpen(null);
++    setMore({ ...more, [side]: PAGE });
++    setCompose({ ...compose, wanted: { ...compose.wanted, [side]: codes } });
++    listFromTop();
++  };
++  const onCodes = on.map((g) => g.code);
++  const toggleWanted = (code: string) => setWanted(onCodes.includes(code) ? onCodes.filter((c) => c !== code) : [...onCodes, code]);
+   // After Show more the press goes with the button, so focus lands on the first tile it added (the Collection's pattern).
+   const focusFrom = useRef<number | null>(null);
+   useEffect(() => {
+@@ -380,6 +405,7 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices,
+   const count = (n: number) => <span className="ml-[6px] font-mono text-[11px] text-[color:var(--fg-faint)]">{n.toLocaleString("en-US")}</span>;
+   const cents = prices.cents;
+   const searching = query.trim() !== "";
++  const narrowed = searching || on.length > 0;
+   return (
+     <div data-testid="trade-picker" className="flex flex-col">
+       {/* The switch and the field stick under the sheet's head (S8). One step under the Offered popover's z-10, so the
+@@ -392,10 +418,18 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices,
+               { value: "you", label: t.pick.yours, count: count(yourSpares.length), data: { "data-testid": "trade-pick-you" } },
+             ]} />
+         </div>
+-        <div ref={fieldRef} data-testid="trade-pick-search">
+-          <DeckSearchField size="sheet" narrow value={query} onChange={type} active={searching}
+-            placeholder={sparesSearchCopy.search.placeholderCompact}
+-            label={side === "them" ? t.pick.searchAria.them(name) : t.pick.searchAria.you} />
++        <div ref={fieldRef} data-testid="trade-pick-search" className="flex items-center gap-[8px]">
++          <div className="min-w-0 flex-1">
++            <DeckSearchField size="sheet" narrow value={query} onChange={type} active={searching}
++              placeholder={sparesSearchCopy.search.placeholderCompact}
++              label={side === "them" ? t.pick.searchAria.them(name) : t.pick.searchAria.you} />
++          </div>
++          {/* Nothing wanted on this side: no control, as the Spares tab draws no switch. */}
++          {groups.length > 0 ? (
++            <FilterPanel key={side} copy={WANTED_PANEL} desktopTriggerHeightPx={44} desktopRowMinPx={44} widthPx={300} footerStatus={false}
++              options={groups.map((g) => ({ code: g.code, label: g.label, count: g.ids.length, disabled: false }))}
++              selected={onCodes} onToggle={toggleWanted} onClear={() => setWanted([])} />
++          ) : null}
+         </div>
+       </div>
+       <div ref={anchor} />
+@@ -405,7 +439,12 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices,
+           : <PanelEmpty title={t.empty.yoursTitle} body={t.empty.yoursBody} />
+       ) : (
+         <>
+-          {searching ? (
++          {on.length ? (
++            <div data-testid="trade-pick-wanted-on" className="mt-[12px] flex flex-wrap gap-[6px]">
++              {on.map((g) => <FilterChipPill key={g.code} chip={{ key: g.code, label: g.label, onRemove: () => toggleWanted(g.code) }} />)}
++            </div>
++          ) : null}
++          {narrowed ? (
+             <p data-testid="trade-pick-result" role="status" aria-live="polite" className="m-0 mt-[10px] font-mono text-[11px] text-[color:var(--fg-faint)]">
+               {sparesSearchCopy.result(lines.length, all.length)}
+             </p>
+@@ -414,13 +453,17 @@ function Picker({ friend, compose, setCompose, theirSpares, yourSpares, prices,
+             <p data-testid="trade-pick-hidden" className="m-0 mt-[6px] font-mono text-[11px] text-[color:var(--fg-muted)]">{t.pick.hidden(hidden)}</p>
+           ) : null}
+           {lines.length === 0 ? (
+-            <PanelEmpty title={sparesSearchCopy.none.heading(query.trim())}
+-              body={side === "them" ? <PersonText text={sparesSearchCopy.none.body(name)} /> : sparesSearchCopy.none.bodyOwn} />
++            <>
++              <PanelEmpty title={sparesSearchCopy.none.heading(query.trim())}
++                body={side === "them" ? <PersonText text={sparesSearchCopy.none.body(name)} /> : sparesSearchCopy.none.bodyOwn} />
++              {on.length ? <GhostButton className={`${ACTION_SIZE} mt-[12px] self-start`} onClick={() => setWanted([])}>{sparesSearchCopy.none.keepSearch}</GhostButton> : null}
++            </>
+           ) : (
+             <>
+-              <p className="m-0 mt-[10px] font-mono text-[11px] text-[color:var(--fg-faint)]">
++              {/* Wanted on, every card is one: the count above says it. */}
++              {on.length ? null : <p className="m-0 mt-[10px] font-mono text-[11px] text-[color:var(--fg-faint)]">
+                 {side === "you" ? (wanted ? <PersonText text={t.wantsListed(name, wanted)} /> : t.pickYours) : <PersonText text={theirWanted ? t.youWantListed(name, theirWanted) : t.pickTheirs(name)} />}
+-              </p>
++              </p>}
+               {/* C9, C10: the house key box, two columns on a phone. An entry only while a tile it decodes is in the list. */}
+               {side === "them" && (anyTheirWanted || anyAsked || anyAccepted) ? (
+                 <div data-testid="trade-pick-key" className={`${KEY_BOX} mt-[8px]`}>
+diff --git a/src/components/ui/filter-panel.tsx b/src/components/ui/filter-panel.tsx
+index d982c6339..9c19f43f7 100644
+--- a/src/components/ui/filter-panel.tsx
++++ b/src/components/ui/filter-panel.tsx
+@@ -135,6 +135,20 @@ function layoutViewportWidth(): number {
+   return document.documentElement.clientWidth;
+ }
+ 
++/**
++ * The box the popover has to stay inside: the window, or, for a trigger inside a dialog (the trade sheet's picker), the
++ * dialog's scrolling body, which clips whatever hangs past it.
++ */
++function roomAround(trigger: HTMLElement): { top: number; right: number; bottom: number } {
++  const page = { top: 0, right: layoutViewportWidth(), bottom: document.documentElement.clientHeight };
++  const dialog = trigger.closest('[role="dialog"]');
++  if (!dialog) return page;
++  let el = trigger.parentElement;
++  while (el && el !== dialog && !/auto|scroll/.test(getComputedStyle(el).overflowY)) el = el.parentElement;
++  const box = (el ?? dialog).getBoundingClientRect();
++  return { top: Math.max(page.top, box.top), right: Math.min(page.right, box.right), bottom: Math.min(page.bottom, box.bottom) };
++}
++
+ /** The option's name as the copy functions take it: a friend's name is read here, where every element drawing it is marked. */
+ const labelText = (option: FilterPanelPersonOption): string => (isThirdPartyName(option.label) ? reveal(option.label) : option.label);
+ 
+@@ -336,6 +350,8 @@ export function FilterPanel({
+   const inputRef = useRef<HTMLInputElement>(null);
+   const listRef = useRef<HTMLUListElement>(null);
+   const panelRef = useRef<HTMLDivElement>(null);
++  /** Set for a moment after a row is pressed: the list it filters can shrink or go back to its top, a scroll the reader did not make. */
++  const settling = useRef<ReturnType<typeof setTimeout> | null>(null);
+ 
+   const uid = useId();
+   const listId = `${uid}-list`;
+@@ -370,10 +386,11 @@ export function FilterPanel({
+       // height, so the layout effect (placePopover) settles them, still before paint.
+       const rect = triggerRef.current?.getBoundingClientRect();
+       if (rect) {
+-        setPopoverLeft(popoverShift(rect.left, layoutViewportWidth(), widthPx));
++        const room = roomAround(triggerRef.current!);
++        setPopoverLeft(popoverShift(rect.left, room.right, widthPx));
+         // Unmeasured yet: below unless there is no room there at all. The layout effect below re-places it
+         // against the box's measured height before it paints.
+-        setPopoverPlace(popoverPlacement(rect.top, rect.bottom, document.documentElement.clientHeight, 0));
++        setPopoverPlace(popoverPlacement(rect.top - room.top, rect.bottom - room.top, room.bottom - room.top, 0));
+       }
+       setOpen(true);
+     },
+@@ -427,6 +444,23 @@ export function FilterPanel({
+     setScrollable(el ? el.scrollHeight > el.clientHeight : false);
+   }, [open, options, matches, popoverPlace]);
+ 
++  // Place the popover against its measured natural height: once it can be measured (a layout effect, so a box
++  // that has to flip never paints on the wrong side), whenever its contents change, and on a window resize.
++  // The natural height is read with the cap lifted for one synchronous reflow, so it does not depend on the cap.
++  const placePopover = useCallback(() => {
++    const rect = triggerRef.current?.getBoundingClientRect();
++    const node = panelRef.current;
++    if (!rect || !node) return;
++    const cap = node.style.maxHeight;
++    node.style.maxHeight = "none";
++    const wanted = node.offsetHeight;
++    node.style.maxHeight = cap;
++    const room = roomAround(triggerRef.current!);
++    setPopoverLeft(popoverShift(rect.left, room.right, widthPx));
++    const next = popoverPlacement(rect.top - room.top, rect.bottom - room.top, room.bottom - room.top, wanted);
++    setPopoverPlace((prev) => (prev?.side === next.side && prev.maxHeight === next.maxHeight ? prev : next));
++  }, [widthPx]);
++
+   // Outside click and page scroll dismiss the desktop popover. (The sheet has a
+   // backdrop instead, and closes on tap.)
+   useEffect(() => {
+@@ -450,6 +484,10 @@ export function FilterPanel({
+       // unscrollable.
+       const target = e.target as Node | null;
+       if (target && panelRef.current?.contains(target)) return;
++      if (settling.current !== null) {
++        placePopover();
++        return;
++      }
+       if (panelRef.current?.contains(document.activeElement)) close({ preventScroll: true });
+       else dismiss();
+     };
+@@ -459,23 +497,7 @@ export function FilterPanel({
+       document.removeEventListener("pointerdown", onPointerDown);
+       window.removeEventListener("scroll", onScroll, true);
+     };
+-  }, [open, isDesktop, close]);
+-
+-  // Place the popover against its measured natural height: once it can be measured (a layout effect, so a box
+-  // that has to flip never paints on the wrong side), whenever its contents change, and on a window resize.
+-  // The natural height is read with the cap lifted for one synchronous reflow, so it does not depend on the cap.
+-  const placePopover = useCallback(() => {
+-    const rect = triggerRef.current?.getBoundingClientRect();
+-    const node = panelRef.current;
+-    if (!rect || !node) return;
+-    const cap = node.style.maxHeight;
+-    node.style.maxHeight = "none";
+-    const wanted = node.offsetHeight;
+-    node.style.maxHeight = cap;
+-    setPopoverLeft(popoverShift(rect.left, layoutViewportWidth(), widthPx));
+-    const next = popoverPlacement(rect.top, rect.bottom, document.documentElement.clientHeight, wanted);
+-    setPopoverPlace((prev) => (prev?.side === next.side && prev.maxHeight === next.maxHeight ? prev : next));
+-  }, [widthPx]);
++  }, [open, isDesktop, close, placePopover]);
+ 
+   useLayoutEffect(() => {
+     if (open && isDesktop) placePopover();
+@@ -523,6 +545,8 @@ export function FilterPanel({
+    */
+   function toggle(option: FilterPanelPersonOption, fromPointer: boolean) {
+     if (option.disabled) return; // 0-count rows never toggle, by pointer or by key
++    if (settling.current) clearTimeout(settling.current);
++    settling.current = setTimeout(() => { settling.current = null; }, 300);
+     onToggle(option.code);
+     // A multi-select pick keeps the search it came from: picking several of what one search finds ("bloom",
+     // then each of its sets) is the point, so the panel stays open on the same matches (Hugh, 2026-10-29).
+diff --git a/src/lib/copy/trades.ts b/src/lib/copy/trades.ts
+index 800f9ef36..2f92de67b 100644
+--- a/src/lib/copy/trades.ts
++++ b/src/lib/copy/trades.ts
+@@ -124,6 +124,8 @@ export const tradeCopy = {
+     yours: "Your spares",
+     /** A picked card the search hides stays in the box above; the line under the result count says so. */
+     hidden: (names: readonly string[]) => (names.length === 1 ? `Not shown here: ${names[0]}, in the trade above.` : `Not shown here: ${names.length} cards in the trade above.`),
++    /** The Wanted filter's one row on your own spares: the friend's wishlist is never split by their decks. */
++    onTheirList: "On their wishlist",
+     searchAria: { them: (f: Name) => personText`Search ${f}’s spares by name or type`, you: "Search your spares by name or type" },
+   },
+   wantsListed: (f: Name, n: number) => personText`${n === 1 ? "One is" : `${n} are`} on ${f}’s wishlist, listed first.`,
+diff --git a/src/lib/social/spare-browse.ts b/src/lib/social/spare-browse.ts
+index cfe8f67e5..1d1365139 100644
+--- a/src/lib/social/spare-browse.ts
++++ b/src/lib/social/spare-browse.ts
+@@ -160,6 +160,12 @@ export function boxSpares(lines: readonly SpareBrowseLine[], decks: readonly Dec
+   ].filter((b) => b.lines.length > 0);
+ }
+ 
++/** The wanted boxes of a friend's spares when only the lines are at hand (the trade picker): the decks come off the lines, by name. */
++export function wantedGroups(lines: readonly SpareBrowseLine[]): SpareBox[] {
++  const decks = new Map(lines.flatMap((l) => l.decks.map((d) => [d.id, d] as const)));
++  return boxSpares(lines, [...decks.values()].sort((a, b) => a.name.localeCompare(b.name, "en") || (a.id < b.id ? -1 : 1)));
++}
++
+ /** The Wishlist's Newest, ties included (`ownerLinesQuery`: last added first, then card id), then the cards not on it by name. */
+ export function newestWanted(lines: readonly SpareBrowseLine[]): SpareBrowseLine[] {
+   return [...lines].sort((a, b) => {
+diff --git a/src/lib/social/trade-reads.ts b/src/lib/social/trade-reads.ts
+index feb237fe7..90a9f1d69 100644
+--- a/src/lib/social/trade-reads.ts
++++ b/src/lib/social/trade-reads.ts
+@@ -29,8 +29,8 @@ import { deriveMyAsks, faceOf, readShownAsks, type OtherSide } from "./spare-req
+ import { isOpenAskerState } from "./spare-request-rules";
+ import { loadFriendSpareList, type FriendSpareLine } from "./spares";
+ import { addableCopies } from "./spare-rules";
+-import { sortSpares, withDeckNeed, type SpareBrowseLine } from "./spare-browse";
+-import { loadDeckNeed } from "../decks/deck-need";
++import { sortSpares, withDecks, type SpareBrowseLine } from "./spare-browse";
++import { loadDecksNeeding } from "../decks/deck-need";
+ import {
+   canAct, compareRows, confirmedBy, foldFromOf, offerHeld, rowState, sheetState, tradeDaysLeft, tradeOpenFloor, tradeStatus, TRADE_SIDE_MAX,
+   type SheetState, type TradeAction, type TradeFacts, type TradeRole, type TradeRow, type TradeStatus,
+@@ -652,13 +652,13 @@ export async function loadTradeSheet(viewerId: string, friendPublicId: unknown,
+   const friend = await loadFriend(viewerId, friendPublicId);
+   if (!friend) return null;
+   const [theirs, yours, withThem] = await Promise.all([
+-    loadFriendSpareList(viewerId, friendPublicId, true),
++    loadFriendSpareList(viewerId, friendPublicId, true, true),
+     loadOwnSparesFor(viewerId, friendPublicId),
+     loadTradesWith(viewerId, friendPublicId, now),
+   ]);
+-  // The Spares tab's wanted read: the decks of the reader's that still need each card, soft to {} (`loadDeckNeed`).
+-  const deckNeed = theirs && theirs.lines.length > 0 ? await loadDeckNeed(viewerId) : {};
+-  const theirSpares = sortSpares(withDeckNeed(theirs?.lines ?? [], deckNeed), "wanted");
++  // The Spares tab's wanted read: the reader's decks that still need each card, soft to none (`loadDecksNeeding`).
++  const decks = theirs && theirs.lines.length > 0 ? await loadDecksNeeding(viewerId) : { byCard: {}, decks: [] };
++  const theirSpares = sortSpares(withDecks(theirs?.lines ?? [], decks), "wanted");
+   const ownIds = yours.map((l) => l.oracleId);
+   // Only the cards a Yes holds are asked about: the list already counts them (`committed`).
+   const promisedIds = yours.filter((l) => l.committed > 0).map((l) => l.oracleId);
