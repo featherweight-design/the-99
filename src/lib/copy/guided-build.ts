@@ -1,6 +1,9 @@
 // Guided build (design_handoff_the99_guided_build, R1): the copy of the pieces that have shipped. The handoff's strings file
 // is DRAFT until /copy-review; each PR carries the strings it draws and the review of them.
 
+/** What lifts a deck into a bracket: Clash takes a Game Changer, High-Power any of the three. */
+const REACH_CARDS = (bracket: number) => (bracket === 4 ? "Game Changers, extra turns or combos" : "Game Changers");
+
 export const guidedBuildCopy = {
   /** Guided v2 How it works (addendum-guided-wait H1 to H5): at the top of the sheet's first step, open until the first build. Its steps are the wait's rows. */
   /** Guided v2 (addendum-guided-wait M1, proposal): the deck header's ⋯ menu row that opens its Ready overview again. */
@@ -284,10 +287,10 @@ export const guidedBuildCopy = {
         missed: (picked: string) => `Short of Bracket ${picked}`,
         missedLine: (plays: string, why: string) => `It plays as ${plays}. ${why}`,
         missedWhy: {
-          owned: (bracket: number) => `You don’t own enough cards for a ${bracket}.`,
-          cap: (bracket: number, cap: string) => `A ${bracket} needs cards over ${cap}.`,
-          budget: (bracket: number, budget: string) => `Your ${budget} budget can’t reach a ${bracket}.`,
-          words: (bracket: number) => `Your words rule out a ${bracket}.`,
+          owned: (bracket: number) => `You don’t own enough ${REACH_CARDS(bracket)} that fit this deck to make it a ${bracket}.`,
+          cap: (bracket: number, cap: string) => `Making it a ${bracket} takes cards over ${cap}, the most Buy some spends on one card.`,
+          budget: (bracket: number, budget: string) => `The ${REACH_CARDS(bracket)} that would make it a ${bracket} don’t fit in your ${budget} budget.`,
+          words: (bracket: number) => `What you wrote rules out the cards that would make it a ${bracket}.`,
         },
         bracketLine: (gc: readonly string[], max: number, bracket: number, combos: boolean) => {
           const g = gc.length === 0 ? "No Game Changers." : `${gc.length} of ${max} Game Changers: ${gc.join(", ")}.`;
