@@ -18,7 +18,7 @@ import { after } from "next/server";
  * one shared, frozen tracker whose `timed` is a bare pass-through (no clock read, nothing allocated
  * per span), which is what makes leaving the spans in the page code free.
  *
- * The line carries the ROUTE PATTERN, the span labels and milliseconds, and nothing else: no user
+ * The line carries the ROUTE PATTERN, the span labels, milliseconds and that count, and nothing else: no user
  * id, no deck or card name, no URL with an id in it. Labels are string literals at each call site.
  */
 
