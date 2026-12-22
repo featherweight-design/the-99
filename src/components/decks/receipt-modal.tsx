@@ -265,7 +265,7 @@ export function ModalChrome({
   // Outside a CardDetailProvider (the admin's Revoke confirm) no card ever stacks on the sheet.
   const detail = useCardDetailActionsIfAny();
   const registerSheet = detail?.registerSheet;
-  const openOracleId = useCardDetailSelectIfAny((s) => s.openOracleId, null);
+  const cardUp = useCardDetailSelectIfAny((s) => s.openOracleId !== null, false);
   const revealing = useCardDetailSelectIfAny((s) => s.revealing, false);
   useTallest(ref, tallest !== undefined, tallest === true ? 0 : tallest);
   useDialogA11y(ref, onClose, { initialFocusRef: initialFocusRef ?? headingRef, returnFocusRef });
@@ -292,7 +292,7 @@ export function ModalChrome({
   // half of what lets a reader see where a dismissal lands.
   // While the card drops (`revealing`) the sheet already draws as itself, so it fades back at its own
   // ground rather than stepped down and then snapping.
-  const behind = openOracleId !== null && !revealing;
+  const behind = cardUp && !revealing;
   // On the phone a card REPLACES this sheet (stacked sheets R1, call 1): the sheet stays mounted
   // with its scroll kept, but it is not drawn, not pressable and not announced while the card is up.
   // Desktop keeps the stepped ground beside the card.
@@ -304,7 +304,7 @@ export function ModalChrome({
   const narrow = !useMinWidth("(min-width: 768px)");
   // Covered for assistive technology and presses until the card has really closed (#1268): the card
   // is still the modal dialog while it drops. Only the drawing comes back early.
-  const covered = openOracleId !== null && narrow;
+  const covered = cardUp && narrow;
   const hidden = covered && !revealing;
 
   return (

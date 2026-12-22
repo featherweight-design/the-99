@@ -16,6 +16,8 @@ const SRC = join(process.cwd(), "src");
 /** Where the whole hooks are defined and re-exported. */
 const HOME = new Set(["components/cards/card-detail-context.tsx", "components/cards/card-detail-provider.tsx"]);
 export const WHOLE_CALL = /\buseCardDetail(?:IfAny)?\s*\(/g;
+/** The same value read another way: the hook under another name, or the context itself. */
+const WHOLE_OTHER = /\buseCardDetail(?:IfAny)?\s+as\b|\b(?:useContext|use)\(\s*CardDetailContext\s*\)/;
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -30,6 +32,9 @@ describe("card detail subscribers", () => {
     expect("const d = useCardDetail();".match(WHOLE_CALL)).toHaveLength(1);
     expect("useCardDetailIfAny ()?.open".match(WHOLE_CALL)).toHaveLength(1);
     expect("useCardDetailActions(); useCardDetailSelect((s) => s.openOracleId); useCardDetailActionsIfAny();".match(WHOLE_CALL)).toBeNull();
+    expect(WHOLE_OTHER.test("import { useCardDetail as detail } from")).toBe(true);
+    expect(WHOLE_OTHER.test("const v = use(CardDetailContext);")).toBe(true);
+    expect(WHOLE_OTHER.test("useContext(CardDetailActionsContext)")).toBe(false);
   });
 
   it("no surface outside the provider calls useCardDetail or useCardDetailIfAny", () => {
@@ -39,8 +44,8 @@ describe("card detail subscribers", () => {
         const text = readFileSync(path, "utf8");
         return text.split("\n").flatMap((line, i) => {
           // A comment that names the hook is not a call.
-          const code = line.replace(/\/\/.*$/, "");
-          return new RegExp(WHOLE_CALL.source).test(code) ? [`${relative(SRC, path)}:${i + 1}`] : [];
+          const code = line.replace(/(^|\s)\/\/.*$/, "$1").replace(/^\s*\*.*$/, "").replace(/\/\*.*?\*\//g, "");
+          return new RegExp(WHOLE_CALL.source).test(code) || WHOLE_OTHER.test(code) ? [`${relative(SRC, path)}:${i + 1}`] : [];
         });
       });
     expect(offenders).toEqual([]);

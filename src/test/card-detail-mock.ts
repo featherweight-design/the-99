@@ -1,8 +1,10 @@
 /**
  * For a test that mocks the card-detail module by hand: adds the split hooks (`useCardDetailActions`,
  * `useCardDetailSelect` and their `IfAny` forms) a surface reads, derived from the mock's own `useCardDetail` /
- * `useCardDetailIfAny`, so one stub drives both. They replace any the mock spread in from the real module, which would
- * read a provider the test never mounts.
+ * `useCardDetailIfAny`, so one stub drives both. The derived hooks always win, over any the mock spread in from the real
+ * module (which would read a provider the test never mounts) and over any it names itself: a mock that needs its own
+ * split hooks does not use this helper. A mock with no `useCardDetailIfAny` derives the `IfAny` forms from `useCardDetail`,
+ * so they never return null and throw wherever it throws.
  *
  *   vi.mock("../cards/card-detail-provider", async () => (await import("../../test/card-detail-mock")).withSplitHooks({
  *     useCardDetail: () => ({ open }),

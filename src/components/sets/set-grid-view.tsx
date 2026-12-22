@@ -1935,12 +1935,6 @@ export function SetGridView(props: SetGridViewProps) {
 }
 
 /**
- * The phone filter sheet. `useDialogA11y` is the shipped answer for every role="dialog"
- * surface in this app — focus trap, Escape, focus return AND the page scroll lock — and a
- * hand-rolled version here got the first three and missed the fourth, which is exactly the
- * kind of gap a shared hook exists to close.
- */
-/**
  * Keeps the modal's paging order in step with the grid, and closes a card the grid no longer draws. A leaf of its own, so
  * a swipe re-renders this and nothing else on the page (Collection's `OpenCardSync`).
  *
@@ -1967,6 +1961,12 @@ function OpenCardSync({ siblings, siblingIds, siblingKey }: { siblings: readonly
   return null;
 }
 
+/**
+ * The phone filter sheet. `useDialogA11y` is the shipped answer for every role="dialog"
+ * surface in this app — focus trap, Escape, focus return AND the page scroll lock — and a
+ * hand-rolled version here got the first three and missed the fourth, which is exactly the
+ * kind of gap a shared hook exists to close.
+ */
 function FilterSheet({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
   const sheet = useRef<HTMLDivElement>(null);
   useDialogA11y(sheet, onClose);
