@@ -200,6 +200,12 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: pnpm check:migration-live
 
+      # The production build files Home, /decks and the cart under the fingerprint of their own code, and falls back to
+      # the deployment when it cannot compute one. That fallback is silent to a reader, so it is caught here.
+      - name: Saved list fingerprints
+        if: ${{ steps.docs.outputs.docs_only != 'true' }}
+        run: pnpm check:list-code-keys
+
       # A route that renders a figure out of collection_items and is not invalidated
       # by the collection replace serves a stale count until its cache expires. The
       # list it checks against was built by reading and was wrong three rounds running.

@@ -40,9 +40,24 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
     would then fail on the missing table.
   - **Permanent removal is a follow-up migration**: drop every `user_data_touch` trigger (read the live set, never a count), then the function,
     then the table. `list-stamp:triggers` is the emergency lever, not the way out.
-  - **Coming back:** `list-stamp:triggers enable`, then a deploy with the switch on. A stamp that
-    sat still while writes landed says nothing about them, and a new deployment starts every
-    reader on a fresh miss (the deployment is in the key).
+  - **Coming back:** `list-stamp:triggers enable`, then the app-wide row back to `on`. A stamp that
+    sat still while writes landed says nothing about them, so `enable` moves every reader's stamp
+    and each starts on a fresh miss. A deploy does not do that job (next section).
+
+## A release keeps the saved lists it did not change (2026-12-21)
+
+- **Home, `/decks` and the cart are filed under their CODE, not their deployment** (`src/lib/cache/code-key.ts`).
+  `scripts/list-code-keys.mjs` runs in the build script, after the migrations, and fingerprints each page's own
+  `cachePageForUser(...)` call: its text, the declarations it names, and every import they use, bundled whole. The
+  lockfile, the migrations journal and the build's values of the variables that code reads go in too, so a dependency
+  bump, a migration or an environment change resets the lists as a release used to. `next.config.ts` inlines the result
+  as `LIST_CODE_KEYS`. Over 149 releases (Dec 16 to 21, 2026) the fingerprints changed in 34 (Home), 35 (Decks) and 33 (cart).
+- **It falls back to the deployment** on a local server, when the build could not compute a fingerprint, and when the
+  catalog's generation cannot be read. CI runs `pnpm check:list-code-keys`, which fails instead.
+- **Every other cached list keeps the deployment in its key.** Those are retired by the reader's tag, not the stamp, and
+  a deploy hides a missed tag call. Before adding one to `CODE_KEYED_PAGES`, prove every write it depends on reaches its key.
+- **To retire every saved list at once without a deploy:** stamp the catalog (`scripts/stamp-catalog.ts`). To stop serving
+  them: the `killed` row above.
 
 - **Every `unstable_cache` key names the database** (`databaseKey()`, `src/lib/cache/database-key.ts`, 2026-12-21).
   On Pro every project in the team shares one data cache, split only by `VERCEL_ENV`
@@ -55,7 +70,7 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
 
 The rule-form bullets `AGENTS.md` carried for this area until 2026-10-28, verbatim. Where they and the text above differ in wording, both are current.
 
-- **Home and `/decks` cache their whole payload per reader**, keyed on `user_data_stamps`, which every per-user table they read bumps at COMMIT through a deferred `user_data_touch` constraint trigger (`cachePageForUser`, `src/lib/cache/page-cache.ts`; behind `LIST_CACHE_ENABLED`, staging on, production unset). A degraded ranking is served and never stored. **Runbook, and its ORDER is the point:** a cached page looks stale: set `LIST_CACHE_ENABLED`'s app-wide row to `killed` (no deploy, 30 s to reach every instance) or Vercel Instant Rollback. Writes failing on a `user_data_touch` trigger: FIRST turn the cache off or roll back, THEN run `pnpm list-stamp:triggers disable`; never the other way round, or every cached page is served stale. Never drop `user_data_stamps` while the triggers exist. Permanent removal is a follow-up migration: drop every trigger (read the live set), then the function, then the table. Coming back: `list-stamp:triggers enable`, then the app-wide row back to `on`.
+- **Home and `/decks` cache their whole payload per reader**, keyed on `user_data_stamps`, which every per-user table they read bumps at COMMIT through a deferred `user_data_touch` constraint trigger (`cachePageForUser`, `src/lib/cache/page-cache.ts`; behind `LIST_CACHE_ENABLED`, staging on, production unset). A degraded ranking is served and never stored. **Runbook, and its ORDER is the point:** a cached page looks stale: set `LIST_CACHE_ENABLED`'s app-wide row to `killed` (no deploy, 30 s to reach every instance) or Vercel Instant Rollback. Writes failing on a `user_data_touch` trigger: FIRST turn the cache off or roll back, THEN run `pnpm list-stamp:triggers disable`; never the other way round, or every cached page is served stale. Never drop `user_data_stamps` while the triggers exist. Permanent removal is a follow-up migration: drop every trigger (read the live set), then the function, then the table. Coming back: `list-stamp:triggers enable` (which moves every stamp), then the app-wide row back to `on`.
 - `pnpm list-stamp:triggers disable|enable` takes every `user_data_touch` trigger out of the
   write path, or puts it back, in ONE transaction. It takes every table lock up front in
   one `lock table` statement under a 5s `statement_timeout`, so the app's writes wait at most ~5s

@@ -10,12 +10,14 @@ const calls = vi.hoisted(() => ({
   tags: [] as string[][],
   stored: [] as unknown[],
   revalidate: [] as unknown[],
+  texts: [] as string[],
 }));
 const generation = vi.hoisted(() => ({ value: "111" }));
 
 vi.mock("next/cache", () => ({
   unstable_cache: (load: () => unknown, key: string[], opts: { tags?: string[]; revalidate?: number }) => {
     calls.keys.push(key);
+    calls.texts.push(load.toString());
     calls.revalidate.push(opts?.revalidate);
     if (opts?.tags) calls.tags.push(opts.tags);
     // What the data cache would file: whatever the function RETURNS. A throw files nothing.
@@ -97,6 +99,36 @@ describe("cacheForUser", () => {
     deployment.id = "dpl_b";
     const after = await keyFor("u1", ["sets-index"]);
     expect(after).not.toEqual(before);
+  });
+
+  // Home, /decks and the cart name their own code instead, so a release that leaves it alone keeps the entry.
+  describe("filed under its code", () => {
+    const filed = async (code: string | null) => {
+      await cacheForUser("u1", ["page"], async () => "payload", { code });
+      return calls.keys[calls.keys.length - 1];
+    };
+
+    it("asks the same question after a deploy, and another once the code moves", async () => {
+      const before = await filed("code:a");
+      deployment.id = "dpl_b";
+      expect(await filed("code:a")).toEqual(before);
+      expect(await filed("code:b")).not.toEqual(before);
+    });
+
+    it("goes back to the deployment without a fingerprint, or with the catalog unread", async () => {
+      expect(await filed(null)).toContain("dpl_a");
+      generation.value = "0";
+      const unread = await filed("code:a");
+      expect(unread).toContain("dpl_a");
+      expect(unread).not.toContain("code:a");
+    });
+
+    it("hands Next a function whose text no build changes", async () => {
+      await cacheForUser("u1", ["page"], async () => "one", { code: "code:a" });
+      await cacheForUser("u1", ["page"], async () => "two".trim(), { code: "code:a" });
+      expect(calls.texts.slice(-2)).toEqual(["user-lists", "user-lists"]);
+      expect(calls.stored.slice(-2)).toEqual(["one", "two"]);
+    });
   });
 
   // The generation is an addition, not a replacement: a reader's own writes still drop

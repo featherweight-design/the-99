@@ -1,9 +1,15 @@
+import { existsSync, readFileSync } from "node:fs";
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import { CLERK_JS_VERSION, CLERK_UI_VERSION } from "./src/lib/shell/clerk-scripts";
 import { sentryIngestHost } from "./src/lib/sentry/options";
 import { clerkFrontendHost, securityHeaders } from "./src/lib/security/headers";
 import { posthogCspHosts } from "./src/lib/analytics/posthog";
+
+// The fingerprints of the code behind the saved lists (`src/lib/cache/code-key.ts`), written just before a production
+// build. Never read by `next dev`: the code moves under it and the file does not.
+const LIST_CODE_KEYS_FILE = ".generated/list-code-keys.json";
+const listCodeKeys = process.env.NODE_ENV === "production" && existsSync(LIST_CODE_KEYS_FILE) ? readFileSync(LIST_CODE_KEYS_FILE, "utf8") : "";
 
 // Deliberately empty. `experimental.staleTimes.dynamic` used to live here, to
 // stop /collection and /commanders refetching their whole payload on every
@@ -31,6 +37,7 @@ const nextConfig: NextConfig = {
     // twin of a system variable only when the project opts in, so it is inlined from the server-side one; empty
     // outside a Vercel build.
     NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA: process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_GIT_COMMIT_SHA || "",
+    LIST_CODE_KEYS: listCodeKeys,
   },
   // The admin's Eval ledgers read the committed ledgers at request time (`readEvalLedgers`), so the
   // deploy carries them into the `/admin` function: they move only with a merge.
