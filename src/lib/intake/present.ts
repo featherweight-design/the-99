@@ -83,6 +83,10 @@ export function figures(row: ResultRow, order: SearchResult["order"], labels: La
   });
 }
 
+/** How many figures `figures` gives a row, from the answers alone: the loading state holds their
+ *  room before any row exists. Any of promises one theme only, so it counts one. */
+export const figureCount = (p: ChooseParams): number => Math.max(1, (isAnyOf(p) ? 1 : p.themes.length) + (p.card ? 1 : 0));
+
 export type NarrowOption = {
   label: string;
   reason: string | null;

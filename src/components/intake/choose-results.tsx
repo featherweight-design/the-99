@@ -130,27 +130,28 @@ export function ChooseResults({
  * skeleton, and the pool the free search counted, which the read's step 1 names ("Scanning the N
  * commanders"). The rows themselves are not drawn (`page.tsx`, `holdList`).
  */
-export function HeldResults({ total, by }: { total: number; by?: string }) {
+export function HeldResults({ total, by, figures }: { total: number; by?: string; figures?: number }) {
   const reportPool = useReportPool();
   useEffect(() => { reportPool(total); }, [reportPool, total]);
-  return <ResultsSkeleton by={by} watch={false} reasons total={total} />;
+  return <ResultsSkeleton by={by} watch={false} reasons total={total} figures={figures} />;
 }
 
 /**
  * Searching (5c): the order line's heading over the shape of the results it becomes: three best fits,
- * then rows, on `ChooseRowView`'s own boxes and grids, so nothing moves when they land (Hugh,
- * 2026-12-22). They breathe (`anim-skeleton`; Hugh, 2026-10-12, superseding the STATES invariant that
+ * then rows, on `ChooseRowView`'s own boxes and grids, so they land where it stood (Hugh,
+ * 2026-12-22): only text that wraps differently, or the too-narrow note, moves them. They breathe (`anim-skeleton`; Hugh, 2026-10-12, superseding the STATES invariant that
  * held them still): opacity alone, no shimmer.
  * `by` names what orders the results; the route's loading screen has no labels to name it with
  * (they come from the database), so it passes none and the line's room is held until the page arrives.
- * `reasons`: words were written, so the read's picks each arrive with a line on why.
+ * `reasons`: the read's picks are coming, each with a line on why.
+ * `figures`: how many figures each result carries, one per theme and one for the card built around (`figureCount`).
  * `total`: how many commanders the answers allow, once known: too few for best fits draws that many rows alone.
  */
 // It carries `data-loading-screen` and `StallWatch` as every in-page `LoadingScreen` does: it is the
 // page's own Suspense fallback and the route loader's body, so the stuck-loader diagnostic watches it.
 // `HeldResults` passes `watch={false}`: there it stands in while a model read runs, which may take
 // longer than the 8 seconds a stuck page is reported at, by design.
-export function ResultsSkeleton({ by, watch = true, reasons = false, total }: { by?: string; watch?: boolean; reasons?: boolean; total?: number }) {
+export function ResultsSkeleton({ by, watch = true, reasons = false, total, figures = 1 }: { by?: string; watch?: boolean; reasons?: boolean; total?: number; figures?: number }) {
   // The results draw best fits only from `TOO_NARROW_BELOW` rows up; under that they are rows alone.
   const best = total === undefined || total >= TOO_NARROW_BELOW;
   return (
@@ -169,13 +170,13 @@ export function ResultsSkeleton({ by, watch = true, reasons = false, total }: { 
           <div className="flex flex-col gap-[10px]">
             <Bar line="h-[20px] md:h-[22px]" bar="h-[13px] w-[104px]" />
             <ol className="m-0 p-0 list-none grid grid-cols-1 gap-[10px] md:grid-cols-[repeat(3,minmax(0,1fr))] md:gap-[14px]">
-              {["72%", "60%", "66%"].map((w) => <BestFitSkeleton key={w} name={w} reasons={reasons} />)}
+              {["72%", "60%", "66%"].map((w) => <BestFitSkeleton key={w} name={w} reasons={reasons} figures={figures} />)}
             </ol>
             <Bar line="h-[20px] md:h-[22px] mt-[14px]" bar="h-[13px] w-[152px]" />
           </div>
         )}
         <ol className="m-0 p-0 list-none flex flex-col gap-[10px]">
-          {["44%", "36%", "40%"].slice(0, best ? undefined : total).map((w) => <RowSkeleton key={w} name={w} reasons={reasons} />)}
+          {["44%", "36%", "40%"].slice(0, best ? undefined : total).map((w) => <RowSkeleton key={w} name={w} reasons={reasons} figures={figures} />)}
         </ol>
       </div>
     </div>
@@ -192,7 +193,7 @@ function Bar({ line, bar, width, quiet = false }: { line: string; bar: string; w
 }
 
 /** A best fit to come, on `ChooseRowView`'s best-fit box: the art, the name, the reason, the figure, the ownership line. */
-function BestFitSkeleton({ name, reasons }: { name: string; reasons: boolean }) {
+function BestFitSkeleton({ name, reasons, figures }: { name: string; reasons: boolean; figures: number }) {
   return (
     <li className="flex flex-row md:flex-col overflow-hidden rounded-[12px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-rail)]">
       <span className="block shrink-0 w-[88px] md:w-full md:aspect-[626/457] bg-[color:var(--elevated)]" />
@@ -210,7 +211,9 @@ function BestFitSkeleton({ name, reasons }: { name: string; reasons: boolean }) 
             <Bar line="h-[19px]" bar="h-[8px]" width="46%" quiet />
           </span>
         )}
-        <Bar line="h-[19px] md:h-[22px]" bar="h-[8px]" width="62%" quiet />
+        <span className="flex flex-col gap-[4px]">
+          {Array.from({ length: figures }, (_, i) => <Bar key={i} line="h-[19px] md:h-[22px]" bar="h-[8px]" width="62%" quiet />)}
+        </span>
         <span className="block h-px bg-[color:var(--border)]" />
         <span className="flex flex-col">
           <Bar line="h-[17px] md:h-[18px]" bar="h-[8px]" width="78%" quiet />
@@ -223,7 +226,7 @@ function BestFitSkeleton({ name, reasons }: { name: string; reasons: boolean }) 
 }
 
 /** A row to come, on `ChooseRowView`'s row grid: the thumb, the name, the reason, the figure, the ownership line. */
-function RowSkeleton({ name, reasons }: { name: string; reasons: boolean }) {
+function RowSkeleton({ name, reasons, figures }: { name: string; reasons: boolean; figures: number }) {
   return (
     <li
       className={[
@@ -241,8 +244,8 @@ function RowSkeleton({ name, reasons }: { name: string; reasons: boolean }) {
           <span className="lg:hidden"><Bar line="h-[19px]" bar="h-[8px]" width="54%" quiet /></span>
         </span>
       )}
-      <span className={`col-start-2 md:col-start-3 md:row-start-1 self-center min-w-0 ${reasons ? "row-start-3 md:row-span-3" : "row-start-2 md:row-span-2"}`}>
-        <Bar line="h-[15px] md:h-[21px]" bar="h-[8px]" width="56%" quiet />
+      <span className={`col-start-2 md:col-start-3 md:row-start-1 self-center min-w-0 flex flex-col gap-[2px] md:gap-[5px] ${reasons ? "row-start-3 md:row-span-3" : "row-start-2 md:row-span-2"}`}>
+        {Array.from({ length: figures }, (_, i) => <Bar key={i} line="h-[15px] md:h-[21px]" bar="h-[8px]" width="56%" quiet />)}
       </span>
       <span className={`col-start-2 min-w-0 flex flex-col ${reasons ? "row-start-4 md:row-start-3" : "row-start-3 md:row-start-2"}`}>
         <Bar line="h-[18px]" bar="h-[8px]" width="70%" quiet />

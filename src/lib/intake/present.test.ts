@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { emptyParams, type ChooseParams } from "./params";
-import { answerChips, figures, narrowOptions, orderLine } from "./present";
+import { answerChips, figureCount, figures, narrowOptions, orderLine } from "./present";
 import type { ResultRow } from "./rows";
 import { helpMeChooseCopy } from "../copy/help-me-choose";
 
@@ -41,6 +41,18 @@ describe("figures", () => {
   it("gives one untagged figure on its own, and the owned count in the owned order", () => {
     expect(figures(row({ themeFits: [{ slug: "dinos", share: 0.5 }] }), "fit", labels)[0]).toMatchObject({ setsRank: false, dim: false });
     expect(figures(row({ ownedSupport: 268, supportTotal: 402 }), "owned", labels)[0]).toMatchObject({ pct: 268, text: "of the 402 cards its decks run are yours" });
+  });
+});
+
+describe("figureCount", () => {
+  it("counts one per theme asked as all of, one for the card, and never none", () => {
+    expect(figureCount(emptyParams())).toBe(1);
+    expect(figureCount({ ...emptyParams(), themes: ["dinos", "tokens"] })).toBe(2);
+    expect(figureCount({ ...emptyParams(), themes: ["dinos"], card: "o1" })).toBe(2);
+  });
+
+  it("counts one theme when any of them will do", () => {
+    expect(figureCount({ ...emptyParams(), themes: ["dinos", "tokens"], themeJoin: "any" })).toBe(1);
   });
 });
 

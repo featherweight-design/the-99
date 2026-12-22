@@ -273,7 +273,8 @@ export function ReadPanel({
           )}
         </h3>
         {lead && (
-          <p data-testid="read-lead" className="m-0 max-w-[520px] text-[12.5px] md:text-[13px] leading-[1.55] [text-wrap:pretty] text-[color:var(--fg-body)]">{lead}</p>
+          // The settled lead runs to two lines below lg; the short held one keeps that room, so the results stay put.
+          <p data-testid="read-lead" className={`m-0 max-w-[520px] ${phase === "reading" ? "max-lg:min-h-[3.1em]" : ""} text-[12.5px] md:text-[13px] leading-[1.55] [text-wrap:pretty] text-[color:var(--fg-body)]`}>{lead}</p>
         )}
         {phase === "nothing" && (
           <p data-testid="read-widen" className="m-0 max-w-[520px] text-[12.5px] leading-[1.5] [text-wrap:pretty] text-[color:var(--fg-muted)]">
@@ -287,8 +288,8 @@ export function ReadPanel({
           </p>
         )}
       </div>
-      {/* The settled read's place for its press and credit line. While it reads, its steps stand here, so the panel
-          keeps its height when the read lands; the panel draws no press then (Hugh, 2026-12-22): there is nothing to press. */}
+      {/* The settled read's place for its press and credit line. While it reads, its steps stand here, so from
+          md the panel keeps its height when the read lands; the panel draws no press then (Hugh, 2026-12-22): there is nothing to press. */}
       <div className={`flex flex-col gap-[6px] shrink-0 ${phase === "reading" ? "" : "md:items-end md:max-w-[300px]"}`}>
         {phase === "reading" ? (
           <Steps step={step} pool={scope.pool} />

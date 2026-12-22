@@ -15,6 +15,11 @@ describe("Help me choose's searching skeleton", () => {
     expect(breathing[0].querySelectorAll("li")).toHaveLength(6);
   });
 
+  it("holds room for as many figures as the answers give a result", () => {
+    const bars = (figures: number) => render(<ResultsSkeleton figures={figures} />).container.querySelectorAll("li > span span span").length;
+    expect(bars(3)).toBeGreaterThan(bars(1));
+  });
+
   it("stands in the shape of the results: three best fits over rows, or rows alone for a pool too small for best fits", () => {
     const lists = (c: HTMLElement) => [...c.querySelectorAll("ol")].map((l) => l.children.length);
     expect(lists(render(<ResultsSkeleton />).container)).toEqual([3, 3]);

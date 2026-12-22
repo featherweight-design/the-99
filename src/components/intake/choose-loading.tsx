@@ -13,6 +13,7 @@ import { useSearchParams } from "next/navigation";
 import { LoadingScreen } from "../shell/loading-screen";
 import { helpMeChooseCopy as copy } from "../../lib/copy/help-me-choose";
 import { shellCopy } from "../../lib/copy/shell";
+import { figureCount } from "../../lib/intake/present";
 import { parseChooseParams, serializeChooseParams } from "../../lib/intake/params";
 import { useChoosePath } from "../commanders/place-paths";
 import { ChooseHeader, RESULTS_COLUMN } from "./choose-header";
@@ -30,7 +31,7 @@ export function ChooseLoading() {
     <div data-testid="choose-loading" className="flex flex-col">
       <ChooseHeader back={{ href: changeHref, label: copy.results.back }} title={copy.results.title} sub={copy.results.sub} subPhone={copy.results.subPhone} />
       <div className={RESULTS_COLUMN}>
-        <ResultsSkeleton reasons={!!p.words.trim()} />
+        <ResultsSkeleton reasons={!!p.words.trim() && !!p.readId} figures={figureCount(p)} />
       </div>
     </div>
   );
