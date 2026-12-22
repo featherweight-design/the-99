@@ -124,6 +124,12 @@ describe("the wanted boxes", () => {
   it("counts only the decks still short of a card as needing it, though a commander sits in its deck's box", () => {
     expect(lines.find((l) => l.name === "Commander")).toMatchObject({ deckNeed: 0, deckNames: [], decks: [WIZARDS] });
   });
+  it("keeps that commander when only A deck needs it is on, and counts it", () => {
+    const f = { ...NO_SPARE_FILTERS, wanted: ["deck" as const] };
+    expect(names(filterSpares(lines, f))).toContain("Commander");
+    const alone = lines.filter((l) => l.name === "Commander");
+    expect(buildWantedOptions(alone, f, { wishlist: "w", deck: "d" }).find((o) => o.code === "deck")).toMatchObject({ count: 1, disabled: false });
+  });
   it("leaves out a box with no card", () => {
     expect(drawn(lines.filter((l) => l.name === "Synced"))).toEqual([["d1", ["Synced"]]]);
   });

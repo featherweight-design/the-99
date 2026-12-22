@@ -631,7 +631,7 @@ describe("the wanted boxes (spares by deck addendum)", () => {
     expect(screen.getAllByTestId("spare-tile-press").filter((t) => t.hasAttribute("data-open"))).toEqual([inWizards]);
   });
 
-  it("rings the card's first tile when the pressed one leaves with its box", async () => {
+  it("rings the card's first tile when the pressed one leaves with its box, and focuses it on close", async () => {
     const tab = (lines: FriendSpareList["lines"]) => (
       <FriendSparesTab name="Colin" spares={{ ...SPARES, lines }} share={SHARE} asks={a} decks={DECKS} initial={parseSpareParams(new URLSearchParams("wanted=wishlist,deck"))} />
     );
@@ -644,6 +644,8 @@ describe("the wanted boxes (spares by deck addendum)", () => {
     const open = screen.getAllByTestId("spare-tile-press").filter((t) => t.hasAttribute("data-open"));
     expect(open).toHaveLength(1);
     expect(titled("Elves").contains(open[0]!)).toBe(true);
+    await act(async () => { fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /close/i })); });
+    expect(document.activeElement).toBe(open[0]);
   });
 
   it("reads Newest in the boxes, last added first, and Wanted first in the plain grid", async () => {

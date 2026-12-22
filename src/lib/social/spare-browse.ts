@@ -68,7 +68,8 @@ export function activeSpareDimensions(f: SpareFilters): number {
   return (f.colors.length > 0 ? 1 : 0) + (f.types.length > 0 ? 1 : 0) + (f.wanted.length > 0 ? 1 : 0);
 }
 
-const isWanted = (l: SpareBrowseLine, w: SpareWanted) => (w === "wishlist" ? l.onWishlist : l.deckNeed > 0);
+/** "A deck needs it" is every card a deck's box draws: one a deck is short of, or one a deck put on the wishlist (its commander). */
+const isWanted = (l: SpareBrowseLine, w: SpareWanted) => (w === "wishlist" ? l.onWishlist : l.deckNeed > 0 || l.decks.length > 0);
 
 /**
  * Every dimension but the ones named in `skip`, so an option's count can leave out its own dimension (a selected type

@@ -285,7 +285,7 @@ function AskTab({ spares, all, lines, boxes, callout, frame, none, asks, onWishl
   }
   // The pressed tile can leave while its sheet is open (the card comes off the wishlist from its details): the first tile
   // left stands for it.
-  const pressedKey = pressed && (!boxes || drawn.has(pressed.key)) ? pressed.key : null;
+  const pressedKey = pressed && (boxes ? drawn.has(pressed.key) : pressed.key === pressed.oracleId) ? pressed.key : null;
   // Four columns until xl: at md's narrow end six leave a tile too narrow for its one-line Requested caption.
   const grid = (list: readonly SpareBrowseLine[], box: { id: string; key: string; deck: boolean } | null, first: boolean) => (
     <ul id={box?.id} className={`${box ? "p-[12px] md:p-[16px]" : "p-0"} m-0 grid list-none grid-cols-2 gap-x-[8px] gap-y-[12px] md:grid-cols-4 md:gap-[20px] xl:grid-cols-6`}>
@@ -340,6 +340,7 @@ function AskTab({ spares, all, lines, boxes, callout, frame, none, asks, onWishl
             })}
           </div>
         ) : <div className="mt-[12px]">{grid(lines, null, true)}</div>}
+        <FocusLeftTile tileOf={(id) => tiles.current.get(lead.get(id) ?? id) ?? null} />
         <SpareLanding asks={asks} find={(id) => {
           const line = byId.get(id);
           return line ? { card: asSpareCard(line, asks.prices[id] ?? null), tile: tiles.current.get(lead.get(id) ?? id) ?? null } : null;
@@ -444,6 +445,21 @@ function NoSpares({ name, query, filtered, onKeepSearch, onClearAll }: {
       secondary={<GhostButton type="button" onClick={onClearAll} className={ZERO_SECONDARY}>{c.clear}</GhostButton>}
     />
   );
+}
+
+/**
+ * The sheet hands focus back to the tile that opened it. When that tile left while the sheet was open (its box lost the
+ * card, or folded), focus has nowhere to go: the card's first tile still drawn takes it.
+ */
+function FocusLeftTile({ tileOf }: { tileOf: (oracleId: string) => HTMLButtonElement | null }) {
+  const opened = usePageSpares()?.opened?.oracleId ?? null;
+  const last = useRef<string | null>(null);
+  useEffect(() => {
+    const closed = opened === null ? last.current : null;
+    last.current = opened;
+    if (closed && document.activeElement === document.body) tileOf(closed)?.focus();
+  }, [opened, tileOf]);
+  return null;
 }
 
 /**
