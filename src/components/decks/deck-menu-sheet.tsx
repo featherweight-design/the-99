@@ -76,7 +76,9 @@ function useCappedBody(remeasure: unknown) {
           const mid = r.top - base + r.height / 2;
           if (mid <= room && mid > cut) cut = mid;
         }
-        el.style.maxHeight = `${Math.max(0, Math.floor(cut || room))}px`;
+        // Never cut shorter than the sheet's minimum (`FLOOR_PHONE`), or the difference would show under the foot.
+        const least = Math.min(360, windowH * 0.75) - top - (12 + safe);
+        el.style.maxHeight = `${Math.max(0, Math.floor(cut || room), Math.ceil(least))}px`;
         setCapped(true);
       }
       readFade();
@@ -108,6 +110,7 @@ export function DeckMenuSheet({
   onBackStep,
   returnFocusRef,
   mode,
+  fills = false,
   children,
 }: {
   panelId: string;
@@ -124,6 +127,8 @@ export function DeckMenuSheet({
   returnFocusRef: RefObject<HTMLElement | null>;
   /** The view on show, so the cap is measured again when it changes. */
   mode: string;
+  /** A question drawn with no step head: its answers stand at the bottom, as a step's buttons do. */
+  fills?: boolean;
   children: ReactNode;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -210,7 +215,7 @@ export function DeckMenuSheet({
     >
       {/* A BLOCK, not a flex column: a capped flex column shrinks its rows toward their text before it scrolls. A step
           fills the sheet instead, so its buttons stand at the bottom of the minimum height. */}
-      <div data-deck-menu-sheet className={step ? "flex grow shrink-0 flex-col pt-[4px] *:shrink-0" : "block pt-[4px]"}>
+      <div data-deck-menu-sheet className={step || fills ? "flex grow shrink-0 flex-col pt-[4px] *:shrink-0" : "block pt-[4px]"}>
         {children}
       </div>
     </Sheet>

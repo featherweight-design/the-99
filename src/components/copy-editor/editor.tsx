@@ -263,7 +263,7 @@ function Body({
       <div aria-live="polite" className="sr-only">
         {said}
       </div>
-      <div className="flex items-center justify-end gap-2 pt-4 max-md:mt-auto">
+      <div className="flex items-center justify-end gap-2 max-md:mt-auto max-md:pt-4 md:mt-4">
         {reopened && (
           <button type="button" onClick={() => onSave([], set.filter((r) => made(r.key)).map((r) => r.key))} className="mr-auto text-[13px] text-[color:var(--danger)] underline">
             {t.remove}

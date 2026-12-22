@@ -138,7 +138,7 @@ export function Tray({ edits, rows, sub, modeOn, covered, onEdit, onRemove, onCl
                 })}
               </ul>
             )}
-            <div className="flex items-center gap-2 pt-4 max-md:mt-auto">
+            <div className="flex items-center gap-2 max-md:mt-auto max-md:pt-4 md:mt-4">
               {submitting ? (
                 <span role="status" className="mr-auto text-[12px] text-[color:var(--fg-muted)]">
                   {t.working}

@@ -628,7 +628,7 @@ function MobileSheet({
         handleClassName={PICKER_SHEET_HANDLE}
       >
         {/* The board's body inset: the shared body is drawn bare, because the popover pads its own box. */}
-        <div className="px-[16px] pb-[28px]">{children}</div>
+        <div className="flex shrink-0 grow flex-col px-[16px] pb-[28px]">{children}</div>
       </Sheet>
     </div>
   );
@@ -724,14 +724,15 @@ function SourcePickerBody({
   // buttons would leave no room and clip the controls out of reach. One scroller, not a nested one for
   // the sources. In the phone sheet nothing caps it, so the sheet's own body scrolls as before.
   return (
-    <div className="flex min-h-0 flex-col gap-[12px]">
+    <div className="flex min-h-0 grow flex-col gap-[12px]">
       <p id={`${titleId}-title`} className="m-0 shrink-0 font-sans text-[13px] font-semibold text-[color:var(--fg)]">
         {nameOpens ? <TitleOpeningCard card={card} /> : sourceCopy.title(card.name)}
       </p>
       {/* A 4px gutter, with the margin taken back, so the 2px focus ring at its 2px offset is never clipped by
           this scroller's edge (globals.css's `:focus-visible`). */}
-      <div data-picker-body className="-m-[4px] min-h-0 overflow-y-auto p-[4px]">
-      <div className="flex flex-col gap-[12px]">
+      <div data-picker-body className="-m-[4px] flex min-h-0 grow flex-col overflow-y-auto p-[4px]">
+      {/* In the phone sheet this fills its minimum height, so the buttons stand at the bottom. */}
+      <div className="flex shrink-0 grow flex-col gap-[12px]">
       {/* Found missing by Copilot's round-2 review: `sourceCopy.order` was defined for exactly
           this line (the handoff draws it under the title in both shells) and never rendered. */}
       <p className="m-0 font-mono text-[10px] uppercase tracking-[0.08em] text-[color:var(--fg-faint)]">
@@ -795,7 +796,7 @@ function SourcePickerBody({
           ? sourceCopy.consequenceJoins(chosenName, card.name)
           : sourceCopy.consequenceNew(chosenName, card.name)}
       </p>
-      <div className="flex gap-[8px]">
+      <div className="mt-auto flex gap-[8px]">
         <button
           type="button"
           {...held(pending)}

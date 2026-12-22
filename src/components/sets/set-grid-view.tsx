@@ -1974,7 +1974,7 @@ function FilterSheet({ onClose, children }: { onClose: () => void; children: Rea
         aria-modal="true"
         aria-label={setFilterCopy.label}
         tabIndex={-1}
-        className={`anim-sheet-in-phone relative z-10 flex ${FLOOR_PHONE} flex-col rounded-t-[14px] px-[16px] pt-[14px] pb-[20px]`}
+        className={`anim-sheet-in-phone relative z-10 flex ${FLOOR_PHONE} max-h-[calc(100dvh-24px)] flex-col overflow-y-auto overscroll-contain rounded-t-[14px] *:shrink-0 px-[16px] pt-[14px] pb-[20px]`}
         style={{ background: "var(--surface)", borderTop: "1px solid var(--border)" }}
       >
         {children}

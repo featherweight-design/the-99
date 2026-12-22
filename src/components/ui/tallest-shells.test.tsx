@@ -34,5 +34,7 @@ describe.each(Object.entries(SHELLS))("%s", (_, shell) => {
     const dialog = draw();
     expect(dialog.style.getPropertyValue("--sheet-min")).toBe("");
     expect(dialog.className).toMatch(/(^| )md:min-h-\[min\(max\(360px,/);
+    // The phone sheet too, wherever it fits its content rather than standing at its full height.
+    if (!/(^| )h-\[calc\(100%-52px\)\]/.test(dialog.className)) expect(dialog.className).toMatch(/(^| )max-md:min-h-\[min\(max\(360px,/);
   });
 });

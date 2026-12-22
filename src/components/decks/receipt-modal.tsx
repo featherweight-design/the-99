@@ -24,7 +24,7 @@ import { LinkOutLabel } from "../ui/link-out-icon";
 import { SheetGrabber } from "../ui/sheet-grabber";
 import { useSheetDrag, type SheetDrag } from "../ui/sheet-drag";
 import { useTallest, type TallestFloor } from "../ui/tallest";
-import { FLOOR_DESKTOP, FLOOR_PHONE, HELD_NARROW, HELD_WIDE } from "../ui/held-height";
+import { FLOOR_PHONE, HELD_NARROW, HELD_WIDE } from "../ui/held-height";
 import type { FindingArt } from "../../lib/decks/builder-figures";
 import { cardSheetCopy } from "../../lib/copy/card-carousel";
 
@@ -347,8 +347,8 @@ export function ModalChrome({
           // `stand`s is that cap tall; any other hugs its content up to it.
           + (hold ? (onCard ? HELD_OVER_CARD : width >= 700 ? HELD_WIDE : HELD_NARROW) + " "
             : onCard
-            ? (stand ? "md:h-[calc((100dvh+min(620px,85dvh))/2-60px)] " : "md:h-auto " + (small ? "" : FLOOR_DESKTOP + " ")) + "md:max-h-[calc((100dvh+min(620px,85dvh))/2-60px)] "
-            : cap ? "md:h-auto md:max-h-[min(640px,calc(100dvh-96px))] " + (small ? "" : FLOOR_DESKTOP + " ")
+            ? (stand ? "md:h-[calc((100dvh+min(620px,85dvh))/2-60px)] " : "md:h-auto " + (small ? "" : "md:min-h-[min(360px,calc((100dvh+min(620px,85dvh))/2-60px))] ")) + "md:max-h-[calc((100dvh+min(620px,85dvh))/2-60px)] "
+            : cap ? "md:h-auto md:max-h-[min(640px,calc(100dvh-96px))] " + (small ? "" : "md:min-h-[min(360px,calc(100dvh-96px))] ")
             : (stand ? "md:h-[85dvh] " : "md:h-auto " + (small ? "md:min-h-[min(var(--sheet-min,0px),85dvh)] " : "md:min-h-[min(max(360px,var(--sheet-min,0px)),85dvh)] ")) + "md:max-h-[85dvh] ")
           + WIDTH_CLASS[width]
           // Behind a card its edge steps down with its ground, as the addendum's §5a draws it.

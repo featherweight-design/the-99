@@ -153,7 +153,7 @@ export function AutoMenu({
     const row = sheet ? SHEET_BUTTON : PANEL_ROW;
     if (asking) {
       return (
-        <div>
+        <div className={sheet ? "flex grow flex-col" : undefined}>
           {/* Both answers point back at the question, so a screen reader hears what it is answering. */}
           <p
             id={questionId}
@@ -174,7 +174,7 @@ export function AutoMenu({
               triggerRef.current?.focus();
               onKeepAll();
             }}
-            className={row}
+            className={sheet ? `${row} mt-auto` : row}
           >
             {recommendationsCopy.auto.keepAllConfirmYes}
           </button>
@@ -276,6 +276,7 @@ export function AutoMenu({
           }}
           returnFocusRef={triggerRef}
           mode={asking ? "ask" : "menu"}
+          fills={asking}
         >
           {rows(true)}
         </DeckMenuSheet>
