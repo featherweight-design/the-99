@@ -6,6 +6,7 @@ import { previewScreensCopy } from "../../lib/copy/preview-screens";
 import { codeEmailParts } from "../../lib/email/code-mail";
 import { inviteEmailParts } from "../../lib/email/invite-mail";
 import { launchEmailParts, type LaunchSource } from "../../lib/email/launch-mail";
+import { INK } from "../../lib/email/shell";
 import { reportMailBody } from "../../lib/feedback/report-mail";
 import type { ParsedReport } from "../../lib/feedback/report-rule";
 import { CODE_TTL_MS } from "../../lib/invites/rules";
@@ -68,7 +69,7 @@ export function InviteEmail({ state }: { state: "named" | "noName" | "picture" }
   if (state === "picture") {
     // The hand is a 560x540 picture drawn at half that in the email; larger here, so its words can be read and pressed.
     return (
-      <div className="flex flex-1 items-center justify-center overflow-hidden bg-[#14110E] py-[24px]">
+      <div className="flex flex-1 items-center justify-center overflow-hidden py-[24px]" style={{ background: INK }}>
         {/* The real picture is pixels; here its name is page text, so it takes the mark every name on a page does. */}
         <div className="ph-no-capture max-md:[zoom:0.65]"><InviteHand face={{ name: PREVIEW_FRIEND.displayName, commanderName: COMMANDER, art: ART }} /></div>
       </div>
