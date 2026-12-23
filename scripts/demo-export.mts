@@ -124,7 +124,9 @@ const { readSynopsisState } = await import("../src/lib/synopsis/read");
 const { readTuningState, tuningInputs } = await import("../src/lib/decks/tuning-read");
 
 const env = await resolveFlagsStrict(userId);
-const [{ cards, comboPairs }, stats, availability] = await Promise.all([loadBrowseCards(userId), getCollectionStats(userId), loadAvailability(userId)]);
+const [{ cards: held, comboPairs }, stats, availability] = await Promise.all([loadBrowseCards(userId), getCollectionStats(userId), loadAvailability(userId)]);
+// The fixture holds tokens too (`extras.ts`, for About); the demo's collection is its cards, as the stats count them.
+const cards = held.filter((c) => c.kind !== "token");
 await markComboPartners(userId, cards, comboPairs.rows);
 // The two reads are the page's own and must agree: a place head counting one set of cards over a grid drawn from another is wrong.
 if (stats.uniqueCards !== cards.length) {
@@ -143,6 +145,10 @@ const failures: string[] = [];
 // refuses the write (its press would open a modal that fails), and so does one whose prices, copies or proxies read
 // failed (`failedReads`; a failed combos or bracket-facts read looks like an empty one and cannot be told apart).
 const { CARD_CHUNKS, CARD_CHUNK_BUDGETS, TOP_OFF_OPENABLE, onCommittedClock, chunkCardIds, cardDetailBytes, cardSetDrift, deckComboOverrides, deckIdsIn, demoCardIds, demoDeckCardIds, detailsDisagree, failedReads, projectCardDetails, utf8Bytes } = await import("../src/lib/demo/project-cards");
+const { guidedCardIds } = await import("../src/lib/demo/guided-cards");
+const { exampleBuild } = await import("../src/lib/guided/example");
+/** The Guided build step's cards: its example is a committed run of its own (`example-build.json`), not a step this file writes. */
+const GUIDED_IDS = guidedCardIds(exampleBuild.run);
 const { packCardDetails, packPrices, unpackPrices } = await import("../src/lib/demo/card-details-pack");
 /** Reads `ids` two at a time: a card-detail read starts up to seven queries at once, of the pool's ten, and a side read that
  *  times out in a queue settles to null (`failedReads`). Each result is settled, so one failure does not lose the batch. */
@@ -247,7 +253,7 @@ async function finish(data: object & Partial<DemoCardData>, lines: readonly stri
     const packed = json.cardDetails as Record<string, unknown>;
     const combos = (json.deckCombos ?? { played: {}, over: {}, under: {} }) as Record<"played" | "over" | "under", object>;
     // `data` is the merged file: the projected steps, which `chunkCardIds` reads, with the card details beside them.
-    const ids = chunkCardIds(data as Parameters<typeof chunkCardIds>[0]);
+    const ids = chunkCardIds(data as Parameters<typeof chunkCardIds>[0], GUIDED_IDS);
     const placed = new Set(CARD_CHUNKS.flatMap((c) => ids[c]));
     const unplaced = Object.keys(packed).filter((id) => !placed.has(id));
     if (unplaced.length > 0) failures.push(`card details: ${unplaced.length} card(s) no step opens`);
@@ -385,7 +391,7 @@ const MERGERS: Record<string, (committed: Committed) => Promise<{ values: Partia
       for (const d of drift) console.error(`demo:export: drift: ${d}`);
       throw new Error("demo:export --merge=cardDetails: this fixture is not the one the committed file was exported from; nothing written.");
     }
-    const openable = demoCardIds(committed);
+    const openable = demoCardIds(committed, GUIDED_IDS);
     const details = await readCardDetails(openable);
     for (const d of detailsDisagree(committed, details)) failures.push(`card details disagree with the committed file: ${d}`);
     const known = new Set([...Object.values(ABOUT_DECK_IDS), ...deckIdsIn(committed)]);
@@ -398,7 +404,7 @@ const MERGERS: Record<string, (committed: Committed) => Promise<{ values: Partia
     // On the committed card details' clock: a fresh scratch stamps every claim's `since` from its own seeding
     // (`onCommittedClock`). The committed chunks are the anchor, not the step data, whose keys were merged from different
     // scratches over time and so stamp one deck on two clocks; the chunks come from one read, so a re-export reproduces them.
-    const anchor = mergeCardChunks(CARD_CHUNKS.map((c) => decodeCardDetails(committedCardChunks[c])));
+    const anchor = mergeCardChunks(CARD_CHUNKS.map((c) => decodeCardDetails(committedCardChunks[c])).filter((c) => c !== null));
     const clock = onCommittedClock({ cardDetails: details, deckCombos }, anchor);
     return {
       values: clock.value,
@@ -406,6 +412,37 @@ const MERGERS: Record<string, (committed: Committed) => Promise<{ values: Partia
         `merge cardDetails: ${openable.length} cards from the committed file's set, ${overrides} deck-step combo override(s)`,
         `merge cardDetails: ${clock.kept} claim(s) kept on the committed details' clock, ${clock.unanchored} with no committed counterpart left as read`,
       ],
+    };
+  },
+  // The Guided build step's card details alone, beside the ones already written: its example is a committed run, so its cards change
+  // when that does and not with the fixture. A card another step opens keeps the detail that step's data was checked against. The
+  // decks must be the file's (`pnpm demo:align` puts a drifted fixture's back), since a detail names the decks that hold the card.
+  guided: async (committed) => {
+    const drift = (await fixtureDrift(committed)).filter((d) => !d.startsWith("the collection window"));
+    if (drift.length > 0) {
+      for (const d of drift) console.error(`demo:export: drift: ${d}`);
+      throw new Error("demo:export --merge=guided: this fixture's decks are not the committed file's; run pnpm demo:align. Nothing written.");
+    }
+    const kept = (committed as Committed & Partial<DemoCardData>).cardDetails ?? {};
+    const others = new Set(demoCardIds(committed));
+    const fresh = await readCardDetails(GUIDED_IDS.filter((id) => !others.has(id)));
+    const known = new Set([...Object.values(ABOUT_DECK_IDS), ...deckIdsIn(committed)]);
+    const unknownDecks = [...deckIdsIn(fresh)].filter((id) => !known.has(id));
+    if (unknownDecks.length > 0) failures.push(`card details: ${unknownDecks.length} deck id(s) the committed file does not name`);
+    const cardDetails: DemoCardDetails = { ...Object.fromEntries(Object.entries(kept).filter(([id]) => others.has(id))), ...fresh };
+    return { values: { cardDetails }, lines: [`merge guided: ${Object.keys(fresh).length} cards read, ${GUIDED_IDS.length - Object.keys(fresh).length} opened by another step too`] };
+  },
+  // The analysis step's bracket reading alone, by today's rules: free, since a deck's profile is computed and never bought. The rest of
+  // the stored reading (its role targets above all) stays, because the Overview and Suggested changes beside it were written from it.
+  brackets: async (committed) => {
+    const drift = (await fixtureDrift(committed)).filter((d) => d.startsWith("the played deck"));
+    if (drift.length > 0) throw new Error(`demo:export --merge=brackets: ${drift.join("; ")}; run pnpm demo:align. Nothing written.`);
+    const profile = await loadDeckProfile(PLAYED, userId, env);
+    if (!profile) throw new Error("demo:export --merge=brackets: the played deck's profile did not read; nothing written.");
+    const { reading } = committed.analysis;
+    return {
+      values: { analysis: { ...committed.analysis, reading: { ...reading, profile: { ...reading.profile, brackets: profile.brackets } } } },
+      lines: [`merge brackets: ${profile.brackets.gameChangers.length} Game Changers, ${profile.brackets.fastMana?.length ?? 0} fast mana, over ${profile.brackets.population?.deckCount ?? 0} decks`],
     };
   },
   // The Precon Upgrade step from a run already stored on this fixture (`--upgrade <precon_upgrades id>`): a read of that row and
@@ -453,8 +490,10 @@ if (mergeKeys) {
   const committed = committedFile();
   if (!committed) throw new Error("demo:export --merge: the committed file is not format 2; a merge has nothing to keep.");
   // The card details' chunk is part of what a merge keeps: a merge of another key writes it back as it was.
-  // All five chunks or none: a merge that kept some would write the step data beside details it never checked.
-  const chunks = CARD_CHUNKS.map((c) => decodeCardDetails(committedCardChunks[c]));
+  // Every chunk or none: a merge that kept some would write the step data beside details it never checked. A chunk new to the
+  // code is unwritten until the merge of `cardDetails` or `guided` that first writes it, so those alone may start without one.
+  const all = CARD_CHUNKS.map((c) => decodeCardDetails(committedCardChunks[c]));
+  const chunks = mergeKeys.some((k) => k === "cardDetails" || k === "guided") ? all.filter((c) => c !== null) : all;
   const written = chunks.filter((c) => c !== null).length;
   if (written > 0 && written < chunks.length) throw new Error(`demo:export --merge: ${chunks.length - written} card-details chunk(s) are unwritten or unreadable; regenerate them all.`);
   const merged: Record<string, unknown> = { ...committed, ...mergeCardChunks(chunks) };
@@ -683,7 +722,7 @@ const steps = {
   ...(upgrade ? { upgrade } : {}),
 };
 
-const cardDetails = await readCardDetails(demoCardIds(steps));
+const cardDetails = await readCardDetails(demoCardIds(steps, GUIDED_IDS));
 const projected = { ...steps, cardDetails, deckCombos: await readDeckCombos(steps, cardDetails) };
 await finish(projected, [
   `collection: ${projected.collection.cards.length} of ${stats.uniqueCards} cards shown, ${projected.collection.setCount} sets`,

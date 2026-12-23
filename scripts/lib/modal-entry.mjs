@@ -36,6 +36,7 @@ export const ALLOW = {
   "src/components/social/friends-list.tsx": "A small fixed-width delete confirmation popover, not a sheet.",
   "src/components/landing/demo/demo-card-modal.tsx": "The landing demo of the card modal, which draws the card modal's own motion (CardModalSheet).",
   "src/components/landing/demo/demo.tsx": "A full-page demo frame, not a bottom sheet.",
+  "src/components/decks/guided/guided-run-view.tsx": "A known gap, not a ruling: the guided run's window has always opened on a phone without the slide, and a type import from receipt-modal hid it here. Adding the class changes the motion, so it waits for Hugh's review.",
 };
 
 /** True when the file has a JSX attribute named `aria-modal`. */

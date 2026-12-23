@@ -55,6 +55,13 @@
       ]
     },
     {
+      "pr": "final refresh",
+      "route": "/decks (a deck, no Guided build)",
+      "moments": [
+        "M18 guided-build"
+      ]
+    },
+    {
       "pr": 4,
       "route": "/decks/new picker",
       "moments": [

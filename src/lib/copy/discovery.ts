@@ -72,7 +72,7 @@ const NEEDS_A_DECK = 'Needs a deck, and you have none yet.';
 const NEEDS_A_FULL_DECK = 'Needs a full deck. None of yours is full yet.';
 /** What Suggested changes v2 does: the Written for you row's `what`, swapped in by `writtenForYou` (`showcase.ts`; its
  *  switch, SUGGESTED_CHANGES_V2_ENABLED, retired 2026-12-21). v2 asks how many, up to 20. The tool card's line is its own. */
-const SUGGESTED_V2_LINE = 'Up to 20 swaps, as many as you ask for. Your words lead, then your games, your notes and the list.';
+const SUGGESTED_V2_LINE = 'Up to 20 swaps, as many as you ask for. Your words lead, then your games, their notes and the list.';
 
 export const showcaseCopy = {
   /** A tool card's picture. */
@@ -118,7 +118,7 @@ export const showcaseCopy = {
 export const writtenForYouCopy = {
   rows: [
     { id: 'overview', name: 'Overview', where: 'A deck’s Analysis tab', what: 'Reads the whole list and says what the deck does and how it wins.', cost: '1 credit each', short: 'each', tour: '1 per deck', tourCost: '1 credit per deck' },
-    { id: 'suggested', name: 'Suggested changes', where: 'A deck’s Tuning tab', what: 'Up to five swaps, read from your games, your notes and the list.', cost: '1 credit per run', short: 'per run', tour: '1 per run', tourCost: '1 credit per run' },
+    { id: 'suggested', name: 'Suggested changes', where: 'A deck’s Tuning tab', what: 'Up to five swaps, read from your games, their notes and the list.', cost: '1 credit per run', short: 'per run', tour: '1 per run', tourCost: '1 credit per run' },
     { id: 'look-deeper', name: 'Proposed cuts', where: 'A deck’s Tuning tab', what: 'Names the cards to cut, not just where the deck runs long.', cost: '1 credit per run', short: 'per run', tour: '1 per run', tourCost: '1 credit per run' },
     { id: 'help-me-choose', name: 'Help me choose, with “Anything else?”', where: 'New deck', what: 'Reads what you type and ranks commanders against it.', cost: '1 credit per search', short: 'per search', tour: '1 per run', tourCost: '1 credit per run' },
     { id: 'find-a-deck-read', name: 'Which deck needs it most?', where: 'A card in no deck', what: 'Takes a card through each deck’s plan and names the ones it really helps.', cost: '1 credit per read', short: 'per read', tour: '1 per run', tourCost: '1 credit per run' },
@@ -271,7 +271,7 @@ export const tourCopy = {
     decks: {
       place: 'Decks',
       title: 'Build it, play it, tune it',
-      body: 'Import your existing decks or pick a commander to lead a new one. The 99 is assembled from your collection and other EDH Recommendations. Then analyze it, fine-tune it, and log some games.',
+      body: 'Import your existing decks or pick a commander to lead a new one. Build it for free from your cards, or take a Guided build for 3 credits and we draft all 99 toward your plan. Then analyze it, fine-tune it, and log some games.',
       pictureAlt: 'A deck page, on a real deck',
     },
     buying: {

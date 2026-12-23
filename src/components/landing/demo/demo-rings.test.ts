@@ -26,6 +26,10 @@ describe("ringTarget", () => {
     // A step with no ring has no label either, and a step with a ring has one.
     const { steps, upgradeStep } = landingCopy.demo;
     [...steps.slice(0, 6), upgradeStep, ...steps.slice(6)].forEach((step, index) => expect(step.press === null).toBe(ringTarget(index, true) === null));
+    // The Guided build (index 9) rings its first win condition, open or not: a press before the details land opens the card on arrival.
+    expect(landingCopy.demo.guidedStep.press).not.toBeNull();
+    expect(ringTarget(9)).toBe("[data-testid='guided-win-conditions'] button[aria-label]");
+    expect(ringPlace(9)).toBe("above");
     expect(ringTarget(1)).toBe("[data-fit-chip]");
   });
 

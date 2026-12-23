@@ -2,13 +2,17 @@
 // The preview screens whose components take handlers or open over the page, which the server page cannot hand them. The
 // handlers do nothing: `PreviewStage` stops the presses that would call them. The two dialogs keep their own
 // presses, which save and send nothing, and open again once closed.
+import { useState } from "react";
+import { momentsCopy } from "../../lib/copy/moments";
 import type { InstallBrowser } from "../../lib/pwa/install-detect";
 import { NoResults } from "../collection/no-results";
 import { DiscoveryEmpty, FloorEmpty } from "../commanders/discovery-empty";
 import { FilteredEmpty, FreeEmpty, OwnedSearchEmpty } from "../commanders/filtered-empty";
 import { ByFriendEmpty } from "../decks/cart/cart-by-friend";
+import { NewDeckButton } from "../decks/new-deck-button";
 import { ShelfEmpty, UnfiledEmpty } from "../decks/shelf-empty";
 import { CheckInForm } from "../feedback/check-in-form";
+import { MomentBubble } from "../moments/moment-bubble";
 import { IosInstallSheet } from "../pwa/ios-install-sheet";
 import { SetIndexView } from "../sets/set-index-view";
 import { ErrorNotice } from "../shell/error-notice";
@@ -34,6 +38,17 @@ export const HeldCrash = ({ boundary }: { boundary: "page" | "root" }) => <Error
 export const HeldFriends = ({ nowMs }: { nowMs: number }) => (
   <FriendsView profile={{ publicId: "preview", displayName: "You", commander: null }} friends={[]} links={[]} accepted={null} origin={null} nowMs={nowMs} maxLinks={5} />
 );
+
+/** The one-time note on the Decks page's New deck, held up: its anchor is the button the page draws. */
+export function HeldGuidedNote() {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  return (
+    <div ref={(row) => setAnchor(row?.querySelector<HTMLElement>("a, button") ?? null)} className="mx-auto flex w-full max-w-[358px] pt-[40px] md:w-fit">
+      <NewDeckButton />
+      {anchor && <MomentBubble id="guided-note" anchor={anchor} copy={momentsCopy.guidedBuild} onDismiss={nothing} />}
+    </div>
+  );
+}
 
 export const InstallPreview = ({ browser }: { browser: InstallBrowser }) => <Dialog>{(close) => <IosInstallSheet browser={browser} onClose={close} />}</Dialog>;
 export const CheckInPreview = () => <Dialog>{(close) => <CheckInForm preview onClose={close} />}</Dialog>;

@@ -23,6 +23,8 @@ vi.mock("../../lib/stores/preference", () => ({ readerStoreForPage: reader.store
 vi.mock("../../lib/recs/ranked-list", () => ({ getRankedList: async () => null }));
 vi.mock("../../lib/home/summary", () => ({ getCollectionStats: async () => ({ totalCards: 0, uniqueCards: 0 }) }));
 vi.mock("../../lib/precons/summary", () => ({ readPreconSummary: async () => null }));
+const guided = vi.hoisted(() => ({ tried: vi.fn(async () => false) }));
+vi.mock("../../lib/guided/tried", () => ({ guidedTried: guided.tried }));
 const lineup = vi.hoisted(() => ({ read: vi.fn(async (): Promise<unknown> => null) }));
 vi.mock("../../lib/lineup/cached", () => ({ readLineupCached: lineup.read }));
 const history = vi.hoisted(() => ({ load: vi.fn(async (..._a: unknown[]): Promise<unknown> => null) }));

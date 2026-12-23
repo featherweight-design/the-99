@@ -51,7 +51,7 @@ import { UnsubscribeView } from "../unsubscribe/unsubscribe-view";
 import { WelcomeStrip } from "../welcome/welcome-strip";
 import { WishlistView } from "../wishlist/wishlist-view";
 import {
-  CheckInPreview, HeldByFriend, HeldFloor, HeldCrash, HeldDiscoverSearch, HeldFilters, HeldFolder, HeldFree, HeldFriends, HeldNoCards, HeldSearch, HeldSets,
+  CheckInPreview, HeldByFriend, HeldFloor, HeldCrash, HeldDiscoverSearch, HeldFilters, HeldFolder, HeldFree, HeldFriends, HeldGuidedNote, HeldNoCards, HeldSearch, HeldSets,
   HeldUnfiled, InstallPreview,
 } from "./held-screens";
 import { CodeEmail, InviteEmail, LaunchEmail, ReportEmail } from "./draw-emails";
@@ -256,6 +256,7 @@ function draw(moment: Exclude<Moment, `${AreaScreen}:${string}`>, open: boolean)
     case "install:iphoneChrome": return <InstallPreview browser="chrome" />;
     case "install:iphoneFirefox": return <InstallPreview browser="firefox" />;
     case "checkIn:page": return <CheckInPreview />;
+    case "guidedNote:page": return <HeldGuidedNote />;
 
     case "credits:free": return credits();
     case "credits:pack": return credits({ allowance: { pack: 24 } });

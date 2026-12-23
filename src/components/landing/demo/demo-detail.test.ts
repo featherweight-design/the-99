@@ -57,7 +57,11 @@ describe("cardStepsFor", () => {
     expect(cardStepsFor(8, null)).toEqual(["binder"]);
   });
 
-  it("needs nothing for an index past the nine", () => {
-    expect(cardStepsFor(9, "played")).toEqual([]);
+  it("loads the example's chunk for the Guided build, index 9 though it is drawn fifth", () => {
+    expect(cardStepsFor(9, "played")).toEqual(["guided"]);
+  });
+
+  it("needs nothing for an index past the ten", () => {
+    expect(cardStepsFor(10, "played")).toEqual([]);
   });
 });

@@ -7,8 +7,7 @@ import { MOMENTS, type MomentId } from "./registry";
  * that draws the tool does. Server-side by its imports.
  */
 export function liveMoments(env: NodeJS.ProcessEnv): MomentId[] {
-  // Widened: no moment has a tool switch today (the last, the Analysis tab's, retired 2026-11-01), and the literal
-  // registry would narrow every `tool` to null.
+  // Widened: one moment has a tool switch today (Guided build), and the literal registry would narrow `tool` to it.
   return MOMENTS.filter((m) => {
     const tool = m.tool as SwitchName | null;
     return tool === null || SWITCH_FLAGS[tool](env);

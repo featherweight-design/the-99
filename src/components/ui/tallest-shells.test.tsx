@@ -2,7 +2,7 @@
 // ui/tallest.test.tsx proves the recording itself.
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SheetFrame } from "../decks/pass-sheet";
+import { SheetFrame } from "../decks/sheet-frame";
 import { ModalChrome } from "../decks/receipt-modal";
 import { SocialModal } from "../social/social-modal";
 import { CardDetailProvider } from "../cards/card-detail-provider";

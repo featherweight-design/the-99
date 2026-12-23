@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { landingCopy } from "../../lib/copy/landing";
 import { openSignUpCopy } from "../../lib/copy/open-sign-up";
+import { exampleBuild } from "../../lib/guided/example";
 import type { LandingClaims } from "../../lib/public/landing-claims";
 import type { LandingStats } from "../../lib/public/landing-stats";
 import { numbersOf, Landing } from "./landing";
@@ -63,6 +64,18 @@ describe("Landing", () => {
     fixture.data = null;
     draw();
     expect(screen.queryByTestId("landing-demo-stub")).toBeNull();
+  });
+
+  it("shows a finished Guided build right after How it works while it is on, opening the demo's step, and nothing while it is off", () => {
+    const { unmount } = draw(FULL, [], { claims: { ...CLAIMS, upgrade: { units: 2 } } });
+    const order = [...screen.getByTestId("landing").children].map((e) => e.getAttribute("data-testid") ?? e.tagName.toLowerCase());
+    expect(order.slice(order.indexOf("landing-loop"), order.indexOf("landing-bring") + 1)).toEqual(["landing-loop", "landing-guided", "landing-bring"]);
+    const section = within(screen.getByTestId("landing-guided"));
+    expect(section.getByRole("img", { name: landingCopy.guided.frameLabel(exampleBuild.deckName) })).toBeInTheDocument();
+    expect(section.getByRole("link", { name: landingCopy.guided.open })).toHaveAttribute("href", "?demo=step-4#landing-demo");
+    unmount();
+    draw();
+    expect(screen.queryByTestId("landing-guided")).toBeNull();
   });
 
   it("puts Written for real between how it works and free and credits when commanders were read", () => {

@@ -35,6 +35,7 @@ export const DRAWN = {
   signature: { states: ["page"] },
   install: { states: ["iphoneSafari", "iphoneChrome", "iphoneFirefox"] },
   checkIn: { states: ["page"] },
+  guidedNote: { states: ["page"] },
   credits: { states: ["free", "pack", "nearLimit", "atLimit", "plan", "planCancelled", "planEnding", "planPastDue", "buyingPaused", "cancelled", "adding", "addingSlow", "added", "planStarted", "readFailed"] },
   crash: { states: ["inApp", "wholeApp"] },
   notFound: { states: ["inApp", "publicPage"] },
@@ -91,7 +92,7 @@ export const GROUPS: readonly { name: GroupName; screens: readonly (DrawnScreen 
   { name: "tools", screens: ["helpMeChoose", "guidedBuild", "preconUpgrade", "suggestedChanges", "deckTools"] },
   { name: "friends", screens: ["friendSpares", "trades", "inviteSomeone", "homeGameNight", "tableClosed", "gameOver"] },
   { name: "lists", screens: ["commandersNoMatch", "collectionNoMatch", "shoppingByFriend"] },
-  { name: "once", screens: ["tours", "testerNote", "welcome", "signature", "tips", "install", "pushSteps", "checkIn"] },
+  { name: "once", screens: ["tours", "testerNote", "welcome", "signature", "tips", "guidedNote", "install", "pushSteps", "checkIn"] },
   { name: "credits", screens: ["credits", "creditLines", "creditRefusals"] },
   { name: "errors", screens: ["crash", "notFound", "offline", "dataDown", "report", "deleteAccount", "unsubscribe"] },
 ];

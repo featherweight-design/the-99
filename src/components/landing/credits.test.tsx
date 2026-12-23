@@ -104,13 +104,16 @@ describe("Credits", () => {
 
   describe("with Upgrade this precon listed (addendum credits, R1b)", () => {
     const UP: LandingClaims = { ...ON, upgrade: { units: 2 } };
-    it("lists it, then the Guided build last (About R2, G7), at 2 and 3 credits (guided v2), with their tips", () => {
+    it("lists the Guided build first (final refresh, L3) and it last, at 3 and 2 credits (guided v2), with their tips", () => {
       render(<Credits claims={UP} />);
       const rows = screen.getAllByRole("listitem").map((li) => li.textContent ?? "").filter((t) => t.includes("credit"));
-      expect(rows.at(-2)).toContain(landingCopy.upgradeTool.name);
-      expect(rows.at(-2)).toContain(landingCopy.credits.many(2));
-      expect(rows.at(-1)).toContain(landingCopy.guidedTool.name);
-      expect(rows.at(-1)).toContain(landingCopy.credits.many(3));
+      expect(rows.at(-1)).toContain(landingCopy.upgradeTool.name);
+      expect(rows.at(-1)).toContain(landingCopy.credits.many(2));
+      const paid = [landingCopy.guidedTool, ...landingCopy.tools, landingCopy.upgradeTool];
+      const first = rows.at(-paid.length);
+      expect(first).toContain(landingCopy.guidedTool.name);
+      expect(first).toContain(landingCopy.credits.many(3));
+      expect(listedTools({ units: 2 })).toEqual(paid);
       fireEvent.click(screen.getByRole("button", { name: landingCopy.tip.open(landingCopy.upgradeTool.name) }));
       expect(screen.getByText(landingCopy.upgradeTool.tip)).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: landingCopy.tip.open(landingCopy.guidedTool.name) }));

@@ -1,5 +1,5 @@
 "use client";
-// Step 7 of 9, Precon Upgrade (addendum A5b): the stored run on the fixture account, drawn by the shipped result (`ResultView`) with
+// Step 8 of 10, Precon Upgrade (addendum A5b): the stored run on the fixture account, drawn by the shipped result (`ResultView`) with
 // its `demo` prop. A pick is held on screen and stored nowhere (`demoLineActions`); nothing here spends or writes.
 
 import { useMemo } from "react";

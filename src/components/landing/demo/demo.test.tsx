@@ -132,6 +132,37 @@ describe("Try it's frame", () => {
     expect(screen.getByTestId("body")).toHaveTextContent("body 8");
   });
 
+  it("walks ten steps with the Guided build too: it is step 5, another player's build, and Precon Upgrade moves to 8 with its own body", async () => {
+    render(<Demo art={art} publicPages upgrade={{ units: 2 }} guided={{ deckName: "Thranduil", budgetCents: 15000 }} />);
+    expect(screen.getByText(c.lead("ten"))).toBeInTheDocument();
+    await start();
+    for (let i = 0; i < 4; i++) next();
+    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(5, 10));
+    expect(stepHeading()).toHaveTextContent(c.guidedStep.title());
+    expect(screen.getByText(c.guidedStep.line("Thranduil", "$150"))).toBeInTheDocument();
+    expect(screen.getByText(c.guidedStep.stage)).toBeInTheDocument();
+    expect(screen.getByText(landingCopy.credits.many(3))).toBeInTheDocument();
+    expect(screen.getByTestId("body")).toHaveTextContent("body 10");
+    next();
+    expect(stepHeading()).toHaveTextContent(c.steps[4].title());
+    expect(screen.getByTestId("body")).toHaveTextContent("body 5");
+    expect(screen.queryByText(c.guidedStep.stage)).toBeNull();
+    next();
+    next();
+    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(8, 10));
+    expect(screen.getByTestId("body")).toHaveTextContent("body 7");
+  });
+
+  it("opens at its step from a link elsewhere on the page, without leaving it, and leaves a modified press to the browser", async () => {
+    render(<><a href="?demo=step-4" data-demo-step={4}>Whole build</a><Demo art={art} publicPages upgrade={{ units: 2 }} guided={{ deckName: "Thranduil", budgetCents: 15000 }} /></>);
+    const link = screen.getByRole("link", { name: "Whole build" });
+    expect(fireEvent.click(link, { ctrlKey: true })).toBe(true);
+    expect(screen.queryByTestId("demo-dialog")).toBeNull();
+    expect(fireEvent.click(link)).toBe(false);
+    expect(await screen.findByTestId("demo-step")).toHaveTextContent(c.step(5, 10));
+    expect(stepHeading()).toHaveTextContent(c.guidedStep.title());
+  });
+
   it("Start opens a full-screen dialog at step 1: Step N of 8, its heading and no Back, the app inside it and the section's card behind it", async () => {
     render(<Demo art={art} publicPages upgrade={null} />);
     expect(screen.queryByTestId("demo-dialog")).toBeNull();

@@ -22,10 +22,10 @@ export type DemoCardDetails = Record<string, DemoCardDetail>;
  * The card details' chunks (orchestrator's ruling 2026-11-09): every played-deck row opens its card, and the 164 cards come
  * to 749 KB, about 185 KB gzipped, together. So a press on a step loads only that step's cards: `binder` (the collection
  * window, Help me choose, and Which deck's card and the cards its panel names), one chunk per deck step, `upgrade` (the Precon Upgrade
- * step's swaps and commanders, addendum A5), and `shared` for a card more than one step opens (a
+ * step's swaps and commanders, addendum A5), `guided` (the Guided build step's example run, final refresh L2), and `shared` for a card more than one step opens (a
  * played-deck row that is also a named cut, say), fetched once beside whichever step's chunk is pressed first.
  */
-export const CARD_CHUNKS = ["binder", "played", "over", "under", "upgrade", "shared"] as const;
+export const CARD_CHUNKS = ["binder", "played", "over", "under", "upgrade", "guided", "shared"] as const;
 export type DemoCardChunk = (typeof CARD_CHUNKS)[number];
 /** A chunk a press loads, beside `shared`. */
 export type DemoCardStep = Exclude<DemoCardChunk, "shared">;
@@ -44,7 +44,9 @@ export const CARD_CHUNK_BUDGETS: Record<DemoCardChunk, number> = {
   under: 84_000, // 79,987, 17,025 (19 cards)
   // Measured 2026-11-21 with the first Precon Upgrade run exported (14 swaps on Prismari Artistry; 148 cards in all), each figure plus about 5%.
   upgrade: 113_000, // 107,554, 23,294 (24 cards)
-  shared: 35_400, // 33,656, 11,509 (9 cards: Which deck's card and the cards its panel names, and six the upgrade's adds and cuts share with other steps)
+  // Measured 2026-12-23 with the Guided build step's example (75 cards of its own; three basics' printings are 190 KB of it), plus about 5%.
+  guided: 604_000, // 575,245, 147,040 (75 cards)
+  shared: 80_600, // 76,770, 27,633 (14 cards: Which deck's card and the cards its panel names, and six the upgrade's adds and cuts share with other steps, and five the Guided build's example shares, Sol Ring's printings the largest)
 };
 
 /**
@@ -179,9 +181,10 @@ export { TOP_OFF_OPENABLE };
  *     the decklist's own order: step 4 draws the whole list, and every row's View details opens its card (lane 21, 5l-d);
  *   - the Precon Upgrade step (addendum A5, after Suggested changes): every swap's add and cut, and the commanders it offers (`upgradeCardIds`);
  *   - the cards a step's line names: Suggested changes' adds and cuts (6), Giada's named cuts, Top off's first
- *     `TOP_OFF_OPENABLE` candidates and Mana Balance's named cards (7), and Which deck's card and the cards its panel names (8).
+ *     `TOP_OFF_OPENABLE` candidates and Mana Balance's named cards (7), and Which deck's card and the cards its panel names (8);
+ *   - the Guided build step: every card its example shows (`guidedCardIds`), passed as `guided` since the example is not in the file.
  */
-export function demoCardIds(steps: CardIdSteps): string[] {
+export function demoCardIds(steps: CardIdSteps, guided: readonly string[] = []): string[] {
   const ids = new Set<string>();
   for (const c of steps.collection.cards) ids.add(c.oracleId);
   for (const r of steps.choose?.page.rows ?? []) ids.add(r.oracleId);
@@ -201,6 +204,7 @@ export function demoCardIds(steps: CardIdSteps): string[] {
   ids.add(steps.fits.card.oracleId);
   for (const id of fitsPanelIds(steps.fits)) ids.add(id);
   for (const id of upgradeCardIds(steps.upgrade)) ids.add(id);
+  for (const id of guided) ids.add(id);
   return [...ids];
 }
 
@@ -247,19 +251,19 @@ export function demoDeckCardIds(steps: CardIdSteps): Record<DeckRole, string[]> 
 }
 
 /** The cards each step's chunk opens, before the cards two steps share move to `shared` (`chunkCardIds`). */
-export function demoStepCardIds(steps: CardIdSteps): Record<DemoCardStep, string[]> {
+export function demoStepCardIds(steps: CardIdSteps, guided: readonly string[] = []): Record<DemoCardStep, string[]> {
   const binder = [...new Set([
     ...steps.collection.cards.map((c) => c.oracleId),
     ...(steps.choose?.page.rows ?? []).map((r) => r.oracleId),
     steps.fits.card.oracleId,
     ...fitsPanelIds(steps.fits),
   ])];
-  return { binder, ...demoDeckCardIds(steps), upgrade: upgradeCardIds(steps.upgrade) };
+  return { binder, ...demoDeckCardIds(steps), upgrade: upgradeCardIds(steps.upgrade), guided: [...guided] };
 }
 
 /** Each chunk's cards: a card one step opens goes in that step's chunk, a card two or more steps open goes in `shared`. */
-export function chunkCardIds(steps: CardIdSteps): Record<DemoCardChunk, string[]> {
-  const byStep = demoStepCardIds(steps);
+export function chunkCardIds(steps: CardIdSteps, guided: readonly string[] = []): Record<DemoCardChunk, string[]> {
+  const byStep = demoStepCardIds(steps, guided);
   const names = Object.keys(byStep) as DemoCardStep[];
   const count = new Map<string, number>();
   for (const step of names) for (const id of byStep[step]) count.set(id, (count.get(id) ?? 0) + 1);

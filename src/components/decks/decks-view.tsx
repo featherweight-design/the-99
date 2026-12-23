@@ -140,6 +140,8 @@ export type DecksViewProps = {
   publicLinks?: boolean;
   /** Settings › Wishlist's switch is on: each tile's ⋯ menu carries Keep off my wishlist (cart on your wishlist, M1). */
   wishlistOn?: boolean;
+  /** The reader has a deck and has never started a Guided build: New deck carries that moment (M18). */
+  guidedMoment?: boolean;
   /** Commanders in the ready-to-build set. Only the zero state prints it. */
   buildable: number;
   /** Copies owned, not distinct names — the second half of `buildableFrom`. */
@@ -237,6 +239,7 @@ export function DecksView({
   friendPrefs = null,
   publicLinks = false,
   wishlistOn = false,
+  guidedMoment = false,
   buildable,
   cards,
   now: nowIso,
@@ -1057,7 +1060,7 @@ export function DecksView({
             here — the phone pair is the full-width row below. */}
         <div className="hidden sm:flex sm:items-center sm:gap-[10px]">
           <ImportDeckButton />
-          <NewDeckButton />
+          <NewDeckButton moment={guidedMoment} />
         </div>
       </header>}
 
@@ -1065,7 +1068,7 @@ export function DecksView({
       {/* Two equal halves, the grid the head row below draws its pair in: as a flex row each
           button took its label's width, so `Import a deck` stood wider than `New deck`. */}
       <div className="grid grid-cols-2 gap-[8px] px-[16px] pt-[12px] pb-0 sm:hidden">
-        <NewDeckButton />
+        <NewDeckButton moment={guidedMoment} />
         <ImportDeckButton />
       </div>
 

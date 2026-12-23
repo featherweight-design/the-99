@@ -20,6 +20,7 @@ import { StepBuy, deckRoleOf, shoppingDeckOf } from "./demo-step-buy";
 import { cardStepsFor } from "./demo-detail";
 import { StepDeck } from "./demo-step-deck";
 import { StepGetTo99 } from "./demo-step-get-to-99";
+import { StepGuided } from "./demo-step-guided";
 import { StepUpgrade } from "./demo-step-upgrade";
 import type { DemoCardStep } from "../../../lib/demo/project-cards";
 import type { Projected } from "../../../lib/demo/projected";
@@ -101,7 +102,7 @@ export function cardStepsOf(data: Projected, index: number): DemoCardStep[] {
   return cardStepsFor(index, deck ? deckRoleOf(data, deck) : null);
 }
 
-/** One body per step, by index; an index past the nine draws nothing. */
+/** One body per step, by index; an index past the ten draws nothing. */
 export function StepBody({ index, data, publicPages, onOpenCard }: { index: number; data: Projected; publicPages: boolean; onOpenCard: (oracleId: string, opener: HTMLElement | null) => void }) {
   switch (index) {
     case 0:
@@ -123,6 +124,8 @@ export function StepBody({ index, data, publicPages, onOpenCard }: { index: numb
       return <StepGetTo99 data={data} />;
     case 8:
       return <StepBuy data={data} onOpenCard={onOpenCard} />;
+    case 9:
+      return <StepGuided />;
     default:
       return null;
   }

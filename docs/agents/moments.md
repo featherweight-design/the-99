@@ -3,7 +3,7 @@
 The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section's rules; this file keeps the history, measurements and derivations behind them.
 
 - **Moments** (discovery R1, plan `2026-10-16-moments.md`, handoff `design_handoff_the99_discovery_onboarding/`), always on (its switch is retired; each moment still follows its tool's switch). PR 1 is the foundation; PR 2 mounts the deck page's and Games' moments (M1 to M4, M10, M11). A moment is a
-  one-time bubble beside a control a reader has not used. Sixteen: fifteen from discovery R1 plus M17, Sample hand on the deck header's button (`design_handoff_the99_sample_hand`, 2026-12-18) (M16, Home's Friends card, became a permanent
+  one-time bubble beside a control a reader has not used. Seventeen: fifteen from discovery R1 plus M17, Sample hand on the deck header's button (`design_handoff_the99_sample_hand`, 2026-12-18), and M18, Guided build on the Decks page's New deck button (`design_handoff_the99_final_refresh`, 2026-12-23), for a reader with a deck and no run yet (`guidedTried`, in the cached payload: `guided_builds` carries the stamp trigger), on Guided build's own switch (M16, Home's Friends card, became a permanent
   Friends section on Home, not a moment), in a FIXED ORDER that breaks ties
   (`src/lib/moments/registry.ts`), each also following its tool's switch (`liveMoments`, from the reader's resolved env;
   none live with the switch off, and the shell then reads nothing). `pickMoment` is the pure rule: one per visit, spent

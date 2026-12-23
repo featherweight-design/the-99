@@ -21,7 +21,7 @@ import { roleMembers } from "../../lib/decks/label-role-counts";
 import type { MixRole } from "../../lib/decks/mix";
 import { DecklistRow } from "./decklist-row";
 import { HoverPreviewProvider } from "./hover-preview";
-import { SheetFrame } from "./pass-sheet";
+import { SheetFrame } from "./sheet-frame";
 
 const byName = (a: DeckDetailCard, b: DeckDetailCard) => printedNameOf(a).localeCompare(printedNameOf(b));
 

@@ -1,7 +1,7 @@
 "use client";
 // Try it, the live dummy app (public landing, 5l; addendum A2 `A2-Demo-*`): the section keeps ONE card, the start card (with
 // Carry on from step N and Start over after a close), and Start opens the demo as a FULL-SCREEN DIALOG at every width. The
-// dialog is a pinned top bar (Step N of 8 or 9, the bar, Skip to the end, a bare close), then: below 1024px one column that scrolls
+// dialog is a pinned top bar (Step N of up to 10, the bar, Skip to the end, a bare close), then: below 1024px one column that scrolls
 // (the step's words and the app) between the bar and a pinned Back/Next bar, centred at 680px from 768; from 1024px two
 // columns, the words at the left (320px, 360px from 1200) with Back and Next directly under them and never scrolling, and
 // only the app side scrolling, its content capped at 1080px. ONE component at every width, laid out by CSS alone. The app is
@@ -24,10 +24,12 @@
 import { captureClientError } from "../../../lib/sentry/capture-client";
 import { KEEP_ON_BACK, useDialogA11y } from "../../../lib/a11y/dialog";
 import { mirrorUrl } from "../../../lib/url/mirror";
+import { noteAppScroll } from "../../../lib/ui/reveal";
 import { useInertWhileOpen } from "../../../lib/a11y/inert-page";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 
+import { dollars } from "../../../lib/copy/dollars";
 import { landingCopy } from "../../../lib/copy/landing";
 import { DEMO_PLAYER } from "../../../lib/demo/player";
 import { fanOf, type DemoArtCard } from "../../../lib/demo/art";
@@ -39,6 +41,7 @@ import type { DemoDeckRole } from "./demo-detail";
 import { FadingImg } from "../../ui/hydrated-art";
 import { LaunchPanel } from "../launch-panel";
 import { Lead, Section } from "../section";
+import { GUIDED_V2_UNITS } from "../../../lib/guided/constants";
 import { useMinWidth } from "../../ui/use-min-width";
 import { PressRing } from "./demo-ring";
 import { CostChip } from "./demo-tabs";
@@ -52,17 +55,24 @@ const c = landingCopy.demo;
 type DemoStep = { id: string; title: (p: string) => string; tags: readonly { kind: "free" | "credit"; label: string }[]; press?: string | null };
 /** The Upgrade claim (`LandingClaims["upgrade"]`) when the fixture holds the run too, else null: the step is left out and the demo counts eight. */
 type DemoUpgradeClaim = { units: number } | null;
-/** Where the Precon Upgrade step sits among the steps (0-based): after Suggested changes, before Get it to 99. */
+/** The example the Guided build step shows, as its line names it, while the build is offered; null leaves the step out. The run itself loads with the steps. */
+type DemoGuided = { deckName: string; budgetCents: number | null } | null;
+/** The step modules' own numbers (bodies, rings, card chunks) for the two steps that can be left out. */
 const UPGRADE_AT = 6;
-/** The steps the dialog walks: the eight always there, with Precon Upgrade between the sixth and seventh when the claim and the fixture have it (`upgrade`). */
-function stepsOf(upgrade: DemoUpgradeClaim): readonly DemoStep[] {
-  if (!upgrade) return c.steps;
-  const credits = upgrade.units === 1 ? landingCopy.credits.one : landingCopy.credits.many(upgrade.units);
-  const step: DemoStep = { id: c.upgradeStep.id, title: c.upgradeStep.title, press: c.upgradeStep.press, tags: [{ kind: "credit", label: credits }] };
-  return [...c.steps.slice(0, UPGRADE_AT), step, ...c.steps.slice(UPGRADE_AT)];
+const GUIDED_AT = 9;
+type PlacedStep = DemoStep & { /** The number the step modules know this step by. */ at: number };
+/** The steps the dialog walks: the eight always there, the Guided build after the free build and Precon Upgrade after Suggested changes, each when it is claimed and the fixture has its run. */
+function stepsOf(upgrade: DemoUpgradeClaim, guided: boolean): readonly PlacedStep[] {
+  const credits = (units: number) => [{ kind: "credit" as const, label: units === 1 ? landingCopy.credits.one : landingCopy.credits.many(units) }];
+  return c.steps.flatMap((s, i): PlacedStep[] => [
+    ...(i === 4 && guided ? [{ ...c.guidedStep, tags: credits(GUIDED_V2_UNITS), at: GUIDED_AT }] : []),
+    ...(i === UPGRADE_AT && upgrade ? [{ ...c.upgradeStep, tags: credits(upgrade.units), at: UPGRADE_AT }] : []),
+    { ...s, at: i < UPGRADE_AT ? i : i + 1 },
+  ]);
 }
 /** The query parameter that holds the step the dialog is on. */
 const DEMO_PARAM = "demo";
+const SECTION_ID = "landing-demo";
 
 type Phase = { kind: "start" } | { kind: "step"; index: number } | { kind: "end"; skippedFrom: number | null };
 
@@ -145,7 +155,7 @@ function PendingSweep() {
 /**
  * The full-screen dialog: scroll-locked, focus-trapped, inert page behind it, closed by the bare close, Escape or the browser's
  * Back (`useDialogA11y`); focus lands on the step's heading and returns to the section's main button. The pinned top bar is
- * `--surface-raised` over `--border-strong`: the label (Step N of 8 or 9, or The end), the bar, Skip to the end (steps only) and the close.
+ * `--surface-raised` over `--border-strong`: the label (Step N of up to 10, or The end), the bar, Skip to the end (steps only) and the close.
  */
 function DemoDialog({ onClose, onBackStep, returnFocusRef, headingRef, label, lit, steps, onSkip, children }: {
   onClose: () => void;
@@ -188,11 +198,11 @@ function DemoDialog({ onClose, onBackStep, returnFocusRef, headingRef, label, li
   );
 }
 
-export function Demo({ art, publicPages, upgrade }: { art: readonly DemoArtCard[]; publicPages: boolean; upgrade: DemoUpgradeClaim }) {
-  const steps = useMemo(() => stepsOf(upgrade), [upgrade]);
+export function Demo({ art, publicPages, upgrade, guided = null }: { art: readonly DemoArtCard[]; publicPages: boolean; upgrade: DemoUpgradeClaim; guided?: DemoGuided }) {
+  const steps = useMemo(() => stepsOf(upgrade, guided !== null), [upgrade, guided]);
   const total = steps.length;
-  /** A dialog step's index in the full nine-step order the step modules (bodies, rings, card chunks) number by: past Upgrade's place it is one more when the step is left out. */
-  const canon = useCallback((index: number) => (upgrade || index < UPGRADE_AT ? index : index + 1), [upgrade]);
+  /** The number the step modules know a dialog step by. */
+  const canon = useCallback((index: number) => steps[index]?.at ?? index, [steps]);
   const [phase, setPhase] = useState<Phase>({ kind: "start" });
   // The fixture and the steps' component, set together once both chunks have landed (`Start`); a step is drawn only with both.
   const [loadedApp, setLoadedApp] = useState<LoadedApp | null>(null);
@@ -311,11 +321,14 @@ export function Demo({ art, publicPages, upgrade }: { art: readonly DemoArtCard[
   // Start: the data's chunk and the steps' chunk, fetched together once (the data module memoises the decode, and `loadedApp`
   // keeps both across Start over). A rejected import of either and a file with no data all land on "failed"; pressing Start
   // again retries. The press moves to step 1 only if the card is still the start card and still mounted when the chunks land.
+  const startAt = useRef(0);
   const openStepAt = (index: number) => {
     go({ kind: "step", index });
     setDialogOpen(true);
   };
   const start = (at = 0) => {
+    // The newest press wins: the section's link pressed while Start is still loading opens at its own step.
+    startAt.current = at;
     if (load === "loading") return;
     if (loadedApp) return openStepAt(at);
     setLoad("loading");
@@ -331,7 +344,7 @@ export function Demo({ art, publicPages, upgrade }: { art: readonly DemoArtCard[
         // The card details come after, off the press's path: the effect below fetches the step on screen's chunks when idle. A
         // failure there is not Start's (the steps draw without them): the first press retries.
         // Only the start card moves on: a card that has been left meanwhile keeps the data loaded and stays where it is.
-        if (phaseNow.current.kind === "start") openStepAt(at);
+        if (phaseNow.current.kind === "start") openStepAt(startAt.current);
       })
       .catch((e) => {
         if (!mounted.current) return;
@@ -340,6 +353,24 @@ export function Demo({ art, publicPages, upgrade }: { art: readonly DemoArtCard[
       });
   };
 
+  // The Guided build section's link into a step (`a[data-demo-step]`): opened in place, with the section behind it so a slow or failed load
+  // shows on Start. The link's own address opens the same step when the press comes before this page is ready.
+  const openLinked = useEffectEvent((e: MouseEvent) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = e.target instanceof Element ? e.target.closest<HTMLElement>("a[data-demo-step]") : null;
+    const index = Number(link?.dataset.demoStep ?? NaN);
+    if (!(index >= 0 && index < total)) return;
+    e.preventDefault();
+    // The app's own scroll, marked so quick return does not read it as the reader's (`app-scroll-marks.test.ts`).
+    noteAppScroll();
+    document.getElementById(SECTION_ID)?.scrollIntoView?.({ block: "start" });
+    start(index);
+  });
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => openLinked(e);
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, []);
   // The step in the address (`?demo=step-N`), while the dialog is up: a press on a row that leaves the page (a commander's page) then
   // leaves an entry Back can land on, and the section opens the dialog again at that step (below) rather than at the start card.
   // The entry carries `KEEP_ON_BACK`, so Back stops on it instead of stepping past it as a duplicate of the page under it. Only the
@@ -416,7 +447,7 @@ export function Demo({ art, publicPages, upgrade }: { art: readonly DemoArtCard[
   }, [loadedApp, stepIndex, fetchSteps, canon, total]);
 
 
-  const header = { id: "landing-demo", testId: "demo", eyebrow: c.eyebrow, title: c.title, lead: <Lead>{c.lead(c.toolCount(total))}</Lead> };
+  const header = { id: SECTION_ID, testId: "demo", eyebrow: c.eyebrow, title: c.title, lead: <Lead>{c.lead(c.toolCount(total))}</Lead> };
   // The section after a close mid-way: the step to carry on from, and a quiet Start over.
   const resumeAt = phase.kind === "step" && loadedApp && !dialogOpen ? phase.index : null;
 
@@ -505,9 +536,9 @@ export function Demo({ art, publicPages, upgrade }: { art: readonly DemoArtCard[
     const title = step.title(DEMO_PLAYER);
     // A ring and a sentence promise a press only where the press opens a card (`stepOpensCards`).
     const cardsOpen = stepOpensCards(data, cardData, at);
-    const orig = c.steps[at > UPGRADE_AT ? at - 1 : at];
+    const orig = c.steps[at > UPGRADE_AT && at < GUIDED_AT ? at - 1 : at] ?? c.steps[0];
     const run = data.upgrade?.panel.runs.find((r) => r.id === data.upgrade?.runId);
-    const line = at === UPGRADE_AT ? c.upgradeStep.line(DEMO_PLAYER, run?.pairs.length ?? 0) : index === 0 ? orig.line(DEMO_PLAYER, `${data.collection.totalCards.toLocaleString("en-US")} cards`, cardsOpen, data.collection.cards.length) : orig.line(DEMO_PLAYER, "");
+    const line = at === GUIDED_AT ? c.guidedStep.line(guided?.deckName ?? "", guided?.budgetCents ? dollars(guided.budgetCents) : null) : at === UPGRADE_AT ? c.upgradeStep.line(DEMO_PLAYER, run?.pairs.length ?? 0) : index === 0 ? orig.line(DEMO_PLAYER, `${data.collection.totalCards.toLocaleString("en-US")} cards`, cardsOpen, data.collection.cards.length) : orig.line(DEMO_PLAYER, "");
     const last = index === total - 1;
     // Skip to the end from the last step skips nothing, so the end says nothing was skipped.
     const toEnd = () => go({ kind: "end", skippedFrom: last ? null : index });
@@ -530,7 +561,7 @@ export function Demo({ art, publicPages, upgrade }: { art: readonly DemoArtCard[
           <div ref={appScroll} className="min-w-0 border-t border-solid border-t-[color:var(--border)] bg-[color:var(--bg)] lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-t-0 lg:border-l-[color:var(--border)]">
             <div className="mx-auto w-full max-w-[680px] lg:max-w-[1080px]">
               <div ref={panel} className="relative p-[16px] lg:px-[28px] lg:py-[24px]">
-                <span className="absolute right-[12px] top-[8px] font-mono text-[9px] font-medium uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{c.stage(DEMO_PLAYER)}</span>
+                <span className="absolute right-[12px] top-[8px] font-mono text-[9px] font-medium uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{at === GUIDED_AT ? c.guidedStep.stage : c.stage(DEMO_PLAYER)}</span>
                 <div data-testid="demo-app" className="pt-[10px]">
                   <DemoProviders onOpen={openCard} onClose={closeCard} openOracleId={opened?.oracleId ?? null}>
                     <Body index={at} data={data} publicPages={publicPages} onOpenCard={openPlain} />
