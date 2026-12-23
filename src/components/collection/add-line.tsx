@@ -95,8 +95,8 @@ export function AddLine(props: AddLineProps) {
   const { line, picking, collapsed, pulse, phone, disabled } = props;
   const p = line.printing;
   const isToken = line.kind === "token";
-  // A token never has to name a printing, so a line naming none asks for none (task 8.12). Edit copies' token lines do carry
-  // one (the "No printing recorded" line's names no set), and their chip re-picks it as a card's does.
+  // A token never has to name a printing, so a line naming none asks for none (task 8.12). Edit copies' lines for held
+  // tokens do carry one (the "No printing recorded" line's names no set), and their chip re-picks it as a card's does.
   const choosing = p === null && !isToken;
   // Edit mode names its own note (`props.note`), even when it has none to give: the add mode's
   // `you own ×3 → ×4` would describe the line against a count the sheet already shows.
