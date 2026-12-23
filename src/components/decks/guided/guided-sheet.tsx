@@ -159,7 +159,7 @@ function Tracker({ picks, step, labels, onGo }: { picks: SheetPicks; step: Sheet
       {SHEET_STEPS.map((s, i) => {
         const here = s === step;
         const done = !here && stepDone(picks, s);
-        const cls = "flex min-h-[44px] min-w-0 flex-1 items-center gap-[8px] rounded-[7px] px-[10px] py-[6px] text-left md:min-h-[40px] "
+        const cls = "flex min-h-[44px] min-w-0 flex-1 items-center gap-[6px] rounded-[7px] px-[6px] py-[6px] md:gap-[8px] md:px-[10px] text-left md:min-h-[40px] "
           + (here ? "border border-solid border-[color:var(--accent)] bg-[color:var(--elevated)] text-[color:var(--fg)]" : "border border-solid border-transparent text-[color:var(--fg-faint)]");
         const inner = (
           <>
@@ -167,7 +167,7 @@ function Tracker({ picks, step, labels, onGo }: { picks: SheetPicks; step: Sheet
               + (done ? "bg-[color:var(--accent)] text-[color:var(--bg)]" : "border border-solid border-[color:var(--border-strong)]")}>{done ? "✓" : i + 1}</span>
             <span className="flex min-w-0 flex-col">
               <span className={"font-mono text-[9.5px] uppercase tracking-[0.08em] " + (here ? "font-semibold text-[color:var(--fg)]" : "")}>{copy.steps[s]}</span>
-              {done && labels[s] && <span className="block min-w-0 truncate text-[12px] text-[color:var(--fg)]">{labels[s]}</span>}
+              {done && labels[s] && <span className="line-clamp-2 min-w-0 text-[12px] leading-[1.3] text-[color:var(--fg)]">{labels[s]}</span>}
             </span>
             {here && <span className="sr-only">{copy.choosing}</span>}
           </>

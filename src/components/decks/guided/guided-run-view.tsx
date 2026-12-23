@@ -52,11 +52,11 @@ function RunTracker({ run }: { run: GuidedState }) {
     <ol className="m-0 flex flex-none list-none gap-[4px] rounded-[10px] bg-[color:var(--surface-sunken)] p-[4px]" aria-label={copy.steps.label}>
       {cells.map((c) => (
         <li key={c.key} className="flex min-w-0 flex-1">
-          <span className="flex min-h-[44px] min-w-0 flex-1 items-center gap-[8px] rounded-[7px] border border-solid border-transparent px-[10px] py-[6px] text-left text-[color:var(--fg-faint)] md:min-h-[40px]">
+          <span className="flex min-h-[44px] min-w-0 flex-1 items-center gap-[6px] rounded-[7px] border border-solid border-transparent px-[6px] md:gap-[8px] md:px-[10px] py-[6px] text-left text-[color:var(--fg-faint)] md:min-h-[40px]">
             <span aria-hidden className="flex h-[18px] w-[18px] flex-none items-center justify-center rounded-full bg-[color:var(--accent)] font-mono text-[10px] text-[color:var(--bg)]">✓</span>
             <span className="flex min-w-0 flex-col">
               <span className="font-mono text-[9.5px] uppercase tracking-[0.08em]">{c.label}</span>
-              <span className="block min-w-0 truncate text-[12px] text-[color:var(--fg)]">{c.pick}</span>
+              <span className="line-clamp-2 min-w-0 text-[12px] leading-[1.3] text-[color:var(--fg)]">{c.pick}</span>
             </span>
           </span>
         </li>
