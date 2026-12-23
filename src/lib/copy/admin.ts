@@ -1038,7 +1038,7 @@ export const flyerAdminCopy = {
   launchDateSaved: "Saved",
   launchDateClear: "Clear",
   launchDateCleared: "Cleared",
-  printBar: "Letter · black ink on coloured paper · the toolbar doesn’t print",
+  printBar: "Letter · black ink on colored paper · the toolbar doesn’t print",
   downloadQr: "Download QR",
 } as const;
 
