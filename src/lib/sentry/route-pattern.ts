@@ -43,6 +43,7 @@ export const ROUTE_PATTERNS: readonly string[] = [
   "/api/card-scan/timing",
   "/api/clerk-webhook",
   "/api/collection-combos",
+  "/api/choose-figures",
   "/api/collection-fields",
   "/api/collection/export",
   "/api/copy-edit/rows",

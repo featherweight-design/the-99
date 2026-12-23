@@ -56,7 +56,8 @@ import { TOOL_PARAM } from "../../../../lib/discovery/tool-param";
 import { ToolLandingMount } from "../../../../components/discovery/tool-landing-mount";
 import { reportSurvived } from "../../../../lib/sentry/survived";
 
-// A row's figures come from a real fill run in a Server Action posted from this page.
+// *Show 12 more* and an open tab's older figures action post here. The figures themselves have their own route and limit
+// (`/api/choose-figures`).
 export const maxDuration = 120;
 
 /** The title's id on a past run, which `PastRunMeta` moves focus to when the run opens. */
