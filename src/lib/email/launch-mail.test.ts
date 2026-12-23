@@ -8,9 +8,9 @@ const UNSUB = "https://staging.the-99.dev/unsubscribe?t=" + "x".repeat(43);
 const parts = (source: "landing" | "flyer") => launchEmailParts({ origin: "https://staging.the-99.dev", source, unsubscribeUrl: UNSUB });
 
 describe("launchEmailParts", () => {
-  it("draws Sign up free twice to one link, in the html and the text twin", () => {
+  it("draws Sign up twice to one link, in the html and the text twin", () => {
     const { html, text } = parts("landing");
-    expect(html.match(/<a href="https:\/\/staging\.the-99\.dev\/sign-up"[^>]*>Sign up free<\/a>/g)?.length).toBe(2);
+    expect(html.match(/<a href="https:\/\/staging\.the-99\.dev\/sign-up"[^>]*>Sign up<\/a>/g)?.length).toBe(2);
     expect(html.match(/<a href="https:\/\/staging\.the-99\.dev\/sign-up"[^>]*>https:\/\/staging\.the-99\.dev\/sign-up<\/a>/g)?.length).toBe(1);
     expect(text.match(/https:\/\/staging\.the-99\.dev\/sign-up/g)?.length).toBe(2);
   });

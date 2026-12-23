@@ -67,6 +67,14 @@ describe("the public commander route", () => {
     expect(await handed()).toBe(saveLaunchEmail);
   });
 
+  it("hands the signed-out block the sign-up offer only while anyone can make an account", async () => {
+    read.mockResolvedValue({ kind: "ok", commander, canonicalSlug: "zimone-infinite-analyst-0b3f2c9e6a41" });
+    const offered = async () => ((await route("zimone-infinite-analyst-0b3f2c9e6a41")) as ReactElement<{ open: unknown }>).props.open;
+    expect(await offered()).toBeNull();
+    env.value = { PUBLIC_PAGES_ENABLED: "true", OPEN_SIGN_UP_ENABLED: "true" };
+    expect(await offered()).toEqual({ welcome: null });
+  });
+
   it("reads The story for the pictured printing's set, with the piece row only under LORE_ENABLED (alignment Q1)", async () => {
     read.mockResolvedValue({ kind: "ok", commander, canonicalSlug: "zimone-infinite-analyst-0b3f2c9e6a41" });
     await route("zimone-infinite-analyst-0b3f2c9e6a41");

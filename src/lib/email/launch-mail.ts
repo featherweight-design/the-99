@@ -5,7 +5,7 @@
  * Scryfall. They are committed in `public/email/` (made by `pnpm gen:email-images`); a batch refuses with `images-missing` only
  * if the deployment does not serve one of them.
  *
- * One action, drawn twice: Sign up free under the lead, and again after the four features with the fine line and the raw
+ * One action, drawn twice: Sign up under the lead, and again after the four features with the fine line and the raw
  * link. The text twin carries the link at both places too.
  */
 import { inviteEmailCopy, launchEmailCopy } from "../copy/emails";

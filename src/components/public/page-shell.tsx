@@ -9,13 +9,13 @@ import { faceRowsOf } from "../../lib/cards/face-rows";
 import { SignedOutBlock } from "./signed-out-block";
 import { DecklistGroupHeader } from "../decks/decklist-group-header";
 import { ARROW_CLASS } from "../ui/chevron";
-import type { LaunchAction } from "../landing/launch-panel";
+import type { LaunchAction, OpenOffer } from "../landing/launch-panel";
 import { GROUP_RING, PublicTopBar } from "./top-bar";
 
 export { GROUP_RING };
 
 /** S1: one frame for every public page, the deck link's: 1320px, a 384px left column, 56px apart from `lg`. */
-export function PublicShell({ testId, left, right, launchAction }: { testId: string; left: ReactNode; right: ReactNode; launchAction: LaunchAction | null }) {
+export function PublicShell({ testId, left, right, launchAction, open = null }: { testId: string; left: ReactNode; right: ReactNode; launchAction: LaunchAction | null; open?: OpenOffer | null }) {
   return (
     <div className="flex min-h-dvh flex-col bg-[color:var(--bg)] text-[color:var(--fg)]">
       <PublicTopBar join />
@@ -24,7 +24,7 @@ export function PublicShell({ testId, left, right, launchAction }: { testId: str
           <div className="flex flex-col md:gap-[14px] lg:col-start-1 lg:row-start-1">{left}</div>
           <div className="mt-[22px] min-w-0 px-[16px] md:px-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">{right}</div>
           <div className="mt-[30px] px-[16px] pb-[36px] md:p-0 lg:col-start-1 lg:row-start-2 lg:mt-[26px]">
-            <SignedOutBlock launchAction={launchAction} />
+            <SignedOutBlock launchAction={launchAction} open={open} />
           </div>
         </div>
       </main>

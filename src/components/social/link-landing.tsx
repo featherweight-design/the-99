@@ -20,6 +20,7 @@ import { LandingColumn, LandingStage } from "./friend-landing";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "./friend-landing-buttons";
 import { PendingReporter } from "../shell/pending-reporter";
 import { held, waiting } from "../ui/pending-mark";
+import { SignUpLink } from "../sign-up/sign-up-link";
 import { SteadyLabel } from "../ui/steady-label";
 
 const c = friendLinkCopy.landing;
@@ -169,8 +170,10 @@ export function LinkLanding({ token, owner, initial, sentAt, friendsSince = null
   );
 }
 
-/** Signed out (S1, S2): the owner named; Join on one of their invites unless they have none; Sign in comes back here. */
-export function LinkLandingSignedOut({ token, owner, outOfInvites }: { token: string; owner: LinkOwner; outOfInvites: boolean }) {
+/** Signed out (S1, S2): the owner named; Join on one of their invites unless they have none, or the open sign-up; Sign in comes back here. */
+export function LinkLandingSignedOut({ token, owner, outOfInvites: out, open = false }: { token: string; owner: LinkOwner; outOfInvites: boolean; open?: boolean }) {
+  // Anyone can make an account: Join leads to sign-up, which comes back here to send the request, and spends no invite.
+  const outOfInvites = out && !open;
   const router = useRouter();
   const [joining, setJoining] = useState(false);
   const [line, setLine] = useState<string | null>(null);
@@ -199,14 +202,16 @@ export function LinkLandingSignedOut({ token, owner, outOfInvites }: { token: st
         kicker={l.brand}
         signedOut
         title={c.signedOutTitle(name)}
-        body={outOfInvites ? c.signedOutBodyNone : c.signedOutBody(name)}
+        body={outOfInvites ? c.signedOutBodyNone : open ? c.signedOutBodyOpen(name) : c.signedOutBody(name)}
         actions={outOfInvites ? signIn : (
           <>
-            <button type="button" className={PRIMARY_BUTTON} onClick={() => void join()} {...waiting(joining)}><SteadyLabel hold={[c.join, c.joining]}>{joining ? c.joining : c.join}</SteadyLabel></button>
+            {open ? <SignUpLink landing={invitePath(encodeURIComponent(token))} className={PRIMARY_BUTTON}>{c.join}</SignUpLink> : (
+              <button type="button" className={PRIMARY_BUTTON} onClick={() => void join()} {...waiting(joining)}><SteadyLabel hold={[c.join, c.joining]}>{joining ? c.joining : c.join}</SteadyLabel></button>
+            )}
             {signIn}
           </>
         )}
-        fine={line ?? (outOfInvites ? c.noneFine(name) : c.joinFine(name))}
+        fine={line ?? (outOfInvites ? c.noneFine(name) : open ? c.joinFineOpen : c.joinFine(name))}
       />
     </>
   );

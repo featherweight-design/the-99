@@ -169,15 +169,15 @@ describe("the in-app sign-in (Small items 11 A2)", () => {
   });
 });
 
-describe("the landing preview", () => {
+describe("the admin previews", () => {
   // The page itself answers a non-admin with the app's 404, so the proxy must not send a stranger to sign-in.
-  it("makes /preview/landing public at its exact path, and nothing that only starts with it", async () => {
-    for (const path of ["/preview/landing", "/preview/landing/"]) {
+  it("makes each preview public at its exact path, and nothing that only starts with it", async () => {
+    for (const path of ["/preview/landing", "/preview/landing/", "/preview/sign-up", "/preview/sign-up/"]) {
       protect.mockClear();
       await proxy(auth, request(path));
       expect(protect).not.toHaveBeenCalled();
     }
-    for (const path of ["/preview", "/preview/landingx", "/preview/other"]) {
+    for (const path of ["/preview", "/preview/landingx", "/preview/sign-up/x", "/preview/other"]) {
       protect.mockClear();
       await proxy(auth, request(path));
       expect(protect).toHaveBeenCalled();

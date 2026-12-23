@@ -1,7 +1,7 @@
 import { creditsPageCopy } from "../credits-page";
 import { PACKS } from "../../payments/packs";
 import { PAID_DAILY_LIMIT } from "../../model/allowance-rule";
-import { ENTITY, LEGAL_UPDATED, type LegalDoc } from "./shared";
+import { ENTITY, LEGAL_UPDATED, OPEN_TERMS_UPDATED, type LegalDoc } from "./shared";
 
 const pack = PACKS.pack40;
 const packPrice = `$${pack.priceCents / 100}`;
@@ -95,3 +95,18 @@ export const termsDoc: LegalDoc = {
     },
   ],
 };
+
+/** The two sections that read differently once anyone can make an account, by section id. */
+export const OPEN_TERMS: Readonly<Record<string, string>> = {
+  "who-can-use-it": "You need to be 18 or older.",
+  "what-the-smart-tools-tell-you": "The smart tools, commander write-ups and Overviews use AI, and they can be wrong: about a card, about a combo, about a bracket. The bracket readings are partial by design; they flag what they can detect and say so. Treat every suggestion as a suggestion.",
+};
+
+/** The Terms while `OPEN_SIGN_UP_ENABLED` is on. */
+export function openTerms(): LegalDoc {
+  return {
+    ...termsDoc,
+    updated: OPEN_TERMS_UPDATED,
+    sections: termsDoc.sections.map((s) => (OPEN_TERMS[s.id] ? { ...s, blocks: [{ kind: "p", text: OPEN_TERMS[s.id] }] } : s)),
+  };
+}

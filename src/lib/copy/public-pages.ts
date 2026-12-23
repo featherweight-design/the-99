@@ -26,7 +26,7 @@ export const publicPagesCopy = {
     inviteOnly: "It’s invite-only, so the way in is a friend who already plays.",
     /** To the landing page, which has the walk-through on a made-up collection. */
     tour: "See how it works",
-    /** Shipped. Never "Sign up": the way in is an invitation. */
+    /** Shipped. While sign-up is invite-only the block never says "Sign up"; once it is open, `openSignUpCopy.panel` draws that press above this. */
     signIn: "Sign in",
     /** The sign-up page's line (`joinCopy.fine`), said plainly: where the link is. */
     fine: "Have an invitation? Open the link in the email we sent you.",

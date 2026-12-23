@@ -17,6 +17,8 @@ import { readFlyerJoin } from "../../../lib/flyer/join-read";
 import { flyerCookieName } from "../../../lib/flyer/cookie";
 import { parseFlyerCode } from "../../../lib/flyer/rules";
 import { readJoin } from "../../../lib/invites/join-read";
+import { resolveFlags } from "../../../lib/flags/snapshot";
+import { openSignUpEnabled } from "../../../lib/sign-up/flag";
 import { JoinFlow } from "../../../components/join/join-flow";
 import { FLYER_MAIN, NEWCOMER_MAIN } from "../../../components/join/newcomer-column";
 
@@ -27,6 +29,7 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
   const { token } = await params;
   const { userId } = await auth();
   if (userId) redirect("/");
+  const open = openSignUpEnabled(await resolveFlags(null));
   const jar = await cookies();
   const code = parseFlyerCode(token);
   if (code !== null) {
@@ -34,7 +37,7 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
     const view = await readFlyerJoin(code, jar.get(flyerCookieName(code))?.value ?? null);
     return (
       <main className={FLYER_MAIN}>
-        <JoinFlow token={code} start={view} flyer />
+        <JoinFlow token={code} start={view} flyer open={open} />
       </main>
     );
   }
@@ -42,7 +45,7 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
   return (
     // A <main> of its own: signed out, the shell draws none (`Shell`).
     <main className={NEWCOMER_MAIN}>
-      <JoinFlow token={token} start={view} />
+      <JoinFlow token={token} start={view} open={open} />
     </main>
   );
 }

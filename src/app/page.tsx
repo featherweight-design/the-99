@@ -54,11 +54,12 @@ import { loadTradeAsk } from "../lib/social/trade-ask";
 import { pushEnabled } from "../lib/push/flag";
 import { PushLanding } from "../components/push/push-landing";
 import type { Metadata } from "next";
-import { SignedOutLanding, landingMetadata } from "./landing-entry";
+import { SignedOutLanding, signUpIsOpen, landingMetadata } from "./landing-entry";
 import { CheckInPrompt } from "../components/feedback/check-in-prompt";
 import { feedbackEnabled } from "../lib/feedback/flag";
 import { DeletedToast } from "../components/landing/deleted-toast";
 import { landingCopy } from "../lib/copy/landing";
+import { openSignUpCopy } from "../lib/copy/open-sign-up";
 
 /**
  * What the signed-in Home draws, cached whole. First run draws none of the Dashboard. Both carry the reader's About
@@ -112,9 +113,10 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
   const { userId } = await auth();
 
   if (!userId) {
-    // The landing, when its switch is on; otherwise the short sign-in page below, unchanged. Either one says "Your account is
+    // The landing, when its switch is on; otherwise the short sign-in page below. Either one says "Your account is
     // deleted." after a delete (`DeletedToast`, account settings call 10).
     const landing = await SignedOutLanding();
+    const open = landing === null && (await signUpIsOpen());
     if (landing) return (
       <>
         {landing}
@@ -174,11 +176,12 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
             margin-top 18px mobile / 20px desktop
             letter-spacing 0.04em both
             mobile: "Invite-only · access by request"
-            desktop: appends " · a Commander companion" */}
+            desktop: appends " · a Commander companion"
+            Once anyone can make an account it reads `openSignUpCopy.fallback`. */}
         <p
           className="mt-[18px] md:mt-[20px] text-[11px] md:text-[12px] tracking-[0.04em] text-fg-faint font-mono"
         >
-          {landingCopy.fallback.invite}
+          {open ? openSignUpCopy.fallback : landingCopy.fallback.invite}
           <span className="hidden md:inline">{" "}{landingCopy.fallback.inviteMore}</span>
         </p>
       </section>

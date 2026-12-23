@@ -249,6 +249,43 @@ describe("OpenSignUpFlow by email", () => {
   });
 });
 
+describe("OpenSignUpFlow as the admin preview", () => {
+  it("moves on by address and asks Clerk for nothing", async () => {
+    const at = (step: string) => expect(m.push).toHaveBeenLastCalledWith(`/preview/sign-up?step=${step}`);
+    const first = render(<OpenSignUpFlow preview="email" />);
+    press(signInCopy.google);
+    await toCode();
+    at("code");
+    first.unmount();
+    const resending = render(<OpenSignUpFlow preview="code" />);
+    press(joinCopy.resend);
+    expect(screen.queryByRole("button", { name: joinCopy.resend })).toBeNull();
+    press(joinCopy.otherEmail);
+    at("email");
+    // Held until the step's own page arrives: a second press goes nowhere.
+    press(joinCopy.otherEmail);
+    resending.unmount();
+    const second = render(<OpenSignUpFlow preview="code" />);
+    type(joinCopy.codeAria, "123456");
+    press(joinCopy.confirm);
+    at("name");
+    second.unmount();
+    render(<OpenSignUpFlow preview="name" />);
+    type(signUpCopy.nameLabel, "Sam");
+    type(signInCopy.passwordLabel, "a long password");
+    press(signUpCopy.make);
+    at("email");
+    expect(m.push).toHaveBeenCalledTimes(4);
+    await settle();
+    for (const call of [s.create, s.verifications.sendEmailCode, s.verifications.verifyEmailCode, s.update, s.finalize, s.sso]) expect(call).not.toHaveBeenCalled();
+  });
+
+  it("opens at the step asked for", () => {
+    render(<OpenSignUpFlow preview="name" />);
+    expect(heading()).toBe(copy.nameTitle);
+  });
+});
+
 describe("OpenSignUpFlow with Google", () => {
   it("leaves for Google with the open sign-up's own way back, the landing on both", async () => {
     render(<OpenSignUpFlow landing="/friend/abc" />);

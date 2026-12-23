@@ -7,6 +7,8 @@
 import { auth } from "@clerk/nextjs/server";
 import { headers } from "next/headers";
 import { mailEnv } from "../../../lib/invites/mail";
+import { resolveFlags } from "../../../lib/flags/snapshot";
+import { openSignUpEnabled } from "../../../lib/sign-up/flag";
 import { inviteSecret } from "../../../lib/invites/tokens";
 import { overAnonymousLimit } from "../../../lib/rate/anon";
 import { readLinkLanding } from "../../../lib/social/link-landing";
@@ -50,11 +52,12 @@ export default async function FriendLinkPage({ params }: { params: Promise<{ tok
       </main>
     );
   }
+  const open = !userId && openSignUpEnabled(await resolveFlags(null));
   const link = await readLinkLanding(userId ?? null, token, inviteSecret(mailEnv()));
   if (link && !userId) {
     return (
       <main className={`${SIGNED_OUT_MAIN} py-[28px]`}>
-        <LinkLandingSignedOut token={token} owner={link.owner} outOfInvites={link.outOfInvites} />
+        <LinkLandingSignedOut token={token} owner={link.owner} outOfInvites={link.outOfInvites} open={open} />
       </main>
     );
   }
@@ -81,7 +84,7 @@ export default async function FriendLinkPage({ params }: { params: Promise<{ tok
               <button type="button" className={PRIMARY_BUTTON}>{copy.signIn}</button>
             </SignInButton>
           }
-          fine={copy.signedOutFine}
+          fine={open ? copy.signedOutFineOpen : copy.signedOutFine}
         />
       </main>
     );

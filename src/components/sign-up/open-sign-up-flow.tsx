@@ -27,7 +27,7 @@ import { CODE_LENGTH, CODE_RESEND_MS, isEmailShape, parseCode } from "../../lib/
 import { CodeBoxes, LINKS, QUIET, QUIET_LINK, link, mmss, press, useTicking } from "../join/join-parts";
 import { FORM, NewcomerColumn } from "../join/newcomer-column";
 import { PendingReporter } from "../shell/pending-reporter";
-import { CODE_ERR, Field, GOOGLE, GoogleMark, HINT, LINE_ID, MIN_PASSWORD, OR, SIGN_ERR, SSO_CALLBACK_SIGN_UP, SignLine, codeOf, codesOf, failedGuide, holdsEmail, isPasswordRefusal, liftOnPhone, passwordLine, pausedLine, toLanding, useCacheRestore, useLeaveDeadline } from "../sign-in/auth-parts";
+import { CODE_ERR, Field, GOOGLE, GoogleMark, HINT, LINE_ID, MIN_PASSWORD, OR, SIGN_ERR, SSO_CALLBACK_SIGN_UP, SignLine, codeOf, codesOf, failedGuide, holdsEmail, isPasswordRefusal, liftOnPhone, passwordLine, pausedLine, toLanding, useLeaveDeadline } from "../sign-in/auth-parts";
 import { FLOOR_MS, RESET_FLOOR_MS } from "../sign-in/sign-in-flow";
 import { beyondPage, challengeUnshown } from "./sign-up-flow";
 import { STRENGTH_ID, StrengthPanel } from "../sign-in/strength-panel";
@@ -36,6 +36,7 @@ import { FriendCard, type CardFace } from "../social/friend-card";
 import { held, waiting } from "../ui/pending-mark";
 import { useWindowTop } from "../ui/scroll-reset";
 import { SteadyLabel } from "../ui/steady-label";
+import { useCacheRestore } from "../ui/use-cache-restore";
 
 /** The card is the 99's own face, as an invitation's is, with no word of an invitation. */
 const FACE: CardFace = {
@@ -48,7 +49,9 @@ const FACE: CardFace = {
 const LEGAL = "m-0 mt-[14px] max-w-[320px] text-center text-[12.5px] leading-[1.55] text-[color:var(--fg-muted)] [text-wrap:pretty]";
 const LEGAL_LINK = "text-[color:var(--fg-muted)] underline decoration-[color:var(--fg-faint)] underline-offset-2 hover:text-[color:var(--fg)]";
 
-type Screen = "email" | "code" | "name";
+/** Where an admin walks the steps before the switch goes on (`src/app/preview/sign-up`). */
+const PREVIEW = "/preview/sign-up";
+export type SignUpStep = "email" | "code" | "name";
 
 // Read only from presses, as the sign-in's is.
 const clock = () => Date.now();
@@ -57,7 +60,7 @@ export const RETURN_LOAD_MS = 20_000;
 /** Waits out what is left of the floor since the press. */
 const padded = (since: number, floor = FLOOR_MS) => new Promise<void>((done) => setTimeout(done, Math.max(0, floor - (Date.now() - since))));
 
-export function OpenSignUpFlow({ landing = HOME, google: back = null }: {
+export function OpenSignUpFlow({ landing = HOME, google: back = null, preview }: {
   /** Where a new member lands: a same-site path the server page already checked. */
   landing?: string;
   /**
@@ -65,12 +68,14 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null }: {
    * `returning` is this page with that press busy, as `/sso-callback` draws it while it works.
    */
   google?: "missing" | "failed" | "returning" | null;
+  /** The admin preview (`/preview/sign-up`): opens at this step, Clerk is never asked. The presses move between the steps, a new code starts its countdown, and Google does nothing. */
+  preview?: SignUpStep;
 }) {
   const clerk = useClerk();
   const { signUp } = useSignUp();
   const router = useRouter();
-  const [screen, setScreen] = useState<Screen>("email");
-  const [email, setEmail] = useState("");
+  const [screen, setScreen] = useState<SignUpStep>(preview ?? "email");
+  const [email, setEmail] = useState(preview && preview !== "email" ? joinCopy.emailPlaceholder : "");
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -115,7 +120,13 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null }: {
     setGoogle(false);
   });
 
-  const to = (next: Screen) => {
+  const to = (next: SignUpStep) => {
+    // The preview's steps are addresses, so its banner's links and a reload agree with what is drawn.
+    if (preview) {
+      setBusy(true);
+      router.push(`${PREVIEW}?step=${next}`);
+      return;
+    }
     setLine(null);
     setScreen(next);
   };
@@ -259,7 +270,20 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null }: {
       return;
     }
     setByGoogle(false);
+    if (preview) return to("code");
     sendCode(send);
+  }
+
+  function resend() {
+    if (locked) return;
+    if (preview) {
+      const at = Date.now();
+      setNow(at);
+      setWaitUntil(at + CODE_RESEND_MS);
+      return;
+    }
+    setResending(true);
+    sendCode(sendAgain);
   }
 
   function confirm(e: FormEvent) {
@@ -270,6 +294,7 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null }: {
       setLine(joinCopy.codeWrong);
       return;
     }
+    if (preview) return to("name");
     void run(async () => {
       const since = clock();
       let error: unknown = null;
@@ -305,6 +330,7 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null }: {
       setLine(signInCopy.hasEmail);
       return;
     }
+    if (preview) return to("email");
     void run(async () => {
       const complete = () => signUp.status === "complete";
       // An earlier press made the account but could not open it: only that is tried again.
@@ -353,7 +379,7 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null }: {
   }
 
   async function withGoogle() {
-    if (locked) return;
+    if (locked || preview) return;
     setGoogle(true);
     setGoogleLine(null);
     setLine(null);
@@ -426,7 +452,7 @@ export function OpenSignUpFlow({ landing = HOME, google: back = null }: {
           <SteadyLabel hold={[joinCopy.confirming, joinCopy.confirm]}>{working ? joinCopy.confirming : joinCopy.confirm}</SteadyLabel>
         </button>
         <div className={LINKS}>
-          <button type="button" className={link(cooling)} disabled={cooling} {...(resending ? waiting(true) : held(locked))} onClick={() => { if (locked) return; setResending(true); sendCode(sendAgain); }}>
+          <button type="button" className={link(cooling)} disabled={cooling} {...(resending ? waiting(true) : held(locked))} onClick={resend}>
             <SteadyLabel hold={[signInCopy.sendingCode, joinCopy.resend, joinCopy.resendIn(mmss(CODE_RESEND_MS))]}>
               {resending ? signInCopy.sendingCode : cooling ? joinCopy.resendIn(mmss(waitUntil - now)) : joinCopy.resend}
             </SteadyLabel>

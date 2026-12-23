@@ -1,6 +1,6 @@
 # Readiness Review: Open sign-up, and how we use AI
 
-**Verdict:** 🟢 Green for PR 1 (the icon and `/ai`) and PR 2 (the three steps); PRs 3 and 4 add their own clarifications here when they are built
+**Verdict:** 🟢 Green for PR 1 (the icon and `/ai`) PR 2 (the three steps) and PR 3 (every invite-only line); PR 4 adds its own clarifications here when it is built
 **Audited:** 2026-12-22, main 6a6c88ba
 **Inherits:** the Terms and Privacy pages' layout, `design_handoff_the99_credits_modal/`, `design_handoff_the99_strangers_join/` (J4)
 
@@ -24,3 +24,11 @@
 2. Clerk's bot check needs its UI, fetched only by a document loaded at `/sign-up`, so every link there is a full page load (`SignUpLink`).
 3. Both emailed presses are padded, so a fast answer never says whether an email has an account.
 4. The name step always asks for the name on an emailed sign-up. After Google it asks only for what Google did not send.
+
+## PR 3: the home page and every invite-only line
+- **Scope:** the home page's panels, the box on the public pages, the sign-in, store codes, invite QRs, friend links, Add a friend, the Terms, `/llms.txt` and the short sign-in page, all on `OPEN_SIGN_UP_ENABLED`. The launch email's button is not on the switch: that mail is only sent once sign-up is open.
+- **Not here:** the privacy page's new line describes the source links' cookie, so it ships with them (PR 4).
+
+1. The panel names the welcome credits only while a new account gets them.
+2. The Terms' day is `OPEN_TERMS_UPDATED`: set it to the day the switch goes on, with an About note.
+3. A friend link's Join goes to sign-up and comes back to the link, whatever invites its owner has left.

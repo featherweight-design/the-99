@@ -2,6 +2,7 @@
 // only where that page exists and the public pages answer.
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { openSignUpCopy } from "../../lib/copy/open-sign-up";
 import type { PublicDeck, PublicDeckCard } from "../../lib/social/public-deck";
 import { PublicDeckPage } from "./deck-page";
 
@@ -24,6 +25,11 @@ const deck: PublicDeck = {
 const asCommander = () => screen.queryByRole("link", { name: /as a commander/ });
 
 describe("the public deck page", () => {
+  it("leads to sign-up once anyone can make an account", () => {
+    render(<PublicDeckPage deck={deck} links open={{ welcome: 15 }} />);
+    expect(screen.getByRole("link", { name: openSignUpCopy.panel.press }).getAttribute("href")).toBe("/sign-up");
+  });
+
   it("draws the deck's name, kept out of analytics capture", () => {
     render(<PublicDeckPage deck={deck} links />);
     const h1 = screen.getByRole("heading", { level: 1 });

@@ -6,9 +6,13 @@
 // read `resolveFlags(null)`, so it shows what the public would get. The launch form is a no-op action, and a banner says so.
 
 import type { Metadata } from "next";
+import Link from "next/link";
+import { PendingReporter } from "../../../components/shell/pending-reporter";
 import { adminMetadata, requireAdmin } from "../../../lib/admin/access";
 import { landingCopy } from "../../../lib/copy/landing";
+import { openSignUpCopy } from "../../../lib/copy/open-sign-up";
 import { resolveFlags } from "../../../lib/flags/snapshot";
+import { openSignUpEnabled } from "../../../lib/sign-up/flag";
 import { landingTree } from "../../landing-entry";
 import { previewLaunchEmailAction } from "./actions";
 
@@ -16,13 +20,18 @@ import { previewLaunchEmailAction } from "./actions";
 export const generateMetadata = (): Promise<Metadata> =>
   adminMetadata<Metadata>({ title: "The 99 landing preview", robots: { index: false, follow: false } });
 
-export default async function LandingPreviewPage() {
+export default async function LandingPreviewPage({ searchParams }: { searchParams?: Promise<{ "sign-up"?: string | string[] }> } = {}) {
   await requireAdmin();
-  const landing = await landingTree(await resolveFlags(null), previewLaunchEmailAction);
+  // `?sign-up=open`: the page as it is once anyone can make an account, whatever that switch says.
+  const asked = (await searchParams)?.["sign-up"] === "open";
+  const flags = { ...(await resolveFlags(null)), ...(asked ? { OPEN_SIGN_UP_ENABLED: "true" } : {}) };
+  const open = openSignUpEnabled(flags);
+  const landing = await landingTree(flags, previewLaunchEmailAction, "/preview/sign-up");
   return (
     <>
       <p className="border-b-[1px] border-b-[color:var(--border)] bg-[color:var(--surface)] px-4 py-2 text-center text-[13px] text-[color:var(--fg-muted)]">
         {landingCopy.preview.note}
+        {open ? <>{" "}<Link href="/preview/sign-up" prefetch={false} className="text-[color:var(--fg)] underline decoration-[color:var(--fg-faint)] underline-offset-2">{openSignUpCopy.preview.back}<PendingReporter href="/preview/sign-up" /></Link></> : null}
       </p>
       {landing}
     </>

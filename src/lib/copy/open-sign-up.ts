@@ -20,6 +20,36 @@ export const openSignUpCopy = {
   deadTitle: "This invitation link doesn’t work",
   deadBody: "It may have been used already, or it may have run out. You don’t need it: anyone can make a free account.",
   make: "Make your account",
+  /** An invite QR that ran out or was used: its own title over this. */
+  qrBody: "You don’t need it to join: anyone can make a free account. Afterward, ask your friend for their friend link.",
+  /** A store code with no places left, or one that ended: its own title over this. */
+  codeFullBody: "You can still join: anyone can make a free account.",
+  /** The home page's panel, in place of the launch list's, and the public pages' box. */
+  panel: {
+    title: "Make your free account",
+    body: "Bring your collection and start building.",
+    /** After `body`, while welcome credits are on. */
+    welcome: (units: number) => `${units} welcome credits are waiting.`,
+    press: "Sign up",
+    fine: "Free to join. No card details.",
+    have: "Already a member?",
+  },
+  /** The admin preview's banner and its links (`/preview/sign-up`). */
+  preview: {
+    title: "Sign-up preview",
+    note: "Preview of open sign-up. Nothing you enter is saved. Only admins can see this.",
+    steps: { email: "Email", code: "Code", name: "Name and password" },
+    home: "Home page",
+    /** On the home page's preview, back to the steps. */
+    back: "Sign-up steps",
+  },
+  /** The short sign-in page (the landing switched off), in place of the invite-only line. */
+  fallback: "Free to join",
+  /** What AI assistants read (/llms.txt). */
+  anyone: "Anyone can make a free account.",
+  /** A store code's page and its card. */
+  storeTitle: "Welcome to The\u00A099",
+  storeCardRules: "Join with 3 invites of your own for your pod.",
   /** The sign-in's foot line and its link, in place of the invite-only pair. */
   newHere: "New to The 99?",
   makeOne: "Make an account",

@@ -8,7 +8,7 @@ import { AiLabel } from "../ui/ai-label";
 import { BracketMark } from "../decks/bracket-mark";
 import { PublicCardArt } from "./card-art";
 import { cardPagePath, commanderPagePath } from "./links";
-import type { LaunchAction } from "../landing/launch-panel";
+import type { LaunchAction, OpenOffer } from "../landing/launch-panel";
 import { costWraps, faceCostsOf, IdentityLine, PublicCardBand, PublicHead, PublicHeadLink, PublicSectionHead, PublicShell } from "./page-shell";
 import { PublicLinkRows, PublicLinkTiles } from "./deck-list";
 import { StoryBox } from "./card-page";
@@ -196,7 +196,7 @@ function Sections({ commander, short, story }: { commander: PublicCommander; sho
  * left; on the right, the prose, *The story* (when the card has one), then the EDHREC sections under the deck list's
  * group head. Catalog only; `engine` and `budgetCounts` are never drawn, nor anything that reads a visitor.
  */
-export function PublicCommanderPage({ commander, story = null, launchAction = null }: { commander: PublicCommander; story?: CardStory | null; launchAction?: LaunchAction | null }) {
+export function PublicCommanderPage({ commander, story = null, launchAction = null, open = null }: { commander: PublicCommander; story?: CardStory | null; launchAction?: LaunchAction | null; open?: OpenOffer | null }) {
   const short = shortName(commander.name);
   const faces = commander.name.split(" // ").map((name) => ({ name }));
   const identity = identityName(commander.colorIdentity);
@@ -204,6 +204,7 @@ export function PublicCommanderPage({ commander, story = null, launchAction = nu
     <PublicShell
       testId="public-commander-page"
       launchAction={launchAction}
+      open={open}
       left={
         <>
           <PublicCardBand imageUri={commander.imageUri} identity={commander.colorIdentity} testId="public-commander-wash">

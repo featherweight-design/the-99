@@ -164,19 +164,6 @@ export const toLanding = (go: (url: string) => void, to = HOME, load = fullLoad)
   else go(url);
 };
 
-/** Coming back from Google through the back/forward cache restores the page as it was left, its press busy: `restored` frees it. */
-export function useCacheRestore(restored: () => void) {
-  useEffect(() => {
-    const shown = (e: PageTransitionEvent) => {
-      if (e.persisted) restored();
-    };
-    window.addEventListener("pageshow", shown);
-    return () => window.removeEventListener("pageshow", shown);
-    // `restored` is a fresh closure each render; the listener only needs adding once.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-}
-
 /** How long a Google press may wait to leave for Google before it comes back pressable with the failed line. */
 export const GOOGLE_LEAVE_MS = 30_000;
 

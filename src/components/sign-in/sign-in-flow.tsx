@@ -29,11 +29,12 @@ import { CodeBoxes, LINKS, QUIET, QUIET_LINK, link, mmss, press, useTicking } fr
 import { passwordLength } from "../../lib/auth/password";
 import { HOME, hashReturn, withReturn } from "../../lib/auth/return-to";
 import { mirrorUrl } from "../../lib/url/mirror";
-import { CODE_ERR, Field, GOOGLE, GoogleMark, LINE_ID, MIN_PASSWORD, OR, SIGN_ERR, SSO_CALLBACK, SignLine, codeOf, failedGuide, holdsEmail, liftOnPhone, passwordLine, pausedLine, toLanding, useCacheRestore, useLeaveDeadline } from "./auth-parts";
+import { CODE_ERR, Field, GOOGLE, GoogleMark, LINE_ID, MIN_PASSWORD, OR, SIGN_ERR, SSO_CALLBACK, SignLine, codeOf, failedGuide, holdsEmail, liftOnPhone, passwordLine, pausedLine, toLanding, useLeaveDeadline } from "./auth-parts";
 import { STRENGTH_ID, StrengthPanel } from "./strength-panel";
 import { usePasswordStrength } from "./use-password-strength";
 import { held as heldProps, waiting as busyProps } from "../ui/pending-mark";
 import { SteadyLabel } from "../ui/steady-label";
+import { useCacheRestore } from "../ui/use-cache-restore";
 
 /** The least time from a press to the screen it leads to, on the password, code and reset paths (ruling 2). */
 export const FLOOR_MS = 900;
