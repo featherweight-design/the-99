@@ -15,6 +15,8 @@ import { AFFIX_FOCUS, AFFIX_INPUT } from "../ui/text-field";
 // ending in use is said under its field, what was typed kept; anything else is the form's own line.
 
 const BOX = "rounded-[8px] border border-solid bg-[color:var(--surface-sunken)] text-[color:var(--fg)]";
+/** A field on its own, as the flyer code's form draws it. */
+const FIELD = `${BOX} h-[40px] w-full border-[color:var(--border-strong)] px-[12px] text-[16px] focus:border-[color:var(--accent)] focus:outline-none [@media(pointer:fine)]:text-[14px]`;
 const LABEL = "text-[13px] font-semibold text-[color:var(--fg)] md:leading-[17px]";
 const HELP = "text-[12px] leading-[1.5] text-[color:var(--fg-muted)]";
 const ERROR = "text-[12.5px] leading-[1.5] text-[color:var(--warning)]";
@@ -55,7 +57,7 @@ export function SourceLinkForm({ onClose }: { onClose: () => void }) {
           <label htmlFor={`${id}-name`} className={LABEL}>{copy.nameLabel}</label>
           <input
             id={`${id}-name`} value={name} onChange={(e) => setName(e.target.value)} readOnly={pending} maxLength={NAME_MAX} autoComplete="off" aria-describedby={`${id}-name-help`}
-            className={`${BOX} h-[40px] w-full border-[color:var(--border-strong)] px-[12px] text-[16px] [@media(pointer:fine)]:text-[14px]`}
+            className={FIELD}
           />
           <small id={`${id}-name-help`} className={HELP}>{copy.nameHelp}</small>
         </div>
