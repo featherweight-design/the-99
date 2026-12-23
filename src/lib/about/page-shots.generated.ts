@@ -184,7 +184,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-analysis-read": {
           "w": 780,
           "h": 1688,
-          "bytes": 31076,
+          "bytes": 31064,
           "quality": 60,
           "regions": {
             "decks/analysis/findings": [
@@ -532,6 +532,54 @@ export const PAGE_MANIFEST: PageManifest = {
           },
           "tools": {}
         },
+        "p-guided-ready": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 60158,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/wins": [
+              0.0487,
+              0,
+              0.9026,
+              0.558
+            ],
+            "decks/guided-build/weighed": [
+              0.0487,
+              0.5769,
+              0.9026,
+              0.3375
+            ]
+          },
+          "tools": {}
+        },
+        "p-guided-setup": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 38162,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/picks": [
+              0.0487,
+              0.1244,
+              0.9026,
+              0.0616
+            ],
+            "decks/guided-build/themes": [
+              0.0487,
+              0.3008,
+              0.9026,
+              0.3263
+            ],
+            "decks/guided-build/words": [
+              0.0487,
+              0.6875,
+              0.9026,
+              0.1564
+            ]
+          },
+          "tools": {}
+        },
         "p-history": {
           "w": 780,
           "h": 1688,
@@ -750,7 +798,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-analysis": {
           "w": 1950,
           "h": 1350,
-          "bytes": 46580,
+          "bytes": 46382,
           "quality": 60,
           "regions": {
             "decks/analysis/bracket": [
@@ -1236,6 +1284,54 @@ export const PAGE_MANIFEST: PageManifest = {
               0.2578
             ]
           }
+        },
+        "d-guided-ready": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 77196,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/wins": [
+              0.2423,
+              0.1803,
+              0.5154,
+              0.4603
+            ],
+            "decks/guided-build/weighed": [
+              0.2423,
+              0.6584,
+              0.5154,
+              0.2961
+            ]
+          },
+          "tools": {}
+        },
+        "d-guided-setup": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 49776,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/picks": [
+              0.2423,
+              0.1589,
+              0.5154,
+              0.0533
+            ],
+            "decks/guided-build/themes": [
+              0.2423,
+              0.4079,
+              0.5154,
+              0.2105
+            ],
+            "decks/guided-build/words": [
+              0.2423,
+              0.675,
+              0.5154,
+              0.1333
+            ]
+          },
+          "tools": {}
         },
         "d-history": {
           "w": 1950,
@@ -1732,12 +1828,12 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-analysis-read": {
           "w": 780,
           "h": 1688,
-          "bytes": 30240,
+          "bytes": 29836,
           "quality": 60,
           "regions": {
             "decks/analysis/findings": [
               0.041,
-              0.1702,
+              0.1711,
               0.9179,
               0.5157
             ]
@@ -2080,6 +2176,54 @@ export const PAGE_MANIFEST: PageManifest = {
           },
           "tools": {}
         },
+        "p-guided-ready": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 59996,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/wins": [
+              0.0487,
+              0,
+              0.9026,
+              0.558
+            ],
+            "decks/guided-build/weighed": [
+              0.0487,
+              0.5769,
+              0.9026,
+              0.3375
+            ]
+          },
+          "tools": {}
+        },
+        "p-guided-setup": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 37168,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/picks": [
+              0.0487,
+              0.1244,
+              0.9026,
+              0.0616
+            ],
+            "decks/guided-build/themes": [
+              0.0487,
+              0.3002,
+              0.9026,
+              0.3263
+            ],
+            "decks/guided-build/words": [
+              0.0487,
+              0.6869,
+              0.9026,
+              0.1564
+            ]
+          },
+          "tools": {}
+        },
         "p-history": {
           "w": 780,
           "h": 1688,
@@ -2298,7 +2442,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-analysis": {
           "w": 1950,
           "h": 1350,
-          "bytes": 45234,
+          "bytes": 45016,
           "quality": 60,
           "regions": {
             "decks/analysis/bracket": [
@@ -2784,6 +2928,54 @@ export const PAGE_MANIFEST: PageManifest = {
               0.2578
             ]
           }
+        },
+        "d-guided-ready": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 77026,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/wins": [
+              0.2423,
+              0.1803,
+              0.5154,
+              0.4603
+            ],
+            "decks/guided-build/weighed": [
+              0.2423,
+              0.6584,
+              0.5154,
+              0.2961
+            ]
+          },
+          "tools": {}
+        },
+        "d-guided-setup": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 49668,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/picks": [
+              0.2423,
+              0.1589,
+              0.5154,
+              0.0533
+            ],
+            "decks/guided-build/themes": [
+              0.2423,
+              0.4079,
+              0.5154,
+              0.2105
+            ],
+            "decks/guided-build/words": [
+              0.2423,
+              0.675,
+              0.5154,
+              0.1333
+            ]
+          },
+          "tools": {}
         },
         "d-history": {
           "w": 1950,
@@ -3280,12 +3472,12 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-analysis-read": {
           "w": 780,
           "h": 1688,
-          "bytes": 30720,
+          "bytes": 30426,
           "quality": 60,
           "regions": {
             "decks/analysis/findings": [
               0.041,
-              0.1702,
+              0.1711,
               0.9179,
               0.5157
             ]
@@ -3628,6 +3820,54 @@ export const PAGE_MANIFEST: PageManifest = {
           },
           "tools": {}
         },
+        "p-guided-ready": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 60572,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/wins": [
+              0.0487,
+              0,
+              0.9026,
+              0.558
+            ],
+            "decks/guided-build/weighed": [
+              0.0487,
+              0.5769,
+              0.9026,
+              0.3375
+            ]
+          },
+          "tools": {}
+        },
+        "p-guided-setup": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 38470,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/picks": [
+              0.0487,
+              0.1244,
+              0.9026,
+              0.0616
+            ],
+            "decks/guided-build/themes": [
+              0.0487,
+              0.3008,
+              0.9026,
+              0.3263
+            ],
+            "decks/guided-build/words": [
+              0.0487,
+              0.6875,
+              0.9026,
+              0.1564
+            ]
+          },
+          "tools": {}
+        },
         "p-history": {
           "w": 780,
           "h": 1688,
@@ -3846,7 +4086,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-analysis": {
           "w": 1950,
           "h": 1350,
-          "bytes": 45968,
+          "bytes": 45836,
           "quality": 60,
           "regions": {
             "decks/analysis/bracket": [
@@ -4332,6 +4572,54 @@ export const PAGE_MANIFEST: PageManifest = {
               0.2578
             ]
           }
+        },
+        "d-guided-ready": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 77796,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/wins": [
+              0.2423,
+              0.1803,
+              0.5154,
+              0.4603
+            ],
+            "decks/guided-build/weighed": [
+              0.2423,
+              0.6584,
+              0.5154,
+              0.2961
+            ]
+          },
+          "tools": {}
+        },
+        "d-guided-setup": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 51088,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/picks": [
+              0.2423,
+              0.1589,
+              0.5154,
+              0.0533
+            ],
+            "decks/guided-build/themes": [
+              0.2423,
+              0.4079,
+              0.5154,
+              0.2105
+            ],
+            "decks/guided-build/words": [
+              0.2423,
+              0.675,
+              0.5154,
+              0.1333
+            ]
+          },
+          "tools": {}
         },
         "d-history": {
           "w": 1950,
@@ -4828,12 +5116,12 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-analysis-read": {
           "w": 780,
           "h": 1688,
-          "bytes": 29118,
+          "bytes": 28992,
           "quality": 60,
           "regions": {
             "decks/analysis/findings": [
               0.041,
-              0.1702,
+              0.1711,
               0.9179,
               0.5157
             ]
@@ -5176,6 +5464,54 @@ export const PAGE_MANIFEST: PageManifest = {
           },
           "tools": {}
         },
+        "p-guided-ready": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 58690,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/wins": [
+              0.0487,
+              0,
+              0.9026,
+              0.558
+            ],
+            "decks/guided-build/weighed": [
+              0.0487,
+              0.5769,
+              0.9026,
+              0.3375
+            ]
+          },
+          "tools": {}
+        },
+        "p-guided-setup": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 36168,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/picks": [
+              0.0487,
+              0.1244,
+              0.9026,
+              0.0616
+            ],
+            "decks/guided-build/themes": [
+              0.0487,
+              0.2999,
+              0.9026,
+              0.3263
+            ],
+            "decks/guided-build/words": [
+              0.0487,
+              0.6866,
+              0.9026,
+              0.1564
+            ]
+          },
+          "tools": {}
+        },
         "p-history": {
           "w": 780,
           "h": 1688,
@@ -5394,7 +5730,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-analysis": {
           "w": 1950,
           "h": 1350,
-          "bytes": 46560,
+          "bytes": 46342,
           "quality": 60,
           "regions": {
             "decks/analysis/bracket": [
@@ -5880,6 +6216,54 @@ export const PAGE_MANIFEST: PageManifest = {
               0.2578
             ]
           }
+        },
+        "d-guided-ready": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 76056,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/wins": [
+              0.2423,
+              0.1803,
+              0.5154,
+              0.4603
+            ],
+            "decks/guided-build/weighed": [
+              0.2423,
+              0.6584,
+              0.5154,
+              0.2961
+            ]
+          },
+          "tools": {}
+        },
+        "d-guided-setup": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 48840,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/picks": [
+              0.2423,
+              0.1589,
+              0.5154,
+              0.0533
+            ],
+            "decks/guided-build/themes": [
+              0.2423,
+              0.4079,
+              0.5154,
+              0.2105
+            ],
+            "decks/guided-build/words": [
+              0.2423,
+              0.675,
+              0.5154,
+              0.1333
+            ]
+          },
+          "tools": {}
         },
         "d-history": {
           "w": 1950,
@@ -6376,12 +6760,12 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-analysis-read": {
           "w": 780,
           "h": 1688,
-          "bytes": 29166,
+          "bytes": 28898,
           "quality": 60,
           "regions": {
             "decks/analysis/findings": [
               0.041,
-              0.1702,
+              0.1711,
               0.9179,
               0.5157
             ]
@@ -6724,6 +7108,54 @@ export const PAGE_MANIFEST: PageManifest = {
           },
           "tools": {}
         },
+        "p-guided-ready": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 59200,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/wins": [
+              0.0487,
+              0,
+              0.9026,
+              0.558
+            ],
+            "decks/guided-build/weighed": [
+              0.0487,
+              0.5769,
+              0.9026,
+              0.3375
+            ]
+          },
+          "tools": {}
+        },
+        "p-guided-setup": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 37234,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/picks": [
+              0.0487,
+              0.1244,
+              0.9026,
+              0.0616
+            ],
+            "decks/guided-build/themes": [
+              0.0487,
+              0.3002,
+              0.9026,
+              0.3263
+            ],
+            "decks/guided-build/words": [
+              0.0487,
+              0.6869,
+              0.9026,
+              0.1564
+            ]
+          },
+          "tools": {}
+        },
         "p-history": {
           "w": 780,
           "h": 1688,
@@ -6942,7 +7374,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-analysis": {
           "w": 1950,
           "h": 1350,
-          "bytes": 44192,
+          "bytes": 44010,
           "quality": 60,
           "regions": {
             "decks/analysis/bracket": [
@@ -7428,6 +7860,54 @@ export const PAGE_MANIFEST: PageManifest = {
               0.2578
             ]
           }
+        },
+        "d-guided-ready": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 76322,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/wins": [
+              0.2423,
+              0.1803,
+              0.5154,
+              0.4603
+            ],
+            "decks/guided-build/weighed": [
+              0.2423,
+              0.6584,
+              0.5154,
+              0.2961
+            ]
+          },
+          "tools": {}
+        },
+        "d-guided-setup": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 49738,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/picks": [
+              0.2423,
+              0.1589,
+              0.5154,
+              0.0533
+            ],
+            "decks/guided-build/themes": [
+              0.2423,
+              0.4079,
+              0.5154,
+              0.2105
+            ],
+            "decks/guided-build/words": [
+              0.2423,
+              0.675,
+              0.5154,
+              0.1333
+            ]
+          },
+          "tools": {}
         },
         "d-history": {
           "w": 1950,
@@ -7924,12 +8404,12 @@ export const PAGE_MANIFEST: PageManifest = {
         "p-deck-analysis-read": {
           "w": 780,
           "h": 1688,
-          "bytes": 30354,
+          "bytes": 29908,
           "quality": 60,
           "regions": {
             "decks/analysis/findings": [
               0.041,
-              0.1702,
+              0.1711,
               0.9179,
               0.5157
             ]
@@ -8272,6 +8752,54 @@ export const PAGE_MANIFEST: PageManifest = {
           },
           "tools": {}
         },
+        "p-guided-ready": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 59564,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/wins": [
+              0.0487,
+              0,
+              0.9026,
+              0.558
+            ],
+            "decks/guided-build/weighed": [
+              0.0487,
+              0.5769,
+              0.9026,
+              0.3375
+            ]
+          },
+          "tools": {}
+        },
+        "p-guided-setup": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 38156,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/picks": [
+              0.0487,
+              0.1244,
+              0.9026,
+              0.0616
+            ],
+            "decks/guided-build/themes": [
+              0.0487,
+              0.3008,
+              0.9026,
+              0.3263
+            ],
+            "decks/guided-build/words": [
+              0.0487,
+              0.6875,
+              0.9026,
+              0.1564
+            ]
+          },
+          "tools": {}
+        },
         "p-history": {
           "w": 780,
           "h": 1688,
@@ -8490,7 +9018,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-analysis": {
           "w": 1950,
           "h": 1350,
-          "bytes": 45580,
+          "bytes": 45402,
           "quality": 60,
           "regions": {
             "decks/analysis/bracket": [
@@ -8976,6 +9504,54 @@ export const PAGE_MANIFEST: PageManifest = {
               0.2578
             ]
           }
+        },
+        "d-guided-ready": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 76586,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/wins": [
+              0.2423,
+              0.1803,
+              0.5154,
+              0.4603
+            ],
+            "decks/guided-build/weighed": [
+              0.2423,
+              0.6584,
+              0.5154,
+              0.2961
+            ]
+          },
+          "tools": {}
+        },
+        "d-guided-setup": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 52466,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/picks": [
+              0.2423,
+              0.1589,
+              0.5154,
+              0.0533
+            ],
+            "decks/guided-build/themes": [
+              0.2423,
+              0.4079,
+              0.5154,
+              0.2105
+            ],
+            "decks/guided-build/words": [
+              0.2423,
+              0.675,
+              0.5154,
+              0.1333
+            ]
+          },
+          "tools": {}
         },
         "d-history": {
           "w": 1950,

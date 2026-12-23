@@ -202,6 +202,8 @@ describe("seen translation", () => {
       "home/home/tracker", "collection/cards/file", "collection/cards/tokens", "collection/cards/token-tag", "collection/cards/value",
       // About refresh R2: Deck ▾ on a set page, New deck's build choice (new words), Sample hand and Share a link.
       "collection/cards/set-deck", "decks/your-decks/new-deck",
+      // Guided build's own section (final refresh): no old entry stands behind it, so its switch announces it.
+      "decks/guided-build/picks", "decks/guided-build/themes", "decks/guided-build/words", "decks/guided-build/wins", "decks/guided-build/weighed",
       "decks/your-deck/by-tag", "decks/your-deck/maybe", "decks/your-deck/sample-hand", "decks/your-deck/share",
       sentenceKey("decks/analysis/suggested", "SUGGESTED_CHANGES_V2_ENABLED"),
       "decks/games/log",
@@ -419,8 +421,11 @@ describe("a section's sub-line", () => {
 
   it("draws one or two sentences under every combination of the switches its sentences name (Small items 3, item 4)", () => {
     // A section whose screen is reached from another names that way in as one more sentence (Small items 7, item 6:
-    // Shopping for all decks ends "Open it from the top of Decks.").
-    const WAY_IN: Record<string, string> = { "all-decks": " Open it from the top of Decks." };
+    // Shopping for all decks ends "Open it from the top of Decks."). Guided build names its three (final refresh A1).
+    const WAY_IN: Record<string, string> = {
+      "all-decks": " Open it from the top of Decks.",
+      "guided-build": " Start one from New deck, a commander’s page or Help me choose.",
+    };
     for (const sec of ABOUT_SECTIONS) {
       const names = [...new Set(Object.values(sec.subSentences ?? {}).flatMap(named))];
       for (let mask = 0; mask < 2 ** names.length; mask++) {
@@ -469,7 +474,7 @@ describe("a section's sub-line", () => {
   });
 
   it("names the tuning tools on Tuning, not Analysis, whatever their retired switches say (tool discovery B3)", () => {
-    const named = ABOUT_SECTIONS[9].sub;
+    const named = ABOUT_SECTIONS[10].sub;
     expect(sub(ALL_ON, "tuning")).toBe(named);
     expect(sub(ALL_ON, "analysis")).toBe("Which bracket your deck sits in, and why.");
     expect(sub(off("ANALYSIS_TAB_ENABLED"), "analysis")).toBe("Which bracket your deck sits in, and why.");

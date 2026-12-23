@@ -26,7 +26,7 @@ Canvas: https://claude.ai/artifact/1yPXeKT6iFu3t1g7KwYaLw. Rendered from main 4d
 - **M2** The Home tour's Decks stop, **M3** the Commanders tour's Help me choose stop, and **M4** Suggested changes' note
   say what those places do now.
 - **A1** About's Decks page gets a Guided build section, second on the page, with five labels, announced once on Home.
-- **A2** The commander page and Overview pictures are retaken, since both now carry the AI icon.
+- **A2** The commander page and Overview pictures are retaken, since both now carry the AI icon. Correction when built (Dec 23): no About picture opens either screen, so none shows the icon and only the analysis pictures were retaken.
 
 ## The example build
 Every picture shows one real build: Thranduil, Bracket 4, a $150 budget, $149.65 to buy. Hugh picked it. It is the same

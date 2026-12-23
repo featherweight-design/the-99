@@ -1013,8 +1013,16 @@ async function shootPages(page, theme, width, f) {
         await page.locator(frame.inline).first().evaluate((el) => el.scrollIntoView({ inline: "center", block: "nearest" }));
         await page.waitForTimeout(300);
       }
+      if (frame.fill) await page.locator(frame.fill.at).first().fill(frame.fill.text);
       if (frame.press) {
-        await page.locator(frame.press).first().click();
+        // A press waits for its control: the setup's row is busy until the commander's strategies are read.
+        for (const press of [frame.press].flat()) {
+          await page.locator(press).first().click();
+          await settle(page);
+        }
+      }
+      if (frame.bring) {
+        await page.locator(frame.bring).first().evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
         await settle(page);
       }
       // A scroll slides a row under the pointer where the last press left it, and the desktop's hover card then covers it.

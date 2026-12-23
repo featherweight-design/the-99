@@ -98,7 +98,7 @@ describe("the cart's views label follows By friend (F2)", () => {
   // Spare requests are always on (SOCIAL_FRIENDS_ENABLED retired): every reader gets all three views.
   it.each(Object.keys(PROOF_ENVS))("bolds all three views and says what By friend lists (%s)", (reader) => {
     const l = views(PROOF_ENVS[reader]);
-    expect(l.lead).toBe(ABOUT_SECTIONS[15].labels[2].lead);
+    expect(l.lead).toBe(ABOUT_SECTIONS[16].labels[2].lead);
     expect(l.text).toBe("**, By friend** read the same cart three ways. By friend lists each friend’s spares.");
   });
 });

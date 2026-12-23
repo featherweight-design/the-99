@@ -301,7 +301,7 @@ describe("/about/[area], reached by the ? (PR 6a)", () => {
     const own = "/decks/0b6c2f4e-1111-4222-8333-444455556666";
     expect((await draw("decks", { from: own })).props.back).toEqual({ from: own, screen: "Sai" });
     const other = "/decks/7a0e0000-0000-4000-8000-000000000001";
-    expect((await draw("decks", { from: other })).props.back).toEqual({ from: other, screen: ABOUT_SECTIONS[7].name });
+    expect((await draw("decks", { from: other })).props.back).toEqual({ from: other, screen: ABOUT_SECTIONS[8].name });
   });
 
   it("draws no bar for a from that could leave the app, or names nothing", async () => {

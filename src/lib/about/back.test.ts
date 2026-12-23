@@ -74,7 +74,7 @@ describe("backScreenName", () => {
 
   it("names a deck by its own name, else by its section", () => {
     expect(backScreenName(DECK, "Sai")).toBe("Sai");
-    expect(backScreenName(DECK, null)).toBe(ABOUT_SECTIONS[7].name);
+    expect(backScreenName(DECK, null)).toBe(ABOUT_SECTIONS[8].name);
   });
 
   it("names each A1 screen", () => {

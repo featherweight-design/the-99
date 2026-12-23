@@ -875,7 +875,7 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   the set (an id the run does not shoot is ignored); any image not captured is listed and exits 1. The script was last
   edited without a capture run (About deprecation PR 6, load-checked only): the next regeneration should diff clean
   against the committed manifests.
-
+  The Guided build frames (`p-`/`d-guided-setup`, `p-`/`d-guided-ready`) open New deck on Thranduil: the setup needs that commander's stored read (`commander_reads`) or one small model call, enough credits for a build and `PRECON_UPGRADE_ENABLED` on; the finished build is the stored example behind See an example, so it needs neither.
 - `pnpm measure:sync` prints what a Sync would do for one account (`MEASURE_USER_ID`), against a stored upload
   (`MEASURE_UPLOAD_ID`) or the anchor's own file, under a pick (`MEASURE_PICK`, default `everything`): the
   buckets, the rows a confirm would write, staleness and the token rows it would change. READ-ONLY by
