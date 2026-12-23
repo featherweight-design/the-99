@@ -56,18 +56,15 @@ describe("tracker panel", () => {
     expect(html).not.toContain("Energy");
     expect(html).toContain('aria-label="Monarch"');
   });
-  it("draws End turn icon-only, named for a screen reader, in a name row under 240 px (phone 6 Ends' sides)", () => {
-    const at = (c: { x: number; y: number; w: number; h: number; rot: 0 | 90 | 180 | -90 }) =>
+  it("draws End turn as its arrow, named for a screen reader, with the label only once the drawn row runs 360px", () => {
+    const at = (rot: 0 | 90) =>
       renderToStaticMarkup(
-        <Panel cell={c} canvas={{ w: 390, h: 844 }} seat={seat} state={base} active round={1} seats={new Map()} monarch={false} initiative={false} onSheet={() => {}} disabled={false} onLife={() => {}} onEndTurn={() => {}} onUndo={() => {}} />,
+        <Panel cell={{ x: 6, y: 425, w: rot ? 155 : 378, h: rot ? 273 : 190, rot }} canvas={{ w: 390, h: 844 }} seat={seat} state={base} active round={1} seats={new Map()} monarch={false} initiative={false} onSheet={() => {}} disabled={false} onLife={() => {}} onEndTurn={() => {}} onUndo={() => {}} />,
       );
-    const short = at({ x: 6, y: 425, w: 155, h: 217, rot: 90 });
-    expect(short).toContain('aria-label="End turn"');
-    expect(short).toMatch(/<button[^>]*class="[^"]*\bsize-12\b[^"]*"[^>]*aria-label="End turn"|<button[^>]*aria-label="End turn"[^>]*class="[^"]*\bsize-12\b/);
-    expect(short).not.toMatch(/>End turn</);
-    const long = at({ x: 6, y: 425, w: 155, h: 273, rot: 90 });
-    expect(long).toMatch(/>End turn</);
-    expect(long).not.toContain('aria-label="End turn"');
+    // The label waits on the panel's drawn size, along its row: a sideways panel's row is the cell's height.
+    expect(at(90)).toMatch(/<span class="hidden \[@container_\(min-height:360px\)\]:inline">End turn</);
+    expect(at(0)).toMatch(/<span class="hidden \[@container_\(min-width:360px\)\]:inline">End turn</);
+    for (const html of [at(0), at(90)]) expect(html).toContain('aria-label="End turn"');
   });
   it("draws the damage taken from a commander with its name, and the top tax", () => {
     const from = { ...seat, seat: 2, you: false, commander: "Fixture Card", art: "/a.jpg" } as PlaySeat;
