@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createPortal } from "react-dom";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { CardHolding, PrintingChoice } from "../../lib/collection/catalog-read";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
+import { useInertWhileOpen } from "../../lib/a11y/inert-page";
+import { COVERED_WITH_MAIN } from "../shell/covered-layer";
 import { AddCardsSheet } from "./add-cards-sheet";
 
 const c = collectionEditCopy.copies;
@@ -58,6 +61,35 @@ describe("Edit copies, over the page", () => {
     expect(overPageCount().holds).toBe(1);
     cleanup();
     expect(overPageCount().holds).toBe(0);
+  });
+});
+
+describe("Edit copies, over the window its card was opened from", () => {
+  /** A z-50 window as the app draws one: it holds the rest of the page inert while it is up. */
+  function Window() {
+    return <div ref={useInertWhileOpen(true)} data-testid="window"><div role="dialog" aria-modal="true" aria-label="Window" /></div>;
+  }
+  const sheet = () => screen.getByRole("dialog", { name: c.sheetTitle, hidden: true });
+  const follows = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+
+  it("is live and drawn above a window on <body>, which holds <main> inert (How it was built)", async () => {
+    render(<><main>page</main>{createPortal(<Window />, document.body)}</>);
+    expect(document.querySelector("main")!.closest("[inert]")).not.toBeNull();
+    await mount();
+    expect(sheet().closest("[inert]")).toBeNull();
+    expect(screen.getByTestId("window").closest("[inert]")).not.toBeNull();
+    expect(follows(screen.getByTestId("window"), sheet())).toBe(true);
+    // It acts on the page, so a navigation's screen makes it inert with <main>.
+    expect(sheet().closest(`[${COVERED_WITH_MAIN}]`)).not.toBeNull();
+  });
+
+  it("stays in <main>, after a window that is in it too (Precon Upgrade's result)", async () => {
+    render(<main><Window /></main>);
+    await mount();
+    expect(sheet().closest("main")).not.toBeNull();
+    expect(sheet().closest("[inert]")).toBeNull();
+    expect(sheet().closest(`[${COVERED_WITH_MAIN}]`)).toBeNull();
+    expect(follows(screen.getByTestId("window"), sheet())).toBe(true);
   });
 });
 
