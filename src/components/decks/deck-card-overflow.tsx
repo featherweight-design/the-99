@@ -443,7 +443,6 @@ export function DeckCardOverflow({
       setExporting({ read: { deckName: read.deckName, commanderName: read.commanderName, partnerName: read.partnerName,
         commanderPrinting: read.commanderPrinting, partnerPrinting: read.partnerPrinting,
         decklistCards: read.decklistCards }, Dialog });
-      captureEngagement("feature_used", { feature: "deck_export" });
     } catch (e) {
       captureClientError("deck.export", e);
       if (ticket === latestExport) setExportFailed(true);

@@ -239,6 +239,8 @@ export function CutsPanelView({
       },
     );
     const result = await request;
+    // Counted once the run is reserved, whether or not its reader stays for it.
+    if (result.ok) captureEngagement("feature_used", { feature: "proposed_cuts" });
     // The action returns once the run is reserved; the server finishes it after the response. Read
     // until it settles (each read also redraws the panel's running state).
     // A panel left behind stops polling; the run is the server's and finishes regardless.
@@ -253,7 +255,6 @@ export function CutsPanelView({
       setAnnounced(result.message);
       return;
     }
-    captureEngagement("feature_used", { feature: "proposed_cuts" });
     const ran = next?.run;
     setAnnounced(
       ran?.status === "ok" ? copy.announce.ready(next?.items.length ?? 0)

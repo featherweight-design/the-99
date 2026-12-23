@@ -1102,6 +1102,8 @@ export function TuningPanel({
       if (token.current === mine) setLongWait(true);
     }, LONG_WAIT_MS);
     const result = await running;
+    // Counted once the run is reserved, whether or not its reader stays for it.
+    if (result.ok) captureEngagement("feature_used", { feature: "suggestions" });
     // The action returns once the run is reserved; the server finishes it after the response. Read
     // until it settles, so the checklist keeps going and the result is drawn when it lands.
     const waited = result.ok
@@ -1163,10 +1165,7 @@ export function TuningPanel({
     // failed or returned a run in some OTHER non-`ok` status is also not a success, and must
     // not be read as one just because it also isn't the `failed` branch. Only an explicit `ok`
     // clears the note.
-    if (next.run?.status === "ok") {
-      changeNotes("");
-      captureEngagement("feature_used", { feature: "suggestions" });
-    }
+    if (next.run?.status === "ok") changeNotes("");
     const nextLines = next.items.filter(isLine);
     setAnnounced(failure ? failure.heading
       : nextLines.length > 0

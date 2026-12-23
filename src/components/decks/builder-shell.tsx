@@ -171,6 +171,7 @@ import { TOOL_PARAM, toolLanding, type ToolId, type ToolLanding } from "../../li
 import { useMergedRef } from "../ui/use-merged-ref";
 import type { PrintedInSet } from "../../lib/sets/printed-in";
 import type { QuickLog } from "../../lib/games/landing";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 // Shared by both shelf paths — the one that is already on Consider and the one
 // that has to switch views first — so they land identically.
@@ -546,6 +547,7 @@ export function BuilderShell({
   // cleared once answered and its `n` restarts at 1, which would read as no change with Stats already open.
   const [handDeal, setHandDeal] = useState(0);
   const openSampleHand = useCallback(() => {
+    captureEngagement("feature_used", { feature: "sample_hand" });
     setHandDeal((n) => n + 1);
     openStatsAt("hand");
   }, [openStatsAt]);

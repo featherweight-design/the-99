@@ -58,7 +58,7 @@ export const RELEASE_DISMISSED_FROM = ["home", "takeover"] as const;
 
 /**
  * The features with no event of their own, for one question: which of them do readers use? One name each, never which deck,
- * card, trade or friend. `trade` is an offer sent, changed or answered; `friend_accept` an invite or a request accepted.
+ * card, trade or friend. `suggestions` and `proposed_cuts` are a run started, `deck_notes` a note added, `pod` a pod created, `trade` is an offer sent, changed or answered; `friend_accept` an invite or a request accepted.
  */
 export const FEATURE_USED = [
   "suggestions", "proposed_cuts", "overview", "analysis", "mana_trade", "top_off", "sample_hand", "maybeboard", "card_tags",
@@ -118,7 +118,7 @@ export type EngagementEvents = {
   release_dismissed: { from: (typeof RELEASE_DISMISSED_FROM)[number] };
   // Question: which features do readers use? Sent once the action answered ok (a sample hand is client-only: at its press).
   feature_used: { feature: (typeof FEATURE_USED)[number] };
-  // Question: of the Guided builds started (`deck_created`, source guided), how many end in a deck? Only a run its reader waited out.
+  // Question: how do Guided builds end? One a run, a retry's own run included, and only for a run its reader waited out.
   guided_finished: { outcome: (typeof GUIDED_OUTCOME)[number] };
 };
 
@@ -156,7 +156,7 @@ export const ENGAGEMENT_EVENT_VALUES: { [E in keyof EngagementEvents]: { [P in k
 };
 
 /**
- * Sends per event name per reader session, the cap that bounds PostHog volume whatever the traffic. One for every
+ * Sends per event name (per feature for `feature_used`) per reader session, the cap that bounds PostHog volume whatever the traffic. One for every
  * event except adds, which a reader makes in runs.
  */
 export const ENGAGEMENT_SEND_CEILING: { [E in keyof EngagementEvents]: number } = {
