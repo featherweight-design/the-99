@@ -220,13 +220,13 @@ function ReadThemes({ commanderName, state, answered, themes, removed, onRemove,
         // The read's own shapes: the theme chips, the notes and the closing line, at their heights, so little moves when it lands.
         <LoadingShapes label={r.reading(commanderName)} className="flex flex-col gap-[12px]">
           <div className="flex flex-col gap-[7px] md:flex-row md:gap-[10px]">
-            <LineShape w={52} line={18} className="md:w-[104px] md:flex-none" />
+            <LineShape w={52} line={16} className="md:w-[104px] md:flex-none" />
             <span className="flex flex-wrap gap-[6px]">
-              {[132, 108, 124].map((w) => <span key={w} className="block h-[24px] rounded-[6px] bg-[color:var(--border-strong)]" style={{ width: w }} />)}
+              {[132, 108, 124].map((w) => <span key={w} className="block h-[22px] rounded-[6px] bg-[color:var(--border-strong)]" style={{ width: w }} />)}
             </span>
           </div>
           <div className="flex flex-col gap-[4px] md:flex-row md:gap-[10px]">
-            <LineShape w={68} line={18} className="md:w-[104px] md:flex-none" />
+            <LineShape w={68} line={16} className="md:w-[104px] md:flex-none" />
             <span className="flex min-w-0 flex-1 flex-col">
               {["88%", "70%", "80%"].map((w) => <LineShape key={w} w={w} line={22} />)}
             </span>
@@ -422,7 +422,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
           <div ref={body} className="-m-[6px] flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto overflow-x-hidden p-[6px]">
             {/* The intro lands with the read: its folded line holds the place, so the step does not drop when it does. */}
             {step === "strategy" && commanderRead?.at === "reading" && (
-              <span aria-hidden data-guided-intro="loading" className="anim-skeleton block h-[52px] flex-none rounded-[12px] border border-solid border-[color:var(--border)] bg-[color:var(--elevated)] md:h-[44px]" />
+              <span aria-hidden data-guided-intro="loading" className="anim-skeleton block h-[56px] flex-none rounded-[12px] border border-solid border-[color:var(--border)] bg-[color:var(--elevated)] md:h-[44px]" />
             )}
             {step === "strategy" && (commanderRead?.at === "read" || commanderRead?.at === "failed") && commanderRead.intro && (
               <GuidedIntro initiallyOpen={!commanderRead.intro.seen && !introHidden} commanderName={commanderName} art={commanderRead.intro.art} onHide={() => { setIntroHidden(true); onIntroHide(); }} />
