@@ -153,6 +153,16 @@ describe("Try it's frame", () => {
     expect(screen.getByTestId("body")).toHaveTextContent("body 7");
   });
 
+  it("opens at its step from a link elsewhere on the page, without leaving it, and leaves a modified press to the browser", async () => {
+    render(<><a href="?demo=step-4" data-demo-step={4}>Whole build</a><Demo art={art} publicPages upgrade={{ units: 2 }} guided={{ deckName: "Thranduil", budgetCents: 15000 }} /></>);
+    const link = screen.getByRole("link", { name: "Whole build" });
+    expect(fireEvent.click(link, { ctrlKey: true })).toBe(true);
+    expect(screen.queryByTestId("demo-dialog")).toBeNull();
+    expect(fireEvent.click(link)).toBe(false);
+    expect(await screen.findByTestId("demo-step")).toHaveTextContent(c.step(5, 10));
+    expect(stepHeading()).toHaveTextContent(c.guidedStep.title());
+  });
+
   it("Start opens a full-screen dialog at step 1: Step N of 8, its heading and no Back, the app inside it and the section's card behind it", async () => {
     render(<Demo art={art} publicPages upgrade={null} />);
     expect(screen.queryByTestId("demo-dialog")).toBeNull();

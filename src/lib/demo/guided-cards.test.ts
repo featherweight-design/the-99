@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { guidedExample } from "../guided/example-run";
+import { exampleBuild } from "../guided/example";
 import { guidedCardIds } from "./guided-cards";
 
 describe("the example Guided build", () => {
@@ -12,11 +12,11 @@ describe("the example Guided build", () => {
   });
 
   it("is a finished run with its dates as dates, and no account or deck id", () => {
-    const { run, deckName } = guidedExample();
+    const { run, deckName } = exampleBuild;
     expect(run.state).toBe("done");
     expect(run.createdAt).toBeInstanceOf(Date);
     expect(deckName.length).toBeGreaterThan(0);
     expect(guidedCardIds(run).length).toBeGreaterThan(20);
-    expect(JSON.stringify(guidedExample())).not.toMatch(/user_[A-Za-z0-9]{10}|"(?:userId|deckId)"/);
+    expect(JSON.stringify(exampleBuild)).not.toMatch(/user_[A-Za-z0-9]{10}|"(?:userId|deckId)"/);
   });
 });

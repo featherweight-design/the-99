@@ -25,7 +25,7 @@ import { captureClientError } from "../../../lib/sentry/capture-client";
 import { KEEP_ON_BACK, useDialogA11y } from "../../../lib/a11y/dialog";
 import { mirrorUrl } from "../../../lib/url/mirror";
 import { useInertWhileOpen } from "../../../lib/a11y/inert-page";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 
 import { dollars } from "../../../lib/copy/dollars";
@@ -71,6 +71,7 @@ function stepsOf(upgrade: DemoUpgradeClaim, guided: boolean): readonly PlacedSte
 }
 /** The query parameter that holds the step the dialog is on. */
 const DEMO_PARAM = "demo";
+const SECTION_ID = "landing-demo";
 
 type Phase = { kind: "start" } | { kind: "step"; index: number } | { kind: "end"; skippedFrom: number | null };
 
@@ -348,6 +349,22 @@ export function Demo({ art, publicPages, upgrade, guided = null }: { art: readon
       });
   };
 
+  // The Guided build section's link into a step (`a[data-demo-step]`): opened in place, with the section behind it so a slow or failed load
+  // shows on Start. The link's own address opens the same step when the press comes before this page is ready.
+  const openLinked = useEffectEvent((e: MouseEvent) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = e.target instanceof Element ? e.target.closest<HTMLElement>("a[data-demo-step]") : null;
+    const index = Number(link?.dataset.demoStep ?? NaN);
+    if (!(index >= 0 && index < total)) return;
+    e.preventDefault();
+    document.getElementById(SECTION_ID)?.scrollIntoView({ block: "start" });
+    start(index);
+  });
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => openLinked(e);
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, []);
   // The step in the address (`?demo=step-N`), while the dialog is up: a press on a row that leaves the page (a commander's page) then
   // leaves an entry Back can land on, and the section opens the dialog again at that step (below) rather than at the start card.
   // The entry carries `KEEP_ON_BACK`, so Back stops on it instead of stepping past it as a duplicate of the page under it. Only the
@@ -424,7 +441,7 @@ export function Demo({ art, publicPages, upgrade, guided = null }: { art: readon
   }, [loadedApp, stepIndex, fetchSteps, canon, total]);
 
 
-  const header = { id: "landing-demo", testId: "demo", eyebrow: c.eyebrow, title: c.title, lead: <Lead>{c.lead(c.toolCount(total))}</Lead> };
+  const header = { id: SECTION_ID, testId: "demo", eyebrow: c.eyebrow, title: c.title, lead: <Lead>{c.lead(c.toolCount(total))}</Lead> };
   // The section after a close mid-way: the step to carry on from, and a quiet Start over.
   const resumeAt = phase.kind === "step" && loadedApp && !dialogOpen ? phase.index : null;
 

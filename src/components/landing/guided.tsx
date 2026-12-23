@@ -16,7 +16,7 @@ import { Lead, rise, Section } from "./section";
 const c = landingCopy.guided;
 const ready = guidedBuildCopy.run.result;
 /** The demo's Guided build step, opened from its address (`demo.tsx` reads it on load). */
-const DEMO_STEP = "?demo=step-4#landing-demo";
+const DEMO_STEP = 4;
 /** How many of each the picture draws: enough to show what a reason reads like, never the whole screen. */
 const SHOWN = 2;
 
@@ -101,7 +101,7 @@ export function Guided({ run, deckName, welcome }: { run: GuidedState; deckName:
         </div>
         <div className="flex min-w-0 flex-col gap-[12px]">
           <Shot run={run} deckName={deckName} />
-          <a href={DEMO_STEP} className="inline-flex min-h-[44px] items-center self-start text-[14px] text-[color:var(--fg)] underline decoration-[color:var(--fg-faint)] underline-offset-[3px]">{c.open}</a>
+          <a href={`?demo=step-${DEMO_STEP}#landing-demo`} data-demo-step={DEMO_STEP} className="inline-flex min-h-[44px] items-center self-start text-[14px] text-[color:var(--fg)] underline decoration-[color:var(--fg-faint)] underline-offset-[3px]">{c.open}</a>
         </div>
       </div>
     </Section>
