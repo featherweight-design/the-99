@@ -34,6 +34,7 @@ import { PodAddFriends } from "./pod-add-friends";
 import { compareNames, type ThirdPartyName } from "../../lib/person-name";
 import { SocialToast, type SocialToastState } from "./social-toast";
 import { PanelMark, PodMark } from "../ui/empty-marks";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 const copy = socialCopy.pods;
 const byName = (a: { name: string | ThirdPartyName }, b: { name: string | ThirdPartyName }) => compareNames(a.name, b.name, "en-US", { sensitivity: "base" });
@@ -109,6 +110,7 @@ export function PodsPane({
     try {
       const r = await createPodAction(clean);
       if (r.ok) {
+        captureEngagement("feature_used", { feature: "pod" });
         if (createOpening.current === opening) {
           setCreating(false);
           setName("");

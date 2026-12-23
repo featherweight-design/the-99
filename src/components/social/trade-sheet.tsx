@@ -54,6 +54,7 @@ import {
 } from "../../app/friends/trade-actions";
 import { CardSet } from "../cards/card-detail-context";
 import { TradeBox, TradeCardPress, shortName, sideSum, type BoxBusy, type BoxCard, type BoxState } from "./trade-tab";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 /**
  * What the sheet opens on: a new trade (its first card from the friend, when a tile's Trade opened it), a trade, or
@@ -200,10 +201,10 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
       const art = (id: string | undefined) => (id ? cardsById.get(id)?.imageUri ?? null : null);
       const pictures = { theirs: art(sides.theirs[0]), yours: art(sides.yours[0]) };
       const from = compose.mode === "askBack" ? fromRequestId : null;
-      void press("send", () => proposeTradeAction(friend.publicId, sides, from), (out) => { setSent({ id: String(out.id), ...pictures }); setCompose(null); });
+      void press("send", () => proposeTradeAction(friend.publicId, sides, from), (out) => { captureEngagement("feature_used", { feature: "trade" }); setSent({ id: String(out.id), ...pictures }); setCompose(null); });
     } else if (view) {
       const act = compose.mode === "revise" ? reviseTradeAction : counterTradeAction;
-      void press("send", () => act(view.id, view.round, view.offeredAt, sides), () => setCompose(null));
+      void press("send", () => act(view.id, view.round, view.offeredAt, sides), () => { captureEngagement("feature_used", { feature: "trade" }); setCompose(null); });
     }
   };
   const startCounter = (mode: "counterDraft" | "revise") => {
@@ -276,7 +277,7 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
                 setCompose({ ...compose, [key]: compose[key].filter((x) => x !== id) });
               } : undefined}
               onKeepTheirs={() => setCompose(null)}
-              onAnswer={(a: Answer) => view && void press(a, () => answerTradeAction(view.id, view.round, view.offeredAt, a))}
+              onAnswer={(a: Answer) => view && void press(a, () => answerTradeAction(view.id, view.round, view.offeredAt, a), () => captureEngagement("feature_used", { feature: "trade" }))}
               onCounter={() => startCounter(view?.state === "lookYours" ? "revise" : "counterDraft")}
               onWithdraw={() => view && void press("withdraw", () => withdrawTradeAction(view.id, view.round))}
               onRescind={() => view && void press("rescind", () => rescindTradeAction(view.id))}

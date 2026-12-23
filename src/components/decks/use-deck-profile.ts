@@ -12,6 +12,7 @@ import {
 import type { BenchmarksWire } from "../../lib/benchmarks/wire";
 import type { DeckProfile } from "../../lib/profile/types";
 import { shownReading, type ProfileState, type Reading } from "./deck-profile-state";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 export { shownReading, type ProfileState, type Reading } from "./deck-profile-state";
 
@@ -167,6 +168,7 @@ export function useDeckProfile(
         setState({ kind: "failed", held });
         return;
       }
+      if (result.ok) captureEngagement("feature_used", { feature: "analysis" });
       if (mine === generation.current) inFlightFor.current = null;
       if (mine !== generation.current || current.current !== deckId) return;
       // AN EDIT LANDED WHILE THE PRESS RAN. The server stores a reading only over the list it

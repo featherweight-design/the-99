@@ -13,6 +13,7 @@ import { parkCard, unparkCard } from "../../app/decks/maybe-actions";
 import { maybeCopy } from "../../lib/copy/maybe";
 import type { FitDeck } from "../../lib/swaps/fits";
 import { captureClientError } from "../../lib/sentry/capture-client";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 /** This visit's presses, by deck: true sent, false taken back off. Kept by the caller when it outlives the view. */
 export type FitsMaybeOverlay = Record<string, boolean>;
@@ -78,6 +79,7 @@ export function useFitsMaybe({
       try {
         const r = next ? await parkCard(deckId, oracleId, "fits") : await unparkCard(deckId, oracleId);
         if (!r.ok) rollBack(r.message);
+        else captureEngagement("feature_used", { feature: "maybeboard" });
       } catch (e) {
         captureClientError("cards.fits-maybe", e);
         rollBack(maybeCopy.error.fallback);

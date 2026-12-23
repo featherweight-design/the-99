@@ -38,6 +38,7 @@ import {
 } from "./friend-spares";
 import { StandInGlyph } from "../decks/stand-in-glyph";
 import { MarkedSpareGlyph, SparesContext, SpareKeyItem, markWhy, usePageSpares, type Ctx, type SpareMark, type TradeMarkLine } from "./spare-key-item";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 export { SpareKeyItem, usePageSpares };
 
@@ -286,6 +287,7 @@ export function FriendSparesProvider({
         return false;
       }
       if (!out.ok) return false;
+      captureEngagement("feature_used", { feature: "spare_ask" });
       presses.current.set(press.oracleId, (presses.current.get(press.oracleId) ?? 0) + 1);
       const now = new Date();
       moveAsks((prev) => [...afterAsk(prev.filter((a) => a.oracleId === press.oracleId), press, out.id, now), ...prev.filter((a) => a.oracleId !== press.oracleId)]);

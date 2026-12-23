@@ -28,6 +28,7 @@ import { CutRowView, CutsCountingView, CutsFailedView, CutsView } from "./cuts-v
 import { useMergedRef } from "../ui/use-merged-ref";
 import { useTarget } from "../discovery/targets-provider";
 import { useDeckMaybe } from "./deck-maybe-handle";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 /**
  * Proposed cuts (Tuning hub R2, canvas C): the free pass COUNTS and names no card, and Look deeper
@@ -252,6 +253,7 @@ export function CutsPanelView({
       setAnnounced(result.message);
       return;
     }
+    captureEngagement("feature_used", { feature: "proposed_cuts" });
     const ran = next?.run;
     setAnnounced(
       ran?.status === "ok" ? copy.announce.ready(next?.items.length ?? 0)

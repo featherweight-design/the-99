@@ -8,6 +8,7 @@ import { captureClientError } from "../../../lib/sentry/capture-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readGuidedStateAction, startGuidedAction } from "../../../app/decks/guided-actions";
 import type { GuidedState } from "../../../lib/guided/store";
+import { captureEngagement } from "../../../lib/analytics/posthog";
 
 /** How often the run is read. The same beat as Upgrade's wait. */
 export const GUIDED_POLL_MS = 3000;
@@ -58,6 +59,7 @@ export function useGuidedRun(deckId: string, initial: GuidedState): GuidedRun {
       if (!alive.current) return;
       misses = next ? 0 : misses + 1;
       setLost(misses >= GUIDED_LOST_AFTER);
+      if (next && next.id === runId && next.state !== "running") captureEngagement("guided_finished", { outcome: next.state });
       // A v2 run moves through its steps while it is still running: each step it reaches is news for the wait.
       if (next && (next.id !== runId || next.state !== "running" || next.stage !== stageNow.current)) setRun(next);
     }, GUIDED_POLL_MS);

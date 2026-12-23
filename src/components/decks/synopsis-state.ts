@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchSynopsis, retrySynopsisSections, writeSynopsis } from "../../app/decks/synopsis-actions";
 import type { WriteResult } from "../../lib/synopsis/generate";
 import type { SynopsisState } from "../../lib/synopsis/read";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 /**
  * The deck's overview, held by the shell beside the profile (plan, PR 3): the Analysis tab
@@ -140,7 +141,11 @@ export function useDeckSynopsis(deckId: string, active: boolean, refreshKey: str
     return () => clearInterval(id);
   }, [pendingElsewhere, load]);
 
-  const write = useCallback(() => press(() => writeSynopsis(deckId)), [press, deckId]);
+  const write = useCallback(() => press(async () => {
+    const r = await writeSynopsis(deckId);
+    if (r.kind === "written") captureEngagement("feature_used", { feature: "overview" });
+    return r;
+  }), [press, deckId]);
   const retry = useCallback((synopsisId: string) => press(() => retrySynopsisSections(deckId, synopsisId)), [press, deckId]);
 
   const view: SynopsisView = answer && answer.deckId === deckId

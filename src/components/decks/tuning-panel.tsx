@@ -74,6 +74,7 @@ import { creditAgain, creditFirst, creditShortStanding, creditSpent, creditTwo }
 import { CardSet } from "../cards/card-detail-context";
 import { ArrivalOrder } from "../ui/arrival-queue";
 import { held, waiting } from "../ui/pending-mark";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 /**
  * Suggested changes (placement addendum v2): a tool in the Tuning tab's hub (tool discovery B2), mounted only
@@ -1030,6 +1031,7 @@ export function TuningPanel({
         return;
       }
       if (review && !leftReview.current) { leftReview.current = true; review.leave?.(); }
+      captureEngagement("feature_used", { feature: "suggestions" });
       setNewRun(false);
       setAnnounced(deckTuningCopy.announce.started);
       // The run's lines arrive through the panel's watch for a pending run (H1, P3): one read puts the pending run on
@@ -1161,7 +1163,10 @@ export function TuningPanel({
     // failed or returned a run in some OTHER non-`ok` status is also not a success, and must
     // not be read as one just because it also isn't the `failed` branch. Only an explicit `ok`
     // clears the note.
-    if (next.run?.status === "ok") changeNotes("");
+    if (next.run?.status === "ok") {
+      changeNotes("");
+      captureEngagement("feature_used", { feature: "suggestions" });
+    }
     const nextLines = next.items.filter(isLine);
     setAnnounced(failure ? failure.heading
       : nextLines.length > 0

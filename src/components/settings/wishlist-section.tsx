@@ -20,6 +20,7 @@ import { SocialToast, type SocialToastState } from "../social/social-toast";
 import { Checkbox } from "../ui/checkbox";
 import { FilterPanel } from "../ui/filter-panel";
 import { captureClientError } from "../../lib/sentry/capture-client";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 const c = settingsCopy.wishlist;
 
@@ -72,7 +73,10 @@ export function WishlistSection({ settings }: { settings: WishlistSyncSettings }
     setPending((n) => n + 1);
     try {
       const r = await setWishlistSyncAction(next);
-      if (r.ok) saved.current = { ...saved.current, on: next };
+      if (r.ok) {
+        saved.current = { ...saved.current, on: next };
+        if (next) captureEngagement("feature_used", { feature: "wishlist_sync" });
+      }
       else failSwitch();
     } catch (e) {
       captureClientError("settings.wishlist-sync", e);

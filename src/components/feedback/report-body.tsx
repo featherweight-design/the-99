@@ -8,6 +8,7 @@ import { DOING_MAX, WHAT_MAX, type ReportSource } from "../../lib/feedback/repor
 import type { SocialToastState } from "../social/social-toast";
 import { held, waiting } from "../ui/pending-mark";
 import { SteadyLabel } from "../ui/steady-label";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 // The Report a problem form's body, ONE implementation for both homes: the sheet / `ModalChrome` of the app (`ReportForm`,
 // flyer trial `Report-Phone` R3 to R6, `Report-Desktop` D3 and D4) and the page of its own (`/report`, `ReportPage`, small
@@ -77,6 +78,7 @@ export function useReportDraft({ source, digest, eventId, page }: ReportDraftOpt
     }
     busy.current = false;
     if (ok) {
+      captureEngagement("feature_used", { feature: "problem_report" });
       setPhase("sent");
       return;
     }

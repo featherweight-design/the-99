@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   ENGAGEMENT_EVENT_VALUES,
   ENGAGEMENT_SEND_CEILING,
+  engagementCeilingKey,
   IMPORT_SIZE_BUCKET,
   RELEASE_CODE,
   releaseCode,
@@ -52,6 +53,11 @@ describe("core action events", () => {
       expect(n).toBeGreaterThanOrEqual(1);
       expect(n).toBeLessThanOrEqual(5);
     }
+  });
+
+  it("counts each feature against its own ceiling, and every other event by name", () => {
+    expect(engagementCeilingKey("feature_used", { feature: "trade" })).not.toBe(engagementCeilingKey("feature_used", { feature: "pod" }));
+    expect(engagementCeilingKey("deck_created", { source: "free" })).toBe(engagementCeilingKey("deck_created", { source: "import" }));
   });
 
   it("buckets an import's size at its edges and never sends the count", () => {

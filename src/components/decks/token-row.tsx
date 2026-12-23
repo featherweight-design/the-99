@@ -21,6 +21,7 @@ import { TokenHeldToast } from "./token-held-toast";
 import { TokenRefusalToast } from "./token-refusal-toast";
 import { tokenPT } from "./tokens-shopping-view";
 import { useStoreInfo } from "../stores/store-provider";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 /** `{W}{U}` for a token's colors, `{C}` for none: the row's pip is the same pip a card's cost draws. */
 export function tokenPips(colors: string[]): string {
@@ -116,6 +117,7 @@ export function useTokenPress() {
       try {
         const r = await write();
         if (!r.ok) fail();
+        else captureEngagement("feature_used", { feature: "tokens" });
       } catch (e) {
         captureClientError("token.press", e);
         fail();

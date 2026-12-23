@@ -27,6 +27,7 @@ import { ART_CROP_TRIM } from "../ui/art-crop-trim";
 import { RowEnd } from "./friend-spares";
 import { held as heldMark, waiting } from "../ui/pending-mark";
 import { useLandFocus, useSpareToast } from "./spare-answer";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 const r = spareCopy.request;
 const m = r.mine;
@@ -194,6 +195,7 @@ export function YourRequests({ rows, now, bare = false }: { rows: readonly YourR
       else toast.fail();
       return;
     }
+    captureEngagement("feature_used", { feature: "spare_ask" });
     setAsked((k) => ({ rows: k.rows, ids: new Set(k.ids).add(a.id) }));
     // The new ask by its own id: its state is derived on the redraw (it can come back `unneeded` or `unavailable`).
     land(`[data-request="${out.id}"] [data-testid="your-request-status"]`, from);

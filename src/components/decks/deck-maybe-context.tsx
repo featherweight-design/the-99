@@ -21,6 +21,7 @@ import { captureClientError } from "../../lib/sentry/capture-client";
 import { parkCard, promoteMaybeCard, sendCardOut, undoMaybeMove, unparkCard, type MaybeActionResult } from "../../app/decks/maybe-actions";
 import { DeckRefusalToast } from "./token-refusal-toast";
 import { DeckMaybeCtx, type MaybeSpent } from "./deck-maybe-handle";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 type Move = Extract<MaybeActionResult, { ok: true }>;
 type Named = { oracleId: string; name: string };
@@ -80,6 +81,7 @@ function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readon
     };
     try {
       const r = await move();
+      if (r.ok) captureEngagement("feature_used", { feature: "maybeboard" });
       return r.ok ? r : refuse(r.message);
     } catch (e) {
       captureClientError(where, e);
@@ -208,6 +210,7 @@ function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readon
       const p: Promise<Move | null> = sendCardOut(deckId, id, source).then(
         (r) => {
           if (!r.ok) return refuse(r.message);
+          captureEngagement("feature_used", { feature: "maybeboard" });
           // Answered: the anticipated state goes once the deck shows it, or after the same fallback `press` uses.
           clearTimeout(timers.current.get(id));
           timers.current.set(id, setTimeout(() => forget(id), 10_000));

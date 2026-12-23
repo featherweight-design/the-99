@@ -42,6 +42,7 @@ import {
   RefusalPlate,
   type RowCandidate,
 } from "./top-off-rows";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 // The rows are drawn in `top-off-rows.tsx` from props alone (landing demo split 5g). This file
 // keeps the list: the read, the selection, the actions, and the two providers' hooks.
@@ -547,6 +548,7 @@ export function TopOffList({
         onAnnounce(result.message);
         return;
       }
+      captureEngagement("feature_used", { feature: "top_off" });
       onCommitted();
       onAnnounce(
         result.boughtDelta > 0

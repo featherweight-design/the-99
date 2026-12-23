@@ -14,7 +14,7 @@ import type { CaptureResult, PostHog, PostHogConfig, Properties } from "posthog-
 
 import { redactLinkTokens, scrubUrl } from "../sentry/scrub";
 import type { Evidence } from "./sign-out-evidence";
-import { ENGAGEMENT_SEND_CEILING, type EngagementEvents } from "./engagement-events";
+import { ENGAGEMENT_SEND_CEILING, engagementCeilingKey, type EngagementEvents } from "./engagement-events";
 import type { ToolEvents } from "./tool-events";
 
 import { isProductionHostname, posthogApiHost } from "./hosts";
@@ -228,10 +228,11 @@ const engagementSent = new Map<string, number>();
 
 /**
  * A core action event (`engagement-events.ts`): closed-set props only, and at most `ENGAGEMENT_SEND_CEILING` sends per
- * event name per reader session, so volume is bounded whatever the traffic. Call it after the action answered ok.
+ * event name (and per feature for `feature_used`) per reader session, so volume is bounded whatever the traffic. Call it after the action answered ok.
  */
 export function captureEngagement<E extends keyof EngagementEvents>(name: E, props: EngagementEvents[E]): void {
   if (onPreview()) return;
+  const key = engagementCeilingKey(name, props);
   // A probe's seam (`scripts/probe-analytics-events.mjs`): PostHog is dormant off the production hostname, so a probe sets
   // `window.__engagementProbe = []` before the page loads and reads the sends here, under the same ceiling. Never set in the app.
   // Refused on the production hostnames, so a stray script there can never swallow the real sends.
@@ -239,16 +240,16 @@ export function captureEngagement<E extends keyof EngagementEvents>(name: E, pro
     ? undefined
     : (window as { __engagementProbe?: { name: string; props: object }[] }).__engagementProbe;
   if (probe) {
-    const done = engagementSent.get(name) ?? 0;
+    const done = engagementSent.get(key) ?? 0;
     if (done >= ENGAGEMENT_SEND_CEILING[name]) return;
-    engagementSent.set(name, done + 1);
+    engagementSent.set(key, done + 1);
     probe.push({ name, props });
     return;
   }
   withClient((posthog) => {
-    const sent = engagementSent.get(name) ?? 0;
+    const sent = engagementSent.get(key) ?? 0;
     if (sent >= ENGAGEMENT_SEND_CEILING[name]) return;
-    engagementSent.set(name, sent + 1);
+    engagementSent.set(key, sent + 1);
     posthog.capture(name, { ...props });
   });
 }

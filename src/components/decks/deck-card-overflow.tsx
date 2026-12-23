@@ -48,6 +48,7 @@ import { decksStatsCopy } from "../../lib/copy/decks-stats";
 import { MENU_ITEM } from "../ui/menu-item";
 import { guidedBuildCopy } from "../../lib/copy/guided-build";
 import { useGuidedBuildOverview } from "./guided/guided-gate";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 /** One menu row (`MENU_ITEM`, shared with a card's ⋮ menu). */
 const ITEM = MENU_ITEM;
@@ -282,6 +283,7 @@ export function DeckCardOverflow({
       try {
         const r = await setDeckPublicLinkAction(deckId, to);
         failed = !r.ok;
+        if (r.ok && on) captureEngagement("feature_used", { feature: "public_link" });
       } catch (e) {
         captureClientError("deck.public-link", e);
         failed = true;
@@ -441,6 +443,7 @@ export function DeckCardOverflow({
       setExporting({ read: { deckName: read.deckName, commanderName: read.commanderName, partnerName: read.partnerName,
         commanderPrinting: read.commanderPrinting, partnerPrinting: read.partnerPrinting,
         decklistCards: read.decklistCards }, Dialog });
+      captureEngagement("feature_used", { feature: "deck_export" });
     } catch (e) {
       captureClientError("deck.export", e);
       if (ticket === latestExport) setExportFailed(true);

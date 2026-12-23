@@ -10,6 +10,7 @@ import { NoteField, type DeckCardOption } from "./note-field";
 import { formatNoteDate, NoteRow } from "./note-row";
 import { NotesMark } from "./notes-mark";
 import { Chevron } from "../../ui/chevron";
+import { captureEngagement } from "../../../lib/analytics/posthog";
 
 /**
  * The Notes view of Your deck (the third `DeckPanel` value). One frame, empty or not: the Notes mark, its
@@ -102,6 +103,7 @@ export function DeckNotesPanel({
           setPicked(new Map());
         }
         setAnnounce(deckNotesCopy.announce.added);
+        captureEngagement("feature_used", { feature: "deck_notes" });
       } else {
         setError(r.message);
       }
