@@ -25,6 +25,7 @@ import { parseAdminKey, readAdminAttention } from "./admin-attention";
 import { modelOwnerUserId } from "../model/allowance";
 import { logItemKey, parseLogKey } from "./log-reminder";
 import { logPushItem, seatPushItem, toPushItem } from "./to-push-item";
+import { reportSurvived } from "../sentry/survived";
 
 /** A feed kind's ref, or the seat notice's or the log reminder's (not feed kinds). */
 export type OutboxRef = { kind: FeedKind | typeof SEAT_PUSH_KIND | typeof LOG_PUSH_KIND | typeof ADMIN_PUSH_KIND; key: string; batch: string };
@@ -53,7 +54,10 @@ export async function resolvePushItems(
   const found = (await Promise.all(queries.map((query) => q.execute<FeedRow>(query)))).flatMap(({ rows }) => (rows as FeedRow[]).map(toFeedItem));
   const releaseCodes = found.flatMap((i) => (i.kind === "release" ? [i.release.code] : []));
   // A release's push counts the reader's fitting decks (R11); its read failing sends the push without the count.
-  const releaseFits = releaseCodes.length === 0 ? new Map<string, number>() : await loadReleaseDeckCounts(userId, releaseCodes, q).catch(() => new Map<string, number>());
+  const releaseFits = releaseCodes.length === 0 ? new Map<string, number>() : await loadReleaseDeckCounts(userId, releaseCodes, q).catch((error) => {
+    reportSurvived("push.release-fits", error);
+    return new Map<string, number>();
+  });
   const views = storeRead === null ? [] : withReleaseFits(toViews(found, await lookups(userId, found, q, env, await storeRead), "manapool"), releaseFits);
   const byKey = new Map(views.map((v) => [`${v.kind}\u0000${v.key}`, v]));
   const tableIds = seats.flatMap((r) => { const id = tableIdOfSeatKey(r.key); return isUuid(id) ? [id] : []; });

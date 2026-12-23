@@ -19,6 +19,7 @@ import { mailConfig, mailEnv, sendMail, type Mail, type MailConfig, type MailEnv
 import { readCountIn, type Tx } from "./read";
 import { HOLD_MS, isEmailShape, normalizeEmail, QR_TTL_MS } from "./rules";
 import { heroKey, inviteSecret, qrToken, secretHash } from "./tokens";
+import { reportSurvived } from "../sentry/survived";
 
 /**
  * The sender's lock: every write that spends, holds or sets one sender's invites takes it first. It answers the time
@@ -174,7 +175,8 @@ export async function sendEmailInvite(
         .where(and(eq(inviteReservations.id, reservationId), eq(inviteReservations.state, "reserved")))
         .returning({ id: inviteReservations.id });
       stored = rows.length > 0;
-    } catch {
+    } catch (error) {
+      reportSurvived("invites.send-store", error);
       // The invitation exists without its id stored: the sweep reconciles it, as it does an indeterminate send.
       console.warn("[invites] invite-email made, id not stored");
     }
@@ -241,7 +243,8 @@ async function returnReservation(reservationId: string): Promise<void> {
         state: "returned", email: null, clerkInvitationId: null, resolvedAt: new Date(), requestId: null,
       })
       .where(and(eq(inviteReservations.id, reservationId), eq(inviteReservations.state, "reserved")));
-  } catch {
+  } catch (error) {
+    reportSurvived("invites.send-return", error);
     console.warn("[invites] invite-email: unmailed reservation not returned");
   }
 }

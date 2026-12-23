@@ -4,6 +4,7 @@ import { after } from "next/server";
 import { captureServerError } from "../sentry/capture";
 import { enforceHit, recordHit, sweepAfterResponse } from "./observe";
 import { overLimit, RATE_RULES, retryAfterSec, type RateBucket } from "./rules";
+import { reportSurvived } from "../sentry/survived";
 
 /**
  * Anonymous reads (launch epic F3 groundwork, PR 2): the public card and commander pages have a visitor and no account.
@@ -166,7 +167,8 @@ export async function overAnonymousLimit(headers: Pick<Headers, "get">, bucket: 
     const hits = await recordHit(anonKey(address, now, undefined, scope), bucket, now, false);
     sweepAfterResponse(bucket, now);
     return overLimit(hits, rule);
-  } catch {
+  } catch (error) {
+    reportSurvived("rate.public-read", error);
     return false;
   }
 }
@@ -188,7 +190,8 @@ export async function overAnonymousCeiling(bucket: RateBucket): Promise<boolean>
     const hits = await recordHit(ANON_ALL_KEY, bucket, now, false);
     sweepAfterResponse(bucket, now);
     return overLimit(hits, RATE_RULES[bucket]);
-  } catch {
+  } catch (error) {
+    reportSurvived("rate.public-read", error);
     return false;
   }
 }

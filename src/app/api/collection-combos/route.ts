@@ -18,6 +18,7 @@ import { compactSides } from "../../../lib/combos/combo-wire";
 import { enforceHit } from "../../../lib/rate/observe";
 import { tooManyRequests } from "../../../lib/rate/refuse";
 import { readerStoreForPage } from "../../../lib/stores/preference";
+import { reportSurvived } from "../../../lib/sentry/survived";
 
 export const runtime = "nodejs";
 
@@ -40,7 +41,8 @@ export async function GET(request: Request) {
     }
     const combos = await loadCollectionComboSides({ userId, store });
     return NextResponse.json(compactSides(combos), { headers: HEADERS });
-  } catch {
+  } catch (error) {
+    reportSurvived("collection.combos-read", error);
     return NextResponse.json(null, { status: 500, headers: HEADERS });
   }
 }

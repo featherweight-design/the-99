@@ -32,6 +32,7 @@ import { WishlistSection } from "../../components/settings/wishlist-section";
 import { loadWishlistSyncSettings } from "../../lib/wishlist/sync-settings";
 import { captureServerError } from "../../lib/sentry/capture";
 import { StoreSection } from "../../components/settings/store-section";
+import { reportSurvived } from "../../lib/sentry/survived";
 
 export default async function SettingsPage() {
   const userId = await requireUserId();
@@ -55,6 +56,7 @@ export default async function SettingsPage() {
     // Store (store choice handoff, call 1), drawn first. Strict: a failed read draws no section rather than Mana Pool
     // checked over a store the reader chose.
     readerStore(userId).catch((error: unknown) => {
+      reportSurvived("settings.store-read", error);
       console.error("[store] settings store read failed; drawing no Store section", error);
       return null;
     }),

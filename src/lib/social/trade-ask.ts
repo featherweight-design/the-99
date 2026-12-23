@@ -4,6 +4,7 @@
 import { loadPrices } from "../decks/price-query";
 import type { PriceFact } from "../decks/price";
 import type { Store } from "../stores/rows";
+import { reportSurvived } from "../sentry/survived";
 
 /** A trade-match card the page can open in place: what the sheet's head draws. */
 export type TradeAskCard = { oracleId: string; name: string; imageUri: string | null };
@@ -32,6 +33,7 @@ export async function loadTradeAsk(cards: readonly TradeAskCard[], store: Store)
     const read = await loadPrices(distinct.map((c) => c.oracleId), [], [], store);
     return { cards: distinct, prices: Object.fromEntries(distinct.map((c) => [c.oracleId, read.prices.get(c.oracleId) ?? null])), newestAsOf: read.newestAsOf };
   } catch (error) {
+    reportSurvived("trades.ask-prices", error);
     console.warn("[trade-ask] prices unreadable; the sheet draws the bare tag", error instanceof Error ? error.message : "");
     return { cards: distinct, prices: {}, newestAsOf: null };
   }

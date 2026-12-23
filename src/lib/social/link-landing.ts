@@ -14,6 +14,7 @@ import type { ThirdPartyName } from "../person-name/brand";
 import { commanderCard, commanderColumns, facePrinting, faceJoin, toCommander, type ProfileCommander } from "./commander";
 import { isInviteToken } from "./client-rules";
 import { linkTokenHash } from "./friend-link-keys";
+import { reportSurvived } from "../sentry/survived";
 
 export type LinkOwner = { publicId: string; displayName: ThirdPartyName; commander: ProfileCommander | null };
 
@@ -44,7 +45,10 @@ export async function readLinkLanding(viewerId: string | null, token: unknown, s
   const ownerId = row.ownerId;
   const owner = { publicId: row.publicId, displayName: named(row.displayName), commander: toCommander(row) };
   if (viewerId === null) {
-    const count = await loadInviteCount(ownerId).catch(() => null);
+    const count = await loadInviteCount(ownerId).catch((error) => {
+      reportSurvived("friend-link.invite-count", error);
+      return null;
+    });
     return { owner, self: false, friends: false, friendsSince: null, sentAt: null, outOfInvites: count === null || count.out };
   }
   if (viewerId === ownerId) return { owner, self: true, friends: false, friendsSince: null, sentAt: null, outOfInvites: false };

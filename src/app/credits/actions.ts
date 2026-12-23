@@ -24,6 +24,7 @@ import { stripeClient } from "../../lib/payments/stripe";
 import { requestFlags } from "../../lib/flags/request";
 import { captureServerError, stripeType as stripeClass } from "../../lib/sentry/capture";
 import { isUuid } from "../../lib/uuid";
+import { reportSurvived } from "../../lib/sentry/survived";
 
 /**
  * A purchase press's outcome. `url`: send the reader to Stripe's Checkout there. `off`: payments are off for
@@ -43,7 +44,10 @@ export async function buyPackAction(packId: unknown, actionId: unknown): Promise
   if (!isPackId(packId) || !isUuid(actionId)) return { ok: false, reason: "invalid" };
 
   // Before any Stripe call. A database that cannot answer fails closed: no Session is made on a guess.
-  const blocked = await purchaseBlocked(userId).catch(() => null);
+  const blocked = await purchaseBlocked(userId).catch((error) => {
+    reportSurvived("credits.block-read", error);
+    return null;
+  });
   if (blocked === null) return { ok: false, reason: "failed" };
   if (blocked) return { ok: false, reason: "blocked" };
 
@@ -75,7 +79,10 @@ export async function buyPlanAction(planId: unknown, actionId: unknown): Promise
   if (!isPlanId(planId) || !isUuid(actionId)) return { ok: false, reason: "invalid" };
 
   // Before any Stripe call, failing closed, exactly as the pack's press.
-  const blocked = await purchaseBlocked(userId).catch(() => null);
+  const blocked = await purchaseBlocked(userId).catch((error) => {
+    reportSurvived("credits.block-read", error);
+    return null;
+  });
   if (blocked === null) return { ok: false, reason: "failed" };
   if (blocked) return { ok: false, reason: "blocked" };
 
@@ -110,7 +117,10 @@ async function changePlan(cancel: boolean): Promise<PlanChangeOutcome> {
   const userId = await requireUserId();
   if (!cancel) {
     if (!paymentsEnabled(await requestFlags(userId))) return { ok: false, reason: "off" };
-    const blocked = await purchaseBlocked(userId).catch(() => null);
+    const blocked = await purchaseBlocked(userId).catch((error) => {
+      reportSurvived("credits.block-read", error);
+      return null;
+    });
     if (blocked === null) return { ok: false, reason: "failed" };
     if (blocked) return { ok: false, reason: "blocked" };
   }

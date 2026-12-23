@@ -13,6 +13,7 @@ import { exportHead, exportLines } from "../../../../lib/collection/export-csv";
 import { loadCardPage, loadTokenRows } from "../../../../lib/collection/export-read";
 import { enforceHit } from "../../../../lib/rate/observe";
 import { tooManyRequests } from "../../../../lib/rate/refuse";
+import { reportSurvived } from "../../../../lib/sentry/survived";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -29,6 +30,7 @@ export async function GET() {
   try {
     tokenRows = await loadTokenRows(userId);
   } catch (error) {
+    reportSurvived("collection.export-tokens", error);
     console.error("collection export: token read failed", error);
     return NextResponse.json({ error: "export-failed" }, { status: 500, headers: JSON_HEADERS });
   }
@@ -52,6 +54,7 @@ export async function GET() {
         controller.enqueue(encoder.encode(exportLines(tokenRows.rows)));
         controller.close();
       } catch (error) {
+        reportSurvived("collection.export-stream", error);
         console.error("collection export: stream failed", error);
         controller.error(error);
       }

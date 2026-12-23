@@ -48,6 +48,7 @@ import { hasRequestHistory } from "../../lib/social/request-history";
 import { catchUpOwed, readPageTours } from "../../lib/discovery/page-tours";
 import { captureServerError } from "../../lib/sentry/capture";
 import { FriendsTour } from "../../components/social/friends-tour";
+import { reportSurvived } from "../../lib/sentry/survived";
 
 export default async function FriendsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const perf = perfRoute("/friends");
@@ -93,6 +94,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
   // A count that cannot be read (a database the invites migration has not reached) draws the page as shipped,
   // never an error: the count is an extra, and Add a friend's link path works without it.
   const invitesRead = perf.timed("inviteCount", () => loadInviteCount(userId, now)).catch((error: unknown) => {
+    reportSurvived("friends.invite-count", error);
     console.warn("[invites] count unreadable; drawing /friends without it", error instanceof Error ? error.message : "");
     return null;
   });
@@ -116,13 +118,22 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
     // Whether Request history has anything to open: the Requests box's foot link (R1d D2).
     perf.timed("requestHistoryExists", () => hasRequestHistory(userId)),
     // The per-friend chip (You have it): how many of each friend's wanted cards the reader can spare. A count that cannot be read draws no chip.
-    perf.timed("sparableCounts", () => loadSparableCounts(userId).catch(() => new Map<string, number>())),
+    perf.timed("sparableCounts", () => loadSparableCounts(userId).catch((error) => {
+      reportSurvived("friends.sparable-counts", error);
+      return new Map<string, number>();
+    })),
     // The other direction (friend trades): how many of each friend's spares the reader wants. Unreadable draws no chip.
-    perf.timed("wantedCounts", () => loadWantedCounts(userId).catch(() => new Map<string, number>())),
+    perf.timed("wantedCounts", () => loadWantedCounts(userId).catch((error) => {
+      reportSurvived("friends.wanted-counts", error);
+      return new Map<string, number>();
+    })),
     // The Requests box's Trades tab (friend trades L1): five rows, waiting on you first, and the rest's count.
     perf.timed("tradeRows", () => loadTradeRows(userId, { limit: 5 }, now)),
     // Withdrawn notices (9.12): what the other side took back since the reader last looked. Read before `after()` clears them.
-    perf.timed("withdrawnNotices", () => loadWithdrawnNotices(userId, now).catch((): WithdrawnNotice[] => [])),
+    perf.timed("withdrawnNotices", () => loadWithdrawnNotices(userId, now).catch((error): WithdrawnNotice[] => {
+      reportSurvived("friends.withdrawn-notices", error);
+      return [];
+    })),
     // The Friends tour and its Pods catch-up (walkthroughs plan, PR E). An extra: unreadable, neither runs.
     perf.timed("pageTours", () => readPageTours(userId)).catch((error: unknown) => {
       captureServerError("friends-page.page-tours-read", error);
@@ -134,7 +145,10 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
   // something to write (`user_data_touch`: an unconditional write would retire the reader's cached pages).
   after(async () => {
     // The withdrawn cursor goes first and alone: a failure in the writes after it must not leave a notice to draw twice.
-    await markWithdrawnSeen(userId, now).catch(() => false);
+    await markWithdrawnSeen(userId, now).catch((error) => {
+      reportSurvived("friends.withdrawn-seen", error);
+      return false;
+    });
     await noticeTradeMatches(userId, env);
     await markFriendsSeen(userId, env, now);
   });

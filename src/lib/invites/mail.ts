@@ -10,6 +10,7 @@
 import { appOrigin } from "../payments/checkout-rule";
 import { mailRefusal } from "./mail-limits";
 import { inviteSecret } from "./tokens";
+import { reportSurvived } from "../sentry/survived";
 
 export const RESEND_URL = "https://api.resend.com/emails";
 /**
@@ -122,7 +123,8 @@ export async function sendMail(
     if (res.ok) return { ok: true };
     console.warn(`[invites] mail send failed status=${res.status}`);
     return { ok: false, reason: "failed" };
-  } catch {
+  } catch (error) {
+    reportSurvived("mail.send", error);
     console.warn("[invites] mail send failed status=none");
     return { ok: false, reason: "indeterminate" };
   }

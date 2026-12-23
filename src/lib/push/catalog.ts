@@ -19,6 +19,7 @@ import { catalogBranch, releaseHide, type CatalogGate, type CatalogHide } from "
 import { CATALOG_KINDS, DEFAULT_ON_KINDS, type CatalogKind, type FeedKind } from "../feed/kinds";
 import { PUSH_CATALOG_KINDS, catalogBatchKey, catalogPushKinds, parseCatalogKey } from "./catalog-rule";
 import { pushKindEnabledAt } from "./kind-gate";
+import { reportSurvived } from "../sentry/survived";
 
 type Q = Pick<typeof db, "execute">;
 
@@ -99,7 +100,8 @@ export async function enqueueCatalogArrivals(deps: CatalogEnqueueDeps): Promise<
         const written = await q.execute<{ id: string }>(enqueueCatalogQuery(userId, kind, deps.now, deps.staleMs, hide));
         queued += written.rows.length;
       }
-    } catch {
+    } catch (error) {
+      reportSurvived("push.catalog-queue", error);
       failed += 1;
     }
   }

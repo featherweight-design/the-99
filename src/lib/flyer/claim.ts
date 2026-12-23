@@ -19,6 +19,7 @@ import { CODE_MAX_TRIES, codeState, CODE_TTL_MS, isClaimSecretShape, foldEmail, 
 import { lockSenderIn } from "../invites/send";
 import { codeHmac, inviteSecret, newClaimSecret, newCode, sameHex, secretHash } from "../invites/tokens";
 import { FLYER_HOLD_MS, FLYER_PROVEN_HOLD_MS, FLYER_RESEND_CEILING_MS, flyerOpenness, holdsPlace, parseFlyerCode, resendWaitFor, type FlyerClaimRow, type FlyerClosed } from "./rules";
+import { reportSurvived } from "../sentry/survived";
 
 type Row = typeof flyerClaims.$inferSelect;
 type CodeRow = typeof flyerCodes.$inferSelect;
@@ -317,7 +318,8 @@ export async function handOverFlyer(codeRaw: string, presented: string | null, d
         return ENDED;
       }
       return { ok: true, url: made.url };
-    } catch {
+    } catch (error) {
+      reportSurvived("flyer.claim", error);
       return { ok: false, reason: "failed" };
     }
   });

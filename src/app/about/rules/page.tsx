@@ -3,6 +3,7 @@
 import { requireUserId } from "../../../lib/auth";
 import { RulesPage, type RulesDeckMove } from "../../../components/about/rules/rules-page";
 import { readRulesMoves } from "../../../lib/rules-history/moves";
+import { reportSurvived } from "../../../lib/sentry/survived";
 
 export default async function AboutRulesRoute() {
   const userId = await requireUserId();
@@ -12,6 +13,7 @@ export default async function AboutRulesRoute() {
   try {
     moves = await readRulesMoves(userId);
   } catch (error) {
+    reportSurvived("rules.moved-decks", error);
     console.error("about/rules: the moved decks could not be read", error instanceof Error ? error.message : "");
   }
   // A visit here does not answer Home's rules line: only the ✕ or Show me on Home does (`rules-launch.ts`).

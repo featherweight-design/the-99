@@ -3,6 +3,7 @@
 import { requireUserId } from "../../lib/auth";
 import type { NoteCardHit } from "../../lib/decks/notes-store";
 import { searchNoteCards } from "../../lib/decks/notes-store";
+import { reportSurvived } from "../../lib/sentry/survived";
 
 /**
  * The boxes that can name a card. None is behind a switch any more (the reader still has to be signed in): `tuning` is
@@ -27,6 +28,7 @@ export async function searchTagCards(surface: TagSurface, query: string): Promis
     // A tag here is a requirement (or, in Suggested changes, a card to act on), and a card banned in Commander can have no deck: only legal cards are offered.
     return await searchNoteCards(query, { commanderLegalOnly: true });
   } catch (err) {
+    reportSurvived("cards.tag-search", err);
     console.error("searchTagCards failed", err);
     return null;
   }

@@ -7,6 +7,7 @@ import { chipFor, type ChipState } from "./chip-rule";
 import { paymentsEnabled } from "./flag";
 import { planCardFacts } from "./plan-card-rule";
 import { readPlanFacts } from "./plan-read";
+import { reportSurvived } from "../sentry/survived";
 
 /** The sources of the reader's lots, one row each: one indexed lookup (`credit_grants_user_idx`). */
 export function readLotSources(userId: string) {
@@ -62,7 +63,8 @@ export async function readChipAndTier(userId: string, env: NodeJS.ProcessEnv, no
     tier = planHeld ? "plan" : everBought ? "paid" : "free";
     if (!switchOn && sources.length === 0 && !planHeld) return { chip: null, tier };
     return { chip: chipFor({ allowance: await readAllowance(userId, now), switchOn, everBought, planHeld }, now), tier };
-  } catch {
+  } catch (error) {
+    reportSurvived("credits.chip-read", error);
     // The tier stands once its two reads have answered, whatever fails after them (the allowance read).
     return { chip: null, tier };
   }

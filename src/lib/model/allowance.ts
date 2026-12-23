@@ -30,6 +30,7 @@ import {
   type SpendRefusal,
   usdToMicro,
 } from "./spend-rule";
+import { reportSurvived } from "../sentry/survived";
 
 /**
  * The allowance ledger's only reader and writer. SERVER-ONLY: it imports the database.
@@ -267,6 +268,7 @@ async function modelCallsPausedForReservation(): Promise<boolean> {
   try {
     return !modelCallsEnabled(await resolveFlagsStrict(null));
   } catch (error) {
+    reportSurvived("model.switch-read", error);
     console.error("model-call switch could not be read; refusing the reservation as paused", error);
     return true;
   }

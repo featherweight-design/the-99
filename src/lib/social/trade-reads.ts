@@ -36,6 +36,7 @@ import {
   type SheetState, type TradeAction, type TradeFacts, type TradeRole, type TradeRow, type TradeStatus,
 } from "./trade-rules";
 import { goneCards, isParty, otherParty, ownPublicIdQuery, sidesOf, type Party, type StoredCard } from "./trades";
+import { reportSurvived } from "../sentry/survived";
 
 /** A card on a trade, as the sheet draws it. */
 export type TradeCard = {
@@ -203,6 +204,7 @@ export async function tradePrices(ids: readonly string[], store: Store, now = ne
   try {
     return tradePricesOf(await loadPrices([...ids], [], [], store), ids, store, now);
   } catch (error) {
+    reportSurvived("trades.prices", error);
     console.warn("[trade-reads] prices unreadable; the sheet draws bare totals", error instanceof Error ? error.message : "");
     return bare;
   }

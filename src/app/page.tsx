@@ -60,6 +60,7 @@ import { feedbackEnabled } from "../lib/feedback/flag";
 import { DeletedToast } from "../components/landing/deleted-toast";
 import { landingCopy } from "../lib/copy/landing";
 import { openSignUpCopy } from "../lib/copy/open-sign-up";
+import { reportSurvived } from "../lib/sentry/survived";
 
 /**
  * What the signed-in Home draws, cached whole. First run draws none of the Dashboard. Both carry the reader's About
@@ -74,7 +75,8 @@ type HomePayload =
 async function readAboutSeen(userId: string): Promise<SeenState | null> {
   try {
     return await aboutSeen(userId);
-  } catch {
+  } catch (error) {
+    reportSurvived("home.about-seen", error);
     recordSoftFailure();
     return null;
   }
@@ -87,7 +89,8 @@ async function readAboutSeen(userId: string): Promise<SeenState | null> {
 async function readTourSeenFor(userId: string): Promise<Date | null | undefined> {
   try {
     return await readTourSeen(userId);
-  } catch {
+  } catch (error) {
+    reportSurvived("home.tour-seen", error);
     recordSoftFailure();
     return undefined;
   }
@@ -279,7 +282,8 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
       // No narrowing: the whole-user vantage, as /collection already takes.
       const availability = await perf.timed("availability", () => loadAvailability(userId));
       commitments = commitmentFigures(availability.values());
-    } catch {
+    } catch (error) {
+      reportSurvived("home.availability", error);
       // Both consumers render nothing rather than a zero, which would be a claim.
       // A fallback, so this render is served and not cached (see soft-failure.ts).
       recordSoftFailure();
@@ -412,6 +416,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
   try {
     feed = served && served !== "failed" ? withUpcoming(served, drops ?? []) : null;
   } catch (error) {
+    reportSurvived("home.feed-draw", error);
     feedFailed = true;
     // not a fallback: this runs after the cached load and is never stored, so nothing stale can be kept.
     console.error("home: the feed could not be drawn", error instanceof Error ? error.message : "");
@@ -451,7 +456,8 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
     try {
       await ensureSenderProfile(userId, { onlyNew: true });
       noteJustDue = await testerNoteDue(userId);
-    } catch {
+    } catch (error) {
+      reportSurvived("home.sender-profile", error);
       recordSoftFailure();
     }
   }
@@ -465,6 +471,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
     // The Choose your news row's boxes (`loadFeedOffer`), read per request on a first run only: a failed read leaves
     // the row the link to Settings, and is recorded so the page cache does not keep that fallback.
     const newsOffer = await loadFeedOffer(userId, env).catch((error: unknown) => {
+      reportSurvived("home.news-offer", error);
       console.error("home: the news offer could not be read", error instanceof Error ? error.message : "");
       recordSoftFailure();
       return null;
@@ -505,6 +512,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
     try {
       receipt = await readPickReceipt(userId, claim);
     } catch (error) {
+      reportSurvived("home.precon-receipt", error);
       // not a fallback: the receipt is an extra, and the dashboard below draws whether or not it was read.
       console.error("home: the precon receipt could not be read", error);
     }

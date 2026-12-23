@@ -18,6 +18,7 @@ import { mailConfig, mailEnv, sendMail, type MailConfig, type MailEnv, type Mail
 import { lockSenderIn } from "./send";
 import { CODE_MAX_TRIES, CODE_TTL_MS, codeState, HOLD_MS, isClaimSecretShape, isEmailShape, isQrToken, linkHoldUntil, normalizeEmail, parseCode, resendWaitMs } from "./rules";
 import { codeHmac, inviteSecret, newClaimSecret, newCode, sameHex, secretHash } from "./tokens";
+import { reportSurvived } from "../sentry/survived";
 
 type Row = typeof inviteReservations.$inferSelect;
 
@@ -145,7 +146,8 @@ export async function claimInvite(
       const byId = cur.clerkInvitationId !== null ? await clerk.revoke(cur.clerkInvitationId) : true;
       const byAddress = await clerk.revokeFor(cur.email, cur.id);
       if (!byId || !byAddress) return { ok: false, reason: "failed" };
-    } catch {
+    } catch (error) {
+      reportSurvived("invites.claim", error);
       return { ok: false, reason: "failed" };
     }
   }
@@ -310,7 +312,8 @@ export async function handOver(
   try {
     // The literal address, then the mailbox it reaches: an alias of an existing account is that account's, not a new person.
     hasAccount = (await clerk.hasAccount(decision.email)) || (await mailboxTaken(decision.email));
-  } catch {
+  } catch (error) {
+    reportSurvived("invites.claim-hand-over", error);
     return { ok: false, reason: "failed" };
   }
   if (hasAccount) return { ok: false, reason: "account" };

@@ -28,6 +28,7 @@ import { listDecksWithStats } from "../../lib/decks/read";
 import { getCollectionStats } from "../../lib/home/summary";
 import { readWelcomeState, welcomeSheetFor } from "../../lib/payments/welcome-read";
 import { lotFacts } from "../../lib/payments/welcome-sheet";
+import { reportSurvived } from "../../lib/sentry/survived";
 
 export const metadata: Metadata = { title: creditsPageCopy.title };
 
@@ -58,10 +59,14 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
     const [allowance, history, blocked] = await Promise.all([
       readAllowance(userId),
       listCreditHistory(userId),
-      switchOn ? purchaseBlocked(userId).catch(() => false) : false,
+      switchOn ? purchaseBlocked(userId).catch((error) => {
+        reportSurvived("credits.block-read", error);
+        return false;
+      }) : false,
     ]);
     built = buildCreditsModel({ switchOn, allowance, history, offers: packOffers(), returning, subscription, blocked });
   } catch (error) {
+    reportSurvived("credits.page", error);
     console.error(`[credits] read failed${error instanceof Error ? ` (${error.name})` : ""}`);
     return <CreditsReadFailed />;
   }
@@ -94,6 +99,7 @@ async function readCellWelcome(userId: string, env: NodeJS.ProcessEnv, free: num
     const sheet = facts ? welcomeSheetFor(env, { cards: stats.uniqueCards, decks }) : null;
     return facts && sheet ? { facts, sheet } : null;
   } catch (error) {
+    reportSurvived("credits.welcome-sheet", error);
     console.error("[credits] the welcome sheet could not be read", error instanceof Error ? error.message : "");
     return null;
   }
@@ -111,7 +117,8 @@ async function returnFrom(params: Params, userId: string, switchOn: boolean): Pr
     const initial = await readReturn(stripe, { sessionId, viewerId: userId });
     // A Session that is not this reader's, or not ours, draws no band at all.
     return initial.kind === "none" ? null : { kind: "done", sessionId, initial };
-  } catch {
+  } catch (error) {
+    reportSurvived("credits.return-read", error);
     // Could not ask Stripe: the band starts empty and its first re-read, at once, says so if it fails again.
     return { kind: "done", sessionId, initial: null };
   }

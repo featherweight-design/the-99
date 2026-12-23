@@ -24,6 +24,7 @@ import { cards, collectionHistory, collectionItems, printings, sets, tradeCards,
 import { applyCollectionChange, type EditRow } from "../collection/write";
 import { isUuid } from "./rules";
 import type { TradeRole } from "./trade-rules";
+import { reportSurvived } from "../sentry/survived";
 
 export type ConfirmSkipped = { oracleId: string; name: string };
 export type ConfirmOutcome =
@@ -208,7 +209,9 @@ export async function confirmTrade(viewerId: string, tradeId: unknown, now = new
     await db.execute(releaseQuery(viewerId, tradeId));
     return { ok: false, reason: "failed" };
   } catch (e) {
-    await db.execute(releaseQuery(viewerId, tradeId)).catch(() => undefined);
+    await db.execute(releaseQuery(viewerId, tradeId)).catch((error) => {
+      reportSurvived("trades.confirm-release", error);
+    });
     throw e;
   }
 }

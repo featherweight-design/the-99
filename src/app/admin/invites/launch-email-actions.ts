@@ -2,6 +2,7 @@
 
 import { requireAdmin } from "../../../lib/admin/access";
 import { LAUNCH_BATCH_MAX, sendLaunchBatch, type LaunchBatchReport } from "../../../lib/flyer/launch-send";
+import { reportSurvived } from "../../../lib/sentry/survived";
 
 // The launch email's admin actions (launch email R2c G3). Every export calls `requireAdmin()` on its first line
 // (`src/app/admin/actions.test.ts` reads every action module under src/app/admin); the page is never trusted. Each batch
@@ -16,6 +17,7 @@ export async function launchEmailDryRun(): Promise<LaunchEmailActionResult> {
   try {
     return await sendLaunchBatch({ dryRun: true, limit: 0 });
   } catch (error) {
+    reportSurvived("launch-email.dry-run", error);
     console.error("admin: launch email dry run failed", error instanceof Error ? error.name : "unknown");
     return { ok: false, reason: "failed" };
   }
@@ -34,6 +36,7 @@ export async function sendLaunchEmailBatch(count: unknown): Promise<LaunchEmailA
     }
     return report;
   } catch (error) {
+    reportSurvived("launch-email.batch", error);
     console.error("admin: launch email batch failed", error instanceof Error ? error.name : "unknown");
     return { ok: false, reason: "failed" };
   }

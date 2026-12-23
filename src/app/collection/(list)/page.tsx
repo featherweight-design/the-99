@@ -35,6 +35,7 @@ import { PreconPickReceipt } from "../../../components/home/precon-pick-receipt"
 import { pageLanding } from "../../../lib/discovery/page-landing";
 import { TOOL_PARAM } from "../../../lib/discovery/tool-param";
 import { ToolLandingMount } from "../../../components/discovery/tool-landing-mount";
+import { reportSurvived } from "../../../lib/sentry/survived";
 
 export default async function CollectionPage({
   searchParams,
@@ -68,7 +69,10 @@ export default async function CollectionPage({
     // One aggregate for the whole page — never per row (Addendum 2).
     // Quiet failure: /collection shows no banner, the markers simply do not
     // appear and the Availability ▾ trigger disables (Task 10).
-    perf.timed("availability", () => loadAvailability(userId)).catch(() => null),
+    perf.timed("availability", () => loadAvailability(userId)).catch((error) => {
+      reportSurvived("collection.availability", error);
+      return null;
+    }),
     // What the browser's saved copy of the fetched draw fields is good for, or null (switch off,
     // stamp unreadable). The fields themselves are fetched after this render, so a write landing in
     // between can only make the copy filed under this token newer than it says, never older.
@@ -76,7 +80,10 @@ export default async function CollectionPage({
     storeRead,
     // The Find a deck buttons (tool discovery call 1): whether the reader has a deck
     // and which of their cards are not Commander-legal. Quiet failure: null draws no button.
-    perf.timed("findADeck", () => loadFindADeckState(userId)).catch(() => null),
+    perf.timed("findADeck", () => loadFindADeckState(userId)).catch((error) => {
+      reportSurvived("collection.find-a-deck", error);
+      return null;
+    }),
   ]);
 
   // Flattened onto the cards here: a Map cannot cross the server/client
@@ -103,6 +110,7 @@ export default async function CollectionPage({
     try {
       receipt = await readPickReceipt(userId, claim);
     } catch (error) {
+      reportSurvived("collection.precon-receipt", error);
       // not a fallback: the receipt is an extra, and the collection below draws whether or not it was read.
       console.error("collection: the precon receipt could not be read", error);
     }

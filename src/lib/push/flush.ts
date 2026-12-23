@@ -38,6 +38,7 @@ import { SALE_PUSH_LIVE } from "./sale";
 import { enqueueSalePushes } from "./sale-enqueue";
 import { resolvePushItems, type OutboxRef } from "./resolve";
 import { payloadFor, type PushSender } from "./send";
+import { reportSurvived } from "../sentry/survived";
 
 /** The outbox kinds that are not feed kinds: no per-kind preference, the master switch alone. */
 
@@ -143,7 +144,10 @@ export async function flushPush(deps: FlushDeps): Promise<FlushReport> {
     await q.execute(sql`
       update ${pushOutbox} set payload = payload || jsonb_build_object('results',
         coalesce(payload->'results', '{}'::jsonb) || jsonb_build_object(${deviceId}::text, ${status}::int))
-      where id in (${sql.join(rowIds.map((id) => sql`${id}`), sql`, `)})`).catch(() => console.error("[push-flush] a send result could not be recorded"));
+      where id in (${sql.join(rowIds.map((id) => sql`${id}`), sql`, `)})`).catch((error) => {
+        reportSurvived("push.result-write", error);
+        console.error("[push-flush] a send result could not be recorded");
+      });
   };
 
   const settle = async (ids: string[], reason: string) => {

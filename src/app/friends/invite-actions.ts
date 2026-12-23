@@ -14,6 +14,7 @@ import { inviteSecret } from "../../lib/invites/tokens";
 import { requestInvitationRedirectUrl } from "../../lib/invites/request-redirect";
 import { enforceHit } from "../../lib/rate/observe";
 import { originFrom } from "../../lib/social/client-rules";
+import { reportSurvived } from "../../lib/sentry/survived";
 
 /** `paced`: this sender pressed Send more than the hourly press limit allows; nothing was held, and `waitMs` is when the hour turns. */
 export type SendEmailInviteOutcome = SendResult | { ok: false; reason: "paced"; waitMs: number };
@@ -45,7 +46,8 @@ export async function sendEmailInviteAction(email: unknown, requestId?: unknown)
   const outcome = await atFloor(async (): Promise<SendEmailInviteOutcome> => {
     try {
       return await sendEmailInvite(userId, email, { redirectUrl, requestId: id });
-    } catch {
+    } catch (error) {
+      reportSurvived("invites.email-send", error);
       console.warn("[invites] invite-email failed before the reservation");
       return { ok: false, reason: "failed" };
     }

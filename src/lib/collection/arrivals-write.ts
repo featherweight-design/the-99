@@ -25,6 +25,7 @@ import type { PendingItem } from "./pending";
 import { loadAvailability, loadDeckBuyRows } from "../decks/availability-query";
 import { holdsCopy } from "../decks/availability";
 import type { Placement } from "../decks/placements";
+import { reportSurvived } from "../sentry/survived";
 
 /** Deck names, frozen for the same reason: a deck deleted later still has to render its row. */
 export async function deckNamesFor(userId: string): Promise<Record<string, string>> {
@@ -237,6 +238,7 @@ async function stampUploadWentTo(
     await db.update(collectionHistory).set({ rows: entry.rows })
       .where(and(eq(collectionHistory.id, entry.id), eq(collectionHistory.userId, userId)));
   } catch (error) {
+    reportSurvived("history.arrivals-write", error);
     console.warn("[history] could not keep where an upload's copies went", error instanceof Error ? error.message : error);
   }
 }
