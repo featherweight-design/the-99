@@ -149,7 +149,7 @@ const STEP_POINTER_LINE = "What to propose, how many cards, and the rules for th
 // Prompt v16 (2026-11-13): run 77d6f29a called Vengeful Ancestor "a hasty flyer"; it has Flying and Goad. The additions' lists
 // now carry each card's rules text, and every v2 call is told to describe only what a card's listed text says (`cardFact`).
 const CARD_FACT_LINE = "- Describe a card only by what its listed rules text says. Never name an ability, such as haste, flying or trample, that its listed text does not state; where no text is listed for a card, say nothing about its abilities beyond its type line and roles, and never tell the player that a card's text is missing or was not listed.";
-const AMERICAN_LINE = "Write in American English: color, not colour. The player's own words, when quoted, stay as they wrote them.";
+const AMERICAN_LINE = "Write in American English: color, not colour. The player's own words keep their spelling, whether quoted or cited.";
 const STEP_HEADING = "This step:";
 const STEP_RULES_LINE = "This step's rules. A suggestion that breaks any of these is discarded before the player sees it, as with the rules above:";
 const INDEPENDENT = "Each card stands alone: never pair an addition with a cut, and never refer to a card in the other list.";
