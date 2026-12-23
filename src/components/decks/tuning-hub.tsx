@@ -14,7 +14,8 @@ import { readTuningHub } from "../../app/decks/tuning-hub-actions";
 import { tuningHubCopy as copy } from "../../lib/copy/tuning-hub";
 import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
 import { addPanelCopy } from "../../lib/copy/decks-builder";
-import { reveal } from "../../lib/ui/reveal";
+import { noteAppScroll, reveal } from "../../lib/ui/reveal";
+import { deckBarFoot, marginUnderDeckBar } from "./reveal-tab";
 import { visitBaseline } from "../../lib/decks/visit";
 import type { HubTileRun, HubTiles } from "../../lib/tuning/hub-tiles";
 import { historyPress, type HistoryRow, type HistoryTool } from "../../lib/tuning/history";
@@ -207,12 +208,16 @@ export function TuningHub({
   // What is open, and how it was opened: a tile or a shortcut moves focus to the tool's heading,
   // a shortcut also brings the Tuning heading to the top, and a tab keeps focus on the tab row so
   // the arrow keys keep working. `seq` makes every opening its own event.
-  const [opening, setOpening] = useState<{ tool: TuningTool; focus: boolean; scroll: boolean; early?: boolean; focusId?: string; seq: number } | null>(null);
+  const [opening, setOpening] = useState<{ tool: TuningTool; focus: boolean; scroll: boolean; early?: boolean; focusId?: string; back?: boolean; jump?: boolean; seq: number } | null>(null);
   const openTool = opening?.tool ?? null;
   const [tiles, setTiles] = useState<HubTiles | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const sectionRef = useRef<HTMLElement>(null);
   const toolRef = useRef<HTMLDivElement>(null);
+  // The past run History has open: the hub's, so the phone's switch slot can say `‹ History`.
+  const [past, setPast] = useState<HistoryRow | null>(null);
+  // Before `useArrival`, whose first measurement would let the browser clamp the page to the tool's empty box.
+  useOpenAtTop(sectionRef, opening, past);
   // The tool's arrival plays when its content lands, on a tab press as on a tile press (Hugh,
   // 2026-10-12): most tools draw nothing until their first read answers.
   // A shortcut's opening has already moved the page here, so it shows the tool's own counting state
@@ -281,8 +286,6 @@ export function TuningHub({
   // Back on the landing, focus returns to the tile of the tool just left: the control that took
   // the reader there (All tools, or the phone's back) is gone with the tool.
   const [leftTool, setLeftTool] = useState<TuningTool | null>(null);
-  // The past run History has open: the hub's, so the phone's switch slot can say `‹ History`.
-  const [past, setPast] = useState<HistoryRow | null>(null);
   // A run History reopened in its own tool (re-review, Hugh 2026-10-12): the tool reads it through
   // `ReviewRunProvider`, and the hub draws the note above it. Any other opening drops it.
   // `left`: the reader ran the tool again from the reopened run, so it reads as ordinary now.
@@ -292,16 +295,18 @@ export function TuningHub({
   // The History row to focus on the way back from a reviewed run.
   const [returnRow, setReturnRow] = useState<string | null>(null);
   // A tab press back to All tools brings the hub up too, as every other switch does.
-  const returnScroll = useRef(false);
-  const open = useCallback((tool: TuningTool | null, how: { focus: boolean; scroll?: boolean } = { focus: true }) => {
+  const returnScroll = useRef<false | "glide" | "jump">(false);
+  // `jump`: the phone's picker, whose sheet puts the page back where it stood for a few frames after it closes and would
+  // hold a glide still. A jump in the press's own commit is the place it puts back.
+  const open = useCallback((tool: TuningTool | null, how: { focus: boolean; scroll?: boolean; jump?: boolean } = { focus: true }) => {
     setPast(null);
     setReview(null);
     setReturnRow(null);
     if (tool === null) {
       setLeftTool(openTool);
-      returnScroll.current = how.scroll ?? false;
+      returnScroll.current = how.scroll ? (how.jump ? "jump" : "glide") : false;
     }
-    setOpening((prev) => (tool === null ? null : { tool, focus: how.focus, scroll: how.scroll ?? false, seq: (prev?.seq ?? 0) + 1 }));
+    setOpening((prev) => (tool === null ? null : { tool, focus: how.focus, scroll: how.scroll ?? false, jump: how.jump, seq: (prev?.seq ?? 0) + 1 }));
   }, [openTool]);
   useEffect(() => {
     if (openTool !== null || leftTool === null) return;
@@ -311,9 +316,10 @@ export function TuningHub({
     const heading = sectionRef.current?.querySelector<HTMLElement>("#tuning-hub-heading");
     const scroll = returnScroll.current;
     returnScroll.current = false;
-    if (scroll) reveal(sectionRef.current);
-    if (tile) tile.focus({ preventScroll: scroll });
-    else heading?.focus({ preventScroll: scroll });
+    if (scroll === "jump") jumpUnderBar(sectionRef.current);
+    else if (scroll) revealUnderBar(sectionRef.current);
+    if (tile) tile.focus({ preventScroll: scroll !== false });
+    else heading?.focus({ preventScroll: scroll !== false });
   }, [openTool, leftTool]);
 
   // A shortcut on Your deck, answered once per nonce and during render rather than in an effect,
@@ -350,49 +356,38 @@ export function TuningHub({
     // A shortcut lands on the tab while its opening loader still hides the body under a `hidden`
     // ancestor (`analysis-panel`), and a hidden box can be neither scrolled to nor focused; and both
     // tools draw nothing until their own first read lands, so their heading arrives later still.
-    // So wait for the section to be shown AND the tool's heading to exist, then scroll and focus (a
-    // shortcut's first scroll, below, goes as soon as the section is shown):
-    // scrolled any sooner, the page is not yet tall enough to bring the hub to the top, and the
-    // tool then grows below the fold (measured: the hub stopped 508px down at 1300). A tool whose
-    // heading draws before its first rows (History) marks that wait `data-hub-pending`, and the scroll
-    // waits for it too; past the wait the scroll and focus happen anyway rather than never.
+    // So a focus waits for the section to be shown AND the tool's heading to exist (a tool whose heading
+    // draws before its first rows, History, marks that wait `data-hub-pending`); past the wait it happens
+    // anyway rather than never. The page itself moves as soon as the section is shown: `useOpenAtTop`
+    // holds a screen's height for it, so the first scroll reaches the top with the tool still empty. Once
+    // the tool has drawn, the hold is let go, so a short tool leaves no blank space under it; a shortcut's
+    // stays while its tool is open, which is what keeps the hub put, and the Other tools row fills it.
     const shown = () => !!sectionRef.current && !sectionRef.current.closest("[hidden]");
-    let movedEarly = false;
-    let held: HTMLElement | null = null;
+    let moved = false;
     const step = (late = false) => {
       if (!shown()) return false;
-      // A shortcut's press moves the page at once, to the hub the tool is opening in, and the tool's
-      // own loading state (or nothing, for a tool that draws none yet) fills in under it. The page is
-      // not yet tall enough to bring the hub to the top (Hugh, 2026-10-12), so the section holds a
-      // screen's height for as long as the tool stays open (it lets go when another tool, the tiles
-      // or another tab is opened): the first scroll then reaches the top and the tool fills in under
-      // it, where it used to stop short and make a second, visible scroll once the content landed.
-      // A tool shorter than a screen leaves blank space under it, which is what keeps the hub put.
-      if (opening.early && opening.scroll && !movedEarly) {
-        movedEarly = true;
-        held = sectionRef.current;
-        if (held) {
-          held.style.minHeight = `${window.innerHeight}px`;
-          // Lifted out of the effect so the hub can fill the held space (Cuts short, Small items 7).
-          setHolding(true);
-        }
-        reveal(held);
+      // The press moves the page at once, to the hub the tool is opening in, and the tool fills in under it
+      // (Hugh, 2026-12-23: the tool appeared part way down the page and then slid up).
+      if (opening.scroll && !moved) {
+        moved = true;
+        // Lifted out of the effect so a shortcut's hub can fill the held space (Cuts short, Small items 7).
+        if (opening.early) setHolding(true);
+        revealUnderBar(sectionRef.current);
       }
       // The tool's own heading keeps its landmark (README, other decisions 2); focus moves to it.
       const id = opening.focusId ?? HEADING_IDS[opening.tool];
       const heading = id ? toolRef.current?.querySelector<HTMLElement>(`#${id}`) : null;
       if (opening.focus && !heading) return false;
       if (!late && opening.scroll && toolRef.current?.querySelector("[data-hub-pending]")) return false;
-      // A tab switch waits for the new tool to draw its content, not its loading state: scrolled
-      // while it is empty or still counting, the page is not tall enough to bring the tab row up
-      // (Hugh, 2026-10-12: Mana Balance landed below the fold). A slow read gives way at the wait's
-      // end, as above.
+      // A tab switch focuses nothing, and is done only once the tool has its content.
       if (!late && opening.scroll && !(toolRef.current && toolDrew(toolRef.current))) return false;
-      // A shortcut already moved the page and holds the room for it: a second reveal here would pull a
-      // reader who has scrolled on back, or restart the first one's animation.
-      // A request for a target inside the tool brings that target up instead, once it has drawn.
-      if (opening.focusId && heading) reveal(heading, "start");
-      else if (opening.scroll && !movedEarly) reveal(sectionRef.current);
+      if (!opening.early && sectionRef.current) {
+        noteAppScroll();
+        sectionRef.current.style.minHeight = "";
+      }
+      // A request for a target inside the tool brings that target up once it has drawn. Nothing else moves the
+      // page twice: a second reveal would pull a reader who has scrolled on back.
+      if (opening.focusId && heading) revealUnderBar(heading);
       if (!opening.focus || !heading) return true;
       if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
       heading.focus({ preventScroll: true });
@@ -409,10 +404,7 @@ export function TuningHub({
     }
     return () => {
       cancelAnimationFrame(frame);
-      if (held) {
-        held.style.minHeight = "";
-        setHolding(false);
-      }
+      setHolding(false);
     };
   }, [opening]);
 
@@ -502,7 +494,7 @@ export function TuningHub({
     setReview(null);
     setPast(null);
     setReturnRow(from);
-    setOpening((prev) => ({ tool: "history", focus: false, scroll: false, seq: (prev?.seq ?? 0) + 1 }));
+    setOpening((prev) => ({ tool: "history", focus: false, scroll: false, back: true, seq: (prev?.seq ?? 0) + 1 }));
   };
   const hasCuts = tools.some((t) => t.tool === "cuts");
   const views = tools.map((spec) => tileOf(spec, tiles, now, hasCuts));
@@ -556,7 +548,6 @@ export function TuningHub({
       aria-labelledby="tuning-hub-heading"
       data-tuning-hub=""
       className={`flex flex-col gap-[12px] ${opened ? "md:gap-[14px]" : ""}`}
-      style={{ scrollMarginTop: 16 }}
     >
       {/* The Tuning tab names the panel (tool discovery B2), so the heading is for screen readers and focus alone. */}
       <h2 id="tuning-hub-heading" tabIndex={-1} className="sr-only">
@@ -581,7 +572,7 @@ export function TuningHub({
                   aria-selected={active}
                   tabIndex={active ? 0 : -1}
                   disabled={!!view?.inert && !active}
-                  // Every switch brings the tab row up once the new tool lands (Hugh, 2026-10-12);
+                  // Every switch brings the tab row up (Hugh, 2026-10-12), with the press (2026-12-23);
                   // pressing the tool already open switches nothing, so it moves nothing either.
                   onClick={() => { if (id !== opened.tool) open(id, { focus: false, scroll: true }); }}
                   onKeyDown={(e) => onTabKey(e, i)}
@@ -624,7 +615,7 @@ export function TuningHub({
               views={pickerViews}
               openTool={opened.tool}
               onDismiss={() => setPickerOpen(false)}
-              onPick={(tool) => { setPickerOpen(false); open(tool, { focus: true, scroll: true }); }}
+              onPick={(tool) => { setPickerOpen(false); open(tool, { focus: true, scroll: true, jump: true }); }}
             />
           ) : null}
           {/* Keyed on the tool, so a tab press arrives gently too, not only the first open. The tab
@@ -794,6 +785,55 @@ const CONTROL = 'button, a[href], input, select, textarea, [tabindex]:not([tabin
 function toolDrew(el: HTMLElement): boolean {
   return !!el.textContent?.trim() && (el.querySelector(PENDING) === null || el.querySelector(CONTROL) !== null);
 }
+/** The room left between the deck's pinned tab bar and the hub under it. */
+const HUB_GAP_PX = 16;
+
+/** `reveal` to the top, clear of the deck's tab bar, which is pinned over whatever is brought there. */
+function revealUnderBar(el: HTMLElement | null) {
+  marginUnderDeckBar(el, HUB_GAP_PX);
+  reveal(el, "start");
+}
+
+/** `revealUnderBar` with nothing to watch: what was on screen is gone, so the hub is simply there. */
+function jumpUnderBar(el: HTMLElement | null) {
+  if (!el) return;
+  marginUnderDeckBar(el, HUB_GAP_PX);
+  noteAppScroll();
+  el.scrollIntoView({ block: "start" });
+}
+
+/**
+ * A tool takes the tiles' place, or another tool's, and most draw nothing until their first read answers. The page
+ * would shrink to that empty box and the browser clamp the reader's scroll, then the content arrive around them part way
+ * down (Hugh, 2026-12-23; docs/agents/open-at-top.md). So, before the first paint:
+ *
+ * - the section holds a screen's height until the tool has drawn, so the page never collapses under the reader;
+ * - a hub whose top is above the pinned tab bar jumps to just under it, since what the reader had scrolled past is gone.
+ *   One already below the bar stays for `scroll` to glide up, unless the opening asks to `jump`.
+ *
+ * A past run (`past`) that History opens in place takes the list's place the same way. The way back to that list
+ * (`opening.back`, or `past` closing) jumps nowhere: the row the reader left brings itself into view.
+ */
+function useOpenAtTop(ref: RefObject<HTMLElement | null>, opening: { back?: boolean; jump?: boolean } | null, past: HistoryRow | null) {
+  useLayoutEffect(() => {
+    const hub = ref.current;
+    if (!hub || !opening) return;
+    hub.style.minHeight = `${window.innerHeight}px`;
+    if (!opening.back) startUnderBar(hub, opening.jump);
+    return () => { hub.style.minHeight = ""; };
+  }, [ref, opening]);
+  useLayoutEffect(() => {
+    if (past) startUnderBar(ref.current);
+  }, [ref, past]);
+}
+
+/** Jumps a hub scrolled above the pinned bar to just under it; `always`, one below it too. */
+function startUnderBar(hub: HTMLElement | null, always = false) {
+  // A hidden tab body has no box to bring.
+  if (!hub || hub.getClientRects().length === 0) return;
+  if (always || hub.getBoundingClientRect().top < deckBarFoot()) jumpUnderBar(hub);
+}
+
 /** How long a box holds for content before it shows anyway: a slow read must not leave it unseen. */
 const ARRIVAL_CAP_MS = 2500;
 

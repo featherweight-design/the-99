@@ -28,5 +28,7 @@ leaves the scroll alone.
 | A list whose pinned switch, search or sort changes it | `startUnder(list, bar)`, in a frame after the press |
 | Two lists in one slot | A `key` on each |
 | A route whose hash names no element | `windowToTop()` on arrival, and focus with `preventScroll` (`builder-shell.tsx`, `todo-foot.tsx`) |
+| A tool that draws nothing until its read answers | Hold a screen's height (`min-height`) from the press's own commit, then jump: an empty box lets the browser clamp the page, and the content arrives part way down (`useOpenAtTop`, `tuning-hub.tsx`) |
 
+Under the deck's pinned tab bar, a landing takes its scroll margin from `marginUnderDeckBar` (`decks/reveal-tab.ts`).
 Deck tabs have their own landing (`decks/reveal-tab.ts`). A set page's filters keep the reader's place on purpose.

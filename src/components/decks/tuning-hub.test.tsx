@@ -11,6 +11,7 @@ import { useReviewRun } from "./review-run";
 import { historyDate, summaryText } from "./tuning-history";
 import { noteDeckRoute, resetDeckVisitForTests, visitBaseline } from "../../lib/decks/visit";
 import { reveal } from "../../lib/ui/reveal";
+import { DECK_TABS_BAR_ATTR } from "./reveal-tab";
 import { CutsPanelView, type CutsDeps } from "./cuts-panel";
 import type { CutsPanel } from "../../lib/tuning/cuts-state";
 import { deckCutsCopy } from "../../lib/copy/deck-cuts";
@@ -317,12 +318,11 @@ describe("TuningHub opening a tool", () => {
     const scroll = vi.mocked(reveal);
     scroll.mockClear();
     fireEvent.click(tile("cuts"));
-    // No scroll while only the temporary heading is drawn: the page is not yet tall enough to
-    // bring the hub to the top, and the tool would then grow below the fold.
+    // The page moves with the press, while only the temporary heading is drawn, and not again when the tool lands.
     await waitFor(() => expect(screen.getByRole("heading", { name: "Counting" })).toBeTruthy());
-    expect(scroll).not.toHaveBeenCalled();
+    expect(scroll).toHaveBeenCalledWith(document.querySelector("[data-tuning-hub]"), "start");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: copy.tools.cuts.name })));
-    expect(scroll).toHaveBeenCalledWith(document.querySelector("[data-tuning-hub]"));
+    expect(scroll).toHaveBeenCalledTimes(1);
   });
 
   it("reads again a moment after returning to the tiles, catching a run the tool just started", async () => {
@@ -401,8 +401,8 @@ describe("TuningHub opening a tool", () => {
     // by waiting for it, never by looking the instant `answered` is called (the read above is slowed on purpose, so the
     // order the test must survive is the slow one, not whichever a fast machine happens to produce).
     expect(await screen.findByRole("heading", { name: copy.tools.cuts.name })).toBeTruthy();
-    // The Tuning heading is brought to the top, once the tool's heading has drawn.
-    await waitFor(() => expect(scroll).toHaveBeenCalledWith(document.querySelector("[data-tuning-hub]")));
+    // The hub is brought to the top.
+    await waitFor(() => expect(scroll).toHaveBeenCalledWith(document.querySelector("[data-tuning-hub]"), "start"));
     expect(scroll.mock.calls[0][0]).toBe(document.querySelector("[data-tuning-hub]"));
     fireEvent.click(screen.getByRole("tab", { name: copy.allTools }));
     // A re-render with the same request leaves the landing alone.
@@ -431,7 +431,7 @@ describe("TuningHub opening a tool", () => {
     const counting: HubToolSpec = { tool: "cuts", panel: <section aria-busy>Counting</section>, over: 6, total: 106 };
     const { unmount } = render(<TuningHub deckId="d" drawn tools={[suggested(), counting]} request={{ tool: "cuts", nonce: 1 }} />);
     const hub = document.querySelector("[data-tuning-hub]") as HTMLElement;
-    await waitFor(() => expect(scroll).toHaveBeenCalledWith(hub));
+    await waitFor(() => expect(scroll).toHaveBeenCalledWith(hub, "start"));
     expect(scroll).toHaveBeenCalledTimes(1);
     // The page is not yet tall enough to bring the hub to the top, so the section holds a screen for the first scroll
     // to reach it. (That the page then stays put once the content lands is the browser's: measure:cuts-notice.)
@@ -452,11 +452,12 @@ describe("TuningHub opening a tool", () => {
     try {
       const panel = <section><h2 id="cuts-heading">Proposed cuts</h2>Six over</section>;
       const spec: HubToolSpec = { tool: "cuts", panel, over: 6, total: 106 };
-      // Opened from its tile, no hold: nothing changes.
+      // Opened from its tile, the hold is let go once the tool has drawn: no row.
       const first = render(<TuningHub deckId="d" drawn tools={[suggested(), spec]} />);
       fireEvent.click(tile("cuts"));
       await screen.findByRole("heading", { name: copy.tools.cuts.name });
       expect(document.querySelector("[data-other-tools]")).toBeNull();
+      await waitFor(() => expect((document.querySelector("[data-tuning-hub]") as HTMLElement).style.minHeight).toBe(""));
       first.unmount();
       // A shortcut holds the screen, and the short tool leaves the row under the notice, minus Proposed cuts.
       render(<TuningHub deckId="d" drawn tools={[suggested(), spec]} request={{ tool: "cuts", nonce: 1 }} />);
@@ -530,6 +531,7 @@ describe("TuningHub opening a tool", () => {
       // Opened from its tile, still counting: held transparent, as before.
       fireEvent.click(tile("cuts"));
       await waitFor(() => expect(document.getElementById("tuning-tool-panel")?.classList.contains("gentle-hold")).toBe(true));
+      scroll.mockClear();
       // Its shortcut pressed now lets go of the hold, and moves the page once.
       rerender(<TuningHub deckId="d" drawn tools={[suggested(), spec]} request={{ tool: "cuts", nonce: 1 }} />);
       await waitFor(() => expect(scroll).toHaveBeenCalledTimes(1));
@@ -582,7 +584,7 @@ describe("TuningHub opening a tool", () => {
       scroll.mockClear();
       const { unmount } = render(<TuningHub deckId="d" drawn tools={[suggested(), mana, cuts(6), { tool: "history" }]} />);
       fireEvent.click(tile(tool));
-      await waitFor(() => expect(scroll).toHaveBeenCalledWith(document.querySelector("[data-tuning-hub]")));
+      await waitFor(() => expect(scroll).toHaveBeenCalledWith(document.querySelector("[data-tuning-hub]"), "start"));
       expect(scroll.mock.calls[0][0]).toBe(document.querySelector("[data-tuning-hub]"));
       const heading = { suggested: "tuning-heading", mana: "mana-heading", cuts: "cuts-heading", history: "history-heading" }[tool];
       await waitFor(() => expect(document.activeElement?.id).toBe(heading));
@@ -592,7 +594,7 @@ describe("TuningHub opening a tool", () => {
 
   // Hugh, 2026-10-12: History, then Mana Balance from the tab row, left the row at the foot of the
   // window and the tool below the fold.
-  it("brings the hub up on a tab switch, once the new tool has drawn its content rather than its loading state", async () => {
+  it("brings the hub up on a tab switch with the press, and not again when the new tool draws its content", async () => {
     const scroll = vi.mocked(reveal);
     let land!: () => void;
     // Mana Balance's own shape: a counting status with text in it, then the body.
@@ -608,10 +610,11 @@ describe("TuningHub opening a tool", () => {
     await waitFor(() => expect(scroll).toHaveBeenCalled());
     scroll.mockClear();
     fireEvent.click(screen.getByRole("tab", { name: /Mana Balance/ }));
-    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
-    expect(scroll).not.toHaveBeenCalled();
+    await waitFor(() => expect(scroll).toHaveBeenCalledWith(document.querySelector("[data-tuning-hub]"), "start"));
+    await waitFor(() => expect(document.querySelector("#tuning-tool-panel [aria-busy]")).not.toBeNull());
     await act(async () => { land(); });
-    await waitFor(() => expect(scroll).toHaveBeenCalledWith(document.querySelector("[data-tuning-hub]")));
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect(scroll).toHaveBeenCalledTimes(1);
     // Pressing the tool already open switches nothing and moves nothing.
     scroll.mockClear();
     fireEvent.click(screen.getByRole("tab", { name: /Mana Balance/ }));
@@ -619,11 +622,11 @@ describe("TuningHub opening a tool", () => {
     expect(scroll).not.toHaveBeenCalled();
     // A keyboard switch brings it up too.
     fireEvent.keyDown(screen.getByRole("tab", { name: /Mana Balance/ }), { key: "ArrowRight" });
-    await waitFor(() => expect(scroll).toHaveBeenCalledWith(document.querySelector("[data-tuning-hub]")));
+    await waitFor(() => expect(scroll).toHaveBeenCalledWith(document.querySelector("[data-tuning-hub]"), "start"));
     // Back to All tools, by key or by press, brings the hub up as well.
     scroll.mockClear();
     fireEvent.keyDown(screen.getByRole("tab", { name: /History/ }), { key: "ArrowRight" });
-    await waitFor(() => expect(scroll).toHaveBeenCalledWith(document.querySelector("[data-tuning-hub]")));
+    await waitFor(() => expect(scroll).toHaveBeenCalledWith(document.querySelector("[data-tuning-hub]"), "start"));
     fireEvent.click(tile("history"));
     await waitFor(() => expect(screen.getByRole("tab", { name: /History/ })).toHaveAttribute("aria-selected", "true"));
     // A key landing back on the open tool (End, History being the last tab) moves nothing.
@@ -635,38 +638,80 @@ describe("TuningHub opening a tool", () => {
     expect(scroll).not.toHaveBeenCalled();
   });
 
-  it("waits for History's first rows before it scrolls, so the page is tall enough to bring the hub up", async () => {
+  it("holds a screen of height from the press, so the hub reaches the top before History's first rows are read", async () => {
     const scroll = vi.mocked(reveal);
     scroll.mockClear();
     let land!: (page: { rows: never[]; nextCursor: null }) => void;
     readHistoryPage.mockReturnValue(new Promise((r) => { land = r; }));
     render(<TuningHub deckId="d" drawn tools={[suggested(), { tool: "history" }]} />);
     fireEvent.click(tile("history"));
-    // The heading is drawn and the rows are not: no scroll yet.
-    await waitFor(() => expect(document.getElementById("history-heading")).not.toBeNull());
-    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
-    expect(scroll).not.toHaveBeenCalled();
+    // In the press's own commit, before the browser can clamp the page to the tool's empty box.
+    const hub = document.querySelector("[data-tuning-hub]") as HTMLElement;
+    expect(hub.style.minHeight).toBe(`${window.innerHeight}px`);
+    await waitFor(() => expect(scroll).toHaveBeenCalledWith(hub, "start"));
+    // Focus still waits for the rows.
+    expect(document.activeElement?.id).not.toBe("history-heading");
     await act(async () => { land({ rows: [], nextCursor: null }); });
-    await waitFor(() => expect(scroll).toHaveBeenCalledWith(document.querySelector("[data-tuning-hub]")));
     await waitFor(() => expect(document.activeElement?.id).toBe("history-heading"));
   });
 
-  it("scrolls and focuses anyway once History's first read outlasts the wait", async () => {
+  it("focuses anyway once History's first read outlasts the wait", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
-      const scroll = vi.mocked(reveal);
-      scroll.mockClear();
       readHistoryPage.mockReturnValue(new Promise(() => {}));
       render(<TuningHub deckId="d" drawn tools={[suggested(), { tool: "history" }]} />);
       fireEvent.click(tile("history"));
       await waitFor(() => expect(document.getElementById("history-heading")).not.toBeNull());
       await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
-      expect(scroll).not.toHaveBeenCalled();
+      expect(document.activeElement?.id).not.toBe("history-heading");
       vi.setSystemTime(Date.now() + 11_000);
-      await waitFor(() => expect(scroll).toHaveBeenCalledWith(document.querySelector("[data-tuning-hub]")));
       await waitFor(() => expect(document.activeElement?.id).toBe("history-heading"));
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  // Hugh, 2026-12-23: Suggested changes appeared part way down the page, then slid up under the pinned tab bar.
+  it("jumps a hub scrolled above the deck's tab bar to just under the bar with the press, and leaves one below it", async () => {
+    const jump = vi.mocked(Element.prototype.scrollIntoView);
+    const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+    const box = vi.spyOn(Element.prototype, "getBoundingClientRect");
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(57);
+    const at = (hubTop: number) => box.mockImplementation(function (this: Element) {
+      return (this.hasAttribute(DECK_TABS_BAR_ATTR) ? { top: 0, bottom: 57, height: 57 } : { top: hubTop, bottom: hubTop, height: 0 }) as DOMRect;
+    });
+    try {
+      for (const [hubTop, jumps] of [[-300, 1], [200, 0]] as const) {
+        at(hubTop);
+        jump.mockClear();
+        const { unmount } = render(<><div {...{ [DECK_TABS_BAR_ATTR]: "" }} /><TuningHub deckId="d" drawn tools={[suggested(), cuts(6)]} /></>);
+        fireEvent.click(tile("cuts"));
+        const hub = document.querySelector("[data-tuning-hub]") as HTMLElement;
+        expect(jump.mock.contexts.filter((el) => el === hub)).toHaveLength(jumps);
+        await waitFor(() => expect(hub.style.scrollMarginTop).toBe("73px"));
+        unmount();
+      }
+      // A run History opens in place takes the list's place at the top; the way back to the list jumps nowhere.
+      at(-300);
+      const when = "2026-10-12T16:31:55.438Z";
+      readHistoryPage.mockResolvedValue({ rows: [{ id: "run:1", tool: "cuts", tier: "credit", outcome: "failed", at: when, summary: { kind: "none" } }], nextCursor: null });
+      readPast.mockResolvedValue({ kind: "suggested", at: when, outcome: "failed", readVersion: 3, moved: 2, lines: [] });
+      render(<><div {...{ [DECK_TABS_BAR_ATTR]: "" }} /><TuningHub deckId="d" drawn tools={[suggested(), cuts(6), { tool: "history" }]} /></>);
+      const hub = document.querySelector("[data-tuning-hub]") as HTMLElement;
+      const jumped = () => jump.mock.contexts.filter((el) => el === hub).length;
+      fireEvent.click(tile("history"));
+      await waitFor(() => expect(document.querySelector("[data-history-row]")).not.toBeNull());
+      jump.mockClear();
+      fireEvent.click(document.querySelector("[data-history-row]")!);
+      await waitFor(() => expect(document.querySelector("[data-past-run]")).not.toBeNull());
+      expect(jumped()).toBe(1);
+      fireEvent.click(document.querySelector("[data-history-back]")!);
+      await waitFor(() => expect(document.querySelector("[data-history-row]")).not.toBeNull());
+      expect(jumped()).toBe(1);
+    } finally {
+      rects.mockRestore();
+      box.mockRestore();
+      height.mockRestore();
     }
   });
 
@@ -680,7 +725,7 @@ describe("TuningHub opening a tool", () => {
     expect(scroll).not.toHaveBeenCalled();
     (container.firstChild as HTMLElement).hidden = false;
     rerender(<div><TuningHub deckId="d" drawn tools={[suggested(), cuts(6)]} request={{ tool: "cuts", nonce: 1 }} /></div>);
-    await waitFor(() => expect(scroll).toHaveBeenCalledWith(document.querySelector("[data-tuning-hub]")));
+    await waitFor(() => expect(scroll).toHaveBeenCalledWith(document.querySelector("[data-tuning-hub]"), "start"));
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: copy.tools.cuts.name }));
   });
 
