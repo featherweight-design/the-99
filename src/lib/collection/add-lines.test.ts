@@ -362,6 +362,25 @@ describe("token lines (task 8.12, 7a-2)", () => {
     expect(entry.printings).toHaveLength(2);
   });
 
+  it("adds a foil-only scanned printing in foil, and offers only the finishes the printing has", () => {
+    const foilOnly = { ...tok(), tokenPrintingId: "p3", tokenFinishes: ["foil"] };
+    const once = addTokenLine([], foilOnly).lines;
+    expect(once[0].finish).toBe("foil");
+    expect(lineFinishes(once[0])).toEqual(["foil"]);
+    const twice = addTokenLine(once, { ...foilOnly, id: "t2" });
+    expect(twice.merged?.quantity).toBe(2);
+    expect(tokenPayload(twice.lines)[0].printings).toEqual([{ tokenPrintingId: "p3", finish: "foil", quantity: 2 }]);
+    const plain = addTokenLine([], { ...tok(), tokenPrintingId: "p3", tokenFinishes: ["nonfoil"] }).lines;
+    expect(setFinish(plain, "t1", "foil").lines[0].finish).toBe("nonfoil");
+  });
+
+  it("sends one entry for two lines that became the same holding (an Undo)", () => {
+    const foil = setFinish(addTokenLine([], { ...tok(), tokenPrintingId: "p3" }).lines, "t1", "foil").lines[0];
+    expect(tokenPayload([foil, { ...foil, id: "t2" }])).toEqual([
+      { tokenOracleId: TOK, quantity: 2, printings: [{ tokenPrintingId: "p3", finish: "foil", quantity: 2 }] },
+    ]);
+  });
+
   it("puts a repeat tap on the token's nonfoil line, not its foil one, and folds a line turned back to nonfoil", () => {
     const foil = setFinish(addTokenLine([], tok()).lines, "t1", "foil").lines;
     const again = addTokenLine(foil, tok("t2"));

@@ -39,6 +39,8 @@ export type AddLineState = {
   tokenOwned?: number;
   /** The token printing a scan matched (its `token_printings` id): the copies are saved as that one. A search pick names none. */
   tokenPrintingId?: string;
+  /** The finishes that printing exists in; unset when it names none, or they are not known. */
+  tokenFinishes?: readonly Finish[];
 };
 
 /**
@@ -62,11 +64,11 @@ export const holdingKeyOf = (l: AddLineState): string | null =>
   l.printing === null ? (l.kind === "token" ? `token|${l.oracleId}|${l.tokenPrintingId ? `${l.tokenPrintingId}|` : ""}${l.finish}` : null) : `${l.oracleId}|${l.printing.setCode}|${l.printing.collectorNumber}|${l.finish}`;
 
 /**
- * The finishes a line can take: its printing's, or a token's nonfoil and foil when it names none (token foil Q2: foil
+ * The finishes a line can take: its printing's (a scanned token's too), or a token's nonfoil and foil when it names none (token foil Q2: foil
  * copies added without a printing are the token's unnamed foil, as Edit copies' "No printing recorded" line holds them).
  */
 export const lineFinishes = (l: AddLineState): readonly Finish[] =>
-  l.printing?.finishes ?? (isAddToken(l) ? TOKEN_FINISHES : []);
+  l.printing?.finishes ?? (isAddToken(l) ? l.tokenFinishes ?? TOKEN_FINISHES : []);
 const TOKEN_FINISHES: readonly Finish[] = ["nonfoil", "foil"];
 
 /**
@@ -76,7 +78,7 @@ const TOKEN_FINISHES: readonly Finish[] = ["nonfoil", "foil"];
 const isAddToken = (l: AddLineState) => l.kind === "token" && l.tokenOwned !== undefined;
 
 /**
- * The copies a token line may hold: the add's cap less its other finish lines, since `tokenPayload` sends the token's
+ * The copies a token line may hold: the add's cap less its other lines (another finish or printing), since `tokenPayload` sends the token's
  * lines as one entry and the server bounds that entry by the same cap.
  */
 function tokenCap(lines: readonly AddLineState[], l: AddLineState, cap: number): number {
@@ -113,21 +115,25 @@ function fold<L extends AddLineState>(lines: L[], id: string, cap = MAX_LINE_QUA
  * the sheet can pulse it; two printings of one token are two lines, as a card's are.
  */
 export function addTokenLine(
-  lines: AddLineState[], token: { id: string; tokenOracleId: string; name: string; imageUri: string | null; owned: number; tokenPrintingId?: string },
+  lines: AddLineState[], token: { id: string; tokenOracleId: string; name: string; imageUri: string | null; owned: number; tokenPrintingId?: string; tokenFinishes?: readonly string[] },
 ): { lines: AddLineState[]; merged: AddLineState | null } {
-  // A scan or a pick adds a nonfoil copy, so it joins the token's nonfoil line, never its foil one.
-  const twin = lines.find((l) => l.kind === "token" && l.oracleId === token.tokenOracleId && l.tokenPrintingId === token.tokenPrintingId && l.finish === "nonfoil");
+  // A scan or a pick adds a nonfoil copy, so it joins the token's nonfoil line, never its foil one. A scanned printing
+  // that exists only in foil is added in foil, as a card's is (`defaultFinish`).
+  const known = TOKEN_FINISHES.filter((f) => token.tokenFinishes?.includes(f));
+  const finish: Finish = known.length > 0 && !known.includes("nonfoil") ? "foil" : "nonfoil";
+  const twin = lines.find((l) => l.kind === "token" && l.oracleId === token.tokenOracleId && l.tokenPrintingId === token.tokenPrintingId && l.finish === finish);
   if (twin) {
     const merged = { ...twin, quantity: Math.min(tokenCap(lines, twin, MAX_LINE_QUANTITY), twin.quantity + 1) };
     return { lines: [merged, ...lines.filter((l) => l.id !== twin.id)], merged };
   }
-  // The token's foil lines already fill the add's cap: no room for a nonfoil copy, so its line is pulsed and nothing added.
+  // The token's other lines already fill the add's cap: no room for another copy, so its line is pulsed and nothing added.
   const full = lines.find((l) => isAddToken(l) && l.oracleId === token.tokenOracleId);
   if (full && tokenCap(lines, { ...full, id: token.id }, MAX_LINE_QUANTITY) < 1) return { lines, merged: full };
   const line: AddLineState = {
     id: token.id, oracleId: token.tokenOracleId, name: token.name, imageUri: token.imageUri, choices: [], printing: null,
-    finish: "nonfoil", quantity: 1, kind: "token", tokenOwned: token.owned,
+    finish, quantity: 1, kind: "token", tokenOwned: token.owned,
     ...(token.tokenPrintingId ? { tokenPrintingId: token.tokenPrintingId } : {}),
+    ...(known.length > 0 ? { tokenFinishes: known } : {}),
   };
   return { lines: [line, ...lines], merged: null };
 }
@@ -256,7 +262,11 @@ export function tokenPayload(lines: AddLineState[]) {
     const t: Entry = by.get(l.oracleId) ?? { tokenOracleId: l.oracleId, quantity: 0 };
     t.quantity += l.quantity;
     if (l.tokenPrintingId) {
-      (t.printings ??= []).push({ tokenPrintingId: l.tokenPrintingId, ...(l.finish === "foil" ? { finish: "foil" as const } : {}), quantity: l.quantity });
+      const foil = l.finish === "foil";
+      // Undo can put a removed line back beside one that has since become the same holding: one entry carries both.
+      const same = t.printings?.find((p) => p.tokenPrintingId === l.tokenPrintingId && (p.finish === "foil") === foil);
+      if (same) same.quantity += l.quantity;
+      else (t.printings ??= []).push({ tokenPrintingId: l.tokenPrintingId, ...(foil ? { finish: "foil" as const } : {}), quantity: l.quantity });
     } else if (l.finish === "foil") t.foil = (t.foil ?? 0) + l.quantity;
     by.set(l.oracleId, t);
   }

@@ -366,11 +366,12 @@ function AddMode({
   }
 
   /** A token onto the list: no printing step, one tap (a second tap adds one more). A scan names the printing it matched. */
-  function addToken(token: TokenSearchResult, tokenPrintingId?: string) {
+  function addToken(token: TokenSearchResult, scanned: Pick<ScanGuess, "tokenPrintingId" | "tokenFinishes"> = {}) {
     setFixing(null);
     setRemoved(null);
     const r = addTokenLine(linesRef.current, {
-      id: crypto.randomUUID(), tokenOracleId: token.tokenOracleId, name: token.name, imageUri: token.imageUri, owned: token.owned, tokenPrintingId,
+      id: crypto.randomUUID(), tokenOracleId: token.tokenOracleId, name: token.name, imageUri: token.imageUri, owned: token.owned,
+      tokenPrintingId: scanned.tokenPrintingId, tokenFinishes: scanned.tokenFinishes,
     });
     writeLines(r.lines);
     setQuery("");
@@ -452,7 +453,7 @@ function AddMode({
     // Token scan pick P2: a picked token goes on as the search's token does, one copy, at the printing the scan matched, no printing read (the card path
     // read a card's printings for it, found none and said it could not, on every token).
     if (guess.kind === "token") {
-      addToken({ tokenOracleId: guess.oracleId, name: guess.name, typeLine: guess.typeLine, imageUri: guess.imageUri, owned: guess.owned ?? 0 }, guess.tokenPrintingId);
+      addToken({ tokenOracleId: guess.oracleId, name: guess.name, typeLine: guess.typeLine, imageUri: guess.imageUri, owned: guess.owned ?? 0 }, guess);
       captureEngagement("card_scan_added", { mode });
       return true;
     }

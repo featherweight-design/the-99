@@ -107,9 +107,10 @@ export function AddLine(props: AddLineProps) {
   // to nonfoil, which a foil-only or etched-only printing does not have, so that chip is locked on.
   // Token foil Q2: a token's "No printing recorded" line lists nonfoil and foil (`syntheticPrinting`), so its Foil chip is on
   // offer. A token sheet holds no other printing the catalog does not list (`tokenSheetShapes` drops such holdings).
-  // An Add cards token line names no printing: its foil copies are the token's unnamed foil (`lineFinishes`).
+  // An Add cards token line draws no printing: a scanned one takes its matched printing's finishes, a search pick's foil
+  // copies are the token's unnamed foil (`lineFinishes`).
   const specials = SPECIAL_FINISHES.filter((f) => lineFinishes(line).includes(f));
-  const hasNonfoil = p?.finishes.includes("nonfoil") ?? true;
+  const hasNonfoil = p === null && !isToken ? true : lineFinishes(line).includes("nonfoil");
 
   // A pending line (Auto's scan, its printings still being read) is drawn as a collapsed row with no printing yet: it
   // asks nothing, and gets its printing or leaves the list on its own.

@@ -18,7 +18,8 @@ const row = (oracleId: string, distance: number, scryfallId = `${oracleId.slice(
 
 describe("poolGuesses kind", () => {
   it("says a token row's guess is a token and a card row's a card", () => {
-    const r = poolGuesses([{ ...row(A, 0.1), isToken: true }, row(B, 0.3)]);
+    const r = poolGuesses([{ ...row(A, 0.1), isToken: true, tokenFinishes: ["foil"] }, row(B, 0.3)]);
+    expect(r.guesses.map((g) => g.finishes)).toEqual([["foil"], undefined]);
     expect(r.guesses.map((g) => [g.oracleId, g.kind])).toEqual([[A, "token"], [B, "card"]]);
   });
 });

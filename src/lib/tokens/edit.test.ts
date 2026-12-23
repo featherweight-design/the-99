@@ -96,6 +96,16 @@ describe("applyTokenLines", () => {
     ]);
   });
 
+  it("a scanned add on an unmarked token keeps the zeros on its other printings, so the scanned one is drawn", async () => {
+    const r = runner({ totals: { [T1]: 0 }, zeros: [{ tokenOracleId: T1, tokenPrintingId: P2 }], hand: { [`${T1}|`]: 0, [`${T1}|${P2}`]: 0 } });
+    const out = await applyTokenLines(r as never, U, "add", [{ tokenOracleId: T1, quantity: 1, printings: [{ tokenPrintingId: P1, quantity: 1 }] }]);
+    expect(out.rows).toEqual([
+      { tokenOracleId: T1, tokenPrintingId: null, before: 0, after: 1 },
+      { tokenOracleId: T1, tokenPrintingId: P1, before: null, after: 1 },
+    ]);
+    expect(sqlOf(r)).not.toContain("delete from");
+  });
+
   it("an unmark zeroes the total and every printing held from any layer, and records the read marker", async () => {
     const r = runner({ totals: { [T1]: 2 }, printings: [{ tokenOracleId: T1, tokenPrintingId: P1, quantity: 2 }] });
     const out = await applyTokenLines(r as never, U, "edit", [{ tokenOracleId: T1, quantity: 0, expected: 2 }]);

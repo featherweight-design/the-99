@@ -17,13 +17,18 @@ const SOL = { oracleId: "11111111-1111-4111-8111-111111111111", name: "Sol Ring"
 
 // Sol Ring as the scanner reads a Secret Lair copy: the server scored that printing best (its own scan index row).
 const SOL_MATCHED = { ...SOL, printings: [{ scryfallId: "s2", score: 0.95 }, { scryfallId: "s1", score: 0.6 }] };
+const TREASURE = {
+  oracleId: "22222222-2222-4222-8222-222222222222", name: "Treasure", typeLine: "Token Artifact", imageUri: null,
+  kind: "token" as const, owned: 0, tokenPrintingId: "33333333-3333-4333-8333-333333333333", tokenFinishes: ["nonfoil", "foil"],
+};
+const added = vi.fn();
 const choices = vi.fn();
 const search = vi.fn(async (_q: string) => [] as unknown[]);
 vi.mock("../../app/collection/edit-actions", () => ({
   searchCollectionCards: (q: string) => search(q),
   searchCollectionTokenNames: async () => [],
   loadPrintingChoices: (...a: unknown[]) => choices(...a),
-  addToCollection: vi.fn(),
+  addToCollection: (...a: unknown[]) => added(...a),
 }));
 vi.mock("../../app/decks/assignment-actions", () => ({ assignCopy: vi.fn() }));
 vi.mock("../shell/pending-push", () => ({ usePendingPush: () => ({ go: vi.fn() }) }));
@@ -40,6 +45,7 @@ vi.mock("./scan/card-scanner", () => ({
       <button type="button" onClick={() => void onAdd(SOL, "fast").then((o) => outcomes.push(o))}>fast add</button>
       <button type="button" onClick={() => onAdd(SOL, "normal")}>normal add</button>
       <button type="button" onClick={() => void onAdd(SOL_MATCHED, "fast").then((o) => outcomes.push(o))}>fast add matched</button>
+      <button type="button" onClick={() => void onAdd(TREASURE, "fast")}>add token</button>
       <button type="button" onClick={onClose}>close scanner</button>
     </div>
     );
@@ -113,6 +119,19 @@ describe("AddCardsSheet: the Scan press (card-scan PR 3)", () => {
     expect(screen.queryByText(copy.needsPrinting("Sol Ring"))).toBeNull();
     expect(screen.getByText("C21 · #263")).toBeTruthy();
     expect(screen.queryByText("SLD · #1512")).toBeNull();
+  });
+
+  it("saves a scanned token at the printing the scan matched", async () => {
+    added.mockReset().mockResolvedValue({ applied: { id: "e1" } });
+    render(<AddCardsSheet mode="add" onClose={vi.fn()} totalCards={10} scan />);
+    fireEvent.click(screen.getByRole("button", { name: scan.press }));
+    fireEvent.click(screen.getByRole("button", { name: "add token" }));
+    fireEvent.click(screen.getByRole("button", { name: "close scanner" }));
+    fireEvent.click(await screen.findByRole("button", { name: copy.save(0, 1) }));
+    await waitFor(() => expect(added).toHaveBeenCalledTimes(1));
+    expect(added.mock.calls[0].slice(1)).toEqual([[], [
+      { tokenOracleId: TREASURE.oracleId, quantity: 1, printings: [{ tokenPrintingId: TREASURE.tokenPrintingId, quantity: 1 }] },
+    ]]);
   });
 
   // Auto skips the printing step, not the scan's match: a recognized Secret Lair copy lands as that printing, never

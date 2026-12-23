@@ -17,6 +17,8 @@ export type ScanGuess = {
   kind?: "token"; owned?: number;
   /** A token's printing the scan matched, the one its picture shows: the copy goes on the list as that one. */
   tokenPrintingId?: string;
+  /** The finishes that printing exists in (unset: not known). */
+  tokenFinishes?: readonly string[];
 };
 
 /** The result panel. A name never shows before three answers agree (`unsure`), and a sure answer the list already

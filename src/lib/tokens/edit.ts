@@ -50,6 +50,8 @@ export type TokenStale = { tokenOracleId: string; current: number };
  * - A total of 0 is an unmark: it zeroes every printing of the token the player effectively holds, from any layer, and a
  *   token an ownership row held with no read marker writes the marker too, so it reads "not owned", not "unknown".
  * - A raise from 0 is a re-mark: the token's hand printing zeros go, so it reads owned with the normal printing choice.
+ *   An add that names printings (a scan) keeps them: the player said which copies these are, and an old upload's printings
+ *   coming back beside them would outnumber the total and be drawn instead.
  */
 export async function applyTokenLines(
   runner: Exec,
@@ -83,7 +85,7 @@ export async function applyTokenLines(
     if (next !== now) {
       sets.push({ tokenOracleId: l.tokenOracleId, tokenPrintingId: null, quantity: next });
       if (next === 0) unmarked.push(l.tokenOracleId);
-      else if (now === 0) raised.push(l.tokenOracleId);
+      else if (now === 0 && !(mode === "add" && l.printings?.length)) raised.push(l.tokenOracleId);
     }
     for (const p of l.printings ?? []) {
       const have = heldNow.get(`${p.tokenPrintingId}|${p.finish ?? "nonfoil"}`) ?? 0;
