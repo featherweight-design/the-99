@@ -213,6 +213,9 @@ export function TableLive({
       inFlight = true;
       const swapsAtStart = swaps.current;
       try {
+        // A device waking checks while its session cookie is stale, which this route answers as a 404: a table gone.
+        await sessionTokenRenewed();
+        if (stopped) return;
         const res = await fetch(`/api/rule-zero/tables/${tableId}`, { cache: "no-store" });
         if (stopped) return;
         if (res.status === 404) {

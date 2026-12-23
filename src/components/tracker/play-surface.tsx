@@ -37,6 +37,7 @@ import { WhatsWhat } from "./whats-what";
 import { Spine } from "./spine";
 import { useGame } from "./use-game";
 import { useWakeLock } from "./use-wake-lock";
+import { sessionTokenRenewed } from "../../lib/session-token";
 
 const copy = trackerCopy;
 
@@ -309,7 +310,8 @@ export function PlaySurface({
   const sealedRoster = snapshot?.roster ?? roster;
   function readLogged(seq: number) {
     if (serverTable === null) return;
-    gameLoggedAction(serverTable, sealedRoster).then(
+    // A device waking shows the page while its session cookie is stale, so the read waits for the renewal.
+    sessionTokenRenewed().then(() => gameLoggedAction(serverTable, sealedRoster)).then(
       (l) => (saveSeq.current === seq ? setLogged(l) : undefined),
       () => undefined,
     );

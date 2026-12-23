@@ -138,6 +138,8 @@ describe("TableLive", () => {
     const cached = swapped(base, AT);
     fetchMock.mockResolvedValueOnce(open(swapped(base, later(60_000))));
     render(<TableLive initial={cached} now={later(120_000)} />);
+    // The write starts a few microtasks after it is decided, so its absence is judged once those have run.
+    await act(async () => {});
     expect(m.seen).not.toHaveBeenCalled();
     await settle();
     expect(screen.queryAllByTestId("changed")).toHaveLength(0);
