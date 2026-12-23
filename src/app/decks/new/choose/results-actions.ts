@@ -3,6 +3,7 @@
 import { requireUserId } from "../../../../lib/auth";
 import { requestFlags } from "../../../../lib/flags/request";
 import { readerStoreForAction } from "../../../../lib/stores/action-store";
+import { MAX_FIGURE_ROWS, MAX_QUERY } from "../../../../lib/intake/figure-request";
 import { answersOf, parseLiveParams } from "../../../../lib/intake/params";
 import { loadResultsPage, type ResultsPage } from "../../../../lib/intake/rows";
 import { loadTheRead } from "../../../../lib/intake/run-store";
@@ -20,12 +21,6 @@ import { isUuid } from "../../../../lib/uuid";
 
 /** Past any list the search can return (about 3,300 commanders); a larger offset is refused. */
 const MAX_OFFSET = 5000;
-/**
- * Longer than any URL the form writes. The words are 800 characters, and one in another script
- * encodes to up to 12 (4 UTF-8 bytes, each `%XX`); `n` can repeat most of them; the controls add a
- * few hundred more. 32,000 clears that with room, and still refuses a payload no page produced.
- */
-const MAX_QUERY = 32_000;
 
 function checkQuery(queryString: unknown): string {
   if (typeof queryString !== "string" || queryString.length > MAX_QUERY) throw new Error("bad query");
@@ -45,14 +40,11 @@ export async function moreRows(queryString: string, offset: number): Promise<Res
   return loadResultsPage(userId, await readerStoreForAction(userId), answersOf(p), offset, read?.kind === "done" ? read.result : null);
 }
 
-/** At most one slice of rows is counted per call. */
-const MAX_ROWS = 12;
-
 /**
  * The ownership figures for the rows on screen, one slice per call: the deck each commander would
- * be built into, filled. ONE action for the slice, since Next runs a page's Server Actions one at a
- * time, so twelve calls would fill the rows one after another and hold *Show 12 more* behind
- * them. A row whose fill fails comes back null, and the others still arrive.
+ * be built into, filled. The page asks through `POST /api/choose-figures`, never as an action: a page's
+ * actions run one at a time, and a slice held card details and *Show 12 more* behind it. Still exported as an action for a
+ * tab opened before that. A row whose fill fails comes back null, and the others still arrive.
  *
  * What the server bounds is the CALL, not the screen: at most twelve ids, each one a commander the
  * search could list for some answers (`isCandidate`), so a call costs what a real slice costs. It
@@ -63,7 +55,7 @@ const MAX_ROWS = 12;
 export async function trialFillRows(commanderOracleIds: string[], queryString: string): Promise<Record<string, TrialFigures | null>> {
   const userId = await requireUserId();
   const env = await requestFlags(userId);
-  if (!Array.isArray(commanderOracleIds) || commanderOracleIds.length > MAX_ROWS || !commanderOracleIds.every((id) => typeof id === "string" && isUuid(id))) {
+  if (!Array.isArray(commanderOracleIds) || commanderOracleIds.length > MAX_FIGURE_ROWS || !commanderOracleIds.every((id) => typeof id === "string" && isUuid(id))) {
     throw new Error("bad commanders");
   }
   const ids = [...new Set(commanderOracleIds)];
