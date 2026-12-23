@@ -24,10 +24,11 @@
 // `PAGE_HEDGE_MS`): its second read goes through the same GET route, never the action, so the
 // race it runs leaves no action pending either.
 
+import { afterDialogsReleased } from "../../lib/a11y/dialog";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { landOnDeckTokens } from "../decks/deck-tokens-landing";
 import {
-  lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore,
+  useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore,
   type ReactNode,
 } from "react";
 import type { BrowseCard, CardArt, PreferredPrinting } from "../../lib/collection/browse";
@@ -154,11 +155,10 @@ export function cardModalViewsReady() {
   return { modal: CardModal.isLoaded(), fitsView: FitsView.isLoaded(), fitsPicker: FitsPicker.isLoaded() };
 }
 
-// Edit copies (collection edit R2 §C) is loaded when first pressed: every surface in the shell can open
-// the sheet now (add a card from anywhere D), but few cards opened ever press it.
-const EditCopiesHost = lazy(() =>
-  import("../collection/edit-copies-host").then((m) => ({ default: m.EditCopiesHost })),
-);
+// Edit copies (collection edit R2 §C) is loaded once a card that offers it is up, not with the page: the sheet then
+// slides over the card at the press, with no wait for its code in between.
+// `onDemand`, not `lazy`: a suspended `lazy` keeps its empty fallback up for React's 300ms throttle even with the code in.
+const EditCopiesHost = onDemand(() => import("../collection/edit-copies-host").then((m) => m.EditCopiesHost));
 
 /**
  * How many times a read that raced a write is retaken before it is called a failure.
@@ -372,7 +372,7 @@ export function CardDetailProvider({
   /**
    * The READER closed the card: the ✕ or the pill, Escape, hardware Back, the backdrop or the swipe (`dismiss`),
    * after the close and never for a step back along the partner trail. Every other close is not one: Find a deck,
-   * Edit copies, a token jump or a navigation call `close`. Card search reopens itself from it (plan
+   * removing the last copy in Edit copies, a token jump or a navigation call `close`. Card search reopens itself from it (plan
    * `2026-10-16-card-search.md`, resolution 2).
    */
   onDismiss?: () => void;
@@ -1287,42 +1287,65 @@ export function CardDetailProvider({
     [load],
   );
 
-  // Edit copies: the card whose sheet is up (or whose toast is), with the list it was paged from so
-  // the reopened details keep their Prev/Next. Cleared by the host when it has nothing left to show.
-  const [editing, setEditing] = useState<{ card: EditCardRef; siblings: SiblingCard[]; n: number } | null>(null);
+  // Edit copies: the card whose sheet is up (or whose save is still out). The sheet slides over the card's details,
+  // which stay up under it, covered (Hugh, 2026-12-23: "slide the Edit copies shelf over card details"), so neither
+  // way across shows the page behind. Cleared by the host when it has nothing left to show.
+  const [editing, setEditing] = useState<{ card: EditCardRef; opener: HTMLElement | null; n: number } | null>(null);
+  // Whether the sheet itself is up: the card is covered only from the frame the sheet is drawn, never while its code loads.
+  const [editCovers, setEditCovers] = useState(false);
   const editCount = useRef(0);
   const startEdit = useCallback(
     (c: BrowseCard, printingId?: string) => {
-      setEditing({ card: { oracleId: c.oracleId, name: c.name, imageUri: c.imageUri, ...(printingId ? { printingId } : {}), ...(c.kind ? { kind: c.kind } : {}) }, siblings, n: ++editCount.current });
-      close();
+      setEditing({
+        card: { oracleId: c.oracleId, name: c.name, imageUri: c.imageUri, ...(printingId ? { printingId } : {}), ...(c.kind ? { kind: c.kind } : {}) },
+        opener: document.activeElement instanceof HTMLElement ? document.activeElement : null,
+        n: ++editCount.current,
+      });
     },
-    [siblings, close],
+    [],
   );
+  useEffect(() => {
+    if (card === null || !editOn) return;
+    void EditCopiesHost.fetch();
+  }, [card, editOn]);
   const editedId = editing?.card.oracleId ?? null;
-  const editedSiblings = editing?.siblings;
   const prepared = useRef(false);
-  const reopenEdited = useCallback((ownedDelta?: number, finishes?: FinishSplit) => {
+  // The sheet has saved and gone: the card under it is drawn as the save left it.
+  const redrawEdited = useCallback((ownedDelta?: number, finishes?: FinishSplit) => {
     if (editedId === null) return;
     if (ownedDelta !== undefined) {
-      // An optimistic save: the card goes back up at once from the cache, its owned count moved by what was saved. The read that
-      // follows (`refreshEdited`, when the write has landed) replaces it with the truth, which is also the roll back.
-      const hit = cache.current.get(editedId);
-      // Token foil: the saved finish split rides along, so the glint and film are right at the reopen too (`reopenedCard`).
-      if (hit) cache.current.set(editedId, reopenedCard(hit, ownedDelta, finishes));
-      open(editedId, editedSiblings, undefined, { opener: null });
+      // An optimistic save: the card's owned count moves at once by what was saved. The read that follows (`refreshEdited`, when
+      // the write has landed) replaces it with the truth, which is also the roll back. No read here: it would race the write.
+      const hit = cache.current.get(editedId) ?? live.current.card;
+      if (hit?.oracleId !== editedId) return;
+      // Token foil: the saved finish split rides along, so the glint and film are right at once too (`reopenedCard`).
+      const next = reopenedCard(hit, ownedDelta, finishes);
+      cache.current.set(editedId, next);
+      show(next);
       return;
     }
-    // Dropped without a re-read: the card is read again by the open below, after the write. Not when `prepareEdited` already did
+    // Dropped without a re-read: the card is read again by the load below, after the write. Not when `prepareEdited` already did
     // both, which would drop the entry it just filed.
     if (!prepared.current) evict(editedId, { reread: false });
     prepared.current = false;
-    // `opener: null`: the control that held focus now is inside the edit sheet this reopens from, which is gone by the close.
-    open(editedId, editedSiblings, undefined, { opener: null });
-  }, [editedId, editedSiblings, evict, open]);
+    void load(editedId);
+  }, [editedId, evict, load, show]);
   const refreshEdited = useCallback(() => {
     if (editedId !== null) evict(editedId);
   }, [editedId, evict]);
-  const doneEditing = useCallback(() => setEditing(null), []);
+  // By number: a save still out when Edit copies is pressed again must not take the new sheet down as it settles.
+  const doneEditing = useCallback((n: number) => setEditing((now) => (now?.n === n ? null : now)), []);
+  // The card goes once the sheet's own history entry is off: two dialogs leaving in one commit would strand the lower
+  // one's entry, and the next Back would do nothing. From an effect, so the sheet's release is queued first.
+  const [editGone, setEditGone] = useState(false);
+  const closeEdited = useCallback(() => setEditGone(true), []);
+  useEffect(() => {
+    if (!editGone) return;
+    return afterDialogsReleased(() => {
+      setEditGone(false);
+      close();
+    });
+  }, [editGone, close]);
 
   // The combo sheet's way back is its close: the sheet unmounts and its registration puts the card back.
   const closeComboSheet = useCallback(() => setComboSheet(null), []);
@@ -1438,9 +1461,9 @@ export function CardDetailProvider({
     [prefetchCard, comboScope, comboCommanders, file],
   );
 
-  // The card read for the reopen, taken while the edit sheet is still up on `Saving…`: the host awaits this before it closes the
-  // sheet, so the details come back from the cache in the same pass instead of after a pause with nothing on screen. Best effort:
-  // a prefetch yields to a read already running and a failed one files nothing, which leaves `reopenEdited` to read it as before.
+  // The card read again while the edit sheet is still up on `Saving…`: the host awaits this before it closes the sheet, so the
+  // details under it are drawn from the cache in the same pass instead of changing after a pause. Best effort: a prefetch
+  // yields to a read already running and a failed one files nothing, which leaves `redrawEdited` to read it as before.
   const prepareEdited = useCallback(async () => {
     if (editedId === null) return;
     // Dropped without a re-read: the card is read again below, after the write.
@@ -1748,6 +1771,7 @@ export function CardDetailProvider({
           onClose={dismiss}
           returnFocusRef={returnFocusRef}
           stacked={sheetsBelow > 0 || partnerOf !== null}
+          covered={editing !== null && editCovers}
           rise={arrival.rise}
           dropping={leaving}
           // Only a card the sheet has a footer FOR swaps its Mana Pool link out: the original, or any
@@ -1894,9 +1918,17 @@ export function CardDetailProvider({
         />
       ) : null}
       {editing ? (
-        <Suspense fallback={null}>
-          <EditCopiesHost key={editing.n} card={editing.card} onPrepare={prepareEdited} onReopen={reopenEdited} onRefresh={refreshEdited} onDone={doneEditing} />
-        </Suspense>
+        <EditCopiesHost
+          key={editing.n}
+          card={editing.card}
+          opener={editing.opener}
+          onCover={setEditCovers}
+          onPrepare={prepareEdited}
+          onRedraw={redrawEdited}
+          onRefresh={refreshEdited}
+          onGone={closeEdited}
+          onDone={() => doneEditing(editing.n)}
+        />
       ) : null}
      </ChangeDoorContext.Provider>
     </CardDetailContext.Provider>

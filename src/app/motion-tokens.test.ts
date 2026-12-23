@@ -53,6 +53,7 @@ describe("E6: the ratified motion, retimed onto the tokens", () => {
     // Arrivals wait a beat.
     [".anim-sheet-in", `filter-sheet-in ${DURATION} ${EASE} ${DELAY} both`],
     [".anim-sheet-in-phone", `filter-sheet-in ${DURATION} ${EASE} ${DELAY} backwards`],
+    [".anim-side-sheet-in", `side-sheet-in ${DURATION} ${EASE} ${DELAY} backwards`],
     // The kept curves, on token lengths: the stacked card and the phone card keep the sheet's snap curve.
     [".anim-stack-rise", `stack-rise ${DURATION} ${OUT} ${DELAY} both`],
     // `backwards`: a held end state would own the `scale` and `opacity` the next swipe writes.
@@ -89,7 +90,7 @@ describe("E6: the ratified motion, retimed onto the tokens", () => {
 
   it("leaves no motion class on a literal length or curve, in any rule outside the reduced-motion block", () => {
     const retimed = [".anim-menu-in", ".anim-tip-in", ".anim-zoom-in", ".anim-sheet-up", ".anim-rail-tag", ".anim-overlay-in", ".anim-overlay-out",
-      ".anim-sheet-in", ".anim-sheet-in-phone", ".anim-backdrop-in", ".anim-stack-rise", ".anim-phone-card-enter", ".anim-phone-peek-enter", ".anim-carousel-prev", ".anim-carousel-next",
+      ".anim-sheet-in", ".anim-sheet-in-phone", ".anim-side-sheet-in", ".anim-backdrop-in", ".anim-stack-rise", ".anim-phone-card-enter", ".anim-phone-peek-enter", ".anim-carousel-prev", ".anim-carousel-next",
       ".anim-card-turn", ".sheet-snap", ".band-dim", ".anim-quickadd-in"];
     for (const selector of retimed) {
       const re = new RegExp(`^\\s*${selector.replace(/[.[\]]/g, "\\$&")}\\s*\\{([^}]*)\\}`, "gm");
