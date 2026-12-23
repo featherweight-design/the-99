@@ -1,0 +1,49 @@
+diff --git a/src/components/decks/suggested-changes-pick-line.tsx b/src/components/decks/suggested-changes-pick-line.tsx
+index b71dd3d9..c8b6e347 100644
+--- a/src/components/decks/suggested-changes-pick-line.tsx
++++ b/src/components/decks/suggested-changes-pick-line.tsx
+@@ -188,7 +188,7 @@ export function SuggestedChangesPickLine({
+       {shift && item.bracketAfter ? (
+         <div data-testid="bracket-flag" className="flex flex-wrap items-center gap-[8px]">
+           <span className="text-[12.5px]" style={{ color: "var(--fg-body)" }}>
+-            {shift === "raises" ? cardCopy.bracketRaises : shift === "lowers" ? cardCopy.bracketLowers : cardCopy.bracketChanges}
++            {aim?.choice === "keep" ? (shift === "raises" ? "On its own, it raises the deck’s bracket to" : shift === "lowers" ? "On its own, it lowers the deck’s bracket to" : cardCopy.bracketChanges) : shift === "raises" ? cardCopy.bracketRaises : shift === "lowers" ? cardCopy.bracketLowers : cardCopy.bracketChanges}
+           </span>
+           <BracketChip permits={item.bracketAfter as Bracket[]} />
+           {asked ? (
+diff --git a/src/components/decks/suggested-changes-run.tsx b/src/components/decks/suggested-changes-run.tsx
+index aff288f8..178da4be 100644
+--- a/src/components/decks/suggested-changes-run.tsx
++++ b/src/components/decks/suggested-changes-run.tsx
+@@ -258,6 +258,7 @@ export function SuggestedChangesRun({
+     }, SET_BRACKET_DEBOUNCE_MS);
+     return () => { live = false; clearTimeout(timer); };
+   }, [setKey, waiting, runId, actions.setBracket, setRead?.key]);
++  const moved = (window as any).FIX.moved as { kept: number; to: number; side: "add" | "cut"; name: string; holds?: string } | undefined;
+   const outcome = bracketOutcome(
+     permits, ask?.bracket ?? null, [...pickedAdds, ...pickedCuts], setRead && setRead.key === setKey ? setRead.permits : null, declared,
+   );
+@@ -541,7 +542,13 @@ export function SuggestedChangesRun({
+         <Emph text={bracketText(reached)!} part={`${reached.to} · ${BRACKET_NAMES[reached.to as Bracket]}`} color={`var(--bracket-${reached.to})`} />
+       </>
+     ) : <CopyLines lines={[sc.bar.stays, bracketText(outcome)]} sep=" · " />;
+-    if (outcome?.kind === "missed") {
++    if (moved) {
++      const at = `${moved.to} · ${BRACKET_NAMES[moved.to as Bracket]}`;
++      const kept = `${moved.kept} · ${BRACKET_NAMES[moved.kept as Bracket]}`;
++      meta = <><span>{sc.bar.stays}</span>{" · "}<Emph text={`bracket ${moved.kept} → ${at}`} part={at} color={`var(--bracket-${moved.to})`} /></>;
++      sentence = `You asked to keep ${kept}. ${moved.side === "cut" ? "Cutting" : "Adding"} ${moved.name} takes the deck to ${moved.to}. ${moved.holds ? `Take ${moved.holds} as one of your additions to stay at ${moved.kept}` : moved.side === "cut" ? `Leave ${moved.name} in to stay at ${moved.kept}` : `Leave ${moved.name} out to stay at ${moved.kept}`}, or apply these and move to ${moved.to}.`;
++      warn = true;
++    } else if (outcome?.kind === "missed") {
+       const name = BRACKET_NAMES[outcome.aim.target as Bracket];
+       sentence = outcome.aim.choice === "up"
+         ? sc.bar.bracketMissed(outcome.aim.target, name, outcome.from)
+@@ -582,7 +589,7 @@ export function SuggestedChangesRun({
+     : past?.stale && lead.includes(" · ")
+       ? [lead.slice(0, lead.indexOf(" · ")), lead.slice(lead.indexOf(" · "))] as const : leadSentence(lead, ". ");
+   const leadParts = demo && leadFull ? ([leadFull[0], ""] as const) : leadFull;
+-  const confirmBracket = bracketText(outcome);
++  const confirmBracket = moved ? `bracket ${moved.kept} → ${moved.to} · ${BRACKET_NAMES[moved.to as Bracket]}, not the ${moved.kept} you asked to keep` : bracketText(outcome);
+ 
+   return (
+     <div data-sc-run={waiting ? "wait" : "results"} data-sc-past={past ? (past.stale ? "stale" : "live") : undefined}
