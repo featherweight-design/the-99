@@ -36,7 +36,7 @@ const pack: EvidencePack = {
 };
 
 /** v10's message as v2 spells it (prompt v18): the one line of the evidence the two word differently. */
-const american = (user: string) => user.replace("Colour identity", "Color identity").replace("colourless", "colorless");
+const american = (user: string) => user.replace("Colour identity: ", "Color identity: ").replace("colourless", "colorless");
 
 describe("buildPrompt", () => {
   it("hands the model every rule, verbatim", () => {
