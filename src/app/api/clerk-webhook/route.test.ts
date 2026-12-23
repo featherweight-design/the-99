@@ -13,6 +13,8 @@ const captureSession = vi.hoisted(() => vi.fn());
 const trackFunnel = vi.hoisted(() => vi.fn());
 const warn = vi.hoisted(() => vi.fn());
 const syncMailboxes = vi.hoisted(() => vi.fn());
+const source = vi.hoisted(() => vi.fn());
+vi.mock("../../../lib/source-links/store", () => ({ recordAccountSource: source }));
 vi.mock("@clerk/nextjs/webhooks", () => ({ verifyWebhook: verify }));
 vi.mock("../../../lib/payments/welcome", () => ({ grantWelcome: grant }));
 vi.mock("../../../lib/sentry/capture", () => ({ captureServerError: vi.fn(), captureServerWarning: warn }));
@@ -51,6 +53,7 @@ beforeEach(() => {
   purge.mockResolvedValue(report);
   record.mockReset().mockResolvedValue(undefined);
   spend.mockReset().mockResolvedValue({ spent: true });
+  source.mockReset().mockResolvedValue(undefined);
   flyer.mockReset().mockResolvedValue({ spent: true });
   grant.mockReset().mockResolvedValue({ granted: true, expiresAt: new Date(0) });
   switchEnv.mockReset().mockResolvedValue({ WELCOME_CREDITS_ENABLED: "true" });
@@ -223,6 +226,14 @@ describe("POST /api/clerk-webhook", () => {
     const RES = "0b3f2c9e-6a41-4d8e-9c53-1f0a7e2d4b68";
     const created = (public_metadata: unknown, extra: object = {}) =>
       ({ type: "user.created", data: { id: "user_new", first_name: "Ana", public_metadata, ...extra } });
+
+    it("counts every new account for the source links from its own creation time, and a failure there costs nothing else", async () => {
+      source.mockRejectedValue(new Error("down"));
+      verify.mockResolvedValue(created({}, { created_at: 1_760_000_000_000 }));
+      expect((await POST(req())).status).toBe(200);
+      expect(source).toHaveBeenCalledWith("user_new", new Date(1_760_000_000_000));
+      expect(grant).toHaveBeenCalled();
+    });
 
     it("gives every new account its welcome lot, from the account's own creation time and its resolved switches", async () => {
       verify.mockResolvedValue(created({}, { created_at: 1_760_000_000_000 }));

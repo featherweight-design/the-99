@@ -185,6 +185,21 @@ describe("the admin previews", () => {
   });
 });
 
+describe("the source links", () => {
+  it("lets a visitor with no session open one and be counted", async () => {
+    for (const path of ["/from/reddit", "/api/source-link", "/api/source-link/"]) {
+      protect.mockClear();
+      await proxy(auth, request(path));
+      expect(protect).not.toHaveBeenCalled();
+    }
+    for (const path of ["/from", "/api/source-links"]) {
+      protect.mockClear();
+      await proxy(auth, request(path));
+      expect(protect).toHaveBeenCalled();
+    }
+  });
+});
+
 describe("the legal pages", () => {
   // /privacy and /terms are read before an account exists (launch epic B1): public at their exact path, either slash form.
   it("makes /privacy, /terms and /ai public at their exact path, and nothing that only starts with them", async () => {

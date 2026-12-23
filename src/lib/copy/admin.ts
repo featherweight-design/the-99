@@ -952,6 +952,30 @@ export const adminMaskCopy = {
   },
 } as const;
 
+/** People › Invites › Links (open sign-up, board Links). */
+export const sourceLinksCopy = {
+  section: "Links",
+  meta: (n: number) => `${n} ${n === 1 ? "link" : "links"} · each remembers where a sign-up came from`,
+  metaNone: "none yet",
+  newLink: "New link",
+  empty: "No links yet: make one for each place you post, then see which ones bring people in.",
+  cols: { name: "Name", link: "Link", visits: "Visits", signups: "Sign-ups", deck: "Made a deck", back: "Came back" },
+  copy: "Copy",
+  copied: "Copied",
+  copyFailed: "Couldn’t copy",
+  copyAria: (name: string) => `Copy the link for ${name}`,
+  nameLabel: "Name",
+  nameHelp: "Only you read it.",
+  slugLabel: "Link",
+  slugHelp: "Anyone can see this part. It can’t change once it’s made.",
+  taken: "That link is already in use. Pick another ending.",
+  make: "Make link",
+  making: "Making…",
+  cancel: "Cancel",
+  /** The rows under the links: everyone whose sign-up no link brought. */
+  others: { friends: "Friend links and invitations", stores: "Store codes", none: "No link" },
+} as const;
+
 /**
  * The Flyer codes section on the Invites tab and the tree's flyer node (flyer trial R1b, boards Admin-Desktop and
  * Admin-Phone). Frozen to the handoff's `flyer-trial · copy strings.ts`; admin-only, so out of /copy-review's scope.

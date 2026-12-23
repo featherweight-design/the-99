@@ -1,7 +1,7 @@
 // The shell: what it mounts around every page (the locked tab bar's height, the Friends badge, the menus' doors).
 // The one-time About sheet it once mounted retired with About visual PR 6b.
 
-import { act, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { landingCopy } from "../../lib/copy/landing";
 import { fanContentNotice, passageTwoFor } from "../../lib/copy/fan-content-notice";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -58,6 +58,7 @@ vi.mock("../collection/revert-confirm", () => ({ RevertConfirm: () => null }));
 vi.mock("next/server", async (importOriginal) => ({ ...(await importOriginal<typeof import("next/server")>()), after: feed.after }));
 
 vi.mock("./ghost-session", () => ({ GhostSession: () => null }));
+vi.mock("./source-link-mark", () => ({ SourceLinkMark: ({ signedIn }: { signedIn: boolean }) => <i data-testid="source-link-mark" data-in={String(signedIn)} /> }));
 const Shell = (await import("./shell")).default;
 const { DEFAULT_THEME } = await import("../../lib/theme/themes");
 const { useCollectionEditScope } = await import("../cards/collection-edit-scope");
@@ -86,6 +87,17 @@ beforeEach(() => {
 afterEach(() => {
   uniqueCards = 5;
   signedInUser = "user_1";
+});
+
+describe("Shell and the source link's cookie", () => {
+  it("looks for it on every page, signed in or out", async () => {
+    await renderShell();
+    expect(screen.getByTestId("source-link-mark").dataset.in).toBe("true");
+    cleanup();
+    signedInUser = null;
+    await renderShell();
+    expect(screen.getByTestId("source-link-mark").dataset.in).toBe("false");
+  });
 });
 
 describe("Shell and the seat notice host (Rule 0 revisions, item 6)", () => {
