@@ -136,11 +136,13 @@ describe("TableLive", () => {
   it("takes the visit's seenAt from its first check, not from a payload Back restored from the router's cache", async () => {
     // The cached payload is an earlier visit's: it arrived before Colin swapped. That visit saw the swap and recorded it.
     const cached = swapped(base, AT);
-    fetchMock.mockResolvedValueOnce(open(swapped(base, later(60_000))));
+    // Held, so what the page does before the first check answers is judged after every microtask has run.
+    let land!: (r: Response) => void;
+    fetchMock.mockReturnValueOnce(new Promise<Response>((r) => { land = r; }));
     render(<TableLive initial={cached} now={later(120_000)} />);
-    // The write starts a few microtasks after it is decided, so its absence is judged once those have run.
-    await act(async () => {});
+    await settle();
     expect(m.seen).not.toHaveBeenCalled();
+    land(open(swapped(base, later(60_000))));
     await settle();
     expect(screen.queryAllByTestId("changed")).toHaveLength(0);
     expect(within(readCard()).queryByTestId("since")).toBeNull();
