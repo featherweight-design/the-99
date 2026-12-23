@@ -39,7 +39,7 @@ export type EvidencePack = {
     gameChanger?: boolean;
   }[];
   /** Suggested changes v2 only: the legal Game Changers in the deck's colors it does not hold, when the request asks about them. */
-  gameChangers?: string[];
+  gameChangers?: { name: string; typeLine: string; text?: string }[];
   targets: {
     /**
      * The five mix cells, land included. `advisory` marks a range rather than a finish line.
@@ -52,7 +52,7 @@ export type EvidencePack = {
     thin: boolean;
   };
   /** Staples for these commanders that the deck does not hold, in the skeleton's rank order. */
-  staples: { oracleId: string; name: string; commanders: number; commanderTotal: number; owned: boolean; gameChanger?: boolean }[];
+  staples: { oracleId: string; name: string; commanders: number; commanderTotal: number; owned: boolean; typeLine?: string; text?: string; gameChanger?: boolean }[];
   play: ProfilePlay;
   intent: string | null;
   /** "Additional notes" (H35, PR 4b): the player's free text for THIS run alone, never saved.

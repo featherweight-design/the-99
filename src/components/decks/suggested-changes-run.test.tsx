@@ -747,6 +747,8 @@ describe("the results", () => {
       await moveOf({ to: 2, causeId: "c0", holdIds: ["a0", "a2", "a3"] });
       expect(bar().textContent).toContain(w.meta("3", 2, "Battlecruiser"));
       expect(bar().textContent).toContain(`${w.lead("3 · Clash")} ${w.cutHold("Card c0", 2, "Card a2", "3")}`);
+      // Hugh, 2026-12-23: a bracket is never a bare number in the sentence.
+      expect(bar().textContent).toContain("to stay at bracket 3, or apply these and move to bracket 2.");
       expect(apply().getAttribute("aria-disabled")).toBeNull();
     });
 

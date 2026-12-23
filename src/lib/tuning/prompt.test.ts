@@ -35,6 +35,9 @@ const pack: EvidencePack = {
   limits: { capCents: null, sets: [], ownedOnly: false },
 };
 
+/** v10's message as v2 spells it (prompt v18): the one line of the evidence the two word differently. */
+const american = (user: string) => user.replace("Colour identity: ", "Color identity: ").replace("colourless", "colorless");
+
 describe("buildPrompt", () => {
   it("hands the model every rule, verbatim", () => {
     const { system } = buildPrompt(pack);
@@ -468,15 +471,15 @@ describe("buildPromptV2", () => {
     const [first, ...rest] = pack.cards;
     const withFacts: EvidencePack = {
       ...pack, cards: [{ ...first, text: "Fixture rules text.", gameChanger: true }, ...rest],
-      staples: [{ oracleId: "st", name: "Fixture Staple", commanders: 3, commanderTotal: 4, owned: false, gameChanger: true }],
-      gameChangers: ["Fixture Changer", "Other Changer"],
+      staples: [{ oracleId: "st", name: "Fixture Staple", commanders: 3, commanderTotal: 4, owned: false, typeLine: "Instant", text: "Staple text.", gameChanger: true }],
+      gameChangers: [{ name: "Fixture Changer", typeLine: "Sorcery", text: "Changer text." }, { name: "Other Changer", typeLine: "Land" }],
     };
     const { cachedUser } = buildPromptV2(withFacts, { ...stage, list: "additions" });
     expect(cachedUser).toMatch(/Game Changer\]: Fixture rules text\./);
-    expect(cachedUser).toContain("- Fixture Staple: in 3 of 4 commanders' decks [Game Changer]");
-    expect(cachedUser).toContain("Fixture Changer; Other Changer.");
-    expect(buildPrompt(withFacts).user).not.toMatch(/Game Changer|Fixture rules text/);
-    expect(buildPromptV2(pack, { ...stage, list: "additions" }).cachedUser).toBe(buildPrompt(pack).user);
+    expect(cachedUser).toContain("- Fixture Staple: in 3 of 4 commanders' decks [Game Changer]. Instant: Staple text.");
+    expect(cachedUser).toContain("- Fixture Changer (Sorcery): Changer text.\n- Other Changer (Land)");
+    expect(buildPrompt(withFacts).user).not.toMatch(/Game Changer|Fixture rules text|Staple text/);
+    expect(buildPromptV2(pack, { ...stage, list: "additions" }).cachedUser).toBe(american(buildPrompt(pack).user));
   });
 
   it("states a new set's cards with their rules text in the cached prefix, and nothing without one (new cards for your decks)", () => {
@@ -640,11 +643,16 @@ describe("buildPromptV2", () => {
     const p = buildPromptV2(pack, { ...stage, list: "additions" });
     const v2 = p.system.split("\n");
     const changed = v10.filter((l) => !v2.includes(l));
-    // The size, aim and result-claim lines move to the step; the two citation lines are reworded for the request.
-    expect(changed).toHaveLength(5);
+    // The size, aim and result-claim lines move to the step; the two citation lines are reworded for the request, and
+    // the color identity rule is spelled the American way.
+    expect(changed).toHaveLength(6);
     expect(v2.filter((l) => v10.includes(l))).toEqual(v10.filter((l) => v2.includes(l)));
     expect(p.user).toContain(`- ${deckTuningCopy.suggestionRules.noResultClaim}`);
     expect(buildPrompt(pack).system).toContain("Propose up to 6 cards to add and up to 6 cards to cut");
-    expect(p.cachedUser).toBe(buildPrompt(pack).user);
+    expect(p.cachedUser).toBe(american(buildPrompt(pack).user));
+    expect(p.user).toContain("Write in American English");
+    const colorless = buildPromptV2({ ...pack, colorIdentity: [] }, { ...stage, list: "additions" });
+    expect(colorless.cachedUser).toContain("Color identity: colorless");
+    expect(`${colorless.system}${colorless.cachedUser}`).not.toMatch(/colour/i);
   });
 });
