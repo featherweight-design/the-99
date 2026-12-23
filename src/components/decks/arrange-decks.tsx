@@ -275,7 +275,7 @@ export function ArrangeDecks({
   const eyebrow = shelfLabel === null ? copy.eyebrowAll(order.length) : copy.eyebrowShelf(shelfLabel, order.length);
 
   return (
-    <section aria-label={heading} className="mx-auto flex w-full max-w-[720px] flex-col px-[16px] pt-[20px] md:px-0 md:pt-[32px]">
+    <section aria-label={heading} className="mx-auto flex w-full max-w-[720px] flex-col px-[16px] pt-[20px] md:max-w-[768px] md:px-[24px] md:pt-[32px]">
       <p className="m-0 font-mono text-[11px] tracking-[0.16em] text-[color:var(--fg-faint)]">{eyebrow}</p>
       <h1 className="m-0 mt-[8px] font-display text-[30px] font-bold leading-[1.1] text-[color:var(--fg)] md:text-[34px]">{heading}</h1>
       <div className="mt-[10px] flex items-end justify-between gap-x-[16px]">

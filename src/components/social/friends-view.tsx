@@ -458,12 +458,12 @@ export function FriendsView({
       ) : null}
 
       {/* From 1180px (Home's two-column breakpoint) the page uses the width (small items item 6, board `Friends-Desktop`):
-          the head spans a 1160px container and two columns follow, the inbox and friends on the left, pods and open links
+          the head spans 1160px inside its gutter and two columns follow, the inbox and friends on the left, pods and open links
           in a 420px right column. The DOM keeps the phone's order, so keyboard and reader order never change; under
           1180 the columns are plain blocks in the shipped 720px column. The breakpoint is written in rem (73.75rem = 1180px)
           because Tailwind orders an arbitrary `min-[1180px]` ahead of `md` (48rem): its units differ, so any `md:` value
           on the same property would win over it. */}
-      <div className="mx-auto box-border w-full max-w-[720px] px-[16px] pb-[60px] pt-[22px] md:px-0 md:pt-[36px] min-[73.75rem]:max-w-[1160px]">
+      <div className="mx-auto box-border w-full max-w-[720px] px-[16px] pb-[60px] pt-[22px] md:max-w-[768px] md:px-[24px] md:pt-[36px] min-[73.75rem]:max-w-[1208px]">
         <FriendsHead
           name={name}
           commander={commander}
