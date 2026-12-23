@@ -337,6 +337,31 @@ describe("token lines (task 8.12, 7a-2)", () => {
     expect(tokenPayload(allFoil)).toEqual([{ tokenOracleId: TOK, quantity: 1, foil: 1 }]);
   });
 
+  it("saves a scanned token as the printing the scan matched, foil copies included", () => {
+    const scanned = addTokenLine([], { ...tok(), tokenPrintingId: "p3" }).lines;
+    expect(tokenPayload(scanned)).toEqual([{ tokenOracleId: TOK, quantity: 1, printings: [{ tokenPrintingId: "p3", quantity: 1 }] }]);
+    const split = setFinish(setQuantity(scanned, "t1", 3), "t1", "foil", undefined, 2).lines;
+    expect(tokenPayload(split)).toEqual([{
+      tokenOracleId: TOK, quantity: 3,
+      printings: [{ tokenPrintingId: "p3", quantity: 1 }, { tokenPrintingId: "p3", finish: "foil", quantity: 2 }],
+    }]);
+  });
+
+  it("keeps two printings of one token on two lines, and folds a second scan of one printing", () => {
+    const a = addTokenLine([], { ...tok("t1"), tokenPrintingId: "p3" }).lines;
+    const b = addTokenLine(a, { ...tok("t2"), tokenPrintingId: "p4" });
+    expect(b.merged).toBeNull();
+    const again = addTokenLine(b.lines, { ...tok("t3"), tokenPrintingId: "p3" });
+    expect(again.merged).toMatchObject({ id: "t1", quantity: 2 });
+    // A search pick names no printing, so it is a line of its own.
+    const all = addTokenLine(again.lines, tok("t4")).lines;
+    expect(all).toHaveLength(3);
+    expect(new Set(all.map(holdingKeyOf)).size).toBe(3);
+    const [entry] = tokenPayload(all);
+    expect(entry.quantity).toBe(4);
+    expect(entry.printings).toHaveLength(2);
+  });
+
   it("puts a repeat tap on the token's nonfoil line, not its foil one, and folds a line turned back to nonfoil", () => {
     const foil = setFinish(addTokenLine([], tok()).lines, "t1", "foil").lines;
     const again = addTokenLine(foil, tok("t2"));

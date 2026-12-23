@@ -37,6 +37,8 @@ export type AddLineState = {
   kind?: "token";
   /** What the player holds of a token line's token (its `oracleId` carries the token's oracle id). */
   tokenOwned?: number;
+  /** The token printing a scan matched (its `token_printings` id): the copies are saved as that one. A search pick names none. */
+  tokenPrintingId?: string;
 };
 
 /**
@@ -57,7 +59,7 @@ export function defaultFinish(p: PrintingChoice): Finish {
 export const SPECIAL_FINISHES = ["foil", "etched"] as const;
 
 export const holdingKeyOf = (l: AddLineState): string | null =>
-  l.printing === null ? (l.kind === "token" ? `token|${l.oracleId}|${l.finish}` : null) : `${l.oracleId}|${l.printing.setCode}|${l.printing.collectorNumber}|${l.finish}`;
+  l.printing === null ? (l.kind === "token" ? `token|${l.oracleId}|${l.tokenPrintingId ? `${l.tokenPrintingId}|` : ""}${l.finish}` : null) : `${l.oracleId}|${l.printing.setCode}|${l.printing.collectorNumber}|${l.finish}`;
 
 /**
  * The finishes a line can take: its printing's, or a token's nonfoil and foil when it names none (token foil Q2: foil
@@ -106,14 +108,15 @@ function fold<L extends AddLineState>(lines: L[], id: string, cap = MAX_LINE_QUA
 }
 
 /**
- * A token onto the list: a count and no printing. One line per token (B5's rule), so one already there takes one more
- * and moves to the top, and the line is reported so the sheet can pulse it.
+ * A token onto the list: a count, and the printing a scan matched (`tokenPrintingId`; a search pick names none). One
+ * line per holding (B5's rule), so one already there takes one more and moves to the top, and the line is reported so
+ * the sheet can pulse it; two printings of one token are two lines, as a card's are.
  */
 export function addTokenLine(
-  lines: AddLineState[], token: { id: string; tokenOracleId: string; name: string; imageUri: string | null; owned: number },
+  lines: AddLineState[], token: { id: string; tokenOracleId: string; name: string; imageUri: string | null; owned: number; tokenPrintingId?: string },
 ): { lines: AddLineState[]; merged: AddLineState | null } {
   // A scan or a pick adds a nonfoil copy, so it joins the token's nonfoil line, never its foil one.
-  const twin = lines.find((l) => l.kind === "token" && l.oracleId === token.tokenOracleId && l.finish === "nonfoil");
+  const twin = lines.find((l) => l.kind === "token" && l.oracleId === token.tokenOracleId && l.tokenPrintingId === token.tokenPrintingId && l.finish === "nonfoil");
   if (twin) {
     const merged = { ...twin, quantity: Math.min(tokenCap(lines, twin, MAX_LINE_QUANTITY), twin.quantity + 1) };
     return { lines: [merged, ...lines.filter((l) => l.id !== twin.id)], merged };
@@ -124,6 +127,7 @@ export function addTokenLine(
   const line: AddLineState = {
     id: token.id, oracleId: token.tokenOracleId, name: token.name, imageUri: token.imageUri, choices: [], printing: null,
     finish: "nonfoil", quantity: 1, kind: "token", tokenOwned: token.owned,
+    ...(token.tokenPrintingId ? { tokenPrintingId: token.tokenPrintingId } : {}),
   };
   return { lines: [line, ...lines], merged: null };
 }
@@ -240,16 +244,20 @@ export type OwnedNote =
   | { kind: "new" };
 
 /**
- * What `addToCollection` takes for its tokens: the amount each adds, with no printing (a token's printings are the Edit
- * sheet's), one entry per token. A token's foil line is some of those copies, sent as `foil` (its unnamed foil).
+ * What `addToCollection` takes for its tokens: the amount each adds, one entry per token. A scanned line's copies are
+ * also named under `printings`, by the printing the scan matched and the line's finish. The foil copies of a line that
+ * names no printing are sent as `foil` (the token's unnamed foil).
  */
 export function tokenPayload(lines: AddLineState[]) {
-  const by = new Map<string, { tokenOracleId: string; quantity: number; foil?: number }>();
+  type Entry = { tokenOracleId: string; quantity: number; foil?: number; printings?: { tokenPrintingId: string; finish?: "foil"; quantity: number }[] };
+  const by = new Map<string, Entry>();
   for (const l of lines) {
     if (l.kind !== "token") continue;
-    const t = by.get(l.oracleId) ?? { tokenOracleId: l.oracleId, quantity: 0 };
+    const t: Entry = by.get(l.oracleId) ?? { tokenOracleId: l.oracleId, quantity: 0 };
     t.quantity += l.quantity;
-    if (l.finish === "foil") t.foil = (t.foil ?? 0) + l.quantity;
+    if (l.tokenPrintingId) {
+      (t.printings ??= []).push({ tokenPrintingId: l.tokenPrintingId, ...(l.finish === "foil" ? { finish: "foil" as const } : {}), quantity: l.quantity });
+    } else if (l.finish === "foil") t.foil = (t.foil ?? 0) + l.quantity;
     by.set(l.oracleId, t);
   }
   return [...by.values()];

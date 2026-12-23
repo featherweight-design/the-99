@@ -86,6 +86,16 @@ describe("applyTokenLines", () => {
     expect(out.rows).toEqual([{ tokenOracleId: T1, tokenPrintingId: null, before: null, after: 5 }]);
   });
 
+  it("an add's named printing lands on top of the copies already held of it", async () => {
+    const r = runner({ totals: { [T1]: 3 }, printings: [{ tokenOracleId: T1, tokenPrintingId: P1, quantity: 2 }] });
+    const out = await applyTokenLines(r as never, U, "add", [{ tokenOracleId: T1, quantity: 3, printings: [{ tokenPrintingId: P1, quantity: 1 }, { tokenPrintingId: P2, quantity: 2 }] }]);
+    expect(out.rows).toEqual([
+      { tokenOracleId: T1, tokenPrintingId: null, before: null, after: 6 },
+      { tokenOracleId: T1, tokenPrintingId: P1, before: null, after: 3 },
+      { tokenOracleId: T1, tokenPrintingId: P2, before: null, after: 2 },
+    ]);
+  });
+
   it("an unmark zeroes the total and every printing held from any layer, and records the read marker", async () => {
     const r = runner({ totals: { [T1]: 2 }, printings: [{ tokenOracleId: T1, tokenPrintingId: P1, quantity: 2 }] });
     const out = await applyTokenLines(r as never, U, "edit", [{ tokenOracleId: T1, quantity: 0, expected: 2 }]);

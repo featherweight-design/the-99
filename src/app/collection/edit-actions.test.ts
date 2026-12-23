@@ -314,6 +314,22 @@ describe("token lines", () => {
     await expect(addToCollection(ACTION, [], [{ tokenOracleId: TOKEN, quantity: 1, foil: 2 }])).rejects.toThrow("bad token line");
   });
 
+  it("an add's scanned printing rides the token line, and never names more copies than it adds", async () => {
+    stub.apply.mockResolvedValue({ status: "applied", entry: { id: ACTION, rows: [] } });
+    const printings = [{ tokenPrintingId: TOKEN_PRINTING, quantity: 1 }];
+    await addToCollection(ACTION, [], [{ tokenOracleId: TOKEN, quantity: 1, printings }]);
+    expect(stub.apply.mock.calls[0][1]).toMatchObject({ kind: "add", tokenRows: [{ tokenOracleId: TOKEN, quantity: 1, printings }] });
+    await expect(addToCollection(ACTION, [], [{ tokenOracleId: TOKEN, quantity: 1, foil: 1, printings }])).rejects.toThrow("bad token line");
+    await expect(addToCollection(ACTION, [], [{ tokenOracleId: TOKEN, quantity: 3, printings: [...printings, ...printings] }])).rejects.toThrow("bad token line");
+  });
+
+  it("an add keeps a scanned token's copies, foil included, when its printing is no longer that token's", async () => {
+    stub.apply.mockResolvedValue({ status: "applied", entry: { id: ACTION, rows: [] } });
+    stub.tokenPrintings.mockResolvedValue(new Map([[TOKEN_PRINTING, FORGED]]));
+    await addToCollection(ACTION, [], [{ tokenOracleId: TOKEN, quantity: 2, printings: [{ tokenPrintingId: TOKEN_PRINTING, quantity: 1 }, { tokenPrintingId: TOKEN_PRINTING, finish: "foil", quantity: 1 }] }]);
+    expect(stub.apply.mock.calls[0][1]).toMatchObject({ tokenRows: [{ tokenOracleId: TOKEN, quantity: 2, foil: 1, printings: [] }] });
+  });
+
   it("refuses a malformed line, a token the catalog lacks, a printing of another token, a repeat, and an edit with no expected", async () => {
     await expect(editCollection(ACTION, [], undefined, undefined, undefined, [{ tokenOracleId: TOKEN, quantity: 0 }])).rejects.toThrow("bad token line");
     await expect(editCollection(ACTION, [], undefined, undefined, undefined, [{ ...tokenEdit, quantity: -1 }])).rejects.toThrow("bad token line");

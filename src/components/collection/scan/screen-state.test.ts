@@ -85,7 +85,7 @@ describe("scanScreen token pick (token scan pick P1)", () => {
   });
 
   it("carries kind and owned onto the guess, and nothing onto a card", () => {
-    expect(toScanGuess(TOK)).toMatchObject({ kind: "token", owned: 2 });
+    expect(toScanGuess(TOK)).toMatchObject({ kind: "token", owned: 2, tokenPrintingId: TOK.scryfallId });
     expect(toScanGuess(SOL)).not.toHaveProperty("kind");
   });
 });

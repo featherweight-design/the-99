@@ -20,12 +20,15 @@ export type TokenLine = {
   quantity: number;
   /** The total the sheet showed: a different effective total today refuses with `stale`. Edit only. */
   expected?: number;
-  /** Counts the sheet set for named printings of this token, one per finish (`finish` absent is nonfoil). */
+  /**
+   * Named printings of this token, one row per finish (`finish` absent is nonfoil). On an edit, the count the sheet set;
+   * on an add, how many of the added copies are that printing, on top of what is held.
+   */
   printings?: { tokenPrintingId: string; finish?: "foil"; quantity: number }[];
   /**
    * The copies of the total held foil that name no printing. Absent leaves the stored count as it is (held to what the
    * total leaves room for). On an edit, present sets it; on an add, it is how many of the added copies are foil, on top
-   * of the stored count (an add names no printing: token foil Q2). One above the room refuses (`FoilOverflow`).
+   * of the stored count, and never copies `printings` already names. One above the room refuses (`FoilOverflow`).
    */
   foil?: number;
 };
@@ -69,6 +72,11 @@ export async function applyTokenLines(
   const named: HandSet[] = [];
   const unmarked: string[] = [];
   const raised: string[] = [];
+  // An add's named copies land on what the player holds of that printing. A token held at 0 holds none (`effectivePrintings`).
+  const naming = mode === "add" ? [...new Set(lines.filter((l) => l.printings?.length).map((l) => l.tokenOracleId))] : [];
+  const heldNow = new Map(
+    (naming.length > 0 ? await effectivePrintings(runner, userId, { tokenIds: naming }) : []).map((p) => [`${p.tokenPrintingId}|${p.finish}`, p.quantity]),
+  );
   for (const l of lines) {
     const now = current.get(l.tokenOracleId) ?? 0;
     const next = mode === "add" ? Math.min(now + l.quantity, MAX_TOKEN_COUNT) : l.quantity;
@@ -78,7 +86,8 @@ export async function applyTokenLines(
       else if (now === 0) raised.push(l.tokenOracleId);
     }
     for (const p of l.printings ?? []) {
-      named.push({ tokenOracleId: l.tokenOracleId, tokenPrintingId: p.tokenPrintingId, ...(p.finish ? { finish: p.finish } : {}), quantity: p.quantity });
+      const have = heldNow.get(`${p.tokenPrintingId}|${p.finish ?? "nonfoil"}`) ?? 0;
+      named.push({ tokenOracleId: l.tokenOracleId, tokenPrintingId: p.tokenPrintingId, ...(p.finish ? { finish: p.finish } : {}), quantity: Math.min(have + p.quantity, MAX_TOKEN_COUNT) });
     }
   }
   if (unmarked.length > 0) {

@@ -365,12 +365,12 @@ function AddMode({
     else addToken(row.token);
   }
 
-  /** A token onto the list: no printing step, one tap (a second tap adds one more). */
-  function addToken(token: TokenSearchResult) {
+  /** A token onto the list: no printing step, one tap (a second tap adds one more). A scan names the printing it matched. */
+  function addToken(token: TokenSearchResult, tokenPrintingId?: string) {
     setFixing(null);
     setRemoved(null);
     const r = addTokenLine(linesRef.current, {
-      id: crypto.randomUUID(), tokenOracleId: token.tokenOracleId, name: token.name, imageUri: token.imageUri, owned: token.owned,
+      id: crypto.randomUUID(), tokenOracleId: token.tokenOracleId, name: token.name, imageUri: token.imageUri, owned: token.owned, tokenPrintingId,
     });
     writeLines(r.lines);
     setQuery("");
@@ -449,10 +449,10 @@ function AddMode({
   async function addScanned(guess: ScanGuess, mode: ScanMode, scan: ScanCapture, picked?: ScanPicked): Promise<AddOutcome> {
     // A save in flight (or done) has already read the list: a card scanned now would land behind it, unsaved.
     if (listRead()) return false;
-    // Token scan pick P2: a picked token goes on as the search's token does, one copy, no printing read (the card path
+    // Token scan pick P2: a picked token goes on as the search's token does, one copy, at the printing the scan matched, no printing read (the card path
     // read a card's printings for it, found none and said it could not, on every token).
     if (guess.kind === "token") {
-      addToken({ tokenOracleId: guess.oracleId, name: guess.name, typeLine: guess.typeLine, imageUri: guess.imageUri, owned: guess.owned ?? 0 });
+      addToken({ tokenOracleId: guess.oracleId, name: guess.name, typeLine: guess.typeLine, imageUri: guess.imageUri, owned: guess.owned ?? 0 }, guess.tokenPrintingId);
       captureEngagement("card_scan_added", { mode });
       return true;
     }

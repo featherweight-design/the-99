@@ -15,6 +15,8 @@ import type { PrintingChoice } from "../../../lib/collection/catalog-read";
 export type ScanGuess = {
   oracleId: string; name: string; typeLine: string; imageUri: string | null; printings?: readonly ScoredPrinting[];
   kind?: "token"; owned?: number;
+  /** A token's printing the scan matched, the one its picture shows: the copy goes on the list as that one. */
+  tokenPrintingId?: string;
 };
 
 /** The result panel. A name never shows before three answers agree (`unsure`), and a sure answer the list already
