@@ -24,12 +24,13 @@ export const dynamic = "force-dynamic";
  * an unsigned or forged request is refused with 400 before anything runs.
  *
  * Three events do something. `user.updated` keeps the account's mailboxes true (`syncMailboxes`). `user.deleted` purges every row the app holds for that account (`purgeAccount`).
- * `user.created` does three things, in this order: it records the account's mailboxes, then it spends the invite reservation (or flyer claim) the account's
+ * `user.created` does four things, in this order: it records the account's mailboxes, then it spends the invite reservation (or flyer claim) the account's
  * invitation named, when it names one (`spendInviteOnSignUp`, invites plan R8), which reads no feature switch, since
  * an invitation already accepted is honored whatever the switches say, as a taken payment is; then it gives the
  * account its one welcome lot (`grantWelcome`, launch epic D1; gated by `WELCOME_CREDITS_ENABLED`, which only decides
  * whether to write), resolved AFTER the spend because the spend can put the account in a group that overrides it.
- * Either failing answers 500 for a retry (a failed spend skips the grant until the retry). `session.ended`,
+ * Either failing answers 500 for a retry (a failed spend skips the grant until the retry). Last, it records the account for
+ * Admin's source links (`recordAccountSource`), whose failure is only reported. `session.ended`,
  * `session.removed` and `session.revoked` are sent to PostHog as sign-out evidence and always answer 200
  * (`lib/analytics/session-events.ts`). Any other event is acknowledged and ignored, so
  * subscribing to more events in the dashboard cannot break this. A purge that fails answers 500, and Clerk retries; the purge is one
@@ -128,7 +129,7 @@ async function handleCreated(data: { id?: unknown; created_at?: unknown; first_n
     captureServerError("clerk-webhook:source", error);
   }
   // The funnel's `account_created` (analytics/funnel-events.ts): the account's keyed hash only, sent after the response, and only once
-  // every step above has succeeded, so a redelivery after one of their 500s does not count the account twice.
+  // every step above that answers 500 has succeeded, so a redelivery after one of their 500s does not count the account twice.
   void trackFunnel("account_created", { account: data.id }, {}, hostname);
   return invite;
 }

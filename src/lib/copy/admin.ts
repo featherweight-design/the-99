@@ -952,11 +952,6 @@ export const adminMaskCopy = {
   },
 } as const;
 
-/**
- * The Flyer codes section on the Invites tab and the tree's flyer node (flyer trial R1b, boards Admin-Desktop and
- * Admin-Phone). Frozen to the handoff's `flyer-trial · copy strings.ts`; admin-only, so out of /copy-review's scope.
- * The form, the revoke dialog and the print bar are drawn by later PRs and wait here.
- */
 /** People › Invites › Links (open sign-up, board Links). */
 export const sourceLinksCopy = {
   section: "Links",
@@ -981,6 +976,11 @@ export const sourceLinksCopy = {
   others: { friends: "Friend links and invitations", stores: "Store codes", none: "No link" },
 } as const;
 
+/**
+ * The Flyer codes section on the Invites tab and the tree's flyer node (flyer trial R1b, boards Admin-Desktop and
+ * Admin-Phone). Frozen to the handoff's `flyer-trial · copy strings.ts`; admin-only, so out of /copy-review's scope.
+ * The form, the revoke dialog and the print bar are drawn by later PRs and wait here.
+ */
 export const flyerAdminCopy = {
   section: "Flyer codes",
   meta: (live: number, left: number, listed: number) => `${live} live · from your invites, ${left} left · ${listed} on the launch list`,

@@ -21,7 +21,7 @@ export const EMAIL_TOKEN = "{email}";
 /** Where the text draws the AI icon itself, on /ai. */
 export const AI_TOKEN = "{ai}";
 
-/** The day both pages shipped. A terms change moves it and owes a What's new note in About. */
+/** The Terms' day while The 99 is invite-only. A terms change moves it and owes a What's new note in About. */
 export const LEGAL_UPDATED = "December 5, 2026";
 /** The privacy page's own day: the source links' cookie. */
 export const PRIVACY_UPDATED = "December 22, 2026";

@@ -43,7 +43,7 @@ function CopyLink({ slug, name }: { slug: string; name: string }) {
   }
   return (
     <button type="button" aria-label={said ? undefined : copy.copyAria(name)} onClick={() => void press()} className={TEXT_BUTTON}>
-      <SteadyLabel hold={[copy.copied, copy.copy]}><span aria-live="polite">{copy[said ?? "copy"]}</span></SteadyLabel>
+      <SteadyLabel hold={[copy.copyFailed, copy.copied, copy.copy]}><span aria-live="polite">{copy[said ?? "copy"]}</span></SteadyLabel>
     </button>
   );
 }

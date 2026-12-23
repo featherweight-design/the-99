@@ -14,6 +14,7 @@ export const USER_KEYED: Readonly<Record<string, readonly string[]>> = {
   card_art_preferences: ["user_id"],
   card_assignments: ["user_id"],
   check_in_state: ["user_id"],
+  account_sources: ["user_id"],
   collection_history: ["user_id"],
   collection_items: ["user_id"],
   collection_value_days: ["user_id"],

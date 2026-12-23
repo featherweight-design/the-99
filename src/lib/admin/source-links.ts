@@ -8,7 +8,10 @@ export type SourceLinkRow = SourceCounts & { slug: string; name: string; visits:
 export type SourceOther = "friends" | "stores" | "none";
 export type SourceLinksRead = { links: SourceLinkRow[]; others: Record<SourceOther, SourceCounts> };
 
-/** Came back: opened Home this many days or more after the first time. */
+/**
+ * Came back: opened Home this many days or more after the first time. Home's visits are the check-in's (`check_in_state`), so
+ * they start once the account has cards or a deck, and are counted only while `FEEDBACK_ENABLED` is on for it.
+ */
 export const BACK_DAYS = 7;
 
 const ZERO: SourceCounts = { signups: 0, deck: 0, back: 0 };

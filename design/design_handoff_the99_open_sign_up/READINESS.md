@@ -38,6 +38,6 @@
 
 1. A link counts for an account only when the account is newer than the visit, so a member opening one is not a sign-up.
 2. Each sign-up is in one row: its link, else a store code, else a friend, else No link. A friend link counts when the new account asks through it within a day.
-3. Came back is Home opened 7 or more days after the first time, the same measure as the weekly store count.
+3. Came back is Home opened 7 or more days after the first time, the same measure as the weekly store count. Home's visits are the check-in's record, so they start once the account has cards or a deck, and need the Feedback switch on.
 4. The other rows show once there is a link; the counts begin with the first account made after this ships.
 5. A refused copy reads "Couldn’t copy" on the press for two seconds.

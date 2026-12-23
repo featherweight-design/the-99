@@ -5556,7 +5556,7 @@ export const playerFeedback = pgTable("feedback", {
 /**
  * A link that remembers where a sign-up came from (open sign-up, board Links): `/from/<slug>` opens the home page and its
  * cookie carries the slug for 30 days. `slug` never changes once made, because the link may already be posted. `visits`
- * counts browsers that opened it and ran the page, so a link preview counts nothing. No account's rows: made by an admin.
+ * counts signed-out browsers that opened it and ran the page, so a link preview counts nothing. It is a close count, not an exact one. No account's rows: made by an admin.
  */
 export const sourceLinks = pgTable("source_links", {
   id: uuid("id").primaryKey().defaultRandom(),
