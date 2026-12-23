@@ -1,8 +1,8 @@
 # READINESS: new themes (approved 2026-12-23)
 
-Verdict: **Yellow**. Everything is drawn and approved except G1, which needs a look from Hugh before its part is built.
+Verdict: **Yellow**. Ready to build once G1 to G8 are handled in the build PR.
 
-- **G1 The public landing's theme switch was not drawn.** `landing/theme-switch.tsx` maps the whole registry, so it would grow from six swatches to ten, or eleven with Undertow, as soon as the themes join. Keep it at today's six unless Hugh picks otherwise. A visitor already wearing another theme needs that one ringed, named and reachable by keyboard: let it take the sixth place, as T6 does in the tour.
+- **G1 The public landing's theme switch keeps today's six.** This is a default, not yet confirmed by Hugh, and it is open to change at build. Showing all ten would need its own drawing for review. `landing/theme-switch.tsx` maps the whole registry, so it would grow from six swatches to ten, or eleven with Undertow, as soon as the themes join. Hold it at the first six. A visitor already wearing another theme needs that one ringed, named and reachable by keyboard: let it take the sixth place, as T6 does in the tour.
 - **G2 Token key list.** `contract.test.ts` names 46 keys. Add `--status-buy` to the list and declare it in every theme block; the diff's catch-all rule makes the test fail for `edge`. With the diff applied, the other 128 of its 129 tests passed.
 - **G3 Tests that pin six themes or the old menu**, not updated or run: `theme-picker.test.tsx`, the account menu tests, `status-style.test.ts` (To buy is `--accent`), `fan-content-notice.test.tsx` (its table of measured ratios), the first-run tour tests.
 - **G4 Fonts.** Self-host the five faces in `src/app/fonts` with their license files, as today's are. Opening the Themes sheet draws every theme's name in its own face, so it loads all of them: subset the new files, and check what a first open costs on a phone.

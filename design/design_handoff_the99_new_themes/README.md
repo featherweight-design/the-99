@@ -13,6 +13,7 @@ Approved by Hugh on 2026-12-23. **Build after the soft launch (around January 28
 | T5 | **The tour offers all ten**, in two columns at every width, with a 42px miniature so every name fits. Its text is "Ten themes to match your playmat. Change it any time in your account menu, under Theme." |
 | T6 | **A set's theme stays out of the tour.** If someone takes the tour again wearing one, it takes the tenth place. |
 | T7 | **Long Night's To buy tag and bar are violet**, `#B794F0`, through a new token `--status-buy`. In every other theme that token is the accent. Silver looked too much like the gray Building tag. |
+| T8 | **The public landing's theme switch keeps today's six.** A default, open to change when this is built (READINESS G1). |
 
 ## The themes
 
