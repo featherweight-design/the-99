@@ -326,8 +326,12 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
   });
 
   const offered = [...strategies, ...asked].map((x) => ({ key: x.key, label: x.label }));
+  // The run is named by the theme the player led with. The strategy pick is the first theme that HAS a key, so a lead the read
+  // alone names would otherwise wait, and sit on the deck's tile, under the second theme's name.
+  const sentLead = Array.isArray(picks.themes) ? (picks.themes[0] as { key?: unknown; label?: unknown } | null | undefined) : null;
+  const lead = sentLead && sentLead.key == null && typeof sentLead.label === "string" ? await readTheme(`label:${sentLead.label}`, commanders, readOffered, deps.readCache) : null;
   const started = await startGuided(userId, deckId, {
-    strategy: { key: pick.key, label: pick.label }, bracketTarget: picks.bracket, poolMode: picks.poolMode, poolCapCents: null, budgetCents, kept,
+    strategy: { key: pick.key, label: (lead ?? pick).label }, bracketTarget: picks.bracket, poolMode: picks.poolMode, poolCapCents: null, budgetCents, kept,
     direction: resolved?.body.trim() || null, draft: { startDeck }, units: GUIDED_V2_UNITS,
   }, models.draft, now);
   if (started.kind === "in_flight") return { ok: false, reason: "inFlight" };

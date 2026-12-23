@@ -8,7 +8,7 @@ import type { PullDeck } from "../../../lib/guided/pull-deck-ids";
 /** Phone folds past this many chips: five decks and the "+ N more" chip fill three full rows of two (Hugh, 2026-12-22). */
 const PHONE_SHOWN = 5;
 
-const CHIP = "flex h-[44px] min-w-0 cursor-pointer items-center justify-center gap-[6px] rounded-full border border-solid px-[10px] font-mono text-[12.5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] md:h-[36px]";
+const CHIP = "flex min-h-[44px] min-w-0 cursor-pointer items-center justify-center gap-[6px] rounded-full border border-solid px-[10px] font-mono text-[12.5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] max-md:py-[6px] max-md:leading-[1.3] md:h-[36px] md:min-h-0";
 const CHIP_ON = "border-[color:var(--accent)] text-[color:var(--fg)]";
 const CHIP_OFF = "border-[color:var(--border-strong)] bg-transparent text-[color:var(--fg-body)]";
 
@@ -38,7 +38,7 @@ export function PullDecksBox({ decks, selected, onToggle }: { decks: readonly Pu
             <button key={d.id} type="button" role="switch" aria-checked={on} onClick={() => onToggle(d.id)}
               className={`${CHIP} ${on ? CHIP_ON : CHIP_OFF} ${folds && i >= PHONE_SHOWN ? "hidden md:flex" : ""}`}>
               {on && <span aria-hidden className="flex-none text-[color:var(--accent-text)]">✓</span>}
-              <span className="min-w-0 truncate">{d.name}</span>
+              <span className="min-w-0 max-md:line-clamp-2 md:truncate">{d.name}</span>
             </button>
           );
         })}

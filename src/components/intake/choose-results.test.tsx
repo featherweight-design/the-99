@@ -1,9 +1,10 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const trialFillRows = vi.fn();
+const fetchFigures = vi.fn();
 const moreRows = vi.fn();
-vi.mock("../../app/decks/new/choose/results-actions", () => ({ trialFillRows, moreRows }));
+vi.mock("../../app/decks/new/choose/results-actions", () => ({ moreRows }));
+vi.mock("../../lib/intake/figure-request", () => ({ fetchFigures }));
 const captureEngagement = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/analytics/posthog", () => ({ captureEngagement }));
 
@@ -179,7 +180,7 @@ describe("the results under a read (the read addendum R1)", () => {
 
 beforeEach(() => {
   moreRows.mockReset();
-  trialFillRows.mockReset().mockReturnValue(new Promise(() => {}));
+  fetchFigures.mockReset().mockReturnValue(new Promise(() => {}));
 });
 
 describe("the results", () => {
@@ -229,21 +230,21 @@ describe("the results", () => {
   it("counts a slice's figures in ONE call, and each new slice in one more", async () => {
     moreRows.mockResolvedValue(page(0, { rows: [row(13), row(14)], hasMore: false }));
     draw(page(12, { hasMore: true }));
-    expect(trialFillRows).toHaveBeenCalledTimes(1);
-    expect(trialFillRows.mock.calls[0][0]).toHaveLength(12);
+    expect(fetchFigures).toHaveBeenCalledTimes(1);
+    expect(fetchFigures.mock.calls[0][0]).toHaveLength(12);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: helpMeChooseCopy.results.more })));
-    expect(trialFillRows).toHaveBeenCalledTimes(2);
-    expect(trialFillRows.mock.calls[1][0]).toEqual([row(13).oracleId, row(14).oracleId]);
+    expect(fetchFigures).toHaveBeenCalledTimes(2);
+    expect(fetchFigures.mock.calls[1][0]).toEqual([row(13).oracleId, row(14).oracleId]);
   });
 
   it("marks a row whose fill failed, and counts that row alone again on Retry", async () => {
     const [a, b] = [row(1), row(2)];
-    trialFillRows.mockResolvedValueOnce({ [a.oracleId]: null, [b.oracleId]: { body: 99, owned: 9, buyCents: 100, unpricedCard: null } });
+    fetchFigures.mockResolvedValueOnce({ [a.oracleId]: null, [b.oracleId]: { body: 99, owned: 9, buyCents: 100, unpricedCard: null } });
     draw(page(2));
     await waitFor(() => expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy());
     expect(screen.getAllByRole("button", { name: "Retry" })).toHaveLength(1);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Retry" })));
-    expect(trialFillRows).toHaveBeenLastCalledWith([a.oracleId], "t=dinosaurs&v=results");
+    expect(fetchFigures).toHaveBeenLastCalledWith([a.oracleId], "t=dinosaurs&v=results");
   });
 });
 

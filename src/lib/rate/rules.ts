@@ -19,7 +19,7 @@ export type RateRule = { limit: number; windowMs: number };
 export const RATE_RULES = {
   /** `GET /api/card-detail`: read ahead on hover, so a fast sweep down a decklist is dozens. */
   "card-detail": { limit: 240, windowMs: 60_000 },
-  /** `GET`/`POST /api/collection-fields`, `GET /api/discovery-fields` and `GET /api/collection-combos`: the background reads. */
+  /** `GET`/`POST /api/collection-fields`, `GET /api/discovery-fields`, `GET /api/collection-combos` and `POST /api/choose-figures`: the background reads. */
   "draw-fields": { limit: 120, windowMs: 60_000 },
   /** `GET /api/collection/export`: one streamed read of the player's whole collection. An honest reader downloads it a few times; a loop is a scraper of their own data and a database load. */
   "collection-export": { limit: 10, windowMs: 3_600_000 },

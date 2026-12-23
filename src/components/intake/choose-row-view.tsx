@@ -2,7 +2,7 @@
 // One result (HANDOFF §4): a row, or one of the three best-fit cards. Both carry the same four
 // facts: the commander (its name opens the card), its figures with the weakest lit and tagged
 // SETS RANK, its own mark (free, held, or a buy), and the ownership line, which is a real fill run
-// for this row. The runs are the list's (`ChooseResults`), one `trialFillRows` call per slice of
+// for this row. The runs are the list's (`ChooseResults`), one `fetchFigures` request per slice of
 // twelve as the slice arrives, and a row draws whichever state its own run is in.
 //
 // TWO CONTROLS, NEVER NESTED. The row's press is a link to the create page (brief §8 Q7), drawn
@@ -152,7 +152,7 @@ export function ChooseRowView({
         // A row previews its card on hover; a best fit already draws the commander's art, so it does not.
         preview: best === undefined,
         testId: "row-name",
-        className: `relative z-[1] min-w-0 truncate text-left font-display font-semibold ${size} text-[color:var(--fg)] underline decoration-dotted decoration-[color:var(--accent)] underline-offset-[3px] cursor-pointer`,
+        className: `relative z-[1] min-w-0 max-md:line-clamp-2 md:truncate text-left font-display font-semibold ${size} text-[color:var(--fg)] underline decoration-dotted decoration-[color:var(--accent)] underline-offset-[3px] cursor-pointer`,
         children: row.name,
       })}
       <span className="md:hidden"><IdentityPips colorIdentity={row.colorIdentity} size={9} gap={4} /></span>
@@ -439,7 +439,7 @@ function OwnershipLine({
           ) : (
             <Segment>
               <span aria-busy="true" className="inline-flex items-center gap-[9px] text-[10.5px] text-[color:var(--fg-faint)]">
-                <span aria-hidden className={`anim-skeleton block h-[8px] rounded-[4px] bg-[color:var(--elevated)] ${best ? "w-[90px]" : "w-[120px]"}`} />
+                <span aria-hidden className={`anim-skeleton block h-[8px] rounded-[4px] bg-[color:var(--elevated)] w-[48px] ${best ? "md:w-[90px]" : "md:w-[120px]"}`} />
                 {copy.results.rowPending}
               </span>
             </Segment>

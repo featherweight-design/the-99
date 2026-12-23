@@ -5,7 +5,8 @@
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 
-import { moreRows, trialFillRows } from "../../app/decks/new/choose/results-actions";
+import { fetchFigures } from "../../lib/intake/figure-request";
+import { moreRows } from "../../app/decks/new/choose/results-actions";
 import { captureEngagement } from "../../lib/analytics/posthog";
 import { helpMeChooseCopy as copy } from "../../lib/copy/help-me-choose";
 import type { ChooseParams } from "../../lib/intake/params";
@@ -59,13 +60,12 @@ export function ChooseResults({
   useEffect(() => { reportPool(page.total); }, [reportPool, page.total]);
   const [pending, startTransition] = useTransition();
 
-  // THE ROWS' OWNERSHIP FIGURES, counted a slice at a time in ONE action per slice: Next runs a
-  // page's Server Actions one after another, so a call per row filled them in single file and held
-  // *Show 12 more* behind them. A row absent from the map is still counting.
+  // THE ROWS' OWNERSHIP FIGURES, counted a slice at a time by a request, not a Server Action: Next
+  // runs a page's actions one after another, so a slice held a card's details and *Show 12 more* behind it. A row absent from the map is still counting.
   const [trials, setTrials] = useState<Record<string, Trial>>({});
   const count = useCallback((ids: string[]) => {
     if (ids.length === 0) return;
-    trialFillRows(ids, queryString).then(
+    fetchFigures(ids, queryString).then(
       (got) => setTrials((prev) => ({
         ...prev,
         ...Object.fromEntries(ids.map((id): [string, Trial] => [id, got[id] ? { state: "ready", figures: got[id]! } : { state: "failed" }])),

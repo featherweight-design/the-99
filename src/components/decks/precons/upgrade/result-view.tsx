@@ -228,8 +228,10 @@ export function ResultView({ panel, run, fileName = "", press = null, after = nu
   const noPrices = !demo && panel.priceStore !== null && run.toBuy.cards > 0 && run.toBuy.priced === 0;
   return (
     // The lists' bar pins to the sheet's own foot, never lifted over the app's tab bar or the deck page's dock (fresh start R2).
+    // On a phone the bar runs over the body's own 6px padding and no further: wider, the body slides sideways when a press
+    // is brought into view, and a bar stopped above the padding leaves a strip of the list showing under it.
     // The window holds one height (docs/agents/sheet-height.md), so a short run fills it and the bar keeps to the bottom.
-    <div className="flex grow flex-col gap-[16px] [&>[data-sc-run]]:grow [&_[data-sc-bar]]:mt-auto" style={{ ["--tabbar-h" as string]: "0px", ["--deck-foot-h" as string]: "0px" }}>
+    <div className="flex grow flex-col gap-[16px] [&>[data-sc-run]]:grow [&_[data-sc-bar]]:mt-auto max-md:[&_[data-sc-bar]]:-mx-[6px] max-md:[&_[data-sc-bar]]:bottom-[-6px] max-md:[&_[data-sc-bar]]:px-[6px]" style={{ ["--tabbar-h" as string]: "0px", ["--deck-foot-h" as string]: "0px" }}>
       <div className="flex items-center gap-[10px]">
         <span className="flex h-[32px] w-[32px] flex-none items-center justify-center rounded-full border border-solid border-[color:var(--accent)] text-[color:var(--accent-text)]">
           <StrategyIcon strategy={key as StrategyKey} size={18} />
@@ -278,6 +280,8 @@ export function ResultView({ panel, run, fileName = "", press = null, after = nu
         startedAt={null}
         report={null}
         permits={upgradePermits(panel, run) as Bracket[]}
+        // A box that permits 1 and 2 plays at 2: the bar names the bracket the facts above it name, never the range's floor.
+        declared={(run.bracketBefore ?? panel.boxBracket) as Bracket | null}
         newestPriceAsOf={new Date(run.pricesAsOf)}
         figures={figuresOf(panel, run)}
         drift={null}
