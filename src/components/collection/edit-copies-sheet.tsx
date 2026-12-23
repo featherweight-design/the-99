@@ -36,7 +36,7 @@ import { useIsDesktop } from "../ui/use-is-desktop";
 import { CopyLines } from "../copy-lines";
 import { AddLine } from "./add-line";
 import { useVisualViewportFrame } from "../ui/visual-viewport";
-import { SHEET_FOOT_CLASS, SHEET_PANEL_CLASS } from "./sheet-frame";
+import { SHEET_FOOT_CLASS, SHEET_PANEL_CLASS, SIDE_SHEET_ARRIVAL } from "./sheet-frame";
 import { ShortDeckChooser, choosable } from "./short-deck-chooser";
 import { ShortDeckWarning } from "./short-deck-warning";
 import { ArrivalOrder } from "../ui/arrival-queue";
@@ -49,7 +49,7 @@ import { useSheetDrag } from "../ui/sheet-drag";
 const c = collectionEditCopy.copies;
 const r = collectionEditCopy.remove;
 
-/** What a sheet that wrote tells its host, so the host can reopen the card and offer Undo. */
+/** What a sheet that wrote tells its host, so the host can redraw the card under it and offer Undo. */
 export type EditResult = {
   saved: { entryId: string; removed: boolean; total: number; copiesRemoved: number } | null;
   /**
@@ -387,7 +387,7 @@ export function EditCopiesSheet({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className={SHEET_PANEL_CLASS}
+      className={`${SHEET_PANEL_CLASS} ${SIDE_SHEET_ARRIVAL}`}
       style={{ ...visible, ...drag.style }}
     >
       <div inert={discarding || warning !== null || undefined} className="flex min-h-0 flex-1 flex-col">

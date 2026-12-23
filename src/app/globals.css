@@ -1025,6 +1025,14 @@ html { --modal-shadow: 0 40px 100px rgba(0, 0, 0, 0.7); }
 @media (min-width: 48rem) {
   .anim-sheet-in-phone { animation: none; }
 }
+/* A side sheet over a card's details comes in from the right edge it stands on; below 768 it rises as the others do. */
+.anim-side-sheet-in { animation: side-sheet-in var(--motion-duration) var(--motion-ease) var(--motion-delay) backwards; }
+@media (width < 48rem) {
+  .anim-side-sheet-in { animation: filter-sheet-in var(--motion-duration) var(--motion-ease) var(--motion-delay) backwards; }
+}
+@keyframes side-sheet-in {
+  from { transform: translateX(100%); }
+}
 /* A line the Add cards sheet folded a duplicate into: its edge pulses once (240ms). */
 .anim-line-pulse { animation: line-pulse 240ms var(--motion-ease) both; }
 .anim-creep { width: 90%; animation: creep 24s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
@@ -1632,6 +1640,7 @@ img[data-arrival="failed"] ~ [data-foil] { opacity: 0; }
   /* Reduced motion: the sheet appears in place, no translate. */
   .anim-sheet-in,
   .anim-sheet-in-phone,
+  .anim-side-sheet-in,
   .anim-line-pulse,
   /* A creeping bar stands still at 45%: part way, never full. */
   .anim-creep,
