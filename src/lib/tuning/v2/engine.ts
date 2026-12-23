@@ -42,7 +42,7 @@ import { asksWhy, buildWhyPrompt, checkWhy, WHY_EFFORT, WHY_MODEL, WHY_REPLY_TOK
  * Duplicates are dropped ACROSS calls and lists (spec §5.2) by oracle id; a line past its list's ask is ignored (a reply
  * that runs over keeps its first ask-many valid lines). With a bracket choice and a `bracketAfter` reader, a line that
  * breaks Keep or Down is dropped as `bracketAim` (`aimDrops`), a restriction the player chose (`charge.ts`). A line that
- * breaks Keep alone stays when the other half of a swap makes up for it (`madeUpFor`).
+ * breaks Keep alone stays when the other half of a swap makes up for it (`madeUpBy`).
  *
  * An owned-only run's additions list puts the index tier (the commander's index cards and the focus candidates) before
  * the off-index tier (`pack.ownedOffIndex`), whatever order the model answered in, and keeps the model's order inside
@@ -190,15 +190,27 @@ export function completeOwnedPool(
   return pool;
 }
 
+const SWAP_WORDS = /\b(?:swap\w*|switch\w*|replac\w*|trad(?:e|es|ing)|exchang\w*|sub(?:bing|stitut\w*)?|cut(?:s|ting)?|remov\w*|drop(?:s|ping)?|tak(?:e|ing) out|instead of|in place of|upgrad\w*)\b/i;
+/** Words just before a name that ask for it to stay ("keep Gamble", "don't cut Gamble"). */
+const STAYS = /\b(?:keep|keeping|leave|leaving|not|never|don't|without)\b[^,]{0,25}$/i;
+/** A phone keyboard types curly quotes; the catalog's names hold straight ones. */
+const straight = (text: string) => text.replace(/[\u2018\u2019]/g, "'");
+
 /**
- * The deck cards the player's request names, which a swap may take out: never a commander, a locked card or a Key card, whose
- * cut the validator drops. A name counts whole and case-blind, a two-faced card by its front as well.
+ * The deck cards the player's request asks to swap out: named in a sentence that asks for a swap or a cut, and not asked to
+ * stay. Never a commander, a locked card or a Key card, whose cut the validator drops. A name counts whole and case-blind, a
+ * two-faced card by its front as well.
  */
-export function namedInRequest(pack: Pick<EvidencePack, "cards" | "strategy">, request: string): string[] {
+export function swappedOutByRequest(pack: Pick<EvidencePack, "cards" | "strategy">, request: string): string[] {
+  const text = straight(request);
   const keys = new Set((pack.strategy?.keyCards ?? []).map((k) => k.name));
-  const says = (name: string) => new RegExp(`(?<![\\w'])${escapeRegExp(name)}(?![\\w])`, "i").test(request);
+  const asked = (name: string) => [...text.matchAll(new RegExp(`(?<![\\w'])${escapeRegExp(straight(name))}(?!\\w)`, "gi"))].some((m) => {
+    const before = text.slice(0, m.index).split(/[.!?;\n]/).at(-1)!;
+    const after = text.slice(m.index + m[0].length).split(/[.!?;\n]/)[0];
+    return !STAYS.test(before) && (SWAP_WORDS.test(before) || SWAP_WORDS.test(after));
+  });
   return pack.cards
-    .filter((c) => !c.commander && !c.locked && !keys.has(c.name) && (says(c.name) || says(c.name.split(" // ")[0])))
+    .filter((c) => !c.commander && !c.locked && !keys.has(c.name) && (asked(c.name) || asked(c.name.split(" // ")[0])))
     .map((c) => c.oracleId);
 }
 
@@ -209,7 +221,10 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
   const start = now();
   const pack: EvidencePack = { ...args.pack, notes: args.request.trim() === "" ? null : args.request };
   const n = args.n;
-  const namedOut = namedInRequest(pack, args.request);
+  const swapOut = swappedOutByRequest(pack, args.request);
+  // The cards above an addition has already been kept against, and the cuts `rejudgeCuts` looks at again.
+  const roomTaken = new Set<string>();
+  const heldCuts: { v: ValidatedSuggestion; card: string; after: number[] | null; here: V2CallReport; drop: Drop }[] = [];
 
   const used = new Set<string>();
   const calls: V2CallReport[] = [];
@@ -226,19 +241,44 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
   const offIndexIds = new Set((pack.ownedOffIndex ?? []).map((c) => c.oracleId));
 
   /**
-   * Keep only (run 77eea9f4: "swap Gamble for another Game Changer"): whether the other half of a swap holds the bracket a
-   * line would leave on its own. A deck's one Game Changer reads below bracket 3 once cut, unless a kept addition is
-   * another; a fourth one reads above it, unless a deck card the player named in the request goes out for it. Partners are
-   * tried in order and the first that holds the bracket settles it; the results bar reads the picked set whole.
+   * Keep only (run 77eea9f4: "swap Gamble for another Game Changer"): the other half of a swap that holds the bracket a line
+   * would leave on its own, or null. A deck's one Game Changer reads below bracket 3 once cut, unless a kept addition is
+   * another; a fourth one reads above it, unless a card the player asked to swap out goes for it, and each such card makes
+   * room for one addition only. The results bar reads the picked set whole.
    */
-  async function madeUpFor(side: V2Side, line: ValidatedSuggestion): Promise<boolean> {
-    if (args.aim?.choice !== "keep" || !args.pairAfter) return false;
-    const partners = side === "cut" ? additions.kept.map((l) => l.addOracleId!) : namedOut;
+  async function madeUpBy(side: V2Side, line: ValidatedSuggestion): Promise<string | null> {
+    if (args.aim?.choice !== "keep" || !args.pairAfter) return null;
+    const partners = side === "cut" ? additions.kept.map((l) => l.addOracleId!) : swapOut.filter((id) => !roomTaken.has(id));
     for (const id of partners) {
       const after = side === "cut" ? await args.pairAfter(line.cutOracleId!, id) : await args.pairAfter(id, line.addOracleId!);
-      if (!aimDrops(args.aim, side, after)) return true;
+      if (!aimDrops(args.aim, side, after)) return id;
     }
-    return false;
+    return null;
+  }
+
+  /** Puts a line that passed on its list and saves it. */
+  async function keep(side: V2Side, v: ValidatedSuggestion, card: string, after: number[] | null, here: V2CallReport) {
+    const list = listOf(side);
+    used.add((v.addOracleId ?? v.cutOracleId)!);
+    const placed = side === "add"
+      ? additionPosition(list.kept, v.addOracleId !== null && offIndexIds.has(v.addOracleId))
+      : { position: list.kept.length, at: list.kept.length };
+    const kept: V2Line = { ...v, bracketAfter: after, position: placed.position, card };
+    list.kept.splice(placed.at, 0, kept);
+    here.kept += 1;
+    await args.onLine?.(side, kept);
+  }
+
+  /**
+   * The cuts dropped for the bracket, judged again once the additions refill is in: it streams beside the cut call, so the
+   * card that makes up for a cut may be kept only after the cut was dropped. One that now holds is kept past the list's ask.
+   */
+  async function rejudgeCuts() {
+    for (const { v, card, after, here, drop } of heldCuts.splice(0)) {
+      if (used.has(v.cutOracleId!) || (await madeUpBy("cut", v)) === null) continue;
+      cuts.drops.splice(cuts.drops.indexOf(drop), 1);
+      await keep("cut", v, card, after, here);
+    }
   }
 
   /** One line, the moment it completes: shape, the validator's rules (v2), duplicates across everything kept, the aim. */
@@ -273,21 +313,23 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     if (used.has(id)) return drop({ rule: "duplicate" });
     const after = args.bracketAfter ? await args.bracketAfter(side, v) : null;
     const floor = args.aim && args.cardFloor ? await args.cardFloor(side, v) : null;
-    if (args.aim && aimDrops(args.aim, side, after, floor) && !(await madeUpFor(side, v))) return drop({ rule: "bracketAim" });
+    let room: string | null = null;
+    if (args.aim && aimDrops(args.aim, side, after, floor)) {
+      room = await madeUpBy(side, v);
+      if (room === null) {
+        drop({ rule: "bracketAim" });
+        if (side === "cut") heldCuts.push({ v, card: line.card, after, here, drop: list.drops.at(-1)! });
+        return;
+      }
+    }
     // Re-checked after the await: a parallel call may have filled the list or taken the card meanwhile.
     if (used.has(id)) return drop({ rule: "duplicate" });
     if (list.kept.length >= caps[side]) {
       list.overAsk += 1;
       return;
     }
-    used.add(id);
-    const placed = side === "add"
-      ? additionPosition(list.kept, v.addOracleId !== null && offIndexIds.has(v.addOracleId))
-      : { position: list.kept.length, at: list.kept.length };
-    const kept: V2Line = { ...v, bracketAfter: after, position: placed.position, card: line.card };
-    list.kept.splice(placed.at, 0, kept);
-    here.kept += 1;
-    await args.onLine?.(side, kept);
+    if (side === "add" && room !== null) roomTaken.add(room);
+    await keep(side, v, line.card, after, here);
   }
 
   /** One streamed call, or null when the budget cannot fit it. */
@@ -438,7 +480,10 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     ]);
     if (adds.status === "rejected") throw adds.reason;
     if (cut.status === "rejected") throw cut.reason;
-    if (cut.value) await refillCuts();
+    if (cut.value) {
+      if (additions.refilled) await rejudgeCuts();
+      await refillCuts();
+    }
   }
   cuts.target = Math.min(n, additions.kept.length);
   additions.poolExhausted = poolExhausted();

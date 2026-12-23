@@ -66,7 +66,7 @@ export type BracketOutcome =
 /**
  * Whether a picked set's outcome needs the server's read of the whole set: more than one line a side, or, on Keep, a line
  * whose own figure leaves the bracket kept at. The run keeps such a cut when an addition makes up for it (`engine.ts`
- * `madeUpFor`), so what the pair does depends on which addition is picked beside it.
+ * `madeUpBy`), so what the pair does depends on which addition is picked beside it.
  */
 export function needsSetRead(aim: V2Ask["bracket"], picked: readonly LineItem[]): boolean {
   return picked.filter((l) => l.side === "add").length > 1 || picked.filter((l) => l.side === "cut").length > 1

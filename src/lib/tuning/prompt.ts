@@ -196,7 +196,7 @@ function bracketLines(stage: PromptV2Stage): string[] {
         : stage.list === "additions"
           ? `The player wants to move the deck up to bracket ${t}: favor additions that move it there.`
           : `The player wants to move the deck up to bracket ${t}.`;
-  // Prompt v17 (run 77eea9f4): a swap's two halves are judged together (`engine.ts` `madeUpFor`), so each call is told so.
+  // Prompt v17 (run 77eea9f4): a swap's two halves are judged together (`engine.ts` `madeUpBy`), so each call is told so.
   const swap = aim.choice !== "keep" ? [] : stage.list === "additions"
     ? ["One exception: when the player asks to swap out a deck card they name, an addition may take its place, judged with that card gone. A Game Changer may come in for a Game Changer they named."]
     : ["A cut that would lower the deck's bracket on its own is allowed when a card under \"Coming in\" makes up for it: a Game Changer may be cut when another Game Changer is coming in. Suggest such a cut only when the player's request asks for the swap."];

@@ -129,8 +129,8 @@ vi.mock("./new-set-pack", () => ({
   },
 }));
 vi.mock("./card-facts-read", () => ({ 
-  readCardFacts: async (p: EvidencePack, request: string) => {
-    s.factsAsked = request;
+  readCardFacts: async (p: EvidencePack, a: { request: string }) => {
+    s.factsAsked = a.request;
     if (s.factsFail) throw new Error("the card-facts read failed");
     // A lock put on by the read shows the engine was handed ITS pack: the validator then drops that cut.
     return { ...p, cards: p.cards.map((c) => (c.oracleId === s.factsLock ? { ...c, locked: true } : c)) };

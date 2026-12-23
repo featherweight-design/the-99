@@ -241,7 +241,7 @@ async function workV2(args: {
     });
 
     // Which cards are Game Changers, and the deck's rules text (prompt v17). Optional evidence, as the new set's is.
-    const facts = await readCardFacts(pack, request).catch((err: unknown) => {
+    const facts = await readCardFacts(pack, { request, aim: wire.bracket, userId, deckId, store }).catch((err: unknown) => {
       captureServerError("tuning.v2.card-facts", err);
       return pack;
     });
@@ -321,7 +321,7 @@ async function workV2(args: {
       // About 0.36s a line measured from a laptop against local-dev, and it overlaps the stream: the reply keeps
       // arriving into `streamModel`'s buffer while a line is checked.
       bracketAfter: async (_side, line) => (await withBracketAfter(head, profile, declared, [line], env))[0].bracketAfter,
-      // A Keep line that fails alone, judged as half of a swap (`madeUpFor`): the same verdict, on the swapped list.
+      // A Keep line that fails alone, judged as half of a swap (`madeUpBy`): the same verdict, on the swapped list.
       pairAfter: async (cutOracleId, addOracleId) => (await withBracketAfter(head, profile, declared, [{
         cutOracleId, addOracleId, rationale: "", rationaleShort: "", evidence: [], position: 0, bracketAfter: null,
       }], env))[0].bracketAfter,

@@ -7,7 +7,7 @@ import { OWNED_OFF_INDEX_MAX, OWNED_SHORTLIST_MAX } from "../limits";
 import type { ResolvedCard } from "../validate";
 import { suggestedChangesV2ReplySchema } from "../response-schema";
 import { askFor, replyCeilingFor } from "./count";
-import { additionPosition, completeOwnedPool, namedInRequest, OFF_INDEX_POSITION_BASE, runV2, type V2CallModel, type V2CallRequest, type V2Stage } from "./engine";
+import { additionPosition, completeOwnedPool, OFF_INDEX_POSITION_BASE, runV2, swappedOutByRequest, type V2CallModel, type V2CallRequest, type V2Stage } from "./engine";
 
 const game = (id: string, over: Partial<DeckGame> = {}): DeckGame => ({
   id, result: "loss", podSize: 4, playedAt: new Date("2026-09-01T20:00:00Z"),
@@ -422,13 +422,39 @@ describe("runV2", () => {
     expect(unnamed.additions.drops).toEqual([expect.objectContaining({ rule: "bracketAim", name: "Add 1" })]);
   });
 
-  it("reads the deck cards a request names, whole names only, and never one that cannot be cut", () => {
+  it("lets a card asked out make room for one addition, not every one that needs it", async () => {
+    const f = fake({ additions: { cards: adds(1, 3) }, additionsRefill: { cards: adds(4, 1) }, cuts: { cards: cutsOf(1, 3) } });
+    const over = (_side: "add" | "cut", l: { addOracleId: string | null }) => (["Add 1", "Add 2"].includes(l.addOracleId ?? "") ? [4, 5] : null);
+    const r = await runV2({
+      ...base, n: 2, aim: { choice: "keep", target: 3 }, bracketAfter: over, pairAfter: () => null,
+      request: "swap Cut 7 for another Game Changer", callModel: f.callModel, now: f.now,
+    });
+    expect(r.additions.kept.map((l) => l.card)).toEqual(["Add 1", "Add 3"]);
+    expect(r.additions.drops).toEqual([expect.objectContaining({ rule: "bracketAim", name: "Add 2" })]);
+  });
+
+  it("judges a dropped cut again once the additions refill brings the card that makes up for it", async () => {
+    const f = fake({ additions: { cards: ["Add 1", "Bolt", "Bolt"] }, additionsRefill: { cards: ["Add 4"], slow: true }, cuts: { cards: cutsOf(1, 2), chunk: 5_000 } });
+    const bracketAfter = (side: "add" | "cut", l: { cutOracleId: string | null }) => (side === "cut" && l.cutOracleId === "Cut 1" ? [1, 2] : null);
+    const r = await runV2({
+      ...base, n: 2, aim: { choice: "keep", target: 3 }, bracketAfter, pairAfter: (_cut, add) => (add === "Add 4" ? null : [1, 2]),
+      callModel: f.callModel, now: f.now,
+    });
+    expect(r.additions.kept.map((l) => l.card)).toEqual(["Add 1", "Add 4"]);
+    expect(r.cuts.kept.map((l) => l.card)).toEqual(["Cut 2", "Cut 1"]);
+    expect(r.cuts.drops).toEqual([]);
+  });
+
+  it("reads the deck cards a request asks to swap out, whole names only, and never one that stays or cannot be cut", () => {
     const of = (name: string, over = {}) => ({ oracleId: name, name, typeLine: "Instant", roles: [], quantity: 1, owned: true, commander: false, ...over });
     const p = {
-      cards: [of("Opt"), of("Gamble"), of("Fire // Ice"), of("Held", { locked: true }), of("Boss", { commander: true }), of("Key")],
+      cards: [of("Opt"), of("Gamble"), of("Fire // Ice"), of("Jeska's Will"), of("Held", { locked: true }), of("Boss", { commander: true }), of("Key")],
       strategy: { steps: [], keyCards: [{ oracleId: "Key", name: "Key" }] },
     } as unknown as EvidencePack;
-    expect(namedInRequest(p, "optimize it: swap gamble and Fire, not Held, Boss or Key")).toEqual(["Gamble", "Fire // Ice"]);
+    expect(swappedOutByRequest(p, "optimize it: swap gamble and Fire, and Held, Boss and Key")).toEqual(["Gamble", "Fire // Ice"]);
+    expect(swappedOutByRequest(p, "Replace Jeska\u2019s Will with another Game Changer")).toEqual(["Jeska's Will"]);
+    expect(swappedOutByRequest(p, "Keep Gamble, but add more card draw")).toEqual([]);
+    expect(swappedOutByRequest(p, "Swap some lands, but don\u2019t cut Gamble. I like Opt.")).toEqual([]);
   });
 
   it("tags the Game Changers coming in for the cut call", async () => {

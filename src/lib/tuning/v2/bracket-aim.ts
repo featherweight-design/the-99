@@ -11,7 +11,7 @@ import { permitsOf, type GateFacts } from "../../intake/fill-gate";
  *   at is dropped (`bracketAim`). A deck read as a range keeps the whole range (d9, 2026-10-28): `target` is its top and
  *   `low` its bottom, and a line is dropped only when none of its permits fall in [low, target]; a single bracket sends no
  *   `low`, so it keeps exactly its own. The engine keeps such a line when the other half of a swap makes up for it
- *   (`madeUpFor`, 2026-12-23). The player chose this, so the drop is a restriction, like a price cap (`charge.ts`).
+ *   (`madeUpBy`, 2026-12-23). The player chose this, so the drop is a restriction, like a price cap (`charge.ts`).
  * - **Down**: additions stay inside the target. An addition is dropped when its permits exclude the target, or when the
  *   card ALONE cannot sit in a deck at the target (`cardFloor`, the lowest bracket a deck holding it can be: a second Game
  *   Changer leaves a bracket-3 deck's permits at [3], so the delta alone would let it through). Cuts are steered by the

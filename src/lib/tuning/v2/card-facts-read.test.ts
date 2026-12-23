@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { EvidencePack } from "../evidence";
-import { asksGameChangers, withCardFacts } from "./card-facts-read";
+import { asksGameChangers, changersAllowed, withCardFacts } from "./card-facts-read";
+
+vi.mock("../../../db", () => ({ db: {} }));
 
 const card = (id: string) => ({ oracleId: id, name: id, typeLine: "Creature", roles: [], quantity: 1, owned: true, commander: false });
 const pack = {
@@ -20,6 +22,15 @@ describe("withCardFacts", () => {
     expect(out.ownedCandidates![0]).toMatchObject({ gameChanger: true });
     expect(out.gameChangers).toEqual(["Fixture Changer"]);
     expect(withCardFacts(pack, new Map(), null)).toEqual(pack);
+  });
+});
+
+describe("changersAllowed", () => {
+  it("offers none under bracket 3, no fast mana at 3, and every one above it or with no aim", () => {
+    expect(changersAllowed({ choice: "keep", target: 2 })).toEqual({ any: false, fastMana: false });
+    expect(changersAllowed({ choice: "keep", target: 3 })).toEqual({ any: true, fastMana: false });
+    expect(changersAllowed({ choice: "up", target: 3 })).toEqual({ any: true, fastMana: true });
+    expect(changersAllowed(null)).toEqual({ any: true, fastMana: true });
   });
 });
 
