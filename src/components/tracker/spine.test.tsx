@@ -151,4 +151,18 @@ describe("Spine Menu", () => {
     fireEvent.click(screen.getByTestId("strip-menu"));
     expect(screen.getByTestId("strip-menu-pop").className).toContain("top-[calc(100%+10px)]");
   });
+
+  it("comes down over the strip by what is missing when the screen has less room above it than the menu is tall", () => {
+    // A phone on its side: the strip mid-screen at 167, a 230px menu.
+    const box = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ left: 300, right: 344, width: 44, top: 173, bottom: 217, height: 44, x: 300, y: 173, toJSON: () => ({}) });
+    const tall = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(230);
+    const anchor = vi.spyOn(HTMLElement.prototype, "offsetParent", "get").mockImplementation(function (this: HTMLElement) {
+      return this.dataset.testid === "strip-menu-pop" ? this.parentElement : null;
+    });
+    render(<Strip rect={{ x: 6, y: 167, w: 832, h: 56 }} canvas={{ w: 844, h: 390 }} />);
+    fireEvent.click(screen.getByTestId("strip-menu"));
+    // Its top would stand at 217 - 230 = -13 (jsdom resolves no offset for `bottom`), so it moves 21 down, to 8.
+    expect(screen.getByTestId("strip-menu-pop").style.marginBottom).toBe("-21px");
+    for (const spy of [box, tall, anchor]) spy.mockRestore();
+  });
 });
