@@ -15,6 +15,7 @@ import { loadAskedOf, loadOfferedTo, loadOwnSparesFor, loadPromisedTo, loadTrade
 import { resolveTradeBack } from "../../../../../lib/social/trade-back";
 import { captureServerError } from "../../../../../lib/sentry/capture";
 import { FriendSparesTab } from "../../../../../components/social/friend-spares-tab";
+import { reportSurvived } from "../../../../../lib/sentry/survived";
 
 // Spare requests (signature card calls 8 and 9): a tile opens the card's modal with Ask, and `?spare={oracleId}` opens it
 // on landing; a spare gone since draws a toast naming the card, its name read from the catalog.
@@ -63,7 +64,10 @@ export default async function FriendSparesPage({
   // checks; a deck not the reader's own draws `‹ Friends`.
   const [goneName, read, decks, offeredTo, promisedTo, asked, landing, back] = await Promise.all([
     spare !== null && !offered ? catalogCardName(spare) : null,
-    loadPrices(tradeIds, [], [], store).catch(() => null),
+    loadPrices(tradeIds, [], [], store).catch((error) => {
+      reportSurvived("friend.trade-prices", error);
+      return null;
+    }),
     spares && spares.lines.length > 0 ? loadDecksNeeding(userId) : { byCard: {}, decks: [] },
     loadOfferedTo(userId, ownIds, now),
     loadPromisedTo(userId, yours.filter((l) => l.committed > 0).map((l) => l.oracleId)),

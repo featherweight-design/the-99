@@ -6,6 +6,7 @@ import { db } from "../../db";
 import { adminEvents, adminSettings } from "../../db/schema";
 import { requireAdmin } from "../../lib/admin/access";
 import { parseDollars, type SettingKey } from "../../lib/admin/costs-rule";
+import { reportSurvived } from "../../lib/sentry/survived";
 
 // The settings the Costs page writes (admin STATES C7, locked rule 11): the caps that live outside
 // the code. Every export here calls `requireAdmin()` on its first line, so a stranger's press is
@@ -63,6 +64,7 @@ async function writeSetting(actorId: string, key: SettingKey, micro: number, asO
       });
     });
   } catch (err) {
+    reportSurvived("admin.setting", err);
     console.error("admin setting write failed", key, err);
     return { ok: false, error: "failed" };
   }

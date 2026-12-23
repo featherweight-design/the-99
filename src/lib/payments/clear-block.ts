@@ -10,6 +10,7 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import { db } from "../../db";
 import { adminEvents, stripeCustomers } from "../../db/schema";
+import { reportSurvived } from "../sentry/survived";
 
 export type ClearBlockResult = { ok: true; cleared: boolean } | { ok: false; error: "account" | "failed" };
 
@@ -31,6 +32,7 @@ export async function clearPurchaseBlock(actorId: string, accountId: unknown, de
       return { ok: true, cleared: true };
     });
   } catch (error) {
+    reportSurvived("admin.clear-block", error);
     console.error("admin: a purchase block could not be cleared; nothing changed", error);
     return { ok: false, error: "failed" };
   }

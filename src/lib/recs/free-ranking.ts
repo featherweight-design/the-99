@@ -24,6 +24,7 @@ import {
   type RankedCommander,
 } from "./recommend";
 import { scoreCommander, type PoolCard } from "./score";
+import { reportSurvived } from "../sentry/survived";
 
 /**
  * The pool a player could build from right now. Hard claims subtract because a
@@ -75,7 +76,8 @@ export const loadFreePool = cache(async function loadFreePool(
       oracleIds: collection.map((c) => c.oracleId),
     });
     return freePool(collection, availability);
-  } catch {
+  } catch (error) {
+    reportSurvived("home.free-ranking", error);
     recordSoftFailure();
     return null;
   }

@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const refusal = vi.hoisted(() => vi.fn());
 vi.mock("./mail-limits", () => ({ mailRefusal: refusal }));
+const survived = vi.hoisted(() => vi.fn());
+vi.mock("../sentry/survived", () => ({ reportSurvived: survived }));
 import { mailConfig, RESEND_URL, sendMail } from "./mail";
 import { friendLinkCopy } from "../copy/friend-links";
 
@@ -116,8 +118,10 @@ describe("sendMail", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(await sendMail(mailConfig(FULL), MAIL, (async () => new Response("no", { status: 422 })) as typeof fetch))
       .toEqual({ ok: false, reason: "failed" });
+    expect(survived).toHaveBeenLastCalledWith("mail.rejected", expect.any(Error));
     expect(await sendMail(mailConfig(FULL), MAIL, (async () => { throw new Error("down"); }) as typeof fetch))
       .toEqual({ ok: false, reason: "indeterminate" });
+    expect(survived).toHaveBeenLastCalledWith("mail.send", expect.any(Error));
     for (const [line] of warn.mock.calls) expect(String(line)).not.toContain("new@x.dev");
     warn.mockRestore();
   });

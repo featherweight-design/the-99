@@ -24,6 +24,7 @@ import { endedCodeIds } from "./group-codes";
 import { accountNames } from "./names";
 import type { HistoryItem } from "./flag-page-rule";
 import { HISTORY_LIMIT } from "./flags";
+import { reportSurvived } from "../sentry/survived";
 
 /**
  * The Groups pages' reads (admin plan 9a). Read fresh, never through the 30-second memo, so a page
@@ -97,6 +98,7 @@ export async function loadGroupHeads(): Promise<GroupHead[]> {
     const { rows } = await db.execute<GroupHead>(sql`select id, name, description from flag_groups`);
     return rows.map((r) => ({ id: r.id, name: r.name, description: r.description }));
   } catch (error) {
+    reportSurvived("admin.groups-read", error);
     console.error("admin: the group names could not be read", error);
     return [];
   }
@@ -142,7 +144,10 @@ export async function loadGroupPage(groupId: string | null, viewerId: string, no
   const saved = group && { id: group.id, name: group.name, description: group.description, dailyAllowance: group.dailyAllowance, paidDailyLimit: group.paidDailyLimit };
   // The delete reads the switch strictly, so the page does too: a failed read ends no code here, and the page shows
   // the refusal the delete would give, never a delete that then fails.
-  const ended = await endedCodeIds(state.flyerCodes.filter((c) => !c.revoked), resolveFlagsStrict).catch(() => new Set<string>());
+  const ended = await endedCodeIds(state.flyerCodes.filter((c) => !c.revoked), resolveFlagsStrict).catch((error) => {
+    reportSurvived("admin.group-codes", error);
+    return new Set<string>();
+  });
   const groupNames = new Map(state.groups.map((g) => [g.id, g.name]));
   const ids = [...new Set([...accounts.map((a) => a.id), ...[...state.snapshot.groupOf].filter(([, g]) => g === groupId).map(([u]) => u)])];
   const effects = memberEffects(state.snapshot, groupId, ids, (snapshot, id) => explainForAccounts(snapshot, [id]).get(id)!);

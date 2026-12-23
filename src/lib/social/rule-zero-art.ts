@@ -18,6 +18,7 @@ import { decks, friendLinks, ruleZeroSeats, ruleZeroTables, userPrefs } from "..
 import { recordSoftFailure } from "../cache/soft-failure";
 import { resolveCommanderPrintingsByDeck } from "../decks/printings";
 import { inTableCircleAs, tableOpenAs } from "./rule-zero-open";
+import { reportSurvived } from "../sentry/survived";
 
 /** A deck's owned crops: null where the owner does not hold that card, and the caller keeps its oracle art. */
 export type DeckArt = { commander: string | null; partner: string | null };
@@ -51,7 +52,8 @@ export async function ownedDeckArt(viewerId: string, deckIds: readonly string[])
   const rows = await db
     .execute<GrantedDeck>(grantedDecksQuery(viewerId, [...new Set(deckIds)]))
     .then((r) => r.rows)
-    .catch(() => {
+    .catch((error) => {
+      reportSurvived("rule-zero.deck-art", error);
       recordSoftFailure();
       return [] as GrantedDeck[];
     });

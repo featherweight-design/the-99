@@ -8,6 +8,7 @@ import { loadHaveIt, type HaveItCard } from "../../../../../lib/social/spare-off
 import { loadWishlistTrade } from "../../../../../lib/social/trade-reads";
 import { captureServerError } from "../../../../../lib/sentry/capture";
 import { FriendWishlist } from "../../../../../components/social/friend-wishlist";
+import { reportSurvived } from "../../../../../lib/sentry/survived";
 
 export default async function FriendWishlistPage({ params }: { params: Promise<{ publicId: string }> }) {
   const userId = await requireUserId();
@@ -15,7 +16,10 @@ export default async function FriendWishlistPage({ params }: { params: Promise<{
   const [friend, lines] = await Promise.all([loadFriend(userId, publicId), friendWishlist(userId, publicId)]);
   if (!friend) notFound();
   // The viewer's own copies of what the friend wants: a failed read draws the tab as shipped, never an error.
-  const haves: HaveItCard[] = await loadHaveIt(userId, publicId, lines.map((l) => l.oracleId)).catch(() => []);
+  const haves: HaveItCard[] = await loadHaveIt(userId, publicId, lines.map((l) => l.oracleId)).catch((error) => {
+    reportSurvived("friend.have-it", error);
+    return [];
+  });
   // The trade facts ride with the page so the Trade press is drawn at first paint; a failed read draws the tab without one.
   const trade = haves.length > 0
     ? await loadWishlistTrade(userId, publicId).catch((e: unknown) => { captureServerError("trades.wishlist", e); return null; })

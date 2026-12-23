@@ -13,6 +13,7 @@
  */
 import { clerkClient } from "@clerk/nextjs/server";
 import { captureServerError } from "../sentry/capture";
+import { reportSurvived } from "../sentry/survived";
 import { HOLD_MS } from "./rules";
 
 /** A page of Clerk's invitation search, and the most pages read before a cleanup gives up as not known. */
@@ -103,6 +104,13 @@ export function revokeSettled(error: unknown): boolean {
   return status === 400 || status === 404 || status === 410 || status === 422;
 }
 
+/** The result a failed create answers with. Only an unknown outcome is reported: a refusal is about the address, and a refused `redirect_url` has its own report. */
+function failedCreate(error: unknown, emailAddress: string): CreateResult & { ok: false } {
+  const result = classifyClerkError(error, emailAddress);
+  if (result.reason === "indeterminate") reportSurvived("invites.clerk-create", error);
+  return result;
+}
+
 /** Every pending invitation to the address that names this reservation, across pages; null when not all were read. */
 async function pendingFor(emailAddress: string, reservationId: string): Promise<{ id: string }[] | null> {
   const client = await clerkClient();
@@ -137,7 +145,7 @@ export const clerkInvites: ClerkInvites = {
       // A refused `redirect_url` (an origin not on the instance's allowed list) is the deployment's, not the address's:
       // made once more without it, the link still works on Clerk's hosted sign-up. Only once: a second refusal is read
       // as any other, and a second `redirect_url` one stays `rejected`: an invitation never made never answers as sent.
-      if (redirectUrl === null || !refusesRedirect(error, emailAddress)) return classifyClerkError(error, emailAddress);
+      if (redirectUrl === null || !refusesRedirect(error, emailAddress)) return failedCreate(error, emailAddress);
       // Reported, not only logged: a refused `redirect_url` in production is the instance's allowed list missing this
       // deployment, and every invitation would land on the hosted sign-up until it is fixed. The tag only travels.
       console.warn("[invites] invitation redirect_url refused; retrying without it");
@@ -145,7 +153,7 @@ export const clerkInvites: ClerkInvites = {
       try {
         return await attempt(null);
       } catch (retryError) {
-        return classifyClerkError(retryError, emailAddress);
+        return failedCreate(retryError, emailAddress);
       }
     }
   },
@@ -154,7 +162,9 @@ export const clerkInvites: ClerkInvites = {
       await (await clerkClient()).invitations.revokeInvitation(invitationId);
       return true;
     } catch (error) {
-      return revokeSettled(error);
+      const settled = revokeSettled(error);
+      if (!settled) reportSurvived("invites.clerk-revoke", error);
+      return settled;
     }
   },
   async revokeFor(emailAddress, reservationId) {
@@ -163,7 +173,8 @@ export const clerkInvites: ClerkInvites = {
       if (ours === null) return false;
       const done = await Promise.all(ours.map((i) => clerkInvites.revoke(i.id)));
       return done.every(Boolean);
-    } catch {
+    } catch (error) {
+      reportSurvived("invites.clerk-revoke", error);
       return false;
     }
   },
@@ -171,7 +182,8 @@ export const clerkInvites: ClerkInvites = {
     try {
       const ours = await pendingFor(emailAddress, reservationId);
       return ours === null ? { ok: false } : { ok: true, id: ours[0]?.id ?? null };
-    } catch {
+    } catch (error) {
+      reportSurvived("invites.clerk-find", error);
       return { ok: false };
     }
   },

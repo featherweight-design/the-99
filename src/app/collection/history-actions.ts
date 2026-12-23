@@ -16,6 +16,7 @@ import { randomUUID } from "node:crypto";
 import { after } from "next/server";
 import { warmCommanderScores } from "../../lib/recs/warm";
 import { CART_DECKS_MAX } from "../../lib/decks/mark-bought";
+import { reportSurvived } from "../../lib/sentry/survived";
 
 /**
  * The collection history and revert (collection foundation, sub-project 1, PR 3). The history is
@@ -52,7 +53,10 @@ export async function loadCollectionHistoryEntry(id: string): Promise<(HistoryEn
   const entry = await getHistoryEntry(userId, id);
   if (!entry) return null;
   const ids = entry.rows.filter((r) => r.wentTo).map((r) => r.oracleId);
-  const live = await loadHistoryLive(userId, ids).catch(() => ({}));
+  const live = await loadHistoryLive(userId, ids).catch((error) => {
+    reportSurvived("history.live-read", error);
+    return {};
+  });
   return { ...entry, live };
 }
 

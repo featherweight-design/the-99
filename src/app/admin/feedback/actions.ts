@@ -6,6 +6,7 @@ import { markFeedbackDone, markFeedbackRead, readFeedback, reopenFeedback } from
 import type { FeedbackRow } from "../../../lib/admin/feedback-rule";
 import { feedbackEnabled } from "../../../lib/feedback/flag";
 import { requestFlags } from "../../../lib/flags/request";
+import { reportSurvived } from "../../../lib/sentry/survived";
 
 // The Feedback tab's actions (flyer trial, admin Feedback PR B). Every export calls `requireAdmin()` on its first line
 // (`actions.test.ts` reads every action module under src/app/admin). Arguments are untrusted: the library parses the
@@ -20,7 +21,8 @@ export async function markRead(id: unknown): Promise<{ ok: boolean }> {
     // The admin layout draws Feedback's unread count and Today's ◆; a shared layout is not refetched on a tab move.
     if (res.ok) revalidatePath("/admin", "layout");
     return { ok: res.ok };
-  } catch {
+  } catch (error) {
+    reportSurvived("admin.feedback", error);
     return { ok: false };
   }
 }
@@ -36,7 +38,8 @@ export async function markDone(id: unknown): Promise<{ ok: boolean }> {
     const res = await markFeedbackDone(id);
     if (res.ok) revalidatePath("/admin", "layout");
     return { ok: res.ok };
-  } catch {
+  } catch (error) {
+    reportSurvived("admin.feedback", error);
     return { ok: false };
   }
 }
@@ -49,7 +52,8 @@ export async function reopen(id: unknown): Promise<{ ok: boolean }> {
     const res = await reopenFeedback(id);
     if (res.ok) revalidatePath("/admin", "layout");
     return { ok: res.ok };
-  } catch {
+  } catch (error) {
+    reportSurvived("admin.feedback", error);
     return { ok: false };
   }
 }
@@ -61,7 +65,8 @@ export async function loadMore(filter: unknown, offset: unknown, account: unknow
     if (!feedbackEnabled(await requestFlags(userId))) return { ok: false };
     const read = await readFeedback({ filter, account, offset: typeof offset === "number" ? offset : 0 });
     return { ok: true, rows: read.rows, hasMore: read.hasMore };
-  } catch {
+  } catch (error) {
+    reportSurvived("admin.feedback", error);
     return { ok: false };
   }
 }

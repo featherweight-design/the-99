@@ -7,6 +7,7 @@ import { clearSwitchSnapshot } from "../flags/snapshot";
 import { listAccounts, type Account } from "./accounts";
 import { Abort, checkRise, lockSwitchWrites, readSnapshotIn, type ConfirmPreview, type Tx } from "./rise-confirm";
 import { applyWrite, isNoop, validate, type Op, type Refusal, type Write, type WriteInput } from "./flag-writes-rule";
+import { reportSurvived } from "../sentry/survived";
 
 export { SWITCH_WRITE_LOCK, type CapabilityCost, type ConfirmPreview } from "./rise-confirm";
 
@@ -125,6 +126,7 @@ export async function writeOverride(actorId: string, op: Op, input: WriteInput, 
     ({ wrote } = await deps.transaction((tx) => writeIn(tx, actorId, checked.write, accounts, clerk === "down", deps.rise)));
   } catch (error) {
     if (error instanceof Abort) return error.result as WriteResult;
+    reportSurvived("admin.flag-write", error);
     console.error(`admin: the override write on ${checked.write.name} failed`);
     return { ok: false, error: "failed" };
   }

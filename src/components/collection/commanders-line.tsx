@@ -8,6 +8,7 @@ import { requestFlags } from "../../lib/flags/request";
 import { buildableCount } from "../../lib/recs/buildable";
 import { getRankedList } from "../../lib/recs/ranked-list";
 import { GhostButton } from "../ui/button";
+import { reportSurvived } from "../../lib/sentry/survived";
 
 /**
  * Upload confirmation R1b: the line draws at once, with its button. `counting` is the Suspense fallback: the same box at the
@@ -45,7 +46,8 @@ export async function CommandersLine({ userId }: { userId: string }) {
   let count: number | null = null;
   try {
     count = buildableCount(await getRankedList(userId, await requestFlags(userId)));
-  } catch {
+  } catch (error) {
+    reportSurvived("collection.commander-count", error);
     count = null;
   }
   return <CommandersLineView count={count !== null && count > 0 ? count : null} />;

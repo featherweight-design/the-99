@@ -50,6 +50,7 @@ import { PushHeartbeat } from "../push/push-heartbeat";
 import { SeatNoticeHost } from "../rule-zero/seat-notice-host";
 import { ReleaseTakeoverHost } from "../release/release-takeover-host";
 import { releaseEnabled } from "../../lib/releases/flag";
+import { reportSurvived } from "../../lib/sentry/survived";
 
 /**
  * Server component. Signed-out users get the bare page (Task 8 renders the
@@ -104,10 +105,12 @@ export default async function Shell({
   const [chipAndTier, face, prefs] = await Promise.all([
     perfRead("shell.creditChip", () => readChipAndTier(userId, env)),
     perfRead("shell.headerFace", () => ownHeaderFace(userId)).catch((error: unknown) => {
+      reportSurvived("shell.header-face", error);
       console.error("shell: header face read failed", error);
       return null;
     }),
     perfRead("shell.prefs", () => readShellPrefs(userId)).catch((error: unknown) => {
+      reportSurvived("shell.user-prefs", error);
       console.error("shell: user_prefs read failed", error instanceof Error ? error.message : "");
       return null;
     }),
@@ -140,6 +143,7 @@ export default async function Shell({
   // render.
   const badges: NavBadges = {};
   const homeUnseen = await perfRead("shell.feedUnseen", () => unseenCount(userId, env)).catch((error: unknown) => {
+    reportSurvived("shell.feed-unseen", error);
     console.error("shell: the feed's unseen count could not be read", error instanceof Error ? error.message : "");
     return 0;
   });
@@ -148,15 +152,18 @@ export default async function Shell({
   badges.friendsAt = new Date().toISOString();
   const [seenHalf, waiting, requests] = await Promise.all([
     perfRead("shell.friendsBadge", () => unseenFriendsCount(userId, env)).catch((error: unknown) => {
+      reportSurvived("shell.friends-unseen", error);
       console.error("shell: the Friends unseen count could not be read", error instanceof Error ? error.message : "");
       return 0;
     }),
     perfRead("shell.friendsWaiting", async () => (await waitingAsksCount(userId, env)) + (await waitingOffersCount(userId))).catch((error: unknown) => {
+      reportSurvived("shell.friends-waiting", error);
       console.error("shell: the Friends waiting count could not be read", error instanceof Error ? error.message : "");
       return 0;
     }),
     // Friend requests wait on this reader's answer too (friend links G8), read on their own so one failing keeps the other.
     perfRead("shell.friendRequests", () => waitingFriendRequestsCount(userId)).catch((error: unknown) => {
+      reportSurvived("shell.friend-requests", error);
       console.error("shell: the friend requests count could not be read", error instanceof Error ? error.message : "");
       return 0;
     }),

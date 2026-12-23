@@ -21,6 +21,7 @@ import {
 } from "./browse";
 import { selectCollectionRows } from "./browse-read";
 import { isBasicLand } from "../decks/grouping";
+import { reportSurvived } from "../sentry/survived";
 
 /** The `cards` columns the modal reads. */
 export type CatalogCardRow = {
@@ -212,7 +213,8 @@ export async function fitsGate(
     // `unreleased` rides beside `commanderLegal` (still false, so the Fits door stays shut): card details draw no
     // "Not legal in Commander" line for a card that is only not out yet.
     return r ? { commanderLegal: r.commander_legal, ...(r.unreleased ? { unreleased: true as const, ...(r.out_on && r.out_on > new Date().toISOString().slice(0, 10) ? { outOn: r.out_on } : {}) } : {}), hasDecks: r.has_decks, ...read } : {};
-  } catch {
+  } catch (error) {
+    reportSurvived("card-detail.legality", error);
     return {};
   }
 }
@@ -252,7 +254,8 @@ async function proxyingDecks(userId: string, oracleId: string): Promise<Proxying
       order by p.created_at desc, d.id
     `)
     .then((r) => r.rows);
-  } catch {
+  } catch (error) {
+    reportSurvived("card-detail.decks", error);
     // NULL, not `[]`. An empty list is a statement — *no deck prints this* — and
     // a failed read has no standing to make it: the sheet would draw an
     // unchecked toggle over an already-proxied card, and the reader's press
@@ -283,7 +286,8 @@ export async function withCardCombos(card: BrowseCard, read: () => Promise<CardC
   try {
     const { combos, inScope } = await read();
     return combos.length > 0 ? { ...card, cardCombos: { combos, inScope } } : card;
-  } catch {
+  } catch (error) {
+    reportSurvived("card-detail.combos", error);
     return card;
   }
 }
@@ -307,7 +311,8 @@ export async function withBracketFacts(
       flags.get(card.oracleId),
     );
     return facts ? { ...card, facts } : card;
-  } catch {
+  } catch (error) {
+    reportSurvived("card-detail.facts", error);
     return card;
   }
 }
@@ -450,7 +455,8 @@ export const loadCardDetail = cache(async function loadCardDetail(
         .where(eq(printings.oracleId, oracleId))
         // Fail-soft like every other stage-2 read: a card with no printings still renders, from the
         // catalog row alone, where a rejection here would have lost the card.
-    } catch {
+    } catch (error) {
+      reportSurvived("card-detail.printings", error);
       return [];
     }
   };
@@ -464,12 +470,18 @@ export const loadCardDetail = cache(async function loadCardDetail(
     const availability = (async () => {
       const { loadAvailability } = await import("../decks/availability-query");
       return (await loadAvailability(userId, { oracleIds: [oracleId] })).get(oracleId) ?? null;
-    })().catch(() => null);
+    })().catch((error) => {
+      reportSurvived("card-detail.availability", error);
+      return null;
+    });
     // The decks wanting it only in a draft, which the claims above cannot name: its own read, beside
     // the availability one and never folded into it (`loadDraftWants`). The unowned branch reads it too.
     const draftWants = import("../decks/draft-wants")
       .then(({ loadDraftWants }) => loadDraftWants(userId, oracleId))
-      .catch(() => null);
+      .catch((error) => {
+        reportSurvived("card-detail.draft-wants", error);
+        return null;
+      });
     // Alternate printings from search (#3002): the catalog printings this reader holds none of, read beside the rest
     // and drawn only where the details were opened from search.
     const catalogRows = readPrintingRows();
@@ -495,10 +507,16 @@ export const loadCardDetail = cache(async function loadCardDetail(
   const wanted = isBasicLand(found.typeLine) ? Promise.resolve(undefined) : (async () => {
     const { loadAvailability } = await import("../decks/availability-query");
     return (await loadAvailability(userId, { oracleIds: [oracleId], unownedAsZero: true })).get(oracleId) ?? null;
-  })().catch(() => null);
+  })().catch((error) => {
+    reportSurvived("card-detail.wanted", error);
+    return null;
+  });
   const draftWants = import("../decks/draft-wants")
     .then(({ loadDraftWants }) => loadDraftWants(userId, oracleId))
-    .catch(() => null);
+    .catch((error) => {
+      reportSurvived("card-detail.draft-wants", error);
+      return null;
+    });
   const [pr, p, pb, g, w, dw] = await Promise.all([printingRows, prices, proxiedBy, gate, wanted, draftWants]);
   // The unowned branch synthesises its card from the catalog, so `gameChanger` comes off
   // the `cards` row rather than from an aggregation — and without this the block never drew
@@ -553,5 +571,8 @@ async function pricesFor(oracleId: string, store: Store): Promise<PrintingPrices
   return (async () => {
     const { loadPrintingPrices } = await import("../cards/prices");
     return loadPrintingPrices(oracleId, store);
-  })().catch(() => null);
+  })().catch((error) => {
+    reportSurvived("card-detail.prices", error);
+    return null;
+  });
 }

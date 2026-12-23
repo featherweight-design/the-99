@@ -7,6 +7,7 @@ import { primaryEmail } from "../../../lib/account/sign-in";
 import { previewMails } from "../../../lib/email/preview-mails";
 import { mailConfig, mailEnv, sendMail } from "../../../lib/invites/mail";
 import { enforceHit } from "../../../lib/rate/observe";
+import { reportSurvived } from "../../../lib/sentry/survived";
 
 // "Send every email template to me" (admin tools). Every export calls `requireAdmin()` on its first line
 // (`src/app/admin/actions.test.ts` reads every action module under src/app/admin); the page is never trusted.
@@ -45,6 +46,7 @@ export async function sendEmailPreviews(): Promise<EmailPreviewResult> {
     console.info(`[email-preview] by=${userId} sent=${sent.length} of=${mails.length} stoppedBy=${stoppedBy ?? "none"}`);
     return { ok: true, sent, total: mails.length, stoppedBy };
   } catch (error) {
+    reportSurvived("admin.email-preview", error);
     console.error("admin: email preview failed", error instanceof Error ? error.name : "unknown");
     return { ok: false, reason: "failed" };
   }

@@ -11,6 +11,7 @@ import { readHeldPaid } from "../../lib/payments/held";
 import { readPlanFacts } from "../../lib/payments/plan-read";
 import { holdsPlan } from "../../lib/payments/subscription-rule";
 import { AccountSection, type AccountFacts } from "../../components/settings/account-section";
+import { reportSurvived } from "../../lib/sentry/survived";
 
 export async function AccountSlot({ userId }: { userId: string }) {
   return <AccountSection facts={await loadAccount(userId)} />;
@@ -20,13 +21,28 @@ async function loadAccount(userId: string): Promise<AccountFacts> {
   // Each read fails on its own: a Clerk or profile hiccup draws the section with less, never takes Settings down with it
   // (the page has no boundary between this slot and the app's error screen).
   const [user, stored, held, plan] = await Promise.all([
-    currentUser().catch(() => null),
-    ownDisplayName(userId).catch(() => null),
-    readHeldPaid(userId).catch(() => null),
-    readPlanFacts(userId).catch(() => null),
+    currentUser().catch((error) => {
+      reportSurvived("settings.account-user", error);
+      return null;
+    }),
+    ownDisplayName(userId).catch((error) => {
+      reportSurvived("settings.account-name", error);
+      return null;
+    }),
+    readHeldPaid(userId).catch((error) => {
+      reportSurvived("settings.account-held", error);
+      return null;
+    }),
+    readPlanFacts(userId).catch((error) => {
+      reportSurvived("settings.account-plan", error);
+      return null;
+    }),
   ]);
   // No profile yet: made as /friends makes it, then read back. A stored one is the common case and costs one read.
-  const name = stored ?? (await ensureSenderProfile(userId).then(() => ownDisplayName(userId)).catch(() => null));
+  const name = stored ?? (await ensureSenderProfile(userId).then(() => ownDisplayName(userId)).catch((error) => {
+    reportSurvived("settings.account-name", error);
+    return null;
+  }));
   return {
     name: name ?? "",
     email: user ? primaryEmail(user) : "",

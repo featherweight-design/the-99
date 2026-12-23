@@ -4,6 +4,7 @@ import { db } from "../../db";
 import { printingPrices, printings } from "../../db/schema";
 import { storeRows } from "../decks/price-query";
 import type { Store } from "../stores/rows";
+import { reportSurvived } from "../sentry/survived";
 
 export type PriceAggRow = {
   oracleId: string;
@@ -144,7 +145,8 @@ export async function readPrices(
 ): Promise<PriceRead> {
   try {
     return { prices: await load(oracleIds, store), ok: true };
-  } catch {
+  } catch (error) {
+    reportSurvived("discover.prices", error);
     recordSoftFailure();
     return { prices: new Map(), ok: false };
   }

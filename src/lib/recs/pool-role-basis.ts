@@ -3,6 +3,7 @@ import { readLabelRoleBasis } from "../labels/read";
 import type { RoleBasis } from "../profile/build";
 import { recordSoftFailure } from "../cache/soft-failure";
 import type { RoleName } from "./score";
+import { reportSurvived } from "../sentry/survived";
 
 /**
  * How a ranked list counts a collection's roles, and the targets it is measured against
@@ -60,6 +61,7 @@ export async function loadPoolRoleBasis(
       labelCheck: { oracleIds, fingerprint },
     };
   } catch (err) {
+    reportSurvived("recs.role-basis", err);
     recordSoftFailure();
     console.warn("loadPoolRoleBasis: no labels — the ranked list counts by the classifier", err);
     return FELL_BACK;

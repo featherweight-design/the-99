@@ -14,6 +14,7 @@ import { lockSenderIn } from "../invites/send";
 import { readIdentity } from "./accounts";
 
 import { validateGift, type GiftInput, type GiftResult } from "./gift-rule";
+import { reportSurvived } from "../sentry/survived";
 
 export { GIFT_NOTE_MAX, GIFT_UNITS_MAX, GIFT_UNITS_MIN, validateGift, type GiftInput, type GiftRefusal, type GiftResult } from "./gift-rule";
 
@@ -36,6 +37,7 @@ export async function grantGift(actorId: string, input: GiftInput, deps: GiftDep
   try {
     known = await deps.accountExists(accountId);
   } catch (error) {
+    reportSurvived("admin.gift", error);
     console.error("admin: a gift could not read Clerk; nothing was granted", error);
     return { ok: false, error: "failed" };
   }
@@ -63,6 +65,7 @@ export async function grantGift(actorId: string, input: GiftInput, deps: GiftDep
       return { ok: true, id: inserted[0].id, repeated: false };
     });
   } catch (error) {
+    reportSurvived("admin.gift", error);
     console.error("admin: a gift could not be written; nothing was granted", error);
     return { ok: false, error: "failed" };
   }

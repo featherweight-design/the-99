@@ -10,6 +10,7 @@ import { flyerTrialEnabled } from "../../../lib/flyer/flag";
 import { exportLaunchListFile } from "../../../lib/flyer/launch-export";
 import { setLaunchDate as writeLaunchDate } from "../../../lib/flyer/launch-date";
 import { requestFlags } from "../../../lib/flags/request";
+import { reportSurvived } from "../../../lib/sentry/survived";
 
 // The admin's flyer-code writes (flyer trial PR 4b; handoff Admin-Desktop A2 and A3). Every export calls `requireAdmin()`
 // on its first line (`src/app/admin/actions.test.ts` reads every action module under src/app/admin); the actor is the
@@ -57,6 +58,7 @@ export async function makeCode(store: string, groupId: string | null): Promise<M
   try {
     result = await makeFlyerCode(userId, { store: label, groupId: target });
   } catch (error) {
+    reportSurvived("admin.flyer-new", error);
     // A deadlock or a lost connection: the transaction rolled back, so no code exists.
     console.error("admin: a flyer code could not be made", error);
     result = { ok: false, reason: "failed" };
@@ -66,6 +68,7 @@ export async function makeCode(store: string, groupId: string | null): Promise<M
       try {
         await discardEmptyGroup(target);
       } catch (error) {
+        reportSurvived("admin.flyer-group-discard", error);
         console.error("admin: the group of a failed flyer code could not be removed", error);
       }
     }
@@ -104,6 +107,7 @@ export async function setLaunchDate(day: string): Promise<SetLaunchDateActionRes
   try {
     result = await writeLaunchDate(userId, day);
   } catch (error) {
+    reportSurvived("admin.flyer-launch-date", error);
     console.error("admin: the launch date could not be saved", error);
     return { ok: false, error: "failed" };
   }
@@ -126,6 +130,7 @@ export async function exportLaunchList(): Promise<ExportLaunchListResult> {
     const { filename, csv } = await exportLaunchListFile(userId);
     return { ok: true, filename, csv };
   } catch (error) {
+    reportSurvived("admin.flyer-export", error);
     // The message only: an error object from the driver can carry the failing statement's parameters.
     console.error("admin: the launch list could not be exported", error instanceof Error ? error.name : "unknown");
     return { ok: false, error: "failed" };

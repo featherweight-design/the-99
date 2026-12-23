@@ -34,6 +34,7 @@ import { unsubscribeHash, unsubscribeToken, unsubscribeUrl } from "./launch-unsu
 
 export { LAUNCH_BATCH_MAX } from "./launch-rule";
 import { LAUNCH_BATCH_BUDGET_MS, LAUNCH_BATCH_MAX, LAUNCH_SKIPS_MAX } from "./launch-rule";
+import { reportSurvived } from "../sentry/survived";
 /** Resend allows a few requests a second; one every 600ms stays clear of it. */
 export const LAUNCH_SEND_GAP_MS = 600;
 /** After a skip no mail goes out, so only the next lookup is paced: well under Clerk's Backend API limit. */
@@ -160,6 +161,7 @@ export async function sendLaunchBatch({ dryRun, limit }: { dryRun: boolean; limi
     }
     tried.push(row.email);
     const held = await hasAccount(row.email.trim().toLocaleLowerCase("en-US")).catch((error: unknown) => {
+      reportSurvived("launch-email.lookup", error);
       // The cause only (a bad key, a rate limit, a timeout), never the address.
       console.error("launch-email: account lookup failed; the batch stops", error instanceof Error ? error.message : error);
       return null;

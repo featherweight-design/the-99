@@ -6,6 +6,7 @@
 import { isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { precons } from "../../db/schema";
+import { reportSurvived } from "../sentry/survived";
 
 export type PreconSummary = { count: number; newest: string };
 
@@ -22,6 +23,7 @@ export async function readPreconSummary(): Promise<PreconSummary | null> {
     const [row] = await preconSummaryQuery();
     return row && row.count > 0 && row.newest ? { count: row.count, newest: row.newest } : null;
   } catch (error) {
+    reportSurvived("precons.summary", error);
     // not a fallback: read beside the cached payload, never inside it, so nothing is stored.
     console.error("precons: the /decks line's summary could not be read", error);
     return null;

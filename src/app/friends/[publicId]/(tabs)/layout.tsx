@@ -23,6 +23,7 @@ import { FriendBackProvider } from "../../../../components/social/friend-back";
 import { FriendShareBox } from "../../../../components/social/friend-share-box";
 import { FriendPageTour, type FriendPageCatchUp } from "../../../../components/social/friend-page-tour";
 import { catchUpOwed, readPageTours } from "../../../../lib/discovery/page-tours";
+import { reportSurvived } from "../../../../lib/sentry/survived";
 
 export default async function FriendPageLayout({
   children,
@@ -40,7 +41,10 @@ export default async function FriendPageLayout({
     friendWishlist(userId, publicId),
     friendDecks(userId, publicId),
     // The Spares tab's diamond (friend trades): a failed read draws none rather than failing the page.
-    tradesWaitingWith(userId, now).catch(() => new Set<string>()),
+    tradesWaitingWith(userId, now).catch((error) => {
+      reportSurvived("friend.trades-waiting", error);
+      return new Set<string>();
+    }),
     // Share my spares with this friend (Social R3 addendum). A failed read draws no box rather than failing the page,
     // and is reported.
     friendShareBox(userId, publicId).catch((e: unknown) => { captureServerError("friend.share-box", e); return null; }),

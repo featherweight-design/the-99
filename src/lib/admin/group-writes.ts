@@ -7,6 +7,7 @@ import { clearSwitchSnapshot } from "../flags/snapshot";
 import { listAccounts, type Account } from "./accounts";
 import { groupEvents, isGroupId, effectiveMembers, memberDiff, validateGroup, type Desired, withMembership, type GroupInput, type GroupRefusal, type SavedGroup } from "./groups-rule";
 import { Abort, checkRise, lockSwitchWrites, readSnapshotIn, type ConfirmPreview, type RiseOf, type Tx } from "./rise-confirm";
+import { reportSurvived } from "../sentry/survived";
 
 /**
  * A group's create or save (admin plan 9a; STATES G2 to G4, G7). Only `src/app/admin/**` may import
@@ -142,6 +143,7 @@ export async function writeGroup(actorId: string, id: string | null, input: Grou
   } catch (error) {
     if (error instanceof Abort) return error.result as GroupWriteResult;
     if (isUniqueViolation(error)) return { ok: false, error: "name" };
+    reportSurvived("admin.group-write", error);
     console.error(`admin: the group ${id === null ? "create" : "save"} failed`);
     return { ok: false, error: "failed" };
   }
@@ -211,6 +213,7 @@ export async function moveAccount(
     });
   } catch (error) {
     if (error instanceof Abort) return error.result as MoveResult;
+    reportSurvived("admin.group-move", error);
     console.error("admin: an account's move failed");
     return { ok: false, error: "failed" };
   }
@@ -274,6 +277,7 @@ export async function removeEmptyGroup(
     });
   } catch (error) {
     if (error instanceof Abort) return error.result as GroupDeleteResult;
+    reportSurvived("admin.group-delete", error);
     console.error("admin: the group delete failed");
     return { ok: false, error: "failed" };
   }
