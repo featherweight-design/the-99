@@ -130,6 +130,14 @@ export const SET_DECK_FOLD_KEY = "the99.set-decks.folded";
 /** Deck ▾'s list panel over the phone sheet: Collection's set list, in deck words. */
 const DECK_LIST_COPY: SetListSheetCopy = setFilterCopy.decks.list;
 
+/**
+ * The open head's controls below 1280px, from md: the five need about 1,070px beside the rail and ran off the right edge
+ * under that. Search, colour and rarity keep the first row; `TWO_ROWS_BREAK` puts Deck, Owned and Sort on a second. The
+ * break is at the width, never at what a control says, so the head's height still does not move with the filters.
+ */
+const TWO_ROWS = "mt-[10px] md:max-[1279px]:flex-wrap md:max-[1279px]:gap-y-[4px]";
+const TWO_ROWS_BREAK = "hidden h-0 shrink-0 basis-full md:max-[1279px]:block";
+
 /** The collapsed head's hide for Any / Exactly below 1000px, unless it holds keyboard focus. */
 export const NARROW_HIDE = "max-[999px]:[&_[data-set-shy-hides-narrow]:not(:has(:focus-visible))]:hidden";
 
@@ -1134,7 +1142,7 @@ export function SetGridView(props: SetGridViewProps) {
              scroll past the threshold destroyed the caret, which is the exact case the gate
              exists for. */
           data-set-shy-hides={isDesktop ? undefined : ""}
-          className={`flex-nowrap items-center gap-[8px] ${shyDesktop ? "h-[34px]" : "mt-[10px]"}`
+          className={`flex-nowrap items-center gap-[8px] ${shyDesktop ? "h-[34px]" : TWO_ROWS}`
             + ` ${shy && !isDesktop ? "hidden" : "flex"}`}
         >
           {/* 34px is the canvas's own figure for this row, and it is 32px controls with a
@@ -1198,8 +1206,12 @@ export function SetGridView(props: SetGridViewProps) {
               alone lets this shrink to nothing on a narrower phone or beside a longer
               rarity value, and the 173px-at-390 arithmetic the row is built on assumes a
               132 minimum under it. The INPUT stays shrinkable; this item does not go below
-              the floor. */}
-          <div data-set-search-slot className="min-w-[132px] flex-auto">
+              the floor. Two widths differ: on the two-row head it starts from the floor, so colour and rarity
+              share its row, and in the collapsed row at 768 it gives up 20px more, which that row ran over by. */}
+          <div
+            data-set-search-slot
+            className={`flex-auto md:max-[1279px]:basis-[132px] ${shyDesktop ? "min-w-[112px]" : "min-w-[132px]"}`}
+          >
             <SearchField
               ref={searchRef}
               // 9px, not 6: the field's own box is the 24px trailing slot plus its padding
@@ -1342,6 +1354,8 @@ export function SetGridView(props: SetGridViewProps) {
             />
             </div>
           ) : null}
+
+          {shyDesktop ? null : <span aria-hidden className={TWO_ROWS_BREAK} />}
 
           {/* Deck ▾ (new cards for your decks R2): the rarity panel's twin, one row per deck with its count. */}
           {isDesktop && deckFits.length > 0 ? (

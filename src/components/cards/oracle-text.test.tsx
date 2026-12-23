@@ -4,22 +4,19 @@ import { OracleText } from "./oracle-text";
 import { spokenManaSymbol } from "../../lib/copy/card-surfaces";
 
 describe("OracleText", () => {
-  it("draws the text as written by default (card details)", () => {
-    const { container } = render(<OracleText text="{X}: Valki becomes a copy." keywords={[]} />);
-    expect(container.textContent).toBe("{X}: Valki becomes a copy.");
-    expect(screen.queryAllByRole("img")).toHaveLength(0);
+  it("draws each symbol as its printed symbol and speaks it, in reminder text too", () => {
+    const { container } = render(<OracleText text={"Add {R}{R}. ({G} pays for it.) {T}: untap. {Q}: tap."} keywords={[]} />);
+    const imgs = screen.getAllByRole("img");
+    // Spoken as the symbol itself, never as a cost: `Add {R}` makes mana.
+    expect(imgs.map((i) => i.getAttribute("aria-label"))).toEqual(["red", "red", "green", "tap", "untap"]);
+    expect(imgs[0].getAttribute("aria-label")).toBe(spokenManaSymbol("{R}"));
+    expect(container.textContent).not.toMatch(/[{}]/);
+    expect(container.querySelector("em")?.querySelector("[role='img']")).not.toBeNull();
   });
 
-  it("with symbols, draws each mana symbol as its printed symbol and speaks it, in reminder text too", () => {
-    const { container } = render(<OracleText text={"Add {R}{R}. ({G} pays for it.) {T}: untap."} keywords={[]} symbols />);
-    const imgs = screen.getAllByRole("img");
-    expect(imgs).toHaveLength(3);
-    // Spoken as the symbol itself, never as a cost: `Add {R}` makes mana.
-    expect(imgs[0].getAttribute("aria-label")).toBe(spokenManaSymbol("{R}"));
-    expect(imgs[0].getAttribute("aria-label")).not.toMatch(/cost/i);
-    expect(container.textContent).not.toContain("{R}");
-    // A token the sprite has no art for ({T}: costs only) stays as written.
-    expect(container.textContent).toContain("{T}");
-    expect(container.querySelector("em")?.querySelector("[role='img']")).not.toBeNull();
+  it("leaves a symbol the sprite has no art for as written", () => {
+    const { container } = render(<OracleText text="You get {E}{E}." keywords={[]} />);
+    expect(container.textContent).toBe("You get {E}{E}.");
+    expect(screen.queryAllByRole("img")).toHaveLength(0);
   });
 });

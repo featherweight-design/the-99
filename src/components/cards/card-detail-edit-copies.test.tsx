@@ -14,12 +14,18 @@ vi.mock("../../app/collection/actions", () => ({
 // card and to hand control back.
 const hostProps = vi.fn();
 vi.mock("../collection/edit-copies-host", () => ({
-  EditCopiesHost: (p: { card: { oracleId: string; name: string }; onReopen: () => void; onDone: () => void }) => {
+  EditCopiesHost: (p: {
+    card: { oracleId: string; name: string }; onCover: (covers: boolean) => void; onRedraw: (delta?: number) => void; onGone: () => void; onDone: () => void;
+  }) => {
     hostProps(p);
+    const { onCover } = p;
+    React.useLayoutEffect(() => { onCover(true); }, [onCover]);
     return (
       <div data-testid="host">
-        <button onClick={p.onReopen}>reopen</button>
-        <button onClick={p.onDone}>done</button>
+        <button onClick={() => { onCover(false); p.onRedraw(); }}>redraw</button>
+        <button onClick={() => { onCover(false); p.onRedraw(1); }}>redraw by one</button>
+        <button onClick={() => { onCover(false); p.onGone(); }}>gone</button>
+        <button onClick={() => { onCover(false); p.onDone(); }}>done</button>
       </div>
     );
   },
@@ -118,7 +124,6 @@ describe("the link inside the shell", () => {
     await openCard();
     await act(async () => fireEvent.click(screen.getByTestId("edit-copies-link")));
     await screen.findByTestId("host");
-    expect(screen.queryByRole("dialog")).toBeNull();
     expect(hostProps.mock.calls.at(-1)?.[0].card).toMatchObject({ oracleId: "o-sol", name: "Sol Ring" });
   });
 });
@@ -177,35 +182,75 @@ describe("the link inside the shell, on a card that is not the reader's own row"
   });
 });
 
+/** Whether the card's details are up, and under the sheet (inert). */
+const details = () => document.querySelector<HTMLElement>('[role="dialog"]');
+const covered = () => details()?.closest("[inert]") != null;
+
 describe("pressing it", () => {
-  it("closes the modal, opens the host for that card, and reopens the card re-read when the host hands it back", async () => {
+  it("opens the host over the card, which stays up under it, covered", async () => {
+    mount(sol({ availability: free }), { collectionEdit: true });
+    await openCard();
+    const before = details();
+    await act(async () => fireEvent.click(screen.getByTestId("edit-copies-link")));
+    expect(screen.getByTestId("host")).toBeTruthy(); // its code came in with the card: nothing to wait for at the press
+    expect(details()).toBe(before);
+    expect(covered()).toBe(true);
+    expect(hostProps.mock.calls.at(-1)?.[0].card).toMatchObject({ oracleId: "o-sol", name: "Sol Ring" });
+  });
+
+  it("uncovers the same card, reading nothing, when the sheet closes unsaved", async () => {
     const fetchCard = mount(sol({ availability: free }), { collectionEdit: true });
     await openCard();
+    const before = details();
     await act(async () => fireEvent.click(screen.getByTestId("edit-copies-link")));
-    await screen.findByTestId("host");
-    expect(screen.queryByRole("dialog")).toBeNull(); // never a modal plus a sheet
-    expect(hostProps.mock.calls.at(-1)?.[0].card).toMatchObject({ oracleId: "o-sol", name: "Sol Ring" });
     const reads = fetchCard.mock.calls.length;
-    await act(async () => fireEvent.click(screen.getByText("reopen")));
-    await screen.findByRole("dialog");
-    // Re-read: the card was dropped from the cache, so opening it asked the server again.
-    await waitFor(() => expect(fetchCard.mock.calls.length).toBeGreaterThan(reads));
     await act(async () => fireEvent.click(screen.getByText("done")));
     expect(screen.queryByTestId("host")).toBeNull();
+    expect(details()).toBe(before);
+    expect(covered()).toBe(false);
+    expect(fetchCard.mock.calls.length).toBe(reads);
   });
-});
 
-describe("pressing it again while the first host is still up (its toast)", () => {
-  it("mounts a fresh host, so the second sheet opens", async () => {
+  it("re-reads the card in place after a save", async () => {
+    const fetchCard = mount(sol({ availability: free }), { collectionEdit: true });
+    await openCard();
+    const before = details();
+    await act(async () => fireEvent.click(screen.getByTestId("edit-copies-link")));
+    const reads = fetchCard.mock.calls.length;
+    await act(async () => fireEvent.click(screen.getByText("redraw")));
+    await waitFor(() => expect(fetchCard.mock.calls.length).toBeGreaterThan(reads));
+    expect(details()).toBe(before);
+  });
+
+  it("moves the count at once for an optimistic save, with no read racing the write", async () => {
+    const fetchCard = mount(sol({ availability: null }), { collectionEdit: true });
+    await openCard();
+    await act(async () => fireEvent.click(screen.getByTestId("edit-copies-link")));
+    const reads = fetchCard.mock.calls.length;
+    await act(async () => fireEvent.click(screen.getByText("redraw by one")));
+    expect(details()?.textContent).toContain("×6");
+    expect(fetchCard.mock.calls.length).toBe(reads);
+  });
+
+  it("closes the card with the sheet when its last copy was removed", async () => {
     mount(sol({ availability: free }), { collectionEdit: true });
     await openCard();
     await act(async () => fireEvent.click(screen.getByTestId("edit-copies-link")));
-    await screen.findByTestId("host");
-    const first = hostProps.mock.calls.length;
-    await act(async () => fireEvent.click(screen.getByText("reopen")));
-    await screen.findByRole("dialog");
+    await act(async () => fireEvent.click(screen.getByText("gone")));
+    expect(details()).toBeNull();
+  });
+});
+
+describe("pressing it again while the first host's save is still out", () => {
+  it("mounts a fresh host, which the first one's end does not take down", async () => {
+    mount(sol({ availability: free }), { collectionEdit: true });
+    await openCard();
     await act(async () => fireEvent.click(screen.getByTestId("edit-copies-link")));
-    await screen.findByTestId("host");
-    expect(hostProps.mock.calls.length).toBeGreaterThan(first);
+    const first = hostProps.mock.calls.at(-1)?.[0];
+    await act(async () => fireEvent.click(screen.getByText("redraw by one")));
+    await act(async () => fireEvent.click(screen.getByTestId("edit-copies-link")));
+    await act(async () => first.onDone());
+    expect(screen.getByTestId("host")).toBeTruthy();
+    expect(covered()).toBe(true);
   });
 });
