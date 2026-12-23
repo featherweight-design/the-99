@@ -41,12 +41,15 @@ describe("See an example on the Guided build row", () => {
 });
 
 describe("the example build", () => {
-  it("is a finished drafted run of a whole deck, with its dates revived and no id of a real deck or player", () => {
+  it("is a finished drafted run of a whole 99, with its dates revived and no player id", () => {
     const { run } = exampleBuild;
     expect([run.kind, run.state]).toEqual(["draft", "done"]);
     expect(run.createdAt).toBeInstanceOf(Date);
     const cards = run.roles!.flatMap((r) => r.cards);
     expect(cards.every((c) => c.price === null || c.price.asOf instanceof Date)).toBe(true);
+    // Basics are counted in the facts, not listed, so the spells and the land count make the 99.
+    const spells = run.roles!.filter((r) => r.role !== "lands").flatMap((r) => r.cards);
+    expect(spells.length + run.facts!.lands.count).toBe(99);
     expect(run.id).toBe("example-thranduil");
     expect(JSON.stringify(exampleBuild)).not.toMatch(/user_/);
   });

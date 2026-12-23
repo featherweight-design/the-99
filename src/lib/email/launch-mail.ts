@@ -22,7 +22,7 @@ export type LaunchMailInput = {
   unsubscribeUrl: string;
 };
 
-/** The five images the email points at, under `public/email/` (the handoff's G4). */
+/** The images the email points at, under `public/email/` (the handoff's G4). */
 export const LAUNCH_IMAGES = ["launch-fan@2x.png", ...launchEmailCopy.features.map((f) => `${f.image}@2x.png`)] as const;
 
 /** Each feature capture's drawn size (320 wide), as the handoff's templates draw it (`templates/launch.html`). */

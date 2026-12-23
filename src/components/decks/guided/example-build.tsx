@@ -10,10 +10,11 @@ import type { GuidedRun } from "./use-guided-run";
 
 const g: GuidedRun = { run: exampleBuild.run, starting: false, refused: false, retry: () => {}, lost: false };
 
-/** Portalled: on a phone the row sits in New deck's build sheet, whose panel moves with a drag. Its own CardDetailProvider, so the example's cards open their details over it. */
+/** Portalled: on a phone the row sits in New deck's build sheet, whose panel moves with a drag. Its own CardDetailProvider, so the example's cards open their details
+ *  over it, look-only (`collectionEdit`): the edit sheet draws in the page, which this window has made inert, and nobody edits copies here. */
 export function ExampleBuildDialog({ onClose }: { onClose: () => void }) {
   return createPortal(
-    <CardDetailProvider>
+    <CardDetailProvider collectionEdit={false}>
       <GuidedRunDialog deckId={exampleBuild.run.id} deckName={exampleBuild.deckName} g={g} example onClose={onClose} />
     </CardDetailProvider>,
     document.body,

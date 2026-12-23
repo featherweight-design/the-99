@@ -146,7 +146,7 @@ export function BuildChoice({ value, onChange, commander, partner, picks, comman
                 {r.kind === "guided" && guided?.v2 && (
                   // Its own press inside the row (a button in a label never presses the label's input): it never picks the row, and it
                   // works while the row is off. The example is a drafted build, so a v1 row has none.
-                  <button type="button" disabled={disabled} onClick={() => setExample(true)}
+                  <button type="button" onClick={() => setExample(true)}
                     className="relative mt-[2px] cursor-pointer self-start rounded-[3px] border-0 bg-transparent p-0 font-sans text-[12.5px] font-semibold leading-[1.5] text-[color:var(--fg)] underline decoration-[color-mix(in_srgb,var(--accent)_55%,transparent)] underline-offset-[3px] hover:decoration-[color:var(--fg)] after:absolute after:-inset-x-[8px] after:-inset-y-[12px] after:content-['']">
                     {g.example}
                   </button>
