@@ -56,6 +56,18 @@ export const RELEASE_DECK_FIT = ["colours", "edhrec"] as const;
 /** Which release surface the reader closed: Home's release card or What's new row ✕ (not Clear all), or the takeover's ✕ or Esc (never its *See the release*). */
 export const RELEASE_DISMISSED_FROM = ["home", "takeover"] as const;
 
+/**
+ * The features with no event of their own, for one question: which of them do readers use? One name each, never which deck,
+ * card, trade or friend. `suggestions` and `proposed_cuts` are a run started, `deck_notes` a note added, `pod` a pod created, `trade` is an offer sent, changed or answered; `friend_accept` an invite or a request accepted.
+ */
+export const FEATURE_USED = [
+  "suggestions", "proposed_cuts", "overview", "analysis", "mana_trade", "top_off", "sample_hand", "maybeboard", "card_tags",
+  "tokens", "deck_notes", "deck_update", "deck_export", "public_link", "cards_export", "trade", "spare_ask", "spare_offer",
+  "pod", "friend_accept", "wishlist_sync", "push_on", "problem_report",
+] as const;
+/** How a Guided build ended while its reader watched: a full deck, one a few cards short, or a failed run. */
+export const GUIDED_OUTCOME = ["done", "short", "failed"] as const;
+
 export type EngagementEvents = {
   deck_created: { source: (typeof DECK_CREATED_SOURCE)[number] };
   deck_card_added: { via: (typeof DECK_CARD_ADDED_VIA)[number] };
@@ -104,6 +116,10 @@ export type EngagementEvents = {
   release_build_around: Record<never, never>;
   /** The reader closed a release surface without going in. */
   release_dismissed: { from: (typeof RELEASE_DISMISSED_FROM)[number] };
+  // Question: which features do readers use? Sent once the action answered ok (a sample hand is client-only: at its press).
+  feature_used: { feature: (typeof FEATURE_USED)[number] };
+  // Question: how do Guided builds end? One a run, a retry's own run included, and only for a run its reader waited out.
+  guided_finished: { outcome: (typeof GUIDED_OUTCOME)[number] };
 };
 
 /** Each event's closed sets, property by property: what the guard test checks a built event against. */
@@ -135,10 +151,12 @@ export const ENGAGEMENT_EVENT_VALUES: { [E in keyof EngagementEvents]: { [P in k
   release_deck_open: { fit: RELEASE_DECK_FIT },
   release_build_around: {},
   release_dismissed: { from: RELEASE_DISMISSED_FROM },
+  feature_used: { feature: FEATURE_USED },
+  guided_finished: { outcome: GUIDED_OUTCOME },
 };
 
 /**
- * Sends per event name per reader session, the cap that bounds PostHog volume whatever the traffic. One for every
+ * Sends per event name (per feature for `feature_used`) per reader session, the cap that bounds PostHog volume whatever the traffic. One for every
  * event except adds, which a reader makes in runs.
  */
 export const ENGAGEMENT_SEND_CEILING: { [E in keyof EngagementEvents]: number } = {
@@ -177,4 +195,15 @@ export const ENGAGEMENT_SEND_CEILING: { [E in keyof EngagementEvents]: number } 
   release_build_around: 2,
   // Home's card and the takeover are separate surfaces: one each.
   release_dismissed: 2,
+  // Once a session for EACH feature (`engagementCeilingKey`): adoption, not volume.
+  feature_used: 1,
+  // Two of EACH outcome: failures come first in a chain of retries, and must not use up the send of the build that worked.
+  guided_finished: 2,
 };
+
+/** What a ceiling counts: the event's name, plus the feature for `feature_used` and the outcome for `guided_finished`, so one never uses up another's send. */
+export function engagementCeilingKey<E extends keyof EngagementEvents>(name: E, props: EngagementEvents[E]): string {
+  if (name === "feature_used") return `${name}:${(props as EngagementEvents["feature_used"]).feature}`;
+  if (name === "guided_finished") return `${name}:${(props as EngagementEvents["guided_finished"]).outcome}`;
+  return name;
+}

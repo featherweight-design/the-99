@@ -27,6 +27,7 @@ import { declineInviteAction, redeemInviteAction } from "../../app/friends/actio
 import { FriendCard, type CardFace } from "./friend-card";
 import { SocialToast, type SocialToastState } from "./social-toast";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "./friend-landing-buttons";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 const copy = socialCopy.landing;
 
@@ -161,6 +162,7 @@ export function FriendLanding({ token, view, nowMs }: { token: string; view: Lan
     try {
       const r = await redeemInviteAction(token);
       if (r.ok) {
+        captureEngagement("feature_used", { feature: "friend_accept" });
         // Stays busy: the page is leaving.
         go(friendsReceiptPath(r.friend.publicId));
         return;

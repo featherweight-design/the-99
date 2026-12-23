@@ -13,6 +13,7 @@ import { handOdds } from "../../lib/decks/hand-odds";
 import { dealHand, drawCard, handCopies, MULLIGAN_CAP, putOnBottom, togglePick, type HandCopy, type HandDeal } from "../../lib/decks/sample-hand-deal";
 import { isLandFace } from "../../lib/cards/facet";
 import { TILE_ART_RATIO } from "../ui/card-tile-caption";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 export interface HandCard { oracleId: string; name: string; typeLine: string; imageUri?: string | null; quantity: number }
 
@@ -101,7 +102,10 @@ export function SampleHand({ cards, dealKey = 0 }: { cards: readonly HandCard[];
   const open = (from: Copy[], c: Copy, el: HTMLElement) =>
     detail?.open(c.card.oracleId, from.map((x) => ({ oracleId: x.card.oracleId, name: x.card.name, imageUri: x.card.imageUri ?? null })), undefined, { opener: el, art: c.card.imageUri ?? null });
   const press = (c: Copy, el: HTMLElement) => (picking ? setState((s) => (s ? togglePick(s, c.key) : s)) : open(shown, c, el));
+  // A press, never the hand dealt with the Stats page: that one says only that Stats was opened.
+  const used = () => captureEngagement("feature_used", { feature: "sample_hand" });
   const mulligan = () => {
+    used();
     const next = dealHand(copies, state.mulligans + 1);
     if (next && next.toBottom > 0) refocus.current = "[data-hand] button";
     setState(next);
@@ -152,11 +156,11 @@ export function SampleHand({ cards, dealKey = 0 }: { cards: readonly HandCard[];
             </PrimaryButton>
           ) : (
             <>
-              <GhostButton className={btn} data-hand-action="new" onClick={() => setState(dealHand(copies))}>{copy.newHand}</GhostButton>
+              <GhostButton className={btn} data-hand-action="new" onClick={() => { used(); setState(dealHand(copies)); }}>{copy.newHand}</GhostButton>
               <GhostButton className={btn} data-hand-action="mulligan" disabled={capped} onClick={mulligan}>
                 {copy.mulliganButton}
               </GhostButton>
-              <GhostButton className={btn} data-hand-action="draw" disabled={libraryEmpty} onClick={() => setState((s) => (s ? drawCard(s) : s))}>
+              <GhostButton className={btn} data-hand-action="draw" disabled={libraryEmpty} onClick={() => { used(); setState((s) => (s ? drawCard(s) : s)); }}>
                 {copy.draw}
               </GhostButton>
               {reasons.map((r) => (

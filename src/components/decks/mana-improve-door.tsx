@@ -41,6 +41,7 @@ import { MutationError } from "../ui/mutation-error";
 import { FadingImg } from "../ui/hydrated-art";
 import { LinkOutLabel } from "../ui/link-out-icon";
 import { SteadyLabel } from "../ui/steady-label";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 export type HelpRead = (deckId: string, color: string) => Promise<ManaHelp | null>;
 export type TradeActions = {
@@ -189,6 +190,7 @@ export function ImproveDoor({
       return { ok: false, message: deckTuningCopy.card.applyRefused };
     });
     setBusy(null);
+    if (result.ok) captureEngagement("feature_used", { feature: "mana_trade" });
     if (!isVisit(at)) return;
     if (!result.ok) {
       setRefused({ key, message: result.message });

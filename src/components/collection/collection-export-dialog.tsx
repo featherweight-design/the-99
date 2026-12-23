@@ -23,6 +23,7 @@ import { BUSY_HOST, BusyEdge, waiting } from "../ui/pending-mark";
 import { TOUCH_HIT } from "../ui/touch-hit";
 import { SheetGrabber } from "../ui/sheet-grabber";
 import { useSheetDrag } from "../ui/sheet-drag";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 export const SLOW_MS = 2000;
 /** Saved with its skipped-tokens line, the tallest state, which the dialog opens at; `filtered` adds a line of its own. */
@@ -88,7 +89,9 @@ export function CollectionExportDialog({
     slowTimer.current = setTimeout(() => setState((s) => (s.at === "busy" ? { at: "busy", slow: true } : s)), SLOW_MS);
     try {
       const saved = await download(controller.signal);
-      if (!controller.signal.aborted) setState({ at: "saved", saved });
+      if (controller.signal.aborted) return;
+      captureEngagement("feature_used", { feature: "cards_export" });
+      setState({ at: "saved", saved });
     } catch (e) {
       if (controller.signal.aborted) return;
       captureClientError("collection.export", e);

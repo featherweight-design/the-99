@@ -37,6 +37,7 @@ import { TradeAskLabel, tradeAskAria, useTradeAsk } from "./trade-ask";
 import { AskBackPress } from "./trade-sheet-host";
 import { useReportWaitingLeft } from "./waiting-left";
 import { AnswerPresses, receiptText, useLandFocus, useSpareAnswer, type Answer } from "./spare-answer";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 const w = socialCopy.waiting;
 const r = spareCopy.request;
@@ -126,6 +127,7 @@ export function WaitingOnYou({ rows, now, bare = false }: { rows: readonly Waiti
     })();
     declining.current.set(row.key, write);
     const done = await write;
+    if (done && a === "accept") captureEngagement("feature_used", { feature: "friend_accept" });
     if (declining.current.get(row.key) === write) declining.current.delete(row.key);
     if (!done) {
       // Only this press's own receipt: a later answer on the row (Decline, Put back, Accept) keeps its own.

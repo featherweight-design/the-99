@@ -5,6 +5,7 @@
 import { PrimaryButton } from "@/components/ui/button";
 import { useCopyText } from "@/components/ui/use-copy-text";
 import { exportDialogCopy } from "../../lib/copy/decks-builder";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 interface ExportCopyButtonProps {
   /** The text to copy to clipboard. */
@@ -16,7 +17,10 @@ interface ExportCopyButtonProps {
 export function ExportCopyButton({ text, onStatus }: ExportCopyButtonProps) {
   const lineCount = text === "" ? 0 : text.split("\n").length;
   const { copied, copy } = useCopyText(
-    (ok) => onStatus(ok ? exportDialogCopy.copiedAnnounce(lineCount) : exportDialogCopy.copyFailed),
+    (ok) => {
+      if (ok) captureEngagement("feature_used", { feature: "deck_export" });
+      onStatus(ok ? exportDialogCopy.copiedAnnounce(lineCount) : exportDialogCopy.copyFailed);
+    },
     () => onStatus(""),
   );
 

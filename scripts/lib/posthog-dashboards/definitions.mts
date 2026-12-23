@@ -7,6 +7,8 @@
 // (`src/lib/analytics/engagement-events.ts`) and the server funnel's (`funnel-events.ts`); `definitions.test.mts` fails
 // on a name that is in neither, so a rename cannot leave a dashboard counting nothing.
 
+import { FEATURE_USED } from "../../../src/lib/analytics/engagement-events";
+
 type Query = Record<string, unknown>;
 export type InsightDef = { name: string; description: string; query: Query };
 export type DashboardDef = { name: string; description: string; insights: InsightDef[] };
@@ -131,6 +133,43 @@ export const DASHBOARDS: DashboardDef[] = named([
         event("deck_created", { custom_name: "Created a deck" }),
       ]) },
       { name: "Newcomer funnel, event counts", description: "The server-side funnel from a poster or invite to a first collection action. Personless: count the events, not people.", query: newcomerCounts() },
+    ],
+  },
+  {
+    name: "The 99: feature use",
+    description: "Readers who used each feature, per week, and how the longer flows end. Counts are a lower bound: ad blockers drop some browser events.",
+    insights: [
+      { name: "Features used, weekly", description: "Readers who used each feature that has no chart of its own, one line a feature.", query: weekly([readers("feature_used", "Used")], {
+        breakdownFilter: { breakdown: "feature", breakdown_type: "event", breakdown_limit: FEATURE_USED.length },
+      }) },
+      { name: "Guided builds, by how they ended", description: "Runs a reader waited out: done, short of a full deck, or failed. Compare the outcomes with each other, not with decks created.", query: weekly([
+        event("guided_finished", { math: "total", custom_name: "Guided build ended" }),
+      ], { breakdownFilter: { breakdown: "outcome", breakdown_type: "event" } }) },
+      { name: "Life tracker: started and finished", description: "Readers who started a game on the life tracker, and who finished one.", query: weekly([
+        readers("tracker_start", "Started"),
+        readers("tracker_finish", "Finished"),
+      ]) },
+      { name: "Checkout: started, abandoned, bought", description: "Readers who went to pay, who came back without paying, and who bought credits.", query: weekly([
+        readers("checkout_started", "Started"),
+        readers("checkout_abandoned", "Abandoned"),
+        readers("credits_bought", "Bought"),
+      ]) },
+      { name: "Shopping: list opened, store opened", description: "Readers who opened the shopping list, and who followed a link to a store.", query: weekly([
+        readers("shopping_list_opened", "List opened"),
+        readers("shopping_linkout", "Store opened"),
+      ]) },
+      { name: "Adding cards: file, scan, by hand", description: "Readers who previewed a file, left it, started a scan, added a scanned card, or added a card by hand.", query: weekly([
+        readers("csv_preview_shown", "File previewed"),
+        readers("csv_abandoned", "File left"),
+        readers("card_scan_started", "Scan started"),
+        readers("card_scan_added", "Scanned card added"),
+        readers("card_manual_added", "Added by hand"),
+      ]) },
+      { name: "Collection filters, by control", description: "Readers who filtered their collection, by the first control they used in a session.", query: eventReaders("collection_filter_used", "Filter used", "control") },
+      { name: "App install: pressed, accepted", description: "Readers who pressed Install, and who accepted the browser's install prompt.", query: weekly([
+        readers("pwa_install_shown", "Pressed"),
+        readers("pwa_install_accepted", "Accepted"),
+      ]) },
     ],
   },
   {

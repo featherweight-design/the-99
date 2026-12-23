@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 const capture = vi.hoisted(() => vi.fn());
-vi.mock("../../lib/analytics/posthog", () => ({ captureToolEvent: capture }));
+vi.mock("../../lib/analytics/posthog", () => ({ captureToolEvent: capture, captureEngagement: vi.fn() }));
 
 import { FitsDoor } from "./fits-door";
 

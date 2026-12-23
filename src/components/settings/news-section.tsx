@@ -35,6 +35,7 @@ import { SocialToast, type SocialToastState } from "../social/social-toast";
 import { Checkbox } from "../ui/checkbox";
 import { PushHowSheet } from "./push-how-sheet";
 import { WASH, useWashFromHash } from "./wash-from-hash";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 const c = feedCopy.news;
 // Home's "Choose your news" row lands here (`NEWS_SETTINGS_HREF`): the section washes as Store does from Change store.
@@ -232,6 +233,7 @@ export function NewsSection({ kinds, push = null }: { kinds: NewsSetting[]; push
       }
       subscription.current = sub;
       setDevice((d) => d && { ...d, state: "on" });
+      captureEngagement("feature_used", { feature: "push_on" });
     } catch (e) {
       captureClientError("settings.device-on", e);
       setDevice((d) => d && { ...d, state: was });

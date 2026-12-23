@@ -350,6 +350,18 @@ describe("captureEngagement", () => {
     expect(names.filter((n) => n === "deck_card_added")).toHaveLength(3);
   });
 
+  it("sends each feature once per session, one never using up another's", async () => {
+    const m = await load();
+    void m.startAnalytics(LIVE);
+    for (let i = 0; i < 3; i++) {
+      m.captureEngagement("feature_used", { feature: "trade" });
+      m.captureEngagement("feature_used", { feature: "pod" });
+    }
+    await settle();
+    const sent = posthog.capture.mock.calls.filter((c) => c[0] === "feature_used").map((c) => c[1].feature);
+    expect(sent).toEqual(["trade", "pod"]);
+  });
+
   it("a send that never reached PostHog does not use up the ceiling", async () => {
     const m = await load();
     m.captureEngagement("deck_created", { source: "scratch" }); // dormant: no client yet

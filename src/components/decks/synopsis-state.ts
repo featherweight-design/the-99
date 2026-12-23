@@ -6,6 +6,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchSynopsis, retrySynopsisSections, writeSynopsis } from "../../app/decks/synopsis-actions";
 import type { WriteResult } from "../../lib/synopsis/generate";
 import type { SynopsisState } from "../../lib/synopsis/read";
+import { captureEngagement } from "../../lib/analytics/posthog";
+
+/** Counts a press that left an Overview behind; a failed run answers `written` too, with none. */
+async function counted(answer: ReturnType<typeof writeSynopsis>) {
+  const r = await answer;
+  if (r.kind === "written" && r.synopsis) captureEngagement("feature_used", { feature: "overview" });
+  return r;
+}
 
 /**
  * The deck's overview, held by the shell beside the profile (plan, PR 3): the Analysis tab
@@ -140,8 +148,8 @@ export function useDeckSynopsis(deckId: string, active: boolean, refreshKey: str
     return () => clearInterval(id);
   }, [pendingElsewhere, load]);
 
-  const write = useCallback(() => press(() => writeSynopsis(deckId)), [press, deckId]);
-  const retry = useCallback((synopsisId: string) => press(() => retrySynopsisSections(deckId, synopsisId)), [press, deckId]);
+  const write = useCallback(() => press(() => counted(writeSynopsis(deckId))), [press, deckId]);
+  const retry = useCallback((synopsisId: string) => press(() => counted(retrySynopsisSections(deckId, synopsisId))), [press, deckId]);
 
   const view: SynopsisView = answer && answer.deckId === deckId
     ? { kind: "ready", state: answer.state, busy, current: answer.key === refreshKey }

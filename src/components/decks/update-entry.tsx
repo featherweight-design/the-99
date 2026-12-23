@@ -33,6 +33,7 @@ import { Crown } from "../ui/crown";
 import { SegmentedSwitch } from "../ui/segmented-switch";
 import { UpdateDiff } from "./update-diff";
 import { usePendingPush } from "../shell/pending-push";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 type UpdateMode = Extract<DeckImportSource, "paste" | "file">;
 
@@ -177,6 +178,7 @@ export function UpdateEntry({ deckId, deckName, bodySize }: { deckId: string; de
           keep,
           lockedSeen,
         });
+        captureEngagement("feature_used", { feature: "deck_update" });
         // Provenance for one navigation, not deck state — the same reason the
         // import's `?imported=1` lives in the URL rather than in a column.
         router.push(

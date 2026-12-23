@@ -28,6 +28,7 @@ import { CutRowView, CutsCountingView, CutsFailedView, CutsView } from "./cuts-v
 import { useMergedRef } from "../ui/use-merged-ref";
 import { useTarget } from "../discovery/targets-provider";
 import { useDeckMaybe } from "./deck-maybe-handle";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 /**
  * Proposed cuts (Tuning hub R2, canvas C): the free pass COUNTS and names no card, and Look deeper
@@ -238,6 +239,8 @@ export function CutsPanelView({
       },
     );
     const result = await request;
+    // Counted once the run is reserved, whether or not its reader stays for it.
+    if (result.ok) captureEngagement("feature_used", { feature: "proposed_cuts" });
     // The action returns once the run is reserved; the server finishes it after the response. Read
     // until it settles (each read also redraws the panel's running state).
     // A panel left behind stops polling; the run is the server's and finishes regardless.

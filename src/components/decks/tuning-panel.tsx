@@ -74,6 +74,7 @@ import { creditAgain, creditFirst, creditShortStanding, creditSpent, creditTwo }
 import { CardSet } from "../cards/card-detail-context";
 import { ArrivalOrder } from "../ui/arrival-queue";
 import { held, waiting } from "../ui/pending-mark";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 /**
  * Suggested changes (placement addendum v2): a tool in the Tuning tab's hub (tool discovery B2), mounted only
@@ -1012,6 +1013,8 @@ export function TuningPanel({
           return { ok: false, message: deckTuningCopy.run.refused };
         },
       );
+      // Counted once the run is reserved, whether or not its reader stays for it.
+      if (!isSameRequest(answer) && answer.ok) captureEngagement("feature_used", { feature: "suggestions" });
       if (token.current !== mine) return;
       if (isSameRequest(answer)) {
         // The player edited the intake while the press was out: the answer names a request no longer on screen.
@@ -1100,6 +1103,8 @@ export function TuningPanel({
       if (token.current === mine) setLongWait(true);
     }, LONG_WAIT_MS);
     const result = await running;
+    // Counted once the run is reserved, whether or not its reader stays for it.
+    if (result.ok) captureEngagement("feature_used", { feature: "suggestions" });
     // The action returns once the run is reserved; the server finishes it after the response. Read
     // until it settles, so the checklist keeps going and the result is drawn when it lands.
     const waited = result.ok

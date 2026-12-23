@@ -32,6 +32,7 @@ import { KEY_BOX, MarkKey } from "../decks/mark-key";
 import { ASK_ALT_INK, ASK_INK, ASK_PRESS, ASK_SIZE, OpenTradeLink, STATUS } from "./friend-spares";
 import { tradeCopy } from "../../lib/copy/trades";
 import type { TradeMarkLine } from "../../lib/social/trade-reads";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 export type HaveFilter = "all" | "spare";
 export type HaveLine = { oracleId: string; name: string; imageUri: string | null; quantity: number };
@@ -206,6 +207,7 @@ export function HaveSheet({ line, have, friend, friendPublicId, onClose, onChang
     try {
       const r = await offerSpareAction({ friendPublicId, oracleId: line.oracleId });
       if (r.ok) {
+        captureEngagement("feature_used", { feature: "spare_offer" });
         onChange({ mark: "offered", requestId: r.id, daysLeft: SPARE_REQUEST_DAYS });
         landed();
       } else setOfferRefused(true);

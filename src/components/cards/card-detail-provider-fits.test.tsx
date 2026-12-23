@@ -19,7 +19,7 @@ vi.mock("../../app/collection/actions", () => ({
   setCardArtPreference: vi.fn(async () => true),
   clearCardArtPreference: vi.fn(async () => {}),
 }));
-vi.mock("../../lib/analytics/posthog", () => ({ captureToolEvent: vi.fn() }));
+vi.mock("../../lib/analytics/posthog", () => ({ captureToolEvent: vi.fn(), captureEngagement: vi.fn() }));
 
 const { CardDetailProvider, warmCardModal } = await import("./card-detail-provider");
 const { useCardDetail } = await import("./card-detail-context");

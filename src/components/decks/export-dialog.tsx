@@ -25,6 +25,7 @@ import { deckBodySize } from "../../lib/decks/deck-size";
 import { FLOOR_DESKTOP } from "../ui/held-height";
 import { SheetGrabber } from "../ui/sheet-grabber";
 import { useSheetDrag } from "../ui/sheet-drag";
+import { captureEngagement } from "../../lib/analytics/posthog";
 
 interface ExportDialogProps {
   deckName: string;
@@ -361,6 +362,7 @@ function DialogContent({
         <GhostButton
           onClick={() => {
             downloadTextFile(decklistFilename(deckName), activeText);
+            captureEngagement("feature_used", { feature: "deck_export" });
           }}
           className={`text-[14px] ${isMobile ? "px-[16px] py-[12px]" : "px-[18px] py-[11px]"}`}
         >
