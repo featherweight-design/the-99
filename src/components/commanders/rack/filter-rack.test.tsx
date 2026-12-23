@@ -341,3 +341,38 @@ describe("FilterRack — Help me choose's link", () => {
     expect(screen.queryByTestId("discover-choose-link")).toBeNull();
   });
 });
+
+// A window of a given width, so the rack's three breakpoints answer the way a browser would.
+function stubWindow(px: number) {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      matches: px >= Number(/min-width: (\d+)px/.exec(query)?.[1]),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  );
+}
+
+describe("row 1 on a desktop window short of room", () => {
+  const rowOf = (container: HTMLElement, row: string) => container.querySelector(`[data-chassis-row='${row}']`)!;
+  const buildFrom = () => screen.getByRole("radiogroup", { name: commandersCopy.availability.legend });
+
+  it("moves Build from to the result line under 1400, and keeps it on the controls row from there", () => {
+    stubWindow(1399);
+    const tight = renderRack("owned");
+    expect(rowOf(tight.container, "result").contains(buildFrom())).toBe(true);
+    tight.unmount();
+    stubWindow(1400);
+    const roomy = renderRack("owned");
+    expect(rowOf(roomy.container, "controls").contains(buildFrom())).toBe(true);
+  });
+
+  it("shortens the search and order words under 1120 and keeps both accessible names", () => {
+    stubWindow(1119);
+    renderRack("discover");
+    expect(screen.getByRole("searchbox", { name: filterCopy.search.placeholderWide }).getAttribute("placeholder")).toBe(filterCopy.search.placeholder);
+    const order = screen.getByRole("button", { name: filterCopy.order.trigger(discoverCopy.order.bestFit) });
+    expect(order.textContent).not.toContain(filterCopy.order.legend);
+  });
+});

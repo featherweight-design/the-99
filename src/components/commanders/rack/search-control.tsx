@@ -18,11 +18,14 @@ export function SearchControl({
   value,
   onChange,
   wide,
+  fullWords = true,
   autoFocus,
 }: {
   value: string;
   onChange: (v: string) => void;
   wide: boolean;
+  /** Rack treatment only: false on a tight rack, where the field gives way and takes the short word. */
+  fullWords?: boolean;
   /**
    * Set only when the breakpoint closed the sheet. That close removes the
    * element `FilterSheet` had focused, and the sheet has no focus-return
@@ -43,20 +46,21 @@ export function SearchControl({
     if (autoFocus) box.current?.querySelector("input")?.focus();
   }, [autoFocus]);
   return (
-    <div ref={box} className={wide ? "" : "w-full"}>
+    // On the rack this is the one control that gives way when the row is short of room; the rest hold their size.
+    <div ref={box} className={wide ? "min-w-0 flex-[0_1_300px]" : "w-full"}>
     <SearchField
       value={value}
       onChange={(e) => onChange(e.target.value)}
       // The narrow field is 44px of full width and takes the short word; the
       // rack's 300px field has room to say what is being searched.
-      placeholder={wide ? copy.placeholderWide : copy.placeholder}
+      placeholder={wide && fullWords ? copy.placeholderWide : copy.placeholder}
       // The placeholder is not a name — it disappears the moment anything is
       // typed, taking the field's accessible name with it.
       aria-label={copy.placeholderWide}
       leading={<SearchIcon size={wide ? 16 : 18} className="shrink-0 text-[color:var(--fg-faint)]" />}
       containerClassName={[
         "gap-[9px] px-[10px]",
-        wide ? "h-[34px] w-[300px] rounded-lg" : "h-[44px] w-full rounded-[10px]",
+        wide ? "h-[34px] w-full rounded-lg" : "h-[44px] w-full rounded-[10px]",
         filled ? "border-[color:var(--accent)]" : "border-[color:var(--border-strong)]",
       ].join(" ")}
       // 16px on the phone is the iOS zoom floor (#101), not the drawn 13px:
