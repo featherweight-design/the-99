@@ -9,42 +9,56 @@ import { commandersCopy } from "../../lib/copy/commanders";
 import { packOffers } from "../../lib/copy/credits-page";
 import { joinCopy, signInCopy } from "../../lib/copy/join";
 import { waitPhrase } from "../../lib/copy/wait-phrase";
+import { FEED_KINDS } from "../../lib/feed/kinds";
 import { historyReachesBack } from "../../lib/collection/history-view";
 import { historyShipDate } from "../../lib/collection/history-ship";
 import { writtenForYou } from "../../lib/discovery/showcase";
 import { buildCreditsModel, type AllowanceFacts } from "../../lib/payments/page-model";
 import type { PlanSubscriptionFacts } from "../../lib/payments/plan-card-rule";
 import { welcomeSheet, type WelcomeFacts } from "../../lib/payments/welcome-sheet";
-import type { Moment } from "../../lib/preview/screens";
-import { PREVIEW_FRIEND } from "../../lib/social/preview-people";
+import type { DrawnScreen, Moment, StateOf } from "../../lib/preview/screens";
+import { PREVIEW_FRIEND, previewClosedTable, previewGamesToLog, previewOpenTable, previewTrades } from "../../lib/social/preview-people";
 import { CollectionZero } from "../collection/collection-zero";
 import { HistoryList } from "../collection/history-list";
 import { AllHiddenEmpty } from "../commanders/all-hidden-empty";
+import { DegradedBanner } from "../commanders/degraded-banner";
+import { NoDecksBanner } from "../commanders/discovery-empty";
 import { HiddenList } from "../commanders/hidden-list";
 import { NoCardsEmpty } from "../commanders/no-cards-empty";
 import { CreditsView, type ReturnProp } from "../credits/credits-view";
 import { CreditsReadFailed } from "../credits/read-failed";
+import type { BandTiming } from "../credits/return-band";
 import { CartView } from "../decks/cart/cart-view";
 import { DecksZero } from "../decks/decks-zero";
+import { PreconsDown } from "../decks/precons/precons-down";
 import { CrashWordmark } from "../feedback/crash-wordmark";
 import { FirstRunChecklist } from "../home/first-run";
 import { HomeDecksZero } from "../home/home-decks-zero";
-import { SignatureStrip } from "../home/signature-ask";
+import { HomeTrackerCard } from "../home/home-tracker-card";
+import { SignatureRow, SignatureStrip } from "../home/signature-ask";
 import { JoinFlow, type JoinPreview, type JoinStart } from "../join/join-flow";
 import { FLYER_MAIN } from "../join/newcomer-column";
 import { PublicNotFound } from "../public/not-found";
+import { HomeLogCard } from "../rule-zero/home-log-card";
+import { HomeTableCard } from "../rule-zero/home-table-card";
+import { TableClosed } from "../rule-zero/table-closed";
 import { SignedOutBlock } from "../public/signed-out-block";
 import { SignInFlow, type SignInPreview } from "../sign-in/sign-in-flow";
 import { InviteOnly } from "../sign-up/invite-only";
 import { SignUpFlow, type SignUpPreview } from "../sign-up/sign-up-flow";
-import { LinkLanding, LinkLandingSignedOut, type LinkLandingState } from "../social/link-landing";
+import { LinkEnded, LinkLanding, LinkLandingSignedOut, type LinkLandingState } from "../social/link-landing";
 import { UnsubscribeView } from "../unsubscribe/unsubscribe-view";
 import { WelcomeStrip } from "../welcome/welcome-strip";
 import { WishlistView } from "../wishlist/wishlist-view";
 import {
-  CheckInPreview, HeldByFriend, HeldCrash, HeldDiscoverSearch, HeldFilters, HeldFolder, HeldFree, HeldFriends, HeldNoCards, HeldSearch, HeldSets,
+  CheckInPreview, HeldByFriend, HeldFloor, HeldCrash, HeldDiscoverSearch, HeldFilters, HeldFolder, HeldFree, HeldFriends, HeldNoCards, HeldSearch, HeldSets,
   HeldUnfiled, InstallPreview,
 } from "./held-screens";
+import { CodeEmail, InviteEmail, LaunchEmail, ReportEmail } from "./draw-emails";
+import { HeldInvite, HeldResult, HeldShares, HeldTrades } from "./held-friends";
+import { HeldImportDeck, HeldImportFile, HeldScanner } from "./held-importing";
+import { HeldCreditLines, HeldCreditRefusals, HeldDelete, HeldPushSteps, HeldReport, HeldTips } from "./held-notices";
+import { HeldChoose, HeldDeckTools, HeldGuided, HeldPreconUpgrade, HeldSuggested } from "./held-tools";
 import { PreviewStage } from "./preview-stage";
 
 const EMAIL = "you@example.com";
@@ -82,19 +96,55 @@ const linkOut = (open: boolean, outOfInvites: boolean) => (
   </div>
 );
 
-const welcome = (lot: WelcomeFacts["lot"], left: number, days: number) => {
+const strip = (lot: WelcomeFacts["lot"], left: number, days: number, place: "dashboard" | "first-run", teaser = false) => {
   const sheet = welcomeSheet({ written: writtenForYou(true).rows, cards: 1840, decks: 4, groups: [] });
-  return <Column><WelcomeStrip facts={{ lot, units: 10, left, days, expiresAtMs: inDays(days).getTime(), teaser: false, free: 1 }} sheet={sheet} place="dashboard" preview /></Column>;
+  return <WelcomeStrip facts={{ lot, units: 10, left, days, expiresAtMs: inDays(days).getTime(), teaser, free: 1 }} sheet={sheet} place={place} preview />;
 };
+const welcome = (lot: WelcomeFacts["lot"], left: number, days: number, teaser = false) => <Column>{strip(lot, left, days, "dashboard", teaser)}</Column>;
 
+/** A day between reads, so a band that waits on checkout stays as it is drawn and never asks the server. */
+const STILL: BandTiming = { fastMs: DAY, slowMs: DAY, slowAfterMs: DAY };
 const FREE: AllowanceFacts = { used: 0, limit: 1, nextAt: null };
 const plan = (state: Partial<PlanSubscriptionFacts> & { days: number }): PlanSubscriptionFacts => ({ status: state.status ?? "active", cancelAtPeriodEnd: state.cancelAtPeriodEnd ?? false, currentPeriodEnd: inDays(state.days) });
-const credits = (input: { allowance?: Partial<AllowanceFacts>; subscription?: PlanSubscriptionFacts; blocked?: boolean; ret?: ReturnProp } = {}) => {
+const credits = (input: { allowance?: Partial<AllowanceFacts>; subscription?: PlanSubscriptionFacts; blocked?: boolean; ret?: ReturnProp; timing?: BandTiming } = {}) => {
   const built = buildCreditsModel({ switchOn: true, allowance: { ...FREE, ...input.allowance }, history: [], offers: packOffers(), subscription: input.subscription ?? null, blocked: input.blocked });
-  return built.sees ? <CreditsView model={built.model} ret={input.ret ?? null} /> : null;
+  return built.sees ? <CreditsView model={built.model} ret={input.ret ?? null} timing={input.timing} /> : null;
 };
 
-function draw(moment: Moment, open: boolean): ReactNode {
+type AreaProps<S extends DrawnScreen> = { state: StateOf<S>; nowMs: number };
+/** The screens one component draws every state of, so a state is a prop to it. */
+const AREAS = {
+  inviteEmail: ({ state }: AreaProps<"inviteEmail">) => <InviteEmail state={state} />,
+  codeEmail: () => <CodeEmail />,
+  launchEmail: ({ state }: AreaProps<"launchEmail">) => <LaunchEmail state={state} />,
+  reportEmail: () => <ReportEmail />,
+  importFile: ({ state }: AreaProps<"importFile">) => <HeldImportFile state={state} />,
+  importDeck: ({ state }: AreaProps<"importDeck">) => <HeldImportDeck state={state} />,
+  scanner: ({ state }: AreaProps<"scanner">) => <HeldScanner state={state} />,
+  helpMeChoose: (p: AreaProps<"helpMeChoose">) => <HeldChoose {...p} />,
+  guidedBuild: (p: AreaProps<"guidedBuild">) => <HeldGuided {...p} />,
+  preconUpgrade: (p: AreaProps<"preconUpgrade">) => <HeldPreconUpgrade {...p} />,
+  suggestedChanges: ({ state }: AreaProps<"suggestedChanges">) => <HeldSuggested state={state} />,
+  deckTools: ({ state }: AreaProps<"deckTools">) => <HeldDeckTools state={state} />,
+  friendSpares: (p: AreaProps<"friendSpares">) => <HeldShares {...p} friend={PREVIEW_FRIEND} />,
+  trades: (p: AreaProps<"trades">) => <HeldTrades {...p} rows={previewTrades(p.nowMs)} />,
+  inviteSomeone: ({ state }: AreaProps<"inviteSomeone">) => <HeldInvite state={state} />,
+  tableClosed: ({ state, nowMs }: AreaProps<"tableClosed">) => <TableClosed closed={previewClosedTable(state, nowMs)} />,
+  homeGameNight: ({ state, nowMs }: AreaProps<"homeGameNight">) => (
+    <Column>{state === "gamesToLog" ? <HomeLogCard games={previewGamesToLog(nowMs)} now={new Date(nowMs)} /> : <HomeTableCard table={previewOpenTable(state, nowMs)} now={new Date(nowMs)} />}</Column>
+  ),
+  gameOver: (p: AreaProps<"gameOver">) => <HeldResult {...p} friend={PREVIEW_FRIEND} />,
+  tips: () => <HeldTips />,
+  pushSteps: ({ state }: AreaProps<"pushSteps">) => <HeldPushSteps state={state} />,
+  creditLines: ({ nowMs }: AreaProps<"creditLines">) => <HeldCreditLines nowMs={nowMs} />,
+  creditRefusals: () => <HeldCreditRefusals />,
+  dataDown: ({ state }: AreaProps<"dataDown">) => (state === "precons" ? <PreconsDown /> : <Column><DegradedBanner variant={state === "allDown" ? "both" : state} /></Column>),
+  report: ({ state }: AreaProps<"report">) => <HeldReport state={state} />,
+  deleteAccount: ({ state }: AreaProps<"deleteAccount">) => <HeldDelete state={state} />,
+} satisfies { [S in DrawnScreen]?: (p: AreaProps<S>) => ReactNode };
+type AreaScreen = keyof typeof AREAS;
+
+function draw(moment: Exclude<Moment, `${AreaScreen}:${string}`>, open: boolean): ReactNode {
   switch (moment) {
     case "signIn:email": return signIn(open, { screen: "email", email: "" });
     case "signIn:badEmail": return signIn(open, { screen: "email", email: "you@", line: joinCopy.notAnEmail });
@@ -108,6 +158,10 @@ function draw(moment: Moment, open: boolean): ReactNode {
     case "signIn:reset": return signIn(open, { screen: "reset", email: EMAIL });
     case "signIn:newPassword": return signIn(open, { screen: "newPassword", email: EMAIL });
     case "signIn:shortPassword": return signIn(open, { screen: "newPassword", email: EMAIL, line: signInCopy.tooShort });
+    case "signIn:commonPassword": return signIn(open, { screen: "newPassword", email: EMAIL, line: signInCopy.tooWeak });
+    case "signIn:leakedPassword": return signIn(open, { screen: "newPassword", email: EMAIL, line: signInCopy.breached });
+    case "signIn:emailInPassword": return signIn(open, { screen: "newPassword", email: EMAIL, line: signInCopy.hasEmail });
+    case "signIn:longPassword": return signIn(open, { screen: "newPassword", email: EMAIL, line: signInCopy.tooLong });
     case "signIn:newDevice": return signIn(open, { screen: "mfa", email: EMAIL });
 
     case "joinFriend:email": return friend(open, "email");
@@ -146,15 +200,27 @@ function draw(moment: Moment, open: boolean): ReactNode {
     case "friendLinkIn:self": return linkIn({ kind: "self" });
     case "friendLinkIn:failed": return linkIn({ kind: "failed" });
     case "friendLinkIn:limited": return linkIn({ kind: "limited" });
-    case "friendLinkIn:ended": return linkIn({ kind: "ended" });
+    case "friendLinkIn:ended": return <LinkEnded />;
     case "publicBox:page": return <Column><SignedOutBlock launchAction={previewLaunchEmailAction} open={open ? { welcome: 10 } : null} /></Column>;
 
-    case "homeNew:page": return <FirstRunChecklist store="manapool" news commandersPlace friends={{ friends: [], links: [], now: new Date().toISOString() }} />;
+    case "homeNew:page": {
+      const now = new Date();
+      return (
+        <FirstRunChecklist
+          store="manapool" news newsOffer={[...FEED_KINDS]} commandersPlace
+          welcome={strip("held", 10, 21, "first-run")}
+          friends={{ friends: [], links: [], now: now.toISOString(), invites: { left: 4, waiting: 0, liveQr: false, qrUntil: null, out: false }, friendLinks: true }}
+          signature={<SignatureRow face={null} name="You" />}
+          tracker={<HomeTrackerCard marker={TOKEN} show="idle" />}
+        />
+      );
+    }
     case "homeNoDecks:page": return <Column><HomeDecksZero /></Column>;
     case "collectionEmpty:page": return <CollectionZero />;
     case "commandersEmpty:ranked": return <NoCardsEmpty copy={commandersCopy.noCards} />;
     case "commandersEmpty:discover": return <NoCardsEmpty copy={discoveryCopy.noCards} />;
     case "commandersEmpty:hidden": return <HiddenList rows={[]} />;
+    case "commandersEmpty:discoverNoDecks": return <Column><NoDecksBanner /></Column>;
     case "decksEmpty:noDecks": return <DecksZero buildable={38} cards={1840} />;
     case "decksEmpty:folder": return <HeldFolder />;
     case "decksEmpty:unfiled": return <HeldUnfiled />;
@@ -172,6 +238,7 @@ function draw(moment: Moment, open: boolean): ReactNode {
     case "commandersNoMatch:filters": return <HeldFilters />;
     case "commandersNoMatch:search": return <HeldSearch />;
     case "commandersNoMatch:discoverSearch": return <HeldDiscoverSearch />;
+    case "commandersNoMatch:belowFit": return <HeldFloor />;
     case "commandersNoMatch:freeOnly": return <HeldFree />;
     case "commandersNoMatch:allHidden": return <AllHiddenEmpty lane="owned" hidden={6} hiddenHref="/commanders/hidden" />;
     case "collectionNoMatch:search": return <HeldNoCards />;
@@ -183,6 +250,7 @@ function draw(moment: Moment, open: boolean): ReactNode {
     case "welcome:partly": return welcome("partly", 6, 14);
     case "welcome:expiring": return welcome("expiring", 4, 2);
     case "welcome:usedUp": return welcome("usedUp", 0, 14);
+    case "welcome:usedUpBuy": return welcome("usedUp", 0, 14, true);
     case "signature:page": return <Column><SignatureStrip name="You" /></Column>;
     case "install:iphoneSafari": return <InstallPreview browser="safari" />;
     case "install:iphoneChrome": return <InstallPreview browser="chrome" />;
@@ -192,11 +260,17 @@ function draw(moment: Moment, open: boolean): ReactNode {
     case "credits:free": return credits();
     case "credits:pack": return credits({ allowance: { pack: 24 } });
     case "credits:plan": return credits({ allowance: { plan: 31 }, subscription: plan({ days: 19 }) });
-    case "credits:planEnding": return credits({ allowance: { plan: 12, planExpiresAt: inDays(6), planExpiring: 12 }, subscription: plan({ days: 6, cancelAtPeriodEnd: true }) });
+    case "credits:nearLimit": return credits({ allowance: { pack: 24, paidUsedToday: 17, paidLimit: 20, paidNextAt: inDays(0.2) } });
+    case "credits:atLimit": return credits({ allowance: { pack: 24, paidUsedToday: 20, paidLimit: 20, paidBackAt: inDays(0.2) } });
+    case "credits:planCancelled": return credits({ allowance: { plan: 12, planExpiresAt: inDays(12) }, subscription: plan({ days: 12, cancelAtPeriodEnd: true }) });
+    case "credits:planEnding": return credits({ allowance: { plan: 12, planExpiresAt: inDays(2), planExpiring: 12 }, subscription: plan({ days: 2, cancelAtPeriodEnd: true }) });
     case "credits:planPastDue": return credits({ allowance: { plan: 12 }, subscription: plan({ days: 6, status: "past_due" }) });
     case "credits:buyingPaused": return credits({ allowance: { pack: 8 }, blocked: true });
     case "credits:cancelled": return credits({ ret: { kind: "cancelled" } });
-    case "credits:added": return credits({ allowance: { pack: 25 }, ret: { kind: "done", sessionId: TOKEN, initial: { kind: "added", units: 25 } } });
+    case "credits:added": return credits({ allowance: { pack: 40 }, ret: { kind: "done", sessionId: TOKEN, initial: { kind: "added", units: 40 } } });
+    case "credits:adding": return credits({ ret: { kind: "done", sessionId: TOKEN, initial: { kind: "processing", units: 40 } }, timing: STILL });
+    case "credits:addingSlow": return credits({ ret: { kind: "done", sessionId: TOKEN, initial: { kind: "processing", units: 40 } }, timing: { ...STILL, slowAfterMs: 0 } });
+    case "credits:planStarted": return credits({ allowance: { plan: 50 }, subscription: plan({ days: 30 }), ret: { kind: "done", sessionId: TOKEN, initial: { kind: "added", units: 50, plan: true } } });
     case "credits:readFailed": return <CreditsReadFailed />;
 
     case "crash:inApp": return <HeldCrash boundary="page" />;
@@ -209,8 +283,16 @@ function draw(moment: Moment, open: boolean): ReactNode {
   }
 }
 
-/** A dialog covers the page and keeps its own presses (it closes, and the check-in form's preview steps through, saving nothing); every other screen is held still. */
+const isArea = (screen: string): screen is AreaScreen => Object.hasOwn(AREAS, screen);
+/** The screens that are a dialog over the page. Each keeps its own presses, which close it or step through it, and save and send nothing. */
+const DIALOGS: ReadonlySet<string> = new Set(["install", "checkIn", "pushSteps", "deleteAccount"] satisfies DrawnScreen[]);
+
+/** One screen in one state. All but the dialogs are held still. */
 export function drawScreen(moment: Moment, open: boolean): ReactNode {
-  const drawn = draw(moment, open);
-  return moment.startsWith("install:") || moment.startsWith("checkIn:") ? drawn : <PreviewStage>{drawn}</PreviewStage>;
+  const [screen, state] = moment.split(":");
+  // The pair came from `Moment`, so the state is one of this screen's own; the split is what loses that.
+  const drawn = isArea(screen)
+    ? (AREAS[screen] as (p: { state: string; nowMs: number }) => ReactNode)({ state, nowMs: Date.now() })
+    : draw(moment as Exclude<Moment, `${AreaScreen}:${string}`>, open);
+  return DIALOGS.has(screen) ? drawn : <PreviewStage>{drawn}</PreviewStage>;
 }

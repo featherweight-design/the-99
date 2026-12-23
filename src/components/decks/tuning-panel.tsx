@@ -1943,7 +1943,7 @@ function refusalBody(refusal: RefusalDetail): string {
   }
 }
 
-function failureCopy(errorClass: string | null): FailureCopy {
+export function failureCopy(errorClass: string | null): FailureCopy {
   const f = deckTuningCopy.failure;
   switch (errorClass) {
     case "upstream_busy": return f.unavailable;
@@ -1957,7 +1957,7 @@ function failureCopy(errorClass: string | null): FailureCopy {
   }
 }
 
-function Failure({ failure }: { failure: FailureCopy }) {
+export function Failure({ failure }: { failure: FailureCopy }) {
   // Its own box (state 6, OC:807): the one --danger on the surface is the tag, never the border.
   return (
     <div
