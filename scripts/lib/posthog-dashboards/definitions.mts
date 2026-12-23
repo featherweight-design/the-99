@@ -166,8 +166,8 @@ export const DASHBOARDS: DashboardDef[] = named([
         readers("card_manual_added", "Added by hand"),
       ]) },
       { name: "Collection filters, by control", description: "Readers who filtered their collection, by the first control they used in a session.", query: eventReaders("collection_filter_used", "Filter used", "control") },
-      { name: "App install: offered, accepted", description: "Readers shown the install offer, and who accepted it.", query: weekly([
-        readers("pwa_install_shown", "Offered"),
+      { name: "App install: pressed, accepted", description: "Readers who pressed Install, and who accepted the browser's install prompt.", query: weekly([
+        readers("pwa_install_shown", "Pressed"),
         readers("pwa_install_accepted", "Accepted"),
       ]) },
     ],

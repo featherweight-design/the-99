@@ -55,8 +55,10 @@ describe("core action events", () => {
     }
   });
 
-  it("counts each feature against its own ceiling, and every other event by name", () => {
+  it("counts each feature and each Guided outcome against its own ceiling, and every other event by name", () => {
     expect(engagementCeilingKey("feature_used", { feature: "trade" })).not.toBe(engagementCeilingKey("feature_used", { feature: "pod" }));
+    // Two failed runs must not use up the send of the retry that worked.
+    expect(engagementCeilingKey("guided_finished", { outcome: "failed" })).not.toBe(engagementCeilingKey("guided_finished", { outcome: "done" }));
     expect(engagementCeilingKey("deck_created", { source: "free" })).toBe(engagementCeilingKey("deck_created", { source: "import" }));
   });
 

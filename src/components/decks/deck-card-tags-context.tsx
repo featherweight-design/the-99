@@ -169,7 +169,8 @@ function TagsScope({ deckId, read, children }: { deckId: string; read: DeckCardT
           onRefused((r as unknown as { message: string }).message);
           return;
         }
-        captureEngagement("feature_used", { feature: "card_tags" });
+        // An Undo follows a delete already counted, or one refused with nothing sent.
+        if (where !== "tags.undo") captureEngagement("feature_used", { feature: "card_tags" });
         // Answered: kept until the next read of the deck, which holds it (the revalidate runs in `after()`, so the page
         // reads afresh on its next visit or refresh, as the lock overrides do).
         setOps((list) => list.map((o) => (o.id === id ? { ...o, answered: true } : o)));

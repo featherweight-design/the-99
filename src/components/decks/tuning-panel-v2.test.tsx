@@ -31,6 +31,9 @@ vi.mock("../cards/card-detail-context", async () => (await import("../../test/ca
   CardSet: ({ children }: { children: React.ReactNode }) => children, useCardSet: () => () => null,
 }));
 
+const engaged = vi.hoisted(() => vi.fn());
+vi.mock("../../lib/analytics/posthog", async (original) => ({ ...(await original<typeof import("../../lib/analytics/posthog")>()), captureEngagement: engaged }));
+
 const sc = suggestedChangesV2Copy;
 const at = new Date("2026-10-26T18:22:00Z");
 
@@ -63,7 +66,7 @@ const v2At = (over = 0, extra: Partial<TuningV2> = {}): TuningV2 => ({
 function deps(answer: (opts: unknown) => unknown = () => ({ ok: true })): TuningDeps & { run: ReturnType<typeof vi.fn> } {
   let lastRun: string | null = null;
   const run = vi.fn(async (_deck: string, opts?: { runId?: string }) => {
-    const a = answer(opts);
+    const a = await answer(opts);
     if ((a as { ok: boolean }).ok) lastRun = opts?.runId ?? null;
     return a;
   });
@@ -203,6 +206,23 @@ describe("TuningPanel with Suggested changes v2 on", () => {
     expect(deckId).toBe("d1");
     expect(opts).toEqual({ requestedCount: 4, request: "Cut the clunky stuff.", bracket: { choice: "up", target: 3 }, runId: expect.any(String) });
     expect(opts.runId).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("counts a started run as used even when its reader leaves before the answer, and never a refused one", async () => {
+    engaged.mockClear();
+    let land!: (a: unknown) => void;
+    const d = deps(() => new Promise((r) => { land = r; }));
+    const { unmount } = await draw(d, v2At());
+    await act(async () => { fireEvent.click(send()); });
+    expect(engaged).not.toHaveBeenCalled();
+    unmount();
+    await act(async () => { land({ ok: true }); });
+    expect(engaged.mock.calls).toEqual([["feature_used", { feature: "suggestions" }]]);
+
+    engaged.mockClear();
+    await draw(deps(() => ({ ok: false, message: "No." })), v2At());
+    await act(async () => { fireEvent.click(send()); });
+    expect(engaged).not.toHaveBeenCalled();
   });
 
   it("applies a chip asked for from Consider once, as a tap would, and reports it (new cards for your decks C2)", async () => {

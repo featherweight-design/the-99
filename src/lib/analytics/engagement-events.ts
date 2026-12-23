@@ -197,10 +197,13 @@ export const ENGAGEMENT_SEND_CEILING: { [E in keyof EngagementEvents]: number } 
   release_dismissed: 2,
   // Once a session for EACH feature (`engagementCeilingKey`): adoption, not volume.
   feature_used: 1,
+  // Two of EACH outcome: failures come first in a chain of retries, and must not use up the send of the build that worked.
   guided_finished: 2,
 };
 
-/** What a ceiling counts: the event's name, and for `feature_used` the feature too, so one feature never uses up another's send. */
+/** What a ceiling counts: the event's name, plus the feature for `feature_used` and the outcome for `guided_finished`, so one never uses up another's send. */
 export function engagementCeilingKey<E extends keyof EngagementEvents>(name: E, props: EngagementEvents[E]): string {
-  return name === "feature_used" ? `${name}:${(props as EngagementEvents["feature_used"]).feature}` : name;
+  if (name === "feature_used") return `${name}:${(props as EngagementEvents["feature_used"]).feature}`;
+  if (name === "guided_finished") return `${name}:${(props as EngagementEvents["guided_finished"]).outcome}`;
+  return name;
 }

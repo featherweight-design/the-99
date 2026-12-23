@@ -1013,6 +1013,8 @@ export function TuningPanel({
           return { ok: false, message: deckTuningCopy.run.refused };
         },
       );
+      // Counted once the run is reserved, whether or not its reader stays for it.
+      if (!isSameRequest(answer) && answer.ok) captureEngagement("feature_used", { feature: "suggestions" });
       if (token.current !== mine) return;
       if (isSameRequest(answer)) {
         // The player edited the intake while the press was out: the answer names a request no longer on screen.
@@ -1031,7 +1033,6 @@ export function TuningPanel({
         return;
       }
       if (review && !leftReview.current) { leftReview.current = true; review.leave?.(); }
-      captureEngagement("feature_used", { feature: "suggestions" });
       setNewRun(false);
       setAnnounced(deckTuningCopy.announce.started);
       // The run's lines arrive through the panel's watch for a pending run (H1, P3): one read puts the pending run on
