@@ -41,6 +41,11 @@ import { ORDER_OPTIONS } from "./order-options";
 import { resultLineWithAside } from "./result-line";
 import { SearchControl } from "./search-control";
 
+/** The window width from which `Build from` fits on the controls row beside a 200px search field, on the longest order's name. */
+const AVAILABILITY_ROW_MIN_PX = 1400;
+/** The window width from which row 1 has room for the full words: `Search commanders` and `Order · Fit`. Under it, `Search` and `Fit`. */
+const FULL_WORDS_MIN_PX = 1120;
+
 export function FilterRack({
   params,
   lane,
@@ -86,7 +91,8 @@ export function FilterRack({
       feature's flag, so with it off the rack draws exactly what it drew before. */
   chooseLink?: boolean;
 }) {
-  // The chassis's breakpoint, and the only one there is. A 1024 hook used to sit
+  // The chassis's breakpoint, and the only one that picks the rack's FORM (the two further down only fit the wide row's
+  // contents to its width). A 1024 hook used to sit
   // beside it, which would have left these two lanes compact from 1000 to 1023
   // while `/decks` was already wide — a route-specific breakpoint, which is the
   // thing one frame exists to stop. It had no callers and is retired.
@@ -101,6 +107,10 @@ export function FilterRack({
   // layout the reader will never meet.
   const viewportWide = useMinWidth(`(min-width: ${CHASSIS_WIDE_MIN_PX}px)`);
   const wide = forceWide ?? viewportWide;
+  // For you's extra control needs about 255px. Under this width row 1 cannot hold it and a usable search field, so it
+  // sits at the result line's end, the place Discover gives Help me choose.
+  const fullWords = useMinWidth(`(min-width: ${FULL_WORDS_MIN_PX}px)`);
+  const availabilityFits = useMinWidth(`(min-width: ${AVAILABILITY_ROW_MIN_PX}px)`);
 
   // Composed ONCE and handed to both forms. The rack draws it on the result line
   // and the sheet draws it in its header, and the sheet's own comment promises
@@ -141,6 +151,12 @@ export function FilterRack({
   }
   const orders = ORDER_OPTIONS[lane];
 
+  // The owned lane's own control, and its only one. Discover mounts nothing for it, not a greyed stand-in.
+  const availability =
+    wide && lane === "owned" ? (
+      <AvailabilityControl value={params.avail} onChange={(avail) => onChange({ ...params, avail })} wide />
+    ) : null;
+
   // The badge is `activeControlCount` and nothing else — not the chip count,
   // which can differ, and never search or order (call 4).
   const active = activeControlCount(params, lane);
@@ -150,6 +166,7 @@ export function FilterRack({
       value={params.q}
       onChange={(q) => onChange({ ...params, q })}
       wide={wide}
+      fullWords={fullWords}
       autoFocus={handOffFocus}
     />
   );
@@ -172,6 +189,7 @@ export function FilterRack({
       // 44px square on the phone row, where it is a touch target rather than a
       // desktop trigger sharing a 34px rhythm with search.
       iconOnly={!wide}
+      valueOnly={wide && !fullWords}
       triggerHeight={wide ? 32 : 44}
       pending={orderPending}
     />
@@ -203,13 +221,13 @@ export function FilterRack({
         onChange({ ...defaultParams(lane), order: params.order })
       }
       resultLine={resultLine}
-      // At the result line's right end on the wide rack; under the count, on a line of its own, on
-      // the compact one (`after`). Keyed to the rack's own breakpoint, the only one there is.
-      resultTrailing={wide && choose ? choose : undefined}
+      // The wide rack's result line ends with Help me choose's link on Discover (on compact it sits under the count, in
+      // `after`), and with `Build from` on For you while the controls row has no room for it.
+      resultTrailing={(wide && choose) || (!availabilityFits && availability) || undefined}
       // Compact's persistent row is `search · sort · Filters` (STATES §156), so
       // the trigger joins the trailing cluster rather than sitting in the
       // controls ahead of it. Wide keeps sort alone past the hairline, where
-      // the five filter controls are all inline.
+      // the filter controls are inline.
       // The sheet is aria-modal and carries its own region, so the chassis's
       // stays quiet while it is open rather than announcing the same count from
       // behind the modal.
@@ -272,16 +290,7 @@ export function FilterRack({
               total={total}
             />
           )}
-          {/* The owned lane's own control, and its only one. Discover mounts
-              nothing here — not a greyed stand-in. */}
-          {lane === "owned" && (
-            <AvailabilityControl
-              key={wide ? "wide" : "compact"}
-              value={params.avail}
-              onChange={(avail) => onChange({ ...params, avail })}
-              wide
-            />
-          )}
+          {availabilityFits && availability}
         </>
       ) : (
         // The persistent row: search · order · `Filters`, all 44px. Everything

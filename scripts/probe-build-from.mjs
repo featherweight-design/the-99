@@ -214,12 +214,13 @@ async function readLane(page, { avail, query }) {
   // mounted by media query instead.
   const rows = onPage(page, "li [data-wash-label] h3, li [data-wash-label] span, li h2");
   const names = await rows.allInnerTexts();
-  // The RESULT ROW, not every paragraph the rack draws. `[data-chassis-row]`
+  // The RESULT SENTENCE (the row's own `p`), not every paragraph the rack draws: under 1400px the row also holds
+  // `Build from` at its end. `[data-chassis-row]`
   // unqualified also collects the control legends — which is why a desktop
   // reading used to come back with `BUILD FROM` glued to the front of the
   // sentence — and a legend that ever held the word `sleeved` would satisfy
   // `hiddenCount` with the result line saying nothing at all.
-  const line = await onPage(page, '[data-chassis-row="result"]')
+  const line = await onPage(page, '[data-chassis-row="result"] > p')
     .allInnerTexts()
     .catch(() => []);
   return {

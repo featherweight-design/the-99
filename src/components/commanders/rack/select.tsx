@@ -23,6 +23,7 @@ export type RackOption<K extends string> = {
 export function RackSelect<K extends string>({
   legend,
   triggerLabel,
+  triggerText,
   triggerLeading,
   triggerIcon,
   brass,
@@ -40,6 +41,8 @@ export function RackSelect<K extends string>({
       the rack — the trigger already says what it is. */
   legend: string;
   triggerLabel: string;
+  /** Drawn in place of `triggerLabel` where the row is short of room; the label stays the accessible name. */
+  triggerText?: string;
   triggerLeading?: ReactNode;
   /** Draws the trigger as a square icon button rather than a labelled one, for
       the phone row where it shares 44px with search and `Filters`. The label is
@@ -232,7 +235,7 @@ export function RackSelect<K extends string>({
         // than an empty one.
         aria-controls={open ? menuId : undefined}
         aria-busy={pending || undefined}
-        aria-label={triggerIcon ? triggerLabel : undefined}
+        aria-label={triggerIcon || triggerText ? triggerLabel : undefined}
         onClick={() => setOpen((v) => (pinnedOpen ? v : !v))}
         onKeyDown={(e) => {
           if (e.key !== "ArrowDown") return;
@@ -254,10 +257,10 @@ export function RackSelect<K extends string>({
         {triggerIcon ? triggerIcon : (
           <>
             {triggerLeading}
-            {triggerLabel}
+            {triggerText ?? triggerLabel}
             <span
               aria-hidden
-              className="inline-flex w-[28px] justify-center text-[color:var(--accent-text)]"
+              className={`inline-flex ${triggerText ? "w-[14px]" : "w-[28px]"} justify-center text-[color:var(--accent-text)]`}
             >
               <Chevron open={open} />
             </span>

@@ -44,7 +44,7 @@ export function AvailabilityControl({
   const off = value !== "all";
 
   return (
-    <div className={wide ? "flex items-center gap-[8px]" : "flex flex-col gap-[10px]"}>
+    <div className={wide ? "flex flex-none items-center gap-[8px] whitespace-nowrap" : "flex flex-col gap-[10px]"}>
       <p
         id={labelId}
         className="font-mono m-0 text-[10px] tracking-[0.12em] uppercase text-[color:var(--fg-faint)]"

@@ -109,7 +109,7 @@ export function ColourControl({
       data-lock-edge=""
       className={[
         wide
-          ? "flex items-center gap-[8px] h-[34px] rounded-[9px] px-[10px] border border-solid bg-[color:var(--bg)]"
+          ? "flex flex-none items-center gap-[8px] h-[34px] rounded-[9px] px-[10px] border border-solid bg-[color:var(--bg)]"
           : "flex flex-col gap-[10px] border-0 bg-transparent",
         // The wrapper's border is the pips' active state on the rack; in the
         // sheet the pips carry it themselves and there is no wrapper to light.
