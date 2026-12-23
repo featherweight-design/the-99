@@ -91,6 +91,23 @@ export const landingCopy = {
       { icon: "cart", title: "Buy only what’s missing", line: "One shopping list across your decks, surfacing cheaper stand-ins and friends’ spares.", points: ["Choose your preferred card vendor", "Trade with friends before you buy"] },
     ],
   },
+  /** The Guided build, after How it works: drawn while the build is on app-wide and the demo holds its run, whose deck the picture shows. */
+  guided: {
+    eyebrow: "Guided build",
+    title: "You set the plan. We draft all 99.",
+    lead: "Pick a commander and say where the deck should go. You get a finished list, built from your cards first, and the reasons behind it.",
+    steps: [
+      { icon: "guided", title: "Choose where it goes", line: "Up to three themes, a bracket, and whether it can buy cards. Add anything else in your own words." },
+      { icon: "decks", title: "Get the whole deck", line: "Every slot is filled and checked against your picks, lands included. It usually takes about a minute." },
+      { icon: "overview", title: "See why it works", line: "How it plays, how it wins and what each key card is there to do." },
+    ],
+    cost: (creditCount: number) => `${creditCount} credits a build`,
+    /** Only while welcome credits are on and cover a build. */
+    welcome: (creditCount: number) => `You get ${creditCount} when you join.`,
+    /** The picture's accessible name. */
+    frameLabel: (deck: string) => `An example of a finished Guided build, ${deck}`,
+    open: "See the whole build in the demo ›",
+  },
   /** Bring your collection (public landing PR 7a). The export guides are `collection-sources.ts`, shared with the first run. */
   bring: {
     eyebrow: "Bring your collection",
@@ -198,8 +215,17 @@ export const landingCopy = {
       { id: "get-to-99", title: () => "Get it to 99", tags: [], line: (playerName: string) => `Three tools, one tab each. Proposed cuts names the cuts for a deck over 99. Top off fills a deck under 99 from ${playerName}\u2019s cards. Mana Balance checks the lands.`, press: null },
       { id: "buy", title: () => "Buy only what\u2019s missing", tags: [], line: (playerName: string) => `Two tabs. The shopping list, cheaper stand-ins first. And Which deck needs it most?, which reads one new card against every deck ${playerName} has.`, press: null },
     ],
-    /** How many tools the demo steps through, in words, for the lead and the start card: eight, or nine while the Upgrade step is in. */
-    toolCount: (toolCount: number) => (toolCount === 9 ? "nine" : "eight"),
+    /** How many tools the demo steps through, in words, for the lead and the start card: eight, plus one each while the Guided build and Upgrade steps are in. */
+    toolCount: (toolCount: number) => (toolCount === 10 ? "ten" : toolCount === 9 ? "nine" : "eight"),
+    /** Step 5, the Guided build: its chip is built from `GUIDED_V2_UNITS`. Left out when the fixture has no run or the build is off. */
+    guidedStep: {
+      id: "guided",
+      title: () => "Guided build",
+      line: (commander: string, budget: string | null) => `Another player asked for ${commander} with ${budget ? `a ${budget} budget` : "only their own cards"}, and The 99 drafted all 99, from their cards first. Here is how it plays, how it wins and what the key cards do.`,
+      /** Over the stage in place of `stage`: this build isn't the demo player's. */
+      stage: "Example build",
+      press: "Select a card",
+    },
     /** Step 7 of 9, Precon Upgrade (addendum A5b). Its chip is built from the claim's units (`credits.one`, `credits.many`), never typed; the step is left out when the fixture has no run or Upgrade is off. */
     upgradeStep: {
       id: "upgrade",
@@ -247,7 +273,7 @@ export const landingCopy = {
     free: {
       title: "Free, always",
       sub: "No credits needed.",
-      items: ["Your collection", "Commanders, Discover and Help me choose", "Deck building", "Analysis and stats", "The shopping list", "Combos, the game log, friends and pods"],
+      items: ["Your collection", "Commanders, Discover and Help me choose", "Deck building and sample hands", "Analysis and stats", "The shopping list", "Combos, friends and pods", "The life tracker and game log"],
     },
     paid: {
       title: "With credits",
@@ -291,19 +317,19 @@ export const landingCopy = {
       example: { ask: null, rows: [["", "Swords to Plowshares → Giada", "White, and the deck has only three answers."]] },
     },
   ] as const,
-  /** The paid row before the Guided build while `PRECON_UPGRADE_ENABLED` is on app-wide (addendum credits, call 6). Its tip opens with the words of the
+  /** The last paid row while `PRECON_UPGRADE_ENABLED` is on app-wide (addendum credits, call 6). Its tip opens with the words of the
    *  in-app Where credits work row (`writtenForYouCopy`), so the two lists describe it alike. */
   upgradeTool: {
     id: "upgrade", short: "Upgrade", name: "Upgrade this precon", icon: "upgrade",
     tip: "Swaps 12 to 18 of a precon’s cards toward the strategy you pick.",
     example: { ask: "Prismari Artistry · Spells · bracket 3", rows: [["−", "Thopter Engineer", "off the plan"], ["+", "Veyran, Voice of Duality", "spell triggers twice"], ["+", "Storm-Kiln Artist", "Treasure on every spell"]] },
   },
-  /** The last paid row, after Upgrade this precon and on its switch (the Guided build rides `PRECON_UPGRADE_ENABLED`; About refresh
+  /** The first paid row, on Upgrade this precon's switch (the Guided build rides `PRECON_UPGRADE_ENABLED`; About refresh
    *  R2, G7). Its tip is the in-app Where credits work row's words (`writtenForYouCopy`), as Upgrade's is. */
   guidedTool: {
     id: "guided", short: "Guided", name: "Guided build", icon: "guided",
     tip: "Drafts the whole 99 toward the themes you pick, then checks it against your bracket and budget.",
-    example: { ask: "Thranduil · Elves · bracket 3", rows: [["+", "Elvish Archdruid", "a green mana per elf"], ["+", "Heritage Druid", "three elves, three mana"], ["−", "Gilded Lotus", "off the plan"]] },
+    example: { ask: "Thranduil · Elves · bracket 3", rows: [["+", "Elvish Archdruid", "a green mana per elf"], ["+", "Heritage Druid", "three elves, three mana"], ["+", "Ezuri, Renegade Leader", "wins with a wide board"]] },
   },
   tip: {
     open: (name: string) => `What is ${name}?`,

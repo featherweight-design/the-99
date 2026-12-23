@@ -22,7 +22,7 @@ export const momentsCopy = {
   }),
   suggestedChanges: {
     tool: "Suggested changes",
-    line: "is in Tuning now the deck is full. It reads your games and notes and offers swaps to choose from.",
+    line: "is in Tuning now the deck is full. It reads your games and their notes, then offers swaps to choose from.",
   },
   proposedCuts: (over: number): MomentCopy => ({
     tool: "Proposed cuts",
@@ -58,6 +58,11 @@ export const momentsCopy = {
   friendsAfterGameBar: {
     tool: "Playing with friends?",
     line: "Add them here, then seat them when you log a game.",
+  },
+  /** On New deck, for a reader with a deck and no Guided build yet. */
+  guidedBuild: {
+    tool: "Guided build",
+    line: "is in New deck. Pick a commander and your themes, and we draft all 99 from your cards. 3 credits.",
   },
   helpMeChoose: {
     tool: "Not sure where to start?",

@@ -319,7 +319,8 @@ function Plays({ plan, deckName, strategyKey, example }: { plan: RunPlan; deckNa
   );
 }
 
-function ResultView({ run, deckName, example = false }: { run: GuidedState; deckName: string; example?: boolean }) {
+/** Exported for the landing demo's Guided build step, which draws the result without its window. */
+export function ResultView({ run, deckName, example = false }: { run: GuidedState; deckName: string; example?: boolean }) {
   const p = runPicks(run);
   const short = run.state === "short";
   const words = wordsOf(run);

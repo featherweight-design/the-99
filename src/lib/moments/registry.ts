@@ -1,7 +1,7 @@
 import type { SwitchName } from "../flags/registry";
 
 /**
- * The sixteen moments (discovery R1, plus M17 Sample hand from its own handoff, plan `2026-10-16-moments.md`), in the FIXED ORDER that breaks a tie: the order a
+ * The seventeen moments (discovery R1, plus M17 Sample hand and M18 Guided build from their own handoffs, plan `2026-10-16-moments.md`), in the FIXED ORDER that breaks a tie: the order a
  * deck is made (handoff README, Q2). M16, the Friends Home card, is not a moment (Hugh, 2026-10-16): Home gets a
  * permanent Friends section instead, in a PR of its own. `tool` is the switch the moment's tool lives behind, or null
  * for a surface that has none (Top off, Card assignments; the friends moments since `SOCIAL_FRIENDS_ENABLED` retired; Stand-ins and Find a
@@ -15,6 +15,8 @@ import type { SwitchName } from "../flags/registry";
 export const MOMENTS = [
   { id: "precons", m: "M14", tool: null },
   { id: "help-me-choose", m: "M12", tool: null },
+  // Guided build (design_handoff_the99_final_refresh M1): on the Decks page's New deck button, for a reader with a deck and no run yet.
+  { id: "guided-build", m: "M18", tool: "PRECON_UPGRADE_ENABLED" },
   { id: "top-off", m: "M1", tool: null },
   { id: "proposed-cuts", m: "M3", tool: null },
   { id: "suggested-changes", m: "M2", tool: null },

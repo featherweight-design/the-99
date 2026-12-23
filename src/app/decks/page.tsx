@@ -6,6 +6,7 @@ import { requireUserId } from "../../lib/auth";
 import { readPreconSummary } from "../../lib/precons/summary";
 import { listDecksWithStats } from "../../lib/decks/read";
 import { guidedTileLive } from "../../lib/guided/tile";
+import { guidedTried } from "../../lib/guided/tried";
 import { listFolders } from "../../lib/decks/folders";
 import { loadShoppingRollup } from "../../lib/decks/shopping-rollup";
 import { selectParamSuffix } from "../../lib/decks/selection-param";
@@ -80,7 +81,7 @@ export default async function DecksPage({
   // cached payload rather than inside it; a failed read keeps the line and drops the meta.
   const preconSummary = readPreconSummary();
   const data = await cachePageForUser(userId, "decks", [store], async (env) => {
-    const [decks, shopping, folders, wishlistOn] = await Promise.all([
+    const [decks, shopping, folders, wishlistOn, triedGuided] = await Promise.all([
       // The sort has no default in the reader, so no caller's order can move
       // under it. The server hands back this order and the client re-sorts from
       // there without a request.
@@ -112,6 +113,8 @@ export default async function DecksPage({
       // Keep off my wishlist (cart on your wishlist, M1): the ⋯ row draws only while Settings' switch is on. In the
       // payload: `user_prefs` carries the data stamp trigger, so turning it on or off moves this page's key.
       perf.timed("wishlistSync", () => readWishlistSync(userId)),
+      // New deck's Guided build moment (M18): `guided_builds` carries the stamp trigger too, so a first run moves the key.
+      perf.timed("guidedTried", () => guidedTried(userId)),
     ]);
 
     // Only the zero state prints these two, and `getRankedList` recomputes the
@@ -127,7 +130,7 @@ export default async function DecksPage({
 
     return {
       value: {
-        decks, folders, shopping, wishlistOn,
+        decks, folders, shopping, wishlistOn, triedGuided,
         // The true count, from the one definition (Hugh, 2026-09-28): the old cap of nine
         // understated every real collection. 0 draws no line.
         buildable: buildableCount(ranked) ?? 0,
@@ -186,6 +189,8 @@ export default async function DecksPage({
         publicLinks={publicDeckLinksEnabled(env)}
         // A payload stored before the field existed has none: no row until the stamp moves.
         wishlistOn={data.wishlistOn === true}
+        // Strictly false: a payload stored before the field existed says nothing, so no moment until the stamp moves.
+        guidedMoment={decks.length > 0 && data.triedGuided === false}
         buildable={data.buildable}
         cards={data.cards}
         // One clock for the whole page, read on the server. Every relative date

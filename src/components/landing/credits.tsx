@@ -12,10 +12,10 @@ import { Lead, rise, Section } from "./section";
 const c = landingCopy.credits;
 const TOOLS = landingCopy.tools;
 type Tool = (typeof TOOLS)[number] | typeof landingCopy.upgradeTool | typeof landingCopy.guidedTool;
-/** The paid tools as listed: Upgrade this precon and then the Guided build, which rides its switch, only while that switch is on
- *  app-wide (addendum credits, call 6; About refresh R2, G7). */
+/** The paid tools as listed: the Guided build first and Upgrade this precon last, both only while Upgrade's switch is on app-wide
+ *  (addendum credits, call 6; About refresh R2, G7). */
 export function listedTools(upgrade: LandingClaims["upgrade"]): readonly Tool[] {
-  return upgrade ? [...TOOLS, landingCopy.upgradeTool, landingCopy.guidedTool] : TOOLS;
+  return upgrade ? [landingCopy.guidedTool, ...TOOLS, landingCopy.upgradeTool] : TOOLS;
 }
 /** What one run of a tool takes at its low cost, and whether some runs take one more (Suggested changes past 10 under v2).
  *  Upgrade this precon charges what the claims carry (`UPGRADE_UNITS`) and the Guided build `GUIDED_V2_UNITS` (the launch build), never a figure typed here. */

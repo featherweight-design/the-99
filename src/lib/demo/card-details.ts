@@ -27,6 +27,7 @@ const CHUNK_FILES: Record<DemoCardChunk, () => Promise<{ cardDetailsJson: unknow
   over: () => import("./card-details/over.generated"),
   under: () => import("./card-details/under.generated"),
   upgrade: () => import("./card-details/upgrade.generated"),
+  guided: () => import("./card-details/guided.generated"),
   shared: () => import("./card-details/shared.generated"),
 };
 

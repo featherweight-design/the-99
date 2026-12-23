@@ -8,6 +8,7 @@ import { ARRIVE_MS, MomentsProvider } from "./moments-provider";
 import { MOMENTS, type MomentId } from "../../lib/moments/registry";
 import { momentsCopy } from "../../lib/copy/moments";
 import { StatsViewSwitch } from "../decks/lineup/stats-view-switch";
+import { NewDeckButton } from "../decks/new-deck-button";
 import { PreconDoor } from "../decks/precons/precon-door";
 import { UploadChoice, type SyncChoice } from "../collection/upload-choice";
 import { GuidedBanner } from "../commanders/guided-banner";
@@ -116,6 +117,20 @@ describe("M14, Browse precons", () => {
     const link = screen.getByRole("link");
     await seen(link);
     expect(link.getAttribute("aria-describedby")).toBe(note(momentsCopy.precons.tool)?.id);
+  });
+});
+
+describe("M18, New deck", () => {
+  it("carries Guided build for a reader with a deck and no run", async () => {
+    wrap(<NewDeckButton moment />);
+    const link = screen.getByRole("link");
+    await seen(link);
+    expect(link.getAttribute("aria-describedby")).toBe(note(momentsCopy.guidedBuild.tool)?.id);
+  });
+  it("carries nothing otherwise", async () => {
+    wrap(<NewDeckButton />);
+    await seen(screen.getByRole("link"));
+    expect(screen.queryByRole("note")).toBeNull();
   });
 });
 

@@ -1,5 +1,6 @@
 import { landingCopy } from "../../lib/copy/landing";
 import { demoArt } from "../../lib/demo/art";
+import { exampleBuild } from "../../lib/guided/example";
 import { projected } from "../../lib/demo/projected";
 import type { LandingClaims } from "../../lib/public/landing-claims";
 import type { LandingCommander } from "../../lib/public/landing-commanders";
@@ -12,6 +13,7 @@ import { HeroShot, HeroSideCards } from "./hero-phone";
 import { Credits } from "./credits";
 import { Demo } from "./demo/demo";
 import { LaunchListProvider, LaunchPanel, type LaunchAction, type OpenOffer } from "./launch-panel";
+import { Guided } from "./guided";
 import { Loop } from "./loop";
 import { rise } from "./section";
 import { ThemeSwitch } from "./theme-switch";
@@ -134,6 +136,8 @@ export function Landing({ stats, commanders, launchAction, precon, claims, open 
   const figures = numbersOf(stats);
   // Server-side: only the start and end cards' art crosses to the client; the fixture itself loads when Start is pressed.
   const demo = projected();
+  // The Guided build rides Upgrade this precon's switch, as its credits row does.
+  const guided = claims.upgrade !== null ? exampleBuild : null;
   return (
     <LaunchListProvider action={launchAction} open={open}>
       <main data-testid="landing" className="flex flex-1 flex-col bg-[color:var(--bg)] text-[color:var(--fg)]">
@@ -141,8 +145,9 @@ export function Landing({ stats, commanders, launchAction, precon, claims, open 
         <Hero commanders={commanders} />
         {figures && <Numbers figures={figures} />}
         <Loop />
+        {guided && <Guided run={guided.run} deckName={guided.deckName} welcome={claims.welcome} />}
         <Bring />
-        {demo && <Demo art={demoArt(demo)} publicPages={claims.publicPages} upgrade={demo.upgrade ? claims.upgrade : null} />}
+        {demo && <Demo art={demoArt(demo)} publicPages={claims.publicPages} upgrade={demo.upgrade ? claims.upgrade : null} guided={guided && { deckName: guided.deckName, budgetCents: guided.run.budgetCents }} />}
         <Written commanders={commanders} precon={precon} wordCount={stats.commandersWithProse} publicPages={claims.publicPages} />
         <Credits claims={claims} />
         <Close />

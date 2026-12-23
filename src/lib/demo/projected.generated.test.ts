@@ -5,6 +5,8 @@ import { scanNames } from "./name-scan";
 import { CARD_CHUNKS, CARD_CHUNK_BUDGETS, chunkCardIds, demoCardIds, demoDeckCardIds, failedReads, utf8Bytes } from "./project-cards";
 import { committedProjected, projected } from "./projected";
 import { projectedJson } from "./projected.generated";
+import { guidedCardIds } from "./guided-cards";
+import { exampleBuild } from "../guided/example";
 import { decodeCardDetails, mergeCardChunks } from "./card-details";
 import { committedCardChunks as chunkJson } from "./card-details/all";
 
@@ -67,17 +69,18 @@ describe("the committed projected data", () => {
     expect(data!.fits.countsKnown).toBe(true);
   });
 
+  const guidedIds = guidedCardIds(exampleBuild.run);
   // Step 5l-c: the card details, by step (`chunkCardIds`).
   const chunks = Object.fromEntries(CARD_CHUNKS.map((c) => [c, decodeCardDetails(chunkJson[c])]));
   const cards = mergeCardChunks(CARD_CHUNKS.map((c) => chunks[c]));
-  // The chunks are committed: all five must read (a chunk left unwritten or in another format fails here), every card a press
+  // The chunks are committed: every one must read (a chunk left unwritten or in another format fails here), every card a press
   // opens has its details in its own step's chunk or the shared one, and each chunk fits its budget.
   it("holds card details for every card a press opens, each step's in its chunk, inside the budgets", () => {
     expect(data).not.toBeNull();
     for (const c of CARD_CHUNKS) expect(chunks[c], `the ${c} chunk reads`).not.toBeNull();
     const details = cards!.cardDetails;
-    for (const id of demoCardIds(data!)) expect(details[id]?.oracleId, id).toBe(id);
-    const ids = chunkCardIds(data!);
+    for (const id of demoCardIds(data!, guidedIds)) expect(details[id]?.oracleId, id).toBe(id);
+    const ids = chunkCardIds(data!, guidedIds);
     for (const c of CARD_CHUNKS) {
       for (const id of ids[c]) expect(Object.hasOwn(chunks[c]!.cardDetails, id), `${c} ${id}`).toBe(true);
       // Counted as the file holds it (prices packed), deck combos included, as the export counts it.
