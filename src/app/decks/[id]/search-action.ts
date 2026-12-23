@@ -15,6 +15,7 @@ import type { Availability } from "../../../lib/decks/availability";
 import { loadAvailability } from "../../../lib/decks/availability-query";
 import type { DeckDetailCard } from "../../../lib/decks/grouping";
 import { cardTypeGroup, primaryRole } from "../../../lib/decks/read";
+import { reportSurvived } from "../../../lib/sentry/survived";
 
 export type SearchResult = {
   oracleId: string;
@@ -176,7 +177,10 @@ export async function searchCards(
   const ownedIds = rows.filter((r) => r.ownedQty > 0).map((r) => r.oracleId);
   const [availability, ownedArt] = await Promise.all([
     deckId && ownedIds.length > 0
-      ? loadAvailability(userId, { excludeDeckId: deckId, oracleIds: ownedIds }).catch(() => null)
+      ? loadAvailability(userId, { excludeDeckId: deckId, oracleIds: ownedIds }).catch((error) => {
+        reportSurvived("deck.search-availability", error);
+        return null;
+      })
       : null,
     // The art a row is drawn with: the printing card details opens, rather than the catalog's one arbitrary
     // printing per card (the player's own copy, the deck's pick where it holds the card, else the printing an

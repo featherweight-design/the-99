@@ -8,6 +8,7 @@ import { loadAvailability } from "../../lib/decks/availability-query";
 import { getDeckDetail } from "../../lib/decks/read";
 import { deckExportData, type DeckExportData } from "../../lib/decks/export-data";
 import { isUuid } from "../../lib/uuid";
+import { reportSurvived } from "../../lib/sentry/survived";
 
 export type DeckExportRead = ({ ok: true; deckName: string } & DeckExportData) | { ok: false };
 
@@ -17,11 +18,15 @@ export async function readDeckExport(deckId: string): Promise<DeckExportRead> {
   try {
     // The deck page's own two reads, in its order: the claim model from this deck's vantage, then the detail
     // that reads ownership and spoken-for copies off it, so the Shopping tab bills what the deck page bills.
-    const availability = loadAvailability(userId, { excludeDeckId: deckId }).catch(() => null);
+    const availability = loadAvailability(userId, { excludeDeckId: deckId }).catch((error) => {
+      reportSurvived("deck.export-availability", error);
+      return null;
+    });
     const detail = await getDeckDetail(deckId, userId, availability);
     if (!detail) return { ok: false };
     return { ok: true, deckName: detail.name, ...deckExportData(detail.commander, detail.partner, detail.cards) };
-  } catch {
+  } catch (error) {
+    reportSurvived("deck.export", error);
     return { ok: false };
   }
 }

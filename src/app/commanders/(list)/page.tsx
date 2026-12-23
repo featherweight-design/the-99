@@ -18,6 +18,7 @@ import { loadLaneDates } from "../../../lib/commanders/added-lane";
 import { perfRead, perfRoute } from "../../../lib/perf/timing";
 import { RetryGhost } from "../../../components/commanders/retry-submit";
 import { GhostButton, PrimaryButton } from "../../../components/ui/button";
+import { reportSurvived } from "../../../lib/sentry/survived";
 
 export default async function CommandersPage({
   searchParams,
@@ -65,7 +66,10 @@ export default async function CommandersPage({
     perf.timed("themes", () => laneThemesFor(laneOracleIds(items))),
     // `Date added` orders and draws from the holdings' dates, read here per request: the rankings are cached
     // across every order.
-    perf.timed("dates", () => loadLaneDates(userId, laneOracleIds(items)).catch(() => undefined)),
+    perf.timed("dates", () => loadLaneDates(userId, laneOracleIds(items)).catch((error) => {
+      reportSurvived("commanders.dates", error);
+      return undefined;
+    })),
   ]);
 
   // No commander candidates in the collection. A list the player emptied by hiding is not this: it

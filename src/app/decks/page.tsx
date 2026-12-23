@@ -31,6 +31,7 @@ import { readWishlistSync } from "../../lib/wishlist/sync-pref";
 import { loadGameHistory } from "../../lib/games/history";
 import { gamesFilterFromParams } from "../../lib/games/history-filter";
 import { toGamesPayload, type GamesPayload } from "../../lib/games/history-wire";
+import { reportSurvived } from "../../lib/sentry/survived";
 
 
 export default async function DecksPage({
@@ -144,7 +145,11 @@ export default async function DecksPage({
   // row draws locked. Read per request, AFTER the cached payload and outside it (`PER_REQUEST_READS`): the module is
   // the one cross-user reads share, and a payload reaching it would be keyed on every friend's stamp for no reason.
   // A failed read costs the tiles that row, nothing else, as on the deck page.
-  const friendPrefs = await loadFriendDeckPrefs(userId).catch(() => /* not a fallback: read after the cached load, never stored */ null);
+  const friendPrefs = await loadFriendDeckPrefs(userId).catch((error) => {
+    // not a fallback: read after the cached load, never stored.
+    reportSurvived("decks.friend-prefs", error);
+    return null;
+  });
   // The cross-deck Games view (game history, PR 2+3): the first window and its aggregates, read for `?view=games` alone, so
   // Decks and Stats pay nothing. Per request and after the cached payload (`PER_REQUEST_READS`): it is the viewer's own games,
   // keyed on no stamp the payload has. A read that throws draws the tiles and the toast, never an empty history that lies.
@@ -157,7 +162,8 @@ export default async function DecksPage({
       games = toGamesPayload(await loadGameHistory(userId, { store, filter: gamesFilter, zone: await resolveZone() }), gamesFilter);
       // A read with no aggregates cannot draw the view: it is a failed read like a throw, never a silent Decks.
       if (games === null) gamesFailed = true;
-    } catch {
+    } catch (error) {
+      reportSurvived("decks.games", error);
       // not a fallback: read after the cached load and never stored; the view says the read failed rather than drawing an empty history.
       gamesFailed = true;
     }

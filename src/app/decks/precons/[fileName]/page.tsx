@@ -19,6 +19,7 @@ import { preconUpgradeEnabled } from "../../../../lib/precons/upgrade/flag";
 import { upgradeOffered } from "../../../../lib/precons/upgrade/flow";
 import { LIVE_DEPS, readUpgrade } from "../../../../lib/precons/upgrade/run";
 import { loadPreconOverview, overviewForList, renderedPreconList } from "../../../../lib/precons/overview-read";
+import { reportSurvived } from "../../../../lib/sentry/survived";
 
 export const metadata: Metadata = { title: preconsCopy.list.title };
 
@@ -38,6 +39,7 @@ export default async function OpenPreconPage({ params, searchParams }: Props) {
   // payload rather than in it: a build or copy writes it, and neither moves the reader's stamp. A twin's
   // URL reads the plain edition's below, after its redirect. A failed read draws no block.
   const overviewRead = loadPreconOverview(name).catch((error) => {
+    reportSurvived("precon.overview", error);
     // not a fallback: the block is drawn beside the cached payload, never stored in it.
     console.error("precons: the precon's overview could not be read", error);
     return null;

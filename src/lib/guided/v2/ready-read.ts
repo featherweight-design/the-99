@@ -11,6 +11,7 @@ import { readerStoreForPage } from "../../stores/preference";
 import type { DraftCard, StartRow } from "../draft";
 import { KEY_REASON_WORDS } from "./prompt";
 import type { ReadyCard, ReadyRole } from "../ready-v2";
+import { reportSurvived } from "../../sentry/survived";
 
 /** A card's reason as Ready shows it: a key-role card's sentence is at most 25 words (`KEY_REASON_WORDS`); a longer one is cut. */
 export const READY_REASON_WORDS = KEY_REASON_WORDS.max;
@@ -75,8 +76,14 @@ export async function readDraftReady(userId: string, deckId: string, runId: stri
   // The images and prices are helps: a failed read leaves the catalog's image and no price, never the list.
   const draftIds = [...new Set(draft.map((d) => d.oracleId))];
   const [drawn, prices] = await Promise.all([
-    withOwnedCardArt(userId, rows.filter((r) => draftIds.includes(r.oracleId))).catch(() => rows),
-    readerStoreForPage(userId).then((store) => loadPrices(draftIds, [], [], store)).then(livePrices).catch(() => new Map<string, PriceFact>()),
+    withOwnedCardArt(userId, rows.filter((r) => draftIds.includes(r.oracleId))).catch((error) => {
+      reportSurvived("guided.ready-art", error);
+      return rows;
+    }),
+    readerStoreForPage(userId).then((store) => loadPrices(draftIds, [], [], store)).then(livePrices).catch((error) => {
+      reportSurvived("guided.ready-prices", error);
+      return new Map<string, PriceFact>();
+    }),
   ]);
   const info = new Map(drawn.map((r) => [r.oracleId, { name: r.name, imageUri: r.imageUri ?? null }]));
   // The player's own rows (not the fill's) and the ones they kept stay whatever the draft said: Ready marks them "stays in".

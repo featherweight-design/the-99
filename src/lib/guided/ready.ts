@@ -12,6 +12,7 @@ import { loadAvailability } from "../decks/availability-query";
 import { deckBodySize } from "../decks/deck-size";
 import { readFillPasses, type FillPassSummary } from "../decks/fill-passes";
 import { normalizeName } from "../synopsis/facts";
+import { reportSurvived } from "../sentry/survived";
 
 /** One part of the bar: the cards still in the deck that a source placed, and how many of them are buys. */
 export type BuiltPart = { kind: "foundation" | "best" | "guided" | "open"; n: number; buy: number };
@@ -93,6 +94,7 @@ export async function readGuidedReady(userId: string, deckId: string, runId: str
     const plan = stages && stages.length === 3 ? { stages, cards: planCards(stages, deck) } : null;
     return { built: built && built.length > 0 ? built : null, plan };
   } catch (err) {
+    reportSurvived("guided.ready-read", err);
     console.warn("guided ready read failed", err);
     return { built: null, plan: null };
   }

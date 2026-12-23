@@ -3,6 +3,7 @@ import { deckToolCounts } from "../../db/schema";
 import type { MixRole } from "../decks/mix";
 import type { CutFacts } from "./cuts";
 import type { CountTool, CutsCountSummary, ToolCountSummary } from "./history";
+import { reportSurvived } from "../sentry/survived";
 
 /** History's short role words, as the canvas's summary writes them (`ramp 4 over, draw 2 over`). */
 const ROLE_WORD: Record<MixRole, string> = {
@@ -48,6 +49,7 @@ export async function recordToolCount(row: ToolCountRow): Promise<void> {
   try {
     await toolCountInsert(row);
   } catch (error) {
+    reportSurvived("tuning.free-count", error);
     console.warn("[tuning] free count not recorded", { tool: row.tool, error: error instanceof Error ? error.message : String(error) });
   }
 }

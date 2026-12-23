@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { z } from "zod";
 
+import { reportSurvived } from "../sentry/survived";
 import { anthropicAuth, authEnv } from "./auth";
 
 /**
@@ -145,7 +146,20 @@ function failed<T>(errorClass: ModelErrorClass, usage: ModelUsage | undefined, s
   };
 }
 
+/**
+ * Tells Sentry that a call ended in failure. A failure here is an outcome, never a throw, and a caller refunds the
+ * run or goes on without the answer, so a refused key or a schema the model stopped meeting would otherwise show nowhere. The class alone travels.
+ */
+function reported<T extends { ok: true } | { ok: false; errorClass: ModelErrorClass }>(outcome: T): T {
+  if (!outcome.ok) reportSurvived(`model.${outcome.errorClass}`, null);
+  return outcome;
+}
+
 export async function callModel<T>(req: ModelRequest<T>, deps: ModelDeps = {}): Promise<ModelOutcome<T>> {
+  return reported(await callOnceOrTwice(req, deps));
+}
+
+async function callOnceOrTwice<T>(req: ModelRequest<T>, deps: ModelDeps): Promise<ModelOutcome<T>> {
   const now = deps.now ?? Date.now;
   const log = deps.log ?? ((line: string) => console.error(line));
 
@@ -207,7 +221,7 @@ export function streamModel<T>(
   const buffer = deltaBuffer();
   const outcome = (async (): Promise<StreamOutcome> => {
     try {
-      return await streamOnce(req, deps.messages ?? realMessages(log), buffer.push, log);
+      return reported(await streamOnce(req, deps.messages ?? realMessages(log), buffer.push, log));
     } finally {
       buffer.end();
     }

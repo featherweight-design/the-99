@@ -7,6 +7,7 @@ import { loadGameHistory } from "../../lib/games/history";
 import { cleanGamesFilter } from "../../lib/games/history-filter";
 import { decodeCursor, type GameHistoryFilter } from "../../lib/games/history-rules";
 import { toGamesPayload, type GamesPayload, type MoreGames } from "../../lib/games/history-wire";
+import { reportSurvived } from "../../lib/sentry/survived";
 
 /**
  * The first window of the viewer's game history, for a press on `Games` from Decks or Stats (build PR 2+3) and for a change
@@ -20,7 +21,8 @@ export async function readGameHistory(filter: GameHistoryFilter = {}): Promise<G
     const clean = cleanGamesFilter(filter);
     const [store, zone] = await Promise.all([readerStoreForAction(userId), resolveZone()]);
     return toGamesPayload(await loadGameHistory(userId, { store, filter: clean, zone }), clean);
-  } catch {
+  } catch (error) {
+    reportSurvived("games.history", error);
     return null;
   }
 }
@@ -37,7 +39,8 @@ export async function loadMoreGamesAction(cursor: string, filter: GameHistoryFil
   try {
     const { games, next } = await loadGameHistory(userId, { store: await readerStoreForAction(userId), cursor, filter: cleanGamesFilter(filter) });
     return { ok: true, games, next };
-  } catch {
+  } catch (error) {
+    reportSurvived("games.history-more", error);
     return { ok: false };
   }
 }

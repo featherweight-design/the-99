@@ -37,6 +37,7 @@ import { retryable } from "../../lib/tuning/retry";
 import { runIsPending, type Billed } from "../../lib/tuning/run-store";
 import { heldStubOutcome } from "../../lib/tuning/stub";
 import { isUuid } from "../../lib/uuid";
+import { reportSurvived } from "../../lib/sentry/survived";
 
 /**
  * Proposed cuts' server actions, in the shape of `tuning-actions.ts`'s `runTuning`. Every
@@ -106,7 +107,10 @@ export async function runProposedCuts(
       .from(cards)
       .where(inArray(cards.oracleId, facts.cards.map((c) => c.oracleId))),
     // The deck's plan: its combos, the commander's text and the colours it leans on.
-    profileOfHead(head, env).then(readCutsPlan).catch(() => undefined),
+    profileOfHead(head, env).then(readCutsPlan).catch((error) => {
+      reportSurvived("cuts.plan-read", error);
+      return undefined;
+    }),
   ]);
   const texts = new Map(textRows.flatMap((r) => {
     const t = castFaceText(r.text, r.layout);
@@ -192,9 +196,12 @@ export async function runProposedCuts(
       if (await persistCutsRun(run, kept, report, billed.length > 0 ? billed : undefined)) revalidateDeck(deckId);
       return undefined;
     } catch (err) {
+      reportSurvived("cuts.run", err);
       // Nobody is waiting on this request, so a throw is logged, not rethrown; the run is failed and refunded.
       console.error(`[cuts] run ${run.runId} threw after its reservation`, err);
-      await fail("upstream_busy").catch(() => undefined);
+      await fail("upstream_busy").catch((error) => {
+        reportSurvived("cuts.settle", error);
+      });
       return undefined;
     }
   };

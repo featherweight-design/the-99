@@ -13,6 +13,7 @@ import { loadCommanderPrintings } from "../sets/printed-in-read";
 import type { Answers, CardFacts, Ranked, SearchResult } from "./rank";
 import { loadCardRow, searchCommanders } from "./search";
 import { reorder, type ReadPicks, type ReasonPart } from "./the-read";
+import { reportSurvived } from "../sentry/survived";
 
 /**
  * The results as the screen draws them (plan, PR 5a). SERVER-ONLY.
@@ -119,7 +120,10 @@ export async function loadResultsPage(
 async function decorate(userId: string, store: Store, slice: readonly Ranked[], sets: readonly string[]): Promise<ResultRow[]> {
   if (slice.length === 0) return [];
   // A decoration: a failed read draws rows with no tag rather than no rows.
-  const index = sets.length === 0 ? null : await loadCommanderPrintings().catch(() => null);
+  const index = sets.length === 0 ? null : await loadCommanderPrintings().catch((error) => {
+    reportSurvived("choose.sets", error);
+    return null;
+  });
   const setOf = (id: string) => {
     if (!index) return null;
     const mine = new Set((index.byOracle[id] ?? []).map((i) => index.sets[i].code));

@@ -28,6 +28,7 @@ import { marksIn, validateSynopsis } from "./validate";
 import { normalizeV8, validateSynopsisV8, weaknessLines } from "./validate-v8";
 import { overviewDataMovedFor } from "../notices/overview";
 import { holdsIllegalCard, liveOffendingIds } from "../notices/read";
+import { reportSurvived } from "../sentry/survived";
 
 /**
  * Writing a synopsis: reserve, call, check, store, settle. SERVER-ONLY: it imports the database.
@@ -361,6 +362,7 @@ async function sharedInteraction(
     const rows = texts.map((t) => ({ ...t, manaCost: null, colorIdentity: [] }));
     return factCounts(interaction(benchmarkInput(profile, rows, labels, []).cards));
   } catch (error) {
+    reportSurvived("synopsis.shared-read", error);
     console.error("shared interaction read failed", error);
     return null;
   }
@@ -687,6 +689,7 @@ async function run(
     try {
       return await deps.model({ ...req, deadlineMs: remaining(), v2: true, stages: true }, facts);
     } catch (error) {
+      reportSurvived("synopsis.model-call", error);
       console.error("synopsis model call threw", error);
       return { ok: false, errorClass: "upstream_busy" };
     }
@@ -736,6 +739,7 @@ async function run(
         : null,
     };
   } catch (error) {
+    reportSurvived("synopsis.write", error);
     console.error("synopsis write failed after its reservation", error);
     const settled = await finishRun(started, { outcome: "upstream_busy", content: null, usage: null, charge: "refunded", billed }, deps.now());
     return settled ? { kind: "written", outcome: "upstream_busy", synopsis: null } : { kind: "superseded" };

@@ -25,6 +25,7 @@ import { cardThemes, creatureSubtypes, keyCreatureType, THEME_ORDER, type Theme 
 import { loadUniversalStaples } from "../staples/universal";
 import { loadCreatureTypes } from "./gather";
 import type { Store } from "../stores/rows";
+import { reportSurvived } from "../sentry/survived";
 
 export type FitRole = "ramp" | "draw" | "removal" | "wipes" | "land";
 
@@ -268,7 +269,10 @@ async function withPartnerArt(userId: string, reasons: Map<string, FitReason>, s
     chainArt(userId, null, ids, store),
     db.select({ oracleId: cardsTable.oracleId, imageUri: cardsTable.imageUri }).from(cardsTable).where(inArray(cardsTable.oracleId, ids))
       .then((rows) => new Map(rows.map((x) => [x.oracleId, x.imageUri] as const)))
-      .catch(() => new Map<string, string | null>()),
+      .catch((error) => {
+        reportSurvived("fits-read.partner-art", error);
+        return new Map<string, string | null>();
+      }),
   ]);
   for (const r of combos) r.with.imageUri = owned.get(r.with.oracleId) ?? catalog.get(r.with.oracleId) ?? null;
 }

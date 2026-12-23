@@ -20,6 +20,7 @@ import {
   type ShortlistReply, type TheReadResult,
 } from "./the-read";
 import type { EdhrecTag } from "../edhrec/parse";
+import { reportSurvived } from "../sentry/survived";
 
 /**
  * One press of the read, end to end (rework plan PR 1): the inputs, the reservation, the shortlist,
@@ -257,8 +258,11 @@ async function finishTheRead(
   try {
     return await calls();
   } catch (err) {
+    reportSurvived("choose.read-run", err);
     console.error(`[the-read] ${readId} failed after its reservation`, err);
-    await settleTheRead(handle, { kind: "failed", errorClass: "interrupted" }, billed).catch(() => undefined);
+    await settleTheRead(handle, { kind: "failed", errorClass: "interrupted" }, billed).catch((error) => {
+      reportSurvived("choose.read-settle", error);
+    });
     return { kind: "failed", errorClass: "interrupted" };
   }
 

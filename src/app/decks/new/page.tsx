@@ -20,6 +20,7 @@ import { requestFlags } from "../../../lib/flags/request";
 import { readerStoreForPage } from "../../../lib/stores/preference";
 import { loadGuidedOffer } from "../../../lib/guided/offer";
 import { preconUpgradeEnabled } from "../../../lib/precons/upgrade/flag";
+import { reportSurvived } from "../../../lib/sentry/survived";
 
 // The guided build's run (createDeck's `after()`) lives under this page's limit: two upgrade calls and the Overview's deadline
 // fit under it (`src/lib/guided/limits.test.ts` pins the arithmetic).
@@ -51,7 +52,10 @@ export default async function NewDeckPage({
         ? handOffSets(
           answers.sets.map((s) => s.code),
           asked.words,
-          asked.words.trim() === "" ? null : await loadIntakeCatalog().then((c) => c.index).catch(() => null),
+          asked.words.trim() === "" ? null : await loadIntakeCatalog().then((c) => c.index).catch((error) => {
+            reportSurvived("new-deck.words-index", error);
+            return null;
+          }),
         )
         : [];
       const handOff = asked && answers ? {
@@ -86,9 +90,15 @@ export default async function NewDeckPage({
       // A commander that can pair draws New deck's partner slot, over the player's own partners and those to buy. A failed read
       // draws no slot.
       const [picks, commanderHref, guided, pairing] = await Promise.all([
-        loadSelectedPicks(userId, selected).catch(() => []),
+        loadSelectedPicks(userId, selected).catch((error) => {
+          reportSurvived("new-deck.picks", error);
+          return [];
+        }),
         selected.length > 0 ? commanderPageHref(userId, commander.oracleId) : null,
-        requestFlags(userId).then((env) => (preconUpgradeEnabled(env) ? loadGuidedOffer(userId, [commander.oracleId], env) : null)).catch(() => null),
+        requestFlags(userId).then((env) => (preconUpgradeEnabled(env) ? loadGuidedOffer(userId, [commander.oracleId], env) : null)).catch((error) => {
+          reportSurvived("new-deck.guided-offer", error);
+          return null;
+        }),
         loadPartnerChoices(userId, { ...commander, name: commander.oracleName })
           .catch((err: unknown) => { captureServerError("deck.partner-list", err); return null; }),
       ]);
@@ -119,10 +129,16 @@ export default async function NewDeckPage({
   const [legalCommanders, pastRuns, guided] = await Promise.all([
     listOwnedLegalCommanders(userId),
     // The door's History link: only for a player with a run to list. A failed read draws the door without it.
-    hasListableRun(userId).catch(() => false),
+    hasListableRun(userId).catch((error) => {
+      reportSurvived("new-deck.history-door", error);
+      return false;
+    }),
     // Whether the build choice draws a Guided row (new deck build choice C5): the pre-filled door's gate, read with no
     // commander, so only the allowance is read. The picker reads each pick's strategies itself.
-    requestFlags(userId).then((env) => (preconUpgradeEnabled(env) ? loadGuidedOffer(userId, [], env) : null)).catch(() => null),
+    requestFlags(userId).then((env) => (preconUpgradeEnabled(env) ? loadGuidedOffer(userId, [], env) : null)).catch((error) => {
+      reportSurvived("new-deck.guided-offer", error);
+      return null;
+    }),
   ]);
 
   return <CreatePicker legalCommanders={legalCommanders} helpDoor pastRuns={pastRuns} preconDoor guided={guided} />;

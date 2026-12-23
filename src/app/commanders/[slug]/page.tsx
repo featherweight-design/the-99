@@ -20,6 +20,7 @@ import { withChainArt } from "../../../lib/cards/chain-art";
 import { loadOpeningArt } from "../../../lib/cards/opening-printing";
 import { requestFlags } from "../../../lib/flags/request";
 import { readerStoreForPage } from "../../../lib/stores/preference";
+import { reportSurvived } from "../../../lib/sentry/survived";
 
 export default async function CommanderDetailPage({
   params,
@@ -174,11 +175,17 @@ export default async function CommanderDetailPage({
   const [availability, { prices, newestAsOf }, ownedArt, openingArt] = await Promise.all([
     loadAvailability(userId, {
       oracleIds: [...new Set([...coveredOracleIds, ...synergyRead.map((c) => c.oracleId)])],
-    }).catch(() => new Map<string, Availability>()),
-    loadPrices(synergyRead.filter((c) => !c.owned).map((c) => c.oracleId), [], [], store).catch(() => ({
+    }).catch((error) => {
+      reportSurvived("commander.availability", error);
+      return new Map<string, Availability>();
+    }),
+    loadPrices(synergyRead.filter((c) => !c.owned).map((c) => c.oracleId), [], [], store).catch((error) => {
+      reportSurvived("commander.prices", error);
+      return {
       prices: new Map(),
       newestAsOf: null,
-    })),
+    };
+    }),
     // ONE owned-printing read for the role cards and the owned synergy cards: the same heavy join, disjoint ids.
     resolveOwnedPrintings(userId, [...new Set([...coveredOracleIds, ...synergyRead.filter((c) => c.owned).map((c) => c.oracleId)])]),
     // The cards they do not own open on the printing `loadOpeningArt` picks, the one card details opens.

@@ -31,6 +31,7 @@ import { liveReadCall, READ_MODEL } from "../../lib/guided/v2/run";
 import type { CommanderRead } from "../../lib/guided/v2/commander-read";
 import { loadCommanderArt, loadCommanderHeads } from "../../lib/guided/inputs";
 import { enforceHit } from "../../lib/rate/observe";
+import { reportSurvived } from "../../lib/sentry/survived";
 
 /**
  * The guided build on an existing deck (a retry after a refused start, or a deck made before the switch came on): start a run
@@ -66,7 +67,10 @@ export async function readGuidedStateAction(deckId: string): Promise<GuidedState
     if (run.kind === "draft") {
       const [heldBuys, ready, toBuy, v2] = await Promise.all([
         heldBuysOfDeck(userId, deckId), readGuidedReady(userId, deckId, run.id), readDeckToBuy(userId, deckId, run.facts?.pullDecks ?? []),
-        run.themes ? readDraftReady(userId, deckId, run.id).catch(() => ({ roles: null, commanderName: null })) : null,
+        run.themes ? readDraftReady(userId, deckId, run.id).catch((error) => {
+          reportSurvived("guided.draft-ready", error);
+          return { roles: null, commanderName: null };
+        }) : null,
       ]);
       return { ...run, heldBuys, built: ready.built, plan: ready.plan, toBuy, ...(v2 ? { roles: v2.roles, commanderName: v2.commanderName } : {}) };
     }
@@ -88,7 +92,8 @@ async function readDeckToBuy(userId: string, deckId: string, pullDecks: readonly
     const rollup = pullDecks.length === 0 ? await loadShoppingRollup(userId, [deckId], store) : await pulledRollup(userId, deckId, new Set(pullDecks), store);
     // A deck with nothing to buy is absent from the roll-up, not zero.
     return rollup.byDeck.get(deckId) ?? { copies: 0, cents: 0, pricedCopies: 0 };
-  } catch {
+  } catch (error) {
+    reportSurvived("guided.to-buy", error);
     return null;
   }
 }
@@ -160,7 +165,10 @@ export async function readCommanderReadAction(commanderOracleId: string, partner
   const ids = partnerOracleId === null ? [commanderOracleId] : [commanderOracleId, partnerOracleId];
   // The Cards step's Take cards from your decks? rides the answer whatever becomes of the read (Hugh, 2026-12-22): a failed list
   // only leaves the box out.
-  const pulling = loadPullDecks(userId, ids).catch(() => []);
+  const pulling = loadPullDecks(userId, ids).catch((error) => {
+    reportSurvived("guided.pull-decks", error);
+    return [];
+  });
   try {
     const [heads, offer] = await Promise.all([loadCommanderHeads(ids), loadGuidedOffer(userId, ids, env)]);
     if (heads.length !== ids.length) return { at: "failed", pullDecks: await pulling };
@@ -174,6 +182,7 @@ export async function readCommanderReadAction(commanderOracleId: string, partner
     if (!got || got.read.themes.length === 0) return { at: "failed", intro, pullDecks };
     return { at: "read", read: got.read, intro, pullDecks };
   } catch (err) {
+    reportSurvived("guided.commander-read", err);
     console.warn("commander read failed", err);
     return { at: "failed", pullDecks: await pulling };
   }
@@ -182,8 +191,14 @@ export async function readCommanderReadAction(commanderOracleId: string, partner
 /** A failed side read draws How it works open, without art, rather than failing the commander read. */
 async function introFacts(userId: string, commanderOracleId: string): Promise<GuidedIntroFacts> {
   const [seen, art] = await Promise.all([
-    readGuidedIntroSeen(userId).then((at) => at !== null, () => false),
-    loadCommanderArt(userId, commanderOracleId).catch(() => null),
+    readGuidedIntroSeen(userId).then((at) => at !== null).catch((error) => {
+      reportSurvived("guided.intro-seen", error);
+      return false;
+    }),
+    loadCommanderArt(userId, commanderOracleId).catch((error) => {
+      reportSurvived("guided.commander-art", error);
+      return null;
+    }),
   ]);
   return { seen, art };
 }
@@ -195,11 +210,17 @@ async function introFacts(userId: string, commanderOracleId: string): Promise<Gu
 export async function markGuidedSeenAction(runId: string): Promise<void> {
   const userId = await requireUserId();
   if (!isUuid(runId)) return;
-  await markGuidedSeenWrite(userId, runId).catch((err: unknown) => console.warn("guided seen mark failed", err));
+  await markGuidedSeenWrite(userId, runId).catch((err: unknown) => {
+    reportSurvived("guided.seen-mark", err);
+    console.warn("guided seen mark failed", err);
+  });
 }
 
 /** Guided v2 How it works' Hide (H4): folds it from the next open on. The panel folds on the press either way; `ok` is false only when the write throws (a mark already there is ok). */
 export async function hideGuidedIntroAction(): Promise<{ ok: boolean }> {
   const userId = await requireUserId();
-  return { ok: await markGuidedIntroSeen(userId).then(() => true, () => false) };
+  return { ok: await markGuidedIntroSeen(userId).then(() => true).catch((error) => {
+    reportSurvived("guided.intro-mark", error);
+    return false;
+  }) };
 }

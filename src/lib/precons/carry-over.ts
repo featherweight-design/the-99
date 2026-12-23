@@ -30,6 +30,7 @@ import { readProfileHead } from "../profile/load";
 import { computeAndStoreProfile, isNewestVersion, requestProfileDeps } from "../profile/stored";
 import { synopsisPreconContractVersion } from "../synopsis/limits";
 import { carryOverDecision } from "./overview";
+import { reportSurvived } from "../sentry/survived";
 
 // `off` is never answered now the Analysis tab's switch is retired (always on); it stays in the type until the
 // switch's delete PR because `carryLogLine` below, its test and `scripts/probe-precon-overview-carry.ts` still read it.
@@ -140,6 +141,7 @@ export async function carryOverAfterStart(deckId: string, userId: string, env: N
     const line = carryLogLine(r);
     if (line) console.info(line);
   } catch (error) {
+    reportSurvived("precon.carry-over", error);
     console.warn("the precon overview was not carried over", error);
   }
 }

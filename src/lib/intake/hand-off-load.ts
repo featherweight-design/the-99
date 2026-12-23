@@ -7,6 +7,7 @@ import { loadCardChip, type CardChip } from "./rows";
 import { loadIntakeThemes } from "./search";
 import { loadCommanderPrintings } from "../sets/printed-in-read";
 import { tribesFor, type ThemeRow } from "./vocabulary";
+import { reportSurvived } from "../sentry/survived";
 
 /**
  * What the create page's *Built from your answers* block says (HANDOFF §6), for the commander the
@@ -46,18 +47,30 @@ export async function loadHandOffAnswers(
   p: ChooseParams,
 ): Promise<HandOffAnswers> {
   const [vocabulary, card, [row], printings] = await Promise.all([
-    p.themes.length > 0 ? loadIntakeThemes().catch(() => []) : Promise.resolve([]),
+    p.themes.length > 0 ? loadIntakeThemes().catch((error) => {
+      reportSurvived("choose.themes", error);
+      return [];
+    }) : Promise.resolve([]),
     // `undefined` when the read failed; `null` when it says there is no such card.
-    p.card ? loadCardChip(userId, p.card, store).catch(() => undefined) : Promise.resolve(null),
+    p.card ? loadCardChip(userId, p.card, store).catch((error) => {
+      reportSurvived("choose.card", error);
+      return undefined;
+    }) : Promise.resolve(null),
     db.execute(sql`
       select cs.deck_count, cs.tags, c.type_line,
         ${p.card ? sql`(select csc.inclusion from commander_support_cards csc
           where csc.commander_oracle_id = cs.commander_oracle_id and csc.oracle_id = ${p.card}::uuid)` : sql`null::real`} as card_inclusion
       from commander_support cs join cards c on c.oracle_id = cs.commander_oracle_id
       where cs.commander_oracle_id = ${commanderId}::uuid
-    `).then((r) => r.rows as { deck_count: number | null; tags: ThemeRow["tags"]; type_line: string | null; card_inclusion: number | null }[]).catch(() => []),
+    `).then((r) => r.rows as { deck_count: number | null; tags: ThemeRow["tags"]; type_line: string | null; card_inclusion: number | null }[]).catch((error) => {
+      reportSurvived("choose.hand-off", error);
+      return [];
+    }),
     // The sets' names, a decoration: a failed read draws their codes.
-    p.sets.length > 0 ? loadCommanderPrintings().catch(() => ({ sets: [], byOracle: {} })) : Promise.resolve({ sets: [], byOracle: {} }),
+    p.sets.length > 0 ? loadCommanderPrintings().catch((error) => {
+      reportSurvived("choose.sets", error);
+      return { sets: [], byOracle: {} };
+    }) : Promise.resolve({ sets: [], byOracle: {} }),
   ]);
   const labels = new Map(vocabulary.map((t) => [t.slug, t.label]));
   const setNames = new Map(printings.sets.map((s) => [s.code, s.name]));

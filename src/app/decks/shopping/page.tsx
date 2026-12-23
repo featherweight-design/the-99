@@ -15,6 +15,7 @@ import { requestFlags } from "../../../lib/flags/request";
 import { hasFriend } from "../../../lib/social/has-friend";
 import { readerStoreForPage } from "../../../lib/stores/preference";
 import { StoreProvider } from "../../../components/stores/store-provider";
+import { reportSurvived } from "../../../lib/sentry/survived";
 
 export const metadata: Metadata = { title: allDecksCartCopy.title };
 
@@ -53,7 +54,11 @@ export default async function AllDecksShoppingPage({
   // cached payload carries no friend data and its key no friend stamp. One row at most, on the viewer's own link rows.
   // A failed read counts as having a friend: the page never tells a reader they have none on a guess, and the spares
   // route answers under its own grant.
-  const friends = await hasFriend(userId).catch(() => /* not a fallback: read after the cached load, never stored */ true);
+  const friends = await hasFriend(userId).catch((error) => {
+    // not a fallback: read after the cached load, never stored.
+    reportSurvived("shopping.has-friend", error);
+    return true;
+  });
   // The provenance line is built here, once, as PriceStrip's caller builds it: the locale and the
   // clock are the server's, so the client never re-derives a date that could hydrate differently.
   const newest = cart.newestAsOf ? new Date(cart.newestAsOf) : null;

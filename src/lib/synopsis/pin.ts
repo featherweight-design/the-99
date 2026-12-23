@@ -3,6 +3,7 @@ import { and, desc, eq, lte, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { deckProfiles, deckSynopses, deckVersionSynopses, deckVersions, decks } from "../../db/schema";
 import { isNewestVersion, type CommitPin } from "../profile/stored";
+import { reportSurvived } from "../sentry/survived";
 
 /**
  * Copy the deck's synopsis into the version a commit just wrote, when it was written for exactly
@@ -65,6 +66,7 @@ export async function pinSynopsisToVersion(deckId: string, userId: string, pin: 
       return written.length > 0;
     });
   } catch (error) {
+    reportSurvived("synopsis.pin", error);
     console.warn("the committed version's synopsis was not pinned", error);
     return false;
   }

@@ -14,6 +14,7 @@ import type { HeldBuys } from "./held-buys";
 import type { BuiltPart, RunPlan } from "./ready";
 import type { GuidedFacts, ReadyRole, ReadyTheme } from "./ready-v2";
 import { GUIDED_STAGES, type GuidedStage, type StageFacts } from "./stages";
+import { reportSurvived } from "../sentry/survived";
 
 /**
  * Guided build's writes and reads. SERVER-ONLY: it imports the database. The shape is Upgrade this precon's store
@@ -169,6 +170,7 @@ export async function setGuidedStage(handle: GuidedHandle, stage: GuidedStage, f
       .set({ stage, stageFacts: sql`coalesce(${guidedBuilds.stageFacts}, '{}'::jsonb) || ${JSON.stringify(found)}::jsonb` })
       .where(and(eq(guidedBuilds.id, handle.runId), eq(guidedBuilds.status, "pending")));
   } catch (err) {
+    reportSurvived("guided.stage-write", err);
     console.warn("guided stage not written", err);
   }
 }

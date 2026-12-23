@@ -9,6 +9,7 @@ import { loadTokenPrices, type TokenPriceFact } from "./price";
 import { tokenManapoolLine } from "./price-line";
 import { storeCardUrl } from "../stores/links";
 import type { Store } from "../stores/rows";
+import { reportSurvived } from "../sentry/survived";
 
 /**
  * A token's card details (bug batch 2026-10-12, item 5, ruled by the orchestrator as Hugh's proxy):
@@ -48,11 +49,13 @@ export async function loadTokenDetail(oracleId: string, userId: string, store: S
         .from(tokenPrintings)
         .where(eq(tokenPrintings.tokenOracleId, oracleId))
         .catch((err: unknown) => {
+          reportSurvived("tokens.detail-printings", err);
           console.error("[tokens] token detail printings failed", err instanceof Error ? err.message : err);
           return [] as TokenDetailPrinting[];
         }),
       loadTokenPrices([oracleId], store)
         .catch((err: unknown) => {
+          reportSurvived("tokens.detail-price", err);
           console.error("[tokens] token detail price failed", err instanceof Error ? err.message : err);
           return { prices: new Map<string, TokenPriceFact>(), newestAsOf: null };
         }),
@@ -60,6 +63,7 @@ export async function loadTokenDetail(oracleId: string, userId: string, store: S
       loadHeldTokenPrintings(userId, [oracleId])
         .then((m) => m.get(oracleId) ?? [])
         .catch((err: unknown) => {
+          reportSurvived("tokens.detail-holdings", err);
           console.error("[tokens] token detail holdings failed", err instanceof Error ? err.message : err);
           return [] as HeldTokenPrinting[];
         }),
@@ -67,6 +71,7 @@ export async function loadTokenDetail(oracleId: string, userId: string, store: S
       effectiveTotals(db, userId, [oracleId])
         .then((m) => m.get(oracleId) ?? 0)
         .catch((err: unknown) => {
+          reportSurvived("tokens.detail-total", err);
           console.error("[tokens] token detail total failed", err instanceof Error ? err.message : err);
           return 0;
         }),
@@ -74,12 +79,14 @@ export async function loadTokenDetail(oracleId: string, userId: string, store: S
       unnamedFoils(db, userId, [oracleId])
         .then((m) => m.get(oracleId) ?? 0)
         .catch((err: unknown) => {
+          reportSurvived("tokens.detail-foil", err);
           console.error("[tokens] token detail unnamed foil failed", err instanceof Error ? err.message : err);
           return 0;
         }),
     ]);
     return assembleTokenDetail(token, printings, priced.prices.get(oracleId) ?? null, priced.newestAsOf, held, store, total, unnamed);
   } catch (err) {
+    reportSurvived("tokens.detail", err);
     console.error("[tokens] loadTokenDetail failed", err instanceof Error ? err.message : err);
     return null;
   }
