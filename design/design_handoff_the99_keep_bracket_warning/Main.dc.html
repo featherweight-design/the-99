@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bracket warning, desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:2352px;height:2060px;box-sizing:border-box;padding:56px;background:#14161c;color:#e7e9ee;font-family:'IBM Plex Sans',system-ui,sans-serif;display:flex;flex-direction:column;gap:32px">
+<h1 style="margin:0;font-size:38px;color:#fff">Suggested changes: warn when picks move the bracket</h1><div style="display:flex;flex-direction:column;gap:10px;max-width:1100px"><p style="margin:0;font-size:17px;line-height:1.5"><b style="color:#ff5fa2">1.</b> When the picked set leaves the bracket you asked to keep, the results bar says so, names the card that moves it, and says how to stay. Apply still works, because the choice is yours.</p><p style="margin:0;font-size:17px;line-height:1.5"><b style="color:#ff5fa2">2.</b> If another suggested card would hold the bracket, the bar names it. If none would, it says to leave the card in.</p><p style="margin:0;font-size:17px;line-height:1.5"><b style="color:#ff5fa2">3.</b> The confirm sheet says the bracket is moving, in its first line.</p><p style="margin:0;font-size:17px;line-height:1.5"><b style="color:#ff5fa2">4.</b> Each card’s own bracket line starts with “On its own”, so it doesn’t contradict the bar once Bolas’s Citadel is picked with Gamble.</p><p style="margin:0;font-size:17px;line-height:1.5"><b style="color:#ff5fa2">5.</b> The bar only warns once the whole set has been checked. Until then it says nothing about the bracket.</p><p style="margin:0;font-size:14px;color:#a3a8b5">Food Fight at bracket 3, two swaps asked for. The card lists are cut down to four a side and the reasons are sample text.</p></div><h2 style="margin:0;font-size:24px;color:#fff">Desktop</h2><div style="display:flex;gap:40px;align-items:flex-start"><figure style="margin:0;width:1100px;display:flex;flex-direction:column;gap:10px"><figcaption style="display:flex;flex-direction:column;gap:4px;min-height:62px"><span style="font:600 12px ui-monospace,monospace;letter-spacing:.08em;color:#a3a8b5">NOW</span><span style="font-size:16px;line-height:1.4;color:#e7e9ee">Gamble out, Village Rites in: the bar says nothing about the bracket.</span></figcaption><img src="./art/base-move-1240.webp" alt="Bar with no bracket note" style="width:1100px;height:674px;border:1px solid #2b303c;border-radius:12px"></figure><figure style="margin:0;width:1100px;display:flex;flex-direction:column;gap:10px"><figcaption style="display:flex;flex-direction:column;gap:4px;min-height:62px"><span style="font:600 12px ui-monospace,monospace;letter-spacing:.08em;color:#ff5fa2">PROPOSED</span><span style="font-size:16px;line-height:1.4;color:#e7e9ee">The same picks: the bar names Gamble, and Bolas’s Citadel as the way to stay at 3.</span></figcaption><img src="./art/prop-move-1240.webp" alt="Bar warning that the deck moves to bracket 2" style="width:1100px;height:674px;border:1px solid #2b303c;border-radius:12px"></figure></div><div style="display:flex;gap:40px;align-items:flex-start"><figure style="margin:0;width:1100px;display:flex;flex-direction:column;gap:10px"><figcaption style="display:flex;flex-direction:column;gap:4px;min-height:62px"><span style="font:600 12px ui-monospace,monospace;letter-spacing:.08em;color:#ff5fa2">PROPOSED</span><span style="font-size:16px;line-height:1.4;color:#e7e9ee">Gamble out, Bolas’s Citadel in: the bracket holds, so no warning.</span></figcaption><img src="./art/prop-hold-1240.webp" alt="Bar saying bracket stays 3" style="width:1100px;height:674px;border:1px solid #2b303c;border-radius:12px"></figure><figure style="margin:0;width:1100px;display:flex;flex-direction:column;gap:10px"><figcaption style="display:flex;flex-direction:column;gap:4px;min-height:62px"><span style="font:600 12px ui-monospace,monospace;letter-spacing:.08em;color:#ff5fa2">PROPOSED</span><span style="font-size:16px;line-height:1.4;color:#e7e9ee">The confirm sheet after pressing Apply on the warned picks.</span></figcaption><img src="./art/prop-conf-1240.webp" alt="Confirm sheet" style="width:1100px;height:674px;border:1px solid #2b303c;border-radius:12px"></figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2352,"height":2060}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>
