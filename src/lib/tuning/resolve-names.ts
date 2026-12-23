@@ -29,6 +29,7 @@ export function nameResolver(
       owned: pick.owned,
       keywords: pick.keywords,
       oracleText: pick.oracleText,
+      ...(pick.gameChanger ? { gameChanger: true } : {}),
     } : null;
   };
 }

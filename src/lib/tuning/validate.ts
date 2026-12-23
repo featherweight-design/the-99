@@ -54,6 +54,8 @@ export type ResolvedCard = {
   /** The card's rules facts, for `cardFact`: its keywords and rules text. Absent on a row that read neither (never judged). */
   keywords?: readonly string[];
   oracleText?: string | null;
+  /** A Game Changer: tagged where the v2 cut call lists it as coming in. */
+  gameChanger?: boolean | null;
 };
 
 export type ValidatedSuggestion = {

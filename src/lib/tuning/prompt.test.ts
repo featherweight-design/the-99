@@ -464,6 +464,21 @@ describe("buildPromptV2", () => {
     expect(buildPrompt(withText).user).not.toContain("shroud");
   });
 
+  it("lists the deck's rules text and tags Game Changers in the cached prefix, never in v10's message (prompt v17)", () => {
+    const [first, ...rest] = pack.cards;
+    const withFacts: EvidencePack = {
+      ...pack, cards: [{ ...first, text: "Fixture rules text.", gameChanger: true }, ...rest],
+      staples: [{ oracleId: "st", name: "Fixture Staple", commanders: 3, commanderTotal: 4, owned: false, gameChanger: true }],
+      gameChangers: ["Fixture Changer", "Other Changer"],
+    };
+    const { cachedUser } = buildPromptV2(withFacts, { ...stage, list: "additions" });
+    expect(cachedUser).toMatch(/Game Changer\]: Fixture rules text\./);
+    expect(cachedUser).toContain("- Fixture Staple: in 3 of 4 commanders' decks [Game Changer]");
+    expect(cachedUser).toContain("Fixture Changer; Other Changer.");
+    expect(buildPrompt(withFacts).user).not.toMatch(/Game Changer|Fixture rules text/);
+    expect(buildPromptV2(pack, { ...stage, list: "additions" }).cachedUser).toBe(buildPrompt(pack).user);
+  });
+
   it("states a new set's cards with their rules text in the cached prefix, and nothing without one (new cards for your decks)", () => {
     const newSet = { name: "Fixture Set", cards: [{ name: "Fixture Dragon", typeLine: "Creature — Dragon", text: "Flying" }] };
     for (const list of ["additions", "cuts"] as const) {
@@ -548,6 +563,9 @@ describe("buildPromptV2", () => {
   it("names the bracket choice per stage, in the step, and never asks the model to name one", () => {
     const keep = buildPromptV2(pack, { ...stage, list: "cuts", comingIn: [], aim: { choice: "keep", target: 3 } }).user;
     expect(keep).toContain("no card you suggest may move it out of bracket 3");
+    // A cut is checked with the additions counted, so the cut call alone is told one may make up for it.
+    expect(keep).toContain('is allowed when a card under "Coming in" makes up for it');
+    expect(buildPromptV2(pack, { ...stage, list: "additions", aim: { choice: "keep", target: 3 } }).user).not.toContain("makes up for it");
     expect(keep).toContain("Never name a bracket in a rationale or a citation");
     expect(buildPromptV2(pack, { ...stage, list: "cuts", comingIn: [], aim: { choice: "down", target: 2 } }).user).toContain("favor cuts that bring it down");
     expect(buildPromptV2(pack, { ...stage, list: "additions", aim: { choice: "down", target: 2 } }).user).toContain("every addition must keep it within bracket 2");

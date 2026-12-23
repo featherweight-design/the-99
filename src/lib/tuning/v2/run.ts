@@ -32,6 +32,7 @@ import { runV2, type V2CallModel, type V2Side } from "./engine";
 import { readListCardIds } from "./read-list";
 import { v2Outcome, v2StartReport } from "./report";
 import { captureServerError } from "../../sentry/capture";
+import { readCardFacts } from "./card-facts-read";
 import { readNewSetPack } from "./new-set-pack";
 import { requestHash } from "./request-hash";
 import { lineStream } from "./stream-lines";
@@ -239,6 +240,12 @@ async function workV2(args: {
       return null;
     });
 
+    // Which cards are Game Changers, and the deck's rules text (prompt v17). Optional evidence, as the new set's is.
+    const facts = await readCardFacts(pack, request).catch((err: unknown) => {
+      captureServerError("tuning.v2.card-facts", err);
+      return pack;
+    });
+
     // The validator's name lookup is synchronous, and a line's names are known only once it streams in: each line's
     // card is read (`readResolvedRows`, v10's own read) before its last delta reaches the engine. The READ is what is
     // cached per name, not the fact of asking (PR #2316 review): the cut call streams beside the additions refill, and a
@@ -308,12 +315,15 @@ async function workV2(args: {
     };
 
     const report = await runV2({
-      callModel, pack, n: wire.requestedCount, request, aim: wire.bracket,
+      callModel, pack: facts, n: wire.requestedCount, request, aim: wire.bracket,
       resolveName: (name) => resolve(name),
       // The bracket flag, per line, through the Analysis tab's own verdict on the changed list (`withBracketAfter`).
       // About 0.36s a line measured from a laptop against local-dev, and it overlaps the stream: the reply keeps
       // arriving into `streamModel`'s buffer while a line is checked.
       bracketAfter: async (_side, line) => (await withBracketAfter(head, profile, declared, [line], env))[0].bracketAfter,
+      // A Keep cut that fails alone, judged with one kept addition in: the same verdict, on the swapped list.
+      pairAfter: async (cut, add) =>
+        (await withBracketAfter(head, profile, declared, [{ ...cut, addOracleId: add.addOracleId }], env))[0].bracketAfter,
       // Only Down reads a card's floor (`aimDrops`); Keep and Up have what they need from `bracketAfter`.
       cardFloor: async (side, line) =>
         wire.bracket?.choice === "down" && side === "add" && line.addOracleId ? cardFloorOf(line.addOracleId, await loadBracketGateFacts([line.addOracleId])) : null,

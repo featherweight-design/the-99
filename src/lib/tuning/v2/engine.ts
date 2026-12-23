@@ -40,7 +40,8 @@ import { asksWhy, buildWhyPrompt, checkWhy, WHY_EFFORT, WHY_MODEL, WHY_REPLY_TOK
  *
  * Duplicates are dropped ACROSS calls and lists (spec §5.2) by oracle id; a line past its list's ask is ignored (a reply
  * that runs over keeps its first ask-many valid lines). With a bracket choice and a `bracketAfter` reader, a line that
- * breaks Keep or Down is dropped as `bracketAim` (`aimDrops`), a restriction the player chose (`charge.ts`).
+ * breaks Keep or Down is dropped as `bracketAim` (`aimDrops`), a restriction the player chose (`charge.ts`). A Keep cut is
+ * dropped only when no kept addition makes up for it (`madeUpFor`).
  *
  * An owned-only run's additions list puts the index tier (the commander's index cards and the focus candidates) before
  * the off-index tier (`pack.ownedOffIndex`), whatever order the model answered in, and keeps the model's order inside
@@ -155,6 +156,8 @@ export type RunV2Args = {
   resolveName: (name: string) => ResolvedCard | null;
   /** The brackets the deck permits with this one line (`bracketAfter` in `bracket-shift.ts`); absent, no line is checked. */
   bracketAfter?: (side: V2Side, line: ValidatedSuggestion) => number[] | null | Promise<number[] | null>;
+  /** The brackets the deck permits with this cut out and this addition in; absent, a cut is judged alone. */
+  pairAfter?: (cut: ValidatedSuggestion, add: V2Line) => number[] | null | Promise<number[] | null>;
   /** For an addition: the lowest bracket any deck holding the card can be (`aimDrops`' Down rule); absent, none is read. */
   cardFloor?: (side: V2Side, line: ValidatedSuggestion) => number | null | Promise<number | null>;
   budgetMs: number;
@@ -208,6 +211,19 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
   // The owned pool's second tier, by id; empty for every run but an owned-only one that found such cards.
   const offIndexIds = new Set((pack.ownedOffIndex ?? []).map((c) => c.oracleId));
 
+  /**
+   * Keep only (run 77eea9f4: "swap Gamble for another Game Changer"): whether some kept addition holds the bracket a cut
+   * would lower on its own. A deck's one Game Changer reads below bracket 3 once cut, unless another comes in. The
+   * additions are tried in order and the first that holds it settles it; the picked set is checked whole by the results bar.
+   */
+  async function madeUpFor(cut: ValidatedSuggestion): Promise<boolean> {
+    if (args.aim?.choice !== "keep" || !args.pairAfter) return false;
+    for (const add of [...additions.kept]) {
+      if (!aimDrops(args.aim, "cut", await args.pairAfter(cut, add))) return true;
+    }
+    return false;
+  }
+
   /** One line, the moment it completes: shape, the validator's rules (v2), duplicates across everything kept, the aim. */
   async function take(side: V2Side, raw: unknown, position: number, here: V2CallReport) {
     here.lines += 1;
@@ -240,7 +256,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     if (used.has(id)) return drop({ rule: "duplicate" });
     const after = args.bracketAfter ? await args.bracketAfter(side, v) : null;
     const floor = args.aim && args.cardFloor ? await args.cardFloor(side, v) : null;
-    if (args.aim && aimDrops(args.aim, side, after, floor)) return drop({ rule: "bracketAim" });
+    if (args.aim && aimDrops(args.aim, side, after, floor) && !(side === "cut" && (await madeUpFor(v)))) return drop({ rule: "bracketAim" });
     // Re-checked after the await: a parallel call may have filled the list or taken the card meanwhile.
     if (used.has(id)) return drop({ rule: "duplicate" });
     if (list.kept.length >= caps[side]) {
@@ -325,6 +341,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     return here;
   }
 
+  const gameChangersIn = (list: V2List) => new Set(list.kept.filter((l) => args.resolveName(l.card)?.gameChanger).map((l) => l.card));
   const names = (list: V2List) => list.kept.map((l) => l.card);
   const rejected = (list: V2List) => list.drops.map((d) => ({ card: d.name ?? "?", reason: reasonFor(d) }));
 
@@ -362,7 +379,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
   async function cutCall(ask: number, comingIn: string[]): Promise<boolean> {
     caps.cut = ask;
     await args.onCutAsk?.(ask);
-    const r = await run("cuts", "cut", { list: "cuts", n, ask, aim: args.aim, comingIn });
+    const r = await run("cuts", "cut", { list: "cuts", n, ask, aim: args.aim, comingIn, comingInGameChangers: gameChangersIn(additions) });
     if (r === null) return false;
     if (!r.ok) cutsFailed = { errorClass: r.errorClass! };
     return r.ok;
@@ -374,7 +391,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     if (short === 0) return;
     cuts.refilled = true;
     caps.cut = Math.max(caps.cut, cuts.kept.length + short);
-    await run("cutsRefill", "cut", { list: "cuts", n, ask: short, aim: args.aim, comingIn: names(additions), refill: { kept: names(cuts), rejected: rejected(cuts) } });
+    await run("cutsRefill", "cut", { list: "cuts", n, ask: short, aim: args.aim, comingIn: names(additions), comingInGameChangers: gameChangersIn(additions), refill: { kept: names(cuts), rejected: rejected(cuts) } });
   }
 
   await run("additions", "add", { list: "additions", n, ask: askFor(n), aim: args.aim });

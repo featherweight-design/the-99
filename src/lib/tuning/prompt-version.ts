@@ -61,4 +61,7 @@ export const PROMPT_VERSION = 11;
 // 16 (2026-11-13, card facts): the additions' owned lists and the focus candidates list each card's rules text (~160 characters,
 // reminder text stripped), and every call's step adds "Describe a card only by what its listed rules text says". The validator
 // drops a reason naming an evergreen keyword the card lacks (`cardFact`). The cached prefix changes with it (the focus candidates sit in it).
-export const PROMPT_VERSION_V2 = 16;
+// 17 (2026-12-23, swap requests; run 77eea9f4): the decklist carries each card's rules text, Game Changers are tagged wherever a
+// card is listed (and listed whole when the request asks about them), a request to swap a named card out is answered on both
+// lists, and a Keep cut call is told a cut may lean on what is coming in. The cached prefix changes with it.
+export const PROMPT_VERSION_V2 = 17;

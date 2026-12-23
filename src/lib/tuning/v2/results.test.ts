@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ValidationReport } from "../validate";
 import { v2Line } from "./results-fixture";
-import { bracketOutcome, cutAskOf, groupLines, groupsAt, pickCap, shortFacts, shortOfAsk, tally } from "./results";
+import { bracketOutcome, cutAskOf, groupLines, groupsAt, needsSetRead, pickCap, shortFacts, shortOfAsk, tally } from "./results";
 
 const adds = (k: number) => Array.from({ length: k }, (_, i) => v2Line(`a${i}`, "add"));
 const cuts = (k: number) => Array.from({ length: k }, (_, i) => v2Line(`c${i}`, "cut"));
@@ -54,6 +54,15 @@ describe("bracketOutcome", () => {
     const flagged = v2Line("f", "add", { bracketAfter: [3] });
     expect(bracketOutcome([2], up, [flagged])).toEqual({ kind: "reached", from: 2, to: 3 });
     expect(bracketOutcome([2], up, adds(1))).toEqual({ kind: "missed", from: 2, aim: up });
+  });
+  it("claims nothing for a Keep pick that leaves the bracket until the whole set is read", () => {
+    const keep = { choice: "keep" as const, target: 3 };
+    const pair = [...adds(1), v2Line("gc", "cut", { bracketAfter: [1, 2] })];
+    expect(needsSetRead(keep, pair)).toBe(true);
+    expect(needsSetRead(keep, [...adds(1), ...cuts(1)])).toBe(false);
+    expect(bracketOutcome([3], keep, pair)).toBeNull();
+    expect(bracketOutcome([3], keep, pair, [1, 2])).toBeNull();
+    expect(bracketOutcome([3], keep, pair, [3])).toEqual({ kind: "stays", bracket: 3 });
   });
   it("claims no outcome for a set the single-line flags cannot settle", () => {
     // Two Game Changers into a bracket-3 deck holding two: each alone stays inside the allowance, together they are over.

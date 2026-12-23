@@ -34,7 +34,12 @@ export type EvidencePack = {
     /** The player locked it (Locked, never cut): the prompt tags it and the validator drops any cut
      *  of it. Absent, like false, for every card of a deck with no locks, so its prompt is today's. */
     locked?: boolean;
+    /** Suggested changes v2 only (`v2/card-facts-read.ts`, prompt v17): its rules text, brief, and whether it is a Game Changer. */
+    text?: string;
+    gameChanger?: boolean;
   }[];
+  /** Suggested changes v2 only: the legal Game Changers in the deck's colors it does not hold, when the request asks about them. */
+  gameChangers?: string[];
   targets: {
     /**
      * The five mix cells, land included. `advisory` marks a range rather than a finish line.
@@ -47,7 +52,7 @@ export type EvidencePack = {
     thin: boolean;
   };
   /** Staples for these commanders that the deck does not hold, in the skeleton's rank order. */
-  staples: { oracleId: string; name: string; commanders: number; commanderTotal: number; owned: boolean }[];
+  staples: { oracleId: string; name: string; commanders: number; commanderTotal: number; owned: boolean; gameChanger?: boolean }[];
   play: ProfilePlay;
   intent: string | null;
   /** "Additional notes" (H35, PR 4b): the player's free text for THIS run alone, never saved.

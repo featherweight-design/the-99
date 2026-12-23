@@ -117,6 +117,7 @@ vi.mock("./new-set-pack", () => ({
     return null;
   },
 }));
+vi.mock("./card-facts-read", () => ({ readCardFacts: async (p: unknown) => p }));
 vi.mock("../../sentry/capture", () => ({ captureServerError: () => undefined }));
 vi.mock("../evidence", () => ({
   buildEvidencePack: (a: NonNullable<typeof s.packArgs>) => { s.packArgs = a; return structuredClone(pack); },

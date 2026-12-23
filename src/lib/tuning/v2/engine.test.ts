@@ -385,6 +385,36 @@ describe("runV2", () => {
     expect(r.charge).toEqual({ outcome: "spent" });
   });
 
+  // Run 77eea9f4: "swap Gamble for another Game Changer". Cut 1 is the deck's one Game Changer; Add 2 is another.
+  it("keeps a cut that lowers the bracket alone when a kept addition makes up for it, and drops one nothing makes up for", async () => {
+    const script: Script = { additions: { cards: adds(1, 3) }, cuts: { cards: cutsOf(1, 3) } };
+    const bracketAfter = (side: "add" | "cut", l: { cutOracleId: string | null }) => (side === "cut" && l.cutOracleId === "Cut 1" ? [1, 2] : null);
+    const pairs: string[] = [];
+    const pairAfter = (cut: { cutOracleId: string | null }, add: { addOracleId: string | null }) => {
+      pairs.push(`${cut.cutOracleId}+${add.addOracleId}`);
+      return add.addOracleId === "Add 2" ? null : [1, 2];
+    };
+    const f = fake(script);
+    const args = { ...base, n: 2, aim: { choice: "keep", target: 3 } as const, bracketAfter };
+    const r = await runV2({ ...args, pairAfter, callModel: f.callModel, now: f.now });
+    expect(r.cuts.kept.map((l) => l.card)).toEqual(["Cut 1", "Cut 2", "Cut 3"]);
+    // Its own figure stays on the line, so its flag still says what the cut does alone.
+    expect(r.cuts.kept[0].bracketAfter).toEqual([1, 2]);
+    expect(pairs).toEqual(["Cut 1+Add 1", "Cut 1+Add 2"]);
+
+    const g = fake(script);
+    const none = await runV2({ ...args, pairAfter: () => [1, 2], callModel: g.callModel, now: g.now });
+    expect(none.cuts.kept.map((l) => l.card)).toEqual(["Cut 2", "Cut 3"]);
+    expect(none.cuts.drops).toEqual([expect.objectContaining({ rule: "bracketAim", name: "Cut 1" })]);
+  });
+
+  it("tags the Game Changers coming in for the cut call", async () => {
+    const f = fake({ additions: { cards: adds(1, 2) }, cuts: { cards: cutsOf(1, 2) } });
+    const resolve = (name: string) => { const c = resolveName(name); return c && name === "Add 2" ? { ...c, gameChanger: true } : c; };
+    await runV2({ ...base, resolveName: resolve, n: 1, callModel: f.callModel, now: f.now });
+    expect(f.requests.find((q) => q.stage === "cuts")!.user).toContain("Coming in (2): Add 1; Add 2 [Game Changer].");
+  });
+
   it("tells the model a Keep over a range may settle anywhere in it (review round 1)", async () => {
     const f = fake({ additions: { cards: adds(1, 2) }, cuts: { cards: cutsOf(1, 2) } });
     await runV2({ ...base, n: 2, aim: { choice: "keep", target: 5, low: 4 }, callModel: f.callModel, now: f.now });

@@ -2,7 +2,7 @@ import { CARD_TYPE_GROUP_ORDER, type CardTypeGroup } from "../../decks/grouping"
 import { ROLE_ORDER, type MixRole } from "../../decks/mix";
 import type { LineItem, V2Ask } from "../state";
 import type { ShortReason, ValidationReport } from "../validate";
-import { reachesAim, type BracketAim } from "./bracket-aim";
+import { aimDrops, reachesAim, type BracketAim } from "./bracket-aim";
 import { askFor } from "./count";
 
 /**
@@ -62,13 +62,23 @@ export type BracketOutcome =
   | { kind: "reached"; from: number; to: number }
   | { kind: "missed"; from: number; aim: BracketAim };
 
+/**
+ * Whether a picked set's outcome needs the server's read of the whole set: more than one line a side, or, on Keep, a line
+ * whose own figure leaves the bracket kept at. The run keeps such a cut when an addition makes up for it (`engine.ts`
+ * `madeUpFor`), so what the pair does depends on which addition is picked beside it.
+ */
+export function needsSetRead(aim: V2Ask["bracket"], picked: readonly LineItem[]): boolean {
+  return picked.filter((l) => l.side === "add").length > 1 || picked.filter((l) => l.side === "cut").length > 1
+    || (aim?.choice === "keep" && picked.some((l) => aimDrops(aim, l.side, l.bracketAfter)));
+}
+
 export function bracketOutcome(
   permits: readonly number[], aim: V2Ask["bracket"], picked: readonly LineItem[], setPermits?: readonly number[] | null,
   declared: number | null = null,
 ): BracketOutcome | null {
   if (permits.length === 0) return null;
   const low = Math.min(...permits);
-  if (picked.filter((l) => l.side === "add").length > 1 || picked.filter((l) => l.side === "cut").length > 1) {
+  if (needsSetRead(aim, picked)) {
     const set = setPermits ? outcomeOfSet(low, aim, setPermits) : null;
     return set ? named(set, declared, permits, setPermits!) : null;
   }
