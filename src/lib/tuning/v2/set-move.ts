@@ -9,8 +9,8 @@ export type SetMove = {
   to: number;
   /** The picked line that moves it: without it the rest hold. Null when no single line does. */
   causeId: string | null;
-  /** Open lines, in the run's order, that hold the bracket in the place of any pick on their side. The bar names the first
-   *  the player can still pick. */
+  /** Open lines, in the run's order, that hold the bracket in the place of any pick on their side; empty with no `causeId`.
+   *  The bar names the first the player can still pick. */
   holdIds: string[];
 };
 
@@ -37,11 +37,12 @@ export function setMove(args: {
   // Under the bracket a cut did it and an addition makes up for it; over it, the other way around.
   const [causeSide, holdSide] = under ? (["cut", "add"] as const) : (["add", "cut"] as const);
   const cause = picked.find((l) => l.side === causeSide && holds(permitsWith(picked.filter((p) => p !== l))));
+  if (!cause) return { to, causeId: null, holdIds: [] };
   const swappable = picked.filter((l) => l.side === holdSide);
   const pickedIds = new Set(picked.map((l) => l.id));
   const holdIds = swappable.length === 0 ? [] : open
     .filter((l) => l.side === holdSide && !pickedIds.has(l.id)
       && swappable.every((out) => holds(permitsWith([...picked.filter((p) => p !== out), l]))))
     .map((l) => l.id);
-  return { to, causeId: cause?.id ?? null, holdIds };
+  return { to, causeId: cause.id, holdIds };
 }

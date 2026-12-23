@@ -5,10 +5,10 @@ const add = (id: string): MoveLine => ({ id, side: "add", oracleId: id });
 const cut = (id: string): MoveLine => ({ id, side: "cut", oracleId: id });
 const keep = { choice: "keep", target: 3 } as const;
 
-/** A deck of `have` Game Changers; ids starting `gc` are Game Changers. None permits 1 and up, one to three 3 and up, more 4. */
+/** A deck of `have` Game Changers; ids starting `gc` are Game Changers. None permits [1, 2], one to three [3], more [4, 5]. */
 const rules = (have: number) => (lines: readonly MoveLine[]) => {
   const n = lines.filter((l) => l.id.startsWith("gc")).reduce((sum, l) => sum + (l.side === "add" ? 1 : -1), have);
-  return n <= 0 ? [2] : n <= 3 ? [3] : [4, 5];
+  return n <= 0 ? [1, 2] : n <= 3 ? [3] : [4, 5];
 };
 const move = (have: number, picked: MoveLine[], open: MoveLine[], aim: Parameters<typeof setMove>[0]["aim"] = keep) =>
   setMove({ aim, picked, open, permitsWith: rules(have), after: rules(have)(picked) });
@@ -41,7 +41,7 @@ describe("setMove", () => {
     expect(move(1, [add("a1"), cut("gc-gamble")], [], { choice: "keep", target: 3, low: 2 })).toBeNull();
   });
   it("names no card where the arithmetic disagrees with the real read", () => {
-    expect(setMove({ aim: keep, picked: [add("a1"), cut("gc-gamble")], open: [add("gc-citadel")], permitsWith: rules(1), after: [1, 2] }))
+    expect(setMove({ aim: keep, picked: [add("a1"), cut("gc-gamble")], open: [add("gc-citadel")], permitsWith: rules(1), after: [2] }))
       .toEqual({ to: 2, causeId: null, holdIds: [] });
   });
 });
