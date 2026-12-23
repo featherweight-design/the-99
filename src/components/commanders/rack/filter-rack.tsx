@@ -91,7 +91,8 @@ export function FilterRack({
       feature's flag, so with it off the rack draws exactly what it drew before. */
   chooseLink?: boolean;
 }) {
-  // The chassis's breakpoint, and the only one there is. A 1024 hook used to sit
+  // The chassis's breakpoint, and the only one that picks the rack's FORM (the two further down only fit the wide row's
+  // contents to its width). A 1024 hook used to sit
   // beside it, which would have left these two lanes compact from 1000 to 1023
   // while `/decks` was already wide — a route-specific breakpoint, which is the
   // thing one frame exists to stop. It had no callers and is retired.
@@ -220,13 +221,13 @@ export function FilterRack({
         onChange({ ...defaultParams(lane), order: params.order })
       }
       resultLine={resultLine}
-      // At the result line's right end on the wide rack; under the count, on a line of its own, on
-      // the compact one (`after`). Keyed to the rack's own breakpoint, the only one there is.
+      // The wide rack's result line ends with Help me choose's link on Discover (on compact it sits under the count, in
+      // `after`), and with `Build from` on For you while the controls row has no room for it.
       resultTrailing={(wide && choose) || (!availabilityFits && availability) || undefined}
       // Compact's persistent row is `search · sort · Filters` (STATES §156), so
       // the trigger joins the trailing cluster rather than sitting in the
       // controls ahead of it. Wide keeps sort alone past the hairline, where
-      // the five filter controls are all inline.
+      // the filter controls are inline.
       // The sheet is aria-modal and carries its own region, so the chassis's
       // stays quiet while it is open rather than announcing the same count from
       // behind the modal.
