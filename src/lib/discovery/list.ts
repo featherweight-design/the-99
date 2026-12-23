@@ -21,6 +21,7 @@ import {
 } from "./novelty";
 import { perfRead } from "../perf/timing";
 import { recordSoftFailure } from "../cache/soft-failure";
+import { reportSurvived } from "../sentry/survived";
 
 export type DiscoveryItem = {
   slug: string;
@@ -447,7 +448,8 @@ export async function loadDiscoveryPool(
     availability = await loadAvailability(userId, {
       oracleIds: collection.map((c) => c.oracleId),
     });
-  } catch {
+  } catch (error) {
+    reportSurvived("discover.availability", error);
     // Fail soft, exactly as the owned scope does: the receipt clause is lost,
     // the ranking is not. `availOk` is what stops the loss being silent — an
     // empty map counts every owned card as uncommitted, which is a claim rather

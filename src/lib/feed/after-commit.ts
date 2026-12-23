@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { reportSurvived } from "../sentry/survived";
 
 /**
  * Runs `task` once the response is sent when there is a request to defer it to (`after()`), and now, awaited, when
@@ -10,6 +11,7 @@ export function afterCommit(label: string, task: () => Promise<unknown>): Promis
     try {
       await task();
     } catch (error) {
+      reportSurvived("feed.after-commit", error);
       console.error(`${label} failed after its write committed`, error);
     }
   };

@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { adminUserIds } from "./access";
 import { maskEmail, maskName, unlistedAccount } from "./mask";
+import { reportSurvived } from "../sentry/survived";
 
 /**
  * The accounts this environment's admin counts (READINESS audit finding 6). The app stores only
@@ -122,6 +123,7 @@ export async function listAccounts(
       .map((u) => masked({ ...u, email: u.primaryEmailAddress?.emailAddress ?? null }));
     return { accounts: orderAccounts(accounts, deps.ownerIds), clerk: "ok" };
   } catch (error) {
+    reportSurvived("admin.accounts-read", error);
     console.error("admin: accounts could not be read from Clerk; listing stored ids", error);
     const ids = [...new Set(await deps.storedUserIds())].filter((id) => id !== "system");
     return { accounts: orderAccounts(ids.map(unlistedAccount), deps.ownerIds), clerk: "down" };

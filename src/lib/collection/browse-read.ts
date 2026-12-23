@@ -24,6 +24,7 @@ import { perfRead } from "../perf/timing";
 import { timePhase, type Phases } from "./rebuild-timing";
 import type { Store } from "../stores/rows";
 import type { OwnBothPairs, OwnBothRow } from "../combos/near-miss";
+import { reportSurvived } from "../sentry/survived";
 
 /**
  * Server query — joins collection_items × cards for the user, optionally narrowed to one
@@ -77,7 +78,8 @@ export async function attachBracketFacts(
   read?: (ids: readonly string[]) => Promise<Map<string, CardBracketFlags>>,
 ): Promise<BrowseCard[]> {
   const loadBracketFlags = read ?? (await import("../bracket/flags-read")).loadBracketFlags;
-  const flags = await loadBracketFlags(cards.map((c) => c.oracleId)).catch(() => {
+  const flags = await loadBracketFlags(cards.map((c) => c.oracleId)).catch((error) => {
+    reportSurvived("collection.list-read", error);
     recordSoftFailure();
     return null;
   });
@@ -114,7 +116,8 @@ export async function attachComboPartners(
 ): Promise<BrowseCard[]> {
   if (cards.length === 0) return cards;
   const load = read ?? (await import("../combos/near-miss")).loadOwnBothPartners;
-  const partners = await load({ userId, oracleIds: cards.map((c) => c.oracleId) }).catch(() => {
+  const partners = await load({ userId, oracleIds: cards.map((c) => c.oracleId) }).catch((error) => {
+    reportSurvived("collection.list-read", error);
     recordSoftFailure();
     return null;
   });
@@ -154,7 +157,10 @@ export async function markComboPartners(
   if (rows.length === 0) return;
   const load = read ?? (await import("../combos/near-miss")).loadUnassembledPartners;
   // Runs after the cache, on a list already read, so a failure has nothing it could be stored in.
-  const partners = await load(userId, rows).catch(() => /* not a fallback: nothing is stored after this */ null);
+  const partners = await load(userId, rows).catch((error) => /* not a fallback: nothing is stored after this */ {
+    reportSurvived("collection.list-read", error);
+    return null;
+  });
   if (partners) mark(cards, partners, (hit) => ({ name: hit.partnerName }));
 }
 
@@ -162,7 +168,8 @@ export async function markComboPartners(
 async function loadPairs(userId: string): Promise<OwnBothPairs> {
   try {
     return await (await import("../combos/near-miss")).loadOwnBothPairs(userId);
-  } catch {
+  } catch (error) {
+    reportSurvived("collection.list-read", error);
     recordSoftFailure();
     return { rows: [], pairCount: 0 };
   }
@@ -172,7 +179,8 @@ async function loadTokens(userId: string, store: Store): Promise<BrowseListCard[
   // The import and the read both sit inside the guard: either failing leaves the cards and marks the list unstorable.
   try {
     return await (await import("../tokens/list-cards")).loadTokenListCards(userId, store);
-  } catch {
+  } catch (error) {
+    reportSurvived("collection.list-read", error);
     recordSoftFailure();
     return [];
   }

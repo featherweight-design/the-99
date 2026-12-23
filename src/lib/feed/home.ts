@@ -51,6 +51,7 @@ import { readerZone, rollTradeMatches, rollZone } from "./rollup";
 import { wizardsOutRoute } from "../push/wizards-out";
 import { parseCatalogKey } from "../push/catalog-rule";
 import { loadPostListTargets } from "../announcements/early-list-read";
+import { reportSurvived } from "../sentry/survived";
 
 type Executor = Pick<typeof db, "execute">;
 
@@ -740,12 +741,14 @@ export function homeFeedAfter(userId: string, env: NodeJS.ProcessEnv, now: Date)
     try {
       await markFeedSeen(userId, env, now);
     } catch (error) {
+      reportSurvived("feed.seen-write", error);
       // not a fallback: the cursor stays where it was, so the items read as unseen once more next visit.
       console.error("home: the feed's seen write failed", error instanceof Error ? error.message : "");
     }
     try {
       await noticeTradeMatches(userId, env);
     } catch (error) {
+      reportSurvived("feed.trade-match-notice", error);
       // not a fallback: the next visit notices again; the dedupe key makes that idempotent.
       console.error("home: the trade-match notice failed", error instanceof Error ? error.message : "");
     }

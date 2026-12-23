@@ -11,6 +11,7 @@ import { db } from "../../db";
 import { recordSoftFailure } from "../cache/soft-failure";
 import { userPrefs } from "../../db/schema";
 import { STORES, type Store } from "./rows";
+import { reportSurvived } from "../sentry/survived";
 
 export { STORES };
 
@@ -46,6 +47,7 @@ export function readerStoreForPage(userId: string): Promise<Store> {
  */
 export function readerStoreOrNull(userId: string): Promise<Store | null> {
   return readerStore(userId).catch((error: unknown) => {
+    reportSurvived("stores.reader-store", error);
     console.error("[store] reader store read failed; drawing Mana Pool", error);
     // Inside a cached load this keeps the fallback page out of the list cache. A page that reads the store before its
     // cache (Home, /decks) is outside that scope, so this does nothing there; its payload is then keyed on "manapool"

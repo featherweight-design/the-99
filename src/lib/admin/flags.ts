@@ -7,6 +7,7 @@ import { readSwitchSnapshot } from "../flags/snapshot";
 import { listAccounts } from "./accounts";
 import { switchPage, type GroupInfo, type OverrideDetail, type SwitchEvent, type SwitchPage } from "./flag-page-rule";
 import { switchRows, type SwitchRow } from "./flags-rule";
+import { reportSurvived } from "../sentry/survived";
 
 /** The history the switch page lists, newest first (admin plan 8b). */
 export const HISTORY_LIMIT = 100;
@@ -93,6 +94,7 @@ async function readSwitchState(name: SwitchName) {
       deletedGroups: new Map(row.deletedGroups.map((d) => [d.id, d.name])),
     };
   } catch (error) {
+    reportSurvived("admin.flags-read", error);
     console.error("admin: switch overrides could not be read; drawing each switch's fallback", error);
     return null;
   }

@@ -3,6 +3,7 @@ import { db } from "../../db";
 import { scoreWriterVersion } from "./writer-version";
 import { READY_COUNT } from "./ready-to-build";
 import { recordSoftFailure } from "../cache/soft-failure";
+import { reportSurvived } from "../sentry/survived";
 
 /**
  * How many of each Ready-to-build candidate's themes none of the reader's decks play, which Home's
@@ -91,6 +92,7 @@ export async function loadUnplayedCounts(
     const { rows } = await db.execute<{ oracleId: string; unplayed: number }>(unplayedCountsSql(userId, NOVELTY_CANDIDATES, env));
     return new Map(rows.map((r) => [r.oracleId, r.unplayed]));
   } catch (error) {
+    reportSurvived("home.novelty", error);
     recordSoftFailure();
     console.error("home novelty: unplayed counts failed; Home rotates without the lean", error);
     return null;

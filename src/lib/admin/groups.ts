@@ -24,6 +24,7 @@ import { endedCodeIds } from "./group-codes";
 import { accountNames } from "./names";
 import type { HistoryItem } from "./flag-page-rule";
 import { HISTORY_LIMIT } from "./flags";
+import { reportSurvived } from "../sentry/survived";
 
 /**
  * The Groups pages' reads (admin plan 9a). Read fresh, never through the 30-second memo, so a page
@@ -97,6 +98,7 @@ export async function loadGroupHeads(): Promise<GroupHead[]> {
     const { rows } = await db.execute<GroupHead>(sql`select id, name, description from flag_groups`);
     return rows.map((r) => ({ id: r.id, name: r.name, description: r.description }));
   } catch (error) {
+    reportSurvived("admin.groups-read", error);
     console.error("admin: the group names could not be read", error);
     return [];
   }

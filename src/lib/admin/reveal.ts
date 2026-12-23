@@ -6,6 +6,7 @@
 import { db } from "../../db";
 import { adminEvents } from "../../db/schema";
 import { readIdentity, type Identity } from "./accounts";
+import { reportSurvived } from "../sentry/survived";
 
 /** How long a reveal stands before the page re-masks it (D7). */
 export const REVEAL_MS = 5 * 60 * 1000;
@@ -34,6 +35,7 @@ export async function revealAccountIn(actorId: string, accountId: unknown, deps:
   try {
     identity = await deps.readIdentity(accountId);
   } catch (error) {
+    reportSurvived("admin.reveal", error);
     console.error("admin: a reveal could not read Clerk; nothing was shown or logged", error);
     return { ok: false, error: "failed" };
   }
@@ -42,6 +44,7 @@ export async function revealAccountIn(actorId: string, accountId: unknown, deps:
   try {
     at = await deps.logReveal(actorId, accountId);
   } catch (error) {
+    reportSurvived("admin.reveal", error);
     console.error("admin: a reveal could not be logged; nothing was shown", error);
     return { ok: false, error: "failed" };
   }
