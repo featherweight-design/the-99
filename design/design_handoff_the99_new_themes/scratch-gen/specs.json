@@ -1,0 +1,472 @@
+[
+ {
+  "id": "d-1300-edge",
+  "w": 1300,
+  "h": 860,
+  "theme": "edge",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "c-390-edge",
+  "w": 390,
+  "h": 844,
+  "theme": "edge",
+  "fix": {
+   "state": "rest",
+   "path": "/collection"
+  }
+ },
+ {
+  "id": "d-1300-theros",
+  "w": 1300,
+  "h": 860,
+  "theme": "theros",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "c-390-theros",
+  "w": 390,
+  "h": 844,
+  "theme": "theros",
+  "fix": {
+   "state": "rest",
+   "path": "/collection"
+  }
+ },
+ {
+  "id": "d-1300-avishkar",
+  "w": 1300,
+  "h": 860,
+  "theme": "avishkar",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "c-390-avishkar",
+  "w": 390,
+  "h": 844,
+  "theme": "avishkar",
+  "fix": {
+   "state": "rest",
+   "path": "/collection"
+  }
+ },
+ {
+  "id": "d-1300-bloomburrow",
+  "w": 1300,
+  "h": 860,
+  "theme": "bloomburrow",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "c-390-bloomburrow",
+  "w": 390,
+  "h": 844,
+  "theme": "bloomburrow",
+  "fix": {
+   "state": "rest",
+   "path": "/collection"
+  }
+ },
+ {
+  "id": "d-1300-tarkir",
+  "w": 1300,
+  "h": 860,
+  "theme": "tarkir",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "c-390-tarkir",
+  "w": 390,
+  "h": 844,
+  "theme": "tarkir",
+  "fix": {
+   "state": "rest",
+   "path": "/collection"
+  }
+ },
+ {
+  "id": "d-1300-lorwyn",
+  "w": 1300,
+  "h": 860,
+  "theme": "lorwyn",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "c-390-lorwyn",
+  "w": 390,
+  "h": 844,
+  "theme": "lorwyn",
+  "fix": {
+   "state": "rest",
+   "path": "/collection"
+  }
+ },
+ {
+  "id": "d-390-edge",
+  "w": 390,
+  "h": 844,
+  "theme": "edge",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "d-390-theros",
+  "w": 390,
+  "h": 844,
+  "theme": "theros",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "d-390-avishkar",
+  "w": 390,
+  "h": 844,
+  "theme": "avishkar",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "d-390-bloomburrow",
+  "w": 390,
+  "h": 844,
+  "theme": "bloomburrow",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "d-390-tarkir",
+  "w": 390,
+  "h": 844,
+  "theme": "tarkir",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "d-390-lorwyn",
+  "w": 390,
+  "h": 844,
+  "theme": "lorwyn",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "d-390-amonkhet",
+  "w": 390,
+  "h": 844,
+  "theme": "amonkhet",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "d-390-kamigawa",
+  "w": 390,
+  "h": 844,
+  "theme": "kamigawa",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "d-390-ixalan",
+  "w": 390,
+  "h": 844,
+  "theme": "ixalan",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "d-390-phyrexia",
+  "w": 390,
+  "h": 844,
+  "theme": "phyrexia",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "d-390-eldraine",
+  "w": 390,
+  "h": 844,
+  "theme": "eldraine",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "d-390-kaldheim",
+  "w": 390,
+  "h": 844,
+  "theme": "kaldheim",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "d-1300-nauctis",
+  "w": 1300,
+  "h": 860,
+  "theme": "nauctis",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "c-390-nauctis",
+  "w": 390,
+  "h": 844,
+  "theme": "nauctis",
+  "fix": {
+   "state": "rest",
+   "path": "/collection"
+  }
+ },
+ {
+  "id": "d-390-nauctis",
+  "w": 390,
+  "h": 844,
+  "theme": "nauctis",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "d-1300-titanbreach",
+  "w": 1300,
+  "h": 860,
+  "theme": "titanbreach",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "c-390-titanbreach",
+  "w": 390,
+  "h": 844,
+  "theme": "titanbreach",
+  "fix": {
+   "state": "rest",
+   "path": "/collection"
+  }
+ },
+ {
+  "id": "d-390-titanbreach",
+  "w": 390,
+  "h": 844,
+  "theme": "titanbreach",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "d-1300-zhalfir",
+  "w": 1300,
+  "h": 860,
+  "theme": "zhalfir",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "c-390-zhalfir",
+  "w": 390,
+  "h": 844,
+  "theme": "zhalfir",
+  "fix": {
+   "state": "rest",
+   "path": "/collection"
+  }
+ },
+ {
+  "id": "d-390-zhalfir",
+  "w": 390,
+  "h": 844,
+  "theme": "zhalfir",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "menu-1300",
+  "w": 1300,
+  "h": 860,
+  "theme": "amonkhet",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  },
+  "js": "[...document.querySelectorAll('[data-account-trigger]')].find(b=>b.offsetParent!==null).click();setTimeout(()=>document.activeElement.blur(),200)"
+ },
+ {
+  "id": "sheet-1300",
+  "w": 1300,
+  "h": 860,
+  "theme": "avishkar",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  },
+  "js": "[...document.querySelectorAll('[data-account-trigger]')].find(b=>b.offsetParent!==null).click();setTimeout(()=>document.querySelector('[data-theme-row]').click(),150)"
+ },
+ {
+  "id": "tour-1300",
+  "w": 1300,
+  "h": 860,
+  "theme": "amonkhet",
+  "fix": {
+   "kind": "tour",
+   "path": "/decks"
+  },
+  "js": "0",
+  "click": [
+   "[role=dialog] button:has-text('Next')",
+   "[role=dialog] button:has-text('Next')",
+   "[role=dialog] button:has-text('Next')",
+   "[role=dialog] button:has-text('Next')"
+  ],
+  "clipSel": "[role=dialog]"
+ },
+ {
+  "id": "menu-390",
+  "w": 390,
+  "h": 844,
+  "theme": "amonkhet",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  },
+  "js": "[...document.querySelectorAll('[data-account-trigger]')].find(b=>b.offsetParent!==null).click();setTimeout(()=>document.activeElement.blur(),200)"
+ },
+ {
+  "id": "sheet-390",
+  "w": 390,
+  "h": 844,
+  "theme": "theros",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  },
+  "js": "[...document.querySelectorAll('[data-account-trigger]')].find(b=>b.offsetParent!==null).click();setTimeout(()=>document.querySelector('[data-theme-row]').click(),150)"
+ },
+ {
+  "id": "tour-390",
+  "w": 390,
+  "h": 844,
+  "theme": "amonkhet",
+  "fix": {
+   "kind": "tour",
+   "path": "/decks"
+  },
+  "js": "0",
+  "click": [
+   "[role=dialog] button:has-text('Next')",
+   "[role=dialog] button:has-text('Next')",
+   "[role=dialog] button:has-text('Next')",
+   "[role=dialog] button:has-text('Next')"
+  ],
+  "clipSel": "[role=dialog]"
+ },
+ {
+  "id": "v-d-1300-kamigawa",
+  "w": 1300,
+  "h": 860,
+  "theme": "kamigawa",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "v-c-390-kamigawa",
+  "w": 390,
+  "h": 844,
+  "theme": "kamigawa",
+  "fix": {
+   "state": "rest",
+   "path": "/collection"
+  }
+ },
+ {
+  "id": "v-d-390-kamigawa",
+  "w": 390,
+  "h": 844,
+  "theme": "kamigawa",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "v-d-1300-titanbreach",
+  "w": 1300,
+  "h": 860,
+  "theme": "titanbreach",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ },
+ {
+  "id": "v-c-390-titanbreach",
+  "w": 390,
+  "h": 844,
+  "theme": "titanbreach",
+  "fix": {
+   "state": "rest",
+   "path": "/collection"
+  }
+ },
+ {
+  "id": "v-d-390-titanbreach",
+  "w": 390,
+  "h": 844,
+  "theme": "titanbreach",
+  "fix": {
+   "kind": "decks",
+   "path": "/decks"
+  }
+ }
+]
