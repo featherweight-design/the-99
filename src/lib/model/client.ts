@@ -147,8 +147,8 @@ function failed<T>(errorClass: ModelErrorClass, usage: ModelUsage | undefined, s
 }
 
 /**
- * Tells Sentry that a call ended in failure. A failure here is an outcome, never a throw, and every caller turns it into a
- * refunded run, so a refused key or a schema the model stopped meeting would otherwise show nowhere. The class alone travels.
+ * Tells Sentry that a call ended in failure. A failure here is an outcome, never a throw, and a caller refunds the
+ * run or goes on without the answer, so a refused key or a schema the model stopped meeting would otherwise show nowhere. The class alone travels.
  */
 function reported<T extends { ok: true } | { ok: false; errorClass: ModelErrorClass }>(outcome: T): T {
   if (!outcome.ok) reportSurvived(`model.${outcome.errorClass}`, null);

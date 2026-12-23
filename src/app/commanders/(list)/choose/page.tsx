@@ -368,6 +368,7 @@ async function Results({
   } catch (error) {
     // Next's own control flow (a bailout, a redirect) passes through untouched.
     unstable_rethrow(error);
+    reportSurvived("choose.search", error);
     console.error("help me choose: search failed", error);
     return <SearchFailed changeHref={changeHref} />;
   }

@@ -161,7 +161,7 @@ describe("loadDeckSuggestions and the New in pass", () => {
 
   it("hands the shell the newest set in its window, soft-failing, for Suggested changes' New in chip (G2)", () => {
     const page = readFileSync(join(process.cwd(), "src/app/decks/[id]/page.tsx"), "utf8");
-    expect(page).toMatch(/const recentSetRead = early\(restTurn\.then\(\(\) => perf\.timed\("recentSet", \(\) => loadRecentSet\([\s\S]*?\)\)\)\.catch\(\(\) => \{\s+recordSoftFailure\(\);\s+return null;/);
+    expect(page).toMatch(/const recentSetRead = early\(restTurn\.then\(\(\) => perf\.timed\("recentSet", \(\) => loadRecentSet\([\s\S]*?\)\)\)\.catch\(\(error\) => \{\s+reportSurvived\("deck\.recent-set", error\);\s+recordSoftFailure\(\);\s+return null;/);
     expect(page).toContain("recentSet: recentSet ? { name: recentSet.name, lastDay: recentSet.lastDay } : null,");
   });
 });

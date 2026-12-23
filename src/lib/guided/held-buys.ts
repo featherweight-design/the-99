@@ -12,6 +12,7 @@ import { deckCards, decks } from "../../db/schema";
 import { hardDecks } from "../decks/availability";
 import { loadAvailability } from "../decks/availability-query";
 import { isHeldCopy } from "../decks/held-copy";
+import { reportSurvived } from "../sentry/survived";
 
 export type HeldBuys = { count: number; decks: string[] };
 
@@ -35,7 +36,8 @@ export async function heldBuysOfDeck(userId: string, deckId: string): Promise<He
       .innerJoin(decks, eq(decks.id, deckCards.deckId))
       .where(and(eq(deckCards.deckId, deckId), eq(decks.userId, userId)));
     return heldAmong(userId, deckId, rows.map((r) => r.oracleId), true);
-  } catch {
+  } catch (error) {
+    reportSurvived("guided.held-buys", error);
     return null;
   }
 }
@@ -59,7 +61,8 @@ async function heldAmong(userId: string, deckId: string, buys: readonly string[]
       for (const d of named) decks.set(d.id, d.name);
     }
     return count > 0 ? { count, decks: [...decks.values()] } : null;
-  } catch {
+  } catch (error) {
+    reportSurvived("guided.held-buys", error);
     return null;
   }
 }

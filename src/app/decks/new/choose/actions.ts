@@ -92,7 +92,10 @@ export async function submitChoose(query: string, from: "form" | "results" = "fo
 export async function hideChooseIntro(): Promise<{ ok: boolean }> {
   const userId = await requireUserId();
   // A failed write folds the panel all the same; it draws open again on the next visit.
-  return { ok: await markChooseIntroSeen(userId).then(() => true, () => false) };
+  return { ok: await markChooseIntroSeen(userId).then(() => true).catch((error) => {
+    reportSurvived("choose.intro-mark", error);
+    return false;
+  }) };
 }
 
 /** Whether every theme and set is one the form's pickers offer now. */

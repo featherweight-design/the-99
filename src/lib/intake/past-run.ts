@@ -5,6 +5,7 @@ import { cards, decks } from "../../db/schema";
 import { chainArt } from "../cards/chain-art";
 import type { Store } from "../stores/rows";
 import type { ReadPicks } from "./the-read";
+import { reportSurvived } from "../sentry/survived";
 
 /**
  * A pick of a past run the search no longer lists (History): what it is, and whether the player has
@@ -78,7 +79,8 @@ export async function completePastDeckNames(
   try {
     for (const [id, name] of await loadDeckCommanderNames(userId, missing)) deckNames[id] = label(name);
     return true;
-  } catch {
+  } catch (error) {
+    reportSurvived("choose.past-decks", error);
     return false;
   }
 }

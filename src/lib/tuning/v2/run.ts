@@ -167,6 +167,9 @@ export function ownedOffIndexRoom(firstTier: number): number {
   return Math.max(0, Math.min(OWNED_OFF_INDEX_MAX, OWNED_SHORTLIST_MAX - firstTier));
 }
 
+/** The run ended under the work (its deck was deleted, or it was settled): the work stops, and nothing broke. */
+class RunSettled extends Error {}
+
 async function workV2(args: {
   run: RunHandle; inputs: Inputs; wire: V2Wire; request: string; startReport: ReturnType<typeof v2StartReport>;
   env: NodeJS.ProcessEnv; revalidate: () => void; zone?: string | null;
@@ -323,7 +326,7 @@ async function workV2(args: {
           : [line];
         // False: the run is no longer pending (the deck was deleted, or the run was settled). Fail it here, so the engine
         // makes no further paid call for a run that cannot keep its lines (Copilot round 2).
-        if (!(await insertV2Line(run.runId, chipped))) throw new Error(`v2 run ${run.runId} is no longer pending`);
+        if (!(await insertV2Line(run.runId, chipped))) throw new RunSettled(`v2 run ${run.runId} is no longer pending`);
       },
       onListIn: (side) => markV2Progress(run.runId, "in", side, true),
       onCutAsk: (ask) => markV2CutAsk(run.runId, ask),
@@ -332,7 +335,7 @@ async function workV2(args: {
     const { outcome, validationReport, settleAs } = v2Outcome(report, args.startReport, limits.capCents);
     if (await persistV2(run, outcome, validationReport, settleAs, billed)) args.revalidate();
   } catch (err) {
-    reportSurvived("tuning.v2.run", err);
+    if (!(err instanceof RunSettled)) reportSurvived("tuning.v2.run", err);
     // Nobody is waiting on this request: logged, and the run settled with its saved lines and its credit back.
     console.error(`[tuning] v2 run ${run.runId} threw after its reservation`, err);
     if (await failV2Run(run, billed).catch((error) => {

@@ -10,6 +10,7 @@ import type { ChooseParams } from "./params";
 import { isCandidate, loadIntakeCatalog } from "./search";
 import type { Store } from "../stores/rows";
 import { trialFill, type TrialFigures } from "./trial";
+import { reportSurvived } from "../sentry/survived";
 
 /** Fills run this many at a time: each is a whole `buildFillPlan`, and a slice of twelve at once
  *  would hold that many database connections for its length. */
@@ -54,7 +55,10 @@ export async function trialFigureRows(
     sets: handOffSets(
       p.sets,
       p.words,
-      p.words.trim() === "" ? null : await loadIntakeCatalog().then((c) => c.index).catch(() => null),
+      p.words.trim() === "" ? null : await loadIntakeCatalog().then((c) => c.index).catch((error) => {
+        reportSurvived("choose.words-index", error);
+        return null;
+      }),
     ),
   };
   const out: Record<string, TrialFigures | null> = {};
@@ -70,7 +74,10 @@ export async function trialFigureRows(
           answers,
           env,
           p.pool === "own",
-        ).catch(() => null)
+        ).catch((error) => {
+          reportSurvived("choose.trial-fill", error);
+          return null;
+        })
         : null;
     }
   };

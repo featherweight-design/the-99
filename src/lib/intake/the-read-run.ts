@@ -260,7 +260,9 @@ async function finishTheRead(
   } catch (err) {
     reportSurvived("choose.read-run", err);
     console.error(`[the-read] ${readId} failed after its reservation`, err);
-    await settleTheRead(handle, { kind: "failed", errorClass: "interrupted" }, billed).catch(() => undefined);
+    await settleTheRead(handle, { kind: "failed", errorClass: "interrupted" }, billed).catch((error) => {
+      reportSurvived("choose.read-settle", error);
+    });
     return { kind: "failed", errorClass: "interrupted" };
   }
 

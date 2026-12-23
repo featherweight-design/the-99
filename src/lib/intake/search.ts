@@ -20,6 +20,7 @@ import { buysCard, buysCopy } from "./buys-card";
 import { buildPhraseIndex, type PhraseIndex } from "./match";
 import { rankCandidates, type Answers, type Candidate, type CardFacts, type SearchResult, type Tribes } from "./rank";
 import { themeVocabulary, tribesFor, type VocabularyTheme } from "./vocabulary";
+import { reportSurvived } from "../sentry/survived";
 
 /**
  * Help me choose's reads: every fact `rankCandidates` rules on, gathered here and nowhere else.
@@ -105,7 +106,10 @@ export async function loadPhraseIndex(themes: readonly VocabularyTheme[]): Promi
       select c.oracle_id, c.name, c.type_line from cards c where c.commander_legal
     `).then((r) => r.rows as { oracle_id: string; name: string; type_line: string }[]),
     // The sets are one answer among many: a failed read matches no set rather than every submit.
-    loadCommanderPrintings().catch(() => ({ sets: [] })),
+    loadCommanderPrintings().catch((error) => {
+      reportSurvived("choose.sets", error);
+      return { sets: [] };
+    }),
   ]);
   return buildPhraseIndex(themes, cards
     .filter((c) => !isBasicLand(c.type_line))

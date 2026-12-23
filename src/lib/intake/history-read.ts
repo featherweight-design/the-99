@@ -12,6 +12,7 @@ import { loadIntakeThemes } from "./search";
 import { parseChooseParams } from "./params";
 import type { Labels } from "./present";
 import { loadTheRead, reapAbandonedReads, type TheReadState } from "./run-store";
+import { reportSurvived } from "../sentry/survived";
 
 /**
  * The player's own Help me choose runs, for History. SERVER-ONLY. Stored reads: no model call, no
@@ -87,8 +88,14 @@ async function freeRunLabels(page: readonly { ask: string | null }[]): Promise<L
   const asks = page.flatMap((r) => (r.ask !== null ? [parseChooseParams(new URLSearchParams(r.ask))] : []))
     .filter((p) => !p.words.trim());
   const [themes, sets] = await Promise.all([
-    asks.some((p) => p.themes.length > 0) ? loadIntakeThemes().catch(() => []) : [],
-    asks.some((p) => p.sets.length > 0) ? loadCommanderPrintings().then((x) => x.sets).catch(() => []) : [],
+    asks.some((p) => p.themes.length > 0) ? loadIntakeThemes().catch((error) => {
+      reportSurvived("choose.themes", error);
+      return [];
+    }) : [],
+    asks.some((p) => p.sets.length > 0) ? loadCommanderPrintings().then((x) => x.sets).catch((error) => {
+      reportSurvived("choose.sets", error);
+      return [];
+    }) : [],
   ]);
   const theme = new Map(themes.map((t) => [t.slug, t.label]));
   const set = new Map(sets.map((s) => [s.code, s.name]));
@@ -109,7 +116,10 @@ async function withArt(rows: ChooseHistoryRow[]): Promise<ChooseHistoryRow[]> {
   const ids = [...new Set(rows.flatMap((r) => r.thumbs))];
   if (ids.length === 0) return rows;
   const art = await db.select({ id: cards.oracleId, crop: cards.artCropUri, image: cards.imageUri }).from(cards)
-    .where(inArray(cards.oracleId, ids)).catch(() => []);
+    .where(inArray(cards.oracleId, ids)).catch((error) => {
+      reportSurvived("choose.history-art", error);
+      return [];
+    });
   const byId = new Map(art.map((a) => [a.id, a.crop ?? a.image ?? null]));
   return rows.map((r) => ({ ...r, thumbArt: r.thumbs.map((id) => byId.get(id) ?? null) }));
 }

@@ -35,6 +35,7 @@ import { readerStoreForPage } from "../../stores/preference";
 import { cheapestNow, loadPrices } from "../../decks/price-query";
 import type { Store } from "../../stores/rows";
 import { provenanceForm, type ProvenanceForm } from "../../cards/price-fact";
+import { reportSurvived } from "../../sentry/survived";
 
 /**
  * Upgrade this precon's read and press (research 2026-11-10). SERVER-ONLY. The actions (`actions.ts`) re-apply the switch and
@@ -126,7 +127,10 @@ export const LIVE_DEPS: Deps = {
   bracketOf,
   bracketsOf,
   facts: readCardFacts,
-  labels: (cards) => loadJobRows(cards).catch(() => null),
+  labels: (cards) => loadJobRows(cards).catch((error) => {
+    reportSurvived("upgrade.labels", error);
+    return null;
+  }),
   mixes: loadMixesForCommanders,
   decks: readRunDecks,
   prices: async (oracleIds, store) => {
@@ -171,7 +175,8 @@ async function profileWith(load: BracketList, edits: readonly ListEdit[]) {
     };
     const after = edits.reduce((cards, e) => swapped(cards, e), head.cards);
     return await loadDeckProfileFromHead({ ...head, cards: after }, {} as NodeJS.ProcessEnv);
-  } catch {
+  } catch (error) {
+    reportSurvived("upgrade.bracket-profile", error);
     return null;
   }
 }
@@ -241,7 +246,8 @@ export async function lineBracketsOrNone(
   try {
     const timedOut = new Promise<null>((resolve) => { timer = setTimeout(() => { stop.abort(); resolve(null); }, ms); });
     lines = await Promise.race([read(list, pairs, stop.signal), timedOut]);
-  } catch {
+  } catch (error) {
+    reportSurvived("upgrade.brackets", error);
     lines = null;
   } finally {
     clearTimeout(timer);
@@ -322,7 +328,8 @@ export async function partnersOrBare(
     const timedOut = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), ms); });
     const got = await Promise.race([read(list, pairs), timedOut]);
     if (got) return got;
-  } catch {
+  } catch (error) {
+    reportSurvived("upgrade.partners", error);
     // Fall through to the bare pairs.
   } finally {
     clearTimeout(timer);

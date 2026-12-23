@@ -191,7 +191,10 @@ export async function readCommanderReadAction(commanderOracleId: string, partner
 /** A failed side read draws How it works open, without art, rather than failing the commander read. */
 async function introFacts(userId: string, commanderOracleId: string): Promise<GuidedIntroFacts> {
   const [seen, art] = await Promise.all([
-    readGuidedIntroSeen(userId).then((at) => at !== null, () => false),
+    readGuidedIntroSeen(userId).then((at) => at !== null).catch((error) => {
+      reportSurvived("guided.intro-seen", error);
+      return false;
+    }),
     loadCommanderArt(userId, commanderOracleId).catch((error) => {
       reportSurvived("guided.commander-art", error);
       return null;
@@ -216,5 +219,8 @@ export async function markGuidedSeenAction(runId: string): Promise<void> {
 /** Guided v2 How it works' Hide (H4): folds it from the next open on. The panel folds on the press either way; `ok` is false only when the write throws (a mark already there is ok). */
 export async function hideGuidedIntroAction(): Promise<{ ok: boolean }> {
   const userId = await requireUserId();
-  return { ok: await markGuidedIntroSeen(userId).then(() => true, () => false) };
+  return { ok: await markGuidedIntroSeen(userId).then(() => true).catch((error) => {
+    reportSurvived("guided.intro-mark", error);
+    return false;
+  }) };
 }

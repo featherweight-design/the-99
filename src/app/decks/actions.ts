@@ -1040,7 +1040,8 @@ export async function commitTopOff(deckId: string, oracleIds: string[]): Promise
   try {
     committed = await runTopOff(deckId, oracleIds);
   } catch (err) {
-    reportSurvived("top-off.commit", err);
+    // `runTopOff` refuses with a plain Error (slots filled elsewhere, a card that may not go in): only another kind is a fault.
+    if (!(err instanceof Error) || err.constructor !== Error) reportSurvived("top-off.commit", err);
     console.error("commitTopOff failed", err);
     return { ok: false, message: synergyCopy.lastSlots.topUpFailed };
   }
@@ -1473,9 +1474,9 @@ export async function logGame(
       await insertOpponentsIn(tx, game.id, seated, friends);
     });
   } catch (err) {
-    reportSurvived("game.log", err);
     // A seat that no longer resolves (not a friend now, or not their deck) is a refusal, not a failure.
     if (err instanceof SeatRefused) return err.twice ? { ok: false as const, message: ruleZeroCopy.log.seatedTwice } : refuse;
+    reportSurvived("game.log", err);
     // The player sees one generic refusal by design, so the underlying failure
     // has nowhere else to surface.
     console.error("logGame failed", err);

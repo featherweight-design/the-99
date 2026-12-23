@@ -214,7 +214,10 @@ export async function beginGuided(userId: string, deckId: string, picks: GuidedP
       if (written) revalidateClaims(deckId, userId);
     } catch (err) {
       reportSurvived("guided.v1-run", err);
-      await finishGuided(handle, { status: "failed", errorClass: "upstream_busy" }, bill(), new Date()).catch(() => false);
+      await finishGuided(handle, { status: "failed", errorClass: "upstream_busy" }, bill(), new Date()).catch((error) => {
+        reportSurvived("guided.v1-settle", error);
+        return false;
+      });
       console.warn("guided run failed", err);
     }
   };
@@ -268,7 +271,10 @@ export const beginV2: GuidedV2Start = async (userId, deckId, picks, words, env, 
     ok: true, handle: begun.handle,
     run: async () => {
       const report = await begun.run();
-      if (report.poolSize > 0) await markGuidedIntroSeen(userId).catch(() => false);
+      if (report.poolSize > 0) await markGuidedIntroSeen(userId).catch((error) => {
+        reportSurvived("guided.intro-mark", error);
+        return false;
+      });
     },
   };
 };

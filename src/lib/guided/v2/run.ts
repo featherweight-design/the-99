@@ -592,7 +592,11 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       // At bracket 4 a combo may stay, and Ready says when the deck holds one: one more read, a help like the rest.
       let combos = false;
       if (picks.bracket >= 4) {
-        try { combos = (await combosOf(draft.map((d) => d.oracleId), deck.commanderIds)).length > 0; } catch { combos = false; }
+        try {
+          combos = (await combosOf(draft.map((d) => d.oracleId), deck.commanderIds)).length > 0;
+        } catch (err) {
+          reportSurvived("guided.combo-said", err);
+        }
       }
       // The finished deck is read once more, the mana base's lands and the free top-up included, so the stored reach is the deck's.
       if (reach && manaBuilt) {
