@@ -41,6 +41,7 @@ import {
   PRECONS_ANNOUNCED_COOKIE,
   PRECONS_VIEW_COOKIE,
 } from "../../../../components/ui/view-cookie";
+import { reportSurvived } from "../../../../lib/sentry/survived";
 
 export const metadata: Metadata = { title: preconsCopy.list.title };
 
@@ -76,6 +77,7 @@ export default async function PreconsPage({
         env,
       );
     } catch (error) {
+      reportSurvived("precons.pick", error);
       // not a fallback: a load that throws is never stored, and this renders L4, not a list.
       console.error("precons: the pick could not be read", error);
     }
@@ -122,6 +124,7 @@ export default async function PreconsPage({
         try {
           upcoming = await loadUpcomingPayload(userId, now, keyEnv);
         } catch (error) {
+          reportSurvived("precons.upcoming", error);
           // T9: a failed upcoming read draws the list as shipped, and is served and never stored.
           recordSoftFailure();
           console.error("precons: the upcoming sets could not be read", error);
@@ -134,6 +137,7 @@ export default async function PreconsPage({
       env,
     );
   } catch (error) {
+    reportSurvived("precons.list", error);
     // not a fallback: a load that throws is never stored, and this renders L4, not a list.
     console.error("precons: the list could not be read", error);
   }
@@ -169,6 +173,7 @@ export default async function PreconsPage({
         try {
           await markUpcomingSeen(userId, keys);
         } catch (error) {
+          reportSurvived("precons.seen-write", error);
           // not a fallback: a lost write leaves the banner up until the next visit or its ✕, and nothing is drawn from it.
           console.error("precons: the seen write failed", error);
         }

@@ -24,6 +24,7 @@ import { lockCardClaims } from "../../lib/decks/assign";
 import { removeOneCopy } from "../../lib/decks/remove-card";
 import { requireDeck } from "../../lib/decks/read";
 import { revalidateClaims } from "../../lib/decks/revalidate-claims";
+import { reportSurvived } from "../../lib/sentry/survived";
 
 /**
  * The door's card, read live. `loadContestedCard` stamps `arrived: 0` (a placeholder for a receipt's frozen fact), which
@@ -41,7 +42,10 @@ export async function openMoveCopy(oracleId: string): Promise<MoveCopyView | nul
   const userId = await requireUserId();
   if (typeof oracleId !== "string" || !isUuid(oracleId)) return null;
   const [card, other] = await Promise.all([
-    loadDoorCard(oracleId, userId).catch(() => null),
+    loadDoorCard(oracleId, userId).catch((error) => {
+      reportSurvived("move-copy.card", error);
+      return null;
+    }),
     loadOtherDecks(userId, oracleId),
   ]);
   return { card, other };
@@ -72,15 +76,24 @@ export async function pickOtherDeck(oracleId: string, deckId: string): Promise<P
     if (cause) {
       if (added) await removeOneCopy(deckId, oracleId);
       revalidateClaims(deckId, userId);
-      return { ok: false, cause, card: await loadDoorCard(oracleId, userId).catch(() => null) };
+      return { ok: false, cause, card: await loadDoorCard(oracleId, userId).catch((error) => {
+        reportSurvived("move-copy.card", error);
+        return null;
+      }) };
     }
-  } catch {
+  } catch (error) {
+    reportSurvived("move-copy.pick", error);
     // A write that threw after the draft add leaves the deck as it was, as a refusal does.
-    if (added) await removeOneCopy(deckId, oracleId).catch(() => undefined);
+    if (added) await removeOneCopy(deckId, oracleId).catch((error) => {
+      reportSurvived("move-copy.rollback", error);
+    });
     return { ok: false, cause: "failed", card: null };
   }
   revalidateClaims(deckId, userId);
-  return { ok: true, added, card: await loadDoorCard(oracleId, userId).catch(() => null) };
+  return { ok: true, added, card: await loadDoorCard(oracleId, userId).catch((error) => {
+    reportSurvived("move-copy.card", error);
+    return null;
+  }) };
 }
 
 /**
@@ -109,7 +122,8 @@ export async function dropOtherDeckPick(oracleId: string, deckId: string, remove
     }
     revalidateClaims(deckId, userId);
     return { ok: true };
-  } catch {
+  } catch (error) {
+    reportSurvived("move-copy.drop", error);
     return { ok: false };
   }
 }

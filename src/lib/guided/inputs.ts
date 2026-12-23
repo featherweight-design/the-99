@@ -17,6 +17,7 @@ import { readGameChangers, readPool, readThemeCards } from "../precons/upgrade/l
 import { creatureTheme, detectStrategies, knownBlurb, type Strategy } from "../precons/upgrade/detect";
 import type { PoolMode } from "./constants";
 import { isOfTypes } from "./note-themes";
+import { reportSurvived } from "../sentry/survived";
 
 /**
  * Guided build's reads (model-free). SERVER-ONLY. The deck is the player's own, read live: the free fill the build just placed, with
@@ -142,6 +143,7 @@ export async function loadGuidedPool(userId: string, deckId: string, deck: Guide
   // Budget only price by it, so a failed read prices every card as a buy, as before the held-copy rule.
   const read = loadAvailability(userId, { oracleIds: rows.map((r) => r.oracleId), excludeDeckId: deckId });
   const seen = mode === "owned" ? await read : await read.catch((err) => {
+    reportSurvived("guided.pool-claims", err);
     console.warn("loadGuidedPool: no claims — every pool card is priced as a buy", err);
     return null;
   });

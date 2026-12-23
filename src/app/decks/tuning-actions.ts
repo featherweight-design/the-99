@@ -51,6 +51,7 @@ import { markTuningIntroSeen } from "../../lib/tuning/intro-seen";
 import { captureServerError } from "../../lib/sentry/capture";
 import { loadFocusCandidates, planFocusCandidates } from "../../lib/strategy/candidates";
 import { focusPack, loadAddCards, loadRunStrategy, strategyChips } from "../../lib/strategy/run";
+import { reportSurvived } from "../../lib/sentry/survived";
 
 /**
  * Deck tuning's server actions. Every one is a PUBLIC ENDPOINT, as `logGame` says of itself, so
@@ -388,9 +389,12 @@ export async function runTuning(
       if (await persistRun(run, flagged, droppedCount, billed, report, refunded ? "refunded" : "spent")) revalidateDeck(deckId);
       return undefined;
     } catch (err) {
+      reportSurvived("tuning.run", err);
       // Nobody is waiting on this request, so a throw is logged, not rethrown; the run is failed and refunded.
       console.error(`[tuning] run ${run.runId} threw after its reservation`, err);
-      await fail("upstream_busy").catch(() => undefined);
+      await fail("upstream_busy").catch((error) => {
+        reportSurvived("tuning.settle", error);
+      });
       return undefined;
     }
   };

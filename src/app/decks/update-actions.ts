@@ -22,6 +22,7 @@ import {
   deckImportTooLargeMessage,
   type DeckImportSource,
 } from "../../lib/upload-limits";
+import { reportSurvived } from "../../lib/sentry/survived";
 
 const INSERT_BATCH = 500;
 
@@ -304,7 +305,10 @@ async function withFacts(
   const availability =
     ownedIds.length > 0
       ? await loadAvailability(userId, { excludeDeckId: deckId, oracleIds: ownedIds }).catch(
-          () => null,
+          (error) => {
+            reportSurvived("deck.update-availability", error);
+            return null;
+          },
         )
       : null;
 

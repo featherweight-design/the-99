@@ -5,6 +5,7 @@ import { GAME_ENDING_FEATURES } from "../spellbook/produces-kinds.generated";
 import { DRAW_THE_GAME, isInfiniteOrGameEnding, isMandatoryLoop } from "../spellbook/combo-features";
 import type { DeckProfile } from "../profile/types";
 import { fitsIdentity, MAX_COMBO_FACTS, MAX_NEAR_COMBO_FACTS, type ComboFact, type ComboPieceState, type NearComboFact } from "./facts-extra";
+import { reportSurvived } from "../sentry/survived";
 
 /** Largest variant the facts consider. Spellbook stores 6 to 10 pieces for only 37 variants in all; seven or more are left out. */
 export const MAX_COMBO_PIECES = 6;
@@ -224,6 +225,7 @@ export async function loadComboFacts(
     const rows = (await db.execute(anySizeComboQuery(present, profile.commanderOracleIds))).rows as ComboPieceRow[];
     return shapeComboFacts(rows, profile.colours.identity, profile.commanderOracleIds);
   } catch (error) {
+    reportSurvived("synopsis.combo-facts", error);
     console.error("combo facts read failed", error);
     return null;
   }

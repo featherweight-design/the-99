@@ -30,6 +30,7 @@ import {
   deckImportTooLargeMessage,
   type DeckImportSource,
 } from "../../lib/upload-limits";
+import { reportSurvived } from "../../lib/sentry/survived";
 
 export type ImportDeckInput = {
   /** The decklist exactly as the player gave it — pasted text or file text. */
@@ -373,7 +374,8 @@ export async function importDeck(input: ImportDeckInput): Promise<ImportDeckResu
     let owned: Awaited<ReturnType<typeof importDeckOwned>>;
     try {
       owned = await importDeckOwned(userId, deck, items, input.actionId as string);
-    } catch {
+    } catch (error) {
+      reportSurvived("deck.import-owned", error);
       // A write that throws has rolled back with its transaction, so it is the same refusal as one
       // that returns: the deck and the cards are both absent.
       owned = { ok: false };

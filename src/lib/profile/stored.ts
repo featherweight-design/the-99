@@ -16,6 +16,7 @@ import type { RoleBasis } from "./build";
 import type { Bracket } from "../bracket/types";
 import { isReachablePermits } from "../bracket/verdict-head";
 import type { DeckProfile } from "./types";
+import { reportSurvived } from "../sentry/survived";
 
 // THE ANALYSIS LIFECYCLE (Hugh's rulings, 2026-09-23), in the terms this module stores it:
 //
@@ -301,6 +302,7 @@ export async function rebuildStale(
     // Superseded: the row moved past the version this read saw, so the read cannot land here again.
     if (written.length === 0) return readStoredReading(deckId, userId, deps);
   } catch (error) {
+    reportSurvived("profile.rebuild", error);
     console.warn("stale deck profile not rebuilt in the store; shown from this read", error);
   }
   return {
@@ -513,6 +515,7 @@ export async function computeAndStoreProfile(
     try {
       cleared = await clearDirty(deckId, list, editedAt, versionId, stillNewest);
     } catch (error) {
+      reportSurvived("profile.clear-dirty", error);
       console.warn("deck profile's dirty flag not cleared", error);
     }
     // THE ANSWER IS WHAT WAS WRITTEN. A clear that matched nothing (an edit since the read, or a
@@ -648,6 +651,7 @@ export async function computeAndStoreProfile(
       writtenDirty = false;
     }
   } catch (error) {
+    reportSurvived("profile.store", error);
     console.warn("deck profile not stored; the next tab open will offer the press again", error);
   }
   // A first reading that stored nothing is no reading: the row the owner's press wrote is the one that stands.
@@ -722,6 +726,7 @@ export async function pinAnalysisToVersion(
   try {
     await computeAndStoreProfile(deckId, userId, deps, { pinTo });
   } catch (error) {
+    reportSurvived("profile.pin", error);
     console.warn("the committed version's analysis was not pinned", error);
   }
 }

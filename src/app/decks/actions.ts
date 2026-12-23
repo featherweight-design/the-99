@@ -86,6 +86,7 @@ import { deckRefusalCopy } from "../../lib/copy/deck-versioning";
 import { addCardToDeckFor, deckValidationContext, revalidateAdd } from "../../lib/decks/add-card";
 import { readDeckOriginAndStart } from "../../lib/precons/start-version";
 import { flushLogsAfterResponse, logEvent } from "../../lib/sentry/log-event";
+import { reportSurvived } from "../../lib/sentry/survived";
 
 export type TopOffResult =
   | { ok: true; passId: string | null; added: number; total: number; boughtDelta: number }
@@ -348,6 +349,7 @@ export async function createDeck(
     });
     filledRow = true;
   } catch (err) {
+    reportSurvived("deck.fill-plan", err);
     // State 15: the deck is here, the cards aren't. The player keeps the deck
     // and the banner offers the fill again — losing the deck too would cost
     // them the one thing they actually asked for.
@@ -377,6 +379,7 @@ export async function createDeck(
       guidedStart = begun.ok ? "started" : begun.reason;
       if (begun.ok) after(begun.run);
     } catch (err) {
+      reportSurvived("guided.start", err);
       guidedStart = "error";
       console.error("guided build did not start", err);
     }
@@ -1037,6 +1040,7 @@ export async function commitTopOff(deckId: string, oracleIds: string[]): Promise
   try {
     committed = await runTopOff(deckId, oracleIds);
   } catch (err) {
+    reportSurvived("top-off.commit", err);
     console.error("commitTopOff failed", err);
     return { ok: false, message: synergyCopy.lastSlots.topUpFailed };
   }
@@ -1073,6 +1077,7 @@ export async function commitTopOff(deckId: string, oracleIds: string[]): Promise
       boughtDelta,
     };
   } catch (err) {
+    reportSurvived("top-off.receipt", err);
     // The write landed and the caches know it; only the receipt's shopping
     // figure is unknown. Reported as a refusal rather than as a success with an
     // invented `boughtDelta`, because `0` is the one value this surface reads as
@@ -1468,6 +1473,7 @@ export async function logGame(
       await insertOpponentsIn(tx, game.id, seated, friends);
     });
   } catch (err) {
+    reportSurvived("game.log", err);
     // A seat that no longer resolves (not a friend now, or not their deck) is a refusal, not a failure.
     if (err instanceof SeatRefused) return err.twice ? { ok: false as const, message: ruleZeroCopy.log.seatedTwice } : refuse;
     // The player sees one generic refusal by design, so the underlying failure
@@ -1511,6 +1517,7 @@ export async function deleteGame(
       )
       .returning({ id: deckGames.id });
   } catch (err) {
+    reportSurvived("game.delete", err);
     console.error("deleteGame failed", err);
     return refuse;
   }
@@ -1740,7 +1747,8 @@ export async function commitDeckVersion(
           // both safer and already drawn.
           await proxiedOracleIds(deckId, userId, "throw"),
         ).filter((a) => a.bucket !== "free" && a.bucket !== "proxied");
-      } catch {
+      } catch (error) {
+        reportSurvived("deck.buy-figure", error);
         buy = null;
       }
     }
@@ -1992,7 +2000,8 @@ export async function pullCardFromDeck(
     // figure this can quote.
     if (state.version === null) return { ok: true, buy: null, total: null };
     return { ok: true, buy: state.buyCount, total: state.total };
-  } catch {
+  } catch (error) {
+    reportSurvived("deck.pull-figures", error);
     // A null count, not a zero: the pull happened and the figures did not come
     // back, and quoting 0 would announce a finished purchase the server never
     // read. The caller draws the pull and says nothing about buying.
@@ -2088,6 +2097,7 @@ export async function bulkFillOptions(
     if (!plans) return { ok: false, message: synergyCopy.lastSlots.topUpFailed };
     return { ok: true, collection: plans.collection, best: plans.best };
   } catch (err) {
+    reportSurvived("top-off.options", err);
     console.error("bulkFillOptions failed", err);
     return { ok: false, message: synergyCopy.lastSlots.topUpFailed };
   }
@@ -2153,6 +2163,7 @@ export async function chooseBulkFill(
     // most once, so three copies have nowhere to go on that surface either.
     return { ok: true, oracleIds: sleeveableIds(plan) };
   } catch (err) {
+    reportSurvived("top-off.choose", err);
     console.error("chooseBulkFill failed", err);
     return { ok: false, message: synergyCopy.lastSlots.topUpFailed };
   }

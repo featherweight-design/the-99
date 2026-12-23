@@ -36,6 +36,7 @@ import { readNewSetPack } from "./new-set-pack";
 import { requestHash } from "./request-hash";
 import { lineStream } from "./stream-lines";
 import { readerStoreForPage } from "../../stores/preference";
+import { reportSurvived } from "../../sentry/survived";
 
 /**
  * Suggested changes v2's run (plan 2026-10-27, PR 3), from the press to the settle. SERVER-ONLY. `runTuning` reaches it
@@ -331,8 +332,12 @@ async function workV2(args: {
     const { outcome, validationReport, settleAs } = v2Outcome(report, args.startReport, limits.capCents);
     if (await persistV2(run, outcome, validationReport, settleAs, billed)) args.revalidate();
   } catch (err) {
+    reportSurvived("tuning.v2.run", err);
     // Nobody is waiting on this request: logged, and the run settled with its saved lines and its credit back.
     console.error(`[tuning] v2 run ${run.runId} threw after its reservation`, err);
-    if (await failV2Run(run, billed).catch(() => false)) args.revalidate();
+    if (await failV2Run(run, billed).catch((error) => {
+      reportSurvived("tuning.v2.settle", error);
+      return false;
+    })) args.revalidate();
   }
 }

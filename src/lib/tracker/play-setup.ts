@@ -7,6 +7,7 @@ import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { cards, decks } from "../../db/schema";
 import { ownedDeckArt, type DeckArt } from "../social/rule-zero-art";
+import { reportSurvived } from "../sentry/survived";
 
 /** One of the viewer's decks as the sheet lists it and the tracker draws it. */
 export type PlayDeck = {
@@ -82,7 +83,10 @@ export async function loadPlaySetup(viewerId: string): Promise<PlaySetup> {
   const own = rows as Row[];
   // The same resolution the friends' decks on this sheet get (`friendsSetup`). Fail-soft to the oracle art: a resolve
   // that throws, however it throws, never takes /play down with it.
-  const art = await ownedDeckArt(viewerId, own.map((r) => r.deckId)).catch(() => new Map<string, DeckArt>());
+  const art = await ownedDeckArt(viewerId, own.map((r) => r.deckId)).catch((error) => {
+    reportSurvived("tracker.deck-art", error);
+    return new Map<string, DeckArt>();
+  });
   return toPlaySetup(own, art);
 }
 

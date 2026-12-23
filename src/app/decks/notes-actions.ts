@@ -13,6 +13,7 @@ import {
   type NoteCardHit,
 } from "../../lib/decks/notes-store";
 import { deckNotesCopy } from "../../lib/copy/deck-notes";
+import { reportSurvived } from "../../lib/sentry/survived";
 
 // The four acts on a deck's notes, and the picker's lookup. Each is a public endpoint, so every argument is
 // checked at runtime (the declared types are claims about the caller), the session decides the reader, and
@@ -37,6 +38,7 @@ async function fresh(
 ): Promise<NotesResult> {
   surfaces(deckId);
   const notes = await readDeckNotes(deckId, userId, deck, readerStoreForAction(userId)).catch((err) => {
+    reportSurvived("notes.reread", err);
     console.error("readDeckNotes after a write failed", err);
     return null;
   });
@@ -72,6 +74,7 @@ export async function addNote(deckId: string, rawBody: string): Promise<NotesRes
       return { ok: false, message: deckNotesCopy.add.atCapRefused };
     }
   } catch (err) {
+    reportSurvived("notes.add-write", err);
     console.error("addNote failed", err);
     return refuse;
   }
@@ -88,6 +91,7 @@ export async function editNote(deckId: string, noteId: string, rawBody: string):
     if (body === null) return refuse;
     if (!(await updateNoteBody(deckId, userId, noteId, body))) return refuse;
   } catch (err) {
+    reportSurvived("notes.edit-write", err);
     console.error("editNote failed", err);
     return refuse;
   }
@@ -104,6 +108,7 @@ export async function setNoteDone(deckId: string, noteId: string, done: boolean)
     // A note already gone (deleted on another device) is not a refusal: the fresh list below no longer holds it, which is what the reader asked for.
     await setDone(deckId, userId, noteId, done);
   } catch (err) {
+    reportSurvived("notes.done-write", err);
     console.error("setNoteDone failed", err);
     return refuse;
   }
@@ -119,6 +124,7 @@ export async function deleteNote(deckId: string, noteId: string): Promise<NotesR
     // Already gone counts as deleted: the fresh list is the answer, and a refusal would put back a row that is not there.
     await removeNote(deckId, userId, noteId);
   } catch (err) {
+    reportSurvived("notes.delete-write", err);
     console.error("deleteNote failed", err);
     return refuse;
   }
@@ -132,6 +138,7 @@ export async function searchNoteCards(query: string): Promise<NoteCardHit[] | nu
   try {
     return await searchNoteCardsIn(query);
   } catch (err) {
+    reportSurvived("notes.card-search", err);
     console.error("searchNoteCards failed", err);
     return null;
   }

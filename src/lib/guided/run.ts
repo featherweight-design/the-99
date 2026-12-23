@@ -26,6 +26,7 @@ import { finishGuided, guidedStartBlocked, reapGuided, startGuided, type GuidedH
 import type { ReadyTheme } from "./ready-v2";
 import { guidedV2Enabled } from "./v2/flag";
 import { markGuidedIntroSeen } from "./intro-seen";
+import { reportSurvived } from "../sentry/survived";
 
 /**
  * Guided build's run: Upgrade this precon's engine over the new deck's free fill (READINESS G2). SERVER-ONLY. The actions
@@ -212,6 +213,7 @@ export async function beginGuided(userId: string, deckId: string, picks: GuidedP
       // The swaps landed after the start's revalidation: the deck and its lists are stale until this one.
       if (written) revalidateClaims(deckId, userId);
     } catch (err) {
+      reportSurvived("guided.v1-run", err);
       await finishGuided(handle, { status: "failed", errorClass: "upstream_busy" }, bill(), new Date()).catch(() => false);
       console.warn("guided run failed", err);
     }

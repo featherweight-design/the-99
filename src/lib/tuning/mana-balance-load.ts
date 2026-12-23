@@ -10,6 +10,7 @@ import { tappedLands, type TappedLands } from "../mana/lands-tapped";
 import type { ManaSupplyCardRow } from "../mana/supply";
 import { manaSupplyRows } from "../mana/supply-rows";
 import { readManaBalance, type ManaBalance } from "./mana-balance";
+import { reportSurvived } from "../sentry/survived";
 
 export type ManaInputs = {
   rows: ManaSupplyCardRow[];
@@ -44,7 +45,8 @@ export async function loadManaInputs(deck: ManaDeck): Promise<ManaInputs | null>
   if (deckLands.length > 0) {
     try {
       landText = await db.select({ oracleId: cards.oracleId, oracleText: cards.oracleText }).from(cards).where(inArray(cards.oracleId, deckLands.map((c) => c.oracleId)));
-    } catch {
+    } catch (error) {
+      reportSurvived("mana-balance.load", error);
       return null;
     }
   }

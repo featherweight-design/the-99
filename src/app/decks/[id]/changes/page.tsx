@@ -26,6 +26,7 @@ import { requestFlags } from "../../../../lib/flags/request";
 import { switchBits } from "../../../../lib/flags/resolve";
 import { StoreProvider } from "../../../../components/stores/store-provider";
 import { readerStoreForPage } from "../../../../lib/stores/preference";
+import { reportSurvived } from "../../../../lib/sentry/survived";
 
 // Versioned like every other cached payload here, though since the deployment joined every
 // `cacheForUser` key (`cache/deployment.ts`) a deploy already keeps a mix that grows a field
@@ -172,14 +173,23 @@ export default async function ChangesPage({
     // it as `proxied` precisely because no physical copy is owed — so counting it here would
     // count a copy no deck is actually short of.
     countContestedCards(rows.in.filter((r) => !r.proxied).map((r) => r.oracleId), userId)
-      .catch(() => 0),
+      .catch((error) => {
+        reportSurvived("deck-changes.contested", error);
+        return 0;
+      }),
     // "→ {n} cards" per candidate source — degrades to an empty map, same as the contested
     // count above: a failed read omits the figure rather than drawing a wrong one.
-    loadSourceDeckFigures(sourcePairs, userId).catch(() => new Map<string, SourceDeckFigure>()),
+    loadSourceDeckFigures(sourcePairs, userId).catch((error) => {
+      reportSurvived("deck-changes.sources", error);
+      return new Map<string, SourceDeckFigure>();
+    }),
     // The post-pull "pulled from {deck}" label, for every incoming row — see the note above
     // `inOracleIds` for why this is not scoped to `claimed`. A row with no release yet (never
     // pulled, or pulled before this read existed) simply has no entry.
-    latestReleaseSources(userId, id, inOracleIds).catch(() => new Map<string, ReleaseSource>()),
+    latestReleaseSources(userId, id, inOracleIds).catch((error) => {
+      reportSurvived("deck-changes.releases", error);
+      return new Map<string, ReleaseSource>();
+    }),
     // The deck's held picks, so a card opened here shows the deck's printing (deck printings, E9).
     readModalPicks(userId, id),
   ]);

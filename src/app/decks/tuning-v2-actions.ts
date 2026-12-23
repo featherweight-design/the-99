@@ -9,6 +9,7 @@ import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
 import { applyPicks, parseSetPulls, setPicked, undoSet, type ApplySetRefusal } from "../../lib/tuning/v2/apply-set";
 import { readSetPermits } from "../../lib/tuning/v2/set-bracket";
 import { isUuid } from "../../lib/uuid";
+import { reportSurvived } from "../../lib/sentry/survived";
 
 /**
  * Suggested changes v2's apply, undo and pick (plan PR 4). Its switch, `SUGGESTED_CHANGES_V2_ENABLED`, was retired
@@ -81,7 +82,10 @@ export async function readPullSourceFigures(pairs: unknown): Promise<[string, So
     if (!isUuid(deckId) || !isUuid(oracleId)) return [];
     asked.push({ deckId: deckId as string, oracleId: oracleId as string });
   }
-  return [...(await loadSourceDeckFigures(asked, reader.userId).catch(() => new Map<string, SourceDeckFigure>()))];
+  return [...(await loadSourceDeckFigures(asked, reader.userId).catch((error) => {
+    reportSurvived("tuning.source-figures", error);
+    return new Map<string, SourceDeckFigure>();
+  }))];
 }
 
 /** Free, and revalidates nothing: the deck is unchanged, and a pick moves no figure any page draws. */

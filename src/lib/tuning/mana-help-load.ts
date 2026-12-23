@@ -10,6 +10,7 @@ import type { BalanceColor } from "./mana-balance";
 import { loadManaInputs } from "./mana-balance-load";
 import { helpAddColor, type BasicCatalog, type ManaHelp } from "./mana-help";
 import { loadManaStaples } from "./mana-staples";
+import { reportSurvived } from "../sentry/survived";
 
 const BASIC_NAMES: Record<BalanceColor, string> = { W: "Plains", U: "Island", B: "Swamp", R: "Mountain", G: "Forest" };
 
@@ -55,7 +56,10 @@ export async function loadManaHelp(
     loadManaStaples(deck, userId, store),
     readNamedCuts(deck.id, userId),
     // The rarest off-plan land goes first; with no list every one reads 0 and they go by name.
-    readCutSupport(deck.commander.oracleId, deck.partner?.oracleId ?? null).catch(() => null),
+    readCutSupport(deck.commander.oracleId, deck.partner?.oracleId ?? null).catch((error) => {
+      reportSurvived("mana-balance.help", error);
+      return null;
+    }),
     loadDeckMix(deck.id, userId, "labels"),
   ]);
   if (!candidates) return null;

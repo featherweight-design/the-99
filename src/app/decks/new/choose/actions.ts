@@ -19,6 +19,7 @@ import { loadCommanderPrintings } from "../../../../lib/sets/printed-in-read";
 import { captureServerError } from "../../../../lib/sentry/capture";
 import { loadTheRead, recordFreeRun, type TheReadState } from "../../../../lib/intake/run-store";
 import { markChooseIntroSeen } from "../../../../lib/intake/intro-seen";
+import { reportSurvived } from "../../../../lib/sentry/survived";
 
 /**
  * The form's submit (rework plan PR 3; F8: the read starts here, never on the results page's load,
@@ -57,7 +58,10 @@ export async function submitChoose(query: string, from: "form" | "results" = "fo
   const words = resolved.text.trim();
   // The catalog's name can be longer than the one the address carried: measure again, on the text the prompt gets.
   if (wordsLength(resolved.text) > READ_WORDS_MAX_CHARS) return { kind: "refused" };
-  after(() => markChooseIntroSeen(userId).catch(() => false));
+  after(() => markChooseIntroSeen(userId).catch((error) => {
+    reportSurvived("choose.intro-mark", error);
+    return false;
+  }));
   if (!words) {
     // The form's press with answers is a run History keeps (a free list, no credit); the results' own presses are not,
     // or every filter tweak would be a run. A failed write never stops the redirect.
@@ -101,7 +105,8 @@ async function filtersKnown(themes: readonly string[], sets: readonly string[]):
     const slugs = new Set(vocabulary.map((t) => t.slug));
     const codes = new Set(printings.map((s) => s.code));
     return themes.every((t) => slugs.has(t)) && sets.every((c) => codes.has(c));
-  } catch {
+  } catch (error) {
+    reportSurvived("choose.answers-check", error);
     return false;
   }
 }

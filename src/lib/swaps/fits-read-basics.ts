@@ -10,6 +10,7 @@ import type { ManaSupplyCardRow } from "../mana/supply";
 import { BALANCE_COLORS, readManaBalance } from "../tuning/mana-balance";
 import { loadManaInputs, type ManaDeck } from "../tuning/mana-balance-load";
 import { requirement, total } from "../tuning/mana-help";
+import { reportSurvived } from "../sentry/survived";
 
 /**
  * WHICH BASIC LANDS A FIND A DECK READ MAY CUT (Hugh, 2026-10-12). A basic is the cut only when the
@@ -104,7 +105,10 @@ export async function loadBasicCuts(
         role: primaryRole({ typeLine: r.type_line, oracleText: r.oracle_text, keywords: r.keywords ?? [] }),
       })),
     };
-    const inputs = await loadManaInputs(deck).catch(() => null);
+    const inputs = await loadManaInputs(deck).catch((error) => {
+      reportSurvived("fits-read.mana", error);
+      return null;
+    });
     if (!inputs) return;
     const fair = fairBasicCuts({ rows: inputs.rows, nameOf: inputs.nameOf, identity: inputs.identity, landTarget: mix.cells.land.target, subjectIsLand });
     if (fair.length > 0) out.set(d.id, fair.sort());

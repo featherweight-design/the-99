@@ -9,6 +9,7 @@ import { tokenPriceTablesExist, tokenTablesExist } from "./publish";
 import { foilCountsOf } from "../collection/foil-tally";
 import { soleFoilFinish, type FoilFinish } from "../collection/browse";
 import { collidingTokenIds, sortMakers, tokenState, type TokenSource } from "./rules";
+import { reportSurvived } from "../sentry/survived";
 
 /** A card of the deck that makes the token; its art is what the decklist's hover preview draws. */
 export type TokenMaker = { oracleId: string; name: string; imageUri: string | null };
@@ -331,6 +332,7 @@ export async function loadDeckTokens(
       art,
     });
   } catch (err) {
+    reportSurvived("tokens.deck-read", err);
     console.error("[tokens] loadDeckTokens failed", err instanceof Error ? err.message : err);
     return { status: "failed" };
   }

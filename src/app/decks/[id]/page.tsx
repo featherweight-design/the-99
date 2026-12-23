@@ -115,6 +115,7 @@ import { GUIDED_REFUSED_PARAM, GUIDED_REFUSED_VALUE } from "../../../lib/guided/
 import { SWITCH_FLAGS } from "../../../lib/flags/flags";
 import { TOOL_PARAM, deckToolLanding } from "../../../lib/discovery/tools";
 import { loadRecentSet } from "../../../lib/decks/new-in";
+import { reportSurvived } from "../../../lib/sentry/survived";
 
 // The two reads below are the builder's expensive half — measured against the
 // largest deck in the database, `loadDeckSuggestions` took 543ms and
@@ -178,7 +179,10 @@ export default async function DeckBuilderPage(props: DeckPageProps) {
   if (!isUuid(id)) notFound();
   const userId = await requireUserId();
   // Fail-soft: a failed facts read leaves the bars, the page itself is unaffected.
-  const facts = readDeckOpenFacts(id, userId).catch(() => null);
+  const facts = readDeckOpenFacts(id, userId).catch((error) => {
+    reportSurvived("deck.open-facts", error);
+    return null;
+  });
   return (
     <Suspense fallback={<DirectLoadFacts read={facts} />}>
       <DeckBuilderBody {...props} />
@@ -245,7 +249,8 @@ async function DeckBuilderBody({
   // resolved; the model costs the same however few ids it is asked for. Reader-scoped by
   // `userId`, so a stranger's deck id reads nothing but the reader's own collection.
   const availabilityRead = early(
-    perf.timed("availability", () => loadAvailability(userId, { excludeDeckId: id })).catch(() => {
+    perf.timed("availability", () => loadAvailability(userId, { excludeDeckId: id })).catch((error) => {
+      reportSurvived("deck.availability", error);
       recordSoftFailure();
       return null;
     }),
@@ -258,7 +263,10 @@ async function DeckBuilderBody({
   // read as done over cards from before it.
   // Only a guided v2 reader can have a drafted run the gate holds the page for; a v1 reader's line reads its own run on the client.
   const guidedGateRead = preconUpgradeEnabled(env) && guidedV2Enabled(env)
-    ? early(perf.timed("guidedGate", () => readGuidedStateAction(id)).catch(() => null))
+    ? early(perf.timed("guidedGate", () => readGuidedStateAction(id)).catch((error) => {
+      reportSurvived("deck.guided-gate", error);
+      return null;
+    }))
     : Promise.resolve(null);
   const restTurn = early(plain ? detailRead.then((d) => (d && d.cards.length > 0 ? listRead : undefined)) : Promise.resolve());
   // The Jobs card's labels start the moment the detail resolves, beside every other read, and are
@@ -291,7 +299,10 @@ async function DeckBuilderBody({
             deckId: id,
             deckOracleIds: d.cards.map((c) => c.oracleId),
             commanderOracleIds: [d.commander.oracleId, ...(d.partner ? [d.partner.oracleId] : [])],
-          })).catch(() => null)
+          })).catch((error) => {
+            reportSurvived("deck.first-reads", error);
+            return null;
+          })
         : null,
     ),
   );
@@ -301,7 +312,10 @@ async function DeckBuilderBody({
   const nearCombosRead = early(
     // Uncapped: the sheet lists every combo its count names, so the segment's count and the sheet's
     // rows always agree. Two-card near combos run to 54 on staging's busiest deck, a small payload.
-    restTurn.then(() => perf.timed("nearCombos", async () => loadNearCombos({ userId, deckId: id, maxPieces: 2, cap: Number.POSITIVE_INFINITY, store: await storeRead }))).catch(() => null),
+    restTurn.then(() => perf.timed("nearCombos", async () => loadNearCombos({ userId, deckId: id, maxPieces: 2, cap: Number.POSITIVE_INFINITY, store: await storeRead }))).catch((error) => {
+      reportSurvived("deck.near-combos", error);
+      return null;
+    }),
   );
   // The mix strip's targets for the list's own frame. The rest brings the suggestions payload's mix, resolved through the
   // same `recommendedMix` chain, so the strip and the shelves are one figure once it lands.
@@ -318,7 +332,8 @@ async function DeckBuilderBody({
     ))));
   // New cards for your decks (G2): the newest set in its window, for Suggested changes' New in chip on any deck. One small
   // catalog read beside the others; a failure offers no chip rather than failing the page.
-  const recentSetRead = early(restTurn.then(() => perf.timed("recentSet", () => loadRecentSet(new Date().toISOString().slice(0, 10)))).catch(() => {
+  const recentSetRead = early(restTurn.then(() => perf.timed("recentSet", () => loadRecentSet(new Date().toISOString().slice(0, 10)))).catch((error) => {
+    reportSurvived("deck.recent-set", error);
     recordSoftFailure();
     return null;
   }));
@@ -329,10 +344,16 @@ async function DeckBuilderBody({
   const allDecksRead = early(perf.timed("listDecks", () => listDecksWithStats(userId, "name")));
   // The reader's shelves, for the header menu's Move (the deck's own shelf rides on its list row).
   // A failed read costs the menu its Move row and nothing else.
-  const foldersRead = early(perf.timed("folders", () => listFolders(userId)).catch(() => null));
+  const foldersRead = early(perf.timed("folders", () => listFolders(userId)).catch((error) => {
+    reportSurvived("deck.folders", error);
+    return null;
+  }));
   // The reader's own friend deck rules, for the header menu's Hidden from friends (friend decks README 4). A failed
   // read costs the menu that row and the header its mark, nothing else.
-  const friendPrefsRead = early(perf.timed("friendDeckPrefs", () => loadFriendDeckPrefs(userId)).catch(() => null));
+  const friendPrefsRead = early(perf.timed("friendDeckPrefs", () => loadFriendDeckPrefs(userId)).catch((error) => {
+    reportSurvived("deck.friend-prefs", error);
+    return null;
+  }));
   // Settings › Wishlist's switch, for the header menu's Keep off my wishlist (cart on your wishlist, M1). A failed read
   // costs the menu that row, nothing else, and is reported.
   const wishlistOnRead = early(perf.timed("wishlistSync", () => readWishlistSync(userId)).catch((error) => {
@@ -341,7 +362,10 @@ async function DeckBuilderBody({
   }));
   // The deck's strategy and its focus, uncached: a card edit revalidates this page, and the
   // block's +N / −N counts the list as it stands. A failed read costs the block, nothing else.
-  const strategyRead = early(restTurn.then(() => perf.timed("strategy", () => loadDeckStrategy(userId, id))).catch(() => null));
+  const strategyRead = early(restTurn.then(() => perf.timed("strategy", () => loadDeckStrategy(userId, id))).catch((error) => {
+    reportSurvived("deck.strategy", error);
+    return null;
+  }));
   // Whether the Tuning landing's how-to intro draws folded (R5c G1), per account and uncached: the run that sets it
   // revalidates nothing, so a cached payload would hold the panel open. A failed read draws it open, as for a new reader.
   const tuningIntroRead = early(perf.timed("tuningIntro", () => readTuningIntroSeen(userId)).then((at) => at !== null, (error) => {
@@ -364,7 +388,10 @@ async function DeckBuilderBody({
   const prefillTable = logPrefillTable(query);
   const prefillRead = prefillTable === null
     ? null
-    : early(perf.timed("tablePrefill", () => tablePrefill(userId, prefillTable, id, logPrefillGame(query))).catch(() => null));
+    : early(perf.timed("tablePrefill", () => tablePrefill(userId, prefillTable, id, logPrefillGame(query))).catch((error) => {
+      reportSurvived("deck.table-prefill", error);
+      return null;
+    }));
   // Not swallowed, unlike the price and availability reads below. Those degrade to a missing
   // ornament; a ledger that quietly vanished would tell the player their passes are gone, which is
   // a lie about deck state.
@@ -377,6 +404,7 @@ async function DeckBuilderBody({
   // Started here with no test of the link first, because the read IS the test: owner-scoped, and an
   // unlinked deck joins no row. A failed read draws no v0, rather than failing the deck.
   const originRead = early(perf.timed("preconOrigin", () => readDeckOriginAndStart(userId, id)).catch((error) => {
+    reportSurvived("deck.precon-v0", error);
     // not a fallback: v0 is drawn beside the history, never part of it.
     console.error("precons: the deck's v0 could not be read", error);
     return null;
@@ -384,6 +412,7 @@ async function DeckBuilderBody({
   // Upgrade precon on the deck page (addendum A2c): the band's gate, panel and owned count, read on every visit, chained on v0 so
   // only a deck with a precon origin pays. A failed read draws no band, as an unlinked deck draws none.
   const deckUpgradeRead = early(originRead.then((o) => perf.timed("deckUpgrade", () => readDeckUpgrade(userId, id, o, env))).catch((error) => {
+    reportSurvived("deck.upgrade-band", error);
     console.error("precons: the deck page's upgrade band could not be read", error);
     return null;
   }));
@@ -396,7 +425,10 @@ async function DeckBuilderBody({
   // help-me-choose's intake form reads. Degrades to an empty picker rather than failing the page.
   // The Set picker lives inside Suggested changes' panel alone (`builder-shell.tsx`), on the Tuning tab, which always
   // draws (its switch and Suggested changes' are retired), so this read runs on every page render.
-  const printedInSetsRead = early(restTurn.then(() => perf.timed("printedInSets", () => loadCommanderPrintings().then((x) => x.sets))).catch(() => []));
+  const printedInSetsRead = early(restTurn.then(() => perf.timed("printedInSets", () => loadCommanderPrintings().then((x) => x.sets))).catch((error) => {
+    reportSurvived("deck.printed-in", error);
+    return [];
+  }));
   const detail = await detailRead;
   // A Try it (`?tool=`) aimed at a deck that is gone since its card rendered lands on `/decks`, with no halo, rather
   // than on the not-found page (discovery R2, STATES-showcase-reference: "Deck gone since render", L2).
@@ -417,11 +449,17 @@ async function DeckBuilderBody({
   // The header's bracket chip, from the analysis already stored for this deck. It computes nothing
   // (see `readStoredPermits`), and a failed read draws no chip, which is what an unread deck draws
   // anyway.
-  const storedPermits = carried.then(() => perf.timed("storedPermits", () => readStoredPermits(id, userId))).catch(() => undefined);
+  const storedPermits = carried.then(() => perf.timed("storedPermits", () => readStoredPermits(id, userId))).catch((error) => {
+    reportSurvived("deck.permits", error);
+    return undefined;
+  });
   // The header's notice tag, read WITH the page so it paints with the header rather than arriving
   // after it. A failed read draws no tag, as a deck with no notices does; the shell reads again
   // after mount in that case.
-  const initialNotices = carried.then(() => perf.timed("notices", async () => loadDeckNotices(id, userId, await storeRead))).catch(() => null);
+  const initialNotices = carried.then(() => perf.timed("notices", async () => loadDeckNotices(id, userId, await storeRead))).catch((error) => {
+    reportSurvived("deck.notices", error);
+    return null;
+  });
   // The deck's tokens start with the rest of the wave and are awaited where the page is assembled. Off,
   // nothing is read at all. `loadDeckTokens` never rejects: a failed read is a value the group draws.
   // The makers draw the art the deck's own rows draw (an owned or picked printing), so the read waits for the
@@ -435,23 +473,33 @@ async function DeckBuilderBody({
   // URL: the read answers only for the reader's own unreverted precon entry, and draws nothing otherwise.
   const preconAddedParam = query[PRECON_ADDED_PARAM];
   const preconAddReceiptRead = arrivedFromPrecon(query[PRECON_ARRIVAL_PARAM]) && typeof preconAddedParam === "string"
-    ? early(perf.timed("preconAddReceipt", () => readPreconAddReceipt(userId, preconAddedParam, id)).catch(() => null))
+    ? early(perf.timed("preconAddReceipt", () => readPreconAddReceipt(userId, preconAddedParam, id)).catch((error) => {
+      reportSurvived("deck.precon-receipt", error);
+      return null;
+    }))
     : null;
   // The ticked import's receipt (no-collection entry S10): `?added=<entry>` beside `imported=1`. The same one-time
   // claim, read only for the reader's own add written for this deck; a failed read draws the plain strip.
   const importAddReceiptRead = arrivedFromImport(query[IMPORTED_PARAM]) && typeof preconAddedParam === "string"
-    ? early(perf.timed("importAddReceipt", () => readImportAddReceipt(userId, preconAddedParam, id)).catch(() => null))
+    ? early(perf.timed("importAddReceipt", () => readImportAddReceipt(userId, preconAddedParam, id)).catch((error) => {
+      reportSurvived("deck.import-receipt", error);
+      return null;
+    }))
     : null;
   // The precon link's doors (R3): an unlinked deck's suggestion and the Versions foot row's picker,
   // counted at read and never stored (lock 2). Owner-scoped in its own SQL. A failed read draws
   // neither door, as a linked deck does, rather than failing the deck.
   const preconLinkRead = early(perf.timed("preconLink", () => readDeckPreconLink(userId, id)).catch((error) => {
+    reportSurvived("deck.precon-link", error);
     // not a fallback: an ornament drawn beside the page, never cached in it.
     console.error("precons: the deck's link could not be read", error);
     return null;
   }));
   // The suggestions the reader closed, beside the link rather than after it.
-  const dismissedRead = readDismissedSuggestions(userId, id).catch(() => new Set<string>());
+  const dismissedRead = readDismissedSuggestions(userId, id).catch((error) => {
+    reportSurvived("deck.dismissed", error);
+    return new Set<string>();
+  });
   const tokensRead = early(Promise.all([detailRead, storeRead]).then(([d, store]) => (d
     ? perf.timed("deckTokens", () => loadDeckTokens(id, userId, new Map([
       ...d.cards.map((c) => [c.oracleId, { imageUri: c.imageUri ?? null, name: printedNameOf(c) }] as const),
@@ -461,6 +509,7 @@ async function DeckBuilderBody({
   // The Maybeboard's cards: the owner's own deck only (no detail, no box). A failed read draws no box rather than a failed deck.
   const maybeRead = early(detailRead.then((d) => (d
     ? perf.timed("deckMaybe", () => loadMaybeCards(userId, id, storeRead)).catch((error) => {
+      reportSurvived("deck.maybeboard", error);
       console.error("maybeboard: the box could not be read", error);
       return null;
     })
@@ -469,6 +518,7 @@ async function DeckBuilderBody({
   // rather than a failed deck.
   const tagsRead = early(detailRead.then((d) => (d
     ? perf.timed("deckCardTags", () => loadDeckCardTags(userId, id)).catch((error) => {
+      reportSurvived("deck.card-tags", error);
       console.error("card tags: the deck's tags could not be read", error);
       return null;
     })
@@ -487,7 +537,10 @@ async function DeckBuilderBody({
   // card is priced as the buy tag rules, its pick when in stock, else today's figure. A failed read prices nothing.
   const pricesOf = (oracleIds: string[]) => perf.timed("prices", async () => loadPrices(
     [...new Set(oracleIds)], await pricePicksRead, [], await storeRead,
-  )).catch(() => null);
+  )).catch((error) => {
+    reportSurvived("deck.prices", error);
+    return null;
+  });
   // The commanders too (H28): an unowned or spoken-for commander is on the Shopping list, and its row carries a price like
   // every other row there.
   const pricedRead = early(pricesOf([
@@ -641,7 +694,10 @@ async function DeckBuilderBody({
       perf.timed("candidateFacts", () => loadCandidateFacts(
         [...candidateCards.map((c) => c.oracleId), ...suggestions.map((s) => s.oracleId)],
         detail.cards.map((c) => c.oracleId),
-      )).catch(() => null),
+      )).catch((error) => {
+        reportSurvived("deck.combos", error);
+        return null;
+      }),
       // STATES 2 AND 3: which candidates complete a two-card combo already half-built in this
       // deck. Swallowed like its neighbours — a failed read draws rows with no clause, which is
       // what a card with no combo already looks like, and is never the builder going down.
@@ -659,13 +715,19 @@ async function DeckBuilderBody({
         // two different rankings over the same question, and asking twice would pay the join
         // twice for an overlapping set of ids.
         candidateOracleIds: comboLookupIds(candidateCards, suggestions),
-      })).catch(() => null),
+      })).catch((error) => {
+        reportSurvived("deck.candidate-combos", error);
+        return null;
+      }),
       // THE CONSIDER FILTER's labels (card labels item 7), for the suggestion ids alone, in one read.
       // Here, AFTER the cached payload resolved and outside its entry, because a label publish moves
       // nothing that entry's key carries. Swallowed like its neighbours: a failed read filters nothing.
       perf.timed("considerLabels", () => considerLabels({
         suggestionIds: suggestions.map((s) => s.oracleId),
-      }, considerLabelDeps())).catch(() => null),
+      }, considerLabelDeps())).catch((error) => {
+        reportSurvived("deck.consider-labels", error);
+        return null;
+      }),
       // THE ROW'S COMBO MARK: each card's two-card combo partner already in this deck, the commanders counted (rule 3). Started with the
       // detail (above), cached by its inputs; swallowed like its neighbours: a failed read draws no mark.
       inDeckCombosRead,
@@ -675,7 +737,10 @@ async function DeckBuilderBody({
       // (`top-off-cards.ts`). Swallowed like its neighbours: a failed read draws every row under Threats & synergy and
       // no Maybeboard-only rows.
       openSlots > 0
-        ? perf.timed("topOffCards", () => readTopOffCardRows([...candidateCards.map((c) => c.oracleId), ...openMaybe.map((m) => m.oracleId)])).catch(() => null)
+        ? perf.timed("topOffCards", () => readTopOffCardRows([...candidateCards.map((c) => c.oracleId), ...openMaybe.map((m) => m.oracleId)])).catch((error) => {
+          reportSurvived("deck.top-off-cards", error);
+          return null;
+        })
         : null,
       strategyRead,
       recentSetRead,

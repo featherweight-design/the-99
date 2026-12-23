@@ -54,6 +54,7 @@ import { readAllowance } from "../../../../lib/model/allowance";
 import { pageLanding } from "../../../../lib/discovery/page-landing";
 import { TOOL_PARAM } from "../../../../lib/discovery/tool-param";
 import { ToolLandingMount } from "../../../../components/discovery/tool-landing-mount";
+import { reportSurvived } from "../../../../lib/sentry/survived";
 
 // A row's figures come from a real fill run in a Server Action posted from this page.
 export const maxDuration = 120;
@@ -90,10 +91,16 @@ export default async function ChoosePage({ searchParams }: { searchParams: Searc
   // The form needs the vocabulary to draw its picker, and fails without it. The results only name
   // themes with it: a failed read there draws each theme by its slug rather than taking the page
   // down above the results' own recovery (*Search failed*, with Retry).
-  const themes = p.results ? await loadIntakeThemes().catch(() => []) : await loadIntakeThemes();
+  const themes = p.results ? await loadIntakeThemes().catch((error) => {
+    reportSurvived("choose.themes", error);
+    return [];
+  }) : await loadIntakeThemes();
   // The Sets answer's list, and its names on the results: a decoration either way, so a failed
   // read draws codes rather than taking the page down.
-  const sets = await loadCommanderPrintings().then((x) => x.sets).catch(() => []);
+  const sets = await loadCommanderPrintings().then((x) => x.sets).catch((error) => {
+    reportSurvived("choose.sets", error);
+    return [];
+  });
 
   // Try it's landing (discovery R2·3; R12, G29): `?tool=help-me-choose` haloes the intro panel while it is open; anything
   // else, and any `?tool=` on the results (which draw no target), is stripped. Read from the raw query: `toSearchParams`
@@ -106,14 +113,26 @@ export default async function ChoosePage({ searchParams }: { searchParams: Searc
     // The runs are a decoration beside the form: a failed read draws History's own retry, never a broken form.
     // History is read FIRST: its read refunds abandoned reads, and an allowance read beside it could
     // count a credit the list has just returned, leaving the form saying nothing is left.
-    const history = await loadChooseHistory(userId, { path: chooseAt, now }).catch(() => null);
-    const allowance = await readAllowance(userId, now, "intake").then((a) => withPayments(a, env)).catch(() => null);
+    const history = await loadChooseHistory(userId, { path: chooseAt, now }).catch((error) => {
+      reportSurvived("choose.history", error);
+      return null;
+    });
+    const allowance = await readAllowance(userId, now, "intake").then((a) => withPayments(a, env)).catch((error) => {
+      reportSurvived("choose.allowance", error);
+      return null;
+    });
     const historyView = sp.get("v") === "history";
     // The intro (Help me choose intro, G1/G2): open until the reader has run the tool or pressed Hide. A failed
     // read of the mark draws it open; a failed art read draws the example without art.
     const [introSeen, introArt] = await Promise.all([
-      readChooseIntroSeen(userId).catch(() => null),
-      loadChooseIntroArt().catch(() => null),
+      readChooseIntroSeen(userId).catch((error) => {
+        reportSurvived("choose.intro-seen", error);
+        return null;
+      }),
+      loadChooseIntroArt().catch((error) => {
+        reportSurvived("choose.intro-art", error);
+        return null;
+      }),
     ]);
     const standing = allowance && toStanding(allowance, now);
     // Folded (after the first run, or Hide), the intro is no target: the landing is the top of the page, no halo, and
@@ -158,20 +177,32 @@ export default async function ChoosePage({ searchParams }: { searchParams: Searc
   const openedFromHistory = !!words && !!p.readId && sp.get(PAST_PARAM) === "1";
   const [card, [served, allowance, pastAt]] = await Promise.all([
     // `undefined` when the read failed, which says nothing about the card; `null` when it is no card.
-    p.card ? loadCardChip(userId, p.card, store).catch(() => undefined) : null,
+    p.card ? loadCardChip(userId, p.card, store).catch((error) => {
+      reportSurvived("choose.card", error);
+      return undefined;
+    }) : null,
     // The standing is read AFTER the read's state: reading the state can reap an abandoned read and
     // refund its credit, and a standing read beside it could count the credit the panel says came back.
     (async () => {
       // A run opened from History is read with its date; a run that is not the player's reads as none.
       if (openedFromHistory) {
-        const past = await loadPastRead(p.readId!, userId, now).catch(() => null);
+        const past = await loadPastRead(p.readId!, userId, now).catch((error) => {
+          reportSurvived("choose.past-read", error);
+          return null;
+        });
         return [past?.state ?? ({ kind: "none" } as TheReadState), null, past?.at ?? null] as const;
       }
       // A failed read of the read's state draws it as running: the panel then asks again itself.
       const state = words && p.readId
-        ? await loadTheRead(p.readId, userId, now).catch((): TheReadState => ({ kind: "pending", phase: null }))
+        ? await loadTheRead(p.readId, userId, now).catch((error): TheReadState => {
+          reportSurvived("choose.read-state", error);
+          return { kind: "pending", phase: null };
+        })
         : null;
-      return [state, words ? await readAllowance(userId, now, "intake").then((a) => withPayments(a, env)).catch(() => null) : null, null] as const;
+      return [state, words ? await readAllowance(userId, now, "intake").then((a) => withPayments(a, env)).catch((error) => {
+        reportSurvived("choose.allowance", error);
+        return null;
+      }) : null, null] as const;
     })(),
   ]);
   // A past run is one that settled with an answer; a run still in flight opens as the live page, and one
@@ -195,7 +226,10 @@ export default async function ChoosePage({ searchParams }: { searchParams: Searc
   }
   // A done read orders the results, and its reasons name the player's decks by their commanders.
   const picks: ReadPicks | null = served?.kind === "done" ? served.result : null;
-  const decks = picks ? await loadReadDecks(userId).catch(() => null) : null;
+  const decks = picks ? await loadReadDecks(userId).catch((error) => {
+    reportSurvived("choose.read-decks", error);
+    return null;
+  }) : null;
   const deckNames: Record<string, string> = Object.fromEntries((decks ?? []).map((d) => [d.commanderOracleId, shortName(d.commander)]));
   // A past run's reasons name decks the read listed THEN: see `completePastDeckNames`.
   let deckLookupFailed = isPast && picks !== null && decks === null;
@@ -340,7 +374,10 @@ async function Results({
   // The search still runs, for the pool the read's first step names; its rows wait for the read.
   if (hold !== null) return <HeldResults total={page.total} by={hold} figures={figureCount(params)} />;
   // The picks that went since the run: a decoration, so a failed read draws the run without the group.
-  const gone = past ? await loadGonePicks(userId, page.gone, new Date(past.at), store).catch(() => []) : [];
+  const gone = past ? await loadGonePicks(userId, page.gone, new Date(past.at), store).catch((error) => {
+    reportSurvived("choose.gone-picks", error);
+    return [];
+  }) : [];
   const results = (
     <ChooseResults
       // A settled read re-orders the list: a fresh list, mounted inside the Suspense that already

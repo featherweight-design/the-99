@@ -15,6 +15,7 @@ import { loadFitsReadInputs, type FitsReadLoad } from "./fits-read-load";
 import { fitsReadView, readRefunds, type FitsReadView } from "./fits-read-state";
 import { candidateHashes, finishFitsRead, reapFitsReads, readFitsReadRows, startFitsRead } from "./fits-read-store";
 import { fitsReadLive, fitsStubDelayMs, fitsStubMode, STUB_MODEL, stubFitsReply } from "./fits-read-stub";
+import { reportSurvived } from "../sentry/survived";
 
 /**
  * Find a deck read's press and its view (brief locks 4 to 8, handoff §2 to §6). SERVER-ONLY. The
@@ -117,7 +118,10 @@ async function pickCards(userId: string, view: FitsReadView, load: FitsReadLoad,
   const absent = (view.stored?.picks ?? []).map((p) => p.deckId).filter((id) => !deckById.has(id));
   if (absent.length > 0) {
     const rows = await db.select({ id: decks.id, commander: decks.commanderOracleId, partner: decks.partnerOracleId })
-      .from(decks).where(and(inArray(decks.id, absent), eq(decks.userId, userId))).catch(() => []);
+      .from(decks).where(and(inArray(decks.id, absent), eq(decks.userId, userId))).catch((error) => {
+        reportSurvived("fits-read.decks", error);
+        return [];
+      });
     for (const d of rows) {
       const own = d.partner ? [d.commander, d.partner] : [d.commander];
       commanderIds[d.id] = own;
@@ -133,8 +137,14 @@ async function pickCards(userId: string, view: FitsReadView, load: FitsReadLoad,
   // so a failed read leaves the names standing and the cards with no preview.
   const [rows, owned] = await Promise.all([
     db.select({ oracleId: cards.oracleId, name: cards.name, imageUri: cards.imageUri }).from(cards).where(inArray(cards.oracleId, all))
-      .catch(() => [] as { oracleId: string; name: string; imageUri: string | null }[]),
-    chainArt(userId, null, all, store).catch(() => new Map<string, string>()),
+      .catch((error) => {
+        reportSurvived("fits-read.cards", error);
+        return [] as { oracleId: string; name: string; imageUri: string | null }[];
+      }),
+    chainArt(userId, null, all, store).catch((error) => {
+      reportSurvived("fits-read.art", error);
+      return new Map<string, string>();
+    }),
   ]);
   const images: Record<string, string | null> = {};
   for (const r of rows) {

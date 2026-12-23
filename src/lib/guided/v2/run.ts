@@ -29,6 +29,7 @@ import { lands, playsAs, reachCounts, reaches, reachRoutes, type ReachFacts, typ
 import { checkDraft, type DraftChecked } from "./validate";
 import { draftFacts, RUN_THEMES_MAX, runThemes } from "./facts";
 import { cachedCommanderRead, type ReadCacheDeps } from "./read-cache";
+import { reportSurvived } from "../../sentry/survived";
 
 /**
  * Guided build v2's run (plan phase 2b): the model drafts the deck from a tagged pool, code checks it, a critic takes a second
@@ -339,7 +340,10 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
     const report: V2Report = { checked: null, applied: [], billed, failed: null, poolSize: 0 };
     const fail = async (errorClass: string) => {
       report.failed = errorClass;
-      await finishGuided(handle, { status: "failed", errorClass: errorClass === "upstream_rejected" ? "upstream_busy" : errorClass }, billed, new Date()).catch(() => false);
+      await finishGuided(handle, { status: "failed", errorClass: errorClass === "upstream_rejected" ? "upstream_busy" : errorClass }, billed, new Date()).catch((error) => {
+        reportSurvived("guided.settle", error);
+        return false;
+      });
       return report;
     };
     try {
@@ -358,6 +362,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
         if (got?.billed) billed.push(got.billed);
         read = got?.read ?? null;
       } catch (err) {
+        reportSurvived("guided.commander-read-run", err);
         const failedBilled = (err as { billed?: Billed | null }).billed;
         if (failedBilled) billed.push(failedBilled);
         console.warn("guided v2 commander read failed; the draft goes on without it", err);
@@ -378,6 +383,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
         try {
           poolCombos = (await combosOf(pool.filter((c) => !c.land).map((c) => c.oracleId), deck.commanderIds)).map((c) => [...c]);
         } catch (err) {
+          reportSurvived("guided.pool-combos", err);
           console.warn("guided v2 pool combo read failed; the draft goes on without combos", err);
         }
       }
@@ -408,6 +414,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
             checked = taken.checked;
           }
         } catch (err) {
+          reportSurvived("guided.critic", err);
           console.warn("guided v2 critic failed; the draft stands", err);
         }
       }
@@ -442,6 +449,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
           }
           report.combosBroken = banned.size;
         } catch (err) {
+          reportSurvived("guided.combo-check", err);
           console.warn("guided v2 combo check failed; the deck stands", err);
         }
       }
@@ -508,6 +516,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
                 fastMana: counts.fastMana + flags.filter((f) => f.fastMana).length,
                 extraTurns: counts.extraTurns + flags.filter((f) => f.extraTurn === true).length });
             } catch (err) {
+              reportSurvived("guided.ruled-out-cards", err);
               console.warn("guided v2 could not read the cards their words ruled out", err);
               return false;
             }
@@ -523,6 +532,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
           if (!reached && heldBy === null) console.warn("guided v2 missed its bracket with no limit of the player's", { target, counts });
           reach = { target, reached, heldBy };
         } catch (err) {
+          reportSurvived("guided.bracket-reach", err);
           console.warn("guided v2 bracket reach failed; the deck stands", err);
         }
       }
@@ -551,6 +561,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
         });
         manaBuilt = true;
       } catch (err) {
+        reportSurvived("guided.mana-base", err);
         console.warn("guided v2 mana base failed; the fill's lands stay", err);
       }
       const sourceOf = new Map(pool.map((p) => [p.oracleId, p.source]));
@@ -571,6 +582,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
           const combos = await combosOf(draft.map((d) => d.oracleId), deck.commanderIds);
           draft = dropCodeAdded(draft, combos, picked, new Set(deck.commanderIds));
         } catch (err) {
+          reportSurvived("guided.final-combos", err);
           console.warn("guided v2 final combo check failed; the deck stands", err);
         }
       }
@@ -609,6 +621,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
           };
           report.reach = reach;
         } catch (err) {
+          reportSurvived("guided.final-bracket", err);
           console.warn("guided v2 final bracket read failed; the earlier read stands", err);
         }
       }
@@ -621,6 +634,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       if (written) revalidateClaims(deckId, userId);
       return report;
     } catch (err) {
+      reportSurvived("guided.run", err);
       console.warn("guided v2 run failed", err);
       return await fail("upstream_busy");
     }
