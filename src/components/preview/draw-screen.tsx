@@ -138,7 +138,7 @@ const AREAS = {
   pushSteps: ({ state }: AreaProps<"pushSteps">) => <HeldPushSteps state={state} />,
   creditLines: ({ nowMs }: AreaProps<"creditLines">) => <HeldCreditLines nowMs={nowMs} />,
   creditRefusals: () => <HeldCreditRefusals />,
-  dataDown: ({ state }: AreaProps<"dataDown">) => (state === "precons" ? <PreconsDown /> : <Column><DegradedBanner variant={state === "allDown" ? "both" : state} /></Column>),
+  dataDown: ({ state }: AreaProps<"dataDown">) => (state === "precons" ? <PreconsDown /> : <Column><DegradedBanner variant={state === "allDown" ? "both" : state} held /></Column>),
   report: ({ state }: AreaProps<"report">) => <HeldReport state={state} />,
   deleteAccount: ({ state }: AreaProps<"deleteAccount">) => <HeldDelete state={state} />,
 } satisfies { [S in DrawnScreen]?: (p: AreaProps<S>) => ReactNode };

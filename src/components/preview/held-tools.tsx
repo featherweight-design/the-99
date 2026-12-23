@@ -97,7 +97,8 @@ export function HeldPreconUpgrade({ state, nowMs }: { state: StateOf<"preconUpgr
 const CHANGE = "/commanders/choose";
 const asked = parseChooseParams(new URLSearchParams("w=lands and big creatures&c=GU"));
 const FOUND = { picks: [], pool: 412, weighed: 40 };
-const SERVED: Partial<Record<StateOf<"helpMeChoose">, TheReadState>> = {
+const SERVED: Record<Exclude<StateOf<"helpMeChoose">, "searchFailed" | "fewFit" | "noneFit">, TheReadState> = {
+  anotherRunning: { kind: "none" },
   reading: { kind: "pending", phase: "shortlist" },
   weighing: { kind: "pending", phase: "judge" },
   read: { kind: "done", result: FOUND },
@@ -112,7 +113,7 @@ export function HeldChoose({ state, nowMs }: { state: StateOf<"helpMeChoose">; n
   if (state === "fewFit" || state === "noneFit") {
     return <Tab><NarrowNote count={state === "fewFit" ? 2 : 0} changeHref={CHANGE} options={[narrow("Any colors", null, "38"), narrow("Any theme", null, "14")]} /></Tab>;
   }
-  const served = SERVED[state] ?? { kind: "none" };
+  const served = SERVED[state];
   const standing: Standing = { used: 0, limit: 1, nextAt: null, reopensAt: null, ownerShare: false, now: new Date(nowMs).toISOString() };
   // No id: the panel then never asks the server where a read stands.
   return <Tab><ReadScope initial={null}><ReadPanel readId={null} served={served} standing={standing} params={asked} changeHref={CHANGE} busy={state === "anotherRunning"} hasDecks={state === "read" ? false : null} /></ReadScope></Tab>;

@@ -3,10 +3,11 @@
 import type { ReactNode } from "react";
 import { codeEmailCopy, inviteEmailCopy, launchEmailCopy } from "../../lib/copy/emails";
 import { previewScreensCopy } from "../../lib/copy/preview-screens";
-import { reportMailCopy } from "../../lib/copy/report";
 import { codeEmailParts } from "../../lib/email/code-mail";
 import { inviteEmailParts } from "../../lib/email/invite-mail";
 import { launchEmailParts, type LaunchSource } from "../../lib/email/launch-mail";
+import { reportMailBody } from "../../lib/feedback/report-mail";
+import type { ParsedReport } from "../../lib/feedback/report-rule";
 import { CODE_TTL_MS } from "../../lib/invites/rules";
 import { PREVIEW_FRIEND } from "../../lib/social/preview-people";
 import { InviteHand } from "../email/invite-hand-image";
@@ -68,7 +69,8 @@ export function InviteEmail({ state }: { state: "named" | "noName" | "picture" }
     // The hand is a 560x540 picture drawn at half that in the email; larger here, so its words can be read and pressed.
     return (
       <div className="flex flex-1 items-center justify-center overflow-hidden bg-[#14110E] py-[24px]">
-        <div className="max-md:[zoom:0.65]"><InviteHand face={{ name: PREVIEW_FRIEND.displayName, commanderName: COMMANDER, art: ART }} /></div>
+        {/* The real picture is pixels; here its name is page text, so it takes the mark every name on a page does. */}
+        <div className="ph-no-capture max-md:[zoom:0.65]"><InviteHand face={{ name: PREVIEW_FRIEND.displayName, commanderName: COMMANDER, art: ART }} /></div>
       </div>
     );
   }
@@ -96,23 +98,19 @@ export function LaunchEmail({ state }: { state: LaunchSource }) {
   );
 }
 
-/** The report the app mails to its owner: plain lines, so it is drawn as the label and value rows it sends. */
+const REPORT: ParsedReport = { ...copy.report, page: "/decks", source: "report", digest: null, sentryEventId: null };
+
+/** The report the app mails to its owner, from the lines its real builder writes. Each label is its own element, so the editor finds it. */
 export function ReportEmail() {
-  const c = reportMailCopy;
-  const rows: [string, string][] = [
-    [c.labelWhat, "The deck page stayed blank."],
-    [c.labelDoing, "Opening a deck from Home."],
-    [c.labelPage, "/decks"],
-    [c.labelDevice, "iPhone, Safari"],
-    [c.labelError, c.none],
-    [c.labelSentry, c.none],
-  ];
+  const mail = reportMailBody(REPORT, "iPhone, Safari", REPORT.source);
   return (
     <div className="mx-auto flex w-full max-w-[720px] flex-col gap-[18px] px-[16px] py-[20px] md:py-[28px]">
-      <Lines title={copy.inbox} lines={[c.subjectOn("menu", "/decks"), c.subject("menu")]} />
+      <Lines title={copy.inbox} lines={[mail.subject, reportMailBody({ ...REPORT, page: null }, null, REPORT.source).subject]} />
       <div className="flex flex-col gap-[14px] rounded-[12px] border border-solid border-[color:var(--border)] p-[18px] text-[14px] leading-[1.5] text-[color:var(--fg)]">
-        {rows.map(([label, value]) => <p key={label} className="m-0"><span>{label}</span>: <span>{value}</span></p>)}
-        <p className="m-0">{c.footer}</p>
+        {mail.text.split("\n\n").map((line) => {
+          const at = line.indexOf(": ");
+          return <p key={line} className="m-0">{at < 0 ? line : <><span>{line.slice(0, at)}</span>: <span>{line.slice(at + 2)}</span></>}</p>;
+        })}
       </div>
     </div>
   );

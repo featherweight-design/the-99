@@ -48,7 +48,11 @@ export function HeldImportDeck({ state }: { state: StateOf<"importDeck"> }) {
 
 const card = (name: SampleCard, typeLine: string, more: Partial<ScanGuess> = {}): ScanGuess => ({ oracleId: name, name, typeLine, imageUri: SAMPLE_CARDS[name], ...more });
 const SOL_RING = card("Sol Ring", "Artifact");
-const PANELS: Partial<Record<StateOf<"scanner">, ScanPanel>> = {
+const LOOKING: ScanPanel = { kind: "looking" };
+/** What each state draws in the panel, every state named, so a new one with no drawing does not type-check. Null: the camera is blocked. */
+const PANELS: Record<StateOf<"scanner">, ScanPanel | null> = {
+  cameraBlocked: null, noWebcam: null,
+  downloading: LOOKING, almostReady: LOOKING, reopening: LOOKING, looking: LOOKING, dark: LOOKING, darkNoLight: LOOKING,
   unsure: { kind: "unsure", agreeing: 1 },
   sure: { kind: "sure", guess: SOL_RING, held: false, again: null },
   sameCard: { kind: "sure", guess: SOL_RING, held: false, again: { kind: "duplicate", count: 1 } },
@@ -63,14 +67,15 @@ const LOADING: Partial<Record<StateOf<"scanner">, ScanLoading>> = {
 };
 
 export function HeldScanner({ state }: { state: StateOf<"scanner"> }) {
-  const blocked = state === "cameraBlocked" || state === "noWebcam";
+  const panel = PANELS[state];
   const layout = state === "noWebcam" ? "desk" : "phone";
   const view = (
     <ScannerView
       layout={layout}
-      screen={blocked ? { kind: "blocked" } : { kind: "scanning", panel: PANELS[state] ?? { kind: "looking" }, dark: state === "dark" || state === "darkNoLight" }}
+      screen={panel === null ? { kind: "blocked" } : { kind: "scanning", panel, dark: state === "dark" || state === "darkNoLight" }}
       loading={LOADING[state] ?? null}
-      mode="fast"
+      // Auto puts a second copy on the list without asking; Normal is where its own words show.
+      mode={state === "secondCopy" ? "normal" : "fast"}
       torch={{ available: state !== "darkNoLight", on: false }}
       count={state === "looking" ? 0 : 12}
       onMode={nothing} onTorch={nothing} onClose={nothing} onReview={nothing} onHold={nothing} onAdd={nothing} onCancelHold={nothing}

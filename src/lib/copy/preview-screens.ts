@@ -16,7 +16,7 @@ export const previewScreensCopy = {
   door: "See every hard-to-reach screen and edit its words in place.",
   doorMore: "See all ›",
   /** Around a drawn email: what the inbox shows, and the words outside the picture. */
-  email: { inbox: "In the inbox", text: "In the plain-text version", alts: "If the pictures don’t load" },
+  email: { inbox: "In the inbox", text: "In the plain-text version", alts: "If the pictures don’t load", report: { what: "The deck page stayed blank.", doing: "Opening a deck from Home." } },
   /** Over each line on Credit lines: when a button carries it. */
   where: {
     free: "Free credit left",
