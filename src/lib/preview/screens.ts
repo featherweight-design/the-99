@@ -35,6 +35,7 @@ export const DRAWN = {
   signature: { states: ["page"] },
   install: { states: ["iphoneSafari", "iphoneChrome", "iphoneFirefox"] },
   checkIn: { states: ["page"] },
+  guidedNote: { states: ["page"] },
   credits: { states: ["free", "pack", "plan", "planEnding", "planPastDue", "buyingPaused", "cancelled", "added", "readFailed"] },
   crash: { states: ["inApp", "wholeApp"] },
   notFound: { states: ["inApp", "publicPage"] },
@@ -60,7 +61,7 @@ export const GROUPS: readonly { name: GroupName; screens: readonly (DrawnScreen 
   { name: "signedOut", screens: ["signIn", "joinFriend", "joinStore", "signUpInvite", "inviteOnly", "friendLinkOut", "friendLinkIn", "publicBox"] },
   { name: "empty", screens: ["homeNew", "homeNoDecks", "collectionEmpty", "commandersEmpty", "decksEmpty", "setsEmpty", "historyEmpty", "wishlistEmpty", "shoppingEmpty", "friendsEmpty"] },
   { name: "lists", screens: ["commandersNoMatch", "collectionNoMatch", "shoppingByFriend"] },
-  { name: "once", screens: ["tours", "testerNote", "welcome", "signature", "install", "checkIn"] },
+  { name: "once", screens: ["tours", "testerNote", "welcome", "signature", "install", "checkIn", "guidedNote"] },
   { name: "credits", screens: ["credits"] },
   { name: "errors", screens: ["crash", "notFound", "offline", "unsubscribe"] },
 ];

@@ -55,6 +55,7 @@ export const previewScreensCopy = {
     signature: "Signature card prompt",
     install: "Add to Home Screen steps",
     checkIn: "Check-in form",
+    guidedNote: "Guided build note on New deck",
     credits: "Credits page",
     crash: "Something broke",
     notFound: "Page not found",

@@ -76,5 +76,8 @@ describe("the format-3 file", () => {
     const withStep = { ...base, upgrade: u } as unknown as Parameters<typeof chunkCardIds>[0];
     expect(chunkCardIds(withStep).upgrade.sort()).toEqual(["add-1", "add-2", "cut-1", "cut-2", "muddle"]);
     expect(demoCardIds(withStep)).toEqual(expect.arrayContaining(["add-1", "muddle"]));
+    // The Guided build's example is handed in beside the steps: its own chunk, less a card another step opens too.
+    expect(chunkCardIds(withStep, ["elf-1", "add-1"])).toMatchObject({ guided: ["elf-1"], shared: ["add-1"] });
+    expect(demoCardIds(withStep, ["elf-1"])).toContain("elf-1");
   });
 });
