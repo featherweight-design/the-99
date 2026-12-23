@@ -11,6 +11,8 @@ import { enforceHit } from "../../../lib/rate/observe";
 import { tooManyRequests } from "../../../lib/rate/refuse";
 
 export const runtime = "nodejs";
+/** A slice is up to twelve real fills, as the action it replaced was allowed on the results page. */
+export const maxDuration = 120;
 
 const HEADERS = { "Content-Type": "application/json", "Cache-Control": "private, no-store" };
 /** A query is 32,000 characters at most (`figure-request.ts`) beside twelve ids; a longer body is refused unparsed. */
