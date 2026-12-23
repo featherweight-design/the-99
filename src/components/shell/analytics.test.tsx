@@ -1,18 +1,19 @@
 import { render } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { useUser, startAnalytics, identifyReader, resetReader, captureSignOutEvidence, isProductionHostname, clerk } = vi.hoisted(() => ({
+const { useUser, startAnalytics, identifyReader, resetReader, captureSignOutEvidence, captureEngagement, isProductionHostname, clerk } = vi.hoisted(() => ({
   useUser: vi.fn(),
   startAnalytics: vi.fn(() => Promise.resolve(null)),
   identifyReader: vi.fn(),
   resetReader: vi.fn(),
   captureSignOutEvidence: vi.fn(),
+  captureEngagement: vi.fn(),
   isProductionHostname: vi.fn(() => false),
   clerk: { client: { sessions: [] }, addListener: vi.fn(() => () => {}) },
 }));
 vi.mock("@clerk/nextjs", () => ({ useUser, useClerk: () => clerk }));
 vi.mock("../../lib/analytics/posthog", () => ({
-  startAnalytics, identifyReader, resetReader, captureSignOutEvidence, isProductionHostname,
+  startAnalytics, identifyReader, resetReader, captureSignOutEvidence, captureEngagement, isProductionHostname,
 }));
 
 import { Analytics } from "./analytics";
@@ -66,6 +67,35 @@ describe("Analytics", () => {
     render(<Analytics />);
     expect(resetReader).toHaveBeenCalledTimes(1);
     expect(identifyReader).not.toHaveBeenCalled();
+  });
+
+  describe("the theme in use", () => {
+    afterEach(() => {
+      delete document.documentElement.dataset.theme;
+      document.cookie = "the99_theme=; path=/; max-age=0";
+    });
+
+    it("sends the theme the page wears, as chosen, once the reader is identified", () => {
+      document.documentElement.dataset.theme = "ixalan";
+      document.cookie = "the99_theme=ixalan; path=/";
+      useUser.mockReturnValue({ isLoaded: true, user: { id: "user_1" } });
+      render(<Analytics />);
+      expect(captureEngagement.mock.calls).toEqual([["theme_in_use", { theme: "ixalan", chosen: "yes" }]]);
+      expect(identifyReader.mock.invocationCallOrder[0]).toBeLessThan(captureEngagement.mock.invocationCallOrder[0]);
+    });
+
+    it("says the default was not chosen when the browser holds no choice", () => {
+      document.documentElement.dataset.theme = "amonkhet";
+      useUser.mockReturnValue({ isLoaded: true, user: { id: "user_1" } });
+      render(<Analytics />);
+      expect(captureEngagement).toHaveBeenCalledWith("theme_in_use", { theme: "amonkhet", chosen: "no" });
+    });
+
+    it("sends nothing for a signed-out visitor", () => {
+      useUser.mockReturnValue({ isLoaded: true, user: null });
+      render(<Analytics />);
+      expect(captureEngagement).not.toHaveBeenCalled();
+    });
   });
 
   describe("sign-out evidence", () => {

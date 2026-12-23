@@ -5,6 +5,7 @@
  * fails the build on one). Sent by `captureEngagement` (`posthog.ts`) from the browser, after the server action
  * answered ok; the identity is what `identifyReader` already set, and no new one is added.
  */
+import { THEMES, type ThemeKey } from "../theme/themes";
 
 export const DECK_CREATED_SOURCE = ["scratch", "free", "precon", "import", "guided"] as const;
 export const DECK_CARD_ADDED_VIA = ["search", "suggestion", "combo"] as const;
@@ -68,6 +69,13 @@ export const FEATURE_USED = [
 /** How a Guided build ended while its reader watched: a full deck, one a few cards short, or a failed run. */
 export const GUIDED_OUTCOME = ["done", "short", "failed"] as const;
 
+/** Every theme in the registry, by key, so a new theme is counted from the day it ships. */
+export const THEME_KEY: readonly ThemeKey[] = THEMES.map((t) => t.key);
+/** Whether this browser holds a theme choice. `no` is the default theme, never picked. */
+export const THEME_CHOSEN = ["yes", "no"] as const;
+/** Where a theme was picked: the account menu or the first-run tour. The public landing's switch sends nothing (`check:public-reads` keeps analytics out of it); its choice shows in `theme_in_use` once that visitor signs in. */
+export const THEME_PICKED_VIA = ["menu", "tour"] as const;
+
 export type EngagementEvents = {
   deck_created: { source: (typeof DECK_CREATED_SOURCE)[number] };
   deck_card_added: { via: (typeof DECK_CARD_ADDED_VIA)[number] };
@@ -120,6 +128,11 @@ export type EngagementEvents = {
   feature_used: { feature: (typeof FEATURE_USED)[number] };
   // Question: how do Guided builds end? One a run, a retry's own run included, and only for a run its reader waited out.
   guided_finished: { outcome: (typeof GUIDED_OUTCOME)[number] };
+  // Themes. Question: which themes do readers keep, and is a new one worth drawing?
+  /** The theme a signed-in reader's page wears when the app loads: what they keep, where `theme_picked` is what they try. */
+  theme_in_use: { theme: ThemeKey; chosen: (typeof THEME_CHOSEN)[number] };
+  /** A theme was put on from a picker. An arrow key puts on each theme it steps to, so this counts themes tried. */
+  theme_picked: { theme: ThemeKey; via: (typeof THEME_PICKED_VIA)[number] };
 };
 
 /** Each event's closed sets, property by property: what the guard test checks a built event against. */
@@ -153,10 +166,12 @@ export const ENGAGEMENT_EVENT_VALUES: { [E in keyof EngagementEvents]: { [P in k
   release_dismissed: { from: RELEASE_DISMISSED_FROM },
   feature_used: { feature: FEATURE_USED },
   guided_finished: { outcome: GUIDED_OUTCOME },
+  theme_in_use: { theme: THEME_KEY, chosen: THEME_CHOSEN },
+  theme_picked: { theme: THEME_KEY, via: THEME_PICKED_VIA },
 };
 
 /**
- * Sends per event name (per feature for `feature_used`) per reader session, the cap that bounds PostHog volume whatever the traffic. One for every
+ * Sends per event name (per feature for `feature_used`, per theme for `theme_picked`) per reader session, the cap that bounds PostHog volume whatever the traffic. One for every
  * event except adds, which a reader makes in runs.
  */
 export const ENGAGEMENT_SEND_CEILING: { [E in keyof EngagementEvents]: number } = {
@@ -199,11 +214,15 @@ export const ENGAGEMENT_SEND_CEILING: { [E in keyof EngagementEvents]: number } 
   feature_used: 1,
   // Two of EACH outcome: failures come first in a chain of retries, and must not use up the send of the build that worked.
   guided_finished: 2,
+  theme_in_use: 1,
+  // One for EACH theme: a reader trying several shows up once in each.
+  theme_picked: 1,
 };
 
-/** What a ceiling counts: the event's name, plus the feature for `feature_used` and the outcome for `guided_finished`, so one never uses up another's send. */
+/** What a ceiling counts: the event's name, plus the feature for `feature_used`, the outcome for `guided_finished` and the theme for `theme_picked`, so one never uses up another's send. */
 export function engagementCeilingKey<E extends keyof EngagementEvents>(name: E, props: EngagementEvents[E]): string {
   if (name === "feature_used") return `${name}:${(props as EngagementEvents["feature_used"]).feature}`;
   if (name === "guided_finished") return `${name}:${(props as EngagementEvents["guided_finished"]).outcome}`;
+  if (name === "theme_picked") return `${name}:${(props as EngagementEvents["theme_picked"]).theme}`;
   return name;
 }

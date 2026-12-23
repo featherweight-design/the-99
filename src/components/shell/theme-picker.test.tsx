@@ -2,10 +2,13 @@
 // here depends on the focus a real pointer click would move, only on the
 // handler running.
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemePicker } from "./theme-picker";
 import { themeCopy } from "../../lib/copy/theme";
 import { themeNames } from "../../lib/copy/themes";
+
+const { captureEngagement } = vi.hoisted(() => ({ captureEngagement: vi.fn() }));
+vi.mock("../../lib/analytics/posthog", () => ({ captureEngagement }));
 
 // The layout writes the attribute and the prop from the same cookie, so a first
 // mount always finds the two agreeing. Painting the document alongside the
@@ -17,6 +20,7 @@ function renderPicker(current: "amonkhet" | "eldraine" | "kaldheim") {
 
 describe("ThemePicker", () => {
   beforeEach(() => {
+    captureEngagement.mockClear();
     document.documentElement.dataset.theme = "amonkhet";
     document.cookie = "the99_theme=; path=/; max-age=0";
   });
@@ -218,5 +222,19 @@ describe("ThemePicker retirement notice", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Canopy, Ixalan" }));
     expect(status).toHaveTextContent("Canopy applied.");
     expect(document.cookie).toContain("the99_theme=ixalan");
+  });
+
+  it("reports a theme picked, by where the picker is, and not a press on the theme already on", () => {
+    const { unmount } = render(<ThemePicker current="amonkhet" />);
+    fireEvent.click(screen.getByRole("radio", { name: "Low Sun, Amonkhet" }));
+    expect(captureEngagement).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("radio", { name: "Canopy, Ixalan" }));
+    unmount();
+    render(<ThemePicker current="amonkhet" panel="tour" />);
+    fireEvent.click(screen.getByRole("radio", { name: "First Frost, Kaldheim" }));
+    expect(captureEngagement.mock.calls).toEqual([
+      ["theme_picked", { theme: "ixalan", via: "menu" }],
+      ["theme_picked", { theme: "kaldheim", via: "tour" }],
+    ]);
   });
 });
