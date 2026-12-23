@@ -219,6 +219,7 @@ export function TuningPanel({
   freshEachVisit = false,
   v2 = null,
   runFigures,
+  listKey,
 }: {
   deckId: string;
   permits: readonly Bracket[];
@@ -245,6 +246,8 @@ export function TuningPanel({
    *  target. A read, passed whatever the reader's switch says: a stored v2 run drawn read-only with the switch off
    *  carries the same heads as with it on. Absent: the run view falls back to `v2.noticed.roles` and no type counts. */
   runFigures?: RunFigures;
+  /** The deck's list, as a string that changes with any card in or out (`SuggestedChangesRun`'s own `listKey`). */
+  listKey?: string;
 }) {
   const [state, setState] = useState<TuningState | null>(null);
   // The rows' flips, so the tally and the answered layout read each answer the moment its row does.
@@ -1274,6 +1277,7 @@ export function TuningPanel({
         startedAt={live ? state.run?.createdAt ?? null : null}
         report={live ? null : state.itemsValidationReport}
         permits={permits}
+        listKey={listKey}
         declared={facts.declared ?? null}
         newestPriceAsOf={live ? live.newestPriceAsOf : state.newestPriceAsOf}
         figures={runFigures ?? { typeCounts: {}, roles: v2?.noticed.roles ?? [] }}

@@ -767,6 +767,17 @@ describe("the results", () => {
       expect(bar().textContent).toContain(w.several(4, "3"));
     });
 
+    it("asks again when the deck's list changes, even where its bracket did not", async () => {
+      const t = await moveOf({ to: 2, causeId: "c0", holdIds: [] }, { listKey: "x:1" });
+      expect(bar().textContent).toContain(w.cutLeave("Card c0", 2, "3"));
+      t.actions.setBracket!.mockResolvedValue({ permits: [3], move: null });
+      t.rerender({ listKey: "x:1,y:1" });
+      expect(bar().textContent).not.toContain(w.cutLeave("Card c0", 2, "3"));
+      await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+      expect(t.actions.setBracket).toHaveBeenCalledTimes(2);
+      expect(bar().textContent).toContain(sc.bar.bracketStays(3, "Clash"));
+    });
+
     it("names a kept range by its two numbers", async () => {
       await moveOf({ to: 4, causeId: "a0", holdIds: [] }, { ask: ask(3, { bracket: { choice: "keep", target: 3, low: 2 } }), permits: [2, 3],
         lines: [...adds(5, (i) => (i === 0 ? { picked: true, bracketAfter: [4] } : {})), ...cuts(5, (i) => ({ picked: i === 0 }))] });

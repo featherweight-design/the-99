@@ -91,7 +91,7 @@ export const SLOWER_NOTE_MS = 120_000;
  * (`pick`), so they survive leaving, a return and an Undo.
  */
 export function SuggestedChangesRun({
-  runId, ask, lines: readLines, live, startedAt, report, permits, declared = null, newestPriceAsOf, figures, drift, finishedHere = false,
+  runId, ask, lines: readLines, live, startedAt, report, permits, listKey = "", declared = null, newestPriceAsOf, figures, drift, finishedHere = false,
   readFrom, actions, onChanged, onAnnounce, onNewRun, readOnly = false, groupingInMemory = false, credits = null, past = null, deckId,
   press = null, youAsked = true, demo = false,
 }: {
@@ -106,6 +106,8 @@ export function SuggestedChangesRun({
   /** The finished run's own report: its short reasons, its charge, a failed cut call. */
   report: ValidationReport | null;
   permits: readonly Bracket[];
+  /** The deck's list: a card in or out makes the set read ask again, even where the deck's own bracket did not move. */
+  listKey?: string;
   /** The bracket the player declared for the deck, or null with none: the outcome names it while the permits hold it. */
   declared?: Bracket | null;
   newestPriceAsOf: Date | null;
@@ -148,9 +150,9 @@ export function SuggestedChangesRun({
   const [pickRev] = useState(() => new Map<string, number>());
   const [pickError, setPickError] = useState<string | null>(null);
   const [setRead, setSetRead] = useState<{ key: string; permits: number[]; move: SetMove | null } | null>(null);
-  // What the set read was made against: the deck's reading and every line's state. An Apply, an Undo or a refreshed deck
+  // What the set read was made against: the deck's reading, its list and every line's state. An Apply, an Undo or a refreshed deck
   // changes it, and a read made before then never speaks for the picks after.
-  const deckStamp = `${permits.join(",")}#${readLines.map((l) => `${l.id}:${l.verdict}:${l.applySet ?? ""}`).join(",")}`;
+  const deckStamp = `${permits.join(",")}#${listKey}#${readLines.map((l) => `${l.id}:${l.verdict}:${l.applySet ?? ""}`).join(",")}`;
   const [half, setHalf] = useState<"add" | "cut">("add");
   const [stored, setGrouping] = useStoredView(DECK_GROUPING_KEY, isRunGrouping, undefined, groupingInMemory);
   const grouping: Grouping = stored ?? "type";
