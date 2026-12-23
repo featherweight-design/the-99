@@ -75,28 +75,31 @@ export const challengeUnshown = (missing: readonly string[]) => missing.includes
 /** `ok`: the sign-up holds the ticket. `refused`: Clerk refused the ticket (R3). `failed`: anything else (a throw, a 429, the bot check). */
 type Start = "ok" | "refused" | "failed";
 type Screen = "checking" | "make" | "refused";
+/** One moment of the sign-up, for the admin's preview screens (`/preview/screens`): the page opens on it and asks Clerk nothing. */
+export type SignUpPreview = { screen: Screen; email: string; line?: string };
 
-export function SignUpFlow({ ticket, googleMissing = false, open = false }: {
+export function SignUpFlow({ ticket, googleMissing = false, open = false, preview }: {
   /** The invitation's ticket, from its link. Null only on the way back from Google. */
   ticket: string | null;
   /** Back from Google with something missing (Q6, `/sso-callback`): the sign-up is Google's, and holds no ticket to send. */
   googleMissing?: boolean;
   /** Anyone can make an account (`openSignUpEnabled`): a refused invitation leads to that instead of back to a friend. */
   open?: boolean;
+  preview?: SignUpPreview;
 }) {
   const clerk = useClerk();
   const { signUp, fetchStatus } = useSignUp();
   const router = useRouter();
-  const [screen, setScreen] = useState<Screen>("checking");
-  const [email, setEmail] = useState("");
+  const [screen, setScreen] = useState<Screen>(preview?.screen ?? "checking");
+  const [email, setEmail] = useState(preview?.email ?? "");
   // What Q1 asks for; Q6 asks only for what Clerk still lacks.
   const [asks, setAsks] = useState({ name: true, password: true });
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
-  const [line, setLine] = useState<string | null>(null);
+  const [line, setLine] = useState<string | null>(preview?.line ?? null);
   const [googleLine, setGoogleLine] = useState<string | null>(null);
   // Busy from the first paint: the landing checks the ticket as soon as Clerk has loaded.
-  const [busy, setBusy] = useState(true);
+  const [busy, setBusy] = useState(!preview);
   const [google, setGoogle] = useState(false);
   const [leaving, setLeaving] = useState(false);
   // `fetching` also while Clerk's challenge dialog is open, which the reader cannot close: the presses stay locked under it.
@@ -184,7 +187,7 @@ export function SignUpFlow({ ticket, googleMissing = false, open = false }: {
   // The landing, once Clerk has loaded the sign-up (a stub until it has).
   const landed = useRef(false);
   useEffect(() => {
-    if (!clerk.loaded || landed.current) return;
+    if (preview || !clerk.loaded || landed.current) return;
     landed.current = true;
     void land();
     // Once, when Clerk has loaded.

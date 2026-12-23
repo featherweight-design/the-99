@@ -315,6 +315,22 @@ describe("redactCapture", () => {
 });
 
 describe("captureEngagement", () => {
+  it("sends nothing from an admin's preview page, whose sample data is nobody's doing", async () => {
+    const m = await load();
+    const sink: unknown[] = [];
+    const at = (pathname: string) => vi.stubGlobal("window", { __engagementProbe: sink, location: { hostname: "localhost", pathname } });
+    try {
+      at("/preview/screens/credits");
+      m.captureEngagement("deck_created", { source: "scratch" });
+      expect(sink).toEqual([]);
+      at("/decks");
+      m.captureEngagement("deck_created", { source: "scratch" });
+      expect(sink).toHaveLength(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("sends the event with its closed-set props and nothing else", async () => {
     const m = await load();
     void m.startAnalytics(LIVE);

@@ -80,6 +80,7 @@ export function WelcomeStrip({
   facts,
   sheet,
   place,
+  preview = false,
   afterAbout = false,
 }: {
   /** The lot, or null: no lot, expired, or closed (`stripFacts`). */
@@ -90,8 +91,10 @@ export function WelcomeStrip({
   place: "first-run" | "dashboard" | "panel";
   /** First-run only: the About line is drawn just above, so the strip sits 8px under it rather than under the heading. */
   afterAbout?: boolean;
+  /** The admin's preview screens: drawn even after this visit's own strip was closed. */
+  preview?: boolean;
 }) {
-  const [closed, setClosed] = useState(closedHere);
+  const [closed, setClosed] = useState(!preview && closedHere);
   const where = useRef<HTMLButtonElement>(null);
   // `Where they work` opens the one credits modal (D9); the load, its pending state and its failure line are the hook's.
   const credits = useCreditsModal(place === "panel" ? "panel_foot" : "home_strip", { returnFocusRef: where });
