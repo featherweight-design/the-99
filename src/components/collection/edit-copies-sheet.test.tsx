@@ -14,8 +14,10 @@ const card = { oracleId: OID, name: "Sol Ring", imageUri: null };
 
 const load = vi.fn();
 const edit = vi.fn();
+const loadToken = vi.fn();
 vi.mock("../../app/collection/edit-actions", () => ({
   loadEditSheet: (...a: unknown[]) => load(...a),
+  loadTokenEditSheet: (...a: unknown[]) => loadToken(...a),
   editCollection: (...a: unknown[]) => edit(...a),
 }));
 vi.mock("next/link", () => ({
@@ -51,6 +53,7 @@ const fewer = (i: number) => screen.getAllByRole("button", { name: collectionEdi
 beforeEach(() => {
   load.mockReset();
   edit.mockReset();
+  loadToken.mockReset();
 });
 afterEach(cleanup);
 
@@ -242,6 +245,62 @@ describe("Edit copies, a printing fixed by re-picking", () => {
     await onClose.mock.calls[0][0].optimistic.send();
     expect(edit).toHaveBeenCalledTimes(1);
     expect(edit.mock.calls[0][1]).toHaveLength(2);
+  });
+});
+
+describe("Edit copies, a token's printing", () => {
+  const tokenChoice = (n: string) => ({
+    scryfallId: `ttrk-${n}`, setCode: "ttrk", setName: "Star Trek Tokens", collectorNumber: n, releasedAt: null, imageUri: null,
+    finishes: ["nonfoil", "foil"], owned: 0, ownedFoil: 0,
+  });
+  const CHOOSE = [tokenChoice("3"), tokenChoice("4"), tokenChoice("5")];
+  const token = { oracleId: OID, name: "Klingon Warrior", imageUri: null, kind: "token" as const };
+  async function mountToken(holdings: { tokenPrintingId: string; finish: string; quantity: number }[], total: number, foil = 0) {
+    loadToken.mockResolvedValue({ choices: CHOOSE, holdings, total, foil });
+    const onClose = vi.fn();
+    render(<AddCardsSheet mode="edit" card={token} onClose={onClose} />);
+    await screen.findByText(/Add another printing/);
+    return { onClose };
+  }
+  const chip = (printing: string) => screen.getByRole("button", { name: collectionEditCopy.add.printingChipAria("Klingon Warrior", printing) });
+  async function repick(from: string) {
+    fireEvent.click(chip(from));
+    expect(await screen.findByText(c.fixIntro(3))).toBeTruthy();
+    fireEvent.click((await screen.findAllByRole("radio"))[0]);
+  }
+
+  it("names a copy no printing was recorded for, and the total stays", async () => {
+    const { onClose } = await mountToken([], 1);
+    await repick(c.noPrinting);
+    expect(chip("TTRK · #3")).toBeTruthy();
+    edit.mockResolvedValue({ applied: { id: "e" } });
+    await press(save());
+    await onClose.mock.calls[0][0].optimistic.send();
+    expect(edit.mock.calls[0][5]).toEqual([
+      { tokenOracleId: OID, quantity: 1, expected: 1, printings: [{ tokenPrintingId: "ttrk-3", quantity: 1 }] },
+    ]);
+  });
+
+  it("keeps a copy marked foil as foil", async () => {
+    const { onClose } = await mountToken([], 1, 1);
+    await repick(c.noPrinting);
+    edit.mockResolvedValue({ applied: { id: "e" } });
+    await press(save());
+    await onClose.mock.calls[0][0].optimistic.send();
+    expect(edit.mock.calls[0][5]).toEqual([
+      { tokenOracleId: OID, quantity: 1, expected: 1, printings: [{ tokenPrintingId: "ttrk-3", finish: "foil", quantity: 1 }], foil: 0 },
+    ]);
+  });
+
+  it("moves a recorded printing: the old one to zero and the new one up", async () => {
+    const { onClose } = await mountToken([{ tokenPrintingId: "ttrk-4", finish: "nonfoil", quantity: 2 }], 2);
+    await repick("TTRK · #4");
+    edit.mockResolvedValue({ applied: { id: "e" } });
+    await press(save());
+    await onClose.mock.calls[0][0].optimistic.send();
+    expect(edit.mock.calls[0][5]).toEqual([
+      { tokenOracleId: OID, quantity: 2, expected: 2, printings: [{ tokenPrintingId: "ttrk-4", quantity: 0 }, { tokenPrintingId: "ttrk-3", quantity: 2 }] },
+    ]);
   });
 });
 

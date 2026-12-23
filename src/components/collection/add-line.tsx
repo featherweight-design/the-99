@@ -95,7 +95,8 @@ export function AddLine(props: AddLineProps) {
   const { line, picking, collapsed, pulse, phone, disabled } = props;
   const p = line.printing;
   const isToken = line.kind === "token";
-  // A token has no printing step: its line is the count (task 8.12).
+  // A token never has to name a printing, so a line naming none asks for none (task 8.12). Edit copies' lines for held
+  // tokens do carry one (the "No printing recorded" line's names no set), and their chip re-picks it as a card's does.
   const choosing = p === null && !isToken;
   // Edit mode names its own note (`props.note`), even when it has none to give: the add mode's
   // `you own ×3 → ×4` would describe the line against a count the sheet already shows.
@@ -168,14 +169,14 @@ export function AddLine(props: AddLineProps) {
               {props.finishCounts && <LineGlint line={line} />}
             </span>
           )}
-          {isToken ? null : p === null ? (
+          {p === null ? (isToken ? null : (
             <span
               className="inline-flex h-[32px] items-center self-start rounded-[7px] border border-dashed px-[10px] text-[11.5px] md:h-[24px] md:rounded-[6px] md:text-[11px]"
               style={{ borderColor: "var(--warning)", color: "var(--warning)" }}
             >
               {copy.choosePrinting}
             </span>
-          ) : (
+          )) : (
             <button
               type="button"
               {...held(disabled)}
@@ -206,7 +207,7 @@ export function AddLine(props: AddLineProps) {
         <>
           <div className="flex flex-wrap items-center gap-[8px]">
             {/* Token foil (Hugh 2026-12-11): a token line takes the card's Foil chip and count dropdown, read off its printing's
-                catalog finishes; the printing chip stays off (a token has no printing step). */}
+                catalog finishes. */}
             {(synthetic && !isToken ? [] : specials.length > 0 ? specials : (["foil"] as const)).map((f) => {
               const available = specials.length > 0;
               const on = line.finish === f;

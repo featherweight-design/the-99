@@ -295,8 +295,9 @@ function carryOrigins(
   return { lines: res.lines.map((l) => (l.id === merged.id ? merged : l)), merged };
 }
 
+/** A token keeps the finish it was marked with where the new printing has it: the player marked it before any printing was named. */
 export const editChoosePrinting = (lines: EditLineState[], id: string, p: PrintingChoice) =>
-  carryOrigins(lines, choosePrinting(lines, id, p, EDIT_MAX_QUANTITY, false), id);
+  carryOrigins(lines, choosePrinting(lines, id, p, EDIT_MAX_QUANTITY, lines.find((l) => l.id === id)?.kind === "token"), id);
 
 /**
  * A finish change. With `count` below the line's copies (edit-finish S1–S4), that many copies split onto a line of the
