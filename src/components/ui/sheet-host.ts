@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useState } from "react";
+import { COVERED_WITH_MAIN } from "../shell/covered-layer";
 
 /**
  * A host for a sheet portalled OUT of the head that opened it (collection surfaces E1).
@@ -22,8 +23,15 @@ import { useLayoutEffect, useState } from "react";
  *
  * Made once on the client (a server never opens a sheet) and attached only while `open`, before
  * paint, so a sheet never draws a frame outside the page.
+ *
+ * `over`: for a sheet that a card's details open (Edit copies), when the card may itself have been opened from a window
+ * that is still up. Two things change, both so that the sheet is on top of that window and takes a press:
+ * - APPENDED: the window is at the same z-50, so a sheet that came first would be drawn under it.
+ * - Into `<body>` when `<main>` is inert. A window portalled to `<body>` (How it was built) holds `<main>` inert, and a
+ *   sheet put in there is inert with it while its own hold makes the window inert too: nothing on the page takes a press.
+ *   There it carries `COVERED_WITH_MAIN`, as every such portal that acts on the page does (`covered-layer.ts`).
  */
-export function useSheetHost(open: boolean): HTMLElement | null {
+export function useSheetHost(open: boolean, { over = false }: { over?: boolean } = {}): HTMLElement | null {
   const [host] = useState<HTMLElement | null>(() =>
     typeof document === "undefined" ? null : document.createElement("div"),
   );
@@ -31,8 +39,15 @@ export function useSheetHost(open: boolean): HTMLElement | null {
   // before the browser paints, so the sheet is never seen outside the page.
   useLayoutEffect(() => {
     if (!open || !host) return;
-    (document.querySelector("main") ?? document.body).prepend(host);
+    const main = document.querySelector("main");
+    if (!over) {
+      (main ?? document.body).prepend(host);
+    } else {
+      const outside = main === null || main.closest("[inert]") !== null;
+      host.toggleAttribute(COVERED_WITH_MAIN, outside);
+      (outside ? document.body : main).append(host);
+    }
     return () => host.remove();
-  }, [open, host]);
+  }, [open, host, over]);
   return host;
 }

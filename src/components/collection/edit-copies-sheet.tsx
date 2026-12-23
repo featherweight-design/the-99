@@ -112,7 +112,8 @@ export function EditCopiesSheet({
   returnFocusRef?: RefObject<HTMLElement | null>;
 }) {
   const phone = !useIsDesktop();
-  const host = useSheetHost(true);
+  // Over whatever window its card was opened from, which stays up behind it.
+  const host = useSheetHost(true, { over: true });
   useInertPage(host, true);
 
   const titleId = useId();
