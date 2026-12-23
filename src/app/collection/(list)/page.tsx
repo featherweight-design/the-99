@@ -16,7 +16,6 @@ import {
   parseWideCookie,
 } from "../../../components/ui/view-cookie";
 import { loadOwnedSetMeta } from "../../../lib/collection/browse-read";
-import { CardFan } from "../../../components/marks";
 import { CollectionClient } from "../../../components/collection/collection-client";
 import { encodeCollection } from "../../../lib/collection/list-wire";
 import { loadCollectionList } from "../../../lib/collection/payload";
@@ -26,17 +25,10 @@ import { parseSortCookie, withStoredSort } from "../../../lib/collection/sort-op
 import { searchParamsToQuery } from "../../../lib/commanders/search-params";
 import { loadAvailability } from "../../../lib/decks/availability-query";
 import { loadFindADeckState } from "../../../lib/collection/find-a-deck";
-import {
-  EmptyState,
-  EmptyStateBody,
-  EmptyStateTitle,
-} from "../../../components/ui/empty-state";
-import { CollectionEmptyDoors } from "../../../components/collection/collection-empty-doors";
+import { CollectionZero } from "../../../components/collection/collection-zero";
 import { requestFlags } from "../../../lib/flags/request";
 import { readerStoreForPage } from "../../../lib/stores/preference";
 import { StoreProvider } from "../../../components/stores/store-provider";
-import { collectionEditCopy } from "../../../lib/copy/collection-edit";
-import { collectionPlaceCopy } from "../../../lib/copy/collection-browse";
 import { PICK_RECEIPT_PARAM } from "../../../lib/precons/pick";
 import { readPickReceipt, type PickReceipt } from "../../../lib/precons/pick-receipt-read";
 import { PreconPickReceipt } from "../../../components/home/precon-pick-receipt";
@@ -134,17 +126,7 @@ export default async function CollectionPage({
       <section className="flex flex-col">
         {toolLanding}
         {strip}
-        <EmptyState className="md:p-[48px]">
-          <CardFan variant="mobile" className="mb-[22px] md:hidden" />
-          <CardFan variant="desktop" className="mb-[26px] hidden md:block" />
-          <EmptyStateTitle level={2} className="text-[28px]">
-            {collectionPlaceCopy.emptyTitle}
-          </EmptyStateTitle>
-          <EmptyStateBody className="mt-3 max-w-[420px] text-[16px]">
-            {collectionEditCopy.ways.emptyBody}
-          </EmptyStateBody>
-          <CollectionEmptyDoors ways={{ precons: true }} scan />
-        </EmptyState>
+        <CollectionZero />
       </section>
     );
   }

@@ -5,6 +5,8 @@ import { AdminIcon, IconTile, toneInk, type AdminGlyph, type Tone } from "./admi
 import { LinkOutIcon } from "../ui/link-out-icon";
 import { PendingReporter } from "../shell/pending-reporter";
 import { adminCopy } from "../../lib/copy/admin";
+import { previewScreensCopy } from "../../lib/copy/preview-screens";
+import { SCREENS_PATH } from "../../lib/preview/screens";
 import type { OutGroup } from "../../lib/admin/elsewhere";
 
 const copy = adminCopy.today;
@@ -268,6 +270,9 @@ export function TodayView({ d }: { d: TodayData }) {
         <div className="flex flex-col gap-[14px]">
           <Block title={copy.flagsHead} meta={copy.flagsMeta} more={{ text: copy.flagsMore, href: "/admin/flags" }}>
             <Flags rows={d.flags} />
+          </Block>
+          <Block title={previewScreensCopy.title} more={{ text: previewScreensCopy.doorMore, href: SCREENS_PATH }}>
+            <p className="m-0 text-[13.5px] leading-[1.6] text-[color:var(--fg-muted)]">{previewScreensCopy.door}</p>
           </Block>
           <Block title={copy.outHead} meta={copy.outMeta}>
             <Elsewhere groups={d.out} />

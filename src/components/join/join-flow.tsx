@@ -44,24 +44,27 @@ type Claim = { ok: true; mailed: boolean } | { ok: false; reason: string; waitMs
 type Confirm = { ok: true } | { ok: false; reason: string };
 type HandOver = { ok: true; url: string } | { ok: false; reason: string };
 
+/** One moment no `start` can name, for the admin's preview screens (`/preview/screens`): a later step, or a line under the field. */
+export type JoinPreview = { step?: Step; email?: string; line?: string };
+
 export type JoinFlowProps =
   | { token: string; start: JoinStart; flyer?: false }
   /** `token` is the flyer code, in upper case (the page redirects a lower-case one). */
   | { token: string; start: FlyerJoinView; flyer: true };
 
 /** `open`: anyone can make an account, so a door that no longer opens leads to sign-up (`OpenDoor`). */
-export function JoinFlow({ token, open = false, ...props }: JoinFlowProps & { open?: boolean }) {
+export function JoinFlow({ token, open = false, preview, ...props }: JoinFlowProps & { open?: boolean; preview?: JoinPreview }) {
   const flyer = props.flyer === true;
   const start = props.start;
   const sender = "sender" in start ? start.sender : null;
   // Face up while a flyer's reader is on the email, code or proven step; a closed or retired code shows the back alone.
   const flyerFace = flyer && (start.kind === "email" || start.kind === "code" || start.kind === "proven");
-  const [step, setStep] = useState<Step>(start.kind === "closed" ? start.closed : start.kind);
-  const [email, setEmail] = useState("email" in start ? start.email : "");
+  const [step, setStep] = useState<Step>(preview?.step ?? (start.kind === "closed" ? start.closed : start.kind));
+  const [email, setEmail] = useState(preview?.email ?? ("email" in start ? start.email : ""));
   // The address the launch list kept, for the line that thanks them.
-  const [listed, setListed] = useState("");
+  const [listed, setListed] = useState(preview?.email ?? "");
   const [code, setCode] = useState("");
-  const [line, setLine] = useState<string | null>(start.kind === "code" && start.expired ? copy.codeExpired : null);
+  const [line, setLine] = useState<string | null>(preview?.line ?? (start.kind === "code" && start.expired ? copy.codeExpired : null));
   const [busy, setBusy] = useState(false);
   // Set once the hand-over succeeded: the page is leaving, and a second press would revoke the ticket it is using.
   const [leaving, setLeaving] = useState(false);

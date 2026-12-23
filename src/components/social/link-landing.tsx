@@ -28,7 +28,8 @@ const c = friendLinkCopy.landing;
 const QUIET_LINK = "min-h-[44px] cursor-pointer border-0 bg-transparent px-[4px] font-sans text-[13.5px] font-medium text-[color:var(--fg-muted)] underline decoration-[color:var(--border-dashed)] underline-offset-[3px] aria-disabled:cursor-default md:min-h-[32px]";
 const l = socialCopy.landing;
 
-type State =
+/** What a landing can read. The admin's preview screens (`/preview/screens`) open it on one, and nothing is sent. */
+export type LinkLandingState =
   | { kind: "sending" }
   | { kind: "sent"; again: string | null }
   | { kind: "withdrawn" }
@@ -41,7 +42,7 @@ type State =
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
-export function LinkLanding({ token, owner, initial, sentAt, friendsSince = null }: {
+export function LinkLanding({ token, owner, initial, sentAt, friendsSince = null, preview }: {
   token: string;
   owner: LinkOwner;
   /** What the server read: the reader's own link, friends already, or a request to send. */
@@ -50,8 +51,9 @@ export function LinkLanding({ token, owner, initial, sentAt, friendsSince = null
   sentAt: string | null;
   /** When the two became friends, for the card's type line (L5). */
   friendsSince?: string | null;
+  preview?: LinkLandingState;
 }) {
-  const [state, setState] = useState<State>(initial === "self" ? { kind: "self" } : initial === "friends" ? { kind: "friends" } : { kind: "sending" });
+  const [state, setState] = useState<LinkLandingState>(preview ?? (initial === "self" ? { kind: "self" } : initial === "friends" ? { kind: "friends" } : { kind: "sending" }));
   const sent = useRef(false);
 
   async function send(again: string | null) {
@@ -74,7 +76,7 @@ export function LinkLanding({ token, owner, initial, sentAt, friendsSince = null
   }
 
   useEffect(() => {
-    if (initial !== "send" || sent.current) return;
+    if (preview || initial !== "send" || sent.current) return;
     sent.current = true;
     void send(sentAt);
     // Once per mount: the server's reading decides whether a send is due.

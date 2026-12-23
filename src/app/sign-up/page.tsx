@@ -15,16 +15,11 @@
 // Google's ways back to it included, and a refused ticket leads there. It lands where `redirect_url` says, checked as /sign-in's is.
 
 import { auth } from "@clerk/nextjs/server";
-import { SignInButton } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { inviteOnlyCopy as copy } from "../../lib/copy/join";
-import { PRIMARY_BUTTON } from "../../components/social/friend-landing-buttons";
-import { FLYER_MAIN, INVITE_MAIN, NewcomerColumn } from "../../components/join/newcomer-column";
-import { LegalLinks } from "../../components/legal/legal-links";
-import { InviteFan } from "../../components/social/friend-card";
-import { LaunchListProvider, LaunchPanel } from "../../components/landing/launch-panel";
+import { FLYER_MAIN } from "../../components/join/newcomer-column";
+import { InviteOnly } from "../../components/sign-up/invite-only";
 import { OpenSignUpFlow } from "../../components/sign-up/open-sign-up-flow";
 import { SignUpFlow } from "../../components/sign-up/sign-up-flow";
 import { signUpEntry, type SignUpQuery } from "../../components/sign-up/sign-up-query";
@@ -68,29 +63,5 @@ export default async function SignUpPage({ searchParams }: Props) {
   // The launch list belongs to the public landing: with `PUBLIC_LANDING_ENABLED` off (decided with no account, as `/` does),
   // the page has no launch panel.
   const launchList = publicLandingEnabled(flags);
-  return (
-    <main className={INVITE_MAIN}>
-      <InviteFan word={copy.backWord} />
-      <NewcomerColumn
-        variant="invite"
-        kicker={copy.kicker}
-        title={copy.title}
-        body={copy.body}
-        actions={
-          <div className="mt-[22px] flex w-full flex-col md:mt-[20px] md:items-start">
-            <SignInButton mode="redirect">
-              <button type="button" className={PRIMARY_BUTTON}>{copy.signIn}</button>
-            </SignInButton>
-            {launchList ? (
-              <LaunchListProvider action={saveLandingLaunchEmailAction}>
-                <LaunchPanel invitationLine={false} />
-              </LaunchListProvider>
-            ) : null}
-            <LegalLinks className="mt-[18px]" />
-          </div>
-        }
-        fine={copy.fine}
-      />
-    </main>
-  );
+  return <InviteOnly launchAction={launchList ? saveLandingLaunchEmailAction : null} />;
 }

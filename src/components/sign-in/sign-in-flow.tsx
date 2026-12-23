@@ -53,13 +53,15 @@ const REFUSED = new Set([
 ]);
 
 type Screen = "email" | "password" | "code" | "reset" | "newPassword" | "mfa";
+/** One moment of the sign-in, for the admin's preview screens (`/preview/screens`): the page opens on it and asks Clerk nothing. */
+export type SignInPreview = { screen: Screen; email: string; line?: string; cantUse?: boolean };
 
 // Read only from presses; the compiler cannot tell a press's handler from render when the handler is chosen at render.
 const clock = () => Date.now();
 /** Waits out what is left of `floor` since the press: a fast answer is padded to it, a slow one is not delayed further. */
 const held = (since: number, floor = FLOOR_MS) => new Promise<void>((done) => setTimeout(done, Math.max(0, floor - (Date.now() - since))));
 
-export function SignInFlow({ landing = HOME, googleRefused = false, googleCode = false, googleReturning = false, open = false }: {
+export function SignInFlow({ landing = HOME, googleRefused = false, googleCode = false, googleReturning = false, open = false, preview }: {
   /** Where a signed-in reader lands: a same-site path `returnTo` already checked on the server, from the query. */
   landing?: string;
   googleRefused?: boolean;
@@ -69,19 +71,20 @@ export function SignInFlow({ landing = HOME, googleRefused = false, googleCode =
   open?: boolean;
   /** Back from Google to a real account that asks for a second factor (`/sso-callback`): N2 at once. */
   googleCode?: boolean;
+  preview?: SignInPreview;
 }) {
   const clerk = useClerk();
   const { signIn } = useSignIn();
   const router = useRouter();
-  const [screen, setScreen] = useState<Screen>("email");
-  const [email, setEmail] = useState("");
+  const [screen, setScreen] = useState<Screen>(preview?.screen ?? "email");
+  const [email, setEmail] = useState(preview?.email ?? "");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
-  const [line, setLine] = useState<string | null>(null);
+  const [line, setLine] = useState<string | null>(preview?.line ?? null);
   // G1: the line under the Google press, set by the way back from Google (`?google=refused`).
   const [googleLine, setGoogleLine] = useState<string | null>(googleRefused ? (open ? openSignUpCopy.googleRefused : copy.googleRefused) : null);
   // N1: the password was right but Clerk will not take it, so the press resets it instead.
-  const [cantUse, setCantUse] = useState(false);
+  const [cantUse, setCantUse] = useState(preview?.cantUse ?? false);
   const [busy, setBusy] = useState(false);
   // Which emailed-code link was pressed while Clerk answers: that link waits, the press above it stays idle.
   const [sending, setSending] = useState<"code" | "reset" | null>(null);
