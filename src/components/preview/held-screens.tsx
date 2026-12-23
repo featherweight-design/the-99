@@ -44,7 +44,7 @@ export const HeldFriends = ({ nowMs }: { nowMs: number }) => (
 export function HeldGuidedNote() {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   return (
-    <div ref={setAnchor} className="mx-auto mt-[40px] flex w-full max-w-[220px]">
+    <div ref={(row) => setAnchor(row?.querySelector<HTMLElement>("a, button") ?? null)} className="mx-auto flex w-full max-w-[358px] pt-[40px] md:w-fit">
       <NewDeckButton />
       {anchor && <MomentBubble id="guided-note" anchor={anchor} copy={momentsCopy.guidedBuild} onDismiss={nothing} />}
     </div>

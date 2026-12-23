@@ -423,13 +423,13 @@ const MERGERS: Record<string, (committed: Committed) => Promise<{ values: Partia
       for (const d of drift) console.error(`demo:export: drift: ${d}`);
       throw new Error("demo:export --merge=guided: this fixture's decks are not the committed file's; run pnpm demo:align. Nothing written.");
     }
-    const kept = committed.cardDetails ?? {};
+    const kept = (committed as Committed & Partial<DemoCardData>).cardDetails ?? {};
     const others = new Set(demoCardIds(committed));
     const fresh = await readCardDetails(GUIDED_IDS.filter((id) => !others.has(id)));
     const known = new Set([...Object.values(ABOUT_DECK_IDS), ...deckIdsIn(committed)]);
     const unknownDecks = [...deckIdsIn(fresh)].filter((id) => !known.has(id));
     if (unknownDecks.length > 0) failures.push(`card details: ${unknownDecks.length} deck id(s) the committed file does not name`);
-    const cardDetails = { ...Object.fromEntries(Object.entries(kept).filter(([id]) => others.has(id))), ...fresh };
+    const cardDetails: DemoCardDetails = { ...Object.fromEntries(Object.entries(kept).filter(([id]) => others.has(id))), ...fresh };
     return { values: { cardDetails }, lines: [`merge guided: ${Object.keys(fresh).length} cards read, ${GUIDED_IDS.length - Object.keys(fresh).length} opened by another step too`] };
   },
   // The analysis step's bracket reading alone, by today's rules: free, since a deck's profile is computed and never bought. The rest of
