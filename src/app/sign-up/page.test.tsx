@@ -20,6 +20,7 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers({ host: "the-9
 vi.mock("../../lib/flags/snapshot", () => ({ resolveFlags: async () => ({ PUBLIC_LANDING_ENABLED: m.landing, OPEN_SIGN_UP_ENABLED: m.open }) }));
 
 import { OpenSignUpFlow } from "../../components/sign-up/open-sign-up-flow";
+import { InviteOnly } from "../../components/sign-up/invite-only";
 import { SignUpFlow } from "../../components/sign-up/sign-up-flow";
 import { FLYER_MAIN, INVITE_MAIN } from "../../components/join/newcomer-column";
 import { LaunchListProvider } from "../../components/landing/launch-panel";
@@ -31,6 +32,13 @@ type Page = ReactElement<{ className: string; children: ReactElement<Props> }>;
 const visit = async (query: Query = {}) => (await SignUpPage({ searchParams: Promise.resolve(query) })) as Page;
 const props = async (query: Query) => (await visit(query)).props.children.props;
 const robots = async (query: Query) => (await generateMetadata({ searchParams: Promise.resolve(query) })).robots;
+
+/** The invite-only page as `InviteOnly` draws it, from the props the page hands it. */
+const inviteOnly = async (query: Query = {}) => {
+  const page = await visit(query);
+  expect(page.type).toBe(InviteOnly);
+  return InviteOnly(page.props as unknown as Parameters<typeof InviteOnly>[0]) as Page;
+};
 
 /** The launch panels in the no-invitation page's actions column. */
 const launchPanels = (page: Page) => {
@@ -75,20 +83,20 @@ describe("/sign-up", () => {
   it.each<Query>([{}, { ticket: "" }, { __clerk_ticket: "  " }, { ticket: ["a", "b"] }, { google: "other" }])(
     "with no ticket (%j) is the invite-only page (R1), drawn here",
     async (query) => {
-      const page = await visit(query);
+      const page = await inviteOnly(query);
       expect(page.type).toBe("main");
       expect(page.props.className).toBe(INVITE_MAIN);
     },
   );
 
   it("with no ticket, draws the landing's launch panel while the public landing is on, and none while it is off", async () => {
-    const on = launchPanels(await visit()) as ReactElement<{ children: ReactElement<{ invitationLine?: boolean }> }>[];
+    const on = launchPanels(await inviteOnly()) as ReactElement<{ children: ReactElement<{ invitationLine?: boolean }> }>[];
     expect(on).toHaveLength(1);
     const [provider] = on;
     // The page's own fine print already says what to do with an invitation, so the panel drops its own.
     expect(provider.props.children.props.invitationLine).toBe(false);
     m.landing = undefined;
-    expect(launchPanels(await visit())).toHaveLength(0);
+    expect(launchPanels(await inviteOnly())).toHaveLength(0);
   });
 
   it("keeps the sign-up out of search, and leaves R1 its own metadata", async () => {

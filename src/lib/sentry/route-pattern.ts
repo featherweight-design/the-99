@@ -122,6 +122,8 @@ export const ROUTE_PATTERNS: readonly string[] = [
   "/out/wizards/[id]",
   "/play",
   "/preview/landing",
+  "/preview/screens",
+  "/preview/screens/[screen]",
   "/preview/sign-up",
   "/privacy",
   "/release/[code]",
