@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { withoutStrayClose } from "../../model/stray-close";
+
 /**
  * Guided build v2's commander read: before the pool is drafted, one small call reads the commander's own rules text (both, beside a
  * partner) and says what its deck must carry: one to three weighted themes, each with a card word code can count (a type or subtype
@@ -89,7 +91,7 @@ STRATEGY KEYS: ${keys}`;
   return { system: COMMANDER_READ_SYSTEM, user };
 }
 
-const clip = (s: string, max: number) => [...s.replace(/\s+/g, " ").trim()].slice(0, max).join("");
+const clip = (s: string, max: number) => [...withoutStrayClose(s.replace(/\s+/g, " "))].slice(0, max).join("");
 
 /** The reply held to its limits: at most three themes with a sane target, a single-word card word, and short notes. */
 export function cleanRead(reply: CommanderReadReply, offeredKeys: ReadonlySet<string> = new Set()): CommanderRead {

@@ -1,4 +1,5 @@
 import { FAST_MANA_LIMIT, GAME_CHANGER_LIMIT } from "../../bracket/rules";
+import { withoutStrayClose } from "../../model/stray-close";
 import type { WordsChip } from "../../words/rules";
 import type { PoolMode } from "../constants";
 import { hasWord } from "./commander-read";
@@ -60,12 +61,12 @@ export function landCountFor(nonland: readonly { cmc: number; roles: readonly st
   return Math.min(LANDS_MAX, Math.max(LANDS_MIN, leaned));
 }
 
-const clip = (s: string) => [...s.replace(/\s+/g, " ").trim()].slice(0, DRAFT_REASON_MAX).join("");
+const clip = (s: string) => [...withoutStrayClose(s.replace(/\s+/g, " "))].slice(0, DRAFT_REASON_MAX).join("");
 
 /** The reply's plan as stored: three non-blank stages, each capped; else null. */
 function planOf(plan: DraftReply["plan"]): string[] | null {
   if (!Array.isArray(plan) || plan.length !== 3 || !plan.every((s) => s.trim() !== "")) return null;
-  return plan.map((s) => [...s.trim()].slice(0, 300).join(""));
+  return plan.map((s) => [...withoutStrayClose(s)].slice(0, 300).join(""));
 }
 
 export function checkDraft(reply: DraftReply, pool: readonly DraftPoolCard[], opts: {

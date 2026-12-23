@@ -36,6 +36,19 @@ describe("checkDraft budget", () => {
   });
 });
 
+describe("checkDraft reasons", () => {
+  it("stores a reason without the reply's stray JSON close, on a drafted card and a Keep card", () => {
+    const p = [card(1), card(2, { keep: true })];
+    const out = checkDraft({ ...reply([]), cards: [1, 2].map((n) => ({ n, role: "engine", reason: "Pays for {G} spells.}" })) }, p, opts);
+    expect(out.picks.map((x) => x.reason)).toEqual(["Pays for {G} spells.", "Pays for {G} spells."]);
+  });
+
+  it("stores a game plan the same way, its card marks whole", () => {
+    const out = checkDraft({ ...reply([1]), plan: ["a", "b", "Close with [[Card 1]].]}"] }, [card(1)], opts);
+    expect(out.plan).toEqual(["a", "b", "Close with [[Card 1]]."]);
+  });
+});
+
 describe("checkDraft", () => {
   const pool = range(1, 80).map((i) => card(i));
 
