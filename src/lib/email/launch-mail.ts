@@ -5,7 +5,7 @@
  * Scryfall. They are committed in `public/email/` (made by `pnpm gen:email-images`); a batch refuses with `images-missing` only
  * if the deployment does not serve one of them.
  *
- * One action, drawn twice: Sign up under the lead, and again after the four features with the fine line and the raw
+ * One action, drawn twice: Sign up under the lead, and again after the features with the fine line and the raw
  * link. The text twin carries the link at both places too.
  */
 import { inviteEmailCopy, launchEmailCopy } from "../copy/emails";
@@ -22,12 +22,13 @@ export type LaunchMailInput = {
   unsubscribeUrl: string;
 };
 
-/** The five images the email points at, under `public/email/` (the handoff's G4). */
+/** The images the email points at, under `public/email/` (the handoff's G4). */
 export const LAUNCH_IMAGES = ["launch-fan@2x.png", ...launchEmailCopy.features.map((f) => `${f.image}@2x.png`)] as const;
 
 /** Each feature capture's drawn size (320 wide), as the handoff's templates draw it (`templates/launch.html`). */
 export const FEATURE_HEIGHT: Record<(typeof launchEmailCopy.features)[number]["image"], number> = {
   "feature-commanders": 317,
+  "feature-guided": 281,
   "feature-tune": 141,
   "feature-written": 271,
   "feature-credits": 155,
