@@ -7,7 +7,7 @@
 // (`src/lib/analytics/engagement-events.ts`) and the server funnel's (`funnel-events.ts`); `definitions.test.mts` fails
 // on a name that is in neither, so a rename cannot leave a dashboard counting nothing.
 
-import { FEATURE_USED } from "../../../src/lib/analytics/engagement-events";
+import { FEATURE_USED, THEME_KEY } from "../../../src/lib/analytics/engagement-events";
 
 type Query = Record<string, unknown>;
 export type InsightDef = { name: string; description: string; query: Query };
@@ -170,6 +170,13 @@ export const DASHBOARDS: DashboardDef[] = named([
         readers("pwa_install_shown", "Pressed"),
         readers("pwa_install_accepted", "Accepted"),
       ]) },
+      { name: "Themes in use", description: "Readers by the theme their app opened in, the default included. A reader who changed theme in the week counts in both.", query: weekly([readers("theme_in_use", "In use")], {
+        breakdownFilter: { breakdown: "theme", breakdown_type: "event", breakdown_limit: THEME_KEY.length },
+      }) },
+      { name: "Themes: chosen or default", description: "Readers who had picked a theme on this browser, and readers on the default who never had.", query: eventReaders("theme_in_use", "In use", "chosen") },
+      { name: "Themes picked", description: "Readers who put a theme on from the account menu or the tour, by theme: what they try, where Themes in use is what they keep.", query: weekly([readers("theme_picked", "Picked")], {
+        breakdownFilter: { breakdown: "theme", breakdown_type: "event", breakdown_limit: THEME_KEY.length },
+      }) },
     ],
   },
   {

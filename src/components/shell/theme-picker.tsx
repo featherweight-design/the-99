@@ -19,6 +19,7 @@
 import { useRef, useState, type RefObject } from "react";
 import { themeCopy } from "../../lib/copy/theme";
 import { useIsDesktop } from "../ui/use-is-desktop";
+import { captureEngagement } from "../../lib/analytics/posthog";
 import { applyTheme } from "../../lib/theme/apply";
 import {
   RETIRED_THEMES,
@@ -147,6 +148,8 @@ export function ThemePicker({
   const compact = panel === "sheet" || (tour && !isDesktop);
 
   function choose(key: ThemeKey, name: string) {
+    // Pressing the theme already on is not a pick.
+    if (key !== selected) captureEngagement("theme_picked", { theme: key, via: tour ? "tour" : "menu" });
     setSelected(key);
     applyTheme(key);
     setNotice(null);

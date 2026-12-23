@@ -228,7 +228,7 @@ const engagementSent = new Map<string, number>();
 
 /**
  * A core action event (`engagement-events.ts`): closed-set props only, and at most `ENGAGEMENT_SEND_CEILING` sends per
- * event name (and per feature for `feature_used`) per reader session, so volume is bounded whatever the traffic. Call it after the action answered ok.
+ * event name (per feature for `feature_used`, per theme for `theme_picked`) per reader session, so volume is bounded whatever the traffic. Call it after the action answered ok.
  */
 export function captureEngagement<E extends keyof EngagementEvents>(name: E, props: EngagementEvents[E]): void {
   if (onPreview()) return;

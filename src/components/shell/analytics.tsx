@@ -8,12 +8,13 @@ import { useEffect, useRef } from "react";
 import { useClerk, useUser } from "@clerk/nextjs";
 
 import {
-  captureSignOutEvidence, identifyReader, isProductionHostname, resetReader, startAnalytics,
+  captureEngagement, captureSignOutEvidence, identifyReader, isProductionHostname, resetReader, startAnalytics,
 } from "../../lib/analytics/posthog";
 import {
   browserFacts, CLIENT_KEY, hashClientId, PRESSED_KEY, readText, readTime, SEEN_KEY, signOutEvidence, writeText, writeTime,
   type EvidenceKind,
 } from "../../lib/analytics/sign-out-evidence";
+import { DEFAULT_THEME, isThemeKey, themeCookieValue } from "../../lib/theme/themes";
 
 export function Analytics() {
   const { isLoaded, user } = useUser();
@@ -49,6 +50,12 @@ export function Analytics() {
       }
       writeTime(PRESSED_KEY, null);
       identifyReader(userId);
+      // After the identity, so it lands on this reader. Read from the document, which the layout paints from the cookie.
+      const worn = document.documentElement.dataset.theme;
+      captureEngagement("theme_in_use", {
+        theme: isThemeKey(worn) ? worn : DEFAULT_THEME,
+        chosen: themeCookieValue(document.cookie) ? "yes" : "no",
+      });
     } else {
       const was = lastUserId.current;
       const kind: EvidenceKind | null = was === undefined ? "signed_out_load" : was ? "session_ended" : null;

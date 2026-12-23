@@ -362,6 +362,14 @@ describe("captureEngagement", () => {
     expect(sent).toEqual(["trade", "pod"]);
   });
 
+  it("sends each theme picked once per session, so trying several counts each", async () => {
+    const m = await load();
+    void m.startAnalytics(LIVE);
+    for (const theme of ["ixalan", "kaldheim", "ixalan"] as const) m.captureEngagement("theme_picked", { theme, via: "menu" });
+    await settle();
+    expect(posthog.capture.mock.calls.filter((c) => c[0] === "theme_picked").map((c) => c[1].theme)).toEqual(["ixalan", "kaldheim"]);
+  });
+
   it("a send that never reached PostHog does not use up the ceiling", async () => {
     const m = await load();
     m.captureEngagement("deck_created", { source: "scratch" }); // dormant: no client yet
