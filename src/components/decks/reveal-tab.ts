@@ -3,6 +3,19 @@ import { noteAppScroll, reveal } from "../../lib/ui/reveal";
 /** The attribute the deck tab bar carries. */
 export const DECK_TABS_BAR_ATTR = "data-deck-tabs-bar";
 
+const deckBar = () => document.querySelector<HTMLElement>(`[${DECK_TABS_BAR_ATTR}]`);
+
+/** Where the deck's tab bar ends on screen; 0 with no bar. */
+export function deckBarFoot(): number {
+  return deckBar()?.getBoundingClientRect().bottom ?? 0;
+}
+
+/** Gives `el` the scroll margin that lands it `gap` px under the pinned deck tab bar. The phone header's room is the
+ *  page's own scroll padding, so only the bar's height is added. */
+export function marginUnderDeckBar(el: HTMLElement | null, gap: number) {
+  if (el) el.style.scrollMarginTop = `${(deckBar()?.offsetHeight ?? 0) + gap}px`;
+}
+
 /**
  * Bringing a press's answer into view (loading-states R2, rule F1-F4). A press that swaps what sits around it (Analyze swaps
  * the empty state for the tab's skeleton) can leave the reader looking at the middle of the new state, or, when the page
@@ -103,8 +116,7 @@ export function landOnTabSwitch(panelId: string) {
     const active = document.activeElement;
     const onTabByKeyboard = active instanceof HTMLElement && active.getAttribute("role") === "tab" && active.matches(":focus-visible");
     if (!onTabByKeyboard) panel.focus({ preventScroll: true });
-    const bar = document.querySelector<HTMLElement>(`[${DECK_TABS_BAR_ATTR}]`);
-    const foot = bar?.getBoundingClientRect().bottom ?? 0;
+    const foot = deckBarFoot();
     if (panel.getBoundingClientRect().top >= foot) return;
     const clear = foot + 8;
     // `reveal` is the app's own scroll: it holds the phone header where it is for the whole run (a plain `scrollBy` up
