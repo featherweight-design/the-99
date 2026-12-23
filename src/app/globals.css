@@ -1025,9 +1025,10 @@ html { --modal-shadow: 0 40px 100px rgba(0, 0, 0, 0.7); }
 @media (min-width: 48rem) {
   .anim-sheet-in-phone { animation: none; }
 }
-@media (min-width: 48rem) {
-  /* A side sheet over a card's details comes in from the right edge it stands on (below 768 it rises as the others do). */
-  .anim-side-sheet-in { animation: side-sheet-in var(--motion-duration) var(--motion-ease) var(--motion-delay) backwards; }
+/* A side sheet over a card's details comes in from the right edge it stands on; below 768 it rises as the others do. */
+.anim-side-sheet-in { animation: side-sheet-in var(--motion-duration) var(--motion-ease) var(--motion-delay) backwards; }
+@media (width < 48rem) {
+  .anim-side-sheet-in { animation: filter-sheet-in var(--motion-duration) var(--motion-ease) var(--motion-delay) backwards; }
 }
 @keyframes side-sheet-in {
   from { transform: translateX(100%); }
