@@ -1,14 +1,14 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { MANA_SPRITE_ORDER, MANA_SPRITE_PATH, buildManaSprite, manaSpriteBackground } from "./mana-sprite";
+import { MANA_SPRITE_ORDER, MANA_SPRITE_PATH, buildManaSprite, isManaSpriteFile, manaSpriteBackground } from "./mana-sprite";
 import { MANA_SYMBOL_SLUGS } from "./mana-symbol-slugs";
 import { manaSymbolBackground } from "./mana-symbols";
 import { PIP_BACKGROUND } from "../copy/filter-chassis";
 
 const DIR = join(process.cwd(), "public/mana");
-const committed = readFileSync(join(DIR, "sprite.svg"), "utf8");
-const files = readdirSync(DIR).filter((f) => f.endsWith(".svg") && f !== "sprite.svg");
+const committed = readFileSync(join(process.cwd(), "public", MANA_SPRITE_PATH), "utf8");
+const files = readdirSync(DIR).filter((f) => f.endsWith(".svg") && !isManaSpriteFile(f));
 
 describe("the mana sprite", () => {
   // A symbol file added or edited without `pnpm build:mana-sprite` would ship a sheet that does not
@@ -23,6 +23,12 @@ describe("the mana sprite", () => {
   it("holds one cell for every symbol the renderer will ask for, and no other", () => {
     expect(files.map((f) => f.slice(0, -4)).sort()).toEqual([...MANA_SYMBOL_SLUGS].sort());
     expect((committed.match(/<svg x="/g) ?? []).length).toBe(MANA_SYMBOL_SLUGS.size);
+  });
+
+  // An open tab from before tap and untap works out its windows for 59 cells, so the first sheet stays as it was.
+  it("keeps the first sheet for the tabs still drawing from it", () => {
+    expect((readFileSync(join(DIR, "sprite.svg"), "utf8").match(/<svg x="/g) ?? []).length).toBe(59);
+    expect(MANA_SPRITE_PATH).toBe(`/mana/sprite-${MANA_SYMBOL_SLUGS.size}.svg`);
   });
 
   it("is what the cost pips and the colour pips both draw", () => {

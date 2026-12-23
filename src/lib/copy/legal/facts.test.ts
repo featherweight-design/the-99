@@ -98,7 +98,7 @@ describe("the words", () => {
   it("names card images, not mana symbols, as what Scryfall serves to the browser", () => {
     expect(privacy).toContain("card images load straight from Scryfall");
     expect(privacy).not.toMatch(/mana symbols load/);
-    expect(readFileSync("src/lib/cards/mana-sprite.ts", "utf8")).toContain("/mana/sprite.svg");
+    expect(readFileSync("src/lib/cards/mana-sprite.ts", "utf8")).toContain("`/mana/${manaSpriteFile(");
   });
 
   it("names one support address, the one /credits uses", () => {

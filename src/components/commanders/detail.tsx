@@ -478,11 +478,12 @@ export function CommanderDetail({
       <div
         className="hidden sm:grid"
         style={{
-          gridTemplateColumns: "344px 1fr",
-          gap: 36,
+          // `minmax(0, …)`: a bare `1fr` takes its content's width, and the coverage rows pushed the page off the right edge.
+          gridTemplateColumns: "clamp(220px, 28vw, 344px) minmax(0, 1fr)",
+          gap: "clamp(20px, 3vw, 36px)",
           marginTop: 20,
           alignItems: "start",
-          padding: "26px 36px 40px",
+          padding: "26px clamp(20px, 3vw, 36px) 40px",
         }}
       >
         {/* Left column — sticky */}

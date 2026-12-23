@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CardSearchRow } from "../../lib/card-search/search";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
-import { cardSearchCopy } from "../../lib/copy/card-search";
+import { askCopy, cardSearchCopy } from "../../lib/copy/card-search";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/collection", useRouter: () => ({ refresh: () => {} }) }));
 const { SearchLayer } = await import("./search-layer");
@@ -71,6 +71,17 @@ describe("the sheet's body", () => {
     expect(screen.getByText(cardSearchCopy.searching)).toBeTruthy();
     let el: HTMLElement | null = screen.getByRole("listbox");
     for (; el; el = el.parentElement) expect(el.className).not.toContain("opacity");
+  });
+
+  it("a first search that names its tools draws their shapes from the start, as it does once the cards have answered", () => {
+    const ask = { ids: ["cuts"], tools: [], starters: [], picking: null, opening: null, openingDeck: null } as unknown as Props["ask"];
+    draw({ query: "what should I cut", phase: "searching", rows: [], rowsFor: "", ask });
+    const early = document.querySelector("[data-loading-shapes]")?.outerHTML;
+    expect(early).toBeTruthy();
+    expect(screen.getByRole("heading", { name: askCopy.tools.heading })).toBeTruthy();
+    cleanup();
+    draw({ query: "what should I cut", rows: [], rowsFor: "what should I cut", ask });
+    expect(document.querySelector("[data-loading-shapes]")?.outerHTML).toBe(early);
   });
 
   it("speaks the count half a second after the results settle", async () => {

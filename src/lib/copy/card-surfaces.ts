@@ -19,6 +19,9 @@ const SYMBOL: Record<string, string> = {
   G: "green",
   C: "colorless",
   X: "X",
+  // In rules text, never in a cost.
+  T: "tap",
+  Q: "untap",
 };
 
 const HYBRID_JOINER = " or ";

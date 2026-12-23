@@ -170,6 +170,28 @@ const SKELETON_WIDTHS: ReadonlyArray<readonly [string, string, string, string]> 
   ["70%", "44%", "60%", "34%"],
 ];
 
+/** The tools a question matched, on the way: their heading over their rows' shapes. */
+function ToolsComing({ ids }: { ids: readonly string[] }) {
+  return (
+    <>
+      <ToolsHeading />
+      <LoadingShapes label={cardSearchCopy.searching}>
+        {ids.slice(0, 3).map((id, i) => (
+          <div key={id} className={`flex min-h-[72px] items-center gap-3 px-4 py-2 md:min-h-[58px] md:px-[14px] md:py-[7px] ${i === 0 ? "" : "border-t border-solid border-[color:var(--border)]"}`}>
+            <span className="h-12 w-12 flex-none rounded-[12px] bg-[color:var(--elevated)] md:h-10 md:w-10 md:rounded-[10px]" />
+            <span className="flex min-w-0 flex-1 flex-col gap-1">
+              <LineShape w={132} h={11} line={20} />
+              <LineShape w="92%" h={9} line={18} />
+              <LineShape w="60%" h={9} line={18} className="md:hidden" />
+              <LineShape w={64} h={8} line={16} />
+            </span>
+          </div>
+        ))}
+      </LoadingShapes>
+    </>
+  );
+}
+
 function SearchBody(props: SearchLayerProps) {
   const p = { ...props, ask: props.ask ?? NO_ASK };
   const stale = p.rowsFor !== p.query;
@@ -251,6 +273,8 @@ function SearchBody(props: SearchLayerProps) {
         </>
       );
     }
+    // The question already names its tools: their shapes from the start, so the box is not drawn at one height and then another.
+    if (p.ask.ids.length > 0) return <ToolsComing ids={p.ask.ids} />;
     return (
       <>
         <p className={META}>{cardSearchCopy.searching}</p>
@@ -310,24 +334,7 @@ function SearchBody(props: SearchLayerProps) {
     if (toolsOn) return withTools(null);
     // Tools matched but are still on the way: their heading over their rows' shapes, never the no-results box that the tools would then replace.
     if (p.ask.ids.length > 0) {
-      return (
-        <>
-          <ToolsHeading />
-          <LoadingShapes label={cardSearchCopy.searching}>
-            {p.ask.ids.slice(0, 3).map((id, i) => (
-              <div key={id} className={`flex min-h-[72px] items-center gap-3 px-4 py-2 md:min-h-[58px] md:px-[14px] md:py-[7px] ${i === 0 ? "" : "border-t border-solid border-[color:var(--border)]"}`}>
-                <span className="h-12 w-12 flex-none rounded-[12px] bg-[color:var(--elevated)] md:h-10 md:w-10 md:rounded-[10px]" />
-                <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <LineShape w={132} h={11} line={20} />
-                  <LineShape w="92%" h={9} line={18} />
-                  <LineShape w="60%" h={9} line={18} className="md:hidden" />
-                  <LineShape w={64} h={8} line={16} />
-                </span>
-              </div>
-            ))}
-          </LoadingShapes>
-        </>
-      );
+      return <ToolsComing ids={p.ask.ids} />;
     }
     if (p.ask.ids.length === 0 && askWords(p.query).length >= 2) {
       return <NoTool questions={p.ask.starters} onPick={p.ask.onStarter} onNavigate={p.ask.onNavigate} />;

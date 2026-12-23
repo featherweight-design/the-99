@@ -126,7 +126,7 @@ async function measure(browser, storage, engine, vp) {
   // before the document parses, so it sees the server's own markup arrive as well as later mounts.
   await page.addInitScript(() => {
     window.__firstPip = null;
-    const hit = (n) => n.nodeType === 1 && ((n.getAttribute("style") ?? "").includes("sprite.svg") || n.querySelector?.('[style*="sprite.svg"]'));
+    const hit = (n) => n.nodeType === 1 && ((n.getAttribute("style") ?? "").includes("/mana/sprite") || n.querySelector?.('[style*="/mana/sprite"]'));
     new MutationObserver((records) => {
       if (window.__firstPip !== null) return;
       for (const r of records) for (const n of r.addedNodes) if (hit(n)) { window.__firstPip = performance.now(); return; }
@@ -138,8 +138,8 @@ async function measure(browser, storage, engine, vp) {
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
     if (url.origin === new URL(BASE).origin) {
-      if (/^\/mana\/(?!sprite\.svg)/.test(url.pathname)) perFile.push(url.pathname);
-      if (url.pathname === "/mana/sprite.svg") spriteFetches.push(Date.now());
+      if (/^\/mana\/(?!sprite[-.])/.test(url.pathname)) perFile.push(url.pathname);
+      if (url.pathname.startsWith("/mana/sprite")) spriteFetches.push(Date.now());
       await new Promise((r) => setTimeout(r, DELAY_MS));
     }
     await route.continue();
@@ -156,7 +156,7 @@ async function measure(browser, storage, engine, vp) {
     await page.waitForFunction(() => window.__firstPip !== null, null, { timeout: 30_000 }).catch(() => {});
     await page.waitForTimeout(500);
     const timing = await page.evaluate(() => {
-      const sprite = performance.getEntriesByType("resource").find((e) => e.name.includes("/mana/sprite.svg"));
+      const sprite = performance.getEntriesByType("resource").find((e) => e.name.includes("/mana/sprite"));
       return { pip: window.__firstPip, spriteEnd: sprite?.responseEnd ?? null, initiator: sprite?.initiatorType ?? null };
     });
     check(
@@ -166,7 +166,7 @@ async function measure(browser, storage, engine, vp) {
     );
 
     const pips = await page.evaluate(PIPS);
-    check(`${where}: the page draws pips from the sprite`, pips.length > 0 && pips.every((p) => p.url.endsWith("/mana/sprite.svg")),
+    check(`${where}: the page draws pips from the sprite`, pips.length > 0 && pips.every((p) => p.url.includes("/mana/sprite")),
       pips.map((p) => p.url).join(", ") || "no pip drawn — NOT a pass");
     // A round symbol covers ~78% of its square; the strip the fragment design drew covered ~2%.
     const painted = await page.evaluate(PAINTED, pips);
@@ -190,7 +190,7 @@ async function measure(browser, storage, engine, vp) {
       }
       return urls;
     });
-    check(`${where}: the modal's cost draws from the sprite`, costUrls.length > 0 && costUrls.every((u) => u.endsWith("/mana/sprite.svg")),
+    check(`${where}: the modal's cost draws from the sprite`, costUrls.length > 0 && costUrls.every((u) => u.includes("/mana/sprite")),
       costUrls.join(", ") || "no cost drawn — open a costed card");
     check(`${where}: and does not fetch it again`, spriteFetches.length === before,
       `${spriteFetches.length - before} sprite request(s) after the page's own`);

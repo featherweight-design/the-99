@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { manaSymbolBackground } from "../../lib/cards/mana-symbols";
 import { spokenManaSymbol } from "../../lib/copy/card-surfaces";
 
-// Renders oracle text with paragraph breaks, italic reminder text, and bolded keywords.
+// Renders oracle text with paragraph breaks, italic reminder text, bolded keywords, and each symbol drawn as printed.
 /**
  * A run of plain text with each mana symbol (`{R}`, `{X}`, `{T}`) drawn as its printed symbol at the text's own size,
  * spoken as the symbol. A token the sprite has no art for stays as written.
@@ -23,12 +23,7 @@ function withSymbols(text: string, key: string): ReactNode[] {
   });
 }
 
-/**
- * `symbols` draws each mana symbol in the text as its printed symbol (the public card page, A1 to A4). Off, the text is
- * drawn as card details has always drawn it.
- */
-export function OracleText({ text, keywords, symbols = false }: { text: string; keywords: string[]; symbols?: boolean }) {
-  const plain = (run: string, key: string): ReactNode | ReactNode[] => (symbols ? withSymbols(run, key) : run);
+export function OracleText({ text, keywords }: { text: string; keywords: string[] }) {
   const paragraphs = text.split("\n");
 
   // Build a regex that matches parenthesized runs and keyword occurrences.
@@ -56,28 +51,28 @@ export function OracleText({ text, keywords, symbols = false }: { text: string; 
 
       if (parenIdx === Infinity && kwIdx === Infinity) {
         // Only plain text remains.
-        parts.push(plain(remaining, `p${key++}`));
+        parts.push(withSymbols(remaining, `p${key++}`));
         break;
       }
 
       if (parenIdx <= kwIdx) {
         // Flush text before paren.
         if (parenStart > 0) {
-          parts.push(plain(remaining.slice(0, parenStart), `p${key++}`));
+          parts.push(withSymbols(remaining.slice(0, parenStart), `p${key++}`));
         }
         const parenEnd = remaining.indexOf(")", parenStart);
         if (parenEnd === -1) {
           // Unclosed paren — treat rest as plain text.
-          parts.push(plain(remaining.slice(parenStart), `p${key++}`));
+          parts.push(withSymbols(remaining.slice(parenStart), `p${key++}`));
           break;
         }
         const parenContent = remaining.slice(parenStart, parenEnd + 1);
-        parts.push(<em key={key++} className="italic">{plain(parenContent, `e${key}`)}</em>);
+        parts.push(<em key={key++} className="italic">{withSymbols(parenContent, `e${key}`)}</em>);
         remaining = remaining.slice(parenEnd + 1);
       } else {
         // Keyword comes first — flush text before it.
         if (kwMatch!.index > 0) {
-          parts.push(plain(remaining.slice(0, kwMatch!.index), `p${key++}`));
+          parts.push(withSymbols(remaining.slice(0, kwMatch!.index), `p${key++}`));
         }
         parts.push(
           <strong key={key++} className="font-semibold" style={{ color: "var(--fg)", fontWeight: 600 }}>
