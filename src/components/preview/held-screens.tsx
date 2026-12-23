@@ -1,6 +1,7 @@
 "use client";
 // The preview screens whose components take handlers or open over the page, which the server page cannot hand them. The
-// handlers do nothing: `PreviewStage` stops the presses that would call them. The two dialogs only close, and open again.
+// handlers do nothing: `PreviewStage` stops the presses that would call them. The two dialogs keep their own
+// presses, which save and send nothing, and open again once closed.
 import { useState, type ReactNode } from "react";
 import { previewScreensCopy } from "../../lib/copy/preview-screens";
 import type { InstallBrowser } from "../../lib/pwa/install-detect";
@@ -24,7 +25,7 @@ const SAMPLE_ERROR = Object.assign(new Error("preview"), { digest: "3141592653" 
 
 export const HeldFolder = () => <ShelfEmpty name="Tokens and tribes" onAllDecks={nothing} />;
 export const HeldUnfiled = () => <UnfiledEmpty decks={12} folders={3} onAllDecks={nothing} />;
-export const HeldFilters = () => <FilteredEmpty nearest={{ name: "Color", control: "Color", rows: 14, kind: "color" }} onDrop={nothing} onClearAll={nothing} />;
+export const HeldFilters = () => <FilteredEmpty nearest={{ name: "Krenko, Mob Boss", control: "Color", rows: 14, kind: "color" }} onDrop={nothing} onClearAll={nothing} />;
 export const HeldSearch = () => <OwnedSearchEmpty query="krenko" total={212} onClearSearch={nothing} />;
 export const HeldFree = () => <FreeEmpty onShowAll={nothing} />;
 export const HeldDiscoverSearch = () => <DiscoveryEmpty query="krenko" total={340} onClearSearch={nothing} />;

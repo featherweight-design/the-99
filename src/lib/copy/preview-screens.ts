@@ -21,7 +21,7 @@ export const previewScreensCopy = {
     empty: { title: "New and empty accounts", note: "What a player sees before they have cards, decks or friends." },
     lists: { title: "Lists with no matches", note: "A search or a filter that finds nothing." },
     once: { title: "Shown once", note: "Tours, notes and prompts that don’t come back." },
-    credits: { title: "Credits", note: "Every balance, plan and return from checkout." },
+    credits: { title: "Credits", note: "Balances, plans and coming back from checkout." },
     errors: { title: "Errors and dead ends", note: "When something breaks or a link is wrong." },
   },
   screens: {

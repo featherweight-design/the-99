@@ -77,7 +77,8 @@ export function JoinFlow({ token, open = false, preview, ...props }: JoinFlowPro
 
   // The arrival turn, once, after mount, so the face-down card the server drew is what turns.
   useEffect(() => {
-    if (!sender && !flyerFace) return;
+    // The account step's card is face down: the live flow turns it back, and the preview opens there.
+    if ((!sender && !flyerFace) || preview?.step === "account") return;
     let inner = 0;
     const outer = requestAnimationFrame(() => {
       inner = requestAnimationFrame(() => setUp(true));

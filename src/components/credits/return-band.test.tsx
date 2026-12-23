@@ -45,11 +45,6 @@ describe("credits_bought", () => {
     band(vi.fn(), { sessionId: "cs_2", initial: { kind: "none" } });
     expect(captureEngagement).not.toHaveBeenCalled();
   });
-
-  it("sends nothing for an id that is no Checkout Session (the admin's preview screens)", () => {
-    band(vi.fn(), { sessionId: "preview", initial: { kind: "added", units: 25 } });
-    expect(captureEngagement).not.toHaveBeenCalled();
-  });
 });
 
 describe("ReturnBand states", () => {

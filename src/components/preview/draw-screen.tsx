@@ -84,7 +84,7 @@ const linkOut = (open: boolean, outOfInvites: boolean) => (
 
 const welcome = (lot: WelcomeFacts["lot"], left: number, days: number) => {
   const sheet = welcomeSheet({ written: writtenForYou(true).rows, cards: 1840, decks: 4, groups: [] });
-  return <Column><WelcomeStrip facts={{ lot, units: 10, left, days, expiresAtMs: inDays(days).getTime(), teaser: false, free: 1 }} sheet={sheet} place="dashboard" /></Column>;
+  return <Column><WelcomeStrip facts={{ lot, units: 10, left, days, expiresAtMs: inDays(days).getTime(), teaser: false, free: 1 }} sheet={sheet} place="dashboard" preview /></Column>;
 };
 
 const FREE: AllowanceFacts = { used: 0, limit: 1, nextAt: null };
@@ -209,7 +209,7 @@ function draw(moment: Moment, open: boolean): ReactNode {
   }
 }
 
-/** A dialog covers the page and is drawn with its own presses live (they only close it); every other screen is held still. */
+/** A dialog covers the page and keeps its own presses (it closes, and the check-in form's preview steps through, saving nothing); every other screen is held still. */
 export function drawScreen(moment: Moment, open: boolean): ReactNode {
   const drawn = draw(moment, open);
   return moment.startsWith("install:") || moment.startsWith("checkIn:") ? drawn : <PreviewStage>{drawn}</PreviewStage>;

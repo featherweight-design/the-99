@@ -159,6 +159,14 @@ export function startAnalytics(config: AnalyticsConfig): Promise<PostHog | null>
   return client;
 }
 
+/**
+ * The admin's preview pages (`/preview/…`) draw the app's own components from sample data, and some report on mount (a purchase
+ * landed, a shopping list opened). Nothing a player did, so no product event leaves from there.
+ */
+function onPreview(): boolean {
+  return typeof window !== "undefined" && (window.location?.pathname ?? "").startsWith("/preview/");
+}
+
 function withClient(run: (posthog: PostHog) => void): void {
   void client?.then((posthog) => {
     if (!posthog) return;
@@ -194,6 +202,7 @@ export function resetReader(): void {
  * Like every capture it carries the Clerk id `identifyReader` already gave PostHog and PostHog's page defaults.
  */
 export function captureSurveyShown(): void {
+  if (onPreview()) return;
   withClient((posthog) => posthog.capture("check_in_shown"));
 }
 
@@ -202,6 +211,7 @@ export function captureSurveyShown(): void {
  * closed set of classes. No card, no image, no free text; the identity is what `identifyReader` already set.
  */
 export function captureScanFallback(e: { kind: string; from: string; to: string; reason: string }): void {
+  if (onPreview()) return;
   withClient((posthog) => posthog.capture("scan_fallback", { kind: e.kind, from: e.from, to: e.to, reason: e.reason }));
 }
 
@@ -210,6 +220,7 @@ export function captureScanFallback(e: { kind: string; from: string; to: string;
  * reader can be sent. The identity is what `identifyReader` already set.
  */
 export function captureToolEvent<E extends keyof ToolEvents>(name: E, props: ToolEvents[E]): void {
+  if (onPreview()) return;
   withClient((posthog) => posthog.capture(name, { ...props }));
 }
 
@@ -220,6 +231,7 @@ const engagementSent = new Map<string, number>();
  * event name per reader session, so volume is bounded whatever the traffic. Call it after the action answered ok.
  */
 export function captureEngagement<E extends keyof EngagementEvents>(name: E, props: EngagementEvents[E]): void {
+  if (onPreview()) return;
   // A probe's seam (`scripts/probe-analytics-events.mjs`): PostHog is dormant off the production hostname, so a probe sets
   // `window.__engagementProbe = []` before the page loads and reads the sends here, under the same ceiling. Never set in the app.
   // Refused on the production hostnames, so a stray script there can never swallow the real sends.

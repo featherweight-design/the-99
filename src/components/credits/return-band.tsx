@@ -17,7 +17,7 @@ import { useEffect, useRef, useState } from "react";
 import { readReturnAction, type ReturnOutcome } from "../../app/credits/actions";
 import { captureEngagement } from "../../lib/analytics/posthog";
 import { creditsPageCopy } from "../../lib/copy/credits-page";
-import { isSessionId, type ReturnRead } from "../../lib/payments/return-rule";
+import type { ReturnRead } from "../../lib/payments/return-rule";
 import { ReceiptLink } from "./receipt-link";
 import { SupportLink } from "./support-link";
 import { LinkOutLabel } from "../ui/link-out-icon";
@@ -52,8 +52,7 @@ export function ReturnBand({ sessionId, planRenews = null, initial, timing = BAN
   // A paid return, once per Checkout Session (a reload or another tab of the return URL is not a second purchase): the kind only.
   const paidKind = state && state.kind !== "none" ? (state.plan ? "plan" : "pack") : null;
   useEffect(() => {
-    // Only a real Checkout Session is a purchase: the admin's preview screens draw this band with a made-up id.
-    if (!paidKind || !isSessionId(sessionId)) return;
+    if (!paidKind) return;
     const key = `the99.creditsBought.${sessionId}`;
     try {
       if (window.localStorage.getItem(key)) return;
