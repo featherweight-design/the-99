@@ -76,7 +76,10 @@ export default async function CollectionPage({
     // What the browser's saved copy of the fetched draw fields is good for, or null (switch off,
     // stamp unreadable). The fields themselves are fetched after this render, so a write landing in
     // between can only make the copy filed under this token newer than it says, never older.
-    savedListToken(userId, env).catch(() => null),
+    savedListToken(userId, env).catch((error) => {
+      reportSurvived("collection.list-token", error);
+      return null;
+    }),
     storeRead,
     // The Find a deck buttons (tool discovery call 1): whether the reader has a deck
     // and which of their cards are not Commander-legal. Quiet failure: null draws no button.

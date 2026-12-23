@@ -118,7 +118,10 @@ export async function sendEmailInvite(
   }
   // The profile is made before the send (`ensureSenderProfile`); read beside the reservation, not before it.
   const senderName = deps.senderName !== undefined ? Promise.resolve(deps.senderName)
-    : ownDisplayName(senderId).catch(() => null);
+    : ownDisplayName(senderId).catch((error) => {
+      reportSurvived("invites.sender-name", error);
+      return null;
+    });
 
   const requestId = deps.requestId ?? null;
   let reserved: { id: string } | { prior: PriorSend } | null;
@@ -345,7 +348,8 @@ async function handFor(senderId: string, reservationId: string, origin: string, 
     if (!commander?.artCropUri) return none;
     const key = heroKey(secret, reservationId);
     return key === null ? none : { handUrl: `${origin}/email/hand/${key}.png`, commanderName: commander.name };
-  } catch {
+  } catch (error) {
+    reportSurvived("invites.hand-art", error);
     return none;
   }
 }

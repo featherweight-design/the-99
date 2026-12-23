@@ -79,7 +79,7 @@ export async function attachBracketFacts(
 ): Promise<BrowseCard[]> {
   const loadBracketFlags = read ?? (await import("../bracket/flags-read")).loadBracketFlags;
   const flags = await loadBracketFlags(cards.map((c) => c.oracleId)).catch((error) => {
-    reportSurvived("collection.list-read", error);
+    reportSurvived("collection.list-facts", error);
     recordSoftFailure();
     return null;
   });
@@ -117,7 +117,7 @@ export async function attachComboPartners(
   if (cards.length === 0) return cards;
   const load = read ?? (await import("../combos/near-miss")).loadOwnBothPartners;
   const partners = await load({ userId, oracleIds: cards.map((c) => c.oracleId) }).catch((error) => {
-    reportSurvived("collection.list-read", error);
+    reportSurvived("collection.list-combo-partners", error);
     recordSoftFailure();
     return null;
   });
@@ -158,7 +158,7 @@ export async function markComboPartners(
   const load = read ?? (await import("../combos/near-miss")).loadUnassembledPartners;
   // Runs after the cache, on a list already read, so a failure has nothing it could be stored in.
   const partners = await load(userId, rows).catch((error) => /* not a fallback: nothing is stored after this */ {
-    reportSurvived("collection.list-read", error);
+    reportSurvived("collection.list-own-both", error);
     return null;
   });
   if (partners) mark(cards, partners, (hit) => ({ name: hit.partnerName }));
@@ -169,7 +169,7 @@ async function loadPairs(userId: string): Promise<OwnBothPairs> {
   try {
     return await (await import("../combos/near-miss")).loadOwnBothPairs(userId);
   } catch (error) {
-    reportSurvived("collection.list-read", error);
+    reportSurvived("collection.list-pairs", error);
     recordSoftFailure();
     return { rows: [], pairCount: 0 };
   }
@@ -180,7 +180,7 @@ async function loadTokens(userId: string, store: Store): Promise<BrowseListCard[
   try {
     return await (await import("../tokens/list-cards")).loadTokenListCards(userId, store);
   } catch (error) {
-    reportSurvived("collection.list-read", error);
+    reportSurvived("collection.list-tokens", error);
     recordSoftFailure();
     return [];
   }

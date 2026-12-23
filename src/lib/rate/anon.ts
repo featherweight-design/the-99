@@ -168,7 +168,7 @@ export async function overAnonymousLimit(headers: Pick<Headers, "get">, bucket: 
     sweepAfterResponse(bucket, now);
     return overLimit(hits, rule);
   } catch (error) {
-    reportSurvived("rate.public-read", error);
+    reportSurvived("rate.anon-limit", error);
     return false;
   }
 }
@@ -191,7 +191,7 @@ export async function overAnonymousCeiling(bucket: RateBucket): Promise<boolean>
     sweepAfterResponse(bucket, now);
     return overLimit(hits, RATE_RULES[bucket]);
   } catch (error) {
-    reportSurvived("rate.public-read", error);
+    reportSurvived("rate.anon-ceiling", error);
     return false;
   }
 }

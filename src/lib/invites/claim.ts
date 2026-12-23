@@ -261,7 +261,8 @@ async function finishEnded(row: { id: string; email: string | null; clerkId: str
     const byId = row.clerkId !== null ? await clerk.revoke(row.clerkId) : true;
     const byAddress = row.email !== null ? await clerk.revokeFor(row.email, row.id) : true;
     if (!byId || !byAddress) return;
-  } catch {
+  } catch (error) {
+    reportSurvived("invites.claim-end", error);
     return;
   }
   await db.update(inviteReservations).set({ state: "revoked", email: null, clerkInvitationId: null, resolvedAt: now })

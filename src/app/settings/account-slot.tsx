@@ -22,25 +22,25 @@ async function loadAccount(userId: string): Promise<AccountFacts> {
   // (the page has no boundary between this slot and the app's error screen).
   const [user, stored, held, plan] = await Promise.all([
     currentUser().catch((error) => {
-      reportSurvived("settings.account-read", error);
+      reportSurvived("settings.account-user", error);
       return null;
     }),
     ownDisplayName(userId).catch((error) => {
-      reportSurvived("settings.account-read", error);
+      reportSurvived("settings.account-name", error);
       return null;
     }),
     readHeldPaid(userId).catch((error) => {
-      reportSurvived("settings.account-read", error);
+      reportSurvived("settings.account-held", error);
       return null;
     }),
     readPlanFacts(userId).catch((error) => {
-      reportSurvived("settings.account-read", error);
+      reportSurvived("settings.account-plan", error);
       return null;
     }),
   ]);
   // No profile yet: made as /friends makes it, then read back. A stored one is the common case and costs one read.
   const name = stored ?? (await ensureSenderProfile(userId).then(() => ownDisplayName(userId)).catch((error) => {
-    reportSurvived("settings.account-read", error);
+    reportSurvived("settings.account-name", error);
     return null;
   }));
   return {

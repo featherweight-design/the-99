@@ -38,6 +38,8 @@ export async function GET() {
   const encoder = new TextEncoder();
   let cursor: Awaited<ReturnType<typeof loadCardPage>>["next"] = null;
   let cardsDone = false;
+  // A reader who cancels the download while a page is being read: the next enqueue throws, which is them leaving, not a failure.
+  let cancelled = false;
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
       controller.enqueue(encoder.encode(exportHead()));
@@ -46,6 +48,7 @@ export async function GET() {
       try {
         if (!cardsDone) {
           const page = await loadCardPage(userId, cursor);
+          if (cancelled) return;
           controller.enqueue(encoder.encode(exportLines(page.rows)));
           cursor = page.next;
           cardsDone = page.next === null;
@@ -54,10 +57,14 @@ export async function GET() {
         controller.enqueue(encoder.encode(exportLines(tokenRows.rows)));
         controller.close();
       } catch (error) {
+        if (cancelled) return;
         reportSurvived("collection.export-stream", error);
         console.error("collection export: stream failed", error);
         controller.error(error);
       }
+    },
+    cancel() {
+      cancelled = true;
     },
   });
 

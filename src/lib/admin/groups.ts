@@ -144,7 +144,10 @@ export async function loadGroupPage(groupId: string | null, viewerId: string, no
   const saved = group && { id: group.id, name: group.name, description: group.description, dailyAllowance: group.dailyAllowance, paidDailyLimit: group.paidDailyLimit };
   // The delete reads the switch strictly, so the page does too: a failed read ends no code here, and the page shows
   // the refusal the delete would give, never a delete that then fails.
-  const ended = await endedCodeIds(state.flyerCodes.filter((c) => !c.revoked), resolveFlagsStrict).catch(() => new Set<string>());
+  const ended = await endedCodeIds(state.flyerCodes.filter((c) => !c.revoked), resolveFlagsStrict).catch((error) => {
+    reportSurvived("admin.group-codes", error);
+    return new Set<string>();
+  });
   const groupNames = new Map(state.groups.map((g) => [g.id, g.name]));
   const ids = [...new Set([...accounts.map((a) => a.id), ...[...state.snapshot.groupOf].filter(([, g]) => g === groupId).map(([u]) => u)])];
   const effects = memberEffects(state.snapshot, groupId, ids, (snapshot, id) => explainForAccounts(snapshot, [id]).get(id)!);

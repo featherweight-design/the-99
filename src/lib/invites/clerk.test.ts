@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ create: vi.fn(), revoke: vi.fn(), list: vi.fn(), pending: vi.fn(), capture: vi.fn() }));
+const m = vi.hoisted(() => ({ create: vi.fn(), revoke: vi.fn(), list: vi.fn(), pending: vi.fn(), capture: vi.fn(), survived: vi.fn() }));
 vi.mock("@clerk/nextjs/server", () => ({
   clerkClient: async () => ({
     invitations: { createInvitation: m.create, revokeInvitation: m.revoke, getInvitationList: m.pending },
@@ -9,6 +9,7 @@ vi.mock("@clerk/nextjs/server", () => ({
 }));
 
 vi.mock("../sentry/capture", () => ({ captureServerError: m.capture }));
+vi.mock("../sentry/survived", () => ({ reportSurvived: m.survived }));
 
 import { classifyClerkError, clerkInvites, INVITATION_DAYS, refusesRedirect } from "./clerk";
 
@@ -121,9 +122,11 @@ describe("clerkInvites.create", () => {
     m.create.mockRejectedValue(refusal);
     expect(await clerkInvites.create({ emailAddress: "a@x.dev", reservationId: "r", notify: true, redirectUrl: null }))
       .toMatchObject({ ok: false, reason: "refused" });
+    expect(m.survived).not.toHaveBeenCalled();
     m.create.mockRejectedValue(new Error("timeout"));
     expect(await clerkInvites.create({ emailAddress: "a@x.dev", reservationId: "r", notify: true, redirectUrl: null }))
       .toEqual({ ok: false, reason: "indeterminate" });
+    expect(m.survived).toHaveBeenCalledWith("invites.clerk-create", expect.any(Error));
   });
 });
 
@@ -135,9 +138,11 @@ describe("clerkInvites.revoke and hasAccount", () => {
       m.revoke.mockRejectedValue({ status });
       expect(await clerkInvites.revoke("inv_1")).toBe(true);
     }
+    expect(m.survived).not.toHaveBeenCalled();
     for (const e of [{ status: 401 }, { status: 403 }, { status: 429 }, { status: 502 }, new Error("down")]) {
       m.revoke.mockRejectedValue(e);
       expect(await clerkInvites.revoke("inv_1")).toBe(false);
+      expect(m.survived).toHaveBeenLastCalledWith("invites.clerk-revoke", e);
     }
   });
 

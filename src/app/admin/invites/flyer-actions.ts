@@ -68,6 +68,7 @@ export async function makeCode(store: string, groupId: string | null): Promise<M
       try {
         await discardEmptyGroup(target);
       } catch (error) {
+        reportSurvived("admin.flyer-group-discard", error);
         console.error("admin: the group of a failed flyer code could not be removed", error);
       }
     }
