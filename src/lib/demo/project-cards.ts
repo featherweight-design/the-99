@@ -44,8 +44,9 @@ export const CARD_CHUNK_BUDGETS: Record<DemoCardChunk, number> = {
   under: 84_000, // 79,987, 17,025 (19 cards)
   // Measured 2026-11-21 with the first Precon Upgrade run exported (14 swaps on Prismari Artistry; 148 cards in all), each figure plus about 5%.
   upgrade: 113_000, // 107,554, 23,294 (24 cards)
-  guided: 0, // measured by the export that first writes it
-  shared: 35_400, // 33,656, 11,509 (9 cards: Which deck's card and the cards its panel names, and six the upgrade's adds and cuts share with other steps)
+  // Measured 2026-12-23 with the Guided build step's example (75 cards of its own; three basics' printings are 190 KB of it), plus about 5%.
+  guided: 604_000, // 575,245, 147,040 (75 cards)
+  shared: 80_600, // 76,770, 27,633 (14 cards: Which deck's card and the cards its panel names, and six the upgrade's adds and cuts share with other steps, and five the Guided build's example shares, Sol Ring's printings the largest)
 };
 
 /**

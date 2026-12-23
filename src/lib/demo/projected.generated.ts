@@ -2190,70 +2190,72 @@ export const projectedJson: unknown = {
      ]
     },
     "brackets": {
-     "detection": {
-      "extraTurn": {
-       "basis": "no misses among the 56 cards whose text mentions one",
-       "methods": [
-        "Commander Spellbook's own bracket estimate",
-        "our reading of the rules text"
-       ]
+     "gameChangers": [
+      {
+       "oracleId": "a54f0869-94c8-42af-9080-166efb9486a4",
+       "name": "Gamble"
       },
-      "twoCardCombos": {
-       "basis": "Spellbook's index, excluding template-gated variants",
-       "methods": [
-        "Commander Spellbook's combo index"
-       ]
-      },
-      "massLandDenial": {
-       "basis": "22 of 24 on a curated set",
-       "methods": [
-        "Commander Spellbook's own bracket estimate",
-        "our reading of the rules text"
-       ],
-       "knownMisses": [
-        "Wave of Vitriol",
-        "Cataclysm"
-       ]
+      {
+       "oracleId": "0fd114c4-092b-4e28-b0dc-ef529f3bc73e",
+       "name": "Jeska's Will"
       }
-     },
+     ],
+     "fastMana": [],
+     "massLandDenial": [],
+     "extraTurns": [],
+     "twoCardCombos": [],
+     "notLiveCombos": [],
      "comboReach": {
       "tutors": [
        {
-        "name": "Flamekin Harbinger",
-        "oracleId": "d6585e30-4ca0-4701-b274-b24f3508dd97"
+        "oracleId": "d6585e30-4ca0-4701-b274-b24f3508dd97",
+        "name": "Flamekin Harbinger"
        },
        {
-        "name": "Gamble",
-        "oracleId": "a54f0869-94c8-42af-9080-166efb9486a4"
+        "oracleId": "a54f0869-94c8-42af-9080-166efb9486a4",
+        "name": "Gamble"
        }
       ],
       "reaches": []
      },
-     "extraTurns": [],
      "population": {
-      "of": "commander",
       "counts": {
-       "1": 44,
-       "2": 1713,
-       "3": 2775,
-       "4": 585,
-       "5": 140
+       "1": 46,
+       "2": 1977,
+       "3": 3234,
+       "4": 679,
+       "5": 184
       },
-      "deckCount": 25538,
-      "declaredTotal": 5257
+      "declaredTotal": 6120,
+      "deckCount": 29214,
+      "of": "commander"
      },
-     "gameChangers": [
-      {
-       "name": "Gamble",
-       "oracleId": "a54f0869-94c8-42af-9080-166efb9486a4"
+     "detection": {
+      "massLandDenial": {
+       "methods": [
+        "Commander Spellbook's own bracket estimate",
+        "our reading of the rules text"
+       ],
+       "basis": "22 of 24 on a curated set",
+       "knownMisses": [
+        "Wave of Vitriol",
+        "Cataclysm"
+       ]
       },
-      {
-       "name": "Jeska's Will",
-       "oracleId": "0fd114c4-092b-4e28-b0dc-ef529f3bc73e"
+      "extraTurn": {
+       "methods": [
+        "Commander Spellbook's own bracket estimate",
+        "our reading of the rules text"
+       ],
+       "basis": "no misses among the 56 cards whose text mentions one"
+      },
+      "twoCardCombos": {
+       "methods": [
+        "Commander Spellbook's combo index"
+       ],
+       "basis": "Spellbook's index, excluding template-gated variants and combos this deck can't make go off"
       }
-     ],
-     "twoCardCombos": [],
-     "massLandDenial": []
+     }
     },
     "legality": {
      "banned": [],
