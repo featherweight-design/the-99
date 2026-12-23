@@ -102,7 +102,7 @@ export const previewScreensCopy = {
     announced: "Announced",
     day0: "Release day",
     day14: "Two weeks in",
-    page: "Page",
+    page: "View",
     ranked: "Ranked",
     discover: "Discover",
     hidden: "Hidden",
