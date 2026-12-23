@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { BRACKET_NAMES } from "../../lib/copy/deck-analysis";
-import { dollars } from "../../lib/copy/credits-page";
+import { dollars } from "../../lib/copy/dollars";
 import { guidedBuildCopy } from "../../lib/copy/guided-build";
 import { landingCopy } from "../../lib/copy/landing";
 import { GUIDED_V2_UNITS } from "../../lib/guided/constants";

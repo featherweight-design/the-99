@@ -4,7 +4,7 @@
 
 import { guidedBuildCopy } from "../../../lib/copy/guided-build";
 import { exampleBuild } from "../../../lib/guided/example";
-import { ResultView } from "../../decks/guided/guided-run-view";
+import { ResultView } from "../../decks/guided/guided-result-view";
 
 export function StepGuided() {
   const { deckName, run } = exampleBuild;

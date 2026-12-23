@@ -12,7 +12,7 @@ import type { StrategyKey } from "../../../lib/strategy/score";
 import { BracketMark } from "../bracket-mark";
 import { CardDetailTrigger, CardSet } from "../../cards/card-detail-context";
 import { HoverPreviewProvider } from "../hover-preview";
-import { SheetFrame } from "../pass-sheet";
+import { SheetFrame } from "../sheet-frame";
 import type { FindingArt } from "../receipt-modal";
 import { Marks, RoleTile } from "./guided-role-tile";
 import { ReadNotes } from "./read-notes";

@@ -24,6 +24,7 @@
 import { captureClientError } from "../../../lib/sentry/capture-client";
 import { KEEP_ON_BACK, useDialogA11y } from "../../../lib/a11y/dialog";
 import { mirrorUrl } from "../../../lib/url/mirror";
+import { noteAppScroll } from "../../../lib/ui/reveal";
 import { useInertWhileOpen } from "../../../lib/a11y/inert-page";
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
@@ -360,7 +361,9 @@ export function Demo({ art, publicPages, upgrade, guided = null }: { art: readon
     const index = Number(link?.dataset.demoStep ?? NaN);
     if (!(index >= 0 && index < total)) return;
     e.preventDefault();
-    document.getElementById(SECTION_ID)?.scrollIntoView({ block: "start" });
+    // The app's own scroll, marked so quick return does not read it as the reader's (`app-scroll-marks.test.ts`).
+    noteAppScroll();
+    document.getElementById(SECTION_ID)?.scrollIntoView?.({ block: "start" });
     start(index);
   });
   useEffect(() => {

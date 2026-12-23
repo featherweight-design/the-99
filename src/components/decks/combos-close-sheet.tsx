@@ -35,7 +35,7 @@ import { producesInfiniteTurns } from "../../lib/spellbook/combo-features";
 import { CardFactMark } from "../cards/card-fact-mark";
 import { FactTooltip } from "../cards/fact-tooltip";
 import { ComboGlyph } from "../cards/combo-glyph";
-import { SheetFrame } from "./pass-sheet";
+import { SheetFrame } from "./sheet-frame";
 import { MissingPieceWhereLine } from "./combo-where-line";
 import { captureEngagement } from "../../lib/analytics/posthog";
 import { cardSheetCopy } from "../../lib/copy/card-carousel";
