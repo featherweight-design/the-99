@@ -1013,6 +1013,7 @@ async function shootPages(page, theme, width, f) {
         await page.locator(frame.inline).first().evaluate((el) => el.scrollIntoView({ inline: "center", block: "nearest" }));
         await page.waitForTimeout(300);
       }
+      if (frame.fill) await page.locator(frame.fill.at).first().fill(frame.fill.text);
       if (frame.press) {
         // A press waits for its control: the setup's row is busy until the commander's strategies are read.
         for (const press of [frame.press].flat()) {
