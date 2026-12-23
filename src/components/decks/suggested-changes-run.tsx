@@ -27,6 +27,7 @@ import {
   bracketOutcome, cutAskOf, groupLines, groupsAt, isOpen, needsSetRead, pickCap, shortFacts, shortOfAsk, tally, whyAt,
   type BracketOutcome, type Grouping, type ShortFacts,
 } from "../../lib/tuning/v2/results";
+import type { SetMove } from "../../lib/tuning/v2/set-move";
 import { SegmentedSwitch } from "../ui/segmented-switch";
 import { useStoredView } from "../ui/use-stored-view";
 import { MutationError } from "../ui/mutation-error";
@@ -50,8 +51,9 @@ export type SuggestionSetActions = {
   apply: (runId: string, addIds: string[], cutIds: string[], actionId: string, pulls?: { itemId: string; sourceDeckId: string }[]) => Promise<ApplySetActionResult>;
   undo: (applySet: string) => Promise<ApplySetActionResult>;
   pick: (itemId: string, picked: boolean) => Promise<{ ok: boolean }>;
-  /** The brackets the deck would permit with these picks applied, for a set the lines' own flags cannot settle. */
-  setBracket?: (runId: string, addIds: string[], cutIds: string[]) => Promise<{ permits: number[] } | null>;
+  /** The brackets the deck would permit with these picks applied, for a set the lines' own flags cannot settle, and `move`
+   *  when a Keep set leaves its bracket. */
+  setBracket?: (runId: string, addIds: string[], cutIds: string[]) => Promise<{ permits: number[]; move?: SetMove | null } | null>;
   /** The source picker's "→ N cards" per `${deckId}:${oracleId}` (`loadSourceDeckFigures`), for the confirmation's Pull. */
   sourceFigures?: (pairs: { deckId: string; oracleId: string }[]) => Promise<[string, SourceDeckFigure][]>;
 };
@@ -145,7 +147,7 @@ export function SuggestedChangesRun({
   // Each row's latest pick save, by count: a mutable map kept for the component's life (read only in `toggle`).
   const [pickRev] = useState(() => new Map<string, number>());
   const [pickError, setPickError] = useState<string | null>(null);
-  const [setRead, setSetRead] = useState<{ key: string; permits: number[] } | null>(null);
+  const [setRead, setSetRead] = useState<{ key: string; permits: number[]; move: SetMove | null } | null>(null);
   // What the set read was made against: the deck's reading and every line's state. An Apply, an Undo or a refreshed deck
   // changes it, and a read made before then never speaks for the picks after.
   const deckStamp = `${permits.join(",")}#${readLines.map((l) => `${l.id}:${l.verdict}:${l.applySet ?? ""}`).join(",")}`;
@@ -254,13 +256,17 @@ export function SuggestedChangesRun({
     let live = true;
     const [a, c] = setKey.split("|").slice(0, 2).map((s) => (s === "" ? [] : s.split(",")));
     const timer = setTimeout(() => {
-      read(runId, a, c).then((r) => { if (live && r) setSetRead({ key: setKey, permits: r.permits }); }, () => undefined);
+      read(runId, a, c).then((r) => { if (live && r) setSetRead({ key: setKey, permits: r.permits, move: r.move ?? null }); }, () => undefined);
     }, SET_BRACKET_DEBOUNCE_MS);
     return () => { live = false; clearTimeout(timer); };
   }, [setKey, waiting, runId, actions.setBracket, setRead?.key]);
   const outcome = bracketOutcome(
     permits, ask?.bracket ?? null, [...pickedAdds, ...pickedCuts], setRead && setRead.key === setKey ? setRead.permits : null, declared,
   );
+
+  // Keep's warning (`design_handoff_the99_keep_bracket_warning`): said only on the server's read of the whole set.
+  const move = ask?.bracket?.choice === "keep" && setRead && setRead.key === setKey ? setRead.move : null;
+  const moved = move ? movedWords(ask!.bracket!, move, [...pickedAdds, ...pickedCuts], lines.filter((l) => isOpen(l) && !isSent(l) && !isPicked(l))) : null;
 
   // The applied sets, each its own Undo (spec §7a); the bar offers the one this visit applied, else the one found.
   const sets = new Map<string, LineItem[]>();
@@ -541,7 +547,16 @@ export function SuggestedChangesRun({
         <Emph text={bracketText(reached)!} part={`${reached.to} · ${BRACKET_NAMES[reached.to as Bracket]}`} color={`var(--bracket-${reached.to})`} />
       </>
     ) : <CopyLines lines={[sc.bar.stays, bracketText(outcome)]} sep=" · " />;
-    if (outcome?.kind === "missed") {
+    if (moved) {
+      meta = (
+        <>
+          <span>{sc.bar.stays}</span>{" · "}
+          <Emph text={moved.meta} part={moved.part} color={`var(--bracket-${moved.to})`} />
+        </>
+      );
+      sentence = moved.sentence;
+      warn = true;
+    } else if (outcome?.kind === "missed") {
       const name = BRACKET_NAMES[outcome.aim.target as Bracket];
       sentence = outcome.aim.choice === "up"
         ? sc.bar.bracketMissed(outcome.aim.target, name, outcome.from)
@@ -582,7 +597,7 @@ export function SuggestedChangesRun({
     : past?.stale && lead.includes(" · ")
       ? [lead.slice(0, lead.indexOf(" · ")), lead.slice(lead.indexOf(" · "))] as const : leadSentence(lead, ". ");
   const leadParts = demo && leadFull ? ([leadFull[0], ""] as const) : leadFull;
-  const confirmBracket = bracketText(outcome);
+  const confirmBracket = moved ? moved.confirm : bracketText(outcome);
 
   return (
     <div data-sc-run={waiting ? "wait" : "results"} data-sc-past={past ? (past.stale ? "stale" : "live") : undefined}
@@ -828,6 +843,31 @@ export function SuggestedChangesRun({
       {failed !== null ? <DeckRefusalToast key={failed} title={sc.applyFailed.title} detail={failedDetail} onDone={() => setFailed(null)} /> : null}
     </div>
   );
+}
+
+/** The bar's and the confirmation's words for a Keep set that leaves its bracket: the card that moves it, and the first card
+ *  the player can still pick that would hold it. */
+function movedWords(
+  aim: NonNullable<V2Ask["bracket"]>, move: SetMove, picked: readonly LineItem[], pickable: readonly LineItem[],
+): { to: number; meta: string; part: string; sentence: string; confirm: string } {
+  const c = suggestedChangesV2Copy.barMoved;
+  const { to } = move;
+  const name = BRACKET_NAMES[to as Bracket];
+  const range = aim.low !== undefined && aim.low !== aim.target;
+  const kept = range ? c.keptRange(aim.low!, aim.target) : String(aim.target);
+  const cause = picked.find((l) => l.id === move.causeId);
+  const hold = move.holdIds.map((id) => pickable.find((l) => l.id === id)).find((l) => l !== undefined);
+  const tail = !cause ? c.several(to, kept)
+    : cause.side === "cut"
+      ? (hold ? c.cutHold(cause.cardName, to, hold.cardName, kept) : c.cutLeave(cause.cardName, to, kept))
+      : (hold ? c.addHold(cause.cardName, to, hold.cardName, kept) : c.addLeave(cause.cardName, to, kept));
+  return {
+    to,
+    meta: c.meta(kept, to, name),
+    part: `${to} · ${name}`,
+    sentence: `${c.lead(range ? kept : `${kept} · ${BRACKET_NAMES[aim.target as Bracket]}`)} ${tail}`,
+    confirm: c.confirm(kept, to, name),
+  };
 }
 
 /**

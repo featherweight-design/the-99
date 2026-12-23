@@ -188,7 +188,9 @@ export function SuggestedChangesPickLine({
       {shift && item.bracketAfter ? (
         <div data-testid="bracket-flag" className="flex flex-wrap items-center gap-[8px]">
           <span className="text-[12.5px]" style={{ color: "var(--fg-body)" }}>
-            {shift === "raises" ? cardCopy.bracketRaises : shift === "lowers" ? cardCopy.bracketLowers : cardCopy.bracketChanges}
+            {aim?.choice === "keep"
+              ? suggestedChangesV2Copy.onItsOwn[shift]
+              : shift === "raises" ? cardCopy.bracketRaises : shift === "lowers" ? cardCopy.bracketLowers : cardCopy.bracketChanges}
           </span>
           <BracketChip permits={item.bracketAfter as Bracket[]} />
           {asked ? (
