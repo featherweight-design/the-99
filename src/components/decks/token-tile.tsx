@@ -6,6 +6,7 @@ import { PendingReporter } from "../shell/pending-reporter";
 import { tokensCopy } from "../../lib/copy/tokens";
 import { addPanelCopy } from "../../lib/copy/decks-builder";
 import type { DeckToken } from "../../lib/tokens/read";
+import { RulesLine } from "../cards/oracle-text";
 import { cardDetailCopy, useCardDetailActionsIfAny, useCardIntentIfAny, type SiblingCard } from "../cards/card-detail-provider";
 import { CardTileCaption, TILE_ART_CLIP_SCALED, TILE_ART_RATIO, TILE_FIELD, TILE_SHELL_SCALED } from "../ui/card-tile-caption";
 import { FoilTally } from "../cards/foil-mark";
@@ -95,7 +96,7 @@ export function TokenTile({
         />
         {/* What tells this token from another of its name, colors and P/T in the deck (only attached then), inside the frame. */}
         {token.oracleText ? (
-          <p className="m-0 line-clamp-3 px-[10px] pb-[8px] font-mono text-[10.5px] leading-[1.5] text-[color:var(--fg-muted)] [text-wrap:pretty]">{token.oracleText}</p>
+          <p className="m-0 line-clamp-3 px-[10px] pb-[8px] font-mono text-[10.5px] leading-[1.5] text-[color:var(--fg-muted)] [text-wrap:pretty]"><RulesLine text={token.oracleText} /></p>
         ) : null}
         <TokenFoot deckId={deckId} token={token} press={press} />
       </div>

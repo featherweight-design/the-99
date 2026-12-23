@@ -23,6 +23,11 @@ function withSymbols(text: string, key: string): ReactNode[] {
   });
 }
 
+/** A line of rules text with its symbols drawn, for a surface that prints it plain (a token's row, a combo's step). */
+export function RulesLine({ text }: { text: string }) {
+  return <>{withSymbols(text, "l")}</>;
+}
+
 export function OracleText({ text, keywords }: { text: string; keywords: string[] }) {
   const paragraphs = text.split("\n");
 
