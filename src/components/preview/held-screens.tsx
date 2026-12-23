@@ -15,6 +15,7 @@ import { SetIndexView } from "../sets/set-index-view";
 import { ErrorNotice } from "../shell/error-notice";
 import { FriendsView } from "../social/friends-view";
 import { GhostButton } from "../ui/button";
+import { useHydrated } from "../ui/hydrated-art";
 
 const nothing = () => {};
 const noSets = async () => [];
@@ -37,10 +38,12 @@ export const HeldFriends = ({ nowMs }: { nowMs: number }) => (
 
 function Dialog({ children }: { children: (close: () => void) => ReactNode }) {
   const [up, setUp] = useState(true);
+  // Both dialogs are portalled into `document.body`, which the server's render does not have.
+  const hydrated = useHydrated();
   return (
     <div className="flex flex-1 items-center justify-center p-[40px]">
       <GhostButton onClick={() => setUp(true)}>{previewScreensCopy.openAgain}</GhostButton>
-      {up && children(() => setUp(false))}
+      {hydrated && up && children(() => setUp(false))}
     </div>
   );
 }
