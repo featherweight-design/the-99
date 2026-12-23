@@ -116,6 +116,12 @@ async function tokenLinesOf(value: unknown, mode: "edit" | "add"): Promise<Token
       if (!isUuid(tokenPrintingId) || !isCount(q, 0, MAX_HELD) || (finish !== undefined && finish !== "foil")) throw new Error("bad token line");
       return { tokenPrintingId: (tokenPrintingId as string).toLowerCase(), ...(finish === "foil" ? { finish: "foil" as const } : {}), quantity: q as number };
     });
+    if (mode === "add") {
+      // An add's named and foil copies are some of the copies it adds, and each printing and finish is named once.
+      const keys = new Set(named.map((p) => `${p.tokenPrintingId}|${p.finish ?? ""}`));
+      const claimed = named.reduce((n, p) => n + p.quantity, 0) + ((foil as number | undefined) ?? 0);
+      if (keys.size !== named.length || named.some((p) => p.quantity < 1) || claimed > (quantity as number)) throw new Error("bad token line");
+    }
     return { tokenOracleId: id, quantity: quantity as number, ...(mode === "edit" ? { expected: expected as number } : {}), ...(named.length > 0 ? { printings: named } : {}), ...(foil !== undefined ? { foil: foil as number } : {}) };
   });
   const [known, owner] = await Promise.all([
@@ -124,6 +130,16 @@ async function tokenLinesOf(value: unknown, mode: "edit" | "add"): Promise<Token
   ]);
   for (const l of lines) {
     if (!known.has(l.tokenOracleId)) throw new Error("not a catalog token");
+    // A scan names its printing from the scan index, which can outlive a printing Scryfall re-filed under another token.
+    // The copies are still the player's, so an add keeps them with no printing rather than failing every card on the list.
+    if (mode === "add" && l.printings) {
+      const lost = l.printings.filter((p) => owner.get(p.tokenPrintingId) !== l.tokenOracleId);
+      if (lost.length > 0) {
+        const foil = lost.reduce((n, p) => n + (p.finish === "foil" ? p.quantity : 0), l.foil ?? 0);
+        l.printings = l.printings.filter((p) => !lost.includes(p));
+        if (foil > 0) l.foil = foil;
+      }
+    }
     for (const p of l.printings ?? []) if (owner.get(p.tokenPrintingId) !== l.tokenOracleId) throw new Error("not a printing of that token");
   }
   return lines;

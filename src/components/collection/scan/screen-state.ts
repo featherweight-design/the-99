@@ -76,12 +76,12 @@ function againFor(i: ScanInputs, oracleId: string): Extract<ScanPanel, { kind: "
 }
 
 export function toScanGuess(g: {
-  oracleId: string; name: string; typeLine?: string; imageUri?: string | null; printings?: readonly ScoredPrinting[]; kind?: "card" | "token"; owned?: number;
+  oracleId: string; name: string; typeLine?: string; imageUri?: string | null; printings?: readonly ScoredPrinting[]; kind?: "card" | "token"; owned?: number; scryfallId?: string; finishes?: readonly string[];
 }): ScanGuess {
   return {
     oracleId: g.oracleId, name: g.name, typeLine: g.typeLine ?? "", imageUri: g.imageUri ?? null, ...(g.printings?.length ? { printings: g.printings } : {}),
     // Token scan pick E1/E2: the match answer names a token row and the reader's copies of it.
-    ...(g.kind === "token" ? { kind: "token" as const, owned: g.owned ?? 0 } : {}),
+    ...(g.kind === "token" ? { kind: "token" as const, owned: g.owned ?? 0, ...(g.scryfallId ? { tokenPrintingId: g.scryfallId, ...(g.finishes?.length ? { tokenFinishes: g.finishes } : {}) } : {}) } : {}),
   };
 }
 

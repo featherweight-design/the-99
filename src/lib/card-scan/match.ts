@@ -56,6 +56,8 @@ export type NearRow = {
   oracleId: string; name: string; scryfallId: string; typeLine: string; imageUri: string | null; distance: number;
   /** The row's oracle id is a token's: `tokens` has it and `cards` does not. */
   isToken: boolean;
+  /** The finishes a token row's printing exists in; null (or absent) for a card's. */
+  tokenFinishes?: string[] | null;
 };
 
 /** One printing of a guess's card, scored by its nearest face. */
@@ -72,6 +74,8 @@ export type Guess = {
   printings: ScoredPrinting[];
   kind: "card" | "token";
   owned?: number;
+  /** The finishes a token guess's printing (`scryfallId`) exists in; a token's only. */
+  finishes?: string[];
 };
 
 export type MatchAnswer = { guesses: Guess[]; margin: number | null };
@@ -87,7 +91,7 @@ export function poolGuesses(rows: NearRow[], near: ReadonlyMap<string, readonly 
     const score = similarity(r.distance);
     const prev = best.get(r.oracleId);
     if (!prev || score > prev.score) {
-      best.set(r.oracleId, { oracleId: r.oracleId, name: r.name, scryfallId: r.scryfallId, typeLine: r.typeLine, imageUri: r.imageUri, score, printings: [], kind: r.isToken ? "token" : "card" });
+      best.set(r.oracleId, { oracleId: r.oracleId, name: r.name, scryfallId: r.scryfallId, typeLine: r.typeLine, imageUri: r.imageUri, score, printings: [], kind: r.isToken ? "token" : "card", ...(r.isToken && r.tokenFinishes ? { finishes: r.tokenFinishes } : {}) });
     }
   }
   for (const g of best.values()) g.printings = scorePrintings(g, near.get(g.oracleId) ?? []);

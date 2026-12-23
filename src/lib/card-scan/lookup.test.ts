@@ -50,6 +50,7 @@ describe("lookupGuesses", () => {
     expect(stub.opts).toEqual({ isolationLevel: "repeatable read" });
     // A row is a token's when `tokens` has its oracle id and `cards` does not.
     expect(text(2).sql).toContain('(c.oracle_id is null and t.oracle_id is not null) as "isToken"');
+    expect(text(2).sql).toContain('tp.finishes as "tokenFinishes"');
     expect(r).toEqual({
       kind: "ok",
       index: "all-20261014",

@@ -20,12 +20,15 @@ export type TokenLine = {
   quantity: number;
   /** The total the sheet showed: a different effective total today refuses with `stale`. Edit only. */
   expected?: number;
-  /** Counts the sheet set for named printings of this token, one per finish (`finish` absent is nonfoil). */
+  /**
+   * Named printings of this token, one row per finish (`finish` absent is nonfoil). On an edit, the count the sheet set;
+   * on an add, how many of the added copies are that printing, on top of what is held.
+   */
   printings?: { tokenPrintingId: string; finish?: "foil"; quantity: number }[];
   /**
    * The copies of the total held foil that name no printing. Absent leaves the stored count as it is (held to what the
    * total leaves room for). On an edit, present sets it; on an add, it is how many of the added copies are foil, on top
-   * of the stored count (an add names no printing: token foil Q2). One above the room refuses (`FoilOverflow`).
+   * of the stored count, and never copies `printings` already names. One above the room refuses (`FoilOverflow`).
    */
   foil?: number;
 };
@@ -47,6 +50,8 @@ export type TokenStale = { tokenOracleId: string; current: number };
  * - A total of 0 is an unmark: it zeroes every printing of the token the player effectively holds, from any layer, and a
  *   token an ownership row held with no read marker writes the marker too, so it reads "not owned", not "unknown".
  * - A raise from 0 is a re-mark: the token's hand printing zeros go, so it reads owned with the normal printing choice.
+ *   An add that names printings (a scan) keeps them: the player said which copies these are, and an old upload's printings
+ *   coming back beside them would outnumber the total and be drawn instead.
  */
 export async function applyTokenLines(
   runner: Exec,
@@ -69,16 +74,22 @@ export async function applyTokenLines(
   const named: HandSet[] = [];
   const unmarked: string[] = [];
   const raised: string[] = [];
+  // An add's named copies land on what the player holds of that printing. A token held at 0 holds none (`effectivePrintings`).
+  const naming = mode === "add" ? [...new Set(lines.filter((l) => l.printings?.length).map((l) => l.tokenOracleId))] : [];
+  const heldNow = new Map(
+    (naming.length > 0 ? await effectivePrintings(runner, userId, { tokenIds: naming }) : []).map((p) => [`${p.tokenPrintingId}|${p.finish}`, p.quantity]),
+  );
   for (const l of lines) {
     const now = current.get(l.tokenOracleId) ?? 0;
     const next = mode === "add" ? Math.min(now + l.quantity, MAX_TOKEN_COUNT) : l.quantity;
     if (next !== now) {
       sets.push({ tokenOracleId: l.tokenOracleId, tokenPrintingId: null, quantity: next });
       if (next === 0) unmarked.push(l.tokenOracleId);
-      else if (now === 0) raised.push(l.tokenOracleId);
+      else if (now === 0 && !(mode === "add" && l.printings?.length)) raised.push(l.tokenOracleId);
     }
     for (const p of l.printings ?? []) {
-      named.push({ tokenOracleId: l.tokenOracleId, tokenPrintingId: p.tokenPrintingId, ...(p.finish ? { finish: p.finish } : {}), quantity: p.quantity });
+      const have = heldNow.get(`${p.tokenPrintingId}|${p.finish ?? "nonfoil"}`) ?? 0;
+      named.push({ tokenOracleId: l.tokenOracleId, tokenPrintingId: p.tokenPrintingId, ...(p.finish ? { finish: p.finish } : {}), quantity: Math.min(have + p.quantity, MAX_TOKEN_COUNT) });
     }
   }
   if (unmarked.length > 0) {
