@@ -151,7 +151,7 @@ export const suggestedChangesV2Copy = {
     bracketStays: (bracketNumber: number, name: string) => `bracket stays ${bracketNumber} · ${name}`,
     bracketReached: (fromBracket: number, toBracket: number, name: string) => `bracket ${fromBracket} → ${toBracket} · ${name}, as asked`,
     bracketMissed: (askedBracket: number, name: string, fromBracket: number) =>
-      `You asked for ${askedBracket} · ${name}. None of your picks moves it: pick a flagged addition to get there, or apply these and stay at ${fromBracket}.`,
+      `You asked for bracket ${askedBracket} · ${name}. None of your picks moves it: pick a flagged addition to get there, or apply these and stay at bracket ${fromBracket}.`,
     apply: (changes: number) => `Apply ${changes} changes`,
     applied: "back at 99",
     appliedLine: "Applied as one change. The rest stay here: pick another equal set to take more.",
@@ -264,23 +264,23 @@ export const suggestedChangesV2Copy = {
   },
   // Down's missed aim (the handoff words only Up's: "pick a flagged addition").
   barMissedDown: (askedBracket: number, name: string, fromBracket: number) =>
-    `You asked for ${askedBracket} · ${name}. None of your picks moves it: pick a cut that lowers it to get there, or apply these and stay at ${fromBracket}.`,
+    `You asked for bracket ${askedBracket} · ${name}. None of your picks moves it: pick a cut that lowers it to get there, or apply these and stay at bracket ${fromBracket}.`,
   // Keep's warning: the picked set leaves the bracket the player asked to keep. `kept` is "3 · Clash", or "1 or 2" for a range.
   barMoved: {
     meta: (keptBracket: string, toBracket: number, name: string) => `bracket ${keptBracket} → ${toBracket} · ${name}`,
-    lead: (kept: string) => `You asked to keep ${kept}.`,
+    lead: (kept: string) => `You asked to keep bracket ${kept}.`,
     cutHold: (cardName: string, toBracket: number, holdName: string, keptBracket: string) =>
-      `Cutting ${cardName} takes the deck to ${toBracket}. Take ${holdName} as one of your additions to stay at ${keptBracket}, or apply these and move to ${toBracket}.`,
+      `Cutting ${cardName} takes the deck to bracket ${toBracket}. Take ${holdName} as one of your additions to stay at bracket ${keptBracket}, or apply these and move to bracket ${toBracket}.`,
     cutLeave: (cardName: string, toBracket: number, keptBracket: string) =>
-      `Cutting ${cardName} takes the deck to ${toBracket}. Leave ${cardName} in to stay at ${keptBracket}, or apply these and move to ${toBracket}.`,
+      `Cutting ${cardName} takes the deck to bracket ${toBracket}. Leave ${cardName} in to stay at bracket ${keptBracket}, or apply these and move to bracket ${toBracket}.`,
     addHold: (cardName: string, toBracket: number, holdName: string, keptBracket: string) =>
-      `Adding ${cardName} takes the deck to ${toBracket}. Take ${holdName} as one of your cuts to stay at ${keptBracket}, or apply these and move to ${toBracket}.`,
+      `Adding ${cardName} takes the deck to bracket ${toBracket}. Take ${holdName} as one of your cuts to stay at bracket ${keptBracket}, or apply these and move to bracket ${toBracket}.`,
     addLeave: (cardName: string, toBracket: number, keptBracket: string) =>
-      `Adding ${cardName} takes the deck to ${toBracket}. Leave ${cardName} out to stay at ${keptBracket}, or apply these and move to ${toBracket}.`,
+      `Adding ${cardName} takes the deck to bracket ${toBracket}. Leave ${cardName} out to stay at bracket ${keptBracket}, or apply these and move to bracket ${toBracket}.`,
     // No one card does it.
     several: (toBracket: number, keptBracket: string) =>
-      `Together, these picks take the deck to ${toBracket}. Change your picks to stay at ${keptBracket}, or apply these and move to ${toBracket}.`,
-    confirm: (keptBracket: string, toBracket: number, name: string) => `Bracket ${keptBracket} → ${toBracket} · ${name}, not the ${keptBracket} you asked to keep`,
+      `Together, these picks take the deck to bracket ${toBracket}. Change your picks to stay at bracket ${keptBracket}, or apply these and move to bracket ${toBracket}.`,
+    confirm: (keptBracket: string, toBracket: number, name: string) => `Bracket ${keptBracket} → ${toBracket} · ${name}, not the bracket ${keptBracket} you asked to keep`,
     keptRange: (lowBracket: number, highBracket: number) => `${lowBracket} or ${highBracket}`,
   },
   // A Keep line's own bracket flag: the bar speaks for the whole set, so the line says it speaks for itself.

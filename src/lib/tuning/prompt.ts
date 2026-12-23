@@ -121,6 +121,7 @@ export function buildPromptV2(pack: EvidencePack, stage: PromptV2Stage): PromptV
     // stage says what its validator allows; additions and v10 keep the rule as written.
     stage.list === "cuts" ? CUT_RESULT_CLAIM_LINE : RESULT_CLAIM_LINE,
     CARD_FACT_LINE,
+    AMERICAN_LINE,
     ...(owned ? [`- ${ownedOnlyRule(owned)}`, ...ownedListLines(owned, true)] : []),
   ].join("\n");
   const user = [
@@ -145,7 +146,8 @@ const SIGNAL_TRUST_LINE = "Weigh what you are given in this order, strongest fir
 const STEP_POINTER_LINE = "What to propose, how many cards, and the rules for this step come at the end of the message, under \"This step\".";
 // Prompt v16 (2026-11-13): run 77d6f29a called Vengeful Ancestor "a hasty flyer"; it has Flying and Goad. The additions' lists
 // now carry each card's rules text, and every v2 call is told to describe only what a card's listed text says (`cardFact`).
-const CARD_FACT_LINE = "- Describe a card only by what its listed rules text says. Never name an ability, such as haste, flying or trample, that its listed text does not state; where no text is listed for a card, say nothing about its abilities beyond its type line and roles.";
+const CARD_FACT_LINE = "- Describe a card only by what its listed rules text says. Never name an ability, such as haste, flying or trample, that its listed text does not state; where no text is listed for a card, say nothing about its abilities beyond its type line and roles, and never tell the player that a card's text is missing or was not listed.";
+const AMERICAN_LINE = "- Write in American English: color, not colour.";
 const STEP_HEADING = "This step:";
 const STEP_RULES_LINE = "This step's rules. A suggestion that breaks any of these is discarded before the player sees it, as with the rules above:";
 const INDEPENDENT = "Each card stands alone: never pair an addition with a cut, and never refer to a card in the other list.";
@@ -282,6 +284,9 @@ function ownedOnlyRule(pack: Pick<EvidencePack, "ownedCandidates" | "ownedOffInd
 /** One owned-list line: the name and type, then, on a v2 prompt (v16), the card's rules text when it has some. */
 const listed = (c: { name: string; typeLine: string; text?: string; gameChanger?: boolean }, text: boolean) => `- ${c.name} (${c.typeLine})${text && c.gameChanger ? ` [${GAME_CHANGER_TAG}]` : ""}${text && c.text ? `: ${c.text}` : ""}`;
 
+/** A staple's type and rules text after its figure (v2, prompt v18), so a reason for one has something to go on. */
+const stapleFacts = (s: EvidencePack["staples"][number]) => (s.typeLine ? `. ${s.typeLine}${s.text ? `: ${s.text}` : ""}` : "");
+
 /** The owned lists, each after a blank line: v10's user message, and a v2 additions call's step (prompt v13). */
 function ownedListLines(pack: Pick<EvidencePack, "limits" | "ownedCandidates" | "ownedOffIndex">, text = false): string[] {
   const lines: string[] = [];
@@ -416,7 +421,9 @@ function renderPack(pack: EvidencePack, listText = false): string {
   const lines: string[] = [];
 
   lines.push(`Commander: ${pack.commanders.map((c) => c.name).join(" and ")}`);
-  lines.push(`Colour identity: ${pack.colorIdentity.length > 0 ? pack.colorIdentity.join("") : "colourless"}`);
+  // v10's spelling stays as it was sent; v2 reads American English, which its reasons echo (prompt v18).
+  const [identity, none] = listText ? ["Color identity", "colorless"] : ["Colour identity", "colourless"];
+  lines.push(`${identity}: ${pack.colorIdentity.length > 0 ? pack.colorIdentity.join("") : none}`);
 
   // "Kept for this deck" (H35, PR 4a): absent when nothing is set, so a deck with none sends
   // today's user message byte for byte.
@@ -477,9 +484,9 @@ function renderPack(pack: EvidencePack, listText = false): string {
 
   lines.push("", "Staples other decks with this commander run, not in this deck (context, not a menu):");
   if (pack.staples.length === 0) lines.push("- none recorded");
-  for (const s of pack.staples) lines.push(`- ${s.name}: in ${s.commanders} of ${s.commanderTotal} commanders' decks${listText && s.gameChanger ? ` [${GAME_CHANGER_TAG}]` : ""}`);
+  for (const s of pack.staples) lines.push(`- ${s.name}: in ${s.commanders} of ${s.commanderTotal} commanders' decks${listText && s.gameChanger ? ` [${GAME_CHANGER_TAG}]` : ""}${listText ? stapleFacts(s) : ""}`);
   if (listText && pack.gameChangers) {
-    lines.push("", `Every legal Game Changer in these colors that is not in the deck, for the Game Changers the player asked about: ${pack.gameChangers.join("; ")}.`);
+    lines.push("", `Every legal Game Changer in these colors that is not in the deck, for the Game Changers the player asked about:`, ...pack.gameChangers.map((c) => listed(c, true)));
   }
 
   return lines.join("\n");

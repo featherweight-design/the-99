@@ -64,4 +64,7 @@ export const PROMPT_VERSION = 11;
 // 17 (2026-12-23, swap requests; run 77eea9f4): the decklist carries each card's rules text, Game Changers are tagged in the
 // decklist, the staples, the owned lists and Coming in (and listed whole when the request asks about them), a request to swap a named card out is answered on both
 // lists, and a Keep call is told a swap's two halves are judged together. The cached prefix changes with it.
-export const PROMPT_VERSION_V2 = 17;
+// 18 (2026-12-23, card text; run 3409165e): the staples and the Game Changers list carry each card's type and rules text (they
+// were names alone, so reasons said a card's text "isn't available"), no reason may say text is missing, and the evidence and
+// the step's rules are in American English. The cached prefix changes with it.
+export const PROMPT_VERSION_V2 = 18;

@@ -10,3 +10,4 @@ Why: a Keep run now offers a cut that leaves the bracket on its own when a sugge
 3. **The confirm sheet's lead** says the move: "Bracket 3 → 2 · Battlecruiser, not the 3 you asked to keep."
 4. **A line's own bracket flag**, on a Keep run, starts with "On its own," in place of "Applying it".
 5. **Nothing is claimed** until the server has read the whole set.
+6. **Wording changed after the canvas** (Hugh, 2026-12-23): a bracket is never a bare number in these sentences: "stay at bracket 3", "move to bracket 2".

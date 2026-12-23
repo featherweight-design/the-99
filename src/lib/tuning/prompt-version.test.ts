@@ -10,7 +10,7 @@ describe("PROMPT_VERSION", () => {
 });
 
 describe("PROMPT_VERSION_V2", () => {
-  it("is 17: the decklist carries rules text and Game Changer tags, and a swap request is answered on both lists", () => {
-    expect(PROMPT_VERSION_V2).toBe(17);
+  it("is 18: the staples and the Game Changers list carry rules text, and the evidence is in American English", () => {
+    expect(PROMPT_VERSION_V2).toBe(18);
   });
 });

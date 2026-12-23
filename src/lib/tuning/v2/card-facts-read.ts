@@ -13,13 +13,16 @@ import type { BracketAim } from "./bracket-aim";
  * the deck's own rules text. Without them the model cut Nadier's Nightblade from a Food deck for doing nothing with
  * tokens, and offered a banned card for "another Game Changer".
  */
-export type RunCardFacts = ReadonlyMap<string, { text?: string; gameChanger: boolean }>;
+export type RunCardFacts = ReadonlyMap<string, { text?: string; typeLine?: string; gameChanger: boolean }>;
+
+type Changer = NonNullable<EvidencePack["gameChangers"]>[number];
 
 /** A request that asks about Game Changers by name. */
 export const asksGameChangers = (request: string): boolean => /\bgame[\s-]*changers?\b/i.test(request);
 
-/** The pack with each deck card's rules text and the Game Changers marked in the decklist, the staples and the owned lists. A card with no facts read is left as it was. Pure. */
-export function withCardFacts(pack: EvidencePack, facts: RunCardFacts, gameChangers: readonly string[] | null): EvidencePack {
+/** The pack with each deck card's and staple's rules text, and the Game Changers marked in the decklist, the staples and the owned
+ *  lists. A card with no facts read is left as it was. Pure. */
+export function withCardFacts(pack: EvidencePack, facts: RunCardFacts, gameChangers: readonly Changer[] | null): EvidencePack {
   const mark = <T extends { oracleId: string }>(c: T): T => (facts.get(c.oracleId)?.gameChanger ? { ...c, gameChanger: true } : c);
   return {
     ...pack,
@@ -27,7 +30,10 @@ export function withCardFacts(pack: EvidencePack, facts: RunCardFacts, gameChang
       const text = facts.get(c.oracleId)?.text;
       return { ...mark(c), ...(text === undefined ? {} : { text }) };
     }),
-    staples: pack.staples.map(mark),
+    staples: pack.staples.map((s) => {
+      const { typeLine, text } = facts.get(s.oracleId) ?? {};
+      return { ...mark(s), ...(typeLine === undefined ? {} : { typeLine }), ...(text === undefined ? {} : { text }) };
+    }),
     ...(pack.ownedCandidates ? { ownedCandidates: pack.ownedCandidates.map(mark) } : {}),
     ...(pack.ownedOffIndex ? { ownedOffIndex: pack.ownedOffIndex.map(mark) } : {}),
     ...(gameChangers && gameChangers.length > 0 ? { gameChangers: [...gameChangers] } : {}),
@@ -41,23 +47,24 @@ export function changersAllowed(aim: BracketAim | null): { any: boolean; fastMan
 }
 
 /**
- * The legal Game Changers the deck could take, by name, when the request asks about them; null for any other request, so no
+ * The legal Game Changers the deck could take, each with its rules text, when the request asks about them; null for any other request, so no
  * other run is nudged toward one, and on an owned-only run, whose additions come from its owned lists (marked there). Held
  * to what the validator would keep: the price cap, the chosen sets and the bracket aimed at.
  */
-async function readChangers(pack: EvidencePack, run: FactsRun): Promise<string[] | null> {
+async function readChangers(pack: EvidencePack, run: FactsRun): Promise<Changer[] | null> {
   const allowed = changersAllowed(run.aim);
   if (!asksGameChangers(run.request) || pack.limits.ownedOnly || !allowed.any) return null;
-  const rows = await db.select({ name: cards.name, category: cards.gameChangerCategory }).from(cards).where(and(
+  const rows = await db.select({ name: cards.name, typeLine: cards.typeLine, oracleText: cards.oracleText, category: cards.gameChangerCategory }).from(cards).where(and(
     eq(cards.gameChanger, true), eq(cards.commanderLegal, true), notInArray(cards.oracleId, pack.cards.map((c) => c.oracleId)),
     sql`${cards.colorIdentity} <@ ${sql.param([...pack.colorIdentity])}::text[]`,
   )).orderBy(cards.name);
-  const names = rows.filter((r) => allowed.fastMana || r.category !== "fastmana").map((r) => r.name);
+  const changers = rows.filter((r) => allowed.fastMana || r.category !== "fastmana")
+    .map((r) => ({ name: r.name, typeLine: r.typeLine, ...listedText(r.oracleText) }));
   const { capCents, sets } = pack.limits;
-  if (capCents === null && sets.length === 0) return names;
-  const priced = new Map((await readResolvedRows({ ...run, limits: pack.limits, names })).map((r) => [r.name, r]));
-  return names.filter((n) => {
-    const r = priced.get(n);
+  if (capCents === null && sets.length === 0) return changers;
+  const priced = new Map((await readResolvedRows({ ...run, limits: pack.limits, names: changers.map((c) => c.name) })).map((r) => [r.name, r]));
+  return changers.filter((c) => {
+    const r = priced.get(c.name);
     return r !== undefined && r.printedInSelectedSets && (capCents === null || r.priceCents === null || r.priceCents <= capCents);
   });
 }
@@ -68,9 +75,9 @@ type FactsRun = { request: string; aim: BracketAim | null; userId: string; deckI
 export async function readCardFacts(pack: EvidencePack, run: FactsRun): Promise<EvidencePack> {
   const ids = [...new Set([pack.cards, pack.staples, pack.ownedCandidates ?? [], pack.ownedOffIndex ?? []].flatMap((l) => l.map((c) => c.oracleId)))];
   const [rows, changers] = await Promise.all([
-    db.select({ oracleId: cards.oracleId, oracleText: cards.oracleText, gameChanger: cards.gameChanger }).from(cards).where(inArray(cards.oracleId, ids)),
+    db.select({ oracleId: cards.oracleId, typeLine: cards.typeLine, oracleText: cards.oracleText, gameChanger: cards.gameChanger }).from(cards).where(inArray(cards.oracleId, ids)),
     readChangers(pack, run),
   ]);
-  const facts = new Map(rows.map((r) => [r.oracleId, { ...listedText(r.oracleText), gameChanger: r.gameChanger ?? false }]));
+  const facts = new Map(rows.map((r) => [r.oracleId, { ...listedText(r.oracleText), typeLine: r.typeLine, gameChanger: r.gameChanger ?? false }]));
   return withCardFacts(pack, facts, changers);
 }
