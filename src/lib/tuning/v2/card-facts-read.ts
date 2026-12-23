@@ -15,7 +15,7 @@ export type RunCardFacts = ReadonlyMap<string, { text?: string; gameChanger: boo
 /** A request that asks about Game Changers by name. */
 export const asksGameChangers = (request: string): boolean => /\bgame[\s-]*changers?\b/i.test(request);
 
-/** The pack with each deck card's rules text and every Game Changer marked. A card with no facts read is left as it was. Pure. */
+/** The pack with each deck card's rules text and the Game Changers marked in the decklist, the staples and the owned lists. A card with no facts read is left as it was. Pure. */
 export function withCardFacts(pack: EvidencePack, facts: RunCardFacts, gameChangers: readonly string[] | null): EvidencePack {
   const mark = <T extends { oracleId: string }>(c: T): T => (facts.get(c.oracleId)?.gameChanger ? { ...c, gameChanger: true } : c);
   return {

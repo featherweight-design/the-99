@@ -9,6 +9,7 @@ import { quotableOf, validateSuggestions, type Drop, type ResolvedCard, type Val
 import { aimDrops, type BracketAim } from "./bracket-aim";
 import { chargeFor, type Charge } from "./charge";
 import { askFor, cutPlanFor, replyCeilingFor } from "./count";
+import { escapeRegExp } from "../quote-match";
 import { reasonFor, refillShortfall } from "./refill";
 import { withShortReason } from "./short-reason";
 import { lineStream } from "./stream-lines";
@@ -40,8 +41,8 @@ import { asksWhy, buildWhyPrompt, checkWhy, WHY_EFFORT, WHY_MODEL, WHY_REPLY_TOK
  *
  * Duplicates are dropped ACROSS calls and lists (spec §5.2) by oracle id; a line past its list's ask is ignored (a reply
  * that runs over keeps its first ask-many valid lines). With a bracket choice and a `bracketAfter` reader, a line that
- * breaks Keep or Down is dropped as `bracketAim` (`aimDrops`), a restriction the player chose (`charge.ts`). A Keep cut is
- * dropped only when no kept addition makes up for it (`madeUpFor`).
+ * breaks Keep or Down is dropped as `bracketAim` (`aimDrops`), a restriction the player chose (`charge.ts`). A line that
+ * breaks Keep alone stays when the other half of a swap makes up for it (`madeUpFor`).
  *
  * An owned-only run's additions list puts the index tier (the commander's index cards and the focus candidates) before
  * the off-index tier (`pack.ownedOffIndex`), whatever order the model answered in, and keeps the model's order inside
@@ -156,8 +157,8 @@ export type RunV2Args = {
   resolveName: (name: string) => ResolvedCard | null;
   /** The brackets the deck permits with this one line (`bracketAfter` in `bracket-shift.ts`); absent, no line is checked. */
   bracketAfter?: (side: V2Side, line: ValidatedSuggestion) => number[] | null | Promise<number[] | null>;
-  /** The brackets the deck permits with this cut out and this addition in; absent, a cut is judged alone. */
-  pairAfter?: (cut: ValidatedSuggestion, add: V2Line) => number[] | null | Promise<number[] | null>;
+  /** The brackets the deck permits with this cut out and this addition in; absent, every line is judged alone. */
+  pairAfter?: (cutOracleId: string, addOracleId: string) => number[] | null | Promise<number[] | null>;
   /** For an addition: the lowest bracket any deck holding the card can be (`aimDrops`' Down rule); absent, none is read. */
   cardFloor?: (side: V2Side, line: ValidatedSuggestion) => number | null | Promise<number | null>;
   budgetMs: number;
@@ -189,6 +190,18 @@ export function completeOwnedPool(
   return pool;
 }
 
+/**
+ * The deck cards the player's request names, which a swap may take out: never a commander, a locked card or a Key card, whose
+ * cut the validator drops. A name counts whole and case-blind, a two-faced card by its front as well.
+ */
+export function namedInRequest(pack: Pick<EvidencePack, "cards" | "strategy">, request: string): string[] {
+  const keys = new Set((pack.strategy?.keyCards ?? []).map((k) => k.name));
+  const says = (name: string) => new RegExp(`(?<![\\w'])${escapeRegExp(name)}(?![\\w])`, "i").test(request);
+  return pack.cards
+    .filter((c) => !c.commander && !c.locked && !keys.has(c.name) && (says(c.name) || says(c.name.split(" // ")[0])))
+    .map((c) => c.oracleId);
+}
+
 export async function runV2(args: RunV2Args): Promise<V2Report> {
   const now = args.now ?? Date.now;
   const callCap = args.callCapMs ?? V2_CALL_CAP_MS;
@@ -196,6 +209,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
   const start = now();
   const pack: EvidencePack = { ...args.pack, notes: args.request.trim() === "" ? null : args.request };
   const n = args.n;
+  const namedOut = namedInRequest(pack, args.request);
 
   const used = new Set<string>();
   const calls: V2CallReport[] = [];
@@ -212,14 +226,17 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
   const offIndexIds = new Set((pack.ownedOffIndex ?? []).map((c) => c.oracleId));
 
   /**
-   * Keep only (run 77eea9f4: "swap Gamble for another Game Changer"): whether some kept addition holds the bracket a cut
-   * would lower on its own. A deck's one Game Changer reads below bracket 3 once cut, unless another comes in. The
-   * additions are tried in order and the first that holds it settles it; the picked set is checked whole by the results bar.
+   * Keep only (run 77eea9f4: "swap Gamble for another Game Changer"): whether the other half of a swap holds the bracket a
+   * line would leave on its own. A deck's one Game Changer reads below bracket 3 once cut, unless a kept addition is
+   * another; a fourth one reads above it, unless a deck card the player named in the request goes out for it. Partners are
+   * tried in order and the first that holds the bracket settles it; the results bar reads the picked set whole.
    */
-  async function madeUpFor(cut: ValidatedSuggestion): Promise<boolean> {
+  async function madeUpFor(side: V2Side, line: ValidatedSuggestion): Promise<boolean> {
     if (args.aim?.choice !== "keep" || !args.pairAfter) return false;
-    for (const add of [...additions.kept]) {
-      if (!aimDrops(args.aim, "cut", await args.pairAfter(cut, add))) return true;
+    const partners = side === "cut" ? additions.kept.map((l) => l.addOracleId!) : namedOut;
+    for (const id of partners) {
+      const after = side === "cut" ? await args.pairAfter(line.cutOracleId!, id) : await args.pairAfter(id, line.addOracleId!);
+      if (!aimDrops(args.aim, side, after)) return true;
     }
     return false;
   }
@@ -256,7 +273,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     if (used.has(id)) return drop({ rule: "duplicate" });
     const after = args.bracketAfter ? await args.bracketAfter(side, v) : null;
     const floor = args.aim && args.cardFloor ? await args.cardFloor(side, v) : null;
-    if (args.aim && aimDrops(args.aim, side, after, floor) && !(side === "cut" && (await madeUpFor(v)))) return drop({ rule: "bracketAim" });
+    if (args.aim && aimDrops(args.aim, side, after, floor) && !(await madeUpFor(side, v))) return drop({ rule: "bracketAim" });
     // Re-checked after the await: a parallel call may have filled the list or taken the card meanwhile.
     if (used.has(id)) return drop({ rule: "duplicate" });
     if (list.kept.length >= caps[side]) {

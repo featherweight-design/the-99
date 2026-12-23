@@ -321,9 +321,10 @@ async function workV2(args: {
       // About 0.36s a line measured from a laptop against local-dev, and it overlaps the stream: the reply keeps
       // arriving into `streamModel`'s buffer while a line is checked.
       bracketAfter: async (_side, line) => (await withBracketAfter(head, profile, declared, [line], env))[0].bracketAfter,
-      // A Keep cut that fails alone, judged with one kept addition in: the same verdict, on the swapped list.
-      pairAfter: async (cut, add) =>
-        (await withBracketAfter(head, profile, declared, [{ ...cut, addOracleId: add.addOracleId }], env))[0].bracketAfter,
+      // A Keep line that fails alone, judged as half of a swap (`madeUpFor`): the same verdict, on the swapped list.
+      pairAfter: async (cutOracleId, addOracleId) => (await withBracketAfter(head, profile, declared, [{
+        cutOracleId, addOracleId, rationale: "", rationaleShort: "", evidence: [], position: 0, bracketAfter: null,
+      }], env))[0].bracketAfter,
       // Only Down reads a card's floor (`aimDrops`); Keep and Up have what they need from `bracketAfter`.
       cardFloor: async (side, line) =>
         wire.bracket?.choice === "down" && side === "add" && line.addOracleId ? cardFloorOf(line.addOracleId, await loadBracketGateFacts([line.addOracleId])) : null,

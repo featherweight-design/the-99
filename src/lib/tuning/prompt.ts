@@ -136,10 +136,10 @@ const FILL = "Fill the list: when the evidence thins, choose the soundest remain
 const RESULT_CLAIM_LINE = `- ${deckTuningCopy.suggestionRules.noResultClaim}`;
 const CUT_RESULT_CLAIM_LINE = "- No rationale or citation may promise a game result: not that a change will win or lose games. A cut's rationale may say the deck gets stronger or more focused without the card.";
 const REQUEST_LINE = "A request citation uses the player's own words from what they asked for this run. Quote their whole line in quotation marks, or cite a part of it WITHOUT quotation marks.";
-/** Spec §4: the request first, then the overview, the focus and the deck's description (Hugh). */
 /** Prompt v17: a request naming a card to swap out is answered on both lists, though neither list may mention the other. */
 const SWAP_REQUEST_LINE = "When the player asks to swap or replace a card they name, the first cut is that card, and the first additions are the kind of card they asked for in its place.";
 const GAME_CHANGER_TAG = "Game Changer";
+/** Spec §4: the request first, then the overview, the focus and the deck's description (Hugh). */
 const SIGNAL_TRUST_LINE = "Weigh what you are given in this order, strongest first: what the player is asking for this run, then how the deck plays (its overview), then the player's focus, then what the deck is for. Use the others where they help answer the request, never in place of it. With no request, work from the deck's own weaknesses.";
 /** Where the shared system message's size line was: what this call asks comes after the evidence (prompt v13). */
 const STEP_POINTER_LINE = "What to propose, how many cards, and the rules for this step come at the end of the message, under \"This step\".";
@@ -196,10 +196,10 @@ function bracketLines(stage: PromptV2Stage): string[] {
         : stage.list === "additions"
           ? `The player wants to move the deck up to bracket ${t}: favor additions that move it there.`
           : `The player wants to move the deck up to bracket ${t}.`;
-  // Prompt v17 (run 77eea9f4): a cut is checked with the additions counted (`engine.ts` `madeUpFor`), so it is told so.
-  const swap = aim.choice === "keep" && stage.list === "cuts"
-    ? ["A cut that would lower the deck's bracket on its own is allowed when a card under \"Coming in\" makes up for it: a Game Changer may be cut when another Game Changer is coming in. Suggest such a cut only when the player's request asks for the swap."]
-    : [];
+  // Prompt v17 (run 77eea9f4): a swap's two halves are judged together (`engine.ts` `madeUpFor`), so each call is told so.
+  const swap = aim.choice !== "keep" ? [] : stage.list === "additions"
+    ? ["One exception: when the player asks to swap out a deck card they name, an addition may take its place, judged with that card gone. A Game Changer may come in for a Game Changer they named."]
+    : ["A cut that would lower the deck's bracket on its own is allowed when a card under \"Coming in\" makes up for it: a Game Changer may be cut when another Game Changer is coming in. Suggest such a cut only when the player's request asks for the swap."];
   return [goal, ...swap, "Never name a bracket in a rationale or a citation: the app shows how each card moves it."];
 }
 

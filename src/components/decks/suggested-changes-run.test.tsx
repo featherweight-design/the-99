@@ -722,6 +722,16 @@ describe("the results", () => {
     expect(t.actions.setBracket).not.toHaveBeenCalled();
   });
 
+  it("asks the server about a Keep pair holding a cut that leaves the bracket alone, and claims nothing until it answers", async () => {
+    vi.useFakeTimers();
+    const lines = [...adds(5, (i) => ({ picked: i === 0 })), ...cuts(5, (i) => (i === 0 ? { picked: true, bracketAfter: [1] } : {}))];
+    const t = setup({ ask: ask(3, { bracket: { choice: "keep", target: 3 } }), permits: [3], lines });
+    expect(bar().textContent).not.toContain(sc.bar.bracketStays(3, "Clash"));
+    await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+    expect(t.actions.setBracket).toHaveBeenCalledWith(RUN, ["a0"], ["c0"]);
+    expect(bar().textContent).toContain(sc.bar.bracketStays(3, "Clash"));
+  });
+
   it("says Keep over a range as the intake offered it (follow-up d)", () => {
     setup({ ask: ask(3, { bracket: { choice: "keep", target: 2, low: 1 } }), permits: [1, 2] });
     expect(document.querySelector("[data-sc-asked]")!.textContent).toContain(sc.run.askedKeepRange(1, 2, "Exhibition or Battlecruiser"));

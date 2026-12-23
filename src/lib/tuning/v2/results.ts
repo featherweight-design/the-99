@@ -46,11 +46,12 @@ export function tally(picked: readonly LineItem[]): Tally {
 
 /**
  * The picked set's bracket outcome, by the lines' own figures (each line's `bracketAfter` is the deck's permits with it
- * alone, `bracket-shift.ts`). Keep, or no aim: the run left out any line that moves the bracket, so the set keeps it. Up:
+ * alone, `bracket-shift.ts`). Keep, or no aim: the set keeps the bracket, except a Keep
+ * pick whose own figure leaves it (half of a swap), which the server's read settles (`needsSetRead`). Up:
  * reached when a picked addition brings the target within reach (`reachesAim`, the shipped flag's rule). Down: reached
  * when a picked line takes the deck's lowest permitted bracket to the target or under it.
  *
- * Single-line flags settle the set only while it holds at most one line a side: an addition can only raise the bracket
+ * Otherwise single-line flags settle the set only while it holds at most one line a side: an addition can only raise the bracket
  * and a cut only lower it, so a pair's bracket lies between its two lines' own. Past that, lines add up in ways no single
  * flag shows (two Game Changers, each inside a bracket-3 deck's allowance alone, over it together), and the client has no
  * classifier for the whole set: the bar asks the server for the set's own permits (`readSetPermits`) and passes them as

@@ -7,7 +7,7 @@ import { OWNED_OFF_INDEX_MAX, OWNED_SHORTLIST_MAX } from "../limits";
 import type { ResolvedCard } from "../validate";
 import { suggestedChangesV2ReplySchema } from "../response-schema";
 import { askFor, replyCeilingFor } from "./count";
-import { additionPosition, completeOwnedPool, OFF_INDEX_POSITION_BASE, runV2, type V2CallModel, type V2CallRequest, type V2Stage } from "./engine";
+import { additionPosition, completeOwnedPool, namedInRequest, OFF_INDEX_POSITION_BASE, runV2, type V2CallModel, type V2CallRequest, type V2Stage } from "./engine";
 
 const game = (id: string, over: Partial<DeckGame> = {}): DeckGame => ({
   id, result: "loss", podSize: 4, playedAt: new Date("2026-09-01T20:00:00Z"),
@@ -390,9 +390,9 @@ describe("runV2", () => {
     const script: Script = { additions: { cards: adds(1, 3) }, cuts: { cards: cutsOf(1, 3) } };
     const bracketAfter = (side: "add" | "cut", l: { cutOracleId: string | null }) => (side === "cut" && l.cutOracleId === "Cut 1" ? [1, 2] : null);
     const pairs: string[] = [];
-    const pairAfter = (cut: { cutOracleId: string | null }, add: { addOracleId: string | null }) => {
-      pairs.push(`${cut.cutOracleId}+${add.addOracleId}`);
-      return add.addOracleId === "Add 2" ? null : [1, 2];
+    const pairAfter = (cut: string, add: string) => {
+      pairs.push(`${cut}+${add}`);
+      return add === "Add 2" ? null : [1, 2];
     };
     const f = fake(script);
     const args = { ...base, n: 2, aim: { choice: "keep", target: 3 } as const, bracketAfter };
@@ -406,6 +406,29 @@ describe("runV2", () => {
     const none = await runV2({ ...args, pairAfter: () => [1, 2], callModel: g.callModel, now: g.now });
     expect(none.cuts.kept.map((l) => l.card)).toEqual(["Cut 2", "Cut 3"]);
     expect(none.cuts.drops).toEqual([expect.objectContaining({ rule: "bracketAim", name: "Cut 1" })]);
+  });
+
+  it("keeps an addition that raises the bracket alone when a deck card the request names makes room for it", async () => {
+    const script: Script = { additions: { cards: adds(1, 3) }, additionsRefill: { cards: adds(4, 1) }, cuts: { cards: cutsOf(1, 3) } };
+    // A fourth Game Changer: over the allowance alone, inside it once Cut 7 (one of the three) goes.
+    const bracketAfter = (_side: "add" | "cut", l: { addOracleId: string | null }) => (l.addOracleId === "Add 1" ? [4, 5] : null);
+    const pairAfter = (cut: string) => (cut === "Cut 7" ? null : [4, 5]);
+    const args = { ...base, n: 2, aim: { choice: "keep", target: 3 } as const, bracketAfter, pairAfter };
+    const f = fake(script);
+    const named = await runV2({ ...args, request: "swap cut 7 for another Game Changer", callModel: f.callModel, now: f.now });
+    expect(named.additions.kept.map((l) => l.card)).toEqual(["Add 1", "Add 2", "Add 3"]);
+    const g = fake(script);
+    const unnamed = await runV2({ ...args, request: "another Game Changer", callModel: g.callModel, now: g.now });
+    expect(unnamed.additions.drops).toEqual([expect.objectContaining({ rule: "bracketAim", name: "Add 1" })]);
+  });
+
+  it("reads the deck cards a request names, whole names only, and never one that cannot be cut", () => {
+    const of = (name: string, over = {}) => ({ oracleId: name, name, typeLine: "Instant", roles: [], quantity: 1, owned: true, commander: false, ...over });
+    const p = {
+      cards: [of("Opt"), of("Gamble"), of("Fire // Ice"), of("Held", { locked: true }), of("Boss", { commander: true }), of("Key")],
+      strategy: { steps: [], keyCards: [{ oracleId: "Key", name: "Key" }] },
+    } as unknown as EvidencePack;
+    expect(namedInRequest(p, "optimize it: swap gamble and Fire, not Held, Boss or Key")).toEqual(["Gamble", "Fire // Ice"]);
   });
 
   it("tags the Game Changers coming in for the cut call", async () => {

@@ -563,9 +563,9 @@ describe("buildPromptV2", () => {
   it("names the bracket choice per stage, in the step, and never asks the model to name one", () => {
     const keep = buildPromptV2(pack, { ...stage, list: "cuts", comingIn: [], aim: { choice: "keep", target: 3 } }).user;
     expect(keep).toContain("no card you suggest may move it out of bracket 3");
-    // A cut is checked with the additions counted, so the cut call alone is told one may make up for it.
+    // A swap's halves are judged together, so each call is told its own half.
     expect(keep).toContain('is allowed when a card under "Coming in" makes up for it');
-    expect(buildPromptV2(pack, { ...stage, list: "additions", aim: { choice: "keep", target: 3 } }).user).not.toContain("makes up for it");
+    expect(buildPromptV2(pack, { ...stage, list: "additions", aim: { choice: "keep", target: 3 } }).user).toContain("A Game Changer may come in for a Game Changer they named.");
     expect(keep).toContain("Never name a bracket in a rationale or a citation");
     expect(buildPromptV2(pack, { ...stage, list: "cuts", comingIn: [], aim: { choice: "down", target: 2 } }).user).toContain("favor cuts that bring it down");
     expect(buildPromptV2(pack, { ...stage, list: "additions", aim: { choice: "down", target: 2 } }).user).toContain("every addition must keep it within bracket 2");
