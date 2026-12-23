@@ -732,6 +732,65 @@ describe("the results", () => {
     expect(bar().textContent).toContain(sc.bar.bracketStays(3, "Clash"));
   });
 
+  describe("a Keep set that leaves its bracket (keep bracket warning)", () => {
+    const moveOf = async (move: object | null, over: Partial<Props> = {}) => {
+      vi.useFakeTimers();
+      const lines = [...adds(5, (i) => ({ picked: i === 0 })), ...cuts(5, (i) => (i === 0 ? { picked: true, bracketAfter: [2] } : {}))];
+      const t = setup({ ask: ask(3, { bracket: { choice: "keep", target: 3 } }), permits: [3], lines, ...over });
+      t.actions.setBracket!.mockResolvedValue({ permits: [2], move });
+      await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+      return t;
+    };
+    const w = sc.barMoved;
+
+    it("names the cut that moves it and the first addition still open that would hold it, and leaves Apply on", async () => {
+      await moveOf({ to: 2, causeId: "c0", holdIds: ["a0", "a2", "a3"] });
+      expect(bar().textContent).toContain(w.meta("3", 2, "Battlecruiser"));
+      expect(bar().textContent).toContain(`${w.lead("3 · Clash")} ${w.cutHold("Card c0", 2, "Card a2", "3")}`);
+      expect(apply().getAttribute("aria-disabled")).toBeNull();
+    });
+
+    it("says to leave the card in when nothing would hold it, and says the move in the confirmation", async () => {
+      await moveOf({ to: 2, causeId: "c0", holdIds: [] });
+      expect(bar().textContent).toContain(w.cutLeave("Card c0", 2, "3"));
+      await press(apply());
+      expect(screen.getByRole("dialog").textContent).toContain(`${w.confirm("3", 2, "Battlecruiser")}.`);
+    });
+
+    it("names an addition that raises it, and no card when no single pick does it", async () => {
+      const t = await moveOf({ to: 4, causeId: "a0", holdIds: ["c1"] });
+      expect(bar().textContent).toContain(w.addHold("Card a0", 4, "Card c1", "3"));
+      t.actions.setBracket!.mockResolvedValue({ permits: [4], move: { to: 4, causeId: null, holdIds: [] } });
+      await press(pick("a1"));
+      await press(pick("c1"));
+      await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+      expect(bar().textContent).toContain(w.several(4, "3"));
+    });
+
+    it("asks again when the deck's list changes, even where its bracket did not", async () => {
+      const t = await moveOf({ to: 2, causeId: "c0", holdIds: [] }, { listKey: "x:1" });
+      expect(bar().textContent).toContain(w.cutLeave("Card c0", 2, "3"));
+      t.actions.setBracket!.mockResolvedValue({ permits: [3], move: null });
+      t.rerender({ listKey: "x:1,y:1" });
+      expect(bar().textContent).not.toContain(w.cutLeave("Card c0", 2, "3"));
+      await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+      expect(t.actions.setBracket).toHaveBeenCalledTimes(2);
+      expect(bar().textContent).toContain(sc.bar.bracketStays(3, "Clash"));
+    });
+
+    it("names a kept range by its two numbers", async () => {
+      await moveOf({ to: 4, causeId: "a0", holdIds: [] }, { ask: ask(3, { bracket: { choice: "keep", target: 3, low: 2 } }), permits: [2, 3],
+        lines: [...adds(5, (i) => (i === 0 ? { picked: true, bracketAfter: [4] } : {})), ...cuts(5, (i) => ({ picked: i === 0 }))] });
+      expect(bar().textContent).toContain(`${w.lead("2 or 3")} ${w.addLeave("Card a0", 4, "2 or 3")}`);
+    });
+
+    it("claims nothing when the server names no move, and the line's own flag speaks for itself alone", async () => {
+      await moveOf(null);
+      expect(bar().textContent).not.toContain("You asked to keep");
+      expect(document.querySelector('[data-sc-line="cut"] [data-testid="bracket-flag"]')!.textContent).toContain(sc.onItsOwn.lowers);
+    });
+  });
+
   it("says Keep over a range as the intake offered it (follow-up d)", () => {
     setup({ ask: ask(3, { bracket: { choice: "keep", target: 2, low: 1 } }), permits: [1, 2] });
     expect(document.querySelector("[data-sc-asked]")!.textContent).toContain(sc.run.askedKeepRange(1, 2, "Exhibition or Battlecruiser"));

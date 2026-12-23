@@ -1833,6 +1833,7 @@ export function BuilderShell({
     <TuningPanel
       v2={suggestedV2}
       runFigures={runFigures}
+      listKey={listKey}
       freshEachVisit
       deckId={deck.id}
       permits={permits}

@@ -25,7 +25,7 @@ const cardCopy = deckTuningCopy.card;
  */
 export function SuggestedChangesPickLine({
   item, permits, newestPriceAsOf, picked, off, onToggle, fresh = false, aim, readOnly = false, ownedFromOtherDecks = false, siblings,
-  sent = false, onSend, onUnsend, sendBusy = false,
+  ownFlag = false, sent = false, onSend, onUnsend, sendBusy = false,
 }: {
   /** The card is on the Maybeboard (an addition parked, a cut moved out): `Sent` reads in the Pick's place with its own
    *  Undo, and the line counts toward neither picks nor Apply. */
@@ -50,6 +50,8 @@ export function SuggestedChangesPickLine({
   onToggle: () => void;
   fresh?: boolean;
   aim: V2Ask["bracket"];
+  /** The bar speaks for the whole set (a Keep run of Suggested changes): the bracket flag says "On its own". */
+  ownFlag?: boolean;
 }) {
   const isAdd = item.side === "add";
   const applied = item.verdict === "accepted";
@@ -188,7 +190,9 @@ export function SuggestedChangesPickLine({
       {shift && item.bracketAfter ? (
         <div data-testid="bracket-flag" className="flex flex-wrap items-center gap-[8px]">
           <span className="text-[12.5px]" style={{ color: "var(--fg-body)" }}>
-            {shift === "raises" ? cardCopy.bracketRaises : shift === "lowers" ? cardCopy.bracketLowers : cardCopy.bracketChanges}
+            {ownFlag
+              ? suggestedChangesV2Copy.onItsOwn[shift]
+              : shift === "raises" ? cardCopy.bracketRaises : shift === "lowers" ? cardCopy.bracketLowers : cardCopy.bracketChanges}
           </span>
           <BracketChip permits={item.bracketAfter as Bracket[]} />
           {asked ? (
