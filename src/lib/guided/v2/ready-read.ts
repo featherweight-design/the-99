@@ -7,9 +7,10 @@ import { guidedBuildCopy } from "../../copy/guided-build";
 import { priceState, type PriceFact } from "../../cards/price-fact";
 import { withOwnedCardArt } from "../../collection/owned-printings";
 import { loadPrices } from "../../decks/price-query";
+import { withoutStrayClose } from "../../model/stray-close";
 import { readerStoreForPage } from "../../stores/preference";
 import type { DraftCard, StartRow } from "../draft";
-import { KEY_REASON_WORDS, withoutStrayClose } from "./prompt";
+import { KEY_REASON_WORDS } from "./prompt";
 import type { ReadyCard, ReadyRole } from "../ready-v2";
 
 /** A card's reason as Ready shows it: a key-role card's sentence is at most 25 words (`KEY_REASON_WORDS`); a longer one is cut. */

@@ -52,21 +52,6 @@ export const KEY_REASON_WORDS = { max: 25 } as const;
 export const DRAFT_SPARE = 8;
 export const DRAFT_REASON_MAX = 240;
 
-const STRAY_CLOSE: Record<string, string> = { "}": "{", "]": "[" };
-/**
- * A reason without the reply's own JSON close on its end: "adds damage.}" reads "adds damage." (Food Fight, 2026-12-23). Only a
- * close with no open in the sentence goes, so a mana symbol such as {B/R} stays.
- */
-export function withoutStrayClose(text: string): string {
-  const count = (s: string, ch: string) => s.split(ch).length - 1;
-  let out = text.trim();
-  for (let open = STRAY_CLOSE[out.at(-1) ?? ""]; open && count(out, out.at(-1)!) > count(out, open); open = STRAY_CLOSE[out.at(-1) ?? ""]) {
-    out = out.slice(0, -1).trimEnd();
-    if (out.endsWith('"') && count(out, '"') % 2 === 1) out = out.slice(0, -1).trimEnd();
-  }
-  return out;
-}
-
 export const draftReplySchema = z.object({
   cards: z.array(z.object({ n: z.number().int(), role: z.string(), reason: z.string() })),
   /** Pool numbers of the cards the deck wins with: code never trims them. */

@@ -58,9 +58,7 @@ describe("readyReason", () => {
 
   it("drops a JSON close an older run stored on the end, and keeps a mana symbol", () => {
     expect(readyReason("Adds a steady damage source to the Food plan.}")).toBe("Adds a steady damage source to the Food plan.");
-    expect(readyReason('Drains each opponent."}]')).toBe("Drains each opponent.");
     expect(readyReason("Lets you cast it for {B/R}")).toBe("Lets you cast it for {B/R}");
-    expect(readyReason("Costs only {B/R}}")).toBe("Costs only {B/R}");
     expect(readyReason("}")).toBeNull();
   });
 

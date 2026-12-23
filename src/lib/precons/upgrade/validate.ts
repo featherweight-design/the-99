@@ -1,3 +1,4 @@
+import { withoutStrayClose } from "../../model/stray-close";
 import { normalizeName } from "../../synopsis/facts";
 import { CARD_CAP_CENTS, MAX_SWAPS } from "./constants";
 
@@ -120,14 +121,14 @@ export function validateUpgrade(
     spent += add.cents;
     cuts.add(cut.oracleId);
     adds.add(add.oracleId);
-    kept.push({ cutId: cut.oracleId, cut: cut.name, addId: add.oracleId, add: add.name, addCents: add.cents, reason: s.reason.trim(), cutReason: cutReasonOf(s.cutReason), position });
+    kept.push({ cutId: cut.oracleId, cut: cut.name, addId: add.oracleId, add: add.name, addCents: add.cents, reason: withoutStrayClose(s.reason), cutReason: cutReasonOf(s.cutReason), position });
   });
   return { kept, drops, overCeiling };
 }
 
 /** The cut reason as stored: trimmed, cut to `CUT_REASON_MAX` code points (never splitting a surrogate pair), null when absent or blank. */
 function cutReasonOf(raw: string | null | undefined): string | null {
-  const t = raw?.trim();
+  const t = withoutStrayClose(raw ?? "");
   if (!t) return null;
   return Array.from(t).slice(0, CUT_REASON_MAX).join("").trimEnd() || null;
 }
