@@ -2,7 +2,7 @@ import { CARD_TYPE_GROUP_ORDER, type CardTypeGroup } from "../../decks/grouping"
 import { ROLE_ORDER, type MixRole } from "../../decks/mix";
 import type { LineItem, V2Ask } from "../state";
 import type { ShortReason, ValidationReport } from "../validate";
-import { reachesAim, type BracketAim } from "./bracket-aim";
+import { aimDrops, reachesAim, type BracketAim } from "./bracket-aim";
 import { askFor } from "./count";
 
 /**
@@ -46,11 +46,12 @@ export function tally(picked: readonly LineItem[]): Tally {
 
 /**
  * The picked set's bracket outcome, by the lines' own figures (each line's `bracketAfter` is the deck's permits with it
- * alone, `bracket-shift.ts`). Keep, or no aim: the run left out any line that moves the bracket, so the set keeps it. Up:
+ * alone, `bracket-shift.ts`). Keep, or no aim: the set keeps the bracket, except a Keep
+ * pick whose own figure leaves it (half of a swap), which the server's read settles (`needsSetRead`). Up:
  * reached when a picked addition brings the target within reach (`reachesAim`, the shipped flag's rule). Down: reached
  * when a picked line takes the deck's lowest permitted bracket to the target or under it.
  *
- * Single-line flags settle the set only while it holds at most one line a side: an addition can only raise the bracket
+ * Otherwise single-line flags settle the set only while it holds at most one line a side: an addition can only raise the bracket
  * and a cut only lower it, so a pair's bracket lies between its two lines' own. Past that, lines add up in ways no single
  * flag shows (two Game Changers, each inside a bracket-3 deck's allowance alone, over it together), and the client has no
  * classifier for the whole set: the bar asks the server for the set's own permits (`readSetPermits`) and passes them as
@@ -62,13 +63,23 @@ export type BracketOutcome =
   | { kind: "reached"; from: number; to: number }
   | { kind: "missed"; from: number; aim: BracketAim };
 
+/**
+ * Whether a picked set's outcome needs the server's read of the whole set: more than one line a side, or, on Keep, a line
+ * whose own figure leaves the bracket kept at. The run keeps such a cut when an addition makes up for it (`engine.ts`
+ * `madeUpBy`), so what the pair does depends on which addition is picked beside it.
+ */
+export function needsSetRead(aim: V2Ask["bracket"], picked: readonly LineItem[]): boolean {
+  return picked.filter((l) => l.side === "add").length > 1 || picked.filter((l) => l.side === "cut").length > 1
+    || (aim?.choice === "keep" && picked.some((l) => aimDrops(aim, l.side, l.bracketAfter)));
+}
+
 export function bracketOutcome(
   permits: readonly number[], aim: V2Ask["bracket"], picked: readonly LineItem[], setPermits?: readonly number[] | null,
   declared: number | null = null,
 ): BracketOutcome | null {
   if (permits.length === 0) return null;
   const low = Math.min(...permits);
-  if (picked.filter((l) => l.side === "add").length > 1 || picked.filter((l) => l.side === "cut").length > 1) {
+  if (needsSetRead(aim, picked)) {
     const set = setPermits ? outcomeOfSet(low, aim, setPermits) : null;
     return set ? named(set, declared, permits, setPermits!) : null;
   }

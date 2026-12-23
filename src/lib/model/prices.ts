@@ -204,15 +204,16 @@ export const FEATURE_CALLS: Readonly<Record<ModelFeature, {
   // cards; `tuning-v2-round4.json`, 92) with a 500-character request, measured 2026-10-27 in characters: 10,991 for the
   // first ask, 20,301 for the worst one, a cut refill told 30 additions coming in and 45 rejections (about 7,000 tokens at
   // the eval's 3 characters a token). v10's same decks run 10,331 characters, and staging's largest v10 prompt measured
-  // 5,116 tokens against the fixture's ~3,700, so 16,000 holds the worst v2 call on a large deck with room to spare.
+  // 5,116 tokens against the fixture's ~3,700, so 16,000 held the worst v2 call on a large deck. Prompt v17 lists the
+  // deck's rules text (at most 160 characters a card, about 4,500 tokens); production's largest list call before it was 12,263, so 20,000.
   // A fifth, small call writes why these cards once both lists are final (`v2/why.ts`): its own step, at its own ceilings.
   suggested_changes_v2: {
-    model: TUNING_MODEL, inputCeilingTokens: 16_000, maxTokens: replyCeilingFor(askFor(MAX_COUNT)), callsPerWrite: 5,
+    model: TUNING_MODEL, inputCeilingTokens: 20_000, maxTokens: replyCeilingFor(askFor(MAX_COUNT)), callsPerWrite: 5,
     // The four list calls send the cached prefix (prompt v13), so a cold cache writes it: priced at the write rate. The why
     // call sends no cached prefix, so it is priced at the plain input rate.
     steps: [
       ...Array.from({ length: 4 }, () => ({
-        model: TUNING_MODEL, inputCeilingTokens: 16_000, maxTokens: replyCeilingFor(askFor(MAX_COUNT)), cacheWrite: true,
+        model: TUNING_MODEL, inputCeilingTokens: 20_000, maxTokens: replyCeilingFor(askFor(MAX_COUNT)), cacheWrite: true,
       })),
       { model: WHY_MODEL, inputCeilingTokens: WHY_INPUT_TOKENS, maxTokens: WHY_REPLY_TOKENS },
     ],

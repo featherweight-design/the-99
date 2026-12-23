@@ -24,7 +24,7 @@ import type { V2WhyPart } from "../../lib/tuning/v2/why";
 import { askFor } from "../../lib/tuning/v2/count";
 import { usualFor } from "../../lib/tuning/v2/intake";
 import {
-  bracketOutcome, cutAskOf, groupLines, groupsAt, isOpen, pickCap, shortFacts, shortOfAsk, tally, whyAt,
+  bracketOutcome, cutAskOf, groupLines, groupsAt, isOpen, needsSetRead, pickCap, shortFacts, shortOfAsk, tally, whyAt,
   type BracketOutcome, type Grouping, type ShortFacts,
 } from "../../lib/tuning/v2/results";
 import { SegmentedSwitch } from "../ui/segmented-switch";
@@ -244,8 +244,8 @@ export function SuggestedChangesRun({
   }, [figureKey, figurePairs, actions.sourceFigures, pullFigures?.key]);
   const pickedCuts = cuts.filter(isPicked);
   const t = tally([...pickedAdds, ...pickedCuts]);
-  // A set past one line a side: the bar's claim waits on the server's read of the whole set (follow-up b).
-  const setKey = pickedAdds.length > 1 || pickedCuts.length > 1
+  // A set the lines' own figures cannot settle (`needsSetRead`): the bar's claim waits on the server's read of the whole set (follow-up b).
+  const setKey = needsSetRead(ask?.bracket ?? null, [...pickedAdds, ...pickedCuts])
     ? `${pickedAdds.map((l) => l.id).join(",")}|${pickedCuts.map((l) => l.id).join(",")}|${deckStamp}` : null;
   useEffect(() => {
     const read = actions.setBracket;

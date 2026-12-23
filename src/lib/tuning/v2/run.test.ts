@@ -43,6 +43,12 @@ const s = vi.hoisted(() => ({
   // New cards for your decks: what the run asked the new-set read, and what it answers (a throw fails soft).
   newSetArgs: null as null | { request: string; ownedOnly?: { userId: string } | null },
   newSetFails: false,
+  // The card-facts read (prompt v17): what it was asked, whether it fails, and the swap the bracket stand-in was handed.
+  factsAsked: null as null | string,
+  factsFail: false,
+  factsLock: null as null | string,
+  pairs: [] as string[],
+  soloCut: null as string | null,
 }));
 
 vi.mock("../stub", async (importOriginal) => {
@@ -89,8 +95,13 @@ vi.mock("../../decks/tuning-read", () => ({
   readOwnedOracleIds: async () => new Set<string>(),
   readTuningContext: async () => ({ overview: null, universal: [] }),
   suggestedRunsOfDeck: () => undefined,
-  withBracketAfter: async (_h: unknown, _p: unknown, _d: unknown, lines: { addOracleId: string | null }[]) =>
-    lines.map((l) => ({ ...l, bracketAfter: l.addOracleId === "gc" ? [3, 4] : null })),
+  withBracketAfter: async (_h: unknown, _p: unknown, _d: unknown, lines: { addOracleId: string | null; cutOracleId: string | null }[]) =>
+    lines.map((l) => {
+      if (l.addOracleId && l.cutOracleId) s.pairs.push(`${l.cutOracleId}+${l.addOracleId}`);
+      // `s.soloCut`: the deck's one Game Changer, below the bracket kept at unless something comes in for it.
+      const alone = l.addOracleId === null && l.cutOracleId !== null && l.cutOracleId === s.soloCut;
+      return { ...l, bracketAfter: l.addOracleId === "gc" ? [3, 4] : alone ? [1, 2] : null };
+    }),
 }));
 vi.mock("../../intake/fill-facts", () => ({
   loadBracketGateFacts: async (ids: string[]) => ({
@@ -115,6 +126,14 @@ vi.mock("./new-set-pack", () => ({
     s.newSetArgs = a;
     if (s.newSetFails) throw new Error("the new-set read failed");
     return null;
+  },
+}));
+vi.mock("./card-facts-read", () => ({ 
+  readCardFacts: async (p: EvidencePack, a: { request: string }) => {
+    s.factsAsked = a.request;
+    if (s.factsFail) throw new Error("the card-facts read failed");
+    // A lock put on by the read shows the engine was handed ITS pack: the validator then drops that cut.
+    return { ...p, cards: p.cards.map((c) => (c.oracleId === s.factsLock ? { ...c, locked: true } : c)) };
   },
 }));
 vi.mock("../../sentry/capture", () => ({ captureServerError: () => undefined }));
@@ -171,6 +190,11 @@ const start = (over: Partial<Parameters<typeof startTuningV2>[0]> = {}) =>
   startTuningV2({ deckId: "deck_1", userId: "user_1", env: STUB, wire: wire(), request: "", ...over });
 
 beforeEach(() => {
+  s.factsAsked = null;
+  s.factsFail = false;
+  s.factsLock = null;
+  s.pairs = [];
+  s.soloCut = null;
   s.inputs = inputs();
   s.last = [];
   s.start = { kind: "started", runId: "run_1", callId: "call_1" };
@@ -340,6 +364,25 @@ describe("the v2 run's work", () => {
     await run({ request: "Look through the new Fixture Set cards." });
     expect(s.newSetArgs).toMatchObject({ request: "Look through the new Fixture Set cards.", ownedOnly: null });
     expect(s.persisted[0]?.[3]).toBe("spent");
+  });
+
+  it("runs on the pack the card-facts read returns, and a failed read leaves the run as it was (prompt v17)", async () => {
+    s.factsLock = body[0];
+    await run({ request: "swap one out" });
+    expect(s.factsAsked).toBe("swap one out");
+    expect(s.events).not.toContain(`line cut ${body[0]}`);
+    s.events = [];
+    s.factsFail = true;
+    await run({ request: "swap one out" });
+    expect(s.events).toContain(`line cut ${body[0]}`);
+    expect(s.persisted[1]?.[3]).toBe("spent");
+  });
+
+  it("Keep saves a cut that lowers the bracket alone when a kept addition makes up for it (run 77eea9f4)", async () => {
+    s.soloCut = body[0];
+    await run({ wire: wire({ bracket: { choice: "keep", target: 3 } }) });
+    expect(s.pairs).toEqual([`${body[0]}+${STUB_ADDITIONS[0]}`]);
+    expect(s.events).toContain(`line cut ${body[0]}`);
   });
 
   it("Down drops an addition whose card alone bars the target, a restriction the player chose", async () => {

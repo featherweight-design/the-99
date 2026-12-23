@@ -74,6 +74,8 @@ export type PromptV2Stage = {
   aim: BracketAim | null;
   /** The cut stage only: the additions coming in, by name (H2: what call 1 kept). */
   comingIn?: readonly string[];
+  /** Which of `comingIn` are Game Changers, tagged where they are listed. */
+  comingInGameChangers?: ReadonlySet<string>;
   /** A refill: what this list kept so far, and each rejected card with the reason in its rule's own words (`reasonFor`). */
   refill?: { kept: readonly string[]; rejected: readonly { card: string; reason: string }[] };
 };
@@ -102,7 +104,7 @@ export function buildPromptV2(pack: EvidencePack, stage: PromptV2Stage): PromptV
     // Stage-specific, so stated under "This step" instead.
     if (line === AIM_LINE || line === RESULT_CLAIM_LINE) return [];
     const swapped = swap.get(line) ?? line;
-    if (line.startsWith(GROUND_PREFIX)) return [swapped, SIGNAL_TRUST_LINE];
+    if (line.startsWith(GROUND_PREFIX)) return [swapped, SIGNAL_TRUST_LINE, SWAP_REQUEST_LINE];
     // The request outranks the focus (spec §4's signal order), so the focus rules v10 states without exception give way
     // to it: the half-of-the-additions rule and the rule against cutting a focus card included (Copilot round 2).
     if (line.startsWith(FOCUS_LAST_RULE)) return [swapped, REQUEST_OVER_FOCUS_LINE];
@@ -123,7 +125,7 @@ export function buildPromptV2(pack: EvidencePack, stage: PromptV2Stage): PromptV
   ].join("\n");
   const user = [
     step,
-    ...(stage.list === "cuts" ? [comingInBlockV2(stage.comingIn ?? [])] : []),
+    ...(stage.list === "cuts" ? [comingInBlockV2(stage.comingIn ?? [], stage.comingInGameChangers)] : []),
     ...(stage.refill ? [refillBlockV2(stage)] : []),
   ].join("\n");
   return { system, cachedUser: shared.user, user };
@@ -134,6 +136,9 @@ const FILL = "Fill the list: when the evidence thins, choose the soundest remain
 const RESULT_CLAIM_LINE = `- ${deckTuningCopy.suggestionRules.noResultClaim}`;
 const CUT_RESULT_CLAIM_LINE = "- No rationale or citation may promise a game result: not that a change will win or lose games. A cut's rationale may say the deck gets stronger or more focused without the card.";
 const REQUEST_LINE = "A request citation uses the player's own words from what they asked for this run. Quote their whole line in quotation marks, or cite a part of it WITHOUT quotation marks.";
+/** Prompt v17: a request naming a card to swap out is answered on both lists, though neither list may mention the other. */
+const SWAP_REQUEST_LINE = "When the player asks to swap or replace a card they name, the first cut is that card, and the first additions are the kind of card they asked for in its place.";
+const GAME_CHANGER_TAG = "Game Changer";
 /** Spec §4: the request first, then the overview, the focus and the deck's description (Hugh). */
 const SIGNAL_TRUST_LINE = "Weigh what you are given in this order, strongest first: what the player is asking for this run, then how the deck plays (its overview), then the player's focus, then what the deck is for. Use the others where they help answer the request, never in place of it. With no request, work from the deck's own weaknesses.";
 /** Where the shared system message's size line was: what this call asks comes after the evidence (prompt v13). */
@@ -191,12 +196,16 @@ function bracketLines(stage: PromptV2Stage): string[] {
         : stage.list === "additions"
           ? `The player wants to move the deck up to bracket ${t}: favor additions that move it there.`
           : `The player wants to move the deck up to bracket ${t}.`;
-  return [goal, "Never name a bracket in a rationale or a citation: the app shows how each card moves it."];
+  // Prompt v17 (run 77eea9f4): a swap's two halves are judged together (`engine.ts` `madeUpBy`), so each call is told so.
+  const swap = aim.choice !== "keep" ? [] : stage.list === "additions"
+    ? ["One exception: when the player asks to swap out a deck card they name, an addition may take its place, judged with that card gone. A Game Changer may come in for a Game Changer they named."]
+    : ["A cut that would lower the deck's bracket on its own is allowed when a card under \"Coming in\" makes up for it: a Game Changer may be cut when another Game Changer is coming in. Suggest such a cut only when the player's request asks for the swap."];
+  return [goal, ...swap, "Never name a bracket in a rationale or a citation: the app shows how each card moves it."];
 }
 
 /** What the cut stage is told is coming in: the additions kept, by name (prototype's `comingInBlock`). */
-function comingInBlockV2(adds: readonly string[]): string {
-  return ["", `Coming in (${adds.length}): ${adds.join("; ")}.`].join("\n");
+function comingInBlockV2(adds: readonly string[], gameChangers?: ReadonlySet<string>): string {
+  return ["", `Coming in (${adds.length}): ${adds.map((a) => (gameChangers?.has(a) ? `${a} [${GAME_CHANGER_TAG}]` : a)).join("; ")}.`].join("\n");
 }
 
 /** The refill's question (spec §5.1, arm C): what stands, what fell and why, and exactly the shortfall. */
@@ -271,7 +280,7 @@ function ownedOnlyRule(pack: Pick<EvidencePack, "ownedCandidates" | "ownedOffInd
 }
 
 /** One owned-list line: the name and type, then, on a v2 prompt (v16), the card's rules text when it has some. */
-const listed = (c: { name: string; typeLine: string; text?: string }, text: boolean) => `- ${c.name} (${c.typeLine})${text && c.text ? `: ${c.text}` : ""}`;
+const listed = (c: { name: string; typeLine: string; text?: string; gameChanger?: boolean }, text: boolean) => `- ${c.name} (${c.typeLine})${text && c.gameChanger ? ` [${GAME_CHANGER_TAG}]` : ""}${text && c.text ? `: ${c.text}` : ""}`;
 
 /** The owned lists, each after a blank line: v10's user message, and a v2 additions call's step (prompt v13). */
 function ownedListLines(pack: Pick<EvidencePack, "limits" | "ownedCandidates" | "ownedOffIndex">, text = false): string[] {
@@ -461,13 +470,17 @@ function renderPack(pack: EvidencePack, listText = false): string {
       c.commander ? "commander" : null,
       c.locked ? lockedCardsCopy.tuning.promptTag : null,
       c.roles.length > 0 ? c.roles.join(", ") : null,
+      listText && c.gameChanger ? GAME_CHANGER_TAG : null,
     ].filter(Boolean);
-    lines.push(`- ${c.quantity > 1 ? `${c.quantity}x ` : ""}${c.name} (${c.typeLine})${tags.length > 0 ? ` [${tags.join("; ")}]` : ""}`);
+    lines.push(`- ${c.quantity > 1 ? `${c.quantity}x ` : ""}${c.name} (${c.typeLine})${tags.length > 0 ? ` [${tags.join("; ")}]` : ""}${listText && c.text ? `: ${c.text}` : ""}`);
   }
 
   lines.push("", "Staples other decks with this commander run, not in this deck (context, not a menu):");
   if (pack.staples.length === 0) lines.push("- none recorded");
-  for (const s of pack.staples) lines.push(`- ${s.name}: in ${s.commanders} of ${s.commanderTotal} commanders' decks`);
+  for (const s of pack.staples) lines.push(`- ${s.name}: in ${s.commanders} of ${s.commanderTotal} commanders' decks${listText && s.gameChanger ? ` [${GAME_CHANGER_TAG}]` : ""}`);
+  if (listText && pack.gameChangers) {
+    lines.push("", `Every legal Game Changer in these colors that is not in the deck, for the Game Changers the player asked about: ${pack.gameChangers.join("; ")}.`);
+  }
 
   return lines.join("\n");
 }

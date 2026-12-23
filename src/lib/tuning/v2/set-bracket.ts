@@ -8,8 +8,8 @@ import type { Bracket } from "../../profile/types";
 
 /**
  * The brackets the deck would permit with a whole picked set applied (plan PR 7, follow-up b). The results bar claims an
- * outcome from each line's own flag only while the set holds one line a side (`bracketOutcome`): past that, lines add up in
- * ways no single flag shows. This read builds the REAL profile of the list with every picked line swapped, by the same
+ * outcome from each line's own flag only while the set holds one line a side (`bracketOutcome`): past that, or when a Keep
+ * pick leaves the bracket on its own (`needsSetRead`), lines add up in ways no single flag shows. This read builds the REAL profile of the list with every picked line swapped, by the same
  * loader and verdict as the per-line flag (`withBracketAfter`, `slotDeck`), so the bar and the Analysis tab agree.
  *
  * Null when the run is not the reader's v2 run, or a named line is not one of its lines on that side. Writes nothing.

@@ -10,7 +10,7 @@ describe("PROMPT_VERSION", () => {
 });
 
 describe("PROMPT_VERSION_V2", () => {
-  it("is 16: each listed card carries its rules text, and every call says to describe only what it lists", () => {
-    expect(PROMPT_VERSION_V2).toBe(16);
+  it("is 17: the decklist carries rules text and Game Changer tags, and a swap request is answered on both lists", () => {
+    expect(PROMPT_VERSION_V2).toBe(17);
   });
 });
