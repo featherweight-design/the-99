@@ -421,8 +421,11 @@ describe("a section's sub-line", () => {
 
   it("draws one or two sentences under every combination of the switches its sentences name (Small items 3, item 4)", () => {
     // A section whose screen is reached from another names that way in as one more sentence (Small items 7, item 6:
-    // Shopping for all decks ends "Open it from the top of Decks.").
-    const WAY_IN: Record<string, string> = { "all-decks": " Open it from the top of Decks." };
+    // Shopping for all decks ends "Open it from the top of Decks."). Guided build names its three (final refresh A1).
+    const WAY_IN: Record<string, string> = {
+      "all-decks": " Open it from the top of Decks.",
+      "guided-build": " Start one from New deck, a commander’s page or Help me choose.",
+    };
     for (const sec of ABOUT_SECTIONS) {
       const names = [...new Set(Object.values(sec.subSentences ?? {}).flatMap(named))];
       for (let mask = 0; mask < 2 ** names.length; mask++) {
@@ -471,7 +474,7 @@ describe("a section's sub-line", () => {
   });
 
   it("names the tuning tools on Tuning, not Analysis, whatever their retired switches say (tool discovery B3)", () => {
-    const named = ABOUT_SECTIONS[9].sub;
+    const named = ABOUT_SECTIONS[10].sub;
     expect(sub(ALL_ON, "tuning")).toBe(named);
     expect(sub(ALL_ON, "analysis")).toBe("Which bracket your deck sits in, and why.");
     expect(sub(off("ANALYSIS_TAB_ENABLED"), "analysis")).toBe("Which bracket your deck sits in, and why.");
