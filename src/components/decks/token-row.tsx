@@ -13,6 +13,7 @@ import { spokenFullManaCost } from "../../lib/copy/card-surfaces";
 import { CostPips } from "../ui/cost-pips";
 import { TokenMakers } from "./token-makers";
 import { Chevron } from "../ui/chevron";
+import { RulesLine } from "../cards/oracle-text";
 import { useCardDetailActionsIfAny, useCardIntentIfAny, type SiblingCard } from "../cards/card-detail-provider";
 import { usePreviewRow } from "./hover-preview";
 import { ArtLayer } from "../ui/art-layer";
@@ -343,7 +344,7 @@ export function TokenRow({
               {tokensCopy.row.type(token.typeLine, pt)}
             </span>
             {token.oracleText ? (
-              <span className="font-mono text-[10.5px] text-[color:var(--fg-muted)]">{token.oracleText}</span>
+              <span className="font-mono text-[10.5px] text-[color:var(--fg-muted)]"><RulesLine text={token.oracleText} /></span>
             ) : null}
             <span className="font-mono text-[10.5px] leading-[1.5] text-[color:var(--fg-faint)]">
               {first ? tokensCopy.row.from(first.name, token.makers.length) : tokensCopy.row.noMaker}
