@@ -68,26 +68,30 @@ function Sub({ parts }: { parts: Parts }) {
 
 const tooMany = (err: unknown) => isClerkAPIResponseError(err) && err.status === 429;
 
-export function DeleteAccount({ facts, onClose, returnFocusRef }: { facts: DeleteFacts; onClose: () => void; returnFocusRef?: RefObject<HTMLElement | null> }) {
+/** One moment of the dialog for the admin's preview screens. With it nothing can be deleted or sent: the action is never the real one. */
+export type DeletePreview = { screen: "d1" | "d2"; kind?: Kind; email?: string; line?: string };
+const heldDelete: typeof deleteAccountAction = async () => ({ ok: false, reason: "failed" });
+
+export function DeleteAccount({ facts, onClose, returnFocusRef, preview }: { facts: DeleteFacts; onClose: () => void; returnFocusRef?: RefObject<HTMLElement | null>; preview?: DeletePreview }) {
   const clerk = useClerk();
   const { user } = useUser();
-  const [screen, setScreen] = useState<"d1" | "d2">("d1");
+  const [screen, setScreen] = useState<"d1" | "d2">(preview?.screen ?? "d1");
   const [busy, setBusy] = useState(false);
 
   // --- D1 --------------------------------------------------------------------------------------------------------------
   const [typed, setTyped] = useState("");
-  const [line, setLine] = useState<string | null>(null);
+  const [line, setLine] = useState<string | null>(preview?.screen === "d1" ? (preview.line ?? null) : null);
   const [note, setNote] = useState<string | null>(null);
   const ready = typed.trim().toLowerCase() === a.word;
 
   // --- D2 --------------------------------------------------------------------------------------------------------------
   const pending = useRef<Pending | null>(null);
-  const [kind, setKind] = useState<Kind>("code");
-  const [codeTo, setCodeTo] = useState<{ email: string; id: string } | null>(null);
-  const [passwordEmail, setPasswordEmail] = useState("");
+  const [kind, setKind] = useState<Kind>(preview?.kind ?? "code");
+  const [codeTo, setCodeTo] = useState<{ email: string; id: string } | null>(preview?.email ? { email: preview.email, id: "preview" } : null);
+  const [passwordEmail, setPasswordEmail] = useState(preview?.email ?? "");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
-  const [d2Line, setD2Line] = useState<string | null>(null);
+  const [d2Line, setD2Line] = useState<string | null>(preview?.screen === "d2" ? (preview.line ?? null) : null);
   const [checking, setChecking] = useState(false);
   const [waitUntil, setWaitUntil] = useState(0);
   const [now, setNow] = useState(() => Date.now());
@@ -105,7 +109,7 @@ export function DeleteAccount({ facts, onClose, returnFocusRef }: { facts: Delet
     await forgetThisDevice().catch((e) => captureClientError("settings.delete-forget", e));
   }
 
-  const del = useReverification(deleteAccountAction, {
+  const del = useReverification(preview ? heldDelete : deleteAccountAction, {
     onNeedsReverification: ({ cancel, complete }) => {
       pending.current = { cancel, complete };
       void openVerify();
@@ -113,7 +117,7 @@ export function DeleteAccount({ facts, onClose, returnFocusRef }: { facts: Delet
   });
 
   async function deleteNow() {
-    if (!ready || busy) return;
+    if (preview || !ready || busy) return;
     setBusy(true);
     setLine(null);
     setNote(null);
@@ -202,6 +206,7 @@ export function DeleteAccount({ facts, onClose, returnFocusRef }: { facts: Delet
   }
 
   async function sendCode(emailAddressId: string) {
+    if (preview) return;
     setWaitUntil(Date.now() + CODE_RESEND_MS);
     setNow(Date.now());
     try {
@@ -221,7 +226,7 @@ export function DeleteAccount({ facts, onClose, returnFocusRef }: { facts: Delet
 
   async function confirm() {
     const session = clerk.session;
-    if (!session || checking || !pending.current) return;
+    if (preview || !session || checking || !pending.current) return;
     setChecking(true);
     setD2Line(null);
     try {

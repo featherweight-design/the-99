@@ -42,7 +42,7 @@ const MODES: { id: ImportMode; label: string; shortLabel: string }[] = [
 
 type FailureKind = "fileRejected" | "noneMatched" | "empty" | "badCsv" | "unexpected" | "addFailed" | "addUnsure";
 
-type Failure =
+export type Failure =
   | { kind: "fileRejected"; ext: string; size: string }
   | { kind: "noneMatched"; lineCount: number }
   | { kind: "empty" }
@@ -602,7 +602,7 @@ function failureText(failure: Failure): { heading: string; bodyMobile: string; b
   }
 }
 
-function FailureBanner({ failure, onAction }: { failure: Failure; onAction: () => void }) {
+export function FailureBanner({ failure, onAction }: { failure: Failure; onAction: () => void }) {
   const { heading, bodyMobile, body } = failureText(failure);
   return (
     <div

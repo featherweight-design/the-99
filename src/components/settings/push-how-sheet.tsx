@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 
 import { useDialogA11y } from "../../lib/a11y/dialog";
 import { pushSettingsCopy } from "../../lib/copy/push-settings";
-import { iosBrowser } from "../../lib/pwa/install-detect";
+import { iosBrowser, type IosBrowser } from "../../lib/pwa/install-detect";
 import { Sheet, SheetHeader } from "../ui/sheet";
 
 const c = pushSettingsCopy.sheet;
@@ -40,11 +40,12 @@ function Glyph({ name }: { name: "share" | "add" }) {
  * Escape and the scroll lock exactly as long as it is up; portaled to `<body>` for the reason `IosInstallSheet` gives
  * (the navigation overlay makes `<main>` inert while a press is pending).
  */
-export function PushHowSheet({ onClose }: { onClose: () => void }) {
+/** `browser`: the admin's preview screens name one; a player's is read from this device. */
+export function PushHowSheet({ onClose, browser: named }: { onClose: () => void; browser?: IosBrowser }) {
   const panelRef = useRef<HTMLDivElement>(null);
   useDialogA11y(panelRef, onClose);
   // Mounted only after a press, so `navigator` exists. Off iOS (or an iPad on the desktop site) it is Safari's steps.
-  const browser = iosBrowser();
+  const browser = named ?? iosBrowser();
   const { line, steps, foot } =
     browser === "webview"
       ? c.webview

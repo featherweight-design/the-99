@@ -26,11 +26,14 @@ export type DegradedVariant = "synergy" | "availability" | "both";
 export function DegradedBanner({
   variant = "synergy",
   partial = false,
+  held = false,
 }: {
   variant?: DegradedVariant;
   /** True when only some of the listed commanders lost their synergy data. The
       banner is raised when any row is degraded, so the sentence names how many. */
   partial?: boolean;
+  /** Drawn on the admin's preview screens: Retry has no action, so a press before hydration cannot clear the admin's own scores. */
+  held?: boolean;
 }) {
   const { degraded } = availabilityCopy;
   // Every per-variant choice below keys off `variant` and never off whether
@@ -87,7 +90,7 @@ export function DegradedBanner({
             style={{ fontSize: 11.5, color: "var(--fg-muted)", lineHeight: 1.5, marginTop: 2 }}
           >
             {mobileBody}{" "}
-            <form action={retryRecs} className="inline">
+            <form action={held ? undefined : retryRecs} className="inline">
               <RetryLink fontSize={11.5}>{mobileRetry}</RetryLink>
             </form>
           </div>
@@ -134,7 +137,7 @@ export function DegradedBanner({
         </div>
 
         {/* Retry button */}
-        <form action={retryRecs}>
+        <form action={held ? undefined : retryRecs}>
           {/* brand focus-visible outline treatment inherited from globals.css */}
           <RetryGhost className="flex-none text-[13px] p-[10px_18px]">{desktopRetry}</RetryGhost>
         </form>
