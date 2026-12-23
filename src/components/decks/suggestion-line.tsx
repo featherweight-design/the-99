@@ -163,7 +163,7 @@ export function SuggestionLine({
       </div>
       {addMark ? <div className="flex items-center gap-[8px] md:hidden">{addMark}</div> : null}
       <p className="max-w-[980px] text-[12.5px] leading-[1.55]" style={{ color: "var(--fg-body)" }}>
-        {item.rationale}
+        <RulesLine text={item.rationale} />
       </p>
       {shift && item.bracketAfter ? (
         <div data-testid="bracket-flag" className="flex flex-wrap items-center gap-[8px]">

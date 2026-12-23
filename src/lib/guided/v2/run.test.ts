@@ -273,6 +273,16 @@ describe("beginGuidedV2 themes beyond the offer", () => {
     expect(stage.mock.calls[1][2]).toEqual({ themes: [LANDS.label, "Elves"] });
   });
 
+  it("names the run by the theme the player led with, though a later theme is the one with a key", async () => {
+    const load = async () => ({ themes: [{ label: "Charge counters", key: null, cardWord: null, target: 8, why: "w" }], notes: [] });
+    const led = (label: string) => ({ ...picks, strategyKey: "elves", themes: [{ label, key: null }, { label: "Elves", key: "elves" }] });
+    await beginGuidedV2("u", "d", led("Charge counters"), [], env, { readCache: { load }, combosOf: noCombos, models });
+    expect(start.mock.calls[0][2]).toMatchObject({ strategy: { key: "elves", label: "Charge counters" } });
+    // A lead the read never named keeps the pick's own label: a label the page sends is never stored on its word.
+    await beginGuidedV2("u", "d", led("Made up"), [], env, { readCache: { load }, combosOf: noCombos, models });
+    expect(start.mock.calls[1][2]).toMatchObject({ strategy: { key: "elves", label: "Elves" } });
+  });
+
   it("takes a plain theme only when the cached read names it, and makes no call to find out", async () => {
     const load = async () => ({ themes: [{ label: "Charge counters", key: null, cardWord: null, target: 8, why: "w" }], notes: [] });
     const plain = { ...picks, strategyKey: "label:Charge counters" };

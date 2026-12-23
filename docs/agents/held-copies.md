@@ -77,6 +77,7 @@ The new deck pays one of two prices: the cost of a second copy, or taking the ca
 | Stand-ins (swaps) | Hand-picked sheet; a held copy reads not free (`freeAfterTake`), so taking it is a buy | Follows H1, H8. H6: holding deck not named |
 | Mana staples (Mana Balance) | Hand-picked; spare copies first (`rankStaples`), price shown | Follows H1, H5, H8. H6: holding deck not named |
 | Bracket buy (`bracketBuys`; no screen offers it since 2026-12-22, an old tab may still send it) | May include a held copy over $12 in the set it buys | Follows H8 |
+| Precon upgrade results (`panelFor`, `readUpgrade`) | A held add draws the buy tag at a new copy's price and counts in `To buy`, never in `Already yours` | Follows H1 (the two figures counted it as owned until 2026-12-23) |
 | Shopping list | By role splits Spoken for by holding deck ("12 · in Elves", several decks last); By type / By tag name it in the row marker's tooltip | Follows H6 |
 | Commander page, Role coverage + EDHREC synergy | Hand-picked; held copies show the count-only chip, never selected; synergy + adds a pick, nothing priced as a second copy | Follows H8; H6 count-only exception (C1) |
 | New deck pick tiles | Owned pick draws its capacity chip (`loadSelectedPicks` reads availability) | H6 count-only exception (C4) |
