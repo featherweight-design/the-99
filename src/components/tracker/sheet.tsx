@@ -399,8 +399,9 @@ function CountersTab({ seat, state, focus, onCommit }: { seat: SeatState; state:
                 </span>
               </span>
               <Stepper count={n} tone={n > 0 ? "set" : undefined} what={meta.name} max={key === "speed" ? 4 : undefined} onStep={(d) => onCommit({ t: "counter", seat: seat.seat, key, delta: d })} />
+              {/* Three across on a small phone, a tile is narrower than the pair under an indent: there it starts at the tile's own edge. */}
               {SHARED.has(key) ? (
-                <span className="-mt-1 flex w-full gap-1 pl-[22px] whitespace-nowrap">
+                <span className="-mt-1 flex w-full flex-wrap gap-1 pl-[22px] whitespace-nowrap @[560px]:-ml-2 @[560px]:w-[calc(100%+8px)] @[560px]:gap-0 @[560px]:pl-0 @[700px]:ml-0 @[700px]:w-full @[700px]:gap-1 @[700px]:pl-[22px]">
                   <button type="button" onClick={() => give(key, false)} aria-label={copy.sheet.everyoneAria(meta.name)} className={"h-6 rounded-full px-2 text-[12.5px] font-semibold text-[color:var(--accent-text)] " + TOUCH_HIT_INLINE} data-testid="counter-everyone">
                     {copy.sheet.everyone}
                   </button>
