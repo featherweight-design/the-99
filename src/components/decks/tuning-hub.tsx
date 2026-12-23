@@ -854,7 +854,8 @@ function useArrival(ref: RefObject<HTMLDivElement | null>, key: string | null, s
     const el = ref.current;
     if (!el || key === null || typeof ResizeObserver === "undefined") return;
     // A shortcut pressed over a tool already open and still counting lets go of the hold it was given.
-    if (showLoading) { el.classList.remove("gentle-hold"); return; }
+    // Nor does a tool that draws its own shape while it reads (`data-tool-waiting`): the shape is the answer to the press.
+    if (showLoading || el.querySelector("[data-tool-waiting]")) { el.classList.remove("gentle-hold"); return; }
     // A box holding a control has content worth showing, busy or not: a held panel must never hide
     // something a reader can focus or press (a running Proposed cuts panel's Stop, say).
     const landed = () => el.getBoundingClientRect().height > 0 && toolDrew(el);

@@ -195,7 +195,7 @@ export function SuggestedChangesIntake({
   );
 }
 
-function Step({ n, title, sub, children }: { n: number; title: string; sub?: string; children: ReactNode }) {
+export function Step({ n, title, sub, children }: { n: number; title: string; sub?: string; children: ReactNode }) {
   return (
     <li className="flex flex-col gap-[10px]" data-sc-step={n}>
       <div className="flex flex-col gap-[2px] md:flex-row md:items-baseline md:gap-[9px]">
@@ -373,12 +373,21 @@ function Chip({ chip, inBox, hot, onTap }: { chip: NoticedChip; inBox: boolean; 
         inBox ? "border-dashed bg-transparent text-[color:var(--fg-faint)]" : "border-solid bg-[color:var(--surface-sunken)] text-[color:var(--fg-body)]"
       } ${hot ? "shadow-[0_0_0_2px_color-mix(in_oklab,var(--accent)_45%,transparent)]" : ""}`}
     >
+      <ChipWords chip={chip} inBox={inBox} />
+    </button>
+  );
+}
+
+/** A chip's words, shared with the shape it draws while the tool loads. */
+export function ChipWords({ chip, inBox }: { chip: NoticedChip; inBox: boolean }) {
+  return (
+    <>
       <span className="flex-none font-mono text-[9.5px] uppercase tracking-[0.1em]" style={{ color: "var(--fg-locked)" }}>{copy.noticed.kinds[chip.kind]}</span>
       <span>
         {chip.text}
         {chip.meta ? <span className="font-mono text-[10.5px]" style={{ color: "var(--fg-faint)" }}>{" · "}{chip.meta}</span> : null}
       </span>
       <span aria-hidden="true" className={`ml-auto flex-none pl-[4px] font-mono ${inBox ? "text-[12px]" : "text-[14px]"}`} style={{ color: inBox ? "var(--success)" : "var(--accent-text)" }}>{inBox ? "✓" : "+"}</span>
-    </button>
+    </>
   );
 }
