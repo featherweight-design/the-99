@@ -16,7 +16,15 @@
  */
 import { MANA_SYMBOL_SLUGS } from "./mana-symbol-slugs";
 
-export const MANA_SPRITE_PATH = "/mana/sprite.svg";
+/**
+ * The sheet's file, named by how many cells it holds. A pip's window is worked out from the build's own symbol list, so a
+ * tab left open on an older version must keep getting the older sheet: a sheet with a new symbol is a new file, and the
+ * old ones stay (`/mana/sprite.svg` is the first, with 59).
+ */
+export const manaSpriteFile = (cells: number) => `sprite-${cells}.svg`;
+export const isManaSpriteFile = (file: string) => /^sprite(-\d+)?\.svg$/.test(file);
+
+export const MANA_SPRITE_PATH = `/mana/${manaSpriteFile(MANA_SYMBOL_SLUGS.size)}`;
 
 /** Each cell is this square; a symbol of another shape is fitted and centered inside it. */
 const CELL = 100;

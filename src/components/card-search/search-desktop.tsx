@@ -202,17 +202,18 @@ function DesktopFrame() {
  * popover measures the room under its field instead (Y5).
  */
 export function SearchDropdown({ maxHeight = "max-h-[min(560px,calc(100dvh-170px))]" }: { maxHeight?: string }) {
-  const { list, toolCount, busy, online, placeBody, searching, canAdd } = useCardSearch()!;
+  const { list, toolCount, toolsComing, busy, online, placeBody, searching, canAdd } = useCardSearch()!;
   const shortcut = useSearchShortcutLabel();
   const addShortcut = useAddShortcutLabel();
   // The foot line is D4's: results are up (D2, D2n and DD2 draw none). With the rows' + on it also stands over Recent
   // cards, whose rows carry the + and take ⌘↵ too (add a card from anywhere C-D1).
-  const showFoot = list.length + toolCount > 0 && (searching || canAdd);
+  const showFoot = toolsComing || (list.length + toolCount > 0 && (searching || canAdd));
   return (
     // The dropdown: its own box under the field, the Wishlist panel's look (`.dres`).
     <div className={`flex ${maxHeight} flex-col overflow-hidden rounded-[12px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] py-[6px] shadow-[0_22px_50px_rgba(0,0,0,0.6)]`}>
       {busy ? (
-        <div className="mb-1 flex-none">
+        // No height of its own: the bar comes and goes without moving the rows under it or the box's foot.
+        <div className="h-0 flex-none">
           <SearchProgress />
         </div>
       ) : null}

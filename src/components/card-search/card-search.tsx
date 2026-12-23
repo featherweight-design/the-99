@@ -98,6 +98,8 @@ type CardSearchContextValue = {
   list: readonly CardSearchRow[];
   /** How many tool answers sit above `list` in the one listbox (Ask, D); they take the first places of `active`. */
   toolCount: number;
+  /** Tools matched the question and none is drawn yet: their shapes stand in the box. */
+  toolsComing: boolean;
   /** The keyboard's place in the tools then `list`, or -1. Option ids are `${listboxId}-${index}`. */
   active: number;
   /** A read is in flight, or its rows' code is: the 2px bar (S3). */
@@ -341,6 +343,8 @@ export function CardSearchRoot({ userId, children }: { userId: string; children:
   const ask = useAsk({ open: open || startersWanted, online, query: trimmed, searching });
   // Tools count only while they are drawn: not for a stale list (the layer keeps the old rows under the bar), a failed read or no query.
   const toolCount = Layer === null || !online || phase === "failed" || !searching || rowsFor !== trimmed ? 0 : ask.tools.length;
+  // Tools matched and still on the way: their shapes are drawn, with the foot line they land over, so the box holds its height.
+  const toolsComing = toolCount === 0 && Layer !== null && online && searching && phase !== "failed" && list.length === 0 && ask.ids.length > 0;
   // A highlighted card must not slide under the tools when they arrive after the cards.
   const [toolsSeen, setToolsSeen] = useState(0);
   if (toolsSeen !== toolCount) {
@@ -713,6 +717,7 @@ export function CardSearchRoot({ userId, children }: { userId: string; children:
       online,
       list,
       toolCount,
+      toolsComing,
       active,
       busy,
       listboxId: LISTBOX_ID,
@@ -725,7 +730,7 @@ export function CardSearchRoot({ userId, children }: { userId: string; children:
       pick,
       retry,
     }),
-    [openSearch, openSearchWith, anchor, ask.starters, warmStarters, warmSearch, close, open, veiled, query, changeQuery, phase, searching, online, list, toolCount, active, busy, canAdd, placeBody, onFieldKey, escape, onClear, pick, retry],
+    [openSearch, openSearchWith, anchor, ask.starters, warmStarters, warmSearch, close, open, veiled, query, changeQuery, phase, searching, online, list, toolCount, toolsComing, active, busy, canAdd, placeBody, onFieldKey, escape, onClear, pick, retry],
   );
 
   const layerProps: SearchLayerProps = {

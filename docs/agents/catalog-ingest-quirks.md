@@ -39,14 +39,14 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
 - `pnpm fetch:mana` downloads Scryfall's mana symbols into `public/mana/` and rewrites the
   manifest the renderer checks before reaching for one. The five WUBRG files the color filter
   draws came from the same place; this is that set extended to the 59 symbols a mana cost can
-  contain, filtered on Scryfall's own `appears_in_mana_costs` so tap, energy and loyalty never
-  land here. The manifest exists because that list GROWS: a set with a new symbol arrives in the
+  contain, filtered on Scryfall's own `appears_in_mana_costs` so energy and loyalty never land
+  here, plus tap and untap (`RULES_SYMBOLS`), which rules text draws: 61 in all. The manifest exists because that list GROWS: a set with a new symbol arrives in the
   daily catalog refresh while these files move only when someone runs this, so the large pip
   falls back to a lettered disc for a symbol it has no art for rather than drawing a 26px hole.
   The script asserts per symbol that its slug equals Scryfall's own filename, which is the one
   way a rename would otherwise ship as a silent 404.
 
-- `pnpm build:mana-sprite` rebuilds `public/mana/sprite.svg`, the ONE file every pip draws from,
+- `pnpm build:mana-sprite` rebuilds `public/mana/sprite-<count>.svg`, the ONE file every pip draws from,
   preloaded in the head of every document by the root layout (Hugh, 2026-09-28: pips popped in,
   because a symbol drawn as a CSS background is fetched only when its pip paints). It is a CLASSIC
   sprite: every symbol in its own 100-unit square cell of one row, 10 apart, and a pip picks its
@@ -54,6 +54,8 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   which hold at any box size. NOT SVG `<view>` fragments, which was the first build: a fragment
   changes what the image shows but not its intrinsic size, so `contain` drew the whole sheet into
   every pip as a thin strip, in Chromium and WebKit alike, with markup identical to a working build.
+  The name carries the cell count because a pip's window is worked out from the build's symbol list: a
+  tab open on an older version keeps the older sheet, so commit the new file and leave the old ones.
   `fetch:mana` runs it after writing the files; run it by hand after editing one.
   `mana-sprite.test.ts` fails when the committed sprite is not the build of the committed files, or
   holds a cell for anything but the manifest's slugs; the build and the reader share one sorted order.
@@ -64,4 +66,4 @@ The rule-form bullets `AGENTS.md` carried for this area until 2026-10-28, verbat
 
 - **`job=printings` alone is the sharp tool; its blast radius is every set.** A refused run leaves the previous denominators standing and EXITS NON-ZERO (since #704). Dispatch `job=all` unless you have a reason not to.
 - **A `reversible_card` printing is ingested from its FACES** (face 0 supplies `oracle_id`, `image_uris`, `flavor_name`). A layout whose faces disagree on the oracle id is skipped; `skippedReversible` is a narrow counter, not a constant.
-- `pnpm fetch:mana` downloads Scryfall's mana symbols into `public/mana/` and rewrites the manifest the renderer checks (a symbol with no art falls back to a lettered disc). `pnpm build:mana-sprite` rebuilds `public/mana/sprite.svg`, the ONE file every pip draws from (a classic sprite of 100-unit cells, not `<view>` fragments); `fetch:mana` runs it, and `mana-sprite.test.ts` fails when it is stale.
+- `pnpm fetch:mana` downloads Scryfall's mana symbols into `public/mana/` and rewrites the manifest the renderer checks (a symbol with no art falls back to a lettered disc). `pnpm build:mana-sprite` rebuilds `public/mana/sprite-<count>.svg`, the ONE file every pip draws from (a classic sprite of 100-unit cells, not `<view>` fragments); `fetch:mana` runs it, and `mana-sprite.test.ts` fails when it is stale.

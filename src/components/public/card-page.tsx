@@ -88,7 +88,7 @@ function RulesText({ text, keywords, faces }: { text: string; keywords: string[]
               <span aria-hidden="true" className="h-px flex-1 bg-[color:var(--border)]" />
             </div>
           ) : null}
-          <OracleText text={part} keywords={keywords} symbols />
+          <OracleText text={part} keywords={keywords} />
         </Fragment>
       ))}
     </div>

@@ -8,9 +8,10 @@
  * mana cost can contain: generics, X/Y/Z, colorless, snow, the hybrids, the
  * twobrids and the Phyrexians.
  *
- * Only `appears_in_mana_costs` symbols are taken. Scryfall's symbology also
- * carries tap, untap, energy, loyalty and the rest, none of which can ever
- * reach `parseManaCost`, and a file nothing renders is a file nobody maintains.
+ * The `appears_in_mana_costs` symbols are taken, and `RULES_SYMBOLS`: tap and
+ * untap, which no cost holds but rules text does (`OracleText`). Scryfall's
+ * symbology also carries energy, loyalty and the rest, which stay as written,
+ * and a file nothing renders is a file nobody maintains.
  *
  * The manifest exists because Scryfall's list GROWS. A set introducing a new
  * symbol lands in the weekly catalog refresh, while these assets only move when
@@ -27,6 +28,7 @@
  */
 import { mkdir, readdir, unlink, writeFile } from "node:fs/promises";
 import { writeManaSprite } from "./build-mana-sprite";
+import { isManaSpriteFile } from "../src/lib/cards/mana-sprite";
 
 import { manaSymbolSlug } from "../src/lib/cards/mana-symbols";
 import { SCRYFALL_HEADERS } from "../src/lib/scryfall/http";
@@ -36,6 +38,9 @@ const OUT_DIR = "public/mana";
 const MANIFEST = "src/lib/cards/mana-symbol-slugs.ts";
 
 type CardSymbol = { symbol: string; svg_uri: string; appears_in_mana_costs: boolean };
+
+/** Symbols no cost holds that rules text draws (`OracleText`). */
+const RULES_SYMBOLS: ReadonlySet<string> = new Set(["{T}", "{Q}"]);
 
 /** Tracker counter art: file name, and where Scryfall keeps it (`symbol` is a symbology entry, `set` a set icon). */
 const TRACKER_SYMBOLS = [
@@ -77,7 +82,7 @@ async function main(): Promise<void> {
   if (only === "tracker") return fetchTrackerSymbols(await fetchSymbology());
   if (only !== undefined) throw new Error(`Unknown argument "${only}": pass "tracker" or nothing`);
   const data = await fetchSymbology();
-  const symbols = data.filter((s) => s.appears_in_mana_costs);
+  const symbols = data.filter((s) => s.appears_in_mana_costs || RULES_SYMBOLS.has(s.symbol));
   if (symbols.length < 50) {
     throw new Error(`Read ${symbols.length} cost symbols, expected at least 50 — shape changed?`);
   }
@@ -105,10 +110,10 @@ async function main(): Promise<void> {
   // shift every pip after it onto its neighbour's symbol. Removed here, before the sheet is built.
   const current = new Set(slugs);
   for (const file of await readdir(OUT_DIR)) {
-    if (!file.endsWith(".svg") || file === "sprite.svg") continue;
+    if (!file.endsWith(".svg") || isManaSpriteFile(file)) continue;
     if (!current.has(file.slice(0, -4))) {
       await unlink(`${OUT_DIR}/${file}`);
-      console.log(`Removed ${OUT_DIR}/${file}: no longer a cost symbol.`);
+      console.log(`Removed ${OUT_DIR}/${file}: no longer a symbol the app draws.`);
     }
   }
   await writeFile(
