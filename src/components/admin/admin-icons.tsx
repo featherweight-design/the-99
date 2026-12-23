@@ -3,7 +3,7 @@
 
 export type AdminGlyph =
   | "problem" | "checkin" | "dispute" | "lore" | "flag" | "spark" | "coin" | "scale" | "receipt"
-  | "bug" | "gauge" | "issues" | "bell" | "cursor" | "funnel" | "newcomer" | "loop" | "cap";
+  | "bug" | "gauge" | "issues" | "bell" | "cursor" | "funnel" | "newcomer" | "loop" | "cap" | "features";
 
 export function AdminIcon({ name, size = 16 }: { name: AdminGlyph; size?: number }) {
   return (
@@ -31,6 +31,7 @@ const PATHS: Record<AdminGlyph, React.ReactNode> = {
   funnel: <path d="M3.2 4h13.6l-5.2 6.2v5.2l-3.2 1.6v-6.8z" />,
   newcomer: (<><circle cx="8" cy="7" r="2.8" /><path d="M3 16.6c.5-3 2.4-4.6 5-4.6s4.5 1.6 5 4.6" /><path d="M15.4 5.6v5M12.9 8.1h5" /></>),
   loop: (<><path d="M15.8 8A6.2 6.2 0 0 0 4.6 7" /><path d="M4.2 12a6.2 6.2 0 0 0 11.2 1" /><path d="M16 3.8V8h-4.2" /><path d="M4 16.2V12h4.2" /></>),
+  features: (<><rect x="3.4" y="3.4" width="5.4" height="5.4" rx="1.2" /><rect x="11.2" y="3.4" width="5.4" height="5.4" rx="1.2" /><rect x="3.4" y="11.2" width="5.4" height="5.4" rx="1.2" /><path d="M13.9 11.2v5.4M11.2 13.9h5.4" /></>),
   cap: (<><path d="M3 14.6h14" /><path d="M3 10.2h14" strokeDasharray="1.6 2.2" /><path d="M5 14.6V9M9 14.6V6.4M13 14.6v-3.2" /></>),
 };
 

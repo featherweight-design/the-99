@@ -41,6 +41,7 @@ export function elsewhereGroups(month: { param: string; name: string }): OutGrou
       tone: "warning",
       links: [
         { icon: "cursor", label: "Core actions", meta: "weekly readers", href: "https://us.posthog.com/project/697531/dashboard/2410038" },
+        { icon: "features", label: "Feature use", meta: "weekly, by feature", href: "https://us.posthog.com/project/697531/dashboard/2547229" },
         { icon: "funnel", label: "Funnels", meta: "where readers get to", href: "https://us.posthog.com/project/697531/dashboard/2410039" },
         { icon: "newcomer", label: "Newcomers", meta: "poster to first action", href: "https://us.posthog.com/project/697531/dashboard/2394091" },
         { icon: "loop", label: "Retention", meta: "weekly, eight weeks", href: "https://us.posthog.com/project/697531/dashboard/2410040" },
