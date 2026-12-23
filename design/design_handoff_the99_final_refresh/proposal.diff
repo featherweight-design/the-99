@@ -1,0 +1,715 @@
+diff --git a/scripts/lib/demo-scan-rules.ts b/scripts/lib/demo-scan-rules.ts
+index 8133663e..3baa4573 100644
+--- a/scripts/lib/demo-scan-rules.ts
++++ b/scripts/lib/demo-scan-rules.ts
+@@ -58,6 +58,8 @@ export const MODEL_TEXT: Record<Exclude<keyof Projected | keyof DemoCardData, "f
+   // Precon Upgrade's stored run: each swap's reason and cut reason (`runs[].pairs[]`), and the offered strategies, whose labels and
+   // blurbs can come from a stored Overview (`commanders[].strategies[]`). The precon's own name (`upgrade.precon`) is catalog text.
+   upgrade: ["upgrade.panel.runs", "upgrade.panel.commanders"],
++  // The Guided build's stored run: its plan, the reasons on its cards and what it read off the commander.
++  guided: ["guided.run"],
+   // Card details: catalog rows and the fixture's collection, decks and prices; no model writes any of it.
+   cardDetails: [],
+   deckCombos: [],
+diff --git a/src/components/decks/guided/guided-ready-v2.tsx b/src/components/decks/guided/guided-ready-v2.tsx
+index 220165e3..c20d1d96 100644
+--- a/src/components/decks/guided/guided-ready-v2.tsx
++++ b/src/components/decks/guided/guided-ready-v2.tsx
+@@ -99,7 +99,7 @@ function bracketRow(facts: GuidedFacts, picked: 2 | 3 | 4) {
+ }
+ 
+ /** R2: up to seven rows, each a fact code checked on the draft. The bracket row leads with the bracket's mark, the rest with a check. */
+-export function Weighed({ facts, commanderName, bracket, money, winsShown = false }: {
++export function Weighed({ facts, commanderName, bracket, money, winsShown = false, example = false }: {
+   facts: GuidedFacts;
+   /** Win conditions has its own section on the page, so the row that names them is left out. */
+   winsShown?: boolean;
+@@ -108,13 +108,15 @@ export function Weighed({ facts, commanderName, bracket, money, winsShown = fals
+   bracket: 2 | 3 | 4;
+   /** The money row's head, as the pool mode words it. */
+   money: string;
++  /** An example build: the spare copies are its player's, not the reader's. */
++  example?: boolean;
+ }) {
+   const w = copy.weighed;
+   const rows: { head: string; line: ReactNode; mark?: ReactNode }[] = [
+     ...(facts.notes.length > 0 && commanderName ? [{ head: w.read(commanderName), line: <ReadNotes notes={facts.notes} short={facts.notesShort} /> }] : []),
+     { head: w.lands(facts.lands.count), line: landsLine(facts.lands.avg, facts.lands.reveals) },
+     bracketRow(facts, bracket),
+-    { head: money, line: w.moneyLine(facts.spares) },
++    { head: money, line: (example ? w.moneyLineExample : w.moneyLine)(facts.spares) },
+     ...(facts.winCons.length > 0 && !winsShown ? [{ head: w.winCons, line: w.winConsLine(facts.winCons) }] : []),
+     ...(facts.wordsHeld.length > 0 ? [{ head: w.words, line: w.wordsLine(facts.wordsHeld) }] : []),
+     ...(facts.criticSwaps > 0 ? [{ head: facts.criticSwaps === 1 ? w.criticOne : w.critic(facts.criticSwaps), line: w.criticLine }] : []),
+diff --git a/src/components/decks/guided/guided-run-view.tsx b/src/components/decks/guided/guided-run-view.tsx
+index 2bf6c1bc..40672f82 100644
+--- a/src/components/decks/guided/guided-run-view.tsx
++++ b/src/components/decks/guided/guided-run-view.tsx
+@@ -41,11 +41,11 @@ import { directionShown } from "../../../lib/guided/sheet";
+ const wordsOf = (run: GuidedState) => (run.direction ? directionShown(run.direction) || null : null);
+ 
+ /** D8: Help me choose's *You wrote*: the mono label, then the words quoted whole (clamped where room is short). */
+-function YouWrote({ text, clamp, className = "" }: { text: string; clamp?: 1 | 2 | 3; className?: string }) {
++function YouWrote({ text, clamp, className = "", label = copy.wrote }: { text: string; label?: string; clamp?: 1 | 2 | 3; className?: string }) {
+   const lc = clamp === 1 ? "line-clamp-1" : clamp === 2 ? "line-clamp-2" : clamp === 3 ? "line-clamp-3" : "";
+   return (
+     <div data-testid="guided-you-wrote" className={`flex min-w-0 flex-col gap-[3px] ${className}`}>
+-      <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-[color:var(--fg-faint)]">{copy.wrote}</span>
++      <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-[color:var(--fg-faint)]">{label}</span>
+       <p className={`m-0 ${lc} text-[13.5px] leading-[1.5] text-[color:var(--fg)] [overflow-wrap:anywhere] [text-wrap:pretty]`}>{`\u201c${text}\u201d`}</p>
+     </div>
+   );
+@@ -301,7 +301,7 @@ function Built({ parts, strategy }: { parts: BuiltPart[]; strategy: string }) {
+ }
+ 
+ /** How the deck plays (Hugh 2026-12-20: the deck's name, not the strategy's): the Overview's own Game plan (three stages, each led by its card), drawn from the run's plan. */
+-function Plays({ plan, deckName, strategyKey }: { plan: RunPlan; deckName: string; strategyKey: string }) {
++function Plays({ plan, deckName, strategyKey, example }: { plan: RunPlan; deckName: string; strategyKey: string; example: boolean }) {
+   const art: FindingArt = new Map(Object.values(plan.cards).map((c) => [c.oracleId, { name: c.name, imageUri: c.imageUri }]));
+   const content = { primer: { strategy: plan.stages }, cards: plan.cards, alternate: null, backup: null } as unknown as CheckedSynopsis;
+   const text = (t: string) => t.replace(/\[\[([^\[\]]+)\]\]/g, "$1");
+@@ -311,7 +311,7 @@ function Plays({ plan, deckName, strategyKey }: { plan: RunPlan; deckName: strin
+         <span className="flex h-[32px] w-[32px] flex-none items-center justify-center rounded-full bg-[color:var(--elevated)] text-[color:var(--accent-text)]"><StrategyIcon strategy={strategyKey as StrategyKey} size={18} /></span>
+         <span className="flex min-w-0 flex-col gap-[2px]">
+           <h3 className="m-0 font-sans text-[15px] font-semibold text-[color:var(--fg)]">{copy.result.plays(deckName)}</h3>
+-          <span className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{copy.result.playsLine}</span>
++          <span className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{example ? copy.result.playsLineExample : copy.result.playsLine}</span>
+         </span>
+       </div>
+       <GamePlan content={content} art={art} text={text} basedOn={() => null} alternateBasedOn={null} />
+@@ -319,7 +319,7 @@ function Plays({ plan, deckName, strategyKey }: { plan: RunPlan; deckName: strin
+   );
+ }
+ 
+-function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
++export function ResultView({ run, deckName, example = false }: { run: GuidedState; deckName: string; example?: boolean }) {
+   const p = runPicks(run);
+   const short = run.state === "short";
+   const words = wordsOf(run);
+@@ -337,7 +337,7 @@ function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
+   const buy = buyCents > 0 ? dollars(buyCents) : null;
+   const w = copy.result.weighed;
+   const money = run.poolMode === "owned" ? w.moneyOwned
+-    : run.poolMode === "budget" && run.budgetCents ? w.moneyBudget(dollars(buyCents), dollars(run.budgetCents))
++    : run.poolMode === "budget" && run.budgetCents ? (example ? w.moneyBudgetExample : w.moneyBudget)(dollars(buyCents), dollars(run.budgetCents))
+     : w.money(dollars(buyCents), dollars(CARD_CAP_CENTS));
+   // The bracket is a target (Hugh, 2026-12-22): a miss says so only when a limit the player set caused it.
+   const reach = v2?.facts?.reach;
+@@ -357,23 +357,23 @@ function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
+         <Fact label={copy.result.facts.bracket}><span className="self-center"><BracketMark bracket={plays} px={22} /></span>{BRACKET_NAMES[plays]}</Fact>
+         {!v2 && <Fact label={copy.result.facts.sharpened}>{run.pairs.length} <span className={SUB}>{copy.result.cards}</span></Fact>}
+         <Fact label={copy.result.facts.toBuy}>{buy ? <span className={SUB + " text-[14px] font-semibold text-[color:var(--fg)]"}>{buy}</span> : copy.result.none}</Fact>
+-        {words && <YouWrote text={words} clamp={3} className="col-span-2 border-0 border-t border-solid border-[color:var(--border)] px-[12px] py-[8px] md:col-span-4" />}
++        {words && <YouWrote label={example ? copy.result.example.wrote : undefined} text={words} clamp={3} className="col-span-2 border-0 border-t border-solid border-[color:var(--border)] px-[12px] py-[8px] md:col-span-4" />}
+       </div>
+       {missedWhy && <MissedBracket picked={p.bracket} plays={plays} why={missedWhy} />}
+       {/* Held copies L3 (H6): the run's buys that another deck holds, named. Under the facts, above the short line. */}
+       {held && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{held}</p>}
+       {short && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{run.kind === "draft" ? copy.result.shortV2 : copy.result.short(run.pairs.length, p.bracket)}</p>}
+       {!v2 && built && <Built parts={built} strategy={run.strategyLabel} />}
+-      {plan && <Plays plan={plan} deckName={deckName} strategyKey={playsKey} />}
++      {plan && <Plays plan={plan} deckName={deckName} strategyKey={playsKey} example={example} />}
+       <WinConditions cards={wins} />
+-      {v2?.facts && <Weighed facts={v2.facts} commanderName={run.commanderName ?? null} bracket={p.bracket} money={money} winsShown={wins.length > 0} />}
++      {v2?.facts && <Weighed facts={v2.facts} commanderName={run.commanderName ?? null} bracket={p.bracket} money={money} winsShown={wins.length > 0} example={example} />}
+       {v2?.roles && <KeyCards roles={v2.roles} shown={new Set([...Object.values(plan?.cards ?? {}), ...wins].map((c) => c.oracleId))} />}
+       {v2?.roles && <Roles roles={v2.roles} lands={v2.facts?.lands.count ?? 0} basics={v2.facts?.lands.basics ?? 0} />}
+     </div>
+   );
+ }
+ 
+-export function GuidedRunDialog({ deckId, deckName, g, onClose, revisit = false }: {
++export function GuidedRunDialog({ deckId, deckName, g, onClose, revisit = false, example = false }: {
+   deckId: string;
+   deckName: string;
+   /** The run as the caller reads it (`useGuidedRun`): the page's line and this window share one read. */
+@@ -381,6 +381,8 @@ export function GuidedRunDialog({ deckId, deckName, g, onClose, revisit = false
+   onClose: () => void;
+   /** Opened again from the deck's Guided build mark (M2): titled as a look back, dated, and its press closes onto the deck. */
+   revisit?: boolean;
++  /** New deck's example build: titled as one, with whose cards it was priced from, and its press closes onto New deck. */
++  example?: boolean;
+ }) {
+   const dialog = useRef<HTMLDivElement>(null);
+   const closeRef = useRef<HTMLButtonElement>(null);
+@@ -394,7 +396,7 @@ export function GuidedRunDialog({ deckId, deckName, g, onClose, revisit = false
+       <div aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-[rgba(16,13,10,0.74)]" />
+       <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} style={drag.style} className={`relative z-10 mx-auto flex h-[calc(100dvh-24px)] w-full flex-col gap-[14px] overflow-hidden rounded-[16px_16px_0_0] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] p-[10px_18px_18px] ${HELD_WIDE} md:max-w-[720px] md:rounded-[14px] md:p-[24px_24px_20px]`}>
+         <SheetGrabber handlers={drag.handle} className={GRAB_AREA} />
+-        <RunFrame deckId={deckId} deckName={deckName} g={g} titleId={titleId} revisit={revisit} onOpenDeck={revisit ? onClose : undefined}
++        <RunFrame deckId={deckId} deckName={deckName} g={g} titleId={titleId} revisit={revisit} example={example} onOpenDeck={revisit || example ? onClose : undefined}
+           close={<button ref={closeRef} type="button" onClick={onClose} aria-label={copy.close} className="-mr-[10px] -mt-[10px] flex h-[44px] w-[44px] flex-none cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[15px] text-[color:var(--fg-muted)]">{"✕"}</button>} />
+       </div>
+     </div>
+@@ -428,8 +430,8 @@ function retryLine(run: GuidedState): string {
+ /** M3's date: "Dec 21", in the reader's own zone (the window draws on the client only, after a press). */
+ const BUILT_ON = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+ 
+-function RunFrame({ deckId, deckName, g, titleId, close = null, onOpenDeck, opening = false, page = false, revisit = false }: {
+-  deckId: string; deckName: string; g: GuidedRun; titleId: string; close?: ReactNode; onOpenDeck?: () => void; opening?: boolean; page?: boolean; revisit?: boolean;
++function RunFrame({ deckId, deckName, g, titleId, close = null, onOpenDeck, opening = false, page = false, revisit = false, example = false }: {
++  deckId: string; deckName: string; g: GuidedRun; titleId: string; close?: ReactNode; onOpenDeck?: () => void; opening?: boolean; page?: boolean; revisit?: boolean; example?: boolean;
+ }) {
+   const { run } = g;
+   // The window's stage: a run out is a wait; a run that finished (kept its charge or short) is the result. No Overview is written for it
+@@ -448,17 +450,18 @@ function RunFrame({ deckId, deckName, g, titleId, close = null, onOpenDeck, open
+   return (
+     <>
+         <div className="flex flex-none items-start justify-between gap-[12px]">
+-          <Title id={titleId} className={`m-0 min-w-0 flex-1 font-display font-normal text-[color:var(--fg)] ${page ? "text-[24px] md:text-[28px]" : "text-[20px]"}`}>{stage !== "result" ? copy.title(deckName) : revisit ? copy.result.revisit.title(deckName) : copy.result.title(deckName)}</Title>
++          <Title id={titleId} className={`m-0 min-w-0 flex-1 font-display font-normal text-[color:var(--fg)] ${page ? "text-[24px] md:text-[28px]" : "text-[20px]"}`}>{stage !== "result" ? copy.title(deckName) : example ? copy.result.example.title(deckName) : revisit ? copy.result.revisit.title(deckName) : copy.result.title(deckName)}</Title>
+           {close}
+         </div>
+         {/* M3: the overview is the build as it landed; the deck may have moved on since. */}
+         {revisit && stage === "result" && <p className="mb-0 -mt-[8px] flex-none font-mono text-[11px] leading-[1.5] text-[color:var(--fg-muted)]">{copy.result.revisit.since(BUILT_ON.format(run.createdAt))}</p>}
++        {example && <p className="mb-0 -mt-[8px] flex-none text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{copy.result.example.line(run.commanderName ?? deckName, dollars(run.budgetCents ?? 0))}</p>}
+         {stage !== "result" && <RunTracker run={run} />}
+         <div className={page ? "flex flex-col" : "relative flex min-h-0 flex-1 flex-col"}>
+           <div ref={body} className={page ? "flex flex-col gap-[16px]" : "-m-[6px] flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto overflow-x-hidden p-[6px]"}>
+             {stage === "wait" && (run.kind === "draft" ? <StagedWait run={run} deckName={deckName} lost={g.lost} /> : <WaitView run={run} />)}
+             {stage === "failed" && <FailedView run={run} deckName={deckName} />}
+-            {stage === "result" && <ResultView run={run} deckName={deckName} />}
++            {stage === "result" && <ResultView run={run} deckName={deckName} example={example} />}
+           </div>
+         </div>
+         {heldLine && (
+@@ -489,7 +492,7 @@ function RunFrame({ deckId, deckName, g, titleId, close = null, onOpenDeck, open
+         {stage === "result" && (
+           <div className={FOOT}>
+             <div className="flex md:order-2 md:ml-auto">
+-              {openDeck(revisit ? copy.result.revisit.back : copy.result.open(deckName), `${revisit ? GHOST_PRESS : ACCENT_PRESS} flex-1 md:flex-none`)}
++              {openDeck(example ? copy.result.example.back : revisit ? copy.result.revisit.back : copy.result.open(deckName), `${revisit || example ? GHOST_PRESS : ACCENT_PRESS} flex-1 md:flex-none`)}
+             </div>
+             {/* The first view only: from then on the deck's menu row is the way back. */}
+             {page && run.kind === "draft" && <p className={FOOT_LINE}>{copy.result.again(guidedBuildCopy.menu.row)}</p>}
+diff --git a/src/components/landing/credits.tsx b/src/components/landing/credits.tsx
+index b7edbeaf..be4e828b 100644
+--- a/src/components/landing/credits.tsx
++++ b/src/components/landing/credits.tsx
+@@ -12,10 +12,10 @@ import { Lead, rise, Section } from "./section";
+ const c = landingCopy.credits;
+ const TOOLS = landingCopy.tools;
+ type Tool = (typeof TOOLS)[number] | typeof landingCopy.upgradeTool | typeof landingCopy.guidedTool;
+-/** The paid tools as listed: Upgrade this precon and then the Guided build, which rides its switch, only while that switch is on
+- *  app-wide (addendum credits, call 6; About refresh R2, G7). */
++/** The paid tools as listed: the Guided build first and Upgrade this precon last, both only while Upgrade's switch is on app-wide
++ *  (addendum credits, call 6; About refresh R2, G7). */
+ export function listedTools(upgrade: LandingClaims["upgrade"]): readonly Tool[] {
+-  return upgrade ? [...TOOLS, landingCopy.upgradeTool, landingCopy.guidedTool] : TOOLS;
++  return upgrade ? [landingCopy.guidedTool, ...TOOLS, landingCopy.upgradeTool] : TOOLS;
+ }
+ /** What one run of a tool takes at its low cost, and whether some runs take one more (Suggested changes past 10 under v2).
+  *  Upgrade this precon charges what the claims carry (`UPGRADE_UNITS`) and the Guided build `GUIDED_V2_UNITS` (the launch build), never a figure typed here. */
+diff --git a/src/components/landing/demo/demo-steps.tsx b/src/components/landing/demo/demo-steps.tsx
+index 61c61bac..942067f8 100644
+--- a/src/components/landing/demo/demo-steps.tsx
++++ b/src/components/landing/demo/demo-steps.tsx
+@@ -20,6 +20,7 @@ import { StepBuy, deckRoleOf, shoppingDeckOf } from "./demo-step-buy";
+ import { cardStepsFor } from "./demo-detail";
+ import { StepDeck } from "./demo-step-deck";
+ import { StepGetTo99 } from "./demo-step-get-to-99";
++import { StepGuided } from "./demo-step-guided";
+ import { StepUpgrade } from "./demo-step-upgrade";
+ import type { DemoCardStep } from "../../../lib/demo/project-cards";
+ import type { Projected } from "../../../lib/demo/projected";
+@@ -101,7 +102,7 @@ export function cardStepsOf(data: Projected, index: number): DemoCardStep[] {
+   return cardStepsFor(index, deck ? deckRoleOf(data, deck) : null);
+ }
+ 
+-/** One body per step, by index; an index past the nine draws nothing. */
++/** One body per step, by index; an index past the ten draws nothing. */
+ export function StepBody({ index, data, publicPages, onOpenCard }: { index: number; data: Projected; publicPages: boolean; onOpenCard: (oracleId: string, opener: HTMLElement | null) => void }) {
+   switch (index) {
+     case 0:
+@@ -123,6 +124,8 @@ export function StepBody({ index, data, publicPages, onOpenCard }: { index: numb
+       return <StepGetTo99 data={data} />;
+     case 8:
+       return <StepBuy data={data} onOpenCard={onOpenCard} />;
++    case 9:
++      return <StepGuided data={data} />;
+     default:
+       return null;
+   }
+diff --git a/src/components/landing/demo/demo.tsx b/src/components/landing/demo/demo.tsx
+index 1ab2378a..20fbad4a 100644
+--- a/src/components/landing/demo/demo.tsx
++++ b/src/components/landing/demo/demo.tsx
+@@ -28,6 +28,7 @@ import { useInertWhileOpen } from "../../../lib/a11y/inert-page";
+ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+ import { createPortal } from "react-dom";
+ 
++import { dollars } from "../../../lib/copy/dollars";
+ import { landingCopy } from "../../../lib/copy/landing";
+ import { DEMO_PLAYER } from "../../../lib/demo/player";
+ import { fanOf, type DemoArtCard } from "../../../lib/demo/art";
+@@ -39,6 +40,7 @@ import type { DemoDeckRole } from "./demo-detail";
+ import { FadingImg } from "../../ui/hydrated-art";
+ import { LaunchPanel } from "../launch-panel";
+ import { Lead, Section } from "../section";
++import { GUIDED_V2_UNITS } from "../../../lib/guided/constants";
+ import { useMinWidth } from "../../ui/use-min-width";
+ import { PressRing } from "./demo-ring";
+ import { CostChip } from "./demo-tabs";
+@@ -52,14 +54,18 @@ const c = landingCopy.demo;
+ type DemoStep = { id: string; title: (p: string) => string; tags: readonly { kind: "free" | "credit"; label: string }[]; press?: string | null };
+ /** The Upgrade claim (`LandingClaims["upgrade"]`) when the fixture holds the run too, else null: the step is left out and the demo counts eight. */
+ type DemoUpgradeClaim = { units: number } | null;
+-/** Where the Precon Upgrade step sits among the steps (0-based): after Suggested changes, before Get it to 99. */
++/** The step modules' own numbers (bodies, rings, card chunks) for the two steps that can be left out. */
+ const UPGRADE_AT = 6;
+-/** The steps the dialog walks: the eight always there, with Precon Upgrade between the sixth and seventh when the claim and the fixture have it (`upgrade`). */
+-function stepsOf(upgrade: DemoUpgradeClaim): readonly DemoStep[] {
+-  if (!upgrade) return c.steps;
+-  const credits = upgrade.units === 1 ? landingCopy.credits.one : landingCopy.credits.many(upgrade.units);
+-  const step: DemoStep = { id: c.upgradeStep.id, title: c.upgradeStep.title, press: c.upgradeStep.press, tags: [{ kind: "credit", label: credits }] };
+-  return [...c.steps.slice(0, UPGRADE_AT), step, ...c.steps.slice(UPGRADE_AT)];
++const GUIDED_AT = 9;
++type PlacedStep = DemoStep & { /** The number the step modules know this step by. */ at: number };
++/** The steps the dialog walks: the eight always there, the Guided build after the free build and Precon Upgrade after Suggested changes, each when it is claimed and the fixture has its run. */
++function stepsOf(upgrade: DemoUpgradeClaim, guided: boolean): readonly PlacedStep[] {
++  const credits = (units: number) => [{ kind: "credit" as const, label: units === 1 ? landingCopy.credits.one : landingCopy.credits.many(units) }];
++  return c.steps.flatMap((s, i): PlacedStep[] => [
++    ...(i === 4 && guided ? [{ ...c.guidedStep, tags: credits(GUIDED_V2_UNITS), at: GUIDED_AT }] : []),
++    ...(i === UPGRADE_AT && upgrade ? [{ ...c.upgradeStep, tags: credits(upgrade.units), at: UPGRADE_AT }] : []),
++    { ...s, at: i < UPGRADE_AT ? i : i + 1 },
++  ]);
+ }
+ /** The query parameter that holds the step the dialog is on. */
+ const DEMO_PARAM = "demo";
+@@ -188,11 +194,11 @@ function DemoDialog({ onClose, onBackStep, returnFocusRef, headingRef, label, li
+   );
+ }
+ 
+-export function Demo({ art, publicPages, upgrade }: { art: readonly DemoArtCard[]; publicPages: boolean; upgrade: DemoUpgradeClaim }) {
+-  const steps = useMemo(() => stepsOf(upgrade), [upgrade]);
++export function Demo({ art, publicPages, upgrade, guided = false }: { art: readonly DemoArtCard[]; publicPages: boolean; upgrade: DemoUpgradeClaim; guided?: boolean }) {
++  const steps = useMemo(() => stepsOf(upgrade, guided), [upgrade, guided]);
+   const total = steps.length;
+-  /** A dialog step's index in the full nine-step order the step modules (bodies, rings, card chunks) number by: past Upgrade's place it is one more when the step is left out. */
+-  const canon = useCallback((index: number) => (upgrade || index < UPGRADE_AT ? index : index + 1), [upgrade]);
++  /** The number the step modules know a dialog step by. */
++  const canon = useCallback((index: number) => steps[index]?.at ?? index, [steps]);
+   const [phase, setPhase] = useState<Phase>({ kind: "start" });
+   // The fixture and the steps' component, set together once both chunks have landed (`Start`); a step is drawn only with both.
+   const [loadedApp, setLoadedApp] = useState<LoadedApp | null>(null);
+@@ -505,9 +511,9 @@ export function Demo({ art, publicPages, upgrade }: { art: readonly DemoArtCard[
+     const title = step.title(DEMO_PLAYER);
+     // A ring and a sentence promise a press only where the press opens a card (`stepOpensCards`).
+     const cardsOpen = stepOpensCards(data, cardData, at);
+-    const orig = c.steps[at > UPGRADE_AT ? at - 1 : at];
++    const orig = c.steps[at > UPGRADE_AT && at < GUIDED_AT ? at - 1 : at] ?? c.steps[0];
+     const run = data.upgrade?.panel.runs.find((r) => r.id === data.upgrade?.runId);
+-    const line = at === UPGRADE_AT ? c.upgradeStep.line(DEMO_PLAYER, run?.pairs.length ?? 0) : index === 0 ? orig.line(DEMO_PLAYER, `${data.collection.totalCards.toLocaleString("en-US")} cards`, cardsOpen, data.collection.cards.length) : orig.line(DEMO_PLAYER, "");
++    const line = at === GUIDED_AT ? c.guidedStep.line(data.guided?.deckName ?? "", data.guided?.run.budgetCents ? dollars(data.guided.run.budgetCents) : null) : at === UPGRADE_AT ? c.upgradeStep.line(DEMO_PLAYER, run?.pairs.length ?? 0) : index === 0 ? orig.line(DEMO_PLAYER, `${data.collection.totalCards.toLocaleString("en-US")} cards`, cardsOpen, data.collection.cards.length) : orig.line(DEMO_PLAYER, "");
+     const last = index === total - 1;
+     // Skip to the end from the last step skips nothing, so the end says nothing was skipped.
+     const toEnd = () => go({ kind: "end", skippedFrom: last ? null : index });
+@@ -530,7 +536,7 @@ export function Demo({ art, publicPages, upgrade }: { art: readonly DemoArtCard[
+           <div ref={appScroll} className="min-w-0 border-t border-solid border-t-[color:var(--border)] bg-[color:var(--bg)] lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-t-0 lg:border-l-[color:var(--border)]">
+             <div className="mx-auto w-full max-w-[680px] lg:max-w-[1080px]">
+               <div ref={panel} className="relative p-[16px] lg:px-[28px] lg:py-[24px]">
+-                <span className="absolute right-[12px] top-[8px] font-mono text-[9px] font-medium uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{c.stage(DEMO_PLAYER)}</span>
++                <span className="absolute right-[12px] top-[8px] font-mono text-[9px] font-medium uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{at === GUIDED_AT ? c.guidedStep.stage : c.stage(DEMO_PLAYER)}</span>
+                 <div data-testid="demo-app" className="pt-[10px]">
+                   <DemoProviders onOpen={openCard} onClose={closeCard} openOracleId={opened?.oracleId ?? null}>
+                     <Body index={at} data={data} publicPages={publicPages} onOpenCard={openPlain} />
+diff --git a/src/components/landing/landing.tsx b/src/components/landing/landing.tsx
+index bceb2277..b92783fc 100644
+--- a/src/components/landing/landing.tsx
++++ b/src/components/landing/landing.tsx
+@@ -12,6 +12,7 @@ import { HeroShot, HeroSideCards } from "./hero-phone";
+ import { Credits } from "./credits";
+ import { Demo } from "./demo/demo";
+ import { LaunchListProvider, LaunchPanel, type LaunchAction, type OpenOffer } from "./launch-panel";
++import { Guided } from "./guided";
+ import { Loop } from "./loop";
+ import { rise } from "./section";
+ import { ThemeSwitch } from "./theme-switch";
+@@ -134,6 +135,8 @@ export function Landing({ stats, commanders, launchAction, precon, claims, open
+   const figures = numbersOf(stats);
+   // Server-side: only the start and end cards' art crosses to the client; the fixture itself loads when Start is pressed.
+   const demo = projected();
++  // The Guided build rides Upgrade this precon's switch, as its credits row does.
++  const guided = claims.upgrade !== null ? (demo?.guided ?? null) : null;
+   return (
+     <LaunchListProvider action={launchAction} open={open}>
+       <main data-testid="landing" className="flex flex-1 flex-col bg-[color:var(--bg)] text-[color:var(--fg)]">
+@@ -141,8 +144,9 @@ export function Landing({ stats, commanders, launchAction, precon, claims, open
+         <Hero commanders={commanders} />
+         {figures && <Numbers figures={figures} />}
+         <Loop />
++        {guided && <Guided run={guided.run} deckName={guided.deckName} welcome={claims.welcome} />}
+         <Bring />
+-        {demo && <Demo art={demoArt(demo)} publicPages={claims.publicPages} upgrade={demo.upgrade ? claims.upgrade : null} />}
++        {demo && <Demo art={demoArt(demo)} publicPages={claims.publicPages} upgrade={demo.upgrade ? claims.upgrade : null} guided={guided !== null} />}
+         <Written commanders={commanders} precon={precon} wordCount={stats.commandersWithProse} publicPages={claims.publicPages} />
+         <Credits claims={claims} />
+         <Close />
+diff --git a/src/lib/copy/commanders-tour.ts b/src/lib/copy/commanders-tour.ts
+index 4373b980..11ec1ea0 100644
+--- a/src/lib/copy/commanders-tour.ts
++++ b/src/lib/copy/commanders-tour.ts
+@@ -21,7 +21,7 @@ export const commandersTourCopy = {
+     choose: {
+       place: 'Help me choose',
+       title: 'Not sure what to build?',
+-      body: 'Select colors, themes, budget, and bracket to rank commanders that fit for free. Have specifics about the deck you’re building? 1 credit gives you more tailored results.',
++      body: 'Select colors, themes, budget, and bracket to rank commanders that fit for free. Have specifics about the deck you’re building? 1 credit gives you more tailored results. Start a deck from a result, and a Guided build uses your answers.',
+     },
+   },
+   /** What each stop lights, for the dialog's description (`tourCopy.litAria`). */
+diff --git a/src/lib/copy/discovery.ts b/src/lib/copy/discovery.ts
+index 103990a3..2d2cfe2b 100644
+--- a/src/lib/copy/discovery.ts
++++ b/src/lib/copy/discovery.ts
+@@ -72,7 +72,7 @@ const NEEDS_A_DECK = 'Needs a deck, and you have none yet.';
+ const NEEDS_A_FULL_DECK = 'Needs a full deck. None of yours is full yet.';
+ /** What Suggested changes v2 does: the Written for you row's `what`, swapped in by `writtenForYou` (`showcase.ts`; its
+  *  switch, SUGGESTED_CHANGES_V2_ENABLED, retired 2026-12-21). v2 asks how many, up to 20. The tool card's line is its own. */
+-const SUGGESTED_V2_LINE = 'Up to 20 swaps, as many as you ask for. Your words lead, then your games, your notes and the list.';
++const SUGGESTED_V2_LINE = 'Up to 20 swaps, as many as you ask for. Your words lead, then your games, their notes and the list.';
+ 
+ export const showcaseCopy = {
+   /** A tool card's picture. */
+@@ -118,7 +118,7 @@ export const showcaseCopy = {
+ export const writtenForYouCopy = {
+   rows: [
+     { id: 'overview', name: 'Overview', where: 'A deck’s Analysis tab', what: 'Reads the whole list and says what the deck does and how it wins.', cost: '1 credit each', short: 'each', tour: '1 per deck', tourCost: '1 credit per deck' },
+-    { id: 'suggested', name: 'Suggested changes', where: 'A deck’s Tuning tab', what: 'Up to five swaps, read from your games, your notes and the list.', cost: '1 credit per run', short: 'per run', tour: '1 per run', tourCost: '1 credit per run' },
++    { id: 'suggested', name: 'Suggested changes', where: 'A deck’s Tuning tab', what: 'Up to five swaps, read from your games, their notes and the list.', cost: '1 credit per run', short: 'per run', tour: '1 per run', tourCost: '1 credit per run' },
+     { id: 'look-deeper', name: 'Proposed cuts', where: 'A deck’s Tuning tab', what: 'Names the cards to cut, not just where the deck runs long.', cost: '1 credit per run', short: 'per run', tour: '1 per run', tourCost: '1 credit per run' },
+     { id: 'help-me-choose', name: 'Help me choose, with “Anything else?”', where: 'New deck', what: 'Reads what you type and ranks commanders against it.', cost: '1 credit per search', short: 'per search', tour: '1 per run', tourCost: '1 credit per run' },
+     { id: 'find-a-deck-read', name: 'Which deck needs it most?', where: 'A card in no deck', what: 'Takes a card through each deck’s plan and names the ones it really helps.', cost: '1 credit per read', short: 'per read', tour: '1 per run', tourCost: '1 credit per run' },
+@@ -271,7 +271,7 @@ export const tourCopy = {
+     decks: {
+       place: 'Decks',
+       title: 'Build it, play it, tune it',
+-      body: 'Import your existing decks or pick a commander to lead a new one. The 99 is assembled from your collection and other EDH Recommendations. Then analyze it, fine-tune it, and log some games.',
++      body: 'Import your existing decks or pick a commander to lead a new one. Build it for free from your cards, or take a Guided build for 3 credits and we draft all 99 toward your plan. Then analyze it, fine-tune it, and log some games.',
+       pictureAlt: 'A deck page, on a real deck',
+     },
+     buying: {
+diff --git a/src/lib/copy/guided-build.ts b/src/lib/copy/guided-build.ts
+index 83087b85..13a7f284 100644
+--- a/src/lib/copy/guided-build.ts
++++ b/src/lib/copy/guided-build.ts
+@@ -49,6 +49,8 @@ export const guidedBuildCopy = {
+       welcome: "Welcome credits cover it",
+       /** Kept whole on one line (never "15" / "left" apart). */
+       welcomeLeft: (left: number) => `· ${left} left`,
++      /** The row's own link: a finished build to look at before spending. Drawn whether or not the row can be picked. */
++      example: "See an example",
+       /** No strategy has enough cards behind it for this commander: the row is drawn, off, with its reason. */
+       none: "Your cards don’t back a strategy for this commander yet.",
+       /** Under the row when only more credits can fund it, in --warning. */
+@@ -254,6 +256,13 @@ export const guidedBuildCopy = {
+         since: (date: string) => `Built ${date}. Changes you've made since aren't shown here.`,
+         back: "Back to the deck",
+       },
++      /** The example opened from New deck's Guided build row: someone else's finished build, so the line says whose cards set the price. */
++      example: {
++        title: (deck: string) => `Example: ${deck}`,
++        line: (commander: string, budget: string) => `Built for ${commander} from one player’s cards, with a ${budget} budget. Yours starts from the cards you own.`,
++        wrote: "The player wrote",
++        back: "Back to your deck",
++      },
+       /** R1b 2026-12-20: the overview before the deck. Where its 99 came from (the ledger's passes, same names), then the plan. */
+       built: {
+         label: "How it was built",
+@@ -313,6 +322,9 @@ export const guidedBuildCopy = {
+         },
+         money: (spent: string, cap: string) => `${spent} to buy, no card over ${cap}`,
+         moneyBudget: (spent: string, budget: string) => `${spent} of your ${budget} budget`,
++        /** On an example build, whose reader isn't its player. */
++        moneyBudgetExample: (spent: string, budget: string) => `${spent} of a ${budget} budget`,
++        moneyLineExample: (spares: number) => (spares === 1 ? "1 card comes from the player’s spare copies first, at no cost." : `${spares} cards come from the player’s spare copies first, at no cost.`),
+         moneyOwned: "Only cards you own",
+         moneyLine: (spares: number) => (spares === 1 ? "1 card comes from your spare copies first, at no cost." : `${spares} cards come from your spare copies first, at no cost.`),
+         winCons: "Its win conditions stay in",
+@@ -352,6 +364,7 @@ export const guidedBuildCopy = {
+         others: (n: number) => `${n} other lands`,
+       },
+       plays: (deckName: string) => `How ${deckName} plays`,
++      playsLineExample: "The game plan this build aimed at.",
+       playsLine: "The game plan this build aimed at. Analyze the deck for the full Overview.",
+       /** Held copies L3 (H6): the run's buys that another deck holds, named. */
+       heldIn: (cardCount: number, deck: string) => (cardCount === 1
+diff --git a/src/lib/copy/landing.ts b/src/lib/copy/landing.ts
+index dbda3287..2692b261 100644
+--- a/src/lib/copy/landing.ts
++++ b/src/lib/copy/landing.ts
+@@ -91,6 +91,23 @@ export const landingCopy = {
+       { icon: "cart", title: "Buy only what’s missing", line: "One shopping list across your decks, surfacing cheaper stand-ins and friends’ spares.", points: ["Choose your preferred card vendor", "Trade with friends before you buy"] },
+     ],
+   },
++  /** The Guided build, after How it works: drawn while the build is on app-wide and the demo holds its run, whose deck the picture shows. */
++  guided: {
++    eyebrow: "Guided build",
++    title: "You set the plan. We draft all 99.",
++    lead: "Pick a commander and say where the deck should go. You get a finished list, built from your cards first, and the reasons behind it.",
++    steps: [
++      { icon: "guided", title: "Choose where it goes", line: "Up to three themes, a bracket, and whether it can buy cards. Add anything else in your own words." },
++      { icon: "decks", title: "Get the whole deck", line: "Every slot is filled and checked against your picks, lands included. It usually takes about a minute." },
++      { icon: "overview", title: "See why it works", line: "How it plays, how it wins and what each key card is there to do." },
++    ],
++    cost: (creditCount: number) => `${creditCount} credits a build`,
++    /** Only while welcome credits are on and cover a build. */
++    welcome: (creditCount: number) => `You get ${creditCount} when you join.`,
++    /** The picture's accessible name. */
++    frameLabel: (deck: string) => `An example of a finished Guided build, ${deck}`,
++    open: "See the whole build in the demo ›",
++  },
+   /** Bring your collection (public landing PR 7a). The export guides are `collection-sources.ts`, shared with the first run. */
+   bring: {
+     eyebrow: "Bring your collection",
+@@ -198,8 +215,17 @@ export const landingCopy = {
+       { id: "get-to-99", title: () => "Get it to 99", tags: [], line: (playerName: string) => `Three tools, one tab each. Proposed cuts names the cuts for a deck over 99. Top off fills a deck under 99 from ${playerName}\u2019s cards. Mana Balance checks the lands.`, press: null },
+       { id: "buy", title: () => "Buy only what\u2019s missing", tags: [], line: (playerName: string) => `Two tabs. The shopping list, cheaper stand-ins first. And Which deck needs it most?, which reads one new card against every deck ${playerName} has.`, press: null },
+     ],
+-    /** How many tools the demo steps through, in words, for the lead and the start card: eight, or nine while the Upgrade step is in. */
+-    toolCount: (toolCount: number) => (toolCount === 9 ? "nine" : "eight"),
++    /** How many tools the demo steps through, in words, for the lead and the start card: eight, plus one each while the Guided build and Upgrade steps are in. */
++    toolCount: (toolCount: number) => (toolCount === 10 ? "ten" : toolCount === 9 ? "nine" : "eight"),
++    /** Step 5, the Guided build: its chip is built from `GUIDED_V2_UNITS`. Left out when the fixture has no run or the build is off. */
++    guidedStep: {
++      id: "guided",
++      title: () => "Guided build",
++      line: (commander: string, budget: string | null) => `Another player asked for ${commander} with ${budget ? `a ${budget} budget` : "only their own cards"}, and The 99 drafted all 99, from their cards first. Here is how it plays, how it wins and what the key cards do.`,
++      /** Over the stage in place of `stage`: this build isn't the demo player's. */
++      stage: "Example build",
++      press: "Select a card",
++    },
+     /** Step 7 of 9, Precon Upgrade (addendum A5b). Its chip is built from the claim's units (`credits.one`, `credits.many`), never typed; the step is left out when the fixture has no run or Upgrade is off. */
+     upgradeStep: {
+       id: "upgrade",
+@@ -247,7 +273,7 @@ export const landingCopy = {
+     free: {
+       title: "Free, always",
+       sub: "No credits needed.",
+-      items: ["Your collection", "Commanders, Discover and Help me choose", "Deck building", "Analysis and stats", "The shopping list", "Combos, the game log, friends and pods"],
++      items: ["Your collection", "Commanders, Discover and Help me choose", "Deck building and sample hands", "Analysis and stats", "The shopping list", "Combos, friends and pods", "The life tracker and game log"],
+     },
+     paid: {
+       title: "With credits",
+@@ -291,19 +317,19 @@ export const landingCopy = {
+       example: { ask: null, rows: [["", "Swords to Plowshares → Giada", "White, and the deck has only three answers."]] },
+     },
+   ] as const,
+-  /** The paid row before the Guided build while `PRECON_UPGRADE_ENABLED` is on app-wide (addendum credits, call 6). Its tip opens with the words of the
++  /** The last paid row while `PRECON_UPGRADE_ENABLED` is on app-wide (addendum credits, call 6). Its tip opens with the words of the
+    *  in-app Where credits work row (`writtenForYouCopy`), so the two lists describe it alike. */
+   upgradeTool: {
+     id: "upgrade", short: "Upgrade", name: "Upgrade this precon", icon: "upgrade",
+     tip: "Swaps 12 to 18 of a precon’s cards toward the strategy you pick.",
+     example: { ask: "Prismari Artistry · Spells · bracket 3", rows: [["−", "Thopter Engineer", "off the plan"], ["+", "Veyran, Voice of Duality", "spell triggers twice"], ["+", "Storm-Kiln Artist", "Treasure on every spell"]] },
+   },
+-  /** The last paid row, after Upgrade this precon and on its switch (the Guided build rides `PRECON_UPGRADE_ENABLED`; About refresh
++  /** The first paid row, on Upgrade this precon's switch (the Guided build rides `PRECON_UPGRADE_ENABLED`; About refresh
+    *  R2, G7). Its tip is the in-app Where credits work row's words (`writtenForYouCopy`), as Upgrade's is. */
+   guidedTool: {
+     id: "guided", short: "Guided", name: "Guided build", icon: "guided",
+     tip: "Drafts the whole 99 toward the themes you pick, then checks it against your bracket and budget.",
+-    example: { ask: "Thranduil · Elves · bracket 3", rows: [["+", "Elvish Archdruid", "a green mana per elf"], ["+", "Heritage Druid", "three elves, three mana"], ["−", "Gilded Lotus", "off the plan"]] },
++    example: { ask: "Thranduil · Elves · bracket 3", rows: [["+", "Elvish Archdruid", "a green mana per elf"], ["+", "Heritage Druid", "three elves, three mana"], ["+", "Ezuri, Renegade Leader", "wins with a wide board"]] },
+   },
+   tip: {
+     open: (name: string) => `What is ${name}?`,
+diff --git a/src/lib/copy/moments.ts b/src/lib/copy/moments.ts
+index 3a2ccc39..3b499476 100644
+--- a/src/lib/copy/moments.ts
++++ b/src/lib/copy/moments.ts
+@@ -22,7 +22,7 @@ export const momentsCopy = {
+   }),
+   suggestedChanges: {
+     tool: "Suggested changes",
+-    line: "is in Tuning now the deck is full. It reads your games and notes and offers swaps to choose from.",
++    line: "is in Tuning now the deck is full. It reads your games and their notes, then offers swaps to choose from.",
+   },
+   proposedCuts: (over: number): MomentCopy => ({
+     tool: "Proposed cuts",
+@@ -59,6 +59,11 @@ export const momentsCopy = {
+     tool: "Playing with friends?",
+     line: "Add them here, then seat them when you log a game.",
+   },
++  /** On New deck, for a reader with a deck and no Guided build yet. */
++  guidedBuild: {
++    tool: "Guided build",
++    line: "is in New deck. Pick a commander and your themes, and we draft all 99 from your cards. 3 credits.",
++  },
+   helpMeChoose: {
+     tool: "Not sure where to start?",
+     line: "Help me choose ranks commanders by what you want, owned or not.",
+diff --git a/src/lib/copy/tuning-hub.ts b/src/lib/copy/tuning-hub.ts
+index 6abeaf8d..f808977f 100644
+--- a/src/lib/copy/tuning-hub.ts
++++ b/src/lib/copy/tuning-hub.ts
+@@ -34,7 +34,7 @@ export const tuningHubCopy = {
+     },
+     suggested: {
+       name: "Suggested changes",
+-      purpose: "Up to five swaps, read from your games, your notes and the list.",
++      purpose: "Up to five swaps, read from your games, their notes and the list.",
+       cost: "1 credit per run",
+       /** Engineering (Hugh 2026-10-30): the cost of a v2 run (every reader's since its switch retired, 2026-12-21). A v2 run costs 1
+        *  credit for 1 to 10 changes and 2 for more than 10. Chosen where it draws: the hub's tile, the Tools card. */
+diff --git a/src/lib/demo/projected.ts b/src/lib/demo/projected.ts
+index e6208cca..710bd6cd 100644
+--- a/src/lib/demo/projected.ts
++++ b/src/lib/demo/projected.ts
+@@ -5,6 +5,7 @@ import type { DemoAnalysis, DemoChoose, DemoCollection, DemoCommanders, DemoOver
+ import type { DemoCuts, DemoDeck, DemoFits, DemoMana, DemoPlayedDeck, DemoTopOff } from "./project-decks";
+ import { projectedJson } from "./projected.generated";
+ import type { DemoUpgrade } from "./project-upgrade";
++import type { GuidedState } from "../guided/store";
+ import { decodeDemo } from "./wire";
+ 
+ export type Projected = {
+@@ -32,6 +33,9 @@ export type Projected = {
+   /** The Precon Upgrade step (addendum A5): the precon's stored run on the fixture account. Absent on a format-2 file, or a format-3
+    *  one exported without the paid run: the step is then left out and the demo counts eight. */
+   upgrade?: DemoUpgrade;
++  /** The Guided build step and the landing's picture of it: the player's stored run and the deck it drafted. Absent until an export
++   *  holds one: the step and the section are then left out. */
++  guided?: { deckName: string; run: GuidedState };
+   // Step 5l-c's card details are not here: they are their own chunk (`card-details.ts`), fetched on the first press.
+ };
+ 
+diff --git a/src/components/landing/guided.tsx b/src/components/landing/guided.tsx
+new file mode 100644
+index 00000000..7d39695e
+--- /dev/null
++++ b/src/components/landing/guided.tsx
+@@ -0,0 +1,109 @@
++import type { ReactNode } from "react";
++import { BRACKET_NAMES } from "../../lib/copy/deck-analysis";
++import { dollars } from "../../lib/copy/credits-page";
++import { guidedBuildCopy } from "../../lib/copy/guided-build";
++import { landingCopy } from "../../lib/copy/landing";
++import { GUIDED_V2_UNITS } from "../../lib/guided/constants";
++import { keyCards, winCards, type ReadyCard } from "../../lib/guided/ready-v2";
++import type { GuidedState } from "../../lib/guided/store";
++import type { LandingClaims } from "../../lib/public/landing-claims";
++import { BracketMark } from "../decks/bracket-mark";
++import { FadingImg } from "../ui/hydrated-art";
++import { CostChip } from "./demo/demo-tabs";
++import { Icon } from "./icons";
++import { Lead, rise, Section } from "./section";
++
++const c = landingCopy.guided;
++const ready = guidedBuildCopy.run.result;
++/** The demo's Guided build step, opened from its address (`demo.tsx` reads it on load). */
++const DEMO_STEP = "?demo=step-4#landing-demo";
++/** How many of each the picture draws: enough to show what a reason reads like, never the whole screen. */
++const SHOWN = 2;
++
++const KICK = "font-mono text-[9px] uppercase tracking-[0.08em] text-[color:var(--fg-faint)]";
++
++function Card({ card, role }: { card: ReadyCard; role?: string }) {
++  return (
++    <li className={`grid grid-cols-[auto_minmax(0,1fr)] items-start gap-[12px] rounded-[10px] border border-solid ${role ? "border-[color:var(--border)]" : "border-[color:color-mix(in_oklab,var(--accent)_45%,var(--border))]"} bg-[color:var(--surface-sunken)] p-[10px]`}>
++      {card.imageUri && (
++        <span className="block h-[101px] w-[72px] overflow-hidden rounded-[5px] md:h-[123px] md:w-[88px]">
++          <FadingImg src={card.imageUri} alt="" loading="lazy" className="block h-full w-full object-cover" />
++        </span>
++      )}
++      <span className="flex min-w-0 flex-col gap-[3px]">
++        {role && <span className={KICK}>{(ready.roles.one as Record<string, string>)[role] ?? role}</span>}
++        <b className="text-[13.5px] font-semibold text-[color:var(--fg)]">{card.name}</b>
++        <span className="text-pretty text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{card.reason}</span>
++      </span>
++    </li>
++  );
++}
++
++function Fact({ label, wide, children }: { label: string; wide?: boolean; children: ReactNode }) {
++  return (
++    <span className={`flex min-w-0 flex-col gap-[3px] px-[12px] py-[8px] ${wide ? "col-span-2" : ""}`}>
++      <span className={KICK}>{label}</span>
++      <span className="flex min-w-0 items-center gap-[6px] text-[14px] font-semibold text-[color:var(--fg)]">{children}</span>
++    </span>
++  );
++}
++
++/** The top of a finished build's Ready screen, from the demo's stored run: static markup, as the hero phone is. */
++function Shot({ run, deckName }: { run: GuidedState; deckName: string }) {
++  const roles = run.roles ?? [];
++  const wins = winCards(roles, run.facts?.winCons ?? []);
++  const shown = new Set([...Object.values(run.plan?.cards ?? {}), ...wins].map((x) => x.oracleId));
++  const keys = keyCards(roles, shown).slice(0, SHOWN);
++  const bracket = run.bracketTarget as 2 | 3 | 4;
++  const cents = run.toBuy?.cents ?? run.buyTotalCents ?? 0;
++  const heading = "m-0 font-sans text-[14px] font-semibold text-[color:var(--fg)]";
++  return (
++    <div role="img" aria-label={c.frameLabel(deckName)} className="anim-gentle-in overflow-hidden rounded-[16px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] shadow-[0_18px_50px_rgba(0,0,0,0.35)]" style={rise(2)}>
++      <div aria-hidden className="flex flex-col gap-[14px] p-[16px] md:p-[22px]">
++        <p className="m-0 font-display text-[20px] text-[color:var(--fg)] md:text-[24px]">{ready.title(deckName)}</p>
++        <div className="grid grid-cols-2 gap-[2px] rounded-[10px] bg-[color:var(--surface-sunken)] p-[3px] md:grid-cols-4">
++          <Fact label={ready.themesFact} wide><span className="truncate">{(run.themes ?? []).map((t) => t.label).join(" · ")}</span></Fact>
++          <Fact label={ready.facts.bracket}><BracketMark bracket={bracket} px={22} />{BRACKET_NAMES[bracket]}</Fact>
++          <Fact label={ready.facts.toBuy}><span className="font-mono text-[12px] font-normal text-[color:var(--fg-body)]">{cents > 0 ? dollars(cents) : ready.none}</span></Fact>
++        </div>
++        <p className={heading}>{ready.roles.names.wincon}</p>
++        <ul className="m-0 -mt-[6px] grid list-none gap-[8px] p-0 xl:grid-cols-2">{wins.slice(0, SHOWN).map((x) => <Card key={x.oracleId} card={x} />)}</ul>
++        <p className={heading}>{ready.roles.key}</p>
++        <ul className="m-0 -mt-[6px] grid list-none gap-[8px] p-0 xl:grid-cols-2">{keys.map(({ card, role }) => <Card key={card.oracleId} card={card} role={role} />)}</ul>
++      </div>
++    </div>
++  );
++}
++
++/** Guided build, after How it works: what the reader chooses, what they get, and the top of a finished build beside it. */
++export function Guided({ run, deckName, welcome }: { run: GuidedState; deckName: string; welcome: LandingClaims["welcome"] }) {
++  return (
++    <Section id="landing-guided" eyebrow={c.eyebrow} title={c.title} testId="landing-guided" lead={<Lead>{c.lead}</Lead>}>
++      <div className="mt-[24px] grid gap-[24px] lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:items-start lg:gap-[48px] xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
++        <div className="flex flex-col gap-[20px]">
++          <ol className="m-0 flex list-none flex-col gap-[18px] p-0">
++            {c.steps.map((s, i) => (
++              <li key={s.title} className="anim-gentle-in grid grid-cols-[44px_1fr] gap-x-[14px]" style={rise(i)}>
++                <span className="flex h-[44px] w-[44px] items-center justify-center rounded-[12px] border border-solid border-[color:color-mix(in_oklab,var(--accent)_50%,var(--border-strong))] bg-[color:color-mix(in_oklab,var(--accent)_8%,transparent)] text-[color:var(--accent-text)]">
++                  <Icon name={s.icon} />
++                </span>
++                <span className="flex flex-col gap-[3px]">
++                  <h3 className="m-0 font-sans text-[16px] font-semibold text-[color:var(--fg)]">{s.title}</h3>
++                  <p className="m-0 text-pretty text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">{s.line}</p>
++                </span>
++              </li>
++            ))}
++          </ol>
++          <p className="m-0 flex flex-wrap items-center gap-x-[10px] gap-y-[6px] text-[13.5px] text-[color:var(--fg-body)]">
++            <CostChip cost={{ kind: "credit", label: c.cost(GUIDED_V2_UNITS) }} />
++            {welcome && welcome.units >= GUIDED_V2_UNITS && <span>{c.welcome(welcome.units)}</span>}
++          </p>
++        </div>
++        <div className="flex min-w-0 flex-col gap-[12px]">
++          <Shot run={run} deckName={deckName} />
++          <a href={DEMO_STEP} className="inline-flex min-h-[44px] items-center self-start text-[14px] text-[color:var(--fg)] underline decoration-[color:var(--fg-faint)] underline-offset-[3px]">{c.open}</a>
++        </div>
++      </div>
++    </Section>
++  );
++}
+diff --git a/src/components/landing/demo/demo-step-guided.tsx b/src/components/landing/demo/demo-step-guided.tsx
+new file mode 100644
+index 00000000..1999afd0
+--- /dev/null
++++ b/src/components/landing/demo/demo-step-guided.tsx
+@@ -0,0 +1,18 @@
++"use client";
++// Step 5, the Guided build: the stored run on the fixture account, drawn by the shipped Ready screen (`ResultView`), under the name it
++// is titled with there. Read-only: the screen's one press, Open, has no deck to open here and is not drawn.
++
++import { guidedBuildCopy } from "../../../lib/copy/guided-build";
++import type { Projected } from "../../../lib/demo/projected";
++import { ResultView } from "../../decks/guided/guided-run-view";
++
++export function StepGuided({ data }: { data: Projected }) {
++  const guided = data.guided;
++  if (!guided) return null;
++  return (
++    <div data-testid="demo-guided" className="mx-auto flex w-full max-w-[720px] flex-col gap-[14px]">
++      <h4 className="m-0 font-display text-[24px] font-normal text-[color:var(--fg)] md:text-[28px]">{guidedBuildCopy.run.result.title(guided.deckName)}</h4>
++      <ResultView run={guided.run} deckName={guided.deckName} example />
++    </div>
++  );
++}
