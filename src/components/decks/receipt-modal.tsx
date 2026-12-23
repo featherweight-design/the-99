@@ -9,6 +9,7 @@ import { deckAnalysisCopy } from "../../lib/copy/deck-analysis";
 import { useDialogA11y } from "../../lib/a11y/dialog";
 import { inertExemptProps, useInertWhileOpen } from "../../lib/a11y/inert-page";
 import type { CardRef, ComboLive } from "../../lib/profile/types";
+import { RulesLine } from "../cards/oracle-text";
 import { CardDetailTrigger, useCardDetailActionsIfAny, useCardDetailSelectIfAny, type SheetFooter, type Sibling } from "../cards/card-detail-context";
 import { CostPips } from "../ui/cost-pips";
 import { useMinWidth } from "../ui/use-min-width";
@@ -984,7 +985,7 @@ function LiveLine({ live, art }: { live: ComboLive; art: FindingArt }) {
   );
 }
 
-/** A run of mana symbols in prose: `{X}`, `{2}{U}`, hybrids. Other braces (`{T}`) stay text. */
+/** A run of mana symbols in prose: `{X}`, `{2}{U}`, hybrids. `RulesLine` draws the other printed ones (`{T}`). */
 const MANA_RUN = /((?:\{(?:\d+|[XYZWUBRGCS]|[WUBRG2](?:\/[WUBRGP])+)\})+)/;
 
 /**
@@ -1001,7 +1002,7 @@ export function ManaText({ text }: { text: string }) {
             <CostPips cost={part} size={13} spoken className="inline-flex gap-[2px]" />
           </span>
         ) : (
-          part
+          <RulesLine key={i} text={part} />
         ),
       )}
     </>

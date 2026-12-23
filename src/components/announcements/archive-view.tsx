@@ -210,7 +210,7 @@ export function ArchiveView({ kind: servedKind, anchor: servedAnchor, page, coun
   const jumpMonth = anchor ?? newest;
 
   return (
-    <div className="mx-auto box-border flex w-full max-w-[860px] flex-col gap-[12px] px-[16px] pb-[40px] pt-[16px] md:px-0 md:pb-[50px] md:pt-[36px]">
+    <div className="mx-auto box-border flex w-full max-w-[860px] flex-col gap-[12px] px-[16px] pb-[40px] pt-[16px] md:max-w-[908px] md:px-[24px] md:pb-[50px] md:pt-[36px]">
       <Link href="/" className="flex min-h-[32px] items-center self-start font-mono text-[11.5px] text-[color:var(--fg-muted)]">‹ {c.back}<PendingReporter href="/" /></Link>
       <div>
         <h1 className={FLOW_TITLE}>{c.title}</h1>
