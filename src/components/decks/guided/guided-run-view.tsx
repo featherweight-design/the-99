@@ -41,11 +41,11 @@ import { directionShown } from "../../../lib/guided/sheet";
 const wordsOf = (run: GuidedState) => (run.direction ? directionShown(run.direction) || null : null);
 
 /** D8: Help me choose's *You wrote*: the mono label, then the words quoted whole (clamped where room is short). */
-function YouWrote({ text, clamp, className = "" }: { text: string; clamp?: 1 | 2 | 3; className?: string }) {
+function YouWrote({ text, clamp, className = "", label = copy.wrote }: { text: string; label?: string; clamp?: 1 | 2 | 3; className?: string }) {
   const lc = clamp === 1 ? "line-clamp-1" : clamp === 2 ? "line-clamp-2" : clamp === 3 ? "line-clamp-3" : "";
   return (
     <div data-testid="guided-you-wrote" className={`flex min-w-0 flex-col gap-[3px] ${className}`}>
-      <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-[color:var(--fg-faint)]">{copy.wrote}</span>
+      <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-[color:var(--fg-faint)]">{label}</span>
       <p className={`m-0 ${lc} text-[13.5px] leading-[1.5] text-[color:var(--fg)] [overflow-wrap:anywhere] [text-wrap:pretty]`}>{`\u201c${text}\u201d`}</p>
     </div>
   );
@@ -301,7 +301,7 @@ function Built({ parts, strategy }: { parts: BuiltPart[]; strategy: string }) {
 }
 
 /** How the deck plays (Hugh 2026-12-20: the deck's name, not the strategy's): the Overview's own Game plan (three stages, each led by its card), drawn from the run's plan. */
-function Plays({ plan, deckName, strategyKey }: { plan: RunPlan; deckName: string; strategyKey: string }) {
+function Plays({ plan, deckName, strategyKey, example }: { plan: RunPlan; deckName: string; strategyKey: string; example: boolean }) {
   const art: FindingArt = new Map(Object.values(plan.cards).map((c) => [c.oracleId, { name: c.name, imageUri: c.imageUri }]));
   const content = { primer: { strategy: plan.stages }, cards: plan.cards, alternate: null, backup: null } as unknown as CheckedSynopsis;
   const text = (t: string) => t.replace(/\[\[([^\[\]]+)\]\]/g, "$1");
@@ -311,7 +311,7 @@ function Plays({ plan, deckName, strategyKey }: { plan: RunPlan; deckName: strin
         <span className="flex h-[32px] w-[32px] flex-none items-center justify-center rounded-full bg-[color:var(--elevated)] text-[color:var(--accent-text)]"><StrategyIcon strategy={strategyKey as StrategyKey} size={18} /></span>
         <span className="flex min-w-0 flex-col gap-[2px]">
           <h3 className="m-0 font-sans text-[15px] font-semibold text-[color:var(--fg)]">{copy.result.plays(deckName)}</h3>
-          <span className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{copy.result.playsLine}</span>
+          <span className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{example ? copy.result.playsLineExample : copy.result.playsLine}</span>
         </span>
       </div>
       <GamePlan content={content} art={art} text={text} basedOn={() => null} alternateBasedOn={null} />
@@ -319,7 +319,7 @@ function Plays({ plan, deckName, strategyKey }: { plan: RunPlan; deckName: strin
   );
 }
 
-function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
+function ResultView({ run, deckName, example = false }: { run: GuidedState; deckName: string; example?: boolean }) {
   const p = runPicks(run);
   const short = run.state === "short";
   const words = wordsOf(run);
@@ -337,7 +337,7 @@ function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
   const buy = buyCents > 0 ? dollars(buyCents) : null;
   const w = copy.result.weighed;
   const money = run.poolMode === "owned" ? w.moneyOwned
-    : run.poolMode === "budget" && run.budgetCents ? w.moneyBudget(dollars(buyCents), dollars(run.budgetCents))
+    : run.poolMode === "budget" && run.budgetCents ? (example ? w.moneyBudgetExample : w.moneyBudget)(dollars(buyCents), dollars(run.budgetCents))
     : w.money(dollars(buyCents), dollars(CARD_CAP_CENTS));
   // The bracket is a target (Hugh, 2026-12-22): a miss says so only when a limit the player set caused it.
   const reach = v2?.facts?.reach;
@@ -357,23 +357,23 @@ function ResultView({ run, deckName }: { run: GuidedState; deckName: string }) {
         <Fact label={copy.result.facts.bracket}><span className="self-center"><BracketMark bracket={plays} px={22} /></span>{BRACKET_NAMES[plays]}</Fact>
         {!v2 && <Fact label={copy.result.facts.sharpened}>{run.pairs.length} <span className={SUB}>{copy.result.cards}</span></Fact>}
         <Fact label={copy.result.facts.toBuy}>{buy ? <span className={SUB + " text-[14px] font-semibold text-[color:var(--fg)]"}>{buy}</span> : copy.result.none}</Fact>
-        {words && <YouWrote text={words} clamp={3} className="col-span-2 border-0 border-t border-solid border-[color:var(--border)] px-[12px] py-[8px] md:col-span-4" />}
+        {words && <YouWrote label={example ? copy.result.example.wrote : undefined} text={words} clamp={3} className="col-span-2 border-0 border-t border-solid border-[color:var(--border)] px-[12px] py-[8px] md:col-span-4" />}
       </div>
       {missedWhy && <MissedBracket picked={p.bracket} plays={plays} why={missedWhy} />}
       {/* Held copies L3 (H6): the run's buys that another deck holds, named. Under the facts, above the short line. */}
       {held && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{held}</p>}
       {short && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{run.kind === "draft" ? copy.result.shortV2 : copy.result.short(run.pairs.length, p.bracket)}</p>}
       {!v2 && built && <Built parts={built} strategy={run.strategyLabel} />}
-      {plan && <Plays plan={plan} deckName={deckName} strategyKey={playsKey} />}
+      {plan && <Plays plan={plan} deckName={deckName} strategyKey={playsKey} example={example} />}
       <WinConditions cards={wins} />
-      {v2?.facts && <Weighed facts={v2.facts} commanderName={run.commanderName ?? null} bracket={p.bracket} money={money} winsShown={wins.length > 0} />}
+      {v2?.facts && <Weighed facts={v2.facts} commanderName={run.commanderName ?? null} bracket={p.bracket} money={money} moneyLine={example ? w.moneyLineExample : undefined} winsShown={wins.length > 0} />}
       {v2?.roles && <KeyCards roles={v2.roles} shown={new Set([...Object.values(plan?.cards ?? {}), ...wins].map((c) => c.oracleId))} />}
       {v2?.roles && <Roles roles={v2.roles} lands={v2.facts?.lands.count ?? 0} basics={v2.facts?.lands.basics ?? 0} />}
     </div>
   );
 }
 
-export function GuidedRunDialog({ deckId, deckName, g, onClose, revisit = false }: {
+export function GuidedRunDialog({ deckId, deckName, g, onClose, revisit = false, example = false }: {
   deckId: string;
   deckName: string;
   /** The run as the caller reads it (`useGuidedRun`): the page's line and this window share one read. */
@@ -381,6 +381,8 @@ export function GuidedRunDialog({ deckId, deckName, g, onClose, revisit = false 
   onClose: () => void;
   /** Opened again from the deck's Guided build mark (M2): titled as a look back, dated, and its press closes onto the deck. */
   revisit?: boolean;
+  /** New deck's example build: titled as one, with whose cards it was priced from, and its press closes onto New deck. */
+  example?: boolean;
 }) {
   const dialog = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -392,9 +394,9 @@ export function GuidedRunDialog({ deckId, deckName, g, onClose, revisit = false 
   return (
     <div ref={inertRef} className={`fixed inset-0 ${VV_FRAME} z-50 flex flex-col justify-end md:justify-center md:px-[16px]`} style={visible}>
       <div aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-[rgba(16,13,10,0.74)]" />
-      <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} style={drag.style} className={`relative z-10 mx-auto flex h-[calc(100dvh-24px)] w-full flex-col gap-[14px] overflow-hidden rounded-[16px_16px_0_0] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] p-[10px_18px_18px] ${HELD_WIDE} md:max-w-[720px] md:rounded-[14px] md:p-[24px_24px_20px]`}>
+      <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} data-guided-example={example || undefined} tabIndex={-1} style={drag.style} className={`relative z-10 mx-auto flex h-[calc(100dvh-24px)] w-full flex-col gap-[14px] overflow-hidden rounded-[16px_16px_0_0] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] p-[10px_18px_18px] ${HELD_WIDE} md:max-w-[720px] md:rounded-[14px] md:p-[24px_24px_20px]`}>
         <SheetGrabber handlers={drag.handle} className={GRAB_AREA} />
-        <RunFrame deckId={deckId} deckName={deckName} g={g} titleId={titleId} revisit={revisit} onOpenDeck={revisit ? onClose : undefined}
+        <RunFrame deckId={deckId} deckName={deckName} g={g} titleId={titleId} revisit={revisit} example={example} onOpenDeck={revisit || example ? onClose : undefined}
           close={<button ref={closeRef} type="button" onClick={onClose} aria-label={copy.close} className="-mr-[10px] -mt-[10px] flex h-[44px] w-[44px] flex-none cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[15px] text-[color:var(--fg-muted)]">{"✕"}</button>} />
       </div>
     </div>
@@ -428,8 +430,8 @@ function retryLine(run: GuidedState): string {
 /** M3's date: "Dec 21", in the reader's own zone (the window draws on the client only, after a press). */
 const BUILT_ON = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
 
-function RunFrame({ deckId, deckName, g, titleId, close = null, onOpenDeck, opening = false, page = false, revisit = false }: {
-  deckId: string; deckName: string; g: GuidedRun; titleId: string; close?: ReactNode; onOpenDeck?: () => void; opening?: boolean; page?: boolean; revisit?: boolean;
+function RunFrame({ deckId, deckName, g, titleId, close = null, onOpenDeck, opening = false, page = false, revisit = false, example = false }: {
+  deckId: string; deckName: string; g: GuidedRun; titleId: string; close?: ReactNode; onOpenDeck?: () => void; opening?: boolean; page?: boolean; revisit?: boolean; example?: boolean;
 }) {
   const { run } = g;
   // The window's stage: a run out is a wait; a run that finished (kept its charge or short) is the result. No Overview is written for it
@@ -448,17 +450,18 @@ function RunFrame({ deckId, deckName, g, titleId, close = null, onOpenDeck, open
   return (
     <>
         <div className="flex flex-none items-start justify-between gap-[12px]">
-          <Title id={titleId} className={`m-0 min-w-0 flex-1 font-display font-normal text-[color:var(--fg)] ${page ? "text-[24px] md:text-[28px]" : "text-[20px]"}`}>{stage !== "result" ? copy.title(deckName) : revisit ? copy.result.revisit.title(deckName) : copy.result.title(deckName)}</Title>
+          <Title id={titleId} className={`m-0 min-w-0 flex-1 font-display font-normal text-[color:var(--fg)] ${page ? "text-[24px] md:text-[28px]" : "text-[20px]"}`}>{stage !== "result" ? copy.title(deckName) : example ? copy.result.example.title(deckName) : revisit ? copy.result.revisit.title(deckName) : copy.result.title(deckName)}</Title>
           {close}
         </div>
         {/* M3: the overview is the build as it landed; the deck may have moved on since. */}
         {revisit && stage === "result" && <p className="mb-0 -mt-[8px] flex-none font-mono text-[11px] leading-[1.5] text-[color:var(--fg-muted)]">{copy.result.revisit.since(BUILT_ON.format(run.createdAt))}</p>}
+        {example && <p className="mb-0 -mt-[8px] flex-none text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{copy.result.example.line(dollars(run.budgetCents ?? 0))}</p>}
         {stage !== "result" && <RunTracker run={run} />}
         <div className={page ? "flex flex-col" : "relative flex min-h-0 flex-1 flex-col"}>
           <div ref={body} className={page ? "flex flex-col gap-[16px]" : "-m-[6px] flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto overflow-x-hidden p-[6px]"}>
             {stage === "wait" && (run.kind === "draft" ? <StagedWait run={run} deckName={deckName} lost={g.lost} /> : <WaitView run={run} />)}
             {stage === "failed" && <FailedView run={run} deckName={deckName} />}
-            {stage === "result" && <ResultView run={run} deckName={deckName} />}
+            {stage === "result" && <ResultView run={run} deckName={deckName} example={example} />}
           </div>
         </div>
         {heldLine && (
@@ -489,7 +492,7 @@ function RunFrame({ deckId, deckName, g, titleId, close = null, onOpenDeck, open
         {stage === "result" && (
           <div className={FOOT}>
             <div className="flex md:order-2 md:ml-auto">
-              {openDeck(revisit ? copy.result.revisit.back : copy.result.open(deckName), `${revisit ? GHOST_PRESS : ACCENT_PRESS} flex-1 md:flex-none`)}
+              {openDeck(example ? copy.result.example.back : revisit ? copy.result.revisit.back : copy.result.open(deckName), `${revisit || example ? GHOST_PRESS : ACCENT_PRESS} flex-1 md:flex-none`)}
             </div>
             {/* The first view only: from then on the deck's menu row is the way back. */}
             {page && run.kind === "draft" && <p className={FOOT_LINE}>{copy.result.again(guidedBuildCopy.menu.row)}</p>}

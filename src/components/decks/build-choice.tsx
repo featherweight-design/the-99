@@ -2,7 +2,7 @@
 
 // The new-deck screen's one choice of how the deck is built (guided build, call 1): radio rows in the Upgrade flow's option
 // shape, each led by a line icon: the free build, the guided build and just the commander.
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { PendingReporter } from "../shell/pending-reporter";
 import { guidedBuildCopy } from "../../lib/copy/guided-build";
@@ -15,6 +15,7 @@ import type { SelectedPick } from "../../lib/decks/selected-picks";
 import { AvailabilityMarker } from "../ui/availability-marker";
 import { drawsMarker } from "../../lib/cards/availability";
 import { BusyEdge, BUSY_HOST } from "../ui/pending-mark";
+import { ExampleBuildDialog } from "./guided/example-build";
 
 const copy = guidedBuildCopy.choice;
 
@@ -59,6 +60,7 @@ export function BuildChoice({ value, onChange, commander, partner, picks, comman
   // Per instance, so the list keeps unique ids and a radio name of its own wherever it mounts (the commander page,
   // New deck's Selected box, New deck's phone sheet).
   const uid = useId();
+  const [example, setExample] = useState(false);
   const reading = guided !== null && guided.state === "reading";
   const guidedOff = guided !== null && guided.state !== "ready" && !reading;
   const guidedReason = guided === null ? null
@@ -110,7 +112,7 @@ export function BuildChoice({ value, onChange, commander, partner, picks, comman
           return (
             <label
               key={r.kind}
-              className={`${BUSY_HOST} flex w-full ${r.off ? "cursor-not-allowed" : r.busy ? "cursor-progress" : "cursor-pointer"} gap-[12px] rounded-[10px] border border-solid p-[12px] text-left has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[color:var(--accent)] ${
+              className={`${BUSY_HOST} flex w-full ${r.off ? "cursor-not-allowed" : r.busy ? "cursor-progress" : "cursor-pointer"} gap-[12px] rounded-[10px] border border-solid p-[12px] text-left has-[input:focus-visible]:outline has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-[color:var(--accent)] ${
                 on ? "border-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,var(--surface))]" : "border-[color:var(--border)] bg-[color:var(--surface)]"
               }`}
             >
@@ -141,6 +143,14 @@ export function BuildChoice({ value, onChange, commander, partner, picks, comman
                     <WelcomeMark /><span>{g.welcome} <span className="whitespace-nowrap">{g.welcomeLeft(r.welcome)}</span></span>
                   </span>
                 )}
+                {r.kind === "guided" && guided?.v2 && (
+                  // Its own press inside the row (a button in a label never presses the label's input): it never picks the row, and it
+                  // works while the row is off. The example is a drafted build, so a v1 row has none.
+                  <button type="button" disabled={disabled} onClick={() => setExample(true)}
+                    className="relative mt-[2px] cursor-pointer self-start rounded-[3px] border-0 bg-transparent p-0 font-sans text-[12.5px] font-semibold leading-[1.5] text-[color:var(--fg)] underline decoration-[color-mix(in_srgb,var(--accent)_55%,transparent)] underline-offset-[3px] hover:decoration-[color:var(--fg)] after:absolute after:-inset-x-[8px] after:-inset-y-[12px] after:content-['']">
+                    {g.example}
+                  </button>
+                )}
                 {r.reason && (
                   <span id={reasonId} className="whitespace-pre-line font-mono text-[11px] leading-[1.5]" style={{ color: "var(--warning)" }}><CreditsText text={r.reason} /></span>
                 )}
@@ -153,6 +163,7 @@ export function BuildChoice({ value, onChange, commander, partner, picks, comman
           );
         })}
       </div>
+      {example && <ExampleBuildDialog onClose={() => setExample(false)} />}
     </div>
   );
 }

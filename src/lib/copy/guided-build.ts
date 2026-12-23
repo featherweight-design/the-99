@@ -42,18 +42,20 @@ export const guidedBuildCopy = {
         cost: "3 credits",
         line: "You pick the themes, a bracket and which cards it can use. We draft the whole 99 toward them and check it against your picks.",
         back: "All 3 credits come back if it doesn’t come through.",
-        shortMore: (have: number) => `A guided build uses 3 credits, and you have ${have}.`,
-        shortOff: (have: number) => `A guided build uses 3 credits, and you have ${have}. Free credits alone can’t run one.`,
+        shortMore: (have: number) => `You have ${have} of 3 credits.`,
+        shortOff: (have: number) => `You have ${have} of 3 credits. Free credits alone can’t run one.`,
       },
       /** Guided v2 (addendum-guided-wait N1): while the welcome lot can pay for a build. Not a pre-pick: the row only says so. */
       welcome: "Welcome credits cover it",
       /** Kept whole on one line (never "15" / "left" apart). */
       welcomeLeft: (left: number) => `· ${left} left`,
+      /** The row's own link: a finished build to look at before spending. Drawn whether or not the row can be picked. */
+      example: "See an example",
       /** No strategy has enough cards behind it for this commander: the row is drawn, off, with its reason. */
       none: "Your cards don’t back a strategy for this commander yet.",
       /** Under the row when only more credits can fund it, in --warning. */
-      shortMore: (have: number) => `A guided build uses 2 credits, and you have ${have}.`,
-      shortOff: (have: number) => `A guided build uses 2 credits, and you have ${have}. Free credits alone can’t run one.`,
+      shortMore: (have: number) => `You have ${have} of 2 credits.`,
+      shortOff: (have: number) => `You have ${have} of 2 credits. Free credits alone can’t run one.`,
     },
     empty: {
       name: "Just the commander",
@@ -254,6 +256,13 @@ export const guidedBuildCopy = {
         since: (date: string) => `Built ${date}. Changes you've made since aren't shown here.`,
         back: "Back to the deck",
       },
+      /** The example opened from New deck's Guided build row: someone else's finished build, so the line says whose cards set the price. */
+      example: {
+        title: (deck: string) => `Example: ${deck}`,
+        line: (budget: string) => `Built from one player’s cards, with a ${budget} budget. Yours starts from the cards you own.`,
+        wrote: "The player wrote",
+        back: "Back to your deck",
+      },
       /** R1b 2026-12-20: the overview before the deck. Where its 99 came from (the ledger's passes, same names), then the plan. */
       built: {
         label: "How it was built",
@@ -313,8 +322,11 @@ export const guidedBuildCopy = {
         },
         money: (spent: string, cap: string) => `${spent} to buy, no card over ${cap}`,
         moneyBudget: (spent: string, budget: string) => `${spent} of your ${budget} budget`,
+        /** On an example, another player's build. */
+        moneyBudgetExample: (spent: string, budget: string) => `${spent} of a ${budget} budget`,
         moneyOwned: "Only cards you own",
         moneyLine: (spares: number) => (spares === 1 ? "1 card comes from your spare copies first, at no cost." : `${spares} cards come from your spare copies first, at no cost.`),
+        moneyLineExample: (spares: number) => (spares === 1 ? "1 card comes from the player’s spare copies first, at no cost." : `${spares} cards come from the player’s spare copies first, at no cost.`),
         winCons: "Its win conditions stay in",
         winConsLine: (names: readonly string[]) => names.slice(0, 3).join(" · ") + (names.length > 3 ? ` · ${names.length - 3} more` : ""),
         words: "Your words held",
@@ -353,6 +365,8 @@ export const guidedBuildCopy = {
       },
       plays: (deckName: string) => `How ${deckName} plays`,
       playsLine: "The game plan this build aimed at. Analyze the deck for the full Overview.",
+      /** On the example, which has no deck page to analyze. */
+      playsLineExample: "The game plan this build aimed at.",
       /** Held copies L3 (H6): the run's buys that another deck holds, named. */
       heldIn: (cardCount: number, deck: string) => (cardCount === 1
         ? `1 card to buy is in ${deck}. Pull it from the deck instead.`

@@ -1,8 +1,8 @@
 // gen:email-images: writes the static PNGs the app's emails point at, into `public/email/`. No database and no `.env`. The mark
-// and the plain hand are pure file work; the launch email's five images read the network ONCE, here (Scryfall's API for the
+// and the plain hand are pure file work; the launch email's images read the network ONCE, here (Scryfall's API for the
 // fan's cards, the public production landing for the three captures), so the email itself never calls Scryfall. Run it after
 // the icon, the landing or the fan changes, and commit the PNGs; nothing regenerates them at build time. `--launch-only` writes
-// just the five launch images. `design/` is reference only (`art/` holds the drawn versions to compare against); nothing here
+// just the launch images. `design/` is reference only (`art/` holds the drawn versions to compare against); nothing here
 // reads or copies from it.
 //
 //   mark-112@2x.png: the 99 tile (`public/icons/icon-512.png`) at 224 px, its three diamonds recoloured from the icon's copper to
@@ -13,11 +13,14 @@
 //   launch-fan@2x.png: the launch email's hero (1040x560, transparent, shown 520x280): Giada, Jace, Y'shtola and Tam as full
 //   cards (Scryfall `normal` images, fetched once per run) fanned at 12 and 24 degrees either side of The 99's card back reading
 //   NOW OPEN, in the accent glow. Drawn by Playwright from HTML built here, set in the app's own Cinzel and IBM Plex Mono files.
-//   feature-commanders@2x.png, feature-tune@2x.png, feature-written@2x.png, feature-credits@2x.png: the launch email's four
-//   feature pictures (480 wide, shown 320), shot at 2x from the public landing (https://the-99.dev/, read only, phone width) and
+//   feature-commanders@2x.png, feature-tune@2x.png, feature-written@2x.png, feature-credits@2x.png: four of the launch
+//   email's five feature pictures (480 wide, shown 320), shot at 2x from the public landing (https://the-99.dev/, read only, phone width) and
 //   cropped so none repeats the words beside it: the hero phone's two commander tiles (art, rank, fit), Suggested changes'
 //   example and Tam's read without its link. The fourth, the value card with only the 15 and +1 rows, is DRAWN here in the
 //   landing's style (`creditsHtml`), since its "+1 free credit every day" row is not on the shipped card.
+//   feature-guided@2x.png is the fifth and is NOT written here: it is two win conditions of the example build (`src/lib/guided/
+//   example-build.json`), shot from the result screen's own rows (New deck, See an example) and scaled to 480 wide. That screen
+//   is signed in, so this script cannot reach it. If those rows change, shoot it again by hand and commit it.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -72,7 +75,7 @@ async function markAndHand() {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
-// The launch email's five images.
+// The launch email's images (feature-guided aside, see the header).
 
 const UA = { "User-Agent": "the99-gen-email-images/1.0", Accept: "application/json" };
 const LANDING = "https://the-99.dev/";

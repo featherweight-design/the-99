@@ -110,6 +110,12 @@ export const launchEmailCopy = {
       alt: "Jace and Y’shtola, ranked with fit scores of 84 and 79 out of 100",
     },
     {
+      image: "feature-guided",
+      title: "Have the whole 99 drafted",
+      body: "Pick your themes, a bracket and a budget. A Guided build drafts the deck, starting from your cards, and tells you what the key cards do. It uses 3 credits.",
+      alt: "Two win conditions from a finished build, Tyvar, the Pummeler and Lathril, Blade of the Elves, each with how it wins",
+    },
+    {
       image: "feature-tune",
       title: "Change a deck by describing it",
       body: "Say what you want from a deck, and it suggests cards to add and cut, yours first, with a reason for each.",

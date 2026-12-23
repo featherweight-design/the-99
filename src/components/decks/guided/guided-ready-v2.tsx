@@ -99,7 +99,7 @@ function bracketRow(facts: GuidedFacts, picked: 2 | 3 | 4) {
 }
 
 /** R2: up to seven rows, each a fact code checked on the draft. The bracket row leads with the bracket's mark, the rest with a check. */
-export function Weighed({ facts, commanderName, bracket, money, winsShown = false }: {
+export function Weighed({ facts, commanderName, bracket, money, moneyLine, winsShown = false }: {
   facts: GuidedFacts;
   /** Win conditions has its own section on the page, so the row that names them is left out. */
   winsShown?: boolean;
@@ -108,13 +108,15 @@ export function Weighed({ facts, commanderName, bracket, money, winsShown = fals
   bracket: 2 | 3 | 4;
   /** The money row's head, as the pool mode words it. */
   money: string;
+  /** New deck's example: the spare copies are another player's. */
+  moneyLine?: (spares: number) => string;
 }) {
   const w = copy.weighed;
   const rows: { head: string; line: ReactNode; mark?: ReactNode }[] = [
     ...(facts.notes.length > 0 && commanderName ? [{ head: w.read(commanderName), line: <ReadNotes notes={facts.notes} short={facts.notesShort} /> }] : []),
     { head: w.lands(facts.lands.count), line: landsLine(facts.lands.avg, facts.lands.reveals) },
     bracketRow(facts, bracket),
-    { head: money, line: w.moneyLine(facts.spares) },
+    { head: money, line: (moneyLine ?? w.moneyLine)(facts.spares) },
     ...(facts.winCons.length > 0 && !winsShown ? [{ head: w.winCons, line: w.winConsLine(facts.winCons) }] : []),
     ...(facts.wordsHeld.length > 0 ? [{ head: w.words, line: w.wordsLine(facts.wordsHeld) }] : []),
     ...(facts.criticSwaps > 0 ? [{ head: facts.criticSwaps === 1 ? w.criticOne : w.critic(facts.criticSwaps), line: w.criticLine }] : []),

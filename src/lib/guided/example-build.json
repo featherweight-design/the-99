@@ -1,0 +1,1160 @@
+{
+ "deckName": "Thranduil",
+ "commander": {
+  "oracleId": "4a5f76e7-40be-4b06-9935-4a3b2672e1c2",
+  "name": "Thranduil, the Elvenking",
+  "typeLine": "Legendary Creature — Elf Noble",
+  "colorIdentity": [
+   "B",
+   "G",
+   "U"
+  ],
+  "imageUri": "https://cards.scryfall.io/normal/front/f/e/fe2fe8fa-3b99-44c1-bab9-922e5c864952.jpg?1784377043",
+  "artist": "Magali Villeneuve"
+ },
+ "run": {
+  "id": "example-thranduil",
+  "kind": "draft",
+  "state": "done",
+  "strategyKey": "elves",
+  "strategyLabel": "Elves",
+  "createdAt": "2026-12-22T23:59:47.989Z",
+  "pairs": [],
+  "toBuy": {
+   "cents": 14965,
+   "copies": 34,
+   "pricedCopies": 34
+  },
+  "buyTotalCents": 14965,
+  "bracketTarget": 4,
+  "poolMode": "budget",
+  "budgetCents": 15000,
+  "kept": [],
+  "heldBuys": null,
+  "built": null,
+  "direction": "I want this deck to pull the best/most consequential elves from all colors (green/blue/black). If we need to pull from my Elves deck to do this, that's okay. We need to protect Thranduil, but should also have other threats so he isn't the sole target.",
+  "themes": [
+   {
+    "key": "elves",
+    "label": "Legendary Elves"
+   },
+   {
+    "key": "graveyard",
+    "label": "Elf graveyard abilities"
+   }
+  ],
+  "commanderName": "Thranduil",
+  "plan": {
+   "stages": [
+    "Deploy mana Elves like [[Priest of Titania]] and [[Elvish Archdruid]] and fill the graveyard with [[Fauna Shaman]] and [[Entomb]].",
+    "Thranduil copies graveyard abilities while [[Formidable Speaker]] and [[Beast Whisperer]] dig, and legendary threats like [[Tyvar the Bellicose]] split removal.",
+    "Win with [[Devoted Druid]] plus [[Tyvar, the Pummeler]], [[Staff of Domination]] infinite mana, or [[Ezuri, Renegade Leader]] and [[Lathril, Blade of the Elves]]."
+   ],
+   "cards": {
+    "priest of titania": {
+     "oracleId": "3a198a16-17b9-481e-b516-5bc945c7e247",
+     "name": "Priest of Titania",
+     "imageUri": "https://cards.scryfall.io/normal/front/e/b/eb11921b-1b28-483f-a707-4de21a6daa31.jpg?1783911212"
+    },
+    "elvish archdruid": {
+     "oracleId": "6e2c2423-d854-4478-99e6-64f29851f026",
+     "name": "Elvish Archdruid",
+     "imageUri": "https://cards.scryfall.io/normal/front/0/0/006ff5a3-355b-4a7d-b402-bb3c8d32a585.jpg?1785497593"
+    },
+    "fauna shaman": {
+     "oracleId": "35b8fa77-4e85-418b-b335-cd1af127075c",
+     "name": "Fauna Shaman",
+     "imageUri": "https://cards.scryfall.io/normal/front/b/8/b8b906eb-3223-474c-9b74-eda2c280f9c5.jpg?1783920047"
+    },
+    "entomb": {
+     "oracleId": "299fc083-0834-4064-8344-f895aff68867",
+     "name": "Entomb",
+     "imageUri": "https://cards.scryfall.io/normal/front/3/c/3caa9c55-5e3b-436b-84a9-b7ccebf63799.jpg?1797246719"
+    },
+    "formidable speaker": {
+     "oracleId": "5bd06f9e-9a42-455d-ad26-24bc04e51c7c",
+     "name": "Formidable Speaker",
+     "imageUri": "https://cards.scryfall.io/normal/front/2/6/265522eb-4f6a-40e7-b374-3833fa63c80b.jpg?1783904430"
+    },
+    "beast whisperer": {
+     "oracleId": "5da7eea8-bb9e-47ce-a554-8a1ee058bd7a",
+     "name": "Beast Whisperer",
+     "imageUri": "https://cards.scryfall.io/normal/front/d/a/daf4bcd2-3ae4-4803-9ea1-3bcc3de5ca59.jpg?1783912531"
+    },
+    "tyvar the bellicose": {
+     "oracleId": "a21d321b-2172-4577-a05b-399a019e3448",
+     "name": "Tyvar the Bellicose",
+     "imageUri": "https://cards.scryfall.io/normal/front/0/1/01a543f0-72fe-4a30-a4a0-356971c1c68a.jpg?1783916508"
+    },
+    "devoted druid": {
+     "oracleId": "cb814e16-acf7-41d5-a357-1323dcc369f3",
+     "name": "Devoted Druid",
+     "imageUri": "https://cards.scryfall.io/normal/front/2/2/22589a81-3ea8-4e78-98c9-c015e7539cf9.jpg?1783904550"
+    },
+    "tyvar, the pummeler": {
+     "oracleId": "5a242eab-204c-4411-860f-c0f3582a8f38",
+     "name": "Tyvar, the Pummeler",
+     "imageUri": "https://cards.scryfall.io/normal/front/5/f/5f7687b1-630a-4e95-89c7-eaf456d8cb68.jpg?1783909447"
+    },
+    "staff of domination": {
+     "oracleId": "d7888719-647d-4022-a211-822fa09f0791",
+     "name": "Staff of Domination",
+     "imageUri": "https://cards.scryfall.io/normal/front/f/d/fde838c8-2f32-4e7d-a236-0bc42dd7abd9.jpg?1783928743"
+    },
+    "ezuri, renegade leader": {
+     "oracleId": "6734497c-16f0-4c4b-ba24-337333511fc6",
+     "name": "Ezuri, Renegade Leader",
+     "imageUri": "https://cards.scryfall.io/normal/front/8/a/8a448dbf-08a1-4145-a4b2-0265cc9f2e53.jpg?1783935094"
+    },
+    "lathril, blade of the elves": {
+     "oracleId": "9b568c34-ba0a-44a7-a0ee-bee3a37b3396",
+     "name": "Lathril, Blade of the Elves",
+     "imageUri": "https://cards.scryfall.io/normal/front/8/d/8d4e5480-a287-4a25-b855-a26dae555b1c.jpg?1783909053"
+    }
+   }
+  },
+  "roles": [
+   {
+    "role": "draw",
+    "cards": [
+     {
+      "oracleId": "ab1cc360-b9de-48d9-9983-4dfe4a7d2a37",
+      "name": "Arcane Denial",
+      "imageUri": "https://cards.scryfall.io/normal/front/5/e/5eb843ef-b223-40d0-a461-54b16d188d0e.jpg?1783903242",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "5da7eea8-bb9e-47ce-a554-8a1ee058bd7a",
+      "name": "Beast Whisperer",
+      "imageUri": "https://cards.scryfall.io/normal/front/d/a/daf4bcd2-3ae4-4803-9ea1-3bcc3de5ca59.jpg?1783912531",
+      "reason": null,
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": null,
+       "foilCents": 538,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "9cb7f23f-322d-4a87-b6c6-15b9d446aef3",
+      "name": "Champions of the Perfect",
+      "imageUri": "https://cards.scryfall.io/normal/front/4/f/4f359211-8be5-4818-b73c-14f24b7ddb21.jpg?1783904433",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "ef693b9f-11e3-49bf-8387-b8f480b9007a",
+      "name": "Leaf-Crowned Visionary",
+      "imageUri": "https://cards.scryfall.io/normal/front/2/3/236bd163-baee-4971-8678-49db750ed294.jpg?1783908634",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "6895d7a2-264b-4731-9294-c02e1e220384",
+      "name": "Miara, Thorn of the Glade",
+      "imageUri": "https://cards.scryfall.io/normal/front/7/b/7bdb9bfe-5e56-429d-af23-7548532e2406.jpg?1783928320",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     }
+    ]
+   },
+   {
+    "role": "removal",
+    "cards": [
+     {
+      "oracleId": "d7cba934-02ad-4677-bb4d-50808b01b4f9",
+      "name": "Thranduil's Decree",
+      "imageUri": "https://cards.scryfall.io/normal/front/e/4/e4ded4c1-0e3e-47c5-8fdc-e7c187f68b12.jpg?1784760181",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "3407fe41-fdd3-4119-8f70-4bc4590a379f",
+      "name": "Negate",
+      "imageUri": "https://cards.scryfall.io/normal/front/5/2/52d58fe4-6070-4022-9cd7-c35a11b44525.jpg?1783904112",
+      "reason": null,
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": null,
+       "foilCents": 15,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "9b271430-f53d-42d6-a547-2f286dd9bcb6",
+      "name": "Putrefy",
+      "imageUri": "https://cards.scryfall.io/normal/front/a/d/ad6ed9f1-2014-49e2-91c6-2b55c8d60cdc.jpg?1783904538",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "4c054431-3667-4e28-9d68-03b43447c35b",
+      "name": "Bilbo's Deadly Slice",
+      "imageUri": "https://cards.scryfall.io/normal/front/1/7/17892c93-b9b2-4720-933b-998ed0200492.jpg?1785497075",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "ecc4e230-a546-4cb4-987c-87300060bbe2",
+      "name": "Trystan's Command",
+      "imageUri": "https://cards.scryfall.io/normal/front/b/a/ba1d99ca-740a-481a-be89-615e40d56d06.jpg?1783904401",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "032ec6e2-6cc3-4a97-9cc7-3233f5e11904",
+      "name": "Reclamation Sage",
+      "imageUri": "https://cards.scryfall.io/normal/front/1/9/1918ea65-ab7f-4d40-97fd-a656c892a2a1.jpg?1783909055",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     }
+    ]
+   },
+   {
+    "role": "engine",
+    "cards": [
+     {
+      "oracleId": "cb814e16-acf7-41d5-a357-1323dcc369f3",
+      "name": "Devoted Druid",
+      "imageUri": "https://cards.scryfall.io/normal/front/2/2/22589a81-3ea8-4e78-98c9-c015e7539cf9.jpg?1783904550",
+      "reason": "Devoted Druid plus Tyvar the Pummeler, or copied from the graveyard by Thranduil, produces infinite untaps and mana.",
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "5bd06f9e-9a42-455d-ad26-24bc04e51c7c",
+      "name": "Formidable Speaker",
+      "imageUri": "https://cards.scryfall.io/normal/front/2/6/265522eb-4f6a-40e7-b374-3833fa63c80b.jpg?1783904430",
+      "reason": "Discards an Elf for Thranduil to copy, tutors a combo piece, and its untap ability loops mana producers.",
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 757,
+       "foilCents": 926,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "35b8fa77-4e85-418b-b335-cd1af127075c",
+      "name": "Fauna Shaman",
+      "imageUri": "https://cards.scryfall.io/normal/front/b/8/b8b906eb-3223-474c-9b74-eda2c280f9c5.jpg?1783920047",
+      "reason": "Discards Elves into the graveyard for Thranduil while tutoring the combo pieces.",
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "d5e5cf55-eb9e-4f01-9056-791215411b27",
+      "name": "Dionus, Elvish Archdruid",
+      "imageUri": "https://cards.scryfall.io/normal/front/5/a/5a3dfd71-9ec0-4842-b99d-c1833679f0c5.jpg?1783908855",
+      "reason": "Elves untap after tapping for mana on your turn, doubling mana output and fueling X-spells.",
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 945,
+       "foilCents": null,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     }
+    ]
+   },
+   {
+    "role": "wincon",
+    "cards": [
+     {
+      "oracleId": "5a242eab-204c-4411-860f-c0f3582a8f38",
+      "name": "Tyvar, the Pummeler",
+      "imageUri": "https://cards.scryfall.io/normal/front/5/f/5f7687b1-630a-4e95-89c7-eaf456d8cb68.jpg?1783909447",
+      "reason": "With Devoted Druid it creates infinite power pumps, swinging the Elf army for lethal in one combat.",
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 549,
+       "foilCents": 940,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "d7888719-647d-4022-a211-822fa09f0791",
+      "name": "Staff of Domination",
+      "imageUri": "https://cards.scryfall.io/normal/front/f/d/fde838c8-2f32-4e7d-a236-0bc42dd7abd9.jpg?1783928743",
+      "reason": "Untaps Priest, Archdruid or Circle of Dreams for infinite mana, then draws the deck to set up the kill.",
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 1049,
+       "foilCents": 1357,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "6734497c-16f0-4c4b-ba24-337333511fc6",
+      "name": "Ezuri, Renegade Leader",
+      "imageUri": "https://cards.scryfall.io/normal/front/8/a/8a448dbf-08a1-4145-a4b2-0265cc9f2e53.jpg?1783935094",
+      "reason": "Its Overrun ability, used live or copied from the graveyard by Thranduil, pumps a wide Elf board for lethal with spare mana.",
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "9b568c34-ba0a-44a7-a0ee-bee3a37b3396",
+      "name": "Lathril, Blade of the Elves",
+      "imageUri": "https://cards.scryfall.io/normal/front/8/d/8d4e5480-a287-4a25-b855-a26dae555b1c.jpg?1783909053",
+      "reason": "Tap ten Elves to drain each opponent for ten, a second threat beside Thranduil.",
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 31,
+       "foilCents": 62,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     }
+    ]
+   },
+   {
+    "role": "ramp",
+    "cards": [
+     {
+      "oracleId": "6e2c2423-d854-4478-99e6-64f29851f026",
+      "name": "Elvish Archdruid",
+      "imageUri": "https://cards.scryfall.io/normal/front/0/0/006ff5a3-355b-4a7d-b402-bb3c8d32a585.jpg?1785497593",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "3a198a16-17b9-481e-b516-5bc945c7e247",
+      "name": "Priest of Titania",
+      "imageUri": "https://cards.scryfall.io/normal/front/e/b/eb11921b-1b28-483f-a707-4de21a6daa31.jpg?1783911212",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "1c857fa4-e823-494d-9ea4-7eb9e719c9b6",
+      "name": "Circle of Dreams Druid",
+      "imageUri": "https://cards.scryfall.io/normal/front/b/e/be6fdec0-a2c4-4da2-ae14-961185eaee66.jpg?1783926466",
+      "reason": null,
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 1483,
+       "foilCents": 1445,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "8badfd34-9b63-4ada-8012-b8cddaf5b492",
+      "name": "Wirewood Channeler",
+      "imageUri": "https://cards.scryfall.io/normal/front/5/6/5670ae47-befb-4aaf-a77a-d7dbd4d8dc08.jpg?1783928307",
+      "reason": null,
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 83,
+       "foilCents": 1380,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "68954295-54e3-4303-a6bc-fc4547a4e3a3",
+      "name": "Llanowar Elves",
+      "imageUri": "https://cards.scryfall.io/normal/front/6/a/6a0b230b-d391-4998-a3f7-7b158a0ec2cd.jpg?1783909057",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "3f3b2c10-21f8-4e13-be83-4ef3fa36e123",
+      "name": "Elvish Mystic",
+      "imageUri": "https://cards.scryfall.io/normal/front/0/8/08b9a296-3b76-4f8f-9d71-7c9af92bb3b4.jpg?1785647413",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "df317532-7d36-40fd-938f-e972749c8792",
+      "name": "Fyndhorn Elves",
+      "imageUri": "https://cards.scryfall.io/normal/front/4/5/450744cf-7eba-491b-97b0-ca80c6368bbb.jpg?1783928794",
+      "reason": null,
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 42,
+       "foilCents": null,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "e119869d-1f66-402b-8251-d351965cf0d3",
+      "name": "Paradise Druid",
+      "imageUri": "https://cards.scryfall.io/normal/front/8/7/87cb35f0-1703-48cb-9384-f530a9a94ba4.jpg?1783908628",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "9c382817-5c62-44ff-8f29-d283e65712a1",
+      "name": "Urborg Elf",
+      "imageUri": "https://cards.scryfall.io/normal/front/1/d/1d8521bf-d026-4d26-831e-a2f253307c93.jpg?1783945338",
+      "reason": null,
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 19,
+       "foilCents": 2610,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "22f1a4a4-c423-4d1c-8775-0ed604a9fa51",
+      "name": "Deathrite Shaman",
+      "imageUri": "https://cards.scryfall.io/normal/front/c/f/cfdb1c47-14be-491f-88b3-bed03489dbc5.jpg?1783913292",
+      "reason": null,
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 457,
+       "foilCents": 1013,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "1d725121-e50c-42f0-9128-56802f07c89e",
+      "name": "Selvala, Heart of the Wilds",
+      "imageUri": "https://cards.scryfall.io/normal/front/8/1/812856be-cf51-42de-96d2-4ac91e71d442.jpg?1783904541",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "ee35de1c-aef1-4bd4-85fd-fe77bc927790",
+      "name": "Marwyn, the Nurturer",
+      "imageUri": "https://cards.scryfall.io/normal/front/4/c/4c92e444-2a33-4e67-a8be-8cf5d564e589.jpg?1783908631",
+      "reason": null,
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 292,
+       "foilCents": 728,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "84244aa6-11be-4940-b102-e029f955fc9a",
+      "name": "Viridian Joiner",
+      "imageUri": "https://cards.scryfall.io/normal/front/b/5/b50679df-bf82-4bb2-9fe3-8ebd7a9decde.jpg?1783944529",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "b52148c3-fe97-4cc0-a814-a5a0f5d426f6",
+      "name": "Deathbloom Ritualist",
+      "imageUri": "https://cards.scryfall.io/normal/front/4/5/45ff816d-1eb7-4985-90ec-f44802a696fc.jpg?1783920033",
+      "reason": null,
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 15,
+       "foilCents": 16,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "8b20d6f4-6322-4435-92d5-acaae74774f4",
+      "name": "Canopy Tactician",
+      "imageUri": "https://cards.scryfall.io/normal/front/3/e/3eaf48c9-09bc-4d81-a3a5-432219a71754.jpg?1783928121",
+      "reason": "Pumps the other Elves and taps for three green mana, so it ramps toward the infinite-mana and Ezuri pump turns.",
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 149,
+       "foilCents": null,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "6ad8011d-3471-4369-9d68-b264cc027487",
+      "name": "Sol Ring",
+      "imageUri": "https://cards.scryfall.io/normal/front/8/e/8ee443cc-e17a-493b-9c93-1f9e141a30e4.jpg?1789644446",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+      "name": "Arcane Signet",
+      "imageUri": "https://cards.scryfall.io/normal/front/c/6/c6b6117c-faab-4bbb-b851-07bd8061ef03.jpg?1789644435",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "0b7f9c71-6f3c-4056-9bed-04b9f2296f3b",
+      "name": "Heritage Druid",
+      "imageUri": "https://cards.scryfall.io/normal/front/5/7/57948c65-4324-42bc-97ae-7cc700eb3817.jpg?1783937566",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "667c5676-7a18-4fa9-b965-b26797538e23",
+      "name": "Birchlore Rangers",
+      "imageUri": "https://cards.scryfall.io/normal/front/8/c/8ce3a3a1-3569-4909-a604-f78d4888781e.jpg?1783945045",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "0c23fefe-9891-4dd8-9bb1-eebdb3274e31",
+      "name": "Bloom Tender",
+      "imageUri": "https://cards.scryfall.io/normal/front/b/a/ba86688d-18f0-4b5c-a797-42bf125a6c9f.jpg?1783904436",
+      "reason": null,
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 1301,
+       "foilCents": 1354,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "28ddc23c-5b0b-4747-9a33-6845acf27bec",
+      "name": "Elvish Harbinger",
+      "imageUri": "https://cards.scryfall.io/normal/front/7/8/78db70ff-f68c-474a-9785-12a71be4f699.jpg?1783938774",
+      "reason": null,
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 82,
+       "foilCents": null,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "34428f42-03ac-4795-8286-6cbea796df2b",
+      "name": "Incubation Druid",
+      "imageUri": "https://cards.scryfall.io/normal/front/b/3/b3d8c95e-09b9-46d6-80e9-95adb2c2ea9d.jpg?1783917139",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     }
+    ]
+   },
+   {
+    "role": "utility",
+    "cards": [
+     {
+      "oracleId": "e8863518-0bfa-49c3-8c6e-6c9116a81051",
+      "name": "Worldly Tutor",
+      "imageUri": "https://cards.scryfall.io/normal/front/f/3/f39aa2e9-e294-4ce6-bf5e-e1f579101a7a.jpg?1783918434",
+      "reason": null,
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 2262,
+       "foilCents": null,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "7c89ef4d-b375-4644-ac8b-034effdbe98c",
+      "name": "Eclipsed Elf",
+      "imageUri": "https://cards.scryfall.io/normal/front/9/c/9c8579f3-6125-4f22-b1c2-b7a0cfc50eed.jpg?1783904412",
+      "reason": "Finds an Elf or Forest on entry, which fixes mana in black-green and keeps Elf density high.",
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 15,
+       "foilCents": 15,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "f6771d32-395e-4832-b33d-cbc12dff1516",
+      "name": "Thranduil, Sindarin Liege // Silvan Rally",
+      "imageUri": "https://cards.scryfall.io/normal/front/4/8/481870ee-d1f7-421b-86e1-570ea933bbbc.jpg?1785412747",
+      "reason": "Gives the Elf army a permanent anthem and turns every land drop into another Elf token, and it casts with green mana alone.",
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "30d0d75f-e94c-460b-b957-9f1d655c0f65",
+      "name": "Dwynen, Gilt-Leaf Daen",
+      "imageUri": "https://cards.scryfall.io/normal/front/0/1/01c00d7b-7fac-4f8c-a1ea-de2cf4d06627.jpg?1783909060",
+      "reason": "Adds another Elf anthem with reach, plus life gain from each attacking Elf, in the deck's colors.",
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 15,
+       "foilCents": null,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "dd27c5fa-4355-4e5c-8219-b74cfe209da0",
+      "name": "High Perfect Morcant",
+      "imageUri": "https://cards.scryfall.io/normal/front/d/f/dfe7b8bf-c150-4be0-aef4-e8bb6f09787a.jpg?1783904407",
+      "reason": "Each Elf entering shrinks the opponents' blockers, and its tap-three-Elves ability puts the deck's many Elves to work.",
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 19,
+       "foilCents": 88,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "e6e38bd4-e6dc-400b-8e08-956726842dc4",
+      "name": "Immaculate Magistrate",
+      "imageUri": "https://cards.scryfall.io/normal/front/d/9/d9208db8-1ba5-4f9c-90a4-03e377ae6f86.jpg?1783928793",
+      "reason": "Taps to put one counter per Elf on a creature, which grows an attacker like Lathril or Tyvar into a lethal threat.",
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 234,
+       "foilCents": 342,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "9aff3d55-e25d-4f06-a783-c3aa9eb9fd50",
+      "name": "Eladamri, Korvecdal",
+      "imageUri": "https://cards.scryfall.io/normal/front/d/f/dfdabdda-bd46-4ea2-8b37-5d7f6cec6aff.jpg?1783911264",
+      "reason": "Lets the deck cast Elves from the top of the library and put creatures onto the battlefield, adding card advantage that costs no cards.",
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 705,
+       "foilCents": 983,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "7f4aa98d-3572-4637-9b0d-3c12f63a96ec",
+      "name": "Numa, Joraga Chieftain",
+      "imageUri": "https://cards.scryfall.io/normal/front/6/a/6ac36353-6bf7-46b1-85cb-87d389138d32.jpg?1783928311",
+      "reason": "Spends spare mana each combat to distribute +1/+1 counters among the Elves, turning the deck's ramp into a lethal attack.",
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "1eebc02a-9a64-49b0-8322-c5ce671457ce",
+      "name": "Graveshifter",
+      "imageUri": "https://cards.scryfall.io/normal/front/d/a/dadb02b9-d3a0-4b51-bbc3-53b2316cd70d.jpg?1783904463",
+      "reason": "Counts as an Elf and returns a creature from the graveyard, replacing the discards that Fauna Shaman and Formidable Speaker require.",
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "848c2b8f-8086-4047-8ad0-24b701dc4d0d",
+      "name": "Tyvar, Jubilant Brawler",
+      "imageUri": "https://cards.scryfall.io/normal/front/6/6/66605fe1-9a20-4c95-b53e-1249cedb978b.jpg?1783917995",
+      "reason": null,
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 192,
+       "foilCents": 422,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     }
+    ]
+   },
+   {
+    "role": "theme",
+    "cards": [
+     {
+      "oracleId": "299fc083-0834-4064-8344-f895aff68867",
+      "name": "Entomb",
+      "imageUri": "https://cards.scryfall.io/normal/front/3/c/3caa9c55-5e3b-436b-84a9-b7ccebf63799.jpg?1797246719",
+      "reason": "Bins Devoted Druid or Tyvar so Thranduil gains its activated ability instantly.",
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 781,
+       "foilCents": null,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "8203c621-a1a0-4865-8c9a-0d4064c86107",
+      "name": "Buried Alive",
+      "imageUri": "https://cards.scryfall.io/normal/front/7/6/76878b19-2916-4f3f-bee5-20846bc9e2db.jpg?1783911216",
+      "reason": "Puts three Elves with mana or untap abilities into the graveyard for Thranduil to use.",
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 199,
+       "foilCents": 237,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "3fa71348-fa4d-4f39-a451-cf1570591991",
+      "name": "Imperious Perfect",
+      "imageUri": "https://cards.scryfall.io/normal/front/8/3/83b4a09f-ea53-42b4-a41a-4299192a6fd3.jpg?1783908890",
+      "reason": "Builds a wide Elf board and anthem that the pump finishers turn lethal.",
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "bda83ef4-e345-495d-878c-4da171f997ba",
+      "name": "Elvish Warmaster",
+      "imageUri": "https://cards.scryfall.io/normal/front/5/8/58da074a-a776-4e3f-be04-9e7f18320ae1.jpg?1783928215",
+      "reason": "Makes extra Elves each turn and offers a late mass pump.",
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "b2c30683-cc7f-4341-add1-b08cb9b93eeb",
+      "name": "Morcant's Loyalist",
+      "imageUri": "https://cards.scryfall.io/normal/front/1/7/175c6b1c-8790-41a2-ae15-5031206c410f.jpg?1783904405",
+      "reason": "Anthem that recurs a key Elf when it dies, keeping the engine running.",
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "29c1f80e-f7e2-425e-a225-e88351fcbaab",
+      "name": "Elderfang Ritualist",
+      "imageUri": "https://cards.scryfall.io/normal/front/5/7/57348f93-8764-4b1a-b02e-4e7881337fa2.jpg?1783928118",
+      "reason": "Returns a combo Elf when it dies, adding resilience.",
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 15,
+       "foilCents": null,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "961d1128-a022-480c-918e-16ba0abf844b",
+      "name": "Trystan, Callous Cultivator // Trystan, Penitent Culler",
+      "imageUri": "https://cards.scryfall.io/normal/front/2/0/2094f9b6-ce84-47d9-8819-81db14ba483f.jpg?1783904424",
+      "reason": "Legendary Elf that mills Elves for Thranduil and loots on entry.",
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 15,
+       "foilCents": 15,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "81ff5764-72ce-4b9a-a14f-07413700d935",
+      "name": "Lluwen, Imperfect Naturalist",
+      "imageUri": "https://cards.scryfall.io/normal/front/1/2/127a30a6-c25a-448a-a242-dc04f273a854.jpg?1783904408",
+      "reason": "Cheap legendary Elf that mills four, filling the graveyard for Thranduil.",
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 15,
+       "foilCents": 47,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "8859a692-d107-4de2-9110-4681fc2761c7",
+      "name": "Glissa Sunslayer",
+      "imageUri": "https://cards.scryfall.io/normal/front/6/8/682b1b62-338a-49d1-9d4e-2d8ee2e6fc76.jpg?1783904544",
+      "reason": "Legendary deathtouch threat that draws a loot and pressures opponents apart from Thranduil.",
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 19,
+       "foilCents": null,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "87e65e36-9483-49fe-b644-2caca092107f",
+      "name": "Jarad, Golgari Lich Lord",
+      "imageUri": "https://cards.scryfall.io/normal/front/6/8/6870b355-e53d-4fa2-887b-0f0445bcd9c5.jpg?1783907026",
+      "reason": "Legendary Elf that grows from the graveyard and sacrifices big Elves to drain opponents.",
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 251,
+       "foilCents": 2082,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "5146ba3f-2c5f-4a86-95d7-a34ce1e842b0",
+      "name": "Abomination of Llanowar",
+      "imageUri": "https://cards.scryfall.io/normal/front/4/b/4b68bc46-5591-44dd-becc-eca154066925.jpg?1783928307",
+      "reason": "Legendary threat sized by Elves on board and in the graveyard.",
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 23,
+       "foilCents": 61,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     }
+    ]
+   },
+   {
+    "role": "payoff",
+    "cards": [
+     {
+      "oracleId": "a21d321b-2172-4577-a05b-399a019e3448",
+      "name": "Tyvar the Bellicose",
+      "imageUri": "https://cards.scryfall.io/normal/front/0/1/01a543f0-72fe-4a30-a4a0-356971c1c68a.jpg?1783916508",
+      "reason": "Mana dorks grow with counters, turning every Elf into a large deathtouch attacker that draws attention away from Thranduil.",
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 933,
+       "foilCents": 1187,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     }
+    ]
+   },
+   {
+    "role": "protection",
+    "cards": [
+     {
+      "oracleId": "ce19b337-9266-471d-bec3-49eb7f0e62ac",
+      "name": "Selfless Safewright",
+      "imageUri": "https://cards.scryfall.io/normal/front/a/c/ac95b1c3-9eb2-4f80-bb32-72b36817d622.jpg?1783904421",
+      "reason": null,
+      "kept": false,
+      "buy": true,
+      "price": {
+       "cents": 32,
+       "foilCents": 67,
+       "etchedCents": null,
+       "asOf": "2026-12-22T16:01:21.733Z"
+      }
+     },
+     {
+      "oracleId": "c8b143ad-43ec-4e0d-a440-e348daa31391",
+      "name": "Swiftfoot Boots",
+      "imageUri": "https://cards.scryfall.io/normal/front/6/6/6675632d-d74a-4b1e-8539-ac678d5545a5.jpg?1783903212",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "ca204b66-8d0c-431a-8d34-282f7c2d17da",
+      "name": "Lightning Greaves",
+      "imageUri": "https://cards.scryfall.io/normal/front/0/8/08005be9-fbf4-43e6-a742-b1fb8196c4a5.jpg?1783903738",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     }
+    ]
+   },
+   {
+    "role": "wipe",
+    "cards": [
+     {
+      "oracleId": "0dd73855-6a7a-4eb4-80e0-1509f9397e5a",
+      "name": "Death's-Head Buzzard",
+      "imageUri": "https://cards.scryfall.io/normal/front/4/2/426aeebc-3ff5-411d-b123-49a42e57e9de.jpg?1783935168",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     }
+    ]
+   },
+   {
+    "role": "lands",
+    "cards": [
+     {
+      "oracleId": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+      "name": "Command Tower",
+      "imageUri": "https://cards.scryfall.io/normal/front/1/a/1ac6cb62-45da-4e9a-84c6-09e6eacf0664.jpg?1789644465",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "975ec9a3-6f20-4177-8211-82526e092538",
+      "name": "Overgrown Tomb",
+      "imageUri": "https://cards.scryfall.io/normal/front/a/d/ad7e18e2-c033-4b6c-86e8-d0e5cc824cfd.jpg?1793894789",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "97a2cd39-6b54-496b-b3ac-dab9dfed7edc",
+      "name": "Elven Passage",
+      "imageUri": "https://cards.scryfall.io/normal/front/d/d/dd1fd2ab-2565-4798-a832-fc849df82f74.jpg?1785323319",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "f9e7e855-1e3b-42d3-91b0-64ba8b5b8982",
+      "name": "Opulent Palace",
+      "imageUri": "https://cards.scryfall.io/normal/front/f/0/f0001153-dbcb-44e5-99be-2c186c9b10b0.jpg?1783904523",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "a91e0154-14a9-4681-8236-04db231592a4",
+      "name": "Elvenking's Halls",
+      "imageUri": "https://cards.scryfall.io/normal/front/c/d/cd477096-41b1-4907-9cb3-852cb22c9ba2.jpg?1785323590",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "27b047e3-0d41-45e2-98e9-9391d7923a1e",
+      "name": "Exotic Orchard",
+      "imageUri": "https://cards.scryfall.io/normal/front/c/c/cc14b1ee-5def-42df-8ef6-0d91dba39e3a.jpg?1789599911",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "20283c4a-f1f0-42f0-bc08-6da87474426b",
+      "name": "Breeding Pool",
+      "imageUri": "https://cards.scryfall.io/normal/front/6/3/63e4dc07-c742-41bd-8301-861637908fd1.jpg?1784036820",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "b473e293-59e3-4e04-acf2-622604aeb25f",
+      "name": "Path of Ancestry",
+      "imageUri": "https://cards.scryfall.io/normal/front/b/1/b1aaa7b0-1cac-4a92-b880-7ef1ac00618f.jpg?1785759407",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "fb5a3403-7f0b-406c-8c4f-d693be010ca6",
+      "name": "Hinterland Harbor",
+      "imageUri": "https://cards.scryfall.io/normal/front/8/9/892451a1-5527-4857-84f8-62028d147489.jpg?1783903199",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "fc9ec820-4245-4a96-b009-5308a818ca58",
+      "name": "Watery Grave",
+      "imageUri": "https://cards.scryfall.io/normal/front/5/5/5525d6a6-e532-4047-9da4-bfae7927fecc.jpg?1784036860",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null
+     },
+     {
+      "oracleId": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68",
+      "name": "Swamp",
+      "imageUri": "https://cards.scryfall.io/normal/front/b/2/b233b117-9369-45c1-80c5-cc857386b6be.jpg?1791578437",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null,
+      "quantity": 6
+     },
+     {
+      "oracleId": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6",
+      "name": "Forest",
+      "imageUri": "https://cards.scryfall.io/normal/front/2/e/2e781bfd-f8cb-4d20-b977-4359f3a21311.jpg?1791578317",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null,
+      "quantity": 14
+     },
+     {
+      "oracleId": "b2c6aa39-2d2a-459c-a555-fb48ba993373",
+      "name": "Island",
+      "imageUri": "https://cards.scryfall.io/normal/front/1/3/1335d293-3dd2-4f13-bd2c-22181f4528ee.jpg?1791578424",
+      "reason": null,
+      "kept": false,
+      "buy": false,
+      "price": null,
+      "quantity": 2
+     }
+    ]
+   }
+  ],
+  "facts": {
+   "gcMax": 6,
+   "lands": {
+    "avg": 2.8,
+    "count": 32,
+    "basics": 22,
+    "reveals": 0
+   },
+   "notes": [
+    "Discarding from the loot trigger or self-mill puts Elves with activated abilities into the graveyard, where Thranduil copies them. Mana and untap abilities are best.",
+    "Prioritize legendary Elves that are cheap or have strong activated abilities, since each one draws cards and then adds its own ability when it dies or is discarded.",
+    "Thranduil is a three-color, five-mana commander and the engine. Keep removal protection and recursion handy so the graveyard-ability plan keeps running."
+   ],
+   "reach": {
+    "plays": 4,
+    "heldBy": null,
+    "target": 4,
+    "reached": true,
+    "fastMana": [],
+    "comboCards": [
+     [
+      "Priest of Titania",
+      "Staff of Domination"
+     ],
+     [
+      "Circle of Dreams Druid",
+      "Staff of Domination"
+     ],
+     [
+      "Wirewood Channeler",
+      "Staff of Domination"
+     ],
+     [
+      "Staff of Domination",
+      "Marwyn, the Nurturer"
+     ],
+     [
+      "Elvish Archdruid",
+      "Staff of Domination"
+     ],
+     [
+      "Deathbloom Ritualist",
+      "Staff of Domination"
+     ],
+     [
+      "Viridian Joiner",
+      "Staff of Domination"
+     ],
+     [
+      "Bloom Tender",
+      "Staff of Domination"
+     ],
+     [
+      "Tyvar, the Pummeler",
+      "Devoted Druid"
+     ],
+     [
+      "Selvala, Heart of the Wilds",
+      "Staff of Domination"
+     ]
+    ],
+    "extraTurns": [],
+    "gameChangers": [
+     "Worldly Tutor",
+     "Entomb"
+    ]
+   },
+   "combos": true,
+   "spares": 13,
+   "winCons": [
+    "Devoted Druid",
+    "Tyvar, the Pummeler",
+    "Staff of Domination",
+    "Ezuri, Renegade Leader",
+    "Lathril, Blade of the Elves"
+   ],
+   "wordsHeld": [],
+   "notesShort": [
+    "Fill the graveyard with Elves that have activated abilities",
+    "Cheap legendary Elves draw cards and grow the graveyard",
+    "Protect Thranduil, who is the engine"
+   ],
+   "criticSwaps": 9,
+   "gameChangers": [
+    "Worldly Tutor",
+    "Entomb"
+   ]
+  },
+  "draftApplied": null,
+  "readySeenAt": null,
+  "bracketBefore": null,
+  "bracketAfter": null,
+  "errorClass": null
+ }
+}
