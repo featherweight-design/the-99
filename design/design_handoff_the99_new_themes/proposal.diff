@@ -1,0 +1,658 @@
+diff --git a/src/app/globals.css b/src/app/globals.css
+index 1f494ded..e9904a30 100644
+--- a/src/app/globals.css
++++ b/src/app/globals.css
+@@ -505,6 +505,223 @@
+   --font-display-face: var(--font-metamorphous);
+ }
+ 
++
++[data-theme="edge"] {
++  --bg: #000000;
++  --surface: #0B0C0E;
++  --surface-raised: #101012;
++  --surface-rail: #060608;
++  --surface-sunken: #030405;
++  --surface-inset: #08090B;
++  --elevated: #19191B;
++  --elevated-hover: #0E0E10;
++  --border: #1B1C1F;
++  --border-strong: #2A2B2E;
++  --border-dashed: #38393C;
++  --fg: #E6E8EC;
++  --fg-body: #B3B6BA;
++  --fg-muted: #989A9E;
++  --fg-faint: #818387;
++  --fg-placeholder: #76787C;
++  --fg-locked: #5E5F63;
++  --fg-disabled: #424447;
++  --accent: #C1C8D3;
++  --accent-hover: #D1D8E4;
++  --accent-text: var(--accent);
++  --accent-strong: #999FA9;
++  --accent-shadow: #44484E;
++  --accent-dim: #44484E;
++  --accent-mid: #999FA9;
++  --success: #6FA368;
++  --warning: #E0913C;
++  --fact: #8FA6BE;
++  --foil-glint-a: #FF8CC6;
++  --foil-glint-b: #FFD66E;
++  --foil-glint-c: #8FEBD2;
++  --foil-glint-d: #8CB4FF;
++  --foil-glint-e: #C79BFF;
++  --bracket-1: #8A857C;
++  --bracket-2: #A89A74;
++  --bracket-3: #C9AC62;
++  --bracket-4: #E6D08A;
++  --bracket-5: #FBEFC6;
++  --danger: #C6533F;
++  --critical-fg: #E07A65;
++  --avail-soft: var(--fg-muted);
++  --avail-hard: var(--accent);
++  --avail-hard-fg: #CAD0DA;
++  --avail-over-fg: #C86D5B;
++  --avail-over-border: #752619;
++  --w: #F4E9C4;
++  --u: #3A6AA5;
++  --b: #98748F;
++  --r: #C05A3E;
++  --g: #4B7A46;
++  --font-display-face: var(--font-antonio);
++}
++
++[data-theme="theros"] {
++  --bg: #0F1119;
++  --surface: #171A23;
++  --surface-raised: #1A1D26;
++  --surface-rail: #13151E;
++  --surface-sunken: #10121B;
++  --surface-inset: #151720;
++  --elevated: #22242E;
++  --elevated-hover: #191B25;
++  --border: #1F2331;
++  --border-strong: #2C303F;
++  --border-dashed: #3A3E4E;
++  --fg: #E1E8F7;
++  --fg-body: #AEB6C7;
++  --fg-muted: #939AAB;
++  --fg-faint: #868D9C;
++  --fg-placeholder: #797F8E;
++  --fg-locked: #626774;
++  --fg-disabled: #3F4350;
++  --accent: #F2D644;
++  --accent-hover: #FFE771;
++  --accent-text: var(--accent);
++  --accent-strong: #C4AC2D;
++  --accent-shadow: #544701;
++  --accent-dim: #544701;
++  --accent-mid: #C4AC2D;
++  --success: #6FA368;
++  --warning: #E0913C;
++  --fact: #8FA6BE;
++  --foil-glint-a: #FF8CC6;
++  --foil-glint-b: #FFD66E;
++  --foil-glint-c: #8FEBD2;
++  --foil-glint-d: #8CB4FF;
++  --foil-glint-e: #C79BFF;
++  --bracket-1: #8A857C;
++  --bracket-2: #A89A74;
++  --bracket-3: #C9AC62;
++  --bracket-4: #E6D08A;
++  --bracket-5: #FBEFC6;
++  --danger: #C6533F;
++  --critical-fg: #E07A65;
++  --avail-soft: var(--fg-muted);
++  --avail-hard: var(--accent);
++  --avail-hard-fg: #F7DF64;
++  --avail-over-fg: #C86D5B;
++  --avail-over-border: #752619;
++  --w: #F4E9C4;
++  --u: #3A6AA5;
++  --b: #98748F;
++  --r: #C05A3E;
++  --g: #4B7A46;
++  --font-display-face: var(--font-philosopher);
++}
++
++[data-theme="avishkar"] {
++  --bg: #170F0B;
++  --surface: #201814;
++  --surface-raised: #231B17;
++  --surface-rail: #1B1410;
++  --surface-sunken: #19110D;
++  --surface-inset: #1E1612;
++  --elevated: #2B221E;
++  --elevated-hover: #221A16;
++  --border: #2D201A;
++  --border-strong: #3B2E27;
++  --border-dashed: #493B35;
++  --fg: #EFE4D8;
++  --fg-body: #BEB2A4;
++  --fg-muted: #A29689;
++  --fg-faint: #968B7F;
++  --fg-placeholder: #887D71;
++  --fg-locked: #6F655B;
++  --fg-disabled: #4B4238;
++  --accent: #3DD7CF;
++  --accent-hover: #53E8E0;
++  --accent-text: var(--accent);
++  --accent-strong: #1FAAA4;
++  --accent-shadow: #005350;
++  --accent-dim: #005350;
++  --accent-mid: #1FAAA4;
++  --success: #6FA368;
++  --warning: #E0913C;
++  --fact: #8FA6BE;
++  --foil-glint-a: #FF8CC6;
++  --foil-glint-b: #FFD66E;
++  --foil-glint-c: #8FEBD2;
++  --foil-glint-d: #8CB4FF;
++  --foil-glint-e: #C79BFF;
++  --bracket-1: #8A857C;
++  --bracket-2: #A89A74;
++  --bracket-3: #C9AC62;
++  --bracket-4: #E6D08A;
++  --bracket-5: #FBEFC6;
++  --danger: #C6533F;
++  --critical-fg: #E07A65;
++  --avail-soft: var(--fg-muted);
++  --avail-hard: var(--accent);
++  --avail-hard-fg: #5EDDD6;
++  --avail-over-fg: #C86D5B;
++  --avail-over-border: #752619;
++  --w: #F4E9C4;
++  --u: #3A6AA5;
++  --b: #98748F;
++  --r: #C05A3E;
++  --g: #4B7A46;
++  --font-display-face: var(--font-rozhaone);
++}
++
++[data-theme="bloomburrow"] {
++  --bg: #0F1610;
++  --surface: #19211A;
++  --surface-raised: #1C241D;
++  --surface-rail: #141C16;
++  --surface-sunken: #111913;
++  --surface-inset: #161E18;
++  --elevated: #232B24;
++  --elevated-hover: #1B231C;
++  --border: #1F2B21;
++  --border-strong: #2D3A2F;
++  --border-dashed: #3C493E;
++  --fg: #E8E9DC;
++  --fg-body: #B6B7A8;
++  --fg-muted: #A3A495;
++  --fg-faint: #929385;
++  --fg-placeholder: #828375;
++  --fg-locked: #6B6C60;
++  --fg-disabled: #44453A;
++  --accent: #FBABB4;
++  --accent-hover: #FEC2C8;
++  --accent-text: var(--accent);
++  --accent-strong: #C9868D;
++  --accent-shadow: #633B3F;
++  --accent-dim: #633B3F;
++  --accent-mid: #C9868D;
++  --success: #6FA368;
++  --warning: #E0913C;
++  --fact: #8FA6BE;
++  --foil-glint-a: #FF8CC6;
++  --foil-glint-b: #FFD66E;
++  --foil-glint-c: #8FEBD2;
++  --foil-glint-d: #8CB4FF;
++  --foil-glint-e: #C79BFF;
++  --bracket-1: #8A857C;
++  --bracket-2: #A89A74;
++  --bracket-3: #C9AC62;
++  --bracket-4: #E6D08A;
++  --bracket-5: #FBEFC6;
++  --danger: #C6533F;
++  --critical-fg: #E07A65;
++  --avail-soft: var(--fg-muted);
++  --avail-hard: var(--accent);
++  --avail-hard-fg: #FFB5BD;
++  --avail-over-fg: #C86D5B;
++  --avail-over-border: #752619;
++  --w: #F4E9C4;
++  --u: #3A6AA5;
++  --b: #98748F;
++  --r: #C05A3E;
++  --g: #4B7A46;
++  --font-display-face: var(--font-bellota);
++}
++
+ /* ------------------------------------------------------------------
+  * Tailwind v4 theme wiring — Tailwind utility classes read these.
+  * `bg-bg`, `text-fg`, `border-border-strong`, `font-display`, etc.
+@@ -729,6 +946,7 @@ html { --modal-shadow: 0 40px 100px rgba(0, 0, 0, 0.7); }
+      The visible consequence is that First Frost headings sit a little lighter
+      than the other five themes'; that is the trade, and it was taken
+      deliberately. Delete this rule to reverse it — nothing else moves. */
++  [data-theme="avishkar"] .font-display,
+   [data-theme="kaldheim"] .font-display {
+     font-synthesis-weight: none;
+   }
+@@ -2425,3 +2643,6 @@ html[data-launch] .launch-loader { display: block; }
+ @keyframes tbBurst{0%{opacity:0;translate:0 0;scale:.3}6%{opacity:1}62%{opacity:1}100%{opacity:0;translate:var(--x) calc(var(--y) + 70px);scale:1;rotate:var(--r)}}
+ @keyframes tbTw{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1)}}
+ @media (prefers-reduced-motion:reduce){.tb{--t:5.2s}.tb .a.a{animation-play-state:paused}}
++
++:root, [data-theme] { --status-buy: var(--accent); }
++[data-theme="edge"] { --status-buy: #B794F0; }
+diff --git a/src/components/shell/account-menu.tsx b/src/components/shell/account-menu.tsx
+index fd1178dc..f5e8a7bd 100644
+--- a/src/components/shell/account-menu.tsx
++++ b/src/components/shell/account-menu.tsx
+@@ -34,7 +34,7 @@ import { setCommanderAction } from "../../app/friends/actions";
+ import { socialCopy } from "../../lib/copy/social";
+ import type { OwnCommander } from "../../lib/social/friends";
+ import { ART_CROP_TRIM } from "../ui/art-crop-trim";
+-import { ThemePicker } from "./theme-picker";
++import { ThemeRow, ThemesSheet } from "./theme-picker";
+ import type { ThemeKey } from "../../lib/theme/themes";
+ import { usePendingPush } from "./pending-push";
+ import { CreditChip } from "./credit-chip";
+@@ -229,14 +229,15 @@ type PanelProps = MenuItemsProps & {
+   /** The face is the press that opens the signature picker (small items 12, item 2): the card behind it, and the opener. */
+   commander: OwnCommander | null;
+   onPickFace: () => void;
++  onThemes: () => void;
++  themeRef: RefObject<HTMLButtonElement | null>;
+   faceRef: RefObject<HTMLButtonElement | null>;
+ };
+ 
+ /** Desktop popover (S5). No backdrop and no scroll lock — a menu, not a modal. */
+ function AccountPopover(props: PanelProps) {
+   const ref = useRef<HTMLDivElement | null>(null);
+-  const chipRef = useRef<HTMLElement | null>(null);
+-  useDialogA11y(ref, props.onClose, { lockScroll: false, initialFocusRef: chipRef });
++  useDialogA11y(ref, props.onClose, { lockScroll: false, initialFocusRef: props.themeRef });
+   // No scroll lock, so the menu tells the moments itself that it is open over the page.
+   useMomentHold(true);
+ 
+@@ -286,12 +287,12 @@ function AccountPopover(props: PanelProps) {
+           outside role="menu" rather than as foreign content inside it — the same
+           split the sheet makes with its dialog wrapper. A radiogroup in
+           particular cannot legally live inside a menu. */}
+-      <ThemePicker current={props.theme} panel="popover" selectedChipRef={chipRef} />
++      <ThemeRow current={props.theme} sheet={false} onOpen={props.onThemes} rowRef={props.themeRef} />
+       <div
+         id={props.panelId}
+         role="menu"
+         aria-labelledby={props.nameId}
+-        className="mt-[12px] flex flex-col gap-[2px] pt-[10px]"
++        className="mt-[8px] flex flex-col gap-[2px] pt-[8px]"
+         style={{ borderTop: "1px solid var(--border)" }}
+       >
+         <MenuItems {...props} />
+@@ -303,8 +304,7 @@ function AccountPopover(props: PanelProps) {
+ /** Mobile bottom sheet (S8) + its backdrop (S9). */
+ function AccountSheet(props: PanelProps) {
+   const ref = useRef<HTMLDivElement | null>(null);
+-  const chipRef = useRef<HTMLElement | null>(null);
+-  useDialogA11y(ref, props.onClose, { initialFocusRef: chipRef });
++  useDialogA11y(ref, props.onClose, { initialFocusRef: props.themeRef });
+   const drag = useSheetDrag(true, props.onClose);
+ 
+   // Portalled to the body (card search plan PR B): the phone header that opens it is a fixed, translated layer while
+@@ -372,11 +372,11 @@ function AccountSheet(props: PanelProps) {
+             {props.chip && <CreditChip chip={props.chip} sheet onGo={props.onCredits} />}
+           </div>
+         </div>
+-        <ThemePicker current={props.theme} panel="sheet" selectedChipRef={chipRef} />
++        <ThemeRow current={props.theme} sheet onOpen={props.onThemes} rowRef={props.themeRef} />
+         <div
+           role="menu"
+           aria-labelledby={props.nameId}
+-          className="mt-[14px] flex flex-col pt-[10px]"
++          className="mt-[10px] flex flex-col pt-[6px]"
+           style={{ borderTop: "1px solid var(--border)" }}
+         >
+           <MenuItems {...props} />
+@@ -494,6 +494,8 @@ export function AccountMenu({
+   const router = useRouter();
+   const [picking, setPicking] = useState(false);
+   const faceRef = useRef<HTMLButtonElement>(null);
++  const [theming, setTheming] = useState(false);
++  const themeRef = useRef<HTMLButtonElement>(null);
+   async function saveFace(pick: SignaturePick | null): Promise<boolean> {
+     const out = await setCommanderAction(pick?.oracleId ?? null, pick?.printingId ?? null).catch((e) => {
+       captureClientError("shell.account-face", e);
+@@ -586,12 +588,12 @@ export function AccountMenu({
+     if (!isPopover || !open) return;
+     function onPointerDown(e: PointerEvent) {
+       // The picker is its own dialog over the page: a press inside it is not an outside press of the menu.
+-      if (picking) return;
++      if (picking || theming) return;
+       if (!wrapperRef.current?.contains(e.target as Node)) setOpen(false);
+     }
+     window.addEventListener("pointerdown", onPointerDown);
+     return () => window.removeEventListener("pointerdown", onPointerDown);
+-  }, [isPopover, open, picking]);
++  }, [isPopover, open, picking, theming]);
+ 
+   return (
+     <div className="relative" ref={wrapperRef}>
+@@ -673,6 +675,8 @@ export function AccountMenu({
+             onCredits={onCredits}
+             commander={face?.commander ?? null}
+             onPickFace={() => setPicking(true)}
++            onThemes={() => setTheming(true)}
++            themeRef={themeRef}
+             faceRef={faceRef}
+           />
+         ) : (
+@@ -696,9 +700,12 @@ export function AccountMenu({
+             onCredits={onCredits}
+             commander={face?.commander ?? null}
+             onPickFace={() => setPicking(true)}
++            onThemes={() => setTheming(true)}
++            themeRef={themeRef}
+             faceRef={faceRef}
+           />
+         ))}
++      {open && theming && <ThemesSheet current={theme} onClose={() => setTheming(false)} returnFocusRef={themeRef} />}
+       {open && picking && (
+         <SignaturePicker current={face?.commander ?? null} onSave={saveFace} onClose={() => setPicking(false)} returnFocusRef={faceRef} raised />
+       )}
+diff --git a/src/components/shell/theme-picker.tsx b/src/components/shell/theme-picker.tsx
+index 37443d3a..b8f9330f 100644
+--- a/src/components/shell/theme-picker.tsx
++++ b/src/components/shell/theme-picker.tsx
+@@ -18,7 +18,7 @@
+ 
+ import { useRef, useState, type RefObject } from "react";
+ import { themeCopy } from "../../lib/copy/theme";
+-import { useIsDesktop } from "../ui/use-is-desktop";
++import { SocialModal } from "../social/social-modal";
+ import { captureEngagement } from "../../lib/analytics/posthog";
+ import { applyTheme } from "../../lib/theme/apply";
+ import {
+@@ -34,21 +34,24 @@ import {
+  * `tour`: the first-run tour's step 5 (discovery R3·1b, R3 gap 14), the picker itself rather than a copy. The popover's
+  * 3×2 grid from `md` and the sheet's 2×3 below, no section label (the card's title names it), and the status line drawn.
+  */
+-type PanelKind = "popover" | "sheet" | "tour";
++type PanelKind = "popover" | "sheet" | "tour" | "themes";
++
++/** How many the first-run tour offers: the ten every reader has. A theme that comes with a set is in the account menu. */
++const TOUR_THEMES = 10;
+ 
+ /**
+  * The miniature: canvas, panel with "99" set in the theme's display face, an
+  * accent bar and the chrome beside it. Full-width at 46px tall in the popover;
+  * a fixed 52×38 thumbnail in the sheet, where the label sits alongside.
+  */
+-export function ThemeMiniature({ theme, compact, selected }: { theme: ThemeKey; compact: boolean; selected: boolean }) {
++export function ThemeMiniature({ theme, compact, selected, narrow = false }: { theme: ThemeKey; compact: boolean; selected: boolean; /** The tour's: 42px wide, so the longest name fits beside it in a 340px card. */ narrow?: boolean }) {
+   return (
+     <span
+       // Everything inside this box resolves against `theme`, not the theme in force.
+       data-theme={theme}
+       aria-hidden
+       className={`relative block shrink-0 overflow-hidden rounded-[6px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--bg)] ${
+-        compact ? "h-[38px] w-[52px]" : "h-[46px] w-full"
++        compact ? narrow ? "h-[38px] w-[42px]" : "h-[38px] w-[52px]" : "h-[46px] w-full"
+       }`}
+     >
+       <span
+@@ -116,6 +119,72 @@ export function themeInForce(fallback: ThemeKey): ThemeKey {
+   return isThemeKey(painted) ? painted : fallback;
+ }
+ 
++/**
++ * One theme in the Themes sheet: its own ground, its own name in its own display face, its accent on its panel. The
++ * whole tile resolves against the theme on offer; only the selected ring and check belong to the theme in force, which
++ * after a press are the same one.
++ */
++function ThemeTile({ theme, name, short, selected }: { theme: ThemeKey; name: string; short: string; selected: boolean }) {
++  return (
++    <span
++      data-theme={theme}
++      className="flex h-[88px] w-full flex-col justify-between overflow-hidden rounded-[10px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--bg)] md:h-[92px]"
++    >
++      <span className="flex min-w-0 flex-col gap-[1px] px-[12px] pt-[10px]">
++        <span className="truncate pr-[18px] font-display text-[17px] font-bold leading-[1.4] text-[color:var(--fg)]">{name}</span>
++        <span className="truncate font-mono text-[11px] leading-[1.25] text-[color:var(--fg-muted)]">{short}</span>
++      </span>
++      <span className="flex h-[22px] flex-none items-center gap-[6px] border-0 border-t border-solid border-t-[color:var(--border)] bg-[color:var(--surface)] px-[12px]">
++        <span className="h-[5px] w-[34px] rounded-[2px] bg-[color:var(--accent)]" />
++        <span className="h-[5px] flex-1 rounded-[2px] bg-[color:var(--border-strong)]" />
++      </span>
++      {selected && (
++        <span
++          data-selected-tick
++          className="absolute right-[9px] top-[9px] flex h-[18px] w-[18px] items-center justify-center rounded-full bg-[color:var(--accent)] text-[11px] font-bold leading-none text-[color:var(--bg)]"
++        >
++          ✓
++        </span>
++      )}
++    </span>
++  );
++}
++
++/** The account menu's row: the theme in force, and the door to the sheet that holds them all. */
++export function ThemeRow({ current, sheet, onOpen, rowRef }: { current: ThemeKey; sheet: boolean; onOpen: () => void; rowRef: RefObject<HTMLButtonElement | null> }) {
++  const key = themeInForce(current);
++  const { name } = THEMES.find((t) => t.key === key)!;
++  return (
++    <button
++      ref={rowRef}
++      type="button"
++      data-theme-row=""
++      aria-haspopup="dialog"
++      onClick={onOpen}
++      className={`flex w-full items-center text-left transition-colors duration-[120ms] hover:bg-[color:var(--elevated)] focus-visible:bg-[color:var(--elevated)] ${
++        sheet ? "mt-[10px] min-h-[58px] gap-[14px] rounded-[10px] px-[6px] py-[10px]" : "mt-[8px] gap-[12px] rounded-lg px-3 py-[9px]"
++      }`}
++    >
++      <ThemeMiniature theme={key} compact selected={false} />
++      <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
++        <span className={`leading-[1.25] text-[color:var(--fg)] ${sheet ? "text-[15px]" : "text-[14px]"}`}>{themeCopy.label}</span>
++        <span className="truncate text-[12.5px] leading-[1.3] text-[color:var(--fg-muted)]">{name}</span>
++      </span>
++      <span aria-hidden className="flex-none text-[18px] leading-none text-[color:var(--fg-faint)]">›</span>
++    </button>
++  );
++}
++
++/** The Themes sheet, opened over the account menu as the signature picker is. Closing it returns to the menu's row. */
++export function ThemesSheet({ current, onClose, returnFocusRef }: { current: ThemeKey; onClose: () => void; returnFocusRef: RefObject<HTMLElement | null> }) {
++  const chipRef = useRef<HTMLElement | null>(null);
++  return (
++    <SocialModal title={themeCopy.sheetTitle} closeLabel={themeCopy.close} onClose={onClose} initialFocusRef={chipRef} returnFocusRef={returnFocusRef} width={640} raised>
++      <ThemePicker current={current} panel="themes" selectedChipRef={chipRef} />
++    </SocialModal>
++  );
++}
++
+ export function ThemePicker({
+   current,
+   panel = "popover",
+@@ -133,7 +202,7 @@ export function ThemePicker({
+   selectedChipRef?: RefObject<HTMLElement | null>;
+ }) {
+   const tour = panel === "tour";
+-  const isDesktop = useIsDesktop();
++  const themes = panel === "themes";
+   const [selected, setSelected] = useState<ThemeKey>(() => themeInForce(current));
+   // The tour draws its status line, so it opens saying what is in force; elsewhere it is a live region only.
+   const [announcement, setAnnouncement] = useState(() =>
+@@ -145,7 +214,15 @@ export function ThemePicker({
+   const [notice, setNotice] = useState(retirementNotice);
+   const ownChipRef = useRef<HTMLElement | null>(null);
+   const chipRef = selectedChipRef ?? ownChipRef;
+-  const compact = panel === "sheet" || (tour && !isDesktop);
++  // The tour offers the first ten. A reader who takes it again wearing another theme finds that one in the last place.
++  const [offered] = useState(() => {
++    if (!tour) return [...THEMES];
++    const first = THEMES.slice(0, TOUR_THEMES);
++    const worn = THEMES.find((t) => t.key === themeInForce(current))!;
++    return first.some((t) => t.key === worn.key) ? first : [...first.slice(0, -1), worn];
++  });
++  // The tour takes the two-column rows at every width: ten miniatures in three columns leave one alone on a fourth row.
++  const compact = panel === "sheet" || tour;
+ 
+   function choose(key: ThemeKey, name: string) {
+     // Pressing the theme already on is not a pick.
+@@ -178,15 +255,15 @@ export function ThemePicker({
+           : 0;
+     if (!delta) return;
+     e.preventDefault();
+-    const next = (index + delta + THEMES.length) % THEMES.length;
++    const next = (index + delta + offered.length) % offered.length;
+     const chips = e.currentTarget.parentElement?.querySelectorAll<HTMLElement>('[role="radio"]');
+     chips?.[next]?.focus();
+-    choose(THEMES[next].key, THEMES[next].name);
++    choose(offered[next].key, offered[next].name);
+   }
+ 
+   return (
+     <div>
+-      {!tour && (
++      {!tour && !themes && (
+         <p className="m-0 px-1 pb-[6px] pt-[10px] font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[color:var(--fg-faint)]">
+           {themeCopy.label}
+         </p>
+@@ -217,10 +294,10 @@ export function ThemePicker({
+         role="radiogroup"
+         aria-label={themeCopy.groupLabel}
+         className={`grid ${
+-          tour ? (compact ? "mt-[12px] grid-cols-2 gap-x-[8px] gap-y-[6px]" : "mt-[12px] grid-cols-3 gap-[8px]") : compact ? "grid-cols-2 gap-[10px]" : "grid-cols-3 gap-2"
++          themes ? "grid-cols-2 gap-[10px] p-[3px] md:grid-cols-3 md:gap-[12px]" : tour ? "mt-[12px] grid-cols-2 gap-x-[6px] gap-y-[6px]" : compact ? "grid-cols-2 gap-[10px]" : "grid-cols-3 gap-2"
+         }`}
+       >
+-        {THEMES.map(({ key, name, plane, short }, i) => {
++        {offered.map(({ key, name, plane, short }, i) => {
+           const isSelected = key === selected;
+           return (
+             <button
+@@ -239,11 +316,9 @@ export function ThemePicker({
+               tabIndex={isSelected ? 0 : -1}
+               onClick={() => choose(key, name)}
+               onKeyDown={(e) => onKeyDown(e, i)}
+-              className={`text-left transition-colors duration-[120ms] ${
++              className={themes ? `relative block rounded-[10px] p-0 text-left ${isSelected ? "outline outline-2 outline-offset-[2px] outline-[color:var(--accent)]" : "hover:outline hover:outline-1 hover:outline-offset-[2px] hover:outline-[color:var(--border-strong)]"}` : `text-left transition-colors duration-[120ms] ${
+                 tour
+-                  ? compact
+-                    ? "relative flex min-h-[48px] items-center gap-[10px] rounded-[9px] p-[5px_6px]"
+-                    : "relative flex flex-col gap-[5px] rounded-[9px] p-[5px]"
++                  ? "relative flex min-h-[48px] items-center gap-[8px] rounded-[9px] p-[5px]"
+                   : compact
+                     ? "flex min-h-[44px] items-center gap-[11px] rounded-[10px] p-[10px]"
+                     : "flex flex-col gap-[5px] rounded-[10px] p-[5px]"
+@@ -253,8 +328,9 @@ export function ThemePicker({
+                   : "hover:bg-[color:var(--surface-raised)] transition-colors"
+               }`}
+             >
++              {themes ? <ThemeTile theme={key} name={name} short={short} selected={isSelected} /> : <>
+               {/* The tour draws the tick on the cell's corner, not the miniature's (R3, step 5). */}
+-              <ThemeMiniature theme={key} compact={compact} selected={isSelected && !tour} />
++              <ThemeMiniature theme={key} compact={compact} selected={isSelected && !tour} narrow={tour} />
+               {tour && isSelected && (
+                 <span
+                   aria-hidden
+@@ -283,6 +359,7 @@ export function ThemePicker({
+                   {short}
+                 </span>
+               </span>
++              </>}
+             </button>
+           );
+         })}
+diff --git a/src/lib/copy/discovery.ts b/src/lib/copy/discovery.ts
+index 2d2cfe2b..6a65412e 100644
+--- a/src/lib/copy/discovery.ts
++++ b/src/lib/copy/discovery.ts
+@@ -293,7 +293,7 @@ export const tourCopy = {
+     look: {
+       place: 'Your look',
+       title: 'Pick your look',
+-      body: 'Six themes to match your playmat. Change it any time in your account menu, under Theme.',
++      body: 'Ten themes to match your playmat. Change it any time in your account menu, under Theme.',
+     },
+     whatsNew: {
+       place: 'What’s new',
+diff --git a/src/lib/copy/theme.ts b/src/lib/copy/theme.ts
+index 9cb4c53f..20757d47 100644
+--- a/src/lib/copy/theme.ts
++++ b/src/lib/copy/theme.ts
+@@ -4,6 +4,9 @@
+ export const themeCopy = {
+   // Section label in the account menu. Plex Mono 11px uppercase, per the brand label style.
+   label: "Theme",
++  // The sheet that holds every theme, opened from the account menu's Theme row.
++  sheetTitle: "Themes",
++  close: "Close themes",
+   // Announced to screen readers on the radiogroup.
+   groupLabel: "Color theme",
+   // aria-label per option. The plane is included because it is visible text.
+diff --git a/src/lib/copy/themes.ts b/src/lib/copy/themes.ts
+index cefbcdf3..d77ed598 100644
+--- a/src/lib/copy/themes.ts
++++ b/src/lib/copy/themes.ts
+@@ -7,6 +7,10 @@ export const themeNames = {
+   phyrexia: { name: "Oil Haze", plane: "New Phyrexia", short: "New Phyrexia" },
+   eldraine: { name: "Witching Hour", plane: "Wilds of Eldraine", short: "Eldraine" },
+   kaldheim: { name: "First Frost", plane: "Kaldheim", short: "Kaldheim" },
++  edge: { name: "Long Night", plane: "The Edge", short: "The Edge" },
++  theros: { name: "Starfall", plane: "Theros", short: "Theros" },
++  avishkar: { name: "Updraft", plane: "Avishkar", short: "Avishkar" },
++  bloomburrow: { name: "Blossom Fall", plane: "Bloomburrow", short: "Bloomburrow" },
+ } as const;
+ 
+ /** Retired themes, named in the notice their last users see. */
+diff --git a/src/lib/decks/status-style.ts b/src/lib/decks/status-style.ts
+index e1c8b4b0..df12dacf 100644
+--- a/src/lib/decks/status-style.ts
++++ b/src/lib/decks/status-style.ts
+@@ -26,7 +26,7 @@ export const STATUS_TOKEN: Record<StatusPill, string> = {
+   Building: "--fg",
+   Over: "--danger",
+   Unresolved: "--warning",
+-  "To buy": "--accent",
++  "To buy": "--status-buy",
+   Complete: "--success",
+ };
+ 
+diff --git a/src/lib/theme/contract.test.ts b/src/lib/theme/contract.test.ts
+index e9afbc93..0f148a24 100644
+--- a/src/lib/theme/contract.test.ts
++++ b/src/lib/theme/contract.test.ts
+@@ -98,7 +98,7 @@ const PIPS = ["w", "u", "b", "r", "g"];
+ const SEMANTICS = ["success", "warning", "danger"];
+ 
+ const EXPECTED_THEMES = [
+-  "amonkhet", "kamigawa", "ixalan", "phyrexia", "eldraine", "kaldheim",
++  "amonkhet", "kamigawa", "ixalan", "phyrexia", "eldraine", "kaldheim", "edge", "theros", "avishkar", "bloomburrow",
+ ];
+ 
+ const entries = [...THEMES.entries()];
+@@ -249,8 +249,8 @@ describe("the display face", () => {
+       expect(face, `${name} declares no --font-display-face`).toMatch(FACE);
+       return face;
+     });
+-    expect(faces).toHaveLength(6);
+-    expect(new Set(faces).size).toBe(6);
++    expect(faces).toHaveLength(10);
++    expect(new Set(faces).size).toBe(10);
+   });
+ 
+   it("never redefines --font-display inside a theme block", () => {
+diff --git a/src/lib/theme/themes.ts b/src/lib/theme/themes.ts
+index 04fc34f9..1fae4602 100644
+--- a/src/lib/theme/themes.ts
++++ b/src/lib/theme/themes.ts
+@@ -24,6 +24,10 @@ export const THEMES = [
+   { key: "phyrexia", ...themeNames.phyrexia },
+   { key: "eldraine", ...themeNames.eldraine },
+   { key: "kaldheim", ...themeNames.kaldheim },
++  { key: "edge", ...themeNames.edge },
++  { key: "theros", ...themeNames.theros },
++  { key: "avishkar", ...themeNames.avishkar },
++  { key: "bloomburrow", ...themeNames.bloomburrow },
+ ] as const;
+ 
+ export type ThemeKey = (typeof THEMES)[number]["key"];

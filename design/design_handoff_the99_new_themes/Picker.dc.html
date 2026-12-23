@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Themes sheet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1384px;min-height:900px;box-sizing:border-box;padding:48px;background:#0B0C10;font-family:'IBM Plex Sans',sans-serif;color:#ECEDF1;display:flex;flex-direction:column;gap:32px">
+<h1 style="margin:0;font:600 30px 'IBM Plex Sans',sans-serif;color:#ECEDF1">The row opens a sheet with every theme</h1><p style="margin:0;font-size:17px;line-height:1.55;color:#C9CCD6;max-width:1100px">Each tile is a small piece of its theme: its background, its name in its own typeface, and its accent. Selecting one changes the app right away, as it does today. The first ten are drawn here. It has room for more, and scrolls once they no longer fit.</p><div style="display:flex;gap:33px;align-items:flex-start"><img src="art/sheet-1300.webp" alt="Themes sheet with fifteen themes, desktop" style="width:960px;height:635px;display:block;border-radius:12px;border:1px solid #2A2D36;flex:none"><img src="art/sheet-390.webp" alt="Themes sheet with fifteen themes, phone" style="width:293px;height:634px;display:block;border-radius:12px;border:1px solid #2A2D36;flex:none"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1384,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
