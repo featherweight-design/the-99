@@ -55,6 +55,7 @@ import { wishlistCopy } from "../../lib/copy/wishlist";
 import { collectionValueCopy } from "../../lib/copy/collection-value";
 import { TargetBox } from "../discovery/targets-provider";
 import type { TargetId } from "../../lib/discovery/targets";
+import { sessionTokenRenewed } from "../../lib/session-token";
 
 export type CollectionPlace = "cards" | "sets" | "proxies" | "history" | "wishlist";
 
@@ -178,7 +179,9 @@ export function CollectionPlaceHead({
   useEffect(() => {
     const onFocus = () => {
       const ticket = ++latest.current;
-      void refreshCollectionHeader()
+      // A laptop waking focuses the window while its session cookie is stale, so the read waits for the renewal.
+      void sessionTokenRenewed()
+        .then(() => refreshCollectionHeader())
         .then((next) => {
           if (ticket === latest.current) setLive(next);
         })

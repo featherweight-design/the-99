@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { DeltaStrip } from "./delta-strip";
 import { setPageCopy } from "../../lib/copy/set-collections";
 
@@ -17,6 +17,8 @@ beforeEach(() => {
 });
 
 const focus = () => fireEvent(window, new Event("focus"));
+/** The read starts a few microtasks after the focus (it waits for the session), so an absence is judged after a full turn. */
+const settled = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 
 describe("DeltaStrip", () => {
   it("renders nothing until a check has run", () => {
@@ -84,11 +86,29 @@ describe("DeltaStrip", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("holds the check until the session cookie is renewed", async () => {
+    let renew!: (token: string) => void;
+    const w = window as { Clerk?: unknown };
+    w.Clerk = { session: { getToken: () => new Promise<string>((r) => { renew = r; }) } };
+    try {
+      ownedFingerprintForSet.mockResolvedValue("a,b|");
+      render(<DeltaStrip code="dsk" fingerprint="a,b|" indexed />);
+      focus();
+      await settled();
+      expect(ownedFingerprintForSet).not.toHaveBeenCalled();
+      renew("t");
+      await waitFor(() => expect(ownedFingerprintForSet).toHaveBeenCalledTimes(1));
+    } finally {
+      delete w.Clerk;
+    }
+  });
+
   it("stops checking once unmounted", async () => {
     ownedFingerprintForSet.mockResolvedValue("a,b,c|");
     const { unmount } = render(<DeltaStrip code="dsk" fingerprint="a,b|" indexed />);
     unmount();
     focus();
+    await settled();
     expect(ownedFingerprintForSet).not.toHaveBeenCalled();
   });
 });
@@ -112,12 +132,13 @@ describe("DeltaStrip — changes a count cannot see", () => {
       .toBeInTheDocument();
   });
 
-  it("does not poll a set whose catalog is not indexed", () => {
+  it("does not poll a set whose catalog is not indexed", async () => {
     // The page renders no cells at all then, so its baseline is empty and any classified
     // row the server counts would read as an upload the reader never made.
     ownedFingerprintForSet.mockResolvedValue("a,b,c|");
     render(<DeltaStrip code="dsk" fingerprint="" indexed={false} />);
     fireEvent(window, new Event("focus"));
+    await settled();
     expect(ownedFingerprintForSet).not.toHaveBeenCalled();
   });
 

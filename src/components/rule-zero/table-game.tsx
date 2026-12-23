@@ -29,6 +29,7 @@ import { endingLine } from "../../lib/tracker/ending";
 import type { GameLogged } from "../../lib/social/rule-zero-result";
 import { SocialToast, type SocialToastState } from "../social/social-toast";
 import { local } from "../tracker/use-game";
+import { sessionTokenRenewed } from "../../lib/session-token";
 
 const copy = trackerCopy.table;
 
@@ -178,7 +179,8 @@ export function LastGame({ tableId, kept, loggedAt }: { tableId: string; kept: K
         setExpired(Date.now() >= expiresAt);
         setAnyLogged(next);
       };
-      gameLoggedAction(tableId, roster).then(
+      // A laptop waking shows the page while its session cookie is stale, so the read waits for the renewal.
+      sessionTokenRenewed().then(() => gameLoggedAction(tableId, roster)).then(
         (l) => settle(() => l),
         () => settle((was) => (was === undefined ? null : was)),
       );

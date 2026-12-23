@@ -40,6 +40,7 @@ import { TableBody } from "./table-body";
 import { TableClosed } from "./table-closed";
 import { writeTableGuests } from "../../lib/tracker/table-guests";
 import { useTableGuests } from "./use-table-guests";
+import { sessionTokenRenewed } from "../../lib/session-token";
 
 export const POLL_MS = 20_000;
 
@@ -56,7 +57,8 @@ function recordSeen(tableId: string, shown: { revision: number; live: boolean },
   if (!shown.live || document.visibilityState !== "visible" || shown.revision <= recorded.current) return;
   recorded.current = shown.revision;
   // Best effort: a lost write costs one visit's dots, never the table.
-  markTableSeen(tableId, new Date(shown.revision).toISOString()).catch((e) => captureClientError("rule-zero.table-seen", e));
+  // It can run as a laptop wakes, so it waits for a current session cookie.
+  sessionTokenRenewed().then(() => markTableSeen(tableId, new Date(shown.revision).toISOString())).catch((e) => captureClientError("rule-zero.table-seen", e));
 }
 
 export function TableLive({
@@ -211,6 +213,9 @@ export function TableLive({
       inFlight = true;
       const swapsAtStart = swaps.current;
       try {
+        // A device waking checks while its session cookie is stale, which this route answers as a 404: a table gone.
+        await sessionTokenRenewed();
+        if (stopped) return;
         const res = await fetch(`/api/rule-zero/tables/${tableId}`, { cache: "no-store" });
         if (stopped) return;
         if (res.status === 404) {
@@ -267,7 +272,7 @@ export function TableLive({
       if (done || document.visibilityState !== "visible") return;
       done = true;
       document.removeEventListener("visibilitychange", mark);
-      markSeatNoticeSeenAction(tableId).catch((e) => captureClientError("rule-zero.table-notice-seen", e));
+      sessionTokenRenewed().then(() => markSeatNoticeSeenAction(tableId)).catch((e) => captureClientError("rule-zero.table-notice-seen", e));
     };
     document.addEventListener("visibilitychange", mark);
     mark();
