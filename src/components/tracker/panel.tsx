@@ -23,8 +23,15 @@ export type { PlaySeat } from "../../lib/tracker/seat";
 const HOLD_MS = 480;
 const REPEAT_MS = 380;
 export const COMMIT_MS = 2000;
-/** The name row length, on the design canvas, below which End turn draws icon-only (addendum R2, decision 4). */
-const SHORT_ROW = 240;
+/**
+ * End turn off the tablet's foot: its arrow alone in a 48px circle, and the label once the panel, at the size it is drawn on
+ * this screen, runs 360px along its row. Under that the labelled pill reaches the middle of the row and covers the life number.
+ * A sideways panel's row is its cell's height.
+ */
+const END_TURN_LABEL = {
+  upright: { pill: "size-12 [@container_(min-width:360px)]:w-auto [@container_(min-width:360px)]:gap-2 [@container_(min-width:360px)]:px-[18px]", text: "hidden [@container_(min-width:360px)]:inline" },
+  sideways: { pill: "size-12 [@container_(min-height:360px)]:w-auto [@container_(min-height:360px)]:gap-2 [@container_(min-height:360px)]:px-[18px]", text: "hidden [@container_(min-height:360px)]:inline" },
+};
 
 const copy = trackerCopy.panel;
 /** Playtest addendum T1: End turn and the sheet button draw 48px on a phone (56px on the tablet's foot) and take presses 6px past
@@ -284,22 +291,21 @@ export function Panel({
     />
   ) : null;
   // End turn and the sheet button (F04, F12): in the name row on a phone and the tablet's ends, in the foot on the tablet's grids.
-  // A name row under 240 px long (phone 6 Ends' sides) has no room for the label, so End turn keeps only its arrow in a 44 px
-  // circle, named by its aria-label (addendum R2, decision 4).
-  const iconOnly = !foot && Math.max(cell.w, cell.h) < SHORT_ROW;
+  // A short row has no room for the label, so End turn keeps only its arrow, named by its aria-label (addendum R2, decision 4).
+  const endLabel = END_TURN_LABEL[sideways ? "sideways" : "upright"];
   const endTurn = active && !out ? (
     <button
       type="button"
       onClick={onEndTurn}
       disabled={disabled}
       data-testid="end-turn"
-      aria-label={iconOnly ? copy.endTurn : undefined}
+      aria-label={copy.endTurn}
       className={
         "flex shrink-0 items-center justify-center rounded-full bg-[color:var(--accent)] font-semibold text-[color:var(--bg)] motion-safe:animate-[end-turn-pop_.3s_cubic-bezier(.3,1.5,.5,1)] motion-safe:transition-transform motion-safe:active:scale-[.94] "
-        + (foot ? "h-[max(56px,calc(var(--chip)*1.3))] gap-2 px-6 text-[length:max(17px,calc(var(--chip)*.42))] " + HIT : iconOnly ? "size-12 " + HIT : "h-12 gap-2 px-[18px] text-[15px] " + HIT)
+        + (foot ? "h-[max(56px,calc(var(--chip)*1.3))] gap-2 px-6 text-[length:max(17px,calc(var(--chip)*.42))] " + HIT : endLabel.pill + " text-[15px] " + HIT)
       }
     >
-      {iconOnly ? null : copy.endTurn}
+      {foot ? copy.endTurn : <span className={endLabel.text}>{copy.endTurn}</span>}
       <EndTurnIcon size={foot ? 20 : 18} />
     </button>
   ) : null;
