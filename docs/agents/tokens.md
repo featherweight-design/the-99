@@ -125,6 +125,8 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   included (it goes through the same `hand.ts` path); a re-mark starts from nonfoil. **History:** a foil row rides `token_rows`
   with `finish: "foil"` (the unnamed foil has `tokenPrintingId: null`), so a revert restores the split; the copies up/down sums count
   total rows only (`finish` absent). The deck tile's film still reads `soleFoilFinish` (a mixed holding draws none).
+  **Printing chip:** every token line in Edit copies carries the card's printing chip (`add-line.tsx`), so a copy recorded with no
+  printing or the wrong one is re-picked there; the total and a foil mark stay. An Add cards token line names no printing and draws no chip.
   **UI (PR B):** Edit copies splits a token's lines by finish as it does a card's; the "No printing recorded" line offers foil too
   (`syntheticPrinting` in `edit-lines.ts`), and its foil copies are the unnamed foil. Card details reads the unnamed foil as
   `BrowseCard.unnamedFoil` (`loadTokenDetail`, held to the room), which the receipt's tally (`foilTallyOfHeld`) counts and no
