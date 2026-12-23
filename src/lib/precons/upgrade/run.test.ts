@@ -115,7 +115,7 @@ describe("readUpgrade", () => {
     expect(panel!.cards["new-2"]).toEqual({ owned: true });
     expect(panel!.runs[0]).toMatchObject({ toBuy: { cards: 1, cents: 120 }, owned: 1, deck: { id: "d1", name: "Rootha Upgraded" } });
     // Owned, but another deck holds the only copy: a second copy to buy, as its row draws it.
-    const held = await readUpgrade("u1", "boss.json", { ...d, prices, facts, owned: async () => new Set(["new-2"]), availability: async () => new Map([["new-2", { owned: 1, free: 0, inDecks: [] }]]) as never }, ENV_VIEW);
+    const held = await readUpgrade("u1", "boss.json", { ...d, prices, facts, owned: async () => new Set(["new-2"]), availability: async () => new Map([["new-2", { owned: 1, free: 0 }]]) as never }, ENV_VIEW);
     expect(held!.runs[0]).toMatchObject({ toBuy: { cards: 2, cents: 210 }, owned: 0 });
     store.runs = [];
   });
