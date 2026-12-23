@@ -1,13 +1,13 @@
-# Admin redesign (R1–R4, 2026-12-20)
+# Admin redesign (R1–R4, 2026-12-20; R5, 2026-12-23)
 
 `/admin`, every tab. Today the admin has nine tabs (Costs, Payments, Models, Feedback, Flags, Accounts, Groups, Invites,
 Lore); five start off screen on a phone, and several sections read as runs of mono text. Hugh's use: a daily phone scan,
 weekend desk dives, and deep dives when something breaks. Audit doc: https://claude.ai/artifact/RSMsdCqmwp6da5xvs3EzHA
 (F1–F8); tab content audit: https://claude.ai/artifact/6dyPxXunkd4HXaxvoo7A56 (cuts, clarifications, flag retire list).
 
-Canvas: https://claude.ai/artifact/EEfyF2AAJe1hjaAHLFJju4 (boards R4 on top, then R3Money/R3Tabs, R2/MoneyPeople/
-FeedbackR2, R1 Main/Tabs/Feedback). Exported here as `*.dc.html`; renders in `art/` (a1- R1, a2- R2, a3- R3, a4- R4).
-All rendered from main 3d2f03aa (no admin change between it and 725cf646).
+Canvas: https://claude.ai/artifact/EEfyF2AAJe1hjaAHLFJju4 (boards R5 on top, then R4, R3Money/R3Tabs, R2/MoneyPeople/
+FeedbackR2, R1 Main/Tabs/Feedback). Exported here as `*.dc.html`; renders in `art/` (a1- R1, a2- R2, a3- R3, a4- R4, a5- R5).
+R1–R4 rendered from main 3d2f03aa (no admin change between it and 725cf646); R5 from 334591a8.
 
 ## R1: structure (A1–A7)
 - **A1** Today is the landing (`/admin`): *N things need you*, *This month*, *Newest feedback*, then *Flags changed
@@ -78,8 +78,15 @@ Answers (6:32 PM CT): cut System ceiling; flyer codes stay live after soft launc
 
 R4 approved by Hugh 2026-12-20 7:41 PM CT ("this LGTM. Please proceed with implementation").
 
+## R5: Feature use link (2026-12-23)
+- **E1** Today's PostHog links gain *Feature use* (*weekly, by feature*), second, beside Core actions, with its own
+  glyph (three squares and a plus). It opens the dashboard PR 4162 added.
+- **E2** A group with an odd number of links gives its last tile the full row, so the grid never ends on a gap.
+
+Canvas: board R5, on top. Approved by Hugh 2026-12-23 ("This LGTM").
+
 ## Decision log
-Locked: A1–A7, B1–B7, C1–C10, D1–D6, Q1–Q3 as answered. Tentative: none.
+Locked: A1–A7, B1–B7, C1–C10, D1–D6, E1–E2, Q1–Q3 as answered. Tentative: none.
 
 ## Build
 `proposal.diff` is the rig's component/copy change against main (the screens as drawn, on fixtures). It does not include

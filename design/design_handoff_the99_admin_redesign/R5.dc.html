@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Feature use link</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1412px;min-height:2080px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Today: a link to the Feature use dashboard</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1200px">Feature use joins the PostHog links, second, beside Core actions, with its own icon. When a group has an odd number of links, the last one takes the full row, so there is no empty spot. Rendered from current main (December 23) with sample data.</p>
+</div>
+<div style="display:flex;gap:56px;align-items:flex-start">
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:358px;flex:none">
+<p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Phone, now</p>
+<img src="/_blob/b63c93d5f9f64d84bd11db39703a34ee" alt="Phone, now" style="width:358px;height:226px;display:block">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Four links.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:358px;flex:none">
+<p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Phone, proposed</p>
+<img src="/_blob/0ba66f9ebcae061cb5d4cbb6d60066ba" alt="Phone, proposed" style="width:358px;height:330px;display:block">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Five links. Retention takes the last row.</figcaption>
+</figure>
+</div>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1300px;flex:none">
+<p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Desktop, proposed</p>
+<img src="/_blob/56092a7dfa90f951d3343fd5401ca117" alt="Desktop, proposed" style="width:1300px;height:1312px;display:block">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Only the PostHog group changes.</figcaption>
+</figure>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1412,"height":2080}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

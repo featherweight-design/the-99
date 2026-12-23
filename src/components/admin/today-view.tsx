@@ -209,7 +209,7 @@ function Elsewhere({ groups }: { groups: OutGroup[] }) {
           </span>
           <ul className="m-0 grid list-none grid-cols-2 gap-[8px] p-0">
             {g.links.map((l) => (
-              <li key={l.label} className="contents">
+              <li key={l.label} className="grid last:odd:col-span-2">
                 <a
                   href={l.href}
                   target="_blank"
