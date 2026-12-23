@@ -10,7 +10,7 @@ export type GroupName = keyof typeof previewScreensCopy.groups;
 type Drawn = { states: readonly StateName[]; signUp?: true };
 
 export const DRAWN = {
-  signIn: { signUp: true, states: ["email", "badEmail", "googleRefused", "password", "wrongPassword", "paused", "cantUse", "code", "wrongCode", "reset", "newPassword", "shortPassword", "newDevice"] },
+  signIn: { signUp: true, states: ["email", "badEmail", "googleRefused", "password", "wrongPassword", "paused", "cantUse", "code", "wrongCode", "reset", "newPassword", "shortPassword", "commonPassword", "leakedPassword", "emailInPassword", "longPassword", "newDevice"] },
   joinFriend: { signUp: true, states: ["email", "badEmail", "tooManyEmails", "sendingPaused", "code", "wrongCode", "expiredCode", "confirmed", "haveAccount", "expired", "ended"] },
   joinStore: { signUp: true, states: ["email", "code", "confirmed", "haveAccount", "full", "revoked", "listed", "launched"] },
   signUpInvite: { signUp: true, states: ["make", "shortPassword", "dead"] },
@@ -21,29 +21,56 @@ export const DRAWN = {
   homeNew: { states: ["page"] },
   homeNoDecks: { states: ["page"] },
   collectionEmpty: { states: ["page"] },
-  commandersEmpty: { states: ["ranked", "discover", "hidden"] },
+  commandersEmpty: { states: ["ranked", "discover", "hidden", "discoverNoDecks"] },
   decksEmpty: { states: ["noDecks", "folder", "unfiled"] },
   setsEmpty: { states: ["page"] },
   historyEmpty: { states: ["page"] },
   wishlistEmpty: { states: ["withFriends", "noFriends"] },
   shoppingEmpty: { states: ["page"] },
   friendsEmpty: { states: ["page"] },
-  commandersNoMatch: { states: ["filters", "search", "discoverSearch", "freeOnly", "allHidden"] },
+  commandersNoMatch: { states: ["filters", "search", "discoverSearch", "belowFit", "freeOnly", "allHidden"] },
   collectionNoMatch: { states: ["search"] },
   shoppingByFriend: { states: ["withFriends", "noFriends", "failed"] },
-  welcome: { states: ["held", "partly", "expiring", "usedUp"] },
+  welcome: { states: ["held", "partly", "expiring", "usedUp", "usedUpBuy"] },
   signature: { states: ["page"] },
   install: { states: ["iphoneSafari", "iphoneChrome", "iphoneFirefox"] },
   checkIn: { states: ["page"] },
   guidedNote: { states: ["page"] },
-  credits: { states: ["free", "pack", "plan", "planEnding", "planPastDue", "buyingPaused", "cancelled", "added", "readFailed"] },
+  credits: { states: ["free", "pack", "nearLimit", "atLimit", "plan", "planCancelled", "planEnding", "planPastDue", "buyingPaused", "cancelled", "adding", "addingSlow", "added", "planStarted", "readFailed"] },
   crash: { states: ["inApp", "wholeApp"] },
   notFound: { states: ["inApp", "publicPage"] },
   offline: { states: ["page"] },
   unsubscribe: { states: ["done", "broken"] },
+  inviteEmail: { states: ["named", "noName", "picture"] },
+  codeEmail: { states: ["page"] },
+  launchEmail: { states: ["landing", "flyer"] },
+  reportEmail: { states: ["page"] },
+  importFile: { states: ["noNames", "noCounts", "notText", "noCards", "uploadFailed", "reading"] },
+  importDeck: { states: ["noCommander", "wrongFile", "noneMatched", "noCards", "badLine", "failed", "notAdded", "maybeAdded"] },
+  scanner: { states: ["cameraBlocked", "noWebcam", "downloading", "almostReady", "reopening", "looking", "dark", "darkNoLight", "unsure", "sure", "sameCard", "secondCopy", "notSure", "token"] },
+  helpMeChoose: { states: ["reading", "weighing", "read", "nothingFits", "failed", "stopped", "anotherRunning", "fewFit", "noneFit", "searchFailed"] },
+  guidedBuild: { states: ["starting", "reading", "drafting", "checking", "slow", "lostTouch", "ready", "missedBracket", "failed", "refused"] },
+  preconUpgrade: { states: ["waiting", "failed"] },
+  suggestedChanges: { states: ["unavailable", "tooLong", "badAnswer", "nothingHeld", "allLocked", "interrupted"] },
+  deckTools: { states: ["analysisFailed", "analysisAgainFailed", "analysisOld", "cutsFailed", "fillFailed"] },
+  friendSpares: { states: ["notShared", "asked", "noSpares"] },
+  trades: { states: ["everyState", "noRequests", "noHistory"] },
+  inviteSomeone: { states: ["ready", "noInvites"] },
+  tableClosed: { states: ["morning", "closedByYou", "closedByHost", "gameToLog", "gameLogged", "tooLate"] },
+  homeGameNight: { states: ["seated", "seatWaits", "yourTable", "gamesToLog"] },
+  gameOver: { states: ["youWon", "theyWon", "draw"] },
+  tips: { states: ["page"] },
+  pushSteps: { states: ["safari", "chrome", "firefox", "other", "webview"] },
+  creditLines: { states: ["page"] },
+  creditRefusals: { states: ["page"] },
+  dataDown: { states: ["synergy", "availability", "allDown", "precons"] },
+  report: { states: ["form", "sent", "failed"] },
+  deleteAccount: { states: ["confirm", "failed", "password", "wrongPassword", "code", "wrongCode", "google", "deleted"] },
 } as const satisfies Partial<Record<ScreenName, Drawn>>;
 
 export type DrawnScreen = keyof typeof DRAWN;
+/** The states one screen can be opened in. */
+export type StateOf<S extends DrawnScreen> = (typeof DRAWN)[S]["states"][number];
 /** `signIn:password`: one screen in one state, which `drawScreen` switches on, so a state with no drawing does not type-check. */
 export type Moment = { [S in DrawnScreen]: `${S}:${(typeof DRAWN)[S]["states"][number]}` }[DrawnScreen];
 
@@ -52,7 +79,7 @@ const LINKED = {
   openSignUp: [["email", "/preview/sign-up?step=email"], ["code", "/preview/sign-up?step=code"], ["nameStep", "/preview/sign-up?step=name"]],
   openHome: [["page", "/preview/landing?sign-up=open"]],
   release: [["announced", "/release/nau/preview?stage=announced"], ["day0", "/release/nau/preview?stage=day0"], ["day14", "/release/nau/preview?stage=day14"]],
-  tours: [["home", "/?tour=1"], ["collection", "/collection?tour=1"], ["friends", "/friends?tour=1"]],
+  tours: [["home", "/?tour=1"], ["collection", "/collection?tour=1"], ["friends", "/friends?tour=1"], ["commanders", "/commanders?tour=1"]],
   testerNote: [["page", "/?preview=tester-note"]],
 } as const satisfies Partial<Record<ScreenName, readonly (readonly [StateName, string])[]>>;
 
@@ -60,10 +87,14 @@ export const GROUPS: readonly { name: GroupName; screens: readonly (DrawnScreen 
   { name: "flagged", screens: ["openSignUp", "openHome", "release"] },
   { name: "signedOut", screens: ["signIn", "joinFriend", "joinStore", "signUpInvite", "inviteOnly", "friendLinkOut", "friendLinkIn", "publicBox"] },
   { name: "empty", screens: ["homeNew", "homeNoDecks", "collectionEmpty", "commandersEmpty", "decksEmpty", "setsEmpty", "historyEmpty", "wishlistEmpty", "shoppingEmpty", "friendsEmpty"] },
+  { name: "emails", screens: ["inviteEmail", "codeEmail", "launchEmail", "reportEmail"] },
+  { name: "adding", screens: ["importFile", "importDeck", "scanner"] },
+  { name: "tools", screens: ["helpMeChoose", "guidedBuild", "preconUpgrade", "suggestedChanges", "deckTools"] },
+  { name: "friends", screens: ["friendSpares", "trades", "inviteSomeone", "homeGameNight", "tableClosed", "gameOver"] },
   { name: "lists", screens: ["commandersNoMatch", "collectionNoMatch", "shoppingByFriend"] },
-  { name: "once", screens: ["tours", "testerNote", "welcome", "signature", "install", "checkIn", "guidedNote"] },
-  { name: "credits", screens: ["credits"] },
-  { name: "errors", screens: ["crash", "notFound", "offline", "unsubscribe"] },
+  { name: "once", screens: ["tours", "testerNote", "welcome", "signature", "tips", "guidedNote", "install", "pushSteps", "checkIn"] },
+  { name: "credits", screens: ["credits", "creditLines", "creditRefusals"] },
+  { name: "errors", screens: ["crash", "notFound", "offline", "dataDown", "report", "deleteAccount", "unsubscribe"] },
 ];
 
 export const SCREENS_PATH = "/preview/screens";
