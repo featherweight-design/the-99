@@ -45,6 +45,8 @@ describe("aboutLine", () => {
       "home/home/tracker", "collection/cards/file", "collection/cards/tokens", "collection/cards/token-tag", "collection/cards/value",
       // About refresh R2: Deck ▾ on a set page, New deck's build choice (new words), Sample hand and Share a link.
       "collection/cards/set-deck", "decks/your-decks/new-deck",
+      // Guided build's own section (final refresh): no old entry stands behind it, so its switch announces it.
+      "decks/guided-build/picks", "decks/guided-build/themes", "decks/guided-build/words", "decks/guided-build/wins", "decks/guided-build/weighed",
       "decks/your-deck/by-tag", "decks/your-deck/maybe", "decks/your-deck/sample-hand", "decks/your-deck/share",
       sentenceKey("decks/analysis/suggested", "SUGGESTED_CHANGES_V2_ENABLED"),
       "decks/games/log",

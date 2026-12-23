@@ -21,10 +21,21 @@
 // `press` clicks that element (resolved from the page) once the frame is in place: the ⋯ menu, a call-out's Trade.
 // A `path` may name `:friend` (Torin's public id, the cart stage's friend, `fixture().wishlistFriend`: those frames are shot
 // with the cart frames, after `pnpm fixtures:about:cart`), `:fitSet` (the set with the most cards for Played) and `:played`.
-/** @typedef {{ width: "phone" | "desktop", path?: string, deck?: "played" | "fresh", view?: string, scroll?: string, reveal?: string, revealGap?: number, inline?: string, rearm?: true, play?: "who" | "game" | "over", press?: string }} PageFrame */
+// `press` may be a list, each clicked in turn once it is drawn; `bring` then scrolls that element to the top of the window the
+// presses opened (`Guided build`'s setup and its example, which open over New deck).
+/** @typedef {{ width: "phone" | "desktop", path?: string, deck?: "played" | "fresh", view?: string, scroll?: string, reveal?: string, revealGap?: number, inline?: string, rearm?: true, play?: "who" | "game" | "over", press?: string | string[], bring?: string }} PageFrame */
 
 /** The deck head's ⋯ (`DeckCardOverflow`, named for the deck it acts on). */
 const DECK_MENU = "main button[aria-label^='Actions for']:visible";
+
+/** New deck with the example's own commander picked (`src/lib/guided/example-build.json`), so the setup and the finished build are one deck. */
+const NEW_DECK_THRANDUIL = "/decks/new?commander=4a5f76e7-40be-4b06-9935-4a3b2672e1c2";
+/** On a phone the build rows open from the dock; a desktop draws them on the page. */
+const DOCK = "[data-testid='create-picker-dock'] button:visible";
+const GUIDED_ROW = "label:has(input[value='guided']):visible";
+const TO_SETUP = "button:visible:has-text('Next · Strategy')";
+const SEE_EXAMPLE = "button:visible:has-text('See an example')";
+const WINS = "body [data-guided-example] [data-testid='guided-win-conditions']";
 
 /** @type {Record<string, PageFrame>} */
 export const PAGE_FRAMES = {
@@ -40,6 +51,8 @@ export const PAGE_FRAMES = {
   "p-commanders": { width: "phone", path: "/commanders" },
   "p-discover": { width: "phone", path: "/discover" },
   "p-decks": { width: "phone", path: "/decks" },
+  "p-guided-setup": { width: "phone", path: NEW_DECK_THRANDUIL, press: [DOCK, GUIDED_ROW, TO_SETUP] },
+  "p-guided-ready": { width: "phone", path: NEW_DECK_THRANDUIL, press: [DOCK, SEE_EXAMPLE], bring: WINS },
   "p-deck-top": { width: "phone", deck: "played", view: "your-deck", scroll: "[data-todo-card]" },
   // About refresh R2: the deck head unscrolled (Sample hand's button), and the deck ⋯ pressed open (Share a link's row).
   "p-deck-head": { width: "phone", deck: "played", view: "your-deck" },
@@ -85,6 +98,8 @@ export const PAGE_FRAMES = {
   "d-commanders": { width: "desktop", path: "/commanders" },
   "d-discover": { width: "desktop", path: "/discover" },
   "d-decks2": { width: "desktop", path: "/decks" },
+  "d-guided-setup": { width: "desktop", path: NEW_DECK_THRANDUIL, press: [GUIDED_ROW, TO_SETUP] },
+  "d-guided-ready": { width: "desktop", path: NEW_DECK_THRANDUIL, press: SEE_EXAMPLE, bring: WINS },
   "d-deck-top": { width: "desktop", deck: "played", view: "your-deck" },
   "d-deck-share": { width: "desktop", deck: "played", view: "your-deck", press: DECK_MENU },
   "d-set-deck": { width: "desktop", path: "/collection/sets/:fitSet?deck=:played" },

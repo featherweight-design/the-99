@@ -86,6 +86,14 @@ export const ABOUT_REGIONS = {
     "[role='tablist'][aria-label='Show decks as'] [role='tab']:has-text('Stats')",
   ),
 
+  // ---- decks: Guided build (its windows are portaled out of <main>, so each starts at `body`) -------------------------------
+  "decks/guided-build/picks": both("p-guided-setup", "d-guided-setup", "body [role='dialog'] ol[aria-label='Your picks']"),
+  // The read once it is in: a capture taken on its loading shapes has no theme to draw a halo round.
+  "decks/guided-build/themes": both("p-guided-setup", "d-guided-setup", "body [role='dialog'] [data-testid='commander-read']:has(button)"),
+  "decks/guided-build/words": both("p-guided-setup", "d-guided-setup", "body [role='dialog'] div:has(> textarea)"),
+  "decks/guided-build/wins": both("p-guided-ready", "d-guided-ready", "body [data-guided-example] [data-testid='guided-win-conditions']"),
+  "decks/guided-build/weighed": both("p-guided-ready", "d-guided-ready", "body [data-guided-example] [data-testid='guided-weighed']"),
+
   // ---- decks: a deck's Your deck. The TOP shot leads with the to-do card (its commit row), the Recommended mix and
   // the toolbar's Lock cards; the LIST shot with the rows. ------------------------------------------------------------
   "decks/your-deck/commit": both("p-deck-top", "d-deck-top", "[data-todo-card] a[href$='/changes']"),

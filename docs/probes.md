@@ -854,7 +854,7 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
     DEMO_DATABASE_URL='<scratch url>' pnpm demo:generate
     DEMO_DATABASE_URL='<scratch url>' DEMO_DB_BRANCH=br-... pnpm demo:generate --spend
 
-- `pnpm capture:about` photographs About's two image sets and writes their manifests. (1) The tool and tour set, into
+- `pnpm capture:about` photographs About's two image sets and writes their manifests. (1) The tool and tour set, into The Guided build frames (`p-`/`d-guided-setup`, `p-`/`d-guided-ready`) open New deck on Thranduil: the setup needs that commander's stored read (`commander_reads`) or one small model call, enough credits for a build and `PRECON_UPGRADE_ENABLED` on; the finished build is the stored example behind See an example, so it needs neither.
   `public/about/shots/<theme>/<id>.webp` and `src/lib/about/shots.generated.ts`: the 14 tool crops (3:2, 390 wide at 2x,
   centred on the control) with each tool's halo box as fractions of its crop, and the tour's pictures (`PICTURES`: Home's three, Friends' three and a friend's Wishlist; 3:2, from the
   top of the page's own content, or of the section a picture names), in all six themes, set by the `the99_theme` cookie. (The Reference's per-screen frames

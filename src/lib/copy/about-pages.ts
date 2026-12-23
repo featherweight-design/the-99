@@ -507,7 +507,7 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
       " It takes 3 credits.": "PRECON_UPGRADE_ENABLED",
       [ABOUT_SCREEN_OFF]: "!PRECON_UPGRADE_ENABLED",
     },
-    screens: [{ screen: "new-deck" }],
+    screens: [],
     captures: { phone: ["p-guided-setup", "p-guided-ready"], desktop: ["d-guided-setup", "d-guided-ready"] },
     labels: [
       {
