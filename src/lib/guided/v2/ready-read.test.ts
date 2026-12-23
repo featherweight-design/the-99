@@ -56,6 +56,14 @@ describe("readyReason", () => {
     expect(readyReason(null)).toBeNull();
   });
 
+  it("drops a JSON close an older run stored on the end, and keeps a mana symbol", () => {
+    expect(readyReason("Adds a steady damage source to the Food plan.}")).toBe("Adds a steady damage source to the Food plan.");
+    expect(readyReason('Drains each opponent."}]')).toBe("Drains each opponent.");
+    expect(readyReason("Lets you cast it for {B/R}")).toBe("Lets you cast it for {B/R}");
+    expect(readyReason("Costs only {B/R}}")).toBe("Costs only {B/R}");
+    expect(readyReason("}")).toBeNull();
+  });
+
   it("cuts a longer one at the cap, without a trailing comma, and marks it cut", () => {
     const words = Array.from({ length: 24 }, (_, i) => `w${i + 1}`).join(" ");
     expect(readyReason(`${words} w25, w26`)).toBe(`${words} w25…`);

@@ -9,7 +9,7 @@ import { withOwnedCardArt } from "../../collection/owned-printings";
 import { loadPrices } from "../../decks/price-query";
 import { readerStoreForPage } from "../../stores/preference";
 import type { DraftCard, StartRow } from "../draft";
-import { KEY_REASON_WORDS } from "./prompt";
+import { KEY_REASON_WORDS, withoutStrayClose } from "./prompt";
 import type { ReadyCard, ReadyRole } from "../ready-v2";
 
 /** A card's reason as Ready shows it: a key-role card's sentence is at most 25 words (`KEY_REASON_WORDS`); a longer one is cut. */
@@ -18,9 +18,9 @@ export const READY_REASON_WORDS = KEY_REASON_WORDS.max;
 /** The catalog facts a Ready card draws: its name and image (the player's own printing where they own one). */
 export type ReadyCardInfo = { name: string; imageUri: string | null };
 
-/** A reason held to `READY_REASON_WORDS`: a longer one (a run stored before the cap) is cut at the cap and marked as cut. */
+/** A reason held to `READY_REASON_WORDS`: a longer one (a run stored before the cap) is cut at the cap and marked as cut. A run stored before `checkDraft` dropped a stray JSON close reads without it too. */
 export function readyReason(reason: string | null): string | null {
-  const words = (reason ?? "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  const words = withoutStrayClose(reason ?? "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
   if (words.length === 0) return null;
   return words.length <= READY_REASON_WORDS ? words.join(" ") : `${words.slice(0, READY_REASON_WORDS).join(" ").replace(/[,;:.]$/, "")}…`;
 }

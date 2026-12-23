@@ -3,7 +3,7 @@ import type { WordsChip } from "../../words/rules";
 import type { PoolMode } from "../constants";
 import { hasWord } from "./commander-read";
 import type { DraftPoolCard } from "./pool";
-import { DRAFT_REASON_MAX, type DraftReply } from "./prompt";
+import { DRAFT_REASON_MAX, withoutStrayClose, type DraftReply } from "./prompt";
 
 /**
  * Guided build v2's draft, checked (plan phase 2b). PURE. The model's ranked list goes in; the cards the deck will hold come out,
@@ -91,7 +91,7 @@ export function checkDraft(reply: DraftReply, pool: readonly DraftPoolCard[], op
   const seen = new Set<string>();
   const ranked: DraftPick[] = [];
   const pick = (c: DraftPoolCard, role: string, reason: string, isWin: boolean) =>
-    ranked.push({ oracleId: c.oracleId, name: c.name, role: clip(role) || "utility", reason: clip(reason), cents: c.cents, land: c.land, protected: c.keep || isWin });
+    ranked.push({ oracleId: c.oracleId, name: c.name, role: clip(role) || "utility", reason: clip(withoutStrayClose(reason)), cents: c.cents, land: c.land, protected: c.keep || isWin });
   // Keep cards lead, whatever the model ranked: the player asked for them by name.
   for (const c of pool.filter((p) => p.keep)) { seen.add(c.oracleId); pick(c, "keep", "", false); }
   for (const line of reply.cards) {
@@ -101,7 +101,7 @@ export function checkDraft(reply: DraftReply, pool: readonly DraftPoolCard[], op
     if (opts.banned?.has(c.oracleId) && !c.keep) { if (!seen.has(c.oracleId)) drops.push({ name: c.name, rule: "combo" }); seen.add(c.oracleId); continue; }
     if (seen.has(c.oracleId)) {
       if (!c.keep) drops.push({ name: c.name, rule: "duplicate" });
-      else ranked.find((p) => p.oracleId === c.oracleId)!.reason ||= clip(line.reason);
+      else ranked.find((p) => p.oracleId === c.oracleId)!.reason ||= clip(withoutStrayClose(line.reason));
       continue;
     }
     seen.add(c.oracleId);
