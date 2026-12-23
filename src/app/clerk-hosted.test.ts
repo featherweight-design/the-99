@@ -43,7 +43,8 @@ describe("Clerk's UI and the app's sign-in", () => {
   it("links to the open sign-up as a document load, never softly", () => {
     const src = join(HERE, "..");
     const link = readFileSync(join(src, "components/sign-up/sign-up-link.tsx"), "utf8");
-    expect(link).toMatch(/<a href=\{withReturn\(SIGN_UP_PATH, landing\)\}/);
+    expect(link).toMatch(/<a href=\{withReturn\(to, landing\)\}/);
+    expect(link).toMatch(/to = SIGN_UP_PATH/);
     expect(link).not.toMatch(/next\/link|useRouter/);
     // A soft link to the bare address is right only while it is the invite-only page, so each file that keeps one is named.
     const soft: string[] = [];
