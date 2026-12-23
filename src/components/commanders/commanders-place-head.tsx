@@ -18,6 +18,7 @@ import { HIDDEN_PATH } from "../../lib/commanders/place-paths";
 import { commandersPlaceCopy } from "../../lib/copy/commanders-place";
 import { COMMANDER_COUNTS_STALE_EVENT } from "./counts-event";
 import type { TargetId } from "../../lib/discovery/targets";
+import { sessionTokenRenewed } from "../../lib/session-token";
 
 export type CommandersPlace = "foryou" | "discover" | "choose" | "hidden";
 
@@ -84,7 +85,9 @@ export function CommandersPlaceHead({ counts: initialCounts }: { counts: Counts 
   useEffect(() => {
     const onFocus = () => {
       const ticket = ++latest.current;
-      void refreshCommanderCounts()
+      // A laptop waking focuses the window while its session cookie is stale, so the read waits for the renewal.
+      void sessionTokenRenewed()
+        .then(() => refreshCommanderCounts())
         .then((next) => {
           if (ticket === latest.current) setCounts(next);
         })

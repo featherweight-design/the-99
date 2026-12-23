@@ -22,6 +22,7 @@ import { markSeatNoticeSeenAction, unseenSeatNoticesAction, type SeatToastNotice
 import { ruleZeroCopy } from "../../lib/copy/rule-zero";
 import { PersonName } from "../../lib/person-name";
 import { TableGlyph } from "./table-glyph";
+import { sessionTokenRenewed } from "../../lib/session-token";
 
 /** What `public/sw.js` posts to the window in front when a seat push arrives; keep equal to its `SEAT_NOTICE_MESSAGE`. */
 export const SEAT_NOTICE_MESSAGE = "the99:seat-notice";
@@ -73,7 +74,8 @@ export function SeatNoticeHost() {
     const mine = ++latest.current;
     inFlight.current = true;
     lastStart.current = Date.now();
-    unseenSeatNoticesAction().then(
+    // A laptop waking focuses the window while its session cookie is stale, so the read waits for the renewal.
+    sessionTokenRenewed().then(() => unseenSeatNoticesAction()).then(
       (fresh) => {
         if (mine !== latest.current) return;
         inFlight.current = false;

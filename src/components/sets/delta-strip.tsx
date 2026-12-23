@@ -21,6 +21,7 @@ import { useRouter } from "next/navigation";
 import { ownedFingerprintForSet } from "../../app/collection/(list)/sets/actions";
 import { holdingCountOf } from "../../lib/sets/completion";
 import { setPageCopy } from "../../lib/copy/set-collections";
+import { sessionTokenRenewed } from "../../lib/session-token";
 
 
 
@@ -65,7 +66,9 @@ export function DeltaStrip({
     let cancelled = false;
     const check = () => {
       const ticket = ++latest.current;
-      void ownedFingerprintForSet(code)
+      // A laptop waking focuses the window while its session cookie is stale, so the read waits for the renewal.
+      void sessionTokenRenewed()
+        .then(() => ownedFingerprintForSet(code))
         .then((now) => {
           if (cancelled || ticket !== latest.current) return;
           setChanged(now === fingerprint ? null : now);
