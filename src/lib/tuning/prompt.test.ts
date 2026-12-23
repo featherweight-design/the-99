@@ -643,12 +643,16 @@ describe("buildPromptV2", () => {
     const p = buildPromptV2(pack, { ...stage, list: "additions" });
     const v2 = p.system.split("\n");
     const changed = v10.filter((l) => !v2.includes(l));
-    // The size, aim and result-claim lines move to the step; the two citation lines are reworded for the request.
-    expect(changed).toHaveLength(5);
+    // The size, aim and result-claim lines move to the step; the two citation lines are reworded for the request, and
+    // the color identity rule is spelled the American way.
+    expect(changed).toHaveLength(6);
     expect(v2.filter((l) => v10.includes(l))).toEqual(v10.filter((l) => v2.includes(l)));
     expect(p.user).toContain(`- ${deckTuningCopy.suggestionRules.noResultClaim}`);
     expect(buildPrompt(pack).system).toContain("Propose up to 6 cards to add and up to 6 cards to cut");
     expect(p.cachedUser).toBe(american(buildPrompt(pack).user));
     expect(p.user).toContain("Write in American English");
+    const colorless = buildPromptV2({ ...pack, colorIdentity: [] }, { ...stage, list: "additions" });
+    expect(colorless.cachedUser).toContain("Color identity: colorless");
+    expect(`${colorless.system}${colorless.cachedUser}`).not.toMatch(/colour/i);
   });
 });
