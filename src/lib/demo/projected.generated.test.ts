@@ -30,7 +30,7 @@ describe("the committed projected data", () => {
     else expect(data).toBeNull();
   });
 
-  // The Upgrade step (step 7 of nine) draws only where the fixture carries one: a file without it leaves the tour at eight steps.
+  // The Upgrade step (step 8 of ten) draws only where the fixture carries one: a file without it leaves the tour a step shorter.
   it.skipIf(!data?.upgrade)("holds an upgrade run whose swaps the step can draw", () => {
     const up = data!.upgrade!;
     expect(up.precon.length).toBeGreaterThan(0);

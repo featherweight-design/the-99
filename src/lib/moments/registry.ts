@@ -16,7 +16,7 @@ export const MOMENTS = [
   { id: "precons", m: "M14", tool: null },
   { id: "help-me-choose", m: "M12", tool: null },
   // Guided build (design_handoff_the99_final_refresh M1): on the Decks page's New deck button, for a reader with a deck and no run yet.
-  { id: "guided-build", m: "M18", tool: "PRECON_UPGRADE_ENABLED" },
+  { id: "guided-build", m: "M18", tool: "GUIDED_V2_ENABLED" },
   { id: "top-off", m: "M1", tool: null },
   { id: "proposed-cuts", m: "M3", tool: null },
   { id: "suggested-changes", m: "M2", tool: null },

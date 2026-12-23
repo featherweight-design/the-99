@@ -6,11 +6,11 @@ const ALL = new Set<string>(MOMENTS.map((m) => m.id));
 const none = new Set<string>();
 
 describe("the registry", () => {
-  it("holds the sixteen moments, once each, in the handoff's fixed order (M16 is Home's Friends section, not a moment)", () => {
+  it("holds the seventeen moments, once each, in the handoff's fixed order (M16 is Home's Friends section, not a moment)", () => {
     expect(MOMENTS.map((m) => m.m)).toEqual([
-      "M14", "M12", "M1", "M3", "M2", "M4", "M17", "M7", "M5", "M6", "M8", "M9", "M15", "M13", "M10", "M11",
+      "M14", "M12", "M18", "M1", "M3", "M2", "M4", "M17", "M7", "M5", "M6", "M8", "M9", "M15", "M13", "M10", "M11",
     ]);
-    expect(new Set(MOMENTS.map((m) => m.id)).size).toBe(16);
+    expect(new Set(MOMENTS.map((m) => m.id)).size).toBe(17);
   });
 
   it("names only switches the switch registry has", () => {

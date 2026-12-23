@@ -11,7 +11,7 @@ describe("liveMoments", () => {
   });
 
   it("adds Guided build's after Help me choose's, once its switch is on", () => {
-    const live = liveMoments({ PRECON_UPGRADE_ENABLED: "true" } as unknown as NodeJS.ProcessEnv);
+    const live = liveMoments({ PRECON_UPGRADE_ENABLED: "true", GUIDED_V2_ENABLED: "true" } as unknown as NodeJS.ProcessEnv);
     expect(live.slice(0, 4)).toEqual(["precons", "help-me-choose", "guided-build", "top-off"]);
   });
 

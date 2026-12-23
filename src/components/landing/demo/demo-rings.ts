@@ -43,7 +43,7 @@ export function ringTarget(index: number, cardsOpen = false, fine = true): strin
       // Precon Upgrade: the first card name a swap line opens, the same press as step 6's.
       return cardsOpen ? "[data-testid='demo-upgrade'] article button[aria-label^='Open ']" : null;
     case 9:
-      // The Guided build: the first win condition's name. Not gated on `cardsOpen`, as step 4 is not: its cards are the example's, not
+      // The Guided build: the first win condition's card, which opens its details as its name does. Not gated on `cardsOpen`, as step 4 is not: its cards are the example's, not
       // the fixture's, and a press before their details land opens the card on arrival (`openCard`).
       return "[data-testid='guided-win-conditions'] button[aria-label]";
     default:

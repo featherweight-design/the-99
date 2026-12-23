@@ -10,8 +10,8 @@ import { publicPagesCopy } from "../copy/public-pages";
  */
 export function llmsText(origin: string, upgrade: boolean, open = false): string {
   const { hero, loop, credits, launch, meta } = landingCopy;
-  // The landing's own rule (`listedTools`): Upgrade this precon and the Guided build ride one switch.
-  const tools = upgrade ? [...landingCopy.tools, landingCopy.upgradeTool, landingCopy.guidedTool] : landingCopy.tools;
+  // The landing's own rule (`listedTools`): Upgrade this precon and the Guided build ride one switch, the Guided build first.
+  const tools = upgrade ? [landingCopy.guidedTool, ...landingCopy.tools, landingCopy.upgradeTool] : landingCopy.tools;
   return [
     "# The 99",
     "",

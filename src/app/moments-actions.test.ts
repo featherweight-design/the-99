@@ -28,7 +28,7 @@ describe("spendMomentAction", () => {
   it("spends Guided build's moment only while its switch is on", async () => {
     await spendMomentAction("guided-build");
     expect(spendMoment).not.toHaveBeenCalled();
-    env = { PRECON_UPGRADE_ENABLED: "true" };
+    env = { PRECON_UPGRADE_ENABLED: "true", GUIDED_V2_ENABLED: "true" };
     await spendMomentAction("guided-build");
     expect(spendMoment).toHaveBeenCalledWith("user_1", "guided-build");
   });
