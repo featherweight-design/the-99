@@ -449,7 +449,11 @@ export function EditCopiesSheet({
                 const label = h.setCode === "" && h.collectorNumber === "" ? c.noPrinting : printingLabel(h);
                 return (
                   <li key={key} className="flex items-center gap-[12px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--bg)] p-[12px] text-[13px]">
-                    <span className="min-w-0 flex-1 truncate"><CopyLines lines={[set, label, h.finish === "nonfoil" ? null : collectionEditCopy.add[h.finish]]} sep=" · " /></span>
+                    {/* A long set name gives way first: the number and finish are what tell two rows apart. */}
+                    <span className="flex min-w-0 flex-1">
+                      {set ? <span className="min-w-0 truncate">{set}</span> : null}
+                      <span className="shrink-0 whitespace-pre">{set ? " · " : null}<CopyLines lines={[label, h.finish === "nonfoil" ? null : collectionEditCopy.add[h.finish]]} sep=" · " /></span>
+                    </span>
                     <span className="font-mono text-[12px] text-[color:var(--fg-muted)]">{`×${h.quantity} → 0`}</span>
                   </li>
                 );
