@@ -28,6 +28,8 @@ export type TabTrades = {
   held: boolean;
   /** The reader's own spares as this friend sees them (`loadOwnSparesFor`). */
   yours: FriendSpareLine[];
+  /** False while this friend can't see the reader's spares, so `yours` is empty whatever the reader owns. */
+  sharing: boolean;
   /** Q9: the reader's spares already in one of their open offers. */
   offered: Record<string, OfferedTo[]>;
   /** The reader's spares a Yes of theirs already promised, with who to (`loadPromisedTo`). */
@@ -81,7 +83,7 @@ export function TradesOnTab({ friend, theirSpares, decks, trades, children }: {
       {children}
       {open ? (
         <CardDetailProvider onWishlistWrite={refresh}>
-        <TradeSheet key={open.kind === "trade" ? open.id : "new"} friend={friend} open={open} held={trades.held} theirSpares={theirSpares} decks={decks} yourSpares={trades.yours}
+        <TradeSheet key={open.kind === "trade" ? open.id : "new"} friend={friend} open={open} held={trades.held} theirSpares={theirSpares} decks={decks} yourSpares={trades.yours} sharing={trades.sharing} onShared={refresh}
           offered={trades.offered} promised={trades.promised} asked={asked} prices={trades.prices} onClose={() => setOpen(null)} onOpen={setOpen} />
         </CardDetailProvider>
       ) : null}

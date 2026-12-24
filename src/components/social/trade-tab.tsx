@@ -13,6 +13,7 @@ import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../decks/deck-box";
 import { GhostButton, PrimaryButton, ACTION_SIZE } from "../ui/button";
 import { HydratedImg } from "../ui/hydrated-art";
 import { held as heldMark, waiting } from "../ui/pending-mark";
+import { SteadyLabel } from "../ui/steady-label";
 import { CardDetailActionsContext, CardDetailTrigger, CardSet } from "../cards/card-detail-context";
 import { CopyLines } from "../copy-lines";
 import { PersonText, personAttrs, type PersonParts, type ThirdPartyName } from "../../lib/person-name";
@@ -362,6 +363,7 @@ export function TradeBox(props: TradeBoxProps) {
     case "counterDraft":
     case "revise": {
       // No dead press: Send appears once each side has a card; until then the line says what it waits on.
+      const sendWord = state === "counterDraft" ? t.sendCounter : state === "askBack" ? t.sendAskBack : t.send;
       const line = !both ? t.needsBoth(friend)
         : state === "askBack" ? t.askBackFoot(friend, shortName(agreed?.name ?? liveYou[0]?.name ?? ""))
         : state === "counterDraft" ? t.counterFoot(friend)
@@ -370,7 +372,7 @@ export function TradeBox(props: TradeBoxProps) {
         <div className={PRESS_ROW}>
           {both ? (
             <PrimaryButton data-testid="trade-send" {...heldMark(held)} {...waiting(busy === "send")} onClick={() => { if (held) return; closedByPress.current = true; setOpen(null); props.onSend?.(); }} className={`${ACTION_SIZE} font-medium`}>
-              {state === "counterDraft" ? t.sendCounter : state === "askBack" ? t.sendAskBack : t.send}
+              <SteadyLabel hold={[sendWord, t.sending]}>{busy === "send" ? t.sending : sendWord}</SteadyLabel>
             </PrimaryButton>
           ) : null}
           {state === "counterDraft" ? (
