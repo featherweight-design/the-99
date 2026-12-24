@@ -15,6 +15,7 @@ import { SwapGlyph } from "./change-commander-glyph";
 import { AvailabilityMarker } from "../ui/availability-marker";
 import { CostPips } from "../ui/cost-pips";
 import { GhostButton, PrimaryButton } from "../ui/button";
+import { toSibling } from "../cards/card-detail-context";
 import { CardDetailTrigger, type Sibling } from "../cards/card-detail-provider";
 import { guildLabel } from "../../lib/copy/color-labels";
 import { changeCommanderCopy as copy } from "../../lib/copy/change-commander";
@@ -536,7 +537,7 @@ export function CandidateRow({
                 <CardDetailTrigger
                   oracleId={m.oracleId}
                   name={m.name}
-                  siblings={candidate.matched.map((x) => x.oracleId)}
+                  siblings={candidate.matched.map(toSibling)}
                   imageUri={m.imageUri}
                   preview
                   className="flex w-full min-w-0 flex-col gap-[5px] text-left"

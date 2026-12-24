@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { missingNamedFiles } from "../../../scripts/lib/named-files.mjs";
 import { render } from "@testing-library/react";
+import { createPortal } from "react-dom";
 import { afterEach, describe, expect, it } from "vitest";
 import { Sheet } from "../../components/ui/sheet";
-import { inertExemptProps, useInertWhileOpen } from "./inert-page";
+import { inertExemptProps, useInertWhileOpen, useKeepInert } from "./inert-page";
 
 const flush = () => new Promise<void>((r) => setTimeout(r, 0));
 
@@ -147,6 +148,57 @@ describe("useInertWhileOpen: a modal that is not a Sheet", () => {
     first.unmount();
     expect(el("rail")).toHaveAttribute("inert");
     second.unmount();
+    expect(el("rail")).not.toHaveAttribute("inert");
+  });
+});
+
+describe("a modal keyed per item keeps the page held between items", () => {
+  function Page() {
+    const ref = useInertWhileOpen(true);
+    return <div ref={ref}><div role="dialog" aria-modal="true"><button type="button">inside</button></div></div>;
+  }
+  function Pager({ id }: { id: string | null }) {
+    useKeepInert(id !== null);
+    return id === null ? null : <Page key={id} />;
+  }
+  /** Every change of `inert` on the rail, as the browser would restyle it. */
+  const watchRail = () => {
+    const seen = new MutationObserver(() => {});
+    seen.observe(el("rail"), { attributes: true, attributeFilter: ["inert"] });
+    return seen;
+  };
+
+  it("never hands the page back on a page, and does on the close", () => {
+    shell();
+    const { rerender } = render(<Pager id="a" />, { container: el("page") });
+    expect(el("rail")).toHaveAttribute("inert");
+    const seen = watchRail();
+    rerender(<Pager id="b" />);
+    rerender(<Pager id="c" />);
+    expect(seen.takeRecords()).toHaveLength(0);
+    expect(el("rail")).toHaveAttribute("inert");
+    rerender(<Pager id={null} />);
+    expect(el("rail")).not.toHaveAttribute("inert");
+  });
+
+  it("gives back an element the next modal does not hold", () => {
+    shell();
+    // The second modal is drawn inside the rail the first one held, so the rail is on its path and has to come back.
+    function Mover({ inRail }: { inRail: boolean }) {
+      useKeepInert(true);
+      return inRail ? createPortal(<Page key="b" />, el("rail")) : <Page key="a" />;
+    }
+    const { rerender } = render(<Mover inRail={false} />, { container: el("page") });
+    expect(el("rail")).toHaveAttribute("inert");
+    rerender(<Mover inRail />);
+    expect(el("rail")).not.toHaveAttribute("inert");
+    expect(el("main")).toHaveAttribute("inert");
+  });
+
+  it("a page unmounted whole gives everything back", () => {
+    shell();
+    const { unmount } = render(<Pager id="a" />, { container: el("page") });
+    unmount();
     expect(el("rail")).not.toHaveAttribute("inert");
   });
 });

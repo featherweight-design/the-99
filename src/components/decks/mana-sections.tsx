@@ -4,6 +4,7 @@
 // `PatternRows`, `LandFacts`): the hardest costs per color, and the lands. The header is the
 // Consider panel's shelf header; a section's body is mounted only while it is open.
 
+import type { Sibling } from "../cards/card-detail-context";
 import { useId, useState, type ReactNode } from "react";
 
 import { manaBalanceCopy as copy } from "../../lib/copy/mana-balance";
@@ -83,11 +84,11 @@ function ColorChips({ colors, picked, onPick }: { colors: BalanceColor[]; picked
 
 /** What a card name in Hardest costs is drawn through: the signed-in panel passes the card-detail trigger, so a press opens the
  *  card; the landing demo passes none (or its own), and `mana-sections` stays free of the card-detail provider. */
-export type CardNameRender = (card: { oracleId: string; name: string; siblings: string[]; imageUri: string | null; className: string }) => ReactNode;
+export type CardNameRender = (card: { oracleId: string; name: string; siblings: readonly Sibling[]; imageUri: string | null; className: string }) => ReactNode;
 
 function CardNames({ pattern, ids, art, renderCard }: { pattern: PatternEvidence; ids: Readonly<Record<string, string>>; art: Readonly<Record<string, string>>; renderCard?: CardNameRender }) {
   const [all, setAll] = useState(false);
-  const siblings = pattern.cards.flatMap((c) => (ids[c.name] ? [ids[c.name]] : []));
+  const siblings: Sibling[] = pattern.cards.flatMap((c) => (ids[c.name] ? [{ oracleId: ids[c.name], name: c.name, imageUri: art[ids[c.name]] ?? null }] : []));
   const shown = all ? pattern.cards : pattern.cards.slice(0, NAMES_SHOWN);
   const hidden = pattern.cards.length - NAMES_SHOWN;
   return (

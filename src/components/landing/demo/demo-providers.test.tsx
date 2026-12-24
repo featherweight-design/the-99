@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { useCardDetail } from "../../cards/card-detail-context";
 import { DemoDeckScope, DemoProviders, demoCardDetail } from "./demo-providers";
-
+import { bareIds } from "../../../test/bare-ids";
 const wiring = () => ({ onOpen: vi.fn(), onClose: vi.fn(), openOracleId: null as string | null });
 
 describe("demoCardDetail", () => {
@@ -21,7 +21,7 @@ describe("demoCardDetail", () => {
     const w = wiring();
     const opener = document.createElement("button");
     const value = demoCardDetail(w, "over");
-    value.open("o1", ["o1", { oracleId: "o2", name: "Two" }], undefined, { opener });
+    value.open("o1", [...bareIds("o1"), { oracleId: "o2", name: "Two", imageUri: null }], undefined, { opener });
     expect(w.onOpen).toHaveBeenCalledWith("o1", [{ oracleId: "o1" }, { oracleId: "o2", name: "Two" }], opener, "over");
     value.open("o3");
     expect(w.onOpen).toHaveBeenLastCalledWith("o3", [], null, "over");

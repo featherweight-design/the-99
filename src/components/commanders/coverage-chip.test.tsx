@@ -14,7 +14,7 @@ import type { RoleCard } from "../../lib/recs/score";
 import { avail, heldBy } from "./availability-fixture";
 import { availabilityCopy } from "../../lib/copy/availability";
 import { recommendationsCopy } from "../../lib/copy/recommendations";
-
+import { bareIds } from "../../test/bare-ids";
 /** What `markerAria` says for a hard claim naming one deck. Read from the copy
     module so an edit there does not leave this file asserting a dead sentence. */
 const heldClaim = (name: string) => availabilityCopy.marker.hardAria(name);
@@ -36,7 +36,7 @@ const card = (overrides: Partial<RoleCard> = {}): RoleCard => ({
   ...overrides,
 });
 
-const siblings = ["oracle-sol", "oracle-signet"];
+const siblings = bareIds("oracle-sol", "oracle-signet");
 
 // The figure plate and the absent dash are aria-hidden too, so the dot is found
 // by the one property only it has: it is round.

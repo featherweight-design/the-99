@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { useKeepInert } from "../../../lib/a11y/inert-page";
 import { printedNameOf } from "../../../lib/collection/browse";
 import { cardCarouselCopy } from "../../../lib/copy/card-carousel";
 import type { DemoCardData, DemoCardDetail } from "../../../lib/demo/project-cards";
@@ -83,6 +84,8 @@ export function DemoCardHost({ data, opened, onPage, onClose }: { data: DemoCard
     atEnd: () => announce(cardCarouselCopy.lastCard),
   });
 
+  // The page behind stays held from one card to the next, as the signed-in provider holds it.
+  useKeepInert(card !== null && card !== undefined);
   const onMinimizedChange = useCallback((value: boolean) => setMinimized(value), []);
   if (!card || typeof document === "undefined") return null;
   const prev = paging && index > 0 ? index - 1 : null;

@@ -49,6 +49,45 @@ function leaveAlone(el: Element): boolean {
  */
 const holds = new WeakMap<Element, number>();
 
+/**
+ * PAGING. Card details is a new modal per card, so a swipe closes one and opens the next. Handing the page back between
+ * the two restyles every element behind the card twice, inside the slide: the cost grows with the page, which is why a
+ * friend's whole deck stuttered where a windowed list did not. While `useKeepInert` is on, an element whose last hold
+ * goes waits here, still `inert`, until the next modal takes its own holds (which settles the leftovers) or the keep ends.
+ */
+const waiting = new Set<Element>();
+let keeps = 0;
+
+function release(el: Element) {
+  waiting.delete(el);
+  holds.delete(el);
+  el.removeAttribute("inert");
+}
+
+/** Hands back whatever nothing took up again. */
+function settleWaiting() {
+  for (const el of Array.from(waiting)) {
+    if ((holds.get(el) ?? 0) > 0) waiting.delete(el);
+    else release(el);
+  }
+}
+
+/**
+ * Keeps the page inert from one modal to the next while `active`: called by whatever owns a modal keyed per item, with
+ * `active` true for as long as one is up. The commit that closes the last modal must also turn `active` off, so the page is
+ * out of `inert` before focus returns to the control that opened it.
+ */
+export function useKeepInert(active: boolean) {
+  useLayoutEffect(() => {
+    if (!active) return;
+    keeps += 1;
+    return () => {
+      keeps -= 1;
+      if (keeps === 0) settleWaiting();
+    };
+  }, [active]);
+}
+
 export function useInertPage(host: HTMLElement | null, active: boolean) {
   useLayoutEffect(() => {
     if (!active || !host) return;
@@ -91,15 +130,17 @@ export function useInertPage(host: HTMLElement | null, active: boolean) {
       observer.observe(parent, { childList: true });
       observers.push(observer);
     }
+    settleWaiting();
     return () => {
       for (const observer of observers) observer.disconnect();
       for (const el of marked) {
         const left = (holds.get(el) ?? 1) - 1;
         if (left > 0) holds.set(el, left);
-        else {
-          holds.delete(el);
-          el.removeAttribute("inert");
-        }
+        else if (keeps > 0) {
+          // Counted at zero rather than forgotten, so the next modal knows the attribute is ours.
+          holds.set(el, 0);
+          waiting.add(el);
+        } else release(el);
       }
     };
   }, [host, active]);

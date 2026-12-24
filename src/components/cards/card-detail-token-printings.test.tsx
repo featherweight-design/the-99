@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { DeckToken, DeckTokensRead } from "../../lib/tokens/read";
 import { deckPrintingsCopy } from "../../lib/copy/deck-printings";
 import { printingPickerCopy } from "../../lib/copy/collection";
-
+import { bareIds } from "../../test/bare-ids";
 vi.mock("../../db", () => ({ db: {} }));
 const setCardArtPreference = vi.fn(async () => true);
 vi.mock("../../app/collection/actions", () => ({
@@ -125,7 +125,7 @@ describe("a deck's token printing picker", () => {
     };
     function OpenList() {
       const { open } = useCardDetail();
-      return <button type="button" onClick={() => open("t-1", ["t-1", "t-2"])}>open token</button>;
+      return <button type="button" onClick={() => open("t-1", bareIds("t-1", "t-2"))}>open token</button>;
     }
     render(
       <DeckTokensProvider deckId="d1" read={tokens}>

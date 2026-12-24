@@ -247,7 +247,7 @@ describe("at desktop widths", () => {
 
 describe("the card band", () => {
   const prev = { oracleId: "o0", name: "Rhystic Study", imageUri: "https://img/prev.jpg" };
-  const next = { oracleId: "o2", name: "Esper Sentinel", colorIdentity: ["W"] };
+  const next = { oracleId: "o2", name: "Esper Sentinel", imageUri: null, colorIdentity: ["W"] };
 
   it("draws no counter and no peeks for a list of one", () => {
     mount();
@@ -394,7 +394,7 @@ describe("gestures", () => {
     const onNextPeek = vi.fn();
     mount({
       position: 2, total: 3, onPrev: vi.fn(), onNext, onNextPeek,
-      nextSibling: { oracleId: "o2", name: "Esper Sentinel" },
+      nextSibling: { oracleId: "o2", name: "Esper Sentinel", imageUri: null },
     });
     const peek = screen.getByTestId("phone-peek-next");
     drag(peek, [700, 300], [250, 305]);
@@ -408,7 +408,7 @@ describe("gestures", () => {
     const onNextPeek = vi.fn();
     mount({
       position: 2, total: 3, onPrev: vi.fn(), onNext: vi.fn(), onNextPeek,
-      nextSibling: { oracleId: "o2", name: "Esper Sentinel" },
+      nextSibling: { oracleId: "o2", name: "Esper Sentinel", imageUri: null },
     });
     const peek = screen.getByTestId("phone-peek-next");
     drag(peek, [700, 300], [250, 305]);

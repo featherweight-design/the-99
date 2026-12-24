@@ -317,9 +317,9 @@ describe("usePreloadArt (#3450)", () => {
 describe("slotOf", () => {
   const at = (n: string, id?: string) => ({ setCode: "DMU", collectorNumber: n, ...(id ? { scryfallId: id } : {}) });
   const list: SiblingCard[] = [
-    { oracleId: "o-squee", printing: at("146", "s-146") },
-    { oracleId: "o-goblin", printing: at("145", "s-145") },
-    { oracleId: "o-squee", printing: at("291", "s-291") },
+    { oracleId: "o-squee", imageUri: null, printing: at("146", "s-146") },
+    { oracleId: "o-goblin", imageUri: null, printing: at("145", "s-145") },
+    { oracleId: "o-squee", imageUri: null, printing: at("291", "s-291") },
   ];
 
   it("lands on the entry standing for the printing opened at", () => {
@@ -335,7 +335,7 @@ describe("slotOf", () => {
     expect(slotOf(list, "o-squee", null)).toBe(0);
     expect(slotOf(list, "o-squee", { finish: "foil" })).toBe(0);
     expect(slotOf(list, "o-squee", at("999"))).toBe(0);
-    expect(slotOf([{ oracleId: "o-squee" }, { oracleId: "o-goblin" }], "o-goblin", at("145"))).toBe(1);
+    expect(slotOf([{ oracleId: "o-squee", imageUri: null }, { oracleId: "o-goblin", imageUri: null }], "o-goblin", at("145"))).toBe(1);
   });
 
   it("answers -1 for a card the list does not hold", () => {

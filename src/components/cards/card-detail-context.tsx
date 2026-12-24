@@ -169,14 +169,16 @@ export type CardDetailContextValue = {
 /**
  * One card of the list Prev/Next pages through (the carousel, H23). An opener that already holds a
  * card's art and identity passes them, for the neighbors the carousel's later rounds draw before
- * their details are read; one that holds only ids passes those, and a neighbor then draws its
- * identity's gradient or a plain plate (handoff note 2). Bare ids stay valid everywhere a list is
- * accepted. Nothing reads the art yet: this round only carries it.
+ * their details are read; a card with no art draws its identity's gradient or a plain plate (handoff note 2).
+ *
+ * `imageUri` is asked for by name (null where the card has none) and a bare id is not an entry: a list of ids gave the next
+ * card nothing to preload and nothing to slide in, so a swipe on a friend's deck could land on an empty plate until the
+ * card's read answered. `toSibling` makes an entry from a list row.
  */
 export type SiblingCard = {
   oracleId: string;
   name?: string;
-  imageUri?: string | null;
+  imageUri: string | null | undefined;
   colorIdentity?: readonly string[];
   /**
    * The foil finish of the copy `imageUri` draws, once any copy held of it is foil and the art is its own (foil
@@ -191,7 +193,12 @@ export type SiblingCard = {
    */
   printing?: ViewPrinting;
 };
-export type Sibling = string | SiblingCard;
+export type Sibling = SiblingCard;
+
+/** A list row as an entry of the list its card pages through. */
+export function toSibling(c: { oracleId: string; name: string; imageUri?: string | null }): Sibling {
+  return { oracleId: c.oracleId, name: c.name, imageUri: c.imageUri ?? null };
+}
 
 /** One printing a card is viewed at: `open`'s `atPrinting`. */
 export type ViewPrinting = (PreferredPrinting & {
@@ -215,7 +222,6 @@ export type ViewFinish = {
   finish: Finish;
 };
 
-/** A list in the one shape the provider holds. */
 /**
  * The options of an open FOR A COMBO (a feed item's See the combo, a push's landing): `combo`, and the combo's own sheet when the
  * stored variant is known. One definition, so the two openers cannot drift.
@@ -238,8 +244,9 @@ export function comboRootOpenOpts(variantId: string | null | undefined, missing 
   return variantId ? { ...comboOpenOpts(variantId), comboOnly: missing ? { missing } : {} } : comboOpenOpts(variantId);
 }
 
-export function siblingCards(list: readonly Sibling[]): SiblingCard[] {
-  return list.map((s) => (typeof s === "string" ? { oracleId: s } : s));
+/** A list in the one shape the provider holds. Bare ids are read for the tests' short lists (`src/test/bare-ids.ts`); no surface may pass one. */
+export function siblingCards(list: readonly (Sibling | string)[]): SiblingCard[] {
+  return list.map((s) => (typeof s === "string" ? { oracleId: s, imageUri: undefined } : s));
 }
 
 /**

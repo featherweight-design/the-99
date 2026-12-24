@@ -24,6 +24,7 @@
 // `PAGE_HEDGE_MS`): its second read goes through the same GET route, never the action, so the
 // race it runs leaves no action pending either.
 
+import { useKeepInert } from "../../lib/a11y/inert-page";
 import { afterDialogsReleased } from "../../lib/a11y/dialog";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { SheetLine } from "../social/sheet-line";
@@ -1733,6 +1734,10 @@ export function CardDetailProvider({
     atEnd: announceAtEnd,
   });
 
+
+  // A page is a new modal, and the page behind stays held from one to the next: handing it back in between restyled the
+  // whole list inside the slide. Off for every state where the live card is not the layer in front.
+  useKeepInert(card !== null && !leaving && !held && !(editing !== null && editCovers));
 
   const missedLine: SocialToastState | null = missed && {
     id: missed.id,

@@ -276,7 +276,9 @@ describe("AnnouncedGroup", () => {
       const chapel = shared.triggers.find((t) => t.oracleId === "o78")!;
       expect(chapel).toMatchObject({ imageUri: "https://img/normal/78.jpg", name: "Christine Chapel, Combat Medic" });
       // Prev/Next pages the set's own commanders.
-      expect(chapel.siblings).toEqual(trcCards.map((c) => c.oracleId));
+      expect((chapel.siblings as { oracleId: string }[]).map((s) => s.oracleId)).toEqual(trcCards.map((c) => c.oracleId));
+      // Each entry carries its art, so the next card has something to slide in.
+      expect((chapel.siblings as { imageUri: string | null }[]).every((s) => s.imageUri !== null)).toBe(true);
     });
 
     it("draws card details where the reader can use it when the read lands after the group closed", async () => {
@@ -653,7 +655,7 @@ describe("Announced collapse (A1)", () => {
     view.rerender(<G matches={[group(15)]} today="2026-10-14" newCodes={[]} opensByItself view="rows" listed={{}} />);
     view.rerender(<G matches={[group(15)]} today="2026-10-14" newCodes={[]} opensByItself view="tiles" listed={{}} />);
     expect(shown()).toHaveLength(15);
-    const last = shared.triggers.at(-1) as { siblings: string[] };
+    const last = shared.triggers.at(-1) as { siblings: unknown[] };
     expect(last.siblings).toHaveLength(15);
   });
 

@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { BrowseCard } from "../../lib/collection/browse";
 import { cardSheetCopy, cardCarouselCopy, cardModalCopy } from "../../lib/copy/card-carousel";
-
+import { bareIds } from "../../test/bare-ids";
 vi.mock("../../app/collection/actions", () => ({
   setCardArtPreference: vi.fn(async () => true),
   clearCardArtPreference: vi.fn(async () => {}),
@@ -206,7 +206,7 @@ describe("paging keeps focus in the card", () => {
     };
     render(
       <CardDetailProvider fetchCard={async (id) => cards[id] ?? null}>
-        <CardDetailTrigger oracleId="o-a" name="Card A" siblings={["o-a", "o-b"]}>open a</CardDetailTrigger>
+        <CardDetailTrigger oracleId="o-a" name="Card A" siblings={bareIds("o-a", "o-b")}>open a</CardDetailTrigger>
       </CardDetailProvider>,
     );
     const opener = screen.getByText("open a");
@@ -375,7 +375,7 @@ describe("the rise and the drop (motion)", () => {
     render(
       <CardDetailProvider fetchCard={fetchCard}>
         <ModalChrome title={"Fixture sheet title"} closeLabel="Close game changers" onClose={vi.fn()} width={760}>
-          <CardDetailTrigger oracleId="o-a" name="Card A" siblings={["o-a", "o-b"]}>open a</CardDetailTrigger>
+          <CardDetailTrigger oracleId="o-a" name="Card A" siblings={bareIds("o-a", "o-b")}>open a</CardDetailTrigger>
         </ModalChrome>
       </CardDetailProvider>,
     );
@@ -402,7 +402,7 @@ describe("the rise and the drop (motion)", () => {
     render(
       <CardDetailProvider fetchCard={async (id) => cards[id] ?? null}>
         <ModalChrome title={"Fixture sheet title"} closeLabel="Close game changers" onClose={vi.fn()} width={760}>
-          <CardDetailTrigger oracleId="o-a" name="Card A" siblings={["o-a", "o-b"]}>open a</CardDetailTrigger>
+          <CardDetailTrigger oracleId="o-a" name="Card A" siblings={bareIds("o-a", "o-b")}>open a</CardDetailTrigger>
         </ModalChrome>
       </CardDetailProvider>,
     );
