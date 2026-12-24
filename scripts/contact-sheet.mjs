@@ -53,7 +53,7 @@ const inventory = JSON.parse(await readFile(inventoryPath, "utf8"));
 // Relative to the repository by default, so the command in a checked-in inventory
 // runs the same way on anyone's machine. An absolute `out` still wins, for a run
 // that wants to write somewhere specific.
-// Optional: THEME=<key> (amonkhet, kamigawa, ixalan, phyrexia, eldraine, kaldheim) draws every row in that theme, through
+// Optional: THEME=<key> (amonkhet, kamigawa, ixalan, phyrexia, eldraine, kaldheim, edge, theros, avishkar, bloomburrow, nauctis) draws every row in that theme, through
 // the `the99_theme` cookie the server reads, and writes into its own sub-directory so a theme pass never overwrites another.
 const THEME = process.env.THEME;
 const outDir = path.resolve(process.cwd(), inventory.out ?? `contact-sheets/${path.basename(inventoryPath, ".json")}`, THEME ?? "");

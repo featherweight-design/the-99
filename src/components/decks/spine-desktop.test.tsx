@@ -123,7 +123,7 @@ describe("SpineDesktop", () => {
   it("colours the bar by status, not by percentage", () => {
     const { container } = renderSpine(<SpineDesktop {...props} status={TO_BUY_STATUS} />);
     const fill = container.querySelector<HTMLElement>("[data-testid='spine-bar-fill']");
-    expect(fill?.style.background).toBe("var(--accent)");
+    expect(fill?.style.background).toBe("var(--status-buy)");
     expect(fill?.style.width).toBe(`${(62 / 99) * 100}%`);
   });
 

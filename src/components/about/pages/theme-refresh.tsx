@@ -1,6 +1,6 @@
 // The About page's captures follow the reader's theme, and they are chosen on the server from the theme cookie. The
 // account menu's theme picker repaints the page in place (`data-theme` on <html>, and the cookie) without a round trip,
-// so this asks the server again when the theme differs from the one the page was drawn in, at mount or after. The six themes' manifest
+// so this asks the server again when the theme differs from the one the page was drawn in, at mount or after. The themes' manifest
 // stays on the server.
 
 "use client";

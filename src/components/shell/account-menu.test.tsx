@@ -4,6 +4,8 @@ import { AccountMenu } from "./account-menu";
 import { Report } from "./pending-report";
 import type { ChipState } from "../../lib/payments/chip-rule";
 import { shellCopy } from "../../lib/copy/shell";
+import { themeCopy } from "../../lib/copy/theme";
+import { themeNames } from "../../lib/copy/themes";
 import { tourAgainCopy } from "../../lib/copy/discovery";
 import { aboutMenuCopy } from "../../lib/copy/about";
 
@@ -46,6 +48,11 @@ function trigger() {
   return screen.getByRole("button", { name: "Account: Ana Ruiz" });
 }
 
+/** The menu's Theme row, by its label: its name also carries the theme in force. */
+function themeRow() {
+  return screen.getByRole("button", { name: new RegExp(`^${themeCopy.label}`) });
+}
+
 /** A real pointer press focuses the button; fireEvent.click does not. */
 function press(el: HTMLElement) {
   el.focus();
@@ -63,6 +70,7 @@ const rects = vi
 afterAll(() => rects.mockRestore());
 
 beforeEach(() => {
+  delete document.documentElement.dataset.theme;
   chipAction.mockReset();
   chipAction.mockResolvedValue(null);
   signOut.mockClear();
@@ -233,13 +241,31 @@ describe("AccountMenu popover", () => {
     expect(screen.getByRole("menu")).toBeTruthy();
   });
 
-  // Named rather than left to DOM order: the picker's retirement notice puts a
-  // ✕ above the chips, and the first-focusable fallback would open the menu one
-  // Enter away from dismissing a notice the user had not read.
-  it("opens with the checked theme focused", () => {
+  it("opens with the Theme row focused, naming the theme in force", () => {
     render(<AccountMenu panel="popover" theme="kaldheim" />);
     fireEvent.click(trigger());
-    expect(screen.getByRole("radio", { name: "First Frost, Kaldheim" })).toHaveFocus();
+    expect(themeRow()).toHaveFocus();
+    expect(themeRow()).toHaveTextContent(themeNames.kaldheim.name);
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+  });
+
+  it.each(["popover", "sheet"] as const)("the Theme row opens the Themes sheet over the %s, and closing it returns to the row", async (panel) => {
+    render(<AccountMenu panel={panel} theme="amonkhet" />);
+    press(trigger());
+    press(themeRow());
+    const sheet = screen.getByRole("dialog", { name: themeCopy.sheetTitle });
+    expect(within(sheet).getByRole("radio", { checked: true })).toHaveFocus();
+    // A press inside the sheet is not a press outside the menu, and the sheet stays open for another try.
+    const pick = within(sheet).getByRole("radio", { name: themeCopy.optionLabel(themeNames.theros.name, themeNames.theros.plane) });
+    fireEvent.pointerDown(pick);
+    fireEvent.click(pick);
+    expect(document.documentElement.dataset.theme).toBe("theros");
+    expect(screen.getByRole("dialog", { name: themeCopy.sheetTitle })).toBeInTheDocument();
+    fireEvent.click(within(sheet).getByRole("button", { name: themeCopy.close }));
+    expect(screen.queryByRole("dialog", { name: themeCopy.sheetTitle })).toBeNull();
+    // The menu is still open behind it, and its row names the pick though the server's prop has not moved.
+    await waitFor(() => expect(themeRow()).toHaveTextContent(themeNames.theros.name));
+    expect(themeRow()).toHaveFocus();
   });
 
   it("closes on Escape and returns focus to the trigger", () => {
@@ -323,17 +349,14 @@ describe("AccountMenu sheet", () => {
 });
 
 describe("AccountMenu items", () => {
-  // Focus lands on the first control in the panel, which since the picker moved
-  // in is the chip for the theme in force — not the first menu item. Tabbing on
+  // Focus lands on the Theme row, not the first menu item. Tabbing on
   // from there reaches About, so nothing is stranded; starting instead at
   // Sign out would put the caret at the end of the panel and leave
-  // the picker reachable only by tabbing backwards.
-  it("opens onto the current theme, with the menu items roving behind it", () => {
+  // the row reachable only by tabbing backwards.
+  it("opens onto the Theme row, with the menu items roving behind it", () => {
     render(<AccountMenu panel="popover" theme="amonkhet" />);
     press(trigger());
-    expect(document.activeElement).toBe(
-      screen.getByRole("radio", { name: "Low Sun, Amonkhet" }),
-    );
+    expect(document.activeElement).toBe(themeRow());
     const [about, tour, , signOutItem] = screen.getAllByRole("menuitem");
     expect(about).toHaveAttribute("tabindex", "0");
     expect(tour).toHaveAttribute("tabindex", "-1");

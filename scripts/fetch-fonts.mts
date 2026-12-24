@@ -58,6 +58,13 @@ const FAMILIES: readonly Family[] = [
   { css: "Syncopate", slug: "syncopate", dir: "apache/syncopate", weights: [400, 700], range: false },
   { css: "Cormorant Garamond", slug: "cormorant-garamond", dir: "ofl/cormorantgaramond", weights: [600, 700], range: true },
   { css: "Metamorphous", slug: "metamorphous", dir: "ofl/metamorphous", weights: [400], range: false },
+  // The five faces of the 2027 themes. One weight each: the display sites ask for 600 and 700 alone, and one file is what a
+  // reader opening the Themes sheet pays for each name drawn in its own face.
+  { css: "Antonio", slug: "antonio", dir: "ofl/antonio", weights: [600], range: false },
+  { css: "Philosopher", slug: "philosopher", dir: "ofl/philosopher", weights: [700], range: false },
+  { css: "Rozha One", slug: "rozha-one", dir: "ofl/rozhaone", weights: [400], range: false },
+  { css: "Bellota", slug: "bellota", dir: "ofl/bellota", weights: [700], range: false },
+  { css: "Federo", slug: "federo", dir: "ofl/federo", weights: [400], range: false },
   // ITALIC AS WELL AS UPRIGHT. `layout.tsx` on main declared
   // `style: ["normal", "italic"]` for this family alone, and dropping it renders
   // every italic in body text as a browser-synthesized oblique of the upright

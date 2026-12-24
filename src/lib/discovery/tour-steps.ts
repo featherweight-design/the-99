@@ -2,7 +2,7 @@
 // spotlight", "The tour card" and "Step geometry"). Pure: the overlay reads a target's rect at run time and asks here
 // for the cutout around it and the card's place beside it.
 
-import { DEFAULT_THEME, isThemeKey } from "../theme/themes";
+import { capturedTheme } from "../about/captured-themes";
 import type { TargetId } from "./targets";
 
 export type StepKey = "collection" | "commanders" | "decks" | "buying" | "credits" | "look" | "whatsNew" | "install";
@@ -22,12 +22,12 @@ export type Placement = "below-end" | "beside" | "beside-foot" | "beside-start" 
 export const PICTURES = ["tour-commanders", "tour-decks", "tour-shopping", "tour-requests", "tour-friends", "tour-pods", "tour-wishlist"] as const;
 export type Picture = (typeof PICTURES)[number];
 /**
- * A tour picture in the reader's theme (every one in `PICTURES` is captured in every theme, and its coverage test fails the build
- * first if one is missing), the default theme's for an unknown one. Built here rather than through `shotFor`, whose
+ * A tour picture in the reader's theme (every one in `PICTURES` is captured in every `CAPTURED_THEMES` theme, and its
+ * coverage test fails the build first if one is missing), the default theme's for any other. Built here rather than through `shotFor`, whose
  * shot map and tool registry would ride into Home's bundle with it.
  */
 export function tourPictureSrc(theme: string | undefined, picture: Picture): string {
-  return `/about/shots/${isThemeKey(theme) ? theme : DEFAULT_THEME}/${picture}.webp`;
+  return `/about/shots/${capturedTheme(theme)}/${picture}.webp`;
 }
 
 /** Where each capture is cropped in the card's 118px (128 at 390) box, as the boards draw it. */

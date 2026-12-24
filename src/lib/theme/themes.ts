@@ -1,5 +1,5 @@
 // The theme registry. One list, shared by the picker, the root layout and the
-// tests, so a seventh theme is one row here and one block in globals.css.
+// tests, so a new theme is one row here, its names, its face in fonts.ts and one block in globals.css.
 
 import { retiredThemeNames, themeNames } from "../copy/themes";
 
@@ -24,6 +24,12 @@ export const THEMES = [
   { key: "phyrexia", ...themeNames.phyrexia },
   { key: "eldraine", ...themeNames.eldraine },
   { key: "kaldheim", ...themeNames.kaldheim },
+  { key: "edge", ...themeNames.edge },
+  { key: "theros", ...themeNames.theros },
+  { key: "avishkar", ...themeNames.avishkar },
+  { key: "bloomburrow", ...themeNames.bloomburrow },
+  // Comes with its set: offered from the street date (`offered.ts`).
+  { key: "nauctis", ...themeNames.nauctis },
 ] as const;
 
 export type ThemeKey = (typeof THEMES)[number]["key"];

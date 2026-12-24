@@ -336,7 +336,7 @@ describe("FirstRunTour", () => {
     await arrive();
     for (let i = 0; i < 4; i++) next();
     expect(within(card()).getByRole("radiogroup")).toBeInTheDocument();
-    expect(within(card()).getAllByRole("radio")).toHaveLength(6);
+    expect(within(card()).getAllByRole("radio")).toHaveLength(10);
     expect(within(card()).getByRole("status")).toHaveTextContent(/applied\.$/);
   });
 

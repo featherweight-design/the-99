@@ -21,7 +21,7 @@ const CSS = readFileSync(
 );
 
 describe("theme registry", () => {
-  it("lists six themes in picker order, default first", () => {
+  it("lists the themes in picker order, default first: the first six, four more, then the ones that come with a set", () => {
     expect(THEMES.map((t) => t.key)).toEqual([
       "amonkhet",
       "kamigawa",
@@ -29,6 +29,11 @@ describe("theme registry", () => {
       "phyrexia",
       "eldraine",
       "kaldheim",
+      "edge",
+      "theros",
+      "avishkar",
+      "bloomburrow",
+      "nauctis",
     ]);
     expect(DEFAULT_THEME).toBe("amonkhet");
   });
@@ -41,6 +46,11 @@ describe("theme registry", () => {
       themeNames.phyrexia.name,
       themeNames.eldraine.name,
       themeNames.kaldheim.name,
+      themeNames.edge.name,
+      themeNames.theros.name,
+      themeNames.avishkar.name,
+      themeNames.bloomburrow.name,
+      themeNames.nauctis.name,
     ]);
   });
 

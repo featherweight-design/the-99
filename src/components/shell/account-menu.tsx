@@ -34,7 +34,7 @@ import { setCommanderAction } from "../../app/friends/actions";
 import { socialCopy } from "../../lib/copy/social";
 import type { OwnCommander } from "../../lib/social/friends";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
-import { ThemePicker } from "./theme-picker";
+import { ThemeRow, ThemesSheet } from "./theme-picker";
 import type { ThemeKey } from "../../lib/theme/themes";
 import { usePendingPush } from "./pending-push";
 import { CreditChip } from "./credit-chip";
@@ -229,14 +229,15 @@ type PanelProps = MenuItemsProps & {
   /** The face is the press that opens the signature picker (small items 12, item 2): the card behind it, and the opener. */
   commander: OwnCommander | null;
   onPickFace: () => void;
+  onThemes: () => void;
+  themeRef: RefObject<HTMLButtonElement | null>;
   faceRef: RefObject<HTMLButtonElement | null>;
 };
 
 /** Desktop popover (S5). No backdrop and no scroll lock — a menu, not a modal. */
 function AccountPopover(props: PanelProps) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const chipRef = useRef<HTMLElement | null>(null);
-  useDialogA11y(ref, props.onClose, { lockScroll: false, initialFocusRef: chipRef });
+  useDialogA11y(ref, props.onClose, { lockScroll: false, initialFocusRef: props.themeRef });
   // No scroll lock, so the menu tells the moments itself that it is open over the page.
   useMomentHold(true);
 
@@ -286,12 +287,12 @@ function AccountPopover(props: PanelProps) {
           outside role="menu" rather than as foreign content inside it — the same
           split the sheet makes with its dialog wrapper. A radiogroup in
           particular cannot legally live inside a menu. */}
-      <ThemePicker current={props.theme} panel="popover" selectedChipRef={chipRef} />
+      <ThemeRow current={props.theme} sheet={false} onOpen={props.onThemes} rowRef={props.themeRef} />
       <div
         id={props.panelId}
         role="menu"
         aria-labelledby={props.nameId}
-        className="mt-[12px] flex flex-col gap-[2px] pt-[10px]"
+        className="mt-[8px] flex flex-col gap-[2px] pt-[8px]"
         style={{ borderTop: "1px solid var(--border)" }}
       >
         <MenuItems {...props} />
@@ -303,8 +304,7 @@ function AccountPopover(props: PanelProps) {
 /** Mobile bottom sheet (S8) + its backdrop (S9). */
 function AccountSheet(props: PanelProps) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const chipRef = useRef<HTMLElement | null>(null);
-  useDialogA11y(ref, props.onClose, { initialFocusRef: chipRef });
+  useDialogA11y(ref, props.onClose, { initialFocusRef: props.themeRef });
   const drag = useSheetDrag(true, props.onClose);
 
   // Portalled to the body (card search plan PR B): the phone header that opens it is a fixed, translated layer while
@@ -372,11 +372,11 @@ function AccountSheet(props: PanelProps) {
             {props.chip && <CreditChip chip={props.chip} sheet onGo={props.onCredits} />}
           </div>
         </div>
-        <ThemePicker current={props.theme} panel="sheet" selectedChipRef={chipRef} />
+        <ThemeRow current={props.theme} sheet onOpen={props.onThemes} rowRef={props.themeRef} />
         <div
           role="menu"
           aria-labelledby={props.nameId}
-          className="mt-[14px] flex flex-col pt-[10px]"
+          className="mt-[10px] flex flex-col pt-[6px]"
           style={{ borderTop: "1px solid var(--border)" }}
         >
           <MenuItems {...props} />
@@ -494,6 +494,8 @@ export function AccountMenu({
   const router = useRouter();
   const [picking, setPicking] = useState(false);
   const faceRef = useRef<HTMLButtonElement>(null);
+  const [theming, setTheming] = useState(false);
+  const themeRef = useRef<HTMLButtonElement>(null);
   async function saveFace(pick: SignaturePick | null): Promise<boolean> {
     const out = await setCommanderAction(pick?.oracleId ?? null, pick?.printingId ?? null).catch((e) => {
       captureClientError("shell.account-face", e);
@@ -586,12 +588,12 @@ export function AccountMenu({
     if (!isPopover || !open) return;
     function onPointerDown(e: PointerEvent) {
       // The picker is its own dialog over the page: a press inside it is not an outside press of the menu.
-      if (picking) return;
+      if (picking || theming) return;
       if (!wrapperRef.current?.contains(e.target as Node)) setOpen(false);
     }
     window.addEventListener("pointerdown", onPointerDown);
     return () => window.removeEventListener("pointerdown", onPointerDown);
-  }, [isPopover, open, picking]);
+  }, [isPopover, open, picking, theming]);
 
   return (
     <div className="relative" ref={wrapperRef}>
@@ -673,6 +675,8 @@ export function AccountMenu({
             onCredits={onCredits}
             commander={face?.commander ?? null}
             onPickFace={() => setPicking(true)}
+            onThemes={() => setTheming(true)}
+            themeRef={themeRef}
             faceRef={faceRef}
           />
         ) : (
@@ -696,9 +700,12 @@ export function AccountMenu({
             onCredits={onCredits}
             commander={face?.commander ?? null}
             onPickFace={() => setPicking(true)}
+            onThemes={() => setTheming(true)}
+            themeRef={themeRef}
             faceRef={faceRef}
           />
         ))}
+      {open && theming && <ThemesSheet current={theme} onClose={() => setTheming(false)} returnFocusRef={themeRef} />}
       {open && picking && (
         <SignaturePicker current={face?.commander ?? null} onSave={saveFace} onClose={() => setPicking(false)} returnFocusRef={faceRef} raised />
       )}

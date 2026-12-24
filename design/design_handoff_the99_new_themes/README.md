@@ -1,6 +1,6 @@
 # New themes: four more, a Themes sheet, and all ten in the tour
 
-Approved by Hugh on 2026-12-23. **Build after the soft launch (around January 28), not before.** Review canvas: https://claude.ai/artifact/G3QkDG8s7AhTjJivhzUF2c. Open the boards here with `support.js` beside them.
+Approved by Hugh on 2026-12-23. Built ahead of the soft launch, on Hugh's word (2026-12-23); Undertow is in the build and offered from February 5. Review canvas: https://claude.ai/artifact/G3QkDG8s7AhTjJivhzUF2c. Open the boards here with `support.js` beside them.
 
 ## What ships
 
@@ -27,7 +27,7 @@ Contrast is the lowest ratio against the theme's own grounds.
 | Blossom Fall | `bloomburrow` | Bloomburrow | `#0F1610` | `#19211A` | `#E8E9DC` | `#FBABB4` | Bellota 700 | 8.03 | 4.67 |
 | Undertow (February 5) | `nauctis` | Nauctis | `#0C121A` | `#141B23` | `#DCEDF4` | `#82E4F0` | Federo 400 | 10.52 | 4.66 |
 
-Every token is in `proposal.diff` (the four) and `undertow.css`. All five faces are on Google Fonts under the SIL Open Font License. Updraft's and Undertow's have a single weight, so they need First Frost's rule against fake bold.
+Every token is in `proposal.diff` (the four) and `undertow.css`. The build lifted all five `--fg-placeholder` inks slightly, to clear 4.5:1 on the panel. All five faces are on Google Fonts under the SIL Open Font License. Updraft's and Undertow's have a single weight, so they need First Frost's rule against fake bold.
 
 ## Files
 

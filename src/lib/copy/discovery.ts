@@ -293,7 +293,7 @@ export const tourCopy = {
     look: {
       place: 'Your look',
       title: 'Pick your look',
-      body: 'Six themes to match your playmat. Change it any time in your account menu, under Theme.',
+      body: 'Ten themes to match your playmat. Change it any time in your account menu, under Theme.',
     },
     whatsNew: {
       place: 'What’s new',

@@ -1,9 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
-import { THEME_COOKIE, THEME_COOKIE_MAX_AGE, THEMES } from "../../lib/theme/themes";
+import { themesOnLanding } from "../../lib/theme/offered";
+import { THEME_COOKIE, THEME_COOKIE_MAX_AGE } from "../../lib/theme/themes";
 import { ThemeSwitch } from "./theme-switch";
 import { themeNames } from "../../lib/copy/themes";
+
+const THEMES = themesOnLanding(null);
 
 afterEach(() => {
   delete document.documentElement.dataset.theme;
@@ -14,9 +17,20 @@ describe("ThemeSwitch", () => {
   it("draws six swatches and marks the theme the document wears, named", () => {
     document.documentElement.dataset.theme = "kamigawa";
     render(<ThemeSwitch />);
-    expect(screen.getAllByRole("radio")).toHaveLength(THEMES.length);
+    expect(screen.getAllByRole("radio")).toHaveLength(6);
     expect(screen.getByRole("radio", { checked: true })).toHaveAttribute("aria-label", "Neon Rain, Kamigawa: Neon Dynasty");
     expect(screen.getByRole("status")).toHaveTextContent(themeNames.kamigawa.name);
+  });
+
+  it("gives the sixth place to another theme the visitor wears, and keeps it there while they try the rest", async () => {
+    document.documentElement.dataset.theme = "theros";
+    render(<ThemeSwitch />);
+    const names = () => screen.getAllByRole("radio").map((r) => r.getAttribute("aria-label")!.split(",")[0]);
+    expect(names()).toEqual([...THEMES.slice(0, 5).map((t) => t.name), themeNames.theros.name]);
+    expect(screen.getByRole("radio", { checked: true })).toBe(screen.getAllByRole("radio")[5]);
+    act(() => { fireEvent.click(screen.getAllByRole("radio")[0]); });
+    await waitFor(() => expect(screen.getByRole("radio", { checked: true })).toBe(screen.getAllByRole("radio")[0]));
+    expect(names()[5]).toBe(themeNames.theros.name);
   });
 
   it("a press re-themes the page and writes the shipped cookie, name, path and max age", async () => {

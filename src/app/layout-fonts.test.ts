@@ -7,7 +7,7 @@
 //
 // They also pin the two things that are invisible when wrong:
 //
-//   `preload: false` on the six display faces. Next emits every @font-face
+//   `preload: false` on the display faces. Next emits every @font-face
 //   block unconditionally and only fetches a family when something renders it —
 //   unless a <link rel="preload"> drags all of them down on every page. The page
 //   looks identical either way; only the request count moves, which is why
@@ -29,15 +29,15 @@ const fontFiles = readdirSync(join(HERE, "fonts"));
 const declaredPaths = [...layout.matchAll(/path:\s*"\.\/fonts\/([^"]+)"/g)].map((m) => m[1]);
 
 describe("self-hosted fonts", () => {
-  it("declares eight families in nine next/font/local calls, and imports nothing from Google", () => {
+  it("declares thirteen families in fourteen next/font/local calls, and imports nothing from Google", () => {
     // The IMPORT, not the string: the comments above the declarations explain at
     // length why this moved off `next/font/google`, so a bare substring check
     // fails on its own rationale.
     expect(layout).not.toMatch(/^\s*import\b[^;]*["']next\/font\/google["']/m);
     expect(layout).toMatch(/^import localFont from "next\/font\/local";$/m);
-    // Nine calls: Plex Sans's italic is a call of its own (so it can skip the preload), naming the
+    // Fourteen calls: Plex Sans's italic is a call of its own (so it can skip the preload), naming the
     // upright's family.
-    expect([...layout.matchAll(/=\s*localFont\(\{/g)]).toHaveLength(9);
+    expect([...layout.matchAll(/=\s*localFont\(\{/g)]).toHaveLength(14);
   });
 
   it("points every declaration at a file that exists", () => {
@@ -59,11 +59,11 @@ describe("self-hosted fonts", () => {
     const families = new Set(
       fontFiles
         .filter((f) => f.endsWith(".woff2"))
-        // `-italic` comes off too, or the italic face reads as a ninth family
+        // `-italic` comes off too, or the italic face reads as another family
         // with no licence of its own.
         .map((f) => f.replace(/-(italic-)?(variable|\d+)\.woff2$/, "")),
     );
-    expect(families.size).toBe(8);
+    expect(families.size).toBe(13);
     for (const family of families) {
       expect(fontFiles, `${family} has no licence`).toContain(`${family}-LICENSE.txt`);
     }
@@ -72,7 +72,7 @@ describe("self-hosted fonts", () => {
   // PER FAMILY, not a count. Six `preload: false` lines anywhere satisfies a
   // count even if one has moved off Cinzel and onto Plex Sans — which would
   // preload a display face on every page, the exact regression this guards.
-  it("keeps preload off for each of the six display faces, and on for the two body faces", () => {
+  it("keeps preload off for each display face, and on for the two body faces", () => {
     const blockFor = (variable: string) => {
       const from = layout.indexOf(`variable: "${variable}"`);
       const start = layout.lastIndexOf("localFont({", from);
@@ -85,6 +85,11 @@ describe("self-hosted fonts", () => {
       "--font-syncopate",
       "--font-cormorant-garamond",
       "--font-metamorphous",
+      "--font-antonio",
+      "--font-philosopher",
+      "--font-rozha-one",
+      "--font-bellota",
+      "--font-federo",
     ]) {
       expect(blockFor(variable), `${variable} must not preload`).toContain("preload: false");
     }
@@ -125,6 +130,11 @@ describe("self-hosted fonts", () => {
       "--font-syncopate",
       "--font-cormorant-garamond",
       "--font-metamorphous",
+      "--font-antonio",
+      "--font-philosopher",
+      "--font-rozha-one",
+      "--font-bellota",
+      "--font-federo",
       "--font-plex-sans",
       "--font-plex-mono",
     ]) {
@@ -164,7 +174,7 @@ describe("self-hosted fonts", () => {
   // category; `next/font/local` defaults to Arial for every face, so a serif
   // display face would swap in from sans metrics.
   it("gives the serif display faces a serif fallback", () => {
-    for (const variable of ["--font-cinzel", "--font-trirong", "--font-cormorant-garamond"]) {
+    for (const variable of ["--font-cinzel", "--font-trirong", "--font-cormorant-garamond", "--font-rozha-one"]) {
       const block = layout.slice(layout.indexOf(`variable: "${variable}"`));
       const declaration = block.slice(0, block.indexOf("});"));
       expect(declaration, `${variable} has no serif fallback`).toContain(

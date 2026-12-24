@@ -65,7 +65,7 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   `clickRole`'s is). The card portals to `<body>`, outside `<main>`, so `clickRole` never finds it; this verb is scoped
   to `[data-tour-card]` instead (walkthroughs PR C).
 - **`THEME=<key>`** draws every row in one theme (`amonkhet`, `kamigawa`, `ixalan`, `phyrexia`, `eldraine`,
-  `kaldheim`). It sets the `the99_theme` cookie the server reads, on the context before the first page loads, and
+  `kaldheim`, `edge`, `theros`, `avishkar`, `bloomburrow`, `nauctis`). It sets the `the99_theme` cookie the server reads, on the context before the first page loads, and
   writes the run into `<out>/<key>/`, so one theme's pass never overwrites another's. Unset, every run draws Low Sun
   (`amonkhet`): the theme lives only in that cookie, and each run's browser starts without one.
 - Browser scripts reach the page through `scripts/lib/surface.mjs` — `onPage()` and `openSheet()`

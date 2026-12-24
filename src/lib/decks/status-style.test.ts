@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { contrast, mixOklab, parseHex } from "../theme/color";
 import { parseThemeBlocks } from "../theme/parse-css";
+import { THEMES as REGISTRY } from "../theme/themes";
 import { STATUS_TOKEN, statusBarStyle, statusKeylineStyle, statusPillStyle } from "./status-style";
 import { TO_BUY_STATUS, type StatusPill } from "./status";
 
@@ -23,7 +24,7 @@ describe("status style", () => {
       // not one of the two provisional phases above it.
       Building: "--fg",
       Unresolved: "--warning",
-      [TO_BUY_STATUS]: "--accent",
+      [TO_BUY_STATUS]: "--status-buy",
       Complete: "--success",
     });
   });
@@ -122,7 +123,7 @@ describe("the phase values", () => {
 
 // H5, measured: the two red labels read at 4.5:1 or better on every theme's ground. Computed from
 // the hex in `globals.css`, with `color-mix(in srgb, …)` mixed per channel as the browser does.
-describe("H5 contrast, over all six themes", () => {
+describe("H5 contrast, over every theme", () => {
   const THEMES = parseThemeBlocks(
     readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "app", "globals.css"), "utf8"),
   );
@@ -135,8 +136,18 @@ describe("H5 contrast, over all six themes", () => {
     `#${parseHex(a).map((c, i) => Math.round(c * weightOfA + parseHex(b)[i] * (1 - weightOfA)).toString(16).padStart(2, "0")).join("")}`;
   const minimum = (ratios: number[]) => Math.min(...ratios);
 
-  it("reads six themes", () => {
-    expect(THEMES.size).toBe(6);
+  it("reads every theme", () => {
+    expect([...THEMES.keys()].sort()).toEqual(REGISTRY.map((t) => t.key).sort());
+  });
+
+  // `--status-buy` is the accent everywhere but Long Night, whose silver accent reads as the gray Building tag.
+  it("only Long Night gives To buy an ink of its own, and it clears 4.5:1 on its plate", () => {
+    const own = [...THEMES].filter(([, t]) => t.get("status-buy") !== "var(--accent)");
+    expect(own.map(([name]) => name)).toEqual(["edge"]);
+    for (const [, t] of own) {
+      const ink = hex(t, "--status-buy");
+      expect(contrast(ink, mix(ink, hex(t, "--bg"), 0.18))).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it("Over's label clears 4.5:1 on its own plate", () => {

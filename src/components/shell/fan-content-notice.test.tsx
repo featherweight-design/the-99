@@ -84,10 +84,10 @@ describe("FanContentNotice", () => {
 });
 
 // WCAG's floor for text. The handoff measured these in Plex Sans from the theme blocks; the test is the guard.
-const MEASURED: Record<string, number> = { amonkhet: 6.91, kamigawa: 6.84, ixalan: 7.35, phyrexia: 6.76, eldraine: 6.61, kaldheim: 7.24 };
+const MEASURED: Record<string, number> = { amonkhet: 6.91, kamigawa: 6.84, ixalan: 7.35, phyrexia: 6.76, eldraine: 6.61, kaldheim: 7.24, edge: 7.45, theros: 6.69, avishkar: 6.54, bloomburrow: 7.27, nauctis: 6.83 };
 
 describe("the notice's ink on --bg", () => {
-  it("is declared in all six themes", () => {
+  it("is declared in every theme", () => {
     expect([...THEMES.keys()].sort()).toEqual(Object.keys(MEASURED).sort());
   });
 

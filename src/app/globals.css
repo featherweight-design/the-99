@@ -116,6 +116,7 @@
   --avail-hard-fg: #D9975C;
   --avail-over-fg: #C46857;
   --avail-over-border: #752619;
+  --status-buy: var(--accent);
 
   /* WUBRG identity swatches (5) */
   --w: #F4E9C4;
@@ -185,6 +186,7 @@
   --avail-hard-fg: #DF8AA7;
   --avail-over-fg: #C26755;
   --avail-over-border: #752619;
+  --status-buy: var(--accent);
   --w: #F4E9C4;
   --u: #3A6AA5;
   --b: #98748F;
@@ -289,6 +291,7 @@
   --avail-hard-fg: #ABCB5B;
   --avail-over-fg: #C56A58;
   --avail-over-border: #752619;
+  --status-buy: var(--accent);
   --w: #F4E9C4;
   --u: #3A6AA5;
   --b: #98748F;
@@ -357,6 +360,7 @@
   --avail-hard-fg: #77A9A0;
   --avail-over-fg: #BE6453;
   --avail-over-border: #752619;
+  --status-buy: var(--accent);
   --w: #F4E9C4;
   --u: #3A6AA5;
   --b: #98748F;
@@ -427,6 +431,7 @@
   --avail-hard-fg: #B795EA;
   --avail-over-fg: #C56A58;
   --avail-over-border: #752619;
+  --status-buy: var(--accent);
   --w: #F4E9C4;
   --u: #3A6AA5;
   --b: #98748F;
@@ -495,6 +500,7 @@
   --avail-hard-fg: #80ABEF;
   --avail-over-fg: #C86D5B;
   --avail-over-border: #752619;
+  --status-buy: var(--accent);
   --w: #F4E9C4;
   --u: #3A6AA5;
   --b: #98748F;
@@ -503,6 +509,282 @@
 
   /* Display face (1) */
   --font-display-face: var(--font-metamorphous);
+}
+
+[data-theme="edge"] {
+  --bg: #000000;
+  --surface: #0B0C0E;
+  --surface-raised: #101012;
+  --surface-rail: #060608;
+  --surface-sunken: #030405;
+  --surface-inset: #08090B;
+  --elevated: #19191B;
+  --elevated-hover: #0E0E10;
+  --border: #1B1C1F;
+  --border-strong: #2A2B2E;
+  --border-dashed: #38393C;
+  --fg: #E6E8EC;
+  --fg-body: #B3B6BA;
+  --fg-muted: #989A9E;
+  --fg-faint: #818387;
+  --fg-placeholder: #787A7E;
+  --fg-locked: #5E5F63;
+  --fg-disabled: #424447;
+  --accent: #C1C8D3;
+  --accent-hover: #D1D8E4;
+  --accent-text: var(--accent);
+  --accent-strong: #999FA9;
+  --accent-shadow: #44484E;
+  --accent-dim: #44484E;
+  --accent-mid: #999FA9;
+  --success: #6FA368;
+  --warning: #E0913C;
+  --fact: #8FA6BE;
+  --foil-glint-a: #FF8CC6;
+  --foil-glint-b: #FFD66E;
+  --foil-glint-c: #8FEBD2;
+  --foil-glint-d: #8CB4FF;
+  --foil-glint-e: #C79BFF;
+  --bracket-1: #8A857C;
+  --bracket-2: #A89A74;
+  --bracket-3: #C9AC62;
+  --bracket-4: #E6D08A;
+  --bracket-5: #FBEFC6;
+  --danger: #C6533F;
+  --critical-fg: #E07A65;
+  --avail-soft: var(--fg-muted);
+  --avail-hard: var(--accent);
+  --avail-hard-fg: #CAD0DA;
+  --avail-over-fg: #C86D5B;
+  --avail-over-border: #752619;
+  /* Violet: the silver accent reads as the gray Building tag. */
+  --status-buy: #B794F0;
+  --w: #F4E9C4;
+  --u: #3A6AA5;
+  --b: #98748F;
+  --r: #C05A3E;
+  --g: #4B7A46;
+  --font-display-face: var(--font-antonio);
+}
+
+[data-theme="theros"] {
+  --bg: #0F1119;
+  --surface: #171A23;
+  --surface-raised: #1A1D26;
+  --surface-rail: #13151E;
+  --surface-sunken: #10121B;
+  --surface-inset: #151720;
+  --elevated: #22242E;
+  --elevated-hover: #191B25;
+  --border: #1F2331;
+  --border-strong: #2C303F;
+  --border-dashed: #3A3E4E;
+  --fg: #E1E8F7;
+  --fg-body: #AEB6C7;
+  --fg-muted: #939AAB;
+  --fg-faint: #868D9C;
+  --fg-placeholder: #7C8392;
+  --fg-locked: #626774;
+  --fg-disabled: #3F4350;
+  --accent: #F2D644;
+  --accent-hover: #FFE771;
+  --accent-text: var(--accent);
+  --accent-strong: #C4AC2D;
+  --accent-shadow: #544701;
+  --accent-dim: #544701;
+  --accent-mid: #C4AC2D;
+  --success: #6FA368;
+  --warning: #E0913C;
+  --fact: #8FA6BE;
+  --foil-glint-a: #FF8CC6;
+  --foil-glint-b: #FFD66E;
+  --foil-glint-c: #8FEBD2;
+  --foil-glint-d: #8CB4FF;
+  --foil-glint-e: #C79BFF;
+  --bracket-1: #8A857C;
+  --bracket-2: #A89A74;
+  --bracket-3: #C9AC62;
+  --bracket-4: #E6D08A;
+  --bracket-5: #FBEFC6;
+  --danger: #C6533F;
+  --critical-fg: #E07A65;
+  --avail-soft: var(--fg-muted);
+  --avail-hard: var(--accent);
+  --avail-hard-fg: #F7DF64;
+  --avail-over-fg: #C86D5B;
+  --avail-over-border: #752619;
+  --status-buy: var(--accent);
+  --w: #F4E9C4;
+  --u: #3A6AA5;
+  --b: #98748F;
+  --r: #C05A3E;
+  --g: #4B7A46;
+  --font-display-face: var(--font-philosopher);
+}
+
+[data-theme="avishkar"] {
+  --bg: #170F0B;
+  --surface: #201814;
+  --surface-raised: #231B17;
+  --surface-rail: #1B1410;
+  --surface-sunken: #19110D;
+  --surface-inset: #1E1612;
+  --elevated: #2B221E;
+  --elevated-hover: #221A16;
+  --border: #2D201A;
+  --border-strong: #3B2E27;
+  --border-dashed: #493B35;
+  --fg: #EFE4D8;
+  --fg-body: #BEB2A4;
+  --fg-muted: #A29689;
+  --fg-faint: #968B7F;
+  --fg-placeholder: #8C8175;
+  --fg-locked: #6F655B;
+  --fg-disabled: #4B4238;
+  --accent: #3DD7CF;
+  --accent-hover: #53E8E0;
+  --accent-text: var(--accent);
+  --accent-strong: #1FAAA4;
+  --accent-shadow: #005350;
+  --accent-dim: #005350;
+  --accent-mid: #1FAAA4;
+  --success: #6FA368;
+  --warning: #E0913C;
+  --fact: #8FA6BE;
+  --foil-glint-a: #FF8CC6;
+  --foil-glint-b: #FFD66E;
+  --foil-glint-c: #8FEBD2;
+  --foil-glint-d: #8CB4FF;
+  --foil-glint-e: #C79BFF;
+  --bracket-1: #8A857C;
+  --bracket-2: #A89A74;
+  --bracket-3: #C9AC62;
+  --bracket-4: #E6D08A;
+  --bracket-5: #FBEFC6;
+  --danger: #C6533F;
+  --critical-fg: #E07A65;
+  --avail-soft: var(--fg-muted);
+  --avail-hard: var(--accent);
+  --avail-hard-fg: #5EDDD6;
+  --avail-over-fg: #C86D5B;
+  --avail-over-border: #752619;
+  --status-buy: var(--accent);
+  --w: #F4E9C4;
+  --u: #3A6AA5;
+  --b: #98748F;
+  --r: #C05A3E;
+  --g: #4B7A46;
+  --font-display-face: var(--font-rozha-one);
+}
+
+[data-theme="bloomburrow"] {
+  --bg: #0F1610;
+  --surface: #19211A;
+  --surface-raised: #1C241D;
+  --surface-rail: #141C16;
+  --surface-sunken: #111913;
+  --surface-inset: #161E18;
+  --elevated: #232B24;
+  --elevated-hover: #1B231C;
+  --border: #1F2B21;
+  --border-strong: #2D3A2F;
+  --border-dashed: #3C493E;
+  --fg: #E8E9DC;
+  --fg-body: #B6B7A8;
+  --fg-muted: #A3A495;
+  --fg-faint: #929385;
+  --fg-placeholder: #87887A;
+  --fg-locked: #6B6C60;
+  --fg-disabled: #44453A;
+  --accent: #FBABB4;
+  --accent-hover: #FEC2C8;
+  --accent-text: var(--accent);
+  --accent-strong: #C9868D;
+  --accent-shadow: #633B3F;
+  --accent-dim: #633B3F;
+  --accent-mid: #C9868D;
+  --success: #6FA368;
+  --warning: #E0913C;
+  --fact: #8FA6BE;
+  --foil-glint-a: #FF8CC6;
+  --foil-glint-b: #FFD66E;
+  --foil-glint-c: #8FEBD2;
+  --foil-glint-d: #8CB4FF;
+  --foil-glint-e: #C79BFF;
+  --bracket-1: #8A857C;
+  --bracket-2: #A89A74;
+  --bracket-3: #C9AC62;
+  --bracket-4: #E6D08A;
+  --bracket-5: #FBEFC6;
+  --danger: #C6533F;
+  --critical-fg: #E07A65;
+  --avail-soft: var(--fg-muted);
+  --avail-hard: var(--accent);
+  --avail-hard-fg: #FFB5BD;
+  --avail-over-fg: #C86D5B;
+  --avail-over-border: #752619;
+  --status-buy: var(--accent);
+  --w: #F4E9C4;
+  --u: #3A6AA5;
+  --b: #98748F;
+  --r: #C05A3E;
+  --g: #4B7A46;
+  --font-display-face: var(--font-bellota);
+}
+
+[data-theme="nauctis"] {
+  --bg: #0C121A;
+  --surface: #141B23;
+  --surface-raised: #171E26;
+  --surface-rail: #10161E;
+  --surface-sunken: #0D131B;
+  --surface-inset: #121820;
+  --elevated: #1E252E;
+  --elevated-hover: #161C25;
+  --border: #1A2431;
+  --border-strong: #273240;
+  --border-dashed: #35404E;
+  --fg: #DCEDF4;
+  --fg-body: #A8BBC3;
+  --fg-muted: #8C9FA7;
+  --fg-faint: #7F9097;
+  --fg-placeholder: #75868D;
+  --fg-locked: #5B6A70;
+  --fg-disabled: #39464C;
+  --accent: #82E4F0;
+  --accent-hover: #99F4FF;
+  --accent-text: var(--accent);
+  --accent-strong: #64B8C2;
+  --accent-shadow: #1B5056;
+  --accent-dim: #1B5056;
+  --accent-mid: #64B8C2;
+  --success: #6FA368;
+  --warning: #E0913C;
+  --fact: #8FA6BE;
+  --foil-glint-a: #FF8CC6;
+  --foil-glint-b: #FFD66E;
+  --foil-glint-c: #8FEBD2;
+  --foil-glint-d: #8CB4FF;
+  --foil-glint-e: #C79BFF;
+  --bracket-1: #8A857C;
+  --bracket-2: #A89A74;
+  --bracket-3: #C9AC62;
+  --bracket-4: #E6D08A;
+  --bracket-5: #FBEFC6;
+  --danger: #C6533F;
+  --critical-fg: #E07A65;
+  --avail-soft: var(--fg-muted);
+  --avail-hard: var(--accent);
+  --avail-hard-fg: #94EBF5;
+  --avail-over-fg: #C86D5B;
+  --avail-over-border: #752619;
+  --status-buy: var(--accent);
+  --w: #F4E9C4;
+  --u: #3A6AA5;
+  --b: #98748F;
+  --r: #C05A3E;
+  --g: #4B7A46;
+  --font-display-face: var(--font-federo);
 }
 
 /* ------------------------------------------------------------------
@@ -721,15 +1003,17 @@ html { --modal-shadow: 0 40px 100px rgba(0, 0, 0, 0.7); }
     cursor: pointer;
   }
 
-  /* Metamorphous ships a single static weight. `font-synthesis-weight` defaults
+  /* Metamorphous ships a single static weight, as do Rozha One (Updraft) and Federo (Undertow). `font-synthesis-weight` defaults
      to `auto`, so the display sites carrying `font-bold` do not simply fall back
      to 400 — the browser fakes bold by dilating every stroke uniformly, which is
      precisely wrong for a high-contrast decorative face and does its worst work
      at the 15–18px where most of those sites sit. Pinned to the real 400.
      The visible consequence is that First Frost headings sit a little lighter
-     than the other five themes'; that is the trade, and it was taken
+     than the other themes'; that is the trade, and it was taken
      deliberately. Delete this rule to reverse it — nothing else moves. */
-  [data-theme="kaldheim"] .font-display {
+  [data-theme="kaldheim"] .font-display,
+  [data-theme="avishkar"] .font-display,
+  [data-theme="nauctis"] .font-display {
     font-synthesis-weight: none;
   }
 }

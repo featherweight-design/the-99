@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CARD_W, FRAME as FRAME_GAP, PICTURES, PICTURE_FOCUS, STEPS, cutoutFor, placeCard, stepsFor, tourPictureSrc } from "./tour-steps";
 import { SHOTS } from "../about/shots.generated";
-import { THEMES } from "../theme/themes";
+import { CAPTURED_THEMES } from "../about/captured-themes";
 
 const FRAME = { w: 1280, h: 800 };
 const card = { w: CARD_W, h: 260 };
@@ -146,13 +146,14 @@ describe("placeCard, against the boards' step geometry", () => {
 });
 
 describe("tourPictureSrc", () => {
-  it("names a capture made for every registered picture, in every theme, and the default's for an unknown theme", () => {
-    for (const { key } of THEMES) {
+  it("names a capture made for every registered picture, in every captured theme, and the default's for any other", () => {
+    for (const key of CAPTURED_THEMES) {
       for (const p of PICTURES) {
         expect(tourPictureSrc(key, p)).toBe(`/about/shots/${key}/${p}.webp`);
         expect((SHOTS[key] as Record<string, unknown> | undefined)?.[p]).toBeTruthy();
       }
     }
+    expect(tourPictureSrc("edge", "tour-decks")).toBe("/about/shots/amonkhet/tour-decks.webp");
     expect(tourPictureSrc("retired", "tour-decks")).toBe("/about/shots/amonkhet/tour-decks.webp");
   });
 
