@@ -125,14 +125,14 @@ function onDemand<P extends Record<string, any>>(load: () => Promise<React.Compo
 }
 
 /**
- * Starts the modal's code downloading, with every view the modal can open (the fits view and the
- * fits picker), and resolves once all have arrived. Warming them together means no press inside the
- * modal waits on a download of its own. A second call costs nothing.
+ * Starts the modal's code downloading, with every view the modal can open (the fits view, the
+ * fits picker and a combo's sheet, which the feed also opens by itself), and resolves once all have arrived. Warming
+ * them together means no press waits on a download of its own. A second call costs nothing.
  * Tests await it after their mocks are in place, so a press draws the modal in the same tick.
  */
 export function warmCardModal(): Promise<unknown> {
   warmItalic();
-  return Promise.all([CardModal.fetch(), FitsView.fetch(), FitsPicker.fetch()]);
+  return Promise.all([CardModal.fetch(), FitsView.fetch(), FitsPicker.fetch(), CardComboSheet.fetch()]);
 }
 
 /**
@@ -153,7 +153,7 @@ function warmItalic() {
  * wrapper still draws nothing until its own fetch has run.
  */
 export function cardModalViewsReady() {
-  return { modal: CardModal.isLoaded(), fitsView: FitsView.isLoaded(), fitsPicker: FitsPicker.isLoaded() };
+  return { modal: CardModal.isLoaded(), fitsView: FitsView.isLoaded(), fitsPicker: FitsPicker.isLoaded(), comboSheet: CardComboSheet.isLoaded() };
 }
 
 // Edit copies (collection edit R2 §C) is loaded once a card that offers it is up, not with the page: the sheet then

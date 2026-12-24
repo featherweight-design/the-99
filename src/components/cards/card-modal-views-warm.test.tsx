@@ -20,7 +20,7 @@ const COLD_IMPORT_MS = 15_000;
 vi.setConfig({ testTimeout: COLD_IMPORT_MS + 5000 });
 
 describe("the idle warm", () => {
-  it("readies the modal, the fits view and the fits picker, and asks for the italic face", async () => {
+  it("readies the modal, the fits view, the fits picker and the combo sheet, and asks for the italic face", async () => {
     // jsdom has no FontFaceSet; the warm asks for the face the modal draws in, which no first screen
     // preloads.
     const load = vi.fn(async () => []);
@@ -28,9 +28,9 @@ describe("the idle warm", () => {
     vi.stubGlobal("requestIdleCallback", (cb: () => void) => setTimeout(cb, 0));
     vi.stubGlobal("cancelIdleCallback", (id: number) => clearTimeout(id));
     const { CardDetailProvider, cardModalViewsReady } = await import("./card-detail-provider");
-    expect(cardModalViewsReady()).toEqual({ modal: false, fitsView: false, fitsPicker: false });
+    expect(cardModalViewsReady()).toEqual({ modal: false, fitsView: false, fitsPicker: false, comboSheet: false });
     render(<CardDetailProvider fetchCard={async () => null}><p>page</p></CardDetailProvider>);
-    await vi.waitFor(() => expect(cardModalViewsReady()).toEqual({ modal: true, fitsView: true, fitsPicker: true }), { timeout: COLD_IMPORT_MS });
+    await vi.waitFor(() => expect(cardModalViewsReady()).toEqual({ modal: true, fitsView: true, fitsPicker: true, comboSheet: true }), { timeout: COLD_IMPORT_MS });
     expect(load).toHaveBeenCalledWith("italic 400 1em plexSans");
   });
 });
