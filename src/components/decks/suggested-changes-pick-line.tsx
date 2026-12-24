@@ -143,7 +143,7 @@ export function SuggestedChangesPickLine({
           {suggestedChangesV2Copy.wait.newMark}
         </span>
       ) : null}
-      <div className="flex items-center gap-[9px]">
+      <div className="flex items-center gap-[7px] md:gap-[9px]">
         <span
           aria-hidden
           className="w-[12px] flex-none text-center font-mono text-[14px] font-semibold"
@@ -155,7 +155,7 @@ export function SuggestedChangesPickLine({
         {isAdd ? <OwnershipDot owned={item.owned} size={8} /> : null}
         <span className="flex min-w-0 flex-wrap items-center gap-[8px]">
           {/* Only a cut that is made strikes its name (Wait `.ln2.apd .nm.c`); a pending cut reads plain. */}
-          <Name item={item} strike={applied} siblings={siblings} />
+          <Name item={item} strike={applied} siblings={siblings} mark />
           {addMark ? <span className="hidden md:inline-flex">{addMark}</span> : null}
         </span>
         <span className="ml-auto flex flex-none items-center gap-[6px]">

@@ -153,7 +153,11 @@ export const suggestedChangesV2Copy = {
     bracketMissed: (askedBracket: number, name: string, fromBracket: number) =>
       `You asked for bracket ${askedBracket} · ${name}. None of your picks moves it: pick a flagged addition to get there, or apply these and stay at bracket ${fromBracket}.`,
     apply: (changes: number) => `Apply ${changes} changes`,
+    // The bar on a phone: one short line where desktop has the sentence.
+    phoneNone: (pickLimit: number) => `Pick up to ${pickLimit} of each`,
+    phoneUnequal: (moreCount: number, side: string) => `Pick ${moreCount} more ${side}`,
     applied: "back at 99",
+    appliedHead: "Back at 99",
     appliedLine: "Applied as one change. The rest stay here: pick another equal set to take more.",
     undo: (changes: number) => `Undo all ${changes}`,
   },
@@ -164,6 +168,10 @@ export const suggestedChangesV2Copy = {
     comingIn: (cardCount: number) => `Coming in · ${cardCount}`,
     goingOut: (cardCount: number) => `Going out · ${cardCount}`,
     apply: (changes: number) => `Apply ${changes} changes`,
+    // The set misses the bracket asked for: the press says where the deck lands, and the second button goes back.
+    applyMove: (toBracket: number) => `Apply, move to bracket ${toBracket}`,
+    applyStay: (stayBracket: number) => `Apply, stay at bracket ${stayBracket}`,
+    changePicks: "Change picks",
     // Small items 4, item 2 (Other-Decks board, the confirmation): a held addition's staged pull, the Undo that takes the
     // choice back, and the foot line drawn only while a held card is coming in. `in {deck}`, `in N decks`, `Pull it` and
     // the picker are Review changes' shipped copy (deckVersioningCopy.review).
@@ -280,8 +288,21 @@ export const suggestedChangesV2Copy = {
     // No one card does it.
     several: (toBracket: number, keptBracket: string) =>
       `Together, these picks take the deck to bracket ${toBracket}. Change your picks to stay at bracket ${keptBracket}, or apply these and move to bracket ${toBracket}.`,
-    confirm: (keptBracket: string, toBracket: number, name: string) => `Bracket ${keptBracket} → ${toBracket} · ${name}, not the bracket ${keptBracket} you asked to keep`,
     keptRange: (lowBracket: number, highBracket: number) => `${lowBracket} or ${highBracket}`,
+  },
+  // The confirmation's two short lines when the set misses the bracket asked for: what the picks do, then how to stay.
+  confirmWarn: {
+    cut: (cardName: string, toBracket: number) => `Cutting ${cardName} moves the deck to bracket ${toBracket}.`,
+    add: (cardName: string, toBracket: number) => `Adding ${cardName} moves the deck to bracket ${toBracket}.`,
+    several: (toBracket: number) => `These picks move the deck to bracket ${toBracket}.`,
+    addFix: (holdName: string, keptBracket: string) => `Add ${holdName} to stay at bracket ${keptBracket}.`,
+    cutFix: (holdName: string, keptBracket: string) => `Cut ${holdName} to stay at bracket ${keptBracket}.`,
+    keepFix: (cardName: string, keptBracket: string) => `Keep ${cardName} to stay at bracket ${keptBracket}.`,
+    leaveFix: (cardName: string, keptBracket: string) => `Leave ${cardName} out to stay at bracket ${keptBracket}.`,
+    changeFix: (keptBracket: string) => `Change your picks to stay at bracket ${keptBracket}.`,
+    missed: (askedBracket: number) => `These picks don’t reach bracket ${askedBracket}.`,
+    missedUp: "Pick a flagged addition to get there.",
+    missedDown: "Pick a cut that lowers it to get there.",
   },
   // A Keep line's own bracket flag: the bar speaks for the whole set, so the line says it speaks for itself.
   onItsOwn: {

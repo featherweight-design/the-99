@@ -96,6 +96,8 @@ export type LineItem = {
    *  deck page's own role counter (`roleCounterFor`; null for a card that fills none). Absent on a v10 line. */
   typeGroup?: CardTypeGroup;
   role?: MixRole | null;
+  /** Suggested changes v2: the card is a Game Changer, so its line draws the mark. Absent otherwise. */
+  gameChanger?: boolean;
   /** Suggested changes v2 (H4): the player's pick, kept across leaving, a return and an Undo. Absent on a v10 line. */
   picked?: boolean;
   /** Suggested changes v2 (spec §7a): the one applied set this line belongs to, which its one Undo reverts; null while

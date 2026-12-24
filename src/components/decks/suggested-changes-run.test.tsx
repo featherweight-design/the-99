@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { pullCardFromDeck } from "../../app/decks/actions";
+import { cardFactName, cardMarkCopy } from "../../lib/copy/card-mark";
 import { deckTuningCopy } from "../../lib/copy/deck-tuning";
 import { deckVersioningCopy } from "../../lib/copy/deck-versioning";
 import { DECK_GROUPING_ARIA, DECK_GROUPING_KEY, DECK_GROUPING_LABELS } from "../../lib/copy/deck-sort";
@@ -94,6 +95,9 @@ const pickedBtn = (name: string) => screen.getByRole("button", { name: `${sc.res
 const done = () => document.querySelector('[data-testid="sc-done"]') as HTMLElement;
 const bar = () => document.querySelector("[data-sc-bar]") as HTMLElement;
 const apply = () => document.querySelector("[data-sc-apply]") as HTMLElement;
+const phoneLine = () => document.querySelector("[data-sc-bar-phone]");
+/** The confirmation's two warning lines, in order. */
+const confirmWarn = () => [...document.querySelector("[data-sc-confirm-warn]")!.children].map((c) => c.textContent);
 const press = async (el: HTMLElement) => act(async () => { fireEvent.click(el); });
 
 afterEach(() => {
@@ -433,7 +437,7 @@ describe("the results", () => {
     const applied = (i: number) => (i < 3 ? { verdict: "accepted" as const, applySet: SET, picked: true } : {});
     const t = setup({ lines: [...adds(5, applied), ...cuts(5, applied)] });
     expect(document.querySelector("[data-sc-lead]")!.textContent).toBe(sc.run.appliedLead(3, 4));
-    expect(done().textContent).toContain(sc.bar.applied);
+    expect(done().textContent).toContain(sc.bar.appliedHead);
     expect(done().textContent).toContain(sc.bar.appliedLine);
     expect(screen.getByRole("article", { name: "Card a0" }).textContent).toContain(sc.results.added);
     expect(screen.getByRole("article", { name: "Card c0" }).textContent).toContain(sc.results.cut);
@@ -610,6 +614,34 @@ describe("the results", () => {
     t.rerender({ ask: up, lines: [...adds(5, (i) => ({ picked: i === 1 })), ...cuts(5, (i) => ({ picked: i === 0 }))] });
     expect(bar().textContent).toContain(sc.bar.bracketMissed(3, "Clash", 2));
     expect(apply().getAttribute("aria-disabled")).toBeNull();
+    await press(apply());
+    expect(confirmWarn()).toEqual([sc.confirmWarn.missed(3), sc.confirmWarn.missedUp]);
+    expect(document.querySelector("[data-sc-confirm-apply]")!.textContent).toContain(sc.confirm.applyStay(2));
+  });
+
+  it("gives the phone bar one short line where desktop has the sentence", async () => {
+    setup();
+    expect(phoneLine()!.textContent).toBe(sc.bar.phoneNone(3));
+    expect(document.querySelector("[data-sc-bar-line]")!.className).toContain("hidden md:block");
+    await press(pick("a0"));
+    expect(phoneLine()!.textContent).toBe(sc.bar.phoneUnequal(1, sc.barSide.cut(1)));
+    await press(pick("c0"));
+    expect(phoneLine()!.textContent).toBe(sc.bar.bracketStays(2, "Battlecruiser"));
+  });
+
+  it("marks a Game Changer on both sides and in the confirmation, with its key; no key without one", async () => {
+    const lines = [...adds(3, (i) => ({ gameChanger: i === 0, picked: i === 0 })), ...cuts(3, (i) => ({ gameChanger: i === 1, picked: i === 0 }))];
+    const t = setup({ lines });
+    const open = deckTuningCopy.lists.open;
+    const fact = cardFactName("gameChanger");
+    expect(screen.getByRole("button", { name: `${open("Card a0")}, ${fact}` })).toBeTruthy();
+    expect(screen.getByRole("button", { name: `${open("Card c1")}, ${fact}` })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: `${open("Card a1")}, ${fact}` })).toBeNull();
+    expect(screen.getByRole("group", { name: cardMarkCopy.keyRegionAria })).toBeTruthy();
+    await press(apply());
+    expect(within(screen.getByRole("dialog")).getAllByRole("img", { name: fact })).toHaveLength(1);
+    t.rerender({ lines: [...adds(3), ...cuts(3)] });
+    expect(screen.queryByRole("group", { name: cardMarkCopy.keyRegionAria })).toBeNull();
   });
 
   it("says a one-pair set keeps the bracket, in the bar and the confirmation", async () => {
@@ -755,18 +787,38 @@ describe("the results", () => {
     it("says to leave the card in when nothing would hold it, and says the move in the confirmation", async () => {
       await moveOf({ to: 2, causeId: "c0", holdIds: [] });
       expect(bar().textContent).toContain(w.cutLeave("Card c0", 2, "3"));
+      expect(phoneLine()!.textContent).toBe(w.meta("3", 2, "Battlecruiser"));
       await press(apply());
-      expect(screen.getByRole("dialog").textContent).toContain(`${w.confirm("3", 2, "Battlecruiser")}.`);
+      expect(confirmWarn()).toEqual([sc.confirmWarn.cut("Card c0", 2), sc.confirmWarn.keepFix("Card c0", "3")]);
+      expect(document.querySelector("[data-sc-confirm-apply]")!.textContent).toContain(sc.confirm.applyMove(2));
+    });
+
+    it("says it in two short lines in the confirmation, and Change picks goes back with nothing applied", async () => {
+      const t = await moveOf({ to: 2, causeId: "c0", holdIds: ["a2"] });
+      await press(apply());
+      expect(confirmWarn()).toEqual([sc.confirmWarn.cut("Card c0", 2), sc.confirmWarn.addFix("Card a2", "3")]);
+      await press(screen.getByRole("button", { name: sc.confirm.changePicks }));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(t.actions.apply).not.toHaveBeenCalled();
+      expect(pickedBtn("a0")).toBeTruthy();
+      await press(apply());
+      await press(document.querySelector("[data-sc-confirm-apply]") as HTMLElement);
+      expect(t.actions.apply).toHaveBeenCalledTimes(1);
     });
 
     it("names an addition that raises it, and no card when no single pick does it", async () => {
       const t = await moveOf({ to: 4, causeId: "a0", holdIds: ["c1"] });
       expect(bar().textContent).toContain(w.addHold("Card a0", 4, "Card c1", "3"));
+      await press(apply());
+      expect(confirmWarn()).toEqual([sc.confirmWarn.add("Card a0", 4), sc.confirmWarn.cutFix("Card c1", "3")]);
+      await press(screen.getByRole("button", { name: sc.confirm.changePicks }));
       t.actions.setBracket!.mockResolvedValue({ permits: [4], move: { to: 4, causeId: null, holdIds: [] } });
       await press(pick("a1"));
       await press(pick("c1"));
       await act(async () => { await vi.advanceTimersByTimeAsync(500); });
       expect(bar().textContent).toContain(w.several(4, "3"));
+      await press(apply());
+      expect(confirmWarn()).toEqual([sc.confirmWarn.several(4), sc.confirmWarn.changeFix("3")]);
     });
 
     it("asks again when the deck's list changes, even where its bracket did not", async () => {
@@ -784,6 +836,8 @@ describe("the results", () => {
       await moveOf({ to: 4, causeId: "a0", holdIds: [] }, { ask: ask(3, { bracket: { choice: "keep", target: 3, low: 2 } }), permits: [2, 3],
         lines: [...adds(5, (i) => (i === 0 ? { picked: true, bracketAfter: [4] } : {})), ...cuts(5, (i) => ({ picked: i === 0 }))] });
       expect(bar().textContent).toContain(`${w.lead("2 or 3")} ${w.addLeave("Card a0", 4, "2 or 3")}`);
+      await press(apply());
+      expect(confirmWarn()).toEqual([sc.confirmWarn.add("Card a0", 4), sc.confirmWarn.leaveFix("Card a0", "2 or 3")]);
     });
 
     it("claims nothing when the server names no move, and the line's own flag speaks for itself alone", async () => {
