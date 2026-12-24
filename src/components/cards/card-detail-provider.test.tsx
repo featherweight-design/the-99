@@ -5,6 +5,9 @@ import type { BrowseCard } from "../../lib/collection/browse";
 import type { ViewPrinting } from "./card-detail-provider";
 import { printingPickerCopy } from "../../lib/copy/collection";
 import { cardCarouselCopy, cardSheetCopy, cardModalCopy } from "../../lib/copy/card-carousel";
+import { ModalChrome } from "../decks/receipt-modal";
+import { SocialModal } from "../social/social-modal";
+import { Sheet } from "../ui/sheet";
 
 vi.mock("../../app/collection/actions", () => ({
   setCardArtPreference: vi.fn(async () => true),
@@ -727,7 +730,48 @@ describe("CardDetailProvider", () => {
     expect(screen.queryByText(cardDetailCopy.unavailable)).not.toBeInTheDocument();
   });
 
-  it("draws no toast behind an open sheet: a card pressed in one is only announced", async () => {
+  // One window of each kind the app draws a card in: the line is in the window, never the page's toast behind it.
+  const windows: [string, (cards: React.ReactNode) => React.ReactElement][] = [
+    ["ModalChrome", (cards) => <ModalChrome title="Window" closeLabel="Close window" onClose={() => {}} width={640} foot={<p>foot</p>}>{cards}</ModalChrome>],
+    ["SocialModal", (cards) => <SocialModal title="Window" closeLabel="Close window" onClose={() => {}} footer={<p>foot</p>}>{cards}</SocialModal>],
+    ["Sheet", (cards) => <Sheet open ariaLabel="Window" onDismiss={() => {}} footer={<p>foot</p>}>{cards}</Sheet>],
+  ];
+  it.each(windows)("says so inside the window a card was pressed in, above its foot, and Try again opens it: %s", async (_name, inWindow) => {
+    const fetchCard = vi.fn().mockResolvedValueOnce(null).mockResolvedValue(SIGNET);
+    render(
+      <CardDetailProvider fetchCard={fetchCard}>
+        {inWindow(<CardDetailTrigger oracleId="o-signet" name="Arcane Signet">Arcane Signet</CardDetailTrigger>)}
+      </CardDetailProvider>,
+    );
+    await click(screen.getByText("Arcane Signet"));
+
+    const line = await screen.findByText(cardDetailCopy.openFailed);
+    expect(line.closest('[aria-modal="true"]')).toContainElement(screen.getByText("Arcane Signet"));
+    expect(line.compareDocumentPosition(screen.getByText("foot")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Said once: the line is an alert, so the provider's own live region stays quiet.
+    expect(screen.queryByText(cardDetailCopy.unavailable)).not.toBeInTheDocument();
+
+    await click(screen.getByRole("button", { name: cardDetailCopy.retry }));
+    expect(await screen.findByRole("dialog", { name: SIGNET.name })).toBeInTheDocument();
+    expect(screen.queryByText(cardDetailCopy.openFailed)).not.toBeInTheDocument();
+  });
+
+  it("hands focus back to the pressed card when Try again takes its line away", async () => {
+    render(
+      <CardDetailProvider fetchCard={vi.fn().mockResolvedValue(null)}>
+        {windows[0][1](<CardDetailTrigger oracleId="o-signet" name="Arcane Signet">Arcane Signet</CardDetailTrigger>)}
+      </CardDetailProvider>,
+    );
+    const card = screen.getByRole("button", { name: cardDetailCopy.triggerAria("Arcane Signet") });
+    await click(card);
+    await screen.findByText(cardDetailCopy.openFailed);
+    await click(screen.getByRole("button", { name: cardDetailCopy.retry }));
+    expect(document.activeElement).toBe(card);
+    // It failed again: said again, once.
+    expect(await screen.findAllByText(cardDetailCopy.openFailed)).toHaveLength(1);
+  });
+
+  it("draws no toast behind a window with no place for the line: a card pressed in one is only announced", async () => {
     render(
       <CardDetailProvider fetchCard={vi.fn().mockResolvedValue(null)}>
         <div aria-modal="true">
