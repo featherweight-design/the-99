@@ -361,6 +361,22 @@ describe("ReplaceFlow · Sync's other ways in", () => {
     expect(screen.getByRole("textbox")).toBeTruthy();
   });
 
+  it("a first upload none of whose names matched says so in place of a review that cannot import", async () => {
+    await reachWith({ ...preview, matchedCardCount: 0, currentCollectionCount: 0, unmatchedRows: [{ name: "Blitzschlag", setCode: "", line: 2, quantity: 1 }] }, { sync: false });
+    expect(await screen.findByText(importReviewCopy.errors.noMatch.title)).toBeTruthy();
+    expect(screen.getByRole("button", { name: importReviewCopy.errors.chooseAnother })).toBeTruthy();
+    expect((screen.getByRole("button", { name: new RegExp(importReviewCopy.review.continueImport.replace(/\W+$/, "")) }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("a pasted list none of whose names matched is called a list and offers another one first", async () => {
+    await reachWith({ ...preview, filename: "paste.txt", matchedCardCount: 0, unmatchedRows: [{ name: "Blitzschlag", setCode: "", line: 1, quantity: 1 }] }, { sync: true });
+    expect(await screen.findByText(importReviewCopy.errors.noMatch.bodyList(1))).toBeTruthy();
+    const ways = within(document.querySelector('[data-read-failed="noMatch"]') as HTMLElement).getAllByRole("button");
+    expect(ways.map((b) => b.textContent)).toEqual([importReviewCopy.errors.noMatch.pasteAnother, refreshCopy.firstRun.uploadCsv]);
+    fireEvent.click(ways[0]);
+    expect(screen.getByRole("textbox")).toBeTruthy();
+  });
+
   it("a file of tokens alone whose token read fails too has nothing to offer: the prepare error", async () => {
     previewChange.mockRejectedValue(new Error("boom"));
     await reachWith({ ...preview, matchedCardCount: 0 }, { sync: true });

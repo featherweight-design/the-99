@@ -211,6 +211,7 @@ export const previewScreensCopy = {
     notText: "Not a text file",
     noCards: "No cards",
     noMatch: "No names matched",
+    noMatchList: "No names matched, pasted list",
     uploadFailed: "Upload failed",
     reading: "Reading",
     noCommander: "No commander",

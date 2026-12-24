@@ -95,6 +95,10 @@ export const importReviewCopy = {
       title: "No card names matched",
       body: (rows: number) =>
         `We read ${rows === 1 ? "1 row" : `${rows.toLocaleString("en-US")} rows`}, but didn’t find ${rows === 1 ? "its name" : "any of the names"} in our card catalog. Check that the Name column has English card names.`,
+      headList: "We couldn’t match this list",
+      bodyList: (lines: number) =>
+        `We read ${lines === 1 ? "1 line" : `${lines.toLocaleString("en-US")} lines`}, but didn’t find ${lines === 1 ? "its name" : "any of the names"} in our card catalog. Check that the card names are in English.`,
+      pasteAnother: "Paste another list",
     },
     /** The upload itself failed (network, timeout): the step's title, over a body that says nothing was written. */
     uploadFailedHead: "We couldn’t upload that file",
