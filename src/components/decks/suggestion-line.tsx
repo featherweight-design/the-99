@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 
+import { cardFactName } from "../../lib/copy/card-mark";
 import { availabilityState } from "../../lib/decks/availability";
+import { CardFactMark } from "../cards/card-fact-mark";
+import { FactTooltip } from "../cards/fact-tooltip";
 import { suggestionNeedsBuy } from "../../lib/decks/shopping";
 import { recommendationsCopy } from "../../lib/copy/recommendations";
 import { deckTuningCopy } from "../../lib/copy/deck-tuning";
@@ -247,6 +250,15 @@ function lineSiblings(items: readonly LineItem[]) {
   return items.map((i) => ({ oracleId: i.cardOracleId, name: i.cardName, imageUri: i.cardImageUri }));
 }
 
+/** The card's Game Changer mark, the bolt every card list draws after the name; nothing on any other card. */
+export function LineMark({ item }: { item: LineItem }) {
+  return item.gameChanger ? (
+    <span className="flex-none">
+      <FactTooltip fact="gameChanger"><CardFactMark fact="gameChanger" /></FactTooltip>
+    </span>
+  ) : null;
+}
+
 /** `siblings`: the list this line sits in. Absent, the card opens alone. */
 function useOpen(item: LineItem, siblings?: readonly LineItem[]) {
   const { open } = useCardDetailActions();
@@ -266,18 +278,31 @@ function useOpen(item: LineItem, siblings?: readonly LineItem[]) {
 
 /** `strike={false}`: a cut not yet made reads plain (Suggested changes v2's pending rows); every other caller strikes. */
 /** `describedBy`: text that qualifies the card in its row (the confirmation's held row: why no Pull is offered). */
-export function Name({ item, strike = true, describedBy, siblings }: { item: LineItem; strike?: boolean; describedBy?: string; siblings?: readonly LineItem[] }) {
+/** `mark`: a Game Changer's bolt follows the last word, wrapping with it (a pick line). A truncated name draws `LineMark` beside itself. */
+export function Name({ item, strike = true, describedBy, siblings, mark = false }: { item: LineItem; strike?: boolean; describedBy?: string; siblings?: readonly LineItem[]; mark?: boolean }) {
   const trigger = useOpen(item, siblings);
   const add = item.side === "add";
+  const lastWord = item.cardName.lastIndexOf(" ") + 1;
   return (
     <button
       type="button"
       {...trigger}
-      aria-label={copy.open(item.cardName)}
+      aria-label={mark && item.gameChanger ? `${copy.open(item.cardName)}, ${cardFactName("gameChanger")}` : copy.open(item.cardName)}
       aria-describedby={describedBy}
       className={`min-w-0 text-left text-[13px] [border-bottom:1px_dotted_var(--accent)] hover:[border-bottom-style:solid] focus-visible:[border-bottom-style:solid] ${add ? "font-semibold text-[color:var(--fg)]" : `font-normal text-[color:var(--fg-body)]${strike ? " line-through [text-decoration-color:var(--fg-locked)]" : ""}`}`}
     >
-      {item.cardName}
+      {mark && item.gameChanger ? (
+        // The last word and the bolt stay together, so a name that wraps never leaves the bolt on a line of its own.
+        <>
+          {item.cardName.slice(0, lastWord)}
+          <span className="whitespace-nowrap">
+            {item.cardName.slice(lastWord)}
+            <span className="ml-[4px] inline-block align-[-3px]">
+              <FactTooltip fact="gameChanger"><CardFactMark fact="gameChanger" silent /></FactTooltip>
+            </span>
+          </span>
+        </>
+      ) : item.cardName}
     </button>
   );
 }

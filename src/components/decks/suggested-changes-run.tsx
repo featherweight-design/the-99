@@ -42,6 +42,9 @@ import { DeckRefusalToast } from "./token-refusal-toast";
 import type { RunFigures } from "../../lib/decks/builder-figures";
 import { SteadyLabel } from "../ui/steady-label";
 import { ToolDone } from "./tool-done";
+import { MarkKey } from "./mark-key";
+import { factComboEntries } from "./mark-key-entries";
+import { cardMarkCopy } from "../../lib/copy/card-mark";
 
 const sc = suggestedChangesV2Copy;
 
@@ -150,6 +153,8 @@ export function SuggestedChangesRun({
   const [pickRev] = useState(() => new Map<string, number>());
   const [pickError, setPickError] = useState<string | null>(null);
   const [setRead, setSetRead] = useState<{ key: string; permits: number[]; move: SetMove | null } | null>(null);
+  // The set whose read failed: the confirmation stops waiting on it.
+  const [readFailed, setReadFailed] = useState<string | null>(null);
   // What the set read was made against: the deck's reading, its list and every line's state. An Apply, an Undo or a refreshed deck
   // changes it, and a read made before then never speaks for the picks after.
   const deckStamp = `${permits.join(",")}#${listKey}#${readLines.map((l) => `${l.id}:${l.verdict}:${l.applySet ?? ""}`).join(",")}`;
@@ -258,10 +263,16 @@ export function SuggestedChangesRun({
     let live = true;
     const [a, c] = setKey.split("|").slice(0, 2).map((s) => (s === "" ? [] : s.split(",")));
     const timer = setTimeout(() => {
-      read(runId, a, c).then((r) => { if (live && r) setSetRead({ key: setKey, permits: r.permits, move: r.move ?? null }); }, () => undefined);
+      read(runId, a, c).then((r) => {
+        if (!live) return;
+        if (r) setSetRead({ key: setKey, permits: r.permits, move: r.move ?? null });
+        else setReadFailed(setKey);
+      }, () => { if (live) setReadFailed(setKey); });
     }, SET_BRACKET_DEBOUNCE_MS);
     return () => { live = false; clearTimeout(timer); };
   }, [setKey, waiting, runId, actions.setBracket, setRead?.key]);
+  // The player named a bracket and this set's own is still being read: the confirmation holds its Apply until it can warn.
+  const checking = !!ask?.bracket && setKey !== null && !waiting && !!actions.setBracket && setRead?.key !== setKey && readFailed !== setKey;
   const outcome = bracketOutcome(
     permits, ask?.bracket ?? null, [...pickedAdds, ...pickedCuts], setRead && setRead.key === setKey ? setRead.permits : null, declared,
   );
@@ -523,27 +534,41 @@ export function SuggestedChangesRun({
   let meta: ReactNode;
   let sentence: string;
   let warn = false;
+  // A phone gives the bar one row (Hugh, 2026-12-23): the tally and a short line beside the press. `phone` is that line,
+  // and the confirmation says a bracket warning in two short lines (`confirmWarn`). Upgrade's bar keeps the sentence,
+  // which carries its credit note.
+  let phone: ReactNode = null;
+  let confirmWarn: { what: string; fix: string; apply?: string } | null = null;
+  const slim = press === null && !demo;
   if (waiting) {
     meta = sc.wait.stillFindingTally;
     sentence = sc.wait.applyWaits;
+    phone = meta;
   } else if (appliedBar) {
     meta = sc.bar.applied;
     sentence = sc.bar.appliedLine;
   } else if (t.adds === 0 && t.cuts === 0) {
     meta = null;
     sentence = sc.bar.none(cap);
+    phone = sc.bar.phoneNone(cap);
   } else if (overCap) {
     meta = null;
     sentence = sc.bar.none(cap);
     warn = true;
+    phone = sc.bar.phoneNone(cap);
   } else if (!t.equal) {
     const more = Math.abs(t.adds - t.cuts);
     meta = sc.bar.wouldGo(t.total);
-    sentence = sc.bar.unequal(t.adds, t.cuts, more, t.adds > t.cuts ? sc.barSide.cut(more) : sc.barSide.add(more));
+    const side = t.adds > t.cuts ? sc.barSide.cut(more) : sc.barSide.add(more);
+    sentence = sc.bar.unequal(t.adds, t.cuts, more, side);
+    phone = sc.bar.phoneUnequal(more, side);
     warn = true;
   } else {
     // A reached aim's figure is drawn in its bracket's ink (Results-20 A: "bracket 2 → **3 · Upgraded**, as asked").
     const reached = outcome?.kind === "reached" ? outcome : null;
+    phone = reached
+      ? <Emph text={bracketText(reached)!} part={`${reached.to} · ${BRACKET_NAMES[reached.to as Bracket]}`} color={`var(--bracket-${reached.to})`} />
+      : bracketText(outcome) ?? sc.bar.stays;
     meta = reached ? (
       <>
         <span>{sc.bar.stays}</span>{" · "}
@@ -559,12 +584,22 @@ export function SuggestedChangesRun({
       );
       sentence = moved.sentence;
       warn = true;
+      phone = <Emph text={moved.meta} part={moved.part} color={`var(--bracket-${moved.to})`} />;
+      confirmWarn = { what: moved.what, fix: moved.fix, apply: sc.confirm.applyMove(moved.to) };
     } else if (outcome?.kind === "missed") {
       const name = BRACKET_NAMES[outcome.aim.target as Bracket];
       sentence = outcome.aim.choice === "up"
         ? sc.bar.bracketMissed(outcome.aim.target, name, outcome.from)
         : sc.barMissedDown(outcome.aim.target, name, outcome.from);
       warn = true;
+      // A pick can move the deck part of the way to the aim: the press then claims no bracket.
+      const low = Math.min(...permits);
+      const still = [...pickedAdds, ...pickedCuts].every((l) => !l.bracketAfter?.length || Math.min(...l.bracketAfter) === low);
+      confirmWarn = {
+        what: sc.confirmWarn.missed(outcome.aim.target),
+        fix: outcome.aim.choice === "up" ? sc.confirmWarn.missedUp : sc.confirmWarn.missedDown,
+        apply: still ? sc.confirm.applyStay(outcome.from) : undefined,
+      };
     } else {
       sentence = sc.bar.equal;
     }
@@ -600,7 +635,7 @@ export function SuggestedChangesRun({
     : past?.stale && lead.includes(" · ")
       ? [lead.slice(0, lead.indexOf(" · ")), lead.slice(lead.indexOf(" · "))] as const : leadSentence(lead, ". ");
   const leadParts = demo && leadFull ? ([leadFull[0], ""] as const) : leadFull;
-  const confirmBracket = moved ? moved.confirm : bracketText(outcome);
+  const confirmBracket = confirmWarn ? null : bracketText(outcome);
 
   return (
     <div data-sc-run={waiting ? "wait" : "results"} data-sc-past={past ? (past.stale ? "stale" : "live") : undefined}
@@ -676,6 +711,10 @@ export function SuggestedChangesRun({
           />
         </div>
       ) : null}
+      {/* Once the run is in, so nothing lands above a list being picked from. */}
+      {!waiting && lines.some((l) => l.gameChanger) ? (
+        <MarkKey marks={factComboEntries([{ facts: ["gameChanger"] }], { combo: false })} regionAria={cardMarkCopy.keyRegionAria} boxed />
+      ) : null}
       <div className="md:hidden">
         <SegmentedSwitch
           kind="tabs"
@@ -731,14 +770,15 @@ export function SuggestedChangesRun({
           data-sc-bar-done={appliedBar || undefined}
           // Pinned over the phone's shell foot, never under it: the tab bar (`--tabbar-h`) and whatever bar holds the deck
           // page's foot (the quick-add dock, `--deck-foot-h`, which `useDeckFootClearance` publishes, 0 when none is drawn).
-          className="sticky bottom-[calc(var(--tabbar-h,0px)+var(--deck-foot-h,0px))] md:bottom-0 z-10 -mx-[16px] flex flex-col items-stretch gap-[8px] px-[16px] pb-[12px] pt-[10px] [border-top:1px_solid_var(--border-strong)] md:mx-0 md:flex-row md:flex-wrap md:items-center md:gap-[14px] md:rounded-[11px] md:py-[10px] md:pl-[16px] md:pr-[12px] md:[border:1px_solid_var(--border-strong)]"
+          className={`sticky bottom-[calc(var(--tabbar-h,0px)+var(--deck-foot-h,0px))] md:bottom-0 z-10 -mx-[16px] flex ${slim ? "flex-row flex-wrap items-center gap-x-[12px] gap-y-[8px] py-[8px]" : "flex-col items-stretch gap-[8px] pb-[12px] pt-[10px]"} px-[16px] [border-top:1px_solid_var(--border-strong)] md:mx-0 md:flex-row md:flex-wrap md:items-center md:gap-[14px] md:rounded-[11px] md:py-[10px] md:pl-[16px] md:pr-[12px] md:[border:1px_solid_var(--border-strong)]`}
           style={{
             background: "var(--elevated-hover)",
             boxShadow: "0 -10px 24px rgba(0,0,0,.35)",
             borderLeft: appliedBar ? "3px solid var(--success)" : undefined,
           }}
         >
-          <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
+          <div className={`${slim ? "contents md:flex" : "flex"} min-w-0 flex-1 flex-col gap-[3px]`}>
+            <div className={slim ? "flex min-w-0 flex-1 flex-col gap-[2px] md:contents" : "contents"}>
             <p className="m-0 flex flex-wrap items-baseline gap-x-[12px] font-mono text-[13px] font-semibold" style={{ color: "var(--fg)" }} data-sc-tally="">
               {/* Nothing picked: only the quiet count (Results-3 A), no green or red. */}
               {!waiting && !appliedBar && t.adds === 0 && t.cuts === 0 ? (
@@ -747,12 +787,16 @@ export function SuggestedChangesRun({
                 <>
                   <span style={{ color: "var(--success)" }}>{sc.run.tallyIn(shown.adds)}</span>
                   <span style={{ color: "var(--avail-over-fg)" }}>{sc.run.tallyOut(shown.cuts)}</span>
-                  {meta ? <span className="text-[11px] font-normal" style={{ color: "var(--fg-faint)" }}>{meta}</span> : null}
+                  {meta ? <span className={`${slim ? "hidden md:inline" : ""} text-[11px] font-normal`} style={{ color: "var(--fg-faint)" }}>{meta}</span> : null}
                 </>
               )}
             </p>
+            {slim && phone ? (
+              <p data-sc-bar-phone="" className={`m-0 text-[11px] leading-[1.45] md:hidden ${warn ? "font-sans text-[12px]" : "font-mono"}`} style={{ color: warn ? "var(--warning)" : "var(--fg-faint)" }}>{phone}</p>
+            ) : null}
+            </div>
             {demo && !warn ? null : (
-              <p className="m-0 text-[12px] leading-[1.5]" style={{ color: warn ? "var(--warning)" : "var(--fg-muted)" }} data-sc-bar-line="">
+              <p className={`${slim ? "hidden md:block" : ""} m-0 text-[12px] leading-[1.5]`} style={{ color: warn ? "var(--warning)" : "var(--fg-muted)" }} data-sc-bar-line="">
                 {warn ? (
                   <>
                     <b className="font-semibold" style={{ color: "var(--fg)" }}>{leadSentence(sentence, ". ")[0]}</b>
@@ -770,7 +814,7 @@ export function SuggestedChangesRun({
               type="button"
               onClick={() => void undo()}
               aria-disabled={busy !== null || undefined}
-              className="h-[44px] w-full rounded-[8px] px-[14px] text-[13px] font-medium md:h-[36px] md:w-auto text-[color:var(--fg-body)] [border:1px_solid_var(--border-strong)] hover:[border-color:var(--fg-muted)] transition-colors"
+              className={`h-[44px] ${slim ? "order-last basis-full md:order-none md:basis-auto" : "w-full"} rounded-[8px] px-[14px] text-[13px] font-medium md:h-[36px] md:w-auto text-[color:var(--fg-body)] [border:1px_solid_var(--border-strong)] hover:[border-color:var(--fg-muted)] transition-colors`}
             >
               <SteadyLabel hold={[sc.undoing, sc.bar.undo(appliedSet.length)]}>{busy === "undo" ? sc.undoing : sc.bar.undo(appliedSet.length)}</SteadyLabel>
             </button>
@@ -791,7 +835,7 @@ export function SuggestedChangesRun({
               aria-disabled={!applyOn || undefined}
               aria-busy={press?.pending || undefined}
               data-sc-apply=""
-              className={`h-[44px] w-full whitespace-nowrap rounded-[8px] px-[16px] text-[13px] font-semibold md:h-[36px] md:w-auto transition-colors ${applyOn
+              className={`h-[44px] ${slim ? "flex-none" : "w-full"} whitespace-nowrap rounded-[8px] px-[16px] text-[13px] font-semibold md:h-[36px] md:w-auto transition-colors ${applyOn
                 ? "bg-[color:var(--accent)] text-[color:var(--bg)] hover:bg-[color:var(--accent-hover)]"
                 : "cursor-default bg-transparent text-[color:var(--fg-disabled)] [border:1px_solid_var(--border-strong)]"}`}
             >
@@ -803,7 +847,7 @@ export function SuggestedChangesRun({
       {!readOnly && appliedBar && !demo && appliedSet !== null ? (
         <ToolDone
           testId="sc-done"
-          head={sc.bar.applied}
+          head={sc.bar.appliedHead}
           body={sc.bar.appliedLine}
           action={(
             <button
@@ -823,6 +867,8 @@ export function SuggestedChangesRun({
           adds={pickedAdds}
           cuts={pickedCuts}
           bracket={confirmBracket ? `${confirmBracket[0].toUpperCase()}${confirmBracket.slice(1)}.` : ""}
+          warn={confirmWarn}
+          checking={checking}
           busy={busy === "apply"}
           onApply={() => void apply()}
           onClose={() => setConfirming(false)}
@@ -852,7 +898,7 @@ export function SuggestedChangesRun({
  *  the player can still pick that would hold it. */
 function movedWords(
   aim: NonNullable<V2Ask["bracket"]>, move: SetMove, picked: readonly LineItem[], pickable: readonly LineItem[],
-): { to: number; meta: string; part: string; sentence: string; confirm: string } {
+): { to: number; meta: string; part: string; sentence: string; what: string; fix: string } {
   const c = suggestedChangesV2Copy.barMoved;
   const { to } = move;
   const name = BRACKET_NAMES[to as Bracket];
@@ -864,12 +910,16 @@ function movedWords(
     : cause.side === "cut"
       ? (hold ? c.cutHold(cause.cardName, to, hold.cardName, kept) : c.cutLeave(cause.cardName, to, kept))
       : (hold ? c.addHold(cause.cardName, to, hold.cardName, kept) : c.addLeave(cause.cardName, to, kept));
+  const w = suggestedChangesV2Copy.confirmWarn;
+  const [what, fix] = !cause ? [w.several(to), w.changeFix(kept)]
+    : cause.side === "cut"
+      ? [w.cut(cause.cardName, to), hold ? w.addFix(hold.cardName, kept) : w.keepFix(cause.cardName, kept)]
+      : [w.add(cause.cardName, to), hold ? w.cutFix(hold.cardName, kept) : w.leaveFix(cause.cardName, kept)];
   return {
-    to,
+    to, what, fix,
     meta: c.meta(kept, to, name),
     part: `${to} · ${name}`,
     sentence: `${c.lead(range ? kept : `${kept} · ${BRACKET_NAMES[aim.target as Bracket]}`)} ${tail}`,
-    confirm: c.confirm(kept, to, name),
   };
 }
 

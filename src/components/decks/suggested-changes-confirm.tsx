@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { deckVersioningCopy } from "../../lib/copy/deck-versioning";
@@ -14,7 +14,7 @@ import type { LineItem } from "../../lib/tuning/state";
 import { useSheetHost } from "../ui/sheet-host";
 import { PullControl } from "./pull-control";
 import { ModalChrome } from "./receipt-modal";
-import { Name, Thumb } from "./suggestion-line";
+import { LineMark, Name, Thumb } from "./suggestion-line";
 import { SteadyLabel } from "../ui/steady-label";
 
 const copy = suggestedChangesV2Copy;
@@ -32,8 +32,9 @@ function pullOffer(l: LineItem) {
 /**
  * Apply's confirmation (the handoff's Apply board, A and A2): the shipped `ModalChrome` with its eyebrow head at 560 on
  * desktop and the shipped sheet on a phone, capped at min(640px, 100dvh − 96px) and 88% (`cap`). Coming in and Going out
- * by name with the card, and the bracket outcome in the lead. The head and the one Apply stay; the lists scroll under a
- * bottom fade. ✕ is the only way out with nothing changed: no second cancel.
+ * by name with the card, and the bracket outcome in the lead. The head and the presses stay; the lists scroll under a
+ * bottom fade. ✕ is the only way out with nothing changed, except where the picks miss the bracket asked for (`warn`),
+ * or may yet (`checking`): Change picks sits beside Apply there.
  *
  * PORTALLED out of the panel that opens it, into the shared sheet host (`sheet-host.ts`): drawn in place, its `fixed`
  * frame, the Pull's popover and the source picker's sheet were all placed against whatever ancestor held a transform
@@ -41,7 +42,7 @@ function pullOffer(l: LineItem) {
  * phone sheet was inset to that panel's width.
  */
 export function SuggestedChangesConfirm({
-  adds, cuts, bracket, busy, onApply, onClose, deckId = "", ownedFromOtherDecks = false, staged = new Map(), onStage, sourceFigures,
+  adds, cuts, bracket, warn = null, checking = false, busy, onApply, onClose, deckId = "", ownedFromOtherDecks = false, staged = new Map(), onStage, sourceFigures,
 }: {
   /** The picker's "→ N cards" per source, keyed `${deckId}:${oracleId}` (`loadSourceDeckFigures`), as Review changes
    *  passes it. Absent draws no figure. */
@@ -58,19 +59,34 @@ export function SuggestedChangesConfirm({
   cuts: readonly LineItem[];
   /** The bracket outcome as a sentence ("Bracket stays 2 · Core."), or empty when the set's outcome is not known. */
   bracket: string;
+  /** The set misses the bracket the player asked for: what the picks do and how to stay, one short line each, in place
+   *  of `bracket`, and what the press then does ("Apply, move to bracket 2"; absent, its usual
+   *  words). A second button goes back to the picks. */
+  warn?: { what: string; fix: string; apply?: string } | null;
+  /** The set's bracket is still being read: Apply waits, so no set goes in ahead of its warning. */
+  checking?: boolean;
   busy: boolean;
   onApply: () => void;
   onClose: () => void;
 }) {
   const n = adds.length;
   const anyHeld = adds.some((l) => heldInOtherDecks(l, ownedFromOtherDecks));
+  // Drawn from the open while the read is out, and kept: a button arriving under Apply would move it under the finger.
+  const [openedChecking] = useState(checking);
+  const back = warn !== null || checking || openedChecking;
+  const press = warn?.apply ?? copy.confirm.apply(n * 2);
   const host = useSheetHost(true);
   if (!host) return null;
   return createPortal(
     <ModalChrome
       eyebrow={copy.confirm.eyebrow}
       title={copy.confirm.title(n)}
-      lead={copy.confirm.lead(bracket).trimEnd()}
+      lead={warn ? (
+        <span data-sc-confirm-warn="" className="flex flex-col gap-[2px]">
+          <span className="font-semibold" style={{ color: "var(--warning)" }}>{warn.what}</span>
+          <span>{warn.fix}</span>
+        </span>
+      ) : copy.confirm.lead(bracket).trimEnd()}
       closeLabel={copy.confirmClose}
       onClose={onClose}
       width={560}
@@ -83,14 +99,26 @@ export function SuggestedChangesConfirm({
               {copy.confirm.heldFoot}
             </p>
           ) : null}
+          {back ? (
+            <button
+              type="button"
+              onClick={busy ? undefined : onClose}
+              aria-disabled={busy || undefined}
+              data-sc-confirm-back=""
+              className="order-last h-[48px] w-full cursor-pointer rounded-[8px] bg-transparent px-[18px] text-[13.5px] font-medium text-[color:var(--fg-body)] [border:1px_solid_var(--border-strong)] hover:[border-color:var(--fg-muted)] transition-colors md:order-none md:h-[40px] md:w-auto"
+            >
+              {copy.confirm.changePicks}
+            </button>
+          ) : null}
           <button
             type="button"
-            onClick={busy ? undefined : onApply}
-            aria-disabled={busy || undefined}
+            onClick={busy || checking ? undefined : onApply}
+            aria-disabled={busy || checking || undefined}
+            aria-busy={checking || undefined}
             data-sc-confirm-apply=""
             className="h-[48px] w-full rounded-[8px] px-[18px] text-[13.5px] font-semibold md:h-[40px] md:w-auto bg-[color:var(--accent)] text-[color:var(--bg)] hover:bg-[color:var(--accent-hover)] transition-colors"
           >
-            <SteadyLabel hold={[copy.applying, copy.confirm.apply(n * 2)]}>{busy ? copy.applying : copy.confirm.apply(n * 2)}</SteadyLabel>
+            <SteadyLabel hold={[copy.applying, press]}>{busy ? copy.applying : press}</SteadyLabel>
           </button>
         </div>
       }
@@ -142,6 +170,7 @@ function Side({ label, sign, lines, held }: { label: string; sign: "+" | "−"; 
             <Thumb item={l} small siblings={lines} />
             {/* The thumbnail is pointer-only (`Thumb`): the name is the keyboard's way to the card, as on the line. */}
             <span className="min-w-0 truncate"><Name item={l} strike={false} siblings={lines} /></span>
+            <LineMark item={l} />
           </li>
         ))}
       </ul>
@@ -193,7 +222,10 @@ function HeldRow({ line: l, held, siblings }: { line: LineItem; held: HeldProps;
       <Thumb item={l} small siblings={siblings} />
       <span className="flex min-w-0 flex-1 flex-col gap-[2px] py-[3px]">
         {guard ? <span id={guardId} data-sc-held-guard="" className="sr-only">{guard}</span> : null}
-        <span className="min-w-0 truncate"><Name item={l} strike={false} describedBy={guard ? guardId : undefined} siblings={siblings} /></span>
+        <span className="flex min-w-0 items-center gap-[8px]">
+          <span className="min-w-0 truncate"><Name item={l} strike={false} describedBy={guard ? guardId : undefined} siblings={siblings} /></span>
+          <LineMark item={l} />
+        </span>
         {sub ? (
           <span data-sc-held-sub={chosen ? "staged" : "held"} className="self-start font-mono text-[10.5px]" style={{ color: chosen ? "var(--accent-text)" : "var(--fg-muted)" }}>
             {sub}

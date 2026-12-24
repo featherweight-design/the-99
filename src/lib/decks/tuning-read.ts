@@ -452,12 +452,13 @@ async function readItems(
     bracket_after: number[] | null; owned_quantity: number; applies: boolean;
     add_image_uri: string | null; cut_image_uri: string | null; cut_in_deck: boolean;
     add_in_deck: boolean; cut_locked: boolean; picked: boolean; apply_set: string | null; verdict_at: string | null;
-    card_type_line: string | null; card_oracle_text: string | null; card_keywords: string[] | null;
+    card_type_line: string | null; card_oracle_text: string | null; card_keywords: string[] | null; card_game_changer: boolean | null;
   }>(sql`
     select i.id, i.add_oracle_id, a.name as add_name, a.type_line as add_type_line,
            -- The line's own card, for a v2 line's type and role (H5).
            coalesce(a.type_line, c.type_line) as card_type_line, coalesce(a.oracle_text, c.oracle_text) as card_oracle_text,
            coalesce(a.keywords, c.keywords) as card_keywords,
+           coalesce(a.game_changer, c.game_changer) as card_game_changer,
            a.image_uri as add_image_uri, c.image_uri as cut_image_uri,
            i.cut_oracle_id, c.name as cut_name, i.rationale, i.rationale_short, i.evidence,
            i.position, i.verdict, i.bracket_after, i.picked, i.apply_set,
@@ -570,6 +571,7 @@ async function readItems(
       inDeck: add ? r.add_in_deck : r.cut_in_deck,
       locked: !add && r.cut_locked,
       ...(v2 ? { picked: r.picked, applySet: r.apply_set, verdictAt: r.verdict_at } : {}),
+      ...(v2 && r.card_game_changer ? { gameChanger: true } : {}),
       ...(v2 ? lineFacts({
         oracleId: id, name: (add ? r.add_name : r.cut_name) ?? "", typeLine: r.card_type_line ?? "",
         oracleText: r.card_oracle_text, keywords: r.card_keywords ?? [],

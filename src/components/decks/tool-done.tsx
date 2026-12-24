@@ -27,7 +27,7 @@ export function ToolDone({ figure, head, body, testId, action }: { /** A figure 
         <span data-done="body" className="text-[12.5px] leading-[1.55]" style={{ color: "var(--fg-body)" }}>{body}</span>
       </span>
       {openLanding || openHistory || action ? (
-        <span className="flex flex-wrap gap-[8px] md:flex-none">
+        <span className="flex flex-wrap gap-[8px] md:flex-none md:flex-nowrap">
           {action}
           {openHistory ? (
             <button type="button" onClick={openHistory} className="inline-flex h-[44px] flex-1 cursor-pointer items-center justify-center gap-[6px] rounded-[8px] bg-transparent px-[14px] text-[13px] font-medium text-[color:var(--fg-body)] [border:1px_solid_var(--border-strong)] md:h-[34px] md:flex-none">
@@ -35,7 +35,8 @@ export function ToolDone({ figure, head, body, testId, action }: { /** A figure 
             </button>
           ) : null}
           {openLanding ? (
-            <button type="button" onClick={openLanding} className="inline-flex h-[44px] flex-1 cursor-pointer items-center justify-center gap-[6px] rounded-[8px] border-0 bg-[color:var(--fg)] px-[14px] text-[13px] font-semibold text-[color:var(--bg)] md:h-[34px] md:flex-none">
+            // Three presses do not fit one phone row: with an `action` the filled one takes its own, above the other two.
+            <button type="button" onClick={openLanding} className={`inline-flex h-[44px] ${action ? "order-first basis-full md:order-none md:basis-auto" : "flex-1"} cursor-pointer items-center justify-center gap-[6px] rounded-[8px] border-0 bg-[color:var(--fg)] px-[14px] text-[13px] font-semibold text-[color:var(--bg)] md:h-[34px] md:flex-none`}>
               {tuningHubCopy.allTools}<span aria-hidden className={ARROW_CLASS}>→</span>
             </button>
           ) : null}
