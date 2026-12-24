@@ -7,7 +7,7 @@
 // paint and changes as an Ask lands. The push's tap keeps its `?spare=` landing on the friend's tab.
 
 import { captureClientError } from "../../lib/sentry/capture-client";
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import type { PriceFact } from "../../lib/decks/price";
 import type { TradeAskCard, TradeAskPayload } from "../../lib/social/trade-ask";
 import { socialCopy, spareCopy } from "../../lib/copy/social";
@@ -21,8 +21,9 @@ import { refreshFriendsAction } from "../../app/friends/spare-actions";
 export type TradeAskState = "requested" | "accepted" | null;
 
 type Ctx = {
-  /** Opens the card's sheet with this friend first. The press takes focus first, so closing returns to it on Safari. */
-  open: (oracleId: string, friendPublicId: string, from: HTMLElement) => void;
+  /** Opens the card's sheet with this friend first. The press takes focus first, so closing returns to it on Safari.
+   *  `closed` runs when the reader closes it (the Show all sheet comes back). */
+  open: (oracleId: string, friendPublicId: string, from: HTMLElement, closed?: () => void) => void;
   stateFor: (oracleId: string, friendPublicId: string) => TradeAskState;
   has: (oracleId: string) => boolean;
 };
@@ -84,15 +85,17 @@ export function TradeAskFrame({ payload, asksVersion, refreshFriends, children }
 function Inner({ cards, prices, children }: { cards: readonly TradeAskCard[]; prices: Readonly<Record<string, PriceFact | null>>; children: ReactNode }) {
   const spares = usePageSpares();
   const [first, setFirst] = useState<string | undefined>(undefined);
+  const closed = useRef<(() => void) | undefined>(undefined);
   const byId = useMemo(() => new Map(cards.map((c) => [c.oracleId, c])), [cards]);
   const value = useMemo<Ctx | null>(() => {
     if (!spares?.requests) return null;
     const asks = spares.requests;
     return {
-      open: (oracleId, friendPublicId, from) => {
+      open: (oracleId, friendPublicId, from, onClosed) => {
         const card = byId.get(oracleId);
         if (!card) return;
         from.focus();
+        closed.current = onClosed;
         setFirst(friendPublicId);
         spares.open({ oracleId, name: card.name, printedName: null, layout: null, imageUri: card.imageUri, price: prices[oracleId] ?? null });
       },
@@ -107,7 +110,7 @@ function Inner({ cards, prices, children }: { cards: readonly TradeAskCard[]; pr
     <TradeAskContext.Provider value={value}>
       {children}
       {/* A trade match is a card on the reader's wishlist, so the box says so, as the friend's tab does. */}
-      <SparesSheetHost first={first} kickerFor={() => socialCopy.friendPage.spares.onWishlist} />
+      <SparesSheetHost first={first} onClosed={() => closed.current?.()} kickerFor={() => socialCopy.friendPage.spares.onWishlist} />
     </TradeAskContext.Provider>
   );
 }

@@ -39,6 +39,7 @@ import { KICKER_AGE } from "./kicker-age";
 import { ROLLED_FAN } from "./rolled-fan";
 import { DismissButton } from "./dismiss";
 import { FeedAskBack } from "../social/trade-sheet-host";
+import { useAnsweredRow, useRowToast } from "./answered-rows";
 import { useShareFromFeed } from "../social/feed-share";
 import { ACTION_SIZE, PrimaryButton } from "../ui/button";
 import { waiting as waitingMark } from "../ui/pending-mark";
@@ -258,9 +259,9 @@ export function FeedPress({
 }: {
   item: FeedView;
   label: string | PersonParts;
-  /** In the Show all sheet, a combo or answer press hands over its open: the sheet gives way, then runs it (#3371). Absent, it opens at once. */
+  /** In the Show all sheet, a press that opens over the page (a combo, an answer, an ask or a trade) hands over its open: the sheet gives way, then runs it (#3371). Absent, it opens at once. */
   onComboOpen?: (then: () => void) => void;
-  /** The reader closed that combo or answer: the sheet comes back. */
+  /** The reader closed what that press opened: the sheet comes back. */
   onComboClosed?: () => void;
   className: string;
   /** The lead's filled button: a Requested or Accepted label takes the button's ink (`TradeAskLabel`). */
@@ -305,7 +306,10 @@ export function FeedPress({
         data-trade-ask-press
         aria-haspopup="dialog"
         {...(state ? personAttrs({ "aria-label": tradeAskAria(c.press.tradeMatchAsk(asking.friendName), state) }, pressClass) : { className: pressClass })}
-        onClick={(e) => trade.open(asking.oracleId, asking.friendPublicId, e.currentTarget)}
+        onClick={(e) => {
+          const from = e.currentTarget;
+          inPlaceOf(() => trade.open(asking.oracleId, asking.friendPublicId, from, onComboClosed));
+        }}
         aria-describedby={describedBy}
       >
         {state ? <TradeAskLabel state={state} filled={filled} /> : <PersonText text={label} />}
@@ -460,9 +464,9 @@ export function FeedItemRow({ item, now, face, onDismiss, onComboOpen, onComboCl
   item: FeedView;
   /** The phone grid at any width (What's new in the rail and its Show all sheet, G17): the picture beside the text, the press under it. */
   compact?: RowCompact;
-  /** A combo row's press opened its combo view: the Show all sheet closes so the view is not left under a held page (#3371). */
+  /** A row's press opened a sheet over the page (a combo, an answer, an ask, a trade): the Show all sheet closes so it is not left under a held page (#3371). */
   onComboOpen?: (then: () => void) => void;
-  /** The reader closed the combo view that press opened: the Show all sheet comes back, where it was. */
+  /** The reader closed what that press opened: the Show all sheet comes back, where it was. */
   onComboClosed?: () => void;
   now: string;
   /** The reader's IANA zone (the zone cookie), or null: a drop's sale lines then read in the store's zone, labelled. */
@@ -490,14 +494,14 @@ export function FeedItemRow({ item, now, face, onDismiss, onComboOpen, onComboCl
   const waiting = (item.kind === "spare-request" && !item.answer) || (item.kind === "trade" && !!item.trade && TRADE_WAITING_EVENTS.includes(item.trade.event));
   // Q18 A: a waiting ask or offer answers in its own row, and the receipt lands in place of its lines.
   const ask = waiting ? item.ask ?? null : null;
-  const [answered, setAnswered] = useState<Answer | null>(null);
-  const { busy, answer, toast } = useSpareAnswer();
+  const [answered, setAnswered] = useAnsweredRow<Answer>(item.key);
+  const { busy, answer, toast } = useSpareAnswer(useRowToast(spareCopy.request.failed));
   const friend = item.friend?.displayName ?? "";
   const cardName = item.card?.name ?? "";
   const offer = ask?.offer !== undefined;
   const receipt = ask && answered ? receiptText(answered, shortName(cardName), friend, offer) : null;
   // A spares ask (N1) shares from its row; shared, from here or the friend's page (N2), it is the receipt, with no ✕.
-  const sharing = useShareFromFeed();
+  const sharing = useShareFromFeed(item.key);
   const shareAsk = item.kind === "spare-share" && item.spareShare?.event === "ask" && item.friend ? item.friend : null;
   const shareReceipt = shareAsk !== null && (sharing.shared || item.spareShare?.shared === true);
   const shareOpen = shareAsk !== null && !shareReceipt;
@@ -577,7 +581,7 @@ export function FeedItemRow({ item, now, face, onDismiss, onComboOpen, onComboCl
       {/* Make it a trade (A1): a Yes to an ask, not to an offer, on the receipt's action line. */}
       {ask && answered === "yes" && !offer && (
         <div data-feed-actions className="col-start-2 mt-[7px] flex min-w-0 items-center md:max-[1179px]:col-start-2">
-          <FeedAskBack item={item} answered={answered} size="row" />
+          <FeedAskBack item={item} answered={answered} size="row" onOpen={onComboOpen} onClosed={onComboClosed} />
         </div>
       )}
       {shareOpen && pressAttrs && (

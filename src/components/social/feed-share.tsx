@@ -2,29 +2,28 @@
 // A spares ask answered from its Home row (Social R3 addendum, N1 to N2): Share my spares saves the direct share, and the
 // row becomes its receipt in place. A failure (a refusal, the network) keeps the row as it was, with the box's toast.
 
-import { useRef, useState } from "react";
 import { shareSparesWithFriendAction } from "../../app/friends/actions";
 import { friendShareCopy } from "../../lib/copy/friend-share";
 import { captureClientError } from "../../lib/sentry/capture-client";
-import { SocialToast, type SocialToastState } from "./social-toast";
+import { useAnsweredRow, useRowToast } from "../feed/answered-rows";
 
-export function useShareFromFeed() {
-  const [busy, setBusy] = useState(false);
-  const [shared, setShared] = useState(false);
-  const [toast, setToast] = useState<SocialToastState | null>(null);
-  const seq = useRef(0);
+/** `key` is the item's: its wait and its receipt hold for the visit, in every row that draws it (`answered-rows.tsx`). */
+export function useShareFromFeed(key: string) {
+  const [answered, setAnswered] = useAnsweredRow<"sharing" | "shared">(key);
+  const busy = answered === "sharing";
+  const shared = answered === "shared";
+  const toast = useRowToast(friendShareCopy.box.failed);
   async function share(publicId: string) {
     if (busy || shared) return;
-    setBusy(true);
+    setAnswered("sharing");
     let ok = false;
     try {
       ok = (await shareSparesWithFriendAction(publicId, true)).ok;
     } catch (e) {
       captureClientError("feed.share-spares", e);
     }
-    setBusy(false);
-    if (ok) setShared(true);
-    else setToast({ id: ++seq.current, text: friendShareCopy.box.failed });
+    setAnswered(ok ? "shared" : null);
+    if (!ok) toast.fail();
   }
-  return { busy, shared, share, toast: <SocialToast toast={toast} onDone={() => setToast(null)} /> };
+  return { busy, shared, share, toast: toast.node };
 }

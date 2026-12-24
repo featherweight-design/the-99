@@ -1,5 +1,5 @@
 "use client";
-// What's new's Show all sheet: whether it is open, and the way back to it from a combo or an answer. Such a row's press closes the sheet (what it
+// What's new's Show all sheet: whether it is open, and the way back to it from a combo, an answer, an ask or a trade. Such a row's press closes the sheet (what it
 // opens is a page-level dialog and the sheet holds the page inert, #3371), so the sheet has to leave its place behind: the row
 // that was pressed, how far the list had scrolled, which chip was on. When the reader closes the combo, the sheet opens again there.
 // The place is kept in a ref and spent by the return, and anything else that opens or closes the sheet, or the page leaving, forgets it,
@@ -50,7 +50,7 @@ export function useFeedSheet() {
     // Two dialogs never stand together: the one that opens would sit on the sheet's entry (a dead Back) and find the page inert.
     return afterDialogsReleased(then);
   }, [open]);
-  /** A combo or answer row was pressed: the sheet closes a tick later (never unmounting a row inside its own click), keeps `at`, then runs `then`. */
+  /** A row that opens a sheet over the page was pressed: the sheet closes a tick later (never unmounting a row inside its own click), keeps `at`, then runs `then`. */
   const giveWay = useCallback((at: SheetPlace, then: () => void) => {
     settle();
     left.current = at;

@@ -105,7 +105,7 @@ const CHIP = "inline-flex h-[22px] min-w-0 items-center gap-[3px] rounded-[4px] 
 const MUTED = "text-[color:var(--fg-muted)] bg-[color-mix(in_oklab,var(--fg-muted)_12%,transparent)]";
 const PROMISED_WASH = "bg-[color:color-mix(in_oklab,var(--fg-muted)_10%,transparent)]";
 
-export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares, sharing = true, onShared, offered, promised, asked, prices, ready = true, onNeedPicker, onUnread, onClose, onOpen, back }: {
+export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares, sharing = true, onShared, offered, promised, asked, prices, ready = true, onNeedPicker, onUnread, onClose, onLeave = onClose, onOpen, back }: {
   friend: OtherSide;
   open: TradeOpen;
   /** Q10: an offer of the reader's to this friend is unanswered, so no new trade may start from this sheet. */
@@ -134,6 +134,8 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
   /** The trade could not be read and nothing of it was kept: the caller closes the sheet and says so. */
   onUnread?: () => void;
   onClose: () => void;
+  /** The sheet closes for something else to take its place (the confirm, another page), not by the reader's close. `onClose` when absent. */
+  onLeave?: () => void;
   /** Open another trade with this friend in place (the receipt's Open the trade, an Offered popover's Open ›). */
   onOpen: (next: TradeOpen) => void;
   /** The way back to the spares sheet it was opened from (FromDeck D2), drawn until the offer is sent (D4 has none). */
@@ -339,13 +341,13 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
               onWithdraw={() => view && void press("withdraw", () => withdrawTradeAction(view.id, view.round))}
               onRescind={() => view && void press("rescind", () => rescindTradeAction(view.id))}
               confirmed={view?.confirmed}
-              onUpdate={confirm && view ? () => { const day = tradeDay(view.tradedAt ?? view.markedAt ?? new Date(), timeZone); onClose(); confirm.open({ tradeId: view.id, friend: name, day }); } : undefined}
+              onUpdate={confirm && view ? () => { const day = tradeDay(view.tradedAt ?? view.markedAt ?? new Date(), timeZone); onLeave(); confirm.open({ tradeId: view.id, friend: name, day }); } : undefined}
               onMark={() => view && void press("mark", () => markTradedAction(view.id), () => {
                 if (!confirm) return;
                 // Either mark opens the confirm (D1): this sheet gives way to it, as the foot's Update collection does.
                 const day = tradeDay(new Date(), timeZone);
                 dropTrade(view.id);
-                onClose();
+                onLeave();
                 confirm.open({ tradeId: view.id, friend: name, day });
                 confirm.reread();
                 return true;
@@ -353,7 +355,7 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
               onNewTrade={held || !ready ? undefined : () => setCompose({ mode: "draft", theirs: [], yours: [], side: "them", query: NO_QUERY, wanted: NO_WANTED })} />
             {compose && !ready ? <TradePickerLoading /> : compose ? (
               <Picker friend={friend} compose={compose} setCompose={setCompose} theirSpares={theirSpares} decks={decks} yourSpares={yourSpares} sharing={sharing} onShared={onShared} prices={boxPrices}
-                offered={offered} promised={promised} asked={asked} exclude={draft ? null : view?.id ?? null} onOpen={onOpen} onLeave={onClose} />
+                offered={offered} promised={promised} asked={asked} exclude={draft ? null : view?.id ?? null} onOpen={onOpen} onLeave={onLeave} />
             ) : null}
           </>
         )}

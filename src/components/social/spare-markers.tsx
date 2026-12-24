@@ -365,8 +365,11 @@ export function SparesSheetHost({
   kickerFor,
   decksFor,
   fallback,
+  onClosed,
 }: {
   first?: string;
+  /** The reader closed the sheet. */
+  onClosed?: () => void;
   kickerFor?: (oracleId: string) => string | null;
   /** The reader's decks still short of the card, by name (a friend's Spares tab: spare sheet decks R1); none draws no line. */
   decksFor?: (oracleId: string) => readonly string[];
@@ -383,7 +386,10 @@ export function SparesSheetHost({
       card={ctx.opened}
       spares={spares}
       newestAsOf={ctx.newestAsOf}
-      onClose={ctx.close}
+      onClose={() => {
+        ctx.close();
+        onClosed?.();
+      }}
       {...(kickerFor ? { kicker: kickerFor(id) } : {})}
       {...(decksFor ? { decks: decksFor(id) } : {})}
       {...(first ? { first } : {})}
