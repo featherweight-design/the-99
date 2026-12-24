@@ -922,7 +922,7 @@ export function CreatePicker(props: CreatePickerProps) {
           {error && (
             <p
               className="font-mono text-[11px] mb-[12px]"
-              style={{ color: "var(--danger)" }}
+              style={{ color: "var(--critical-fg)" }}
             >
               {error}
             </p>
@@ -980,7 +980,7 @@ export function CreatePicker(props: CreatePickerProps) {
           {error && (
             <p
               className="font-mono text-[11px] mb-[7px]"
-              style={{ color: "var(--danger)" }}
+              style={{ color: "var(--critical-fg)" }}
             >
               {error}
             </p>

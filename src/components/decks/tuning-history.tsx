@@ -432,7 +432,7 @@ const OUTCOME_CLASS: Record<HistoryOutcome, string> = {
   ok: "text-[color:var(--success)] [border-color:color-mix(in_oklab,var(--success)_45%,transparent)]",
   short: "text-[color:var(--warning)] [border-color:color-mix(in_oklab,var(--warning)_45%,transparent)]",
   running: "text-[color:var(--accent-text)] border-[color:var(--accent-shadow)]",
-  failed: "text-[color:var(--danger)] [border-color:color-mix(in_oklab,var(--danger)_45%,transparent)]",
+  failed: "text-[color:var(--critical-fg)] [border-color:color-mix(in_oklab,var(--danger)_45%,transparent)]",
   // Not drawn on History.dc: the quiet ring the board gives a refunded pill.
   refused: "text-[color:var(--fg-body)] border-[color:var(--border-strong)]",
   stopped: "text-[color:var(--fg-muted)] border-[color:var(--border-strong)]",
@@ -524,7 +524,7 @@ function LoadFailed({ onRetry }: { onRetry: () => void }) {
   return (
     <div data-history-failed="" className="flex flex-col gap-[14px]">
       <div className="flex items-start gap-[10px]">
-        <span className="mt-[2px] flex-none" style={{ color: "var(--danger)" }}><FailureMark size={18} label={copy.loadFailed.tag} /></span>
+        <span className="mt-[2px] flex-none" style={{ color: "var(--critical-fg)" }}><FailureMark size={18} label={copy.loadFailed.tag} /></span>
         <p className="min-w-0 flex-1 text-[13.5px] leading-[1.6]" style={{ color: "var(--fg-body)" }}>{copy.loadFailed.body}</p>
       </div>
       <button

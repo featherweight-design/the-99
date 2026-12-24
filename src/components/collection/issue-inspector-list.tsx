@@ -230,7 +230,7 @@ export function ParseErrorRowView({ row, query }: { row: ParseErrorRow; query: s
   return (
     <div
       // §Parse-error row: same shell, 3px left border --danger. Leading L####
-      // in mono --danger, 46px fixed col; reason in --fg-body 1.45.
+      // in mono --critical-fg, 46px fixed col; reason in --fg-body 1.45.
       className="flex items-start gap-[12px] rounded-lg p-[10px_12px] md:p-[11px_14px]"
       style={{
         background: "var(--surface)",
@@ -241,7 +241,7 @@ export function ParseErrorRowView({ row, query }: { row: ParseErrorRow; query: s
     >
       <span
         className="font-mono text-[10.5px] md:text-[11px] flex-none pt-[1px]"
-        style={{ color: "var(--danger)", width: 46 }}
+        style={{ color: "var(--critical-fg)", width: 46 }}
       >
         <HighlightedText
           text={issueInspectorCopy.parseErrorRow.lineBadge(row.line)}

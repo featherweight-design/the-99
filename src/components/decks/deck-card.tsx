@@ -591,7 +591,7 @@ export function DeckCard({
         <span data-deck-detail className="flex h-[14px] flex-none items-center gap-[10px] font-mono">
           <span
             className="min-w-0 flex-1 truncate text-[11px] sm:text-[10.5px]"
-            style={guided ? { color: guided.status === "failed" ? "var(--danger)" : "var(--fg-muted)" } : detail ? { color: detail.color } : undefined}
+            style={guided ? { color: guided.status === "failed" ? "var(--critical-fg)" : "var(--fg-muted)" } : detail ? { color: detail.color } : undefined}
           >
             {guided ? <GuidedTileText guided={guided} /> : detail?.cart ? (
               // A second link over the tile's cover link, F19's pattern: the To buy figure opens the

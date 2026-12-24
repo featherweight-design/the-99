@@ -197,7 +197,7 @@ export function PodMenu({
               }}
               className={`flex h-[44px] w-full cursor-pointer items-center border-0 bg-transparent px-[13px] text-left font-sans text-[14px] aria-disabled:cursor-default aria-disabled:opacity-50 md:h-[38px] md:text-[13px] ${
                 i === 0 ? "" : "[border-top:1px_solid_var(--elevated)]"
-              } ${row === "del" ? "text-[color:var(--danger)]" : "text-[color:var(--fg)]"}`}
+              } ${row === "del" ? "text-[color:var(--critical-fg)]" : "text-[color:var(--fg)]"}`}
             >
               {label[row]}
             </button>

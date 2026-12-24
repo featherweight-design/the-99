@@ -38,6 +38,9 @@ import { TOUCH_HIT } from "../ui/touch-hit";
 import { importSizeBucket } from "../../lib/analytics/engagement-events";
 import { captureEngagement } from "../../lib/analytics/posthog";
 
+/** The name the server gives a pasted list (`previewPaste`). */
+const PASTED = "paste.txt";
+
 /** A hidden file picker, pressed each time `tick` rises: Choose another file, on a failed read. */
 function ChoosePicker({ tick, onFile }: { tick: number; onFile: (file: File) => void }) {
   const ref = useRef<HTMLInputElement>(null);
@@ -220,6 +223,11 @@ export function ReplaceFlow({
   const [change, setChange] = useState<ReviewChange | null>(null);
   const previewedId = preview?.uploadId ?? null;
   const previewMatched = preview?.matchedCardCount ?? null;
+  // A file none of whose names matched, tokens included. There is nothing to compare, and the server refuses to read it, so
+  // the choice says what is wrong with the file instead of offering a retry that can only fail again. A pasted list is not
+  // a file, and these words are about a file.
+  const noMatch =
+    preview !== null && preview.filename !== PASTED && preview.matchedCardCount === 0 && preview.unmatchedRows.length > 0 && !preview.recordedTokenRowCount && !preview.skippedByDesignCount;
   const readKey = `${previewedId}:${attempt}`;
   const current = read?.key === readKey ? read : null;
   const datas = current?.datas ?? null;
@@ -253,7 +261,7 @@ export function ReplaceFlow({
     setChange(null);
   }
   useEffect(() => {
-    if (!deckCheck || !previewedId || firstImport) return;
+    if (!deckCheck || !previewedId || firstImport || noMatch) return;
     let live = true;
     const key = readKey;
     const settle = (r: { datas: ChoiceReads | null; error: string | null; noRead: boolean }) => {
@@ -300,7 +308,7 @@ export function ReplaceFlow({
     return () => {
       live = false;
     };
-  }, [deckCheck, sync, previewedId, previewMatched, firstImport, readKey]);
+  }, [deckCheck, sync, previewedId, previewMatched, firstImport, noMatch, readKey]);
 
   // A follow-up pick's own dry run, read once per pick and cached. When the follow-up can appear, both
   // partial picks are read straight away (the pick in force first), because each option's body quotes its
@@ -578,6 +586,8 @@ export function ReplaceFlow({
   // makes the failure screen fast (`readUpload`); the server's own validation of the file is still the trust boundary.
   function onFile(file: File) {
     const seq = pickSeq.next();
+    // Spent: the next step's picker mounts with this count, and a count above zero presses it.
+    setChooseTick(0);
     resetChoice();
     setEntryMode("dropzone");
     setPicking({ file, failure: null });
@@ -713,6 +723,40 @@ export function ReplaceFlow({
       setConfirming(false);
       setPreview(null);
     };
+    if (noMatch) {
+      const pasteInstead = () => {
+        setChooseTick(0);
+        setPreview(null);
+        setEntryMode("paste");
+      };
+      return (
+        <>
+          <ChoosePicker
+            tick={chooseTick}
+            onFile={(file) => {
+              setPreview(null);
+              onFile(file);
+            }}
+          />
+          <UploadChoice
+            filename={preview.filename}
+            rows={preview.rowCount}
+            replaceBefore={0}
+            replaceAfter={0}
+            addBefore={0}
+            addAfter={0}
+            facts={{ editsSinceUpload: 0, lastUploadAt: null, historyReaches: false }}
+            overlap={{ held: 0, of: 0 }}
+            sync={sync ? READING_SYNC : undefined}
+            picked={null}
+            onPick={() => {}}
+            onContinue={() => {}}
+            onCancel={cancel}
+            reading={{ failure: { kind: "noMatch", rows: preview.unmatchedRows.length }, onChoose: () => setChooseTick((n) => n + 1), onPaste: pasteInstead }}
+          />
+        </>
+      );
+    }
     if (!datas && !prepareError) {
       // The comparison is still being read: the choice itself, its figures as bars, and the status in its lede.
       return (

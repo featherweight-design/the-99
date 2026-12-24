@@ -10,7 +10,7 @@
 //   never held by Clerk's API. Sign out on every row but this device (which signs out from the account menu), through
 //   `signOutDeviceAction`. The row dims while it signs out and leaves on success; a failure puts it back with a toast.
 //
-// - Delete account, at the foot: its line and an outline press in `--danger` words that opens the delete (`DeleteAccount`).
+// - Delete account, at the foot: its line and an outline press in `--critical-fg` words that opens the delete (`DeleteAccount`).
 
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { BandText } from "../decks/deck-box";
@@ -267,7 +267,7 @@ export function AccountSection({ facts }: { facts: AccountFacts }) {
             ref={deleteOpener}
             type="button"
             onClick={() => setDeleting(true)}
-            className="h-[44px] flex-none cursor-pointer rounded-[8px] bg-transparent px-[16px] font-sans text-[14px] font-medium text-[color:var(--danger)] [border:1px_solid_var(--border-strong)] md:h-[36px] md:text-[13.5px]"
+            className="h-[44px] flex-none cursor-pointer rounded-[8px] bg-transparent px-[16px] font-sans text-[14px] font-medium text-[color:var(--critical-fg)] [border:1px_solid_var(--border-strong)] md:h-[36px] md:text-[13.5px]"
           >
             {a.del.open}
           </button>

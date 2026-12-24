@@ -103,7 +103,7 @@ describe("StrengthPanel", () => {
     const alert = screen.getByRole("alert");
     expect(alert.textContent).toBe(want);
     expect(alert.id).toBe(LINE_ID);
-    expect(alert.className).toContain("text-[color:var(--danger)]");
+    expect(alert.className).toContain("text-[color:var(--critical-fg)]");
     // The line sits between the meter and the guides.
     expect(alert.nextElementSibling?.id).toBe(STRENGTH_ID);
     expect(p.met).toEqual([r.guides.length, r.guides.numberOrSymbol, r.guides.common]);

@@ -1981,7 +1981,7 @@ export function failureCopy(errorClass: string | null): FailureCopy {
 }
 
 export function Failure({ failure }: { failure: FailureCopy }) {
-  // Its own box (state 6, OC:807): the one --danger on the surface is the tag, never the border.
+  // Its own box (state 6, OC:807): the one --critical-fg on the surface is the tag, never the border.
   return (
     <div
       data-testid="tuning-failure"
@@ -1991,7 +1991,7 @@ export function Failure({ failure }: { failure: FailureCopy }) {
       <div className="flex flex-wrap items-baseline gap-[10px]">
         <span
           className="rounded-full px-[9px] py-[3px] font-mono text-[9.5px] uppercase tracking-[0.14em]"
-          style={{ color: "var(--danger)", background: "color-mix(in oklab, var(--danger) 12%, transparent)" }}
+          style={{ color: "var(--critical-fg)", background: "color-mix(in oklab, var(--danger) 12%, transparent)" }}
         >
           {failure.tag}
         </span>

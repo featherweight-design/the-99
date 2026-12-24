@@ -52,7 +52,7 @@ describe("the Close button (T1, D1)", () => {
     const close = screen.getByRole("button", { name: c.action });
     const log = screen.getByRole("link", { name: copy.page.log });
     expect(log.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(close).toHaveClass("text-[color:var(--danger)]");
+    expect(close).toHaveClass("text-[color:var(--critical-fg)]");
     unmount();
     render(<TableBody view={TABLES.T1} now={NOW} onClose={async () => true} />);
     expect(screen.queryByRole("button", { name: c.action })).toBeNull();

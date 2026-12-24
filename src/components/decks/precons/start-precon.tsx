@@ -336,7 +336,7 @@ export function StartPreconDialog({ row, cards, body, illegal, addedOn = null, a
               </div>
 
               {(failed || !valid) && (
-                <p id={errorId} role="alert" className="m-0 font-mono text-[11px]" style={{ color: "var(--danger)" }}>
+                <p id={errorId} role="alert" className="m-0 font-mono text-[11px]" style={{ color: "var(--critical-fg)" }}>
                   {failed === "upgrade" ? preconUpgradeCopy.start.unavailable : failed === "picks" ? preconUpgradeDeckCopy.picksStale : failed === "add" ? copy.owned.addFailed : failed === "addUnsure" ? copy.owned.addUnsure : failed ? copy.failed : copy.nameInvalid(DECK_NAME_MAX)}
                 </p>
               )}

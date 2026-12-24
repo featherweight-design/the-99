@@ -23,7 +23,7 @@ export function InviteOnly({ launchAction }: { launchAction: LaunchAction | null
             </SignInButton>
             {launchAction ? (
               <LaunchListProvider action={launchAction}>
-                <LaunchPanel invitationLine={false} />
+                <LaunchPanel invitationLine={false} column />
               </LaunchListProvider>
             ) : null}
             <LegalLinks className="mt-[18px]" />

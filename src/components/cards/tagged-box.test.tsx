@@ -42,14 +42,14 @@ describe("TaggedBox", () => {
     rerender(<TaggedBox onInsert={() => {}} count={220} max={240} warnAt={220}><textarea aria-label="field" /></TaggedBox>);
     expect(screen.getByText("220 / 240")).toHaveStyle({ color: "var(--warning)" });
     rerender(<TaggedBox onInsert={() => {}} count={241} max={240} warnAt={220}><textarea aria-label="field" /></TaggedBox>);
-    expect(screen.getByText("241 / 240")).toHaveStyle({ color: "var(--danger)" });
+    expect(screen.getByText("241 / 240")).toHaveStyle({ color: "var(--critical-fg)" });
   });
 
   it("never warns without warnAt, and an explicit over wins", () => {
     const { rerender } = box({ count: 239 });
     expect(screen.getByText("239 / 240")).toHaveStyle({ color: "var(--fg-faint)" });
     rerender(<TaggedBox onInsert={() => {}} count={10} max={240} over><textarea aria-label="field" /></TaggedBox>);
-    expect(screen.getByText("10 / 240")).toHaveStyle({ color: "var(--danger)" });
+    expect(screen.getByText("10 / 240")).toHaveStyle({ color: "var(--critical-fg)" });
   });
 
   it("puts the counter id on the counter", () => {

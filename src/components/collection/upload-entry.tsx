@@ -191,7 +191,7 @@ export function UploadEntry({
 
   const errorBlock = error ? (
     <div role="alert" className="flex w-full flex-col gap-[6px] text-left">
-      <p className="m-0 text-[13px]" style={{ color: "var(--danger)" }}>
+      <p className="m-0 text-[13px]" style={{ color: "var(--critical-fg)" }}>
         {error}
       </p>
     </div>

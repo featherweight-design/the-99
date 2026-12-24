@@ -255,11 +255,11 @@ export function StandInRow({ row, newestAsOf, take, siblings }: { row: SheetRow;
           <span className="flex items-center gap-[8px]">
             <span
               aria-hidden="true"
-              className="flex items-center justify-center w-[15px] h-[15px] rounded-[4px] font-mono text-[10px] border border-[color:var(--danger)] text-[color:var(--danger)]"
+              className="flex items-center justify-center w-[15px] h-[15px] rounded-[4px] font-mono text-[10px] border border-[color:var(--danger)] text-[color:var(--critical-fg)]"
             >
               !
             </span>
-            <span className="font-mono text-[9.5px] tracking-[0.12em] uppercase" style={{ color: "var(--danger)" }}>{copy.refused.tag}</span>
+            <span className="font-mono text-[9.5px] tracking-[0.12em] uppercase" style={{ color: "var(--critical-fg)" }}>{copy.refused.tag}</span>
           </span>
           <b className="text-[13.5px] font-semibold leading-[1.35]" style={{ color: "var(--fg)" }}>{copy.refused.heading}</b>
           <p className="m-0 text-[12.5px] leading-[1.55] [text-wrap:pretty]" style={{ color: "var(--fg-body)" }}>{take.refused.body}</p>
@@ -734,7 +734,7 @@ export function StandInsSheet({
             style={{ background: "var(--surface)" }}
           >
             <Crown tone="quiet" />
-            <span className="mt-[18px] font-mono text-[9.5px] tracking-[0.12em] uppercase" style={{ color: "var(--danger)" }}>
+            <span className="mt-[18px] font-mono text-[9.5px] tracking-[0.12em] uppercase" style={{ color: "var(--critical-fg)" }}>
               {copy.failed.tag}
             </span>
             <h3 className="m-0 mt-[8px] w-full font-display font-bold text-[18px] leading-[1.25] [text-wrap:balance]" style={{ color: "var(--fg)" }}>
