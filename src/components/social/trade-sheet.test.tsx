@@ -1,8 +1,9 @@
 // The trade picker draws a card a Yes already promised as promised, never hides it (addendum-promised C1–C6).
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { tradeCopy as t } from "../../lib/copy/trades";
 import { wishlistCopy } from "../../lib/copy/wishlist";
+import { friendShareCopy } from "../../lib/copy/friend-share";
 import { socialCopy, sparesSearchCopy } from "../../lib/copy/social";
 import { named } from "../../lib/person-name/mint";
 import { plain } from "../../lib/person-name/testing";
@@ -10,10 +11,12 @@ import type { FriendSpareLine } from "../../lib/social/spares";
 import type { DeckRef } from "../../lib/decks/deck-need";
 import type { PromisedTo } from "../../lib/social/trade-reads";
 import { TradeSheet, type TradeOpen } from "./trade-sheet";
+import { shareSparesWithFriendAction } from "../../app/friends/actions";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("../shell/pending-reporter", () => ({ PendingReporter: () => null }));
 vi.mock("./spare-answer", () => ({ useSpareToast: () => ({ fail: vi.fn(), show: vi.fn() }) }));
+vi.mock("../../app/friends/actions", () => ({ shareSparesWithFriendAction: vi.fn() }));
 vi.mock("../../app/friends/trade-actions", () => ({
   answerTradeAction: vi.fn(), counterTradeAction: vi.fn(), markTradedAction: vi.fn(), openTradeAction: vi.fn(),
   proposeTradeAction: vi.fn(), rescindTradeAction: vi.fn(), reviseTradeAction: vi.fn(), withdrawTradeAction: vi.fn(),
@@ -32,13 +35,13 @@ const line = (oracleId: string, name: string, over: Partial<FriendSpareLine> & {
 });
 const PROMISE: PromisedTo = { requestId: "9b6b8d7c-2f4e-4b1a-9a3e-1c2d3e4f5a6b", friend: ASH, at: "2026-11-26T18:00:00.000Z" };
 
-function sheet({ theirs = [], decks = [], yours = [], promised = {}, asked = {}, open = { kind: "new" } as TradeOpen, onClose = () => {} }: {
+function sheet({ theirs = [], decks = [], yours = [], promised = {}, asked = {}, open = { kind: "new" } as TradeOpen, onClose = () => {}, sharing, onShared }: {
   theirs?: (FriendSpareLine & { deckNeed?: number; deckNames?: readonly string[]; decks?: readonly DeckRef[] })[]; decks?: readonly DeckRef[]; yours?: FriendSpareLine[]; promised?: Record<string, PromisedTo[]>; asked?: Record<string, number>;
-  open?: TradeOpen; onClose?: () => void;
+  open?: TradeOpen; onClose?: () => void; sharing?: boolean; onShared?: () => void | Promise<boolean>;
 }) {
   return render(
     <TradeSheet friend={COLIN} open={open} held={false} theirSpares={theirs.map((l) => ({ deckNeed: 0, deckNames: [], decks: [], ...l }))} decks={decks} yourSpares={yours} offered={{}} promised={promised} asked={asked}
-      prices={{ store: "manapool", cents: {}, dated: null } as never} onClose={onClose} onOpen={() => {}} />,
+      prices={{ store: "manapool", cents: {}, dated: null } as never} onClose={onClose} onOpen={() => {}} sharing={sharing} onShared={onShared} />,
   );
 }
 const tile = (name: string) => screen.getAllByTestId("trade-pick-tile").find((el) => el.textContent?.includes(name))!;
@@ -299,6 +302,54 @@ describe("your side", () => {
     const card = tile("Organic Extinction");
     expect(within(card).queryByTestId("trade-pick-promised")).toBeNull();
     expect(within(card).getByTestId("trade-pick-press").getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
+describe("your side while the friend cannot see your spares", () => {
+  it("says so in place of No spares, with no count and nothing to search, and shares at one press", async () => {
+    let answer!: (r: { ok: true }) => void;
+    vi.mocked(shareSparesWithFriendAction).mockReturnValueOnce(new Promise((r) => { answer = r as typeof answer; }) as never);
+    const onShared = vi.fn(async () => true);
+    sheet({ sharing: false, onShared });
+    expect(screen.getByTestId("trade-pick-search")).toBeTruthy();
+    toYours();
+    expect(screen.getByText(plain(t.empty.unsharedTitle(COLIN.displayName)))).toBeTruthy();
+    expect(screen.queryByTestId("trade-pick-search")).toBeNull();
+    expect(screen.getByTestId("trade-pick-you").textContent).not.toMatch(/\d/);
+    const press = screen.getByTestId("trade-share-first");
+    fireEvent.click(press);
+    expect(press.getAttribute("aria-busy")).toBe("true");
+    expect(press).toHaveAccessibleName(t.empty.unsharedBusy);
+    fireEvent.click(press);
+    expect(shareSparesWithFriendAction).toHaveBeenCalledTimes(1);
+    expect(shareSparesWithFriendAction).toHaveBeenCalledWith(COLIN.publicId, true);
+    answer({ ok: true });
+    await waitFor(() => expect(onShared).toHaveBeenCalledTimes(1));
+  });
+
+  it("says when the share did not save, and lets it be pressed again", async () => {
+    vi.mocked(shareSparesWithFriendAction).mockRejectedValueOnce(new Error("down"));
+    sheet({ sharing: false });
+    toYours();
+    fireEvent.click(screen.getByTestId("trade-share-first"));
+    await waitFor(() => expect(screen.getByText(friendShareCopy.box.failed)).toBeTruthy());
+    expect(screen.getByTestId("trade-share-first").getAttribute("aria-busy")).not.toBe("true");
+  });
+
+  it("does not stay busy when the page's refresh brings no spares", async () => {
+    vi.mocked(shareSparesWithFriendAction).mockResolvedValueOnce({ ok: true } as never);
+    sheet({ sharing: false, onShared: () => undefined });
+    toYours();
+    fireEvent.click(screen.getByTestId("trade-share-first"));
+    await waitFor(() => expect(screen.getByText(friendShareCopy.box.failed)).toBeTruthy());
+  });
+
+  it("still says there are no spares to a reader who shares and has none", () => {
+    sheet({});
+    toYours();
+    expect(screen.getByText(t.empty.yoursTitle)).toBeTruthy();
+    expect(screen.queryByTestId("trade-share-first")).toBeNull();
+    expect(screen.getByTestId("trade-pick-search")).toBeTruthy();
   });
 });
 

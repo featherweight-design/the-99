@@ -18,6 +18,14 @@ describe("the collected strip", () => {
     );
   });
 
+  it("names up to four cards in full, then three and how many more", () => {
+    const many = Array.from({ length: 63 }, (_, i) => `Card ${i + 1}`);
+    expect(strong(collectedLeft(many.slice(0, 4)))).toEqual(["Card 1", "Card 2", "Card 3", "Card 4"]);
+    expect(read(collectedLeftShort(many.slice(0, 5)))).toBe("Collected: Card 1, Card 2, Card 3 and 2 more. They’ve left your wishlist.");
+    expect(strong(collectedLeft(many))).toEqual(["Card 1", "Card 2", "Card 3"]);
+    expect(read(collectedLeft(many))).toContain("Card 3 and 60 more.");
+  });
+
   it("says it, not they, of one card", () => {
     expect(read(collectedLeft(["Sol Ring"]))).toBe("Collected since you last looked: Sol Ring. It’s left your wishlist.");
   });

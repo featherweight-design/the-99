@@ -88,6 +88,8 @@ export const tradeCopy = {
   replacesYours: (day: string) => `Replaces your offer of ${day}`,
   /** The foot's presses. */
   send: "Send offer",
+  /** What any of the three send presses reads while it sends. */
+  sending: "Sending…",
   sendCounter: "Send counter",
   sendAskBack: "Send",
   counter: "Counter",
@@ -344,6 +346,10 @@ export const tradeCopy = {
   empty: {
     yoursTitle: "You have no spares to offer",
     yoursBody: "A spare is a copy none of your decks use, past your threshold in Settings › Spares.",
+    /** The reader has spares or not, but this friend can't see them, so none can go on an offer. */
+    unsharedTitle: (f: Name) => personText`${f} can’t see your spares`,
+    unsharedBody: "Share them to add one to this trade.",
+    unsharedAction: "Share my spares", unsharedBusy: "Sharing…",
     yoursAction: (f: Name) => personText`Ask ${f} for a spare instead`,
     theirsTitle: (f: Name) => personText`${f} has no spares right now`,
     theirsBody: (f: Name) => personText`Their spares show here once ${f}’s decks leave copies free.`,

@@ -17,6 +17,14 @@ const joinNames = (names: readonly string[]): CopyPart[] =>
     { text: name, strong: true as const },
   ]);
 
+/** The strip names this many cards; past it, the rest are a count, so a first look after a big import is a line or two and not the whole screen. */
+const NAMED = 3;
+const joinCapped = (names: readonly string[]): CopyPart[] =>
+  // One over the cap is named: "and 1 more" is no shorter than most names.
+  names.length <= NAMED + 1 ? joinNames(names)
+    : [...names.slice(0, NAMED).flatMap((name, i) => [...(i === 0 ? [] : [{ text: ", " }]), { text: name, strong: true as const }]),
+      { text: ` and ${(names.length - NAMED).toLocaleString("en-US")} more` }];
+
 /** A card's short name for the phone's strip: before its first comma, and its front face alone. */
 const shortName = (name: string) => name.split(" // ")[0]!.split(", ")[0]!;
 
@@ -50,12 +58,12 @@ export const wishlistCopy = {
     // Parts, because the names are drawn strong.
     collectedLeft: (names: readonly string[]): CopyPart[] => [
       { text: "Collected since you last looked: " },
-      ...joinNames(names),
+      ...joinCapped(names),
       { text: `. ${left(names.length)}` },
     ],
     collectedLeftShort: (names: readonly string[]): CopyPart[] => [
       { text: "Collected: " },
-      ...joinNames(names.map(shortName)),
+      ...joinCapped(names.map(shortName)),
       { text: `. ${left(names.length)}` },
     ], // phone
     dismiss: "Dismiss", // the strip's ✕, aria-label

@@ -94,10 +94,11 @@ export function TradeSheetHost({ children }: { children: ReactNode }) {
   }
   // A send (or a press on an offered card) moves the sheet on with the data read at the press, so the cap and the
   // offered markers are read again behind it; the sheet stays drawn meanwhile, and a failed re-read keeps what it had.
-  function refresh(friendPublicId: string) {
-    openTradeSheetAction(friendPublicId)
-      .then((data) => { if (data) setSheet((s) => (s && s.friendPublicId === friendPublicId ? { ...s, data } : s)); })
-      .catch((e) => captureClientError("trades.sheet", e));
+  // Resolves to whether the new data came.
+  function refresh(friendPublicId: string): Promise<boolean> {
+    return openTradeSheetAction(friendPublicId)
+      .then((data) => { if (data) setSheet((s) => (s && s.friendPublicId === friendPublicId ? { ...s, data } : s)); return data !== null; })
+      .catch((e) => { captureClientError("trades.sheet", e); return false; });
   }
   return (
     <HostContext.Provider value={{ open: (f, o, k, from) => void open(f, o, k, from), pending, prime }}>
@@ -116,14 +117,14 @@ const sheetKey = (o: TradeOpen) => (o.kind === "trade" ? o.id : o.kind === "askB
  * one) needs no app router mounted.
  */
 function HostSheet({ sheet, onSheet, refresh }: {
-  sheet: OpenSheet; onSheet: (s: OpenSheet | null) => void; refresh: (friendPublicId: string) => void;
+  sheet: OpenSheet; onSheet: (s: OpenSheet | null) => void; refresh: (friendPublicId: string) => Promise<boolean>;
 }) {
   const router = useRouter();
   // Its own provider: the host sits beside its page, outside whatever provider the page keeps for its own cards.
   return (
     <CardDetailProvider onWishlistWrite={() => router.refresh()}>
     <TradeSheet key={sheetKey(sheet.open)} friend={sheet.data.friend} open={sheet.open} held={sheet.data.held}
-      theirSpares={sheet.data.theirSpares} decks={sheet.data.decks} yourSpares={sheet.data.yours} offered={sheet.data.offered} promised={sheet.data.promised} asked={sheet.data.asked} prices={sheet.data.prices}
+      theirSpares={sheet.data.theirSpares} decks={sheet.data.decks} yourSpares={sheet.data.yours} sharing={sheet.data.sharing} onShared={() => { router.refresh(); return refresh(sheet.friendPublicId); }} offered={sheet.data.offered} promised={sheet.data.promised} asked={sheet.data.asked} prices={sheet.data.prices}
       back={sheet.from && sheet.open.kind === "new"
         ? { label: sheet.from.label?.text ?? t.sheet.back, aria: sheet.from.label?.aria ?? t.sheet.backAria, onBack: () => { const from = sheet.from; onSheet(null); from?.back(); } }
         : undefined}

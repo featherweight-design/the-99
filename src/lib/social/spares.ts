@@ -643,7 +643,7 @@ export type FriendSpareList = {
  * Accepted), which tells the viewer only about their own asks. `exemptRequestId` is a trade's own Yes (Make it a trade, its
  * `from_request_id`): that trade carries the copy the Yes promised, so the Yes does not hold it against that trade.
  */
-export function committedQuery(viewerId: string, holderId: string, exemptRequestId: string | null = null) {
+export function committedQuery(viewerId: string | SQL, holderId: string | SQL, exemptRequestId: string | null = null) {
   return sql`select csr.oracle_id, sum(csr.copies)::int as copies,
       coalesce(sum(csr.copies) filter (where csr.asker_user_id = ${viewerId}), 0)::int as to_reader
     from ${spareRequests} csr
@@ -673,7 +673,7 @@ export function readerShare(held: { copies: number; toReader: number } | undefin
  * trade with the viewer themself. A trade is never counted against itself: every check that asks about an offer
  * (`goneCards`) runs on an `open` trade, which this query does not read.
  */
-export function committedByTradeQuery(viewerId: string, holderId: string) {
+export function committedByTradeQuery(viewerId: string | SQL, holderId: string | SQL) {
   return sql`select ttc.oracle_id, count(*)::int as copies,
       count(*) filter (where (case when ttr.proposer_user_id = ${holderId} then ttr.recipient_user_id else ttr.proposer_user_id end) = ${viewerId})::int as to_reader
     from ${trades} ttr
@@ -685,6 +685,34 @@ export function committedByTradeQuery(viewerId: string, holderId: string) {
     where ttr.status = 'accepted' and (ttr.proposer_user_id = ${holderId} or ttr.recipient_user_id = ${holderId})
       and (case when ttr.proposer_user_id = ${holderId} then ttr.proposer_confirmed_at else ttr.recipient_confirmed_at end) is null
     group by ttc.oracle_id`;
+}
+
+/**
+ * The copies of one card a holder has already committed, Yes rows and accepted trades together, as one SQL number:
+ * the same two reads as `readCommitted`, for a statement that already has the viewer, the holder and the card as columns.
+ */
+export function committedCopiesSql(viewer: SQL, holder: SQL, oracleId: SQL): SQL {
+  return sql`(select coalesce(sum(cc.copies), 0) from (${committedQuery(viewer, holder)} union all ${committedByTradeQuery(viewer, holder)}) cc
+    where cc.oracle_id = ${oracleId})`;
+}
+
+/** `readCommitted` for every friend of the viewer at once, as `committedKey(public id, card)` to copies: one statement, for a count over all of them. */
+export function committedByFriendQuery(viewerId: string): SQL {
+  const viewer = sql`bfl.user_id`;
+  const holder = sql`bfl.friend_user_id`;
+  return sql`select bsp.public_id::text as public_id, bc.oracle_id, sum(bc.copies)::int as copies
+    from ${friendLinks} bfl
+    join ${socialProfiles} bsp on bsp.user_id = bfl.friend_user_id
+    cross join lateral (${committedQuery(viewer, holder)} union all ${committedByTradeQuery(viewer, holder)}) bc
+    where bfl.user_id = ${viewerId}
+    group by bsp.public_id, bc.oracle_id`;
+}
+
+export const committedKey = (publicId: string, oracleId: string): string => `${publicId}:${oracleId}`;
+
+export async function loadCommittedByFriend(viewerId: string): Promise<Map<string, number>> {
+  const { rows } = await db.execute<{ public_id: string; oracle_id: string; copies: number }>(committedByFriendQuery(viewerId));
+  return new Map(rows.map((r) => [committedKey(r.public_id, r.oracle_id), Number(r.copies)]));
 }
 
 type Held = { copies: number; toReader: number };

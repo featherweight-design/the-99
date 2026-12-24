@@ -22,7 +22,7 @@ import { feedOrPushWanted } from "../push/kind-gate";
 import { createHash } from "node:crypto";
 import { sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
-import { pushOutbox, pushSubscriptions, userPrefs, wishlistSynced } from "../../db/schema";
+import { feedItems, pushOutbox, pushSubscriptions, userPrefs, wishlistSynced } from "../../db/schema";
 import { judgedZone } from "../push/hold";
 import { wall, zonedToInstant } from "../time/zoned";
 import { handSide, ownerSyncedSide, unionLines } from "../wishlist/lines";
@@ -103,6 +103,22 @@ export function clearQuietQuery(viewerId: string, lines: readonly { oracleId: st
 /** A trade match's dedupe key: one item per card per friend, ever. */
 export const tradeMatchKey = (oracleId: string, friendUserId: string): string => `${oracleId}:${friendUserId}`;
 
+/**
+ * Brings `data.spare` (how many copies the friend can spare) up to now on the matches already written for the cards this
+ * notice read: 0 where no spare came back, so a copy that left in a trade is not offered again. The feed drops a match with no copy left.
+ */
+export function respareQuery(viewerId: string, wished: readonly string[], told: readonly { key: string; spare: number }[]): SQL {
+  const cards = sql.param([...wished]);
+  const keys = sql.param(told.map((t) => t.key));
+  const spares = sql.param(told.map((t) => t.spare));
+  return sql`update ${feedItems} rfi set data = rfi.data || jsonb_build_object('spare', told.spare)
+    from (select ofi.id, coalesce(tt.spare, 0) as spare from ${feedItems} ofi
+      left join unnest(${keys}::text[], ${spares}::int[]) as tt(key, spare) on tt.key = ofi.dedupe_key
+      where ofi.user_id = ${viewerId} and ofi.kind = 'trade-match' and ofi.oracle_id = any(${cards}::uuid[])) told
+    where rfi.id = told.id
+      and (rfi.data ->> 'spare') is distinct from told.spare::text`;
+}
+
 /** The fingerprint of what a notice depends on; equal fingerprints find nothing new. Pure. */
 export function tradeMatchFingerprint(wished: readonly string[], enabledAt: string, generation: string): string {
   return createHash("sha256").update(JSON.stringify([[...wished].sort(), enabledAt, generation])).digest("hex");
@@ -175,16 +191,24 @@ export async function noticeTradeMatches(viewerId: string, env: NodeJS.ProcessEn
           friendUserId,
           batchKey,
           now,
+          data: { spare: s.spare },
           pushWhen: quiet.has(s.oracleId) ? sql`false` : cap,
         });
         if (ok) n += 1;
       }
+      // A match already told keeps its row and its date; only the friend's spare count is brought up to now.
+      const told = spares.flatMap((s) => {
+        const friendUserId = byPublic.get(s.friend.publicId);
+        return friendUserId ? [{ key: tradeMatchKey(s.oracleId, friendUserId), spare: s.spare }] : [];
+      });
+      await tx.execute(respareQuery(viewerId, wished, told));
       // In the writes' transaction: a failed write leaves the lines quiet, so the retry still never pushes them.
       const clear = judged();
       if (clear.length > 0) await tx.execute(clearQuietQuery(viewerId, clear));
       return n;
     });
   } else {
+    await db.execute(respareQuery(viewerId, wished, []));
     const clear = judged();
     if (clear.length > 0) await db.execute(clearQuietQuery(viewerId, clear));
   }

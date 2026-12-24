@@ -291,7 +291,7 @@ const tradeRow = (status: TradeListRow["status"]) => ({
   theirImage: null, yourImage: null, goneName: null, daysLeft: 10, createdAt: AS_OF, at: AS_OF,
 }) as unknown as TradeListRow;
 const TRADES = (extra: Partial<TabTrades> = {}): TabTrades => ({
-  friend: { ...COLIN, displayName: named("Colin") }, rows: [], held: false, yours: [yours(true)], offered: {}, promised: {}, asked: {}, prices: {} as TabTrades["prices"],
+  friend: { ...COLIN, displayName: named("Colin") }, rows: [], held: false, yours: [yours(true)], sharing: true, offered: {}, promised: {}, asked: {}, prices: {} as TabTrades["prices"],
   landing: null, now: AS_OF, ...extra,
 });
 
