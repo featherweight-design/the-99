@@ -189,11 +189,11 @@ export const guidedBuildCopy = {
       leave: (deckName: string) => `Leave whenever you like. The build runs on our side, not on this page: come back to ${deckName} from Decks and it picks up at the same step, or shows what was built.`,
       lost: "We can’t reach the build right now. It’s still running on our side, and we’ll keep checking.",
       steps: {
-        pool: { now: "Gathering the cards that fit", why: "Every card your picks allow in its colours, your spare copies first." },
+        pool: { now: "Gathering the cards that fit", why: "Every card your picks allow in its colors, your spare copies first." },
         reading: { now: (commanderName: string) => `Reading ${commanderName}`, why: "Working out what its text rewards, so the deck builds toward it." },
         drafting: { now: "Drafting the 99", why: "The long step, about 40 seconds: each card is picked for a role and for the plan." },
         checking: { now: "A second look", why: "Checking the draft against your bracket, your budget and your words, and swapping what’s off." },
-        lands: { now: "Setting the mana base", why: "Lands from the deck’s curve and colours, then the deck is saved." },
+        lands: { now: "Setting the mana base", why: "Lands from the deck’s curve and colors, then the deck is saved." },
       },
       /** What a finished step found, said back on its row. */
       found: {

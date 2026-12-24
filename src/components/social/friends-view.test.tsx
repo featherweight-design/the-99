@@ -598,7 +598,7 @@ describe("from 1180px, two columns (small items item 6, board `Friends-Desktop`)
     expect(right.firstElementChild?.getAttribute("data-testid")).toBe("p");
     // DOM order is the phone's: inbox, friends (left), then pods, links (right); the head stays above the columns.
     expect(left.compareDocumentPosition(right) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(cols.parentElement!.className).toContain("min-[73.75rem]:max-w-[1160px]");
+    expect(cols.parentElement!.className).toContain("min-[73.75rem]:max-w-[1208px]");
     // Under 1180 nothing is a grid: the shipped single column.
     expect(cols.className.split(/\s+/)).not.toContain("grid");
   });

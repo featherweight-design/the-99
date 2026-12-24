@@ -50,7 +50,7 @@ const SEGMENT_COMPACT =
 
 const SIZES = {
   default: { well: "p-[3px]", segment: SEGMENT_BASE, fill: "", rest: "font-medium" },
-  compact: { well: "flex-none p-[2px]", segment: SEGMENT_COMPACT, fill: "flex-1 md:flex-none", rest: "font-normal" },
+  compact: { well: "flex-none p-[2px]", segment: SEGMENT_COMPACT, fill: "flex-1 max-md:px-[6px] md:flex-none", rest: "font-normal" },
 } as const;
 
 export function SegmentedSwitch<T extends string>({

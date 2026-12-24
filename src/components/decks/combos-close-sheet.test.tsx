@@ -599,12 +599,13 @@ describe("the refreshed combo body (small items 12)", () => {
     expect(screen.getByTestId("receipt-combo").querySelector("[data-steps-count]")!.textContent).toBe("3");
   });
 
-  it("draws {X} in a step and in Needs as pips, and leaves other braces as text", () => {
+  it("draws {X} in a step and in Needs as pips, and {T} as the tap symbol", () => {
     drawBody({ steps: "Pay {X} then tap {T}.", notablePrerequisites: "You control {2}{U} of mana." });
     const body = screen.getByTestId("receipt-combo");
     const step = body.querySelector<HTMLElement>("[data-combo-step]")!;
     expect(step.querySelectorAll("[data-mana-run]")).toHaveLength(1);
-    expect(step.textContent).toContain("{T}");
+    expect(step.textContent).not.toContain("{T}");
+    expect(within(step).getByRole("img", { name: "tap" })).toBeTruthy();
     expect(body.querySelector("[data-combo-needs] [data-mana-run]")).not.toBeNull();
   });
 
