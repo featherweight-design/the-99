@@ -5,7 +5,9 @@ import { DEFAULT_THEME, type ThemeKey } from "../theme/themes";
  * other theme sees the default theme's pictures; add a theme here in the PR that brings its captures. On its own so the
  * tours can read it without the captures' manifest.
  */
-export const CAPTURED_THEMES = ["amonkhet", "kamigawa", "ixalan", "phyrexia", "eldraine", "kaldheim"] as const satisfies readonly ThemeKey[];
+export const CAPTURED_THEMES = [
+  "amonkhet", "kamigawa", "ixalan", "phyrexia", "eldraine", "kaldheim", "edge", "theros", "avishkar", "bloomburrow", "nauctis",
+] as const satisfies readonly ThemeKey[];
 
 /** The theme whose captures a reader in `theme` sees. */
 export function capturedTheme(theme: string | undefined): ThemeKey {
