@@ -26,7 +26,7 @@ export const STATUS_TOKEN: Record<StatusPill, string> = {
   Building: "--fg",
   Over: "--danger",
   Unresolved: "--warning",
-  "To buy": "--accent",
+  "To buy": "--status-buy",
   Complete: "--success",
 };
 

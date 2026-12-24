@@ -14,14 +14,14 @@ import localFont from "next/font/local";
 //
 // Every family keeps its variable name, weights, `display` and `preload`, so
 // nothing about what renders changes. The licences sit beside the files because
-// self-hosting is redistribution: Syncopate is Apache, the other seven are OFL.
+// self-hosting is redistribution: Syncopate is Apache, the others are OFL.
 //
-// The six display faces, one per theme. `preload: false` on every one of them
-// is load-bearing: Next emits all six @font-face blocks unconditionally, and the
+// The display faces, one per theme. `preload: false` on every one of them
+// is load-bearing: Next emits every @font-face block unconditionally, and the
 // browser only fetches a family when it first renders an element matched by a
 // rule using it. Since only the active theme's --font-display-face is ever
 // resolved, only that family is fetched — unless a <link rel="preload"> drags
-// all six down on every page, which is exactly what preload: true does.
+// all of them down on every page, which is exactly what preload: true does.
 //
 // That is invisible to a screenshot, which is why the parity probe counts font
 // REQUESTS on a cold load rather than only comparing computed font-family.
@@ -98,6 +98,44 @@ const metamorphous = localFont({
   preload: false,
 });
 
+// The 2027 themes' faces, one file each. Rozha One and Federo ship a single weight, so they join First Frost's rule.
+const antonio = localFont({
+  src: [{ path: "./fonts/antonio-600.woff2", weight: "600", style: "normal" }],
+  variable: "--font-antonio",
+  display: "swap",
+  preload: false,
+});
+
+const philosopher = localFont({
+  src: [{ path: "./fonts/philosopher-700.woff2", weight: "700", style: "normal" }],
+  variable: "--font-philosopher",
+  display: "swap",
+  preload: false,
+});
+
+const rozhaOne = localFont({
+  src: [{ path: "./fonts/rozha-one-400.woff2", weight: "400", style: "normal" }],
+  variable: "--font-rozha-one",
+  display: "swap",
+  preload: false,
+  // SERIF, for the reason Cinzel gives above.
+  adjustFontFallback: "Times New Roman",
+});
+
+const bellota = localFont({
+  src: [{ path: "./fonts/bellota-700.woff2", weight: "700", style: "normal" }],
+  variable: "--font-bellota",
+  display: "swap",
+  preload: false,
+});
+
+const federo = localFont({
+  src: [{ path: "./fonts/federo-400.woff2", weight: "400", style: "normal" }],
+  variable: "--font-federo",
+  display: "swap",
+  preload: false,
+});
+
 // THE ONLY FAMILY WITH A STYLE AXIS. `style: ["normal", "italic"]` was declared
 // here before self-hosting, and dropping it renders every italic in body text as
 // a browser-synthesized oblique of the upright rather than the real italic face.
@@ -139,5 +177,6 @@ const plexMono = localFont({
 
 /** Every family's CSS variable, for the `<html>` of a document this app draws. */
 export const FONT_VARIABLES = [
-  cinzel, chakraPetch, trirong, syncopate, cormorantGaramond, metamorphous, plexSans, plexSansItalic, plexMono,
+  cinzel, chakraPetch, trirong, syncopate, cormorantGaramond, metamorphous,
+  antonio, philosopher, rozhaOne, bellota, federo, plexSans, plexSansItalic, plexMono,
 ].map((font) => font.variable).join(" ");

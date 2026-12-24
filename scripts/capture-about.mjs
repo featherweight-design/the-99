@@ -82,6 +82,7 @@ const sql = neon(DATABASE_URL);
   assertScratchBranch(branch, "capture:about");
 }
 
+// The themes with captures (`CAPTURED_THEMES` in src/lib/about/captured-themes.ts): add one to both, with its captures.
 const ALL_THEMES = ["amonkhet", "kamigawa", "ixalan", "phyrexia", "eldraine", "kaldheim"];
 const THEMES = process.env.CAPTURE_THEMES ? process.env.CAPTURE_THEMES.split(",") : ALL_THEMES;
 for (const t of THEMES) if (!ALL_THEMES.includes(t)) throw new Error(`unknown theme ${t}`);

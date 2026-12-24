@@ -14,7 +14,7 @@ const CSS = readFileSync(
 );
 const THEMES = parseThemeBlocks(CSS);
 
-// The 46 keys, spelled out rather than derived from :root. Derived, a token
+// The keys, spelled out rather than derived from :root. Derived, a token
 // dropped from every theme at once would still pass.
 const CONTRACT = [
   "bg", "surface", "surface-raised", "surface-rail", "surface-sunken",
@@ -23,12 +23,12 @@ const CONTRACT = [
   "fg-disabled",
   "accent", "accent-hover", "accent-text", "accent-strong", "accent-shadow", "accent-dim",
   "accent-mid", "success", "warning", "danger", "critical-fg", "avail-soft", "avail-hard",
-  "avail-hard-fg", "avail-over-fg", "avail-over-border", "w", "u", "b", "r", "g",
+  "avail-hard-fg", "avail-over-fg", "avail-over-border", "status-buy", "w", "u", "b", "r", "g",
   // Theme-INDEPENDENT, exactly as the WUBRG pips are: `--fact` marks a standing
   // bracket fact about a card, and a bracket fact is the format's vocabulary rather
   // than this app's mood. It is in CONTRACT because every theme must still declare
   // it — an unset custom property fails silently, which is the hazard check:tokens
-  // exists for. What pins it to ONE VALUE across the six is the cross-theme test at
+  // exists for. What pins it to ONE VALUE across them is the cross-theme test at
   // the foot of this file, NOT the duplicate check: that one rebuilds `seen` per
   // theme, so it can only ever compare keys within a single block.
   "fact",
@@ -59,14 +59,17 @@ const ALIASES: Record<string, string> = {
   "avail-soft": "var(--fg-muted)",
   "avail-hard": "var(--accent)",
   "accent-text": "var(--accent)",
+  "status-buy": "var(--accent)",
 };
 
 // Themes whose accent cannot be read as text, so --accent-text is a hex of its own rather than the alias (text inks
 // addendum R1). Phyrexia's accent lifted to 4.5:1 lands 0.088 ΔE from its --success, under the 0.10 floor the accent is
 // held to below; its text ink sits 40° of hue away and is never a fill, so it is held to the text floor alone.
 const OWN_TEXT_ACCENT = new Set(["phyrexia"]);
+// Long Night's silver accent reads as the gray Building tag beside it, so its To buy tag is a violet of its own.
+const OWN_STATUS_BUY = new Set(["edge"]);
 const aliasOf = (theme: string, key: string) =>
-  key === "accent-text" && OWN_TEXT_ACCENT.has(theme) ? undefined : ALIASES[key];
+  (key === "accent-text" && OWN_TEXT_ACCENT.has(theme)) || (key === "status-buy" && OWN_STATUS_BUY.has(theme)) ? undefined : ALIASES[key];
 
 // The fit bar draws a three-step ramp from --accent-dim through --accent-mid to
 // --accent. Outside that one component the two extra steps have no separate
@@ -98,13 +101,13 @@ const PIPS = ["w", "u", "b", "r", "g"];
 const SEMANTICS = ["success", "warning", "danger"];
 
 const EXPECTED_THEMES = [
-  "amonkhet", "kamigawa", "ixalan", "phyrexia", "eldraine", "kaldheim",
+  "amonkhet", "kamigawa", "ixalan", "phyrexia", "eldraine", "kaldheim", "edge", "theros", "avishkar", "bloomburrow", "nauctis",
 ];
 
 const entries = [...THEMES.entries()];
 
 describe("theme contract", () => {
-  it("declares all six themes", () => {
+  it("declares every theme", () => {
     expect([...THEMES.keys()].sort()).toEqual([...EXPECTED_THEMES].sort());
   });
 
@@ -115,7 +118,7 @@ describe("theme contract", () => {
       return value;
     };
 
-    it("declares exactly the 46 contract keys", () => {
+    it("declares exactly the contract keys", () => {
       expect([...tokens.keys()].sort()).toEqual([...CONTRACT].sort());
     });
 
@@ -249,8 +252,8 @@ describe("the display face", () => {
       expect(face, `${name} declares no --font-display-face`).toMatch(FACE);
       return face;
     });
-    expect(faces).toHaveLength(6);
-    expect(new Set(faces).size).toBe(6);
+    expect(faces).toHaveLength(EXPECTED_THEMES.length);
+    expect(new Set(faces).size).toBe(EXPECTED_THEMES.length);
   });
 
   it("never redefines --font-display inside a theme block", () => {
@@ -260,7 +263,7 @@ describe("the display face", () => {
   });
 });
 
-// Asserted ACROSS the six themes rather than within one. The duplicate check above
+// Asserted ACROSS the themes rather than within one. The duplicate check above
 // runs inside `describe.each`, so it cannot see a token that drifted BETWEEN themes —
 // a different hex for `--fact` under one `[data-theme]` leaves every one of its
 // assertions green.
@@ -274,13 +277,13 @@ describe("theme-independent tokens", () => {
   it.each([
     ["foil-glint-a", "#FF8CC6"], ["foil-glint-b", "#FFD66E"], ["foil-glint-c", "#8FEBD2"],
     ["foil-glint-d", "#8CB4FF"], ["foil-glint-e", "#C79BFF"],
-  ])("declares one value for --%s in all six themes", (token, hex) => {
+  ])("declares one value for --%s in every theme", (token, hex) => {
     // The glint reads the same whatever theme the reader is in: its ink is the film's own colours.
     const values = new Set(entries.map(([, tokens]) => tokens.get(token)));
     expect([...values]).toEqual([hex]);
   });
 
-  it("declares one value for --fact in all six themes", () => {
+  it("declares one value for --fact in every theme", () => {
     // A bracket fact is the FORMAT's vocabulary rather than this app's mood, so the
     // mark reads the same whatever theme the reader is in.
     const values = new Set(entries.map(([, tokens]) => tokens.get("fact")));
@@ -297,7 +300,7 @@ describe("theme-independent tokens", () => {
     ["bracket-3", "#C9AC62"],
     ["bracket-4", "#E6D08A"],
     ["bracket-5", "#FBEFC6"],
-  ])("declares one value for --%s in all six themes", (token, hex) => {
+  ])("declares one value for --%s in every theme", (token, hex) => {
     const values = new Set(entries.map(([, tokens]) => tokens.get(token)));
     expect([...values]).toEqual([hex]);
   });

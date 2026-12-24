@@ -4,6 +4,9 @@
 export const themeCopy = {
   // Section label in the account menu. Plex Mono 11px uppercase, per the brand label style.
   label: "Theme",
+  // The sheet that holds every theme, opened from the account menu's Theme row.
+  sheetTitle: "Themes",
+  close: "Close themes",
   // Announced to screen readers on the radiogroup.
   groupLabel: "Color theme",
   // aria-label per option. The plane is included because it is visible text.

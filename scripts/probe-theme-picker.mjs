@@ -1,9 +1,9 @@
-// Phase 5 gate for the theme system: opens the account menu at both widths and
-// reports what the picker actually is.
+// Phase 5 gate for the theme system: opens the account menu's Themes sheet at both
+// widths and reports what the picker actually is.
 //
 // The failure this exists to catch is a picker that reads correctly in jsdom and
 // is unusable in a browser. Two things in particular cannot be seen from a unit
-// test: whether a miniature genuinely paints the theme it offers — that depends
+// test: whether a tile genuinely paints the theme it offers — that depends
 // on real cascade resolution of a nested `data-theme`, which jsdom does not do —
 // and whether the chips survive the width they are given, which depends on the
 // display face the theme actually loaded.
@@ -68,7 +68,7 @@ async function signIn(page, ticket) {
 }
 
 // What each chip is, as painted. The miniature's background is the interesting
-// one: six identical values would mean the nested data-theme is not resolving
+// one: identical values would mean the nested data-theme is not resolving
 // and every chip is previewing the theme in force.
 function readPicker(page) {
   return page.evaluate(() => {
@@ -81,9 +81,8 @@ function readPicker(page) {
       chips: [...group.querySelectorAll('[role="radio"]')].map((chip) => {
         const box = chip.getBoundingClientRect();
         const mini = chip.querySelector("[data-theme]");
-        // The theme name, not the miniature's "99": the first span that is
-        // neither the miniature nor inside it.
-        const label = chip.querySelector(":scope > span:not([data-theme]) > span");
+        // The theme's name, drawn in its own display face.
+        const label = chip.querySelector(".font-display");
         return {
           name: label?.textContent ?? "",
           checked: chip.getAttribute("aria-checked"),
@@ -129,6 +128,7 @@ for (const viewport of [
     .filter({ visible: true })
     .first()
     .evaluate((el) => el.click());
+  await page.locator("[data-theme-row]").evaluate((el) => el.click());
   await page.waitForSelector('[role="radiogroup"]');
   // The sheet slides up and the popover fades in; measuring before either
   // settles reports a panel that is still halfway off the screen.

@@ -37,7 +37,7 @@ import { takeVisit, withVisitLock } from "../../lib/moments/visit";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { reveal } from "../../lib/ui/reveal";
 import { mirrorUrl } from "../../lib/url/mirror";
-import { themeInForce } from "../shell/theme-picker";
+import { themeInForce } from "../../lib/theme/in-force";
 import { useTourPreload } from "../../lib/tour/preload";
 import { useNavLocked, useTargets } from "../discovery/targets-provider";
 import { ARRIVE_MS } from "../moments/moments-provider";

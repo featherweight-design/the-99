@@ -18,7 +18,7 @@ export function toolShotId(tool: ToolId): string {
 /** The tours' pictures: Home's (R3 C5: Commanders, Decks, and Buying's, a deck's Shopping), then the Friends tour's. */
 export const TOUR_SHOTS = PICTURES;
 
-/** Every image the set must hold in every theme. */
+/** Every image the set must hold in every captured theme. */
 export const REQUIRED_SHOTS: readonly string[] = [
   ...TOOLS.map((t) => toolShotId(t.id)),
   ...TOUR_SHOTS,

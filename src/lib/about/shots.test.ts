@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { TOOLS } from "../discovery/tools";
 import { DEFAULT_THEME, THEMES } from "../theme/themes";
+import { CAPTURED_THEMES } from "./captured-themes";
 import { REQUIRED_SHOTS, TOUR_SHOTS, shotFor, toolShotId, type ShotSet } from "./shots";
 import { SHOTS } from "./shots.generated";
 
@@ -27,7 +28,7 @@ describe("the screenshot set's coverage", () => {
     for (const t of TOOLS) expect(REQUIRED_SHOTS).toContain(toolShotId(t.id));
   });
 
-  it.each(THEMES.map((t) => t.key))("holds every required image in %s, in the manifest and on disk", (theme) => {
+  it.each(CAPTURED_THEMES)("holds every required image in %s, in the manifest and on disk", (theme) => {
     const missing = REQUIRED_SHOTS.filter((id) => SET[theme]?.[id] === undefined);
     expect(missing, `${theme} has no image for`).toEqual([]);
     const absent = REQUIRED_SHOTS.filter((id) => {
@@ -41,7 +42,7 @@ describe("the screenshot set's coverage", () => {
   });
 
   it("gives every tool crop its control's halo box, as fractions inside the crop", () => {
-    for (const { key } of THEMES) {
+    for (const key of CAPTURED_THEMES) {
       for (const t of TOOLS) {
         const halo = SET[key]?.[toolShotId(t.id)]?.halo;
         expect(halo, `${key}/${t.id}`).toHaveLength(4);
@@ -85,6 +86,11 @@ describe("the screenshot set's budget", () => {
 
 describe("shotFor", () => {
   const TOP_OFF = toolShotId("top-off");
+
+  it("draws the default theme's picture in a theme with no captures", () => {
+    const uncaptured = THEMES.filter((t) => !CAPTURED_THEMES.some((key) => key === t.key));
+    for (const { key } of uncaptured) expect(shotFor(key, TOP_OFF)?.src, key).toBe(`/about/shots/${DEFAULT_THEME}/${TOP_OFF}.webp`);
+  });
 
   it("is null for an id only the object prototype answers to, in a theme or by the default's fallback", () => {
     for (const id of ["toString", "constructor", "__proto__", "hasOwnProperty"]) {

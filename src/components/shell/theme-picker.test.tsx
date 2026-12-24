@@ -2,7 +2,7 @@
 // here depends on the focus a real pointer click would move, only on the
 // handler running.
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemePicker } from "./theme-picker";
 import { themeCopy } from "../../lib/copy/theme";
 import { themeNames } from "../../lib/copy/themes";
@@ -15,31 +15,37 @@ vi.mock("../../lib/analytics/posthog", () => ({ captureEngagement }));
 // render keeps the tests describing a state the app can actually be in.
 function renderPicker(current: "amonkhet" | "eldraine" | "kaldheim") {
   document.documentElement.dataset.theme = current;
-  return render(<ThemePicker current={current} />);
+  return render(<ThemePicker current={current} panel="sheet" />);
 }
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe("ThemePicker", () => {
+  // The sheet offers a set's theme by the reader's own date, so the clock is pinned before Undertow's.
   beforeEach(() => {
+    vi.useFakeTimers({ now: new Date(2027, 0, 28), toFake: ["Date"] });
     captureEngagement.mockClear();
     document.documentElement.dataset.theme = "amonkhet";
     document.cookie = "the99_theme=; path=/; max-age=0";
   });
 
-  it("is a labelled radiogroup with six options", () => {
-    render(<ThemePicker current="amonkhet" />);
+  it("is a labelled radiogroup with the ten everyday themes", () => {
+    render(<ThemePicker current="amonkhet" panel="sheet" />);
     expect(screen.getByRole("radiogroup", { name: themeCopy.groupLabel })).toBeInTheDocument();
-    expect(screen.getAllByRole("radio")).toHaveLength(6);
+    expect(screen.getAllByRole("radio")).toHaveLength(10);
   });
 
-  // The account menu unmounts the picker when it closes, and `current` is
+  // The Themes sheet unmounts the picker when it closes, and `current` is
   // resolved on the server at the last navigation. A second opening therefore
   // arrives with a prop that predates any choice made in the first.
   it("shows the theme in force, not the one the server last resolved", () => {
-    const { unmount } = render(<ThemePicker current="amonkhet" />);
+    const { unmount } = render(<ThemePicker current="amonkhet" panel="sheet" />);
     fireEvent.click(screen.getByRole("radio", { name: "Witching Hour, Wilds of Eldraine" }));
     unmount();
 
-    render(<ThemePicker current="amonkhet" />);
+    render(<ThemePicker current="amonkhet" panel="sheet" />);
     expect(screen.getByRole("radio", { name: "Witching Hour, Wilds of Eldraine" })).toHaveAttribute(
       "aria-checked",
       "true",
@@ -50,8 +56,31 @@ describe("ThemePicker", () => {
     );
   });
 
+  it("adds a set's theme on its street date, last, and gives it to a reader already wearing it before then", () => {
+    const names = () => screen.getAllByRole("radio").map((r) => r.getAttribute("aria-label"));
+    const undertow = themeCopy.optionLabel(themeNames.nauctis.name, themeNames.nauctis.plane);
+    vi.setSystemTime(new Date(2027, 1, 4, 23, 59));
+    const before = render(<ThemePicker current="amonkhet" panel="sheet" />);
+    expect(names()).not.toContain(undertow);
+    before.unmount();
+    vi.setSystemTime(new Date(2027, 1, 5, 0, 1));
+    const out = render(<ThemePicker current="amonkhet" panel="sheet" />);
+    expect(names()).toHaveLength(11);
+    expect(names().at(-1)).toBe(undertow);
+    out.unmount();
+    // The tour stays at ten; worn, the set's theme takes the tenth place.
+    const tour = render(<ThemePicker current="amonkhet" panel="tour" />);
+    expect(names()).toHaveLength(10);
+    expect(names()).not.toContain(undertow);
+    tour.unmount();
+    document.documentElement.dataset.theme = "nauctis";
+    render(<ThemePicker current="nauctis" panel="tour" />);
+    expect(names()).toHaveLength(10);
+    expect(names().at(-1)).toBe(undertow);
+  });
+
   it("names each option by theme and plane", () => {
-    render(<ThemePicker current="amonkhet" />);
+    render(<ThemePicker current="amonkhet" panel="sheet" />);
     expect(screen.getByRole("radio", { name: "First Frost, Kaldheim" })).toBeInTheDocument();
   });
 
@@ -72,29 +101,29 @@ describe("ThemePicker", () => {
     expect(other.querySelector("[data-selected-tick]")).toBeNull();
   });
 
-  // The whole point of a miniature over a swatch: it has to paint the theme it
-  // offers, not the one in force. Without data-theme on the box every chip
+  // The whole point of a tile over a swatch: it has to paint the theme it
+  // offers, not the one in force. Without data-theme on the tile every one
   // would preview whatever the app is currently wearing.
-  it("paints each miniature in the theme it previews", () => {
-    render(<ThemePicker current="amonkhet" />);
+  it("paints each tile in the theme it previews", () => {
+    render(<ThemePicker current="amonkhet" panel="sheet" />);
     const chip = screen.getByRole("radio", { name: "Oil Haze, New Phyrexia" });
     expect(chip.querySelector("[data-theme]")?.getAttribute("data-theme")).toBe("phyrexia");
   });
 
   it("swaps the document attribute immediately on selection", () => {
-    render(<ThemePicker current="amonkhet" />);
+    render(<ThemePicker current="amonkhet" panel="sheet" />);
     fireEvent.click(screen.getByRole("radio", { name: "First Frost, Kaldheim" }));
     expect(document.documentElement.dataset.theme).toBe("kaldheim");
   });
 
   it("persists the selection to the cookie", () => {
-    render(<ThemePicker current="amonkhet" />);
+    render(<ThemePicker current="amonkhet" panel="sheet" />);
     fireEvent.click(screen.getByRole("radio", { name: "Neon Rain, Kamigawa: Neon Dynasty" }));
     expect(document.cookie).toContain("the99_theme=kamigawa");
   });
 
   it("announces the change, because there is no Save button to confirm it", () => {
-    render(<ThemePicker current="amonkhet" />);
+    render(<ThemePicker current="amonkhet" panel="sheet" />);
     fireEvent.click(screen.getByRole("radio", { name: "Canopy, Ixalan" }));
     expect(screen.getByRole("status")).toHaveTextContent("Canopy applied.");
   });
@@ -105,41 +134,41 @@ describe("ThemePicker", () => {
     ["ArrowUp", "ArrowDown"],
     ["ArrowLeft", "ArrowRight"],
   ])("moves focus with %s / %s, wrapping", (back, forward) => {
-    render(<ThemePicker current="amonkhet" />);
+    render(<ThemePicker current="amonkhet" panel="sheet" />);
     const radios = screen.getAllByRole("radio");
     radios[0].focus();
     fireEvent.keyDown(radios[0], { key: back });
-    expect(radios[5]).toHaveFocus();
-    fireEvent.keyDown(radios[5], { key: forward });
+    expect(radios[9]).toHaveFocus();
+    fireEvent.keyDown(radios[9], { key: forward });
     expect(radios[0]).toHaveFocus();
   });
 
   // A radiogroup with no Save has to select as it moves, or the arrow keys
   // leave the caret somewhere the app has not gone.
   it("selects as the arrow key moves, not on a second press", () => {
-    render(<ThemePicker current="amonkhet" />);
+    render(<ThemePicker current="amonkhet" panel="sheet" />);
     const radios = screen.getAllByRole("radio");
     radios[0].focus();
     fireEvent.keyDown(radios[0], { key: "ArrowUp" });
-    expect(radios[5]).toHaveAttribute("aria-checked", "true");
-    expect(document.documentElement.dataset.theme).toBe("kaldheim");
-    expect(document.cookie).toContain("the99_theme=kaldheim");
-    expect(screen.getByRole("status")).toHaveTextContent("First Frost applied.");
+    expect(radios[9]).toHaveAttribute("aria-checked", "true");
+    expect(document.documentElement.dataset.theme).toBe("bloomburrow");
+    expect(document.cookie).toContain("the99_theme=bloomburrow");
+    expect(screen.getByRole("status")).toHaveTextContent(themeCopy.applied(themeNames.bloomburrow.name));
   });
 
-  // The chip is ~90px wide. A plane that does not fit is shown short rather
+  // The tile is ~165px wide on a phone. A plane that does not fit is shown short rather
   // than truncated mid-word, and the full name still carries in the label.
   it("shows a plane short enough for the chip, and the full one in the label", () => {
-    render(<ThemePicker current="amonkhet" />);
+    render(<ThemePicker current="amonkhet" panel="sheet" />);
     const chip = screen.getByRole("radio", { name: "Witching Hour, Wilds of Eldraine" });
     expect(chip).toHaveTextContent("Eldraine");
     expect(chip).not.toHaveTextContent(themeNames.eldraine.plane);
   });
 
-  it("keeps the mobile sheet’s chips at the 44px minimum touch target", () => {
-    render(<ThemePicker current="amonkhet" panel="sheet" />);
+  it("keeps the tour’s rows over the 44px minimum touch target", () => {
+    render(<ThemePicker current="amonkhet" panel="tour" />);
     for (const chip of screen.getAllByRole("radio")) {
-      expect(chip.className).toContain("min-h-[44px]");
+      expect(chip.className).toContain("min-h-[48px]");
     }
   });
 });
@@ -156,7 +185,7 @@ describe("ThemePicker retirement notice", () => {
   function renderRetired() {
     document.cookie = "the99_theme=innistrad; path=/";
     document.documentElement.dataset.theme = "phyrexia";
-    return render(<ThemePicker current="phyrexia" />);
+    return render(<ThemePicker current="phyrexia" panel="sheet" />);
   }
 
   it("names the retired theme and where the user landed", () => {
@@ -173,7 +202,7 @@ describe("ThemePicker retirement notice", () => {
     document.cookie = "the99_theme=innistrad; path=/";
     document.cookie = "locale=en-GB; path=/";
     document.documentElement.dataset.theme = "phyrexia";
-    render(<ThemePicker current="phyrexia" />);
+    render(<ThemePicker current="phyrexia" panel="sheet" />);
     expect(screen.getByText(/Moonlit has been retired\./)).toBeInTheDocument();
     document.cookie = "session=; path=/; max-age=0";
     document.cookie = "locale=; path=/; max-age=0";
@@ -181,7 +210,7 @@ describe("ThemePicker retirement notice", () => {
 
   it("stays hidden for a theme that still exists", () => {
     document.cookie = "the99_theme=kaldheim; path=/";
-    render(<ThemePicker current="kaldheim" />);
+    render(<ThemePicker current="kaldheim" panel="sheet" />);
     expect(screen.queryByText(/has been retired/)).not.toBeInTheDocument();
   });
 
@@ -194,7 +223,7 @@ describe("ThemePicker retirement notice", () => {
     expect(document.cookie).toContain("the99_theme=phyrexia");
 
     unmount();
-    render(<ThemePicker current="phyrexia" />);
+    render(<ThemePicker current="phyrexia" panel="sheet" />);
     expect(screen.queryByText(/has been retired/)).not.toBeInTheDocument();
   });
 
@@ -225,7 +254,7 @@ describe("ThemePicker retirement notice", () => {
   });
 
   it("reports a theme picked, by where the picker is, and not a press on the theme already on", () => {
-    const { unmount } = render(<ThemePicker current="amonkhet" />);
+    const { unmount } = render(<ThemePicker current="amonkhet" panel="sheet" />);
     fireEvent.click(screen.getByRole("radio", { name: "Low Sun, Amonkhet" }));
     expect(captureEngagement).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("radio", { name: "Canopy, Ixalan" }));

@@ -1,6 +1,6 @@
 # New themes: four more, a Themes sheet, and all ten in the tour
 
-Approved by Hugh on 2026-12-23. **Build after the soft launch (around January 28), not before.** Review canvas: https://claude.ai/artifact/G3QkDG8s7AhTjJivhzUF2c. Open the boards here with `support.js` beside them.
+Approved by Hugh on 2026-12-23. Built ahead of the soft launch, on Hugh's word (2026-12-23); Undertow is in the build and offered from February 5. Review canvas: https://claude.ai/artifact/G3QkDG8s7AhTjJivhzUF2c. Open the boards here with `support.js` beside them.
 
 ## What ships
 

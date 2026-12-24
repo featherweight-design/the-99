@@ -4,13 +4,14 @@ import { ABOUT_SECTIONS } from "../copy/about-pages";
 import { THEMES } from "../theme/themes";
 import { PAGE_SHOTS, PAGE_WIDTHS, pageShotFor, pageToolCropFor, type PageManifest, type PageShotEntry } from "./page-shots";
 import { PAGE_MANIFEST } from "./page-shots.generated";
+import { CAPTURED_THEMES } from "./captured-themes";
 
 const labels = ABOUT_SECTIONS.flatMap((s) => s.labels);
 
 describe("the pages' captures are ready (G3)", () => {
   // The capture server runs with every switch on, so every label is visible on its capture.
-  it("measures a box for every label region, in every theme, at both widths", () => {
-    for (const { key: theme } of THEMES) {
+  it("measures a box for every label region, in every captured theme, at both widths", () => {
+    for (const theme of CAPTURED_THEMES) {
       for (const width of PAGE_WIDTHS) {
         for (const l of labels) {
           const at = ABOUT_REGIONS[l.region][width];
@@ -23,8 +24,8 @@ describe("the pages' captures are ready (G3)", () => {
     }
   });
 
-  it("crops every tool's desktop card, in every theme", () => {
-    for (const { key: theme } of THEMES) {
+  it("crops every tool's desktop card, in every captured theme", () => {
+    for (const theme of CAPTURED_THEMES) {
       for (const tool of Object.keys(TOOL_REGIONS)) expect(PAGE_MANIFEST.tools[theme]?.[tool], `${theme} ${tool}`).toBeDefined();
     }
   });

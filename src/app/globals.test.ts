@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { THEMES } from "../lib/theme/themes";
 
 // import.meta.url, not __dirname: Vitest runs tests as ESM.
 const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "globals.css"), "utf8");
@@ -65,7 +66,7 @@ describe("display-face fallback metrics", () => {
   // each family it can find in Next's bundled capsize table, so headings hold
   // their size during `font-display: swap`. A family missing from that table
   // gets no fallback at all and snaps on first paint. Reading the table here
-  // rather than trusting the build's warning means a seventh theme picking an
+  // rather than trusting the build's warning means a new theme picking an
   // unlisted face fails in CI instead of shipping the shift.
   const metricsPath = join(
     dirname(fileURLToPath(import.meta.url)),
@@ -89,7 +90,7 @@ describe("display-face fallback metrics", () => {
   const faces = [...css.matchAll(/--font-display-face:\s*([^;]+);/g)].map((m) => m[1].trim());
 
   it("finds a display face for every theme", () => {
-    expect(faces.length).toBe(6);
+    expect(faces.length).toBe(THEMES.length);
   });
 
   it("gives every display face a metric-matched fallback", () => {

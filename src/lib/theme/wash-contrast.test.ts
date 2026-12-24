@@ -11,6 +11,7 @@ import {
 } from "../../components/ui/art-wash";
 import { contrast, parseHex } from "./color";
 import { parseThemeBlocks } from "./parse-css";
+import { THEMES as REGISTRY } from "./themes";
 
 // import.meta.url, not __dirname: Vitest runs tests as ESM.
 const CSS = readFileSync(
@@ -227,8 +228,8 @@ const token = (theme: string, name: string): string => {
 };
 
 describe("art wash contrast floor", () => {
-  it("covers all six themes", () => {
-    expect(THEMES.size).toBe(6);
+  it("covers every theme", () => {
+    expect([...THEMES.keys()].sort()).toEqual(REGISTRY.map((t) => t.key).sort());
   });
 
   for (const theme of THEMES.keys()) {

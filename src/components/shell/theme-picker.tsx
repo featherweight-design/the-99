@@ -1,86 +1,53 @@
 "use client";
 
-// The theme picker, hosted inline in the account menu (§C, answering handoff
-// §9.2 and §9.3). Six miniatures — 3×2 in the desktop popover, 2×3 at a 44px
-// minimum in the mobile sheet. No new route, no second sheet, no Save.
+// The theme picker (design_handoff_the99_new_themes). The account menu has one Theme row, which opens the Themes sheet over
+// it; the first-run tour draws the same picker inside its card. No Save anywhere: a press applies the theme at once.
 //
-// A miniature previews the three things a theme actually changes — chrome
-// temperature, accent, display face — rather than standing in for them with a
-// swatch. It manages that by setting `data-theme` on the miniature itself,
-// which re-binds every token inside that box to the theme on offer. The default
+// Every preview sets `data-theme` on itself, which re-binds every token inside it to the theme on offer, so it shows the
+// three things a theme changes (ground, accent, display face) rather than standing in for them with a swatch. The default
 // carries its own attribute selector in globals.css for exactly this reason.
-// The chip's label and ring stay in the ambient theme, as the canvas draws them:
-// the preview is the picture, not the row around it.
 //
 // Selection is a ring *and* a tick, never colour alone: a picker that says
 // "this one" in a colour is unreadable to exactly the people most likely to be
 // choosing a theme deliberately.
 
-import { useRef, useState, type RefObject } from "react";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { themeCopy } from "../../lib/copy/theme";
-import { useIsDesktop } from "../ui/use-is-desktop";
+import { SocialModal } from "../social/social-modal";
 import { captureEngagement } from "../../lib/analytics/posthog";
+import { localDateOf } from "../../lib/releases/records";
 import { applyTheme } from "../../lib/theme/apply";
-import {
-  RETIRED_THEMES,
-  THEMES,
-  isRetiredThemeKey,
-  isThemeKey,
-  themeCookieValue,
-  type ThemeKey,
-} from "../../lib/theme/themes";
+import { themeInForce, useThemeInForce } from "../../lib/theme/in-force";
+import { themesInSheet, themesInTour } from "../../lib/theme/offered";
+import { RETIRED_THEMES, THEMES, isRetiredThemeKey, themeCookieValue, type ThemeKey } from "../../lib/theme/themes";
 
 /**
- * `tour`: the first-run tour's step 5 (discovery R3·1b, R3 gap 14), the picker itself rather than a copy. The popover's
- * 3×2 grid from `md` and the sheet's 2×3 below, no section label (the card's title names it), and the status line drawn.
+ * `sheet`: the Themes sheet, a tile per theme, three columns from `md` and two below. `tour`: the first-run tour's step 5
+ * (discovery R3·1b, R3 gap 14), rows of a miniature and a name in two columns at every width (ten in three columns would
+ * leave one alone on a fourth row), and the status line drawn.
  */
-type PanelKind = "popover" | "sheet" | "tour";
+type PanelKind = "sheet" | "tour";
+
+const nameOf = (key: ThemeKey) => THEMES.find((t) => t.key === key)!.name;
 
 /**
- * The miniature: canvas, panel with "99" set in the theme's display face, an
- * accent bar and the chrome beside it. Full-width at 46px tall in the popover;
- * a fixed 52×38 thumbnail in the sheet, where the label sits alongside.
+ * The miniature: canvas, panel with "99" set in the theme's display face, and an accent bar. The tour's is `narrow`, so the
+ * longest name fits beside it in a 340px card.
  */
-export function ThemeMiniature({ theme, compact, selected }: { theme: ThemeKey; compact: boolean; selected: boolean }) {
+function ThemeMiniature({ theme, narrow = false }: { theme: ThemeKey; narrow?: boolean }) {
   return (
     <span
       // Everything inside this box resolves against `theme`, not the theme in force.
       data-theme={theme}
       aria-hidden
-      className={`relative block shrink-0 overflow-hidden rounded-[6px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--bg)] ${
-        compact ? "h-[38px] w-[52px]" : "h-[46px] w-full"
+      className={`relative block h-[38px] shrink-0 overflow-hidden rounded-[6px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--bg)] ${
+        narrow ? "w-[42px]" : "w-[52px]"
       }`}
     >
-      <span
-        className={`absolute flex items-center justify-center rounded-[3px] bg-[color:var(--surface)] ${
-          compact ? "inset-x-[4px] top-[5px] h-[16px]" : "inset-x-[5px] top-[6px] h-[20px]"
-        }`}
-      >
-        <span
-          className="font-display font-bold leading-none text-[color:var(--fg)]"
-          style={{ fontSize: compact ? 10 : 12 }}
-        >
-          99
-        </span>
+      <span className="absolute inset-x-[4px] top-[5px] flex h-[16px] items-center justify-center rounded-[3px] bg-[color:var(--surface)]">
+        <span className="font-display text-[10px] font-bold leading-none text-[color:var(--fg)]">99</span>
       </span>
-      <span
-        className={`absolute rounded-[2px] bg-[color:var(--accent)] ${
-          compact ? "bottom-[5px] left-[4px] h-1 w-[16px]" : "bottom-[6px] left-[5px] h-1 w-[18px]"
-        }`}
-      />
-      {/* The chrome the accent sits against. Popover only — at 52px wide there
-          is no room for a second bar beside the accent. */}
-      {!compact && (
-        <span className="absolute bottom-[6px] left-[27px] right-[5px] h-1 rounded-[2px] bg-[color:var(--border)]" />
-      )}
-      {selected && (
-        <span
-          data-selected-tick
-          className="absolute right-[4px] top-[3px] flex h-[13px] w-[13px] items-center justify-center rounded-full bg-[color:var(--accent)] text-[9px] font-bold leading-none text-[color:var(--bg)]"
-        >
-          ✓
-        </span>
-      )}
+      <span className="absolute bottom-[5px] left-[4px] h-1 w-[16px] rounded-[2px] bg-[color:var(--accent)]" />
     </span>
   );
 }
@@ -100,52 +67,137 @@ function retirementNotice() {
   const persisted = themeCookieValue(document.cookie);
   if (!isRetiredThemeKey(persisted)) return null;
   const { was, survivor } = RETIRED_THEMES[persisted];
-  return { was, survivor, nowCalled: THEMES.find((t) => t.key === survivor)!.name };
+  return { was, survivor, nowCalled: nameOf(survivor) };
+}
+
+/** The check on the selected option, in the accent of whatever box it sits in. */
+function Tick({ className }: { className: string }) {
+  return (
+    <span
+      aria-hidden
+      data-selected-tick
+      className={`absolute flex items-center justify-center rounded-full bg-[color:var(--accent)] font-bold leading-none text-[color:var(--bg)] ${className}`}
+    >
+      ✓
+    </span>
+  );
+}
+
+const tileChip = (selected: boolean) =>
+  `block rounded-[10px] p-0 ${
+    selected
+      ? "outline outline-2 outline-offset-[2px] outline-[color:var(--accent)]"
+      : "hover:outline hover:outline-1 hover:outline-offset-[2px] hover:outline-[color:var(--border-strong)]"
+  }`;
+
+const tourChip = (selected: boolean) =>
+  `flex min-h-[48px] items-center gap-[8px] rounded-[9px] p-[5px] transition-colors duration-[120ms] ${
+    selected ? "bg-[color:var(--elevated)] outline outline-[1.5px] outline-[color:var(--accent)]" : "hover:bg-[color:var(--surface-raised)]"
+  }`;
+
+/** One theme in the tour: the miniature with its name beside it, in the ambient theme. The tick is on the cell's corner (R3, step 5). */
+function TourRow({ theme, name, short, tick }: { theme: ThemeKey; name: string; short: string; tick: ReactNode }) {
+  return (
+    <>
+      <ThemeMiniature theme={theme} narrow />
+      {tick}
+      <span className="flex min-w-0 flex-col gap-[1px]">
+        <span className="truncate text-[12.5px] font-medium leading-[1.25] text-[color:var(--fg)]">{name}</span>
+        <span className="truncate font-mono text-[9px] leading-[1.2] tracking-[0.04em] text-[color:var(--fg-muted)]">{short}</span>
+      </span>
+    </>
+  );
 }
 
 /**
- * What the app is wearing right now, which is not always what the server said.
- * The account menu unmounts the picker when it closes, so a second opening
- * remounts it against a `current` prop that was resolved on the last navigation
- * — before any choice made in the first opening. The document attribute is the
- * live truth, since `applyTheme` is what writes it.
+ * One theme in the Themes sheet: its own ground, its own name in its own display face, its accent on its panel. The
+ * whole tile resolves against the theme on offer; only the selected ring and check belong to the theme in force, which
+ * after a press are the same one.
  */
-export function themeInForce(fallback: ThemeKey): ThemeKey {
-  if (typeof document === "undefined") return fallback;
-  const painted = document.documentElement.dataset.theme;
-  return isThemeKey(painted) ? painted : fallback;
+function ThemeTile({ theme, name, short, selected }: { theme: ThemeKey; name: string; short: string; selected: boolean }) {
+  return (
+    <span
+      data-theme={theme}
+      className="flex h-[88px] w-full flex-col justify-between overflow-hidden rounded-[10px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--bg)] md:h-[92px]"
+    >
+      <span className="flex min-w-0 flex-col gap-[1px] px-[12px] pt-[10px]">
+        <span className="truncate pr-[18px] font-display text-[17px] font-bold leading-[1.4] text-[color:var(--fg)]">{name}</span>
+        <span className="truncate font-mono text-[11px] leading-[1.25] text-[color:var(--fg-muted)]">{short}</span>
+      </span>
+      <span className="flex h-[22px] flex-none items-center gap-[6px] border-0 border-t border-solid border-t-[color:var(--border)] bg-[color:var(--surface)] px-[12px]">
+        <span className="h-[5px] w-[34px] rounded-[2px] bg-[color:var(--accent)]" />
+        <span className="h-[5px] flex-1 rounded-[2px] bg-[color:var(--border-strong)]" />
+      </span>
+      {selected && <Tick className="right-[9px] top-[9px] h-[18px] w-[18px] text-[11px]" />}
+    </span>
+  );
+}
+
+/** The account menu's row: the theme in force, and the door to the sheet that holds them all. */
+export function ThemeRow({ current, sheet, onOpen, rowRef }: { current: ThemeKey; sheet: boolean; onOpen: () => void; rowRef: RefObject<HTMLButtonElement | null> }) {
+  const key = useThemeInForce(current);
+  return (
+    <button
+      ref={rowRef}
+      type="button"
+      data-theme-row=""
+      aria-haspopup="dialog"
+      onClick={onOpen}
+      className={`flex w-full items-center text-left transition-colors duration-[120ms] hover:bg-[color:var(--elevated)] focus-visible:bg-[color:var(--elevated)] ${
+        sheet ? "mt-[10px] min-h-[58px] gap-[14px] rounded-[10px] px-[6px] py-[10px]" : "mt-[8px] gap-[12px] rounded-lg px-3 py-[9px]"
+      }`}
+    >
+      <ThemeMiniature theme={key} />
+      <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
+        <span className={`leading-[1.25] text-[color:var(--fg)] ${sheet ? "text-[15px]" : "text-[14px]"}`}>{themeCopy.label}</span>
+        <span className="truncate text-[12.5px] leading-[1.3] text-[color:var(--fg-muted)]">{nameOf(key)}</span>
+      </span>
+      <span aria-hidden className="flex-none text-[18px] leading-none text-[color:var(--fg-faint)]">›</span>
+    </button>
+  );
+}
+
+/** The Themes sheet, opened over the account menu as the signature picker is. Closing it returns to the menu's row. */
+export function ThemesSheet({ current, onClose, returnFocusRef }: { current: ThemeKey; onClose: () => void; returnFocusRef: RefObject<HTMLElement | null> }) {
+  const chipRef = useRef<HTMLElement | null>(null);
+  return (
+    <SocialModal title={themeCopy.sheetTitle} closeLabel={themeCopy.close} onClose={onClose} initialFocusRef={chipRef} returnFocusRef={returnFocusRef} width={640} raised>
+      <ThemePicker current={current} panel="sheet" selectedChipRef={chipRef} />
+    </SocialModal>
+  );
 }
 
 export function ThemePicker({
   current,
-  panel = "popover",
+  panel,
   selectedChipRef,
 }: {
   current: ThemeKey;
-  panel?: PanelKind;
+  panel: PanelKind;
   /**
    * The checked chip, handed back to the hosting panel so it can be the panel's
    * initial focus. Without it the panel falls back to the first focusable in DOM
-   * order, which the retirement notice's ✕ would otherwise become — a menu that
+   * order, which the retirement notice's ✕ would otherwise become — a sheet that
    * opens with "Dismiss" selected, one Enter away from a user losing the notice
    * they had not read yet.
    */
   selectedChipRef?: RefObject<HTMLElement | null>;
 }) {
   const tour = panel === "tour";
-  const isDesktop = useIsDesktop();
   const [selected, setSelected] = useState<ThemeKey>(() => themeInForce(current));
   // The tour draws its status line, so it opens saying what is in force; elsewhere it is a live region only.
-  const [announcement, setAnnouncement] = useState(() =>
-    tour ? themeCopy.applied(THEMES.find((t) => t.key === themeInForce(current))?.name ?? "") : "",
-  );
-  // Read at mount rather than in an effect. The account menu renders this only
-  // once `open` is true, which is client state starting false — so the picker
-  // never appears in server output and there is no hydration pass to mismatch.
+  const [announcement, setAnnouncement] = useState(() => (tour ? themeCopy.applied(nameOf(themeInForce(current))) : ""));
+  // Read at mount rather than in an effect. Both hosts render this only once
+  // client state opens them, so the picker never appears in server output and
+  // there is no hydration pass to mismatch. `offered` reads the clock on the same ground.
   const [notice, setNotice] = useState(retirementNotice);
+  // Held while the picker is open: a theme tried and left again must not take its tile with it.
+  const [offered] = useState(() => {
+    const worn = themeInForce(current);
+    return tour ? themesInTour(worn) : themesInSheet(localDateOf(new Date()), worn);
+  });
   const ownChipRef = useRef<HTMLElement | null>(null);
   const chipRef = selectedChipRef ?? ownChipRef;
-  const compact = panel === "sheet" || (tour && !isDesktop);
 
   function choose(key: ThemeKey, name: string) {
     // Pressing the theme already on is not a pick.
@@ -178,19 +230,14 @@ export function ThemePicker({
           : 0;
     if (!delta) return;
     e.preventDefault();
-    const next = (index + delta + THEMES.length) % THEMES.length;
+    const next = (index + delta + offered.length) % offered.length;
     const chips = e.currentTarget.parentElement?.querySelectorAll<HTMLElement>('[role="radio"]');
     chips?.[next]?.focus();
-    choose(THEMES[next].key, THEMES[next].name);
+    choose(offered[next].key, offered[next].name);
   }
 
   return (
     <div>
-      {!tour && (
-        <p className="m-0 px-1 pb-[6px] pt-[10px] font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[color:var(--fg-faint)]">
-          {themeCopy.label}
-        </p>
-      )}
       {notice && (
         <div className="mx-1 mb-2 flex items-start gap-2 rounded-[8px] bg-[color:var(--surface-raised)] p-[10px] text-[11.5px] leading-[1.35] text-[color:var(--fg-body)]">
           <p className="m-0 min-w-0 flex-1">
@@ -205,9 +252,7 @@ export function ThemePicker({
             onClick={() => dismissNotice(notice.survivor)}
             // Negative margin so a 44px touch target does not force the line
             // taller than its text: the hit area grows, the footprint does not.
-            className={`flex shrink-0 items-center justify-center rounded-[6px] leading-none text-[color:var(--fg-muted)] hover:text-[color:var(--fg)] transition-colors ${
-              compact ? "-m-[10px] h-[44px] w-[44px]" : "-m-[5px] h-[26px] w-[26px]"
-            }`}
+            className="-m-[10px] flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-[6px] leading-none text-[color:var(--fg-muted)] transition-colors hover:text-[color:var(--fg)]"
           >
             ✕
           </button>
@@ -216,11 +261,9 @@ export function ThemePicker({
       <div
         role="radiogroup"
         aria-label={themeCopy.groupLabel}
-        className={`grid ${
-          tour ? (compact ? "mt-[12px] grid-cols-2 gap-x-[8px] gap-y-[6px]" : "mt-[12px] grid-cols-3 gap-[8px]") : compact ? "grid-cols-2 gap-[10px]" : "grid-cols-3 gap-2"
-        }`}
+        className={`grid grid-cols-2 ${tour ? "mt-[12px] gap-[6px]" : "gap-[10px] p-[3px] md:grid-cols-3 md:gap-[12px]"}`}
       >
-        {THEMES.map(({ key, name, plane, short }, i) => {
+        {offered.map(({ key, name, plane, short }, i) => {
           const isSelected = key === selected;
           return (
             <button
@@ -239,50 +282,13 @@ export function ThemePicker({
               tabIndex={isSelected ? 0 : -1}
               onClick={() => choose(key, name)}
               onKeyDown={(e) => onKeyDown(e, i)}
-              className={`text-left transition-colors duration-[120ms] ${
-                tour
-                  ? compact
-                    ? "relative flex min-h-[48px] items-center gap-[10px] rounded-[9px] p-[5px_6px]"
-                    : "relative flex flex-col gap-[5px] rounded-[9px] p-[5px]"
-                  : compact
-                    ? "flex min-h-[44px] items-center gap-[11px] rounded-[10px] p-[10px]"
-                    : "flex flex-col gap-[5px] rounded-[10px] p-[5px]"
-              } ${
-                isSelected
-                  ? `bg-[color:var(--elevated)] outline ${tour ? "outline-[1.5px]" : "outline-1"} outline-[color:var(--accent)]`
-                  : "hover:bg-[color:var(--surface-raised)] transition-colors"
-              }`}
+              className={`relative text-left ${tour ? tourChip(isSelected) : tileChip(isSelected)}`}
             >
-              {/* The tour draws the tick on the cell's corner, not the miniature's (R3, step 5). */}
-              <ThemeMiniature theme={key} compact={compact} selected={isSelected && !tour} />
-              {tour && isSelected && (
-                <span
-                  aria-hidden
-                  data-selected-tick
-                  className="absolute -right-[5px] -top-[5px] flex h-[13px] w-[13px] items-center justify-center rounded-full bg-[color:var(--accent)] text-[8.5px] font-bold leading-none text-[color:var(--bg)]"
-                >
-                  ✓
-                </span>
+              {tour ? (
+                <TourRow theme={key} name={name} short={short} tick={isSelected && <Tick className="-right-[5px] -top-[5px] h-[13px] w-[13px] text-[8.5px]" />} />
+              ) : (
+                <ThemeTile theme={key} name={name} short={short} selected={isSelected} />
               )}
-              <span className={`flex min-w-0 flex-col ${tour ? "gap-[1px]" : "gap-[2px]"}`}>
-                <span
-                  className={`truncate font-medium leading-[1.25] ${
-                    isSelected || tour ? "text-[color:var(--fg)]" : "text-[color:var(--fg-body)]"
-                  }`}
-                  style={{ fontSize: compact ? 12.5 : 10.5 }}
-                >
-                  {name}
-                </span>
-                <span
-                  // The canvas paints this --fg-locked, which is a 3:1 token
-                  // meant for struck-through chrome. At 8.5px that is not
-                  // readable text; --fg-muted holds 4.5:1 in all six.
-                  className="truncate font-mono leading-[1.2] tracking-[0.04em] text-[color:var(--fg-muted)]"
-                  style={{ fontSize: compact ? 9 : 8.5 }}
-                >
-                  {short}
-                </span>
-              </span>
             </button>
           );
         })}
