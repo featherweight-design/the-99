@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { deckCutsCopy, cutsPickWords } from "../../lib/copy/deck-cuts";
 import { maybeCopy } from "../../lib/copy/maybe";
 import type { CutItem, CutsPanel } from "../../lib/tuning/cuts-state";
-import { CutRowView, CutsCountingView, CutsFailedView, CutsView, type CutsViewProps } from "./cuts-view";
+import { CutRowView, CutsFailedView, CutsView, type CutsViewProps } from "./cuts-view";
 
 // No module mock on purpose: the view draws from props alone, so it renders with no card-detail provider, no server
 // action and no auth. A regression that pulls any of them in fails at import, before a case runs.
@@ -77,12 +77,9 @@ describe("CutsView draws from props alone", () => {
     expect(screen.getByRole("alert").textContent).toContain("That card is locked.");
   });
 
-  it("draws the failed and counting frames with no props but the heading ref", () => {
+  it("draws the failed frame with no props but the heading ref", () => {
     render(<CutsFailedView />);
     expect(screen.getByRole("heading", { name: (n) => n.endsWith(copy.failed.heading) })).toBeTruthy();
-    cleanup();
-    render(<CutsCountingView />);
-    expect(screen.getByText(copy.counting)).toBeTruthy();
   });
 });
 

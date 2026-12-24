@@ -195,6 +195,9 @@ function Count({ panel, divider, onSeeRoleCards }: { panel: CutsPanel; divider: 
   );
 }
 
+/** A count row's columns with the chevron column drawn (the loading shape's rows take the same). */
+export const COUNT_GRID = "grid grid-cols-[64px_1fr_auto_14px] gap-x-[12px] md:grid-cols-[84px_1fr_auto_minmax(0,220px)_14px] md:gap-x-[16px]";
+
 /**
  * One count row. When the panel has any pressable row (`chevronColumn`), every row carries a 14px column at its end, empty
  * on a static row, so the figures and notes of the two kinds line up (`Role-Cards.dc.html`, `li` grid).
@@ -212,7 +215,7 @@ function CountLine({ row, onSeeCards, chevronColumn }: { row: CountRow; onSeeCar
     </>
   );
   const grid = chevronColumn
-    ? "grid grid-cols-[64px_1fr_auto_14px] gap-x-[12px] md:grid-cols-[84px_1fr_auto_minmax(0,220px)_14px] md:gap-x-[16px]"
+    ? COUNT_GRID
     : "grid grid-cols-[64px_1fr_auto] gap-x-[12px] md:grid-cols-[84px_1fr_auto_minmax(0,220px)] md:gap-x-[16px]";
   if (onSeeCards) {
     // A role row's press (the only pressable row): the whole row is the button, its chevron the affordance in the

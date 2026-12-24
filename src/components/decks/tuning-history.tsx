@@ -7,10 +7,11 @@
 
 import { RulesLine } from "../cards/oracle-text";
 import { captureClientError } from "../../lib/sentry/capture-client";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { historyDay } from "./tuning-history-day";
 import { readTuningHistory, readTuningPastRun } from "../../app/decks/tuning-hub-actions";
+import { deckAnalysisCopy } from "../../lib/copy/deck-analysis";
 import { deckCutsCopy } from "../../lib/copy/deck-cuts";
 import { deckTuningCopy } from "../../lib/copy/deck-tuning";
 import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
@@ -20,6 +21,8 @@ import { afterKey } from "../../lib/tuning/history";
 import type { HistoryOutcome, HistoryRow, HistorySummary, HistoryTier, HistoryTool, PastRun } from "../../lib/tuning/history";
 import { BALANCE_COLORS, type BalanceColor } from "../../lib/tuning/mana-balance";
 import { colorWord } from "../../lib/tuning/mana-view";
+import { LineShape, LoadingShapes } from "../ui/loading-shapes";
+import { held } from "../ui/pending-mark";
 import { SegmentedSwitch } from "../ui/segmented-switch";
 import { DeckBox, DeckBoxBand } from "./deck-box";
 import { TuningToolMark } from "./tuning-tool-mark";
@@ -116,7 +119,9 @@ type ListState =
   /** `chips`: a chip press is reloading, so the chip row stays up and the pressed chip keeps focus. */
   | { kind: "loading"; chips?: boolean }
   | { kind: "failed" }
-  | { kind: "ok"; rows: HistoryRow[]; nextCursor: string | null; more: "idle" | "loading" | "failed" };
+  | { kind: "ok"; rows: HistoryRow[]; nextCursor: string | null; more: "idle" | "loading" | "failed";
+    /** Another tool's first page is being read, and these rows stand until it lands. */
+    rereading?: boolean };
 
 export function TuningHistory({
   deckId,
@@ -124,6 +129,7 @@ export function TuningHistory({
   past,
   onOpenPast,
   focusRow = null,
+  runs = null,
 }: {
   deckId: string;
   /** The tools this hub draws: a chip is offered only for a tool the reader can open. */
@@ -133,6 +139,8 @@ export function TuningHistory({
   onOpenPast: (row: HistoryRow | null) => void;
   /** The row to focus once the list lands: the one whose run the reader just came back from. */
   focusRow?: string | null;
+  /** How many runs the hub counted on this deck, for the rows drawn while the first page is read. Null: not counted yet. */
+  runs?: number | null;
 }) {
   const [filter, setFilter] = useState<HistoryTool | null>(null);
   const [state, setState] = useState<ListState>({ kind: "loading" });
@@ -156,8 +164,9 @@ export function TuningHistory({
     initial.current = false;
     fetchPage(null);
   }, [fetchPage]);
+  // A chip press over a list that stands keeps it, with the busy edge on the chip, until that tool's page lands.
   const load = (tool: HistoryTool | null, chips = false) => {
-    setState({ kind: "loading", chips });
+    setState((s) => (chips && s.kind === "ok" && s.rows.length > 0 ? { ...s, more: "idle", rereading: true } : { kind: "loading", chips }));
     fetchPage(tool);
   };
 
@@ -165,7 +174,8 @@ export function TuningHistory({
   // tools' own cadence and laid over the rows already drawn (pages loaded past it are kept).
   // One re-read at a time: a slow one is never overtaken by a later one, so an older snapshot
   // cannot land over a newer one and put a settled row back to running.
-  const hasRunning = state.kind === "ok" && state.rows.some((r) => r.outcome === "running");
+  const rereading = state.kind === "ok" && state.rereading === true;
+  const hasRunning = state.kind === "ok" && !rereading && state.rows.some((r) => r.outcome === "running");
   const watching = useRef(false);
   useEffect(() => {
     if (!hasRunning) return;
@@ -200,7 +210,7 @@ export function TuningHistory({
   // Show 20 more moves with the foot into the last month's box, so its button remounts: focus goes to the first new row.
   const focusAfterMore = useRef<string | null>(null);
   const showMore = () => {
-    if (state.kind !== "ok" || !state.nextCursor || state.more === "loading") return;
+    if (state.kind !== "ok" || !state.nextCursor || state.more === "loading" || rereading) return;
     const ticket = asked.current;
     const cursor = state.nextCursor;
     setState({ ...state, more: "loading" });
@@ -232,7 +242,9 @@ export function TuningHistory({
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (past !== null || lastOpened.current === null) return;
-    listRef.current?.querySelector<HTMLElement>(`[data-history-row="${CSS.escape(lastOpened.current)}"]`)?.focus();
+    // A filter's page can land while the run is open and leave its row out: focus then goes to the heading.
+    (listRef.current?.querySelector<HTMLElement>(`[data-history-row="${CSS.escape(lastOpened.current)}"]`)
+      ?? document.getElementById("history-heading"))?.focus();
   }, [past]);
 
   // Back from a run History reopened in its tool: that row, once the list has drawn it.
@@ -253,8 +265,9 @@ export function TuningHistory({
   const chips = CHIP_ORDER.filter((t) => tools.includes(t));
   const empty = state.kind === "ok" && state.rows.length === 0;
   // Unfiltered and empty: the deck has no runs, so the chips have nothing to choose between. Kept
-  // up while a chip's page loads, All included, so the pressed chip keeps focus.
-  const showChips = state.kind !== "failed" && (filter !== null || (state.kind === "loading" && state.chips === true) || (state.kind === "ok" && !empty));
+  // up while a chip's page loads, All included, so the pressed chip keeps focus, and from the first frame unless the hub
+  // has counted no runs.
+  const showChips = state.kind !== "failed" && (filter !== null || (state.kind === "loading" && (state.chips === true || runs !== 0)) || (state.kind === "ok" && !empty));
 
   const months = state.kind === "ok" ? byMonth(state.rows) : [];
   const note = (
@@ -265,6 +278,7 @@ export function TuningHistory({
           type="button"
           data-history-more=""
           aria-busy={state.more === "loading" || undefined}
+          {...held(rereading)}
           onClick={showMore}
           className="ml-auto flex min-h-[44px] flex-none items-center whitespace-nowrap font-medium text-[var(--accent-text)] md:min-h-[30px]"
         >
@@ -280,13 +294,11 @@ export function TuningHistory({
     <div ref={listRef} data-history="" className="flex flex-col gap-[14px]">
       <div className="flex flex-wrap items-baseline gap-[10px]">
         <h3 id="history-heading" tabIndex={-1} className="font-display text-[17px] font-normal outline-none md:text-[19px]" style={{ color: "var(--fg)" }}>{tuningHubCopy.tools.history.name}</h3>
-        <span className="font-mono text-[10.5px]" style={{ color: "var(--fg-faint)" }}>{empty && filter === null ? copy.subEmpty : copy.sub}</span>
+        <span className="font-mono text-[10.5px]" style={{ color: "var(--fg-faint)" }}>{(empty && filter === null) || (state.kind === "loading" && runs === 0) ? copy.subEmpty : copy.sub}</span>
       </div>
-      {showChips ? <Chips tools={chips} value={filter} onChange={choose} /> : null}
+      {showChips ? <Chips tools={chips} value={filter} onChange={choose} busy={rereading} /> : null}
       {state.kind === "loading" ? (
-        // `data-hub-pending` while nothing has been read yet: the hub waits for it before scrolling, or the
-        // page is too short to bring the hub's top up and the rows land below the fold.
-        <div aria-busy="true" data-hub-pending={state.chips === true ? undefined : ""} className="min-h-[60px]" />
+        <RowsWaiting runs={runs} foot={<div className={FOOT}><span className="min-w-0">{copy.foot}</span></div>} />
       ) : state.kind === "failed" ? (
         <LoadFailed onRetry={() => load(filter)} />
       ) : empty ? (
@@ -300,7 +312,7 @@ export function TuningHistory({
           </div>
         </div>
       ) : (
-        <div role="region" aria-label={copy.regionLabel} className="flex flex-col gap-[14px]">
+        <div role="region" aria-label={copy.regionLabel} aria-busy={rereading || undefined} className="flex flex-col gap-[14px]">
           {months.map(([month, rows], i) => {
             const credits = rows.reduce((n, r) => n + TIER_CREDITS[r.tier], 0);
             const last = i === months.length - 1;
@@ -345,7 +357,48 @@ function byMonth(rows: HistoryRow[]): [string, HistoryRow[]][] {
 /** All's value inside the switch, whose values are strings: the filter itself stays `null` for All. */
 const ALL = "all";
 
-function Chips({ tools, value, onChange }: { tools: HistoryTool[]; value: HistoryTool | null; onChange: (t: HistoryTool | null) => void }) {
+/** The most rows drawn while a list is read: past these the page is already taller than a screen. */
+const ROWS_DRAWN = 8;
+
+/** The list while its first page is read: one month's box, its rows as shapes, breathing (`data-tool-waiting`: the hub shows
+ *  it at once, and still waits for the rows before it finishes its scroll). A deck with no runs holds the empty box's shape. */
+function RowsWaiting({ runs, foot }: { runs: number | null; foot: ReactNode }) {
+  return (
+    <div data-tool-waiting="" aria-busy="true">
+      <p role="status" className="sr-only">{deckAnalysisCopy.panel.opening}</p>
+      {runs === 0 ? (
+        <div aria-hidden className="anim-skeleton flex items-center gap-[16px] rounded-[10px] border border-dashed border-[color:var(--border-dashed)] px-[16px] py-[18px] md:gap-[22px]">
+          <span className="block size-[64px] flex-none rounded-[8px] bg-[color:var(--border-strong)] md:size-[80px]" />
+          <span className="flex min-w-0 flex-1 flex-col gap-[6px]"><LineShape w={150} line={20} /><LineShape w="70%" line={19} /></span>
+        </div>
+      ) : (
+        <div aria-hidden inert>
+          <DeckBox className="mt-0! md:mt-0!">
+            <DeckBoxBand as="p" title={<LineShape w={120} h={12} line={22} className="anim-skeleton !inline-flex align-middle" />} aside={<LineShape w={54} h={8} line={16} className="anim-skeleton flex-none" />} />
+            <div className="flex flex-col">
+              {Array.from({ length: Math.min(runs ?? 4, ROWS_DRAWN) }, (_, i) => (
+                <div key={i} data-row-shape="" className={ROW}>
+                  <LineShape w={14} h={14} line={18} className="anim-skeleton col-start-1 row-start-1" />
+                  <LineShape w={[118, 92, 104][i % 3]} h={11} line={19.5} className="anim-skeleton col-start-2 row-start-1" />
+                  <LineShape w={["62%", "48%", "70%", "55%"][i % 4]} h={9} line={18} className="anim-skeleton col-start-2 col-end-5 row-start-2 md:col-span-1 md:col-start-3 md:row-start-1" />
+                  <LineShape w={52} h={16} line={18} className="anim-skeleton hidden md:col-start-4 md:row-start-1 md:flex" />
+                  <LineShape w={40} h={16} line={18} className="anim-skeleton max-md:hidden md:col-start-5 md:row-start-1" />
+                  <LineShape w={38} h={8} line={16.5} className="anim-skeleton col-start-4 row-start-1 justify-end md:col-start-6" />
+                </div>
+              ))}
+            </div>
+            {foot}
+          </DeckBox>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Chips({ tools, value, onChange, busy = false }: { tools: HistoryTool[]; value: HistoryTool | null; onChange: (t: HistoryTool | null) => void;
+  /** The chosen tool's page is being read. */
+  busy?: boolean;
+}) {
   // A radiogroup (segmented switch 3b): the arrows move the choice and the focus together, and a press reads its
   // own page while the switch stays up, so the chosen segment keeps focus. Default size, for the 44px floor the old chips held; it
   // scrolls sideways when the row is narrower than its tools, at any width, rather than wrapping.
@@ -356,12 +409,13 @@ function Chips({ tools, value, onChange }: { tools: HistoryTool[]; value: Histor
         scroll
         ariaLabel={copy.filterLabel}
         segments={[
-          { value: ALL, label: copy.filterAll, data: { "data-history-chip": ALL } },
+          { value: ALL, label: copy.filterAll, busy: busy && value === null, data: { "data-history-chip": ALL } },
           ...tools.map((id) => ({
             value: id,
             // History.dc `.hchips`: the short tool word alone (`Suggested`, `Mana`, `Cuts`), no mark, so All and three tools
             // fit a 390 phone's row without scrolling.
             label: copy.tool[id],
+            busy: busy && value === id,
             data: { "data-history-chip": id },
           })),
         ]}
@@ -411,6 +465,9 @@ export function TierPill({ tier }: { tier: HistoryTier }) {
   );
 }
 
+/** A row's box and columns, which its loading shape takes too. */
+const ROW = "grid min-h-[64px] grid-cols-[22px_minmax(0,1fr)_auto_auto] items-center gap-x-[10px] gap-y-[4px] px-[14px] py-[10px] text-left [border-top:1px_solid_var(--border)] first:[border-top:0] md:min-h-[52px] md:grid-cols-[24px_150px_minmax(0,1fr)_auto_auto_70px] md:gap-[14px] md:px-[16px] md:py-0";
+
 function Row({ row, onOpen }: { row: HistoryRow; onOpen: () => void }) {
   const running = row.outcome === "running";
   const summary = summaryText(row);
@@ -427,7 +484,7 @@ function Row({ row, onOpen }: { row: HistoryRow; onOpen: () => void }) {
       // R2 History `.hrow`: a flat row in its month's box, a hairline between rows. Desktop 24 · 150 · rest · tier · outcome · 70;
       // phone 22 · rest · day, the summary under, and only a run that did not finish ok keeps its outcome pill.
       // A run in flight on the raised fill and accent-shadow edge.
-      className={`grid min-h-[64px] grid-cols-[22px_minmax(0,1fr)_auto_auto] items-center gap-x-[10px] gap-y-[4px] px-[14px] py-[10px] text-left [border-top:1px_solid_var(--border)] first:[border-top:0] md:min-h-[52px] md:grid-cols-[24px_150px_minmax(0,1fr)_auto_auto_70px] md:gap-[14px] md:px-[16px] md:py-0 ${
+      className={`${ROW} ${
         running ? "bg-[var(--elevated-hover)] shadow-[inset_0_0_0_1px_var(--accent-shadow)]" : "bg-transparent"
       }`}
     >
@@ -489,6 +546,21 @@ function pastVerdictLabel(kind: "suggested" | "cutsDeeper", v: "applied" | "reje
   return v === "applied" ? deckTuningCopy.card.applied : deckTuningCopy.card.rejected;
 }
 
+/** A past run's lines while they are read: a free count is one line of words, any other run its boxes. */
+function LinesWaiting({ row }: { row: HistoryRow }) {
+  if (row.tier === "free") return <LoadingShapes label={deckAnalysisCopy.panel.opening}><LineShape w={260} line={18} /></LoadingShapes>;
+  return (
+    <LoadingShapes label={deckAnalysisCopy.panel.opening} className="flex flex-col gap-[6px]">
+      {[54, 62, 46].map((w) => (
+        <div key={w} className="flex flex-col gap-[4px] rounded-[9px] border border-[var(--border)] bg-[var(--surface)] px-[12px] py-[9px]">
+          <LineShape w={`${w / 2}%`} h={11} line={19} />
+          <LineShape w={`${w + 24}%`} line={19} />
+        </div>
+      ))}
+    </LoadingShapes>
+  );
+}
+
 export function PastRunView({ deckId, row, onBack }: { deckId: string; row: HistoryRow; onBack: () => void }) {
   const [run, setRun] = useState<PastRun | null | "loading" | "failed">("loading");
   // A run opened while still in flight is read again at the list's cadence until it settles, so
@@ -533,7 +605,7 @@ export function PastRunView({ deckId, row, onBack }: { deckId: string; row: Hist
         {moved ? copy.pastNote(moved) : copy.pastNoteUncounted}
       </p>
       {run === "loading" ? (
-        <div aria-busy="true" className="min-h-[60px]" />
+        <LinesWaiting row={row} />
       ) : !loaded ? (
         <p className="text-[12.5px]" style={{ color: "var(--fg-body)" }}>{copy.pastFailed}</p>
       ) : loaded.kind === "count" ? (
