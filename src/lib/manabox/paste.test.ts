@@ -98,3 +98,28 @@ describe("parsePasteList", () => {
     ]);
   });
 });
+
+describe("parsePasteList — what other exporters write around a card", () => {
+  it("drops Archidekt's categories and color label, keeping the printing and the finish", () => {
+    const { rows } = parsePasteList("1x Counterspell (mh2) 267 [Removal]\n1x Sol Ring (ltc) 284 *F* [Ramp,Artifact] ^Have,#37d67a^\n1 Forest [Lands]\n");
+    expect(rows.map((r) => [r.name, r.setCode, r.collectorNumber, r.finish])).toEqual([
+      ["Counterspell", "mh2", "267", "nonfoil"],
+      ["Sol Ring", "ltc", "284", "foil"],
+      ["Forest", "", "", "nonfoil"],
+    ]);
+  });
+
+  it("reads a finish on a line that names no printing", () => {
+    expect(parsePasteList("1 Sol Ring *F*").rows.map((r) => [r.name, r.finish])).toEqual([["Sol Ring", "foil"]]);
+  });
+
+  it("skips a heading set apart with // or #, whatever it names", () => {
+    const { rows, errors } = parsePasteList("//Main\n1 Sol Ring\n// Sideboard\n1 Forest\n# Ramp\n1 Cultivate\n");
+    expect(errors).toEqual([]);
+    expect(rows.map((r) => [r.name, r.line])).toEqual([["Sol Ring", 2], ["Forest", 4], ["Cultivate", 6]]);
+  });
+
+  it("still reads the // inside a two-faced name", () => {
+    expect(parsePasteList("1 Fire // Ice").rows[0].name).toBe("Fire // Ice");
+  });
+});

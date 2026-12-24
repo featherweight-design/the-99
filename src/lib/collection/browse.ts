@@ -25,6 +25,7 @@ import type { CardCombos } from "../combos/near-combos";
 import type { CardFact } from "../copy/card-mark";
 import type { DraftWant } from "../decks/draft-wants";
 import { notLegalFlag } from "../cards/not-legal";
+import { foldName, foldQuery } from "../cards/fold-name";
 
 export type BrowsePrinting = {
   setCode: string;           // uppercased for display; stored lowercase
@@ -1004,7 +1005,7 @@ export function printingCaption(
 /**
  * Does this card answer to `search` under either of its names?
  *
- * `search` arrives already trimmed and lowercased — the caller does it once per filter
+ * `search` arrives already folded (`foldQuery`) — the caller does it once per filter
  * pass rather than once per card.
  */
 function matchesName(card: Pick<BrowseCard, "name" | "printedName">, search: string): boolean {
@@ -1014,8 +1015,8 @@ function matchesName(card: Pick<BrowseCard, "name" | "printedName">, search: str
   // out the whole collection browser rather than just its search. `printedNameOf` has
   // answered that with `??` since it was written, and a card with no printed name simply
   // tests its own name twice.
-  return printedNameOf(card).toLowerCase().includes(search)
-    || card.name.toLowerCase().includes(search);
+  return foldName(printedNameOf(card)).includes(search)
+    || foldName(card.name).includes(search);
 }
 
 /**
@@ -1024,7 +1025,7 @@ function matchesName(card: Pick<BrowseCard, "name" | "printedName">, search: str
  * you type, "saga" and "equipment" find those cards, and "legendary elf" finds a Legendary Creature - Elf. The one
  * predicate the server's window and the browser both run, so they cut the same list.
  *
- * `search` arrives trimmed and lowercased, as for `matchesName`.
+ * `search` arrives folded, as for `matchesName`.
  */
 export function matchesSearch(
   card: Pick<BrowseCard, "name" | "printedName" | "typeLine">,
@@ -1038,7 +1039,7 @@ export function matchesSearch(
 }
 
 export function filterCards(list: BrowseListCard[], f: BrowseFilters): BrowseListCard[] {
-  const search = f.search.trim().toLowerCase();
+  const search = foldQuery(f.search);
   // Types and sets each OR internally and AND with every other filter.
   const types = f.types.map((t) => t.toLowerCase());
   const setCodes = new Set(f.setCodes.map((s) => s.toLowerCase()));

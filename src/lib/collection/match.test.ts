@@ -20,6 +20,13 @@ describe("matchRows", () => {
     const { matched } = matchRows([row("sol ring")], catalog);
     expect(matched[0].oracleId).toBe("o-1");
   });
+  it("matches a curly apostrophe and a name typed without its accents", () => {
+    const named = [card("o-3", "s-3", "Thassa's Oracle"), card("o-4", "s-4", "Lim-D\u00fbl's Vault"), card("o-5", "s-5", "Arwen Und\u00f3miel")];
+    const { matched, unmatched } = matchRows(
+      [row("Thassa\u2019s Oracle"), row("Lim-Dul\u2019s Vault"), row("Arwen Undomiel"), row("Arwen Und\u00f3miel")], named);
+    expect(matched.map((m) => m.oracleId)).toEqual(["o-3", "o-4", "o-5", "o-5"]);
+    expect(unmatched).toEqual([]);
+  });
   it("matches a front-face name against a double-faced catalog name", () => {
     const { matched } = matchRows([row("Fable of the Mirror-Breaker")], catalog);
     expect(matched[0].oracleId).toBe("o-2");

@@ -10,7 +10,7 @@ import { sectionHeaderOf } from "./section-headers";
  *   "1 Sol Ring (LTC) 284 *F*" → set LTC, collector number 284, foil
  * The trailing printing identity is the text export ManaBox and Moxfield write:
  * a set code in round brackets, an optional collector number, and optional
- * `*F*` / `*E*` (foil / etched) flags. Without reading it, the whole tail stays
+ * `*F*` / `*E*` (foil / etched) flags; Archidekt adds the card's categories (`stripTags`). Without reading it, the whole tail stays
  * glued to the name and every such line comes back unmatched.
  * A leading integer <= 0, a quantity above MAX_QUANTITY, or an empty name
  * after quantity strip → ParseError. Row.line is the 1-based input line
@@ -28,8 +28,36 @@ const ANNOTATION_RE = /\s+\*([A-Za-z]+)\*$/;
 // names parses back.
 const SET_CODE_RE = /\s+\(([A-Za-z0-9]{2,8})\)(?:\s+([^\s()]+))?$/;
 
-function splitPrinting(text: string): Pick<CollectionRow, "name" | "setCode" | "collectorNumber" | "finish"> {
+// What Archidekt's text export writes after the printing: the card's categories, `[Ramp]` or `[Commander{top}]`, and
+// its color label, `^Have,#rrggbb^`. No card name holds a square bracket or a caret.
+const TAG_RE = /\s+(?:\[([^\]]*)\]|\^[^^]*\^)$/;
+
+type TaggedBoard = "commander" | "sideboard" | "maybeboard";
+
+/**
+ * One category as a board: the whole word, `{top}`-style flags allowed, so a player's own `[Commander Protection]` is
+ * only a category. `{noDeck}` is Archidekt's word for a card outside the deck, whatever the category is called.
+ */
+function boardOf(category: string): TaggedBoard | null {
+  const name = category.replace(/\{[^}]*\}/g, "").trim();
+  if (/^side ?board$/i.test(name)) return "sideboard";
+  if (/^maybe ?board$/i.test(name) || /\{noDeck\}/i.test(category)) return "maybeboard";
+  return /^commander$/i.test(name) ? "commander" : null;
+}
+
+/** The line without its trailing tags, and the board they put it on (null when they name none). */
+export function stripTags(text: string): { rest: string; board: TaggedBoard | null } {
   let rest = text;
+  let board: TaggedBoard | null = null;
+  for (let m = TAG_RE.exec(rest); m && m.index > 0; m = TAG_RE.exec(rest)) {
+    rest = rest.slice(0, m.index);
+    for (const category of (m[1] ?? "").split(",")) board ??= boardOf(category);
+  }
+  return { rest, board };
+}
+
+function splitPrinting(text: string): Pick<CollectionRow, "name" | "setCode" | "collectorNumber" | "finish"> {
+  let { rest } = stripTags(text);
   let finish: CollectionRow["finish"] = "nonfoil";
   for (let m = ANNOTATION_RE.exec(rest); m; m = ANNOTATION_RE.exec(rest)) {
     const flag = m[1].toUpperCase();
@@ -38,7 +66,7 @@ function splitPrinting(text: string): Pick<CollectionRow, "name" | "setCode" | "
     rest = rest.slice(0, m.index);
   }
   const set = SET_CODE_RE.exec(` ${rest}`);
-  if (!set) return { name: text.trim(), setCode: "", collectorNumber: "", finish: "nonfoil" };
+  if (!set) return { name: rest.trim(), setCode: "", collectorNumber: "", finish };
   return { name: rest.slice(0, Math.max(0, set.index - 1)).trim(), setCode: set[1].toLowerCase(), collectorNumber: set[2] ?? "", finish };
 }
 

@@ -1,5 +1,7 @@
-// Pure client-side filter + highlight helpers for the Issue Inspector modal.
+// Pure client-side filter helpers for the Issue Inspector modal.
 // No React, no DOM — kept testable under vitest's node environment.
+
+import { foldName, foldQuery } from "../cards/fold-name";
 
 export type UnmatchedRow = {
   name: string;
@@ -10,12 +12,8 @@ export type UnmatchedRow = {
 
 export type ParseErrorRow = { line: number; reason: string };
 
-export function escapeRegex(input: string): string {
-  return input.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 function normalizedQuery(query: string): string {
-  return query.trim().toLowerCase();
+  return foldQuery(query);
 }
 
 export function filterUnmatched(
@@ -24,7 +22,7 @@ export function filterUnmatched(
 ): UnmatchedRow[] {
   const q = normalizedQuery(query);
   if (q === "") return [...rows];
-  return rows.filter((r) => r.name.toLowerCase().includes(q));
+  return rows.filter((r) => foldName(r.name).includes(q));
 }
 
 export function filterParseErrors(
@@ -35,29 +33,6 @@ export function filterParseErrors(
   if (q === "") return [...rows];
   return rows.filter(
     (r) =>
-      r.reason.toLowerCase().includes(q) || String(r.line).includes(q),
+      foldName(r.reason).includes(q) || String(r.line).includes(q),
   );
-}
-
-// Returns sorted, non-overlapping [start, end] ranges over `text` for every
-// case-insensitive occurrence of `query`. Empty/whitespace query → [].
-// Overlapping potential matches (e.g. "aa" in "aaaa") advance past each
-// match so ranges never overlap.
-export function findMatchRanges(
-  text: string,
-  query: string,
-): [number, number][] {
-  const q = query.trim();
-  if (q === "") return [];
-  const re = new RegExp(escapeRegex(q), "gi");
-  const ranges: [number, number][] = [];
-  let match: RegExpExecArray | null;
-  while ((match = re.exec(text)) !== null) {
-    const start = match.index;
-    const end = start + match[0].length;
-    ranges.push([start, end]);
-    if (match[0].length === 0) re.lastIndex++;
-    else re.lastIndex = end;
-  }
-  return ranges;
 }

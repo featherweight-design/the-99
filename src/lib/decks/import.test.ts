@@ -719,3 +719,25 @@ describe("buildDeckImport — a Background", () => {
     expect(result.declaredCommander?.oracleId).toBe(FACELESS.oracleId);
   });
 });
+
+describe("buildDeckImport — Archidekt and Deckstats lists", () => {
+  it("reads the commander from its category and leaves out a card outside the deck", () => {
+    const result = build("1x Atraxa, Praetors\u2019 Voice (2x2) 145 [Commander{top}]\n1x Sol Ring (ltc) 284 [Ramp]\n1x Forest (mh3) 319 [Maybeboard{noDeck}{noPrice},Lands]");
+    expect(result.declaredCommander?.oracleId).toBe(ATRAXA.oracleId);
+    expect(shape(result.cards)).toEqual([{ oracleId: SOL_RING.oracleId, quantity: 1 }]);
+    expect(result.unresolved).toEqual([]);
+    expect(result.notes).toContainEqual({ kind: "sectionSkipped", section: "maybeboard", lineCount: 1 });
+  });
+
+  it("takes a category that only starts with a board's word as a category", () => {
+    const result = build("1x Sol Ring (ltc) 284 [Commander Protection]\n1x Forest (mh3) 319 [Sideboard Tech] ^Have,#37d67a^");
+    expect(result.declaredCommander).toBeNull();
+    expect(shape(result.cards)).toHaveLength(2);
+  });
+
+  it("leaves out what follows //Sideboard and keeps a heading of the player's own inside the deck", () => {
+    const result = build("//Main\n//Ramp\n1 Sol Ring\n//Sideboard\n1 Forest");
+    expect(shape(result.cards)).toEqual([{ oracleId: SOL_RING.oracleId, quantity: 1 }]);
+    expect(result.unresolved).toEqual([]);
+  });
+});

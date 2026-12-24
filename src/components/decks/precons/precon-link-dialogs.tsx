@@ -29,6 +29,7 @@ import { escapeDismisses } from "../../../lib/ui/search-dismiss";
 import { SteadyLabel } from "../../ui/steady-label";
 import { GRAB_AREA, SheetGrabber } from "../../ui/sheet-grabber";
 import { useSheetDrag } from "../../ui/sheet-drag";
+import { foldName } from "../../../lib/cards/fold-name";
 
 const copy = preconsCopy.link;
 
@@ -245,8 +246,6 @@ export function UnlinkDialog({ deckId, deckName, fileName, preconName, onDismiss
 
 type PickItem = { id: string; name: string; meta: string; note: string | null; fig: string; search: string };
 
-const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-
 /**
  * K6 and K7: search, a label, radio rows (select / unselect, never tick), and a foot naming the
  * selection and what linking does, or asking for one with the button disabled (K6n). Linking from
@@ -273,8 +272,8 @@ export function LinkPicker({ title, lead, searchLabel, label, figSub, items, non
   const [q, setQ] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const { pending, failed, run } = useLinkWrite(onDismiss);
-  const needle = fold(q.trim());
-  const shown = needle === "" ? items : items.filter((i) => fold(i.search).includes(needle));
+  const needle = foldName(q.trim());
+  const shown = needle === "" ? items : items.filter((i) => foldName(i.search).includes(needle));
   // A radio group's keyboard: one stop in the tab order (the selected row, else the first), and
   // the arrows move the selection and the focus together, wrapping at the ends.
   const rows = useRef(new Map<string, HTMLButtonElement>());

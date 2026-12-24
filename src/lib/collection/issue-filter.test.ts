@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  escapeRegex,
   filterParseErrors,
   filterUnmatched,
-  findMatchRanges,
 } from "./issue-filter";
 
 describe("filterUnmatched", () => {
@@ -55,53 +53,5 @@ describe("filterParseErrors", () => {
 
   it("returns all rows for empty query", () => {
     expect(filterParseErrors(rows, "")).toHaveLength(3);
-  });
-});
-
-describe("findMatchRanges", () => {
-  it("returns all case-insensitive runs, not just the first", () => {
-    expect(findMatchRanges("Sol Ring sol ring", "sol")).toEqual([
-      [0, 3],
-      [9, 12],
-    ]);
-  });
-
-  it("returns [] for empty query", () => {
-    expect(findMatchRanges("Sol Ring", "")).toEqual([]);
-  });
-
-  it("returns [] for whitespace-only query", () => {
-    expect(findMatchRanges("Sol Ring", "   ")).toEqual([]);
-  });
-
-  it("returns [] when text has no matches", () => {
-    expect(findMatchRanges("Sol Ring", "bolt")).toEqual([]);
-  });
-
-  it("escapes regex metacharacters in the query", () => {
-    expect(findMatchRanges(`quantity "two"`, `"two"`)).toEqual([[9, 14]]);
-    expect(findMatchRanges("a.b.c", "a.b")).toEqual([[0, 3]]);
-    // ".b" is a literal 2-char match at positions 1..3 and 3..5; overlaps
-    // suppressed by advancing past each match.
-    expect(findMatchRanges("a.b.c", ".b")).toEqual([[1, 3]]);
-  });
-
-  it("handles overlapping potential matches by advancing past each match", () => {
-    expect(findMatchRanges("aaaa", "aa")).toEqual([
-      [0, 2],
-      [2, 4],
-    ]);
-  });
-});
-
-describe("escapeRegex", () => {
-  it("escapes regex metacharacters", () => {
-    expect(escapeRegex(`.*+?^${"$"}{}()|[]\\`)).toBe(
-      `\\.\\*\\+\\?\\^\\$\\{\\}\\(\\)\\|\\[\\]\\\\`,
-    );
-  });
-
-  it("leaves plain text alone", () => {
-    expect(escapeRegex("Sol Ring")).toBe("Sol Ring");
   });
 });

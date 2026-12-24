@@ -5,6 +5,7 @@ import type { Cell } from "./completion";
 import { isColorless, readPips } from "../colour-pips";
 import { filterByColors, type JoinMode } from "../commanders/filter";
 import type { SortDirection } from "../collection/browse";
+import { foldName, foldQuery } from "../cards/fold-name";
 
 export const WUBRG = ["W", "U", "B", "R", "G"] as const;
 // The four the rack offers, and no more. `special` was in this list while no control
@@ -71,23 +72,6 @@ export const EMPTY_FILTERS: SetGridFilters = {
 };
 
 /**
- * Case-insensitive and diacritic-folded, so `aether` finds Æther and `jotun` finds Jötun.
- *
- * The ligature pass is NOT redundant with NFD. Normalisation decomposes a base letter from
- * its combining marks — `ö` becomes `o` plus a mark, which the `\p{Diacritic}` strip then
- * removes — but a ligature is a single character with no base letter to separate, so `Æ`
- * survives NFD untouched and the `aether` case would have failed silently.
- */
-function fold(value: string): string {
-  return value
-    .replace(/æ/g, "ae").replace(/Æ/g, "AE")
-    .replace(/œ/g, "oe").replace(/Œ/g, "OE")
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase();
-}
-
-/**
  * Substring on the printed name, matching EITHER HALF of a `//` name — a reader searching
  * for a back face is searching for a card they can see in the set.
  *
@@ -96,9 +80,9 @@ function fold(value: string): string {
  * line's count unexplainable.
  */
 export function matchesQuery(name: string, query: string): boolean {
-  const needle = fold(query).trim();
+  const needle = foldQuery(query);
   if (needle === "") return true;
-  return name.split("//").some((half) => fold(half).includes(needle));
+  return name.split("//").some((half) => foldName(half).includes(needle));
 }
 
 /**
@@ -111,7 +95,7 @@ export function matchesQuery(name: string, query: string): boolean {
  * and a filtered count over an unfiltered grid.
  */
 export function isQueryActive(query: string): boolean {
-  return fold(query).trim() !== "";
+  return foldName(query).trim() !== "";
 }
 
 /**

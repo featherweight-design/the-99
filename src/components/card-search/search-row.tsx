@@ -14,25 +14,23 @@ import { cardSearchCopy } from "../../lib/copy/card-search";
 import { addPanelCopy } from "../../lib/copy/decks-builder";
 import { FadingImg } from "../ui/hydrated-art";
 import { useAddShortcutLabel, useKeyboardLikely } from "./search-desktop";
+import { matchRanges } from "../../lib/cards/fold-name";
 
 /**
- * Every run of `query` in `text`, in the accent (table: "every match position as drawn"). Case-insensitive and
- * literal: the query is a reader's string, so it is found with indexOf rather than compiled into a RegExp.
+ * Every run of `query` in `text`, in the accent (table: "every match position as drawn"). Found as the
+ * search finds it (`matchRanges`): any case, any apostrophe, accents or not.
  */
 export function Matched({ text, query }: { text: string; query: string }) {
-  const q = query.trim().toLowerCase();
-  if (q.length === 0) return <>{text}</>;
-  const lower = text.toLowerCase();
   const parts: ReactNode[] = [];
   let from = 0;
-  for (let at = lower.indexOf(q); at >= 0; at = lower.indexOf(q, at + q.length)) {
+  for (const [at, end] of matchRanges(text, query)) {
     if (at > from) parts.push(text.slice(from, at));
     parts.push(
       <em key={at} className="not-italic text-[color:var(--accent-text)]">
-        {text.slice(at, at + q.length)}
+        {text.slice(at, end)}
       </em>,
     );
-    from = at + q.length;
+    from = end;
   }
   if (from < text.length) parts.push(text.slice(from));
   return <>{parts}</>;

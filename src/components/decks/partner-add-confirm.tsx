@@ -27,6 +27,7 @@ import { changeCommanderCopy as cc } from "../../lib/copy/change-commander";
 import { partnerAddCopy as copy } from "../../lib/copy/partner-add";
 import { guildLabel } from "../../lib/copy/color-labels";
 import type { LineItem } from "../../lib/tuning/state";
+import { foldName, foldQuery } from "../../lib/cards/fold-name";
 
 type Cut = { oracleId: string; name: string; imageUri: string | null };
 
@@ -87,9 +88,9 @@ export function PartnerAddConfirm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [option.cuts, option.hasPairRow, add.lands, add.landCeiling]);
   const found = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = foldQuery(query);
     if (!q) return null;
-    return add.cutPool.filter((c) => c.name.toLowerCase().includes(q)).slice(0, SEARCH_SHOWN).map((c, i) => cutLine(c, copy.confirm.reasonPicked, i));
+    return add.cutPool.filter((c) => foldName(c.name).includes(q)).slice(0, SEARCH_SHOWN).map((c, i) => cutLine(c, copy.confirm.reasonPicked, i));
   }, [query, add.cutPool]);
   const lines = found ?? (suggested.length > 0 ? suggested : picked ? [cutLine(picked, copy.confirm.reasonPicked, 0)] : []);
 

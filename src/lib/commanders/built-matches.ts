@@ -1,9 +1,9 @@
-import { and, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { cards, collectionItems, decks } from "../../db/schema";
-import { escapeLike } from "../discovery/candidates";
 import { assignDiscoverySlugs } from "../discovery/slugs";
 import { loadBuiltCommanderIds } from "../decks/built";
+import { nameLike } from "../cards/name-like";
 
 // A commander the player has already built a deck around is in neither list: For you lists owned
 // commanders not yet built, Discover lists unowned ones not yet built. Its page still opens (Hugh,
@@ -38,7 +38,7 @@ export function builtNameQuery(userId: string, query: string, opts: { ownedOnly:
     .selectDistinct({ oracleId: cards.oracleId, name: cards.name })
     .from(cards)
     .innerJoin(decks, and(eq(decks.userId, userId), helms))
-    .where(and(ilike(cards.name, `%${escapeLike(query)}%`), opts.ownedOnly ? owned : undefined))
+    .where(and(nameLike(cards.name, query), opts.ownedOnly ? owned : undefined))
     .orderBy(cards.name)
     .limit(BUILT_MATCH_LIMIT + 1);
 }

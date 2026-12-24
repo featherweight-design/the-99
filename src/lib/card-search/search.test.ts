@@ -11,15 +11,22 @@ const render = (q: SQL) => dialect.sqlToQuery(q);
 const A = "00000000-0000-4000-8000-00000000000a";
 const B = "00000000-0000-4000-8000-00000000000b";
 
+/** The patterns alone: `nameLike` also passes `translate` its two letter lists. */
+const typed = (params: unknown[]) => params.filter((p) => String(p).endsWith("%"));
+
 describe("nameSearch's rank", () => {
   it("is prefix, then word start (space, hyphen or slash), then any match", () => {
     const { sql, params } = render(nameSearch("sol")!.rank);
-    expect(sql).toMatch(/case\s+when "cards"\."name" ilike \$1 then 0\s+when "cards"\."name" ilike \$2 or "cards"\."name" ilike \$3\s+or "cards"\."name" ilike \$4 then 1\s+else 2\s+end/);
-    expect(params).toEqual(["sol%", "% sol%", "%-sol%", "%/sol%"]);
+    expect(sql).toMatch(/^case\s+when \(.* then 0\s+when \(.* or \(.* or \(.* then 1\s+else 2\s+end$/s);
+    expect(typed(params)).toEqual(["sol%", "sol%", "% sol%", "% sol%", "%-sol%", "%-sol%", "%/sol%", "%/sol%"]);
+  });
+
+  it("ranks an accented name by its plain spelling, and a curly apostrophe by the straight one", () => {
+    expect(typed(render(nameSearch("\u00c9owyn\u2019s")!.rank).params).slice(0, 2)).toEqual(["\u00c9owyn's%", "eowyn's%"]);
   });
 
   it("escapes the query's own wildcards inside every pattern", () => {
-    expect(render(nameSearch("5_%x")!.rank).params).toEqual(["5\\_\\%x%", "% 5\\_\\%x%", "%-5\\_\\%x%", "%/5\\_\\%x%"]);
+    expect(new Set(typed(render(nameSearch("5_%x")!.rank).params))).toEqual(new Set(["5\\_\\%x%", "% 5\\_\\%x%", "%-5\\_\\%x%", "%/5\\_\\%x%"]));
   });
 });
 

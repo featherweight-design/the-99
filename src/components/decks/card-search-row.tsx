@@ -17,6 +17,7 @@ import { comboAwarenessCopy } from "../../lib/copy/combo-awareness";
 import { CardFactMark } from "../cards/card-fact-mark";
 import { FactTooltip } from "../cards/fact-tooltip";
 import type { CardFact } from "../../lib/copy/card-mark";
+import { matchRanges } from "../../lib/cards/fold-name";
 
 // The matched run in accent, so a list of eight near-identical names says which
 // part of each one the query actually caught. Case-insensitive and literal:
@@ -31,9 +32,9 @@ export function HighlightedName({
   query: string;
   dim: boolean;
 }) {
-  const at = query ? name.toLowerCase().indexOf(query.trim().toLowerCase()) : -1;
-  if (at < 0 || dim) return <>{name}</>;
-  const end = at + query.trim().length;
+  const [range] = matchRanges(name, query);
+  if (!range || dim) return <>{name}</>;
+  const [at, end] = range;
   return (
     <>
       {name.slice(0, at)}

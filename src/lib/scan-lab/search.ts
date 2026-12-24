@@ -1,9 +1,10 @@
-import { and, asc, eq, ilike, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { cards, tokenPrintings, tokens } from "../../db/schema";
 import { TOKEN_SCAN_LAYOUTS } from "../cards/game-card";
 import { isGameCardWhere } from "../cards/game-card-where";
 import { nameSearch } from "../cards/name-search";
+import { nameLike } from "../cards/name-like";
 
 export type ScanLabCardHit = { oracleId: string; name: string; flavorName: string | null; imageUri: string | null };
 
@@ -17,7 +18,6 @@ const TOKEN_ROWS = 8;
 
 /** The token half of the search, apart so its qualified subquery can be read off the emitted SQL. */
 export function tokenSearchQuery(query: string, limit: number) {
-  const like = `%${query.trim().replace(/[\\%_]/g, "\\$&")}%`;
   return db
     .select({
       oracleId: tokens.oracleId,
@@ -28,7 +28,7 @@ export function tokenSearchQuery(query: string, limit: number) {
       imageUri: sql<string | null>`(select tp.image_uri from ${tokenPrintings} tp where tp.token_oracle_id = ${tokens}.oracle_id and tp.image_uri is not null order by tp.set_code, tp.collector_number limit 1)`,
     })
     .from(tokens)
-    .where(and(inArray(tokens.layout, [...TOKEN_SCAN_LAYOUTS]), ilike(tokens.name, like)))
+    .where(and(inArray(tokens.layout, [...TOKEN_SCAN_LAYOUTS]), nameLike(tokens.name, query)))
     .orderBy(asc(tokens.name), asc(tokens.typeLine), asc(tokens.oracleId))
     .limit(limit);
 }

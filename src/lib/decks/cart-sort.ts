@@ -6,6 +6,7 @@
 import type { CartDeck, CartLine, SelectedLine } from "./cart";
 import { compareNames } from "../person-name";
 import type { ThirdPartyName } from "../person-name/brand";
+import { foldName, foldQuery } from "../cards/fold-name";
 
 export type CartView = "card" | "deck" | "friend";
 
@@ -39,8 +40,8 @@ export function parseQuery(raw: string | null | undefined): string {
 
 /** Does this card's name hold the search? Case-blind, on the oracle name (both faces of a two-faced card). */
 export function matchesQuery(name: string, query: string): boolean {
-  const needle = query.trim().toLowerCase();
-  return needle === "" || name.toLowerCase().includes(needle);
+  const needle = foldQuery(query);
+  return needle === "" || foldName(name).includes(needle);
 }
 
 /** By card's default: commanders first, then the cards most selected decks need, then A to Z (A2, A3). */

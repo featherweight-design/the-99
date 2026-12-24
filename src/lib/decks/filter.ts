@@ -23,6 +23,7 @@ import { identityMatches, readPips } from "../colour-pips";
 import { deckIdentity } from "./format";
 import { parseDeckSort, serializeDeckSort, type DeckSort } from "./sort";
 import { TO_BUY_STATUS, type StatusPill } from "./status";
+import { foldName, foldQuery } from "../cards/fold-name";
 
 export type ColourCode = "W" | "U" | "B" | "R" | "G" | "C";
 export type PlayedWindow = "thisMonth" | "never";
@@ -120,7 +121,7 @@ export function filterDecks<T extends FilterableDeck>(
   f: DeckFilters,
   now: Date,
 ): T[] {
-  const needle = f.search.trim().toLowerCase();
+  const needle = foldQuery(f.search);
   return decks.filter((d) => {
     if (f.statuses.length && !f.statuses.includes(d.statusPill)) return false;
     if (f.states.length && !(d.lastCommittedAt !== null && d.pendingChanges > 0)) {
@@ -143,10 +144,10 @@ export function filterDecks<T extends FilterableDeck>(
     }
     if (
       needle &&
-      !d.name.toLowerCase().includes(needle) &&
-      !d.commanderName.toLowerCase().includes(needle) &&
-      !(d.commanderPrintedName ?? "").toLowerCase().includes(needle) &&
-      !(d.partnerName ?? "").toLowerCase().includes(needle)
+      !foldName(d.name).includes(needle) &&
+      !foldName(d.commanderName).includes(needle) &&
+      !foldName(d.commanderPrintedName ?? "").includes(needle) &&
+      !foldName(d.partnerName ?? "").includes(needle)
     ) {
       return false;
     }

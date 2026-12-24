@@ -1,10 +1,11 @@
-import { and, eq, ilike, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "../../db";
 import { cards, collectionItems, commanderScores, hiddenCommanders } from "../../db/schema";
 import { notBuiltBy } from "../decks/built";
-import { escapeLike, loadCandidateSlugRows } from "../discovery/candidates";
+import { loadCandidateSlugRows } from "../discovery/candidates";
 import { assignDiscoverySlugs } from "../discovery/slugs";
 import { rankableScoreRows } from "../recs/store";
+import { nameLike } from "../cards/name-like";
 
 // The lists' search, asked about the player's own hides: which hidden commanders a name query matches,
 // and the slug each one's page opens at. Kept out of `hidden.ts`'s writes and out of `store.ts`, which
@@ -49,7 +50,7 @@ export function ownedHiddenNameQuery(userId: string, query: string) {
       and(
         eq(hiddenCommanders.userId, userId),
         eq(cards.commanderLegal, true),
-        ilike(cards.name, `%${escapeLike(query)}%`),
+        nameLike(cards.name, query),
         notBuiltBy(userId, hiddenCommanders.oracleId),
       ),
     )

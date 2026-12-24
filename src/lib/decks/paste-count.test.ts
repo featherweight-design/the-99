@@ -35,6 +35,12 @@ describe("deckPasteCardCount", () => {
   });
 });
 
+describe("deckPasteCardCount, Archidekt", () => {
+  it("leaves out a card tagged outside the deck, whatever tag follows", () => {
+    expect(deckPasteCardCount("1x Sol Ring (ltc) 284 [Ramp]\n1x Forest (mh3) 319 [Maybeboard{noDeck}{noPrice},Lands] ^Have,#37d67a^")).toBe(1);
+  });
+});
+
 describe("parsePasteList and section headers", () => {
   it("skips a header line, keeps what follows it (a collection's sideboard copies are still owned)", () => {
     const { rows } = parsePasteList("Commander\n1 Sol Ring\nSideboard:\n1 Ponder\nLands (37)\n2 Island");

@@ -1,5 +1,6 @@
 import { isGameCard } from "../cards/game-card";
 import type { CollectionRow } from "../manabox/parse";
+import { foldName } from "../cards/fold-name";
 
 /**
  * One oracle card. `layout` and `typeLine` ride on every read, detailed or not, because they
@@ -83,9 +84,10 @@ export type MatchResult = {
  * pastes all use a bare `/`, with or without spaces. Normalising both the
  * index key and the incoming name to one spelling is what keeps those rows out of
  * `unmatched` — and doing both sides keeps the match symmetric whatever the source.
+ * Curly apostrophes and missing accents are folded the same way (`foldName`).
  */
 export function normalizeCardName(name: string): string {
-  return name.toLowerCase().replace(/\s*\/+\s*/g, " // ").trim();
+  return foldName(name).replace(/\s*\/+\s*/g, " // ").trim();
 }
 
 export function matchRows(

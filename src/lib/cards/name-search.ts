@@ -1,6 +1,8 @@
-import { ilike, isNotNull, or, sql, type SQL } from "drizzle-orm";
+import { isNotNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
 import { cards, printings } from "../../db/schema";
+import { foldName } from "./fold-name";
+import { nameLike } from "./name-like";
 
 /**
  * The card-name match every search box shares: the oracle name, or a Secret Lair flavor name
@@ -25,25 +27,22 @@ export function nameSearch(query: string): {
    */
   rank: SQL<number>;
 } | null {
+  // `nameLike` escapes %/_/\ so user-typed ones never act as LIKE wildcards; the query is always a parameter.
   const q = query.trim();
   if (q.length < 2 || q.length > 100) return null;
-  // The query string is parameterized (no SQL injection risk); escaping stops
-  // user-typed %/_/\ from acting as LIKE wildcards and changing match behavior.
-  const escaped = q.replace(/[\\%_]/g, (m) => `\\${m}`);
-  const flavorHits = flavorHitsFor(escaped);
-  const lowerQuery = q.toLowerCase();
+  const flavorHits = flavorHitsFor(q);
+  const folded = foldName(q);
   return {
     flavorHits,
     // A player typing the name off the front of a Secret Lair card is typing the only
     // name that card shows them, so the flavor name is a first-class way in.
-    where: or(ilike(cards.name, `%${escaped}%`), isNotNull(flavorHits.flavorName))!,
+    where: or(nameLike(cards.name, q), isNotNull(flavorHits.flavorName))!,
     // Dropped when the title itself matched: the flavor name is there to explain a row
     // whose name does not contain what the player typed, and nothing else.
-    shownFlavor: (name, flavorName) => (name.toLowerCase().includes(lowerQuery) ? null : flavorName),
+    shownFlavor: (name, flavorName) => (foldName(name).includes(folded) ? null : flavorName),
     rank: sql<number>`case
-      when ${cards.name} ilike ${`${escaped}%`} then 0
-      when ${cards.name} ilike ${`% ${escaped}%`} or ${cards.name} ilike ${`%-${escaped}%`}
-        or ${cards.name} ilike ${`%/${escaped}%`} then 1
+      when ${nameLike(cards.name, q, "")} then 0
+      when ${nameLike(cards.name, q, "% ")} or ${nameLike(cards.name, q, "%-")} or ${nameLike(cards.name, q, "%/")} then 1
       else 2
     end`,
   };
@@ -58,14 +57,14 @@ export function nameSearch(query: string): {
  * Only a few hundred printings have a flavor name at all, and the partial index means this reads
  * those and nothing else.
  */
-function flavorHitsFor(escaped: string) {
+function flavorHitsFor(query: string) {
   return db
     .select({
       oracleId: printings.oracleId,
       flavorName: sql<string>`min(${printings.flavorName})`.as("flavor_name"),
     })
     .from(printings)
-    .where(ilike(printings.flavorName, `%${escaped}%`))
+    .where(nameLike(printings.flavorName, query))
     .groupBy(printings.oracleId)
     .as("flavor_hits");
 }

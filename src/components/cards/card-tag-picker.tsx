@@ -15,6 +15,7 @@ import { fieldCount, fieldText, insertOpenTag, taggedCount, insertPick, openTagA
 import type { NoteCardHit } from "../../lib/decks/notes-store";
 import { appScrolling, reveal } from "../../lib/ui/reveal";
 import { LineShape, LoadingShapes } from "../ui/loading-shapes";
+import { foldName, foldQuery } from "../../lib/cards/fold-name";
 
 /** A card the surface holds, for the picker's local "In this deck" group. */
 export type DeckCardOption = { oracleId: string; name: string; typeLine: string; imageUri: string | null };
@@ -109,10 +110,10 @@ export function useCardTagPicker(o: CardTagPickerOptions) {
 
   const local = useMemo<Option[]>(() => {
     if (!open || query.length === 0 || !deckCards) return [];
-    const q = query.toLowerCase();
+    const q = foldQuery(query);
     return deckCards
-      .filter((c) => c.name.toLowerCase().includes(q))
-      .sort((a, b) => Number(b.name.toLowerCase().startsWith(q)) - Number(a.name.toLowerCase().startsWith(q)) || a.name.localeCompare(b.name))
+      .filter((c) => foldName(c.name).includes(q))
+      .sort((a, b) => Number(foldName(b.name).startsWith(q)) - Number(foldName(a.name).startsWith(q)) || a.name.localeCompare(b.name))
       .slice(0, GROUP_MAX)
       .map((c) => ({ oracleId: c.oracleId, name: c.name, meta: [c.typeLine], group: "deck" as const }));
   }, [open, query, deckCards]);

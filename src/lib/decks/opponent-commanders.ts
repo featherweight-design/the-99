@@ -9,7 +9,7 @@
  * which `searchOpponentBackgrounds` offers once the picker is on its Background step). The partner ability rides each
  * hit, "Choose a Background" included, so the client can offer only the pairs `canPair` allows; the server re-checks the pair at save, and that check is the one that counts.
  */
-import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, or } from "drizzle-orm";
 import { db } from "../../db";
 import { cards } from "../../db/schema";
 import { loadOpeningArt } from "../cards/opening-printing";
@@ -18,6 +18,7 @@ import { nameSearch } from "../cards/name-search";
 import { isGameCardWhere } from "../cards/game-card-where";
 import { isCommanderCandidate } from "../recs/score";
 import { addAbility, type PartnerAbility } from "./partner";
+import { nameLike } from "../cards/name-like";
 
 export type OpponentCommanderHit = {
   oracleId: string;
@@ -60,7 +61,7 @@ export function commanderSupersetWhere() {
 
 /** A name that starts with what was typed leads, then name: a window cut at a limit is the same one every call. */
 export function commanderSearchOrder(query: string) {
-  return [desc(sql`${cards.name} ilike ${`${query.trim().replace(/[\\%_]/g, (m) => `\\${m}`)}%`}`), asc(cards.name)] as const;
+  return [desc(nameLike(cards.name, query, "")), asc(cards.name)] as const;
 }
 
 export async function searchOpponentCommanders(query: unknown, store: Store): Promise<OpponentCommanderHit[]> {

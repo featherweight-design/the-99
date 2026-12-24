@@ -53,6 +53,7 @@ import { BUSY_HOST, held, waiting } from "../ui/pending-mark";
 import { FLOOR_PHONE } from "../ui/held-height";
 import { GRAB_AREA, SheetGrabber } from "../ui/sheet-grabber";
 import { useSheetDrag } from "../ui/sheet-drag";
+import { matchRanges } from "../../lib/cards/fold-name";
 
 const copy = collectionEditCopy.add;
 const scanCopy = collectionEditCopy.scan;
@@ -1004,7 +1005,7 @@ function ResultRow({
   const result = row.kind === "card" ? row.card : row.token;
   const flavorName = row.kind === "card" ? row.card.flavorName : null;
   const name = flavorName ? `${flavorName} (${result.name})` : result.name;
-  const at = name.toLowerCase().indexOf(query.toLowerCase());
+  const [hit] = matchRanges(name, query);
   const meta = [result.typeLine, result.owned > 0 ? collectionEditCopy.add.choose.tileOwned(result.owned) : ""].filter(Boolean).join(" · ");
   return (
     <li
@@ -1025,11 +1026,11 @@ function ResultRow({
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
         <span className="truncate text-[14px] font-semibold">
-          {at >= 0 ? (
+          {hit ? (
             <>
-              {name.slice(0, at)}
-              <span style={{ color: "var(--accent-text)" }}>{name.slice(at, at + query.length)}</span>
-              {name.slice(at + query.length)}
+              {name.slice(0, hit[0])}
+              <span style={{ color: "var(--accent-text)" }}>{name.slice(hit[0], hit[1])}</span>
+              {name.slice(hit[1])}
             </>
           ) : (
             name

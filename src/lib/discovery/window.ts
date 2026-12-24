@@ -8,6 +8,7 @@ import { filterByColors, type JoinMode } from "../commanders/filter";
 import { discoverSort, type LaneOrder } from "../commanders/lane-params";
 import { isPrintedIn } from "../sets/printed-in";
 import { hasThemes, type ThemeMatch } from "../themes/commander-themes";
+import { foldName, foldQuery } from "../cards/fold-name";
 
 /** The figures the client-side orders rank on, and nothing a row only draws. */
 type OrderedRow = { name: string; releasedAt: string | null; deckCount: number | null };
@@ -55,13 +56,13 @@ export function ordered<T extends OrderedRow>(rows: T[], order: LaneOrder): T[] 
 
 /**
  * Search narrows first: name matching only, case-insensitive. Nothing is trimmed off the middle:
- * a player typing "ur-dragon" has typed part of a name, and normalising punctuation here would be
- * a second matcher disagreeing with the server's.
+ * a player typing "ur-dragon" has typed part of a name. Apostrophes and accents fold exactly as the
+ * server's match does (`nameLike`), so the two never disagree.
  */
 export function searchRows<T extends { name: string }>(rows: T[], q: string): T[] {
-  const needle = q.trim().toLowerCase();
+  const needle = foldQuery(q);
   if (needle === "") return rows;
-  return rows.filter((r) => r.name.toLowerCase().includes(needle));
+  return rows.filter((r) => foldName(r.name).includes(needle));
 }
 
 /**
