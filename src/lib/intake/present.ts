@@ -159,7 +159,7 @@ function answerName(a: AnswerKey, p: ChooseParams, labels: Labels): string {
     case "themes": return copy.narrow.anyOfName(p.themes.map(labels.theme));
     case "sets": return setCodesPhrase(p.sets);
     case "card": return labels.card ?? copy.readAs.kinds.card;
-    case "budget": return `$${p.budgetDollars}`;
+    case "budget": return `$${p.budgetDollars?.toLocaleString("en-US")}`;
     case "bracket": return `bracket ${p.bracket}`;
   }
 }
@@ -218,7 +218,7 @@ export function answerChips(p: ChooseParams, labels: Labels): AnswerChip[] {
       : []),
     ...(p.pool === "own" ? [{ kind: k.pool, value: copy.readAs.poolValue, tail: copy.readAs.poolTail }] : []),
     ...(p.card && labels.card ? [{ kind: k.card, value: labels.card }] : []),
-    ...(p.budgetDollars !== null ? [{ kind: k.budget, value: `$${p.budgetDollars}` }] : []),
+    ...(p.budgetDollars !== null ? [{ kind: k.budget, value: `$${p.budgetDollars.toLocaleString("en-US")}` }] : []),
     ...(p.bracket !== null ? [{ kind: k.bracket, value: `${p.bracket} · ${BRACKET_NAMES[p.bracket]}` }] : []),
   ];
 }

@@ -14,6 +14,7 @@ import { holdBracket, isBracketTarget, playsAt, shortfall, type BracketRead, typ
 import { readOwnedOracleIds } from "../../decks/tuning-read";
 import { loadAvailability } from "../../decks/availability-query";
 import type { Availability } from "../../decks/availability";
+import { isHeldCopy } from "../../decks/held-copy";
 import { assembleDeck, boxFingerprint, withCommanders, type CommanderOption } from "./inputs";
 import { loadUpgradeBase, loadUpgradeFor, type UpgradeBase, type UpgradeLoad } from "./load";
 import { buildUpgradePrompt, upgradeReplySchema, type UpgradeInput, type UpgradeReply } from "./prompt";
@@ -395,7 +396,8 @@ async function panelFor(userId: string, base: UpgradeBase, now: Date, env: NodeJ
     // The run's total follows its pairs, so no figure on the panel quotes the store it was pressed at.
     const r = repriced ? { ...stale, pairs, buyTotalCents: buyTotalCents(pairs) } : stale;
     const pricesAsOf = repriced?.asOf ?? stale.createdAt;
-    const buy = r.pairs.filter((p) => !owned.has(p.addId));
+    // A copy another deck holds is a second copy to buy (`docs/agents/held-copies.md` H1), as its row draws it.
+    const buy = r.pairs.filter((p) => !owned.has(p.addId) || isHeldCopy(availability.get(p.addId)));
     const strategies = offeredNow.find((c) => r.strategyKey.startsWith(`${c.key}/`))?.strategies ?? [];
     const themes: Record<string, string> = {};
     for (const p of r.pairs) {

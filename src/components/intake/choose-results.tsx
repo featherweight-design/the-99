@@ -30,7 +30,7 @@ export function ChooseResults({
   cardName: string | null;
   /** The build-around card buys with no live price, by its chip: the 4e line before a row's figures land. */
   cardUnpriced?: boolean;
-  /** The page's own query string, which the row and paging actions re-parse. */
+  /** The page's own query string, which the figures route and the paging action re-parse. */
   queryString: string;
   changeHref: string;
   /** A deck commander's oracle id to its short name, for the read's reasons. */

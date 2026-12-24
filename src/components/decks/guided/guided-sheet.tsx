@@ -22,9 +22,10 @@ import { useTaggedField } from "../../cards/use-tagged-field";
 import { InfoTip } from "../../ui/info-tip";
 import { BRACKET_TARGETS, type BracketTarget } from "../../../lib/precons/upgrade/targets";
 import { CreditsText } from "../../ui/credits-text";
-import { held, PendingMark, waiting } from "../../ui/pending-mark";
+import { held, waiting } from "../../ui/pending-mark";
 import { FilterChipPill } from "../../ui/filter-chassis";
 import { UNAVAILABLE_OUTLINED } from "../../ui/button";
+import { LineShape, LoadingShapes } from "../../ui/loading-shapes";
 import { SteadyLabel } from "../../ui/steady-label";
 import { HELD_WIDE } from "../../ui/held-height";
 import { useDiscardedScroll } from "../../ui/scroll-reset";
@@ -216,7 +217,22 @@ function ReadThemes({ commanderName, state, answered, themes, removed, onRemove,
     <div data-testid="commander-read" className="flex flex-col gap-[12px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[14px]">
       <p ref={headRef} tabIndex={-1} className={`${HEAD} outline-none`}>{state.at === "read" && state.read.themes.length === 0 ? r.headUnread : r.head(commanderName)}</p>
       {state.at === "reading" ? (
-        <span role="status" className="flex items-center gap-[10px] text-[12.5px] text-[color:var(--fg-muted)]"><span className="text-[color:var(--fg-faint)]"><PendingMark /></span>{r.reading(commanderName)}</span>
+        // The read's own shapes: the theme chips, the notes and the closing line, at their heights, so little moves when it lands.
+        <LoadingShapes label={r.reading(commanderName)} className="flex flex-col gap-[12px]">
+          <div className="flex flex-col gap-[7px] md:flex-row md:gap-[10px]">
+            <LineShape w={52} line={16} className="md:w-[104px] md:flex-none" />
+            <span className="flex flex-wrap gap-[6px]">
+              {[132, 108, 124].map((w) => <span key={w} className="block h-[22px] rounded-[6px] bg-[color:var(--border-strong)]" style={{ width: w }} />)}
+            </span>
+          </div>
+          <div className="flex flex-col gap-[4px] md:flex-row md:gap-[10px]">
+            <LineShape w={68} line={16} className="md:w-[104px] md:flex-none" />
+            <span className="flex min-w-0 flex-1 flex-col">
+              {["88%", "70%", "80%"].map((w) => <LineShape key={w} w={w} line={22} />)}
+            </span>
+          </div>
+          <LineShape w="76%" line={18} />
+        </LoadingShapes>
       ) : (
         <>
           <div className="flex flex-col gap-[7px] md:flex-row md:gap-[10px]">
@@ -404,6 +420,11 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
         <Tracker picks={effective} step={step} labels={labels} onGo={setStep} />
         <div className="relative flex min-h-0 flex-1 flex-col">
           <div ref={body} className="-m-[6px] flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto overflow-x-hidden p-[6px]">
+            {/* The intro lands with the read: a bar the height of its folded line holds the place. A first visit's open panel is taller,
+                and nothing knows that until the read lands. */}
+            {step === "strategy" && commanderRead?.at === "reading" && (
+              <span aria-hidden data-guided-intro="loading" className="anim-skeleton block h-[56px] flex-none rounded-[12px] border border-solid border-[color:var(--border)] bg-[color:var(--elevated)] md:h-[44px]" />
+            )}
             {step === "strategy" && (commanderRead?.at === "read" || commanderRead?.at === "failed") && commanderRead.intro && (
               <GuidedIntro initiallyOpen={!commanderRead.intro.seen && !introHidden} commanderName={commanderName} art={commanderRead.intro.art} onHide={() => { setIntroHidden(true); onIntroHide(); }} />
             )}

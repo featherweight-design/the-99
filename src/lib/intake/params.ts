@@ -224,9 +224,9 @@ export function resolveWords(
         break;
       case "budget":
         // A figure past the create path's range is not a budget it can hold: listed, never used.
-        if (c.dollars > MAX_BUDGET_DOLLARS) notUsed.push(`$${c.dollars}`);
+        if (c.dollars > MAX_BUDGET_DOLLARS) notUsed.push(`$${c.dollars.toLocaleString("en-US")}`);
         else if (controls.budgetDollars !== null || budget !== null) {
-          if (c.dollars !== (controls.budgetDollars ?? budget)) notUsed.push(`$${c.dollars}`);
+          if (c.dollars !== (controls.budgetDollars ?? budget)) notUsed.push(`$${c.dollars.toLocaleString("en-US")}`);
         } else budget = c.dollars;
         break;
       case "bracket":
