@@ -39,7 +39,7 @@ import { KICKER_AGE } from "./kicker-age";
 import { ROLLED_FAN } from "./rolled-fan";
 import { DismissButton } from "./dismiss";
 import { FeedAskBack } from "../social/trade-sheet-host";
-import { useAnsweredRow } from "./answered-rows";
+import { useAnsweredRow, useRowToast } from "./answered-rows";
 import { useShareFromFeed } from "../social/feed-share";
 import { ACTION_SIZE, PrimaryButton } from "../ui/button";
 import { waiting as waitingMark } from "../ui/pending-mark";
@@ -494,14 +494,14 @@ export function FeedItemRow({ item, now, face, onDismiss, onComboOpen, onComboCl
   const waiting = (item.kind === "spare-request" && !item.answer) || (item.kind === "trade" && !!item.trade && TRADE_WAITING_EVENTS.includes(item.trade.event));
   // Q18 A: a waiting ask or offer answers in its own row, and the receipt lands in place of its lines.
   const ask = waiting ? item.ask ?? null : null;
-  const [answered, setAnswered] = useAnsweredRow(item.key);
-  const { busy, answer, toast } = useSpareAnswer();
+  const [answered, setAnswered] = useAnsweredRow<Answer>(item.key);
+  const { busy, answer, toast } = useSpareAnswer(useRowToast(spareCopy.request.failed));
   const friend = item.friend?.displayName ?? "";
   const cardName = item.card?.name ?? "";
   const offer = ask?.offer !== undefined;
   const receipt = ask && answered ? receiptText(answered, shortName(cardName), friend, offer) : null;
   // A spares ask (N1) shares from its row; shared, from here or the friend's page (N2), it is the receipt, with no ✕.
-  const sharing = useShareFromFeed();
+  const sharing = useShareFromFeed(item.key);
   const shareAsk = item.kind === "spare-share" && item.spareShare?.event === "ask" && item.friend ? item.friend : null;
   const shareReceipt = shareAsk !== null && (sharing.shared || item.spareShare?.shared === true);
   const shareOpen = shareAsk !== null && !shareReceipt;
