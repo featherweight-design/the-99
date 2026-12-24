@@ -36,6 +36,8 @@ const s = vi.hoisted(() => ({
   ownedComplete: true,
   offIndex: [] as { oracleId: string; name: string; typeLine: string }[],
   offIndexComplete: true,
+  byJob: [] as { oracleId: string; name: string; typeLine: string; does: string[] }[],
+  byJobKeys: null as null | { requested: readonly string[] },
   offIndexArgs: null as null | { exclude?: ReadonlySet<string>; max?: number },
   focusComplete: true,
   packArgs: null as null | { ownedCandidates?: unknown[]; ownedCandidatesComplete?: boolean; ownedOffIndex?: unknown[]; ownedOffIndexComplete?: boolean },
@@ -73,12 +75,17 @@ vi.mock("../owned-candidates", () => ({
   readOwnedCandidates: async () => ({ cards: s.ownedShortlist ?? [], complete: s.ownedComplete }),
   readOwnedOffIndex: async (a: { exclude?: ReadonlySet<string>; max?: number }) => { s.offIndexArgs = a; return { cards: s.offIndex, complete: s.offIndexComplete }; },
 }));
+vi.mock("../owned-by-job", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../owned-by-job")>()),
+  readOwnedByJob: async (a: { keys: { requested: readonly string[] } }) => { s.byJobKeys = a.keys; return { cards: s.byJob, complete: true }; },
+}));
 vi.mock("../../strategy/run", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../strategy/run")>();
   return {
     ...actual,
     focusPack: (...a: Parameters<typeof actual.focusPack>) => { s.focusPacked = [...(a[1] ?? [])]; return actual.focusPack(...a); },
     loadRunStrategy: async () => s.runStrategy,
+    loadTopStrategies: async () => [],
     loadAddCards: async (ids: string[]) => new Map(ids.flatMap((id) => (s.addCards.has(id) ? [[id, s.addCards.get(id)]] : []))),
   };
 });
@@ -222,6 +229,8 @@ beforeEach(() => {
   s.offIndex = [];
   s.offIndexComplete = true;
   s.offIndexArgs = null;
+  s.byJob = [];
+  s.byJobKeys = null;
   s.focusComplete = true;
   s.packArgs = null;
   s.focusPacked = null;
@@ -503,6 +512,11 @@ describe("the v2 run's work", () => {
     await run();
     expect(s.offIndexArgs!.max).toBe(40);
     expect([...s.offIndexArgs!.exclude!]).toEqual(["own"]);
+    expect(s.byJobKeys).toMatchObject({ focuses: [], top: [] });
+    // A card found by what it does is never offered again by the tier after it.
+    s.byJob = [{ oracleId: "job", name: "Job", typeLine: "Instant", does: ["Burn"] }];
+    await run();
+    expect([...s.offIndexArgs!.exclude!]).toEqual(["own", "job"]);
     expect(s.packArgs).toMatchObject({ ownedOffIndex: s.offIndex, ownedOffIndexComplete: false, ownedCandidatesComplete: true });
 
     s.offIndexComplete = true;

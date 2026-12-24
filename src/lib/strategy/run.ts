@@ -40,6 +40,14 @@ async function rowsFor(quantities: ReadonlyMap<string, number>, read: Reader): P
   return rows.map((r) => ({ ...r, quantity: quantities.get(r.oracleId) ?? 1 }));
 }
 
+/** The deck's top strategies over the head a run read, for a run with no focus (`loadRunStrategy` carries them on one with). */
+export async function loadTopStrategies(head: ProfileHead, read: Reader = db): Promise<StrategyKey[]> {
+  const quantities = new Map(head.cards.map((c) => [c.oracleId, c.quantity]));
+  const [rows, baseline] = await Promise.all([rowsFor(quantities, read), loadStrategyBaseline()]);
+  const strategy = deckStrategy(rows.map(toStrategyCard).filter((c): c is KeyedStrategyCard => c !== null), baseline);
+  return strategy.state === "ok" ? strategy.axes.map((a) => a.key) : [];
+}
+
 /**
  * The run's strategy over the head it read: `deck_cards` only (the commanders are columns, never rows, as on the
  * ring), so "before" here is the count the ring's legend shows.

@@ -117,6 +117,14 @@ export type EvidencePack = {
   /** `ownedOffIndex` holds every owned off-index card that scores: the tier ran out of ranked cards below its room
    *  (`readOwnedOffIndex`). Set only by a v2 run, for `poolExhausted`. */
   ownedOffIndexComplete?: boolean;
+  /**
+   * Owned cards found by what they do (Suggested changes v2, prompt v20; `readOwnedByJob`): each counts toward a strategy
+   * the request names, the focus or the deck's top strategies (`does`), and is on neither other owned list. Absent or
+   * empty when there are none.
+   */
+  ownedByJob?: { oracleId: string; name: string; typeLine: string; text?: string; does: string[] }[];
+  /** `ownedByJob` stopped at its cap, so the owned pool is the top of a longer list and never spent. */
+  ownedByJobCut?: boolean;
   /** "Owned only" was set and nothing the player owns fits: the run falls back to cards to buy, and
    *  `limits.ownedOnly` is false for it. The panel says so (`ValidationReport.ownedNone`). */
   ownedNone?: boolean;

@@ -181,14 +181,15 @@ export type RunV2Args = {
  * may be the top of a longer list.
  */
 export function completeOwnedPool(
-  pack: Pick<EvidencePack, "limits" | "ownedCandidates" | "ownedCandidatesComplete" | "ownedOffIndex" | "ownedOffIndexComplete">,
+  pack: Pick<EvidencePack, "limits" | "ownedCandidates" | "ownedCandidatesComplete" | "ownedOffIndex" | "ownedOffIndexComplete" | "ownedByJob" | "ownedByJobCut">,
 ): { oracleId: string; name: string }[] | null {
   const first = pack.ownedCandidates;
   const offIndex = pack.ownedOffIndex ?? [];
-  if (!pack.limits.ownedOnly || !first || !pack.ownedCandidatesComplete || !pack.ownedOffIndexComplete) return null;
+  if (!pack.limits.ownedOnly || !first || !pack.ownedCandidatesComplete || !pack.ownedOffIndexComplete || pack.ownedByJobCut) return null;
   const pool = [...first, ...offIndex];
   if (first.length >= OWNED_SHORTLIST_MAX || offIndex.length >= OWNED_OFF_INDEX_MAX || pool.length >= OWNED_SHORTLIST_MAX) return null;
-  return pool;
+  // The cards found by what they do have their own room (`OWNED_BY_JOB_MAX`), so they count toward the pool, not its caps.
+  return [...pool, ...(pack.ownedByJob ?? [])];
 }
 
 const SWAP_WORDS = /\b(?:swap\w*|switch\w*|replac\w*|trad(?:e|es|ing)|exchang\w*|sub(?:bing|stitut\w*)?|cut(?:s|ting)?|remov\w*|drop(?:s|ping)?|tak(?:e|ing) out|instead of|in place of|upgrad\w*)\b/i;
