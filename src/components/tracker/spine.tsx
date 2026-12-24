@@ -201,7 +201,7 @@ export function Spine({
                 role="menu"
                 // P1 `.dmenu`: centred over the strip, just above the dice, popping up from its foot.
                 className="absolute bottom-[calc(100%+4px)] left-1/2 z-40 flex w-[128px] origin-bottom -translate-x-1/2 flex-col gap-1.5 rounded-[16px] bg-[color:var(--elevated)] p-2 shadow-[0_10px_30px_rgba(0,0,0,.55),inset_0_0_0_1px_var(--border-strong)] motion-safe:animate-[end-turn-pop_.22s_cubic-bezier(.3,1.4,.5,1)]"
-                style={{ marginLeft: diceShift }}
+                style={{ marginLeft: diceShift.dx, marginBottom: -diceShift.dy }}
                 data-testid="dice-menu"
               >
                 {(["d6", "d20", "coin"] as const).map((k) => (
@@ -256,7 +256,7 @@ export function Spine({
                   "absolute left-1/2 z-40 w-[300px] -translate-x-1/2 rounded-[16px] bg-[color:var(--elevated)] p-2 shadow-[0_10px_30px_rgba(0,0,0,.55),inset_0_0_0_1px_var(--border-strong)] motion-safe:animate-[end-turn-pop_.22s_cubic-bezier(.3,1.4,.5,1)] " +
                   (below ? "top-[calc(100%+10px)] origin-top" : "bottom-[calc(100%+10px)] origin-bottom")
                 }
-                style={{ marginLeft: moreShift + pin.dx, ...(below ? { marginTop: pin.dy } : { marginBottom: -pin.dy }) }}
+                style={{ marginLeft: moreShift.dx + pin.dx, ...(below ? { marginTop: pin.dy } : { marginBottom: -moreShift.dy - pin.dy }) }}
                 data-testid="strip-menu-pop"
               >
                 <button
@@ -336,21 +336,24 @@ const sb =
   "relative grid size-[var(--sb)] shrink-0 place-items-center rounded-full bg-[color:var(--elevated)] aria-expanded:bg-[color:var(--accent)] aria-expanded:text-[color:var(--bg)] aria-pressed:bg-[color:var(--accent)] aria-pressed:text-[color:var(--bg)] aria-pressed:shadow-none motion-safe:transition-[transform,background-color,color,box-shadow] motion-safe:duration-[80ms,200ms,200ms,200ms] motion-safe:enabled:active:[transform:scale(.92)]";
 
 /**
- * How far a strip popover moves sideways to stay 8px inside the viewport (a strip near the screen's edge). From the
+ * How far a strip popover moves to stay 8px inside the viewport (a strip near the screen's edge). From the
  * layout box, not the drawn one: the pop starts the menu scaled to .4, so its drawn rect is too narrow. It is centred
  * on its anchor (the button's wrapper), which the pop does not transform.
  */
 function useClamp(ref: React.RefObject<HTMLDivElement | null>, open: boolean) {
-  const [shift, setShift] = useState(0);
+  const [shift, setShift] = useState({ dx: 0, dy: 0 });
   useLayoutEffect(() => {
     const el = ref.current;
     const anchor = el?.offsetParent;
-    if (!open || !el || !anchor) return setShift(0);
+    if (!open || !el || !anchor) return setShift({ dx: 0, dy: 0 });
     const a = anchor.getBoundingClientRect();
     const left = a.left + a.width / 2 - el.offsetWidth / 2;
     const right = left + el.offsetWidth;
     const vw = document.documentElement.clientWidth;
-    setShift(right > vw - 8 ? vw - 8 - right : left < 8 ? 8 - left : 0);
+    // On a phone on its side the strip stands mid-screen, with less room above it than a menu is tall: it comes down over
+    // the strip by what is missing. A menu that opens downward has its top below the strip, so this never moves it.
+    const top = a.bottom - (parseFloat(getComputedStyle(el).bottom) || 0) - el.offsetHeight;
+    setShift({ dx: right > vw - 8 ? vw - 8 - right : left < 8 ? 8 - left : 0, dy: Math.max(0, 8 - top) });
   }, [ref, open]);
   return shift;
 }
