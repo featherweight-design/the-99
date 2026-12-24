@@ -234,8 +234,9 @@ export function CollectionPlaceHead({
     "font-display font-bold m-0 md:text-[30px] md:leading-[45px]";
   return (
     <div style={{ background: "var(--bg)" }}>
-      <div className="md:flex md:items-end md:justify-between md:gap-[20px] md:p-[28px_34px_0]">
-        <div>
+      <div className="md:flex md:items-start md:justify-between md:gap-[20px] md:p-[28px_34px_0] lg:items-end">
+        {/* On a tablet the counts run on one line under the presses, which keep their words on one line too. */}
+        <div className="md:min-w-0 md:flex-1">
           {current === "cards" ? (
             <h1 className={`sr-only md:not-sr-only ${titleClass}`} style={{ color: "var(--fg)" }}>
               {collectionPlaceCopy.title}
@@ -246,7 +247,7 @@ export function CollectionPlaceHead({
             </p>
           )}
           <p
-            className="hidden md:block font-mono text-[12px] leading-[18px] mt-[4px]"
+            className="hidden md:block font-mono text-[12px] leading-[18px] mt-[4px] whitespace-nowrap"
             style={{ color: "var(--fg-faint)" }}
           >
             {/* Pinned to en-US: a bare toLocaleString() reads the browser's locale once this
@@ -265,7 +266,7 @@ export function CollectionPlaceHead({
           </p>
         </div>
         {canExport && editEnabled ? (
-          <div className="hidden md:flex md:gap-[10px]">
+          <div className="hidden md:flex md:flex-none md:gap-[10px] md:whitespace-nowrap">
             {hasCollection ? (
               <GhostButton
                 href="/collection/replace"

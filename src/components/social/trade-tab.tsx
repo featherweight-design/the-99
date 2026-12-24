@@ -395,7 +395,7 @@ export function TradeBox(props: TradeBoxProps) {
     case "yours":
       foot = (
         <div className={PRESS_ROW}>
-          <GhostButton data-testid="trade-withdraw" {...heldMark(held)} {...waiting(busy === "withdraw")} onClick={() => { if (!held) props.onWithdraw?.(); }} className={`${ACTION_SIZE} font-medium`}>{t.withdraw}</GhostButton>
+          <GhostButton data-testid="trade-withdraw" {...heldMark(held)} {...waiting(busy === "withdraw")} onClick={() => { if (!held) props.onWithdraw?.(); }} className={`${ACTION_SIZE} font-medium`}><SteadyLabel hold={[t.withdraw, t.withdrawing]}>{busy === "withdraw" ? t.withdrawing : t.withdraw}</SteadyLabel></GhostButton>
           <p className={LINE}><PersonText text={t.waiting(friend)} /></p>
         </div>
       );
@@ -406,8 +406,8 @@ export function TradeBox(props: TradeBoxProps) {
       foot = (
         <div className="flex flex-col gap-[8px]">
           <div className="flex flex-nowrap items-center gap-[10px]">
-            <PrimaryButton data-testid="trade-mark" {...heldMark(held)} {...waiting(busy === "mark")} onClick={() => { if (!held) props.onMark?.(); }} className={`${ACTION_SIZE} font-medium`}>{t.markTraded}</PrimaryButton>
-            <GhostButton data-testid="trade-rescind" {...heldMark(held)} {...waiting(busy === "rescind")} onClick={() => { if (!held) props.onRescind?.(); }} className={`${ACTION_SIZE} font-medium`}>{t.rescind}</GhostButton>
+            <PrimaryButton data-testid="trade-mark" {...heldMark(held)} {...waiting(busy === "mark")} onClick={() => { if (!held) props.onMark?.(); }} className={`${ACTION_SIZE} font-medium`}><SteadyLabel hold={[t.markTraded, t.marking]}>{busy === "mark" ? t.marking : t.markTraded}</SteadyLabel></PrimaryButton>
+            <GhostButton data-testid="trade-rescind" {...heldMark(held)} {...waiting(busy === "rescind")} onClick={() => { if (!held) props.onRescind?.(); }} className={`${ACTION_SIZE} font-medium`}><SteadyLabel hold={[t.rescind, t.rescinding]}>{busy === "rescind" ? t.rescinding : t.rescind}</SteadyLabel></GhostButton>
           </div>
           <p className={LINE}><PersonText text={state === "accepted" ? t.acceptedFoot : t.themMarked(friend)} /></p>
         </div>
@@ -419,7 +419,7 @@ export function TradeBox(props: TradeBoxProps) {
         <div className="flex flex-col gap-[8px]">
           <div className="flex flex-nowrap items-center gap-[10px]">
             {!props.confirmed && props.onUpdate ? <PrimaryButton data-testid="trade-update" {...heldMark(held)} onClick={() => { if (!held) props.onUpdate?.(); }} className={`${ACTION_SIZE} font-medium`}>{t.confirm.update}</PrimaryButton> : null}
-            <GhostButton data-testid="trade-rescind" {...heldMark(held)} {...waiting(busy === "rescind")} onClick={() => { if (!held) props.onRescind?.(); }} className={`${ACTION_SIZE} font-medium`}>{t.rescind}</GhostButton>
+            <GhostButton data-testid="trade-rescind" {...heldMark(held)} {...waiting(busy === "rescind")} onClick={() => { if (!held) props.onRescind?.(); }} className={`${ACTION_SIZE} font-medium`}><SteadyLabel hold={[t.rescind, t.rescinding]}>{busy === "rescind" ? t.rescinding : t.rescind}</SteadyLabel></GhostButton>
           </div>
           <p className={LINE}><PersonText text={t.youMarked(friend, Boolean(props.confirmed))} /></p>
         </div>
@@ -449,7 +449,7 @@ export function TradeBox(props: TradeBoxProps) {
           <p className={`${LINE} !text-[color:var(--fg-body)]`}>{t.lookLineYours(shortName(goneCard?.name ?? ""))}</p>
           <div className={PRESS_ROW}>
             <PrimaryButton data-testid="trade-counter" {...heldMark(held)} onClick={() => { if (!held) props.onCounter?.(); }} className={`${ACTION_SIZE} font-medium`}>{t.counter}</PrimaryButton>
-            <GhostButton data-testid="trade-withdraw" {...heldMark(held)} {...waiting(busy === "withdraw")} onClick={() => { if (!held) props.onWithdraw?.(); }} className={`${ACTION_SIZE} font-medium`}>{t.withdraw}</GhostButton>
+            <GhostButton data-testid="trade-withdraw" {...heldMark(held)} {...waiting(busy === "withdraw")} onClick={() => { if (!held) props.onWithdraw?.(); }} className={`${ACTION_SIZE} font-medium`}><SteadyLabel hold={[t.withdraw, t.withdrawing]}>{busy === "withdraw" ? t.withdrawing : t.withdraw}</SteadyLabel></GhostButton>
             <span className="font-mono text-[11px] text-[color:var(--fg-muted)]">{t.daysLeft(daysLeft)}</span>
           </div>
         </div>

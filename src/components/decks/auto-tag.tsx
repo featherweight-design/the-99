@@ -21,9 +21,12 @@ interface AutoTagProps {
   deckId: string;
   oracleId: string;
   name: string;
+  /** The row that hosts the tag draws its refusal (null clears it). The keep is predicted deck-wide, which takes the tag
+   *  off the row at the press, so a message held here would be lost with it. */
+  onRefused?: (message: string | null) => void;
 }
 
-export function AutoTag({ deckId, oracleId, name }: AutoTagProps) {
+export function AutoTag({ deckId, oracleId, name, onRefused }: AutoTagProps) {
   const [active, setActive] = useState(false);
   const { isPending, error, run } = useDeckMutation(
     false,
@@ -37,15 +40,16 @@ export function AutoTag({ deckId, oracleId, name }: AutoTagProps) {
     // provenance line, the auto counter and "Clear all auto" all keep counting this
     // card as the fill's until revalidation — and a sweep in that window would
     // take the card the player has just kept.
+    onRefused?.(null);
     run(
       () => keepAutoCard(deckId, oracleId),
       () => keepOptimisticCard(oracleId),
+      (ok) => { if (!ok) onRefused?.(recommendationsCopy.auto.keepFailed); },
     );
   }
 
-  // The refusal stacks under the tag rather than beside it: the row's own error
-  // slot belongs to the remove button, and a keep that failed has to say so
-  // where the player clicked. At rest the wrapper is exactly the tag's box.
+  // With no row to draw it (`onRefused` absent), the refusal stacks under the tag. At rest the wrapper is exactly the
+  // tag's box.
   return (
     <span className="flex-none flex flex-col items-end">
       <button
@@ -85,7 +89,7 @@ export function AutoTag({ deckId, oracleId, name }: AutoTagProps) {
             : recommendationsCopy.auto.tag}
         </span>
       </button>
-      {error && <MutationError message={error} />}
+      {error && !onRefused && <MutationError message={error} />}
     </span>
   );
 }

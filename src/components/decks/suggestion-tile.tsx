@@ -247,7 +247,7 @@ export function SuggestionTile({
       // an attribute nobody renders fails for the wrong reason, or passes over an empty list.
       data-testid="suggestion-tile"
       data-oracle-id={suggestion.oracleId}
-      className="group art-lift-host flex flex-col gap-[8px] rounded-[10px] p-[9px] pb-[10px] transition-colors border bg-[color:var(--surface)] border-[color:var(--border)] hover:bg-[color:var(--elevated-hover)] hover:border-[color:var(--border-strong)]"
+      className="@container group art-lift-host flex flex-col gap-[8px] rounded-[10px] p-[9px] pb-[10px] transition-colors border bg-[color:var(--surface)] border-[color:var(--border)] hover:bg-[color:var(--elevated-hover)] hover:border-[color:var(--border-strong)]"
       style={{ opacity: noArt ? 0.55 : 1 }}
     >
       {/* THE ART, bare — consider-tiles handoff call 1 and `STATES-consider-tiles.md` c10.
@@ -334,6 +334,8 @@ export function SuggestionTile({
                 density="chip"
                 plate={false}
                 selfExcluded={selfClaimed}
+                // Three-up on a tablet the tile is about 105px inside: the words give way to the glyph and its count.
+                foldWord="@max-[140px]:hidden"
                 spoken
               />
             ) : !suggestion.owned && !applied ? (

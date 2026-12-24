@@ -31,6 +31,7 @@ import { BuyTag } from "../decks/buy-tag";
 import { HoverPreviewProvider } from "../decks/hover-preview";
 import { ModalChrome } from "../decks/receipt-modal";
 import { ReplacingLine, Thumb } from "../decks/stand-ins-sheet";
+import { FieldsFailed } from "../ui/fields-failed";
 import { SheetLoading } from "../ui/sheet-loading";
 import { askInsteadAction, askSpareAction } from "../../app/friends/spare-actions";
 import { SPARE_REQUEST_DAYS, isOpenAskerState } from "../../lib/social/spare-request-rules";
@@ -223,11 +224,12 @@ export function FriendSparesProvider({
   const retry = useCallback(() => {
     // Only the cards the read asks for again: its failed ones go back to reading (v2 Loading A) until it lands. A card
     // that left the list keeps its history, since no read will land for it again.
-    const ids = new Set(sparesKey ? sparesKey.split(",") : []);
+    // Read on open, a card that failed counts as landed and is no longer in the key, so the failed ones are asked for by name.
+    const ids = sparesOnOpen ? new Set(failed) : new Set(sparesKey ? sparesKey.split(",") : []);
     setLoaded((prev) => new Set([...prev].filter((id) => !(ids.has(id) && failed.has(id)))));
     setFailed((prev) => new Set([...prev].filter((id) => !ids.has(id))));
     setRound((r) => r + 1);
-  }, [failed, sparesKey]);
+  }, [failed, sparesKey, sparesOnOpen]);
   // The asks land after the page, as the spares do. Each card is read ONCE per visit, when it first joins the list, and
   // no read is ever thrown away: a card leaving the list (a stand-in taken, its sheet left open) neither cancels its
   // read nor drops what it held, so its sheet keeps Requested or Declined. After that read, a card's state is moved by
@@ -380,7 +382,12 @@ export function SparesSheetHost({
   const id = ctx.opened.oracleId;
   // Null until the card's read lands when the page knows nothing of its spares (a trade match opened in place): the
   // sheet draws its loader, never an empty list that the read then fills.
-  const spares = ctx.byCard.get(id) ?? (ctx.loaded.has(id) ? [] : fallback ? fallback(id) : null);
+  // What is in hand: the card's read rows, else what the page knew. Neither is a list to call empty before the read lands.
+  const failed = ctx.failed.has(id);
+  const held = ctx.byCard.get(id) ?? (ctx.loaded.has(id) && !failed ? undefined : fallback?.(id));
+  // A read that failed is not "nobody has one": with nothing in hand, the sheet says so with Try again (W3).
+  const unread = failed && !held?.length;
+  const spares = held?.length ? held : ctx.loaded.has(id) ? [] : null;
   return (
     <SparesSheet
       card={ctx.opened}
@@ -390,6 +397,7 @@ export function SparesSheetHost({
         ctx.close();
         onClosed?.();
       }}
+      {...(unread ? { onRetry: ctx.retry } : {})}
       {...(kickerFor ? { kicker: kickerFor(id) } : {})}
       {...(decksFor ? { decks: decksFor(id) } : {})}
       {...(first ? { first } : {})}
@@ -512,8 +520,11 @@ export function SparesSheet({
   kicker,
   decks,
   first,
+  onRetry,
 }: {
   card: SpareCard;
+  /** The read failed with nothing in hand: the friends' place says so, with this Try again. */
+  onRetry?: () => void;
   /** Null while the card's spares are being read: the loader fills the body under the card. */
   spares: readonly FriendSpare[] | null;
   newestAsOf: Date | null;
@@ -528,7 +539,7 @@ export function SparesSheet({
   return (
     <HoverPreviewProvider waitForMove>
       <ModalChrome title={spareCopy.modalTitleSpares} closeLabel={spareCopy.close} onClose={onClose} width={640} hold>
-        <SparesSheetBody card={card} spares={spares} newestAsOf={newestAsOf} kicker={kicker} decks={decks} first={first} />
+        <SparesSheetBody card={card} spares={spares} newestAsOf={newestAsOf} kicker={kicker} decks={decks} first={first} onRetry={onRetry} />
       </ModalChrome>
     </HoverPreviewProvider>
   );
@@ -545,8 +556,10 @@ export function SparesSheetBody({
   kicker = spareCopy.replacing,
   decks,
   first,
+  onRetry,
 }: {
   card: SpareCard;
+  onRetry?: () => void;
   spares: readonly FriendSpare[] | null;
   newestAsOf: Date | null;
   kicker?: string | null;
@@ -587,7 +600,7 @@ export function SparesSheetBody({
           </p>
         ) : null}
       </section>
-      {spares === null ? <SheetLoading heading={spareCopy.loadingHeading} /> : <FriendSpareSection spares={spares} card={card} first={first} />}
+      {onRetry ? <FieldsFailed message={spareCopy.request.readFailed} retryLabel={spareCopy.request.readRetry} onRetry={onRetry} /> : spares === null ? <SheetLoading heading={spareCopy.loadingHeading} /> : <FriendSpareSection spares={spares} card={card} first={first} />}
     </div>
   );
 }

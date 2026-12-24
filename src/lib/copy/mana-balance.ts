@@ -32,7 +32,7 @@ export const manaBalanceCopy = {
     noPublished: "no published figure",
     /** `pct` is the share of all sources, drawn beside colored rows; the colorless deck draws none. */
     colorless: (pips: number, sourceCount: number, pct: number | null) =>
-      `${pips === 0 ? "no" : pips} {C} ${pips === 1 ? "pip" : "pips"} · ${sourceCount} ${sourceCount === 1 ? "source" : "sources"}${pct === null ? "" : ` · ${pct}%`}`,
+      `${pips === 0 ? "no" : pips} ${pips === 1 ? "pip" : "pips"} · ${sourceCount} ${sourceCount === 1 ? "source" : "sources"}${pct === null ? "" : ` · ${pct}%`}`,
     /** Engineering: the row's spoken form, since its figures sit in separate cells. */
     rowAria: (name: string, pips: string, sourceCountText: string, needed: string) => `${name}. Pips ${pips}. Sources ${sourceCountText}. Needed ${needed}.`,
   },

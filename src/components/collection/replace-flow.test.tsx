@@ -513,7 +513,7 @@ describe("ReplaceFlow · the ledger review (collection edit A2)", () => {
     expect(await screen.findByText("25 → 12 cards")).toBeTruthy();
     expect(screen.getByText("25 → 31 cards")).toBeTruthy();
     expect(screen.getByText(/You already own 90% of these cards/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: collectionEditCopy.upload.continueReplace })).toBeDisabled();
+    expect(screen.getByRole("button", { name: collectionEditCopy.upload.continueNone })).toBeDisabled();
   });
 
   it("an Add review draws what is added and no deck section, edited tag or overwrite line", async () => {

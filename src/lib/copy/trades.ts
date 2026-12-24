@@ -90,6 +90,19 @@ export const tradeCopy = {
   send: "Send offer",
   /** What any of the three send presses reads while it sends. */
   sending: "Sending…",
+  /** What Withdraw, Rescind trade and Mark traded read while they wait. */
+  withdrawing: "Withdrawing…",
+  rescinding: "Rescinding…",
+  marking: "Marking…",
+  /** A press that didn't land, under the box it was pressed in. */
+  failed: {
+    send: "We couldn’t send your offer. Try again.",
+    yes: "We couldn’t send your answer. Try again.",
+    no: "We couldn’t send your answer. Try again.",
+    withdraw: "We couldn’t withdraw your offer. Try again.",
+    rescind: "We couldn’t rescind this trade. Try again.",
+    mark: "We couldn’t mark this traded. Try again.",
+  },
   sendCounter: "Send counter",
   sendAskBack: "Send",
   counter: "Counter",

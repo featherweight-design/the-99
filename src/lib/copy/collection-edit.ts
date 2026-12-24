@@ -108,6 +108,9 @@ export const collectionEditCopy = {
       return `${cards(cardCount)} you added ${precons > 0 ? "from " : ""}${from} ${cardCount === 1 ? "isn’t" : "aren’t"} in this file and would leave. Revert can bring them back.`;
     },
     overlapNote: (ownedPercent: number) => `You already own ${ownedPercent}% of these cards. Adding the file raises those counts.`,
+    /** Before anything is picked, and while the file is read or can't be. */
+    nextNone: "Next: a review before anything changes.",
+    continueNone: "Review →",
     continueReplace: "Review the replace →",
     continueAdd: "Review the add →",
     /** (new) The desktop foot's lead-in. */

@@ -487,6 +487,9 @@ export const spareCopy = {
     /** `whenYours` where the row has no buy press, because its surface mounts no I got it provider: the player adds the copy to the collection by hand. */
     whenYoursNoBuy: "When it’s yours, add it to your collection.",
     nobodyElse: "Nobody else you know has a spare.",
+    /** The sheet's read of friends' spares failed (W3), with Try again. */
+    readFailed: "We couldn’t check your friends’ spares.",
+    readRetry: "Try again",
     /** A failed Ask, Ask instead, Ask again or Offer: the line under the row it was pressed on (error placement W1); a failed Yes, No or ✕ is the shared toast (G5). The row is left as it was. */
     failed: "We couldn’t send that. Try again.",
     /** The Shopping key's items, after `friend has a spare`, each only while a row draws it (call 4). The dot covers an

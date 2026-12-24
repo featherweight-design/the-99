@@ -157,7 +157,7 @@ describe("ManaBalancePanel: the evidence", () => {
     // A color with a source and no pip is drawn, never hidden.
     const blue = document.querySelector("[data-mana-row='U']") as HTMLElement;
     expect(blue.textContent).toContain(copy.table.noPips);
-    expect(document.querySelector("[data-mana-colorless]")?.textContent).toContain("no {C} pips · 2 sources");
+    expect(document.querySelector("[data-mana-colorless]")?.textContent).toContain("no pips · 2 sources");
   });
 
   it("never states a verdict, and names Karsten only where the ruling allows", async () => {
@@ -275,7 +275,7 @@ describe("ManaBalancePanel: thin decks", () => {
     expect(screen.queryByRole("button", { name: copy.needs.toggle })).toBeNull();
     expect(screen.queryByRole("button", { name: /Hardest costs/ })).toBeNull();
     expect(screen.getByRole("button", { name: /Lands/ })).toBeTruthy();
-    expect(document.querySelector("[data-mana-colorless]")?.textContent).toContain("6 {C} pips · 10 sources");
+    expect(document.querySelector("[data-mana-colorless]")?.textContent).toContain("6 pips · 10 sources");
     expect(document.querySelector("[data-mana-colorless]")?.textContent).not.toContain("%");
     expect(document.querySelector("[data-mana-citation]")?.textContent).toContain(copy.cite.landOnlyBefore);
   });
@@ -284,7 +284,7 @@ describe("ManaBalancePanel: thin decks", () => {
     const data = panelData([commander("{4}"), spell("Golem", "{3}")], []);
     render(<ManaBalancePanel deckId="d" read={async () => data} />);
     await waitFor(() => expect(heading()).not.toBeNull());
-    expect(document.querySelector("[data-mana-colorless]")?.textContent).toContain("no {C} pips · 0 sources");
+    expect(document.querySelector("[data-mana-colorless]")?.textContent).toContain("no pips · 0 sources");
   });
 
   it("replaces the lead for a deck with no lands, and keeps the Needed figures", async () => {

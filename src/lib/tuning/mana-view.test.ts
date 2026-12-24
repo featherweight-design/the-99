@@ -78,7 +78,7 @@ describe("Mana Balance's counted strings", () => {
   it("say one in the singular", async () => {
     const { manaBalanceCopy: c } = await import("../copy/mana-balance");
     expect(c.table.split(1, 3)).toBe("1 land · 3 other");
-    expect(c.table.colorless(1, 1, 4)).toBe("1 {C} pip · 1 source · 4%");
+    expect(c.table.colorless(1, 1, 4)).toBe("1 pip · 1 source · 4%");
     expect(c.lands.averageNote("Tymna and Thrasios", 2)).toBe("counts Tymna and Thrasios as cards");
     expect(c.lands.averageNote("Gishath", 1)).toBe("counts Gishath as a card");
   });
@@ -89,7 +89,7 @@ describe("the source split and the tapped figure", () => {
     const { manaBalanceCopy: c } = await import("../copy/mana-balance");
     expect(c.table.split(3, 0)).toBe("3 lands");
     expect(c.table.split(0, 2)).toBe("2 other");
-    expect(c.table.colorless(6, 10, null)).toBe("6 {C} pips · 10 sources");
+    expect(c.table.colorless(6, 10, null)).toBe("6 pips · 10 sources");
   });
 
   it("counts the lands that can themselves enter tapped, never a fetcher", async () => {

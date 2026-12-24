@@ -526,6 +526,7 @@ export function TuningHub({
   // drawn at all (its switch is off) never opens.
   const opened = openTool ? tools.find((t) => t.tool === openTool) ?? null : null;
   const openedView = opened ? views.find((v) => v.tool === opened.tool)! : null;
+  const toolbarOn = opened?.tool === "consider" && Boolean(opened.toolbar);
   const reviewed = review && opened?.tool === review.run.tool ? review : null;
   const reviewing = reviewed && !reviewed.left ? reviewed : null;
 
@@ -564,8 +565,9 @@ export function TuningHub({
       {opened && openedView ? (
         <>
           {/* DESKTOP: an underline tab row, deliberately unlike the deck tabs' filled pills. */}
-          <div className="anim-gentle-in hidden items-end gap-[16px] md:flex" style={{ borderBottom: "1px solid var(--border)" }}>
-          <div role="tablist" aria-label={copy.title} className="flex gap-[22px]">
+          {/* With Consider's toolbar on a tablet the tabs take the whole row, rule and all, and the toolbar the line under them. */}
+          <div className={`anim-gentle-in hidden items-end gap-x-[16px] md:flex ${toolbarOn ? "flex-wrap lg:flex-nowrap lg:[border-bottom:1px_solid_var(--border)]" : "[border-bottom:1px_solid_var(--border)]"}`}>
+          <div role="tablist" aria-label={copy.title} className={`flex gap-[22px] ${toolbarOn ? "max-lg:w-full max-lg:[border-bottom:1px_solid_var(--border)]" : ""}`}>
             {[null, ...tools.map((t) => t.tool)].map((id, i) => {
               const active = id === opened.tool;
               const view = id ? views.find((v) => v.tool === id) : null;
@@ -604,7 +606,7 @@ export function TuningHub({
           </div>
           {/* Consider's sort and counts ride the row's right end (READINESS G5): a peer of the tablist, never inside it. */}
           {opened.tool === "consider" && opened.toolbar ? (
-            <div data-hub-toolbar="" className="ml-auto flex items-center gap-[12px] pb-[8px]">{opened.toolbar}</div>
+            <div data-hub-toolbar="" className="ml-auto flex items-center gap-[12px] whitespace-nowrap pb-[8px] max-lg:w-full max-lg:justify-between max-lg:pb-0 max-lg:pt-[10px]">{opened.toolbar}</div>
           ) : null}
           </div>
           {/* PHONE: the tool alone under a picker row; its sheet is the switcher, and its All tools row the way back to the landing. */}

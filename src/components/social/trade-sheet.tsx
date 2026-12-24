@@ -36,6 +36,7 @@ import { TradePicture } from "./trade-rows";
 import { useTradeConfirm } from "./trade-confirm";
 import { cardSheetCopy } from "../../lib/copy/card-carousel";
 import { tradeCopy as t } from "../../lib/copy/trades";
+import { SheetLine } from "./sheet-line";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { tradeDay } from "../../lib/social/when";
 import { TRADE_DAYS, TRADE_SIDE_MAX, roundDiff } from "../../lib/social/trade-rules";
@@ -169,6 +170,9 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
   /** The receipt (D4): the new trade's id and both sides' first cards, kept from the press since the compose is gone. */
   const [sent, setSent] = useState<{ id: string; theirs: string | null; yours: string | null } | null>(null);
   const [busy, setBusy] = useState<BoxBusy>(null);
+  // The press that didn't land, said under the box (W1); the next press clears it. `id` makes a second failure heard again.
+  const [refused, setRefused] = useState<{ which: Exclude<BoxBusy, null>; id: number } | null>(null);
+  const refuse = (which: Exclude<BoxBusy, null>) => setRefused((r) => ({ which, id: (r?.id ?? 0) + 1 }));
 
   // `useSpareToast` hands a fresh object each render; read through an effect event so a re-render never re-runs the read.
   const failed = useEffectEvent(() => { if (onUnread) onUnread(); else toast.fail(); });
@@ -222,11 +226,12 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
       captureClientError("trades.open", e);
     }
   }
-  /** One press at a time: run it, and on ok reload the trade and refresh the page; a refusal toasts and reloads, since a
+  /** One press at a time: run it, and on ok reload the trade and refresh the page; a refusal says so under the box and reloads, since a
    *  refusal means the trade moved under the reader (answered, withdrawn, a card gone). */
   async function press(which: Exclude<BoxBusy, null>, act: () => Promise<{ ok: boolean; reason?: string }>, done?: (out: { ok: true } & Record<string, unknown>) => boolean | void) {
     if (busy) return;
     setBusy(which);
+    setRefused(null);
     try {
       const out = await act();
       if (out.ok) {
@@ -234,12 +239,12 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
         if (tradeId) await reload(tradeId);
         router.refresh();
       } else {
-        toast.fail();
+        refuse(which);
         if (tradeId) await reload(tradeId);
       }
     } catch (e) {
       captureClientError(`trades.${which}`, e);
-      toast.fail();
+      refuse(which);
     } finally {
       setBusy(null);
     }
@@ -353,6 +358,7 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
                 return true;
               })}
               onNewTrade={held || !ready ? undefined : () => setCompose({ mode: "draft", theirs: [], yours: [], side: "them", query: NO_QUERY, wanted: NO_WANTED })} />
+            <SheetLine line={refused ? { id: refused.id, text: t.failed[refused.which] } : null} />
             {compose && !ready ? <TradePickerLoading /> : compose ? (
               <Picker friend={friend} compose={compose} setCompose={setCompose} theirSpares={theirSpares} decks={decks} yourSpares={yourSpares} sharing={sharing} onShared={onShared} prices={boxPrices}
                 offered={offered} promised={promised} asked={asked} exclude={draft ? null : view?.id ?? null} onOpen={onOpen} onLeave={onLeave} />

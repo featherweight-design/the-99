@@ -63,6 +63,9 @@ export const cardSheetCopy = {
 export const cardDetailCopy = {
   triggerAria: (name: string) => `View details for ${name}`,
   loading: "Loading card details…",
+  /** An open that brought no card back, on the page's toast with Try again (W4). */
+  openFailed: "We couldn’t open that card.",
+  retry: "Try again",
 };
 
 /** The card details modal's own labels: the close control, the meta grid's field names, the footer's visible Prev / Next. */

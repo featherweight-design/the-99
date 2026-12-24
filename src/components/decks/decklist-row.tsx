@@ -551,6 +551,7 @@ export function DecklistRow({
       () => removeOptimisticCard(card),
     );
   }
+  const [keepRefused, setKeepRefused] = useState<string | null>(null);
   const sendRefused = maybe?.outRefusal(card.oracleId) ?? null;
 
   // The decklist's spent slot is the sole trigger for the receipt, and the
@@ -916,7 +917,7 @@ export function DecklistRow({
           // From md the row is wrapped by `order`, and an unordered item would jump ahead of the name: the tag takes the
           // name's own order, after it in the DOM, so it sits between the name and the ✕ as it always did.
           <span className="contents">
-            <wiring.AutoTag deckId={deckId} oracleId={card.oracleId} name={card.name} />
+            <wiring.AutoTag deckId={deckId} oracleId={card.oracleId} name={card.name} onRefused={setKeepRefused} />
           </span>
         )}
 
@@ -1011,6 +1012,8 @@ export function DecklistRow({
       {sendRefused && <MutationError message={sendRefused} />}
       {/* A refused tag box or Add after its step closed: the reason under the card (W3). */}
       {tagRefused && <MutationError message={tagRefused} />}
+      {/* A refused keep: the tag is back, the reason under its row (W3). The tag itself left at the press, so the row holds it. */}
+      {keepRefused && card.auto && <MutationError message={keepRefused} />}
       {/* A refused lock reverts and says why here, under its row (STATES, pending / refused). */}
       {lockError && <MutationError message={lockError} />}
       {/* I got it refused after its confirm closed: the row is back at rest, the line under it (W3, got-it pending G4). */}

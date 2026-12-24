@@ -186,7 +186,7 @@ export const cardAssignmentsCopy = {
     fileStamp: (date: string, filename: string) => `uploaded ${date} · ${filename}`,
     /** A Sync's stamp. Named apart from the contested row's `stamp` below, which is a deck version's. */
     syncFileStamp: (date: string, filename: string) => `synced ${date} · ${filename}`,
-    fileDelta: (cardCount: number) => `${cardCount} cards differ from the old list`,
+    fileDelta: (copyCount: number) => `${copyCount} ${copyCount === 1 ? "copy differs" : "copies differ"} from the old list`,
 
     sectionCleared: (cardCount: number) => `No longer to buy · ${cardCount}`,
     sectionClearedNote: "These arrived, so the decks that counted them as cards to buy stop counting them.",
