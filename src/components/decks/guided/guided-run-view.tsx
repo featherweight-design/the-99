@@ -190,26 +190,28 @@ function StagedWait({ run, deckName, lost }: { run: GuidedState; deckName: strin
         {lost && <p role="status" className="m-0 font-mono text-[11px] leading-[1.5] text-[color:var(--fg-muted)]">{s.lost}</p>}
       </div>
       {/* The live region is the steps: a step reached or finished is read out once, by its own row's text. The clock stays out of it. */}
-      <ol role="status" className="m-0 flex list-none flex-col gap-[2px] p-0">
-        {GUIDED_STAGES.map((k, i) => {
-          const st = stateOf(i);
-          const found = st === "done" ? foundOf(k, facts) : null;
-          return (
-            <li key={k} aria-current={st === "now" ? "step" : undefined} className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-[12px] gap-y-[2px] py-[7px]">
-              <span aria-hidden className={"mt-[1px] flex h-[18px] w-[18px] items-center justify-center rounded-full font-mono text-[10px] "
-                + (st === "done" ? "bg-[color:var(--accent)] text-[color:var(--bg)]" : st === "now" ? "text-[color:var(--accent-text)]" : "border border-solid")}
-                style={st === "next" ? { borderColor: STEP_INK.next } : undefined}>
-                {st === "done" ? "✓" : st === "now" ? <PendingMark /> : null}
-              </span>
-              <span className={"text-[13.5px] leading-[1.4] " + (st === "next" ? "text-[color:var(--fg-faint)]" : st === "now" ? "font-semibold text-[color:var(--fg)]" : "text-[color:var(--fg-body)]")}>
-                {nowName(k)}<span className="sr-only">{copy.stateSr[st]}</span>
-              </span>
-              {found && <span className="col-start-2 font-mono text-[11px] leading-[1.5] text-[color:var(--fg-muted)]">{found}</span>}
-              {st === "now" && <span className="col-start-2 text-[12px] leading-[1.5] text-[color:var(--fg-muted)]">{s.steps[k].why}</span>}
-            </li>
-          );
-        })}
-      </ol>
+      <div role="status">
+        <ol className="m-0 flex list-none flex-col gap-[2px] p-0">
+          {GUIDED_STAGES.map((k, i) => {
+            const st = stateOf(i);
+            const found = st === "done" ? foundOf(k, facts) : null;
+            return (
+              <li key={k} aria-current={st === "now" ? "step" : undefined} className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-[12px] gap-y-[2px] py-[7px]">
+                <span aria-hidden className={"mt-[1px] flex h-[18px] w-[18px] items-center justify-center rounded-full font-mono text-[10px] "
+                  + (st === "done" ? "bg-[color:var(--accent)] text-[color:var(--bg)]" : st === "now" ? "text-[color:var(--accent-text)]" : "border border-solid")}
+                  style={st === "next" ? { borderColor: STEP_INK.next } : undefined}>
+                  {st === "done" ? "✓" : st === "now" ? <PendingMark /> : null}
+                </span>
+                <span className={"text-[13.5px] leading-[1.4] " + (st === "next" ? "text-[color:var(--fg-faint)]" : st === "now" ? "font-semibold text-[color:var(--fg)]" : "text-[color:var(--fg-body)]")}>
+                  {nowName(k)}<span className="sr-only">{copy.stateSr[st]}</span>
+                </span>
+                {found && <span className="col-start-2 font-mono text-[11px] leading-[1.5] text-[color:var(--fg-muted)]">{found}</span>}
+                {st === "now" && <span className="col-start-2 text-[12px] leading-[1.5] text-[color:var(--fg-muted)]">{s.steps[k].why}</span>}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
     </div>
   );
 }

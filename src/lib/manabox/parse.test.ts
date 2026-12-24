@@ -241,3 +241,41 @@ describe("missingRequiredColumn", () => {
     }
   });
 });
+
+describe("files saved again from a spreadsheet", () => {
+  it.each([[";"], ["\t"]])("reads cells split on %j", (sep) => {
+    const csv = [["Name", "Quantity", "Set code"], ["Sol Ring", "2", "CMR"], ["Atraxa, Praetors' Voice", "1", "C16"]].map((r) => r.join(sep)).join("\r\n");
+    const { rows, errors } = parseCollectionCsv(csv);
+    expect(errors).toEqual([]);
+    expect(rows.map((r) => [r.name, r.quantity, r.setCode])).toEqual([["Sol Ring", 2, "cmr"], ["Atraxa, Praetors' Voice", 1, "c16"]]);
+    expect(missingRequiredColumn(csv)).toBeNull();
+    expect(looksLikeCsv(csv)).toBe(true);
+  });
+
+  it("keeps the comma where a header cell holds a semicolon", () => {
+    const { rows } = parseCollectionCsv('Name,Quantity,"Notes; mine"\nSol Ring,1,"a; b"\n');
+    expect(rows.map((r) => r.name)).toEqual(["Sol Ring"]);
+  });
+
+  it("still names the missing column of a semicolon file", () => {
+    expect(missingRequiredColumn("Name;Foo\nSol Ring;1\n")).toBe("Quantity");
+  });
+});
+
+describe("a quoted cell with a line break in it", () => {
+  it("is one row, never a card of its own, and the rows after it keep their line numbers", () => {
+    const { rows, errors } = parseCollectionCsv('Name,Quantity,Notes\nSol Ring,1,"from Dana\nBrainstorm,2,see binder"\nOpt,4,\n');
+    expect(errors).toEqual([]);
+    expect(rows.map((r) => [r.name, r.quantity, r.line])).toEqual([["Sol Ring", 1, 2], ["Opt", 4, 4]]);
+  });
+
+  it("a stray quote that never closes costs its own line and nothing after it", () => {
+    const { rows } = parseCollectionCsv('Name,Quantity,Notes\nSol Ring,1,"unclosed\nOpt,4,\nBrainstorm,2,\n');
+    expect(rows.map((r) => r.name)).toEqual(["Sol Ring", "Opt", "Brainstorm"]);
+  });
+
+  it("an inch mark inside a plain cell opens nothing", () => {
+    const { rows } = parseCollectionCsv('Name,Quantity,Notes\nSol Ring,1,the 3" one\nOpt,4,a 5" one\n');
+    expect(rows.map((r) => r.name)).toEqual(["Sol Ring", "Opt"]);
+  });
+});

@@ -535,6 +535,20 @@ export function DeckCardOverflow({
     setMode("menu");
   }
 
+  // The dropdown's Escape (the sheet has its own): from a step it closes the menu, as the card ⋮ does, and focus goes back
+  // to the ⋯. A dialog over the menu answers its own Escape first and marks it handled.
+  useEffect(() => {
+    if (!open || !isDesktop) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || busy) return;
+      setOpen(false);
+      setMode("menu");
+      buttonRef.current?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, isDesktop, busy, buttonRef]);
+
   /** The sheet's browser Back (C8): inside a step it steps to the rows; a second Back closes. */
   function onBackStep() {
     if (busy || mode === "menu") return false;

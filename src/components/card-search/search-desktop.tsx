@@ -99,6 +99,32 @@ function DesktopFrame() {
     // The frame is not drawn while Home's panel hosts the answers, and a new element needs the listener again.
   }, [anchor]);
 
+  // Tab leaves this frame for the page behind it, which it covers: once focus has gone, the search closes, and focus stays
+  // where the reader put it. Only on Tab: a picked card or a sheet takes focus too, and the search waits behind those.
+  useEffect(() => {
+    if (!isOpen || veiled) return;
+    let tabbed = false;
+    const onKey = (e: KeyboardEvent) => {
+      tabbed = e.key === "Tab";
+    };
+    const onFocus = (e: FocusEvent) => {
+      const frame = frameRef.current;
+      const to = e.target;
+      if (!tabbed || !frame || !(to instanceof HTMLElement) || frame.contains(to)) return;
+      if (dialogIsUp(document, frame)) return;
+      // Cleared first: closing hands focus to the opener, and that and the line after it both arrive here again.
+      tabbed = false;
+      closeSearch();
+      to.focus();
+    };
+    document.addEventListener("keydown", onKey, true);
+    document.addEventListener("focusin", onFocus);
+    return () => {
+      document.removeEventListener("keydown", onKey, true);
+      document.removeEventListener("focusin", onFocus);
+    };
+  }, [isOpen, veiled, closeSearch]);
+
   // ⌘K on a Mac, Ctrl+K elsewhere, from anywhere including a page field (README call 7). A second press from inside the
   // open field refocuses it. Never while a dialog other than this one is up: it is modal and the page is inert.
   const mac = shortcut.keys === "Meta+K";

@@ -30,6 +30,17 @@ const trigger = (deckName = "Atraxa") =>
   screen.getByRole("button", { name: `Actions for ${deckName}` });
 
 describe("DeckCardOverflow", () => {
+  it("the dropdown closes on Escape, from the rows or a step, and focus goes back to the ⋯", () => {
+    render(<DeckCardOverflow deckId="d1" deckName="Atraxa" built={99} placement="header" />);
+    for (const step of [null, "Delete"]) {
+      fireEvent.click(trigger());
+      if (step) fireEvent.click(screen.getByRole("button", { name: step }));
+      fireEvent.keyDown(document.body, { key: "Escape" });
+      expect(trigger().getAttribute("aria-expanded")).toBe("false");
+      expect(document.activeElement).toBe(trigger());
+    }
+  });
+
   it("closes the whole menu on the press, and hands the move to the view", () => {
     // Hugh's call, 2026-09-13 (errata E21): the act is finished, so the panel
     // that performed it goes. Design had it return to the menu with the Move

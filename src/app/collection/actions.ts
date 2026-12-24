@@ -12,6 +12,7 @@ import { formatLastUpdated } from "../../lib/collection/browse";
 import { resolveZone } from "../../lib/zone/server";
 import { revalidateUserLists } from "../../lib/cache/user-lists";
 import { parseCollectionCsv, type CollectionRow, type ParseError } from "../../lib/manabox/parse";
+import { readCsvText } from "../../lib/manabox/decode";
 import { parsePasteList } from "../../lib/manabox/paste";
 import { matchRows } from "../../lib/collection/match";
 import { loadMatchInputs } from "../../lib/collection/import";
@@ -151,7 +152,7 @@ export async function previewUpload(formData: FormData): Promise<UploadPreview> 
   const file = formData.get("file");
   if (!(file instanceof File)) throw new Error(importReviewCopy.errors.noFile);
   if (file.size > COLLECTION_FILE_MAX_BYTES) throw new Error(importReviewCopy.errors.fileTooLarge(COLLECTION_FILE_MAX_LABEL));
-  const { rows, errors } = parseCollectionCsv(await file.text());
+  const { rows, errors } = parseCollectionCsv(await readCsvText(file));
   return buildPreview({ userId, filename: file.name, rows, errors, source: "file" });
 }
 
