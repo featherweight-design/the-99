@@ -50,6 +50,7 @@
 import { useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { inertExemptProps, useInertPage } from "@/lib/a11y/inert-page";
+import { CardMissSlot } from "./card-miss-slot";
 import { FLOOR_DESKTOP, FLOOR_PHONE, HELD_NARROW, HELD_PHONE } from "./held-height";
 import { DRAG_DISMISS_PX, useSheetDrag } from "./sheet-drag";
 import { useSheetHost } from "./sheet-host";
@@ -255,6 +256,7 @@ export function Sheet({
             either end lets the gesture chain into the page behind the sheet — the shared
             body wrapper for every `Sheet` consumer, so one fix here covers them all. */}
         <div ref={bodyRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">{children}</div>
+        <CardMissSlot />
         {footer}
       </div>
       {/* A second modal stacked over this sheet: a sibling of the panel, so it is exempt like the panel (`inert-page.ts`). */}

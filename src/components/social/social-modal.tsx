@@ -23,6 +23,7 @@ import { PersonText, type PersonParts } from "../../lib/person-name";
 import { useSheetDrag } from "../ui/sheet-drag";
 import { useScreenScroll } from "../ui/scroll-reset";
 import { SheetGrabber } from "../ui/sheet-grabber";
+import { CardMissSlot } from "../ui/card-miss-slot";
 import { useTallest, type TallestFloor } from "../ui/tallest";
 import { useSheetHost } from "../ui/sheet-host";
 import { useVisualViewportFrame, VV_FRAME } from "../ui/visual-viewport";
@@ -149,6 +150,7 @@ export function SocialModal({
           <p className={`mx-[18px] mt-0 text-[13px] text-[color:var(--fg-muted)] ${setup ? "mb-[12px] leading-[1.55] md:mx-[24px] md:mb-[16px]" : "mb-[14px] leading-[1.5] md:mx-[20px]"}`}><PersonText text={sub} /></p>
         ) : null}
         <div ref={body} data-social-modal-body="" className={`flex min-h-0 flex-1 flex-col overflow-y-auto px-[18px] ${setup ? "pb-[18px] md:px-[24px] md:pb-[22px]" : "pb-[24px] md:px-[20px] md:pb-[18px]"}`}>{children}</div>
+        <CardMissSlot />
         {footer ? (
           <div data-social-modal-footer="" className="flex flex-none items-center justify-between gap-[12px] border-t border-t-[color:var(--border)] px-[24px] pb-[18px] pt-[14px]">
             {footer}
