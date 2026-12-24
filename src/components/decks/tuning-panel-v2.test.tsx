@@ -826,3 +826,53 @@ describe("TuningPanel with Suggested changes v2 on: the wait and the results (UI
     expect(document.querySelector("[data-sc-past-meta]")).toBeNull();
   });
 });
+
+// Hugh, 2026-12-23: "there's a brief delay where nothing shows and then the UI appears".
+describe("while the first read is out", () => {
+  const waiting = () => document.querySelector<HTMLElement>("[data-tool-waiting]");
+  function held() {
+    let answer!: (s: TuningState | null) => void;
+    let fail!: (e: Error) => void;
+    const d = { ...deps(), read: vi.fn(() => new Promise<TuningState | null>((res, rej) => { answer = res; fail = rej; })) };
+    return { d, answer: (s: TuningState | null) => act(async () => { answer(s); }), fail: () => act(async () => { fail(new Error("down")); }) };
+  }
+
+  it("draws the form's own words over shapes, with nothing to press, then the form", async () => {
+    const { d, answer } = held();
+    await draw(d, v2At());
+    expect(waiting()!.getAttribute("aria-busy")).toBe("true");
+    expect(waiting()!.textContent).toContain(deckTuningCopy.panel.heading);
+    const steps = () => [...document.querySelectorAll("[data-sc-step]")].map((el) => el.getAttribute("data-sc-step"));
+    expect(steps()).toEqual(["1", "2", "3"]);
+    for (const title of [sc.intake.count.title, sc.intake.request.title, sc.intake.restrictions.title]) expect(waiting()!.textContent).toContain(title);
+    expect(waiting()!.querySelectorAll("button, input, textarea, select, a")).toHaveLength(0);
+    expect(waiting()!.querySelector(".anim-skeleton")).not.toBeNull();
+    await answer(fresh);
+    expect(waiting()).toBeNull();
+    expect(steps()).toEqual(["1", "2", "3"]);
+    expect(send()).toBeTruthy();
+  });
+
+  it("draws rows, not the form, for a run History reopened", async () => {
+    const { d } = held();
+    await draw(d, v2At(), [2], (node) => (
+      <ReviewRunProvider value={{ tool: "suggested", runId: "r1", past: { at: at.toISOString(), tier: "credit", back: vi.fn() } }}>{node}</ReviewRunProvider>
+    ));
+    expect(waiting()).not.toBeNull();
+    expect(document.querySelector("[data-sc-step]")).toBeNull();
+  });
+
+  it("takes the shapes away when the read fails or finds no deck", async () => {
+    const failed = held();
+    const { unmount } = await draw(failed.d, v2At());
+    expect(waiting()).not.toBeNull();
+    await failed.fail();
+    expect(waiting()).toBeNull();
+    unmount();
+    const none = held();
+    await draw(none.d, v2At());
+    expect(waiting()).not.toBeNull();
+    await none.answer(null);
+    expect(waiting()).toBeNull();
+  });
+});

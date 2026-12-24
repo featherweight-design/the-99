@@ -231,6 +231,15 @@ describe("TuningHub opening a tool", () => {
     expect(panel()).not.toBe(first);
   });
 
+  // Hugh, 2026-12-23: a tool that draws its own shape while it reads shows it at the press, never held transparent.
+  it("shows a tool that draws its own waiting shape at once", async () => {
+    const waiting = { ...suggested(), panel: <section data-tool-waiting="" aria-busy="true"><h2>{copy.tools.suggested.name}</h2></section> };
+    render(<TuningHub deckId="d" drawn tools={[waiting, cuts(6)]} />);
+    fireEvent.click(tile("suggested"));
+    await waitFor(() => expect(document.querySelector("#tuning-tool-panel [data-tool-waiting]")).not.toBeNull());
+    expect(document.getElementById("tuning-tool-panel")!.classList.contains("gentle-hold")).toBe(false);
+  });
+
   // Hugh, 2026-10-12: a tab press from one tool to another snapped in, because the arrival ran on an
   // empty box before the tool's first read landed. The panel now holds until its content is there.
   it("holds a tool that arrives empty, and plays its arrival when its content lands, on every switch", async () => {
