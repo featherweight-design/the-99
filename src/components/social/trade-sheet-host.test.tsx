@@ -56,18 +56,28 @@ describe("FeedAskBack", () => {
     expect(press()).toBeNull();
   });
 
-  it("opens the sheet at the press, once for two presses, and fills it when the read lands", async () => {
+  it("opens the sheet at the press, and fills it when the read lands", async () => {
     let land: (v: unknown) => void = () => {};
     actions.openTradeSheetAction.mockReturnValue(new Promise((r) => { land = r; }));
     render(<TradeSheetHost><FeedAskBack item={ITEM} answered="yes" size="row" /></TradeSheetHost>);
     const button = press()!;
-    act(() => { fireEvent.click(button); fireEvent.click(button); });
+    fireEvent.click(button);
     expect(screen.getAllByTestId("sheet")).toHaveLength(1);
     expect(screen.getByTestId("sheet").dataset.ready).toBe("false");
     expect(actions.openTradeSheetAction).toHaveBeenCalledTimes(1);
     expect(actions.openTradeSheetAction).toHaveBeenCalledWith("pub-peter");
     await act(async () => { land({ friend: {}, held: false, theirSpares: [], yours: [], offered: [], prices: {} }); });
     expect(screen.getByTestId("sheet").dataset.ready).toBe("true");
+  });
+
+  it("of two presses in one frame, the first opens", () => {
+    actions.openTradeSheetAction.mockReturnValue(new Promise(() => {}));
+    const other: FeedView = { ...ITEM, key: "item:2", friend: { publicId: "pub-ana", displayName: named("Ana") } };
+    render(<TradeSheetHost><FeedAskBack item={ITEM} answered="yes" size="row" /><FeedAskBack item={other} answered="yes" size="row" /></TradeSheetHost>);
+    const second = screen.getByRole("button", { name: plain(tradeCopy.askBackAria(named("Ana"))) });
+    act(() => { press()!.click(); second.click(); });
+    expect(screen.getAllByTestId("sheet")).toHaveLength(1);
+    expect(actions.openTradeSheetAction.mock.calls).toEqual([["pub-peter"]]);
   });
 
   it("reads the friend's sheet again when it moves on after a send, so the cap is current", async () => {

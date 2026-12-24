@@ -13,6 +13,7 @@ import { offerSpareAction } from "../../app/friends/spare-actions";
 import { haveItCopy as h, spareCopy } from "../../lib/copy/social";
 import { PersonText, personAttrs, type ThirdPartyName } from "../../lib/person-name";
 import { SPARE_REQUEST_DAYS } from "../../lib/social/spare-request-rules";
+import { dropAsks } from "../../lib/social/trade-session";
 import type { HaveItCard } from "../../lib/social/spare-offers";
 import { PendingReporter } from "../shell/pending-reporter";
 import { CardDetailTrigger } from "../cards/card-detail-provider";
@@ -210,6 +211,7 @@ export function HaveSheet({ line, have, friend, friendPublicId, onClose, onChang
       captureClientError("spares.offer", e);
       setOfferRefused(true);
     } finally {
+      dropAsks();
       setOffering(false);
     }
   }

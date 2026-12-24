@@ -190,6 +190,49 @@ describe("the answer sheet's edges", () => {
     expect(m.open).toHaveBeenCalledTimes(2);
   });
 
+  /** Opens A and closes it, so its answer is kept, then presses it again with `next` as the re-read. */
+  const reopen = async (next: Promise<unknown>) => {
+    noteReader("me");
+    const view = render(<WhatsNew feed={feed([answer(A), answer(B)])} now={NOW} />);
+    await act(async () => { fireEvent.click(press()); });
+    await act(async () => { fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: s.sheet.close })); });
+    m.open.mockReturnValue(next);
+    await act(async () => { fireEvent.click(press()); });
+    return view;
+  };
+
+  it("a re-read that fails keeps the answer already drawn; one that is refused goes to /friends", async () => {
+    await reopen(Promise.reject(new Error("offline")));
+    expect(screen.getByTestId("answer-sheet-row")).toBeInTheDocument();
+    expect(m.push).not.toHaveBeenCalled();
+    cleanup();
+    m.open.mockResolvedValue({ ok: true, request: request(), counted: true });
+    await reopen(Promise.resolve({ ok: false }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(m.push).toHaveBeenCalledWith("/friends");
+  });
+
+  it("a Clear pressed before the re-read lands still closes the sheet", async () => {
+    let reply!: (v: unknown) => void;
+    await reopen(new Promise((r) => { reply = r; }));
+    let cleared!: (v: unknown) => void;
+    m.close.mockReturnValue(new Promise((r) => { cleared = r; }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByText(s.sheet.clear));
+    await act(async () => { reply({ ok: true, request: request(), counted: false }); });
+    await act(async () => { cleared({ ok: true, closed: "cleared" }); });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("a refusal that lands after Home has gone sends no one anywhere", async () => {
+    let reply!: (v: unknown) => void;
+    m.open.mockReturnValue(new Promise((r) => { reply = r; }));
+    const view = render(<WhatsNew feed={feed([answer(A)])} now={NOW} />);
+    await act(async () => { fireEvent.click(press()); });
+    view.unmount();
+    await act(async () => { reply({ ok: false }); });
+    expect(m.push).not.toHaveBeenCalled();
+  });
+
   it("an open that returns after its sheet was closed opens nothing and goes nowhere, but the answer still reads seen", async () => {
     let reply!: (v: unknown) => void;
     m.open.mockReturnValue(new Promise((r) => { reply = r; }));

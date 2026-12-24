@@ -10,9 +10,10 @@
 
 import { captureClientError } from "../../lib/sentry/capture-client";
 import type { OpenTable } from "../../lib/social/rule-zero";
-import { PodRuleZeroRow } from "../rule-zero/pod-row";
+import { podSetupKey, PodRuleZeroRow } from "../rule-zero/pod-row";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { dropReads } from "../../lib/session/session-reads";
 import type { Friend, Pod, PodMember } from "../../lib/social/access";
 import { socialCopy } from "../../lib/copy/social";
 import { capName, POD_NAME_MAX } from "../../lib/social/client-rules";
@@ -139,6 +140,8 @@ export function PodsPane({
       captureClientError("pods.remove-member", e);
       back();
       fail();
+    } finally {
+      dropReads(podSetupKey(pod.id));
     }
   }
 
@@ -195,6 +198,8 @@ export function PodsPane({
       captureClientError("pods.rename", e);
       back();
       fail();
+    } finally {
+      dropReads(podSetupKey(podId));
     }
   }
 
@@ -217,6 +222,8 @@ export function PodsPane({
       captureClientError("pods.leave-card", e);
       fail();
       return false;
+    } finally {
+      dropReads(podSetupKey(podId));
     }
   }
 
@@ -230,6 +237,7 @@ export function PodsPane({
       captureClientError("pods.add", e);
       fail();
     } finally {
+      dropReads(podSetupKey(podId));
       setBusy(false);
     }
   }

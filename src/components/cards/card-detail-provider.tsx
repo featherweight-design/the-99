@@ -949,8 +949,11 @@ export function CardDetailProvider({
       (combo) => {
         if (feedComboRead.current !== mine) return;
         // A combo that cannot be shown (a piece gone, a limit) is today's behavior: the card's details, its combo block open.
-        if (!combo) reopenAsCard.current?.(oracleId, { opener, combo: true, comboVariantId: variantId });
-        else setFeedCombo({ variantId, combo, lead });
+        // One kept from earlier may be on screen: it leaves first, or the card would stack over a combo that is gone.
+        if (!combo) {
+          setFeedCombo(null);
+          reopenAsCard.current?.(oracleId, { opener, combo: true, comboVariantId: variantId });
+        } else setFeedCombo({ variantId, combo, lead });
       },
       () => {
         if (feedComboRead.current !== mine) return;
@@ -958,6 +961,7 @@ export function CardDetailProvider({
         if (keptRead(key)) return;
         // A failed read says nothing to a sighted reader, so it is today's behavior too: the card's details (which
         // announce their own failure if the read fails again).
+        setFeedCombo(null);
         reopenAsCard.current?.(oracleId, { opener, combo: true, comboVariantId: variantId });
       },
     );
@@ -986,7 +990,7 @@ export function CardDetailProvider({
       // Every open restates what the feed's sheet was: a new open abandons a read of it still running.
       feedComboRead.current++;
       setFeedCombo((now) => (now?.combo ? now : null));
-        if (opts?.combo && opts.comboVariantId && opts.comboOnly) {
+      if (opts?.combo && opts.comboVariantId && opts.comboOnly) {
         const focused = document.activeElement;
         const opener = opts && "opener" in opts ? opts.opener : focused instanceof HTMLElement && focused !== document.body ? focused : null;
         feedComboClosed.current = opts.onComboClosed ?? null;

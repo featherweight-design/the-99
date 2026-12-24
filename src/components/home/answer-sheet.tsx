@@ -18,6 +18,7 @@ import { createContext, useContext, useLayoutEffect, useRef, useState, type Reac
 import { closeSpareAction, openAnswerAction, openOfferAnswerAction } from "../../app/friends/spare-actions";
 import { leaveDialogsForNavigation } from "../../lib/a11y/dialog";
 import { dropReads, keptRead, readAgain } from "../../lib/session/session-reads";
+import { dropAsks } from "../../lib/social/trade-session";
 import { announceAnswerSeen } from "../shell/answer-seen";
 import { spareCopy } from "../../lib/copy/social";
 import type { FeedView } from "../../lib/feed/home";
@@ -45,7 +46,7 @@ const AnswerSheetContext = createContext<Ctx | null>(null);
 export const useAnswerSheet = (): Ctx | null => useContext(AnswerSheetContext);
 
 /** `request` or `entry` once read, by what the item answers; neither while it is on its way. */
-type Open = { item: FeedView; from: HTMLElement; request?: YourRequest; entry?: HistoryEntry };
+type Open = { n: number; item: FeedView; from: HTMLElement; request?: YourRequest; entry?: HistoryEntry };
 type Answered = Awaited<ReturnType<typeof openAnswerAction>> | Awaited<ReturnType<typeof openOfferAnswerAction>>;
 
 /**
@@ -60,24 +61,33 @@ export function AnswerSheetProvider({ now, onSeen, onCleared, children }: {
 }) {
   const router = useRouter();
   const [open, setOpen] = useState<Open | null>(null);
-  // The sheet up now, read by a Clear whose reply lands after it closed.
-  const current = useRef<Open | null>(null);
+  // The opening on screen now, by its number: a reply that lands after its sheet closed, or after this left the page, finds
+  // another number or none. The number holds while a fresh answer replaces the kept one.
+  const current = useRef<number | null>(null);
+  const openings = useRef(0);
+  const up = open?.n ?? null;
   useLayoutEffect(() => {
-    current.current = open;
-  }, [open]);
+    current.current = up;
+    return () => {
+      current.current = null;
+    };
+  }, [up]);
   async function openItem(item: FeedView, from: HTMLElement) {
     const key = `answer:${item.key}`;
-    const fill = (out: Answered | null | undefined): Open => ({ item, from, ...(out?.ok ? ("entry" in out ? { entry: out.entry } : { request: out.request }) : {}) });
-    const opening = fill(keptRead<Answered>(key));
     // Two presses in one frame: the second is not another open.
-    if (current.current) return;
-    current.current = opening;
-    setOpen(opening);
+    if (current.current !== null) return;
+    const n = ++openings.current;
+    const fill = (out: Answered | null | undefined): Open => ({ n, item, from, ...(out?.ok ? ("entry" in out ? { entry: out.entry } : { request: out.request }) : {}) });
+    const kept = keptRead<Answered>(key);
+    current.current = n;
+    setOpen(fill(kept));
     // An answer to the reader's OFFER (You have it R2) opens the request-history row; an answer to their ask, their Your
     // requests row. Neither is a sheet the other can open: the server resolves the key to the one kind it names.
     const offered = item.offer === true;
+    let failed = false;
     const out = await readAgain<Answered>(key, () => (offered ? openOfferAnswerAction(item.key) : openAnswerAction(item.key))).catch((e) => {
       captureClientError(offered ? "home.offer-answer-open" : "home.answer-open", e);
+      failed = true;
       return null;
     });
     // The server marked an ask's answer seen whatever happens next (an offer's answer has no stamp: its diamond goes for
@@ -87,7 +97,9 @@ export function AnswerSheetProvider({ now, onSeen, onCleared, children }: {
       if ("counted" in out && out.counted) announceAnswerSeen(new Date(out.request.answeredAt ?? 0).toISOString());
     }
     // The reader closed the sheet while the open was out: they moved on, so the late reply opens nothing and goes nowhere.
-    if (current.current !== opening) return;
+    if (current.current !== n) return;
+    // The read failed over an answer from earlier in the session: that answer stays, as it was.
+    if (failed && kept?.ok) return;
     // Refused (cleared since, or the switch off) or failed: where the press went as it shipped (an offer's answer is
     // read on Request history).
     if (!out?.ok) {
@@ -131,8 +143,8 @@ export function AnswerSheetProvider({ now, onSeen, onCleared, children }: {
             const row = open.from.closest("li")?.querySelector<HTMLElement>("[data-feed-dismiss]") ?? open.from;
             // Closed while the Clear was out: the request is gone, so its item goes too, but the reader is elsewhere
             // now (perhaps in another sheet), so focus stays where they put it.
-            const still = current.current === open;
-            dropReads(`answer:${open.item.key}`);
+            const still = current.current === open.n;
+            dropAsks();
             if (still) setOpen(null);
             onCleared(open.item.key, row, still);
           }}

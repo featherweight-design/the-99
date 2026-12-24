@@ -71,16 +71,30 @@ export function SetupSheet({
   const starts = () => Object.fromEntries(setup.members.map((m) => [m.publicId, m.start]));
   const [seated, setSeated] = useState<string[]>(seats);
   const [picks, setPicks] = useState<Record<string, string | null>>(starts);
-  // The seats and decks start from the setup that lands, once: nothing could be picked before it.
-  const [landed, setLanded] = useState(read !== null);
-  if (read && !landed) {
-    setLanded(true);
-    setSeated(seats());
-    setPicks(starts());
-  }
   // A staying seat's new deck, only once the setter picks one (absent keeps the deck they sit with).
   const [repick, setRepick] = useState<Record<string, string>>({});
   const [screen, setScreen] = useState<Screen>({ kind: "who" });
+  // The first setup to land gives the seats and decks: nothing could be picked before it. One that lands over a setup kept
+  // from earlier in the session leaves the reader's choices alone and mends only what no longer holds.
+  const [landed, setLanded] = useState(read);
+  if (read && read !== landed) {
+    setLanded(read);
+    if (!landed) {
+      setSeated(seats());
+      setPicks(starts());
+    } else {
+      const members = new Map(read.members.map((m) => [m.publicId, m]));
+      const before = new Map(landed.members.map((m) => [m.publicId, m.start]));
+      setSeated((s) => s.filter((p) => members.has(p) || kept.has(p)));
+      setPicks((was) => Object.fromEntries(read.members.map((m) => {
+        const pick = was[m.publicId];
+        // No deck by the reader's own choice stands; no deck because there was none to start on does not.
+        const stands = pick ? m.decks.some((d) => d.deckId === pick) : pick === null && before.get(m.publicId) !== null;
+        return [m.publicId, stands ? pick : m.start];
+      })));
+      if (screen.kind === "friend" && !members.has(screen.publicId)) setScreen({ kind: "decks" });
+    }
+  }
   const [failed, setFailed] = useState<"failed" | "occupied" | null>(null);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);

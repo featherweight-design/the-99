@@ -32,6 +32,9 @@ type PodSetupRead = { setup: SetupData; invites: boolean };
 const ROW =
   "relative mb-[4px] mr-[10px] mt-[4px] flex min-h-[52px] w-[calc(100%-10px)] cursor-pointer items-center gap-[12px] rounded-[10px] bg-[color-mix(in_srgb,var(--surface-sunken)_80%,transparent)] py-[6px] pl-[12px] pr-[6px] text-left font-sans text-[color:var(--fg)] no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] md:mr-[12px] md:w-[calc(100%-12px)]";
 
+/** Where a pod's setup is kept for the session: a write to the pod drops it. */
+export const podSetupKey = (podId: string) => `pod-setup:${podId}`;
+
 export function PodRuleZeroRow({ podId, podName, table, now }: { podId: string; podName?: ThirdPartyName | string; table: OpenTable | null; now: Date }) {
   const router = useRouter();
   const hydrated = useHydrated();
@@ -40,7 +43,7 @@ export function PodRuleZeroRow({ podId, podName, table, now }: { podId: string; 
   const [failed, setFailed] = useState(false);
   // Only the newest press lands: a sheet closed while it reads is not opened again by the late answer.
   const asked = useRef(0);
-  const podKey = `pod-setup:${podId}`;
+  const podKey = podSetupKey(podId);
 
   if (table) {
     const closes = closesWhen(table.closesAt, now, hydrated ? undefined : "UTC");

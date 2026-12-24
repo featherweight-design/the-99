@@ -17,6 +17,12 @@ export function dropTrade(tradeId: string): void {
   dropReads("trade-sheet:");
 }
 
+/** An ask or an offer was sent, answered or cleared: Home's kept answers, and every friend's spares it can hold, are read afresh. */
+export function dropAsks(): void {
+  dropReads("answer:");
+  dropReads("trade-sheet:");
+}
+
 const SHEET_OF: Record<RowState, readonly SheetState[]> = {
   offer: ["theirs"], offered: ["yours"], countered: ["theirCounter"], look: ["look", "lookYours"],
   accepted: ["accepted"], themMarked: ["themMarked"], youMarked: ["youMarked"], traded: ["traded"],
