@@ -24,6 +24,8 @@ export type ReadFailure =
   | { kind: "noColumn"; column: "Name" | "Quantity"; app: SourceId | null }
   | { kind: "notUtf8" }
   | { kind: "noCards" }
+  /** The server read the rows and matched none of their names. */
+  | { kind: "noMatch"; rows: number }
   | { kind: "upload" }
   | { kind: "refused"; message: string };
 
@@ -45,8 +47,12 @@ export function ProgressEdge() {
   );
 }
 
-/** The step's title on a failure: the upload's own, or the shipped `unreadable` for a file that arrived and could not be read. */
-export const failTitle = (f: ReadFailure) => (f.kind === "upload" ? importReviewCopy.errors.uploadFailedHead : importReviewCopy.errors.unreadable.replace(/\.$/, ""));
+/** The step's title on a failure: the upload's own, a file that was read and matched nothing, or the shipped `unreadable`. */
+export const failTitle = (f: ReadFailure) => {
+  const e = importReviewCopy.errors;
+  if (f.kind === "upload") return e.uploadFailedHead;
+  return f.kind === "noMatch" ? e.noMatch.head : e.unreadable.replace(/\.$/, "");
+};
 
 /** One breathing bar. */
 export function Bar({ w, h = 12, className = "" }: { w: number | string; h?: number; className?: string }) {
@@ -77,6 +83,9 @@ export function ReadFailedBox({ failure, onChoose, onPaste, onRetry }: { failure
   } else if (failure.kind === "noCards") {
     title = e.noCards.title;
     body = e.noCards.body;
+  } else if (failure.kind === "noMatch") {
+    title = e.noMatch.title;
+    body = e.noMatch.body(failure.rows);
   } else if (failure.kind === "refused") {
     // The server read the file and said why it cannot be used: its own reason, as the shipped entry showed it.
     body = failure.message;

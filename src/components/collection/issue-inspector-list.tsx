@@ -241,7 +241,7 @@ export function ParseErrorRowView({ row, query }: { row: ParseErrorRow; query: s
     >
       <span
         className="font-mono text-[10.5px] md:text-[11px] flex-none pt-[1px]"
-        style={{ color: "var(--danger)", width: 46 }}
+        style={{ color: "var(--critical-fg)", width: 46 }}
       >
         <HighlightedText
           text={issueInspectorCopy.parseErrorRow.lineBadge(row.line)}

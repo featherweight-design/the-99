@@ -209,7 +209,7 @@ export function FitsPicker({ card, onClose }: { card: BrowseCard; onClose: () =>
             style={{ background: "var(--surface)" }}
           >
             <Crown tone="quiet" />
-            <span className="mt-[18px] font-mono text-[9.5px] tracking-[0.12em] uppercase" style={{ color: "var(--danger)" }}>
+            <span className="mt-[18px] font-mono text-[9.5px] tracking-[0.12em] uppercase" style={{ color: "var(--critical-fg)" }}>
               {swapToolsCopy.sheet.failed.tag}
             </span>
             <h3 className="m-0 mt-[8px] w-full font-display font-bold text-[18px] leading-[1.25] [text-wrap:balance]" style={{ color: "var(--fg)" }}>

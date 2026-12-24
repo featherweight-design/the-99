@@ -529,7 +529,7 @@ function TabList({
         pillTint={
           errorsTotal === 0
             ? { color: "var(--success)", bg: "color-mix(in oklab, var(--success) 14%, transparent)" }
-            : { color: "var(--danger)", bg: "color-mix(in oklab, var(--danger) 16%, transparent)" }
+            : { color: "var(--critical-fg)", bg: "color-mix(in oklab, var(--danger) 16%, transparent)" }
         }
       />
     </div>

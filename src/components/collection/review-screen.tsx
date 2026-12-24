@@ -221,7 +221,7 @@ export function ReviewScreen({
               </div>
               <div className="flex items-center gap-[10px]">
                 <span aria-hidden className="rounded-full flex-none" style={{ width: 9, height: 9, background: "var(--danger)" }} />
-                <span className="font-mono text-[16px]" style={{ color: "var(--danger)" }}>
+                <span className="font-mono text-[16px]" style={{ color: "var(--critical-fg)" }}>
                   {preview.parseErrors.length.toLocaleString()}
                 </span>
                 <span className="text-[13px]" style={{ color: "var(--fg-muted)" }}>{importReviewCopy.stats.unreadable(preview.parseErrors.length)}</span>
@@ -249,7 +249,7 @@ export function ReviewScreen({
             <div className="md:hidden flex flex-col gap-[8px] mt-[14px]">
               <div className="flex gap-[8px]">
                 <MiniStat number={preview.unmatchedRows.length} numberColor="var(--warning)" label={importReviewCopy.stats.notInCatalogShort} />
-                <MiniStat number={preview.parseErrors.length} numberColor="var(--danger)" label={importReviewCopy.stats.unreadable(preview.parseErrors.length)} />
+                <MiniStat number={preview.parseErrors.length} numberColor="var(--critical-fg)" label={importReviewCopy.stats.unreadable(preview.parseErrors.length)} />
                 <MiniStat number={preview.rowCount} numberColor="var(--fg)" label={importReviewCopy.review.rowsRead(preview.rowCount)} />
               </div>
               {/* Matches the mini-stat label's 11px/--fg-faint. Its own line because a fourth cell
@@ -353,7 +353,7 @@ export function ReviewScreen({
                   >
                     <span
                       className="font-mono text-[10px] md:text-[11px] flex-none pt-[1px]"
-                      style={{ color: "var(--danger)" }}
+                      style={{ color: "var(--critical-fg)" }}
                     >
                       L{e.line}
                     </span>

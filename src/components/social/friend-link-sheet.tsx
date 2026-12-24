@@ -309,7 +309,7 @@ function CodeSection({ entry, boxes, onType, onSend, onAgain }: {
           {c.code.send}
         </button>
       </form>
-      {line ? <p id="friend-code-line" role="alert" className="m-0 mt-[8px] text-[12.5px] leading-[1.45] text-[color:var(--danger)] max-md:text-center">{line}</p> : null}
+      {line ? <p id="friend-code-line" role="alert" className="m-0 mt-[8px] text-[12.5px] leading-[1.45] text-[color:var(--critical-fg)] max-md:text-center">{line}</p> : null}
     </section>
   );
 }

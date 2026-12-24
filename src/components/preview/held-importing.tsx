@@ -15,6 +15,7 @@ const READ: Record<Exclude<StateOf<"importFile">, "reading">, ReadFailure> = {
   noCounts: { kind: "noColumn", column: "Quantity", app: null },
   notText: { kind: "notUtf8" },
   noCards: { kind: "noCards" },
+  noMatch: { kind: "noMatch", rows: 214 },
   uploadFailed: { kind: "upload" },
 };
 

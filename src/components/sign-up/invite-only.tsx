@@ -9,7 +9,7 @@ import { PRIMARY_BUTTON } from "../social/friend-landing-buttons";
 /** `/sign-up` with no invitation while the app is invite-only (R1). `launchAction` is null while there is no launch list. */
 export function InviteOnly({ launchAction }: { launchAction: LaunchAction | null }) {
   return (
-    <main className={INVITE_MAIN}>
+    <main className={`${INVITE_MAIN} md:max-lg:gap-[32px]`}>
       <InviteFan word={copy.backWord} />
       <NewcomerColumn
         variant="invite"
@@ -23,7 +23,7 @@ export function InviteOnly({ launchAction }: { launchAction: LaunchAction | null
             </SignInButton>
             {launchAction ? (
               <LaunchListProvider action={launchAction}>
-                <LaunchPanel invitationLine={false} />
+                <LaunchPanel invitationLine={false} column />
               </LaunchListProvider>
             ) : null}
             <LegalLinks className="mt-[18px]" />

@@ -142,7 +142,7 @@ export function FolderCreateDialog({
               id={errorId}
               role="alert"
               className="m-0 font-mono text-[11px]"
-              style={{ color: "var(--danger)" }}
+              style={{ color: "var(--critical-fg)" }}
             >
               {error}
             </p>

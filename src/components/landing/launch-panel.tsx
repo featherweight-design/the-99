@@ -86,9 +86,10 @@ export function LaunchSent({ email }: { email: string }) {
 
 /**
  * The field and `Tell me at launch`, side by side from `md`. `stacked` puts the press back under the field from `lg`, where the
- * public pages' block sits in a 384px column.
+ * public pages' block sits in a 384px column. `column` keeps the phone's order at every width: on `/sign-up` the
+ * panel shares the screen with the card fan, and the field beside the press has no room for an address.
  */
-export function LaunchForm({ stacked = false }: { stacked?: boolean }) {
+export function LaunchForm({ stacked = false, column = false }: { stacked?: boolean; column?: boolean }) {
   const shared = useContext(Launch);
   const id = useId();
   const [email, setEmail] = useState("");
@@ -120,9 +121,9 @@ export function LaunchForm({ stacked = false }: { stacked?: boolean }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className={`flex flex-col gap-[10px] ${stacked ? "md:max-lg:flex-row md:max-lg:items-start" : "md:flex-row md:items-start"}`}>
+    <form onSubmit={submit} noValidate className={`flex flex-col gap-[10px] ${stacked ? "md:max-lg:flex-row md:max-lg:items-start" : column ? "" : "md:flex-row md:items-start"}`}>
       <div className="flex min-w-0 flex-1 flex-col gap-[6px]">
-        <label htmlFor={`${id}-email`} className={`font-mono text-[10.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)] ${stacked ? "md:max-lg:sr-only" : "md:sr-only"}`}>
+        <label htmlFor={`${id}-email`} className={`font-mono text-[10.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)] ${stacked ? "md:max-lg:sr-only" : column ? "" : "md:sr-only"}`}>
           {c.emailLabel}
         </label>
         {/* The frame takes the border and the focus (`AFFIX_FOCUS`); the input inside wears only `AFFIX_INPUT`. */}
@@ -159,7 +160,7 @@ export function LaunchForm({ stacked = false }: { stacked?: boolean }) {
       <button
         type="submit"
         {...waiting(busy)}
-        className={`${PRIMARY} ${BUSY_HOST} box-border inline-flex h-[48px] w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-[8px] border-0 px-[22px] font-sans text-[15px] font-semibold aria-disabled:cursor-default ${stacked ? "md:max-lg:w-auto" : "md:w-auto"}`}
+        className={`${PRIMARY} ${BUSY_HOST} box-border inline-flex h-[48px] w-full cursor-pointer items-center justify-center whitespace-nowrap rounded-[8px] border-0 px-[22px] font-sans text-[15px] font-semibold aria-disabled:cursor-default ${stacked ? "md:max-lg:w-auto" : column ? "" : "md:w-auto"}`}
       >
         <SteadyLabel hold={[c.press, c.sending]}>{busy ? c.sending : c.press}</SteadyLabel>
         <BusyEdge busy={busy} />
@@ -199,9 +200,9 @@ function OpenPanel({ offer }: { offer: OpenOffer }) {
 
 /**
  * `invitationLine` draws the fine print about an invitation, shown by default. `/sign-up` turns it off: that page says the
- * same thing in its own line just above the panel.
+ * same thing in its own line just above the panel. `column` is `LaunchForm`'s, for the same page.
  */
-export function LaunchPanel({ invitationLine = true }: { invitationLine?: boolean } = {}) {
+export function LaunchPanel({ invitationLine = true, column = false }: { invitationLine?: boolean; column?: boolean } = {}) {
   const listed = useListed();
   const open = useContext(Launch)?.open;
   if (open) return <OpenPanel offer={open} />;
@@ -215,14 +216,14 @@ export function LaunchPanel({ invitationLine = true }: { invitationLine?: boolea
   }
 
   return (
-    <section aria-label={c.regionLabel} data-testid="launch-panel" className={`${FRAME} text-left`}>
+    <section aria-label={c.regionLabel} data-testid="launch-panel" className={`${FRAME} box-border w-full text-left ${column ? "md:max-lg:px-[18px]" : ""}`}>
       <h2 className="m-0 flex items-center gap-[10px] font-sans text-[16px] font-semibold text-[color:var(--fg)]">
         <i aria-hidden="true" className="block h-[8px] w-[8px] flex-none rotate-45 bg-[color:var(--accent)]" />
         {c.title}
       </h2>
       <p className="m-0 mt-[6px] text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">{c.body}</p>
       <div className="mt-[14px]">
-        <LaunchForm />
+        <LaunchForm column={column} />
       </div>
       {invitationLine ? (
         <p className="m-0 mt-[10px] font-mono text-[11.5px] leading-[1.55] text-[color:var(--fg-faint)]">{c.fine}</p>

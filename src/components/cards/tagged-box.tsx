@@ -64,7 +64,7 @@ export function TaggedBox({
   className?: string;
 }) {
   const isOver = over ?? count > max;
-  const color = isOver ? "var(--danger)" : warnAt !== undefined && count >= warnAt ? "var(--warning)" : "var(--fg-faint)";
+  const color = isOver ? "var(--critical-fg)" : warnAt !== undefined && count >= warnAt ? "var(--warning)" : "var(--fg-faint)";
   // The border is a class, never inline, so the focus edge can take it (an inline border outranks it).
   // Focused, a dashed edge goes solid whatever its color (Small items 6, b): dashed says "you can write here" at rest;
   // once in, it is a box.

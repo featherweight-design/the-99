@@ -449,7 +449,7 @@ function HelpResult({ color, state, evidence, commander, headRef, onChange, onRe
       {state.kind === "failed" ? (
         <div className="flex flex-col gap-[10px]">
           <div className="flex items-start gap-[10px]">
-            <span className="mt-[1px] text-[color:var(--danger)]"><FailureMark size={18} label={copy.help.failedMark} /></span>
+            <span className="mt-[1px] text-[color:var(--critical-fg)]"><FailureMark size={18} label={copy.help.failedMark} /></span>
             <p className="min-w-0 flex-1 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{copy.help.failed(word)}</p>
           </div>
           <button type="button" onClick={onRetry} className="inline-flex h-[44px] w-full cursor-pointer items-center justify-center rounded-[8px] border border-[color:var(--accent)] px-[14px] text-[13px] font-semibold text-[color:var(--accent-text)] md:h-[32px] md:w-auto md:self-start">

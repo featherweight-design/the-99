@@ -121,7 +121,7 @@ function Card({ card, reserve }: { card: BoxCard; reserve: boolean }) {
           )}
         </TradeCardPress>
         {card.gone ? (
-          <span aria-hidden className="absolute right-[-6px] top-[-6px] grid h-[22px] w-[22px] place-items-center rounded-full bg-[color:color-mix(in_srgb,var(--danger)_16%,var(--bg))] text-[color:var(--danger)] [border:1px_solid_color-mix(in_srgb,var(--danger)_45%,transparent)]">
+          <span aria-hidden className="absolute right-[-6px] top-[-6px] grid h-[22px] w-[22px] place-items-center rounded-full bg-[color:color-mix(in_srgb,var(--danger)_16%,var(--bg))] text-[color:var(--critical-fg)] [border:1px_solid_color-mix(in_srgb,var(--danger)_45%,transparent)]">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><circle cx="12" cy="12" r="8.5" /><path d="M6 18 18 6" /></svg>
           </span>
         ) : null}

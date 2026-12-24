@@ -55,7 +55,7 @@ export function CloseTable({ podName, run }: { podName: ThirdPartyName | null; r
           setOpen(true);
         }}
         // The board's `.zclose`: full width, 44px, 600 14px, `--danger`, no fill or border.
-        className={`${TOUCH_HIT} mt-[2px] flex min-h-[44px] w-full cursor-pointer items-center justify-center border-0 bg-transparent font-sans text-[14px] font-semibold text-[color:var(--danger)]`}
+        className={`${TOUCH_HIT} mt-[2px] flex min-h-[44px] w-full cursor-pointer items-center justify-center border-0 bg-transparent font-sans text-[14px] font-semibold text-[color:var(--critical-fg)]`}
       >
         {copy.action}
       </button>

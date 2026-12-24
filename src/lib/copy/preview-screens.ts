@@ -210,6 +210,7 @@ export const previewScreensCopy = {
     noCounts: "No quantity column",
     notText: "Not a text file",
     noCards: "No cards",
+    noMatch: "No names matched",
     uploadFailed: "Upload failed",
     reading: "Reading",
     noCommander: "No commander",

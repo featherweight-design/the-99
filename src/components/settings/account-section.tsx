@@ -267,7 +267,7 @@ export function AccountSection({ facts }: { facts: AccountFacts }) {
             ref={deleteOpener}
             type="button"
             onClick={() => setDeleting(true)}
-            className="h-[44px] flex-none cursor-pointer rounded-[8px] bg-transparent px-[16px] font-sans text-[14px] font-medium text-[color:var(--danger)] [border:1px_solid_var(--border-strong)] md:h-[36px] md:text-[13.5px]"
+            className="h-[44px] flex-none cursor-pointer rounded-[8px] bg-transparent px-[16px] font-sans text-[14px] font-medium text-[color:var(--critical-fg)] [border:1px_solid_var(--border-strong)] md:h-[36px] md:text-[13.5px]"
           >
             {a.del.open}
           </button>

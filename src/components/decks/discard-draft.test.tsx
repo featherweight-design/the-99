@@ -164,7 +164,7 @@ describe("the discard confirm", () => {
     const keep = screen.getByRole("button", { name: copy.cancel });
     const kill = screen.getByRole("button", { name: copy.confirm(36) });
     expect(keep.className).toContain("bg-[color:var(--fg)]");
-    expect(kill.className).toContain("text-[color:var(--danger)]");
+    expect(kill.className).toContain("text-[color:var(--critical-fg)]");
     // Danger on the border and the ink only: a filled red plate would make the
     // unrecoverable answer the recommended one.
     expect(kill.className).toContain("bg-transparent");

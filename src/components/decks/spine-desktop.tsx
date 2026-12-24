@@ -694,7 +694,7 @@ export function SpineDesktop({
                   data-testid="spine-rename-hint"
                   role="alert"
                   className="font-mono"
-                  style={{ fontSize: 10, letterSpacing: "0.08em", color: "var(--danger)" }}
+                  style={{ fontSize: 10, letterSpacing: "0.08em", color: "var(--critical-fg)" }}
                 >
                   {hint}
                 </p>

@@ -220,7 +220,7 @@ function FailedView({ run, deckName }: { run: GuidedState; deckName: string }) {
   return (
     <div className="flex flex-col gap-[10px]">
       <WordsLine run={run} />
-      <p role="alert" className="m-0 font-mono text-[11.5px] leading-[1.55]" style={{ color: "var(--danger)" }}>{run.kind === "draft" ? copy.failed.v2.line : copy.failed.line}</p>
+      <p role="alert" className="m-0 font-mono text-[11.5px] leading-[1.55]" style={{ color: "var(--critical-fg)" }}>{run.kind === "draft" ? copy.failed.v2.line : copy.failed.line}</p>
       <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{copy.failed.kept(deckName)}</p>
     </div>
   );
@@ -339,7 +339,7 @@ function RunFrame({ deckId, deckName, g, titleId, close = null, onOpenDeck, open
             </div>
             <div className="flex flex-col gap-[4px] md:order-1 md:min-w-0 md:flex-1">
               <p className={FOOT_LINE.replace("md:order-1 ", "")}><CreditsText text={retryLine(run)} /></p>
-              {g.refused && <p role="alert" className="m-0 font-mono text-[10.5px] leading-[1.5]" style={{ color: "var(--danger)" }}>{copy.failed.retryRefused}</p>}
+              {g.refused && <p role="alert" className="m-0 font-mono text-[10.5px] leading-[1.5]" style={{ color: "var(--critical-fg)" }}>{copy.failed.retryRefused}</p>}
             </div>
           </div>
         )}

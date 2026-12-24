@@ -771,7 +771,7 @@ export function DeckCardOverflow({
         type="button"
         onClick={handleDelete}
         disabled={busy}
-        className={`${row} text-[color:var(--danger)]`}
+        className={`${row} text-[color:var(--critical-fg)]`}
         {...sheetRow}
       >
         <span className="truncate">{refreshCopy.decks.menu.delete}</span>

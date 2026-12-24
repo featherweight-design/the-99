@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { UploadPreview } from "../../app/collection/actions";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { importReviewCopy } from "../../lib/copy/import-review";
+import { refreshCopy } from "../../lib/copy/refresh";
 
 // Collection Sync, the choice step (plan PR 2): what ReplaceFlow reads and draws with the switch on and off.
 
@@ -348,6 +349,16 @@ describe("ReplaceFlow · Sync's other ways in", () => {
     await reachWith({ ...preview, matchedCardCount: 0 }, { sync: false });
     expect(await screen.findByText(collectionEditCopy.upload.prepareFailed)).toBeTruthy();
     expect(previewChange.mock.calls.map((c) => c[1])).toEqual(["replace", "add"]);
+  });
+
+  it("a file none of whose names matched says so, with no comparison read and no retry", async () => {
+    await reachWith({ ...preview, matchedCardCount: 0, unmatchedRows: [{ name: "Blitzschlag", setCode: "", line: 2, quantity: 1 }] }, { sync: true });
+    expect(await screen.findByText(importReviewCopy.errors.noMatch.title)).toBeTruthy();
+    expect(previewChange).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: collectionEditCopy.upload.retry })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: refreshCopy.firstRun.pasteList }));
+    expect(screen.queryByText(importReviewCopy.errors.noMatch.title)).toBeNull();
+    expect(screen.getByRole("textbox")).toBeTruthy();
   });
 
   it("a file of tokens alone whose token read fails too has nothing to offer: the prepare error", async () => {

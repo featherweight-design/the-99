@@ -298,7 +298,7 @@ export function ArrangeDecks({
           className="mb-[14px] flex flex-col rounded-[10px] bg-[color:var(--surface-rail)] px-[14px] py-[13px]"
           style={{ border: "1px solid var(--border-strong)", borderLeft: "3px solid var(--danger)" }}
         >
-          <p className="m-0 mb-[4px] font-mono text-[10px] uppercase tracking-[0.16em] text-[color:var(--danger)]">{copy.leaveTitle}</p>
+          <p className="m-0 mb-[4px] font-mono text-[10px] uppercase tracking-[0.16em] text-[color:var(--critical-fg)]">{copy.leaveTitle}</p>
           <p className="m-0 mb-[12px] text-[13px] leading-[1.55] text-[color:var(--fg-body)]">{copy.leaveBody}</p>
           <div className="flex gap-[10px]">
             <button
@@ -318,7 +318,7 @@ export function ArrangeDecks({
                 if (href) router.push(href);
                 else onCancel();
               }}
-              className="flex min-h-[44px] items-center justify-center rounded-[8px] bg-transparent px-[18px] py-[10px] font-sans text-[13.5px] font-semibold text-[color:var(--danger)] cursor-pointer md:min-h-0 [border:1px_solid_color-mix(in_oklab,var(--danger)_34%,transparent)]"
+              className="flex min-h-[44px] items-center justify-center rounded-[8px] bg-transparent px-[18px] py-[10px] font-sans text-[13.5px] font-semibold text-[color:var(--critical-fg)] cursor-pointer md:min-h-0 [border:1px_solid_color-mix(in_oklab,var(--danger)_34%,transparent)]"
             >
               {copy.discard}
             </button>

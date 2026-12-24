@@ -106,7 +106,7 @@ export function NoticesBody({
           >
             <h3
               className="m-0 flex min-h-[20px] items-center gap-[8px] font-mono text-[10px] uppercase tracking-[0.16em]"
-              style={{ color: LEGAL_GROUPS.has(g.group) ? "var(--danger)" : "var(--fg-faint)" }}
+              style={{ color: LEGAL_GROUPS.has(g.group) ? "var(--critical-fg)" : "var(--fg-faint)" }}
             >
               {!LEGAL_GROUPS.has(g.group) && g.group !== "rules" && <FindingMark id={g.group as FindingId} />}
               {groupLabel(g.group)}
@@ -248,7 +248,7 @@ function Foot({ foot, applied }: { foot: Exclude<NoticesFoot, { kind: "none" }>;
       <p
         role={failed ? "status" : undefined}
         className={`m-0 min-w-0 text-[13px] leading-[1.55] text-pretty ${foot.kind === "reanalyze" ? "flex-[1_1_220px]" : "flex-[1_1_260px]"}`}
-        style={{ color: failed ? "var(--danger)" : "var(--fg-muted)" }}
+        style={{ color: failed ? "var(--critical-fg)" : "var(--fg-muted)" }}
       >
         {failed ??
           (foot.kind === "reanalyze"

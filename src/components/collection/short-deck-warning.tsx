@@ -173,12 +173,12 @@ export function ShortDeckWarning({
                       type="button"
                       aria-expanded={isOpen}
                       onClick={() => setOpen(isOpen ? null : row.deckId)}
-                      className="flex-none font-mono text-[12px] text-[color:var(--danger)]"
+                      className="flex-none font-mono text-[12px] text-[color:var(--critical-fg)]"
                     >
                       {figure}
                     </button>
                   ) : (
-                    <span className="flex-none font-mono text-[12px] text-[color:var(--danger)]">{figure}</span>
+                    <span className="flex-none font-mono text-[12px] text-[color:var(--critical-fg)]">{figure}</span>
                   )}
                 </div>
                 {expandable && isOpen ? (

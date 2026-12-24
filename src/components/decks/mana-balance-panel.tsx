@@ -101,7 +101,7 @@ export function ManaBalancePanel({
       <section aria-labelledby="mana-heading" data-mana-state="failed" className={SHELL} style={SHELL_STYLE}>
         <div className="flex flex-col gap-[6px]">
           <h2 id="mana-heading" ref={target} tabIndex={-1} className={`flex items-center gap-[9px] ${HEADING}`} style={{ color: "var(--fg)" }}>
-            <span style={{ color: "var(--danger)" }}><FailureMark size={16} label={copy.failed.tag} /></span>
+            <span style={{ color: "var(--critical-fg)" }}><FailureMark size={16} label={copy.failed.tag} /></span>
             {copy.failed.heading}
           </h2>
           <p className="text-[13px] leading-[1.55] text-[color:var(--fg-body)]">{copy.failed.body}</p>

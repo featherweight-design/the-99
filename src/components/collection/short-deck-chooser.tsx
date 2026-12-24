@@ -140,7 +140,7 @@ export function ShortDeckChooser({
                     {x.since === null ? c.chooser.rowSubUndated(x.quantity) : c.chooser.rowSub(x.quantity, formatShortDeckDate(new Date(x.since)))}
                   </span>
                 </span>
-                <span className={`flex-none font-mono text-[12px] ${marked ? "text-[color:var(--danger)]" : "text-[color:var(--fg-faint)]"}`}>
+                <span className={`flex-none font-mono text-[12px] ${marked ? "text-[color:var(--critical-fg)]" : "text-[color:var(--fg-faint)]"}`}>
                   {marked ? c.chooser.short : c.chooser.keeps}
                 </span>
               </button>

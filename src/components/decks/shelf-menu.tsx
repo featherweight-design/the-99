@@ -183,7 +183,7 @@ export function ShelfMenu({
               <button
                 type="button"
                 onClick={() => setMode("delete")}
-                className={`${ROW} text-[color:var(--danger)]`}
+                className={`${ROW} text-[color:var(--critical-fg)]`}
               >
                 {folderCopy.del.action}
               </button>
@@ -365,7 +365,7 @@ function RenameFolder({
         className="w-full rounded-[6px] px-[10px] py-[7px] font-sans text-[16px] [@media(pointer:fine)]:text-[13px]"
       />
       {error && (
-        <p role="alert" className="m-0 font-mono text-[11px]" style={{ color: "var(--danger)" }}>
+        <p role="alert" className="m-0 font-mono text-[11px]" style={{ color: "var(--critical-fg)" }}>
           {error}
         </p>
       )}

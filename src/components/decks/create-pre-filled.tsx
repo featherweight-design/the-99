@@ -553,7 +553,7 @@ export function CreatePreFilled({
             {error ? (
               <p
                 className="font-mono text-[11px] mb-[16px]"
-                style={{ color: "var(--danger)" }}
+                style={{ color: "var(--critical-fg)" }}
               >
                 {error}
               </p>

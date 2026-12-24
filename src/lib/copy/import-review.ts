@@ -89,6 +89,13 @@ export const importReviewCopy = {
       title: "No cards in this file",
       body: "Every row was empty or unreadable. Export your collection again.",
     },
+    /** Every row was read and no name is in the card catalog: another language's names, or the wrong column headed Name. */
+    noMatch: {
+      head: "We couldn’t match this file",
+      title: "No card names matched",
+      body: (rows: number) =>
+        `We read ${rows === 1 ? "1 row" : `${rows.toLocaleString("en-US")} rows`}, but didn’t find ${rows === 1 ? "its name" : "any of the names"} in our card catalog. Check that the Name column has English card names.`,
+    },
     /** The upload itself failed (network, timeout): the step's title, over a body that says nothing was written. */
     uploadFailedHead: "We couldn’t upload that file",
     uploadFailedBody: "Nothing in your collection changed. Check your connection and try again.",

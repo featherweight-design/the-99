@@ -65,7 +65,7 @@ export function RenameForm({ deckId, currentName, onDone, sheet = false, onCance
           className="mt-[8px] h-[48px] w-full rounded-[10px] px-[14px] text-[16px] font-sans bg-[color:var(--bg)]"
         />
         {error && (
-          <p className="mt-[8px] mb-0 font-mono text-[11px]" style={{ color: "var(--danger)" }}>
+          <p className="mt-[8px] mb-0 font-mono text-[11px]" style={{ color: "var(--critical-fg)" }}>
             {error}
           </p>
         )}
@@ -110,7 +110,7 @@ export function RenameForm({ deckId, currentName, onDone, sheet = false, onCance
         className="w-full rounded-[6px] px-[10px] py-[7px] text-[16px] [@media(pointer:fine)]:text-[13px] font-sans bg-[color:var(--bg)]"
       />
       {error && (
-        <p className="font-mono text-[11px]" style={{ color: "var(--danger)" }}>
+        <p className="font-mono text-[11px]" style={{ color: "var(--critical-fg)" }}>
           {error}
         </p>
       )}

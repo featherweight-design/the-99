@@ -425,7 +425,7 @@ const CONFIRM_BORDER = {
 
 const QUESTION =
   "font-mono uppercase text-[9.5px] md:text-[10px] tracking-[0.14em] md:tracking-[0.16em] " +
-  "text-[color:var(--danger)] mb-[9px]";
+  "text-[color:var(--critical-fg)] mb-[9px]";
 
 const CONSEQUENCE =
   "m-0 mb-[13px] md:mb-[14px] md:max-w-[520px] text-[12.5px] md:text-[13px] " +
@@ -443,7 +443,7 @@ const ANSWER =
 // `color-mix` of `--danger` is the app's shipped way of dimming it — see
 // `confirm-modal`.
 const DANGER_CTA =
-  `${ANSWER} text-[color:var(--danger)] bg-transparent ` +
+  `${ANSWER} text-[color:var(--critical-fg)] bg-transparent ` +
   "[border:1px_solid_color-mix(in_oklab,var(--danger)_34%,transparent)]";
 // The brass fill goes on the way out, taking `PRIMARY`'s bone-on-ink and its
 // hover rather than restating either. A touch taller than its neighbour on the

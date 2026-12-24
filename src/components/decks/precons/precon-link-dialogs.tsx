@@ -128,7 +128,7 @@ function Fact({ k, v }: { k: string; v: string }) {
 
 /** The failed line (R2 S1e): mono 11 `--danger`, above the buttons. */
 function Failed({ text }: { text: string }) {
-  return <p role="alert" className="m-0 font-mono text-[11px]" style={{ color: "var(--danger)" }}>{text}</p>;
+  return <p role="alert" className="m-0 font-mono text-[11px]" style={{ color: "var(--critical-fg)" }}>{text}</p>;
 }
 
 /** Cancel and the bone primary: never `--danger`, because nothing the player made is lost (lock 5). */

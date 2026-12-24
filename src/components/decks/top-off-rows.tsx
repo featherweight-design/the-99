@@ -681,7 +681,7 @@ export function RefusalPlate({
     >
       <span
         className="flex-none font-mono uppercase"
-        style={{ fontSize: "9.5px", letterSpacing: ".1em", color: "var(--danger)" }}
+        style={{ fontSize: "9.5px", letterSpacing: ".1em", color: "var(--critical-fg)" }}
       >
         {topOffCopy.commit.refusedLabel}
       </span>

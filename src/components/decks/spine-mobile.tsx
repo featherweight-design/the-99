@@ -386,7 +386,7 @@ export function SpineMobile({
                 {descriptionTags.picker.open && <CardTagList {...descriptionTags.picker.list} anchor={descriptionFrameRef} />}
               </div>
               {rename.error ? (
-                <p role="alert" className="font-mono" style={{ fontSize: 11, color: "var(--danger)" }}>
+                <p role="alert" className="font-mono" style={{ fontSize: 11, color: "var(--critical-fg)" }}>
                   {rename.error}
                 </p>
               ) : null}

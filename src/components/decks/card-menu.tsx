@@ -112,7 +112,7 @@ export function CardMenu({
         {...(sheet ? { "data-sheet-row": "" } : {})}
         onClick={() => pick(item)}
         className={`${sheet ? SHEET_ROW : `${MENU_ITEM} first:border-t-0`} cursor-pointer bg-transparent ${
-          item.danger ? "text-[color:var(--danger)]" : "text-[color:var(--fg)]"}`}
+          item.danger ? "text-[color:var(--critical-fg)]" : "text-[color:var(--fg)]"}`}
       >
         <span className="min-w-0 flex-1 truncate">{item.label}</span>
         {item.hint ? (

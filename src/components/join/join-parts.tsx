@@ -24,7 +24,7 @@ export const LINKS = "mt-[6px] flex flex-wrap items-center justify-center gap-[4
 // N11, N12: the sign-in link inside the quiet mono line.
 export const QUIET_LINK = "cursor-pointer border-0 bg-transparent p-0 font-mono text-[11px] text-[color:var(--accent-text)] no-underline hover:text-[color:var(--accent-hover)]";
 export const QUIET = "m-0 mt-[22px] text-center font-mono text-[11px] leading-[1.55] text-[color:var(--fg-faint)]";
-export const ERR = "m-0 mt-[10px] text-center text-[12.5px] leading-[1.45] text-[color:var(--danger)]";
+export const ERR = "m-0 mt-[10px] text-center text-[12.5px] leading-[1.45] text-[color:var(--critical-fg)]";
 /**
  * `locked` is /join's read-only field, in the muted ink; `"held"` is the sign-up's Q5 while Clerk answers (`.jfld` without
  * `.on`), in the locked ink. `danger` is S3's edge on a field whose line refused it (the sign-in's P3 and K5).
