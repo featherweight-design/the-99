@@ -6,10 +6,10 @@ import { TrackerPick } from "./tracker-pick";
 describe("TrackerPick", () => {
   it("draws the short form for phones alone, and speaks the full one at every width", () => {
     render(<TrackerPick full={guidedBuildCopy.sheet.cards.own.name} short={guidedBuildCopy.sheet.cards.short.owned} />);
-    const short = screen.getByText("My cards");
+    const short = screen.getByText(guidedBuildCopy.sheet.cards.short.owned);
     expect(short).toHaveAttribute("aria-hidden");
     expect(short).toHaveClass("md:hidden");
-    expect(screen.getByText("Only cards I own")).toHaveClass("max-md:sr-only");
+    expect(screen.getByText(guidedBuildCopy.sheet.cards.own.name)).toHaveClass("max-md:sr-only");
   });
 
   it("draws a pick with no short form once, on one line", () => {
