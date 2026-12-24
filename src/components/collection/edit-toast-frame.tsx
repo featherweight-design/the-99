@@ -13,6 +13,7 @@ import { deckToastStack } from "../decks/deck-toast-stack";
 import { cartToastStack, useCartStacked } from "../decks/cart/cart-toast-stack";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { useMomentHold } from "../../lib/moments/hold";
+import { dropReads } from "../../lib/session/session-reads";
 import { isUuid } from "../../lib/uuid";
 import { ArtLayer } from "../ui/art-layer";
 import { PRIMARY } from "../ui/button";
@@ -63,6 +64,8 @@ export function announceEditToast(toast: EditToast) {
 /** The place head re-reads its totals and its History tab when a save has settled. */
 export const COLLECTION_SAVED_EVENT = SAVED;
 export function announceCollectionSaved() {
+  // What the session kept says which copies are owned and spare, and those just moved.
+  for (const prefix of ["combo:", "stand-ins:", "trade-sheet:"]) dropReads(prefix);
   window.dispatchEvent(new Event(SAVED));
 }
 

@@ -1,14 +1,16 @@
 "use client";
 // The Change door on card details (Move a copy, #2980, calls 1 to 3): at the end of the `In your decks` heading, when
 // every copy the reader owns is spoken for. It opens the shipped chooser over the card modal and reads the card LIVE on
-// open, through a server action, never with card details: the page that drew this card may be older than the decks.
+// open, through a server action, never with card details: the page that drew this card may be older than the decks. The
+// chooser opens at the press on its decks' shapes (Hugh, 2026-12-24) and is never kept for the session: it is a list the
+// reader writes from, so it is always the one just read.
 //
 // A pick among the listed decks is the chooser's own write (`assignCopy`). A pick in Other decks adds the card to that
 // deck's draft and waits for its commit (`pickOtherDeck`); one choice spans both groups, so each clears the other.
 // The chooser (z-[70]) sits above the card modal (z-50) at both widths, and focus goes back to this button on close.
 
 import { captureClientError } from "../../lib/sentry/capture-client";
-import { useCallback, useRef, useState, useTransition } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { ContestedCard } from "../../lib/collection/summary-read";
 import { cardAssignmentsCopy } from "../../lib/copy/card-assignments";
 import { gotItCopy } from "../../lib/copy/i-got-it";
@@ -61,13 +63,16 @@ export function ChangeCopyDoor({ oracleId, cardName, owned, onWritten }: {
   const [refusal, setRefusal] = useState<string | null>(null);
   const [announce, setAnnounce] = useState("");
   const button = useRef<HTMLButtonElement>(null);
-  const [loading, startLoad] = useTransition();
+  const [failed, setFailed] = useState(false);
+  // Only the newest open lands: a chooser closed while it reads is not filled by the late answer.
+  const reads = useRef(0);
   const writes = useRef(0);
   // Whether anything was written since the chooser opened: card details re-reads on close, so its list shows the DB.
   const dirty = useRef(false);
   const evict = useCardDetailActionsIfAny()?.evict;
 
   const close = useCallback(() => {
+    reads.current += 1;
     setOpen(false);
     if (dirty.current) {
       dirty.current = false;
@@ -81,19 +86,20 @@ export function ChangeCopyDoor({ oracleId, cardName, owned, onWritten }: {
   const begin = () => {
     setRefusal(null);
     setAnnounce("");
-    startLoad(async () => {
-      try {
-        const r = await openMoveCopy(oracleId);
-        if (!r || !r.card) { setAnnounce(moveCopyCopy.loadFailed); return; }
-        setView({ card: r.card, other: r.other });
-        // This door makes one Other pick at a time; the oldest stands for any left by an earlier session.
-        setPickedId(r.other.pendingDeckIds[0] ?? null);
-        setOpen(true);
-      } catch (e) {
-        captureClientError("cards.copy-door-load", e);
-        // Said once in the button's own live region; the door stays where it was.
-        setAnnounce(moveCopyCopy.loadFailed);
-      }
+    setFailed(false);
+    setView(null);
+    setPickedId(null);
+    setOpen(true);
+    const mine = ++reads.current;
+    openMoveCopy(oracleId).then((r) => {
+      if (mine !== reads.current) return;
+      if (!r || !r.card) { setFailed(true); return; }
+      setView({ card: r.card, other: r.other });
+      // This door makes one Other pick at a time; the oldest stands for any left by an earlier session.
+      setPickedId(r.other.pendingDeckIds[0] ?? null);
+    }, (e) => {
+      captureClientError("cards.copy-door-load", e);
+      if (mine === reads.current) setFailed(true);
     });
   };
 
@@ -150,19 +156,21 @@ export function ChangeCopyDoor({ oracleId, cardName, owned, onWritten }: {
         type="button"
         data-testid="change-copy-link"
         aria-label={moveCopyCopy.door.aria(cardName)}
-        aria-busy={loading || undefined}
+        aria-haspopup="dialog"
         onClick={begin}
         className={RECEIPT_LINK_CLASS}
       >
         {moveCopyCopy.door.label}
       </button>
       <span aria-live="polite" className="sr-only">{open ? "" : announce}</span>
-      {open && view ? (
+      {open ? (
         <CopyChooserDialog
-          card={view.card}
+          card={view?.card ?? null}
+          failed={failed ? moveCopyCopy.loadFailed : null}
+          onRetry={begin}
           cardName={cardName}
           title={many ? moveCopyCopy.titleMany : undefined}
-          sub={gotItCopy.receipt.changeSubOwned(cardName, view.card.owned)}
+          sub={gotItCopy.receipt.changeSubOwned(cardName, view?.card.owned ?? owned)}
           externalPick={pickedId !== null}
           // A tap on a listed deck replaces the Other pick: the drop goes first, taking the draft add back out.
           onBeforePick={() => {
@@ -173,12 +181,12 @@ export function ChangeCopyDoor({ oracleId, cardName, owned, onWritten }: {
             setBusy(false);
             setPickedId(null);
             // The pick's announcement no longer holds: say it was withdrawn.
-            setAnnounce(moveCopyCopy.other.announcedUndo(cardName, view.other.decks.find((d) => d.id === pickedId)?.name ?? ""));
+            setAnnounce(moveCopyCopy.other.announcedUndo(cardName, view?.other.decks.find((d) => d.id === pickedId)?.name ?? ""));
             dropPick(id);
           }}
           onWrite={() => { dirty.current = true; }}
           onCard={(next) => { if (next) setView((v) => (v ? { ...v, card: next } : v)); }}
-          below={
+          below={view ? (
             <OtherDecksDisclosure
               cardName={cardName}
               copies={view.card.owned}
@@ -189,7 +197,7 @@ export function ChangeCopyDoor({ oracleId, cardName, owned, onWritten }: {
               announce={announce}
               onPick={onPickOther}
             />
-          }
+          ) : undefined}
           onClose={close}
         />
       ) : null}

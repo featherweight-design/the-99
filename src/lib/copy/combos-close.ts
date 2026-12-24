@@ -81,5 +81,7 @@ export const combosCloseCopy = {
     backAria: (card: string) => `Back to ${card}`,
     /** The combo sheet's ×, which also returns to the card. */
     closeAria: "Close the combo",
+    /** Read to a screen reader only, while the sheet draws the pair's shapes. */
+    loading: "Loading the combo",
   },
 } as const;

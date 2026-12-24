@@ -73,10 +73,10 @@ export type TradeBoxProps = {
 };
 
 /** A card's width in the row (addendum many-cards C1): 64px, 78px from md. Where two (three from md) cannot fit, the cards narrow to fit them. */
-const CARD_W = "w-[min(64px,calc((100%-8px)/2))] md:w-[min(78px,calc((100%-20px)/3))]";
+export const CARD_W = "w-[min(64px,calc((100%-8px)/2))] md:w-[min(78px,calc((100%-20px)/3))]";
 const LABEL = "font-mono text-[10px] font-medium uppercase tracking-[.12em] text-[color:var(--fg-faint)]";
 const NOTE = "m-0 font-mono text-[11px] leading-[1.5]";
-const CELL = "flex min-w-0 flex-col gap-[8px] px-[14px] py-[14px] md:px-[16px] [border-left:1px_solid_var(--border)] first:[border-left:0]";
+export const CELL = "flex min-w-0 flex-col gap-[8px] px-[14px] py-[14px] md:px-[16px] [border-left:1px_solid_var(--border)] first:[border-left:0]";
 const TILE = "relative block w-full overflow-hidden [aspect-ratio:63/88] [border-radius:4.5%/3.2%] [border:1px_solid_var(--border)] bg-[color:var(--surface-sunken)]";
 /** A card that is out of the trade (K8 O1): never translucent; a dashed edge, and its name struck in the muted ink. */
 const OUT_EDGE = "![border-style:dashed] !border-[color:var(--border-dashed)]";

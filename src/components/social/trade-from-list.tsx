@@ -59,14 +59,14 @@ export function TradeFromList({ from, sheet, skip, children }: {
       of: (id) => facts[id] ?? null,
       from,
       onTrade: (friend, oracleId) => {
-        // A sheet already being read would ignore this open, so the spares sheet stays rather than closing on nothing.
-        if (host.pending !== null) return;
+        const line = spares.byCard.get(oracleId)?.find((s) => s.friend.publicId === friend);
+        if (!line) return;
         const reopen = on.reopen;
         // A trade started here may take the cap (Q10), so this friend is read again at the next open.
         asked.current.delete(friend);
         setFacts((f) => { const next = { ...f }; delete next[friend]; return next; });
         on.close();
-        host.open(friend, { kind: "new", first: oracleId }, `trade:${friend}`, { from, back: reopen });
+        host.open(line.friend, { kind: "new", first: oracleId }, { from, back: reopen });
       },
     }}>
       {children}

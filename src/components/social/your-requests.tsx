@@ -21,6 +21,7 @@ import { KICKER_AGE } from "../feed/kicker-age";
 import { socialCopy, spareCopy } from "../../lib/copy/social";
 import { PersonInitials, PersonText, personAttrs, type PersonParts } from "../../lib/person-name";
 import { expiresAt, isOpenAskerState } from "../../lib/social/spare-request-rules";
+import { dropAsks } from "../../lib/social/trade-session";
 import type { YourRequest } from "../../lib/social/your-requests";
 import { FadingImg } from "../ui/hydrated-art";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
@@ -163,6 +164,7 @@ export function YourRequests({ rows, now, bare = false }: { rows: readonly YourR
     setBusy(a.id);
     setHeld({ rows, done: false });
     const ok = await closeSpareAction(a.id).then((o) => o.ok, () => false);
+    dropAsks();
     if (!ok) {
       setHeld(null);
       setBusy(null);
@@ -185,6 +187,7 @@ export function YourRequests({ rows, now, bare = false }: { rows: readonly YourR
         captureClientError("requests.ask-again", e);
         return null;
       });
+    dropAsks();
     setAsking((s) => {
       const n = new Set(s);
       n.delete(a.id);

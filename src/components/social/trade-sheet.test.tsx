@@ -1,6 +1,6 @@
 // The trade picker draws a card a Yes already promised as promised, never hides it (addendum-promised C1–C6).
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { tradeCopy as t } from "../../lib/copy/trades";
 import { wishlistCopy } from "../../lib/copy/wishlist";
 import { friendShareCopy } from "../../lib/copy/friend-share";
@@ -9,13 +9,16 @@ import { named } from "../../lib/person-name/mint";
 import { plain } from "../../lib/person-name/testing";
 import type { FriendSpareLine } from "../../lib/social/spares";
 import type { DeckRef } from "../../lib/decks/deck-need";
-import type { PromisedTo } from "../../lib/social/trade-reads";
+import type { PromisedTo, TradeListRow, TradeView } from "../../lib/social/trade-reads";
+import { tradeKey } from "../../lib/social/trade-session";
+import { keepRead, noteReader } from "../../lib/session/session-reads";
+import { openTradeAction } from "../../app/friends/trade-actions";
 import { TradeSheet, type TradeOpen } from "./trade-sheet";
 import { shareSparesWithFriendAction } from "../../app/friends/actions";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("../shell/pending-reporter", () => ({ PendingReporter: () => null }));
-vi.mock("./spare-answer", () => ({ useSpareToast: () => ({ fail: vi.fn(), show: vi.fn() }) }));
+vi.mock("./spare-answer", () => ({ useSpareToast: () => ({ fail: vi.fn(), show: vi.fn() }), AnswerPresses: ({ extra }: { extra?: React.ReactNode }) => <>{extra}</> }));
 vi.mock("../../app/friends/actions", () => ({ shareSparesWithFriendAction: vi.fn() }));
 vi.mock("../../app/friends/trade-actions", () => ({
   answerTradeAction: vi.fn(), counterTradeAction: vi.fn(), markTradedAction: vi.fn(), openTradeAction: vi.fn(),
@@ -382,5 +385,61 @@ describe("the picker's side switch", () => {
       Element.prototype.scrollIntoView = had;
       vi.unstubAllGlobals();
     }
+  });
+});
+
+// A trade opens at the press (Hugh, 2026-12-24): shapes while it is read, and the trade itself when this session had it.
+describe("a trade opened from its row", () => {
+  const ID = "2b6b8d7c-2f4e-4b1a-9a3e-1c2d3e4f5a6b";
+  const card = (name: string) => ({ oracleId: name, name, imageUri: null, typeLine: "" });
+  const view = (over: Partial<TradeView> = {}): TradeView => ({
+    id: ID, friend: COLIN, state: "theirs", status: "open", round: 1, offeredAt: "2026-12-20T00:00:00.000Z", previousAt: null, tradedAt: null, markedAt: null, confirmed: false,
+    createdAt: new Date("2026-12-20T00:00:00.000Z"), daysLeft: 10, cards: { theirs: [card("Opt")], yours: [card("Ponder")], previous: null }, gone: [], fromRequestId: null,
+    can: {} as TradeView["can"], prices: { store: "manapool", cents: {}, dated: null }, ...over,
+  });
+  const row = (state: "offer" | "countered") => ({
+    id: ID, friend: COLIN, row: { state, waitsOnYou: true, byYou: false }, status: "open", theirs: ["Opt"], yours: ["Ponder"], theirImage: null, yourImage: null, goneName: null, daysLeft: 10,
+    createdAt: new Date("2026-12-20T00:00:00.000Z"), confirmed: false, tradedAt: null, at: new Date("2026-12-20T00:00:00.000Z"),
+  }) as TradeListRow;
+  const read = vi.mocked(openTradeAction);
+  const later = () => { let land: (v: TradeView | null) => void = () => {}; read.mockReturnValueOnce(new Promise((r) => { land = r; })); return (v: TradeView | null) => act(async () => land(v)); };
+  beforeEach(() => { noteReader("me"); read.mockReset(); });
+  afterEach(() => noteReader(null));
+
+  it("draws the box's shapes under the title, then the trade", async () => {
+    const land = later();
+    sheet({ open: { kind: "trade", id: ID, row: row("offer") } });
+    expect(screen.getByTestId("trade-box-loading")).toBeTruthy();
+    expect(screen.queryByTestId("trade-box")).toBeNull();
+    await land(view());
+    expect(screen.queryByTestId("trade-box-loading")).toBeNull();
+    expect(screen.getByTestId("trade-box").dataset.tradeState).toBe("theirs");
+  });
+
+  it("draws the trade at once the second time, and puts the fresh read in its place", async () => {
+    keepRead(tradeKey(ID), view());
+    const land = later();
+    sheet({ open: { kind: "trade", id: ID, row: row("offer") } });
+    expect(screen.getByTestId("trade-box").dataset.tradeState).toBe("theirs");
+    await land(view({ state: "accepted", status: "accepted" }));
+    expect(screen.getByTestId("trade-box").dataset.tradeState).toBe("accepted");
+  });
+
+  it("never draws a kept offer its row says was countered", () => {
+    keepRead(tradeKey(ID), view());
+    later();
+    sheet({ open: { kind: "trade", id: ID, row: row("countered") } });
+    expect(screen.getByTestId("trade-box-loading")).toBeTruthy();
+  });
+
+  it("drops a counter being composed when the fresh read is another offer", async () => {
+    keepRead(tradeKey(ID), view());
+    const land = later();
+    sheet({ open: { kind: "trade", id: ID, row: row("offer") } });
+    fireEvent.click(screen.getByTestId("trade-counter"));
+    expect(screen.getByTestId("trade-picker")).toBeTruthy();
+    await land(view({ round: 3, state: "theirCounter", offeredAt: "2026-12-23T00:00:00.000Z" }));
+    expect(screen.queryByTestId("trade-picker")).toBeNull();
+    expect(screen.getByTestId("trade-box").dataset.tradeState).toBe("theirCounter");
   });
 });

@@ -37,6 +37,7 @@ import { getCardDetail, getComboSheet } from "../../app/card-detail-action";
 import { fetchCardDetail } from "../../lib/cards/fetch-card-detail";
 import type { FitsViewMemory } from "./fits-view";
 import type { CardCombo } from "../../lib/combos/near-combos";
+import { keptRead, readAgain } from "../../lib/session/session-reads";
 import { feedCopy } from "../../lib/copy/feed";
 import { swapToolsCopy } from "../../lib/copy/swap-tools";
 import type { DeckPrintingScope } from "./card-modal";
@@ -124,14 +125,14 @@ function onDemand<P extends Record<string, any>>(load: () => Promise<React.Compo
 }
 
 /**
- * Starts the modal's code downloading, with every view the modal can open (the fits view and the
- * fits picker), and resolves once all have arrived. Warming them together means no press inside the
- * modal waits on a download of its own. A second call costs nothing.
+ * Starts the modal's code downloading, with every view the modal can open (the fits view, the
+ * fits picker and a combo's sheet, which the feed also opens by itself), and resolves once all have arrived. Warming
+ * them together means no press waits on a download of its own. A second call costs nothing.
  * Tests await it after their mocks are in place, so a press draws the modal in the same tick.
  */
 export function warmCardModal(): Promise<unknown> {
   warmItalic();
-  return Promise.all([CardModal.fetch(), FitsView.fetch(), FitsPicker.fetch()]);
+  return Promise.all([CardModal.fetch(), FitsView.fetch(), FitsPicker.fetch(), CardComboSheet.fetch()]);
 }
 
 /**
@@ -152,7 +153,7 @@ function warmItalic() {
  * wrapper still draws nothing until its own fetch has run.
  */
 export function cardModalViewsReady() {
-  return { modal: CardModal.isLoaded(), fitsView: FitsView.isLoaded(), fitsPicker: FitsPicker.isLoaded() };
+  return { modal: CardModal.isLoaded(), fitsView: FitsView.isLoaded(), fitsPicker: FitsPicker.isLoaded(), comboSheet: CardComboSheet.isLoaded() };
 }
 
 // Edit copies (collection edit R2 §C) is loaded once a card that offers it is up, not with the page: the sheet then
@@ -932,27 +933,35 @@ export function CardDetailProvider({
   });
   // THE FEED'S COMBO, OPENED ON ITS OWN (small items 12 PR 3b): the sheet with no card under it, read by variant. It is
   // not the card's own `comboSheet`: nothing is lifted, and a card opened from a plate stacks over it as over any sheet.
-  const [feedCombo, setFeedCombo] = useState<{ combo: CardCombo; lead?: string } | null>(null);
-  const [feedComboReading, setFeedComboReading] = useState(false);
+  const [feedCombo, setFeedCombo] = useState<{ variantId: string; combo: CardCombo | null; lead?: string } | null>(null);
+  // The sheet is open on its shapes while the combo is read (Hugh, 2026-12-24), so a press on a feed row draws at once.
+  const feedComboReading = feedCombo !== null && feedCombo.combo === null;
   // Bumped by every open and close, which is what abandons a read still in flight.
   const feedComboRead = useRef(0);
   const reopenAsCard = useRef<((oracleId: string, opts: { opener?: HTMLElement | null; combo?: boolean; comboVariantId?: string }) => void) | null>(null);
   const openFeedCombo = useCallback((oracleId: string, variantId: string, added: string | undefined, opener: HTMLElement | null | undefined, allowMissing: boolean) => {
     const mine = ++feedComboRead.current;
-    setFeedComboReading(true);
-    getComboSheet(variantId, allowMissing).then(
+    const lead = added ? feedCopy.home.line.comboSheet(added) : undefined;
+    // One opened before this session draws at once; where its pieces are is read again behind it.
+    const key = `combo:${variantId}:${allowMissing}`;
+    setFeedCombo({ variantId, combo: keptRead<CardCombo>(key) ?? null, lead });
+    readAgain(key, () => getComboSheet(variantId, allowMissing)).then(
       (combo) => {
         if (feedComboRead.current !== mine) return;
-        setFeedComboReading(false);
         // A combo that cannot be shown (a piece gone, a limit) is today's behavior: the card's details, its combo block open.
-        if (!combo) reopenAsCard.current?.(oracleId, { opener, combo: true, comboVariantId: variantId });
-        else setFeedCombo({ combo, lead: added ? feedCopy.home.line.comboSheet(added) : undefined });
+        // One kept from earlier may be on screen: it leaves first, or the card would stack over a combo that is gone.
+        if (!combo) {
+          setFeedCombo(null);
+          reopenAsCard.current?.(oracleId, { opener, combo: true, comboVariantId: variantId });
+        } else setFeedCombo({ variantId, combo, lead });
       },
       () => {
         if (feedComboRead.current !== mine) return;
-        setFeedComboReading(false);
+        // The one kept from earlier in the session stays, as it was.
+        if (keptRead(key)) return;
         // A failed read says nothing to a sighted reader, so it is today's behavior too: the card's details (which
         // announce their own failure if the read fails again).
+        setFeedCombo(null);
         reopenAsCard.current?.(oracleId, { opener, combo: true, comboVariantId: variantId });
       },
     );
@@ -980,8 +989,8 @@ export function CardDetailProvider({
       viewOnArrival.current = opts?.view === "fits" ? oracleId : null;
       // Every open restates what the feed's sheet was: a new open abandons a read of it still running.
       feedComboRead.current++;
-      setFeedComboReading(false);
-        if (opts?.combo && opts.comboVariantId && opts.comboOnly) {
+      setFeedCombo((now) => (now?.combo ? now : null));
+      if (opts?.combo && opts.comboVariantId && opts.comboOnly) {
         const focused = document.activeElement;
         const opener = opts && "opener" in opts ? opts.opener : focused instanceof HTMLElement && focused !== document.body ? focused : null;
         feedComboClosed.current = opts.onComboClosed ?? null;
@@ -1484,7 +1493,7 @@ export function CardDetailProvider({
     await prefetch(editedId);
   }, [editedId, evict, prefetch]);
   const sessionActive =
-    card !== null || shownPending !== null || held !== null || comboSheet !== null || feedCombo !== null || feedComboReading || fitsFor !== null || editing !== null;
+    card !== null || shownPending !== null || held !== null || comboSheet !== null || feedCombo !== null || fitsFor !== null || editing !== null;
   const openOracleId = card?.oracleId ?? null;
   const actions = useMemo<CardDetailActions>(
     () => ({
@@ -1718,7 +1727,7 @@ export function CardDetailProvider({
       {/* The feed's own sheet draws BEFORE the live card, so a card opened from a plate paints over it (same layer, later in the tree). */}
       {feedCombo ? (
         <CardComboSheet
-          key={feedCombo.combo.variantId}
+          key={feedCombo.variantId}
           combo={feedCombo.combo}
           lead={feedCombo.lead}
           inScope={false}

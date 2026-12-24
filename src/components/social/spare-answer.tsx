@@ -12,6 +12,7 @@ import { captureClientError } from "../../lib/sentry/capture-client";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { answerOfferAction, answerSpareAction } from "../../app/friends/spare-actions";
 import { spareCopy } from "../../lib/copy/social";
+import { dropAsks } from "../../lib/social/trade-session";
 import { personAttrs, type PersonParts, type ThirdPartyName } from "../../lib/person-name";
 import { SocialToast, type SocialToastState } from "./social-toast";
 import { held, waiting } from "../ui/pending-mark";
@@ -86,6 +87,7 @@ export function useSpareAnswer(shared?: SpareToast) {
       captureClientError("spares.answer", e);
       ok = false;
     }
+    dropAsks();
     inFlight.current = false;
     setBusy(null);
     if (!ok) {

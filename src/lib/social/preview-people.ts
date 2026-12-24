@@ -16,7 +16,7 @@ const DAY = 24 * HOUR;
 export const PREVIEW_FRIEND: LinkOwner = { publicId: "preview", displayName: named("Sam"), commander: null };
 const ALEX = named("Alex");
 const JO = named("Jo");
-const POD = named("Friday night pod");
+export const PREVIEW_POD = named("Friday night pod");
 
 const face = (name: string, commanderArt: string | null = null) => ({ name: named(name), artCropUri: commanderArt });
 
@@ -88,7 +88,7 @@ export function previewClosedTable(kind: ClosedKind, nowMs: number): ClosedTable
     viewerDeckName: "Lands matter",
     pastKept: kind === "tooLate",
     endedAt: kind === "tooLate" ? new Date(nowMs - 9 * DAY) : at,
-    podName: POD,
+    podName: PREVIEW_POD,
     setBy: kind === "closedByYou" ? null : ALEX,
     how,
     faces: [{ name: "You", artCropUri: null }, face("Alex"), face("Sam"), face("Jo")],
@@ -101,7 +101,7 @@ export function previewOpenTable(kind: "seated" | "seatWaits" | "yourTable", now
   return {
     tableId: "preview",
     podId: "preview",
-    podName: POD,
+    podName: PREVIEW_POD,
     closesAt: new Date(nowMs + 8 * HOUR),
     setByYou: kind === "yourTable",
     setterName: kind === "yourTable" ? "You" : ALEX,
@@ -118,7 +118,7 @@ export function previewOpenTable(kind: "seated" | "seatWaits" | "yourTable", now
 /** One game from a pod's table and one from the life tracker, which names nobody. */
 export function previewGamesToLog(nowMs: number): HomeLogEntry[] {
   return [
-    { ...tableGame(nowMs, null), tableId: "preview", podName: POD },
+    { ...tableGame(nowMs, null), tableId: "preview", podName: PREVIEW_POD },
     { gameMs: nowMs - 2 * DAY, startedAt: new Date(nowMs - 2 * DAY), deckId: "preview", deckName: "Lands matter", seatCount: 4, place: 1, until: new Date(nowMs + 5 * DAY) },
   ];
 }

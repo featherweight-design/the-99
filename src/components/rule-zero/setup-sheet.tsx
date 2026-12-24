@@ -13,7 +13,7 @@
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useMemo, useRef, useState } from "react";
 import { ruleZeroCopy, type Said } from "../../lib/copy/rule-zero";
-import { PersonInitials, PersonName, PersonText, personAttrs } from "../../lib/person-name";
+import { PersonInitials, PersonName, PersonText, personAttrs, type ThirdPartyName } from "../../lib/person-name";
 import { socialCopy } from "../../lib/copy/social";
 import { SEATS_MAX, SEATS_MIN } from "../../lib/social/client-rules";
 import type { PodSetup, SeatedNow, SetupDeck, SetupMember } from "../../lib/social/rule-zero";
@@ -22,11 +22,15 @@ import { SocialModal } from "../social/social-modal";
 import { SeatArt } from "../social/seat-art";
 import { FadingImg } from "../ui/hydrated-art";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
+import { PlayersLoading } from "./setup-loading";
 
 const copy = ruleZeroCopy.setup;
 const pods = socialCopy.pods;
 
 export type SetupData = PodSetup & { tableId?: string; seated?: SeatedNow[] };
+
+/** What the sheet holds before its read lands: no one, so nothing can be sent. */
+const UNREAD: Pick<SetupData, "members" | "owner" | "seated"> = { owner: null, members: [] };
 
 type Screen = { kind: "who" } | { kind: "decks" } | { kind: "friend"; publicId: string };
 
@@ -37,13 +41,20 @@ const INITIALS =
   "bg-[radial-gradient(120px_80px_at_50%_40%,color-mix(in_oklab,var(--elevated)_50%,var(--border-dashed)),var(--surface))] font-display font-bold text-[color:var(--fg-muted)]";
 
 export function SetupSheet({
-  setup,
+  setup: read,
+  podName,
+  onRetry,
   onClose,
   onSave,
   onDone,
   onInvite,
 }: {
-  setup: SetupData;
+  /** Null while it is read: the sheet stands open on the players' shapes. */
+  setup: SetupData | null;
+  /** The pod's name where the caller holds it, for the sentence under the title before `setup` lands. A string only for a pod the reader just renamed. */
+  podName?: ThirdPartyName | string;
+  /** The read failed: said in the sheet, with this to try again. */
+  onRetry?: () => void;
   onClose: () => void;
   /** `setTableAction` or `reseatTableAction`, bound to the pod or the table. */
   onSave: (seats: { member: string; deck: string | null }[]) => Promise<SetupOutcome>;
@@ -51,17 +62,41 @@ export function SetupSheet({
   /** Add a friend › Invite someone new; absent with invites off, and the row with it (no space kept). */
   onInvite?: () => void;
 }) {
+  const setup: Pick<SetupData, "members" | "owner" | "seated"> = read ?? UNREAD;
+  const pod = read?.podName ?? podName;
   const kept = useMemo(() => new Map((setup.seated ?? []).map((s) => [s.publicId, s])), [setup.seated]);
   const you = setup.members.find((m) => m.kind === "you");
-  const [seated, setSeated] = useState<string[]>(() =>
-    setup.seated ? setup.seated.map((s) => s.publicId) : you ? [you.publicId] : [],
-  );
-  const [picks, setPicks] = useState<Record<string, string | null>>(() =>
-    Object.fromEntries(setup.members.map((m) => [m.publicId, m.start])),
-  );
+  const seats = () => (setup.seated ? setup.seated.map((s) => s.publicId) : you ? [you.publicId] : []);
+  const starts = () => Object.fromEntries(setup.members.map((m) => [m.publicId, m.start]));
+  const [seated, setSeated] = useState<string[]>(seats);
+  const [picks, setPicks] = useState<Record<string, string | null>>(starts);
   // A staying seat's new deck, only once the setter picks one (absent keeps the deck they sit with).
   const [repick, setRepick] = useState<Record<string, string>>({});
   const [screen, setScreen] = useState<Screen>({ kind: "who" });
+  // The first setup to land gives the seats and decks: nothing could be picked before it. One that lands over a setup kept
+  // from earlier in the session leaves the reader's choices alone and mends only what no longer holds.
+  const [landed, setLanded] = useState(read);
+  if (read && read !== landed) {
+    setLanded(read);
+    if (!landed) {
+      setSeated(seats());
+      setPicks(starts());
+    } else {
+      const members = new Map(read.members.map((m) => [m.publicId, m]));
+      const before = new Map(landed.members.map((m) => [m.publicId, m.start]));
+      const stay = seated.filter((p) => members.has(p) || kept.has(p));
+      setSeated(stay);
+      setPicks((was) => Object.fromEntries(read.members.map((m) => {
+        const pick = was[m.publicId];
+        // No deck by the reader's own choice stands; no deck because there was none to start on does not.
+        const stands = pick ? m.decks.some((d) => d.deckId === pick) : pick === null && before.get(m.publicId) !== null;
+        return [m.publicId, stands ? pick : m.start];
+      })));
+      // Too few left to set a table: back to who's playing, which says so and lets the reader add another.
+      if (stay.length < SEATS_MIN) setScreen({ kind: "who" });
+      else if (screen.kind === "friend" && !members.has(screen.publicId)) setScreen({ kind: "decks" });
+    }
+  }
   const [failed, setFailed] = useState<"failed" | "occupied" | null>(null);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
@@ -72,7 +107,7 @@ export function SetupSheet({
     ...seated.filter((p) => kept.has(p)),
     ...setup.members.map((m) => m.publicId).filter((p) => seated.includes(p) && !kept.has(p)),
   ];
-  const tooFew = seated.length < SEATS_MIN;
+  const tooFew = read !== null && seated.length < SEATS_MIN;
   const full = seated.length >= SEATS_MAX;
 
   function toggle(m: SetupMember) {
@@ -203,21 +238,21 @@ export function SetupSheet({
     <SocialModal
       steady
       title={copy.whoTitle}
-      sub={copy.whoSub(setup.podName)}
+      sub={pod ? copy.whoSub(pod) : "\u00a0"}
       closeLabel={copy.close}
       onClose={onClose}
       screen="who"
       width={640}
       footer={
         <>
-          <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">{copy.count(seated.length)}</span>
-          <button type="button" className={`${ACCENT_BUTTON} ${tooFew ? "opacity-50" : ""}`} aria-disabled={tooFew || undefined} onClick={() => (tooFew ? undefined : setScreen({ kind: "decks" }))}>
+          <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">{read ? copy.count(seated.length) : null}</span>
+          <button type="button" className={`${ACCENT_BUTTON} ${tooFew || !read ? "opacity-50" : ""}`} aria-disabled={tooFew || !read || undefined} onClick={() => (tooFew || !read ? undefined : setScreen({ kind: "decks" }))}>
             {copy.next}
           </button>
         </>
       }
     >
-      <div className="flex flex-col gap-[12px]">
+      {read ? <div className="flex flex-col gap-[12px]">
         <div role="group" aria-label={copy.whoGroup} className="grid grid-cols-3 gap-x-[10px] gap-y-[12px] md:grid-cols-5">
           {setup.members.map((m) => {
             const on = seated.includes(m.publicId);
@@ -248,7 +283,7 @@ export function SetupSheet({
             {tooFew ? copy.tooFew : copy.tooMany}
           </p>
         ) : null}
-      </div>
+      </div> : <PlayersLoading onRetry={onRetry} />}
     </SocialModal>
   );
 }

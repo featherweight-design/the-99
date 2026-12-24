@@ -34,6 +34,7 @@ export const HELD: Held[] = [
   { name: "FitsPicker", file: "src/components/cards/fits-picker.tsx", tag: "ModalChrome", by: "hold" },
   { name: "SparesSheet", file: "src/components/social/spare-markers.tsx", tag: "ModalChrome", by: "hold" },
   { name: "ChangeDeck modal (from md)", file: "src/components/rule-zero/change-deck.tsx", tag: "ModalChrome", by: "hold" },
+  { name: "ChangeDeck sheet (phone)", file: "src/components/rule-zero/change-deck.tsx", tag: "Sheet", by: "hold" },
   { name: "ConfirmSheet (after a trade)", file: "src/components/social/trade-confirm.tsx", tag: "ModalChrome", by: "hold" },
   { name: "TradeSheet", file: "src/components/social/trade-sheet.tsx", tag: "ModalChrome", by: "stand" },
   { name: "JumpSheet (phone)", file: "src/components/announcements/jump-sheet.tsx", tag: "ModalChrome", by: "hold" },

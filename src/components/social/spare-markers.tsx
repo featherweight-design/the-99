@@ -12,6 +12,7 @@ import { useMergedRef } from "../ui/use-merged-ref";
 import { momentsCopy } from "../../lib/copy/moments";
 import { useMomentAnchor } from "../moments/moments-provider";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { dropAsks } from "../../lib/social/trade-session";
 import type { FriendSpare } from "../../lib/social/spares";
 import type { AskStateLine } from "../../lib/social/spare-requests";
 import type { DeckDetailCard } from "../../lib/decks/grouping";
@@ -285,6 +286,8 @@ export function FriendSparesProvider({
       } catch (e) {
         captureClientError("spares.ask", e);
         return false;
+      } finally {
+        dropAsks();
       }
       if (!out.ok) return false;
       captureEngagement("feature_used", { feature: "spare_ask" });

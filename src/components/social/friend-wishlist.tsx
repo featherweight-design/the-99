@@ -34,10 +34,10 @@ export function FriendWishlist(props: {
 /**
  * The Trade presses (call-out W1, `You have this` W2) are drawn from the facts the page read, so the slot is there at first
  * paint and Offer never moves under a thumb. The sheet's own data is read once on mount (`host.prime`: the same pure read the
- * press would make) so a press opens the sheet at once; an unprimed press keeps the host's loading.
+ * press would make) so a press opens the sheet on its picker; an unprimed press opens it on the picker's shapes.
  */
-function useHaveTrade({ friendPublicId, trade, canTrade, closeSheet, reopen }: {
-  friendPublicId: string; trade: WishlistTradeFacts | null; canTrade: boolean; closeSheet: () => void; reopen: (oracleId: string) => void;
+function useHaveTrade({ friendPublicId, name, trade, canTrade, closeSheet, reopen }: {
+  friendPublicId: string; name: ThirdPartyName; trade: WishlistTradeFacts | null; canTrade: boolean; closeSheet: () => void; reopen: (oracleId: string) => void;
 }): HaveTrade | undefined {
   const host = useTradeSheet();
   const primed = useRef(false);
@@ -54,11 +54,10 @@ function useHaveTrade({ friendPublicId, trade, canTrade, closeSheet, reopen }: {
     held: trade.held,
     open: trade.open,
     live: (oracleId) => trade.yoursLive[oracleId] ?? null,
-    pending: host.pending,
-    onPropose: () => host.open(friendPublicId, { kind: "new", side: "you" }, "new"),
+    onPropose: () => host.open({ publicId: friendPublicId, displayName: name }, { kind: "new", side: "you" }),
     onTrade: (oracleId) => {
       closeSheet();
-      host.open(friendPublicId, { kind: "new", mine: oracleId }, `have:${oracleId}`, {
+      host.open({ publicId: friendPublicId, displayName: name }, { kind: "new", mine: oracleId }, {
         back: () => reopen(oracleId),
         from,
         label: { text: tradeCopy.sheet.backHave, aria: tradeCopy.sheet.backHaveAria },
@@ -81,7 +80,7 @@ function FriendWishlistBody({ name, friendPublicId, lines, haves, trade }: {
   const openedLine = opened ? lines.find((l) => l.oracleId === opened) : undefined;
   const openedHave = opened ? have.get(opened) : undefined;
   const haveTrade = useHaveTrade({
-    friendPublicId, trade, canTrade: spareLines.some((l) => !have.get(l.oracleId)!.under),
+    friendPublicId, name, trade, canTrade: spareLines.some((l) => !have.get(l.oracleId)!.under),
     closeSheet: () => setOpened(null), reopen: setOpened,
   });
   // The tiles in their order, so card details steps through the friend's list.

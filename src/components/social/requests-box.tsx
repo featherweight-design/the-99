@@ -139,7 +139,7 @@ function BoxTradeRows({ trades }: { trades: BoxTrades }) {
     <TradeRows fold rows={trades.rows} now={trades.now} timeZone={hydrated ? undefined : "UTC"}
       onOpen={(id) => {
         const row = trades.rows.find((r) => r.id === id);
-        if (row) host?.open(row.friend.publicId, { kind: "trade", id }, `trade:${id}`);
+        if (row) host?.open(row.friend, { kind: "trade", id, row });
       }} />
   );
 }

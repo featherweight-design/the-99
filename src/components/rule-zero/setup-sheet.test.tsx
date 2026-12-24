@@ -270,6 +270,42 @@ describe("Seats: the setter reopens setup with the seats kept", () => {
   });
 });
 
+describe("a fresh setup over the one kept from earlier", () => {
+  it("keeps what the reader chose, seats a new member's deck and lets go of what is gone", async () => {
+    const onSave = vi.fn(async (_asks: unknown) => ({ ok: true as const, tableId: "t" }));
+    const sheet = (setup: SetupData) => <SetupSheet setup={setup} onClose={() => {}} onSave={onSave} onDone={vi.fn()} />;
+    const { rerender } = render(sheet(SETUP));
+    fireEvent.click(tile(/^Colin/));
+    fireEvent.click(tile(/^Max/));
+    const ana = member("p-ana", "Ana", "hasDecks", [deck("d-a1", "Atraxa Counters")]);
+    const colin = member("p-colin", "Colin", "hasDecks", [deck("d-c2", "Kinnan Ramp")]);
+    rerender(sheet({ ...SETUP, members: [YOU, colin, ana] }));
+    expect(tile(/^Colin/).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(tile(/^Ana/));
+    fireEvent.click(screen.getByRole("button", { name: c.next }));
+    fireEvent.click(screen.getByRole("button", { name: c.set }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0]).toEqual([
+      { member: "p-you", deck: "d-y1" },
+      { member: "p-colin", deck: "d-c2" },
+      { member: "p-ana", deck: "d-a1" },
+    ]);
+  });
+});
+
+describe("a fresh setup with too few players left", () => {
+  it("goes back from the decks to who's playing, which says so", () => {
+    const sheet = (setup: SetupData) => <SetupSheet setup={setup} onClose={() => {}} onSave={vi.fn()} onDone={vi.fn()} />;
+    const { rerender } = render(sheet(SETUP));
+    fireEvent.click(tile(/^Colin/));
+    fireEvent.click(screen.getByRole("button", { name: c.next }));
+    expect(screen.queryByRole("button", { name: c.next })).toBeNull();
+    rerender(sheet({ ...SETUP, members: [YOU, PETER] }));
+    expect(screen.getByRole("button", { name: c.next }).getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("status").textContent).toBe(c.tooFew);
+  });
+});
+
 describe("SetupSheet · one steady size", () => {
   const STEADY = "md:h-[min(640px,80dvh)]";
   const PHONE = "max-md:h-[calc(var(--vv-h,100dvh)*0.86)]";

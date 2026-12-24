@@ -116,6 +116,24 @@ in one payload when the set of parameters is small enough to precompute.
   navigating path does, and read every parameter you do not own back off the live URL rather
   than rebuilding it.
 
+## A sheet opens at the press, and reopens from memory
+
+Hugh, 2026-12-24: opening a trade did nothing for a moment, then the sheet slid open. A sheet whose content is read when it
+is pressed mounts in the same frame, on the shapes of what lands (`pending-pattern.md`), and holds its height. Never await
+the read and then open. The read's refusal shows in the sheet with its retry (`error-placement.md` W1), or closes it when
+there is nothing left to show; closing the sheet makes a late answer land nowhere (count the asks in a ref).
+
+What was already opened this session draws at once from `src/lib/session/session-reads.ts`: `keptRead(key)` for the first
+draw, `readAgain(key, read)` behind it every time, `dropReads(prefix)` in the writes that move it. A saved collection drops the
+reads that say what is owned (`announceCollectionSaved`); a deck write drops none of the combos, whose re-read corrects them.
+
+- It holds the last answer, never the truth: the fresh one always replaces it, and the server still checks the write.
+- It is memory only, belongs to the signed-in reader (`SessionReader` in the shell), and a reload empties it.
+- **Never keep** what the reader edits in place or saves over: Edit copies, a revert, I got it's printings, the deck chooser,
+  a table's own seats. Those open on their shapes every time.
+- Kept today: trades and their confirmation (`trade-session.ts`), a friend's spares for the picker, Home's answers, Rule 0
+  setup for a pod, a feed combo, Compare's stand-ins.
+
 ## A set of cards pages from any of them
 
 Wherever a surface shows more than one card, a press on any of them opens card details on that set, so Prev/Next and the phone's swipe walk it without closing the card (Hugh, 2026-12-21: on Key cards the name paged and the picture beside it opened alone). A flat list passes `siblings` to its triggers. A set whose triggers sit apart from the list (a picture and a name, a card named in a sentence) wraps itself in `CardSet` (`src/components/cards/card-detail-context.tsx`), and a card opened by hand asks `useCardSet()`. Every control that opens the same card opens the same list: check the picture as well as the name.

@@ -324,11 +324,15 @@ describe("FeedItemRow", () => {
     expect(open).toHaveBeenLastCalledWith("a", undefined, undefined, expect.objectContaining({ art: null }));
   });
 
-  it("tells the sheet a combo row's press opened its combo, and a card row's press does not", () => {
+  it("hands the sheet a combo row's open to run once it has gone, and a card row's press opens at once", () => {
+    open.mockClear();
     const onComboOpen = vi.fn();
     list(<FeedItemRow item={view({ kind: "combo", opens: "a", combo: { pieces: ["Thassa’s Oracle", "Demonic Consultation"], added: "Demonic Consultation", variantId: "1-2" } })} now={NOW} onComboOpen={onComboOpen} />);
     fireEvent.click(screen.getByRole("button", { name: /See the combo/ }));
     expect(onComboOpen).toHaveBeenCalledTimes(1);
+    expect(open).not.toHaveBeenCalled();
+    onComboOpen.mock.calls[0][0]();
+    expect(open).toHaveBeenCalledTimes(1);
     cleanup();
     const onOther = vi.fn();
     list(<FeedItemRow item={view({ opens: "a", name: "Secrets", setSize: 288 })} now={NOW} onComboOpen={onOther} />);

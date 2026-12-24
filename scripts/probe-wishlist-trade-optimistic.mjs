@@ -2,16 +2,16 @@
 // press and the read it needs was started when the tab mounted, so a held server reply cannot hold the press back.
 //
 // Every server action reply is held 2 s from the moment the page has settled (the mount's own read passes). Then:
-//  1. Rin's "You have this" sheet: Trade draws the trade sheet within two animation frames, no server action is sent by the
-//     press.
+//  1. Rin's "You have this" sheet: Trade draws the trade sheet, its picker filled, within two animation frames. The sheet
+//     mounts at any press; the picker is what the mount's read (`prime`) buys. The press's own re-read runs behind it.
 //  2. Vee's call-out (no live trade): its Trade press draws the sheet the same way.
-//  3. Refusal: the mount's read is refused, so the press reads for itself (the loading a press without prime always had):
-//     the read is refused, and the existing failure toast shows with no sheet drawn.
+//  3. Refusal: the mount's read is refused, so the press reads for itself:
+//     the read is refused, the sheet closes and the existing failure toast shows.
 //
 //   PROBE_BASE=http://localhost:3627 RIN_PUBLIC_ID=... VEE_PUBLIC_ID=... E2E_AUDIT_USER_EMAIL=...+clerk_test@... \
 //     node scripts/probe-wishlist-trade-optimistic.mjs
-// Mutation: delete the `prime` effect in friend-wishlist.tsx (useHaveTrade); checks 1 and 2 fail (the sheet waits out the
-// held read).
+// Mutation: delete the `prime` effect in friend-wishlist.tsx (useHaveTrade); the picker checks of 1 and 2 fail (it draws
+// shapes until the held read lands).
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { chromium } from "playwright";
 import { requireEnv } from "./lib/env.mjs";
@@ -63,12 +63,11 @@ async function signIn(page) {
 // it HOLD_MS and aborts it (the action throws, the press rolls back); "slow" holds it HOLD_MS and lets it through;
 // "pass" (the rest of the time) lets every action through at once.
 function holdActions(page) {
-  const state = { mode: "pass", answered: false, seen: 0 };
+  const state = { mode: "pass", answered: false };
   page.route("**/*", async (route) => {
     const request = route.request();
     if (request.method() !== "POST" || !request.headers()["next-action"]) return route.continue();
     if (state.mode === "pass") return route.continue();
-    state.seen++;
     state.answered = false;
     await new Promise((r) => setTimeout(r, HOLD_MS));
     state.answered = true;
@@ -110,13 +109,12 @@ async function visit(page, state, path, mode) {
 async function pressAndRead(page, state, locator) {
   state.mode = "slow";
   state.answered = false;
-  const before = state.seen;
   await locator.click();
   await frames(page);
   return {
     sheet: await page.getByTestId("trade-sheet").count(),
     have: await page.getByTestId("have-sheet").count(),
-    sent: state.seen - before,
+    picker: await page.getByTestId("trade-picker").count(),
   };
 }
 
@@ -148,17 +146,17 @@ async function run(viewport, label) {
     const offer = await openUntradedHave(page);
     let r = await pressAndRead(page, state, page.getByTestId("have-trade").first());
     check(`${label} Rin Trade: the trade sheet is drawn at the press`, r.sheet === 1 && r.have === 0, JSON.stringify(r));
-    check(`${label} Rin Trade: the press sent no server action`, r.sent === 0, JSON.stringify(r));
+    check(`${label} Rin Trade: the picker is drawn at the press`, r.picker === 1, JSON.stringify(r));
     state.mode = "pass";
 
     // 2. Vee: the call-out's Trade.
     await visit(page, state, `/friends/${VEE}/wishlist`, "pass");
     r = await pressAndRead(page, state, page.getByTestId("have-callout").getByRole("button", { name: /^Trade$/ }));
     check(`${label} Vee call-out Trade: the trade sheet is drawn at the press`, r.sheet === 1, JSON.stringify(r));
-    check(`${label} Vee call-out Trade: the press sent no server action`, r.sent === 0, JSON.stringify(r));
+    check(`${label} Vee call-out Trade: the picker is drawn at the press`, r.picker === 1, JSON.stringify(r));
     state.mode = "pass";
 
-    // 3. The mount's read is refused: the press reads for itself, and a refusal shows the failure toast with no sheet.
+    // 3. The mount's read is refused: the press reads for itself, and a refusal closes the sheet with the failure toast.
     await visit(page, state, `/friends/${RIN}/wishlist`, "refuse");
     await openUntradedHave(page);
     const trade = page.getByTestId("have-trade").first();
@@ -169,7 +167,7 @@ async function run(viewport, label) {
     const toast = page.getByText(FAILED);
     const shown = await toast.waitFor({ timeout: HOLD_MS + 8000 }).then(() => true, () => false);
     check(`${label} refused read: the failure toast shows`, shown);
-    check(`${label} refused read: no trade sheet drew`, (await page.getByTestId("trade-sheet").count()) === 0);
+    check(`${label} refused read: the trade sheet closed`, (await page.getByTestId("trade-sheet").count()) === 0);
   } finally {
     await browser.close();
   }

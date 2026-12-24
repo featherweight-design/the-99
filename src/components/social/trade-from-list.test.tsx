@@ -10,7 +10,7 @@ vi.mock("../../app/friends/trade-actions", () => ({ tradePressesAction: m.tradeP
 vi.mock("./spare-key-item", () => ({
   usePageSpares: () => ({ byCard: m.byCard, opened: null, close: () => {}, open: () => {} }),
 }));
-vi.mock("./trade-sheet-host", () => ({ useTradeSheet: () => ({ open: () => {}, pending: null }) }));
+vi.mock("./trade-sheet-host", () => ({ useTradeSheet: () => ({ open: () => {} }) }));
 
 afterEach(() => {
   cleanup();

@@ -122,6 +122,7 @@ export const tradeCopy = {
   lookLineYours: (card: string) => `${card} is no longer available on your side. Counter without it, or withdraw.`,
   /** The picker. */
   pick: {
+    loading: "Loading spares to trade",
     aria: "Spares to trade",
     theirs: (f: Name) => personText`${f}’s spares`,
     yours: "Your spares",
@@ -205,6 +206,8 @@ export const tradeCopy = {
   chipOtherDecks: (n: number) => (n === 1 ? "+1 deck" : `+${n} decks`),
   /** The spares sheet over a deck or All shopping: Trade beside Ask, and the trade made in the sheet. */
   sheet: {
+    /** Read to a screen reader only, while the sheet draws the trade's shapes. */
+    loading: "Loading the trade",
     press: "Trade",
     how: "Ask and they give it to you. Trade to offer one of your spares for it.",
     pressAria: (f: Name, card: string) => personText`Propose a trade with ${f} for ${card}`,
@@ -297,6 +300,7 @@ export const tradeCopy = {
   confirm: {
     eyebrow: (f: Name, day: string) => personText`Trade with ${f} · ${day}`,
     title: "Update your collection",
+    loading: "Loading the cards to update",
     close: "Close",
     addHead: "Add to your collection",
     removeHead: "Remove from your collection",

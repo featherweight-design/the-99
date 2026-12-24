@@ -16,7 +16,6 @@ import { feedCountBucket } from "../../lib/analytics/tool-events";
 import { feedCopy, feedSheetCopy } from "../../lib/copy/feed";
 import type { FeedView } from "../../lib/feed/home";
 import { FEED_KINDS, NEWS_SETTINGS_HREF, type FeedKind } from "../../lib/feed/kinds";
-import { useAnswerSheet } from "../home/answer-sheet";
 import { PendingReporter } from "../shell/pending-reporter";
 import { FeedItemRow, type FeedFaces } from "./feed-item";
 import type { SheetPlace } from "./use-feed-sheet";
@@ -62,21 +61,20 @@ export function FeedSheet({ items, now, zone, faces, unseen, aside, place, onDis
   /** Past announcements, when announcements are on for this reader. */
   aside?: ReactNode;
   onDismiss: (key: string, from: HTMLElement) => void;
-  /** Clear all: the keys the chip shows (less the row whose answer is opening), and whether a chip narrowed them. */
+  /** Clear all: the keys the chip shows, and whether a chip narrowed them. */
   onClear: (keys: string[], filtered: boolean) => void;
   onClose: () => void;
   /** Where the sheet was left when a combo row's press gave way to its combo: the list, the chip and the row come back. */
   place?: SheetPlace | null;
-  /** A combo row's press went through: this is where the sheet stands, to be kept while it closes. */
-  onComboOpen?: (at: SheetPlace) => void;
-  /** The reader closed that combo view. */
+  /** A combo or answer row was pressed: where the sheet stands, to be kept while it closes, and what to open once it has. */
+  onComboOpen?: (at: SheetPlace, then: () => void) => void;
+  /** The reader closed that combo or answer. */
   onComboClosed?: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   useDialogA11y(ref, onClose, { initialFocusRef: headingRef });
   const inertRef = useInertWhileOpen(true);
-  const pending = useAnswerSheet()?.pending ?? null;
   const [kind, setKind] = useState<FeedKind | null>(place?.kind ?? null);
   const kinds = useMemo(() => kindCounts(items), [items]);
   // A chip whose kind has no row left (the last one hidden or cleared) falls back to All.
@@ -87,9 +85,9 @@ export function FeedSheet({ items, now, zone, faces, unseen, aside, place, onDis
   const groups = sheetGroups(shown, now);
   // A combo row's press opens the combo view in the page, under `<main>`, which this sheet holds inert while it is up (the sheet is
   // portalled to `<body>`, so `<main>` is its sibling). Left open, the combo draws and takes no press, and the app reads as frozen
-  // (#3371). So the sheet gives way after the press goes through (a tick later: unmounting the row inside its own click drops the open).
-  const giveWayToCombo = (key: string) => {
-    onComboOpen?.({ key, scroll: bodyRef.current?.scrollTop ?? 0, kind: active });
+  // (#3371). So the sheet gives way first, and the combo opens once it has gone. An answer's sheet draws there too, and does the same.
+  const giveWayToCombo = (key: string, then: () => void) => {
+    onComboOpen?.({ key, scroll: bodyRef.current?.scrollTop ?? 0, kind: active }, then);
   };
   // Coming back from a combo: the list at the scroll it had and focus on the row that was pressed. After the rows are in the
   // document (a layout effect runs once this render's children exist, never before them) and after the dialog's own focus on its
@@ -111,7 +109,7 @@ export function FeedSheet({ items, now, zone, faces, unseen, aside, place, onDis
         <p className={`${FEED_DAY} !pt-[12px] !pb-[2px] md:!px-[18px]`}>{label}</p>
         <ul className={FEED_ROWS}>
           {rows.map((i) => (
-            <FeedItemRow key={i.key} item={i} now={now} zone={zone} compact onComboOpen={() => giveWayToCombo(i.key)} onComboClosed={onComboClosed} face={i.friend ? faces?.get(i.friend.publicId) ?? null : null} onDismiss={(from) => onDismiss(i.key, from)} />
+            <FeedItemRow key={i.key} item={i} now={now} zone={zone} compact onComboOpen={onComboOpen ? (then) => giveWayToCombo(i.key, then) : undefined} onComboClosed={onComboClosed} face={i.friend ? faces?.get(i.friend.publicId) ?? null : null} onDismiss={(from) => onDismiss(i.key, from)} />
           ))}
         </ul>
       </section>
@@ -197,7 +195,7 @@ export function FeedSheet({ items, now, zone, faces, unseen, aside, place, onDis
               data-feed-sheet-clear
               aria-label={c.clearAll.aria}
               onClick={() => {
-                const keys = shown.map((i) => i.key).filter((k) => k !== pending);
+                const keys = shown.map((i) => i.key);
                 if (keys.length === 0) return;
                 captureToolEvent("feed_sheet_clear", { count: feedCountBucket(keys.length), filtered: active ? "kind" : "all" });
                 onClear(keys, active !== null);

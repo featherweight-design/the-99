@@ -7,12 +7,13 @@
 import { captureClientError } from "../../lib/sentry/capture-client";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { BUSY_HOST, BusyEdge, held, waiting } from "../ui/pending-mark";
+import { BUSY_HOST, BusyEdge, waiting } from "../ui/pending-mark";
 import { MutationError } from "../ui/mutation-error";
 import { offerSpareAction } from "../../app/friends/spare-actions";
 import { haveItCopy as h, spareCopy } from "../../lib/copy/social";
 import { PersonText, personAttrs, type ThirdPartyName } from "../../lib/person-name";
 import { SPARE_REQUEST_DAYS } from "../../lib/social/spare-request-rules";
+import { dropAsks } from "../../lib/social/trade-session";
 import type { HaveItCard } from "../../lib/social/spare-offers";
 import { PendingReporter } from "../shell/pending-reporter";
 import { CardDetailTrigger } from "../cards/card-detail-provider";
@@ -42,8 +43,7 @@ const SETTINGS_SPARES = "/settings#settings-spares";
 
 /**
  * What a friend's Wishlist tab can do about a trade (handoff `addendum-wishlist-trade`, W1 and W2). `held` is the reader's
- * own open offer cap, `open` the live trades with this friend (the call-out's press then reads Propose another trade); `live` is the reader's live trade carrying a card on the reader's side. `pending` is the press whose
- * sheet is being read (none, once the visit's prime has landed).
+ * own open offer cap, `open` the live trades with this friend (the call-out's press then reads Propose another trade); `live` is the reader's live trade carrying a card on the reader's side.
  */
 export type HaveTrade = {
   held: boolean;
@@ -51,7 +51,6 @@ export type HaveTrade = {
   live: (oracleId: string) => TradeMarkLine | null;
   onPropose: () => void;
   onTrade: (oracleId: string) => void;
-  pending: string | null;
 };
 
 const glyphMark = (c: HaveItCard): SpareMark => (c.mark === "accepted" ? "accepted" : c.mark ? "requested" : null);
@@ -87,7 +86,7 @@ export function HaveTileFace({ tile, eager, press }: { tile: WishlistTileCard; e
 }
 
 /** The Spares tab's Trades box foot (`TradesHead`), on this call-out while a trade with the friend is live: one more trade, or why not yet. */
-function ProposeAnother({ held: cap, busy, locked, onPropose }: { held: boolean; busy: boolean; locked: boolean; onPropose: () => void }) {
+function ProposeAnother({ held: cap, onPropose }: { held: boolean; onPropose: () => void }) {
   return (
     <DeckBoxFoot>
       <div className="flex flex-col gap-[8px] md:flex-row md:items-center md:justify-end md:gap-[14px]">
@@ -96,13 +95,10 @@ function ProposeAnother({ held: cap, busy, locked, onPropose }: { held: boolean;
           data-testid="have-propose"
           disabled={cap}
           aria-haspopup="dialog"
-          {...held(locked)}
-          {...waiting(busy)}
-          onClick={() => { if (!locked) onPropose(); }}
-          className={`${ACTION_SIZE} ${BUSY_HOST} flex-none self-start font-medium aria-disabled:cursor-default md:self-auto`}
+          onClick={onPropose}
+          className={`${ACTION_SIZE} flex-none self-start font-medium md:self-auto`}
         >
           {tradeCopy.proposeAnother}
-          <BusyEdge busy={busy} />
         </GhostButton>
       </div>
     </DeckBoxFoot>
@@ -123,7 +119,7 @@ export function HaveCallout({ haves, total, filter, onFilter, trade }: {
   const canTrade = trade && offerable.length > 0 ? trade : undefined;
   const another = canTrade && (canTrade.held || canTrade.open > 0) ? canTrade : undefined;
   const press = canTrade && !another
-    ? { label: tradeCopy.sheet.press, name: tradeCopy.sheet.press, onPress: canTrade.onPropose, disabled: canTrade.pending !== null }
+    ? { label: tradeCopy.sheet.press, name: tradeCopy.sheet.press, onPress: canTrade.onPropose }
     : undefined;
   const key: Array<{ label: string; mark: SpareMark | "under" }> = [
     ...(offerable.length ? [{ label: h.key.spare, mark: null }] : []),
@@ -150,7 +146,7 @@ export function HaveCallout({ haves, total, filter, onFilter, trade }: {
           // None when every spare is under the reader's threshold (Q1).
           press={press}
         />
-        {another ? <ProposeAnother held={another.held} busy={another.pending === "new"} locked={another.pending !== null} onPropose={another.onPropose} /> : null}
+        {another ? <ProposeAnother held={another.held} onPropose={another.onPropose} /> : null}
       </div>
       <div className="flex flex-col items-start gap-[10px]">
         {offerable.length > 0 && <SegmentedSwitch<HaveFilter>
@@ -215,6 +211,7 @@ export function HaveSheet({ line, have, friend, friendPublicId, onClose, onChang
       captureClientError("spares.offer", e);
       setOfferRefused(true);
     } finally {
+      dropAsks();
       setOffering(false);
     }
   }
@@ -277,12 +274,7 @@ export function HaveSheet({ line, have, friend, friendPublicId, onClose, onChang
                       type="button"
                       data-testid="have-trade"
                       aria-haspopup="dialog"
-                      {...held(trade.pending !== null)}
-                      {...waiting(trade.pending === `have:${line.oracleId}`)}
-                      onClick={() => {
-                        if (trade.pending !== null) return;
-                        trade.onTrade(line.oracleId);
-                      }}
+                      onClick={() => trade.onTrade(line.oracleId)}
                       {...personAttrs(
                         { "aria-label": tradeCopy.sheet.pressAria(friend, line.name) },
                         `${ASK_PRESS} ${ASK_SIZE.sheet} ${ASK_ALT_INK}`,

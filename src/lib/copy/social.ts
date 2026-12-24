@@ -577,7 +577,7 @@ export const spareCopy = {
        * One answered request opened over Home (small items item 3, board `Spare-Answer-Sheet`): the sheet's title, its
        * Clear (named by `clearAria`) and the foot's way to the whole list.
        */
-      sheet: { title: "Your request", close: "Close", clear: "Clear", all: "All your requests ›" },
+      sheet: { title: "Your request", loading: "Loading the answer", close: "Close", clear: "Clear", all: "All your requests ›" },
     },
   },
 } as const;

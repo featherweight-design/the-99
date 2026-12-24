@@ -258,9 +258,9 @@ export function FeedPress({
 }: {
   item: FeedView;
   label: string | PersonParts;
-  /** Called after a combo row's press has opened its combo view: the Show all sheet gives way to it (#3371). */
-  onComboOpen?: () => void;
-  /** The reader closed that combo view: the sheet comes back. */
+  /** In the Show all sheet, a combo or answer press hands over its open: the sheet gives way, then runs it (#3371). Absent, it opens at once. */
+  onComboOpen?: (then: () => void) => void;
+  /** The reader closed that combo or answer: the sheet comes back. */
   onComboClosed?: () => void;
   className: string;
   /** The lead's filled button: a Requested or Accepted label takes the button's ink (`TradeAskLabel`). */
@@ -272,6 +272,7 @@ export function FeedPress({
   const detail = useCardDetailActionsIfAny();
   const trade = useTradeAsk();
   const answers = useAnswerSheet();
+  const inPlaceOf = (then: () => void) => (onComboOpen ? onComboOpen(then) : then());
   // An answer to the reader's own ask, on a page that can open it (Home's What's new): its one request over the page
   // (small items item 3), never a trip to /friends.
   if (answers && item.answer) {
@@ -280,8 +281,10 @@ export function FeedPress({
         type="button"
         data-feed-press
         aria-haspopup="dialog"
-        aria-busy={answers.pending === item.key || undefined}
-        onClick={(e) => answers.open(item, e.currentTarget)}
+        onClick={(e) => {
+          const from = e.currentTarget;
+          inPlaceOf(() => answers.open(item, from, onComboClosed));
+        }}
         className={twMerge("cursor-pointer border-0 bg-transparent p-0 text-left", className, stretch)}
         aria-describedby={describedBy}
       >
@@ -337,8 +340,10 @@ export function FeedPress({
       type="button"
       data-feed-press
       onClick={(e) => {
-        detail.open(opens, undefined, undefined, { art: item.card?.oracleId === opens ? item.card.image : null, opener: e.currentTarget, ...(item.kind === "combo" ? { ...comboSheetOpenOpts(item.combo?.variantId, item.combo?.added), onComboClosed } : {}) });
-        if (item.kind === "combo") onComboOpen?.();
+        const opener = e.currentTarget;
+        const open = () => detail.open(opens, undefined, undefined, { art: item.card?.oracleId === opens ? item.card.image : null, opener, ...(item.kind === "combo" ? { ...comboSheetOpenOpts(item.combo?.variantId, item.combo?.added), onComboClosed } : {}) });
+        if (item.kind === "combo") inPlaceOf(open);
+        else open();
       }}
       className={twMerge("cursor-pointer border-0 bg-transparent p-0 text-left", className, stretch)}
       aria-describedby={describedBy}
@@ -456,7 +461,7 @@ export function FeedItemRow({ item, now, face, onDismiss, onComboOpen, onComboCl
   /** The phone grid at any width (What's new in the rail and its Show all sheet, G17): the picture beside the text, the press under it. */
   compact?: RowCompact;
   /** A combo row's press opened its combo view: the Show all sheet closes so the view is not left under a held page (#3371). */
-  onComboOpen?: () => void;
+  onComboOpen?: (then: () => void) => void;
   /** The reader closed the combo view that press opened: the Show all sheet comes back, where it was. */
   onComboClosed?: () => void;
   now: string;

@@ -2,10 +2,12 @@
 // Friends, trades and game night on the admin's preview screens. The people come from `lib/social/preview-people.ts`, as props.
 import { socialCopy } from "../../lib/copy/social";
 import type { InviteCount } from "../../lib/invites/rules";
+import type { ThirdPartyName } from "../../lib/person-name";
 import type { StateOf } from "../../lib/preview/screens";
 import type { LinkOwner } from "../../lib/social/link-landing";
 import type { TradeListRow } from "../../lib/social/trade-reads";
 import { startGame, type SeatState } from "../../lib/tracker/engine";
+import { SetupSheet } from "../rule-zero/setup-sheet";
 import { FriendSharesDown, FriendSharesOpen } from "../social/friend-share-empty";
 import { InviteNew } from "../social/invite-new";
 import { RequestHistory } from "../social/request-history";
@@ -44,6 +46,11 @@ const COUNT: Record<StateOf<"inviteSomeone">, InviteCount> = {
 };
 export const HeldInvite = ({ state }: { state: StateOf<"inviteSomeone"> }) => (
   <Column><InviteNew count={COUNT[state]} onShowQr={nothing} qrPending={false} say={nothing} onRefresh={nothing} emailOnly /></Column>
+);
+
+/** Rule 0's setup before its players land, and when they don't: the two states no saved pod can hold. */
+export const HeldSetup = ({ state, podName }: { state: StateOf<"ruleZeroSetup">; podName: ThirdPartyName }) => (
+  <SetupSheet setup={null} podName={podName} onRetry={state === "failed" ? nothing : undefined} onClose={nothing} onSave={async () => ({ ok: false, reason: "refused" })} onDone={nothing} />
 );
 
 export function HeldResult({ state, friend, nowMs }: { state: StateOf<"gameOver">; friend: LinkOwner; nowMs: number }) {

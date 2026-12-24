@@ -17,7 +17,7 @@ import { buildCreditsModel, type AllowanceFacts } from "../../lib/payments/page-
 import type { PlanSubscriptionFacts } from "../../lib/payments/plan-card-rule";
 import { welcomeSheet, type WelcomeFacts } from "../../lib/payments/welcome-sheet";
 import type { DrawnScreen, Moment, StateOf } from "../../lib/preview/screens";
-import { PREVIEW_FRIEND, previewClosedTable, previewGamesToLog, previewOpenTable, previewTrades } from "../../lib/social/preview-people";
+import { PREVIEW_FRIEND, PREVIEW_POD, previewClosedTable, previewGamesToLog, previewOpenTable, previewTrades } from "../../lib/social/preview-people";
 import { CollectionZero } from "../collection/collection-zero";
 import { HistoryList } from "../collection/history-list";
 import { AllHiddenEmpty } from "../commanders/all-hidden-empty";
@@ -55,7 +55,7 @@ import {
   HeldUnfiled, InstallPreview,
 } from "./held-screens";
 import { CodeEmail, InviteEmail, LaunchEmail, ReportEmail } from "./draw-emails";
-import { HeldInvite, HeldResult, HeldShares, HeldTrades } from "./held-friends";
+import { HeldInvite, HeldSetup, HeldResult, HeldShares, HeldTrades } from "./held-friends";
 import { HeldImportDeck, HeldImportFile, HeldScanner } from "./held-importing";
 import { HeldCreditLines, HeldCreditRefusals, HeldDelete, HeldPushSteps, HeldReport, HeldTips } from "./held-notices";
 import { HeldChoose, HeldDeckTools, HeldGuided, HeldPreconUpgrade, HeldSuggested } from "./held-tools";
@@ -129,6 +129,7 @@ const AREAS = {
   friendSpares: (p: AreaProps<"friendSpares">) => <HeldShares {...p} friend={PREVIEW_FRIEND} />,
   trades: (p: AreaProps<"trades">) => <HeldTrades {...p} rows={previewTrades(p.nowMs)} />,
   inviteSomeone: ({ state }: AreaProps<"inviteSomeone">) => <HeldInvite state={state} />,
+  ruleZeroSetup: ({ state }: AreaProps<"ruleZeroSetup">) => <HeldSetup state={state} podName={PREVIEW_POD} />,
   tableClosed: ({ state, nowMs }: AreaProps<"tableClosed">) => <TableClosed closed={previewClosedTable(state, nowMs)} />,
   homeGameNight: ({ state, nowMs }: AreaProps<"homeGameNight">) => (
     <Column>{state === "gamesToLog" ? <HomeLogCard games={previewGamesToLog(nowMs)} now={new Date(nowMs)} /> : <HomeTableCard table={previewOpenTable(state, nowMs)} now={new Date(nowMs)} />}</Column>
