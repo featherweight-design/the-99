@@ -14,7 +14,7 @@
  *
  * THE THREE SOURCES, pooled per deck, de-duplicated and shuffled with a seeded coin:
  *  - `model`: the shipped path, built exactly as `runProposedCuts` builds it (`cutFacts` with the
- *    deck's live locks and declared bracket, the deck's stored intent, Key cards, front-face oracle
+ *    deck's live locks and declared bracket, the deck's stored intent, Key cards, whole oracle
  *    text, `buildCutsPack`, `buildCutsPrompt`, `cutsResponseSchema`, the same model, effort and
  *    output ceiling, one retry on a malformed reply, and `validateCuts` with the action's name
  *    resolver). Only the transport differs: the Batches API, which is half price and returns the
@@ -92,7 +92,6 @@ const { readCutSupport, readKeyCardNames } = await import("../../src/lib/decks/c
 const { liveLockedIds } = await import("../../src/lib/decks/locks");
 // `profileOfHead` is this behind the per-user data cache, which needs a Next server; the profile is the same.
 const { loadDeckProfileFromHead } = await import("../../src/lib/profile/load");
-const { castFaceText } = await import("../../src/lib/cards/facet");
 const { FEATURE_CALLS } = await import("../../src/lib/model/prices");
 const { deckNameIndex, normalizeName } = await import("../../src/lib/synopsis/facts");
 const { cutFacts } = await import("../../src/lib/tuning/cuts");
@@ -151,13 +150,13 @@ for (const [i, d] of BLIND_DECKS.entries()) {
     db.select({ id: schema.cards.oracleId, name: schema.cards.name }).from(schema.cards)
       .where(inArray(schema.cards.oracleId, [head.commanderOracleId, ...(head.partnerOracleId ? [head.partnerOracleId] : [])])),
     readKeyCardNames(head),
-    db.select({ id: schema.cards.oracleId, text: schema.cards.oracleText, layout: schema.cards.layout })
+    db.select({ id: schema.cards.oracleId, text: schema.cards.oracleText })
       .from(schema.cards).where(inArray(schema.cards.oracleId, facts.cards.map((c) => c.oracleId))),
   ]);
   // `commanderName(head)`: the commander, then the partner.
   const nameOf = new Map(cmdrRows.map((r) => [r.id, r.name]));
   const commander = [head.commanderOracleId, head.partnerOracleId].flatMap((id) => (id && nameOf.get(id)) ? [nameOf.get(id)!] : []).join(" and ");
-  const texts = new Map(textRows.flatMap((r) => { const t = castFaceText(r.text, r.layout); return t ? [[r.id, t] as const] : []; }));
+  const texts = new Map(textRows.flatMap((r) => (r.text ? [[r.id, r.text] as const] : [])));
   const pack = buildCutsPack({ facts, commanderName: commander, keyCards, intent, texts });
   const { system, user } = buildCutsPrompt(pack);
   if (Math.ceil((system.length + user.length) / 3) > FEATURE_CALLS.proposed_cuts.inputCeilingTokens) {

@@ -16,7 +16,7 @@
  *   --trials N        answers per deck (default 1)
  *   --leak            pass the v2 note as the intent (diagnostic)
  *   --realtime        real-time prices and latency (default: batch, half price)
- *   --text            also give the model each card's oracle text (front face); type and mana value always go
+ *   --text            also give the model each card's oracle text (both faces); type and mana value always go
  *   --model M         only the app's tuning model is accepted (other rates are unverified)
  *
  * MONEY (Hugh, 2026-10-09, relayed by the orchestrator): this build and its eval are bounded at
@@ -89,7 +89,6 @@ const { cutsResponseSchema } = await import("../../src/lib/tuning/cuts-schema");
 const { validateCuts } = await import("../../src/lib/tuning/cuts-validate");
 const { TUNING_MODEL } = await import("../../src/lib/tuning/limits");
 const { ROLE_ORDER } = await import("../../src/lib/decks/mix");
-const { castFaceText } = await import("../../src/lib/cards/facet");
 const { inArray } = await import("drizzle-orm");
 
 // Only the app's model is offered: any other rate in `lib/pricing.mts` is assumed, and a cap
@@ -144,9 +143,9 @@ for (const t of truths) {
   }
   let texts: Map<string, string> | undefined;
   if (args.text) {
-    const rows = await db.select({ id: schema.cards.oracleId, text: schema.cards.oracleText, layout: schema.cards.layout })
+    const rows = await db.select({ id: schema.cards.oracleId, text: schema.cards.oracleText })
       .from(schema.cards).where(inArray(schema.cards.oracleId, facts.cards.map((c) => c.oracleId)));
-    texts = new Map(rows.flatMap((r) => { const t = castFaceText(r.text, r.layout); return t ? [[r.id, t] as const] : []; }));
+    texts = new Map(rows.flatMap((r) => (r.text ? [[r.id, r.text] as const] : [])));
   }
   const pack = buildCutsPack({ facts, commanderName: cmdr.name, keyCards: [], intent, texts });
   const { system, user } = buildCutsPrompt(pack);

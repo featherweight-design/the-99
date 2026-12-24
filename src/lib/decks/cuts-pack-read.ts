@@ -2,7 +2,6 @@ import { inArray } from "drizzle-orm";
 
 import { db } from "../../db";
 import { cards } from "../../db/schema";
-import { castFaceText } from "../cards/facet";
 import { reportSurvived } from "../sentry/survived";
 import { deckNameIndex, normalizeName } from "../synopsis/facts";
 import { buildCutsPack, type CutsPack } from "../tuning/cuts-evidence";
@@ -18,10 +17,10 @@ export async function readCutsPack(inputs: ProposedCutsInputs, env: NodeJS.Proce
   const { head, facts, intent, keyCards } = inputs;
   const [name, textRows, plan] = await Promise.all([
     commanderName(head),
-    // Oracle text for the cards that could come out: the front face only (`castFaceText`), the
-    // configuration the recall eval chose. Catalog data, so no `playerText`.
+    // Oracle text for the cards that could come out: whole: both faces, as Suggested changes lists it. Catalog data, so
+    // no `playerText`.
     facts.cards.length === 0 ? [] : db
-      .select({ id: cards.oracleId, text: cards.oracleText, layout: cards.layout })
+      .select({ id: cards.oracleId, text: cards.oracleText })
       .from(cards)
       .where(inArray(cards.oracleId, facts.cards.map((c) => c.oracleId))),
     // The deck's plan: its combos, the commander's text and the colours it leans on.
@@ -30,10 +29,7 @@ export async function readCutsPack(inputs: ProposedCutsInputs, env: NodeJS.Proce
       return undefined;
     }),
   ]);
-  const texts = new Map(textRows.flatMap((r) => {
-    const t = castFaceText(r.text, r.layout);
-    return t ? [[r.id, t] as const] : [];
-  }));
+  const texts = new Map(textRows.flatMap((r) => (r.text ? [[r.id, r.text] as const] : [])));
   // The intent the player already stored on the deck (the one Suggested changes reads); it goes
   // through `playerText` inside the pack. No notes in this version.
   return { pack: buildCutsPack({ facts, commanderName: name, keyCards, intent, texts, ...(plan ? { plan } : {}) }), name };

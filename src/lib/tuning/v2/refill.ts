@@ -18,6 +18,7 @@ const REASON: Partial<Record<Drop["rule"], string>> = {
   commander: "it is the commander",
   neverCut: "the player locked it",
   keyCard: "it is a key card of the deck's strategy",
+  comboPiece: "it is a piece of a combo the deck assembles, and the player did not ask to cut it",
   universalStaple: "a staple is not cut only to fix a role count",
   colourIdentity: "it is outside the commander's colors",
   addNotLegal: "it is not legal in Commander, or the deck already holds it",

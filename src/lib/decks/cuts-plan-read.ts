@@ -4,9 +4,8 @@ import { db } from "../../db";
 import { cards } from "../../db/schema";
 import { castFaceText, isLandFace } from "../cards/facet";
 import type { DeckProfile } from "../profile/types";
-import { isMandatoryLoop } from "../spellbook/combo-features";
-import { loadComboFacts } from "../synopsis/combo-facts";
 import type { CutsPlan } from "../tuning/cuts-evidence";
+import { readDeckCombos } from "./deck-combos";
 
 const COLOURS = ["W", "U", "B", "R", "G"] as const;
 const BASIC_TYPES = ["Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes"] as const;
@@ -25,7 +24,7 @@ export function costColours(manaCost: string | null): string[] {
 /**
  * What Proposed cuts needs to know about the deck's PLAN (prompt v2): the combos it assembles or is
  * one card short of, the commander's text, and the colours the deck's spells actually ask for. The
- * combo read is the Overview's own (`loadComboFacts`); a failed read leaves both lists and
+ * combo read is the Overview's own (`readDeckCombos`, shared with Suggested changes); a failed read leaves both lists and
  * `comboPieces` null, and the rest stands. A null `comboPieces` is what refuses a `combo: none` cite,
  * so it never falls back to an empty map. Catalog data only: nothing a player typed.
  */
@@ -37,7 +36,7 @@ export async function readCutsPlan(
     ids.length === 0 ? [] : db
       .select({ id: cards.oracleId, name: cards.name, cost: cards.manaCost, text: cards.oracleText, layout: cards.layout })
       .from(cards).where(inArray(cards.oracleId, ids)),
-    loadComboFacts(profile),
+    readDeckCombos(profile),
   ]);
   const byId = new Map(rows.map((r) => [r.id, r]));
   const commanders = new Set(profile.commanderOracleIds);
@@ -62,9 +61,8 @@ export async function readCutsPlan(
     return r && t ? [`${r.name}: ${t.replace(/\s*\n\s*/g, " / ")}`] : [];
   });
   return {
-    // A mandatory loop is a risk, never the plan: its pieces are not protected from the cuts.
-    combos: combos?.combos.filter((c) => !isMandatoryLoop(c.produces)) ?? null,
-    nearCombos: combos?.nearCombos ?? null,
+    combos: combos?.list ?? null,
+    nearCombos: combos?.near ?? null,
     comboPieces: combos?.pieces ?? null,
     commanderText,
     colourNeeds: COLOURS.flatMap((colour) => (counts.has(colour) ? [{ colour, cards: counts.get(colour)! }] : [])).sort((a, b) => b.cards - a.cards),

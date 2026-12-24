@@ -452,7 +452,7 @@ describe("buildPromptV2", () => {
     ownedCandidates: [{ oracleId: "a", name: "Lightning Greaves", typeLine: "Artifact" }],
     ownedOffIndex: [{ oracleId: "o", name: "Thought Vessel", typeLine: "Artifact" }],
   };
-  it("lists each owned card's rules text on a v2 additions call only, after the reminder text is stripped (prompt v16)", () => {
+  it("lists each owned card's rules text on a v2 additions call only (prompt v16)", () => {
     const withText = {
       ...owned,
       ownedCandidates: [{ oracleId: "a", name: "Lightning Greaves", typeLine: "Artifact", text: "Equipped creature has haste and shroud." }],
@@ -465,6 +465,25 @@ describe("buildPromptV2", () => {
     // v10 is byte for byte what it was: no text on its owned lists.
     expect(buildPrompt(withText).user).toContain("- Lightning Greaves (Artifact)\n");
     expect(buildPrompt(withText).user).not.toContain("shroud");
+  });
+
+  it("lists the combos and tags their pieces in the cached prefix, and bars the cut stage from them (prompt v19)", () => {
+    const [first, second, ...rest] = pack.cards;
+    const withCombos: EvidencePack = {
+      ...pack, cards: [first, second, ...rest],
+      combos: { list: [{ pieces: [first.name, second.name], produces: ["Infinite mana"], usesCommander: false, manaNeeded: 3 }], pieces: new Map([[second.oracleId, "assembled"], [rest[0].oracleId, "oneShort"]]) },
+      comboKept: [second.oracleId],
+    };
+    const adds = buildPromptV2(withCombos, { ...stage, list: "additions" });
+    const cuts = buildPromptV2(withCombos, { ...stage, list: "cuts" });
+    expect(adds.cachedUser).toContain(`- ${first.name} + ${second.name} -> Infinite mana, mana needed 3`);
+    // The heading's own words, and the one assembled piece: a piece one card short carries no tag.
+    expect(adds.cachedUser.match(/combo piece/g)).toHaveLength(2);
+    expect(cuts.cachedUser).toBe(adds.cachedUser);
+    expect(adds.user).not.toMatch(/combo piece/);
+    expect(cuts.user).toContain('- Never cut a card tagged "combo piece"');
+    expect(buildPromptV2({ ...withCombos, comboKept: [] }, { ...stage, list: "cuts" }).user).toContain("cut one only when the player's words");
+    expect(buildPrompt(withCombos)).toEqual(buildPrompt(pack));
   });
 
   it("lists the deck's rules text and tags Game Changers in the cached prefix, never in v10's message (prompt v17)", () => {

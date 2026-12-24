@@ -9,6 +9,7 @@ import { lockedCardsCopy } from "../../copy/locked-cards";
 import {
   profileOfHead, readOwnedOracleIds, readTuningContext, suggestedRunsOfDeck, tuningInputs, withBracketAfter,
 } from "../../decks/tuning-read";
+import { readDeckCombos } from "../../decks/deck-combos";
 import { loadBracketGateFacts } from "../../intake/fill-facts";
 import type { Billed } from "../../model/allowance";
 import { streamModel } from "../../model/client";
@@ -187,9 +188,11 @@ export async function readV2Evidence(args: {
   const storeRead = readerStoreForPage(userId);
   const profile = await profileOfHead(head, env);
   const inDeckIds = new Set(profile.cards.map((c) => c.oracleId));
-  const [owned, context] = await Promise.all([
+  const [owned, context, combos] = await Promise.all([
     readOwnedOracleIds(userId, [...profile.cards.map((c) => c.oracleId), ...profile.skeleton.staples.map((s) => s.oracleId)]),
     readTuningContext(head),
+    // Null when the read fails, which it reports itself: the run goes on with no word about combos.
+    readDeckCombos(profile),
   ]);
   const focusRun = focus ? await loadRunStrategy(head, focus) : null;
   const store = await storeRead;
@@ -230,6 +233,7 @@ export async function readV2Evidence(args: {
     ownedOffIndex: offIndexRead?.cards,
     ownedOffIndexComplete: offIndexRead?.complete ?? false,
   });
+  pack.combos = combos;
   if (focusRun && focusPlan) pack.focus = focusPack(focusRun, focusPlan.candidates);
   // New cards for your decks (G1, G2): a request that asks about a set in its window carries that set's cards, which the
   // model cannot know. Optional evidence: a failed read leaves the run as it would have been without it.

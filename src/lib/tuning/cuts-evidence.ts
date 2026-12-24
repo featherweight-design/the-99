@@ -4,6 +4,8 @@ import { playerText } from "../model/player-text";
 import type { MixRole } from "../decks/mix";
 import { cutsAsk, cutsNamed } from "./cuts-ask";
 import type { BracketFlag, CardCutFacts, CutFacts, MissingSignal, RoleFact } from "./cuts";
+import { asksFewerCombos, protectedCombo } from "./combo-guard";
+import { frontText } from "../cards/facet";
 import type { ComboFact, ComboPieceState, NearComboFact } from "../synopsis/facts-extra";
 
 /**
@@ -84,6 +86,8 @@ export type CutsPack = {
   curve: { cmc: number; have: number; average: number }[] | null;
   brackets: { flag: BracketFlag; cards: string[] }[];
   cards: CutsPackCard[];
+  /** The pieces of assembled combos no cut may take, by oracle id: the rule Suggested changes v2 holds too (`protectedCombo`). */
+  comboKept: string[];
   /** The deck's plan; absent when the caller supplied none. */
   plan: CutsPlan | null;
 };
@@ -100,7 +104,8 @@ export function landEntersTapped(typeLine: string, text: string | undefined): "a
 }
 
 function packCard(c: CardCutFacts, text: string | undefined, plan: CutsPlan | null): CutsPackCard {
-  const tapped = landEntersTapped(c.typeLine, text);
+  // The front face alone: a spell with a tapped land on its back is not a land that enters tapped.
+  const tapped = landEntersTapped(c.typeLine.split(" // ")[0], text === undefined ? undefined : frontText(text));
   const needs = plan?.needs.get(c.oracleId);
   const comboState = plan?.comboPieces?.get(c.oracleId);
   return {
@@ -145,6 +150,12 @@ export function buildCutsPack(input: {
     commander: commanderName,
     keyCards: [...keyCards],
     keyCardIds,
+    comboKept: protectedCombo({
+      pieces: plan?.comboPieces ?? null,
+      candidates: facts.cards.filter((c) => !keyCardIds.includes(c.oracleId)),
+      needed: cutsNamed(facts.over),
+      fewerCombos: asksFewerCombos(intent),
+    }),
     intent: intent === null ? null : {
       raw: intent,
       block: playerText("What the deck is for, in the player's own words", intent, deckDescriptionCopy.description.maxLength),

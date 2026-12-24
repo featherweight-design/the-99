@@ -207,6 +207,13 @@ describe("the plan cites (prompt v2)", () => {
     expect(citeHolds({ kind: "combo", state: "none" }, card(pack, "bear1"), pack)).toBe(false);
   });
 
+  it("drops a cut of an assembled combo's piece, and keeps one of a combo a card short", () => {
+    const pack = withPlan();
+    const r = validateCuts({ reply: { cuts: [c("bear1", [{ kind: "cost", mv: 3 }]), c("bear5", [{ kind: "cost", mv: 3 }])] }, pack, resolveName: resolve });
+    expect(r.dropped).toEqual([{ position: 0, rule: "comboPiece", name: "bear1" }]);
+    expect(r.kept.map((k) => k.oracleId)).toEqual(["bear5"]);
+  });
+
   it("refuses 'in no combo' when the combo read failed or there was no plan", () => {
     const failed = withPlan({ ...plan, combos: null as never, nearCombos: null as never, comboPieces: null as never });
     expect(citeHolds({ kind: "combo", state: "none" }, card(failed, "bear2"), failed)).toBe(false);

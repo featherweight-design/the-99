@@ -1,3 +1,4 @@
+import type { DeckCombos } from "./combo-line";
 import { deckNameIndex, normalizeName } from "../synopsis/facts";
 import { currentYear } from "./note-date";
 import { recommendedMix, ROLE_ORDER, type MixRole } from "../decks/mix";
@@ -82,6 +83,14 @@ export type EvidencePack = {
    * built. Catalog words only. Absent otherwise, and the prompt then says nothing about one.
    */
   newSet?: { name: string; cards: { name: string; typeLine: string; text?: string }[] } | null;
+  /**
+   * The infinite and game-ending combos the deck assembles (Suggested changes v2 only, prompt v19), read as Proposed cuts
+   * reads them (`readDeckCombos`): `list` the leading ones, `pieces` the state of EVERY held piece, by oracle id. Null or
+   * absent when the read failed or was not made, and the prompt then says nothing about combos.
+   */
+  combos?: DeckCombos | null;
+  /** The assembled pieces no cut may take on this run, by oracle id (`protectedCombo`): set by `runV2`, which knows the request. */
+  comboKept?: readonly string[];
   /** Every universal staple (`src/lib/staples/universal.ts`), one per oracle card, sorted by name
    *  as round 4 of the eval named them. None is cut just to fix a role count. Absent is none. */
   universal?: { oracleId: string; name: string }[];

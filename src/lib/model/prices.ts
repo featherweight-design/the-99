@@ -193,7 +193,8 @@ export const FEATURE_CALLS: Readonly<Record<ModelFeature, {
   // output tokens against the 8,000 ceiling.
   // TWO calls since 2026-10-13: a press that leaves no card to cut asks once more (`runProposedCuts`), and the
   // second ask can cost a whole call, so a reservation for one would let the pair outrun what the reservation admitted.
-  proposed_cuts: { model: TUNING_MODEL, inputCeilingTokens: 20_000, maxTokens: CUTS_MAX_TOKENS, callsPerWrite: 2 },
+  // Prompt v7 lists both faces of every card: the ceiling is raised by 4,000 so no large deck is newly refused.
+  proposed_cuts: { model: TUNING_MODEL, inputCeilingTokens: 24_000, maxTokens: CUTS_MAX_TOKENS, callsPerWrite: 2 },
   // Find a deck read (eval 2026-10-12, `docs/superpowers/eval/metrics-find-a-deck-read.md`): one
   // call. MEASURED 63,360 input tokens at most on the eval (21 candidates) and 4,257 output; the
   // press refuses a prompt over `FITS_READ_INPUT_CEILING`, so this prices the worst it can settle at.
@@ -208,14 +209,17 @@ export const FEATURE_CALLS: Readonly<Record<ModelFeature, {
   // deck's rules text (at most 160 characters a card, about 4,500 tokens); production's largest list call before it was 12,263.
   // Prompt v18 adds rules text to the staples (at most 7,535 characters for one commander condition, production 2026-12-23)
   // and to the Game Changers list (57 for a five-color deck, about 10,000 characters): about 5,800 tokens more, so 24,000.
+  // Prompt v19 lists every text whole: at most 6,300 characters more for a deck (17,966 for production's longest,
+  // 2026-12-24), and an estimated 13,000 across a full owned pool, the staples, the Game Changers and the combo list: about
+  // 6,000 tokens more, so 30,000.
   // A fifth, small call writes why these cards once both lists are final (`v2/why.ts`): its own step, at its own ceilings.
   suggested_changes_v2: {
-    model: TUNING_MODEL, inputCeilingTokens: 24_000, maxTokens: replyCeilingFor(askFor(MAX_COUNT)), callsPerWrite: 5,
+    model: TUNING_MODEL, inputCeilingTokens: 30_000, maxTokens: replyCeilingFor(askFor(MAX_COUNT)), callsPerWrite: 5,
     // The four list calls send the cached prefix (prompt v13), so a cold cache writes it: priced at the write rate. The why
     // call sends no cached prefix, so it is priced at the plain input rate.
     steps: [
       ...Array.from({ length: 4 }, () => ({
-        model: TUNING_MODEL, inputCeilingTokens: 24_000, maxTokens: replyCeilingFor(askFor(MAX_COUNT)), cacheWrite: true,
+        model: TUNING_MODEL, inputCeilingTokens: 30_000, maxTokens: replyCeilingFor(askFor(MAX_COUNT)), cacheWrite: true,
       })),
       { model: WHY_MODEL, inputCeilingTokens: WHY_INPUT_TOKENS, maxTokens: WHY_REPLY_TOKENS },
     ],

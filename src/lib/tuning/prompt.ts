@@ -5,6 +5,7 @@ import { deckDescriptionCopy } from "../copy/deck-description";
 import { playerText, PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 import type { EvidencePack } from "./evidence";
 import { ASK_PER_LIST } from "./limits";
+import { comboLine } from "./combo-line";
 import { noteDate } from "./note-date";
 import { lockedCardsCopy } from "../copy/locked-cards";
 import type { BracketAim } from "./v2/bracket-aim";
@@ -42,7 +43,7 @@ export function buildPrompt(pack: EvidencePack, listText = false): { system: str
   // New cards for your decks: absent unless the request asks about a set in its window, so every other prompt is byte
   // for byte as it was (no PROMPT_VERSION bump, as the focus block).
   const blocks = [
-    renderPack(pack, listText), pack.strategy ? strategyBlock(pack.strategy) : null, pack.focus ? focusBlock(pack.focus, listText) : null,
+    renderPack(pack, listText), listText && pack.combos ? combosBlock(pack.combos) : null, pack.strategy ? strategyBlock(pack.strategy) : null, pack.focus ? focusBlock(pack.focus, listText) : null,
     pack.newSet ? newSetBlock(pack.newSet) : null,
   ];
   return { system, user: blocks.filter((b): b is string => b !== null).join("\n\n") };
@@ -123,6 +124,7 @@ export function buildPromptV2(pack: EvidencePack, stage: PromptV2Stage): PromptV
     // stage says what its validator allows; additions and v10 keep the rule as written.
     stage.list === "cuts" ? CUT_RESULT_CLAIM_LINE : RESULT_CLAIM_LINE,
     CARD_FACT_LINE,
+    ...(stage.list === "cuts" ? comboRules(pack) : []),
     ...(owned ? [`- ${ownedOnlyRule(owned)}`, ...ownedListLines(owned, true)] : []),
   ].join("\n");
   const user = [
@@ -142,6 +144,7 @@ const REQUEST_LINE = "A request citation uses the player's own words from what t
 /** Prompt v17: a request naming a card to swap out is answered on both lists, though neither list may mention the other. */
 const SWAP_REQUEST_LINE = "When the player asks to swap or replace a card they name, the first cut is that card, and the first additions are the kind of card they asked for in its place.";
 const GAME_CHANGER_TAG = "Game Changer";
+const COMBO_TAG = "combo piece";
 /** Spec §4: the request first, then the overview, the focus and the deck's description (Hugh). */
 const SIGNAL_TRUST_LINE = "Weigh what you are given in this order, strongest first: what the player is asking for this run, then how the deck plays (its overview), then the player's focus, then what the deck is for. Use the others where they help answer the request, never in place of it. With no request, work from the deck's own weaknesses.";
 /** Where the shared system message's size line was: what this call asks comes after the evidence (prompt v13). */
@@ -379,6 +382,24 @@ function strategyBlock(strategy: NonNullable<EvidencePack["strategy"]>): string 
   ].join("\n");
 }
 
+/** The combos the deck assembles (v2, prompt v19), worded as Proposed cuts words them (`comboLine`). Nothing for a deck with none. */
+function combosBlock(combos: NonNullable<EvidencePack["combos"]>): string | null {
+  if (combos.list.length === 0) return null;
+  return [
+    `Combos this deck assembles (the leading ones; every piece of any of them is tagged "${COMBO_TAG}" in the decklist):`,
+    ...combos.list.map(comboLine),
+  ].join("\n");
+}
+
+/** The cut stage's combo rule: what the validator holds it to, with the pieces the player asked out by name left out. */
+function comboRules(pack: EvidencePack): string[] {
+  const pieces = pack.cards.filter((c) => pack.combos?.pieces.get(c.oracleId) === "assembled");
+  if (pieces.length === 0) return [];
+  const kept = new Set(pack.comboKept ?? []);
+  if (kept.size === 0) return [`- A card tagged "${COMBO_TAG}" is part of a combo the deck wins with: cut one only when the player's words or the bracket they chose ask for it, or when nothing else can go.`];
+  return [`- Never cut a card tagged "${COMBO_TAG}": taking one out breaks a combo the deck assembles. The only exception is a piece the player asked to cut or swap by name.`];
+}
+
 const COMMANDER_RULE = "Never suggest cutting a card marked as a commander.";
 const LOCKED_RULE = lockedCardsCopy.tuning.promptRule;
 
@@ -480,6 +501,7 @@ function renderPack(pack: EvidencePack, listText = false): string {
       c.locked ? lockedCardsCopy.tuning.promptTag : null,
       c.roles.length > 0 ? c.roles.join(", ") : null,
       listText && c.gameChanger ? GAME_CHANGER_TAG : null,
+      listText && pack.combos?.pieces.get(c.oracleId) === "assembled" ? COMBO_TAG : null,
     ].filter(Boolean);
     lines.push(`- ${c.quantity > 1 ? `${c.quantity}x ` : ""}${c.name} (${c.typeLine})${tags.length > 0 ? ` [${tags.join("; ")}]` : ""}${listText && c.text ? `: ${c.text}` : ""}`);
   }

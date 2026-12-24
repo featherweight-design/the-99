@@ -1,31 +1,25 @@
 // What a suggestion may say about a card's rules (Suggested changes v2, run 77d6f29a: Vengeful Ancestor called "a hasty flyer"
-// when it has Flying and Goad). Two halves: the compact rules text the prompt lists beside a card, and the check that a reason
+// when it has Flying and Goad). Two halves: the one-line rules text the prompt lists beside a card, and the check that a reason
 // never names an evergreen keyword the card does not have. Pure.
 
-const BRIEF_MAX = 160;
-
 /**
- * A card's rules text as the prompt lists it: reminder text (the parentheses) stripped, lines joined, cut at a word near
- * `BRIEF_MAX` characters. Null for a card with no text (a vanilla creature, a basic land), so its line carries nothing.
+ * A card's rules text as every tuning prompt lists it: whole, on one line, reminder text and both faces included. It was cut
+ * near 160 characters with its reminder text stripped until prompt v19, which hid the end of a long card's text and
+ * what an uncommon keyword does. Null for a card with no text (a vanilla creature, a
+ * basic land), so its line carries nothing.
  */
-export function briefText(oracleText: string | null | undefined): string | null {
+export function rulesText(oracleText: string | null | undefined): string | null {
   const flat = (oracleText ?? "")
-    .replace(/\([^)]*\)/g, "")
+    .replace(/\s*\n\/\/\n\s*/g, " // ")
     .replace(/\s*\n\s*/g, " / ")
     .replace(/\s+/g, " ")
-    .replace(/\s+([,.;:])/g, "$1")
-    .replace(/^[\s/]+|[\s/]+$/g, "")
     .trim();
-  if (flat === "") return null;
-  if (flat.length <= BRIEF_MAX) return flat;
-  const cut = flat.slice(0, BRIEF_MAX);
-  const at = cut.lastIndexOf(" ");
-  return `${cut.slice(0, at > BRIEF_MAX / 2 ? at : BRIEF_MAX).replace(/[\s,;:/]+$/, "")}…`;
+  return flat === "" || flat === "//" ? null : flat;
 }
 
 /** `{ text }` for a card with listed rules text, else nothing: spread into a candidate so a card with none carries no key. */
 export const listedText = (oracleText: string | null | undefined): { text?: string } => {
-  const text = briefText(oracleText);
+  const text = rulesText(oracleText);
   return text === null ? {} : { text };
 };
 

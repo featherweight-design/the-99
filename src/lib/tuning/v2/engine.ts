@@ -6,6 +6,7 @@ import { buildPromptV2, type PromptV2Stage } from "../prompt";
 import { OWNED_OFF_INDEX_MAX, OWNED_SHORTLIST_MAX } from "../limits";
 import { lineSchemaV2, suggestedChangesV2ReplySchema } from "../response-schema";
 import { quotableOf, validateSuggestions, type Drop, type ResolvedCard, type ValidatedSuggestion } from "../validate";
+import { asksFewerCombos, protectedCombo } from "../combo-guard";
 import { aimDrops, type BracketAim } from "./bracket-aim";
 import { chargeFor, type Charge } from "./charge";
 import { askFor, cutPlanFor, replyCeilingFor } from "./count";
@@ -199,7 +200,7 @@ const straight = (text: string) => text.replace(/[\u2018\u2019]/g, "'");
 /**
  * The deck cards the player's request asks to swap out: named in a sentence that asks for a swap or a cut, and not asked to
  * stay. Never a commander, a locked card or a Key card, whose cut the validator drops. A name counts whole and case-blind, a
- * two-faced card by its front as well.
+ * two-faced card by its front as well, and a legend by the name before its comma ("cut Kiki-Jiki").
  */
 export function swappedOutByRequest(pack: Pick<EvidencePack, "cards" | "strategy">, request: string): string[] {
   const text = straight(request);
@@ -210,7 +211,7 @@ export function swappedOutByRequest(pack: Pick<EvidencePack, "cards" | "strategy
     return !STAYS.test(before) && (SWAP_WORDS.test(before) || SWAP_WORDS.test(after));
   });
   return pack.cards
-    .filter((c) => !c.commander && !c.locked && !keys.has(c.name) && (asked(c.name) || asked(c.name.split(" // ")[0])))
+    .filter((c) => !c.commander && !c.locked && !keys.has(c.name) && (asked(c.name) || asked(c.name.split(" // ")[0]) || asked(c.name.split(", ")[0])))
     .map((c) => c.oracleId);
 }
 
@@ -219,9 +220,21 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
   const callCap = args.callCapMs ?? V2_CALL_CAP_MS;
   const minCall = args.minCallMs ?? V2_MIN_CALL_MS;
   const start = now();
-  const pack: EvidencePack = { ...args.pack, notes: args.request.trim() === "" ? null : args.request };
   const n = args.n;
-  const swapOut = swappedOutByRequest(pack, args.request);
+  const swapOut = swappedOutByRequest(args.pack, args.request);
+  const keyIds = new Set((args.pack.strategy?.keyCards ?? []).map((k) => k.oracleId));
+  const pack: EvidencePack = {
+    ...args.pack,
+    notes: args.request.trim() === "" ? null : args.request,
+    // A Down aim asks for the cards that hold the bracket up to go, and a two-card combo is one of them.
+    comboKept: protectedCombo({
+      pieces: args.pack.combos?.pieces ?? null,
+      candidates: args.pack.cards.filter((c) => !c.commander && !c.locked && !keyIds.has(c.oracleId)),
+      needed: askFor(n),
+      fewerCombos: args.aim?.choice === "down" || asksFewerCombos(args.request) || asksFewerCombos(args.pack.intent),
+      exempt: new Set(swapOut),
+    }),
+  };
   // The cards above an addition has already been kept against, and the cuts `rejudgeCuts` looks at again.
   const roomTaken = new Set<string>();
   const heldCuts: { v: ValidatedSuggestion; card: string; after: number[] | null; here: V2CallReport; drop: Drop }[] = [];

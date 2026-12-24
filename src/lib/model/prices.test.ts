@@ -56,7 +56,7 @@ describe("FEATURE_CALLS", () => {
     expect(FEATURE_CALLS.tuning).toEqual({ model: TUNING_MODEL, inputCeilingTokens: 12_000, maxTokens: TUNING_MAX_TOKENS, callsPerWrite: 1 });
     // Measured, not provisional: the largest cuts request was 15,266 input tokens.
     // Its own output ceiling since small items G2 (20 named cuts): the reserve prices the call it makes.
-    expect(FEATURE_CALLS.proposed_cuts).toEqual({ model: TUNING_MODEL, inputCeilingTokens: 20_000, maxTokens: CUTS_MAX_TOKENS, callsPerWrite: 2 });
+    expect(FEATURE_CALLS.proposed_cuts).toEqual({ model: TUNING_MODEL, inputCeilingTokens: 24_000, maxTokens: CUTS_MAX_TOKENS, callsPerWrite: 2 });
     // Measured 63,360 input tokens at most on the eval (21 candidates), 4,257 output. Two attempts at
     // the ceiling sum past 100,000, so the higher card: 2 x (100,000 x $0.50 + 8,000 x $2.50) per million.
     expect(FEATURE_CALLS.fits_read).toEqual({ model: "claude-haiku-5-5", inputCeilingTokens: 100_000, maxTokens: 8_000, callsPerWrite: 1 });
@@ -71,15 +71,15 @@ describe("FEATURE_CALLS", () => {
     // contract 8's first 4,500 and $0.432 at 6,000).
     expect(featureWorstCaseMicroUsd("tuning")).toBe(208_000);
     expect(featureWorstCaseMicroUsd("synopsis")).toBe(832_000);
-    // Suggested changes v2 (plan 2026-10-27, P1): four streamed calls at N=20's ceiling, each both attempts at 24,000 input
-    // and 22,000 reply tokens on Sonnet 5.5, each priced as a cache write: 4 x 2 x (24,000 x 1.25 x $2 + 22,000 x $10) = $2.240;
+    // Suggested changes v2 (plan 2026-10-27, P1): four streamed calls at N=20's ceiling, each both attempts at 30,000 input
+    // and 22,000 reply tokens on Sonnet 5.5, each priced as a cache write: 4 x 2 x (30,000 x 1.25 x $2 + 22,000 x $10) = $2.360;
     // and the why call (`v2/why.ts`), which sends no cached prefix, both attempts at 6,000 input and 1,500 reply tokens:
-    // 2 x (6,000 x $2 + 1,500 x $10) = $0.054. Total $2.294. v10's `tuning` stays $0.208.
+    // 2 x (6,000 x $2 + 1,500 x $10) = $0.054. Total $2.414. v10's `tuning` stays $0.208.
     expect(FEATURE_CALLS.suggested_changes_v2.steps).toEqual([
-      ...Array.from({ length: 4 }, () => ({ model: TUNING_MODEL, inputCeilingTokens: 24_000, maxTokens: 22_000, cacheWrite: true })),
+      ...Array.from({ length: 4 }, () => ({ model: TUNING_MODEL, inputCeilingTokens: 30_000, maxTokens: 22_000, cacheWrite: true })),
       { model: TUNING_MODEL, inputCeilingTokens: 6_000, maxTokens: 1_500 },
     ]);
-    expect(featureWorstCaseMicroUsd("suggested_changes_v2")).toBe(2_294_000);
+    expect(featureWorstCaseMicroUsd("suggested_changes_v2")).toBe(2_414_000);
     // Upgrade this precon (research 2026-11-10): the first call and ONE repair, each at 24,000 input tokens on Sonnet 5.5
     // ($2 in, $10 out) with 5,000 and 2,000 reply tokens, both attempts of each: 2 x (48,000 + 50,000) + 2 x (48,000 + 20,000).
     // No Overview at Start (Hugh, 2026-11-21): the run's worst case is these two steps alone, $0.332.

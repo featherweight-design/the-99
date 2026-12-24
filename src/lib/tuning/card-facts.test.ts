@@ -1,22 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { briefText, unsupportedKeyword } from "./card-facts";
+import { rulesText, unsupportedKeyword } from "./card-facts";
 
-describe("briefText", () => {
-  it("strips reminder text and joins the lines", () => {
-    expect(briefText("Flying (This creature can't be blocked except by creatures with flying or reach.)\nGoad target creature.")).toBe("Flying / Goad target creature.");
+describe("rulesText", () => {
+  it("joins the lines and the two faces, and keeps reminder text", () => {
+    expect(rulesText("Toxic 1 (Players dealt combat damage by this creature also get a poison counter.)\nGoad target creature."))
+      .toBe("Toxic 1 (Players dealt combat damage by this creature also get a poison counter.) / Goad target creature.");
+    expect(rulesText("Draw a card.\n//\nThis land enters tapped.\n{T}: Add {U}.")).toBe("Draw a card. // This land enters tapped. / {T}: Add {U}.");
   });
 
-  it("is null for a card with no text, or only reminder text", () => {
-    expect(briefText(null)).toBeNull();
-    expect(briefText("")).toBeNull();
-    expect(briefText("(This is only reminder text.)")).toBeNull();
+  it("is null for a card with no text", () => {
+    expect(rulesText(null)).toBeNull();
+    expect(rulesText("")).toBeNull();
   });
 
-  it("cuts a long text at a word, near 160 characters", () => {
-    const out = briefText("Whenever a creature you control attacks, draw a card then discard a card. ".repeat(6))!;
-    expect(out.length).toBeLessThanOrEqual(161);
-    expect(out.endsWith("…")).toBe(true);
-    expect(out).not.toMatch(/\s…$/);
+  it("never cuts a long text", () => {
+    const long = "Whenever a creature you control attacks, draw a card then discard a card. ".repeat(6).trim();
+    expect(rulesText(long)).toBe(long);
   });
 });
 
