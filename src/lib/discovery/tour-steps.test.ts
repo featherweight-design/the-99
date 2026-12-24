@@ -150,7 +150,7 @@ describe("tourPictureSrc", () => {
     for (const key of CAPTURED_THEMES) {
       for (const p of PICTURES) {
         expect(tourPictureSrc(key, p)).toBe(`/about/shots/${key}/${p}.webp`);
-        expect((SHOTS[key] as Record<string, unknown> | undefined)?.[p]).toBeTruthy();
+        expect((SHOTS as Record<string, Record<string, unknown> | undefined>)[key]?.[p]).toBeTruthy();
       }
     }
     expect(tourPictureSrc("edge", "tour-decks")).toBe("/about/shots/edge/tour-decks.webp");
