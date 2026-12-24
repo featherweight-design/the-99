@@ -153,6 +153,8 @@ export function SuggestedChangesRun({
   const [pickRev] = useState(() => new Map<string, number>());
   const [pickError, setPickError] = useState<string | null>(null);
   const [setRead, setSetRead] = useState<{ key: string; permits: number[]; move: SetMove | null } | null>(null);
+  // The set whose read failed: the confirmation stops waiting on it.
+  const [readFailed, setReadFailed] = useState<string | null>(null);
   // What the set read was made against: the deck's reading, its list and every line's state. An Apply, an Undo or a refreshed deck
   // changes it, and a read made before then never speaks for the picks after.
   const deckStamp = `${permits.join(",")}#${listKey}#${readLines.map((l) => `${l.id}:${l.verdict}:${l.applySet ?? ""}`).join(",")}`;
@@ -261,10 +263,16 @@ export function SuggestedChangesRun({
     let live = true;
     const [a, c] = setKey.split("|").slice(0, 2).map((s) => (s === "" ? [] : s.split(",")));
     const timer = setTimeout(() => {
-      read(runId, a, c).then((r) => { if (live && r) setSetRead({ key: setKey, permits: r.permits, move: r.move ?? null }); }, () => undefined);
+      read(runId, a, c).then((r) => {
+        if (!live) return;
+        if (r) setSetRead({ key: setKey, permits: r.permits, move: r.move ?? null });
+        else setReadFailed(setKey);
+      }, () => { if (live) setReadFailed(setKey); });
     }, SET_BRACKET_DEBOUNCE_MS);
     return () => { live = false; clearTimeout(timer); };
   }, [setKey, waiting, runId, actions.setBracket, setRead?.key]);
+  // The player named a bracket and this set's own is still being read: the confirmation holds its Apply until it can warn.
+  const checking = !!ask?.bracket && setKey !== null && !waiting && !!actions.setBracket && setRead?.key !== setKey && readFailed !== setKey;
   const outcome = bracketOutcome(
     permits, ask?.bracket ?? null, [...pickedAdds, ...pickedCuts], setRead && setRead.key === setKey ? setRead.permits : null, declared,
   );
@@ -530,7 +538,7 @@ export function SuggestedChangesRun({
   // and the confirmation says a bracket warning in two short lines (`confirmWarn`). Upgrade's bar keeps the sentence,
   // which carries its credit note.
   let phone: ReactNode = null;
-  let confirmWarn: { what: string; fix: string; apply: string } | null = null;
+  let confirmWarn: { what: string; fix: string; apply?: string } | null = null;
   const slim = press === null && !demo;
   if (waiting) {
     meta = sc.wait.stillFindingTally;
@@ -584,10 +592,13 @@ export function SuggestedChangesRun({
         ? sc.bar.bracketMissed(outcome.aim.target, name, outcome.from)
         : sc.barMissedDown(outcome.aim.target, name, outcome.from);
       warn = true;
+      // A pick can move the deck part of the way to the aim: the press then claims no bracket.
+      const low = Math.min(...permits);
+      const still = [...pickedAdds, ...pickedCuts].every((l) => !l.bracketAfter?.length || Math.min(...l.bracketAfter) === low);
       confirmWarn = {
         what: sc.confirmWarn.missed(outcome.aim.target),
         fix: outcome.aim.choice === "up" ? sc.confirmWarn.missedUp : sc.confirmWarn.missedDown,
-        apply: sc.confirm.applyStay(outcome.from),
+        apply: still ? sc.confirm.applyStay(outcome.from) : undefined,
       };
     } else {
       sentence = sc.bar.equal;
@@ -700,7 +711,8 @@ export function SuggestedChangesRun({
           />
         </div>
       ) : null}
-      {lines.some((l) => l.gameChanger) ? (
+      {/* Once the run is in, so nothing lands above a list being picked from. */}
+      {!waiting && lines.some((l) => l.gameChanger) ? (
         <MarkKey marks={factComboEntries([{ facts: ["gameChanger"] }], { combo: false })} regionAria={cardMarkCopy.keyRegionAria} boxed />
       ) : null}
       <div className="md:hidden">
@@ -856,6 +868,7 @@ export function SuggestedChangesRun({
           cuts={pickedCuts}
           bracket={confirmBracket ? `${confirmBracket[0].toUpperCase()}${confirmBracket.slice(1)}.` : ""}
           warn={confirmWarn}
+          checking={checking}
           busy={busy === "apply"}
           onApply={() => void apply()}
           onClose={() => setConfirming(false)}

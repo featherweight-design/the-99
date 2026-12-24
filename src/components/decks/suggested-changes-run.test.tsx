@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { pullCardFromDeck } from "../../app/decks/actions";
@@ -98,6 +98,9 @@ const apply = () => document.querySelector("[data-sc-apply]") as HTMLElement;
 const phoneLine = () => document.querySelector("[data-sc-bar-phone]");
 /** The confirmation's two warning lines, in order. */
 const confirmWarn = () => [...document.querySelector("[data-sc-confirm-warn]")!.children].map((c) => c.textContent);
+const confirmApply = () => document.querySelector("[data-sc-confirm-apply]") as HTMLElement;
+/** The set's bracket has been read, so the confirmation lets Apply go. */
+const read = () => waitFor(() => expect(confirmApply().getAttribute("aria-busy")).toBeNull());
 const press = async (el: HTMLElement) => act(async () => { fireEvent.click(el); });
 
 afterEach(() => {
@@ -235,6 +238,7 @@ describe("the results", () => {
     expect(dialog.textContent).toContain(sc.confirm.goingOut(3));
     // ✕ only: no second cancel.
     expect(within(dialog).getAllByRole("button").filter((b) => b.textContent === "Cancel")).toHaveLength(0);
+    await read();
     await press(within(dialog).getByRole("button", { name: sc.confirm.apply(6) }));
     expect(t.actions.apply).toHaveBeenCalledWith(RUN, ["a0", "a1", "a2"], ["c0", "c1", "c2"], expect.stringMatching(/^[0-9a-f-]{36}$/));
     expect(t.onAnnounce).toHaveBeenCalledWith(sc.run.appliedLead(3, 4));
@@ -257,6 +261,7 @@ describe("the results", () => {
     await press(within(dialog).getByRole("button", { name: deckVersioningCopy.review.pullA11y("Card a0", GISHATH.name) }));
     expect(dialog.textContent).toContain(sc.confirm.pullsFrom(GISHATH.name));
     expect(pullCardFromDeck).not.toHaveBeenCalled();
+    await read();
     await press(within(dialog).getByRole("button", { name: sc.confirm.apply(4) }));
     expect(t.actions.apply).toHaveBeenCalledWith(
       RUN, ["a0", "a1"], ["c0", "c1"], expect.stringMatching(/^[0-9a-f-]{36}$/), [{ itemId: "a0", sourceDeckId: GISHATH.id }],
@@ -455,6 +460,7 @@ describe("the results", () => {
     const t = setup({ lines: [...adds(5, before), ...cuts(5, before)] });
     t.actions.apply.mockResolvedValueOnce({ ok: true, itemIds: ["a1", "a2", "c1", "c2"] });
     await press(apply());
+    await read();
     await press(within(screen.getByRole("dialog")).getByRole("button", { name: sc.confirm.apply(4) }));
     const setId = t.actions.apply.mock.calls[0][3] as string;
     const after = (i: number) =>
@@ -619,6 +625,15 @@ describe("the results", () => {
     expect(document.querySelector("[data-sc-confirm-apply]")!.textContent).toContain(sc.confirm.applyStay(2));
   });
 
+  it("claims no bracket on the press when a pick moves the deck short of the aim", async () => {
+    const down = ask(3, { bracket: { choice: "down", target: 2 } });
+    setup({ ask: down, permits: [4, 5], lines: [...adds(3, (i) => ({ picked: i === 0 })), ...cuts(3, (i) => ({ picked: i === 0, bracketAfter: i === 0 ? [3] : null }))] });
+    await press(apply());
+    expect(confirmWarn()).toEqual([sc.confirmWarn.missed(2), sc.confirmWarn.missedDown]);
+    expect(confirmApply().textContent).toContain(sc.confirm.apply(2));
+    expect(confirmApply().textContent).not.toContain(sc.confirm.applyStay(4));
+  });
+
   it("gives the phone bar one short line where desktop has the sentence", async () => {
     setup();
     expect(phoneLine()!.textContent).toBe(sc.bar.phoneNone(3));
@@ -640,7 +655,9 @@ describe("the results", () => {
     expect(screen.getByRole("group", { name: cardMarkCopy.keyRegionAria })).toBeTruthy();
     await press(apply());
     expect(within(screen.getByRole("dialog")).getAllByRole("img", { name: fact })).toHaveLength(1);
-    t.rerender({ lines: [...adds(3), ...cuts(3)] });
+    t.rerender({ lines, live: liveOf(lines) });
+    expect(screen.queryByRole("group", { name: cardMarkCopy.keyRegionAria })).toBeNull();
+    t.rerender({ lines: [...adds(3), ...cuts(3)], live: null });
     expect(screen.queryByRole("group", { name: cardMarkCopy.keyRegionAria })).toBeNull();
   });
 
@@ -793,6 +810,24 @@ describe("the results", () => {
       expect(document.querySelector("[data-sc-confirm-apply]")!.textContent).toContain(sc.confirm.applyMove(2));
     });
 
+    it("holds the confirmation's Apply until the set's bracket is read, and lets it go when the read fails", async () => {
+      vi.useFakeTimers();
+      const lines = [...adds(5, (i) => ({ picked: i === 0 })), ...cuts(5, (i) => (i === 0 ? { picked: true, bracketAfter: [2] } : {}))];
+      const t = setup({ ask: ask(3, { bracket: { choice: "keep", target: 3 } }), permits: [3], lines });
+      t.actions.setBracket!.mockRejectedValue(new Error("offline"));
+      await press(apply());
+      expect(confirmApply().getAttribute("aria-busy")).toBe("true");
+      // Its place is held from the open, so nothing moves under the finger when the warning lands.
+      expect(screen.getByRole("button", { name: sc.confirm.changePicks })).toBeTruthy();
+      await press(confirmApply());
+      expect(t.actions.apply).not.toHaveBeenCalled();
+      await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+      expect(confirmApply().getAttribute("aria-busy")).toBeNull();
+      expect(screen.getByRole("button", { name: sc.confirm.changePicks })).toBeTruthy();
+      await press(confirmApply());
+      expect(t.actions.apply).toHaveBeenCalledTimes(1);
+    });
+
     it("says it in two short lines in the confirmation, and Change picks goes back with nothing applied", async () => {
       const t = await moveOf({ to: 2, causeId: "c0", holdIds: ["a2"] });
       await press(apply());
@@ -927,6 +962,7 @@ describe("History: a run reopened from History", () => {
     const t = setup({ lines: [...adds(5, (i) => ({ picked: i < 3 })), ...cuts(5, (i) => ({ picked: i < 3 }))], past: { date: runDay, stale: false } });
     t.actions.apply.mockResolvedValueOnce({ ok: true, itemIds: ["a0", "a1", "a2", "c0", "c1", "c2"] });
     await press(apply());
+    await read();
     await press(within(screen.getByRole("dialog")).getByRole("button", { name: sc.confirm.apply(6) }));
     expect(document.querySelector("[data-sc-lead] b")!.textContent).toBe(h.oldRunLead(3, today));
   });

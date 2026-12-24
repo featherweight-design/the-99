@@ -11,4 +11,5 @@
 ## Engineering clarifications
 1. The confirm's other cases follow the same two lines: an addition that raises the bracket, no single cause, a kept range, and an aim the picks miss ("Apply, stay at bracket 2").
 2. Precon Upgrade shares the bar and keeps its two-row phone form, because its sentence carries the credit note.
-3. The canvas draws "{5}" in a citation chip as text. Drawing it as a symbol ships separately.
+3. Apply pressed before the set's bracket has been read: the confirm opens and its Apply waits with the busy edge, so no set goes in ahead of its warning. A failed read lets it go.
+4. The canvas draws "{5}" in a citation chip as text. Drawing it as a symbol ships separately.

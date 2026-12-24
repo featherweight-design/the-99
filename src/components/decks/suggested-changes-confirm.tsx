@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { deckVersioningCopy } from "../../lib/copy/deck-versioning";
@@ -32,8 +32,9 @@ function pullOffer(l: LineItem) {
 /**
  * Apply's confirmation (the handoff's Apply board, A and A2): the shipped `ModalChrome` with its eyebrow head at 560 on
  * desktop and the shipped sheet on a phone, capped at min(640px, 100dvh − 96px) and 88% (`cap`). Coming in and Going out
- * by name with the card, and the bracket outcome in the lead. The head and the one Apply stay; the lists scroll under a
- * bottom fade. ✕ is the only way out with nothing changed: no second cancel.
+ * by name with the card, and the bracket outcome in the lead. The head and the presses stay; the lists scroll under a
+ * bottom fade. ✕ is the only way out with nothing changed, except where the picks miss the bracket asked for (`warn`),
+ * or may yet (`checking`): Change picks sits beside Apply there.
  *
  * PORTALLED out of the panel that opens it, into the shared sheet host (`sheet-host.ts`): drawn in place, its `fixed`
  * frame, the Pull's popover and the source picker's sheet were all placed against whatever ancestor held a transform
@@ -41,7 +42,7 @@ function pullOffer(l: LineItem) {
  * phone sheet was inset to that panel's width.
  */
 export function SuggestedChangesConfirm({
-  adds, cuts, bracket, warn = null, busy, onApply, onClose, deckId = "", ownedFromOtherDecks = false, staged = new Map(), onStage, sourceFigures,
+  adds, cuts, bracket, warn = null, checking = false, busy, onApply, onClose, deckId = "", ownedFromOtherDecks = false, staged = new Map(), onStage, sourceFigures,
 }: {
   /** The picker's "→ N cards" per source, keyed `${deckId}:${oracleId}` (`loadSourceDeckFigures`), as Review changes
    *  passes it. Absent draws no figure. */
@@ -59,14 +60,20 @@ export function SuggestedChangesConfirm({
   /** The bracket outcome as a sentence ("Bracket stays 2 · Core."), or empty when the set's outcome is not known. */
   bracket: string;
   /** The set misses the bracket the player asked for: what the picks do and how to stay, one short line each, in place
-   *  of `bracket`, and what the press then does ("Apply, move to bracket 2"). A second button goes back to the picks. */
-  warn?: { what: string; fix: string; apply: string } | null;
+   *  of `bracket`, and what the press then does ("Apply, move to bracket 2"; absent, its usual
+   *  words). A second button goes back to the picks. */
+  warn?: { what: string; fix: string; apply?: string } | null;
+  /** The set's bracket is still being read: Apply waits, so no set goes in ahead of its warning. */
+  checking?: boolean;
   busy: boolean;
   onApply: () => void;
   onClose: () => void;
 }) {
   const n = adds.length;
   const anyHeld = adds.some((l) => heldInOtherDecks(l, ownedFromOtherDecks));
+  // Drawn from the open while the read is out, and kept: a button arriving under Apply would move it under the finger.
+  const [openedChecking] = useState(checking);
+  const back = warn !== null || checking || openedChecking;
   const press = warn?.apply ?? copy.confirm.apply(n * 2);
   const host = useSheetHost(true);
   if (!host) return null;
@@ -92,7 +99,7 @@ export function SuggestedChangesConfirm({
               {copy.confirm.heldFoot}
             </p>
           ) : null}
-          {warn ? (
+          {back ? (
             <button
               type="button"
               onClick={busy ? undefined : onClose}
@@ -105,8 +112,9 @@ export function SuggestedChangesConfirm({
           ) : null}
           <button
             type="button"
-            onClick={busy ? undefined : onApply}
-            aria-disabled={busy || undefined}
+            onClick={busy || checking ? undefined : onApply}
+            aria-disabled={busy || checking || undefined}
+            aria-busy={checking || undefined}
             data-sc-confirm-apply=""
             className="h-[48px] w-full rounded-[8px] px-[18px] text-[13.5px] font-semibold md:h-[40px] md:w-auto bg-[color:var(--accent)] text-[color:var(--bg)] hover:bg-[color:var(--accent-hover)] transition-colors"
           >
