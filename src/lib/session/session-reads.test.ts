@@ -40,10 +40,12 @@ describe("session reads", () => {
     expect(keptRead("late")).toBeUndefined();
   });
 
-  it("keeps nothing with no reader", () => {
+  it("keeps and shares nothing with no reader", async () => {
     noteReader(null);
     keepRead("k", "v");
     expect(keptRead("k")).toBeUndefined();
+    void readAgain("k", () => new Promise<string>(() => {}));
+    expect(await readAgain("k", async () => "its own")).toBe("its own");
   });
 
   it("a write drops the reads it moved, the one still on its way included", async () => {

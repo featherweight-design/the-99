@@ -41,9 +41,10 @@ export function keepRead(key: string, value: unknown): void {
 /**
  * Reads `key` from the server and keeps the answer. A read of the same key already out is shared, not repeated. A null
  * answer (gone, refused) is returned and drops what was kept. An answer that lands after a `dropReads` or another reader
- * is returned to its caller and not kept.
+ * is returned to its caller and not kept. With no reader named nothing is shared either: each call reads for itself.
  */
 export function readAgain<T>(key: string, read: () => Promise<T>): Promise<T> {
+  if (reader === null) return read();
   const out = inFlight.get(key) as Promise<T> | undefined;
   if (out) return out;
   const mine: Promise<T> = read().then(
