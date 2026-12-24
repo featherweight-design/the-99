@@ -236,8 +236,11 @@ describe("TuningHub opening a tool", () => {
     const waiting = { ...suggested(), panel: <section data-tool-waiting="" aria-busy="true"><h2>{copy.tools.suggested.name}</h2></section> };
     render(<TuningHub deckId="d" drawn tools={[waiting, cuts(6)]} />);
     fireEvent.click(tile("suggested"));
-    await waitFor(() => expect(document.querySelector("#tuning-tool-panel [data-tool-waiting]")).not.toBeNull());
-    expect(document.getElementById("tuning-tool-panel")!.classList.contains("gentle-hold")).toBe(false);
+    // Pressed before the hub's own read answers, so the shape mounts into a box already held empty.
+    const panel = document.getElementById("tuning-tool-panel")!;
+    expect(panel.classList.contains("gentle-hold")).toBe(true);
+    await waitFor(() => expect(panel.querySelector("[data-tool-waiting]")).not.toBeNull());
+    await waitFor(() => expect(panel.classList.contains("gentle-hold")).toBe(false));
   });
 
   // Hugh, 2026-10-12: a tab press from one tool to another snapped in, because the arrival ran on an

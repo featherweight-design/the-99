@@ -853,13 +853,27 @@ describe("while the first read is out", () => {
     expect(send()).toBeTruthy();
   });
 
-  it("draws rows, not the form, for a run History reopened", async () => {
+  it("draws rows under a live way back, not the form, for a run History reopened", async () => {
     const { d } = held();
-    await draw(d, v2At(), [2], (node) => (
-      <ReviewRunProvider value={{ tool: "suggested", runId: "r1", past: { at: at.toISOString(), tier: "credit", back: vi.fn() } }}>{node}</ReviewRunProvider>
+    const back = vi.fn();
+    const { unmount } = await draw(d, v2At(), [2], (node) => (
+      <ReviewRunProvider value={{ tool: "suggested", runId: "r1", past: { at: at.toISOString(), tier: "credit", back } }}>{node}</ReviewRunProvider>
     ));
+    expect(document.querySelector("[data-sc-step]")).toBeNull();
+    const link = waiting()!.querySelector<HTMLElement>("[data-sc-past-back]")!;
+    expect(link.closest("[inert]")).toBeNull();
+    fireEvent.click(link);
+    expect(back).toHaveBeenCalledOnce();
+    unmount();
+    // A v10 row carries no `past`: rows all the same.
+    await draw(held().d, v2At(), [2], (node) => <ReviewRunProvider value={{ tool: "suggested", runId: "r1" }}>{node}</ReviewRunProvider>);
     expect(waiting()).not.toBeNull();
     expect(document.querySelector("[data-sc-step]")).toBeNull();
+  });
+
+  it("keeps the drift line live while it waits", async () => {
+    await draw(held().d, v2At(2));
+    expect(waiting()!.querySelector("[data-sc-drift]")!.closest("[inert]")).toBeNull();
   });
 
   it("takes the shapes away when the read fails or finds no deck", async () => {
