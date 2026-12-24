@@ -100,6 +100,9 @@ export function playableAsLand(typeLine: string, layout: string): boolean {
 /** How `scryfall/transform.ts` joins a multi-faced card's two oracle texts. */
 const FACE_SEPARATOR = "\n//\n";
 
+/** The first face's half of a stored oracle text, whatever the layout. */
+export const frontText = (oracleText: string): string => oracleText.split(FACE_SEPARATOR)[0];
+
 /**
  * The text of the spell you actually CAST.
  *

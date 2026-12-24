@@ -1,6 +1,8 @@
 import { CURVE_MAX } from "../decks/stats";
 import { deckCutsCopy } from "../copy/deck-cuts";
 import { PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
+import { rulesText } from "./card-facts";
+import { comboLine } from "./combo-line";
 import type { CutsPack, CutsPackCard } from "./cuts-evidence";
 
 /**
@@ -9,8 +11,10 @@ import type { CutsPack, CutsPackCard } from "./cuts-evidence";
  * 5 (2026-10-27, small items R1b): a run names three more cuts than the deck needs, and the player chooses.
  * 6 (2026-10-31): a card's combo state comes from every combo the deck holds, not only the capped
  * lists, and a capped list no longer forbids `none`: a card whose line names no combo is in none.
+ * 7 (2026-12-24): a cut of a piece of an assembled combo is discarded, not only discouraged (`protectedCombo`, the rule
+ * Suggested changes v2 shares), and a two-faced card's text lists both faces.
  */
-export const CUTS_PROMPT_VERSION = 6;
+export const CUTS_PROMPT_VERSION = 7;
 
 /** The last curve bucket holds that mana value and above, so it reads `7+`; a cite still uses 7. */
 const bucket = (cmc: number) => (cmc >= CURVE_MAX ? `${cmc}+` : `${cmc}`);
@@ -18,7 +22,8 @@ const flagLabel = (f: keyof typeof deckCutsCopy.flags) => deckCutsCopy.flags[f];
 
 function cardLine(c: CutsPackCard): string {
   const parts = [c.quantity > 1 ? `${c.name} x${c.quantity}` : c.name, `${c.typeLine}, mv ${c.mv}`];
-  if (c.text) parts.push(`text: ${c.text.replace(/\s*\n\s*/g, " / ")}`);
+  const text = rulesText(c.text);
+  if (text) parts.push(`text: ${text}`);
   parts.push(`roles: ${c.roles.length > 0 ? c.roles.join(", ") : "none"}`);
   if (c.inclusion === "offList") parts.push("not on the commander's EDHREC list");
   else if (c.inclusion) parts.push(`inclusion ${c.inclusion.pct}`);
@@ -36,7 +41,7 @@ export function buildCutsPrompt(pack: CutsPack): { system: string; user: string 
   const system = [
     prompt.task(pack.over),
     prompt.count(pack.named, pack.ask, pack.over),
-    prompt.order(pack.plan !== null),
+    prompt.order(pack.plan !== null, pack.comboKept.length > 0),
     pack.plan !== null ? prompt.cites : prompt.citesNoPlan,
     prompt.reasonLength,
     ...Object.values(rules).map((r) => `- ${r}`),
@@ -55,7 +60,7 @@ export function buildCutsPrompt(pack: CutsPack): { system: string; user: string 
     if (plan.combos === null || plan.comboPieces === null) lines.push("The combo read failed, so no combos are listed and no combo cite can be checked: never cite combo.");
     else {
       lines.push(plan.combos.length > 0 ? "Combos the deck assembles:" : "The deck assembles no infinite or game-ending combo that the read found. It checks only indexed Spellbook combos of 2 to 6 cards without template-gated steps, so it does not show the deck has none (combos one card short are listed separately), and it says nothing about the deck's other synergies.");
-      lines.push(...plan.combos.map((c) => `- ${c.pieces.join(" + ")} -> ${c.produces.join(", ")}${c.manaNeeded === null ? "" : `, mana needed ${c.manaNeeded}`}${c.usesCommander ? ", uses the commander" : ""}`));
+      lines.push(...plan.combos.map(comboLine));
     }
     if (plan.combos !== null && plan.comboPieces !== null && (plan.combos.length > 0 || (plan.nearCombos?.length ?? 0) > 0)) lines.push("These combo lists may name only the leading combos. Each card's own line says whether it is a piece of a combo, listed here or not.");
     if (plan.nearCombos !== null && plan.nearCombos.length > 0) {

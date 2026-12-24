@@ -36,7 +36,7 @@ import { onStrategy, type StrategyKey } from "./score";
 type Reader = Pick<typeof db, "select">;
 
 /** One candidate as the prompt names it: a catalog name and type line, and the roles it fills. */
-export type FocusCandidate = { oracleId: string; name: string; typeLine: string; roles: string[]; /** The rules text as the prompt lists it (`briefText`); absent for a card with none. */ text?: string };
+export type FocusCandidate = { oracleId: string; name: string; typeLine: string; roles: string[]; /** The rules text as the prompt lists it (`rulesText`); absent for a card with none. */ text?: string };
 
 /**
  * Most names sent. At about 15 tokens a line the list is under 400 tokens; it is a shortlist the model compares, and

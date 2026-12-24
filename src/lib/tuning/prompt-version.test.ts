@@ -10,7 +10,7 @@ describe("PROMPT_VERSION", () => {
 });
 
 describe("PROMPT_VERSION_V2", () => {
-  it("is 18: the staples and the Game Changers list carry rules text, and the evidence is in American English", () => {
-    expect(PROMPT_VERSION_V2).toBe(18);
+  it("is 19: the deck's combos are listed and kept, and every card's rules text is whole", () => {
+    expect(PROMPT_VERSION_V2).toBe(19);
   });
 });

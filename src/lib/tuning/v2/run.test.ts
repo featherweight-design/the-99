@@ -109,6 +109,7 @@ vi.mock("../../intake/fill-facts", () => ({
     combosOf: () => [], searches: () => false, reaches: () => false,
   }),
 }));
+vi.mock("../../decks/deck-combos", () => ({ readDeckCombos: async () => null }));
 vi.mock("../../model/client", () => ({ streamModel: () => { s.streamed += 1; throw new Error("the stub answers here"); } }));
 vi.mock("../reap-runs", () => ({ reapReaderRuns: async () => { s.reaped += 1; } }));
 vi.mock("../answer", () => ({

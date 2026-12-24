@@ -22,7 +22,7 @@ describe("buildCutsPrompt", () => {
     expect(user).not.toMatch(/- cmc 7: have/);
   });
 
-  it("has its own version", () => expect(CUTS_PROMPT_VERSION).toBe(6));
+  it("has its own version", () => expect(CUTS_PROMPT_VERSION).toBe(7));
 
   it("asks for three more cuts than the deck needs, says how many it needs, and carries the player-text rule and the cite rules", () => {
     const { system } = build();
@@ -96,6 +96,16 @@ describe("the plan in the prompt (v2)", () => {
     expect(user).toContain("Basic lands: Forest 37.");
     expect(user).toContain("| piece of an assembled combo |");
     expect(user).toContain("| needs G");
+  });
+
+  it("bars a cut of an assembled combo's piece, unless the player asks for fewer combos", () => {
+    expect(withPlan().system).toContain("never cut it. A cut of one is discarded.");
+    const asked = buildCutsPrompt(buildCutsPack({
+      facts: cutFacts({ profile: profile(), locked: new Set(), support: null, declaredBracket: null }),
+      commanderName: "Gishath", keyCards: [], intent: "Casual, no infinite combos", plan,
+    }));
+    expect(asked.system).not.toContain("A cut of one is discarded.");
+    expect(asked.system).toContain("cut one only when the player's words ask for fewer combos");
   });
 
   it("puts the role counts under a context-only heading, and leaves per-card role surplus out", () => {

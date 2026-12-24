@@ -83,6 +83,8 @@ export type Drop = {
     | "commander" | "overCap" | "offSet" | "notOwned"
     // Suggested changes v2: a line that breaks the player's bracket choice (`v2/bracket-aim.ts`).
     | "bracketAim"
+    // Suggested changes v2: a cut of a piece of a combo the deck assembles, unasked (`combo-guard.ts`).
+    | "comboPiece"
     // Suggested changes v2: a reason names an evergreen keyword the card does not have (`card-facts.ts`).
     | "cardFact";
   /** The card this drop is about, for a refusal sentence that names it — the model's own
@@ -379,6 +381,7 @@ export function validateSuggestions(args: {
       // Never cut (Locked): a FILTER, whatever the prompt told the model (D4).
       if (cutRow.locked) return { rule: "neverCut", name: s.card };
       if (keyCards.has(card.oracleId)) return { rule: "keyCard" };
+      if (pack.comboKept?.includes(card.oracleId)) return { rule: "comboPiece" };
       // "Just to fix a role count": a universal staple may still go for a reason the PLAYER gave, a
       // game, a note, their stated intent or what they asked this run (H35, PR 4b), each checked
       // against what they wrote below. A role count is not that, and neither is a decklist

@@ -6,6 +6,7 @@ import { buildPromptV2, type PromptV2Stage } from "../prompt";
 import { OWNED_OFF_INDEX_MAX, OWNED_SHORTLIST_MAX } from "../limits";
 import { lineSchemaV2, suggestedChangesV2ReplySchema } from "../response-schema";
 import { quotableOf, validateSuggestions, type Drop, type ResolvedCard, type ValidatedSuggestion } from "../validate";
+import { asksFewerCombos, protectedCombo } from "../combo-guard";
 import { aimDrops, type BracketAim } from "./bracket-aim";
 import { chargeFor, type Charge } from "./charge";
 import { askFor, cutPlanFor, replyCeilingFor } from "./count";
@@ -219,9 +220,21 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
   const callCap = args.callCapMs ?? V2_CALL_CAP_MS;
   const minCall = args.minCallMs ?? V2_MIN_CALL_MS;
   const start = now();
-  const pack: EvidencePack = { ...args.pack, notes: args.request.trim() === "" ? null : args.request };
   const n = args.n;
-  const swapOut = swappedOutByRequest(pack, args.request);
+  const swapOut = swappedOutByRequest(args.pack, args.request);
+  const keyIds = new Set((args.pack.strategy?.keyCards ?? []).map((k) => k.oracleId));
+  const pack: EvidencePack = {
+    ...args.pack,
+    notes: args.request.trim() === "" ? null : args.request,
+    // A Down aim asks for the cards that hold the bracket up to go, and a two-card combo is one of them.
+    comboKept: protectedCombo({
+      pieces: args.pack.combos?.pieces ?? null,
+      candidates: args.pack.cards.filter((c) => !c.commander && !c.locked && !keyIds.has(c.oracleId)),
+      needed: askFor(n),
+      fewerCombos: args.aim?.choice === "down" || asksFewerCombos(args.request) || asksFewerCombos(args.pack.intent),
+      exempt: new Set(swapOut),
+    }),
+  };
   // The cards above an addition has already been kept against, and the cuts `rejudgeCuts` looks at again.
   const roomTaken = new Set<string>();
   const heldCuts: { v: ValidatedSuggestion; card: string; after: number[] | null; here: V2CallReport; drop: Drop }[] = [];

@@ -457,6 +457,25 @@ describe("runV2", () => {
     expect(swappedOutByRequest(p, "Swap some lands, but don\u2019t cut Gamble. I like Opt.")).toEqual([]);
   });
 
+  describe("a piece of an assembled combo", () => {
+    const comboPack: EvidencePack = { ...pack, combos: { list: [], pieces: new Map([["Cut 1", "assembled"], ["Cut 2", "oneShort"]]) } };
+    const cutsKept = async (over: Partial<Parameters<typeof runV2>[0]>) => {
+      const f = fake({ additions: { cards: adds(1, 3) }, cuts: { cards: cutsOf(1, 3) } });
+      const r = await runV2({ ...base, pack: comboPack, n: 2, callModel: f.callModel, now: f.now, ...over });
+      return { kept: r.cuts.kept.map((l) => l.card), rules: r.cuts.drops.map((d) => d.rule) };
+    };
+
+    it("is never kept as a cut unasked, and a piece one card short may go", async () => {
+      expect(await cutsKept({})).toEqual({ kept: ["Cut 2", "Cut 3"], rules: ["comboPiece"] });
+    });
+
+    it("may go when the player names it, asks for fewer combos, or aims down", async () => {
+      for (const over of [{ request: "Swap Cut 1 for ramp" }, { request: "Fewer combos please" }, { aim: { choice: "down" as const, target: 2 } }]) {
+        expect((await cutsKept(over)).kept).toContain("Cut 1");
+      }
+    });
+  });
+
   it("tags the Game Changers coming in for the cut call", async () => {
     const f = fake({ additions: { cards: adds(1, 2) }, cuts: { cards: cutsOf(1, 2) } });
     const resolve = (name: string) => { const c = resolveName(name); return c && name === "Add 2" ? { ...c, gameChanger: true } : c; };

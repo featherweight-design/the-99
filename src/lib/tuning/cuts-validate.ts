@@ -8,14 +8,14 @@ import { presentationFailures, type RuleKey } from "./presentation";
 /**
  * What the model is NOT trusted about in a Proposed cuts reply. Pure and client-safe; the catalog
  * lookup is injected as `resolveName`. A cut is dropped, with a named reason and never repaired, only
- * when the CARD is not a valid cut (not a card, not in the deck, a Key card, a repeat). A cut is the
+ * when the CARD is not a valid cut (not a card, not in the deck, a Key card, a piece of an assembled combo, a repeat). A cut is the
  * player's call even when no option is ideal, so a claim the facts do not support does not drop the
  * cut: the unverifiable claim goes, the cites that held stay, and a cut left with none of its own
  * words shows the deck's own counts for the card instead (`softened` in the report). Survivors are
  * kept in the model's order up to the cuts the run names (`pack.named`); beyond it is `tooMany`.
  */
 export type CutDropRule =
-  | "cardExists" | "notInDeck" | "keyCard" | "duplicate" | "tooMany" | "citeMismatch"
+  | "cardExists" | "notInDeck" | "keyCard" | "comboPiece" | "duplicate" | "tooMany" | "citeMismatch"
   | Extract<RuleKey, "noBracketClaim" | "noResultClaim" | "quotedNote">;
 
 export type CutDrop = { position: number; rule: CutDropRule; name?: string; cite?: CutCite["kind"] };
@@ -118,6 +118,7 @@ export function validateCuts(args: {
     const card = inDeck.get(resolved.oracleId);
     if (!card) return { rule: "notInDeck" };
     if (keyIds.has(card.oracleId)) return { rule: "keyCard" };
+    if (pack.comboKept.includes(card.oracleId)) return { rule: "comboPiece" };
     if (seen.has(card.oracleId)) return { rule: "duplicate" };
     // The card is a valid cut. What the model SAID about it is checked next, and a claim the facts do not
     // support is removed rather than costing the player the cut.

@@ -67,4 +67,8 @@ export const PROMPT_VERSION = 11;
 // 18 (2026-12-23, card text; run 3409165e): the staples and the Game Changers list carry each card's type and rules text (they
 // were names alone, so reasons said a card's text "isn't available"), no reason may say text is missing, and the evidence and
 // the step's rules are in American English. The cached prefix changes with it.
-export const PROMPT_VERSION_V2 = 18;
+// 19 (2026-12-24, combos and whole text; run 50dea9f0): the evidence lists the combos the deck assembles and tags every piece
+// in the decklist, the cut stage never takes a piece the player did not ask out (`comboPiece`, `combo-guard.ts`), and every
+// card's rules text is whole, reminder text and both faces included (it was cut near 160 characters). The cached prefix
+// changes with it.
+export const PROMPT_VERSION_V2 = 19;
