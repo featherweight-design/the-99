@@ -153,7 +153,7 @@ describe("tourPictureSrc", () => {
         expect((SHOTS[key] as Record<string, unknown> | undefined)?.[p]).toBeTruthy();
       }
     }
-    expect(tourPictureSrc("edge", "tour-decks")).toBe("/about/shots/amonkhet/tour-decks.webp");
+    expect(tourPictureSrc("edge", "tour-decks")).toBe("/about/shots/edge/tour-decks.webp");
     expect(tourPictureSrc("retired", "tour-decks")).toBe("/about/shots/amonkhet/tour-decks.webp");
   });
 

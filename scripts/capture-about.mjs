@@ -1,5 +1,5 @@
 // capture:about — About's screenshot set (discovery R2·4, plan `2026-10-16-discovery-r2-r3.md` decision 4 as amended
-// 2026-10-17): the 14 tool crops with each tool's halo box and the tour's seven pictures, in all six themes, at
+// 2026-10-17): the 14 tool crops with each tool's halo box and the tour's seven pictures, in every theme, at
 // 390x844 and 2x, as WebP in `public/about/shots/<theme>/<id>.webp`. It writes `src/lib/about/shots.generated.ts`: per
 // image its size, and per tool its control's box as fractions of its crop.
 //
@@ -83,7 +83,7 @@ const sql = neon(DATABASE_URL);
 }
 
 // The themes with captures (`CAPTURED_THEMES` in src/lib/about/captured-themes.ts): add one to both, with its captures.
-const ALL_THEMES = ["amonkhet", "kamigawa", "ixalan", "phyrexia", "eldraine", "kaldheim"];
+const ALL_THEMES = ["amonkhet", "kamigawa", "ixalan", "phyrexia", "eldraine", "kaldheim", "edge", "theros", "avishkar", "bloomburrow", "nauctis"];
 const THEMES = process.env.CAPTURE_THEMES ? process.env.CAPTURE_THEMES.split(",") : ALL_THEMES;
 for (const t of THEMES) if (!ALL_THEMES.includes(t)) throw new Error(`unknown theme ${t}`);
 const ONLY = process.env.CAPTURE_IDS ? new Set(process.env.CAPTURE_IDS.split(",")) : null;
