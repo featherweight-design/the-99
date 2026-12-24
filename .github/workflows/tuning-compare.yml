@@ -4,7 +4,7 @@ name: Tuning compare
 # change to either tool is compared with main before it goes live: dispatch once from main, once from the branch. Manual
 # only, since every run is paid model calls (about $0.40 for all cases once). Staging is read, read-only; nothing is
 # written to any database. The hard cap is the ledger's (`src/lib/eval/ledger-limits.ts`): commit the printed ledger lines
-# back before the next dispatch, so the cap counts every run.
+# back to main before the next dispatch, so the cap counts every run.
 # THIS REPOSITORY IS PUBLIC, and so are its Actions logs and artifacts. The log carries counts only; the report, which names
 # cards an account owns, is printed encrypted to the public key the dispatcher passes, and nothing is uploaded.
 on:
@@ -41,6 +41,14 @@ jobs:
     environment: catalog-staging
     steps:
       - uses: actions/checkout@v4
+      # As `guided-eval.yml`: staging holds the schema of the commit it has deployed, and this runs the dispatched one's code.
+      - name: Refuse when the code and staging's migrations differ
+        run: |
+          git fetch --depth=1 origin staging-deployed
+          if ! git diff --quiet FETCH_HEAD HEAD -- drizzle/; then
+            echo "::error::The dispatched commit's drizzle/ differs from staging-deployed. Run Staging sync, or rebase the branch."
+            exit 1
+          fi
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -61,7 +69,9 @@ jobs:
         run: |
           mkdir -p eval-out
           ledger=eval-out/ledger-tuning-compare.jsonl
-          if [ -f docs/superpowers/eval/ledger-tuning-compare.jsonl ]; then cp docs/superpowers/eval/ledger-tuning-compare.jsonl "$ledger"; fi
+          # Main's ledger, whatever ref is dispatched, so both arms count against one cap.
+          git fetch --depth=1 origin main
+          git show FETCH_HEAD:docs/superpowers/eval/ledger-tuning-compare.jsonl > "$ledger" 2>/dev/null || rm -f "$ledger"
           wc -l < "$ledger" > eval-out/before 2>/dev/null || echo 0 > eval-out/before
           NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx scripts/eval/tuning-compare.mts --spend --arm "$ARM" --cases "$CASES" --reps "$REPS" --seal "$SEAL" --ledger "$ledger"
       - name: Print the new ledger lines

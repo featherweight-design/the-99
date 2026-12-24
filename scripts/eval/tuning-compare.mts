@@ -22,12 +22,12 @@
  */
 import "../lib/env.mjs";
 
-import { createCipheriv, publicEncrypt, randomBytes } from "node:crypto";
+import { createCipheriv, createPublicKey, publicEncrypt, type KeyObject, randomBytes } from "node:crypto";
 import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
 
 import { LEDGER_LIMITS } from "../../src/lib/eval/ledger-limits";
-import { costMicroUsd, worstCaseMicroUsd } from "../../src/lib/model/prices";
+import { costMicroUsd, FEATURE_CALLS, worstCaseMicroUsd } from "../../src/lib/model/prices";
 import type { ModelUsage } from "../../src/lib/model/client";
 import type { BracketAim } from "../../src/lib/tuning/v2/bracket-aim";
 import type { V2CallModel } from "../../src/lib/tuning/v2/engine";
@@ -75,9 +75,12 @@ const { values: args } = parseArgs({
     seal: { type: "string", default: "" }, ledger: { type: "string", default: "docs/superpowers/eval/ledger-tuning-compare.jsonl" },
   },
 });
-const wanted = args.cases === "" ? CASES : CASES.filter((c) => args.cases.split(",").includes(c.id));
+const named = args.cases.split(",").map((id) => id.trim()).filter((id) => id !== "");
+const unknown = named.filter((id) => !CASES.some((c) => c.id === id));
+if (unknown.length > 0) throw new Error(`eval:tuning-compare: --cases names no case ${unknown.join(", ")}`);
+const wanted = named.length === 0 ? CASES : CASES.filter((c) => named.includes(c.id));
 const reps = Number(args.reps);
-if (wanted.length === 0 || !Number.isInteger(reps) || reps < 1 || reps > 3) throw new Error("eval:tuning-compare: --cases names no case, or --reps is not 1 to 3");
+if (!Number.isInteger(reps) || reps < 1 || reps > 3) throw new Error("eval:tuning-compare: --reps is not 1 to 3");
 const log = (line: string) => console.log(line);
 
 if (isDryRun(args)) {
@@ -85,7 +88,13 @@ if (isDryRun(args)) {
   process.exit(0);
 }
 
+// A key that cannot seal stops the run here, before anything is paid for.
+const sealKey = args.seal === "" ? null : createPublicKey(Buffer.from(args.seal, "base64").toString("utf8"));
+
 acquireRunLock(args.ledger);
+// `connectStaging`'s read-only setting is the session's, and Neon's pooler shares a session between clients: the setting
+// could miss a later statement, or stay behind for another client. So this connects to the direct host.
+process.env.THE_99_NEON_STAGING_DIRECT = process.env.THE_99_NEON_STAGING_DIRECT?.replace("-pooler.", ".");
 const { connectStaging } = await import("./lib/staging.mjs");
 const db = await connectStaging();
 const { sql } = await import("drizzle-orm");
@@ -96,7 +105,7 @@ const { readProposedCuts } = await import("../../src/lib/decks/cuts-read");
 const { packNameResolver, readCutsPack } = await import("../../src/lib/decks/cuts-pack-read");
 const { loadComboFacts } = await import("../../src/lib/synopsis/combo-facts");
 const { parseStrategyKey } = await import("../../src/lib/strategy/focus");
-const { readV2Evidence } = await import("../../src/lib/tuning/v2/run");
+const { deckTotal, readV2Evidence, V2_DECK_TOTAL } = await import("../../src/lib/tuning/v2/run");
 const { runV2 } = await import("../../src/lib/tuning/v2/engine");
 const { lineStream } = await import("../../src/lib/tuning/v2/stream-lines");
 const { retryable } = await import("../../src/lib/tuning/retry");
@@ -159,6 +168,7 @@ async function suggest(c: SuggestCase, meter: Meter): Promise<Omit<Result, "arm"
   const env = await resolveFlagsStrict(userId);
   const [read, older] = await Promise.all([tuningInputs(c.deckId, userId), ownerOf(c.overviewDeckId).then((u) => tuningInputs(c.overviewDeckId, u))]);
   if (!read || !older) throw new Told(`eval: ${c.id} is not readable`);
+  if (read.allLocked || deckTotal(read.head) !== V2_DECK_TOTAL) throw new Told(`eval: ${c.id} is a deck the app refuses`);
   const limits = { capCents: null, sets: [], ownedOnly: c.ownedOnly };
   const inputs = { ...read, intent: older.intent, focus: parseStrategyKey(c.focus), limits };
   const { overview } = await readTuningContext(older.head);
@@ -236,6 +246,8 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
   if (!inputs || inputs.facts.over === 0) throw new Told(`eval: ${c.id} is not over 100 cards`);
   const { pack } = await readCutsPack(inputs, env);
   const { system, user } = buildCutsPrompt(pack);
+  if (inputs.allLocked || pack.cards.every((k) => pack.keyCardIds.includes(k.oracleId))) throw new Told(`eval: ${c.id} is a deck the app refuses`);
+  if (Math.ceil((system.length + user.length) / 3) > FEATURE_CALLS.proposed_cuts.inputCeilingTokens) throw new Told(`eval: ${c.id} is over the app's input ceiling`);
   // One more ask when no card survived, on the app's own terms (`runProposedCuts`).
   const billed: Parameters<typeof retryable>[0][number][] = [];
   const startedAt = Date.now();
@@ -266,12 +278,12 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
 }
 
 /** One result sealed to the dispatcher's key, printed as each case ends so a run cut short keeps what it paid for. */
-function seal(row: Result): void {
+function seal(row: Result, to: KeyObject): void {
   const key = randomBytes(32);
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key, iv);
   const body = Buffer.concat([cipher.update(gzipSync(JSON.stringify(row))), cipher.final()]);
-  const wrapped = publicEncrypt({ key: Buffer.from(args.seal, "base64").toString("utf8"), oaepHash: "sha256" }, key);
+  const wrapped = publicEncrypt({ key: to, oaepHash: "sha256" }, key);
   log(`sealed: ${[wrapped, iv, cipher.getAuthTag(), body].map((part) => part.toString("base64")).join(".")}`);
 }
 
@@ -284,7 +296,7 @@ for (let rep = 1; rep <= reps; rep++) {
       const got = c.tool === "suggest" ? await suggest(c, meter) : await cuts(c, meter);
       const row: Result = { arm: args.arm, id: c.id, rep, ...got, ...meter, seconds: Math.round((Date.now() - start) / 1000) };
       log(`${args.arm} · ${c.id} · rep ${rep}: ${row.outcome}, ${row.calls} calls, ${row.seconds}s, $${row.usd.toFixed(3)}, ${row.tokensIn} in, ${row.tokensOut} out, ${row.adds.length} adds, ${row.cuts.length} cuts, ${row.cuts.filter((l) => l.combo).length} of them combo pieces, ${row.drops.length} dropped`);
-      if (args.seal !== "") seal(row);
+      if (sealKey) seal(row, sealKey);
     } catch (err) {
       // One case failing leaves the rest to run; the cap's own stop repeats for each, sending nothing.
       failures += 1;
