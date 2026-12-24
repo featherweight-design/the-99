@@ -5,6 +5,7 @@
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { previewUpload, type UploadPreview } from "../../app/collection/actions";
 import { detectSource, missingRequiredColumn, parseCollectionCsv } from "../../lib/manabox/parse";
+import { readCsvText } from "../../lib/manabox/decode";
 import type { ReadFailure } from "./upload-reading";
 
 /** How much of a file is read to check its header before it is sent: far past any header row. */
@@ -15,19 +16,18 @@ export type UploadRead = { ok: true; preview: UploadPreview } | { ok: false; fai
 /** Peeks at the file's head, then asks the server to read and count it. Never throws: a failure is the result. */
 export async function readUpload(file: File): Promise<UploadRead> {
   try {
-    const peeked = await file.slice(0, HEADER_PEEK_BYTES).text();
     const whole = file.size <= HEADER_PEEK_BYTES;
     // A peek that cut the file short drops its last, possibly partial, line, so a header cut in half is never judged.
-    const head = whole ? peeked : peeked.slice(0, Math.max(peeked.lastIndexOf("\n"), 0));
-    // UTF-16 (a BOM, or a NUL between every letter once read as UTF-8) has a header the parser cannot read, and
-    // exporting again will not add a column: say what the file is, not that it lacks one.
-    if (/\u0000|^��/.test(peeked.slice(0, 256))) return { ok: false, failure: { kind: "notUtf8" } };
+    const head = await readCsvText(file, HEADER_PEEK_BYTES);
+    // UTF-16 with no byte-order mark (a NUL between every letter) or no text at all: exporting again will not add a
+    // column, so say what the file is, not that it lacks one.
+    if (/\u0000/.test(head.slice(0, 256))) return { ok: false, failure: { kind: "notUtf8" } };
     const app = detectSource(head);
     const missing = missingRequiredColumn(head);
     if (missing) return { ok: false, failure: { kind: "noColumn", column: missing, app } };
     // A file that fits the peek and holds no card at all: every row empty or unreadable.
     if (whole) {
-      const parsed = parseCollectionCsv(peeked);
+      const parsed = parseCollectionCsv(head);
       if (parsed.rows.length === 0) return { ok: false, failure: { kind: "noCards" } };
     }
   } catch (e) {

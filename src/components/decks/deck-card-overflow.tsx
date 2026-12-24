@@ -7,6 +7,7 @@ import Link from "next/link";
 import { readDeckExport, type DeckExportRead } from "../../app/decks/export-actions";
 import { deckHeaderCopy } from "../../lib/copy/decks-builder";
 import { deckImportCopy } from "../../lib/copy/deck-import";
+import { dialogIsUp } from "../../lib/card-search/shortcut";
 import { refreshCopy } from "../../lib/copy/refresh";
 import { RenameForm } from "./rename-form";
 import { MoveMode } from "./deck-move-mode";
@@ -534,6 +535,20 @@ export function DeckCardOverflow({
     returnTo.current = mode;
     setMode("menu");
   }
+
+  // The dropdown's Escape (the sheet has its own): from a step it closes the menu, as the card ⋮ does, and focus goes back
+  // to the ⋯. While a dialog is up over the menu (New folder, Export) the key is that dialog's, and the menu stays.
+  useEffect(() => {
+    if (!open || !isDesktop) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.isComposing || busy || dialogIsUp(document, panelRef.current)) return;
+      setOpen(false);
+      setMode("menu");
+      buttonRef.current?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, isDesktop, busy, buttonRef, panelRef]);
 
   /** The sheet's browser Back (C8): inside a step it steps to the rows; a second Back closes. */
   function onBackStep() {

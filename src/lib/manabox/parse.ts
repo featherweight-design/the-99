@@ -2,7 +2,7 @@
  * Flexible CSV parser (READINESS #1).
  * Covers ManaBox, Moxfield, Archidekt, Deckbox, and plain "Name,Qty" exports, and reads the TCGplayer, Dragon Shield
  * and Delver Lens layouts (`parse-other-apps.test.ts`: those layouts are unconfirmed against a real export).
- * Header match is case-insensitive; only Name + Quantity are required.
+ * Header match is case-insensitive; only Name + Quantity are required. Cells split on a comma, a semicolon or a tab.
  *
  * Row.line is the 1-based line number in the source CSV (header is line 1),
  * so errors and unmatched rows can point the user back at the file (READINESS #2).
@@ -70,7 +70,10 @@ export function parseFinish(raw: string): Finish {
   return value.includes("foil") ? "foil" : "nonfoil";
 }
 
-function splitCsvLine(line: string): string[] {
+/** What a file's cells are split on. Excel writes ";" where the comma is the decimal mark, and "Unicode Text" writes tabs. */
+type Separator = "," | ";" | "\t";
+
+function splitCsvLine(line: string, separator: Separator): string[] {
   const out: string[] = [];
   let cur = "", inQuotes = false;
   for (let i = 0; i < line.length; i++) {
@@ -80,7 +83,7 @@ function splitCsvLine(line: string): string[] {
       else if (ch === '"') inQuotes = false;
       else cur += ch;
     } else if (ch === '"') inQuotes = true;
-    else if (ch === ",") { out.push(cur); cur = ""; }
+    else if (ch === separator) { out.push(cur); cur = ""; }
     else cur += ch;
   }
   out.push(cur);
@@ -91,7 +94,7 @@ function splitCsvLine(line: string): string[] {
  * Excel's separator declaration. Dragon Shield (and Sorted, its successor) write it QUOTED, `"sep=,"`, so a real export
  * of theirs never matched the bare form; both are taken.
  */
-const SEP_LINE = /^(?:"sep=."|sep=.)$/i;
+const SEP_LINE = /^ *(?:"sep=."|sep=.) *$/i;
 
 /**
  * The index of the header line. Excel's `sep=,` declaration, which some
@@ -99,12 +102,71 @@ const SEP_LINE = /^(?:"sep=."|sep=.)$/i;
  * Name column" for a file that is fine. Row.line still counts from the file's first line, so it points back at the file.
  */
 function headerLineIndex(lines: string[]): number {
-  return lines.length > 1 && SEP_LINE.test(lines[0].trim()) ? 1 : 0;
+  return lines.length > 1 && SEP_LINE.test(lines[0]) ? 1 : 0;
 }
 
 /** The text's lines, with a leading byte-order mark dropped so it never rides into a header or an error's raw line. */
 function linesOf(csvText: string): string[] {
   return csvText.replace(/^\uFEFF/, "").split(/\r?\n/);
+}
+
+/**
+ * What the file is split on, read off its header alone: the separator whose split names both required columns, else the one
+ * that names either, else the comma. The header decides rather than a count of characters, because a card name carries
+ * commas, and rather than the `sep=` line, which a re-saved file can keep while its rows change.
+ */
+function separatorOf(header: string): Separator {
+  const named = (s: Separator) => {
+    const cells = splitCsvLine(header, s);
+    return Number(findHeaderIndex(cells, NAME_HEADERS) !== -1) + Number(findHeaderIndex(cells, QUANTITY_HEADERS) !== -1);
+  };
+  let best: Separator = ",";
+  for (const s of [";", "\t"] as const) if (named(s) > named(best)) best = s;
+  return best;
+}
+
+/**
+ * Whether a line leaves a quoted cell open, so the cell runs on into the next line. A quote inside an unquoted cell opens
+ * nothing. `null` when `open` came in and the quote that ends it has more text after it: a cell ends at a separator or at
+ * the line's end, so that quote opens a cell of its own (a quoted name on a later row) and the one before it was a stray.
+ */
+function leavesQuoteOpen(line: string, separator: Separator, open: boolean): boolean | null {
+  let inQuotes = open;
+  let carried = open;
+  let atStart = !open;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (inQuotes) {
+      if (ch === '"' && line[i + 1] === '"') i++;
+      else if (ch === '"') {
+        if (carried && i + 1 < line.length && line[i + 1] !== separator) return null;
+        inQuotes = false;
+        carried = false;
+      }
+    } else if (ch === '"' && atStart) inQuotes = true;
+    atStart = !inQuotes && ch === separator;
+  }
+  return inQuotes;
+}
+
+/** How many lines one quoted cell may run over. Past it the quote is taken for a stray one, and the line stands alone. */
+const MAX_CELL_LINES = 50;
+
+/**
+ * The record starting at line `i`: a note with a line break in it is one quoted cell over several lines, and read line by
+ * line its later lines look like cards of their own. A quote that never closes nearby is a stray one in a hand-edited file,
+ * so that line is read alone, and the rows after it are read as their own.
+ */
+function recordAt(lines: string[], i: number, separator: Separator): { text: string; next: number } {
+  let open = leavesQuoteOpen(lines[i], separator, false);
+  if (!open) return { text: lines[i], next: i + 1 };
+  const end = Math.min(lines.length, i + MAX_CELL_LINES);
+  for (let j = i + 1; j < end; j++) {
+    open = leavesQuoteOpen(lines[j], separator, true);
+    if (open === null) break;
+    if (!open) return { text: lines.slice(i, j + 1).join("\n"), next: j + 1 };
+  }
+  return { text: lines[i], next: i + 1 };
 }
 
 function findHeaderIndex(header: string[], candidates: string[]): number {
@@ -135,7 +197,7 @@ function findHeaderIndex(header: string[], candidates: string[]): number {
 export function looksLikeCsv(csvText: string): boolean {
   const lines = linesOf(csvText);
   if (lines.every((l) => l.trim() === "")) return false;
-  const header = splitCsvLine(lines[headerLineIndex(lines)]);
+  const { header } = readHeader(lines);
   if (header.length < 2) return false;
   return findHeaderIndex(header, NAME_HEADERS) !== -1 || findHeaderIndex(header, QUANTITY_HEADERS) !== -1;
 }
@@ -151,7 +213,7 @@ export type SourceId = "manabox" | "tcgplayer" | "dragonshield" | "delver";
 export function detectSource(csvText: string): SourceId | null {
   const lines = linesOf(csvText);
   if (lines.every((l) => l.trim() === "")) return null;
-  const cells = new Set(splitCsvLine(lines[headerLineIndex(lines)]).map((h) => h.trim().toLowerCase()));
+  const cells = new Set(readHeader(lines).header.map((h) => h.trim().toLowerCase()));
   if (cells.has("manabox id")) return "manabox";
   if (cells.has("folder name") && cells.has("card name")) return "dragonshield";
   if (cells.has("simple name")) return "tcgplayer";
@@ -162,8 +224,9 @@ export function detectSource(csvText: string): SourceId | null {
 /** The header row as both readers take it: where it is, its cells, and where the two required columns sit (-1 when absent). */
 function readHeader(lines: string[]) {
   const headerAt = headerLineIndex(lines);
-  const header = splitCsvLine(lines[headerAt]);
-  return { headerAt, header, nameIdx: findHeaderIndex(header, NAME_HEADERS), qtyIdx: findHeaderIndex(header, QUANTITY_HEADERS) };
+  const separator = separatorOf(lines[headerAt]);
+  const header = splitCsvLine(lines[headerAt], separator);
+  return { headerAt, separator, header, nameIdx: findHeaderIndex(header, NAME_HEADERS), qtyIdx: findHeaderIndex(header, QUANTITY_HEADERS) };
 }
 
 /**
@@ -175,7 +238,7 @@ function readHeader(lines: string[]) {
 export function missingRequiredColumn(csvText: string): "Name" | "Quantity" | null {
   const lines = linesOf(csvText);
   if (lines.every((l) => l.trim() === "")) return null;
-  if (lines.length < 2 && SEP_LINE.test(lines[0].trim())) return null;
+  if (lines.length < 2 && SEP_LINE.test(lines[0])) return null;
   const { nameIdx, qtyIdx } = readHeader(lines);
   if (nameIdx === -1) return "Name";
   return qtyIdx === -1 ? "Quantity" : null;
@@ -187,7 +250,7 @@ export function parseCollectionCsv(csvText: string): { rows: CollectionRow[]; er
     return { rows: [], errors: [{ line: 1, raw: "", reason: "empty file" }] };
   }
 
-  const { headerAt, header, nameIdx, qtyIdx } = readHeader(lines);
+  const { headerAt, separator, header, nameIdx, qtyIdx } = readHeader(lines);
   if (nameIdx === -1) {
     return { rows: [], errors: [{ line: headerAt + 1, raw: lines[headerAt], reason: "header missing Name column" }] };
   }
@@ -205,24 +268,26 @@ export function parseCollectionCsv(csvText: string): { rows: CollectionRow[]; er
 
   const rows: CollectionRow[] = [];
   const errors: ParseError[] = [];
-  for (let i = headerAt + 1; i < lines.length; i++) {
-    if (lines[i].trim() === "") continue;
-    const cols = splitCsvLine(lines[i]);
+  for (let i = headerAt + 1, next = i; i < lines.length; i = next) {
+    const record = recordAt(lines, i, separator);
+    next = record.next;
+    if (record.text.trim() === "") continue;
+    const cols = splitCsvLine(record.text, separator);
     // A row is only fatal if it can't reach the required columns.
     const requiredMax = Math.max(nameIdx, qtyIdx);
     if (cols.length <= requiredMax) {
-      errors.push({ line: i + 1, raw: lines[i], reason: `expected at least ${requiredMax + 1} columns, got ${cols.length}` });
+      errors.push({ line: i + 1, raw: record.text, reason: `expected at least ${requiredMax + 1} columns, got ${cols.length}` });
       continue;
     }
     const quantity = Number(cols[qtyIdx]);
     // Cap matches parsePasteList's MAX_QUANTITY — collection_items.quantity is a PG integer.
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10_000) {
-      errors.push({ line: i + 1, raw: lines[i], reason: `invalid quantity "${cols[qtyIdx]}"` });
+      errors.push({ line: i + 1, raw: record.text, reason: `invalid quantity "${cols[qtyIdx]}"` });
       continue;
     }
     const name = cols[nameIdx].trim();
     if (name === "") {
-      errors.push({ line: i + 1, raw: lines[i], reason: "missing card name" });
+      errors.push({ line: i + 1, raw: record.text, reason: "missing card name" });
       continue;
     }
     rows.push({

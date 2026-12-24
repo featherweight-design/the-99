@@ -249,4 +249,20 @@ describe("the search on the desktop", () => {
     await act(async () => void fireEvent.pointerDown(document.querySelector('[aria-hidden="true"].fixed.inset-0')!));
     expect(frame()).toBeNull();
   });
+
+  it("closes when Tab leaves it, and focus stays where the reader went", async () => {
+    mount("Win32");
+    await press({ ctrlKey: true });
+    const pageField = screen.getByLabelText("page field");
+    // Focus moved by something other than Tab (a card on its way up) leaves the search open.
+    await act(async () => pageField.focus());
+    expect(frame()).not.toBeNull();
+    await act(async () => combobox().focus());
+    await act(async () => {
+      fireEvent.keyDown(combobox(), { key: "Tab" });
+      pageField.focus();
+    });
+    expect(frame()).toBeNull();
+    expect(document.activeElement).toBe(pageField);
+  });
 });

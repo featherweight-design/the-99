@@ -15,6 +15,7 @@ import { useMinWidth } from "../ui/use-min-width";
 import { SearchField } from "../ui/text-field";
 import { COVERED_WITH_MAIN } from "../shell/covered-layer";
 import { CARD_SEARCH_CLEAR_DESKTOP, SearchGlyph, SearchOffline, SearchProgress, useCardSearch } from "./card-search";
+import { useCloseOnTabAway } from "./use-close-on-tab-away";
 
 const noSubscribe = () => () => {};
 /** Whether this device takes ⌘ (read after hydration, so the server's render and the first paint agree). */
@@ -98,6 +99,8 @@ function DesktopFrame() {
     return () => frame.removeEventListener("keydown", onKey);
     // The frame is not drawn while Home's panel hosts the answers, and a new element needs the listener again.
   }, [anchor]);
+
+  useCloseOnTabAway(frameRef, isOpen && !veiled, closeSearch);
 
   // ⌘K on a Mac, Ctrl+K elsewhere, from anywhere including a page field (README call 7). A second press from inside the
   // open field refocuses it. Never while a dialog other than this one is up: it is modal and the page is inert.

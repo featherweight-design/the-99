@@ -26,6 +26,14 @@ describe("readUpload", () => {
     expect(previewUpload).not.toHaveBeenCalled();
   });
 
+  it("reads a file Excel saved again: semicolons, or UTF-16 with tabs", async () => {
+    expect((await readUpload(csv("Name;Quantity\nSol Ring;1\n"))).ok).toBe(true);
+    const text = "\uFEFFName\tQuantity\nSol Ring\t1\n";
+    const bytes = new Uint8Array(text.length * 2);
+    [...text].forEach((c, i) => new DataView(bytes.buffer).setUint16(i * 2, c.charCodeAt(0), true));
+    expect((await readUpload(new File([bytes], "cards.csv", { type: "text/csv" }))).ok).toBe(true);
+  });
+
   it("says a file with a header and no card holds no cards", async () => {
     const r = await readUpload(csv("Name,Quantity\n"));
     expect(r).toEqual({ ok: false, failure: { kind: "noCards" } });
