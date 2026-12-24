@@ -39,6 +39,10 @@ export const ruleZeroCopy = {
   // Setup (U1 to U4)
   setup: {
     whoTitle: "Who’s playing?",
+    /** Read to a screen reader only, while the sheet draws the players' shapes. */
+    loading: "Loading the players",
+    loadFailed: "The players didn’t load.",
+    retry: "Try again",
     whoSub: (pod: Said) => personText`${pod} · pick tonight’s players. A game seats 2 to 8.`,
     noDecks: "no decks yet",
     picksOwn: "picks their own", // tile sub for a member who isn't your friend

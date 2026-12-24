@@ -39,7 +39,10 @@ import { tradeCopy as t } from "../../lib/copy/trades";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { tradeDay } from "../../lib/social/when";
 import { TRADE_DAYS, TRADE_SIDE_MAX, roundDiff } from "../../lib/social/trade-rules";
-import type { OfferedTo, PromisedTo, TradeCard, TradePrices, TradeView, YesCard } from "../../lib/social/trade-reads";
+import type { OfferedTo, PromisedTo, TradeCard, TradeListRow, TradePrices, TradeView, YesCard } from "../../lib/social/trade-reads";
+import { dropTrade, keptStands, tradeKey } from "../../lib/social/trade-session";
+import { dropReads, keptRead, readAgain } from "../../lib/session/session-reads";
+import { TradeBoxLoading, TradePickerLoading } from "./trade-loading";
 import { addableCopies } from "../../lib/social/spare-rules";
 import { socialCopy } from "../../lib/copy/social";
 import { useZone } from "../zone-context";
@@ -65,11 +68,13 @@ import { captureEngagement } from "../../lib/analytics/posthog";
  * What the sheet opens on: a new trade (its first card from the friend, when a tile's Trade opened it), a trade, or
  * Make it a trade (A3): a new trade from the reader's Yes to the friend's ask `fromRequestId`, its card (`yes`) on the
  * reader's side as `YOUR YES`. The server puts that card on the offer whatever the sheet sends (`proposeTrade`).
+ * A trade's `view` is one the page has just read; `row` is the Trades row it was pressed on, which says how many cards to
+ * draw shapes for and whether what this session kept of the trade still stands (`keptStands`).
  */
 export type TradeOpen =
   | { kind: "new"; first?: string; mine?: string; side?: "you" }
   | { kind: "askBack"; fromRequestId: string; yes: YesCard }
-  | { kind: "trade"; id: string; view?: TradeView | null };
+  | { kind: "trade"; id: string; view?: TradeView | null; row?: TradeListRow };
 
 type Compose = {
   mode: "draft" | "askBack" | "counterDraft" | "revise"; theirs: string[]; yours: string[]; side: "them" | "you";
@@ -99,7 +104,7 @@ const CHIP = "inline-flex h-[22px] min-w-0 items-center gap-[3px] rounded-[4px] 
 const MUTED = "text-[color:var(--fg-muted)] bg-[color-mix(in_oklab,var(--fg-muted)_12%,transparent)]";
 const PROMISED_WASH = "bg-[color:color-mix(in_oklab,var(--fg-muted)_10%,transparent)]";
 
-export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares, sharing = true, onShared, offered, promised, asked, prices, onClose, onOpen, back }: {
+export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares, sharing = true, onShared, offered, promised, asked, prices, ready = true, onNeedPicker, onUnread, onClose, onOpen, back }: {
   friend: OtherSide;
   open: TradeOpen;
   /** Q10: an offer of the reader's to this friend is unanswered, so no new trade may start from this sheet. */
@@ -121,6 +126,12 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
   asked: Readonly<Record<string, number>>;
   /** Every spare's price at the reader's store, for the totals while composing. */
   prices: TradePrices;
+  /** False while the spares, cap and prices above are still being read: a trade draws without them, the picker waits. */
+  ready?: boolean;
+  /** The picker is on screen and has nothing to draw yet: read it now, and say so if it cannot be read. */
+  onNeedPicker?: (needs: boolean) => void;
+  /** The trade could not be read and nothing of it was kept: the caller closes the sheet and says so. */
+  onUnread?: () => void;
   onClose: () => void;
   /** Open another trade with this friend in place (the receipt's Open the trade, an Offered popover's Open ›). */
   onOpen: (next: TradeOpen) => void;
@@ -134,7 +145,13 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
   const timeZone = hydrated ? undefined : "UTC";
   const name = friend.displayName;
   const tradeId = open.kind === "trade" ? open.id : null;
-  const [view, setView] = useState<TradeView | null>(open.kind === "trade" ? open.view ?? null : null);
+  // A trade opened before this session draws as it was, at once, and is read again behind it (`session-reads.ts`).
+  const [view, setView] = useState<TradeView | null>(() => {
+    if (open.kind !== "trade") return null;
+    if (open.view) return open.view;
+    const kept = keptRead<TradeView>(tradeKey(open.id));
+    return kept && (!open.row || keptStands(kept, open.row)) ? kept : null;
+  });
   const [loaded, setLoaded] = useState(open.kind !== "trade" || open.view != null);
   const [compose, setCompose] = useState<Compose | null>(
     open.kind === "new"
@@ -151,17 +168,35 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
   const [busy, setBusy] = useState<BoxBusy>(null);
 
   // `useSpareToast` hands a fresh object each render; read through an effect event so a re-render never re-runs the read.
-  const failed = useEffectEvent(() => toast.fail());
-  // A trade opened without its view (a row press) reads it once; the sheet draws its pending state meanwhile.
+  const failed = useEffectEvent(() => { if (onUnread) onUnread(); else toast.fail(); });
+  // The newest read alone draws: a press's own re-read overtakes the one the sheet opened with.
+  const reads = useRef(0);
+  // The trade as read now. A counter being composed answers the offer on screen: if that offer was replaced meanwhile (it
+  // was drawn from what the session kept), the compose goes, so nothing is sent against an offer the reader never saw.
+  const land = useEffectEvent((v: TradeView | null) => {
+    if (view && (v?.round !== view.round || v.offeredAt !== view.offeredAt || v.state !== view.state)) setCompose(null);
+    setView(v);
+    setLoaded(true);
+  });
+  const missed = useEffectEvent(() => {
+    // With the kept trade on screen a failed re-read says nothing: its presses are checked by the server.
+    if (!view) failed();
+    setLoaded(true);
+  });
+  // A trade opened without its view (a row press) reads it once; the sheet draws the kept trade or its shapes meanwhile.
   useEffect(() => {
     if (tradeId === null || loaded) return;
+    const mine = ++reads.current;
     let live = true;
-    openTradeAction(tradeId).then((v) => { if (live) { setView(v); setLoaded(true); } }, (e) => {
+    readAgain(tradeKey(tradeId), () => openTradeAction(tradeId)).then((v) => { if (live && mine === reads.current) land(v); }, (e) => {
       captureClientError("trades.open", e);
-      if (live) { setLoaded(true); failed(); }
+      if (live && mine === reads.current) missed();
     });
     return () => { live = false; };
   }, [tradeId, loaded]);
+  const needsPicker = compose !== null && !ready;
+  const need = useEffectEvent((needs: boolean) => onNeedPicker?.(needs));
+  useEffect(() => { need(needsPicker); }, [needsPicker]);
 
   const cardsById = useMemo(() => {
     const m = new Map<string, TradeCard>();
@@ -174,8 +209,12 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
   const boxPrices: TradePrices = { store: view?.prices.store ?? prices.store, cents, dated: view?.prices.dated ?? prices.dated };
 
   async function reload(id: string) {
+    const mine = ++reads.current;
+    // Whatever the press did, the trade, and the spares and caps an offer holds, are no longer what was kept.
+    dropTrade(id);
     try {
-      setView(await openTradeAction(id));
+      const v = await readAgain(tradeKey(id), () => openTradeAction(id));
+      if (mine === reads.current) { setView(v); setLoaded(true); }
     } catch (e) {
       captureClientError("trades.open", e);
     }
@@ -210,7 +249,7 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
       const art = (id: string | undefined) => (id ? cardsById.get(id)?.imageUri ?? null : null);
       const pictures = { theirs: art(sides.theirs[0]), yours: art(sides.yours[0]) };
       const from = compose.mode === "askBack" ? fromRequestId : null;
-      void press("send", () => proposeTradeAction(friend.publicId, sides, from), (out) => { captureEngagement("feature_used", { feature: "trade" }); setSent({ id: String(out.id), ...pictures }); setCompose(null); });
+      void press("send", () => proposeTradeAction(friend.publicId, sides, from), (out) => { captureEngagement("feature_used", { feature: "trade" }); dropReads("trade-sheet:"); setSent({ id: String(out.id), ...pictures }); setCompose(null); });
     } else if (view) {
       const act = compose.mode === "revise" ? reviseTradeAction : counterTradeAction;
       void press("send", () => act(view.id, view.round, view.offeredAt, sides), () => { captureEngagement("feature_used", { feature: "trade" }); setCompose(null); });
@@ -264,6 +303,9 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
     if (prev) was = { them: priced(prev.theirs.map((c) => c.oracleId)), you: priced(prev.yours.map((c) => c.oracleId)), day: view.previousAt ? tradeDay(view.previousAt, timeZone) : "" };
   }
   const title = <PersonText text={t.sheet.title(name)} />;
+  // A new trade is its picker, so it waits for the spares whole; a trade being read is drawn as its row counts it.
+  const shapes = !view && !sent ? (compose ? (ready ? null : { theirs: compose.theirs.length, yours: compose.yours.length })
+    : loaded ? null : { theirs: open.kind === "trade" ? open.row?.theirs.length : undefined, yours: open.kind === "trade" ? open.row?.yours.length : undefined }) : null;
 
   return (
     <ModalChrome title="" titleNode={title} pendingName={undefined} closeLabel={t.sheet.close} closeHeld={busy !== null} onClose={onClose} width={640} back={sent ? undefined : back} backLabel={cardSheetCopy.back.kinds.trade} backKind={cardSheetCopy.back.kinds.trade}
@@ -271,8 +313,13 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
       <div data-testid="trade-sheet" className="flex grow flex-col px-[14px] pb-[22px] pt-[12px] md:px-[18px] md:pb-[18px]">
         {sent ? (
           <Sent friend={friend} theirs={sent.theirs} yours={sent.yours} onDone={onClose} onOpen={() => { const id = sent.id; setSent(null); onOpen({ kind: "trade", id }); }} />
+        ) : shapes ? (
+          <>
+            <TradeBoxLoading {...shapes} draft={compose !== null} />
+            {compose ? <TradePickerLoading /> : null}
+          </>
         ) : state === null ? (
-          loaded ? <p className="m-0 py-[18px] text-[13px] text-[color:var(--fg-muted)]">{t.row.nothingElse}</p> : <div aria-busy className="h-[220px]" />
+          <p className="m-0 py-[18px] text-[13px] text-[color:var(--fg-muted)]">{t.row.nothingElse}</p>
         ) : (
           <>
             <TradeBox friend={name} state={state} status={draft ? undefined : view?.status} fromThem={fromThem} fromYou={fromYou} prices={boxPrices}
@@ -296,13 +343,14 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
                 if (!confirm) return;
                 // Either mark opens the confirm (D1): this sheet gives way to it, as the foot's Update collection does.
                 const day = tradeDay(new Date(), timeZone);
+                dropTrade(view.id);
                 onClose();
                 confirm.open({ tradeId: view.id, friend: name, day });
                 confirm.reread();
                 return true;
               })}
-              onNewTrade={held ? undefined : () => setCompose({ mode: "draft", theirs: [], yours: [], side: "them", query: NO_QUERY, wanted: NO_WANTED })} />
-            {compose ? (
+              onNewTrade={held || !ready ? undefined : () => setCompose({ mode: "draft", theirs: [], yours: [], side: "them", query: NO_QUERY, wanted: NO_WANTED })} />
+            {compose && !ready ? <TradePickerLoading /> : compose ? (
               <Picker friend={friend} compose={compose} setCompose={setCompose} theirSpares={theirSpares} decks={decks} yourSpares={yourSpares} sharing={sharing} onShared={onShared} prices={boxPrices}
                 offered={offered} promised={promised} asked={asked} exclude={draft ? null : view?.id ?? null} onOpen={onOpen} onLeave={onClose} />
             ) : null}

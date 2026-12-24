@@ -24,6 +24,7 @@ import { SeatArt } from "../social/seat-art";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
 import { FadingImg } from "../ui/hydrated-art";
 import { ACCENT_BUTTON } from "../rule-zero/setup-sheet";
+import { PlayersLoading } from "../rule-zero/setup-loading";
 import { captureClientError } from "../../lib/sentry/capture-client";
 
 const copy = ruleZeroCopy.setup;
@@ -57,6 +58,8 @@ export function WhoSheet({
   friends,
   initial,
   pods: podList = [],
+  loading = false,
+  onRetry,
   onClose,
   onDone,
   onPod,
@@ -72,21 +75,34 @@ export function WhoSheet({
   pods?: readonly PlayPod[];
   /** The seats the sheet last left, when the setup's Change reopens it. */
   initial?: readonly SeatPick[];
+  /** The friends and decks are still being read: the sheet stands open on the players' shapes, then starts from them. */
+  loading?: boolean;
+  /** The read failed: said in the sheet, with this to try again. */
+  onRetry?: () => void;
   onClose: () => void;
   onDone: (seats: SeatPick[]) => Promise<DoneOutcome>;
   /** Next: the table, with a pod picked: sets that pod's Rule 0 table and leaves for it. Its refusal shows as Done's does. */
   onPod?: (podId: string) => Promise<DoneOutcome>;
 }) {
   // Seats by key: "you", a friend's public id, or a guest's own key. The viewer is always seated, first.
-  const [seated, setSeated] = useState<string[]>(() => (initial ? initial.map(keyOf) : ["you"]));
-  const [guests, setGuests] = useState<{ key: string; name: string }[]>(() =>
-    (initial ?? []).flatMap((s) => (s.kind === "guest" ? [{ key: s.key, name: s.name }] : [])),
-  );
-  const [picks, setPicks] = useState<Record<string, string | null>>(() => ({
+  const startSeats = () => (initial ? initial.map(keyOf) : ["you"]);
+  const startGuests = () => (initial ?? []).flatMap((s) => (s.kind === "guest" ? [{ key: s.key, name: s.name }] : []));
+  const startPicks = (): Record<string, string | null> => ({
     you: start,
     ...Object.fromEntries(friends.map((f) => [f.publicId, f.start])),
     ...Object.fromEntries((initial ?? []).flatMap((s) => (s.kind === "you" ? [["you", s.deck]] : s.kind === "friend" ? [[s.publicId, s.deck]] : []))),
-  }));
+  });
+  const [seated, setSeated] = useState<string[]>(startSeats);
+  const [guests, setGuests] = useState<{ key: string; name: string }[]>(startGuests);
+  const [picks, setPicks] = useState<Record<string, string | null>>(startPicks);
+  // What was read starts the seats once it lands: nothing could be picked before it.
+  const [landed, setLanded] = useState(!loading);
+  if (!loading && !landed) {
+    setLanded(true);
+    setSeated(startSeats());
+    setGuests(startGuests());
+    setPicks(startPicks());
+  }
   const [screen, setScreen] = useState<Screen>({ kind: "who" });
   const [adding, setAdding] = useState(false);
   const [failed, setFailed] = useState<"failed" | "occupied" | null>(null);
@@ -98,7 +114,7 @@ export function WhoSheet({
   const [name, setName] = useState("");
   const field = useRef<HTMLInputElement>(null);
   // Past the highest key the sheet reopened with, so a guest seated after another was dropped never reuses a key.
-  const nextKey = useRef(Math.max(0, ...guests.map((g) => Number(g.key.slice("guest-".length)) || 0)));
+  const nextKey = useRef(0);
 
   const byFriend = new Map(friends.map((f) => [f.publicId, f]));
   const byGuest = new Map(guests.map((g) => [g.key, g]));
@@ -156,7 +172,8 @@ export function WhoSheet({
   function seatGuest() {
     if (!typed || full) return;
     setPodId(null);
-    const key = `guest-${++nextKey.current}`;
+    nextKey.current = Math.max(nextKey.current, ...startGuests().map((g) => Number(g.key.slice("guest-".length)) || 0)) + 1;
+    const key = `guest-${nextKey.current}`;
     setGuests((g) => [...g, { key, name: typed.slice(0, GUEST_NAME_MAX) }]);
     setSeated((s) => [...s, key]);
     setName("");
@@ -303,20 +320,20 @@ export function WhoSheet({
       width={640}
       footer={
         <>
-          <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">{copy.count(pod ? pod.members.length : seated.length)}</span>
+          <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">{loading ? null : copy.count(pod ? pod.members.length : seated.length)}</span>
           {pod ? (
             <button type="button" className={ACCENT_BUTTON} aria-disabled={busy || undefined} aria-busy={busy || undefined} onClick={() => void podGo()} data-testid="who-pod-next">
               {entry.podNext}
             </button>
           ) : (
-            <button type="button" className={`${ACCENT_BUTTON} ${tooFew ? "opacity-50" : ""}`} aria-disabled={tooFew || undefined} onClick={() => (tooFew ? undefined : setScreen({ kind: "decks" }))} data-testid="who-next">
+            <button type="button" className={`${ACCENT_BUTTON} ${tooFew || loading ? "opacity-50" : ""}`} aria-disabled={tooFew || loading || undefined} onClick={() => (tooFew || loading ? undefined : setScreen({ kind: "decks" }))} data-testid="who-next">
               {copy.next}
             </button>
           )}
         </>
       }
     >
-      <div className="flex flex-col gap-[12px]">
+      {loading ? <PlayersLoading onRetry={onRetry} /> : <div className="flex flex-col gap-[12px]">
         {podList.length > 0 ? (
           <div className="flex flex-col gap-[8px]" data-testid="who-pods">
             <span className="font-mono text-[10px] uppercase tracking-[.12em] text-[color:var(--fg-faint)]">{entry.podLabel}</span>
@@ -411,7 +428,7 @@ export function WhoSheet({
             {failed === "occupied" ? copy.occupied : copy.failed}
           </p>
         ) : null}
-      </div>
+      </div>}
     </SocialModal>
   );
 }

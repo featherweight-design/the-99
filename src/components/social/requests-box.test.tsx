@@ -18,7 +18,7 @@ vi.mock("./trade-rows", () => ({
     <ul data-testid="trade-list" data-fold={fold ? "on" : "off"}>{rows.map((r) => <li key={r.id}><button type="button" onClick={() => onOpen(r.id)}>{`row ${r.id}`}</button></li>)}</ul>
   ),
 }));
-vi.mock("./trade-sheet-host", () => ({ useTradeSheet: () => ({ open: opened, pending: null }) }));
+vi.mock("./trade-sheet-host", () => ({ useTradeSheet: () => ({ open: opened }) }));
 
 const b = historyCopy.box;
 const NO_TRADES: BoxTrades = { rows: [], rest: 0, restWaiting: 0, now: new Date("2026-11-27T12:00:00Z") };
@@ -126,6 +126,6 @@ describe("RequestsBox", () => {
     render(box({ trades: { ...NO_TRADES, rows: [tradeRow("a")] } }));
     fireEvent.click(tradesTab());
     fireEvent.click(screen.getByRole("button", { name: "row a" }));
-    expect(opened).toHaveBeenCalledWith("f-a", { kind: "trade", id: "a" }, "trade:a");
+    expect(opened).toHaveBeenCalledWith(expect.objectContaining({ publicId: "f-a" }), expect.objectContaining({ kind: "trade", id: "a" }));
   });
 });

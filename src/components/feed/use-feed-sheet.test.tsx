@@ -17,13 +17,31 @@ describe("useFeedSheet", () => {
     const { result } = renderHook(() => useFeedSheet());
     act(() => result.current.show());
     expect(result.current.open).toBe(true);
-    act(() => result.current.giveWay(at));
+    act(() => result.current.giveWay(at, () => {}));
     tick();
     expect(result.current.open).toBe(false);
     act(() => result.current.comboClosed());
     tick();
     expect(result.current.open).toBe(true);
     expect(result.current.place).toEqual(at);
+  });
+
+  it("opens what was pressed only once the sheet has gone, and not at all when the sheet is opened again first", () => {
+    const { result } = renderHook(() => useFeedSheet());
+    act(() => result.current.show());
+    const then = vi.fn(() => expect(result.current.open).toBe(false));
+    act(() => result.current.giveWay(at, then));
+    expect(then).not.toHaveBeenCalled();
+    tick();
+    tick();
+    expect(then).toHaveBeenCalledTimes(1);
+    const dropped = vi.fn();
+    act(() => result.current.show());
+    act(() => result.current.giveWay(at, dropped));
+    act(() => result.current.show());
+    tick();
+    tick();
+    expect(dropped).not.toHaveBeenCalled();
   });
 
   it("does not open the sheet when a combo closes that the sheet did not give way to", () => {
@@ -33,7 +51,7 @@ describe("useFeedSheet", () => {
     expect(result.current.open).toBe(false);
     // Nor a second time: the return is spent by the first close.
     act(() => result.current.show());
-    act(() => result.current.giveWay(at));
+    act(() => result.current.giveWay(at, () => {}));
     tick();
     act(() => result.current.comboClosed());
     tick();
@@ -45,7 +63,7 @@ describe("useFeedSheet", () => {
 
   it("forgets the place when the sheet is opened or closed any other way, so a late combo close brings nothing back", () => {
     const { result } = renderHook(() => useFeedSheet());
-    act(() => result.current.giveWay(at));
+    act(() => result.current.giveWay(at, () => {}));
     tick();
     act(() => result.current.show());
     act(() => result.current.close());
@@ -57,7 +75,7 @@ describe("useFeedSheet", () => {
 
   it("forgets the place when the page leaves, so the sheet never opens over another page", () => {
     const { result, unmount } = renderHook(() => useFeedSheet());
-    act(() => result.current.giveWay(at));
+    act(() => result.current.giveWay(at, () => {}));
     tick();
     const { comboClosed } = result.current;
     unmount();

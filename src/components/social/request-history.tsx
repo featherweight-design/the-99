@@ -283,7 +283,7 @@ function HistoryTradeRows({ rows, nowMs }: { rows: TradeListRow[]; nowMs: number
     <TradeRows rows={rows} record now={new Date(nowMs)} timeZone={zone ?? "UTC"}
       onOpen={(id) => {
         const row = rows.find((r) => r.id === id);
-        if (row) host?.open(row.friend.publicId, { kind: "trade", id }, `trade:${id}`);
+        if (row) host?.open(row.friend, { kind: "trade", id, row });
       }} />
   );
 }

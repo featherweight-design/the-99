@@ -125,11 +125,12 @@ describe("Change deck's failures and focus", () => {
   it("says a list that did not arrive aloud, apart from a lapsed grant, and a retry clears it", async () => {
     m.load.mockRejectedValueOnce(new Error("network"));
     render(<ChangeDeck tableId="t1" />);
-    const link = screen.getByRole("button", { name: ruleZeroCopy.seat.changeDeck });
-    await act(async () => fireEvent.click(link));
-    expect(screen.getByRole("alert").textContent).toBe(s.loadFailed);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: ruleZeroCopy.seat.changeDeck })));
+    // In the sheet the press opened (error placement W1), with its retry.
+    expect(within(screen.getByRole("dialog")).getByRole("alert").textContent).toBe(s.loadFailed);
     m.load.mockResolvedValueOnce(null);
-    await act(async () => fireEvent.click(link));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: s.retry })));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });
@@ -302,16 +303,17 @@ describe("Change deck's races", () => {
   });
 });
 
-describe("Change deck below md (the sheet, as shipped)", () => {
-  it("loads first, then opens the sheet, with no loading modal", async () => {
+describe("Change deck below md (the sheet)", () => {
+  it("opens at the press on its rows' shapes, then holds the list", async () => {
     let resolve!: (v: DeckChoice[]) => void;
     m.load.mockReturnValue(new Promise<DeckChoice[]>((r) => (resolve = r)));
     render(<ChangeDeck tableId="t1" />);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: ruleZeroCopy.seat.changeDeck })));
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.queryByText(s.finding)).toBeNull();
-    expect(screen.getByRole("button", { name: ruleZeroCopy.seat.changeDeck }).getAttribute("aria-busy")).toBe("true");
+    const sheet = screen.getByRole("dialog");
+    expect(within(sheet).getByRole("status").textContent).toContain(s.finding);
+    expect(within(sheet).queryByRole("list")).toBeNull();
     await act(async () => resolve(CHOICES));
-    expect(screen.getByRole("list", { name: s.decksList })).toBeTruthy();
+    expect(within(screen.getByRole("dialog")).getByRole("list", { name: s.decksList })).toBeTruthy();
+    expect(screen.queryByText(s.finding)).toBeNull();
   });
 });

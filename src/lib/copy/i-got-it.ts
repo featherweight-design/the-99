@@ -45,6 +45,8 @@ export const gotItCopy = {
     spare: (spareCount: number) => (spareCount === 1 ? "1 spare" : `${n(spareCount)} spares`),
     add: (copyCount: number) => `Add ${copies(copyCount)}`,
     choosePrinting: "Choose a printing",
+    /** Read to a screen reader only, while the row draws its tiles' shapes. */
+    loadingPrintings: "Loading the printings",
     cancel: "Cancel",
     close: "Close",
     staleTitle: "This changed while it was open.",
@@ -84,6 +86,9 @@ export const gotItCopy = {
     change: "Change",
     changeAria: (card: string) => `Change where ${card} goes`,
     changeTitle: "Where this copy goes",
+    /** Read to a screen reader only, while the chooser draws its decks' shapes. */
+    loadingDecks: "Loading your decks",
+    tryAgain: "Try again",
     changeSub: (card: string) => `${card} · added just now`,
     /** The same sub from card details, where nothing was just added: what the reader owns (Move a copy, #2980). */
     changeSubOwned: (card: string, owned: number) => `${card} · ×${n(owned)} in your collection`,

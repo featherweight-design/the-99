@@ -24,7 +24,7 @@ vi.mock("./trade-rows", () => ({
     <ul data-testid="trade-list" data-fold={fold ? "on" : "off"}>{rows.map((r) => <li key={r.id}><button type="button" onClick={() => onOpen(r.id)}>{`trade ${r.id}`}</button></li>)}</ul>
   ),
 }));
-vi.mock("./trade-sheet-host", () => ({ useTradeSheet: () => ({ open: opened, pending: null }) }));
+vi.mock("./trade-sheet-host", () => ({ useTradeSheet: () => ({ open: opened }) }));
 
 import { RequestHistory } from "./request-history";
 import { tradeCopy } from "../../lib/copy/trades";
@@ -161,7 +161,7 @@ describe("RequestHistory", () => {
     // Request history is the record: its rows never fold (C11).
     expect(screen.getByTestId("trade-list").getAttribute("data-fold")).toBe("off");
     fireEvent.click(screen.getByRole("button", { name: "trade b" }));
-    expect(opened).toHaveBeenCalledWith("f-b", { kind: "trade", id: "b" }, "trade:b");
+    expect(opened).toHaveBeenCalledWith(expect.objectContaining({ publicId: "f-b" }), expect.objectContaining({ kind: "trade", id: "b" }));
     a.unmount();
     view();
     fireEvent.click(screen.getByRole("tab", { name: tradeCopy.listTab }));

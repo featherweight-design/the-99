@@ -12,6 +12,7 @@ import { perfRead } from "../../lib/perf/timing";
 import { readChipAndTier } from "../../lib/payments/chip";
 import { hashedUserTag } from "../../lib/sentry/user-tag";
 import { GhostSession } from "./ghost-session";
+import { SessionReader } from "./session-reader";
 import { SourceLinkMark } from "./source-link-mark";
 import { SentryReaderTags } from "./sentry-reader-tags";
 import type { ThemeKey } from "../../lib/theme/themes";
@@ -207,6 +208,8 @@ export default async function Shell({
       <HelpRoot>
       <SentryReaderTags user={sentryUser} tier={chipAndTier.tier} />
       <GhostSession />
+      {/* What this reader has already opened this session (`session-reads.ts`), named before the page below can read it. */}
+      <SessionReader userId={userId} />
       <SourceLinkMark signedIn />
       {pushOn && <PushHeartbeat />}
       <MaybeCopyEditor on={copyEditorOpen(userId)}>

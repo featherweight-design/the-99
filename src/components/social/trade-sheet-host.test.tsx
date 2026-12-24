@@ -7,17 +7,21 @@ import { tradeCopy } from "../../lib/copy/trades";
 import { named } from "../../lib/person-name/mint";
 import { plain } from "../../lib/person-name/testing";
 import { tradeHref } from "../../lib/social/trade-from";
+import { noteReader } from "../../lib/session/session-reads";
 import { FeedAskBack, TradeSheetHost, useTradeSheet } from "./trade-sheet-host";
 
 const actions = vi.hoisted(() => ({ openTradeSheetAction: vi.fn() }));
 vi.mock("../../app/friends/trade-actions", () => actions);
 vi.mock("../../app/friends/spare-actions", () => ({}));
-const nav = vi.hoisted(() => ({ push: vi.fn(), leave: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: nav.push }) }));
+const nav = vi.hoisted(() => ({ push: vi.fn(), leave: vi.fn(), refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: nav.push, refresh: nav.refresh }) }));
 vi.mock("../../lib/a11y/dialog", () => ({ leaveDialogsForNavigation: nav.leave }));
 vi.mock("./trade-sheet", () => ({
-  TradeSheet: ({ held, onOpen, back }: { held: boolean; onOpen: (o: unknown) => void; back?: { onBack: () => void } }) => (
-    <div data-testid="sheet" data-held={String(held)}>
+  TradeSheet: ({ held, ready, sharing, onShared, onNeedPicker, onOpen, back }: { held: boolean; ready: boolean; sharing?: boolean; onShared: () => Promise<boolean>; onNeedPicker: (needs: boolean) => void; onOpen: (o: unknown) => void; back?: { onBack: () => void } }) => (
+    <div data-testid="sheet" data-held={String(held)} data-ready={String(ready)} data-sharing={String(sharing)}>
+      <button type="button" onClick={() => void onShared()}>shared</button>
+      <button type="button" onClick={() => onNeedPicker(true)}>need</button>
+      <button type="button" onClick={() => onNeedPicker(false)}>unneed</button>
       <button type="button" onClick={() => onOpen({ kind: "trade", id: "t-1" })}>sent</button>
       {back ? <button type="button" onClick={back.onBack}>back</button> : null}
     </div>
@@ -30,10 +34,11 @@ const ITEM: FeedView = {
   friend: { publicId: "pub-peter", displayName: named("Peter") }, href: null, opens: null, outbound: null, name: null, setSize: null, owned: null, drop: null, combo: null, answer: null, askable: false,
   ask: { id: "req-1", spare: 2, copies: 1, deckName: named("Dragons of Tarkir"), daysLeft: 13 },
 };
+const PETER = { publicId: "pub-peter", displayName: named("Peter") };
 const press = () => screen.queryByRole("button", { name: plain(tradeCopy.askBackAria(named("Peter"))) });
 
-beforeEach(() => { actions.openTradeSheetAction.mockReset(); nav.push.mockReset(); nav.leave.mockReset(); });
-afterEach(cleanup);
+beforeEach(() => { actions.openTradeSheetAction.mockReset(); nav.push.mockReset(); nav.leave.mockReset(); nav.refresh.mockReset(); noteReader("me"); });
+afterEach(() => { cleanup(); noteReader(null); });
 
 describe("FeedAskBack", () => {
   it("shows on a Yes to an ask, under a host", () => {
@@ -53,16 +58,42 @@ describe("FeedAskBack", () => {
     expect(press()).toBeNull();
   });
 
-  it("reads the sheet once for two presses before the first lands", async () => {
+  it("opens the sheet at the press, and fills it when the read lands", async () => {
     let land: (v: unknown) => void = () => {};
     actions.openTradeSheetAction.mockReturnValue(new Promise((r) => { land = r; }));
     render(<TradeSheetHost><FeedAskBack item={ITEM} answered="yes" size="row" /></TradeSheetHost>);
     const button = press()!;
-    act(() => { fireEvent.click(button); fireEvent.click(button); });
+    fireEvent.click(button);
+    expect(screen.getAllByTestId("sheet")).toHaveLength(1);
+    expect(screen.getByTestId("sheet").dataset.ready).toBe("false");
     expect(actions.openTradeSheetAction).toHaveBeenCalledTimes(1);
     expect(actions.openTradeSheetAction).toHaveBeenCalledWith("pub-peter");
     await act(async () => { land({ friend: {}, held: false, theirSpares: [], yours: [], offered: [], prices: {} }); });
-    expect(screen.getByTestId("sheet")).toBeTruthy();
+    expect(screen.getByTestId("sheet").dataset.ready).toBe("true");
+  });
+
+  it("stays open when the read fails after the reader has left the picker", async () => {
+    let fail: (e: Error) => void = () => {};
+    actions.openTradeSheetAction.mockImplementation(() => new Promise((_, no) => { fail = no; }));
+    render(<TradeSheetHost><FeedAskBack item={ITEM} answered="yes" size="row" /></TradeSheetHost>);
+    fireEvent.click(press()!);
+    fireEvent.click(screen.getByText("need"));
+    fireEvent.click(screen.getByText("unneed"));
+    // It reads once more after a failure, so both have to fail.
+    await act(async () => { fail(new Error("down")); });
+    await act(async () => { fail(new Error("down")); });
+    expect(actions.openTradeSheetAction).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId("sheet")).toBeInTheDocument();
+  });
+
+  it("of two presses in one frame, the first opens", () => {
+    actions.openTradeSheetAction.mockReturnValue(new Promise(() => {}));
+    const other: FeedView = { ...ITEM, key: "item:2", friend: { publicId: "pub-ana", displayName: named("Ana") } };
+    render(<TradeSheetHost><FeedAskBack item={ITEM} answered="yes" size="row" /><FeedAskBack item={other} answered="yes" size="row" /></TradeSheetHost>);
+    const second = screen.getByRole("button", { name: plain(tradeCopy.askBackAria(named("Ana"))) });
+    act(() => { press()!.click(); second.click(); });
+    expect(screen.getAllByTestId("sheet")).toHaveLength(1);
+    expect(actions.openTradeSheetAction.mock.calls).toEqual([["pub-peter"]]);
   });
 
   it("reads the friend's sheet again when it moves on after a send, so the cap is current", async () => {
@@ -76,6 +107,20 @@ describe("FeedAskBack", () => {
     expect(actions.openTradeSheetAction).toHaveBeenLastCalledWith("pub-peter");
     expect(screen.getByTestId("sheet").dataset.held).toBe("true");
   });
+
+  it("after a share, reads for itself: an answer asked for before the share does not land over it", async () => {
+    const data = (sharing: boolean) => ({ friend: {}, held: false, sharing, theirSpares: [], yours: [], offered: [], prices: {} });
+    let landOld: (v: unknown) => void = () => {};
+    actions.openTradeSheetAction.mockReturnValueOnce(new Promise((r) => { landOld = r; })).mockResolvedValueOnce(data(true));
+    render(<TradeSheetHost><FeedAskBack item={ITEM} answered="yes" size="row" /></TradeSheetHost>);
+    fireEvent.click(press()!);
+    await act(async () => { fireEvent.click(screen.getByText("shared")); });
+    expect(actions.openTradeSheetAction).toHaveBeenCalledTimes(2);
+    expect(nav.refresh).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("sheet").dataset.sharing).toBe("true");
+    await act(async () => { landOld(data(false)); });
+    expect(screen.getByTestId("sheet").dataset.sharing).toBe("true");
+  });
 });
 
 // FromDeck D2 to D4: a sheet opened from a deck's spares sheet.
@@ -83,7 +128,7 @@ const DECK = "66666666-6666-4666-8666-666666666666";
 function FromDeckPress({ back }: { back: () => void }) {
   const host = useTradeSheet()!;
   return (
-    <button type="button" onClick={() => host.open("pub-peter", { kind: "new" }, "trade:pub-peter", { back, from: { kind: "deck", deckId: DECK } })}>
+    <button type="button" onClick={() => host.open(PETER, { kind: "new" }, { back, from: { kind: "deck", deckId: DECK } })}>
       trade
     </button>
   );
@@ -113,14 +158,32 @@ describe("TradeSheetHost from a deck", () => {
     expect(actions.openTradeSheetAction).toHaveBeenCalledTimes(1);
   });
 
-  it("reopens the spares sheet when the read fails, so the reader is not left with nothing", async () => {
+  it("reopens the spares sheet when the picker's read fails twice, so the reader is not left with nothing", async () => {
     const back = vi.fn();
-    actions.openTradeSheetAction.mockResolvedValueOnce(null).mockRejectedValueOnce(new Error("down"));
+    actions.openTradeSheetAction.mockRejectedValue(new Error("down"));
     render(<TradeSheetHost><FromDeckPress back={back} /></TradeSheetHost>);
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "trade" })); });
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "trade" })); });
-    expect(back).toHaveBeenCalledTimes(2);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "trade" })); fireEvent.click(screen.getByText("trade")); });
+    // Nothing waits on the picker yet (a trade is being read), so the sheet stays.
+    expect(screen.getByTestId("sheet")).toBeTruthy();
+    await act(async () => { fireEvent.click(screen.getByText("need")); });
+    expect(back).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("sheet")).toBeNull();
+  });
+});
+
+describe("TradeSheetHost, a second open in the session", () => {
+  it("draws what it read before at once, on another page's host too, and reads again behind it", async () => {
+    actions.openTradeSheetAction.mockResolvedValueOnce(sheetData);
+    render(<TradeSheetHost><FromDeckPress back={vi.fn()} /></TradeSheetHost>);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "trade" })); });
+    cleanup();
+    let land: (v: unknown) => void = () => {};
+    actions.openTradeSheetAction.mockReturnValueOnce(new Promise((r) => { land = r; }));
+    render(<TradeSheetHost><FromDeckPress back={vi.fn()} /></TradeSheetHost>);
+    act(() => { fireEvent.click(screen.getByRole("button", { name: "trade" })); });
+    expect(screen.getByTestId("sheet").dataset).toMatchObject({ ready: "true", held: "false" });
+    await act(async () => { land({ ...sheetData, held: true }); });
+    expect(screen.getByTestId("sheet").dataset.held).toBe("true");
   });
 });
 
@@ -132,33 +195,22 @@ describe("TradeSheetHost.prime", () => {
     return (
       <>
         <button type="button" onClick={() => host.prime("pub-peter")}>prime</button>
-        <button type="button" onClick={() => host.open("pub-peter", { kind: "new" }, "new")}>open</button>
-        <span data-testid="pending">{String(host.pending)}</span>
+        <button type="button" onClick={() => host.open(PETER, { kind: "new" })}>open</button>
       </>
     );
   }
   const draw = () => render(<TradeSheetHost><Probe /></TradeSheetHost>);
 
-  it("reads once for two primes, and a press spends the primed read without reading again", async () => {
-    actions.openTradeSheetAction.mockResolvedValue(data);
+  it("reads once for two primes, and a press draws the primed answer at once", async () => {
+    actions.openTradeSheetAction.mockResolvedValueOnce(data).mockReturnValue(new Promise(() => {}));
     draw();
     await act(async () => { fireEvent.click(screen.getByText("prime")); fireEvent.click(screen.getByText("prime")); });
     expect(actions.openTradeSheetAction).toHaveBeenCalledTimes(1);
-    await act(async () => { fireEvent.click(screen.getByText("open")); });
-    expect(actions.openTradeSheetAction).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId("sheet")).toBeTruthy();
+    act(() => { fireEvent.click(screen.getByText("open")); });
+    expect(screen.getByTestId("sheet").dataset.ready).toBe("true");
   });
 
-  it("a prime that fails is forgotten: the press reads for itself", async () => {
-    actions.openTradeSheetAction.mockRejectedValueOnce(new Error("down")).mockResolvedValueOnce(data);
-    draw();
-    await act(async () => { fireEvent.click(screen.getByText("prime")); });
-    await act(async () => { fireEvent.click(screen.getByText("open")); });
-    expect(actions.openTradeSheetAction).toHaveBeenCalledTimes(2);
-    expect(screen.getByTestId("sheet")).toBeTruthy();
-  });
-
-  it("a press made while the prime is in flight reads again when that prime fails", async () => {
+  it("a press made while a prime is in flight reads again when that prime fails", async () => {
     let fail: (e: Error) => void = () => {};
     actions.openTradeSheetAction
       .mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }))
@@ -168,20 +220,6 @@ describe("TradeSheetHost.prime", () => {
     await act(async () => { fireEvent.click(screen.getByText("open")); });
     await act(async () => { fail(new Error("down")); });
     expect(actions.openTradeSheetAction).toHaveBeenCalledTimes(2);
-    expect(screen.getByTestId("sheet")).toBeTruthy();
-  });
-
-  it("a stale prime (older than a minute) is not spent: the press reads again", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    try {
-      actions.openTradeSheetAction.mockResolvedValue(data);
-      draw();
-      await act(async () => { fireEvent.click(screen.getByText("prime")); });
-      vi.setSystemTime(Date.now() + 61_000);
-      await act(async () => { fireEvent.click(screen.getByText("open")); });
-      expect(actions.openTradeSheetAction).toHaveBeenCalledTimes(2);
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(screen.getByTestId("sheet").dataset.ready).toBe("true");
   });
 });

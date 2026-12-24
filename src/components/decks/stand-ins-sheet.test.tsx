@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { swapToolsCopy } from "../../lib/copy/swap-tools";
 import type { DeckDetailCard } from "../../lib/decks/grouping";
+import { noteReader } from "../../lib/session/session-reads";
 import type { StandInsRead } from "../../lib/swaps/gather";
 
 const asOf = new Date("2026-09-20T00:00:00Z");
@@ -106,6 +107,25 @@ describe("StandInsSheet", () => {
     expect(screen.getByText(swapToolsCopy.sheet.replacing("HD Gishath"))).toBeInTheDocument();
     expect(screen.getByText(swapToolsCopy.row.over("$10"))).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(swapToolsCopy.sheet.loadingSpells("removal"));
+  });
+
+  it("draws the list kept from earlier at once; a failed re-read keeps it, and an answer with no list replaces it", async () => {
+    noteReader("me");
+    try {
+      loadStandInsAction.mockReset().mockResolvedValue(READ);
+      await open();
+      cleanup();
+      loadStandInsAction.mockRejectedValue(new Error("offline"));
+      await open();
+      expect(screen.getByText("Swords to Plowshares")).toBeInTheDocument();
+      cleanup();
+      loadStandInsAction.mockResolvedValue(null);
+      await open();
+      expect(screen.queryByText("Swords to Plowshares")).toBeNull();
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+    } finally {
+      noteReader(null);
+    }
   });
 
   // Stand-in row addendum 3a: the comparison's tags are for the eye; a screen reader hears the same word.
