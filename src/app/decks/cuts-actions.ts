@@ -1,14 +1,10 @@
 "use server";
 
-import { inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 
-import { db } from "../../db";
-import { cards } from "../../db/schema";
 import { requireUserId } from "../../lib/auth";
 import { requestFlags } from "../../lib/flags/request";
-import { castFaceText } from "../../lib/cards/facet";
 import { creditsCopy } from "../../lib/copy/credits";
 import { deckCutsCopy } from "../../lib/copy/deck-cuts";
 import { deckTuningCopy } from "../../lib/copy/deck-tuning";
@@ -18,14 +14,12 @@ import { readProposedCuts, reapCutsRuns } from "../../lib/decks/cuts-read";
 import type { DeckMutationResult } from "../../lib/decks/mutation-result";
 import { deckSurfaces } from "../../lib/decks/revalidate";
 import { revalidateClaims } from "../../lib/decks/revalidate-claims";
-import { commanderName, profileOfHead } from "../../lib/decks/tuning-read";
-import { readCutsPlan } from "../../lib/decks/cuts-plan-read";
-import { deckNameIndex, normalizeName } from "../../lib/synopsis/facts";
+import { commanderName } from "../../lib/decks/tuning-read";
+import { packNameResolver, readCutsPack } from "../../lib/decks/cuts-pack-read";
 import { callModel } from "../../lib/model/client";
 import { FEATURE_CALLS } from "../../lib/model/prices";
 import { cutCounts } from "../../lib/tuning/cuts-count";
 import { loadCutsPanel } from "../../lib/tuning/cuts-panel-read";
-import { buildCutsPack, type CutsPack } from "../../lib/tuning/cuts-evidence";
 import { buildCutsPrompt } from "../../lib/tuning/cuts-prompt";
 import { finishCutsRun, persistCutsRun, startCutsRun } from "../../lib/tuning/cuts-run-store";
 import type { CutsPanel } from "../../lib/tuning/cuts-state";
@@ -48,20 +42,6 @@ import { reportSurvived } from "../../lib/sentry/survived";
 
 function revalidateDeck(deckId: string): void {
   for (const path of deckSurfaces(deckId)) revalidatePath(path);
-}
-
-/**
- * A name the model returned, resolved against the cards it was OFFERED, as the overview's own
- * validator resolves one (`deckNameIndex`, `normalizeName`): case, spacing and curly quotes folded,
- * and a face answering for its card unless two offered cards share it. A name that resolves to
- * nothing is dropped by the validator as a card that does not exist.
- */
-function packNameResolver(pack: CutsPack): (name: string) => { oracleId: string } | null {
-  const index = deckNameIndex(pack.cards);
-  return (name) => {
-    const hit = index.get(normalizeName(name));
-    return hit ? { oracleId: hit.oracleId } : null;
-  };
 }
 
 /**
@@ -91,34 +71,14 @@ export async function runProposedCuts(
 
   const inputs = await readProposedCuts(deckId, userId, env);
   if (!inputs) return { ok: false, message: deckCutsCopy.run.refused };
-  const { head, facts, allLocked, fingerprint, readVersion, intent, keyCards } = inputs;
+  const { head, facts, allLocked, fingerprint, readVersion } = inputs;
 
   // Both refusals land BEFORE `startCutsRun` reserves a credit: "No credit is used" is true of the
   // server, not only of a disabled button.
   if (facts.over === 0) return { ok: false, message: deckCutsCopy.run.notOver };
   if (allLocked) return { ok: false, message: lockedCardsCopy.tuning.allLocked(await commanderName(head)) };
 
-  const [name, textRows, plan] = await Promise.all([
-    commanderName(head),
-    // Oracle text for the cards that could come out: the front face only (`castFaceText`), the
-    // configuration the recall eval chose. Catalog data, so no `playerText`.
-    facts.cards.length === 0 ? [] : db
-      .select({ id: cards.oracleId, text: cards.oracleText, layout: cards.layout })
-      .from(cards)
-      .where(inArray(cards.oracleId, facts.cards.map((c) => c.oracleId))),
-    // The deck's plan: its combos, the commander's text and the colours it leans on.
-    profileOfHead(head, env).then(readCutsPlan).catch((error) => {
-      reportSurvived("cuts.plan-read", error);
-      return undefined;
-    }),
-  ]);
-  const texts = new Map(textRows.flatMap((r) => {
-    const t = castFaceText(r.text, r.layout);
-    return t ? [[r.id, t] as const] : [];
-  }));
-  // The intent the player already stored on the deck (the one Suggested changes reads); it goes
-  // through `playerText` inside the pack. No notes in this version.
-  const pack = buildCutsPack({ facts, commanderName: name, keyCards, intent, texts, ...(plan ? { plan } : {}) });
+  const { pack, name } = await readCutsPack(inputs, env);
   // Every card left to cut is a Key card: the validator would drop every answer, so no credit is held.
   if (pack.cards.length > 0 && pack.cards.every((c) => pack.keyCardIds.includes(c.oracleId))) {
     return { ok: false, message: deckCutsCopy.panel.allLocked(await commanderName(head)) };

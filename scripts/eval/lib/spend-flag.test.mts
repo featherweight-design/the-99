@@ -23,7 +23,7 @@ describe("the eval spend switch", () => {
   // (Hugh, 2026-11-08). A script that drops the import would quietly go back to spending by default.
   it.each([
     "tuning", "synopsis", "repair", "tuning-lists", "tuning-focus", "tuning-model-arms", "tuning-blind-judge",
-    "count-mechanism", "intake-read", "corpus", "smoke-v2", "labels-tiering", "overview-stages",
+    "count-mechanism", "intake-read", "corpus", "smoke-v2", "labels-tiering", "overview-stages", "tuning-compare",
   ])("%s.mts decides its mode with isDryRun", (name) => {
     const src = readFileSync(join(process.cwd(), "scripts/eval", `${name}.mts`), "utf8");
     expect(src).toContain('from "./lib/spend-flag.mjs"');
