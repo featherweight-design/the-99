@@ -423,7 +423,7 @@ function ShelfSection({
         <p className="m-0 px-[14px] pt-[8px] md:px-[16px]">{clause}</p>
       ) : null}
       {folded ? null : (
-      <ul id={bodyId} className={`${pressed ? "anim-gentle-in " : ""}grid grid-cols-2 gap-[12px] p-[12px] md:grid-cols-6 md:gap-[14px] md:p-[14px]`}>
+      <ul id={bodyId} className={`${pressed ? "anim-gentle-in " : ""}grid grid-cols-2 gap-[12px] p-[12px] md:grid-cols-3 lg:grid-cols-6 md:gap-[14px] md:p-[14px]`}>
         {shown.map((s) => (
           <SuggestionTile
             key={s.oracleId}

@@ -702,8 +702,19 @@ describe("CardDetailProvider", () => {
     renderTriggers(fetchCard);
     await click(screen.getByRole("button", { name: cardDetailCopy.triggerAria("Arcane Signet") }));
 
-    expect(await screen.findByText(cardDetailCopy.unavailable)).toBeInTheDocument();
+    expect(await screen.findByText(cardDetailCopy.openFailed)).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("offers Try again on a first open whose read failed, and it opens the same card", async () => {
+    const fetchCard = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue(SIGNET);
+    renderTriggers(fetchCard);
+    await click(screen.getByRole("button", { name: cardDetailCopy.triggerAria("Arcane Signet") }));
+    await screen.findByText(cardDetailCopy.openFailed);
+
+    await click(screen.getByRole("button", { name: cardDetailCopy.retry }));
+    expect(await screen.findByRole("dialog")).toHaveAccessibleName(SIGNET.name);
+    expect(screen.queryByText(cardDetailCopy.openFailed)).not.toBeInTheDocument();
   });
 
   it("pages Prev/Next through the sibling list it was opened with", async () => {
@@ -786,10 +797,10 @@ describe("CardDetailProvider", () => {
       </CardDetailProvider>,
     );
     await click(screen.getByRole("button", { name: cardDetailCopy.triggerAria("Arcane Signet") }));
-    expect(await screen.findByText(cardDetailCopy.unavailable)).toBeInTheDocument();
+    expect(await screen.findByText(cardDetailCopy.openFailed)).toBeInTheDocument();
 
     await click(screen.getByRole("button", { name: "close" }));
-    expect(screen.queryByText(cardDetailCopy.unavailable)).not.toBeInTheDocument();
+    expect(screen.queryByText(cardDetailCopy.openFailed)).not.toBeInTheDocument();
   });
 
   // Two overlapping clicks: the card the user asked for second has to be the one that lands.
@@ -909,7 +920,7 @@ describe("CardDetailProvider card cache", () => {
     renderTriggers(fetchCard);
     const trigger = screen.getByRole("button", { name: cardDetailCopy.triggerAria("Arcane Signet") });
     await click(trigger);
-    await screen.findByText(cardDetailCopy.unavailable);
+    await screen.findByText(cardDetailCopy.openFailed);
 
     await click(trigger);
     expect(fetchCard).toHaveBeenCalledTimes(2);
@@ -1018,7 +1029,7 @@ describe("CardDetailProvider card cache", () => {
 
     await waitFor(() => expect(fetchCard).toHaveBeenCalledTimes(3));
     expect(screen.queryByRole("dialog")).toBeNull();
-    await screen.findByText(cardDetailCopy.unavailable);
+    await screen.findByText(cardDetailCopy.openFailed);
   });
 
   // The window the eviction counter alone does not close: a card reopened inside a write's
@@ -1184,7 +1195,7 @@ describe("CardDetailProvider card cache", () => {
     renderTriggers(fetchCard);
     await click(screen.getByRole("button", { name: cardDetailCopy.triggerAria("Arcane Signet") }));
 
-    await screen.findByText(cardDetailCopy.unavailable);
+    await screen.findByText(cardDetailCopy.openFailed);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 

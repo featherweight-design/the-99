@@ -1113,6 +1113,7 @@ export function CardDetailProvider({
     show(null);
     setPendingOracleId(null);
     setFailed(false);
+    setMissed(null);
     setDoor(false);
     setComboFor(null);
     comboVariantRef.current = null;

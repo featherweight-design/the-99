@@ -23,7 +23,7 @@ export function BracketChip({
   face = true,
   compact = false,
   press = false,
-  fit = false,
+  fit = null,
 }: {
   permits: readonly Bracket[];
   /** The declaration, passed only when `declarationAsk` read it as answered. See `lib/bracket/chip-answer`. */
@@ -44,9 +44,9 @@ export function BracketChip({
    * press in a row of marks says so the way the account menu's credit chip does. The tile's chip is not a press.
    */
   press?: boolean;
-  /** True lets the name end in an ellipsis where the host is narrower than the chip (a deck tile three-up on a tablet).
-   *  The marks never give way. */
-  fit?: boolean;
+  /** How many marks follow the chip on its line. The name then ends in an ellipsis where the host is narrower than the
+   *  chip (a deck tile three-up on a tablet), leaving those marks their room. The bracket's own marks never give way. */
+  fit?: number | null;
 }) {
   const head = verdictHead(permits, answered);
   const low = head.chip;
@@ -56,8 +56,10 @@ export function BracketChip({
     <span
       data-testid="bracket-chip"
       data-bracket={head.split ? permits.join("-") : low}
-      className={`inline-flex h-[22px] ${fit ? "min-w-0 max-w-full" : "flex-none"} items-center gap-[5px] whitespace-nowrap rounded-[6px] border pl-[2px] ${face ? "pr-[8px]" : "pr-[2px]"} ${compact ? "" : "md:h-[24px]"}`}
+      className={`inline-flex h-[22px] flex-none items-center gap-[5px] whitespace-nowrap rounded-[6px] border pl-[2px] ${face ? "pr-[8px]" : "pr-[2px]"} ${compact ? "" : "md:h-[24px]"}`}
       style={{
+        // Each mark after it is at most 18px, plus the row's 8px gap.
+        ...(fit === null ? null : { maxWidth: `calc(100% - ${fit * 26}px)` }),
         background: `color-mix(in srgb, ${ink} 12%, var(--bg))`,
         borderColor: `color-mix(in oklab, ${ink} 55%, transparent)`,
         // The band's words carry a shadow for the art behind them; the plate is its own ground.
@@ -68,7 +70,7 @@ export function BracketChip({
         <BracketMark key={b} bracket={b} px={CHIP_MARK_PX} dim={i > 0} />
       ))}
       {face && (
-        <span data-chip-face className={`font-mono text-[10px] ${fit ? "min-w-0 truncate" : ""} ${compact ? "" : "md:text-[11px]"}`} style={{ color: ink }}>
+        <span data-chip-face className={`font-mono text-[10px] ${fit === null ? "" : "min-w-0 truncate"} ${compact ? "" : "md:text-[11px]"}`} style={{ color: ink }}>
           {head.face}
         </span>
       )}

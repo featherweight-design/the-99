@@ -154,6 +154,31 @@ describe("the spares-only modal", () => {
   });
 });
 
+describe("a sheet whose read failed", () => {
+  it("says it couldn't check rather than counting none, and Try again reads the card again", async () => {
+    function Open() {
+      const ctx = usePageSpares();
+      return <button type="button" onClick={() => ctx?.open(POLY)}>open</button>;
+    }
+    fetchMock.mockResolvedValue({ ok: false, json: async () => null });
+    await act(async () => {
+      render(
+        <CardDetailProvider fetchCard={vi.fn().mockResolvedValue(null)}>
+          <FriendSparesProvider oracleIds={["poly"]} newestAsOf={asOf} sparesOnOpen><Open /></FriendSparesProvider>
+        </CardDetailProvider>,
+      );
+    });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "open" })); });
+    const dialog = screen.getByRole("dialog", { name: spareCopy.modalTitleSpares });
+    expect(dialog.textContent).toContain(spareCopy.request.readFailed);
+    expect(within(dialog).queryAllByTestId("friend-spare")).toHaveLength(0);
+    fetchMock.mockResolvedValue(answer(SPARES));
+    await act(async () => { fireEvent.click(within(dialog).getByRole("button", { name: spareCopy.request.readRetry })); });
+    expect(dialog.textContent).not.toContain(spareCopy.request.readFailed);
+    expect(within(dialog).getAllByTestId("friend-spare")).toHaveLength(1);
+  });
+});
+
 describe("the other-ways press", () => {
   const tools = (ui: React.ReactNode) => <SwapToolsProvider deckId="d1" deckName="Deck" storedLimitCents={null}>{ui}</SwapToolsProvider>;
 
