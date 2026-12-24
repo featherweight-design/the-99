@@ -21,7 +21,7 @@ import { TradeSheet, type TradeOpen } from "./trade-sheet";
 import { tradeHref, type TradeFrom } from "../../lib/social/trade-from";
 import { leaveDialogsForNavigation } from "../../lib/a11y/dialog";
 import { tradeSheetKey } from "../../lib/social/trade-session";
-import { keptRead, readAgain } from "../../lib/session/session-reads";
+import { dropReads, keptRead, readAgain } from "../../lib/session/session-reads";
 
 /**
  * A sheet opened from a deck's or All shopping's spares sheet (FromDeck D2 to D4): `back` reopens that sheet (the trade
@@ -124,6 +124,25 @@ function HostSheet({ sheet, onSheet, onUnread }: {
   function missed() {
     if (needed.current && !data) onUnread();
   }
+  // The reader shared their spares from the picker: a read already out was asked before the share, so this one is its own.
+  // Answers whether the new data came.
+  async function shared(): Promise<boolean> {
+    router.refresh();
+    dropReads(tradeSheetKey(publicId));
+    const mine = readSheet(publicId);
+    out.current = mine;
+    let next: TradeSheetData | null = null;
+    try {
+      next = await mine;
+    } catch (e) {
+      captureClientError("trades.sheet", e);
+    }
+    if (live.current && out.current === mine) {
+      out.current = null;
+      if (next) setData(next);
+    }
+    return next !== null;
+  }
   // On mount, and after the sheet's own effect: actions run one at a time, so a trade the sheet reads goes out first.
   const start = useEffectEvent(read);
   useEffect(() => {
@@ -136,7 +155,8 @@ function HostSheet({ sheet, onSheet, onUnread }: {
   return (
     <CardDetailProvider onWishlistWrite={() => router.refresh()}>
     <TradeSheet key={sheetKey(sheet.open)} friend={friend} open={sheet.open} ready={data !== null} held={data?.held ?? false}
-      theirSpares={data?.theirSpares ?? NONE} decks={data?.decks ?? NONE} yourSpares={data?.yours ?? NONE} offered={data?.offered ?? NO_MARKS}
+      theirSpares={data?.theirSpares ?? NONE} decks={data?.decks ?? NONE} yourSpares={data?.yours ?? NONE}
+      sharing={data?.sharing} onShared={shared} offered={data?.offered ?? NO_MARKS}
       promised={data?.promised ?? NO_MARKS} asked={data?.asked ?? NO_MARKS} prices={data?.prices ?? NO_PRICES}
       onUnread={onUnread}
       onNeedPicker={(needs) => { needed.current = needs; if (needs) read(); }}

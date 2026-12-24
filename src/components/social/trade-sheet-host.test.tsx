@@ -13,12 +13,13 @@ import { FeedAskBack, TradeSheetHost, useTradeSheet } from "./trade-sheet-host";
 const actions = vi.hoisted(() => ({ openTradeSheetAction: vi.fn() }));
 vi.mock("../../app/friends/trade-actions", () => actions);
 vi.mock("../../app/friends/spare-actions", () => ({}));
-const nav = vi.hoisted(() => ({ push: vi.fn(), leave: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: nav.push }) }));
+const nav = vi.hoisted(() => ({ push: vi.fn(), leave: vi.fn(), refresh: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: nav.push, refresh: nav.refresh }) }));
 vi.mock("../../lib/a11y/dialog", () => ({ leaveDialogsForNavigation: nav.leave }));
 vi.mock("./trade-sheet", () => ({
-  TradeSheet: ({ held, ready, onNeedPicker, onOpen, back }: { held: boolean; ready: boolean; onNeedPicker: (needs: boolean) => void; onOpen: (o: unknown) => void; back?: { onBack: () => void } }) => (
-    <div data-testid="sheet" data-held={String(held)} data-ready={String(ready)}>
+  TradeSheet: ({ held, ready, sharing, onShared, onNeedPicker, onOpen, back }: { held: boolean; ready: boolean; sharing?: boolean; onShared: () => Promise<boolean>; onNeedPicker: (needs: boolean) => void; onOpen: (o: unknown) => void; back?: { onBack: () => void } }) => (
+    <div data-testid="sheet" data-held={String(held)} data-ready={String(ready)} data-sharing={String(sharing)}>
+      <button type="button" onClick={() => void onShared()}>shared</button>
       <button type="button" onClick={() => onNeedPicker(true)}>need</button>
       <button type="button" onClick={() => onNeedPicker(false)}>unneed</button>
       <button type="button" onClick={() => onOpen({ kind: "trade", id: "t-1" })}>sent</button>
@@ -36,7 +37,7 @@ const ITEM: FeedView = {
 const PETER = { publicId: "pub-peter", displayName: named("Peter") };
 const press = () => screen.queryByRole("button", { name: plain(tradeCopy.askBackAria(named("Peter"))) });
 
-beforeEach(() => { actions.openTradeSheetAction.mockReset(); nav.push.mockReset(); nav.leave.mockReset(); noteReader("me"); });
+beforeEach(() => { actions.openTradeSheetAction.mockReset(); nav.push.mockReset(); nav.leave.mockReset(); nav.refresh.mockReset(); noteReader("me"); });
 afterEach(() => { cleanup(); noteReader(null); });
 
 describe("FeedAskBack", () => {
@@ -105,6 +106,20 @@ describe("FeedAskBack", () => {
     expect(actions.openTradeSheetAction).toHaveBeenCalledTimes(2);
     expect(actions.openTradeSheetAction).toHaveBeenLastCalledWith("pub-peter");
     expect(screen.getByTestId("sheet").dataset.held).toBe("true");
+  });
+
+  it("after a share, reads for itself: an answer asked for before the share does not land over it", async () => {
+    const data = (sharing: boolean) => ({ friend: {}, held: false, sharing, theirSpares: [], yours: [], offered: [], prices: {} });
+    let landOld: (v: unknown) => void = () => {};
+    actions.openTradeSheetAction.mockReturnValueOnce(new Promise((r) => { landOld = r; })).mockResolvedValueOnce(data(true));
+    render(<TradeSheetHost><FeedAskBack item={ITEM} answered="yes" size="row" /></TradeSheetHost>);
+    fireEvent.click(press()!);
+    await act(async () => { fireEvent.click(screen.getByText("shared")); });
+    expect(actions.openTradeSheetAction).toHaveBeenCalledTimes(2);
+    expect(nav.refresh).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("sheet").dataset.sharing).toBe("true");
+    await act(async () => { landOld(data(false)); });
+    expect(screen.getByTestId("sheet").dataset.sharing).toBe("true");
   });
 });
 

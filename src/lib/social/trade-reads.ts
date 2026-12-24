@@ -618,14 +618,15 @@ export async function loadWishlistTrade(viewerId: string, friendPublicId: unknow
 /**
  * The picker's Your spares: the reader's own spares as this friend sees them, the list `goneCards` checks an offer's
  * cards against, so a card the picker draws is one the offer can carry. `onWishlist` is the FRIEND's wishlist here (the
- * Wants chip), listed first. Empty when the friend is not a friend, or the reader shares no spares with them.
+ * Wants chip), listed first. Null when the friend is not a friend, or can't see the reader's
+ * spares (shared neither directly nor through a pod): an empty list means the reader has none to offer.
  */
-export async function loadOwnSparesFor(viewerId: string, friendPublicId: unknown): Promise<FriendSpareLine[]> {
+export async function loadOwnSparesFor(viewerId: string, friendPublicId: unknown): Promise<FriendSpareLine[] | null> {
   const friendId = await resolveFriend(viewerId, friendPublicId);
-  if (friendId === null) return [];
+  if (friendId === null) return null;
   const [own] = (await db.execute<{ public_id: string }>(ownPublicIdQuery(viewerId))).rows;
-  if (!own) return [];
-  return (await loadFriendSpareList(friendId, own.public_id, true))?.lines ?? [];
+  if (!own) return null;
+  return (await loadFriendSpareList(friendId, own.public_id, true))?.lines ?? null;
 }
 
 /** What the trade sheet needs for one friend away from their Spares tab: the reads that tab makes for it. */
@@ -637,6 +638,8 @@ export type TradeSheetData = {
   /** The reader's own decks by name, the order the picker's Wanted groups follow (`boxSpares`). */
   decks: DeckRef[];
   yours: FriendSpareLine[];
+  /** False while the friend can't see the reader's spares (`loadOwnSparesFor` is null), so `yours` is empty whatever the reader owns. */
+  sharing: boolean;
   offered: Record<string, OfferedTo[]>;
   /** The reader's spares a Yes of theirs already promised, with who to (`loadPromisedTo`). */
   promised: Record<string, PromisedTo[]>;
@@ -655,11 +658,12 @@ export async function loadTradeSheet(viewerId: string, friendPublicId: unknown, 
   // Each read below also joins the grant on the viewer itself; this keeps a stranger's id from costing more than one read.
   const friend = await loadFriend(viewerId, friendPublicId);
   if (!friend) return null;
-  const [theirs, yours, withThem] = await Promise.all([
+  const [theirs, own, withThem] = await Promise.all([
     loadFriendSpareList(viewerId, friendPublicId, true, true),
     loadOwnSparesFor(viewerId, friendPublicId),
     loadTradesWith(viewerId, friendPublicId, now),
   ]);
+  const yours = own ?? [];
   // The Spares tab's wanted read: the reader's decks that still need each card, soft to none (`loadDecksNeeding`).
   const needing = theirs && theirs.lines.length > 0 ? await loadDecksNeeding(viewerId) : { byCard: {}, decks: [] };
   const theirSpares = sortSpares(withDecks(theirs?.lines ?? [], needing), "wanted");
@@ -675,7 +679,7 @@ export async function loadTradeSheet(viewerId: string, friendPublicId: unknown, 
   ]);
   return {
     friend: { publicId: friend.publicId, displayName: friend.displayName, commander: friend.commander },
-    held: withThem.held, theirSpares, decks: needing.decks, yours, offered, promised, asked, prices,
+    held: withThem.held, theirSpares, decks: needing.decks, yours, sharing: own !== null, offered, promised, asked, prices,
   };
 }
 

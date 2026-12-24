@@ -24,9 +24,10 @@ import {
 } from "./spare-requests";
 import { lockFriendshipQuery } from "./friendship-lock";
 import { recordFeedItem } from "./feed-write";
-import { loadFriendSpares, loadOwnOffered, loadOwnSpareSplit } from "./spares";
+import { committedKey, loadCommittedByFriend, loadFriendSpares, loadOwnOffered, loadOwnSpareSplit } from "./spares";
 import { loadFriendsWantedPairs, loadFriendWantedGap } from "./wishlist";
 import { MAX_SPARES_BATCH } from "./client-rules";
+import { addableCopies } from "./spare-rules";
 
 /** `min(spare, wants − held)`, at least 1 (G3): the offerer's spares against what the friend still lacks. */
 export function offerCopies(spare: number, gap: number): number {
@@ -296,7 +297,8 @@ export async function loadSparableCounts(viewerId: string): Promise<Map<string, 
  * Per friend, how many of their offered spares the viewer wants (friend trades: the `/friends` you want chip), the
  * sparable count's other direction. The viewer's own wanted cards are their still-wanted wishlist lines plus the cards
  * their decks still need; each friend's offer goes through `loadFriendSpares` (the grant read, that friend's own rule).
- * Keyed by public id; a friend with none is absent.
+ * A card whose every spare copy the friend has already promised is left out (`addableCopies`), as the friend's own page
+ * leaves it out of its call-out. Keyed by public id; a friend with none is absent.
  */
 export async function loadWantedCounts(viewerId: string): Promise<Map<string, number>> {
   const [{ rows }, need] = await Promise.all([
@@ -311,8 +313,12 @@ export async function loadWantedCounts(viewerId: string): Promise<Map<string, nu
   // One batch at a time: each one already runs CLAIM_MODELS_AT_ONCE claim models side by side, so batches in parallel
   // would multiply that bound by the reader's wanted-card count. Each card is one line per friend in a batch, and the
   // batches never share a card, so a plain count is distinct cards.
+  const committed = await loadCommittedByFriend(viewerId);
   for (const b of batches) {
-    for (const s of await loadFriendSpares(viewerId, b)) out.set(s.friend.publicId, (out.get(s.friend.publicId) ?? 0) + 1);
+    for (const s of await loadFriendSpares(viewerId, b)) {
+      if (addableCopies({ spare: s.spare, committed: committed.get(committedKey(s.friend.publicId, s.oracleId)) ?? 0 }) === 0) continue;
+      out.set(s.friend.publicId, (out.get(s.friend.publicId) ?? 0) + 1);
+    }
   }
   return out;
 }

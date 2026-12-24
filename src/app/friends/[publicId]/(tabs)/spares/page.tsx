@@ -32,7 +32,7 @@ export default async function FriendSparesPage({
   // The reader's store prices the modal's buy tag, as its link goes there.
   // Friend trades (no switch: Hugh's ruling): the trades with this friend and the reader's own spares as they see them.
   const now = new Date();
-  const [friend, spares, store, withThem, yours, box] = await Promise.all([
+  const [friend, spares, store, withThem, own, box] = await Promise.all([
     loadFriend(userId, publicId),
     friendSpareList(userId, publicId, true),
     readerStoreForPage(userId),
@@ -42,6 +42,7 @@ export default async function FriendSparesPage({
     friendShareBox(userId, publicId).catch((e: unknown) => { captureServerError("friend.share-box", e); return null; }),
   ]);
   if (!friend) notFound();
+  const yours = own ?? [];
   const query = (await searchParams) ?? {};
   const raw = query.spare;
   // The tab's search, filters and order ride the address, so a shared or reloaded link draws the same list.
@@ -102,6 +103,7 @@ export default async function FriendSparesPage({
           rows: withThem.rows,
           held: withThem.held,
           yours,
+          sharing: own !== null,
           offered: offeredTo,
           promised: promisedTo,
           asked,

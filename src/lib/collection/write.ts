@@ -38,6 +38,7 @@ import { applyTokenLines, revertTokenRows, type HandRow, type TokenLine, type To
 
 import { addedFor, dateOf, fileArrival, handArrival, restoredAdded, type Arrival } from "./added-at";
 import { sweepCollectedIn } from "../wishlist/collected";
+import { followTradeRevert } from "../social/trade-settle";
 import { afterCommit } from "../feed/after-commit";
 import { analyzeCollectionItems, refreshCollectionStats } from "./refresh-stats";
 import { trackFunnel } from "../analytics/funnel";
@@ -956,6 +957,8 @@ export async function applyCollectionChange(
           .set({ revertsId: change.entryId })
           .where(eq(collectionHistory.id, opts.id));
         target = row;
+        // A trade whose copies this takes out, or puts back, reads as the collection now stands.
+        await followTradeRevert(tx, userId, { id: opts.id, entryId: change.entryId });
         // A precon's tokens go with its cards, and come back with them when a revert is reverted.
         await syncPreconTokens(tx, userId);
         // The token counts the entry set by hand go back as they were; the revert's own entry records what it actually applied (a row a later edit changed is skipped), so reverting the revert restores them.

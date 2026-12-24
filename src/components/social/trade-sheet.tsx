@@ -9,7 +9,7 @@ import { NotLegalMark } from "../cards/not-legal-mark";
 import { notLegalSpoken } from "../../lib/cards/not-legal";
 import Link from "next/link";
 import { PendingReporter } from "../shell/pending-reporter";
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ModalChrome, type SheetBack } from "../decks/receipt-modal";
 import { leaveDialogsForNavigation } from "../../lib/a11y/dialog";
@@ -24,6 +24,11 @@ import { SegmentedSwitch } from "../ui/segmented-switch";
 import { GhostButton, PrimaryButton, ACTION_SIZE } from "../ui/button";
 import { HydratedImg, useHydrated } from "../ui/hydrated-art";
 import { PanelEmpty } from "./section-panel";
+import { MutationError } from "../ui/mutation-error";
+import { waiting } from "../ui/pending-mark";
+import { SteadyLabel } from "../ui/steady-label";
+import { friendShareCopy } from "../../lib/copy/friend-share";
+import { shareSparesWithFriendAction } from "../../app/friends/actions";
 import { SpareGlyph } from "./spare-key-item";
 import { useSpareToast, type Answer } from "./spare-answer";
 import { PersonName, PersonText, personAttrs, type PersonParts, type ThirdPartyName } from "../../lib/person-name";
@@ -99,7 +104,7 @@ const CHIP = "inline-flex h-[22px] min-w-0 items-center gap-[3px] rounded-[4px] 
 const MUTED = "text-[color:var(--fg-muted)] bg-[color-mix(in_oklab,var(--fg-muted)_12%,transparent)]";
 const PROMISED_WASH = "bg-[color:color-mix(in_oklab,var(--fg-muted)_10%,transparent)]";
 
-export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares, offered, promised, asked, prices, ready = true, onNeedPicker, onUnread, onClose, onOpen, back }: {
+export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares, sharing = true, onShared, offered, promised, asked, prices, ready = true, onNeedPicker, onUnread, onClose, onOpen, back }: {
   friend: OtherSide;
   open: TradeOpen;
   /** Q10: an offer of the reader's to this friend is unanswered, so no new trade may start from this sheet. */
@@ -109,6 +114,10 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
   decks: readonly DeckRef[];
   /** The reader's own spares as this friend sees them; `onWishlist` is the FRIEND's wishlist (`loadOwnSparesFor`). */
   yourSpares: readonly FriendSpareLine[];
+  /** False while this friend can't see the reader's spares: `yourSpares` is then empty whatever the reader owns, and the picker offers the share. */
+  sharing?: boolean;
+  /** The share landed: read the sheet's spares again. A false answer means they didn't come, and the press can be made again. */
+  onShared?: () => void | Promise<boolean>;
   /** Q9: the reader's spares already in an open offer of theirs, by oracle id. */
   offered: Readonly<Record<string, readonly OfferedTo[]>>;
   /** The reader's spares a Yes of theirs already promised, with who to, by oracle id (addendum-promised C2, C4). */
@@ -342,7 +351,7 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
               })}
               onNewTrade={held || !ready ? undefined : () => setCompose({ mode: "draft", theirs: [], yours: [], side: "them", query: NO_QUERY, wanted: NO_WANTED })} />
             {compose && !ready ? <TradePickerLoading /> : compose ? (
-              <Picker friend={friend} compose={compose} setCompose={setCompose} theirSpares={theirSpares} decks={decks} yourSpares={yourSpares} prices={boxPrices}
+              <Picker friend={friend} compose={compose} setCompose={setCompose} theirSpares={theirSpares} decks={decks} yourSpares={yourSpares} sharing={sharing} onShared={onShared} prices={boxPrices}
                 offered={offered} promised={promised} asked={asked} exclude={draft ? null : view?.id ?? null} onOpen={onOpen} onLeave={onClose} />
             ) : null}
           </>
@@ -353,9 +362,45 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
   );
 }
 
-function Picker({ friend, compose, setCompose, theirSpares, decks, yourSpares, prices, offered, promised, asked, exclude, onOpen, onLeave }: {
+/** Your spares while this friend can't see them: the share, in place. It waits (busy edge) until the sheet reads the spares again. */
+function ShareFirst({ friend, onShared }: { friend: OtherSide; onShared?: () => void | Promise<boolean> }) {
+  const [phase, setPhase] = useState<"idle" | "saving" | "failed">("idle");
+  async function share() {
+    if (phase === "saving") return;
+    setPhase("saving");
+    let ok = false;
+    try {
+      ok = (await shareSparesWithFriendAction(friend.publicId, true)).ok;
+    } catch (e) {
+      captureClientError("friend.share-spares", e);
+    }
+    if (!ok) return setPhase("failed");
+    // The share is idempotent, so a press after a re-read that brought no spares is safe. A page's refresh answers nothing:
+    // in one transition with it, the failure lands only with the redraw, and only if this empty state is still there.
+    const read: { answer?: void | Promise<boolean> } = {};
+    startTransition(() => {
+      read.answer = onShared?.();
+      if (!read.answer) setPhase("failed");
+    });
+    if ((await read.answer) === false) setPhase("failed");
+  }
+  return (
+    <PanelEmpty title={<PersonText text={t.empty.unsharedTitle(friend.displayName)} />} body={t.empty.unsharedBody}
+      action={
+        <>
+          <PrimaryButton data-testid="trade-share-first" {...waiting(phase === "saving")} onClick={() => void share()} className={`${ACTION_SIZE} mt-[10px] font-medium`}>
+            <SteadyLabel hold={[t.empty.unsharedAction, t.empty.unsharedBusy]}>{phase === "saving" ? t.empty.unsharedBusy : t.empty.unsharedAction}</SteadyLabel>
+          </PrimaryButton>
+          {phase === "failed" ? <MutationError message={friendShareCopy.box.failed} /> : null}
+        </>
+      } />
+  );
+}
+
+function Picker({ friend, compose, setCompose, theirSpares, decks, yourSpares, sharing, onShared, prices, offered, promised, asked, exclude, onOpen, onLeave }: {
   friend: OtherSide; compose: Compose; setCompose: (c: Compose) => void; prices: TradePrices;
   theirSpares: readonly SpareBrowseLine[]; decks: readonly DeckRef[]; yourSpares: readonly FriendSpareLine[];
+  sharing: boolean; onShared?: () => void | Promise<boolean>;
   offered: Readonly<Record<string, readonly OfferedTo[]>>; promised: Readonly<Record<string, readonly PromisedTo[]>>;
   asked: Readonly<Record<string, number>>;
   exclude: string | null; onOpen: (next: TradeOpen) => void;
@@ -469,9 +514,11 @@ function Picker({ friend, compose, setCompose, theirSpares, decks, yourSpares, p
           <SegmentedSwitch kind="tabs" ariaLabel={t.pick.aria} fill value={side} onChange={(s) => { setPopOpen(null); setCompose({ ...compose, side: s }); listFromTop(); }}
             segments={[
               { value: "them", label: <PersonText text={t.pick.theirs(name)} />, count: count(theirSpares.length), data: { "data-testid": "trade-pick-them" } },
-              { value: "you", label: t.pick.yours, count: count(yourSpares.length), data: { "data-testid": "trade-pick-you" } },
+              { value: "you", label: t.pick.yours, count: sharing ? count(yourSpares.length) : undefined, data: { "data-testid": "trade-pick-you" } },
             ]} />
         </div>
+        {/* Nothing to search until the friend can see the reader's spares: the share press takes the field's place. */}
+        {side === "you" && !sharing ? null : (
         <div ref={fieldRef} data-testid="trade-pick-search" className="flex items-center gap-[8px]">
           <div className="min-w-0 flex-1">
             <DeckSearchField size="sheet" narrow value={query} onChange={type} active={searching}
@@ -485,12 +532,13 @@ function Picker({ friend, compose, setCompose, theirSpares, decks, yourSpares, p
               selected={onCodes} onToggle={toggleWanted} onClear={() => setWanted([])} />
           ) : null}
         </div>
+        )}
       </div>
       <div ref={anchor} />
       {all.length === 0 ? (
         side === "them"
           ? <PanelEmpty title={<PersonText text={t.empty.theirsTitle(name)} />} body={<PersonText text={t.empty.theirsBody(name)} />} />
-          : <PanelEmpty title={t.empty.yoursTitle} body={t.empty.yoursBody} />
+          : sharing ? <PanelEmpty title={t.empty.yoursTitle} body={t.empty.yoursBody} /> : <ShareFirst friend={friend} onShared={onShared} />
       ) : (
         <>
           {on.length ? (
