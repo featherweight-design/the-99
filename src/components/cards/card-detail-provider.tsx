@@ -26,8 +26,11 @@
 
 import { afterDialogsReleased } from "../../lib/a11y/dialog";
 import { captureClientError } from "../../lib/sentry/capture-client";
-import { SocialToast } from "../social/social-toast";
+import { SheetLine } from "../social/sheet-line";
+import { SocialToast, type SocialToastState } from "../social/social-toast";
+import { cardMissSlot } from "../ui/card-miss-slot";
 import { landOnDeckTokens } from "../decks/deck-tokens-landing";
+import { createPortal } from "react-dom";
 import {
   useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore,
   type ReactNode,
@@ -530,9 +533,10 @@ export function CardDetailProvider({
   const leavingTimer = useRef<number | null>(null);
   const [failed, setFailed] = useState(false);
   // An open from the page that brought no card: nothing is on screen to hold a line, so the page's toast says it (W4),
-  // with Try again for the same open, its landing view (`fits`) included. A page that fails leaves its card up, and an
-  // open from inside a sheet would draw the toast behind it, inert: both are only announced, as before.
-  const [missed, setMissed] = useState<{ id: number; open: Parameters<OpenRead>; fits: boolean } | null>(null);
+  // with Try again for the same open, its landing view (`fits`) included. One from inside a window says it in that window
+  // (W1), in its `slot` (ui/card-miss-slot.tsx). A page that fails leaves its card up and a window that draws no slot
+  // would hold the toast behind it, inert: both are only announced, as before.
+  const [missed, setMissed] = useState<{ id: number; open: Parameters<OpenRead>; fits: boolean; slot: HTMLElement | null } | null>(null);
   // Bumped whenever a read settles (succeeds, fails, or finds nothing), so the read-ahead effect
   // retries after a cache-hit reopen's correction read — `card` itself only changes again there
   // when the correction brings back a new object; a failed or missing correction leaves `card`
@@ -647,6 +651,16 @@ export function CardDetailProvider({
   // cache, because an eviction's own re-read has deleted its entry and is still looking at
   // the card it is re-reading.
   const shownRef = useRef<string | null>(null);
+  // WHERE FOCUS GOES BACK when the card closes: the trigger that opened it, while it is still in
+  // the document (stacked sheets R1, engineering 3: "on back, focus goes to the opener inside the
+  // sheet"). A getter, so an opener that has since left the page reads null and the dialog falls
+  // back to the element it captured.
+  //
+  // Only on a real CLOSE (`show(null)` has cleared `shownRef`). A page remounts the keyed modal too,
+  // and its cleanup reads this: there the arriving card places focus itself (the control that
+  // paged), so the getter hands back a DETACHED element whose `focus()` does nothing. Falling back to
+  // the capture instead would jump focus out to the first card's opener and back on every page.
+  const openerRef = useRef<HTMLElement | null>(null);
   // A card a write landed on while a read for a different one was in flight. The modal the
   // reader wrote in is the one still painted behind that read, and re-reading it there would
   // abandon the read they are waiting for — so the re-read is owed rather than taken, and
@@ -802,10 +816,12 @@ export function CardDetailProvider({
       };
       const miss = () => {
         setFailed(true);
-        if (shownRef.current !== null || document.querySelector('[aria-modal="true"]')) return;
+        if (shownRef.current !== null) return;
+        const slot = cardMissSlot(openerRef.current);
+        if (!slot && document.querySelector('[aria-modal="true"]')) return;
         // Read here, before `giveUp` drops the ask to land on Find a deck.
         const fits = viewOnArrival.current === oracleId;
-        setMissed((m) => ({ id: (m?.id ?? 0) + 1, open: [oracleId, list, at, arrival], fits }));
+        setMissed((m) => ({ id: (m?.id ?? 0) + 1, open: [oracleId, list, at, arrival], fits, slot }));
       };
       setFailed(false);
       setMissed(null);
@@ -932,16 +948,6 @@ export function CardDetailProvider({
     [],
   );
 
-  // WHERE FOCUS GOES BACK when the card closes: the trigger that opened it, while it is still in
-  // the document (stacked sheets R1, engineering 3: "on back, focus goes to the opener inside the
-  // sheet"). A getter, so an opener that has since left the page reads null and the dialog falls
-  // back to the element it captured.
-  //
-  // Only on a real CLOSE (`show(null)` has cleared `shownRef`). A page remounts the keyed modal too,
-  // and its cleanup reads this: there the arriving card places focus itself (the control that
-  // paged), so the getter hands back a DETACHED element whose `focus()` does nothing. Falling back to
-  // the capture instead would jump focus out to the first card's opener and back on every page.
-  const openerRef = useRef<HTMLElement | null>(null);
   const returnFocusRef = usePagedReturnFocus({
     isPaging: () => shownRef.current !== null,
     getOpener: () => openerRef.current,
@@ -1728,6 +1734,20 @@ export function CardDetailProvider({
   });
 
 
+  const missedLine: SocialToastState | null = missed && {
+    id: missed.id,
+    text: cardDetailCopy.openFailed,
+    retry: {
+      label: cardDetailCopy.retry,
+      run: () => {
+        // In a window the line goes with the press, so focus goes to the card it asks for rather than to <body>.
+        if (missed.slot) openerRef.current?.focus({ preventScroll: true });
+        viewOnArrival.current = missed.fits ? missed.open[0] : null;
+        void load(...missed.open);
+      },
+    },
+  };
+
   return (
     <CardDetailActionsContext.Provider value={split}>
     <CardDetailContext.Provider value={value}>
@@ -1738,13 +1758,11 @@ export function CardDetailProvider({
         {shownPending || feedComboReading ? cardDetailCopy.loading : failed && !missed ? cardDetailCopy.unavailable : ""}
       </div>
       <SocialToast
-        toast={missed ? { id: missed.id, text: cardDetailCopy.openFailed, retry: { label: cardDetailCopy.retry, run: () => {
-          viewOnArrival.current = missed.fits ? missed.open[0] : null;
-          void load(...missed.open);
-        } } } : null}
+        toast={missed && !missed.slot ? missedLine : null}
         // Both, or closing the toast would announce the failure a second time.
         onDone={() => { setMissed(null); setFailed(false); }}
       />
+      {missed?.slot ? createPortal(<SheetLine line={missedLine} className="px-[18px] pt-[4px] pb-[10px] [border-top:1px_solid_var(--border)]" />, missed.slot) : null}
       {/* The carousel's own region (handoff decision 8), separate from the one above: the
           modal is keyed per card and remounts empty on every page, so the thing that
           survives a page — the provider — is what owns an announcement that must. */}

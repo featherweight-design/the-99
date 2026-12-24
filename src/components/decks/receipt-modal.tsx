@@ -23,6 +23,7 @@ import { combosCloseCopy } from "../../lib/copy/combos-close";
 import { producesInfiniteTurns } from "../../lib/spellbook/combo-features";
 import { LinkOutLabel } from "../ui/link-out-icon";
 import { SheetGrabber } from "../ui/sheet-grabber";
+import { CardMissSlot } from "../ui/card-miss-slot";
 import { useSheetDrag, type SheetDrag } from "../ui/sheet-drag";
 import { useTallest, type TallestFloor } from "../ui/tallest";
 import { FLOOR_PHONE, HELD_NARROW, HELD_WIDE } from "../ui/held-height";
@@ -593,6 +594,7 @@ export function ModalPanel({
       <div className="flex flex-1 min-h-0 flex-col overflow-y-auto overscroll-contain [&>:only-child]:grow" style={{ opacity: behind ? 0.35 : undefined }}>
         {children}
       </div>
+      <CardMissSlot />
       {foot != null ? <div className="flex-none" style={{ opacity: behind ? 0.55 : undefined }}>{foot}</div> : null}
     </>
   );

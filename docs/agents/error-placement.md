@@ -41,10 +41,10 @@ This covers refusals and failures of presses and reads. Success receipts follow 
 ## Already following it
 
 Use these as patterns:
-- **W1:** got-it-confirm and GotItReceipt `placement="modal"` (8.14), DeleteConfirm on note rows, shelves, pods and friends, ConfirmModal, the stand-ins sheet, and the trade sheet's presses (`SheetLine` under the box).
+- **W1:** got-it-confirm and GotItReceipt `placement="modal"` (8.14), DeleteConfirm on note rows, shelves, pods and friends, ConfirmModal, the stand-ins sheet, the trade sheet's presses (`SheetLine` under the box), and a card pressed in a window that would not open (`SheetLine` in the window's `CardMissSlot`, between its body and its foot; `ModalChrome`, `SocialModal`, `Sheet`, the Guided build result and the precon upgrade result draw the slot, and a new window that shows cards draws one too).
 - **W2:** NoteField and the spine rename.
 - **W3:** decklist row steppers and locks, suggestion lines, cards and tiles, pull-control, quick-add bar, fits rows, and the I got it away refusal under the deck row and the cart line.
-- **W4:** builder-shell removal, the token-held and partner-add Undo toasts, the deck-card overflow menu, the Maybeboard ✕ and Add, feed dismiss, and a card pressed on the page that would not open (Try again; one pressed inside a sheet is still only announced).
+- **W4:** builder-shell removal, the token-held and partner-add Undo toasts, the deck-card overflow menu, the Maybeboard ✕ and Add, feed dismiss, and a card pressed on the page that would not open (Try again).
 
 ## Doesn't follow it yet
 

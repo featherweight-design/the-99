@@ -19,6 +19,7 @@ import { HELD_WIDE } from "../../ui/held-height";
 import { useDiscardedScroll, useWindowTop } from "../../ui/scroll-reset";
 import { useSheetDrag } from "../../ui/sheet-drag";
 import { GRAB_AREA, SheetGrabber } from "../../ui/sheet-grabber";
+import { CardMissSlot } from "../../ui/card-miss-slot";
 import { useAiSweepRef } from "../../ui/use-ai-sweep";
 import { creep } from "../../../lib/ui/creep";
 import { useVisualViewportFrame, VV_FRAME } from "../../ui/visual-viewport";
@@ -314,6 +315,7 @@ function RunFrame({ deckId, deckName, g, titleId, close = null, onOpenDeck, open
             {stage === "result" && <ResultView run={run} deckName={deckName} example={example} />}
           </div>
         </div>
+        <CardMissSlot className="-mx-[18px] md:-mx-[24px]" />
         {heldLine && (
           <div className={FOOT}>
             {/* On the page nothing is pressable while it runs: the press only stood for the build in the window. */}

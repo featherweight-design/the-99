@@ -26,6 +26,7 @@ import { HELD_WIDE } from "../../../ui/held-height";
 import { useScreenScroll } from "../../../ui/scroll-reset";
 import { useSheetDrag } from "../../../ui/sheet-drag";
 import { GRAB_AREA, SheetGrabber } from "../../../ui/sheet-grabber";
+import { CardMissSlot } from "../../../ui/card-miss-slot";
 import { captureClientError } from "../../../../lib/sentry/capture-client";
 import { IntroStep } from "./intro-step";
 import { BracketStep, CommanderStep, StrategyStep, type UpgradeArt } from "./pick-steps";
@@ -366,7 +367,7 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm, 
           </div>
         ) : stage === "results" ? (
           // The result's one press is in the lists' bar (call 11), and Try another strategy follows the lists: no foot.
-          null
+          <CardMissSlot className="-mx-[16px] md:-mx-[24px]" />
         ) : step === "strategy" && same && complete(picks) && !blocked ? (
           <div className="flex flex-none flex-col gap-[10px]">
             <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">
