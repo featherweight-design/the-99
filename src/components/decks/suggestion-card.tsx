@@ -17,6 +17,7 @@ import { bracketShift } from "../../lib/tuning/bracket-shift";
 import type { PairItem as TuningItem } from "../../lib/tuning/state";
 import type { Bracket } from "../../lib/profile/types";
 import { useCardDetailActions, useCardSet, useCardIntent } from "../cards/card-detail-context";
+import { RulesLine } from "../cards/oracle-text";
 import { AvailabilityMarker } from "../ui/availability-marker";
 import { OwnershipDot } from "../ui/ownership-dot";
 import { BracketChip } from "./bracket-chip";
@@ -181,7 +182,7 @@ export function SuggestionCard({
           the full `rationale` paragraph — "why would we hide more insight based on device
           type?" (Hugh). Both widths now draw the same full reasoning. */}
       <p className="max-w-[980px] text-[12.5px] leading-[1.55] md:leading-[1.5]" style={{ color: "var(--fg-body)" }}>
-        {item.rationale}
+        <RulesLine text={item.rationale} />
       </p>
 
       {shift && item.bracketAfter ? (

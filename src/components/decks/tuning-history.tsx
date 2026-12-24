@@ -5,6 +5,7 @@
 // and a row reopening that run (in its own tool, or read-only when it has nothing to load). Lives in the hub, which owns the open past run
 // so its phone header can carry `‹ History` in the switch slot (H3b).
 
+import { RulesLine } from "../cards/oracle-text";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
@@ -555,8 +556,8 @@ export function PastRunView({ deckId, row, onBack }: { deckId: string; row: Hist
                   <span>{[l.cut, l.add].filter(Boolean).join(" → ")}</span>
                 ) : <b className="font-semibold" style={{ color: "var(--fg)" }}>{l.cut}</b>}
               </span>
-              <p className="text-[12.5px] leading-[1.55]" style={{ color: "var(--fg-body)", textWrap: "pretty" }}>{l.reason}</p>
-              {l.cites.length ? <p className="font-mono text-[10.5px]" style={{ color: "var(--fg-faint)" }}>{l.cites.join(" · ")}</p> : null}
+              <p className="text-[12.5px] leading-[1.55]" style={{ color: "var(--fg-body)", textWrap: "pretty" }}><RulesLine text={l.reason} /></p>
+              {l.cites.length ? <p className="font-mono text-[10.5px]" style={{ color: "var(--fg-faint)" }}><RulesLine text={l.cites.join(" · ")} /></p> : null}
             </li>
           ))}
         </ul>
