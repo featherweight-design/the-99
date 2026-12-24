@@ -37,6 +37,7 @@ const s = vi.hoisted(() => ({
   offIndex: [] as { oracleId: string; name: string; typeLine: string }[],
   offIndexComplete: true,
   byJob: [] as { oracleId: string; name: string; typeLine: string; does: string[] }[],
+  byJobFails: false,
   byJobKeys: null as null | { requested: readonly string[] },
   offIndexArgs: null as null | { exclude?: ReadonlySet<string>; max?: number },
   focusComplete: true,
@@ -77,7 +78,7 @@ vi.mock("../owned-candidates", () => ({
 }));
 vi.mock("../owned-by-job", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../owned-by-job")>()),
-  readOwnedByJob: async (a: { keys: { requested: readonly string[] } }) => { s.byJobKeys = a.keys; return { cards: s.byJob, complete: true }; },
+  readOwnedByJob: async (a: { keys: { requested: readonly string[] } }) => { s.byJobKeys = a.keys; if (s.byJobFails) throw new Error("the owned read failed"); return { cards: s.byJob, complete: true }; },
 }));
 vi.mock("../../strategy/run", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../strategy/run")>();
@@ -231,6 +232,7 @@ beforeEach(() => {
   s.offIndexArgs = null;
   s.byJob = [];
   s.byJobKeys = null;
+  s.byJobFails = false;
   s.focusComplete = true;
   s.packArgs = null;
   s.focusPacked = null;
@@ -517,6 +519,11 @@ describe("the v2 run's work", () => {
     s.byJob = [{ oracleId: "job", name: "Job", typeLine: "Instant", does: ["Burn"] }];
     await run();
     expect([...s.offIndexArgs!.exclude!]).toEqual(["own", "job"]);
+    // That read failing leaves the run its other lists.
+    s.byJobFails = true;
+    await run();
+    expect([...s.offIndexArgs!.exclude!]).toEqual(["own"]);
+    s.byJobFails = false;
     expect(s.packArgs).toMatchObject({ ownedOffIndex: s.offIndex, ownedOffIndexComplete: false, ownedCandidatesComplete: true });
 
     s.offIndexComplete = true;

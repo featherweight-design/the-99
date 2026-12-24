@@ -23,6 +23,21 @@ describe("requestedStrategies", () => {
     ["make the deck faster", []],
     // Asked for less of, or for it to go.
     ["fewer tokens, more lifegain", ["lifegain"]],
+    ["stop using tokens", []],
+    ["No infinite combos or extra turns or stax", []],
+    ["more artifact removal", []],
+    ["protect me from mill", []],
+    ["My friend plays goblins, help me beat them", []],
+    ["enough burn already", []],
+    // A lack asks for more, and a "no" about something else is not about the strategy.
+    ["I don't have enough tokens", ["tokens"]],
+    ["Not enough burn", ["burn"]],
+    ["I have no lifegain", ["lifegain"]],
+    ["cut lands for burn", ["burn"]],
+    ["I want less removal and more tokens", ["tokens"]],
+    ["More elf cards", ["typal:Elf"]],
+    ["the Goblin staples that support Krenko", ["typal:Goblin"]],
+    ["Mount a comeback, heads up, eyes on card draw. God this is slow", []],
     ["Don\u2019t add burn", []],
     // Everyday words that are also creature types.
     ["we wall off the board and ally with a scout", []],
@@ -32,6 +47,8 @@ describe("requestedStrategies", () => {
 describe("jobsDone", () => {
   it("lists a card for a strategy the request names, damage to every player included", () => {
     expect(jobsDone(card(SWEEP), keys({ requested: ["burn"] }))).toMatchObject({ requested: 1, does: ["burn"] });
+    // On the focus the ring's own count decides, which leaves this card out.
+    expect(jobsDone(card(SWEEP), keys({ focuses: ["burn"] }))).toBeNull();
     expect(jobsDone(card("Deals 3 damage to any target."), keys({ requested: ["burn"] }))).toBeNull();
   });
   it("lists a card on the focus, or on two top strategies, never on one", () => {

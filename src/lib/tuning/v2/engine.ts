@@ -174,7 +174,7 @@ export type RunV2Args = {
 };
 
 /**
- * An owned-only run's whole pool, both tiers, when it is COMPLETE: the index tier (focus cards included) holds every card
+ * An owned-only run's whole pool, every owned list, when it is COMPLETE: the index tier (focus cards included) holds every card
  * that qualifies (`ownedCandidatesComplete`) and is under `OWNED_SHORTLIST_MAX`, and the off-index tier ran out of ranked
  * cards below its room (`ownedOffIndexComplete`; a tier that filled its room is the top of a longer list), with the two
  * together under `OWNED_SHORTLIST_MAX` and the second under `OWNED_OFF_INDEX_MAX`. Null for any other run, or a pool that
@@ -419,7 +419,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
   const rejected = (list: V2List) => list.drops.map((d) => ({ card: d.name ?? "?", reason: reasonFor(d) }));
 
   /**
-   * Whether an owned-only run has used its whole pool, both tiers: the pool is complete (`completeOwnedPool`), and each
+   * Whether an owned-only run has used its whole pool, every owned list: the pool is complete (`completeOwnedPool`), and each
    * of its cards was kept or dropped on the additions side. A drop is matched by the card it resolves to, else by the
    * name the model wrote.
    */

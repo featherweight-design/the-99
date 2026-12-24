@@ -175,7 +175,7 @@ export const OWNED_OFF_INDEX_MAX = 40;
 /**
  * Most names the third owned list sends: cards that do what the request, the focus or the deck's top strategies are about
  * (`owned-by-job.ts`). It has its own room, outside `OWNED_SHORTLIST_MAX`, because a large collection fills that with the
- * commander's own list and the cards this one exists for would never be read. A list at this size is never complete.
+ * commander's own list and the cards this one exists for would never be read. A list cut at this size is never complete.
  */
 export const OWNED_BY_JOB_MAX = 20;
 

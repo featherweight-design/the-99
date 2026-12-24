@@ -8,7 +8,8 @@
  *
  * WHAT A CARD MUST DO (`jobsDone`): count toward a strategy the request names, or the deck's focus, or at least
  * `TOP_JOBS_MIN` of the deck's own top strategies (one alone is no evidence: most creatures carry one). Read by the
- * ring's own test (`onStrategy`), so a card listed for Drain is one the ring would count for Drain.
+ * ring's own test (`onStrategy`), so a card listed for Drain is one the ring would count for Drain; a request for burn
+ * alone reads a little wider (`SWEEPING_BURN`).
  *
  * ORDER. Requested strategies matched, then the focus, then top strategies matched, then how much the identity's
  * commanders play it, then the name. A tie goes to a spare copy (`spareBeforeHeld`). Ownership orders nothing else.
@@ -79,43 +80,54 @@ const REQUEST_WORDS: readonly [StrategyKey, RegExp][] = [
   ["extraCombats", /\b(?:extra|additional) combats?\b/],
 ];
 
-/** Words just before a strategy that ask for less of it, or for it to go. */
-const UNWANTED = /\b(?:no|not|less|fewer|without|don't|avoid|cut(?:ting)?|remov(?:e|ing)|drop(?:ping)?|too (?:many|much)|instead of|hate|against)\b[^,.;!?\n]{0,20}$/;
+/** Words before a strategy that ask for less of it, or name it as the other side's. The words between carry the ask along
+ *  ("no combos or extra turns or stax"), and a word that starts a new thought ends it ("cut lands for burn"). */
+const UNWANTED = /\b(?:no|not|less|fewer|without|don't|avoid|cut(?:ting)?|remov(?:e|ing)|drop(?:ping)?|stop|get(?:ting)? rid of|too (?:many|much)|instead of|hate|against|enough|beat|protect\w*|deal(?:ing)? with|friends?|opponents?)\b(?:(?!\b(?:for|to|more|with|but|than|like)\b)[^.;!?\n]){0,40}$/;
+/** A lack, which asks for more: "not enough burn", "I don't have enough tokens", "I have no lifegain". */
+const LACKING = /(?:(?:\bnot|n't)(?: have| got)?(?: nearly| quite)? enough|n't have (?:any|many|much)|\b(?:have|has) (?:no|few|little)|\bshort on|\black(?:s|ing)?)\s+(?:\w+\s+){0,2}$/;
+/** The strategy as something to answer: "artifact removal", "token hate". */
+const ANSWERED = /^\s*(?:removal|hate|destruction)\b/;
+
+/** Creature types whose plural is an everyday word: only "Mount cards" or "a Mount deck" asks for them. */
+const EVERYDAY_TYPES: ReadonlySet<string> = new Set([
+  "Ally", "Army", "Balloon", "Citizen", "Coward", "Drone", "Egg", "Employee", "Eye", "Guest", "Head", "Hero", "Mount", "Noble", "Orb", "Performer",
+  "Pest", "Q", "Reflection", "Sand", "Scout", "Shade", "Spike", "Survivor", "Toy", "Villain", "Wall", "Weird",
+]);
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const TYPE_WORDS: readonly [StrategyKey, RegExp][] = CREATURE_TYPES.map((type) => [
-  `typal:${type}`,
-  // Capitalized or plural only: "wall", "sand" and "ally" are everyday words, "Walls" and "Ally" are asked for.
-  new RegExp(`\\b(?:${escapeRegExp(type)}|${escapeRegExp(creatureTypePlural(type))}|${escapeRegExp(creatureTypePlural(type).toLowerCase())})\\b`),
-]);
+/** A type asked for: its plural, or its name before a word for a group of cards ("Goblin staples", "an elf deck"). */
+const TYPE_WORDS: readonly [StrategyKey, RegExp][] = CREATURE_TYPES.map((type) => {
+  const [one, many] = [type, creatureTypePlural(type)].map((w) => escapeRegExp(w.toLowerCase()));
+  const named = `\\b${one}s? (?:cards?|decks?|typal|tribal|creatures?|synergy|synergies|staples?|lords?|theme|support|payoffs?|tokens?)\\b`;
+  return [`typal:${type}`, new RegExp(EVERYDAY_TYPES.has(type) || many === one ? named : `${named}|\\b${many}\\b`)];
+});
 
 /** The strategies a request asks for by name, in the vocabulary's order. One asked for less of is not asked for. Pure. */
 export function requestedStrategies(request: string): StrategyKey[] {
-  const typed = request.replace(/[\u2018\u2019]/g, "'").replace(/\u2212/g, "-");
-  const lower = typed.toLowerCase();
-  const wanted = (text: string, re: RegExp) =>
-    [...text.matchAll(new RegExp(re.source, "g"))].some((m) => !UNWANTED.test(lower.slice(0, m.index)));
-  return [
-    ...REQUEST_WORDS.filter(([, re]) => wanted(lower, re)),
-    ...TYPE_WORDS.filter(([, re]) => wanted(typed, re)),
-  ].map(([key]) => key);
+  const text = request.replace(/[\u2018\u2019]/g, "'").replace(/\u2212/g, "-").toLowerCase();
+  const wanted = (re: RegExp) => [...text.matchAll(new RegExp(re.source, "g"))].some((m) => {
+    const before = text.slice(0, m.index);
+    return !ANSWERED.test(text.slice(m.index + m[0].length)) && (LACKING.test(before) || !UNWANTED.test(before));
+  });
+  return [...REQUEST_WORDS, ...TYPE_WORDS].filter(([, re]) => wanted(re)).map(([key]) => key);
 }
 
 /**
  * Damage every player takes along with the creatures ("2 damage to each creature and each player"). The ring's Burn
- * leaves it out, and its count must not move for this list; a player asking for burn means these cards too.
+ * leaves it out, and its count must not move for this list; a player ASKING for burn means these cards too. Read for the
+ * request alone: on the focus, a card listed here must be one the ring counts.
  */
 const SWEEPING_BURN = /deals? (?:\d+|x|that much) damage to each creature[^.]* and each (?:player|opponent)/;
 
-const does = (card: StrategyCard, key: StrategyKey): boolean => onStrategy(card, key)
+const answers = (card: StrategyCard, key: StrategyKey): boolean => onStrategy(card, key)
   || (key === "burn" && SWEEPING_BURN.test(frontFaceOracle(card.oracleText ?? null).toLowerCase()));
 
 export type JobKeys = { requested: readonly StrategyKey[]; focuses: readonly StrategyKey[]; top: readonly StrategyKey[] };
 
 /** What one card does of what is wanted, or null when that is not enough to list it. Pure, and nothing about owning. */
 export function jobsDone(card: StrategyCard, keys: JobKeys): { requested: number; focuses: number; top: number; does: StrategyKey[] } | null {
-  const hit = (list: readonly StrategyKey[]) => list.filter((k) => does(card, k));
-  const [requested, focuses, top] = [hit(keys.requested), hit(keys.focuses), hit(keys.top)];
+  const on = (k: StrategyKey) => onStrategy(card, k);
+  const [requested, focuses, top] = [keys.requested.filter((k) => answers(card, k)), keys.focuses.filter(on), keys.top.filter(on)];
   if (requested.length === 0 && focuses.length === 0 && top.length < TOP_JOBS_MIN) return null;
   return { requested: requested.length, focuses: focuses.length, top: top.length, does: [...new Set([...requested, ...focuses, ...top])] };
 }
