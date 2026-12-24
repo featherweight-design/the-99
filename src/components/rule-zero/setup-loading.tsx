@@ -27,6 +27,14 @@ export function PlayersLoading({ onRetry }: { onRetry?: () => void }) {
           </span>
         ))}
       </div>
+      {/* The row under the tiles, for someone not here yet. */}
+      <span className="mt-[12px] flex min-h-[56px] items-center gap-[12px] rounded-[10px] px-[12px] py-[8px] [border:1.5px_dashed_var(--border-dashed)]">
+        <span className="h-[30px] w-[30px] flex-none rounded-[9px] [border:1px_solid_var(--border-strong)]" />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <LineShape w={208} h={9} line={20} />
+          <LineShape w={132} h={8} line={20} />
+        </span>
+      </span>
     </LoadingShapes>
   );
 }

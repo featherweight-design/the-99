@@ -304,7 +304,7 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
           <Sent friend={friend} theirs={sent.theirs} yours={sent.yours} onDone={onClose} onOpen={() => { const id = sent.id; setSent(null); onOpen({ kind: "trade", id }); }} />
         ) : shapes ? (
           <>
-            <TradeBoxLoading {...shapes} />
+            <TradeBoxLoading {...shapes} draft={compose !== null} />
             {compose ? <TradePickerLoading /> : null}
           </>
         ) : state === null ? (

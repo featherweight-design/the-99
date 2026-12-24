@@ -24,8 +24,8 @@ function SideShape({ cards }: { cards: number }) {
   );
 }
 
-/** The trade box. `theirs` and `yours` are the cards each side is known to hold (a row says); 0 draws a draft's empty slot. */
-export function TradeBoxLoading({ theirs = 1, yours = 1 }: { theirs?: number; yours?: number }) {
+/** The trade box. `theirs` and `yours` are the cards each side is known to hold (a row says); 0 draws a draft's empty slot, and a `draft`'s foot is its one line, with no answer yet. */
+export function TradeBoxLoading({ theirs = 1, yours = 1, draft = false }: { theirs?: number; yours?: number; draft?: boolean }) {
   return (
     <LoadingShapes label={t.sheet.loading}>
       <DeckBox className="!mt-0 md:!mt-0" data-testid="trade-box-loading">
@@ -33,11 +33,19 @@ export function TradeBoxLoading({ theirs = 1, yours = 1 }: { theirs?: number; yo
           <LineShape w={168} h={12} line={22} />
         </div>
         <div className="grid grid-cols-2"><SideShape cards={theirs} /><SideShape cards={yours} /></div>
-        <LineShape w="62%" h={8} line={17} className="mx-[14px] mb-[12px] md:mx-[16px]" />
+        {/* The store line: two lines on the phone, one from `md`. */}
+        <div className="mx-[14px] mb-[12px] md:mx-[16px]">
+          <LineShape w="88%" h={8} line={17} className="md:w-[70%]" />
+          <LineShape w="16%" h={8} line={17} className="md:hidden" />
+        </div>
         <DeckBoxFoot>
           <div className="flex min-h-[44px] items-center gap-[10px]">
-            <span className="block h-[36px] w-[92px] rounded-[8px] bg-[color:var(--border-strong)]" />
-            <span className="block h-[36px] w-[76px] rounded-[8px] [border:1px_solid_var(--border-strong)]" />
+            {draft ? <LineShape w={236} h={9} line={20} /> : (
+              <>
+                <span className="block h-[36px] w-[92px] rounded-[8px] bg-[color:var(--border-strong)]" />
+                <span className="block h-[36px] w-[76px] rounded-[8px] [border:1px_solid_var(--border-strong)]" />
+              </>
+            )}
           </div>
         </DeckBoxFoot>
       </DeckBox>
@@ -50,8 +58,15 @@ export function TradePickerLoading() {
   return (
     <LoadingShapes label={t.pick.loading}>
       <div data-testid="trade-picker-loading" className="mt-[18px] flex flex-col">
-        <span className="block h-[44px] rounded-[10px] [border:1px_solid_var(--border-strong)]" />
-        <span className="mt-[10px] block h-[44px] rounded-[9px] [border:1px_solid_var(--border-strong)]" />
+        {/* The switch fills the phone and hugs its two tabs from `md`. */}
+        <span className="flex h-[52px] rounded-[10px] p-[4px] [border:1px_solid_var(--border-strong)] md:h-[34px] md:w-[272px] md:p-[2px]">
+          <span className="block flex-1 rounded-[7px] bg-[color:var(--elevated)]" />
+          <span className="flex-1" />
+        </span>
+        <span className="mt-[10px] flex gap-[8px]">
+          <span className="block h-[44px] flex-1 rounded-[9px] [border:1px_solid_var(--border-strong)]" />
+          <span className="block h-[44px] w-[102px] flex-none rounded-[9px] [border:1px_solid_var(--border-strong)]" />
+        </span>
         <LineShape w="54%" h={8} line={17} className="mt-[20px]" />
         <div className="mt-[12px] grid grid-cols-3 gap-x-[8px] gap-y-[12px] md:grid-cols-4 md:gap-x-[12px]">
           {Array.from({ length: 8 }, (_, i) => (

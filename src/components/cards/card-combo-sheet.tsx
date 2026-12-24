@@ -142,7 +142,7 @@ export function CardComboSheet({
 
   if (!combo) {
     return (
-      <ModalChrome title={copy.card.loading} closeLabel={copy.card.closeAria} onClose={onClose} width={760} backKind={cardSheetCopy.back.kinds.combo}
+      <ModalChrome title={copy.card.loading} closeLabel={copy.card.closeAria} onClose={onClose} width={760} hold backKind={cardSheetCopy.back.kinds.combo}
         eyebrow={feedCopy.news.kinds.combo.name} lead={lead} titleNode={<LineShape w={240} h={12} line={24} className="anim-skeleton" />}>
         <ComboLoading />
       </ModalChrome>
@@ -169,6 +169,8 @@ export function CardComboSheet({
       closeLabel={copy.card.closeAria}
       onClose={onClose}
       width={760}
+      // Opened by the feed, before the combo is read: one height from the press.
+      hold={!card}
       backKind={cardSheetCopy.back.kinds.combo}
       // `.bk2`, as the combo pushed inside the deck's list draws it: `← {card}` and the close, the
       // title spoken only (the body's own heading names the combo). With no card, `.hd2` instead: the feed

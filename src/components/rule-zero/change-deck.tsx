@@ -1,7 +1,7 @@
 "use client";
 // `Change deck` (Rule 0 plan §PR 7b; boards S3 and W3; revisions handoff 2 + 3): every one of the viewer's own decks,
 // the seated one first, then nearest the table, then the ones not in the read. The shipped bottom sheet on the phone
-// (held), on its rows' shapes, and from `md` a `ModalChrome` (480, held) with a compact `SheetLoading`: both open at the
+// (held), on its rows' shapes, and from `md` a `ModalChrome` (480, held) on the same shapes: both open at the
 // press, then draw the list inside, a failed load said inside with `Try again`. A press seats the deck
 // through the swap (`TableLive`'s, with its toast and Undo); the seated row closes; a deck short of 100 is pressable
 // and seats as not ready. Every row with a chip holds a fixed slot left of it for the `seated` tag, so every chip ends on
@@ -19,7 +19,6 @@ import { GhostButton } from "../ui/button";
 import { FadingImg } from "../ui/hydrated-art";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
 import { Sheet, SheetHeader } from "../ui/sheet";
-import { SheetLoading } from "../ui/sheet-loading";
 import { LineShape, LoadingShapes } from "../ui/loading-shapes";
 import { TOUCH_HIT } from "../ui/touch-hit";
 import { useMinWidth } from "../ui/use-min-width";
@@ -153,7 +152,7 @@ function ChoicesModal({ choices, failed, onRetry, onClose }: { choices: DeckChoi
         ) : choices ? (
           list
         ) : (
-          <SheetLoading heading={copy.finding} compact />
+          <ChoicesLoading />
         )}
       </div>
     </ModalChrome>
