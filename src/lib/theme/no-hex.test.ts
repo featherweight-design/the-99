@@ -73,6 +73,8 @@ const HEX = /#[0-9A-Fa-f]{6}\b/;
 const CHANNELS = [...parseThemeBlocks(readFileSync(join(SRC, "app/globals.css"), "utf8")).values()]
   .flatMap((tokens) => [...tokens.values()])
   .filter((value) => /^#[0-9A-Fa-f]{6}$/.test(value))
+  // Long Night's ground is true black, and rgba(0,0,0,…) is every theme's shadow, not a tint of that ground.
+  .filter((value) => value !== "#000000")
   .map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(",\\s*"));
 
 // The trailing comma matters: without it the last channel is a prefix match, so
@@ -111,6 +113,7 @@ describe("colour comes from tokens", () => {
   it("recognises the accent it is derived from", () => {
     expect(BRAND_RGBA.test("rgba(207, 135, 69, 0.1)")).toBe(true);
     expect(BRAND_RGBA.test("rgba(207, 135, 690, 0.1)")).toBe(false);
+    expect(BRAND_RGBA.test("rgba(0, 0, 0, 0.5)")).toBe(false);
   });
 
   // Every scanned path is src-relative, which is what makes ALLOWED's
