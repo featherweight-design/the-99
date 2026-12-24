@@ -13,7 +13,6 @@ import { cutsAsk, LEGACY_MAX_CUTS_PER_RUN, MAX_CUTS_PER_RUN } from "../../lib/tu
 import { cutChips, type Chip } from "../../lib/tuning/cuts-count";
 import { cutStands, type CutItem, type CutsPanel } from "../../lib/tuning/cuts-state";
 import { pickState, type PickState } from "../../lib/tuning/pick-n";
-import { FanShuffle } from "./fan-shuffle";
 import type { MixRole } from "../../lib/decks/mix";
 import { DECK_TOTAL } from "../../lib/decks/deck-size";
 import { FailMark } from "../ui/credit-button";
@@ -49,33 +48,6 @@ export function CutsFailedView({ headingRef }: { headingRef?: Ref<HTMLHeadingEle
         <FailMark label={copy.failed.tag} />{copy.failed.heading}
       </h2>
       <p className="mt-[6px] text-[13px]" style={{ color: "var(--fg-body)" }}>{copy.failed.body}</p>
-    </section>
-  );
-}
-
-/** 8.6: counting has its own picture (drawn only after a short delay by the caller, so a fast read never flashes it): Suggested changes' shuffling fan beside the line, over the count's rows as they will
- *  stand, breathing until the count lands in their place (same box, same rows, so nothing moves when it does). */
-export function CutsCountingView() {
-  return (
-    <section aria-label={copy.heading} aria-busy className="mt-[18px] rounded-[11px] px-[14px] py-[16px] md:px-[20px] md:py-[18px]"
-      style={{ background: "var(--surface-sunken)", border: "1px solid var(--border)" }}>
-      <h2 className="font-display text-[17px] font-semibold md:text-[19px]" style={{ color: "var(--fg)" }}>{copy.heading}</h2>
-      <div className="mt-[14px] flex items-center gap-[14px] rounded-[10px] px-[14px] py-[14px] md:gap-[18px] md:px-[16px]" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
-        <span className="md:hidden"><FanShuffle size="phone" /></span>
-        <span className="hidden md:inline-flex"><FanShuffle size="desktop" /></span>
-        <div className="flex min-w-0 flex-1 flex-col gap-[10px]">
-          <p role="status" className="m-0 text-[14px] font-semibold" style={{ color: "var(--fg)" }}>{copy.counting}</p>
-          <ul aria-hidden className="m-0 flex list-none flex-col p-0" style={{ borderTop: "1px solid var(--border)" }}>
-            {[62, 48, 70].map((w, i) => (
-              <li key={i} className="flex items-center gap-[12px] py-[9px]" style={{ borderBottom: "1px solid var(--border)" }}>
-                <span className="anim-skeleton block h-[9px] w-[38px] rounded-[3px]" style={{ background: "var(--border-strong)", animationDelay: `${i * 0.15}s` }} />
-                <span className="anim-skeleton block h-[11px] rounded-[3px]" style={{ width: `${w}%`, background: "var(--border-strong)", animationDelay: `${i * 0.15}s` }} />
-                <span className="anim-skeleton ml-auto block h-[11px] w-[22px] rounded-[3px]" style={{ background: "var(--border-strong)", animationDelay: `${i * 0.15}s` }} />
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
     </section>
   );
 }

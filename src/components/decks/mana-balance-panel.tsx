@@ -6,8 +6,8 @@
 // opened, remembered per deck), the Improve my mana door, and the citation.
 //
 // The read mirrors Proposed cuts' (`cuts-panel.tsx`): read on mount and again whenever `revision`
-// moves, only the newest-asked read drawn, a failed read its own state, and a counting frame that
-// appears only after a short delay so a fast read never flashes it. The stable heading
+// moves, only the newest-asked read drawn, a failed read its own state, and the view's own shape
+// (`mana-waiting.tsx`) from the first frame while the first read is out. The stable heading
 // (`#mana-heading`) is drawn in the ready and failed states only, so the hub's focus waits for it.
 
 import { captureClientError } from "../../lib/sentry/capture-client";
@@ -16,16 +16,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { SampleHandDoor } from "./sample-hand";
 import { readManaBalance } from "../../app/decks/mana-actions";
 import { manaBalanceCopy as copy } from "../../lib/copy/mana-balance";
+import type { BalanceColor } from "../../lib/tuning/mana-balance";
 import type { ManaPanelData } from "../../lib/tuning/mana-view";
 import { CardDetailTrigger } from "../cards/card-detail-provider";
 import { MANA_HEADING as HEADING, MANA_SHELL as SHELL, MANA_SHELL_STYLE as SHELL_STYLE, ManaBalanceView } from "./mana-balance-view";
 import { ImproveDoor, type HelpRead } from "./mana-improve-door";
+import { ManaWaiting } from "./mana-waiting";
 import { FailureMark } from "./tuning-history";
 import { useStoredKeys } from "./use-folded-shelves";
 import { useTarget } from "../discovery/targets-provider";
-
-/** The counting frame appears only after this, so a fast read never flashes it. */
-const COUNTING_DELAY_MS = 400;
 
 /** The OPEN sections, per deck (both start folded: R3b, design table `ManaSection`). */
 export const manaOpenKey = (deckId: string) => `the99.mana.open.${deckId}`;
@@ -37,7 +36,13 @@ export function ManaBalancePanel({
   revision,
   onSettled,
   onSampleHand,
+  colors = [],
+  commander = "",
 }: {
+  /** The colors the count will list (the deck's identity, none for a deck with no color to count), so the loading state holds its rows. */
+  colors?: readonly BalanceColor[];
+  /** The commander's name, which sizes the loading state's Improve my mana line. */
+  commander?: string;
   /** Sample hand R2: opens Your deck › Stats on the hand. Without it the door is not drawn. */
   onSampleHand?: () => void;
   deckId: string;
@@ -52,7 +57,6 @@ export function ManaBalancePanel({
 }) {
   const [data, setData] = useState<ManaPanelData | null>(null);
   const [failed, setFailed] = useState(false);
-  const [counting, setCounting] = useState(false);
   const settledRef = useRef(onSettled);
   useEffect(() => { settledRef.current = onSettled; }, [onSettled]);
 
@@ -76,10 +80,8 @@ export function ManaBalancePanel({
   }, [read, deckId]);
 
   useEffect(() => {
-    const t = setTimeout(() => setCounting(true), COUNTING_DELAY_MS);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reading external state on mount, as the other panels do
-    void reread().finally(() => { clearTimeout(t); settledRef.current?.(); });
-    return () => clearTimeout(t);
+    void reread().finally(() => { settledRef.current?.(); });
   }, [reread]);
 
   const seenRevision = useRef(revision);
@@ -109,13 +111,8 @@ export function ManaBalancePanel({
     );
   }
   if (data === null) {
-    // A different element tree from the ready state's, and no `mana-heading`: the hub's focus
-    // waits for the real heading, and a reused node would hide the swap.
-    return counting ? (
-      <div role="status" aria-busy="true" aria-label={copy.title} data-mana-state="counting" className={SHELL} style={SHELL_STYLE}>
-        <p className={HEADING} style={{ color: "var(--fg)" }}>{copy.title}</p>
-      </div>
-    ) : null;
+    // No `mana-heading` in it: the hub's focus and the landing target wait for the real heading.
+    return <ManaWaiting colors={colors} commander={commander} isOpen={(id) => sections.has(id)} sampleHand={onSampleHand !== undefined} />;
   }
 
   return (

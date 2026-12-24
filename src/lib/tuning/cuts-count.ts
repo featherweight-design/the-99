@@ -25,6 +25,8 @@ const FLAG_LABEL: Record<BracketFlag, string> = {
 
 /** Under this inclusion percent a card counts as rarely played in the commander's decks. */
 export const RARE_INCLUSION_PCT = 10;
+/** The EDHREC row's label. */
+export const rareLabel = (commander: string) => `In under ${RARE_INCLUSION_PCT}% of ${commander} decks`;
 
 export type CountRow = {
   /** Stable key: `role:ramp`, `curve:6`, `bracket:gameChanger`, `edhrec`. */
@@ -137,7 +139,7 @@ export function cutCounts(facts: CutFacts, declared: Bracket | null, commander: 
     rows.push({ key: "edhrec", source: "edhrec", label: "EDHREC", figure: null, note: "no list for this commander, so nothing is counted against it", thin: true });
   } else if (pcts.length > 0 && med !== null) {
     rows.push({
-      key: "edhrec", source: "edhrec", label: `In under ${RARE_INCLUSION_PCT}% of ${commander} decks`,
+      key: "edhrec", source: "edhrec", label: rareLabel(commander),
       figure: pcts.filter((p) => p < RARE_INCLUSION_PCT).length, note: `your median card ${med}%`,
     });
   }
