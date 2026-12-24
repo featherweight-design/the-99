@@ -59,7 +59,7 @@ export type HubToolSpec =
 export type HubRequest = {
   tool: TuningTool | null; nonce: number;
   /** An element inside the tool to land on in place of its heading (the role strip's `consider →`: that role's shelf). The
-   *  hub waits for it as it waits for a heading, since a tool draws nothing until its first read lands. */
+   *  hub waits for it as it waits for a heading, since a tool draws its own content only once its first read lands. */
   focusId?: string;
 };
 
@@ -219,7 +219,7 @@ export function TuningHub({
   // Before `useArrival`, whose first measurement would let the browser clamp the page to the tool's empty box.
   useOpenAtTop(sectionRef, opening, past);
   // The tool's arrival plays when its content lands, on a tab press as on a tile press (Hugh,
-  // 2026-10-12): most tools draw nothing until their first read answers.
+  // 2026-10-12): a tool draws its loading shape, if any, until its first read answers.
   // A shortcut's opening has already moved the page here, so it shows the tool's own counting state
   // while the read is out rather than holding blank.
   useArrival(toolRef, openTool, opening?.early === true);
@@ -355,7 +355,7 @@ export function TuningHub({
     if (!opening) return;
     // A shortcut lands on the tab while its opening loader still hides the body under a `hidden`
     // ancestor (`analysis-panel`), and a hidden box can be neither scrolled to nor focused; and both
-    // tools draw nothing until their own first read lands, so their heading arrives later still.
+    // tools draw at most a loading shape until their own first read lands, so their heading arrives later still.
     // So a focus waits for the section to be shown AND the tool's heading to exist (a tool whose heading
     // draws before its first rows, History, marks that wait `data-tool-waiting`); past the wait it happens
     // anyway rather than never. The page itself moves as soon as the section is shown: `useOpenAtTop`
@@ -518,6 +518,9 @@ export function TuningHub({
     else open("cuts", { focus: true, scroll: true });
   };
   // History's chips: the run-making tools this hub draws.
+  // How many runs History's loading rows stand for. A zero read before another tool was opened may be out of date (a free
+  // count is recorded on opening), so it is only trusted when History is the first tool opened from the tiles.
+  const countedRuns = tiles?.history?.runs || ((opening?.seq ?? 1) > 1 ? null : tiles?.history?.runs ?? null);
   const historyTools = tools.flatMap((t): HistoryTool[] => (t.tool === "history" || t.tool === "consider" ? [] : [t.tool]));
   // A tool that stopped being offered while it was open finishes in place (C8); one that is not
   // drawn at all (its switch is off) never opens.
@@ -627,7 +630,7 @@ export function TuningHub({
               row above is not keyed: it stays put while the panel under it changes. */}
           <div key={opened.tool} ref={toolRef} id="tuning-tool-panel" role="tabpanel" className="anim-gentle-in" aria-labelledby={`tuning-tab-${opened.tool}`} data-tuning-tool={opened.tool}>
             {opened.tool === "history" ? (
-              <TuningHistory deckId={deckId} tools={historyTools} past={past} onOpenPast={openFromHistory} focusRow={returnRow} runs={tiles?.history?.runs ?? null} />
+              <TuningHistory deckId={deckId} tools={historyTools} past={past} onOpenPast={openFromHistory} focusRow={returnRow} runs={countedRuns} />
             ) : baselineRead ? (
               <>
                 {reviewing && !reviewing.v2 ? <ReviewNote row={reviewing.row} counted={reviewing.run.runId === null} onBack={backToHistory} /> : null}
@@ -809,7 +812,7 @@ function jumpUnderBar(el: HTMLElement | null) {
 }
 
 /**
- * A tool takes the tiles' place, or another tool's, and most draw nothing until their first read answers. The page
+ * A tool takes the tiles' place, or another tool's, and draws no content until its first read answers. The page
  * would shrink to that empty box and the browser clamp the reader's scroll, then the content arrive around them part way
  * down (Hugh, 2026-12-23; docs/agents/open-at-top.md). So, before the first paint:
  *

@@ -22,6 +22,7 @@ import type { HistoryOutcome, HistoryRow, HistorySummary, HistoryTier, HistoryTo
 import { BALANCE_COLORS, type BalanceColor } from "../../lib/tuning/mana-balance";
 import { colorWord } from "../../lib/tuning/mana-view";
 import { LineShape, LoadingShapes } from "../ui/loading-shapes";
+import { held } from "../ui/pending-mark";
 import { SegmentedSwitch } from "../ui/segmented-switch";
 import { DeckBox, DeckBoxBand } from "./deck-box";
 import { TuningToolMark } from "./tuning-tool-mark";
@@ -241,7 +242,9 @@ export function TuningHistory({
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (past !== null || lastOpened.current === null) return;
-    listRef.current?.querySelector<HTMLElement>(`[data-history-row="${CSS.escape(lastOpened.current)}"]`)?.focus();
+    // A filter's page can land while the run is open and leave its row out: focus then goes to the heading.
+    (listRef.current?.querySelector<HTMLElement>(`[data-history-row="${CSS.escape(lastOpened.current)}"]`)
+      ?? document.getElementById("history-heading"))?.focus();
   }, [past]);
 
   // Back from a run History reopened in its tool: that row, once the list has drawn it.
@@ -275,6 +278,7 @@ export function TuningHistory({
           type="button"
           data-history-more=""
           aria-busy={state.more === "loading" || undefined}
+          {...held(rereading)}
           onClick={showMore}
           className="ml-auto flex min-h-[44px] flex-none items-center whitespace-nowrap font-medium text-[var(--accent-text)] md:min-h-[30px]"
         >

@@ -28,7 +28,8 @@ export type CutsWaitingFacts = {
 };
 
 /** How many rows the count will draw, by its own rules (`cutCounts`): a role over its target, the fullest curve slot, the
- *  cards at 7 or more when that is another slot, and the EDHREC line. A bracket row needs the server's reading and is not guessed. */
+ *  cards at 7 or more when that is another slot, and the EDHREC line. A bracket row, and a commander with no
+ *  average curve or no EDHREC list, need the server's reading and are not guessed. */
 export function expectedCountRows(
   cards: readonly { typeLine: string; cmc?: number; quantity: number }[],
   roles: readonly { role: MixRole; have: number; target: number }[],
@@ -55,7 +56,7 @@ export function CutsWaiting({ over, bodySize, total, commander, rows, review }: 
 }) {
   const asked = cutsAsk(over);
   return (
-    <CutsFrame data-tool-waiting="" aria-busy="true" className="mt-[18px] md:mt-6">
+    <CutsFrame aria-label={copy.heading} data-tool-waiting="" aria-busy="true" className="mt-[18px] md:mt-6">
       <p role="status" className="sr-only">{copy.counting}</p>
       <div aria-hidden inert>
         <p className="font-display text-[17px] font-semibold md:text-[19px]" style={{ color: "var(--fg)" }}>{copy.heading}</p>

@@ -159,8 +159,9 @@ export function CutsPanelView({
         }));
       }
       if (mine === asked.current) {
+        // Null is a refusal (the deck is gone, or not the reader's): there is no count to wait for.
         setPanel(next);
-        setLoadFailed(false);
+        setLoadFailed(next === null);
       }
       return next;
     } catch (e) {
