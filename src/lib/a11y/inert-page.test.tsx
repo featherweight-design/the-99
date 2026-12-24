@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { missingNamedFiles } from "../../../scripts/lib/named-files.mjs";
 import { render } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { afterEach, describe, expect, it } from "vitest";
 import { Sheet } from "../../components/ui/sheet";
@@ -153,13 +154,18 @@ describe("useInertWhileOpen: a modal that is not a Sheet", () => {
 });
 
 describe("a modal keyed per item keeps the page held between items", () => {
-  function Page() {
-    const ref = useInertWhileOpen(true);
-    return <div ref={ref}><div role="dialog" aria-modal="true"><button type="button">inside</button></div></div>;
+  function Page({ children }: { children?: ReactNode }) {
+    const ref = useInertWhileOpen(true, { paged: true });
+    return <div ref={ref}><div role="dialog" aria-modal="true"><button id="inside" type="button">inside</button>{children}</div></div>;
   }
-  function Pager({ id }: { id: string | null }) {
+  /** A window opened inside the paged modal (the copy chooser): it holds the rest of that modal while it is up. */
+  function Inner() {
+    const ref = useInertWhileOpen(true);
+    return <div ref={ref}><button type="button">pick</button></div>;
+  }
+  function Pager({ id, inner = false }: { id: string | null; inner?: boolean }) {
     useKeepInert(id !== null);
-    return id === null ? null : <Page key={id} />;
+    return id === null ? null : <Page key={id}>{inner ? <Inner /> : null}</Page>;
   }
   /** Every change of `inert` on the rail, as the browser would restyle it. */
   const watchRail = () => {
@@ -193,6 +199,15 @@ describe("a modal keyed per item keeps the page held between items", () => {
     rerender(<Mover inRail />);
     expect(el("rail")).not.toHaveAttribute("inert");
     expect(el("main")).toHaveAttribute("inert");
+  });
+
+  it("gives the open modal back at once when a window inside it closes", () => {
+    shell();
+    const { rerender } = render(<Pager id="a" inner />, { container: el("page") });
+    expect(el("inside")).toHaveAttribute("inert");
+    rerender(<Pager id="a" />);
+    expect(el("inside")).not.toHaveAttribute("inert");
+    expect(el("rail")).toHaveAttribute("inert");
   });
 
   it("a page unmounted whole gives everything back", () => {

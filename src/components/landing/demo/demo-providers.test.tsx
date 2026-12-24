@@ -22,7 +22,7 @@ describe("demoCardDetail", () => {
     const opener = document.createElement("button");
     const value = demoCardDetail(w, "over");
     value.open("o1", [...bareIds("o1"), { oracleId: "o2", name: "Two", imageUri: null }], undefined, { opener });
-    expect(w.onOpen).toHaveBeenCalledWith("o1", [{ oracleId: "o1" }, { oracleId: "o2", name: "Two" }], opener, "over");
+    expect(w.onOpen).toHaveBeenCalledWith("o1", [{ oracleId: "o1" }, { oracleId: "o2", name: "Two", imageUri: null }], opener, "over");
     value.open("o3");
     expect(w.onOpen).toHaveBeenLastCalledWith("o3", [], null, "over");
     value.close();

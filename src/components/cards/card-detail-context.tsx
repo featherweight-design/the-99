@@ -38,8 +38,8 @@ export type CardDetailContextValue = {
    */
   deckOracleIds: ReadonlySet<string>;
   /**
-   * Open the modal for `oracleId`. `siblings` is the ordered list the card belongs to (oracle ids,
-   * or `SiblingCard`s carrying the art an opener holds), which is what Prev/Next page through; omit it where there is no list (the commander,
+   * Open the modal for `oracleId`. `siblings` is the ordered list the card belongs to (`SiblingCard`s,
+   * each carrying its art), which is what Prev/Next page through; omit it where there is no list (the commander,
    * a suggestion) and the modal renders "1 of 1" with both arrows disabled.
    *
    * `atPrinting` opens the card AT one printing — the set grid's cells each ARE a printing,
@@ -103,7 +103,7 @@ export type CardDetailContextValue = {
    */
   revealing: boolean;
   /**
-   * Replace the ordered list (ids or `SiblingCard`s) Prev/Next pages through, without touching the open
+   * Replace the ordered list of `SiblingCard`s Prev/Next pages through, without touching the open
    * card. A surface whose list is a live filter of something larger re-files it
    * here when that filter moves; otherwise the modal keeps paging the order that
    * happened to be on screen at the moment it was opened.
@@ -195,8 +195,10 @@ export type SiblingCard = {
 };
 export type Sibling = SiblingCard;
 
-/** A list row as an entry of the list its card pages through. */
-export function toSibling(c: { oracleId: string; name: string; imageUri?: string | null }): Sibling {
+/** A list row as an entry of the list its card pages through. The row's type has to name `imageUri`, so one that has no art to give says so. */
+export function toSibling<T extends { oracleId: string; name: string; imageUri?: string | null }>(
+  c: T & ("imageUri" extends keyof T ? unknown : { imageUri: string | null | undefined }),
+): Sibling {
   return { oracleId: c.oracleId, name: c.name, imageUri: c.imageUri ?? null };
 }
 

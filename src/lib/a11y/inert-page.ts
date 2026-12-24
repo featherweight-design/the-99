@@ -53,7 +53,7 @@ const holds = new WeakMap<Element, number>();
  * PAGING. Card details is a new modal per card, so a swipe closes one and opens the next. Handing the page back between
  * the two restyles every element behind the card twice, inside the slide: the cost grows with the page, which is why a
  * friend's whole deck stuttered where a windowed list did not. While `useKeepInert` is on, an element whose last hold
- * goes waits here, still `inert`, until the next modal takes its own holds (which settles the leftovers) or the keep ends.
+ * was a `paged` modal's waits here, still `inert`, until the next modal takes its own holds (which settles the leftovers) or the keep ends.
  */
 const waiting = new Set<Element>();
 let keeps = 0;
@@ -74,7 +74,8 @@ function settleWaiting() {
 
 /**
  * Keeps the page inert from one modal to the next while `active`: called by whatever owns a modal keyed per item, with
- * `active` true for as long as one is up. The commit that closes the last modal must also turn `active` off, so the page is
+ * `active` true for as long as one is up; that modal passes `paged`. A window inside it (the copy chooser) does not, so
+ * closing one never leaves part of the card held. The commit that closes the last modal must also turn `active` off, so the page is
  * out of `inert` before focus returns to the control that opened it.
  */
 export function useKeepInert(active: boolean) {
@@ -88,7 +89,8 @@ export function useKeepInert(active: boolean) {
   }, [active]);
 }
 
-export function useInertPage(host: HTMLElement | null, active: boolean) {
+/** `paged`: this modal is keyed per item, so its page waits for the next one under `useKeepInert`. Any other gives it back at once. */
+export function useInertPage(host: HTMLElement | null, active: boolean, paged = false) {
   useLayoutEffect(() => {
     if (!active || !host) return;
     const marked = new Set<Element>();
@@ -136,24 +138,24 @@ export function useInertPage(host: HTMLElement | null, active: boolean) {
       for (const el of marked) {
         const left = (holds.get(el) ?? 1) - 1;
         if (left > 0) holds.set(el, left);
-        else if (keeps > 0) {
+        else if (paged && keeps > 0) {
           // Counted at zero rather than forgotten, so the next modal knows the attribute is ours.
           holds.set(el, 0);
           waiting.add(el);
         } else release(el);
       }
     };
-  }, [host, active]);
+  }, [host, active, paged]);
 }
 
 /**
  * `useInertPage` for a modal that is not a `Sheet` and has no host element of its own: spread the returned callback as
  * the `ref` of the element that holds BOTH the surface and its scrim (the scrim is a sibling of the panel, so a host
  * that is only the panel would make the scrim inert and a press on it would stop dismissing). Pass `open`, or `true`
- * for a surface that is mounted only while it is up.
+ * for a surface that is mounted only while it is up. `paged` is for a modal keyed per item, whose owner calls `useKeepInert`.
  */
-export function useInertWhileOpen(open: boolean): (el: HTMLElement | null) => void {
+export function useInertWhileOpen(open: boolean, { paged = false }: { paged?: boolean } = {}): (el: HTMLElement | null) => void {
   const [host, setHost] = useState<HTMLElement | null>(null);
-  useInertPage(host, open);
+  useInertPage(host, open, paged);
   return setHost;
 }
