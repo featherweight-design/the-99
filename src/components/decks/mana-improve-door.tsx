@@ -62,7 +62,7 @@ type Door =
   | { at: "step" }
   | { at: "result"; color: BalanceColor; help: { kind: "reading" } | { kind: "ok"; help: ManaHelp } | { kind: "failed" } };
 
-const PANEL = "flex flex-col gap-[12px] rounded-[10px] border border-[color:var(--border)] bg-[var(--surface)] p-[14px]";
+export const MANA_DOOR_PANEL = "flex flex-col gap-[12px] rounded-[10px] border border-[color:var(--border)] bg-[var(--surface)] p-[14px]";
 /** A live price dated at the newest instant, as the intake states one: `BuyTag` reads it as live. */
 const NEWEST = new Date(0);
 const priceOf = (cents: number | null): { price: PriceFact | null; newestAsOf: Date | null } =>
@@ -261,7 +261,7 @@ export function ImproveDoor({
 
   if (order.length === 0) return null;
   return (
-    <div data-mana-door className={PANEL}>
+    <div data-mana-door className={MANA_DOOR_PANEL}>
       <div className="flex flex-wrap items-center gap-x-[16px] gap-y-[10px]">
         <div className="flex min-w-0 flex-[1_1_260px] flex-col gap-[4px]">
           <h3 className="text-[13.5px] font-semibold text-[color:var(--fg)]">{copy.door.title}</h3>

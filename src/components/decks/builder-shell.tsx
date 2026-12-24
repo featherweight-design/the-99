@@ -26,7 +26,9 @@ import type { FriendDeckPrefs } from "../../lib/social/deck-visibility-rule";
 import { AnalysisPanel } from "./analysis-panel";
 import { HoverPreviewProvider } from "./hover-preview";
 import { CutsPanelView } from "./cuts-panel";
+import { expectedCountRows } from "./cuts-waiting";
 import { ManaBalancePanel } from "./mana-balance-panel";
+import { BALANCE_COLORS } from "../../lib/tuning/mana-balance";
 import { hasColoredPip } from "../../lib/tuning/mana-view";
 import { TuningPanel, type TuningV2 } from "./tuning-panel";
 import { strategyName } from "../../lib/copy/strategy-focus";
@@ -1721,6 +1723,22 @@ export function BuilderShell({
 
   const openExport = () => setExportOpen(true);
 
+  // What a v2 run's group heads read off the deck (`n in the deck`, a role's have and target): a READ, so it is built
+  // whatever this reader's switch says. A stored v2 run is drawn read-only with the switch off (#2497), and its heads must
+  // carry the same counts as with it on.
+  // Memoized on its inputs so the panel gets one identity per deck state, not one per render.
+  // (`runFiguresOf`, shared with the landing demo's exporter.)
+  const { roleFigures, runFigures } = useMemo(() => runFiguresOf(cards, labelRows, mix), [labelRows, cards, mix]);
+  // What Proposed cuts and Mana Balance draw while their first read is out: the figures this page already holds.
+  const cutsWaiting = useMemo(() => ({
+    over: Math.max(0, built - bodySize), bodySize, total: built + (deck.partner !== null ? 2 : 1), commander: deck.commander.name,
+    rows: expectedCountRows(cards, roleFigures),
+  }), [built, bodySize, deck.partner, deck.commander.name, cards, roleFigures]);
+  // The land cell offers Mana Balance only for a deck with a color to count (design table, R3).
+  const coloredPip = hasColoredPip(cards, [deck.commander, ...(deck.partner ? [deck.partner] : [])]);
+  const manaColors = coloredPip
+    ? BALANCE_COLORS.filter((c) => deckIdentity(deck.commander.colorIdentity, deck.partner?.colorIdentity ?? null).includes(c))
+    : [];
   // The tools, mounted inside the hub's tiles: under the hub's tab row, Proposed cuts opens fresh each
   // visit and, at the line, finishes in place rather than draw nothing under the row.
   const cutsPanel = (
@@ -1730,6 +1748,7 @@ export function BuilderShell({
       key={deck.id}
       deckId={deck.id}
       onSeeRoleCards={setRoleSheet}
+      waiting={cutsWaiting}
       revision={`${listKey}|${deck.intent ?? ""}|${declaration.declared ?? ""}|${[...lockedIds].sort().join(",")}`}
     />
   );
@@ -1743,11 +1762,11 @@ export function BuilderShell({
       revision={`${deck.commander.oracleId}|${deck.partner?.oracleId ?? ""}|${listKey}|${[...lockedIds].sort().join(",")}`}
       // Sample hand R2: the door under Lands opens Your deck › Stats on the hand.
       onSampleHand={openSampleHand}
+      colors={manaColors}
+      commander={deck.commander.name}
       // Mounts inside the hub's tile, which always draws with the tab: the tab's opening waits on the hub's landing, not on this read.
     />
   );
-  // The land cell offers Mana Balance only for a deck with a color to count (design table, R3).
-  const coloredPip = hasColoredPip(cards, [deck.commander, ...(deck.partner ? [deck.partner] : [])]);
   // The Tuning tab's moments (discovery R1, moved from Analysis by tool discovery B2). M2 at the deck's size; M3 over it
   // and M4 at it, each standing in for its own shortcut only while that shortcut is not drawn (audit resolution 2), which
   // the provider decides. Not while Tuning is the open tab: the tab is then where the reader already is.
@@ -1783,12 +1802,6 @@ export function BuilderShell({
     setDeckPanel("list");
     setTopOffRequest((topOffNonce.current += 1));
   };
-  // What a v2 run's group heads read off the deck (`n in the deck`, a role's have and target): a READ, so it is built
-  // whatever this reader's switch says. A stored v2 run is drawn read-only with the switch off (#2497), and its heads must
-  // carry the same counts as with it on.
-  // Memoized on its inputs so the panel gets one identity per deck state, not one per render.
-  // (`runFiguresOf`, shared with the landing demo's exporter.)
-  const { roleFigures, runFigures } = useMemo(() => runFiguresOf(cards, labelRows, mix), [labelRows, cards, mix]);
   // C2: Consider's New in foot opens Suggested changes with the New in chip applied, by nonce like `hubRequest`.
   const [askNewSet, setAskNewSet] = useState<{ chipId: string; nonce: number } | null>(null);
   const onNewSetApplied = useCallback((nonce: number) => setAskNewSet((a) => (a?.nonce === nonce ? null : a)), []);

@@ -46,7 +46,20 @@ describe("storedFeedBranch", () => {
   });
 
   it("drops a trade match once the friend keeps that card back: a not-exists on spare_keep, aliased and qualified", () => {
-    expect(q).toContain(`where gs.user_id = gl.friend_user_id))) and not exists ( select 1 from "spare_keep" sk where sk.user_id = fi.friend_user_id and sk.oracle_id = fi.oracle_id))`);
+    expect(q).toContain(`where gs.user_id = gl.friend_user_id))) and not exists ( select 1 from "spare_keep" sk where sk.user_id = fi.friend_user_id and sk.oracle_id = fi.oracle_id)`);
+  });
+
+  it("drops a trade match once the reader no longer wants the card: neither side of their own wishlist still stands", () => {
+    expect(q).toContain(`and exists ( select 1 from (select coalesce(uh.user_id, us.user_id) as user_id`);
+    expect(q).toContain(`from "wishlist_items" hw where hw.user_id in (select fi.user_id) and hw.oracle_id = fi.oracle_id`);
+    expect(q).toContain(`from "wishlist_synced" sw where sw.user_id in (select fi.user_id) and sw.oracle_id = fi.oracle_id`);
+  });
+
+  it("drops a trade match once every copy the friend can spare is promised, and keeps one with no spare count yet", () => {
+    expect(q).toContain(`and (fi.data ->> 'spare' is null or (fi.data ->> 'spare')::int > (select coalesce(sum(cc.copies), 0) from (`);
+    expect(q).toContain(`where csr.holder_user_id = fi.friend_user_id and csr.status = 'yes' and csr.asker_cleared_at is null`);
+    expect(q).toContain(`where ttr.status = 'accepted' and (ttr.proposer_user_id = fi.friend_user_id or ttr.recipient_user_id = fi.friend_user_id)`);
+    expect(q).toContain(`cc where cc.oracle_id = fi.oracle_id)`);
   });
 
   it("holds any other friend-naming row to the friendship, and a row naming no friend to nothing", () => {

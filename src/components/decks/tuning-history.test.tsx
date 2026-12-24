@@ -23,9 +23,9 @@ const rows: HistoryRow[] = [
 ];
 
 /** The hub owns the open past run; this stands in for it. */
-function Host({ tools = ["suggested", "cuts"] as const }: { tools?: readonly ("suggested" | "mana" | "cuts")[] }) {
+function Host({ tools = ["suggested", "cuts"] as const, runs }: { tools?: readonly ("suggested" | "mana" | "cuts")[]; runs?: number | null }) {
   const [past, setPast] = useState<HistoryRow | null>(null);
-  return <TuningHistory deckId="d" tools={tools} past={past} onOpenPast={setPast} />;
+  return <TuningHistory deckId="d" tools={tools} past={past} onOpenPast={setPast} runs={runs} />;
 }
 
 const rowEls = () => [...document.querySelectorAll("[data-history-row]")] as HTMLElement[];
@@ -234,6 +234,33 @@ describe("HistoryList", () => {
     readPage.mockReturnValueOnce(new Promise(() => {}));
     fireEvent.click(within(screen.getByRole("radiogroup")).getAllByRole("radio")[0]);
     expect(screen.getByRole("radiogroup")).toBeTruthy();
+  });
+
+  it("keeps the rows and draws the busy edge on the pressed chip until its page lands", async () => {
+    render(<Host />);
+    await waitFor(() => expect(rowEls()).toHaveLength(5));
+    let land!: (page: { rows: HistoryRow[]; nextCursor: null }) => void;
+    readPage.mockReturnValueOnce(new Promise((r) => { land = r; }));
+    const chips = within(screen.getByRole("radiogroup")).getAllByRole("radio");
+    fireEvent.click(chips[2]);
+    expect(rowEls()).toHaveLength(5);
+    expect(chips[2].getAttribute("aria-busy")).toBe("true");
+    land({ rows: rows.filter((r) => r.tool === "cuts"), nextCursor: null });
+    await waitFor(() => expect(rowEls()).toHaveLength(2));
+    expect(chips[2].getAttribute("aria-busy")).not.toBe("true");
+  });
+
+  it("draws the chips and a row's shape for each run counted while the first page is read", () => {
+    readPage.mockReturnValue(new Promise(() => {}));
+    const { unmount } = render(<Host runs={3} />);
+    expect(screen.getByRole("radiogroup")).toBeTruthy();
+    expect(document.querySelectorAll("[data-tool-waiting] [data-row-shape]")).toHaveLength(3);
+    unmount();
+    // A deck with no runs holds the empty box, with no chips to choose between.
+    render(<Host runs={0} />);
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+    expect(screen.getByText(copy.subEmpty)).toBeTruthy();
+    expect(document.querySelectorAll("[data-row-shape]")).toHaveLength(0);
   });
 
   // Segmented switch 3b: the chips are the shared switch, a radiogroup named by its label. All is the string `all`

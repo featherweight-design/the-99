@@ -24,7 +24,8 @@ import { usePreviewRow } from "./hover-preview";
 import { useReviewRun } from "./review-run";
 import { useOptimisticVerdict, useVerdictOverrides, VerdictOverridesProvider } from "./use-optimistic-verdict";
 import { cutsBlocked } from "./cuts-free-count";
-import { CutRowView, CutsCountingView, CutsFailedView, CutsView } from "./cuts-view";
+import { CutRowView, CutsFailedView, CutsView } from "./cuts-view";
+import { CutsWaiting, type CutsWaitingFacts } from "./cuts-waiting";
 import { useMergedRef } from "../ui/use-merged-ref";
 import { useTarget } from "../discovery/targets-provider";
 import { useDeckMaybe } from "./deck-maybe-handle";
@@ -64,8 +65,6 @@ const SERVER: CutsDeps = {
 
 const copy = deckCutsCopy.panel;
 const WATCH_MS = 3000;
-/** The counting frame appears only after this, so a fast read never flashes it. */
-const COUNTING_DELAY_MS = 400;
 
 const clock = (ms: number) => {
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -80,8 +79,11 @@ export function CutsPanelView({
   freshEachVisit = false,
   finishInPlace = false,
   onSeeRoleCards,
+  waiting,
 }: {
   deckId: string;
+  /** What the page already knows of the count, for the shape drawn until the first read lands. Without it nothing is drawn. */
+  waiting?: CutsWaitingFacts;
   deps?: CutsDeps;
   /** Inside the Tuning hub, where the tool is mounted only while it is open under the hub's tab
    *  row: at the line it always finishes in place (C8, STATES-tuning-hub "Back to 99: finishes in
@@ -118,7 +120,6 @@ export function CutsPanelView({
   // it, still shows. The ref (the deck it was recorded for) keeps a later read from recording again.
   const [baseline, setBaseline] = useState<ToolBaseline | null>(null);
   const baselineDeck = useRef<string | null>(null);
-  const [counting, setCounting] = useState(false);
   // The first read threw: the count failed, which is its own state and never a panel that vanishes
   // or a counting frame that never ends.
   const [loadFailed, setLoadFailed] = useState(false);
@@ -158,8 +159,9 @@ export function CutsPanelView({
         }));
       }
       if (mine === asked.current) {
+        // Null is a refusal (the deck is gone, or not the reader's): there is no count to wait for.
         setPanel(next);
-        setLoadFailed(false);
+        setLoadFailed(next === null);
       }
       return next;
     } catch (e) {
@@ -173,10 +175,8 @@ export function CutsPanelView({
 
   // The first read; `onSettled` tells the tab its opening may finish.
   useEffect(() => {
-    const t = setTimeout(() => setCounting(true), COUNTING_DELAY_MS);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reading external state on mount, as the other panels do
-    void reread().finally(() => { clearTimeout(t); settledRef.current?.(); });
-    return () => clearTimeout(t);
+    void reread().finally(() => { settledRef.current?.(); });
   }, [reread]);
 
   // The page's own edits (a sibling panel's apply, the bracket control, the description) change what
@@ -205,7 +205,7 @@ export function CutsPanelView({
   }, [running]);
 
   if (panel === null && loadFailed) return <CutsFailedView headingRef={target} />;
-  if (panel === null) return counting ? <CutsCountingView /> : null;
+  if (panel === null) return waiting ? <CutsWaiting {...waiting} review={reviewRunId !== null} /> : null;
 
   const { items, over, run } = panel;
   const cutCount = items.filter((i) => overrides.verdictOf(i) === "accepted").length;

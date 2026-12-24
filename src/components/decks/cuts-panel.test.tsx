@@ -306,6 +306,16 @@ describe("CutsPanelView", () => {
     expect(screen.getByRole("img", { name: copy.failed.tag })).toBeTruthy();
   });
 
+  it("draws its own shape while the first read is out, and the failed state when the read is refused", async () => {
+    let land!: (p: CutsPanel | null) => void;
+    const d = deps(null, { read: vi.fn(() => new Promise<CutsPanel | null>((res) => { land = res; })) });
+    render(<CutsPanelView deckId="d1" deps={d} waiting={{ over: 6, bodySize: 99, total: 106, commander: "Zimone", rows: { role: 1, rest: 2 } }} />);
+    expect(document.querySelector("[data-tool-waiting]")).not.toBeNull();
+    land(null);
+    expect(await screen.findByText(copy.failed.heading)).toBeTruthy();
+    expect(document.querySelector("[data-tool-waiting]")).toBeNull();
+  });
+
   it("a partner deck's lead names its own body", async () => {
     await mount(deps(panelOf({ bodySize: 98, over: 5, total: 103 })));
     expect(screen.getByText("Five over the ninety-eight.")).toBeTruthy();

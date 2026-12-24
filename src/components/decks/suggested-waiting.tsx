@@ -14,7 +14,7 @@ import { deckTuningCopy } from "../../lib/copy/deck-tuning";
 import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
 import { plainText } from "../../lib/decks/notes-body";
 import type { BracketCard, NoticedChip } from "../../lib/tuning/v2/intake";
-import { LineShape } from "../ui/loading-shapes";
+import { LineShape, WordShapes } from "../ui/loading-shapes";
 import { ChipWords, CountWords, Step } from "./suggested-changes-intake";
 
 const copy = suggestedChangesV2Copy.intake;
@@ -82,16 +82,16 @@ export function IntakeWaiting({ focusLine, count, request, chips, bracket, brack
                 <span className={`${EDGE} flex h-[46px] w-[134px] items-center justify-center rounded-[9px] md:h-[42px] md:w-[126px]`}>
                   <LineShape w={12} h={14} line={20} />
                 </span>
-                <Words className="text-[12.5px] leading-[1.5] md:text-[13px]">
+                <WordShapes className="text-[12.5px] leading-[1.5] md:text-[13px]">
                   <CountWords count={count} />
-                </Words>
+                </WordShapes>
               </div>
             </Step>
             <Step n={2} title={copy.request.title}>
               <div className="flex flex-col gap-[14px] md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,330px)] md:gap-x-[12px] md:gap-y-[14px] md:[grid-template-areas:'box_bracket'_'chips_chips']">
                 <div className={`${EDGE} anim-skeleton flex min-h-[122px] flex-col justify-between rounded-[10px] bg-[color:var(--surface)] p-[12px] md:[grid-area:box]`}>
                   {request.trim() ? (
-                    <Words className="whitespace-pre-wrap break-words text-[16px] leading-[1.5] [@media(pointer:fine)]:md:text-[13.5px]">{plainText(request)}</Words>
+                    <WordShapes className="whitespace-pre-wrap break-words text-[16px] leading-[1.5] [@media(pointer:fine)]:md:text-[13.5px]">{plainText(request)}</WordShapes>
                   ) : <LineShape w={220} line={20} />}
                   <span className="flex justify-between"><LineShape w={112} line={24} /><LineShape w={48} line={24} /></span>
                 </div>
@@ -102,7 +102,7 @@ export function IntakeWaiting({ focusLine, count, request, chips, bracket, brack
                     <ul className="anim-skeleton flex flex-wrap gap-[6px]">
                       {chips.map((chip) => (
                         <li key={chip.id} className={`${EDGE} flex min-h-[44px] items-center rounded-[9px] py-[6px] pr-[26px] pl-[10px] text-[12.5px] leading-[1.35] md:min-h-[40px]`}>
-                          <Words><ChipWords chip={chip} inBox={false} /></Words>
+                          <WordShapes><ChipWords chip={chip} inBox={false} /></WordShapes>
                         </li>
                       ))}
                     </ul>
@@ -117,11 +117,11 @@ export function IntakeWaiting({ focusLine, count, request, chips, bracket, brack
                     <div className="anim-skeleton grid grid-cols-2 gap-[6px]">
                       {bracket.options.map((o, i) => (
                         <span key={`${o.choice}:${o.target}`} className={`flex min-h-[44px] items-center rounded-[8px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] py-[4px] pr-[10px] pl-[33px] text-[12.5px] leading-[1.3] ${i === bracketIndex ? "font-semibold" : ""}`}>
-                          <Words>{o.label}</Words>
+                          <WordShapes>{o.label}</WordShapes>
                         </span>
                       ))}
                     </div>
-                    <Words className="anim-skeleton text-[12px] leading-[1.5]">{bracket.options[bracketIndex]?.note}</Words>
+                    <WordShapes className="anim-skeleton text-[12px] leading-[1.5]">{bracket.options[bracketIndex]?.note}</WordShapes>
                   </div>
                 ) : null}
               </div>
@@ -143,8 +143,8 @@ export function IntakeWaiting({ focusLine, count, request, chips, bracket, brack
                   <div className="anim-skeleton flex min-h-[44px] items-start gap-[10px] px-[2px] pt-[4px] lg:col-span-full lg:min-h-0 lg:items-center lg:border-t lg:border-solid lg:border-[color:var(--border)] lg:pt-[12px]">
                     <span className={`${EDGE} mt-[1px] h-[18px] w-[18px] flex-none rounded-[4px]`} />
                     <span className="flex flex-col gap-[3px] lg:flex-row lg:items-baseline lg:gap-[10px]">
-                      <Words className="text-[13px] font-medium">{limits.otherDecks}</Words>
-                      <Words className="text-[12px] leading-[1.45]">{limits.otherDecksLine}</Words>
+                      <WordShapes className="text-[13px] font-medium">{limits.otherDecks}</WordShapes>
+                      <WordShapes className="text-[12px] leading-[1.45]">{limits.otherDecksLine}</WordShapes>
                     </span>
                   </div>
                 ) : null}
@@ -160,17 +160,5 @@ export function IntakeWaiting({ focusLine, count, request, chips, bracket, brack
       </div>
       {reads ? <div aria-hidden inert className="anim-skeleton mt-[16px] border-0 border-t border-solid border-[color:var(--border)] pt-[12px] md:mt-[18px]"><LineShape w="70%" h={9} line={17} /></div> : null}
     </Frame>
-  );
-}
-
-/** A bar over the middle of each line, the weight of `LineShape`'s. */
-const BARS = "linear-gradient(transparent 20%, var(--border-strong) 20% 80%, transparent 80%)";
-
-/** Words not usable yet, as bars: the text holds its own width and wrap, and each line is drawn as a bar in its place. */
-function Words({ className = "", children }: { className?: string; children: ReactNode }) {
-  return (
-    <span className={className}>
-      <span className="box-decoration-clone text-transparent [&_*]:!border-transparent [&_*]:!text-transparent" style={{ backgroundImage: BARS }}>{children}</span>
-    </span>
   );
 }

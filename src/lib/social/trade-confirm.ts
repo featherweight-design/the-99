@@ -24,6 +24,7 @@ import { cards, collectionHistory, collectionItems, printings, sets, tradeCards,
 import { applyCollectionChange, type EditRow } from "../collection/write";
 import { isUuid } from "./rules";
 import type { TradeRole } from "./trade-rules";
+import { settleQuery } from "./trade-settle";
 import { reportSurvived } from "../sentry/survived";
 
 export type ConfirmSkipped = { oracleId: string; name: string };
@@ -143,20 +144,6 @@ export function claimQuery(viewerId: string, tradeId: string, id: string): SQL {
       and ((ctr.proposer_user_id = ${viewerId} and ctr.proposer_marked_at is not null and ctr.proposer_confirmed_at is null)
         or (ctr.recipient_user_id = ${viewerId} and ctr.recipient_marked_at is not null and ctr.recipient_confirmed_at is null))
     returning case when ctr.proposer_user_id = ${viewerId} then ctr.proposer_confirm_history_id else ctr.recipient_confirm_history_id end as id`;
-}
-
-/** Records the write that landed. A rescind that wins the race after the claim still settles, so the collection change keeps its ledger link for Undo. */
-export function settleQuery(viewerId: string, tradeId: string, now: Date, wrote: boolean, claimId: string): SQL {
-  const at = sql`${now.toISOString()}::timestamptz`;
-  return sql`update ${trades} str set
-      proposer_confirmed_at = case when str.proposer_user_id = ${viewerId} then ${at} else str.proposer_confirmed_at end,
-      recipient_confirmed_at = case when str.recipient_user_id = ${viewerId} then ${at} else str.recipient_confirmed_at end,
-      proposer_confirm_history_id = case when str.proposer_user_id = ${viewerId} and not ${wrote} then null else coalesce(str.proposer_confirm_history_id, case when str.proposer_user_id = ${viewerId} then ${claimId}::uuid end) end,
-      recipient_confirm_history_id = case when str.recipient_user_id = ${viewerId} and not ${wrote} then null else coalesce(str.recipient_confirm_history_id, case when str.recipient_user_id = ${viewerId} then ${claimId}::uuid end) end
-    where str.id = ${tradeId} and str.status in ('accepted', 'traded', 'rescinded')
-      and ((str.proposer_user_id = ${viewerId} and str.proposer_marked_at is not null and str.proposer_confirmed_at is null)
-        or (str.recipient_user_id = ${viewerId} and str.recipient_marked_at is not null and str.recipient_confirmed_at is null))
-    returning str.id`;
 }
 
 function releaseQuery(viewerId: string, tradeId: string): SQL {
@@ -291,6 +278,8 @@ export async function undoTradeConfirm(viewerId: string, tradeId: unknown): Prom
   // A rescinded trade keeps a confirmed change unless Undone (one-sided confirm ruling 1), so Undo reads it too.
   if (!facts || !["accepted", "traded", "rescinded"].includes(facts.status) || !facts.confirmedAt) return { ok: false, reason: "gone" };
   if (facts.claim) {
+    // The revert takes the confirm back with it (`followTradeRevert`); the update below is for a confirm with no entry, or
+    // one reverted before the ledger did that.
     const out = await applyCollectionChange(viewerId, { kind: "revert", entryId: facts.claim }, { id: randomUUID() });
     if (out.status !== "applied" && out.status !== "alreadyReverted") return { ok: false, reason: "failed" };
   }
@@ -303,7 +292,7 @@ export async function undoTradeConfirm(viewerId: string, tradeId: unknown): Prom
       and ((utr.proposer_user_id = ${viewerId} and utr.proposer_confirmed_at is not null)
         or (utr.recipient_user_id = ${viewerId} and utr.recipient_confirmed_at is not null))
     returning utr.id`);
-  return landed(gone) ? { ok: true } : { ok: false, reason: "gone" };
+  return facts.claim || landed(gone) ? { ok: true } : { ok: false, reason: "gone" };
 }
 
 async function loadNames(oracleIds: string[]): Promise<Map<string, string>> {
