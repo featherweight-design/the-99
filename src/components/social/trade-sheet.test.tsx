@@ -455,7 +455,7 @@ describe("a trade opened from its row", () => {
     const onLeave = vi.fn();
     render(
       <TradeConfirmHost>
-        <TradeSheet friend={COLIN} open={{ kind: "trade", id: ID, row: row("offer") }} held={false} theirSpares={[]} decks={[]} yourSpares={[]} offered={{}} promised={{}} asked={{}}
+        <TradeSheet friend={COLIN} open={{ kind: "trade", id: ID }} held={false} theirSpares={[]} decks={[]} yourSpares={[]} offered={{}} promised={{}} asked={{}}
           prices={{ store: "manapool", cents: {}, dated: null } as never} onClose={onClose} onLeave={onLeave} onOpen={() => {}} />
       </TradeConfirmHost>,
     );
