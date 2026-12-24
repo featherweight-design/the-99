@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, eq, ilike, inArray, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
 import {
   cards,
@@ -19,6 +19,7 @@ import { generationKey, readCatalogGeneration } from "../cache/catalog-generatio
 import type { EdhrecTag } from "../edhrec/parse";
 import { notBuiltBy } from "../decks/built";
 import { perfRead } from "../perf/timing";
+import { nameLike } from "../cards/name-like";
 
 export type CandidateSqlRow = {
   oracleId: string;
@@ -213,7 +214,7 @@ export async function loadNameMatches(
     .select({ oracleId: commanderSupport.commanderOracleId })
     .from(commanderSupport)
     .innerJoin(cards, eq(cards.oracleId, commanderSupport.commanderOracleId))
-    .where(and(eq(cards.commanderLegal, true), ilike(cards.name, `%${escapeLike(query)}%`)))
+    .where(and(eq(cards.commanderLegal, true), nameLike(cards.name, query)))
     .orderBy(cards.name)
     .limit(NAME_MATCH_LIMIT + 1);
 
@@ -242,17 +243,6 @@ export async function loadNameMatches(
   )
     .where(inArray(commanderSupport.commanderOracleId, ids))
     .orderBy(cards.name);
-}
-
-/**
- * `%`, `_` and the escape character itself are LIKE syntax, and the query comes
- * from a text field. Unescaped, a reader who types `Ob_Nixilis` matches names
- * they did not ask for, and one who types `%` matches every commander in the
- * index — a wrong answer rather than an injection, since the pattern is still a
- * bound parameter.
- */
-export function escapeLike(value: string) {
-  return value.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
 /**

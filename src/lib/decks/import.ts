@@ -10,8 +10,8 @@ import { matchRows, type DetailedCatalogCard, type MatchIndexes } from "../colle
 import {
   looksLikeCsv, parseCollectionCsv, type CollectionRow, type ParseError,
 } from "../manabox/parse";
-import { parsePasteList } from "../manabox/paste";
-import { SECTION_MARKERS, normalizeHeader } from "../manabox/section-headers";
+import { parsePasteList, taggedBoard, trailingTag } from "../manabox/paste";
+import { normalizeHeader, sectionHeaderOf } from "../manabox/section-headers";
 import { isCommanderCandidate } from "../recs/score";
 import { isBackground } from "./partner";
 import { isBasicLand } from "./grouping";
@@ -240,7 +240,7 @@ function prepareLines(text: string): { lines: PreparedLine[]; notes: ImportNote[
     }
 
     // A marker only counts on a line of its own — "1 Sideboard Shenanigans" is a card.
-    const marker = SECTION_MARKERS.find((m) => m.re.test(normalizeHeader(trimmed)));
+    const marker = sectionHeaderOf(trimmed);
     if (marker) {
       // A type header groups cards inside the board already open; only a board header moves it.
       if (!marker.keep) excludedSection = marker.section;
@@ -257,9 +257,18 @@ function prepareLines(text: string): { lines: PreparedLine[]; notes: ImportNote[
 
     let body = trimmed;
     let isCommander = false;
+    let leftOut: "sideboard" | "maybeboard" | null = null;
     // One loop over both spellings: a line can carry an asterisk flag and a
     // bracketed tag, in either order, and stripping one can expose the other.
     for (;;) {
+      const archidekt = trailingTag(body);
+      if (archidekt) {
+        const board = taggedBoard(archidekt.categories);
+        if (board === "commander") isCommander = true;
+        else if (board) leftOut = board;
+        body = archidekt.rest;
+        continue;
+      }
       const annotation = ANNOTATION_RE.exec(body);
       if (annotation) {
         if (annotation[1].toUpperCase() === "CMDR") isCommander = true;
@@ -273,6 +282,11 @@ function prepareLines(text: string): { lines: PreparedLine[]; notes: ImportNote[
         continue;
       }
       break;
+    }
+    if (leftOut) {
+      skipped.set(leftOut, (skipped.get(leftOut) ?? 0) + 1);
+      lines.push({ text: "", isCommander: false });
+      continue;
     }
     lines.push({ text: body, isCommander });
   }
@@ -457,10 +471,10 @@ function commanderSectionLines(text: string): number[] {
   const out: number[] = [];
   let inSection = false;
   for (let i = 0; i < lines.length; i++) {
-    const trimmed = normalizeHeader(lines[i].trim());
+    const trimmed = lines[i].trim();
     if (trimmed === "") continue;
-    if (SECTION_MARKERS.some((m) => m.re.test(trimmed))) {
-      inSection = /^commander$/i.test(trimmed);
+    if (sectionHeaderOf(trimmed)) {
+      inSection = /^commander$/i.test(normalizeHeader(trimmed));
       continue;
     }
     if (inSection) out.push(i + 1);

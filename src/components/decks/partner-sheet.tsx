@@ -19,6 +19,7 @@ import { SheetGroupHeading } from "../ui/sheet-group";
 import { SearchField } from "../ui/text-field";
 import { BuyTag } from "./buy-tag";
 import { CommanderPickerRow, createRow } from "./commander-picker-row";
+import { foldName, foldQuery } from "../../lib/cards/fold-name";
 
 const copy = deckImportCopy.commander;
 /** The list is searched past this many partners. */
@@ -48,10 +49,10 @@ function ShortPartners({ primaryShort, choices, selectedId, onPick, onClose }: P
 function SearchedPartners({ primaryShort, choices, selectedId, onPick, onClose }: PartnerSheetProps) {
   const [query, setQuery] = useState("");
   const backgrounds = secondNoun(choices.ability) === "background";
-  const needle = query.trim().toLowerCase();
+  const needle = foldQuery(query);
   // Either name, as the picker's search matches.
   const found = <T extends OwnedLegalCommander>(list: readonly T[]) => list.filter(
-    (p) => p.name.toLowerCase().includes(needle) || (p.printedName ?? "").toLowerCase().includes(needle),
+    (p) => foldName(p.name).includes(needle) || foldName(p.printedName ?? "").includes(needle),
   );
   const yours = found(choices.yours);
   const toBuy = found(choices.toBuy);

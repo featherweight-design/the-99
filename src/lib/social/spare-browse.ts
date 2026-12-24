@@ -12,6 +12,7 @@ import { isColorless, readPips } from "../colour-pips";
 import { matchesColors, type JoinMode } from "../commanders/filter";
 import type { DeckRef, DecksNeeding } from "../decks/deck-need";
 import type { FriendSpareLine } from "./spares";
+import { foldQuery } from "../cards/fold-name";
 
 /** A spare as the tab filters it: the loader's line, plus how many of the reader's decks still need the card. */
 export type SpareBrowseLine = FriendSpareLine & {
@@ -68,7 +69,7 @@ const isWanted = (l: SpareBrowseLine, w: SpareWanted) => (w === "wishlist" ? l.o
  * must not read as its own subset) and the search box (the numbers stay still while typing).
  */
 function filterLines(lines: readonly SpareBrowseLine[], f: SpareFilters, skip: ReadonlySet<"search" | "colors" | "types" | "wanted">) {
-  const search = skip.has("search") ? "" : f.search.trim().toLowerCase();
+  const search = skip.has("search") ? "" : foldQuery(f.search);
   const types = skip.has("types") ? [] : f.types.map((t) => t.toLowerCase());
   const colors = skip.has("colors") ? [] : f.colors;
   const wanted = skip.has("wanted") ? [] : f.wanted;

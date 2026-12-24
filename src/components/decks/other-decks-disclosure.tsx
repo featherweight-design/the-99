@@ -11,6 +11,7 @@ import { moveCopyCopy } from "../../lib/copy/move-copy";
 import type { OtherDeck } from "../../lib/decks/other-decks-read";
 import { SearchField } from "../ui/text-field";
 import { AllocationMark } from "./contested-card-row";
+import { foldName, foldQuery } from "../../lib/cards/fold-name";
 
 const c = moveCopyCopy.other;
 
@@ -40,8 +41,8 @@ export function OtherDecksDisclosure({
   const list = useRef<HTMLUListElement>(null);
   const picked = decks.find((d) => d.id === pickedId) ?? null;
   const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return q === "" ? decks : decks.filter((d) => d.name.toLowerCase().includes(q));
+    const q = foldQuery(query);
+    return q === "" ? decks : decks.filter((d) => foldName(d.name).includes(q));
   }, [decks, query]);
   if (decks.length === 0) return null;
 

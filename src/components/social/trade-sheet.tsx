@@ -60,6 +60,7 @@ import {
 import { CardSet } from "../cards/card-detail-context";
 import { TradeBox, TradeCardPress, shortName, sideSum, type BoxBusy, type BoxCard, type BoxState } from "./trade-tab";
 import { captureEngagement } from "../../lib/analytics/posthog";
+import { foldQuery } from "../../lib/cards/fold-name";
 
 /**
  * What the sheet opens on: a new trade (its first card from the friend, when a tile's Trade opened it), a trade, or
@@ -384,7 +385,7 @@ function Picker({ friend, compose, setCompose, theirSpares, decks, yourSpares, s
   // The Spares tab's matcher (`filterSpares`' search): a name, or the words of the front face's type line. Order holds, so
   // Wanted first holds inside the results (S4).
   const lines = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = foldQuery(query);
     const within = on.length ? new Set(on.flatMap((g) => g.ids)) : null;
     return all.filter((l) => (!within || within.has(l.oracleId)) && (!q || matchesSearch({ name: l.name, printedName: null, typeLine: l.typeLine }, q)));
   }, [all, query, on]);

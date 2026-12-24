@@ -59,6 +59,7 @@ import type { GuidedPicks } from "../../lib/guided/run";
 import { carryIn } from "../../lib/guided/carry-in";
 import { hideGuidedIntroAction, guidedOfferAction } from "../../app/decks/guided-actions";
 import { searchTagCards } from "../../app/cards/tag-actions";
+import { foldName, foldQuery } from "../../lib/cards/fold-name";
 
 /** Rows whose art is asked for with the page: the ones a 1300x900 window shows. The rest wait to near the screen. */
 const PICKER_EAGER_ROWS = 6;
@@ -270,14 +271,14 @@ export function CreatePicker(props: CreatePickerProps) {
   // it lists the handful of legends one decklist contained.
   const visible = useMemo(() => {
     const base = pairing ? pairable : rows;
-    const needle = query.trim().toLowerCase();
+    const needle = foldQuery(query);
     if (isImport || needle.length === 0) return base;
     // Either name: the row draws the printed one, and the oracle name is what a player
     // who knows the card types.
     return base.filter(
       (c) =>
-        c.name.toLowerCase().includes(needle)
-        || (c.printedName ?? "").toLowerCase().includes(needle),
+        foldName(c.name).includes(needle)
+        || foldName(c.printedName ?? "").includes(needle),
     );
   }, [isImport, rows, pairable, pairing, query]);
 

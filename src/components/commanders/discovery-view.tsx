@@ -71,6 +71,7 @@ import {
 } from "../../lib/commanders/excluded-report";
 import { mirrorUrl } from "../../lib/url/mirror";
 import { ArrivalOrder } from "@/components/ui/arrival-queue";
+import { foldName, foldQuery } from "../../lib/cards/fold-name";
 
 // The empty-state strings, aliased once: four call sites below name them, and
 // `discoveryCopy.empty.` on each would bury the key that actually differs.
@@ -522,8 +523,8 @@ export function DiscoveryView({
   // would tell the reader to check a spelling that is already correct.
   const nameMatchesAny = useMemo(() => {
     if (trimmedQuery === "") return false;
-    const q = trimmedQuery.toLowerCase();
-    return items.some((r) => r.name.toLowerCase().includes(q));
+    const q = foldQuery(trimmedQuery);
+    return items.some((r) => foldName(r.name).includes(q));
   }, [items, trimmedQuery]);
   // The matches the SERVER removed, for the settled query only: one round trip
   // per query the reader has stopped typing, and none at all until the field

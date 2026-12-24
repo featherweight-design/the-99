@@ -65,6 +65,7 @@ import { orderedByAdded } from "../../lib/commanders/added-order";
 import { readCardDate } from "../collection/date-figure";
 import { useZone } from "../zone-context";
 import { useWindowRestore } from "./use-window-restore";
+import { foldName, foldQuery } from "../../lib/cards/fold-name";
 
 export type AvailMode = "all" | "free";
 
@@ -114,8 +115,8 @@ function ordered<T extends { name: string; printedName?: string | null; oracleId
  * by a name it is legitimately known by.
  */
 function matchesQuery(row: { name: string; printedName?: string | null }, q: string): boolean {
-  return row.name.toLowerCase().includes(q)
-    || (row.printedName ?? "").toLowerCase().includes(q);
+  return foldName(row.name).includes(q)
+    || foldName(row.printedName ?? "").includes(q);
 }
 
 
@@ -394,7 +395,7 @@ export function CommandersView({
   // the reader is actually looking at. Name matching only, case-insensitive,
   // and nothing trimmed off the middle — the same matcher discovery uses.
   const searched = useMemo(() => {
-    const q = params.q.trim().toLowerCase();
+    const q = foldQuery(params.q);
     return q === "" ? active : active.filter((r) => matchesQuery(r, q));
   }, [active, params.q]);
 
@@ -521,7 +522,7 @@ export function CommandersView({
   // it cannot change a length.
   const sleevedByFree = useMemo(() => {
     if (avail !== "free" || !freeItems) return null;
-    const q = params.q.trim().toLowerCase();
+    const q = foldQuery(params.q);
     const searchedAll = inThemes(inSets(q === "" ? canonical : canonical.filter((r) => matchesQuery(r, q))));
     const hidden = filterByColors(searchedAll, colors, params.match).length - filtered.length;
     return hidden > 0 ? hidden : null;
@@ -718,8 +719,8 @@ export function CommandersView({
   const namesNothingHeld = useCallback(
     (q: string) => {
       if (!mayHoldHidden || q.length < 2) return false;
-      const lower = q.toLowerCase();
-      return !canonical.some((r) => matchesQuery(r, lower));
+      const folded = foldQuery(q);
+      return !canonical.some((r) => matchesQuery(r, folded));
     },
     [canonical, mayHoldHidden],
   );

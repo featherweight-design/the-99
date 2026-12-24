@@ -24,6 +24,7 @@ import { Chevron } from "../ui/chevron";
 import { GhostButton } from "../ui/button";
 import { Sheet, SheetHeader } from "../ui/sheet";
 import { SearchField } from "../ui/text-field";
+import { foldName, foldQuery } from "../../lib/cards/fold-name";
 
 const copy = gameHistoryCopy.filter;
 const RESULTS: GameResult[] = ["win", "loss", "draw"];
@@ -116,9 +117,9 @@ function DeckList({ decks, counts, chosenId, onPick, inputRef, panel }: {
   panel: boolean;
 }) {
   const [query, setQuery] = useState("");
-  const q = query.trim().toLowerCase();
+  const q = foldQuery(query);
   const { listed, leftOut } = listedDecks(decks, counts, chosenId);
-  const shown = q === "" ? listed : listed.filter((d) => d.name.toLowerCase().includes(q));
+  const shown = q === "" ? listed : listed.filter((d) => foldName(d.name).includes(q));
   const total = [...counts.values()].reduce((a, b) => a + b, 0);
   const row = `flex w-full cursor-pointer items-center gap-[10px] border-0 border-t border-solid border-t-[color:var(--border)] bg-transparent px-[12px] text-left text-[color:var(--fg)] hover:bg-[color:var(--surface-raised)] ${panel ? "min-h-[38px] text-[13px]" : "min-h-[56px] text-[14px]"}`;
   return (

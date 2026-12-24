@@ -16,7 +16,7 @@ export const SECTION_MARKERS: { re: RegExp; section: SectionKind; keep?: true }[
   { re: /^side ?board$/i, section: "sideboard" },
   { re: /^maybe ?board$/i, section: "maybeboard" },
   { re: /^considering$/i, section: "maybeboard" },
-  { re: /^(deck|main ?board|main deck|commander|companion)$/i, section: null },
+  { re: /^(deck|main|main ?board|main deck|commander|companion)$/i, section: null },
   // Type headers (bug batch 2026-10-12): a list grouped by type, as our export writes it and as
   // Moxfield's and Archidekt's "by type" views copy out. No card is named any of these words.
   {
@@ -25,6 +25,9 @@ export const SECTION_MARKERS: { re: RegExp; section: SectionKind; keep?: true }[
     keep: true,
   },
 ];
+
+/** `//Sideboard`, `# Ramp`: how Deckstats and hand-written lists set a heading apart. No card name starts so. */
+const COMMENT_RE = /^(?:\/\/+|#+)\s*/;
 
 /**
  * Reduces a candidate header to the bare word the markers match.
@@ -38,11 +41,14 @@ export const SECTION_MARKERS: { re: RegExp; section: SectionKind; keep?: true }[
  * leading quantity (`1 Deck`) never matches at all.
  */
 export function normalizeHeader(trimmed: string): string {
-  return trimmed.replace(/:$/, "").replace(/\s*\(\d+\)$/, "").trim();
+  return trimmed.replace(COMMENT_RE, "").replace(/:$/, "").replace(/\s*\(\d+\)$/, "").trim();
 }
 
-/** The marker a trimmed line is, or null for a line that is not a header. */
+/**
+ * The marker a trimmed line is, or null for a line that is not a header. A `//` or `#` line that names no board
+ * (`//Ramp`) is a heading of the player's own: skipped, and the board already open stays open.
+ */
 export function sectionHeaderOf(trimmed: string): { section: SectionKind; keep?: true } | null {
   const bare = normalizeHeader(trimmed);
-  return SECTION_MARKERS.find((m) => m.re.test(bare)) ?? null;
+  return SECTION_MARKERS.find((m) => m.re.test(bare)) ?? (COMMENT_RE.test(trimmed) ? { section: null, keep: true } : null);
 }

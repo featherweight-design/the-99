@@ -18,6 +18,7 @@ import { nameSearch } from "../cards/name-search";
 import { isGameCardWhere } from "../cards/game-card-where";
 import { isCommanderCandidate } from "../recs/score";
 import { addAbility, type PartnerAbility } from "./partner";
+import { straightQuotes } from "../cards/fold-name";
 
 export type OpponentCommanderHit = {
   oracleId: string;
@@ -60,7 +61,7 @@ export function commanderSupersetWhere() {
 
 /** A name that starts with what was typed leads, then name: a window cut at a limit is the same one every call. */
 export function commanderSearchOrder(query: string) {
-  return [desc(sql`${cards.name} ilike ${`${query.trim().replace(/[\\%_]/g, (m) => `\\${m}`)}%`}`), asc(cards.name)] as const;
+  return [desc(sql`${cards.name} ilike ${`${straightQuotes(query.trim()).replace(/[\\%_]/g, (m) => `\\${m}`)}%`}`), asc(cards.name)] as const;
 }
 
 export async function searchOpponentCommanders(query: unknown, store: Store): Promise<OpponentCommanderHit[]> {

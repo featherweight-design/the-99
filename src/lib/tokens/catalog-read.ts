@@ -1,9 +1,11 @@
-import { and, asc, eq, ilike, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { sets, tokenPrintings, tokens } from "../../db/schema";
 import { isFinish, type Finish } from "../collection/key";
 import { heldOfEffective } from "./deck-printings";
 import { effectivePrintings, effectiveTotals, unnamedFoils } from "./hand";
+import { straightQuotes } from "../cards/fold-name";
+import { nameLike } from "../cards/name-like";
 
 /**
  * The catalog reads behind the token side of the Add cards sheet and the Edit copies sheet (task 8.12, PR 3): finding a
@@ -22,7 +24,7 @@ export type TokenSearchResult = {
 
 /** The search's read, apart so a test reads its emitted SQL. `q` is the trimmed query. */
 export function tokenSearchQuery(q: string) {
-  const escaped = q.replace(/[\\%_]/g, (m) => `\\${m}`);
+  const escaped = straightQuotes(q).replace(/[\\%_]/g, (m) => `\\${m}`);
   return db
     .select({
       tokenOracleId: tokens.oracleId,
@@ -32,7 +34,7 @@ export function tokenSearchQuery(q: string) {
       imageUri: sql<string | null>`(select tp.image_uri from token_printings tp left join sets s on s.code = tp.set_code where tp.token_oracle_id = ${tokens}.oracle_id and tp.image_uri is not null order by s.released_at desc nulls last, tp.set_code, tp.collector_number limit 1)`,
     })
     .from(tokens)
-    .where(ilike(tokens.name, `%${escaped}%`))
+    .where(nameLike(tokens.name, q))
     .orderBy(sql`(case when lower(${tokens.name}) like ${`${escaped.toLowerCase()}%`} then 0 else 1 end)`, asc(tokens.name), asc(tokens.oracleId))
     .limit(20);
 }
