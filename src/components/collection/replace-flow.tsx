@@ -38,6 +38,9 @@ import { TOUCH_HIT } from "../ui/touch-hit";
 import { importSizeBucket } from "../../lib/analytics/engagement-events";
 import { captureEngagement } from "../../lib/analytics/posthog";
 
+/** The name the server gives a pasted list (`previewPaste`). */
+const PASTED = "paste.txt";
+
 /** A hidden file picker, pressed each time `tick` rises: Choose another file, on a failed read. */
 function ChoosePicker({ tick, onFile }: { tick: number; onFile: (file: File) => void }) {
   const ref = useRef<HTMLInputElement>(null);
@@ -221,9 +224,10 @@ export function ReplaceFlow({
   const previewedId = preview?.uploadId ?? null;
   const previewMatched = preview?.matchedCardCount ?? null;
   // A file none of whose names matched, tokens included. There is nothing to compare, and the server refuses to read it, so
-  // the choice says what is wrong with the file instead of offering a retry that can only fail again.
+  // the choice says what is wrong with the file instead of offering a retry that can only fail again. A pasted list is not
+  // a file, and these words are about a file.
   const noMatch =
-    preview !== null && preview.matchedCardCount === 0 && preview.unmatchedRows.length > 0 && !preview.recordedTokenRowCount && !preview.skippedByDesignCount;
+    preview !== null && preview.filename !== PASTED && preview.matchedCardCount === 0 && preview.unmatchedRows.length > 0 && !preview.recordedTokenRowCount && !preview.skippedByDesignCount;
   const readKey = `${previewedId}:${attempt}`;
   const current = read?.key === readKey ? read : null;
   const datas = current?.datas ?? null;
