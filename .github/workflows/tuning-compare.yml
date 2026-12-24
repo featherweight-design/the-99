@@ -1,0 +1,79 @@
+name: Tuning compare
+
+# Reruns requests like past Suggested changes and Proposed cuts ones (`scripts/eval/tuning-compare.mts`) on the dispatched ref, so a
+# change to either tool is compared with main before it goes live: dispatch once from main, once from the branch. Manual
+# only, since every run is paid model calls (about $0.40 for all cases once). Staging is read, read-only; nothing is
+# written to any database. The hard cap is the ledger's (`src/lib/eval/ledger-limits.ts`): commit the printed ledger lines
+# back to main before the next dispatch, so the cap counts every run.
+# THIS REPOSITORY IS PUBLIC, and so are its Actions logs and artifacts. The log carries counts only; the report, which names
+# cards an account owns, is printed encrypted to the public key the dispatcher passes, and nothing is uploaded.
+on:
+  workflow_dispatch:
+    inputs:
+      arm:
+        description: "Arm name for the report"
+        required: true
+        default: main
+      cases:
+        description: "Comma-separated case ids, blank for all"
+        required: false
+        default: ""
+      reps:
+        description: "Runs per case, 1 to 3"
+        required: false
+        default: "1"
+      seal:
+        description: "RSA public key (PEM, base64) the report is encrypted to; blank keeps counts only"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tuning-compare
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    environment: catalog-staging
+    steps:
+      - uses: actions/checkout@v4
+      # As `guided-eval.yml`: staging holds the schema of the commit it has deployed, and this runs the dispatched one's code.
+      - name: Refuse when the code and staging's migrations differ
+        run: |
+          git fetch --depth=1 origin staging-deployed
+          if ! git diff --quiet FETCH_HEAD HEAD -- drizzle/; then
+            echo "::error::The dispatched commit's drizzle/ differs from staging-deployed. Run Staging sync, or rebase the branch."
+            exit 1
+          fi
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Rerun the past requests
+        # Under the job's limit, so the ledger step below still prints what a run cut short has spent.
+        timeout-minutes: 160
+        env:
+          THE_99_NEON_STAGING_DIRECT: ${{ secrets.CATALOG_DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.CATALOG_DATABASE_URL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ARM: ${{ github.event.inputs.arm }}
+          CASES: ${{ github.event.inputs.cases }}
+          REPS: ${{ github.event.inputs.reps }}
+          SEAL: ${{ github.event.inputs.seal }}
+        run: |
+          mkdir -p eval-out
+          ledger=eval-out/ledger-tuning-compare.jsonl
+          # Main's ledger, whatever ref is dispatched, so both arms count against one cap.
+          git fetch --depth=1 origin main
+          git show FETCH_HEAD:docs/superpowers/eval/ledger-tuning-compare.jsonl > "$ledger" 2>/dev/null || rm -f "$ledger"
+          wc -l < "$ledger" > eval-out/before 2>/dev/null || echo 0 > eval-out/before
+          NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx scripts/eval/tuning-compare.mts --spend --arm "$ARM" --cases "$CASES" --reps "$REPS" --seal "$SEAL" --ledger "$ledger"
+      - name: Print the new ledger lines
+        if: always()
+        run: tail -n +"$(($(cat eval-out/before 2>/dev/null || echo 0) + 1))" eval-out/ledger-tuning-compare.jsonl 2>/dev/null || true

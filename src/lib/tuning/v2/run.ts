@@ -171,80 +171,96 @@ export function ownedOffIndexRoom(firstTier: number): number {
 /** The run ended under the work (its deck was deleted, or it was settled): the work stops, and nothing broke. */
 class RunSettled extends Error {}
 
+/**
+ * Everything a v2 run's calls are built from, read before the first one: the deck's profile, its evidence pack with every
+ * optional part, and what the run's own checks reuse. Reads only, so the comparison eval (`scripts/eval/tuning-compare.mts`)
+ * builds its pack here too, with no copy of these steps to drift. `overview` stands in for the deck's own there.
+ */
+export async function readV2Evidence(args: {
+  inputs: Inputs; bracket: BracketAim | null; request: string; env: NodeJS.ProcessEnv; zone?: string | null;
+  overview?: Awaited<ReturnType<typeof readTuningContext>>["overview"];
+}) {
+  const { inputs, request, env, zone } = args;
+  const { head, games, intent, locked, limits, focus } = inputs;
+  const { deckId, userId } = head;
+  // The reader's store (store preference): every price under the cap, the pool's and each streamed line's, is read there.
+  const storeRead = readerStoreForPage(userId);
+  const profile = await profileOfHead(head, env);
+  const inDeckIds = new Set(profile.cards.map((c) => c.oracleId));
+  const [owned, context] = await Promise.all([
+    readOwnedOracleIds(userId, [...profile.cards.map((c) => c.oracleId), ...profile.skeleton.staples.map((s) => s.oracleId)]),
+    readTuningContext(head),
+  ]);
+  const focusRun = focus ? await loadRunStrategy(head, focus) : null;
+  const store = await storeRead;
+  const shared = {
+    userId, deckId, commanderOracleIds: profile.commanderOracleIds, colorIdentity: [...profile.colours.identity], inDeck: inDeckIds, env, store,
+  };
+  const ownedRead = limits.ownedOnly ? await readOwnedCandidates({ ...shared, limits }) : undefined;
+  const ownedCandidates = ownedRead?.cards;
+  // Whether every tier of the pool holds every card that qualifies: the shortlist, and on a focus run the candidates
+  // joined to it. Only a complete pool can be called spent (`engine.ts` `poolExhausted`).
+  let poolComplete = ownedRead?.complete ?? false;
+  const focusPlan = focusRun
+    ? await planFocusCandidates(limits, ownedCandidates, async (l) => {
+      const read = await readFocusCandidates({
+        ...shared, limits: l, focus: focusRun.key,
+        stapleCondition: profile.skeleton.condition, roleBasis: profile.skeleton.roleBasis ?? "classifier",
+      });
+      if (!read.complete) poolComplete = false;
+      return read.cards;
+    }, { buyFallback: false })
+    : null;
+  const firstTier = focusPlan ? focusPlan.shortlist : ownedCandidates;
+  // The owned pool's second tier (prompt v12): owned cards off the commander's index, filling only the room the index
+  // cards and the focus candidates leave under `OWNED_SHORTLIST_MAX`, and never one of theirs again.
+  const offIndexRead = limits.ownedOnly
+    ? await readOwnedOffIndex({
+      ...shared, limits,
+      exclude: new Set((firstTier ?? []).map((c) => c.oracleId)),
+      max: ownedOffIndexRoom(firstTier?.length ?? 0),
+    })
+    : undefined;
+  // Spec §4: no owned-only fallback. The limits stay as the player set them, whatever fits, the focus candidates'
+  // owned and free-copy rule included (`buyFallback: false`).
+  const pack = buildEvidencePack({
+    profile, play: buildPlayGroup(games), intent, owned, overview: args.overview ?? context.overview, universal: context.universal, locked: new Set(locked), limits, zone,
+    ownedCandidates: firstTier,
+    ownedCandidatesComplete: poolComplete,
+    ownedOffIndex: offIndexRead?.cards,
+    ownedOffIndexComplete: offIndexRead?.complete ?? false,
+  });
+  if (focusRun && focusPlan) pack.focus = focusPack(focusRun, focusPlan.candidates);
+  // New cards for your decks (G1, G2): a request that asks about a set in its window carries that set's cards, which the
+  // model cannot know. Optional evidence: a failed read leaves the run as it would have been without it.
+  pack.newSet = await readNewSetPack({
+    commanderIds: profile.commanderOracleIds, inDeck: inDeckIds, request, today: new Date().toISOString().slice(0, 10),
+    ownedOnly: limits.ownedOnly ? { userId, owned: (ids) => readOwnedOracleIds(userId, ids) } : null,
+    sets: limits.sets,
+  }).catch((err: unknown) => {
+    captureServerError("tuning.v2.new-set", err);
+    return null;
+  });
+
+  // Which cards are Game Changers, and the deck's rules text (prompt v17). Optional evidence, as the new set's is.
+  const facts = await readCardFacts(pack, { request, aim: args.bracket, userId, deckId, store }).catch((err: unknown) => {
+    captureServerError("tuning.v2.card-facts", err);
+    return pack;
+  });
+  return { profile, inDeckIds, store, focusRun, pack: facts };
+}
+
 async function workV2(args: {
   run: RunHandle; inputs: Inputs; wire: V2Wire; request: string; startReport: ReturnType<typeof v2StartReport>;
   env: NodeJS.ProcessEnv; revalidate: () => void; zone?: string | null;
 }): Promise<void> {
   const { run, inputs, wire, request, env, zone } = args;
-  const { head, games, intent, declared, locked, limits, focus } = inputs;
+  const { head, declared, locked, limits } = inputs;
   const { deckId, userId } = head;
   // One entry per streamed call that billed, settled together under the one reservation, whatever ends the run.
   const billed: Billed[] = [];
   try {
-    // The reader's store (store preference): every price under the cap, the pool's and each streamed line's, is read there.
-    const storeRead = readerStoreForPage(userId);
-    const profile = await profileOfHead(head, env);
-    const inDeckIds = new Set(profile.cards.map((c) => c.oracleId));
-    const [owned, { overview, universal }] = await Promise.all([
-      readOwnedOracleIds(userId, [...profile.cards.map((c) => c.oracleId), ...profile.skeleton.staples.map((s) => s.oracleId)]),
-      readTuningContext(head),
-    ]);
-    const focusRun = focus ? await loadRunStrategy(head, focus) : null;
-    const store = await storeRead;
-    const shared = {
-      userId, deckId, commanderOracleIds: profile.commanderOracleIds, colorIdentity: [...profile.colours.identity], inDeck: inDeckIds, env, store,
-    };
-    const ownedRead = limits.ownedOnly ? await readOwnedCandidates({ ...shared, limits }) : undefined;
-    const ownedCandidates = ownedRead?.cards;
-    // Whether every tier of the pool holds every card that qualifies: the shortlist, and on a focus run the candidates
-    // joined to it. Only a complete pool can be called spent (`engine.ts` `poolExhausted`).
-    let poolComplete = ownedRead?.complete ?? false;
-    const focusPlan = focusRun
-      ? await planFocusCandidates(limits, ownedCandidates, async (l) => {
-        const read = await readFocusCandidates({
-          ...shared, limits: l, focus: focusRun.key,
-          stapleCondition: profile.skeleton.condition, roleBasis: profile.skeleton.roleBasis ?? "classifier",
-        });
-        if (!read.complete) poolComplete = false;
-        return read.cards;
-      }, { buyFallback: false })
-      : null;
-    const firstTier = focusPlan ? focusPlan.shortlist : ownedCandidates;
-    // The owned pool's second tier (prompt v12): owned cards off the commander's index, filling only the room the index
-    // cards and the focus candidates leave under `OWNED_SHORTLIST_MAX`, and never one of theirs again.
-    const offIndexRead = limits.ownedOnly
-      ? await readOwnedOffIndex({
-        ...shared, limits,
-        exclude: new Set((firstTier ?? []).map((c) => c.oracleId)),
-        max: ownedOffIndexRoom(firstTier?.length ?? 0),
-      })
-      : undefined;
-    // Spec §4: no owned-only fallback. The limits stay as the player set them, whatever fits, the focus candidates'
-    // owned and free-copy rule included (`buyFallback: false`).
-    const pack = buildEvidencePack({
-      profile, play: buildPlayGroup(games), intent, owned, overview, universal, locked: new Set(locked), limits, zone,
-      ownedCandidates: firstTier,
-      ownedCandidatesComplete: poolComplete,
-      ownedOffIndex: offIndexRead?.cards,
-      ownedOffIndexComplete: offIndexRead?.complete ?? false,
-    });
-    if (focusRun && focusPlan) pack.focus = focusPack(focusRun, focusPlan.candidates);
-    // New cards for your decks (G1, G2): a request that asks about a set in its window carries that set's cards, which the
-    // model cannot know. Optional evidence: a failed read leaves the run as it would have been without it.
-    pack.newSet = await readNewSetPack({
-      commanderIds: profile.commanderOracleIds, inDeck: inDeckIds, request, today: new Date().toISOString().slice(0, 10),
-      ownedOnly: limits.ownedOnly ? { userId, owned: (ids) => readOwnedOracleIds(userId, ids) } : null,
-      sets: limits.sets,
-    }).catch((err: unknown) => {
-      captureServerError("tuning.v2.new-set", err);
-      return null;
-    });
-
-    // Which cards are Game Changers, and the deck's rules text (prompt v17). Optional evidence, as the new set's is.
-    const facts = await readCardFacts(pack, { request, aim: wire.bracket, userId, deckId, store }).catch((err: unknown) => {
-      captureServerError("tuning.v2.card-facts", err);
-      return pack;
-    });
+    const { profile, inDeckIds, store, focusRun, pack } = await readV2Evidence({ inputs, bracket: wire.bracket, request, env, zone });
 
     // The validator's name lookup is synchronous, and a line's names are known only once it streams in: each line's
     // card is read (`readResolvedRows`, v10's own read) before its last delta reaches the engine. The READ is what is
@@ -315,7 +331,7 @@ async function workV2(args: {
     };
 
     const report = await runV2({
-      callModel, pack: facts, n: wire.requestedCount, request, aim: wire.bracket,
+      callModel, pack, n: wire.requestedCount, request, aim: wire.bracket,
       resolveName: (name) => resolve(name),
       // The bracket flag, per line, through the Analysis tab's own verdict on the changed list (`withBracketAfter`).
       // About 0.36s a line measured from a laptop against local-dev, and it overlaps the stream: the reply keeps

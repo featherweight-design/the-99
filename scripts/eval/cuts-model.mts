@@ -245,7 +245,7 @@ for (const p of prepared) {
     rows.push({ deck: p.deck, trial: p.trial, k: p.k, over: p.over, pool: p.pool, answered: false, asked: 0, kept: 0, hits: 0, swapHits: 0, netHits: 0, drops: [], usd, outTokens });
     continue;
   }
-  // Names resolve against the offered cards only (the app does the same in `cuts-actions.ts`), so a
+  // Names resolve against the offered cards only (the app does the same in `cuts-pack-read.ts`), so a
   // card outside the pack drops as `cardExists` here, never `notInDeck`.
   const byName = new Map(p.pack.cards.map((c) => [norm(c.name), c.oracleId]));
   const { kept, dropped } = validateCuts({
