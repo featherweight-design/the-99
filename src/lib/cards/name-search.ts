@@ -1,7 +1,7 @@
 import { isNotNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
 import { cards, printings } from "../../db/schema";
-import { foldName, straightQuotes } from "./fold-name";
+import { foldName } from "./fold-name";
 import { nameLike } from "./name-like";
 
 /**
@@ -27,12 +27,9 @@ export function nameSearch(query: string): {
    */
   rank: SQL<number>;
 } | null {
-  // As the catalog writes it: a phone types a curly apostrophe, and no catalog name has one.
-  const q = straightQuotes(query.trim());
+  // `nameLike` escapes %/_/\ so user-typed ones never act as LIKE wildcards; the query is always a parameter.
+  const q = query.trim();
   if (q.length < 2 || q.length > 100) return null;
-  // The query string is parameterized (no SQL injection risk); escaping stops
-  // user-typed %/_/\ from acting as LIKE wildcards and changing match behavior.
-  const escaped = q.replace(/[\\%_]/g, (m) => `\\${m}`);
   const flavorHits = flavorHitsFor(q);
   const folded = foldName(q);
   return {
@@ -44,9 +41,8 @@ export function nameSearch(query: string): {
     // whose name does not contain what the player typed, and nothing else.
     shownFlavor: (name, flavorName) => (foldName(name).includes(folded) ? null : flavorName),
     rank: sql<number>`case
-      when ${cards.name} ilike ${`${escaped}%`} then 0
-      when ${cards.name} ilike ${`% ${escaped}%`} or ${cards.name} ilike ${`%-${escaped}%`}
-        or ${cards.name} ilike ${`%/${escaped}%`} then 1
+      when ${nameLike(cards.name, q, "")} then 0
+      when ${nameLike(cards.name, q, "% ")} or ${nameLike(cards.name, q, "%-")} or ${nameLike(cards.name, q, "%/")} then 1
       else 2
     end`,
   };

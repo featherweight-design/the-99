@@ -4,7 +4,6 @@ import { sets, tokenPrintings, tokens } from "../../db/schema";
 import { isFinish, type Finish } from "../collection/key";
 import { heldOfEffective } from "./deck-printings";
 import { effectivePrintings, effectiveTotals, unnamedFoils } from "./hand";
-import { straightQuotes } from "../cards/fold-name";
 import { nameLike } from "../cards/name-like";
 
 /**
@@ -24,7 +23,6 @@ export type TokenSearchResult = {
 
 /** The search's read, apart so a test reads its emitted SQL. `q` is the trimmed query. */
 export function tokenSearchQuery(q: string) {
-  const escaped = straightQuotes(q).replace(/[\\%_]/g, (m) => `\\${m}`);
   return db
     .select({
       tokenOracleId: tokens.oracleId,
@@ -35,7 +33,7 @@ export function tokenSearchQuery(q: string) {
     })
     .from(tokens)
     .where(nameLike(tokens.name, q))
-    .orderBy(sql`(case when lower(${tokens.name}) like ${`${escaped.toLowerCase()}%`} then 0 else 1 end)`, asc(tokens.name), asc(tokens.oracleId))
+    .orderBy(sql`(case when ${nameLike(tokens.name, q, "")} then 0 else 1 end)`, asc(tokens.name), asc(tokens.oracleId))
     .limit(20);
 }
 

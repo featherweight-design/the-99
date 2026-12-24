@@ -12,7 +12,8 @@ describe("tokenSearchQuery", () => {
 
   it("names only the token layouts the index holds, by name, within the limit", () => {
     expect(q.sql).toMatch(/"tokens"\."layout" in \(\$1, \$2\)/);
-    expect(q.params).toEqual(["token", "double_faced_token", "%Treasure%", 8]);
+    expect(q.params.slice(0, 3)).toEqual(["token", "double_faced_token", "%Treasure%"]);
+    expect(q.params.at(-1)).toBe(8);
   });
 
   it("escapes LIKE wildcards in the query", () => {

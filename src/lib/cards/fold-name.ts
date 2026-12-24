@@ -7,10 +7,10 @@
  * the marks that make it a different syllable. No two catalog names fold to one form (checked on 36,057, 2026-12-24).
  */
 export function foldName(name: string): string {
-  const lower = name.toLowerCase();
+  const lower = straightQuotes(name.toLowerCase());
   // Nearly every name is plain ASCII, and the lists that call this per row hold thousands.
   if (/^[\x00-\x7f]*$/.test(lower)) return lower;
-  return straightQuotes(lower)
+  return lower
     .replace(/æ/g, "ae")
     .replace(/œ/g, "oe")
     .normalize("NFD")
@@ -26,4 +26,26 @@ export function straightQuotes(text: string): string {
 /** What a search box holds, ready to look for inside `foldName(name)`. */
 export function foldQuery(query: string): string {
   return foldName(query.trim());
+}
+
+/**
+ * Where `query` sits in `text` as drawn, every match in order: what a search row colors. Found in the folded text and
+ * mapped back letter by letter, because a fold can change the length ("Æther" is "aether").
+ */
+export function matchRanges(text: string, query: string): [number, number][] {
+  const q = foldQuery(query);
+  if (q === "") return [];
+  let folded = "";
+  // For each folded letter, the printed letter it came from.
+  const from: number[] = [];
+  for (let i = 0; i < text.length; i++) {
+    const f = foldName(text[i]);
+    folded += f;
+    for (let k = 0; k < f.length; k++) from.push(i);
+  }
+  const ranges: [number, number][] = [];
+  for (let at = folded.indexOf(q); at >= 0; at = folded.indexOf(q, at + q.length)) {
+    ranges.push([from[at], from[at + q.length - 1] + 1]);
+  }
+  return ranges;
 }

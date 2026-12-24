@@ -9,6 +9,7 @@
  */
 import { identityMatches, isColorless, readPips } from "../colour-pips";
 import { sharedCount, sharedWith } from "./shared";
+import { foldName } from "../cards/fold-name";
 
 export type PreconCardFact = {
   oracleId: string;
@@ -144,8 +145,8 @@ export type PreconOrder = "newest" | "owned";
 export const PRECON_ORDERS: readonly PreconOrder[] = ["newest", "owned"];
 export const isPreconOrder = (v: unknown): v is PreconOrder => v === "newest" || v === "owned";
 
-/** Case- and accent-blind, as every precon search reads. */
-export const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+/** Case-, accent- and apostrophe-blind, as every precon search reads. */
+export const fold = foldName;
 
 /**
  * Search reaches the name, the twin's name, every commander and the set code (design call 3).

@@ -3,7 +3,7 @@
 // this count are client components.
 
 import { looksLikeCsv, parseCollectionCsv } from "../manabox/parse";
-import { parsePasteList, taggedBoard, trailingTag } from "../manabox/paste";
+import { parsePasteList, stripTags } from "../manabox/paste";
 import { sectionHeaderOf, type SectionKind } from "../manabox/section-headers";
 
 /**
@@ -27,7 +27,7 @@ export function deckPasteCardCount(text: string): number {
       if (!header.keep) excluded = header.section;
       continue;
     }
-    const board = taggedBoard(trailingTag(line.trim())?.categories ?? "");
+    const { board } = stripTags(line.trim());
     if (!excluded && (board === null || board === "commander")) kept.push(line);
   }
   return parsePasteList(kept.join("\n")).rows.reduce((n, r) => n + r.quantity, 0);

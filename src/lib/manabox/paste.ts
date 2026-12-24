@@ -10,7 +10,7 @@ import { sectionHeaderOf } from "./section-headers";
  *   "1 Sol Ring (LTC) 284 *F*" → set LTC, collector number 284, foil
  * The trailing printing identity is the text export ManaBox and Moxfield write:
  * a set code in round brackets, an optional collector number, and optional
- * `*F*` / `*E*` (foil / etched) flags; Archidekt adds the card's categories (`trailingTag`). Without reading it, the whole tail stays
+ * `*F*` / `*E*` (foil / etched) flags; Archidekt adds the card's categories (`stripTags`). Without reading it, the whole tail stays
  * glued to the name and every such line comes back unmatched.
  * A leading integer <= 0, a quantity above MAX_QUANTITY, or an empty name
  * after quantity strip → ParseError. Row.line is the 1-based input line
@@ -32,22 +32,32 @@ const SET_CODE_RE = /\s+\(([A-Za-z0-9]{2,8})\)(?:\s+([^\s()]+))?$/;
 // its color label, `^Have,#37d67a^`. No card name holds a square bracket or a caret.
 const TAG_RE = /\s+(?:\[([^\]]*)\]|\^[^^]*\^)$/;
 
-/** The line without one trailing tag and the categories it named ("" for a color label), or null when it has none. */
-export function trailingTag(text: string): { rest: string; categories: string } | null {
-  const m = TAG_RE.exec(text);
-  return m && m.index > 0 ? { rest: text.slice(0, m.index), categories: m[1] ?? "" } : null;
+type TaggedBoard = "commander" | "sideboard" | "maybeboard";
+
+/**
+ * One category as a board: the whole word, `{top}`-style flags allowed, so a player's own `[Commander Protection]` is
+ * only a category. `{noDeck}` is Archidekt's word for a card outside the deck, whatever the category is called.
+ */
+function boardOf(category: string): TaggedBoard | null {
+  const name = category.replace(/\{[^}]*\}/g, "").trim();
+  if (/^side ?board$/i.test(name)) return "sideboard";
+  if (/^maybe ?board$/i.test(name) || /\{noDeck\}/i.test(category)) return "maybeboard";
+  return /^commander$/i.test(name) ? "commander" : null;
 }
 
-/** The board a line's trailing categories put it on; `{noDeck}` is Archidekt's own word for a card outside the deck. */
-export function taggedBoard(categories: string): "commander" | "sideboard" | "maybeboard" | null {
-  if (/^side ?board\b/i.test(categories)) return "sideboard";
-  if (/^maybe ?board\b|\{noDeck\}/i.test(categories)) return "maybeboard";
-  return /^commander\b/i.test(categories) ? "commander" : null;
+/** The line without its trailing tags, and the board they put it on (null when they name none). */
+export function stripTags(text: string): { rest: string; board: TaggedBoard | null } {
+  let rest = text;
+  let board: TaggedBoard | null = null;
+  for (let m = TAG_RE.exec(rest); m && m.index > 0; m = TAG_RE.exec(rest)) {
+    rest = rest.slice(0, m.index);
+    for (const category of (m[1] ?? "").split(",")) board ??= boardOf(category);
+  }
+  return { rest, board };
 }
 
 function splitPrinting(text: string): Pick<CollectionRow, "name" | "setCode" | "collectorNumber" | "finish"> {
-  let rest = text;
-  for (let t = trailingTag(rest); t; t = trailingTag(rest)) rest = t.rest;
+  let { rest } = stripTags(text);
   let finish: CollectionRow["finish"] = "nonfoil";
   for (let m = ANNOTATION_RE.exec(rest); m; m = ANNOTATION_RE.exec(rest)) {
     const flag = m[1].toUpperCase();

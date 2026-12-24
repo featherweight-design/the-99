@@ -22,10 +22,10 @@ import React, {
 import { VariableSizeList, type ListChildComponentProps } from "react-window";
 import { issueInspectorCopy } from "../../lib/copy/issue-inspector";
 import {
-  findMatchRanges,
   type ParseErrorRow,
   type UnmatchedRow,
 } from "../../lib/collection/issue-filter";
+import { matchRanges } from "../../lib/cards/fold-name";
 
 /** The plain list's flex gap, carried into each virtualised slot. */
 const ROW_GAP = 6;
@@ -263,7 +263,7 @@ export function ParseErrorRowView({ row, query }: { row: ParseErrorRow; query: s
 
 // Wraps every match run in <mark> (all runs, not just the first — Yellow #3).
 function HighlightedText({ text, query }: { text: string; query: string }) {
-  const ranges = findMatchRanges(text, query);
+  const ranges = matchRanges(text, query);
   if (ranges.length === 0) return <>{text}</>;
   const nodes: React.ReactNode[] = [];
   let cursor = 0;

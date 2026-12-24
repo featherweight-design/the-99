@@ -10,7 +10,7 @@ import { matchRows, type DetailedCatalogCard, type MatchIndexes } from "../colle
 import {
   looksLikeCsv, parseCollectionCsv, type CollectionRow, type ParseError,
 } from "../manabox/parse";
-import { parsePasteList, taggedBoard, trailingTag } from "../manabox/paste";
+import { parsePasteList, stripTags } from "../manabox/paste";
 import { normalizeHeader, sectionHeaderOf } from "../manabox/section-headers";
 import { isCommanderCandidate } from "../recs/score";
 import { isBackground } from "./partner";
@@ -261,14 +261,10 @@ function prepareLines(text: string): { lines: PreparedLine[]; notes: ImportNote[
     // One loop over both spellings: a line can carry an asterisk flag and a
     // bracketed tag, in either order, and stripping one can expose the other.
     for (;;) {
-      const archidekt = trailingTag(body);
-      if (archidekt) {
-        const board = taggedBoard(archidekt.categories);
-        if (board === "commander") isCommander = true;
-        else if (board) leftOut = board;
-        body = archidekt.rest;
-        continue;
-      }
+      const tagged = stripTags(body);
+      if (tagged.board === "commander") isCommander = true;
+      else if (tagged.board) leftOut = tagged.board;
+      body = tagged.rest;
       const annotation = ANNOTATION_RE.exec(body);
       if (annotation) {
         if (annotation[1].toUpperCase() === "CMDR") isCommander = true;
