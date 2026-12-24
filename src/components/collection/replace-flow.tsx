@@ -609,6 +609,7 @@ export function ReplaceFlow({
   function leaveRead(mode: "dropzone" | "paste" = "dropzone") {
     pickSeq.cancel();
     releaseSkew();
+    setChooseTick(0);
     setEntryMode(mode);
     setPicking(null);
   }
@@ -713,8 +714,9 @@ export function ReplaceFlow({
     );
   }
 
-  // No name matched: what is wrong and the two ways on, on a first upload in the review's place, otherwise in the choice's.
-  if (preview && noMatch && !confirming && (firstImport || (choosing && !reviewing))) {
+  // No name matched: what is wrong and the two ways on, in the choice's place, or in the review's
+  // where there is no choice (a first upload, or first run's card).
+  if (preview && noMatch && !confirming && (firstImport || !deckCheck || (choosing && !reviewing))) {
     const list = preview.filename === PASTED;
     const reading: ReadingState = {
       failure: { kind: "noMatch", rows: preview.unmatchedRows.length, list },
@@ -740,7 +742,7 @@ export function ReplaceFlow({
             onFile(file);
           }}
         />
-        {firstImport ? (
+        {firstImport || !deckCheck ? (
           <FirstReviewReading filename={preview.filename} state={reading} embedded={embedded} onCancel={leave} />
         ) : (
           <UploadChoice

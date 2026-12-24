@@ -371,7 +371,9 @@ describe("ReplaceFlow · Sync's other ways in", () => {
   it("a pasted list none of whose names matched is called a list and offers another one first", async () => {
     await reachWith({ ...preview, filename: "paste.txt", matchedCardCount: 0, unmatchedRows: [{ name: "Blitzschlag", setCode: "", line: 1, quantity: 1 }] }, { sync: true });
     expect(await screen.findByText(importReviewCopy.errors.noMatch.bodyList(1))).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: importReviewCopy.errors.noMatch.pasteAnother }));
+    const ways = within(document.querySelector('[data-read-failed="noMatch"]') as HTMLElement).getAllByRole("button");
+    expect(ways.map((b) => b.textContent)).toEqual([importReviewCopy.errors.noMatch.pasteAnother, refreshCopy.firstRun.uploadCsv]);
+    fireEvent.click(ways[0]);
     expect(screen.getByRole("textbox")).toBeTruthy();
   });
 
