@@ -6,11 +6,11 @@ export const SHOTS = {
     "tool-collection-sync": {
       "width": 780,
       "height": 520,
-      "bytes": 10248,
+      "bytes": 13602,
       "quality": 75,
       "halo": [
         0.041,
-        0.2099,
+        0.2087,
         0.9179,
         0.5799
       ]
@@ -218,11 +218,11 @@ export const SHOTS = {
     "tool-collection-sync": {
       "width": 780,
       "height": 520,
-      "bytes": 10454,
+      "bytes": 13592,
       "quality": 75,
       "halo": [
         0.041,
-        0.2099,
+        0.2087,
         0.9179,
         0.5799
       ]
@@ -430,11 +430,11 @@ export const SHOTS = {
     "tool-collection-sync": {
       "width": 780,
       "height": 520,
-      "bytes": 10318,
+      "bytes": 13638,
       "quality": 75,
       "halo": [
         0.041,
-        0.2099,
+        0.2087,
         0.9179,
         0.5799
       ]
@@ -642,11 +642,11 @@ export const SHOTS = {
     "tool-collection-sync": {
       "width": 780,
       "height": 520,
-      "bytes": 10066,
+      "bytes": 13294,
       "quality": 75,
       "halo": [
         0.041,
-        0.2099,
+        0.2087,
         0.9179,
         0.5799
       ]
@@ -854,11 +854,11 @@ export const SHOTS = {
     "tool-collection-sync": {
       "width": 780,
       "height": 520,
-      "bytes": 10262,
+      "bytes": 13424,
       "quality": 75,
       "halo": [
         0.041,
-        0.2099,
+        0.2087,
         0.9179,
         0.5799
       ]
@@ -1066,11 +1066,11 @@ export const SHOTS = {
     "tool-collection-sync": {
       "width": 780,
       "height": 520,
-      "bytes": 10088,
+      "bytes": 13504,
       "quality": 75,
       "halo": [
         0.041,
-        0.2099,
+        0.2087,
         0.9179,
         0.5799
       ]
@@ -1271,6 +1271,1066 @@ export const SHOTS = {
       "width": 780,
       "height": 520,
       "bytes": 9434,
+      "quality": 75
+    }
+  },
+  "edge": {
+    "tool-collection-sync": {
+      "width": 780,
+      "height": 520,
+      "bytes": 13922,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2087,
+        0.9179,
+        0.5799
+      ]
+    },
+    "tool-find-a-deck": {
+      "width": 780,
+      "height": 520,
+      "bytes": 6478,
+      "quality": 75,
+      "halo": [
+        0.0513,
+        0.4148,
+        0.3862,
+        0.1692
+      ]
+    },
+    "tool-friend-spares": {
+      "width": 780,
+      "height": 520,
+      "bytes": 12028,
+      "quality": 75,
+      "halo": [
+        0.5256,
+        0.4498,
+        0.0821,
+        0.1
+      ]
+    },
+    "tool-friends": {
+      "width": 780,
+      "height": 520,
+      "bytes": 16200,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.4069,
+        0.9179,
+        0.1846
+      ]
+    },
+    "tool-help-me-choose": {
+      "width": 780,
+      "height": 520,
+      "bytes": 14452,
+      "quality": 75,
+      "halo": [
+        0.0846,
+        0.4135,
+        0.8308,
+        0.1692
+      ]
+    },
+    "tool-lineup": {
+      "width": 780,
+      "height": 520,
+      "bytes": 13316,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.4115,
+        0.5008,
+        0.1769
+      ]
+    },
+    "tool-mana-balance": {
+      "width": 780,
+      "height": 520,
+      "bytes": 13558,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2649,
+        0.9179,
+        0.4702
+      ]
+    },
+    "tool-matchups": {
+      "width": 780,
+      "height": 520,
+      "bytes": 12804,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.4112,
+        0.9179,
+        0.1769
+      ]
+    },
+    "tool-precons": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10076,
+      "quality": 75,
+      "halo": [
+        0.0846,
+        0.4154,
+        0.8308,
+        0.1692
+      ]
+    },
+    "tool-proposed-cuts": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10746,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2203,
+        0.9179,
+        0.5615
+      ]
+    },
+    "tool-stand-ins": {
+      "width": 780,
+      "height": 520,
+      "bytes": 15406,
+      "quality": 75,
+      "halo": [
+        0.541,
+        0.4508,
+        0.0667,
+        0.1
+      ]
+    },
+    "tool-suggested-changes": {
+      "width": 780,
+      "height": 520,
+      "bytes": 15990,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2639,
+        0.9179,
+        0.4702
+      ]
+    },
+    "tool-top-off": {
+      "width": 780,
+      "height": 520,
+      "bytes": 11844,
+      "quality": 75,
+      "halo": [
+        0.6795,
+        0.4296,
+        0.2462,
+        0.1385
+      ]
+    },
+    "tool-wishlist": {
+      "width": 780,
+      "height": 520,
+      "bytes": 6284,
+      "quality": 75,
+      "halo": [
+        0.0949,
+        0.4148,
+        0.8103,
+        0.1692
+      ]
+    },
+    "tour-commanders": {
+      "width": 780,
+      "height": 520,
+      "bytes": 11954,
+      "quality": 75
+    },
+    "tour-decks": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10374,
+      "quality": 75
+    },
+    "tour-friends": {
+      "width": 780,
+      "height": 520,
+      "bytes": 7642,
+      "quality": 75
+    },
+    "tour-pods": {
+      "width": 780,
+      "height": 520,
+      "bytes": 18154,
+      "quality": 75
+    },
+    "tour-requests": {
+      "width": 780,
+      "height": 520,
+      "bytes": 15506,
+      "quality": 75
+    },
+    "tour-shopping": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10620,
+      "quality": 75
+    },
+    "tour-wishlist": {
+      "width": 780,
+      "height": 520,
+      "bytes": 9716,
+      "quality": 75
+    }
+  },
+  "theros": {
+    "tool-collection-sync": {
+      "width": 780,
+      "height": 520,
+      "bytes": 13508,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2087,
+        0.9179,
+        0.5799
+      ]
+    },
+    "tool-find-a-deck": {
+      "width": 780,
+      "height": 520,
+      "bytes": 8054,
+      "quality": 75,
+      "halo": [
+        0.0513,
+        0.4148,
+        0.3862,
+        0.1692
+      ]
+    },
+    "tool-friend-spares": {
+      "width": 780,
+      "height": 520,
+      "bytes": 11718,
+      "quality": 75,
+      "halo": [
+        0.5256,
+        0.4498,
+        0.0821,
+        0.1
+      ]
+    },
+    "tool-friends": {
+      "width": 780,
+      "height": 520,
+      "bytes": 17118,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.4069,
+        0.9179,
+        0.1846
+      ]
+    },
+    "tool-help-me-choose": {
+      "width": 780,
+      "height": 520,
+      "bytes": 15154,
+      "quality": 75,
+      "halo": [
+        0.0846,
+        0.4135,
+        0.8308,
+        0.1692
+      ]
+    },
+    "tool-lineup": {
+      "width": 780,
+      "height": 520,
+      "bytes": 13070,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.4115,
+        0.5008,
+        0.1769
+      ]
+    },
+    "tool-mana-balance": {
+      "width": 780,
+      "height": 520,
+      "bytes": 13232,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2649,
+        0.9179,
+        0.4702
+      ]
+    },
+    "tool-matchups": {
+      "width": 780,
+      "height": 520,
+      "bytes": 12924,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.4112,
+        0.9179,
+        0.1769
+      ]
+    },
+    "tool-precons": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10666,
+      "quality": 75,
+      "halo": [
+        0.0846,
+        0.4154,
+        0.8308,
+        0.1692
+      ]
+    },
+    "tool-proposed-cuts": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10380,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2203,
+        0.9179,
+        0.5615
+      ]
+    },
+    "tool-stand-ins": {
+      "width": 780,
+      "height": 520,
+      "bytes": 14890,
+      "quality": 75,
+      "halo": [
+        0.541,
+        0.4508,
+        0.0667,
+        0.1
+      ]
+    },
+    "tool-suggested-changes": {
+      "width": 780,
+      "height": 520,
+      "bytes": 15588,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2639,
+        0.9179,
+        0.4702
+      ]
+    },
+    "tool-top-off": {
+      "width": 780,
+      "height": 520,
+      "bytes": 12120,
+      "quality": 75,
+      "halo": [
+        0.6795,
+        0.4296,
+        0.2462,
+        0.1385
+      ]
+    },
+    "tool-wishlist": {
+      "width": 780,
+      "height": 520,
+      "bytes": 6796,
+      "quality": 75,
+      "halo": [
+        0.0949,
+        0.4148,
+        0.8103,
+        0.1692
+      ]
+    },
+    "tour-commanders": {
+      "width": 780,
+      "height": 520,
+      "bytes": 11764,
+      "quality": 75
+    },
+    "tour-decks": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10188,
+      "quality": 75
+    },
+    "tour-friends": {
+      "width": 780,
+      "height": 520,
+      "bytes": 8108,
+      "quality": 75
+    },
+    "tour-pods": {
+      "width": 780,
+      "height": 520,
+      "bytes": 18896,
+      "quality": 75
+    },
+    "tour-requests": {
+      "width": 780,
+      "height": 520,
+      "bytes": 16088,
+      "quality": 75
+    },
+    "tour-shopping": {
+      "width": 780,
+      "height": 520,
+      "bytes": 11018,
+      "quality": 75
+    },
+    "tour-wishlist": {
+      "width": 780,
+      "height": 520,
+      "bytes": 9674,
+      "quality": 75
+    }
+  },
+  "avishkar": {
+    "tool-collection-sync": {
+      "width": 780,
+      "height": 520,
+      "bytes": 13466,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2087,
+        0.9179,
+        0.5799
+      ]
+    },
+    "tool-find-a-deck": {
+      "width": 780,
+      "height": 520,
+      "bytes": 7678,
+      "quality": 75,
+      "halo": [
+        0.0513,
+        0.4148,
+        0.3862,
+        0.1692
+      ]
+    },
+    "tool-friend-spares": {
+      "width": 780,
+      "height": 520,
+      "bytes": 11666,
+      "quality": 75,
+      "halo": [
+        0.5256,
+        0.4498,
+        0.0821,
+        0.1
+      ]
+    },
+    "tool-friends": {
+      "width": 780,
+      "height": 520,
+      "bytes": 16666,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.4069,
+        0.9179,
+        0.1846
+      ]
+    },
+    "tool-help-me-choose": {
+      "width": 780,
+      "height": 520,
+      "bytes": 15018,
+      "quality": 75,
+      "halo": [
+        0.0846,
+        0.4135,
+        0.8308,
+        0.1692
+      ]
+    },
+    "tool-lineup": {
+      "width": 780,
+      "height": 520,
+      "bytes": 12924,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.4115,
+        0.5008,
+        0.1769
+      ]
+    },
+    "tool-mana-balance": {
+      "width": 780,
+      "height": 520,
+      "bytes": 13032,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2649,
+        0.9179,
+        0.4702
+      ]
+    },
+    "tool-matchups": {
+      "width": 780,
+      "height": 520,
+      "bytes": 12728,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.4112,
+        0.9179,
+        0.1769
+      ]
+    },
+    "tool-precons": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10446,
+      "quality": 75,
+      "halo": [
+        0.0846,
+        0.4154,
+        0.8308,
+        0.1692
+      ]
+    },
+    "tool-proposed-cuts": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10216,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2203,
+        0.9179,
+        0.5615
+      ]
+    },
+    "tool-stand-ins": {
+      "width": 780,
+      "height": 520,
+      "bytes": 14844,
+      "quality": 75,
+      "halo": [
+        0.541,
+        0.4508,
+        0.0667,
+        0.1
+      ]
+    },
+    "tool-suggested-changes": {
+      "width": 780,
+      "height": 520,
+      "bytes": 15324,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2639,
+        0.9179,
+        0.4702
+      ]
+    },
+    "tool-top-off": {
+      "width": 780,
+      "height": 520,
+      "bytes": 12022,
+      "quality": 75,
+      "halo": [
+        0.6795,
+        0.4296,
+        0.2462,
+        0.1385
+      ]
+    },
+    "tool-wishlist": {
+      "width": 780,
+      "height": 520,
+      "bytes": 6706,
+      "quality": 75,
+      "halo": [
+        0.0949,
+        0.4148,
+        0.8103,
+        0.1692
+      ]
+    },
+    "tour-commanders": {
+      "width": 780,
+      "height": 520,
+      "bytes": 11754,
+      "quality": 75
+    },
+    "tour-decks": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10046,
+      "quality": 75
+    },
+    "tour-friends": {
+      "width": 780,
+      "height": 520,
+      "bytes": 7990,
+      "quality": 75
+    },
+    "tour-pods": {
+      "width": 780,
+      "height": 520,
+      "bytes": 18630,
+      "quality": 75
+    },
+    "tour-requests": {
+      "width": 780,
+      "height": 520,
+      "bytes": 15602,
+      "quality": 75
+    },
+    "tour-shopping": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10900,
+      "quality": 75
+    },
+    "tour-wishlist": {
+      "width": 780,
+      "height": 520,
+      "bytes": 9590,
+      "quality": 75
+    }
+  },
+  "bloomburrow": {
+    "tool-collection-sync": {
+      "width": 780,
+      "height": 520,
+      "bytes": 13450,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2087,
+        0.9179,
+        0.5799
+      ]
+    },
+    "tool-find-a-deck": {
+      "width": 780,
+      "height": 520,
+      "bytes": 7026,
+      "quality": 75,
+      "halo": [
+        0.0513,
+        0.4148,
+        0.3862,
+        0.1692
+      ]
+    },
+    "tool-friend-spares": {
+      "width": 780,
+      "height": 520,
+      "bytes": 11770,
+      "quality": 75,
+      "halo": [
+        0.5256,
+        0.4498,
+        0.0821,
+        0.1
+      ]
+    },
+    "tool-friends": {
+      "width": 780,
+      "height": 520,
+      "bytes": 16606,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.4069,
+        0.9179,
+        0.1846
+      ]
+    },
+    "tool-help-me-choose": {
+      "width": 780,
+      "height": 520,
+      "bytes": 14966,
+      "quality": 75,
+      "halo": [
+        0.0846,
+        0.4135,
+        0.8308,
+        0.1692
+      ]
+    },
+    "tool-lineup": {
+      "width": 780,
+      "height": 520,
+      "bytes": 12878,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.4115,
+        0.5008,
+        0.1769
+      ]
+    },
+    "tool-mana-balance": {
+      "width": 780,
+      "height": 520,
+      "bytes": 13126,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2649,
+        0.9179,
+        0.4702
+      ]
+    },
+    "tool-matchups": {
+      "width": 780,
+      "height": 520,
+      "bytes": 12404,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.4112,
+        0.9179,
+        0.1769
+      ]
+    },
+    "tool-precons": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10462,
+      "quality": 75,
+      "halo": [
+        0.0846,
+        0.4154,
+        0.8308,
+        0.1692
+      ]
+    },
+    "tool-proposed-cuts": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10234,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2203,
+        0.9179,
+        0.5615
+      ]
+    },
+    "tool-stand-ins": {
+      "width": 780,
+      "height": 520,
+      "bytes": 15202,
+      "quality": 75,
+      "halo": [
+        0.541,
+        0.4508,
+        0.0667,
+        0.1
+      ]
+    },
+    "tool-suggested-changes": {
+      "width": 780,
+      "height": 520,
+      "bytes": 15274,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2639,
+        0.9179,
+        0.4702
+      ]
+    },
+    "tool-top-off": {
+      "width": 780,
+      "height": 520,
+      "bytes": 11664,
+      "quality": 75,
+      "halo": [
+        0.6795,
+        0.4296,
+        0.2462,
+        0.1385
+      ]
+    },
+    "tool-wishlist": {
+      "width": 780,
+      "height": 520,
+      "bytes": 6402,
+      "quality": 75,
+      "halo": [
+        0.0949,
+        0.4148,
+        0.8103,
+        0.1692
+      ]
+    },
+    "tour-commanders": {
+      "width": 780,
+      "height": 520,
+      "bytes": 11700,
+      "quality": 75
+    },
+    "tour-decks": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10032,
+      "quality": 75
+    },
+    "tour-friends": {
+      "width": 780,
+      "height": 520,
+      "bytes": 7762,
+      "quality": 75
+    },
+    "tour-pods": {
+      "width": 780,
+      "height": 520,
+      "bytes": 18310,
+      "quality": 75
+    },
+    "tour-requests": {
+      "width": 780,
+      "height": 520,
+      "bytes": 15482,
+      "quality": 75
+    },
+    "tour-shopping": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10524,
+      "quality": 75
+    },
+    "tour-wishlist": {
+      "width": 780,
+      "height": 520,
+      "bytes": 9644,
+      "quality": 75
+    }
+  },
+  "nauctis": {
+    "tool-collection-sync": {
+      "width": 780,
+      "height": 520,
+      "bytes": 13668,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2087,
+        0.9179,
+        0.5799
+      ]
+    },
+    "tool-find-a-deck": {
+      "width": 780,
+      "height": 520,
+      "bytes": 7524,
+      "quality": 75,
+      "halo": [
+        0.0513,
+        0.4148,
+        0.3862,
+        0.1692
+      ]
+    },
+    "tool-friend-spares": {
+      "width": 780,
+      "height": 520,
+      "bytes": 11338,
+      "quality": 75,
+      "halo": [
+        0.5256,
+        0.4498,
+        0.0821,
+        0.1
+      ]
+    },
+    "tool-friends": {
+      "width": 780,
+      "height": 520,
+      "bytes": 16654,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.4069,
+        0.9179,
+        0.1846
+      ]
+    },
+    "tool-help-me-choose": {
+      "width": 780,
+      "height": 520,
+      "bytes": 14522,
+      "quality": 75,
+      "halo": [
+        0.0846,
+        0.4135,
+        0.8308,
+        0.1692
+      ]
+    },
+    "tool-lineup": {
+      "width": 780,
+      "height": 520,
+      "bytes": 13084,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.4115,
+        0.5008,
+        0.1769
+      ]
+    },
+    "tool-mana-balance": {
+      "width": 780,
+      "height": 520,
+      "bytes": 13294,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2649,
+        0.9179,
+        0.4702
+      ]
+    },
+    "tool-matchups": {
+      "width": 780,
+      "height": 520,
+      "bytes": 12722,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.4112,
+        0.9179,
+        0.1769
+      ]
+    },
+    "tool-precons": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10436,
+      "quality": 75,
+      "halo": [
+        0.0846,
+        0.4154,
+        0.8308,
+        0.1692
+      ]
+    },
+    "tool-proposed-cuts": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10388,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2203,
+        0.9179,
+        0.5615
+      ]
+    },
+    "tool-stand-ins": {
+      "width": 780,
+      "height": 520,
+      "bytes": 14506,
+      "quality": 75,
+      "halo": [
+        0.541,
+        0.4508,
+        0.0667,
+        0.1
+      ]
+    },
+    "tool-suggested-changes": {
+      "width": 780,
+      "height": 520,
+      "bytes": 15560,
+      "quality": 75,
+      "halo": [
+        0.041,
+        0.2639,
+        0.9179,
+        0.4702
+      ]
+    },
+    "tool-top-off": {
+      "width": 780,
+      "height": 520,
+      "bytes": 11824,
+      "quality": 75,
+      "halo": [
+        0.6795,
+        0.4296,
+        0.2462,
+        0.1385
+      ]
+    },
+    "tool-wishlist": {
+      "width": 780,
+      "height": 520,
+      "bytes": 6716,
+      "quality": 75,
+      "halo": [
+        0.0949,
+        0.4148,
+        0.8103,
+        0.1692
+      ]
+    },
+    "tour-commanders": {
+      "width": 780,
+      "height": 520,
+      "bytes": 11448,
+      "quality": 75
+    },
+    "tour-decks": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10092,
+      "quality": 75
+    },
+    "tour-friends": {
+      "width": 780,
+      "height": 520,
+      "bytes": 7634,
+      "quality": 75
+    },
+    "tour-pods": {
+      "width": 780,
+      "height": 520,
+      "bytes": 18602,
+      "quality": 75
+    },
+    "tour-requests": {
+      "width": 780,
+      "height": 520,
+      "bytes": 15658,
+      "quality": 75
+    },
+    "tour-shopping": {
+      "width": 780,
+      "height": 520,
+      "bytes": 10808,
+      "quality": 75
+    },
+    "tour-wishlist": {
+      "width": 780,
+      "height": 520,
+      "bytes": 9704,
       "quality": 75
     }
   }
