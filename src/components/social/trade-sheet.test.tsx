@@ -16,7 +16,7 @@ import { TradeSheet, type TradeOpen } from "./trade-sheet";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("../shell/pending-reporter", () => ({ PendingReporter: () => null }));
-vi.mock("./spare-answer", () => ({ useSpareToast: () => ({ fail: vi.fn(), show: vi.fn() }) }));
+vi.mock("./spare-answer", () => ({ useSpareToast: () => ({ fail: vi.fn(), show: vi.fn() }), AnswerPresses: ({ extra }: { extra?: React.ReactNode }) => <>{extra}</> }));
 vi.mock("../../app/friends/trade-actions", () => ({
   answerTradeAction: vi.fn(), counterTradeAction: vi.fn(), markTradedAction: vi.fn(), openTradeAction: vi.fn(),
   proposeTradeAction: vi.fn(), rescindTradeAction: vi.fn(), reviseTradeAction: vi.fn(), withdrawTradeAction: vi.fn(),

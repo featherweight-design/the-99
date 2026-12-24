@@ -190,31 +190,31 @@ describe("the answer sheet's edges", () => {
     expect(m.open).toHaveBeenCalledTimes(2);
   });
 
-  /** Opens A and closes it, so its answer is kept, then presses it again with `next` as the re-read. */
-  const reopen = async (next: Promise<unknown>) => {
+  /** Opens A and closes it, so its answer is kept, then presses it again re-read by `next`. */
+  const reopen = async (next: () => Promise<unknown>) => {
     noteReader("me");
     const view = render(<WhatsNew feed={feed([answer(A), answer(B)])} now={NOW} />);
     await act(async () => { fireEvent.click(press()); });
     await act(async () => { fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: s.sheet.close })); });
-    m.open.mockReturnValue(next);
+    m.open.mockImplementation(next);
     await act(async () => { fireEvent.click(press()); });
     return view;
   };
 
   it("a re-read that fails keeps the answer already drawn; one that is refused goes to /friends", async () => {
-    await reopen(Promise.reject(new Error("offline")));
+    await reopen(() => Promise.reject(new Error("offline")));
     expect(screen.getByTestId("answer-sheet-row")).toBeInTheDocument();
     expect(m.push).not.toHaveBeenCalled();
     cleanup();
     m.open.mockResolvedValue({ ok: true, request: request(), counted: true });
-    await reopen(Promise.resolve({ ok: false }));
+    await reopen(() => Promise.resolve({ ok: false }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(m.push).toHaveBeenCalledWith("/friends");
   });
 
   it("a Clear pressed before the re-read lands still closes the sheet", async () => {
     let reply!: (v: unknown) => void;
-    await reopen(new Promise((r) => { reply = r; }));
+    await reopen(() => new Promise((r) => { reply = r; }));
     let cleared!: (v: unknown) => void;
     m.close.mockReturnValue(new Promise((r) => { cleared = r; }));
     fireEvent.click(within(screen.getByRole("dialog")).getByText(s.sheet.clear));

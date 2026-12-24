@@ -321,7 +321,7 @@ function Rows({ wide, items, upcoming, now, faces, zone, onShowAll, onDismiss, a
       {today.length > 0 && <ul className={ROWS}>{today.map(row)}</ul>}
       {labelled && earlier.length > 0 && <p className={`${DAY} ${today.length > 0 || grouped ? "[border-top:1px_solid_var(--border)]" : ""}`}>{c.earlier}</p>}
       {earlier.length > 0 && <ul className={`${ROWS} ${!labelled && today.length > 0 ? "[border-top:1px_solid_var(--border)]" : ""}`}>{earlier.map(row)}</ul>}
-      <ShowAllFooter hidden={hidden} total={items.length} onExpand={onShowAll} aside={archive ? <ArchiveEntry /> : undefined} clear={clearCount >= 2 ? <ClearAllPress onPress={onClear} /> : undefined} />
+      <ShowAllFooter hidden={hidden} total={items.length} onExpand={onShowAll} aside={archive ? <ArchiveEntry /> : undefined} clear={clearCount >= 2 ? <ClearAllPress onPress={() => onClear()} /> : undefined} />
     </>
   );
 }
