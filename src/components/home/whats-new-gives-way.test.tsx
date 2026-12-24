@@ -107,15 +107,21 @@ describe("Show all gives way to an ask", () => {
     await waitFor(() => expect(showAll()).not.toBeNull());
   });
 
-  it("brings back a spares ask shared before it as its receipt", async () => {
-    m.share.mockResolvedValue({ ok: true });
+  it("brings back a spares ask shared before it still waiting, then as its receipt", async () => {
+    let land: (v: unknown) => void = () => {};
+    m.share.mockReset().mockReturnValue(new Promise((r) => { land = r; }));
     openShowAll();
     fireEvent.click(within(row(SHARE)).getByText(friendShareCopy.feed.press));
-    await waitFor(() => expect(row(SHARE).querySelector("[data-feed-receipt-link]")).not.toBeNull());
     fireEvent.click(row(MATCH).querySelector<HTMLElement>("[data-trade-ask-press]")!);
     await waitFor(() => expect(m.ask).toHaveBeenCalledTimes(1));
     m.ask.mock.calls[0][3]();
     await waitFor(() => expect(showAll()).not.toBeNull());
+    // Still on its way: the press waits as it did, and a second one sends nothing.
+    const press = row(SHARE).querySelector<HTMLElement>("[data-feed-share]")!;
+    expect(press).toHaveAttribute("aria-busy", "true");
+    fireEvent.click(press);
+    expect(m.share).toHaveBeenCalledTimes(1);
+    await act(async () => { land({ ok: true }); });
     expect(row(SHARE).querySelector("[data-feed-receipt-link]")).not.toBeNull();
     expect(row(SHARE).querySelector("[data-feed-share]")).toBeNull();
   });
