@@ -6,6 +6,7 @@ describe("asksFewerCombos", () => {
     "Cut the infinite combos", "no infinite combos please", "I don\u2019t like combos", "Fewer combos, more combat",
     "a casual deck without infinite combos", "get rid of the loop", "take out the combo",
     "I don't want to win with infinite combos", "No more combos",
+    "Take the combo out", "Cut down on combos", "Cut both combos", "No 2-card combos", "Make it combo-free",
   ])("reads a request for fewer: %s", (text) => expect(asksFewerCombos(text)).toBe(true));
 
   it.each([
@@ -14,6 +15,9 @@ describe("asksFewerCombos", () => {
     "I don't want to lose my combo", "No changes to my combo", "Avoid breaking the combo", "Cut lands to speed up the combo",
     "Replace weak cards with combo pieces", "Less ramp and more combo pieces", "No combo pieces should be cut",
     "No infinite combo pieces cut please", "Avoid cutting the combo",
+    "Cut cards that do nothing without the combo", "The deck can't win without the combo", "Cut cards that don't need the combo",
+    "You can't cut the combo", "I cannot cut my combos", "please don't, whatever you do, cut the combo", "I don't want fewer combos",
+    "There is no combo in this deck, please add one", "Don't take the combo out",
   ])("never reads one that keeps them: %s", (text) => expect(asksFewerCombos(text)).toBe(false));
 
   it("is false with no words", () => expect(asksFewerCombos(null)).toBe(false));

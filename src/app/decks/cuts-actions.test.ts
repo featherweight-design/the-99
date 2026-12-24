@@ -249,9 +249,9 @@ describe("runProposedCuts, a run that answers", () => {
     const req = calls.modelCalls[0];
     // Proposed cuts' own ceiling and deadline (small items G2): 10,500 tokens inside 170s.
     expect(req).toMatchObject({ effort: "medium", deadlineMs: 170_000, retryFloorMs: 70_000, maxTokens: 10_500 });
-    // The front face only, as the eval's chosen configuration builds it.
+    // Both faces, as Suggested changes lists them.
     expect(req.user).toContain("text: Draw two cards.");
-    expect(req.user).not.toContain("Back face.");
+    expect(req.user).toContain("Back face.");
     expect(req.user).toContain("Key cards, never to be cut: ramp1.");
     expect(req.user).toContain("Cards over 100: 2");
   });

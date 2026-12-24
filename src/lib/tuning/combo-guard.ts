@@ -8,11 +8,16 @@ import type { ComboPieceState } from "../synopsis/facts-extra";
 
 const COMBO = /\b(?:combos?|infinites?|(?:infinite )?loops?)\b/gi;
 /** The only words allowed between a trigger and "combo". Anything else is its object: "cut lands to speed up the combo". */
-const BETWEEN = "(?:(?:any|all|the|my|its|this|that|these|those|of|a|an|more|many|so|such|too|to|have|see|run|play|win|with|infinite|two-card|game-ending)\\s+)*$";
-/** "no infinite combos", "fewer loops", "I don't like combos". Never "without breaking my combos", which asks for them to stay. */
-const FEWER = new RegExp(`\\b(?:no|fewer|less|without|avoid(?:ing)?|hates?|dislikes?|tired of|(?:don't|do not|doesn't|does not) (?:want|like|need|play|run))\\s+${BETWEEN}`, "i");
+const BETWEEN = "(?:(?:any|all|the|my|its|this|that|these|those|of|a|an|both|more|many|so|such|too|to|down|on|have|see|run|play|win|with|infinite|(?:two|three|2|3)-card|game-ending)\\s+)*$";
+/** "no infinite combos", "fewer loops", "I don't like combos". Never "without breaking my combos", which asks for them to stay, nor
+ *  "does nothing without the combo", which speaks of the deck's own. */
+const FEWER = new RegExp(`\\b(?:no|fewer|less|without(?!\\s+(?:the|my|its|this|that|these|those)\\b)|avoid(?:ing)?|hates?|dislikes?|tired of|(?:don't|do not|doesn't|does not) (?:want|like|need|play|run))\\s+${BETWEEN}`, "i");
 const TAKE_OUT = new RegExp(`\\b(?:cut(?:s|ting)?|remov(?:e|es|ing)|drop(?:s|ping)?|tak(?:e|ing) out|get(?:ting)? rid of|swap(?:s|ping)?(?: out)?|replac(?:e|es|ing))\\s+${BETWEEN}`, "i");
-const STAYS = /\b(?:not|never|no|don't|doesn't|avoid|without|keep|keeping)\b[^,]{0,30}$/i;
+const STAYS = /\b(?:not|never|no|don't|doesn't|can't|cannot|shouldn't|won't|wouldn't|avoid|without|keep|keeping)\b.{0,40}$/i;
+/** Words before a FEWER phrase that turn it round or make it a remark: "I don't want fewer", "cards that don't need the", "there is no". */
+const NOT_ASKED = /(?:\b(?:don't|do not|not|never) (?:want|need|like)|\b(?:that|which|who)|\bthere(?:'s| is| are)|\b(?:deck|list|it) has)\s*$/i;
+/** "take the combo out", "combo-free". */
+const AFTER_OUT = /^\s*(?:pieces?\s+)?out\b/i;
 
 /**
  * Whether the player's own words ask for fewer combos, or for one to go. Read narrowly: a miss keeps a combo the player
@@ -24,7 +29,10 @@ export function asksFewerCombos(words: string | null): boolean {
   return [...text.matchAll(COMBO)].some((m) => {
     const before = text.slice(0, m.index).split(/[.!?;\n]/).at(-1)!;
     // "No combo pieces cut": the pieces are what is spoken of, not the combos.
-    if (FEWER.test(before)) return !/^\s*(?:combos?\s+)?(?:pieces?|cards?)\b/i.test(text.slice(m.index + m[0].length));
+    const after = text.slice(m.index + m[0].length);
+    if (/^-free\b/i.test(after)) return true;
+    if (/\btak(?:e|ing)\s+(?:\w+\s+){0,2}$/i.test(before) && AFTER_OUT.test(after)) return !STAYS.test(before);
+    if (FEWER.test(before)) return !NOT_ASKED.test(before.replace(FEWER, "")) && !/^\s*(?:combos?\s+)?(?:pieces?|cards?)\b/i.test(after);
     return TAKE_OUT.test(before) && !STAYS.test(before.replace(TAKE_OUT, ""));
   });
 }

@@ -451,6 +451,7 @@ describe("runV2", () => {
       cards: [of("Opt"), of("Gamble"), of("Fire // Ice"), of("Jeska's Will"), of("Held", { locked: true }), of("Boss", { commander: true }), of("Key")],
       strategy: { steps: [], keyCards: [{ oracleId: "Key", name: "Key" }] },
     } as unknown as EvidencePack;
+    expect(swappedOutByRequest({ ...p, cards: [{ ...p.cards[0], commander: false, locked: false, oracleId: "Kiki", name: "Kiki-Jiki, Mirror Breaker" }] }, "Cut Kiki-Jiki for something cheaper")).toEqual(["Kiki"]);
     expect(swappedOutByRequest(p, "optimize it: swap gamble and Fire, and Held, Boss and Key")).toEqual(["Gamble", "Fire // Ice"]);
     expect(swappedOutByRequest(p, "Replace Jeska\u2019s Will with another Game Changer")).toEqual(["Jeska's Will"]);
     expect(swappedOutByRequest(p, "Keep Gamble, but add more card draw")).toEqual([]);
