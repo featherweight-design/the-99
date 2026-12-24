@@ -66,9 +66,9 @@ export function FeedSheet({ items, now, zone, faces, unseen, aside, place, onDis
   onClose: () => void;
   /** Where the sheet was left when a combo row's press gave way to its combo: the list, the chip and the row come back. */
   place?: SheetPlace | null;
-  /** A combo or answer row was pressed: where the sheet stands, to be kept while it closes, and what to open once it has. */
+  /** A row that opens a sheet over the page was pressed (a combo, an answer, an ask, a trade): where the sheet stands, to be kept while it closes, and what to open once it has. */
   onComboOpen?: (at: SheetPlace, then: () => void) => void;
-  /** The reader closed that combo or answer. */
+  /** The reader closed what it opened. */
   onComboClosed?: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -85,7 +85,8 @@ export function FeedSheet({ items, now, zone, faces, unseen, aside, place, onDis
   const groups = sheetGroups(shown, now);
   // A combo row's press opens the combo view in the page, under `<main>`, which this sheet holds inert while it is up (the sheet is
   // portalled to `<body>`, so `<main>` is its sibling). Left open, the combo draws and takes no press, and the app reads as frozen
-  // (#3371). So the sheet gives way first, and the combo opens once it has gone. An answer's sheet draws there too, and does the same.
+  // (#3371). So the sheet gives way first, and the combo opens once it has gone. An answer's, an ask's and a trade's
+  // sheet draw there too, and do the same.
   const giveWayToCombo = (key: string, then: () => void) => {
     onComboOpen?.({ key, scroll: bodyRef.current?.scrollTop ?? 0, kind: active }, then);
   };
@@ -99,7 +100,7 @@ export function FeedSheet({ items, now, zone, faces, unseen, aside, place, onDis
   useEffect(() => {
     if (!place) return;
     const row = [...(ref.current?.querySelectorAll<HTMLElement>("[data-feed-key]") ?? [])].find((el) => el.dataset.feedKey === place.key);
-    row?.querySelector<HTMLElement>("[data-feed-press]")?.focus({ preventScroll: true });
+    row?.querySelector<HTMLElement>("[data-feed-press], [data-testid=\"ask-back\"]")?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, at the return
   }, []);
   const drag = useSheetDrag(true, onClose);
