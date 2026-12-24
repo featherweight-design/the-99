@@ -1,6 +1,7 @@
 "use client";
 
 import { NotLegalMark } from "../cards/not-legal-mark";
+import { RulesLine } from "../cards/oracle-text";
 import type { HTMLAttributes, MouseEvent, ReactNode, Ref } from "react";
 
 import { cutsPickWords, deckCutsCopy } from "../../lib/copy/deck-cuts";
@@ -365,7 +366,7 @@ export function CutRowView({ item, verdict, sent = false, canSend = false, revie
           </button>
         </span>
       </div>
-      <p className="text-[12.5px] leading-[1.5] md:pl-[96px]" style={{ color: "var(--fg-body)" }}>{item.reason}</p>
+      <p className="text-[12.5px] leading-[1.5] md:pl-[96px]" style={{ color: "var(--fg-body)" }}><RulesLine text={item.reason} /></p>
       <ul className="flex flex-wrap gap-[6px] md:pl-[96px] md:gap-[5px]">
         {chips.map((c) => (
           <li key={c.key} className="flex items-baseline gap-[5px] rounded-[5px] px-[7px] py-[3px] font-mono text-[9.5px]"

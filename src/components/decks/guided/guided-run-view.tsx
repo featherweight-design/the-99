@@ -23,6 +23,7 @@ import { useAiSweepRef } from "../../ui/use-ai-sweep";
 import { creep } from "../../../lib/ui/creep";
 import { useVisualViewportFrame, VV_FRAME } from "../../ui/visual-viewport";
 import { PendingReporter } from "../../shell/pending-reporter";
+import { TrackerPick } from "./tracker-pick";
 import { ResultView, runPicks, wordsOf, YouWrote } from "./guided-result-view";
 import { useClock } from "../precons/upgrade/wait-view";
 import type { GuidedRun } from "./use-guided-run";
@@ -44,9 +45,9 @@ function WordsLine({ run }: { run: GuidedState }) {
 function RunTracker({ run }: { run: GuidedState }) {
   const p = runPicks(run);
   const cells = [
-    { key: "strategy", label: copy.steps.strategy, pick: p.strategy },
-    { key: "bracket", label: copy.steps.bracket, pick: `${p.bracket} · ${BRACKET_NAMES[p.bracket]}` },
-    { key: "cards", label: copy.steps.cards, pick: p.pool },
+    { key: "strategy", label: copy.steps.strategy, pick: p.strategy, short: null },
+    { key: "bracket", label: copy.steps.bracket, pick: `${p.bracket} · ${BRACKET_NAMES[p.bracket]}`, short: null },
+    { key: "cards", label: copy.steps.cards, pick: p.pool, short: guidedBuildCopy.sheet.cards.short[run.poolMode] },
   ];
   return (
     <ol className="m-0 flex flex-none list-none gap-[4px] rounded-[10px] bg-[color:var(--surface-sunken)] p-[4px]" aria-label={copy.steps.label}>
@@ -56,7 +57,7 @@ function RunTracker({ run }: { run: GuidedState }) {
             <span aria-hidden className="flex h-[18px] w-[18px] flex-none items-center justify-center rounded-full bg-[color:var(--accent)] font-mono text-[10px] text-[color:var(--bg)]">✓</span>
             <span className="flex min-w-0 flex-col">
               <span className="font-mono text-[9.5px] uppercase tracking-[0.08em]">{c.label}</span>
-              <span className="block min-w-0 truncate text-[12px] text-[color:var(--fg)]">{c.pick}</span>
+              <TrackerPick full={c.pick} short={c.short} />
             </span>
           </span>
         </li>

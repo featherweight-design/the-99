@@ -155,6 +155,8 @@ export const guidedBuildCopy = {
       own: { name: "Only cards I own", line: "Buys nothing. Basics fill what your cards can’t." },
       buy: { name: "Buy some cards", line: "Buys what’s missing, up to $12 a card. They land in Shopping." },
       budget: { name: "Buy within a budget", line: "Buys what’s missing, up to $12 a card and a total you set. They land in Shopping." },
+      /** The tracker's cell on a phone, where the full names were cut to "Only cards…" and "Buy within…". */
+      short: { owned: "My cards", cap: "Buy some", budget: "Budget" },
       budgetLabel: "Budget in dollars",
       budgetError: "Enter a whole-dollar budget from $1 to $5,000.",
       keeps: "It keeps",
