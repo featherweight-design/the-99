@@ -12,6 +12,7 @@ import { bracketShift } from "../../lib/tuning/bracket-shift";
 import { heldInOtherDecks } from "../../lib/tuning/limits";
 import type { LineItem } from "../../lib/tuning/state";
 import { useCardDetailActions, useCardIntent } from "../cards/card-detail-context";
+import { RulesLine } from "../cards/oracle-text";
 import { AvailabilityMarker } from "../ui/availability-marker";
 import { OwnershipDot } from "../ui/ownership-dot";
 import { BracketChip } from "./bracket-chip";
@@ -162,7 +163,7 @@ export function SuggestionLine({
       </div>
       {addMark ? <div className="flex items-center gap-[8px] md:hidden">{addMark}</div> : null}
       <p className="max-w-[980px] text-[12.5px] leading-[1.55]" style={{ color: "var(--fg-body)" }}>
-        {item.rationale}
+        <RulesLine text={item.rationale} />
       </p>
       {shift && item.bracketAfter ? (
         <div data-testid="bracket-flag" className="flex flex-wrap items-center gap-[8px]">
@@ -230,7 +231,7 @@ export function CiteChips({ item }: { item: LineItem }) {
           style={{ background: "var(--surface-sunken)", border: c.kind === "focus" ? "1px dashed var(--accent)" : "1px solid var(--border)" }}
         >
           <span className="uppercase tracking-[0.1em]" style={{ color: c.kind === "focus" ? "var(--accent-text)" : "var(--fg-locked)" }}>{cardCopy.cite[c.kind]}</span>
-          <span style={{ color: c.kind === "focus" ? "var(--fg)" : "var(--fg-muted)" }}>{c.value}</span>
+          <span style={{ color: c.kind === "focus" ? "var(--fg)" : "var(--fg-muted)" }}><RulesLine text={c.value} /></span>
         </li>
       ))}
     </ul>

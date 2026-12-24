@@ -324,7 +324,7 @@ describe("LeadSlot, a release", () => {
     expect(story).not.toBeNull();
     expect(story.querySelector("[data-release-lead-fan='3']")?.querySelectorAll("img")).toHaveLength(3);
     expect(within(story).getByRole("heading", { level: 3 }).textContent).toBe("Nauctis: The Sunken Realm is out");
-    expect(within(story).getByText("New cards in the colours of three of your decks, four Commander decks and the story.")).toBeTruthy();
+    expect(within(story).getByText("New cards in the colors of three of your decks, four Commander decks and the story.")).toBeTruthy();
     expect(within(story).getByRole("link", { name: `${releaseCopy.home.press} ›` })).toHaveAttribute("href", "/release/nau");
     expect(container.querySelector("[data-lead-x]")).not.toBeNull();
   });

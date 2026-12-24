@@ -7,6 +7,7 @@ import type { Bracket } from "../../lib/profile/types";
 import { bracketShift } from "../../lib/tuning/bracket-shift";
 import type { LineItem, V2Ask } from "../../lib/tuning/state";
 import { reachesAim } from "../../lib/tuning/v2/bracket-aim";
+import { RulesLine } from "../cards/oracle-text";
 import { OwnershipDot } from "../ui/ownership-dot";
 import { BracketChip } from "./bracket-chip";
 import { MaybeMark } from "./maybe-mark";
@@ -179,7 +180,7 @@ export function SuggestedChangesPickLine({
        *  readiness clarification 2) never borrows the add's, and an empty <p> would leave a gap. */}
       {item.rationale ? (
         <p className="max-w-[980px] text-[12.5px] leading-[1.55]" style={{ color: "var(--fg-body)" }}>
-          {item.rationale}
+          <RulesLine text={item.rationale} />
         </p>
       ) : null}
       {showSent ? (

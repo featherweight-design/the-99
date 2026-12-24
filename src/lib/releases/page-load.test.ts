@@ -67,7 +67,7 @@ describe("loadReleasePage", () => {
     expect(v.hero?.map((h) => h.name)).toEqual(["Salinae", "Abyssal Lotus", "Tecton"]);
     expect(v.precons.map((p) => p.fileName)).toEqual(["A_NAC"]);
     expect(v.yourSet).toEqual({ owned: 1, of: 3 });
-    expect(v.line).toBe("3 new cards, and some in the colours of one of your decks.");
+    expect(v.line).toBe("3 new cards, and some in the colors of one of your decks.");
     expect(v.oracleIds.sort()).toEqual(["deckonly", "lotus", "salinae", "tecton"]);
     expect(v.prices).toHaveLength(2);
     // Lore off: no arc, so the page keeps the Wizards row at its foot (B6).
