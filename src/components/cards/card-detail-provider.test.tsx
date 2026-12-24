@@ -730,7 +730,7 @@ describe("CardDetailProvider", () => {
     expect(screen.queryByText(cardDetailCopy.unavailable)).not.toBeInTheDocument();
   });
 
-  // One window of each kind the app draws a card in: the line is in the window, never the page's toast behind it.
+  // The three shared window frames: the line is in the window, never the page's toast behind it.
   const windows: [string, (cards: React.ReactNode) => React.ReactElement][] = [
     ["ModalChrome", (cards) => <ModalChrome title="Window" closeLabel="Close window" onClose={() => {}} width={640} foot={<p>foot</p>}>{cards}</ModalChrome>],
     ["SocialModal", (cards) => <SocialModal title="Window" closeLabel="Close window" onClose={() => {}} footer={<p>foot</p>}>{cards}</SocialModal>],
@@ -754,6 +754,21 @@ describe("CardDetailProvider", () => {
     await click(screen.getByRole("button", { name: cardDetailCopy.retry }));
     expect(await screen.findByRole("dialog", { name: SIGNET.name })).toBeInTheDocument();
     expect(screen.queryByText(cardDetailCopy.openFailed)).not.toBeInTheDocument();
+  });
+
+  it("says so on the page's toast when the window was closed before the read failed", async () => {
+    let fail!: (e: Error) => void;
+    const fetchCard = vi.fn(() => new Promise<BrowseCard | null>((_, reject) => { fail = reject; }));
+    const tree = (open: boolean) => (
+      <CardDetailProvider fetchCard={fetchCard}>
+        {open ? windows[0][1](<CardDetailTrigger oracleId="o-signet" name="Arcane Signet">Arcane Signet</CardDetailTrigger>) : <p>page</p>}
+      </CardDetailProvider>
+    );
+    const { rerender } = render(tree(true));
+    await click(screen.getByText("Arcane Signet"));
+    rerender(tree(false));
+    await act(async () => { fail(new Error("offline")); });
+    expect(await screen.findByText(cardDetailCopy.openFailed)).toBeInTheDocument();
   });
 
   it("hands focus back to the pressed card when Try again takes its line away", async () => {
