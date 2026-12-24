@@ -126,7 +126,7 @@ function Fact({ k, v }: { k: string; v: string }) {
   );
 }
 
-/** The failed line (R2 S1e): mono 11 `--danger`, above the buttons. */
+/** The failed line (R2 S1e): mono 11 `--critical-fg`, above the buttons. */
 function Failed({ text }: { text: string }) {
   return <p role="alert" className="m-0 font-mono text-[11px]" style={{ color: "var(--critical-fg)" }}>{text}</p>;
 }

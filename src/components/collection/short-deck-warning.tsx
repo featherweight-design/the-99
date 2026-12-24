@@ -6,7 +6,7 @@
 // Replace is the first caller. Rows are always decks. A source that moves one card shows `short N`, a source that
 // moves several shows `N cards short` and the row opens onto its cards. Three decks are named and
 // the rest are counted behind `and N more`, which opens inline (in the dialog's
-// scrolling body, or under a 320px cap when embedded). Cancel takes focus, and the confirm is the elevated secondary, never red. The shortage figure is --danger ink, as A·E2 draws it.
+// scrolling body, or under a 320px cap when embedded). Cancel takes focus, and the confirm is the elevated secondary, never red. The shortage figure is --critical-fg ink, as A·E2 draws it.
 
 import { DeckBoxBand, splitBand } from "../decks/deck-box";
 import { PANEL } from "../social/section-panel";

@@ -85,7 +85,7 @@ export function CommitmentsCard({
         <Row
           label={c.overCommittedRow}
           value={<CountUp value={commitments.overCommitted} {...countParts(overCommitted, commitments.overCommitted)} />}
-          color="var(--critical-fg)"
+          color="var(--danger)"
         />
         <Row
           label={c.toBuyRow}

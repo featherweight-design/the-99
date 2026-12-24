@@ -162,7 +162,7 @@ export function TodoRow({ tone, markTone, mark, title, body, next, press, pressR
         className={[
           "flex-none flex items-center justify-center w-[30px] h-[30px] rounded-[8px] font-mono font-semibold text-[12px]",
           warning
-            ? "bg-[color:color-mix(in_srgb,var(--danger)_16%,var(--bg))] text-[color:var(--critical-fg)]" // WARNING_TINT
+            ? "bg-[color:color-mix(in_srgb,var(--danger)_16%,var(--bg))] text-[color:var(--danger)]" // WARNING_TINT
             : markTone === "fact"
               ? "bg-[color:color-mix(in_srgb,var(--fact)_14%,var(--bg))] text-[color:var(--fact)]"
               : "bg-[color:color-mix(in_srgb,var(--accent)_14%,var(--bg))] text-[color:var(--accent-text)]",

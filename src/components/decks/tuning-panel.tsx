@@ -1981,7 +1981,7 @@ export function failureCopy(errorClass: string | null): FailureCopy {
 }
 
 export function Failure({ failure }: { failure: FailureCopy }) {
-  // Its own box (state 6, OC:807): the one --danger on the surface is the tag, never the border.
+  // Its own box (state 6, OC:807): the one --critical-fg on the surface is the tag, never the border.
   return (
     <div
       data-testid="tuning-failure"

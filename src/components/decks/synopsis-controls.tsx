@@ -82,7 +82,7 @@ export function RefusedSlot({
 }) {
   return (
     <div className={`flex flex-col items-start ${compact ? "gap-[8px]" : "gap-[7px] md:gap-[8px]"}`}>
-      <span className="rounded-full border border-[var(--danger)] px-[8px] py-[2px] font-mono text-[9.5px] uppercase tracking-[0.1em] text-[var(--danger)]">
+      <span className="rounded-full border border-[var(--danger)] px-[8px] py-[2px] font-mono text-[9.5px] uppercase tracking-[0.1em] text-[var(--critical-fg)]">
         {synopsisCopy.notWritten}
       </span>
       <p className={`m-0 text-[13px] leading-[1.6] text-[var(--fg-muted)] [text-wrap:pretty] ${compact ? "" : "md:text-[13.5px]"}`}>{sentence}</p>

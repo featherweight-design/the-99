@@ -148,7 +148,7 @@ function Movers({ movers }: { movers: ValueMover[] }) {
                     {m.copies > 1 ? ` · ${c.movers.copies(m.copies)}` : ""} · {c.movers.was(m.fromCents, m.toCents)}
                   </span>
                 </div>
-                <span className="flex-none font-mono text-[12.5px]" style={{ color: d > 0 ? "var(--success)" : "var(--critical-fg)" }}>
+                <span className="flex-none font-mono text-[12.5px]" style={{ color: d > 0 ? "var(--success)" : "var(--danger)" }}>
                   {/* A span's aria-label is not read, so the words ride as hidden text and the figure is hidden from them. */}
                   <span aria-hidden>{c.movers.delta(d)}</span>
                   <span className="sr-only">{d >= 0 ? c.movers.upAria(m.name, d) : c.movers.downAria(m.name, d)}</span>
@@ -204,7 +204,7 @@ export function ValueBox({ data, initialRange, hover }: { data: ValueBoxData; in
               <span className="sr-only">{c.figureAria(now)}</span>
             </p>
             {first ? null : (
-              <p className="m-0 font-mono text-[12.5px]" style={{ color: delta > 0 ? "var(--success)" : delta < 0 ? "var(--critical-fg)" : "var(--fg-muted)" }}>
+              <p className="m-0 font-mono text-[12.5px]" style={{ color: delta > 0 ? "var(--success)" : delta < 0 ? "var(--danger)" : "var(--fg-muted)" }}>
                 {pct === null ? c.changeFromZero(delta, since) : c.change(delta, pct, since)}
               </p>
             )}

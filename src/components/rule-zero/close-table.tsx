@@ -1,5 +1,5 @@
 "use client";
-// `Close the table` (Rule 0 revisions 5; Table board C1 to C5, T1, D1, D2): the setter's text button in `--danger` at the
+// `Close the table` (Rule 0 revisions 5; Table board C1 to C5, T1, D1, D2): the setter's text button in `--critical-fg` at the
 // table's foot, and its confirm, since a closed table cannot be reopened. The shipped bottom `Sheet` (fit) on the phone,
 // `ModalChrome` 480 from `md`, chosen as Change deck chooses. Pressing the danger action runs `run`, which answers whether
 // the table closed: while it runs the button holds (`aria-disabled` and `aria-busy`, so a focused button keeps its focus; the
@@ -54,7 +54,7 @@ export function CloseTable({ podName, run }: { podName: ThirdPartyName | null; r
           anchorRef.current = e.currentTarget;
           setOpen(true);
         }}
-        // The board's `.zclose`: full width, 44px, 600 14px, `--danger`, no fill or border.
+        // The board's `.zclose`: full width, 44px, 600 14px, `--critical-fg`, no fill or border.
         className={`${TOUCH_HIT} mt-[2px] flex min-h-[44px] w-full cursor-pointer items-center justify-center border-0 bg-transparent font-sans text-[14px] font-semibold text-[color:var(--critical-fg)]`}
       >
         {copy.action}

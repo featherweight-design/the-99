@@ -12,7 +12,7 @@ const c = landingCopy;
 
 type Tool = (typeof landingCopy.tools)[number] | typeof landingCopy.upgradeTool | typeof landingCopy.guidedTool;
 
-const LEAD_INK: Record<string, string> = { "+": "text-[color:var(--success)]", "−": "text-[color:var(--critical-fg)]" };
+const LEAD_INK: Record<string, string> = { "+": "text-[color:var(--success)]", "−": "text-[color:var(--danger)]" };
 
 /** What you get: a small made-up result of the tool, drawn from stored example words (`landingCopy.tools`). No model is called. */
 function Preview({ tool }: { tool: Tool }) {

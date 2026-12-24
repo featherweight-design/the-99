@@ -10,7 +10,7 @@
 //   never held by Clerk's API. Sign out on every row but this device (which signs out from the account menu), through
 //   `signOutDeviceAction`. The row dims while it signs out and leaves on success; a failure puts it back with a toast.
 //
-// - Delete account, at the foot: its line and an outline press in `--danger` words that opens the delete (`DeleteAccount`).
+// - Delete account, at the foot: its line and an outline press in `--critical-fg` words that opens the delete (`DeleteAccount`).
 
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { BandText } from "../decks/deck-box";

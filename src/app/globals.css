@@ -106,7 +106,7 @@
   --bracket-4: #E6D08A;
   --bracket-5: #FBEFC6;
   --danger: #C6533F;
-  /* The Critical severity chip's ink (small items 6): --danger is too dark as 10px text, so it draws only that chip's edge. */
+  /* Red as text: errors, Delete words and the Critical severity chip. --danger is under 4.5:1 there, so it draws edges and fills. */
   --critical-fg: #E07A65;
 
   /* Card availability (5). The first two are aliases and must stay aliases —
@@ -179,7 +179,7 @@
   --bracket-4: #E6D08A;
   --bracket-5: #FBEFC6;
   --danger: #C6533F;
-  /* The Critical severity chip's ink (small items 6): --danger is too dark as 10px text, so it draws only that chip's edge. */
+  /* Red as text: errors, Delete words and the Critical severity chip. --danger is under 4.5:1 there, so it draws edges and fills. */
   --critical-fg: #E07A65;
   --avail-soft: var(--fg-muted);
   --avail-hard: var(--accent);
@@ -284,7 +284,7 @@
   --bracket-4: #E6D08A;
   --bracket-5: #FBEFC6;
   --danger: #C6533F;
-  /* The Critical severity chip's ink (small items 6): --danger is too dark as 10px text, so it draws only that chip's edge. */
+  /* Red as text: errors, Delete words and the Critical severity chip. --danger is under 4.5:1 there, so it draws edges and fills. */
   --critical-fg: #E07A65;
   --avail-soft: var(--fg-muted);
   --avail-hard: var(--accent);
@@ -353,7 +353,7 @@
   --bracket-4: #E6D08A;
   --bracket-5: #FBEFC6;
   --danger: #C6533F;
-  /* The Critical severity chip's ink (small items 6): --danger is too dark as 10px text, so it draws only that chip's edge. */
+  /* Red as text: errors, Delete words and the Critical severity chip. --danger is under 4.5:1 there, so it draws edges and fills. */
   --critical-fg: #E07A65;
   --avail-soft: var(--fg-muted);
   --avail-hard: var(--accent);
@@ -424,7 +424,7 @@
   --bracket-4: #E6D08A;
   --bracket-5: #FBEFC6;
   --danger: #C6533F;
-  /* The Critical severity chip's ink (small items 6): --danger is too dark as 10px text, so it draws only that chip's edge. */
+  /* Red as text: errors, Delete words and the Critical severity chip. --danger is under 4.5:1 there, so it draws edges and fills. */
   --critical-fg: #E07A65;
   --avail-soft: var(--fg-muted);
   --avail-hard: var(--accent);
@@ -493,7 +493,7 @@
   --bracket-4: #E6D08A;
   --bracket-5: #FBEFC6;
   --danger: #C6533F;
-  /* The Critical severity chip's ink (small items 6): --danger is too dark as 10px text, so it draws only that chip's edge. */
+  /* Red as text: errors, Delete words and the Critical severity chip. --danger is under 4.5:1 there, so it draws edges and fills. */
   --critical-fg: #E07A65;
   --avail-soft: var(--fg-muted);
   --avail-hard: var(--accent);

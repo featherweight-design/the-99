@@ -220,9 +220,10 @@ export function ReplaceFlow({
   const [change, setChange] = useState<ReviewChange | null>(null);
   const previewedId = preview?.uploadId ?? null;
   const previewMatched = preview?.matchedCardCount ?? null;
-  // A file (or list) none of whose names matched, tokens included. There is nothing to compare, and the server refuses to
-  // read it, so the choice says what is wrong with the file instead of offering a retry that can only fail again.
-  const noMatch = preview !== null && preview.matchedCardCount === 0 && preview.unmatchedRows.length > 0 && !preview.recordedTokenRowCount;
+  // A file none of whose names matched, tokens included. There is nothing to compare, and the server refuses to read it, so
+  // the choice says what is wrong with the file instead of offering a retry that can only fail again.
+  const noMatch =
+    preview !== null && preview.matchedCardCount === 0 && preview.unmatchedRows.length > 0 && !preview.recordedTokenRowCount && !preview.skippedByDesignCount;
   const readKey = `${previewedId}:${attempt}`;
   const current = read?.key === readKey ? read : null;
   const datas = current?.datas ?? null;
@@ -581,6 +582,8 @@ export function ReplaceFlow({
   // makes the failure screen fast (`readUpload`); the server's own validation of the file is still the trust boundary.
   function onFile(file: File) {
     const seq = pickSeq.next();
+    // Spent: the next step's picker mounts with this count, and a count above zero presses it.
+    setChooseTick(0);
     resetChoice();
     setEntryMode("dropzone");
     setPicking({ file, failure: null });
@@ -717,9 +720,10 @@ export function ReplaceFlow({
       setPreview(null);
     };
     if (noMatch) {
-      const another = (mode: "dropzone" | "paste") => {
+      const pasteInstead = () => {
+        setChooseTick(0);
         setPreview(null);
-        setEntryMode(mode);
+        setEntryMode("paste");
       };
       return (
         <>
@@ -744,7 +748,7 @@ export function ReplaceFlow({
             onPick={() => {}}
             onContinue={() => {}}
             onCancel={cancel}
-            reading={{ failure: { kind: "noMatch", rows: preview.unmatchedRows.length }, onChoose: () => setChooseTick((n) => n + 1), onPaste: () => another("paste") }}
+            reading={{ failure: { kind: "noMatch", rows: preview.unmatchedRows.length }, onChoose: () => setChooseTick((n) => n + 1), onPaste: pasteInstead }}
           />
         </>
       );

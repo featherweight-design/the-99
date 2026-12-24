@@ -27,7 +27,7 @@ export const FLYER_MAIN =
  * the desktop frame's own wash (1000×520 at 50% 8%, the accent at 10%; pr5 table, Shared ground). */
 export const INVITE_MAIN =
   NEWCOMER_MAIN.replace("pt-[44px]", "pt-[56px]") +
-  " md:flex-row md:justify-center md:gap-[64px] md:bg-[radial-gradient(1000px_520px_at_50%_8%,color-mix(in_oklab,var(--accent)_10%,transparent),transparent_70%)]";
+  " md:flex-row md:justify-center md:gap-[64px] md:max-lg:gap-[32px] md:bg-[radial-gradient(1000px_520px_at_50%_8%,color-mix(in_oklab,var(--accent)_10%,transparent),transparent_70%)]";
 
 /** The form wrapper (`.form`): full width, left-aligned, 22px under the body. */
 export const FORM = "mt-[22px] flex w-full flex-col text-left";
