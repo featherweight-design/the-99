@@ -31,3 +31,15 @@ export function LineShape({ w, h = 10, line, className }: { w: CSSProperties["wi
     </span>
   );
 }
+
+/** A bar over the middle of each line, the weight of `LineShape`'s. */
+const BARS = "linear-gradient(transparent 20%, var(--border-strong) 20% 80%, transparent 80%)";
+
+/** Words not usable yet, as bars: the text holds its own width and wrap, and each line is drawn as a bar in its place. */
+export function WordShapes({ className = "", children }: { className?: string; children: ReactNode }) {
+  return (
+    <span className={className}>
+      <span className="box-decoration-clone text-transparent [&_*]:!border-transparent [&_*]:!text-transparent" style={{ backgroundImage: BARS }}>{children}</span>
+    </span>
+  );
+}

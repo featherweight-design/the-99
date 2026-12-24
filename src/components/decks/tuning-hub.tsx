@@ -59,7 +59,7 @@ export type HubToolSpec =
 export type HubRequest = {
   tool: TuningTool | null; nonce: number;
   /** An element inside the tool to land on in place of its heading (the role strip's `consider →`: that role's shelf). The
-   *  hub waits for it as it waits for a heading, since a tool draws nothing until its first read lands. */
+   *  hub waits for it as it waits for a heading, since a tool draws its own content only once its first read lands. */
   focusId?: string;
 };
 
@@ -219,7 +219,7 @@ export function TuningHub({
   // Before `useArrival`, whose first measurement would let the browser clamp the page to the tool's empty box.
   useOpenAtTop(sectionRef, opening, past);
   // The tool's arrival plays when its content lands, on a tab press as on a tile press (Hugh,
-  // 2026-10-12): most tools draw nothing until their first read answers.
+  // 2026-10-12): a tool draws its loading shape, if any, until its first read answers.
   // A shortcut's opening has already moved the page here, so it shows the tool's own counting state
   // while the read is out rather than holding blank.
   useArrival(toolRef, openTool, opening?.early === true);
@@ -355,15 +355,23 @@ export function TuningHub({
     if (!opening) return;
     // A shortcut lands on the tab while its opening loader still hides the body under a `hidden`
     // ancestor (`analysis-panel`), and a hidden box can be neither scrolled to nor focused; and both
-    // tools draw nothing until their own first read lands, so their heading arrives later still.
+    // tools draw at most a loading shape until their own first read lands, so their heading arrives later still.
     // So a focus waits for the section to be shown AND the tool's heading to exist (a tool whose heading
-    // draws before its first rows, History, marks that wait `data-hub-pending`); past the wait it happens
+    // draws before its first rows, History, marks that wait `data-tool-waiting`); past the wait it happens
     // anyway rather than never. The page itself moves as soon as the section is shown: `useOpenAtTop`
     // holds a screen's height for it, so the first scroll reaches the top with the tool still empty. Once
-    // the tool has drawn, the hold is let go, so a short tool leaves no blank space under it; a shortcut's
+    // the tool has drawn, or its own loading shape (as tall as what it becomes, so the page settles then and not again when
+    // the content lands), the hold is let go, so a short tool leaves no blank space under it; a shortcut's
     // stays while its tool is open, which is what keeps the hub put, and the Other tools row fills it.
     const shown = () => !!sectionRef.current && !sectionRef.current.closest("[hidden]");
     let moved = false;
+    let held = !opening.early;
+    const letGo = () => {
+      if (!held || !sectionRef.current) return;
+      held = false;
+      noteAppScroll();
+      sectionRef.current.style.minHeight = "";
+    };
     const step = (late = false) => {
       if (!shown()) return false;
       // The press moves the page at once, to the hub the tool is opening in, and the tool fills in under it
@@ -374,17 +382,14 @@ export function TuningHub({
         if (opening.early) setHolding(true);
         revealUnderBar(sectionRef.current);
       }
+      if (toolRef.current?.querySelector(WAITING)) letGo();
       // The tool's own heading keeps its landmark (README, other decisions 2); focus moves to it.
       const id = opening.focusId ?? HEADING_IDS[opening.tool];
       const heading = id ? toolRef.current?.querySelector<HTMLElement>(`#${id}`) : null;
       if (opening.focus && !heading) return false;
-      if (!late && opening.scroll && toolRef.current?.querySelector("[data-hub-pending]")) return false;
       // A tab switch focuses nothing, and is done only once the tool has its content.
       if (!late && opening.scroll && !(toolRef.current && toolDrew(toolRef.current))) return false;
-      if (!opening.early && sectionRef.current) {
-        noteAppScroll();
-        sectionRef.current.style.minHeight = "";
-      }
+      letGo();
       // A request for a target inside the tool brings that target up once it has drawn. Nothing else moves the
       // page twice: a second reveal would pull a reader who has scrolled on back.
       if (opening.focusId && heading) revealUnderBar(heading);
@@ -445,7 +450,7 @@ export function TuningHub({
     const ro = new ResizeObserver(measure);
     ro.observe(panel);
     const mo = new MutationObserver(measure);
-    mo.observe(panel, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-busy", "data-hub-pending"] });
+    mo.observe(panel, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-busy"] });
     window.addEventListener("resize", measure);
     return () => {
       ro.disconnect();
@@ -513,6 +518,9 @@ export function TuningHub({
     else open("cuts", { focus: true, scroll: true });
   };
   // History's chips: the run-making tools this hub draws.
+  // How many runs History's loading rows stand for. A zero read before another tool was opened may be out of date (a free
+  // count is recorded on opening), so it is only trusted when History is the first tool opened from the tiles.
+  const countedRuns = tiles?.history?.runs || ((opening?.seq ?? 1) > 1 ? null : tiles?.history?.runs ?? null);
   const historyTools = tools.flatMap((t): HistoryTool[] => (t.tool === "history" || t.tool === "consider" ? [] : [t.tool]));
   // A tool that stopped being offered while it was open finishes in place (C8); one that is not
   // drawn at all (its switch is off) never opens.
@@ -622,7 +630,7 @@ export function TuningHub({
               row above is not keyed: it stays put while the panel under it changes. */}
           <div key={opened.tool} ref={toolRef} id="tuning-tool-panel" role="tabpanel" className="anim-gentle-in" aria-labelledby={`tuning-tab-${opened.tool}`} data-tuning-tool={opened.tool}>
             {opened.tool === "history" ? (
-              <TuningHistory deckId={deckId} tools={historyTools} past={past} onOpenPast={openFromHistory} focusRow={returnRow} />
+              <TuningHistory deckId={deckId} tools={historyTools} past={past} onOpenPast={openFromHistory} focusRow={returnRow} runs={countedRuns} />
             ) : baselineRead ? (
               <>
                 {reviewing && !reviewing.v2 ? <ReviewNote row={reviewing.row} counted={reviewing.run.runId === null} onBack={backToHistory} /> : null}
@@ -772,16 +780,15 @@ function ToolTile({ view, onOpen, onLink, narrow = false }: { view: TileView; on
 }
 
 /**
- * What a tool draws while its first read is out: History's empty placeholder (marked
- * `data-hub-pending` too), Mana Balance's counting status, Proposed cuts' counting shell, all of them
+ * What a tool draws while its first read is out: each tool's own shape (`WAITING`),
  * `aria-busy`, and nothing at all for the tools whose body waits on the hub's own read. A box
  * drawing none of these, at some height, has its content; so has one holding a control, which a
  * tool busy for another reason at mount (a run in flight, with its Stop) always does.
  */
-const PENDING = '[data-hub-pending], [aria-busy="true"]';
+const PENDING = '[aria-busy="true"]';
 /** A control a reader can reach: a box holding one is shown, whatever else it is still reading. */
 const CONTROL = 'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
-/** A tool's own shape, drawn while it reads (`suggested-waiting.tsx`): shown at once, but not yet the tool's content. */
+/** A tool's own shape, drawn while it reads (`suggested-waiting.tsx`, `mana-waiting.tsx`, `cuts-waiting.tsx`, History's rows): shown at once, but not yet the tool's content. */
 const WAITING = "[data-tool-waiting]";
 /** The box holds the tool's content: something drawn, and no loading state unless a control is there. */
 function toolDrew(el: HTMLElement): boolean {
@@ -805,7 +812,7 @@ function jumpUnderBar(el: HTMLElement | null) {
 }
 
 /**
- * A tool takes the tiles' place, or another tool's, and most draw nothing until their first read answers. The page
+ * A tool takes the tiles' place, or another tool's, and draws no content until its first read answers. The page
  * would shrink to that empty box and the browser clamp the reader's scroll, then the content arrive around them part way
  * down (Hugh, 2026-12-23; docs/agents/open-at-top.md). So, before the first paint:
  *
@@ -877,7 +884,7 @@ function useArrival(ref: RefObject<HTMLDivElement | null>, key: string | null, s
     const ro = new ResizeObserver(check);
     ro.observe(el);
     const mo = new MutationObserver(check);
-    mo.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-busy", "data-hub-pending"] });
+    mo.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-busy"] });
     const cap = setTimeout(arrive, ARRIVAL_CAP_MS);
     return () => {
       ro.disconnect();

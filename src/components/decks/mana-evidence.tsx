@@ -16,10 +16,10 @@ import { PIP_STYLE, SourceBar } from "./mana-color-parts";
 import { LinkOutIcon } from "../ui/link-out-icon";
 
 const capitalized = (s: string) => s[0].toUpperCase() + s.slice(1);
-const MINI = "font-mono text-[9px] uppercase tracking-[0.12em] text-[color:var(--fg-locked)] md:hidden";
-const FIGURE = "whitespace-nowrap font-mono text-[11px] text-[color:var(--fg-body)]";
-const SUB = "font-mono text-[10px] leading-[1.45] text-[color:var(--fg-faint)]";
-const GRID = "grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-[14px] gap-y-[8px] md:grid-cols-[104px_minmax(0,1fr)_minmax(0,1fr)_172px] md:gap-[16px]";
+export const MANA_MINI = "font-mono text-[9px] uppercase tracking-[0.12em] text-[color:var(--fg-locked)] md:hidden";
+export const MANA_FIGURE = "whitespace-nowrap font-mono text-[11px] text-[color:var(--fg-body)]";
+export const MANA_SUB = "font-mono text-[10px] leading-[1.45] text-[color:var(--fg-faint)]";
+export const MANA_GRID = "grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-[14px] gap-y-[8px] md:grid-cols-[104px_minmax(0,1fr)_minmax(0,1fr)_172px] md:gap-[16px]";
 
 export function ColorDisc({ c, size }: { c: BalanceColor | "C"; size: number }) {
   return (
@@ -52,31 +52,31 @@ function Row({ row, e, widest }: { row: ColorRow; e: ColorEvidence; widest: numb
     <li
       data-mana-row={e.color}
       aria-label={copy.table.rowAria(name, pipsText, [sourcesText, split].filter(Boolean).join(", "), [needed.figure === "—" ? "" : needed.figure, needed.sub].filter(Boolean).join(", "))}
-      className={`${GRID} items-start border-b border-b-[color:var(--border)] px-[2px] py-[11px]`}
+      className={`${MANA_GRID} items-start border-b border-b-[color:var(--border)] px-[2px] py-[11px]`}
     >
       <span aria-hidden="true" className="flex items-center gap-[8px]">
         <ColorDisc c={e.color} size={18} />
         <span className="text-[13px] text-[color:var(--fg)]">{name}</span>
       </span>
       <span aria-hidden="true" className="order-last flex min-w-0 flex-col gap-[4px] md:order-none">
-        <span className={MINI}>{copy.table.head.pips}</span>
+        <span className={MANA_MINI}>{copy.table.head.pips}</span>
         <span className="flex items-center gap-[8px]">
           {row.pips ? <span className="anim-grow-x origin-left h-[14px] min-w-[8px] flex-none rounded-[3px]" style={{ width: `${(row.pipShare / widest) * 60}%`, background: PIP_STYLE[e.color].bg }} /> : null}
-          <span className={row.pips ? FIGURE : `${FIGURE} text-[color:var(--fg-locked)]`}>{pipsText}</span>
+          <span className={row.pips ? MANA_FIGURE : `${MANA_FIGURE} text-[color:var(--fg-locked)]`}>{pipsText}</span>
         </span>
       </span>
       <span aria-hidden="true" className="order-last flex min-w-0 flex-col gap-[4px] md:order-none">
-        <span className={MINI}>{copy.table.head.sources}</span>
+        <span className={MANA_MINI}>{copy.table.head.sources}</span>
         <span className="flex items-center gap-[8px]">
           <SourceBar c={e.color} lands={row.lands} other={row.other} widthPct={(row.sourceShare / widest) * 60} />
-          <span className={sources ? FIGURE : `${FIGURE} text-[color:var(--fg-locked)]`}>{sourcesText}</span>
+          <span className={sources ? MANA_FIGURE : `${MANA_FIGURE} text-[color:var(--fg-locked)]`}>{sourcesText}</span>
         </span>
-        {split ? <span className={SUB}>{split}</span> : null}
+        {split ? <span className={MANA_SUB}>{split}</span> : null}
       </span>
       <span aria-hidden="true" className="flex min-w-0 flex-col items-end gap-[3px] text-right md:items-start md:text-left">
-        <span className={MINI}>{copy.table.head.needed}</span>
+        <span className={MANA_MINI}>{copy.table.head.needed}</span>
         <span className={`font-mono text-[13px] font-medium ${e.needed ? "text-[color:var(--fg)]" : "text-[color:var(--fg-locked)]"}`}>{needed.figure}</span>
-        {needed.sub ? <span className={SUB}>{needed.sub}</span> : null}
+        {needed.sub ? <span className={MANA_SUB}>{needed.sub}</span> : null}
       </span>
     </li>
   );
@@ -102,7 +102,7 @@ export function ManaEvidenceTable({ balance }: { balance: ClientManaBalance }) {
   const byColor = new Map(balance.colors.map((e) => [e.color, e]));
   return (
     <div data-mana-table>
-      <div aria-hidden="true" className={`hidden border-b border-b-[color:var(--border)] px-[2px] py-[8px] font-mono text-[9.5px] uppercase tracking-[0.12em] text-[color:var(--fg-locked)] md:grid ${GRID}`}>
+      <div aria-hidden="true" className={`hidden border-b border-b-[color:var(--border)] px-[2px] py-[8px] font-mono text-[9.5px] uppercase tracking-[0.12em] text-[color:var(--fg-locked)] md:grid ${MANA_GRID}`}>
         <span>{copy.table.head.color}</span>
         <span>{copy.table.head.pips}</span>
         <span>{copy.table.head.sources}</span>

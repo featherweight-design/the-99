@@ -650,17 +650,22 @@ describe("TuningHub opening a tool", () => {
     expect(scroll).not.toHaveBeenCalled();
   });
 
-  it("holds a screen of height from the press, so the hub reaches the top before History's first rows are read", async () => {
+  it("holds a screen of height until the page has moved and History's loading rows stand, before its first rows are read", async () => {
     const scroll = vi.mocked(reveal);
     scroll.mockClear();
     let land!: (page: { rows: never[]; nextCursor: null }) => void;
     readHistoryPage.mockReturnValue(new Promise((r) => { land = r; }));
     render(<TuningHub deckId="d" drawn tools={[suggested(), { tool: "history" }]} />);
-    fireEvent.click(tile("history"));
-    // In the press's own commit, before the browser can clamp the page to the tool's empty box.
     const hub = document.querySelector("[data-tuning-hub]") as HTMLElement;
-    expect(hub.style.minHeight).toBe(`${window.innerHeight}px`);
+    // Held from the press's own commit, before the browser can clamp the page, and still held when the page moves.
+    let heldAtMove: string | null = null;
+    scroll.mockImplementationOnce(() => { heldAtMove = hub.style.minHeight; return () => {}; });
+    fireEvent.click(tile("history"));
     await waitFor(() => expect(scroll).toHaveBeenCalledWith(hub, "start"));
+    expect(heldAtMove).toBe(`${window.innerHeight}px`);
+    // Let go once History's own rows stand in, at the height they become, so nothing moves when the read lands.
+    expect(document.querySelector("#tuning-tool-panel [data-tool-waiting]")).not.toBeNull();
+    expect(hub.style.minHeight).toBe("");
     // Focus still waits for the rows.
     expect(document.activeElement?.id).not.toBe("history-heading");
     await act(async () => { land({ rows: [], nextCursor: null }); });
