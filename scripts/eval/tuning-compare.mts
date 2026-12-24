@@ -156,7 +156,7 @@ const ownerOf = async (deckId: string): Promise<string> => {
 };
 
 type Line = { card: string; reason: string; combo?: true };
-type Look = { flags: { list: "in" | "out"; card: string; problem: string; fix: string; reason?: string }[]; seconds: number; usd: number } | null;
+type Look = { flags: { list: "in" | "out"; card: string; problem: string; weight: string; fix: string; reason?: string }[]; seconds: number; usd: number } | null;
 type Result = { look?: Look; arm: string; id: string; rep: number; adds: Line[]; cuts: Line[]; drops: string[]; outcome: string; seconds: number } & Meter;
 
 /** The held pieces of the combos the deck assembles, read here so both arms are judged on the same facts. */
@@ -196,7 +196,7 @@ async function secondLook(id: string, set: {
   const outcome = await callModel(call, { log: place.log });
   place.settle(outcome.usage);
   const seconds = Math.round((Date.now() - start) / 100) / 10;
-  log(`${id} second look: ${outcome.ok ? `${outcome.value.flags.length} flags` : outcome.errorClass}, ${seconds}s, $${meter.usd.toFixed(4)}, ${meter.tokensIn} in, ${meter.tokensOut} out`);
+  log(`${id} second look: ${outcome.ok ? `${outcome.value.flags.filter((f) => f.weight === "misleads").length} of ${outcome.value.flags.length} flags mislead` : outcome.errorClass}, ${seconds}s, $${meter.usd.toFixed(4)}, ${meter.tokensIn} in, ${meter.tokensOut} out`);
   return outcome.ok ? { flags: outcome.value.flags, seconds, usd: meter.usd } : null;
 }
 
