@@ -20,6 +20,7 @@ import { useId } from "react";
 
 import { rulesPageCopy } from "../../lib/copy/rules-history";
 
+import { toSibling, type Sibling } from "../cards/card-detail-context";
 import { CardDetailTrigger } from "../cards/card-detail-provider";
 import { GhostButton } from "../ui/button";
 import { waiting } from "../ui/pending-mark";
@@ -69,7 +70,7 @@ export function NoticesBody({
 }) {
   const zone = useZone();
   const siblings = notices.groups.flatMap((g) =>
-    g.items.flatMap((i) => (i.kind === "data" ? i.cards.map((c) => c.oracleId) : [i.card.oracleId])),
+    g.items.flatMap((i) => (i.kind === "data" ? i.cards.map(toSibling) : [toSibling(i.card)])),
   );
   // Every notice is a rules change this reading already follows: the foot says re-analyzing only clears it. A legality
   // notice, which a re-analyze never clears, keeps the holds sentence (copy review, PR #3920).
@@ -140,7 +141,7 @@ export function NoticesBody({
   );
 }
 
-function CardName({ oracleId, name, imageUri, siblings }: { oracleId: string; name: string; imageUri: string | null; siblings: string[] }) {
+function CardName({ oracleId, name, imageUri, siblings }: { oracleId: string; name: string; imageUri: string | null; siblings: readonly Sibling[] }) {
   return (
     <CardDetailTrigger
       oracleId={oracleId}
@@ -155,7 +156,7 @@ function CardName({ oracleId, name, imageUri, siblings }: { oracleId: string; na
   );
 }
 
-function DataRow({ item, siblings }: { item: DataNotice; siblings: string[] }) {
+function DataRow({ item, siblings }: { item: DataNotice; siblings: readonly Sibling[] }) {
   const zone = useZone();
   const rule = item.group === "rules";
   return (
@@ -203,7 +204,7 @@ function ViolationRow({
   commanders,
 }: {
   item: ViolationNotice;
-  siblings: string[];
+  siblings: readonly Sibling[];
   commanders: { names: string[]; identity: string[] };
 }) {
   return (

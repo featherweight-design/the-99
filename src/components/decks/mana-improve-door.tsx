@@ -31,6 +31,7 @@ import type { ManaHelp, SourceChange, TradeMove } from "../../lib/tuning/mana-he
 import type { StapleCandidate, StapleFact } from "../../lib/tuning/mana-staples";
 import { colorName, colorWord, type ClientManaBalance } from "../../lib/tuning/mana-view";
 import { reveal } from "../../lib/ui/reveal";
+import { toSibling, type Sibling } from "../cards/card-detail-context";
 import { useCardDetailActions, useCardIntent } from "../cards/card-detail-provider";
 import { usePreviewRow } from "./hover-preview";
 import { BuyTag } from "./buy-tag";
@@ -501,7 +502,7 @@ function HelpResult({ color, state, evidence, commander, headRef, onChange, onRe
             ) : (
               <ul className="flex flex-col gap-[6px]">
                 {state.help.staples.map((s) => (
-                  <StapleRow key={s.oracleId} staple={s} siblings={state.help.staples.map((x) => x.oracleId)} trade={state.help.trades.find((t) => t.staple.oracleId === s.oracleId) ?? null} stale={state.help.noLonger?.includes(s.oracleId) ?? false} picked={color} commander={commander} onApply={onApply} busy={busy} refused={refused?.key === s.oracleId ? refused.message : null} />
+                  <StapleRow key={s.oracleId} staple={s} siblings={state.help.staples.map(toSibling)} trade={state.help.trades.find((t) => t.staple.oracleId === s.oracleId) ?? null} stale={state.help.noLonger?.includes(s.oracleId) ?? false} picked={color} commander={commander} onApply={onApply} busy={busy} refused={refused?.key === s.oracleId ? refused.message : null} />
                 ))}
               </ul>
             )}
@@ -523,7 +524,7 @@ function None({ text }: { text: string }) {
 
 function StapleRow({ staple, siblings, trade, stale = false, picked, commander, onApply, busy, refused }: {
   staple: StapleCandidate;
-  siblings: string[];
+  siblings: readonly Sibling[];
   trade: TradeMove | null;
   /** A reopened past help's trade that today's help no longer offers: drawn, never offered. */
   stale?: boolean;

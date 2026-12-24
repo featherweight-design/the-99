@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { BrowseCard } from "../../lib/collection/browse";
 import { cardCarouselCopy } from "../../lib/copy/card-carousel";
-
+import { bareIds } from "../../test/bare-ids";
 const drag = vi.hoisted(() => ({ live: false, free: new Set<() => void>() }));
 vi.mock("./card-sheet-gesture", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./card-sheet-gesture")>()),
@@ -55,7 +55,7 @@ const freeDrag = () => act(() => { drag.live = false; for (const f of [...drag.f
 async function openFirst(fetchCard: (id: string) => Promise<BrowseCard | null>, answer: (id: string) => Promise<void>) {
   render(
     <CardDetailProvider fetchCard={fetchCard}>
-      <CardDetailTrigger oracleId="o-a" name="Arcane Signet" siblings={IDS}>Arcane Signet</CardDetailTrigger>
+      <CardDetailTrigger oracleId="o-a" name="Arcane Signet" siblings={bareIds(...IDS)}>Arcane Signet</CardDetailTrigger>
     </CardDetailProvider>,
   );
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: cardDetailCopy.triggerAria("Arcane Signet") })); });

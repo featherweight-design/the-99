@@ -8,7 +8,7 @@ import { useId } from "react";
 import { allDecksCartCopy as copy } from "../../../lib/copy/all-decks-cart";
 import { formatCents } from "../../../lib/decks/price";
 import { figuresOf, ownFact, selectLine, type CartDeck, type CartLine, type OwnFact, type SelectedLine } from "../../../lib/decks/cart";
-import { CardSet } from "../../cards/card-detail-context";
+import { CardSet, toSibling } from "../../cards/card-detail-context";
 import { CartFactsRow, lineFact } from "./cart-line";
 import { CartColumns } from "./cart-columns";
 import { Chevron } from "../../ui/chevron";
@@ -121,7 +121,7 @@ export function CartDeckGroup({
         // The body's inset: none on a phone (the board's 390 `.bd2`), 28 from md, under the deck name past the select.
         <div id={bodyId} className="pb-[6px] md:pl-[28px]">
           <CartColumns view="deck" />
-          <CardSet cards={lines.filter((l) => deckLineOf(l, deck.id) !== null)}>
+          <CardSet cards={lines.filter((l) => deckLineOf(l, deck.id) !== null).map(toSibling)}>
           <ul className="m-0 flex list-none flex-col p-0">
             {lines.map((line) => {
               const mine = deckLineOf(line, deck.id);

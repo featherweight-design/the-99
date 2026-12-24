@@ -7,7 +7,7 @@ import type { NoteDrawn } from "../../lib/decks/notes-types";
 import type { ReadyRole } from "../../lib/guided/ready-v2";
 import type { LineItem } from "../../lib/tuning/state";
 import { cardCarouselCopy } from "../../lib/copy/card-carousel";
-
+import { bareIds } from "../../test/bare-ids";
 vi.mock("../../app/collection/actions", () => ({
   setCardArtPreference: vi.fn(async () => true),
   clearCardArtPreference: vi.fn(async () => {}),
@@ -20,14 +20,14 @@ const { Thumb } = await import("../decks/suggestion-line");
 // The modal is loaded on demand; loaded here, after the mocks, a press draws it in the same tick.
 await warmCardModal();
 
-const of = (id: string) => ({ oracleId: id, name: `Card ${id}` });
+const of = (id: string) => ({ oracleId: id, name: `Card ${id}`, imageUri: null });
 const read = async (id: string): Promise<BrowseCard> => ({
   ...of(id), typeLine: "Artifact", manaCost: null, cmc: 0, oracleText: null, keywords: [], rarity: "rare", colorIdentity: [],
   imageUri: null, printedName: null, quantity: 1, printings: [], setCodes: [], primarySetCode: "", preferredPrinting: null,
 });
 
 const draw = (children: ReactNode) => render(<CardDetailProvider fetchCard={read} prefetchCard={read}>{children}</CardDetailProvider>);
-const trigger = (id: string, siblings?: string[]) => <CardDetailTrigger oracleId={id} name={`Card ${id}`} siblings={siblings}>{`open ${id}`}</CardDetailTrigger>;
+const trigger = (id: string, siblings?: string[]) => <CardDetailTrigger oracleId={id} name={`Card ${id}`} siblings={siblings && bareIds(...siblings)}>{`open ${id}`}</CardDetailTrigger>;
 const press = (el: Element) => act(async () => { fireEvent.click(el); });
 const shows = (id: string, at: number, total: number) => waitFor(() => {
   expect(screen.getByRole("dialog")).toHaveAccessibleName(`Card ${id}`);

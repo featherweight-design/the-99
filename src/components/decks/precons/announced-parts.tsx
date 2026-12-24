@@ -19,6 +19,7 @@ import { WUBRG_COLOR } from "../../../lib/collection/browse";
 import { countdown, type AnnouncedMatch } from "../../../lib/precons/arrivals";
 import type { RevealedCommander } from "../../../lib/precons/revealed";
 import { HydratedImg } from "../../ui/hydrated-art";
+import { toSibling, type Sibling } from "../../cards/card-detail-context";
 import { CardDetailTrigger, useCardDetailActionsIfAny } from "../../cards/card-detail-provider";
 import { CardTileCaption, TILE_ART_CLIP, TILE_ART_RATIO, TILE_SHELL } from "../../ui/card-tile-caption";
 import { PRECON_TILES_CLASS } from "./precon-grid";
@@ -87,6 +88,9 @@ function spokenName(card: RevealedCommander, press = false): string {
   return press ? copy.pressAria(card.name, colors) : copy.cardAria(card.name, colors);
 }
 
+/** A revealed commander as an entry of the list card details pages through, at the art its own press opens with. */
+const pageEntry = (c: RevealedCommander): Sibling => toSibling({ ...c, imageUri: c.imageUri ?? c.imageUriSmall });
+
 /**
  * A commander's art as the control that opens it: the shared `CardDetailTrigger`, with the hover preview of its
  * normal render, paging the set's commanders. It carries the commander's whole spoken name, so nothing beside it
@@ -94,7 +98,7 @@ function spokenName(card: RevealedCommander, press = false): string {
  */
 function CommanderPress({ card, siblings, className, style, children }: {
   card: RevealedCommander;
-  siblings: readonly string[];
+  siblings: readonly Sibling[];
   className: string;
   style?: CSSProperties;
   children: ReactNode;
@@ -128,7 +132,7 @@ function CommanderPress({ card, siblings, className, style, children }: {
 }
 
 /** One revealed commander in the rows view's strip: its art, its name (two lines at most) and its dots. */
-function RevealedCard({ card, siblings }: { card: RevealedCommander; siblings: readonly string[] }) {
+function RevealedCard({ card, siblings }: { card: RevealedCommander; siblings: readonly Sibling[] }) {
   // The `normal` picture: `small` is 146px wide, short of this box on any 2x screen. It is the one the press opens with.
   const art = card.imageUri ?? card.imageUriSmall;
   return (
@@ -233,7 +237,7 @@ export function EarlyRow({ tile }: { tile: EarlyTile }) {
 }
 
 /** A revealed commander still waiting for its list, in the opened set row: dashed (nothing to open but its card). */
-function WaitingRow({ card, siblings, label = copy.waiting }: { card: RevealedCommander; siblings: readonly string[]; label?: string }) {
+function WaitingRow({ card, siblings, label = copy.waiting }: { card: RevealedCommander; siblings: readonly Sibling[]; label?: string }) {
   return (
     <li className={`${SUB_ROW} border-dashed border-[color:var(--border-dashed)] bg-transparent`} data-testid="waiting-row">
       <CommanderPress
@@ -320,7 +324,7 @@ function NamedDeckRow({ name }: { name: string }) {
  */
 export function EarlyRowList({ match }: { match: AnnouncedMatch }) {
   const waiting = waitingCommanders(match);
-  const siblings = waiting.map((c) => c.oracleId);
+  const siblings = waiting.map(pageEntry);
   const toCome = match.early?.toCome ?? 0;
   return (
     <div className="flex flex-col gap-[8px]" data-testid="early-rows">
@@ -363,7 +367,7 @@ function useOverflowsX<T extends HTMLElement>(size: number) {
 export function RevealedStrip({ commanders, className = "" }: { commanders: readonly RevealedCommander[]; className?: string }) {
   const [ref, overflows] = useOverflowsX<HTMLDivElement>(commanders.length);
   const pressable = useCardDetailActionsIfAny() !== null;
-  const siblings = commanders.map((c) => c.oracleId);
+  const siblings = commanders.map(pageEntry);
   return (
     <div
       ref={ref}
@@ -394,7 +398,7 @@ export const TILE_FOCUS_RING =
  * control, and its `::after` is stretched over the tile, so the art and the caption both open it. No hover preview: a
  * tile's art is the size of one already. One accessible name, the press's.
  */
-function RevealedTile({ card, siblings, hidden = false }: { card: RevealedCommander; siblings: readonly string[]; hidden?: boolean }) {
+function RevealedTile({ card, siblings, hidden = false }: { card: RevealedCommander; siblings: readonly Sibling[]; hidden?: boolean }) {
   const identity = card.colorIdentity.length > 0 ? card.colorIdentity : ["C"];
   const art = card.imageUri ?? card.imageUriSmall;
   const pressable = useCardDetailActionsIfAny() !== null;
@@ -514,7 +518,7 @@ function RevealedTiles({ commanders, early = [], slots, toCome = 0, setName, cod
   if (tiles === 0) {
     return <ul className="m-0 flex list-none p-0"><NonePlate /></ul>;
   }
-  const siblings = commanders.map((c) => c.oracleId);
+  const siblings = commanders.map(pageEntry);
   // The server cannot know the columns: until they are measured, CSS keyed on the grid's width hides what a fold would.
   const guess = columns === null && !filtering && !expanded ? firstPaintCss(code, tiles) : "";
   const shown = columns ?? 0;

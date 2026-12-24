@@ -8,7 +8,8 @@ import { cardCarouselCopy, cardSheetCopy, cardModalCopy } from "../../lib/copy/c
 import { ModalChrome } from "../decks/receipt-modal";
 import { SocialModal } from "../social/social-modal";
 import { Sheet } from "../ui/sheet";
-
+import { bareIds } from "../../test/bare-ids";
+import type { Sibling } from "./card-detail-context";
 vi.mock("../../app/collection/actions", () => ({
   setCardArtPreference: vi.fn(async () => true),
   clearCardArtPreference: vi.fn(async () => {}),
@@ -68,7 +69,7 @@ function renderTriggers(
     oracleId: string,
     deckOracleIds?: readonly string[],
   ) => Promise<BrowseCard | null>,
-  siblings?: string[],
+  siblings?: readonly Sibling[],
   comboDeckOracleIds?: readonly string[],
 ) {
   return render(
@@ -84,7 +85,7 @@ function renderTriggers(
 }
 
 /** Stands in for a surface whose list changes while the modal is open. */
-function Refiler({ list }: { list: string[] }) {
+function Refiler({ list }: { list: readonly Sibling[] }) {
   const { setSiblings } = useCardDetail();
   return <button type="button" onClick={() => setSiblings(list)}>refile</button>;
 }
@@ -169,7 +170,7 @@ describe("CardDetailProvider", () => {
       const fetchCard = vi.fn(async (id: string) => (id === "o-sol" ? { ...SOL, comboPartners: withPartner.comboPartners } : withPartner));
       function PagedOpener() {
         const { open } = useCardDetail();
-        return <button type="button" onClick={() => open("o-signet", ["o-signet", "o-sol"], undefined, { combo: true })}>Fixture open combo</button>;
+        return <button type="button" onClick={() => open("o-signet", bareIds("o-signet", "o-sol"), undefined, { combo: true })}>Fixture open combo</button>;
       }
       render(
         <CardDetailProvider fetchCard={fetchCard}>
@@ -262,7 +263,7 @@ describe("CardDetailProvider", () => {
 
     // #1271: a partner in the same list pages back to its origin, which must not name itself.
     it("spends the way back when paging lands on the origin", async () => {
-      renderTriggers(vi.fn(async (id: string) => (id === "o-sol" ? SOL : withPartner)), ["o-signet", "o-sol"]);
+      renderTriggers(vi.fn(async (id: string) => (id === "o-sol" ? SOL : withPartner)), bareIds("o-signet", "o-sol"));
       await click(screen.getByText("Arcane Signet"));
       await act(async () => { screen.getByRole("button", { name: /Two-card combos/ }).click(); });
       await act(async () => { screen.getByRole("button", { name: "Sol Ring" }).click(); });
@@ -277,7 +278,7 @@ describe("CardDetailProvider", () => {
     it("drops the ask when a different card lands first (a page pressed while the partner reads)", async () => {
       renderTriggers(
         vi.fn((id: string) => (id === "o-sol" ? new Promise<BrowseCard>(() => {}) : Promise.resolve(id === "o-signet" ? withPartner : SOL))),
-        ["o-signet", "o-sol"],
+        bareIds("o-signet", "o-sol"),
       );
       await click(screen.getByText("Arcane Signet"));
       await act(async () => { screen.getByRole("button", { name: /Two-card combos/ }).click(); });
@@ -343,7 +344,7 @@ describe("CardDetailProvider", () => {
           <CardDetailTrigger
             oracleId="o-signet"
             name="Arcane Signet"
-            siblings={[{ oracleId: "o-signet" }, { oracleId: "o-sol", name: "Sol Ring", imageUri: "https://cards.scryfall.io/oracle-sol.jpg" }]}
+            siblings={[{ oracleId: "o-signet", imageUri: null }, { oracleId: "o-sol", name: "Sol Ring", imageUri: "https://cards.scryfall.io/oracle-sol.jpg" }]}
           >
             Arcane Signet
           </CardDetailTrigger>
@@ -372,7 +373,7 @@ describe("CardDetailProvider", () => {
           deckOracleIds={new Set(["o-signet", "o-sol"])}
           deckPrintingPicks={{ "o-sol": { setCode: "LTC", collectorNumber: "284" } }}
         >
-          <CardDetailTrigger oracleId="o-signet" name="Arcane Signet" siblings={["o-signet", "o-sol"]}>
+          <CardDetailTrigger oracleId="o-signet" name="Arcane Signet" siblings={bareIds("o-signet", "o-sol")}>
             Arcane Signet
           </CardDetailTrigger>
         </CardDetailProvider>,
@@ -404,7 +405,7 @@ describe("CardDetailProvider", () => {
           <CardDetailTrigger
             oracleId="o-signet"
             name="Arcane Signet"
-            siblings={[{ oracleId: "o-signet" }, { oracleId: "o-sol", name: "Sol Ring", imageUri: "https://cards.scryfall.io/collection-sol.jpg", foil: "foil" }]}
+            siblings={[{ oracleId: "o-signet", imageUri: null }, { oracleId: "o-sol", name: "Sol Ring", imageUri: "https://cards.scryfall.io/collection-sol.jpg", foil: "foil" }]}
           >
             Arcane Signet
           </CardDetailTrigger>
@@ -442,7 +443,7 @@ describe("CardDetailProvider", () => {
           deckOracleIds={new Set(["o-signet", "o-sol"])}
           deckPrintingPicks={{ "o-sol": { setCode: "LTC", collectorNumber: "284" } }}
         >
-          <CardDetailTrigger oracleId="o-signet" name="Arcane Signet" siblings={["o-signet", "o-sol"]}>
+          <CardDetailTrigger oracleId="o-signet" name="Arcane Signet" siblings={bareIds("o-signet", "o-sol")}>
             Arcane Signet
           </CardDetailTrigger>
         </CardDetailProvider>,
@@ -463,7 +464,7 @@ describe("CardDetailProvider", () => {
           deckOracleIds={new Set(["o-signet"])}
           deckPrintingPicks={{ "o-sol": { setCode: "LTC", collectorNumber: "284" } }}
         >
-          <CardDetailTrigger oracleId="o-signet" name="Arcane Signet" siblings={["o-signet", "o-sol"]}>
+          <CardDetailTrigger oracleId="o-signet" name="Arcane Signet" siblings={bareIds("o-signet", "o-sol")}>
             Arcane Signet
           </CardDetailTrigger>
         </CardDetailProvider>,
@@ -484,7 +485,7 @@ describe("CardDetailProvider", () => {
           deckOracleIds={held}
           deckPrintingPicks={{ "o-sol": { setCode: "LTC", collectorNumber: "284" } }}
         >
-          <CardDetailTrigger oracleId="o-signet" name="Arcane Signet" siblings={["o-signet", "o-sol"]}>
+          <CardDetailTrigger oracleId="o-signet" name="Arcane Signet" siblings={bareIds("o-signet", "o-sol")}>
             Arcane Signet
           </CardDetailTrigger>
         </CardDetailProvider>
@@ -501,7 +502,7 @@ describe("CardDetailProvider", () => {
       const sol = owned("o-sol", "Sol Ring", "https://cards.scryfall.io/owned-sol.jpg");
       render(
         <CardDetailProvider fetchCard={async (id) => (id === "o-sol" ? sol : SIGNET)} prefetchCard={async (id) => (id === "o-sol" ? sol : SIGNET)}>
-          <CardDetailTrigger oracleId="o-signet" name="Arcane Signet" siblings={["o-signet", "o-sol"]}>
+          <CardDetailTrigger oracleId="o-signet" name="Arcane Signet" siblings={bareIds("o-signet", "o-sol")}>
             Arcane Signet
           </CardDetailTrigger>
         </CardDetailProvider>,
@@ -519,7 +520,7 @@ describe("CardDetailProvider", () => {
           <CardDetailTrigger
             oracleId="o-signet"
             name="Arcane Signet"
-            siblings={[{ oracleId: "o-signet" }, { oracleId: "o-sol", name: "Sol Ring", imageUri: "https://cards.scryfall.io/owned-sol.jpg" }]}
+            siblings={[{ oracleId: "o-signet", imageUri: null }, { oracleId: "o-sol", name: "Sol Ring", imageUri: "https://cards.scryfall.io/owned-sol.jpg" }]}
           >
             Arcane Signet
           </CardDetailTrigger>
@@ -541,7 +542,7 @@ describe("CardDetailProvider", () => {
           <CardDetailTrigger
             oracleId="o-signet"
             name="Arcane Signet"
-            siblings={[{ oracleId: "o-signet" }, { oracleId: "o-sol", name: "Sol Ring", imageUri: "https://cards.scryfall.io/oracle-sol.jpg" }]}
+            siblings={[{ oracleId: "o-signet", imageUri: null }, { oracleId: "o-sol", name: "Sol Ring", imageUri: "https://cards.scryfall.io/oracle-sol.jpg" }]}
           >
             Arcane Signet
           </CardDetailTrigger>
@@ -564,7 +565,7 @@ describe("CardDetailProvider", () => {
           <CardDetailTrigger
             oracleId="o-signet"
             name="Arcane Signet"
-            siblings={[{ oracleId: "o-signet" }, { oracleId: "o-sol", name: "Sol Ring", imageUri: "https://cards.scryfall.io/picked-sol.jpg" }]}
+            siblings={[{ oracleId: "o-signet", imageUri: null }, { oracleId: "o-sol", name: "Sol Ring", imageUri: "https://cards.scryfall.io/picked-sol.jpg" }]}
           >
             Arcane Signet
           </CardDetailTrigger>
@@ -659,7 +660,7 @@ describe("CardDetailProvider", () => {
   describe("an open that names no opener", () => {
     function Tile() {
       const { open } = useCardDetail();
-      return <button type="button" onClick={() => open("o-signet", ["o-signet", "o-sol"])}>plain tile</button>;
+      return <button type="button" onClick={() => open("o-signet", bareIds("o-signet", "o-sol"))}>plain tile</button>;
     }
     const mountTile = () =>
       render(
@@ -801,7 +802,7 @@ describe("CardDetailProvider", () => {
 
   it("pages Prev/Next through the sibling list it was opened with", async () => {
     const fetchCard = vi.fn(async (id: string) => (id === "o-signet" ? SIGNET : SOL));
-    renderTriggers(fetchCard, ["o-signet", "o-sol"]);
+    renderTriggers(fetchCard, bareIds("o-signet", "o-sol"));
     await click(screen.getByRole("button", { name: cardDetailCopy.triggerAria("Arcane Signet") }));
     await screen.findByRole("dialog");
 
@@ -833,10 +834,10 @@ describe("CardDetailProvider", () => {
     const fetchCard = vi.fn(async (id: string) => (id === "o-signet" ? SIGNET : SOL));
     render(
       <CardDetailProvider fetchCard={fetchCard}>
-        <CardDetailTrigger oracleId="o-signet" name="Arcane Signet" siblings={["o-signet"]}>
+        <CardDetailTrigger oracleId="o-signet" name="Arcane Signet" siblings={bareIds("o-signet")}>
           Arcane Signet
         </CardDetailTrigger>
-        <Refiler list={["o-signet", "o-sol"]} />
+        <Refiler list={bareIds("o-signet", "o-sol")} />
       </CardDetailProvider>,
     );
     await click(screen.getByRole("button", { name: cardDetailCopy.triggerAria("Arcane Signet") }));
@@ -931,7 +932,7 @@ describe("CardDetailProvider card cache", () => {
 
   it("pages back onto a cached sibling with nothing to wait for", async () => {
     const fetchCard = vi.fn(async (id: string) => (id === "o-signet" ? SIGNET : SOL));
-    renderTriggers(fetchCard, ["o-signet", "o-sol"]);
+    renderTriggers(fetchCard, bareIds("o-signet", "o-sol"));
     await click(screen.getByRole("button", { name: cardDetailCopy.triggerAria("Arcane Signet") }));
     await screen.findByRole("dialog");
 
@@ -1439,7 +1440,7 @@ describe("CardDetailProvider open-at-printing scope", () => {
       return (
         <button
           type="button"
-          onClick={() => open("o-signet", ["o-signet", "o-sol"], {
+          onClick={() => open("o-signet", bareIds("o-signet", "o-sol"), {
             setCode: "RVR", collectorNumber: "24",
             imageUri: "https://cards.scryfall.io/normal/rvr-24.jpg",
           })}
@@ -1481,7 +1482,7 @@ describe("CardDetailProvider open-at-printing scope", () => {
       return (
         <button
           type="button"
-          onClick={() => open("o-signet", ["o-signet", "o-sol"], {
+          onClick={() => open("o-signet", bareIds("o-signet", "o-sol"), {
             setCode: "RVR", collectorNumber: "24",
             imageUri: "https://cards.scryfall.io/normal/rvr-24.jpg",
           })}
@@ -1945,7 +1946,7 @@ describe("CardDetailProvider reads the neighbors ahead (carousel, H23)", () => {
 
   it("reads the next card, then the previous one, once a mid-list card arrives", async () => {
     const prefetchCard = vi.fn(async (id: string) => byId[id] ?? null);
-    mount("o-b", ["o-a", "o-b", "o-c"], prefetchCard);
+    mount("o-b", bareIds("o-a", "o-b", "o-c"), prefetchCard);
     await press();
     await waitFor(() => expect(prefetchCard.mock.calls.map((c) => c[0])).toEqual(["o-c", "o-a"]));
   });
@@ -1957,7 +1958,7 @@ describe("CardDetailProvider reads the neighbors ahead (carousel, H23)", () => {
     const prefetchCard = vi.fn(async (id: string) => all[id] ?? null);
     render(
       <CardDetailProvider fetchCard={async (id) => all[id] ?? null} prefetchCard={prefetchCard}>
-        <CardDetailTrigger oracleId="o-b" name="Card B" siblings={["o-a", "o-b", "o-c", "o-d", "o-e"]}>open</CardDetailTrigger>
+        <CardDetailTrigger oracleId="o-b" name="Card B" siblings={bareIds("o-a", "o-b", "o-c", "o-d", "o-e")}>open</CardDetailTrigger>
       </CardDetailProvider>,
     );
     await press();
@@ -1973,7 +1974,7 @@ describe("CardDetailProvider reads the neighbors ahead (carousel, H23)", () => {
     const fetchCard = vi.fn(async (id: string) => byId[id] ?? null);
     render(
       <CardDetailProvider fetchCard={fetchCard} prefetchCard={prefetchCard}>
-        <CardDetailTrigger oracleId="o-b" name="Card B" siblings={["o-a", "o-b", "o-c"]}>open</CardDetailTrigger>
+        <CardDetailTrigger oracleId="o-b" name="Card B" siblings={bareIds("o-a", "o-b", "o-c")}>open</CardDetailTrigger>
       </CardDetailProvider>,
     );
     await press();
@@ -1998,7 +1999,7 @@ describe("CardDetailProvider reads the neighbors ahead (carousel, H23)", () => {
   const mountB = (fetchCard: (id: string) => Promise<BrowseCard | null>, prefetchCard: (id: string) => Promise<BrowseCard | null>) =>
     render(
       <CardDetailProvider fetchCard={fetchCard} prefetchCard={prefetchCard}>
-        <CardDetailTrigger oracleId="o-b" name="Card B" siblings={["o-a", "o-b", "o-c"]}>open</CardDetailTrigger>
+        <CardDetailTrigger oracleId="o-b" name="Card B" siblings={bareIds("o-a", "o-b", "o-c")}>open</CardDetailTrigger>
       </CardDetailProvider>,
     );
   const readsOf = (fn: { mock: { calls: unknown[][] } }, id: string) => fn.mock.calls.filter((c) => c[0] === id).length;
@@ -2063,7 +2064,7 @@ describe("CardDetailProvider reads the neighbors ahead (carousel, H23)", () => {
     const fetchCard = vi.fn(async (id: string) => all[id] ?? null);
     render(
       <CardDetailProvider fetchCard={fetchCard} prefetchCard={prefetchCard}>
-        <CardDetailTrigger oracleId="o-b" name="Card B" siblings={["o-a", "o-b", "o-c", "o-d"]}>open</CardDetailTrigger>
+        <CardDetailTrigger oracleId="o-b" name="Card B" siblings={bareIds("o-a", "o-b", "o-c", "o-d")}>open</CardDetailTrigger>
       </CardDetailProvider>,
     );
     await press();
@@ -2078,7 +2079,7 @@ describe("CardDetailProvider reads the neighbors ahead (carousel, H23)", () => {
 
   it("reads only the one neighbor a card at an end has", async () => {
     const prefetchCard = vi.fn(async (id: string) => byId[id] ?? null);
-    mount("o-c", ["o-a", "o-b", "o-c"], prefetchCard);
+    mount("o-c", bareIds("o-a", "o-b", "o-c"), prefetchCard);
     await press();
     await waitFor(() => expect(prefetchCard).toHaveBeenCalled());
     await act(() => new Promise((r) => setTimeout(r, 20)));
@@ -2106,7 +2107,7 @@ describe("CardDetailProvider reads the neighbors ahead (carousel, H23)", () => {
     render(
       <CardDetailProvider fetchCard={async (id) => byId[id] ?? null} prefetchCard={prefetchCard}>
         <CardDetailTrigger oracleId="o-x" name="Card X">rest here</CardDetailTrigger>
-        <CardDetailTrigger oracleId="o-b" name="Card B" siblings={["o-a", "o-b", "o-c"]}>open</CardDetailTrigger>
+        <CardDetailTrigger oracleId="o-b" name="Card B" siblings={bareIds("o-a", "o-b", "o-c")}>open</CardDetailTrigger>
       </CardDetailProvider>,
     );
     fireEvent.pointerEnter(screen.getByText("rest here"));
@@ -2132,7 +2133,7 @@ describe("CardDetailProvider reads the neighbors ahead (carousel, H23)", () => {
     render(
       <CardDetailProvider fetchCard={fetchCard} prefetchCard={prefetchCard}>
         <CardDetailTrigger oracleId="o-b" name="Card B">open plain</CardDetailTrigger>
-        <CardDetailTrigger oracleId="o-b" name="Card B" siblings={["o-a", "o-b", "o-c"]}>open with list</CardDetailTrigger>
+        <CardDetailTrigger oracleId="o-b" name="Card B" siblings={bareIds("o-a", "o-b", "o-c")}>open with list</CardDetailTrigger>
       </CardDetailProvider>,
     );
     await act(async () => { fireEvent.click(screen.getByText("open plain")); });
@@ -2150,8 +2151,8 @@ describe("CardDetailProvider reads the neighbors ahead (carousel, H23)", () => {
     const prefetchCard = vi.fn(async (id: string) => byId[id] ?? null);
     mount("o-b", [
       { oracleId: "o-a", name: "Card A", imageUri: "https://img/a.jpg", colorIdentity: ["W"] },
-      { oracleId: "o-b" },
-      "o-c",
+      { oracleId: "o-b", imageUri: null },
+      ...bareIds("o-c"),
     ], prefetchCard);
     await press();
     // The phone's counter plate and the desktop footer both draw it; jsdom lays out neither width.
@@ -2182,8 +2183,8 @@ describe("CardDetailProvider pages the desktop carousel (H23 PR 2)", () => {
   const byId: Record<string, BrowseCard> = { "o-a": A, "o-b": B, "o-c": C };
   const siblings = [
     { oracleId: "o-a", name: "Card A", imageUri: "https://img/a.jpg" },
-    { oracleId: "o-b", name: "Card B" },
-    { oracleId: "o-c", name: "Card C", colorIdentity: ["U"] },
+    { oracleId: "o-b", name: "Card B", imageUri: null },
+    { oracleId: "o-c", name: "Card C", imageUri: null, colorIdentity: ["U"] },
   ];
   const mount = (oracleId: string) =>
     render(
@@ -2211,6 +2212,23 @@ describe("CardDetailProvider pages the desktop carousel (H23 PR 2)", () => {
     const art = screen.getByTestId("modal-art-mobile");
     expect(art).toHaveClass("anim-phone-card-enter");
     expect(art.style.getPropertyValue("--enter-x")).toBe("calc(86.875% + 12px + -450px)");
+  });
+
+  it("never hands the page behind back between two cards: that restyled every row of a long list inside the slide", async () => {
+    stubMinWidth(false);
+    mount("o-b");
+    await press();
+    await screen.findByRole("dialog");
+    const behind = screen.getByText("open");
+    expect(behind.closest("[inert]")).not.toBeNull();
+    const changed: Node[] = [];
+    const seen = new MutationObserver((records) => { for (const r of records) changed.push(r.target); });
+    seen.observe(document.body, { attributes: true, attributeFilter: ["inert"], subtree: true });
+    fireEvent.click(footer(cardCarouselCopy.nextAria));
+    await waitFor(() => expect(screen.getByRole("dialog")).toHaveAccessibleName(/Card C/));
+    expect(changed.filter((el) => el.contains(behind))).toHaveLength(0);
+    expect(behind.closest("[inert]")).not.toBeNull();
+    seen.disconnect();
   });
 
   it("draws both neighbor plates at the wide threshold, with art and with a gradient", async () => {
@@ -2271,7 +2289,7 @@ describe("CardDetailProvider pages the desktop carousel (H23 PR 2)", () => {
     stubMinWidth(true);
     render(
       <CardDetailProvider fetchCard={async (id) => byId[id] ?? null}>
-        <CardDetailTrigger oracleId="o-b" name="Card B" siblings={["o-a", "o-b"]}>open</CardDetailTrigger>
+        <CardDetailTrigger oracleId="o-b" name="Card B" siblings={bareIds("o-a", "o-b")}>open</CardDetailTrigger>
       </CardDetailProvider>,
     );
     await press();
@@ -2495,8 +2513,8 @@ describe("viewPrintings", () => {
   const view = { "o-sol": { setCode: "FDC", collectorNumber: "8", imageUri: "https://cards.scryfall.io/precon-sol.jpg", scryfallId: "s-fdc-8" } };
   const tree = () => (
     <CardDetailProvider fetchCard={async (id) => (id === "o-sol" ? ownedSol : SIGNET)} viewPrintings={view}>
-      <CardDetailTrigger oracleId="o-sol" name="Sol Ring" siblings={["o-signet", "o-sol"]}>Sol Ring</CardDetailTrigger>
-      <CardDetailTrigger oracleId="o-signet" name="Arcane Signet" siblings={["o-signet", "o-sol"]}>Arcane Signet</CardDetailTrigger>
+      <CardDetailTrigger oracleId="o-sol" name="Sol Ring" siblings={bareIds("o-signet", "o-sol")}>Sol Ring</CardDetailTrigger>
+      <CardDetailTrigger oracleId="o-signet" name="Arcane Signet" siblings={bareIds("o-signet", "o-sol")}>Arcane Signet</CardDetailTrigger>
     </CardDetailProvider>
   );
 
@@ -2536,7 +2554,7 @@ describe("viewPrintings", () => {
   it("draws its neighbor plate at that printing, before it is paged onto", async () => {
     render(
       <CardDetailProvider fetchCard={async (id) => (id === "o-sol" ? ownedSol : SIGNET)} prefetchCard={async (id) => (id === "o-sol" ? ownedSol : SIGNET)} viewPrintings={view}>
-        <CardDetailTrigger oracleId="o-signet" name="Arcane Signet" siblings={["o-signet", "o-sol"]}>Arcane Signet</CardDetailTrigger>
+        <CardDetailTrigger oracleId="o-signet" name="Arcane Signet" siblings={bareIds("o-signet", "o-sol")}>Arcane Signet</CardDetailTrigger>
       </CardDetailProvider>,
     );
     await click(screen.getByText("Arcane Signet"));
@@ -2559,7 +2577,7 @@ describe("viewPrintings", () => {
         <CardDetailTrigger
           oracleId="o-signet"
           name="Arcane Signet"
-          siblings={[{ oracleId: "o-signet" }, { oracleId: "o-sol", name: "Sol Ring", imageUri: "https://cards.scryfall.io/list-sol.jpg", foil: "foil" }]}
+          siblings={[{ oracleId: "o-signet", imageUri: null }, { oracleId: "o-sol", name: "Sol Ring", imageUri: "https://cards.scryfall.io/list-sol.jpg", foil: "foil" }]}
         >
           Arcane Signet
         </CardDetailTrigger>
@@ -2591,9 +2609,9 @@ describe("a list of printings", () => {
   };
   const at = (n: string) => ({ setCode: "DMU", collectorNumber: n, imageUri: `https://cards.scryfall.io/dmu-${n}.jpg`, scryfallId: `s-dmu-${n}` });
   const list = [
-    { oracleId: "o-sol", name: "Sol Ring", printing: at("146") },
-    { oracleId: "o-signet", name: "Arcane Signet", printing: at("200") },
-    { oracleId: "o-sol", name: "Sol Ring", printing: at("291") },
+    { oracleId: "o-sol", name: "Sol Ring", imageUri: null, printing: at("146") },
+    { oracleId: "o-signet", name: "Arcane Signet", imageUri: null, printing: at("200") },
+    { oracleId: "o-sol", name: "Sol Ring", imageUri: null, printing: at("291") },
   ];
   function Opener() {
     const { open } = useCardDetail();
@@ -2642,7 +2660,7 @@ describe("a list of printings", () => {
 // and under one mount key the modal never remounted, so the band stayed where the swipe left it (the carousel froze).
 describe("a list of one card's printings", () => {
   const at = (n: string) => ({ setCode: "DMU", collectorNumber: n, imageUri: `https://cards.scryfall.io/dmu-${n}.jpg`, scryfallId: `s-dmu-${n}` });
-  const list = ["209", "308", "349"].map((n) => ({ oracleId: "o-sol", name: "Sol Ring", printing: at(n) }));
+  const list = ["209", "308", "349"].map((n) => ({ oracleId: "o-sol", name: "Sol Ring", imageUri: null, printing: at(n) }));
   function Opener() {
     const { open } = useCardDetail();
     return <button type="button" onClick={() => open("o-sol", list, at("209"))}>open first</button>;

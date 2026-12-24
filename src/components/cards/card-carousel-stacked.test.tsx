@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { BrowseCard } from "../../lib/collection/browse";
 import { cardCarouselCopy } from "../../lib/copy/card-carousel";
-
+import { bareIds } from "../../test/bare-ids";
 vi.mock("../../app/collection/actions", () => ({
   setCardArtPreference: vi.fn(async () => true),
   clearCardArtPreference: vi.fn(async () => {}),
@@ -26,9 +26,9 @@ const byId: Record<string, BrowseCard> = Object.fromEntries(
     .map(([id, name]) => [id, card(id, name)]),
 );
 const sheetList = [
-  { oracleId: "o-x", name: "Card X" },
-  { oracleId: "o-y", name: "Card Y" },
-  { oracleId: "o-z", name: "Card Z" },
+  { oracleId: "o-x", name: "Card X", imageUri: null },
+  { oracleId: "o-y", name: "Card Y", imageUri: null },
+  { oracleId: "o-z", name: "Card Z", imageUri: null },
 ];
 
 /** Declares a sheet opened over the open card, as the stand-ins sheet does from its door. */
@@ -41,7 +41,7 @@ function OverCard() {
 function draw(fetchCard: (id: string) => Promise<BrowseCard | null>, sheet: boolean) {
   return (
     <CardDetailProvider fetchCard={fetchCard} prefetchCard={fetchCard}>
-      <CardDetailTrigger oracleId="o-held" name="Held Card" siblings={["o-held", "o-held-2"]}>open held</CardDetailTrigger>
+      <CardDetailTrigger oracleId="o-held" name="Held Card" siblings={bareIds("o-held", "o-held-2")}>open held</CardDetailTrigger>
       {sheet ? (
         <>
           <OverCard />

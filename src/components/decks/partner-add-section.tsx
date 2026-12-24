@@ -4,6 +4,7 @@
 // (Thumb, Mark, the figure button, the group headings), so a row here is a shipped row.
 
 import { useId, useState, type ReactNode } from "react";
+import { toSibling } from "../cards/card-detail-context";
 import { CardDetailTrigger, CardSet } from "../cards/card-detail-provider";
 import { CostPips } from "../ui/cost-pips";
 import { Chevron } from "../ui/chevron";
@@ -61,7 +62,7 @@ export function MatchedPlate({
             key={m.oracleId}
             oracleId={m.oracleId}
             name={m.name}
-            siblings={cards.map((x) => x.oracleId)}
+            siblings={cards.map(toSibling)}
             imageUri={m.imageUri}
             preview
             className="min-w-0 truncate py-[3px] text-left text-[12.5px] leading-[1.35]"

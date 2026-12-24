@@ -4,7 +4,7 @@ import type { DemoCardDetail } from "../../../lib/demo/project-cards";
 import type { SiblingCard } from "../../cards/card-detail-context";
 import { pageList } from "./demo-card-host";
 
-const sib = (oracleId: string, over: Partial<SiblingCard> = {}): SiblingCard => ({ oracleId, name: oracleId, ...over });
+const sib = (oracleId: string, over: Partial<SiblingCard> = {}): SiblingCard => ({ oracleId, name: oracleId, imageUri: null, ...over });
 const held = (...ids: string[]) => (id: string) => (ids.includes(id) ? ({ oracleId: id }) as unknown as DemoCardDetail : undefined);
 
 describe("pageList", () => {

@@ -5,7 +5,7 @@ import type { BrowseCard } from "../../lib/collection/browse";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
 import { changeCommanderCopy } from "../../lib/copy/change-commander";
 import { cardCarouselCopy } from "../../lib/copy/card-carousel";
-
+import { bareIds } from "../../test/bare-ids";
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 const readChangeCandidates = vi.fn();
@@ -400,7 +400,7 @@ describe("CandidateRow and CandidateGroupHeading, mounted alone", () => {
           pair={false}
           current={{ cmc: 5, name: "Korvold" }}
           newestAsOf={null}
-          siblings={[d.yours[0].halves[0].oracleId]}
+          siblings={bareIds(d.yours[0].halves[0].oracleId)}
           open={false}
           onToggle={() => {}}
           onChoose={() => {}}

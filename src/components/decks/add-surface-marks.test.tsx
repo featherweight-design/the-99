@@ -14,7 +14,7 @@ import type { CandidateFacts } from "../../lib/bracket/delta";
 import type { DeckSuggestionWithFacts } from "../../lib/decks/suggest";
 import type { NoteCounts } from "../../lib/bracket/card-note";
 import { recommendedMix } from "../../lib/decks/mix";
-
+import { bareIds } from "../../test/bare-ids";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 
 vi.mock("../../app/decks/actions", () => ({
@@ -108,7 +108,7 @@ describe("the fact marks on the Consider tile", () => {
           noteCounts={NONE}
           inDeck={false}
           selfClaimed={false}
-          siblings={["o-test"]}
+          siblings={bareIds("o-test")}
           commanderShortName="Korvold"
           newestAsOf={null}
         />

@@ -15,6 +15,7 @@ import { NotLegalKeySample } from "../../cards/not-legal-mark";
 import { deckNoticesCopy } from "../../../lib/copy/notices";
 import type { OpenPrecon, OpenPreconCard } from "../../../lib/precons/open-read";
 import { WUBRG_COLOR } from "../../../lib/collection/browse";
+import { toSibling, type Sibling } from "../../cards/card-detail-context";
 import { CardDetailProvider } from "../../cards/card-detail-provider";
 import { PendingReporter } from "../../shell/pending-reporter";
 import { EmptyCollectionBand } from "./empty-collection-band";
@@ -173,11 +174,11 @@ export function OpenPreconView({ precon, fromNew, edition: initialEdition = "reg
   // the foot of Lands (or last, with no Lands), so they join the run there; a tile missing from it
   // would open with no Prev/Next.
   const hasLands = groups.some(([label]) => label === "Lands");
-  const basicIds = card ? basics.map((b) => b.oracleId) : [];
-  const siblings = [
-    ...commanders.map((c) => c.oracleId),
-    ...groups.flatMap(([label, g]) => [...g.map((c) => c.oracleId), ...(label === "Lands" ? basicIds : [])]),
-    ...(hasLands ? [] : basicIds),
+  const basicCards = card ? basics.map(toSibling) : [];
+  const siblings: Sibling[] = [
+    ...commanders.map(toSibling),
+    ...groups.flatMap(([label, g]) => [...g.map(toSibling), ...(label === "Lands" ? basicCards : [])]),
+    ...(hasLands ? [] : basicCards),
   ];
   // The foil key follows the cards in view, exactly as the deck's marks do: a precon is a closed set, so the entry says what
   // the tiles or rows below draw (every copy of a card the box holds is foil). Card view draws it over art only (the film's own
@@ -407,7 +408,7 @@ export function OpenPreconView({ precon, fromNew, edition: initialEdition = "reg
 }
 
 /** Card view's basics: one dashed tile per name, after the other lands (R4 §6). */
-function BasicTiles({ basics, siblings }: { basics: ByCard[]; siblings: string[] }) {
+function BasicTiles({ basics, siblings }: { basics: ByCard[]; siblings: readonly Sibling[] }) {
   return (
     <>
       {basics.map((b) => <ReadOnlyCardTile key={b.oracleId} card={toDetail(b)} siblings={siblings} basic={{ arts: b.arts }} />)}
