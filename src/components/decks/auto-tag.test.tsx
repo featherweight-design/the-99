@@ -126,6 +126,20 @@ describe("AutoTag", () => {
     );
   });
 
+  // On the deck page the keep is predicted deck-wide, which unmounts the tag at the press: the row holds the message.
+  it("hands the refusal to its row, cleared at each press, and draws none itself", async () => {
+    keepAutoCard.mockRejectedValue(new Error("nope"));
+    const onRefused = vi.fn();
+    render(<AutoTag deckId="d1" oracleId="sol-ring" name="Sol Ring" onRefused={onRefused} />);
+
+    await act(async () => {
+      screen.getByRole("button").click();
+    });
+
+    expect(onRefused.mock.calls).toEqual([[null], [recommendationsCopy.auto.keepFailed]]);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   // The row marks an over-committed card with an inset ring rather than a
   // border, and an inset shadow paints under its children. A tag whose own
   // background filled the 44px touch target therefore erased the ring across

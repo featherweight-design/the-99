@@ -448,7 +448,8 @@ describe("ReplaceFlow · the ledger review (collection edit A2)", () => {
     // Cancel sits in the choice's own foot, beside a held Continue, so the foot does not move when the figures land.
     const foot = screen.getByRole("button", { name: "Cancel" }).closest("div[class*='border-t']") as HTMLElement;
     expect(foot).not.toBeNull();
-    expect(within(foot).getByRole("button", { name: /^Review the/ }).hasAttribute("disabled")).toBe(true);
+    // Nothing is picked yet, so it does not name one of the answers.
+    expect(within(foot).getByRole("button", { name: collectionEditCopy.upload.continueNone }).hasAttribute("disabled")).toBe(true);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -513,7 +514,7 @@ describe("ReplaceFlow · the ledger review (collection edit A2)", () => {
     expect(await screen.findByText("25 → 12 cards")).toBeTruthy();
     expect(screen.getByText("25 → 31 cards")).toBeTruthy();
     expect(screen.getByText(/You already own 90% of these cards/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: collectionEditCopy.upload.continueReplace })).toBeDisabled();
+    expect(screen.getByRole("button", { name: collectionEditCopy.upload.continueNone })).toBeDisabled();
   });
 
   it("an Add review draws what is added and no deck section, edited tag or overwrite line", async () => {

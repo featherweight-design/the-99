@@ -514,14 +514,14 @@ export function DeckCard({
               // row wraps instead, so the name comes back there.
               <>
                 <span className={`contents ${yieldClasses.faced}`}>
-                  <BracketChip permits={deck.bracket.permits} answered={deck.bracket.answered} />
+                  <BracketChip permits={deck.bracket.permits} answered={deck.bracket.answered} fit={marksWide} />
                 </span>
                 <span className={`contents ${yieldClasses.marks}`}>
                   <BracketChip permits={deck.bracket.permits} answered={deck.bracket.answered} face={false} />
                 </span>
               </>
             ) : (
-              <BracketChip permits={deck.bracket.permits} answered={deck.bracket.answered} />
+              <BracketChip permits={deck.bracket.permits} answered={deck.bracket.answered} fit={marksWide} />
             )
           ) : null}
           {hiddenMark ? (

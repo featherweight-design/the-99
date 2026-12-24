@@ -58,6 +58,8 @@ export type UploadPreview = {
    * preview built before it existed.
    */
   skippedEmblemCount?: number | null;
+  /** The rows of `skippedByDesignCount` that are tokens a Sync records, so its "will be skipped" line leaves them out. Null as above. */
+  recordedTokenRowCount?: number | null;
   parseErrors: { line: number; reason: string }[];
   currentCollectionCount: number;
   filename: string;
@@ -136,6 +138,7 @@ async function buildPreview(args: {
     unmatchedRows: unmatchedPayload,
     skippedByDesignCount: skipped.length,
     skippedEmblemCount: indexes.tokensRead ? emblemCount : null,
+    recordedTokenRowCount: indexes.tokensRead ? tokenRows.length : null,
     parseErrors: errors.map((e) => ({ line: e.line, reason: e.reason })),
     currentCollectionCount,
     filename,

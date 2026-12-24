@@ -106,10 +106,13 @@ type Tab = "unmatched" | "errors";
 export function IssueInspector({
   preview,
   initialTab,
+  recordedTokens = 0,
   onClose,
 }: {
   preview: UploadPreview;
   initialTab: Tab;
+  /** Token rows a Sync records: not skipped, so left out of the subtitle's count as the review leaves them out of its own. */
+  recordedTokens?: number;
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -150,7 +153,7 @@ export function IssueInspector({
   const isErrorsDisabled = errorsTotal === 0;
   // The subtitle says "N of M rows skipped", so N must be every skipped row — including the
   // tokens and emblems neither tab lists — or it contradicts the review screen's footer.
-  const skipped = unmatchedTotal + errorsTotal + (preview.skippedByDesignCount ?? 0);
+  const skipped = unmatchedTotal + errorsTotal + (preview.skippedByDesignCount ?? 0) - recordedTokens;
   const isInitialImport = preview.currentCollectionCount === 0;
 
   const heldHeight = useHeldSheetHeight(

@@ -41,10 +41,10 @@ This covers refusals and failures of presses and reads. Success receipts follow 
 ## Already following it
 
 Use these as patterns:
-- **W1:** got-it-confirm and GotItReceipt `placement="modal"` (8.14), DeleteConfirm on note rows, shelves, pods and friends, ConfirmModal, and the stand-ins sheet.
+- **W1:** got-it-confirm and GotItReceipt `placement="modal"` (8.14), DeleteConfirm on note rows, shelves, pods and friends, ConfirmModal, the stand-ins sheet, and the trade sheet's presses (`SheetLine` under the box).
 - **W2:** NoteField and the spine rename.
 - **W3:** decklist row steppers and locks, suggestion lines, cards and tiles, pull-control, quick-add bar, fits rows, and the I got it away refusal under the deck row and the cart line.
-- **W4:** builder-shell removal, the token-held and partner-add Undo toasts, the deck-card overflow menu, the Maybeboard ✕ and Add, and feed dismiss.
+- **W4:** builder-shell removal, the token-held and partner-add Undo toasts, the deck-card overflow menu, the Maybeboard ✕ and Add, feed dismiss, and a card pressed on the page that would not open (Try again; one pressed inside a sheet is still only announced).
 
 ## Doesn't follow it yet
 
@@ -58,7 +58,7 @@ Taken from a read-only sweep of `src/components` at d38567e. Lines are approxima
 | decks/precons/upgrade/deck-upgrade.tsx:104,108 | Apply in the upgrade dialog | Toast | W1 (its other refusals are already in the modal) |
 | decks/got-it-receipt.tsx:423 | Undo on a receipt shown in the modal | Deck toast | W1 |
 | rule-zero/table-live.tsx:187 | Close table confirm | Confirm closes to show a toast | W1 |
-| social/trade-sheet.tsx:129,170,175 | Trade sheet presses, open read | Toast in ModalChrome | W1 |
+| social/trade-sheet.tsx (`failed`) | Trade sheet open read | Toast in ModalChrome | W1 |
 | home/answer-sheet.tsx:144 | Clear request | Toast over the sheet | W1 |
 | social/friend-head.tsx:50; friends-view.tsx:384 | Remove friend confirm | Toast over the open confirm | W1 |
 | social/friend-link-sheet.tsx:112 (friends-view.tsx `toast`, use-add-friend.tsx) | Link reset in the friend-link sheet | Toast over the sheet | W1 |

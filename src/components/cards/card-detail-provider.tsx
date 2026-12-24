@@ -26,6 +26,7 @@
 
 import { afterDialogsReleased } from "../../lib/a11y/dialog";
 import { captureClientError } from "../../lib/sentry/capture-client";
+import { SocialToast } from "../social/social-toast";
 import { landOnDeckTokens } from "../decks/deck-tokens-landing";
 import {
   useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore,
@@ -272,6 +273,9 @@ type OpenAt = {
   oracleId: string;
   printing: ViewPrinting;
 } | null;
+/** What an open asks `load` for, kept so its Try again asks for the same card at the same printing. */
+type OpenRead = (oracleId: string, list?: readonly Sibling[], at?: ViewPrinting | null, arrival?: { door: boolean; combo?: boolean }) => void;
+
 /** A card lifted out of the live slot by a sheet opened over it, with what it needs to come back. */
 /** `opener`: the control the held card was opened from, handed back when the sheet over it goes. */
 /** A card a combo partner was opened FROM, put back when the partner closes. */
@@ -525,6 +529,10 @@ export function CardDetailProvider({
   const [leaving, setLeaving] = useState(false);
   const leavingTimer = useRef<number | null>(null);
   const [failed, setFailed] = useState(false);
+  // An open from the page that brought no card: nothing is on screen to hold a line, so the page's toast says it (W4),
+  // with Try again for the same open, its landing view (`fits`) included. A page that fails leaves its card up, and an
+  // open from inside a sheet would draw the toast behind it, inert: both are only announced, as before.
+  const [missed, setMissed] = useState<{ id: number; open: Parameters<OpenRead>; fits: boolean } | null>(null);
   // Bumped whenever a read settles (succeeds, fails, or finds nothing), so the read-ahead effect
   // retries after a cache-hit reopen's correction read — `card` itself only changes again there
   // when the correction brings back a new object; a failed or missing correction leaves `card`
@@ -792,7 +800,15 @@ export function CardDetailProvider({
         // some later path that never asked for the view.
         if (viewOnArrival.current === oracleId) viewOnArrival.current = null;
       };
+      const miss = () => {
+        setFailed(true);
+        if (shownRef.current !== null || document.querySelector('[aria-modal="true"]')) return;
+        // Read here, before `giveUp` drops the ask to land on Find a deck.
+        const fits = viewOnArrival.current === oracleId;
+        setMissed((m) => ({ id: (m?.id ?? 0) + 1, open: [oracleId, list, at, arrival], fits }));
+      };
       setFailed(false);
+      setMissed(null);
       if (hit) {
         const paint = () => {
           if (arrival) { setDoor(arrival.door); setComboFor(arrival.combo ? oracleId : null); }
@@ -856,7 +872,7 @@ export function CardDetailProvider({
         // Every attempt raced a write. Treated as a read that failed rather than filed as
         // an answer, because it is one: no attempt saw a settled world.
         if (raced) {
-          if (!standing) setFailed(true);
+          if (!standing) miss();
           giveUp();
           return;
         }
@@ -878,14 +894,14 @@ export function CardDetailProvider({
           // one that threw: whatever is painted stays painted. The reader is left on the
           // card they came from rather than on an empty screen, and a card that has gone
           // missing between two reads of it is not worth yanking out from under them.
-          if (!standing) setFailed(true);
+          if (!standing) miss();
           giveUp();
         }
       } catch (e) {
         if (latest.current !== request) return;
         captureClientError("cards.detail-read", e);
         // Same reasoning: a failed re-ask leaves what is on screen alone.
-        if (!standing) setFailed(true);
+        if (!standing) miss();
         giveUp();
       } finally {
         if (latest.current === request) {
@@ -1101,6 +1117,7 @@ export function CardDetailProvider({
     show(null);
     setPendingOracleId(null);
     setFailed(false);
+    setMissed(null);
     setDoor(false);
     setComboFor(null);
     comboVariantRef.current = null;
@@ -1718,8 +1735,16 @@ export function CardDetailProvider({
       {children}
       {/* The fetch is invisible until the modal mounts, so the wait is announced here. */}
       <div aria-live="polite" className="sr-only">
-        {shownPending || feedComboReading ? cardDetailCopy.loading : failed ? cardDetailCopy.unavailable : ""}
+        {shownPending || feedComboReading ? cardDetailCopy.loading : failed && !missed ? cardDetailCopy.unavailable : ""}
       </div>
+      <SocialToast
+        toast={missed ? { id: missed.id, text: cardDetailCopy.openFailed, retry: { label: cardDetailCopy.retry, run: () => {
+          viewOnArrival.current = missed.fits ? missed.open[0] : null;
+          void load(...missed.open);
+        } } } : null}
+        // Both, or closing the toast would announce the failure a second time.
+        onDone={() => { setMissed(null); setFailed(false); }}
+      />
       {/* The carousel's own region (handoff decision 8), separate from the one above: the
           modal is keyed per card and remounts empty on every page, so the thing that
           survives a page — the provider — is what owns an announcement that must. */}

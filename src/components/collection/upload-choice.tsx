@@ -478,8 +478,8 @@ export function UploadChoice({
         {picked === "sync" && sync?.followUp && !syncOff ? <FollowUp followUp={sync.followUp} /> : null}
       </div>
       <ChoiceFoot
-        next={lead === "add" ? c.nextAdd : lead === "sync" && sync ? syncNextText(sync.next) : c.nextReplace}
-        continueLabel={lead === "add" ? c.continueAdd : lead === "sync" ? c.continueSync : c.continueReplace}
+        next={lead === "add" ? c.nextAdd : lead === "sync" && sync ? syncNextText(sync.next) : lead === null ? c.nextNone : c.nextReplace}
+        continueLabel={lead === "add" ? c.continueAdd : lead === "sync" ? c.continueSync : lead === null ? c.continueNone : c.continueReplace}
         // A picked Sync continues once the pick's own dry run is in: its review is drawn from that read.
         continueDisabled={reading !== undefined || picked === null || (picked === "sync" && (sync?.figure == null || sync.figure === "failed"))}
         onContinue={onContinue}

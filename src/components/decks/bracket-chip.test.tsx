@@ -64,4 +64,11 @@ describe("BracketChip face", () => {
     expect(chip.getAttribute("data-bracket")).toBe("4-5");
     expect(container.querySelectorAll('[data-testid="bracket-mark"]')).toHaveLength(2);
   });
+
+  it("fit ends the name in an ellipsis and leaves the marks after it their room", () => {
+    const { container } = render(<BracketChip permits={[1, 2]} fit={1} />);
+    expect(screen.getByTestId("bracket-chip").style.maxWidth).toBe("calc(100% - 26px)");
+    expect(container.querySelector("[data-chip-face]")!.className).toContain("truncate");
+    expect(container.querySelectorAll('[data-testid="bracket-mark"]')).toHaveLength(2);
+  });
 });

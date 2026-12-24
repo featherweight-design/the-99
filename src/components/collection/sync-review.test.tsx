@@ -222,6 +222,27 @@ describe("G4 · a Replace never counts emblems alone", () => {
   });
 });
 
+describe("the skipped total on a Sync", () => {
+  const drawn = (recordedTokenRowCount?: number) => render(
+    <ReviewScreen
+      preview={{ ...preview, ...(recordedTokenRowCount === undefined ? {} : { recordedTokenRowCount }) }}
+      onCancel={vi.fn()}
+      onContinue={vi.fn()}
+      mode="sync"
+      change={{ data: data(), decks: [], fresh: new Set(), changed: false, failure: null }}
+      sync={controls()}
+    />,
+  ).container.textContent;
+
+  it("leaves out the token rows the Sync records", () => {
+    expect(drawn(118)).toMatch(/(?<!\d)2 rows will be skipped/);
+  });
+
+  it("draws no line when every skipped row is a recorded token", () => {
+    expect(drawn(120)).not.toMatch(/will be skipped/);
+  });
+});
+
 describe("ConflictRow", () => {
   it("is a fieldset named by the card and its counts, with two 44px radios and nothing pre-picked", () => {
     render(<SyncConflicts rows={[conflict(1, { name: "Arcane Signet" }), conflict(2, { name: "Esper Sentinel", base: 0, app: 1 })]} total={2} since="Oct 2" answers={{}} onAnswers={vi.fn()} disabled={false} />);

@@ -558,8 +558,9 @@ function SeatRow({
       )}
       <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
         <span className="flex items-baseline font-sans text-[12px] font-medium text-[color:var(--fg-muted)]">
-          <PersonName n={who} />
-          {guest ? <small className="ml-[6px] font-mono text-[10px] font-normal">{entry.guestTag}</small> : null}
+          {/* One line: a long name ends in an ellipsis and the tag stays beside it. */}
+          <span className="min-w-0 truncate"><PersonName n={who} /></span>
+          {guest ? <small className="ml-[6px] flex-none font-mono text-[10px] font-normal">{entry.guestTag}</small> : null}
         </span>
         <b
           className={`truncate whitespace-nowrap font-sans ${

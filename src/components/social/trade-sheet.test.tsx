@@ -12,7 +12,7 @@ import type { DeckRef } from "../../lib/decks/deck-need";
 import type { PromisedTo, TradeListRow, TradeView } from "../../lib/social/trade-reads";
 import { tradeKey } from "../../lib/social/trade-session";
 import { keepRead, noteReader } from "../../lib/session/session-reads";
-import { markTradedAction, openTradeAction, previewConfirmAction } from "../../app/friends/trade-actions";
+import { markTradedAction, openTradeAction, previewConfirmAction, withdrawTradeAction } from "../../app/friends/trade-actions";
 import { TradeConfirmHost } from "./trade-confirm";
 import { TradeSheet, type TradeOpen } from "./trade-sheet";
 import { shareSparesWithFriendAction } from "../../app/friends/actions";
@@ -408,6 +408,20 @@ describe("a trade opened from its row", () => {
   const later = () => { let land: (v: TradeView | null) => void = () => {}; read.mockReturnValueOnce(new Promise((r) => { land = r; })); return (v: TradeView | null) => act(async () => land(v)); };
   beforeEach(() => { noteReader("me"); read.mockReset(); });
   afterEach(() => noteReader(null));
+
+  it("a withdraw that fails says so in the sheet, and the next press clears it", async () => {
+    const withdraw = vi.mocked(withdrawTradeAction);
+    withdraw.mockRejectedValueOnce(new Error("offline"));
+    const mine = view({ state: "yours", can: { withdraw: true } as TradeView["can"] });
+    read.mockResolvedValue(mine);
+    sheet({ open: { kind: "trade", id: ID, view: mine } });
+    await act(async () => { fireEvent.click(screen.getByTestId("trade-withdraw")); });
+    expect(within(screen.getByRole("dialog")).getByText(t.failed.withdraw)).toBeTruthy();
+    withdraw.mockReturnValueOnce(new Promise(() => {}));
+    await act(async () => { fireEvent.click(screen.getByTestId("trade-withdraw")); });
+    expect(screen.queryByText(t.failed.withdraw)).toBeNull();
+    expect(screen.getByTestId("trade-withdraw").textContent).toContain(t.withdrawing);
+  });
 
   it("draws the box's shapes under the title, then the trade", async () => {
     const land = later();

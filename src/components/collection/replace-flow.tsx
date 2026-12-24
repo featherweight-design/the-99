@@ -759,8 +759,8 @@ export function ReplaceFlow({
           </div>
           {/* The choice's own foot with Continue held, so Cancel stays where the next step puts it. */}
           <ChoiceFoot
-            next={collectionEditCopy.upload.nextReplace}
-            continueLabel={collectionEditCopy.upload.continueReplace}
+            next={collectionEditCopy.upload.nextNone}
+            continueLabel={collectionEditCopy.upload.continueNone}
             continueDisabled
             onContinue={() => {}}
             onCancel={cancel}
