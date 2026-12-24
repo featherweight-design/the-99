@@ -781,9 +781,11 @@ function ToolTile({ view, onOpen, onLink, narrow = false }: { view: TileView; on
 const PENDING = '[data-hub-pending], [aria-busy="true"]';
 /** A control a reader can reach: a box holding one is shown, whatever else it is still reading. */
 const CONTROL = 'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+/** A tool's own shape, drawn while it reads (`suggested-waiting.tsx`): shown at once, but not yet the tool's content. */
+const WAITING = "[data-tool-waiting]";
 /** The box holds the tool's content: something drawn, and no loading state unless a control is there. */
 function toolDrew(el: HTMLElement): boolean {
-  return !!el.textContent?.trim() && (el.querySelector(PENDING) === null || el.querySelector(CONTROL) !== null);
+  return el.querySelector(WAITING) === null && !!el.textContent?.trim() && (el.querySelector(PENDING) === null || el.querySelector(CONTROL) !== null);
 }
 /** The room left between the deck's pinned tab bar and the hub under it. */
 const HUB_GAP_PX = 16;
@@ -857,7 +859,8 @@ function useArrival(ref: RefObject<HTMLDivElement | null>, key: string | null, s
     if (showLoading) { el.classList.remove("gentle-hold"); return; }
     // A box holding a control has content worth showing, busy or not: a held panel must never hide
     // something a reader can focus or press (a running Proposed cuts panel's Stop, say).
-    const landed = () => el.getBoundingClientRect().height > 0 && toolDrew(el);
+    // A tool that draws its own shape while it reads is shown too, whenever that shape mounts: it answers the press.
+    const landed = () => el.querySelector(WAITING) !== null || (el.getBoundingClientRect().height > 0 && toolDrew(el));
     if (landed()) return;
     el.classList.remove("anim-gentle-in");
     el.classList.add("gentle-hold");

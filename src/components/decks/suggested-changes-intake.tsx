@@ -79,9 +79,6 @@ export function SuggestedChangesIntake({
     setTail((t) => ({ length: chip.sentence.length, nonce: (t?.nonce ?? 0) + 1 }));
     setHot(chip.id);
   };
-  const line = copy.count.line(count, askFor(count));
-  // The board sets the count's own sentence ("3 in, 3 out.") in the strong ink and the pool after it in the body's.
-  const split = line.indexOf(". ");
   const atMax = count >= MAX_COUNT;
   const chosen = bracket ? bracket.options[Math.min(bracketIndex, bracket.options.length - 1)] : null;
 
@@ -106,21 +103,7 @@ export function SuggestedChangesIntake({
               />
             </span>
             <p className="text-[12.5px] leading-[1.5] md:text-[13px]" style={{ color: "var(--fg-body)" }}>
-              <span className="font-semibold" style={{ color: "var(--fg)" }}>{split > 0 ? line.slice(0, split + 1) : line}</span>
-              {split > 0 ? line.slice(split + 1) : null}
-              {/* SC-Cost A: above 10 the run costs 2 credits (`unitsFor`); at 10 and under the line is the shipped one. */}
-              {unitsFor(count) > 1 ? (
-                <span
-                  data-sc-two-credits=""
-                  className="ml-[6px] inline-flex h-[20px] items-center whitespace-nowrap rounded-full px-[8px] align-[1px] font-mono text-[10.5px] font-medium"
-                  style={{ color: "var(--accent-text)", border: "1px solid var(--accent-shadow)" }}
-                >
-                  {copy.count.twoCredits}
-                </span>
-              ) : null}
-              <span className="font-mono text-[10.5px]" style={{ color: "var(--fg-faint)" }}>
-                {" · "}{atMax ? copy.count.atMax : copy.count.range}
-              </span>
+              <CountWords count={count} />
             </p>
           </div>
         </Step>
@@ -195,7 +178,33 @@ export function SuggestedChangesIntake({
   );
 }
 
-function Step({ n, title, sub, children }: { n: number; title: string; sub?: string; children: ReactNode }) {
+/** The count's line, shared with the shape it draws while the tool loads. */
+export function CountWords({ count }: { count: number }) {
+  const line = copy.count.line(count, askFor(count));
+  // The board sets the count's own sentence ("3 in, 3 out.") in the strong ink and the pool after it in the body's.
+  const split = line.indexOf(". ");
+  return (
+    <>
+      <span className="font-semibold" style={{ color: "var(--fg)" }}>{split > 0 ? line.slice(0, split + 1) : line}</span>
+      {split > 0 ? line.slice(split + 1) : null}
+      {/* SC-Cost A: above 10 the run costs 2 credits (`unitsFor`); at 10 and under the line is the shipped one. */}
+      {unitsFor(count) > 1 ? (
+        <span
+          data-sc-two-credits=""
+          className="ml-[6px] inline-flex h-[20px] items-center whitespace-nowrap rounded-full px-[8px] align-[1px] font-mono text-[10.5px] font-medium"
+          style={{ color: "var(--accent-text)", border: "1px solid var(--accent-shadow)" }}
+        >
+          {copy.count.twoCredits}
+        </span>
+      ) : null}
+      <span className="font-mono text-[10.5px]" style={{ color: "var(--fg-faint)" }}>
+        {" · "}{count >= MAX_COUNT ? copy.count.atMax : copy.count.range}
+      </span>
+    </>
+  );
+}
+
+export function Step({ n, title, sub, children }: { n: number; title: string; sub?: string; children: ReactNode }) {
   return (
     <li className="flex flex-col gap-[10px]" data-sc-step={n}>
       <div className="flex flex-col gap-[2px] md:flex-row md:items-baseline md:gap-[9px]">
@@ -373,12 +382,21 @@ function Chip({ chip, inBox, hot, onTap }: { chip: NoticedChip; inBox: boolean; 
         inBox ? "border-dashed bg-transparent text-[color:var(--fg-faint)]" : "border-solid bg-[color:var(--surface-sunken)] text-[color:var(--fg-body)]"
       } ${hot ? "shadow-[0_0_0_2px_color-mix(in_oklab,var(--accent)_45%,transparent)]" : ""}`}
     >
+      <ChipWords chip={chip} inBox={inBox} />
+    </button>
+  );
+}
+
+/** A chip's words, shared with the shape it draws while the tool loads. */
+export function ChipWords({ chip, inBox }: { chip: NoticedChip; inBox: boolean }) {
+  return (
+    <>
       <span className="flex-none font-mono text-[9.5px] uppercase tracking-[0.1em]" style={{ color: "var(--fg-locked)" }}>{copy.noticed.kinds[chip.kind]}</span>
       <span>
         {chip.text}
         {chip.meta ? <span className="font-mono text-[10.5px]" style={{ color: "var(--fg-faint)" }}>{" · "}{chip.meta}</span> : null}
       </span>
       <span aria-hidden="true" className={`ml-auto flex-none pl-[4px] font-mono ${inBox ? "text-[12px]" : "text-[14px]"}`} style={{ color: inBox ? "var(--success)" : "var(--accent-text)" }}>{inBox ? "✓" : "+"}</span>
-    </button>
+    </>
   );
 }

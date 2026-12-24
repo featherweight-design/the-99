@@ -43,6 +43,7 @@ import { AnalysisBanner } from "./analysis-banner";
 import { FanShuffle } from "./fan-shuffle";
 import { ManifestRows, type ManifestRow } from "./manifest-rows";
 import { useOpenHistory, useOpenLanding, useOpenRun, useReviewRun } from "./review-run";
+import { IntakeWaiting, RunWaiting } from "./suggested-waiting";
 import { clampCount, DriftLine, IntakeFocusLine, IntakeReads, SameRequestConfirm, SuggestedChangesIntake } from "./suggested-changes-intake";
 import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
 import { localDay } from "../../lib/copy/credits";
@@ -259,6 +260,8 @@ export function TuningPanel({
   const leftReview = useRef(false);
   // The reopened run's read failed: said here, under the hub's note, rather than an empty panel.
   const [reviewFailed, setReviewFailed] = useState(false);
+  // The newest read failed or found no deck: the waiting shapes go, if nothing is drawn yet.
+  const [readFailed, setReadFailed] = useState(false);
   // What was already stored when this visit to the deck began (`lib/decks/visit`, Hugh
   // 2026-10-11): a set from a prior visit is not drawn, and lives only in History. Recorded by the
   // first read, so a run that finishes during the visit, or a remount within it, still shows.
@@ -509,9 +512,11 @@ export function TuningPanel({
       if (mine !== asked.current) return null;
       setState(next);
       stateRef.current = next;
+      if (!next) setReadFailed(true);
       return next;
     } catch (e) {
       captureClientError("tuning.read", e);
+      if (mine === asked.current) setReadFailed(true);
       return null;
     }
   }, [deps, deckId, reviewRunId]);
@@ -720,6 +725,7 @@ export function TuningPanel({
     deps.read(deckId, leftReview.current ? null : reviewRunId).then(
       (next) => {
         if (!live) return;
+        if (!next && mine === asked.current) setReadFailed(true);
         // A reopened past run is not the deck's state on arrival: an ordinary read records the baseline.
         if (next && freshEachVisit && !next.review) {
           setBaseline(visitBaseline(deckId, "suggested", {
@@ -744,6 +750,7 @@ export function TuningPanel({
       () => {
         if (!live) return;
         if (reviewRunId !== null && !leftReview.current) setReviewFailed(true);
+        else if (mine === asked.current) setReadFailed(true);
         settledRef.current?.();
       },
     );
@@ -860,7 +867,19 @@ export function TuningPanel({
         <h2 id="tuning-heading" tabIndex={-1} className="font-display text-[17px] font-semibold outline-none md:text-[19px]" style={{ color: "var(--fg)" }}>{copy.heading}</h2>
         <p className="mt-[8px] text-[13px]" style={{ color: "var(--fg-body)" }}>{tuningHubCopy.history.pastFailed}</p>
       </section>
-    ) : null;
+    ) : readFailed || !v2 ? null : reviewRunId !== null ? <RunWaiting meta={review?.past ? <PastMeta past={review.past} version={null} /> : null} /> : (
+      <IntakeWaiting
+        focusLine={facts.focus && openLanding ? <IntakeFocusLine focus={facts.focus} copies={facts.focusCopies ?? null} onChange={openLanding} /> : null}
+        count={count}
+        request={request}
+        chips={noticedChips(v2.noticed)}
+        bracket={intakeCard}
+        bracketIndex={intakeCard ? pickIndex(intakeCard, bracketPick) : 0}
+        owned={ownedOnly}
+        drift={v2.over !== 0 ? <DriftLine at={v2.at} over={v2.over} onTopOff={v2.onTopOff} onProposedCuts={v2.onProposedCuts} /> : null}
+        reads={!!v2.hasOverview || !!facts.focus || intent !== null || facts.gameCount > 0}
+      />
+    );
   }
 
   // A prior visit's set, and a prior visit's failed run, are hidden: the panel opens on its offer.
