@@ -16,13 +16,14 @@ const READ: Record<Exclude<StateOf<"importFile">, "reading">, ReadFailure> = {
   notText: { kind: "notUtf8" },
   noCards: { kind: "noCards" },
   noMatch: { kind: "noMatch", rows: 214 },
+  noMatchList: { kind: "noMatch", rows: 12, list: true },
   uploadFailed: { kind: "upload" },
 };
 
 export function HeldImportFile({ state }: { state: StateOf<"importFile"> }) {
   return (
     <FirstReviewReading
-      filename="collection.csv"
+      filename={state === "noMatchList" ? "paste.txt" : "collection.csv"}
       state={state === "reading" ? { stage: "reading" } : { failure: READ[state], onChoose: nothing, onPaste: nothing, onRetry: state === "uploadFailed" ? nothing : undefined }}
       onCancel={nothing}
     />

@@ -24,8 +24,8 @@ export type ReadFailure =
   | { kind: "noColumn"; column: "Name" | "Quantity"; app: SourceId | null }
   | { kind: "notUtf8" }
   | { kind: "noCards" }
-  /** The server read the rows and matched none of their names. */
-  | { kind: "noMatch"; rows: number }
+  /** The server read the rows and matched none of their names. `list`: they were pasted, not a file's. */
+  | { kind: "noMatch"; rows: number; list?: boolean }
   | { kind: "upload" }
   | { kind: "refused"; message: string };
 
@@ -51,7 +51,7 @@ export function ProgressEdge() {
 export const failTitle = (f: ReadFailure) => {
   const e = importReviewCopy.errors;
   if (f.kind === "upload") return e.uploadFailedHead;
-  return f.kind === "noMatch" ? e.noMatch.head : e.unreadable.replace(/\.$/, "");
+  return f.kind === "noMatch" ? (f.list ? e.noMatch.headList : e.noMatch.head) : e.unreadable.replace(/\.$/, "");
 };
 
 /** One breathing bar. */
@@ -64,6 +64,8 @@ const link = `${TOUCH_HIT_INLINE} inline cursor-pointer border-0 bg-transparent 
 /** The failure's box: the shipped no-column alert (danger wash, bold line, body), with its ways on under it. */
 export function ReadFailedBox({ failure, onChoose, onPaste, onRetry }: { failure: ReadFailure } & ReadFailureActions) {
   const e = importReviewCopy.errors;
+  // A pasted list's first way on is another list, and a file is the other one.
+  const list = failure.kind === "noMatch" && failure.list;
   const appName = failure.kind === "noColumn" && failure.app ? allGuideApps.find((a) => a.id === failure.app)?.name : undefined;
   // The upload's failure has no bold line: the step's title already says it failed, and saying it twice reads as a stutter.
   let title: string | null = null;
@@ -85,7 +87,7 @@ export function ReadFailedBox({ failure, onChoose, onPaste, onRetry }: { failure
     body = e.noCards.body;
   } else if (failure.kind === "noMatch") {
     title = e.noMatch.title;
-    body = e.noMatch.body(failure.rows);
+    body = failure.list ? e.noMatch.bodyList(failure.rows) : e.noMatch.body(failure.rows);
   } else if (failure.kind === "refused") {
     // The server read the file and said why it cannot be used: its own reason, as the shipped entry showed it.
     body = failure.message;
@@ -110,9 +112,9 @@ export function ReadFailedBox({ failure, onChoose, onPaste, onRetry }: { failure
         {failure.kind === "upload" && onRetry ? (
           <PrimaryButton type="button" onClick={onRetry} className="h-[44px] px-[20px] text-[14px] sm:h-[38px]">{collectionEditCopy.upload.retry}</PrimaryButton>
         ) : (
-          <PrimaryButton type="button" onClick={onChoose} className="h-[44px] px-[20px] text-[14px] sm:h-[38px]">{e.chooseAnother}</PrimaryButton>
+          <PrimaryButton type="button" onClick={list ? onPaste : onChoose} className="h-[44px] px-[20px] text-[14px] sm:h-[38px]">{list ? e.noMatch.pasteAnother : e.chooseAnother}</PrimaryButton>
         )}
-        <GhostButton type="button" onClick={onPaste} className="h-[44px] px-[18px] text-[14px] font-normal sm:h-[38px]">{refreshCopy.firstRun.pasteList}</GhostButton>
+        <GhostButton type="button" onClick={list ? onChoose : onPaste} className="h-[44px] px-[18px] text-[14px] font-normal sm:h-[38px]">{list ? refreshCopy.firstRun.uploadCsv : refreshCopy.firstRun.pasteList}</GhostButton>
       </div>
     </div>
   );

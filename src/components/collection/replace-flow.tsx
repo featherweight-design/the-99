@@ -33,7 +33,7 @@ import { usePendingPush } from "../shell/pending-push";
 import { useSkewHold } from "../../lib/skew/use-skew-hold";
 import { readUpload } from "./upload-read";
 import { useSeq } from "./use-seq";
-import { FirstReviewReading, type ReadFailure } from "./upload-reading";
+import { FirstReviewReading, type ReadFailure, type ReadingState } from "./upload-reading";
 import { TOUCH_HIT } from "../ui/touch-hit";
 import { importSizeBucket } from "../../lib/analytics/engagement-events";
 import { captureEngagement } from "../../lib/analytics/posthog";
@@ -223,11 +223,10 @@ export function ReplaceFlow({
   const [change, setChange] = useState<ReviewChange | null>(null);
   const previewedId = preview?.uploadId ?? null;
   const previewMatched = preview?.matchedCardCount ?? null;
-  // A file none of whose names matched, tokens included. There is nothing to compare, and the server refuses to read it, so
-  // the choice says what is wrong with the file instead of offering a retry that can only fail again. A pasted list is not
-  // a file, and these words are about a file.
+  // A file (or list) none of whose names matched, tokens included. There is nothing to compare, and the server refuses to read it, so
+  // the choice says what is wrong with the file instead of offering a retry that can only fail again.
   const noMatch =
-    preview !== null && preview.filename !== PASTED && preview.matchedCardCount === 0 && preview.unmatchedRows.length > 0 && !preview.recordedTokenRowCount && !preview.skippedByDesignCount;
+    preview !== null && preview.matchedCardCount === 0 && preview.unmatchedRows.length > 0 && !preview.recordedTokenRowCount && !preview.skippedByDesignCount;
   const readKey = `${previewedId}:${attempt}`;
   const current = read?.key === readKey ? read : null;
   const datas = current?.datas ?? null;
@@ -714,30 +713,36 @@ export function ReplaceFlow({
     );
   }
 
-  // A confirm made inside the dialog (a first import that found a collection after all) is the
-  // dialog's to answer: the choice never replaces it.
-  if (choosing && !reviewing && !confirming) {
-    const cancel = () => {
-      if (pending) return;
-      captureEngagement("csv_abandoned", {});
-      setConfirming(false);
-      setPreview(null);
-    };
-    if (noMatch) {
-      const pasteInstead = () => {
+  // No name matched: what is wrong and the two ways on, on a first upload in the review's place, otherwise in the choice's.
+  if (preview && noMatch && !confirming && (firstImport || (choosing && !reviewing))) {
+    const list = preview.filename === PASTED;
+    const reading: ReadingState = {
+      failure: { kind: "noMatch", rows: preview.unmatchedRows.length, list },
+      onChoose: () => setChooseTick((n) => n + 1),
+      onPaste: () => {
         setChooseTick(0);
         setPreview(null);
         setEntryMode("paste");
-      };
-      return (
-        <>
-          <ChoosePicker
-            tick={chooseTick}
-            onFile={(file) => {
-              setPreview(null);
-              onFile(file);
-            }}
-          />
+      },
+    };
+    const leave = () => {
+      if (pending) return;
+      captureEngagement("csv_abandoned", {});
+      setChooseTick(0);
+      setPreview(null);
+    };
+    return (
+      <>
+        <ChoosePicker
+          tick={chooseTick}
+          onFile={(file) => {
+            setPreview(null);
+            onFile(file);
+          }}
+        />
+        {firstImport ? (
+          <FirstReviewReading filename={preview.filename} state={reading} embedded={embedded} onCancel={leave} />
+        ) : (
           <UploadChoice
             filename={preview.filename}
             rows={preview.rowCount}
@@ -751,12 +756,23 @@ export function ReplaceFlow({
             picked={null}
             onPick={() => {}}
             onContinue={() => {}}
-            onCancel={cancel}
-            reading={{ failure: { kind: "noMatch", rows: preview.unmatchedRows.length }, onChoose: () => setChooseTick((n) => n + 1), onPaste: pasteInstead }}
+            onCancel={leave}
+            reading={reading}
           />
-        </>
-      );
-    }
+        )}
+      </>
+    );
+  }
+
+  // A confirm made inside the dialog (a first import that found a collection after all) is the
+  // dialog's to answer: the choice never replaces it.
+  if (choosing && !reviewing && !confirming) {
+    const cancel = () => {
+      if (pending) return;
+      captureEngagement("csv_abandoned", {});
+      setConfirming(false);
+      setPreview(null);
+    };
     if (!datas && !prepareError) {
       // The comparison is still being read: the choice itself, its figures as bars, and the status in its lede.
       return (

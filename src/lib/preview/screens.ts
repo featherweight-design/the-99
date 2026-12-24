@@ -45,7 +45,7 @@ export const DRAWN = {
   codeEmail: { states: ["page"] },
   launchEmail: { states: ["landing", "flyer"] },
   reportEmail: { states: ["page"] },
-  importFile: { states: ["noNames", "noCounts", "notText", "noCards", "noMatch", "uploadFailed", "reading"] },
+  importFile: { states: ["noNames", "noCounts", "notText", "noCards", "noMatch", "noMatchList", "uploadFailed", "reading"] },
   importDeck: { states: ["noCommander", "wrongFile", "noneMatched", "noCards", "badLine", "failed", "notAdded", "maybeAdded"] },
   scanner: { states: ["cameraBlocked", "noWebcam", "downloading", "almostReady", "reopening", "looking", "dark", "darkNoLight", "unsure", "sure", "sameCard", "secondCopy", "notSure", "token"] },
   helpMeChoose: { states: ["reading", "weighing", "read", "nothingFits", "failed", "stopped", "anotherRunning", "fewFit", "noneFit", "searchFailed"] },
