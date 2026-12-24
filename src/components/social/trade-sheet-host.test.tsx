@@ -17,9 +17,10 @@ const nav = vi.hoisted(() => ({ push: vi.fn(), leave: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: nav.push }) }));
 vi.mock("../../lib/a11y/dialog", () => ({ leaveDialogsForNavigation: nav.leave }));
 vi.mock("./trade-sheet", () => ({
-  TradeSheet: ({ held, ready, onNeedPicker, onOpen, back }: { held: boolean; ready: boolean; onNeedPicker: () => void; onOpen: (o: unknown) => void; back?: { onBack: () => void } }) => (
+  TradeSheet: ({ held, ready, onNeedPicker, onOpen, back }: { held: boolean; ready: boolean; onNeedPicker: (needs: boolean) => void; onOpen: (o: unknown) => void; back?: { onBack: () => void } }) => (
     <div data-testid="sheet" data-held={String(held)} data-ready={String(ready)}>
-      <button type="button" onClick={onNeedPicker}>need</button>
+      <button type="button" onClick={() => onNeedPicker(true)}>need</button>
+      <button type="button" onClick={() => onNeedPicker(false)}>unneed</button>
       <button type="button" onClick={() => onOpen({ kind: "trade", id: "t-1" })}>sent</button>
       {back ? <button type="button" onClick={back.onBack}>back</button> : null}
     </div>
@@ -68,6 +69,20 @@ describe("FeedAskBack", () => {
     expect(actions.openTradeSheetAction).toHaveBeenCalledWith("pub-peter");
     await act(async () => { land({ friend: {}, held: false, theirSpares: [], yours: [], offered: [], prices: {} }); });
     expect(screen.getByTestId("sheet").dataset.ready).toBe("true");
+  });
+
+  it("stays open when the read fails after the reader has left the picker", async () => {
+    let fail: (e: Error) => void = () => {};
+    actions.openTradeSheetAction.mockImplementation(() => new Promise((_, no) => { fail = no; }));
+    render(<TradeSheetHost><FeedAskBack item={ITEM} answered="yes" size="row" /></TradeSheetHost>);
+    fireEvent.click(press()!);
+    fireEvent.click(screen.getByText("need"));
+    fireEvent.click(screen.getByText("unneed"));
+    // It reads once more after a failure, so both have to fail.
+    await act(async () => { fail(new Error("down")); });
+    await act(async () => { fail(new Error("down")); });
+    expect(actions.openTradeSheetAction).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId("sheet")).toBeInTheDocument();
   });
 
   it("of two presses in one frame, the first opens", () => {

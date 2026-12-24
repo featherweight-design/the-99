@@ -120,7 +120,7 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
   /** False while the spares, cap and prices above are still being read: a trade draws without them, the picker waits. */
   ready?: boolean;
   /** The picker is on screen and has nothing to draw yet: read it now, and say so if it cannot be read. */
-  onNeedPicker?: () => void;
+  onNeedPicker?: (needs: boolean) => void;
   onClose: () => void;
   /** Open another trade with this friend in place (the receipt's Open the trade, an Offered popover's Open ›). */
   onOpen: (next: TradeOpen) => void;
@@ -184,8 +184,8 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
     return () => { live = false; };
   }, [tradeId, loaded]);
   const needsPicker = compose !== null && !ready;
-  const need = useEffectEvent(() => onNeedPicker?.());
-  useEffect(() => { if (needsPicker) need(); }, [needsPicker]);
+  const need = useEffectEvent((needs: boolean) => onNeedPicker?.(needs));
+  useEffect(() => { need(needsPicker); }, [needsPicker]);
 
   const cardsById = useMemo(() => {
     const m = new Map<string, TradeCard>();

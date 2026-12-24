@@ -85,14 +85,17 @@ export function SetupSheet({
     } else {
       const members = new Map(read.members.map((m) => [m.publicId, m]));
       const before = new Map(landed.members.map((m) => [m.publicId, m.start]));
-      setSeated((s) => s.filter((p) => members.has(p) || kept.has(p)));
+      const stay = seated.filter((p) => members.has(p) || kept.has(p));
+      setSeated(stay);
       setPicks((was) => Object.fromEntries(read.members.map((m) => {
         const pick = was[m.publicId];
         // No deck by the reader's own choice stands; no deck because there was none to start on does not.
         const stands = pick ? m.decks.some((d) => d.deckId === pick) : pick === null && before.get(m.publicId) !== null;
         return [m.publicId, stands ? pick : m.start];
       })));
-      if (screen.kind === "friend" && !members.has(screen.publicId)) setScreen({ kind: "decks" });
+      // Too few left to set a table: back to who's playing, which says so and lets the reader add another.
+      if (stay.length < SEATS_MIN) setScreen({ kind: "who" });
+      else if (screen.kind === "friend" && !members.has(screen.publicId)) setScreen({ kind: "decks" });
     }
   }
   const [failed, setFailed] = useState<"failed" | "occupied" | null>(null);

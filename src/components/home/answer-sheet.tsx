@@ -38,16 +38,24 @@ type Ctx = {
   /**
    * Opens the item's request over Home, at the press. `from` is the press: a close hands focus back to it explicitly
    * (Safari never focuses a pressed button, so the dialog's own restore can find only the body), and Clear finds the
-   * row's ✕ from it.
+   * row's ✕ from it. `closed` runs when the reader is done with it (the Show all sheet comes back).
    */
-  open: (item: FeedView, from: HTMLElement) => void;
+  open: (item: FeedView, from: HTMLElement, closed?: () => void) => void;
 };
 const AnswerSheetContext = createContext<Ctx | null>(null);
 export const useAnswerSheet = (): Ctx | null => useContext(AnswerSheetContext);
 
 /** `request` or `entry` once read, by what the item answers; neither while it is on its way. */
-type Open = { n: number; item: FeedView; from: HTMLElement; request?: YourRequest; entry?: HistoryEntry };
+type Open = { n: number; item: FeedView; from: HTMLElement; closed?: () => void; request?: YourRequest; entry?: HistoryEntry };
 type Answered = Awaited<ReturnType<typeof openAnswerAction>> | Awaited<ReturnType<typeof openOfferAnswerAction>>;
+
+/** One read of an answer. The Friends badge is told here, once a read: two openings can share one read (`readAgain`). */
+async function readAnswer(key: string, offered: boolean): Promise<Answered> {
+  if (offered) return openOfferAnswerAction(key);
+  const out = await openAnswerAction(key);
+  if (out.ok && out.counted) announceAnswerSeen(new Date(out.request.answeredAt ?? 0).toISOString());
+  return out;
+}
 
 /**
  * What's new's answer sheet. `onSeen` takes the item's diamond off for the visit; `onCleared` hides the item through
@@ -72,12 +80,12 @@ export function AnswerSheetProvider({ now, onSeen, onCleared, children }: {
       current.current = null;
     };
   }, [up]);
-  async function openItem(item: FeedView, from: HTMLElement) {
+  async function openItem(item: FeedView, from: HTMLElement, closed?: () => void) {
     const key = `answer:${item.key}`;
     // Two presses in one frame: the second is not another open.
     if (current.current !== null) return;
     const n = ++openings.current;
-    const fill = (out: Answered | null | undefined): Open => ({ n, item, from, ...(out?.ok ? ("entry" in out ? { entry: out.entry } : { request: out.request }) : {}) });
+    const fill = (out: Answered | null | undefined): Open => ({ n, item, from, closed, ...(out?.ok ? ("entry" in out ? { entry: out.entry } : { request: out.request }) : {}) });
     const kept = keptRead<Answered>(key);
     current.current = n;
     setOpen(fill(kept));
@@ -85,16 +93,15 @@ export function AnswerSheetProvider({ now, onSeen, onCleared, children }: {
     // requests row. Neither is a sheet the other can open: the server resolves the key to the one kind it names.
     const offered = item.offer === true;
     let failed = false;
-    const out = await readAgain<Answered>(key, () => (offered ? openOfferAnswerAction(item.key) : openAnswerAction(item.key))).catch((e) => {
+    const out = await readAgain<Answered>(key, () => readAnswer(item.key, offered)).catch((e) => {
       captureClientError(offered ? "home.offer-answer-open" : "home.answer-open", e);
       failed = true;
       return null;
     });
     // The server marked an ask's answer seen whatever happens next (an offer's answer has no stamp: its diamond goes for
-    // the visit), so the diamond, the count and the Friends badge follow it.
+    // the visit), so the diamond and the count follow it.
     if (out?.ok) {
       onSeen(item.key);
-      if ("counted" in out && out.counted) announceAnswerSeen(new Date(out.request.answeredAt ?? 0).toISOString());
     }
     // The reader closed the sheet while the open was out: they moved on, so the late reply opens nothing and goes nowhere.
     if (current.current !== n) return;
@@ -112,15 +119,16 @@ export function AnswerSheetProvider({ now, onSeen, onCleared, children }: {
     setOpen(fill(out));
   }
   return (
-    <AnswerSheetContext.Provider value={{ open: (item, from) => void openItem(item, from) }}>
+    <AnswerSheetContext.Provider value={{ open: (item, from, closed) => void openItem(item, from, closed) }}>
       {children}
       {open && open.item.offer === true && (
         <OfferAnswerSheet
           entry={open.entry ?? null}
           now={now}
           onClose={() => {
-            const back = open.from;
+            const { from: back, closed } = open;
             setOpen(null);
+            closed?.();
             requestAnimationFrame(() => {
               if (back.isConnected) back.focus();
             });
@@ -132,8 +140,9 @@ export function AnswerSheetProvider({ now, onSeen, onCleared, children }: {
           request={open.request ?? null}
           now={now}
           onClose={() => {
-            const back = open.from;
+            const { from: back, closed } = open;
             setOpen(null);
+            closed?.();
             // After the dialog's own restore, which runs as it unmounts.
             requestAnimationFrame(() => {
               if (back.isConnected) back.focus();
@@ -146,7 +155,9 @@ export function AnswerSheetProvider({ now, onSeen, onCleared, children }: {
             const still = current.current === open.n;
             dropAsks();
             if (still) setOpen(null);
-            onCleared(open.item.key, row, still);
+            // From Show all, that sheet comes back and takes the focus itself.
+            onCleared(open.item.key, row, still && !open.closed);
+            if (still) open.closed?.();
           }}
         />
       )}

@@ -293,6 +293,19 @@ describe("a fresh setup over the one kept from earlier", () => {
   });
 });
 
+describe("a fresh setup with too few players left", () => {
+  it("goes back from the decks to who's playing, which says so", () => {
+    const sheet = (setup: SetupData) => <SetupSheet setup={setup} onClose={() => {}} onSave={vi.fn()} onDone={vi.fn()} />;
+    const { rerender } = render(sheet(SETUP));
+    fireEvent.click(tile(/^Colin/));
+    fireEvent.click(screen.getByRole("button", { name: c.next }));
+    expect(screen.queryByRole("button", { name: c.next })).toBeNull();
+    rerender(sheet({ ...SETUP, members: [YOU, PETER] }));
+    expect(screen.getByRole("button", { name: c.next }).getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("status").textContent).toBe(c.tooFew);
+  });
+});
+
 describe("SetupSheet · one steady size", () => {
   const STEADY = "md:h-[min(640px,80dvh)]";
   const PHONE = "max-md:h-[calc(var(--vv-h,100dvh)*0.86)]";

@@ -223,6 +223,21 @@ describe("the answer sheet's edges", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("takes one off the Friends badge when the same answer is opened twice over one read", async () => {
+    noteReader("me");
+    const spy = vi.spyOn(seen, "announceAnswerSeen");
+    let reply!: (v: unknown) => void;
+    m.open.mockReturnValue(new Promise((r) => { reply = r; }));
+    render(<WhatsNew feed={feed([answer(A)])} now={NOW} />);
+    await act(async () => { fireEvent.click(press()); });
+    await act(async () => { fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: s.sheet.close })); });
+    await act(async () => { fireEvent.click(press()); });
+    await act(async () => { reply({ ok: true, request: request(), counted: true }); });
+    expect(screen.getByTestId("answer-sheet-row")).toBeInTheDocument();
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
+  });
+
   it("a refusal that lands after Home has gone sends no one anywhere", async () => {
     let reply!: (v: unknown) => void;
     m.open.mockReturnValue(new Promise((r) => { reply = r; }));
