@@ -18,7 +18,7 @@ export const releaseCopy = {
   },
   /** The hero's one line under the set name. */
   heroLine: (cards: number, decks: number) =>
-    decks > 0 ? `${cards} new cards, and some in the colours of ${smallNumber(decks)} of your decks.` : `${cards} new cards.`,
+    decks > 0 ? `${cards} new cards, and some in the colors of ${smallNumber(decks)} of your decks.` : `${cards} new cards.`,
   heroDate: (date: string) => `Released ${date}`,
   /** The page's blocks (R3–R8). A block with nothing for this reader is left out, never drawn empty. */
   sections: {
@@ -31,7 +31,7 @@ export const releaseCopy = {
   },
   decks: {
     /** Release day: the deck's colours only, until EDHREC has the set (R3). */
-    colours: "In this deck’s colours",
+    colours: "In this deck’s colors",
     coloursWait: (date: string) => `EDHREC picks from about ${date}`,
     /** From day 14: EDHREC's new-cards list for the commander, in its order (R4). */
     edhrec: (commander: string) => `EDHREC picks for ${commander}`,
@@ -114,12 +114,12 @@ export const releaseCopy = {
     line: (fitDecks: number | undefined, decks: number, teased = false) => {
       const precons = decks > 0 ? decksWord(decks) : null;
       if (teased) {
-        if (fitDecks && fitDecks > 0) return `New cards in the colours of ${smallNumber(fitDecks)} of your decks${precons ? `, and ${precons}` : ""}.`;
+        if (fitDecks && fitDecks > 0) return `New cards in the colors of ${smallNumber(fitDecks)} of your decks${precons ? `, and ${precons}` : ""}.`;
         return precons ? `${cap(precons)}, and new cards.` : "New cards.";
       }
       if (fitDecks && fitDecks > 0) {
         const who = `${smallNumber(fitDecks)} of your decks`;
-        return precons ? `New cards in the colours of ${who}, ${precons} and the story.` : `New cards in the colours of ${who}, and the story.`;
+        return precons ? `New cards in the colors of ${who}, ${precons} and the story.` : `New cards in the colors of ${who}, and the story.`;
       }
       return precons ? `${cap(precons)}, and the story.` : "New cards, and the story.";
     },
@@ -131,7 +131,7 @@ export const releaseCopy = {
       const precons = decks > 0 ? decksWord(decks) : null;
       if (fitDecks && fitDecks > 0) {
         const who = `${smallNumber(fitDecks)} of your decks`;
-        return precons ? `New cards in the colours of ${who}, and ${precons}.` : `New cards in the colours of ${who}.`;
+        return precons ? `New cards in the colors of ${who}, and ${precons}.` : `New cards in the colors of ${who}.`;
       }
       return precons ? `${cap(smallNumber(decks))} new Commander ${decks === 1 ? "deck" : "decks"}, and the story.` : "New cards, and the story.";
     },
