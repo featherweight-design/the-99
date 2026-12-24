@@ -717,6 +717,29 @@ describe("CardDetailProvider", () => {
     expect(screen.queryByText(cardDetailCopy.openFailed)).not.toBeInTheDocument();
   });
 
+  it("says nothing more once the reader closes the toast", async () => {
+    renderTriggers(vi.fn().mockResolvedValue(null));
+    await click(screen.getByRole("button", { name: cardDetailCopy.triggerAria("Arcane Signet") }));
+    const toast = (await screen.findByText(cardDetailCopy.openFailed)).closest('[role="alert"]') as HTMLElement;
+    const close = within(toast).getAllByRole("button").find((b) => b.textContent !== cardDetailCopy.retry)!;
+    await click(close);
+    expect(screen.queryByText(cardDetailCopy.openFailed)).not.toBeInTheDocument();
+    expect(screen.queryByText(cardDetailCopy.unavailable)).not.toBeInTheDocument();
+  });
+
+  it("draws no toast behind an open sheet: a card pressed in one is only announced", async () => {
+    render(
+      <CardDetailProvider fetchCard={vi.fn().mockResolvedValue(null)}>
+        <div aria-modal="true">
+          <CardDetailTrigger oracleId="o-signet" name="Arcane Signet">Arcane Signet</CardDetailTrigger>
+        </div>
+      </CardDetailProvider>,
+    );
+    await click(screen.getByText("Arcane Signet"));
+    await screen.findByText(cardDetailCopy.unavailable);
+    expect(screen.queryByText(cardDetailCopy.openFailed)).not.toBeInTheDocument();
+  });
+
   it("pages Prev/Next through the sibling list it was opened with", async () => {
     const fetchCard = vi.fn(async (id: string) => (id === "o-signet" ? SIGNET : SOL));
     renderTriggers(fetchCard, ["o-signet", "o-sol"]);

@@ -529,9 +529,10 @@ export function CardDetailProvider({
   const [leaving, setLeaving] = useState(false);
   const leavingTimer = useRef<number | null>(null);
   const [failed, setFailed] = useState(false);
-  // An open that brought no card: nothing is on screen to hold a line, so the page's toast says it (W4), with Try again
-  // for the same open. A page that fails leaves its card up and is only announced, as before.
-  const [missed, setMissed] = useState<{ id: number; open: Parameters<OpenRead> } | null>(null);
+  // An open from the page that brought no card: nothing is on screen to hold a line, so the page's toast says it (W4),
+  // with Try again for the same open, its landing view (`fits`) included. A page that fails leaves its card up, and an
+  // open from inside a sheet would draw the toast behind it, inert: both are only announced, as before.
+  const [missed, setMissed] = useState<{ id: number; open: Parameters<OpenRead>; fits: boolean } | null>(null);
   // Bumped whenever a read settles (succeeds, fails, or finds nothing), so the read-ahead effect
   // retries after a cache-hit reopen's correction read — `card` itself only changes again there
   // when the correction brings back a new object; a failed or missing correction leaves `card`
@@ -801,7 +802,10 @@ export function CardDetailProvider({
       };
       const miss = () => {
         setFailed(true);
-        if (shownRef.current === null) setMissed((m) => ({ id: (m?.id ?? 0) + 1, open: [oracleId, list, at, arrival] }));
+        if (shownRef.current !== null || document.querySelector('[aria-modal="true"]')) return;
+        // Read here, before `giveUp` drops the ask to land on Find a deck.
+        const fits = viewOnArrival.current === oracleId;
+        setMissed((m) => ({ id: (m?.id ?? 0) + 1, open: [oracleId, list, at, arrival], fits }));
       };
       setFailed(false);
       setMissed(null);
@@ -1734,8 +1738,12 @@ export function CardDetailProvider({
         {shownPending || feedComboReading ? cardDetailCopy.loading : failed && !missed ? cardDetailCopy.unavailable : ""}
       </div>
       <SocialToast
-        toast={missed ? { id: missed.id, text: cardDetailCopy.openFailed, retry: { label: cardDetailCopy.retry, run: () => void load(...missed.open) } } : null}
-        onDone={() => setMissed(null)}
+        toast={missed ? { id: missed.id, text: cardDetailCopy.openFailed, retry: { label: cardDetailCopy.retry, run: () => {
+          viewOnArrival.current = missed.fits ? missed.open[0] : null;
+          void load(...missed.open);
+        } } } : null}
+        // Both, or closing the toast would announce the failure a second time.
+        onDone={() => { setMissed(null); setFailed(false); }}
       />
       {/* The carousel's own region (handoff decision 8), separate from the one above: the
           modal is keyed per card and remounts empty on every page, so the thing that

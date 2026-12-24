@@ -103,7 +103,8 @@ export function ReviewScreen({
     emblems !== null ? sr.emblemsSkipped(k) : `token and emblem ${k === 1 ? "row" : "rows"} skipped`;
   const skippedShown = emblems ?? skippedByDesign;
   // The same for the panel's last line: a token row the Sync records is not skipped.
-  const skippedRows = skippedTotal - (syncData ? preview.recordedTokenRowCount ?? 0 : 0);
+  const recordedTokens = syncData ? preview.recordedTokenRowCount ?? 0 : 0;
+  const skippedRows = skippedTotal - recordedTokens;
 
   return (
     // Wrapping section splits into scrollable content + sticky confirm bar
@@ -462,6 +463,7 @@ export function ReviewScreen({
         <IssueInspector
           preview={preview}
           initialTab={initialInspectorTab}
+          recordedTokens={recordedTokens}
           onClose={() => setInspectorOpen(false)}
         />
       )}

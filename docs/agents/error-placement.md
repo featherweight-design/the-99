@@ -44,7 +44,7 @@ Use these as patterns:
 - **W1:** got-it-confirm and GotItReceipt `placement="modal"` (8.14), DeleteConfirm on note rows, shelves, pods and friends, ConfirmModal, the stand-ins sheet, and the trade sheet's presses (`SheetLine` under the box).
 - **W2:** NoteField and the spine rename.
 - **W3:** decklist row steppers and locks, suggestion lines, cards and tiles, pull-control, quick-add bar, fits rows, and the I got it away refusal under the deck row and the cart line.
-- **W4:** builder-shell removal, the token-held and partner-add Undo toasts, the deck-card overflow menu, the Maybeboard ✕ and Add, feed dismiss, and a card that would not open with no card up (Try again).
+- **W4:** builder-shell removal, the token-held and partner-add Undo toasts, the deck-card overflow menu, the Maybeboard ✕ and Add, feed dismiss, and a card pressed on the page that would not open (Try again; one pressed inside a sheet is still only announced).
 
 ## Doesn't follow it yet
 
