@@ -19,7 +19,7 @@
  *    and `comboCards`, which is how the 2026-10-13 `citeMismatch` runs were diagnosed.
  *
  * THE CALL is built exactly as `runProposedCuts` builds it: `cutFacts`, the deck's stored intent, Key
- * cards, front-face oracle text, `buildCutsPack`, `buildCutsPrompt`, `cutsResponseSchema`, the app's
+ * cards, whole oracle text, `buildCutsPack`, `buildCutsPrompt`, `cutsResponseSchema`, the app's
  * model, effort and output ceiling, one retry, and `validateCuts` with the action's name resolver.
  * Only the transport differs (the Batches API: same message, half price). With `--plan` the pack also
  * carries the deck's plan (`readCutsPlan`, the same read the action makes); without it the pack is
@@ -94,7 +94,6 @@ const schema = await import("../../src/db/schema");
 const { readCutSupport, readKeyCardNames } = await import("../../src/lib/decks/cuts-read");
 const { liveLockedIds } = await import("../../src/lib/decks/locks");
 const { loadDeckProfileFromHead, readProfileHead } = await import("../../src/lib/profile/load");
-const { castFaceText } = await import("../../src/lib/cards/facet");
 const { FEATURE_CALLS } = await import("../../src/lib/model/prices");
 const { deckNameIndex, normalizeName } = await import("../../src/lib/synopsis/facts");
 const { cutFacts } = await import("../../src/lib/tuning/cuts");
@@ -189,12 +188,12 @@ for (const d of want) {
     db.select({ id: schema.cards.oracleId, name: schema.cards.name }).from(schema.cards)
       .where(inArray(schema.cards.oracleId, [head.commanderOracleId, ...(head.partnerOracleId ? [head.partnerOracleId] : [])])),
     readKeyCardNames(head),
-    db.select({ id: schema.cards.oracleId, text: schema.cards.oracleText, layout: schema.cards.layout })
+    db.select({ id: schema.cards.oracleId, text: schema.cards.oracleText })
       .from(schema.cards).where(inArray(schema.cards.oracleId, facts.cards.map((c) => c.oracleId))),
   ]);
   const nameOf = new Map(cmdrRows.map((r) => [r.id, r.name]));
   const commander = [head.commanderOracleId, head.partnerOracleId].flatMap((id) => (id && nameOf.get(id)) ? [nameOf.get(id)!] : []).join(" and ");
-  const texts = new Map(textRows.flatMap((r) => { const t = castFaceText(r.text, r.layout); return t ? [[r.id, t] as const] : []; }));
+  const texts = new Map(textRows.flatMap((r) => (r.text ? [[r.id, r.text] as const] : [])));
   const plan = readCutsPlan ? await readCutsPlan(profile) : undefined;
   const pack = buildCutsPack({ facts, commanderName: commander, keyCards, intent, texts, ...(plan ? { plan } : {}) });
   const { system, user } = buildCutsPrompt(pack);

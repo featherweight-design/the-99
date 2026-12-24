@@ -71,7 +71,7 @@ describe("FEATURE_CALLS", () => {
     // contract 8's first 4,500 and $0.432 at 6,000).
     expect(featureWorstCaseMicroUsd("tuning")).toBe(208_000);
     expect(featureWorstCaseMicroUsd("synopsis")).toBe(832_000);
-    // Suggested changes v2 (plan 2026-10-27, P1): four streamed calls at N=20's ceiling, each both attempts at 24,000 input
+    // Suggested changes v2 (plan 2026-10-27, P1): four streamed calls at N=20's ceiling, each both attempts at 30,000 input
     // and 22,000 reply tokens on Sonnet 5.5, each priced as a cache write: 4 x 2 x (30,000 x 1.25 x $2 + 22,000 x $10) = $2.360;
     // and the why call (`v2/why.ts`), which sends no cached prefix, both attempts at 6,000 input and 1,500 reply tokens:
     // 2 x (6,000 x $2 + 1,500 x $10) = $0.054. Total $2.414. v10's `tuning` stays $0.208.

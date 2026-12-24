@@ -7,20 +7,25 @@ import type { ComboPieceState } from "../synopsis/facts-extra";
  */
 
 const COMBO = /\b(?:combos?|infinites?|(?:infinite )?loops?)\b/gi;
+/** The only words allowed between a trigger and "combo". Anything else is its object: "cut lands to speed up the combo". */
+const BETWEEN = "(?:(?:any|all|the|my|its|this|that|these|those|of|a|an|more|many|so|such|too|to|have|see|run|play|win|with|infinite|two-card|game-ending)\\s+)*$";
 /** "no infinite combos", "fewer loops", "I don't like combos". Never "without breaking my combos", which asks for them to stay. */
-const FEWER = /(?:\b(?:no|fewer|less|avoid(?:ing)?|hates?|dislikes?|tired of|(?:don't|do not|doesn't) (?:want|like|need|play|run))\b[^,]{0,30}|\bwithout (?:any |the |an? )?(?:\w+ )?)$/i;
-const TAKE_OUT = /\b(?:cut(?:s|ting)?|remov(?:e|es|ing)|drop(?:s|ping)?|tak(?:e|ing) out|get(?:ting)? rid of|swap(?:s|ping)?(?: out)?|replac(?:e|es|ing))\b[^,]{0,30}$/i;
-const STAYS = /\b(?:not|never|don't|keep|keeping)\b[^,]{0,30}$/i;
-/** "without breaking my combos": a verb after "without" means the combos stay. */
-const WITHOUT_DOING = /\bwithout (?:\w+ing)\b[^,]{0,30}$/i;
+const FEWER = new RegExp(`\\b(?:no|fewer|less|without|avoid(?:ing)?|hates?|dislikes?|tired of|(?:don't|do not|doesn't|does not) (?:want|like|need|play|run))\\s+${BETWEEN}`, "i");
+const TAKE_OUT = new RegExp(`\\b(?:cut(?:s|ting)?|remov(?:e|es|ing)|drop(?:s|ping)?|tak(?:e|ing) out|get(?:ting)? rid of|swap(?:s|ping)?(?: out)?|replac(?:e|es|ing))\\s+${BETWEEN}`, "i");
+const STAYS = /\b(?:not|never|no|don't|doesn't|avoid|without|keep|keeping)\b[^,]{0,30}$/i;
 
-/** Whether the player's own words ask for fewer combos, or for one to go. A card asked out by NAME is `swappedOutByRequest`'s. */
+/**
+ * Whether the player's own words ask for fewer combos, or for one to go. Read narrowly: a miss keeps a combo the player
+ * could still cut by hand or by name, while a false match offers up one they asked to keep. A card asked out by NAME is
+ * `swappedOutByRequest`'s.
+ */
 export function asksFewerCombos(words: string | null): boolean {
   const text = (words ?? "").replace(/[\u2018\u2019]/g, "'");
   return [...text.matchAll(COMBO)].some((m) => {
     const before = text.slice(0, m.index).split(/[.!?;\n]/).at(-1)!;
-    if (WITHOUT_DOING.test(before)) return false;
-    return FEWER.test(before) || (TAKE_OUT.test(before) && !STAYS.test(before.replace(TAKE_OUT, "")));
+    // "No combo pieces cut": the pieces are what is spoken of, not the combos.
+    if (FEWER.test(before)) return !/^\s*(?:combos?\s+)?(?:pieces?|cards?)\b/i.test(text.slice(m.index + m[0].length));
+    return TAKE_OUT.test(before) && !STAYS.test(before.replace(TAKE_OUT, ""));
   });
 }
 
