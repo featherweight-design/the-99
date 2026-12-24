@@ -95,23 +95,21 @@ describe("ManaBalancePanel's landing target (discovery R2, E11)", () => {
 });
 
 describe("ManaBalancePanel: reading", () => {
-  it("draws nothing at first, then a counting frame with no stable heading, then the count", async () => {
-    vi.useFakeTimers();
+  it("draws its own shape from the first frame, a row per color and no stable heading, then the count", async () => {
     let resolve!: (d: ManaPanelData) => void;
     const read = vi.fn(() => new Promise<ManaPanelData>((r) => { resolve = r; }));
     const onSettled = vi.fn();
-    try {
-      const { container } = render(<ManaBalancePanel deckId="d" read={read} onSettled={onSettled} />);
-      expect(container.innerHTML).toBe("");
-      await act(async () => { vi.advanceTimersByTime(450); });
-      expect(container.querySelector("[data-mana-state='counting']")).not.toBeNull();
-      expect(heading()).toBeNull();
-      await act(async () => { resolve(gishath()); });
-      expect(heading()?.textContent).toBe(copy.title);
-      expect(onSettled).toHaveBeenCalledTimes(1);
-    } finally {
-      vi.useRealTimers();
-    }
+    const { container } = render(<ManaBalancePanel deckId="d" read={read} onSettled={onSettled} colors={["W", "R", "G"]} commander="Gishath" />);
+    const shape = container.querySelector("[data-tool-waiting]");
+    expect(shape?.getAttribute("data-mana-state")).toBe("counting");
+    expect(shape!.querySelectorAll("li")).toHaveLength(3);
+    // Nothing in the shape can be pressed; the citation is itself.
+    expect(shape!.querySelector("button")).toBeNull();
+    expect(heading()).toBeNull();
+    await act(async () => { resolve(gishath()); });
+    expect(container.querySelector("[data-tool-waiting]")).toBeNull();
+    expect(heading()?.textContent).toBe(copy.title);
+    expect(onSettled).toHaveBeenCalledTimes(1);
   });
 
   it("draws the failed state, with its heading, when the read refuses or throws", async () => {
