@@ -114,6 +114,8 @@ const { nameResolver } = await import("../../src/lib/tuning/resolve-names");
 const { buildCutsPrompt } = await import("../../src/lib/tuning/cuts-prompt");
 const { cutsResponseSchema } = await import("../../src/lib/tuning/cuts-schema");
 const { validateCuts } = await import("../../src/lib/tuning/cuts-validate");
+const { buildLookPrompt, LOOK_EFFORT, LOOK_REPLY_TOKENS, lookSchema, namedInReasons } = await import("../../src/lib/tuning/second-look");
+const { rulesText } = await import("../../src/lib/tuning/card-facts");
 const { CUTS_MAX_TOKENS, CUTS_MODEL_TIMEOUT_MS, TUNING_EFFORT, TUNING_MODEL, TUNING_RETRY_FLOOR_MS, V2_RUN_BUDGET_MS } = await import("../../src/lib/tuning/limits");
 
 // The app's own logs can carry a failed query with its parameters (card and account ids), so only a log's opening tag is kept.
@@ -154,13 +156,48 @@ const ownerOf = async (deckId: string): Promise<string> => {
 };
 
 type Line = { card: string; reason: string; combo?: true };
-type Result = { arm: string; id: string; rep: number; adds: Line[]; cuts: Line[]; drops: string[]; outcome: string; seconds: number } & Meter;
+type Look = { flags: { list: "in" | "out"; card: string; problem: string; fix: string; reason?: string }[]; seconds: number; usd: number } | null;
+type Result = { look?: Look; arm: string; id: string; rep: number; adds: Line[]; cuts: Line[]; drops: string[]; outcome: string; seconds: number } & Meter;
 
 /** The held pieces of the combos the deck assembles, read here so both arms are judged on the same facts. */
 async function piecesOf(profile: Awaited<ReturnType<typeof profileOfHead>>): Promise<ReadonlySet<string>> {
   const facts = await loadComboFacts(profile);
   if (!facts) throw new Told("eval: the combo read failed");
   return new Set([...facts.pieces].flatMap(([id, state]) => (state === "assembled" ? [id] : [])));
+}
+
+/** The second look over a finished set, against the catalog's own facts for each card (`second-look.ts`). */
+async function secondLook(id: string, set: {
+  commanderIds: readonly string[]; deckIds: readonly string[]; request: string | null; intent: string | null; adds: Line[]; cuts: Line[];
+}): Promise<Look> {
+  const all = [...set.adds, ...set.cuts];
+  if (all.length === 0) return null;
+  const listed = new Set(all.map((l) => l.card));
+  const ids = [...set.deckIds, ...set.commanderIds];
+  const rows = (await db.execute(sql`select oracle_id, name, mana_cost, type_line, oracle_text from cards where commander_legal
+    and (name = any(${sql.param([...listed])}::text[]) or oracle_id = any(${sql.param(ids)}::uuid[]))`)).rows as
+    { oracle_id: string; name: string; mana_cost: string | null; type_line: string; oracle_text: string | null }[];
+  const card = (r: (typeof rows)[number]) => ({ name: r.name, manaCost: r.mana_cost, typeLine: r.type_line, text: rulesText(r.oracle_text) });
+  const byName = new Map(rows.map((r) => [r.name, r] as const));
+  const lines = (list: Line[]) => list.flatMap((l) => {
+    const r = byName.get(l.card);
+    return r ? [{ card: card(r), reason: l.reason }] : [];
+  });
+  const isCommander = (r: (typeof rows)[number]) => set.commanderIds.includes(r.oracle_id);
+  const staying = rows.filter((r) => set.deckIds.includes(r.oracle_id) && !listed.has(r.name) && !isCommander(r));
+  const prompt = buildLookPrompt({
+    commanders: rows.filter(isCommander).map(card), request: set.request, intent: set.intent,
+    adds: lines(set.adds), cuts: lines(set.cuts), named: namedInReasons(staying, all.map((l) => l.reason)).map(card),
+  });
+  const meter: Meter = { usd: 0, calls: 0, tokensIn: 0, tokensOut: 0 };
+  const call = { model: TUNING_MODEL, ...prompt, maxTokens: LOOK_REPLY_TOKENS, schema: lookSchema, deadlineMs: 60_000, effort: LOOK_EFFORT };
+  const place = reserve(`${id}-look`, call, meter);
+  const start = Date.now();
+  const outcome = await callModel(call, { log: place.log });
+  place.settle(outcome.usage);
+  const seconds = Math.round((Date.now() - start) / 100) / 10;
+  log(`${id} second look: ${outcome.ok ? `${outcome.value.flags.length} flags` : outcome.errorClass}, ${seconds}s, $${meter.usd.toFixed(4)}, ${meter.tokensIn} in, ${meter.tokensOut} out`);
+  return outcome.ok ? { flags: outcome.value.flags, seconds, usd: meter.usd } : null;
 }
 
 async function suggest(c: SuggestCase, meter: Meter): Promise<Omit<Result, "arm" | "id" | "rep" | "seconds" | keyof Meter>> {
@@ -231,9 +268,11 @@ async function suggest(c: SuggestCase, meter: Meter): Promise<Omit<Result, "arm"
   });
   if (held !== null) throw held;
   const pieces = await piecesOf(profile);
+  const adds: Line[] = run.additions.kept.map((l) => ({ card: l.card, reason: l.rationale }));
+  const out: Line[] = run.cuts.kept.map((l) => ({ card: l.card, reason: l.rationale, ...(pieces.has(l.cutOracleId!) ? { combo: true as const } : {}) }));
   return {
-    adds: run.additions.kept.map((l) => ({ card: l.card, reason: l.rationale })),
-    cuts: run.cuts.kept.map((l) => ({ card: l.card, reason: l.rationale, ...(pieces.has(l.cutOracleId!) ? { combo: true as const } : {}) })),
+    adds, cuts: out,
+    look: await secondLook(c.id, { commanderIds: profile.commanderOracleIds, deckIds: [...inDeckIds], request: c.request, intent: inputs.intent, adds, cuts: out }),
     drops: [...run.additions.drops, ...run.cuts.drops].map((d) => `${d.side} ${d.name}: ${d.rule}`),
     outcome: run.charge.outcome === "spent" ? "charged" : `refunded (${run.charge.why})`,
   };
@@ -268,10 +307,12 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
     if (!retryable(billed, checked.dropped, Date.now() - startedAt, { feature: "proposed_cuts", lockedRule: "keyCard", deadlineMs: CUTS_MODEL_TIMEOUT_MS })) break;
   }
   const { kept, dropped } = checked;
-  const pieces = await piecesOf(await profileOfHead(inputs.head, env));
+  const profile = await profileOfHead(inputs.head, env);
+  const pieces = await piecesOf(profile);
+  const out: Line[] = kept.map((k) => ({ card: k.name, reason: k.reason, ...(pieces.has(k.oracleId) ? { combo: true as const } : {}) }));
   return {
-    adds: [],
-    cuts: kept.map((k) => ({ card: k.name, reason: k.reason, ...(pieces.has(k.oracleId) ? { combo: true as const } : {}) })),
+    adds: [], cuts: out,
+    look: await secondLook(c.id, { commanderIds: profile.commanderOracleIds, deckIds: profile.cards.map((k) => k.oracleId), request: null, intent: inputs.intent, adds: [], cuts: out }),
     drops: dropped.map((d) => `cut ${d.name}: ${d.rule}`),
     outcome: `${kept.length} of ${pack.named} named`,
   };
