@@ -992,7 +992,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-commanders": {
           "w": 1950,
           "h": 1350,
-          "bytes": 50326,
+          "bytes": 50000,
           "quality": 60,
           "regions": {
             "commanders/for-you/places": [
@@ -1003,13 +1003,13 @@ export const PAGE_MANIFEST: PageManifest = {
             ],
             "commanders/for-you/fit": [
               0.8938,
-              0.5294,
+              0.5467,
               0.0615,
               0.0589
             ],
             "commanders/for-you/styles": [
               0.0923,
-              0.6597,
+              0.6769,
               0.8631,
               0.0201
             ]
@@ -2636,7 +2636,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-commanders": {
           "w": 1950,
           "h": 1350,
-          "bytes": 48518,
+          "bytes": 48228,
           "quality": 60,
           "regions": {
             "commanders/for-you/places": [
@@ -2647,13 +2647,13 @@ export const PAGE_MANIFEST: PageManifest = {
             ],
             "commanders/for-you/fit": [
               0.8938,
-              0.5294,
+              0.5467,
               0.0615,
               0.0589
             ],
             "commanders/for-you/styles": [
               0.0923,
-              0.6597,
+              0.6769,
               0.8631,
               0.0201
             ]
@@ -4280,7 +4280,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-commanders": {
           "w": 1950,
           "h": 1350,
-          "bytes": 49842,
+          "bytes": 49016,
           "quality": 60,
           "regions": {
             "commanders/for-you/places": [
@@ -4291,13 +4291,13 @@ export const PAGE_MANIFEST: PageManifest = {
             ],
             "commanders/for-you/fit": [
               0.8938,
-              0.5294,
+              0.5467,
               0.0615,
               0.0589
             ],
             "commanders/for-you/styles": [
               0.0923,
-              0.6597,
+              0.6769,
               0.8631,
               0.0201
             ]
@@ -5924,7 +5924,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-commanders": {
           "w": 1950,
           "h": 1350,
-          "bytes": 50746,
+          "bytes": 50394,
           "quality": 60,
           "regions": {
             "commanders/for-you/places": [
@@ -5935,13 +5935,13 @@ export const PAGE_MANIFEST: PageManifest = {
             ],
             "commanders/for-you/fit": [
               0.8938,
-              0.5294,
+              0.5467,
               0.0615,
               0.0589
             ],
             "commanders/for-you/styles": [
               0.0923,
-              0.6597,
+              0.6769,
               0.8631,
               0.0201
             ]
@@ -7568,7 +7568,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-commanders": {
           "w": 1950,
           "h": 1350,
-          "bytes": 47922,
+          "bytes": 47618,
           "quality": 60,
           "regions": {
             "commanders/for-you/places": [
@@ -7579,13 +7579,13 @@ export const PAGE_MANIFEST: PageManifest = {
             ],
             "commanders/for-you/fit": [
               0.8938,
-              0.5294,
+              0.5467,
               0.0615,
               0.0589
             ],
             "commanders/for-you/styles": [
               0.0923,
-              0.6597,
+              0.6769,
               0.8631,
               0.0201
             ]
@@ -9212,7 +9212,7 @@ export const PAGE_MANIFEST: PageManifest = {
         "d-commanders": {
           "w": 1950,
           "h": 1350,
-          "bytes": 50042,
+          "bytes": 49852,
           "quality": 60,
           "regions": {
             "commanders/for-you/places": [
@@ -9223,13 +9223,13 @@ export const PAGE_MANIFEST: PageManifest = {
             ],
             "commanders/for-you/fit": [
               0.8938,
-              0.5294,
+              0.5467,
               0.0615,
               0.0589
             ],
             "commanders/for-you/styles": [
               0.0923,
-              0.6597,
+              0.6769,
               0.8631,
               0.0201
             ]
@@ -9850,6 +9850,8226 @@ export const PAGE_MANIFEST: PageManifest = {
           "w": 1950,
           "h": 1350,
           "bytes": 52156,
+          "quality": 60,
+          "regions": {
+            "decks/versions/version": [
+              0.0685,
+              0.6769,
+              0.9108,
+              0.0756
+            ],
+            "decks/versions/precon-link": [
+              0.0685,
+              0.7524,
+              0.9108,
+              0.0744
+            ]
+          },
+          "tools": {}
+        }
+      }
+    },
+    "edge": {
+      "phone": {
+        "p-analysis-tuning": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 47940,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/suggested": [
+              0.041,
+              0.137,
+              0.9179,
+              0.1448
+            ],
+            "decks/analysis/cuts": [
+              0.041,
+              0.4456,
+              0.9179,
+              0.085
+            ],
+            "decks/analysis/mana": [
+              0.041,
+              0.2913,
+              0.9179,
+              0.1448
+            ]
+          },
+          "tools": {}
+        },
+        "p-cart": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 34432,
+          "quality": 60,
+          "regions": {
+            "shopping/all-decks/total": [
+              0.041,
+              0.0806,
+              0.9179,
+              0.2189
+            ],
+            "shopping/all-decks/decks": [
+              0.041,
+              0.3137,
+              0.9179,
+              0.064
+            ],
+            "shopping/all-decks/views": [
+              0.041,
+              0.4037,
+              0.9179,
+              0.0545
+            ],
+            "shopping/all-decks/ask": [
+              0.7359,
+              0.8214,
+              0.1846,
+              0.0427
+            ],
+            "shopping/all-decks/buy": [
+              0.7061,
+              0.8797,
+              0.2144,
+              0.0184
+            ]
+          },
+          "tools": {}
+        },
+        "p-collection": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 39002,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tabs": [
+              0,
+              0.0936,
+              1,
+              0.0569
+            ],
+            "collection/cards/add": [
+              0.8506,
+              0.0936,
+              0.1392,
+              0.0557
+            ],
+            "collection/cards/key": [
+              0.0692,
+              0.3614,
+              0.8615,
+              0.1635
+            ],
+            "collection/cards/taken": [
+              0.4607,
+              0.576,
+              0.1524,
+              0.0151
+            ],
+            "collection/cards/file": [
+              0.7916,
+              0.2263,
+              0.1673,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-collection-tokens": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 31550,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tokens": [
+              0.7075,
+              0.2879,
+              0.2508,
+              0.0521
+            ],
+            "collection/cards/token-tag": [
+              0.2799,
+              0.5711,
+              0.1594,
+              0.0213
+            ]
+          },
+          "tools": {}
+        },
+        "p-commanders": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 49118,
+          "quality": 60,
+          "regions": {
+            "commanders/for-you/places": [
+              0,
+              0.0936,
+              1,
+              0.0569
+            ],
+            "commanders/for-you/fit": [
+              0.7308,
+              0.569,
+              0.1949,
+              0.0604
+            ],
+            "commanders/for-you/styles": [
+              0.0744,
+              0.7645,
+              0.8513,
+              0.043
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-analysis": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 50810,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/bracket": [
+              0.0795,
+              0.4448,
+              0.841,
+              0.0521
+            ],
+            "decks/analysis/describe": [
+              0.0821,
+              0.2446,
+              0.8359,
+              0.0853
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-analysis-read": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 30380,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/findings": [
+              0.041,
+              0.1702,
+              0.9179,
+              0.5157
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-games": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 33678,
+          "quality": 60,
+          "regions": {
+            "decks/games/log": [
+              0.0795,
+              0.3281,
+              0.4128,
+              0.0521
+            ],
+            "decks/games/matchups": [
+              0.041,
+              0.5461,
+              0.9179,
+              0.3329
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-head": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 52220,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/sample-hand": [
+              0.519,
+              0.5936,
+              0.0923,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-maybe": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 42110,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/maybe": [
+              0.041,
+              0.4266,
+              0.9179,
+              0.2178
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-notes": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 41784,
+          "quality": 60,
+          "regions": {
+            "decks/notes/note": [
+              0.0436,
+              0.43,
+              0.9128,
+              0.0427
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-share": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 22580,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/share": [
+              0.0513,
+              0.7713,
+              0.8974,
+              0.0592
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-shopping": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 34230,
+          "quality": 60,
+          "regions": {
+            "shopping/deck-shopping/total": [
+              0.041,
+              0.1515,
+              0.9179,
+              0.3697
+            ],
+            "shopping/deck-shopping/limit": [
+              0.0795,
+              0.264,
+              0.1772,
+              0.0379
+            ],
+            "shopping/deck-shopping/standins": [
+              0.541,
+              0.8675,
+              0.0667,
+              0.0308
+            ],
+            "shopping/deck-shopping/spare": [
+              0.5256,
+              0.7535,
+              0.0821,
+              0.0308
+            ],
+            "shopping/deck-shopping/buy": [
+              0.6318,
+              0.7597,
+              0.2144,
+              0.0184
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-stats": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 30456,
+          "quality": 60,
+          "regions": {
+            "decks/stats/curve": [
+              0.041,
+              0.2462,
+              0.9179,
+              0.6059
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-top": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 34940,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/commit": [
+              0.6795,
+              0.1774,
+              0.2462,
+              0.0427
+            ],
+            "decks/your-deck/mix": [
+              0.041,
+              0.3336,
+              0.9179,
+              0.2562
+            ],
+            "decks/your-deck/lock": [
+              0.041,
+              0.7474,
+              0.2974,
+              0.0521
+            ],
+            "decks/your-deck/by-tag": [
+              0.3585,
+              0.8244,
+              0.129,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-versions": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 42704,
+          "quality": 60,
+          "regions": {
+            "decks/versions/version": [
+              0.0385,
+              0.4441,
+              0.9231,
+              0.1081
+            ],
+            "decks/versions/precon-link": [
+              0.0385,
+              0.5522,
+              0.9231,
+              0.1632
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-your-deck": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 32682,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/row": [
+              0.0641,
+              0.2618,
+              0.0205,
+              0.0095
+            ],
+            "decks/your-deck/bracket-marks": [
+              0.4281,
+              0.2571,
+              0.041,
+              0.019
+            ]
+          },
+          "tools": {}
+        },
+        "p-decks": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 48774,
+          "quality": 60,
+          "regions": {
+            "decks/your-decks/new-deck": [
+              0.041,
+              0.1659,
+              0.4487,
+              0.0521
+            ],
+            "decks/your-decks/precons": [
+              0.5103,
+              0.2322,
+              0.4487,
+              0.0652
+            ],
+            "decks/your-decks/deck-status": [
+              0.0769,
+              0.8596,
+              0.1528,
+              0.0261
+            ],
+            "decks/your-decks/decks-stats": [
+              0.3907,
+              0.3152,
+              0.1435,
+              0.0474
+            ]
+          },
+          "tools": {}
+        },
+        "p-discover": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 45070,
+          "quality": 60,
+          "regions": {
+            "commanders/discover/order": [
+              0.6596,
+              0.2414,
+              0.1128,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-friend": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 53722,
+          "quality": 60,
+          "regions": {
+            "friends/friends/friend": [
+              0,
+              0.3318,
+              1,
+              0.0569
+            ],
+            "friends/friend/spares": [
+              0.0359,
+              0.4727,
+              0.9282,
+              0.23
+            ]
+          },
+          "tools": {}
+        },
+        "p-friend-trade": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 41184,
+          "quality": 60,
+          "regions": {
+            "friends/friend/trade": [
+              0,
+              0.1682,
+              1,
+              0.8164
+            ]
+          },
+          "tools": {}
+        },
+        "p-friends": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 36056,
+          "quality": 60,
+          "regions": {
+            "friends/friends/pod": [
+              0.0744,
+              0.5818,
+              0.8513,
+              0.3297
+            ],
+            "friends/friends/rule0": [
+              0.1128,
+              0.836,
+              0.7744,
+              0.0625
+            ]
+          },
+          "tools": {}
+        },
+        "p-friends-head": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 32396,
+          "quality": 60,
+          "regions": {
+            "friends/friends/face": [
+              0.041,
+              0.1616,
+              0.1436,
+              0.0664
+            ],
+            "friends/friends/add": [
+              0.041,
+              0.2889,
+              0.9179,
+              0.0569
+            ]
+          },
+          "tools": {}
+        },
+        "p-guided-ready": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 60850,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/wins": [
+              0.0487,
+              0,
+              0.9026,
+              0.558
+            ],
+            "decks/guided-build/weighed": [
+              0.0487,
+              0.5769,
+              0.9026,
+              0.3375
+            ]
+          },
+          "tools": {}
+        },
+        "p-guided-setup": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 38208,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/picks": [
+              0.0487,
+              0.1244,
+              0.9026,
+              0.0616
+            ],
+            "decks/guided-build/themes": [
+              0.0487,
+              0.3002,
+              0.9026,
+              0.3263
+            ],
+            "decks/guided-build/words": [
+              0.0487,
+              0.6869,
+              0.9026,
+              0.1564
+            ]
+          },
+          "tools": {}
+        },
+        "p-history": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 35134,
+          "quality": 60,
+          "regions": {
+            "collection/cards/value": [
+              0.041,
+              0.0121,
+              0.9179,
+              0.912
+            ]
+          },
+          "tools": {}
+        },
+        "p-home": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 41134,
+          "quality": 60,
+          "regions": {
+            "home/home/help": [
+              0.7077,
+              0.0237,
+              0.1128,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-home-feed": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 45850,
+          "quality": 60,
+          "regions": {
+            "home/whats-new/lead": [
+              0.041,
+              0.6408,
+              0.9179,
+              0.2076
+            ]
+          },
+          "tools": {}
+        },
+        "p-home-in-use": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 46962,
+          "quality": 60,
+          "regions": {
+            "home/home/in-use": [
+              0.041,
+              0.466,
+              0.9179,
+              0.2534
+            ]
+          },
+          "tools": {}
+        },
+        "p-home-tracker": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 47478,
+          "quality": 60,
+          "regions": {
+            "home/home/tracker": [
+              0.041,
+              0.0114,
+              0.9179,
+              0.1019
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-after": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 44450,
+          "quality": 60,
+          "regions": {
+            "play/after/undo": [
+              0.041,
+              0.3436,
+              0.9179,
+              0.0711
+            ],
+            "play/after/log": [
+              0.041,
+              0.6961,
+              0.9179,
+              0.0616
+            ],
+            "play/after/rematch": [
+              0.041,
+              0.8676,
+              0.9179,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-table": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 29662,
+          "quality": 60,
+          "regions": {
+            "play/table/life": [
+              0.0512,
+              0.8318,
+              0.9128,
+              0.128
+            ],
+            "play/table/strip": [
+              0.4282,
+              0.2393,
+              0.1436,
+              0.5213
+            ],
+            "play/table/sheet": [
+              0.841,
+              0.7749,
+              0.1231,
+              0.0569
+            ],
+            "play/table/undo": [
+              0.4396,
+              0.6279,
+              0.1208,
+              0.0558
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-turn": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 37332,
+          "quality": 60,
+          "regions": {
+            "play/table/menu": [
+              0.1153,
+              0.4103,
+              0.7692,
+              0.2755
+            ],
+            "play/table/end-turn": [
+              0.0512,
+              0.7749,
+              0.3115,
+              0.0569
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-who": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 27812,
+          "quality": 60,
+          "regions": {
+            "play/who/friend": [
+              0.3573,
+              0.369,
+              0.2855,
+              0.1428
+            ],
+            "play/who/pod": [
+              0.0462,
+              0.2754,
+              0.9077,
+              0.0794
+            ],
+            "play/who/guest": [
+              0.0462,
+              0.526,
+              0.9077,
+              0.0677
+            ]
+          },
+          "tools": {}
+        },
+        "p-set-deck": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 84056,
+          "quality": 60,
+          "regions": {
+            "collection/cards/set-deck": [
+              0.041,
+              0.2422,
+              0.9179,
+              0.4485
+            ]
+          },
+          "tools": {}
+        },
+        "p-upload": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 26380,
+          "quality": 60,
+          "regions": {
+            "collection/upload/drop": [
+              0.041,
+              0.313,
+              0.9179,
+              0.3272
+            ]
+          },
+          "tools": {}
+        }
+      },
+      "desktop": {
+        "d-analysis": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 47366,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/bracket": [
+              0.6826,
+              0.0858,
+              0.2944,
+              0.2429
+            ],
+            "decks/analysis/findings": [
+              0.0708,
+              0.7387,
+              0.9062,
+              0.1952
+            ]
+          },
+          "tools": {}
+        },
+        "d-analysis-describe": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 53314,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/describe": [
+              0.3515,
+              0.4427,
+              0.4138,
+              0.08
+            ]
+          },
+          "tools": {}
+        },
+        "d-analysis-tuning": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 51356,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/suggested": [
+              0.0708,
+              0.4844,
+              0.4492,
+              0.1244
+            ],
+            "decks/analysis/cuts": [
+              0.0708,
+              0.62,
+              0.4492,
+              0.1244
+            ],
+            "decks/analysis/mana": [
+              0.5277,
+              0.4844,
+              0.4492,
+              0.1244
+            ]
+          },
+          "tools": {
+            "suggested-changes": [
+              0.0708,
+              0.4844,
+              0.4492,
+              0.1244
+            ],
+            "proposed-cuts": [
+              0.0708,
+              0.62,
+              0.4492,
+              0.1244
+            ],
+            "mana-balance": [
+              0.5277,
+              0.4844,
+              0.4492,
+              0.1244
+            ]
+          }
+        },
+        "d-cart": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 50706,
+          "quality": 60,
+          "regions": {
+            "shopping/all-decks/total": [
+              0.0646,
+              0.4763,
+              0.2154,
+              0.2211
+            ],
+            "shopping/all-decks/decks": [
+              0.0646,
+              0.1433,
+              0.2154,
+              0.3174
+            ],
+            "shopping/all-decks/views": [
+              0.2985,
+              0.1433,
+              0.1784,
+              0.04
+            ],
+            "shopping/all-decks/ask": [
+              0.9223,
+              0.5178,
+              0.0492,
+              0.0311
+            ],
+            "shopping/all-decks/buy": [
+              0.9063,
+              0.5588,
+              0.0652,
+              0.0181
+            ]
+          },
+          "tools": {}
+        },
+        "d-collection-tokens": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 66672,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tokens": [
+              0.8169,
+              0.2422,
+              0.0753,
+              0.0222
+            ],
+            "collection/cards/token-tag": [
+              0.0823,
+              0.7053,
+              0.0392,
+              0.0167
+            ]
+          },
+          "tools": {}
+        },
+        "d-collection2": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 197196,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tabs": [
+              0.0477,
+              0.1211,
+              0.9523,
+              0.0444
+            ],
+            "collection/cards/add": [
+              0.8895,
+              0.0617,
+              0.0844,
+              0.0439
+            ],
+            "collection/cards/key": [
+              0.0869,
+              0.3667,
+              0.8738,
+              0.02
+            ],
+            "collection/cards/taken": [
+              0.0823,
+              0.7053,
+              0.054,
+              0.0167
+            ],
+            "collection/cards/file": [
+              0.8095,
+              0.0617,
+              0.0723,
+              0.0439
+            ]
+          },
+          "tools": {
+            "find-a-deck": [
+              0.0823,
+              0.7053,
+              0.054,
+              0.0167
+            ],
+            "wishlist": [
+              0.2626,
+              0.1211,
+              0.0549,
+              0.0433
+            ]
+          }
+        },
+        "d-commanders": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 49248,
+          "quality": 60,
+          "regions": {
+            "commanders/for-you/places": [
+              0.0477,
+              0.1211,
+              0.9523,
+              0.0444
+            ],
+            "commanders/for-you/fit": [
+              0.8938,
+              0.5467,
+              0.0615,
+              0.0589
+            ],
+            "commanders/for-you/styles": [
+              0.0923,
+              0.6769,
+              0.8631,
+              0.0201
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-list": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 47374,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/lock": [
+              0.0677,
+              0.0817,
+              0.0892,
+              0.0356
+            ],
+            "decks/your-deck/by-tag": [
+              0.7664,
+              0.0816,
+              0.0512,
+              0.0358
+            ],
+            "decks/your-deck/row": [
+              0.5385,
+              0.3039,
+              0.0062,
+              0.0089
+            ],
+            "decks/your-deck/bracket-marks": [
+              0.6484,
+              0.2994,
+              0.0123,
+              0.0178
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-maybe": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 49942,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/maybe": [
+              0.0677,
+              0.6106,
+              0.9123,
+              0.1628
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-share": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 61464,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/share": [
+              0.8392,
+              0.3622,
+              0.1415,
+              0.0422
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-top": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 60362,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/commit": [
+              0.8654,
+              0.4606,
+              0.1015,
+              0.04
+            ],
+            "decks/your-deck/mix": [
+              0.0708,
+              0.5958,
+              0.9062,
+              0.2444
+            ],
+            "decks/your-deck/sample-hand": [
+              0.795,
+              0.2644,
+              0.0969,
+              0.0356
+            ]
+          },
+          "tools": {
+            "top-off": [
+              0.0708,
+              0.5958,
+              0.9062,
+              0.2444
+            ]
+          }
+        },
+        "d-decks2": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 103476,
+          "quality": 60,
+          "regions": {
+            "decks/your-decks/new-deck": [
+              0.9177,
+              0.0178,
+              0.0654,
+              0.0356
+            ],
+            "decks/your-decks/precons": [
+              0.5285,
+              0.09,
+              0.4546,
+              0.0672
+            ],
+            "decks/your-decks/deck-status": [
+              0.0754,
+              0.6817,
+              0.0458,
+              0.0267
+            ],
+            "decks/your-decks/decks-stats": [
+              0.1695,
+              0.1894,
+              0.043,
+              0.0333
+            ]
+          },
+          "tools": {
+            "lineup": [
+              0.1695,
+              0.1894,
+              0.043,
+              0.0333
+            ],
+            "precons": [
+              0.5285,
+              0.09,
+              0.4546,
+              0.0672
+            ]
+          }
+        },
+        "d-discover": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 45146,
+          "quality": 60,
+          "regions": {
+            "commanders/discover/order": [
+              0.8475,
+              0.25,
+              0.1355,
+              0.0356
+            ]
+          },
+          "tools": {
+            "help-me-choose": [
+              0.1824,
+              0.1211,
+              0.0942,
+              0.0433
+            ]
+          }
+        },
+        "d-friend": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 116926,
+          "quality": 60,
+          "regions": {
+            "friends/friends/friend": [
+              0.0738,
+              0.2456,
+              0.9,
+              0.0444
+            ],
+            "friends/friend/spares": [
+              0.0738,
+              0.3806,
+              0.9,
+              0.2
+            ]
+          },
+          "tools": {}
+        },
+        "d-friend-trade": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 59296,
+          "quality": 60,
+          "regions": {
+            "friends/friend/trade": [
+              0.2546,
+              0.1483,
+              0.4908,
+              0.7304
+            ]
+          },
+          "tools": {}
+        },
+        "d-friends": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 41844,
+          "quality": 60,
+          "regions": {
+            "friends/friends/face": [
+              0.0777,
+              0.04,
+              0.0492,
+              0.0711
+            ],
+            "friends/friends/add": [
+              0.8642,
+              0.04,
+              0.1058,
+              0.0489
+            ],
+            "friends/friends/pod": [
+              0.6369,
+              0.2419,
+              0.3215,
+              0.3203
+            ],
+            "friends/friends/rule0": [
+              0.6515,
+              0.4891,
+              0.2923,
+              0.0586
+            ]
+          },
+          "tools": {
+            "friends": [
+              0.8642,
+              0.04,
+              0.1058,
+              0.0489
+            ]
+          }
+        },
+        "d-games": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 52000,
+          "quality": 60,
+          "regions": {
+            "decks/games/log": [
+              0.7629,
+              0.1824,
+              0.201,
+              0.0489
+            ],
+            "decks/games/matchups": [
+              0.0708,
+              0.4013,
+              0.9062,
+              0.2578
+            ]
+          },
+          "tools": {
+            "matchups": [
+              0.0708,
+              0.4013,
+              0.9062,
+              0.2578
+            ]
+          }
+        },
+        "d-guided-ready": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 77934,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/wins": [
+              0.2423,
+              0.1803,
+              0.5154,
+              0.4603
+            ],
+            "decks/guided-build/weighed": [
+              0.2423,
+              0.6584,
+              0.5154,
+              0.2961
+            ]
+          },
+          "tools": {}
+        },
+        "d-guided-setup": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 50774,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/picks": [
+              0.2423,
+              0.1589,
+              0.5154,
+              0.0533
+            ],
+            "decks/guided-build/themes": [
+              0.2423,
+              0.4079,
+              0.5154,
+              0.2105
+            ],
+            "decks/guided-build/words": [
+              0.2423,
+              0.675,
+              0.5154,
+              0.1333
+            ]
+          },
+          "tools": {}
+        },
+        "d-history": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 38508,
+          "quality": 60,
+          "regions": {
+            "collection/cards/value": [
+              0.0738,
+              0.1526,
+              0.9,
+              0.8019
+            ]
+          },
+          "tools": {}
+        },
+        "d-home": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 67624,
+          "quality": 60,
+          "regions": {
+            "home/home/help": [
+              0.0088,
+              0.8956,
+              0.0292,
+              0.0422
+            ],
+            "home/home/in-use": [
+              0.7369,
+              0.1756,
+              0.2431,
+              0.2232
+            ]
+          },
+          "tools": {}
+        },
+        "d-home-feed": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 73878,
+          "quality": 60,
+          "regions": {
+            "home/whats-new/lead": [
+              0.0677,
+              0.4269,
+              0.6538,
+              0.2333
+            ]
+          },
+          "tools": {}
+        },
+        "d-home-tracker": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 67624,
+          "quality": 60,
+          "regions": {
+            "home/home/tracker": [
+              0.0677,
+              0.1756,
+              0.6538,
+              0.1
+            ]
+          },
+          "tools": {}
+        },
+        "d-notes": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 55330,
+          "quality": 60,
+          "regions": {
+            "decks/notes/note": [
+              0.3431,
+              0.5478,
+              0.4244,
+              0.0358
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-after": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 32984,
+          "quality": 60,
+          "regions": {
+            "play/after/undo": [
+              0.3308,
+              0.2889,
+              0.3385,
+              0.0667
+            ],
+            "play/after/log": [
+              0.3308,
+              0.7058,
+              0.3385,
+              0.0578
+            ],
+            "play/after/rematch": [
+              0.3308,
+              0.8667,
+              0.3385,
+              0.0489
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-table": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 35094,
+          "quality": 60,
+          "regions": {
+            "play/table/life": [
+              0.0242,
+              0.6354,
+              0.4578,
+              0.3079
+            ],
+            "play/table/strip": [
+              0.0103,
+              0.461,
+              0.9794,
+              0.078
+            ],
+            "play/table/sheet": [
+              0.4359,
+              0.569,
+              0.046,
+              0.0664
+            ],
+            "play/table/undo": [
+              0.5846,
+              0.4733,
+              0.0369,
+              0.0533
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-turn": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 42336,
+          "quality": 60,
+          "regions": {
+            "play/table/menu": [
+              0.5338,
+              0.2039,
+              0.2308,
+              0.2583
+            ],
+            "play/table/end-turn": [
+              0.0242,
+              0.569,
+              0.1174,
+              0.0664
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-who": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 24456,
+          "quality": 60,
+          "regions": {
+            "play/who/friend": [
+              0.3654,
+              0.2913,
+              0.0846,
+              0.145
+            ],
+            "play/who/pod": [
+              0.2731,
+              0.2035,
+              0.4538,
+              0.0744
+            ],
+            "play/who/guest": [
+              0.2731,
+              0.4496,
+              0.4538,
+              0.0635
+            ]
+          },
+          "tools": {}
+        },
+        "d-set-deck": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 108954,
+          "quality": 60,
+          "regions": {
+            "collection/cards/set-deck": [
+              0.5724,
+              0.4328,
+              0.0718,
+              0.0439
+            ]
+          },
+          "tools": {}
+        },
+        "d-shopping": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 48578,
+          "quality": 60,
+          "regions": {
+            "shopping/deck-shopping/total": [
+              0.0677,
+              0.1708,
+              0.9123,
+              0.2217
+            ],
+            "shopping/deck-shopping/limit": [
+              0.3851,
+              0.2585,
+              0.0532,
+              0.0356
+            ],
+            "shopping/deck-shopping/standins": [
+              0.3886,
+              0.6884,
+              0.02,
+              0.0289
+            ],
+            "shopping/deck-shopping/spare": [
+              0.384,
+              0.5757,
+              0.0246,
+              0.0289
+            ],
+            "shopping/deck-shopping/buy": [
+              0.4163,
+              0.5811,
+              0.0652,
+              0.0181
+            ]
+          },
+          "tools": {
+            "stand-ins": [
+              0.3886,
+              0.6884,
+              0.02,
+              0.0289
+            ],
+            "friend-spares": [
+              0.384,
+              0.5757,
+              0.0246,
+              0.0289
+            ]
+          }
+        },
+        "d-stats": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 64310,
+          "quality": 60,
+          "regions": {
+            "decks/stats/curve": [
+              0.0677,
+              0.4078,
+              0.4508,
+              0.5107
+            ]
+          },
+          "tools": {}
+        },
+        "d-upload": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 25200,
+          "quality": 60,
+          "regions": {
+            "collection/upload/drop": [
+              0.2685,
+              0.2293,
+              0.5108,
+              0.245
+            ]
+          },
+          "tools": {
+            "collection-sync": [
+              0.2685,
+              0.2293,
+              0.5108,
+              0.245
+            ]
+          }
+        },
+        "d-versions-precon": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 53034,
+          "quality": 60,
+          "regions": {
+            "decks/versions/version": [
+              0.0685,
+              0.6769,
+              0.9108,
+              0.0756
+            ],
+            "decks/versions/precon-link": [
+              0.0685,
+              0.7524,
+              0.9108,
+              0.0744
+            ]
+          },
+          "tools": {}
+        }
+      }
+    },
+    "theros": {
+      "phone": {
+        "p-analysis-tuning": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 46188,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/suggested": [
+              0.041,
+              0.137,
+              0.9179,
+              0.1448
+            ],
+            "decks/analysis/cuts": [
+              0.041,
+              0.4456,
+              0.9179,
+              0.085
+            ],
+            "decks/analysis/mana": [
+              0.041,
+              0.2913,
+              0.9179,
+              0.1448
+            ]
+          },
+          "tools": {}
+        },
+        "p-cart": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 34896,
+          "quality": 60,
+          "regions": {
+            "shopping/all-decks/total": [
+              0.041,
+              0.0806,
+              0.9179,
+              0.2189
+            ],
+            "shopping/all-decks/decks": [
+              0.041,
+              0.3137,
+              0.9179,
+              0.064
+            ],
+            "shopping/all-decks/views": [
+              0.041,
+              0.4037,
+              0.9179,
+              0.0545
+            ],
+            "shopping/all-decks/ask": [
+              0.7359,
+              0.8214,
+              0.1846,
+              0.0427
+            ],
+            "shopping/all-decks/buy": [
+              0.7061,
+              0.8797,
+              0.2144,
+              0.0184
+            ]
+          },
+          "tools": {}
+        },
+        "p-collection": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 38618,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tabs": [
+              0,
+              0.0936,
+              1,
+              0.0569
+            ],
+            "collection/cards/add": [
+              0.8506,
+              0.0936,
+              0.1392,
+              0.0557
+            ],
+            "collection/cards/key": [
+              0.0692,
+              0.3614,
+              0.8615,
+              0.1635
+            ],
+            "collection/cards/taken": [
+              0.4607,
+              0.576,
+              0.1524,
+              0.0151
+            ],
+            "collection/cards/file": [
+              0.7916,
+              0.2263,
+              0.1673,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-collection-tokens": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 31564,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tokens": [
+              0.7075,
+              0.2879,
+              0.2508,
+              0.0521
+            ],
+            "collection/cards/token-tag": [
+              0.2799,
+              0.5711,
+              0.1594,
+              0.0213
+            ]
+          },
+          "tools": {}
+        },
+        "p-commanders": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 49354,
+          "quality": 60,
+          "regions": {
+            "commanders/for-you/places": [
+              0,
+              0.0936,
+              1,
+              0.0569
+            ],
+            "commanders/for-you/fit": [
+              0.7308,
+              0.569,
+              0.1949,
+              0.0604
+            ],
+            "commanders/for-you/styles": [
+              0.0744,
+              0.7645,
+              0.8513,
+              0.043
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-analysis": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 50672,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/bracket": [
+              0.0795,
+              0.4451,
+              0.841,
+              0.0521
+            ],
+            "decks/analysis/describe": [
+              0.0821,
+              0.2449,
+              0.8359,
+              0.0853
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-analysis-read": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 32120,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/findings": [
+              0.041,
+              0.1702,
+              0.9179,
+              0.5157
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-games": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 33364,
+          "quality": 60,
+          "regions": {
+            "decks/games/log": [
+              0.0795,
+              0.3376,
+              0.4128,
+              0.0521
+            ],
+            "decks/games/matchups": [
+              0.041,
+              0.5556,
+              0.9179,
+              0.3329
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-head": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 52930,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/sample-hand": [
+              0.519,
+              0.5936,
+              0.0923,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-maybe": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 41138,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/maybe": [
+              0.041,
+              0.4278,
+              0.9179,
+              0.2168
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-notes": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 41626,
+          "quality": 60,
+          "regions": {
+            "decks/notes/note": [
+              0.0436,
+              0.43,
+              0.9128,
+              0.0427
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-share": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 22874,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/share": [
+              0.0513,
+              0.7713,
+              0.8974,
+              0.0592
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-shopping": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 34576,
+          "quality": 60,
+          "regions": {
+            "shopping/deck-shopping/total": [
+              0.041,
+              0.1515,
+              0.9179,
+              0.3697
+            ],
+            "shopping/deck-shopping/limit": [
+              0.0795,
+              0.264,
+              0.1772,
+              0.0379
+            ],
+            "shopping/deck-shopping/standins": [
+              0.541,
+              0.8675,
+              0.0667,
+              0.0308
+            ],
+            "shopping/deck-shopping/spare": [
+              0.5256,
+              0.7535,
+              0.0821,
+              0.0308
+            ],
+            "shopping/deck-shopping/buy": [
+              0.6318,
+              0.7597,
+              0.2144,
+              0.0184
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-stats": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 30976,
+          "quality": 60,
+          "regions": {
+            "decks/stats/curve": [
+              0.041,
+              0.2462,
+              0.9179,
+              0.6059
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-top": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 36836,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/commit": [
+              0.6795,
+              0.1774,
+              0.2462,
+              0.0427
+            ],
+            "decks/your-deck/mix": [
+              0.041,
+              0.3336,
+              0.9179,
+              0.2562
+            ],
+            "decks/your-deck/lock": [
+              0.041,
+              0.7474,
+              0.2974,
+              0.0521
+            ],
+            "decks/your-deck/by-tag": [
+              0.3585,
+              0.8244,
+              0.129,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-versions": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 43398,
+          "quality": 60,
+          "regions": {
+            "decks/versions/version": [
+              0.0385,
+              0.4441,
+              0.9231,
+              0.1081
+            ],
+            "decks/versions/precon-link": [
+              0.0385,
+              0.5522,
+              0.9231,
+              0.1632
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-your-deck": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 32694,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/row": [
+              0.0641,
+              0.2618,
+              0.0205,
+              0.0095
+            ],
+            "decks/your-deck/bracket-marks": [
+              0.4281,
+              0.2571,
+              0.041,
+              0.019
+            ]
+          },
+          "tools": {}
+        },
+        "p-decks": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 48660,
+          "quality": 60,
+          "regions": {
+            "decks/your-decks/new-deck": [
+              0.041,
+              0.1659,
+              0.4487,
+              0.0521
+            ],
+            "decks/your-decks/precons": [
+              0.5103,
+              0.2322,
+              0.4487,
+              0.0652
+            ],
+            "decks/your-decks/deck-status": [
+              0.0769,
+              0.8596,
+              0.1528,
+              0.0261
+            ],
+            "decks/your-decks/decks-stats": [
+              0.3907,
+              0.3152,
+              0.1435,
+              0.0474
+            ]
+          },
+          "tools": {}
+        },
+        "p-discover": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 45102,
+          "quality": 60,
+          "regions": {
+            "commanders/discover/order": [
+              0.6596,
+              0.2414,
+              0.1128,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-friend": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 54312,
+          "quality": 60,
+          "regions": {
+            "friends/friends/friend": [
+              0,
+              0.3318,
+              1,
+              0.0569
+            ],
+            "friends/friend/spares": [
+              0.0359,
+              0.4727,
+              0.9282,
+              0.23
+            ]
+          },
+          "tools": {}
+        },
+        "p-friend-trade": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 41326,
+          "quality": 60,
+          "regions": {
+            "friends/friend/trade": [
+              0,
+              0.1682,
+              1,
+              0.8164
+            ]
+          },
+          "tools": {}
+        },
+        "p-friends": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 36414,
+          "quality": 60,
+          "regions": {
+            "friends/friends/pod": [
+              0.0744,
+              0.5818,
+              0.8513,
+              0.3297
+            ],
+            "friends/friends/rule0": [
+              0.1128,
+              0.836,
+              0.7744,
+              0.0625
+            ]
+          },
+          "tools": {}
+        },
+        "p-friends-head": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 33942,
+          "quality": 60,
+          "regions": {
+            "friends/friends/face": [
+              0.041,
+              0.1616,
+              0.1436,
+              0.0664
+            ],
+            "friends/friends/add": [
+              0.041,
+              0.2889,
+              0.9179,
+              0.0569
+            ]
+          },
+          "tools": {}
+        },
+        "p-guided-ready": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 60270,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/wins": [
+              0.0487,
+              0,
+              0.9026,
+              0.558
+            ],
+            "decks/guided-build/weighed": [
+              0.0487,
+              0.5769,
+              0.9026,
+              0.3375
+            ]
+          },
+          "tools": {}
+        },
+        "p-guided-setup": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 38266,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/picks": [
+              0.0487,
+              0.1244,
+              0.9026,
+              0.0616
+            ],
+            "decks/guided-build/themes": [
+              0.0487,
+              0.3002,
+              0.9026,
+              0.3263
+            ],
+            "decks/guided-build/words": [
+              0.0487,
+              0.6869,
+              0.9026,
+              0.1564
+            ]
+          },
+          "tools": {}
+        },
+        "p-history": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 35548,
+          "quality": 60,
+          "regions": {
+            "collection/cards/value": [
+              0.041,
+              0.0121,
+              0.9179,
+              0.912
+            ]
+          },
+          "tools": {}
+        },
+        "p-home": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 41896,
+          "quality": 60,
+          "regions": {
+            "home/home/help": [
+              0.7077,
+              0.0237,
+              0.1128,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-home-feed": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 46508,
+          "quality": 60,
+          "regions": {
+            "home/whats-new/lead": [
+              0.041,
+              0.6408,
+              0.9179,
+              0.2343
+            ]
+          },
+          "tools": {}
+        },
+        "p-home-in-use": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 46132,
+          "quality": 60,
+          "regions": {
+            "home/home/in-use": [
+              0.041,
+              0.466,
+              0.9179,
+              0.2534
+            ]
+          },
+          "tools": {}
+        },
+        "p-home-tracker": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 48800,
+          "quality": 60,
+          "regions": {
+            "home/home/tracker": [
+              0.041,
+              0.0114,
+              0.9179,
+              0.1019
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-after": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 44350,
+          "quality": 60,
+          "regions": {
+            "play/after/undo": [
+              0.041,
+              0.3436,
+              0.9179,
+              0.0711
+            ],
+            "play/after/log": [
+              0.041,
+              0.6961,
+              0.9179,
+              0.0616
+            ],
+            "play/after/rematch": [
+              0.041,
+              0.8676,
+              0.9179,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-table": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 31566,
+          "quality": 60,
+          "regions": {
+            "play/table/life": [
+              0.0512,
+              0.8318,
+              0.9128,
+              0.128
+            ],
+            "play/table/strip": [
+              0.4282,
+              0.2393,
+              0.1436,
+              0.5213
+            ],
+            "play/table/sheet": [
+              0.841,
+              0.7749,
+              0.1231,
+              0.0569
+            ],
+            "play/table/undo": [
+              0.4396,
+              0.6279,
+              0.1208,
+              0.0558
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-turn": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 38784,
+          "quality": 60,
+          "regions": {
+            "play/table/menu": [
+              0.1153,
+              0.4103,
+              0.7692,
+              0.2755
+            ],
+            "play/table/end-turn": [
+              0.0512,
+              0.7749,
+              0.3115,
+              0.0569
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-who": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 27904,
+          "quality": 60,
+          "regions": {
+            "play/who/friend": [
+              0.3573,
+              0.369,
+              0.2855,
+              0.1428
+            ],
+            "play/who/pod": [
+              0.0462,
+              0.2754,
+              0.9077,
+              0.0794
+            ],
+            "play/who/guest": [
+              0.0462,
+              0.526,
+              0.9077,
+              0.0677
+            ]
+          },
+          "tools": {}
+        },
+        "p-set-deck": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 84074,
+          "quality": 60,
+          "regions": {
+            "collection/cards/set-deck": [
+              0.041,
+              0.2422,
+              0.9179,
+              0.4485
+            ]
+          },
+          "tools": {}
+        },
+        "p-upload": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 26756,
+          "quality": 60,
+          "regions": {
+            "collection/upload/drop": [
+              0.041,
+              0.313,
+              0.9179,
+              0.3272
+            ]
+          },
+          "tools": {}
+        }
+      },
+      "desktop": {
+        "d-analysis": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 46698,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/bracket": [
+              0.6826,
+              0.0858,
+              0.2944,
+              0.2429
+            ],
+            "decks/analysis/findings": [
+              0.0708,
+              0.7387,
+              0.9062,
+              0.1952
+            ]
+          },
+          "tools": {}
+        },
+        "d-analysis-describe": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 52710,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/describe": [
+              0.3515,
+              0.4427,
+              0.4138,
+              0.08
+            ]
+          },
+          "tools": {}
+        },
+        "d-analysis-tuning": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 49780,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/suggested": [
+              0.0708,
+              0.4844,
+              0.4492,
+              0.1244
+            ],
+            "decks/analysis/cuts": [
+              0.0708,
+              0.62,
+              0.4492,
+              0.1244
+            ],
+            "decks/analysis/mana": [
+              0.5277,
+              0.4844,
+              0.4492,
+              0.1244
+            ]
+          },
+          "tools": {
+            "suggested-changes": [
+              0.0708,
+              0.4844,
+              0.4492,
+              0.1244
+            ],
+            "proposed-cuts": [
+              0.0708,
+              0.62,
+              0.4492,
+              0.1244
+            ],
+            "mana-balance": [
+              0.5277,
+              0.4844,
+              0.4492,
+              0.1244
+            ]
+          }
+        },
+        "d-cart": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 51384,
+          "quality": 60,
+          "regions": {
+            "shopping/all-decks/total": [
+              0.0646,
+              0.4763,
+              0.2154,
+              0.2211
+            ],
+            "shopping/all-decks/decks": [
+              0.0646,
+              0.1433,
+              0.2154,
+              0.3174
+            ],
+            "shopping/all-decks/views": [
+              0.2985,
+              0.1433,
+              0.1784,
+              0.04
+            ],
+            "shopping/all-decks/ask": [
+              0.9223,
+              0.5178,
+              0.0492,
+              0.0311
+            ],
+            "shopping/all-decks/buy": [
+              0.9063,
+              0.5588,
+              0.0652,
+              0.0181
+            ]
+          },
+          "tools": {}
+        },
+        "d-collection-tokens": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 65980,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tokens": [
+              0.8169,
+              0.2422,
+              0.0753,
+              0.0222
+            ],
+            "collection/cards/token-tag": [
+              0.0823,
+              0.7053,
+              0.0392,
+              0.0167
+            ]
+          },
+          "tools": {}
+        },
+        "d-collection2": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 197766,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tabs": [
+              0.0477,
+              0.1211,
+              0.9523,
+              0.0444
+            ],
+            "collection/cards/add": [
+              0.8895,
+              0.0617,
+              0.0844,
+              0.0439
+            ],
+            "collection/cards/key": [
+              0.0869,
+              0.3667,
+              0.8738,
+              0.02
+            ],
+            "collection/cards/taken": [
+              0.0823,
+              0.7053,
+              0.054,
+              0.0167
+            ],
+            "collection/cards/file": [
+              0.8095,
+              0.0617,
+              0.0723,
+              0.0439
+            ]
+          },
+          "tools": {
+            "find-a-deck": [
+              0.0823,
+              0.7053,
+              0.054,
+              0.0167
+            ],
+            "wishlist": [
+              0.2626,
+              0.1211,
+              0.0549,
+              0.0433
+            ]
+          }
+        },
+        "d-commanders": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 48592,
+          "quality": 60,
+          "regions": {
+            "commanders/for-you/places": [
+              0.0477,
+              0.1211,
+              0.9523,
+              0.0444
+            ],
+            "commanders/for-you/fit": [
+              0.8938,
+              0.5467,
+              0.0615,
+              0.0589
+            ],
+            "commanders/for-you/styles": [
+              0.0923,
+              0.6769,
+              0.8631,
+              0.0201
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-list": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 46628,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/lock": [
+              0.0677,
+              0.0817,
+              0.0892,
+              0.0356
+            ],
+            "decks/your-deck/by-tag": [
+              0.7664,
+              0.0816,
+              0.0512,
+              0.0358
+            ],
+            "decks/your-deck/row": [
+              0.5385,
+              0.3039,
+              0.0062,
+              0.0089
+            ],
+            "decks/your-deck/bracket-marks": [
+              0.6484,
+              0.2994,
+              0.0123,
+              0.0178
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-maybe": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 49644,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/maybe": [
+              0.0677,
+              0.6106,
+              0.9123,
+              0.1628
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-share": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 62986,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/share": [
+              0.8392,
+              0.3622,
+              0.1415,
+              0.0422
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-top": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 61598,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/commit": [
+              0.8654,
+              0.4606,
+              0.1015,
+              0.04
+            ],
+            "decks/your-deck/mix": [
+              0.0708,
+              0.5958,
+              0.9062,
+              0.2444
+            ],
+            "decks/your-deck/sample-hand": [
+              0.795,
+              0.2644,
+              0.0969,
+              0.0356
+            ]
+          },
+          "tools": {
+            "top-off": [
+              0.0708,
+              0.5958,
+              0.9062,
+              0.2444
+            ]
+          }
+        },
+        "d-decks2": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 102814,
+          "quality": 60,
+          "regions": {
+            "decks/your-decks/new-deck": [
+              0.9177,
+              0.0178,
+              0.0654,
+              0.0356
+            ],
+            "decks/your-decks/precons": [
+              0.5285,
+              0.09,
+              0.4546,
+              0.0672
+            ],
+            "decks/your-decks/deck-status": [
+              0.0754,
+              0.6817,
+              0.0458,
+              0.0267
+            ],
+            "decks/your-decks/decks-stats": [
+              0.1695,
+              0.1894,
+              0.043,
+              0.0333
+            ]
+          },
+          "tools": {
+            "lineup": [
+              0.1695,
+              0.1894,
+              0.043,
+              0.0333
+            ],
+            "precons": [
+              0.5285,
+              0.09,
+              0.4546,
+              0.0672
+            ]
+          }
+        },
+        "d-discover": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 44724,
+          "quality": 60,
+          "regions": {
+            "commanders/discover/order": [
+              0.8475,
+              0.25,
+              0.1355,
+              0.0356
+            ]
+          },
+          "tools": {
+            "help-me-choose": [
+              0.1824,
+              0.1211,
+              0.0942,
+              0.0433
+            ]
+          }
+        },
+        "d-friend": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 116484,
+          "quality": 60,
+          "regions": {
+            "friends/friends/friend": [
+              0.0738,
+              0.2456,
+              0.9,
+              0.0444
+            ],
+            "friends/friend/spares": [
+              0.0738,
+              0.3806,
+              0.9,
+              0.2
+            ]
+          },
+          "tools": {}
+        },
+        "d-friend-trade": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 59024,
+          "quality": 60,
+          "regions": {
+            "friends/friend/trade": [
+              0.2546,
+              0.1483,
+              0.4908,
+              0.7304
+            ]
+          },
+          "tools": {}
+        },
+        "d-friends": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 42498,
+          "quality": 60,
+          "regions": {
+            "friends/friends/face": [
+              0.0777,
+              0.04,
+              0.0492,
+              0.0711
+            ],
+            "friends/friends/add": [
+              0.8642,
+              0.04,
+              0.1058,
+              0.0489
+            ],
+            "friends/friends/pod": [
+              0.6369,
+              0.2419,
+              0.3215,
+              0.3203
+            ],
+            "friends/friends/rule0": [
+              0.6515,
+              0.4891,
+              0.2923,
+              0.0586
+            ]
+          },
+          "tools": {
+            "friends": [
+              0.8642,
+              0.04,
+              0.1058,
+              0.0489
+            ]
+          }
+        },
+        "d-games": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 50968,
+          "quality": 60,
+          "regions": {
+            "decks/games/log": [
+              0.7629,
+              0.1824,
+              0.201,
+              0.0489
+            ],
+            "decks/games/matchups": [
+              0.0708,
+              0.4013,
+              0.9062,
+              0.2578
+            ]
+          },
+          "tools": {
+            "matchups": [
+              0.0708,
+              0.4013,
+              0.9062,
+              0.2578
+            ]
+          }
+        },
+        "d-guided-ready": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 77318,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/wins": [
+              0.2423,
+              0.1803,
+              0.5154,
+              0.4603
+            ],
+            "decks/guided-build/weighed": [
+              0.2423,
+              0.6584,
+              0.5154,
+              0.2961
+            ]
+          },
+          "tools": {}
+        },
+        "d-guided-setup": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 50656,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/picks": [
+              0.2423,
+              0.1589,
+              0.5154,
+              0.0533
+            ],
+            "decks/guided-build/themes": [
+              0.2423,
+              0.4079,
+              0.5154,
+              0.2105
+            ],
+            "decks/guided-build/words": [
+              0.2423,
+              0.675,
+              0.5154,
+              0.1333
+            ]
+          },
+          "tools": {}
+        },
+        "d-history": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 39094,
+          "quality": 60,
+          "regions": {
+            "collection/cards/value": [
+              0.0738,
+              0.1526,
+              0.9,
+              0.8019
+            ]
+          },
+          "tools": {}
+        },
+        "d-home": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 68286,
+          "quality": 60,
+          "regions": {
+            "home/home/help": [
+              0.0088,
+              0.8956,
+              0.0292,
+              0.0422
+            ],
+            "home/home/in-use": [
+              0.7369,
+              0.1756,
+              0.2431,
+              0.2232
+            ]
+          },
+          "tools": {}
+        },
+        "d-home-feed": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 75110,
+          "quality": 60,
+          "regions": {
+            "home/whats-new/lead": [
+              0.0677,
+              0.4269,
+              0.6538,
+              0.2333
+            ]
+          },
+          "tools": {}
+        },
+        "d-home-tracker": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 68286,
+          "quality": 60,
+          "regions": {
+            "home/home/tracker": [
+              0.0677,
+              0.1756,
+              0.6538,
+              0.1
+            ]
+          },
+          "tools": {}
+        },
+        "d-notes": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 54978,
+          "quality": 60,
+          "regions": {
+            "decks/notes/note": [
+              0.3431,
+              0.5478,
+              0.4244,
+              0.0358
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-after": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 33060,
+          "quality": 60,
+          "regions": {
+            "play/after/undo": [
+              0.3308,
+              0.2889,
+              0.3385,
+              0.0667
+            ],
+            "play/after/log": [
+              0.3308,
+              0.7058,
+              0.3385,
+              0.0578
+            ],
+            "play/after/rematch": [
+              0.3308,
+              0.8667,
+              0.3385,
+              0.0489
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-table": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 36804,
+          "quality": 60,
+          "regions": {
+            "play/table/life": [
+              0.0242,
+              0.6354,
+              0.4578,
+              0.3079
+            ],
+            "play/table/strip": [
+              0.0103,
+              0.461,
+              0.9794,
+              0.078
+            ],
+            "play/table/sheet": [
+              0.4359,
+              0.569,
+              0.046,
+              0.0664
+            ],
+            "play/table/undo": [
+              0.5846,
+              0.4733,
+              0.0369,
+              0.0533
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-turn": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 44472,
+          "quality": 60,
+          "regions": {
+            "play/table/menu": [
+              0.5338,
+              0.2039,
+              0.2308,
+              0.2583
+            ],
+            "play/table/end-turn": [
+              0.0242,
+              0.569,
+              0.1174,
+              0.0664
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-who": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 24738,
+          "quality": 60,
+          "regions": {
+            "play/who/friend": [
+              0.3654,
+              0.2913,
+              0.0846,
+              0.145
+            ],
+            "play/who/pod": [
+              0.2731,
+              0.2035,
+              0.4538,
+              0.0744
+            ],
+            "play/who/guest": [
+              0.2731,
+              0.4496,
+              0.4538,
+              0.0635
+            ]
+          },
+          "tools": {}
+        },
+        "d-set-deck": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 108350,
+          "quality": 60,
+          "regions": {
+            "collection/cards/set-deck": [
+              0.5724,
+              0.4328,
+              0.0718,
+              0.0439
+            ]
+          },
+          "tools": {}
+        },
+        "d-shopping": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 48238,
+          "quality": 60,
+          "regions": {
+            "shopping/deck-shopping/total": [
+              0.0677,
+              0.1708,
+              0.9123,
+              0.2217
+            ],
+            "shopping/deck-shopping/limit": [
+              0.3851,
+              0.2585,
+              0.0532,
+              0.0356
+            ],
+            "shopping/deck-shopping/standins": [
+              0.3886,
+              0.6884,
+              0.02,
+              0.0289
+            ],
+            "shopping/deck-shopping/spare": [
+              0.384,
+              0.5757,
+              0.0246,
+              0.0289
+            ],
+            "shopping/deck-shopping/buy": [
+              0.4163,
+              0.5811,
+              0.0652,
+              0.0181
+            ]
+          },
+          "tools": {
+            "stand-ins": [
+              0.3886,
+              0.6884,
+              0.02,
+              0.0289
+            ],
+            "friend-spares": [
+              0.384,
+              0.5757,
+              0.0246,
+              0.0289
+            ]
+          }
+        },
+        "d-stats": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 65190,
+          "quality": 60,
+          "regions": {
+            "decks/stats/curve": [
+              0.0677,
+              0.4078,
+              0.4508,
+              0.5107
+            ]
+          },
+          "tools": {}
+        },
+        "d-upload": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 25140,
+          "quality": 60,
+          "regions": {
+            "collection/upload/drop": [
+              0.2685,
+              0.2293,
+              0.5108,
+              0.245
+            ]
+          },
+          "tools": {
+            "collection-sync": [
+              0.2685,
+              0.2293,
+              0.5108,
+              0.245
+            ]
+          }
+        },
+        "d-versions-precon": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 53086,
+          "quality": 60,
+          "regions": {
+            "decks/versions/version": [
+              0.0685,
+              0.6769,
+              0.9108,
+              0.0756
+            ],
+            "decks/versions/precon-link": [
+              0.0685,
+              0.7524,
+              0.9108,
+              0.0744
+            ]
+          },
+          "tools": {}
+        }
+      }
+    },
+    "avishkar": {
+      "phone": {
+        "p-analysis-tuning": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 45638,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/suggested": [
+              0.041,
+              0.137,
+              0.9179,
+              0.1448
+            ],
+            "decks/analysis/cuts": [
+              0.041,
+              0.4456,
+              0.9179,
+              0.085
+            ],
+            "decks/analysis/mana": [
+              0.041,
+              0.2913,
+              0.9179,
+              0.1448
+            ]
+          },
+          "tools": {}
+        },
+        "p-cart": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 34474,
+          "quality": 60,
+          "regions": {
+            "shopping/all-decks/total": [
+              0.041,
+              0.0806,
+              0.9179,
+              0.2189
+            ],
+            "shopping/all-decks/decks": [
+              0.041,
+              0.3137,
+              0.9179,
+              0.064
+            ],
+            "shopping/all-decks/views": [
+              0.041,
+              0.4037,
+              0.9179,
+              0.0545
+            ],
+            "shopping/all-decks/ask": [
+              0.7359,
+              0.8214,
+              0.1846,
+              0.0427
+            ],
+            "shopping/all-decks/buy": [
+              0.7061,
+              0.8797,
+              0.2144,
+              0.0184
+            ]
+          },
+          "tools": {}
+        },
+        "p-collection": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 38320,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tabs": [
+              0,
+              0.0936,
+              1,
+              0.0569
+            ],
+            "collection/cards/add": [
+              0.8506,
+              0.0936,
+              0.1392,
+              0.0557
+            ],
+            "collection/cards/key": [
+              0.0692,
+              0.3614,
+              0.8615,
+              0.1635
+            ],
+            "collection/cards/taken": [
+              0.4607,
+              0.576,
+              0.1524,
+              0.0151
+            ],
+            "collection/cards/file": [
+              0.7916,
+              0.2263,
+              0.1673,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-collection-tokens": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 31152,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tokens": [
+              0.7075,
+              0.2879,
+              0.2508,
+              0.0521
+            ],
+            "collection/cards/token-tag": [
+              0.2799,
+              0.5711,
+              0.1594,
+              0.0213
+            ]
+          },
+          "tools": {}
+        },
+        "p-commanders": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 48490,
+          "quality": 60,
+          "regions": {
+            "commanders/for-you/places": [
+              0,
+              0.0936,
+              1,
+              0.0569
+            ],
+            "commanders/for-you/fit": [
+              0.7308,
+              0.569,
+              0.1949,
+              0.0604
+            ],
+            "commanders/for-you/styles": [
+              0.0744,
+              0.7645,
+              0.8513,
+              0.043
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-analysis": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 49612,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/bracket": [
+              0.0795,
+              0.4451,
+              0.841,
+              0.0521
+            ],
+            "decks/analysis/describe": [
+              0.0821,
+              0.2449,
+              0.8359,
+              0.0853
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-analysis-read": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 30986,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/findings": [
+              0.041,
+              0.1702,
+              0.9179,
+              0.5157
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-games": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 33226,
+          "quality": 60,
+          "regions": {
+            "decks/games/log": [
+              0.0795,
+              0.3376,
+              0.4128,
+              0.0521
+            ],
+            "decks/games/matchups": [
+              0.041,
+              0.5556,
+              0.9179,
+              0.3329
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-head": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 52900,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/sample-hand": [
+              0.519,
+              0.5936,
+              0.0923,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-maybe": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 40676,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/maybe": [
+              0.041,
+              0.4278,
+              0.9179,
+              0.2168
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-notes": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 41070,
+          "quality": 60,
+          "regions": {
+            "decks/notes/note": [
+              0.0436,
+              0.43,
+              0.9128,
+              0.0427
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-share": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 22704,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/share": [
+              0.0513,
+              0.7713,
+              0.8974,
+              0.0592
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-shopping": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 34220,
+          "quality": 60,
+          "regions": {
+            "shopping/deck-shopping/total": [
+              0.041,
+              0.1515,
+              0.9179,
+              0.3697
+            ],
+            "shopping/deck-shopping/limit": [
+              0.0795,
+              0.264,
+              0.1772,
+              0.0379
+            ],
+            "shopping/deck-shopping/standins": [
+              0.541,
+              0.8675,
+              0.0667,
+              0.0308
+            ],
+            "shopping/deck-shopping/spare": [
+              0.5256,
+              0.7535,
+              0.0821,
+              0.0308
+            ],
+            "shopping/deck-shopping/buy": [
+              0.6318,
+              0.7597,
+              0.2144,
+              0.0184
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-stats": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 30672,
+          "quality": 60,
+          "regions": {
+            "decks/stats/curve": [
+              0.041,
+              0.2462,
+              0.9179,
+              0.6059
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-top": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 36052,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/commit": [
+              0.6795,
+              0.1774,
+              0.2462,
+              0.0427
+            ],
+            "decks/your-deck/mix": [
+              0.041,
+              0.3336,
+              0.9179,
+              0.2562
+            ],
+            "decks/your-deck/lock": [
+              0.041,
+              0.7474,
+              0.2974,
+              0.0521
+            ],
+            "decks/your-deck/by-tag": [
+              0.3585,
+              0.8244,
+              0.129,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-versions": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 42450,
+          "quality": 60,
+          "regions": {
+            "decks/versions/version": [
+              0.0385,
+              0.4441,
+              0.9231,
+              0.1081
+            ],
+            "decks/versions/precon-link": [
+              0.0385,
+              0.5522,
+              0.9231,
+              0.1632
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-your-deck": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 32562,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/row": [
+              0.0641,
+              0.2618,
+              0.0205,
+              0.0095
+            ],
+            "decks/your-deck/bracket-marks": [
+              0.4281,
+              0.2571,
+              0.041,
+              0.019
+            ]
+          },
+          "tools": {}
+        },
+        "p-decks": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 48400,
+          "quality": 60,
+          "regions": {
+            "decks/your-decks/new-deck": [
+              0.041,
+              0.1659,
+              0.4487,
+              0.0521
+            ],
+            "decks/your-decks/precons": [
+              0.5103,
+              0.2322,
+              0.4487,
+              0.0652
+            ],
+            "decks/your-decks/deck-status": [
+              0.0769,
+              0.8596,
+              0.1528,
+              0.0261
+            ],
+            "decks/your-decks/decks-stats": [
+              0.3907,
+              0.3152,
+              0.1435,
+              0.0474
+            ]
+          },
+          "tools": {}
+        },
+        "p-discover": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 44870,
+          "quality": 60,
+          "regions": {
+            "commanders/discover/order": [
+              0.6596,
+              0.2414,
+              0.1128,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-friend": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 53648,
+          "quality": 60,
+          "regions": {
+            "friends/friends/friend": [
+              0,
+              0.3318,
+              1,
+              0.0569
+            ],
+            "friends/friend/spares": [
+              0.0359,
+              0.4727,
+              0.9282,
+              0.23
+            ]
+          },
+          "tools": {}
+        },
+        "p-friend-trade": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 40944,
+          "quality": 60,
+          "regions": {
+            "friends/friend/trade": [
+              0,
+              0.1682,
+              1,
+              0.8164
+            ]
+          },
+          "tools": {}
+        },
+        "p-friends": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 36052,
+          "quality": 60,
+          "regions": {
+            "friends/friends/pod": [
+              0.0744,
+              0.5818,
+              0.8513,
+              0.3297
+            ],
+            "friends/friends/rule0": [
+              0.1128,
+              0.836,
+              0.7744,
+              0.0625
+            ]
+          },
+          "tools": {}
+        },
+        "p-friends-head": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 33736,
+          "quality": 60,
+          "regions": {
+            "friends/friends/face": [
+              0.041,
+              0.1616,
+              0.1436,
+              0.0664
+            ],
+            "friends/friends/add": [
+              0.041,
+              0.2889,
+              0.9179,
+              0.0569
+            ]
+          },
+          "tools": {}
+        },
+        "p-guided-ready": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 59808,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/wins": [
+              0.0487,
+              0,
+              0.9026,
+              0.558
+            ],
+            "decks/guided-build/weighed": [
+              0.0487,
+              0.5769,
+              0.9026,
+              0.3375
+            ]
+          },
+          "tools": {}
+        },
+        "p-guided-setup": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 37536,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/picks": [
+              0.0487,
+              0.1244,
+              0.9026,
+              0.0616
+            ],
+            "decks/guided-build/themes": [
+              0.0487,
+              0.3002,
+              0.9026,
+              0.3263
+            ],
+            "decks/guided-build/words": [
+              0.0487,
+              0.6869,
+              0.9026,
+              0.1564
+            ]
+          },
+          "tools": {}
+        },
+        "p-history": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 35254,
+          "quality": 60,
+          "regions": {
+            "collection/cards/value": [
+              0.041,
+              0.0121,
+              0.9179,
+              0.912
+            ]
+          },
+          "tools": {}
+        },
+        "p-home": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 41588,
+          "quality": 60,
+          "regions": {
+            "home/home/help": [
+              0.7077,
+              0.0237,
+              0.1128,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-home-feed": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 45818,
+          "quality": 60,
+          "regions": {
+            "home/whats-new/lead": [
+              0.041,
+              0.6408,
+              0.9179,
+              0.2343
+            ]
+          },
+          "tools": {}
+        },
+        "p-home-in-use": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 45814,
+          "quality": 60,
+          "regions": {
+            "home/home/in-use": [
+              0.041,
+              0.466,
+              0.9179,
+              0.2534
+            ]
+          },
+          "tools": {}
+        },
+        "p-home-tracker": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 48710,
+          "quality": 60,
+          "regions": {
+            "home/home/tracker": [
+              0.041,
+              0.0114,
+              0.9179,
+              0.1019
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-after": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 43996,
+          "quality": 60,
+          "regions": {
+            "play/after/undo": [
+              0.041,
+              0.3436,
+              0.9179,
+              0.0711
+            ],
+            "play/after/log": [
+              0.041,
+              0.6961,
+              0.9179,
+              0.0616
+            ],
+            "play/after/rematch": [
+              0.041,
+              0.8676,
+              0.9179,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-table": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 30876,
+          "quality": 60,
+          "regions": {
+            "play/table/life": [
+              0.0512,
+              0.8318,
+              0.9128,
+              0.128
+            ],
+            "play/table/strip": [
+              0.4282,
+              0.2393,
+              0.1436,
+              0.5213
+            ],
+            "play/table/sheet": [
+              0.841,
+              0.7749,
+              0.1231,
+              0.0569
+            ],
+            "play/table/undo": [
+              0.4396,
+              0.6279,
+              0.1208,
+              0.0558
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-turn": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 37520,
+          "quality": 60,
+          "regions": {
+            "play/table/menu": [
+              0.1153,
+              0.4103,
+              0.7692,
+              0.2755
+            ],
+            "play/table/end-turn": [
+              0.0512,
+              0.7749,
+              0.3115,
+              0.0569
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-who": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 27696,
+          "quality": 60,
+          "regions": {
+            "play/who/friend": [
+              0.3573,
+              0.369,
+              0.2855,
+              0.1428
+            ],
+            "play/who/pod": [
+              0.0462,
+              0.2754,
+              0.9077,
+              0.0794
+            ],
+            "play/who/guest": [
+              0.0462,
+              0.526,
+              0.9077,
+              0.0677
+            ]
+          },
+          "tools": {}
+        },
+        "p-set-deck": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 83038,
+          "quality": 60,
+          "regions": {
+            "collection/cards/set-deck": [
+              0.041,
+              0.2422,
+              0.9179,
+              0.4485
+            ]
+          },
+          "tools": {}
+        },
+        "p-upload": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 26364,
+          "quality": 60,
+          "regions": {
+            "collection/upload/drop": [
+              0.041,
+              0.313,
+              0.9179,
+              0.3272
+            ]
+          },
+          "tools": {}
+        }
+      },
+      "desktop": {
+        "d-analysis": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 45772,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/bracket": [
+              0.6826,
+              0.0858,
+              0.2944,
+              0.2429
+            ],
+            "decks/analysis/findings": [
+              0.0708,
+              0.7387,
+              0.9062,
+              0.1952
+            ]
+          },
+          "tools": {}
+        },
+        "d-analysis-describe": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 51954,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/describe": [
+              0.3515,
+              0.4427,
+              0.4138,
+              0.08
+            ]
+          },
+          "tools": {}
+        },
+        "d-analysis-tuning": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 49302,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/suggested": [
+              0.0708,
+              0.4844,
+              0.4492,
+              0.1244
+            ],
+            "decks/analysis/cuts": [
+              0.0708,
+              0.62,
+              0.4492,
+              0.1244
+            ],
+            "decks/analysis/mana": [
+              0.5277,
+              0.4844,
+              0.4492,
+              0.1244
+            ]
+          },
+          "tools": {
+            "suggested-changes": [
+              0.0708,
+              0.4844,
+              0.4492,
+              0.1244
+            ],
+            "proposed-cuts": [
+              0.0708,
+              0.62,
+              0.4492,
+              0.1244
+            ],
+            "mana-balance": [
+              0.5277,
+              0.4844,
+              0.4492,
+              0.1244
+            ]
+          }
+        },
+        "d-cart": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 50570,
+          "quality": 60,
+          "regions": {
+            "shopping/all-decks/total": [
+              0.0646,
+              0.4763,
+              0.2154,
+              0.2211
+            ],
+            "shopping/all-decks/decks": [
+              0.0646,
+              0.1433,
+              0.2154,
+              0.3174
+            ],
+            "shopping/all-decks/views": [
+              0.2985,
+              0.1433,
+              0.1784,
+              0.04
+            ],
+            "shopping/all-decks/ask": [
+              0.9223,
+              0.5178,
+              0.0492,
+              0.0311
+            ],
+            "shopping/all-decks/buy": [
+              0.9063,
+              0.5588,
+              0.0652,
+              0.0181
+            ]
+          },
+          "tools": {}
+        },
+        "d-collection-tokens": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 65666,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tokens": [
+              0.8169,
+              0.2422,
+              0.0753,
+              0.0222
+            ],
+            "collection/cards/token-tag": [
+              0.0823,
+              0.7053,
+              0.0392,
+              0.0167
+            ]
+          },
+          "tools": {}
+        },
+        "d-collection2": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 196830,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tabs": [
+              0.0477,
+              0.1211,
+              0.9523,
+              0.0444
+            ],
+            "collection/cards/add": [
+              0.8895,
+              0.0617,
+              0.0844,
+              0.0439
+            ],
+            "collection/cards/key": [
+              0.0869,
+              0.3667,
+              0.8738,
+              0.02
+            ],
+            "collection/cards/taken": [
+              0.0823,
+              0.7053,
+              0.054,
+              0.0167
+            ],
+            "collection/cards/file": [
+              0.8095,
+              0.0617,
+              0.0723,
+              0.0439
+            ]
+          },
+          "tools": {
+            "find-a-deck": [
+              0.0823,
+              0.7053,
+              0.054,
+              0.0167
+            ],
+            "wishlist": [
+              0.2626,
+              0.1211,
+              0.0549,
+              0.0433
+            ]
+          }
+        },
+        "d-commanders": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 48932,
+          "quality": 60,
+          "regions": {
+            "commanders/for-you/places": [
+              0.0477,
+              0.1211,
+              0.9523,
+              0.0444
+            ],
+            "commanders/for-you/fit": [
+              0.8938,
+              0.5467,
+              0.0615,
+              0.0589
+            ],
+            "commanders/for-you/styles": [
+              0.0923,
+              0.6769,
+              0.8631,
+              0.0201
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-list": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 46466,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/lock": [
+              0.0677,
+              0.0817,
+              0.0892,
+              0.0356
+            ],
+            "decks/your-deck/by-tag": [
+              0.7664,
+              0.0816,
+              0.0512,
+              0.0358
+            ],
+            "decks/your-deck/row": [
+              0.5385,
+              0.3039,
+              0.0062,
+              0.0089
+            ],
+            "decks/your-deck/bracket-marks": [
+              0.6484,
+              0.2994,
+              0.0123,
+              0.0178
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-maybe": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 49220,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/maybe": [
+              0.0677,
+              0.6106,
+              0.9123,
+              0.1628
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-share": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 61992,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/share": [
+              0.8392,
+              0.3622,
+              0.1415,
+              0.0422
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-top": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 60464,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/commit": [
+              0.8654,
+              0.4606,
+              0.1015,
+              0.04
+            ],
+            "decks/your-deck/mix": [
+              0.0708,
+              0.5958,
+              0.9062,
+              0.2444
+            ],
+            "decks/your-deck/sample-hand": [
+              0.795,
+              0.2644,
+              0.0969,
+              0.0356
+            ]
+          },
+          "tools": {
+            "top-off": [
+              0.0708,
+              0.5958,
+              0.9062,
+              0.2444
+            ]
+          }
+        },
+        "d-decks2": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 102648,
+          "quality": 60,
+          "regions": {
+            "decks/your-decks/new-deck": [
+              0.9177,
+              0.0178,
+              0.0654,
+              0.0356
+            ],
+            "decks/your-decks/precons": [
+              0.5285,
+              0.09,
+              0.4546,
+              0.0672
+            ],
+            "decks/your-decks/deck-status": [
+              0.0754,
+              0.6817,
+              0.0458,
+              0.0267
+            ],
+            "decks/your-decks/decks-stats": [
+              0.1695,
+              0.1894,
+              0.043,
+              0.0333
+            ]
+          },
+          "tools": {
+            "lineup": [
+              0.1695,
+              0.1894,
+              0.043,
+              0.0333
+            ],
+            "precons": [
+              0.5285,
+              0.09,
+              0.4546,
+              0.0672
+            ]
+          }
+        },
+        "d-discover": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 44794,
+          "quality": 60,
+          "regions": {
+            "commanders/discover/order": [
+              0.8475,
+              0.25,
+              0.1355,
+              0.0356
+            ]
+          },
+          "tools": {
+            "help-me-choose": [
+              0.1824,
+              0.1211,
+              0.0942,
+              0.0433
+            ]
+          }
+        },
+        "d-friend": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 116392,
+          "quality": 60,
+          "regions": {
+            "friends/friends/friend": [
+              0.0738,
+              0.2456,
+              0.9,
+              0.0444
+            ],
+            "friends/friend/spares": [
+              0.0738,
+              0.3806,
+              0.9,
+              0.2
+            ]
+          },
+          "tools": {}
+        },
+        "d-friend-trade": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 59298,
+          "quality": 60,
+          "regions": {
+            "friends/friend/trade": [
+              0.2546,
+              0.1483,
+              0.4908,
+              0.7304
+            ]
+          },
+          "tools": {}
+        },
+        "d-friends": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 42058,
+          "quality": 60,
+          "regions": {
+            "friends/friends/face": [
+              0.0777,
+              0.04,
+              0.0492,
+              0.0711
+            ],
+            "friends/friends/add": [
+              0.8642,
+              0.04,
+              0.1058,
+              0.0489
+            ],
+            "friends/friends/pod": [
+              0.6369,
+              0.2419,
+              0.3215,
+              0.3203
+            ],
+            "friends/friends/rule0": [
+              0.6515,
+              0.4891,
+              0.2923,
+              0.0586
+            ]
+          },
+          "tools": {
+            "friends": [
+              0.8642,
+              0.04,
+              0.1058,
+              0.0489
+            ]
+          }
+        },
+        "d-games": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 50562,
+          "quality": 60,
+          "regions": {
+            "decks/games/log": [
+              0.7629,
+              0.1824,
+              0.201,
+              0.0489
+            ],
+            "decks/games/matchups": [
+              0.0708,
+              0.4013,
+              0.9062,
+              0.2578
+            ]
+          },
+          "tools": {
+            "matchups": [
+              0.0708,
+              0.4013,
+              0.9062,
+              0.2578
+            ]
+          }
+        },
+        "d-guided-ready": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 76742,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/wins": [
+              0.2423,
+              0.1803,
+              0.5154,
+              0.4603
+            ],
+            "decks/guided-build/weighed": [
+              0.2423,
+              0.6584,
+              0.5154,
+              0.2961
+            ]
+          },
+          "tools": {}
+        },
+        "d-guided-setup": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 50548,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/picks": [
+              0.2423,
+              0.1589,
+              0.5154,
+              0.0533
+            ],
+            "decks/guided-build/themes": [
+              0.2423,
+              0.4079,
+              0.5154,
+              0.2105
+            ],
+            "decks/guided-build/words": [
+              0.2423,
+              0.675,
+              0.5154,
+              0.1333
+            ]
+          },
+          "tools": {}
+        },
+        "d-history": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 38232,
+          "quality": 60,
+          "regions": {
+            "collection/cards/value": [
+              0.0738,
+              0.1526,
+              0.9,
+              0.8019
+            ]
+          },
+          "tools": {}
+        },
+        "d-home": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 67566,
+          "quality": 60,
+          "regions": {
+            "home/home/help": [
+              0.0088,
+              0.8956,
+              0.0292,
+              0.0422
+            ],
+            "home/home/in-use": [
+              0.7369,
+              0.1756,
+              0.2431,
+              0.2232
+            ]
+          },
+          "tools": {}
+        },
+        "d-home-feed": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 74160,
+          "quality": 60,
+          "regions": {
+            "home/whats-new/lead": [
+              0.0677,
+              0.4269,
+              0.6538,
+              0.2333
+            ]
+          },
+          "tools": {}
+        },
+        "d-home-tracker": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 67566,
+          "quality": 60,
+          "regions": {
+            "home/home/tracker": [
+              0.0677,
+              0.1756,
+              0.6538,
+              0.1
+            ]
+          },
+          "tools": {}
+        },
+        "d-notes": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 54208,
+          "quality": 60,
+          "regions": {
+            "decks/notes/note": [
+              0.3431,
+              0.5478,
+              0.4244,
+              0.0358
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-after": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 32468,
+          "quality": 60,
+          "regions": {
+            "play/after/undo": [
+              0.3308,
+              0.2889,
+              0.3385,
+              0.0667
+            ],
+            "play/after/log": [
+              0.3308,
+              0.7058,
+              0.3385,
+              0.0578
+            ],
+            "play/after/rematch": [
+              0.3308,
+              0.8667,
+              0.3385,
+              0.0489
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-table": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 35690,
+          "quality": 60,
+          "regions": {
+            "play/table/life": [
+              0.0242,
+              0.6354,
+              0.4578,
+              0.3079
+            ],
+            "play/table/strip": [
+              0.0103,
+              0.461,
+              0.9794,
+              0.078
+            ],
+            "play/table/sheet": [
+              0.4359,
+              0.569,
+              0.046,
+              0.0664
+            ],
+            "play/table/undo": [
+              0.5846,
+              0.4733,
+              0.0369,
+              0.0533
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-turn": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 43610,
+          "quality": 60,
+          "regions": {
+            "play/table/menu": [
+              0.5338,
+              0.2039,
+              0.2308,
+              0.2583
+            ],
+            "play/table/end-turn": [
+              0.0242,
+              0.569,
+              0.1174,
+              0.0664
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-who": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 24674,
+          "quality": 60,
+          "regions": {
+            "play/who/friend": [
+              0.3654,
+              0.2913,
+              0.0846,
+              0.145
+            ],
+            "play/who/pod": [
+              0.2731,
+              0.2035,
+              0.4538,
+              0.0744
+            ],
+            "play/who/guest": [
+              0.2731,
+              0.4496,
+              0.4538,
+              0.0635
+            ]
+          },
+          "tools": {}
+        },
+        "d-set-deck": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 107722,
+          "quality": 60,
+          "regions": {
+            "collection/cards/set-deck": [
+              0.5724,
+              0.4328,
+              0.0718,
+              0.0439
+            ]
+          },
+          "tools": {}
+        },
+        "d-shopping": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 47266,
+          "quality": 60,
+          "regions": {
+            "shopping/deck-shopping/total": [
+              0.0677,
+              0.1708,
+              0.9123,
+              0.2217
+            ],
+            "shopping/deck-shopping/limit": [
+              0.3851,
+              0.2585,
+              0.0532,
+              0.0356
+            ],
+            "shopping/deck-shopping/standins": [
+              0.3886,
+              0.6884,
+              0.02,
+              0.0289
+            ],
+            "shopping/deck-shopping/spare": [
+              0.384,
+              0.5757,
+              0.0246,
+              0.0289
+            ],
+            "shopping/deck-shopping/buy": [
+              0.4163,
+              0.5811,
+              0.0652,
+              0.0181
+            ]
+          },
+          "tools": {
+            "stand-ins": [
+              0.3886,
+              0.6884,
+              0.02,
+              0.0289
+            ],
+            "friend-spares": [
+              0.384,
+              0.5757,
+              0.0246,
+              0.0289
+            ]
+          }
+        },
+        "d-stats": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 63178,
+          "quality": 60,
+          "regions": {
+            "decks/stats/curve": [
+              0.0677,
+              0.4078,
+              0.4508,
+              0.5107
+            ]
+          },
+          "tools": {}
+        },
+        "d-upload": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 24950,
+          "quality": 60,
+          "regions": {
+            "collection/upload/drop": [
+              0.2685,
+              0.2293,
+              0.5108,
+              0.245
+            ]
+          },
+          "tools": {
+            "collection-sync": [
+              0.2685,
+              0.2293,
+              0.5108,
+              0.245
+            ]
+          }
+        },
+        "d-versions-precon": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 52106,
+          "quality": 60,
+          "regions": {
+            "decks/versions/version": [
+              0.0685,
+              0.6769,
+              0.9108,
+              0.0756
+            ],
+            "decks/versions/precon-link": [
+              0.0685,
+              0.7524,
+              0.9108,
+              0.0744
+            ]
+          },
+          "tools": {}
+        }
+      }
+    },
+    "bloomburrow": {
+      "phone": {
+        "p-analysis-tuning": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 46206,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/suggested": [
+              0.041,
+              0.137,
+              0.9179,
+              0.1448
+            ],
+            "decks/analysis/cuts": [
+              0.041,
+              0.4456,
+              0.9179,
+              0.085
+            ],
+            "decks/analysis/mana": [
+              0.041,
+              0.2913,
+              0.9179,
+              0.1448
+            ]
+          },
+          "tools": {}
+        },
+        "p-cart": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 34140,
+          "quality": 60,
+          "regions": {
+            "shopping/all-decks/total": [
+              0.041,
+              0.0806,
+              0.9179,
+              0.2189
+            ],
+            "shopping/all-decks/decks": [
+              0.041,
+              0.3137,
+              0.9179,
+              0.064
+            ],
+            "shopping/all-decks/views": [
+              0.041,
+              0.4037,
+              0.9179,
+              0.0545
+            ],
+            "shopping/all-decks/ask": [
+              0.7359,
+              0.8214,
+              0.1846,
+              0.0427
+            ],
+            "shopping/all-decks/buy": [
+              0.7061,
+              0.8797,
+              0.2144,
+              0.0184
+            ]
+          },
+          "tools": {}
+        },
+        "p-collection": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 38042,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tabs": [
+              0,
+              0.0936,
+              1,
+              0.0569
+            ],
+            "collection/cards/add": [
+              0.8506,
+              0.0936,
+              0.1392,
+              0.0557
+            ],
+            "collection/cards/key": [
+              0.0692,
+              0.3614,
+              0.8615,
+              0.1635
+            ],
+            "collection/cards/taken": [
+              0.4607,
+              0.576,
+              0.1524,
+              0.0151
+            ],
+            "collection/cards/file": [
+              0.7916,
+              0.2263,
+              0.1673,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-collection-tokens": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 31116,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tokens": [
+              0.7075,
+              0.2879,
+              0.2508,
+              0.0521
+            ],
+            "collection/cards/token-tag": [
+              0.2799,
+              0.5711,
+              0.1594,
+              0.0213
+            ]
+          },
+          "tools": {}
+        },
+        "p-commanders": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 49084,
+          "quality": 60,
+          "regions": {
+            "commanders/for-you/places": [
+              0,
+              0.0936,
+              1,
+              0.0569
+            ],
+            "commanders/for-you/fit": [
+              0.7308,
+              0.569,
+              0.1949,
+              0.0604
+            ],
+            "commanders/for-you/styles": [
+              0.0744,
+              0.7645,
+              0.8513,
+              0.043
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-analysis": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 49762,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/bracket": [
+              0.0795,
+              0.4451,
+              0.841,
+              0.0521
+            ],
+            "decks/analysis/describe": [
+              0.0821,
+              0.2449,
+              0.8359,
+              0.0853
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-analysis-read": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 30936,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/findings": [
+              0.041,
+              0.1702,
+              0.9179,
+              0.5157
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-games": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 32906,
+          "quality": 60,
+          "regions": {
+            "decks/games/log": [
+              0.0795,
+              0.3376,
+              0.4128,
+              0.0521
+            ],
+            "decks/games/matchups": [
+              0.041,
+              0.5556,
+              0.9179,
+              0.3329
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-head": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 52128,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/sample-hand": [
+              0.519,
+              0.5936,
+              0.0923,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-maybe": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 41228,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/maybe": [
+              0.041,
+              0.4278,
+              0.9179,
+              0.2168
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-notes": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 41178,
+          "quality": 60,
+          "regions": {
+            "decks/notes/note": [
+              0.0436,
+              0.43,
+              0.9128,
+              0.0427
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-share": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 22384,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/share": [
+              0.0513,
+              0.7713,
+              0.8974,
+              0.0592
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-shopping": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 33894,
+          "quality": 60,
+          "regions": {
+            "shopping/deck-shopping/total": [
+              0.041,
+              0.1515,
+              0.9179,
+              0.3697
+            ],
+            "shopping/deck-shopping/limit": [
+              0.0795,
+              0.264,
+              0.1772,
+              0.0379
+            ],
+            "shopping/deck-shopping/standins": [
+              0.541,
+              0.8675,
+              0.0667,
+              0.0308
+            ],
+            "shopping/deck-shopping/spare": [
+              0.5256,
+              0.7535,
+              0.0821,
+              0.0308
+            ],
+            "shopping/deck-shopping/buy": [
+              0.6318,
+              0.7597,
+              0.2144,
+              0.0184
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-stats": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 30288,
+          "quality": 60,
+          "regions": {
+            "decks/stats/curve": [
+              0.041,
+              0.2462,
+              0.9179,
+              0.6059
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-top": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 35234,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/commit": [
+              0.6795,
+              0.1774,
+              0.2462,
+              0.0427
+            ],
+            "decks/your-deck/mix": [
+              0.041,
+              0.3336,
+              0.9179,
+              0.2562
+            ],
+            "decks/your-deck/lock": [
+              0.041,
+              0.7474,
+              0.2974,
+              0.0521
+            ],
+            "decks/your-deck/by-tag": [
+              0.3585,
+              0.8244,
+              0.129,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-versions": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 42434,
+          "quality": 60,
+          "regions": {
+            "decks/versions/version": [
+              0.0385,
+              0.4441,
+              0.9231,
+              0.1081
+            ],
+            "decks/versions/precon-link": [
+              0.0385,
+              0.5522,
+              0.9231,
+              0.1632
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-your-deck": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 32350,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/row": [
+              0.0641,
+              0.2618,
+              0.0205,
+              0.0095
+            ],
+            "decks/your-deck/bracket-marks": [
+              0.4281,
+              0.2571,
+              0.041,
+              0.019
+            ]
+          },
+          "tools": {}
+        },
+        "p-decks": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 48230,
+          "quality": 60,
+          "regions": {
+            "decks/your-decks/new-deck": [
+              0.041,
+              0.1659,
+              0.4487,
+              0.0521
+            ],
+            "decks/your-decks/precons": [
+              0.5103,
+              0.2322,
+              0.4487,
+              0.0652
+            ],
+            "decks/your-decks/deck-status": [
+              0.0769,
+              0.8596,
+              0.1528,
+              0.0261
+            ],
+            "decks/your-decks/decks-stats": [
+              0.3907,
+              0.3152,
+              0.1435,
+              0.0474
+            ]
+          },
+          "tools": {}
+        },
+        "p-discover": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 44928,
+          "quality": 60,
+          "regions": {
+            "commanders/discover/order": [
+              0.6596,
+              0.2414,
+              0.1128,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-friend": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 53886,
+          "quality": 60,
+          "regions": {
+            "friends/friends/friend": [
+              0,
+              0.3318,
+              1,
+              0.0569
+            ],
+            "friends/friend/spares": [
+              0.0359,
+              0.4727,
+              0.9282,
+              0.23
+            ]
+          },
+          "tools": {}
+        },
+        "p-friend-trade": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 40834,
+          "quality": 60,
+          "regions": {
+            "friends/friend/trade": [
+              0,
+              0.1682,
+              1,
+              0.8164
+            ]
+          },
+          "tools": {}
+        },
+        "p-friends": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 35464,
+          "quality": 60,
+          "regions": {
+            "friends/friends/pod": [
+              0.0744,
+              0.5818,
+              0.8513,
+              0.3297
+            ],
+            "friends/friends/rule0": [
+              0.1128,
+              0.836,
+              0.7744,
+              0.0625
+            ]
+          },
+          "tools": {}
+        },
+        "p-friends-head": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 32914,
+          "quality": 60,
+          "regions": {
+            "friends/friends/face": [
+              0.041,
+              0.1616,
+              0.1436,
+              0.0664
+            ],
+            "friends/friends/add": [
+              0.041,
+              0.2889,
+              0.9179,
+              0.0569
+            ]
+          },
+          "tools": {}
+        },
+        "p-guided-ready": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 60106,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/wins": [
+              0.0487,
+              0,
+              0.9026,
+              0.558
+            ],
+            "decks/guided-build/weighed": [
+              0.0487,
+              0.5769,
+              0.9026,
+              0.3375
+            ]
+          },
+          "tools": {}
+        },
+        "p-guided-setup": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 37538,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/picks": [
+              0.0487,
+              0.1244,
+              0.9026,
+              0.0616
+            ],
+            "decks/guided-build/themes": [
+              0.0487,
+              0.3002,
+              0.9026,
+              0.3263
+            ],
+            "decks/guided-build/words": [
+              0.0487,
+              0.6869,
+              0.9026,
+              0.1564
+            ]
+          },
+          "tools": {}
+        },
+        "p-history": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 34574,
+          "quality": 60,
+          "regions": {
+            "collection/cards/value": [
+              0.041,
+              0.0121,
+              0.9179,
+              0.912
+            ]
+          },
+          "tools": {}
+        },
+        "p-home": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 41066,
+          "quality": 60,
+          "regions": {
+            "home/home/help": [
+              0.7077,
+              0.0237,
+              0.1128,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-home-feed": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 45168,
+          "quality": 60,
+          "regions": {
+            "home/whats-new/lead": [
+              0.041,
+              0.6408,
+              0.9179,
+              0.2343
+            ]
+          },
+          "tools": {}
+        },
+        "p-home-in-use": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 46126,
+          "quality": 60,
+          "regions": {
+            "home/home/in-use": [
+              0.041,
+              0.466,
+              0.9179,
+              0.2534
+            ]
+          },
+          "tools": {}
+        },
+        "p-home-tracker": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 48326,
+          "quality": 60,
+          "regions": {
+            "home/home/tracker": [
+              0.041,
+              0.0114,
+              0.9179,
+              0.1019
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-after": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 44288,
+          "quality": 60,
+          "regions": {
+            "play/after/undo": [
+              0.041,
+              0.3436,
+              0.9179,
+              0.0711
+            ],
+            "play/after/log": [
+              0.041,
+              0.6961,
+              0.9179,
+              0.0616
+            ],
+            "play/after/rematch": [
+              0.041,
+              0.8676,
+              0.9179,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-table": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 30032,
+          "quality": 60,
+          "regions": {
+            "play/table/life": [
+              0.0512,
+              0.8318,
+              0.9128,
+              0.128
+            ],
+            "play/table/strip": [
+              0.4282,
+              0.2393,
+              0.1436,
+              0.5213
+            ],
+            "play/table/sheet": [
+              0.841,
+              0.7749,
+              0.1231,
+              0.0569
+            ],
+            "play/table/undo": [
+              0.4396,
+              0.6279,
+              0.1208,
+              0.0558
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-turn": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 36948,
+          "quality": 60,
+          "regions": {
+            "play/table/menu": [
+              0.1153,
+              0.4103,
+              0.7692,
+              0.2755
+            ],
+            "play/table/end-turn": [
+              0.0512,
+              0.7749,
+              0.3115,
+              0.0569
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-who": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 27660,
+          "quality": 60,
+          "regions": {
+            "play/who/friend": [
+              0.3573,
+              0.369,
+              0.2855,
+              0.1428
+            ],
+            "play/who/pod": [
+              0.0462,
+              0.2754,
+              0.9077,
+              0.0794
+            ],
+            "play/who/guest": [
+              0.0462,
+              0.526,
+              0.9077,
+              0.0677
+            ]
+          },
+          "tools": {}
+        },
+        "p-set-deck": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 83280,
+          "quality": 60,
+          "regions": {
+            "collection/cards/set-deck": [
+              0.041,
+              0.2422,
+              0.9179,
+              0.4485
+            ]
+          },
+          "tools": {}
+        },
+        "p-upload": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 26168,
+          "quality": 60,
+          "regions": {
+            "collection/upload/drop": [
+              0.041,
+              0.313,
+              0.9179,
+              0.3272
+            ]
+          },
+          "tools": {}
+        }
+      },
+      "desktop": {
+        "d-analysis": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 45926,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/bracket": [
+              0.6826,
+              0.0858,
+              0.2944,
+              0.2429
+            ],
+            "decks/analysis/findings": [
+              0.0708,
+              0.7387,
+              0.9062,
+              0.1952
+            ]
+          },
+          "tools": {}
+        },
+        "d-analysis-describe": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 52182,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/describe": [
+              0.3515,
+              0.4427,
+              0.4138,
+              0.08
+            ]
+          },
+          "tools": {}
+        },
+        "d-analysis-tuning": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 49568,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/suggested": [
+              0.0708,
+              0.4844,
+              0.4492,
+              0.1244
+            ],
+            "decks/analysis/cuts": [
+              0.0708,
+              0.62,
+              0.4492,
+              0.1244
+            ],
+            "decks/analysis/mana": [
+              0.5277,
+              0.4844,
+              0.4492,
+              0.1244
+            ]
+          },
+          "tools": {
+            "suggested-changes": [
+              0.0708,
+              0.4844,
+              0.4492,
+              0.1244
+            ],
+            "proposed-cuts": [
+              0.0708,
+              0.62,
+              0.4492,
+              0.1244
+            ],
+            "mana-balance": [
+              0.5277,
+              0.4844,
+              0.4492,
+              0.1244
+            ]
+          }
+        },
+        "d-cart": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 49614,
+          "quality": 60,
+          "regions": {
+            "shopping/all-decks/total": [
+              0.0646,
+              0.4763,
+              0.2154,
+              0.2211
+            ],
+            "shopping/all-decks/decks": [
+              0.0646,
+              0.1433,
+              0.2154,
+              0.3174
+            ],
+            "shopping/all-decks/views": [
+              0.2985,
+              0.1433,
+              0.1784,
+              0.04
+            ],
+            "shopping/all-decks/ask": [
+              0.9223,
+              0.5178,
+              0.0492,
+              0.0311
+            ],
+            "shopping/all-decks/buy": [
+              0.9063,
+              0.5588,
+              0.0652,
+              0.0181
+            ]
+          },
+          "tools": {}
+        },
+        "d-collection-tokens": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 65714,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tokens": [
+              0.8169,
+              0.2422,
+              0.0753,
+              0.0222
+            ],
+            "collection/cards/token-tag": [
+              0.0823,
+              0.7053,
+              0.0392,
+              0.0167
+            ]
+          },
+          "tools": {}
+        },
+        "d-collection2": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 196904,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tabs": [
+              0.0477,
+              0.1211,
+              0.9523,
+              0.0444
+            ],
+            "collection/cards/add": [
+              0.8895,
+              0.0617,
+              0.0844,
+              0.0439
+            ],
+            "collection/cards/key": [
+              0.0869,
+              0.3667,
+              0.8738,
+              0.02
+            ],
+            "collection/cards/taken": [
+              0.0823,
+              0.7053,
+              0.054,
+              0.0167
+            ],
+            "collection/cards/file": [
+              0.8095,
+              0.0617,
+              0.0723,
+              0.0439
+            ]
+          },
+          "tools": {
+            "find-a-deck": [
+              0.0823,
+              0.7053,
+              0.054,
+              0.0167
+            ],
+            "wishlist": [
+              0.2626,
+              0.1211,
+              0.0549,
+              0.0433
+            ]
+          }
+        },
+        "d-commanders": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 48508,
+          "quality": 60,
+          "regions": {
+            "commanders/for-you/places": [
+              0.0477,
+              0.1211,
+              0.9523,
+              0.0444
+            ],
+            "commanders/for-you/fit": [
+              0.8938,
+              0.5467,
+              0.0615,
+              0.0589
+            ],
+            "commanders/for-you/styles": [
+              0.0923,
+              0.6769,
+              0.8631,
+              0.0201
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-list": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 46354,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/lock": [
+              0.0677,
+              0.0817,
+              0.0892,
+              0.0356
+            ],
+            "decks/your-deck/by-tag": [
+              0.7664,
+              0.0816,
+              0.0512,
+              0.0358
+            ],
+            "decks/your-deck/row": [
+              0.5385,
+              0.3039,
+              0.0062,
+              0.0089
+            ],
+            "decks/your-deck/bracket-marks": [
+              0.6484,
+              0.2994,
+              0.0123,
+              0.0178
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-maybe": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 49250,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/maybe": [
+              0.0677,
+              0.6106,
+              0.9123,
+              0.1628
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-share": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 61212,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/share": [
+              0.8392,
+              0.3622,
+              0.1415,
+              0.0422
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-top": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 59838,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/commit": [
+              0.8654,
+              0.4606,
+              0.1015,
+              0.04
+            ],
+            "decks/your-deck/mix": [
+              0.0708,
+              0.5958,
+              0.9062,
+              0.2444
+            ],
+            "decks/your-deck/sample-hand": [
+              0.795,
+              0.2644,
+              0.0969,
+              0.0356
+            ]
+          },
+          "tools": {
+            "top-off": [
+              0.0708,
+              0.5958,
+              0.9062,
+              0.2444
+            ]
+          }
+        },
+        "d-decks2": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 102878,
+          "quality": 60,
+          "regions": {
+            "decks/your-decks/new-deck": [
+              0.9177,
+              0.0178,
+              0.0654,
+              0.0356
+            ],
+            "decks/your-decks/precons": [
+              0.5285,
+              0.09,
+              0.4546,
+              0.0672
+            ],
+            "decks/your-decks/deck-status": [
+              0.0754,
+              0.6817,
+              0.0458,
+              0.0267
+            ],
+            "decks/your-decks/decks-stats": [
+              0.1695,
+              0.1894,
+              0.043,
+              0.0333
+            ]
+          },
+          "tools": {
+            "lineup": [
+              0.1695,
+              0.1894,
+              0.043,
+              0.0333
+            ],
+            "precons": [
+              0.5285,
+              0.09,
+              0.4546,
+              0.0672
+            ]
+          }
+        },
+        "d-discover": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 44888,
+          "quality": 60,
+          "regions": {
+            "commanders/discover/order": [
+              0.8475,
+              0.25,
+              0.1355,
+              0.0356
+            ]
+          },
+          "tools": {
+            "help-me-choose": [
+              0.1824,
+              0.1211,
+              0.0942,
+              0.0433
+            ]
+          }
+        },
+        "d-friend": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 116254,
+          "quality": 60,
+          "regions": {
+            "friends/friends/friend": [
+              0.0738,
+              0.2456,
+              0.9,
+              0.0444
+            ],
+            "friends/friend/spares": [
+              0.0738,
+              0.3806,
+              0.9,
+              0.2
+            ]
+          },
+          "tools": {}
+        },
+        "d-friend-trade": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 59294,
+          "quality": 60,
+          "regions": {
+            "friends/friend/trade": [
+              0.2546,
+              0.1483,
+              0.4908,
+              0.7304
+            ]
+          },
+          "tools": {}
+        },
+        "d-friends": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 41506,
+          "quality": 60,
+          "regions": {
+            "friends/friends/face": [
+              0.0777,
+              0.04,
+              0.0492,
+              0.0711
+            ],
+            "friends/friends/add": [
+              0.8642,
+              0.04,
+              0.1058,
+              0.0489
+            ],
+            "friends/friends/pod": [
+              0.6369,
+              0.2419,
+              0.3215,
+              0.3203
+            ],
+            "friends/friends/rule0": [
+              0.6515,
+              0.4891,
+              0.2923,
+              0.0586
+            ]
+          },
+          "tools": {
+            "friends": [
+              0.8642,
+              0.04,
+              0.1058,
+              0.0489
+            ]
+          }
+        },
+        "d-games": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 50288,
+          "quality": 60,
+          "regions": {
+            "decks/games/log": [
+              0.7629,
+              0.1824,
+              0.201,
+              0.0489
+            ],
+            "decks/games/matchups": [
+              0.0708,
+              0.4013,
+              0.9062,
+              0.2578
+            ]
+          },
+          "tools": {
+            "matchups": [
+              0.0708,
+              0.4013,
+              0.9062,
+              0.2578
+            ]
+          }
+        },
+        "d-guided-ready": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 77236,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/wins": [
+              0.2423,
+              0.1803,
+              0.5154,
+              0.4603
+            ],
+            "decks/guided-build/weighed": [
+              0.2423,
+              0.6584,
+              0.5154,
+              0.2961
+            ]
+          },
+          "tools": {}
+        },
+        "d-guided-setup": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 50548,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/picks": [
+              0.2423,
+              0.1589,
+              0.5154,
+              0.0533
+            ],
+            "decks/guided-build/themes": [
+              0.2423,
+              0.4079,
+              0.5154,
+              0.2105
+            ],
+            "decks/guided-build/words": [
+              0.2423,
+              0.675,
+              0.5154,
+              0.1333
+            ]
+          },
+          "tools": {}
+        },
+        "d-history": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 38144,
+          "quality": 60,
+          "regions": {
+            "collection/cards/value": [
+              0.0738,
+              0.1526,
+              0.9,
+              0.8019
+            ]
+          },
+          "tools": {}
+        },
+        "d-home": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 67150,
+          "quality": 60,
+          "regions": {
+            "home/home/help": [
+              0.0088,
+              0.8956,
+              0.0292,
+              0.0422
+            ],
+            "home/home/in-use": [
+              0.7369,
+              0.1756,
+              0.2431,
+              0.2232
+            ]
+          },
+          "tools": {}
+        },
+        "d-home-feed": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 73544,
+          "quality": 60,
+          "regions": {
+            "home/whats-new/lead": [
+              0.0677,
+              0.4269,
+              0.6538,
+              0.2333
+            ]
+          },
+          "tools": {}
+        },
+        "d-home-tracker": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 67150,
+          "quality": 60,
+          "regions": {
+            "home/home/tracker": [
+              0.0677,
+              0.1756,
+              0.6538,
+              0.1
+            ]
+          },
+          "tools": {}
+        },
+        "d-notes": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 54242,
+          "quality": 60,
+          "regions": {
+            "decks/notes/note": [
+              0.3431,
+              0.5478,
+              0.4244,
+              0.0358
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-after": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 32722,
+          "quality": 60,
+          "regions": {
+            "play/after/undo": [
+              0.3308,
+              0.2889,
+              0.3385,
+              0.0667
+            ],
+            "play/after/log": [
+              0.3308,
+              0.7058,
+              0.3385,
+              0.0578
+            ],
+            "play/after/rematch": [
+              0.3308,
+              0.8667,
+              0.3385,
+              0.0489
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-table": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 34618,
+          "quality": 60,
+          "regions": {
+            "play/table/life": [
+              0.0242,
+              0.6354,
+              0.4578,
+              0.3079
+            ],
+            "play/table/strip": [
+              0.0103,
+              0.461,
+              0.9794,
+              0.078
+            ],
+            "play/table/sheet": [
+              0.4359,
+              0.569,
+              0.046,
+              0.0664
+            ],
+            "play/table/undo": [
+              0.5846,
+              0.4733,
+              0.0369,
+              0.0533
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-turn": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 42336,
+          "quality": 60,
+          "regions": {
+            "play/table/menu": [
+              0.5338,
+              0.2039,
+              0.2308,
+              0.2583
+            ],
+            "play/table/end-turn": [
+              0.0242,
+              0.569,
+              0.1174,
+              0.0664
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-who": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 24496,
+          "quality": 60,
+          "regions": {
+            "play/who/friend": [
+              0.3654,
+              0.2913,
+              0.0846,
+              0.145
+            ],
+            "play/who/pod": [
+              0.2731,
+              0.2035,
+              0.4538,
+              0.0744
+            ],
+            "play/who/guest": [
+              0.2731,
+              0.4496,
+              0.4538,
+              0.0635
+            ]
+          },
+          "tools": {}
+        },
+        "d-set-deck": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 108014,
+          "quality": 60,
+          "regions": {
+            "collection/cards/set-deck": [
+              0.5724,
+              0.4328,
+              0.0718,
+              0.0439
+            ]
+          },
+          "tools": {}
+        },
+        "d-shopping": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 47666,
+          "quality": 60,
+          "regions": {
+            "shopping/deck-shopping/total": [
+              0.0677,
+              0.1708,
+              0.9123,
+              0.2217
+            ],
+            "shopping/deck-shopping/limit": [
+              0.3851,
+              0.2585,
+              0.0532,
+              0.0356
+            ],
+            "shopping/deck-shopping/standins": [
+              0.3886,
+              0.6884,
+              0.02,
+              0.0289
+            ],
+            "shopping/deck-shopping/spare": [
+              0.384,
+              0.5757,
+              0.0246,
+              0.0289
+            ],
+            "shopping/deck-shopping/buy": [
+              0.4163,
+              0.5811,
+              0.0652,
+              0.0181
+            ]
+          },
+          "tools": {
+            "stand-ins": [
+              0.3886,
+              0.6884,
+              0.02,
+              0.0289
+            ],
+            "friend-spares": [
+              0.384,
+              0.5757,
+              0.0246,
+              0.0289
+            ]
+          }
+        },
+        "d-stats": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 63036,
+          "quality": 60,
+          "regions": {
+            "decks/stats/curve": [
+              0.0677,
+              0.4078,
+              0.4508,
+              0.5107
+            ]
+          },
+          "tools": {}
+        },
+        "d-upload": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 24644,
+          "quality": 60,
+          "regions": {
+            "collection/upload/drop": [
+              0.2685,
+              0.2293,
+              0.5108,
+              0.245
+            ]
+          },
+          "tools": {
+            "collection-sync": [
+              0.2685,
+              0.2293,
+              0.5108,
+              0.245
+            ]
+          }
+        },
+        "d-versions-precon": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 52150,
+          "quality": 60,
+          "regions": {
+            "decks/versions/version": [
+              0.0685,
+              0.6769,
+              0.9108,
+              0.0756
+            ],
+            "decks/versions/precon-link": [
+              0.0685,
+              0.7524,
+              0.9108,
+              0.0744
+            ]
+          },
+          "tools": {}
+        }
+      }
+    },
+    "nauctis": {
+      "phone": {
+        "p-analysis-tuning": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 46176,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/suggested": [
+              0.041,
+              0.137,
+              0.9179,
+              0.1448
+            ],
+            "decks/analysis/cuts": [
+              0.041,
+              0.4456,
+              0.9179,
+              0.085
+            ],
+            "decks/analysis/mana": [
+              0.041,
+              0.2913,
+              0.9179,
+              0.1448
+            ]
+          },
+          "tools": {}
+        },
+        "p-cart": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 33866,
+          "quality": 60,
+          "regions": {
+            "shopping/all-decks/total": [
+              0.041,
+              0.0806,
+              0.9179,
+              0.2189
+            ],
+            "shopping/all-decks/decks": [
+              0.041,
+              0.3137,
+              0.9179,
+              0.064
+            ],
+            "shopping/all-decks/views": [
+              0.041,
+              0.4037,
+              0.9179,
+              0.0545
+            ],
+            "shopping/all-decks/ask": [
+              0.7359,
+              0.8214,
+              0.1846,
+              0.0427
+            ],
+            "shopping/all-decks/buy": [
+              0.7061,
+              0.8797,
+              0.2144,
+              0.0184
+            ]
+          },
+          "tools": {}
+        },
+        "p-collection": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 38170,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tabs": [
+              0,
+              0.0936,
+              1,
+              0.0569
+            ],
+            "collection/cards/add": [
+              0.8506,
+              0.0936,
+              0.1392,
+              0.0557
+            ],
+            "collection/cards/key": [
+              0.0692,
+              0.3614,
+              0.8615,
+              0.1635
+            ],
+            "collection/cards/taken": [
+              0.4607,
+              0.576,
+              0.1524,
+              0.0151
+            ],
+            "collection/cards/file": [
+              0.7916,
+              0.2263,
+              0.1673,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-collection-tokens": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 31150,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tokens": [
+              0.7075,
+              0.2879,
+              0.2508,
+              0.0521
+            ],
+            "collection/cards/token-tag": [
+              0.2799,
+              0.5711,
+              0.1594,
+              0.0213
+            ]
+          },
+          "tools": {}
+        },
+        "p-commanders": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 48132,
+          "quality": 60,
+          "regions": {
+            "commanders/for-you/places": [
+              0,
+              0.0936,
+              1,
+              0.0569
+            ],
+            "commanders/for-you/fit": [
+              0.7308,
+              0.569,
+              0.1949,
+              0.0604
+            ],
+            "commanders/for-you/styles": [
+              0.0744,
+              0.7645,
+              0.8513,
+              0.043
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-analysis": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 49896,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/bracket": [
+              0.0795,
+              0.4448,
+              0.841,
+              0.0521
+            ],
+            "decks/analysis/describe": [
+              0.0821,
+              0.2446,
+              0.8359,
+              0.0853
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-analysis-read": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 30196,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/findings": [
+              0.041,
+              0.1702,
+              0.9179,
+              0.5157
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-games": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 32808,
+          "quality": 60,
+          "regions": {
+            "decks/games/log": [
+              0.0795,
+              0.3376,
+              0.4128,
+              0.0521
+            ],
+            "decks/games/matchups": [
+              0.041,
+              0.5556,
+              0.9179,
+              0.3329
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-head": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 52380,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/sample-hand": [
+              0.519,
+              0.5936,
+              0.0923,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-maybe": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 40764,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/maybe": [
+              0.041,
+              0.4278,
+              0.9179,
+              0.2168
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-notes": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 40722,
+          "quality": 60,
+          "regions": {
+            "decks/notes/note": [
+              0.0436,
+              0.43,
+              0.9128,
+              0.0427
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-share": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 22418,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/share": [
+              0.0513,
+              0.7713,
+              0.8974,
+              0.0592
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-shopping": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 33866,
+          "quality": 60,
+          "regions": {
+            "shopping/deck-shopping/total": [
+              0.041,
+              0.1515,
+              0.9179,
+              0.3697
+            ],
+            "shopping/deck-shopping/limit": [
+              0.0795,
+              0.264,
+              0.1772,
+              0.0379
+            ],
+            "shopping/deck-shopping/standins": [
+              0.541,
+              0.8675,
+              0.0667,
+              0.0308
+            ],
+            "shopping/deck-shopping/spare": [
+              0.5256,
+              0.7535,
+              0.0821,
+              0.0308
+            ],
+            "shopping/deck-shopping/buy": [
+              0.6318,
+              0.7597,
+              0.2144,
+              0.0184
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-stats": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 29968,
+          "quality": 60,
+          "regions": {
+            "decks/stats/curve": [
+              0.041,
+              0.2462,
+              0.9179,
+              0.6059
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-top": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 35360,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/commit": [
+              0.6795,
+              0.1774,
+              0.2462,
+              0.0427
+            ],
+            "decks/your-deck/mix": [
+              0.041,
+              0.3336,
+              0.9179,
+              0.2562
+            ],
+            "decks/your-deck/lock": [
+              0.041,
+              0.7474,
+              0.2974,
+              0.0521
+            ],
+            "decks/your-deck/by-tag": [
+              0.3585,
+              0.8244,
+              0.129,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-versions": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 42412,
+          "quality": 60,
+          "regions": {
+            "decks/versions/version": [
+              0.0385,
+              0.4441,
+              0.9231,
+              0.1081
+            ],
+            "decks/versions/precon-link": [
+              0.0385,
+              0.5522,
+              0.9231,
+              0.1632
+            ]
+          },
+          "tools": {}
+        },
+        "p-deck-your-deck": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 32186,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/row": [
+              0.0641,
+              0.2618,
+              0.0205,
+              0.0095
+            ],
+            "decks/your-deck/bracket-marks": [
+              0.4281,
+              0.2571,
+              0.041,
+              0.019
+            ]
+          },
+          "tools": {}
+        },
+        "p-decks": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 48094,
+          "quality": 60,
+          "regions": {
+            "decks/your-decks/new-deck": [
+              0.041,
+              0.1659,
+              0.4487,
+              0.0521
+            ],
+            "decks/your-decks/precons": [
+              0.5103,
+              0.2322,
+              0.4487,
+              0.0652
+            ],
+            "decks/your-decks/deck-status": [
+              0.0769,
+              0.8596,
+              0.1528,
+              0.0261
+            ],
+            "decks/your-decks/decks-stats": [
+              0.3907,
+              0.3152,
+              0.1435,
+              0.0474
+            ]
+          },
+          "tools": {}
+        },
+        "p-discover": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 44188,
+          "quality": 60,
+          "regions": {
+            "commanders/discover/order": [
+              0.6596,
+              0.2414,
+              0.1128,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-friend": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 54020,
+          "quality": 60,
+          "regions": {
+            "friends/friends/friend": [
+              0,
+              0.3318,
+              1,
+              0.0569
+            ],
+            "friends/friend/spares": [
+              0.0359,
+              0.4727,
+              0.9282,
+              0.23
+            ]
+          },
+          "tools": {}
+        },
+        "p-friend-trade": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 40424,
+          "quality": 60,
+          "regions": {
+            "friends/friend/trade": [
+              0,
+              0.1682,
+              1,
+              0.8164
+            ]
+          },
+          "tools": {}
+        },
+        "p-friends": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 35652,
+          "quality": 60,
+          "regions": {
+            "friends/friends/pod": [
+              0.0744,
+              0.5818,
+              0.8513,
+              0.3297
+            ],
+            "friends/friends/rule0": [
+              0.1128,
+              0.836,
+              0.7744,
+              0.0625
+            ]
+          },
+          "tools": {}
+        },
+        "p-friends-head": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 32494,
+          "quality": 60,
+          "regions": {
+            "friends/friends/face": [
+              0.041,
+              0.1616,
+              0.1436,
+              0.0664
+            ],
+            "friends/friends/add": [
+              0.041,
+              0.2889,
+              0.9179,
+              0.0569
+            ]
+          },
+          "tools": {}
+        },
+        "p-guided-ready": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 60124,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/wins": [
+              0.0487,
+              0,
+              0.9026,
+              0.558
+            ],
+            "decks/guided-build/weighed": [
+              0.0487,
+              0.5769,
+              0.9026,
+              0.3375
+            ]
+          },
+          "tools": {}
+        },
+        "p-guided-setup": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 37538,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/picks": [
+              0.0487,
+              0.1244,
+              0.9026,
+              0.0616
+            ],
+            "decks/guided-build/themes": [
+              0.0487,
+              0.3002,
+              0.9026,
+              0.3263
+            ],
+            "decks/guided-build/words": [
+              0.0487,
+              0.6869,
+              0.9026,
+              0.1564
+            ]
+          },
+          "tools": {}
+        },
+        "p-history": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 34990,
+          "quality": 60,
+          "regions": {
+            "collection/cards/value": [
+              0.041,
+              0.0121,
+              0.9179,
+              0.912
+            ]
+          },
+          "tools": {}
+        },
+        "p-home": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 40480,
+          "quality": 60,
+          "regions": {
+            "home/home/help": [
+              0.7077,
+              0.0237,
+              0.1128,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-home-feed": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 44680,
+          "quality": 60,
+          "regions": {
+            "home/whats-new/lead": [
+              0.041,
+              0.6408,
+              0.9179,
+              0.2343
+            ]
+          },
+          "tools": {}
+        },
+        "p-home-in-use": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 45472,
+          "quality": 60,
+          "regions": {
+            "home/home/in-use": [
+              0.041,
+              0.466,
+              0.9179,
+              0.2534
+            ]
+          },
+          "tools": {}
+        },
+        "p-home-tracker": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 46746,
+          "quality": 60,
+          "regions": {
+            "home/home/tracker": [
+              0.041,
+              0.0114,
+              0.9179,
+              0.1019
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-after": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 44312,
+          "quality": 60,
+          "regions": {
+            "play/after/undo": [
+              0.041,
+              0.3436,
+              0.9179,
+              0.0711
+            ],
+            "play/after/log": [
+              0.041,
+              0.6961,
+              0.9179,
+              0.0616
+            ],
+            "play/after/rematch": [
+              0.041,
+              0.8676,
+              0.9179,
+              0.0521
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-table": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 30330,
+          "quality": 60,
+          "regions": {
+            "play/table/life": [
+              0.0512,
+              0.8318,
+              0.9128,
+              0.128
+            ],
+            "play/table/strip": [
+              0.4282,
+              0.2393,
+              0.1436,
+              0.5213
+            ],
+            "play/table/sheet": [
+              0.841,
+              0.7749,
+              0.1231,
+              0.0569
+            ],
+            "play/table/undo": [
+              0.4396,
+              0.6279,
+              0.1208,
+              0.0558
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-turn": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 37412,
+          "quality": 60,
+          "regions": {
+            "play/table/menu": [
+              0.1153,
+              0.4103,
+              0.7692,
+              0.2755
+            ],
+            "play/table/end-turn": [
+              0.0512,
+              0.7749,
+              0.3115,
+              0.0569
+            ]
+          },
+          "tools": {}
+        },
+        "p-play-who": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 27602,
+          "quality": 60,
+          "regions": {
+            "play/who/friend": [
+              0.3573,
+              0.369,
+              0.2855,
+              0.1428
+            ],
+            "play/who/pod": [
+              0.0462,
+              0.2754,
+              0.9077,
+              0.0794
+            ],
+            "play/who/guest": [
+              0.0462,
+              0.526,
+              0.9077,
+              0.0677
+            ]
+          },
+          "tools": {}
+        },
+        "p-set-deck": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 83552,
+          "quality": 60,
+          "regions": {
+            "collection/cards/set-deck": [
+              0.041,
+              0.2422,
+              0.9179,
+              0.4485
+            ]
+          },
+          "tools": {}
+        },
+        "p-upload": {
+          "w": 780,
+          "h": 1688,
+          "bytes": 26094,
+          "quality": 60,
+          "regions": {
+            "collection/upload/drop": [
+              0.041,
+              0.313,
+              0.9179,
+              0.3272
+            ]
+          },
+          "tools": {}
+        }
+      },
+      "desktop": {
+        "d-analysis": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 45304,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/bracket": [
+              0.6826,
+              0.0858,
+              0.2944,
+              0.2429
+            ],
+            "decks/analysis/findings": [
+              0.0708,
+              0.7387,
+              0.9062,
+              0.1952
+            ]
+          },
+          "tools": {}
+        },
+        "d-analysis-describe": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 51382,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/describe": [
+              0.3515,
+              0.4427,
+              0.4138,
+              0.08
+            ]
+          },
+          "tools": {}
+        },
+        "d-analysis-tuning": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 49876,
+          "quality": 60,
+          "regions": {
+            "decks/analysis/suggested": [
+              0.0708,
+              0.4844,
+              0.4492,
+              0.1244
+            ],
+            "decks/analysis/cuts": [
+              0.0708,
+              0.62,
+              0.4492,
+              0.1244
+            ],
+            "decks/analysis/mana": [
+              0.5277,
+              0.4844,
+              0.4492,
+              0.1244
+            ]
+          },
+          "tools": {
+            "suggested-changes": [
+              0.0708,
+              0.4844,
+              0.4492,
+              0.1244
+            ],
+            "proposed-cuts": [
+              0.0708,
+              0.62,
+              0.4492,
+              0.1244
+            ],
+            "mana-balance": [
+              0.5277,
+              0.4844,
+              0.4492,
+              0.1244
+            ]
+          }
+        },
+        "d-cart": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 50482,
+          "quality": 60,
+          "regions": {
+            "shopping/all-decks/total": [
+              0.0646,
+              0.4763,
+              0.2154,
+              0.2211
+            ],
+            "shopping/all-decks/decks": [
+              0.0646,
+              0.1433,
+              0.2154,
+              0.3174
+            ],
+            "shopping/all-decks/views": [
+              0.2985,
+              0.1433,
+              0.1784,
+              0.04
+            ],
+            "shopping/all-decks/ask": [
+              0.9223,
+              0.5178,
+              0.0492,
+              0.0311
+            ],
+            "shopping/all-decks/buy": [
+              0.9063,
+              0.5588,
+              0.0652,
+              0.0181
+            ]
+          },
+          "tools": {}
+        },
+        "d-collection-tokens": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 65878,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tokens": [
+              0.8169,
+              0.2422,
+              0.0753,
+              0.0222
+            ],
+            "collection/cards/token-tag": [
+              0.0823,
+              0.7053,
+              0.0392,
+              0.0167
+            ]
+          },
+          "tools": {}
+        },
+        "d-collection2": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 197194,
+          "quality": 60,
+          "regions": {
+            "collection/cards/tabs": [
+              0.0477,
+              0.1211,
+              0.9523,
+              0.0444
+            ],
+            "collection/cards/add": [
+              0.8895,
+              0.0617,
+              0.0844,
+              0.0439
+            ],
+            "collection/cards/key": [
+              0.0869,
+              0.3667,
+              0.8738,
+              0.02
+            ],
+            "collection/cards/taken": [
+              0.0823,
+              0.7053,
+              0.054,
+              0.0167
+            ],
+            "collection/cards/file": [
+              0.8095,
+              0.0617,
+              0.0723,
+              0.0439
+            ]
+          },
+          "tools": {
+            "find-a-deck": [
+              0.0823,
+              0.7053,
+              0.054,
+              0.0167
+            ],
+            "wishlist": [
+              0.2626,
+              0.1211,
+              0.0549,
+              0.0433
+            ]
+          }
+        },
+        "d-commanders": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 48216,
+          "quality": 60,
+          "regions": {
+            "commanders/for-you/places": [
+              0.0477,
+              0.1211,
+              0.9523,
+              0.0444
+            ],
+            "commanders/for-you/fit": [
+              0.8938,
+              0.5467,
+              0.0615,
+              0.0589
+            ],
+            "commanders/for-you/styles": [
+              0.0923,
+              0.6769,
+              0.8631,
+              0.0201
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-list": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 45946,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/lock": [
+              0.0677,
+              0.0817,
+              0.0892,
+              0.0356
+            ],
+            "decks/your-deck/by-tag": [
+              0.7664,
+              0.0816,
+              0.0512,
+              0.0358
+            ],
+            "decks/your-deck/row": [
+              0.5385,
+              0.3039,
+              0.0062,
+              0.0089
+            ],
+            "decks/your-deck/bracket-marks": [
+              0.6484,
+              0.2994,
+              0.0123,
+              0.0178
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-maybe": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 48764,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/maybe": [
+              0.0677,
+              0.6106,
+              0.9123,
+              0.1628
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-share": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 60748,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/share": [
+              0.8392,
+              0.3622,
+              0.1415,
+              0.0422
+            ]
+          },
+          "tools": {}
+        },
+        "d-deck-top": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 59158,
+          "quality": 60,
+          "regions": {
+            "decks/your-deck/commit": [
+              0.8654,
+              0.4606,
+              0.1015,
+              0.04
+            ],
+            "decks/your-deck/mix": [
+              0.0708,
+              0.5958,
+              0.9062,
+              0.2444
+            ],
+            "decks/your-deck/sample-hand": [
+              0.795,
+              0.2644,
+              0.0969,
+              0.0356
+            ]
+          },
+          "tools": {
+            "top-off": [
+              0.0708,
+              0.5958,
+              0.9062,
+              0.2444
+            ]
+          }
+        },
+        "d-decks2": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 102412,
+          "quality": 60,
+          "regions": {
+            "decks/your-decks/new-deck": [
+              0.9177,
+              0.0178,
+              0.0654,
+              0.0356
+            ],
+            "decks/your-decks/precons": [
+              0.5285,
+              0.09,
+              0.4546,
+              0.0672
+            ],
+            "decks/your-decks/deck-status": [
+              0.0754,
+              0.6817,
+              0.0458,
+              0.0267
+            ],
+            "decks/your-decks/decks-stats": [
+              0.1695,
+              0.1894,
+              0.043,
+              0.0333
+            ]
+          },
+          "tools": {
+            "lineup": [
+              0.1695,
+              0.1894,
+              0.043,
+              0.0333
+            ],
+            "precons": [
+              0.5285,
+              0.09,
+              0.4546,
+              0.0672
+            ]
+          }
+        },
+        "d-discover": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 44090,
+          "quality": 60,
+          "regions": {
+            "commanders/discover/order": [
+              0.8475,
+              0.25,
+              0.1355,
+              0.0356
+            ]
+          },
+          "tools": {
+            "help-me-choose": [
+              0.1824,
+              0.1211,
+              0.0942,
+              0.0433
+            ]
+          }
+        },
+        "d-friend": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 116316,
+          "quality": 60,
+          "regions": {
+            "friends/friends/friend": [
+              0.0738,
+              0.2456,
+              0.9,
+              0.0444
+            ],
+            "friends/friend/spares": [
+              0.0738,
+              0.3806,
+              0.9,
+              0.2
+            ]
+          },
+          "tools": {}
+        },
+        "d-friend-trade": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 59118,
+          "quality": 60,
+          "regions": {
+            "friends/friend/trade": [
+              0.2546,
+              0.1483,
+              0.4908,
+              0.7304
+            ]
+          },
+          "tools": {}
+        },
+        "d-friends": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 41358,
+          "quality": 60,
+          "regions": {
+            "friends/friends/face": [
+              0.0777,
+              0.04,
+              0.0492,
+              0.0711
+            ],
+            "friends/friends/add": [
+              0.8642,
+              0.04,
+              0.1058,
+              0.0489
+            ],
+            "friends/friends/pod": [
+              0.6369,
+              0.2419,
+              0.3215,
+              0.3203
+            ],
+            "friends/friends/rule0": [
+              0.6515,
+              0.4891,
+              0.2923,
+              0.0586
+            ]
+          },
+          "tools": {
+            "friends": [
+              0.8642,
+              0.04,
+              0.1058,
+              0.0489
+            ]
+          }
+        },
+        "d-games": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 49366,
+          "quality": 60,
+          "regions": {
+            "decks/games/log": [
+              0.7629,
+              0.1824,
+              0.201,
+              0.0489
+            ],
+            "decks/games/matchups": [
+              0.0708,
+              0.4013,
+              0.9062,
+              0.2578
+            ]
+          },
+          "tools": {
+            "matchups": [
+              0.0708,
+              0.4013,
+              0.9062,
+              0.2578
+            ]
+          }
+        },
+        "d-guided-ready": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 77380,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/wins": [
+              0.2423,
+              0.1803,
+              0.5154,
+              0.4603
+            ],
+            "decks/guided-build/weighed": [
+              0.2423,
+              0.6584,
+              0.5154,
+              0.2961
+            ]
+          },
+          "tools": {}
+        },
+        "d-guided-setup": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 50424,
+          "quality": 60,
+          "regions": {
+            "decks/guided-build/picks": [
+              0.2423,
+              0.1589,
+              0.5154,
+              0.0533
+            ],
+            "decks/guided-build/themes": [
+              0.2423,
+              0.4079,
+              0.5154,
+              0.2105
+            ],
+            "decks/guided-build/words": [
+              0.2423,
+              0.675,
+              0.5154,
+              0.1333
+            ]
+          },
+          "tools": {}
+        },
+        "d-history": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 37934,
+          "quality": 60,
+          "regions": {
+            "collection/cards/value": [
+              0.0738,
+              0.1526,
+              0.9,
+              0.8019
+            ]
+          },
+          "tools": {}
+        },
+        "d-home": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 65832,
+          "quality": 60,
+          "regions": {
+            "home/home/help": [
+              0.0088,
+              0.8956,
+              0.0292,
+              0.0422
+            ],
+            "home/home/in-use": [
+              0.7369,
+              0.1756,
+              0.2431,
+              0.2232
+            ]
+          },
+          "tools": {}
+        },
+        "d-home-feed": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 72438,
+          "quality": 60,
+          "regions": {
+            "home/whats-new/lead": [
+              0.0677,
+              0.4269,
+              0.6538,
+              0.2333
+            ]
+          },
+          "tools": {}
+        },
+        "d-home-tracker": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 65832,
+          "quality": 60,
+          "regions": {
+            "home/home/tracker": [
+              0.0677,
+              0.1756,
+              0.6538,
+              0.1
+            ]
+          },
+          "tools": {}
+        },
+        "d-notes": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 53640,
+          "quality": 60,
+          "regions": {
+            "decks/notes/note": [
+              0.3431,
+              0.5478,
+              0.4244,
+              0.0358
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-after": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 32590,
+          "quality": 60,
+          "regions": {
+            "play/after/undo": [
+              0.3308,
+              0.2889,
+              0.3385,
+              0.0667
+            ],
+            "play/after/log": [
+              0.3308,
+              0.7058,
+              0.3385,
+              0.0578
+            ],
+            "play/after/rematch": [
+              0.3308,
+              0.8667,
+              0.3385,
+              0.0489
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-table": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 35220,
+          "quality": 60,
+          "regions": {
+            "play/table/life": [
+              0.0242,
+              0.6354,
+              0.4578,
+              0.3079
+            ],
+            "play/table/strip": [
+              0.0103,
+              0.461,
+              0.9794,
+              0.078
+            ],
+            "play/table/sheet": [
+              0.4359,
+              0.569,
+              0.046,
+              0.0664
+            ],
+            "play/table/undo": [
+              0.5846,
+              0.4733,
+              0.0369,
+              0.0533
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-turn": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 43180,
+          "quality": 60,
+          "regions": {
+            "play/table/menu": [
+              0.5338,
+              0.2039,
+              0.2308,
+              0.2583
+            ],
+            "play/table/end-turn": [
+              0.0242,
+              0.569,
+              0.1174,
+              0.0664
+            ]
+          },
+          "tools": {}
+        },
+        "d-play-who": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 24502,
+          "quality": 60,
+          "regions": {
+            "play/who/friend": [
+              0.3654,
+              0.2913,
+              0.0846,
+              0.145
+            ],
+            "play/who/pod": [
+              0.2731,
+              0.2035,
+              0.4538,
+              0.0744
+            ],
+            "play/who/guest": [
+              0.2731,
+              0.4496,
+              0.4538,
+              0.0635
+            ]
+          },
+          "tools": {}
+        },
+        "d-set-deck": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 107320,
+          "quality": 60,
+          "regions": {
+            "collection/cards/set-deck": [
+              0.5724,
+              0.4328,
+              0.0718,
+              0.0439
+            ]
+          },
+          "tools": {}
+        },
+        "d-shopping": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 47692,
+          "quality": 60,
+          "regions": {
+            "shopping/deck-shopping/total": [
+              0.0677,
+              0.1708,
+              0.9123,
+              0.2217
+            ],
+            "shopping/deck-shopping/limit": [
+              0.3851,
+              0.2585,
+              0.0532,
+              0.0356
+            ],
+            "shopping/deck-shopping/standins": [
+              0.3886,
+              0.6884,
+              0.02,
+              0.0289
+            ],
+            "shopping/deck-shopping/spare": [
+              0.384,
+              0.5757,
+              0.0246,
+              0.0289
+            ],
+            "shopping/deck-shopping/buy": [
+              0.4163,
+              0.5811,
+              0.0652,
+              0.0181
+            ]
+          },
+          "tools": {
+            "stand-ins": [
+              0.3886,
+              0.6884,
+              0.02,
+              0.0289
+            ],
+            "friend-spares": [
+              0.384,
+              0.5757,
+              0.0246,
+              0.0289
+            ]
+          }
+        },
+        "d-stats": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 63102,
+          "quality": 60,
+          "regions": {
+            "decks/stats/curve": [
+              0.0677,
+              0.4078,
+              0.4508,
+              0.5107
+            ]
+          },
+          "tools": {}
+        },
+        "d-upload": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 24716,
+          "quality": 60,
+          "regions": {
+            "collection/upload/drop": [
+              0.2685,
+              0.2293,
+              0.5108,
+              0.245
+            ]
+          },
+          "tools": {
+            "collection-sync": [
+              0.2685,
+              0.2293,
+              0.5108,
+              0.245
+            ]
+          }
+        },
+        "d-versions-precon": {
+          "w": 1950,
+          "h": 1350,
+          "bytes": 52118,
           "quality": 60,
           "regions": {
             "decks/versions/version": [
@@ -10966,6 +19186,926 @@ export const PAGE_MANIFEST: PageManifest = {
         "w": 975,
         "h": 650,
         "bytes": 24234,
+        "quality": 60,
+        "halo": [
+          0.4452,
+          0.2517,
+          0.1098,
+          0.0901
+        ]
+      }
+    },
+    "edge": {
+      "collection-sync": {
+        "capture": "d-upload",
+        "w": 1070,
+        "h": 713,
+        "bytes": 18296,
+        "quality": 60,
+        "halo": [
+          0.0337,
+          0.2682,
+          0.9313,
+          0.4642
+        ]
+      },
+      "find-a-deck": {
+        "capture": "d-collection2",
+        "w": 975,
+        "h": 650,
+        "bytes": 69120,
+        "quality": 60,
+        "halo": [
+          0.1646,
+          0.4822,
+          0.1081,
+          0.0346
+        ]
+      },
+      "friend-spares": {
+        "capture": "d-shopping",
+        "w": 975,
+        "h": 650,
+        "bytes": 9604,
+        "quality": 60,
+        "halo": [
+          0.4757,
+          0.469,
+          0.0492,
+          0.06
+        ]
+      },
+      "friends": {
+        "capture": "d-friends",
+        "w": 975,
+        "h": 650,
+        "bytes": 16406,
+        "quality": 60,
+        "halo": [
+          0.7284,
+          0.0831,
+          0.2116,
+          0.1016
+        ]
+      },
+      "help-me-choose": {
+        "capture": "d-discover",
+        "w": 975,
+        "h": 650,
+        "bytes": 16480,
+        "quality": 60,
+        "halo": [
+          0.3648,
+          0.2517,
+          0.1883,
+          0.0901
+        ]
+      },
+      "lineup": {
+        "capture": "d-decks2",
+        "w": 975,
+        "h": 650,
+        "bytes": 17600,
+        "quality": 60,
+        "halo": [
+          0.339,
+          0.3938,
+          0.0861,
+          0.0693
+        ]
+      },
+      "mana-balance": {
+        "capture": "d-analysis-tuning",
+        "w": 975,
+        "h": 650,
+        "bytes": 8230,
+        "quality": 60,
+        "halo": [
+          0.0554,
+          0.3718,
+          0.8985,
+          0.2587
+        ]
+      },
+      "matchups": {
+        "capture": "d-games",
+        "w": 1839,
+        "h": 1226,
+        "bytes": 46980,
+        "quality": 60,
+        "halo": [
+          0.0196,
+          0.3576,
+          0.9608,
+          0.284
+        ]
+      },
+      "precons": {
+        "capture": "d-decks2",
+        "w": 975,
+        "h": 650,
+        "bytes": 18474,
+        "quality": 60,
+        "halo": [
+          0.0569,
+          0.1871,
+          0.9092,
+          0.1397
+        ]
+      },
+      "proposed-cuts": {
+        "capture": "d-analysis-tuning",
+        "w": 975,
+        "h": 650,
+        "bytes": 20410,
+        "quality": 60,
+        "halo": [
+          0.0508,
+          0.3718,
+          0.8985,
+          0.2587
+        ]
+      },
+      "stand-ins": {
+        "capture": "d-shopping",
+        "w": 975,
+        "h": 650,
+        "bytes": 15628,
+        "quality": 60,
+        "halo": [
+          0.4803,
+          0.47,
+          0.04,
+          0.06
+        ]
+      },
+      "suggested-changes": {
+        "capture": "d-analysis-tuning",
+        "w": 975,
+        "h": 650,
+        "bytes": 14954,
+        "quality": 60,
+        "halo": [
+          0.0508,
+          0.3718,
+          0.8985,
+          0.2587
+        ]
+      },
+      "top-off": {
+        "capture": "d-deck-top",
+        "w": 1839,
+        "h": 1225,
+        "bytes": 52346,
+        "quality": 60,
+        "halo": [
+          0.0196,
+          0.5547,
+          0.9608,
+          0.2693
+        ]
+      },
+      "wishlist": {
+        "capture": "d-collection2",
+        "w": 975,
+        "h": 650,
+        "bytes": 24366,
+        "quality": 60,
+        "halo": [
+          0.4452,
+          0.2517,
+          0.1098,
+          0.0901
+        ]
+      }
+    },
+    "theros": {
+      "collection-sync": {
+        "capture": "d-upload",
+        "w": 1070,
+        "h": 713,
+        "bytes": 17962,
+        "quality": 60,
+        "halo": [
+          0.0337,
+          0.2682,
+          0.9313,
+          0.4642
+        ]
+      },
+      "find-a-deck": {
+        "capture": "d-collection2",
+        "w": 975,
+        "h": 650,
+        "bytes": 69176,
+        "quality": 60,
+        "halo": [
+          0.1646,
+          0.4822,
+          0.1081,
+          0.0346
+        ]
+      },
+      "friend-spares": {
+        "capture": "d-shopping",
+        "w": 975,
+        "h": 650,
+        "bytes": 9696,
+        "quality": 60,
+        "halo": [
+          0.4757,
+          0.469,
+          0.0492,
+          0.06
+        ]
+      },
+      "friends": {
+        "capture": "d-friends",
+        "w": 975,
+        "h": 650,
+        "bytes": 16650,
+        "quality": 60,
+        "halo": [
+          0.7284,
+          0.0831,
+          0.2116,
+          0.1016
+        ]
+      },
+      "help-me-choose": {
+        "capture": "d-discover",
+        "w": 975,
+        "h": 650,
+        "bytes": 16514,
+        "quality": 60,
+        "halo": [
+          0.3648,
+          0.2517,
+          0.1883,
+          0.0901
+        ]
+      },
+      "lineup": {
+        "capture": "d-decks2",
+        "w": 975,
+        "h": 650,
+        "bytes": 17722,
+        "quality": 60,
+        "halo": [
+          0.339,
+          0.3938,
+          0.0861,
+          0.0693
+        ]
+      },
+      "mana-balance": {
+        "capture": "d-analysis-tuning",
+        "w": 975,
+        "h": 650,
+        "bytes": 7802,
+        "quality": 60,
+        "halo": [
+          0.0554,
+          0.3718,
+          0.8985,
+          0.2587
+        ]
+      },
+      "matchups": {
+        "capture": "d-games",
+        "w": 1839,
+        "h": 1226,
+        "bytes": 46620,
+        "quality": 60,
+        "halo": [
+          0.0196,
+          0.3576,
+          0.9608,
+          0.284
+        ]
+      },
+      "precons": {
+        "capture": "d-decks2",
+        "w": 975,
+        "h": 650,
+        "bytes": 18044,
+        "quality": 60,
+        "halo": [
+          0.0569,
+          0.1871,
+          0.9092,
+          0.1397
+        ]
+      },
+      "proposed-cuts": {
+        "capture": "d-analysis-tuning",
+        "w": 975,
+        "h": 650,
+        "bytes": 19594,
+        "quality": 60,
+        "halo": [
+          0.0508,
+          0.3718,
+          0.8985,
+          0.2587
+        ]
+      },
+      "stand-ins": {
+        "capture": "d-shopping",
+        "w": 975,
+        "h": 650,
+        "bytes": 14948,
+        "quality": 60,
+        "halo": [
+          0.4803,
+          0.47,
+          0.04,
+          0.06
+        ]
+      },
+      "suggested-changes": {
+        "capture": "d-analysis-tuning",
+        "w": 975,
+        "h": 650,
+        "bytes": 14350,
+        "quality": 60,
+        "halo": [
+          0.0508,
+          0.3718,
+          0.8985,
+          0.2587
+        ]
+      },
+      "top-off": {
+        "capture": "d-deck-top",
+        "w": 1839,
+        "h": 1225,
+        "bytes": 52982,
+        "quality": 60,
+        "halo": [
+          0.0196,
+          0.5547,
+          0.9608,
+          0.2693
+        ]
+      },
+      "wishlist": {
+        "capture": "d-collection2",
+        "w": 975,
+        "h": 650,
+        "bytes": 24174,
+        "quality": 60,
+        "halo": [
+          0.4452,
+          0.2517,
+          0.1098,
+          0.0901
+        ]
+      }
+    },
+    "avishkar": {
+      "collection-sync": {
+        "capture": "d-upload",
+        "w": 1070,
+        "h": 713,
+        "bytes": 17688,
+        "quality": 60,
+        "halo": [
+          0.0337,
+          0.2682,
+          0.9313,
+          0.4642
+        ]
+      },
+      "find-a-deck": {
+        "capture": "d-collection2",
+        "w": 975,
+        "h": 650,
+        "bytes": 68924,
+        "quality": 60,
+        "halo": [
+          0.1646,
+          0.4822,
+          0.1081,
+          0.0346
+        ]
+      },
+      "friend-spares": {
+        "capture": "d-shopping",
+        "w": 975,
+        "h": 650,
+        "bytes": 9678,
+        "quality": 60,
+        "halo": [
+          0.4757,
+          0.469,
+          0.0492,
+          0.06
+        ]
+      },
+      "friends": {
+        "capture": "d-friends",
+        "w": 975,
+        "h": 650,
+        "bytes": 16318,
+        "quality": 60,
+        "halo": [
+          0.7284,
+          0.0831,
+          0.2116,
+          0.1016
+        ]
+      },
+      "help-me-choose": {
+        "capture": "d-discover",
+        "w": 975,
+        "h": 650,
+        "bytes": 16462,
+        "quality": 60,
+        "halo": [
+          0.3648,
+          0.2517,
+          0.1883,
+          0.0901
+        ]
+      },
+      "lineup": {
+        "capture": "d-decks2",
+        "w": 975,
+        "h": 650,
+        "bytes": 17536,
+        "quality": 60,
+        "halo": [
+          0.339,
+          0.3938,
+          0.0861,
+          0.0693
+        ]
+      },
+      "mana-balance": {
+        "capture": "d-analysis-tuning",
+        "w": 975,
+        "h": 650,
+        "bytes": 7738,
+        "quality": 60,
+        "halo": [
+          0.0554,
+          0.3718,
+          0.8985,
+          0.2587
+        ]
+      },
+      "matchups": {
+        "capture": "d-games",
+        "w": 1839,
+        "h": 1226,
+        "bytes": 45708,
+        "quality": 60,
+        "halo": [
+          0.0196,
+          0.3576,
+          0.9608,
+          0.284
+        ]
+      },
+      "precons": {
+        "capture": "d-decks2",
+        "w": 975,
+        "h": 650,
+        "bytes": 17896,
+        "quality": 60,
+        "halo": [
+          0.0569,
+          0.1871,
+          0.9092,
+          0.1397
+        ]
+      },
+      "proposed-cuts": {
+        "capture": "d-analysis-tuning",
+        "w": 975,
+        "h": 650,
+        "bytes": 19340,
+        "quality": 60,
+        "halo": [
+          0.0508,
+          0.3718,
+          0.8985,
+          0.2587
+        ]
+      },
+      "stand-ins": {
+        "capture": "d-shopping",
+        "w": 975,
+        "h": 650,
+        "bytes": 14882,
+        "quality": 60,
+        "halo": [
+          0.4803,
+          0.47,
+          0.04,
+          0.06
+        ]
+      },
+      "suggested-changes": {
+        "capture": "d-analysis-tuning",
+        "w": 975,
+        "h": 650,
+        "bytes": 14182,
+        "quality": 60,
+        "halo": [
+          0.0508,
+          0.3718,
+          0.8985,
+          0.2587
+        ]
+      },
+      "top-off": {
+        "capture": "d-deck-top",
+        "w": 1839,
+        "h": 1225,
+        "bytes": 51970,
+        "quality": 60,
+        "halo": [
+          0.0196,
+          0.5547,
+          0.9608,
+          0.2693
+        ]
+      },
+      "wishlist": {
+        "capture": "d-collection2",
+        "w": 975,
+        "h": 650,
+        "bytes": 23994,
+        "quality": 60,
+        "halo": [
+          0.4452,
+          0.2517,
+          0.1098,
+          0.0901
+        ]
+      }
+    },
+    "bloomburrow": {
+      "collection-sync": {
+        "capture": "d-upload",
+        "w": 1070,
+        "h": 713,
+        "bytes": 17848,
+        "quality": 60,
+        "halo": [
+          0.0337,
+          0.2682,
+          0.9313,
+          0.4642
+        ]
+      },
+      "find-a-deck": {
+        "capture": "d-collection2",
+        "w": 975,
+        "h": 650,
+        "bytes": 69242,
+        "quality": 60,
+        "halo": [
+          0.1646,
+          0.4822,
+          0.1081,
+          0.0346
+        ]
+      },
+      "friend-spares": {
+        "capture": "d-shopping",
+        "w": 975,
+        "h": 650,
+        "bytes": 9416,
+        "quality": 60,
+        "halo": [
+          0.4757,
+          0.469,
+          0.0492,
+          0.06
+        ]
+      },
+      "friends": {
+        "capture": "d-friends",
+        "w": 975,
+        "h": 650,
+        "bytes": 16226,
+        "quality": 60,
+        "halo": [
+          0.7284,
+          0.0831,
+          0.2116,
+          0.1016
+        ]
+      },
+      "help-me-choose": {
+        "capture": "d-discover",
+        "w": 975,
+        "h": 650,
+        "bytes": 16490,
+        "quality": 60,
+        "halo": [
+          0.3648,
+          0.2517,
+          0.1883,
+          0.0901
+        ]
+      },
+      "lineup": {
+        "capture": "d-decks2",
+        "w": 975,
+        "h": 650,
+        "bytes": 17372,
+        "quality": 60,
+        "halo": [
+          0.339,
+          0.3938,
+          0.0861,
+          0.0693
+        ]
+      },
+      "mana-balance": {
+        "capture": "d-analysis-tuning",
+        "w": 975,
+        "h": 650,
+        "bytes": 7640,
+        "quality": 60,
+        "halo": [
+          0.0554,
+          0.3718,
+          0.8985,
+          0.2587
+        ]
+      },
+      "matchups": {
+        "capture": "d-games",
+        "w": 1839,
+        "h": 1226,
+        "bytes": 45576,
+        "quality": 60,
+        "halo": [
+          0.0196,
+          0.3576,
+          0.9608,
+          0.284
+        ]
+      },
+      "precons": {
+        "capture": "d-decks2",
+        "w": 975,
+        "h": 650,
+        "bytes": 17924,
+        "quality": 60,
+        "halo": [
+          0.0569,
+          0.1871,
+          0.9092,
+          0.1397
+        ]
+      },
+      "proposed-cuts": {
+        "capture": "d-analysis-tuning",
+        "w": 975,
+        "h": 650,
+        "bytes": 19536,
+        "quality": 60,
+        "halo": [
+          0.0508,
+          0.3718,
+          0.8985,
+          0.2587
+        ]
+      },
+      "stand-ins": {
+        "capture": "d-shopping",
+        "w": 975,
+        "h": 650,
+        "bytes": 14996,
+        "quality": 60,
+        "halo": [
+          0.4803,
+          0.47,
+          0.04,
+          0.06
+        ]
+      },
+      "suggested-changes": {
+        "capture": "d-analysis-tuning",
+        "w": 975,
+        "h": 650,
+        "bytes": 14268,
+        "quality": 60,
+        "halo": [
+          0.0508,
+          0.3718,
+          0.8985,
+          0.2587
+        ]
+      },
+      "top-off": {
+        "capture": "d-deck-top",
+        "w": 1839,
+        "h": 1225,
+        "bytes": 51870,
+        "quality": 60,
+        "halo": [
+          0.0196,
+          0.5547,
+          0.9608,
+          0.2693
+        ]
+      },
+      "wishlist": {
+        "capture": "d-collection2",
+        "w": 975,
+        "h": 650,
+        "bytes": 24256,
+        "quality": 60,
+        "halo": [
+          0.4452,
+          0.2517,
+          0.1098,
+          0.0901
+        ]
+      }
+    },
+    "nauctis": {
+      "collection-sync": {
+        "capture": "d-upload",
+        "w": 1070,
+        "h": 713,
+        "bytes": 17616,
+        "quality": 60,
+        "halo": [
+          0.0337,
+          0.2682,
+          0.9313,
+          0.4642
+        ]
+      },
+      "find-a-deck": {
+        "capture": "d-collection2",
+        "w": 975,
+        "h": 650,
+        "bytes": 69612,
+        "quality": 60,
+        "halo": [
+          0.1646,
+          0.4822,
+          0.1081,
+          0.0346
+        ]
+      },
+      "friend-spares": {
+        "capture": "d-shopping",
+        "w": 975,
+        "h": 650,
+        "bytes": 9440,
+        "quality": 60,
+        "halo": [
+          0.4757,
+          0.469,
+          0.0492,
+          0.06
+        ]
+      },
+      "friends": {
+        "capture": "d-friends",
+        "w": 975,
+        "h": 650,
+        "bytes": 16246,
+        "quality": 60,
+        "halo": [
+          0.7284,
+          0.0831,
+          0.2116,
+          0.1016
+        ]
+      },
+      "help-me-choose": {
+        "capture": "d-discover",
+        "w": 975,
+        "h": 650,
+        "bytes": 16064,
+        "quality": 60,
+        "halo": [
+          0.3648,
+          0.2517,
+          0.1883,
+          0.0901
+        ]
+      },
+      "lineup": {
+        "capture": "d-decks2",
+        "w": 975,
+        "h": 650,
+        "bytes": 17516,
+        "quality": 60,
+        "halo": [
+          0.339,
+          0.3938,
+          0.0861,
+          0.0693
+        ]
+      },
+      "mana-balance": {
+        "capture": "d-analysis-tuning",
+        "w": 975,
+        "h": 650,
+        "bytes": 7920,
+        "quality": 60,
+        "halo": [
+          0.0554,
+          0.3718,
+          0.8985,
+          0.2587
+        ]
+      },
+      "matchups": {
+        "capture": "d-games",
+        "w": 1839,
+        "h": 1226,
+        "bytes": 45306,
+        "quality": 60,
+        "halo": [
+          0.0196,
+          0.3576,
+          0.9608,
+          0.284
+        ]
+      },
+      "precons": {
+        "capture": "d-decks2",
+        "w": 975,
+        "h": 650,
+        "bytes": 18168,
+        "quality": 60,
+        "halo": [
+          0.0569,
+          0.1871,
+          0.9092,
+          0.1397
+        ]
+      },
+      "proposed-cuts": {
+        "capture": "d-analysis-tuning",
+        "w": 975,
+        "h": 650,
+        "bytes": 19528,
+        "quality": 60,
+        "halo": [
+          0.0508,
+          0.3718,
+          0.8985,
+          0.2587
+        ]
+      },
+      "stand-ins": {
+        "capture": "d-shopping",
+        "w": 975,
+        "h": 650,
+        "bytes": 14850,
+        "quality": 60,
+        "halo": [
+          0.4803,
+          0.47,
+          0.04,
+          0.06
+        ]
+      },
+      "suggested-changes": {
+        "capture": "d-analysis-tuning",
+        "w": 975,
+        "h": 650,
+        "bytes": 14286,
+        "quality": 60,
+        "halo": [
+          0.0508,
+          0.3718,
+          0.8985,
+          0.2587
+        ]
+      },
+      "top-off": {
+        "capture": "d-deck-top",
+        "w": 1839,
+        "h": 1225,
+        "bytes": 51658,
+        "quality": 60,
+        "halo": [
+          0.0196,
+          0.5547,
+          0.9608,
+          0.2693
+        ]
+      },
+      "wishlist": {
+        "capture": "d-collection2",
+        "w": 975,
+        "h": 650,
+        "bytes": 23870,
         "quality": 60,
         "halo": [
           0.4452,

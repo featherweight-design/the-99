@@ -389,7 +389,7 @@ function deckTools(f) {
   };
 }
 
-/** The Sync card, pickable: drawn only once a file is read and its comparison is in. */
+/** The Sync card, pickable. It is drawn the moment a file is picked, before the file is read, with a bar for its figure. */
 const SYNC_CHOICE = `${PAGE} [role='radio'][data-choice='sync']:not([aria-disabled='true'])`;
 /** The name the Sync preview's file is uploaded under: its pending upload row is found by it and deleted afterwards. */
 const UPLOAD_FILENAME = "about-capture-sync.csv";
@@ -413,7 +413,7 @@ function routeTools(f) {
     // Both live under the card details' All details, which is pressed open first.
     "find-a-deck": { path: `/collection?avail=free&card=${f.freeCard}`, steps: allDetails, find: drawn("[role='dialog'] [data-testid='fits-door']") },
     wishlist: { path: `/collection?card=${f.freeCard}`, steps: allDetails, find: drawn("[role='dialog'] [data-testid='card-wishlist'] button") },
-    // G14: the Sync choice, which the upload page draws once a file is read, and which the tool's moment anchors
+    // G14: the Sync choice, which the upload page draws once a file is picked, and which the tool's moment anchors
     // (`UploadChoice`'s sync card). The account's own collection is handed to the file control and read; the choice is
     // never pressed and nothing is confirmed.
     "collection-sync": {
@@ -424,7 +424,13 @@ function routeTools(f) {
           mimeType: "text/csv",
           buffer: Buffer.from(f.collectionCsv, "utf8"),
         });
-        await page.waitForSelector(SYNC_CHOICE, { timeout: 60_000 });
+        // The comparison is in once the card quotes its figure ("90 → 96 cards"); until then the step is redrawn as
+        // the read moves on, so a card measured earlier may be gone by the photograph.
+        await page.waitForFunction(
+          (sel) => [...document.querySelectorAll(sel)].some((e) => e.getClientRects().length > 0 && /[\d,]+ → [\d,]+/.test(e.textContent)),
+          SYNC_CHOICE,
+          { timeout: 60_000 },
+        );
         await settle(page);
       },
       find: drawn(SYNC_CHOICE),
