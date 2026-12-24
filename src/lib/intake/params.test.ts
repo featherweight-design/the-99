@@ -68,7 +68,7 @@ describe("resolveWords", () => {
 
   it("lists a budget past the range rather than losing it, and takes the next one", () => {
     const r = resolveWords([{ kind: "budget", dollars: 200_000 }, { kind: "budget", dollars: 100 }], none);
-    expect(r).toMatchObject({ budgetDollars: 100, notUsed: ["$200000"] });
+    expect(r).toMatchObject({ budgetDollars: 100, notUsed: ["$200,000"] });
   });
 
   it("lets a set control beat the words, and lists a disagreeing figure as not used", () => {

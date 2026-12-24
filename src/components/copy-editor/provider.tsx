@@ -83,7 +83,8 @@ export function CopyEditorProvider({ children }: { children: ReactNode }) {
     <ModeContext.Provider value={mode}>
       {children}
       {chromeHost && createPortal(<div {...inertExemptProps} {...chromeEvents}>
-      {/* Desktop door: a pill, bottom right. On, the bar takes its place. */}
+      {/* Desktop door: a pill, bottom right. On, the bar takes its place. On a phone it draws only over a sheet (the header's
+          pencil is behind it), as a tab on the right edge: at the foot it covered the sheet's own Save or Start press. */}
       {!on && (
         <button
           type="button"
@@ -91,10 +92,10 @@ export function CopyEditorProvider({ children }: { children: ReactNode }) {
           {...inertExemptProps}
           {...doorEvents}
           onClick={start}
-          className={`fixed bottom-6 right-6 z-[101] ${modalUp ? "flex" : "hidden"} h-10 items-center gap-2 rounded-full border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] px-4 text-[13px] text-[color:var(--fg)] shadow-[var(--modal-shadow)] md:flex`}
+          className={`fixed bottom-6 right-6 z-[101] ${modalUp ? "flex" : "hidden"} h-10 items-center gap-2 rounded-full border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] px-4 text-[13px] text-[color:var(--fg)] shadow-[var(--modal-shadow)] md:flex max-md:bottom-auto max-md:right-0 max-md:top-[45%] max-md:gap-[6px] max-md:rounded-r-none max-md:border-r-0 max-md:px-[12px]`}
         >
           <Pencil size={16} />
-          {copyEditorCopy.door}
+          <span className="max-md:sr-only">{copyEditorCopy.door}</span>
           <StagingDot />
           {waiting > 0 && (
             <span className="flex h-6 items-center rounded-full bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] px-[10px] text-[12px] font-medium text-[color:var(--accent-text)]">

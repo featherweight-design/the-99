@@ -6,6 +6,7 @@
 // rests (the stylesheet drops it under reduced motion).
 import { useRef, useState } from "react";
 import { preconUpgradeCopy } from "../../../../lib/copy/precon-upgrade";
+import { isHeldCopy } from "../../../../lib/decks/held-copy";
 import type { UpgradePanel } from "../../../../lib/precons/upgrade/run";
 import type { UpgradePicks } from "../../../../lib/precons/upgrade/apply";
 import { StartPreconDialog, type StartPreconProps, type UpgradeStart } from "../start-precon";
@@ -135,7 +136,8 @@ function startFor(panel: UpgradePanel, runId: string, art: UpgradeArt, picks: Up
     swaps: picks.adds.length,
     strategy: run.strategyLabel,
     bracket: after !== null && after in BRACKET_NAMES ? preconUpgradeCopy.start.bracketFact(run.bracketBefore, after, BRACKET_NAMES[after as 1 | 2 | 3 | 4 | 5]) : null,
-    toBuy: picks.adds.filter((id) => !panel.cards[id]?.owned).length,
+    // A card another deck holds is a buy here too, as the results count it.
+    toBuy: picks.adds.filter((id) => !panel.cards[id]?.owned || isHeldCopy(panel.cards[id].availability ?? undefined)).length,
     picks,
   };
 }

@@ -247,6 +247,16 @@ describe("UpgradeEntry", () => {
       expect(screen.getByText("Only what came in the box. The 1 card to buy isn’t added.")).toBeInTheDocument();
     });
 
+    it("counts an owned card another deck holds as a card to buy", () => {
+      const p = withRun();
+      const held = { ...p, cards: { ...p.cards, a: { owned: true, availability: { owned: 1, hard: 1, soft: 0, free: 0, claims: [] } } } };
+      mount(held);
+      openLast();
+      fireEvent.click(screen.getByRole("button", { name: /Start the deck with these/ }));
+      fireEvent.click(screen.getByRole("checkbox"));
+      expect(screen.getByText("Only what came in the box. The 1 card to buy isn’t added.")).toBeInTheDocument();
+    });
+
     it("says the run no longer fits when the server refuses it", async () => {
       create.mockResolvedValue({ ok: false, reason: "upgradeUnavailable" });
       openStart();

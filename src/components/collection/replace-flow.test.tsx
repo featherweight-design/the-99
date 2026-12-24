@@ -156,7 +156,8 @@ describe("ReplaceFlow — the first import (prod walk 2026-09-28, item 5a)", () 
   it("sends csv_preview_shown once the preview draws, and csv_abandoned on Cancel", async () => {
     sent.mockReset();
     await reachReview(0);
-    expect(sent.mock.calls).toEqual([["csv_preview_shown", {}]]);
+    // The step is sent from an effect, which can run just after the review's button is in the page.
+    await waitFor(() => expect(sent.mock.calls).toEqual([["csv_preview_shown", {}]]));
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(sent.mock.calls).toEqual([["csv_preview_shown", {}], ["csv_abandoned", {}]]);
   });

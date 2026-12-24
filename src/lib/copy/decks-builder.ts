@@ -464,7 +464,7 @@ export const addPanelCopy = {
     /** The phone's sub under the title; desktop has the `sub*` lines above. */
     subPhone: "From your collection.",
     /** A row's meta line: its colors, then how many cards the player owns in them. */
-    rowMeta: (colorIdentity: string, poolCount: number) => `${colorIdentity} · ${poolCount} cards`,
+    rowMeta: (colorIdentity: string, poolCount: number) => `${colorIdentity} · ${poolCount.toLocaleString("en-US")} cards`,
     resultCount: (resultCount: number) => `${resultCount} result${resultCount !== 1 ? "s" : ""}`,
     noOwned: "No owned commanders found. Add cards to your collection first.",
     noMatch: (query: string) => `No commanders match “${query}”.`,
