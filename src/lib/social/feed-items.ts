@@ -12,6 +12,10 @@
  *   row's `oracle_id`). Keeping a card back is his withdrawal of the offer, so it retracts the match. A later change
  *   to his threshold or to how many spare copies he holds does NOT: the row is a dated notice, like a price drop that
  *   later rises again (lead's ruling, PR #2184 review round 1).
+ * - and a trade match stands only while the viewer still WANTS the card (`unionLines`: collected, or taken off the
+ *   wishlist, drops it) and Colin still has a copy to give: not every spare he had when it was last noticed (`data.spare`,
+ *   `trade-match.ts`) is promised in a Yes or an accepted trade. So the match names the cards the viewer can still get, as
+ *   the friend's own page does. An item from before `data.spare` skips that last test until the next notice writes it.
  * - a SPARE REQUEST ("Ann wants your spare") stands only while its ask (`spare_requests`, by the request id the writer
  *   used as the dedupe key) is still open and unexpired: answering it, or fourteen days passing, drops it with no write.
  *   An ANSWER to the reader's own ask ("Colin can spare Jace", `answerOf`) stands while that ask still holds the answer
@@ -28,10 +32,11 @@
  */
 import { sql, type SQL } from "drizzle-orm";
 import { feedDismissals, feedItems, friendLinks, friendSpareShares, socialProfiles, spareKeep, spareRequests, spareShareAsks, trades, userPrefs } from "../../db/schema";
-import { spareGrantSql } from "./spares";
+import { committedCopiesSql, spareGrantSql } from "./spares";
 import { openFloor } from "./spare-request-rules";
 import { tradeOpenFloor } from "./trade-rules";
 import { kindEnabledAt } from "../feed/kind-gate";
+import { handSide, ownerSyncedSide, unionLines } from "../wishlist/lines";
 import type { StoredKind } from "../feed/kinds";
 import type { ThirdPartyName } from "../person-name/brand";
 import { named } from "../person-name/mint";
@@ -100,7 +105,11 @@ function standing(viewerId: string, now: Date, storeOn: boolean): SQL {
             and ${spareGrantSql(sql`gl.user_id`, sql`gl.friend_user_id`)})
           and not exists (
             select 1 from ${spareKeep} sk
-            where sk.user_id = fi.friend_user_id and sk.oracle_id = fi.oracle_id))
+            where sk.user_id = fi.friend_user_id and sk.oracle_id = fi.oracle_id)
+          and exists (
+            select 1 from (${unionLines(handSide(sql`select fi.user_id`, sql`fi.oracle_id`), ownerSyncedSide(sql`select fi.user_id`, sql`fi.oracle_id`))}) fwl)
+          and (fi.data ->> 'spare' is null
+            or (fi.data ->> 'spare')::int > ${committedCopiesSql(sql`fi.user_id`, sql`fi.friend_user_id`, sql`fi.oracle_id`)}))
         or (fi.kind <> 'trade-match' and exists (
           select 1 from ${friendLinks} gl
           where gl.user_id = fi.user_id and gl.friend_user_id = fi.friend_user_id)))))`;

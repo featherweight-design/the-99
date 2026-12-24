@@ -1,8 +1,9 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
-import { claimQuery, pickHolding, planConfirm, settleQuery, snapshotRoundQuery } from "./trade-confirm";
+import { claimQuery, pickHolding, planConfirm, snapshotRoundQuery } from "./trade-confirm";
 import { confirmedBy, rowState, tradedAtOf, TRADE_FOLD_DAYS, type TradeFacts } from "./trade-rules";
 import { tradeRowsQuery } from "./trade-reads";
+import { settleQuery } from "./trade-settle";
 
 const P = "user_p";
 const R = "user_r";

@@ -45,6 +45,17 @@ describe("TradeBox", () => {
   });
 });
 
+describe("the send press", () => {
+  const draft = { state: "draft" as const, fromThem: [{ oracleId: A, name: "Arcane Signet", imageUri: null, typeLine: "Artifact" }], onSend: vi.fn() };
+  it("says it is sending while the offer is on its way", () => {
+    const { rerender } = render(<TradeBox {...box(draft)} />);
+    expect(screen.getByTestId("trade-send")).toHaveAccessibleName(tradeCopy.send);
+    rerender(<TradeBox {...box({ ...draft, busy: "send" })} />);
+    expect(screen.getByTestId("trade-send")).toHaveAccessibleName(tradeCopy.sending);
+    expect(screen.getByTestId("trade-send")).toHaveAttribute("aria-busy", "true");
+  });
+});
+
 describe("the composing box holds one shape (addendum B1 to B3)", () => {
   it("draws the total and the store line with no card on either side", () => {
     render(<TradeBox {...box({ state: "draft", fromThem: [], fromYou: [], prices: { store: "manapool", cents: {}, dated: { when: "Friday", behind: false } } })} />);

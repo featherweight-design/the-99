@@ -296,6 +296,13 @@ describe("loadOwnSparesFor", () => {
     expect(loadFriendSpareList).not.toHaveBeenCalled();
   });
 
+  it("answers null, not no spares, while the friend cannot see them", async () => {
+    vi.mocked(resolveFriend).mockResolvedValue("f");
+    exec.mockResolvedValueOnce(rows([{ public_id: PV }]));
+    vi.mocked(loadFriendSpareList).mockResolvedValue(null);
+    expect(await loadOwnSparesFor("v", PF)).toBeNull();
+  });
+
   it("reads the reader's spares as the friend sees them, with the friend's wishlist", async () => {
     vi.mocked(resolveFriend).mockResolvedValue("f");
     exec.mockResolvedValueOnce(rows([{ public_id: PV }]));
