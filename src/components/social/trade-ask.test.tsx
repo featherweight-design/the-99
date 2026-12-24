@@ -95,6 +95,20 @@ describe("What's new's row", () => {
     expect(window.location.pathname).toBe("/");
   });
 
+  it("in Show all, hands over its open, and says when the reader closes the sheet", async () => {
+    const give = vi.fn();
+    const closed = vi.fn();
+    await act(async () => { render(inProvider(<ul><FeedItemRow item={item} now={NOW} onComboOpen={give} onComboClosed={closed} /></ul>)); });
+    fireEvent.click(screen.getByRole("button", { name: /Ask Colin/ }));
+    expect(screen.queryByRole("dialog", { name: spareCopy.modalTitleSpares })).toBeNull();
+    await act(async () => { give.mock.calls[0][0](); });
+    expect(sheet()).toBeInTheDocument();
+    expect(closed).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.click(within(sheet()).getByRole("button", { name: spareCopy.close })); });
+    expect(screen.queryByRole("dialog", { name: spareCopy.modalTitleSpares })).toBeNull();
+    expect(closed).toHaveBeenCalledTimes(1);
+  });
+
   it("says Requested once the friend is asked, from the sheet's Ask, with no reload", async () => {
     await act(async () => { render(inProvider(<ul><FeedItemRow item={item} now={NOW} /></ul>)); });
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: /Ask Colin/ })); });

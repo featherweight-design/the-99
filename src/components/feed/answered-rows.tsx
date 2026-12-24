@@ -3,10 +3,10 @@
 // The rail's row and Show all's row are two rows of one item, and Show all's goes away and comes back when it gives way to
 // a sheet (`use-feed-sheet.ts`). Held in the row alone, the receipt would come back as an open ask, and an answer refused
 // after the row had gone would say so nowhere. Home's feed itself moves on at the next visit.
-import { createContext, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { createContext, useContext, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { SocialToast, type SocialToastState } from "../social/social-toast";
 
-type Rows = { of: ReadonlyMap<string, string>; set: (key: string, answer: string | null) => void; fail: (text: string) => void };
+type Rows = { of: ReadonlyMap<string, string>; set: (key: string, answer: string | null) => void; fail: (text: string) => void; toast: ReactElement };
 const AnsweredRowsContext = createContext<Rows | null>(null);
 
 function useFailToast() {
@@ -29,9 +29,8 @@ export function AnsweredRowsProvider({ children }: { children: ReactNode }) {
       return next;
     });
   return (
-    <AnsweredRowsContext.Provider value={{ of, set, fail: toast.fail }}>
+    <AnsweredRowsContext.Provider value={{ of, set, fail: toast.fail, toast: toast.node }}>
       {children}
-      {toast.node}
     </AnsweredRowsContext.Provider>
   );
 }
@@ -43,16 +42,17 @@ export function useAnsweredRow<T extends string>(key: string): [T | null, (answe
   return rows ? [(rows.of.get(key) as T | undefined) ?? null, (answer) => rows.set(key, answer)] : own;
 }
 
-/** A row's failure line, in the row's own toast. Once the row has gone (Show all gave way), the section says it instead. */
+/**
+ * The section's failure line, drawn by whichever of What's new and its Show all is on top: under Show all the page is inert,
+ * and a line there could not be dismissed.
+ */
+export function AnsweredRowsToast() {
+  return useContext(AnsweredRowsContext)?.toast ?? null;
+}
+
+/** A row's failure line. In What's new the section says it, since the row may have gone or come back by then; elsewhere the row does. */
 export function useRowToast(text: string): { fail: () => void; node: ReactElement } {
   const rows = useContext(AnsweredRowsContext);
   const own = useFailToast();
-  const here = useRef(true);
-  useEffect(() => {
-    here.current = true;
-    return () => {
-      here.current = false;
-    };
-  }, []);
-  return { fail: () => (here.current || !rows ? own.fail(text) : rows.fail(text)), node: own.node };
+  return { fail: () => (rows ?? own).fail(text), node: own.node };
 }

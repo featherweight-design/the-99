@@ -17,6 +17,7 @@ import { feedCopy, feedSheetCopy } from "../../lib/copy/feed";
 import type { FeedView } from "../../lib/feed/home";
 import { FEED_KINDS, NEWS_SETTINGS_HREF, type FeedKind } from "../../lib/feed/kinds";
 import { PendingReporter } from "../shell/pending-reporter";
+import { AnsweredRowsToast } from "./answered-rows";
 import { FeedItemRow, type FeedFaces } from "./feed-item";
 import type { SheetPlace } from "./use-feed-sheet";
 import { useDiscardedScroll } from "../ui/scroll-reset";
@@ -207,6 +208,7 @@ export function FeedSheet({ items, now, zone, faces, unseen, aside, place, onDis
             </button>
           )}
         </div>
+        <AnsweredRowsToast />
       </div>
     </div>,
     document.body,

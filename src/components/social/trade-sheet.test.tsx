@@ -12,7 +12,8 @@ import type { DeckRef } from "../../lib/decks/deck-need";
 import type { PromisedTo, TradeListRow, TradeView } from "../../lib/social/trade-reads";
 import { tradeKey } from "../../lib/social/trade-session";
 import { keepRead, noteReader } from "../../lib/session/session-reads";
-import { openTradeAction } from "../../app/friends/trade-actions";
+import { markTradedAction, openTradeAction, previewConfirmAction } from "../../app/friends/trade-actions";
+import { TradeConfirmHost } from "./trade-confirm";
 import { TradeSheet, type TradeOpen } from "./trade-sheet";
 import { shareSparesWithFriendAction } from "../../app/friends/actions";
 
@@ -21,7 +22,7 @@ vi.mock("../shell/pending-reporter", () => ({ PendingReporter: () => null }));
 vi.mock("./spare-answer", () => ({ useSpareToast: () => ({ fail: vi.fn(), show: vi.fn() }), AnswerPresses: ({ extra }: { extra?: React.ReactNode }) => <>{extra}</> }));
 vi.mock("../../app/friends/actions", () => ({ shareSparesWithFriendAction: vi.fn() }));
 vi.mock("../../app/friends/trade-actions", () => ({
-  answerTradeAction: vi.fn(), counterTradeAction: vi.fn(), markTradedAction: vi.fn(), openTradeAction: vi.fn(),
+  answerTradeAction: vi.fn(), counterTradeAction: vi.fn(), markTradedAction: vi.fn(), openTradeAction: vi.fn(), previewConfirmAction: vi.fn(),
   proposeTradeAction: vi.fn(), rescindTradeAction: vi.fn(), reviseTradeAction: vi.fn(), withdrawTradeAction: vi.fn(),
 }));
 
@@ -38,13 +39,13 @@ const line = (oracleId: string, name: string, over: Partial<FriendSpareLine> & {
 });
 const PROMISE: PromisedTo = { requestId: "9b6b8d7c-2f4e-4b1a-9a3e-1c2d3e4f5a6b", friend: ASH, at: "2026-11-26T18:00:00.000Z" };
 
-function sheet({ theirs = [], decks = [], yours = [], promised = {}, asked = {}, open = { kind: "new" } as TradeOpen, onClose = () => {}, sharing, onShared }: {
+function sheet({ theirs = [], decks = [], yours = [], promised = {}, asked = {}, open = { kind: "new" } as TradeOpen, onClose = () => {}, onLeave, sharing, onShared }: {
   theirs?: (FriendSpareLine & { deckNeed?: number; deckNames?: readonly string[]; decks?: readonly DeckRef[] })[]; decks?: readonly DeckRef[]; yours?: FriendSpareLine[]; promised?: Record<string, PromisedTo[]>; asked?: Record<string, number>;
-  open?: TradeOpen; onClose?: () => void; sharing?: boolean; onShared?: () => void | Promise<boolean>;
+  open?: TradeOpen; onClose?: () => void; onLeave?: () => void; sharing?: boolean; onShared?: () => void | Promise<boolean>;
 }) {
   return render(
     <TradeSheet friend={COLIN} open={open} held={false} theirSpares={theirs.map((l) => ({ deckNeed: 0, deckNames: [], decks: [], ...l }))} decks={decks} yourSpares={yours} offered={{}} promised={promised} asked={asked}
-      prices={{ store: "manapool", cents: {}, dated: null } as never} onClose={onClose} onOpen={() => {}} sharing={sharing} onShared={onShared} />,
+      prices={{ store: "manapool", cents: {}, dated: null } as never} onClose={onClose} onLeave={onLeave} onOpen={() => {}} sharing={sharing} onShared={onShared} />,
   );
 }
 const tile = (name: string) => screen.getAllByTestId("trade-pick-tile").find((el) => el.textContent?.includes(name))!;
@@ -283,7 +284,8 @@ describe("your side", () => {
 
   it("opens the promise popover: the Yes day, and Open › to the Of you tab, closing the sheet", () => {
     const onClose = vi.fn();
-    sheet({ yours: [line(ORGANIC, "Organic Extinction", { committed: 1 })], promised: { [ORGANIC]: [PROMISE] }, onClose });
+    const onLeave = vi.fn();
+    sheet({ yours: [line(ORGANIC, "Organic Extinction", { committed: 1 })], promised: { [ORGANIC]: [PROMISE] }, onClose, onLeave });
     toYours();
     fireEvent.click(within(tile("Organic Extinction")).getByTestId("trade-chip-offered"));
     const pop = screen.getByTestId("trade-offered-pop");
@@ -293,7 +295,8 @@ describe("your side", () => {
     const open = within(row).getByRole("link");
     expect(open.getAttribute("href")).toBe("/friends/requests?tab=ofYou");
     fireEvent.click(open);
-    expect(onClose).toHaveBeenCalled();
+    expect(onLeave).toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("keeps the ask-back's own Yes card in the trade and removable-proof, not Promised", () => {
@@ -441,5 +444,23 @@ describe("a trade opened from its row", () => {
     await land(view({ round: 3, state: "theirCounter", offeredAt: "2026-12-23T00:00:00.000Z" }));
     expect(screen.queryByTestId("trade-picker")).toBeNull();
     expect(screen.getByTestId("trade-box").dataset.tradeState).toBe("theirCounter");
+  });
+
+  it.each([["trade-mark", "accepted"], ["trade-update", "youMarked"]] as const)("%s leaves for the confirm, which is not the reader closing the trade", async (press, state) => {
+    keepRead(tradeKey(ID), view({ state, status: "accepted" }));
+    later();
+    vi.mocked(markTradedAction).mockResolvedValue({ ok: true } as never);
+    vi.mocked(previewConfirmAction).mockReturnValue(new Promise(() => {}));
+    const onClose = vi.fn();
+    const onLeave = vi.fn();
+    render(
+      <TradeConfirmHost>
+        <TradeSheet friend={COLIN} open={{ kind: "trade", id: ID, row: row("offer") }} held={false} theirSpares={[]} decks={[]} yourSpares={[]} offered={{}} promised={{}} asked={{}}
+          prices={{ store: "manapool", cents: {}, dated: null } as never} onClose={onClose} onLeave={onLeave} onOpen={() => {}} />
+      </TradeConfirmHost>,
+    );
+    await act(async () => { fireEvent.click(screen.getByTestId(press)); });
+    expect(onLeave).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

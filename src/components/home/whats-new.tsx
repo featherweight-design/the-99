@@ -29,7 +29,7 @@ import { NavIcon } from "../shell/nav-icons";
 import { FEED_SHOWN, ShowAllFooter } from "../feed/show-all";
 import { FEED_DAY, FEED_ROWS, FeedSheet } from "../feed/feed-sheet";
 import { useFeedSheet } from "../feed/use-feed-sheet";
-import { AnsweredRowsProvider } from "../feed/answered-rows";
+import { AnsweredRowsProvider, AnsweredRowsToast } from "../feed/answered-rows";
 import { captureToolEvent } from "../../lib/analytics/posthog";
 import { feedCountBucket } from "../../lib/analytics/tool-events";
 import { DismissButton, useFeedDismiss } from "../feed/dismiss";
@@ -242,7 +242,7 @@ export function WhatsNew({ feed: served, now, faces, zone = null, archive = fals
                 sheet.show();
                 captureToolEvent("feed_show_all", { count: feedCountBucket(feed.items.length) });
               }} onDismiss={onDismiss} archive={archive} clearCount={clearable.length} onClear={clearAll} />
-              {sheet.open && feed.items.length > 0 && (
+              {sheet.open && feed.items.length > 0 ? (
                 <FeedSheet
                   items={feed.items}
                   now={now}
@@ -260,7 +260,7 @@ export function WhatsNew({ feed: served, now, faces, zone = null, archive = fals
                   onComboClosed={sheet.comboClosed}
                   onClose={sheet.close}
                 />
-              )}
+              ) : <AnsweredRowsToast />}
             </HoverPreviewProvider>
             </AnsweredRowsProvider>
           </AnswerSheetProvider>

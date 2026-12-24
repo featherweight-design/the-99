@@ -93,6 +93,19 @@ describe("an answer still out when Show all gives way", () => {
     await waitFor(() => expect(showAll()).not.toBeNull());
     expect(row(ASKED).querySelector("[data-row-ask]")).not.toBeNull();
   });
+
+  it("says so inside Show all when it is refused after the list has come back", async () => {
+    let refuse: (v: unknown) => void = () => {};
+    m.answer.mockReturnValue(new Promise((r) => { refuse = r; }));
+    await makeItATrade();
+    fireEvent.click(screen.getByText("close the trade"));
+    await waitFor(() => expect(showAll()).not.toBeNull());
+    await act(async () => { refuse({ ok: false }); });
+    // In the list, not on the page it holds inert.
+    expect(within(showAll()!).getByText(spareCopy.request.failed)).toBeInTheDocument();
+    expect(screen.getAllByText(spareCopy.request.failed)).toHaveLength(1);
+    expect(row(ASKED).querySelector("[data-row-ask]")).not.toBeNull();
+  });
 });
 
 describe("Show all gives way to an ask", () => {
