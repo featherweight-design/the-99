@@ -20,6 +20,7 @@ const PANEL_IMPORTERS = new Set([
   "src/components/decks/manifest-rows.tsx",
   "src/components/decks/suggested-changes-pick-line.tsx",
   "src/components/decks/suggested-changes-run.tsx",
+  "src/components/decks/suggested-waiting.tsx",
   "src/components/decks/suggestion-card.tsx",
   "src/components/decks/suggestion-line.tsx",
   "src/components/decks/suggestion-lists.tsx",
