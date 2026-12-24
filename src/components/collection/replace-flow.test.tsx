@@ -448,7 +448,8 @@ describe("ReplaceFlow · the ledger review (collection edit A2)", () => {
     // Cancel sits in the choice's own foot, beside a held Continue, so the foot does not move when the figures land.
     const foot = screen.getByRole("button", { name: "Cancel" }).closest("div[class*='border-t']") as HTMLElement;
     expect(foot).not.toBeNull();
-    expect(within(foot).getByRole("button", { name: /^Review the/ }).hasAttribute("disabled")).toBe(true);
+    // Nothing is picked yet, so it does not name one of the answers.
+    expect(within(foot).getByRole("button", { name: collectionEditCopy.upload.continueNone }).hasAttribute("disabled")).toBe(true);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
