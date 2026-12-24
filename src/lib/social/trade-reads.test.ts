@@ -291,7 +291,7 @@ describe("tradesWaitingWith", () => {
 describe("loadOwnSparesFor", () => {
   it("reads nothing for someone who is not a friend", async () => {
     vi.mocked(resolveFriend).mockResolvedValue(null);
-    expect(await loadOwnSparesFor("v", PF)).toEqual([]);
+    expect(await loadOwnSparesFor("v", PF)).toBeNull();
     expect(exec).not.toHaveBeenCalled();
     expect(loadFriendSpareList).not.toHaveBeenCalled();
   });
