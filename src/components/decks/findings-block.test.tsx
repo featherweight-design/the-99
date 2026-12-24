@@ -217,7 +217,7 @@ describe("a card opened from the receipt", () => {
     expect(back.getAttribute("aria-label")).toBe("Back to Game changers");
     expect(back.textContent).toBe(`←${cardSheetCopy.back.shown(cardSheetCopy.back.kinds.findings)}`);
     const receipt = screen.getByTestId("receipt-modal");
-    expect((receipt.lastElementChild as HTMLElement).style.opacity).toBe("0.35");
+    expect(receipt.querySelector<HTMLElement>(":scope > .overflow-y-auto")!.style.opacity).toBe("0.35");
     await act(async () => { fireEvent.click(back); });
     await act(() => new Promise<void>((r) => { setTimeout(r, STACK_DROP_MS); }));
     expect(screen.queryAllByRole("dialog").some((d) => d.getAttribute("aria-labelledby") === "card-modal-title")).toBe(false);
