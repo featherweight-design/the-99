@@ -1,6 +1,7 @@
 // A trade or an ask opened from What's new's Show all. Its sheet draws in the page, which Show all holds inert, so Show all
 // gives way first and comes back when the reader closes it (#3371 for combos). Opened under it, both were dead to a press.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FeedView, HomeFeed } from "../../lib/feed/home";
 import { spareCopy } from "../../lib/copy/social";
@@ -15,7 +16,9 @@ vi.mock("../../app/settings/feed-actions", () => ({ saveFeedKinds: vi.fn(), clos
 vi.mock("../../app/friends/spare-actions", () => ({ answerSpareAction: m.answer, answerOfferAction: vi.fn() }));
 vi.mock("../../app/friends/actions", () => ({ shareSparesWithFriendAction: m.share }));
 vi.mock("../../app/friends/trade-actions", () => ({ openTradeSheetAction: m.sheet }));
-vi.mock("../cards/card-detail-provider", async () => (await import("../../test/card-detail-mock")).withSplitHooks({ useCardDetailIfAny: () => null }));
+vi.mock("../cards/card-detail-provider", async () => (await import("../../test/card-detail-mock")).withSplitHooks({
+  useCardDetailIfAny: () => null, CardDetailProvider: ({ children }: { children: ReactNode }) => children,
+}));
 vi.mock("../social/trade-ask", async (original) => ({
   ...(await original<typeof import("../social/trade-ask")>()),
   useTradeAsk: () => ({ open: m.ask, stateFor: () => null, has: () => true }),
