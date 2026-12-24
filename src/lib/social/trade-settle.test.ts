@@ -33,6 +33,8 @@ describe("a revert in Collection history and the trade it came from", () => {
     const [w, ...rest] = await writes([{ trade_id: TRADE, depth: 1, ids: [ENTRY, FIRST] }]);
     expect(rest).toEqual([]);
     expect(w.sql).toMatch(/str\.proposer_marked_at is not null and str\.proposer_confirmed_at is null/);
+    // The reader's own unfinished claim gives way to the new entry; the friend's side keeps its own.
+    expect(w.sql).toMatch(/coalesce\(case when str\.recipient_user_id = \$\d+ then null else str\.recipient_confirm_history_id end, case when str\.recipient_user_id = \$\d+ then \$\d+::uuid end\)/);
     expect(w.params).toContain(TRADE);
     expect(w.params).toContain(REVERT);
   });

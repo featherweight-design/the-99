@@ -103,13 +103,19 @@ export function clearQuietQuery(viewerId: string, lines: readonly { oracleId: st
 /** A trade match's dedupe key: one item per card per friend, ever. */
 export const tradeMatchKey = (oracleId: string, friendUserId: string): string => `${oracleId}:${friendUserId}`;
 
-/** Brings `data.spare` (how many copies the friend can spare) up to now on matches already written; the feed drops one whose every copy is promised. */
-export function respareQuery(viewerId: string, told: readonly { key: string; spare: number }[]): SQL {
+/**
+ * Brings `data.spare` (how many copies the friend can spare) up to now on the matches already written for the cards this
+ * notice read: 0 where no spare came back, so a copy that left in a trade is not offered again. The feed drops a match with no copy left.
+ */
+export function respareQuery(viewerId: string, wished: readonly string[], told: readonly { key: string; spare: number }[]): SQL {
+  const cards = sql.param([...wished]);
   const keys = sql.param(told.map((t) => t.key));
   const spares = sql.param(told.map((t) => t.spare));
   return sql`update ${feedItems} rfi set data = rfi.data || jsonb_build_object('spare', told.spare)
-    from unnest(${keys}::text[], ${spares}::int[]) as told(key, spare)
-    where rfi.user_id = ${viewerId} and rfi.kind = 'trade-match' and rfi.dedupe_key = told.key
+    from (select ofi.id, coalesce(tt.spare, 0) as spare from ${feedItems} ofi
+      left join unnest(${keys}::text[], ${spares}::int[]) as tt(key, spare) on tt.key = ofi.dedupe_key
+      where ofi.user_id = ${viewerId} and ofi.kind = 'trade-match' and ofi.oracle_id = any(${cards}::uuid[])) told
+    where rfi.id = told.id
       and (rfi.data ->> 'spare') is distinct from told.spare::text`;
 }
 
@@ -195,13 +201,14 @@ export async function noticeTradeMatches(viewerId: string, env: NodeJS.ProcessEn
         const friendUserId = byPublic.get(s.friend.publicId);
         return friendUserId ? [{ key: tradeMatchKey(s.oracleId, friendUserId), spare: s.spare }] : [];
       });
-      if (told.length > 0) await tx.execute(respareQuery(viewerId, told));
+      await tx.execute(respareQuery(viewerId, wished, told));
       // In the writes' transaction: a failed write leaves the lines quiet, so the retry still never pushes them.
       const clear = judged();
       if (clear.length > 0) await tx.execute(clearQuietQuery(viewerId, clear));
       return n;
     });
   } else {
+    await db.execute(respareQuery(viewerId, wished, []));
     const clear = judged();
     if (clear.length > 0) await db.execute(clearQuietQuery(viewerId, clear));
   }

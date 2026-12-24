@@ -37,7 +37,7 @@ const PROMISE: PromisedTo = { requestId: "9b6b8d7c-2f4e-4b1a-9a3e-1c2d3e4f5a6b",
 
 function sheet({ theirs = [], decks = [], yours = [], promised = {}, asked = {}, open = { kind: "new" } as TradeOpen, onClose = () => {}, sharing, onShared }: {
   theirs?: (FriendSpareLine & { deckNeed?: number; deckNames?: readonly string[]; decks?: readonly DeckRef[] })[]; decks?: readonly DeckRef[]; yours?: FriendSpareLine[]; promised?: Record<string, PromisedTo[]>; asked?: Record<string, number>;
-  open?: TradeOpen; onClose?: () => void; sharing?: boolean; onShared?: () => Promise<boolean>;
+  open?: TradeOpen; onClose?: () => void; sharing?: boolean; onShared?: () => void | Promise<boolean>;
 }) {
   return render(
     <TradeSheet friend={COLIN} open={open} held={false} theirSpares={theirs.map((l) => ({ deckNeed: 0, deckNames: [], decks: [], ...l }))} decks={decks} yourSpares={yours} offered={{}} promised={promised} asked={asked}
@@ -319,6 +319,7 @@ describe("your side while the friend cannot see your spares", () => {
     const press = screen.getByTestId("trade-share-first");
     fireEvent.click(press);
     expect(press.getAttribute("aria-busy")).toBe("true");
+    expect(press).toHaveAccessibleName(t.empty.unsharedBusy);
     fireEvent.click(press);
     expect(shareSparesWithFriendAction).toHaveBeenCalledTimes(1);
     expect(shareSparesWithFriendAction).toHaveBeenCalledWith(COLIN.publicId, true);
@@ -335,9 +336,18 @@ describe("your side while the friend cannot see your spares", () => {
     expect(screen.getByTestId("trade-share-first").getAttribute("aria-busy")).not.toBe("true");
   });
 
+  it("does not stay busy when the page's refresh brings no spares", async () => {
+    vi.mocked(shareSparesWithFriendAction).mockResolvedValueOnce({ ok: true } as never);
+    sheet({ sharing: false, onShared: () => undefined });
+    toYours();
+    fireEvent.click(screen.getByTestId("trade-share-first"));
+    await waitFor(() => expect(screen.getByText(friendShareCopy.box.failed)).toBeTruthy());
+  });
+
   it("still says there are no spares to a reader who shares and has none", () => {
     sheet({});
     toYours();
+    expect(screen.getByText(t.empty.yoursTitle)).toBeTruthy();
     expect(screen.queryByTestId("trade-share-first")).toBeNull();
     expect(screen.getByTestId("trade-pick-search")).toBeTruthy();
   });

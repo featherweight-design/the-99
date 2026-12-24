@@ -8,13 +8,15 @@ import type { db } from "../../db";
 import { collectionHistory, trades } from "../../db/schema";
 
 /** Records the write that landed. A rescind that wins the race after the claim still settles, so the collection change keeps its ledger link for Undo. */
-export function settleQuery(viewerId: string, tradeId: string, now: Date, wrote: boolean, claimId: string): SQL {
+export function settleQuery(viewerId: string, tradeId: string, now: Date, wrote: boolean, claimId: string, replaceClaim = false): SQL {
+  // The reader's own claim gives way when asked (a claim that never wrote names no entry); the friend's never does.
+  const kept = (column: SQL, side: SQL) => (replaceClaim ? sql`case when ${side} = ${viewerId} then null else ${column} end` : column);
   const at = sql`${now.toISOString()}::timestamptz`;
   return sql`update ${trades} str set
       proposer_confirmed_at = case when str.proposer_user_id = ${viewerId} then ${at} else str.proposer_confirmed_at end,
       recipient_confirmed_at = case when str.recipient_user_id = ${viewerId} then ${at} else str.recipient_confirmed_at end,
-      proposer_confirm_history_id = case when str.proposer_user_id = ${viewerId} and not ${wrote} then null else coalesce(str.proposer_confirm_history_id, case when str.proposer_user_id = ${viewerId} then ${claimId}::uuid end) end,
-      recipient_confirm_history_id = case when str.recipient_user_id = ${viewerId} and not ${wrote} then null else coalesce(str.recipient_confirm_history_id, case when str.recipient_user_id = ${viewerId} then ${claimId}::uuid end) end
+      proposer_confirm_history_id = case when str.proposer_user_id = ${viewerId} and not ${wrote} then null else coalesce(${kept(sql`str.proposer_confirm_history_id`, sql`str.proposer_user_id`)}, case when str.proposer_user_id = ${viewerId} then ${claimId}::uuid end) end,
+      recipient_confirm_history_id = case when str.recipient_user_id = ${viewerId} and not ${wrote} then null else coalesce(${kept(sql`str.recipient_confirm_history_id`, sql`str.recipient_user_id`)}, case when str.recipient_user_id = ${viewerId} then ${claimId}::uuid end) end
     where str.id = ${tradeId} and str.status in ('accepted', 'traded', 'rescinded')
       and ((str.proposer_user_id = ${viewerId} and str.proposer_marked_at is not null and str.proposer_confirmed_at is null)
         or (str.recipient_user_id = ${viewerId} and str.recipient_marked_at is not null and str.recipient_confirmed_at is null))
@@ -65,5 +67,5 @@ export async function followTradeRevert(
   // Matched on the chain's own ids, so a later confirm, which is another entry, is never taken back with it.
   await tx.execute(Number(from.depth) % 2 === 0
     ? unsettleQuery(viewerId, from.ids)
-    : settleQuery(viewerId, from.trade_id, now, true, revert.id));
+    : settleQuery(viewerId, from.trade_id, now, true, revert.id, true));
 }

@@ -9,13 +9,11 @@
  *   still in and the viewer is in too);
  * - any other item naming a friend stands only while the two are still friends.
  * - and a trade match stands only while Colin has NOT kept that card back (`spare_keep`, his `friend_user_id` and the
- *   row's `oracle_id`). Keeping a card back is his withdrawal of the offer, so it retracts the match. A later change
- *   to his threshold or to how many spare copies he holds does NOT: the row is a dated notice, like a price drop that
- *   later rises again (lead's ruling, PR #2184 review round 1).
+ *   row's `oracle_id`). Keeping a card back is his withdrawal of the offer, so it retracts the match.
  * - and a trade match stands only while the viewer still WANTS the card (`unionLines`: collected, or taken off the
  *   wishlist, drops it) and Colin still has a copy to give: not every spare he had when it was last noticed (`data.spare`,
  *   `trade-match.ts`) is promised in a Yes or an accepted trade. So the match names the cards the viewer can still get, as
- *   the friend's own page does. An item from before `data.spare` skips that last test until the next notice writes it.
+ *   the friend's own page does (Hugh, 2026-12-23; it replaces PR #2184's ruling that a match outlives his spares). An item from before `data.spare` skips that last test until the next notice writes it.
  * - a SPARE REQUEST ("Ann wants your spare") stands only while its ask (`spare_requests`, by the request id the writer
  *   used as the dedupe key) is still open and unexpired: answering it, or fourteen days passing, drops it with no write.
  *   An ANSWER to the reader's own ask ("Colin can spare Jace", `answerOf`) stands while that ask still holds the answer

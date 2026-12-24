@@ -9,7 +9,7 @@ import { NotLegalMark } from "../cards/not-legal-mark";
 import { notLegalSpoken } from "../../lib/cards/not-legal";
 import Link from "next/link";
 import { PendingReporter } from "../shell/pending-reporter";
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ModalChrome, type SheetBack } from "../decks/receipt-modal";
 import { leaveDialogsForNavigation } from "../../lib/a11y/dialog";
@@ -26,6 +26,7 @@ import { HydratedImg, useHydrated } from "../ui/hydrated-art";
 import { PanelEmpty } from "./section-panel";
 import { MutationError } from "../ui/mutation-error";
 import { waiting } from "../ui/pending-mark";
+import { SteadyLabel } from "../ui/steady-label";
 import { friendShareCopy } from "../../lib/copy/friend-share";
 import { shareSparesWithFriendAction } from "../../app/friends/actions";
 import { SpareGlyph } from "./spare-key-item";
@@ -325,14 +326,23 @@ function ShareFirst({ friend, onShared }: { friend: OtherSide; onShared?: () => 
     } catch (e) {
       captureClientError("friend.share-spares", e);
     }
-    // The share is idempotent, so a press after a failed re-read is safe.
-    if (!ok || (await onShared?.()) === false) setPhase("failed");
+    if (!ok) return setPhase("failed");
+    // The share is idempotent, so a press after a re-read that brought no spares is safe. A page's refresh answers nothing:
+    // in one transition with it, the failure lands only with the redraw, and only if this empty state is still there.
+    const read: { answer?: void | Promise<boolean> } = {};
+    startTransition(() => {
+      read.answer = onShared?.();
+      if (!read.answer) setPhase("failed");
+    });
+    if ((await read.answer) === false) setPhase("failed");
   }
   return (
     <PanelEmpty title={<PersonText text={t.empty.unsharedTitle(friend.displayName)} />} body={t.empty.unsharedBody}
       action={
         <>
-          <PrimaryButton data-testid="trade-share-first" {...waiting(phase === "saving")} onClick={() => void share()} className={`${ACTION_SIZE} mt-[10px] font-medium`}>{t.empty.unsharedAction}</PrimaryButton>
+          <PrimaryButton data-testid="trade-share-first" {...waiting(phase === "saving")} onClick={() => void share()} className={`${ACTION_SIZE} mt-[10px] font-medium`}>
+            <SteadyLabel hold={[t.empty.unsharedAction, t.empty.unsharedBusy]}>{phase === "saving" ? t.empty.unsharedBusy : t.empty.unsharedAction}</SteadyLabel>
+          </PrimaryButton>
           {phase === "failed" ? <MutationError message={friendShareCopy.box.failed} /> : null}
         </>
       } />

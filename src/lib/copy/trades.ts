@@ -349,7 +349,7 @@ export const tradeCopy = {
     /** The reader has spares or not, but this friend can't see them, so none can go on an offer. */
     unsharedTitle: (f: Name) => personText`${f} can’t see your spares`,
     unsharedBody: "Share them to add one to this trade.",
-    unsharedAction: "Share my spares",
+    unsharedAction: "Share my spares", unsharedBusy: "Sharing…",
     yoursAction: (f: Name) => personText`Ask ${f} for a spare instead`,
     theirsTitle: (f: Name) => personText`${f} has no spares right now`,
     theirsBody: (f: Name) => personText`Their spares show here once ${f}’s decks leave copies free.`,

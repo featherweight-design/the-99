@@ -91,7 +91,7 @@ describe("noticeTradeMatches", () => {
       fn({ execute: async (q: SQL) => { if (label(q) === "respare") told = render(q).params; return { rows: [] }; } } as never));
     await noticeTradeMatches("viewer_1", ENV);
     expect(h.records.map((r) => r.data)).toEqual([{ spare: 3 }]);
-    expect(told).toEqual([["l:friend_1"], [3], "viewer_1"]);
+    expect(told).toEqual([["l:friend_1"], [3], "viewer_1", ["l"]]);
   });
 
   it("leaves a skipped card's line quiet, and clears a hand-wanted card's quiet synced row", async () => {
@@ -118,6 +118,8 @@ describe("noticeTradeMatches", () => {
     h.rows = [row("q", "2026-11-27 10:00:00+00", true)];
     await noticeTradeMatches("viewer_1", ENV);
     expect(h.calls).toContain("db:clear");
+    // And a match told before says no copy is left.
+    expect(h.calls).toContain("db:respare");
     h.calls = [];
     h.rows = [row("l", null, false)];
     await noticeTradeMatches("viewer_1", ENV);
