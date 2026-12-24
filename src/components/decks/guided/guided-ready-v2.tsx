@@ -11,6 +11,7 @@ import { avgText, keyCards, roleTiles, TOLD_ROLES, WIN_CARD_COUNT, type GuidedFa
 import type { StrategyKey } from "../../../lib/strategy/score";
 import { BracketMark } from "../bracket-mark";
 import { CardDetailTrigger, CardSet } from "../../cards/card-detail-context";
+import { RulesLine } from "../../cards/oracle-text";
 import { HoverPreviewProvider } from "../hover-preview";
 import { SheetFrame } from "../sheet-frame";
 import type { FindingArt } from "../receipt-modal";
@@ -157,7 +158,7 @@ function CardRow({ role, card, win = false }: { /** A win condition in its own s
       <span className="flex min-w-0 flex-col gap-[3px]">
         {role !== undefined && <span className="flex items-center justify-between gap-[8px]"><span className={KICK}>{(copy.roles.one as Record<string, string>)[role] ?? roleName(role)}</span><Marks card={card} id={`${id}-marks`} /></span>}
         <CardDetailTrigger oracleId={card.oracleId} name={card.name} imageUri={card.imageUri ?? undefined} preview describedBy={describedBy} className="max-w-full self-start truncate text-left text-[13.5px] font-semibold text-[color:var(--fg)]">{card.name}</CardDetailTrigger>
-        {card.reason && <span id={`${id}-why`} className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{card.reason}</span>}
+        {card.reason && <span id={`${id}-why`} className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]"><RulesLine text={card.reason} /></span>}
         {role === undefined && (card.buy || card.kept) && <span className="mt-[3px] flex"><Marks card={card} id={`${id}-marks`} /></span>}
       </span>
     </li>

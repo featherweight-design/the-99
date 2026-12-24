@@ -35,6 +35,7 @@ import { useVisualViewportFrame, VV_FRAME } from "../../ui/visual-viewport";
 import { BracketMark, bracketInk } from "../bracket-mark";
 import { StrategyIcon } from "../strategy-icon";
 import type { StrategyKey } from "../../../lib/strategy/score";
+import { TrackerPick } from "./tracker-pick";
 import { ACCENT_PRESS, FOOT, FOOT_LINE, GHOST_PRESS } from "./guided-run-view";
 import { WordsReadBack } from "../words-read-back";
 import { wordsReadCopy } from "../../../lib/copy/words-read";
@@ -168,7 +169,7 @@ function Tracker({ picks, step, labels, onGo }: { picks: SheetPicks; step: Sheet
               + (done ? "bg-[color:var(--accent)] text-[color:var(--bg)]" : "border border-solid border-[color:var(--border-strong)]")}>{done ? "✓" : i + 1}</span>
             <span className="flex min-w-0 flex-col">
               <span className={"font-mono text-[9.5px] uppercase tracking-[0.08em] " + (here ? "font-semibold text-[color:var(--fg)]" : "")}>{copy.steps[s]}</span>
-              {done && labels[s] && <span className="block min-w-0 truncate text-[12px] text-[color:var(--fg)]">{labels[s]}</span>}
+              {done && labels[s] && <TrackerPick full={labels[s]} short={s === "cards" && picks.poolMode ? copy.cards.short[picks.poolMode] : null} />}
             </span>
             {here && <span className="sr-only">{copy.choosing}</span>}
           </>
