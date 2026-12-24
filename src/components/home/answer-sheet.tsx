@@ -6,6 +6,9 @@
 // request for good, closes the sheet and takes the Home item with it through the row's own dismiss, so focus lands on
 // the next item's ✕ as the shipped ✕ sends it; a failed Clear keeps the sheet and shows the shared toast.
 //
+// The sheet opens at the press on the row's shapes (Hugh, 2026-12-24), and an answer opened before this session draws at
+// once and is read again behind it (`session-reads.ts`).
+//
 // What's new owns it (`AnswerSheetProvider`): the item key, the dismiss, and the visit's seen set. Off the provider (or
 // when the open is refused) the press goes to /friends, as it shipped.
 import { captureClientError } from "../../lib/sentry/capture-client";
@@ -13,7 +16,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { closeSpareAction, openAnswerAction, openOfferAnswerAction } from "../../app/friends/spare-actions";
-import { dialogsUp } from "../../lib/a11y/dialog";
+import { leaveDialogsForNavigation } from "../../lib/a11y/dialog";
+import { dropReads, keptRead, readAgain } from "../../lib/session/session-reads";
 import { announceAnswerSeen } from "../shell/answer-seen";
 import { spareCopy } from "../../lib/copy/social";
 import type { FeedView } from "../../lib/feed/home";
@@ -24,25 +28,25 @@ import { personAttrs } from "../../lib/person-name";
 import { PendingReporter } from "../shell/pending-reporter";
 import { waiting } from "../ui/pending-mark";
 import { useSpareToast } from "../social/spare-answer";
-import { OfferAnswerSheet } from "./offer-answer-sheet";
+import { AnswerRowLoading, OfferAnswerSheet } from "./offer-answer-sheet";
 import { RequestPicture, RequestText, requestText } from "../social/your-requests";
 
 const m = spareCopy.request.mine;
 
 type Ctx = {
   /**
-   * Opens the item's request over Home. `from` is the press: a close hands focus back to it explicitly (Safari never
-   * focuses a pressed button, and the open waits on the action, so the dialog's own restore can find only the body),
-   * and Clear finds the row's ✕ from it.
+   * Opens the item's request over Home, at the press. `from` is the press: a close hands focus back to it explicitly
+   * (Safari never focuses a pressed button, so the dialog's own restore can find only the body), and Clear finds the
+   * row's ✕ from it.
    */
   open: (item: FeedView, from: HTMLElement) => void;
-  /** The item whose open is out, so its press reads busy. */
-  pending: string | null;
 };
 const AnswerSheetContext = createContext<Ctx | null>(null);
 export const useAnswerSheet = (): Ctx | null => useContext(AnswerSheetContext);
 
-type Open = { item: FeedView; from: HTMLElement } & ({ request: YourRequest; entry?: undefined } | { entry: HistoryEntry; request?: undefined });
+/** `request` or `entry` once read, by what the item answers; neither while it is on its way. */
+type Open = { item: FeedView; from: HTMLElement; request?: YourRequest; entry?: HistoryEntry };
+type Answered = Awaited<ReturnType<typeof openAnswerAction>> | Awaited<ReturnType<typeof openOfferAnswerAction>>;
 
 /**
  * What's new's answer sheet. `onSeen` takes the item's diamond off for the visit; `onCleared` hides the item through
@@ -55,7 +59,6 @@ export function AnswerSheetProvider({ now, onSeen, onCleared, children }: {
   children: ReactNode;
 }) {
   const router = useRouter();
-  const [pending, setPending] = useState<string | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
   // The sheet up now, read by a Clear whose reply lands after it closed.
   const current = useRef<Open | null>(null);
@@ -63,40 +66,45 @@ export function AnswerSheetProvider({ now, onSeen, onCleared, children }: {
     current.current = open;
   }, [open]);
   async function openItem(item: FeedView, from: HTMLElement) {
-    if (pending) return;
-    setPending(item.key);
+    const key = `answer:${item.key}`;
+    const fill = (out: Answered | null | undefined): Open => ({ item, from, ...(out?.ok ? ("entry" in out ? { entry: out.entry } : { request: out.request }) : {}) });
+    const opening = fill(keptRead<Answered>(key));
+    // Two presses in one frame: the second is not another open.
+    if (current.current) return;
+    current.current = opening;
+    setOpen(opening);
     // An answer to the reader's OFFER (You have it R2) opens the request-history row; an answer to their ask, their Your
     // requests row. Neither is a sheet the other can open: the server resolves the key to the one kind it names.
     const offered = item.offer === true;
-    const out = offered ? await openOfferAnswerAction(item.key).catch((e) => {
-          captureClientError("home.offer-answer-open", e);
-          return null;
-        })
-      : await openAnswerAction(item.key).catch((e) => {
-          captureClientError("home.answer-open", e);
-          return null;
-        });
-    setPending(null);
+    const out = await readAgain<Answered>(key, () => (offered ? openOfferAnswerAction(item.key) : openAnswerAction(item.key))).catch((e) => {
+      captureClientError(offered ? "home.offer-answer-open" : "home.answer-open", e);
+      return null;
+    });
     // The server marked an ask's answer seen whatever happens next (an offer's answer has no stamp: its diamond goes for
     // the visit), so the diamond, the count and the Friends badge follow it.
     if (out?.ok) {
       onSeen(item.key);
       if ("counted" in out && out.counted) announceAnswerSeen(new Date(out.request.answeredAt ?? 0).toISOString());
     }
-    // The item was dismissed while the open was out (its press is gone), or the reader opened another sheet meanwhile:
-    // either way they moved on, so the late reply opens nothing and goes nowhere.
-    if (!from.isConnected || dialogsUp().length > 0) return;
+    // The reader closed the sheet while the open was out: they moved on, so the late reply opens nothing and goes nowhere.
+    if (current.current !== opening) return;
     // Refused (cleared since, or the switch off) or failed: where the press went as it shipped (an offer's answer is
     // read on Request history).
-    if (!out?.ok) return router.push(offered ? "/friends/requests" : "/friends");
-    setOpen("entry" in out ? { item, entry: out.entry, from } : { item, request: out.request, from });
+    if (!out?.ok) {
+      // The sheet's history entry stays under the new route: released by a close, its Back would cancel the push.
+      leaveDialogsForNavigation();
+      dropReads(key);
+      setOpen(null);
+      return router.push(offered ? "/friends/requests" : "/friends");
+    }
+    setOpen(fill(out));
   }
   return (
-    <AnswerSheetContext.Provider value={{ open: (item, from) => void openItem(item, from), pending }}>
+    <AnswerSheetContext.Provider value={{ open: (item, from) => void openItem(item, from) }}>
       {children}
-      {open?.entry && (
+      {open && open.item.offer === true && (
         <OfferAnswerSheet
-          entry={open.entry}
+          entry={open.entry ?? null}
           now={now}
           onClose={() => {
             const back = open.from;
@@ -107,9 +115,9 @@ export function AnswerSheetProvider({ now, onSeen, onCleared, children }: {
           }}
         />
       )}
-      {open?.request && (
+      {open && open.item.offer !== true && (
         <AnswerSheet
-          request={open.request}
+          request={open.request ?? null}
           now={now}
           onClose={() => {
             const back = open.from;
@@ -124,6 +132,7 @@ export function AnswerSheetProvider({ now, onSeen, onCleared, children }: {
             // Closed while the Clear was out: the request is gone, so its item goes too, but the reader is elsewhere
             // now (perhaps in another sheet), so focus stays where they put it.
             const still = current.current === open;
+            dropReads(`answer:${open.item.key}`);
             if (still) setOpen(null);
             onCleared(open.item.key, row, still);
           }}
@@ -133,12 +142,12 @@ export function AnswerSheetProvider({ now, onSeen, onCleared, children }: {
   );
 }
 
-function AnswerSheet({ request, now, onClose, onCleared }: { request: YourRequest; now: string; onClose: () => void; onCleared: () => void }) {
+function AnswerSheet({ request, now, onClose, onCleared }: { request: YourRequest | null; now: string; onClose: () => void; onCleared: () => void }) {
   const toast = useSpareToast();
   const [busy, setBusy] = useState(false);
-  const text = requestText(request, new Date(now));
+  const text = request ? requestText(request, new Date(now)) : null;
   async function clear() {
-    if (busy) return;
+    if (busy || !request) return;
     setBusy(true);
     const ok = await closeSpareAction(request.id).then((o) => o.ok, () => false);
     setBusy(false);
@@ -163,7 +172,7 @@ function AnswerSheet({ request, now, onClose, onCleared }: { request: YourReques
           </div>
         }
       >
-        <div
+        {request && text ? <div
           data-testid="answer-sheet-row"
           data-state={request.state}
           // The body stretches an only child, and at the minimum height that would stretch this row.
@@ -184,7 +193,7 @@ function AnswerSheet({ request, now, onClose, onCleared }: { request: YourReques
           >
             {m.sheet.clear}
           </button>
-        </div>
+        </div> : <AnswerRowLoading press />}
       </ModalChrome>
       {toast.node}
     </>

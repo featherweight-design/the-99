@@ -28,6 +28,7 @@ import { ArtLayer } from "../ui/art-layer";
 import { HELD_NARROW, HELD_PHONE } from "../ui/held-height";
 import { SteadyLabel } from "../ui/steady-label";
 import { BUSY_HOST, BusyEdge } from "../ui/pending-mark";
+import { LineShape, LoadingShapes } from "../ui/loading-shapes";
 import { GRAB_AREA, SheetGrabber } from "../ui/sheet-grabber";
 import { useSheetDrag } from "../ui/sheet-drag";
 
@@ -64,6 +65,21 @@ type DeckConfirmProps = {
   onPendingChange: (pending: boolean) => void;
   returnFocusRef?: RefObject<HTMLElement | null>;
 };
+
+/** The printing row while it is read: `PrintingRegion`'s confirm tiles, each with its set and its count line. */
+function PrintingsLoading() {
+  return (
+    <LoadingShapes label={c.loadingPrintings} className="-mx-[4px] flex gap-[12px] overflow-hidden px-[4px] pb-[2px] pt-[4px] md:gap-[14px]">
+      {[72, 58, 66, 50, 62].map((w, i) => (
+        <span key={i} className="flex w-[100px] flex-none flex-col md:w-[104px]">
+          <span className="block w-full rounded-[9px] bg-[color:var(--border)] [aspect-ratio:63/88]" />
+          <LineShape w={w} h={9} line={18} className="mt-[7px]" />
+          <LineShape w={44} h={7} line={16} className="mt-[2px]" />
+        </span>
+      ))}
+    </LoadingShapes>
+  );
+}
 
 /** I got it on a deck's own Shopping row: one deck, through `markBought`. */
 export function GotItConfirm({ deckId, card, ...rest }: DeckConfirmProps) {
@@ -338,9 +354,7 @@ export function GotItConfirmForm<F>({
               {choices === null ? (
                 // The choices are read when the form opens: what the player holds of each printing is
                 // the count the write is checked against.
-                <p aria-busy={!loadFailed} className="m-0 text-[12.5px] text-[color:var(--fg-muted)]">
-                  {loadFailed ? null : `${c.choosePrinting}…`}
-                </p>
+                loadFailed ? null : <PrintingsLoading />
               ) : single ? (
                 <SinglePrinting choice={choices[0]} />
               ) : (

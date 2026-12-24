@@ -77,7 +77,7 @@ export function TradesOnTab({ friend, theirSpares, decks, trades, children }: {
     <OpenTrade.Provider value={setOpen}>
       <NoteAsk.Provider value={noteAsk}>
       <TradesHead friend={friend.displayName} rows={trades.rows} held={trades.held} now={trades.now} timeZone={timeZone}
-        onOpen={(id) => setOpen({ kind: "trade", id })} onPropose={() => setOpen({ kind: "new" })} />
+        onOpen={(id) => setOpen({ kind: "trade", id, row: trades.rows.find((r) => r.id === id) })} onPropose={() => setOpen({ kind: "new" })} />
       {children}
       {open ? (
         <CardDetailProvider onWishlistWrite={refresh}>

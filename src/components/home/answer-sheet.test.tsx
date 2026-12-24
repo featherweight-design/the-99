@@ -17,7 +17,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: 
 
 import { WhatsNew } from "./whats-new";
 import * as seen from "../shell/answer-seen";
-import * as dialogs from "../../lib/a11y/dialog";
+import { noteReader } from "../../lib/session/session-reads";
 import { feedCopy } from "../../lib/copy/feed";
 import { spareCopy } from "../../lib/copy/social";
 import type { FeedView, HomeFeed } from "../../lib/feed/home";
@@ -51,7 +51,10 @@ beforeEach(() => {
   m.close.mockResolvedValue({ ok: true, closed: "cleared" });
   m.dismiss.mockResolvedValue({ ok: true });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  noteReader(null);
+});
 
 describe("the answer sheet over Home", () => {
   it("opens the one request by the item's key, titled Your request, with Clear and the way to the whole list", async () => {
@@ -162,16 +165,45 @@ describe("the answer sheet's edges", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
-  it("an open that returns after its item was dismissed opens nothing and goes nowhere", async () => {
+  it("opens at the press on the row's shapes, with no Clear until the request lands", async () => {
     let reply!: (v: unknown) => void;
     m.open.mockReturnValue(new Promise((r) => { reply = r; }));
-    render(<WhatsNew feed={feed([answer(A), answer(B, { answer: "no" })])} now={NOW} />);
-    await act(async () => { fireEvent.click(press()); });
-    const first = document.querySelector<HTMLElement>("[data-feed-dismiss]")!;
-    await act(async () => { fireEvent.click(first); });
+    render(<WhatsNew feed={feed([answer(A)])} now={NOW} />);
+    fireEvent.click(press());
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByTestId("answer-sheet-loading")).toBeInTheDocument();
+    expect(within(dialog).queryByTestId("answer-sheet-clear")).toBeNull();
     await act(async () => { reply({ ok: true, request: request() }); });
+    expect(screen.queryByTestId("answer-sheet-loading")).toBeNull();
+    expect(screen.getByTestId("answer-sheet-clear")).toBeInTheDocument();
+  });
+
+  it("an answer opened before this session draws at once, and is read again", async () => {
+    noteReader("me");
+    render(<WhatsNew feed={feed([answer(A)])} now={NOW} />);
+    await act(async () => { fireEvent.click(press()); });
+    await act(async () => { fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: s.sheet.close })); });
+    m.open.mockReturnValue(new Promise(() => {}));
+    fireEvent.click(press());
+    expect(screen.queryByTestId("answer-sheet-loading")).toBeNull();
+    expect(screen.getByTestId("answer-sheet-row")).toBeInTheDocument();
+    expect(m.open).toHaveBeenCalledTimes(2);
+  });
+
+  it("an open that returns after its sheet was closed opens nothing and goes nowhere, but the answer still reads seen", async () => {
+    let reply!: (v: unknown) => void;
+    m.open.mockReturnValue(new Promise((r) => { reply = r; }));
+    const announced = vi.spyOn(seen, "announceAnswerSeen");
+    const { container } = render(<WhatsNew feed={feed([answer(A)])} now={NOW} />);
+    await act(async () => { fireEvent.click(press()); });
+    await act(async () => { fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: s.sheet.close })); });
+    await act(async () => { reply({ ok: true, request: request(), counted: true }); });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(m.push).not.toHaveBeenCalled();
+    // The server marked it seen all the same, so the diamond and the Friends badge still drop.
+    expect(container.querySelectorAll("[data-feed-unseen]")).toHaveLength(0);
+    expect(announced).toHaveBeenCalledTimes(1);
+    announced.mockRestore();
   });
 
   it("announces the answer to the Friends badge only when the badge counted it", async () => {
@@ -187,19 +219,5 @@ describe("the answer sheet's edges", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
-  });
-
-  it("an open that returns while another sheet is up opens nothing and goes nowhere, but the answer still reads seen", async () => {
-    const up = vi.spyOn(dialogs, "dialogsUp").mockReturnValue([document.body]);
-    const announced = vi.spyOn(seen, "announceAnswerSeen");
-    const { container } = render(<WhatsNew feed={feed([answer(A)])} now={NOW} />);
-    await act(async () => { fireEvent.click(press()); });
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(m.push).not.toHaveBeenCalled();
-    // The server marked it seen all the same, so the diamond and the Friends badge still drop.
-    expect(container.querySelectorAll("[data-feed-unseen]")).toHaveLength(0);
-    expect(announced).toHaveBeenCalledTimes(1);
-    announced.mockRestore();
-    up.mockRestore();
   });
 });

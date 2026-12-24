@@ -12,6 +12,7 @@ import { feedAge } from "../../lib/feed/age";
 import { tradeDay } from "../../lib/social/when";
 import { tradeFolded } from "../../lib/social/trade-rules";
 import { useTradeConfirm } from "./trade-confirm";
+import { dropTrade } from "../../lib/social/trade-session";
 import type { TradeListRow } from "../../lib/social/trade-reads";
 import type { OtherSide } from "../../lib/social/spare-requests";
 import { clearTradeAction, markTradedAction } from "../../app/friends/trade-actions";
@@ -122,6 +123,7 @@ export function TradeRows({ rows, now, timeZone, onOpen, fold = false, record = 
     setBusy(id);
     try {
       const out = await act(id);
+      dropTrade(id);
       if (out.ok) {
         router.refresh();
         // Either mark opens the marker's confirm at once (D1): the first mark writes their side without waiting on the friend.

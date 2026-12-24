@@ -32,7 +32,7 @@ import { useFeedSheet } from "../feed/use-feed-sheet";
 import { captureToolEvent } from "../../lib/analytics/posthog";
 import { feedCountBucket } from "../../lib/analytics/tool-events";
 import { DismissButton, useFeedDismiss } from "../feed/dismiss";
-import { AnswerSheetProvider, useAnswerSheet } from "./answer-sheet";
+import { AnswerSheetProvider } from "./answer-sheet";
 import { SocialToast, type SocialToastState } from "../social/social-toast";
 import { CLEAR_ALL_MAX } from "../../lib/social/feed-dismiss-limits";
 import { HOME_HEADING_ID } from "./home-heading";
@@ -157,10 +157,10 @@ export function WhatsNew({ feed: served, now, faces, zone = null, archive = fals
     if (lead) heldLead?.setGone(on ? lead : null);
   };
   // `only` is the Show all sheet's clear (the keys its chip shows): the page behind the sheet keeps focus where it is.
-  const clearAll = (pending: string | null, only?: readonly string[]) => {
+  const clearAll = (only?: readonly string[]) => {
     // Up to CLEAR_ALL_MAX rows, as before the roll-up; a rolled row writes every member it stands for, in slices one
     // write takes (`clearInSlices`), so a large day of matches never stops the rows after it.
-    const keys = [...new Set((only ?? clearable).filter((k) => k !== pending))].slice(0, CLEAR_ALL_MAX);
+    const keys = [...new Set(only ?? clearable)].slice(0, CLEAR_ALL_MAX);
     const write = keys.flatMap((k) => members.get(k) ?? [k]);
     if (keys.length === 0) return;
     const lead = leadKey && keys.includes(leadKey) ? leadKey : null;
@@ -246,7 +246,7 @@ export function WhatsNew({ feed: served, now, faces, zone = null, archive = fals
                   aside={archive ? <ArchiveEntry /> : undefined}
                   onDismiss={onDismiss}
                   onClear={(keys) => {
-                    clearAll(null, keys);
+                    clearAll(keys);
                     if (keys.length >= feed.items.length) sheet.close();
                   }}
                   place={sheet.place}
@@ -304,10 +304,8 @@ function withoutHidden(feed: HomeFeed, hidden: ReadonlySet<string>, goneLead: st
 function Rows({ wide, items, upcoming, now, faces, zone, onShowAll, onDismiss, archive, clearCount, onClear }: {
   wide: boolean; items: FeedView[]; upcoming: FeedView[]; now: string; faces?: FeedFaces; zone: string | null; onShowAll: () => void; onDismiss: (key: string, from: HTMLElement) => void; archive: boolean;
   /** Everything Clear all would clear (the lead included), and the press; the press shows from two items. */
-  clearCount: number; onClear: (pending: string | null) => void;
+  clearCount: number; onClear: () => void;
 }) {
-  // The item whose answer sheet is opening is skipped, as its ✕ is while an answer is out.
-  const pending = useAnswerSheet()?.pending ?? null;
   const { today, earlier, hidden } = feedGroups(items, now, false);
   // While Upcoming drops shows, the rest is always labelled (handoff call 1); otherwise only when both days hold rows.
   const grouped = upcoming.length > 0;
@@ -323,7 +321,7 @@ function Rows({ wide, items, upcoming, now, faces, zone, onShowAll, onDismiss, a
       {today.length > 0 && <ul className={ROWS}>{today.map(row)}</ul>}
       {labelled && earlier.length > 0 && <p className={`${DAY} ${today.length > 0 || grouped ? "[border-top:1px_solid_var(--border)]" : ""}`}>{c.earlier}</p>}
       {earlier.length > 0 && <ul className={`${ROWS} ${!labelled && today.length > 0 ? "[border-top:1px_solid_var(--border)]" : ""}`}>{earlier.map(row)}</ul>}
-      <ShowAllFooter hidden={hidden} total={items.length} onExpand={onShowAll} aside={archive ? <ArchiveEntry /> : undefined} clear={clearCount >= 2 ? <ClearAllPress onPress={() => onClear(pending)} /> : undefined} />
+      <ShowAllFooter hidden={hidden} total={items.length} onExpand={onShowAll} aside={archive ? <ArchiveEntry /> : undefined} clear={clearCount >= 2 ? <ClearAllPress onPress={onClear} /> : undefined} />
     </>
   );
 }

@@ -5,11 +5,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
-  offer: vi.fn(), answerSpare: vi.fn(), answerOffer: vi.fn(), open: vi.fn(), prime: vi.fn(), pending: null as string | null,
+  offer: vi.fn(), answerSpare: vi.fn(), answerOffer: vi.fn(), open: vi.fn(), prime: vi.fn(),
 }));
 vi.mock("./trade-sheet-host", () => ({
   TradeSheetHost: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  useTradeSheet: () => ({ open: m.open, prime: m.prime, pending: m.pending }),
+  useTradeSheet: () => ({ open: m.open, prime: m.prime }),
 }));
 vi.mock("../../app/friends/spare-actions", () => ({ offerSpareAction: m.offer, answerSpareAction: m.answerSpare, answerOfferAction: m.answerOffer }));
 vi.mock("../shell/pending-reporter", () => ({ PendingReporter: () => null }));
@@ -37,7 +37,7 @@ const draw = (haves: HaveItCard[] = [HAVE], trade: WishlistTradeFacts | null = n
   render(<FriendWishlist name={COLIN} friendPublicId="pub-1" lines={LINES} haves={haves} trade={trade} />);
 
 beforeEach(() => {
-  m.offer.mockReset(); m.answerSpare.mockReset(); m.answerOffer.mockReset(); m.open.mockReset(); m.prime.mockReset(); m.pending = null;
+  m.offer.mockReset(); m.answerSpare.mockReset(); m.answerOffer.mockReset(); m.open.mockReset(); m.prime.mockReset();
 });
 afterEach(cleanup);
 
@@ -156,7 +156,7 @@ describe("You have it on a friend's wishlist", () => {
       draw([HAVE], FREE);
       const callout = screen.getByTestId("have-callout");
       fireEvent.click(within(callout).getByRole("button", { name: tradeCopy.sheet.press }));
-      expect(m.open).toHaveBeenCalledWith("pub-1", { kind: "new", side: "you" }, "new");
+      expect(m.open).toHaveBeenCalledWith(expect.objectContaining({ publicId: "pub-1" }), { kind: "new", side: "you" });
     });
 
     it("W1: a live trade turns the call-out's press into Propose another trade, held with its line while the reader's offer waits", () => {
@@ -170,7 +170,7 @@ describe("You have it on a friend's wishlist", () => {
       expect(box().queryByRole("button", { name: tradeCopy.sheet.press })).toBeNull();
       expect(box().queryByText(tradeCopy.capLine)).toBeNull();
       fireEvent.click(box().getByRole("button", { name: tradeCopy.proposeAnother }));
-      expect(m.open).toHaveBeenCalledWith("pub-1", { kind: "new", side: "you" }, "new");
+      expect(m.open).toHaveBeenCalledWith(expect.objectContaining({ publicId: "pub-1" }), { kind: "new", side: "you" });
     });
 
     it("Q1: spares all under the threshold get no Trade on the call-out, and a failed read draws the tab as shipped", () => {
@@ -210,8 +210,9 @@ describe("You have it on a friend's wishlist", () => {
       expect(trade.compareDocumentPosition(offer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       fireEvent.click(trade);
       expect(m.open).toHaveBeenCalledTimes(1);
-      const [friend, open, key, opts] = m.open.mock.calls[0];
-      expect([friend, open, key]).toEqual(["pub-1", { kind: "new", mine: "a" }, "have:a"]);
+      const [friend, open, opts] = m.open.mock.calls[0];
+      expect(friend.publicId).toBe("pub-1");
+      expect(open).toEqual({ kind: "new", mine: "a" });
       expect(opts.from).toEqual({ kind: "wishlist", publicId: "pub-1" });
       expect(opts.label).toEqual({ text: tradeCopy.sheet.backHave, aria: tradeCopy.sheet.backHaveAria });
       expect(screen.queryByTestId("have-sheet")).toBeNull();
@@ -232,13 +233,6 @@ describe("You have it on a friend's wishlist", () => {
       const sheet = screen.getByTestId("have-sheet");
       expect(within(sheet).queryByTestId("have-trade")).toBeNull();
       expect(within(sheet).getByText(tradeCopy.sheet.openTrade)).toBeTruthy();
-    });
-
-    it("an unprimed press keeps the host's loading: Trade is busy and the others are disabled", () => {
-      m.pending = "have:a";
-      draw([HAVE], FREE);
-      fireEvent.click(screen.getByTestId("have-press"));
-      expect(screen.getByTestId("have-trade").getAttribute("aria-busy")).toBe("true");
     });
   });
 });

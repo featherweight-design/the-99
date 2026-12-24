@@ -1,8 +1,8 @@
 "use client";
 // `Change deck` (Rule 0 plan §PR 7b; boards S3 and W3; revisions handoff 2 + 3): every one of the viewer's own decks,
-// the seated one first, then nearest the table, then the ones not in the read. The shipped bottom sheet on the phone,
-// which loads first and then opens; from `md` a `ModalChrome` (480, held) that opens at once on the press with a
-// compact `SheetLoading`, then the list inside, a failed load said inside it with `Try again`. A press seats the deck
+// the seated one first, then nearest the table, then the ones not in the read. The shipped bottom sheet on the phone
+// (held), on its rows' shapes, and from `md` a `ModalChrome` (480, held) with a compact `SheetLoading`: both open at the
+// press, then draw the list inside, a failed load said inside with `Try again`. A press seats the deck
 // through the swap (`TableLive`'s, with its toast and Undo); the seated row closes; a deck short of 100 is pressable
 // and seats as not ready. Every row with a chip holds a fixed slot left of it for the `seated` tag, so every chip ends on
 // one edge.
@@ -20,6 +20,7 @@ import { FadingImg } from "../ui/hydrated-art";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
 import { Sheet, SheetHeader } from "../ui/sheet";
 import { SheetLoading } from "../ui/sheet-loading";
+import { LineShape, LoadingShapes } from "../ui/loading-shapes";
 import { TOUCH_HIT } from "../ui/touch-hit";
 import { useMinWidth } from "../ui/use-min-width";
 import { DeckRowChip, useSwap } from "./swap";
@@ -30,12 +31,10 @@ export function ChangeDeck({ tableId }: { tableId: string }) {
   const wide = useMinWidth("(min-width: 768px)");
   const [choices, setChoices] = useState<DeckChoice[] | null>(null);
   const [busy, setBusy] = useState(false);
-  // A list that did not arrive (a network or database failure). On the phone it is said beside the link it is retried
-  // from; from `md` it is said inside the open modal. A lapsed grant is not this: it answers null and the page's next
+  // A list that did not arrive (a network or database failure), said inside the open sheet or modal. A lapsed grant is not this: it answers null and the page's next
   // check draws the closed table.
   const [failed, setFailed] = useState(false);
-  // How the press opened it: from `md` a modal that is open from the press while the list is still on its way, below it a
-  // sheet that opens when the list arrives. A viewport that crosses 768px while it is open shows neither, so a late answer
+  // How the press opened it: from `md` a modal, below it a sheet, each open from the press while the list is on its way. A viewport that crosses 768px while it is open shows neither, so a late answer
   // never opens the other kind and a failure is always said where the press was.
   const [mode, setMode] = useState<"modal" | "sheet" | null>(null);
   // The pressed link, held as state (not a ref read during render) for the sheet to return focus to.
@@ -76,12 +75,11 @@ export function ChangeDeck({ tableId }: { tableId: string }) {
     setChoices(null);
   }
   const modalOpen = mode === "modal" && wide;
-  const sheetOpen = mode === "sheet" && !wide && choices !== null && anchor !== null;
+  const sheetOpen = mode === "sheet" && !wide && anchor !== null;
   return (
     <>
       <button
         type="button"
-        aria-busy={(busy && !wide) || undefined}
         aria-haspopup="dialog"
         onClick={(e) => (sheetOpen ? close() : press(e.currentTarget))}
         // Drawn at 36px; a coarse pointer gets TOUCH_HIT's 44px past it (the 2026-10-18 phone sweep measured 76x36).
@@ -89,13 +87,8 @@ export function ChangeDeck({ tableId }: { tableId: string }) {
       >
         {ruleZeroCopy.seat.changeDeck}
       </button>
-      {failed && mode === "sheet" && !wide ? (
-        <span role="alert" className="text-[12.5px] text-[color:var(--fg-muted)]">
-          {copy.loadFailed}
-        </span>
-      ) : null}
       {modalOpen ? <ChoicesModal choices={choices} failed={failed} onRetry={() => void load()} onClose={close} /> : null}
-      {sheetOpen ? <ChoicesSheet anchor={anchor} choices={choices} onClose={close} /> : null}
+      {sheetOpen ? <ChoicesSheet anchor={anchor} choices={choices} failed={failed} onRetry={() => void load()} onClose={close} /> : null}
     </>
   );
 }
@@ -117,7 +110,7 @@ function useChoiceList(choices: DeckChoice[], onClose: () => void, firstRow?: Re
   );
 }
 
-function ChoicesSheet({ anchor, choices, onClose }: { anchor: HTMLElement; choices: DeckChoice[]; onClose: () => void }) {
+function ChoicesSheet({ anchor, choices, failed, onRetry, onClose }: { anchor: HTMLElement; choices: DeckChoice[] | null; failed: boolean; onRetry: () => void; onClose: () => void }) {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const anchorRef = useRef<HTMLElement>(anchor);
   const firstRow = useRef<HTMLButtonElement | null>(null);
@@ -125,12 +118,17 @@ function ChoicesSheet({ anchor, choices, onClose }: { anchor: HTMLElement; choic
     anchorRef.current = anchor;
   }, [anchor]);
   useDialogA11y(panelRef, onClose, { initialFocusRef: firstRow, returnFocusRef: anchorRef, lockScroll: true });
-  const list = useChoiceList(choices, onClose, firstRow);
+  const list = useChoiceList(choices ?? [], onClose, firstRow);
+  // The first row takes focus as it lands, as it did when the sheet opened on the list; not from a reader who has moved on.
+  const landed = choices !== null;
+  useEffect(() => {
+    if (landed && panelRef.current && (document.activeElement === panelRef.current || !panelRef.current.contains(document.activeElement))) firstRow.current?.focus();
+  }, [landed]);
   return (
-    <Sheet open portal onDismiss={onClose} ariaLabel={copy.sheetTitle} panelRef={panelRef} header={<SheetHeader title={copy.sheetTitle} closeLabel={copy.close} onDismiss={onClose} />}>
+    <Sheet open hold portal onDismiss={onClose} ariaLabel={copy.sheetTitle} panelRef={panelRef} header={<SheetHeader title={copy.sheetTitle} closeLabel={copy.close} onDismiss={onClose} />}>
       <div className="flex flex-col gap-[12px] px-[18px] pb-[18px]">
         <p className="m-0 text-[13px] leading-[1.55] text-[color:var(--fg-muted)]">{copy.sheetSub}</p>
-        {list}
+        {failed ? <ChoicesFailed onRetry={onRetry} /> : choices ? list : <ChoicesLoading />}
       </div>
     </Sheet>
   );
@@ -151,14 +149,7 @@ function ChoicesModal({ choices, failed, onRetry, onClose }: { choices: DeckChoi
     >
       <div className="flex flex-col px-[12px] pb-[14px] pt-[12px]">
         {failed ? (
-          <div className="flex flex-col items-start gap-[12px] px-[8px] pb-[6px] pt-[14px]">
-            <p role="alert" className="m-0 text-[13.5px] text-[color:var(--fg-body)]">
-              {copy.loadFailed}
-            </p>
-            <GhostButton onClick={onRetry} className="min-h-[36px] rounded-[8px] px-[13px] text-[13px] font-semibold">
-              {copy.retry}
-            </GhostButton>
-          </div>
+          <ChoicesFailed onRetry={onRetry} />
         ) : choices ? (
           list
         ) : (
@@ -166,6 +157,37 @@ function ChoicesModal({ choices, failed, onRetry, onClose }: { choices: DeckChoi
         )}
       </div>
     </ModalChrome>
+  );
+}
+
+function ChoicesFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="flex flex-col items-start gap-[12px] px-[8px] pb-[6px] pt-[14px]">
+      <p role="alert" className="m-0 text-[13.5px] text-[color:var(--fg-body)]">
+        {copy.loadFailed}
+      </p>
+      <GhostButton onClick={onRetry} className="min-h-[36px] rounded-[8px] px-[13px] text-[13px] font-semibold">
+        {copy.retry}
+      </GhostButton>
+    </div>
+  );
+}
+
+/** `Row`'s shape, six of them: the art, the deck's name over its commander, and the bracket chip. */
+function ChoicesLoading() {
+  return (
+    <LoadingShapes label={copy.finding} className="flex flex-col gap-[2px]">
+      {[54, 40, 62, 46, 58, 38].map((w, i) => (
+        <span key={i} className="flex min-h-[60px] items-center gap-[12px] px-[8px] py-[6px]">
+          <span className="h-[42px] w-[58px] flex-none rounded-[7px] bg-[color:var(--elevated)]" />
+          <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
+            <LineShape w={`${w}%`} h={10} line={21} />
+            <LineShape w={`${w - 12}%`} h={8} line={16} />
+          </span>
+          <span className="h-[22px] w-[44px] flex-none rounded-full [border:1px_solid_var(--border-strong)]" />
+        </span>
+      ))}
+    </LoadingShapes>
   );
 }
 

@@ -27,6 +27,7 @@ import { MutationError } from "../ui/mutation-error";
 import { ComboBody, ModalChrome, type FindingArt } from "../decks/receipt-modal";
 import { useDeckMutation } from "../decks/use-deck-mutation";
 import { GhostButton } from "../ui/button";
+import { LineShape, LoadingShapes } from "../ui/loading-shapes";
 import { waiting } from "../ui/pending-mark";
 import { captureEngagement } from "../../lib/analytics/posthog";
 
@@ -79,6 +80,28 @@ export function offersAdd(combo: CardCombo, inScope: boolean, deckId: string | n
   return deckId !== null && inScope && partner !== undefined && partner.state !== "inDeck";
 }
 
+/** `ComboBody` while it is read: the pair at the plates' size, each with its where-line, and the lines beside them. */
+function ComboLoading() {
+  return (
+    <LoadingShapes label={copy.card.loading}>
+      <div data-testid="combo-loading" className="flex flex-col gap-[16px] px-[16px] py-[16px] md:flex-row md:gap-[20px] md:px-[18px] md:py-[18px]">
+        <div className="flex flex-none items-start justify-center gap-[14px] md:w-[288px]">
+          {[0, 1].map((i) => (
+            <span key={i} className="flex w-[150px] flex-col items-center gap-[8px] md:w-[128px]">
+              <span className="block w-full rounded-[9px] bg-[color:var(--elevated)] [aspect-ratio:63/88]" style={{ transform: `rotate(${i ? 2.5 : -2.5}deg)` }} />
+              <LineShape w={92} h={8} line={16} />
+            </span>
+          ))}
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-[12px]">
+          <LineShape w="38%" h={8} line={15} />
+          {["92%", "84%", "88%", "56%"].map((w, i) => <LineShape key={i} w={w} h={9} line={20} />)}
+        </div>
+      </div>
+    </LoadingShapes>
+  );
+}
+
 export function CardComboSheet({
   card,
   lead,
@@ -96,7 +119,8 @@ export function CardComboSheet({
   card?: BrowseCard;
   /** The `.hd2` head's lead, with no card (the feed item's line). */
   lead?: string;
-  combo: CardCombo;
+  /** Null while the combo the feed opened is read: the sheet stands open on its shapes. */
+  combo: CardCombo | null;
   /** The deck in scope lists the card (the block's split). */
   inScope: boolean;
   /** The deck page's deck, which Add adds to; null anywhere else. */
@@ -107,6 +131,24 @@ export function CardComboSheet({
   /** Add's redraw landed: the provider returns to the card unless a card is open over this sheet. */
   onAddSettled: () => void;
 }) {
+  const { isPending, error, run } = useDeckMutation(false, DECK_ADD_FALLBACK_MESSAGE);
+  // Back to the card only once the action's transition has settled, which for a revalidating action
+  // is when the redrawn page (and the deck's new list) has landed: the card's block then reads again
+  // against the list that holds the partner, and its line moves to `Whole in this deck`.
+  const [added, setAdded] = useState(false);
+  useEffect(() => {
+    if (added && !isPending) onAddSettled();
+  }, [added, isPending, onAddSettled]);
+
+  if (!combo) {
+    return (
+      <ModalChrome title={copy.card.loading} closeLabel={copy.card.closeAria} onClose={onClose} width={760} backKind={cardSheetCopy.back.kinds.combo}
+        eyebrow={feedCopy.news.kinds.combo.name} lead={lead} titleNode={<LineShape w={240} h={12} line={24} className="anim-skeleton" />}>
+        <ComboLoading />
+      </ModalChrome>
+    );
+  }
+
   const partner = combo.others[0];
   const name = card ? printedNameOf(card) : "";
   // The opened card first, then the partner: the line reads `with {partner}` (OPEN-10). With no card, every piece is in `others`.
@@ -120,15 +162,6 @@ export function CardComboSheet({
   const title = copy.detail.name(pieces.map((p) => p.name));
   const back = card ? copy.card.backAria(name) : "";
   const add = card && partner && offersAdd(combo, inScope, deckId) ? partner : null;
-
-  const { isPending, error, run } = useDeckMutation(false, DECK_ADD_FALLBACK_MESSAGE);
-  // Back to the card only once the action's transition has settled, which for a revalidating action
-  // is when the redrawn page (and the deck's new list) has landed: the card's block then reads again
-  // against the list that holds the partner, and its line moves to `Whole in this deck`.
-  const [added, setAdded] = useState(false);
-  useEffect(() => {
-    if (added && !isPending) onAddSettled();
-  }, [added, isPending, onAddSettled]);
 
   return (
     <ModalChrome

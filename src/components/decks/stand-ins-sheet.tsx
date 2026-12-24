@@ -23,6 +23,7 @@ import { provenanceForm, type PriceFact } from "../../lib/decks/price";
 import { loadStandInsAction, takeStandInAction, undoSwapAction } from "../../lib/swaps/actions";
 import { useSwapTools } from "../../lib/swaps/context";
 import type { StandInsRead } from "../../lib/swaps/gather";
+import { dropReads, keptRead, readAgain } from "../../lib/session/session-reads";
 import { formatLimit, isOverLimit } from "../../lib/swaps/limit";
 import { loadingStatus, sheetModel, type SheetGroup, type SheetRow } from "../../lib/swaps/sheet-model";
 import { COMMA_CLASS, COMPARE_CLASS, GROUP_GAP_CLASS, ITEM_CLASS, TAG_CLASS, TYPE_CLASS, type Compare } from "../../lib/swaps/compare";
@@ -373,6 +374,8 @@ function TakenRow({ cut, add, busy, error, onUndo, rowRef }: { cut: string; add:
   );
 }
 
+const standInsKey = (deckId: string, oracleId: string) => `stand-ins:${deckId}:${oracleId}`;
+
 export function StandInsSheet({
   card,
   newestAsOf,
@@ -389,20 +392,27 @@ export function StandInsSheet({
   const tools = useSwapTools();
   const store = useStoreInfo();
   const { close: closeCard } = useCardDetailActions();
-  const [load, setLoad] = useState<Load>({ state: "loading" });
+  const deckId = tools?.deckId;
+  // Opened for this card before this session, it draws that list at once and reads it again behind it.
+  const key = standInsKey(deckId ?? "", card.oracleId);
+  const [load, setLoad] = useState<Load>(() => {
+    const kept = keptRead<StandInsRead>(key);
+    return kept ? { state: "ready", read: kept } : { state: "loading" };
+  });
   // Friends' spares of this card (Social R2 PR 8a), read beside the stand-ins.
   const spareRead = useCardSpares(card.oracleId);
 
-  const deckId = tools?.deckId;
   // Whether the list in hand is every stand-in (`Show all` asked for it) or the capped first read. A ref
   // so a re-read after a refusal reads back the same size of list the reader was looking at.
   const full = useRef(false);
   const fetchList = useCallback(() => {
     if (!deckId) return;
-    loadStandInsAction(deckId, card.oracleId, full.current)
-      .then((r) => setLoad(r ? { state: "ready", read: r } : { state: "failed" }))
-      .catch((e) => { captureClientError("standins.load", e); setLoad({ state: "failed" }); });
-  }, [deckId, card.oracleId]);
+    const settle = (r: StandInsRead | null) => setLoad((now) => (r ? { state: "ready", read: r } : now.state === "ready" ? now : { state: "failed" }));
+    const read = () => loadStandInsAction(deckId, card.oracleId, full.current);
+    // Only the capped first read is kept: the whole list is asked for by its own press.
+    (full.current ? read() : readAgain(key, read)).then(settle)
+      .catch((e) => { captureClientError("standins.load", e); settle(null); });
+  }, [deckId, card.oracleId, key]);
 
   // Expanded groups, by heading. Held here rather than in each group, because the stacked card's
   // Prev/Next pages the rows the sheet is showing and has to know which groups are open.
@@ -517,6 +527,8 @@ export function StandInsSheet({
     try {
       const result = await takeStandInAction(tools.deckId, card.oracleId, row.oracleId);
       if (result.ok) {
+        // The deck changed: every list read for it is read afresh.
+        dropReads(standInsKey(tools.deckId, ""));
         setTaken({ addId: row.oracleId, add: row.name, swapId: result.swapId });
         tools.addReceipt({
           swapId: result.swapId, deckId: tools.deckId, cutOracleId: card.oracleId, cut: name, add: row.name,
@@ -546,6 +558,7 @@ export function StandInsSheet({
     try {
       const { ok } = await undoSwapAction(taken.swapId);
       if (ok) {
+        dropReads(standInsKey(tools.deckId, ""));
         tools.dropReceipt(taken.swapId);
         tools.announce(swapToolsCopy.announce.undone(name, taken.add));
         setTaken(null);

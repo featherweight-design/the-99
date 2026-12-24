@@ -325,7 +325,7 @@ export function PodsPane({
           pod={p}
           shared={shared(p.id)}
           ruleZero={
-            <PodRuleZeroRow podId={p.id} table={ruleZero.tables.find((t) => t.podId === p.id) ?? null} now={ruleZero.now} />
+            <PodRuleZeroRow podId={p.id} podName={p.name} table={ruleZero.tables.find((t) => t.podId === p.id) ?? null} now={ruleZero.now} />
           }
           sharePending={sharePending.has(p.id)}
           onRemove={(m) => void remove(p, m)}

@@ -16,7 +16,6 @@ import { feedCountBucket } from "../../lib/analytics/tool-events";
 import { feedCopy, feedSheetCopy } from "../../lib/copy/feed";
 import type { FeedView } from "../../lib/feed/home";
 import { FEED_KINDS, NEWS_SETTINGS_HREF, type FeedKind } from "../../lib/feed/kinds";
-import { useAnswerSheet } from "../home/answer-sheet";
 import { PendingReporter } from "../shell/pending-reporter";
 import { FeedItemRow, type FeedFaces } from "./feed-item";
 import type { SheetPlace } from "./use-feed-sheet";
@@ -76,7 +75,6 @@ export function FeedSheet({ items, now, zone, faces, unseen, aside, place, onDis
   const headingRef = useRef<HTMLHeadingElement>(null);
   useDialogA11y(ref, onClose, { initialFocusRef: headingRef });
   const inertRef = useInertWhileOpen(true);
-  const pending = useAnswerSheet()?.pending ?? null;
   const [kind, setKind] = useState<FeedKind | null>(place?.kind ?? null);
   const kinds = useMemo(() => kindCounts(items), [items]);
   // A chip whose kind has no row left (the last one hidden or cleared) falls back to All.
@@ -197,7 +195,7 @@ export function FeedSheet({ items, now, zone, faces, unseen, aside, place, onDis
               data-feed-sheet-clear
               aria-label={c.clearAll.aria}
               onClick={() => {
-                const keys = shown.map((i) => i.key).filter((k) => k !== pending);
+                const keys = shown.map((i) => i.key);
                 if (keys.length === 0) return;
                 captureToolEvent("feed_sheet_clear", { count: feedCountBucket(keys.length), filtered: active ? "kind" : "all" });
                 onClear(keys, active !== null);

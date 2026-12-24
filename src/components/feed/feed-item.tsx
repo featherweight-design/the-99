@@ -280,7 +280,6 @@ export function FeedPress({
         type="button"
         data-feed-press
         aria-haspopup="dialog"
-        aria-busy={answers.pending === item.key || undefined}
         onClick={(e) => answers.open(item, e.currentTarget)}
         className={twMerge("cursor-pointer border-0 bg-transparent p-0 text-left", className, stretch)}
         aria-describedby={describedBy}

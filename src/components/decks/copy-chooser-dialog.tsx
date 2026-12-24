@@ -15,16 +15,40 @@ import type { ContestedCard } from "../../lib/collection/summary-read";
 import { gotItCopy } from "../../lib/copy/i-got-it";
 import { ContestedCardRow } from "./contested-card-row";
 import { GhostButton } from "../ui/button";
+import { LineShape, LoadingShapes } from "../ui/loading-shapes";
+import { MutationError } from "../ui/mutation-error";
 import { useSheetDrag } from "../ui/sheet-drag";
 import { GRAB_AREA, SheetGrabber } from "../ui/sheet-grabber";
 import { useTallest } from "../ui/tallest";
 
 const c = gotItCopy.receipt;
 
+/** The row while it is read: its sentence, then a deck per line, as the options stand (52px, 44px from `md`). */
+function ChooserLoading() {
+  return (
+    <LoadingShapes label={c.loadingDecks}>
+      <LineShape w="58%" h={9} line={18} />
+      <div className="mt-[10px] flex flex-col gap-[4px]">
+        {[46, 62, 38].map((w) => (
+          <span key={w} className="flex min-h-[52px] items-center gap-[11px] rounded-[7px] bg-[color:var(--bg)] px-[8px] py-[6px] md:min-h-[44px]">
+            <span className="h-[18px] w-[18px] flex-none rounded-full [border:1px_solid_var(--fg-faint)] md:h-[16px] md:w-[16px]" />
+            <span className="flex min-w-0 flex-1"><LineShape w={`${w}%`} h={9} line={20} className="w-full" /></span>
+            <LineShape w={52} h={8} line={16} />
+          </span>
+        ))}
+      </div>
+    </LoadingShapes>
+  );
+}
+
 export function CopyChooserDialog({
-  card, cardName, thisDeckId, sub, title, below, externalPick, onBeforePick, writesOut, onCard, onWrite, onPending, onUnknown, onClose,
+  card, cardName, thisDeckId, sub, title, below, externalPick, onBeforePick, writesOut, failed, onRetry, onCard, onWrite, onPending, onUnknown, onClose,
 }: {
-  card: ContestedCard;
+  /** Null while it is read (card details opens it at the press): the decks' shapes stand in for the row. */
+  card: ContestedCard | null;
+  /** The read failed: said where the row would be, with `onRetry`. */
+  failed?: string | null;
+  onRetry?: () => void;
   cardName: string;
   /** The deck the copy was bought for: tagged `this deck` in the chooser, never promoted. */
   thisDeckId?: string;
@@ -57,7 +81,7 @@ export function CopyChooserDialog({
   const inertRef = useInertWhileOpen(true);
   // ONE object per card: the row adopts a new card prop as a fresh server reading and drops its
   // optimistic pick, so a fresh object every render would undo a tap the moment the receipt redraws.
-  const named = useMemo(() => ({ ...card, cardName }), [card, cardName]);
+  const named = useMemo(() => (card ? { ...card, cardName } : null), [card, cardName]);
   return (
     <div
       ref={inertRef}
@@ -83,7 +107,12 @@ export function CopyChooserDialog({
         {/* The row is the body: it scrolls inside the cap, so the title and Done stay in view. The 6px pad and
             its negative margin keep a focus ring inside the scroller's clip. */}
         <div className="-m-[6px] min-h-0 flex-1 overflow-y-auto overscroll-contain p-[6px]">
-          <ContestedCardRow card={named} thisDeckId={thisDeckId} addedCopy onCard={onCard} onWrite={onWrite} onPending={onPending} onUnknown={onUnknown} externalPick={externalPick} onBeforePick={onBeforePick} writesOut={writesOut} />
+          {!named ? (failed ? (
+            <div className="flex flex-col items-start gap-[12px]">
+              <MutationError message={failed} />
+              <GhostButton onClick={onRetry} className="px-[14px] py-[9px] text-[13px]">{c.tryAgain}</GhostButton>
+            </div>
+          ) : <ChooserLoading />) : <ContestedCardRow card={named} thisDeckId={thisDeckId} addedCopy onCard={onCard} onWrite={onWrite} onPending={onPending} onUnknown={onUnknown} externalPick={externalPick} onBeforePick={onBeforePick} writesOut={writesOut} />}
           {below}
         </div>
         <div className="mt-[16px] flex flex-none justify-end">

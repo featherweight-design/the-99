@@ -18,7 +18,10 @@ import { confirmTradeAction, previewConfirmAction, undoTradeConfirmAction } from
 import { tradeCopy } from "../../lib/copy/trades";
 import { PersonText, type PersonParts, type ThirdPartyName } from "../../lib/person-name";
 import { captureClientError } from "../../lib/sentry/capture-client";
-import type { PreviewLine } from "../../lib/social/trade-confirm";
+import type { ConfirmPreview, PreviewLine } from "../../lib/social/trade-confirm";
+import { confirmKey, dropTrade } from "../../lib/social/trade-session";
+import { keptRead, readAgain } from "../../lib/session/session-reads";
+import { TradeConfirmLoading } from "./trade-loading";
 import { ModalChrome } from "../decks/receipt-modal";
 import { ToastFrame, announceCollectionSaved, useToastClock } from "../collection/edit-toast-frame";
 import { GhostButton, PrimaryButton, ACTION_SIZE } from "../ui/button";
@@ -39,8 +42,9 @@ export function useTradeConfirm(): Confirm | null {
 }
 
 type Preview = { add: PreviewLine[]; remove: PreviewLine[] };
-/** `tried`: a press has failed once, so the press reads Try again from then on, busy or not (it never swaps while waiting). */
-type Sheet = { target: ConfirmTarget; preview: Preview | null; phase: "ready" | "busy" | "failed"; tried?: boolean };
+/** `fresh`: the preview is this open's own read, never one the session kept, so what Confirm writes is what is listed.
+ *  `tried`: a press has failed once, so the press reads Try again from then on, busy or not (it never swaps while waiting). */
+type Sheet = { target: ConfirmTarget; preview: Preview | null; fresh: boolean; phase: "ready" | "busy" | "failed"; tried?: boolean };
 type Receipt = {
   id: number; tradeId: string; friend: ThirdPartyName;
   phase: "saved" | "undoing" | "undone" | "failed";
@@ -58,9 +62,11 @@ export function TradeConfirmHost({ children }: { children: ReactNode }) {
 
   const reread = useCallback(() => setReread((n) => n + 1), []);
   const open = useCallback((target: ConfirmTarget) => {
-    setSheet({ target, preview: null, phase: "ready" });
-    previewConfirmAction(target.tradeId).then((out) => {
-      if (out.ok) setSheet((s) => (s && s.target.tradeId === target.tradeId ? { ...s, preview: { add: out.add, remove: out.remove } } : s));
+    // Opened before this session, it lists the same cards at once and is read again behind them; Confirm waits for that read.
+    const kept = keptRead<ConfirmPreview>(confirmKey(target.tradeId));
+    setSheet({ target, preview: kept?.ok ? { add: kept.add, remove: kept.remove } : null, fresh: false, phase: "ready" });
+    readAgain(confirmKey(target.tradeId), () => previewConfirmAction(target.tradeId)).then((out) => {
+      if (out.ok) setSheet((s) => (s && s.target.tradeId === target.tradeId ? { ...s, preview: { add: out.add, remove: out.remove }, fresh: true } : s));
       else { setSheet((s) => (s && s.target.tradeId === target.tradeId ? null : s)); setReread((n) => n + 1); }
     }).catch((e) => {
       captureClientError("trades.confirmPreview", e);
@@ -71,12 +77,13 @@ export function TradeConfirmHost({ children }: { children: ReactNode }) {
   async function confirm() {
     if (!sheet || working.current) return;
     // A preview that failed to load has nothing to confirm yet: Try again reads it again.
-    if (sheet.preview === null) { open(sheet.target); return; }
+    if (!sheet.fresh) { if (sheet.phase === "failed") open(sheet.target); return; }
     working.current = true;
     const { target } = sheet;
     setSheet({ ...sheet, phase: "busy" });
     try {
       const out = await confirmTradeAction(target.tradeId);
+      dropTrade(target.tradeId);
       if (out.ok) {
         setSheet(null);
         const skipped = out.skipped.map((s) => s.name);
@@ -108,6 +115,7 @@ export function TradeConfirmHost({ children }: { children: ReactNode }) {
     const settle = (next: Partial<Receipt>) => setReceipt((r) => (r && r.id === id ? { ...r, ...next } : r));
     try {
       const out = await undoTradeConfirmAction(tradeId);
+      dropTrade(tradeId);
       settle(out.ok ? { phase: "undone", text: t.undone, detail: "" } : { phase: "failed", text: t.undoFailed, detail: t.undoFailedBody });
       if (out.ok) { announceCollectionSaved(); setReread((n) => n + 1); }
     } catch (e) {
@@ -150,7 +158,7 @@ function ConfirmSheet({ sheet, onClose, onConfirm }: { sheet: Sheet; onClose: ()
       ) : null}
       <div className="flex items-center justify-end gap-[8px]">
         <GhostButton data-testid="trade-confirm-not-now" {...held(busy)} onClick={() => { if (!busy) onClose(); }} className={`${ACTION_SIZE} font-medium`}>{t.notNow}</GhostButton>
-        <PrimaryButton data-testid="trade-confirm-go" disabled={!busy && preview === null && phase !== "failed"} {...waiting(busy)} onClick={() => { if (!busy) onConfirm(); }} className={`${ACTION_SIZE} font-medium`}>
+        <PrimaryButton data-testid="trade-confirm-go" disabled={!busy && !sheet.fresh && phase !== "failed"} {...waiting(busy)} onClick={() => { if (!busy) onConfirm(); }} className={`${ACTION_SIZE} font-medium`}>
           {sheet.tried ? t.retry : t.confirm}
         </PrimaryButton>
       </div>
@@ -164,7 +172,7 @@ function ConfirmSheet({ sheet, onClose, onConfirm }: { sheet: Sheet; onClose: ()
         <div aria-hidden className="pointer-events-none sticky top-0 z-10 -mb-[12px] h-[12px] flex-none" style={{ background: "linear-gradient(var(--surface-raised), transparent)" }} />
         <div className="h-[16px] flex-none" />
         {preview === null ? (
-          <div aria-busy className="h-[160px]" />
+          <TradeConfirmLoading />
         ) : (
           <>
             <Group head={t.addHead} lines={preview.add} sign="plus" />
