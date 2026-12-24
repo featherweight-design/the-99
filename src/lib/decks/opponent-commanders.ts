@@ -9,7 +9,7 @@
  * which `searchOpponentBackgrounds` offers once the picker is on its Background step). The partner ability rides each
  * hit, "Choose a Background" included, so the client can offer only the pairs `canPair` allows; the server re-checks the pair at save, and that check is the one that counts.
  */
-import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, or } from "drizzle-orm";
 import { db } from "../../db";
 import { cards } from "../../db/schema";
 import { loadOpeningArt } from "../cards/opening-printing";
