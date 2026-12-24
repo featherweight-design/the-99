@@ -129,7 +129,7 @@ describe("ImproveDoor: the result", () => {
     expect(owned.textContent).toContain(copy.help.owned(1));
     expect(owned.textContent).toContain(copy.help.rate.identity(23, "3-color"));
     fireEvent.click(within(owned).getByRole("button", { name: "Cinder Glade" }));
-    expect(openCard).toHaveBeenCalledWith("s2", ["s1", "s2"], undefined, expect.anything());
+    expect(openCard).toHaveBeenCalledWith("s2", [{ oracleId: "s1", name: "Rockfall Vale", imageUri: null }, { oracleId: "s2", name: "Cinder Glade", imageUri: null }], undefined, expect.anything());
     fireEvent.click(screen.getByRole("button", { name: copy.help.howLabel }));
     expect(screen.getByRole("tooltip").textContent).toBe(copy.help.how("red"));
     expect(copy.help.how("red")).not.toContain("tightest");

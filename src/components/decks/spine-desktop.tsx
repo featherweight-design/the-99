@@ -66,6 +66,8 @@ export interface SpineBandProps {
       name: string;
       colorIdentity: string[];
       artCropUri: string | null;
+      /** The whole card's art: what its neighbor slides in with when card details page to it. Optional as `printedName` is. */
+      imageUri?: string | null;
       /** The name on the copy the player owns, where it differs from the oracle
        *  card's. Optional for the same reason `proxied` is; absent is null, and
        *  the caption falls back to the oracle name. */
@@ -84,6 +86,8 @@ export interface SpineBandProps {
       name: string;
       colorIdentity: string[];
       artCropUri: string | null;
+      /** The whole card's art: what its neighbor slides in with when card details page to it. Optional as `printedName` is. */
+      imageUri?: string | null;
       /** As on the primary: the name on the copy owned, or null. */
       printedName?: string | null;
       /** Per id: a pair deck can print one commander and own the other. */
@@ -155,7 +159,7 @@ export function SpineDesktop({
   const { commander, partner } = deck;
   // The commander's card details page on into the deck: the commanders, then the list as drawn.
   const commanderSiblings = useCommanderSiblings(
-    [commander, partner].flatMap((c) => (c ? [{ oracleId: c.oracleId, name: commanderDisplayName(c), colorIdentity: c.colorIdentity }] : [])),
+    [commander, partner].flatMap((c) => (c ? [{ oracleId: c.oracleId, name: commanderDisplayName(c), imageUri: c.imageUri ?? null, colorIdentity: c.colorIdentity }] : [])),
   );
   const { built } = counts;
   const bodySize = deckBodySize(partner !== null);

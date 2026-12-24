@@ -14,8 +14,8 @@ vi.mock("../../cards/card-detail-provider", async () => (await import("../../../
   useCardDetailIfAny: () => ({ open: vi.fn(), registerSheet: () => () => {}, openOracleId: null, revealing: false }),
   cardDetailCopy: { triggerAria: (name: string) => `View details for ${name}` },
   useCardTrigger: () => ({ intent: {}, hover: {}, pending: false, openFrom: vi.fn() }),
-  CardDetailTrigger: ({ children, name, siblings }: { children: React.ReactNode; name: string; siblings?: readonly string[] }) => (
-    <button type="button" aria-label={name} data-siblings={(siblings ?? []).join(",")}>{children}</button>
+  CardDetailTrigger: ({ children, name, siblings }: { children: React.ReactNode; name: string; siblings?: readonly { oracleId: string }[] }) => (
+    <button type="button" aria-label={name} data-siblings={(siblings ?? []).map((s) => s.oracleId).join(",")}>{children}</button>
   ),
 }));
 vi.mock("../../cards/card-detail-context", async () => (await import("../../../test/card-detail-mock")).withSplitHooks({
@@ -30,8 +30,8 @@ vi.mock("../../cards/card-detail-context", async () => (await import("../../../t
   useCardDetailIfAny: () => ({ open: vi.fn(), registerSheet: () => () => {}, openOracleId: null, revealing: false }),
   cardDetailCopy: { triggerAria: (name: string) => `View details for ${name}` },
   useCardTrigger: () => ({ intent: {}, hover: {}, pending: false, openFrom: vi.fn() }),
-  CardDetailTrigger: ({ children, name, siblings }: { children: React.ReactNode; name: string; siblings?: readonly string[] }) => (
-    <button type="button" aria-label={name} data-siblings={(siblings ?? []).join(",")}>{children}</button>
+  CardDetailTrigger: ({ children, name, siblings }: { children: React.ReactNode; name: string; siblings?: readonly { oracleId: string }[] }) => (
+    <button type="button" aria-label={name} data-siblings={(siblings ?? []).map((s) => s.oracleId).join(",")}>{children}</button>
   ),
 }));
 const startProps = vi.hoisted(() => ({ illegal: [] as string[], row: null as null | { built: unknown }, dock: undefined as string | undefined, addedOn: undefined as string | null | undefined, addFileName: undefined as string | undefined }));

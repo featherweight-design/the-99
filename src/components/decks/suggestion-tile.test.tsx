@@ -16,7 +16,7 @@ import { CardDetailProvider } from "../cards/card-detail-provider";
 // The modal is loaded on demand; loaded here, after the mocks, a press draws it in the same tick.
 await (await import("../cards/card-detail-provider")).warmCardModal();
 import { SuggestionTile } from "./suggestion-tile";
-
+import { bareIds } from "../../test/bare-ids";
 vi.mock("../../app/decks/actions", () => ({
   addCardToDeck: vi.fn(),
   removeCardFromDeck: vi.fn(),
@@ -42,7 +42,7 @@ function mount(availability: Availability | null, selfClaimed = false) {
         noteCounts={{ gameChanger: 0, extraTurns: 0, tutor: 0 }}
         inDeck={false}
         newestAsOf={null}
-        siblings={["o-sol"]}
+        siblings={bareIds("o-sol")}
         commanderShortName="Muldrotha"
         selfClaimed={selfClaimed}
       />
@@ -87,7 +87,7 @@ function mountTile(
         declaredBracket={null}
         noteCounts={{ gameChanger: 0, extraTurns: 0, tutor: 0 }}
         inDeck={false}
-        siblings={["o-test"]}
+        siblings={bareIds("o-test")}
         commanderShortName="Muldrotha"
         selfClaimed={false}
         newestAsOf={null}

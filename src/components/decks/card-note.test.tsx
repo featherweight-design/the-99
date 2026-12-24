@@ -13,7 +13,7 @@ import type { DeckSuggestionWithFacts } from "../../lib/decks/suggest";
 import type { NoteCounts } from "../../lib/bracket/card-note";
 // The mocked module, typed as its mocks so a `mockImplementationOnce` typechecks.
 import * as realActions from "../../app/decks/actions";
-
+import { bareIds } from "../../test/bare-ids";
 const actions = realActions as unknown as {
   addCardToDeck: ReturnType<typeof vi.fn>;
 };
@@ -145,7 +145,7 @@ describe("the note on the Consider tile", () => {
           noteCounts={counts}
           inDeck={inDeck}
           selfClaimed={false}
-          siblings={["o-test"]}
+          siblings={bareIds("o-test")}
           commanderShortName="Korvold"
           newestAsOf={null}
         />

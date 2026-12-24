@@ -79,7 +79,7 @@ export function DemoCardModal({
   enterFrom, enterOffset, enterProgress, enterLeftFace, startMinimized, onMinimizedChange, returnFocusRef,
 }: DemoCardModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
-  const inertHost = useInertWhileOpen(true);
+  const inertHost = useInertWhileOpen(true, { paged: true });
   const backdropRef = useRef<HTMLDivElement>(null);
   const backdropAndInertRef = useCallback((el: HTMLDivElement | null) => { backdropRef.current = el; inertHost(el); }, [inertHost]);
   const mobileTriggerRef = useRef<HTMLButtonElement>(null);

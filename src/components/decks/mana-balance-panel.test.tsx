@@ -18,7 +18,7 @@ vi.mock("../cards/card-detail-provider", async () => {
   return (await import("../../test/card-detail-mock")).withSplitHooks({
     useCardDetail: () => ({ open: openCard }),
     useCardIntent: () => ({}),
-    CardDetailTrigger: ({ oracleId, siblings, imageUri, preview, children }: { oracleId: string; siblings?: string[]; imageUri?: string | null; preview?: boolean; children: React.ReactNode }) => {
+    CardDetailTrigger: ({ oracleId, siblings, imageUri, preview, children }: { oracleId: string; siblings?: readonly { oracleId: string }[]; imageUri?: string | null; preview?: boolean; children: React.ReactNode }) => {
       const hover = usePreviewRow(preview ? imageUri : null);
       return <button type="button" {...(preview ? hover : {})} onClick={(e) => openCard(oracleId, siblings, undefined, { opener: e.currentTarget })}>{children}</button>;
     },
@@ -224,7 +224,7 @@ describe("ManaBalancePanel: the folded sections", () => {
     const oneG = document.querySelector("[data-mana-pattern='1C']") as HTMLElement;
     expect(within(oneG).getByRole("button", { name: copy.patterns.more(1) })).toBeTruthy();
     fireEvent.click(within(oneG).getByRole("button", { name: "Bear" }));
-    expect(openCard).toHaveBeenCalledWith("id-Bear", expect.arrayContaining(["id-Bear", "id-Cub"]), undefined, expect.anything());
+    expect(openCard).toHaveBeenCalledWith("id-Bear", expect.arrayContaining([expect.objectContaining({ oracleId: "id-Bear" }), expect.objectContaining({ oracleId: "id-Cub" })]), undefined, expect.anything());
     fireEvent.keyDown(within(chips).getByRole("radio", { name: "Green" }), { key: "ArrowRight" });
     expect(document.querySelector("[data-mana-patterns='W']")).not.toBeNull();
     fireEvent.click(within(chips).getByRole("radio", { name: "Red" }));

@@ -26,7 +26,7 @@ import { Chevron } from "../../ui/chevron";
 import { EmptyState, EmptyStateBody, EmptyStateTitle } from "../../ui/empty-state";
 import { BAR } from "../../ui/tile-skeleton";
 import { PendingReporter } from "../../shell/pending-reporter";
-import { CardSet } from "../../cards/card-detail-context";
+import { CardSet, toSibling } from "../../cards/card-detail-context";
 import { CartFriendLine, CartHeldSlot } from "./cart-line";
 import type { TradeFrom } from "../../../lib/social/trade-from";
 import { NameFitProvider } from "./cart-facts";
@@ -185,7 +185,7 @@ export function ByFriendList({
     <div ref={listRef} data-testid="cart-by-friend" className="flex flex-col gap-[12px] pt-[2px] xl:pt-[10px]">
       {groups.map((g) => (
         <FriendPanel key={g.friend.publicId} group={g} open={!shut.has(g.friend.publicId)} onFold={() => onFold(g.friend.publicId)}>
-          <CardSet cards={g.lines.filter((l) => !held.has(l.oracleId))}>
+          <CardSet cards={g.lines.filter((l) => !held.has(l.oracleId)).map(toSibling)}>
           {g.lines.map((line) => {
             const added = held.get(line.oracleId);
             if (added !== undefined) return <CartHeldSlot key={line.oracleId} name={line.name} added={added} />;

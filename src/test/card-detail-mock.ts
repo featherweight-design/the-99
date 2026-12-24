@@ -19,6 +19,8 @@ export function withSplitHooks<T extends Record<string, unknown>>(mod: T): T & R
   const ifAny = (mod.useCardDetailIfAny ?? mod.useCardDetail) as Whole | undefined;
   const stateOf = (value: Record<string, unknown> | null) => ({ ...IDLE, ...value }) as State;
   return {
+    // Plain data a surface maps its rows with; a mock that spreads the real module keeps the real one.
+    toSibling: (c: { oracleId: string; name: string; imageUri?: string | null }) => ({ oracleId: c.oracleId, name: c.name, imageUri: c.imageUri ?? null }),
     ...mod,
     ...(whole
       ? {

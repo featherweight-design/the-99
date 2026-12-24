@@ -335,7 +335,7 @@ export function CardModal({
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   // The page behind is inert while this card is the live layer; a card covered by another is inert as a whole already.
-  const inertHost = useInertWhileOpen(!(covered || dropping));
+  const inertHost = useInertWhileOpen(!(covered || dropping), { paged: true });
   // Stable, so the host state is not detached and re-set on every render.
   const backdropAndInertRef = useCallback((el: HTMLDivElement | null) => { backdropRef.current = el; inertHost(el); }, [inertHost]);
   // The fixed backdrop — the one ancestor the dialog and the desktop neighbor plates share.

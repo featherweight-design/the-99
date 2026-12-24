@@ -21,7 +21,7 @@ import { FoldedMarks, type FoldMark } from "../../../cards/folded-marks";
 import { MarkKey } from "../../mark-key";
 import { factComboEntries } from "../../mark-key-entries";
 import { StrategyIcon } from "../../strategy-icon";
-import { CardDetailTrigger, CardSet, useCardDetailActionsIfAny } from "../../../cards/card-detail-context";
+import { CardDetailTrigger, CardSet, toSibling, useCardDetailActionsIfAny } from "../../../cards/card-detail-context";
 import type { StrategyKey } from "@/lib/strategy/score";
 import { SuggestedChangesRun, type SuggestedChangesPress } from "../../suggested-changes-run";
 import { UpgradePriceLine } from "./upgrade-price-line";
@@ -259,7 +259,7 @@ export function ResultView({ panel, run, fileName = "", press = null, after = nu
           <h4 className="m-0 flex items-baseline gap-[8px] text-[14px] font-semibold text-[color:var(--fg)]">
             {copy.commanderGroup} <span className="font-mono text-[10.5px] font-normal text-[color:var(--fg-faint)]">{copy.commanderAside}</span>
           </h4>
-          <CardSet cards={[...(box.cards.length === 1 ? box.cards : []), ...(lead.cards.length === 1 ? lead.cards : [])]}>
+          <CardSet cards={[...(box.cards.length === 1 ? box.cards : []), ...(lead.cards.length === 1 ? lead.cards : [])].map((c) => toSibling({ ...c, imageUri: panel.cards[c.oracleId]?.image }))}>
           <ul className="m-0 flex list-none flex-col p-0">
             <Swap
               cutName={box.cards.map((c) => c.name).join(" + ")} cutId={box.cards.length === 1 ? box.cards[0].oracleId : null} cutCard={boxCard} cutMarks={marksOf(boxCard, null)}

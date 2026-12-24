@@ -229,7 +229,7 @@ function renderDecklist(
 }
 
 function SiblingsReader({ seen }: { seen: (list: readonly Sibling[] | undefined) => void }) {
-  seen(useCommanderSiblings([{ oracleId: "commander-1" }]));
+  seen(useCommanderSiblings([{ oracleId: "commander-1", imageUri: null }]));
   return null;
 }
 

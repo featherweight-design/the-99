@@ -17,6 +17,7 @@ import { commanderRepeats } from "../../lib/decks/commander-repeats";
 import type { ProfileCommander } from "../../lib/social/commander";
 import { isBasicType } from "../../lib/decks/basic-type";
 import type { FriendDeckCard, FriendDeckPage } from "../../lib/social/decks";
+import { toSibling, type Sibling } from "../cards/card-detail-context";
 import { CardDetailProvider, type ViewPrinting } from "../cards/card-detail-provider";
 import { DecklistGroup } from "../decks/decklist-group";
 import { DECK_VIEWS, isDeckView } from "../decks/group-toggle";
@@ -66,11 +67,11 @@ export function FriendDeckView({
   const own = groupOwned([...deck.commanders, ...listed]);
   const share = own.of === 0 ? 0 : own.owned / own.of;
   const hasLands = groups.some(([label]) => label === "Lands");
-  const basicIds = card ? basics.map((b) => b.oracleId) : [];
-  const siblings = [
-    ...deck.commanders.map((c) => c.oracleId),
-    ...groups.flatMap(([label, g]) => [...g.map((c) => c.oracleId), ...(label === "Lands" ? basicIds : [])]),
-    ...(hasLands ? [] : basicIds),
+  const basicCards = card ? basics.map(toSibling) : [];
+  const siblings: Sibling[] = [
+    ...deck.commanders.map(toSibling),
+    ...groups.flatMap(([label, g]) => [...g.map(toSibling), ...(label === "Lands" ? basicCards : [])]),
+    ...(hasLands ? [] : basicCards),
   ];
   // Card details view the owner's printing on every open, paging included, and offer no pick: the precon page's rule.
   // The same picks go in as deck printings with no deck, which is what keeps the viewer's own picker (and its save) away.
@@ -240,7 +241,7 @@ export function FriendDeckView({
 }
 
 /** Card view's basics: one dashed tile per name, after the other lands, as on a precon. */
-function BasicTiles({ basics, siblings }: { basics: FriendDeckCard[]; siblings: string[] }) {
+function BasicTiles({ basics, siblings }: { basics: FriendDeckCard[]; siblings: readonly Sibling[] }) {
   return (
     <>
       {basics.map((b) => <ReadOnlyCardTile key={b.oracleId} card={toDetail(b)} siblings={siblings} basic={{ arts: 1 }} />)}

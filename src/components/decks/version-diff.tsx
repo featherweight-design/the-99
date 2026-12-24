@@ -31,6 +31,7 @@ import { formatDeckDate } from "../../lib/decks/format";
 // browser. See `src/lib/client-bundle-safety.test.ts`.
 import type { VersionDiffCard, VersionDiffPayload, VersionSummary } from "../../lib/decks/versions";
 import type { DeckOrigin } from "../../lib/precons/origin";
+import { toSibling, type Sibling } from "../cards/card-detail-context";
 import { CardDetailTrigger } from "../cards/card-detail-provider";
 import { CostTrack } from "../ui/cost-pips";
 import { useStoredView } from "../ui/use-stored-view";
@@ -53,8 +54,8 @@ export type { VersionDiffPayload };
 
 /** The order the modal pages: In then Out, each in display order (type group, then the
  *  grouping's own order), so Next walks the rows exactly as they are drawn. */
-function displayOrder(cards: VersionDiffCard[]): string[] {
-  return groupByCardType(grouped(cards)).flatMap(([, g]) => g.map((c) => c.oracleId));
+function displayOrder(cards: VersionDiffCard[]): Sibling[] {
+  return groupByCardType(grouped(cards)).flatMap(([, g]) => g.map(toSibling));
 }
 
 /** A card on one side of the diff, grouped by type the way every other card list
@@ -89,7 +90,7 @@ function DiffCardRow({
 }: {
   card: VersionDiffCard;
   side: "in" | "out";
-  siblings: string[];
+  siblings: readonly Sibling[];
   newestAsOf: Date | null;
   wide: boolean;
 }) {
@@ -210,7 +211,7 @@ function Column({
   headingTone: string;
   cards: VersionDiffCard[];
   side: "in" | "out";
-  siblings: string[];
+  siblings: readonly Sibling[];
   newestAsOf: Date | null;
   wide: boolean;
   hiddenOnPhone: boolean;

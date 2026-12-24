@@ -7,6 +7,7 @@ import { synergyCopy } from "../../lib/copy/synergy-discovery";
 import type { SynergyCard } from "../../lib/commanders/synergy-cards";
 import type { CardFacet } from "../../lib/cards/facet";
 import { CardDetailProvider } from "../cards/card-detail-provider";
+import { bareIds } from "../../test/bare-ids";
 // The modal is loaded on demand; loaded here, after the mocks, a press draws it in the same tick.
 await (await import("../cards/card-detail-provider")).warmCardModal();
 
@@ -38,7 +39,7 @@ function mount(props: MountProps = {}) {
   } = props;
   return render(
     <CardDetailProvider fetchCard={vi.fn().mockResolvedValue(null)}>
-      <SynergyRow card={card} selected={selected} onToggle={onToggle} siblings={siblings} width={width} facet={facet} newestAsOf={newestAsOf} />
+      <SynergyRow card={card} selected={selected} onToggle={onToggle} siblings={bareIds(...siblings)} width={width} facet={facet} newestAsOf={newestAsOf} />
     </CardDetailProvider>,
   );
 }

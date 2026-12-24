@@ -20,7 +20,7 @@ import { SuggestionTile } from "./suggestion-tile";
 import { QuickAddBar } from "./quick-add-bar";
 import { recommendedMix } from "../../lib/decks/mix";
 import { changeCommanderCopy } from "../../lib/copy/change-commander";
-
+import { bareIds } from "../../test/bare-ids";
 /** The asserted baseline, through the real function rather than restated — a hand-built
  *  literal drifts from the type the moment a field is added, which is how 120 of these broke. */
 const TEST_MIX = recommendedMix(null, false);
@@ -126,7 +126,7 @@ describe("deck card-detail triggers", () => {
         declaredBracket={null}
         noteCounts={{ gameChanger: 0, extraTurns: 0, tutor: 0 }}
         inDeck={false}
-        siblings={["o-sol"]}
+        siblings={bareIds("o-sol")}
         commanderShortName="Muldrotha"
         selfClaimed={false}
        newestAsOf={null}/>,

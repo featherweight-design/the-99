@@ -36,7 +36,7 @@ vi.mock("./demo-steps", () => ({
       return (
         <div>
           <p data-testid="body">body {index + 1}</p>
-          <button type="button" data-testid="press-o1" onClick={(e) => open("o1", [{ oracleId: "o1" }, { oracleId: "o2" }], undefined, { opener: e.currentTarget })}>press o1</button>
+          <button type="button" data-testid="press-o1" onClick={(e) => open("o1", [{ oracleId: "o1", imageUri: null }, { oracleId: "o2", imageUri: null }], undefined, { opener: e.currentTarget })}>press o1</button>
           <button type="button" data-testid="press-o9" onClick={() => open("o9")}>press o9</button>
           <p data-testid="context-state">{String(openOracleId)} {String(sessionActive)}</p>
         </div>
