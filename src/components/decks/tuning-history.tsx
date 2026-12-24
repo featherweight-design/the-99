@@ -373,7 +373,7 @@ function RowsWaiting({ runs, foot }: { runs: number | null; foot: ReactNode }) {
             <DeckBoxBand as="p" title={<LineShape w={120} h={12} line={22} className="anim-skeleton !inline-flex align-middle" />} aside={<LineShape w={54} h={8} line={16} className="anim-skeleton flex-none" />} />
             <div className="flex flex-col">
               {Array.from({ length: Math.min(runs ?? 4, ROWS_DRAWN) }, (_, i) => (
-                <div key={i} className={ROW}>
+                <div key={i} data-row-shape="" className={ROW}>
                   <LineShape w={14} h={14} line={18} className="anim-skeleton col-start-1 row-start-1" />
                   <LineShape w={[118, 92, 104][i % 3]} h={11} line={19.5} className="anim-skeleton col-start-2 row-start-1" />
                   <LineShape w={["62%", "48%", "70%", "55%"][i % 4]} h={9} line={18} className="anim-skeleton col-start-2 col-end-5 row-start-2 md:col-span-1 md:col-start-3 md:row-start-1" />
