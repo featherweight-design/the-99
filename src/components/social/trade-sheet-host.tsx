@@ -75,7 +75,7 @@ export function TradeSheetHost({ children }: { children: ReactNode }) {
       <TradeConfirmHost>{children}
       {sheet ? (
         <HostSheet key={sheet.friend.publicId} sheet={sheet} onSheet={setSheet}
-          // The data the picker waits on could not be read: back to where the press was, which says so.
+          // The trade, or the data the picker waits on, could not be read: back to where the press was, which says so.
           onUnread={() => { setSheet(null); toast.fail(); sheet.from?.back(); }} />
       ) : null}
       {toast.node}
@@ -138,6 +138,7 @@ function HostSheet({ sheet, onSheet, onUnread }: {
     <TradeSheet key={sheetKey(sheet.open)} friend={friend} open={sheet.open} ready={data !== null} held={data?.held ?? false}
       theirSpares={data?.theirSpares ?? NONE} decks={data?.decks ?? NONE} yourSpares={data?.yours ?? NONE} offered={data?.offered ?? NO_MARKS}
       promised={data?.promised ?? NO_MARKS} asked={data?.asked ?? NO_MARKS} prices={data?.prices ?? NO_PRICES}
+      onUnread={onUnread}
       onNeedPicker={(needs) => { needed.current = needs; if (needs) read(); }}
       back={sheet.from && sheet.open.kind === "new"
         ? { label: sheet.from.label?.text ?? t.sheet.back, aria: sheet.from.label?.aria ?? t.sheet.backAria, onBack: () => { const from = sheet.from; onSheet(null); from?.back(); } }

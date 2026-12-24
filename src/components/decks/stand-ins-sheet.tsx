@@ -407,11 +407,12 @@ export function StandInsSheet({
   const full = useRef(false);
   const fetchList = useCallback(() => {
     if (!deckId) return;
-    const settle = (r: StandInsRead | null) => setLoad((now) => (r ? { state: "ready", read: r } : now.state === "ready" ? now : { state: "failed" }));
     const read = () => loadStandInsAction(deckId, card.oracleId, full.current);
     // Only the capped first read is kept: the whole list is asked for by its own press.
-    (full.current ? read() : readAgain(key, read)).then(settle)
-      .catch((e) => { captureClientError("standins.load", e); settle(null); });
+    (full.current ? read() : readAgain(key, read))
+      // An answer with no list (the card left the deck) replaces a kept one; only a read that never answered leaves it standing.
+      .then((r) => setLoad(r ? { state: "ready", read: r } : { state: "failed" }))
+      .catch((e) => { captureClientError("standins.load", e); setLoad((now) => (now.state === "ready" ? now : { state: "failed" })); });
   }, [deckId, card.oracleId, key]);
 
   // Expanded groups, by heading. Held here rather than in each group, because the stacked card's

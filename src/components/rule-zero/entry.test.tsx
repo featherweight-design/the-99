@@ -1,5 +1,5 @@
 // Rule 0's way in (plan PR 6; boards E1 to E3, F1 to F3): the pod card's last row and Home's table card.
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), loadPodSetupAction: vi.fn(), setTableAction: vi.fn() }));
@@ -9,6 +9,7 @@ vi.mock("../../app/friends/table/setup-actions", () => ({ loadPodSetupAction: m.
 import { ruleZeroCopy } from "../../lib/copy/rule-zero";
 import { named } from "../../lib/person-name/mint";
 import { plain } from "../../lib/person-name/testing";
+import { noteReader } from "../../lib/session/session-reads";
 import type { OpenTable } from "../../lib/social/rule-zero";
 import { closesWhen } from "../../lib/social/when";
 import { FriendInviteContext } from "../social/invite-context";
@@ -76,6 +77,38 @@ describe("the pod row (E1, E2, F1, F2)", () => {
     fireEvent.click(screen.getByRole("button", { name: ruleZeroCopy.setup.set }));
     await waitFor(() => expect(m.push).toHaveBeenCalledWith("/friends/table/t9"));
     expect(m.setTableAction).toHaveBeenCalledWith("p1", [{ member: "a", deck: null }, { member: "b", deck: null }], Intl.DateTimeFormat().resolvedOptions().timeZone);
+  });
+
+  it("opens at the press, says in the sheet when the players cannot be read, and a late answer opens nothing once closed", async () => {
+    let fail!: (e: Error) => void;
+    m.loadPodSetupAction.mockReturnValueOnce(new Promise((_, no) => { fail = no; }));
+    render(<PodRuleZeroRow podId="p1" table={null} now={NOW} />);
+    fireEvent.click(screen.getByTestId("pod-rule-zero"));
+    expect(screen.getByRole("dialog", { name: ruleZeroCopy.setup.whoTitle })).toBeTruthy();
+    let land!: (v: unknown) => void;
+    m.loadPodSetupAction.mockReturnValueOnce(new Promise((yes) => { land = yes; }));
+    await act(async () => { fail(new Error("offline")); });
+    fireEvent.click(screen.getByRole("button", { name: ruleZeroCopy.setup.retry }));
+    expect(m.loadPodSetupAction).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole("button", { name: ruleZeroCopy.setup.close }));
+    await act(async () => { land({ setup: { podId: "p1", podName: named("Thursday night"), owner: null, members: [] }, invites: false }); });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("draws the setup kept from earlier in the session at the press", async () => {
+    noteReader("me");
+    try {
+      const you = { publicId: "a", displayName: "Hugh", commander: null, kind: "you", isOwner: true, decks: [], start: null };
+      m.loadPodSetupAction.mockResolvedValueOnce({ setup: { podId: "p1", podName: named("Thursday night"), owner: null, members: [you] }, invites: false });
+      render(<PodRuleZeroRow podId="p1" table={null} now={NOW} />);
+      await act(async () => { fireEvent.click(screen.getByTestId("pod-rule-zero")); });
+      fireEvent.click(screen.getByRole("button", { name: ruleZeroCopy.setup.close }));
+      m.loadPodSetupAction.mockReturnValueOnce(new Promise(() => {}));
+      fireEvent.click(screen.getByTestId("pod-rule-zero"));
+      expect(screen.getByRole("checkbox", { name: /^You/ })).toBeTruthy();
+    } finally {
+      noteReader(null);
+    }
   });
 
   it("refreshes rather than opening anything when setup cannot be read", async () => {

@@ -99,7 +99,7 @@ const CHIP = "inline-flex h-[22px] min-w-0 items-center gap-[3px] rounded-[4px] 
 const MUTED = "text-[color:var(--fg-muted)] bg-[color-mix(in_oklab,var(--fg-muted)_12%,transparent)]";
 const PROMISED_WASH = "bg-[color:color-mix(in_oklab,var(--fg-muted)_10%,transparent)]";
 
-export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares, offered, promised, asked, prices, ready = true, onNeedPicker, onClose, onOpen, back }: {
+export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares, offered, promised, asked, prices, ready = true, onNeedPicker, onUnread, onClose, onOpen, back }: {
   friend: OtherSide;
   open: TradeOpen;
   /** Q10: an offer of the reader's to this friend is unanswered, so no new trade may start from this sheet. */
@@ -121,6 +121,8 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
   ready?: boolean;
   /** The picker is on screen and has nothing to draw yet: read it now, and say so if it cannot be read. */
   onNeedPicker?: (needs: boolean) => void;
+  /** The trade could not be read and nothing of it was kept: the caller closes the sheet and says so. */
+  onUnread?: () => void;
   onClose: () => void;
   /** Open another trade with this friend in place (the receipt's Open the trade, an Offered popover's Open ›). */
   onOpen: (next: TradeOpen) => void;
@@ -157,7 +159,7 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
   const [busy, setBusy] = useState<BoxBusy>(null);
 
   // `useSpareToast` hands a fresh object each render; read through an effect event so a re-render never re-runs the read.
-  const failed = useEffectEvent(() => toast.fail());
+  const failed = useEffectEvent(() => { if (onUnread) onUnread(); else toast.fail(); });
   // The newest read alone draws: a press's own re-read overtakes the one the sheet opened with.
   const reads = useRef(0);
   // The trade as read now. A counter being composed answers the offer on screen: if that offer was replaced meanwhile (it

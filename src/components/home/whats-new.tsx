@@ -230,7 +230,11 @@ export function WhatsNew({ feed: served, now, faces, zone = null, archive = fals
         ) : feed.items.length + drops === 0 ? (
           <Quiet on={feed.on} />
         ) : (
-          <AnswerSheetProvider now={now} onSeen={(key) => setOpened((prev) => new Set(prev).add(key))} onCleared={dismissed.dismiss}>
+          <AnswerSheetProvider now={now} onSeen={(key) => setOpened((prev) => new Set(prev).add(key))} onCleared={(key, from, move) => {
+            // The last item cleared from Show all: nothing to come back to, so that sheet stays closed.
+            if (feed.items.length <= 1) sheet.close();
+            dismissed.dismiss(key, from, move);
+          }}>
             <HoverPreviewProvider className="flex flex-col">
               <Rows wide={wide} items={feed.items} upcoming={feed.upcoming ?? []} now={now} faces={faces} zone={zone} onShowAll={() => {
                 sheet.show();

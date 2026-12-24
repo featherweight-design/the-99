@@ -155,8 +155,7 @@ export function AnswerSheetProvider({ now, onSeen, onCleared, children }: {
             const still = current.current === open.n;
             dropAsks();
             if (still) setOpen(null);
-            // From Show all, that sheet comes back and takes the focus itself.
-            onCleared(open.item.key, row, still && !open.closed);
+            onCleared(open.item.key, row, still);
             if (still) open.closed?.();
           }}
         />

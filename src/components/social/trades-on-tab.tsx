@@ -17,6 +17,7 @@ import { TradesHead } from "./trades-head";
 import { TradeConfirmHost } from "./trade-confirm";
 import { TradeSheet, type TradeOpen } from "./trade-sheet";
 import { TradePressContext, type AskPress } from "./friend-spares";
+import { useSpareToast } from "./spare-answer";
 import { usePageSpares } from "./spare-markers";
 
 /** What the page read for trades with this friend; absent, the tab draws no trades. */
@@ -49,6 +50,7 @@ export function TradesOnTab({ friend, theirSpares, decks, trades, children }: {
   const router = useRouter();
   const refresh = useCallback(() => router.refresh(), [router]);
   const [open, setOpen] = useState<TradeOpen | null>(null);
+  const toast = useSpareToast();
   // Asks to this friend that landed on the tab since the page read `trades.asked` (the ask actions revalidate nothing),
   // so the picker draws Asked on a card asked for a moment ago. A fresh read (a new `trades.asked`) replaces them.
   const [since, setSince] = useState<{ base: Record<string, number>; asks: Record<string, number> }>({ base: trades.asked, asks: {} });
@@ -82,9 +84,11 @@ export function TradesOnTab({ friend, theirSpares, decks, trades, children }: {
       {open ? (
         <CardDetailProvider onWishlistWrite={refresh}>
         <TradeSheet key={open.kind === "trade" ? open.id : "new"} friend={friend} open={open} held={trades.held} theirSpares={theirSpares} decks={decks} yourSpares={trades.yours}
-          offered={trades.offered} promised={trades.promised} asked={asked} prices={trades.prices} onClose={() => setOpen(null)} onOpen={setOpen} />
+          offered={trades.offered} promised={trades.promised} asked={asked} prices={trades.prices} onClose={() => setOpen(null)} onOpen={setOpen}
+          onUnread={() => { setOpen(null); toast.fail(); }} />
         </CardDetailProvider>
       ) : null}
+      {toast.node}
       </NoteAsk.Provider>
     </OpenTrade.Provider>
     </TradeConfirmHost>

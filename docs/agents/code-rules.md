@@ -124,7 +124,8 @@ the read and then open. The read's refusal shows in the sheet with its retry (`e
 there is nothing left to show; closing the sheet makes a late answer land nowhere (count the asks in a ref).
 
 What was already opened this session draws at once from `src/lib/session/session-reads.ts`: `keptRead(key)` for the first
-draw, `readAgain(key, read)` behind it every time, `dropReads(prefix)` in every write that moves it.
+draw, `readAgain(key, read)` behind it every time, `dropReads(prefix)` in the writes that move it. A saved collection drops the
+reads that say what is owned (`announceCollectionSaved`); a deck write drops none of the combos, whose re-read corrects them.
 
 - It holds the last answer, never the truth: the fresh one always replaces it, and the server still checks the write.
 - It is memory only, belongs to the signed-in reader (`SessionReader` in the shell), and a reload empties it.

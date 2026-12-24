@@ -51,8 +51,7 @@ export function SetupSheet({
 }: {
   /** Null while it is read: the sheet stands open on the players' shapes. */
   setup: SetupData | null;
-  /** The pod's name where the caller holds it, for the sentence under the title before `setup` lands. */
-  /** A string only for a pod the reader just renamed. */
+  /** The pod's name where the caller holds it, for the sentence under the title before `setup` lands. A string only for a pod the reader just renamed. */
   podName?: ThirdPartyName | string;
   /** The read failed: said in the sheet, with this to try again. */
   onRetry?: () => void;

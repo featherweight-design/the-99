@@ -172,7 +172,8 @@ function ConfirmSheet({ sheet, onClose, onConfirm }: { sheet: Sheet; onClose: ()
         <div aria-hidden className="pointer-events-none sticky top-0 z-10 -mb-[12px] h-[12px] flex-none" style={{ background: "linear-gradient(var(--surface-raised), transparent)" }} />
         <div className="h-[16px] flex-none" />
         {preview === null ? (
-          <TradeConfirmLoading />
+          // Failed, nothing is on its way: the foot says so and its Try again brings the shapes back.
+          phase === "failed" ? <div className="h-[160px]" /> : <TradeConfirmLoading />
         ) : (
           <>
             <Group head={t.addHead} lines={preview.add} sign="plus" />

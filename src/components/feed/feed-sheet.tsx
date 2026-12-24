@@ -61,7 +61,7 @@ export function FeedSheet({ items, now, zone, faces, unseen, aside, place, onDis
   /** Past announcements, when announcements are on for this reader. */
   aside?: ReactNode;
   onDismiss: (key: string, from: HTMLElement) => void;
-  /** Clear all: the keys the chip shows (less the row whose answer is opening), and whether a chip narrowed them. */
+  /** Clear all: the keys the chip shows, and whether a chip narrowed them. */
   onClear: (keys: string[], filtered: boolean) => void;
   onClose: () => void;
   /** Where the sheet was left when a combo row's press gave way to its combo: the list, the chip and the row come back. */
