@@ -252,6 +252,10 @@ describe("files saved again from a spreadsheet", () => {
     expect(looksLikeCsv(csv)).toBe(true);
   });
 
+  it("skips a sep= line that names a tab", () => {
+    expect(parseCollectionCsv("sep=\t\nName\tQuantity\nSol Ring\t1\n").rows.map((r) => r.name)).toEqual(["Sol Ring"]);
+  });
+
   it("keeps the comma where a header cell holds a semicolon", () => {
     const { rows } = parseCollectionCsv('Name,Quantity,"Notes; mine"\nSol Ring,1,"a; b"\n');
     expect(rows.map((r) => r.name)).toEqual(["Sol Ring"]);
@@ -270,8 +274,8 @@ describe("a quoted cell with a line break in it", () => {
   });
 
   it("a stray quote that never closes costs its own line and nothing after it", () => {
-    const { rows } = parseCollectionCsv('Name,Quantity,Notes\nSol Ring,1,"unclosed\nOpt,4,\nBrainstorm,2,\n');
-    expect(rows.map((r) => r.name)).toEqual(["Sol Ring", "Opt", "Brainstorm"]);
+    const { rows } = parseCollectionCsv('Name,Quantity,Notes\nSol Ring,1,"unclosed\nOpt,4,\n"Atraxa, Praetors\' Voice",1,\nBrainstorm,2,"a note"\n');
+    expect(rows.map((r) => r.name)).toEqual(["Sol Ring", "Opt", "Atraxa, Praetors' Voice", "Brainstorm"]);
   });
 
   it("an inch mark inside a plain cell opens nothing", () => {

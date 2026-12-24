@@ -39,6 +39,13 @@ describe("DeckCardOverflow", () => {
       expect(trigger().getAttribute("aria-expanded")).toBe("false");
       expect(document.activeElement).toBe(trigger());
     }
+    // Under a dialog, the key is the dialog's.
+    fireEvent.click(trigger());
+    const over = document.body.appendChild(document.createElement("div"));
+    over.setAttribute("role", "dialog");
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(trigger().getAttribute("aria-expanded")).toBe("true");
+    over.remove();
   });
 
   it("closes the whole menu on the press, and hands the move to the view", () => {

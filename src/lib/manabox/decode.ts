@@ -16,7 +16,7 @@ export function decodeCsv(bytes: Uint8Array): string {
     const lossy = new TextDecoder("utf-8").decode(bytes);
     const broken = lossy.match(/\uFFFD/g)?.length ?? 0;
     const read = lossy.match(/[^\u0000-\u007F\uFFFD]/g)?.length ?? 0;
-    if (read > broken) return lossy;
+    if (read > 0 && read >= broken) return lossy;
     return new TextDecoder("windows-1252").decode(bytes);
   }
 }

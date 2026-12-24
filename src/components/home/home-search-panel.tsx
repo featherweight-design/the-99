@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { SearchDropdown } from "../card-search/search-desktop";
 import { SearchGlyph, useCardSearch } from "../card-search/card-search";
+import { useCloseOnTabAway } from "../card-search/use-close-on-tab-away";
 import { FadingImg } from "../ui/hydrated-art";
 import { SearchField } from "../ui/text-field";
 import { useMinWidth } from "../ui/use-min-width";
@@ -14,6 +15,7 @@ import { askCopy } from "../../lib/copy/card-search";
 import { homeSearchCopy } from "../../lib/copy/home";
 
 const noop = () => () => {};
+const NOTHING = () => {};
 
 /** The reader's three most recent adds that have art (the Recent cards list's own source; no new query). Empty on the server. */
 function useFanArt(userId: string): string[] {
@@ -68,6 +70,7 @@ export function HomeSearchPanel({ userId, foot }: { userId: string; foot?: React
   const [room, setRoom] = useState<number | null>(null);
 
   const hosted = !!search && desktop && search.isOpen && search.anchor === "home";
+  useCloseOnTabAway(wrapRef, hosted && !search.veiled, search?.closeSearch ?? NOTHING);
   // Y5: the answers take the room under the field, no more than the rail's dropdown.
   useEffect(() => {
     if (!hosted) return;

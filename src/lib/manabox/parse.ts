@@ -94,7 +94,7 @@ function splitCsvLine(line: string, separator: Separator): string[] {
  * Excel's separator declaration. Dragon Shield (and Sorted, its successor) write it QUOTED, `"sep=,"`, so a real export
  * of theirs never matched the bare form; both are taken.
  */
-const SEP_LINE = /^(?:"sep=."|sep=.)$/i;
+const SEP_LINE = /^ *(?:"sep=."|sep=.) *$/i;
 
 /**
  * The index of the header line. Excel's `sep=,` declaration, which some
@@ -102,7 +102,7 @@ const SEP_LINE = /^(?:"sep=."|sep=.)$/i;
  * Name column" for a file that is fine. Row.line still counts from the file's first line, so it points back at the file.
  */
 function headerLineIndex(lines: string[]): number {
-  return lines.length > 1 && SEP_LINE.test(lines[0].trim()) ? 1 : 0;
+  return lines.length > 1 && SEP_LINE.test(lines[0]) ? 1 : 0;
 }
 
 /** The text's lines, with a leading byte-order mark dropped so it never rides into a header or an error's raw line. */
@@ -125,15 +125,24 @@ function separatorOf(header: string): Separator {
   return best;
 }
 
-/** Whether a line leaves a quoted cell open, so the cell runs on into the next line. A quote inside an unquoted cell opens nothing. */
-function leavesQuoteOpen(line: string, separator: Separator, open: boolean): boolean {
+/**
+ * Whether a line leaves a quoted cell open, so the cell runs on into the next line. A quote inside an unquoted cell opens
+ * nothing. `null` when `open` came in and the quote that ends it has more text after it: a cell ends at a separator or at
+ * the line's end, so that quote opens a cell of its own (a quoted name on a later row) and the one before it was a stray.
+ */
+function leavesQuoteOpen(line: string, separator: Separator, open: boolean): boolean | null {
   let inQuotes = open;
+  let carried = open;
   let atStart = !open;
   for (let i = 0; i < line.length; i++) {
     const ch = line[i];
     if (inQuotes) {
       if (ch === '"' && line[i + 1] === '"') i++;
-      else if (ch === '"') inQuotes = false;
+      else if (ch === '"') {
+        if (carried && i + 1 < line.length && line[i + 1] !== separator) return null;
+        inQuotes = false;
+        carried = false;
+      }
     } else if (ch === '"' && atStart) inQuotes = true;
     atStart = !inQuotes && ch === separator;
   }
@@ -146,14 +155,15 @@ const MAX_CELL_LINES = 50;
 /**
  * The record starting at line `i`: a note with a line break in it is one quoted cell over several lines, and read line by
  * line its later lines look like cards of their own. A quote that never closes nearby is a stray one in a hand-edited file,
- * so that line is read alone, and one bad row never swallows the rows after it.
+ * so that line is read alone, and the rows after it are read as their own.
  */
 function recordAt(lines: string[], i: number, separator: Separator): { text: string; next: number } {
   let open = leavesQuoteOpen(lines[i], separator, false);
   if (!open) return { text: lines[i], next: i + 1 };
   const end = Math.min(lines.length, i + MAX_CELL_LINES);
   for (let j = i + 1; j < end; j++) {
-    open = leavesQuoteOpen(lines[j], separator, open);
+    open = leavesQuoteOpen(lines[j], separator, true);
+    if (open === null) break;
     if (!open) return { text: lines.slice(i, j + 1).join("\n"), next: j + 1 };
   }
   return { text: lines[i], next: i + 1 };
@@ -228,7 +238,7 @@ function readHeader(lines: string[]) {
 export function missingRequiredColumn(csvText: string): "Name" | "Quantity" | null {
   const lines = linesOf(csvText);
   if (lines.every((l) => l.trim() === "")) return null;
-  if (lines.length < 2 && SEP_LINE.test(lines[0].trim())) return null;
+  if (lines.length < 2 && SEP_LINE.test(lines[0])) return null;
   const { nameIdx, qtyIdx } = readHeader(lines);
   if (nameIdx === -1) return "Name";
   return qtyIdx === -1 ? "Quantity" : null;

@@ -57,6 +57,19 @@ describe("Home's search panel", () => {
     expect(captured.filter(([n]) => n === "search_opened")).toHaveLength(1);
   });
 
+  it("closes when Tab leaves it, and focus stays where the reader went", async () => {
+    mount();
+    await act(async () => field().focus());
+    expect(document.querySelector("div.fixed.inset-0")).not.toBeNull();
+    const starter = await screen.findByRole("button", { name: askCopy.starters.questions[0] });
+    await act(async () => {
+      fireEvent.keyDown(field(), { key: "Tab" });
+      starter.focus();
+    });
+    expect(document.querySelector("div.fixed.inset-0")).toBeNull();
+    expect(document.activeElement).toBe(starter);
+  });
+
   it("a starter types its question into the panel's field, counted from home_starter", async () => {
     mount();
     const starter = await screen.findByRole("button", { name: askCopy.starters.questions[0] });

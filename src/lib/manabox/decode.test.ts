@@ -23,8 +23,8 @@ describe("decodeCsv", () => {
   });
 
   it("keeps a UTF-8 file's other accents when one letter is damaged", () => {
-    const damaged = new Uint8Array([...utf8("Jötun Grunt\nDéjà Vu\n"), 0xf6]);
-    expect(decodeCsv(damaged)).toBe("Jötun Grunt\nDéjà Vu\n\uFFFD");
+    const damaged = new Uint8Array([...utf8("Jötun Grunt\n"), 0xf6]);
+    expect(decodeCsv(damaged)).toBe("Jötun Grunt\n\uFFFD");
   });
 });
 
