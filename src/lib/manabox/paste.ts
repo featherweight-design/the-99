@@ -29,7 +29,7 @@ const ANNOTATION_RE = /\s+\*([A-Za-z]+)\*$/;
 const SET_CODE_RE = /\s+\(([A-Za-z0-9]{2,8})\)(?:\s+([^\s()]+))?$/;
 
 // What Archidekt's text export writes after the printing: the card's categories, `[Ramp]` or `[Commander{top}]`, and
-// its color label, `^Have,#37d67a^`. No card name holds a square bracket or a caret.
+// its color label, `^Have,#rrggbb^`. No card name holds a square bracket or a caret.
 const TAG_RE = /\s+(?:\[([^\]]*)\]|\^[^^]*\^)$/;
 
 type TaggedBoard = "commander" | "sideboard" | "maybeboard";

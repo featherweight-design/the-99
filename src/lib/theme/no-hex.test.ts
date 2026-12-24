@@ -24,6 +24,10 @@ const ALLOWED = new Set([
   // The release-day takeover's moment (R13): the set's ink, debris and crest colours, as the themes' own.
   "components/release/release-takeover.tsx",
   "lib/cards/gradients.test.ts",
+  // Archidekt writes a card's label with its color, `^Have,#rrggbb^`: pasted text these parse, never drawn.
+  "lib/manabox/paste.test.ts",
+  "lib/decks/import.test.ts",
+  "lib/decks/paste-count.test.ts",
   // The web app manifest is JSON a launcher reads, so its colours must be literals. `manifest.test.ts`
   // pins the value to the default theme's `--bg` read out of globals.css, so it cannot drift.
   "app/manifest.ts",

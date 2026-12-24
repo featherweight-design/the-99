@@ -658,8 +658,8 @@ describe("ReplaceFlow · the choice, keyboard and concurrency", () => {
     previewChange.mockImplementation(async (_id: string, mode: string) => (mode === "add" ? add : replace));
     await startFlow();
     await screen.findByRole("radiogroup");
-    expect(screen.getByText("10 → 5 cards")).toBeTruthy();
-    expect(screen.getByText("35 → 41 cards")).toBeTruthy();
+    expect(await screen.findByText("10 → 5 cards")).toBeTruthy();
+    expect(await screen.findByText("35 → 41 cards")).toBeTruthy();
   });
 
   it("inflects the Add banner by the copies added, not the cards: three copies of one card", async () => {
