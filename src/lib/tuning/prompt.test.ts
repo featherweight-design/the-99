@@ -480,7 +480,7 @@ describe("buildPromptV2", () => {
     // The heading's own words, and the one assembled piece: a piece one card short carries no tag.
     expect(adds.cachedUser.match(/combo piece/g)).toHaveLength(2);
     expect(cuts.cachedUser).toBe(adds.cachedUser);
-    expect(adds.user).not.toContain("combo piece");
+    expect(adds.user).not.toMatch(/combo piece/);
     expect(cuts.user).toContain('- Never cut a card tagged "combo piece"');
     expect(buildPromptV2({ ...withCombos, comboKept: [] }, { ...stage, list: "cuts" }).user).toContain("cut one only when the player's words");
     expect(buildPrompt(withCombos)).toEqual(buildPrompt(pack));
