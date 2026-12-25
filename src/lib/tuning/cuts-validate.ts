@@ -4,6 +4,7 @@ import { playerTextBody } from "../model/player-text";
 import type { CutsPack, CutsPackCard } from "./cuts-evidence";
 import type { CutCite, CutProposal, CutsResponse } from "./cuts-schema";
 import { presentationFailures, type RuleKey } from "./presentation";
+import type { LookVerdict } from "./second-look";
 
 /**
  * What the model is NOT trusted about in a Proposed cuts reply. Pure and client-safe; the catalog
@@ -15,7 +16,7 @@ import { presentationFailures, type RuleKey } from "./presentation";
  * kept in the model's order up to the cuts the run names (`pack.named`); beyond it is `tooMany`.
  */
 export type CutDropRule =
-  | "cardExists" | "notInDeck" | "keyCard" | "comboPiece" | "duplicate" | "tooMany" | "citeMismatch"
+  | "cardExists" | "notInDeck" | "keyCard" | "comboPiece" | "duplicate" | "tooMany" | "citeMismatch" | "secondLook"
   | Extract<RuleKey, "noBracketClaim" | "noResultClaim" | "quotedNote">;
 
 export type CutDrop = { position: number; rule: CutDropRule; name?: string; cite?: CutCite["kind"] };
@@ -37,6 +38,8 @@ export type CutsReport = {
   drops: CutDrop[];
   /** Cuts kept with their reason or a cite removed. Absent on a run from before cuts were kept this way. */
   softened?: CutSoftened[];
+  /** Cuts whose reason the second look corrected before they were saved. Absent when none were. */
+  reworded?: number;
   /** The figures the chips quote, as they stood when the validator checked the cites. Stored with the
    *  run so a cut made from the result does not change the evidence of the lines still open. */
   chips?: ChipContext;
@@ -134,4 +137,31 @@ export function validateCuts(args: {
       soft: failedCite ? { rule: "citeMismatch", cite: failedCite.kind, failed: failedCite } : { rule: textFail! },
     };
   }
+}
+
+/**
+ * The checked cuts after the second look (`second-look.ts`): a flagged cut goes, and a corrected reason replaces the first once it
+ * passes the same checks. A correction that fails them takes the cut with it, as a drop does. Pure.
+ */
+export function withSecondLook(
+  checked: ReturnType<typeof validateCuts>, verdictOf: (cut: ValidatedCut) => LookVerdict | undefined, pack: CutsPack,
+): ReturnType<typeof validateCuts> {
+  const dropped = [...checked.dropped];
+  let reworded = 0;
+  const kept = checked.kept.flatMap((cut) => {
+    const verdict = verdictOf(cut);
+    if (!verdict) return [cut];
+    if (verdict.fix === "reword" && verdict.reason.length <= deckCutsCopy.reasonMaxLength) {
+      const { kept: [next], report } = validateCuts({
+        reply: { cuts: [{ name: cut.name, reason: verdict.reason, cites: cut.cites }] }, pack, resolveName: () => ({ oracleId: cut.oracleId }),
+      });
+      if (next && !report.softened) {
+        reworded += 1;
+        return [{ ...cut, reason: next.reason }];
+      }
+    }
+    dropped.push({ position: cut.position, rule: "secondLook", name: cut.name });
+    return [];
+  }).map((cut, position) => ({ ...cut, position }));
+  return { kept, dropped, report: { ...checked.report, keptCount: kept.length, drops: dropped, ...(reworded > 0 ? { reworded } : {}) } };
 }

@@ -4,11 +4,13 @@
  * see that a reason calls a three-mana card four mana, or that a cut takes out what an addition's reason leans on. Pure.
  *
  * The reply holds only the lines that are wrong, so a clean set costs a few tokens. A `reword` brings the corrected reason;
- * a `drop` says the card itself is the mistake.
+ * a `drop` says the card itself is the mistake. The app acts on `misleads` alone (`lookVerdicts`): in the measured runs those were
+ * right each time, while `minor` flags were mostly taste. A look that fails or runs out of time changes nothing.
  */
 import { z } from "zod";
 
 import { deckDescriptionCopy } from "../copy/deck-description";
+import { TUNING_MODEL } from "./limits";
 import { playerText, PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 
 /** One card as the look reads it: its real facts, on one line. */
@@ -16,7 +18,13 @@ export type LookCard = { name: string; manaCost: string | null; typeLine: string
 /** One suggested line: the card and the reason the player would read. */
 export type LookLine = { card: LookCard; reason: string };
 
+export const LOOK_MODEL = TUNING_MODEL;
 export const LOOK_REPLY_TOKENS = 2_500;
+/** Its input ceiling: at N = 20 up to 60 lines (each list keeps up to `askFor(20)` = 30) at about 250 tokens each for a card's
+ *  facts and its reason, the cards the reasons name, and about 1,000 of rules. A longer prompt is not sent (`prepareLook`). */
+export const LOOK_INPUT_TOKENS = 20_000;
+/** Its own deadline. Measured at 0.9 to 7.1 seconds; the player waits on it, so a slow one is given up and the lists stand. */
+export const LOOK_TIMEOUT_MS = 20_000;
 /** It judges lines already written, so it thinks no harder than the call that describes them. */
 export const LOOK_EFFORT = "low" as const;
 
@@ -53,6 +61,8 @@ const cardFacts = (c: LookCard) => `${c.name}${c.manaCost ? ` ${c.manaCost}` : "
 export function buildLookPrompt(input: {
   commanders: readonly LookCard[]; request: string | null; intent: string | null;
   adds: readonly LookLine[]; cuts: readonly LookLine[]; named: readonly LookCard[];
+  /** The additions had their own look already: they are listed for the cuts to be read against. */
+  addsChecked?: boolean;
 }): { system: string; user: string } {
   const list = (heading: string, lines: readonly LookLine[]) =>
     lines.length === 0 ? [] : ["", heading, ...lines.map((l) => `- ${cardFacts(l.card)}\n  Reason given: ${l.reason}`)];
@@ -63,7 +73,7 @@ export function buildLookPrompt(input: {
       "Commander:", ...input.commanders.map((c) => `- ${cardFacts(c)}`),
       ...words("What the deck is for, in the player's own words", input.intent, deckDescriptionCopy.description.maxLength),
       ...words("What the player asked for this run, in their own words", input.request, deckDescriptionCopy.notes.maxLength),
-      ...list('Coming in (list "in"):', input.adds),
+      ...list(input.addsChecked ? 'Coming in (list "in"), already checked, so flag none of these:' : 'Coming in (list "in"):', input.adds),
       ...list('Going out (list "out"):', input.cuts),
       ...(input.named.length === 0 ? [] : ["", "Cards staying in the deck that the reasons name:", ...input.named.map((c) => `- ${cardFacts(c)}`)]),
     ].join("\n"),
@@ -78,3 +88,52 @@ export function namedInReasons<T extends { name: string }>(cards: readonly T[], 
   const has = (name: string) => new RegExp(`(?<!\\w)${escapeRegExp(name)}(?!\\w)`).test(text);
   return cards.filter((c) => [c.name, c.name.split(" // ")[0], c.name.split(", ")[0]].some(has));
 }
+
+/** Reads the catalog facts of these cards, by oracle id (`second-look-read.ts`). Null when the read fails. */
+export type LookRead = (oracleIds: readonly string[]) => Promise<ReadonlyMap<string, LookCard> | null>;
+type Ref = { oracleId: string; reason: string };
+
+/** The look's prompt for one set, its card facts read. Null when there is nothing to check, the read failed, or it is over the ceiling. */
+export async function prepareLook(input: {
+  read: LookRead; commanderIds: readonly string[]; deck: readonly { oracleId: string; name: string }[];
+  request: string | null; intent: string | null; adds: readonly Ref[]; cuts: readonly Ref[]; addsChecked?: boolean;
+}): Promise<{ system: string; user: string; facts: ReadonlyMap<string, LookCard> } | null> {
+  const lines = [...input.adds, ...input.cuts];
+  if (input.cuts.length + (input.addsChecked ? 0 : input.adds.length) === 0) return null;
+  const listed = new Set([...lines.map((l) => l.oracleId), ...input.commanderIds]);
+  const named = namedInReasons(input.deck.filter((c) => !listed.has(c.oracleId)), lines.map((l) => l.reason));
+  const facts = await input.read([...listed, ...named.map((c) => c.oracleId)]);
+  if (facts === null) return null;
+  const cardsOf = (ids: readonly string[]) => ids.flatMap((id) => facts.get(id) ?? []);
+  const linesOf = (refs: readonly Ref[]) => refs.flatMap((l) => cardsOf([l.oracleId]).map((card) => ({ card, reason: l.reason })));
+  const prompt = buildLookPrompt({
+    commanders: cardsOf(input.commanderIds), request: input.request, intent: input.intent,
+    adds: linesOf(input.adds), cuts: linesOf(input.cuts), named: cardsOf(named.map((c) => c.oracleId)), addsChecked: input.addsChecked,
+  });
+  return Math.ceil((prompt.system.length + prompt.user.length) / 3) > LOOK_INPUT_TOKENS ? null : { ...prompt, facts };
+}
+
+/** What the app does with a flagged line: takes it off the list, or shows the corrected reason. */
+export type LookVerdict = { fix: "drop" } | { fix: "reword"; reason: string };
+
+const nameKey = (name: string) => name.trim().toLowerCase();
+
+/**
+ * The verdict on each line of one list, keyed for `lookVerdictOf`. Only `misleads` counts. A `reword` with no corrected
+ * reason leaves nothing true to show, so it is a drop; of two flags on a card, a drop wins.
+ */
+export function lookVerdicts(flags: readonly LookFlag[], list: LookFlag["list"]): Map<string, LookVerdict> {
+  const out = new Map<string, LookVerdict>();
+  for (const f of flags) {
+    if (f.list !== list || f.weight !== "misleads") continue;
+    const key = nameKey(f.card);
+    const reason = f.reason?.trim();
+    if (f.fix === "drop" || !reason) out.set(key, { fix: "drop" });
+    else if (!out.has(key)) out.set(key, { fix: "reword", reason });
+  }
+  return out;
+}
+
+/** A card's verdict, by its whole name or its front face. */
+export const lookVerdictOf = (verdicts: ReadonlyMap<string, LookVerdict>, name: string): LookVerdict | undefined =>
+  verdicts.get(nameKey(name)) ?? verdicts.get(nameKey(name.split(" // ")[0]));

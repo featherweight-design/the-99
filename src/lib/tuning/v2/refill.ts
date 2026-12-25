@@ -26,6 +26,7 @@ const REASON: Partial<Record<Drop["rule"], string>> = {
   offSet: "it is from a set the player excluded",
   notOwned: "the player does not own it",
   cardFact: "its reason named an ability the card's listed rules text does not give it",
+  secondLook: "checked against its rules text, it works against the commander, the request or another card in the set",
   bracketAim: "it would move the deck away from the bracket the player chose",
 };
 

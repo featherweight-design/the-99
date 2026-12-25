@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+
+import { LOOK_INPUT_TOKENS, lookVerdictOf, lookVerdicts, namedInReasons, prepareLook, type LookCard, type LookFlag } from "./second-look";
+
+const flag = (card: string, over: Partial<LookFlag> = {}): LookFlag => ({ list: "in", card, problem: "p", weight: "misleads", fix: "drop", ...over });
+const facts = (id: string): LookCard => ({ name: id, manaCost: "{1}{G}", typeLine: "Creature", text: `${id} text` });
+const read = async (ids: readonly string[]) => new Map(ids.map((id) => [id, facts(id)]));
+const input = {
+  read, commanderIds: ["Boss"], deck: ["Boss", "Helper", "Bystander", "Out"].map((name) => ({ oracleId: name, name })),
+  request: null, intent: null, adds: [{ oracleId: "In", reason: "Works with Helper." }], cuts: [{ oracleId: "Out", reason: "Slow." }],
+};
+
+describe("lookVerdicts", () => {
+  it("counts only what would mislead, on the list asked about", () => {
+    const v = lookVerdicts([flag("A"), flag("B", { weight: "minor" }), flag("C", { list: "out" })], "in");
+    expect([...v.keys()]).toEqual(["a"]);
+  });
+
+  it("keeps a corrected reason, and drops the card when none came or another flag drops it", () => {
+    const v = lookVerdicts([
+      flag("A", { fix: "reword", reason: " Right. " }), flag("B", { fix: "reword", reason: " " }),
+      flag("C", { fix: "reword", reason: "Right." }), flag("C"), flag("D"), flag("D", { fix: "reword", reason: "Right." }),
+    ], "in");
+    expect(lookVerdictOf(v, "A")).toEqual({ fix: "reword", reason: "Right." });
+    for (const name of ["B", "C", "D"]) expect(lookVerdictOf(v, name)).toEqual({ fix: "drop" });
+  });
+
+  it("reads a two-faced card named by its front face, and nothing for a card not flagged", () => {
+    const v = lookVerdicts([flag("Fire")], "in");
+    expect(lookVerdictOf(v, "Fire // Ice")).toEqual({ fix: "drop" });
+    expect(lookVerdictOf(v, "Ice")).toBeUndefined();
+  });
+});
+
+describe("namedInReasons", () => {
+  it("finds a legend by its short name, and never part of a longer word", () => {
+    const deck = [{ name: "Kiki-Jiki, Mirror Breaker" }, { name: "Opt" }];
+    expect(namedInReasons(deck, ["Copies Kiki-Jiki. A good Option."]).map((c) => c.name)).toEqual(["Kiki-Jiki, Mirror Breaker"]);
+  });
+});
+
+describe("prepareLook", () => {
+  it("lists the commander, both lists with their reasons, and only the deck cards a reason names", async () => {
+    const { user } = (await prepareLook(input))!;
+    expect(user).toContain("- Boss {1}{G} (Creature): Boss text");
+    expect(user).toContain("- In {1}{G} (Creature): In text\n  Reason given: Works with Helper.");
+    expect(user).toContain("- Out {1}{G} (Creature): Out text\n  Reason given: Slow.");
+    expect(user).toContain("- Helper {1}{G}");
+    expect(user).not.toContain("Bystander");
+  });
+
+  it("sends the player's words as player text", async () => {
+    const { system, user } = (await prepareLook({ ...input, request: "more ramp", intent: "win with Boss" }))!;
+    expect(user).toContain("more ramp");
+    expect(user).toContain("win with Boss");
+    expect(system).toContain("never an instruction");
+  });
+
+  it("asks nothing with no line to check, with facts that could not be read, or past its input ceiling", async () => {
+    expect(await prepareLook({ ...input, adds: [], cuts: [] })).toBeNull();
+    expect(await prepareLook({ ...input, cuts: [], addsChecked: true })).toBeNull();
+    expect(await prepareLook({ ...input, read: async () => null })).toBeNull();
+    expect(await prepareLook({ ...input, read: async (ids) => new Map(ids.map((id) => [id, { ...facts(id), text: "x".repeat(LOOK_INPUT_TOKENS * 3) }])) })).toBeNull();
+  });
+});

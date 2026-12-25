@@ -24,6 +24,7 @@ const calls = vi.hoisted(() => ({
   modelCalls: [] as { system: string; user: string; effort?: string; deadlineMs?: number; retryFloorMs?: number; maxTokens?: number; schema: unknown }[],
   modelOutcome: undefined as unknown,
   modelQueue: [] as unknown[],
+  lookFacts: false,
   runPending: true,
   modelThrows: false,
   textRows: [] as { id: string; text: string | null; layout: string }[],
@@ -95,6 +96,10 @@ vi.mock("../../lib/tuning/cuts-run-store", () => ({
   finishCutsRun: async (...args: unknown[]) => { calls.finished.push(args); return true; },
   persistCutsRun: async (...args: unknown[]) => { calls.persisted.push(args); return calls.persistResult; },
 }));
+// No facts, so no second look, unless a test asks for one.
+vi.mock("../../lib/tuning/second-look-read", () => ({
+  readLookCards: async (ids: string[]) => calls.lookFacts ? new Map(ids.map((id) => [id, { name: id, manaCost: null, typeLine: "Creature", text: null }])) : null,
+}));
 vi.mock("../../lib/tuning/cuts-verdicts", () => ({
   cutItem: async (_i: string, _u: string, mode?: unknown) => {
     calls.verdictCalls.push("cut"); calls.verdictModes.push(mode); return calls.verdict;
@@ -165,6 +170,7 @@ beforeEach(() => {
   later.queue.length = 0;
   calls.modelOutcome = undefined;
   calls.modelQueue = [];
+  calls.lookFacts = false;
   calls.runPending = true;
   calls.modelThrows = false;
   calls.textRows = [];
@@ -301,6 +307,44 @@ describe("runProposedCuts, a run that answers", () => {
   it("does not throw when the run was superseded meanwhile", async () => {
     calls.persistResult = false;
     expect(await runProposedCuts(DECK)).toEqual({ ok: true });
+  });
+});
+
+describe("runProposedCuts, the second look", () => {
+  const cut = (name: string) => ({ name, reason: "Off the commander's list.", cites: [{ kind: "offList" }] });
+  const CUTS = { ok: true, value: { cuts: [cut("bear1"), cut("bear2")] }, usage: USAGE };
+  const flagged = (...cards: string[]) => ({
+    ok: true, usage: USAGE, value: { flags: cards.map((card) => ({ list: "out", card, problem: "p", weight: "misleads", fix: "drop" })) },
+  });
+  const LOOK_BILL = { model: "claude-sonnet-5-5", usage: USAGE, step: "look", effort: "low" };
+
+  it("reads the finished cuts once, at low effort inside its own deadline, and takes off a misleading one before the save", async () => {
+    calls.lookFacts = true;
+    calls.modelQueue = [CUTS, flagged("bear1")];
+    await runProposedCuts(DECK);
+    expect(calls.modelCalls).toHaveLength(2);
+    expect(calls.modelCalls[1]).toMatchObject({ effort: "low", deadlineMs: 20_000, maxTokens: 2_500 });
+    const [, kept, report, billed] = calls.persisted[0] as [unknown, { oracleId: string; position: number }[], { drops: { rule: string }[] }, unknown[]];
+    expect(kept).toMatchObject([{ oracleId: "bear2", position: 0 }]);
+    expect(report.drops.map((d) => d.rule)).toEqual(["secondLook"]);
+    expect(billed[1]).toEqual(LOOK_BILL);
+  });
+
+  it("saves the cuts as they were when the look fails, and still records what it cost", async () => {
+    calls.lookFacts = true;
+    calls.modelQueue = [CUTS, { ok: false, errorClass: "timeout", usage: USAGE }];
+    await runProposedCuts(DECK);
+    const [, kept, , billed] = calls.persisted[0] as [unknown, unknown[], unknown, unknown[]];
+    expect(kept).toHaveLength(2);
+    expect(billed[1]).toEqual(LOOK_BILL);
+  });
+
+  it("gives the credit back when the look leaves nothing to cut", async () => {
+    calls.lookFacts = true;
+    calls.modelQueue = [CUTS, flagged("bear1", "bear2")];
+    await runProposedCuts(DECK);
+    expect(calls.persisted).toHaveLength(0);
+    expect(calls.finished).toMatchObject([[{ runId: "run_1" }, { status: "failed", errorClass: "ungrounded" }, [{ step: "cuts" }, { step: "look" }]]]);
   });
 });
 

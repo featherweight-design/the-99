@@ -57,6 +57,7 @@ export function stagedStubOutcome(
   if (delay === null) return null;
   return ({ stage, ask }) => {
     if (stage === "why") return whyStub(names, delay, sleep);
+    if (stage === "look") return lookStub();
     const list = stage.startsWith("additions") ? "additions" : "cuts";
     const refill = stage.endsWith("Refill");
     const cards = refill ? [] : (list === "additions" ? names.adds : names.cuts).slice(0, ask);
@@ -85,6 +86,11 @@ export function stagedStubOutcome(
     })();
     return { deltas, outcome };
   };
+}
+
+/** The staged second look: it finds nothing wrong, at once. */
+function lookStub(): { deltas: AsyncIterable<string>; outcome: Promise<{ ok: true; usage?: undefined }> } {
+  return { deltas: (async function* () { yield `{"flags":[]}`; })(), outcome: Promise.resolve({ ok: true }) };
 }
 
 /** The staged why reply: a lead, and one group per list naming every staged card (the app counts what it kept). */

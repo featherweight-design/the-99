@@ -6,7 +6,7 @@ import { profile, row, support, deck } from "./cuts-fixture";
 import { buildCutsPack, type CutsPack } from "./cuts-evidence";
 import type { CutCite, CutsResponse } from "./cuts-schema";
 import { MAX_CUTS_PER_RUN } from "./cuts-ask";
-import { citeHolds, validateCuts } from "./cuts-validate";
+import { citeHolds, validateCuts, withSecondLook } from "./cuts-validate";
 
 // 102 cards, 2 over. bear1 is off the list, ramp0 is at 41 percent, one bear is a Game Changer.
 const mk = (intent: string | null = "Big fliers"): CutsPack =>
@@ -282,5 +282,25 @@ describe("the plan cites (prompt v2)", () => {
     expect(citeHolds({ kind: "tapped" }, card(pack, "temple"), pack)).toBe(true);
     expect(citeHolds({ kind: "tapped" }, card(pack, "check"), pack)).toBe(true);
     expect(citeHolds({ kind: "tapped" }, card(pack, "plain"), pack)).toBe(false);
+  });
+});
+
+describe("withSecondLook", () => {
+  const pack = mk();
+  const checked = run([c("bear1", [OFF]), c("bear3", [OFF]), c("bear4", [OFF])], pack);
+
+  it("takes a flagged cut off, corrects a wrong reason, and counts the list again", () => {
+    const next = withSecondLook(checked, (cut) => cut.name === "bear1" ? { fix: "drop" } : cut.name === "bear3" ? { fix: "reword", reason: "Slow for what it does." } : undefined, pack);
+    expect(next.kept.map((k) => [k.position, k.name, k.reason])).toEqual([[0, "bear3", "Slow for what it does."], [1, "bear4", "Off the list."]]);
+    expect(next.dropped).toEqual([{ position: 0, rule: "secondLook", name: "bear1" }]);
+    expect(next.report).toMatchObject({ keptCount: 2, survivedCount: 3, reworded: 1, drops: next.dropped });
+  });
+
+  it("takes the cut off when the corrected reason breaks a rule or is too long", () => {
+    for (const reason of ["Cut it to reach bracket 2.", "x".repeat(deckCutsCopy.reasonMaxLength + 1)]) {
+      const next = withSecondLook(checked, (cut) => (cut.name === "bear1" ? { fix: "reword", reason } : undefined), pack);
+      expect(next.kept.map((k) => k.name)).toEqual(["bear3", "bear4"]);
+      expect(next.report).not.toHaveProperty("reworded");
+    }
   });
 });

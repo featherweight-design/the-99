@@ -7,6 +7,7 @@ import { CUTS_MAX_TOKENS, TUNING_MAX_TOKENS, TUNING_MODEL } from "../tuning/limi
 import { REPAIR_MAX_TOKENS, UPGRADE_INPUT_CEILING_TOKENS, UPGRADE_MAX_TOKENS, UPGRADE_MODEL } from "../precons/upgrade/constants";
 import { NOTE_INPUT_CEILING_TOKENS, NOTE_MAX_TOKENS, NOTE_MODEL } from "../guided/note-prompt";
 import { askFor, MAX_COUNT, replyCeilingFor } from "../tuning/v2/count";
+import { LOOK_INPUT_TOKENS, LOOK_MODEL, LOOK_REPLY_TOKENS } from "../tuning/second-look";
 import { WHY_INPUT_TOKENS, WHY_MODEL, WHY_REPLY_TOKENS } from "../tuning/v2/why";
 import type { ModelFeature } from "./allowance-rule";
 import type { ModelUsage } from "./client";
@@ -147,6 +148,9 @@ export function worstCaseMicroUsd(model: string, inputCeilingTokens: number, max
 /** One call a feature's reservation can make, as the reservation prices it. */
 export type FeatureStep = { model: string; inputCeilingTokens: number; maxTokens: number; cacheWrite?: boolean };
 
+/** The second look over a tuning tool's finished list. */
+const LOOK_STEP: FeatureStep = { model: LOOK_MODEL, inputCeilingTokens: LOOK_INPUT_TOKENS, maxTokens: LOOK_REPLY_TOKENS };
+
 /**
  * Each feature's call, as a reservation prices it before it is made. ONE definition each.
  *
@@ -194,7 +198,14 @@ export const FEATURE_CALLS: Readonly<Record<ModelFeature, {
   // TWO calls since 2026-10-13: a press that leaves no card to cut asks once more (`runProposedCuts`), and the
   // second ask can cost a whole call, so a reservation for one would let the pair outrun what the reservation admitted.
   // Prompt v7 lists both faces of every card: the ceiling is raised by 4,000 so no large deck is newly refused.
-  proposed_cuts: { model: TUNING_MODEL, inputCeilingTokens: 24_000, maxTokens: CUTS_MAX_TOKENS, callsPerWrite: 2 },
+  // Then one second look over the finished cuts (`second-look.ts`).
+  proposed_cuts: {
+    model: TUNING_MODEL, inputCeilingTokens: 24_000, maxTokens: CUTS_MAX_TOKENS, callsPerWrite: 3,
+    steps: [
+      ...Array.from({ length: 2 }, () => ({ model: TUNING_MODEL, inputCeilingTokens: 24_000, maxTokens: CUTS_MAX_TOKENS })),
+      LOOK_STEP,
+    ],
+  },
   // Find a deck read (eval 2026-10-12, `docs/superpowers/eval/metrics-find-a-deck-read.md`): one
   // call. MEASURED 63,360 input tokens at most on the eval (21 candidates) and 4,257 output; the
   // press refuses a prompt over `FITS_READ_INPUT_CEILING`, so this prices the worst it can settle at.
@@ -214,7 +225,7 @@ export const FEATURE_CALLS: Readonly<Record<ModelFeature, {
   // 6,000 tokens more, so 30,000.
   // A fifth, small call writes why these cards once both lists are final (`v2/why.ts`): its own step, at its own ceilings.
   suggested_changes_v2: {
-    model: TUNING_MODEL, inputCeilingTokens: 30_000, maxTokens: replyCeilingFor(askFor(MAX_COUNT)), callsPerWrite: 5,
+    model: TUNING_MODEL, inputCeilingTokens: 30_000, maxTokens: replyCeilingFor(askFor(MAX_COUNT)), callsPerWrite: 9,
     // The four list calls send the cached prefix (prompt v13), so a cold cache writes it: priced at the write rate. The why
     // call sends no cached prefix, so it is priced at the plain input rate.
     steps: [
@@ -222,6 +233,8 @@ export const FEATURE_CALLS: Readonly<Record<ModelFeature, {
         model: TUNING_MODEL, inputCeilingTokens: 30_000, maxTokens: replyCeilingFor(askFor(MAX_COUNT)), cacheWrite: true,
       })),
       { model: WHY_MODEL, inputCeilingTokens: WHY_INPUT_TOKENS, maxTokens: WHY_REPLY_TOKENS },
+      // A second look over each list and over what each refill added (`second-look.ts`): at most four.
+      ...Array.from({ length: 4 }, () => LOOK_STEP),
     ],
   },
   // Upgrade this precon (research 2026-11-10): one call, plus ONE repair call when the checked answer is short of the

@@ -22,6 +22,7 @@ import { readResolvedRows } from "../answer";
 import { buildEvidencePack } from "../evidence";
 import { OWNED_OFF_INDEX_MAX, OWNED_SHORTLIST_MAX, TUNING_EFFORT, TUNING_MODEL, V2_RUN_BUDGET_MS } from "../limits";
 import { readOwnedByJob, requestedStrategies } from "../owned-by-job";
+import { readLookCards } from "../second-look-read";
 import { readOwnedCandidates, readOwnedOffIndex } from "../owned-candidates";
 import { reapReaderRuns } from "../reap-runs";
 import { nameResolver } from "../resolve-names";
@@ -50,8 +51,8 @@ import { reportSurvived } from "../../sentry/survived";
  *   newest ok v2 run's deck fingerprint AND request hash both match → `confirm`, carrying that run's id and date (G4),
  *   unless the press says `confirmed`.
  * - No `ownedNone` fallback (§4): an owned-only run that cannot fill its count comes back short and says why.
- * - The work is `runV2` inside `V2_RUN_BUDGET_MS` (P2), streamed (`streamModel`); each kept line is saved the moment it
- *   is kept (H1, `insertV2Line`), each list's "in" and "refilling" are written for the wait, and the run settles by
+ * - The work is `runV2` inside `V2_RUN_BUDGET_MS` (P2), streamed (`streamModel`); each kept line is saved once its list's
+ *   second look is done (`second-look.ts`, `insertV2Line`), each list's "in" and "refilling" are written for the wait, and the run settles by
  *   `charge.ts` (`persistV2`). A failed line save fails the run the P4 way: lines saved stay, refunded (`failV2Run`).
  */
 
@@ -363,6 +364,7 @@ async function workV2(args: {
       cardFloor: async (side, line) =>
         wire.bracket?.choice === "down" && side === "add" && line.addOracleId ? cardFloorOf(line.addOracleId, await loadBracketGateFacts([line.addOracleId])) : null,
       budgetMs: V2_RUN_BUDGET_MS,
+      readCards: readLookCards,
       // AFTER validation, as v10 does (`runTuning`): the focus chips are the app's figures, which the validator would drop
       // from the model. A line's own addition is read for its chip, so each line is chipped as it is saved.
       onLine: async (_side, line) => {

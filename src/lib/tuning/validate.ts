@@ -85,6 +85,8 @@ export type Drop = {
     | "bracketAim"
     // Suggested changes v2: a cut of a piece of a combo the deck assembles, unasked (`combo-guard.ts`).
     | "comboPiece"
+    // Suggested changes v2: the second look found that the card, read correctly, works against the player (`second-look.ts`).
+    | "secondLook"
     // Suggested changes v2: a reason names an evergreen keyword the card does not have (`card-facts.ts`).
     | "cardFact";
   /** The card this drop is about, for a refusal sentence that names it — the model's own
@@ -167,6 +169,8 @@ export type V2RunReport = {
    *  card that fits, and a short additions list is bound by owning (`shortReason.add` is `notOwned`). Absent otherwise. */
   poolExhausted?: true;
   cutsFailed?: { errorClass: string } | null;
+  /** Lines whose reason the second look corrected before they were saved. Absent when none were. */
+  reworded?: number;
   budgetReached?: boolean;
   charge?: { outcome: "spent" } | { outcome: "refunded"; why: string };
   /** Settled with its saved lines when it did not finish: the reaper, or a failed line save (plan P4). */

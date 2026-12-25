@@ -19,6 +19,7 @@ const s = vi.hoisted(() => ({
   failResolve: false,
   reaped: 0,
   streamed: 0,
+  lookFacts: false,
   // Each stub call's stage, in order, and a stand-in the test may put in place of the staged stub's answer.
   calls: [] as string[],
   custom: null as null | ((req: { stage: string; ask: number }) => { deltas: AsyncIterable<string>; outcome: Promise<{ ok: true }> }),
@@ -130,6 +131,10 @@ vi.mock("../answer", () => ({
     }));
   },
 }));
+// No facts, so no second look, unless a test asks for one.
+vi.mock("../second-look-read", () => ({
+  readLookCards: async (ids: string[]) => s.lookFacts ? new Map(ids.map((id) => [id, { name: id, manaCost: null, typeLine: "Creature", text: null }])) : null,
+}));
 vi.mock("./new-set-pack", () => ({
   readNewSetPack: async (a: NonNullable<typeof s.newSetArgs>) => {
     s.newSetArgs = a;
@@ -216,6 +221,7 @@ beforeEach(() => {
   s.failResolve = false;
   s.reaped = 0;
   s.streamed = 0;
+  s.lookFacts = false;
   s.calls = [];
   s.custom = null;
   s.slowName = null;
@@ -355,19 +361,20 @@ describe("the v2 run's work", () => {
     return revalidate;
   }
 
-  it("saves each addition the moment it is kept, marks the additions in, then the cuts, and settles spent", async () => {
+  it("saves the additions once they are checked, marks them in, then the cuts, and settles spent", async () => {
+    s.lookFacts = true;
     const revalidate = await run();
     expect(s.streamed).toBe(0);
     // The stub answers each call's own ask, ceil(1.5 × 3) = 5 (not N, which left every list under-produced).
     const adds = STUB_ADDITIONS.slice(0, 5).map((n) => `line add ${n}`);
     const cuts = body.slice(0, 5).map((n) => `line cut ${n}`);
-    expect(s.events).toEqual([...adds, "cutAsk 5", "in add true", ...cuts, "in cut true"]);
+    expect(s.events).toEqual(["cutAsk 5", ...adds, "in add true", ...cuts, "in cut true"]);
     const [handle, outcome, report, settleAs] = s.persisted[0] as [unknown, unknown, { keptCount: number; v2: Record<string, unknown> }, string];
     expect(handle).toEqual({ runId: "run_1", callId: "call_1" });
     expect(outcome).toEqual({ status: "ok" });
     expect(settleAs).toBe("spent");
     expect(report.keptCount).toBe(10);
-    expect(report.v2).toMatchObject({ in: { add: true, cut: true }, callCount: 2, underProduced: { add: false, cut: false } });
+    expect(report.v2).toMatchObject({ in: { add: true, cut: true }, callCount: 4, underProduced: { add: false, cut: false } });
     expect(revalidate).toHaveBeenCalledTimes(1);
   });
 
