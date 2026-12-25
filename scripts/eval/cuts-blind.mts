@@ -48,6 +48,7 @@ import { parseArgs } from "node:util";
 import { countTokens, sendBatch, type Got, type Sent } from "./lib/batch.mjs";
 import { proposeCuts } from "./lib/cuts-ranking.mjs";
 import { LEDGER_LIMITS } from "../../src/lib/eval/ledger-limits";
+import { playerWords } from "../../src/lib/how-deck-wins/words";
 import { acquireRunLock, readLedger, record, spent } from "./lib/ledger.mjs";
 import { costUsd, worstCaseUsd, type Usage } from "./lib/pricing.mjs";
 import { buildParams, parseReply } from "./lib/request.mjs";
@@ -119,7 +120,7 @@ async function versionRows(deckId: string, number: number) {
 
 const prepared: Prepared[] = [];
 for (const [i, d] of BLIND_DECKS.entries()) {
-  const [deck] = await db.select({ userId: schema.decks.userId, intent: schema.decks.intent, name: schema.decks.name })
+  const [deck] = await db.select({ userId: schema.decks.userId, intent: schema.decks.intent, winNote: schema.decks.winNote, name: schema.decks.name })
     .from(schema.decks).where(eq(schema.decks.id, d.id));
   if (!deck) throw new Error(`deck ${d.name} is not on staging`);
   const [newest] = await db.select({ n: schema.deckVersions.number }).from(schema.deckVersions)
@@ -138,7 +139,8 @@ for (const [i, d] of BLIND_DECKS.entries()) {
   // `readProposedCuts`'s inputs, from this rebuilt list: the live locks, the deck's stored intent,
   // the profile and the commander's support.
   const locked = [...(await liveLockedIds(db, d.id))];
-  const intent = deck.intent?.trim() ? deck.intent : null;
+  const words = playerWords(deck);
+  const intent = words?.trim() ? words : null;
   const [profile, support] = await Promise.all([loadDeckProfileFromHead(head, FLAGS), readCutSupport(head.commanderOracleId, head.partnerOracleId)]);
   const facts = cutFacts({
     profile, locked: new Set(locked), support,

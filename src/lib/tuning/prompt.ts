@@ -2,6 +2,7 @@ import { axisCopy } from "../copy/game-log";
 import type { GameAxisKey } from "../decks/game-axes";
 import { deckTuningCopy } from "../copy/deck-tuning";
 import { deckDescriptionCopy } from "../copy/deck-description";
+import { WIN_NOTE_MAX } from "../how-deck-wins/words";
 import { playerText, PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 import type { EvidencePack } from "./evidence";
 import { ASK_PER_LIST } from "./limits";
@@ -484,7 +485,7 @@ function renderPack(pack: EvidencePack, listText = false): string {
 
   lines.push("", pack.intent === null
     ? "What the deck is for: no stated intent."
-    : playerText("What the deck is for, in the player's own words", pack.intent, deckDescriptionCopy.description.maxLength));
+    : playerText("What the deck is for, in the player's own words", pack.intent, WIN_NOTE_MAX));
 
   // "Additional notes" (H35, PR 4b): absent with no text this run, so a run with none sends
   // today's user message byte for byte (same rule "Kept for this deck" follows for limits).

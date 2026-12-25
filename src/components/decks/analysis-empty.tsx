@@ -10,6 +10,8 @@ import { deckDescriptionCopy } from "../../lib/copy/deck-description";
 import { plainText } from "../../lib/decks/notes-body";
 import type { DeckMutationResult } from "../../lib/decks/mutation-result";
 import { AnalysisRing } from "./analysis-ring";
+import { howDeckWinsCopy } from "../../lib/copy/how-deck-wins";
+import { WIN_NOTE_MAX } from "../../lib/how-deck-wins/words";
 import { DeckDescriptionField } from "./deck-description-field";
 import { ProvenanceOpener } from "./provenance-panel";
 import { CreditsText } from "../ui/credits-text";
@@ -36,6 +38,7 @@ export function AnalysisEmpty({
   see = null,
   description = null,
   onSaveDescription,
+  asksWin,
 }: {
   phase: "idle" | "loading" | "failed";
   /**
@@ -71,9 +74,15 @@ export function AnalysisEmpty({
   /** Saves the description. The press (below) awaits this before it reads (engineering note 1):
    *  a description typed seconds before Analyze must not be lost to a race. */
   onSaveDescription?: (value: string) => Promise<DeckMutationResult>;
+  /** Set while the field asks "How does this deck win?" in place of the description (`HOW_DECK_WINS_ENABLED`): `description`
+   *  and `onSaveDescription` are then the note's. `guided` is what the player typed in Guided build, which an unanswered field
+   *  starts with; the press saves it like anything typed here. A cleared note is saved as "", never null, so Guided's words do
+   *  not come back over it. */
+  asksWin?: { guided: string | null };
 }) {
+  const fromGuided = Boolean(asksWin?.guided) && description === null;
   const noteId = useId();
-  const [draft, setDraft] = useState(description ?? "");
+  const [draft, setDraft] = useState(fromGuided ? asksWin!.guided! : description ?? "");
   const [savingDescription, setSavingDescription] = useState(false);
   const [descriptionRefused, setDescriptionRefused] = useState<string | null>(null);
   const [descriptionAnnounced, setDescriptionAnnounced] = useState("");
@@ -83,7 +92,9 @@ export function AnalysisEmpty({
   // a revalidation that landed from, say, their own header save (pre-open review).
   const [seenDescription, setSeenDescription] = useState(description ?? null);
   if (seenDescription !== description) {
-    const unedited = drawn(draft) === (seenDescription ?? "").trim();
+    // Guided's words, untouched, are not the reader's edit: a note saved in another tab replaces them.
+    const seen = seenDescription === null && asksWin?.guided ? drawn(asksWin.guided) : (seenDescription ?? "").trim();
+    const unedited = drawn(draft) === seen;
     setSeenDescription(description ?? null);
     if (unedited) setDraft(description ?? "");
   }
@@ -91,12 +102,13 @@ export function AnalysisEmpty({
   // first settles (pre-open review round 2) — both write and both revalidate, and the one that
   // resolves last decides what the field ends up reading. Sharing the in-flight promise means a
   // second call while one is pending joins the first rather than racing it.
+  const unsaved = () => drawn(draft) !== (description ?? "").trim() || (fromGuided && drawn(draft) === "");
   const pendingSave = useRef<Promise<DeckMutationResult> | null>(null);
   async function saveDescription(): Promise<DeckMutationResult> {
     if (pendingSave.current) return pendingSave.current;
     if (!onSaveDescription) return { ok: true };
     const trimmed = draft.trim();
-    if (drawn(draft) === (description ?? "").trim()) return { ok: true };
+    if (!unsaved()) return { ok: true };
     setSavingDescription(true);
     setDescriptionRefused(null);
     setDescriptionAnnounced("");
@@ -108,12 +120,12 @@ export function AnalysisEmpty({
         // below ever executes — which would have the `finally` clear the ref back to null and
         // this line immediately re-set it to an already-settled promise, stuck until unmount.
         const result = await Promise.resolve().then(() => onSaveDescription(trimmed));
-        if (result.ok) setDescriptionAnnounced(deckDescriptionCopy.announce.descriptionSaved);
+        if (result.ok) setDescriptionAnnounced(asksWin ? howDeckWinsCopy.announceSaved : deckDescriptionCopy.announce.descriptionSaved);
         else setDescriptionRefused(result.message);
         return result;
       } catch (e) {
         captureClientError("deck.description", e);
-        const result: DeckMutationResult = { ok: false, message: deckDescriptionCopy.description.refused };
+        const result: DeckMutationResult = { ok: false, message: asksWin ? howDeckWinsCopy.refused : deckDescriptionCopy.description.refused };
         setDescriptionRefused(result.message);
         return result;
       } finally {
@@ -195,6 +207,12 @@ export function AnalysisEmpty({
                 onBlur={() => void saveDescription()}
                 saving={savingDescription}
                 refused={descriptionRefused}
+                ask={asksWin ? {
+                  label: howDeckWinsCopy.question.label,
+                  help: fromGuided ? howDeckWinsCopy.question.helpGuided : howDeckWinsCopy.question.help,
+                  placeholder: howDeckWinsCopy.question.placeholder,
+                  maxLength: WIN_NOTE_MAX, warnAt: WIN_NOTE_MAX - 20,
+                } : undefined}
               />
             </div>
           ) : null}
@@ -224,7 +242,7 @@ export function AnalysisEmpty({
               onClick={disabled ? undefined : () => {
                 // Nothing to save: read now, synchronously — a caller with no save wired up
                 // (or no pending edit) gets exactly the old one-press behavior.
-                if (!onSaveDescription || drawn(draft) === (description ?? "").trim()) { onRequest(); return; }
+                if (!onSaveDescription || !unsaved()) { onRequest(); return; }
                 // A refused or thrown save leaves the field as it was (including `savingDescription`
                 // reset by `saveDescription`'s own `finally`) and never reads — reading over an
                 // unsaved, refused description would silently drop it (pre-open review).

@@ -10,6 +10,7 @@
 import { z } from "zod";
 
 import { deckDescriptionCopy } from "../copy/deck-description";
+import { WIN_NOTE_MAX } from "../how-deck-wins/words";
 import { TUNING_MODEL } from "./limits";
 import { playerText, PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 
@@ -75,7 +76,7 @@ export function buildLookPrompt(input: {
     system: SYSTEM,
     user: [
       "Commander:", ...input.commanders.map((c) => `- ${cardFacts(c)}`),
-      ...words("What the deck is for, in the player's own words", input.intent, deckDescriptionCopy.description.maxLength),
+      ...words("What the deck is for, in the player's own words", input.intent, WIN_NOTE_MAX),
       ...words("What the player asked for this run, in their own words", input.request, deckDescriptionCopy.notes.maxLength),
       ...list(input.addsChecked ? 'Coming in (list "in"), already checked, so flag none of these:' : 'Coming in (list "in"):', input.adds),
       ...(input.gone && input.gone.length > 0 ? ["", `No longer coming in, so flag a reason that leans on one: ${input.gone.join("; ")}.`] : []),

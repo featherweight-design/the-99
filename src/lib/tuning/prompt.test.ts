@@ -66,6 +66,10 @@ describe("buildPrompt", () => {
     expect(buildPrompt(pack).user).toContain("won 0 of 2, lost 2 of 2, drew 0 of 2");
   });
 
+  it("carries a note of the full 800 characters whole", () => {
+    expect(buildPrompt({ ...pack, intent: "a".repeat(790) + " end mark" }).user).toContain("end mark");
+  });
+
   it("names the intent when there is one and says so when there is not", () => {
     const { user } = buildPrompt({ ...pack, intent: "go wide" });
     expect(user).toContain("What the deck is for, in the player's own words:\n<<<PLAYER_TEXT>>>\ngo wide\n<<<END_PLAYER_TEXT>>>");

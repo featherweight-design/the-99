@@ -130,6 +130,8 @@ vi.mock("../../lib/decks/tuning-read", () => ({
   withBracketAfter: async (..._args: unknown[]) => (sawEnv("withBracketAfter", _args[4]), _args[3]),
   commanderName: async () => "Kykar, Wind's Fury",
 }));
+const winNote = vi.hoisted(() => ({ saved: [] as string[] }));
+vi.mock("../../lib/how-deck-wins/store", () => ({ saveWinNote: async (_d: string, _u: string, text: string) => { winNote.saved.push(text); return "saved"; } }));
 vi.mock("../../lib/tuning/run-store", () => ({
   saveIntent: async (_deck: string, _user: string, raw: string) => { calls.saved += 1; calls.savedText.push(raw); return "saved"; },
   startRun: async (...args: unknown[]) => {
@@ -189,6 +191,8 @@ vi.mock("../../lib/tuning/verdicts", () => ({
 import { lockedCardsCopy } from "../../lib/copy/locked-cards";
 import { creditsCopy } from "../../lib/copy/credits";
 import { deckTuningCopy } from "../../lib/copy/deck-tuning";
+import { howDeckWinsCopy } from "../../lib/copy/how-deck-wins";
+import { requestFlags } from "../../lib/flags/request";
 import { deckDescriptionCopy } from "../../lib/copy/deck-description";
 import { boxRawMax } from "../../lib/cards/tagged-text";
 const NOTES_RAW_MAX = boxRawMax(500, 3);
@@ -199,6 +203,7 @@ import {
   hideTuningIntro,
   runTuning as runTuningRequest,
   saveDeckDescription,
+  saveDeckWinNote,
   saveDeckHeader,
   saveDeckLimits,
   type V2RunOpts,
@@ -894,6 +899,22 @@ describe("a description that carries card tags", () => {
     expect(await saveDeckDescription(DECK, form)).toEqual({ ok: false, message: tooLong });
     expect(calls.headerUpdates).toHaveLength(0);
     expect(calls.savedText).toEqual([]);
+  });
+});
+
+describe("saveDeckWinNote", () => {
+  it("saves the note with tags as names while the switch is on, and nothing over the cap or while it is off", async () => {
+    winNote.saved.length = 0;
+    calls.catalog.set(SOL_ID, "Sol Ring");
+    const request = vi.mocked(requestFlags);
+    request.mockResolvedValueOnce({ HOW_DECK_WINS_ENABLED: "true" } as unknown as NodeJS.ProcessEnv);
+    expect(await saveDeckWinNote(DECK, `around [[${SOL_ID}|sol rong]]`)).toEqual({ ok: true });
+    expect(winNote.saved).toEqual(["around Sol Ring"]);
+    request.mockResolvedValueOnce({ HOW_DECK_WINS_ENABLED: "true" } as unknown as NodeJS.ProcessEnv);
+    expect(await saveDeckWinNote(DECK, "x".repeat(801))).toEqual({ ok: false, message: howDeckWinsCopy.tooLong });
+    request.mockResolvedValueOnce({} as unknown as NodeJS.ProcessEnv);
+    expect(await saveDeckWinNote(DECK, "hello")).toEqual({ ok: false, message: howDeckWinsCopy.refused });
+    expect(winNote.saved).toHaveLength(1);
   });
 });
 

@@ -51,6 +51,7 @@ import { buildParams, parseReply } from "./lib/request.mjs";
 import { ROOT } from "./lib/run.mjs";
 import { connectStaging } from "./lib/staging.mjs";
 import { LEDGER_LIMITS } from "../../src/lib/eval/ledger-limits";
+import { playerWords } from "../../src/lib/how-deck-wins/words";
 // No signed-in reader here: the switches resolve once per run, from the app-wide rows of the branch it reads
 // (`resolveFlagsStrict(null)`), since no switch but the model-call stop reads its variable.
 
@@ -127,7 +128,7 @@ type Prepared = {
 };
 const prepared: Prepared[] = [];
 for (const d of want) {
-  const [deck] = await db.select({ userId: schema.decks.userId, intent: schema.decks.intent })
+  const [deck] = await db.select({ userId: schema.decks.userId, intent: schema.decks.intent, winNote: schema.decks.winNote })
     .from(schema.decks).where(eq(schema.decks.id, d.id));
   if (!deck) throw new Error(`deck ${d.name} is not on staging`);
   let head: Parameters<typeof loadDeckProfileFromHead>[0];
@@ -141,8 +142,8 @@ for (const d of want) {
     const snap = await db.transaction(async (tx) => {
       const h = await readProfileHead(tx, d.id, deck.userId);
       if (!h) return null;
-      const [row] = await tx.select({ intent: schema.decks.intent, focus: schema.decks.strategyFocus }).from(schema.decks).where(eq(schema.decks.id, d.id));
-      return { head: h, intent: row?.intent ?? null, focus: parseFocus(row?.focus), locked: [...(await liveLockedIds(tx, d.id))] };
+      const [row] = await tx.select({ intent: schema.decks.intent, winNote: schema.decks.winNote, focus: schema.decks.strategyFocus }).from(schema.decks).where(eq(schema.decks.id, d.id));
+      return { head: h, intent: row ? playerWords(row) : null, focus: parseFocus(row?.focus), locked: [...(await liveLockedIds(tx, d.id))] };
     }, { isolationLevel: "repeatable read" });
     if (!snap) throw new Error(`deck ${d.name}: the app's own head read found nothing`);
     head = snap.head;
@@ -181,7 +182,7 @@ for (const d of want) {
     hughCutIds = committed.rows.filter((r) => !inDraft.has(r.oracleId)).map((r) => r.oracleId);
   }
   const locked = liveSnap ? liveSnap.locked : [...(await liveLockedIds(db, d.id))];
-  const rawIntent = liveSnap ? liveSnap.intent : deck.intent;
+  const rawIntent = liveSnap ? liveSnap.intent : playerWords(deck);
   const intent = rawIntent?.trim() ? rawIntent : null;
   const [profile, support] = await Promise.all([loadDeckProfileFromHead(head, FLAGS), readCutSupport(head.commanderOracleId, head.partnerOracleId)]);
   const facts = cutFacts({ profile, locked: new Set(locked), support, declaredBracket: (head.declaredBracket ?? null) as 1 | 2 | 3 | 4 | 5 | null });

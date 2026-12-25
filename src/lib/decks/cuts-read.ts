@@ -18,13 +18,13 @@ import {
   deckVersions,
 } from "../../db/schema";
 import { canonicalPair } from "../edhrec/pair";
+import { readCutsWords } from "../how-deck-wins/store";
 import { readAllowance, settleModelCall } from "../model/allowance";
 import { withPayments } from "../payments/flag";
 import { listFingerprint } from "../profile/fingerprint";
 import { readProfileHead, type ProfileHead } from "../profile/load";
 import { PROFILE_VERSION } from "../profile/version";
 import type { Bracket } from "../profile/types";
-import { parseFocus } from "../strategy/focus";
 import { focusForHash, type Focus } from "../strategy/focus-pick";
 import { readShownSynopsis } from "../synopsis/generate";
 import { cutFacts, type CutFacts, type CutSupport } from "../tuning/cuts";
@@ -125,9 +125,7 @@ export async function readProposedCuts(deckId: string, userId: string, env: Node
     const [v] = await tx.select({ n: max(deckVersions.number) }).from(deckVersions)
       .where(eq(deckVersions.deckId, deckId));
     const locked = [...(await liveLockedIds(tx, deckId))];
-    const [d] = await tx.select({ intent: decks.intent, strategyFocus: decks.strategyFocus }).from(decks)
-      .where(and(eq(decks.id, deckId), eq(decks.userId, userId)));
-    return { head, readVersion: v?.n ?? null, locked, intent: d?.intent?.trim() ? d.intent : null, focus: parseFocus(d?.strategyFocus) };
+    return { head, readVersion: v?.n ?? null, locked, ...(await readCutsWords(tx, deckId, userId)) };
   }, { isolationLevel: "repeatable read" });
   if (!snapshot) return null;
   const { head, readVersion, locked, intent, focus } = snapshot;

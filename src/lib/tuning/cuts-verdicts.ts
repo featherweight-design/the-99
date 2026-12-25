@@ -1,10 +1,10 @@
-import { parseFocus } from "../strategy/focus";
 import { and, eq, sql } from "drizzle-orm";
 
 import { db } from "../../db";
 import { deckCards, deckCutItems, deckMaybeCards, deckProxies, deckSuggestionRuns, decks, type ApplySnapshot } from "../../db/schema";
 import { MAYBE_LIMIT } from "../decks/maybe";
 import { cutsFingerprint, readKeyCardNames } from "../decks/cuts-read";
+import { readCutsWords } from "../how-deck-wins/store";
 import { isLiveLocked, liveLockedIds, pruneOrphanLocks, reviveDormantTags } from "../decks/locks";
 import { pruneOrphanProxies } from "../decks/prune-proxies";
 import { touchDeck } from "../decks/touch";
@@ -49,8 +49,8 @@ async function deckFingerprint(
   const head = await readProfileHead(tx, deckId, userId);
   if (!head) return null;
   const locked = [...(await liveLockedIds(tx, deckId))];
-  const [d] = await tx.select({ intent: decks.intent, strategyFocus: decks.strategyFocus }).from(decks).where(and(eq(decks.id, deckId), eq(decks.userId, userId)));
-  return cutsFingerprint(head, locked, d?.intent?.trim() ? d.intent : null, keyCards ?? (await readKeyCardNames(head)), parseFocus(d?.strategyFocus));
+  const { intent, focus } = await readCutsWords(tx, deckId, userId);
+  return cutsFingerprint(head, locked, intent, keyCards ?? (await readKeyCardNames(head)), focus);
 }
 
 /** The Key cards, read ONCE per verdict: both fingerprints of one transaction must be made from the

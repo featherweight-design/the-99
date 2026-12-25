@@ -12,6 +12,7 @@ import { DECK_GROUPING_KEY, isDeckGrouping } from "../../lib/copy/deck-sort";
 import { landOnDeckTokens, SHOW_DECK_TOKENS } from "./deck-tokens-landing";
 import { useDeckTokens } from "./deck-tokens-context";
 import type { DeckStatsInput } from "../../lib/decks/stats";
+import { playerWords } from "../../lib/how-deck-wins/words";
 import { printedFaceName, type CardArt } from "../../lib/collection/browse";
 import { useState, useMemo, useCallback, useContext, useEffect, useLayoutEffect, useRef, useTransition } from "react";
 import { deckBodySize } from "../../lib/decks/deck-size";
@@ -85,7 +86,7 @@ import {
   setBasicQuantity,
   type SweptRow,
 } from "../../app/decks/actions";
-import { saveDeckDescription } from "../../app/decks/tuning-actions";
+import { saveDeckDescription, saveDeckWinNote } from "../../app/decks/tuning-actions";
 import { Decklist } from "./decklist";
 import { MaybeBox } from "./maybe-box";
 import { TokensGroup } from "./tokens-group";
@@ -357,6 +358,8 @@ interface BuilderShellProps {
    *  inert off 99 with a link to the tool that brings the deck back. Its switch, `SUGGESTED_CHANGES_V2_ENABLED`, was
    *  retired 2026-12-21, so this defaults to true; false keeps the v10 panel and hub, which only tests draw. */
   suggestedChangesV2?: boolean;
+  /** How this deck wins (`HOW_DECK_WINS_ENABLED`): the empty Analysis tab asks for the note, not the description. Absent, off. */
+  asksWin?: { guided: string | null };
   /** The account has the Tuning intro's mark (`user_prefs.tuning_intro_seen_at`): the intro draws folded. */
   tuningIntroSeen?: boolean;
   /** Try it's `?tool=` (discovery R2, E11), decided by the page from this reader's switches: the deck tool to land
@@ -455,6 +458,7 @@ export function BuilderShell({
   gameLanding = null,
   gameQuick = null,
   suggestedChangesV2 = true,
+  asksWin,
   tuningIntroSeen = false,
   landing = null,
   landingRequest = null,
@@ -852,6 +856,7 @@ export function BuilderShell({
     },
     [deck.id],
   );
+  const saveNote = useCallback((value: string) => saveDeckWinNote(deck.id, value), [deck.id]);
   const holding = holdsOpening({
     analyzed: deckAnalyzed({ storedPermits, hasReading: reading !== null, storedUnknown: storedPermitsUnknown }),
     peekPending: isOpening({ shown: true, kind: profile.state.kind, storedPermits, peekSettled: profile.peekSettled, storedUnknown: storedPermitsUnknown }),
@@ -1746,7 +1751,7 @@ export function BuilderShell({
       deckId={deck.id}
       onSeeRoleCards={setRoleSheet}
       waiting={cutsWaiting}
-      revision={`${listKey}|${deck.intent ?? ""}|${declaration.declared ?? ""}|${[...lockedIds].sort().join(",")}|${strategyFocus.settled ?? ""}|${strategyFocus.settledRevision}`}
+      revision={`${listKey}|${playerWords({ winNote: deck.winNote ?? null, intent: deck.intent }) ?? ""}|${declaration.declared ?? ""}|${[...lockedIds].sort().join(",")}|${strategyFocus.settled ?? ""}|${strategyFocus.settledRevision}`}
     />
   );
   // Read fresh on every open, and again whenever the list, a commander or a lock moves: a locked
@@ -1853,7 +1858,8 @@ export function BuilderShell({
         fix: gameSummary.fix[0] ? { key: gameSummary.fix[0].key, hurt: gameSummary.fix[0].hurt } : null,
         marked: gameSummary.marked,
         cards: built,
-        intent: deck.intent,
+        // The words a run reads: the note on how the deck wins, else the description.
+        intent: playerWords({ winNote: deck.winNote ?? null, intent: deck.intent }),
         limits: deck.limits ?? { capCents: null, sets: [], ownedOnly: false },
         // The focus the server holds, not the press in flight: the panel re-reads its gate when it moves.
         focus: strategyFocus.settled,
@@ -2262,8 +2268,9 @@ export function BuilderShell({
                   pressNote={{ analyze: analyzeNote?.text ?? null, reanalyze: reanalyzeNote?.text ?? null }}
                   pressNotePending={!synopsis.settled}
                   pressSee={analyzeNote?.see ? { label: deckNoticesCopy.check.seeWhich, onPress: openNoticesSheet } : null}
-                  description={deck.intent ?? null}
-                  onSaveDescription={saveDescription}
+                  description={asksWin ? deck.winNote ?? null : deck.intent ?? null}
+                  onSaveDescription={asksWin ? saveNote : saveDescription}
+                  asksWin={asksWin}
                   legality={{ built, size: bodySize }}
                   declaration={{
                     declared: declaration.declared,
