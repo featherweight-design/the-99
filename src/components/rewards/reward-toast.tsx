@@ -8,6 +8,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { rewardsCopy } from "../../lib/copy/rewards";
 import { DISCOVERIES, type Discovery } from "../../lib/rewards/rule";
+import { PendingReporter } from "../shell/pending-reporter";
 import { ToastFrame, useToastClock } from "../collection/edit-toast";
 
 const c = rewardsCopy;
@@ -51,7 +52,7 @@ export function RewardToast({ keys, credits = keys.length, earned, onDone }: { k
                   <span className="ml-[3px] font-mono text-[11px] text-[color:var(--fg-muted)]">{c.progress(earned, ALL)}</span>
                 </span>
               ) : null}
-              <Link href="/credits" className="flex min-h-[44px] items-center whitespace-nowrap text-[13px] font-semibold text-[color:var(--accent-text)] underline underline-offset-2">{c.see}</Link>
+              <Link href="/credits" className="flex min-h-[44px] items-center whitespace-nowrap text-[13px] font-semibold text-[color:var(--accent-text)] underline underline-offset-2"><PendingReporter href="/credits" />{c.see}</Link>
             </span>
           </span>
         </span>

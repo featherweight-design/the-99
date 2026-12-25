@@ -87,5 +87,5 @@ export function RewardHost() {
   }, [pathname, ask]);
 
   // Keyed by what landed, so a second message in one visit gets its own clock.
-  return landed ? <RewardToast key={landed.keys.join()} keys={landed.keys} earned={landed.earned} onDone={() => setLanded(null)} /> : null;
+  return landed ? <RewardToast key={landed.keys.join()} keys={landed.keys} credits={landed.credits} earned={landed.earned} onDone={() => setLanded(null)} /> : null;
 }

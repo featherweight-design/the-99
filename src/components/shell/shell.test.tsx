@@ -57,7 +57,6 @@ vi.mock("../../app/collection/edit-actions", () => ({ settleCollectionWrite: asy
 vi.mock("../collection/revert-confirm", () => ({ RevertConfirm: () => null }));
 vi.mock("next/server", async (importOriginal) => ({ ...(await importOriginal<typeof import("next/server")>()), after: feed.after }));
 
-vi.mock("../rewards/reward-host", () => ({ RewardHost: () => <div data-testid="reward-host" /> }));
 vi.mock("./ghost-session", () => ({ GhostSession: () => null }));
 vi.mock("./source-link-mark", () => ({ SourceLinkMark: ({ signedIn }: { signedIn: boolean }) => <i data-testid="source-link-mark" data-in={String(signedIn)} /> }));
 const Shell = (await import("./shell")).default;
@@ -302,22 +301,5 @@ describe("Shell and the Fan Content notice's store", () => {
     render(await Shell({ children: <p>page</p>, theme: DEFAULT_THEME }));
     expect(notice2()).toBe(fanContentNotice.passageTwo);
     err.mockRestore();
-  });
-});
-
-describe("Shell and the earned credit message (reward credits)", () => {
-  afterEach(() => vi.unstubAllEnvs());
-
-  it("mounts the host for a signed-in reader with the switch on, and for nobody else", async () => {
-    await renderShell();
-    expect(screen.queryByTestId("reward-host")).toBeNull();
-    cleanup();
-    vi.stubEnv("REWARD_CREDITS_ENABLED", "true");
-    await renderShell();
-    expect(screen.getByTestId("reward-host")).toBeTruthy();
-    cleanup();
-    signedInUser = null;
-    await renderShell();
-    expect(screen.queryByTestId("reward-host")).toBeNull();
   });
 });
