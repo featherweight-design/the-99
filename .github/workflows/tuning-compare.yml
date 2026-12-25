@@ -31,7 +31,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: tuning-compare
+  group: strategy-ideas
   cancel-in-progress: false
 
 jobs:
@@ -55,25 +55,15 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Rerun the past requests
-        # Under the job's limit, so the ledger step below still prints what a run cut short has spent.
-        timeout-minutes: 160
+      - name: Strategy ideas (throwaway branch, never merged)
+        timeout-minutes: 40
         env:
           THE_99_NEON_STAGING_DIRECT: ${{ secrets.CATALOG_DATABASE_URL }}
           DATABASE_URL: ${{ secrets.CATALOG_DATABASE_URL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          ARM: ${{ github.event.inputs.arm }}
-          CASES: ${{ github.event.inputs.cases }}
-          REPS: ${{ github.event.inputs.reps }}
+          ONLY: ${{ github.event.inputs.cases }}
           SEAL: ${{ github.event.inputs.seal }}
-        run: |
-          mkdir -p eval-out
-          ledger=eval-out/ledger-tuning-compare.jsonl
-          # Main's ledger, whatever ref is dispatched, so both arms count against one cap.
-          git fetch --depth=1 origin main
-          git show FETCH_HEAD:docs/superpowers/eval/ledger-tuning-compare.jsonl > "$ledger" 2>/dev/null || rm -f "$ledger"
-          wc -l < "$ledger" > eval-out/before 2>/dev/null || echo 0 > eval-out/before
-          NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx scripts/eval/tuning-compare.mts --spend --arm "$ARM" --cases "$CASES" --reps "$REPS" --seal "$SEAL" --ledger "$ledger"
-      - name: Print the new ledger lines
+        run: NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx scripts/eval/strategy-ideas.mts --spend --only "$ONLY" --seal "$SEAL"
+      - name: Print the ledger
         if: always()
-        run: tail -n +"$(($(cat eval-out/before 2>/dev/null || echo 0) + 1))" eval-out/ledger-tuning-compare.jsonl 2>/dev/null || true
+        run: cat docs/superpowers/eval/ledger-strategy-ideas.jsonl 2>/dev/null || true
