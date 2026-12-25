@@ -12,6 +12,7 @@ import { CardDetailProvider } from "../cards/card-detail-provider";
 // The modal is loaded on demand; loaded here, after the mocks, a press draws it in the same tick.
 await (await import("../cards/card-detail-provider")).warmCardModal();
 import { clockTime, creditsCopy } from "../../lib/copy/credits";
+import { howDeckWinsCopy } from "../../lib/copy/how-deck-wins";
 import { deckNoticesCopy } from "../../lib/copy/notices";
 import { synopsisCopy as copy } from "../../lib/copy/synopsis";
 import type { SynopsisState } from "../../lib/synopsis/read";
@@ -695,5 +696,27 @@ describe("a carried Overview's aside", () => {
   it("is never drawn over an Overview the deck wrote itself", () => {
     draw(synopsisState());
     expect(aside()).toBeNull();
+  });
+});
+
+describe("a saved note the overview has not read", () => {
+  it("keeps the paragraph with no second write beside it, since the banner above offers Re-analyze", () => {
+    draw(synopsisState({ noteMoved: true, wouldSpend: true, pressWrites: true }));
+    expect(screen.queryByRole("button", { name: copy.writeNew })).toBeNull();
+    expect(screen.queryByText(copy.olderThanList)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(copy.entry) }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText(howDeckWinsCopy.reanalyze)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Re-analyze" }));
+    expect(onReanalyze).toHaveBeenCalledTimes(1);
+    expect(onWrite).not.toHaveBeenCalled();
+  });
+
+  it("says a failed rewrite without calling the overview older than the list, and never that it is ready", () => {
+    const { rerender } = draw(synopsisState({ noteMoved: true }), { busy: true });
+    rerender(tree(synopsisState({ noteMoved: true, lastFailed: true })));
+    expect(screen.getByText(copy.failed)).toBeTruthy();
+    expect(screen.queryByText(copy.olderThanList)).toBeNull();
+    expect(screen.queryByText(copy.ready)).toBeNull();
   });
 });

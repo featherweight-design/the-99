@@ -16,13 +16,16 @@ export async function saveWinNote(deckId: string, userId: string, raw: string): 
   return updated.length > 0 ? "saved" : "refused";
 }
 
-/** What the player typed in the Guided build that last finished on the deck, tags as `[[id|name]]`: the question starts with it.
- *  Null when that run had no words, never an older or failed run's, which the player may have dropped. */
-export async function readGuidedWords(deckId: string, userId: string): Promise<string | null> {
-  const [row] = await db.select({ direction: guidedBuilds.direction }).from(guidedBuilds)
+/** The Guided build that last finished on the deck: what the player typed (tags as `[[id|name]]`), which the question starts with, and
+ *  the themes they picked, lead first, which the box repeats. Never an older or failed run's, which the player may have dropped. */
+export type GuidedStart = { guided: string | null; themes: string[] };
+
+export async function readGuidedStart(deckId: string, userId: string): Promise<GuidedStart> {
+  const [row] = await db.select({ direction: guidedBuilds.direction, themes: guidedBuilds.themes, strategy: guidedBuilds.strategyLabel }).from(guidedBuilds)
     .where(and(eq(guidedBuilds.deckId, deckId), eq(guidedBuilds.userId, userId), eq(guidedBuilds.status, "done")))
     .orderBy(desc(guidedBuilds.createdAt)).limit(1);
-  return row?.direction ?? null;
+  // A swaps run stores no themes: the strategy it was held to is what the player picked.
+  return row ? { guided: row.direction, themes: row.themes?.length ? row.themes.map((t) => t.label) : [row.strategy] } : { guided: null, themes: [] };
 }
 
 /** The words and the focus a Proposed cuts run reads, blank words as null. The run's read and the verdict that moves its

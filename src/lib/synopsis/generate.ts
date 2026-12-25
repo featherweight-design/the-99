@@ -21,6 +21,8 @@ import { buildSynopsisPrompt, isRepair } from "./prompt";
 import { reapSynopses } from "./reaper";
 import { type SynopsisReply, type SynopsisReplyV8Wire, type SynopsisResponse } from "./response-schema";
 import { overviewWithPlanSchema, type WinAsk } from "../how-deck-wins/plan";
+import { howDeckWinsEnabled } from "../how-deck-wins/flag";
+import { noteMoved } from "../how-deck-wins/words";
 import { readWinWords } from "../how-deck-wins/store";
 import { applyStagesShape, repairNote, settleStages, stagesPromptOption, stagesRepairTargets } from "./stages-run";
 import { stagesSchemaFor, type StagesReply } from "./stages";
@@ -60,6 +62,8 @@ export type SynopsisRow = {
   seenSeq?: number;
   /** A precon start carried it over (`precon_file` set, `carry-over.ts`): the label row says so. */
   fromPrecon?: boolean;
+  /** The player's note it was written from (`deck_synopses.win_note`). */
+  winNote?: string | null;
 };
 
 export type WriteResult =
@@ -262,6 +266,7 @@ export async function readShownSynopsis(
       createdAt: deckSynopses.createdAt,
       content: deckSynopses.content,
       seenSeq: deckSynopses.seenSeq,
+      winNote: deckSynopses.winNote,
       fromPrecon: sql<boolean>`(${deckSynopses.preconFile} is not null)`,
     })
     .from(deckSynopses)
@@ -465,6 +470,9 @@ export async function startRun(
   method: "free" | "paid" | null = null,
   /** 1 for every write today (0 was an upgraded precon deck's Overview at Start, removed 2026-11-21; `reserveModelCall`). */
   units: 0 | 1 = 1,
+  /** The player's note the run is written from, stamped on it. `moved`: it replaces an Overview written from another one, so the check under
+   *  the lock counts only an Overview written from this note, as `replacing` does for moved data. */
+  win: { note: string | null; moved: boolean } = { note: null, moved: false },
 ): Promise<{ kind: "started"; runId: string; callId: string } | { kind: "allowance" } | { kind: "ownerShare" } | { kind: "paused" } | { kind: "in_flight" } | { kind: "free_gone" } | { kind: "reused"; synopsis: SynopsisRow } | { kind: "illegal" } | { kind: "no_reading" }> {
   // The reap COMMITS ON ITS OWN, before the reservation: a spent allowance rolls the reservation's
   // transaction back, and a reap inside it would roll back too, leaving an abandoned run locking
@@ -526,6 +534,7 @@ export async function startRun(
           .where(and(eq(deckSynopses.deckId, deckId), eq(deckSynopses.userId, userId), eq(deckSynopses.status, "done"),
             eq(deckSynopses.fingerprint, list),
             replacing ? sql`${deckSynopses.seenSeq} >= ${seenSeq}` : sql`true`,
+            win.moved ? sql`btrim(coalesce(${deckSynopses.winNote}, '')) = ${(win.note ?? "").trim()}` : sql`true`,
             // A paid rewrite counts only an overview already at the new contract: the older one it
             // replaces is exactly what the press is for.
             rewrite ? sql`${deckSynopses.contractVersion} >= ${SYNOPSIS_CONTRACT_VERSION_STAGES}` : sql`true`,
@@ -536,7 +545,7 @@ export async function startRun(
       }
       const [row] = await tx.insert(deckSynopses).values({
         deckId, userId, fingerprint: list, contractVersion,
-        model, modelCallId: unit.id, status: "pending", retryOf, createdAt: now, seenSeq,
+        model, modelCallId: unit.id, status: "pending", retryOf, createdAt: now, seenSeq, winNote: win.note,
       }).returning({ id: deckSynopses.id });
       return { runId: row.id, callId: unit.id };
     });
@@ -648,12 +657,16 @@ async function run(
   if (retry && (!current || current.id !== retry.id || current.fingerprint !== reading.list)) return { kind: "nothing_to_retry" };
   const replacing = !retry && !!current && current.fingerprint === reading.list
     && (await overviewDataMovedFor(deckId, userId, current.seenSeq ?? 0));
+  // A NOTE SAVED SINCE is the other thing a press rewrites a current Overview for ("Re-analyze to add your note to the Overview."). Behind the
+  // switch, with the offer: a reader who sees no offer keeps the Overview the list has.
+  const words = await readWinWords(deckId, userId);
+  const forNote = !retry && !!current && current.fingerprint === reading.list && howDeckWinsEnabled(env) && noteMoved(current.winNote, words.note);
   // THE METHOD-CHANGE REWRITE (free, then paid once both tries are spent), decided from eligibility and not from which button was pressed
   // (the audit's build rule 1): the notice's press, ruling D's, Re-analyze's chained write and a
   // section retry all reach here.
   const notice = methodNoticeOf({ shown: current && { contractVersion: current.contractVersion, overviewOk: !!current.content?.overview }, runs: await freeRunsFor(db, deckId) });
   const method = notice ? (freeRunAvailable(notice) ? "free" : "paid") : null;
-  if (!retry && current && current.fingerprint === reading.list && !replacing && !method) {
+  if (!retry && current && current.fingerprint === reading.list && !replacing && !forNote && !method) {
     // REUSE IS KEYED ON THE LIST (ruling B): a contract change never rewrites it. The one exception
     // is data under the list moving (deck notices D11): the read marks that overview stale and
     // offers *Write a new overview*, which must then write one rather than hand the same one back.
@@ -678,12 +691,14 @@ async function run(
   }
   const refused = base ? refusedSections(base.content) : null;
   // The plan is written with the Overview. A stored one stands through a retry, whose sections are then held to it.
-  const winAsk: WinAsk = { words: await readWinWords(deckId, userId), ...(base?.content.wins ? { keep: base.content.wins } : {}) };
+  const winAsk: WinAsk = { words, ...(base?.content.wins ? { keep: base.content.wins } : {}) };
   const prompt = buildSynopsisPrompt(facts, base && refused ? { keep: base.content, refused } : undefined, { v2: true, contract8: true, stages: stagesPromptOption(facts, undefined, winAsk) });
 
   // The model this write runs on, which is what its run and its bill record.
   const modelName = deps.modelName;
-  const started = await startRun(deckId, userId, reading.list, modelName, deps.now(), base?.id ?? null, !retry, reading.seenSeq, replacing, contract, method, units);
+  const started = await startRun(deckId, userId, reading.list, modelName, deps.now(), base?.id ?? null, !retry, reading.seenSeq, replacing, contract, method, units,
+    // A section retry keeps the plan it has, so it keeps the note that plan was written from.
+    { note: base ? base.winNote ?? null : words.note, moved: forNote });
   if (started.kind !== "started") return started;
 
   // EVERY PATH AFTER THE RESERVATION SETTLES THE RUN. A throw anywhere past here (the catalog

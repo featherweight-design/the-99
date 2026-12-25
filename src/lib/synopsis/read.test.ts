@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../../db", () => ({ db: {} }));
 
+import { noteMoved } from "../how-deck-wins/words";
 import { lastWriteFailure, pressWrites, synopsisStatus } from "./read";
 
 // \`nextAt\` follows the allowance rule: set whenever a credit is in use, whether or not any are left.
@@ -105,5 +106,21 @@ describe("lastWriteFailure (H33)", () => {
   it("reports nothing for a run still pending or one that survived", () => {
     expect(lastWriteFailure(run(null, "pending"), "A", null)).toEqual({ lastFailed: false, lastRejected: false });
     expect(lastWriteFailure(run("survived"), "A", null)).toEqual({ lastFailed: false, lastRejected: false });
+  });
+});
+
+describe("a note saved since the overview was written", () => {
+  const status = { reading: { fresh: true, list: "A" }, synopsis: { fingerprint: "A" }, allowance: left, pending: false };
+
+  it("is not stale, and a press writes", () => {
+    expect(synopsisStatus({ ...status, noteMoved: true })).toEqual({ stale: false, wouldSpend: true });
+    expect(pressWrites("A", { fingerprint: "A" }, true)).toBe(true);
+    expect(pressWrites("A", { fingerprint: "A" }, false)).toBe(false);
+    expect(pressWrites(null, { fingerprint: "A" }, true)).toBe(false);
+  });
+
+  it("moves only when the words do: none, a cleared one and spaces are one note", () => {
+    expect([noteMoved(null, ""), noteMoved(undefined, null), noteMoved("Go wide.", " Go wide. ")]).toEqual([false, false, false]);
+    expect([noteMoved(null, "Go wide."), noteMoved("Go wide.", ""), noteMoved("Go wide.", "Go tall.")]).toEqual([true, true, true]);
   });
 });

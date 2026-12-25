@@ -23,7 +23,7 @@ import { readDeckPreconLink } from "../../../lib/precons/link-read";
 import { readDeckOriginAndStart } from "../../../lib/precons/start-version";
 import { readDeckUpgrade } from "../../../lib/precons/upgrade/deck-read";
 import { howDeckWinsEnabled } from "../../../lib/how-deck-wins/flag";
-import { readGuidedWords } from "../../../lib/how-deck-wins/store";
+import { readGuidedStart } from "../../../lib/how-deck-wins/store";
 import { loadDeckStrategy } from "../../../lib/strategy/load";
 import { readTuningIntroSeen } from "../../../lib/tuning/intro-seen";
 import { readPageTours } from "../../../lib/discovery/page-tours";
@@ -270,13 +270,13 @@ async function DeckBuilderBody({
       return null;
     }))
     : Promise.resolve(null);
-  // "How does this deck win?" (its switch on): what the player typed in Guided build, which the field starts with. A read that
-  // fails starts it empty.
+  // "How does this deck win?" (its switch on): what the player typed in Guided build, which the field starts with, and the
+  // themes they picked there, which the box under the Overview repeats. A read that fails starts the field empty.
   const asksWinRead = howDeckWinsEnabled(env)
-    ? early(perf.timed("guidedWords", () => readGuidedWords(id, userId)).catch((error) => {
+    ? early(perf.timed("guidedWords", () => readGuidedStart(id, userId)).catch((error) => {
       reportSurvived("deck.guided-words", error);
-      return null;
-    }).then((guided) => ({ guided })))
+      return { guided: null, themes: [] };
+    }))
     : Promise.resolve(undefined);
   const restTurn = early(plain ? detailRead.then((d) => (d && d.cards.length > 0 ? listRead : undefined)) : Promise.resolve());
   // The Jobs card's labels start the moment the detail resolves, beside every other read, and are

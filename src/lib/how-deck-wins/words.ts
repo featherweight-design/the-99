@@ -4,6 +4,11 @@
  *  (`DIRECTION_MAX_CHARS`), so what was typed there always fits. It is also the most `playerWords` can hold. */
 export const WIN_NOTE_MAX = 800;
 
+/** Whether the note moved since an Overview was written from `written`. None and a cleared one are the same note. */
+export function noteMoved(written: string | null | undefined, now: string | null | undefined): boolean {
+  return (written ?? "").trim() !== (now ?? "").trim();
+}
+
 /**
  * The note about how the deck wins when there is one, else the deck's tagline. The note answers the question the tools ask;
  * the tagline is a line for fun that sometimes answers it too, so it counts only while nothing better was said.

@@ -10,7 +10,7 @@ vi.mock("../../db", async () => {
 });
 
 import { db } from "../../db";
-import { readCutsWords, readGuidedWords, saveWinNote } from "./store";
+import { readCutsWords, readGuidedStart, saveWinNote } from "./store";
 
 beforeEach(() => {
   m.sent.length = 0;
@@ -35,14 +35,15 @@ describe("saveWinNote", () => {
   });
 });
 
-describe("readGuidedWords", () => {
-  it("reads the reader's newest finished build alone, and null when that one had no words", async () => {
-    m.rows.push([["Go wide."]], [[null]]);
-    expect(await readGuidedWords("deck-1", "user-1")).toBe("Go wide.");
+describe("readGuidedStart", () => {
+  it("reads the reader's newest finished build alone: its words, and the themes it was built around", async () => {
+    m.rows.push([["Go wide.", JSON.stringify([{ label: "Tokens", key: "tokens" }, { label: "Elves", key: null }]), "Tokens"]], [[null, null, "Landfall"]], []);
+    expect(await readGuidedStart("deck-1", "user-1")).toEqual({ guided: "Go wide.", themes: ["Tokens", "Elves"] });
     expect(m.sent[0].sql).toContain(`"guided_builds"."user_id" = $2 and "guided_builds"."status" = $3`);
     expect(m.sent[0].sql).toContain(`order by "guided_builds"."created_at" desc`);
     expect(m.sent[0].params.slice(0, 3)).toEqual(["deck-1", "user-1", "done"]);
-    expect(await readGuidedWords("deck-1", "user-1")).toBeNull();
+    expect(await readGuidedStart("deck-1", "user-1")).toEqual({ guided: null, themes: ["Landfall"] });
+    expect(await readGuidedStart("deck-1", "user-1")).toEqual({ guided: null, themes: [] });
   });
 });
 
