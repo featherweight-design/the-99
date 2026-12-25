@@ -61,16 +61,18 @@ export type GenerateOptions = {
    * counted under `stale`, not regenerated: the fill of the rows that have never had one.
    */
   nullOnly?: boolean;
-  /** Commanders worked on at once. Each is up to six calls in a row, so one at a time does not fit a job's four hours. */
+  /** Commanders worked on at once. Each is up to six calls in a row, so one at a time does not fit a job's four hours, and a batch is as large as this. */
   concurrency?: number;
   /** Count what would be generated, and call nothing. */
   dryRun?: boolean;
   /**
    * Asked before each commander; true stops the run cleanly, deferring the rest to the next run.
    * The spend stop: the caller measures what the calls so far cost and answers whether one more
-   * commander could cross its cap.
+   * commander could cross its cap. A promise holds the commander until the caller knows.
    */
-  shouldStop?: () => boolean;
+  shouldStop?: () => boolean | Promise<boolean>;
+  /** Told when a commander `shouldStop` let through is finished, written or not. */
+  done?: () => void;
 };
 
 export type GenerateResult = {
@@ -229,12 +231,22 @@ export async function generateCommanderProse(opts: GenerateOptions): Promise<Gen
       r.restamped++;
       return;
     }
-    if (opts.dryRun || (opts.maxCommanders !== undefined && asked >= opts.maxCommanders) || opts.shouldStop?.()) {
+    if (opts.dryRun || (opts.maxCommanders !== undefined && asked >= opts.maxCommanders)) {
       r.deferred++;
       return;
     }
+    // Counted before the wait, so commanders held together never pass the ceiling together.
     asked++;
+    if (await opts.shouldStop?.()) {
+      asked--;
+      r.deferred++;
+      return;
+    }
+    try { await askFor(c, basis, hash); } finally { opts.done?.(); }
+  };
 
+  /** Asks for one commander's sentence, up to `attempts` times, and stores the one that passes. */
+  const askFor = async (c: ProseCandidate, basis: Exclude<ReturnType<typeof proseBasis>, "none">, hash: string): Promise<void> => {
     let accepted: string | null = null;
     let called = false;
     // Carried between attempts so a retry can be told which rule it broke. Null until the

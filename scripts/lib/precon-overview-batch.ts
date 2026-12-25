@@ -1,5 +1,5 @@
 /**
- * The precon Overview build's Batch API transport, in two halves so a paid batch is never lost:
+ * The precon Overview build's Batch API transport, which the commander prose run shares (`prose-batch.ts`), in two halves so a paid batch is never lost:
  * `submitBatch` returns the batch's id the moment the API accepts it (the build records the batch's
  * worst case under that id before it waits), and `collectBatch` waits for it and downloads its results.
  * A run that dies in between leaves the id in the log and the worst case on the Costs page, and
@@ -27,11 +27,22 @@ export async function submitBatch(requests: readonly Sent[]): Promise<string> {
   return batch.id;
 }
 
-/** Waits for `batchId` to end and returns every result, keyed by `customId`. A failed status check is retried next tick. */
-export async function collectBatch(batchId: string, log: (line: string) => void): Promise<Got[]> {
+/**
+ * Waits for `batchId` to end and returns every result, keyed by `customId`. A failed status check is retried next tick.
+ * `cancelAfterMs` gives up on a slow one: what it had finished is returned, and the rest come back canceled, which bill nothing.
+ */
+export async function collectBatch(batchId: string, log: (line: string) => void, cancelAfterMs = Infinity): Promise<Got[]> {
   const api = anthropic().messages.batches;
+  const cancelAt = Date.now() + cancelAfterMs;
+  let canceled = false;
   let last = "";
   for (;;) {
+    if (!canceled && Date.now() >= cancelAt) {
+      canceled = true;
+      log(`batch ${batchId}: canceling, not finished in ${Math.round(cancelAfterMs / 60_000)} minutes`);
+      // A cancel that fails leaves the wait as it was; the batch may simply have ended.
+      await api.cancel(batchId).catch((err: unknown) => log(`batch ${batchId}: cancel failed (${err instanceof Error ? err.message : String(err)})`));
+    }
     let b: Awaited<ReturnType<typeof api.retrieve>>;
     try {
       b = await api.retrieve(batchId);

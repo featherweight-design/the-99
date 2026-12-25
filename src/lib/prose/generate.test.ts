@@ -477,6 +477,19 @@ describe("several commanders at once", () => {
     expect(most).toBe(3);
   });
 
+  it("holds a commander while the stop decides, never passes the cap meanwhile, and says when each it let through is done", async () => {
+    let live = 0, most = 0, finished = 0;
+    const r = await generateCommanderProse({
+      complete: async () => ACCEPTED, loadCandidates: async () => many(), write: async () => {}, stamp: async () => {}, concurrency: 9, maxCommanders: 4,
+      shouldStop: async () => { await new Promise((d) => setTimeout(d, 1)); most = Math.max(most, ++live); return false; },
+      done: () => { live--; finished++; },
+    });
+    expect(r).toMatchObject({ written: 4, deferred: 5 });
+    expect(finished).toBe(4);
+    expect(live).toBe(0);
+    expect(most).toBeLessThanOrEqual(4);
+  });
+
   it("stops taking commanders after one dies, and stamps once the others have finished", async () => {
     const stamp = vi.fn(async () => {});
     let writes = 0, landed = 0, landedAtStamp = -1;
