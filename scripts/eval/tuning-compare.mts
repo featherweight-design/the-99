@@ -42,7 +42,7 @@ type SuggestCase = {
   tool: "suggest"; id: string; deckId: string; /** The older copy whose overview and description stand in. */ overviewDeckId: string;
   n: number; request: string; aim: BracketAim; focus: string | null; ownedOnly: boolean;
 };
-type CutsCase = { tool: "cuts"; id: string; deckId: string };
+type CutsCase = { tool: "cuts"; id: string; deckId: string; /** A spelled-out plan in place of the deck's description. */ intent?: string };
 
 /** Shaped like past production runs (count, bracket, focus, limits), by the deck's clone on staging. */
 export const CASES: readonly (SuggestCase | CutsCase)[] = [
@@ -67,6 +67,11 @@ export const CASES: readonly (SuggestCase | CutsCase)[] = [
     request: "Make sure I have the Goblin staples that support Krenko, and some protection for the commander.",
   },
   { tool: "cuts", id: "cuts-kratos", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75" },
+  // The same deck with its plan spelled out: what a description that cannot be misread is worth.
+  {
+    tool: "cuts", id: "cuts-kratos-plan", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75",
+    intent: "Give opponents creatures, then keep those creatures from attacking. The commander damages each player for every creature of theirs that stayed home.",
+  },
   { tool: "cuts", id: "cuts-zombies", deckId: "3119268e-f824-48ce-8e27-6b8cabe4cb61" },
   { tool: "cuts", id: "cuts-thorin", deckId: "bc4f48f5-af6b-424a-9f1f-6cd9b44f9809" },
 ];
@@ -272,7 +277,8 @@ async function suggest(c: SuggestCase, meter: Meter): Promise<Omit<Result, "arm"
 async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id" | "rep" | "seconds" | keyof Meter>> {
   const userId = await ownerOf(c.deckId);
   const env = await resolveFlagsStrict(userId);
-  const inputs = await readProposedCuts(c.deckId, userId, env);
+  const read = await readProposedCuts(c.deckId, userId, env);
+  const inputs = read && c.intent !== undefined ? { ...read, intent: c.intent } : read;
   if (!inputs || inputs.facts.over === 0) throw new Told(`eval: ${c.id} is not over 100 cards`);
   const { pack } = await readCutsPack(inputs, env);
   const { system, user } = buildCutsPrompt(pack);
