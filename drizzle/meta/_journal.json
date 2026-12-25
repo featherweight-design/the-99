@@ -2248,6 +2248,13 @@
       "when": 1798181351538,
       "tag": "0323_reward_credits",
       "breakpoints": true
+    },
+    {
+      "idx": 324,
+      "version": "7",
+      "when": 1798193535280,
+      "tag": "0324_win_note_read",
+      "breakpoints": true
     }
   ]
 }

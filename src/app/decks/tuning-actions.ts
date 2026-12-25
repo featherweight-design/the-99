@@ -99,7 +99,8 @@ export async function saveDeckDescription(deckId: string, formData: FormData): P
 
 /**
  * The player's note on how the deck wins ("How does this deck win?" before Analyze, `HOW_DECK_WINS_ENABLED`). Free, and it
- * starts no run: both Tuning tools read it on their next run in place of the tagline (`playerWords`).
+ * starts no run: both Tuning tools read it on their next run in place of the tagline (`playerWords`), and an Overview
+ * when it is next written.
  */
 export async function saveDeckWinNote(deckId: string, value: string): Promise<DeckMutationResult> {
   const userId = await requireUserId();
@@ -340,7 +341,10 @@ export async function runTuning(
       const shortlist = focusPlan ? focusPlan.shortlist : ownedCandidates;
       const ownedNone = focusPlan ? focusPlan.ownedNone : ownedCandidates !== undefined && ownedCandidates.length === 0;
       const pack = buildEvidencePack({
-        profile, play: buildPlayGroup(games), intent, owned, overview, universal, locked: new Set(locked), notes, zone,
+        profile, play: buildPlayGroup(games), intent, owned, universal,
+        // v10 is the version kept behind the switch, as it was: the deck's plan is v2's (`plan-line.ts`).
+        overview: overview && { strategy: overview.strategy, keyCards: overview.keyCards },
+        locked: new Set(locked), notes, zone,
         limits: ownedNone ? { ...limits, ownedOnly: false } : limits,
         ownedCandidates: ownedNone ? undefined : shortlist,
         ownedNone,

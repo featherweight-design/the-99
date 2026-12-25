@@ -15,7 +15,7 @@ import { commanderName, profileOfHead } from "./tuning-read";
  * comparison eval (`scripts/eval/tuning-compare.mts`), so what it measures is what a press sends.
  */
 export async function readCutsPack(inputs: ProposedCutsInputs, env: NodeJS.ProcessEnv): Promise<{ pack: CutsPack; name: string }> {
-  const { head, facts, intent, keyCards, focus } = inputs;
+  const { head, facts, intent, isNote, locked, keyCards, wins, focus } = inputs;
   const [name, textRows, plan, focusRun] = await Promise.all([
     commanderName(head),
     // Oracle text for the cards that could come out: whole: both faces, as Suggested changes lists it. Catalog data, so
@@ -36,7 +36,7 @@ export async function readCutsPack(inputs: ProposedCutsInputs, env: NodeJS.Proce
   const texts = new Map(textRows.flatMap((r) => (r.text ? [[r.id, r.text] as const] : [])));
   // The intent the player already stored on the deck (the one Suggested changes reads); it goes
   // through `playerText` inside the pack. No notes in this version.
-  return { pack: buildCutsPack({ facts, commanderName: name, keyCards, intent, texts, ...(plan ? { plan } : {}), ...(focusRun ? { focus: focusCarriers(focusRun) } : {}) }), name };
+  return { pack: buildCutsPack({ facts, commanderName: name, keyCards, intent, intentIsNote: isNote, wins, inDeck: new Set([...facts.cards.map((c) => c.oracleId), ...locked]), texts, ...(plan ? { plan } : {}), ...(focusRun ? { focus: focusCarriers(focusRun) } : {}) }), name };
 }
 
 /**

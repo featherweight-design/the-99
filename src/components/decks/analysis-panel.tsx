@@ -4,6 +4,8 @@ import { useState, type ReactNode } from "react";
 
 import { slotDeck } from "../../lib/bracket/slot";
 import { bracketPhrase, deckAnalysisCopy } from "../../lib/copy/deck-analysis";
+import type { NoteWaits } from "../../lib/how-deck-wins/flag";
+import { howDeckWinsCopy } from "../../lib/copy/how-deck-wins";
 import { synopsisCopy } from "../../lib/copy/synopsis";
 import { shownReading, type ProfileState } from "./deck-profile-state";
 import { AnalysisBanner } from "./analysis-banner";
@@ -59,6 +61,7 @@ export function AnalysisPanel({
   description = null,
   onSaveDescription,
   asksWin,
+  noteWaits = null,
   ledgerAvailability,
   onStats,
   compact = false,
@@ -108,6 +111,8 @@ export function AnalysisPanel({
   onSaveDescription?: (value: string) => Promise<DeckMutationResult>;
   /** The field asks "How does this deck win?" instead (`AnalysisEmpty`). */
   asksWin?: { guided: string | null };
+  /** A saved note the Overview has not read: over a current reading the banner offers Re-analyze for it. A changed deck's own sentence wins. */
+  noteWaits?: NoteWaits;
   /** Each deck card's ownership and availability, for the benchmark ledger's rows (decision 6). */
   ledgerAvailability?: LedgerAvailability;
   /** The ledger's Stats link: switch the deck page to Deck stats and scroll to `card`. */
@@ -168,7 +173,7 @@ export function AnalysisPanel({
               over a STALE reading (deck notices readiness F2): a press over a fresh one, which is
               the Notices foot's, shows busy and failure on its own button, and a banner reading
               "your deck has changes" would merge the notices' signal into the player's own. */}
-          {state.kind === "illegal" || !held.fresh ? (
+          {state.kind === "illegal" || !held.fresh || noteWaits ? (
             <AnalysisBanner
               mode={state.kind === "failed" || (state.kind === "loading" && state.retry) ? "failed" : "stale"}
               busy={state.kind === "loading"}
@@ -176,6 +181,7 @@ export function AnalysisPanel({
               onRequest={onRequest}
               note={pressNote?.reanalyze ?? null}
               see={pressSee ?? null}
+              says={held.fresh && noteWaits ? { stale: howDeckWinsCopy.reanalyze[noteWaits], failed: howDeckWinsCopy.reanalyzeFailed } : undefined}
             />
           ) : null}
           {/* THE VERDICT IS DRAWN FROM THE READING THE READER ASKED FOR, current or held. `slotDeck`

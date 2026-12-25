@@ -12,6 +12,7 @@ import { DECK_GROUPING_KEY, isDeckGrouping } from "../../lib/copy/deck-sort";
 import { landOnDeckTokens, SHOW_DECK_TOKENS } from "./deck-tokens-landing";
 import { useDeckTokens } from "./deck-tokens-context";
 import type { DeckStatsInput } from "../../lib/decks/stats";
+import type { GuidedStart } from "../../lib/how-deck-wins/store";
 import { playerWords } from "../../lib/how-deck-wins/words";
 import { printedFaceName, type CardArt } from "../../lib/collection/browse";
 import { useState, useMemo, useCallback, useContext, useEffect, useLayoutEffect, useRef, useTransition } from "react";
@@ -35,11 +36,13 @@ import { TuningPanel, type TuningV2 } from "./tuning-panel";
 import { strategyName } from "../../lib/copy/strategy-focus";
 import { localDay } from "../../lib/copy/credits";
 import { plainText } from "../../lib/decks/notes-body";
+import { heldPlan, wordsWithPlan } from "../../lib/tuning/plan-line";
 import { hasOverviewContent, newSetFacts } from "../../lib/tuning/v2/intake";
 import { TuningHub, type HubRequest } from "./tuning-hub";
 import { TuningWaiting } from "./tuning-waiting";
 import { withComboMarks, type ComboMarks } from "../../lib/combos/attach";
 import { pressNote } from "./synopsis-note";
+import { DeckWinsBox } from "./how-deck-wins";
 import { SynopsisOverview } from "./synopsis-overview";
 import { OVERVIEW_HOLD_MS, useDeckSynopsis } from "./synopsis-state";
 import { shownReading, useDeckProfile } from "./use-deck-profile";
@@ -359,7 +362,7 @@ interface BuilderShellProps {
    *  retired 2026-12-21, so this defaults to true; false keeps the v10 panel and hub, which only tests draw. */
   suggestedChangesV2?: boolean;
   /** How this deck wins (`HOW_DECK_WINS_ENABLED`): the empty Analysis tab asks for the note, not the description. Absent, off. */
-  asksWin?: { guided: string | null };
+  asksWin?: GuidedStart;
   /** The account has the Tuning intro's mark (`user_prefs.tuning_intro_seen_at`): the intro draws folded. */
   tuningIntroSeen?: boolean;
   /** Try it's `?tool=` (discovery R2, E11), decided by the page from this reader's switches: the deck tool to land
@@ -832,7 +835,7 @@ export function BuilderShell({
     deck.id,
     // Analysis draws the overview; Tuning's Suggested changes reads whether there is one (`hasOverview`).
     view === "analysis" || view === "tuning",
-    `${listKey}|${reading?.analyzedAt ?? ""}|${readingFresh}`,
+    `${listKey}|${reading?.analyzedAt ?? ""}|${readingFresh}|${asksWin ? deck.winNote ?? "" : ""}`,
   );
   // ...AND UNTIL EVERYTHING ELSE THE TAB DRAWS HAS ANSWERED (Hugh's staging walk, 2026-09-25):
   // the overview (and the credit notes beside Analyze, which it prices) and, over a reading,
@@ -1741,6 +1744,8 @@ export function BuilderShell({
   const manaColors = coloredPip
     ? BALANCE_COLORS.filter((c) => deckIdentity(deck.commander.colorIdentity, deck.partner?.colorIdentity ?? null).includes(c))
     : [];
+  const shownOverview = synopsis.view.kind === "ready" ? synopsis.view.state.synopsis : null;
+  const shownPlan = shownOverview?.content?.wins ? { ...shownOverview.content.wins, note: shownOverview.winNote ?? null } : null;
   // The tools, mounted inside the hub's tiles: under the hub's tab row, Proposed cuts opens fresh each
   // visit and, at the line, finishes in place rather than draw nothing under the row.
   const cutsPanel = (
@@ -1828,8 +1833,9 @@ export function BuilderShell({
         game: noted ? { note: plainText(noted.note!), date: localDay(noted.playedAt) } : null,
         newSet: newSetFacts(suggestions, deckOracleIds, recentSet, new Date().toISOString().slice(0, 10)),
       },
-      // The overview the run reads (`readTuningContext`): the shown synopsis, with a strategy or Key cards in it.
+      // The overview the run reads (`readTuningContext`): the shown synopsis, with a strategy, Key cards or a plan in it.
       hasOverview: synopsis.view.kind === "ready" && hasOverviewContent(synopsis.view.state.synopsis?.content ?? null),
+      taglineUnread: !deck.winNote?.trim() && deck.intent !== null && wordsWithPlan(deck.intent, false, heldPlan(shownPlan, new Set(deckOracleIds), null)) === null,
       // Offered only while Your deck draws the Top off row (`bodySize - counts.total > 0`): a gap that unresolved lines
       // fill has no row to open, so the count is named with no link rather than promising one.
       onTopOff: bodySize - counts.total > 0 ? topOffPress : undefined,
@@ -2271,6 +2277,8 @@ export function BuilderShell({
                   description={asksWin ? deck.winNote ?? null : deck.intent ?? null}
                   onSaveDescription={asksWin ? saveNote : saveDescription}
                   asksWin={asksWin}
+                  // Not while the new Overview is written: its own label row says so.
+                  noteWaits={synopsis.view.kind === "ready" && !synopsis.view.busy && !synopsis.view.state.pending ? synopsis.view.state.noteWaits : null}
                   legality={{ built, size: bodySize }}
                   declaration={{
                     declared: declaration.declared,
@@ -2301,6 +2309,7 @@ export function BuilderShell({
                   onStats={openStatsAt}
                   overview={
                     synopsis.view.kind === "ready" ? (
+                      <>
                       <SynopsisOverview
                         state={synopsis.view.state}
                         busy={synopsis.view.busy}
@@ -2321,6 +2330,11 @@ export function BuilderShell({
                           note: built !== bodySize ? null : reanalyzeNote?.text ?? null,
                         }}
                       />
+                      {/* With no plan (one that did not hold up, or an Overview from before there were plans) a saved note keeps its box. */}
+                      {asksWin && synopsis.view.state.synopsis && (synopsis.view.state.synopsis.content.wins || deck.winNote?.trim()) ? (
+                        <DeckWinsBox key={deck.id} plan={synopsis.view.state.synopsis.content.wins ?? null} art={findingArt} otherArt={synopsis.view.state.art} note={deck.winNote ?? null} themes={asksWin.themes} onSave={saveNote} />
+                      ) : null}
+                      </>
                     ) : null
                   }
                 >

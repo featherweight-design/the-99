@@ -123,9 +123,11 @@ export type TuningV2 = {
   over: number;
   /** What the "What we noticed" chips are read from. */
   noticed: NoticedFacts;
-  /** The deck has an overview the run reads (the shown synopsis carries a strategy or Key cards, as
+  /** The deck has an overview the run reads (the shown synopsis carries a strategy, Key cards or a plan, as
    *  `readTuningContext` reads it): the foot's first part. */
   hasOverview?: boolean;
+  /** The deck's words are a tagline its written plan stands in for, so a run does not read them (`wordsWithPlan`). */
+  taglineUnread?: boolean;
   /** The drift line's link under 99: Your deck, with Top off open. */
   onTopOff?: () => void;
   /** The drift line's link over 99: Proposed cuts. */
@@ -879,7 +881,7 @@ export function TuningPanel({
         bracketIndex={intakeCard ? pickIndex(intakeCard, bracketPick) : 0}
         owned={ownedOnly}
         drift={v2.over !== 0 ? <DriftLine at={v2.at} over={v2.over} onTopOff={v2.onTopOff} onProposedCuts={v2.onProposedCuts} /> : null}
-        reads={!!v2.hasOverview || !!facts.focus || intent !== null || facts.gameCount > 0}
+        reads={!!v2.hasOverview || !!facts.focus || (intent !== null && !v2.taglineUnread) || facts.gameCount > 0}
       />
     );
   }
@@ -1723,7 +1725,7 @@ export function TuningPanel({
             ...(v2.hasOverview ? [v2Copy.intake.readsOverview] : []),
             ...(maybeCount > 0 ? [v2Copy.intake.readsMaybe(maybeCount)] : []),
             ...(facts.focus ? [manifest.readFocus(focusName(facts.focus))] : []),
-            ...(intent !== null ? [descriptionManifest.readDescription] : []),
+            ...(intent !== null && !v2.taglineUnread ? [descriptionManifest.readDescription] : []),
             ...(state.gameCount > 0 ? [manifest.readGames(state.gameCount)] : []),
           ]}
           lastRun={state.lastOkAt ? localDay(state.lastOkAt) : null}

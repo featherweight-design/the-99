@@ -869,7 +869,7 @@ export const decks = pgTable("decks", {
   intent: text("intent"),
   /**
    * The player's note on how the deck wins ("How does this deck win?", "Did we miss something?"), in their words, card tags
-   * stored as names. Read by Suggested changes and Proposed cuts in place of `intent` while it is set
+   * stored as names. Read by Suggested changes, Proposed cuts and the Overview in place of `intent` while it is set
    * (`src/lib/how-deck-wins/words.ts`). Null until answered, "" once cleared. Up to 800 code points.
    */
   winNote: text("win_note"),
@@ -3476,8 +3476,8 @@ export const intakeReads = pgTable("intake_reads", {
   errorClass: text("error_class"),
   chips: jsonb("chips"),
   /**
-   * The read (rework plan, F2): which of its two calls a pending read is in, so the waiting panel
-   * can move from the shortlist to the judgement. Null before the first call starts and once the read
+   * The read (rework plan, F2): which of its two steps a pending read is in, so the waiting panel
+   * can move from the shortlist to the judgement. Null before the first step starts and once the read
    * is settled, however it settled: an outcome or the reaper (or, before 2026-10-12, a Stop).
    */
   phase: text("phase"),
@@ -3888,6 +3888,9 @@ export const deckSynopses = pgTable("deck_synopses", {
    * Beside `content`, not in it: `content` is what a reader is sent.
    */
   firstDraft: jsonb("first_draft").$type<FirstDraftFaults>(),
+  /** The player's note (`decks.win_note`) the run was written from, so a note saved since offers a rewrite (`noteMoved`). Null when there was
+   *  none, on a carried-over row and on every run before 2026-12-25. Beside `content`, not in it: `content` is what a reader is sent. */
+  winNote: text("win_note"),
 }, (t) => [
   check("deck_synopses_status_check", sql`${t.status} in ('pending', 'done')`),
   // A run without an allowance unit is a carried-over precon overview, and nothing else is.

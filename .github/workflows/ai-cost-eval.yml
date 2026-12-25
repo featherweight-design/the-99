@@ -16,18 +16,24 @@ on:
         type: choice
         options:
           - overview
+          - shortlist
+          - look
       arm:
         description: "Arm name for the report"
         required: true
         default: main
       n:
-        description: "How many decks"
+        description: "How many decks, asks or lists"
         required: false
         default: "40"
       unsettled:
         description: "Ledger lines of earlier runs not on main yet (base64), blank for none"
         required: false
         default: ""
+      send:
+        description: "batch (half price), direct (full price, minutes), or a left-over batch's id: cancel it and send the rest direct. shortlist always sends direct"
+        required: false
+        default: "batch"
       seal:
         description: "RSA public key (PEM, base64) the report is encrypted to; blank keeps counts only"
         required: false
@@ -36,8 +42,10 @@ on:
 permissions:
   contents: read
 
+# One run of a task at a time. Two tasks may run together: the second is dispatched with a pending ledger line for the
+# first's worst case (`unsettled`), so the shared cap still counts both.
 concurrency:
-  group: ai-cost-eval
+  group: ai-cost-eval-${{ github.event.inputs.task }}
   cancel-in-progress: false
 
 jobs:
@@ -72,6 +80,7 @@ jobs:
           ARM: ${{ github.event.inputs.arm }}
           N: ${{ github.event.inputs.n }}
           UNSETTLED: ${{ github.event.inputs.unsettled }}
+          SEND: ${{ github.event.inputs.send }}
           SEAL: ${{ github.event.inputs.seal }}
         run: |
           mkdir -p eval-out
@@ -81,7 +90,7 @@ jobs:
           git show FETCH_HEAD:docs/superpowers/eval/ledger-ai-cost.jsonl > "$ledger" 2>/dev/null || : > "$ledger"
           if [ -n "$UNSETTLED" ]; then printf '%s' "$UNSETTLED" | base64 -d >> "$ledger"; echo >> "$ledger"; fi
           wc -l < "$ledger" > eval-out/before
-          NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx "scripts/eval/ai-cost-$TASK.mts" --spend --arm "$ARM" --n "$N" --seal "$SEAL" --ledger "$ledger"
+          NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx "scripts/eval/ai-cost-$TASK.mts" --spend --arm "$ARM" --n "$N" --send "$SEND" --seal "$SEAL" --ledger "$ledger"
       - name: Print the new ledger lines
         if: always()
         run: tail -n +"$(($(cat eval-out/before 2>/dev/null || echo 0) + 1))" eval-out/ledger-ai-cost.jsonl 2>/dev/null || true

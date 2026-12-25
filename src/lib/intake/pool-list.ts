@@ -9,11 +9,10 @@ import type { EdhrecTag } from "../edhrec/parse";
  * The read's commander list (brief lock 4, rework plan PR 1): every legal, indexed commander, one
  * line each, in the order the read shows them. SERVER-ONLY for the loader; `formatPoolList` is pure.
  *
- * ONE LIST FOR EVERY PLAYER. The list is the cached prefix of step 1's prompt, and a cache entry is
- * shared only by byte-identical prefixes, so nothing per player may enter it: not the commanders a
- * player has built, not the filters. Those go in the request after the prefix, and the validator
- * drops any pick outside the player's own filtered pool (lock 1), whatever the model chose. A press with a filter set is shown
- * only its pool's lines instead, uncached (`shortlistPrefix`): smaller, and no one else's to share.
+ * ONE LIST FOR EVERY PLAYER, so its keys mean the same in every read: nothing per player enters it, not the commanders a
+ * player has built, not the filters. Those go in the request, and the validator drops any pick outside the player's own
+ * filtered pool (lock 1), whatever the model chose. A press with a filter set is shown only its pool's lines
+ * (`shortlistPrefixes`).
  *
  * A KEY, NOT AN ID. Each line starts with a short number, its place in the list, and the model picks
  * by that number. An oracle id costs about 25 tokens a line; 3,400 of them would be most of the list.
@@ -35,7 +34,7 @@ export type PoolListRow = {
 };
 
 export type PoolList = {
-  /** The prefix itself, one line per commander. */
+  /** The list itself, one line per commander. */
   text: string;
   /** A line's key to its commander's oracle id. */
   idOf: ReadonlyMap<number, string>;
@@ -76,7 +75,7 @@ export function leadingThemes(tags: readonly EdhrecTag[], n: number = POOL_LIST_
 
 /**
  * The list, from rows the caller has read. Ordered by name, then oracle id, so the same index
- * always yields the same bytes and the same keys: a cache entry survives as long as the index does.
+ * always yields the same bytes and the same keys.
  */
 export function formatPoolList(rows: readonly PoolListRow[], generation: string): PoolList {
   const sorted = [...rows].sort((a, b) => a.name.localeCompare(b.name, "en") || a.oracleId.localeCompare(b.oracleId));

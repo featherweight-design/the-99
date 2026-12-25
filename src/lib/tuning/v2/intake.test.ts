@@ -177,6 +177,7 @@ describe("hasOverviewContent", () => {
     expect(hasOverviewContent({ primer: primer([]), keyCards: [] })).toBe(false);
     expect(hasOverviewContent({ primer: primer(["Go wide."]), keyCards: null })).toBe(true);
     expect(hasOverviewContent({ primer: null, keyCards: [{} as never] })).toBe(true);
+    expect(hasOverviewContent({ primer: null, keyCards: null, wins: { text: "Swing.", parts: [] } })).toBe(true);
   });
 });
 

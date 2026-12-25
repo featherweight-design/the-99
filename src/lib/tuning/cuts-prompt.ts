@@ -3,6 +3,7 @@ import { deckCutsCopy } from "../copy/deck-cuts";
 import { PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 import { rulesText } from "./card-facts";
 import { comboLine } from "./combo-line";
+import { keptPlanNames, PLAN_LINE, planBlock, WINS_LINE } from "./plan-line";
 import type { CutsPack, CutsPackCard } from "./cuts-evidence";
 
 /**
@@ -16,8 +17,10 @@ import type { CutsPack, CutsPackCard } from "./cuts-evidence";
  * No bump for the focus (2026-12-25): a deck with none reads byte for byte as before, and one with a focus reopens the gate
  * through its fingerprint (`cutsFingerprint`).
  * 8 (2026-12-24): no wording change; the named cuts are read once more against their cards' real text (`second-look.ts`).
+ * 9 (2026-12-25): the deck's plan is what the player says it is and how its Overview says it wins (`plan-line.ts`), and a cut of a card
+ * that plan names is discarded.
  */
-export const CUTS_PROMPT_VERSION = 8;
+export const CUTS_PROMPT_VERSION = 9;
 
 /** The last curve bucket holds that mana value and above, so it reads `7+`; a cite still uses 7. */
 const bucket = (cmc: number) => (cmc >= CURVE_MAX ? `${cmc}+` : `${cmc}`);
@@ -45,7 +48,9 @@ export function buildCutsPrompt(pack: CutsPack): { system: string; user: string 
   const system = [
     prompt.task(pack.over),
     prompt.count(pack.named, pack.ask, pack.over),
-    prompt.order(pack.plan !== null, pack.comboKept.length > 0),
+    prompt.order(pack.plan !== null, pack.comboKept.length > 0, { written: !!pack.wins, said: !!pack.intent }),
+    ...(pack.wins ? [WINS_LINE, ...(pack.wins.kept.length > 0 ? [prompt.keepPlan(keptPlanNames(pack.wins.plan, pack.wins.kept))] : [])] : []),
+    ...(pack.intent ? [PLAN_LINE] : []),
     ...(pack.focus ? [prompt.focus(pack.focus.kept.length > 0)] : []),
     pack.plan !== null ? prompt.cites : prompt.citesNoPlan,
     prompt.reasonLength,
@@ -82,6 +87,7 @@ export function buildCutsPrompt(pack: CutsPack): { system: string; user: string 
     lines.push("", "Bracket flags in the deck:", ...pack.brackets.map((b) => `- ${flagLabel(b.flag)}: ${b.cards.join(", ")}`));
   }
   lines.push("", pack.keyCards.length > 0 ? `Key cards, never to be cut: ${pack.keyCards.join(", ")}.` : "No Key cards.");
+  if (pack.wins) lines.push("", ...planBlock(pack.wins.plan));
   if (pack.focus) lines.push("", `The player's focus: ${pack.focus.names.join(" and ")}.`);
   lines.push("", pack.intent ? pack.intent.block : "What the deck is for: no stated intent.");
   lines.push("", "Cards you may cut, in alphabetical order:", ...pack.cards.map(cardLine));

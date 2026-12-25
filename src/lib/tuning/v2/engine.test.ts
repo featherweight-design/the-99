@@ -481,6 +481,38 @@ describe("runV2", () => {
     });
   });
 
+  describe("a card the deck's plan names", () => {
+    const wins = { text: "Swing.", parts: [{ label: "Swing", cards: [{ oracleId: "Cut 1", name: "Cut 1" }] }] };
+    const cutsKept = async (over: Partial<Parameters<typeof runV2>[0]>, packOver: Partial<EvidencePack> = {}) => {
+      const f = fake({ additions: { cards: adds(1, 3) }, cuts: { cards: cutsOf(1, 3) } });
+      const r = await runV2({ ...base, pack: { ...pack, wins, ...packOver }, n: 2, callModel: f.callModel, now: f.now, ...over });
+      return { kept: r.cuts.kept.map((l) => l.card), rules: r.cuts.drops.map((d) => d.rule) };
+    };
+
+    it("is never kept as a cut unasked, whatever the bracket aim", async () => {
+      expect(await cutsKept({})).toEqual({ kept: ["Cut 2", "Cut 3"], rules: ["planCard"] });
+      expect((await cutsKept({ aim: { choice: "down", target: 2 } })).kept).not.toContain("Cut 1");
+    });
+
+    it("may go once the player's note has moved on from the plan", async () => {
+      expect((await cutsKept({}, { wins: { ...wins, moved: true } })).kept).toContain("Cut 1");
+    });
+
+    it("may go when the player names it, though it is a Key card too", async () => {
+      const strategy = { steps: ["Swing."], keyCards: [{ oracleId: "Cut 1", name: "Cut 1" }] };
+      expect((await cutsKept({ request: "Swap Cut 1 for ramp" }, { strategy })).kept).toContain("Cut 1");
+      expect((await cutsKept({}, { strategy })).kept).not.toContain("Cut 1");
+    });
+
+    it("may go as a combo piece when the player asks for fewer combos, this run or in the deck's words, or aims down", async () => {
+      const combos: EvidencePack["combos"] = { list: [], pieces: new Map([["Cut 1", "assembled"]]) };
+      expect((await cutsKept({ request: "Fewer combos please" }, { combos })).kept).toContain("Cut 1");
+      expect((await cutsKept({}, { combos, intent: "No infinite combos." })).kept).toContain("Cut 1");
+      expect((await cutsKept({ aim: { choice: "down", target: 2 } }, { combos })).kept).toContain("Cut 1");
+      expect((await cutsKept({}, { combos })).kept).not.toContain("Cut 1");
+    });
+  });
+
   it("tags the Game Changers coming in for the cut call", async () => {
     const f = fake({ additions: { cards: adds(1, 2) }, cuts: { cards: cutsOf(1, 2) } });
     const resolve = (name: string) => { const c = resolveName(name); return c && name === "Add 2" ? { ...c, gameChanger: true } : c; };

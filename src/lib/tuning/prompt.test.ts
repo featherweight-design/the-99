@@ -9,6 +9,7 @@ import { PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 import { buildPlayGroup } from "../profile/play";
 import type { EvidencePack } from "./evidence";
 import { buildPrompt, buildPromptV2, type PromptV2Stage } from "./prompt";
+import { PLAN_LINE, WINS_HEADING, WINS_LINE } from "./plan-line";
 
 const game = (id: string, over: Partial<DeckGame> = {}): DeckGame => ({
   id, result: "loss", podSize: 4, playedAt: new Date("2026-09-01T20:00:00Z"),
@@ -583,6 +584,21 @@ describe("buildPromptV2", () => {
       expect(text).not.toContain("Coming in");
       expect(text).not.toContain("No rationale or citation may promise");
     }
+  });
+
+  it("puts the player's words, then how the deck wins, over the overview, in the prefix both stages share", () => {
+    const wins = { text: "Swing wide.", parts: [{ label: "Go wide", cards: [{ oracleId: "ox", name: "Oxen" }] }] };
+    const at = (intent: string | null, list: "additions" | "cuts") => buildPromptV2({ ...pack, wins, intent, planKept: ["ox"] }, { ...stage, list });
+    const cuts = at("Make them fight.", "cuts");
+    expect(cuts.cachedUser).toContain("How this deck wins: Swing wide.\n- Go wide: Oxen");
+    expect(cuts.system).toContain("for this run, then what they say the deck is for, then how the deck wins, then how it plays (its overview), then the player's focus.");
+    expect(cuts.system).toContain(WINS_LINE);
+    expect(cuts.system).toContain(PLAN_LINE);
+    expect(cuts.user).toContain("Never cut these cards, which carry how the deck wins: Oxen.");
+    expect(at("Make them fight.", "additions").system).toBe(cuts.system);
+    expect(at(null, "additions").user).not.toContain(WINS_HEADING);
+    expect(at(null, "cuts").system).not.toContain(PLAN_LINE);
+    expect(buildPromptV2({ ...pack, intent: null }, { ...stage, list: "cuts" }).system).not.toContain(WINS_HEADING);
   });
 
   it("asks the additions stage for exactly the ask, cuts left to a separate step, and fills the list", () => {

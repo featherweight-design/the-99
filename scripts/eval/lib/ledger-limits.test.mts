@@ -29,6 +29,8 @@ describe("eval ledger limits, one source", () => {
     ["tuning-v2-refund.mts", /const CAP_USD = LEDGER_LIMITS\["ledger-tuning-v2-refund\.jsonl"\]\.hardCapUsd;/],
     ["tuning-compare.mts", /const CAP_USD = LEDGER_LIMITS\["ledger-tuning-compare\.jsonl"\]\.hardCapUsd;/],
     ["ai-cost-overview.mts", /const CAP_USD = LEDGER_LIMITS\["ledger-ai-cost\.jsonl"\]\.hardCapUsd;/],
+    ["ai-cost-shortlist.mts", /const CAP_USD = LEDGER_LIMITS\["ledger-ai-cost\.jsonl"\]\.hardCapUsd;/],
+    ["ai-cost-look.mts", /const CAP_USD = LEDGER_LIMITS\["ledger-ai-cost\.jsonl"\]\.hardCapUsd;/],
     ["overview-stages.mts", /const LEDGER_FILE = "ledger-overview-stages\.jsonl";\nconst LIMITS = LEDGER_LIMITS\[LEDGER_FILE\];/],
     ["cuts-plan.mts", /const LEDGER_CUTS_CAP = LEDGER_LIMITS\["ledger-cuts\.jsonl"\]\.hardCapUsd;\nconst LEDGER_CUTS_ASK = LEDGER_LIMITS\["ledger-cuts\.jsonl"\]\.askAtUsd;/],
     ["lib/ledger.mts", /export const HARD_CAP_USD = LEDGER_LIMITS\["ledger\.jsonl"\]\.hardCapUsd;\nexport const ASK_AT_USD = LEDGER_LIMITS\["ledger\.jsonl"\]\.askAtUsd;/],

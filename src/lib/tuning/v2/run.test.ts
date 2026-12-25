@@ -59,6 +59,7 @@ const s = vi.hoisted(() => ({
   factsLock: null as null | string,
   pairs: [] as string[],
   soloCut: null as string | null,
+  overview: null as unknown,
 }));
 
 vi.mock("../stub", async (importOriginal) => {
@@ -117,7 +118,7 @@ vi.mock("../../decks/tuning-read", () => ({
     commanderOracleIds: ["cmd"], colours: { identity: ["G"] },
   }),
   readOwnedOracleIds: async () => new Set<string>(),
-  readTuningContext: async () => ({ overview: null, universal: [] }),
+  readTuningContext: async () => ({ overview: s.overview, universal: [] }),
   suggestedRunsOfDeck: () => undefined,
   withBracketAfter: async (_h: unknown, _p: unknown, _d: unknown, lines: { addOracleId: string | null; cutOracleId: string | null }[]) =>
     lines.map((l) => {
@@ -231,6 +232,7 @@ beforeEach(() => {
   s.pairs = [];
   s.soloCut = null;
   s.inputs = inputs();
+  s.overview = null;
   s.last = [];
   s.start = { kind: "started", runId: "run_1", callId: "call_1" };
   s.started = [];
@@ -387,6 +389,19 @@ describe("startTuningV2's refusals, all before a credit is reserved", () => {
         readList: { fingerprint: listFingerprint(head), cardIds: [...body, "Basic", "cmd"].sort() },
       },
     });
+  });
+
+  it("records a description only when the run reads one: never a tagline a written plan stands in for", async () => {
+    const recorded = () => (s.started.at(-1) as [unknown, unknown, unknown, unknown, { v2: { report: { hadDescription?: boolean } } }])[4].v2.report.hadDescription;
+    s.inputs = inputs({ intent: "This deck rocks!", intentIsNote: false });
+    await start();
+    expect(recorded()).toBe(true);
+    s.overview = { strategy: [], keyCards: [], wins: { note: null, text: "Swing.", parts: [{ label: "Swing", cards: [{ oracleId: body[0], name: body[0] }] }] } };
+    await start();
+    expect(recorded()).toBe(false);
+    s.inputs = inputs({ intent: "Make them fight.", intentIsNote: true });
+    await start();
+    expect(recorded()).toBe(true);
   });
 
   it("says the start's own refusals", async () => {

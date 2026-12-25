@@ -7,6 +7,7 @@ import { playerText, PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 import type { EvidencePack } from "./evidence";
 import { ASK_PER_LIST } from "./limits";
 import { comboLine } from "./combo-line";
+import { keptPlanNames, PLAN_LINE, planBlock, WINS_LINE } from "./plan-line";
 import { noteDate } from "./note-date";
 import { lockedCardsCopy } from "../copy/locked-cards";
 import type { BracketAim } from "./v2/bracket-aim";
@@ -44,7 +45,7 @@ export function buildPrompt(pack: EvidencePack, listText = false): { system: str
   // New cards for your decks: absent unless the request asks about a set in its window, so every other prompt is byte
   // for byte as it was (no PROMPT_VERSION bump, as the focus block).
   const blocks = [
-    renderPack(pack, listText), listText && pack.combos ? combosBlock(pack.combos) : null, pack.strategy ? strategyBlock(pack.strategy) : null, pack.focus ? focusBlock(pack.focus, listText) : null,
+    renderPack(pack, listText), listText && pack.combos ? combosBlock(pack.combos) : null, pack.wins ? planBlock(pack.wins).join("\n") : null, pack.strategy ? strategyBlock(pack.strategy) : null, pack.focus ? focusBlock(pack.focus, listText) : null,
     pack.newSet ? newSetBlock(pack.newSet) : null,
   ];
   return { system, user: blocks.filter((b): b is string => b !== null).join("\n\n") };
@@ -107,7 +108,7 @@ export function buildPromptV2(pack: EvidencePack, stage: PromptV2Stage): PromptV
     // Stage-specific, so stated under "This step" instead.
     if (line === AIM_LINE || line === RESULT_CLAIM_LINE) return [];
     const swapped = swap.get(line) ?? line;
-    if (line.startsWith(GROUND_PREFIX)) return [swapped, SIGNAL_TRUST_LINE, SWAP_REQUEST_LINE];
+    if (line.startsWith(GROUND_PREFIX)) return [swapped, signalTrustLine(pack), ...(pack.wins ? [WINS_LINE] : []), ...(pack.intent?.trim() ? [PLAN_LINE] : []), SWAP_REQUEST_LINE];
     // The request outranks the focus (spec §4's signal order), so the focus rules v10 states without exception give way
     // to it: the half-of-the-additions rule and the rule against cutting a focus card included (Copilot round 2).
     if (line.startsWith(FOCUS_LAST_RULE)) return [swapped, REQUEST_OVER_FOCUS_LINE];
@@ -125,7 +126,7 @@ export function buildPromptV2(pack: EvidencePack, stage: PromptV2Stage): PromptV
     // stage says what its validator allows; additions and v10 keep the rule as written.
     stage.list === "cuts" ? CUT_RESULT_CLAIM_LINE : RESULT_CLAIM_LINE,
     CARD_FACT_LINE,
-    ...(stage.list === "cuts" ? comboRules(pack) : []),
+    ...(stage.list === "cuts" ? [...planRules(pack), ...comboRules(pack)] : []),
     ...(owned ? [`- ${ownedOnlyRule(owned)}`, ...ownedListLines(owned, true)] : []),
     ...(stage.list === "additions" ? maybeLines(pack) : []),
   ].join("\n");
@@ -147,8 +148,12 @@ const REQUEST_LINE = "A request citation uses the player's own words from what t
 const SWAP_REQUEST_LINE = "When the player asks to swap or replace a card they name, the first cut is that card, and the first additions are the kind of card they asked for in its place.";
 const GAME_CHANGER_TAG = "Game Changer";
 const COMBO_TAG = "combo piece";
-/** Spec §4: the request first, then the overview, the focus and the deck's description (Hugh). */
-const SIGNAL_TRUST_LINE = "Weigh what you are given in this order, strongest first: what the player is asking for this run, then how the deck plays (its overview), then the player's focus, then what the deck is for. Use the others where they help answer the request, never in place of it. With no request, work from the deck's own weaknesses.";
+/** Spec §4: the request first, then the overview, the focus and the deck's description (Hugh). On a deck with a written plan, the
+ *  player's note comes over the plan and the plan over the rest (Hugh, 2026-12-25). */
+const signalTrustLine = (pack: EvidencePack) => `Weigh what you are given in this order, strongest first: what the player is asking for this run, ${!pack.wins
+  ? "then how the deck plays (its overview), then the player's focus, then what the deck is for"
+  : `${pack.intent?.trim() ? "then what they say the deck is for, " : ""}then how the deck wins, then how it plays (its overview), then the player's focus`}. ${SIGNAL_TRUST_REST}`;
+const SIGNAL_TRUST_REST = "Use the others where they help answer the request, never in place of it. With no request, work from the deck's own weaknesses.";
 /** Where the shared system message's size line was: what this call asks comes after the evidence (prompt v13). */
 const STEP_POINTER_LINE = "What to propose, how many cards, and the rules for this step come at the end of the message, under \"This step\".";
 // Prompt v16 (2026-11-13): run 77d6f29a called Vengeful Ancestor "a hasty flyer"; it has Flying and Goad. The additions' lists
@@ -418,6 +423,13 @@ function combosBlock(combos: NonNullable<EvidencePack["combos"]>): string | null
     `Combos this deck assembles (the leading ones; every piece of any of them is tagged "${COMBO_TAG}" in the decklist):`,
     ...combos.list.map(comboLine),
   ].join("\n");
+}
+
+/** The cut stage's plan rule: what the validator holds it to (`planCard`). */
+function planRules(pack: EvidencePack): string[] {
+  return pack.wins && pack.planKept && pack.planKept.length > 0
+    ? [`- Never cut these cards, which carry how the deck wins: ${keptPlanNames(pack.wins, pack.planKept).join("; ")}.`]
+    : [];
 }
 
 /** The cut stage's combo rule: what the validator holds it to, with the pieces the player asked out by name left out. */

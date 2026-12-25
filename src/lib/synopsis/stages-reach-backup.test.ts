@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { FactCard } from "./facts";
-import { allChecksPass, backupText, checkBackupLine, checkCastReach, checkTipLead, i3RepairTargets, type OverviewDoc, type StagesChecks, type StagesReply } from "./stages";
+import { allChecksPass, backupText, checkBackupLine, checkCastReach, checkTipLead, dropUnreachableTurn, i3RepairTargets, type OverviewDoc, type StagesChecks, type StagesReply } from "./stages";
 
 const card = (name: string, manaValue: number, categories: FactCard["categories"] = []): FactCard => ({ oracleId: name, name, typeLine: "Artifact", quantity: 1, categories, oracleText: null, manaValue });
 const facts = { commanders: ["Daretti"], cards: [card("Daretti", 4, ["commander"]), card("Palladium Myr", 3, ["ramp"]), card("Mind Stone", 2, ["ramp"]), card("Sol Ring", 1, ["ramp"]), card("Shock", 1)] };
@@ -19,6 +19,34 @@ describe("checkCastReach", () => {
   });
   it("judges nothing in a line with no turn", () => {
     expect(checkCastReach(early("[[Palladium Myr]] helps land [[Daretti]]."), facts).pass).toBe(true);
+  });
+});
+
+describe("dropUnreachableTurn", () => {
+  const drop = (text: string) => dropUnreachableTurn(text, facts);
+  it("takes the turn out of a line whose ramp card cannot pay for it", () => {
+    expect(drop("[[Palladium Myr]] ramps into [[Daretti]] around turn 3, who loots every turn.")).toBe("[[Palladium Myr]] ramps into [[Daretti]], who loots every turn.");
+    expect(drop("Cast [[Palladium Myr]], then [[Daretti]] lands around turn 3.")).toBe("Cast [[Palladium Myr]], then [[Daretti]] lands.");
+    expect(drop("[[Daretti]] copies it, around turn 3. Then [[Palladium Myr]] helps.")).toBe("[[Daretti]] copies it. Then [[Palladium Myr]] helps.");
+    expect(drop("Around turn 3, a rock like [[Palladium Myr]] helps land [[Daretti]].")).toBe("A rock like [[Palladium Myr]] helps land [[Daretti]].");
+    expect(drop("[[Palladium Myr]] helps. Around turn three [[Daretti]] lands.")).toBe("[[Palladium Myr]] helps. [[Daretti]] lands.");
+  });
+  it("leaves a line that passes, and one that cannot lose the turn cleanly, for the repair", () => {
+    for (const text of [
+      "Around turn 3, [[Mind Stone]] helps land [[Daretti]].",
+      "[[Palladium Myr]] lands [[Daretti]] by around turn 3.",
+      "[[Palladium Myr]] lands [[Daretti]] around turn 3 or 4.",
+      "[[Palladium Myr]] lands [[Daretti]] on turn 3.",
+      "[[Palladium Myr]] lands [[Daretti]] around turn 3, and wins by turn 3.",
+      "Setup: around turn 3, [[Palladium Myr]] lands [[Daretti]].",
+      "The [[Palladium Myr]] comes first; around turn 3, [[Daretti]] lands.",
+      "[[Palladium Myr]], around turn 3, lands [[Daretti]].",
+      "[[Palladium Myr]] lands [[Daretti]] around turn 3 at the latest.",
+      "[[Palladium Myr]] lands [[Daretti]] around turn 3 onward.",
+      "[[Palladium Myr]] lands [[Daretti]] sometime around turn 3.",
+      "[[Palladium Myr]] helps. Around turn 3 is when [[Daretti]] lands.",
+      "[[Palladium Myr]] helps, with [[Daretti]] coming down around turn 3.",
+    ]) expect(drop(text)).toBe(text);
   });
 });
 

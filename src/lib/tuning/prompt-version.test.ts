@@ -10,7 +10,7 @@ describe("PROMPT_VERSION", () => {
 });
 
 describe("PROMPT_VERSION_V2", () => {
-  it("is 22: the deck's Maybeboard is listed", () => {
-    expect(PROMPT_VERSION_V2).toBe(22);
+  it("is 23: how the deck wins is in the evidence", () => {
+    expect(PROMPT_VERSION_V2).toBe(23);
   });
 });

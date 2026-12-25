@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { NOTE_INPUT_CEILING_TOKENS, NOTE_MAX_TOKENS, NOTE_MODEL } from "../guided/note-prompt";
-import { INTAKE_MODEL, READ_JUDGE_MAX_TOKENS, READ_JUDGE_MODEL, READ_SHORTLIST_MAX_TOKENS, READ_SHORTLIST_MODEL } from "../intake/limits";
+import { INTAKE_MODEL, READ_JUDGE_MAX_TOKENS, READ_JUDGE_MODEL, READ_SHORTLIST_INPUT_TOKENS, READ_SHORTLIST_MAX_TOKENS, READ_SHORTLIST_MODEL } from "../intake/limits";
 import { SYNOPSIS_MAX_TOKENS_V8 } from "../synopsis/limits";
 import { SYNOPSIS_MODEL } from "../synopsis/model";
 import { STUB_MODEL } from "../synopsis/stub";
@@ -101,17 +101,18 @@ describe("FEATURE_CALLS", () => {
     expect(FEATURE_CALLS.guided_build.steps).toEqual([...FEATURE_CALLS.precon_upgrade.steps!, { model: NOTE_MODEL, inputCeilingTokens: NOTE_INPUT_CEILING_TOKENS, maxTokens: NOTE_MAX_TOKENS }]);
     expect(featureWorstCaseMicroUsd("guided_build")).toBe(featureWorstCaseMicroUsd("precon_upgrade") + worstCaseMicroUsd(NOTE_MODEL, NOTE_INPUT_CEILING_TOKENS, NOTE_MAX_TOKENS));
     expect(featureWorstCaseMicroUsd("guided_build", STUB_MODEL)).toBe(0);
-    // The read: two steps under one reservation (rework plan, 2026-10-11). The shortlist on Haiku
-    // 5.5's >100K card, its 175,000-token ceiling all at the cache-write rate, both attempts:
-    // 2 x (175,000 x 1.25 x $0.50 + 4,000 x $2.50) = $0.239. The judgement on Sonnet 5.5:
-    // 2 x (30,000 x $2 + 12,000 x $10) = $0.360. $0.599 in all.
+    // The read: two steps under one reservation (rework plan, 2026-10-11). The shortlist's two
+    // calls on Haiku 5.5, each on the >100K card because both attempts settle as one prompt:
+    // 2 x 2 x (95,000 x $0.50 + 4,000 x $2.50) = $0.230. The judgement on Sonnet 5.5:
+    // 2 x (30,000 x $2 + 12,000 x $10) = $0.360. $0.590 in all.
     expect(FEATURE_CALLS.intake.steps).toEqual([
-      { model: READ_SHORTLIST_MODEL, inputCeilingTokens: 175_000, maxTokens: READ_SHORTLIST_MAX_TOKENS, cacheWrite: true },
+      { model: READ_SHORTLIST_MODEL, inputCeilingTokens: READ_SHORTLIST_INPUT_TOKENS, maxTokens: READ_SHORTLIST_MAX_TOKENS },
+      { model: READ_SHORTLIST_MODEL, inputCeilingTokens: READ_SHORTLIST_INPUT_TOKENS, maxTokens: READ_SHORTLIST_MAX_TOKENS },
       { model: READ_JUDGE_MODEL, inputCeilingTokens: 30_000, maxTokens: READ_JUDGE_MAX_TOKENS },
     ]);
-    expect(featureWorstCaseMicroUsd("intake")).toBe(598_750);
+    expect(featureWorstCaseMicroUsd("intake")).toBe(590_000);
     // Whatever model the row recorded, the steps price it; only the stub costs nothing.
-    expect(featureWorstCaseMicroUsd("intake", INTAKE_MODEL)).toBe(598_750);
+    expect(featureWorstCaseMicroUsd("intake", INTAKE_MODEL)).toBe(590_000);
   });
 
   it("prices Haiku 5.5 on the card its prompt's length picks", () => {

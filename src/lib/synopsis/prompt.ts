@@ -2,6 +2,7 @@ import { refOf } from "./claims";
 import { colorLabels } from "../copy/labels";
 import { ACTIVATED_HATE_EXAMPLE } from "./hate-example";
 import { engineCandidates } from "./engine-candidates";
+import { winPlanRules, winWordLines, type WinAsk } from "../how-deck-wins/plan";
 import { alternateBudget, CHAR_BUDGETS, EVIDENCE_MAX, SECTION_COUNTS, STAGES_LENGTH_FACTOR, stagesLengthCeiling, TIP_MIN_CARDS } from "./limits";
 import { colorLabel } from "../decks/format";
 import { isInfiniteOrGameEnding, isMandatoryLoop, DRAW_THE_GAME } from "../spellbook/combo-features";
@@ -247,6 +248,14 @@ export type StagesOption = {
   shape?: 2 | 3;
   /** Iteration 3: the app's land number for this deck and the curve facts behind it (`landKeepNumber`). Required with shape 3. */
   landKeep?: StagesLandKeep;
+  /**
+   * Iteration 3: the tip ranking that asks every tip for two cards. The first one called a trick "a one-card play", which the
+   * check for two cards then refused. A player's deck only: a precon's Overview is current while its request's hash matches
+   * (`synopsisRequestHash`), so new words there rewrite every precon. They take it with the next change that does.
+   */
+  tipPairs?: boolean;
+  /** Also ask for "How this deck wins" (`how-deck-wins/plan.ts`), with what the player said about the deck; or, with `keep`, hold the reply to the plan already written. A player's deck only, as `tipPairs`. */
+  wins?: WinAsk;
 };
 
 /** The land number the iteration-3 land line states, as `stages.ts` computes it (a structural copy, so the app's prompt module never imports the test tooling). */
@@ -284,7 +293,7 @@ function stagesSectionsV3(facts: SynopsisFacts, stages: StagesOption): string[] 
     "  3. Close: how the game is won and what to protect while it happens: the cards that win, and the pieces an opponent must answer. No turn number.",
     `- landKeep: ONE { text, evidence }, at most ${LAND_KEEP_BUDGET} characters as rendered, shown first under the Mulligan heading. It says a keepable opening seven holds ${land.lands} lands (write the number as the digit ${land.lands}, never a range) and gives this deck's reason, from the figures under "Keep-line land number": for example that many of its spells cost five or more, or that its curve is low. Every number in it is one of those figures. It may name the commander as [[Name]]; it states no turn.`,
     `- primer.mulligan.keep and primer.mulligan.sendBack: EXACTLY ${MULLIGAN_LINES_V3} lines each, as { text, evidence }, each at most ${CHAR_BUDGETS.mulligan} characters. EVERY line names a card of this decklist as [[Name]] and cites its ref: a keep line names the engine piece or early play this hand wants (a card of a listed combo, or one of the Engine candidates), a send-back line names the card or plan piece the hand lacks. A mulligan line may name a card a stage line, a tip or a Key card also names. A line that names no card of this deck is advice true of any deck ("send back a hand with no plays", "keep a hand with ramp"): never write one. The land line states the land count, so these lines NEVER state a land count, "no lands" or "all spells". Never name a card marked "universal staple" in a mulligan line. Do not begin a line with "Keep", "Send back" or "Mulligan". The commander starts in the command zone, never in the opening hand. Use only the figures given under "Mulligan figures"; state no other number.`,
-    `${tips.replace(tipsFrom, "EXACTLY 2 tips")} A tip names NO card that a stage line, a Key card (the card or its job) or the alternate line names: take its cards from the rest of the deck. Every card a tip names is one no other section names. ${TIPS_RANK_V3}`,
+    `${tips.replace(tipsFrom, "EXACTLY 2 tips")} A tip names NO card that a stage line, a Key card (the card or its job) or the alternate line names: take its cards from the rest of the deck. Every card a tip names is one no other section names. ${stages.tipPairs ? TIPS_RANK_PAIRS : TIPS_RANK_V3}`,
     `${keyCards} A Key card is NEVER a card that a stage line or the alternate line names (the commander included): choose the cards those lines leave out. A job never names another card.`,
     `${assessment} ${WEAKNESS_STYLE_V3}`,
     alternates.length > 0
@@ -298,6 +307,8 @@ const MULLIGAN_LINES_V3 = 2;
 
 /** The tip ranking, iteration 3 only. */
 const TIPS_RANK_V3 = "Rank the tips by plan impact: prefer a tip that changes how the deck plays (a plan-level line where two cards together do something) over a minor trick. If nothing better is left among the cards the other sections skip, a trick is fine. THE FIRST TIP MUST BE A PLAN-LEVEL TIP whenever any tip you write is one. Also reply \"tipKinds\": one word per tip, in the tips' order, \"plan\" for a tip where cards together change how the deck plays, \"trick\" for a one-card play; a reply whose first tip is a trick while a later one is plan-level is sent back.";
+/** The same with the trick's definition fitting the two-card rule (`StagesOption.tipPairs`). */
+const TIPS_RANK_PAIRS = `${TIPS_RANK_V3.replace("\"trick\" for a one-card play", "\"trick\" for a smaller play between its two cards")} EVERY tip, a trick included, marks at least ${TIP_MIN_CARDS} different cards as [[Name]] and says what they do together: a tip about one card alone is sent back, so when a card has no partner left, choose another pair.`;
 
 /** The weakness line's shape, iteration 3 only (the app writes the tier word and the colon). */
 const WEAKNESS_STYLE_V3 = 'Write each weakness line as: what hurts, so the kind of answer or tax that helps. The app shows the tier first, so a line you write as "Much damage comes through combat, so Propaganda style taxes or fogs slow the deck." is shown as "Moderate: Much damage comes through combat, so Propaganda style taxes or fogs slow the deck." Name a kind of answer or tax in plain words; mark a card as [[Name]] only when you name a card.';
@@ -529,6 +540,8 @@ export function buildSynopsisPrompt(
     lines.push(`- ${ref}${qty}${c.name} (${c.typeLine})${cats}${staple}${c.oracleText ? `: ${oneLine(c.oracleText)}` : ""}`);
   }
 
+  if (opts.stages?.wins) lines.push(...winWordLines(opts.stages.wins));
+
   if (retry) {
     lines.push("", `Rewrite these sections, which did not pass checking last time: ${retry.refused.join(", ")}.`);
     lines.push("The other sections passed and are kept as they are. They are given here so the rewrite agrees with them; return them unchanged.");
@@ -555,7 +568,7 @@ export function buildSynopsisPrompt(
   if (opts.contract8 && opts.stages?.shape === 3) {
     const system = [...SYSTEM_HEAD, STAGES_OVERVIEW_V3, ...stagesSectionsV3(facts, opts.stages)].join("\n");
     return {
-      system: `${system}\n${V8_ARGUMENT_RULES}\n${LENGTH_RULES}\n${V8_LENGTH_RULES}\n${plusRules(facts)}\n${MULLIGAN_BUDGET_RULES_V8}\n${stagesFactRules(3)}\n${stagesRulesV3(facts, opts.stages)}`,
+      system: `${system}\n${V8_ARGUMENT_RULES}\n${LENGTH_RULES}\n${V8_LENGTH_RULES}\n${plusRules(facts)}\n${MULLIGAN_BUDGET_RULES_V8}\n${stagesFactRules(3)}\n${stagesRulesV3(facts, opts.stages)}${opts.stages.wins ? `\n${winPlanRules(opts.stages.wins)}` : ""}`,
       user: lines.join("\n"),
     };
   }

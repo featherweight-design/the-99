@@ -16,20 +16,32 @@ export async function saveWinNote(deckId: string, userId: string, raw: string): 
   return updated.length > 0 ? "saved" : "refused";
 }
 
-/** What the player typed in the Guided build that last finished on the deck, tags as `[[id|name]]`: the question starts with it.
- *  Null when that run had no words, never an older or failed run's, which the player may have dropped. */
-export async function readGuidedWords(deckId: string, userId: string): Promise<string | null> {
-  const [row] = await db.select({ direction: guidedBuilds.direction }).from(guidedBuilds)
+/** The Guided build that last finished on the deck: what the player typed (tags as `[[id|name]]`), which the question starts with, and
+ *  the themes they picked, lead first, which the box repeats. Never an older or failed run's, which the player may have dropped. */
+export type GuidedStart = { guided: string | null; themes: string[] };
+
+export async function readGuidedStart(deckId: string, userId: string): Promise<GuidedStart> {
+  const [row] = await db.select({ direction: guidedBuilds.direction, themes: guidedBuilds.themes, strategy: guidedBuilds.strategyLabel, refunded: guidedBuilds.refunded }).from(guidedBuilds)
     .where(and(eq(guidedBuilds.deckId, deckId), eq(guidedBuilds.userId, userId), eq(guidedBuilds.status, "done")))
     .orderBy(desc(guidedBuilds.createdAt)).limit(1);
-  return row?.direction ?? null;
+  // A swaps run stores no themes: the strategy it was held to is what the player picked.
+  // A refunded run placed little or nothing, so the deck was not built around its themes; what was typed for it still stands.
+  if (row?.refunded) return { guided: row.direction, themes: [] };
+  return row ? { guided: row.direction, themes: row.themes?.length ? row.themes.map((t) => t.label) : [row.strategy] } : { guided: null, themes: [] };
 }
 
-/** The words and the focus a Proposed cuts run reads, blank words as null. The run's read and the verdict that moves its
+/** The words and the focus a Proposed cuts run reads, blank words as null, and whether the words are the note. The run's read and the verdict that moves its
  *  fingerprint both take them here, so the two cannot be made from different words. */
 export async function readCutsWords(tx: Pick<typeof db, "select">, deckId: string, userId: string) {
   const [d] = await tx.select({ intent: decks.intent, winNote: decks.winNote, strategyFocus: decks.strategyFocus }).from(decks)
     .where(and(eq(decks.id, deckId), eq(decks.userId, userId)));
   const words = d ? playerWords(d) : null;
-  return { intent: words?.trim() ? words : null, focus: parseFocus(d?.strategyFocus) };
+  return { intent: words?.trim() ? words : null, isNote: Boolean(d?.winNote?.trim()), focus: parseFocus(d?.strategyFocus) };
+}
+
+/** What the player said about the deck, as the Overview's plan reads it: the note and the tagline apart, since they weigh differently. */
+export async function readWinWords(deckId: string, userId: string): Promise<{ note: string | null; tagline: string | null }> {
+  const [d] = await db.select({ note: decks.winNote, tagline: decks.intent }).from(decks)
+    .where(and(eq(decks.id, deckId), eq(decks.userId, userId)));
+  return { note: d?.note ?? null, tagline: d?.tagline ?? null };
 }

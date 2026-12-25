@@ -46,8 +46,8 @@ export const INTAKE_REAPER_CUTOFF_MS = 5 * 60 * 1000;
 
 /**
  * THE READ (rework plan 2026-10-11, the orchestrator's ruling of the same day as Hugh's proxy): two
- * calls under one credit. The shortlist scans the whole commander list on Claude Haiku 5.5, whose
- * long-prompt rate is a fifth of Sonnet's; the judgement reads only the shortlist, on Claude Sonnet
+ * steps under one credit. The shortlist scans the whole commander list on Claude Haiku 5.5, in
+ * parts kept under its long-prompt rate (`READ_SHORTLIST_LINES`); the judgement reads only the shortlist, on Claude Sonnet
  * 5.5 at medium, as the Overview does. The eval (PR 2) measures both and may move either.
  */
 export const READ_SHORTLIST_MODEL = "claude-haiku-5-5";
@@ -65,6 +65,15 @@ export const READ_JUDGE_MODEL = "claude-sonnet-5-5";
 export const READ_JUDGE_EFFORT = "medium" as const;
 /** Ten reasons of at most 140 characters each, plus medium thinking; the request streams. */
 export const READ_JUDGE_MAX_TOKENS = 12_000;
+
+/**
+ * The most commanders one shortlist call reads. Haiku 5.5 charges five times as much for every token of a prompt over
+ * 100,000, and a list line runs about 43 tokens, so 2,000 lines are about 86,000 with room left for the request. A longer
+ * list is dealt across calls made side by side (`shortlistPrefixes`).
+ */
+export const READ_SHORTLIST_LINES = 2_000;
+/** What one shortlist call may read, in tokens: `READ_SHORTLIST_LINES` and the request, under the 100,000 line. */
+export const READ_SHORTLIST_INPUT_TOKENS = 95_000;
 
 /** How many commanders the shortlist asks for, and the fewest a reply may carry and still count. */
 export const READ_SHORTLIST_SIZE = 40;

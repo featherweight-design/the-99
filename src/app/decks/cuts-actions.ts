@@ -84,8 +84,8 @@ export async function runProposedCuts(
   if (allLocked) return { ok: false, message: lockedCardsCopy.tuning.allLocked(await commanderName(head)) };
 
   const { pack, name } = await readCutsPack(inputs, env);
-  // Every card left to cut is a Key card: the validator would drop every answer, so no credit is held.
-  if (pack.cards.length > 0 && pack.cards.every((c) => pack.keyCardIds.includes(c.oracleId))) {
+  // Every card left to cut is a Key card or named by the deck's plan: the validator would drop every answer, so no credit is held.
+  if (pack.cards.length > 0 && pack.cards.every((c) => pack.keyCardIds.includes(c.oracleId) || pack.wins?.kept.includes(c.oracleId))) {
     return { ok: false, message: deckCutsCopy.panel.allLocked(await commanderName(head)) };
   }
   const { system, user } = buildCutsPrompt(pack);
@@ -158,7 +158,7 @@ export async function runProposedCuts(
       const left = () => CUTS_MODEL_TIMEOUT_MS - (Date.now() - startedAt);
       const look = left() < LOOK_FLOOR_MS || !(await runIsPending(run.runId).catch(() => false)) ? null : await prepareLook({
         read: readLookCards, commanderIds: [head.commanderOracleId, head.partnerOracleId].filter((id): id is string => id !== null), deck: pack.cards,
-        request: null, intent: pack.intent?.raw ?? null, adds: [], cuts: cutsToLookAt(checked.kept), reasonMax: deckCutsCopy.reasonMaxLength,
+        request: null, intent: pack.intent?.raw ?? null, wins: pack.wins?.plan, adds: [], cuts: cutsToLookAt(checked.kept), reasonMax: deckCutsCopy.reasonMaxLength,
       });
       // After those reads, so the deadline it measures is the one left now.
       const lookMs = Math.min(LOOK_TIMEOUT_MS, left());

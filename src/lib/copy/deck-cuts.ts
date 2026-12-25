@@ -43,15 +43,17 @@ export const deckCutsCopy = {
     /** The same line when the plan could not be read: combo and colour figures are not in the call, so they cannot be cited. */
     citesNoPlan: "Cite with one of eight kinds: cost (the card's mana value), tapped (a land that enters tapped), inclusion (the card's percent), offList, role (role, have, target), curve (cmc, have), flag, intent.",
     /** How a cut is chosen, in order. Hugh's ruling of 2026-10-10: the deck's plan first, then the card's quality against its alternatives; role counts are context. */
-    order: (hasPlan: boolean, combosKept: boolean) => [
+    order: (hasPlan: boolean, combosKept: boolean, wins: { written: boolean; said: boolean } = { written: false, said: false }) => [
       "Choose cuts in this order.",
-      `1. Find the deck's plan: ${hasPlan ? "the combos it assembles or is one card short of, and the engine the commander's text asks for" : "the engine the cards' own text builds toward"}. Cut first the cards that serve no part of that plan or work against it: a card that gives up permanents the plan needs, a card whose payoff the deck cannot trigger, a theme card with no enabler, a colour the deck barely uses.`,
+      `1. Find the deck's plan: ${wins.said ? "what the player's description says about how the deck plays, when it says anything, then " : ""}${wins.written ? "every part of \"How this deck wins\", then " : ""}${hasPlan ? "the combos it assembles or is one card short of, and the engine the commander's text asks for" : "the engine the cards' own text builds toward"}. Cut first the cards that serve no part of that plan or work against it: a card that gives up permanents the plan needs, a card whose payoff the deck cannot trigger, a theme card with no enabler, a colour the deck barely uses.`,
       "2. Then, among cards that do the same job, cut the least efficient: more mana for the same effect, sorcery speed where an instant would do, a land that enters tapped when others do not, ramp that is slow.",
       "3. Role counts, curve and EDHREC inclusion are context, not reasons. Lead every reason with the plan or the efficiency fact. Never give \"not on the commander's EDHREC list\", a role surplus or a crowded curve slot as the main reason, and never cut a card for a count alone; such a figure may stand only as a second cite. Do not protect a card because it is new to the deck.",
       ...(!hasPlan ? [] : combosKept
         ? ["A piece of an assembled combo is the plan: never cut it. A cut of one is discarded."]
         : ["A piece of an assembled combo is the plan: cut one only when the player's words ask for fewer combos, or when nothing else can go."]),
     ].join("\n"),
+    /** On a deck whose Overview says how it wins. */
+    keepPlan: (names: readonly string[]) => `Never cut these cards, which carry how the deck wins: ${names.join("; ")}. A cut of one is discarded.`,
     /** The strategies the player picked for the deck, on a deck with a focus. `kept` when a cut of a card that carries one is discarded. */
     focus: (kept: boolean) => `The player picked the strategies named under "The player's focus", and the cards that carry them are marked on their own lines. ${kept
       ? "Never cut a marked card. A cut of one is discarded."
@@ -164,7 +166,7 @@ export const deckCutsCopy = {
       untouched: "your list is untouched",
     },
     allLocked: (commander: string) =>
-      `Every card but ${commander} is locked or a Key card, so naming the cuts has nothing it may name.`,
+      `Every card but ${commander} is locked or key to how the deck wins, so naming the cuts has nothing it may name.`,
     failed: { tag: "Couldn\u2019t count", heading: "We couldn\u2019t count this deck\u2019s cards", body: "The card catalog didn\u2019t answer. It is usually back within a minute." },
     refusals: {
       cutGone: "That card is no longer in the deck, so nothing was cut.",

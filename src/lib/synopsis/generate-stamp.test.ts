@@ -67,6 +67,10 @@ vi.mock("../notices/read", async (orig) => ({
   holdsIllegalCard: async () => false,
   liveOffendingIds: async () => [],
 }));
+vi.mock("../notices/overview", async (orig) => ({
+  ...(await orig<typeof import("../notices/overview")>()),
+  overviewDataMovedFor: async () => false,
+}));
 vi.mock("../profile/load", async (orig) => ({
   ...(await orig<typeof import("../profile/load")>()),
   readProfileHead: async () => ({ head: true }),
@@ -139,6 +143,27 @@ describe("the contract a write stamps on its run", () => {
 
   it("stamps 13 when the label read fails and the figures fall back", async () => {
     expect(await stampedContract({ labelsFail: true })).toBe(13);
+  });
+});
+
+describe("a note saved since the list's overview was written", () => {
+  const on = { ...ENV_VIEW, HOW_DECK_WINS_ENABLED: "true" } as NodeJS.ProcessEnv;
+  const press = async (env: NodeJS.ProcessEnv, note: string) => {
+    state.labels = async () => new Map();
+    state.insertGoes = false;
+    queueReads();
+    state.topSelects.splice(1, 1,
+      [{ id: "syn-1", fingerprint: "list-1", contractVersion: 13, createdAt: analyzedAt, content: { verdicts: [{ section: "overview", status: "ok" }], overview: "Old." }, seenSeq: 0, winNote: "Go wide." }],
+      [{ note, tagline: null }]);
+    return writeSynopsisFor("deck-1", "user-1", deps, env);
+  };
+
+  it("writes again from the new note and stamps it, behind the switch", async () => {
+    await expect(press(on, "Go tall.")).rejects.toBe(STOP);
+    expect(state.inserted[0].winNote).toBe("Go tall.");
+    expect((await press(on, "Go wide.")).kind).toBe("reused");
+    expect((await press(ENV_VIEW, "Go tall.")).kind).toBe("reused");
+    expect(state.inserted).toEqual([]);
   });
 });
 

@@ -11,7 +11,7 @@ import { describeReply, NoTextReplyError, proseText, type ProseReply } from "../
 import { isSuppressed } from "../src/lib/prose/suppressed";
 import { BATCH_DISCOUNT, costUsd, rates, type Usage } from "./eval/lib/pricing.mjs";
 import { collectBatch, submitBatch } from "./lib/precon-overview-batch";
-import { proseBatcher, spendGate } from "./lib/prose-batch";
+import { mayGoDirect, proseBatcher, spendGate } from "./lib/prose-batch";
 import { recordSystemSpend } from "./lib/system-spend";
 import { requireAnthropic } from "./lib/anthropic-auth.mjs";
 import { CHECK_MAX_TOKENS, MAX_TOKENS, requestBody, sendProse } from "./lib/prose-request";
@@ -22,7 +22,8 @@ export const MODEL = "claude-sonnet-5-5";
 const ATTEMPTS = 3;
 /**
  * Every call goes through the Batch API, at half price (Hugh's cost plan, 2026-12-25): nobody waits on a sentence. A batch holds
- * what the commanders in flight are waiting on, so this is also about its size (`scripts/lib/prose-batch.ts`).
+ * what the commanders in flight are waiting on, so this is also about its size (`scripts/lib/prose-batch.ts`). The exception is a
+ * small run whose batch never starts (`DIRECT_MAX_COMMANDERS`).
  */
 const CONCURRENCY = 500;
 /**
@@ -47,20 +48,29 @@ if (!(Number.isFinite(maxUsd) && maxUsd >= 0)) {
   console.error(`generate-commander-prose: PROSE_MAX_USD must be a dollar amount, not ${process.env.PROSE_MAX_USD}`);
   process.exit(1);
 }
+/**
+ * A run of at most this many commanders goes on at the full price when a batch sits unrun (`direct` in `prose-batch.ts`): a build's
+ * new commanders cost cents and their sentences are wanted that day. A larger run, a rewrite, keeps the half price and waits.
+ */
+const DIRECT_MAX_COMMANDERS = 50;
 const r0 = rates(MODEL);
 const worstCallUsd = (maxTokens: number) => (PROMPT_TOKEN_BOUND * r0.input + maxTokens * r0.output) / 1_000_000;
 const worstCommanderUsd = ATTEMPTS * (worstCallUsd(MAX_TOKENS) + worstCallUsd(CHECK_MAX_TOKENS)) * BATCH_DISCOUNT;
 let spentUsd = 0;
 let calls = 0;
+/** Commanders this run has started. */
+let begun = 0;
 
 // The SDK authenticates: ANTHROPIC_API_KEY, or the `ant` profile when there is none (`requireAnthropic`, after the model-call gate below,
 // so a paused run needs neither). One call is one bill, so no retry.
-// Built on first use, so a paused run or a dry run constructs nothing. `--diagnose` alone sends a call on its own.
+// Built on first use, so a paused run or a dry run constructs nothing. `--diagnose`, and a run whose batch never starts, send calls on their own.
 let client: Anthropic | null = null;
 const send = <T>(prompt: string, maxTokens = MAX_TOKENS) =>
   sendProse<T>((client ??= new Anthropic({ baseURL: "https://api.anthropic.com" })), MODEL, prompt, maxTokens);
 
 const startedAt = Date.now();
+/** The replies that came from a call of its own, which bill the full price. */
+const ownCall = new WeakSet<Anthropic.Message>();
 const inBatch = proseBatcher({
   submit: submitBatch,
   collect: (id) => collectBatch(id, (line) => console.error(line), BATCH_WAIT_MS),
@@ -69,6 +79,18 @@ const inBatch = proseBatcher({
     calls += lost.length;
     spentUsd += lost.reduce((usd, p) => usd + worstCallUsd(p.max_tokens), 0) * BATCH_DISCOUNT;
   },
+  mayGoDirect: () => mayGoDirect({ begun, most: DIRECT_MAX_COMMANDERS, spentUsd, worstUsd: worstCommanderUsd / BATCH_DISCOUNT, maxUsd }),
+  direct: async (params) => {
+    try {
+      const message = await (client ??= new Anthropic({ baseURL: "https://api.anthropic.com" })).messages.create(params, { maxRetries: 0 });
+      ownCall.add(message);
+      return message;
+    } catch (err) {
+      // With no status the call may have been answered, and billed, before the connection was lost.
+      if (!(err instanceof Anthropic.APIError && err.status !== undefined)) { calls += 1; spentUsd += worstCallUsd(params.max_tokens); }
+      throw err;
+    }
+  },
   log: (line) => console.error(line),
 });
 
@@ -76,8 +98,9 @@ async function call(prompt: string, maxTokens: number): Promise<string | null> {
   try {
     const body = await inBatch(JSON.parse(requestBody(MODEL, prompt, maxTokens)) as Anthropic.MessageCreateParamsNonStreaming);
     calls += 1;
+    const batch = !ownCall.has(body);
     // A reply with no usage is priced at its worst case rather than at nothing, so the stop holds.
-    spentUsd += body.usage ? costUsd(MODEL, body.usage, { batch: true }) : worstCallUsd(maxTokens) * BATCH_DISCOUNT;
+    spentUsd += body.usage ? costUsd(MODEL, body.usage, { batch }) : worstCallUsd(maxTokens) * (batch ? BATCH_DISCOUNT : 1);
     return proseText(body);
   } catch (err) {
     // Not a failed call to retry: see `NoTextReplyError`. It reaches the run's catch, which records the spend and exits 1.
@@ -208,6 +231,7 @@ async function checkStored(): Promise<void> {
     .from(commanderSupport)
     .innerJoin(cards, eq(cards.oracleId, commanderSupport.commanderOracleId))
     .where(inArray(cards.name, names));
+  begun = rows.length;
   const replies = new Map(await Promise.all(rows.flatMap((row) => (row.prose ? [check(buildProseCheckPrompt(row.name, row.tags, row, row.prose)).then((reply) => [row.name, reply] as const)] : []))));
   for (const name of names) {
     const row = rows.find((r) => r.name === name);
@@ -244,7 +268,7 @@ if (storedIdx >= 0) {
         stopping: () => halted !== null || Date.now() - startedAt >= START_UNTIL_MS,
       });
       return generateCommanderProse({
-        complete, check, dryRun, nullOnly, maxCommanders, attempts: ATTEMPTS, concurrency: CONCURRENCY, shouldStop: gate.stop, done: gate.done,
+        complete, check, dryRun, nullOnly, maxCommanders, attempts: ATTEMPTS, concurrency: CONCURRENCY, shouldStop: async () => { const stop = await gate.stop(); if (!stop) begun += 1; return stop; }, done: gate.done,
       });
     })
     .then(async (r) => {

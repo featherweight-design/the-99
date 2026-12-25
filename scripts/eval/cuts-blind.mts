@@ -89,7 +89,7 @@ const { resolveFlagsStrict } = await import("../../src/lib/flags/snapshot");
 const FLAGS = await resolveFlagsStrict(null);
 const { and, desc, eq, inArray } = await import("drizzle-orm");
 const schema = await import("../../src/db/schema");
-const { readCutSupport, readKeyCardNames } = await import("../../src/lib/decks/cuts-read");
+const { readCutSupport, readCutsKeep } = await import("../../src/lib/decks/cuts-read");
 const { liveLockedIds } = await import("../../src/lib/decks/locks");
 // `profileOfHead` is this behind the per-user data cache, which needs a Next server; the profile is the same.
 const { loadDeckProfileFromHead } = await import("../../src/lib/profile/load");
@@ -148,10 +148,10 @@ for (const [i, d] of BLIND_DECKS.entries()) {
   });
   if (facts.over === 0) throw new Error(`deck ${d.name}: the rebuilt list is not over 100`);
   // `runProposedCuts` from here on.
-  const [cmdrRows, keyCards, textRows] = await Promise.all([
+  const [cmdrRows, { keyCards, wins }, textRows] = await Promise.all([
     db.select({ id: schema.cards.oracleId, name: schema.cards.name }).from(schema.cards)
       .where(inArray(schema.cards.oracleId, [head.commanderOracleId, ...(head.partnerOracleId ? [head.partnerOracleId] : [])])),
-    readKeyCardNames(head),
+    readCutsKeep(head),
     db.select({ id: schema.cards.oracleId, text: schema.cards.oracleText })
       .from(schema.cards).where(inArray(schema.cards.oracleId, facts.cards.map((c) => c.oracleId))),
   ]);
@@ -159,7 +159,7 @@ for (const [i, d] of BLIND_DECKS.entries()) {
   const nameOf = new Map(cmdrRows.map((r) => [r.id, r.name]));
   const commander = [head.commanderOracleId, head.partnerOracleId].flatMap((id) => (id && nameOf.get(id)) ? [nameOf.get(id)!] : []).join(" and ");
   const texts = new Map(textRows.flatMap((r) => (r.text ? [[r.id, r.text] as const] : [])));
-  const pack = buildCutsPack({ facts, commanderName: commander, keyCards, intent, texts });
+  const pack = buildCutsPack({ facts, commanderName: commander, keyCards, wins, inDeck: new Set(head.cards.map((c) => c.oracleId)), intent, intentIsNote: Boolean(deck.winNote?.trim()), texts });
   const { system, user } = buildCutsPrompt(pack);
   if (Math.ceil((system.length + user.length) / 3) > FEATURE_CALLS.proposed_cuts.inputCeilingTokens) {
     throw new Error(`deck ${d.name}: the prompt is past the feature's input ceiling; the app would refuse it`);

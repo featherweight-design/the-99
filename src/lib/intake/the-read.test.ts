@@ -4,7 +4,7 @@ import { PLAYER_TEXT_OPEN } from "../model/player-text";
 import { READ_REASON_MAX_CHARS, READ_SHORTLIST_SIZE, READ_TOP } from "./limits";
 import {
   describeFilters, allowedKeys, JUDGE_SYSTEM, judgeRequest, judgeSchema, parseReason, shortlistSchema, readFingerprint, reorder, shortlistRequest, shortlistSystem,
-  validJudgement, validShortlist, type ReadDeck, type ReadFilters,
+  mergeShortlists, validJudgement, validShortlist, type ReadDeck, type ReadFilters,
 } from "./the-read";
 
 const none: ReadFilters = { colors: [], match: "contains", themes: [], budgetDollars: null, bracket: null };
@@ -20,6 +20,16 @@ describe("the shortlist", () => {
   it("stops at the shortlist size however many the reply holds", () => {
     const keys = Array.from({ length: READ_SHORTLIST_SIZE + 10 }, (_, i) => i + 1);
     expect(validShortlist({ keys }, new Set(keys))).toHaveLength(READ_SHORTLIST_SIZE);
+  });
+
+  it("takes the parts' picks by turns, best first, and lets one part fill what another left short", () => {
+    expect(mergeShortlists([[1, 3, 5], [2]])).toEqual([1, 2, 3, 5]);
+    expect(mergeShortlists([[], [4, 6]])).toEqual([4, 6]);
+    expect(mergeShortlists([[1, 2], [2, 7]])).toEqual([1, 2, 7]);
+    const many = (from: number) => Array.from({ length: READ_SHORTLIST_SIZE }, (_, i) => from + i);
+    const merged = mergeShortlists([many(0), many(100)]);
+    expect(merged).toHaveLength(READ_SHORTLIST_SIZE);
+    expect(merged.filter((k) => k < 100)).toHaveLength(READ_SHORTLIST_SIZE / 2);
   });
 
   it("puts the rules and the list in the system prompt, and the filters and words in the request", () => {

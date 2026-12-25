@@ -10,7 +10,7 @@ import { creditCount, creditLineKind, creditSpent, welcomeNext } from "../../lib
  * items; the credits audit, item 2), and whether that press writes.
  *
  * ONE CONDITION, from the server: `pressWrites`, the live list has no overview (fingerprint alone,
- * ruling B). Then the allowance picks the form: credits left, the credit note, and the press
+ * ruling B), or its overview has not read the player's saved note. Then the allowance picks the form: credits left, the credit note, and the press
  * writes; none left, the used-up lead and line, and the press reads the bracket only. While the
  * method-change rewrite has a free try left, the free note replaces all of those. A list that
  * already has its overview draws NO note (7d), and neither does a state not yet read for the list
