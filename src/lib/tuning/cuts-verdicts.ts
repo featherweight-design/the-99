@@ -67,6 +67,20 @@ async function chainRun(tx: Tx, runId: string, from: string | null, to: string |
     .where(and(eq(deckSuggestionRuns.id, runId), eq(deckSuggestionRuns.tool, PROPOSED_CUTS_TOOL), eq(deckSuggestionRuns.status, "ok"), eq(deckSuggestionRuns.inputFingerprint, from)));
 }
 
+/**
+ * A plan written onto the deck's Overview with no press of the player's (`scripts/write-win-plans.mts`) is part of what a run reads, so the
+ * result they paid for would retire itself. It follows the plan, as a run follows its own cut. In the write's transaction, deck row locked first.
+ */
+export async function cutsFollowPlan(tx: Tx, deckId: string, userId: string, wins: Awaited<ReturnType<typeof readCutsKeep>>["wins"]): Promise<void> {
+  const keep = await keepOf(tx, deckId, userId);
+  const from = await deckFingerprint(tx, deckId, userId, { ...keep, wins: null });
+  const to = await deckFingerprint(tx, deckId, userId, { ...keep, wins });
+  if (from === null || to === null) return;
+  await tx.update(deckSuggestionRuns)
+    .set({ inputFingerprint: to })
+    .where(and(eq(deckSuggestionRuns.deckId, deckId), eq(deckSuggestionRuns.userId, userId), eq(deckSuggestionRuns.tool, PROPOSED_CUTS_TOOL), eq(deckSuggestionRuns.status, "ok"), eq(deckSuggestionRuns.inputFingerprint, from)));
+}
+
 /** The item and its run, or null unless the reader owns a Proposed cuts run; deck locked, then item. */
 async function lockedCut(tx: Tx, itemId: string, userId: string) {
   const [owner] = await tx

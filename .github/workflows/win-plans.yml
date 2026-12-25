@@ -57,6 +57,15 @@ jobs:
       WRITE: ${{ github.event.inputs.write }}
     steps:
       - uses: actions/checkout@v4
+      # As `tuning-compare.yml`: staging holds the schema of the commit it has deployed, and this runs main's code.
+      - name: Refuse when the code and staging's migrations differ
+        if: github.event.inputs.target == 'staging'
+        run: |
+          git fetch --depth=1 origin staging-deployed
+          if ! git diff --quiet FETCH_HEAD HEAD -- drizzle/; then
+            echo "::error::Main's drizzle/ differs from staging-deployed. Run Staging sync first."
+            exit 1
+          fi
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:

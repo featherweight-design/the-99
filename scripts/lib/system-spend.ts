@@ -48,9 +48,9 @@ export function systemSpendRow(s: SystemSpend, now: Date = new Date()): typeof m
  * ONE summary row for a batch, written beside the script's own ledger. A keyed row that already
  * exists is replaced, not added to, so repeating a step moves no total. Never throws into the
  * caller's run: the batch already spent the money and wrote its own record, so a failure here is
- * reported and the run goes on.
+ * reported and the run goes on. Answers whether the row was stored.
  */
-export async function recordSystemSpend(s: SystemSpend): Promise<void> {
+export async function recordSystemSpend(s: SystemSpend): Promise<boolean> {
   try {
     const { db } = await import("../../src/db");
     const row = systemSpendRow(s);
@@ -61,7 +61,9 @@ export async function recordSystemSpend(s: SystemSpend): Promise<void> {
         cacheWriteTokens: sql`excluded.cache_write_tokens` },
     });
     console.log(`model_calls: recorded $${s.usd.toFixed(4)} as system/${s.feature}`);
+    return true;
   } catch (err) {
     console.error(`model_calls: could not record the ${s.feature} spend (the script's own ledger still holds it) — ${String(err)}`);
+    return false;
   }
 }
