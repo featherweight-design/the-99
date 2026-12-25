@@ -137,7 +137,9 @@ async function maybeRows(tx: Tx, deckId: string, addIds: readonly string[]): Pro
   const rows = await tx
     .select({ oracleId: deckMaybeCards.oracleId, source: deckMaybeCards.source, addedAt: deckMaybeCards.addedAt })
     .from(deckMaybeCards)
-    .where(and(eq(deckMaybeCards.deckId, deckId), inArray(deckMaybeCards.oracleId, [...addIds])));
+    .where(and(eq(deckMaybeCards.deckId, deckId), inArray(deckMaybeCards.oracleId, [...addIds])))
+    // Held to the swap's own delete, so a card taken off the box meanwhile is never put back by Undo.
+    .for("update");
   return new Map(rows.map((r) => [r.oracleId, { source: r.source, addedAt: r.addedAt.toISOString() }]));
 }
 

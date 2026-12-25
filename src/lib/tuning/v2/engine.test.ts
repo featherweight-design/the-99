@@ -243,6 +243,8 @@ describe("runV2", () => {
     const byJob = named(2, "J").map((c) => ({ ...c, does: ["Burn"] }));
     expect(completeOwnedPool({ ...done, ownedCandidates: named(OWNED_SHORTLIST_MAX - 1, "I"), ownedByJob: byJob })).toHaveLength(OWNED_SHORTLIST_MAX + 1);
     expect(completeOwnedPool({ ...done, ownedCandidates: named(2, "I"), ownedByJob: byJob, ownedByJobCut: true })).toBeNull();
+    // So is an owned card on the Maybeboard.
+    expect(completeOwnedPool({ ...done, ownedCandidates: named(2, "I"), maybe: named(1, "M") })?.map((c) => c.name)).toEqual(["I 0", "I 1", "M 0"]);
     // Either tier reported incomplete: the off-index tier filled its room, or the first tier was cut.
     expect(completeOwnedPool({ ...done, ownedOffIndexComplete: false, ownedCandidates: named(2, "I"), ownedOffIndex: named(3, "O") })).toBeNull();
     expect(completeOwnedPool({ ...done, ownedOffIndexComplete: undefined, ownedCandidates: named(2, "I") })).toBeNull();

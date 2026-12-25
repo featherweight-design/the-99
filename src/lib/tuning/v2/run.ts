@@ -28,7 +28,7 @@ import { readLookCards } from "../second-look-read";
 import { readOwnedCandidates, readOwnedOffIndex } from "../owned-candidates";
 import { reapReaderRuns } from "../reap-runs";
 import { nameResolver } from "../resolve-names";
-import { failV2Run, insertV2Line, markV2CutAsk, markV2Progress, persistV2, runIsPending, startRun, type RunHandle } from "../run-store";
+import { dropV2Maybe, failV2Run, insertV2Line, markV2CutAsk, markV2Progress, persistV2, runIsPending, startRun, type RunHandle } from "../run-store";
 import { stagedStubOutcome, STUB_ADDITIONS } from "../stub";
 import type { ResolvedCard } from "../validate";
 import { cardFloorOf, type BracketAim, type BracketChoice } from "./bracket-aim";
@@ -139,12 +139,12 @@ export async function startTuningV2(args: {
   // Every run reads the Maybeboard. Optional evidence: a failed read leaves the run without it, and its record silent about it.
   const maybeIds = await readMaybe(userId, deckId).then((rows) => rows.map((r) => r.oracleId), (err: unknown) => {
     captureServerError("tuning.v2.maybe", err);
-    return [] as string[];
+    return null;
   });
   if (!wire.confirmed) {
     const last = await readLastV2Run(deckId, userId);
-    // A card put on the Maybeboard, or taken off it, since that run asks a different question.
-    if (last && last.fingerprint === inputs.fingerprint && last.requestHash === hash && sameCards(last.maybeIds ?? [], maybeIds)) {
+    // A card put on the Maybeboard, or taken off it, since that run asks a different question. Unread, it is no difference.
+    if (last && last.fingerprint === inputs.fingerprint && last.requestHash === hash && (maybeIds === null || sameCards(last.maybeIds ?? [], maybeIds))) {
       return { kind: "confirm", runId: last.id, at: last.at.toISOString(), refunded: last.refunded === true, units: last.units };
     }
   }
@@ -153,7 +153,7 @@ export async function startTuningV2(args: {
   // does this press, since v2 reads no panel state first.
   await reapReaderRuns(deckId, userId);
   const startReport = v2StartReport({ requestHash: hash, restrictions: inputs.limits, hadRequest: request !== "", focus: inputs.focus ?? undefined,
-    hadDescription: inputs.intent !== null && inputs.intent.trim() !== "", maybeIds,
+    hadDescription: inputs.intent !== null && inputs.intent.trim() !== "", maybeIds: maybeIds ?? undefined,
   });
   const started = await startRun(userId, deckId, inputs.fingerprint, inputs.readVersion, {
     runId: args.runId,
@@ -307,6 +307,8 @@ async function workV2(args: {
     const { profile, inDeckIds, store, focusRun, maybeRead, pack } = await readV2Evidence({
       inputs, bracket: wire.bracket, request, env, zone, maybeIds: args.startReport.v2?.maybeIds,
     });
+    // Said before the first line lands, so neither the wait nor an interrupted run claims a Maybeboard nobody read.
+    if (!maybeRead) await dropV2Maybe(run.runId).catch((err: unknown) => captureServerError("tuning.v2.maybe", err));
 
     // The validator's name lookup is synchronous, and a line's names are known only once it streams in: each line's
     // card is read (`readResolvedRows`, v10's own read) before its last delta reaches the engine. The READ is what is

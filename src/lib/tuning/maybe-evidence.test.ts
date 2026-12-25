@@ -25,7 +25,9 @@ const names = async (over: Partial<MaybeEvidenceArgs>, ids = ["c", "a", "b"]) =>
 
 describe("maybeEvidenceQuery", () => {
   it("asks for cards the deck could take, each correlated read qualified", () => {
-    const { sql } = maybeEvidenceQuery(drizzle.mock(), args()).toSQL();
+    const { sql } = maybeEvidenceQuery(drizzle.mock(), args({ limits: { capCents: null, sets: ["lea"], ownedOnly: false } })).toSQL();
+    expect(sql).toContain(`"cards".type_line !~ '\\yBasic\\y'`);
+    expect(sql).toContain('pi.oracle_id = "cards".oracle_id');
     expect(sql).toContain('"cards".commander_legal = true');
     expect(sql).toContain('"cards".color_identity <@');
     expect(sql).toContain('twin.oracle_id <> "cards".oracle_id');

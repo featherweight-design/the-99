@@ -50,6 +50,8 @@ const s = vi.hoisted(() => ({
   // The deck's Maybeboard, and whether the read of it, or of its cards, fails.
   maybe: [] as string[],
   maybeFails: null as null | "box" | "cards",
+  /** The Maybeboard cards on the pack the model is sent. */
+  maybePacked: undefined as undefined | string[],
   // The card-facts read (prompt v17): what it was asked, whether it fails, and the swap the bracket stand-in was handed.
   factsAsked: null as null | string,
   factsFail: false,
@@ -157,6 +159,7 @@ vi.mock("./new-set-pack", () => ({
 vi.mock("./card-facts-read", () => ({ 
   readCardFacts: async (p: EvidencePack, a: { request: string }) => {
     s.factsAsked = a.request;
+    s.maybePacked = p.maybe?.map((c) => c.oracleId);
     if (s.factsFail) throw new Error("the card-facts read failed");
     // A lock put on by the read shows the engine was handed ITS pack: the validator then drops that cut.
     return { ...p, cards: p.cards.map((c) => (c.oracleId === s.factsLock ? { ...c, locked: true } : c)) };
@@ -177,6 +180,7 @@ vi.mock("../run-store", () => ({
   },
   markV2Progress: async (_run: string, key: string, side: string, value: boolean) => { s.events.push(`${key} ${side} ${value}`); },
   runIsPending: async () => !s.goneRun,
+  dropV2Maybe: async () => { s.events.push("maybe dropped"); },
   markV2CutAsk: async (_run: string, ask: number) => { s.events.push(`cutAsk ${ask}`); },
   persistV2: async (...args: unknown[]) => { s.persisted.push(args); return true; },
   failV2Run: async (...args: unknown[]) => { s.failed.push(args); return true; },
@@ -219,6 +223,7 @@ const start = (over: Partial<Parameters<typeof startTuningV2>[0]> = {}) =>
 beforeEach(() => {
   s.maybe = [];
   s.maybeFails = null;
+  s.maybePacked = undefined;
   s.factsAsked = null;
   s.factsFail = false;
   s.factsLock = null;
@@ -351,6 +356,10 @@ describe("startTuningV2's refusals, all before a credit is reserved", () => {
     s.maybe = ["m1"];
     s.maybeFails = "box";
     expect(await start()).toMatchObject({ kind: "started" });
+    // Unread, it is no reason to call the same request a new one.
+    const hash = requestHash({ count: 3, text: "", bracketChoice: "none", bracketTarget: 0 });
+    s.last = [{ id: "run_old", fingerprint: "fp", at: new Date(), requestHash: hash, maybeIds: ["m1"] }];
+    expect(await start()).toMatchObject({ kind: "confirm" });
   });
 
   it("does not call Keep over a range the same request as Keep at its top (review round 1)", async () => {
@@ -413,6 +422,22 @@ describe("the v2 run's work", () => {
     await run({ request: "Look through the new Fixture Set cards." });
     expect(s.newSetArgs).toMatchObject({ request: "Look through the new Fixture Set cards.", ownedOnly: null });
     expect(s.persisted[0]?.[3]).toBe("spent");
+  });
+
+  it("sends the Maybeboard's cards and records them, and a failed read leaves the run silent about them", async () => {
+    const recorded = (i: number) => (s.persisted[i] as [unknown, unknown, { v2: { maybeIds?: string[] } }])[2].v2.maybeIds;
+    s.maybe = ["m1", "m2"];
+    await run();
+    expect(s.maybePacked).toEqual(["m1", "m2"]);
+    expect(recorded(0)).toEqual(["m1", "m2"]);
+    expect(s.events).not.toContain("maybe dropped");
+    s.events = [];
+    s.maybeFails = "cards";
+    await run();
+    expect(s.maybePacked).toBeUndefined();
+    expect(recorded(1)).toBeUndefined();
+    expect(s.events[0]).toBe("maybe dropped");
+    expect(s.persisted[1]?.[3]).toBe("spent");
   });
 
   it("runs on the pack the card-facts read returns, and a failed read leaves the run as it was (prompt v17)", async () => {
