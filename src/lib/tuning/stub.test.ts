@@ -49,11 +49,6 @@ describe("the staged v2 stub (plan PR 3)", () => {
     expect(slept).toEqual([]);
   });
 
-  it("answers the second look at once, finding nothing wrong", async () => {
-    const stub = stagedStubOutcome({ TUNING_V2_STUB_DELAY_MS: "1000" }, names, async () => { throw new Error("it does not wait"); })!;
-    expect(JSON.parse(await drain(stub({ stage: "look", ask: 0 }).deltas))).toEqual({ flags: [] });
-  });
-
   it("answers the why call a delay later with one group per list over every staged card", async () => {
     const slept: number[] = [];
     const stub = stagedStubOutcome({ TUNING_V2_STUB_DELAY_MS: "1000" }, names, async (ms) => { slept.push(ms); })!;

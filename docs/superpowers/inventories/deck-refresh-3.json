@@ -65,7 +65,7 @@
           "settle": 2500
         },
         {
-          "click": "[data-strategy][aria-checked=false]",
+          "click": "[data-strategy]:first-of-type",
           "settle": 1500
         },
         {
@@ -76,7 +76,7 @@
     },
     {
       "id": "focus-desktop",
-      "label": "Suggested changes at desktop after a second focus pick (DECK_ID starts with none): the FOCUS line",
+      "label": "Suggested changes at desktop after a focus pick: the FOCUS line",
       "view": "src/components/decks/strategy-block.tsx",
       "binding": "DeckBox",
       "widths": [
@@ -92,7 +92,7 @@
           "settle": 2500
         },
         {
-          "click": "[data-strategy][aria-checked=false]",
+          "click": "[data-strategy]:first-of-type",
           "settle": 1500
         },
         {

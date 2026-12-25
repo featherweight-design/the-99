@@ -10,7 +10,6 @@ import { useTransition, type ReactNode } from "react";
 import { hideTuningIntro } from "../../app/decks/tuning-actions";
 import { tuningIntroCopy as copy } from "../../lib/copy/tuning-intro";
 import { captureClientError } from "../../lib/sentry/capture-client";
-import { focusKeys, type Focus } from "../../lib/strategy/focus-pick";
 import type { StrategyKey } from "../../lib/strategy/score";
 import { introSteps, type IntroFacts, type IntroStepState } from "../../lib/tuning/intro-steps";
 import { noteAppScroll } from "../../lib/ui/reveal";
@@ -56,7 +55,7 @@ export function TuningIntro({
   facts: IntroFacts;
   /** The deck's strategy box is on the landing, so `Choose ↓` has somewhere to land. */
   hasStrategy: boolean;
-  focus: Focus | null;
+  focus: StrategyKey | null;
   /** The deck's own ring rows (`strategyRingRows`); empty draws the empty centre alone. */
   ring: readonly RingRow[];
   art: TuningIntroArt;
@@ -87,7 +86,7 @@ export function TuningIntro({
     },
     { picture: <GameRow />, press: <Press onClick={presses.onLogGame} label={two.press} /> },
     {
-      picture: <Ring rows={ring} picks={focusKeys(focus)} />,
+      picture: <Ring rows={ring} focus={focus} />,
       press: hasStrategy ? <Press onClick={() => jump(STRATEGY_HEADING_ID)} label={focus ? three.pressDone : three.press} /> : null,
     },
     {
@@ -262,10 +261,10 @@ function Mark({ dot, label }: { dot: string; label: string }) {
 }
 
 /** Step 3: the deck's own ring, the shipped component at the card's size. */
-function Ring({ rows, picks }: { rows: readonly RingRow[]; picks: readonly StrategyKey[] }) {
+function Ring({ rows, focus }: { rows: readonly RingRow[]; focus: StrategyKey | null }) {
   return (
     <div className="relative h-[70px] w-[70px] md:h-[106px] md:w-[106px]">
-      <div className="absolute left-0 top-0 origin-top-left scale-[.3] md:scale-[.46]"><StrategyRing size={RING.desktop} rows={rows} picks={picks} /></div>
+      <div className="absolute left-0 top-0 origin-top-left scale-[.3] md:scale-[.46]"><StrategyRing size={RING.desktop} rows={rows} focus={focus} /></div>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { pullCardFromDeck } from "../../app/decks/actions";
@@ -1269,54 +1269,17 @@ describe("a line with no reason (fresh start R2: an Upgrade cut kept before cuts
 describe("the Maybeboard press (C8)", () => {
   const DECK = "00000000-0000-4000-8000-0000000000d1";
   const move = { ok: true, changed: true, undo: { op: "unpark", oracleId: "o-a0", source: "suggested", addedAt: null } };
-  const draw = (boxed: string[] = [], maybeIds?: string[]) => render(
+  const draw = (boxed: string[] = []) => render(
     <DeckMaybeProvider deckId={DECK} cards={boxed.map((id) => ({ oracleId: id, name: id, manaCost: null, typeLine: null, owned: false, imageUri: null }))}>
       <SuggestedChangesRun
-        runId={RUN} ask={ask()} lines={[...adds(3), ...cuts(3)]} live={null} startedAt={null} report={maybeIds ? readReport(maybeIds) : null} permits={[2]}
+        runId={RUN} ask={ask()} lines={[...adds(3), ...cuts(3)]} live={null} startedAt={null} report={null} permits={[2]}
         newestPriceAsOf={null} figures={{ typeCounts: {}, roles: [] }} drift={null}
         actions={{ apply: vi.fn(), undo: vi.fn(), pick: vi.fn(async () => ({ ok: true })), setBracket: vi.fn() } as never}
         onChanged={vi.fn(async () => null)} onAnnounce={vi.fn()} onNewRun={vi.fn()}
       />
     </DeckMaybeProvider>,
   );
-  const readReport = (maybeIds: string[]): ValidationReport => ({
-    askedCount: 3, survivedCount: 3, keptCount: 3,
-    v2: { requestHash: "h", restrictions: { capCents: null, sets: [], ownedOnly: false }, in: { add: true, cut: true }, refilling: { add: false, cut: false }, maybeIds },
-  });
   const send = (name: string) => screen.getByRole("button", { name: maybeCopy.sendAria(`Card ${name}`) });
-
-  it("marks an addition the run found on the Maybeboard, still a line to pick, its lit square taking it off", async () => {
-    for (const f of Object.values(maybeStub)) f.mockReset().mockResolvedValue(move);
-    draw(["o-a0"], ["o-a0", "o-z"]);
-    const line = screen.getByRole("article", { name: "Card a0" });
-    expect(within(line).getAllByText(sc.maybe.from).length).toBeGreaterThan(0);
-    expect(line.querySelector("[data-sc-sent]")).toBeNull();
-    expect(line.querySelector("[data-sc-pick]")).not.toBeNull();
-    const lit = within(line).getByRole("button", { name: maybeCopy.onBoardAria("Card a0") });
-    expect(lit.getAttribute("aria-pressed")).toBe("true");
-    expect(document.querySelectorAll("[data-sc-from-maybe]").length).toBe(line.querySelectorAll("[data-sc-from-maybe]").length);
-    expect(document.querySelector("[data-sc-maybe-checked]")).toBeNull();
-    await press(lit);
-    expect(maybeStub.unpark).toHaveBeenCalledWith(DECK, "o-a0");
-    // Off the box, the line still says where it came from, and its square sends it back.
-    expect(send("a0")).toBeTruthy();
-    expect(line.querySelector("[data-sc-from-maybe]")).not.toBeNull();
-  });
-
-  it("says the Maybeboard was checked when no addition came from it, and nothing when it held nothing", () => {
-    draw(["o-z"], ["o-z"]);
-    expect(document.querySelector("[data-sc-maybe-checked]")!.textContent).toBe(sc.maybe.checked(1));
-    cleanup();
-    draw();
-    expect(document.querySelector("[data-sc-maybe-checked]")).toBeNull();
-  });
-
-  it("reads Sent for a card sent from the results, which the run did not find there", () => {
-    draw(["o-a1"], ["o-z"]);
-    const line = screen.getByRole("article", { name: "Card a1" });
-    expect(line.querySelector("[data-sc-sent]")).not.toBeNull();
-    expect(line.querySelector("[data-sc-from-maybe]")).toBeNull();
-  });
 
   it("sends an addition to the box, never the deck, and a cut out of the 99", async () => {
     for (const f of Object.values(maybeStub)) f.mockReset().mockResolvedValue(move);

@@ -1,4 +1,3 @@
-import type { DeckCombos } from "./combo-line";
 import { deckNameIndex, normalizeName } from "../synopsis/facts";
 import { currentYear } from "./note-date";
 import { recommendedMix, ROLE_ORDER, type MixRole } from "../decks/mix";
@@ -83,14 +82,6 @@ export type EvidencePack = {
    * built. Catalog words only. Absent otherwise, and the prompt then says nothing about one.
    */
   newSet?: { name: string; cards: { name: string; typeLine: string; text?: string }[] } | null;
-  /**
-   * The infinite and game-ending combos the deck assembles (Suggested changes v2 only, prompt v19), read as Proposed cuts
-   * reads them (`readDeckCombos`): `list` the leading ones, `pieces` the state of EVERY held piece, by oracle id. Null or
-   * absent when the read failed or was not made, and the prompt then says nothing about combos.
-   */
-  combos?: DeckCombos | null;
-  /** The assembled pieces no cut may take on this run, by oracle id (`protectedCombo`): set by `runV2`, which knows the request. */
-  comboKept?: readonly string[];
   /** Every universal staple (`src/lib/staples/universal.ts`), one per oracle card, sorted by name
    *  as round 4 of the eval named them. None is cut just to fix a role count. Absent is none. */
   universal?: { oracleId: string; name: string }[];
@@ -117,19 +108,6 @@ export type EvidencePack = {
   /** `ownedOffIndex` holds every owned off-index card that scores: the tier ran out of ranked cards below its room
    *  (`readOwnedOffIndex`). Set only by a v2 run, for `poolExhausted`. */
   ownedOffIndexComplete?: boolean;
-  /**
-   * Owned cards found by what they do (Suggested changes v2, prompt v20; `readOwnedByJob`): each does something
-   * the request names (`does`), or counts toward the focus or at least `TOP_JOBS_MIN` of the deck's top strategies, and is on neither other owned list. Absent or
-   * empty when there are none.
-   */
-  ownedByJob?: { oracleId: string; name: string; typeLine: string; text?: string; does: string[] }[];
-  /** `ownedByJob` stopped at its cap, so the owned pool is the top of a longer list and never spent. */
-  ownedByJobCut?: boolean;
-  /**
-   * The deck's Maybeboard cards it could take (Suggested changes v2, prompt v22; `readMaybeEvidence`), newest first. The
-   * additions weigh them on every run. Absent when the box is empty or holds none that qualify.
-   */
-  maybe?: { oracleId: string; name: string; typeLine: string; text?: string }[];
   /** "Owned only" was set and nothing the player owns fits: the run falls back to cards to buy, and
    *  `limits.ownedOnly` is false for it. The panel says so (`ValidationReport.ownedNone`). */
   ownedNone?: boolean;
@@ -280,8 +258,6 @@ function universalOf(rows: readonly { oracleId: string; name: string }[]) {
 /** The focus as the prompt states it. Names are app copy and catalog names, never player text. */
 export type FocusPack = {
   name: string; copies: number; nonland: number; on: string[]; top: string[]; offTop: string[];
-  /** The second strategy, on a deck whose player picked two. */
-  also?: { name: string; copies: number; on: string[] };
   /** Cards not in the deck that count toward the focus, in `loadFocusCandidates`' order (plan 4c); empty for none. */
-  candidates: { name: string; typeLine: string; roles: string[]; text?: string; /** Which of the two picks it counts toward; absent with one. */ toward?: string[] }[];
+  candidates: { name: string; typeLine: string; roles: string[]; text?: string }[];
 };

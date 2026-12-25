@@ -6,7 +6,6 @@
  */
 import type { StrategyTheme } from "../strategy/score";
 import type { FixedAxis } from "../strategy/axes";
-import { focusKeys, type Focus } from "../strategy/focus-pick";
 import type { StrategyKey } from "../strategy/score";
 
 const THEME_NAMES: Record<StrategyTheme, string> = {
@@ -53,12 +52,6 @@ export function strategyName(key: StrategyKey): string {
   return key in AXIS_NAMES ? AXIS_NAMES[key as FixedAxis] : THEME_NAMES[key as StrategyTheme];
 }
 
-/** Two picks in one line. */
-const pair = (names: readonly string[]) => names.join(" and ");
-
-/** A focus by name, both strategies when it holds two ("Drain and Burn"). */
-export const focusName = (focus: Focus): string => pair(focusKeys(focus).map(strategyName));
-
 /**
  * The strategy block on Analysis. The heading and sub are Hugh's (README, Copy); the rest are the handoff's placeholders,
  * through /copy-review.
@@ -66,9 +59,7 @@ export const focusName = (focus: Focus): string => pair(focusKeys(focus).map(str
 export const strategyFocusCopy = {
   heading: "The deck’s strategy",
   sub: "The themes your deck is built around and how many cards support each strategy.",
-  kicker: "Pick up to two",
-  /** The kicker once both are picked: the rest of the legend is unavailable until one is cleared. */
-  kickerFull: "2 of 2 picked. Clear one to change it.",
+  kicker: "Pick a focus",
   /** A legend row's count: the committed count, then what changed since the last commit. */
   cards: (cardCount: number) => (cardCount === 1 ? "card" : "cards"),
   /** Marks the focus's own row when its strategy is outside the top five. */
@@ -78,8 +69,8 @@ export const strategyFocusCopy = {
   noFocusClause: "no focus yet",
   focusClause: (name: string) => `Focus · ${name}`,
   /** The box's foot: what the pick does, and the one press that goes with it. */
-  footNone: "Pick one or two. Suggested changes builds toward them, and Proposed cuts keeps the cards that carry them.",
-  footFocus: (names: readonly string[]) => `Suggested changes builds toward ${pair(names)}. Proposed cuts keeps the cards that carry ${names.length > 1 ? "them" : "it"}.`,
+  footNone: "Pick a focus and Suggested changes builds toward it.",
+  footFocus: (name: string) => `Suggested changes builds toward ${name}.`,
   openSuggested: "Open Suggested changes ›",
   clearFocus: "Clear focus",
   /** The Suggested changes intake's focus row: the pick, its card count, and the way back to the pick. */

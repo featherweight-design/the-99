@@ -1,7 +1,5 @@
 import { createHash } from "node:crypto";
 
-import { focusForHash } from "../strategy/focus-pick";
-
 import type { Store } from "../stores/rows";
 
 /**
@@ -90,7 +88,7 @@ export function tuningFingerprint(input: FingerprintInput): string {
       ...(input.locks && input.locks.length > 0 ? { locks: [...input.locks].sort(byteOrder) } : {}),
       // `focusCandidates`: a focus run's prompt carries the cards it could add toward the focus (plan 4c), so a deck
       // with a focus reads as changed once when that list ships; a deck with none hashes exactly as before.
-      ...(input.focus ? { focus: focusForHash(input.focus), focusCandidates: 1 } : {}),
+      ...(input.focus ? { focus: input.focus, focusCandidates: 1 } : {}),
       limits: {
         capCents: input.limits.capCents,
         sets: [...input.limits.sets].sort(byteOrder),

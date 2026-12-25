@@ -36,7 +36,7 @@ import { OWNED_OFF_INDEX_MAX, OWNED_SHORTLIST_MAX, ownedCopyOffered, spareBefore
  * decks like this one and says nothing about who owns it. A partner pair reads both commanders'
  * lists, the larger inclusion of the two for a card on both.
  */
-/** `text`: the card's rules text as the prompt lists it (`rulesText`), absent for a card with none. */
+/** `text`: the card's rules text as the prompt lists it (`briefText`), absent for a card with none. */
 export type OwnedCandidate = { oracleId: string; name: string; typeLine: string; text?: string };
 
 /** Most names sent (`limits.ts`, where the pure engine reads it too). */

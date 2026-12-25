@@ -14,7 +14,7 @@
  *
  * THE THREE SOURCES, pooled per deck, de-duplicated and shuffled with a seeded coin:
  *  - `model`: the shipped path, built exactly as `runProposedCuts` builds it (`cutFacts` with the
- *    deck's live locks and declared bracket, the deck's stored intent, Key cards, whole oracle
+ *    deck's live locks and declared bracket, the deck's stored intent, Key cards, front-face oracle
  *    text, `buildCutsPack`, `buildCutsPrompt`, `cutsResponseSchema`, the same model, effort and
  *    output ceiling, one retry on a malformed reply, and `validateCuts` with the action's name
  *    resolver). Only the transport differs: the Batches API, which is half price and returns the
@@ -48,7 +48,6 @@ import { parseArgs } from "node:util";
 import { countTokens, sendBatch, type Got, type Sent } from "./lib/batch.mjs";
 import { proposeCuts } from "./lib/cuts-ranking.mjs";
 import { LEDGER_LIMITS } from "../../src/lib/eval/ledger-limits";
-import { playerWords } from "../../src/lib/how-deck-wins/words";
 import { acquireRunLock, readLedger, record, spent } from "./lib/ledger.mjs";
 import { costUsd, worstCaseUsd, type Usage } from "./lib/pricing.mjs";
 import { buildParams, parseReply } from "./lib/request.mjs";
@@ -93,6 +92,7 @@ const { readCutSupport, readKeyCardNames } = await import("../../src/lib/decks/c
 const { liveLockedIds } = await import("../../src/lib/decks/locks");
 // `profileOfHead` is this behind the per-user data cache, which needs a Next server; the profile is the same.
 const { loadDeckProfileFromHead } = await import("../../src/lib/profile/load");
+const { castFaceText } = await import("../../src/lib/cards/facet");
 const { FEATURE_CALLS } = await import("../../src/lib/model/prices");
 const { deckNameIndex, normalizeName } = await import("../../src/lib/synopsis/facts");
 const { cutFacts } = await import("../../src/lib/tuning/cuts");
@@ -120,7 +120,7 @@ async function versionRows(deckId: string, number: number) {
 
 const prepared: Prepared[] = [];
 for (const [i, d] of BLIND_DECKS.entries()) {
-  const [deck] = await db.select({ userId: schema.decks.userId, intent: schema.decks.intent, winNote: schema.decks.winNote, name: schema.decks.name })
+  const [deck] = await db.select({ userId: schema.decks.userId, intent: schema.decks.intent, name: schema.decks.name })
     .from(schema.decks).where(eq(schema.decks.id, d.id));
   if (!deck) throw new Error(`deck ${d.name} is not on staging`);
   const [newest] = await db.select({ n: schema.deckVersions.number }).from(schema.deckVersions)
@@ -139,8 +139,7 @@ for (const [i, d] of BLIND_DECKS.entries()) {
   // `readProposedCuts`'s inputs, from this rebuilt list: the live locks, the deck's stored intent,
   // the profile and the commander's support.
   const locked = [...(await liveLockedIds(db, d.id))];
-  const words = playerWords(deck);
-  const intent = words?.trim() ? words : null;
+  const intent = deck.intent?.trim() ? deck.intent : null;
   const [profile, support] = await Promise.all([loadDeckProfileFromHead(head, FLAGS), readCutSupport(head.commanderOracleId, head.partnerOracleId)]);
   const facts = cutFacts({
     profile, locked: new Set(locked), support,
@@ -152,13 +151,13 @@ for (const [i, d] of BLIND_DECKS.entries()) {
     db.select({ id: schema.cards.oracleId, name: schema.cards.name }).from(schema.cards)
       .where(inArray(schema.cards.oracleId, [head.commanderOracleId, ...(head.partnerOracleId ? [head.partnerOracleId] : [])])),
     readKeyCardNames(head),
-    db.select({ id: schema.cards.oracleId, text: schema.cards.oracleText })
+    db.select({ id: schema.cards.oracleId, text: schema.cards.oracleText, layout: schema.cards.layout })
       .from(schema.cards).where(inArray(schema.cards.oracleId, facts.cards.map((c) => c.oracleId))),
   ]);
   // `commanderName(head)`: the commander, then the partner.
   const nameOf = new Map(cmdrRows.map((r) => [r.id, r.name]));
   const commander = [head.commanderOracleId, head.partnerOracleId].flatMap((id) => (id && nameOf.get(id)) ? [nameOf.get(id)!] : []).join(" and ");
-  const texts = new Map(textRows.flatMap((r) => (r.text ? [[r.id, r.text] as const] : [])));
+  const texts = new Map(textRows.flatMap((r) => { const t = castFaceText(r.text, r.layout); return t ? [[r.id, t] as const] : []; }));
   const pack = buildCutsPack({ facts, commanderName: commander, keyCards, intent, texts });
   const { system, user } = buildCutsPrompt(pack);
   if (Math.ceil((system.length + user.length) / 3) > FEATURE_CALLS.proposed_cuts.inputCeilingTokens) {

@@ -1,4 +1,0 @@
-ALTER TABLE "flag_overrides" DROP CONSTRAINT "flag_overrides_switch_check";--> statement-breakpoint
-ALTER TABLE "decks" ADD COLUMN "win_note" text;--> statement-breakpoint
-ALTER TABLE "decks" ADD CONSTRAINT "decks_win_note_length_check" CHECK ("decks"."win_note" is null or char_length("decks"."win_note") <= 800);--> statement-breakpoint
-ALTER TABLE "flag_overrides" ADD CONSTRAINT "flag_overrides_switch_check" CHECK ("flag_overrides"."switch" in ('ANNOUNCEMENTS_ENABLED', 'FEEDBACK_ENABLED', 'FLYER_TRIAL_ENABLED', 'FRIEND_LINKS_ENABLED', 'GUIDED_V2_ENABLED', 'HOW_DECK_WINS_ENABLED', 'LIST_CACHE_ENABLED', 'LORE_ENABLED', 'MODEL_CALLS_ENABLED', 'OPEN_SIGN_UP_ENABLED', 'PAYMENTS_ENABLED', 'PRECON_UPGRADE_ENABLED', 'PUSH_ENABLED', 'PUBLIC_DECK_LINKS_ENABLED', 'PUBLIC_LANDING_ENABLED', 'PUBLIC_PAGES_ENABLED', 'RELEASE_ENABLED', 'SCAN_LAB_ENABLED', 'STORE_PREFERENCE_ENABLED', 'SUGGESTED_CHANGES_V2_ENABLED', 'WELCOME_CREDITS_ENABLED', 'ALL_FEATURES'));

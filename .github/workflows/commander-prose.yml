@@ -49,8 +49,7 @@ jobs:
   prose:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    # Batches of up to 500 commanders (`CONCURRENCY`), dominated by the wait for each batch. The script sends nothing after
-    # 170 minutes and cancels a batch that takes 45, so it ends inside this. A run
+    # Four commanders at a time (`CONCURRENCY`), and dominated by model latency rather than compute. A run
     # that times out mid-batch needs no resume input: every sentence is written as
     # it is accepted, and a re-dispatch skips each row whose stored hash still
     # matches its inputs, so the next run picks up where this one stopped.

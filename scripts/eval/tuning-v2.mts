@@ -122,7 +122,7 @@ async function spendRun() {
   const { TUNING_EFFORT } = await import("../../src/lib/tuning/limits");
   const { runV2 } = await import("../../src/lib/tuning/v2/engine");
   const { nameResolver } = await import("../../src/lib/tuning/resolve-names");
-  const { parseFocus } = await import("../../src/lib/strategy/focus");
+  const { parseStrategyKey } = await import("../../src/lib/strategy/focus");
   const { cards } = await import("../../src/db/schema");
   const { db } = await import("../../src/db/index");
   const { sql } = await import("drizzle-orm");
@@ -130,7 +130,7 @@ async function spendRun() {
   const deckRows = (await db.execute(sql`select id, name, strategy_focus from decks where user_id = ${EVAL_USER_ID}`)).rows as { id: string; name: string; strategy_focus: string | null }[];
   const idOf = new Map(deckRows.map((d) => [d.name, d.id]));
   for (const d of DECKS) if (!idOf.has(d)) throw new Error(`eval: the scratch branch holds no deck named ${d}; run the seed`);
-  const focusOf = new Map(deckRows.flatMap((d) => { const k = parseFocus(d.strategy_focus); return k ? [[d.id, k] as const] : []; }));
+  const focusOf = new Map(deckRows.flatMap((d) => { const k = parseStrategyKey(d.strategy_focus); return k ? [[d.id, k] as const] : []; }));
   const prepared = await app.prepare(DECKS.map((d) => idOf.get(d)!), TUNING_VARIANTS.base, null, focusOf);
   const packOf = new Map(prepared.map((p) => [p.deckId, p.pack]));
   // Every card, once: no limits are set on these decks, so each candidate passes the hard filters as `score` does.

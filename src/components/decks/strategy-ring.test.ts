@@ -3,7 +3,7 @@ import { GROWTH_GAP, JOINT_GAP, arcPath, legendCount, ringArcs } from "./strateg
 
 describe("ringArcs", () => {
   it("sizes each arc by its share from 12 o'clock, clockwise, with a gap at every joint", () => {
-    const arcs = ringArcs([{ key: "a", copies: 3, added: 0 }, { key: "b", copies: 1, added: 0 }], []);
+    const arcs = ringArcs([{ key: "a", copies: 3, added: 0 }, { key: "b", copies: 1, added: 0 }], null);
     expect(arcs.map((a) => a.kind)).toEqual(["rank", "rank"]);
     expect(arcs[0].from).toBeCloseTo(JOINT_GAP / 2);
     expect(arcs[0].to).toBeCloseTo(270 - JOINT_GAP / 2);
@@ -12,7 +12,7 @@ describe("ringArcs", () => {
   });
 
   it("pulls the focus out, and splits off its pending growth", () => {
-    const arcs = ringArcs([{ key: "a", copies: 10, added: 2 }, { key: "b", copies: 10, added: 3 }], ["a"]);
+    const arcs = ringArcs([{ key: "a", copies: 10, added: 2 }, { key: "b", copies: 10, added: 3 }], "a");
     expect(arcs.map((a) => [a.key, a.kind])).toEqual([["a", "focus"], ["a", "growth"], ["b", "rank"]]);
     const [focus, growth] = arcs;
     const span = 180 - JOINT_GAP;
@@ -21,14 +21,9 @@ describe("ringArcs", () => {
     expect(growth.to - growth.from).toBeCloseTo(span * 0.2 - GROWTH_GAP / 2);
   });
 
-  it("lights both picks, each with its own growth", () => {
-    const arcs = ringArcs([{ key: "a", copies: 10, added: 2 }, { key: "b", copies: 10, added: 0 }, { key: "c", copies: 10, added: 3 }], ["a", "c"]);
-    expect(arcs.map((a) => [a.key, a.kind])).toEqual([["a", "focus"], ["a", "growth"], ["b", "rank"], ["c", "focus"], ["c", "growth"]]);
-  });
-
   it("draws nothing for an empty ring", () => {
-    expect(ringArcs([], [])).toEqual([]);
-    expect(ringArcs([{ key: "a", copies: 0, added: 0 }], [])).toEqual([]);
+    expect(ringArcs([], null)).toEqual([]);
+    expect(ringArcs([{ key: "a", copies: 0, added: 0 }], null)).toEqual([]);
   });
 });
 

@@ -50,8 +50,6 @@ export const suggestedChangesV2Copy = {
       roleIsChip: (role: string, have: number, target: number) => `${role} is ${have} of ${target}`,
       focusChip: (focus: string) => `Lean into ${focus}`,
       focusMeta: "the focus",
-      /** On each chip of a focus of two strategies. */
-      focusMetaEach: "a focus",
       gameChip: (note: string) => `“${note}”`,
       // PLACEHOLDER for /copy-review: the sentence a game note's chip appends (the board draws the chip, not its words).
       gameSentence: (note: string, date: string) => `In my ${date} game: “${note}”.`,
@@ -92,7 +90,6 @@ export const suggestedChangesV2Copy = {
     // PLACEHOLDER for /copy-review: the footer's first part (the deck's overview, when it has one; the other parts reuse
     // deckTuningCopy.manifest and deckDescriptionCopy.manifest) and its link to History (Intake board A).
     readsOverview: "the overview",
-    readsMaybe: (cardCount: number) => `your Maybeboard (${cardCount === 1 ? "1 card" : `${cardCount} cards`})`,
     lastRun: (date: string) => `Last run ${date} · History ›`,
     same: {
       // `credits` is what the new run costs: 2 for more than 10 changes (`unitsFor`, Hugh 2026-10-30).
@@ -144,12 +141,6 @@ export const suggestedChangesV2Copy = {
     withPicks: (cardCount: number) => `${cardCount} with your picks`,
     flagAsked: "the bracket you asked for",
     shortCap: (found: number, cap: string) => `Found ${found} ${found === 1 ? "addition" : "additions"} under your ${cap} cap`,
-  },
-  /** The Maybeboard in a run (handoff `design_handoff_the99_two_strategies_maybeboard`): the words on an addition that came
-   *  from it, or one line when none did. */
-  maybe: {
-    from: "From your Maybeboard",
-    checked: (cardCount: number) => `Your Maybeboard was checked too. ${cardCount === 1 ? "Its 1 card wasn’t" : `None of its ${cardCount} cards was`} a better fit this time.`,
   },
   bar: {
     none: (pickLimit: number) => `Pick up to ${pickLimit} of each. The two counts must match, so the deck stays at 99.`,

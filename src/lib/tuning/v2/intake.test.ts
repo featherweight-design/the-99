@@ -8,7 +8,7 @@ const copy = suggestedChangesV2Copy.intake;
 const role = (r: string, have: number, target: number, advisory = false): NoticedRole => ({
   role: r, label: r[0].toUpperCase() + r.slice(1), have, target, advisory,
 });
-const none: NoticedFacts = { roles: [], focuses: [], game: null };
+const none: NoticedFacts = { roles: [], focus: null, game: null };
 
 describe("noticedChips", () => {
   it("draws nothing when there is nothing to say", () => {
@@ -20,7 +20,7 @@ describe("noticedChips", () => {
   it("orders the four as the handoff does: worst role gap, focus, newest game note, second role gap", () => {
     const chips = noticedChips({
       roles: [role("ramp", 9, 10), role("draw", 7, 10), role("removal", 6, 10), role("wipes", 3, 3), role("land", 30, 36, true)],
-      focuses: ["fixture focus"],
+      focus: "fixture focus",
       game: { note: "ran out of cards by turn 7", date: "Oct 24" },
     });
     expect(chips.map((c) => c.id)).toEqual(["role:removal", "focus", "game", "role:draw"]);
@@ -51,16 +51,11 @@ describe("noticedChips: New in (new cards for your decks G1, G2)", () => {
   it("sits after the worst role gap, and the second gap is the one left out at five", () => {
     const chips = noticedChips({
       roles: [role("ramp", 9, 10), role("draw", 7, 10), role("removal", 6, 10)],
-      focuses: ["fixture focus"],
+      focus: "fixture focus",
       game: { note: "flooded", date: "Oct 24" },
       newSet: { name: "Fixture Set", cards: cards(2) },
     });
     expect(chips.map((c) => c.id)).toEqual(["role:removal", "new", "focus", "game"]);
-    // Two picks take a chip each, within the four.
-    const two = noticedChips({ ...none, roles: [role("removal", 6, 10), role("draw", 7, 10)], focuses: ["first focus", "second focus"], game: { note: "flooded", date: "Oct 24" } });
-    expect(two.map((c) => c.id)).toEqual(["role:removal", "focus", "focus:2", "game"]);
-    expect(two[2].meta).toBe(copy.noticed.focusMetaEach);
-    expect(two[2].sentence).toBe(copy.noticed.focus("second focus"));
     // Four or fewer keep the second gap.
     expect(noticedChips({ ...none, roles: [role("ramp", 8, 10), role("draw", 7, 10)], newSet: { name: "Fixture Set", cards: [] } }).map((c) => c.id))
       .toEqual(["role:draw", "new", "role:ramp"]);

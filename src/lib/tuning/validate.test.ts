@@ -199,14 +199,6 @@ describe("validateSuggestions", () => {
     expect(cite("fixture +1/+1 focus: 12 of 60").drops[0]).toMatchObject({ rule: "citation", cite: { kind: "focus" } });
   });
 
-  it("holds a focus citation naming either of two picks, even when one name holds the other", () => {
-    const two: EvidencePack = { ...pack, focus: { name: "fixture", copies: 12, nonland: 60, on: [], top: [], offTop: [], candidates: [], also: { name: "fixture +1/+1", copies: 4, on: [] } } };
-    const drops = (value: string) => validateSuggestions({ response: { additions: [{ ...good, evidence: [{ kind: "focus", value }] }], cuts: [] }, pack: two, resolveName }).drops;
-    expect(drops("fixture")).toEqual([]);
-    expect(drops("fixture +1/+1")).toEqual([]);
-    expect(drops("something else")[0]).toMatchObject({ rule: "citation" });
-  });
-
   it("removes a focus citation from a cut, where the app writes its own off-plan chip", () => {
     const focused: EvidencePack = { ...pack, focus: { name: "Goblin typal", copies: 30, nonland: 60, on: [], top: [], offTop: [], candidates: [] } };
     const out = validateSuggestions({

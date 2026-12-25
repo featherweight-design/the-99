@@ -5,7 +5,6 @@ const prices = vi.hoisted(() => ({ map: new Map<string, unknown>(), newestAsOf: 
 vi.mock("../decks/availability-query", () => ({ loadAvailability: vi.fn(async () => availability.map) }));
 vi.mock("../decks/price-query", () => ({ loadPrices: vi.fn(async () => ({ prices: prices.map, newestAsOf: prices.newestAsOf })) }));
 
-import { toFocus } from "./focus-pick";
 import { db } from "../../db";
 import { loadPrices } from "../decks/price-query";
 import { candidateQuery, FOCUS_CANDIDATES_MAX, loadFocusCandidates, planFocusCandidates, rankCandidates, readFocusCandidates, withFocusCandidates } from "./candidates";
@@ -107,19 +106,6 @@ describe("loadFocusCandidates", () => {
     const many = Array.from({ length: FOCUS_CANDIDATES_MAX + 5 }, (_, i) => row(`a${i}`, "Artifact", 100 - i));
     expect(await loadFocusCandidates(base, reader(many))).toHaveLength(FOCUS_CANDIDATES_MAX);
     expect(await loadFocusCandidates({ ...base, commanderOracleIds: [] }, reader(many))).toEqual([]);
-  });
-
-  it("takes two picks in turn, says which each card counts toward, and stays within the cap", async () => {
-    const two = { ...base, focus: toFocus(["artifacts", "enchantments"])! };
-    const many = Array.from({ length: FOCUS_CANDIDATES_MAX + 5 }, (_, i) => row(`a${i}`, "Artifact", 100 - i));
-    const { cards, complete } = await readFocusCandidates(two, reader([...many, row("e1", "Enchantment", 2), row("both", "Artifact Enchantment", 1)]));
-    expect(cards.slice(0, 4).map((c) => c.oracleId)).toEqual(["a0", "e1", "a1", "both"]);
-    expect(cards[0].toward).toEqual(["artifacts"]);
-    expect(cards[3].toward).toEqual(["artifacts", "enchantments"]);
-    expect(cards).toHaveLength(FOCUS_CANDIDATES_MAX);
-    expect(complete).toBe(false);
-    // One pick says nothing of it: its prompt is what it was.
-    expect((await readFocusCandidates(base, reader(many))).cards[0]).not.toHaveProperty("toward");
   });
 
   // Review: an owned-only v2 run joins these to its shortlist, and a list cut at its cap is not every card that fits.

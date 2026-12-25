@@ -2227,13 +2227,6 @@
       "when": 1797982676909,
       "tag": "0320_source_links",
       "breakpoints": true
-    },
-    {
-      "idx": 321,
-      "version": "7",
-      "when": 1798177415928,
-      "tag": "0321_how_deck_wins",
-      "breakpoints": true
     }
   ]
 }

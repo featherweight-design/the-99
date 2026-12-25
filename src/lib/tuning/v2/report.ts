@@ -8,7 +8,7 @@ import type { V2List, V2Report } from "./engine";
  */
 
 export function v2StartReport(args: {
-  requestHash: string; restrictions: V2RunReport["restrictions"]; hadRequest: boolean; focus?: string; hadDescription?: boolean; maybeIds?: readonly string[];
+  requestHash: string; restrictions: V2RunReport["restrictions"]; hadRequest: boolean; focus?: string; hadDescription?: boolean;
 }): ValidationReport {
   return {
     askedCount: 0, survivedCount: 0, keptCount: 0, hadNotes: args.hadRequest,
@@ -19,16 +19,8 @@ export function v2StartReport(args: {
       restrictions: { ...args.restrictions, sets: [...args.restrictions.sets] },
       in: { add: false, cut: false },
       refilling: { add: false, cut: false },
-      ...(args.maybeIds ? { maybeIds: [...args.maybeIds] } : {}),
     },
   };
-}
-
-/** The report of a run that could not read its Maybeboard's cards: it claims nothing about them. */
-export function withoutMaybe(start: ValidationReport): ValidationReport {
-  if (!start.v2?.maybeIds) return start;
-  const { maybeIds: _unread, ...v2 } = start.v2;
-  return { ...start, v2 };
 }
 
 /** The restriction that bound a short list; an exhausted owned shortlist is the owned limit, whatever the drops say. */
@@ -58,7 +50,6 @@ export function v2Outcome(report: V2Report, start: ValidationReport, capCents: n
     ...(additions.poolExhausted ? { poolExhausted: true as const } : {}),
     cutsFailed: report.cutsFailed,
     budgetReached: report.budgetReached,
-    ...(report.reworded > 0 ? { reworded: report.reworded } : {}),
     charge,
     // Why these cards: the engine checked it against both final lists (`checkWhy` in `v2/why.ts`); a run with none stores none.
     ...(report.why ? { why: report.why } : {}),

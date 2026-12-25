@@ -30,16 +30,12 @@ const fx = vi.hoisted(() => ({
   updates: [] as Record<string, unknown>[],
   inserts: [] as Record<string, unknown>[],
   printings: [] as Record<string, unknown>[],
-  /** The deck's Maybeboard rows among the additions, and the rows an undo wrote back. */
-  boxed: [] as { oracleId: string; source: string; addedAt: Date }[],
-  boxedBack: [] as Record<string, unknown>[],
 }));
 
 vi.mock("../../../db", () => {
   /** Answers a select by the columns it asks for: each read here has its own projection. */
   const rowsFor = (keys: string[]): unknown[] => {
     const has = (k: string) => keys.includes(k);
-    if (has("addedAt")) return fx.boxed;
     if (has("status")) return [{ deckId: DECK, ...fx.run }];
     if (has("verdict")) return fx.lines;
     if (has("n")) return [{ n: fx.run.readVersion }];
@@ -71,9 +67,7 @@ vi.mock("../../../db", () => {
       values: (values: Record<string, unknown>) => ({
         onConflictDoUpdate: async () => { fx.inserts.push(values); fx.events.push("restorePulledRow"); },
         onConflictDoNothing: async () => {
-          const name = (table as Record<symbol, string>)[Symbol.for("drizzle:Name")];
-          if (name === "deck_printings") fx.printings.push(values);
-          if (name === "deck_maybe_cards") { fx.boxedBack.push(values); fx.events.push(`box:${values.oracleId as string}`); }
+          if ((table as Record<symbol, string>)[Symbol.for("drizzle:Name")] === "deck_printings") fx.printings.push(values);
         },
       }),
     }),
@@ -126,8 +120,6 @@ beforeEach(() => {
   fx.updates = [];
   fx.inserts = [];
   fx.printings = [];
-  fx.boxed = [];
-  fx.boxedBack = [];
   fx.lines = [open("a1", "add"), open("a2", "add"), open("c1", "cut"), open("c2", "cut")];
   fx.run = { status: "ok", requestedCount: 3, readVersion: 4, spentSets: [] };
   fx.sourceName = "HD - Gishath";
@@ -176,13 +168,6 @@ describe("applyPicks with staged pulls", () => {
     expect(pull.pullClaimants).not.toHaveBeenCalled();
     expect(pull.pullInTx).not.toHaveBeenCalled();
     expect(fx.events[0]).toBe(`lock:${DECK}`);
-  });
-
-  it("records an addition's Maybeboard row on its snapshot, since entering the deck deletes it", async () => {
-    fx.boxed = [{ oracleId: "o-a2", source: "search", addedAt: new Date("2026-12-20T10:00:00Z") }];
-    await apply();
-    const maybes = fx.updates.map((u) => (u.undoSnapshot as ApplySnapshot | undefined)?.maybe).filter(Boolean);
-    expect(maybes).toEqual([{ source: "search", addedAt: "2026-12-20T10:00:00.000Z" }]);
   });
 
   it("runs each pull after every swap, against the run's deck, and locks the run deck, sources and claimants as one sorted set", async () => {
@@ -294,16 +279,6 @@ describe("undoSet with a pull", () => {
     { ...open("c1", "cut"), verdict: "accepted", applySet: SET, undoSnapshot: { cut: { quantity: 1, auto: false, proxied: false }, add: null } },
   ];
   const undo = () => undoSet({ applySet: SET, userId: "me" });
-
-  it("puts an addition back on the Maybeboard it came from once it is out of the deck, and no other line", async () => {
-    const [a, c] = applied(null);
-    fx.lines = [
-      { ...a, undoSnapshot: { cut: null, add: { quantity: 0, auto: false }, maybe: { source: "search", addedAt: "2026-12-20T10:00:00.000Z" } } }, c,
-    ];
-    expect(await undo()).toMatchObject({ ok: true });
-    expect(fx.boxedBack).toEqual([{ deckId: DECK, oracleId: "o-a1", source: "search", addedAt: new Date("2026-12-20T10:00:00Z") }]);
-    expect(fx.events.indexOf("restore:o-a1")).toBeLessThan(fx.events.indexOf("box:o-a1"));
-  });
 
   it("puts the source's row back and gives up the release BEFORE restoring the swaps, under one sorted lock", async () => {
     fx.lines = applied({ quantity: 1, auto: true });

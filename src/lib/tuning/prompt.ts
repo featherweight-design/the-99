@@ -2,11 +2,9 @@ import { axisCopy } from "../copy/game-log";
 import type { GameAxisKey } from "../decks/game-axes";
 import { deckTuningCopy } from "../copy/deck-tuning";
 import { deckDescriptionCopy } from "../copy/deck-description";
-import { WIN_NOTE_MAX } from "../how-deck-wins/words";
 import { playerText, PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 import type { EvidencePack } from "./evidence";
 import { ASK_PER_LIST } from "./limits";
-import { comboLine } from "./combo-line";
 import { noteDate } from "./note-date";
 import { lockedCardsCopy } from "../copy/locked-cards";
 import type { BracketAim } from "./v2/bracket-aim";
@@ -44,7 +42,7 @@ export function buildPrompt(pack: EvidencePack, listText = false): { system: str
   // New cards for your decks: absent unless the request asks about a set in its window, so every other prompt is byte
   // for byte as it was (no PROMPT_VERSION bump, as the focus block).
   const blocks = [
-    renderPack(pack, listText), listText && pack.combos ? combosBlock(pack.combos) : null, pack.strategy ? strategyBlock(pack.strategy) : null, pack.focus ? focusBlock(pack.focus, listText) : null,
+    renderPack(pack, listText), pack.strategy ? strategyBlock(pack.strategy) : null, pack.focus ? focusBlock(pack.focus, listText) : null,
     pack.newSet ? newSetBlock(pack.newSet) : null,
   ];
   return { system, user: blocks.filter((b): b is string => b !== null).join("\n\n") };
@@ -92,7 +90,7 @@ export function buildPromptV2(pack: EvidencePack, stage: PromptV2Stage): PromptV
   // and aim lines, the bracket lines, the cut's narrowed result-claim rule, the owned lists with the rule that names them
   // (the additions only, prompt v12), the "Coming in" list and the refill's question. So the shared part is built from the
   // pack without its owned lists, whose owned-only rule is the listless sentence, true for every call.
-  const shared = buildPrompt({ ...pack, ownedCandidates: undefined, ownedByJob: undefined, ownedOffIndex: undefined, maybe: undefined }, true);
+  const shared = buildPrompt({ ...pack, ownedCandidates: undefined, ownedOffIndex: undefined }, true);
   const swap = new Map<string, string>([
     [KINDS_LINE, KINDS_LINE.replace(" notes, ", " request, ")],
     [NOTES_LINE, REQUEST_LINE],
@@ -125,9 +123,7 @@ export function buildPromptV2(pack: EvidencePack, stage: PromptV2Stage): PromptV
     // stage says what its validator allows; additions and v10 keep the rule as written.
     stage.list === "cuts" ? CUT_RESULT_CLAIM_LINE : RESULT_CLAIM_LINE,
     CARD_FACT_LINE,
-    ...(stage.list === "cuts" ? comboRules(pack) : []),
     ...(owned ? [`- ${ownedOnlyRule(owned)}`, ...ownedListLines(owned, true)] : []),
-    ...(stage.list === "additions" ? maybeLines(pack) : []),
   ].join("\n");
   const user = [
     step,
@@ -146,7 +142,6 @@ const REQUEST_LINE = "A request citation uses the player's own words from what t
 /** Prompt v17: a request naming a card to swap out is answered on both lists, though neither list may mention the other. */
 const SWAP_REQUEST_LINE = "When the player asks to swap or replace a card they name, the first cut is that card, and the first additions are the kind of card they asked for in its place.";
 const GAME_CHANGER_TAG = "Game Changer";
-const COMBO_TAG = "combo piece";
 /** Spec §4: the request first, then the overview, the focus and the deck's description (Hugh). */
 const SIGNAL_TRUST_LINE = "Weigh what you are given in this order, strongest first: what the player is asking for this run, then how the deck plays (its overview), then the player's focus, then what the deck is for. Use the others where they help answer the request, never in place of it. With no request, work from the deck's own weaknesses.";
 /** Where the shared system message's size line was: what this call asks comes after the evidence (prompt v13). */
@@ -260,7 +255,7 @@ function strategyRules(universal: string[], hasOverview: boolean): string[] {
  * so that deck's prompt stays byte for byte today's (no `PROMPT_VERSION` bump needed; a limit
  * change already reopens the gate through the fingerprint).
  */
-function limitsRules(pack: Pick<EvidencePack, "limits" | "ownedCandidates" | "ownedByJob" | "ownedOffIndex" | "ownedNone">): string[] {
+function limitsRules(pack: Pick<EvidencePack, "limits" | "ownedCandidates" | "ownedOffIndex" | "ownedNone">): string[] {
   const { limits } = pack;
   const lines: string[] = [];
   if (limits.capCents !== null) lines.push(`Every suggested add must cost $${(limits.capCents / 100).toFixed(2)} or less.`);
@@ -279,12 +274,8 @@ function limitsRules(pack: Pick<EvidencePack, "limits" | "ownedCandidates" | "ow
 }
 
 /** The owned-only rule: tied to the owned lists when the pack carries them, the listless sentence when it does not. */
-function ownedOnlyRule(pack: Pick<EvidencePack, "ownedCandidates" | "ownedByJob" | "ownedOffIndex">): string {
+function ownedOnlyRule(pack: Pick<EvidencePack, "ownedCandidates" | "ownedOffIndex">): string {
   const first = ownedFirstTier(pack);
-  if (first && (pack.ownedByJob ?? []).length > 0) {
-    const last = (pack.ownedOffIndex ?? []).length > 0;
-    return `Every suggested add must be one of the cards listed under "${OWNED_HEADING}", under "${OWNED_BY_JOB_HEADING}"${last ? ` or under "${OWNED_OFF_INDEX_HEADING}"` : ""}. Weigh the first two lists as equals: few decks play a card on the second, which is no reason to pass it over.${last ? " Draw from the last list only when the others have no card that gives the deck what it needs." : ""} Choose among them by the player's request, then by what the deck needs.`;
-  }
   return !first
     ? "Every suggested add must be a card the player already owns."
     : (pack.ownedOffIndex ?? []).length > 0
@@ -299,18 +290,13 @@ const listed = (c: { name: string; typeLine: string; text?: string; gameChanger?
 const stapleFacts = (s: EvidencePack["staples"][number]) => (s.typeLine ? `. ${s.typeLine}${s.text ? `: ${s.text}` : ""}` : "");
 
 /** The owned lists, each after a blank line: v10's user message, and a v2 additions call's step (prompt v13). */
-function ownedListLines(pack: Pick<EvidencePack, "limits" | "ownedCandidates" | "ownedByJob" | "ownedOffIndex">, text = false): string[] {
+function ownedListLines(pack: Pick<EvidencePack, "limits" | "ownedCandidates" | "ownedOffIndex">, text = false): string[] {
   const lines: string[] = [];
   const ownedFirst = ownedFirstTier(pack);
   if (pack.limits.ownedOnly && ownedFirst) {
     lines.push("", `${OWNED_HEADING} (the ones most decks with this commander play first):`);
     if (ownedFirst.length === 0) lines.push("- none");
     for (const c of ownedFirst) lines.push(listed(c, text));
-  }
-  // Owned cards found by what they do (v2, prompt v20), each with the strategies it counts toward.
-  if (pack.limits.ownedOnly && pack.ownedByJob && pack.ownedByJob.length > 0) {
-    lines.push("", `${OWNED_BY_JOB_HEADING}:`);
-    for (const c of pack.ownedByJob) lines.push(`${listed(c, text)} (counts toward: ${c.does.join(", ")})`);
   }
   // The second tier (v2, prompt v12): only when it has cards, so a pack without one sends the message it did before.
   if (pack.limits.ownedOnly && pack.ownedOffIndex && pack.ownedOffIndex.length > 0) {
@@ -321,24 +307,11 @@ function ownedListLines(pack: Pick<EvidencePack, "limits" | "ownedCandidates" | 
 }
 
 const OWNED_HEADING = "Cards the player owns that fit this deck";
-const OWNED_BY_JOB_HEADING = "Cards the player owns that do what this deck or the request is about";
 const OWNED_OFF_INDEX_HEADING = "Other cards the player owns that fit this deck's colors";
 
-/** The Maybeboard (v2, prompt v22): the additions step alone, with its own rule, and nothing for a deck with an empty one. */
-function maybeLines(pack: Pick<EvidencePack, "limits" | "maybe">): string[] {
-  if (!pack.maybe || pack.maybe.length === 0) return [];
-  return [
-    "", `${MAYBE_HEADING}:`,
-    ...pack.maybe.map((c) => listed(c, true)),
-    `The player set the cards under "${MAYBE_HEADING}" aside because they are considering them for this deck. Judge every one of them before you choose: propose one that serves the request and the deck's plan as well as the other cards you would name, and leave out one that does not.${pack.limits.ownedOnly ? " The player owns them, so each may be proposed even when it is under none of the headings the owned rule names." : ""} Never mention the Maybeboard in a rationale or a citation: the app says where a card came from.`,
-  ];
-}
-
-const MAYBE_HEADING = "The deck's Maybeboard";
-
 /** The first owned list as the prompt states it: the pack's own, or an empty one when only the second tier has cards. */
-function ownedFirstTier(pack: Pick<EvidencePack, "ownedCandidates" | "ownedByJob" | "ownedOffIndex">): EvidencePack["ownedCandidates"] {
-  return pack.ownedCandidates ?? ((pack.ownedOffIndex ?? []).length > 0 || (pack.ownedByJob ?? []).length > 0 ? [] : undefined);
+function ownedFirstTier(pack: Pick<EvidencePack, "ownedCandidates" | "ownedOffIndex">): EvidencePack["ownedCandidates"] {
+  return pack.ownedCandidates ?? ((pack.ownedOffIndex ?? []).length > 0 ? [] : undefined);
 }
 
 const FOCUS_LAST_RULE = "The app shows how far each addition moves the focus";
@@ -350,11 +323,8 @@ function focusRules(focus: EvidencePack["focus"], roles: EvidencePack["targets"]
   // Named, not described: with a candidate list the model filled every addition from it and left a role two short
   // unfilled in 2 of 3 decks (plan 4c eval, 2026-10-22), until the rule said which roles.
   const short = roles.filter((r) => r.role !== "land" && !r.advisory && r.target - r.have >= 2).map((r) => r.role);
-  const { also } = focus;
   return [
-    also
-      ? `The player picked two strategies as the focus for this deck, named under "${FOCUS_HEADING}". Build toward both: at least half of the additions must be cards that count toward the focus, meaning at least one of the two, doing what its listed cards do. With two or more additions, add toward each of the two where a card that fits the deck exists; a card that counts toward both serves both. The focus comes before a role count: fill a role that is only one short with a card that also counts toward the focus, or leave it for a later run.`
-      : `The player picked a focus for this deck, named under "${FOCUS_HEADING}". Build toward it: at least half of the additions must be cards that count toward the focus, doing what its listed cards do. The focus comes before a role count: fill a role that is only one short with a card that also counts toward the focus, or leave it for a later run.`,
+    `The player picked a focus for this deck, named under "${FOCUS_HEADING}". Build toward it: at least half of the additions must be cards that count toward the focus, doing what its listed cards do. The focus comes before a role count: fill a role that is only one short with a card that also counts toward the focus, or leave it for a later run.`,
     ...(focus.candidates.length > 0
       ? [
         `Draw the additions that count toward the focus from the list under "${CANDIDATES_HEADING}" first.`,
@@ -364,7 +334,7 @@ function focusRules(focus: EvidencePack["focus"], roles: EvidencePack["targets"]
       ]
       : []),
     ...(focus.offTop.length > 0 ? ["Prefer cuts from the cards listed as on none of the top strategies. Never cut a card listed as counting toward the focus unless a game or a note gives a reason."] : []),
-    `An addition that counts toward the focus may cite it with a focus citation: name the focus as it is written under "${FOCUS_HEADING}" (${also ? `"${focus.name}" or "${also.name}"` : `"${focus.name}"`}), with no figure. Never cite the focus as an intent citation: intent is only the player's own words.`,
+    `An addition that counts toward the focus may cite it with a focus citation: name the focus as it is written under "${FOCUS_HEADING}" ("${focus.name}"), with no figure. Never cite the focus as an intent citation: intent is only the player's own words.`,
     "The app shows how far each addition moves the focus, and marks each cut that is on none of the top strategies: never state either in a rationale or a citation.",
   ];
 }
@@ -374,13 +344,11 @@ const CANDIDATES_HEADING = "Cards not in the deck that count toward the focus";
 
 function focusBlock(focus: NonNullable<EvidencePack["focus"]>, text = false): string {
   return [
-    ...(focus.also
-      ? [`${FOCUS_HEADING}, two strategies:`, ...[focus, focus.also].map((f) => `- ${f.name}. ${f.copies} of the ${focus.nonland} nonland cards count toward it${f.on.length > 0 ? `: ${f.on.join(", ")}` : ""}.`)]
-      : [`${FOCUS_HEADING}: ${focus.name}. ${focus.copies} of the ${focus.nonland} nonland cards count toward it${focus.on.length > 0 ? `: ${focus.on.join(", ")}` : ""}.`]),
+    `${FOCUS_HEADING}: ${focus.name}. ${focus.copies} of the ${focus.nonland} nonland cards count toward it${focus.on.length > 0 ? `: ${focus.on.join(", ")}` : ""}.`,
     ...(focus.top.length > 0 ? [`This deck's top strategies: ${focus.top.join(", ")}.`] : []),
     ...(focus.offTop.length > 0 ? [`Cards on none of them nor the focus: ${focus.offTop.join(", ")}.`] : []),
     ...(focus.candidates.length > 0
-      ? [`${CANDIDATES_HEADING}:`, ...focus.candidates.map((c) => `- ${c.name} (${c.typeLine}${c.roles.length > 0 ? `; ${c.roles.join(", ")}` : ""}${c.toward ? `; toward ${c.toward.join(" and ")}` : ""})${text && c.text ? `: ${c.text}` : ""}`)]
+      ? [`${CANDIDATES_HEADING}:`, ...focus.candidates.map((c) => `- ${c.name} (${c.typeLine}${c.roles.length > 0 ? `; ${c.roles.join(", ")}` : ""})${text && c.text ? `: ${c.text}` : ""}`)]
       : []),
   ].join("\n");
 }
@@ -409,24 +377,6 @@ function strategyBlock(strategy: NonNullable<EvidencePack["strategy"]>): string 
     ...strategy.steps.map((step) => `- ${step}`),
     ...(strategy.keyCards.length > 0 ? [`Key cards, never to be cut: ${strategy.keyCards.map((k) => k.name).join(", ")}.`] : []),
   ].join("\n");
-}
-
-/** The combos the deck assembles (v2, prompt v19), worded as Proposed cuts words them (`comboLine`). Nothing for a deck with none. */
-function combosBlock(combos: NonNullable<EvidencePack["combos"]>): string | null {
-  if (combos.list.length === 0) return null;
-  return [
-    `Combos this deck assembles (the leading ones; every piece of any of them is tagged "${COMBO_TAG}" in the decklist):`,
-    ...combos.list.map(comboLine),
-  ].join("\n");
-}
-
-/** The cut stage's combo rule: what the validator holds it to, with the pieces the player asked out by name left out. */
-function comboRules(pack: EvidencePack): string[] {
-  const pieces = pack.cards.filter((c) => pack.combos?.pieces.get(c.oracleId) === "assembled");
-  if (pieces.length === 0) return [];
-  const kept = new Set(pack.comboKept ?? []);
-  if (kept.size === 0) return [`- A card tagged "${COMBO_TAG}" is part of a combo the deck wins with: cut one only when the player's words or the bracket they chose ask for it, or when nothing else can go.`];
-  return [`- Never cut a card tagged "${COMBO_TAG}": taking one out breaks a combo the deck assembles. The only exception is a piece the player asked to cut or swap by name.`];
 }
 
 const COMMANDER_RULE = "Never suggest cutting a card marked as a commander.";
@@ -485,7 +435,7 @@ function renderPack(pack: EvidencePack, listText = false): string {
 
   lines.push("", pack.intent === null
     ? "What the deck is for: no stated intent."
-    : playerText("What the deck is for, in the player's own words", pack.intent, WIN_NOTE_MAX));
+    : playerText("What the deck is for, in the player's own words", pack.intent, deckDescriptionCopy.description.maxLength));
 
   // "Additional notes" (H35, PR 4b): absent with no text this run, so a run with none sends
   // today's user message byte for byte (same rule "Kept for this deck" follows for limits).
@@ -530,7 +480,6 @@ function renderPack(pack: EvidencePack, listText = false): string {
       c.locked ? lockedCardsCopy.tuning.promptTag : null,
       c.roles.length > 0 ? c.roles.join(", ") : null,
       listText && c.gameChanger ? GAME_CHANGER_TAG : null,
-      listText && pack.combos?.pieces.get(c.oracleId) === "assembled" ? COMBO_TAG : null,
     ].filter(Boolean);
     lines.push(`- ${c.quantity > 1 ? `${c.quantity}x ` : ""}${c.name} (${c.typeLine})${tags.length > 0 ? ` [${tags.join("; ")}]` : ""}${listText && c.text ? `: ${c.text}` : ""}`);
   }

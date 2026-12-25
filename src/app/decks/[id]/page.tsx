@@ -22,8 +22,6 @@ import { carryOnArrival } from "../../../lib/precons/arrival-carry";
 import { readDeckPreconLink } from "../../../lib/precons/link-read";
 import { readDeckOriginAndStart } from "../../../lib/precons/start-version";
 import { readDeckUpgrade } from "../../../lib/precons/upgrade/deck-read";
-import { howDeckWinsEnabled } from "../../../lib/how-deck-wins/flag";
-import { readGuidedWords } from "../../../lib/how-deck-wins/store";
 import { loadDeckStrategy } from "../../../lib/strategy/load";
 import { readTuningIntroSeen } from "../../../lib/tuning/intro-seen";
 import { readPageTours } from "../../../lib/discovery/page-tours";
@@ -270,14 +268,6 @@ async function DeckBuilderBody({
       return null;
     }))
     : Promise.resolve(null);
-  // "How does this deck win?" (its switch on): what the player typed in Guided build, which the field starts with. A read that
-  // fails starts it empty.
-  const asksWinRead = howDeckWinsEnabled(env)
-    ? early(perf.timed("guidedWords", () => readGuidedWords(id, userId)).catch((error) => {
-      reportSurvived("deck.guided-words", error);
-      return null;
-    }).then((guided) => ({ guided })))
-    : Promise.resolve(undefined);
   const restTurn = early(plain ? detailRead.then((d) => (d && d.cards.length > 0 ? listRead : undefined)) : Promise.resolve());
   // The Jobs card's labels start the moment the detail resolves, beside every other read, and are
   // awaited only where the card is drawn.
@@ -962,7 +952,6 @@ async function DeckBuilderBody({
       gameLanding={gameLandingId(query)}
       // A game from /play's result (`?tab=games&players=N&result=...`): validated here, filled in by the Games tab.
       gameQuick={quickLogPrefill(query)}
-      asksWin={await asksWinRead}
       suggestedChangesV2
       initialNotices={notices}
       // The tile's `!` asks for the sheet (`noticesHref`). The shell opens it on arrival and strips

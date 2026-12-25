@@ -30,7 +30,7 @@ export async function heldStubOutcome(env: Record<string, string | undefined>): 
  * A STAGED stand-in for Suggested changes v2's streamed calls (plan PR 3), for a probe that watches the additions arrive
  * and settle before the cuts. Off unless `TUNING_V2_STUB_DELAY_MS` is set, never in a production build (the same rule as
  * `heldStubOutcome`, which stays as it is for Proposed cuts and `probe:run-after`). Each call waits the delay, then
- * streams its answer a line at a time with a fifth of the delay between lines; each list is saved once whole and looked at,
+ * streams its answer a line at a time with a fifth of the delay between lines, so the additions are saved one by one,
  * the cut call (started as call 1 settles) arrives a delay later, and a refill answers an empty list at once. The why
  * call (`v2/why.ts`, N >= 6) answers a delay after the cuts with one group per list over every staged card, so the
  * probe sees the box fill.
@@ -57,7 +57,6 @@ export function stagedStubOutcome(
   if (delay === null) return null;
   return ({ stage, ask }) => {
     if (stage === "why") return whyStub(names, delay, sleep);
-    if (stage === "look") return lookStub();
     const list = stage.startsWith("additions") ? "additions" : "cuts";
     const refill = stage.endsWith("Refill");
     const cards = refill ? [] : (list === "additions" ? names.adds : names.cuts).slice(0, ask);
@@ -86,11 +85,6 @@ export function stagedStubOutcome(
     })();
     return { deltas, outcome };
   };
-}
-
-/** The staged second look: it finds nothing wrong, at once. */
-function lookStub(): { deltas: AsyncIterable<string>; outcome: Promise<{ ok: true; usage?: undefined }> } {
-  return { deltas: (async function* () { yield `{"flags":[]}`; })(), outcome: Promise.resolve({ ok: true }) };
 }
 
 /** The staged why reply: a lead, and one group per list naming every staged card (the app counts what it kept). */

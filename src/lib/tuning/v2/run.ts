@@ -9,7 +9,6 @@ import { lockedCardsCopy } from "../../copy/locked-cards";
 import {
   profileOfHead, readOwnedOracleIds, readTuningContext, suggestedRunsOfDeck, tuningInputs, withBracketAfter,
 } from "../../decks/tuning-read";
-import { readDeckCombos } from "../../decks/deck-combos";
 import { loadBracketGateFacts } from "../../intake/fill-facts";
 import type { Billed } from "../../model/allowance";
 import { streamModel } from "../../model/client";
@@ -17,26 +16,21 @@ import type { ProfileHead } from "../../profile/load";
 import { listFingerprint } from "../../profile/fingerprint";
 import { buildPlayGroup } from "../../profile/play";
 import { planFocusCandidates, readFocusCandidates } from "../../strategy/candidates";
-import { focusKeys } from "../../strategy/focus-pick";
-import { focusPack, loadAddCards, loadRunStrategy, loadTopStrategies, strategyChips } from "../../strategy/run";
+import { focusPack, loadAddCards, loadRunStrategy, strategyChips } from "../../strategy/run";
 import { readResolvedRows } from "../answer";
 import { buildEvidencePack } from "../evidence";
 import { OWNED_OFF_INDEX_MAX, OWNED_SHORTLIST_MAX, TUNING_EFFORT, TUNING_MODEL, V2_RUN_BUDGET_MS } from "../limits";
-import { readOwnedByJob, requestedStrategies } from "../owned-by-job";
-import { readMaybeEvidence } from "../maybe-evidence";
-import { readMaybe } from "../../decks/maybe";
-import { readLookCards } from "../second-look-read";
 import { readOwnedCandidates, readOwnedOffIndex } from "../owned-candidates";
 import { reapReaderRuns } from "../reap-runs";
 import { nameResolver } from "../resolve-names";
-import { dropV2Maybe, failV2Run, insertV2Line, markV2CutAsk, markV2Progress, persistV2, runIsPending, startRun, type RunHandle } from "../run-store";
+import { failV2Run, insertV2Line, markV2CutAsk, markV2Progress, persistV2, startRun, type RunHandle } from "../run-store";
 import { stagedStubOutcome, STUB_ADDITIONS } from "../stub";
 import type { ResolvedCard } from "../validate";
 import { cardFloorOf, type BracketAim, type BracketChoice } from "./bracket-aim";
 import { isCount } from "./count";
 import { runV2, type V2CallModel, type V2Side } from "./engine";
 import { readListCardIds } from "./read-list";
-import { v2Outcome, v2StartReport, withoutMaybe } from "./report";
+import { v2Outcome, v2StartReport } from "./report";
 import { captureServerError } from "../../sentry/capture";
 import { readCardFacts } from "./card-facts-read";
 import { readNewSetPack } from "./new-set-pack";
@@ -54,8 +48,8 @@ import { reportSurvived } from "../../sentry/survived";
  *   newest ok v2 run's deck fingerprint AND request hash both match → `confirm`, carrying that run's id and date (G4),
  *   unless the press says `confirmed`.
  * - No `ownedNone` fallback (§4): an owned-only run that cannot fill its count comes back short and says why.
- * - The work is `runV2` inside `V2_RUN_BUDGET_MS` (P2), streamed (`streamModel`); each kept line is saved once its list's
- *   second look is done (`second-look.ts`, `insertV2Line`), each list's "in" and "refilling" are written for the wait, and the run settles by
+ * - The work is `runV2` inside `V2_RUN_BUDGET_MS` (P2), streamed (`streamModel`); each kept line is saved the moment it
+ *   is kept (H1, `insertV2Line`), each list's "in" and "refilling" are written for the wait, and the run settles by
  *   `charge.ts` (`persistV2`). A failed line save fails the run the P4 way: lines saved stay, refunded (`failV2Run`).
  */
 
@@ -79,9 +73,6 @@ export function parseV2Wire(opts: Record<string, unknown>): V2Wire | null {
   return { requestedCount: opts.requestedCount, request: opts.request as string | undefined, bracket, confirmed: opts.confirmed === true };
 }
 
-/** The same cards, whatever their order. Pure. */
-const sameCards = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id) => b.includes(id));
-
 /** The deck's total as the profile counts it (`countCards`): every `deck_cards` copy, and each commander that is not
  *  also a row. Read off the head the run already holds, so the size gate costs no query. Pure. */
 export function deckTotal(head: Pick<ProfileHead, "cards" | "commanderOracleId" | "partnerOracleId">): number {
@@ -100,7 +91,6 @@ export async function readLastV2Run(deckId: string, userId: string) {
     fingerprint: deckSuggestionRuns.inputFingerprint,
     at: deckSuggestionRuns.createdAt,
     requestHash: sql<string | null>`${deckSuggestionRuns.validationReport} -> 'v2' ->> 'requestHash'`,
-    maybeIds: sql<string[] | null>`${deckSuggestionRuns.validationReport} -> 'v2' -> 'maybeIds'`,
     // Its credit came back (as `v2RunFacts` reads it): the confirm's reopen then says `refunded`, as its History row does.
     refunded: sql<boolean>`coalesce(${deckSuggestionRuns.validationReport} -> 'v2' -> 'charge' ->> 'outcome' = 'refunded'
       or ${deckSuggestionRuns.validationReport} ->> 'refunded' = 'true', false)`,
@@ -137,15 +127,9 @@ export async function startTuningV2(args: {
     count: wire.requestedCount, text: request, bracketChoice: wire.bracket?.choice ?? "none", bracketTarget: wire.bracket?.target ?? 0,
     ...(wire.bracket?.low !== undefined ? { bracketLow: wire.bracket.low } : {}),
   });
-  // Every run reads the Maybeboard. Optional evidence: a failed read leaves the run without it, and its record silent about it.
-  const maybeIds = await readMaybe(userId, deckId).then((rows) => rows.map((r) => r.oracleId), (err: unknown) => {
-    captureServerError("tuning.v2.maybe", err);
-    return null;
-  });
   if (!wire.confirmed) {
     const last = await readLastV2Run(deckId, userId);
-    // A card put on the Maybeboard, or taken off it, since that run asks a different question. Unread by either, it is no difference.
-    if (last && last.fingerprint === inputs.fingerprint && last.requestHash === hash && (maybeIds === null || !last.maybeIds || sameCards(last.maybeIds, maybeIds))) {
+    if (last && last.fingerprint === inputs.fingerprint && last.requestHash === hash) {
       return { kind: "confirm", runId: last.id, at: last.at.toISOString(), refunded: last.refunded === true, units: last.units };
     }
   }
@@ -154,7 +138,7 @@ export async function startTuningV2(args: {
   // does this press, since v2 reads no panel state first.
   await reapReaderRuns(deckId, userId);
   const startReport = v2StartReport({ requestHash: hash, restrictions: inputs.limits, hadRequest: request !== "", focus: inputs.focus ?? undefined,
-    hadDescription: inputs.intent !== null && inputs.intent.trim() !== "", maybeIds: maybeIds ?? undefined,
+    hadDescription: inputs.intent !== null && inputs.intent.trim() !== "",
   });
   const started = await startRun(userId, deckId, inputs.fingerprint, inputs.readVersion, {
     runId: args.runId,
@@ -187,129 +171,80 @@ export function ownedOffIndexRoom(firstTier: number): number {
 /** The run ended under the work (its deck was deleted, or it was settled): the work stops, and nothing broke. */
 class RunSettled extends Error {}
 
-/**
- * Everything a v2 run's calls are built from, read before the first one: the deck's profile, its evidence pack with every
- * optional part, and what the run's own checks reuse. Reads only, so the comparison eval (`scripts/eval/tuning-compare.mts`)
- * builds its pack here too, with no copy of these steps to drift. `overview` stands in for the deck's own there.
- */
-export async function readV2Evidence(args: {
-  inputs: Inputs; bracket: BracketAim | null; request: string; env: NodeJS.ProcessEnv; zone?: string | null;
-  overview?: Awaited<ReturnType<typeof readTuningContext>>["overview"];
-  /** The Maybeboard's cards, newest first (`readMaybe`). */
-  maybeIds?: readonly string[];
-}) {
-  const { inputs, request, env, zone, maybeIds = [] } = args;
-  const { head, games, intent, locked, limits, focus } = inputs;
-  const { deckId, userId } = head;
-  // The reader's store (store preference): every price under the cap, the pool's and each streamed line's, is read there.
-  const storeRead = readerStoreForPage(userId);
-  const profile = await profileOfHead(head, env);
-  const inDeckIds = new Set(profile.cards.map((c) => c.oracleId));
-  const [owned, context, combos] = await Promise.all([
-    readOwnedOracleIds(userId, [...profile.cards.map((c) => c.oracleId), ...profile.skeleton.staples.map((s) => s.oracleId)]),
-    readTuningContext(head),
-    // Null when the read fails, which it reports itself: the run goes on with no word about combos.
-    readDeckCombos(profile),
-  ]);
-  const focusRun = focus ? await loadRunStrategy(head, focus) : null;
-  const store = await storeRead;
-  const shared = {
-    userId, deckId, commanderOracleIds: profile.commanderOracleIds, colorIdentity: [...profile.colours.identity], inDeck: inDeckIds, env, store,
-  };
-  const ownedRead = limits.ownedOnly ? await readOwnedCandidates({ ...shared, limits }) : undefined;
-  const ownedCandidates = ownedRead?.cards;
-  // Whether every tier of the pool holds every card that qualifies: the shortlist, and on a focus run the candidates
-  // joined to it. Only a complete pool can be called spent (`engine.ts` `poolExhausted`).
-  let poolComplete = ownedRead?.complete ?? false;
-  const focusPlan = focus && focusRun
-    ? await planFocusCandidates(limits, ownedCandidates, async (l) => {
-      const read = await readFocusCandidates({
-        ...shared, limits: l, focus,
-        stapleCondition: profile.skeleton.condition, roleBasis: profile.skeleton.roleBasis ?? "classifier",
-      });
-      if (!read.complete) poolComplete = false;
-      return read.cards;
-    }, { buyFallback: false })
-    : null;
-  const firstTier = focusPlan ? focusPlan.shortlist : ownedCandidates;
-  // Owned cards found by what they do (prompt v20): read before the off-index tier, which must not offer one again.
-  // Optional evidence: a failed read leaves the two lists as they were, and the pool is then not known to be whole.
-  const byJobRead = limits.ownedOnly
-    ? await (async () => readOwnedByJob({
-      ...shared, limits, exclude: new Set((firstTier ?? []).map((c) => c.oracleId)),
-      keys: { requested: requestedStrategies(request), focuses: focusKeys(focus), top: focusRun?.top ?? await loadTopStrategies(head) },
-    }))().catch((err: unknown) => {
-      captureServerError("tuning.v2.owned-by-job", err);
-      return { cards: [], complete: false };
-    })
-    : null;
-  // The owned pool's second tier (prompt v12): owned cards off the commander's index, filling only the room the index
-  // cards and the focus candidates leave under `OWNED_SHORTLIST_MAX`, and never one of theirs again.
-  const offIndexRead = limits.ownedOnly
-    ? await readOwnedOffIndex({
-      ...shared, limits,
-      exclude: new Set([...(firstTier ?? []), ...(byJobRead?.cards ?? [])].map((c) => c.oracleId)),
-      max: ownedOffIndexRoom(firstTier?.length ?? 0),
-    })
-    : undefined;
-  // Spec §4: no owned-only fallback. The limits stay as the player set them, whatever fits, the focus candidates'
-  // owned and free-copy rule included (`buyFallback: false`).
-  const pack = buildEvidencePack({
-    profile, play: buildPlayGroup(games), intent, owned, overview: args.overview ?? context.overview, universal: context.universal, locked: new Set(locked), limits, zone,
-    ownedCandidates: firstTier,
-    ownedCandidatesComplete: poolComplete,
-    ownedOffIndex: offIndexRead?.cards,
-    ownedOffIndexComplete: offIndexRead?.complete ?? false,
-  });
-  pack.combos = combos;
-  if (byJobRead && byJobRead.cards.length > 0) pack.ownedByJob = byJobRead.cards;
-  if (byJobRead && !byJobRead.complete) pack.ownedByJobCut = true;
-  if (focusRun && focusPlan) pack.focus = focusPack(focusRun, focusPlan.candidates);
-  let maybeRead = true;
-  if (maybeIds.length > 0) {
-    const maybe = await (async () => readMaybeEvidence({
-      userId, deckId, maybeIds, colorIdentity: shared.colorIdentity, inDeck: inDeckIds, limits, store,
-    }))().catch((err: unknown) => {
-      captureServerError("tuning.v2.maybe", err);
-      maybeRead = false;
-      return [];
-    });
-    if (maybe.length > 0) pack.maybe = maybe;
-  }
-  // New cards for your decks (G1, G2): a request that asks about a set in its window carries that set's cards, which the
-  // model cannot know. Optional evidence: a failed read leaves the run as it would have been without it.
-  pack.newSet = await readNewSetPack({
-    commanderIds: profile.commanderOracleIds, inDeck: inDeckIds, request, today: new Date().toISOString().slice(0, 10),
-    ownedOnly: limits.ownedOnly ? { userId, owned: (ids) => readOwnedOracleIds(userId, ids) } : null,
-    sets: limits.sets,
-  }).catch((err: unknown) => {
-    captureServerError("tuning.v2.new-set", err);
-    return null;
-  });
-
-  // Which cards are Game Changers, and the deck's rules text (prompt v17). Optional evidence, as the new set's is.
-  const facts = await readCardFacts(pack, { request, aim: args.bracket, userId, deckId, store }).catch((err: unknown) => {
-    captureServerError("tuning.v2.card-facts", err);
-    return pack;
-  });
-  return { profile, inDeckIds, store, focusRun, maybeRead, pack: facts };
-}
-
 async function workV2(args: {
   run: RunHandle; inputs: Inputs; wire: V2Wire; request: string; startReport: ReturnType<typeof v2StartReport>;
   env: NodeJS.ProcessEnv; revalidate: () => void; zone?: string | null;
 }): Promise<void> {
   const { run, inputs, wire, request, env, zone } = args;
-  const { head, declared, locked, limits } = inputs;
+  const { head, games, intent, declared, locked, limits, focus } = inputs;
   const { deckId, userId } = head;
   // One entry per streamed call that billed, settled together under the one reservation, whatever ends the run.
   const billed: Billed[] = [];
   try {
-    const { profile, inDeckIds, store, focusRun, maybeRead, pack } = await readV2Evidence({
-      inputs, bracket: wire.bracket, request, env, zone, maybeIds: args.startReport.v2?.maybeIds,
+    // The reader's store (store preference): every price under the cap, the pool's and each streamed line's, is read there.
+    const storeRead = readerStoreForPage(userId);
+    const profile = await profileOfHead(head, env);
+    const inDeckIds = new Set(profile.cards.map((c) => c.oracleId));
+    const [owned, { overview, universal }] = await Promise.all([
+      readOwnedOracleIds(userId, [...profile.cards.map((c) => c.oracleId), ...profile.skeleton.staples.map((s) => s.oracleId)]),
+      readTuningContext(head),
+    ]);
+    const focusRun = focus ? await loadRunStrategy(head, focus) : null;
+    const store = await storeRead;
+    const shared = {
+      userId, deckId, commanderOracleIds: profile.commanderOracleIds, colorIdentity: [...profile.colours.identity], inDeck: inDeckIds, env, store,
+    };
+    const ownedRead = limits.ownedOnly ? await readOwnedCandidates({ ...shared, limits }) : undefined;
+    const ownedCandidates = ownedRead?.cards;
+    // Whether every tier of the pool holds every card that qualifies: the shortlist, and on a focus run the candidates
+    // joined to it. Only a complete pool can be called spent (`engine.ts` `poolExhausted`).
+    let poolComplete = ownedRead?.complete ?? false;
+    const focusPlan = focusRun
+      ? await planFocusCandidates(limits, ownedCandidates, async (l) => {
+        const read = await readFocusCandidates({
+          ...shared, limits: l, focus: focusRun.key,
+          stapleCondition: profile.skeleton.condition, roleBasis: profile.skeleton.roleBasis ?? "classifier",
+        });
+        if (!read.complete) poolComplete = false;
+        return read.cards;
+      }, { buyFallback: false })
+      : null;
+    const firstTier = focusPlan ? focusPlan.shortlist : ownedCandidates;
+    // The owned pool's second tier (prompt v12): owned cards off the commander's index, filling only the room the index
+    // cards and the focus candidates leave under `OWNED_SHORTLIST_MAX`, and never one of theirs again.
+    const offIndexRead = limits.ownedOnly
+      ? await readOwnedOffIndex({
+        ...shared, limits,
+        exclude: new Set((firstTier ?? []).map((c) => c.oracleId)),
+        max: ownedOffIndexRoom(firstTier?.length ?? 0),
+      })
+      : undefined;
+    // Spec §4: no owned-only fallback. The limits stay as the player set them, whatever fits, the focus candidates'
+    // owned and free-copy rule included (`buyFallback: false`).
+    const pack = buildEvidencePack({
+      profile, play: buildPlayGroup(games), intent, owned, overview, universal, locked: new Set(locked), limits, zone,
+      ownedCandidates: firstTier,
+      ownedCandidatesComplete: poolComplete,
+      ownedOffIndex: offIndexRead?.cards,
+      ownedOffIndexComplete: offIndexRead?.complete ?? false,
     });
-    // Said before the first line lands, so neither the wait nor an interrupted run claims a Maybeboard nobody read.
-    if (!maybeRead) await dropV2Maybe(run.runId).catch((err: unknown) => captureServerError("tuning.v2.maybe", err));
+    if (focusRun && focusPlan) pack.focus = focusPack(focusRun, focusPlan.candidates);
+    // New cards for your decks (G1, G2): a request that asks about a set in its window carries that set's cards, which the
+    // model cannot know. Optional evidence: a failed read leaves the run as it would have been without it.
+    pack.newSet = await readNewSetPack({
+      commanderIds: profile.commanderOracleIds, inDeck: inDeckIds, request, today: new Date().toISOString().slice(0, 10),
+      ownedOnly: limits.ownedOnly ? { userId, owned: (ids) => readOwnedOracleIds(userId, ids) } : null,
+      sets: limits.sets,
+    }).catch((err: unknown) => {
+      captureServerError("tuning.v2.new-set", err);
+      return null;
+    });
+
+    // Which cards are Game Changers, and the deck's rules text (prompt v17). Optional evidence, as the new set's is.
+    const facts = await readCardFacts(pack, { request, aim: wire.bracket, userId, deckId, store }).catch((err: unknown) => {
+      captureServerError("tuning.v2.card-facts", err);
+      return pack;
+    });
 
     // The validator's name lookup is synchronous, and a line's names are known only once it streams in: each line's
     // card is read (`readResolvedRows`, v10's own read) before its last delta reaches the engine. The READ is what is
@@ -358,8 +293,7 @@ async function workV2(args: {
       const shadow = lineStream();
       const deltas = (async function* () {
         for await (const delta of call.deltas) {
-          // The look's flags are shaped like lines, and name cards read already.
-          const names = req.stage === "look" ? [] : shadow.push(delta).flatMap((l) => {
+          const names = shadow.push(delta).flatMap((l) => {
             const card = (l as { card?: unknown } | null)?.card;
             return typeof card === "string" ? [card] : [];
           });
@@ -381,7 +315,7 @@ async function workV2(args: {
     };
 
     const report = await runV2({
-      callModel, pack, n: wire.requestedCount, request, aim: wire.bracket,
+      callModel, pack: facts, n: wire.requestedCount, request, aim: wire.bracket,
       resolveName: (name) => resolve(name),
       // The bracket flag, per line, through the Analysis tab's own verdict on the changed list (`withBracketAfter`).
       // About 0.36s a line measured from a laptop against local-dev, and it overlaps the stream: the reply keeps
@@ -395,11 +329,6 @@ async function workV2(args: {
       cardFloor: async (side, line) =>
         wire.bracket?.choice === "down" && side === "add" && line.addOracleId ? cardFloorOf(line.addOracleId, await loadBracketGateFacts([line.addOracleId])) : null,
       budgetMs: V2_RUN_BUDGET_MS,
-      readCards: async (ids) => {
-        // As `onCutAsk` does: a run that is gone is found before its look is paid for.
-        if (!(await runIsPending(run.runId).catch(() => true))) throw new RunSettled(`v2 run ${run.runId} is no longer pending`);
-        return readLookCards(ids);
-      },
       // AFTER validation, as v10 does (`runTuning`): the focus chips are the app's figures, which the validator would drop
       // from the model. A line's own addition is read for its chip, so each line is chipped as it is saved.
       onLine: async (_side, line) => {
@@ -411,14 +340,10 @@ async function workV2(args: {
         if (!(await insertV2Line(run.runId, chipped))) throw new RunSettled(`v2 run ${run.runId} is no longer pending`);
       },
       onListIn: (side) => markV2Progress(run.runId, "in", side, true),
-      onCutAsk: async (ask) => {
-        // No line is saved before the cut call starts, so a run that is gone is found here, before that call is paid for.
-        if (!(await runIsPending(run.runId))) throw new RunSettled(`v2 run ${run.runId} is no longer pending`);
-        await markV2CutAsk(run.runId, ask);
-      },
+      onCutAsk: (ask) => markV2CutAsk(run.runId, ask),
     });
     if (appError !== null) throw appError;
-    const { outcome, validationReport, settleAs } = v2Outcome(report, maybeRead ? args.startReport : withoutMaybe(args.startReport), limits.capCents);
+    const { outcome, validationReport, settleAs } = v2Outcome(report, args.startReport, limits.capCents);
     if (await persistV2(run, outcome, validationReport, settleAs, billed)) args.revalidate();
   } catch (err) {
     if (!(err instanceof RunSettled)) reportSurvived("tuning.v2.run", err);

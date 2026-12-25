@@ -13,7 +13,6 @@ vi.mock("../../lib/flags/request", () => ({ requestFlags: vi.fn(async () => ENV)
 // prompt, the schema and the validator are the real ones.
 const calls = vi.hoisted(() => ({
   planThrows: false,
-  focusThrows: false,
   inputs: undefined as unknown,
   inputsReads: 0,
   reaped: 0,
@@ -25,7 +24,6 @@ const calls = vi.hoisted(() => ({
   modelCalls: [] as { system: string; user: string; effort?: string; deadlineMs?: number; retryFloorMs?: number; maxTokens?: number; schema: unknown }[],
   modelOutcome: undefined as unknown,
   modelQueue: [] as unknown[],
-  lookFacts: false,
   runPending: true,
   modelThrows: false,
   textRows: [] as { id: string; text: string | null; layout: string }[],
@@ -85,11 +83,6 @@ vi.mock("../../lib/decks/cuts-plan-read", () => ({
     return { combos: [], nearCombos: [], comboPieces: new Map(), commanderText: ["Gishath: Vigilance"], colourNeeds: [], basics: [], needs: new Map() };
   },
 }));
-// The cards that carry the focus, by the ring's own test, which is `strategy/run.test.ts`'s: here bear1 carries it.
-vi.mock("../../lib/strategy/run", () => ({
-  loadRunStrategy: async () => { if (calls.focusThrows) throw new Error("strategy read down"); return {}; },
-  focusCarriers: () => [{ name: "Tokens", oracleIds: ["bear1"] }],
-}));
 vi.mock("../../lib/tuning/run-store", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/tuning/run-store")>()),
   runIsPending: async () => calls.runPending,
@@ -101,10 +94,6 @@ vi.mock("../../lib/tuning/cuts-run-store", () => ({
   },
   finishCutsRun: async (...args: unknown[]) => { calls.finished.push(args); return true; },
   persistCutsRun: async (...args: unknown[]) => { calls.persisted.push(args); return calls.persistResult; },
-}));
-// No facts, so no second look, unless a test asks for one.
-vi.mock("../../lib/tuning/second-look-read", () => ({
-  readLookCards: async (ids: string[]) => calls.lookFacts ? new Map(ids.map((id) => [id, { name: id, manaCost: null, typeLine: "Creature", text: null }])) : null,
 }));
 vi.mock("../../lib/tuning/cuts-verdicts", () => ({
   cutItem: async (_i: string, _u: string, mode?: unknown) => {
@@ -152,7 +141,7 @@ const factsFor = (bears = 50): CutFacts => cutFacts({
   declaredBracket: null,
 });
 const inputsFor = (facts: CutFacts, over: object = {}) => ({
-  head: {}, facts, locked: [], allLocked: false, readVersion: 3, fingerprint: "fp", intent: null, focus: null, ...over,
+  head: {}, facts, locked: [], allLocked: false, readVersion: 3, fingerprint: "fp", intent: null, ...over,
 });
 
 beforeEach(() => {
@@ -160,7 +149,6 @@ beforeEach(() => {
   calls.stateRunId = undefined;
   calls.verdictModes = [];
   calls.planThrows = false;
-  calls.focusThrows = false;
   calls.inputs = inputsFor(factsFor());
   calls.inputsReads = 0;
   calls.reaped = 0;
@@ -177,7 +165,6 @@ beforeEach(() => {
   later.queue.length = 0;
   calls.modelOutcome = undefined;
   calls.modelQueue = [];
-  calls.lookFacts = false;
   calls.runPending = true;
   calls.modelThrows = false;
   calls.textRows = [];
@@ -262,9 +249,9 @@ describe("runProposedCuts, a run that answers", () => {
     const req = calls.modelCalls[0];
     // Proposed cuts' own ceiling and deadline (small items G2): 10,500 tokens inside 170s.
     expect(req).toMatchObject({ effort: "medium", deadlineMs: 170_000, retryFloorMs: 70_000, maxTokens: 10_500 });
-    // Both faces, as Suggested changes lists them.
+    // The front face only, as the eval's chosen configuration builds it.
     expect(req.user).toContain("text: Draw two cards.");
-    expect(req.user).toContain("Back face.");
+    expect(req.user).not.toContain("Back face.");
     expect(req.user).toContain("Key cards, never to be cut: ramp1.");
     expect(req.user).toContain("Cards over 100: 2");
   });
@@ -278,23 +265,6 @@ describe("runProposedCuts, a run that answers", () => {
     await runProposedCuts(DECK);
     expect(calls.modelCalls).toHaveLength(1);
     expect(calls.modelCalls[0].user).not.toContain("The deck's plan.");
-  });
-
-  it("keeps the cards that carry the deck's focus: named in the prompt, and a cut of one never reaches the player", async () => {
-    calls.inputs = inputsFor(factsFor(), { focus: "tokens" });
-    calls.modelOutcome = { ok: true, usage: USAGE, value: { cuts: [
-      { name: "bear1", reason: "Slow.", cites: [{ kind: "cost", mv: 3 }] }, { name: "bear2", reason: "Slow.", cites: [{ kind: "cost", mv: 3 }] },
-    ] } };
-    expect(await runProposedCuts(DECK)).toMatchObject({ ok: true });
-    expect(calls.modelCalls[0].user).toContain("The player's focus: Tokens.");
-    expect(JSON.stringify(calls.persisted[0])).toContain('"rule":"focusCard"');
-  });
-
-  it("fails before a credit is held when the focus cannot be read, rather than cut the cards it keeps", async () => {
-    calls.inputs = inputsFor(factsFor(), { focus: "tokens" });
-    calls.focusThrows = true;
-    await expect(runProposedCuts(DECK)).rejects.toThrow("strategy read down");
-    expect(calls.started).toBe(0);
   });
 
   it("sends the intent the player stored on the deck, as player text, and says so plainly when there is none", async () => {
@@ -331,59 +301,6 @@ describe("runProposedCuts, a run that answers", () => {
   it("does not throw when the run was superseded meanwhile", async () => {
     calls.persistResult = false;
     expect(await runProposedCuts(DECK)).toEqual({ ok: true });
-  });
-});
-
-describe("runProposedCuts, the second look", () => {
-  const cut = (name: string) => ({ name, reason: "Off the commander's list.", cites: [{ kind: "offList" }] });
-  const CUTS = { ok: true, value: { cuts: [cut("bear1"), cut("bear2")] }, usage: USAGE };
-  const flagged = (...cards: string[]) => ({
-    ok: true, usage: USAGE, value: { flags: cards.map((card) => ({ list: "out", card, problem: "p", weight: "misleads", fix: "drop" })) },
-  });
-  const LOOK_BILL = { model: "claude-sonnet-5-5", usage: USAGE, step: "look", effort: "low" };
-
-  it("reads the finished cuts once, at low effort inside its own deadline, and takes off a misleading one before the save", async () => {
-    calls.lookFacts = true;
-    calls.modelQueue = [{ ...CUTS, value: { cuts: [...CUTS.value.cuts, cut("bear3")] } }, flagged("bear1")];
-    await runProposedCuts(DECK);
-    expect(calls.modelCalls).toHaveLength(2);
-    expect(calls.modelCalls[1]).toMatchObject({ effort: "low", deadlineMs: 20_000, maxTokens: 2_500 });
-    const [, kept, report, billed] = calls.persisted[0] as [unknown, { oracleId: string; position: number }[], { drops: { rule: string }[] }, unknown[]];
-    expect(kept).toMatchObject([{ oracleId: "bear2", position: 0 }, { oracleId: "bear3", position: 1 }]);
-    expect(report.drops.map((d) => d.rule)).toEqual(["secondLook"]);
-    expect(billed[1]).toEqual(LOOK_BILL);
-  });
-
-  it("waits no longer than the run has left, and makes no look with under five seconds of it", async () => {
-    calls.lookFacts = true;
-    for (const [spent, asks] of [[160_000, 2], [166_000, 1]] as const) {
-      calls.modelCalls.length = 0;
-      calls.modelQueue = [CUTS, flagged()];
-      // The clock is read once at the start, then after the cuts are in.
-      const at = Date.now();
-      const clock = vi.spyOn(Date, "now").mockImplementation(() => (calls.modelCalls.length === 0 ? at : at + spent));
-      await runProposedCuts(DECK).finally(() => clock.mockRestore());
-      expect(calls.modelCalls).toHaveLength(asks);
-      if (asks === 2) expect(calls.modelCalls[1].deadlineMs).toBe(10_000);
-    }
-  });
-
-  it("saves the cuts as they were when the look fails, and still records what it cost", async () => {
-    calls.lookFacts = true;
-    calls.modelQueue = [CUTS, { ok: false, errorClass: "timeout", usage: USAGE }];
-    await runProposedCuts(DECK);
-    const [, kept, , billed] = calls.persisted[0] as [unknown, unknown[], unknown, unknown[]];
-    expect(kept).toHaveLength(2);
-    expect(billed[1]).toEqual(LOOK_BILL);
-  });
-
-  it("keeps the cuts a deck over 100 still needs, their reasons withheld, when the look faults them all", async () => {
-    calls.lookFacts = true;
-    calls.modelQueue = [CUTS, flagged("bear1", "bear2")];
-    await runProposedCuts(DECK);
-    const [, kept, report] = calls.persisted[0] as [unknown, { oracleId: string; reason: string }[], { softened: { rule: string }[] }];
-    expect(kept.map((k) => [k.oracleId, k.reason])).toEqual([["bear1", deckCutsCopy.unchecked], ["bear2", deckCutsCopy.unchecked]]);
-    expect(report.softened.map((x) => x.rule)).toEqual(["secondLook", "secondLook"]);
   });
 });
 

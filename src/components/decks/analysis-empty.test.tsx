@@ -12,7 +12,6 @@ import { AnalysisEmpty } from "./analysis-empty";
 import { searchDescriptionCards } from "../cards/description-tag-search";
 import { DeckRowWiringProvider, type DeckRowWiring } from "./deck-row-wiring";
 import { deckDescriptionCopy } from "../../lib/copy/deck-description";
-import { howDeckWinsCopy } from "../../lib/copy/how-deck-wins";
 import { deckNoticesCopy } from "../../lib/copy/notices";
 
 // The description box's `[[` lookup comes through the deck wiring, as the builder shell mounts it: only that member is real here.
@@ -329,50 +328,5 @@ describe("AnalysisEmpty holds its height through the press", () => {
       render(<AnalysisEmpty phase="loading" onRequest={() => {}} />);
       expect(section().style.minHeight).toBe("");
     });
-  });
-});
-
-describe("AnalysisEmpty asking how the deck wins", () => {
-  const q = howDeckWinsCopy.question;
-
-  it("asks it in place of the description, and Analyze saves what Guided build carried in before it reads", async () => {
-    const onSave = vi.fn(async () => ({ ok: true as const }));
-    const onRequest = vi.fn();
-    render(<AnalysisEmpty phase="idle" onRequest={onRequest} description={null} onSaveDescription={onSave} asksWin={{ guided: "Win in one big turn." }} />);
-    expect((screen.getByLabelText(q.label) as HTMLTextAreaElement).value).toBe("Win in one big turn.");
-    expect(screen.getByText(q.helpGuided)).toBeInTheDocument();
-    expect(screen.queryByLabelText(deckDescriptionCopy.description.label)).toBeNull();
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Analyze" })); });
-    expect(onSave).toHaveBeenCalledWith("Win in one big turn.");
-    expect(onRequest).toHaveBeenCalledOnce();
-  });
-
-  it("saves a cleared Guided build answer as empty, and does not bring the words back over it", async () => {
-    const onSave = vi.fn(async () => ({ ok: true as const }));
-    const { unmount } = render(<AnalysisEmpty phase="idle" onRequest={() => {}} description={null} onSaveDescription={onSave} asksWin={{ guided: "Guided words." }} />);
-    fireEvent.change(screen.getByLabelText(q.label), { target: { value: "" } });
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Analyze" })); });
-    expect(onSave).toHaveBeenCalledWith("");
-    unmount();
-    render(<AnalysisEmpty phase="idle" onRequest={() => {}} description="" asksWin={{ guided: "Guided words." }} />);
-    expect((screen.getByLabelText(q.label) as HTMLTextAreaElement).value).toBe("");
-  });
-
-  it("gives way to a note saved in another tab while Guided build's words stand untouched", async () => {
-    const onSave = vi.fn(async () => ({ ok: true as const }));
-    const { rerender } = render(<AnalysisEmpty phase="idle" onRequest={() => {}} description={null} onSaveDescription={onSave} asksWin={{ guided: "Guided words." }} />);
-    rerender(<AnalysisEmpty phase="idle" onRequest={() => {}} description="Newer note." onSaveDescription={onSave} asksWin={{ guided: "Guided words." }} />);
-    expect((screen.getByLabelText(q.label) as HTMLTextAreaElement).value).toBe("Newer note.");
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Analyze" })); });
-    expect(onSave).not.toHaveBeenCalled();
-  });
-
-  it("starts with the note the deck already has, and blank when there is neither", () => {
-    const { unmount } = render(<AnalysisEmpty phase="idle" onRequest={() => {}} description="My note." asksWin={{ guided: "Guided words." }} />);
-    expect((screen.getByLabelText(q.label) as HTMLTextAreaElement).value).toBe("My note.");
-    unmount();
-    render(<AnalysisEmpty phase="idle" onRequest={() => {}} description={null} asksWin={{ guided: null }} />);
-    expect((screen.getByLabelText(q.label) as HTMLTextAreaElement).value).toBe("");
-    expect(screen.getByText(q.help)).toBeInTheDocument();
   });
 });

@@ -5,8 +5,6 @@
  * A run that dies in between leaves the id in the log and the worst case on the Costs page, and
  * `db:build:precon-overviews --collect <id>` picks the results up later (the API keeps them 29 days).
  *
- * The commander prose run sends through the same two halves (`prose-batch.ts`), but records its spend once, at its end.
- *
  * The client names the first-party endpoint, as the eval harness's does (`API_BASE_URL`): `.env`'s
  * `ANTHROPIC_BASE_URL` proxy serves no batches route.
  */
@@ -29,24 +27,11 @@ export async function submitBatch(requests: readonly Sent[]): Promise<string> {
   return batch.id;
 }
 
-/**
- * Waits for `batchId` to end and returns every result, keyed by `customId`. A failed status check is retried next tick.
- * `cancelAfterMs` gives up on a slow one: what it had finished is returned, and the rest come back canceled, which bill nothing.
- */
-export async function collectBatch(batchId: string, log: (line: string) => void, cancelAfterMs = Infinity): Promise<Got[]> {
+/** Waits for `batchId` to end and returns every result, keyed by `customId`. A failed status check is retried next tick. */
+export async function collectBatch(batchId: string, log: (line: string) => void): Promise<Got[]> {
   const api = anthropic().messages.batches;
-  const cancelAt = Date.now() + cancelAfterMs;
-  let canceled = false;
   let last = "";
   for (;;) {
-    if (!canceled && Date.now() >= cancelAt) {
-      log(`batch ${batchId}: canceling, not finished in ${Math.round(cancelAfterMs / 60_000)} minutes`);
-      // One that fails is tried again next tick, unless the batch has ended by then.
-      canceled = await api.cancel(batchId).then(() => true, (err: unknown) => {
-        log(`batch ${batchId}: cancel failed (${err instanceof Error ? err.message : String(err)})`);
-        return false;
-      });
-    }
     let b: Awaited<ReturnType<typeof api.retrieve>>;
     try {
       b = await api.retrieve(batchId);

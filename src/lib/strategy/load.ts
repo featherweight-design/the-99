@@ -16,8 +16,7 @@ import { freshVerifiedThemes } from "../labels/judged-read";
 import { freshJobsOf } from "../labels/read";
 import type { Job, LabelTheme } from "../labels/types";
 import type { StrategyTheme } from "./score";
-import { parseFocus } from "./focus";
-import { focusKeys } from "./focus-pick";
+import { parseStrategyKey } from "./focus";
 import {
   catalogBaseline, deckStrategy, pendingChanges, strategyAxis,
   type DeckStrategy, type KeyedStrategyCard, type PendingChange, type StrategyAxis, type StrategyBaseline, type StrategyCard, type StrategyKey,
@@ -179,14 +178,13 @@ export async function loadStrategyBaseline(
   return entry.value;
 }
 
-/** One strategy of the deck's focus, with its axis on the working list and whether the top five hold it. */
+/** The deck's focus, with its axis on the working list and whether the top five hold it. */
 export type StrategyFocus = { key: StrategyKey; axis: StrategyAxis; inTop: boolean };
 
 /** What the strategy block draws. */
 export type StrategyRead = {
   strategy: DeckStrategy;
-  /** The deck's focus, at most two (`FOCUS_MAX`), in the order they were picked; empty with none. */
-  picks: StrategyFocus[];
+  focus: StrategyFocus | null;
   /**
    * Each drawn strategy's change since the newest committed version, a key with no change left out. Null for a deck
    * with no version yet: there is nothing to compare with (a precon start's v0 is a version, and is compared with).
@@ -203,16 +201,17 @@ export function strategyRead(
 ): StrategyRead {
   const cards: StrategyCard[] = strategyCards(live);
   const strategy = deckStrategy(cards, baseline);
+  // A stored key the vocabulary no longer names (a theme retired since) reads as no focus.
+  const key = parseStrategyKey(storedFocus);
   const top = strategy.state === "ok" ? strategy.axes : [];
-  // A stored key the vocabulary no longer names (a theme retired since) is dropped.
-  const picks = focusKeys(parseFocus(storedFocus)).map((key) => ({
+  const focus = key === null ? null : {
     key,
     axis: top.find((a) => a.key === key) ?? strategyAxis(cards, baseline, key),
     inTop: top.some((a) => a.key === key),
-  }));
-  const keys = [...top.map((a) => a.key), ...picks.filter((p) => !p.inTop).map((p) => p.key)];
+  };
+  const keys = [...top.map((a) => a.key), ...(focus && !focus.inTop ? [focus.key] : [])];
   const pending = committed === null ? null : pendingChanges(strategyCards(committed), strategyCards(live), keys);
-  return { strategy, picks, pending };
+  return { strategy, focus, pending };
 }
 
 /** A deck's top strategies, its focus and its pending changes, or null for a deck that is not the reader's. */

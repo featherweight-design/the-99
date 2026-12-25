@@ -58,7 +58,6 @@ export function AnalysisPanel({
   pressSee,
   description = null,
   onSaveDescription,
-  asksWin,
   ledgerAvailability,
   onStats,
   compact = false,
@@ -106,8 +105,6 @@ export function AnalysisPanel({
   /** The deck's description (H35), and its save — passed straight to the empty state's field. */
   description?: string | null;
   onSaveDescription?: (value: string) => Promise<DeckMutationResult>;
-  /** The field asks "How does this deck win?" instead (`AnalysisEmpty`). */
-  asksWin?: { guided: string | null };
   /** Each deck card's ownership and availability, for the benchmark ledger's rows (decision 6). */
   ledgerAvailability?: LedgerAvailability;
   /** The ledger's Stats link: switch the deck page to Deck stats and scroll to `card`. */
@@ -217,7 +214,6 @@ export function AnalysisPanel({
           see={pressSee ?? null}
           description={description}
           onSaveDescription={onSaveDescription}
-          asksWin={asksWin}
         />
       ) : null) : null}
       <p role="status" className="sr-only">{announced}</p>

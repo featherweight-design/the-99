@@ -13,8 +13,7 @@ import { useTaggedField } from "../cards/use-tagged-field";
 import { useDeckRowWiring, useReportMissingWiring } from "./deck-row-wiring";
 import { MutationError } from "../ui/mutation-error";
 
-/** What the field asks and how much it takes. The default is the deck's description; "How does this deck win?" passes its own. */
-export type DescriptionAsk = { label: string; help: string; placeholder: string; maxLength: number; warnAt: number };
+const copy = deckDescriptionCopy.description;
 
 /**
  * The empty-state description field (STATES-deck-description.md §1), between the second
@@ -36,7 +35,6 @@ export function DeckDescriptionField({
   onBlur,
   saving,
   refused,
-  ask: copy = deckDescriptionCopy.description,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -44,7 +42,6 @@ export function DeckDescriptionField({
   onBlur: () => void;
   saving: boolean;
   refused: string | null;
-  ask?: DescriptionAsk;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const wiring = useDeckRowWiring();

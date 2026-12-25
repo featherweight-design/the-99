@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { db } from "../../db";
 import type { TuningCitation } from "../../db/schema";
-import { cardRowsQuery, focusCarriers, focusPack, strategyChips, type RunStrategy } from "./run";
+import { cardRowsQuery, focusPack, strategyChips, type RunStrategy } from "./run";
 import type { KeyedStrategyCard } from "./score";
 
 const card = (oracleId: string, typeLine: string, themes: KeyedStrategyCard["themes"] = []): KeyedStrategyCard =>
@@ -43,19 +43,6 @@ describe("strategyChips", () => {
   it("never chains the figure across two additions", () => {
     const both = strategyChips([line("x", null), line("x", null)], run, adds);
     expect(both.map((l) => l.evidence[0].value)).toEqual(["Tokens 11 → 12", "Tokens 11 → 12"]);
-  });
-
-  it("chips each of two picks an addition counts toward, and holds a cut on the second pick as on plan", () => {
-    const two: RunStrategy = { ...run, top: ["tokens"], also: { key: "lifegain", name: "Life gain", copies: 6 } };
-    const cards = new Map([["z", card("z", "Enchantment", ["tokens", "lifegain"])], ["w", card("w", "Instant", ["lifegain"])]]);
-    const [both, one] = strategyChips([line("z", null), line("w", null)], two, cards);
-    expect(both.evidence.slice(0, 2).map((e) => e.value)).toEqual(["Tokens 11 → 12", "Life gain 6 → 7"]);
-    expect(one.evidence[0]).toEqual({ kind: "focus", value: "Life gain 6 → 7" });
-    expect(strategyChips([line(null, "b")], two, cards)[0].evidence).toHaveLength(1);
-    expect(focusPack(two, [{ oracleId: "x", name: "Bitterblossom", typeLine: "Enchantment", roles: [], toward: ["tokens"] }])).toMatchObject({
-      name: "Tokens", also: { name: "Life gain", copies: 6, on: ["Healing Salve"] }, offTop: ["Llanowar Elves", "Ponder"], candidates: [{ toward: ["Tokens"] }],
-    });
-    expect(focusCarriers(two)).toEqual([{ name: "Tokens", oracleIds: ["a"] }, { name: "Life gain", oracleIds: ["b"] }]);
   });
 
   it("leads a cut on none of the top strategies nor the focus with its own chip", () => {

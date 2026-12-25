@@ -38,7 +38,7 @@ export async function openTuning(opts: { connect?: () => Promise<Awaited<ReturnT
   const { PROMPT_VERSION } = await import("../../../src/lib/tuning/prompt-version");
   const { focusPack, loadRunStrategy } = await import("../../../src/lib/strategy/run");
   const { loadFocusCandidates } = await import("../../../src/lib/strategy/candidates");
-  type Focus = import("../../../src/lib/strategy/focus-pick").Focus;
+  type StrategyKey = import("../../../src/lib/strategy/score").StrategyKey;
   type EvidencePack = import("../../../src/lib/tuning/evidence").EvidencePack;
   type TuningResponse = import("../../../src/lib/tuning/response-schema").TuningResponse;
   type DeckGame = import("../../../src/lib/decks/games").DeckGame;
@@ -64,7 +64,7 @@ export async function openTuning(opts: { connect?: () => Promise<Awaited<ReturnT
   /** The pack and messages for each deck, by the app's own path. `overlay[i]` replaces deck i's
    *  intent and games in memory, before the pack is built. `focusOf` sets a deck's strategy focus in memory, as the
    *  run does (`loadRunStrategy`, `focusPack`), whatever the deck has stored. */
-  async function prepare(ids: readonly string[], variant: TuningVariant, overlay: readonly OverlayDeck[] | null, focusOf?: ReadonlyMap<string, Focus>) {
+  async function prepare(ids: readonly string[], variant: TuningVariant, overlay: readonly OverlayDeck[] | null, focusOf?: ReadonlyMap<string, StrategyKey>) {
     const out: { deckId: string; pack: EvidencePack; system: string; user: string }[] = [];
     for (const [i, deckId] of ids.entries()) {
       const inputs = await tuningInputs(deckId, userId);

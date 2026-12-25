@@ -17,7 +17,6 @@ import {
 import { readAllowance } from "../model/allowance";
 import { withPayments } from "../payments/flag";
 import { cacheForUser } from "../cache/user-lists";
-import { playerWords } from "../how-deck-wins/words";
 import { listFingerprint, profileFingerprint } from "../profile/fingerprint";
 import { loadDeckProfileFromHead, readProfileHead, type ProfileHead } from "../profile/load";
 import { PROFILE_VERSION } from "../profile/version";
@@ -42,8 +41,8 @@ import type { Store } from "../stores/rows";
 import type { Availability } from "./availability";
 import { loadAvailability } from "./availability-query";
 import { liveLockedIds } from "./locks";
-import { parseFocus } from "../strategy/focus";
-import type { Focus } from "../strategy/focus-pick";
+import { parseStrategyKey } from "../strategy/focus";
+import type { StrategyKey } from "../strategy/score";
 
 /**
  * Deck tuning's reads. SERVER-ONLY: it imports the database.
@@ -69,7 +68,7 @@ export type TuningInputs = {
   /** "Kept for this deck" (H35, PR 2). Null/empty/false until the player sets them — no seeding. */
   limits: { capCents: number | null; sets: readonly string[]; ownedOnly: boolean; otherDecks?: boolean };
   /** The deck's strategy focus, read only with the Analysis tab on; a retired key reads as none. */
-  focus: Focus | null;
+  focus: StrategyKey | null;
 };
 
 /**
@@ -94,7 +93,6 @@ export async function tuningInputs(deckId: string, userId: string): Promise<Tuni
     listDeckGames(deckId, userId),
     db.select({
       intent: decks.intent,
-      winNote: decks.winNote,
       tuningCapCents: decks.tuningCapCents,
       tuningSets: decks.tuningSets,
       tuningOwnedOnly: decks.tuningOwnedOnly,
@@ -114,8 +112,8 @@ export async function tuningInputs(deckId: string, userId: string): Promise<Tuni
     readerStoreForPage(userId),
   ]);
   if (!deck) return null;
-  const intent = playerWords(deck);
-  const focus = parseFocus(deck.strategyFocus);
+  const intent = deck.intent;
+  const focus = parseStrategyKey(deck.strategyFocus);
   const limits = {
     capCents: deck.tuningCapCents,
     sets: deck.tuningSets ?? [],
@@ -404,7 +402,6 @@ export function liveOf(
     newestPriceAsOf: read.newestPriceAsOf,
     ...(ask ? { ask } : {}),
     ...(v2?.cutAsk !== undefined ? { cutAsk: v2.cutAsk } : {}),
-    ...(v2?.maybeIds ? { maybeIds: v2.maybeIds } : {}),
   };
 }
 

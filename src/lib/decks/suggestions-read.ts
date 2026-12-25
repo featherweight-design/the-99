@@ -19,7 +19,7 @@ import type { EdhrecData } from "../edhrec/parse";
 import { byInclusion, inclusionLookup } from "../edhrec/inclusion-rank";
 import { loadBuildSupport, readBuild } from "../edhrec/build-support";
 import { focusThemeSlugs } from "../strategy/edhrec-themes";
-import { parseFocus } from "../strategy/focus";
+import { parseStrategyKey } from "../strategy/focus";
 import { mergeEdhrecData } from "../edhrec/merge";
 import { readPairSupport, resolvePairEdhrecData } from "../edhrec/pair-read";
 import { type PoolCard } from "../recs/score";
@@ -196,7 +196,7 @@ export function readChosenBuild(
 ): ReturnType<typeof readBuild> {
   return readBuild({
     pair: args.hasPartner, commanderOracleId: args.commanderOracleId, tags: args.tags,
-    choices: focusThemeSlugs(parseFocus(args.focus)), join: "any",
+    choices: focusThemeSlugs(parseStrategyKey(args.focus)), join: "any",
   }, load);
 }
 

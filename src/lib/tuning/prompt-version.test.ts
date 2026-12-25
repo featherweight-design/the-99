@@ -10,7 +10,7 @@ describe("PROMPT_VERSION", () => {
 });
 
 describe("PROMPT_VERSION_V2", () => {
-  it("is 22: the deck's Maybeboard is listed", () => {
-    expect(PROMPT_VERSION_V2).toBe(22);
+  it("is 18: the staples and the Game Changers list carry rules text, and the evidence is in American English", () => {
+    expect(PROMPT_VERSION_V2).toBe(18);
   });
 });

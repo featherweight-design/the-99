@@ -1,7 +1,7 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 
-import { cutsFingerprint, okCutsRunWhere, reapableCutsRuns } from "./cuts-read";
+import { okCutsRunWhere, reapableCutsRuns } from "./cuts-read";
 
 describe("reaping Proposed cuts runs", () => {
   it("touches only the reader's own pending runs of this tool on this deck, past the cutoff", () => {
@@ -25,16 +25,5 @@ describe("the ok run the panel reads", () => {
     const q = new PgDialect().sqlToQuery(okCutsRunWhere("deck-1", "user-1", null)!);
     expect(q.sql).not.toContain(`"deck_suggestion_runs"."id" =`);
     expect(q.params).toEqual(["deck-1", "proposed_cuts", "user-1", "ok"]);
-  });
-});
-
-describe("the focus in the fingerprint", () => {
-  const head = { deckId: "d", userId: "u", commanderOracleId: "c", partnerOracleId: null, declaredBracket: null, cards: [] } as unknown as Parameters<typeof cutsFingerprint>[0];
-  const at = (focus: string | null) => cutsFingerprint(head, [], null, [], focus);
-
-  it("moves when a focus is picked, and reads two picks alike whichever came first", () => {
-    expect(at("tokens")).not.toBe(at(null));
-    expect(at("tokens|mill")).not.toBe(at("tokens"));
-    expect(at("tokens|mill")).toBe(at("mill|tokens"));
   });
 });

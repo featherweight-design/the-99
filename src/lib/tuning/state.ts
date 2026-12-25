@@ -207,6 +207,4 @@ export type TuningLive = {
   ask?: V2Ask;
   /** What the cut call asked for, once it has started (`V2RunReport.cutAsk`). */
   cutAsk?: number;
-  /** The Maybeboard's cards when the run started (`V2RunReport.maybeIds`), so an addition among them is marked as it lands. */
-  maybeIds?: readonly string[];
 };

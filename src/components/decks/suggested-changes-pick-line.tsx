@@ -26,12 +26,8 @@ const cardCopy = deckTuningCopy.card;
  */
 export function SuggestedChangesPickLine({
   item, permits, newestPriceAsOf, picked, off, onToggle, fresh = false, aim, readOnly = false, ownedFromOtherDecks = false, siblings,
-  fromMaybe = false, onMaybe = false, ownFlag = false, sent = false, onSend, onUnsend, sendBusy = false,
+  ownFlag = false, sent = false, onSend, onUnsend, sendBusy = false,
 }: {
-  /** The addition was on the deck's Maybeboard when the run read it: the line says so. */
-  fromMaybe?: boolean;
-  /** That card is still on it: the Maybeboard square is lit, and its press takes the card off. */
-  onMaybe?: boolean;
   /** The card is on the Maybeboard (an addition parked, a cut moved out): `Sent` reads in the Pick's place with its own
    *  Undo, and the line counts toward neither picks nor Apply. */
   sent?: boolean;
@@ -60,13 +56,7 @@ export function SuggestedChangesPickLine({
 }) {
   const isAdd = item.side === "add";
   const applied = item.verdict === "accepted";
-  const priced = addMarkOf(item, newestPriceAsOf, { ownedFromOtherDecks });
-  const addMark = fromMaybe ? (
-    <span className="inline-flex items-center gap-[10px]">
-      <span data-sc-from-maybe="" className="whitespace-nowrap font-mono text-[10.5px]" style={{ color: "var(--accent-text)" }}>{suggestedChangesV2Copy.maybe.from}</span>
-      {priced}
-    </span>
-  ) : priced;
+  const addMark = addMarkOf(item, newestPriceAsOf, { ownedFromOtherDecks });
   const shift = bracketShift(permits, item.bracketAfter);
   const asked = aim !== null && reachesAim(aim, item.side, item.bracketAfter);
   const on = picked && !applied;
@@ -175,12 +165,9 @@ export function SuggestedChangesPickLine({
             type="button"
             disabled={sendBusy}
             data-sc-send=""
-            aria-pressed={onMaybe || undefined}
-            aria-label={onMaybe ? maybeCopy.onBoardAria(item.cardName) : maybeCopy.sendAria(item.cardName)}
-            onClick={onMaybe ? onUnsend : onSend}
-            className={`flex size-[44px] flex-none items-center justify-center rounded-[7px] md:size-[32px] ${onMaybe
-              ? "bg-[color-mix(in_oklab,var(--accent)_18%,transparent)] text-[color:var(--accent-text)] [border:1px_solid_var(--accent)]"
-              : "text-[color:var(--fg-muted)] hover:text-[color:var(--fg)] [border:1px_solid_var(--border-strong)]"}`}
+            aria-label={maybeCopy.sendAria(item.cardName)}
+            onClick={onSend}
+            className="flex size-[44px] flex-none items-center justify-center rounded-[7px] text-[color:var(--fg-muted)] hover:text-[color:var(--fg)] md:size-[32px] [border:1px_solid_var(--border-strong)]"
           >
             <MaybeMark size={16} />
           </button>
