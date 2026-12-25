@@ -17,6 +17,7 @@ import {
 import { readAllowance } from "../model/allowance";
 import { withPayments } from "../payments/flag";
 import { cacheForUser } from "../cache/user-lists";
+import { playerWords } from "../how-deck-wins/words";
 import { listFingerprint, profileFingerprint } from "../profile/fingerprint";
 import { loadDeckProfileFromHead, readProfileHead, type ProfileHead } from "../profile/load";
 import { PROFILE_VERSION } from "../profile/version";
@@ -93,6 +94,7 @@ export async function tuningInputs(deckId: string, userId: string): Promise<Tuni
     listDeckGames(deckId, userId),
     db.select({
       intent: decks.intent,
+      winNote: decks.winNote,
       tuningCapCents: decks.tuningCapCents,
       tuningSets: decks.tuningSets,
       tuningOwnedOnly: decks.tuningOwnedOnly,
@@ -112,7 +114,7 @@ export async function tuningInputs(deckId: string, userId: string): Promise<Tuni
     readerStoreForPage(userId),
   ]);
   if (!deck) return null;
-  const intent = deck.intent;
+  const intent = playerWords(deck);
   const focus = parseFocus(deck.strategyFocus);
   const limits = {
     capCents: deck.tuningCapCents,

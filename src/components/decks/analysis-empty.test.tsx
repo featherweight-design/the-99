@@ -12,6 +12,7 @@ import { AnalysisEmpty } from "./analysis-empty";
 import { searchDescriptionCards } from "../cards/description-tag-search";
 import { DeckRowWiringProvider, type DeckRowWiring } from "./deck-row-wiring";
 import { deckDescriptionCopy } from "../../lib/copy/deck-description";
+import { howDeckWinsCopy } from "../../lib/copy/how-deck-wins";
 import { deckNoticesCopy } from "../../lib/copy/notices";
 
 // The description box's `[[` lookup comes through the deck wiring, as the builder shell mounts it: only that member is real here.
@@ -328,5 +329,30 @@ describe("AnalysisEmpty holds its height through the press", () => {
       render(<AnalysisEmpty phase="loading" onRequest={() => {}} />);
       expect(section().style.minHeight).toBe("");
     });
+  });
+});
+
+describe("AnalysisEmpty asking how the deck wins", () => {
+  const q = howDeckWinsCopy.question;
+
+  it("asks it in place of the description, and Analyze saves what Guided build carried in before it reads", async () => {
+    const onSave = vi.fn(async () => ({ ok: true as const }));
+    const onRequest = vi.fn();
+    render(<AnalysisEmpty phase="idle" onRequest={onRequest} description={null} onSaveDescription={onSave} asksWin={{ guided: "Win in one big turn." }} />);
+    expect((screen.getByLabelText(q.label) as HTMLTextAreaElement).value).toBe("Win in one big turn.");
+    expect(screen.getByText(q.helpGuided)).toBeInTheDocument();
+    expect(screen.queryByLabelText(deckDescriptionCopy.description.label)).toBeNull();
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Analyze" })); });
+    expect(onSave).toHaveBeenCalledWith("Win in one big turn.");
+    expect(onRequest).toHaveBeenCalledOnce();
+  });
+
+  it("starts with the note the deck already has, and blank when there is neither", () => {
+    const { unmount } = render(<AnalysisEmpty phase="idle" onRequest={() => {}} description="My note." asksWin={{ guided: "Guided words." }} />);
+    expect((screen.getByLabelText(q.label) as HTMLTextAreaElement).value).toBe("My note.");
+    unmount();
+    render(<AnalysisEmpty phase="idle" onRequest={() => {}} description={null} asksWin={{ guided: null }} />);
+    expect((screen.getByLabelText(q.label) as HTMLTextAreaElement).value).toBe("");
+    expect(screen.getByText(q.help)).toBeInTheDocument();
   });
 });

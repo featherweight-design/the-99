@@ -868,6 +868,12 @@ export const decks = pgTable("decks", {
    */
   intent: text("intent"),
   /**
+   * The player's note on how the deck wins ("How does this deck win?", "Did we miss something?"), in their words, card tags
+   * stored as names. Read by Suggested changes and Proposed cuts in place of `intent` while it is set
+   * (`src/lib/how-deck-wins/words.ts`). Null until given. Up to 800 code points.
+   */
+  winNote: text("win_note"),
+  /**
    * DEAD WEIGHT since H35 (ruling 3): a fill no longer seeds a line, and nothing writes true
    * here any more. Kept for now rather than dropped — the column's future is engineering's call
    * — but every seeded row was migrated to null when this stopped.
@@ -1004,6 +1010,7 @@ export const decks = pgTable("decks", {
     // Code points, as Postgres's char_length counts them — the app's cap counts the same way.
     // 240, up from 120 (H35): the description is read by two model readers now, not one.
     check("decks_intent_length_check", sql`${t.intent} is null or char_length(${t.intent}) <= 240`),
+    check("decks_win_note_length_check", sql`${t.winNote} is null or char_length(${t.winNote}) <= 800`),
     check("decks_answer_theme_join_check", sql`${t.answerThemeJoin} in ('all', 'any')`),
     check("decks_answer_budget_check", sql`${t.answerBudgetCents} is null or (${t.answerBudgetCents} >= 100 and ${t.answerBudgetCents} % 100 = 0)`),
     check("decks_answer_bracket_range", sql`${t.answerBracket} is null or ${t.answerBracket} between 1 and 5`),

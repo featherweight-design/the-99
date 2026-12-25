@@ -253,6 +253,8 @@ export type DeckDetail = {
   intent: string | null;
   /** True while the intent is the app's own words; the player's first edit clears it for good. */
   intentSeeded: boolean;
+  /** The player's note on how the deck wins; null until given. Optional on the type, as `limits` is. */
+  winNote?: string | null;
   /** "Kept for this deck" (H35, PR 2). Null/empty/false until the player sets them. Optional on
    *  the type — not every caller builds this field by hand — but `getDeckDetail` always sets it. */
   limits?: { capCents: number | null; sets: readonly string[]; ownedOnly: boolean; otherDecks?: boolean };
@@ -314,6 +316,7 @@ export function deckDetailReads(deckId: string, userId: string) {
         declaredBracket: decks.declaredBracket,
         intent: decks.intent,
         intentSeeded: decks.intentSeeded,
+        winNote: decks.winNote,
         tuningCapCents: decks.tuningCapCents,
         tuningSets: decks.tuningSets,
         tuningOwnedOnly: decks.tuningOwnedOnly,
@@ -640,6 +643,7 @@ export async function getDeckDetail(
     declaredBracket: (deck.declaredBracket as Bracket | null) ?? null,
     intent: deck.intent,
     intentSeeded: deck.intentSeeded,
+    winNote: deck.winNote,
     limits: {
       capCents: deck.tuningCapCents,
       sets: deck.tuningSets ?? [],

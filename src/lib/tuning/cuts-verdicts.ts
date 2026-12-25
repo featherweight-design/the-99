@@ -5,6 +5,7 @@ import { db } from "../../db";
 import { deckCards, deckCutItems, deckMaybeCards, deckProxies, deckSuggestionRuns, decks, type ApplySnapshot } from "../../db/schema";
 import { MAYBE_LIMIT } from "../decks/maybe";
 import { cutsFingerprint, readKeyCardNames } from "../decks/cuts-read";
+import { playerWords } from "../how-deck-wins/words";
 import { isLiveLocked, liveLockedIds, pruneOrphanLocks, reviveDormantTags } from "../decks/locks";
 import { pruneOrphanProxies } from "../decks/prune-proxies";
 import { touchDeck } from "../decks/touch";
@@ -49,8 +50,9 @@ async function deckFingerprint(
   const head = await readProfileHead(tx, deckId, userId);
   if (!head) return null;
   const locked = [...(await liveLockedIds(tx, deckId))];
-  const [d] = await tx.select({ intent: decks.intent, strategyFocus: decks.strategyFocus }).from(decks).where(and(eq(decks.id, deckId), eq(decks.userId, userId)));
-  return cutsFingerprint(head, locked, d?.intent?.trim() ? d.intent : null, keyCards ?? (await readKeyCardNames(head)), parseFocus(d?.strategyFocus));
+  const [d] = await tx.select({ intent: decks.intent, winNote: decks.winNote, strategyFocus: decks.strategyFocus }).from(decks).where(and(eq(decks.id, deckId), eq(decks.userId, userId)));
+  const words = d ? playerWords(d) : null;
+  return cutsFingerprint(head, locked, words?.trim() ? words : null, keyCards ?? (await readKeyCardNames(head)), parseFocus(d?.strategyFocus));
 }
 
 /** The Key cards, read ONCE per verdict: both fingerprints of one transaction must be made from the

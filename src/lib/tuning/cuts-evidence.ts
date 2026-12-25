@@ -1,4 +1,4 @@
-import { deckDescriptionCopy } from "../copy/deck-description";
+import { WIN_NOTE_MAX } from "../how-deck-wins/words";
 import { deckNameIndex, normalizeName } from "../synopsis/facts";
 import { playerText } from "../model/player-text";
 import type { MixRole } from "../decks/mix";
@@ -189,7 +189,7 @@ export function buildCutsPack(input: {
     } }),
     intent: intent === null ? null : {
       raw: intent,
-      block: playerText("What the deck is for, in the player's own words", intent, deckDescriptionCopy.description.maxLength),
+      block: playerText("What the deck is for, in the player's own words", intent, WIN_NOTE_MAX),
     },
     missing: facts.missing,
     support: facts.support,

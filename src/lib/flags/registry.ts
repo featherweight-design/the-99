@@ -40,6 +40,9 @@ export const FLAGS = [
   // can have it on his account first by an account override (All features leaves it out, `ALL_FEATURES_EXCLUDED`); it raises
   // no capability of its own, since the Guided build it switches rides its parent.
   { name: "GUIDED_V2_ENABLED", kind: "feature", needs: "PRECON_UPGRADE_ENABLED" },
+  // How this deck wins: the question before Analyze, the box under the Overview and its note. A feature, so Hugh has it on his
+  // account first by an account override (All features leaves it out, `ALL_FEATURES_EXCLUDED`).
+  { name: "HOW_DECK_WINS_ENABLED", kind: "feature" },
   { name: "LIST_CACHE_ENABLED", kind: "plumbing", fallback: "on" },
   // Card of the week (Lore handoff Y0): the public `/lore` pages and the `lore` What's new kind. Plumbing, so app-wide
   // only: the pages are public and decided with no account, and the feed kind must agree with them.
@@ -147,6 +150,8 @@ export const ALL_FEATURES_EXCLUDED: Readonly<Partial<Record<SwitchName, string>>
   // Guided build v2 joined 2026-12-21: it charges 3 credits while the shipped Guided copy still says 2, and its wait is not built
   // yet. It is turned on by an account override until both ship.
   GUIDED_V2_ENABLED: "charges 3 credits before the copy and the wait that go with it ship",
+  // How this deck wins joined 2026-12-24 (Hugh: hidden for a while, on for his account only).
+  HOW_DECK_WINS_ENABLED: "Hugh is testing it on his own account before anyone else sees it",
   // SUGGESTED_CHANGES_V2_ENABLED left on 2026-10-29 (Hugh: switches are on by default for his account), once
   // its intake, wait, results and apply had shipped; the switch itself retired 2026-12-21.
 };

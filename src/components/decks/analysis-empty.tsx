@@ -10,6 +10,8 @@ import { deckDescriptionCopy } from "../../lib/copy/deck-description";
 import { plainText } from "../../lib/decks/notes-body";
 import type { DeckMutationResult } from "../../lib/decks/mutation-result";
 import { AnalysisRing } from "./analysis-ring";
+import { howDeckWinsCopy } from "../../lib/copy/how-deck-wins";
+import { WIN_NOTE_MAX } from "../../lib/how-deck-wins/words";
 import { DeckDescriptionField } from "./deck-description-field";
 import { ProvenanceOpener } from "./provenance-panel";
 import { CreditsText } from "../ui/credits-text";
@@ -36,6 +38,7 @@ export function AnalysisEmpty({
   see = null,
   description = null,
   onSaveDescription,
+  asksWin,
 }: {
   phase: "idle" | "loading" | "failed";
   /**
@@ -71,9 +74,14 @@ export function AnalysisEmpty({
   /** Saves the description. The press (below) awaits this before it reads (engineering note 1):
    *  a description typed seconds before Analyze must not be lost to a race. */
   onSaveDescription?: (value: string) => Promise<DeckMutationResult>;
+  /** Set while the field asks "How does this deck win?" in place of the description (`HOW_DECK_WINS_ENABLED`): `description`
+   *  and `onSaveDescription` are then the note's. `guided` is what the player typed in Guided build, which an unanswered field
+   *  starts with; the press saves it like anything typed here. */
+  asksWin?: { guided: string | null };
 }) {
+  const fromGuided = Boolean(asksWin?.guided) && !description;
   const noteId = useId();
-  const [draft, setDraft] = useState(description ?? "");
+  const [draft, setDraft] = useState(fromGuided ? asksWin!.guided! : description ?? "");
   const [savingDescription, setSavingDescription] = useState(false);
   const [descriptionRefused, setDescriptionRefused] = useState<string | null>(null);
   const [descriptionAnnounced, setDescriptionAnnounced] = useState("");
@@ -108,12 +116,12 @@ export function AnalysisEmpty({
         // below ever executes — which would have the `finally` clear the ref back to null and
         // this line immediately re-set it to an already-settled promise, stuck until unmount.
         const result = await Promise.resolve().then(() => onSaveDescription(trimmed));
-        if (result.ok) setDescriptionAnnounced(deckDescriptionCopy.announce.descriptionSaved);
+        if (result.ok) setDescriptionAnnounced(asksWin ? howDeckWinsCopy.announceSaved : deckDescriptionCopy.announce.descriptionSaved);
         else setDescriptionRefused(result.message);
         return result;
       } catch (e) {
         captureClientError("deck.description", e);
-        const result: DeckMutationResult = { ok: false, message: deckDescriptionCopy.description.refused };
+        const result: DeckMutationResult = { ok: false, message: asksWin ? howDeckWinsCopy.refused : deckDescriptionCopy.description.refused };
         setDescriptionRefused(result.message);
         return result;
       } finally {
@@ -195,6 +203,12 @@ export function AnalysisEmpty({
                 onBlur={() => void saveDescription()}
                 saving={savingDescription}
                 refused={descriptionRefused}
+                ask={asksWin ? {
+                  label: howDeckWinsCopy.question.label,
+                  help: fromGuided ? howDeckWinsCopy.question.helpGuided : howDeckWinsCopy.question.help,
+                  placeholder: howDeckWinsCopy.question.placeholder,
+                  maxLength: WIN_NOTE_MAX, warnAt: WIN_NOTE_MAX - 20,
+                } : undefined}
               />
             </div>
           ) : null}
