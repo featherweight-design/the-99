@@ -31,7 +31,7 @@ on:
         required: false
         default: ""
       send:
-        description: "batch (half price), direct (full price, minutes), or a left-over batch's id: cancel it and send the rest direct"
+        description: "batch (half price), direct (full price, minutes), or a left-over batch's id: cancel it and send the rest direct. shortlist always sends direct"
         required: false
         default: "batch"
       seal:

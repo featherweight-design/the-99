@@ -5,7 +5,7 @@
  * The repair is a second whole call, about the cost of the first, so what a first draft is refused for is what the Overview
  * overspends on. Everything here is the app's own: the facts, prompt, schema, call settings, the check and the repair targets
  * (`run` in `src/lib/synopsis/generate.ts`). Two differences: the reading is built fresh from the deck rather than read as
- * stored, and the drafts go through the Batch API, at half price. No repair is sent.
+ * stored, and the drafts go through the Batch API at half price, or direct at the full one (`--send`). No repair is sent.
  *
  * READS staging only, through `connectStaging` (read-only, refused anywhere else); writes to no database. The same `n` gives
  * the same decks, so two arms are read on one set: dispatch the `AI cost eval` workflow from main, then from the branch.
@@ -13,8 +13,8 @@
  * THIS REPOSITORY IS PUBLIC, and so are its Actions logs: the log carries counts only. The drafts name cards an account owns,
  * so they leave the runner sealed (`lib/seal.mts`).
  *
- * SPEND: dry by default (`spend-flag.mts`), under the hard cap the `ai-cost` evals share. The batch's worst case is on the
- * ledger before it is sent, and its meters replace it after.
+ * SPEND: dry by default (`spend-flag.mts`), under the hard cap the `ai-cost` evals share. A worst case is on the ledger
+ * before anything is sent, and the meters replace it after (`lib/direct.mts`).
  */
 import "../lib/env.mjs";
 

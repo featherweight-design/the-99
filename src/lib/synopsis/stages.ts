@@ -488,6 +488,8 @@ export function dropUnreachableTurn(text: string, facts: Pick<SynopsisFacts, "ca
   // The turn opened its sentence: the next word does now.
   const opens = before === "" || /[.!?]$/.test(before);
   if (opens ? !/^(?:,\s|\s+\[\[)/.test(after) : !CLOSES.test(after) || !/[\w\])]$/.test(before) || NEEDS_THE_TURN.test(before)) return text;
+  // "with the commander coming down." says nothing without its turn.
+  if (/\b(?:coming|comes?) down$/i.test(before) && /^(?:$|[.!?])/.test(after)) return text;
   // Set off by a comma on each side: taking it out would leave one of the pair.
   if (!opens && at[0].startsWith(",") && after.startsWith(",")) return text;
   const rest = opens ? after.replace(/^,?\s*/, "").replace(/^[a-z]/, (c) => c.toUpperCase()) : after;

@@ -15,7 +15,7 @@ const AT_ONCE = 6;
  * - `batch`: one batch at half price, its worst case on the ledger first.
  * - `direct`: one call each at the full price, a few at a time, each call's worst case on the ledger before it is sent.
  * - a batch's id: a batch an earlier run left behind. It is canceled when it is still running, what it had finished is
- *   used, its pending ledger line is settled, and the rest are sent direct. A canceled request bills nothing.
+ *   used, its pending ledger line (the task's newest open batch line) is settled, and the rest are sent direct. A canceled request bills nothing.
  *
  * Nothing logged names a request: a custom id can be a deck's.
  */
@@ -51,8 +51,9 @@ export async function sendPriced(requests: readonly Priced[], how: string, opts:
     usd = billed(got, true);
     const { entries } = readLedger(ledger);
     const settled = new Set(entries.map((e) => e.settles));
-    const open = entries.findLast((e) => e.pending?.startsWith(`${task}-`) && !settled.has(e.pending));
+    const open = entries.findLast((e) => e.pending !== undefined && new RegExp(`^${task}-\\d+$`).test(e.pending) && !settled.has(e.pending));
     if (open?.pending && done.length === got.length) record(ledger, { at: at(), runId: open.pending, source: how, usd, requests: left.length, settles: open.pending });
+    else log(`batch ${how}: its $${usd.toFixed(4)} is not on the ledger; add it by hand`);
     log(`batch ${how}: ${got.length} of ${requests.length} answered`);
   }
 

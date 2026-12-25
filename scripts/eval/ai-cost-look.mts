@@ -22,7 +22,7 @@ import "../lib/env.mjs";
 import { parseArgs } from "node:util";
 
 import { LEDGER_LIMITS } from "../../src/lib/eval/ledger-limits";
-import { LOOK_EFFORT, LOOK_MODEL, LOOK_REPLY_TOKENS, lookSchema, lookVerdicts, prepareLook, type LookCard, type LookFlag } from "../../src/lib/tuning/second-look";
+import { LOOK_EFFORT, LOOK_MODEL, LOOK_REPLY_TOKENS, lookSchema, lookVerdictOf, lookVerdicts, prepareLook, type LookCard, type LookFlag } from "../../src/lib/tuning/second-look";
 import { sendPriced } from "./lib/direct.mjs";
 import { acquireRunLock, readLedger, spent } from "./lib/ledger.mjs";
 import { costUsd, rates } from "./lib/pricing.mjs";
@@ -146,8 +146,10 @@ for (const [i, list] of lists.entries()) {
   if (planted) asks.push({ list, planted: card!.name, prompt: planted, facts: planted.facts });
 }
 
-const requests = asks.flatMap((ask, a) => ARMS.flatMap((arm) => (arm.again && ask.planted === null ? [1, 2] : [1]).map((rep) => ({
-  customId: `${a}-${arm.id}-${rep}`, ask, arm, rep,
+/** Named by the list, not its place in the query, so a left-over batch's answers still meet their own lists. */
+const idOf = (ask: (typeof asks)[number], arm: string, rep: number) => `${ask.list.id}-${ask.planted === null ? "w" : "p"}-${arm}-${rep}`;
+const requests = asks.flatMap((ask) => ARMS.flatMap((arm) => (arm.again && ask.planted === null ? [1, 2] : [1]).map((rep) => ({
+  customId: idOf(ask, arm.id, rep), ask, arm, rep,
   params: buildParams({ model: arm.model, system: ask.prompt.system, user: ask.prompt.user, maxTokens: arm.maxTokens, schema: lookSchema }, { effort: arm.effort }),
 }))));
 
@@ -162,47 +164,53 @@ const { got: results, usd } = await sendPriced(requests.map((q) => ({
 })), args.send, { ledger: args.ledger, capUsd: CAP_USD, task: "look", log });
 const got = new Map(results.map((r) => [r.customId, r]));
 
-/** The cards a look would act on, by the app's rule, or null for a look with no usable answer. */
+/** The listed cards a look would act on, matched as the app matches them (`lookVerdictOf`), or null for a look with no usable answer. */
+const actedOn = (ask: Ask, flags: readonly LookFlag[]) => {
+  const verdicts = lookVerdicts(flags, ask.list.side);
+  const names = ask.list[ask.list.side === "in" ? "adds" : "cuts"].flatMap((l) => ask.facts.get(l.oracleId)?.name ?? []);
+  return new Set(names.filter((name) => lookVerdictOf(verdicts, name)));
+};
 const answers = new Map<string, { flags: LookFlag[]; acted: Set<string> } | null>();
-const meters = new Map<string, { looks: number; failed: number; usd: number; out: number; ms: number[] }>();
+const meters = new Map<string, { looks: number; billed: number; failed: number; usd: number; out: number; ms: number[] }>();
 for (const q of requests) {
   const r = got.get(q.customId);
   const read = r?.ok ? parseReply(lookSchema, r.message) : null;
   const flags = read?.ok ? read.value.flags : null;
-  answers.set(q.customId, flags && { flags, acted: new Set(lookVerdicts(flags, q.ask.list.side).keys()) });
-  const m = meters.get(q.arm.id) ?? { looks: 0, failed: 0, usd: 0, out: 0, ms: [] };
+  answers.set(q.customId, flags && { flags, acted: actedOn(q.ask, flags) });
+  const m = meters.get(q.arm.id) ?? { looks: 0, billed: 0, failed: 0, usd: 0, out: 0, ms: [] };
   m.looks += 1;
   if (!flags) m.failed += 1;
   // At the price a player's look pays, not the batch's.
-  if (r?.ok) { m.usd += costUsd(q.arm.model, r.message.usage, { batch: false }); m.out += r.message.usage.output_tokens; if (r.elapsedMs) m.ms.push(r.elapsedMs); }
+  if (r?.ok) { m.billed += 1; m.usd += costUsd(q.arm.model, r.message.usage, { batch: false }); m.out += r.message.usage.output_tokens; if (r.elapsedMs) m.ms.push(r.elapsedMs); }
   meters.set(q.arm.id, m);
 }
 
-const actedOf = (a: number, arm: string, rep: number) => answers.get(`${a}-${arm}-${rep}`)?.acted ?? new Set<string>();
+const actedOf = (ask: Ask, arm: string, rep: number) => answers.get(idOf(ask, arm, rep))?.acted ?? new Set<string>();
+const withShipped = ARMS.some((arm) => arm.id === "ships");
 const secondsAt = (ms: readonly number[], q: number) => ([...ms].sort((a, b) => a - b)[Math.floor(q * (ms.length - 1))] / 1000).toFixed(1);
 for (const arm of ARMS) {
   const m = meters.get(arm.id)!;
   let planted = 0; let caught = 0; let agreed = 0; let kept = 0; let flagged = 0; let alone = 0;
-  for (const [a, ask] of asks.entries()) {
+  for (const ask of asks) {
     if (ask.planted !== null) {
       planted += 1;
-      if (actedOf(a, arm.id, 1).has(ask.planted.trim().toLowerCase())) caught += 1;
+      if (actedOf(ask, arm.id, 1).has(ask.planted)) caught += 1;
       continue;
     }
-    const [one, two] = [actedOf(a, "ships", 1), actedOf(a, "ships", 2)];
-    const mine = actedOf(a, arm.id, 1);
+    const [one, two] = [actedOf(ask, "ships", 1), actedOf(ask, "ships", 2)];
+    const mine = actedOf(ask, arm.id, 1);
     flagged += mine.size;
     for (const card of one) if (two.has(card)) { agreed += 1; if (mine.has(card)) kept += 1; }
     // Read against the shipped look's other run, so its own row shows how far it differs from itself.
     for (const card of mine) if (!two.has(card) && (arm.id === "ships" || !one.has(card))) alone += 1;
   }
-  log(`${arm.id}: caught ${caught} of ${planted} planted; as written flagged ${flagged} lines, ${kept} of the ${agreed} the shipped look flags twice, ${alone} it does not; $${(m.usd / m.looks).toFixed(5)} and ${Math.round(m.out / m.looks)} output tokens a look, ${m.failed} of ${m.looks} failed${m.ms.length > 0 ? `; ${secondsAt(m.ms, 0.5)}s, one in ten over ${secondsAt(m.ms, 0.9)}s` : ""}`);
+  log(`${arm.id}: caught ${caught} of ${planted} planted; as written flagged ${flagged} lines${withShipped ? `, ${kept} of the ${agreed} the shipped look flags twice, ${alone} it does not` : ""}; $${(m.usd / Math.max(1, m.billed)).toFixed(5)} and ${Math.round(m.out / Math.max(1, m.billed))} output tokens a look, ${m.failed} of ${m.looks} failed${m.ms.length > 0 ? `; ${secondsAt(m.ms, 0.5)}s, one in ten over ${secondsAt(m.ms, 0.9)}s` : ""}`);
 }
 if (sealKey) {
-  for (const [a, ask] of asks.entries()) {
+  for (const ask of asks) {
     log(sealed({
       id: ask.list.id, side: ask.list.side, planted: ask.planted, user: ask.prompt.user,
-      flags: Object.fromEntries(requests.filter((q) => q.customId.startsWith(`${a}-`)).map((q) => [`${q.arm.id}-${q.rep}`, answers.get(q.customId)?.flags ?? null])),
+      flags: Object.fromEntries(requests.filter((q) => q.ask === ask).map((q) => [`${q.arm.id}-${q.rep}`, answers.get(q.customId)?.flags ?? null])),
     }, sealKey));
   }
 }

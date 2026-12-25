@@ -45,6 +45,7 @@ describe("dropUnreachableTurn", () => {
       "[[Palladium Myr]] lands [[Daretti]] around turn 3 onward.",
       "[[Palladium Myr]] lands [[Daretti]] sometime around turn 3.",
       "[[Palladium Myr]] helps. Around turn 3 is when [[Daretti]] lands.",
+      "[[Palladium Myr]] helps, with [[Daretti]] coming down around turn 3.",
     ]) expect(drop(text)).toBe(text);
   });
 });
