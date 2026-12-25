@@ -324,3 +324,15 @@
 {"at":"2026-12-25T04:18:40.945Z","runId":"plan3-cuts-kratos-1-1798172315539-0","source":"realtime:1","usd":0.034134,"requests":1,"settles":"plan3-cuts-kratos-1-1798172315539-0"}
 {"at":"2026-12-25T04:18:41.664Z","runId":"plan3-cuts-kratos-look-1798172321664-1","source":"pending","usd":0.062904,"requests":1,"pending":"plan3-cuts-kratos-look-1798172321664-1"}
 {"at":"2026-12-25T04:18:44.752Z","runId":"plan3-cuts-kratos-look-1798172321664-1","source":"realtime:1","usd":0.008098,"requests":1,"settles":"plan3-cuts-kratos-look-1798172321664-1"}
+{"at":"2026-12-25T04:20:27.849Z","runId":"plan4-cuts-kratos-plan-1-1798172427849-0","source":"pending","usd":0.254848,"requests":1,"pending":"plan4-cuts-kratos-plan-1-1798172427849-0"}
+{"at":"2026-12-25T04:20:33.104Z","runId":"plan4-cuts-kratos-plan-1-1798172427849-0","source":"realtime:1","usd":0.033986,"requests":1,"settles":"plan4-cuts-kratos-plan-1-1798172427849-0"}
+{"at":"2026-12-25T04:20:33.419Z","runId":"plan4-cuts-kratos-plan-look-1798172433419-1","source":"pending","usd":0.06392,"requests":1,"pending":"plan4-cuts-kratos-plan-look-1798172433419-1"}
+{"at":"2026-12-25T04:20:35.877Z","runId":"plan4-cuts-kratos-plan-look-1798172433419-1","source":"realtime:1","usd":0.006656,"requests":1,"settles":"plan4-cuts-kratos-plan-look-1798172433419-1"}
+{"at":"2026-12-25T04:20:36.767Z","runId":"plan4-cuts-kratos-plan-1-1798172436767-0","source":"pending","usd":0.254848,"requests":1,"pending":"plan4-cuts-kratos-plan-1-1798172436767-0"}
+{"at":"2026-12-25T04:20:42.055Z","runId":"plan4-cuts-kratos-plan-1-1798172436767-0","source":"realtime:1","usd":0.033736,"requests":1,"settles":"plan4-cuts-kratos-plan-1-1798172436767-0"}
+{"at":"2026-12-25T04:20:42.364Z","runId":"plan4-cuts-kratos-plan-look-1798172442364-1","source":"pending","usd":0.063976,"requests":1,"pending":"plan4-cuts-kratos-plan-look-1798172442364-1"}
+{"at":"2026-12-25T04:20:44.726Z","runId":"plan4-cuts-kratos-plan-look-1798172442364-1","source":"realtime:1","usd":0.00672,"requests":1,"settles":"plan4-cuts-kratos-plan-look-1798172442364-1"}
+{"at":"2026-12-25T04:20:45.606Z","runId":"plan4-cuts-kratos-plan-1-1798172445606-0","source":"pending","usd":0.254848,"requests":1,"pending":"plan4-cuts-kratos-plan-1-1798172445606-0"}
+{"at":"2026-12-25T04:20:50.816Z","runId":"plan4-cuts-kratos-plan-1-1798172445606-0","source":"realtime:1","usd":0.034236,"requests":1,"settles":"plan4-cuts-kratos-plan-1-1798172445606-0"}
+{"at":"2026-12-25T04:20:51.125Z","runId":"plan4-cuts-kratos-plan-look-1798172451124-1","source":"pending","usd":0.064728,"requests":1,"pending":"plan4-cuts-kratos-plan-look-1798172451124-1"}
+{"at":"2026-12-25T04:20:52.760Z","runId":"plan4-cuts-kratos-plan-look-1798172451124-1","source":"realtime:1","usd":0.007076,"requests":1,"settles":"plan4-cuts-kratos-plan-look-1798172451124-1"}

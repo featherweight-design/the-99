@@ -70,7 +70,7 @@ export const CASES: readonly (SuggestCase | CutsCase)[] = [
   // The same deck with its plan spelled out: what a description that cannot be misread is worth.
   {
     tool: "cuts", id: "cuts-kratos-plan", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75",
-    intent: "Give opponents creatures, then keep those creatures from attacking. The commander damages each player for every creature of theirs that stayed home.",
+    intent: "Give opponents creatures, then leave them two bad choices: attack each other, or stay home and take damage from the commander for every creature that did not attack.",
   },
   { tool: "cuts", id: "cuts-zombies", deckId: "3119268e-f824-48ce-8e27-6b8cabe4cb61" },
   { tool: "cuts", id: "cuts-thorin", deckId: "bc4f48f5-af6b-424a-9f1f-6cd9b44f9809" },
