@@ -6,3 +6,47 @@
 {"at":"2026-12-25T04:39:00.401Z","runId":"Baral, Chief of Compliance-check-1798173540401-2","source":"pending","usd":0.133934,"requests":1,"pending":"Baral, Chief of Compliance-check-1798173540401-2"}
 {"at":"2026-12-25T04:39:19.194Z","runId":"Baral, Chief of Compliance-check-1798173540401-2","source":"realtime:1","usd":0.035216,"requests":1,"settles":"Baral, Chief of Compliance-check-1798173540401-2"}
 {"at":"2026-12-25T04:39:48.526Z","runId":"Kratos, God of War-ideas-1798173362048-0","source":"realtime:1","usd":0.411244,"requests":1,"settles":"Kratos, God of War-ideas-1798173362048-0"}
+{"at":"2026-12-25T04:41:34.789Z","runId":"Kratos, God of War-ideas-1798173694789-0","source":"pending","usd":0.291244,"requests":1,"pending":"Kratos, God of War-ideas-1798173694789-0"}
+{"at":"2026-12-25T04:41:35.009Z","runId":"Krenko, Mob Boss-ideas-1798173695009-1","source":"pending","usd":0.29104,"requests":1,"pending":"Krenko, Mob Boss-ideas-1798173695009-1"}
+{"at":"2026-12-25T04:41:35.012Z","runId":"Brago, King Eternal-ideas-1798173695012-2","source":"pending","usd":0.291012,"requests":1,"pending":"Brago, King Eternal-ideas-1798173695012-2"}
+{"at":"2026-12-25T04:41:51.702Z","runId":"Kratos, God of War-ideas-1798173694789-0","source":"realtime:1","usd":0.035208,"requests":1,"settles":"Kratos, God of War-ideas-1798173694789-0"}
+{"at":"2026-12-25T04:41:51.775Z","runId":"Kratos, God of War-check-1798173711775-3","source":"pending","usd":0.128438,"requests":1,"pending":"Kratos, God of War-check-1798173711775-3"}
+{"at":"2026-12-25T04:41:57.692Z","runId":"Krenko, Mob Boss-ideas-1798173695009-1","source":"realtime:1","usd":0.048476,"requests":1,"settles":"Krenko, Mob Boss-ideas-1798173695009-1"}
+{"at":"2026-12-25T04:41:57.763Z","runId":"Krenko, Mob Boss-check-1798173717763-4","source":"pending","usd":0.130188,"requests":1,"pending":"Krenko, Mob Boss-check-1798173717763-4"}
+{"at":"2026-12-25T04:42:00.178Z","runId":"Brago, King Eternal-ideas-1798173695012-2","source":"realtime:1","usd":0.05018,"requests":1,"settles":"Brago, King Eternal-ideas-1798173695012-2"}
+{"at":"2026-12-25T04:42:00.251Z","runId":"Brago, King Eternal-check-1798173720251-5","source":"pending","usd":0.13255,"requests":1,"pending":"Brago, King Eternal-check-1798173720251-5"}
+{"at":"2026-12-25T04:42:01.211Z","runId":"Kratos, God of War-check-1798173711775-3","source":"realtime:1","usd":0.019666,"requests":1,"settles":"Kratos, God of War-check-1798173711775-3"}
+{"at":"2026-12-25T04:42:01.328Z","runId":"Zhulodok, Void Gorger-ideas-1798173721328-6","source":"pending","usd":0.29138,"requests":1,"pending":"Zhulodok, Void Gorger-ideas-1798173721328-6"}
+{"at":"2026-12-25T04:42:12.525Z","runId":"Krenko, Mob Boss-check-1798173717763-4","source":"realtime:1","usd":0.026378,"requests":1,"settles":"Krenko, Mob Boss-check-1798173717763-4"}
+{"at":"2026-12-25T04:42:12.638Z","runId":"Yarok, the Desecrated-ideas-1798173732638-7","source":"pending","usd":0.291084,"requests":1,"pending":"Yarok, the Desecrated-ideas-1798173732638-7"}
+{"at":"2026-12-25T04:42:14.790Z","runId":"Brago, King Eternal-check-1798173720251-5","source":"realtime:1","usd":0.030456,"requests":1,"settles":"Brago, King Eternal-check-1798173720251-5"}
+{"at":"2026-12-25T04:42:14.901Z","runId":"The Ur-Dragon-ideas-1798173734901-8","source":"pending","usd":0.291292,"requests":1,"pending":"The Ur-Dragon-ideas-1798173734901-8"}
+{"at":"2026-12-25T04:42:23.359Z","runId":"Zhulodok, Void Gorger-ideas-1798173721328-6","source":"realtime:1","usd":0.0486,"requests":1,"settles":"Zhulodok, Void Gorger-ideas-1798173721328-6"}
+{"at":"2026-12-25T04:42:23.429Z","runId":"Zhulodok, Void Gorger-check-1798173743429-9","source":"pending","usd":0.130778,"requests":1,"pending":"Zhulodok, Void Gorger-check-1798173743429-9"}
+{"at":"2026-12-25T04:42:29.581Z","runId":"Yarok, the Desecrated-ideas-1798173732638-7","source":"realtime:1","usd":0.035264,"requests":1,"settles":"Yarok, the Desecrated-ideas-1798173732638-7"}
+{"at":"2026-12-25T04:42:29.651Z","runId":"Yarok, the Desecrated-check-1798173749651-10","source":"pending","usd":0.127896,"requests":1,"pending":"Yarok, the Desecrated-check-1798173749651-10"}
+{"at":"2026-12-25T04:42:37.304Z","runId":"Yarok, the Desecrated-check-1798173749651-10","source":"realtime:1","usd":0.017544,"requests":1,"settles":"Yarok, the Desecrated-check-1798173749651-10"}
+{"at":"2026-12-25T04:42:37.416Z","runId":"Zurgo Helmsmasher-ideas-1798173757416-11","source":"pending","usd":0.291132,"requests":1,"pending":"Zurgo Helmsmasher-ideas-1798173757416-11"}
+{"at":"2026-12-25T04:42:37.893Z","runId":"Zhulodok, Void Gorger-check-1798173743429-9","source":"realtime:1","usd":0.02897,"requests":1,"settles":"Zhulodok, Void Gorger-check-1798173743429-9"}
+{"at":"2026-12-25T04:42:38.007Z","runId":"Muldrotha, the Gravetide-ideas-1798173758007-12","source":"pending","usd":0.291084,"requests":1,"pending":"Muldrotha, the Gravetide-ideas-1798173758007-12"}
+{"at":"2026-12-25T04:42:40.301Z","runId":"The Ur-Dragon-ideas-1798173734901-8","source":"realtime:1","usd":0.054808,"requests":1,"settles":"The Ur-Dragon-ideas-1798173734901-8"}
+{"at":"2026-12-25T04:42:40.370Z","runId":"The Ur-Dragon-check-1798173760370-13","source":"pending","usd":0.132132,"requests":1,"pending":"The Ur-Dragon-check-1798173760370-13"}
+{"at":"2026-12-25T04:42:54.608Z","runId":"The Ur-Dragon-check-1798173760370-13","source":"realtime:1","usd":0.030144,"requests":1,"settles":"The Ur-Dragon-check-1798173760370-13"}
+{"at":"2026-12-25T04:42:54.722Z","runId":"Atla Palani, Nest Tender-ideas-1798173774722-14","source":"pending","usd":0.291208,"requests":1,"pending":"Atla Palani, Nest Tender-ideas-1798173774722-14"}
+{"at":"2026-12-25T04:42:59.970Z","runId":"Zurgo Helmsmasher-ideas-1798173757416-11","source":"realtime:1","usd":0.050772,"requests":1,"settles":"Zurgo Helmsmasher-ideas-1798173757416-11"}
+{"at":"2026-12-25T04:43:00.041Z","runId":"Zurgo Helmsmasher-check-1798173780041-15","source":"pending","usd":0.130404,"requests":1,"pending":"Zurgo Helmsmasher-check-1798173780041-15"}
+{"at":"2026-12-25T04:43:00.095Z","runId":"Muldrotha, the Gravetide-ideas-1798173758007-12","source":"realtime:1","usd":0.046136,"requests":1,"settles":"Muldrotha, the Gravetide-ideas-1798173758007-12"}
+{"at":"2026-12-25T04:43:00.164Z","runId":"Muldrotha, the Gravetide-check-1798173780164-16","source":"pending","usd":0.131368,"requests":1,"pending":"Muldrotha, the Gravetide-check-1798173780164-16"}
+{"at":"2026-12-25T04:43:13.106Z","runId":"Zurgo Helmsmasher-check-1798173780041-15","source":"realtime:1","usd":0.027564,"requests":1,"settles":"Zurgo Helmsmasher-check-1798173780041-15"}
+{"at":"2026-12-25T04:43:13.220Z","runId":"Yuriko, the Tiger's Shadow-ideas-1798173793220-17","source":"pending","usd":0.29136,"requests":1,"pending":"Yuriko, the Tiger's Shadow-ideas-1798173793220-17"}
+{"at":"2026-12-25T04:43:14.588Z","runId":"Muldrotha, the Gravetide-check-1798173780164-16","source":"realtime:1","usd":0.029678,"requests":1,"settles":"Muldrotha, the Gravetide-check-1798173780164-16"}
+{"at":"2026-12-25T04:43:14.696Z","runId":"Baral, Chief of Compliance-ideas-1798173794696-18","source":"pending","usd":0.290832,"requests":1,"pending":"Baral, Chief of Compliance-ideas-1798173794696-18"}
+{"at":"2026-12-25T04:43:28.571Z","runId":"Baral, Chief of Compliance-ideas-1798173794696-18","source":"realtime:1","usd":0.031396,"requests":1,"settles":"Baral, Chief of Compliance-ideas-1798173794696-18"}
+{"at":"2026-12-25T04:43:28.641Z","runId":"Baral, Chief of Compliance-check-1798173808641-19","source":"pending","usd":0.127946,"requests":1,"pending":"Baral, Chief of Compliance-check-1798173808641-19"}
+{"at":"2026-12-25T04:43:37.545Z","runId":"Yuriko, the Tiger's Shadow-ideas-1798173793220-17","source":"realtime:1","usd":0.0519,"requests":1,"settles":"Yuriko, the Tiger's Shadow-ideas-1798173793220-17"}
+{"at":"2026-12-25T04:43:37.617Z","runId":"Yuriko, the Tiger's Shadow-check-1798173817617-20","source":"pending","usd":0.131908,"requests":1,"pending":"Yuriko, the Tiger's Shadow-check-1798173817617-20"}
+{"at":"2026-12-25T04:43:38.652Z","runId":"Baral, Chief of Compliance-check-1798173808641-19","source":"realtime:1","usd":0.01945,"requests":1,"settles":"Baral, Chief of Compliance-check-1798173808641-19"}
+{"at":"2026-12-25T04:43:42.204Z","runId":"Atla Palani, Nest Tender-ideas-1798173774722-14","source":"realtime:1","usd":0.089368,"requests":1,"settles":"Atla Palani, Nest Tender-ideas-1798173774722-14"}
+{"at":"2026-12-25T04:43:42.274Z","runId":"Atla Palani, Nest Tender-check-1798173822274-21","source":"pending","usd":0.132096,"requests":1,"pending":"Atla Palani, Nest Tender-check-1798173822274-21"}
+{"at":"2026-12-25T04:43:48.746Z","runId":"Yuriko, the Tiger's Shadow-check-1798173817617-20","source":"realtime:1","usd":0.025266,"requests":1,"settles":"Yuriko, the Tiger's Shadow-check-1798173817617-20"}
+{"at":"2026-12-25T04:43:57.025Z","runId":"Atla Palani, Nest Tender-check-1798173822274-21","source":"realtime:1","usd":0.029412,"requests":1,"settles":"Atla Palani, Nest Tender-check-1798173822274-21"}

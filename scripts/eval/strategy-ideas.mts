@@ -50,7 +50,7 @@ Look for them in the commander's own words. Ask of each line of its text:
 - What kind of deck would it lead if you ignored its most popular theme?
 
 Rules:
-- Give four ideas, best first, each a whole plan a 100-card deck could be built around, not one combo or one card. The four must differ from each other.
+- Give three ideas, best first, each a whole plan a 100-card deck could be built around, not one combo or one card. The three must differ from each other.
 - An idea on the USUAL PLANS list, or a small twist on one, is not an idea. A plan is still welcome when its cards are popular but the plan is not.
 - It must win games at a casual table, and it must need THIS commander: if another commander does the same job as well, drop it.
 - Use only real, Commander-legal cards inside the commander's color identity. Never rely on a card you do not remember exactly.
@@ -97,15 +97,14 @@ async function run(name: string) {
   if (!cmd) throw new Error("no such commander");
   const top = (await db.execute(sql`select c.name, s.inclusion from commander_support_cards s join cards c on c.oracle_id = s.oracle_id where s.commander_oracle_id = ${cmd.oracleId} and c.type_line not like 'Basic%' order by s.inclusion desc nulls last limit 60`)).rows as { name: string; inclusion: number }[];
   const head = `COMMANDER\n${cmd.name} | ${cmd.mana_cost ?? ""} | ${cmd.type_line} | color identity ${cmd.color_identity.join("") || "colorless"} | ${one(cmd.oracle_text)}\n\nUSUAL PLANS (of ${cmd.deck_count} decks, how many are tagged so)\n${cmd.tags.slice(0, 12).map((t) => `${t.label} ${t.count}`).join(", ")}`;
-  const a = await ask(`${name}-ideas`, IDEA_MODEL, IDEAS_SYSTEM, `${head}\n\nMOST PLAYED CARDS\n${top.map((c) => c.name).join(", ")}`, 14_000, "low", ideasSchema);
+  const a = await ask(`${name}-ideas`, IDEA_MODEL, IDEAS_SYSTEM, `${head}\n\nMOST PLAYED CARDS\n${top.map((c) => c.name).join(", ")}`, 28_000, "medium", ideasSchema);
   const names = [...new Set(a.value.ideas.flatMap((i) => i.cards.map((c) => c.name)))];
   const rows = (await db.execute(sql`select c.oracle_id as "oracleId", c.name, c.mana_cost, c.type_line, c.oracle_text, c.color_identity, c.commander_legal, (select max(inclusion) from commander_support_cards s where s.oracle_id = c.oracle_id and s.commander_oracle_id = ${cmd.oracleId}) as inclusion from cards c where c.name in (${sql.join(names.map((n) => sql`${n}`), sql`, `)}) or split_part(c.name, ' // ', 1) in (${sql.join(names.map((n) => sql`${n}`), sql`, `)}) order by c.commander_legal desc`)).rows as (Card & { inclusion: number | null })[];
   const cardOf = (n: string) => rows.find((r) => r.name === n) ?? rows.find((r) => r.name.split(" // ")[0] === n);
   const facts = names.map((n) => { const c = cardOf(n); return { name: n, found: !!c, legal: c?.commander_legal === true, inColors: !!c && c.color_identity.every((x) => cmd.color_identity.includes(x)), inclusion: c?.inclusion ?? null }; });
   const texts = names.map((n) => { const c = cardOf(n); const f = facts.find((x) => x.name === n)!; return c ? `${n} | ${c.mana_cost ?? ""} | ${c.type_line} | ${one(c.oracle_text)}${f.legal && f.inColors ? "" : " | NOT PLAYABLE HERE"}` : `${n} | NO SUCH CARD`; });
-  const b = await ask(`${name}-check`, CHECK_MODEL, CHECK_SYSTEM, `${head}\n\nIDEAS\n${a.value.ideas.map((i, n) => `${n + 1}. ${JSON.stringify(i)}`).join("\n")}\n\nCARD TEXTS\n${texts.join("\n")}`, 12_000, "medium", checkSchema);
-  seal({ name, ideas: a.value.ideas, check: b.value, facts, usd: a.usd + b.usd });
-  console.log(`${wanted.indexOf(name) + 1}: ${a.value.ideas.length} ideas, ${b.value.verdicts.filter((v) => v.works).length} work, ${b.value.show.length} shown, ${facts.filter((f) => !f.found).length} cards not found, ${facts.filter((f) => f.found && !(f.legal && f.inColors)).length} not playable, $${(a.usd + b.usd).toFixed(3)}`);
+  seal({ name, ideas: a.value.ideas, facts, texts, usd: a.usd });
+  console.log(`${wanted.indexOf(name) + 1}: ${a.value.ideas.length} ideas shown, ${facts.filter((f) => !(f.found && f.legal && f.inColors)).length} bad cards, $${a.usd.toFixed(3)}`);
 }
 
 const queue = [...wanted];
