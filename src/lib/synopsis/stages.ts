@@ -467,7 +467,9 @@ export function checkCastReach(doc: OverviewDoc, facts: Pick<SynopsisFacts, "car
 
 const EMPTY_DOC: OverviewDoc = { overview: [], strategy: [], stages: [], winsBy: [], alternate: [], landKeep: [], keep: [], sendBack: [], tips: [], keyCards: [], weaknesses: [] };
 /** Before the turn, a word that needs it ("by around turn 4", "is around turn 4"); after it, the rest of a range ("around turn 4 or 5"). */
-const NEEDS_THE_TURN = /\b(?:by|from|until|till|to|at|on|for|before|after|since|is|are|be|was|or|and|than|as|usually|often|only)$/i;
+const NEEDS_THE_TURN = /\b(?:by|from|until|till|to|at|on|for|before|after|since|is|are|be|was|or|and|than|as|usually|often|only|sometime|somewhere|typically|ideally|likely|roughly|comes|come|sits|peaks|happens|starts|begins)$/i;
+/** What may follow the turn for the sentence to close over the gap: its end, a comma, or a word that joins on by itself. "around turn 3 at the latest" and "around turn 3 onward" are not among them. */
+const CLOSES = /^(?:$|[.!?](?:\s|$)|,\s|\s+(?:and|then|while|so|off|with|before|after|as|when|using|alongside|through|thanks)\b)/i;
 const TURN_PHRASE = new RegExp(`,?(^|\\s+)around turn ${NUM}\\b(?!\\s*(?:-|\\u2013|to\\b|or\\b|through\\b|and\\s+(?:turn\\s+)?${NUM}\\b)|['\\u2019])`, "i");
 
 /**
@@ -483,9 +485,11 @@ export function dropUnreachableTurn(text: string, facts: Pick<SynopsisFacts, "ca
   if (!at) return text;
   const before = text.slice(0, at.index).trimEnd();
   const after = text.slice(at.index + at[0].length);
-  if (NEEDS_THE_TURN.test(before)) return text;
   // The turn opened its sentence: the next word does now.
   const opens = before === "" || /[.!?]$/.test(before);
+  if (opens ? !/^(?:,\s|\s+\[\[)/.test(after) : !CLOSES.test(after) || !/[\w\])]$/.test(before) || NEEDS_THE_TURN.test(before)) return text;
+  // Set off by a comma on each side: taking it out would leave one of the pair.
+  if (!opens && at[0].startsWith(",") && after.startsWith(",")) return text;
   const rest = opens ? after.replace(/^,?\s*/, "").replace(/^[a-z]/, (c) => c.toUpperCase()) : after;
   const out = opens && before !== "" ? `${before} ${rest}` : `${before}${rest}`;
   return fails(out) ? text : out;

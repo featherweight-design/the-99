@@ -124,6 +124,13 @@ function withLine(content: CheckedSynopsis, line: { text: string; evidence: stri
  * runs it, on what a reader would be shown and on the reply the checks read).
  */
 export function stagesRepairTargets(content: CheckedSynopsis, reply: StagesReply, facts: SynopsisFacts, precon?: { alternates: readonly string[] }): { sections: SectionId[]; reasons: string[] } {
+  // `applyStagesShape` already took these turns out of what is stored, so the checks read the reply without them too:
+  // read as the model wrote it, the reply would still be sent back for a line the reader never sees.
+  reply = {
+    ...reply,
+    overview: dropUnreachableTurn(reply.overview, facts),
+    primer: { ...reply.primer, strategy: reply.primer.strategy.map((l) => ({ ...l, text: dropUnreachableTurn(l.text, facts) })) },
+  };
   const shown = dedupeSections(docShownNew(content, reply, 3), facts).doc;
   const checks = stagesChecks({ reply, shownNew: shown, oldDoc: shown, facts, alternates: precon?.alternates ?? [], shape: 3, kind: precon ? "precon" : "player deck", postPass: true });
   const targets = i3RepairTargets(checks);

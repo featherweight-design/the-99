@@ -5,6 +5,7 @@ import { SYNOPSIS_CONTRACT_VERSION_STAGES } from "./limits";
 import { landKeepFallback, landKeepNumber, stagesSchemaFor, STAGES_LIMITS, type StagesReply } from "./stages";
 import { landFigure } from "./stages-view";
 import { applyStagesShape, repairNote, settleStages, stagesPromptOption, stagesRepairTargets } from "./stages-run";
+import { buildSynopsisPrompt } from "./prompt";
 import { stubReply } from "./stub";
 import { validateSynopsisV8 } from "./validate-v8";
 
@@ -306,5 +307,16 @@ describe("a turn the ramp card beside it cannot pay for", () => {
     expect(c.overview).toBe("[[Eternal Witness]] brings out [[Meren of Clan Nel Toth]], who wins by grinding.");
     expect(c.primer?.strategy[0]).toBe("Cast [[Eternal Witness]], then land [[Meren of Clan Nel Toth]].");
     expect(stagesRepairTargets(c, r, facts).reasons.filter((t) => t.includes("gives turn"))).toEqual([]);
+  });
+});
+
+describe("the tip words a prompt carries", () => {
+  const system = (alternates?: readonly string[]) => buildSynopsisPrompt(FACTS, undefined, { v2: true, contract8: true, stages: stagesPromptOption(FACTS, alternates) }).system;
+  it("ask a player's deck for two cards in every tip, and leave a precon's prompt as it was", () => {
+    expect(system()).toContain('"trick" for a smaller play between its two cards');
+    expect(system()).toContain("EVERY tip, a trick included, marks at least 2 different cards");
+    expect(system()).not.toContain("one-card play");
+    expect(system([])).toContain('"trick" for a one-card play');
+    expect(system([])).not.toContain("EVERY tip, a trick included");
   });
 });
