@@ -38,9 +38,9 @@ export function useLocalDay(ms: number, format: (at: Date, timeZone?: string) =>
 
 /** The grant line's words for the lot's state. A used-up lot reads as the standing line instead (the modal never calls this for one). */
 export function grantLine(facts: WelcomeFacts, day: string): LeadLine {
-  if (facts.lot === "expiring") return s.expiring(facts.left, facts.days, day, facts.free);
-  if (facts.lot === "held") return s.held(facts.left, day, facts.free);
-  return s.partly(facts.left, facts.units, day, facts.free);
+  if (facts.lot === "expiring") return s.expiring(facts.left, facts.days, day, facts.free, facts.weekly);
+  if (facts.lot === "held") return s.held(facts.left, day, facts.free, facts.weekly);
+  return s.partly(facts.left, facts.units, day, facts.free, facts.weekly);
 }
 
 /** The sheet's row ids, as the landing's tools name them (`CreditTips` reads `landingCopy.tools`). */

@@ -153,7 +153,7 @@ export function WelcomeStrip({
               <PendingReporter href="/credits" />
             </Link>
           ) : (
-            c.freeBack(facts.free)
+            c.freeBack(facts.free, facts.weekly)
           )
         ) : sheet ? (
           <>

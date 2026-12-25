@@ -186,7 +186,15 @@ export const creditsCopy = {
     credits: (creditCount: number) => `${creditCount} ${creditCount === 1 ? "credit" : "credits"}`,
     free: (creditCount: number) => `${creditCount} free ${creditCount === 1 ? "credit" : "credits"}`,
     out: "Get more credits",
-  },  /** The link phrase, for `CreditsText` and for a test that finds it. */
+  },  /** Reward credits: the free credit is weekly, so a line names a day (`localDay`), never a time, and earned credits have their own word. */
+  weekly: {
+    first: (tail: string) => `Uses a credit. 1 free this week${tail}.`,
+    firstWelcome: (welcomeLeft: number, tail: string) => `Uses a welcome credit. ${welcome(welcomeLeft)}${tail}.`,
+    earnedNext: (next: Date, earnedLeft: number) => `Uses an earned credit. ${earnedLeft} earned · next free credit ${localDay(next)}.`,
+    spent: (next: Date) => `No credits left. Your next free one is ${localDay(next)} · ${link}`,
+    earned: (earnedLeft: number) => ` · ${earnedLeft} earned`,
+  },
+  /** The link phrase, for `CreditsText` and for a test that finds it. */
   link,
   /** The owner alone: their month's testing share is used. `month` is any instant in that month. */
   ownerShare: (month: Date) => `You’ve used your testing share for ${monthName(month)}. Friends aren’t affected.`,

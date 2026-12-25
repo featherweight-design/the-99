@@ -36,6 +36,8 @@ export type WelcomeFacts = {
   teaser: boolean;
   /** The reader's own daily free allowance (`dailyLimitFor`), which the lines name as spent first and coming back. */
   free: number;
+  /** Reward credits: the free credit is weekly, and waits for this lot. */
+  weekly?: boolean;
 };
 
 /** The strip's facts, or null when the strip is not drawn: no lot, an expired one, or a strip the reader closed. */

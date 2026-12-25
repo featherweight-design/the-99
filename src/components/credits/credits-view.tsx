@@ -16,6 +16,9 @@ import { CreditsToast, type CreditsToastState } from "./credits-toast";
 import { History } from "./history";
 import { PackOffers, type BuyFailure } from "./pack-offers";
 import { PauseBand } from "./pause-band";
+import { rewardsCopy } from "../../lib/copy/rewards";
+import { DeckBox, DeckBoxBand } from "../decks/deck-box";
+import { RewardRows, type RewardsState } from "../rewards/rewards-list";
 import { PlanCard, type PlanTiming } from "./plan-card";
 import { CancelledBand, ReturnBand, type BandTiming } from "./return-band";
 
@@ -24,13 +27,15 @@ const c = creditsPageCopy;
 /** How the reader came back from Checkout: closed on Stripe's page, or finished (with the Session to follow). */
 export type ReturnProp = { kind: "cancelled" } | { kind: "done"; sessionId: string; initial: ReturnRead | null };
 
-export function CreditsView({ model, ret, timing, planTiming, welcome = null }: {
+export function CreditsView({ model, ret, timing, planTiming, welcome = null, rewards = null }: {
   model: CreditsModel;
   ret: ReturnProp | null;
   timing?: BandTiming;
   planTiming?: PlanTiming;
   /** The Welcome cell's `Where they work` and its sheet (welcome credits R2), or null: no lot, or every row off. */
   welcome?: BalanceWelcome | null;
+  /** Reward credits: what is earned so far, or null with the switch off. It stays once all six are done, for the weekly one. */
+  rewards?: RewardsState | null;
 }) {
   const router = useRouter();
   const [toast, setToast] = useState<CreditsToastState | null>(null);
@@ -73,7 +78,7 @@ export function CreditsView({ model, ret, timing, planTiming, welcome = null }: 
           onReceiptFailed={() => say(c.hist.receiptFailed)}
         />
       ) : null}
-      <Balance total={model.total} cells={model.cells} freeLimit={model.freeLimit} nextAtMs={model.nextAtMs} added={added} paidToday={model.paidToday} welcome={welcome} />
+      <Balance total={model.total} cells={model.cells} freeLimit={model.freeLimit} nextAtMs={model.nextAtMs} weekly={model.weekly} added={added} paidToday={model.paidToday} welcome={welcome} />
       {/* `contents` below `md`, so the sections stack in the page's own column as ever; two columns from `md` (K2 to K5). */}
       {hasCards ? (
       <div className="contents md:grid md:grid-cols-2 md:items-stretch md:gap-[18px]">
@@ -85,6 +90,13 @@ export function CreditsView({ model, ret, timing, planTiming, welcome = null }: 
       ) : null}
       {/* B1: a dispute paused buying, so the band stands where the offers would. */}
       {paused ? <PauseBand /> : null}
+      {rewards ? (
+        <DeckBox aria-labelledby="credits-earn" className="mt-0! md:mt-0!">
+          <DeckBoxBand id="credits-earn" title={rewardsCopy.head} />
+          <p className="m-0 px-[14px] py-[11px] text-[12.5px] leading-[1.45] text-[color:var(--fg-muted)] border-b border-solid border-b-[color:var(--border)]">{rewardsCopy.sub}</p>
+          <RewardRows state={rewards} columns />
+        </DeckBox>
+      ) : null}
       <History items={model.history} onReceiptFailed={() => say(c.hist.receiptFailed)} />
       <CreditsToast toast={toast} onDone={() => setToast(null)} />
     </div>

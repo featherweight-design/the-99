@@ -74,11 +74,18 @@ export const creditsPageCopy = {
     gift: "Gift",
     plan: "Plan",
     packs: "Packs",
+    earned: "Earned",
     freeOf: (limit: number) => `of ${limit}`,
     freeNext: (time: string) => `reset at ${time}`,
     freeFull: (limit: number) => `all ${limit} ready`,
+    /** Weekly free credit (reward credits): ready, or the day the next one comes. */
+    weekReady: "1 a week",
+    weekNext: (day: string) => `next ${day}`,
+    /** The weekly credit waits for the welcome ones. */
+    weekWaits: "After your welcome credits, you get 1 free credit every week.",
     planSub: "roll over",
     packsSub: "never expire",
+    earnedSub: "never expire",
     added: (creditCount: number) => `+${creditCount}`,
     /** P5: from 15 lot-funded runs today up to one under the player's paid limit (20 unless their group sets one). `time` is the reader's clock, absent before hydration.
      *  "banked", not "paid": the limit counts every run a held lot funds, welcome and gift included (welcome credits D2, Hugh 2026-10-21). */

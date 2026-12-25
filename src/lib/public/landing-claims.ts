@@ -18,6 +18,8 @@ export type LandingClaims = {
   upgrade: { units: number } | null;
   /** `PUBLIC_PAGES_ENABLED`: the Written for real cards link to `/commander/<slug>` only while the public pages answer. */
   publicPages: boolean;
+  /** `REWARD_CREDITS_ENABLED`: the free credit is weekly, with more to earn. */
+  weekly?: boolean;
 };
 
 /** Whole dollars read plainly (`$5`), anything else to the cent (`$4.50`). */
