@@ -36,7 +36,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: strategy-ideas
+  group: guided-eval
   cancel-in-progress: false
 
 jobs:
@@ -60,15 +60,14 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Strategy ideas (throwaway branch, never merged)
-        timeout-minutes: 40
+      - name: Idea builds (throwaway branch, never merged)
+        timeout-minutes: 60
         env:
-          THE_99_NEON_STAGING_DIRECT: ${{ secrets.CATALOG_DATABASE_URL }}
+          EVAL_GUIDED_USER_ID: eval_guided_hd
+          EVAL_GUIDED_PARK_USER_ID: eval_guided_park
+          EVAL_DATABASE_URL: ${{ secrets.CATALOG_DATABASE_URL }}
           DATABASE_URL: ${{ secrets.CATALOG_DATABASE_URL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           ONLY: ${{ github.event.inputs.cases }}
           SEAL: ${{ github.event.inputs.seal }}
-        run: NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx scripts/eval/strategy-ideas.mts --spend --only "$ONLY" --seal "$SEAL"
-      - name: Print the ledger
-        if: always()
-        run: cat docs/superpowers/eval/ledger-strategy-ideas.jsonl 2>/dev/null || true
+        run: NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx scripts/eval/guided/idea-build.mts
