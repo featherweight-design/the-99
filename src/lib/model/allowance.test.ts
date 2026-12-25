@@ -186,6 +186,55 @@ describe("reserveModelCall and the origins", () => {
     expect((await reserve(2)).got).toEqual({ refused: "allowance" });
   });
 
+  describe("with reward credits on", () => {
+    const now = new Date("2026-10-13T12:00:00Z");
+    const day = ALLOWANCE_WINDOW_MS;
+    beforeEach(() => { switches.env = { REWARD_CREDITS_ENABLED: "true" }; });
+    afterEach(() => { switches.env = {}; });
+    const lot = (source: string, units: number) => ({ id: `lot-${source}`, source, units, revokedUnits: 0, expiresAt: source === "welcome" ? new Date(now.getTime() + day) : null, createdAt: new Date(now.getTime() - day) });
+    // The reads in order: the lots, their usage (only with a lot), then the free window, then the paid one.
+    const reserve = async (answers: unknown[][], group?: number) => {
+      let inserted: Record<string, unknown> | undefined;
+      const queue = [...answers];
+      const wheres: unknown[] = [];
+      const tx = {
+        execute: async (q: never) => ({ rows: group && new PgDialect().sqlToQuery(q).sql.includes("daily_allowance") ? [{ user_id: "user_a", allowance: group }] : [] }),
+        select: () => ({ from: () => ({ where: (w: unknown) => {
+          wheres.push(w);
+          const rows = queue.shift() ?? [];
+          return Object.assign(Promise.resolve(rows), { groupBy: async () => rows });
+        } }) }),
+        insert: () => ({ values: (v: Record<string, unknown>) => { inserted = v; return { returning: async () => [{ id: "call-1" }] }; } }),
+      };
+      return { got: await reserveModelCall(tx as never, "user_a", "tuning", "claude-sonnet-5", now), inserted, wheres };
+    };
+    const spentDaysAgo = (n: number) => [{ status: "spent", createdAt: new Date(now.getTime() - n * day), units: 1 }];
+
+    it("reads the free runs of the whole week", async () => {
+      const { wheres } = await reserve([[], []]);
+      expect(new PgDialect().sqlToQuery(wheres[1] as never).params).toContain(new Date(now.getTime() - 7 * day).toISOString());
+    });
+
+    it("funds one free run a week: refused six days on, free again at seven", async () => {
+      expect((await reserve([[], spentDaysAgo(6)])).got).toEqual({ refused: "allowance" });
+      expect((await reserve([[], spentDaysAgo(7)])).inserted).toMatchObject({ creditGrantId: null });
+    });
+
+    it("spends the welcome credits first, and starts the weekly one once they are gone", async () => {
+      expect((await reserve([[lot("welcome", 10)], [], []])).inserted).toMatchObject({ creditGrantId: "lot-welcome" });
+      expect((await reserve([[lot("welcome", 10)], [{ grantId: "lot-welcome", spent: "10", reserved: null }], []])).inserted).toMatchObject({ creditGrantId: null });
+    });
+
+    it("spends the week's credit before an earned one, and an earned one once it is gone", async () => {
+      expect((await reserve([[lot("earned", 1)], [], []])).inserted).toMatchObject({ creditGrantId: null });
+      expect((await reserve([[lot("earned", 1)], [], spentDaysAgo(2)])).inserted).toMatchObject({ creditGrantId: "lot-earned" });
+    });
+
+    it("leaves a group's daily allowance a day's, spent before the welcome lot", async () => {
+      expect((await reserve([spentDaysAgo(2)], 1)).inserted).toMatchObject({ creditGrantId: null });
+    });
+  });
+
   it("a system call checks nothing, writes origin system and never reads the player's rows", async () => {
     let inserted: Record<string, unknown> | undefined;
     const tx = {

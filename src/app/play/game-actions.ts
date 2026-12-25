@@ -4,11 +4,14 @@
 // can list it. The reader comes from the session; the library checks the input.
 
 import { requireUserId } from "../../lib/auth";
+import { checkRewardsLater } from "../../lib/rewards/later";
 import { hideTrackerGame, saveTrackerGame, undoTrackerGame, unhideTrackerGame, type TrackerGameInput } from "../../lib/tracker/games-store";
 
 export async function saveTrackerGameAction(input: TrackerGameInput): Promise<{ ok: boolean }> {
   const userId = await requireUserId();
-  return { ok: (await saveTrackerGame(userId, input)) === "saved" };
+  const ok = (await saveTrackerGame(userId, input)) === "saved";
+  if (ok) checkRewardsLater(userId);
+  return { ok };
 }
 
 /** Takes the record back when Undo reopens the game; a game a log already drew stays. */

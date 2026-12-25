@@ -1,12 +1,15 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "../../db";
-import { accountTombstones, creditGrants, welcomeEmailClaims } from "../../db/schema";
+import { accountTombstones, creditGrants, flyerClaims, welcomeEmailClaims } from "../../db/schema";
 import { tombstoneHash } from "../account/purge";
 import { lockSenderIn } from "../invites/send";
+import { rewardCreditsEnabled } from "../rewards/flag";
 import { welcomeCreditsEnabled } from "./flag";
 
 /** The welcome grant (launch epic D1, ruling L5): 15 credits, gone 30 days after the account was created. */
 export const WELCOME_UNITS = 15;
+/** The grant while reward credits are on, for an account that did not come from a store code: the rest is earned. */
+export const REWARD_WELCOME_UNITS = 10;
 export const WELCOME_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -51,8 +54,13 @@ export async function grantWelcome(userId: string, createdAt: Date, env: NodeJS.
     if (held) return { granted: false, reason: "already" };
     const claimed = await tx.insert(welcomeEmailClaims).values({ emailHash }).onConflictDoNothing().returning({ h: welcomeEmailClaims.emailHash });
     if (claimed.length === 0) return { granted: false, reason: "alias" };
+    // A store code's sign-up was promised 15, and its claim is spent before this runs (the webhook's order).
+    const [storeCode] = rewardCreditsEnabled(env)
+      ? await tx.select({ id: flyerClaims.id }).from(flyerClaims).where(eq(flyerClaims.userId, userId))
+      : [];
+    const units = rewardCreditsEnabled(env) && !storeCode ? REWARD_WELCOME_UNITS : WELCOME_UNITS;
     const inserted = await tx.insert(creditGrants)
-      .values({ userId, source: "welcome", units: WELCOME_UNITS, expiresAt, externalId: `welcome:${userId}` })
+      .values({ userId, source: "welcome", units, expiresAt, externalId: `welcome:${userId}` })
       .onConflictDoNothing().returning({ id: creditGrants.id });
     if (inserted.length === 0) {
       // The lot exists under another path (its external id): give the claim back, so a mailbox is never burned for nothing.

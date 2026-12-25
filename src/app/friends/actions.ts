@@ -18,6 +18,7 @@ import { clerkClient } from "@clerk/nextjs/server";
 import { isClerkAPIResponseError } from "@clerk/nextjs/errors";
 import { requireUserId } from "../../lib/auth";
 import { enforceHit } from "../../lib/rate/observe";
+import { checkRewardsLater } from "../../lib/rewards/later";
 import { captureServerError } from "../../lib/sentry/capture";
 import { ensureSenderProfile } from "./sender-profile";
 import {
@@ -196,7 +197,10 @@ export async function redeemInviteAction(token: unknown): Promise<RedeemOutcome>
   const userId = await requireUserId();
   if (!isInviteToken(token)) return { ok: false, reason: "notFound" };
   const result = await redeemInvite(userId, token);
-  if (result.ok) refreshFriendsLater();
+  if (result.ok) {
+    refreshFriendsLater();
+    checkRewardsLater(userId);
+  }
   return result;
 }
 

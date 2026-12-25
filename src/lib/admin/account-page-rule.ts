@@ -1,6 +1,6 @@
 import { adminCopy, feedbackAdminCopy, flagCopy } from "../copy/admin";
 import { relativeTime } from "./feedback-rule";
-import { allowanceFrom, freeCount, type LedgerRow } from "../model/allowance-rule";
+import { allowanceFrom, freeCount, type FreeRule, type LedgerRow } from "../model/allowance-rule";
 import type { AccountSwitches } from "../flags/explain";
 import { FLAGS, type SwitchName } from "../flags/registry";
 import type { Account } from "./accounts";
@@ -41,16 +41,16 @@ export function utcMonthName(at: Date, month: "long" | "short" = "long"): string
   return new Intl.DateTimeFormat("en-US", { month, timeZone: "UTC" }).format(at);
 }
 
-/** The free allowance's count for every account, from the window's ledger rows and each account's own limit. */
+/** The free allowance's count for every account, from the ledger rows and each account's own rule. A weekly credit still waiting for the welcome credits counts as left: this list reads no lots. */
 export function creditsNow(
   ids: readonly string[],
   rows: readonly (LedgerRow & { userId: string })[],
-  limits: ReadonlyMap<string, number>,
+  rules: ReadonlyMap<string, FreeRule>,
   now: Date,
 ): Map<string, { left: number; limit: number }> {
   return new Map(
     ids.map((id) => {
-      const a = allowanceFrom(rows.filter((r) => r.userId === id), now, limits.get(id));
+      const a = allowanceFrom(rows.filter((r) => r.userId === id), now, rules.get(id)?.limit, rules.get(id)?.windowMs);
       return [id, { left: freeCount(a), limit: a.limit }];
     }),
   );

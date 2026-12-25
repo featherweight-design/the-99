@@ -2767,6 +2767,12 @@ export const userPrefs = pgTable(
      * stamp trigger above. Null is an app never opened, which is every account at first, so it needs no backfill.
      */
     installedAt: timestamp("installed_at", { withTimezone: true }),
+    /**
+     * When this reader first saved a card added from the camera (reward credits, `lib/rewards/grant.ts`): the only server
+     * record that a scan happened. Written once, only while null, because of the stamp trigger above. Null is a reader who
+     * has not scanned since the column shipped.
+     */
+    cardScannedAt: timestamp("card_scanned_at", { withTimezone: true }),
   },
   (t) => [
     check("user_prefs_commanders_avail_check", sql`${t.commandersAvail} in ('all', 'free')`),
@@ -3159,13 +3165,13 @@ export const creditGrants = pgTable("credit_grants", {
   subscriptionId: text("subscription_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (t) => [
-  check("credit_grants_source_check", sql`${t.source} in ('plan', 'pack', 'welcome', 'gift')`),
+  check("credit_grants_source_check", sql`${t.source} in ('plan', 'pack', 'welcome', 'gift', 'earned')`),
   check("credit_grants_units_check", sql`${t.units} > 0`),
   check("credit_grants_revoked_check", sql`${t.revokedUnits} between 0 and ${t.units}`),
   check("credit_grants_unrecovered_check", sql`${t.unrecoveredUnits} between 0 and ${t.units}`),
   check("credit_grants_refunded_check", sql`${t.refundedCents} >= 0`),
-  // A pack and an admin's gift never expire, a welcome lot always does, a plan lot may (while subscribed it does not).
-  check("credit_grants_pack_never_expires_check", sql`${t.source} = 'plan' or (${t.source} in ('pack', 'gift') and ${t.expiresAt} is null) or (${t.source} = 'welcome' and ${t.expiresAt} is not null)`),
+  // A pack, an admin's gift and an earned credit never expire, a welcome lot always does, a plan lot may (while subscribed it does not).
+  check("credit_grants_pack_never_expires_check", sql`${t.source} = 'plan' or (${t.source} in ('pack', 'gift', 'earned') and ${t.expiresAt} is null) or (${t.source} = 'welcome' and ${t.expiresAt} is not null)`),
   index("credit_grants_user_idx").on(t.userId),
   index("credit_grants_subscription_idx").on(t.subscriptionId),
   // One welcome lot per account, ever (D1): the write is `on conflict do nothing`, so every path is idempotent.

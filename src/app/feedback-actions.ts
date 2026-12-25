@@ -12,6 +12,7 @@ import { deviceSummary, parseReport } from "../lib/feedback/report-rule";
 import { overAnonymousCeiling, overAnonymousLimit } from "../lib/rate/anon";
 import { enforceHit } from "../lib/rate/observe";
 import { requestFlags } from "../lib/flags/request";
+import { checkRewardsLater } from "../lib/rewards/later";
 import { resolveFlags } from "../lib/flags/snapshot";
 
 // Report a problem (flyer trial PR 5; handoff `Report-Phone`, `Report-Desktop`). One row per report in `feedback`
@@ -53,6 +54,7 @@ export async function sendProblemReport(input: {
     source,
   });
   after(() => mailProblemReport(report, device, source));
+  checkRewardsLater(userId);
   // The owner's admin push (admin redesign B7): counts and a masked name, at most one an hour.
   nudgeAdminAttention();
   return { ok: true };

@@ -7,10 +7,13 @@ import {
   paidLimit,
   RESERVATION_TTL_MS,
   allowanceFrom,
-  dailyLimit,
+  WEEKLY_WINDOW_MS,
+  afterWelcome,
   freeRoom,
+  freeRule,
   paidRoom,
   type Allowance,
+  type FreeRule,
   type LedgerRow,
   type ModelFeature,
 } from "./allowance-rule";
@@ -19,6 +22,7 @@ import { creditTotals, earliestPlanExpiry, pickGrant, welcomeLotExpiry, planCred
 import type { ModelUsage } from "./client";
 import { modelCallsEnabled } from "./calls-flag";
 import { recordRefusedCall } from "./refused-log";
+import { rewardCreditsEnabled } from "../rewards/flag";
 import { resolveFlags, resolveFlagsStrict } from "../flags/snapshot";
 import { costMicroUsd, featureWorstCaseMicroUsd, FEATURE_CALLS } from "./prices";
 import {
@@ -67,7 +71,7 @@ export class AllowanceSpentError extends Error {
 }
 
 /**
- * The player's rolling-24-hour limit (`dailyLimit` holds the rule): their group's allowance, else the
+ * The player's free limit, a day's or, with reward credits on, a week's (`freeRulesFor` has the window; `dailyLimit` holds the daily rule): their group's allowance, else the
  * owner's own (`MODEL_OWNER_USER_ID`, the one place it is read, with `MODEL_OWNER_DAILY_ALLOWANCE`),
  * else the app-wide default (`MODEL_DAILY_ALLOWANCE`, five when unset). Read through `q`, so a
  * reservation reads it inside its own transaction and one press never meets two limits.
@@ -78,19 +82,29 @@ export async function dailyLimitFor(q: Tx | typeof db, userId: string): Promise<
 
 /** `dailyLimitFor` for many accounts in ONE read: the admin's confirm names every account it raises. */
 export async function dailyLimitsFor(q: Tx | typeof db, userIds: readonly string[]): Promise<Map<string, number>> {
+  return new Map([...(await freeRulesFor(q, userIds))].map(([id, rule]) => [id, rule.limit]));
+}
+
+/**
+ * Each account's free allowance with its window: a day's, or a week's for one on the app-wide default with reward credits
+ * on (`freeRule`). The switch is the account's own, through the switches' memo; a failed read answers off, a day's.
+ * It does not know the account's lots, so the weekly wait for the welcome credits is the caller's (`afterWelcome`).
+ */
+export async function freeRulesFor(q: Tx | typeof db, userIds: readonly string[]): Promise<Map<string, FreeRule>> {
   const { rows } = userIds.length
     ? await q.execute<{ user_id: string; allowance: number }>(groupAllowanceQuery(userIds))
     : { rows: [] };
   return new Map(
-    userIds.map((id) => [
+    await Promise.all(userIds.map(async (id) => [
       id,
-      dailyLimit({
+      freeRule({
         groupAllowances: rows.filter((r) => r.user_id === id).map((r) => Number(r.allowance)),
         owner: isOwner(id),
         ownerRaw: process.env.MODEL_OWNER_DAILY_ALLOWANCE,
         defaultRaw: process.env.MODEL_DAILY_ALLOWANCE,
+        weekly: rewardCreditsEnabled(await resolveFlags(id)),
       }),
-    ]),
+    ] as const)),
   );
 }
 
@@ -183,10 +197,11 @@ export function callMicroFor(feature?: ModelFeature): number {
 
 /**
  * The window's reserved and spent rows, the free allowance's own (`paid` false) or the runs a paid lot
- * funded (`paid` true, the paid limit's). `allowanceFrom` applies `counts` to either: one rule.
+ * funded (`paid` true, the paid limit's). `allowanceFrom` applies `counts` to either: one rule. The free rows reach back
+ * a week, the longest free window; a daily rule's older rows are dropped by `counts`.
  */
 async function ledgerRows(q: Tx | typeof db, userId: string, now: Date, paid = false): Promise<LedgerRow[]> {
-  const since = new Date(now.getTime() - ALLOWANCE_WINDOW_MS);
+  const since = new Date(now.getTime() - (paid ? ALLOWANCE_WINDOW_MS : WEEKLY_WINDOW_MS));
   const rows = await q
     // `units`: the window counts CREDITS (`allowanceFrom` sums them), never rows.
     .select({ status: modelCalls.status, createdAt: modelCalls.createdAt, units: modelCalls.units })
@@ -281,16 +296,18 @@ async function modelCallsPausedForReservation(): Promise<boolean> {
  * at all would be let through.
  */
 export async function readAllowance(userId: string, now: Date = new Date(), feature?: ModelFeature): Promise<Allowance> {
-  const [rows, spend, balances, limit, paused] = await Promise.all([
-    ledgerRows(db, userId, now), ownerMonthMicro(db, userId, now), grantBalances(db, userId, now), dailyLimitFor(db, userId), modelCallsPausedForDisplay(),
+  const [rows, spend, balances, rules, paused] = await Promise.all([
+    ledgerRows(db, userId, now), ownerMonthMicro(db, userId, now), grantBalances(db, userId, now), freeRulesFor(db, [userId]), modelCallsPausedForDisplay(),
   ]);
   // The paid counter and limit are read only for a player who holds a lot, so everyone else costs no extra query.
   const paid = balances.length > 0
     ? await Promise.all([ledgerRows(db, userId, now, true), paidLimitFor(db, userId)]).then(([paidRows, paidLim]) => allowanceFrom(paidRows, now, paidLim))
     : null;
+  const totals = creditTotals(balances);
+  const free = afterWelcome(rules.get(userId)!, totals.welcome);
   const allowance: Allowance = {
-    ...allowanceFrom(rows, now, limit),
-    ...(paid ? { ...creditTotals(balances), planExpiresAt: earliestPlanExpiry(balances), welcomeExpiresAt: welcomeLotExpiry(balances), planExpiring: planCreditsExpiringAt(balances, earliestPlanExpiry(balances)), planByExpiry: planCreditsByExpiry(balances), paidUsedToday: paid.used, paidLimit: paid.limit, paidBackAt: paid.reopensAt, paidNextAt: paid.nextAt } : {}),
+    ...allowanceFrom(rows, now, free.limit, free.windowMs),
+    ...(paid ? { ...totals, planExpiresAt: earliestPlanExpiry(balances), welcomeExpiresAt: welcomeLotExpiry(balances), planExpiring: planCreditsExpiringAt(balances, earliestPlanExpiry(balances)), planByExpiry: planCreditsByExpiry(balances), paidUsedToday: paid.used, paidLimit: paid.limit, paidBackAt: paid.reopensAt, paidNextAt: paid.nextAt } : {}),
   };
   const refusal = spendRefusal({
     ownerMonthMicro: spend,
@@ -367,13 +384,17 @@ export async function reserveModelCall(
       .returning({ id: modelCalls.id });
     return row;
   }
-  const allowance = allowanceFrom(await ledgerRows(tx, userId, now), now, await dailyLimitFor(tx, userId));
+  const rule = (await freeRulesFor(tx, [userId])).get(userId)!;
+  // A weekly rule waits for the welcome lot, so its lots are read first; a daily one reads them only once it is spent.
+  const early = rule.windowMs === WEEKLY_WINDOW_MS ? await grantBalances(tx, userId, now) : null;
+  const free = early ? afterWelcome(rule, creditTotals(early).welcome) : rule;
+  const allowance = allowanceFrom(await ledgerRows(tx, userId, now), now, free.limit, free.windowMs);
   // The free allowance first, because it is use-it-or-lose-it; then a paid lot, plan before pack
   // (`pickGrant`). Both read under the lock above, so two presses cannot take one last credit.
   // Each source must hold the run's WHOLE cost (`units`): never free plus a lot, never two lots.
   let creditGrantId: string | null = null;
   if (!freeRoom(allowance, units)) {
-    const balances = await grantBalances(tx, userId, now);
+    const balances = early ?? await grantBalances(tx, userId, now);
     const grant = pickGrant(balances, units);
     // The paid limit, counted under the lock above like the free window. Only here, so it never
     // refuses a run the free allowance could fund. Read only while some lot holds a credit.

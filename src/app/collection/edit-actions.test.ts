@@ -37,6 +37,9 @@ const stub = vi.hoisted(() => ({
   deferred: null as null | (() => unknown)[],
 }));
 
+// The reward check behind the press has its own tests (`src/lib/rewards/`).
+const rewards = vi.hoisted(() => ({ check: vi.fn(), trade: vi.fn(), scan: vi.fn() }));
+vi.mock("../../lib/rewards/later", () => ({ checkRewardsLater: rewards.check, checkTradeRewardsLater: rewards.trade, noteScanLater: rewards.scan }));
 vi.mock("../../lib/auth", () => ({ requireUserId: async () => "user_1" }));
 vi.mock("../../lib/collection/write", async (actual) => ({
   ...(await actual<typeof import("../../lib/collection/write")>()),
@@ -89,6 +92,18 @@ describe("the edit actions", () => {
 });
 
 describe("addToCollection", () => {
+  it("remembers a scan once the save lands, and only when the sheet says the camera added a line", async () => {
+    catalogHolds();
+    stub.apply.mockResolvedValue({ status: "applied", entry: { id: ACTION } });
+    await addToCollection(ACTION, [line]);
+    await addToCollection(ACTION, [line], undefined, "yes");
+    stub.apply.mockResolvedValueOnce({ status: "missingCard", names: ["Gone"] });
+    await addToCollection(ACTION, [line], undefined, true);
+    expect(rewards.scan).not.toHaveBeenCalled();
+    await addToCollection(ACTION, [line], undefined, true);
+    expect(rewards.scan.mock.calls).toEqual([["user_1"]]);
+  });
+
   it("adds under the client's id, taking the printing from the catalog and never from the client", async () => {
     catalogHolds();
     stub.apply.mockResolvedValue({ status: "applied", entry: { id: ACTION } });

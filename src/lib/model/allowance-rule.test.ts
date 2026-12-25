@@ -7,6 +7,8 @@ import {
   MODEL_DEFAULT_DAILY_ALLOWANCE,
   MODEL_OWNER_DAILY_ALLOWANCE,
   RESERVATION_TTL_MS,
+  WEEKLY_WINDOW_MS,
+  afterWelcome,
   allowanceFrom,
   counts,
   hasCredit,
@@ -15,6 +17,7 @@ import {
   ownerDailyAllowanceFrom,
   paidAtLimit,
   freeRoom,
+  freeRule,
   paidRoom,
   runFunding,
 } from "./allowance-rule";
@@ -301,5 +304,35 @@ describe("needsMoreCredits (precon upgrade credits path, G23 narrowed)", () => {
     expect(needsMoreCredits({ used: 1, limit: 1, pack: 40, ...day }, 2)).toBe(false);
     expect(needsMoreCredits({ used: 0, limit: 1, ownerShare: true }, 2)).toBe(false);
     expect(needsMoreCredits({ used: 0, limit: 1, paused: true }, 2)).toBe(false);
+  });
+});
+
+describe("the weekly free credit", () => {
+  const base = { groupAllowances: [] as number[], owner: false, ownerRaw: undefined, defaultRaw: "1", weekly: true };
+  const now = new Date("2026-10-13T12:00:00Z");
+  const ago = (days: number) => new Date(now.getTime() - days * ALLOWANCE_WINDOW_MS);
+
+  it("replaces the app-wide default alone: a group's allowance and the owner's stay a day's", () => {
+    expect(freeRule(base)).toEqual({ limit: 1, windowMs: WEEKLY_WINDOW_MS });
+    expect(freeRule({ ...base, weekly: false })).toEqual({ limit: 1, windowMs: ALLOWANCE_WINDOW_MS });
+    expect(freeRule({ ...base, groupAllowances: [5] })).toEqual({ limit: 5, windowMs: ALLOWANCE_WINDOW_MS });
+    expect(freeRule({ ...base, owner: true })).toEqual({ limit: MODEL_OWNER_DAILY_ALLOWANCE, windowMs: ALLOWANCE_WINDOW_MS });
+  });
+
+  it("waits for the welcome credits, where a daily rule does not", () => {
+    expect(afterWelcome(freeRule(base), 3).limit).toBe(0);
+    expect(afterWelcome(freeRule(base), 0).limit).toBe(1);
+    expect(afterWelcome(freeRule({ ...base, weekly: false }), 3).limit).toBe(1);
+  });
+
+  it("comes back seven days after the run that used it, and never piles up", () => {
+    const rule = freeRule(base);
+    const a = allowanceFrom([{ status: "spent", createdAt: ago(6) }], now, rule.limit, rule.windowMs);
+    expect(a).toMatchObject({ used: 1, limit: 1, reopensAt: ago(-1) });
+    expect(allowanceFrom([{ status: "spent", createdAt: ago(30) }], now, rule.limit, rule.windowMs)).toMatchObject({ used: 0, limit: 1 });
+  });
+
+  it("names no time while shut, even with a run still in the window", () => {
+    expect(allowanceFrom([{ status: "spent", createdAt: ago(1) }], now, 0, WEEKLY_WINDOW_MS)).toEqual({ used: 1, limit: 0, reopensAt: null, nextAt: null });
   });
 });
