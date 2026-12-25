@@ -49,7 +49,7 @@ export const LEDGER_LIMITS = {
    */
   "ledger-guided-v2.jsonl": { hardCapUsd: 71, askAtUsd: null },
   /** Past requests rerun on two arms before a tuning change goes live (`tuning-compare.mts`, 2026-12-24): a hard cap, no ask line. */
-  "ledger-tuning-compare.jsonl": { hardCapUsd: 5, askAtUsd: null },
+  "ledger-tuning-compare.jsonl": { hardCapUsd: 6, askAtUsd: null },
   /** Lowering model cost without losing quality (`ai-cost-*.mts`, 2026-12-25): the Overview's first drafts, Help me choose's lists and the second look share one hard $8, no ask line. */
   "ledger-ai-cost.jsonl": { hardCapUsd: 8, askAtUsd: null },
 } as const satisfies Record<string, LedgerLimits>;
