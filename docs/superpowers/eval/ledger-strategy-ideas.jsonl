@@ -82,3 +82,5 @@
 {"at":"2026-12-25T05:36:18.452Z","runId":"Atla Palani, Nest Tender-check-1798176978452-5","source":"pending","usd":0.263216,"requests":1,"pending":"Atla Palani, Nest Tender-check-1798176978452-5"}
 {"at":"2026-12-25T05:36:47.295Z","runId":"Atla Palani, Nest Tender-check-1798176978452-5","source":"realtime:1","usd":0.095244,"requests":1,"settles":"Atla Palani, Nest Tender-check-1798176978452-5"}
 {"at":"2026-12-25T05:36:50.171Z","runId":"Muldrotha, the Gravetide-check-1798176973843-4","source":"realtime:1","usd":0.117648,"requests":1,"settles":"Muldrotha, the Gravetide-check-1798176973843-4"}
+{"at":"2026-12-25T05:44:17.813Z","runId":"The Ur-Dragon-check-1798177457813-0","source":"pending","usd":0.263988,"requests":1,"pending":"The Ur-Dragon-check-1798177457813-0"}
+{"at":"2026-12-25T05:44:51.827Z","runId":"The Ur-Dragon-check-1798177457813-0","source":"realtime:1","usd":0.110008,"requests":1,"settles":"The Ur-Dragon-check-1798177457813-0"}
