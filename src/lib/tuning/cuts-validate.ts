@@ -87,7 +87,7 @@ export function validateCuts(args: {
   reply: CutsResponse;
   pack: CutsPack;
   resolveName: (name: string) => { oracleId: string } | null;
-}): { kept: ValidatedCut[]; dropped: CutDrop[]; report: CutsReport } {
+}): { kept: ValidatedCut[]; dropped: CutDrop[]; report: CutsReport; replyAt: ReadonlyMap<string, number> } {
   const { reply, pack, resolveName } = args;
   const inDeck = new Map(pack.cards.map((c) => [c.oracleId, c]));
   const keyIds = new Set(pack.keyCardIds);
@@ -112,6 +112,8 @@ export function validateCuts(args: {
   return {
     kept,
     dropped,
+    // Where each kept cut stood in the reply, which is how the report numbers its lines.
+    replyAt: new Map(survivors.map((s) => [s.oracleId, s.at])),
     report: { askedCount: reply.cuts.length, survivedCount: survivors.length, keptCount: kept.length, over: pack.ask, named: pack.named, drops: dropped, ...(softened.length > 0 ? { softened } : {}) },
   };
 
@@ -159,11 +161,12 @@ export function withSecondLook(
   let spare = checked.kept.length - pack.ask;
   const kept = checked.kept.flatMap((cut) => {
     const verdict = verdictOf(cut);
+    const at = checked.replyAt.get(cut.oracleId) ?? cut.position;
     const withheld = cut.reason === deckCutsCopy.unchecked;
     if (!verdict || (verdict.fix === "reword" && withheld)) return [cut];
     if (verdict.fix === "drop" && spare > 0) {
       spare -= 1;
-      dropped.push({ position: cut.position, rule: "secondLook", name: cut.name });
+      dropped.push({ position: at, rule: "secondLook", name: cut.name });
       return [];
     }
     const reason = verdict.fix === "reword" ? fitReason(verdict.reason, deckCutsCopy.reasonMaxLength) : null;
@@ -174,11 +177,11 @@ export function withSecondLook(
         return [{ ...cut, reason: text }];
       }
     }
-    if (!withheld) softened.push({ position: cut.position, name: cut.name, rule: "secondLook" });
+    if (!withheld) softened.push({ position: at, name: cut.name, rule: "secondLook" });
     return [{ ...cut, reason: deckCutsCopy.unchecked }];
   }).map((cut, position) => ({ ...cut, position }));
   return {
-    kept, dropped,
+    kept, dropped, replyAt: checked.replyAt,
     report: {
       ...checked.report, keptCount: kept.length, drops: dropped,
       ...(softened.length > 0 ? { softened } : {}), ...(reworded > 0 ? { reworded } : {}),

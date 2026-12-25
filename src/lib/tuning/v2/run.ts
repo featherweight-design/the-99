@@ -365,7 +365,11 @@ async function workV2(args: {
       cardFloor: async (side, line) =>
         wire.bracket?.choice === "down" && side === "add" && line.addOracleId ? cardFloorOf(line.addOracleId, await loadBracketGateFacts([line.addOracleId])) : null,
       budgetMs: V2_RUN_BUDGET_MS,
-      readCards: readLookCards,
+      readCards: async (ids) => {
+        // As `onCutAsk` does: a run that is gone is found before its look is paid for.
+        if (!(await runIsPending(run.runId).catch(() => true))) throw new RunSettled(`v2 run ${run.runId} is no longer pending`);
+        return readLookCards(ids);
+      },
       // AFTER validation, as v10 does (`runTuning`): the focus chips are the app's figures, which the validator would drop
       // from the model. A line's own addition is read for its chip, so each line is chipped as it is saved.
       onLine: async (_side, line) => {

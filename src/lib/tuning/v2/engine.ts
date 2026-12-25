@@ -118,8 +118,9 @@ export const OFF_INDEX_POSITION_BASE = 1000;
 /**
  * A kept line's `position` and its index in `kept`: an index-tier line counts the index-tier lines before it, an
  * off-index line `OFF_INDEX_POSITION_BASE` plus the off-index lines before it. A stable partition by tier: every
- * index-tier line before every off-index one, each tier in the order its lines were kept. Lines are saved the moment
- * they are kept, so the order is settled here, by the key, rather than by moving lines already written.
+ * index-tier line before every off-index one, each tier in the order its lines were kept. Lines are saved in
+ * parts, so the order is settled here, by the key, rather than by moving lines already written; what a look drops is closed
+ * up as its part is saved (`save`).
  */
 export function additionPosition(kept: readonly Pick<V2Line, "position">[], offIndex: boolean): { position: number; at: number } {
   const tier = kept.filter((l) => (l.position >= OFF_INDEX_POSITION_BASE) === offIndex).length;
@@ -307,10 +308,15 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
 
   /** Checks the lines a list is holding, then saves what stands, in the list's order. */
   async function release(side: V2Side) {
-    const waiting = held[side];
-    if (waiting.size === 0) return;
+    if (held[side].size === 0) return;
     if (side === "cut") await dropUnpairedCuts();
     await look(side);
+    await save(side);
+  }
+
+  /** Saves the lines a list is holding, in the list's order. */
+  async function save(side: V2Side) {
+    const waiting = held[side];
     const list = listOf(side);
     // A dropped line leaves a gap, and a refill's line must not take a saved line's number: each tier is counted again. Saved
     // lines come first in theirs and were counted the same way, so theirs do not move.
@@ -325,7 +331,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
   }
 
   /** A cut kept because an addition made up for its bracket, where the additions' look has since dropped that addition: it stays
-   *  only if another one does. */
+   *  only if another one does. Counted as the look's doing, never as the player's bracket limit (`RESTRICTION_RULES`). */
   async function dropUnpairedCuts() {
     const kept = new Set(additions.kept.map(idOf));
     for (const line of cuts.kept.filter((l) => held.cut.has(idOf(l)))) {
@@ -334,7 +340,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
       if (partner === undefined || kept.has(partner)) continue;
       const next = await madeUpBy("cut", line);
       if (next !== null) leansOn.set(id, next);
-      else takeOff("cut", line, "bracketAim");
+      else takeOff("cut", line, "secondLook");
     }
   }
 
@@ -581,56 +587,60 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     await run("cutsRefill", "cut", { list: "cuts", n, ask: short, aim: args.aim, comingIn: names(additions), comingInGameChangers: gameChangersIn(additions), refill: { kept: names(cuts), rejected: rejected(cuts) } });
   }
 
-  await run("additions", "add", { list: "additions", n, ask: askFor(n), aim: args.aim });
+  try {
+    await run("additions", "add", { list: "additions", n, ask: askFor(n), aim: args.aim });
 
-  if (additions.kept.length === 0) {
-    // Nothing to cut for yet: the refill runs alone, and a cut call follows only for what it keeps (spec §5.1a).
-    await refillAdditions();
-    await release("add");
-    await args.onListIn?.("add");
     if (additions.kept.length === 0) {
-      cuts.skipped = true;
-    } else {
-      const plan = cutPlanFor(n, additions.kept.length);
-      cuts.target = plan.target;
-      const ok = await cutCall(plan.ask, names(additions));
-      await release("cut");
-      if (ok) {
-        await refillCuts();
+      // Nothing to cut for yet: the refill runs alone, and a cut call follows only for what it keeps (spec §5.1a).
+      await refillAdditions();
+      await release("add");
+      await args.onListIn?.("add");
+      if (additions.kept.length === 0) {
+        cuts.skipped = true;
+      } else {
+        const plan = cutPlanFor(n, additions.kept.length);
+        cuts.target = plan.target;
+        const ok = await cutCall(plan.ask, names(additions));
         await release("cut");
+        if (ok) {
+          await refillCuts();
+          await release("cut");
+        }
+      }
+    } else {
+      // H2: the cut call starts now, beside any additions refill; "Coming in" is what call 1 kept, and the cut ask is sized
+      // to it (ceil(1.5 min(N, K1)), `cutPlanFor`), taken before the refill can add to the list. `refillCuts` tops the cuts
+      // up to min(N, the final K) once both are in.
+      const comingIn = names(additions);
+      const k1 = additions.kept.length;
+      // Both branches settle before an error goes up, so neither is still writing lines after the caller has finalized
+      // the run (a save that throws in one branch must not leave the other streaming into a run already settled).
+      const [adds, cut] = await Promise.allSettled([
+        // The look runs beside the cut call too, so checking the additions adds nothing to the run's length. What it drops is
+        // made up by the refill, whose own lines are then checked.
+        release("add").then(refillAdditions).then(() => release("add")).then(() => args.onListIn?.("add")),
+        cutCall(cutPlanFor(n, k1).ask, comingIn),
+      ]);
+      if (adds.status === "rejected") throw adds.reason;
+      if (cut.status === "rejected") throw cut.reason;
+      if (cut.value && additions.refilled) await rejudgeCuts();
+      if (additions.kept.length === 0) {
+        // The look took every addition: the run has nothing to offer, and cuts chosen for those cards are not shown alone.
+        cuts.kept = [];
+        cuts.skipped = true;
+      } else {
+        await release("cut");
+        if (cut.value) {
+          await refillCuts();
+          await release("cut");
+        }
       }
     }
-  } else {
-    // H2: the cut call starts now, beside any additions refill; "Coming in" is what call 1 kept, and the cut ask is sized
-    // to it (ceil(1.5 min(N, K1)), `cutPlanFor`), taken before the refill can add to the list. `refillCuts` tops the cuts
-    // up to min(N, the final K) once both are in.
-    const comingIn = names(additions);
-    const k1 = additions.kept.length;
-    // Both branches settle before an error goes up, so neither is still writing lines after the caller has finalized
-    // the run (a save that throws in one branch must not leave the other streaming into a run already settled).
-    const [adds, cut] = await Promise.allSettled([
-      // The look runs beside the cut call too, so checking the additions adds nothing to the run's length. What it drops is
-      // made up by the refill, whose own lines are then checked.
-      release("add").then(refillAdditions).then(() => release("add")).then(() => args.onListIn?.("add")),
-      cutCall(cutPlanFor(n, k1).ask, comingIn),
-    ]);
-    if (adds.status === "rejected" || cut.status === "rejected") {
-      // The run is failing: the cuts already kept are saved first, so what it found stays readable (plan P4).
-      if (additions.kept.length > 0) await release("cut").catch(() => undefined);
-      throw adds.status === "rejected" ? adds.reason : (cut as PromiseRejectedResult).reason;
-    }
-    if (cut.value && additions.refilled) await rejudgeCuts();
-    if (additions.kept.length === 0) {
-      // The look took every addition: the run has nothing to offer, and cuts chosen for those cards are not shown alone.
-      cuts.kept = [];
-      cuts.skipped = true;
-    } else {
-      await release("cut");
-      if (cut.value) {
-        await refillCuts();
-        await release("cut");
-      }
-    }
+  } catch (error) {
+    // The run is failing: what it kept is saved unchecked, with no further paid call, so it stays readable (plan P4).
+    await save("add").catch(() => undefined);
+    if (additions.kept.length > 0) await save("cut").catch(() => undefined);
+    throw error;
   }
   cuts.target = Math.min(n, additions.kept.length);
   additions.poolExhausted = poolExhausted();

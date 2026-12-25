@@ -74,4 +74,6 @@ export const PROMPT_VERSION = 11;
 // 20 (2026-12-24, owned cards by what they do): an owned-only run's additions step lists, between the two owned lists, the
 // owned cards that count toward a strategy the request names, the focus or the deck's top strategies, whatever other decks
 // play (`owned-by-job.ts`). The cached prefix is unchanged.
-export const PROMPT_VERSION_V2 = 20;
+// 21 (2026-12-24, second look): each list is read once more against its cards' real text before it is saved (`second-look.ts`),
+// which drops a line or corrects its reason, and a refill is told what that took off. The cached prefix is unchanged.
+export const PROMPT_VERSION_V2 = 21;

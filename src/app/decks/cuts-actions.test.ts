@@ -330,6 +330,20 @@ describe("runProposedCuts, the second look", () => {
     expect(billed[1]).toEqual(LOOK_BILL);
   });
 
+  it("waits no longer than the run has left, and makes no look with under five seconds of it", async () => {
+    calls.lookFacts = true;
+    for (const [spent, asks] of [[160_000, 2], [166_000, 1]] as const) {
+      calls.modelCalls.length = 0;
+      calls.modelQueue = [CUTS, flagged()];
+      // The clock is read once at the start, then after the cuts are in.
+      const at = Date.now();
+      const clock = vi.spyOn(Date, "now").mockImplementation(() => (calls.modelCalls.length === 0 ? at : at + spent));
+      await runProposedCuts(DECK).finally(() => clock.mockRestore());
+      expect(calls.modelCalls).toHaveLength(asks);
+      if (asks === 2) expect(calls.modelCalls[1].deadlineMs).toBe(10_000);
+    }
+  });
+
   it("saves the cuts as they were when the look fails, and still records what it cost", async () => {
     calls.lookFacts = true;
     calls.modelQueue = [CUTS, { ok: false, errorClass: "timeout", usage: USAGE }];

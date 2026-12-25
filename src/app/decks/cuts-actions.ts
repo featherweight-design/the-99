@@ -155,12 +155,14 @@ export async function runProposedCuts(
       }
       // The second look, before anything shows (`second-look.ts`): a cut that works against the deck goes, a wrong reason is
       // corrected. It waits only inside the run's own deadline, and when it fails the checked cuts stand as they are.
-      const lookMs = Math.min(LOOK_TIMEOUT_MS, CUTS_MODEL_TIMEOUT_MS - (Date.now() - startedAt));
-      const look = lookMs < LOOK_FLOOR_MS || !(await runIsPending(run.runId)) ? null : await prepareLook({
+      const left = () => CUTS_MODEL_TIMEOUT_MS - (Date.now() - startedAt);
+      const look = left() < LOOK_FLOOR_MS || !(await runIsPending(run.runId).catch(() => false)) ? null : await prepareLook({
         read: readLookCards, commanderIds: [head.commanderOracleId, head.partnerOracleId].filter((id): id is string => id !== null), deck: pack.cards,
         request: null, intent: pack.intent?.raw ?? null, adds: [], cuts: cutsToLookAt(checked.kept), reasonMax: deckCutsCopy.reasonMaxLength,
       });
-      if (look) {
+      // After those reads, so the deadline it measures is the one left now.
+      const lookMs = Math.min(LOOK_TIMEOUT_MS, left());
+      if (look && lookMs >= LOOK_FLOOR_MS) {
         const outcome = await callModel({
           model: LOOK_MODEL, system: look.system, user: look.user, maxTokens: LOOK_REPLY_TOKENS, schema: lookSchema, deadlineMs: lookMs,
           effort: LOOK_EFFORT, retryFloorMs: LOOK_TIMEOUT_MS,

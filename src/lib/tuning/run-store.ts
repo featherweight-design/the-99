@@ -252,7 +252,7 @@ export async function runIsPending(runId: string): Promise<boolean> {
 }
 
 /**
- * One kept line of a v2 run, saved the moment it is kept (handoff H1), while the run is still `pending`: the panel's poll
+ * One kept line of a v2 run, saved once its second look is in (`runV2`), while the run is still `pending`: the panel's poll
  * draws it before the run ends (plan P3). `position` orders the line in ITS list (`runV2`; an off-index addition's
  * starts at `OFF_INDEX_POSITION_BASE`, so it sorts after the index tier). False when nothing was
  * written.

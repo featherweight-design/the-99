@@ -305,6 +305,12 @@ describe("withSecondLook", () => {
     }
   });
 
+  it("numbers what it drops by the reply's own lines, as every other drop is", () => {
+    const later = run([c("nope", [OFF]), c("bear1", [OFF]), c("bear3", [OFF]), c("bear4", [OFF])], pack);
+    const next = withSecondLook(later, (cut) => (cut.name === "bear1" ? { fix: "drop" } : undefined), pack);
+    expect(next.dropped.map((d) => [d.rule, d.position])).toEqual([["notInDeck", 0], ["secondLook", 1]]);
+  });
+
   it("never leaves fewer cuts than the deck needs: past that a flagged cut stays, its reason withheld", () => {
     // Two over and three named, so one may go.
     const next = withSecondLook(checked, () => ({ fix: "drop" }), pack);

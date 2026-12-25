@@ -15,8 +15,7 @@ import { playerText, PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 
 /** One card as the look reads it: its real facts, on one line. */
 export type LookCard = { name: string; manaCost: string | null; typeLine: string; text: string | null };
-/** One suggested line: the card and the reason the player would read. */
-/** `reason` null: the app withheld the model's own, so only the card is judged. */
+/** One suggested line: the card and the reason the player would read. `reason` null: the app withheld the model's own, so only the card is judged. */
 export type LookLine = { card: LookCard; reason: string | null };
 
 export const LOOK_MODEL = TUNING_MODEL;

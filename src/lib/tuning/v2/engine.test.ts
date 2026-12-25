@@ -611,6 +611,7 @@ describe("runV2: the second look", () => {
     return { f, seen, r };
   };
   const RATIONALE = line("x").rationale;
+  const KEEP = { choice: "keep" as const, target: 3 };
 
   it("checks each list before any of its lines is saved: a misleading card goes, a wrong reason is corrected", async () => {
     const reason = "It fixes the mana, which hurt in 3 of 5 games.";
@@ -680,6 +681,17 @@ describe("runV2: the second look", () => {
     expect(seen.filter((l) => l.startsWith("cut"))).toHaveLength(5);
   });
 
+  it("saves what it kept when a line's own check throws, and asks for no look", async () => {
+    const f = fake({ additions: { cards: adds(1, 5) } });
+    const seen: string[] = [];
+    await expect(runV2({
+      ...base, n: 3, aim: KEEP, now: f.now, readCards, callModel: f.callModel, onLine: (side, l) => { seen.push(`${side} ${l.position} ${l.card}`); },
+      bracketAfter: async (_s, l) => { if (l.addOracleId === "Add 3") throw new Error("read failed"); return [3]; },
+    })).rejects.toThrow("read failed");
+    expect(seen).toEqual(["add 0 Add 1", "add 1 Add 2"]);
+    expect(f.requests.map((q) => q.stage)).toEqual(["additions"]);
+  });
+
   it("refunds a list the look left short after its refill", async () => {
     const { r } = await looked({
       additions: { cards: adds(1, 3) }, additionsRefill: { cards: [] }, cuts: { cards: cutsOf(1, 5) }, look: flags(flag("in", "Add 2")),
@@ -695,7 +707,6 @@ describe("runV2: the second look", () => {
     expect(r.charge).toEqual({ outcome: "refunded", why: "ungrounded" });
   });
 
-  const KEEP = { choice: "keep" as const, target: 3 };
   const keeping = async (script: Script, over: object) => {
     const f = fake(script);
     return { f, r: await runV2({ ...base, n: 2, aim: KEEP, callModel: f.callModel, now: f.now, readCards, ...over }) };
@@ -708,7 +719,7 @@ describe("runV2: the second look", () => {
       pairAfter: (_c: string, add: string) => (add === "Add 1" ? [3] : [1, 2]),
     });
     expect(r.cuts.kept.map((l) => l.card)).toEqual(["Cut 2", "Cut 3"]);
-    expect(r.cuts.drops.map((d) => `${d.name} ${d.rule}`)).toEqual(["Cut 1 bracketAim"]);
+    expect(r.cuts.drops.map((d) => `${d.name} ${d.rule}`)).toEqual(["Cut 1 secondLook"]);
   });
 
   it("frees the card an addition was to go in for when that addition is dropped", async () => {

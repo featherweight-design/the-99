@@ -544,8 +544,9 @@ describe("the v2 run's work", () => {
     expect(s.offIndexArgs!.max).toBe(20);
   });
 
-  it("a run that is no longer pending fails before the cut call is made (round 2)", async () => {
+  it("a run that is no longer pending fails before the cut call or a second look is made (round 2)", async () => {
     s.goneRun = true;
+    s.lookFacts = true;
     s.custom = ({ stage }) => answer(stage === "additions" ? [{ card: "Fresh" }, { card: "Other" }, { card: "Third" }] : []);
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     await run();
