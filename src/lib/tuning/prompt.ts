@@ -91,7 +91,7 @@ export function buildPromptV2(pack: EvidencePack, stage: PromptV2Stage): PromptV
   // and aim lines, the bracket lines, the cut's narrowed result-claim rule, the owned lists with the rule that names them
   // (the additions only, prompt v12), the "Coming in" list and the refill's question. So the shared part is built from the
   // pack without its owned lists, whose owned-only rule is the listless sentence, true for every call.
-  const shared = buildPrompt({ ...pack, ownedCandidates: undefined, ownedByJob: undefined, ownedOffIndex: undefined }, true);
+  const shared = buildPrompt({ ...pack, ownedCandidates: undefined, ownedByJob: undefined, ownedOffIndex: undefined, maybe: undefined }, true);
   const swap = new Map<string, string>([
     [KINDS_LINE, KINDS_LINE.replace(" notes, ", " request, ")],
     [NOTES_LINE, REQUEST_LINE],
@@ -126,6 +126,7 @@ export function buildPromptV2(pack: EvidencePack, stage: PromptV2Stage): PromptV
     CARD_FACT_LINE,
     ...(stage.list === "cuts" ? comboRules(pack) : []),
     ...(owned ? [`- ${ownedOnlyRule(owned)}`, ...ownedListLines(owned, true)] : []),
+    ...(stage.list === "additions" ? maybeLines(pack) : []),
   ].join("\n");
   const user = [
     step,
@@ -321,6 +322,18 @@ function ownedListLines(pack: Pick<EvidencePack, "limits" | "ownedCandidates" | 
 const OWNED_HEADING = "Cards the player owns that fit this deck";
 const OWNED_BY_JOB_HEADING = "Cards the player owns that do what this deck or the request is about";
 const OWNED_OFF_INDEX_HEADING = "Other cards the player owns that fit this deck's colors";
+
+/** The Maybeboard (v2, prompt v22): the additions step alone, with its own rule, and nothing for a deck with an empty one. */
+function maybeLines(pack: Pick<EvidencePack, "limits" | "maybe">): string[] {
+  if (!pack.maybe || pack.maybe.length === 0) return [];
+  return [
+    "", `${MAYBE_HEADING}:`,
+    ...pack.maybe.map((c) => listed(c, true)),
+    `The player set the cards under "${MAYBE_HEADING}" aside because they are considering them for this deck. Judge every one of them before you choose: propose one that serves the request and the deck's plan as well as the other cards you would name, and leave out one that does not.${pack.limits.ownedOnly ? " The player owns them, so each may be proposed even when it is under none of the headings the owned rule names." : ""} Never mention the Maybeboard in a rationale or a citation: the app says where a card came from.`,
+  ];
+}
+
+const MAYBE_HEADING = "The deck's Maybeboard";
 
 /** The first owned list as the prompt states it: the pack's own, or an empty one when only the second tier has cards. */
 function ownedFirstTier(pack: Pick<EvidencePack, "ownedCandidates" | "ownedByJob" | "ownedOffIndex">): EvidencePack["ownedCandidates"] {

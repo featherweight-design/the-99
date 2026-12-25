@@ -402,6 +402,7 @@ export function liveOf(
     newestPriceAsOf: read.newestPriceAsOf,
     ...(ask ? { ask } : {}),
     ...(v2?.cutAsk !== undefined ? { cutAsk: v2.cutAsk } : {}),
+    ...(v2?.maybeIds ? { maybeIds: v2.maybeIds } : {}),
   };
 }
 

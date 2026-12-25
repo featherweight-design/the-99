@@ -125,6 +125,11 @@ export type EvidencePack = {
   ownedByJob?: { oracleId: string; name: string; typeLine: string; text?: string; does: string[] }[];
   /** `ownedByJob` stopped at its cap, so the owned pool is the top of a longer list and never spent. */
   ownedByJobCut?: boolean;
+  /**
+   * The deck's Maybeboard cards it could take (Suggested changes v2, prompt v22; `readMaybeEvidence`), newest first. The
+   * additions weigh them on every run. Absent when the box is empty or holds none that qualify.
+   */
+  maybe?: { oracleId: string; name: string; typeLine: string; text?: string }[];
   /** "Owned only" was set and nothing the player owns fits: the run falls back to cards to buy, and
    *  `limits.ownedOnly` is false for it. The panel says so (`ValidationReport.ownedNone`). */
   ownedNone?: boolean;

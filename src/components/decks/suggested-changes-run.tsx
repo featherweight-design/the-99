@@ -43,6 +43,7 @@ import type { RunFigures } from "../../lib/decks/builder-figures";
 import { SteadyLabel } from "../ui/steady-label";
 import { ToolDone } from "./tool-done";
 import { MarkKey } from "./mark-key";
+import { MaybeMark } from "./maybe-mark";
 import { factComboEntries } from "./mark-key-entries";
 import { cardMarkCopy } from "../../lib/copy/card-mark";
 
@@ -221,7 +222,10 @@ export function SuggestedChangesRun({
   // A line sent to the Maybeboard is read off the box itself (it survives a re-read), and is no pick: it counts toward
   // neither the tally nor Apply, so a sent card is never applied.
   const maybe = useDeckMaybe();
-  const isSent = (l: LineItem) => maybe !== null && !readOnly && l.verdict === "pending" && maybe.holds(l.cardOracleId);
+  // An addition the run found there was never sent from here: it stays a line to pick, marked with where it came from.
+  const maybeRead = (live ?? report?.v2)?.maybeIds ?? [];
+  const fromMaybe = (l: LineItem) => l.side === "add" && maybeRead.includes(l.cardOracleId);
+  const isSent = (l: LineItem) => maybe !== null && !readOnly && l.verdict === "pending" && !fromMaybe(l) && maybe.holds(l.cardOracleId);
   const isPicked = (l: LineItem) => isOpen(l) && !isSent(l) && (overrides.get(l.id) ?? l.picked ?? false);
   const adds = lines.filter((l) => l.side === "add");
   const cuts = lines.filter((l) => l.side === "cut");
@@ -419,6 +423,8 @@ export function SuggestedChangesRun({
           aim={ask?.bracket ?? null}
           readOnly={readOnly}
           ownFlag={press === null && ask?.bracket?.choice === "keep"}
+          fromMaybe={fromMaybe(l)}
+          onMaybe={fromMaybe(l) && (maybe?.holds(l.cardOracleId) ?? false)}
           sent={isSent(l)}
           onSend={maybe && !waiting ? () => maybe.send({ oracleId: l.cardOracleId, name: l.cardName }, side) : undefined}
           onUnsend={maybe ? () => (side === "add" ? maybe.unpark({ oracleId: l.cardOracleId, name: l.cardName }) : maybe.restore({ oracleId: l.cardOracleId, name: l.cardName })) : undefined}
@@ -692,6 +698,12 @@ export function SuggestedChangesRun({
         <p className="m-0 max-w-[760px] text-[13px] leading-[1.6]" style={{ color: "var(--fg-body)" }} data-sc-lead="">
           <b className="font-semibold" style={{ color: "var(--fg)" }}>{leadParts[0]}</b>
           {leadParts[1]}
+        </p>
+      ) : null}
+      {!waiting && maybeRead.length > 0 && !adds.some(fromMaybe) ? (
+        <p data-sc-maybe-checked="" className="m-0 flex items-start gap-[7px] text-[12.5px] leading-[1.55]" style={{ color: "var(--fg-muted)" }}>
+          <span aria-hidden className="flex h-[19px] flex-none items-center"><MaybeMark size={14} /></span>
+          {sc.maybe.checked(maybeRead.length)}
         </p>
       ) : null}
       {past ? null : readFrom}

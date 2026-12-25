@@ -44,6 +44,7 @@ import { FanShuffle } from "./fan-shuffle";
 import { ManifestRows, type ManifestRow } from "./manifest-rows";
 import { useOpenHistory, useOpenLanding, useOpenRun, useReviewRun } from "./review-run";
 import { IntakeWaiting, RunWaiting } from "./suggested-waiting";
+import { useDeckMaybe } from "./deck-maybe-handle";
 import { clampCount, DriftLine, IntakeFocusLine, IntakeReads, SameRequestConfirm, SuggestedChangesIntake } from "./suggested-changes-intake";
 import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
 import { localDay } from "../../lib/copy/credits";
@@ -394,6 +395,7 @@ export function TuningPanel({
     focusSendOnCount.current = false;
     sendRef.current?.focus();
   }, [count]);
+  const maybeCount = useDeckMaybe()?.cards.length ?? 0;
   const [intent, setIntent] = useState(facts.intent);
   // The header's `edit` is the line's other door, and its save revalidates the page: a new line
   // from the page replaces the one held here, adjusted during render so the old one never paints.
@@ -1719,6 +1721,7 @@ export function TuningPanel({
         <IntakeReads
           parts={[
             ...(v2.hasOverview ? [v2Copy.intake.readsOverview] : []),
+            ...(maybeCount > 0 ? [v2Copy.intake.readsMaybe(maybeCount)] : []),
             ...(facts.focus ? [manifest.readFocus(strategyName(facts.focus))] : []),
             ...(intent !== null ? [descriptionManifest.readDescription] : []),
             ...(state.gameCount > 0 ? [manifest.readGames(state.gameCount)] : []),

@@ -179,6 +179,9 @@ export const OWNED_OFF_INDEX_MAX = 40;
  */
 export const OWNED_BY_JOB_MAX = 20;
 
+/** Most Maybeboard cards sent with their rules text (`maybe-evidence.ts`): the box holds up to 200, and past this many the older ones go by name and type. */
+export const MAYBE_TEXT_MAX = 60;
+
 /**
  * Whether an owned card's copies let an owned-only run offer it: a copy free of every other deck, or, with Include my
  * other decks (`limits.otherDecks`, Small items 4 item 2), any owned copy, a held one included. `free` is the
