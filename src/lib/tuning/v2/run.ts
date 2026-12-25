@@ -26,7 +26,7 @@ import { readLookCards } from "../second-look-read";
 import { readOwnedCandidates, readOwnedOffIndex } from "../owned-candidates";
 import { reapReaderRuns } from "../reap-runs";
 import { nameResolver } from "../resolve-names";
-import { failV2Run, insertV2Line, markV2CutAsk, markV2Progress, persistV2, startRun, type RunHandle } from "../run-store";
+import { failV2Run, insertV2Line, markV2CutAsk, markV2Progress, persistV2, runIsPending, startRun, type RunHandle } from "../run-store";
 import { stagedStubOutcome, STUB_ADDITIONS } from "../stub";
 import type { ResolvedCard } from "../validate";
 import { cardFloorOf, type BracketAim, type BracketChoice } from "./bracket-aim";
@@ -376,7 +376,11 @@ async function workV2(args: {
         if (!(await insertV2Line(run.runId, chipped))) throw new RunSettled(`v2 run ${run.runId} is no longer pending`);
       },
       onListIn: (side) => markV2Progress(run.runId, "in", side, true),
-      onCutAsk: (ask) => markV2CutAsk(run.runId, ask),
+      onCutAsk: async (ask) => {
+        // No line is saved before the cut call starts, so a run that is gone is found here, before that call is paid for.
+        if (!(await runIsPending(run.runId))) throw new RunSettled(`v2 run ${run.runId} is no longer pending`);
+        await markV2CutAsk(run.runId, ask);
+      },
     });
     if (appError !== null) throw appError;
     const { outcome, validationReport, settleAs } = v2Outcome(report, args.startReport, limits.capCents);

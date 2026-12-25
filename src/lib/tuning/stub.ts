@@ -30,7 +30,7 @@ export async function heldStubOutcome(env: Record<string, string | undefined>): 
  * A STAGED stand-in for Suggested changes v2's streamed calls (plan PR 3), for a probe that watches the additions arrive
  * and settle before the cuts. Off unless `TUNING_V2_STUB_DELAY_MS` is set, never in a production build (the same rule as
  * `heldStubOutcome`, which stays as it is for Proposed cuts and `probe:run-after`). Each call waits the delay, then
- * streams its answer a line at a time with a fifth of the delay between lines, so the additions are saved one by one,
+ * streams its answer a line at a time with a fifth of the delay between lines; each list is saved once whole and looked at,
  * the cut call (started as call 1 settles) arrives a delay later, and a refill answers an empty list at once. The why
  * call (`v2/why.ts`, N >= 6) answers a delay after the cuts with one group per list over every staged card, so the
  * probe sees the box fill.

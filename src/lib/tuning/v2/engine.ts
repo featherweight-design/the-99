@@ -248,6 +248,8 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
   };
   // The cards above an addition has already been kept against, and the cuts `rejudgeCuts` looks at again.
   const roomTaken = new Set<string>();
+  // The other half of each kept line that holds the bracket only as half of a swap, by the line's own id (`madeUpBy`).
+  const leansOn = new Map<string, string>();
   const heldCuts: { v: ValidatedSuggestion; card: string; after: number[] | null; here: V2CallReport; drop: Drop }[] = [];
 
   const used = new Set<string>();
@@ -302,6 +304,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
   async function release(side: V2Side) {
     const waiting = held[side];
     if (waiting.size === 0) return;
+    if (side === "cut") await dropUnpairedCuts();
     await look(side);
     const list = listOf(side);
     // A dropped line leaves a gap, and a refill's line must not take a saved line's number: each tier is counted again. Saved
@@ -314,6 +317,30 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
       waiting.delete(idOf(line));
       await args.onLine?.(side, line);
     }
+  }
+
+  /** A cut kept because an addition made up for its bracket, where the additions' look has since dropped that addition: it stays
+   *  only if another one does. */
+  async function dropUnpairedCuts() {
+    const kept = new Set(additions.kept.map(idOf));
+    for (const line of cuts.kept.filter((l) => held.cut.has(idOf(l)))) {
+      const id = idOf(line);
+      const partner = leansOn.get(id);
+      if (partner === undefined || kept.has(partner)) continue;
+      const next = await madeUpBy("cut", line);
+      if (next !== null) leansOn.set(id, next);
+      else takeOff("cut", line, "bracketAim");
+    }
+  }
+
+  /** Takes a held line off its list. Its id stays in `used`, so a refill cannot bring it back. */
+  function takeOff(side: V2Side, line: V2Line, rule: Drop["rule"]) {
+    const list = listOf(side);
+    held[side].delete(idOf(line));
+    list.kept = list.kept.filter((l) => l !== line);
+    list.drops.push({ rule, side, position: line.position, name: line.card });
+    // The card it was to go in for is free for another addition.
+    if (side === "add") roomTaken.delete(leansOn.get(idOf(line)) ?? "");
   }
 
   /** The second look over the lines a list is holding; the cuts are read against every addition kept. A failed look changes nothing. */
@@ -332,20 +359,18 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     ));
     if (!reply.success) return;
     const verdicts = lookVerdicts(reply.data.flags, side === "add" ? "in" : "out");
-    list.kept = list.kept.flatMap((line) => {
+    for (const line of list.kept.filter((l) => held[side].has(idOf(l)))) {
       // The look names a card as the catalog does, which is how its line was listed to it.
-      const verdict = held[side].has(idOf(line)) ? lookVerdictOf(verdicts, facts.get(idOf(line))?.name ?? line.card) : undefined;
-      if (!verdict) return [line];
+      const verdict = lookVerdictOf(verdicts, facts.get(idOf(line))?.name ?? line.card);
+      if (!verdict) continue;
       const fixed = verdict.fix === "reword" ? withReason(side, line, verdict.reason) : null;
       if (fixed) {
         reworded += 1;
-        return [fixed];
+        list.kept = list.kept.map((l) => (l === line ? fixed : l));
+      } else {
+        takeOff(side, line, "secondLook");
       }
-      // Its id stays in `used`, so the refill cannot bring it back.
-      held[side].delete(idOf(line));
-      list.drops.push({ rule: "secondLook", side, position: line.position, name: line.card });
-      return [];
-    });
+    }
   }
 
   /** The line with its corrected reason, held to every rule a first reason is; null when the correction breaks one. */
@@ -365,7 +390,9 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
    */
   async function rejudgeCuts() {
     for (const { v, card, after, here, drop } of heldCuts.splice(0)) {
-      if (used.has(v.cutOracleId!) || (await madeUpBy("cut", v)) === null) continue;
+      const partner = used.has(v.cutOracleId!) ? null : await madeUpBy("cut", v);
+      if (partner === null) continue;
+      leansOn.set(v.cutOracleId!, partner);
       cuts.drops.splice(cuts.drops.indexOf(drop), 1);
       await keep("cut", v, card, after, here);
     }
@@ -418,6 +445,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
       list.overAsk += 1;
       return;
     }
+    if (room !== null) leansOn.set(id, room);
     if (side === "add" && room !== null) roomTaken.add(room);
     await keep(side, v, line.card, after, here);
   }

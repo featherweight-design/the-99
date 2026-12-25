@@ -23,6 +23,7 @@ export const BUILDERS = [
   { file: "src/lib/tuning/prompt.ts", fns: ["buildPrompt", "buildPromptV2"] },
   { file: "src/lib/tuning/cuts-prompt.ts", fns: ["buildCutsPrompt"] },
   { file: "src/lib/tuning/v2/why.ts", fns: ["buildWhyPrompt"] },
+  { file: "src/lib/tuning/second-look.ts", fns: ["buildLookPrompt", "prepareLook"] },
   { file: "src/lib/guided/note-prompt.ts", fns: ["noteSystem", "noteUser"] },
   { file: "src/lib/words/prompt.ts", fns: ["wordsSystem", "wordsUser"] },
   { file: "src/lib/guided/v2/prompt.ts", fns: ["buildDraftPrompt"] },

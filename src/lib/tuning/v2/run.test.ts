@@ -164,6 +164,7 @@ vi.mock("../run-store", () => ({
     return true;
   },
   markV2Progress: async (_run: string, key: string, side: string, value: boolean) => { s.events.push(`${key} ${side} ${value}`); },
+  runIsPending: async () => !s.goneRun,
   markV2CutAsk: async (_run: string, ask: number) => { s.events.push(`cutAsk ${ask}`); },
   persistV2: async (...args: unknown[]) => { s.persisted.push(args); return true; },
   failV2Run: async (...args: unknown[]) => { s.failed.push(args); return true; },
@@ -543,11 +544,13 @@ describe("the v2 run's work", () => {
     expect(s.offIndexArgs!.max).toBe(20);
   });
 
-  it("a run that is no longer pending when a line is saved fails, and makes no further call (round 2)", async () => {
+  it("a run that is no longer pending fails before the cut call is made (round 2)", async () => {
     s.goneRun = true;
+    s.custom = ({ stage }) => answer(stage === "additions" ? [{ card: "Fresh" }, { card: "Other" }, { card: "Third" }] : []);
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     await run();
     log.mockRestore();
+    expect(s.calls).toEqual(["additions"]);
     expect(s.persisted).toEqual([]);
     expect(s.failed).toHaveLength(1);
   });

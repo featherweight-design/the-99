@@ -671,6 +671,34 @@ describe("runV2: the second look", () => {
     expect(r.charge).toEqual({ outcome: "refunded", why: "ungrounded" });
   });
 
+  const KEEP = { choice: "keep" as const, target: 3 };
+  const keeping = async (script: Script, over: object) => {
+    const f = fake(script);
+    return { f, r: await runV2({ ...base, n: 2, aim: KEEP, callModel: f.callModel, now: f.now, readCards, ...over }) };
+  };
+
+  it("drops a cut whose bracket only a dropped addition made up for", async () => {
+    // Cut 1 alone falls below the bracket kept; Add 1 coming in holds it.
+    const { r } = await keeping({ additions: { cards: adds(1, 3) }, cuts: { cards: cutsOf(1, 3) }, look: flags(flag("in", "Add 1")) }, {
+      bracketAfter: (_s: string, l: { cutOracleId: string | null }) => (l.cutOracleId === "Cut 1" ? [1, 2] : [3]),
+      pairAfter: (_c: string, add: string) => (add === "Add 1" ? [3] : [1, 2]),
+    });
+    expect(r.cuts.kept.map((l) => l.card)).toEqual(["Cut 2", "Cut 3"]);
+    expect(r.cuts.drops.map((d) => `${d.name} ${d.rule}`)).toEqual(["Cut 1 bracketAim"]);
+  });
+
+  it("frees the card an addition was to go in for when that addition is dropped", async () => {
+    // Add 1 and Add 9 each fit only in place of Cut 1, the card the player asked to swap out.
+    const { r } = await keeping({
+      additions: { cards: ["Add 1", "Add 2"] }, additionsRefill: { cards: ["Add 9"] }, cuts: { cards: cutsOf(1, 3) }, look: flags(flag("in", "Add 1")),
+    }, {
+      request: "swap Cut 1 for something better",
+      bracketAfter: (_s: string, l: { addOracleId: string | null }) => (["Add 1", "Add 9"].includes(l.addOracleId ?? "") ? [4, 5] : [3]),
+      pairAfter: (cut: string) => (cut === "Cut 1" ? [3] : [4, 5]),
+    });
+    expect(r.additions.kept.map((l) => l.card)).toEqual(["Add 2", "Add 9"]);
+  });
+
   it("a look that fails, or answers in another shape, leaves the lists and the charge as they were", async () => {
     for (const look of [{ fail: "timeout" as const, ...flags(flag("in", "Add 1")) }, { text: "{}" }, { text: "{\"flags\": [" }]) {
       const { seen, r } = await looked({ additions: { cards: adds(1, 5) }, cuts: { cards: cutsOf(1, 5) }, look }, 3);

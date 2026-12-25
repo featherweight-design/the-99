@@ -85,7 +85,7 @@ export type Drop = {
     | "bracketAim"
     // Suggested changes v2: a cut of a piece of a combo the deck assembles, unasked (`combo-guard.ts`).
     | "comboPiece"
-    // Suggested changes v2: the second look found that the card, read correctly, works against the player (`second-look.ts`).
+    // Suggested changes v2: the second look found that the case for the card, read against its rules text, does not hold (`second-look.ts`).
     | "secondLook"
     // Suggested changes v2: a reason names an evergreen keyword the card does not have (`card-facts.ts`).
     | "cardFact";
