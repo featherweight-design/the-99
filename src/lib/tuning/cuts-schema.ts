@@ -28,7 +28,7 @@ export const cutSchema = z.object({
 });
 
 export function cutsResponseSchema(named: number) {
-  // `plan` comes first so the model settles what the deck is doing before it names a card (prompt v9). Never read or shown.
+  // `plan` comes first so the model settles what the deck is doing before it names a card (prompt v9). The app never reads or shows it; `tuning-compare` reports it.
   return z.object({ plan: z.string(), cuts: z.array(cutSchema).min(1).max(Math.max(1, named)) });
 }
 

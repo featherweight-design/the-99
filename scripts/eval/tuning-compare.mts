@@ -72,6 +72,8 @@ export const CASES: readonly (SuggestCase | CutsCase)[] = [
     tool: "cuts", id: "cuts-kratos-plan", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75",
     intent: "Give opponents creatures, then leave them two bad choices: attack each other, or stay home and be damaged by the commander. Parts: giving them creatures; making them attack each other; keeping them from attacking; raising the damage.",
   },
+  // A tagline that names no plan: the plan must come from the cards.
+  { tool: "cuts", id: "cuts-zombies-tagline", deckId: "3119268e-f824-48ce-8e27-6b8cabe4cb61", intent: "This deck rocks!" },
   { tool: "cuts", id: "cuts-zombies", deckId: "3119268e-f824-48ce-8e27-6b8cabe4cb61" },
   { tool: "cuts", id: "cuts-thorin", deckId: "bc4f48f5-af6b-424a-9f1f-6cd9b44f9809" },
 ];
@@ -165,7 +167,7 @@ const ownerOf = async (deckId: string): Promise<string> => {
 type Line = { card: string; reason: string; combo?: true };
 /** What each second look flagged, kept or not, and how long it took. */
 type Look = { flags: LookFlag[]; seconds: number };
-type Result = { looks: Look[]; arm: string; id: string; rep: number; adds: Line[]; cuts: Line[]; drops: string[]; outcome: string; seconds: number } & Meter;
+type Result = { looks: Look[]; arm: string; id: string; rep: number; adds: Line[]; cuts: Line[]; drops: string[]; /** Proposed cuts' own plan, sealed only: why a wrong cut was named. */ plan?: string; outcome: string; seconds: number } & Meter;
 
 /** The held pieces of the combos the deck assembles, read here so both arms are judged on the same facts. */
 async function piecesOf(profile: Awaited<ReturnType<typeof profileOfHead>>): Promise<ReadonlySet<string>> {
@@ -333,8 +335,8 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
   return {
     adds: [], cuts: out,
     looks,
-    // The plan it settled on leads the drops, in the sealed report alone: it says why a wrong cut was named.
-    drops: [`plan: ${plan}`, ...dropped.map((d) => `cut ${d.name}: ${d.rule}`)],
+    drops: dropped.map((d) => `cut ${d.name}: ${d.rule}`),
+    plan,
     outcome: `${kept.length} of ${pack.named} named`,
   };
 }

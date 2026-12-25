@@ -82,7 +82,7 @@ describe("the plan in the prompt (v2)", () => {
 
   it("starts the plan from what the player says the deck is for", () => {
     const { system } = withPlan();
-    expect(system).toContain("Find the deck's plan: what the player says the deck is for, then the combos");
+    expect(system).toContain("Find the deck's plan: what the player's description says about how the deck plays, when it says anything, then the combos");
     expect(system).toContain(PLAN_LINE);
   });
 
