@@ -36,12 +36,12 @@ export const welcomeCreditsCopy = {
   /** The strip's landmark name. */
   region: "Welcome credits",
   strip: {
-    held: (creditCount: number, day: string): LeadLine => ({ lead: credits(creditCount), rest: ` to try the tools, until ${day}.` }),
+    held: (creditCount: number, day: string): LeadLine => ({ lead: credits(creditCount), rest: ` to use by ${day}.` }),
     partly: (left: number, creditTotal: number, day: string): LeadLine => ({
-      lead: `${left} of your ${creditTotal} welcome credits`,
-      rest: ` ${left === 1 ? "is" : "are"} left, until ${day}.`,
+      lead: `${left} of ${creditTotal} welcome credits`,
+      rest: ` left, until ${day}.`,
     }),
-    expiring: (creditCount: number, days: number, day: string): LeadLine => ({ lead: credits(creditCount), rest: ` ${expire(creditCount)} ${inDays(days)}, on ${day}.` }),
+    expiring: (creditCount: number, days: number): LeadLine => ({ lead: credits(creditCount), rest: ` ${expire(creditCount)} ${inDays(days)}.` }),
     usedUp: (creditTotal: number) => `You’ve used all ${creditTotal} welcome credits.`,
     /** Opens the sheet. */
     where: "Where they work",
