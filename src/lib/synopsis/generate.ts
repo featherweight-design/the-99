@@ -656,7 +656,7 @@ async function run(
   if (retry && (!current || current.id !== retry.id || current.fingerprint !== reading.list)) return { kind: "nothing_to_retry" };
   const replacing = !retry && !!current && current.fingerprint === reading.list
     && (await overviewDataMovedFor(deckId, userId, current.seenSeq ?? 0));
-  // A NOTE SAVED SINCE is the other thing a press rewrites a current Overview for ("Re-analyze to add your note to the Overview."). Behind the
+  // A NOTE SAVED SINCE, or an Overview from before there were plans, is the other thing a press rewrites a current Overview for (`noteWaits`). Behind the
   // switch, with the offer: a reader who sees no offer keeps the Overview the list has.
   const words = await readWinWords(deckId, userId);
   const forNote = !retry && noteWaits(env, current, reading.list, words.note) !== null;

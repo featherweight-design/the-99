@@ -83,6 +83,24 @@ describe("HowDeckWins", () => {
     expect(screen.getByText(copy.usesPlan)).toBeTruthy();
   });
 
+  it("hands typed words up when it closes over them, opens on them again, and lets go once they are saved or dropped", async () => {
+    const onDraft = vi.fn();
+    const first = render(tree({ onDraft }));
+    press(copy.ask);
+    fireEvent.change(field(), { target: { value: "Go wide." } });
+    first.unmount();
+    expect(onDraft).toHaveBeenLastCalledWith("Go wide.");
+    const second = render(tree({ onDraft, draft: "Go wide." }));
+    expect(field().value).toBe("Go wide.");
+    press(copy.cancel);
+    expect(onDraft).toHaveBeenLastCalledWith(null);
+    second.unmount();
+    render(tree({ onDraft, draft: "Go wide." }));
+    onDraft.mockClear();
+    await act(async () => press(copy.save));
+    expect(onDraft).toHaveBeenLastCalledWith(null);
+  });
+
   it("keeps a saved note reachable when the Overview was written without a plan", () => {
     render(tree({ plan: null, note: "Go wide." }));
     expect(screen.getByText("Go wide.")).toBeTruthy();

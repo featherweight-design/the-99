@@ -40,7 +40,7 @@ export type SynopsisState = {
   wouldSpend: boolean;
   /**
    * An Analyze or Re-analyze press would write an overview (the credits audit, item 2): the deck's
-   * LIVE list has none, by fingerprint alone (ruling B), or its overview has not read the player's note (`noteWaits`). A press reads the list as it is now, so
+   * LIVE list has none, by fingerprint alone (ruling B), or its overview has not read the player's note or has no plan (`noteWaits`). A press reads the list as it is now, so
    * this compares against the deck rather than against the stored reading, which after an edit
    * describes the list before it. False when the list already has its overview (7d: the press
    * returns it and spends nothing). The allowance, beside it, picks which note draws.
@@ -156,7 +156,7 @@ export function synopsisStatus(input: {
   return { stale, wouldSpend };
 }
 
-/** Pure: whether a press over the live list writes: that list has no overview, or its overview has not read the player's note. */
+/** Pure: whether a press over the live list writes: that list has no overview, or its overview has not read the player's note or has no plan. */
 export function pressWrites(live: string | null, synopsis: Pick<SynopsisRow, "fingerprint"> | null, moved = false): boolean {
   return live !== null && (synopsis?.fingerprint !== live || moved);
 }
@@ -196,7 +196,10 @@ export async function readSynopsisState(
     readAllowance(userId, now, "synopsis").then((a) => withPayments(a, env)),
   ]);
 
-  const waits = illegal ? null : noteWaits(env, synopsis, live, owned.winNote);
+  const methodNotice = illegal ? null : methodNoticeOf({ shown: synopsis && { contractVersion: synopsis.contractVersion, overviewOk: !!synopsis.content?.overview }, runs: await freeRunsFor(db, deckId) });
+  // THE NOTICE'S OWN REWRITE brings a plan, and may be free: a credit's offer for the plan alone never stands beside it.
+  const asks = illegal ? null : noteWaits(env, synopsis, live, owned.winNote);
+  const waits = asks === "unplanned" && methodNotice ? null : asks;
   const status = synopsisStatus({
     noteMoved: waits !== null,
     reading: reading && row ? { fresh: reading.fresh, list: row.list } : null,
@@ -219,7 +222,6 @@ export async function readSynopsisState(
   const [art, evidenceNames] = synopsis
     ? await Promise.all([namedArt(synopsis.content, userId, deckId), evidenceNamesOf(synopsis.content)])
     : [{}, {}];
-  const methodNotice = illegal ? null : methodNoticeOf({ shown: synopsis && { contractVersion: synopsis.contractVersion, overviewOk: !!synopsis.content?.overview }, runs: await freeRunsFor(db, deckId) });
   return {
     methodNotice, lastFree: newest?.origin === "system",
     synopsis, ...status, pressWrites: pressWrites(live, synopsis, waits !== null), noteWaits: waits, allowance, lastFailed, lastRejected, lastRefused, art, evidenceNames,

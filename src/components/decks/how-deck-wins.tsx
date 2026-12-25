@@ -23,8 +23,8 @@ import { CardImage } from "./synopsis-stages";
  * the Overview was written with, over its groups of cards. The player never edits the paragraph. "Did we miss something?" opens a note in place:
  * saving is free and writes nothing here, both Tuning tools read it at once, and the banner above offers Re-analyze until the Overview has read it.
  */
-export function HowDeckWins({ plan, art, note, themes = [], onSave, opensOnNote = false }: {
-  /** Null leaves the note alone in the box: the Overview was written without a plan, and the note still steers both tools. */
+export function HowDeckWins({ plan, art, note, themes = [], onSave, draft = null, onDraft, opensOnNote = false }: {
+  /** Null leaves the note alone in the section: the Overview was written without a plan, and the note still steers both tools. */
   plan: WinPlan | null;
   art: FindingArt;
   /** The player's saved note; null or empty is none. */
@@ -32,11 +32,15 @@ export function HowDeckWins({ plan, art, note, themes = [], onSave, opensOnNote 
   /** What the player picked in Guided build, lead first; empty for any other deck. */
   themes?: readonly string[];
   onSave: (value: string) => Promise<DeckMutationResult>;
+  /** Words typed and not saved when the full Overview was last closed: the note opens on them again. */
+  draft?: string | null;
+  /** The words the note is left with when the full Overview closes over it, or null once they are saved. */
+  onDraft?: (value: string | null) => void;
   /** The preview screens' open note. */
   opensOnNote?: boolean;
 }) {
   const id = useId();
-  const [editing, setEditing] = useState(opensOnNote);
+  const [editing, setEditing] = useState(opensOnNote || draft !== null);
   // The note as this page last saved it, drawn until the page's own read answers with it.
   const [saved, setSaved] = useState<{ value: string; over: string | null } | null>(null);
   const shown = (saved && saved.over === note ? saved.value : note ?? "").trim();
@@ -76,7 +80,9 @@ export function HowDeckWins({ plan, art, note, themes = [], onSave, opensOnNote 
         {editing ? (
           <NoteEditor
             note={shown}
-            focus={!opensOnNote}
+            draft={draft}
+            onDraft={onDraft}
+            focus={!opensOnNote && draft === null}
             onSave={onSave}
             onSaved={(value) => { setSaved({ value, over: note }); setAnnounced(copy.announceSaved); close(); }}
             onCancel={close}
@@ -128,17 +134,25 @@ function BuiltAround({ themes }: { themes: readonly string[] }) {
 }
 
 /** The note, open in place. Save is a Waits press: the words stay put while it is out, and a refusal keeps them under its line. */
-function NoteEditor({ note, focus, onSave, onSaved, onCancel }: {
+function NoteEditor({ note, draft: kept, onDraft, focus, onSave, onSaved, onCancel }: {
   note: string;
+  draft: string | null;
+  onDraft?: (value: string | null) => void;
   focus: boolean;
   onSave: (value: string) => Promise<DeckMutationResult>;
   onSaved: (value: string) => void;
   onCancel: () => void;
 }) {
-  const [draft, setDraft] = useState(note);
+  const [draft, setDraft] = useState(kept ?? note);
   const [saving, setSaving] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
   const changed = draft.trim() !== note;
+  // CLOSING THE FULL OVERVIEW NEVER DROPS TYPED WORDS: they are handed up as the editor leaves, and only a save or Cancel lets go of them. A save
+  // refused after the close is read the same way: the note opens on its words again.
+  const leaving = useRef<string | null>(null);
+  const handUp = useRef(onDraft);
+  useEffect(() => { handUp.current = onDraft; leaving.current = changed ? draft : null; });
+  useEffect(() => () => handUp.current?.(leaving.current), []);
   const save = async () => {
     if (saving || !changed) return;
     setSaving(true);
@@ -148,8 +162,11 @@ function NoteEditor({ note, focus, onSave, onSaved, onCancel }: {
       return { ok: false, message: copy.refused };
     });
     setSaving(false);
-    if (result.ok) onSaved(plainText(draft).trim());
-    else setRefused(result.message);
+    if (result.ok) {
+      leaving.current = null;
+      handUp.current?.(null);
+      onSaved(plainText(draft).trim());
+    } else setRefused(result.message);
   };
   return (
     <div className="flex flex-col gap-[10px] py-[4px]">
@@ -168,7 +185,7 @@ function NoteEditor({ note, focus, onSave, onSaved, onCancel }: {
           <SteadyLabel hold={[copy.box.save, copy.box.saving]}>{saving ? copy.box.saving : copy.box.save}</SteadyLabel>
           <BusyEdge busy={saving} />
         </PrimaryButton>
-        <GhostButton className={`${BUTTON} font-medium`} {...held(saving)} onClick={() => { if (!saving) onCancel(); }}>{copy.box.cancel}</GhostButton>
+        <GhostButton className={`${BUTTON} font-medium`} {...held(saving)} onClick={() => { if (saving) return; leaving.current = null; onCancel(); }}>{copy.box.cancel}</GhostButton>
       </div>
     </div>
   );

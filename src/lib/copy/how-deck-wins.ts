@@ -1,4 +1,4 @@
-// How this deck wins: the question before Analyze, and the box under the Overview with its note (handoff `design_handoff_the99_how_this_deck_wins`). American English.
+// How this deck wins: the question before Analyze, and the full Overview's section with its note (handoff `design_handoff_the99_how_this_deck_wins`). American English.
 import { WIN_NOTE_MAX } from "../how-deck-wins/words";
 
 export const howDeckWinsCopy = {

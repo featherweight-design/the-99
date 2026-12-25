@@ -859,6 +859,9 @@ export function BuilderShell({
     },
     [deck.id],
   );
+  // Words typed into the full Overview's note and not saved when it closed.
+  const [noteDraft, setNoteDraft] = useState<{ deckId: string; value: string } | null>(null);
+  const holdNote = useCallback((value: string | null) => setNoteDraft(value === null ? null : { deckId: deck.id, value }), [deck.id]);
   const saveNote = useCallback((value: string) => saveDeckWinNote(deck.id, value), [deck.id]);
   const holding = holdsOpening({
     analyzed: deckAnalyzed({ storedPermits, hasReading: reading !== null, storedUnknown: storedPermitsUnknown }),
@@ -2330,7 +2333,7 @@ export function BuilderShell({
                         }}
                         // With no plan (one that did not hold up, or an Overview from before there were plans) a saved note still shows.
                         wins={asksWin && synopsis.view.state.synopsis && (synopsis.view.state.synopsis.content.wins || deck.winNote?.trim()) ? (
-                        <DeckWinsBox key={deck.id} plan={synopsis.view.state.synopsis.content.wins ?? null} art={findingArt} otherArt={synopsis.view.state.art} note={deck.winNote ?? null} themes={asksWin.themes} onSave={saveNote} />
+                          <DeckWinsBox key={deck.id} plan={synopsis.view.state.synopsis.content.wins ?? null} art={findingArt} otherArt={synopsis.view.state.art} note={deck.winNote ?? null} themes={asksWin.themes} onSave={saveNote} draft={noteDraft?.deckId === deck.id ? noteDraft.value : null} onDraft={holdNote} />
                         ) : null}
                       />
                     ) : null
