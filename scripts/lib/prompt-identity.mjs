@@ -81,6 +81,7 @@ export const CALLERS = {
   "scripts/eval/labels-tiering.mts": { builders: ["src/lib/labels/prompt.ts"] },
   "scripts/eval/measure-pool-list.mts": { note: "counts tokens of the intake list (catalog only)" },
   "scripts/eval/lib/batch.mts": { note: "the eval batch sender: sends what its caller built" },
+  "scripts/eval/lib/direct.mts": { note: "the eval sender with its ledger (batch or direct): sends what its caller built, through batch.mts" },
   "scripts/lib/precon-overview-batch.ts": { note: "the precon Overview and commander prose batch sender: sends what its caller built" },
   "scripts/lib/prose-batch.ts": { note: "gathers the prose run's requests into batches: sends what its caller built" },
   "scripts/eval/lib/request.mts": { note: "the eval request shape and reply parse: types only, sends nothing" },
