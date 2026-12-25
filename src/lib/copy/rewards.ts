@@ -26,17 +26,30 @@ export const rewardsCopy = {
   week: "Every week",
   weekRow: "Log a game or finish a trade",
   weekDone: "Earned this week",
-  /** The toast: how many landed, then what for. */
-  landed: (creditCount: number) => `You earned ${credits(creditCount)}`,
-  landedFor: {
-    tools: "Tried three smart tools",
-    scan: "Scanned your first cards",
-    friend: "Added a friend",
-    tracker: "Saved a tracked game",
-    trade: "Finished a trade",
-    feedback: "Thanks for the feedback",
-    week: "This week’s credit",
+  /** The toast: a cheer, then what the credit is for. */
+  cheer: {
+    tools: "Hat trick!",
+    scan: "Nice scan!",
+    friend: "Friend added!",
+    tracker: "Good game!",
+    trade: "Good trade!",
+    feedback: "Thank you!",
+    week: "Well played!",
   } satisfies Record<Discovery | "week", string>,
-  landedMany: "You’d already done these",
+  cheerMany: "Look at you go!",
+  /** The last of the six just landed. */
+  cheerAll: "All six earned!",
+  landedFor: {
+    tools: "You earned 1 credit for trying three smart tools.",
+    scan: "You earned 1 credit for scanning your first cards.",
+    friend: "You earned 1 credit for adding a friend.",
+    tracker: "You earned 1 credit for saving a tracked game.",
+    trade: "You earned 1 credit for finishing a trade.",
+    feedback: "You earned 1 credit for telling us what you think.",
+    week: "You earned this week’s extra credit.",
+  } satisfies Record<Discovery | "week", string>,
+  landedMany: (creditCount: number) => `You earned ${credits(creditCount)} for things you’ve already done.`,
+  progress: (earned: number, total: number) => `${earned} of ${total}`,
+  progressAria: (earned: number, total: number) => `${earned} of ${total} one-time credits earned`,
   see: "See credits",
 } as const;
