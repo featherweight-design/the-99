@@ -76,4 +76,6 @@ export const PROMPT_VERSION = 11;
 // play (`owned-by-job.ts`). The cached prefix is unchanged.
 // 21 (2026-12-24, second look): each list is read once more against its cards' real text before it is saved (`second-look.ts`),
 // which drops a line or corrects its reason, and a refill is told what that took off. The cached prefix is unchanged.
-export const PROMPT_VERSION_V2 = 21;
+// 22 (2026-12-24, the plan): the player's description is named as the deck's plan, whatever the commander or the overview
+// leave out (`plan-line.ts`). The cached prefix changes with it.
+export const PROMPT_VERSION_V2 = 22;

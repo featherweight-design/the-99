@@ -1,3 +1,4 @@
+import { PLAN_LINE } from "./plan-line";
 import { describe, expect, it } from "vitest";
 
 import { PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
@@ -22,7 +23,7 @@ describe("buildCutsPrompt", () => {
     expect(user).not.toMatch(/- cmc 7: have/);
   });
 
-  it("has its own version", () => expect(CUTS_PROMPT_VERSION).toBe(8));
+  it("has its own version", () => expect(CUTS_PROMPT_VERSION).toBe(9));
 
   it("asks for three more cuts than the deck needs, says how many it needs, and carries the player-text rule and the cite rules", () => {
     const { system } = build();
@@ -78,6 +79,12 @@ describe("the plan in the prompt (v2)", () => {
     facts: cutFacts({ profile: profile(), locked: new Set(), support: null, declaredBracket: null }),
     commanderName: "Gishath", keyCards: [], intent: null, plan,
   }));
+
+  it("starts the plan from what the player says the deck is for", () => {
+    const { system } = withPlan();
+    expect(system).toContain("Find the deck's plan: what the player says the deck is for, then the combos");
+    expect(system).toContain(PLAN_LINE);
+  });
 
   it("orders the choice: the plan first, then efficiency, with role counts as context only", () => {
     const { system } = withPlan();

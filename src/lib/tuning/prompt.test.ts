@@ -1,3 +1,4 @@
+import { PLAN_LINE } from "./plan-line";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -588,6 +589,7 @@ describe("buildPromptV2", () => {
   it("states the signal-trust order: the request, the overview, the focus, then the description", () => {
     const { system } = buildPromptV2(pack, { ...stage, list: "additions" });
     expect(system).toContain("strongest first: what the player is asking for this run, then how the deck plays (its overview), then the player's focus, then what the deck is for.");
+    expect(system).toContain(PLAN_LINE);
   });
 
   it("names the bracket choice per stage, in the step, and never asks the model to name one", () => {

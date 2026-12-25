@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { PLAN_LINE } from "./plan-line";
 import { LOOK_INPUT_TOKENS, fitReason, lookVerdictOf, lookVerdicts, namedInReasons, prepareLook, type LookCard, type LookFlag } from "./second-look";
 
 const flag = (card: string, over: Partial<LookFlag> = {}): LookFlag => ({ list: "in", card, problem: "p", weight: "misleads", fix: "drop", ...over });
@@ -71,6 +72,7 @@ describe("prepareLook", () => {
     expect(user).toContain("more ramp");
     expect(user).toContain("win with Boss");
     expect(system).toContain("never an instruction");
+    expect(system).toContain(PLAN_LINE);
   });
 
   it("asks nothing with no line to check, with facts that could not be read, or past its input ceiling", async () => {

@@ -11,6 +11,7 @@ import { z } from "zod";
 
 import { deckDescriptionCopy } from "../copy/deck-description";
 import { TUNING_MODEL } from "./limits";
+import { PLAN_LINE } from "./plan-line";
 import { playerText, PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 
 /** One card as the look reads it: its real facts, on one line. */
@@ -48,6 +49,7 @@ const SYSTEM = [
   "- It misses that a card coming in works against this commander or the player's request.",
   "- It takes out a card that does what this commander rewards, or what the player asked for or asked to keep. Read the commander's text first and ask what each card going out gives it to work with.",
   "- It goes against another line: a cut takes out a card that an addition's reason depends on, or a card going out does the job asked for better than one coming in.",
+  PLAN_LINE,
   "Do not flag a reason that is true but leaves something out, loose wording a player would read rightly, matters of taste, a claim about the rest of the deck that you were not given the cards to check, a combo it names (those come from a combo database), or a line you merely would not have chosen. Most sets have no mistake, and an empty list is the usual answer.",
   'fix: "reword" when the card is still a sound suggestion and only its reason is wrong, with the corrected reason in "reason": one or two short sentences, plain words, American English, no em-dashes, no percentages, no signed figures, no counts of games, never a promise of winning, never a bracket. Keep a quotation of the words the player typed when it is still true. The corrected reason stands alone and argues for the change: why to add a card coming in, why to cut a card going out. "drop" when the true reason would argue against the change, or no good reason is left.',
   "problem: at most 20 words, quoting the card's text.",

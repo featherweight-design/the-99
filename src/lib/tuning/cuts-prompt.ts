@@ -14,8 +14,9 @@ import type { CutsPack, CutsPackCard } from "./cuts-evidence";
  * 7 (2026-12-24): a cut of a piece of an assembled combo is discarded, not only discouraged (`protectedCombo`, the rule
  * Suggested changes v2 shares), and a two-faced card's text lists both faces.
  * 8 (2026-12-24): no wording change; the named cuts are read once more against their cards' real text (`second-look.ts`).
+ * 9 (2026-12-24): the deck's plan starts from the player's description (`plan-line.ts`).
  */
-export const CUTS_PROMPT_VERSION = 8;
+export const CUTS_PROMPT_VERSION = 9;
 
 /** The last curve bucket holds that mana value and above, so it reads `7+`; a cite still uses 7. */
 const bucket = (cmc: number) => (cmc >= CURVE_MAX ? `${cmc}+` : `${cmc}`);

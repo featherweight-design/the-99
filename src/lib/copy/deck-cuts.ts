@@ -6,6 +6,7 @@
 import { numberWord } from "./deck-analysis";
 import { bodyWords } from "./number-words";
 import type { PickState } from "../tuning/pick-n";
+import { PLAN_LINE } from "../tuning/plan-line";
 
 /** "sixth": the shortfall slot's ordinal, spelled up to twelfth and a numeral past it. */
 const ORDINAL_WORDS = [
@@ -45,7 +46,8 @@ export const deckCutsCopy = {
     /** How a cut is chosen, in order. Hugh's ruling of 2026-10-10: the deck's plan first, then the card's quality against its alternatives; role counts are context. */
     order: (hasPlan: boolean, combosKept: boolean) => [
       "Choose cuts in this order.",
-      `1. Find the deck's plan: ${hasPlan ? "the combos it assembles or is one card short of, and the engine the commander's text asks for" : "the engine the cards' own text builds toward"}. Cut first the cards that serve no part of that plan or work against it: a card that gives up permanents the plan needs, a card whose payoff the deck cannot trigger, a theme card with no enabler, a colour the deck barely uses.`,
+      `1. Find the deck's plan: what the player says the deck is for, then ${hasPlan ? "the combos it assembles or is one card short of, and the engine the commander's text asks for" : "the engine the cards' own text builds toward"}. Cut first the cards that serve no part of that plan or work against it: a card that gives up permanents the plan needs, a card whose payoff the deck cannot trigger, a theme card with no enabler, a colour the deck barely uses.`,
+      PLAN_LINE,
       "2. Then, among cards that do the same job, cut the least efficient: more mana for the same effect, sorcery speed where an instant would do, a land that enters tapped when others do not, ramp that is slow.",
       "3. Role counts, curve and EDHREC inclusion are context, not reasons. Lead every reason with the plan or the efficiency fact. Never give \"not on the commander's EDHREC list\", a role surplus or a crowded curve slot as the main reason, and never cut a card for a count alone; such a figure may stand only as a second cite. Do not protect a card because it is new to the deck.",
       ...(!hasPlan ? [] : combosKept

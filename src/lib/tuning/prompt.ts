@@ -6,6 +6,7 @@ import { playerText, PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 import type { EvidencePack } from "./evidence";
 import { ASK_PER_LIST } from "./limits";
 import { comboLine } from "./combo-line";
+import { PLAN_LINE } from "./plan-line";
 import { noteDate } from "./note-date";
 import { lockedCardsCopy } from "../copy/locked-cards";
 import type { BracketAim } from "./v2/bracket-aim";
@@ -106,7 +107,7 @@ export function buildPromptV2(pack: EvidencePack, stage: PromptV2Stage): PromptV
     // Stage-specific, so stated under "This step" instead.
     if (line === AIM_LINE || line === RESULT_CLAIM_LINE) return [];
     const swapped = swap.get(line) ?? line;
-    if (line.startsWith(GROUND_PREFIX)) return [swapped, SIGNAL_TRUST_LINE, SWAP_REQUEST_LINE];
+    if (line.startsWith(GROUND_PREFIX)) return [swapped, SIGNAL_TRUST_LINE, PLAN_LINE, SWAP_REQUEST_LINE];
     // The request outranks the focus (spec §4's signal order), so the focus rules v10 states without exception give way
     // to it: the half-of-the-additions rule and the rule against cutting a focus card included (Copilot round 2).
     if (line.startsWith(FOCUS_LAST_RULE)) return [swapped, REQUEST_OVER_FOCUS_LINE];
