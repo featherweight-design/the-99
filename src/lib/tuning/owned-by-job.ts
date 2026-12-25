@@ -82,7 +82,10 @@ const REQUEST_WORDS: readonly [StrategyKey, RegExp][] = [
 
 /** Words before a strategy that ask for less of it, or name it as the other side's. The words between carry the ask along
  *  ("no combos or extra turns or stax"), and a word that starts a new thought ends it ("cut lands for burn"). */
-const UNWANTED = /\b(?:no|not|less|fewer|without|don't|avoid|cut(?:ting)?|remov(?:e|ing)|drop(?:ping)?|stop|get(?:ting)? rid of|too (?:many|much)|instead of|hate|against|enough|beat|protect\w*|deal(?:ing)? with|friends?|opponents?)\b(?:(?!\b(?:for|to|more|with|but|than|like)\b)[^.;!?\n]){0,40}$/;
+const UNWANTED = /(?:\b(?:no|not|less|fewer|without|don't|avoid|cut(?:ting)?|remov(?:e|ing)|drop(?:ping)?|stop|get(?:ting)? rid of|too (?:many|much)|instead of|i hate|against|enough|beat|(?:protect|defend)\w* (?:\w+ ){1,2}from|deal(?:ing)? with|friends?)\b|(?<!\b(?:make|making|let|have|force|forcing) (?:my |your |the |all |each )?)\bopponents?\b)(?:(?!\b(?:for|to|more|with|but|than|like)\b|(?:,|\band) (?:add|i want)\b)[^.;!?\n]){0,40}$/;
+/** The strategy itself refused or on its way out, whatever word stands between: "no more tokens", "I don't want to play tokens",
+ *  "replace tokens with burn". */
+const REFUSED = /(?:\bno more|\bno need for|\bno need to \w+|(?:\bnot|n't|\bstop)(?: \w+){0,2} (?:more|to \w+)|\breplac(?:e|ing)|\bswap(?:ping)? out|\baway from|n't (?:really )?like|\bdislike)\s+(?:(?:any|my|the|these|those|all) )*$/;
 /** A lack, which asks for more: "not enough burn", "I don't have enough tokens", "I have no lifegain". */
 const LACKING = /(?:(?:\bnot|n't)(?: have| got)?(?: nearly| quite)? enough|n't have (?:any|many|much)|\b(?:have|has) (?:no|few|little)|\bshort on|\black(?:s|ing)?)\s+(?:\w+\s+){0,2}$/;
 /** The strategy as something to answer: "artifact removal", "token hate". */
@@ -95,8 +98,9 @@ const EVERYDAY_TYPES: ReadonlySet<string> = new Set([
 ]);
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-/** A type asked for: its plural, or its name before a word for a group of cards ("Goblin staples", "an elf deck"). */
-const TYPE_WORDS: readonly [StrategyKey, RegExp][] = CREATURE_TYPES.map((type) => {
+/** A type asked for: its plural, or its name before a word for a group of cards ("Goblin staples", "an elf deck"). Never
+ *  Missing, which "add the missing cards" would name. */
+const TYPE_WORDS: readonly [StrategyKey, RegExp][] = CREATURE_TYPES.filter((type) => type !== "Missing").map((type) => {
   const [one, many] = [type, creatureTypePlural(type)].map((w) => escapeRegExp(w.toLowerCase()));
   const named = `\\b${one}s? (?:cards?|decks?|typal|tribal|creatures?|synergy|synergies|staples?|lords?|theme|support|payoffs?|tokens?)\\b`;
   return [`typal:${type}`, new RegExp(EVERYDAY_TYPES.has(type) || many === one ? named : `${named}|\\b${many}\\b`)];
@@ -107,7 +111,7 @@ export function requestedStrategies(request: string): StrategyKey[] {
   const text = request.replace(/[\u2018\u2019]/g, "'").replace(/\u2212/g, "-").toLowerCase();
   const wanted = (re: RegExp) => [...text.matchAll(new RegExp(re.source, "g"))].some((m) => {
     const before = text.slice(0, m.index);
-    return !ANSWERED.test(text.slice(m.index + m[0].length)) && (LACKING.test(before) || !UNWANTED.test(before));
+    return !ANSWERED.test(text.slice(m.index + m[0].length)) && (LACKING.test(before) || !(UNWANTED.test(before) || REFUSED.test(before)));
   });
   return [...REQUEST_WORDS, ...TYPE_WORDS].filter(([, re]) => wanted(re)).map(([key]) => key);
 }
@@ -115,7 +119,7 @@ export function requestedStrategies(request: string): StrategyKey[] {
 /**
  * Damage every player takes along with the creatures ("2 damage to each creature and each player"). The ring's Burn
  * leaves it out, and its count must not move for this list; a player ASKING for burn means these cards too. Read for the
- * request alone: on the focus, a card listed here must be one the ring counts.
+ * request alone: a strategy that is only the focus takes the cards the ring counts, and one asked for as well takes both.
  */
 const SWEEPING_BURN = /deals? (?:\d+|x|that much) damage to each creature[^.]* and each (?:player|opponent)/;
 

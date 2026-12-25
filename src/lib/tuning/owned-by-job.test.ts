@@ -39,6 +39,16 @@ describe("requestedStrategies", () => {
     ["the Goblin staples that support Krenko", ["typal:Goblin"]],
     ["Mount a comeback, heads up, eyes on card draw. God this is slow", []],
     ["Don\u2019t add burn", []],
+    ...["no more tokens", "I don't want more tokens", "stop adding more artifacts", "I don't want to play tokens", "no need for tokens", "swap out tokens",
+      "move away from tokens", "I don't like burn", "I don't want tokens", "my opponent plays tokens"].map((ask): [string, string[]] => [ask, []]),
+    ["replace tokens with burn", ["burn"]],
+    // A word that often refuses, in a plain ask.
+    ["make my opponents discard", ["discard"]],
+    ["make opponents mill cards", ["mill"]],
+    ["protect my tokens", ["tokens"]],
+    ["remove lands, add tokens", ["tokens"]],
+    ["I want graveyard hate and tokens", ["tokens", "graveyardHate"]],
+    ["add the missing cards", []],
     // Everyday words that are also creature types.
     ["we wall off the board and ally with a scout", []],
   ])("%s", (request, want) => expect(requestedStrategies(request)).toEqual(want));

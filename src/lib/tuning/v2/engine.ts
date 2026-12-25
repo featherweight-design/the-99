@@ -32,7 +32,7 @@ import { asksWhy, buildWhyPrompt, checkWhy, WHY_EFFORT, WHY_MODEL, WHY_REPLY_TOK
  *    additions than call 1 kept, or cuts dropped) refills once.
  *
  * An owned-only run whose pool is complete (the shortlist, `ownedCandidatesComplete`, under `OWNED_SHORTLIST_MAX`, and the
- * off-index tier, `ownedOffIndexComplete`, under its room) holds every owned card that fits: once each
+ * off-index tier, `ownedOffIndexComplete`, under its room, and the cards found by what they do not cut) holds every owned card that fits: once each
  * of them is kept or dropped, the additions list is `poolExhausted`, no refill is asked (there is nothing left to ask
  * for), and a short list is the player's limit, not the model's shortfall (`charge.ts`, `report.ts`).
  *
@@ -129,7 +129,7 @@ export type V2List = {
   overAsk: number;
   /** Some call on this list returned fewer lines than it asked for (`charge.ts`: a short list with it is refunded). */
   underProduced: boolean;
-  /** Additions only: an owned-only run's whole pool, both tiers (complete, so every owned card that fits), was
+  /** Additions only: an owned-only run's whole pool, every owned list (complete, so every owned card that fits), was
    *  kept or dropped. No card is left to ask for, so the list is short by the player's own limit (`charge.ts`). */
   poolExhausted: boolean;
 };
