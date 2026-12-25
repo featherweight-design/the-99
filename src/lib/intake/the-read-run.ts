@@ -179,7 +179,7 @@ export async function runTheRead(
 /**
  * The press's first half, which the submit awaits (F8): the inputs, the fingerprint and the
  * reservation. A repeat or a refusal is the answer already; a started read hands back `finish`,
- * the two calls and the settle, which the submit schedules with `after()` and redirects past, so
+ * the two steps and the settle, which the submit schedules with `after()` and redirects past, so
  * the results page attaches to a read that is already running.
  */
 export async function beginTheRead(

@@ -16,8 +16,8 @@
  * unfiltered asks only, where the whole list is read and the models differ most.
  *
  * COLD AND WARM. Each arm's first unfiltered press writes the list's cache; an immediate repeat of
- * that step 1 reads it. Both are reported, because which one a real press pays depends on how
- * recently anyone pressed.
+ * that step 1 reads it. Both are reported. The app has sent the list uncached since 2026-12-25, so a real press pays neither:
+ * its input is a little under the cold figure's.
  *
  * ONE CALL A LIST. The app deals a long list across calls since 2026-12-25; this keeps the one call its figures were measured
  * with. `ai-cost-shortlist.mts` compares the two.

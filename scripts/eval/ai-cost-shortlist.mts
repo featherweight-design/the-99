@@ -1,6 +1,6 @@
 /**
  * `pnpm eval:ai-cost-shortlist [--spend] [--n 6] [--ledger file] [--seal key]`: Help me choose with no filter, its commander
- * list read in one call (as until 2026-12-25) and dealt across calls under Haiku's long-prompt rate (as the app does now),
+ * list read in one call (as until 2026-12-25, but uncached: the app then also paid 1.25x to write a cache no press read) and dealt across calls under Haiku's long-prompt rate (as the app does now),
  * over the same asks. The split runs twice, so its difference from the one call can be read against its own run-to-run change.
  *
  * The app's own pieces in its order (`finishTheRead` in `src/lib/intake/the-read-run.ts`): inputs, shortlist, merge, judgement.
@@ -93,7 +93,7 @@ const [owner] = (await db.execute(sql`
 if (!owner) throw new Told("staging holds no account with decks");
 
 const NO_FILTERS: ReadFilters = { colors: [], match: "contains", themes: [], budgetDollars: null, bracket: null };
-const totals = new Map<string, number>();
+const totals = new Map<string, number[]>();
 let failures = 0;
 for (const [i, words] of asks.entries()) {
   const inputs = await loadTheReadInputs(owner.user_id, "manapool", words, NO_FILTERS);
@@ -126,7 +126,7 @@ for (const [i, words] of asks.entries()) {
         judged = { usd: j.usd, picks: picks.map((p) => p.oracleId), reasons: picks.map((p) => p.reason) };
       }
       const listUsd = parts.reduce((sum, p) => sum + p.usd, 0);
-      totals.set(arm.id, (totals.get(arm.id) ?? 0) + listUsd + judged.usd);
+      totals.set(arm.id, [...(totals.get(arm.id) ?? []), listUsd + judged.usd]);
       answers.push({
         arm: arm.id, words, shortlist, picks: judged.picks, reasons: judged.reasons,
         names: shortlist.map((k) => nameOf.get(k)), pickNames: judged.picks.map((id) => nameOf.get(inputs.list.keyOf.get(id) ?? -1)),
@@ -144,6 +144,6 @@ for (const [i, words] of asks.entries()) {
   }
   if (sealKey) for (const row of answers) log(sealed(row, sealKey));
 }
-for (const [arm, usd] of totals) log(`${arm}: $${(usd / asks.length).toFixed(4)} a run`);
+for (const [arm, usd] of totals) log(`${arm}: $${(usd.reduce((a, b) => a + b, 0) / usd.length).toFixed(4)} a run over ${usd.length} finished runs`);
 log(`ledger $${spent(readLedger(args.ledger)).toFixed(2)} of $${CAP_USD}`);
 process.exit(failures > 0 ? 1 : 0);

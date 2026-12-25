@@ -32,7 +32,7 @@ export const BUILDERS = [
   { file: "src/lib/precons/upgrade/prompt.ts", fns: ["buildUpgradePrompt", "buildRepairPrompt"] },
   { file: "src/lib/swaps/fits-read.ts", fns: ["buildFitsReadPrompt"] },
   { file: "src/lib/intake/the-read.ts", fns: ["shortlistRequest", "judgeRequest"] },
-  { file: "src/lib/intake/the-read-run.ts", fns: ["shortlistPrefix"] },
+  { file: "src/lib/intake/the-read-run.ts", fns: ["shortlistPrefixes"] },
   { file: "src/lib/synopsis/prompt.ts", fns: ["buildSynopsisPrompt"] },
   { file: "src/lib/synopsis/generate.ts", fns: ["repairPrompt"] },
   { file: "src/lib/labels/prompt.ts", fns: ["buildRequest"] },

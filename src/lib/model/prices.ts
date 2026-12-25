@@ -182,7 +182,7 @@ export const FEATURE_CALLS: Readonly<Record<ModelFeature, {
   // Help me choose's read (rework plan, 2026-10-11): two steps under one reservation. The shortlist
   // reads the whole commander list in two calls under Haiku's 100K line (`READ_SHORTLIST_LINES`); the list was MEASURED at
   // 147,736 tokens for 3,467 commanders (`scripts/eval/measure-pool-list.mts`, staging). Past 4,000 commanders a third call
-  // joins them, which this still covers: a call settles at about a tenth of its worst case here. The
+  // joins them, which this still covers unless every call is also retried. The
   // judgement reads only the shortlist. The first fields are the retired one-call read's, kept only as the shape's required
   // base; `steps` prices every reservation.
   intake: {

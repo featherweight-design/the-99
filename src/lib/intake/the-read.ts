@@ -11,8 +11,8 @@ import type { Answers } from "./rank";
  * shapes, the validator, the result the row stores, and the fingerprint that decides a repeat. The
  * loader and the runner live beside it.
  *
- * TWO CALLS, ONE CREDIT (lock 3). The SHORTLIST reads the whole commander list (`pool-list.ts`, the
- * cached prefix) and picks up to `READ_SHORTLIST_SIZE` by key. The JUDGEMENT reads those in full and
+ * TWO STEPS, ONE CREDIT (lock 3). The SHORTLIST reads the whole commander list (`pool-list.ts`, dealt
+ * across calls when it is long) and picks up to `READ_SHORTLIST_SIZE` by key. The JUDGEMENT reads those in full and
  * re-orders up to `READ_TOP` with one reason each.
  *
  * NOTHING THE MODEL RETURNS IS TRUSTED (lock 1). A key counts only when it names a commander in the
