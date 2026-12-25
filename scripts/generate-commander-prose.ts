@@ -25,7 +25,11 @@ const ATTEMPTS = 3;
  * what the commanders in flight are waiting on, so this is also about its size (`scripts/lib/prose-batch.ts`).
  */
 const CONCURRENCY = 500;
-/** The job stops at four hours. Nothing is sent after `SEND_UNTIL_MS`, and a batch still running after `BATCH_WAIT_MS` is canceled, so the last one ends inside it. */
+/**
+ * The job stops at four hours. No commander starts after `START_UNTIL_MS`, which leaves those in flight time for their checks and
+ * retries; nothing is sent after `SEND_UNTIL_MS`; and a batch still running after `BATCH_WAIT_MS` is canceled. So the last one ends inside it.
+ */
+const START_UNTIL_MS = 120 * 60_000;
 const SEND_UNTIL_MS = 170 * 60_000;
 const BATCH_WAIT_MS = 45 * 60_000;
 
@@ -117,7 +121,7 @@ async function recordSpend() {
 /**
  * The model-call switch, RE-READ while the run goes: a run can take hours, and the read before it
  * starts must not authorize every call after. Polled every minute (health holds its answer 30s), and
- * once it reads anything but on, `shouldStop` stops before the next commander, as the spend cap does.
+ * once it reads anything but on, no batch is sent and no commander starts: those in flight are left to the next run.
  */
 const SWITCH_POLL_MS = 60_000;
 let halted: { state: "off" | "unconfirmed"; line: string } | null = null;
@@ -237,7 +241,7 @@ if (storedIdx >= 0) {
       if (!dryRun) watchSwitch();
       const gate = spendGate({
         maxUsd, worstUsd: worstCommanderUsd, spentUsd: () => spentUsd,
-        stopping: () => halted !== null || Date.now() - startedAt >= SEND_UNTIL_MS,
+        stopping: () => halted !== null || Date.now() - startedAt >= START_UNTIL_MS,
       });
       return generateCommanderProse({
         complete, check, dryRun, nullOnly, maxCommanders, attempts: ATTEMPTS, concurrency: CONCURRENCY, shouldStop: gate.stop, done: gate.done,
@@ -280,6 +284,10 @@ if (storedIdx >= 0) {
           console.error(`Stopped early: ${stoppedBy.line}`);
           process.exit(1);
         }
+        return;
+      }
+      if (Date.now() - startedAt >= START_UNTIL_MS && r.deferred + r.failed > 0) {
+        console.log(`Stopped at its time limit, ${START_UNTIL_MS / 60_000} minutes: the batches were slow. The next run carries on.`);
         return;
       }
       // A run where the model was reachable for nobody is a broken run wearing a green tick.

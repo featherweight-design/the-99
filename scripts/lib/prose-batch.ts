@@ -3,12 +3,17 @@
 // The run asks for one reply at a time per commander (a sentence, then its check, then perhaps a retry), and works on many
 // commanders at once. So `proseBatcher` gathers the requests its commanders are all waiting on, sends them as one batch, and
 // answers each when it ends; the next batch is whatever they ask for then.
-import type Anthropic from "@anthropic-ai/sdk";
+import Anthropic from "@anthropic-ai/sdk";
 
-import type { Got, Sent } from "../eval/lib/batch.mjs";
+import { retryable, type Got, type Sent } from "../eval/lib/batch.mjs";
 
 /** Commanders ask again within milliseconds of an answer (a check, or a write to the database), so this long with no new request means they are all waiting. */
 const QUIET_MS = 3_000;
+/** A busy API refuses a batch whole, so the same batch is offered again after each of these. */
+const REFUSED_WAITS_MS = [30_000, 120_000];
+
+/** An answer with a status is the API refusing the batch: none was made and nothing is billed. Anything else may have been accepted. */
+const refused = (err: unknown): boolean => err instanceof Anthropic.APIError && err.status !== undefined;
 
 export type ProseBatcherDeps = {
   submit: (requests: readonly Sent[]) => Promise<string>;
@@ -20,6 +25,7 @@ export type ProseBatcherDeps = {
   onLost: (params: readonly Sent["params"][]) => void;
   log: (line: string) => void;
   quietMs?: number;
+  refusedWaitsMs?: readonly number[];
 };
 
 type Waiting = { params: Sent["params"]; resolve: (m: Anthropic.Message) => void; reject: (err: Error) => void };
@@ -36,6 +42,19 @@ export function proseBatcher(deps: ProseBatcherDeps): (params: Sent["params"]) =
     timer = setTimeout(() => void flush(), deps.quietMs ?? QUIET_MS);
   };
 
+  async function submit(requests: Sent[]): Promise<string> {
+    for (const wait of deps.refusedWaitsMs ?? REFUSED_WAITS_MS) {
+      try {
+        return await deps.submit(requests);
+      } catch (err) {
+        if (!refused(err) || !retryable(err)) throw err;
+        deps.log(`batch refused (${err instanceof Error ? err.message : String(err)}); offering it again in ${wait / 1000}s`);
+        await new Promise((r) => setTimeout(r, wait));
+      }
+    }
+    return deps.submit(requests);
+  }
+
   async function flush() {
     const batch = waiting;
     waiting = [];
@@ -43,12 +62,13 @@ export function proseBatcher(deps: ProseBatcherDeps): (params: Sent["params"]) =
     try {
       if (!deps.maySend()) throw new Error("not sent: the run is stopping");
       let results: Got[];
+      let id: string | null = null;
       try {
-        const id = await deps.submit(batch.map((w, i) => ({ customId: `c${i}`, params: w.params })));
+        id = await submit(batch.map((w, i) => ({ customId: `c${i}`, params: w.params })));
         deps.log(`batch ${id}: ${batch.length} requests`);
         results = await deps.collect(id);
       } catch (err) {
-        deps.onLost(batch.map((w) => w.params));
+        if (!refused(err) || id !== null) deps.onLost(batch.map((w) => w.params));
         throw err;
       }
       const byId = new Map(results.map((r) => [r.customId, r]));

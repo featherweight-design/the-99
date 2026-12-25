@@ -1,3 +1,4 @@
+import Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it, vi } from "vitest";
 
 import type { Got, Sent } from "../eval/lib/batch.mjs";
@@ -44,6 +45,28 @@ describe("proseBatcher", () => {
     await expect(held.send(params("a"))).rejects.toThrow("not sent");
     expect(held.submit).not.toHaveBeenCalled();
     expect(held.onLost).not.toHaveBeenCalled();
+  });
+});
+
+describe("a batch the API refuses", () => {
+  const busy = () => Anthropic.APIError.generate(529, { type: "error", error: { type: "overloaded_error", message: "busy" } }, "busy", new Headers());
+
+  it("is offered again, and bills nothing", async () => {
+    const { send, submit, onLost } = rig({ refusedWaitsMs: [1] });
+    submit.mockRejectedValueOnce(busy());
+    expect(await send(params("a"))).toEqual({ said: "a" });
+    expect(submit).toHaveBeenCalledTimes(2);
+    submit.mockRejectedValueOnce(busy()).mockRejectedValueOnce(busy());
+    await expect(send(params("b"))).rejects.toThrow();
+    expect(onLost).not.toHaveBeenCalled();
+  });
+
+  it("is not offered again when the request itself is wrong", async () => {
+    const { send, submit, onLost } = rig({ refusedWaitsMs: [1] });
+    submit.mockRejectedValueOnce(Anthropic.APIError.generate(401, {}, "bad key", new Headers()));
+    await expect(send(params("a"))).rejects.toThrow();
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(onLost).not.toHaveBeenCalled();
   });
 });
 

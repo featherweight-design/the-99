@@ -1,9 +1,11 @@
 /**
- * The precon Overview build's Batch API transport, which the commander prose run shares (`prose-batch.ts`), in two halves so a paid batch is never lost:
+ * The precon Overview build's Batch API transport, in two halves so a paid batch is never lost:
  * `submitBatch` returns the batch's id the moment the API accepts it (the build records the batch's
  * worst case under that id before it waits), and `collectBatch` waits for it and downloads its results.
  * A run that dies in between leaves the id in the log and the worst case on the Costs page, and
  * `db:build:precon-overviews --collect <id>` picks the results up later (the API keeps them 29 days).
+ *
+ * The commander prose run sends through the same two halves (`prose-batch.ts`), but records its spend once, at its end.
  *
  * The client names the first-party endpoint, as the eval harness's does (`API_BASE_URL`): `.env`'s
  * `ANTHROPIC_BASE_URL` proxy serves no batches route.
@@ -38,10 +40,12 @@ export async function collectBatch(batchId: string, log: (line: string) => void,
   let last = "";
   for (;;) {
     if (!canceled && Date.now() >= cancelAt) {
-      canceled = true;
       log(`batch ${batchId}: canceling, not finished in ${Math.round(cancelAfterMs / 60_000)} minutes`);
-      // A cancel that fails leaves the wait as it was; the batch may simply have ended.
-      await api.cancel(batchId).catch((err: unknown) => log(`batch ${batchId}: cancel failed (${err instanceof Error ? err.message : String(err)})`));
+      // One that fails is tried again next tick, unless the batch has ended by then.
+      canceled = await api.cancel(batchId).then(() => true, (err: unknown) => {
+        log(`batch ${batchId}: cancel failed (${err instanceof Error ? err.message : String(err)})`);
+        return false;
+      });
     }
     let b: Awaited<ReturnType<typeof api.retrieve>>;
     try {

@@ -490,6 +490,18 @@ describe("several commanders at once", () => {
     expect(most).toBeLessThanOrEqual(4);
   });
 
+  it("lets no held commander through once another has died", async () => {
+    let free: (() => void) | null = null;
+    let first = true;
+    const complete = vi.fn(async () => { throw new NoTextReplyError({ blockTypes: [], stopReason: "max_tokens", textChars: 0, inputTokens: 90, outputTokens: 200, model: "m" }); });
+    await expect(generateCommanderProse({
+      complete, loadCandidates: async () => many(), concurrency: 2,
+      shouldStop: async () => { if (first) { first = false; return false; } await new Promise<void>((r) => { free = r; }); return false; },
+      done: () => free?.(),
+    })).rejects.toThrow();
+    expect(complete).toHaveBeenCalledTimes(1);
+  });
+
   it("stops taking commanders after one dies, and stamps once the others have finished", async () => {
     const stamp = vi.fn(async () => {});
     let writes = 0, landed = 0, landedAtStamp = -1;

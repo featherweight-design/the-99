@@ -210,6 +210,7 @@ export async function generateCommanderProse(opts: GenerateOptions): Promise<Gen
   };
   let asked = 0;
   let cleared = 0;
+  let died = false;
 
   const one = async (c: ProseCandidate): Promise<void> => {
     // Consulted before generation, not after: a suppressed commander is never asked for.
@@ -237,12 +238,16 @@ export async function generateCommanderProse(opts: GenerateOptions): Promise<Gen
     }
     // Counted before the wait, so commanders held together never pass the ceiling together.
     asked++;
-    if (await opts.shouldStop?.()) {
+    const stop = await opts.shouldStop?.();
+    // The run may have died while this one was held.
+    if (stop || died) {
+      if (!stop) opts.done?.();
       asked--;
       r.deferred++;
       return;
     }
-    try { await askFor(c, basis, hash); } finally { opts.done?.(); }
+    // `died` is set before `done`, which is what lets a held commander go.
+    try { await askFor(c, basis, hash); } catch (err) { died = true; throw err; } finally { opts.done?.(); }
   };
 
   /** Asks for one commander's sentence, up to `attempts` times, and stores the one that passes. */
@@ -294,7 +299,6 @@ export async function generateCommanderProse(opts: GenerateOptions): Promise<Gen
   // In a `finally`, so a run that dies part-way still retires the payloads its writes changed. Every worker is waited for
   // before the stamp, and the first error stops the others from taking another commander.
   const queue = candidates[Symbol.iterator]();
-  let died = false;
   const worker = async () => {
     for (const c of queue) {
       if (died) return;
