@@ -182,6 +182,9 @@ describe("the alternate line (a precon's)", () => {
   it("reaches the prompt option and the repair targets only for a precon", () => {
     expect(stagesPromptOption(FACTS).alternates).toEqual([]);
     expect(stagesPromptOption(FACTS, ALTS).alternates).toEqual(ALTS);
+    // The new tip words are a player's deck's alone: in a precon's request they would mark every stored Overview out of date.
+    expect(stagesPromptOption(FACTS).tipPairs).toBe(true);
+    expect(stagesPromptOption(FACTS, []).tipPairs).toBe(false);
     // Stage 3 already explains Spore Frog, so an alternate line leading with it repeats a card; the line itself
     // is never rewritten, so the stage that shares it is the repair's target.
     const r = withAlt(alt("Lead with [[Spore Frog]] instead and fog every turn."));
@@ -289,5 +292,19 @@ describe("the prompt option and the stub", () => {
     expect(stagesSchemaFor(3, []).safeParse(out.value).success).toBe(true);
     expect((out.value as StagesReply).landKeep?.text).toContain(`${LAND} lands`);
     expect(SYNOPSIS_CONTRACT_VERSION_STAGES).toBe(13);
+  });
+});
+
+describe("a turn the ramp card beside it cannot pay for", () => {
+  it("is taken out of the overview and the stage line, so neither is sent to the repair", () => {
+    const facts = { ...FACTS, cards: FACTS.cards.map((c) => (c.name === "Eternal Witness" ? { ...c, manaValue: 4, categories: ["ramp" as const] } : c)) };
+    const r = reply((x) => {
+      x.overview = "[[Eternal Witness]] brings out [[Meren of Clan Nel Toth]] around turn 4, who wins by grinding.";
+      x.primer.strategy[0] = { text: "Cast [[Eternal Witness]], then land [[Meren of Clan Nel Toth]] around turn 4.", evidence: ["c5", "c1"] };
+    });
+    const c = applyStagesShape(validateSynopsisV8(r, facts, CATALOG), r, facts);
+    expect(c.overview).toBe("[[Eternal Witness]] brings out [[Meren of Clan Nel Toth]], who wins by grinding.");
+    expect(c.primer?.strategy[0]).toBe("Cast [[Eternal Witness]], then land [[Meren of Clan Nel Toth]].");
+    expect(stagesRepairTargets(c, r, facts).reasons.filter((t) => t.includes("gives turn"))).toEqual([]);
   });
 });

@@ -2,7 +2,7 @@ import { readEvidence, refIndex } from "./claims";
 import { deckNameIndex, normalizeName, type SynopsisFacts } from "./facts";
 import type { StagesOption } from "./prompt";
 import {
-  backupText, checkAlternateLine, checkBackupLine, checkLandKeep, dedupeSections, docFromChecked, docFromStagesReply, docShownNew, i3RepairTargets, landKeepFallback, landKeepNumber,
+  backupText, checkAlternateLine, checkBackupLine, checkLandKeep, dedupeSections, docFromChecked, docFromStagesReply, docShownNew, dropUnreachableTurn, i3RepairTargets, landKeepFallback, landKeepNumber,
   STAGES_LIMITS, stagesChecks, type StagesReply,
 } from "./stages";
 import { SECTION_COUNTS } from "./limits";
@@ -28,6 +28,8 @@ import { marksIn } from "./validate";
  *    the app's own deterministic sentence (`landKeepFallback`: the deck's number and a reason from
  *    the same figures, no evidence), so the row always draws its "N lands" figure; the fixed land
  *    range is only for a row written before contract 13. The model's line stands when it passes.
+ *  - FIXED IN PLACE (`dropUnreachableTurn`): "around turn N" beside a ramp card that costs too much to help reach it. The
+ *    turn is taken out of the overview or stage line; a line that cannot lose it cleanly goes to the repair.
  *  - REPAIR TARGETS (`i3RepairTargets`): a Key cards section short after the pass, a tip left with
  *    no subject, a card still explained in two sections. They add their sections to the ONE repair
  *    (contract B); whatever the repair leaves is shown, as the harness shows it.
@@ -40,10 +42,10 @@ import { marksIn } from "./validate";
 
 /**
  * The prompt's stages option: the iteration-3 shape and the deck's own land number. A player's deck
- * has no alternates (the default); a precon passes its box's (`precons/alternates.ts`).
+ * has no alternates (the default); a precon passes its box's (`precons/alternates.ts`), an empty list included.
  */
-export function stagesPromptOption(facts: SynopsisFacts, alternates: readonly string[] = []): StagesOption {
-  return { alternates, shape: 3, landKeep: landKeepNumber(facts) };
+export function stagesPromptOption(facts: SynopsisFacts, alternates?: readonly string[]): StagesOption {
+  return { alternates: alternates ?? [], shape: 3, landKeep: landKeepNumber(facts), tipPairs: alternates === undefined };
 }
 
 function refuse(content: CheckedSynopsis, section: SectionId, reason: RefusalReason): CheckedSynopsis {
@@ -73,6 +75,9 @@ export function applyStagesShape(checked: CheckedSynopsis, reply: StagesReply, f
   if (p && (p.strategy.length !== STAGES_LIMITS.stages || p.tips.length < STAGES_LIMITS.tips.min || p.tips.length > STAGES_LIMITS.tips.max)) {
     out = refuse(out, "primer", "wrong_count");
   }
+  // A turn a line's ramp card cannot pay for is taken out here, on every reply, rather than sent back for a whole second call.
+  if (out.overview) out = { ...out, overview: dropUnreachableTurn(out.overview, facts) };
+  if (out.primer) out = { ...out, primer: { ...out.primer, strategy: out.primer.strategy.map((line) => dropUnreachableTurn(line, facts)) } };
   const target = landKeepNumber(facts);
   const land = reply.landKeep;
   if (land && checkLandKeep(docFromStagesReply(reply, 3), facts, target).pass) {
