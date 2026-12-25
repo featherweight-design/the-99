@@ -15,8 +15,8 @@ import { acquireRunLock, readLedger, record, spent } from "./lib/ledger.mjs";
 import { isDryRun, SPEND_OPTIONS } from "./lib/spend-flag.mjs";
 
 const CAP_USD = 5;
-const COMMANDERS = ["Kratos, God of War", "Brago, King Eternal", "Krenko, Mob Boss", "Baral, Chief of Compliance", "Zhulodok, Void Gorger",
-  "Yarok, the Desecrated", "The Ur-Dragon", "Zurgo Helmsmasher", "Muldrotha, the Gravetide", "Atla Palani, Nest Tender", "Yuriko, the Tiger's Shadow"];
+const COMMANDERS = ["Kratos, God of War", "Brago, King Eternal", "Krenko, Mob Boss", "Zhulodok, Void Gorger",
+  "Yarok, the Desecrated", "The Ur-Dragon", "Zurgo Helmsmasher", "Muldrotha, the Gravetide", "Atla Palani, Nest Tender", "Yuriko, the Tiger's Shadow", "Baral, Chief of Compliance"];
 const IDEA_MODEL = "claude-opus-5-5";
 const CHECK_MODEL = "claude-sonnet-5-5";
 
@@ -59,7 +59,7 @@ Rules:
 For each idea give: "name", three to eight plain words; "pitch", one sentence; "commanderText", the exact words of the commander it turns on; "why", two or three plain sentences on why it works, for a player who would not see it alone; "turns", how a game goes, in two sentences; "cards", five to seven cards with what each does in this plan; "wins", how it ends the game; "catch", the honest weakness; "usualOverlap", which usual plan it is nearest and how it differs. Write plainly, in American English.`;
 
 const CHECK_SYSTEM = `You are a strict Magic: The Gathering rules judge and an experienced Commander player. You are given a commander, its usual plans, and ideas for less obvious ways to play it, with the real rules text of every card each idea names. Check each idea; do not be generous. For each idea n:
-- "works": true only if the core of the plan works under the rules exactly as described, with the texts given. Walk through timing, control and ownership, cast against put onto the battlefield, and mana value against mana spent.
+- "works": judge the core of the plan alone: does the main interaction between the commander and the cards that carry the plan work under the rules, with the texts given? A side card that does not fit, or a loose sentence, goes under "badCards" or "errors" and does not make this false. Walk through timing, control and ownership, cast against put onto the battlefield, and mana value against mana spent.
 - "errors": every false statement, short; [] when none.
 - "badCards": named cards that do not do the job claimed.
 - "surprise", 1 to 5: 1 is what most decks of this commander already do, 3 is a known side build, 5 is something an experienced player of this commander would likely not have thought of.
@@ -71,7 +71,7 @@ const CHECK_SYSTEM = `You are a strict Magic: The Gathering rules judge and an e
 type Card = { oracleId: string; name: string; mana_cost: string | null; type_line: string; oracle_text: string | null; color_identity: string[]; commander_legal: boolean };
 const one = (t: string | null) => (t ?? "").replace(/\s+/g, " ").trim();
 let seq = 0;
-async function ask<T>(label: string, model: string, system: string, user: string, maxTokens: number, effort: "medium" | "high", schema: z.ZodType<T>) {
+async function ask<T>(label: string, model: string, system: string, user: string, maxTokens: number, effort: "low" | "medium", schema: z.ZodType<T>) {
   const worst = worstCaseMicroUsd(model, Math.ceil((system.length + user.length) / 3) + 1500, maxTokens) / 2e6; // one attempt: retryFloorMs refuses a second
   const now = spent(readLedger(args.ledger));
   if (now + worst > CAP_USD) throw new Error(`cap: spent ${now.toFixed(2)}, worst ${worst.toFixed(2)}`);
@@ -97,7 +97,7 @@ async function run(name: string) {
   if (!cmd) throw new Error("no such commander");
   const top = (await db.execute(sql`select c.name, s.inclusion from commander_support_cards s join cards c on c.oracle_id = s.oracle_id where s.commander_oracle_id = ${cmd.oracleId} and c.type_line not like 'Basic%' order by s.inclusion desc nulls last limit 60`)).rows as { name: string; inclusion: number }[];
   const head = `COMMANDER\n${cmd.name} | ${cmd.mana_cost ?? ""} | ${cmd.type_line} | color identity ${cmd.color_identity.join("") || "colorless"} | ${one(cmd.oracle_text)}\n\nUSUAL PLANS (of ${cmd.deck_count} decks, how many are tagged so)\n${cmd.tags.slice(0, 12).map((t) => `${t.label} ${t.count}`).join(", ")}`;
-  const a = await ask(`${name}-ideas`, IDEA_MODEL, IDEAS_SYSTEM, `${head}\n\nMOST PLAYED CARDS\n${top.map((c) => c.name).join(", ")}`, 20_000, "medium", ideasSchema);
+  const a = await ask(`${name}-ideas`, IDEA_MODEL, IDEAS_SYSTEM, `${head}\n\nMOST PLAYED CARDS\n${top.map((c) => c.name).join(", ")}`, 14_000, "low", ideasSchema);
   const names = [...new Set(a.value.ideas.flatMap((i) => i.cards.map((c) => c.name)))];
   const rows = (await db.execute(sql`select c.oracle_id as "oracleId", c.name, c.mana_cost, c.type_line, c.oracle_text, c.color_identity, c.commander_legal, (select max(inclusion) from commander_support_cards s where s.oracle_id = c.oracle_id and s.commander_oracle_id = ${cmd.oracleId}) as inclusion from cards c where c.name in (${sql.join(names.map((n) => sql`${n}`), sql`, `)}) or split_part(c.name, ' // ', 1) in (${sql.join(names.map((n) => sql`${n}`), sql`, `)}) order by c.commander_legal desc`)).rows as (Card & { inclusion: number | null })[];
   const cardOf = (n: string) => rows.find((r) => r.name === n) ?? rows.find((r) => r.name.split(" // ")[0] === n);
@@ -110,7 +110,7 @@ async function run(name: string) {
 
 const queue = [...wanted];
 let failures = 0;
-await Promise.all(Array.from({ length: 4 }, async () => {
+await Promise.all(Array.from({ length: 3 }, async () => {
   for (let n = queue.shift(); n; n = queue.shift()) {
     try { await run(n); } catch (err) { failures++; const m = err instanceof Error ? err.message : ""; console.log(`${wanted.indexOf(n) + 1} FAILED: ${/^(cap|model|no such)/.test(m) ? m : err instanceof Error ? err.name : "unknown"}`); }
   }
