@@ -1,4 +1,4 @@
-import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { decks, guidedBuilds } from "../../db/schema";
 import { countCharacters } from "../text/count-characters";
@@ -15,10 +15,11 @@ export async function saveWinNote(deckId: string, userId: string, raw: string): 
   return updated.length > 0 ? "saved" : "refused";
 }
 
-/** What the player typed in the deck's newest Guided build that had words, tags as `[[id|name]]`: the question starts with it. */
+/** What the player typed in the Guided build that last finished on the deck, tags as `[[id|name]]`: the question starts with it.
+ *  Null when that run had no words, never an older or failed run's, which the player may have dropped. */
 export async function readGuidedWords(deckId: string, userId: string): Promise<string | null> {
   const [row] = await db.select({ direction: guidedBuilds.direction }).from(guidedBuilds)
-    .where(and(eq(guidedBuilds.deckId, deckId), eq(guidedBuilds.userId, userId), isNotNull(guidedBuilds.direction)))
+    .where(and(eq(guidedBuilds.deckId, deckId), eq(guidedBuilds.userId, userId), eq(guidedBuilds.status, "done")))
     .orderBy(desc(guidedBuilds.createdAt)).limit(1);
   return row?.direction ?? null;
 }

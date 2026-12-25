@@ -1869,7 +1869,7 @@ export function BuilderShell({
       }}
       printedInSets={printedInSets}
       onLogGame={() => setView("games")}
-      onSaveDescription={asksWin ? saveNote : saveDescription}
+      onSaveDescription={saveDescription}
     />
   );
 
