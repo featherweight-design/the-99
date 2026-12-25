@@ -61,6 +61,12 @@ export function winWordLines(words: WinWords): string[] {
   return [];
 }
 
+/** The paragraph without the commander's name, whole or short ("Strong" for Strong, the Brutish Thespian): a name claims nothing. */
+function withoutCommander(text: string, commanders: readonly string[]): string {
+  const names = commanders.flatMap((n) => n.split(" // ")).flatMap((n) => [n, n.split(",")[0]]);
+  return names.reduce((t, n) => t.replaceAll(n, " "), text);
+}
+
 /**
  * The plan as it is stored, or null when it does not hold up: a paragraph that is empty, too long, unfinished, states a turn or
  * talks about strength, or fewer than two groups left once the cards the deck does not hold, the commander and repeats are out.
@@ -69,8 +75,8 @@ export function readWinPlan(reply: WinPlanReply | undefined, facts: Pick<Synopsi
   if (!reply) return null;
   const text = rendered(reply.text).replace(/\s+/g, " ").trim();
   if (text.length === 0 || text.length > WIN_PLAN.text || !/[.!?]["')\u2019\u201d]?$/.test(text)) return null;
-  if (turnNumbers(text).length > 0 || strengthClaim(text)) return null;
   const deck = deckNameIndex(facts.cards);
+  if (turnNumbers(text).length > 0 || strengthClaim(withoutCommander(text, facts.commanders))) return null;
   const used = new Set(facts.commanders.flatMap((n) => deck.get(normalizeName(n))?.oracleId ?? []));
   const parts: WinPlanPart[] = [];
   for (const part of reply.parts) {

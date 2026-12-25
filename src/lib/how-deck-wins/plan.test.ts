@@ -34,9 +34,19 @@ describe("readWinPlan", () => {
     for (const text of ["", `${"a".repeat(WIN_PLAN.text)}.`, "It wins by", "It wins on turn 5.", "This is a bracket 4 deck."]) expect(read({ text }), text).toBeNull();
   });
 
+  it("does not read the commander's own name as a strength claim", () => {
+    const strong = { ...facts, commanders: ["Strong, the Brutish Thespian"] };
+    expect(readWinPlan({ ...good, text: "Strong fights whatever stays home." }, strong)).not.toBeNull();
+    expect(readWinPlan({ ...good, text: "Boss is a strong deck." }, strong)).toBeNull();
+  });
+
   it("drops a group whose label is too long for its line, and holds the counts", () => {
     expect(read({ parts: [...good.parts, { label: "A label that runs far past its line", cards: ["Fire"] }] })?.parts).toHaveLength(2);
-    expect(read({ parts: [{ label: "All", cards: ["Gift", "Rite", "Wall", "Fire"] }, good.parts[1]] })).toBeNull();
+    const cards = ["A", "B", "C", "D", "E", "F", "G", "H"];
+    const many = { commanders: ["Boss"], cards: ["Boss", ...cards].map(card) };
+    const three = readWinPlan({ ...good, parts: [{ label: "All", cards: cards.slice(0, 4) }, { label: "Last", cards: ["D"] }] }, many);
+    expect(three?.parts.map((p) => p.cards.map((c) => c.name))).toEqual([["A", "B", "C"], ["D"]]);
+    expect(readWinPlan({ ...good, parts: cards.map((c) => ({ label: c, cards: [c] })) }, many)?.parts).toHaveLength(4);
   });
 });
 

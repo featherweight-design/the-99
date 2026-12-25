@@ -333,13 +333,16 @@ describe("How this deck wins, in a player's Overview", () => {
   });
 
   it("is stored with its cards in the card map, and left out without refusing anything when it does not hold up", () => {
-    const wins = { text: "Fill the graveyard. Then bring it all back.", parts: [{ label: "Fill it", cards: ["Satyr Wayfinder"] }, { label: "Bring it back", cards: ["Eternal Witness"] }] };
+    const wins = { text: "Fill the graveyard. Then bring it all back.", parts: [{ label: "Fill it", cards: ["Satyr Wayfinder"] }, { label: "Bring it back", cards: ["Eternal Witness", "Bog Witch"] }] };
     const reply = goodReply();
+    const facts: SynopsisFacts = { ...FACTS, cards: [...FACTS.cards, { oracleId: "w", name: "Bog Witch", typeLine: "Creature", quantity: 1, categories: [], oracleText: null }] };
     const base = checked(reply);
-    const stored = applyStagesShape(base, { ...reply, wins }, FACTS);
-    expect(stored.wins?.parts.map((p) => p.cards[0].oracleId)).toEqual(["s", "e"]);
-    expect(stored.cards["satyr wayfinder"]).toEqual({ oracleId: "s", name: "Satyr Wayfinder" });
-    const without = applyStagesShape(base, { ...reply, wins: { ...wins, text: "" } }, FACTS);
+    const stored = applyStagesShape(base, { ...reply, wins }, facts);
+    expect(stored.wins?.parts.map((p) => p.cards.map((c) => c.oracleId))).toEqual([["s"], ["e", "w"]]);
+    // Bog Witch is named nowhere else in the reply.
+    expect(base.cards).not.toHaveProperty("bog witch");
+    expect(stored.cards["bog witch"]).toEqual({ oracleId: "w", name: "Bog Witch" });
+    const without = applyStagesShape(base, { ...reply, wins: { ...wins, text: "" } }, facts);
     expect(without.wins).toBeUndefined();
     expect(without.verdicts).toEqual(stored.verdicts);
   });
