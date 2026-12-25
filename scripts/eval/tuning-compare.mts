@@ -28,6 +28,7 @@ import { LEDGER_LIMITS } from "../../src/lib/eval/ledger-limits";
 import { deckCutsCopy } from "../../src/lib/copy/deck-cuts";
 import { costMicroUsd, FEATURE_CALLS, worstCaseMicroUsd } from "../../src/lib/model/prices";
 import type { ModelUsage } from "../../src/lib/model/client";
+import type { WinPlan } from "../../src/lib/how-deck-wins/plan";
 import type { LookFlag } from "../../src/lib/tuning/second-look";
 import type { BracketAim } from "../../src/lib/tuning/v2/bracket-aim";
 import type { V2CallModel } from "../../src/lib/tuning/v2/engine";
@@ -37,12 +38,31 @@ import { isDryRun, SPEND_OPTIONS } from "./lib/spend-flag.mjs";
 
 const CAP_USD = LEDGER_LIMITS["ledger-tuning-compare.jsonl"].hardCapUsd;
 
+/** How a deck wins, by oracle id, as its Overview would hold it: staging's Overviews of these decks are older than the plan. */
+type CasePlan = { text: string; parts: { label: string; cards: string[] }[] };
 type SuggestCase = {
   tool: "suggest"; id: string; deckId: string; /** The older copy whose overview and description stand in. */ overviewDeckId: string;
   n: number; request: string; aim: BracketAim; focus: string | null; ownedOnly: boolean;
-  /** Cards put on the Maybeboard for this case (oracle ids). */ maybeIds?: readonly string[];
+  /** Cards put on the Maybeboard for this case (oracle ids). */ maybeIds?: readonly string[]; wins?: CasePlan;
 };
-type CutsCase = { tool: "cuts"; id: string; deckId: string };
+type CutsCase = { tool: "cuts"; id: string; deckId: string; wins?: CasePlan };
+
+const KRATOS_WINS: CasePlan = {
+  text: "The commander hurts players for every creature that does not attack. The deck gives opponents creatures, keeps them from attacking, and ends the game with burst damage.",
+  parts: [
+    { label: "Feed them creatures", cards: ["8d0213d7-9e25-49d2-93fa-1d346cb2e869", "39a4416f-9b40-432e-aeb6-cc7bf519b37a"] },
+    { label: "Stop their attacks", cards: ["2296370c-fe34-4df6-92a5-260f1634bede", "dade5835-ccaf-45e3-b9a3-46017e0384b3", "1cdf30de-d88c-421a-80df-4917bbd2f09e"] },
+    { label: "Amplify the damage", cards: ["8c3495bf-02e7-4ad9-949d-92eb3d2b662a", "52159875-354c-47f9-bb1c-cd65395fcc68"] },
+  ],
+};
+const ZOMBIES_WINS: CasePlan = {
+  text: "The deck fills the board with Zombies, then sacrifices and recasts them. Every death drains opponents until their life runs out.",
+  parts: [
+    { label: "Build a Zombie board", cards: ["16f75a65-d067-4f79-81b9-833c373cf4d2", "d4fdacd7-3101-44e2-a880-dde7326137a4"] },
+    { label: "Sacrifice for value", cards: ["310f141c-7f37-4729-aed6-dd9c09db448d", "a1cc5e37-b09a-4b7f-afd5-77c1c35aa425"] },
+    { label: "Drain the table", cards: ["38f3b157-0df4-409b-89cc-086e1531cd5b", "76b003e0-15af-4f22-bdf2-1ade5430964a"] },
+  ],
+};
 
 /** Shaped like past production runs (count, bracket, focus, limits), by the deck's clone on staging. */
 export const CASES: readonly (SuggestCase | CutsCase)[] = [
@@ -73,6 +93,14 @@ export const CASES: readonly (SuggestCase | CutsCase)[] = [
     maybeIds: ["0283bf5e-ddf2-4a4a-a7cf-d3e27eed7e7d", "8b022754-6d16-470e-b754-4df6e4f4709e", "1b09d0cf-403c-4a15-aeee-602a1bdaf0c1"],
     request: "What would make this deck hit harder?",
   },
+  // The same decks with how they win written, as a run reads one from the Overview.
+  {
+    tool: "suggest", id: "kratos-staples-wins", deckId: "7497dd95-4d25-4696-8234-b4f6970e32b3", overviewDeckId: "2bd462de-5f94-47e5-bd29-eabea5921c75",
+    n: 5, aim: { choice: "keep", target: 5, low: 4 }, focus: "drain", ownedOnly: false, wins: KRATOS_WINS,
+    request: "Which must-have cards for a burn and drain deck am I missing?",
+  },
+  { tool: "cuts", id: "cuts-kratos-wins", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", wins: KRATOS_WINS },
+  { tool: "cuts", id: "cuts-zombies-wins", deckId: "3119268e-f824-48ce-8e27-6b8cabe4cb61", wins: ZOMBIES_WINS },
   { tool: "cuts", id: "cuts-kratos", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75" },
   { tool: "cuts", id: "cuts-zombies", deckId: "3119268e-f824-48ce-8e27-6b8cabe4cb61" },
   { tool: "cuts", id: "cuts-thorin", deckId: "bc4f48f5-af6b-424a-9f1f-6cd9b44f9809" },
@@ -164,6 +192,14 @@ const ownerOf = async (deckId: string): Promise<string> => {
   return row.user_id;
 };
 
+/** A case's plan with its cards named, as the Overview stores it. */
+async function planOf(plan: CasePlan): Promise<WinPlan> {
+  const ids = plan.parts.flatMap((p) => p.cards);
+  const { rows } = await db.execute(sql`select oracle_id as id, name from cards where oracle_id in (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})`);
+  const names = new Map((rows as { id: string; name: string }[]).map((r) => [r.id, r.name]));
+  return { text: plan.text, parts: plan.parts.map((p) => ({ label: p.label, cards: p.cards.flatMap((id) => (names.has(id) ? [{ oracleId: id, name: names.get(id)! }] : [])) })) };
+}
+
 type Line = { card: string; reason: string; combo?: true };
 /** What each second look flagged, kept or not, and how long it took. */
 type Look = { flags: LookFlag[]; seconds: number };
@@ -201,7 +237,8 @@ async function suggest(c: SuggestCase, meter: Meter): Promise<Omit<Result, "arm"
   if (read.allLocked || deckTotal(read.head) !== V2_DECK_TOTAL) throw new Told(`eval: ${c.id} is a deck the app refuses`);
   const limits = { capCents: null, sets: [], ownedOnly: c.ownedOnly };
   const inputs = { ...read, intent: older.intent, focus: parseFocus(c.focus), limits };
-  const { overview } = await readTuningContext(older.head);
+  const context = await readTuningContext(older.head);
+  const overview = c.wins ? { strategy: [], keyCards: [], ...context.overview, wins: await planOf(c.wins) } : context.overview;
   const { profile, inDeckIds, store, pack } = await readV2Evidence({ inputs, bracket: c.aim, request: c.request, env, overview, maybeIds: c.maybeIds });
   const rows: Awaited<ReturnType<typeof readResolvedRows>> = [];
   // Each line's card is read before its last delta reaches the engine, once per name, as the app's own run does (`v2/run.ts`).
@@ -279,7 +316,8 @@ async function suggest(c: SuggestCase, meter: Meter): Promise<Omit<Result, "arm"
 async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id" | "rep" | "seconds" | keyof Meter>> {
   const userId = await ownerOf(c.deckId);
   const env = await resolveFlagsStrict(userId);
-  const inputs = await readProposedCuts(c.deckId, userId, env);
+  const read = await readProposedCuts(c.deckId, userId, env);
+  const inputs = read && c.wins ? { ...read, wins: await planOf(c.wins) } : read;
   if (!inputs || inputs.facts.over === 0) throw new Told(`eval: ${c.id} is not over 100 cards`);
   const { pack } = await readCutsPack(inputs, env);
   const { system, user } = buildCutsPrompt(pack);
