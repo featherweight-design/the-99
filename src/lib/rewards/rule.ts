@@ -5,7 +5,8 @@ import type { ModelFeature } from "../model/allowance-rule";
  * and writes the lots.
  *
  * Six discoveries earn one credit each, once per account, and a logged game or a finished trade earns one more a week.
- * Every fact is read from what the player has already done, so something done before the switch turned on counts.
+ * Every fact is read from what the player has already done, so something done before the switch turned on counts while its
+ * record stands: a tracked game's goes after a week, and a scan has one only since `card_scanned_at` shipped.
  */
 export const DISCOVERIES = ["scan", "tracker", "trade", "feedback", "friend", "tools"] as const;
 export type Discovery = (typeof DISCOVERIES)[number];

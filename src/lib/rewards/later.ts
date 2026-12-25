@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { reportSurvived } from "../sentry/survived";
-import { tradePeople } from "../social/reward-facts";
+import { tablePeople, tradePeople } from "../social/reward-facts";
 import { grantRewards, markCardScannedWrite } from "./grant";
 
 /**
@@ -23,6 +23,12 @@ export const checkRewardsLater = (userId: string): void => later(() => grantRewa
 export const checkTradeRewardsLater = (viewerId: string, tradeId: string): void =>
   later(async () => {
     for (const id of await tradePeople(viewerId, tradeId)) await grantRewards(id);
+  });
+
+/** A tracked game saved to a table: everyone seated played it, so everyone is checked while the result still stands. */
+export const checkTableRewardsLater = (viewerId: string, tableId: string): void =>
+  later(async () => {
+    for (const id of await tablePeople(viewerId, tableId)) await grantRewards(id);
   });
 
 /** A save holding a scanned card: the scan is remembered whatever the switch says, then the check. */

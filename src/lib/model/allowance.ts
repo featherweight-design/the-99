@@ -71,7 +71,7 @@ export class AllowanceSpentError extends Error {
 }
 
 /**
- * The player's rolling-24-hour limit (`dailyLimit` holds the rule): their group's allowance, else the
+ * The player's free limit, a day's or, with reward credits on, a week's (`freeRulesFor` has the window; `dailyLimit` holds the daily rule): their group's allowance, else the
  * owner's own (`MODEL_OWNER_USER_ID`, the one place it is read, with `MODEL_OWNER_DAILY_ALLOWANCE`),
  * else the app-wide default (`MODEL_DAILY_ALLOWANCE`, five when unset). Read through `q`, so a
  * reservation reads it inside its own transaction and one press never meets two limits.

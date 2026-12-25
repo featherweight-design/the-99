@@ -71,7 +71,7 @@ export type CreditsModel = {
   plan: PlanCardModel | null;
 };
 
-export type AllowanceFacts = { used: number; limit: number; nextAt: Date | null; welcome?: number; plan?: number; gift?: number; pack?: number; paidUsedToday?: number; paidLimit?: number; paidBackAt?: Date | null; paidNextAt?: Date | null; planExpiresAt?: Date | null; welcomeExpiresAt?: Date | null; planExpiring?: number; planByExpiry?: { at: Date | null; n: number }[] };
+export type AllowanceFacts = { used: number; limit: number; nextAt: Date | null; welcome?: number; plan?: number; earned?: number; gift?: number; pack?: number; paidUsedToday?: number; paidLimit?: number; paidBackAt?: Date | null; paidNextAt?: Date | null; planExpiresAt?: Date | null; welcomeExpiresAt?: Date | null; planExpiring?: number; planByExpiry?: { at: Date | null; n: number }[] };
 
 export function buildCreditsModel(input: {
   switchOn: boolean;
@@ -131,7 +131,7 @@ export function buildCreditsModel(input: {
   return {
     sees: true,
     model: {
-      total: freeLeft + welcome + plan + gift + pack,
+      total: freeLeft + heldCredits(a),
       freeLeft,
       freeLimit: a.limit,
       nextAtMs: a.nextAt ? a.nextAt.getTime() : null,

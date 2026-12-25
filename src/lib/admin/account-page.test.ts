@@ -182,6 +182,8 @@ describe("windowWhere", () => {
     const q = new PgDialect().sqlToQuery(windowWhere(new Date("2026-10-13T12:00:00Z"))!);
     expect(q.sql).toContain('"model_calls"."origin" = $');
     expect(q.params).toContain("player");
+    // A week back, the longest free window: each account's own rule drops what its window does not hold.
+    expect(q.params).toContain("2026-10-06T12:00:00.000Z");
     expect(q.sql).toContain('"model_calls"."credit_grant_id" is null');
   });
 });

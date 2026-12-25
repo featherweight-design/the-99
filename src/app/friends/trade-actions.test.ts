@@ -154,7 +154,7 @@ describe("confirming a trade and its Undo", () => {
   it.each([
     ["confirm", confirmTradeAction, m.confirmTrade],
     ["undo", undoTradeConfirmAction, m.undoTradeConfirm],
-  ] as const)("%s clears the reader's saved lists once it lands, after the response", async (_name, press, write) => {
+  ] as const)("%s clears the reader's saved lists once it lands, after the response", async (name, press, write) => {
     write.mockResolvedValue({ ok: false, reason: "gone" });
     await press(T);
     expect(m.invalidateCollectionReaders).not.toHaveBeenCalled();
@@ -163,6 +163,8 @@ describe("confirming a trade and its Undo", () => {
     expect(m.after).toHaveBeenCalledTimes(1);
     expect(m.invalidateCollectionReaders.mock.calls).toEqual([["user_1"]]);
     expect(m.revalidatePath.mock.calls).toEqual([["/friends"]]);
+    // A confirm can finish the trade for both people; an Undo earns nothing.
+    expect(rewards.trade.mock.calls).toEqual(name === "confirm" ? [["user_1", T]] : []);
   });
 });
 

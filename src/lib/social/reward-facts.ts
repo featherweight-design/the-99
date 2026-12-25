@@ -43,3 +43,12 @@ export async function tradePeople(viewerId: string, tradeId: string): Promise<st
     where t.id = ${tradeId} and (t.proposer_user_id = ${viewerId} or t.recipient_user_id = ${viewerId})`);
   return rows.flatMap((r) => [r.proposer, r.recipient]);
 }
+
+/** Everyone with a saved result at a table the reader has one at: a saved game can credit each, and a table's results go with it. */
+export async function tablePeople(viewerId: string, tableId: string): Promise<string[]> {
+  const { rows } = await db.execute<{ user_id: string }>(sql`
+    select distinct rs.user_id from ${ruleZeroResultSeats} rs
+    where rs.table_id = ${tableId}
+      and exists (select 1 from ${ruleZeroResultSeats} mine where mine.table_id = ${tableId} and mine.user_id = ${viewerId})`);
+  return rows.map((r) => r.user_id);
+}

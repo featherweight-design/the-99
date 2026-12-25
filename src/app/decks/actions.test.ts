@@ -1242,6 +1242,7 @@ describe("logGame", () => {
       { gameId: expect.any(String), axis: "board", polarity: "worked" },
       { gameId: expect.any(String), axis: "card_flow", polarity: "hurt" },
     ]);
+    expect(rewards.check).toHaveBeenCalledWith("user_1");
   });
 
   // The stamp says which list was on the table that night. A game backdated

@@ -97,6 +97,8 @@ describe("addToCollection", () => {
     stub.apply.mockResolvedValue({ status: "applied", entry: { id: ACTION } });
     await addToCollection(ACTION, [line]);
     await addToCollection(ACTION, [line], undefined, "yes");
+    stub.apply.mockResolvedValueOnce({ status: "missingCard", names: ["Gone"] });
+    await addToCollection(ACTION, [line], undefined, true);
     expect(rewards.scan).not.toHaveBeenCalled();
     await addToCollection(ACTION, [line], undefined, true);
     expect(rewards.scan.mock.calls).toEqual([["user_1"]]);

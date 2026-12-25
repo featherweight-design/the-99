@@ -196,17 +196,24 @@ describe("reserveModelCall and the origins", () => {
     const reserve = async (answers: unknown[][], group?: number) => {
       let inserted: Record<string, unknown> | undefined;
       const queue = [...answers];
+      const wheres: unknown[] = [];
       const tx = {
         execute: async (q: never) => ({ rows: group && new PgDialect().sqlToQuery(q).sql.includes("daily_allowance") ? [{ user_id: "user_a", allowance: group }] : [] }),
-        select: () => ({ from: () => ({ where: () => {
+        select: () => ({ from: () => ({ where: (w: unknown) => {
+          wheres.push(w);
           const rows = queue.shift() ?? [];
           return Object.assign(Promise.resolve(rows), { groupBy: async () => rows });
         } }) }),
         insert: () => ({ values: (v: Record<string, unknown>) => { inserted = v; return { returning: async () => [{ id: "call-1" }] }; } }),
       };
-      return { got: await reserveModelCall(tx as never, "user_a", "tuning", "claude-sonnet-5", now), inserted };
+      return { got: await reserveModelCall(tx as never, "user_a", "tuning", "claude-sonnet-5", now), inserted, wheres };
     };
     const spentDaysAgo = (n: number) => [{ status: "spent", createdAt: new Date(now.getTime() - n * day), units: 1 }];
+
+    it("reads the free runs of the whole week", async () => {
+      const { wheres } = await reserve([[], []]);
+      expect(new PgDialect().sqlToQuery(wheres[1] as never).params).toContain(new Date(now.getTime() - 7 * day).toISOString());
+    });
 
     it("funds one free run a week: refused six days on, free again at seven", async () => {
       expect((await reserve([[], spentDaysAgo(6)])).got).toEqual({ refused: "allowance" });
