@@ -89,6 +89,7 @@ export const CALLERS = {
   "scripts/eval/overview-stages.mts": { builders: ["src/lib/synopsis/prompt.ts"] },
   "scripts/eval/ai-cost-overview.mts": { builders: ["src/lib/synopsis/prompt.ts"] },
   "scripts/eval/ai-cost-shortlist.mts": { builders: ["src/lib/intake/the-read.ts"] },
+  "scripts/eval/ai-cost-look.mts": { builders: ["src/lib/tuning/second-look.ts"] },
   "scripts/eval/tuning.mts": { builders: ["src/lib/tuning/prompt.ts"] },
   "scripts/eval/tuning-lists.mts": { builders: ["src/lib/tuning/prompt.ts"] },
   "scripts/eval/tuning-focus.mts": { builders: ["src/lib/tuning/prompt.ts"] },

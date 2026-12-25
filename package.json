@@ -601,6 +601,7 @@
     "eval:tuning-v2-refund": "tsx scripts/eval/tuning-v2-refund.mts",
     "eval:ai-cost-overview": "NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs tsx scripts/eval/ai-cost-overview.mts",
     "eval:ai-cost-shortlist": "NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs tsx scripts/eval/ai-cost-shortlist.mts",
+    "eval:ai-cost-look": "NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs tsx scripts/eval/ai-cost-look.mts",
     "eval:overview-stages": "tsx scripts/eval/overview-stages.mts",
     "probe:image-timing": "node scripts/probe-image-timing.mjs",
     "fetch:fonts": "tsx scripts/fetch-fonts.mts",
