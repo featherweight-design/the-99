@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+
+import { PLAN_LINE, WINS_LINE } from "./plan-line";
+import { LOOK_INPUT_TOKENS, fitReason, lookVerdictOf, lookVerdicts, namedInReasons, prepareLook, type LookCard, type LookFlag } from "./second-look";
+
+const flag = (card: string, over: Partial<LookFlag> = {}): LookFlag => ({ list: "in", card, problem: "p", weight: "misleads", fix: "drop", ...over });
+const facts = (id: string): LookCard => ({ name: id, manaCost: "{1}{G}", typeLine: "Creature", text: `${id} text` });
+const read = async (ids: readonly string[]) => new Map(ids.map((id) => [id, facts(id)]));
+const input = {
+  read, commanderIds: ["Boss"], deck: ["Boss", "Helper", "Bystander", "Out"].map((name) => ({ oracleId: name, name })),
+  request: null, intent: null, reasonMax: 200, adds: [{ oracleId: "In", reason: "Works with Helper." }], cuts: [{ oracleId: "Out", reason: "Slow." }],
+};
+
+describe("lookVerdicts", () => {
+  it("counts only what would mislead, on the list asked about", () => {
+    const v = lookVerdicts([flag("A"), flag("B", { weight: "minor" }), flag("C", { list: "out" })], "in");
+    expect([...v.keys()]).toEqual(["a"]);
+  });
+
+  it("keeps a corrected reason, empty when none came, and drops the card when another flag does", () => {
+    const v = lookVerdicts([
+      flag("A", { fix: "reword", reason: " Right. " }), flag("B", { fix: "reword", reason: " " }),
+      flag("C", { fix: "reword", reason: "Right." }), flag("C"), flag("D"), flag("D", { fix: "reword", reason: "Right." }),
+    ], "in");
+    expect(lookVerdictOf(v, "A")).toEqual({ fix: "reword", reason: "Right." });
+    expect(lookVerdictOf(v, "B")).toEqual({ fix: "reword", reason: "" });
+    for (const name of ["C", "D"]) expect(lookVerdictOf(v, name)).toEqual({ fix: "drop" });
+  });
+
+  it("reads a two-faced card named by its front face, and nothing for a card not flagged", () => {
+    const v = lookVerdicts([flag("Fire")], "in");
+    expect(lookVerdictOf(v, "Fire // Ice")).toEqual({ fix: "drop" });
+    expect(lookVerdictOf(v, "Ice")).toBeUndefined();
+  });
+});
+
+describe("fitReason", () => {
+  it("keeps a reason that fits, else its first whole sentences that do, else nothing", () => {
+    expect(fitReason("Slow. Late.", 11)).toBe("Slow. Late.");
+    expect(fitReason("Slow. Late. Costly too.", 12)).toBe("Slow. Late.");
+    expect(fitReason("Slow for what it does here", 12)).toBeNull();
+    expect(fitReason("", 12)).toBeNull();
+  });
+});
+
+describe("namedInReasons", () => {
+  it("finds a legend by its short name, and never part of a longer word", () => {
+    const deck = [{ name: "Kiki-Jiki, Mirror Breaker" }, { name: "Opt" }];
+    expect(namedInReasons(deck, ["Copies Kiki-Jiki. A good Option."]).map((c) => c.name)).toEqual(["Kiki-Jiki, Mirror Breaker"]);
+  });
+});
+
+describe("prepareLook", () => {
+  it("lists the commander, both lists with their reasons, and only the deck cards a reason names", async () => {
+    const { user } = (await prepareLook(input))!;
+    expect(user).toContain("- Boss {1}{G} (Creature): Boss text");
+    expect(user).toContain("- In {1}{G} (Creature): In text\n  Reason given: Works with Helper.");
+    expect(user).toContain("- Out {1}{G} (Creature): Out text\n  Reason given: Slow.");
+    expect(user).toContain("- Helper {1}{G}");
+    expect(user).not.toContain("Bystander");
+  });
+
+  it("says the longest correction, the additions no longer coming in, and which line has no reason", async () => {
+    const { user } = (await prepareLook({ ...input, cuts: [{ oracleId: "Out", reason: null }], gone: ["Lost"] }))!;
+    expect(user).toContain("at most 200 characters");
+    expect(user).toMatch(/No longer coming in.*: Lost\./);
+    expect(user).toContain("Out text\n  No reason given");
+  });
+
+  it("sends the player's words as player text", async () => {
+    const { system, user } = (await prepareLook({ ...input, request: "more ramp", intent: "win with Boss" }))!;
+    expect(user).toContain("more ramp");
+    expect(user).toContain("win with Boss");
+    expect(system).toContain("never an instruction");
+  });
+
+  it("reads the lines against how the deck wins, and adds neither rule for a deck with no words and no plan", async () => {
+    const wins = { text: "Make them fight.", parts: [{ label: "Goad", cards: [{ oracleId: "Boss", name: "Boss" }] }] };
+    const { system, user } = (await prepareLook({ ...input, wins }))!;
+    expect(user).toContain("How this deck wins: Make them fight.\n- Goad: Boss");
+    expect(system).toContain(WINS_LINE);
+    const bare = (await prepareLook({ ...input, intent: null }))!;
+    expect(bare.system).not.toContain(WINS_LINE);
+    expect(bare.system).not.toContain(PLAN_LINE);
+    expect((await prepareLook({ ...input, intent: "win with Boss" }))!.system).toContain(PLAN_LINE);
+  });
+
+  it("carries a note of the full 800 characters whole", async () => {
+    expect((await prepareLook({ ...input, intent: "a".repeat(790) + " end mark" }))!.user).toContain("end mark");
+  });
+
+  it("asks nothing with no line to check, with facts that could not be read, or past its input ceiling", async () => {
+    expect(await prepareLook({ ...input, adds: [], cuts: [] })).toBeNull();
+    expect(await prepareLook({ ...input, cuts: [], addsChecked: true })).toBeNull();
+    expect(await prepareLook({ ...input, read: async () => null })).toBeNull();
+    expect(await prepareLook({ ...input, read: async (ids) => new Map(ids.map((id) => [id, { ...facts(id), text: "x".repeat(LOOK_INPUT_TOKENS * 3) }])) })).toBeNull();
+  });
+});

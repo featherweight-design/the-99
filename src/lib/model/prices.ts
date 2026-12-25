@@ -1,4 +1,4 @@
-import { INTAKE_MAX_TOKENS, INTAKE_MODEL, READ_JUDGE_MAX_TOKENS, READ_JUDGE_MODEL, READ_SHORTLIST_MAX_TOKENS, READ_SHORTLIST_MODEL } from "../intake/limits";
+import { INTAKE_MAX_TOKENS, INTAKE_MODEL, READ_JUDGE_MAX_TOKENS, READ_JUDGE_MODEL, READ_SHORTLIST_INPUT_TOKENS, READ_SHORTLIST_MAX_TOKENS, READ_SHORTLIST_MODEL } from "../intake/limits";
 import { SYNOPSIS_MAX_TOKENS_V8 } from "../synopsis/limits";
 import { SYNOPSIS_MODEL } from "../synopsis/model";
 import { STUB_MODEL } from "../synopsis/stub";
@@ -7,6 +7,7 @@ import { CUTS_MAX_TOKENS, TUNING_MAX_TOKENS, TUNING_MODEL } from "../tuning/limi
 import { REPAIR_MAX_TOKENS, UPGRADE_INPUT_CEILING_TOKENS, UPGRADE_MAX_TOKENS, UPGRADE_MODEL } from "../precons/upgrade/constants";
 import { NOTE_INPUT_CEILING_TOKENS, NOTE_MAX_TOKENS, NOTE_MODEL } from "../guided/note-prompt";
 import { askFor, MAX_COUNT, replyCeilingFor } from "../tuning/v2/count";
+import { LOOK_INPUT_TOKENS, LOOK_MODEL, LOOK_REPLY_TOKENS } from "../tuning/second-look";
 import { WHY_INPUT_TOKENS, WHY_MODEL, WHY_REPLY_TOKENS } from "../tuning/v2/why";
 import type { ModelFeature } from "./allowance-rule";
 import type { ModelUsage } from "./client";
@@ -20,8 +21,8 @@ import type { ModelUsage } from "./client";
  * Rates are dollars per million tokens, from Anthropic pricing, as recorded by the claude-api
  * skill's model table, 2026-09-24. A dollar per million tokens is exactly one micro-dollar per
  * token, so a rate here is also the micro-dollar price of one token. Cache reads cost 0.1x input
- * and cache writes 1.25x input (the 5-minute TTL, the only one the app sends). Help me choose's
- * read (`cacheSystem`) and Suggested changes v2's calls (`cachedUser`, prompt v13) send
+ * and cache writes 1.25x input (the 5-minute TTL, the only one the app sends). Find a deck's
+ * read (`cacheSystem`) and Suggested changes v2's calls (`cachedUser`, prompt v13) can send
  * `cache_control`; every other call's cache meters read zero and are priced anyway. A step that
  * sends a cached prefix is reserved at the cache-write rate (`cacheWrite`), since a cold cache writes it.
  *
@@ -147,6 +148,9 @@ export function worstCaseMicroUsd(model: string, inputCeilingTokens: number, max
 /** One call a feature's reservation can make, as the reservation prices it. */
 export type FeatureStep = { model: string; inputCeilingTokens: number; maxTokens: number; cacheWrite?: boolean };
 
+/** The second look over a tuning tool's finished list. */
+const LOOK_STEP: FeatureStep = { model: LOOK_MODEL, inputCeilingTokens: LOOK_INPUT_TOKENS, maxTokens: LOOK_REPLY_TOKENS };
+
 /**
  * Each feature's call, as a reservation prices it before it is made. ONE definition each.
  *
@@ -175,16 +179,17 @@ export const FEATURE_CALLS: Readonly<Record<ModelFeature, {
   // priced from the feature, not from the contract that created it, so a flag turned off or a
   // rollback while a contract-8 call is in flight would otherwise price it below what it can cost.
   synopsis: { model: SYNOPSIS_MODEL, inputCeilingTokens: 24_000, maxTokens: SYNOPSIS_MAX_TOKENS_V8, callsPerWrite: 2 },
-  // Help me choose's read (rework plan, 2026-10-11): two calls under one reservation. The shortlist
-  // reads the whole commander list as a cached prefix, MEASURED 147,736 tokens on claude-haiku-5-5
-  // (`scripts/eval/measure-pool-list.mts`, staging, 3,467 commanders), so its ceiling is that list
-  // plus the request with room to grow, priced as a cold cache write on the >100K rate card. The
+  // Help me choose's read (rework plan, 2026-10-11): two steps under one reservation. The shortlist
+  // reads the whole commander list in two calls under Haiku's 100K line (`READ_SHORTLIST_LINES`); the list was MEASURED at
+  // 147,736 tokens for 3,467 commanders (`scripts/eval/measure-pool-list.mts`, staging). Past 4,000 commanders a third call
+  // joins them, which this still covers unless every call is also retried. The
   // judgement reads only the shortlist. The first fields are the retired one-call read's, kept only as the shape's required
   // base; `steps` prices every reservation.
   intake: {
     model: INTAKE_MODEL, inputCeilingTokens: 6_000, maxTokens: INTAKE_MAX_TOKENS, callsPerWrite: 1,
     steps: [
-      { model: READ_SHORTLIST_MODEL, inputCeilingTokens: 175_000, maxTokens: READ_SHORTLIST_MAX_TOKENS, cacheWrite: true },
+      { model: READ_SHORTLIST_MODEL, inputCeilingTokens: READ_SHORTLIST_INPUT_TOKENS, maxTokens: READ_SHORTLIST_MAX_TOKENS },
+      { model: READ_SHORTLIST_MODEL, inputCeilingTokens: READ_SHORTLIST_INPUT_TOKENS, maxTokens: READ_SHORTLIST_MAX_TOKENS },
       { model: READ_JUDGE_MODEL, inputCeilingTokens: 30_000, maxTokens: READ_JUDGE_MAX_TOKENS },
     ],
   },
@@ -193,7 +198,15 @@ export const FEATURE_CALLS: Readonly<Record<ModelFeature, {
   // output tokens against the 8,000 ceiling.
   // TWO calls since 2026-10-13: a press that leaves no card to cut asks once more (`runProposedCuts`), and the
   // second ask can cost a whole call, so a reservation for one would let the pair outrun what the reservation admitted.
-  proposed_cuts: { model: TUNING_MODEL, inputCeilingTokens: 20_000, maxTokens: CUTS_MAX_TOKENS, callsPerWrite: 2 },
+  // Prompt v7 lists both faces of every card: the ceiling is raised by 4,000 so no large deck is newly refused.
+  // Then one second look over the finished cuts (`second-look.ts`).
+  proposed_cuts: {
+    model: TUNING_MODEL, inputCeilingTokens: 24_000, maxTokens: CUTS_MAX_TOKENS, callsPerWrite: 3,
+    steps: [
+      ...Array.from({ length: 2 }, () => ({ model: TUNING_MODEL, inputCeilingTokens: 24_000, maxTokens: CUTS_MAX_TOKENS })),
+      LOOK_STEP,
+    ],
+  },
   // Find a deck read (eval 2026-10-12, `docs/superpowers/eval/metrics-find-a-deck-read.md`): one
   // call. MEASURED 63,360 input tokens at most on the eval (21 candidates) and 4,257 output; the
   // press refuses a prompt over `FITS_READ_INPUT_CEILING`, so this prices the worst it can settle at.
@@ -208,16 +221,22 @@ export const FEATURE_CALLS: Readonly<Record<ModelFeature, {
   // deck's rules text (at most 160 characters a card, about 4,500 tokens); production's largest list call before it was 12,263.
   // Prompt v18 adds rules text to the staples (at most 7,535 characters for one commander condition, production 2026-12-23)
   // and to the Game Changers list (57 for a five-color deck, about 10,000 characters): about 5,800 tokens more, so 24,000.
+  // Prompt v19 lists every text whole: at most 6,300 characters more for a deck (17,966 for production's longest,
+  // 2026-12-24), and an estimated 13,000 across a full owned pool, the staples, the Game Changers and the combo list: about
+  // 6,000 tokens more, so 30,000. Prompt v22 adds the Maybeboard to the additions calls: a full one is an estimated 21,000
+  // characters (`MAYBE_TEXT_MAX` cards with their text, the rest by name and type), about 7,000 tokens, so 37,000.
   // A fifth, small call writes why these cards once both lists are final (`v2/why.ts`): its own step, at its own ceilings.
   suggested_changes_v2: {
-    model: TUNING_MODEL, inputCeilingTokens: 24_000, maxTokens: replyCeilingFor(askFor(MAX_COUNT)), callsPerWrite: 5,
+    model: TUNING_MODEL, inputCeilingTokens: 37_000, maxTokens: replyCeilingFor(askFor(MAX_COUNT)), callsPerWrite: 9,
     // The four list calls send the cached prefix (prompt v13), so a cold cache writes it: priced at the write rate. The why
     // call sends no cached prefix, so it is priced at the plain input rate.
     steps: [
       ...Array.from({ length: 4 }, () => ({
-        model: TUNING_MODEL, inputCeilingTokens: 24_000, maxTokens: replyCeilingFor(askFor(MAX_COUNT)), cacheWrite: true,
+        model: TUNING_MODEL, inputCeilingTokens: 37_000, maxTokens: replyCeilingFor(askFor(MAX_COUNT)), cacheWrite: true,
       })),
       { model: WHY_MODEL, inputCeilingTokens: WHY_INPUT_TOKENS, maxTokens: WHY_REPLY_TOKENS },
+      // A second look over each list and over what each refill added (`second-look.ts`): at most four.
+      ...Array.from({ length: 4 }, () => LOOK_STEP),
     ],
   },
   // Upgrade this precon (research 2026-11-10): one call, plus ONE repair call when the checked answer is short of the

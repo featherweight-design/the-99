@@ -5,6 +5,7 @@ import type { TourCredits } from "../discovery/tour-steps";
 import { landingSpotFor, type ToolId } from "../discovery/tools";
 import { tabQuery } from "../decks/builder-view";
 import { EXPIRY_WARNING_MS } from "../model/credit-line";
+import { WEEKLY_WINDOW_MS, type FreeRule } from "../model/allowance-rule";
 import type { WelcomeLotKind, WelcomeState } from "./welcome-state";
 
 /**
@@ -34,20 +35,25 @@ export type WelcomeFacts = {
   expiresAtMs: number;
   days: number;
   teaser: boolean;
-  /** The reader's own daily free allowance (`dailyLimitFor`), which the lines name as spent first and coming back. */
+  /** The reader's own daily free allowance (`freeRulesFor`), which the lines name as spent first and coming back. */
   free: number;
+  /** Reward credits: the free credit is weekly, and waits for this lot. */
+  weekly?: boolean;
 };
 
 /** The strip's facts, or null when the strip is not drawn: no lot, an expired one, or a strip the reader closed. */
-export function stripFacts(state: WelcomeState, now: Date, free: number): WelcomeFacts | null {
+export function stripFacts(state: WelcomeState, now: Date, free: FreeRule): WelcomeFacts | null {
   if (state.kind === "none" || state.kind === "dismissed") return null;
   return lotFacts(state, now, free);
 }
 
 /** The lot's facts whether or not the strip was closed (the /credits cell's sheet), or null with no live lot. */
-export function lotFacts(state: WelcomeState, now: Date, free: number): WelcomeFacts | null {
+export function lotFacts(state: WelcomeState, now: Date, free: FreeRule): WelcomeFacts | null {
   if (state.kind === "none") return null;
-  return { lot: state.lot, units: state.units, left: state.left, expiresAtMs: state.expiresAt.getTime(), days: daysUntil(state.expiresAt, now), teaser: state.teaser, free };
+  return {
+    lot: state.lot, units: state.units, left: state.left, expiresAtMs: state.expiresAt.getTime(), days: daysUntil(state.expiresAt, now), teaser: state.teaser,
+    free: free.limit, ...(free.windowMs === WEEKLY_WINDOW_MS ? { weekly: true } : {}),
+  };
 }
 
 /** One of the rows, drawn as name, where and cost; `tryHref` is the shipped resolver's landing, or null. */

@@ -1,0 +1,176 @@
+"use client";
+
+import { Fragment, useEffect, useId, useRef, useState } from "react";
+
+import { howDeckWinsCopy as copy } from "../../lib/copy/how-deck-wins";
+import type { DeckMutationResult } from "../../lib/decks/mutation-result";
+import { plainText } from "../../lib/decks/notes-body";
+import type { WinPlan } from "../../lib/how-deck-wins/plan";
+import { WIN_NOTE_MAX } from "../../lib/how-deck-wins/words";
+import { captureClientError } from "../../lib/sentry/capture-client";
+import { CardSet } from "../cards/card-detail-context";
+import { AiLabel } from "../ui/ai-label";
+import { GhostButton, PrimaryButton } from "../ui/button";
+import { BUSY_HOST, BusyEdge, held, waiting } from "../ui/pending-mark";
+import { SteadyLabel } from "../ui/steady-label";
+import { DeckBox, DeckBoxBand, DeckBoxFoot } from "./deck-box";
+import { DeckDescriptionField } from "./deck-description-field";
+import type { FindingArt } from "./receipt-modal";
+import { useNamedArt } from "./synopsis-overview";
+import { CardImage } from "./synopsis-stages";
+
+/**
+ * "How this deck wins", the box under the Overview (handoff `design_handoff_the99_how_this_deck_wins`, behind `HOW_DECK_WINS_ENABLED`): the plan
+ * the Overview was written with, over its groups of cards. The player never edits the paragraph. "Did we miss something?" opens a note in place:
+ * saving is free and writes nothing here, both Tuning tools read it at once, and the banner above offers Re-analyze until the Overview has read it.
+ */
+export function HowDeckWins({ plan, art, note, themes = [], onSave, opensOnNote = false }: {
+  /** Null leaves the note alone in the box: the Overview was written without a plan, and the note still steers both tools. */
+  plan: WinPlan | null;
+  art: FindingArt;
+  /** The player's saved note; null or empty is none. */
+  note: string | null;
+  /** What the player picked in Guided build, lead first; empty for any other deck. */
+  themes?: readonly string[];
+  onSave: (value: string) => Promise<DeckMutationResult>;
+  /** The preview screens' open note. */
+  opensOnNote?: boolean;
+}) {
+  const id = useId();
+  const [editing, setEditing] = useState(opensOnNote);
+  // The note as this page last saved it, drawn until the page's own read answers with it.
+  const [saved, setSaved] = useState<{ value: string; over: string | null } | null>(null);
+  const shown = (saved && saved.over === note ? saved.value : note ?? "").trim();
+  const [announced, setAnnounced] = useState("");
+  const opener = useRef<HTMLButtonElement>(null);
+  const returning = useRef(false);
+  // The editor's own controls leave with it, so focus goes back to the link that opened it.
+  useEffect(() => {
+    if (editing || !returning.current) return;
+    returning.current = false;
+    opener.current?.focus();
+  }, [editing]);
+  const close = () => { returning.current = true; setEditing(false); };
+  const open = () => { setAnnounced(""); setEditing(true); };
+  return (
+    <DeckBox aria-labelledby={id} data-testid="how-deck-wins" className="md:!mt-[26px]">
+      <DeckBoxBand id={id} as="h3" title={copy.box.title} after={plan ? <AiLabel /> : null} />
+      {plan ? (
+        <div className="flex flex-col px-[14px] py-[12px] md:px-[16px]">
+          {themes.length > 0 ? <BuiltAround themes={themes} /> : null}
+          <p className="m-0 text-[13.5px] leading-[1.65] text-[color:var(--fg-body)] [text-wrap:pretty] md:max-w-[760px] md:text-[15px] md:leading-[1.7]">{plan.text}</p>
+          <div className="mt-[14px] grid grid-cols-2 gap-x-[14px] gap-y-[14px] md:flex md:flex-wrap md:gap-x-[22px]">
+            {plan.parts.map((part) => (
+              <div key={part.label} className="flex min-w-0 flex-col justify-end gap-[8px]">
+                <span className="truncate font-mono text-[10px] font-medium uppercase leading-[1.35] tracking-[0.1em] text-[color:var(--fg-faint)]">{part.label}</span>
+                <CardSet cards={part.cards.map((c) => ({ ...c, imageUri: art.get(c.oracleId)?.imageUri ?? null }))}>
+                  <div className="flex gap-[6px]">
+                    {part.cards.map((c) => <CardImage key={c.oracleId} oracleId={c.oracleId} name={c.name} art={art} className="h-[67px] w-[48px] max-[389px]:h-[56px] max-[389px]:w-[40px] md:h-[78px] md:w-[56px]" />)}
+                  </div>
+                </CardSet>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      <DeckBoxFoot>
+        {editing ? (
+          <NoteEditor
+            note={shown}
+            focus={!opensOnNote}
+            onSave={onSave}
+            onSaved={(value) => { setSaved({ value, over: note }); setAnnounced(copy.announceSaved); close(); }}
+            onCancel={close}
+          />
+        ) : shown ? (
+          <div className="flex flex-col gap-[4px]">
+            <div className="flex items-center justify-between gap-[12px]">
+              <span className="font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-[color:var(--fg-faint)]">{copy.box.yourNote}</span>
+              <button ref={opener} type="button" onClick={open} className={`${LINK} -my-[12px] flex-none md:my-0`}>{copy.box.change}</button>
+            </div>
+            <p className="m-0 truncate text-[13px] leading-[1.55] text-[color:var(--fg-body)]">{shown}</p>
+            <p className={SAYS}>{copy.box.usesNote}</p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-x-[20px] md:flex-row md:items-center md:justify-between">
+            <p className={SAYS}>{plan ? copy.box.usesPlan : null}</p>
+            <button ref={opener} type="button" onClick={open} className={`${LINK} flex-none text-left`}>{copy.box.ask}</button>
+          </div>
+        )}
+        <span role="status" className="sr-only">{announced}</span>
+      </DeckBoxFoot>
+    </DeckBox>
+  );
+}
+
+/** The box on the deck page, its cards drawn from the page's own art and the Overview read's. */
+export function DeckWinsBox({ art, otherArt, ...box }: Omit<Parameters<typeof HowDeckWins>[0], "opensOnNote"> & { otherArt: Record<string, string | null> }) {
+  return <HowDeckWins {...box} art={useNamedArt(art, otherArt)} />;
+}
+
+const LINK = "w-fit min-h-[44px] cursor-pointer font-mono text-[11.5px] text-[color:var(--accent-text)] transition-colors hover:text-[color:var(--accent-hover)] md:min-h-0";
+const SAYS = "m-0 min-[360px]:whitespace-nowrap text-[12px] leading-[1.5] text-[color:var(--fg-muted)] md:text-[12.5px]";
+const BUTTON = "inline-flex min-h-[44px] flex-1 items-center justify-center rounded-[8px] px-[16px] text-[13px] md:min-h-[36px] md:flex-none";
+
+function BuiltAround({ themes }: { themes: readonly string[] }) {
+  const { lead, comma, and, end } = copy.box.builtAround;
+  return (
+    <p className="m-0 mb-[10px] text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)]">
+      {lead}
+      {themes.map((theme, i) => (
+        <Fragment key={theme}>
+          {i === 0 ? "" : i < themes.length - 1 ? comma : themes.length > 2 ? `${comma.trim()}${and}` : and}
+          <b className="font-semibold text-[color:var(--fg)]">{theme}</b>
+        </Fragment>
+      ))}
+      {end}
+    </p>
+  );
+}
+
+/** The note, open in place. Save is a Waits press: the words stay put while it is out, and a refusal keeps them under its line. */
+function NoteEditor({ note, focus, onSave, onSaved, onCancel }: {
+  note: string;
+  focus: boolean;
+  onSave: (value: string) => Promise<DeckMutationResult>;
+  onSaved: (value: string) => void;
+  onCancel: () => void;
+}) {
+  const [draft, setDraft] = useState(note);
+  const [saving, setSaving] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
+  const changed = draft.trim() !== note;
+  const save = async () => {
+    if (saving || !changed) return;
+    setSaving(true);
+    setRefused(null);
+    const result = await onSave(draft.trim()).catch((error): DeckMutationResult => {
+      captureClientError("deck.win-note", error);
+      return { ok: false, message: copy.refused };
+    });
+    setSaving(false);
+    if (result.ok) onSaved(plainText(draft).trim());
+    else setRefused(result.message);
+  };
+  return (
+    <div className="flex flex-col gap-[10px] py-[4px]">
+      <DeckDescriptionField
+        value={draft}
+        onChange={setDraft}
+        onBlur={() => {}}
+        saving={saving}
+        refused={refused}
+        inBox
+        focus={focus}
+        ask={{ label: copy.box.ask, help: copy.box.help, placeholder: copy.question.placeholder, maxLength: WIN_NOTE_MAX, warnAt: WIN_NOTE_MAX - 20 }}
+      />
+      <div className="flex gap-[10px]">
+        <PrimaryButton className={`${BUSY_HOST} ${BUTTON}`} disabled={!changed && !saving} {...waiting(saving)} onClick={() => void save()}>
+          <SteadyLabel hold={[copy.box.save, copy.box.saving]}>{saving ? copy.box.saving : copy.box.save}</SteadyLabel>
+          <BusyEdge busy={saving} />
+        </PrimaryButton>
+        <GhostButton className={`${BUTTON} font-medium`} {...held(saving)} onClick={() => { if (!saving) onCancel(); }}>{copy.box.cancel}</GhostButton>
+      </div>
+    </div>
+  );
+}

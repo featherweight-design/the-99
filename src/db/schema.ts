@@ -9,7 +9,7 @@ import type { Job } from "../lib/labels/types";
 import type { EdhrecTag } from "../lib/edhrec/parse";
 import type { CommanderEngine } from "../lib/recs/engine";
 import type { DeckProfile } from "../lib/profile/types";
-import type { CheckedSynopsis } from "../lib/synopsis/types";
+import type { CheckedSynopsis, FirstDraftFaults } from "../lib/synopsis/types";
 import type { ToolCountSummary } from "../lib/tuning/history";
 import type { ValidationReport } from "../lib/tuning/validate";
 import type { CutCite } from "../lib/tuning/cuts-schema";
@@ -848,9 +848,9 @@ export const decks = pgTable("decks", {
    */
   declaredBracket: integer("declared_bracket"),
   /**
-   * The strategy the player picked as the deck's focus on Analysis (`src/lib/strategy/focus.ts`): a label theme, a
-   * type-line axis or `typal:<Type>`. Null is no focus, which "Keep it balanced" writes back. Checked against the
-   * vocabulary by the one action that writes it, and read through `parseStrategyKey`, so a key retired later reads as
+   * The strategy the player picked as the deck's focus in Tuning, or two joined with `|` (`src/lib/strategy/focus-pick.ts`):
+   * each a label theme, a type-line axis or `typal:<Type>`. Null is no focus, which "Keep it balanced" writes back. Checked against the
+   * vocabulary by the one action that writes it, and read through `parseFocus`, so a key retired later reads as
    * no focus rather than failing. Copied to the version at commit, as the bracket declaration is.
    */
   strategyFocus: text("strategy_focus"),
@@ -867,6 +867,12 @@ export const decks = pgTable("decks", {
    * points (was 120, widened for H35).
    */
   intent: text("intent"),
+  /**
+   * The player's note on how the deck wins ("How does this deck win?", "Did we miss something?"), in their words, card tags
+   * stored as names. Read by Suggested changes, Proposed cuts and the Overview in place of `intent` while it is set
+   * (`src/lib/how-deck-wins/words.ts`). Null until answered, "" once cleared. Up to 800 code points.
+   */
+  winNote: text("win_note"),
   /**
    * DEAD WEIGHT since H35 (ruling 3): a fill no longer seeds a line, and nothing writes true
    * here any more. Kept for now rather than dropped — the column's future is engineering's call
@@ -1004,6 +1010,7 @@ export const decks = pgTable("decks", {
     // Code points, as Postgres's char_length counts them — the app's cap counts the same way.
     // 240, up from 120 (H35): the description is read by two model readers now, not one.
     check("decks_intent_length_check", sql`${t.intent} is null or char_length(${t.intent}) <= 240`),
+    check("decks_win_note_length_check", sql`${t.winNote} is null or char_length(${t.winNote}) <= 800`),
     check("decks_answer_theme_join_check", sql`${t.answerThemeJoin} in ('all', 'any')`),
     check("decks_answer_budget_check", sql`${t.answerBudgetCents} is null or (${t.answerBudgetCents} >= 100 and ${t.answerBudgetCents} % 100 = 0)`),
     check("decks_answer_bracket_range", sql`${t.answerBracket} is null or ${t.answerBracket} between 1 and 5`),
@@ -2760,6 +2767,19 @@ export const userPrefs = pgTable(
      * stamp trigger above. Null is an app never opened, which is every account at first, so it needs no backfill.
      */
     installedAt: timestamp("installed_at", { withTimezone: true }),
+    /**
+     * When this reader first saved a card added from the camera (reward credits, `lib/rewards/grant.ts`): the only server
+     * record that a scan happened. Written once, only while null, because of the stamp trigger above. Null is a reader who
+     * has not scanned since the column shipped.
+     */
+    cardScannedAt: timestamp("card_scanned_at", { withTimezone: true }),
+    /**
+     * When this reader hid Home's Earn free credits (reward credits, `lib/rewards/read.ts`): once, only while null,
+     * because of the stamp trigger above. Per account, so it holds on every device; the list stays on /credits.
+     */
+    rewardsHiddenAt: timestamp("rewards_hidden_at", { withTimezone: true }),
+    /** When this reader's launch note was spent (`lib/rewards/launch-note.ts`), written as the tester note's is. */
+    launchNoteSeenAt: timestamp("launch_note_seen_at", { withTimezone: true }),
   },
   (t) => [
     check("user_prefs_commanders_avail_check", sql`${t.commandersAvail} in ('all', 'free')`),
@@ -3150,15 +3170,18 @@ export const creditGrants = pgTable("credit_grants", {
   // The Stripe subscription a plan lot belongs to (null for a pack and a welcome lot). Every expiry the webhook writes
   // is scoped to it, so a late event of an old subscription never moves a newer subscription's lots.
   subscriptionId: text("subscription_id"),
+  // When an earned lot's message was handed to its player (`src/lib/rewards/read.ts`): one update claims every lot not
+  // announced yet, so each is named once, on whichever page is open. Null on every other source.
+  announcedAt: timestamp("announced_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (t) => [
-  check("credit_grants_source_check", sql`${t.source} in ('plan', 'pack', 'welcome', 'gift')`),
+  check("credit_grants_source_check", sql`${t.source} in ('plan', 'pack', 'welcome', 'gift', 'earned')`),
   check("credit_grants_units_check", sql`${t.units} > 0`),
   check("credit_grants_revoked_check", sql`${t.revokedUnits} between 0 and ${t.units}`),
   check("credit_grants_unrecovered_check", sql`${t.unrecoveredUnits} between 0 and ${t.units}`),
   check("credit_grants_refunded_check", sql`${t.refundedCents} >= 0`),
-  // A pack and an admin's gift never expire, a welcome lot always does, a plan lot may (while subscribed it does not).
-  check("credit_grants_pack_never_expires_check", sql`${t.source} = 'plan' or (${t.source} in ('pack', 'gift') and ${t.expiresAt} is null) or (${t.source} = 'welcome' and ${t.expiresAt} is not null)`),
+  // A pack, an admin's gift and an earned credit never expire, a welcome lot always does, a plan lot may (while subscribed it does not).
+  check("credit_grants_pack_never_expires_check", sql`${t.source} = 'plan' or (${t.source} in ('pack', 'gift', 'earned') and ${t.expiresAt} is null) or (${t.source} = 'welcome' and ${t.expiresAt} is not null)`),
   index("credit_grants_user_idx").on(t.userId),
   index("credit_grants_subscription_idx").on(t.subscriptionId),
   // One welcome lot per account, ever (D1): the write is `on conflict do nothing`, so every path is idempotent.
@@ -3463,8 +3486,8 @@ export const intakeReads = pgTable("intake_reads", {
   errorClass: text("error_class"),
   chips: jsonb("chips"),
   /**
-   * The read (rework plan, F2): which of its two calls a pending read is in, so the waiting panel
-   * can move from the shortlist to the judgement. Null before the first call starts and once the read
+   * The read (rework plan, F2): which of its two steps a pending read is in, so the waiting panel
+   * can move from the shortlist to the judgement. Null before the first step starts and once the read
    * is settled, however it settled: an outcome or the reaper (or, before 2026-10-12, a Stop).
    */
   phase: text("phase"),
@@ -3645,6 +3668,9 @@ export type ApplySnapshot = {
     /** The source's printing pick for the card, when the pull took its last copy and the prune dropped the pick. */
     printing?: { setCode: string; collectorNumber: string } | null;
   };
+  /** Suggested changes v2: the addition's row on the deck's Maybeboard before the apply (its date as ISO). Entering the deck
+   *  deletes that row (`deck_cards_forget_maybe`), so Undo all writes it back. Absent for a card that was not on it. */
+  maybe?: { source: string; addedAt: string };
 };
 
 export type TuningCitation = {
@@ -3865,6 +3891,16 @@ export const deckSynopses = pgTable("deck_synopses", {
    * without a log. Null for every other outcome and for a failure that carried no status.
    */
   errorStatus: integer("error_status"),
+  /**
+   * What was wrong with the run's first answer. The repair, a second call about as dear as the first, follows unless too
+   * little of the deadline is left; the run's repair part in `model_call_parts` says whether it did. Null is not a pass by
+   * itself: it is also a section's Try again, a run with no first answer, a carried-over row and any run before 2026-12-25.
+   * Beside `content`, not in it: `content` is what a reader is sent.
+   */
+  firstDraft: jsonb("first_draft").$type<FirstDraftFaults>(),
+  /** The player's note (`decks.win_note`) the run was written from, so a note saved since offers a rewrite (`noteMoved`). Null when there was
+   *  none, on a carried-over row and on every run before 2026-12-25. Beside `content`, not in it: `content` is what a reader is sent. */
+  winNote: text("win_note"),
 }, (t) => [
   check("deck_synopses_status_check", sql`${t.status} in ('pending', 'done')`),
   // A run without an allowance unit is a carried-over precon overview, and nothing else is.
@@ -5583,7 +5619,8 @@ export const accountSources = pgTable("account_sources", {
 /**
  * Where a player stands with the check-in on Home (flyer trial PR 6): one row per account, made the first time Home
  * asks. `first_seen_at` is the first Home load, `visit_days` the distinct UTC days with a Home load (`last_visit_day`
- * is the latest, so a day counts once), `snoozes` the Not nows so far (`snoozed_until` is when the last one lapses),
+ * is the latest, so a day counts once; it counts on after the check-in ends, for the testers' launch bonus), `snoozes`
+ * the Not nows so far (`snoozed_until` is when the last one lapses),
  * `ended_at` when the check-in was answered or closed with the ✕ (asked once ever), `shown_at` when it first opened.
  * The purge deletes the row with the account.
  */

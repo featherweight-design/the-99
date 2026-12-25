@@ -26,6 +26,8 @@ const HUGH = { id: "user_2hugh", name: "Hugh H.", email: "h•••@e•••.
 const MARA = { id: "user_9mara", name: "Mara Q.", email: "m•••@e•••.com", named: true };
 const BARE = { id: "user_7bare", name: "Account ·bare", email: null, named: false };
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 describe("matchesAccount (A2)", () => {
   it("matches the masked name anywhere, ignoring case", () => {
     expect(matchesAccount(HUGH, "gh h")).toBe(true);
@@ -85,11 +87,23 @@ describe("the list (A1)", () => {
         { userId: MARA.id, status: "spent", createdAt: hour(2) },
         { userId: MARA.id, status: "spent", createdAt: hour(25) },
       ],
-      new Map([[HUGH.id, 10], [MARA.id, 1]]),
+      new Map([[HUGH.id, { limit: 10, windowMs: DAY_MS }], [MARA.id, { limit: 1, windowMs: DAY_MS }]]),
       now,
     );
     expect(credits.get(HUGH.id)).toEqual({ left: 9, limit: 10 });
     expect(credits.get(MARA.id)).toEqual({ left: 0, limit: 1 });
+  });
+
+  it("counts a weekly rule's credits over its own seven days, beside a daily one", () => {
+    const now = new Date("2026-10-13T12:00:00Z");
+    const spent = new Date(now.getTime() - 3 * DAY_MS);
+    const credits = creditsNow(
+      [HUGH.id, MARA.id],
+      [{ userId: HUGH.id, status: "spent", createdAt: spent }, { userId: MARA.id, status: "spent", createdAt: spent }],
+      new Map([[HUGH.id, { limit: 1, windowMs: DAY_MS }], [MARA.id, { limit: 1, windowMs: 7 * DAY_MS }]]),
+      now,
+    );
+    expect([credits.get(HUGH.id)?.left, credits.get(MARA.id)?.left]).toEqual([1, 0]);
   });
 
   it("takes initials from the masked name (D4), and none for an account with no name", () => {
@@ -104,6 +118,8 @@ describe("roleLine (A4)", () => {
     expect(roleLine(true, 12, 7_500_000)).toBe("Owner. 12 credits a day, and a $7.50 testing share each month.");
     expect(roleLine(false, 3, 5_000_000)).toBe("3 credits a day.");
     expect(roleLine(false, 1, 5_000_000)).toBe("1 credit a day.");
+    // A weekly allowance reads 0 while it waits for the welcome credits.
+    expect(roleLine(false, 0, 5_000_000, true)).toBe("1 credit a week.");
   });
 });
 
@@ -125,6 +141,10 @@ describe("accountTiles (A4, A6, A7)", () => {
     expect(credits.figure).toBe("0 of 5 left");
     expect(credits.sub).toBe(`reset at ${utcClock(at)} UTC`);
     expect(utcClock(at)).toBe("9:05 PM");
+    // A weekly credit is back on another day, and waits (limit 0) while the welcome credits last.
+    const weekly = (limit: number, reopensAt: Date | null) => accountTiles({ ...base, credits: { used: limit, limit, reopensAt, weekly: true } })[0]!.sub;
+    expect(weekly(1, new Date("2027-02-04T21:05:00Z"))).toBe("next one Feb 4");
+    expect(weekly(0, null)).toBe(adminCopy.accounts.afterWelcome);
   });
 
   it("reads the owner's spend against the share", () => {

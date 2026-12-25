@@ -31,12 +31,14 @@ export const DRAWN = {
   commandersNoMatch: { states: ["filters", "search", "discoverSearch", "belowFit", "freeOnly", "allHidden"] },
   collectionNoMatch: { states: ["search"] },
   shoppingByFriend: { states: ["withFriends", "noFriends", "failed"] },
-  welcome: { states: ["held", "partly", "expiring", "usedUp", "usedUpBuy"] },
+  welcome: { states: ["held", "partly", "expiring", "usedUp", "usedUpBuy", "heldWeekly", "partlyWeekly", "expiringWeekly", "usedUpWeekly"] },
+  rewards: { states: ["started", "almost"] },
+  rewardToast: { states: ["scan", "tools", "friend", "tracker", "trade", "feedback", "week", "many", "all"] },
   signature: { states: ["page"] },
   install: { states: ["iphoneSafari", "iphoneChrome", "iphoneFirefox"] },
   checkIn: { states: ["page"] },
   guidedNote: { states: ["page"] },
-  credits: { states: ["free", "pack", "nearLimit", "atLimit", "plan", "planCancelled", "planEnding", "planPastDue", "buyingPaused", "cancelled", "adding", "addingSlow", "added", "planStarted", "readFailed"] },
+  credits: { states: ["free", "pack", "nearLimit", "atLimit", "plan", "planCancelled", "planEnding", "planPastDue", "buyingPaused", "cancelled", "adding", "addingSlow", "added", "planStarted", "readFailed", "weekly", "weeklyWaits"] },
   crash: { states: ["inApp", "wholeApp"] },
   notFound: { states: ["inApp", "publicPage"] },
   offline: { states: ["page"] },
@@ -52,7 +54,7 @@ export const DRAWN = {
   guidedBuild: { states: ["starting", "reading", "drafting", "checking", "slow", "lostTouch", "ready", "missedBracket", "failed", "refused"] },
   preconUpgrade: { states: ["waiting", "failed"] },
   suggestedChanges: { states: ["unavailable", "tooLong", "badAnswer", "nothingHeld", "allLocked", "interrupted"] },
-  deckTools: { states: ["analysisFailed", "analysisAgainFailed", "analysisOld", "cutsFailed", "fillFailed"] },
+  deckTools: { states: ["analysisFailed", "analysisAgainFailed", "analysisOld", "cutsFailed", "fillFailed", "winsAsk", "winsPlan", "winsGuided", "winsNote", "winsSaved", "winsAgain", "winsAgainCleared", "winsAgainFailed"] },
   friendSpares: { states: ["notShared", "asked", "noSpares"] },
   trades: { states: ["everyState", "noRequests", "noHistory"] },
   inviteSomeone: { states: ["ready", "noInvites"] },
@@ -82,6 +84,7 @@ const LINKED = {
   release: [["announced", "/release/nau/preview?stage=announced"], ["day0", "/release/nau/preview?stage=day0"], ["day14", "/release/nau/preview?stage=day14"]],
   tours: [["home", "/?tour=1"], ["collection", "/collection?tour=1"], ["friends", "/friends?tour=1"], ["commanders", "/commanders?tour=1"]],
   testerNote: [["page", "/?preview=tester-note"]],
+  launchNote: [["page", "/?preview=launch-note"]],
 } as const satisfies Partial<Record<ScreenName, readonly (readonly [StateName, string])[]>>;
 
 export const GROUPS: readonly { name: GroupName; screens: readonly (DrawnScreen | keyof typeof LINKED)[] }[] = [
@@ -93,8 +96,8 @@ export const GROUPS: readonly { name: GroupName; screens: readonly (DrawnScreen 
   { name: "tools", screens: ["helpMeChoose", "guidedBuild", "preconUpgrade", "suggestedChanges", "deckTools"] },
   { name: "friends", screens: ["friendSpares", "trades", "inviteSomeone", "ruleZeroSetup", "homeGameNight", "tableClosed", "gameOver"] },
   { name: "lists", screens: ["commandersNoMatch", "collectionNoMatch", "shoppingByFriend"] },
-  { name: "once", screens: ["tours", "testerNote", "welcome", "signature", "tips", "guidedNote", "install", "pushSteps", "checkIn"] },
-  { name: "credits", screens: ["credits", "creditLines", "creditRefusals"] },
+  { name: "once", screens: ["tours", "testerNote", "launchNote", "welcome", "signature", "tips", "guidedNote", "install", "pushSteps", "checkIn"] },
+  { name: "credits", screens: ["credits", "rewards", "rewardToast", "creditLines", "creditRefusals"] },
   { name: "errors", screens: ["crash", "notFound", "offline", "dataDown", "report", "deleteAccount", "unsubscribe"] },
 ];
 

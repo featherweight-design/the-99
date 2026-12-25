@@ -3,7 +3,8 @@ import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { deckCards, deckCutItems, deckMaybeCards, deckProxies, deckSuggestionRuns, decks, type ApplySnapshot } from "../../db/schema";
 import { MAYBE_LIMIT } from "../decks/maybe";
-import { cutsFingerprint, readKeyCardNames } from "../decks/cuts-read";
+import { cutsFingerprint, readCutsKeep } from "../decks/cuts-read";
+import { readCutsWords } from "../how-deck-wins/store";
 import { isLiveLocked, liveLockedIds, pruneOrphanLocks, reviveDormantTags } from "../decks/locks";
 import { pruneOrphanProxies } from "../decks/prune-proxies";
 import { touchDeck } from "../decks/touch";
@@ -43,20 +44,20 @@ async function lockDeck(tx: Tx, deckId: string): Promise<void> {
  * pooled connections' snapshots and the result retired itself after its own cut.
  */
 async function deckFingerprint(
-  tx: Tx, deckId: string, userId: string, keyCards: readonly string[] | undefined,
+  tx: Tx, deckId: string, userId: string, keep: Awaited<ReturnType<typeof readCutsKeep>>,
 ): Promise<string | null> {
   const head = await readProfileHead(tx, deckId, userId);
   if (!head) return null;
   const locked = [...(await liveLockedIds(tx, deckId))];
-  const [d] = await tx.select({ intent: decks.intent }).from(decks).where(and(eq(decks.id, deckId), eq(decks.userId, userId)));
-  return cutsFingerprint(head, locked, d?.intent?.trim() ? d.intent : null, keyCards ?? (await readKeyCardNames(head)));
+  const { intent, isNote, focus } = await readCutsWords(tx, deckId, userId);
+  return cutsFingerprint(head, locked, intent, keep.keyCards, focus, { wins: keep.wins, isNote });
 }
 
-/** The Key cards, read ONCE per verdict: both fingerprints of one transaction must be made from the
+/** The Key cards and the plan, read ONCE per verdict: both fingerprints of one transaction must be made from the
  *  same set, or an overview retry landing between them would be adopted into the run silently. */
-const keyCardsOf = async (tx: Tx, deckId: string, userId: string): Promise<string[]> => {
+const keepOf = async (tx: Tx, deckId: string, userId: string) => {
   const head = await readProfileHead(tx, deckId, userId);
-  return head ? readKeyCardNames(head) : [];
+  return head ? readCutsKeep(head) : { keyCards: [], wins: null };
 };
 
 async function chainRun(tx: Tx, runId: string, from: string | null, to: string | null): Promise<void> {
@@ -64,6 +65,20 @@ async function chainRun(tx: Tx, runId: string, from: string | null, to: string |
   await tx.update(deckSuggestionRuns)
     .set({ inputFingerprint: to })
     .where(and(eq(deckSuggestionRuns.id, runId), eq(deckSuggestionRuns.tool, PROPOSED_CUTS_TOOL), eq(deckSuggestionRuns.status, "ok"), eq(deckSuggestionRuns.inputFingerprint, from)));
+}
+
+/**
+ * A plan written onto the deck's Overview with no press of the player's (`scripts/write-win-plans.mts`) is part of what a run reads, so the
+ * result they paid for would retire itself. It follows the plan, as a run follows its own cut. In the write's transaction, deck row locked first.
+ */
+export async function cutsFollowPlan(tx: Tx, deckId: string, userId: string, wins: Awaited<ReturnType<typeof readCutsKeep>>["wins"]): Promise<void> {
+  const keep = await keepOf(tx, deckId, userId);
+  const from = await deckFingerprint(tx, deckId, userId, { ...keep, wins: null });
+  const to = await deckFingerprint(tx, deckId, userId, { ...keep, wins });
+  if (from === null || to === null) return;
+  await tx.update(deckSuggestionRuns)
+    .set({ inputFingerprint: to })
+    .where(and(eq(deckSuggestionRuns.deckId, deckId), eq(deckSuggestionRuns.userId, userId), eq(deckSuggestionRuns.tool, PROPOSED_CUTS_TOOL), eq(deckSuggestionRuns.status, "ok"), eq(deckSuggestionRuns.inputFingerprint, from)));
 }
 
 /** The item and its run, or null unless the reader owns a Proposed cuts run; deck locked, then item. */
@@ -112,8 +127,8 @@ export async function cutItem(itemId: string, userId: string, mode: VerdictMode 
     const item = await lockedCut(tx, itemId, userId);
     if (!item || item.verdict !== "pending") return { ok: false, reason: "gone" };
     const { deckId, oracleId } = item;
-    const keys = await keyCardsOf(tx, deckId, userId);
-    const before = await deckFingerprint(tx, deckId, userId, keys);
+    const keep = await keepOf(tx, deckId, userId);
+    const before = await deckFingerprint(tx, deckId, userId, keep);
 
     const [deck] = await tx.select({ commander: decks.commanderOracleId, partner: decks.partnerOracleId })
       .from(decks).where(eq(decks.id, deckId));
@@ -152,7 +167,7 @@ export async function cutItem(itemId: string, userId: string, mode: VerdictMode 
     }
     if (mode.park) await tx.insert(deckMaybeCards).values({ deckId, oracleId, source: "cuts" }).onConflictDoNothing();
     await touchDeck(tx, deckId);
-    await chainRun(tx, item.runId, before, await deckFingerprint(tx, deckId, userId, keys));
+    await chainRun(tx, item.runId, before, await deckFingerprint(tx, deckId, userId, keep));
     return { ok: true, deckId, runId: item.runId };
   });
 }
@@ -164,8 +179,8 @@ export async function undoCutItem(itemId: string, userId: string, mode: VerdictM
     const snap = item?.undoSnapshot?.cut;
     if (!item || item.verdict !== "accepted" || !snap) return { ok: false, reason: "gone" };
     const { deckId, oracleId } = item;
-    const keys = await keyCardsOf(tx, deckId, userId);
-    const before = await deckFingerprint(tx, deckId, userId, keys);
+    const keep = await keepOf(tx, deckId, userId);
+    const before = await deckFingerprint(tx, deckId, userId, keep);
     // Only over the deck the cut left: the card's own row is checked below, and the rest of the
     // inputs (the list, the locks, the intent, the bracket) by the run's fingerprint.
     // In review only the card's own row is held to that (below): the list moved before the press.
@@ -199,7 +214,7 @@ export async function undoCutItem(itemId: string, userId: string, mode: VerdictM
       .set({ verdict: "pending", verdictAt: null, undoSnapshot: null })
       .where(and(eq(deckCutItems.id, itemId), eq(deckCutItems.verdict, "accepted")));
     await touchDeck(tx, deckId);
-    await chainRun(tx, item.runId, before, await deckFingerprint(tx, deckId, userId, keys));
+    await chainRun(tx, item.runId, before, await deckFingerprint(tx, deckId, userId, keep));
     return { ok: true, deckId, runId: item.runId };
   });
 }

@@ -49,6 +49,12 @@ export function coversEveryToolTwice(welcome: LandingClaims["welcome"], upgrade:
   return welcome !== null && welcome.units >= 2 * listedTools(upgrade).reduce((sum, t) => sum + runCost(t, false, units).low, 0);
 }
 
+/** Pure: whether the grant covers every listed tool once at its low cost (reward credits: 10 is exactly that). */
+export function coversEveryToolOnce(welcome: LandingClaims["welcome"], upgrade: LandingClaims["upgrade"]): boolean {
+  const units = upgrade?.units ?? 0;
+  return welcome !== null && welcome.units >= listedTools(upgrade).reduce((sum, t) => sum + runCost(t, false, units).low, 0);
+}
+
 /** R1b: one tile per paid tool, a filled diamond per credit a run takes and a hollow one for a credit only some runs take. Seven
  *  tools (with the Guided build) don't fit one row below 768, where their labels run into each other: there it wraps four to a row. */
 function CostStrip({ upgrade, suggestedTwo }: { upgrade: { units: number }; suggestedTwo: boolean }) {
@@ -108,7 +114,9 @@ function ValueBlock({ claims }: { claims: LandingClaims }) {
   // only when the grant covers it. Off, everything is as shipped.
   const three = claims.upgrade === null && welcome !== null && coversEveryToolThreeTimes(welcome);
   const twice = claims.upgrade !== null && coversEveryToolTwice(welcome, claims.upgrade);
-  const covers = three ? (claims.suggestedTwo ? c.enoughV2 : c.enough) : twice ? (claims.suggestedTwo ? c.twiceV2 : c.twice) : null;
+  const free = claims.weekly ? c.weekly : c.daily;
+  const once = claims.weekly && !twice && claims.upgrade !== null && coversEveryToolOnce(welcome, claims.upgrade);
+  const covers = once ? c.once : three ? (claims.suggestedTwo ? c.enoughV2 : c.enough) : twice ? (claims.suggestedTwo ? c.twiceV2 : c.twice) : null;
   // Each copy line is its own text node (drawn below in its own span) so the copy editor can match it to its row; joined into one string it matches none.
   const sentence = [covers, buying ? (covers ? c.keepGoing : c.moreCredits) : null].filter((line): line is NonNullable<typeof line> => Boolean(line));
   return (
@@ -129,10 +137,10 @@ function ValueBlock({ claims }: { claims: LandingClaims }) {
       )}
       <div className={`flex items-center gap-[10px] ${welcome ? "border-t border-solid border-t-[color:var(--border)] pt-[14px] md:border-l md:border-t-0 md:pl-[34px] md:pt-0" : ""}`}>
         <Tile icon="sun" size={20} quiet />
-        <b className="font-mono text-[30px] font-semibold leading-none text-[color:var(--fg)]">{c.daily.figure}</b>
+        <b className="font-mono text-[30px] font-semibold leading-none text-[color:var(--fg)]">{free.figure}</b>
         <span className="font-sans text-[15px] font-semibold leading-[1.3] text-[color:var(--fg)]">
-          {c.daily.label}
-          <small className="mt-[2px] block text-[12.5px] font-normal text-[color:var(--fg-muted)]">{c.daily.note}</small>
+          {free.label}
+          <small className="mt-[2px] block text-[12.5px] font-normal text-[color:var(--fg-muted)]">{free.note}</small>
         </span>
       </div>
       {(sentence.length > 0 || buying) && (

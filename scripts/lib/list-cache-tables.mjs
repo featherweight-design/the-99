@@ -97,6 +97,10 @@ export const PER_REQUEST_READS = {
   // spending a welcome credit writes `model_calls` and a purchase writes `credit_grants`, neither of which moves the
   // stamp, so the strip is read fresh beside the chip's read rather than stored in the payload.
   "src/lib/payments/welcome-read.ts": "Home's welcome strip reads the welcome lot, its dismissal and everBought fresh on every request; a run or a purchase moves no key Home has",
+  // Earn free credits (reward credits): a credit earned writes `credit_grants` and a tool run `model_calls`, and neither moves
+  // the stamp. The launch note is read by date, and by a visit count that moves no stamp either.
+  "src/lib/rewards/read.ts": "Home's Earn free credits reads the reader's earned credits and tools tried fresh on every request; neither moves a key Home has",
+  "src/lib/rewards/launch-note.ts": "Home's launch note reads the date, the visit count and its spent stamp fresh on every request; a day passing moves no key Home has",
   // The Home feed (menu and Home PR 6): What's new and its lead story. \`feed_items\` carries no stamp trigger (a price
   // job, a friend's spare or a collection write adds an item without moving Home's key), and the catalog kinds arrive
   // with a catalog stamp, so the feed is read fresh beside the welcome strip; its visit writes run through \`after()\`.

@@ -163,6 +163,8 @@ function AddMode({
     linesRef.current = value;
     setLines(value);
   }, []);
+  /** The camera put a card or token on this list. Its own mark, because a scanned line that joins a searched one drops its scan. */
+  const scannedRef = useRef(false);
   const chipFocus = useRef<{ id: string; finish: string } | null>(null);
   useEffect(() => {
     const want = chipFocus.current;
@@ -451,6 +453,7 @@ function AddMode({
   async function addScanned(guess: ScanGuess, mode: ScanMode, scan: ScanCapture, picked?: ScanPicked): Promise<AddOutcome> {
     // A save in flight (or done) has already read the list: a card scanned now would land behind it, unsaved.
     if (listRead()) return false;
+    scannedRef.current = true;
     // Token scan pick P2: a picked token goes on as the search's token does, one copy, at the printing the scan matched, no printing read (the card path
     // read a card's printings for it, found none and said it could not, on every token).
     if (guess.kind === "token") {
@@ -620,9 +623,12 @@ function AddMode({
     if (attempt.current?.payload !== json) attempt.current = { id: crypto.randomUUID(), payload: json };
     try {
       // Cards and tokens ride one save and one History entry (P4: Save stays Waits). No tokens: the call is the old one.
-      const out = tokenLines.length > 0
-        ? await addToCollection(attempt.current.id, payload, tokenLines)
-        : await addToCollection(attempt.current.id, payload);
+      const id = attempt.current.id;
+      const out = scannedRef.current
+        ? await addToCollection(id, payload, tokenLines.length > 0 ? tokenLines : undefined, true)
+        : tokenLines.length > 0
+          ? await addToCollection(id, payload, tokenLines)
+          : await addToCollection(id, payload);
       if ("applied" in out) {
         setRemoved(null);
         const s = summarize(lines);
@@ -646,6 +652,7 @@ function AddMode({
 
   function addMore() {
     attempt.current = null;
+    scannedRef.current = false;
     setBaseline((b) => (b === undefined ? undefined : b + (saved?.copies ?? 0)));
     writeLines([]);
     setSaved(null);

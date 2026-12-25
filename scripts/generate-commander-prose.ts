@@ -9,23 +9,36 @@ import { buildProsePrompt } from "../src/lib/prose/prompt";
 import { diagnoseRefusal } from "../src/lib/prose/diagnose-guard";
 import { describeReply, NoTextReplyError, proseText, type ProseReply } from "../src/lib/prose/reply-shape";
 import { isSuppressed } from "../src/lib/prose/suppressed";
-import { costUsd, rates, type Usage } from "./eval/lib/pricing.mjs";
+import { BATCH_DISCOUNT, costUsd, rates, type Usage } from "./eval/lib/pricing.mjs";
+import { collectBatch, submitBatch } from "./lib/precon-overview-batch";
+import { mayGoDirect, proseBatcher, spendGate } from "./lib/prose-batch";
 import { recordSystemSpend } from "./lib/system-spend";
 import { requireAnthropic } from "./lib/anthropic-auth.mjs";
-import { CHECK_MAX_TOKENS, MAX_TOKENS, sendProse } from "./lib/prose-request";
+import { CHECK_MAX_TOKENS, MAX_TOKENS, requestBody, sendProse } from "./lib/prose-request";
 import { assertModelCallsOn, readModelCalls } from "./lib/model-calls-gate.mjs";
 
 // Sonnet 5.5 since 2026-10-30 (Hugh: the 5.5 model wherever one exists); it was Sonnet 4.6.
 export const MODEL = "claude-sonnet-5-5";
 const ATTEMPTS = 3;
-/** Commanders at once: a sentence and its check run one after the other, so one commander at a time would pass the job's four hours. */
-const CONCURRENCY = 4;
+/**
+ * Every call goes through the Batch API, at half price (Hugh's cost plan, 2026-12-25): nobody waits on a sentence. A batch holds
+ * what the commanders in flight are waiting on, so this is also about its size (`scripts/lib/prose-batch.ts`). The exception is a
+ * small run whose batch never starts (`DIRECT_MAX_COMMANDERS`).
+ */
+const CONCURRENCY = 500;
+/**
+ * The job stops at four hours. No commander starts after `START_UNTIL_MS`, which leaves those in flight time for their checks and
+ * retries; nothing is sent after `SEND_UNTIL_MS`; and a batch still running after `BATCH_WAIT_MS` is canceled. So the last one ends inside it.
+ */
+const START_UNTIL_MS = 120 * 60_000;
+const SEND_UNTIL_MS = 170 * 60_000;
+const BATCH_WAIT_MS = 45 * 60_000;
 
 /**
  * The spend stop (Hugh, 2026-09-28): every reply's `usage` is priced as it lands, and the run stops
  * cleanly, deferring the rest to the next build, once one more commander could cross
- * PROSE_MAX_USD (default $6). "Could" is its worst case for every commander in flight: three attempts, each a sentence and its
- * fact check, both prompts priced at PROMPT_TOKEN_BOUND and both replies at their max_tokens. The bound is
+ * PROSE_MAX_USD (default $6). "Could" is its worst case for every commander in flight (`spendGate`): three attempts, each a
+ * sentence and its fact check, both prompts priced at PROMPT_TOKEN_BOUND and both replies at their max_tokens. The bound is
  * for the longest rules text plus the retry prompt, which quotes the rejected sentence back.
  */
 const PROMPT_TOKEN_BOUND = 1_500;
@@ -35,26 +48,59 @@ if (!(Number.isFinite(maxUsd) && maxUsd >= 0)) {
   console.error(`generate-commander-prose: PROSE_MAX_USD must be a dollar amount, not ${process.env.PROSE_MAX_USD}`);
   process.exit(1);
 }
+/**
+ * A run of at most this many commanders goes on at the full price when a batch sits unrun (`direct` in `prose-batch.ts`): a build's
+ * new commanders cost cents and their sentences are wanted that day. A larger run, a rewrite, keeps the half price and waits.
+ */
+const DIRECT_MAX_COMMANDERS = 50;
 const r0 = rates(MODEL);
 const worstCallUsd = (maxTokens: number) => (PROMPT_TOKEN_BOUND * r0.input + maxTokens * r0.output) / 1_000_000;
-const worstCommanderUsd = ATTEMPTS * (worstCallUsd(MAX_TOKENS) + worstCallUsd(CHECK_MAX_TOKENS));
+const worstCommanderUsd = ATTEMPTS * (worstCallUsd(MAX_TOKENS) + worstCallUsd(CHECK_MAX_TOKENS)) * BATCH_DISCOUNT;
 let spentUsd = 0;
 let calls = 0;
+/** Commanders this run has started. */
+let begun = 0;
 
 // The SDK authenticates: ANTHROPIC_API_KEY, or the `ant` profile when there is none (`requireAnthropic`, after the model-call gate below,
 // so a paused run needs neither). One call is one bill, so no retry.
-// Built on first use, so a paused run or a dry run constructs nothing.
+// Built on first use, so a paused run or a dry run constructs nothing. `--diagnose`, and a run whose batch never starts, send calls on their own.
 let client: Anthropic | null = null;
 const send = <T>(prompt: string, maxTokens = MAX_TOKENS) =>
   sendProse<T>((client ??= new Anthropic({ baseURL: "https://api.anthropic.com" })), MODEL, prompt, maxTokens);
 
+const startedAt = Date.now();
+/** The replies that came from a call of its own, which bill the full price. */
+const ownCall = new WeakSet<Anthropic.Message>();
+const inBatch = proseBatcher({
+  submit: submitBatch,
+  collect: (id) => collectBatch(id, (line) => console.error(line), BATCH_WAIT_MS),
+  maySend: () => halted === null && Date.now() - startedAt < SEND_UNTIL_MS,
+  onLost: (lost) => {
+    calls += lost.length;
+    spentUsd += lost.reduce((usd, p) => usd + worstCallUsd(p.max_tokens), 0) * BATCH_DISCOUNT;
+  },
+  mayGoDirect: () => mayGoDirect({ begun, most: DIRECT_MAX_COMMANDERS, spentUsd, worstUsd: worstCommanderUsd / BATCH_DISCOUNT, maxUsd }),
+  direct: async (params) => {
+    try {
+      const message = await (client ??= new Anthropic({ baseURL: "https://api.anthropic.com" })).messages.create(params, { maxRetries: 0 });
+      ownCall.add(message);
+      return message;
+    } catch (err) {
+      // With no status the call may have been answered, and billed, before the connection was lost.
+      if (!(err instanceof Anthropic.APIError && err.status !== undefined)) { calls += 1; spentUsd += worstCallUsd(params.max_tokens); }
+      throw err;
+    }
+  },
+  log: (line) => console.error(line),
+});
+
 async function call(prompt: string, maxTokens: number): Promise<string | null> {
   try {
-    // A non-2xx reply throws an `APIError` carrying its status and body, which the catch below reports.
-    const body = await send<{ content?: { type: string; text?: string }[]; usage?: Usage }>(prompt, maxTokens);
+    const body = await inBatch(JSON.parse(requestBody(MODEL, prompt, maxTokens)) as Anthropic.MessageCreateParamsNonStreaming);
     calls += 1;
+    const batch = !ownCall.has(body);
     // A reply with no usage is priced at its worst case rather than at nothing, so the stop holds.
-    spentUsd += body.usage ? costUsd(MODEL, body.usage, { batch: false }) : worstCallUsd(maxTokens);
+    spentUsd += body.usage ? costUsd(MODEL, body.usage, { batch }) : worstCallUsd(maxTokens) * (batch ? BATCH_DISCOUNT : 1);
     return proseText(body);
   } catch (err) {
     // Not a failed call to retry: see `NoTextReplyError`. It reaches the run's catch, which records the spend and exits 1.
@@ -98,7 +144,7 @@ async function recordSpend() {
 /**
  * The model-call switch, RE-READ while the run goes: a run can take hours, and the read before it
  * starts must not authorize every call after. Polled every minute (health holds its answer 30s), and
- * once it reads anything but on, `shouldStop` stops before the next commander, as the spend cap does.
+ * once it reads anything but on, no batch is sent and no commander starts: those in flight are left to the next run.
  */
 const SWITCH_POLL_MS = 60_000;
 let halted: { state: "off" | "unconfirmed"; line: string } | null = null;
@@ -185,10 +231,12 @@ async function checkStored(): Promise<void> {
     .from(commanderSupport)
     .innerJoin(cards, eq(cards.oracleId, commanderSupport.commanderOracleId))
     .where(inArray(cards.name, names));
+  begun = rows.length;
+  const replies = new Map(await Promise.all(rows.flatMap((row) => (row.prose ? [check(buildProseCheckPrompt(row.name, row.tags, row, row.prose)).then((reply) => [row.name, reply] as const)] : []))));
   for (const name of names) {
     const row = rows.find((r) => r.name === name);
     if (!row?.prose) { console.log(`- ${name}: no stored sentence`); continue; }
-    const reply = await check(buildProseCheckPrompt(row.name, row.tags, row, row.prose));
+    const reply = replies.get(name) ?? null;
     const verdict = reply === null ? null : readProseVerdict(reply);
     console.log(`- ${name}: ${verdict === null ? "NO VERDICT" : verdict.ok ? "PASS" : `FAIL, ${verdict.problem}`}\n  ${row.prose}`);
   }
@@ -215,9 +263,12 @@ if (storedIdx >= 0) {
     .then(() => {
       requireAnthropic("generate-commander-prose");
       if (!dryRun) watchSwitch();
+      const gate = spendGate({
+        maxUsd, worstUsd: worstCommanderUsd, spentUsd: () => spentUsd,
+        stopping: () => halted !== null || Date.now() - startedAt >= START_UNTIL_MS,
+      });
       return generateCommanderProse({
-        complete, check, dryRun, nullOnly, maxCommanders, attempts: ATTEMPTS, concurrency: CONCURRENCY,
-        shouldStop: () => halted !== null || spentUsd + CONCURRENCY * worstCommanderUsd > maxUsd,
+        complete, check, dryRun, nullOnly, maxCommanders, attempts: ATTEMPTS, concurrency: CONCURRENCY, shouldStop: async () => { const stop = await gate.stop(); if (!stop) begun += 1; return stop; }, done: gate.done,
       });
     })
     .then(async (r) => {
@@ -257,6 +308,10 @@ if (storedIdx >= 0) {
           console.error(`Stopped early: ${stoppedBy.line}`);
           process.exit(1);
         }
+        return;
+      }
+      if (Date.now() - startedAt >= START_UNTIL_MS && r.deferred + r.failed > 0) {
+        console.log(`Stopped at its time limit, ${START_UNTIL_MS / 60_000} minutes: the batches were slow. The next run carries on.`);
         return;
       }
       // A run where the model was reachable for nobody is a broken run wearing a green tick.

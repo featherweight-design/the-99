@@ -23,9 +23,13 @@ import { freeCount, freeRoom, hasCredit, heldCredits, paidAtLimit, type Allowanc
  * `Uses a welcome credit.`; L5 names welcome among what is banked. Within three days of the lot's expiry L2/L3 carry
  * a welcome tail shaped like L7's, dated in the reader's own day, which `CreditsText` draws only after hydration. A
  * reader with no welcome credit reads every shipped form byte for byte.
+ *
+ * REWARD CREDITS (`a.weekly`): the free credit is a week's, so every form is worded apart (`weeklyCount`): it names a
+ * day, never a time, counts what is held in spend order from the source the next run takes, and gives earned credits
+ * their own word. The forms and the rules behind them are the ones above.
  */
 export type LineAllowance = Pick<Allowance, "used" | "limit" | "nextAt" | "reopensAt"> &
-  Partial<Pick<Allowance, "welcome" | "plan" | "gift" | "pack" | "paidUsedToday" | "paidLimit" | "paidBackAt" | "planExpiresAt" | "planExpiring" | "welcomeExpiresAt" | "payments">>;
+  Partial<Pick<Allowance, "welcome" | "plan" | "earned" | "gift" | "pack" | "paidUsedToday" | "paidLimit" | "paidBackAt" | "planExpiresAt" | "planExpiring" | "welcomeExpiresAt" | "payments" | "weekly">>;
 
 export type CreditLineKind = "free" | "withPaid" | "paidNext" | "spent" | "limit" | "limitFree";
 
@@ -35,11 +39,30 @@ export const EXPIRY_WARNING_MS = 3 * 24 * 60 * 60 * 1000;
 const paidHeld = (a: LineAllowance) => heldCredits(a);
 /** The welcome credits left, which a line counts in their own segment. */
 const welcomeLeft = (a: LineAllowance) => Math.max(0, a.welcome ?? 0);
-/** The `paid` figure a line shows: what is held less the welcome lot (plan, gift and packs as one number). */
-const paidShown = (a: LineAllowance) => paidHeld(a) - welcomeLeft(a);
-/** The next lot-funded run spends a welcome credit: the welcome lot is first in `SOURCE_RANK` while it holds one. A
- *  surface that words its own paid form (`againPaid`, `writesPaid`) asks this to say a welcome credit instead. */
-export const welcomeNext = (a: LineAllowance) => welcomeLeft(a) > 0;
+/** The `paid` figure a line shows: what is held less the welcome lot and the earned credits (plan, gift and packs as one number). */
+const paidShown = (a: LineAllowance) => paidHeld(a) - welcomeLeft(a) - earnedLeft(a);
+/** The earned credits left (reward credits): never bought, so a line never calls them paid. */
+const earnedLeft = (a: LineAllowance) => Math.max(0, a.earned ?? 0);
+/** What a line counts after the free count, as `creditsCopy`'s forms take it. */
+const lotsOf = (a: LineAllowance) => [paidShown(a), welcomeLeft(a), earnedLeft(a), (a.plan ?? 0) > 0] as const;
+/** Which lot the next run spends once the free allowance is gone, in `SOURCE_RANK`'s order: a surface that words its own
+ *  paid form picks it by this. Plan, gift and pack credits all read as paid. */
+export function nextLot(a: LineAllowance, units = 1): "welcome" | "earned" | "paid" {
+  if (welcomeLeft(a) >= units) return "welcome";
+  return (a.plan ?? 0) < units && (a.earned ?? 0) >= units ? "earned" : "paid";
+}
+
+/** Reward credits: what is free this week and what is held, led by the source the next run takes, then the day the free
+ *  credit comes back. It names no free credit while that one still waits for the welcome credits. */
+function weeklyCount(a: LineAllowance): string {
+  const w = creditsCopy.weekly;
+  const back = freeNext(a);
+  return [
+    ...(freeRoom(a) ? [w.free] : []),
+    ...(paidHeld(a) > 0 ? [w.lots(...lotsOf(a))] : []),
+    ...(!freeRoom(a) && back ? [w.nextFree(back)] : []),
+  ].join(" · ");
+}
 
 export function creditLineKind(a: LineAllowance): CreditLineKind {
   const held = paidHeld(a) > 0;
@@ -93,43 +116,52 @@ function backAt(a: LineAllowance): Date | null {
 /** The count a surface composes its own lead around (`read.again(count)`): never the spent or limit forms. */
 export function creditCount(a: LineAllowance, now: Date = new Date()): string {
   const kind = creditLineKind(a);
+  if (a.weekly) {
+    if (kind === "spent") return creditsCopy.weekly.none(freeNext(a));
+    if (kind === "limitFree") return `${creditsCopy.weekly.free} · ${creditsCopy.weekly.paidBack(a.paidBackAt!)}`;
+    return `${weeklyCount(a)}${expiringTail(a, now)}`;
+  }
   const tail = kind === "withPaid" || kind === "paidNext" ? expiringTail(a, now) : "";
   const left = freeCount(a);
-  if (kind === "withPaid" || kind === "paidNext") return `${creditsCopy.withPaid(left, a.limit, freeNext(a), paidShown(a), welcomeLeft(a))}${tail}`;
+  if (kind === "withPaid" || kind === "paidNext") return `${creditsCopy.withPaid(left, a.limit, freeNext(a), ...lotsOf(a))}${tail}`;
   if (kind === "limitFree") return creditsCopy.limitFree(left, a.limit, a.nextAt, a.paidBackAt!);
   return creditsCopy.standing(left, a.limit, freeNext(a));
 }
 
 /** The line when no press can start: L4 or L5. `Get more credits` is its own line, only on L4 and only while payments are on. */
 export function creditSpent(a: LineAllowance): string {
-  if (creditLineKind(a) === "limit") return creditsCopy.limit(a.paidLimit ?? 0, paidShown(a), backAt(a), welcomeLeft(a));
-  const line = creditsCopy.spent(a.limit, a.reopensAt ?? a.nextAt);
+  if (creditLineKind(a) === "limit") return creditsCopy.limit(a.paidLimit ?? 0, paidShown(a), backAt(a), welcomeLeft(a), earnedLeft(a));
+  const line = a.weekly ? creditsCopy.weekly.spent(freeNext(a)) : creditsCopy.spent(a.limit, a.reopensAt ?? a.nextAt);
   return creditsCopy.withMore(line, a.payments === true);
 }
+
+const FIRST = { welcome: creditsCopy.firstWelcome, earned: creditsCopy.firstEarned, paid: creditsCopy.firstPaid };
+const AGAIN = { welcome: creditsCopy.againWelcome, earned: creditsCopy.againEarned, paid: creditsCopy.againPaid };
 
 /** Beside a press that spends for the first time on a surface. */
 export function creditFirst(a: LineAllowance, now: Date = new Date()): string {
   const kind = creditLineKind(a);
   if (kind === "spent" || kind === "limit") return creditSpent(a);
-  if (kind === "free") return creditsCopy.first(freeCount(a), a.limit, a.nextAt);
+  if (kind === "free" && !a.weekly) return creditsCopy.first(freeCount(a), a.limit, a.nextAt);
   if (kind !== "paidNext") return creditsCopy.usesCredit(creditCount(a, now));
-  return (welcomeNext(a) ? creditsCopy.firstWelcome : creditsCopy.firstPaid)(creditCount(a, now));
+  return FIRST[nextLot(a)](creditCount(a, now));
 }
 
 /** Beside a press that replaces what is on screen. */
 export function creditAgain(a: LineAllowance, now: Date = new Date()): string {
   const kind = creditLineKind(a);
   if (kind === "spent" || kind === "limit") return creditSpent(a);
-  if (kind === "free") return creditsCopy.again(freeCount(a), a.limit, a.nextAt);
+  if (kind === "free" && !a.weekly) return creditsCopy.again(freeCount(a), a.limit, a.nextAt);
   if (kind !== "paidNext") return creditsCopy.replacesUsesCredit(creditCount(a, now));
-  return (welcomeNext(a) ? creditsCopy.againWelcome : creditsCopy.againPaid)(creditCount(a, now));
+  return AGAIN[nextLot(a)](creditCount(a, now));
 }
 
 /** The line standing alone (no lead): the count, or the spent/limit form. L3 reads "this run uses 1 of N paid". */
 export function creditStanding(a: LineAllowance, now: Date = new Date()): string {
   const kind = creditLineKind(a);
   if (kind === "spent" || kind === "limit") return creditSpent(a);
-  if (kind === "paidNext") return `${creditsCopy.paidNext(a.limit, freeNext(a), paidShown(a), welcomeLeft(a))}${expiringTail(a, now)}`;
+  if (kind === "paidNext" && a.weekly) return creditsCopy.weekly.thisRun(creditCount(a, now));
+  if (kind === "paidNext") return `${creditsCopy.paidNext(a.limit, freeNext(a), ...lotsOf(a))}${expiringTail(a, now)}`;
   return creditCount(a, now);
 }
 
@@ -149,12 +181,12 @@ export function creditTwo(a: LineAllowance, f: RunFunding, now: Date = new Date(
       why: creditsCopy.two.whyFree,
       // The lots' expiry tails ride here as they do on the shipped `withPaid` line.
       count: creditsCopy.two.count(
-        `${creditsCopy.two.freeAfter(f.freeLeft, a.limit, f.freeAfter, a.nextAt, paidShown(a), welcomeLeft(a))}${paidShown(a) > 0 || welcomeLeft(a) > 0 ? expiringTail(a, now) : ""}`,
+        `${creditsCopy.two.freeAfter(f.freeLeft, a.limit, f.freeAfter, a.nextAt, ...lotsOf(a))}${paidHeld(a) > 0 ? expiringTail(a, now) : ""}`,
       ),
     };
   }
   if (f.source === "welcome" || f.source === "paid") {
-    return { lead: lead(f.source), why: creditsCopy.two.whyLot, count: creditsCopy.two.count(creditCount(a, now)) };
+    return { lead: lead(f.source === "paid" ? nextLot(a, f.units) : f.source), why: creditsCopy.two.whyLot, count: creditsCopy.two.count(creditCount(a, now)) };
   }
   return null;
 }
@@ -163,6 +195,6 @@ export function creditTwo(a: LineAllowance, f: RunFunding, now: Date = new Date(
  *  "reset at" only while a credit counts, the lots after it while one is held, and their expiry tails. */
 export function creditShortStanding(a: LineAllowance, now: Date = new Date()): string {
   // Today's paid limit is shut with lots held (L6): say the limit, as the shipped line does.
-  if (creditLineKind(a) === "limitFree") return creditCount(a, now);
-  return `${creditsCopy.freeStanding(freeCount(a), a.limit, freeNext(a), paidShown(a), welcomeLeft(a))}${expiringTail(a, now)}`;
+  if (a.weekly || creditLineKind(a) === "limitFree") return creditCount(a, now);
+  return `${creditsCopy.freeStanding(freeCount(a), a.limit, freeNext(a), ...lotsOf(a))}${expiringTail(a, now)}`;
 }

@@ -1,9 +1,9 @@
 "use client";
 
 import { captureClientError } from "../../lib/sentry/capture-client";
-import { strategyName } from "@/lib/copy/strategy-focus";
-import { parseStrategyKey } from "@/lib/strategy/focus";
-import type { StrategyKey } from "@/lib/strategy/score";
+import { focusName } from "@/lib/copy/strategy-focus";
+import { parseFocus } from "@/lib/strategy/focus";
+import { focusKeys, type Focus } from "@/lib/strategy/focus-pick";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useAiSweepRef } from "../ui/use-ai-sweep";
 import { CopyLines } from "../copy-lines";
@@ -44,7 +44,8 @@ import { FanShuffle } from "./fan-shuffle";
 import { ManifestRows, type ManifestRow } from "./manifest-rows";
 import { useOpenHistory, useOpenLanding, useOpenRun, useReviewRun } from "./review-run";
 import { IntakeWaiting, RunWaiting } from "./suggested-waiting";
-import { clampCount, DriftLine, IntakeFocusLine, IntakeReads, SameRequestConfirm, SuggestedChangesIntake } from "./suggested-changes-intake";
+import { useDeckMaybe } from "./deck-maybe-handle";
+import { clampCount, DriftLine, IntakeFocusLine, type FocusCopies, IntakeReads, SameRequestConfirm, SuggestedChangesIntake } from "./suggested-changes-intake";
 import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
 import { localDay } from "../../lib/copy/credits";
 import { appendSentence, bracketCard, noticedChips, pickIndex, usualFor, type BracketPick, type NoticedFacts } from "../../lib/tuning/v2/intake";
@@ -122,9 +123,11 @@ export type TuningV2 = {
   over: number;
   /** What the "What we noticed" chips are read from. */
   noticed: NoticedFacts;
-  /** The deck has an overview the run reads (the shown synopsis carries a strategy or Key cards, as
+  /** The deck has an overview the run reads (the shown synopsis carries a strategy, Key cards or a plan, as
    *  `readTuningContext` reads it): the foot's first part. */
   hasOverview?: boolean;
+  /** The deck's words are a tagline its written plan stands in for, so a run does not read them (`wordsWithPlan`). */
+  taglineUnread?: boolean;
   /** The drift line's link under 99: Your deck, with Top off open. */
   onTopOff?: () => void;
   /** The drift line's link over 99: Proposed cuts. */
@@ -173,12 +176,12 @@ export type TuningFacts = {
   /** "Kept for this deck" (H35, PR 2). Null/empty/false until the player sets them. */
   limits: { capCents: number | null; sets: readonly string[]; ownedOnly: boolean; otherDecks?: boolean };
   /** The deck's strategy focus, held by the shell (`useStrategyFocus`); absent or null with none. */
-  focus?: StrategyKey | null;
+  focus?: Focus | null;
   /** Moves each time the shell's focus write settles (`useHeldPick`'s `revision`), even onto the value it already
    *  held; the panel re-reads its gate on it. Absent, the panel follows `focus` alone. */
   focusRevision?: number;
-  /** How many cards the deck holds of the focus, for the intake's FOCUS line; absent or null draws no count. */
-  focusCopies?: number | null;
+  /** Each picked strategy with how many cards the deck holds of it, for the intake's FOCUS line; absent draws no counts. */
+  focusCopies?: readonly FocusCopies[];
   /** The bracket the player declared for the deck (`useDeclaration`); absent or null with none. */
   declared?: Bracket | null;
 };
@@ -394,6 +397,7 @@ export function TuningPanel({
     focusSendOnCount.current = false;
     sendRef.current?.focus();
   }, [count]);
+  const maybeCount = useDeckMaybe()?.cards.length ?? 0;
   const [intent, setIntent] = useState(facts.intent);
   // The header's `edit` is the line's other door, and its save revalidates the page: a new line
   // from the page replaces the one held here, adjusted during render so the old one never paints.
@@ -869,7 +873,7 @@ export function TuningPanel({
       </section>
     ) : readFailed || !v2 ? null : reviewRunId !== null ? <RunWaiting meta={review?.past ? <PastMeta past={review.past} version={null} /> : null} /> : (
       <IntakeWaiting
-        focusLine={facts.focus && openLanding ? <IntakeFocusLine focus={facts.focus} copies={facts.focusCopies ?? null} onChange={openLanding} /> : null}
+        focusLine={facts.focus && openLanding ? <IntakeFocusLine picks={focusPicks(facts)} onChange={openLanding} /> : null}
         count={count}
         request={request}
         chips={noticedChips(v2.noticed)}
@@ -877,7 +881,7 @@ export function TuningPanel({
         bracketIndex={intakeCard ? pickIndex(intakeCard, bracketPick) : 0}
         owned={ownedOnly}
         drift={v2.over !== 0 ? <DriftLine at={v2.at} over={v2.over} onTopOff={v2.onTopOff} onProposedCuts={v2.onProposedCuts} /> : null}
-        reads={!!v2.hasOverview || !!facts.focus || intent !== null || facts.gameCount > 0}
+        reads={!!v2.hasOverview || !!facts.focus || (intent !== null && !v2.taglineUnread) || facts.gameCount > 0}
       />
     );
   }
@@ -1453,7 +1457,7 @@ export function TuningPanel({
             : facts.fix === null
               ? copy.unmarkedLead(cap(numberWord(facts.gameCount)))
               : copy.readyLead(cap(numberWord(facts.gameCount)), axisName(facts.fix.key), facts.fix.hurt, facts.gameCount)}
-          {allLocked === null && facts.focus ? ` ${copy.focusLead(strategyName(facts.focus))}` : null}
+          {allLocked === null && facts.focus ? ` ${copy.focusLead(focusName(facts.focus))}` : null}
         </Lead>
         {checklist}
       </>
@@ -1604,7 +1608,7 @@ export function TuningPanel({
           box as step 3. Hidden while reading, as the two it replaces are. */}
       {reading || !v2 || v2RunView ? null : (
         <div className="mt-[14px] md:mt-[16px]">
-          {facts.focus && openLanding ? <IntakeFocusLine focus={facts.focus} copies={facts.focusCopies ?? null} onChange={openLanding} /> : null}
+          {facts.focus && openLanding ? <IntakeFocusLine picks={focusPicks(facts)} onChange={openLanding} /> : null}
           <SuggestedChangesIntake
             count={count}
             onCount={(n) => changeIntake({ count: n })}
@@ -1719,8 +1723,9 @@ export function TuningPanel({
         <IntakeReads
           parts={[
             ...(v2.hasOverview ? [v2Copy.intake.readsOverview] : []),
-            ...(facts.focus ? [manifest.readFocus(strategyName(facts.focus))] : []),
-            ...(intent !== null ? [descriptionManifest.readDescription] : []),
+            ...(maybeCount > 0 ? [v2Copy.intake.readsMaybe(maybeCount)] : []),
+            ...(facts.focus ? [manifest.readFocus(focusName(facts.focus))] : []),
+            ...(intent !== null && !v2.taglineUnread ? [descriptionManifest.readDescription] : []),
             ...(state.gameCount > 0 ? [manifest.readGames(state.gameCount)] : []),
           ]}
           lastRun={state.lastOkAt ? localDay(state.lastOkAt) : null}
@@ -1886,8 +1891,8 @@ function ReadFrom({ state, facts }: { state: TuningState; facts: TuningFacts }) 
   const notesRead = state.itemsValidationReport?.hadNotes ? [descriptionManifest.readNotes] : [];
   // Strategy focus: the RUN's own focus (its report), so a run reopened from History names what it aimed at, whatever
   // the deck's focus is now.
-  const runFocus = parseStrategyKey(state.itemsValidationReport?.focus);
-  const focusRead = runFocus ? [manifest.readFocus(strategyName(runFocus))] : [];
+  const runFocus = parseFocus(state.itemsValidationReport?.focus);
+  const focusRead = runFocus ? [manifest.readFocus(focusName(runFocus))] : [];
   const parts =
     state.gameCount === 0
       ? [manifest.readCards(facts.cards), manifest.readMix, manifest.readCollection, ...descriptionRead, ...limitsRead, ...notesRead, ...focusRead]
@@ -2005,6 +2010,9 @@ export function Failure({ failure }: { failure: FailureCopy }) {
 
 // ── Pure helpers ────────────────────────────────────────────────────────
 
+/** The deck's picks for the intake's FOCUS line, with their counts when the shell has them. */
+const focusPicks = (facts: TuningFacts): readonly FocusCopies[] => facts.focusCopies ?? focusKeys(facts.focus).map((key) => ({ key, copies: null }));
+
 /** The checklist's preview rows (never run), in manifest order. Games and notes only when there
  *  are games. `description` is always included, present or absent (H35, PR 3 — it used to drop
  *  out entirely with no description; the row now shows itself either way). `_intent` stays a
@@ -2112,7 +2120,7 @@ function countOf(step: ManifestStep, n: number, facts: TuningFacts): string {
     // above, before `countOf` is ever reached for this step.
     case "description": return descriptionManifest.descriptionCount;
     case "collection": return manifest.collectionCount;
-    case "focus": return facts.focus ? strategyName(facts.focus) : "";
+    case "focus": return facts.focus ? focusName(facts.focus) : "";
     // Only ever drawn while reading, where `countOf` is never called for them.
     case "limits": case "playerNotes": return "";
   }

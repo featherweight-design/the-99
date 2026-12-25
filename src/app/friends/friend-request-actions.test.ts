@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ log: [] as string[], answered: true, undone: true }));
 vi.mock("next/cache", () => ({ revalidatePath: (p: string) => h.log.push(p) }));
+// The reward check behind the press has its own tests (`src/lib/rewards/`).
+const rewards = vi.hoisted(() => ({ check: vi.fn(), trade: vi.fn(), scan: vi.fn() }));
+vi.mock("../../lib/rewards/later", () => ({ checkRewardsLater: rewards.check, checkTradeRewardsLater: rewards.trade, noteScanLater: rewards.scan }));
 vi.mock("../../lib/auth", () => ({ requireUserId: async () => "me" }));
 vi.mock("../../lib/social/friend-requests", () => ({
   answerFriendRequest: async () => h.answered,
@@ -20,9 +23,11 @@ describe("friend request actions", () => {
   it("refreshes /friends on a Decline, and Home too on an Accept", async () => {
     await answerFriendRequestAction("p", "decline");
     expect(h.log).toEqual(["/friends"]);
+    expect(rewards.check).not.toHaveBeenCalled();
     h.log = [];
     await answerFriendRequestAction("p", "accept");
     expect(h.log).toEqual(["/friends"]);
+    expect(rewards.check).toHaveBeenCalledWith("me");
   });
 
   it("answers nothing for an answer that is neither, and refreshes nothing when nothing was waiting", async () => {

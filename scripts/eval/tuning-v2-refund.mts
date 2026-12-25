@@ -122,7 +122,7 @@ async function spendRun() {
   const { TUNING_EFFORT } = await import("../../src/lib/tuning/limits");
   const { runV2 } = await import("../../src/lib/tuning/v2/engine");
   const { nameResolver } = await import("../../src/lib/tuning/resolve-names");
-  const { parseStrategyKey } = await import("../../src/lib/strategy/focus");
+  const { parseFocus } = await import("../../src/lib/strategy/focus");
   const { cards } = await import("../../src/db/schema");
   const { db } = await import("../../src/db/index");
   const { sql } = await import("drizzle-orm");
@@ -130,7 +130,7 @@ async function spendRun() {
   const idOf = new Map([...app.nameOf].map(([id, name]) => [name, id]));
   for (const d of DECKS) if (!idOf.has(d)) throw new Error(`eval: staging holds no deck named ${d} on the tuning account`);
   const focusRows = (await db.execute(sql`select id, strategy_focus from decks where user_id = ${app.userId}`)).rows as { id: string; strategy_focus: string | null }[];
-  const focusOf = new Map(focusRows.flatMap((d) => { const k = parseStrategyKey(d.strategy_focus); return k ? [[d.id, k] as const] : []; }));
+  const focusOf = new Map(focusRows.flatMap((d) => { const k = parseFocus(d.strategy_focus); return k ? [[d.id, k] as const] : []; }));
   const prepared = await app.prepare(DECKS.map((d) => idOf.get(d)!), TUNING_VARIANTS.base, null, focusOf);
   const packOf = new Map(prepared.map((p) => [p.deckId, p.pack]));
   // `prepare` builds every pack with NO limits (as the 10-30 study did, so the two stay comparable), whatever the deck stores.

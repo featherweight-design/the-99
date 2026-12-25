@@ -34,6 +34,7 @@ import { AiLabel } from "../ui/ai-label";
 export function SynopsisModal({
   synopsis,
   stale,
+  staleLine,
   deckName,
   commanderId,
   art,
@@ -50,6 +51,8 @@ export function SynopsisModal({
   commanderArt?: string | null;
   synopsis: SynopsisRow;
   stale: boolean;
+  /** Said in place of the changed-list line: a note the overview has not read. The list still matches. */
+  staleLine?: string;
   deckName: string;
   /** The deck's commander, for the stages shape's commander image. */
   commanderId?: string | null;
@@ -79,14 +82,14 @@ export function SynopsisModal({
     >
       <div className="flex flex-col gap-[18px] px-[16px] pt-[16px] pb-[28px] md:gap-[20px] md:px-[22px] md:pt-[20px] md:pb-[26px]">
         {commanderArt ? <ArtBand src={commanderArt} /> : null}
-        {stale ? (
+        {stale || staleLine ? (
           <div
             role="status"
             className="flex flex-col items-stretch gap-[11px] rounded-[10px] border border-[var(--border-strong)] bg-[var(--surface-rail)] px-[14px] py-[13px] md:flex-row md:items-center md:gap-[16px] md:py-[12px] md:pl-[16px] md:pr-[14px]"
           >
             <div className="flex min-w-0 flex-1 flex-col gap-[6px]">
               <p className="m-0 text-[13px] leading-[1.5] text-[var(--fg-body)]">
-                {synopsisCopy.modal.stale}
+                {staleLine ?? synopsisCopy.modal.stale}
                 {action?.line ? <> {action.line}</> : null}
               </p>
               {action?.note ? (

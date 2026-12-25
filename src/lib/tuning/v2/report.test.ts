@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Drop } from "../validate";
 import type { V2Line, V2List, V2Report } from "./engine";
-import { v2Outcome, v2StartReport } from "./report";
+import { v2Outcome, v2StartReport, withoutMaybe } from "./report";
 
 const line = (id: string, position: number): V2Line => ({
   addOracleId: id, cutOracleId: null, rationale: "r", rationaleShort: "s", evidence: [], position, bracketAfter: null, card: id,
@@ -16,7 +16,7 @@ const start = v2StartReport({ requestHash: "h", restrictions: { capCents: 200, s
 const report = (over: Partial<V2Report>): V2Report => ({
   additions: list(5, 5), cuts: { ...list(5, 5), skipped: false },
   calls: [{ stage: "additions", ask: 8, ok: true, ms: 1, lines: 8, kept: 5, malformed: 0 }, { stage: "cuts", ask: 8, ok: true, ms: 1, lines: 8, kept: 5, malformed: 0 }],
-  callCount: 2, cutsFailed: null, budgetReached: false, strippedCites: 0, charge: { outcome: "spent" }, why: null, ...over,
+  callCount: 2, cutsFailed: null, budgetReached: false, strippedCites: 0, reworded: 0, charge: { outcome: "spent" }, why: null, ...over,
 });
 
 describe("v2StartReport", () => {
@@ -25,6 +25,15 @@ describe("v2StartReport", () => {
       askedCount: 0, survivedCount: 0, keptCount: 0, hadNotes: true, focus: "tokens",
       v2: { requestHash: "h", restrictions: { capCents: 200, sets: ["mh3"], ownedOnly: false }, in: { add: false, cut: false }, refilling: { add: false, cut: false } },
     });
+  });
+
+  it("names the Maybeboard's cards, an empty one included, and drops them when their read failed", () => {
+    const args = { requestHash: "h", restrictions: { capCents: null, sets: [], ownedOnly: false }, hadRequest: false };
+    const read = v2StartReport({ ...args, maybeIds: ["m1", "m2"] });
+    expect(read.v2?.maybeIds).toEqual(["m1", "m2"]);
+    expect(withoutMaybe(read)).toEqual(v2StartReport(args));
+    // An empty one that was read is recorded, so the same-request check can tell it from one nobody read.
+    expect(v2StartReport({ ...args, maybeIds: [] }).v2?.maybeIds).toEqual([]);
   });
 });
 

@@ -13,7 +13,8 @@ import { useTaggedField } from "../cards/use-tagged-field";
 import { useDeckRowWiring, useReportMissingWiring } from "./deck-row-wiring";
 import { MutationError } from "../ui/mutation-error";
 
-const copy = deckDescriptionCopy.description;
+/** What the field asks and how much it takes. The default is the deck's description; "How does this deck win?" passes its own. */
+export type DescriptionAsk = { label: string; help: string; placeholder: string; maxLength: number; warnAt: number };
 
 /**
  * The empty-state description field (STATES-deck-description.md §1), between the second
@@ -35,6 +36,9 @@ export function DeckDescriptionField({
   onBlur,
   saving,
   refused,
+  ask: copy = deckDescriptionCopy.description,
+  inBox = false,
+  focus = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -42,8 +46,14 @@ export function DeckDescriptionField({
   onBlur: () => void;
   saving: boolean;
   refused: string | null;
+  ask?: DescriptionAsk;
+  /** Drawn in a box's foot ("Did we miss something?"): a plain label, no margin of its own, and a card list that floats, since the box clips. */
+  inBox?: boolean;
+  /** Opened by a press, so it takes the focus. */
+  focus?: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
   const wiring = useDeckRowWiring();
   useReportMissingWiring("DeckDescriptionField", wiring === null);
   const search = wiring?.searchDescriptionCards ?? noSearch;
@@ -52,13 +62,14 @@ export function DeckDescriptionField({
   // The box grows with its words (Tag-Places a): two rows was a floor, never a ceiling.
   useAutoGrow(ref, field.text);
   return (
-    <div className="mt-[14px] flex flex-col gap-[6px] md:mt-[16px]">
-      <TagHelpRow htmlFor="deck-description-field" label={copy.label} infoId="deck-description-field-info" help={deckDescriptionCopy.notes.tagHelp} />
+    <div className={`flex flex-col ${inBox ? "gap-[10px]" : "mt-[14px] gap-[6px] md:mt-[16px]"}`}>
+      <TagHelpRow htmlFor="deck-description-field" label={copy.label} infoId="deck-description-field-info" help={deckDescriptionCopy.notes.tagHelp} plain={inBox} />
       <div className="relative">
-        <TaggedBox onInsert={picker.insertTag} open={picker.open} count={n} max={copy.maxLength} warnAt={copy.warnAt}>
+        <TaggedBox frameRef={frame} onInsert={picker.insertTag} open={picker.open} count={n} max={copy.maxLength} warnAt={copy.warnAt}>
           <textarea
             ref={ref}
             id="deck-description-field"
+            autoFocus={focus}
             value={field.text}
             {...picker.fieldProps}
             aria-describedby="deck-description-field-info"
@@ -78,9 +89,9 @@ export function DeckDescriptionField({
             style={{ padding: "10px 12px 4px", color: "var(--fg)", minHeight: 72 }}
           />
         </TaggedBox>
-        {picker.open && <CardTagList {...picker.list} />}
+        {picker.open && <CardTagList {...picker.list} anchor={inBox ? frame : undefined} />}
       </div>
-      <p className="m-0 text-[12px] leading-[1.5]" style={{ color: "var(--fg-faint)" }}>{copy.help}</p>
+      <p className="m-0 text-[12px] leading-[1.5]" style={{ color: inBox ? "var(--fg-muted)" : "var(--fg-faint)" }}>{copy.help}</p>
       {refused ? <MutationError message={refused} /> : null}
     </div>
   );

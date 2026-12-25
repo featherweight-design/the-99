@@ -6,7 +6,7 @@ import { profile, row, support, deck } from "./cuts-fixture";
 import { buildCutsPack, type CutsPack } from "./cuts-evidence";
 import type { CutCite, CutsResponse } from "./cuts-schema";
 import { MAX_CUTS_PER_RUN } from "./cuts-ask";
-import { citeHolds, validateCuts } from "./cuts-validate";
+import { citeHolds, cutsToLookAt, validateCuts, withSecondLook } from "./cuts-validate";
 
 // 102 cards, 2 over. bear1 is off the list, ramp0 is at 41 percent, one bear is a Game Changer.
 const mk = (intent: string | null = "Big fliers"): CutsPack =>
@@ -207,6 +207,27 @@ describe("the plan cites (prompt v2)", () => {
     expect(citeHolds({ kind: "combo", state: "none" }, card(pack, "bear1"), pack)).toBe(false);
   });
 
+  it("drops a cut of a card the player's focus keeps", () => {
+    const pack: CutsPack = { ...withPlan(null), focus: { names: ["Tokens"], kept: ["bear2"] } };
+    const r = validateCuts({ reply: { cuts: [c("bear2", [{ kind: "cost", mv: 3 }]), c("bear5", [{ kind: "cost", mv: 3 }])] }, pack, resolveName: resolve });
+    expect(r.dropped).toEqual([{ position: 0, rule: "focusCard", name: "bear2" }]);
+    expect(r.kept.map((k) => k.oracleId)).toEqual(["bear5"]);
+  });
+
+  it("drops a cut of a card the deck's plan names", () => {
+    const pack: CutsPack = { ...withPlan(null), wins: { plan: { text: "Swing.", parts: [] }, kept: ["bear2"] } };
+    const r = validateCuts({ reply: { cuts: [c("bear2", [{ kind: "cost", mv: 3 }]), c("bear5", [{ kind: "cost", mv: 3 }])] }, pack, resolveName: resolve });
+    expect(r.dropped).toEqual([{ position: 0, rule: "planCard", name: "bear2" }]);
+    expect(r.kept.map((k) => k.oracleId)).toEqual(["bear5"]);
+  });
+
+  it("drops a cut of an assembled combo's piece, and keeps one of a combo a card short", () => {
+    const pack = withPlan();
+    const r = validateCuts({ reply: { cuts: [c("bear1", [{ kind: "cost", mv: 3 }]), c("bear5", [{ kind: "cost", mv: 3 }])] }, pack, resolveName: resolve });
+    expect(r.dropped).toEqual([{ position: 0, rule: "comboPiece", name: "bear1" }]);
+    expect(r.kept.map((k) => k.oracleId)).toEqual(["bear5"]);
+  });
+
   it("refuses 'in no combo' when the combo read failed or there was no plan", () => {
     const failed = withPlan({ ...plan, combos: null as never, nearCombos: null as never, comboPieces: null as never });
     expect(citeHolds({ kind: "combo", state: "none" }, card(failed, "bear2"), failed)).toBe(false);
@@ -275,5 +296,46 @@ describe("the plan cites (prompt v2)", () => {
     expect(citeHolds({ kind: "tapped" }, card(pack, "temple"), pack)).toBe(true);
     expect(citeHolds({ kind: "tapped" }, card(pack, "check"), pack)).toBe(true);
     expect(citeHolds({ kind: "tapped" }, card(pack, "plain"), pack)).toBe(false);
+  });
+});
+
+describe("withSecondLook", () => {
+  const pack = mk();
+  const checked = run([c("bear1", [OFF]), c("bear3", [OFF]), c("bear4", [OFF])], pack);
+
+  it("takes a flagged cut off, corrects a wrong reason, and counts the list again", () => {
+    const next = withSecondLook(checked, (cut) => cut.name === "bear1" ? { fix: "drop" } : cut.name === "bear3" ? { fix: "reword", reason: "Slow for what it does." } : undefined, pack);
+    expect(next.kept.map((k) => [k.position, k.name, k.reason])).toEqual([[0, "bear3", "Slow for what it does."], [1, "bear4", "Off the list."]]);
+    expect(next.dropped).toEqual([{ position: 0, rule: "secondLook", name: "bear1" }]);
+    expect(next.report).toMatchObject({ keptCount: 2, survivedCount: 3, reworded: 1, drops: next.dropped });
+  });
+
+  it("keeps the cut with its reason withheld when the corrected one breaks a rule or never came", () => {
+    for (const reason of ["Cut it to reach bracket 2.", ""]) {
+      const next = withSecondLook(checked, (cut) => (cut.name === "bear1" ? { fix: "reword", reason } : undefined), pack);
+      expect(next.kept.map((k) => k.reason)).toEqual([deckCutsCopy.unchecked, "Off the list.", "Off the list."]);
+      expect(next.report.softened).toMatchObject([{ position: 0, name: "bear1", rule: "secondLook" }]);
+      expect(next.report).not.toHaveProperty("reworded");
+    }
+  });
+
+  it("numbers what it drops by the reply's own lines, as every other drop is", () => {
+    const later = run([c("nope", [OFF]), c("bear1", [OFF]), c("bear3", [OFF]), c("bear4", [OFF])], pack);
+    const next = withSecondLook(later, (cut) => (cut.name === "bear1" ? { fix: "drop" } : undefined), pack);
+    expect(next.dropped.map((d) => [d.rule, d.position])).toEqual([["notInDeck", 0], ["secondLook", 1]]);
+  });
+
+  it("never leaves fewer cuts than the deck needs: past that a flagged cut stays, its reason withheld", () => {
+    // Two over and three named, so one may go.
+    const next = withSecondLook(checked, () => ({ fix: "drop" }), pack);
+    expect(next.kept.map((k) => [k.name, k.reason])).toEqual([["bear3", deckCutsCopy.unchecked], ["bear4", deckCutsCopy.unchecked]]);
+    expect(next.dropped.map((d) => d.name)).toEqual(["bear1"]);
+  });
+
+  it("asks about a cut whose own reason was withheld by its card alone, and leaves its words", () => {
+    const withheld = { ...checked, kept: checked.kept.map((k) => (k.name === "bear1" ? { ...k, reason: deckCutsCopy.unchecked } : k)) };
+    expect(cutsToLookAt(withheld.kept).map((k) => k.reason)).toEqual([null, "Off the list.", "Off the list."]);
+    const next = withSecondLook(withheld, (cut) => (cut.name === "bear1" ? { fix: "reword", reason: "Slow." } : undefined), pack);
+    expect(next.kept[0].reason).toBe(deckCutsCopy.unchecked);
   });
 });

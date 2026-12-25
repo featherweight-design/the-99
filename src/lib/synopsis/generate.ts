@@ -3,7 +3,7 @@ import { factCounts, interaction } from "../benchmarks/interaction";
 import { benchmarkInput } from "../benchmarks/load";
 import { readLabels } from "../labels/read";
 import type { InteractionCounts } from "./facts-extra";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, sql } from "drizzle-orm";
 
 import { db } from "../../db";
 import { cards, deckProfiles, deckSynopses, decks } from "../../db/schema";
@@ -20,10 +20,13 @@ import { SYNOPSIS_EFFORT, SYNOPSIS_EFFORT_V7, SYNOPSIS_MODEL, SYNOPSIS_MODEL_V7 
 import { buildSynopsisPrompt, isRepair } from "./prompt";
 import { reapSynopses } from "./reaper";
 import { type SynopsisReply, type SynopsisReplyV8Wire, type SynopsisResponse } from "./response-schema";
+import { overviewWithPlanSchema, type WinAsk } from "../how-deck-wins/plan";
+import { noteWaits } from "../how-deck-wins/flag";
+import { readWinWords } from "../how-deck-wins/store";
 import { applyStagesShape, repairNote, settleStages, stagesPromptOption, stagesRepairTargets } from "./stages-run";
 import { stagesSchemaFor, type StagesReply } from "./stages";
 import { STUB_MODEL, stubDelay, stubMode, stubReply, synopsisLive } from "./stub";
-import type { CheckedSynopsis, SectionId, SectionVerdict, SynopsisOutcome } from "./types";
+import type { CheckedSynopsis, FirstDraftFaults, SectionId, SectionVerdict, SynopsisOutcome } from "./types";
 import { marksIn, validateSynopsis } from "./validate";
 import { normalizeV8, validateSynopsisV8, weaknessLines } from "./validate-v8";
 import { overviewDataMovedFor } from "../notices/overview";
@@ -58,6 +61,8 @@ export type SynopsisRow = {
   seenSeq?: number;
   /** A precon start carried it over (`precon_file` set, `carry-over.ts`): the label row says so. */
   fromPrecon?: boolean;
+  /** The player's note it was written from (`deck_synopses.win_note`). */
+  winNote?: string | null;
 };
 
 export type WriteResult =
@@ -89,7 +94,7 @@ export type WriteResult =
   | { kind: "illegal" };
 
 /** `deadlineMs` is what is left of the write's one budget: the repair gets only the remainder. */
-export type ModelCall = (req: { system: string; user: string; deadlineMs: number; /** Always true from `run()` (contract 13 only); kept for injected stubs and probes that read them. */ v2?: boolean; stages?: boolean }, facts: SynopsisFacts) =>
+export type ModelCall = (req: { system: string; user: string; deadlineMs: number; /** Always true from `run()` (contract 13 only); kept for injected stubs and probes that read them. */ v2?: boolean; stages?: boolean; /** The prompt asks for "How this deck wins", so the reply's schema holds it. */ wins?: boolean }, facts: SynopsisFacts) =>
   Promise<ModelOutcome<SynopsisReply>>;
 
 export type GenerateDeps = {
@@ -121,10 +126,10 @@ export function defaultDeps(): GenerateDeps {
       // Contract 13, every write's: contract 8's reply with the land line added, constrained to its own
       // schema (`stagesSchemaFor(3)`: a player's deck has no alternates).
       ? (req): Promise<ModelOutcome<SynopsisReply>> =>
-        callModel({ ...synopsisCallSettings(true), system: req.system, user: req.user, schema: stagesSchemaFor(3, []), deadlineMs: req.deadlineMs })
+        callModel({ ...synopsisCallSettings(true), system: req.system, user: req.user, schema: req.wins ? overviewWithPlanSchema : stagesSchemaFor(3, []), deadlineMs: req.deadlineMs })
       : async (req, facts) => {
         await stubDelay();
-        return stubReply(facts, stubMode(), isRepair(req.user), true, true);
+        return stubReply(facts, stubMode(), isRepair(req.user), true, true, [], req.wins);
       },
     now: () => new Date(),
   };
@@ -212,6 +217,9 @@ export function mergeRetry(
   if (alternate !== undefined) content.alternate = alternate;
   const backup = stored.backup ?? fresh.backup;
   if (backup !== undefined) content.backup = backup;
+  // How this deck wins, by the same rule: a retry never changes a plan the player has read.
+  const wins = stored.wins ?? fresh.wins;
+  if (wins !== undefined) content.wins = wins;
   // Contract 8: the evidence follows its section, and the checklist follows the Weaknesses it chose
   // them from. A stored answer with neither (contract 7) stays without.
   if (stored.evidence && fresh.evidence) {
@@ -257,6 +265,7 @@ export async function readShownSynopsis(
       createdAt: deckSynopses.createdAt,
       content: deckSynopses.content,
       seenSeq: deckSynopses.seenSeq,
+      winNote: deckSynopses.winNote,
       fromPrecon: sql<boolean>`(${deckSynopses.preconFile} is not null)`,
     })
     .from(deckSynopses)
@@ -381,8 +390,8 @@ export async function checkReply(value: SynopsisReply, facts: SynopsisFacts, v2:
 }
 
 /** The one repair call's prompt: the facts, the passing sections to return unchanged, each refused section's reason. Shared by the write and the eval harness. */
-export function repairPrompt(facts: SynopsisFacts, content: CheckedSynopsis, failing: SectionId[], v2: boolean, first?: SynopsisReply, stages?: { reasons: readonly string[]; /** A precon's box alternates; absent for a player's deck. */ alternates?: readonly string[] }) {
-  const built = buildSynopsisPrompt(facts, { keep: content, refused: failing, first }, { v2, contract8: v2, ...(stages ? { stages: stagesPromptOption(facts, stages.alternates) } : {}) });
+export function repairPrompt(facts: SynopsisFacts, content: CheckedSynopsis, failing: SectionId[], v2: boolean, first?: SynopsisReply, stages?: { reasons: readonly string[]; /** A precon's box alternates; absent for a player's deck. */ alternates?: readonly string[]; /** The player's words with the plan that is kept, or, when the first answer's did not hold up, to ask for it again. */ wins?: WinAsk }) {
+  const built = buildSynopsisPrompt(facts, { keep: content, refused: failing, first }, { v2, contract8: v2, ...(stages ? { stages: stagesPromptOption(facts, stages.alternates, stages.wins) } : {}) });
   return stages && stages.reasons.length > 0 ? { ...built, user: `${built.user}\n${repairNote(stages.reasons)}` } : built;
 }
 
@@ -460,6 +469,9 @@ export async function startRun(
   method: "free" | "paid" | null = null,
   /** 1 for every write today (0 was an upgraded precon deck's Overview at Start, removed 2026-11-21; `reserveModelCall`). */
   units: 0 | 1 = 1,
+  /** The player's note the run is written from, stamped on it. `replaces`: when the Overview this rewrites for a new note was
+   *  written. The check under the lock then counts only a later one written from this note: an older one may hold the same note, from before it changed. */
+  win: { note: string | null; replaces: Date | null } = { note: null, replaces: null },
 ): Promise<{ kind: "started"; runId: string; callId: string } | { kind: "allowance" } | { kind: "ownerShare" } | { kind: "paused" } | { kind: "in_flight" } | { kind: "free_gone" } | { kind: "reused"; synopsis: SynopsisRow } | { kind: "illegal" } | { kind: "no_reading" }> {
   // The reap COMMITS ON ITS OWN, before the reservation: a spent allowance rolls the reservation's
   // transaction back, and a reap inside it would roll back too, leaving an abandoned run locking
@@ -521,6 +533,7 @@ export async function startRun(
           .where(and(eq(deckSynopses.deckId, deckId), eq(deckSynopses.userId, userId), eq(deckSynopses.status, "done"),
             eq(deckSynopses.fingerprint, list),
             replacing ? sql`${deckSynopses.seenSeq} >= ${seenSeq}` : sql`true`,
+            win.replaces ? and(gt(deckSynopses.createdAt, win.replaces), sql`btrim(coalesce(${deckSynopses.winNote}, '')) = ${(win.note ?? "").trim()}`) : sql`true`,
             // A paid rewrite counts only an overview already at the new contract: the older one it
             // replaces is exactly what the press is for.
             rewrite ? sql`${deckSynopses.contractVersion} >= ${SYNOPSIS_CONTRACT_VERSION_STAGES}` : sql`true`,
@@ -531,7 +544,7 @@ export async function startRun(
       }
       const [row] = await tx.insert(deckSynopses).values({
         deckId, userId, fingerprint: list, contractVersion,
-        model, modelCallId: unit.id, status: "pending", retryOf, createdAt: now, seenSeq,
+        model, modelCallId: unit.id, status: "pending", retryOf, createdAt: now, seenSeq, winNote: win.note,
       }).returning({ id: deckSynopses.id });
       return { runId: row.id, callId: unit.id };
     });
@@ -574,6 +587,8 @@ export async function finishRun(
     billed?: Billed | readonly Billed[];
     /** The failing call's HTTP status, when it had one (`ModelOutcome.status`). */
     errorStatus?: number;
+    /** What was wrong with the first answer; absent when it passed. */
+    firstDraft?: FirstDraftFaults | null;
   },
   now: Date = new Date(),
 ): Promise<boolean> {
@@ -586,6 +601,7 @@ export async function finishRun(
         inputTokens: set.usage?.inputTokens ?? null,
         outputTokens: set.usage?.outputTokens ?? null,
         errorStatus: set.errorStatus ?? null,
+        firstDraft: set.firstDraft ?? null,
       })
       .where(and(eq(deckSynopses.id, runId), eq(deckSynopses.status, "pending")))
       .returning({ callId: deckSynopses.modelCallId });
@@ -602,6 +618,12 @@ export async function finishRun(
     }
     return rows.length > 0;
   });
+}
+
+/** What was wrong with a first answer (`deck_synopses.first_draft`), so repairs can be counted by cause; null when nothing was. */
+export function firstDraftFaults(content: CheckedSynopsis, reasons: readonly string[]): FirstDraftFaults | null {
+  const refused = content.verdicts.flatMap((v) => (v.status === "refused" ? [{ section: v.section, reason: v.reason }] : []));
+  return refused.length > 0 || reasons.length > 0 ? { refused, reasons: [...reasons] } : null;
 }
 
 /**
@@ -634,12 +656,16 @@ async function run(
   if (retry && (!current || current.id !== retry.id || current.fingerprint !== reading.list)) return { kind: "nothing_to_retry" };
   const replacing = !retry && !!current && current.fingerprint === reading.list
     && (await overviewDataMovedFor(deckId, userId, current.seenSeq ?? 0));
+  // A NOTE SAVED SINCE is the other thing a press rewrites a current Overview for ("Re-analyze to add your note to the Overview."). Behind the
+  // switch, with the offer: a reader who sees no offer keeps the Overview the list has.
+  const words = await readWinWords(deckId, userId);
+  const forNote = !retry && noteWaits(env, current, reading.list, words.note) !== null;
   // THE METHOD-CHANGE REWRITE (free, then paid once both tries are spent), decided from eligibility and not from which button was pressed
   // (the audit's build rule 1): the notice's press, ruling D's, Re-analyze's chained write and a
   // section retry all reach here.
   const notice = methodNoticeOf({ shown: current && { contractVersion: current.contractVersion, overviewOk: !!current.content?.overview }, runs: await freeRunsFor(db, deckId) });
   const method = notice ? (freeRunAvailable(notice) ? "free" : "paid") : null;
-  if (!retry && current && current.fingerprint === reading.list && !replacing && !method) {
+  if (!retry && current && current.fingerprint === reading.list && !replacing && !forNote && !method) {
     // REUSE IS KEYED ON THE LIST (ruling B): a contract change never rewrites it. The one exception
     // is data under the list moving (deck notices D11): the read marks that overview stale and
     // offers *Write a new overview*, which must then write one rather than hand the same one back.
@@ -663,11 +689,15 @@ async function run(
     base = current;
   }
   const refused = base ? refusedSections(base.content) : null;
-  const prompt = buildSynopsisPrompt(facts, base && refused ? { keep: base.content, refused } : undefined, { v2: true, contract8: true, stages: stagesPromptOption(facts) });
+  // The plan is written with the Overview. A stored one stands through a retry, whose sections are then held to it.
+  const winAsk: WinAsk = { words, ...(base?.content.wins ? { keep: base.content.wins } : {}) };
+  const prompt = buildSynopsisPrompt(facts, base && refused ? { keep: base.content, refused } : undefined, { v2: true, contract8: true, stages: stagesPromptOption(facts, undefined, winAsk) });
 
   // The model this write runs on, which is what its run and its bill record.
   const modelName = deps.modelName;
-  const started = await startRun(deckId, userId, reading.list, modelName, deps.now(), base?.id ?? null, !retry, reading.seenSeq, replacing, contract, method, units);
+  const started = await startRun(deckId, userId, reading.list, modelName, deps.now(), base?.id ?? null, !retry, reading.seenSeq, replacing, contract, method, units,
+    // A section retry keeps the sections that passed, so it keeps the note they were written from.
+    { note: base ? base.winNote ?? null : words.note, replaces: forNote ? current!.createdAt : null });
   if (started.kind !== "started") return started;
 
   // EVERY PATH AFTER THE RESERVATION SETTLES THE RUN. A throw anywhere past here (the catalog
@@ -678,6 +708,8 @@ async function run(
   // settle records what it cost, the fallback in the `catch` included. A throw in the catalog read
   // or the checks comes after a reply that was billed all the same.
   let billed: Billed[] | undefined;
+  // In scope for the whole block too, so a throw after a billed repair still records why it was sent.
+  let firstDraft: FirstDraftFaults | null = null;
   // Each provider call is its own part (the write, then any repair), with the effort the request
   // asked for; a stub sets none.
   const effort = modelName === STUB_MODEL ? null : synopsisCallSettings(true).effort;
@@ -685,7 +717,7 @@ async function run(
   // what is left of it, so the write can never outlast the deck page's `maxDuration`.
   const startedAt = deps.now().getTime();
   const remaining = () => SYNOPSIS_DEADLINE_MS - (deps.now().getTime() - startedAt);
-  const call = async (req: { system: string; user: string }): Promise<ModelOutcome<SynopsisReply>> => {
+  const call = async (req: { system: string; user: string; wins: boolean }): Promise<ModelOutcome<SynopsisReply>> => {
     try {
       return await deps.model({ ...req, deadlineMs: remaining(), v2: true, stages: true }, facts);
     } catch (error) {
@@ -695,7 +727,7 @@ async function run(
     }
   };
   try {
-    const outcome = await call(prompt);
+    const outcome = await call({ ...prompt, wins: !winAsk.keep });
     billed = synopsisBills(modelName, effort, outcome.usage);
 
     if (!outcome.ok) {
@@ -708,6 +740,7 @@ async function run(
     // Contract 13: the sections the explained-once pass and its checks leave for the repair, beyond
     // the ones the validator refused (`stages-run.ts` says which checks gate and which advise).
     const extra = !base ? stagesRepairTargets(content, outcome.value as StagesReply, facts) : { sections: [] as SectionId[], reasons: [] as string[] };
+    firstDraft = base ? null : firstDraftFaults(content, extra.reasons);
     if (base && refused) {
       content = mergeRetry(base.content, content, refused).content;
     } else if ((refusedSections(content).length > 0 || extra.sections.length > 0) && remaining() >= SYNOPSIS_REPAIR_MIN_MS) {
@@ -717,7 +750,9 @@ async function run(
       // byte for byte. A refused section the repair fails again stays refused, now with the
       // repair's own reason and counts, which is what a later Try again is asked to fix.
       const failing = [...new Set([...refusedSections(content), ...extra.sections])];
-      const repair = await call(repairPrompt(facts, content, failing, true, outcome.value, { reasons: extra.reasons }));
+      // A plan that held up is not asked for twice; one that did not gets this one more chance, and never a call of its own.
+      const again: WinAsk = { words: winAsk.words, ...(content.wins ? { keep: content.wins } : {}) };
+      const repair = await call({ ...repairPrompt(facts, content, failing, true, outcome.value, { reasons: extra.reasons, wins: again }), wins: !again.keep });
       usage = sumUsage(usage, repair.usage);
       billed = synopsisBills(modelName, effort, outcome.usage, repair.usage);
       content = await applyRepair(content, repair, failing, facts, true, true);
@@ -727,7 +762,7 @@ async function run(
     const result = outcomeOf(content.verdicts);
     const written = await finishRun(
       started,
-      { outcome: result, content, usage: usage ?? null, charge, billed },
+      { outcome: result, content, usage: usage ?? null, charge, billed, firstDraft },
       deps.now(),
     );
     if (!written) return { kind: "superseded" };
@@ -741,7 +776,7 @@ async function run(
   } catch (error) {
     reportSurvived("synopsis.write", error);
     console.error("synopsis write failed after its reservation", error);
-    const settled = await finishRun(started, { outcome: "upstream_busy", content: null, usage: null, charge: "refunded", billed }, deps.now());
+    const settled = await finishRun(started, { outcome: "upstream_busy", content: null, usage: null, charge: "refunded", billed, firstDraft }, deps.now());
     return settled ? { kind: "written", outcome: "upstream_busy", synopsis: null } : { kind: "superseded" };
   }
 }

@@ -1,8 +1,8 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { creditGrants, modelCalls, userPrefs } from "../../db/schema";
-import { RESERVATION_TTL_MS } from "../model/allowance-rule";
-import { dailyLimitFor } from "../model/allowance";
+import { RESERVATION_TTL_MS, type FreeRule } from "../model/allowance-rule";
+import { freeRulesFor } from "../model/allowance";
 import { isLive, remaining, type CreditGrant } from "../model/credit-rule";
 import { readEverBought } from "./chip";
 import { paymentsEnabled } from "./flag";
@@ -118,9 +118,9 @@ export async function readWelcomeState(userId: string, env: NodeJS.ProcessEnv, n
   return welcomeState({ lot, now, dismissedAt, everBought, payments: paymentsEnabled(env) });
 }
 
-/** The reader's own daily free allowance, as the credit line and /credits read it, for the welcome lines that name it. */
-export function readFreeAllowance(userId: string): Promise<number> {
-  return dailyLimitFor(db, userId);
+/** The reader's own free allowance, a day's or a week's, as the credit line and /credits read it, for the welcome lines that name it. */
+export async function readFreeAllowance(userId: string): Promise<FreeRule> {
+  return (await freeRulesFor(db, [userId])).get(userId)!;
 }
 
 /**

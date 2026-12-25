@@ -75,6 +75,9 @@ vi.mock("../lib/admin/access", async (orig) => ({ ...(await orig<object>()), isA
 vi.mock("./friends/sender-profile", () => ({ ensureSenderProfile: stub.respend }));
 vi.mock("next/navigation", async (orig) => ({ ...(await orig<object>()), redirect: stub.redirect }));
 vi.mock("../lib/discovery/tester-note", async (orig) => ({ ...(await orig<object>()), testerNoteDue: stub.noteDue }));
+const reward = vi.hoisted(() => ({ note: vi.fn(async (..._a: unknown[]): Promise<unknown> => null), state: vi.fn(async (..._a: unknown[]): Promise<unknown> => null) }));
+vi.mock("../lib/rewards/launch-note", async (orig) => ({ ...(await orig<object>()), readLaunchNote: reward.note }));
+vi.mock("../lib/rewards/read", () => ({ readRewardsState: reward.state }));
 vi.mock("../lib/discovery/tour", async (orig) => ({
   ...(await orig<object>()),
   readTourSeen: async () => stub.tourSeen,
@@ -96,6 +99,7 @@ const HomePage: typeof RawHomePage = async (...args) => {
   return kids.length === 3 && kids[1]?.type === HomeTour && kids[2]?.type === RefreshOnReturn ? kids[0] : page;
 };
 const { TesterNote } = await import("../components/about/reference/tester-note");
+const { LaunchNoteOnHome } = await import("../components/about/reference/launch-note");
 const { TESTER_NOTE_PREVIEW } = await import("../lib/discovery/tester-note-preview");
 const { PushLanding } = await import("../components/push/push-landing");
 const { DeletedToast } = await import("../components/landing/deleted-toast");
@@ -582,5 +586,62 @@ describe("Home's generateMetadata (landing metadata)", () => {
     const meta = { title: "landing" };
     stub.landingMeta.mockResolvedValue(meta);
     expect(await generateMetadata()).toBe(meta);
+  });
+});
+
+describe("Home's launch note and earned credits (reward credits)", () => {
+  type El = ReactElement<Record<string, unknown> & { children?: unknown }>;
+  const flat = (node: unknown): El[] => {
+    if (Array.isArray(node)) return node.flatMap(flat);
+    if (!node || typeof node !== "object" || !("type" in node)) return [];
+    const el = node as El;
+    return [el, ...(el.type === Fragment ? flat(el.props.children) : [])];
+  };
+  const visit = async () => flat(await RawHomePage({ searchParams: Promise.resolve({}) }));
+  const STATE = { done: [], toolsTried: 0, weekDone: false };
+  beforeEach(() => {
+    stub.noteDue.mockReset();
+    stub.noteDue.mockResolvedValue(false);
+    stub.env = { FEEDBACK_ENABLED: "true" };
+    reward.note.mockReset();
+    reward.note.mockResolvedValue(null);
+    reward.state.mockReset();
+    reward.state.mockResolvedValue(null);
+  });
+
+  it("opens the note over Home, and holds the check-in form behind it", async () => {
+    reward.note.mockResolvedValue({ bonus: 12, weekly: true });
+    const drawn = await visit();
+    expect(drawn.find((el) => el.type === LaunchNoteOnHome)?.props).toMatchObject({ bonus: 12, weekly: true, preview: false });
+    expect(drawn.find((el) => el.type === CheckInPrompt)?.props.quiet).toBe(true);
+  });
+
+  it("opens the testers' note alone when both are due, and neither when neither is", async () => {
+    reward.note.mockResolvedValue({ bonus: 12, weekly: true });
+    stub.noteDue.mockResolvedValue(true);
+    expect((await visit()).some((el) => el.type === LaunchNoteOnHome)).toBe(false);
+    reward.note.mockResolvedValue(null);
+    stub.noteDue.mockResolvedValue(false);
+    const drawn = await visit();
+    expect(drawn.some((el) => el.type === LaunchNoteOnHome)).toBe(false);
+    expect(drawn.find((el) => el.type === CheckInPrompt)?.props.quiet).toBe(false);
+  });
+
+  it("hands the list to Home until it is hidden, and draws Home when its read fails", async () => {
+    const rewards = async () => (await visit()).find((el) => el.type === Dashboard)?.props.rewards;
+    reward.state.mockResolvedValue({ state: STATE, hidden: false });
+    expect(await rewards()).toEqual(STATE);
+    reward.state.mockResolvedValue({ state: STATE, hidden: true });
+    expect(await rewards()).toBeNull();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    reward.state.mockRejectedValue(new Error("db"));
+    expect(await rewards()).toBeNull();
+  });
+
+  it("answers the feedback row's link on a first-run Home, which asks nothing by itself", async () => {
+    stub.uniqueCards = 0;
+    const first = async (params: Record<string, string>) => flat(await RawHomePage({ searchParams: Promise.resolve(params) }));
+    expect((await first({})).some((el) => el.type === CheckInPrompt)).toBe(false);
+    expect((await first({ feedback: "1" })).find((el) => el.type === CheckInPrompt)?.props.askedOnly).toBe(true);
   });
 });

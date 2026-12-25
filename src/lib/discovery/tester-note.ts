@@ -3,6 +3,7 @@ import { db } from "../../db";
 import { isAdmin } from "../admin/access";
 import { TESTER_NOTE_PREVIEW } from "./tester-note-preview";
 import { flagGroupMembers, flyerCodes, userPrefs } from "../../db/schema";
+import { launched } from "../rewards/launch";
 
 type Reader = Pick<typeof db, "select">;
 type Writer = Pick<typeof db, "insert">;
@@ -34,7 +35,9 @@ export function testerNoteDueQuery(userId: string, q: Reader = db) {
  * membership moves no data stamp, so a cached answer could not see a reader added after the entry was stored. One
  * indexed EXISTS lookup; the spend below does retire the cache through the stamp trigger.
  */
-export async function testerNoteDue(userId: string): Promise<boolean> {
+export async function testerNoteDue(userId: string, now: Date = new Date()): Promise<boolean> {
+  // The shop trial ends at launch, and the note promises a daily credit and a bonus still to come.
+  if (launched(now)) return false;
   const rows = await testerNoteDueQuery(userId);
   return rows[0]?.due === true;
 }

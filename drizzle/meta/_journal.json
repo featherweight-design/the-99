@@ -2227,6 +2227,41 @@
       "when": 1797982676909,
       "tag": "0320_source_links",
       "breakpoints": true
+    },
+    {
+      "idx": 321,
+      "version": "7",
+      "when": 1798177415928,
+      "tag": "0321_how_deck_wins",
+      "breakpoints": true
+    },
+    {
+      "idx": 322,
+      "version": "7",
+      "when": 1798179491573,
+      "tag": "0322_first_draft",
+      "breakpoints": true
+    },
+    {
+      "idx": 323,
+      "version": "7",
+      "when": 1798181351538,
+      "tag": "0323_reward_credits",
+      "breakpoints": true
+    },
+    {
+      "idx": 324,
+      "version": "7",
+      "when": 1798193535280,
+      "tag": "0324_win_note_read",
+      "breakpoints": true
+    },
+    {
+      "idx": 325,
+      "version": "7",
+      "when": 1798222314760,
+      "tag": "0325_reward_screens",
+      "breakpoints": true
     }
   ]
 }

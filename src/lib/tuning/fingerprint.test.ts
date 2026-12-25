@@ -115,5 +115,9 @@ describe("the strategy focus in the fingerprint", () => {
     const tokens = tuningFingerprint({ ...base, focus: "tokens" });
     expect(tokens).not.toBe(before);
     expect(tuningFingerprint({ ...base, focus: "typal:Elf" })).not.toBe(tokens);
+    // Two picks are the same focus whichever was picked first.
+    const two = tuningFingerprint({ ...base, focus: "tokens|typal:Elf" });
+    expect(two).not.toBe(tokens);
+    expect(tuningFingerprint({ ...base, focus: "typal:Elf|tokens" })).toBe(two);
   });
 });

@@ -17,9 +17,12 @@ export type Standing = {
   ownerShare: boolean;
   /** The app-wide model-call switch is off (`Allowance.paused`). Optional, so a Standing written without it reads as running. */
   paused?: boolean;
+  /** The free credit is a week's (`Allowance.weekly`). */
+  weekly?: boolean;
   /** Paid credits left, as the `Allowance` carries them: absent while the player holds no lot. */
   welcome?: number;
   plan?: number;
+  earned?: number;
   gift?: number;
   pack?: number;
   /** The paid limit's counter, as the `Allowance` carries it: `hasCredit` shuts paid credits at it. */
@@ -44,8 +47,10 @@ export function toStanding(a: Allowance, now: Date): Standing {
     reopensAt: a.reopensAt?.toISOString() ?? null,
     ownerShare: a.ownerShare === true,
     ...(a.paused ? { paused: true } : {}),
+    ...(a.weekly ? { weekly: true } : {}),
     ...(a.welcome !== undefined ? { welcome: a.welcome } : {}),
     ...(a.plan !== undefined ? { plan: a.plan } : {}),
+    ...(a.earned ? { earned: a.earned } : {}),
     ...(a.gift !== undefined ? { gift: a.gift } : {}),
     ...(a.pack !== undefined ? { pack: a.pack } : {}),
     ...(a.paidUsedToday !== undefined ? { paidUsedToday: a.paidUsedToday } : {}),
@@ -64,9 +69,9 @@ export function lineOf(s: Standing): LineAllowance {
   const at = (v: string | null | undefined) => (v ? new Date(v) : null);
   return {
     used: s.used, limit: s.limit, nextAt: at(s.nextAt), reopensAt: at(s.reopensAt),
-    welcome: s.welcome, plan: s.plan, gift: s.gift, pack: s.pack, paidUsedToday: s.paidUsedToday, paidLimit: s.paidLimit,
+    welcome: s.welcome, plan: s.plan, earned: s.earned, gift: s.gift, pack: s.pack, paidUsedToday: s.paidUsedToday, paidLimit: s.paidLimit,
     paidBackAt: at(s.paidBackAt), planExpiresAt: at(s.planExpiresAt), planExpiring: s.planExpiring,
-    welcomeExpiresAt: at(s.welcomeExpiresAt), payments: s.payments,
+    welcomeExpiresAt: at(s.welcomeExpiresAt), payments: s.payments, weekly: s.weekly,
   };
 }
 

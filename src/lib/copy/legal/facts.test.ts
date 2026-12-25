@@ -10,14 +10,14 @@ import { ANON_REPORT_RETENTION_DAYS } from "../../feedback/purge";
 import { LAUNCH_LIST_RETENTION_DAYS } from "../../flyer/launch-purge";
 import { FLYER_HOLD_MS, FLYER_PROVEN_HOLD_MS } from "../../flyer/rules";
 import { HOLD_MS } from "../../invites/rules";
-import { PAID_DAILY_LIMIT } from "../../model/allowance-rule";
+import { PAID_DAILY_LIMIT, WEEKLY_FREE_CREDITS } from "../../model/allowance-rule";
 import { PACKS } from "../../payments/packs";
-import { WELCOME_DAYS, WELCOME_UNITS } from "../../payments/welcome";
+import { REWARD_WELCOME_UNITS, WELCOME_DAYS, WELCOME_UNITS } from "../../payments/welcome";
 import { RETAIN_MS } from "../../rate/rules";
 import { privacyDoc } from "./privacy";
 import { type LegalBlock, type LegalDoc } from "./shared";
 import { aiUseDoc } from "./ai-use";
-import { OPEN_TERMS, openTerms, termsDoc } from "./terms";
+import { OPEN_TERMS, REWARD_TERMS, openTerms, rewardTerms, termsDoc } from "./terms";
 
 const flat = (doc: LegalDoc) =>
   [...doc.intro, ...doc.sections.flatMap((s) => [...s.blocks])]
@@ -185,5 +185,24 @@ describe("the Terms once anyone can make an account", () => {
     expect(changed.sort()).toEqual(Object.keys(OPEN_TERMS).sort());
     expect(open.updated).not.toBe(termsDoc.updated);
     expect(JSON.stringify(open)).not.toContain("invite");
+  });
+});
+
+describe("the Terms with reward credits", () => {
+  it("replaces its three credits lines, on either Terms, and nothing else", () => {
+    for (const base of [termsDoc, openTerms()]) {
+      const doc = rewardTerms(base);
+      const changed = doc.sections.filter((x, i) => JSON.stringify(x) !== JSON.stringify(base.sections[i]));
+      expect(changed).toHaveLength(1);
+      const text = JSON.stringify(doc);
+      for (const [opening, lines] of REWARD_TERMS) {
+        expect(JSON.stringify(base)).toContain(opening);
+        for (const line of lines) expect(text).toContain(line);
+      }
+      expect(text).toContain(`New accounts get ${REWARD_WELCOME_UNITS} welcome credits, which expire ${WELCOME_DAYS} days`);
+      expect(WEEKLY_FREE_CREDITS).toBe(1);
+      expect(text).toContain("1 free credit a week");
+      expect(text).not.toContain(`${WELCOME_UNITS} welcome credits`);
+    }
   });
 });

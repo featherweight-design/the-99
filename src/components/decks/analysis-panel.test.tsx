@@ -11,6 +11,7 @@ import { COMMANDER, deckProfile, profileCard } from "./__fixtures__/deck-profile
 import { CardDetailProvider } from "../cards/card-detail-provider";
 // The modal is loaded on demand; loaded here, after the mocks, a press draws it in the same tick.
 await (await import("../cards/card-detail-provider")).warmCardModal();
+import { howDeckWinsCopy } from "../../lib/copy/how-deck-wins";
 import { deckAnalysisCopy } from "../../lib/copy/deck-analysis";
 import { deckBenchmarksCopy } from "../../lib/copy/deck-benchmarks";
 import type { ProfileState } from "./use-deck-profile";
@@ -20,7 +21,7 @@ import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
 const copy = deckAnalysisCopy.panel;
 const AT = new Date().toISOString();
 const onRequest = vi.fn();
-type Extra = Partial<Pick<React.ComponentProps<typeof AnalysisPanel>, "pressNote" | "hold" | "overviewReady" | "overview" | "declaration" | "compact">>;
+type Extra = Partial<Pick<React.ComponentProps<typeof AnalysisPanel>, "pressNote" | "hold" | "overviewReady" | "overview" | "declaration" | "compact" | "noteWaits">>;
 const panel = (state: ProfileState, extra: Extra = {}) => (
   <CardDetailProvider fetchCard={async () => null}>
     <AnalysisPanel state={state} onRequest={onRequest} {...extra}>
@@ -149,6 +150,16 @@ describe("AnalysisPanel", () => {
   it("draws no banner over a fresh reading", () => {
     draw(ready());
     expect(banner()).toBeNull();
+  });
+
+  // "How this deck wins": a note the Overview has not read offers Re-analyze over a reading that is still right.
+  it("offers Re-analyze for a saved note over a fresh reading, and says the changed deck's line over a stale one", () => {
+    const { unmount } = draw(ready(), { noteWaits: "said" });
+    expect(banner()!.textContent).toContain(howDeckWinsCopy.reanalyze.said);
+    unmount();
+    draw(ready({ fresh: false }), { noteWaits: "said" });
+    expect(banner()!.textContent).toContain(deckAnalysisCopy.banner.stale);
+    expect(banner()!.textContent).not.toContain(howDeckWinsCopy.reanalyze.said);
   });
 
   // 2i: a stale reading stays WHOLE under the banner, which offers Re-analyze.

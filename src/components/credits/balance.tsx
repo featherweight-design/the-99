@@ -60,18 +60,20 @@ function WelcomeSub({ cell, welcome }: { cell: BalanceCell & { expires: NonNulla
 
 const c = creditsPageCopy.bal;
 
-const LABEL = { free: c.free, welcome: c.welcome, plan: c.plan, gift: c.gift, pack: c.packs } as const;
+const LABEL = { free: c.free, welcome: c.welcome, plan: c.plan, earned: c.earned, gift: c.gift, pack: c.packs } as const;
 
 // The chevron at a join: a turned square, drawn on its top and right edges only. Each side has its own colour
 // (`check:border-collision`: a bare `border-r` is also a theme colour).
 const JOIN =
   "before:absolute before:left-[-5px] before:top-1/2 before:-mt-[4px] before:h-[8px] before:w-[8px] before:rotate-45 before:border-t before:border-r before:border-solid before:border-t-[color:var(--border-strong)] before:border-r-[color:var(--border-strong)] before:bg-[color:var(--surface)] before:content-['']";
 
-export function Balance({ total, cells, freeLimit, nextAtMs, added, paidToday = null, welcome = null }: {
+export function Balance({ total, cells, freeLimit, nextAtMs, weekly = false, added, paidToday = null, welcome = null }: {
   total: number;
   cells: readonly BalanceCell[];
   freeLimit: number;
   nextAtMs: number | null;
+  /** The free credit comes back weekly (reward credits): its line names a day, not a time. */
+  weekly?: boolean;
   /** Credits the return just added to the Packs cell, drawn as `+40` in `--success` (R2) only while
    *  the cell holds more than that: when the delta is the whole balance (a first purchase) the band already says it
    *  (Hugh, 2026-10-17). */
@@ -104,18 +106,20 @@ export function Balance({ total, cells, freeLimit, nextAtMs, added, paidToday = 
             <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">{LABEL[cell.key]}</span>
             <span className="flex items-baseline gap-[4px] font-mono text-[24px] font-semibold leading-[1.05] text-[color:var(--fg)] md:text-[30px]">
               {cell.value}
-              {cell.key === "free" ? <small className="text-[12px] font-normal leading-[normal] text-[color:var(--fg-faint)]">{c.freeOf(freeLimit)}</small> : null}
+              {cell.key === "free" && !weekly ? <small className="text-[12px] font-normal leading-[normal] text-[color:var(--fg-faint)]">{c.freeOf(freeLimit)}</small> : null}
               {cell.key === "pack" && added && cell.value > added ? <small className="text-[11px] font-semibold leading-[normal] text-[color:var(--success)]">{c.added(added)}</small> : null}
             </span>
             <span className="min-h-[14.7px] font-mono text-[10.5px] leading-[14.7px] text-[color:var(--fg-muted)]">
               {cell.key === "free"
-                ? nextAtMs === null ? c.freeFull(freeLimit) : hydrated ? c.freeNext(clockTime(new Date(nextAtMs))) : null
+                ? weekly ? (nextAtMs === null ? c.weekReady : hydrated ? c.weekNext(stripDay(new Date(nextAtMs))) : null)
+                : nextAtMs === null ? c.freeFull(freeLimit) : hydrated ? c.freeNext(clockTime(new Date(nextAtMs))) : null
                 : cell.key === "welcome" && cell.expires ? <WelcomeSub cell={{ ...cell, expires: cell.expires }} welcome={welcome} />
-                : cell.key === "plan" ? c.planSub : cell.key === "pack" ? c.packsSub : null}
+                : cell.key === "plan" ? c.planSub : cell.key === "earned" ? c.earnedSub : cell.key === "pack" ? c.packsSub : null}
             </span>
           </li>
         ))}
       </ul>
+      {weekly && !cells.some((x) => x.key === "free") ? <p className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)]">{c.weekWaits}</p> : null}
       {paidToday ? (
         // The line is mono 11px in `--fg-muted` with a 64 x 5 meter beside it; at the limit the fill is `--warning`, never `--danger`.
         <p data-testid="paid-today" data-at-limit={paidToday.atLimit} className="m-0 flex items-start gap-[8px] font-mono text-[11px] leading-[1.55] text-[color:var(--fg-muted)]">

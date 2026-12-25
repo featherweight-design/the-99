@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
+import { deckCutsCopy } from "../copy/deck-cuts";
 import { cutFacts } from "./cuts";
 import { deck, profile, support } from "./cuts-fixture";
 import { buildCutsPack } from "./cuts-evidence";
 import { MAX_CUTS_PER_RUN } from "./cuts-ask";
+import { PLAN_LINE, WINS_HEADING, WINS_LINE } from "./plan-line";
 import { buildCutsPrompt, CUTS_PROMPT_VERSION } from "./cuts-prompt";
 
 const build = (intent: string | null = null, sup = true) =>
@@ -22,7 +24,58 @@ describe("buildCutsPrompt", () => {
     expect(user).not.toMatch(/- cmc 7: have/);
   });
 
-  it("has its own version", () => expect(CUTS_PROMPT_VERSION).toBe(6));
+  it("names the player's focus and marks its cards, and says nothing of one on a deck with none", () => {
+    const at = (kept: string[]) => buildCutsPrompt({ ...buildCutsPack({
+      facts: cutFacts({ profile: profile(), locked: new Set(), support: null, declaredBracket: null }),
+      commanderName: "Gishath", keyCards: [], intent: null, focus: [{ name: "Tokens", oracleIds: ["bear0"] }, { name: "Mill", oracleIds: [] }],
+    }), focus: { names: ["Tokens", "Mill"], kept } });
+    expect(at(["bear0"]).user).toContain("The player's focus: Tokens and Mill.");
+    expect(at(["bear0"]).user).toContain("carries the focus: Tokens");
+    expect(at(["bear0"]).system).toContain(deckCutsCopy.prompt.focus(true));
+    expect(at([]).system).toContain(deckCutsCopy.prompt.focus(false));
+    expect(build().system + build().user).not.toMatch(/focus/);
+  });
+
+  it("has its own version", () => expect(CUTS_PROMPT_VERSION).toBe(9));
+
+  const wins = { note: null as string | null, text: "Fill the board, then swing.", parts: [{ label: "Fill the board", cards: [{ oracleId: "bear1", name: "bear1" }] }, { label: "Swing", cards: [{ oracleId: "gone", name: "Gone" }] }] };
+  const winning = (intent: string | null, intentIsNote = false) => buildCutsPrompt(buildCutsPack({
+    facts: cutFacts({ profile: profile(), locked: new Set(), support: null, declaredBracket: null }),
+    commanderName: "Gishath", keyCards: [], intent, intentIsNote, wins: { ...wins, note: intentIsNote ? intent : null },
+  }));
+
+  it("carries how the deck wins with the cards it still holds, and reads a tagline only without it", () => {
+    const { system, user } = winning("This deck rocks!");
+    expect(user).toContain("How this deck wins: Fill the board, then swing.\n- Fill the board: bear1\n");
+    expect(user).not.toContain("Gone");
+    expect(user).not.toContain("This deck rocks!");
+    expect(system).toContain(WINS_LINE);
+    expect(system).toContain("Never cut these cards, which carry how the deck wins: bear1.");
+    expect(system).not.toContain(PLAN_LINE);
+  });
+
+  it("reads the plan and binds no cut to it once the note has moved on", () => {
+    const { system, user } = buildCutsPrompt(buildCutsPack({
+      facts: cutFacts({ profile: profile(), locked: new Set(), support: null, declaredBracket: null }),
+      commanderName: "Gishath", keyCards: [], intent: "Mill them out.", intentIsNote: true, wins,
+    }));
+    expect(user).toContain("How this deck wins: Fill the board");
+    expect(system).not.toContain("Never cut these cards");
+  });
+
+  it("puts the player's note over the written plan", () => {
+    const { system, user } = winning("Make them fight.", true);
+    expect(user).toContain("Make them fight.");
+    expect(system).toContain(PLAN_LINE);
+    expect(system).toMatch(/the player's description says .*then every part of "How this deck wins", then/);
+  });
+
+  it("says nothing of a plan on a deck with none", () => {
+    const { system, user } = build();
+    expect(system + user).not.toContain(WINS_HEADING);
+    expect(system).not.toContain(PLAN_LINE);
+    expect(build("Big fliers.").system).toContain(PLAN_LINE);
+  });
 
   it("asks for three more cuts than the deck needs, says how many it needs, and carries the player-text rule and the cite rules", () => {
     const { system } = build();
@@ -96,6 +149,16 @@ describe("the plan in the prompt (v2)", () => {
     expect(user).toContain("Basic lands: Forest 37.");
     expect(user).toContain("| piece of an assembled combo |");
     expect(user).toContain("| needs G");
+  });
+
+  it("bars a cut of an assembled combo's piece, unless the player asks for fewer combos", () => {
+    expect(withPlan().system).toContain("never cut it. A cut of one is discarded.");
+    const asked = buildCutsPrompt(buildCutsPack({
+      facts: cutFacts({ profile: profile(), locked: new Set(), support: null, declaredBracket: null }),
+      commanderName: "Gishath", keyCards: [], intent: "Casual, no infinite combos", plan,
+    }));
+    expect(asked.system).not.toContain("A cut of one is discarded.");
+    expect(asked.system).toContain("cut one only when the player's words ask for fewer combos");
   });
 
   it("puts the role counts under a context-only heading, and leaves per-card role surplus out", () => {

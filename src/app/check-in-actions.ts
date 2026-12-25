@@ -8,6 +8,7 @@ import { lockState, markShown, saveState } from "../lib/feedback/check-in-state"
 import { feedbackEnabled } from "../lib/feedback/flag";
 import { enforceHit } from "../lib/rate/observe";
 import { requestFlags } from "../lib/flags/request";
+import { checkRewardsLater } from "../lib/rewards/later";
 
 // The check-in on Home (flyer trial PR 6; handoff `Survey-Phone`, `Survey-Desktop`). Home is cached whole, so the due
 // test is NOT in its payload: a small client component asks `checkInDue` after the page settles, which counts today's
@@ -36,8 +37,11 @@ export async function checkInDue(): Promise<boolean> {
   });
 }
 
-/** Send: one `check_in` feedback row and the check-in ends, in one transaction. Answered twice, it writes once. */
-export async function sendCheckIn(input: { rating: unknown; uses: unknown; pod: unknown; note: unknown }): Promise<CheckInOutcome> {
+/**
+ * Send: one `check_in` feedback row and the check-in ends, in one transaction. Answered twice, it writes once, except when
+ * the reader opened the form themselves (`asked`): that answer is kept though the check-in ended, or was closed, before.
+ */
+export async function sendCheckIn(input: { rating: unknown; uses: unknown; pod: unknown; note: unknown; asked?: unknown }): Promise<CheckInOutcome> {
   const userId = await requireUserId();
   if (!(await enabledFor(userId))) return { ok: false, reason: "off" };
   const answers = input && typeof input === "object" ? parseCheckIn(input) : null;
@@ -47,8 +51,8 @@ export async function sendCheckIn(input: { rating: unknown; uses: unknown; pod: 
   const now = new Date();
   await db.transaction(async (tx) => {
     const state = await lockState(tx, userId, now);
-    if (state.endedAt) return;
-    await saveState(tx, userId, end(state, now));
+    if (state.endedAt && input.asked !== true) return;
+    if (!state.endedAt) await saveState(tx, userId, end(state, now));
     await tx.insert(playerFeedback).values({
       userId,
       kind: "check_in",
@@ -56,6 +60,7 @@ export async function sendCheckIn(input: { rating: unknown; uses: unknown; pod: 
       source: "home",
     });
   });
+  checkRewardsLater(userId);
   return { ok: true };
 }
 

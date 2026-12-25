@@ -22,7 +22,8 @@ vi.mock("../../db", () => ({ db: { execute: vi.fn(async () => ({ rows: dbRows.ro
 import type { ModelOutcome } from "../model/client";
 import { formatPoolList } from "./pool-list";
 import type { JudgeReply, ShortlistReply } from "./the-read";
-import { beginTheRead, runTheRead, shortlistPrefix, type TheReadDeps, type TheReadInputs } from "./the-read-run";
+import { READ_SHORTLIST_LINES } from "./limits";
+import { beginTheRead, runTheRead, shortlistPrefixes, type TheReadDeps, type TheReadInputs } from "./the-read-run";
 
 const usage = { inputTokens: 100, outputTokens: 10, cacheReadTokens: 0, cacheWriteTokens: 0 };
 const commander = (id: string, name: string) => ({ oracleId: id, name, colorIdentity: ["B"], typeLine: "Legendary Creature — Horror", tags: [] });
@@ -126,13 +127,37 @@ describe("runTheRead", () => {
     expect(d.shortlist).not.toHaveBeenCalled();
   });
 
-  it("caches the shortlist's prefix only when it is the whole list every press shares", async () => {
-    const whole = deps(ok({ keys: [] }), ok({ picks: [] }));
-    await runTheRead("u", input, whole, inputs());
-    expect(vi.mocked(whole.shortlist).mock.calls[0][0].cache).toBe(true);
-    const filtered = deps(ok({ keys: [] }), ok({ picks: [] }));
-    await runTheRead("u", input, filtered, inputs({ narrowed: true }));
-    expect(vi.mocked(filtered.shortlist).mock.calls[0][0].cache).toBe(false);
+  describe("a list too long for one shortlist call", () => {
+    const longList = formatPoolList(Array.from({ length: READ_SHORTLIST_LINES + 1 }, (_, i) => commander(i === 0 ? "a" : i === 1 ? "b" : `x${i}`, `N${String(i).padStart(5, "0")}`)), "g");
+    const long = () => inputs({ list: longList });
+    const twoParts = (first: ModelOutcome<ShortlistReply>, second: ModelOutcome<ShortlistReply>) => {
+      const d = deps(first, ok({ picks: [{ key: 2, reason: "Draws cards." }] }));
+      vi.mocked(d.shortlist).mockResolvedValueOnce(first).mockResolvedValueOnce(second);
+      return d;
+    };
+
+    it("is read in two calls, each billed, and judged as one shortlist", async () => {
+      const d = twoParts(ok({ keys: [1] }), ok({ keys: [2] }));
+      expect(await runTheRead("u", input, d, long())).toMatchObject({ kind: "read", result: { weighed: 2 } });
+      expect(d.shortlist).toHaveBeenCalledTimes(2);
+      const shortlistBill = { model: "s", usage, step: "shortlist", effort: "medium" };
+      expect(store.settleTheRead.mock.calls[0][2]).toEqual([shortlistBill, shortlistBill, { model: "j", usage, step: "judgement", effort: "medium" }]);
+    });
+
+    it("fails the read when either part fails, billing both and judging nothing", async () => {
+      const d = twoParts(ok({ keys: [1] }), { ok: false, errorClass: "timeout", usage });
+      expect(await runTheRead("u", input, d, long())).toEqual({ kind: "failed", errorClass: "timeout" });
+      expect(d.judge).not.toHaveBeenCalled();
+      expect(store.settleTheRead.mock.calls[0][2]).toHaveLength(2);
+    });
+
+    it("lands the bill of the part that answered when the other throws", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const d = deps(ok({ keys: [1] }), ok({ picks: [] }));
+      vi.mocked(d.shortlist).mockRejectedValueOnce(new Error("boom"));
+      expect(await runTheRead("u", input, d, long())).toEqual({ kind: "failed", errorClass: "interrupted" });
+      expect(store.settleTheRead.mock.calls[0][2]).toHaveLength(1);
+    });
   });
 
   it("stores the answer under its fingerprint, or under one no ask can match when the collection moved meanwhile", async () => {
@@ -249,11 +274,23 @@ describe("runTheRead", () => {
   });
 });
 
-describe("the shortlist's prefix", () => {
+describe("the shortlist's prompts", () => {
   it("is the whole list with no filter set, and only the pool's lines with one (plan (d))", () => {
-    expect(shortlistPrefix(inputs())).toContain("3|Gamma");
-    const narrowed = shortlistPrefix(inputs({ narrowed: true }));
+    const [whole, ...rest] = shortlistPrefixes(inputs());
+    expect(rest).toEqual([]);
+    expect(whole).toContain("3|Gamma");
+    const [narrowed] = shortlistPrefixes(inputs({ narrowed: true }));
     expect(narrowed).toContain("1|Alpha");
     expect(narrowed).not.toContain("3|Gamma");
+  });
+
+  it("deals the lines across calls when there are too many for one, each line in exactly one", () => {
+    const parts = shortlistPrefixes(inputs(), 2);
+    expect(parts).toHaveLength(2);
+    expect(parts[0]).toContain("1|Alpha");
+    expect(parts[0]).toContain("3|Gamma");
+    expect(parts[0]).not.toContain("2|Beta");
+    expect(parts[1]).toContain("2|Beta");
+    expect(parts[1]).not.toContain("1|Alpha");
   });
 });

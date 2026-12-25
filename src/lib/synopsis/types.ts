@@ -1,3 +1,5 @@
+import type { WinPlan } from "../how-deck-wins/plan";
+
 /**
  * The deck synopsis's shapes (sub-project 6). Types only, and pure, so the validator, the store
  * and the UI all compile against one definition.
@@ -96,6 +98,9 @@ export type SectionVerdict =
   | { section: SectionId; status: "ok"; failed: 0; total: number }
   | { section: SectionId; status: "refused"; reason: RefusalReason; failed: number; total: number };
 
+/** What was wrong with a first answer that did not pass: the sections the validator refused, and the stages checks' reasons as the repair was told them. */
+export type FirstDraftFaults = { refused: { section: SectionId; reason: RefusalReason }[]; reasons: string[] };
+
 /**
  * What is stored and shown: every section's verdict, and the content of the ones that passed. A
  * refused section's content is never stored, so no partial sentence can ever reach a reader.
@@ -173,6 +178,9 @@ export type CheckedSynopsis = {
   alternate?: string;
   /** Contract 13: the Backup line (`plans.backups[0]`), drawn under Close. Absent when the reply had none or it failed its check, and on every older row. */
   backup?: string;
+  /** "How this deck wins", written with a player's Overview (`how-deck-wins/plan.ts`). Absent on a precon's, on every row from before
+   *  it was asked for, and when the plan did not hold up. No verdict covers it and no renderer has to draw it. */
+  wins?: WinPlan;
   /** Every resolved mark, keyed by `normalizeName` of the name as written (case, curly quotes and
    *  spacing folded), to the card it opens. A renderer looks a mark up through `normalizeName`. */
   cards: Record<string, { oracleId: string; name: string }>;

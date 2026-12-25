@@ -83,6 +83,12 @@ export type Drop = {
     | "commander" | "overCap" | "offSet" | "notOwned"
     // Suggested changes v2: a line that breaks the player's bracket choice (`v2/bracket-aim.ts`).
     | "bracketAim"
+    // Suggested changes v2: a cut of a piece of a combo the deck assembles, unasked (`combo-guard.ts`).
+    | "comboPiece"
+    // A cut of a card the deck's written plan names, unasked (`protectedPlan`).
+    | "planCard"
+    // Suggested changes v2: the second look found that the case for the card, read against its rules text, does not hold (`second-look.ts`).
+    | "secondLook"
     // Suggested changes v2: a reason names an evergreen keyword the card does not have (`card-facts.ts`).
     | "cardFact";
   /** The card this drop is about, for a refusal sentence that names it — the model's own
@@ -161,10 +167,16 @@ export type V2RunReport = {
   target?: { add: number; cut: number };
   /** The restriction that bound a short list (§5.5), or null when none did. */
   shortReason?: { add: ShortReason | null; cut: ShortReason | null };
-  /** An owned-only run used every card of its complete owned pool, both tiers (`V2List.poolExhausted`): its additions are every owned
+  /** An owned-only run used every card of its complete owned pool, every owned list (`V2List.poolExhausted`): its additions are every owned
    *  card that fits, and a short additions list is bound by owning (`shortReason.add` is `notOwned`). Absent otherwise. */
   poolExhausted?: true;
   cutsFailed?: { errorClass: string } | null;
+  /** The Maybeboard's cards when the run started (oracle ids, newest first), once this run read them: an addition among them
+   *  came from it, and none among them means it was checked with no better fit. Empty for an empty one, absent for a
+   *  run whose read of it failed and for a run from before it. */
+  maybeIds?: readonly string[];
+  /** Lines whose reason the second look corrected before they were saved. Absent when none were. */
+  reworded?: number;
   budgetReached?: boolean;
   charge?: { outcome: "spent" } | { outcome: "refunded"; why: string };
   /** Settled with its saved lines when it did not finish: the reaper, or a failed line save (plan P4). */
@@ -379,6 +391,8 @@ export function validateSuggestions(args: {
       // Never cut (Locked): a FILTER, whatever the prompt told the model (D4).
       if (cutRow.locked) return { rule: "neverCut", name: s.card };
       if (keyCards.has(card.oracleId)) return { rule: "keyCard" };
+      if (pack.planKept?.includes(card.oracleId)) return { rule: "planCard" };
+      if (pack.comboKept?.includes(card.oracleId)) return { rule: "comboPiece" };
       // "Just to fix a role count": a universal staple may still go for a reason the PLAYER gave, a
       // game, a note, their stated intent or what they asked this run (H35, PR 4b), each checked
       // against what they wrote below. A role count is not that, and neither is a decklist
@@ -508,12 +522,14 @@ export function validateSuggestions(args: {
       case "notes":
       case "request":
         return citationQuotesPlayerText(pack.notes, c.value);
-      // A focus citation names the deck's own focus, as the pack writes it, and states no figure: how far an addition moves
+      // A focus citation names the deck's own focus (either of two), as the pack writes it, and states no figure: how far an addition moves
       // the focus is the app's chip (`strategyChips`), written after validation. Every deck's schema carries the kind; only
       // a deck with a focus is told to use it. The figure check looks past the name, which can hold digits ("+1/+1 counters").
       case "focus": {
-        const name = pack.focus?.name.toLowerCase();
-        return name !== undefined && text.includes(name) && !/\d/.test(text.replace(name, ""));
+        const names = pack.focus ? [pack.focus.name, ...(pack.focus.also ? [pack.focus.also.name] : [])].map((n) => n.toLowerCase()) : [];
+        // The longer name first, so one that holds the other is taken out whole.
+        const rest = [...names].sort((a, b) => b.length - a.length).reduce((t, n) => t.replace(n, ""), text);
+        return names.some((n) => text.includes(n)) && !/\d/.test(rest);
       }
       case "mix": {
         // A target and its figure, as the targets list writes it: `draw 4 of 10`. The cell the

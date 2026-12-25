@@ -4,18 +4,19 @@ import { playerTextBody } from "../model/player-text";
 import type { CutsPack, CutsPackCard } from "./cuts-evidence";
 import type { CutCite, CutProposal, CutsResponse } from "./cuts-schema";
 import { presentationFailures, type RuleKey } from "./presentation";
+import { fitReason, type LookVerdict } from "./second-look";
 
 /**
  * What the model is NOT trusted about in a Proposed cuts reply. Pure and client-safe; the catalog
  * lookup is injected as `resolveName`. A cut is dropped, with a named reason and never repaired, only
- * when the CARD is not a valid cut (not a card, not in the deck, a Key card, a repeat). A cut is the
+ * when the CARD is not a valid cut (not a card, not in the deck, a Key card, a piece of an assembled combo, a repeat). A cut is the
  * player's call even when no option is ideal, so a claim the facts do not support does not drop the
  * cut: the unverifiable claim goes, the cites that held stay, and a cut left with none of its own
  * words shows the deck's own counts for the card instead (`softened` in the report). Survivors are
  * kept in the model's order up to the cuts the run names (`pack.named`); beyond it is `tooMany`.
  */
 export type CutDropRule =
-  | "cardExists" | "notInDeck" | "keyCard" | "duplicate" | "tooMany" | "citeMismatch"
+  | "cardExists" | "notInDeck" | "keyCard" | "planCard" | "comboPiece" | "focusCard" | "duplicate" | "tooMany" | "citeMismatch" | "secondLook"
   | Extract<RuleKey, "noBracketClaim" | "noResultClaim" | "quotedNote">;
 
 export type CutDrop = { position: number; rule: CutDropRule; name?: string; cite?: CutCite["kind"] };
@@ -24,7 +25,7 @@ export type CutDrop = { position: number; rule: CutDropRule; name?: string; cite
  * A cut kept without something the model said of it: `cite` names the kind of cite that failed and
  * `failed` the cite itself, as the model wrote it; `rule` the text rule that did.
  */
-export type CutSoftened = { position: number; name: string; rule: "citeMismatch" | Extract<CutDropRule, "noBracketClaim" | "noResultClaim" | "quotedNote">; cite?: CutCite["kind"]; failed?: CutCite };
+export type CutSoftened = { position: number; name: string; rule: "citeMismatch" | "secondLook" | Extract<CutDropRule, "noBracketClaim" | "noResultClaim" | "quotedNote">; cite?: CutCite["kind"]; failed?: CutCite };
 
 export type ValidatedCut = { oracleId: string; name: string; reason: string; cites: CutCite[]; position: number };
 
@@ -37,6 +38,8 @@ export type CutsReport = {
   drops: CutDrop[];
   /** Cuts kept with their reason or a cite removed. Absent on a run from before cuts were kept this way. */
   softened?: CutSoftened[];
+  /** Cuts whose reason the second look corrected before they were saved. Absent when none were. */
+  reworded?: number;
   /** The figures the chips quote, as they stood when the validator checked the cites. Stored with the
    *  run so a cut made from the result does not change the evidence of the lines still open. */
   chips?: ChipContext;
@@ -84,7 +87,7 @@ export function validateCuts(args: {
   reply: CutsResponse;
   pack: CutsPack;
   resolveName: (name: string) => { oracleId: string } | null;
-}): { kept: ValidatedCut[]; dropped: CutDrop[]; report: CutsReport } {
+}): { kept: ValidatedCut[]; dropped: CutDrop[]; report: CutsReport; replyAt: ReadonlyMap<string, number> } {
   const { reply, pack, resolveName } = args;
   const inDeck = new Map(pack.cards.map((c) => [c.oracleId, c]));
   const keyIds = new Set(pack.keyCardIds);
@@ -109,6 +112,8 @@ export function validateCuts(args: {
   return {
     kept,
     dropped,
+    // Where each kept cut stood in the reply, which is how the report numbers its lines.
+    replyAt: new Map(survivors.map((s) => [s.oracleId, s.at])),
     report: { askedCount: reply.cuts.length, survivedCount: survivors.length, keptCount: kept.length, over: pack.ask, named: pack.named, drops: dropped, ...(softened.length > 0 ? { softened } : {}) },
   };
 
@@ -118,6 +123,9 @@ export function validateCuts(args: {
     const card = inDeck.get(resolved.oracleId);
     if (!card) return { rule: "notInDeck" };
     if (keyIds.has(card.oracleId)) return { rule: "keyCard" };
+    if (pack.wins?.kept.includes(card.oracleId)) return { rule: "planCard" };
+    if (pack.comboKept.includes(card.oracleId)) return { rule: "comboPiece" };
+    if (pack.focus?.kept.includes(card.oracleId)) return { rule: "focusCard" };
     if (seen.has(card.oracleId)) return { rule: "duplicate" };
     // The card is a valid cut. What the model SAID about it is checked next, and a claim the facts do not
     // support is removed rather than costing the player the cut.
@@ -133,4 +141,52 @@ export function validateCuts(args: {
       soft: failedCite ? { rule: "citeMismatch", cite: failedCite.kind, failed: failedCite } : { rule: textFail! },
     };
   }
+}
+
+/** The kept cuts as the second look reads them: one whose own reason was withheld is judged on the card alone. */
+export const cutsToLookAt = (kept: readonly ValidatedCut[]): { oracleId: string; reason: string | null }[] =>
+  kept.map((c) => ({ oracleId: c.oracleId, reason: c.reason === deckCutsCopy.unchecked ? null : c.reason }));
+
+/**
+ * The checked cuts after the second look (`second-look.ts`). Pure.
+ *
+ * A flagged cut goes while the run still names every cut the deck needs (`pack.ask`); past that it stays with its reason withheld,
+ * since a deck over 100 has to lose something and the choice is the player's. A wrong reason is replaced by the corrected one,
+ * or withheld when the correction breaks a rule: the look called the cut itself sound.
+ */
+export function withSecondLook(
+  checked: ReturnType<typeof validateCuts>, verdictOf: (cut: ValidatedCut) => LookVerdict | undefined, pack: CutsPack,
+): ReturnType<typeof validateCuts> {
+  const dropped = [...checked.dropped];
+  const softened = [...(checked.report.softened ?? [])];
+  let reworded = 0;
+  let spare = checked.kept.length - pack.ask;
+  const kept = checked.kept.flatMap((cut) => {
+    const verdict = verdictOf(cut);
+    const at = checked.replyAt.get(cut.oracleId) ?? cut.position;
+    const withheld = cut.reason === deckCutsCopy.unchecked;
+    if (!verdict || (verdict.fix === "reword" && withheld)) return [cut];
+    if (verdict.fix === "drop" && spare > 0) {
+      spare -= 1;
+      dropped.push({ position: at, rule: "secondLook", name: cut.name });
+      return [];
+    }
+    const reason = verdict.fix === "reword" ? fitReason(verdict.reason, deckCutsCopy.reasonMaxLength) : null;
+    if (reason !== null) {
+      const { broken, text } = presentationFailures(reason, pack.intent ? [{ text: playerTextBody(pack.intent.raw), date: null }] : []);
+      if (!broken.some((r) => TEXT_RULES.has(r))) {
+        reworded += 1;
+        return [{ ...cut, reason: text }];
+      }
+    }
+    if (!withheld) softened.push({ position: at, name: cut.name, rule: "secondLook" });
+    return [{ ...cut, reason: deckCutsCopy.unchecked }];
+  }).map((cut, position) => ({ ...cut, position }));
+  return {
+    kept, dropped, replyAt: checked.replyAt,
+    report: {
+      ...checked.report, keptCount: kept.length, drops: dropped,
+      ...(softened.length > 0 ? { softened } : {}), ...(reworded > 0 ? { reworded } : {}),
+    },
+  };
 }

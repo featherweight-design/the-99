@@ -73,6 +73,27 @@ export function dailyLimit(input: { groupAllowances: readonly number[]; owner: b
   return input.owner ? ownerDailyAllowanceFrom(input.ownerRaw) : defaultDailyAllowanceFrom(input.defaultRaw);
 }
 
+/** The free allowance a player is on: `limit` credits per rolling `windowMs`. */
+export type FreeRule = { limit: number; windowMs: number };
+
+/** The free credits a week, for a player on the app-wide default while `REWARD_CREDITS_ENABLED` is on for them. */
+export const WEEKLY_FREE_CREDITS = 1;
+
+/**
+ * `dailyLimit` with its window. While reward credits are on for the player (`weekly`), the app-wide default becomes
+ * `WEEKLY_FREE_CREDITS` a week; a group's allowance and the owner's stay a day's, as they were. Pure.
+ */
+export function freeRule(input: Parameters<typeof dailyLimit>[0] & { weekly: boolean }): FreeRule {
+  const ownLimit = input.owner || input.groupAllowances.some((n) => Number.isSafeInteger(n) && n > 0);
+  if (input.weekly && !ownLimit) return { limit: WEEKLY_FREE_CREDITS, windowMs: WEEKLY_WINDOW_MS };
+  return { limit: dailyLimit(input), windowMs: ALLOWANCE_WINDOW_MS };
+}
+
+/** The weekly credit starts once the welcome credits are used or gone: until then its limit is 0. A daily rule never waits. */
+export function afterWelcome(rule: FreeRule, welcomeLeft: number): FreeRule {
+  return rule.windowMs === WEEKLY_WINDOW_MS && welcomeLeft > 0 ? { ...rule, limit: 0 } : rule;
+}
+
 /**
  * Paid runs per player per rolling 24 hours (Hugh, payments scope board 2026-10-13; plan ruling E2).
  * It bounds what a bought credit can spend in a day, whatever the lot holds, and counts exactly as the
@@ -92,6 +113,8 @@ export function paidLimit(input: { groupLimits: readonly number[] }): number {
 }
 
 export const ALLOWANCE_WINDOW_MS = 24 * 60 * 60 * 1000;
+/** The weekly free credit's window: seven rolling days from the run that used it. */
+export const WEEKLY_WINDOW_MS = 7 * ALLOWANCE_WINDOW_MS;
 
 /**
  * How long a `reserved` unit counts before it is taken to be stranded.
@@ -121,9 +144,9 @@ export function unitsOf(row: Pick<LedgerRow, "units">): number {
 }
 
 /** Whether one ledger row counts against the allowance at `now`. */
-export function counts(row: LedgerRow, now: Date): boolean {
+export function counts(row: LedgerRow, now: Date, windowMs: number = ALLOWANCE_WINDOW_MS): boolean {
   const age = now.getTime() - row.createdAt.getTime();
-  if (age >= ALLOWANCE_WINDOW_MS) return false;
+  if (age >= windowMs) return false;
   if (row.status === "spent") return true;
   if (row.status === "reserved") return age < RESERVATION_TTL_MS;
   return false;
@@ -159,11 +182,15 @@ export type Allowance = {
   /** True while the app-wide model-call switch is off (`MODEL_CALLS_ENABLED`): no press may start, whatever
    *  the credits. A panel treats it as it treats `ownerShare`, with `creditsCopy.paused`. OPTIONAL likewise. */
   paused?: boolean;
+  /** Reward credits: the free credit is a week's, not a day's, and `limit` is 0 while it waits for the welcome credits. OPTIONAL likewise. */
+  weekly?: boolean;
   /** Credits left in lots (`credit-rule.ts`), spent only once `used` reaches `limit`, in `SOURCE_RANK`'s order:
-   *  the welcome lot first, then plan, then gift, then pack credits. OPTIONAL like `ownerShare`, and absent while
+   *  the welcome lot first, then plan, then earned, then gift, then pack credits. OPTIONAL like `ownerShare`, and absent while
    *  the player holds no lot. */
   welcome?: number;
   plan?: number;
+  /** Credits earned by trying features (`src/lib/rewards/`): never bought, never expiring. */
+  earned?: number;
   /** An admin's support grant (admin plan A-R5): held and spent like a lot, never bought. */
   gift?: number;
   pack?: number;
@@ -208,11 +235,11 @@ export function freeCount(a: { used: number; limit: number }): number {
 }
 
 /** Credits held in lots, of any source. */
-export type HeldLots = { welcome?: number | null; plan?: number | null; gift?: number | null; pack?: number | null };
+export type HeldLots = { welcome?: number | null; plan?: number | null; earned?: number | null; gift?: number | null; pack?: number | null };
 
-/** Credits held in lots (welcome, plan, gift, pack): the one definition of "holds a lot", so no caller sums the sources itself. */
+/** Credits held in lots (welcome, plan, earned, gift, pack): the one definition of "holds a lot", so no caller sums the sources itself. */
 export function heldCredits(a: HeldLots): number {
-  return (a.welcome ?? 0) + (a.plan ?? 0) + (a.gift ?? 0) + (a.pack ?? 0);
+  return (a.welcome ?? 0) + (a.plan ?? 0) + (a.earned ?? 0) + (a.gift ?? 0) + (a.pack ?? 0);
 }
 
 /**
@@ -250,7 +277,7 @@ export function hasCredit(a: HeldLots & {
 /**
  * Where a run costing `units` credits would be funded, as the panel can tell from the allowance it holds (Small items 7,
  * the 2-credit cue). ONE SOURCE FUNDS THE WHOLE RUN, in `reserveModelCall`'s order: the free allowance when it holds all
- * of it; else the welcome lot; else a paid lot (plan, gift or pack, all shown as paid). Lots are counted by source here,
+ * of it; else the welcome lot; else another lot (plan, earned, gift or pack, all shown as paid). Lots are counted by source here,
  * not by lot, so a source split across lots is approximated; the server's `costs: 2` refusal stays the backstop.
  *
  *   free     the free allowance holds the run; `freeAfter` is what it leaves
@@ -280,7 +307,7 @@ export function runFunding(
   const paidOk = a.paidUsedToday == null || a.paidLimit == null || paidRoom({ paidUsed: a.paidUsedToday, paidLimit: a.paidLimit }, units);
   if (paidOk) {
     if ((a.welcome ?? 0) >= units) return { source: "welcome", units };
-    if ([a.plan, a.gift, a.pack].some((n) => (n ?? 0) >= units)) return { source: "paid", units };
+    if ([a.plan, a.earned, a.gift, a.pack].some((n) => (n ?? 0) >= units)) return { source: "paid", units };
   }
   if (!hasCredit(a)) return { source: "spent", units };
   // A 1-credit run would start; this one cannot (only reachable with units > 1).
@@ -303,14 +330,14 @@ export function needsMoreCredits(
   const f = runFunding(a, units);
   if (f.source !== "short" && f.source !== "spent") return false;
   if (freeRoom({ used: 0, limit: a.limit }, units)) return false;
-  if ([a.welcome, a.plan, a.gift, a.pack].some((n) => (n ?? 0) >= units)) return false;
+  if ([a.welcome, a.plan, a.earned, a.gift, a.pack].some((n) => (n ?? 0) >= units)) return false;
   // Asked of the counter whether or not a lot is held: a reader who spent every lot on today's paid runs is held by the limit too.
   return a.paidUsedToday == null || a.paidLimit == null || paidRoom({ paidUsed: a.paidUsedToday, paidLimit: a.paidLimit }, units);
 }
 
 /** When a counted row stops counting: a spent unit at the window's edge, a reservation at its TTL. */
-function expiresAt(row: LedgerRow): number {
-  const ttl = row.status === "reserved" ? RESERVATION_TTL_MS : ALLOWANCE_WINDOW_MS;
+function expiresAt(row: LedgerRow, windowMs: number): number {
+  const ttl = row.status === "reserved" ? RESERVATION_TTL_MS : windowMs;
   return row.createdAt.getTime() + ttl;
 }
 
@@ -323,18 +350,19 @@ export function allowanceFrom(
   rows: readonly LedgerRow[],
   now: Date,
   limit: number = MODEL_DEFAULT_DAILY_ALLOWANCE,
+  windowMs: number = ALLOWANCE_WINDOW_MS,
 ): Allowance {
   // One entry per CREDIT, not per row: a 2-unit run counts twice and frees both credits at its one expiry.
   const expiries = rows
-    .filter((r) => counts(r, now))
-    .flatMap((r) => Array.from({ length: unitsOf(r) }, () => expiresAt(r)))
+    .filter((r) => counts(r, now, windowMs))
+    .flatMap((r) => Array.from({ length: unitsOf(r) }, () => expiresAt(r, windowMs)))
     .sort((a, b) => a - b);
   const used = expiries.length;
   const nextAt = used > 0 ? new Date(expiries[0]) : null;
   if (used < limit) return { used, limit, reopensAt: null, nextAt };
-  // A limit of 0 with nothing counted: the allowance is shut, and no unit is waiting to expire,
-  // so there is no honest time to name. (Indexing below would read past the end.)
-  if (used === 0) return { used, limit, reopensAt: null, nextAt };
+  // A limit of 0: the allowance is shut, and no unit leaving the window opens it, so there is no
+  // honest time to name. (Indexing below would read past the end.)
+  if (limit <= 0) return { used, limit, reopensAt: null, nextAt: null };
   // Spent: a unit is free once enough rows stop counting that one fewer than `limit` remain —
   // the (used - limit)th earliest EXPIRY, which is the earliest when the count sits at the
   // limit. By expiry, not by age: a reservation frees its unit ten minutes in, not a day in.

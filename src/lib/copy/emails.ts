@@ -93,7 +93,7 @@ export const clerkEmailCopy = {
  */
 export const launchEmailCopy = {
   subject: "The 99 is open",
-  preheader: "Make a free account and see what your cards can build. You start with 15 credits.",
+  preheader: "Make a free account and see what your cards can build. You start with 10 credits.",
   fanAlt: "A fan of commander cards around The 99’s card back, which reads Now open",
   kicker: "Now open",
   /** The landing's hero title, shipped. */
@@ -130,11 +130,11 @@ export const launchEmailCopy = {
     {
       image: "feature-credits",
       title: "Try the writing tools free",
-      body: "Your welcome credits cover nearly every writing tool at least twice before you pay anything.",
+      body: "Your welcome credits cover every writing tool once before you pay anything.",
       /** The text twin has no image, so it says what the picture shows. */
       textBody:
-        "You start with 15 welcome credits, enough for nearly every writing tool at least twice before you pay anything, and get 1 free credit every day.",
-      alt: "15 welcome credits when you join, plus 1 free credit every day",
+        "You start with 10 welcome credits, enough for every writing tool once before you pay anything. After that, you get 1 free credit every week, plus more you can earn.",
+      alt: "10 welcome credits when you join, plus 1 free credit every week",
     },
   ],
   /** Drawn twice: under the lead, and after the features with `buttonFine`. One action, one word, one link. */

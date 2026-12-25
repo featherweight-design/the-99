@@ -18,6 +18,7 @@ import { confirmTradeAction, previewConfirmAction, undoTradeConfirmAction } from
 import { tradeCopy } from "../../lib/copy/trades";
 import { PersonText, type PersonParts, type ThirdPartyName } from "../../lib/person-name";
 import { captureClientError } from "../../lib/sentry/capture-client";
+import { mayHaveEarned } from "../../lib/rewards/signal";
 import type { ConfirmPreview, PreviewLine } from "../../lib/social/trade-confirm";
 import { confirmKey, dropTrade } from "../../lib/social/trade-session";
 import { keptRead, readAgain } from "../../lib/session/session-reads";
@@ -92,6 +93,7 @@ export function TradeConfirmHost({ children }: { children: ReactNode }) {
           text: t.saved(out.added, out.removed), detail: skipped.length > 0 ? t.skipped(skipped) : out.fallback > 0 ? t.fellBack(out.fallback) : t.which(target.friend),
         });
         announceCollectionSaved();
+        mayHaveEarned();
         setReread((n) => n + 1);
       } else if (out.reason === "failed") {
         setSheet({ ...sheet, phase: "failed", tried: true });

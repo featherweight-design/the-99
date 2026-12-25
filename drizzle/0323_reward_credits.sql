@@ -1,0 +1,7 @@
+ALTER TABLE "credit_grants" DROP CONSTRAINT "credit_grants_source_check";--> statement-breakpoint
+ALTER TABLE "credit_grants" DROP CONSTRAINT "credit_grants_pack_never_expires_check";--> statement-breakpoint
+ALTER TABLE "flag_overrides" DROP CONSTRAINT "flag_overrides_switch_check";--> statement-breakpoint
+ALTER TABLE "user_prefs" ADD COLUMN "card_scanned_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "credit_grants" ADD CONSTRAINT "credit_grants_source_check" CHECK ("credit_grants"."source" in ('plan', 'pack', 'welcome', 'gift', 'earned'));--> statement-breakpoint
+ALTER TABLE "credit_grants" ADD CONSTRAINT "credit_grants_pack_never_expires_check" CHECK ("credit_grants"."source" = 'plan' or ("credit_grants"."source" in ('pack', 'gift', 'earned') and "credit_grants"."expires_at" is null) or ("credit_grants"."source" = 'welcome' and "credit_grants"."expires_at" is not null));--> statement-breakpoint
+ALTER TABLE "flag_overrides" ADD CONSTRAINT "flag_overrides_switch_check" CHECK ("flag_overrides"."switch" in ('ANNOUNCEMENTS_ENABLED', 'FEEDBACK_ENABLED', 'FLYER_TRIAL_ENABLED', 'FRIEND_LINKS_ENABLED', 'GUIDED_V2_ENABLED', 'HOW_DECK_WINS_ENABLED', 'LIST_CACHE_ENABLED', 'LORE_ENABLED', 'MODEL_CALLS_ENABLED', 'OPEN_SIGN_UP_ENABLED', 'PAYMENTS_ENABLED', 'PRECON_UPGRADE_ENABLED', 'PUSH_ENABLED', 'PUBLIC_DECK_LINKS_ENABLED', 'PUBLIC_LANDING_ENABLED', 'PUBLIC_PAGES_ENABLED', 'RELEASE_ENABLED', 'REWARD_CREDITS_ENABLED', 'SCAN_LAB_ENABLED', 'STORE_PREFERENCE_ENABLED', 'SUGGESTED_CHANGES_V2_ENABLED', 'WELCOME_CREDITS_ENABLED', 'ALL_FEATURES'));

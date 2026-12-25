@@ -28,6 +28,8 @@ import { Lock } from "../ui/lock";
 import { ResumeDecks, resumeDecks } from "./resume-decks";
 import { FriendsSection, type FriendsSectionProps } from "./friends-section";
 import { HomeTableCard } from "../rule-zero/home-table-card";
+import { HomeRewards } from "../rewards/home-rewards";
+import type { RewardsState } from "../../lib/rewards/rule";
 import { HomeTrackerCard } from "./home-tracker-card";
 import { HomeLogCard } from "../rule-zero/home-log-card";
 import type { HomeLogEntry } from "../../lib/social/rule-zero-log-home";
@@ -107,6 +109,8 @@ export type DashboardProps = {
    * collection, the panel draws after the tables and the welcome credits become its foot (G15); without, the credits stand alone.
    */
   searchUserId?: string;
+  /** Reward credits: what is earned so far, or null with the switch off, the list hidden, no cards yet or a failed read. */
+  rewards?: RewardsState | null;
   /** Asking once for a signature card (avatar handoff 20, call 5), or null: the left column's first block. */
   signature?: React.ReactNode;
   /**
@@ -319,12 +323,13 @@ export function Dashboard(props: DashboardProps) {
             would leave a blank rail squeezing the resume rows beside it for a
             block that is not there. */}
         {/* It renders when Commitments or Friends does (G7): with Commitments absent, Friends tops the column. */}
-        {((feed && !quiet) || props.commitments !== null || props.friends) && (
+        {((feed && !quiet) || props.commitments !== null || props.friends || props.rewards) && (
           <div className="contents min-[1180px]:flex min-[1180px]:w-[316px] min-[1180px]:flex-none min-[1180px]:flex-col min-[1180px]:gap-[11px]">
             {/* Direction B on a busy Home: What's new directly under the lead story below 1180 (tool-discovery R7, Q11 A), and the top
                 of this rail from 1180 (G17), in compact rows. A quiet Home draws it in the main column instead (`quiet`, above). One element, so one set of rows and one sheet: the columns are `contents` below 1180
                 and `order` places it. */}
             {feed && !quiet && <WhatsNew feed={feed} now={props.now} faces={faces} zone={props.zone ?? null} archive={props.archive ?? false} className="order-1 min-[1180px]:order-none" />}
+            {props.rewards ? <HomeRewards state={props.rewards} className="order-3 min-[1180px]:order-none" /> : null}
             {props.commitments !== null && (
               <div className={`${feed ? "order-5" : "order-3"} flex flex-col min-[1180px]:order-none`}>
                 <CommitmentsCard

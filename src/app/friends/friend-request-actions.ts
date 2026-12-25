@@ -5,6 +5,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUserId } from "../../lib/auth";
+import { checkRewardsLater } from "../../lib/rewards/later";
 import { answerFriendRequest, undoDecline } from "../../lib/social/friend-requests";
 
 /** Accept or Decline. False: nothing was waiting (answered elsewhere or withdrawn). */
@@ -14,6 +15,7 @@ export async function answerFriendRequestAction(requesterPublicId: unknown, answ
   const done = await answerFriendRequest(userId, requesterPublicId, answer);
   // A new friend shows on Home too, which reads friends live; naming `/` would clear every reader's saved Home.
   if (done) revalidatePath("/friends");
+  if (done && answer === "accept") checkRewardsLater(userId);
   return done;
 }
 

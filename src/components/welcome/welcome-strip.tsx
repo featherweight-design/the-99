@@ -43,6 +43,11 @@ const LINK =
 /** The state's sentence, its bold lead first. Used up has no lead. */
 export function stripLine(facts: WelcomeFacts, day: string): LeadLine | string {
   if (facts.lot === "usedUp") return c.usedUp(facts.units);
+  if (facts.weekly) {
+    if (facts.lot === "expiring") return c.weekly.expiring(facts.left, facts.days);
+    if (facts.lot === "held") return c.weekly.held(facts.left, day);
+    return c.weekly.partly(facts.left, facts.units, day);
+  }
   if (facts.lot === "expiring") return c.expiring(facts.left, facts.days, day);
   if (facts.lot === "held") return c.held(facts.left, day);
   return c.partly(facts.left, facts.units, day);
@@ -105,7 +110,10 @@ export function WelcomeStrip({
 
   const warn = facts.lot === "expiring";
   const usedUp = facts.lot === "usedUp";
-  const line = stripLine(facts, day.text);
+  // Only a used-up lot closes once the free credit is weekly: while credits are left the line stays, and its words take the ✕'s room.
+  const closes = usedUp || !facts.weekly;
+  // The date never splits across two lines.
+  const line = stripLine(facts, facts.weekly ? day.text.replaceAll(" ", "\u00a0") : day.text);
 
   const close = () => {
     closedHere = true;
@@ -127,7 +135,7 @@ export function WelcomeStrip({
       aria-label={welcomeCreditsCopy.region}
       ref={tourTarget}
       data-welcome-strip={facts.lot}
-      className={`${margin} flex min-h-[52px] items-center gap-[12px] py-[7px] pl-[12px] pr-[4px] text-[13.5px] leading-[1.45] text-[color:var(--fg-body)] ${
+      className={`${margin} flex min-h-[52px] items-center gap-[12px] py-[7px] pl-[12px] ${closes ? "pr-[4px]" : "pr-[12px]"} text-[13.5px] leading-[1.45] text-[color:var(--fg-body)] ${
         // As the search panel's foot (G15) it has no edge and no fill of its own: the panel's is the one around it.
         place === "panel"
           ? ""
@@ -153,7 +161,7 @@ export function WelcomeStrip({
               <PendingReporter href="/credits" />
             </Link>
           ) : (
-            c.freeBack(facts.free)
+            c.freeBack(facts.free, facts.weekly)
           )
         ) : sheet ? (
           <>
@@ -181,15 +189,17 @@ export function WelcomeStrip({
         ) : null}
         {credits.status}
       </p>
-      <button
-        type="button"
-        aria-label={c.dismiss}
-        data-welcome-dismiss
-        onClick={close}
-        className={`flex h-[44px] w-[44px] flex-none cursor-pointer items-center justify-center rounded-[6px] border-0 bg-transparent p-0 text-[13px] text-[color:var(--fg-faint)] hover:text-[color:var(--fg)] sm:mr-[4px] sm:h-[32px] sm:w-[32px] ${RING}`}
-      >
-        <span aria-hidden>✕</span>
-      </button>
+      {closes && (
+        <button
+          type="button"
+          aria-label={c.dismiss}
+          data-welcome-dismiss
+          onClick={close}
+          className={`flex h-[44px] w-[44px] flex-none cursor-pointer items-center justify-center rounded-[6px] border-0 bg-transparent p-0 text-[13px] text-[color:var(--fg-faint)] hover:text-[color:var(--fg)] sm:mr-[4px] sm:h-[32px] sm:w-[32px] ${RING}`}
+        >
+          <span aria-hidden>✕</span>
+        </button>
+      )}
       {credits.modal}
     </section>
   );

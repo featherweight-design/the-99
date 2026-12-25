@@ -40,7 +40,6 @@ export type RunOutcome = {
   bracketRaisedFrom?: number;
   facts: RunFacts | null;
   calls: CallUsage[];
-  raw?: unknown;
   /** A v2 run's own report: the critic's swaps taken, the pool's size, the error class of a call that failed, the words' chips, the commander read, the combos broken. */
   v2?: { criticSwaps: number; poolSize: number; failed: string | null; chips: string[]; read: string[]; combosBroken: number; reach?: string };
 };
@@ -253,13 +252,8 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
     if (v2) {
       const words = withWords ? c.words ?? null : null;
       const started = Date.now();
-      const keepNames = (c as GuidedCase & { keep?: string[] }).keep ?? [];
-      const { ilike, or } = await import("drizzle-orm");
-      const keepRows = keepNames.length === 0 ? [] : await db.select({ oracleId: cards.oracleId, name: cards.name }).from(cards)
-        .where(and(eq(cards.commanderLegal, true), or(inArray(cards.name, keepNames), ...keepNames.map((n) => ilike(cards.name, n + " // %")))));
-      // The idea stands as the reading: its cards as Keep chips, its text as the words. No words call.
-      const chips: WordsChip[] = keepRows.map((r) => ({ id: "keep:" + r.oracleId, hard: true, label: "Keep " + r.name, rule: { kind: "keep", oracleId: r.oracleId, name: r.name } }));
-      const begun = await beginGuidedV2(userId, deckId, { strategyKey: pick.key, bracket: c.bracket, poolMode: mode, budgetCents: budget, kept: [], direction: words }, chips, env, { models: v2, ...(process.env.ARM === "lead" && words ? { idea: { label: words.slice(0, words.indexOf(": ")), blurb: words.slice(words.indexOf(": ") + 2) } } : {}) });
+      const chips = words ? await chipsFor(c, deck.commanderIds, calls) : [];
+      const begun = await beginGuidedV2(userId, deckId, { strategyKey: pick.key, bracket: c.bracket, poolMode: mode, budgetCents: budget, kept: [], direction: words }, chips, env, { models: v2 });
       const base = { deckId, strategy: { key: pick.key, label: pick.label }, offered, ...lift, calls };
       if (!begun.ok) return { ...base, begin: begun.reason, facts: await factsOf(deckId, c, mode, withWords, budget, before, 0, calls) };
       const report = await begun.run();
@@ -267,7 +261,6 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
       for (const b of report.billed) calls.push({ model: b.model, stage: b.step ?? "v2", ...b.usage, usd: usd(b.model, b.usage) });
       return {
         ...base, begin: "started", facts: await factsOf(deckId, c, mode, withWords, budget, before, latencyMs, calls),
-        raw: { checked: report.checked, applied: report.applied, read: report.read, kept: keepRows.map((r) => r.name) },
         v2: { criticSwaps: report.applied.length, poolSize: report.poolSize, failed: report.failed, chips: chips.map((x) => x.label),
           read: [...(report.read?.themes.map((t) => `${t.label}${t.cardWord ? ` (${t.cardWord} ${t.target})` : ""}`) ?? []), ...(report.read?.notes ?? []), ...(report.read?.wins ?? []).map((w) => `wins: ${w}`), ...(report.read?.uncast ? ["uncast"] : []), ...(report.read?.protect ? ["protect"] : [])], combosBroken: report.combosBroken ?? 0,
           ...(report.reach ? { reach: `${report.reach.reached ? "reached" : `missed (${report.reach.heldBy ?? "code"})`} B${report.reach.target}${report.reachAdded ? ` +${report.reachAdded.kind} ${report.reachAdded.add.length}` : ""}` } : {}) },

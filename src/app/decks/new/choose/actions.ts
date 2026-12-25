@@ -31,7 +31,7 @@ import { reportSurvived } from "../../../../lib/sentry/survived";
  * - `from` is where the press was made: the form (the default, and anything else a caller sends) or
  *   the results' own retry, which changes only what the page draws while the read is pending.
  * - Otherwise the read is begun: its inputs read and its credit reserved before the redirect, its
- *   two calls run after the response (`after`), and the results attach to it by `r`. A repeat lands
+ *   two steps run after the response (`after`), and the results attach to it by `r`. A repeat lands
  *   on the stored read, charged nothing. No credit left, the owner's share used, or
  *   a read already running: the free results, with the words kept and unread (7l, 7n).
  * - Every submit whose words pass the caps marks the intro seen (intro G1), an empty box included: the reader has

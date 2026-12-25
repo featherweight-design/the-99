@@ -12,6 +12,10 @@ const expire = (creditCount: number) => (creditCount === 1 ? "expires" : "expire
  *  sentence is the one-credit form; a larger allowance is named, so the line is never false (copy-review 2026-10-21). */
 const freeFirst = (free: number) => (free === 1 ? "Your free credit each day is spent first." : `Your ${free} free credits each day are spent first.`);
 
+/** Reward credits: the free credit is weekly and waits for the welcome ones. */
+const thenWeekly = "After that, you get 1 free credit every week.";
+const after = (free: number, weekly: boolean) => (weekly ? thenWeekly : freeFirst(free));
+
 /**
  * `Nov 20`, in the zone of whatever runtime calls it: drawn after hydration, so it is the reader's own day (G4). Before
  * hydration a surface holds the text back (`useLocalDay`), formatting it in `timeZone` (UTC) only to keep its room.
@@ -38,6 +42,15 @@ export const welcomeCreditsCopy = {
       rest: ` ${left === 1 ? "is" : "are"} left, until ${day}.`,
     }),
     expiring: (creditCount: number, days: number, day: string): LeadLine => ({ lead: credits(creditCount), rest: ` ${expire(creditCount)} ${inDays(days)}, on ${day}.` }),
+    /** Reward credits: the same three, short enough for two lines on a phone with no ✕ beside them. */
+    weekly: {
+      held: (creditCount: number, day: string): LeadLine => ({ lead: credits(creditCount), rest: ` to use by ${day}.` }),
+      partly: (left: number, creditTotal: number, day: string): LeadLine => ({
+        lead: `${left} of ${creditTotal} welcome credits`,
+        rest: ` left, until ${day}.`,
+      }),
+      expiring: (creditCount: number, days: number): LeadLine => ({ lead: credits(creditCount), rest: ` ${expire(creditCount)} ${inDays(days)}.` }),
+    },
     usedUp: (creditTotal: number) => `You’ve used all ${creditTotal} welcome credits.`,
     /** Opens the sheet. */
     where: "Where they work",
@@ -52,7 +65,7 @@ export const welcomeCreditsCopy = {
     /** Used up, while payments are on and nothing was bought: to /credits. */
     more: "See packs and the monthly plan",
     /** Used up otherwise. */
-    freeBack: (free: number) => (free === 1 ? "Your free credit comes back each day." : `Your ${free} free credits come back each day.`),
+    freeBack: (free: number, weekly = false) => (weekly ? "You now get 1 free credit every week." : free === 1 ? "Your free credit comes back each day." : `Your ${free} free credits come back each day.`),
     /** The bare ✕'s name, as every strip's ✕ in the app is named (copy-review 2026-10-21: the handoff's `Close`). */
     dismiss: "Dismiss",
   },
@@ -60,18 +73,18 @@ export const welcomeCreditsCopy = {
     title: "Where credits work",
     close: "Close",
     /** The grant line, the free credit named after it. `day` is `sheetDay`'s. */
-    held: (creditCount: number, day: string, free: number): LeadLine => ({
+    held: (creditCount: number, day: string, free: number, weekly = false): LeadLine => ({
       before: "You have ",
       lead: credits(creditCount),
-      rest: ` until ${day}. ${freeFirst(free)}`,
+      rest: ` until ${day}. ${after(free, weekly)}`,
     }),
-    partly: (left: number, creditTotal: number, day: string, free: number): LeadLine => ({
+    partly: (left: number, creditTotal: number, day: string, free: number, weekly = false): LeadLine => ({
       lead: `${left} of your ${creditTotal} welcome credits`,
-      rest: ` ${left === 1 ? "is" : "are"} left, until ${day}. ${freeFirst(free)}`,
+      rest: ` ${left === 1 ? "is" : "are"} left, until ${day}. ${after(free, weekly)}`,
     }),
-    expiring: (creditCount: number, days: number, day: string, free: number): LeadLine => ({
+    expiring: (creditCount: number, days: number, day: string, free: number, weekly = false): LeadLine => ({
       lead: credits(creditCount),
-      rest: ` ${expire(creditCount)} ${inDays(days)}, on ${day}. ${freeFirst(free)}`,
+      rest: ` ${expire(creditCount)} ${inDays(days)}, on ${day}. ${after(free, weekly)}`,
     }),
     /** A where line's link name (D9, C4): the tool, then where it lands. */
     tryLink: (tool: string, where: string) => `Try ${tool}, ${where}`,

@@ -67,4 +67,18 @@ export const PROMPT_VERSION = 11;
 // 18 (2026-12-23, card text; run 3409165e): the staples and the Game Changers list carry each card's type and rules text (they
 // were names alone, so reasons said a card's text "isn't available"), no reason may say text is missing, and the evidence and
 // the step's rules are in American English. The cached prefix changes with it.
-export const PROMPT_VERSION_V2 = 18;
+// 19 (2026-12-24, combos and whole text; run 50dea9f0): the evidence lists the combos the deck assembles and tags every piece
+// in the decklist, the cut stage never takes a piece the player did not ask out (`comboPiece`, `combo-guard.ts`), and every
+// card's rules text is whole, reminder text and both faces included (it was cut near 160 characters). The cached prefix
+// changes with it.
+// 20 (2026-12-24, owned cards by what they do): an owned-only run's additions step lists, between the two owned lists, the
+// owned cards that count toward a strategy the request names, the focus or the deck's top strategies, whatever other decks
+// play (`owned-by-job.ts`). The cached prefix is unchanged.
+// 21 (2026-12-24, second look): each list is read once more against its cards' real text before it is saved (`second-look.ts`),
+// which drops a line or corrects its reason, and a refill is told what that took off. The cached prefix is unchanged.
+// 22 (2026-12-24, the Maybeboard): the additions step lists the deck's Maybeboard cards it could take and weighs each one, on
+// every run (`maybe-evidence.ts`). The cached prefix is unchanged.
+// 23 (2026-12-25, how the deck wins): the plan written with the deck's Overview is in the evidence, over the overview and the
+// focus and under the player's words, and the cut stage never takes a card it names unasked (`planCard`, `plan-line.ts`). What
+// the player says about the deck is named as its plan. A tagline is read only on a deck with no plan. The cached prefix changes with it.
+export const PROMPT_VERSION_V2 = 23;

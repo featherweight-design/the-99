@@ -1,0 +1,96 @@
+name: AI cost eval
+
+# Runs one of the `ai-cost` evals (`scripts/eval/ai-cost-*.mts`) on the dispatched ref, so a change that makes a model feature
+# cheaper is measured against main before it goes live: dispatch once from main, once from the branch. Manual only, since
+# every run is paid model calls. Staging is read, read-only; nothing is written to any database. The hard cap is the ledger's
+# (`src/lib/eval/ledger-limits.ts`): commit the printed ledger lines back to main, and pass the lines not there yet as
+# `unsettled`, so the cap counts every run.
+# THIS REPOSITORY IS PUBLIC, and so are its Actions logs and artifacts. The log carries counts only; the report, which names
+# cards an account owns, is printed encrypted to the public key the dispatcher passes, and nothing is uploaded.
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Which eval to run"
+        required: true
+        type: choice
+        options:
+          - overview
+          - shortlist
+          - look
+      arm:
+        description: "Arm name for the report"
+        required: true
+        default: main
+      n:
+        description: "How many decks, asks or lists"
+        required: false
+        default: "40"
+      unsettled:
+        description: "Ledger lines of earlier runs not on main yet (base64), blank for none"
+        required: false
+        default: ""
+      send:
+        description: "batch (half price), direct (full price, minutes), or a left-over batch's id: cancel it and send the rest direct. shortlist always sends direct"
+        required: false
+        default: "batch"
+      seal:
+        description: "RSA public key (PEM, base64) the report is encrypted to; blank keeps counts only"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+# One run of a task at a time. Two tasks may run together: the second is dispatched with a pending ledger line for the
+# first's worst case (`unsettled`), so the shared cap still counts both.
+concurrency:
+  group: ai-cost-eval-${{ github.event.inputs.task }}
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    environment: catalog-staging
+    steps:
+      - uses: actions/checkout@v4
+      # As `guided-eval.yml`: staging holds the schema of the commit it has deployed, and this runs the dispatched one's code.
+      - name: Refuse when the code and staging's migrations differ
+        run: |
+          git fetch --depth=1 origin staging-deployed
+          if ! git diff --quiet FETCH_HEAD HEAD -- drizzle/; then
+            echo "::error::The dispatched commit's drizzle/ differs from staging-deployed. Run Staging sync, or rebase the branch."
+            exit 1
+          fi
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Run the eval
+        # Under the job's limit, so the ledger step below still prints what a run cut short has spent.
+        timeout-minutes: 160
+        env:
+          THE_99_NEON_STAGING_DIRECT: ${{ secrets.CATALOG_DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.CATALOG_DATABASE_URL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TASK: ${{ github.event.inputs.task }}
+          ARM: ${{ github.event.inputs.arm }}
+          N: ${{ github.event.inputs.n }}
+          UNSETTLED: ${{ github.event.inputs.unsettled }}
+          SEND: ${{ github.event.inputs.send }}
+          SEAL: ${{ github.event.inputs.seal }}
+        run: |
+          mkdir -p eval-out
+          ledger=eval-out/ledger-ai-cost.jsonl
+          # Main's ledger, whatever ref is dispatched, so every arm counts against one cap.
+          git fetch --depth=1 origin main
+          git show FETCH_HEAD:docs/superpowers/eval/ledger-ai-cost.jsonl > "$ledger" 2>/dev/null || : > "$ledger"
+          if [ -n "$UNSETTLED" ]; then printf '%s' "$UNSETTLED" | base64 -d >> "$ledger"; echo >> "$ledger"; fi
+          wc -l < "$ledger" > eval-out/before
+          NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx "scripts/eval/ai-cost-$TASK.mts" --spend --arm "$ARM" --n "$N" --send "$SEND" --seal "$SEAL" --ledger "$ledger"
+      - name: Print the new ledger lines
+        if: always()
+        run: tail -n +"$(($(cat eval-out/before 2>/dev/null || echo 0) + 1))" eval-out/ledger-ai-cost.jsonl 2>/dev/null || true

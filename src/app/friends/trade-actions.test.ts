@@ -25,6 +25,9 @@ const m = vi.hoisted(() => ({
   undoTradeConfirm: vi.fn(),
   invalidateCollectionReaders: vi.fn(),
 }));
+// The reward check behind the press has its own tests (`src/lib/rewards/`).
+const rewards = vi.hoisted(() => ({ check: vi.fn(), trade: vi.fn(), scan: vi.fn() }));
+vi.mock("../../lib/rewards/later", () => ({ checkRewardsLater: rewards.check, checkTradeRewardsLater: rewards.trade, noteScanLater: rewards.scan }));
 vi.mock("../../lib/auth", () => ({ requireUserId: m.requireUserId }));
 vi.mock("../../lib/flags/request", () => ({ requestFlags: m.requestFlags }));
 vi.mock("../../lib/stores/preference", () => ({ readerStoreForPage: m.readerStoreForPage }));
@@ -151,7 +154,7 @@ describe("confirming a trade and its Undo", () => {
   it.each([
     ["confirm", confirmTradeAction, m.confirmTrade],
     ["undo", undoTradeConfirmAction, m.undoTradeConfirm],
-  ] as const)("%s clears the reader's saved lists once it lands, after the response", async (_name, press, write) => {
+  ] as const)("%s clears the reader's saved lists once it lands, after the response", async (name, press, write) => {
     write.mockResolvedValue({ ok: false, reason: "gone" });
     await press(T);
     expect(m.invalidateCollectionReaders).not.toHaveBeenCalled();
@@ -160,6 +163,8 @@ describe("confirming a trade and its Undo", () => {
     expect(m.after).toHaveBeenCalledTimes(1);
     expect(m.invalidateCollectionReaders.mock.calls).toEqual([["user_1"]]);
     expect(m.revalidatePath.mock.calls).toEqual([["/friends"]]);
+    // A confirm can finish the trade for both people; an Undo earns nothing.
+    expect(rewards.trade.mock.calls).toEqual(name === "confirm" ? [["user_1", T]] : []);
   });
 });
 

@@ -18,12 +18,15 @@ import {
   deckVersions,
 } from "../../db/schema";
 import { canonicalPair } from "../edhrec/pair";
+import type { WrittenPlan } from "../tuning/plan-line";
+import { readCutsWords } from "../how-deck-wins/store";
 import { readAllowance, settleModelCall } from "../model/allowance";
 import { withPayments } from "../payments/flag";
 import { listFingerprint } from "../profile/fingerprint";
 import { readProfileHead, type ProfileHead } from "../profile/load";
 import { PROFILE_VERSION } from "../profile/version";
 import type { Bracket } from "../profile/types";
+import { focusForHash, type Focus } from "../strategy/focus-pick";
 import { readShownSynopsis } from "../synopsis/generate";
 import { cutFacts, type CutFacts, type CutSupport } from "../tuning/cuts";
 import { CUTS_PROMPT_VERSION } from "../tuning/cuts-prompt";
@@ -77,12 +80,14 @@ export async function readCutSupport(commander: string, partner: string | null):
   };
 }
 
-/** What a run's inputs were: the list, the locks, the declared bracket, the intent and the Key cards, hashed. */
-export function cutsFingerprint(head: ProfileHead, locked: readonly string[], intent: string | null, keyCards: readonly string[]): string {
+/** What a run's inputs were: the list, the locks, the declared bracket, the intent, the Key cards and the focus, hashed. */
+export function cutsFingerprint(head: ProfileHead, locked: readonly string[], intent: string | null, keyCards: readonly string[], focus: string | null, plan: { wins: WrittenPlan | null; isNote: boolean } | null = null): string {
+  // The focus joins only when the deck has one, so a deck with none hashes as it did.
+  // How the deck wins joins only when it is written, as the focus does, and with it whether the words are the note (`wordsWithPlan`).
   // The Key cards are an input too: a same-list overview retry can change which cards the model
   // may not name, so a result made under one set is not current under another.
   return createHash("sha256")
-    .update(JSON.stringify([listFingerprint(head), [...locked].sort(), head.declaredBracket ?? null, intent, [...keyCards].sort()]))
+    .update(JSON.stringify([listFingerprint(head), [...locked].sort(), head.declaredBracket ?? null, intent, [...keyCards].sort(), ...(focus ? [focusForHash(focus)] : []), ...(plan?.wins ? [plan] : [])]))
     .digest("hex");
 }
 
@@ -95,12 +100,18 @@ export type ProposedCutsInputs = {
   allLocked: boolean;
   /** The deck's newest version number in the same snapshot as `head`, or null for none. */
   readVersion: number | null;
-  /** The list, the locks, the declared bracket and the intent, hashed: what the run's inputs were. */
+  /** The list, the locks, the declared bracket, the intent and the focus, hashed: what the run's inputs were. */
   fingerprint: string;
   /** What the player said the deck is for, as stored on the deck; null when they said nothing. */
   intent: string | null;
+  /** Whether `intent` is the note on how the deck wins, not the tagline. */
+  isNote: boolean;
+  /** How the deck wins, written with its Overview: its cards are never cut. Part of the fingerprint. */
+  wins: WrittenPlan | null;
   /** The overview's Key cards, which are never cut. Part of the fingerprint. */
   keyCards: string[];
+  /** The deck's strategy focus, whose cards a run keeps (`protectedFocus`). Part of the fingerprint. */
+  focus: Focus | null;
 };
 
 /**
@@ -120,12 +131,10 @@ export async function readProposedCuts(deckId: string, userId: string, env: Node
     const [v] = await tx.select({ n: max(deckVersions.number) }).from(deckVersions)
       .where(eq(deckVersions.deckId, deckId));
     const locked = [...(await liveLockedIds(tx, deckId))];
-    const [d] = await tx.select({ intent: decks.intent }).from(decks)
-      .where(and(eq(decks.id, deckId), eq(decks.userId, userId)));
-    return { head, readVersion: v?.n ?? null, locked, intent: d?.intent?.trim() ? d.intent : null };
+    return { head, readVersion: v?.n ?? null, locked, ...(await readCutsWords(tx, deckId, userId)) };
   }, { isolationLevel: "repeatable read" });
   if (!snapshot) return null;
-  const { head, readVersion, locked, intent } = snapshot;
+  const { head, readVersion, locked, intent, isNote, focus } = snapshot;
   const [profile, support] = await Promise.all([
     profileOfHead(head, env),
     readCutSupport(head.commanderOracleId, head.partnerOracleId),
@@ -139,20 +148,20 @@ export async function readProposedCuts(deckId: string, userId: string, env: Node
   const lockedSet = new Set(locked);
   const body = head.cards.filter((c) => c.oracleId !== head.commanderOracleId && c.oracleId !== head.partnerOracleId);
   const allLocked = body.length > 0 && body.every((c) => lockedSet.has(c.oracleId));
-  const keyCards = await readKeyCardNames(head);
-  const fingerprint = cutsFingerprint(head, locked, intent, keyCards);
-  return { head, facts, locked, allLocked, readVersion, fingerprint, intent, keyCards };
+  const { keyCards, wins } = await readCutsKeep(head);
+  const fingerprint = cutsFingerprint(head, locked, intent, keyCards, focus, { wins, isNote });
+  return { head, facts, locked, allLocked, readVersion, fingerprint, intent, isNote, keyCards, wins, focus };
 }
 
 /**
- * The names of the deck's overview Key cards, never to be cut. The overview is
+ * What the deck's overview keeps off the list of cuts: its Key cards, by name, and the plan it says the deck wins by. The overview is
  * `readShownSynopsis`'s (the one written for this very list, else the newest shown); a deck with
  * none has no Key cards, which the prompt says plainly. Names the deck no longer holds are inert:
  * the validator compares them to cards in the pack.
  */
-export async function readKeyCardNames(head: ProfileHead): Promise<string[]> {
+export async function readCutsKeep(head: ProfileHead): Promise<{ keyCards: string[]; wins: WrittenPlan | null }> {
   const shown = await readShownSynopsis(head.deckId, head.userId, listFingerprint(head));
-  return (shown?.content?.keyCards ?? []).map((k) => k.card);
+  return { keyCards: (shown?.content?.keyCards ?? []).map((k) => k.card), wins: shown?.content?.wins ? { ...shown.content.wins, note: shown.winNote ?? null } : null };
 }
 
 /** A deck's Proposed cuts runs: the tool is part of the scope, as `suggestedRunsOfDeck`'s is. */

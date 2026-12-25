@@ -40,6 +40,11 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   once. The `Commander prose` workflow is dispatch-only since 2026-09-28, for generating against
   one database by hand.
 
+  **Every call goes through the Batch API**, at half price (2026-12-25): the same model, prompt and check. The commanders in
+  flight (up to 500) wait together, and what they are waiting on is one batch (`scripts/lib/prose-batch.ts`), so a run is a
+  few rounds of sentences, checks and retries. No commander starts after 120 minutes, nothing is sent after
+  170 and a batch that takes 45 is canceled, so the run ends inside its job's four hours. A batch can sit unrun for hours (seen 2026-12-25), so a run of up to 50 commanders then sends what is left as its own calls at the full price; a larger one leaves them to the next run. `--check-stored` uses it too; `--diagnose` sends one call on its own.
+
   **Every run is bounded by MEASURED DOLLARS** (Hugh, 2026-09-28). Each reply's `usage` is priced
   through `scripts/eval/lib/pricing.mts` as it lands, and the run stops cleanly once one more
   commander (three attempts, worst case) could cross `PROSE_MAX_USD`, default $6; a

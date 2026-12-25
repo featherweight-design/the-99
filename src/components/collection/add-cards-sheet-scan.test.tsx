@@ -131,7 +131,7 @@ describe("AddCardsSheet: the Scan press (card-scan PR 3)", () => {
     await waitFor(() => expect(added).toHaveBeenCalledTimes(1));
     expect(added.mock.calls[0].slice(1)).toEqual([[], [
       { tokenOracleId: TREASURE.oracleId, quantity: 1, printings: [{ tokenPrintingId: TREASURE.tokenPrintingId, quantity: 1 }] },
-    ]]);
+    ], true]); // the last argument says the cards came from the scanner, which is what earns the scanning credit
   });
 
   // Auto skips the printing step, not the scan's match: a recognized Secret Lair copy lands as that printing, never

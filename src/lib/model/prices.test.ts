@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { NOTE_INPUT_CEILING_TOKENS, NOTE_MAX_TOKENS, NOTE_MODEL } from "../guided/note-prompt";
-import { INTAKE_MODEL, READ_JUDGE_MAX_TOKENS, READ_JUDGE_MODEL, READ_SHORTLIST_MAX_TOKENS, READ_SHORTLIST_MODEL } from "../intake/limits";
+import { INTAKE_MODEL, READ_JUDGE_MAX_TOKENS, READ_JUDGE_MODEL, READ_SHORTLIST_INPUT_TOKENS, READ_SHORTLIST_MAX_TOKENS, READ_SHORTLIST_MODEL } from "../intake/limits";
 import { SYNOPSIS_MAX_TOKENS_V8 } from "../synopsis/limits";
 import { SYNOPSIS_MODEL } from "../synopsis/model";
 import { STUB_MODEL } from "../synopsis/stub";
@@ -56,7 +56,11 @@ describe("FEATURE_CALLS", () => {
     expect(FEATURE_CALLS.tuning).toEqual({ model: TUNING_MODEL, inputCeilingTokens: 12_000, maxTokens: TUNING_MAX_TOKENS, callsPerWrite: 1 });
     // Measured, not provisional: the largest cuts request was 15,266 input tokens.
     // Its own output ceiling since small items G2 (20 named cuts): the reserve prices the call it makes.
-    expect(FEATURE_CALLS.proposed_cuts).toEqual({ model: TUNING_MODEL, inputCeilingTokens: 20_000, maxTokens: CUTS_MAX_TOKENS, callsPerWrite: 2 });
+    // Two asks, and one second look over the finished cuts.
+    const look = { model: TUNING_MODEL, inputCeilingTokens: 20_000, maxTokens: 2_500 };
+    const ask = { model: TUNING_MODEL, inputCeilingTokens: 24_000, maxTokens: CUTS_MAX_TOKENS };
+    expect(FEATURE_CALLS.proposed_cuts).toEqual({ ...ask, callsPerWrite: 3, steps: [ask, ask, look] });
+    expect(featureWorstCaseMicroUsd("proposed_cuts")).toBe(2 * 2 * (48_000 + 105_000) + 2 * (40_000 + 25_000));
     // Measured 63,360 input tokens at most on the eval (21 candidates), 4,257 output. Two attempts at
     // the ceiling sum past 100,000, so the higher card: 2 x (100,000 x $0.50 + 8,000 x $2.50) per million.
     expect(FEATURE_CALLS.fits_read).toEqual({ model: "claude-haiku-5-5", inputCeilingTokens: 100_000, maxTokens: 8_000, callsPerWrite: 1 });
@@ -71,15 +75,17 @@ describe("FEATURE_CALLS", () => {
     // contract 8's first 4,500 and $0.432 at 6,000).
     expect(featureWorstCaseMicroUsd("tuning")).toBe(208_000);
     expect(featureWorstCaseMicroUsd("synopsis")).toBe(832_000);
-    // Suggested changes v2 (plan 2026-10-27, P1): four streamed calls at N=20's ceiling, each both attempts at 24,000 input
-    // and 22,000 reply tokens on Sonnet 5.5, each priced as a cache write: 4 x 2 x (24,000 x 1.25 x $2 + 22,000 x $10) = $2.240;
+    // Suggested changes v2 (plan 2026-10-27, P1): four streamed calls at N=20's ceiling, each both attempts at 37,000 input
+    // and 22,000 reply tokens on Sonnet 5.5, each priced as a cache write: 4 x 2 x (37,000 x 1.25 x $2 + 22,000 x $10) = $2.500;
     // and the why call (`v2/why.ts`), which sends no cached prefix, both attempts at 6,000 input and 1,500 reply tokens:
-    // 2 x (6,000 x $2 + 1,500 x $10) = $0.054. Total $2.294. v10's `tuning` stays $0.208.
+    // 2 x (6,000 x $2 + 1,500 x $10) = $0.054. Total $2.554. v10's `tuning` stays $0.208.
     expect(FEATURE_CALLS.suggested_changes_v2.steps).toEqual([
-      ...Array.from({ length: 4 }, () => ({ model: TUNING_MODEL, inputCeilingTokens: 24_000, maxTokens: 22_000, cacheWrite: true })),
+      ...Array.from({ length: 4 }, () => ({ model: TUNING_MODEL, inputCeilingTokens: 37_000, maxTokens: 22_000, cacheWrite: true })),
       { model: TUNING_MODEL, inputCeilingTokens: 6_000, maxTokens: 1_500 },
+      ...Array.from({ length: 4 }, () => look),
     ]);
-    expect(featureWorstCaseMicroUsd("suggested_changes_v2")).toBe(2_294_000);
+    // The four list calls and the why, 2,554,000, and four second looks at 130,000.
+    expect(featureWorstCaseMicroUsd("suggested_changes_v2")).toBe(2_554_000 + 4 * 130_000);
     // Upgrade this precon (research 2026-11-10): the first call and ONE repair, each at 24,000 input tokens on Sonnet 5.5
     // ($2 in, $10 out) with 5,000 and 2,000 reply tokens, both attempts of each: 2 x (48,000 + 50,000) + 2 x (48,000 + 20,000).
     // No Overview at Start (Hugh, 2026-11-21): the run's worst case is these two steps alone, $0.332.
@@ -95,17 +101,18 @@ describe("FEATURE_CALLS", () => {
     expect(FEATURE_CALLS.guided_build.steps).toEqual([...FEATURE_CALLS.precon_upgrade.steps!, { model: NOTE_MODEL, inputCeilingTokens: NOTE_INPUT_CEILING_TOKENS, maxTokens: NOTE_MAX_TOKENS }]);
     expect(featureWorstCaseMicroUsd("guided_build")).toBe(featureWorstCaseMicroUsd("precon_upgrade") + worstCaseMicroUsd(NOTE_MODEL, NOTE_INPUT_CEILING_TOKENS, NOTE_MAX_TOKENS));
     expect(featureWorstCaseMicroUsd("guided_build", STUB_MODEL)).toBe(0);
-    // The read: two steps under one reservation (rework plan, 2026-10-11). The shortlist on Haiku
-    // 5.5's >100K card, its 175,000-token ceiling all at the cache-write rate, both attempts:
-    // 2 x (175,000 x 1.25 x $0.50 + 4,000 x $2.50) = $0.239. The judgement on Sonnet 5.5:
-    // 2 x (30,000 x $2 + 12,000 x $10) = $0.360. $0.599 in all.
+    // The read: two steps under one reservation (rework plan, 2026-10-11). The shortlist's two
+    // calls on Haiku 5.5, each on the >100K card because both attempts settle as one prompt:
+    // 2 x 2 x (95,000 x $0.50 + 4,000 x $2.50) = $0.230. The judgement on Sonnet 5.5:
+    // 2 x (30,000 x $2 + 12,000 x $10) = $0.360. $0.590 in all.
     expect(FEATURE_CALLS.intake.steps).toEqual([
-      { model: READ_SHORTLIST_MODEL, inputCeilingTokens: 175_000, maxTokens: READ_SHORTLIST_MAX_TOKENS, cacheWrite: true },
+      { model: READ_SHORTLIST_MODEL, inputCeilingTokens: READ_SHORTLIST_INPUT_TOKENS, maxTokens: READ_SHORTLIST_MAX_TOKENS },
+      { model: READ_SHORTLIST_MODEL, inputCeilingTokens: READ_SHORTLIST_INPUT_TOKENS, maxTokens: READ_SHORTLIST_MAX_TOKENS },
       { model: READ_JUDGE_MODEL, inputCeilingTokens: 30_000, maxTokens: READ_JUDGE_MAX_TOKENS },
     ]);
-    expect(featureWorstCaseMicroUsd("intake")).toBe(598_750);
+    expect(featureWorstCaseMicroUsd("intake")).toBe(590_000);
     // Whatever model the row recorded, the steps price it; only the stub costs nothing.
-    expect(featureWorstCaseMicroUsd("intake", INTAKE_MODEL)).toBe(598_750);
+    expect(featureWorstCaseMicroUsd("intake", INTAKE_MODEL)).toBe(590_000);
   });
 
   it("prices Haiku 5.5 on the card its prompt's length picks", () => {

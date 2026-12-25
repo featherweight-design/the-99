@@ -10,6 +10,7 @@ import { listFingerprint } from "../profile/fingerprint";
 import { readProfileHead } from "../profile/load";
 import { readStoredReading, requestProfileDeps, type StoredProfileDeps } from "../profile/stored";
 import { allEvidenceIds } from "./based-on";
+import { noteWaits, type NoteWaits } from "../how-deck-wins/flag";
 import { readShownSynopsis, type SynopsisRow } from "./generate";
 import { methodNoticeOf, freeRunsFor, type MethodNotice } from "./method-notice";
 import { reapSynopses } from "./reaper";
@@ -39,12 +40,17 @@ export type SynopsisState = {
   wouldSpend: boolean;
   /**
    * An Analyze or Re-analyze press would write an overview (the credits audit, item 2): the deck's
-   * LIVE list has none, by fingerprint alone (ruling B). A press reads the list as it is now, so
+   * LIVE list has none, by fingerprint alone (ruling B), or its overview has not read the player's note (`noteWaits`). A press reads the list as it is now, so
    * this compares against the deck rather than against the stored reading, which after an edit
    * describes the list before it. False when the list already has its overview (7d: the press
    * returns it and spends nothing). The allowance, beside it, picks which note draws.
    */
   pressWrites: boolean;
+  /**
+   * The player saved a note since this list's Overview was written, so a press writes a new one from it. Never `stale`: the Overview
+   * still describes the list. Null with `HOW_DECK_WINS_ENABLED` off, over a withheld Overview, and once the list has moved.
+   */
+  noteWaits: NoteWaits;
   allowance: Allowance;
   /**
    * The deck's newest run failed after the synopsis on screen was written, without an answer
@@ -127,6 +133,8 @@ export function synopsisStatus(input: {
    * `overviewDataMovedFor` decides it; absent, nothing moved.
    */
   dataMoved?: boolean;
+  /** The player's note moved since the Overview was written: not stale, and a press writes. */
+  noteMoved?: boolean;
   allowance: Allowance;
   /** A run in flight: a press now is refused as `in_flight` and writes nothing. */
   pending: boolean;
@@ -140,7 +148,7 @@ export function synopsisStatus(input: {
   const stale = !!synopsis && (!reading || !reading.fresh || synopsis.fingerprint !== reading.list || !!input.dataMoved);
   // An overview whose data moved is not this list's any more: its press writes (D11), or the stale
   // form's *Write a new overview* would hand back the overview it says is out of date.
-  const forThisList = !!synopsis && !!reading && synopsis.fingerprint === reading.list && !input.dataMoved;
+  const forThisList = !!synopsis && !!reading && synopsis.fingerprint === reading.list && !input.dataMoved && !input.noteMoved;
   // The owner's share used, or model calls paused: the reservation refuses, so nothing would spend.
   const refused = !!allowance.ownerShare || !!allowance.paused;
   const wouldSpend = !!reading?.fresh && !forThisList && !pending && !refused && !input.illegal
@@ -148,9 +156,9 @@ export function synopsisStatus(input: {
   return { stale, wouldSpend };
 }
 
-/** Pure: whether a press over the live list writes, which is whether that list has its overview. */
-export function pressWrites(live: string | null, synopsis: Pick<SynopsisRow, "fingerprint"> | null): boolean {
-  return live !== null && synopsis?.fingerprint !== live;
+/** Pure: whether a press over the live list writes: that list has no overview, or its overview has not read the player's note. */
+export function pressWrites(live: string | null, synopsis: Pick<SynopsisRow, "fingerprint"> | null, moved = false): boolean {
+  return live !== null && (synopsis?.fingerprint !== live || moved);
 }
 
 export async function readSynopsisState(
@@ -162,7 +170,7 @@ export async function readSynopsisState(
   /** The reader's resolved switches (`requestFlags`); a probe, outside a request, passes `process.env`. */
   env: NodeJS.ProcessEnv,
 ): Promise<SynopsisState | null> {
-  const [owned] = await db.select({ id: decks.id }).from(decks).where(and(eq(decks.id, deckId), eq(decks.userId, userId)));
+  const [owned] = await db.select({ id: decks.id, winNote: decks.winNote }).from(decks).where(and(eq(decks.id, deckId), eq(decks.userId, userId)));
   if (!owned) return null;
   await db.transaction((tx) => reapSynopses(tx, deckId, now));
 
@@ -188,7 +196,9 @@ export async function readSynopsisState(
     readAllowance(userId, now, "synopsis").then((a) => withPayments(a, env)),
   ]);
 
+  const waits = illegal ? null : noteWaits(env, synopsis, live, owned.winNote);
   const status = synopsisStatus({
+    noteMoved: waits !== null,
     reading: reading && row ? { fresh: reading.fresh, list: row.list } : null,
     dataMoved: synopsis ? await overviewDataMovedFor(deckId, userId, synopsis.seenSeq ?? 0) : false,
     synopsis,
@@ -212,7 +222,7 @@ export async function readSynopsisState(
   const methodNotice = illegal ? null : methodNoticeOf({ shown: synopsis && { contractVersion: synopsis.contractVersion, overviewOk: !!synopsis.content?.overview }, runs: await freeRunsFor(db, deckId) });
   return {
     methodNotice, lastFree: newest?.origin === "system",
-    synopsis, ...status, pressWrites: pressWrites(live, synopsis), allowance, lastFailed, lastRejected, lastRefused, art, evidenceNames,
+    synopsis, ...status, pressWrites: pressWrites(live, synopsis, waits !== null), noteWaits: waits, allowance, lastFailed, lastRejected, lastRefused, art, evidenceNames,
     pending: newest?.status === "pending",
     illegal,
   };

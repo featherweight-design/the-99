@@ -38,9 +38,9 @@ export function useLocalDay(ms: number, format: (at: Date, timeZone?: string) =>
 
 /** The grant line's words for the lot's state. A used-up lot reads as the standing line instead (the modal never calls this for one). */
 export function grantLine(facts: WelcomeFacts, day: string): LeadLine {
-  if (facts.lot === "expiring") return s.expiring(facts.left, facts.days, day, facts.free);
-  if (facts.lot === "held") return s.held(facts.left, day, facts.free);
-  return s.partly(facts.left, facts.units, day, facts.free);
+  if (facts.lot === "expiring") return s.expiring(facts.left, facts.days, day, facts.free, facts.weekly);
+  if (facts.lot === "held") return s.held(facts.left, day, facts.free, facts.weekly);
+  return s.partly(facts.left, facts.units, day, facts.free, facts.weekly);
 }
 
 /** The sheet's row ids, as the landing's tools name them (`CreditTips` reads `landingCopy.tools`). */
@@ -103,10 +103,11 @@ function Status({ uses }: { uses: CreditUses }) {
     );
   }
   if (uses.standing) {
-    const { total, nextAtMs } = uses.standing;
+    const { total, nextAtMs, weekly } = uses.standing;
+    const next = nextAtMs === null ? null : new Date(nextAtMs);
     return (
       <p data-credits-status="spent" className={`m-0 font-mono text-[12px] leading-[1.5] text-[color:var(--fg-muted)] ${hydrated ? "" : "invisible"}`}>
-        {creditsCopy.standing(0, total, nextAtMs === null ? null : new Date(nextAtMs))}
+        {weekly && next ? creditsCopy.weekly.noneLeft(next) : creditsCopy.standing(0, total, next)}
       </p>
     );
   }

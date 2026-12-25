@@ -1,3 +1,5 @@
+import type { DeckCombos } from "./combo-line";
+import { heldPlan, wordsWithPlan, type HeldPlan, type WrittenPlan } from "./plan-line";
 import { deckNameIndex, normalizeName } from "../synopsis/facts";
 import { currentYear } from "./note-date";
 import { recommendedMix, ROLE_ORDER, type MixRole } from "../decks/mix";
@@ -70,6 +72,9 @@ export type EvidencePack = {
    * list. Null or absent when the deck has no overview, and the prompt then says nothing about one.
    */
   strategy?: { steps: string[]; keyCards: { oracleId: string; name: string }[] } | null;
+  /** How the deck wins, written with its Overview, with the cards it still holds (`heldPlan`). With one, `intent` is the player's
+   *  note and leaves the tagline out (`wordsWithPlan`). */
+  wins?: HeldPlan | null;
   /**
    * The deck's strategy focus, set by the run after the pack is built (`focusPack`): its name,
    * how many of the deck's nonland cards count toward it and which, the top strategies' names, and the nonland cards on
@@ -82,6 +87,16 @@ export type EvidencePack = {
    * built. Catalog words only. Absent otherwise, and the prompt then says nothing about one.
    */
   newSet?: { name: string; cards: { name: string; typeLine: string; text?: string }[] } | null;
+  /**
+   * The infinite and game-ending combos the deck assembles (Suggested changes v2 only, prompt v19), read as Proposed cuts
+   * reads them (`readDeckCombos`): `list` the leading ones, `pieces` the state of EVERY held piece, by oracle id. Null or
+   * absent when the read failed or was not made, and the prompt then says nothing about combos.
+   */
+  combos?: DeckCombos | null;
+  /** The assembled pieces no cut may take on this run, by oracle id (`protectedCombo`): set by `runV2`, which knows the request. */
+  comboKept?: readonly string[];
+  /** The plan's cards no cut may take on this run, by oracle id (`protectedPlan`): set by `runV2`, as `comboKept` is. */
+  planKept?: readonly string[];
   /** Every universal staple (`src/lib/staples/universal.ts`), one per oracle card, sorted by name
    *  as round 4 of the eval named them. None is cut just to fix a role count. Absent is none. */
   universal?: { oracleId: string; name: string }[];
@@ -108,6 +123,19 @@ export type EvidencePack = {
   /** `ownedOffIndex` holds every owned off-index card that scores: the tier ran out of ranked cards below its room
    *  (`readOwnedOffIndex`). Set only by a v2 run, for `poolExhausted`. */
   ownedOffIndexComplete?: boolean;
+  /**
+   * Owned cards found by what they do (Suggested changes v2, prompt v20; `readOwnedByJob`): each does something
+   * the request names (`does`), or counts toward the focus or at least `TOP_JOBS_MIN` of the deck's top strategies, and is on neither other owned list. Absent or
+   * empty when there are none.
+   */
+  ownedByJob?: { oracleId: string; name: string; typeLine: string; text?: string; does: string[] }[];
+  /** `ownedByJob` stopped at its cap, so the owned pool is the top of a longer list and never spent. */
+  ownedByJobCut?: boolean;
+  /**
+   * The deck's Maybeboard cards it could take (Suggested changes v2, prompt v22; `readMaybeEvidence`), newest first. The
+   * additions weigh them on every run. Absent when the box is empty or holds none that qualify.
+   */
+  maybe?: { oracleId: string; name: string; typeLine: string; text?: string }[];
   /** "Owned only" was set and nothing the player owns fits: the run falls back to cards to buy, and
    *  `limits.ownedOnly` is false for it. The panel says so (`ValidationReport.ownedNone`). */
   ownedNone?: boolean;
@@ -117,6 +145,8 @@ export function buildEvidencePack(input: {
   profile: DeckProfile;
   play: ProfilePlay;
   intent: string | null;
+  /** Whether `intent` is the player's note, not the deck's tagline. */
+  intentIsNote?: boolean;
   /** "Additional notes" (H35, PR 4b). Optional: absent/null for every caller that does not
    *  carry one — the eval harness, and older tests — the same shape as `intent`. */
   notes?: string | null;
@@ -128,7 +158,7 @@ export function buildEvidencePack(input: {
   /** The reader's zone (`resolveZone`), read in the request: the run finishes after it, where no cookie can be read. */
   zone?: string | null;
   /** The deck's shown overview: its strategy steps and its Key cards' names, as written. */
-  overview?: { strategy: string[]; keyCards: string[] } | null;
+  overview?: { strategy: string[]; keyCards: string[]; wins?: WrittenPlan } | null;
   /** The universal staples, resolved to names. */
   universal?: readonly { oracleId: string; name: string }[];
   /** "Kept for this deck" (H35, PR 4a). Optional: a neutral default (no filter) for every
@@ -142,7 +172,7 @@ export function buildEvidencePack(input: {
   ownedOffIndexComplete?: boolean;
   ownedNone?: boolean;
 }): EvidencePack {
-  const { profile, play, intent, owned } = input;
+  const { profile, play, owned } = input;
   const commanderIds = new Set(profile.commanderOracleIds);
 
   const rolesOf = new Map<string, string[]>();
@@ -172,6 +202,7 @@ export function buildEvidencePack(input: {
   const have = rolesMeasured ? profile.roles.excludingCommanders : profile.roles.counts;
 
   const inDeck = new Set(profile.cards.map((c) => c.oracleId));
+  const wins = heldPlan(input.overview?.wins, inDeck, input.intentIsNote ? input.intent : null);
 
   return {
     commanders: profile.cards
@@ -209,11 +240,13 @@ export function buildEvidencePack(input: {
         owned: owned.has(s.oracleId),
       })),
     play,
-    intent,
+    intent: wordsWithPlan(input.intent, input.intentIsNote ?? false, wins),
     notes: input.notes ?? null,
     year: currentYear(input.now, input.zone ?? null),
     zone: input.zone ?? null,
-    strategy: input.overview ? strategyOf(input.overview, profile.cards) : null,
+    // An overview can hold a plan and neither of these: it says nothing then.
+    strategy: input.overview && (input.overview.strategy.length > 0 || input.overview.keyCards.length > 0) ? strategyOf(input.overview, profile.cards) : null,
+    ...(wins ? { wins } : {}),
     universal: universalOf(input.universal ?? []),
     limits: input.limits ?? { capCents: null, sets: [], ownedOnly: false },
     // Only when set: a pack without them is the object it was before they existed.
@@ -258,6 +291,8 @@ function universalOf(rows: readonly { oracleId: string; name: string }[]) {
 /** The focus as the prompt states it. Names are app copy and catalog names, never player text. */
 export type FocusPack = {
   name: string; copies: number; nonland: number; on: string[]; top: string[]; offTop: string[];
+  /** The second strategy, on a deck whose player picked two. */
+  also?: { name: string; copies: number; on: string[] };
   /** Cards not in the deck that count toward the focus, in `loadFocusCandidates`' order (plan 4c); empty for none. */
-  candidates: { name: string; typeLine: string; roles: string[]; text?: string }[];
+  candidates: { name: string; typeLine: string; roles: string[]; text?: string; /** Which of the two picks it counts toward; absent with one. */ toward?: string[] }[];
 };

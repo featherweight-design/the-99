@@ -42,7 +42,7 @@ const readAccountInvites = vi.fn();
 vi.mock("./invites", () => ({ readEveryInvite: () => readEveryInvite(), readAccountInvites: (...a: unknown[]) => readAccountInvites(...a) }));
 vi.mock("../model/allowance", () => ({
   readAllowance: (...a: unknown[]) => readAllowance(...a),
-  dailyLimitsFor: async (_q: unknown, ids: string[]) => new Map(ids.map((id) => [id, 5])),
+  freeRulesFor: async (_q: unknown, ids: string[]) => new Map(ids.map((id) => [id, { limit: 5, windowMs: 24 * 60 * 60 * 1000 }])),
   modelOwnerUserId: () => owner,
   ownerShareMicro: () => 5_000_000,
 }));
@@ -182,6 +182,8 @@ describe("windowWhere", () => {
     const q = new PgDialect().sqlToQuery(windowWhere(new Date("2026-10-13T12:00:00Z"))!);
     expect(q.sql).toContain('"model_calls"."origin" = $');
     expect(q.params).toContain("player");
+    // A week back, the longest free window: each account's own rule drops what its window does not hold.
+    expect(q.params).toContain("2026-10-06T12:00:00.000Z");
     expect(q.sql).toContain('"model_calls"."credit_grant_id" is null');
   });
 });

@@ -19,7 +19,7 @@
  *    and `comboCards`, which is how the 2026-10-13 `citeMismatch` runs were diagnosed.
  *
  * THE CALL is built exactly as `runProposedCuts` builds it: `cutFacts`, the deck's stored intent, Key
- * cards, front-face oracle text, `buildCutsPack`, `buildCutsPrompt`, `cutsResponseSchema`, the app's
+ * cards, whole oracle text, `buildCutsPack`, `buildCutsPrompt`, `cutsResponseSchema`, the app's
  * model, effort and output ceiling, one retry, and `validateCuts` with the action's name resolver.
  * Only the transport differs (the Batches API: same message, half price). With `--plan` the pack also
  * carries the deck's plan (`readCutsPlan`, the same read the action makes); without it the pack is
@@ -51,6 +51,7 @@ import { buildParams, parseReply } from "./lib/request.mjs";
 import { ROOT } from "./lib/run.mjs";
 import { connectStaging } from "./lib/staging.mjs";
 import { LEDGER_LIMITS } from "../../src/lib/eval/ledger-limits";
+import { playerWords } from "../../src/lib/how-deck-wins/words";
 // No signed-in reader here: the switches resolve once per run, from the app-wide rows of the branch it reads
 // (`resolveFlagsStrict(null)`), since no switch but the model-call stop reads its variable.
 
@@ -91,13 +92,14 @@ const { resolveFlagsStrict } = await import("../../src/lib/flags/snapshot");
 const FLAGS = await resolveFlagsStrict(null);
 const { and, desc, eq, inArray } = await import("drizzle-orm");
 const schema = await import("../../src/db/schema");
-const { readCutSupport, readKeyCardNames } = await import("../../src/lib/decks/cuts-read");
+const { readCutSupport, readCutsKeep } = await import("../../src/lib/decks/cuts-read");
 const { liveLockedIds } = await import("../../src/lib/decks/locks");
 const { loadDeckProfileFromHead, readProfileHead } = await import("../../src/lib/profile/load");
-const { castFaceText } = await import("../../src/lib/cards/facet");
 const { FEATURE_CALLS } = await import("../../src/lib/model/prices");
 const { deckNameIndex, normalizeName } = await import("../../src/lib/synopsis/facts");
 const { cutFacts } = await import("../../src/lib/tuning/cuts");
+const { parseFocus } = await import("../../src/lib/strategy/focus");
+const { focusCarriers, loadRunStrategy } = await import("../../src/lib/strategy/run");
 const { buildCutsPack } = await import("../../src/lib/tuning/cuts-evidence");
 const { buildCutsPrompt, CUTS_PROMPT_VERSION } = await import("../../src/lib/tuning/cuts-prompt");
 const { cutsResponseSchema } = await import("../../src/lib/tuning/cuts-schema");
@@ -126,13 +128,13 @@ type Prepared = {
 };
 const prepared: Prepared[] = [];
 for (const d of want) {
-  const [deck] = await db.select({ userId: schema.decks.userId, intent: schema.decks.intent })
+  const [deck] = await db.select({ userId: schema.decks.userId, intent: schema.decks.intent, winNote: schema.decks.winNote })
     .from(schema.decks).where(eq(schema.decks.id, d.id));
   if (!deck) throw new Error(`deck ${d.name} is not on staging`);
   let head: Parameters<typeof loadDeckProfileFromHead>[0];
   let hughCutIds: string[];
   let addedN: number;
-  let liveSnap: { intent: string | null; locked: string[] } | undefined;
+  let liveSnap: { intent: string | null; focus: ReturnType<typeof parseFocus>; locked: string[] } | undefined;
   if (d.mode === "live") {
     // The app's own head read, minus `readProposedCuts`'s `unstable_cache` (a script has no incremental cache).
     // Head, intent and locks in one repeatable-read transaction, as `readProposedCuts` reads them, so a concurrent
@@ -140,8 +142,8 @@ for (const d of want) {
     const snap = await db.transaction(async (tx) => {
       const h = await readProfileHead(tx, d.id, deck.userId);
       if (!h) return null;
-      const [row] = await tx.select({ intent: schema.decks.intent }).from(schema.decks).where(eq(schema.decks.id, d.id));
-      return { head: h, intent: row?.intent ?? null, locked: [...(await liveLockedIds(tx, d.id))] };
+      const [row] = await tx.select({ intent: schema.decks.intent, winNote: schema.decks.winNote, focus: schema.decks.strategyFocus }).from(schema.decks).where(eq(schema.decks.id, d.id));
+      return { head: h, intent: row ? playerWords(row) : null, focus: parseFocus(row?.focus), locked: [...(await liveLockedIds(tx, d.id))] };
     }, { isolationLevel: "repeatable read" });
     if (!snap) throw new Error(`deck ${d.name}: the app's own head read found nothing`);
     head = snap.head;
@@ -180,23 +182,24 @@ for (const d of want) {
     hughCutIds = committed.rows.filter((r) => !inDraft.has(r.oracleId)).map((r) => r.oracleId);
   }
   const locked = liveSnap ? liveSnap.locked : [...(await liveLockedIds(db, d.id))];
-  const rawIntent = liveSnap ? liveSnap.intent : deck.intent;
+  const rawIntent = liveSnap ? liveSnap.intent : playerWords(deck);
   const intent = rawIntent?.trim() ? rawIntent : null;
   const [profile, support] = await Promise.all([loadDeckProfileFromHead(head, FLAGS), readCutSupport(head.commanderOracleId, head.partnerOracleId)]);
   const facts = cutFacts({ profile, locked: new Set(locked), support, declaredBracket: (head.declaredBracket ?? null) as 1 | 2 | 3 | 4 | 5 | null });
   if (facts.over === 0) throw new Error(`deck ${d.name}: the rebuilt list is not over 100`);
-  const [cmdrRows, keyCards, textRows] = await Promise.all([
+  const [cmdrRows, { keyCards, wins }, textRows] = await Promise.all([
     db.select({ id: schema.cards.oracleId, name: schema.cards.name }).from(schema.cards)
       .where(inArray(schema.cards.oracleId, [head.commanderOracleId, ...(head.partnerOracleId ? [head.partnerOracleId] : [])])),
-    readKeyCardNames(head),
-    db.select({ id: schema.cards.oracleId, text: schema.cards.oracleText, layout: schema.cards.layout })
+    readCutsKeep(head),
+    db.select({ id: schema.cards.oracleId, text: schema.cards.oracleText })
       .from(schema.cards).where(inArray(schema.cards.oracleId, facts.cards.map((c) => c.oracleId))),
   ]);
   const nameOf = new Map(cmdrRows.map((r) => [r.id, r.name]));
   const commander = [head.commanderOracleId, head.partnerOracleId].flatMap((id) => (id && nameOf.get(id)) ? [nameOf.get(id)!] : []).join(" and ");
-  const texts = new Map(textRows.flatMap((r) => { const t = castFaceText(r.text, r.layout); return t ? [[r.id, t] as const] : []; }));
+  const texts = new Map(textRows.flatMap((r) => (r.text ? [[r.id, r.text] as const] : [])));
   const plan = readCutsPlan ? await readCutsPlan(profile) : undefined;
-  const pack = buildCutsPack({ facts, commanderName: commander, keyCards, intent, texts, ...(plan ? { plan } : {}) });
+  const focus = liveSnap?.focus ? focusCarriers(await loadRunStrategy(head, liveSnap.focus)) : undefined;
+  const pack = buildCutsPack({ facts, commanderName: commander, keyCards, wins, inDeck: new Set(head.cards.map((c) => c.oracleId)), intent, intentIsNote: Boolean(deck.winNote?.trim()), texts, ...(plan ? { plan } : {}), ...(focus ? { focus } : {}) });
   const { system, user } = buildCutsPrompt(pack);
   if (process.env.CUTS_PLAN_DUMP) writeFileSync(`${process.env.CUTS_PLAN_DUMP}/${d.name.replace(/\W+/g, "-")}.txt`, `${system}\n\n=====\n\n${user}\n`);
   if (Math.ceil((system.length + user.length) / 3) > FEATURE_CALLS.proposed_cuts.inputCeilingTokens) {

@@ -48,8 +48,10 @@ same in the average as in the deck it is compared with.
 ## The focus
 
 - Stored on `decks.strategy_focus` (null is no focus, "Clear focus") and copied to `deck_versions.strategy_focus` at
-  commit, as the bracket declaration is. Values are a label theme, a fixed axis or `typal:<Type>`; `parseStrategyKey`
-  (`focus.ts`) is the one check, and a stored key it no longer names reads as no focus.
+  commit, as the bracket declaration is. Values are a label theme, a fixed axis or `typal:<Type>`, or TWO of them joined
+  with `|` in the order picked (handoff `design_handoff_the99_two_strategies_maybeboard`). Everything carries that one
+  string (`Focus`, `focus-pick.ts`): split it with `focusKeys`, join with `toFocus`, name it with `focusName`, and never
+  compare it with a single key. `parseFocus` (`focus.ts`) is the one check; a stored key it no longer names is dropped.
 - `setStrategyFocus` (`src/app/decks/strategy-actions.ts`) is the one writer: free, switch-checked, any named strategy
   (not only the top five), and it writes ONLY ON A CHANGE, because the update moves the reader's data stamp.
 - Names: `strategyName` (`src/lib/copy/strategy-focus.ts`), a creature type in the plural (`creatureTypePlural`).
@@ -75,7 +77,19 @@ other strategies' changes are said by the legend alone). The shell holds the foc
 `useHeldPick`, the declaration's ordering rules), so Suggested changes can read the same pick (PR 4). Rank colours derive per
 theme from `--fg-muted` over `--surface-rail`. Proof: `pnpm probe:strategy-focus`; inventory `strategy-focus.json`.
 
+## Proposed cuts keeps the focus
+
+`readCutsPack` reads which cards carry each pick (`focusCarriers`, the ring's own test), the prompt marks them on their own
+lines, and a cut of one is discarded (`focusCard`), as a combo piece's is. The exception is `protectedFocus`: with fewer than
+`FOCUS_KEEP_SPARE` other nonland cards per cut named, the focus is most of the deck (a Goblin deck's Goblins), so none is
+closed and the prompt prefers other cards; the box's foot states the rule without that exception. `cutsFingerprint` joins the focus only when set. Not on a deck with no focus: its
+prompt and hash are what they were.
+
 ## Suggested changes aims at the focus
+
+Two picks add to the one-pick prompt, never change it: `RunStrategy.also` and `FocusPack.also` carry the second, the
+candidate list takes the two in turn under the same cap (so a second pick adds only its own list of the deck's cards and a few words a line) and says which each card counts
+toward, and `strategyChips` writes a chip for each.
 
 With a focus set (and the switch on), a Suggested changes run reads it in `tuningInputs` and the run (`tuning-actions.ts`):
 
@@ -110,4 +124,4 @@ With a focus set, the Add panel's Top picks shelf ranks the commander's stored E
 
 The rule-form bullets `AGENTS.md` carried for this area until 2026-10-28, verbatim. Where they and the text above differ in wording, both are current.
 
-- **Strategy focus** (always on, `ANALYSIS_TAB_ENABLED` retired; handoff `design_handoff_the99_strategy_focus`). `deckStrategy` (`src/lib/strategy/score.ts`, pure) DESCRIBES a deck's top 5 axes, the label themes plus the type-line axes in `axes.ts`, each `copies × ln(lift)` against the CATALOG, floor 5 copies; it NEVER returns a verdict (the score does not tell precons from tuned decks). `tooSmall` under `MIN_NONLAND` (30, measured). A deck's FOCUS (`decks.strategy_focus`, copied to the version at commit) is any strategy `parseStrategyKey` names, written only by `setStrategyFocus` (free, only on a change); `loadDeckStrategy` returns it with each drawn strategy's `+N`/`−N` since the newest committed version. A Suggested changes run with a focus is shown up to 20 on-focus cards it could add (`loadFocusCandidates`, `src/lib/strategy/candidates.ts`: the commander's list and the profile's staples bucket, ranked by card facts and NEVER by ownership, the run's limits filtering; on an owned-only run they join the owned shortlist through `planFocusCandidates`), and the rule names each role two or more short. Proof: `pnpm eval:tuning-focus --spend --arms focus`. `pnpm measure:strategy` (read-only, staging) prints the peaks against both baselines, the ring and the floor's stability.
+- **Strategy focus** (always on, `ANALYSIS_TAB_ENABLED` retired; handoff `design_handoff_the99_strategy_focus`). `deckStrategy` (`src/lib/strategy/score.ts`, pure) DESCRIBES a deck's top 5 axes, the label themes plus the type-line axes in `axes.ts`, each `copies × ln(lift)` against the CATALOG, floor 5 copies; it NEVER returns a verdict (the score does not tell precons from tuned decks). `tooSmall` under `MIN_NONLAND` (30, measured). A deck's FOCUS (`decks.strategy_focus`, copied to the version at commit) is any strategy `parseStrategyKey` names, or two (`parseFocus`), written only by `setStrategyFocus` (free, only on a change); `loadDeckStrategy` returns it with each drawn strategy's `+N`/`−N` since the newest committed version. A Suggested changes run with a focus is shown up to 20 on-focus cards it could add (`loadFocusCandidates`, `src/lib/strategy/candidates.ts`: the commander's list and the profile's staples bucket, ranked by card facts and NEVER by ownership, the run's limits filtering; on an owned-only run they join the owned shortlist through `planFocusCandidates`), and the rule names each role two or more short. Proof: `pnpm eval:tuning-focus --spend --arms focus`. `pnpm measure:strategy` (read-only, staging) prints the peaks against both baselines, the ring and the floor's stability.

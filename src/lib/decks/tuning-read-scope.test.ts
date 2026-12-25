@@ -55,6 +55,8 @@ describe("Suggested changes v2 on the panel's read (plan P1, P3)", () => {
     expect(liveOf("r", report(false, false), none)).toEqual({ runId: "r", phase: "additions", in: { add: false, cut: false }, refilling: { add: false, cut: false }, items: [], newestPriceAsOf: null });
     expect(liveOf("r", report(true, true), none)).toMatchObject({ phase: "cuts", in: { add: true, cut: false }, refilling: { cut: true } });
     expect(liveOf("r", null, none)).toMatchObject({ phase: "additions" });
+    const boxed = report(false, false);
+    expect(liveOf("r", { ...boxed, v2: { ...boxed.v2, maybeIds: ["m1"] } }, none).maybeIds).toEqual(["m1"]);
     // The live lines carry their own read's price snapshot, not the last set's (null on a first run).
     const at = new Date("2026-10-28T09:00:00Z");
     expect(liveOf("r", null, { items: [], newestPriceAsOf: at }).newestPriceAsOf).toBe(at);

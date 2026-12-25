@@ -11,6 +11,9 @@ const state = vi.hoisted(() => ({
   topSelects: [] as unknown[][],
   txSelects: [] as unknown[][],
   inserted: [] as Record<string, unknown>[],
+  /** What the run row settled with, when the insert is let through. */
+  settled: [] as Record<string, unknown>[],
+  insertGoes: false,
   labels: null as (() => Promise<Map<string, unknown>>) | null,
 }));
 
@@ -29,7 +32,13 @@ const tx = {
   insert: () => ({
     values: (v: Record<string, unknown>) => {
       state.inserted.push(v);
-      return { returning: () => Promise.reject(STOP) };
+      return { returning: () => (state.insertGoes ? Promise.resolve([{ id: "run-1" }]) : Promise.reject(STOP)) };
+    },
+  }),
+  update: () => ({
+    set: (v: Record<string, unknown>) => {
+      state.settled.push(v);
+      return { where: () => ({ returning: async () => [{ callId: "call-1" }] }) };
     },
   }),
 };
@@ -50,12 +59,17 @@ vi.mock("./method-notice", async (orig) => ({
 vi.mock("../model/allowance", async (orig) => ({
   ...(await orig<typeof import("../model/allowance")>()),
   reserveModelCall: async () => ({ id: "call-1" }),
+  settleModelCall: async () => undefined,
 }));
 // The legality withhold (`holdsIllegalCard`, then `liveOffendingIds` under the lock): a legal deck.
 vi.mock("../notices/read", async (orig) => ({
   ...(await orig<typeof import("../notices/read")>()),
   holdsIllegalCard: async () => false,
   liveOffendingIds: async () => [],
+}));
+vi.mock("../notices/overview", async (orig) => ({
+  ...(await orig<typeof import("../notices/overview")>()),
+  overviewDataMovedFor: async () => false,
 }));
 vi.mock("../profile/load", async (orig) => ({
   ...(await orig<typeof import("../profile/load")>()),
@@ -80,6 +94,7 @@ vi.mock("../profile/stored", async (orig) => ({
 }));
 
 import { defaultDeps, synopsisCallSettings, writeSynopsisFor } from "./generate";
+import { stubReply } from "./stub";
 import { SYNOPSIS_MAX_TOKENS, SYNOPSIS_MAX_TOKENS_V8 } from "./limits";
 
 const deps = {
@@ -88,9 +103,8 @@ const deps = {
   now: () => new Date("2026-10-11T12:00:00Z"),
 };
 
-/** Runs one write and returns the contract the pending row was stamped with. */
-async function stampedRow(opts: { labelsFail?: boolean }) {
-  state.labels = opts.labelsFail ? async () => { throw new Error("down"); } : async () => new Map();
+/** Queues what one write reads, up to its insert. */
+function queueReads() {
   state.topSelects = [
     [{ list: "list-1", at: analyzedAt, dirty: false, seenSeq: 0 }], // freshReading's profile row
     [], // readShownSynopsis: no overview yet
@@ -102,6 +116,14 @@ async function stampedRow(opts: { labelsFail?: boolean }) {
     [], // no overview for this list yet
   ];
   state.inserted = [];
+  state.settled = [];
+}
+
+/** Runs one write and returns the contract the pending row was stamped with. */
+async function stampedRow(opts: { labelsFail?: boolean }) {
+  state.labels = opts.labelsFail ? async () => { throw new Error("down"); } : async () => new Map();
+  state.insertGoes = false;
+  queueReads();
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   await expect(writeSynopsisFor("deck-1", "user-1", deps, ENV_VIEW)).rejects.toBe(STOP);
   expect(state.inserted).toHaveLength(1);
@@ -121,6 +143,44 @@ describe("the contract a write stamps on its run", () => {
 
   it("stamps 13 when the label read fails and the figures fall back", async () => {
     expect(await stampedContract({ labelsFail: true })).toBe(13);
+  });
+});
+
+describe("a note saved since the list's overview was written", () => {
+  const on = { ...ENV_VIEW, HOW_DECK_WINS_ENABLED: "true" } as NodeJS.ProcessEnv;
+  const press = async (env: NodeJS.ProcessEnv, note: string) => {
+    state.labels = async () => new Map();
+    state.insertGoes = false;
+    queueReads();
+    state.topSelects.splice(1, 1,
+      [{ id: "syn-1", fingerprint: "list-1", contractVersion: 13, createdAt: analyzedAt, content: { verdicts: [{ section: "overview", status: "ok" }], overview: "Old." }, seenSeq: 0, winNote: "Go wide." }],
+      [{ note, tagline: null }]);
+    return writeSynopsisFor("deck-1", "user-1", deps, env);
+  };
+
+  it("writes again from the new note and stamps it, behind the switch", async () => {
+    await expect(press(on, "Go tall.")).rejects.toBe(STOP);
+    expect(state.inserted[0].winNote).toBe("Go tall.");
+    expect((await press(on, "Go wide.")).kind).toBe("reused");
+    expect((await press(ENV_VIEW, "Go tall.")).kind).toBe("reused");
+    expect(state.inserted).toEqual([]);
+  });
+});
+
+describe("what was wrong with the first answer, on the run row", () => {
+  it("is the first answer's, though the repair that followed passed its Overview", async () => {
+    state.labels = async () => new Map();
+    state.insertGoes = true;
+    queueReads();
+    let calls = 0;
+    await writeSynopsisFor("deck-1", "user-1", {
+      ...deps,
+      model: async (_req, facts) => stubReply(facts, calls++ === 0 ? "partial" : "survived", false, true, true),
+    }, ENV_VIEW);
+    expect(calls).toBe(2);
+    const [row] = state.settled as { content: { verdicts: unknown[] } | null; firstDraft: { refused: unknown[] } }[];
+    expect(row.firstDraft.refused).toContainEqual({ section: "overview", reason: "unknown_card" });
+    expect(row.content?.verdicts).toContainEqual(expect.objectContaining({ section: "overview", status: "ok" }));
   });
 });
 

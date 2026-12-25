@@ -3,14 +3,14 @@ import { deckNoticesCopy } from "../../lib/copy/notices";
 import { synopsisCopy } from "../../lib/copy/synopsis";
 import type { SynopsisView } from "./synopsis-state";
 import { hasCredit } from "../../lib/model/allowance-rule";
-import { creditCount, creditLineKind, creditSpent, welcomeNext } from "../../lib/model/credit-line";
+import { creditCount, creditLineKind, creditSpent, nextLot } from "../../lib/model/credit-line";
 
 /**
  * The credit note beside a press that also writes the overview (`CREDITS-overview.md`, the four
  * items; the credits audit, item 2), and whether that press writes.
  *
  * ONE CONDITION, from the server: `pressWrites`, the live list has no overview (fingerprint alone,
- * ruling B). Then the allowance picks the form: credits left, the credit note, and the press
+ * ruling B), or its overview has not read the player's saved note. Then the allowance picks the form: credits left, the credit note, and the press
  * writes; none left, the used-up lead and line, and the press reads the bracket only. While the
  * method-change rewrite has a free try left, the free note replaces all of those. A list that
  * already has its overview draws NO note (7d), and neither does a state not yet read for the list
@@ -48,7 +48,7 @@ export function pressNote(view: SynopsisView, where: PressWhere): PressNote | nu
   if (hasCredit(allowance)) {
     const writes = creditLineKind(allowance) !== "paidNext"
       ? synopsisCopy.pressNote.writes
-      : welcomeNext(allowance) ? synopsisCopy.pressNote.writesWelcome : synopsisCopy.pressNote.writesPaid;
+      : { welcome: synopsisCopy.pressNote.writesWelcome, earned: synopsisCopy.pressNote.writesEarned, paid: synopsisCopy.pressNote.writesPaid }[nextLot(allowance)];
     return { text: writes(creditCount(allowance)), writes: true };
   }
   return { text: `${lead} ${creditSpent(allowance)}`, writes: false };

@@ -32,6 +32,7 @@ import { PRIMARY } from "../ui/button";
 import { held as heldMark, waiting } from "../ui/pending-mark";
 import { SteadyLabel } from "../ui/steady-label";
 import { captureEngagement } from "../../lib/analytics/posthog";
+import { mayHaveEarned } from "../../lib/rewards/signal";
 import type { QuickLog } from "../../lib/games/landing";
 
 export type GameResult = "win" | "loss" | "draw";
@@ -369,6 +370,7 @@ export function GameLogForm({
         return;
       }
       captureEngagement("deck_game_logged", {});
+      mayHaveEarned();
       onSaved(isFirstGame, result);
       if (prefill) onPrefillSpent?.();
       if (quick) onQuickSpent?.();

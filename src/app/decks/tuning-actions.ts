@@ -9,6 +9,7 @@ import { db } from "../../db";
 import { deckSuggestionItems, decks } from "../../db/schema";
 import { requireUserId } from "../../lib/auth";
 import { requestFlags } from "../../lib/flags/request";
+import { spentMessage } from "../../lib/tuning/spent-message";
 import { readerStoreForPage } from "../../lib/stores/preference";
 import { resolveZone } from "../../lib/zone/server";
 import { heldStubOutcome } from "../../lib/tuning/stub";
@@ -16,6 +17,10 @@ import { isUuid } from "../../lib/uuid";
 import { creditsCopy } from "../../lib/copy/credits";
 import { deckTuningCopy } from "../../lib/copy/deck-tuning";
 import { deckDescriptionCopy } from "../../lib/copy/deck-description";
+import { howDeckWinsCopy } from "../../lib/copy/how-deck-wins";
+import { howDeckWinsEnabled } from "../../lib/how-deck-wins/flag";
+import { saveWinNote } from "../../lib/how-deck-wins/store";
+import { WIN_NOTE_MAX } from "../../lib/how-deck-wins/words";
 import { validateDeckName } from "../../lib/decks/deck-name";
 import type { DeckMutationResult } from "../../lib/decks/mutation-result";
 import { deckSurfaces } from "../../lib/decks/revalidate";
@@ -89,6 +94,23 @@ export async function saveDeckDescription(deckId: string, formData: FormData): P
   const saved = await saveIntent(deckId, userId, resolved.text);
   if (saved === "tooLong") return { ok: false, message: deckDescriptionCopy.description.tooLong };
   if (saved === "refused") return { ok: false, message: deckDescriptionCopy.description.refused };
+  revalidateDeck(deckId);
+  return { ok: true };
+}
+
+/**
+ * The player's note on how the deck wins ("How does this deck win?" before Analyze, `HOW_DECK_WINS_ENABLED`). Free, and it
+ * starts no run: both Tuning tools read it on their next run in place of the tagline (`playerWords`), and an Overview
+ * when it is next written.
+ */
+export async function saveDeckWinNote(deckId: string, value: string): Promise<DeckMutationResult> {
+  const userId = await requireUserId();
+  if (!isUuid(deckId) || typeof value !== "string") return { ok: false, message: howDeckWinsCopy.refused };
+  if (!howDeckWinsEnabled(await requestFlags(userId))) return { ok: false, message: howDeckWinsCopy.refused };
+  const resolved = await resolveBoxText(value, { cap: WIN_NOTE_MAX, maxTags: NOTES_TAGS_MAX });
+  if (!resolved.ok) return { ok: false, message: howDeckWinsCopy.tooLong };
+  const saved = await saveWinNote(deckId, userId, resolved.text);
+  if (saved !== "saved") return { ok: false, message: saved === "tooLong" ? howDeckWinsCopy.tooLong : howDeckWinsCopy.refused };
   revalidateDeck(deckId);
   return { ok: true };
 }
@@ -255,7 +277,7 @@ export async function runTuning(
   const started = await startRun(userId, deckId, fingerprint, readVersion, { runId: requested });
   if (started.kind === "ownerShare") return { ok: false, message: creditsCopy.ownerShare(new Date()) };
   if (started.kind === "paused") return { ok: false, message: creditsCopy.paused };
-  if (started.kind === "allowance") return { ok: false, message: deckTuningCopy.allowance.spent };
+  if (started.kind === "allowance") return { ok: false, message: await spentMessage(userId, env) };
   if (started.kind === "in_flight") return { ok: false, message: deckTuningCopy.announce.started };
   // The last card was locked after the gate's snapshot: refused under the lock, nothing reserved.
   if (started.kind === "allLocked") {
@@ -310,17 +332,20 @@ export async function runTuning(
         : undefined;
       // The cards the run could add toward the focus (plan 4c). On an owned-only run they are read under its limits
       // before "nothing owned fits" is decided, and join the shortlist (`planFocusCandidates`).
-      const focusPlan = focusRun
+      const focusPlan = focus && focusRun
         ? await planFocusCandidates(limits, ownedCandidates, async (l) => loadFocusCandidates({
           userId, deckId, commanderOracleIds: profile.commanderOracleIds, colorIdentity: [...profile.colours.identity],
-          inDeck: new Set(profile.cards.map((c) => c.oracleId)), limits: l, focus: focusRun.key,
+          inDeck: new Set(profile.cards.map((c) => c.oracleId)), limits: l, focus,
           stapleCondition: profile.skeleton.condition, roleBasis: profile.skeleton.roleBasis ?? "classifier", store: await storeRead,
         }))
         : null;
       const shortlist = focusPlan ? focusPlan.shortlist : ownedCandidates;
       const ownedNone = focusPlan ? focusPlan.ownedNone : ownedCandidates !== undefined && ownedCandidates.length === 0;
       const pack = buildEvidencePack({
-        profile, play: buildPlayGroup(games), intent, owned, overview, universal, locked: new Set(locked), notes, zone,
+        profile, play: buildPlayGroup(games), intent, owned, universal,
+        // v10 is the version kept behind the switch, as it was: the deck's plan is v2's (`plan-line.ts`).
+        overview: overview && { strategy: overview.strategy, keyCards: overview.keyCards },
+        locked: new Set(locked), notes, zone,
         limits: ownedNone ? { ...limits, ownedOnly: false } : limits,
         ownedCandidates: ownedNone ? undefined : shortlist,
         ownedNone,

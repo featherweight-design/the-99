@@ -12,6 +12,8 @@ import { DECK_GROUPING_KEY, isDeckGrouping } from "../../lib/copy/deck-sort";
 import { landOnDeckTokens, SHOW_DECK_TOKENS } from "./deck-tokens-landing";
 import { useDeckTokens } from "./deck-tokens-context";
 import type { DeckStatsInput } from "../../lib/decks/stats";
+import type { GuidedStart } from "../../lib/how-deck-wins/store";
+import { playerWords } from "../../lib/how-deck-wins/words";
 import { printedFaceName, type CardArt } from "../../lib/collection/browse";
 import { useState, useMemo, useCallback, useContext, useEffect, useLayoutEffect, useRef, useTransition } from "react";
 import { deckBodySize } from "../../lib/decks/deck-size";
@@ -34,11 +36,13 @@ import { TuningPanel, type TuningV2 } from "./tuning-panel";
 import { strategyName } from "../../lib/copy/strategy-focus";
 import { localDay } from "../../lib/copy/credits";
 import { plainText } from "../../lib/decks/notes-body";
+import { heldPlan, wordsWithPlan } from "../../lib/tuning/plan-line";
 import { hasOverviewContent, newSetFacts } from "../../lib/tuning/v2/intake";
 import { TuningHub, type HubRequest } from "./tuning-hub";
 import { TuningWaiting } from "./tuning-waiting";
 import { withComboMarks, type ComboMarks } from "../../lib/combos/attach";
 import { pressNote } from "./synopsis-note";
+import { DeckWinsBox } from "./how-deck-wins";
 import { SynopsisOverview } from "./synopsis-overview";
 import { OVERVIEW_HOLD_MS, useDeckSynopsis } from "./synopsis-state";
 import { shownReading, useDeckProfile } from "./use-deck-profile";
@@ -54,7 +58,8 @@ import { useStrategyFocus } from "./use-strategy-focus";
 import { StrategyBlock, strategyRingRows } from "./strategy-block";
 import { TuningIntro } from "./tuning-intro";
 import type { StrategyRead } from "@/lib/strategy/load";
-import type { StrategyKey } from "@/lib/strategy/score";
+import { focusKeys, toFocus, type Focus } from "@/lib/strategy/focus-pick";
+import type { FocusCopies } from "./suggested-changes-intake";
 import { RoleCounterStrip } from "./role-counter-strip";
 import { ArrivalStrip } from "./arrival-strip";
 import { DeckUpgradeHost } from "./precons/upgrade/deck-upgrade";
@@ -84,7 +89,7 @@ import {
   setBasicQuantity,
   type SweptRow,
 } from "../../app/decks/actions";
-import { saveDeckDescription } from "../../app/decks/tuning-actions";
+import { saveDeckDescription, saveDeckWinNote } from "../../app/decks/tuning-actions";
 import { Decklist } from "./decklist";
 import { MaybeBox } from "./maybe-box";
 import { TokensGroup } from "./tokens-group";
@@ -195,14 +200,10 @@ function scrollToUnresolved() {
   reveal(document.getElementById("unresolved-group"), "start");
 }
 
-/** How many cards the deck holds of its focus: the ring's own count, else the sixth row the read keeps for a focus outside the top five. */
-function focusCopiesOf(read: StrategyRead, focus: StrategyKey | null): number | null {
-  if (!focus) return null;
-  if (read.strategy.state === "ok") {
-    const hit = read.strategy.axes.find((a) => a.key === focus);
-    if (hit) return hit.copies;
-  }
-  return read.focus && read.focus.key === focus ? read.focus.axis.copies : null;
+/** How many cards the deck holds of each picked strategy: the ring's own count, else the row the read keeps for a pick outside the top five. */
+function focusCopiesOf(read: StrategyRead, focus: Focus | null): FocusCopies[] {
+  const axes = [...(read.strategy.state === "ok" ? read.strategy.axes : []), ...read.picks.map((p) => p.axis)];
+  return focusKeys(focus).map((key) => ({ key, copies: axes.find((a) => a.key === key)?.copies ?? null }));
 }
 
 /** Immutable omit of one key, for the per-card receipt maps (H29): returns the
@@ -360,6 +361,8 @@ interface BuilderShellProps {
    *  inert off 99 with a link to the tool that brings the deck back. Its switch, `SUGGESTED_CHANGES_V2_ENABLED`, was
    *  retired 2026-12-21, so this defaults to true; false keeps the v10 panel and hub, which only tests draw. */
   suggestedChangesV2?: boolean;
+  /** How this deck wins (`HOW_DECK_WINS_ENABLED`): the empty Analysis tab asks for the note, not the description. Absent, off. */
+  asksWin?: GuidedStart;
   /** The account has the Tuning intro's mark (`user_prefs.tuning_intro_seen_at`): the intro draws folded. */
   tuningIntroSeen?: boolean;
   /** Try it's `?tool=` (discovery R2, E11), decided by the page from this reader's switches: the deck tool to land
@@ -458,6 +461,7 @@ export function BuilderShell({
   gameLanding = null,
   gameQuick = null,
   suggestedChangesV2 = true,
+  asksWin,
   tuningIntroSeen = false,
   landing = null,
   landingRequest = null,
@@ -566,7 +570,7 @@ export function BuilderShell({
   // note on Consider and the top-off list reads it — one owner, so they cannot disagree.
   const declaration = useDeclaration(deck.id, deck.declaredBracket);
   // One owner for the focus, as for the declaration, so Suggested changes can read the same pick (strategy focus PR 4).
-  const strategyFocus = useStrategyFocus(deck.id, strategy?.focus?.key ?? null);
+  const strategyFocus = useStrategyFocus(deck.id, toFocus((strategy?.picks ?? []).map((p) => p.key)));
   // The version this deck IS — committed, and the draft holding no change since — and the one
   // committed before it. A draft with edits is neither, and a brew has neither.
   const committedClean = draft?.version && !hasChanges(draft) ? draft.version : null;
@@ -831,7 +835,7 @@ export function BuilderShell({
     deck.id,
     // Analysis draws the overview; Tuning's Suggested changes reads whether there is one (`hasOverview`).
     view === "analysis" || view === "tuning",
-    `${listKey}|${reading?.analyzedAt ?? ""}|${readingFresh}`,
+    `${listKey}|${reading?.analyzedAt ?? ""}|${readingFresh}|${asksWin ? deck.winNote ?? "" : ""}`,
   );
   // ...AND UNTIL EVERYTHING ELSE THE TAB DRAWS HAS ANSWERED (Hugh's staging walk, 2026-09-25):
   // the overview (and the credit notes beside Analyze, which it prices) and, over a reading,
@@ -855,6 +859,7 @@ export function BuilderShell({
     },
     [deck.id],
   );
+  const saveNote = useCallback((value: string) => saveDeckWinNote(deck.id, value), [deck.id]);
   const holding = holdsOpening({
     analyzed: deckAnalyzed({ storedPermits, hasReading: reading !== null, storedUnknown: storedPermitsUnknown }),
     peekPending: isOpening({ shown: true, kind: profile.state.kind, storedPermits, peekSettled: profile.peekSettled, storedUnknown: storedPermitsUnknown }),
@@ -1739,6 +1744,8 @@ export function BuilderShell({
   const manaColors = coloredPip
     ? BALANCE_COLORS.filter((c) => deckIdentity(deck.commander.colorIdentity, deck.partner?.colorIdentity ?? null).includes(c))
     : [];
+  const shownOverview = synopsis.view.kind === "ready" ? synopsis.view.state.synopsis : null;
+  const shownPlan = shownOverview?.content?.wins ? { ...shownOverview.content.wins, note: shownOverview.winNote ?? null } : null;
   // The tools, mounted inside the hub's tiles: under the hub's tab row, Proposed cuts opens fresh each
   // visit and, at the line, finishes in place rather than draw nothing under the row.
   const cutsPanel = (
@@ -1749,7 +1756,7 @@ export function BuilderShell({
       deckId={deck.id}
       onSeeRoleCards={setRoleSheet}
       waiting={cutsWaiting}
-      revision={`${listKey}|${deck.intent ?? ""}|${declaration.declared ?? ""}|${[...lockedIds].sort().join(",")}`}
+      revision={`${listKey}|${playerWords({ winNote: deck.winNote ?? null, intent: deck.intent }) ?? ""}|${declaration.declared ?? ""}|${[...lockedIds].sort().join(",")}|${strategyFocus.settled ?? ""}|${strategyFocus.settledRevision}`}
     />
   );
   // Read fresh on every open, and again whenever the list, a commander or a lock moves: a locked
@@ -1822,12 +1829,13 @@ export function BuilderShell({
       over: built - bodySize,
       noticed: {
         roles: roleFigures,
-        focus: strategyFocus.settled ? strategyName(strategyFocus.settled) : null,
+        focuses: focusKeys(strategyFocus.settled).map(strategyName),
         game: noted ? { note: plainText(noted.note!), date: localDay(noted.playedAt) } : null,
         newSet: newSetFacts(suggestions, deckOracleIds, recentSet, new Date().toISOString().slice(0, 10)),
       },
-      // The overview the run reads (`readTuningContext`): the shown synopsis, with a strategy or Key cards in it.
+      // The overview the run reads (`readTuningContext`): the shown synopsis, with a strategy, Key cards or a plan in it.
       hasOverview: synopsis.view.kind === "ready" && hasOverviewContent(synopsis.view.state.synopsis?.content ?? null),
+      taglineUnread: !deck.winNote?.trim() && deck.intent !== null && wordsWithPlan(deck.intent, false, heldPlan(shownPlan, new Set(deckOracleIds), null)) === null,
       // Offered only while Your deck draws the Top off row (`bodySize - counts.total > 0`): a gap that unresolved lines
       // fill has no row to open, so the count is named with no link rather than promising one.
       onTopOff: bodySize - counts.total > 0 ? topOffPress : undefined,
@@ -1856,12 +1864,13 @@ export function BuilderShell({
         fix: gameSummary.fix[0] ? { key: gameSummary.fix[0].key, hurt: gameSummary.fix[0].hurt } : null,
         marked: gameSummary.marked,
         cards: built,
-        intent: deck.intent,
+        // The words a run reads: the note on how the deck wins, else the description.
+        intent: playerWords({ winNote: deck.winNote ?? null, intent: deck.intent }),
         limits: deck.limits ?? { capCents: null, sets: [], ownedOnly: false },
         // The focus the server holds, not the press in flight: the panel re-reads its gate when it moves.
         focus: strategyFocus.settled,
         focusRevision: strategyFocus.settledRevision,
-        focusCopies: strategy ? focusCopiesOf(strategy, strategyFocus.settled) : null,
+        focusCopies: strategy ? focusCopiesOf(strategy, strategyFocus.settled) : undefined,
         declared: declaration.declared,
       }}
       printedInSets={printedInSets}
@@ -2265,8 +2274,11 @@ export function BuilderShell({
                   pressNote={{ analyze: analyzeNote?.text ?? null, reanalyze: reanalyzeNote?.text ?? null }}
                   pressNotePending={!synopsis.settled}
                   pressSee={analyzeNote?.see ? { label: deckNoticesCopy.check.seeWhich, onPress: openNoticesSheet } : null}
-                  description={deck.intent ?? null}
-                  onSaveDescription={saveDescription}
+                  description={asksWin ? deck.winNote ?? null : deck.intent ?? null}
+                  onSaveDescription={asksWin ? saveNote : saveDescription}
+                  asksWin={asksWin}
+                  // Not while the new Overview is written: its own label row says so.
+                  noteWaits={synopsis.view.kind === "ready" && !synopsis.view.busy && !synopsis.view.state.pending ? synopsis.view.state.noteWaits : null}
                   legality={{ built, size: bodySize }}
                   declaration={{
                     declared: declaration.declared,
@@ -2297,6 +2309,7 @@ export function BuilderShell({
                   onStats={openStatsAt}
                   overview={
                     synopsis.view.kind === "ready" ? (
+                      <>
                       <SynopsisOverview
                         state={synopsis.view.state}
                         busy={synopsis.view.busy}
@@ -2317,6 +2330,11 @@ export function BuilderShell({
                           note: built !== bodySize ? null : reanalyzeNote?.text ?? null,
                         }}
                       />
+                      {/* With no plan (one that did not hold up, or an Overview from before there were plans) a saved note keeps its box. */}
+                      {asksWin && synopsis.view.state.synopsis && (synopsis.view.state.synopsis.content.wins || deck.winNote?.trim()) ? (
+                        <DeckWinsBox key={deck.id} plan={synopsis.view.state.synopsis.content.wins ?? null} art={findingArt} otherArt={synopsis.view.state.art} note={deck.winNote ?? null} themes={asksWin.themes} onSave={saveNote} />
+                      ) : null}
+                      </>
                     ) : null
                   }
                 >

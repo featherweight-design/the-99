@@ -9,6 +9,7 @@ import { PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 import { buildPlayGroup } from "../profile/play";
 import type { EvidencePack } from "./evidence";
 import { buildPrompt, buildPromptV2, type PromptV2Stage } from "./prompt";
+import { PLAN_LINE, WINS_HEADING, WINS_LINE } from "./plan-line";
 
 const game = (id: string, over: Partial<DeckGame> = {}): DeckGame => ({
   id, result: "loss", podSize: 4, playedAt: new Date("2026-09-01T20:00:00Z"),
@@ -64,6 +65,10 @@ describe("buildPrompt", () => {
 
   it("carries the record with its denominator", () => {
     expect(buildPrompt(pack).user).toContain("won 0 of 2, lost 2 of 2, drew 0 of 2");
+  });
+
+  it("carries a note of the full 800 characters whole", () => {
+    expect(buildPrompt({ ...pack, intent: "a".repeat(790) + " end mark" }).user).toContain("end mark");
   });
 
   it("names the intent when there is one and says so when there is not", () => {
@@ -416,6 +421,17 @@ describe("the strategy focus in the prompt", () => {
     expect(system).toContain("never state either in a rationale or a citation");
   });
 
+  it("states two picks, builds toward both, and marks which one a candidate counts toward", () => {
+    const { system, user } = buildPrompt({ ...pack, focus: {
+      ...focus, also: { name: "Life gain", copies: 6, on: ["Healing Salve"] },
+      candidates: [{ name: "Bitterblossom", typeLine: "Enchantment", roles: [], toward: ["Tokens", "Life gain"] }],
+    } });
+    expect(user).toContain("The player's focus, two strategies:\n- Tokens. 11 of the 62 nonland cards count toward it: Anointed Procession, Secure the Wastes.\n- Life gain. 6 of the 62 nonland cards count toward it: Healing Salve.");
+    expect(user).toContain("- Bitterblossom (Enchantment; toward Tokens and Life gain)");
+    expect(system).toContain("Build toward both");
+    expect(system).toContain('("Tokens" or "Life gain"), with no figure');
+  });
+
   it("drops the cut rule when no card is off every strategy", () => {
     const { system, user } = buildPrompt({ ...pack, focus: { ...focus, offTop: [] } });
     expect(system).not.toContain("Prefer cuts from");
@@ -452,7 +468,7 @@ describe("buildPromptV2", () => {
     ownedCandidates: [{ oracleId: "a", name: "Lightning Greaves", typeLine: "Artifact" }],
     ownedOffIndex: [{ oracleId: "o", name: "Thought Vessel", typeLine: "Artifact" }],
   };
-  it("lists each owned card's rules text on a v2 additions call only, after the reminder text is stripped (prompt v16)", () => {
+  it("lists each owned card's rules text on a v2 additions call only (prompt v16)", () => {
     const withText = {
       ...owned,
       ownedCandidates: [{ oracleId: "a", name: "Lightning Greaves", typeLine: "Artifact", text: "Equipped creature has haste and shroud." }],
@@ -465,6 +481,45 @@ describe("buildPromptV2", () => {
     // v10 is byte for byte what it was: no text on its owned lists.
     expect(buildPrompt(withText).user).toContain("- Lightning Greaves (Artifact)\n");
     expect(buildPrompt(withText).user).not.toContain("shroud");
+  });
+
+  it("lists the owned cards found by what they do between the two owned lists, additions only (prompt v20)", () => {
+    const byJob = { ...owned, ownedByJob: [{ oracleId: "j", name: "Sulfurous Blast", typeLine: "Instant", text: "Deals 2 damage.", does: ["Burn"] }] };
+    const { user, system, cachedUser } = buildPromptV2(byJob, { ...stage, list: "additions" });
+    expect(user).toContain("- Sulfurous Blast (Instant): Deals 2 damage. (counts toward: Burn)\n\nOther cards the player owns");
+    expect(user).toContain("Weigh the first two lists as equals");
+    for (const text of [system, cachedUser, buildPromptV2(byJob, { ...stage, list: "cuts" }).user]) expect(text).not.toContain("Sulfurous Blast");
+  });
+
+  it("lists the Maybeboard in the additions step alone, and nothing for an empty one (prompt v22)", () => {
+    const boxed: EvidencePack = { ...pack, maybe: [{ oracleId: "m", name: "Sulfurous Blast", typeLine: "Instant", text: "Deals 2 damage." }] };
+    const { user, system, cachedUser } = buildPromptV2(boxed, { ...stage, list: "additions" });
+    expect(user).toContain("The deck's Maybeboard:\n- Sulfurous Blast (Instant): Deals 2 damage.");
+    expect(user).toContain("Never mention the Maybeboard in a rationale");
+    expect(user).not.toContain("none of the headings the owned rule names");
+    const owned = buildPromptV2({ ...boxed, limits: { ...boxed.limits, ownedOnly: true } }, { ...stage, list: "additions" }).user;
+    expect(owned).toContain("each may be proposed even when it is under none of the headings the owned rule names");
+    for (const text of [system, cachedUser, buildPromptV2(boxed, { ...stage, list: "cuts" }).user]) expect(text).not.toContain("Sulfurous Blast");
+    expect(buildPromptV2({ ...pack, maybe: [] }, { ...stage, list: "additions" }).user).toBe(buildPromptV2(pack, { ...stage, list: "additions" }).user);
+  });
+
+  it("lists the combos and tags their pieces in the cached prefix, and bars the cut stage from them (prompt v19)", () => {
+    const [first, second, ...rest] = pack.cards;
+    const withCombos: EvidencePack = {
+      ...pack, cards: [first, second, ...rest],
+      combos: { list: [{ pieces: [first.name, second.name], produces: ["Infinite mana"], usesCommander: false, manaNeeded: 3 }], pieces: new Map([[second.oracleId, "assembled"], [rest[0].oracleId, "oneShort"]]) },
+      comboKept: [second.oracleId],
+    };
+    const adds = buildPromptV2(withCombos, { ...stage, list: "additions" });
+    const cuts = buildPromptV2(withCombos, { ...stage, list: "cuts" });
+    expect(adds.cachedUser).toContain(`- ${first.name} + ${second.name} -> Infinite mana, mana needed 3`);
+    // The heading's own words, and the one assembled piece: a piece one card short carries no tag.
+    expect(adds.cachedUser.match(/combo piece/g)).toHaveLength(2);
+    expect(cuts.cachedUser).toBe(adds.cachedUser);
+    expect(adds.user).not.toMatch(/combo piece/);
+    expect(cuts.user).toContain('- Never cut a card tagged "combo piece"');
+    expect(buildPromptV2({ ...withCombos, comboKept: [] }, { ...stage, list: "cuts" }).user).toContain("cut one only when the player's words");
+    expect(buildPrompt(withCombos)).toEqual(buildPrompt(pack));
   });
 
   it("lists the deck's rules text and tags Game Changers in the cached prefix, never in v10's message (prompt v17)", () => {
@@ -529,6 +584,21 @@ describe("buildPromptV2", () => {
       expect(text).not.toContain("Coming in");
       expect(text).not.toContain("No rationale or citation may promise");
     }
+  });
+
+  it("puts the player's words, then how the deck wins, over the overview, in the prefix both stages share", () => {
+    const wins = { text: "Swing wide.", parts: [{ label: "Go wide", cards: [{ oracleId: "ox", name: "Oxen" }] }] };
+    const at = (intent: string | null, list: "additions" | "cuts") => buildPromptV2({ ...pack, wins, intent, planKept: ["ox"] }, { ...stage, list });
+    const cuts = at("Make them fight.", "cuts");
+    expect(cuts.cachedUser).toContain("How this deck wins: Swing wide.\n- Go wide: Oxen");
+    expect(cuts.system).toContain("for this run, then what they say the deck is for, then how the deck wins, then how it plays (its overview), then the player's focus.");
+    expect(cuts.system).toContain(WINS_LINE);
+    expect(cuts.system).toContain(PLAN_LINE);
+    expect(cuts.user).toContain("Never cut these cards, which carry how the deck wins: Oxen.");
+    expect(at("Make them fight.", "additions").system).toBe(cuts.system);
+    expect(at(null, "additions").user).not.toContain(WINS_HEADING);
+    expect(at(null, "cuts").system).not.toContain(PLAN_LINE);
+    expect(buildPromptV2({ ...pack, intent: null }, { ...stage, list: "cuts" }).system).not.toContain(WINS_HEADING);
   });
 
   it("asks the additions stage for exactly the ask, cuts left to a separate step, and fills the list", () => {

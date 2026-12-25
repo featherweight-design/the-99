@@ -1,4 +1,4 @@
-import { act, fireEvent, render as rtlRender, screen, type RenderOptions } from "@testing-library/react";
+import { act, cleanup, fireEvent, render as rtlRender, screen, type RenderOptions } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { clockTime, localDay, creditsCopy } from "../../lib/copy/credits";
@@ -12,6 +12,7 @@ import type { TuningState } from "../../lib/tuning/state";
 import { usualFor } from "../../lib/tuning/v2/intake";
 import { v2Line } from "../../lib/tuning/v2/results-fixture";
 import type { Bracket } from "../../lib/profile/types";
+import { DeckMaybeCtx } from "./deck-maybe-handle";
 import { OpenHistoryProvider, OpenRunProvider, ReviewRunProvider, type OpenRun } from "./review-run";
 import { TuningPanel, type TuningDeps, type TuningFacts, type TuningV2 } from "./tuning-panel";
 import type { RunFigures } from "./suggested-changes-run";
@@ -56,7 +57,7 @@ const v2At = (over = 0, extra: Partial<TuningV2> = {}): TuningV2 => ({
   over,
   noticed: {
     roles: [{ role: "removal", label: "Removal", have: 6, target: 10, advisory: false }],
-    focus: "fixture focus",
+    focuses: ["fixture focus"],
     game: null,
   },
   ...extra,
@@ -351,6 +352,29 @@ describe("TuningPanel with Suggested changes v2 on", () => {
     expect(document.querySelector("[data-sc-drift]")).toBeNull();
     await act(async () => { fireEvent.click(send()); });
     expect(d.run.mock.calls[0][1]).toMatchObject({ requestedCount: 4, request: "More removal.", bracket: { choice: "down", target: 1 } });
+  });
+
+  it("says the run reads the Maybeboard, with its count, and nothing for an empty one", async () => {
+    const drawn = (n: number) => (
+      <DeckMaybeCtx.Provider value={{ cards: Array.from({ length: n }, (_, i) => ({ oracleId: `m${i}` })) } as never}>
+        <TuningPanel deckId="d1" permits={[2]} facts={facts} onLogGame={vi.fn()} deps={deps()} v2={v2At()} />
+      </DeckMaybeCtx.Provider>
+    );
+    await act(async () => render(drawn(4)));
+    expect(document.querySelector("[data-sc-reads]")!.textContent).toContain(sc.intake.readsMaybe(4));
+    cleanup();
+    await act(async () => render(drawn(0)));
+    expect(document.querySelector("[data-sc-reads]")?.textContent ?? "").not.toContain(sc.intake.readsMaybe(0));
+  });
+
+  it("does not claim a tagline the deck's written plan stands in for", async () => {
+    const d = deps();
+    d.read = vi.fn(async () => ({ ...fresh, gameCount: 4 }));
+    await act(async () => render(
+      <TuningPanel deckId="d1" permits={[2]} facts={{ ...facts, intent: "This deck rocks!" }} onLogGame={vi.fn()} deps={d} v2={{ ...v2At(), hasOverview: true, taglineUnread: true }} />,
+    ));
+    const parts = [...document.querySelectorAll("[data-sc-reads] strong")].map((s) => s.textContent);
+    expect(parts).toEqual([sc.intake.readsOverview, deckTuningCopy.manifest.readGames(4)]);
   });
 
   it("ends on what the run reads, in the spec's order and bold, and the last run's way to History", async () => {

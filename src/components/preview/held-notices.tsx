@@ -10,8 +10,10 @@ import { previewScreensCopy } from "../../lib/copy/preview-screens";
 import { reportCopy } from "../../lib/copy/report";
 import type { RunFunding } from "../../lib/model/allowance-rule";
 import { creditAgain, creditFirst, creditTwo, type LineAllowance } from "../../lib/model/credit-line";
+import type { Discovery } from "../../lib/rewards/rule";
 import type { StateOf } from "../../lib/preview/screens";
 import { ReportBody, type ReportDraft } from "../feedback/report-body";
+import { RewardToast } from "../rewards/reward-toast";
 import { DeleteAccount, type DeletePreview } from "../settings/delete-account";
 import { PushHowSheet } from "../settings/push-how-sheet";
 import { SocialToast } from "../social/social-toast";
@@ -67,6 +69,9 @@ export function HeldCreditLines({ nowMs }: { nowMs: number }) {
   const later = new Date(nowMs + 5 * HOUR);
   const base: LineAllowance = { used: 0, limit: 1, nextAt: null, reopensAt: null, payments: true };
   const out = { ...base, used: 1, nextAt: later, reopensAt: later };
+  const week = { ...base, weekly: true };
+  const nextWeek = new Date(nowMs + 4 * DAY);
+  const weekOut = { ...week, used: 1, nextAt: nextWeek, reopensAt: nextWeek };
   const twoOf = (a: LineAllowance, funding: RunFunding) => {
     const t = creditTwo(a, funding, now);
     return t ? `${t.lead} ${t.why} ${t.count}` : "";
@@ -82,11 +87,24 @@ export function HeldCreditLines({ nowMs }: { nowMs: number }) {
     [where.dailyLimit, creditFirst({ ...out, pack: 30, paidUsedToday: 20, paidLimit: 20, paidBackAt: later }, now)],
     [where.two, twoOf({ ...base, limit: 2 }, { source: "free", units: 2, freeLeft: 2, freeAfter: 0 })],
     [where.twoPaid, twoOf({ ...base, pack: 24 }, { source: "paid", units: 2 })],
+    [where.weekFree, creditFirst(week, now)],
+    [where.weekLots, creditFirst({ ...week, earned: 3, gift: 9 }, now)],
+    [where.weekWelcome, creditFirst({ ...week, limit: 0, welcome: 7, earned: 2, welcomeExpiresAt: new Date(nowMs + 9 * DAY) }, now)],
+    [where.weekEarned, creditFirst({ ...weekOut, earned: 3 }, now)],
+    [where.weekNone, creditFirst(weekOut, now)],
+    [where.weekTwo, twoOf({ ...weekOut, earned: 3 }, { source: "paid", units: 2 })],
     [where.paused, creditsCopy.paused],
     [where.ownerShare, creditsCopy.ownerShare(now)],
   ];
   return <LineList rows={rows.map(([at, text]) => ({ at, line: <div className="text-[13px] leading-[1.55] text-[color:var(--fg-body)]"><CreditsText text={text} /></div> }))} />;
 }
+
+const LANDED: Record<StateOf<"rewardToast">, { keys: readonly (Discovery | "week")[]; earned: number }> = {
+  scan: { keys: ["scan"], earned: 1 }, tools: { keys: ["tools"], earned: 2 }, friend: { keys: ["friend"], earned: 3 }, tracker: { keys: ["tracker"], earned: 4 },
+  trade: { keys: ["trade"], earned: 5 }, feedback: { keys: ["feedback"], earned: 3 }, week: { keys: ["week"], earned: 3 },
+  many: { keys: ["friend", "feedback", "week"], earned: 2 }, all: { keys: ["trade"], earned: 6 },
+};
+export const HeldRewardToast = ({ state }: { state: StateOf<"rewardToast"> }) => <Dialog>{(close) => <RewardToast {...LANDED[state]} onDone={close} />}</Dialog>;
 
 const BUY = creditsPageCopy.buy;
 const OUTCOME = creditsPageCopy.plan.outcome;

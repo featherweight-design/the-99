@@ -26,6 +26,7 @@ export function ChooseIntro({
   initiallyOpen,
   art,
   daily,
+  weekly = false,
 }: {
   /** No mark on the account (or the read failed): draw it open. */
   initiallyOpen: boolean;
@@ -33,6 +34,8 @@ export function ChooseIntro({
   art: IntroArt | null;
   /** The reader's own free credits a day; null with no standing (a failed read) or the model-call switch off, and the line is left out. */
   daily: number | null;
+  /** That free credit is weekly (reward credits). */
+  weekly?: boolean;
 }) {
   const [open, setOpen] = useState(initiallyOpen);
   const [, startHide] = useTransition();
@@ -127,7 +130,7 @@ export function ChooseIntro({
             {copy.paid.title}
           </p>
           <p className="m-0 mt-[6px] text-[14px] leading-[1.5] text-[color:var(--fg-muted)]">{copy.paid.line}</p>
-          {daily !== null && <p className="m-0 mt-[8px] font-mono text-[11px] text-[color:var(--fg-muted)]">{copy.paid.daily(daily)}</p>}
+          {daily !== null && <p className="m-0 mt-[8px] font-mono text-[11px] text-[color:var(--fg-muted)]">{weekly ? copy.paid.weekly : copy.paid.daily(daily)}</p>}
           <button
             type="button"
             onClick={jump}

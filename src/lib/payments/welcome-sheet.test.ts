@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ALLOWANCE_WINDOW_MS, WEEKLY_WINDOW_MS } from "../model/allowance-rule";
 import { showcaseCopy, writtenForYouCopy } from "../copy/discovery";
 import { refreshCopy } from "../copy/refresh";
 import type { ShowcaseGroup } from "../discovery/showcase";
@@ -128,17 +129,22 @@ describe("welcomeSheetFor", () => {
 });
 
 describe("the lot's facts", () => {
+  const DAILY = { limit: 1, windowMs: ALLOWANCE_WINDOW_MS };
   const lot: WelcomeState = { kind: "partly", lot: "partly", units: 15, left: 9, expiresAt: AT, teaser: true };
 
   it("draws the strip for a live lot, never for none or dismissed", () => {
-    expect(stripFacts(lot, NOW, 1)).toEqual({ lot: "partly", units: 15, left: 9, expiresAtMs: AT.getTime(), days: 30, teaser: true, free: 1 });
-    expect(stripFacts({ kind: "none" }, NOW, 1)).toBeNull();
-    expect(stripFacts({ ...lot, kind: "dismissed" }, NOW, 1)).toBeNull();
+    expect(stripFacts(lot, NOW, DAILY)).toEqual({ lot: "partly", units: 15, left: 9, expiresAtMs: AT.getTime(), days: 30, teaser: true, free: 1 });
+    expect(stripFacts({ kind: "none" }, NOW, DAILY)).toBeNull();
+    expect(stripFacts({ ...lot, kind: "dismissed" }, NOW, DAILY)).toBeNull();
+  });
+
+  it("says so when the free credit is weekly", () => {
+    expect(stripFacts(lot, NOW, { limit: 1, windowMs: WEEKLY_WINDOW_MS })).toMatchObject({ free: 1, weekly: true });
   });
 
   it("keeps a dismissed lot for the /credits cell's sheet", () => {
-    expect(lotFacts({ ...lot, kind: "dismissed" }, NOW, 1)?.left).toBe(9);
-    expect(lotFacts({ kind: "none" }, NOW, 1)).toBeNull();
+    expect(lotFacts({ ...lot, kind: "dismissed" }, NOW, DAILY)?.left).toBe(9);
+    expect(lotFacts({ kind: "none" }, NOW, DAILY)).toBeNull();
   });
 
   it("counts whole days up, never under one, and warns inside three", () => {
