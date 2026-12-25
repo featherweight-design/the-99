@@ -71,7 +71,7 @@ describe("StrategyBlock", () => {
   it("counts pending changes since the last commit, and grows the focus arc", () => {
     const { group } = draw(ok({ pending: { tokens: { added: 2, removed: 0 }, spellslinger: { added: 0, removed: 1 } } }), "tokens");
     // The live 11 Tokens include the 2 added: the legend reads the committed 9, then +2.
-    expect(within(group()).getByRole("checkbox", { name: /Tokens/ }).textContent).toBe("Tokens9 +2 cards");
+    expect(within(group()).getByRole("checkbox", { name: /Tokens/ }).textContent).toBe("Tokens9 +2 cards✓");
     expect(within(group()).getByRole("checkbox", { name: /Spells/ }).textContent).toBe("Spells matter15 −1 cards");
     expect(document.querySelectorAll('[data-arc="growth"]').length).toBeGreaterThan(0);
   });
@@ -80,7 +80,7 @@ describe("StrategyBlock", () => {
     const read = ok({ picks: [{ key: "mill", axis: axis("mill", 4), inTop: false }] });
     const { group } = draw(read, "mill");
     const sixth = within(group()).getAllByRole("checkbox").at(-1)!;
-    expect(sixth.textContent).toBe("Millyour focus4 cards");
+    expect(sixth.textContent).toBe("Millyour focus4 cards✓");
     expect(sixth.getAttribute("aria-checked")).toBe("true");
   });
 
