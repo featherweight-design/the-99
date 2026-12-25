@@ -169,6 +169,10 @@ export type V2RunReport = {
    *  card that fits, and a short additions list is bound by owning (`shortReason.add` is `notOwned`). Absent otherwise. */
   poolExhausted?: true;
   cutsFailed?: { errorClass: string } | null;
+  /** The Maybeboard's cards when the run started (oracle ids, newest first), once this run read them: an addition among them
+   *  came from it, and none among them means it was checked with no better fit. Empty for an empty one, absent for a
+   *  run whose read of it failed and for a run from before it. */
+  maybeIds?: readonly string[];
   /** Lines whose reason the second look corrected before they were saved. Absent when none were. */
   reworded?: number;
   budgetReached?: boolean;
@@ -515,12 +519,14 @@ export function validateSuggestions(args: {
       case "notes":
       case "request":
         return citationQuotesPlayerText(pack.notes, c.value);
-      // A focus citation names the deck's own focus, as the pack writes it, and states no figure: how far an addition moves
+      // A focus citation names the deck's own focus (either of two), as the pack writes it, and states no figure: how far an addition moves
       // the focus is the app's chip (`strategyChips`), written after validation. Every deck's schema carries the kind; only
       // a deck with a focus is told to use it. The figure check looks past the name, which can hold digits ("+1/+1 counters").
       case "focus": {
-        const name = pack.focus?.name.toLowerCase();
-        return name !== undefined && text.includes(name) && !/\d/.test(text.replace(name, ""));
+        const names = pack.focus ? [pack.focus.name, ...(pack.focus.also ? [pack.focus.also.name] : [])].map((n) => n.toLowerCase()) : [];
+        // The longer name first, so one that holds the other is taken out whole.
+        const rest = [...names].sort((a, b) => b.length - a.length).reduce((t, n) => t.replace(n, ""), text);
+        return names.some((n) => text.includes(n)) && !/\d/.test(rest);
       }
       case "mix": {
         // A target and its figure, as the targets list writes it: `draw 4 of 10`. The cell the

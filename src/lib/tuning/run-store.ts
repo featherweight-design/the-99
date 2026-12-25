@@ -303,6 +303,13 @@ export async function markV2Progress(runId: string, key: "in" | "refilling", sid
     .where(and(eq(deckSuggestionRuns.id, runId), eq(deckSuggestionRuns.status, "pending")));
 }
 
+/** Takes the Maybeboard off a pending v2 run's report (`withoutMaybe`, in place): its cards could not be read. */
+export async function dropV2Maybe(runId: string): Promise<void> {
+  await db.update(deckSuggestionRuns)
+    .set({ validationReport: sql`${deckSuggestionRuns.validationReport} #- '{v2,maybeIds}'::text[]` })
+    .where(and(eq(deckSuggestionRuns.id, runId), eq(deckSuggestionRuns.status, "pending")));
+}
+
 /** A v2 run's cut ask (`V2RunReport.cutAsk`), written into its pending report when the cut call starts. */
 export async function markV2CutAsk(runId: string, ask: number): Promise<void> {
   await db.update(deckSuggestionRuns)

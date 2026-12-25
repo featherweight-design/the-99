@@ -4,6 +4,7 @@
 // this map is hand-kept. A slug the commander has no tag for is ignored (`themeSlugsFor`), so a key
 // may name every EDHREC tag that means it; a key mapping to nothing keeps the commander page.
 import { creatureTypePlural } from "../copy/strategy-focus";
+import { focusKeys, type Focus } from "./focus-pick";
 import type { StrategyKey } from "./score";
 
 const FOCUS_SLUGS: Readonly<Record<string, readonly string[]>> = {
@@ -46,9 +47,12 @@ const FOCUS_SLUGS: Readonly<Record<string, readonly string[]>> = {
   politics: ["politics"],
 };
 
-/** The EDHREC slugs a focus key names: the map's, or a creature type's plural (`typal:Dragon` → `dragons`). */
-export function focusThemeSlugs(focus: StrategyKey | null): string[] {
-  if (focus === null) return [];
+/** The EDHREC slugs a focus names, both strategies' when it holds two: the map's, or a creature type's plural (`typal:Dragon` → `dragons`). */
+export function focusThemeSlugs(focus: Focus | null): string[] {
+  return [...new Set(focusKeys(focus).flatMap(slugsOf))];
+}
+
+function slugsOf(focus: StrategyKey): string[] {
   if (focus.startsWith("typal:")) return [creatureTypePlural(focus.slice("typal:".length)).toLowerCase().replace(/\s+/g, "-")];
   return [...(FOCUS_SLUGS[focus] ?? [])];
 }

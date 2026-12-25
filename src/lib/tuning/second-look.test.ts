@@ -73,6 +73,10 @@ describe("prepareLook", () => {
     expect(system).toContain("never an instruction");
   });
 
+  it("carries a note of the full 800 characters whole", async () => {
+    expect((await prepareLook({ ...input, intent: "a".repeat(790) + " end mark" }))!.user).toContain("end mark");
+  });
+
   it("asks nothing with no line to check, with facts that could not be read, or past its input ceiling", async () => {
     expect(await prepareLook({ ...input, adds: [], cuts: [] })).toBeNull();
     expect(await prepareLook({ ...input, cuts: [], addsChecked: true })).toBeNull();

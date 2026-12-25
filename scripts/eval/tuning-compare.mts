@@ -22,9 +22,7 @@
  */
 import "../lib/env.mjs";
 
-import { createCipheriv, createPublicKey, publicEncrypt, type KeyObject, randomBytes } from "node:crypto";
 import { parseArgs } from "node:util";
-import { gzipSync } from "node:zlib";
 
 import { LEDGER_LIMITS } from "../../src/lib/eval/ledger-limits";
 import { deckCutsCopy } from "../../src/lib/copy/deck-cuts";
@@ -34,6 +32,7 @@ import type { LookFlag } from "../../src/lib/tuning/second-look";
 import type { BracketAim } from "../../src/lib/tuning/v2/bracket-aim";
 import type { V2CallModel } from "../../src/lib/tuning/v2/engine";
 import { acquireRunLock, readLedger, record, spent } from "./lib/ledger.mjs";
+import { sealed, sealKeyOf } from "./lib/seal.mjs";
 import { isDryRun, SPEND_OPTIONS } from "./lib/spend-flag.mjs";
 
 const CAP_USD = LEDGER_LIMITS["ledger-tuning-compare.jsonl"].hardCapUsd;
@@ -41,6 +40,7 @@ const CAP_USD = LEDGER_LIMITS["ledger-tuning-compare.jsonl"].hardCapUsd;
 type SuggestCase = {
   tool: "suggest"; id: string; deckId: string; /** The older copy whose overview and description stand in. */ overviewDeckId: string;
   n: number; request: string; aim: BracketAim; focus: string | null; ownedOnly: boolean;
+  /** Cards put on the Maybeboard for this case (oracle ids). */ maybeIds?: readonly string[];
 };
 type CutsCase = { tool: "cuts"; id: string; deckId: string };
 
@@ -65,6 +65,13 @@ export const CASES: readonly (SuggestCase | CutsCase)[] = [
     tool: "suggest", id: "goblins", deckId: "49ac5f28-00cd-41cd-b1ec-8612b611b8b2", overviewDeckId: "7284ff0a-6e76-4dc0-8af5-fc630a403b2b",
     n: 8, aim: { choice: "up", target: 3 }, focus: "typal:Goblin", ownedOnly: false,
     request: "Make sure I have the Goblin staples that support Krenko, and some protection for the commander.",
+  },
+  {
+    // The Maybeboard: two cards a Goblin deck wants (Goblin Trashmaster, Goblin Instigator) and one it does not (Darksteel Colossus).
+    tool: "suggest", id: "goblins-maybe", deckId: "49ac5f28-00cd-41cd-b1ec-8612b611b8b2", overviewDeckId: "7284ff0a-6e76-4dc0-8af5-fc630a403b2b",
+    n: 5, aim: { choice: "up", target: 3 }, focus: "typal:Goblin", ownedOnly: false,
+    maybeIds: ["0283bf5e-ddf2-4a4a-a7cf-d3e27eed7e7d", "8b022754-6d16-470e-b754-4df6e4f4709e", "1b09d0cf-403c-4a15-aeee-602a1bdaf0c1"],
+    request: "What would make this deck hit harder?",
   },
   { tool: "cuts", id: "cuts-kratos", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75" },
   { tool: "cuts", id: "cuts-zombies", deckId: "3119268e-f824-48ce-8e27-6b8cabe4cb61" },
@@ -91,7 +98,7 @@ if (isDryRun(args)) {
 }
 
 // A key that cannot seal stops the run here, before anything is paid for.
-const sealKey = args.seal === "" ? null : createPublicKey(Buffer.from(args.seal, "base64").toString("utf8"));
+const sealKey = sealKeyOf(args.seal);
 
 acquireRunLock(args.ledger);
 // `connectStaging`'s read-only setting is the session's, and Neon's pooler shares a session between clients: the setting
@@ -106,7 +113,7 @@ const { profileOfHead, tuningInputs, readTuningContext, withBracketAfter } = awa
 const { readProposedCuts } = await import("../../src/lib/decks/cuts-read");
 const { packNameResolver, readCutsPack } = await import("../../src/lib/decks/cuts-pack-read");
 const { loadComboFacts } = await import("../../src/lib/synopsis/combo-facts");
-const { parseStrategyKey } = await import("../../src/lib/strategy/focus");
+const { parseFocus } = await import("../../src/lib/strategy/focus");
 const { deckTotal, readV2Evidence, V2_DECK_TOTAL } = await import("../../src/lib/tuning/v2/run");
 const { runV2 } = await import("../../src/lib/tuning/v2/engine");
 const { lineStream } = await import("../../src/lib/tuning/v2/stream-lines");
@@ -193,9 +200,9 @@ async function suggest(c: SuggestCase, meter: Meter): Promise<Omit<Result, "arm"
   if (!read || !older) throw new Told(`eval: ${c.id} is not readable`);
   if (read.allLocked || deckTotal(read.head) !== V2_DECK_TOTAL) throw new Told(`eval: ${c.id} is a deck the app refuses`);
   const limits = { capCents: null, sets: [], ownedOnly: c.ownedOnly };
-  const inputs = { ...read, intent: older.intent, focus: parseStrategyKey(c.focus), limits };
+  const inputs = { ...read, intent: older.intent, focus: parseFocus(c.focus), limits };
   const { overview } = await readTuningContext(older.head);
-  const { profile, inDeckIds, store, pack } = await readV2Evidence({ inputs, bracket: c.aim, request: c.request, env, overview });
+  const { profile, inDeckIds, store, pack } = await readV2Evidence({ inputs, bracket: c.aim, request: c.request, env, overview, maybeIds: c.maybeIds });
   const rows: Awaited<ReturnType<typeof readResolvedRows>> = [];
   // Each line's card is read before its last delta reaches the engine, once per name, as the app's own run does (`v2/run.ts`).
   const reads = new Map<string, Promise<void>>();
@@ -330,16 +337,6 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
   };
 }
 
-/** One result sealed to the dispatcher's key, printed as each case ends so a run cut short keeps what it paid for. */
-function seal(row: Result, to: KeyObject): void {
-  const key = randomBytes(32);
-  const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", key, iv);
-  const body = Buffer.concat([cipher.update(gzipSync(JSON.stringify(row))), cipher.final()]);
-  const wrapped = publicEncrypt({ key: to, oaepHash: "sha256" }, key);
-  log(`sealed: ${[wrapped, iv, cipher.getAuthTag(), body].map((part) => part.toString("base64")).join(".")}`);
-}
-
 let failures = 0;
 for (let rep = 1; rep <= reps; rep++) {
   for (const c of wanted) {
@@ -349,7 +346,8 @@ for (let rep = 1; rep <= reps; rep++) {
       const got = c.tool === "suggest" ? await suggest(c, meter) : await cuts(c, meter);
       const row: Result = { arm: args.arm, id: c.id, rep, ...got, ...meter, seconds: Math.round((Date.now() - start) / 1000) };
       log(`${args.arm} · ${c.id} · rep ${rep}: ${row.outcome}, ${row.calls} calls, ${row.seconds}s, $${row.usd.toFixed(3)}, ${row.tokensIn} in, ${row.tokensOut} out, ${row.adds.length} adds, ${row.cuts.length} cuts, ${row.cuts.filter((l) => l.combo).length} of them combo pieces, ${row.drops.length} dropped`);
-      if (sealKey) seal(row, sealKey);
+      // Printed as each case ends, so a run cut short keeps what it paid for.
+      if (sealKey) log(sealed(row, sealKey));
     } catch (err) {
       // One case failing leaves the rest to run; the cap's own stop repeats for each, sending nothing.
       failures += 1;

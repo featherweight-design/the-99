@@ -848,9 +848,9 @@ export const decks = pgTable("decks", {
    */
   declaredBracket: integer("declared_bracket"),
   /**
-   * The strategy the player picked as the deck's focus on Analysis (`src/lib/strategy/focus.ts`): a label theme, a
-   * type-line axis or `typal:<Type>`. Null is no focus, which "Keep it balanced" writes back. Checked against the
-   * vocabulary by the one action that writes it, and read through `parseStrategyKey`, so a key retired later reads as
+   * The strategy the player picked as the deck's focus in Tuning, or two joined with `|` (`src/lib/strategy/focus-pick.ts`):
+   * each a label theme, a type-line axis or `typal:<Type>`. Null is no focus, which "Keep it balanced" writes back. Checked against the
+   * vocabulary by the one action that writes it, and read through `parseFocus`, so a key retired later reads as
    * no focus rather than failing. Copied to the version at commit, as the bracket declaration is.
    */
   strategyFocus: text("strategy_focus"),
@@ -867,6 +867,12 @@ export const decks = pgTable("decks", {
    * points (was 120, widened for H35).
    */
   intent: text("intent"),
+  /**
+   * The player's note on how the deck wins ("How does this deck win?", "Did we miss something?"), in their words, card tags
+   * stored as names. Read by Suggested changes and Proposed cuts in place of `intent` while it is set
+   * (`src/lib/how-deck-wins/words.ts`). Null until answered, "" once cleared. Up to 800 code points.
+   */
+  winNote: text("win_note"),
   /**
    * DEAD WEIGHT since H35 (ruling 3): a fill no longer seeds a line, and nothing writes true
    * here any more. Kept for now rather than dropped — the column's future is engineering's call
@@ -1004,6 +1010,7 @@ export const decks = pgTable("decks", {
     // Code points, as Postgres's char_length counts them — the app's cap counts the same way.
     // 240, up from 120 (H35): the description is read by two model readers now, not one.
     check("decks_intent_length_check", sql`${t.intent} is null or char_length(${t.intent}) <= 240`),
+    check("decks_win_note_length_check", sql`${t.winNote} is null or char_length(${t.winNote}) <= 800`),
     check("decks_answer_theme_join_check", sql`${t.answerThemeJoin} in ('all', 'any')`),
     check("decks_answer_budget_check", sql`${t.answerBudgetCents} is null or (${t.answerBudgetCents} >= 100 and ${t.answerBudgetCents} % 100 = 0)`),
     check("decks_answer_bracket_range", sql`${t.answerBracket} is null or ${t.answerBracket} between 1 and 5`),
@@ -3645,6 +3652,9 @@ export type ApplySnapshot = {
     /** The source's printing pick for the card, when the pull took its last copy and the prune dropped the pick. */
     printing?: { setCode: string; collectorNumber: string } | null;
   };
+  /** Suggested changes v2: the addition's row on the deck's Maybeboard before the apply (its date as ISO). Entering the deck
+   *  deletes that row (`deck_cards_forget_maybe`), so Undo all writes it back. Absent for a card that was not on it. */
+  maybe?: { source: string; addedAt: string };
 };
 
 export type TuningCitation = {

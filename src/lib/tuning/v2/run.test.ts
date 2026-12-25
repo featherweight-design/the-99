@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildPlayGroup } from "../../profile/play";
 import type { EvidencePack } from "../evidence";
 import { STUB_ADDITIONS } from "../stub";
+import { toFocus } from "../../strategy/focus-pick";
 
 // Suggested changes v2's run (plan 2026-10-27, PR 3), from the press to the settle, with the database stood in for and
 // the model replaced by the staged stub: the engine, the validator and the stub's own lines are the real ones.
@@ -47,6 +48,11 @@ const s = vi.hoisted(() => ({
   // New cards for your decks: what the run asked the new-set read, and what it answers (a throw fails soft).
   newSetArgs: null as null | { request: string; ownedOnly?: { userId: string } | null },
   newSetFails: false,
+  // The deck's Maybeboard, and whether the read of it, or of its cards, fails.
+  maybe: [] as string[],
+  maybeFails: null as null | "box" | "cards",
+  /** The Maybeboard cards on the pack the model is sent. */
+  maybePacked: undefined as undefined | string[],
   // The card-facts read (prompt v17): what it was asked, whether it fails, and the swap the bracket stand-in was handed.
   factsAsked: null as null | string,
   factsFail: false,
@@ -80,6 +86,15 @@ vi.mock("../owned-candidates", () => ({
 vi.mock("../owned-by-job", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../owned-by-job")>()),
   readOwnedByJob: async (a: { keys: { requested: readonly string[] } }) => { s.byJobKeys = a.keys; if (s.byJobFails) throw new Error("the owned read failed"); return { cards: s.byJob, complete: true }; },
+}));
+vi.mock("../../decks/maybe", () => ({
+  readMaybe: async () => { if (s.maybeFails === "box") throw new Error("the box read failed"); return s.maybe.map((oracleId) => ({ oracleId })); },
+}));
+vi.mock("../maybe-evidence", () => ({
+  readMaybeEvidence: async (a: { maybeIds: readonly string[] }) => {
+    if (s.maybeFails === "cards") throw new Error("the cards read failed");
+    return a.maybeIds.map((oracleId) => ({ oracleId, name: oracleId, typeLine: "Instant" }));
+  },
 }));
 vi.mock("../../strategy/run", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../strategy/run")>();
@@ -145,6 +160,7 @@ vi.mock("./new-set-pack", () => ({
 vi.mock("./card-facts-read", () => ({ 
   readCardFacts: async (p: EvidencePack, a: { request: string }) => {
     s.factsAsked = a.request;
+    s.maybePacked = p.maybe?.map((c) => c.oracleId);
     if (s.factsFail) throw new Error("the card-facts read failed");
     // A lock put on by the read shows the engine was handed ITS pack: the validator then drops that cut.
     return { ...p, cards: p.cards.map((c) => (c.oracleId === s.factsLock ? { ...c, locked: true } : c)) };
@@ -165,6 +181,7 @@ vi.mock("../run-store", () => ({
   },
   markV2Progress: async (_run: string, key: string, side: string, value: boolean) => { s.events.push(`${key} ${side} ${value}`); },
   runIsPending: async () => !s.goneRun,
+  dropV2Maybe: async () => { s.events.push("maybe dropped"); },
   markV2CutAsk: async (_run: string, ask: number) => { s.events.push(`cutAsk ${ask}`); },
   persistV2: async (...args: unknown[]) => { s.persisted.push(args); return true; },
   failV2Run: async (...args: unknown[]) => { s.failed.push(args); return true; },
@@ -205,6 +222,9 @@ const start = (over: Partial<Parameters<typeof startTuningV2>[0]> = {}) =>
   startTuningV2({ deckId: "deck_1", userId: "user_1", env: STUB, wire: wire(), request: "", ...over });
 
 beforeEach(() => {
+  s.maybe = [];
+  s.maybeFails = null;
+  s.maybePacked = undefined;
   s.factsAsked = null;
   s.factsFail = false;
   s.factsLock = null;
@@ -324,6 +344,28 @@ describe("startTuningV2's refusals, all before a credit is reserved", () => {
     expect(await start({ request: "more draw", wire: wire({ confirmed: true }) })).toMatchObject({ kind: "started" });
   });
 
+  it("does not call it the same request once the Maybeboard has changed, whatever its order", async () => {
+    const hash = requestHash({ count: 3, text: "", bracketChoice: "none", bracketTarget: 0 });
+    s.last = [{ id: "run_old", fingerprint: "fp", at: new Date(), requestHash: hash, maybeIds: ["m1", "m2"] }];
+    s.maybe = ["m2", "m1"];
+    expect(await start()).toMatchObject({ kind: "confirm" });
+    s.maybe = ["m1", "m3"];
+    expect(await start()).toMatchObject({ kind: "started" });
+    // A run that could not read it, or came before it was read, recorded none: no second credit goes unasked.
+    s.last = [{ id: "run_old", fingerprint: "fp", at: new Date(), requestHash: hash, maybeIds: null }];
+    expect(await start()).toMatchObject({ kind: "confirm" });
+  });
+
+  it("starts without the Maybeboard when it cannot be read", async () => {
+    s.maybe = ["m1"];
+    s.maybeFails = "box";
+    expect(await start()).toMatchObject({ kind: "started" });
+    // Unread, it is no reason to call the same request a new one.
+    const hash = requestHash({ count: 3, text: "", bracketChoice: "none", bracketTarget: 0 });
+    s.last = [{ id: "run_old", fingerprint: "fp", at: new Date(), requestHash: hash, maybeIds: ["m1"] }];
+    expect(await start()).toMatchObject({ kind: "confirm" });
+  });
+
   it("does not call Keep over a range the same request as Keep at its top (review round 1)", async () => {
     const top = requestHash({ count: 3, text: "", bracketChoice: "keep", bracketTarget: 5 });
     s.last = [{ id: "run_old", fingerprint: "fp", at: new Date("2026-10-27T10:00:00Z"), requestHash: top }];
@@ -384,6 +426,22 @@ describe("the v2 run's work", () => {
     await run({ request: "Look through the new Fixture Set cards." });
     expect(s.newSetArgs).toMatchObject({ request: "Look through the new Fixture Set cards.", ownedOnly: null });
     expect(s.persisted[0]?.[3]).toBe("spent");
+  });
+
+  it("sends the Maybeboard's cards and records them, and a failed read leaves the run silent about them", async () => {
+    const recorded = (i: number) => (s.persisted[i] as [unknown, unknown, { v2: { maybeIds?: string[] } }])[2].v2.maybeIds;
+    s.maybe = ["m1", "m2"];
+    await run();
+    expect(s.maybePacked).toEqual(["m1", "m2"]);
+    expect(recorded(0)).toEqual(["m1", "m2"]);
+    expect(s.events).not.toContain("maybe dropped");
+    s.events = [];
+    s.maybeFails = "cards";
+    await run();
+    expect(s.maybePacked).toBeUndefined();
+    expect(recorded(1)).toBeUndefined();
+    expect(s.events[0]).toBe("maybe dropped");
+    expect(s.persisted[1]?.[3]).toBe("spent");
   });
 
   it("runs on the pack the card-facts read returns, and a failed read leaves the run as it was (prompt v17)", async () => {
@@ -523,6 +581,13 @@ describe("the v2 run's work", () => {
     expect(s.offIndexArgs!.max).toBe(40);
     expect([...s.offIndexArgs!.exclude!]).toEqual(["own"]);
     expect(s.byJobKeys).toMatchObject({ focuses: [], top: [] });
+    // Both of two picks are asked for.
+    s.inputs = inputs({ focus: toFocus(["tokens", "mill"]), limits: { capCents: null, sets: [], ownedOnly: true } });
+    s.runStrategy = { key: "tokens", name: "Tokens", copies: 4, top: ["tokens"], cards: [], names: new Map(), also: { key: "mill", name: "Mill", copies: 2 } };
+    await run();
+    expect(s.byJobKeys).toMatchObject({ focuses: ["tokens", "mill"] });
+    s.inputs = inputs({ limits: { capCents: null, sets: [], ownedOnly: true } });
+    s.runStrategy = null;
     // A card found by what it does is never offered again by the tier after it.
     s.byJob = [{ oracleId: "job", name: "Job", typeLine: "Instant", does: ["Burn"] }];
     await run();

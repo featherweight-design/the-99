@@ -4,6 +4,7 @@ import { db } from "../../db";
 import { cards } from "../../db/schema";
 import { reportSurvived } from "../sentry/survived";
 import { deckNameIndex, normalizeName } from "../synopsis/facts";
+import { focusCarriers, loadRunStrategy } from "../strategy/run";
 import { buildCutsPack, type CutsPack } from "../tuning/cuts-evidence";
 import { readCutsPlan } from "./cuts-plan-read";
 import type { ProposedCutsInputs } from "./cuts-read";
@@ -14,8 +15,8 @@ import { commanderName, profileOfHead } from "./tuning-read";
  * comparison eval (`scripts/eval/tuning-compare.mts`), so what it measures is what a press sends.
  */
 export async function readCutsPack(inputs: ProposedCutsInputs, env: NodeJS.ProcessEnv): Promise<{ pack: CutsPack; name: string }> {
-  const { head, facts, intent, keyCards } = inputs;
-  const [name, textRows, plan] = await Promise.all([
+  const { head, facts, intent, keyCards, focus } = inputs;
+  const [name, textRows, plan, focusRun] = await Promise.all([
     commanderName(head),
     // Oracle text for the cards that could come out: whole: both faces, as Suggested changes lists it. Catalog data, so
     // no `playerText`.
@@ -28,11 +29,14 @@ export async function readCutsPack(inputs: ProposedCutsInputs, env: NodeJS.Proce
       reportSurvived("cuts.plan-read", error);
       return undefined;
     }),
+    // The cards that carry the deck's focus, by the ring's own test. A failed read fails the press, before a
+    // credit is held: a run without it would name the cards the player was told are kept.
+    focus === null ? null : loadRunStrategy(head, focus),
   ]);
   const texts = new Map(textRows.flatMap((r) => (r.text ? [[r.id, r.text] as const] : [])));
   // The intent the player already stored on the deck (the one Suggested changes reads); it goes
   // through `playerText` inside the pack. No notes in this version.
-  return { pack: buildCutsPack({ facts, commanderName: name, keyCards, intent, texts, ...(plan ? { plan } : {}) }), name };
+  return { pack: buildCutsPack({ facts, commanderName: name, keyCards, intent, texts, ...(plan ? { plan } : {}), ...(focusRun ? { focus: focusCarriers(focusRun) } : {}) }), name };
 }
 
 /**

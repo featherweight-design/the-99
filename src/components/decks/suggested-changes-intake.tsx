@@ -302,11 +302,14 @@ export function SameRequestConfirm({ at, count, onAgain, onOpen, againOff = fals
   );
 }
 
+/** One picked strategy and how many cards the deck holds of it; null draws no count. */
+export type FocusCopies = { key: StrategyKey; copies: number | null };
+
 /**
- * The deck's picked focus as one line over the intake (deck refresh R2-Focus): FOCUS, its name, how many cards the deck
+ * The deck's picked focus as one line over the intake (deck refresh R2-Focus): FOCUS, its name (each of two), how many cards the deck
  * holds of it, and the way back to the Strategy box where it is changed.
  */
-export function IntakeFocusLine({ focus, copies, onChange }: { focus: StrategyKey; copies: number | null; onChange: () => void }) {
+export function IntakeFocusLine({ picks, onChange }: { picks: readonly FocusCopies[]; onChange: () => void }) {
   return (
     <div
       data-sc-focus-line=""
@@ -315,11 +318,17 @@ export function IntakeFocusLine({ focus, copies, onChange }: { focus: StrategyKe
       className="mb-[14px] flex min-h-[44px] items-center gap-[10px] rounded-[10px] px-[14px] py-[8px] md:mb-[16px]"
       style={{ background: "var(--surface-rail)", border: "1px solid var(--border)" }}
     >
-      <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em]" style={{ color: "var(--fg-faint)" }}>{strategyFocusCopy.intakeRow.label}</span>
-      <span className="min-w-0 truncate text-[13px] font-semibold" style={{ color: "var(--fg)" }}>{strategyName(focus)}</span>
-      {copies !== null ? (
-        <span className="whitespace-nowrap font-mono text-[11.5px]" style={{ color: "var(--fg-faint)" }}>{copies} {strategyFocusCopy.cards(copies)}</span>
-      ) : null}
+      <span className={`font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] ${picks.length > 1 ? "self-start pt-[4px] md:self-auto md:pt-0" : ""}`} style={{ color: "var(--fg-faint)" }}>{strategyFocusCopy.intakeRow.label}</span>
+      <span className="flex min-w-0 flex-col gap-[2px] md:flex-row md:gap-[18px]">
+        {picks.map(({ key, copies }) => (
+          <span key={key} className="flex min-w-0 items-baseline gap-[8px]">
+            <span className="min-w-0 truncate text-[13px] font-semibold" style={{ color: "var(--fg)" }}>{strategyName(key)}</span>
+            {copies !== null ? (
+              <span className="whitespace-nowrap font-mono text-[11.5px]" style={{ color: "var(--fg-faint)" }}>{copies} {strategyFocusCopy.cards(copies)}</span>
+            ) : null}
+          </span>
+        ))}
+      </span>
       <button type="button" onClick={onChange} className={`ml-auto whitespace-nowrap font-mono text-[11.5px] ${LINK}`}>{strategyFocusCopy.intakeRow.change}</button>
     </div>
   );

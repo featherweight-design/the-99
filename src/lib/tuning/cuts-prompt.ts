@@ -13,6 +13,8 @@ import type { CutsPack, CutsPackCard } from "./cuts-evidence";
  * lists, and a capped list no longer forbids `none`: a card whose line names no combo is in none.
  * 7 (2026-12-24): a cut of a piece of an assembled combo is discarded, not only discouraged (`protectedCombo`, the rule
  * Suggested changes v2 shares), and a two-faced card's text lists both faces.
+ * No bump for the focus (2026-12-25): a deck with none reads byte for byte as before, and one with a focus reopens the gate
+ * through its fingerprint (`cutsFingerprint`).
  * 8 (2026-12-24): no wording change; the named cuts are read once more against their cards' real text (`second-look.ts`).
  */
 export const CUTS_PROMPT_VERSION = 8;
@@ -32,6 +34,7 @@ function cardLine(c: CutsPackCard): string {
   if (c.comboState) parts.push(c.comboState === "assembled" ? "piece of an assembled combo" : "piece of a combo one card short");
   if (c.entersTapped) parts.push(c.entersTapped === "always" ? "enters tapped" : "enters tapped unless a condition is met");
   if (c.needs) parts.push(`needs ${c.needs.join("")}`);
+  if (c.focus) parts.push(`carries the focus: ${c.focus.join(", ")}`);
   if (c.flags) parts.push(`flags: ${c.flags.map(flagLabel).join(", ")}`);
   return `- ${parts.join(" | ")}`;
 }
@@ -43,6 +46,7 @@ export function buildCutsPrompt(pack: CutsPack): { system: string; user: string 
     prompt.task(pack.over),
     prompt.count(pack.named, pack.ask, pack.over),
     prompt.order(pack.plan !== null, pack.comboKept.length > 0),
+    ...(pack.focus ? [prompt.focus(pack.focus.kept.length > 0)] : []),
     pack.plan !== null ? prompt.cites : prompt.citesNoPlan,
     prompt.reasonLength,
     ...Object.values(rules).map((r) => `- ${r}`),
@@ -78,6 +82,7 @@ export function buildCutsPrompt(pack: CutsPack): { system: string; user: string 
     lines.push("", "Bracket flags in the deck:", ...pack.brackets.map((b) => `- ${flagLabel(b.flag)}: ${b.cards.join(", ")}`));
   }
   lines.push("", pack.keyCards.length > 0 ? `Key cards, never to be cut: ${pack.keyCards.join(", ")}.` : "No Key cards.");
+  if (pack.focus) lines.push("", `The player's focus: ${pack.focus.names.join(" and ")}.`);
   lines.push("", pack.intent ? pack.intent.block : "What the deck is for: no stated intent.");
   lines.push("", "Cards you may cut, in alphabetical order:", ...pack.cards.map(cardLine));
   return { system, user: lines.join("\n") };

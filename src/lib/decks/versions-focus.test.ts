@@ -39,7 +39,7 @@ const deckRow = (strategyFocus: string | null) => ({
 });
 
 describe("commitVersion copies the deck's focus into the version", () => {
-  it.each([["tokens"], ["typal:Elf"], [null]])("carries %s as it stands", async (focus) => {
+  it.each([["tokens"], ["typal:Elf"], ["tokens|mill"], [null]])("carries %s as it stands", async (focus) => {
     const { tx, inserted } = recordingTx(deckRow(focus));
     await expect(commitVersion("deck-1", null, tx, undefined)).rejects.toBe(STOP);
     expect(inserted).toHaveLength(1);

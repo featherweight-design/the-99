@@ -66,6 +66,10 @@ describe("buildPrompt", () => {
     expect(buildPrompt(pack).user).toContain("won 0 of 2, lost 2 of 2, drew 0 of 2");
   });
 
+  it("carries a note of the full 800 characters whole", () => {
+    expect(buildPrompt({ ...pack, intent: "a".repeat(790) + " end mark" }).user).toContain("end mark");
+  });
+
   it("names the intent when there is one and says so when there is not", () => {
     const { user } = buildPrompt({ ...pack, intent: "go wide" });
     expect(user).toContain("What the deck is for, in the player's own words:\n<<<PLAYER_TEXT>>>\ngo wide\n<<<END_PLAYER_TEXT>>>");
@@ -416,6 +420,17 @@ describe("the strategy focus in the prompt", () => {
     expect(system).toContain("never state either in a rationale or a citation");
   });
 
+  it("states two picks, builds toward both, and marks which one a candidate counts toward", () => {
+    const { system, user } = buildPrompt({ ...pack, focus: {
+      ...focus, also: { name: "Life gain", copies: 6, on: ["Healing Salve"] },
+      candidates: [{ name: "Bitterblossom", typeLine: "Enchantment", roles: [], toward: ["Tokens", "Life gain"] }],
+    } });
+    expect(user).toContain("The player's focus, two strategies:\n- Tokens. 11 of the 62 nonland cards count toward it: Anointed Procession, Secure the Wastes.\n- Life gain. 6 of the 62 nonland cards count toward it: Healing Salve.");
+    expect(user).toContain("- Bitterblossom (Enchantment; toward Tokens and Life gain)");
+    expect(system).toContain("Build toward both");
+    expect(system).toContain('("Tokens" or "Life gain"), with no figure');
+  });
+
   it("drops the cut rule when no card is off every strategy", () => {
     const { system, user } = buildPrompt({ ...pack, focus: { ...focus, offTop: [] } });
     expect(system).not.toContain("Prefer cuts from");
@@ -473,6 +488,18 @@ describe("buildPromptV2", () => {
     expect(user).toContain("- Sulfurous Blast (Instant): Deals 2 damage. (counts toward: Burn)\n\nOther cards the player owns");
     expect(user).toContain("Weigh the first two lists as equals");
     for (const text of [system, cachedUser, buildPromptV2(byJob, { ...stage, list: "cuts" }).user]) expect(text).not.toContain("Sulfurous Blast");
+  });
+
+  it("lists the Maybeboard in the additions step alone, and nothing for an empty one (prompt v22)", () => {
+    const boxed: EvidencePack = { ...pack, maybe: [{ oracleId: "m", name: "Sulfurous Blast", typeLine: "Instant", text: "Deals 2 damage." }] };
+    const { user, system, cachedUser } = buildPromptV2(boxed, { ...stage, list: "additions" });
+    expect(user).toContain("The deck's Maybeboard:\n- Sulfurous Blast (Instant): Deals 2 damage.");
+    expect(user).toContain("Never mention the Maybeboard in a rationale");
+    expect(user).not.toContain("none of the headings the owned rule names");
+    const owned = buildPromptV2({ ...boxed, limits: { ...boxed.limits, ownedOnly: true } }, { ...stage, list: "additions" }).user;
+    expect(owned).toContain("each may be proposed even when it is under none of the headings the owned rule names");
+    for (const text of [system, cachedUser, buildPromptV2(boxed, { ...stage, list: "cuts" }).user]) expect(text).not.toContain("Sulfurous Blast");
+    expect(buildPromptV2({ ...pack, maybe: [] }, { ...stage, list: "additions" }).user).toBe(buildPromptV2(pack, { ...stage, list: "additions" }).user);
   });
 
   it("lists the combos and tags their pieces in the cached prefix, and bars the cut stage from them (prompt v19)", () => {

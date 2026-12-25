@@ -2,6 +2,7 @@ import { axisCopy } from "../copy/game-log";
 import type { GameAxisKey } from "../decks/game-axes";
 import { deckTuningCopy } from "../copy/deck-tuning";
 import { deckDescriptionCopy } from "../copy/deck-description";
+import { WIN_NOTE_MAX } from "../how-deck-wins/words";
 import { playerText, PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 import type { EvidencePack } from "./evidence";
 import { ASK_PER_LIST } from "./limits";
@@ -91,7 +92,7 @@ export function buildPromptV2(pack: EvidencePack, stage: PromptV2Stage): PromptV
   // and aim lines, the bracket lines, the cut's narrowed result-claim rule, the owned lists with the rule that names them
   // (the additions only, prompt v12), the "Coming in" list and the refill's question. So the shared part is built from the
   // pack without its owned lists, whose owned-only rule is the listless sentence, true for every call.
-  const shared = buildPrompt({ ...pack, ownedCandidates: undefined, ownedByJob: undefined, ownedOffIndex: undefined }, true);
+  const shared = buildPrompt({ ...pack, ownedCandidates: undefined, ownedByJob: undefined, ownedOffIndex: undefined, maybe: undefined }, true);
   const swap = new Map<string, string>([
     [KINDS_LINE, KINDS_LINE.replace(" notes, ", " request, ")],
     [NOTES_LINE, REQUEST_LINE],
@@ -126,6 +127,7 @@ export function buildPromptV2(pack: EvidencePack, stage: PromptV2Stage): PromptV
     CARD_FACT_LINE,
     ...(stage.list === "cuts" ? comboRules(pack) : []),
     ...(owned ? [`- ${ownedOnlyRule(owned)}`, ...ownedListLines(owned, true)] : []),
+    ...(stage.list === "additions" ? maybeLines(pack) : []),
   ].join("\n");
   const user = [
     step,
@@ -322,6 +324,18 @@ const OWNED_HEADING = "Cards the player owns that fit this deck";
 const OWNED_BY_JOB_HEADING = "Cards the player owns that do what this deck or the request is about";
 const OWNED_OFF_INDEX_HEADING = "Other cards the player owns that fit this deck's colors";
 
+/** The Maybeboard (v2, prompt v22): the additions step alone, with its own rule, and nothing for a deck with an empty one. */
+function maybeLines(pack: Pick<EvidencePack, "limits" | "maybe">): string[] {
+  if (!pack.maybe || pack.maybe.length === 0) return [];
+  return [
+    "", `${MAYBE_HEADING}:`,
+    ...pack.maybe.map((c) => listed(c, true)),
+    `The player set the cards under "${MAYBE_HEADING}" aside because they are considering them for this deck. Judge every one of them before you choose: propose one that serves the request and the deck's plan as well as the other cards you would name, and leave out one that does not.${pack.limits.ownedOnly ? " The player owns them, so each may be proposed even when it is under none of the headings the owned rule names." : ""} Never mention the Maybeboard in a rationale or a citation: the app says where a card came from.`,
+  ];
+}
+
+const MAYBE_HEADING = "The deck's Maybeboard";
+
 /** The first owned list as the prompt states it: the pack's own, or an empty one when only the second tier has cards. */
 function ownedFirstTier(pack: Pick<EvidencePack, "ownedCandidates" | "ownedByJob" | "ownedOffIndex">): EvidencePack["ownedCandidates"] {
   return pack.ownedCandidates ?? ((pack.ownedOffIndex ?? []).length > 0 || (pack.ownedByJob ?? []).length > 0 ? [] : undefined);
@@ -336,8 +350,11 @@ function focusRules(focus: EvidencePack["focus"], roles: EvidencePack["targets"]
   // Named, not described: with a candidate list the model filled every addition from it and left a role two short
   // unfilled in 2 of 3 decks (plan 4c eval, 2026-10-22), until the rule said which roles.
   const short = roles.filter((r) => r.role !== "land" && !r.advisory && r.target - r.have >= 2).map((r) => r.role);
+  const { also } = focus;
   return [
-    `The player picked a focus for this deck, named under "${FOCUS_HEADING}". Build toward it: at least half of the additions must be cards that count toward the focus, doing what its listed cards do. The focus comes before a role count: fill a role that is only one short with a card that also counts toward the focus, or leave it for a later run.`,
+    also
+      ? `The player picked two strategies as the focus for this deck, named under "${FOCUS_HEADING}". Build toward both: at least half of the additions must be cards that count toward the focus, meaning at least one of the two, doing what its listed cards do. With two or more additions, add toward each of the two where a card that fits the deck exists; a card that counts toward both serves both. The focus comes before a role count: fill a role that is only one short with a card that also counts toward the focus, or leave it for a later run.`
+      : `The player picked a focus for this deck, named under "${FOCUS_HEADING}". Build toward it: at least half of the additions must be cards that count toward the focus, doing what its listed cards do. The focus comes before a role count: fill a role that is only one short with a card that also counts toward the focus, or leave it for a later run.`,
     ...(focus.candidates.length > 0
       ? [
         `Draw the additions that count toward the focus from the list under "${CANDIDATES_HEADING}" first.`,
@@ -347,7 +364,7 @@ function focusRules(focus: EvidencePack["focus"], roles: EvidencePack["targets"]
       ]
       : []),
     ...(focus.offTop.length > 0 ? ["Prefer cuts from the cards listed as on none of the top strategies. Never cut a card listed as counting toward the focus unless a game or a note gives a reason."] : []),
-    `An addition that counts toward the focus may cite it with a focus citation: name the focus as it is written under "${FOCUS_HEADING}" ("${focus.name}"), with no figure. Never cite the focus as an intent citation: intent is only the player's own words.`,
+    `An addition that counts toward the focus may cite it with a focus citation: name the focus as it is written under "${FOCUS_HEADING}" (${also ? `"${focus.name}" or "${also.name}"` : `"${focus.name}"`}), with no figure. Never cite the focus as an intent citation: intent is only the player's own words.`,
     "The app shows how far each addition moves the focus, and marks each cut that is on none of the top strategies: never state either in a rationale or a citation.",
   ];
 }
@@ -357,11 +374,13 @@ const CANDIDATES_HEADING = "Cards not in the deck that count toward the focus";
 
 function focusBlock(focus: NonNullable<EvidencePack["focus"]>, text = false): string {
   return [
-    `${FOCUS_HEADING}: ${focus.name}. ${focus.copies} of the ${focus.nonland} nonland cards count toward it${focus.on.length > 0 ? `: ${focus.on.join(", ")}` : ""}.`,
+    ...(focus.also
+      ? [`${FOCUS_HEADING}, two strategies:`, ...[focus, focus.also].map((f) => `- ${f.name}. ${f.copies} of the ${focus.nonland} nonland cards count toward it${f.on.length > 0 ? `: ${f.on.join(", ")}` : ""}.`)]
+      : [`${FOCUS_HEADING}: ${focus.name}. ${focus.copies} of the ${focus.nonland} nonland cards count toward it${focus.on.length > 0 ? `: ${focus.on.join(", ")}` : ""}.`]),
     ...(focus.top.length > 0 ? [`This deck's top strategies: ${focus.top.join(", ")}.`] : []),
     ...(focus.offTop.length > 0 ? [`Cards on none of them nor the focus: ${focus.offTop.join(", ")}.`] : []),
     ...(focus.candidates.length > 0
-      ? [`${CANDIDATES_HEADING}:`, ...focus.candidates.map((c) => `- ${c.name} (${c.typeLine}${c.roles.length > 0 ? `; ${c.roles.join(", ")}` : ""})${text && c.text ? `: ${c.text}` : ""}`)]
+      ? [`${CANDIDATES_HEADING}:`, ...focus.candidates.map((c) => `- ${c.name} (${c.typeLine}${c.roles.length > 0 ? `; ${c.roles.join(", ")}` : ""}${c.toward ? `; toward ${c.toward.join(" and ")}` : ""})${text && c.text ? `: ${c.text}` : ""}`)]
       : []),
   ].join("\n");
 }
@@ -466,7 +485,7 @@ function renderPack(pack: EvidencePack, listText = false): string {
 
   lines.push("", pack.intent === null
     ? "What the deck is for: no stated intent."
-    : playerText("What the deck is for, in the player's own words", pack.intent, deckDescriptionCopy.description.maxLength));
+    : playerText("What the deck is for, in the player's own words", pack.intent, WIN_NOTE_MAX));
 
   // "Additional notes" (H35, PR 4b): absent with no text this run, so a run with none sends
   // today's user message byte for byte (same rule "Kept for this deck" follows for limits).

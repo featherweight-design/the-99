@@ -205,6 +205,8 @@ export function completeOwnedPool(
   const pool = [...first, ...offIndex];
   if (first.length >= OWNED_SHORTLIST_MAX || offIndex.length >= OWNED_OFF_INDEX_MAX || pool.length >= OWNED_SHORTLIST_MAX) return null;
   // The cards found by what they do have their own room (`OWNED_BY_JOB_MAX`), so they count toward the pool, not its caps.
+  // The Maybeboard is not part of it: the model is told to judge every card there and leave out what does not fit, so one it
+  // never named was still weighed, and a refill would only ask again.
   return [...pool, ...(pack.ownedByJob ?? [])];
 }
 

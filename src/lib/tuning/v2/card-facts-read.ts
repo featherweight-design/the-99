@@ -36,6 +36,7 @@ export function withCardFacts(pack: EvidencePack, facts: RunCardFacts, gameChang
     }),
     ...(pack.ownedCandidates ? { ownedCandidates: pack.ownedCandidates.map(mark) } : {}),
     ...(pack.ownedByJob ? { ownedByJob: pack.ownedByJob.map(mark) } : {}),
+    ...(pack.maybe ? { maybe: pack.maybe.map(mark) } : {}),
     ...(pack.ownedOffIndex ? { ownedOffIndex: pack.ownedOffIndex.map(mark) } : {}),
     ...(gameChangers && gameChangers.length > 0 ? { gameChangers: [...gameChangers] } : {}),
   };
@@ -74,7 +75,7 @@ type FactsRun = { request: string; aim: BracketAim | null; userId: string; deckI
 
 /** Reads the facts for a pack and applies them. */
 export async function readCardFacts(pack: EvidencePack, run: FactsRun): Promise<EvidencePack> {
-  const ids = [...new Set([pack.cards, pack.staples, pack.ownedCandidates ?? [], pack.ownedByJob ?? [], pack.ownedOffIndex ?? []].flatMap((l) => l.map((c) => c.oracleId)))];
+  const ids = [...new Set([pack.cards, pack.staples, pack.ownedCandidates ?? [], pack.ownedByJob ?? [], pack.maybe ?? [], pack.ownedOffIndex ?? []].flatMap((l) => l.map((c) => c.oracleId)))];
   const [rows, changers] = await Promise.all([
     db.select({ oracleId: cards.oracleId, typeLine: cards.typeLine, oracleText: cards.oracleText, gameChanger: cards.gameChanger }).from(cards).where(inArray(cards.oracleId, ids)),
     readChangers(pack, run),

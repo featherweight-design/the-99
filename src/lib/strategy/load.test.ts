@@ -159,14 +159,16 @@ describe("strategyRead", () => {
   it("draws the focus from the top five, or as a sixth row it still counts", () => {
     const live = [...millRows(10), ...filler(30)];
     const inTop = strategyRead(live, null, baseline, "mill");
-    expect(inTop.focus).toMatchObject({ key: "mill", inTop: true, axis: { copies: 10 } });
+    expect(inTop.picks).toMatchObject([{ key: "mill", inTop: true, axis: { copies: 10 } }]);
     const outside = strategyRead(live, null, baseline, "artifacts");
-    expect(outside.focus).toMatchObject({ key: "artifacts", inTop: false, axis: { copies: 0, score: 0 } });
+    expect(outside.picks).toMatchObject([{ key: "artifacts", inTop: false, axis: { copies: 0, score: 0 } }]);
+    const both = strategyRead(live, live, baseline, "artifacts|mill");
+    expect(both.picks.map((p) => [p.key, p.inTop])).toEqual([["artifacts", false], ["mill", true]]);
   });
 
   it("reads a key the vocabulary does not name as no focus", () => {
-    expect(strategyRead(filler(40), null, baseline, "retiredTheme").focus).toBeNull();
-    expect(strategyRead(filler(40), null, baseline, null).focus).toBeNull();
+    expect(strategyRead(filler(40), null, baseline, "retiredTheme").picks).toEqual([]);
+    expect(strategyRead(filler(40), null, baseline, null).picks).toEqual([]);
   });
 
   it("compares with the committed version, and has nothing to compare for a deck with none", () => {

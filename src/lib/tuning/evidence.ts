@@ -125,6 +125,11 @@ export type EvidencePack = {
   ownedByJob?: { oracleId: string; name: string; typeLine: string; text?: string; does: string[] }[];
   /** `ownedByJob` stopped at its cap, so the owned pool is the top of a longer list and never spent. */
   ownedByJobCut?: boolean;
+  /**
+   * The deck's Maybeboard cards it could take (Suggested changes v2, prompt v22; `readMaybeEvidence`), newest first. The
+   * additions weigh them on every run. Absent when the box is empty or holds none that qualify.
+   */
+  maybe?: { oracleId: string; name: string; typeLine: string; text?: string }[];
   /** "Owned only" was set and nothing the player owns fits: the run falls back to cards to buy, and
    *  `limits.ownedOnly` is false for it. The panel says so (`ValidationReport.ownedNone`). */
   ownedNone?: boolean;
@@ -275,6 +280,8 @@ function universalOf(rows: readonly { oracleId: string; name: string }[]) {
 /** The focus as the prompt states it. Names are app copy and catalog names, never player text. */
 export type FocusPack = {
   name: string; copies: number; nonland: number; on: string[]; top: string[]; offTop: string[];
+  /** The second strategy, on a deck whose player picked two. */
+  also?: { name: string; copies: number; on: string[] };
   /** Cards not in the deck that count toward the focus, in `loadFocusCandidates`' order (plan 4c); empty for none. */
-  candidates: { name: string; typeLine: string; roles: string[]; text?: string }[];
+  candidates: { name: string; typeLine: string; roles: string[]; text?: string; /** Which of the two picks it counts toward; absent with one. */ toward?: string[] }[];
 };

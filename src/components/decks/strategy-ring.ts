@@ -19,10 +19,10 @@ export type RingRow = { key: string; copies: number; added: number };
 export type RingArc = { key: string; kind: "rank" | "focus" | "growth"; rank: number; from: number; to: number };
 
 /**
- * The arcs, in degrees clockwise from 12 o'clock. A row with no copies draws nothing. Only the focus splits off its
+ * The arcs, in degrees clockwise from 12 o'clock. A row with no copies draws nothing. Only a picked row splits off its
  * growth: the other rows' pending changes are said by the legend alone (the boards draw growth on the focus only).
  */
-export function ringArcs(rows: readonly RingRow[], focus: string | null): RingArc[] {
+export function ringArcs(rows: readonly RingRow[], picks: readonly string[]): RingArc[] {
   const total = rows.reduce((n, r) => n + r.copies, 0);
   if (total === 0) return [];
   const out: RingArc[] = [];
@@ -33,7 +33,7 @@ export function ringArcs(rows: readonly RingRow[], focus: string | null): RingAr
     const from = at + JOINT_GAP / 2;
     const to = Math.max(from, at + span - JOINT_GAP / 2);
     at += span;
-    if (r.key !== focus) return void out.push({ key: r.key, kind: "rank", rank, from, to });
+    if (!picks.includes(r.key)) return void out.push({ key: r.key, kind: "rank", rank, from, to });
     const grown = Math.min(Math.max(r.added, 0), r.copies);
     if (grown === 0) return void out.push({ key: r.key, kind: "focus", rank, from, to });
     const split = from + ((to - from) * (r.copies - grown)) / r.copies;

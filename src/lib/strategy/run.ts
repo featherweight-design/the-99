@@ -16,6 +16,7 @@ import type { FocusPack } from "../tuning/evidence";
 import type { TuningCitation } from "../../db/schema";
 import type { FocusCandidate } from "./candidates";
 import { cardColumns, loadStrategyBaseline, toStrategyCard, type CardRow } from "./load";
+import { focusKeys, type Focus } from "./focus-pick";
 import { deckStrategy, onStrategy, strategyAxis, type KeyedStrategyCard, type StrategyKey } from "./score";
 
 type Reader = Pick<typeof db, "select">;
@@ -30,8 +31,18 @@ export function cardRowsQuery(q: Reader, oracleIds: readonly string[]) {
     .where(inArray(cards.oracleId, [...oracleIds]));
 }
 
-/** What a run knows of its focus: the strategy, its count on the deck, the top strategies and each nonland card. */
-export type RunStrategy = { key: StrategyKey; name: string; copies: number; top: StrategyKey[]; cards: KeyedStrategyCard[]; names: Map<string, string> };
+/** One strategy of a run's focus, with its count on the deck. */
+export type RunPick = { key: StrategyKey; name: string; copies: number };
+
+/** What a run knows of its focus: the strategy, its count on the deck (`also` the second pick's, when there are two), the
+ *  top strategies and each nonland card. */
+export type RunStrategy = RunPick & { also?: RunPick; top: StrategyKey[]; cards: KeyedStrategyCard[]; names: Map<string, string> };
+
+/** The run's picks, in order: one, or two. */
+export const runPicks = (run: RunStrategy): RunPick[] => [{ key: run.key, name: run.name, copies: run.copies }, ...(run.also ? [run.also] : [])];
+
+/** Whether a card counts toward any of the run's picks. */
+const onPicks = (card: KeyedStrategyCard, run: RunStrategy) => runPicks(run).some((p) => onStrategy(card, p.key));
 
 /** The rows for these ids, each carrying the quantity given (the catalog read has none). */
 async function rowsFor(quantities: ReadonlyMap<string, number>, read: Reader): Promise<CardRow[]> {
@@ -52,36 +63,41 @@ export async function loadTopStrategies(head: ProfileHead, read: Reader = db): P
  * The run's strategy over the head it read: `deck_cards` only (the commanders are columns, never rows, as on the
  * ring), so "before" here is the count the ring's legend shows.
  */
-export async function loadRunStrategy(head: ProfileHead, key: StrategyKey, read: Reader = db): Promise<RunStrategy> {
+export async function loadRunStrategy(head: ProfileHead, focus: Focus, read: Reader = db): Promise<RunStrategy> {
   const quantities = new Map(head.cards.map((c) => [c.oracleId, c.quantity]));
   const [rows, baseline] = await Promise.all([rowsFor(quantities, read), loadStrategyBaseline()]);
   const keyed = rows.map(toStrategyCard).filter((c): c is KeyedStrategyCard => c !== null);
   const strategy = deckStrategy(keyed, baseline);
+  const [first, second] = focusKeys(focus).map((key) => ({ key, name: strategyName(key), copies: strategyAxis(keyed, baseline, key).copies }));
   return {
-    key,
-    name: strategyName(key),
-    copies: strategyAxis(keyed, baseline, key).copies,
+    ...first,
+    ...(second ? { also: second } : {}),
     top: strategy.state === "ok" ? strategy.axes.map((a) => a.key) : [],
     cards: keyed,
     names: new Map(rows.map((r) => [r.oracleId, r.name])),
   };
 }
 
+/** The deck's cards that count toward each pick, by oracle id: what Proposed cuts keeps. */
+export const focusCarriers = (run: RunStrategy): { name: string; oracleIds: string[] }[] =>
+  runPicks(run).map((p) => ({ name: p.name, oracleIds: run.cards.filter((c) => onStrategy(c, p.key)).map((c) => c.oracleId) }));
+
 /** The focus as the prompt states it, from the run's strategy and the cards it could add toward it (plan 4c). */
 export function focusPack(run: RunStrategy, candidates: readonly FocusCandidate[] = []): FocusPack {
   const name = (id: string) => run.names.get(id) ?? id;
-  const on = run.cards.filter((c) => onStrategy(c, run.key)).map((c) => name(c.oracleId));
+  const on = (key: StrategyKey) => [...new Set(run.cards.filter((c) => onStrategy(c, key)).map((c) => name(c.oracleId)))].sort();
   const offTop = run.top.length === 0 ? [] : run.cards
-    .filter((c) => ![...run.top, run.key].some((k) => onStrategy(c, k)))
+    .filter((c) => !onPicks(c, run) && !run.top.some((k) => onStrategy(c, k)))
     .map((c) => name(c.oracleId));
   return {
     name: run.name,
     copies: run.copies,
     nonland: run.cards.reduce((n, c) => n + c.quantity, 0),
-    on: [...new Set(on)].sort(),
+    on: on(run.key),
+    ...(run.also ? { also: { name: run.also.name, copies: run.also.copies, on: on(run.also.key) } } : {}),
     top: run.top.map(strategyName),
     offTop: [...new Set(offTop)].sort(),
-    candidates: candidates.map((c) => ({ name: c.name, typeLine: c.typeLine, roles: c.roles, ...(c.text === undefined ? {} : { text: c.text }) })),
+    candidates: candidates.map((c) => ({ name: c.name, typeLine: c.typeLine, roles: c.roles, ...(c.text === undefined ? {} : { text: c.text }), ...(run.also && c.toward ? { toward: c.toward.map(strategyName) } : {}) })),
   };
 }
 
@@ -94,7 +110,8 @@ type Line = { addOracleId: string | null; cutOracleId: string | null; evidence: 
  * The two chips the app writes after validation. The model may cite the focus by name with no figure (prompt version 10),
  * never its count, which the validator's denominator rule would drop; this chip carries the figure, so it replaces the
  * model's. An ADDITION on the focus leads with `focus · Tokens 11 → 12`: the
- * figure before and after that ONE addition, never chained across additions, since a player applies them in any order.
+ * figure before and after that ONE addition, never chained across additions, since a player applies them in any order;
+ * one chip for each of two picks the card counts toward.
  * A nonland CUT on none of the top strategies nor the focus leads with `list · on none of the top 5`. `adds` are the
  * kept additions' catalog cards; a land or an unknown card gets no chip.
  */
@@ -107,13 +124,14 @@ export function strategyChips<T extends Line>(lines: readonly T[], run: RunStrat
       // app's chip says the same with its figure, so the model's goes; on one that does not, the claim is false and goes
       // too, even when it is all the line cites: the suggestion stands, with no chip claiming what the card does not do.
       const rest = line.evidence.filter((c) => c.kind !== "focus");
-      if (!card || !onStrategy(card, run.key)) return rest.length < line.evidence.length ? { ...line, evidence: rest } : line;
-      const chip: TuningCitation = { kind: "focus", value: deckTuningCopy.card.focusChip(run.name, run.copies, run.copies + 1) };
-      return { ...line, evidence: [chip, ...rest] };
+      if (!card || !onPicks(card, run)) return rest.length < line.evidence.length ? { ...line, evidence: rest } : line;
+      const chips: TuningCitation[] = runPicks(run).filter((p) => onStrategy(card, p.key))
+        .map((p) => ({ kind: "focus", value: deckTuningCopy.card.focusChip(p.name, p.copies, p.copies + 1) }));
+      return { ...line, evidence: [...chips, ...rest] };
     }
     if (line.cutOracleId && run.top.length > 0) {
       const card = deck.get(line.cutOracleId);
-      if (!card || [...run.top, run.key].some((k) => onStrategy(card, k))) return line;
+      if (!card || onPicks(card, run) || run.top.some((k) => onStrategy(card, k))) return line;
       const chip: TuningCitation = { kind: "decklist", value: deckTuningCopy.card.offTop(run.top.length) };
       // The model quotes the pack's own line back ("Ponder: on none of the top strategies") despite being told not to
       // (eval v4: 10 of 36 chipped cuts). The app's chip says it once.

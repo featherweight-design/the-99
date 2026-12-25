@@ -31,12 +31,13 @@ import { classifyRoles, rolesByLabelElseText } from "../recs/roles";
 import { printedIn } from "../sets/printed-in-sql";
 import { cardColumns, freshJobs, toStrategyCard, type CardRow } from "./load";
 import { listedText } from "../tuning/card-facts";
+import { focusKeys, type Focus } from "./focus-pick";
 import { onStrategy, type StrategyKey } from "./score";
 
 type Reader = Pick<typeof db, "select">;
 
 /** One candidate as the prompt names it: a catalog name and type line, and the roles it fills. */
-export type FocusCandidate = { oracleId: string; name: string; typeLine: string; roles: string[]; /** The rules text as the prompt lists it (`rulesText`); absent for a card with none. */ text?: string };
+export type FocusCandidate = { oracleId: string; name: string; typeLine: string; roles: string[]; /** The rules text as the prompt lists it (`rulesText`); absent for a card with none. */ text?: string; /** The strategies of the focus it counts toward. */ toward?: StrategyKey[] };
 
 /**
  * Most names sent. At about 15 tokens a line the list is under 400 tokens; it is a shortlist the model compares, and
@@ -173,7 +174,7 @@ export async function loadFocusCandidates(args: FocusCandidateArgs, read: Reader
 }
 
 type FocusCandidateArgs = CandidateArgs & {
-  deckId: string; focus: StrategyKey; roleBasis: RoleBasis; max?: number;
+  deckId: string; focus: Focus; roleBasis: RoleBasis; max?: number;
   /** The reader's store (store preference): the price under a cap is read there. */
   store: Store;
 };
@@ -187,9 +188,31 @@ export async function readFocusCandidates(args: FocusCandidateArgs, read: Reader
   const max = args.max ?? FOCUS_CANDIDATES_MAX;
   if (args.commanderOracleIds.length === 0) return { cards: [], complete: true };
   const rows = await candidateQuery(read, args);
+  const keys = focusKeys(args.focus);
+  // Two picks: one list each, then taken in turn, so the one whose cards other decks run more never fills the list alone.
+  const lists = await Promise.all(keys.map((key) => listFor(key, rows, args, max)));
+  const merged = new Map<string, FocusCandidate>();
+  for (let i = 0; i < max; i++) {
+    for (const { cards: list } of lists) if (list[i] && !merged.has(list[i].oracleId)) merged.set(list[i].oracleId, list[i]);
+  }
+  const byId = new Map(rows.map((r) => [r.oracleId, r]));
+  const cards = [...merged.values()].slice(0, max).map((c) => {
+    if (keys.length < 2) return c;
+    // Said off the card itself: one the other list's cap left out may still count toward both.
+    const card = toStrategyCard(byId.get(c.oracleId)!);
+    return { ...c, toward: keys.filter((k) => card !== null && onStrategy(card, k)) };
+  });
+  // The query is not limited, so a list stops short of `max` only when every ranked row was tested.
+  return { cards, complete: lists.every((l) => l.complete) && merged.size < max };
+}
+
+type CandidateRow = Awaited<ReturnType<typeof candidateQuery>>[number];
+
+/** The candidates toward one strategy, in rank order, at most `max`. */
+async function listFor(key: StrategyKey, rows: readonly CandidateRow[], args: FocusCandidateArgs, max: number): Promise<{ cards: FocusCandidate[]; complete: boolean }> {
   const onFocus = rankCandidates(rows.filter((r) => {
     const card = toStrategyCard(r);
-    return card !== null && onStrategy(card, args.focus);
+    return card !== null && onStrategy(card, key);
   }));
 
   const capCents = args.limits.capCents;
@@ -220,6 +243,5 @@ export async function readFocusCandidates(args: FocusCandidateArgs, read: Reader
   }
   const out: FocusCandidate[] = spareBeforeHeld(pool, sameRank, (p) => p.held).slice(0, max)
     .map(({ r }) => ({ oracleId: r.oracleId, name: r.name, typeLine: r.typeLine, roles: rolesOf(r, args.roleBasis), ...listedText(r.oracleText) }));
-  // The query is not limited, so the loop stops short of `max` only when every ranked row was tested.
   return { cards: out, complete: out.length < max };
 }
