@@ -8,7 +8,7 @@ import { openGuidedApp, type CallUsage } from "./app.mjs";
 
 /** This test's own cap; PRIOR_USD is what earlier dispatches of this script spent, WORST_USD one run's ceiling. */
 const CAP_USD = 4.7;
-const PRIOR_USD = 0.24;
+const PRIOR_USD = 1.57;
 const WORST_USD = 2.54;
 
 const openKey = Buffer.from(JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH!, "utf8")).inputs.open, "base64");
@@ -38,7 +38,7 @@ async function main() {
     }
     const calls: CallUsage[] = [];
     try {
-      const out = await app.runOne(c, "cap", true, 0, calls, true, { draft: "claude-opus-5-5", critic: "claude-sonnet-5-5", trim: { draftEffort: "low", reasonWords: 12, keySentences: true } });
+      const out = await app.runOne(c, "cap", true, 0, calls, process.env.ARM !== "lead", { draft: "claude-opus-5-5", critic: "claude-sonnet-5-5", trim: { draftEffort: "low", reasonWords: 12, keySentences: true } });
       seal({ case: c, out });
       console.log(`${i + 1}: ${out.begin} ${out.facts?.status} cards ${out.facts?.cards.length} pool ${out.v2?.poolSize} failed ${out.v2?.failed ?? "no"} bracket ${out.facts?.bracketAfter} raised ${out.bracketRaisedFrom ?? "no"}`);
     } catch (err) {

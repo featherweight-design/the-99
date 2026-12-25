@@ -70,4 +70,5 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           ONLY: ${{ github.event.inputs.cases }}
           SEAL: ${{ github.event.inputs.seal }}
+          ARM: ${{ github.event.inputs.arm }}
         run: NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx scripts/eval/guided/idea-build.mts

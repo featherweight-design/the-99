@@ -259,7 +259,7 @@ export async function openGuidedApp(opts: { url: string; userId: string; parkUse
         .where(and(eq(cards.commanderLegal, true), or(inArray(cards.name, keepNames), ...keepNames.map((n) => ilike(cards.name, n + " // %")))));
       // The idea stands as the reading: its cards as Keep chips, its text as the words. No words call.
       const chips: WordsChip[] = keepRows.map((r) => ({ id: "keep:" + r.oracleId, hard: true, label: "Keep " + r.name, rule: { kind: "keep", oracleId: r.oracleId, name: r.name } }));
-      const begun = await beginGuidedV2(userId, deckId, { strategyKey: pick.key, bracket: c.bracket, poolMode: mode, budgetCents: budget, kept: [], direction: words }, chips, env, { models: v2 });
+      const begun = await beginGuidedV2(userId, deckId, { strategyKey: pick.key, bracket: c.bracket, poolMode: mode, budgetCents: budget, kept: [], direction: words }, chips, env, { models: v2, ...(process.env.ARM === "lead" && words ? { idea: { label: words.slice(0, words.indexOf(": ")), blurb: words.slice(words.indexOf(": ") + 2) } } : {}) });
       const base = { deckId, strategy: { key: pick.key, label: pick.label }, offered, ...lift, calls };
       if (!begun.ok) return { ...base, begin: begun.reason, facts: await factsOf(deckId, c, mode, withWords, budget, before, 0, calls) };
       const report = await begun.run();

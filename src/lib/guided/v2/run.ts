@@ -272,6 +272,8 @@ export function topUpFree(draft: DraftCard[], body: number, pool: readonly Draft
 
 export async function beginGuidedV2(userId: string, deckId: string, picks: V2Picks, chips: readonly WordsChip[], env: NodeJS.ProcessEnv, deps: {
   models?: V2Models;
+  /** Throwaway: an idea that stands as the strategy, with the read's own themes left out. */
+  idea?: { label: string; blurb: string };
   draftCall?: DraftCall;
   criticCall?: CriticCall;
   readCall?: ReadCall;
@@ -320,7 +322,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
 
   const body = deckBodySize(deck.commanderIds.length > 1);
   const promptFor = (read: CommanderRead | null, combos: readonly (readonly string[])[] = []) => buildDraftPrompt({
-    commanders, read, strategy: { label: pick.label, blurb: pick.blurb }, otherThemes: strategies.filter((s) => s.key !== pick.key).map((s) => s.label),
+    commanders, read, strategy: deps.idea ?? { label: pick.label, blurb: pick.blurb }, otherThemes: deps.idea ? [] : strategies.filter((s) => s.key !== pick.key).map((s) => s.label),
     bracket: picks.bracket, mode: picks.poolMode, budgetCents, chips, words: resolved?.text.trim() || null, pool, nonlandTarget: body - 34, reasonWords: models.trim?.reasonWords, keySentences: models.trim?.keySentences,
     combos,
   });
@@ -377,6 +379,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       const themes = runThemes(sent, read, offered, { key: pick.key, label: pick.label });
       // With no read the kept themes still reach the draft: they are the player's, not the read's.
       if (read || Array.isArray(sent)) read = steerRead(read ?? { themes: [], notes: [] }, themes);
+      if (deps.idea && read) read = { ...read, themes: [] };
       report.read = read;
       await stage(handle, "drafting", { themes: themes.map((t) => t.label) });
       const combosOf = deps.combosOf ?? liveCombos;
@@ -409,7 +412,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
         try {
           const short = readShortfalls(read, checked.picks.filter((p) => !p.land).map((p) => ({ ...byPoolId.get(p.oracleId)!, role: p.role })));
           const numbered = criticNumbering(checked, pool, short.length ? (c) => short.some((t) => t.test(c)) : undefined);
-          const criticOut = await (deps.criticCall ?? liveCriticCall(models.critic))(buildCriticPrompt({ commanders, strategy: `${pick.label}. ${pick.blurb}`, checked, numbered, short }));
+          const criticOut = await (deps.criticCall ?? liveCriticCall(models.critic))(buildCriticPrompt({ commanders, strategy: deps.idea ? `${deps.idea.label}. ${deps.idea.blurb}` : `${pick.label}. ${pick.blurb}`, checked, numbered, short }));
           if (criticOut.usage) billed.push({ model: models.critic, usage: criticOut.usage, step: "critic", effort: null });
           calls = 2;
           if (criticOut.ok) {
