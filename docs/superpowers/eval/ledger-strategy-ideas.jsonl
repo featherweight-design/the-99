@@ -70,3 +70,15 @@
 {"at":"2026-12-25T05:24:32.249Z","runId":"Yuriko, the Tiger's Shadow-ideas-1798176272249-3","source":"pending","usd":0.571364,"requests":1,"pending":"Yuriko, the Tiger's Shadow-ideas-1798176272249-3"}
 {"at":"2026-12-25T05:25:42.678Z","runId":"Atla Palani, Nest Tender-ideas-1798176263585-2","source":"realtime:1","usd":0.152568,"requests":1,"settles":"Atla Palani, Nest Tender-ideas-1798176263585-2"}
 {"at":"2026-12-25T05:25:44.223Z","runId":"Yuriko, the Tiger's Shadow-ideas-1798176272249-3","source":"realtime:1","usd":0.13784,"requests":1,"settles":"Yuriko, the Tiger's Shadow-ideas-1798176272249-3"}
+{"at":"2026-12-25T05:35:13.529Z","runId":"Brago, King Eternal-check-1798176913529-0","source":"pending","usd":0.264592,"requests":1,"pending":"Brago, King Eternal-check-1798176913529-0"}
+{"at":"2026-12-25T05:35:13.757Z","runId":"Zhulodok, Void Gorger-check-1798176913757-1","source":"pending","usd":0.262516,"requests":1,"pending":"Zhulodok, Void Gorger-check-1798176913757-1"}
+{"at":"2026-12-25T05:35:43.773Z","runId":"Zhulodok, Void Gorger-check-1798176913757-1","source":"realtime:1","usd":0.094976,"requests":1,"settles":"Zhulodok, Void Gorger-check-1798176913757-1"}
+{"at":"2026-12-25T05:35:43.903Z","runId":"The Ur-Dragon-check-1798176943903-2","source":"pending","usd":0.263752,"requests":1,"pending":"The Ur-Dragon-check-1798176943903-2"}
+{"at":"2026-12-25T05:35:46.878Z","runId":"Brago, King Eternal-check-1798176913529-0","source":"realtime:1","usd":0.097768,"requests":1,"settles":"Brago, King Eternal-check-1798176913529-0"}
+{"at":"2026-12-25T05:35:47.017Z","runId":"Zurgo Helmsmasher-check-1798176947017-3","source":"pending","usd":0.261704,"requests":1,"pending":"Zurgo Helmsmasher-check-1798176947017-3"}
+{"at":"2026-12-25T05:36:13.707Z","runId":"The Ur-Dragon-check-1798176943903-2","source":"realtime:1","usd":0.09468,"requests":1,"settles":"The Ur-Dragon-check-1798176943903-2"}
+{"at":"2026-12-25T05:36:13.843Z","runId":"Muldrotha, the Gravetide-check-1798176973843-4","source":"pending","usd":0.266536,"requests":1,"pending":"Muldrotha, the Gravetide-check-1798176973843-4"}
+{"at":"2026-12-25T05:36:18.322Z","runId":"Zurgo Helmsmasher-check-1798176947017-3","source":"realtime:1","usd":0.094904,"requests":1,"settles":"Zurgo Helmsmasher-check-1798176947017-3"}
+{"at":"2026-12-25T05:36:18.452Z","runId":"Atla Palani, Nest Tender-check-1798176978452-5","source":"pending","usd":0.263216,"requests":1,"pending":"Atla Palani, Nest Tender-check-1798176978452-5"}
+{"at":"2026-12-25T05:36:47.295Z","runId":"Atla Palani, Nest Tender-check-1798176978452-5","source":"realtime:1","usd":0.095244,"requests":1,"settles":"Atla Palani, Nest Tender-check-1798176978452-5"}
+{"at":"2026-12-25T05:36:50.171Z","runId":"Muldrotha, the Gravetide-check-1798176973843-4","source":"realtime:1","usd":0.117648,"requests":1,"settles":"Muldrotha, the Gravetide-check-1798176973843-4"}
