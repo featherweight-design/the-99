@@ -29,11 +29,9 @@ export async function readCutsPack(inputs: ProposedCutsInputs, env: NodeJS.Proce
       reportSurvived("cuts.plan-read", error);
       return undefined;
     }),
-    // The cards that carry the deck's focus, by the ring's own test. A failed read cuts without it, as with the plan.
-    focus === null ? null : loadRunStrategy(head, focus).catch((error) => {
-      reportSurvived("cuts.focus-read", error);
-      return null;
-    }),
+    // The cards that carry the deck's focus, by the ring's own test. A failed read fails the press, before a
+    // credit is held: a run without it would name the cards the player was told are kept.
+    focus === null ? null : loadRunStrategy(head, focus),
   ]);
   const texts = new Map(textRows.flatMap((r) => (r.text ? [[r.id, r.text] as const] : [])));
   // The intent the player already stored on the deck (the one Suggested changes reads); it goes
