@@ -87,7 +87,7 @@ for (const d of decks) {
   const head = await loadProfileHead(d.id, d.user_id);
   if (!head) throw new Error("eval: a staging deck is not readable");
   const { facts } = await factsWithSource(await loadDeckProfileFromHead(head, await resolveFlagsStrict(d.user_id)), true);
-  const p = buildSynopsisPrompt(facts, undefined, { v2: true, contract8: true, stages: stagesPromptOption(facts, undefined, d) });
+  const p = buildSynopsisPrompt(facts, undefined, { v2: true, contract8: true, stages: stagesPromptOption(facts, undefined, { words: d }) });
   const params = buildParams({ model: settings.model, maxTokens: settings.maxTokens, schema, ...p }, { effort: settings.effort });
   drafts.set(d.id, { facts, params, chars: p.system.length + p.user.length });
 }

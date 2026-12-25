@@ -1,6 +1,6 @@
 import { readEvidence, refIndex } from "./claims";
 import { deckNameIndex, normalizeName, type SynopsisFacts } from "./facts";
-import { readWinPlan, type WinWords } from "../how-deck-wins/plan";
+import { readWinPlan, type WinAsk } from "../how-deck-wins/plan";
 import type { StagesOption } from "./prompt";
 import {
   backupText, checkAlternateLine, checkBackupLine, checkLandKeep, dedupeSections, docFromChecked, docFromStagesReply, docShownNew, dropUnreachableTurn, i3RepairTargets, landKeepFallback, landKeepNumber,
@@ -45,7 +45,7 @@ import { marksIn } from "./validate";
  * The prompt's stages option: the iteration-3 shape and the deck's own land number. A player's deck
  * has no alternates (the default); a precon passes its box's (`precons/alternates.ts`), an empty list included.
  */
-export function stagesPromptOption(facts: SynopsisFacts, alternates?: readonly string[], /** Asks for "How this deck wins" as well, with what the player said. */ wins?: WinWords): StagesOption {
+export function stagesPromptOption(facts: SynopsisFacts, alternates?: readonly string[], /** Asks for "How this deck wins" as well, with what the player said. */ wins?: WinAsk): StagesOption {
   return { alternates: alternates ?? [], shape: 3, landKeep: landKeepNumber(facts), tipPairs: alternates === undefined, ...(wins ? { wins } : {}) };
 }
 

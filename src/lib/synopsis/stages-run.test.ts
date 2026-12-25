@@ -322,10 +322,10 @@ describe("the tip words a prompt carries", () => {
 });
 
 describe("How this deck wins, in a player's Overview", () => {
-  const said = { note: "Win with the graveyard.", tagline: null };
+  const said = { words: { note: "Win with the graveyard.", tagline: null } };
 
   it("is asked for only when the caller asks, so a precon's prompt does not change", () => {
-    const build = (alternates?: readonly string[], wins?: typeof said) => buildSynopsisPrompt(FACTS, undefined, { v2: true, contract8: true, stages: stagesPromptOption(FACTS, alternates, wins) });
+    const build = (alternates?: readonly string[], wins?: Parameters<typeof stagesPromptOption>[2]) => buildSynopsisPrompt(FACTS, undefined, { v2: true, contract8: true, stages: stagesPromptOption(FACTS, alternates, wins) });
     expect(build(undefined, said).system).toContain("HOW THIS DECK WINS");
     expect(build(undefined, said).user).toContain("Win with the graveyard.");
     expect(build().system).not.toContain("HOW THIS DECK WINS");

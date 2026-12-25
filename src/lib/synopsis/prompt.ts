@@ -2,7 +2,7 @@ import { refOf } from "./claims";
 import { colorLabels } from "../copy/labels";
 import { ACTIVATED_HATE_EXAMPLE } from "./hate-example";
 import { engineCandidates } from "./engine-candidates";
-import { winPlanRules, winWordLines, type WinWords } from "../how-deck-wins/plan";
+import { winPlanRules, winWordLines, type WinAsk } from "../how-deck-wins/plan";
 import { alternateBudget, CHAR_BUDGETS, EVIDENCE_MAX, SECTION_COUNTS, STAGES_LENGTH_FACTOR, stagesLengthCeiling, TIP_MIN_CARDS } from "./limits";
 import { colorLabel } from "../decks/format";
 import { isInfiniteOrGameEnding, isMandatoryLoop, DRAW_THE_GAME } from "../spellbook/combo-features";
@@ -254,8 +254,8 @@ export type StagesOption = {
    * (`synopsisRequestHash`), so new words there rewrite every precon. They take it with the next change that does.
    */
   tipPairs?: boolean;
-  /** Also ask for "How this deck wins" (`how-deck-wins/plan.ts`), with what the player said about the deck. A player's deck only, as `tipPairs`. */
-  wins?: WinWords;
+  /** Also ask for "How this deck wins" (`how-deck-wins/plan.ts`), with what the player said about the deck; or, with `keep`, hold the reply to the plan already written. A player's deck only, as `tipPairs`. */
+  wins?: WinAsk;
 };
 
 /** The land number the iteration-3 land line states, as `stages.ts` computes it (a structural copy, so the app's prompt module never imports the test tooling). */

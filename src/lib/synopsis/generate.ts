@@ -20,7 +20,7 @@ import { SYNOPSIS_EFFORT, SYNOPSIS_EFFORT_V7, SYNOPSIS_MODEL, SYNOPSIS_MODEL_V7 
 import { buildSynopsisPrompt, isRepair } from "./prompt";
 import { reapSynopses } from "./reaper";
 import { type SynopsisReply, type SynopsisReplyV8Wire, type SynopsisResponse } from "./response-schema";
-import { overviewWithPlanSchema, type WinWords } from "../how-deck-wins/plan";
+import { overviewWithPlanSchema, type WinAsk } from "../how-deck-wins/plan";
 import { readWinWords } from "../how-deck-wins/store";
 import { applyStagesShape, repairNote, settleStages, stagesPromptOption, stagesRepairTargets } from "./stages-run";
 import { stagesSchemaFor, type StagesReply } from "./stages";
@@ -386,7 +386,7 @@ export async function checkReply(value: SynopsisReply, facts: SynopsisFacts, v2:
 }
 
 /** The one repair call's prompt: the facts, the passing sections to return unchanged, each refused section's reason. Shared by the write and the eval harness. */
-export function repairPrompt(facts: SynopsisFacts, content: CheckedSynopsis, failing: SectionId[], v2: boolean, first?: SynopsisReply, stages?: { reasons: readonly string[]; /** A precon's box alternates; absent for a player's deck. */ alternates?: readonly string[]; /** Asks for the plan again, when the first answer's did not hold up. */ wins?: WinWords }) {
+export function repairPrompt(facts: SynopsisFacts, content: CheckedSynopsis, failing: SectionId[], v2: boolean, first?: SynopsisReply, stages?: { reasons: readonly string[]; /** A precon's box alternates; absent for a player's deck. */ alternates?: readonly string[]; /** The player's words with the plan that is kept, or, when the first answer's did not hold up, to ask for it again. */ wins?: WinAsk }) {
   const built = buildSynopsisPrompt(facts, { keep: content, refused: failing, first }, { v2, contract8: v2, ...(stages ? { stages: stagesPromptOption(facts, stages.alternates, stages.wins) } : {}) });
   return stages && stages.reasons.length > 0 ? { ...built, user: `${built.user}\n${repairNote(stages.reasons)}` } : built;
 }
@@ -677,9 +677,9 @@ async function run(
     base = current;
   }
   const refused = base ? refusedSections(base.content) : null;
-  // The plan is written with the Overview. A stored one stands through a retry, so it is asked for only when there is none.
-  const words = base?.content.wins ? null : await readWinWords(deckId, userId);
-  const prompt = buildSynopsisPrompt(facts, base && refused ? { keep: base.content, refused } : undefined, { v2: true, contract8: true, stages: stagesPromptOption(facts, undefined, words ?? undefined) });
+  // The plan is written with the Overview. A stored one stands through a retry, whose sections are then held to it.
+  const winAsk: WinAsk = { words: await readWinWords(deckId, userId), ...(base?.content.wins ? { keep: base.content.wins } : {}) };
+  const prompt = buildSynopsisPrompt(facts, base && refused ? { keep: base.content, refused } : undefined, { v2: true, contract8: true, stages: stagesPromptOption(facts, undefined, winAsk) });
 
   // The model this write runs on, which is what its run and its bill record.
   const modelName = deps.modelName;
@@ -713,7 +713,7 @@ async function run(
     }
   };
   try {
-    const outcome = await call({ ...prompt, wins: words !== null });
+    const outcome = await call({ ...prompt, wins: !winAsk.keep });
     billed = synopsisBills(modelName, effort, outcome.usage);
 
     if (!outcome.ok) {
@@ -737,8 +737,8 @@ async function run(
       // repair's own reason and counts, which is what a later Try again is asked to fix.
       const failing = [...new Set([...refusedSections(content), ...extra.sections])];
       // A plan that held up is not asked for twice; one that did not gets this one more chance, and never a call of its own.
-      const again = content.wins ? undefined : words ?? undefined;
-      const repair = await call({ ...repairPrompt(facts, content, failing, true, outcome.value, { reasons: extra.reasons, wins: again }), wins: again !== undefined });
+      const again: WinAsk = { words: winAsk.words, ...(content.wins ? { keep: content.wins } : {}) };
+      const repair = await call({ ...repairPrompt(facts, content, failing, true, outcome.value, { reasons: extra.reasons, wins: again }), wins: !again.keep });
       usage = sumUsage(usage, repair.usage);
       billed = synopsisBills(modelName, effort, outcome.usage, repair.usage);
       content = await applyRepair(content, repair, failing, facts, true, true);

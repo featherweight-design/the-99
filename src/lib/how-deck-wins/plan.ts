@@ -3,7 +3,7 @@ import { z } from "zod";
 import { playerText, PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 import { deckNameIndex, normalizeName, type SynopsisFacts } from "../synopsis/facts";
 import { stagesResponseSchemaWireV3, turnNumbers } from "../synopsis/stages";
-import { rendered, strengthClaim } from "../synopsis/validate";
+import { marksIn, rendered, strengthClaim } from "../synopsis/validate";
 import { WIN_NOTE_MAX } from "./words";
 
 /**
@@ -25,10 +25,8 @@ export const WIN_PLAN = {
   cards: 3,
 } as const;
 
-const winPlanReply = z.object({
-  text: z.string().max(2_000),
-  parts: z.array(z.object({ label: z.string().max(200), cards: z.array(z.string().max(200)).max(12) })).max(8),
-});
+// No cap here, on purpose: a reply over one fails to parse, which would take the whole Overview with it. `readWinPlan` cuts instead.
+const winPlanReply = z.object({ text: z.string(), parts: z.array(z.object({ label: z.string(), cards: z.array(z.string()) })) });
 export type WinPlanReply = z.infer<typeof winPlanReply>;
 /** A player's Overview reply with the plan in it, for a call whose prompt asks for one. */
 export const overviewWithPlanSchema = stagesResponseSchemaWireV3.extend({ wins: winPlanReply });
@@ -36,8 +34,17 @@ export const overviewWithPlanSchema = stagesResponseSchemaWireV3.extend({ wins: 
 /** What the player said about the deck: their note on how it wins, and the tagline, which counts only with no note. */
 export type WinWords = { note: string | null; tagline: string | null };
 
+/** What a prompt is told: the player's words, and on a repair or a section retry the plan already written, which stands. */
+export type WinAsk = { words: WinWords; keep?: WinPlan };
+
 /** The rule for the plan in the Overview's system prompt. */
-export function winPlanRules(words: WinWords): string {
+export function winPlanRules({ words, keep }: WinAsk): string {
+  if (keep) {
+    return [
+      "HOW THIS DECK WINS. The facts give the plan already written for this deck, which is kept as it is. What you rewrite agrees with it and never describes another way to win. Do not reply with it.",
+      ...(saysWords(words) ? [PLAYER_TEXT_SYSTEM_RULE] : []),
+    ].join("\n");
+  }
   return [
     `HOW THIS DECK WINS. Also reply "wins": { text, parts }, shown in a box of its own under the overview. It says how this deck means to win, so that a player who has never seen the list gets the idea.`,
     `- wins.text: one paragraph of two sentences, at most ${WIN_PLAN.text} characters (aim for about ${Math.floor(WIN_PLAN.text * 0.7)}). Plain words a new player follows: what the deck does, what that forces on the other players, and what ends the game. Name no card but the commander, by its short name and with no brackets. No turn number, no figures, no promise of winning.`,
@@ -54,8 +61,13 @@ export function winPlanRules(words: WinWords): string {
 
 const saysWords = (words: WinWords) => Boolean(words.note?.trim() || words.tagline?.trim());
 
-/** The player's words in the Overview's user message, the note over the tagline; empty when they said neither. */
-export function winWordLines(words: WinWords): string[] {
+/** The player's words in the Overview's user message, the note over the tagline, then the plan that is kept; empty with neither. */
+export function winWordLines({ words, keep }: WinAsk): string[] {
+  const plan = keep ? ["", `How this deck wins (kept): ${keep.text}`, ...keep.parts.map((p) => `- ${p.label}: ${p.cards.map((c) => c.name).join(", ")}`)] : [];
+  return [...saidLines(words), ...plan];
+}
+
+function saidLines(words: WinWords): string[] {
   if (words.note?.trim()) return ["", playerText("The player's note on how this deck wins", words.note, WIN_NOTE_MAX)];
   if (words.tagline?.trim()) return ["", playerText("The deck's tagline, in the player's own words", words.tagline, WIN_NOTE_MAX)];
   return [];
@@ -69,7 +81,7 @@ function withoutCommander(text: string, commanders: readonly string[]): string {
 
 /**
  * The plan as it is stored, or null when it does not hold up: a paragraph that is empty, too long, unfinished, states a turn or
- * talks about strength, or fewer than two groups left once the cards the deck does not hold, the commander and repeats are out.
+ * talks about strength, or marks a card other than the commander, or fewer than two groups left once the cards the deck does not hold, the commander and repeats are out.
  */
 export function readWinPlan(reply: WinPlanReply | undefined, facts: Pick<SynopsisFacts, "cards" | "commanders">): WinPlan | null {
   if (!reply) return null;
@@ -78,10 +90,12 @@ export function readWinPlan(reply: WinPlanReply | undefined, facts: Pick<Synopsi
   const deck = deckNameIndex(facts.cards);
   if (turnNumbers(text).length > 0 || strengthClaim(withoutCommander(text, facts.commanders))) return null;
   const used = new Set(facts.commanders.flatMap((n) => deck.get(normalizeName(n))?.oracleId ?? []));
+  // Only the commander may be named, so a marked card is one the paragraph should not lean on, or one the deck does not hold.
+  if (marksIn(reply.text).some((n) => !used.has(deck.get(normalizeName(n))?.oracleId ?? ""))) return null;
   const parts: WinPlanPart[] = [];
   for (const part of reply.parts) {
     const label = rendered(part.label).replace(/\s+/g, " ").trim().replace(/[.:]$/, "");
-    if (label.length === 0 || label.length > WIN_PLAN.labelMax || strengthClaim(label)) continue;
+    if (label.length === 0 || label.length > WIN_PLAN.labelMax || strengthClaim(withoutCommander(label, facts.commanders))) continue;
     const cards: WinPlanPart["cards"] = [];
     for (const name of part.cards) {
       const card = deck.get(normalizeName(rendered(name)));
