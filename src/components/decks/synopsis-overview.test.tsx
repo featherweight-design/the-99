@@ -701,20 +701,20 @@ describe("a carried Overview's aside", () => {
 
 describe("a saved note the overview has not read", () => {
   it("keeps the paragraph with no second write beside it, since the banner above offers Re-analyze", () => {
-    draw(synopsisState({ noteMoved: true, wouldSpend: true, pressWrites: true }));
+    draw(synopsisState({ noteWaits: "said", wouldSpend: true, pressWrites: true }));
     expect(screen.queryByRole("button", { name: copy.writeNew })).toBeNull();
     expect(screen.queryByText(copy.olderThanList)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: new RegExp(copy.entry) }));
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText(howDeckWinsCopy.reanalyze)).toBeTruthy();
+    expect(within(dialog).getByText(howDeckWinsCopy.reanalyze.said)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Re-analyze" }));
     expect(onReanalyze).toHaveBeenCalledTimes(1);
     expect(onWrite).not.toHaveBeenCalled();
   });
 
   it("says a failed rewrite without calling the overview older than the list, and never that it is ready", () => {
-    const { rerender } = draw(synopsisState({ noteMoved: true }), { busy: true });
-    rerender(tree(synopsisState({ noteMoved: true, lastFailed: true })));
+    const { rerender } = draw(synopsisState({ noteWaits: "said" }), { busy: true });
+    rerender(tree(synopsisState({ noteWaits: "said", lastFailed: true })));
     expect(screen.getByText(copy.failed)).toBeTruthy();
     expect(screen.queryByText(copy.olderThanList)).toBeNull();
     expect(screen.queryByText(copy.ready)).toBeNull();

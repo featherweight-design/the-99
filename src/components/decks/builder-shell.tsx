@@ -2274,7 +2274,7 @@ export function BuilderShell({
                   onSaveDescription={asksWin ? saveNote : saveDescription}
                   asksWin={asksWin}
                   // Not while the new Overview is written: its own label row says so.
-                  noteWaits={synopsis.view.kind === "ready" && synopsis.view.state.noteMoved && !synopsis.view.busy && !synopsis.view.state.pending}
+                  noteWaits={synopsis.view.kind === "ready" && !synopsis.view.busy && !synopsis.view.state.pending ? synopsis.view.state.noteWaits : null}
                   legality={{ built, size: bodySize }}
                   declaration={{
                     declared: declaration.declared,
@@ -2326,8 +2326,9 @@ export function BuilderShell({
                           note: built !== bodySize ? null : reanalyzeNote?.text ?? null,
                         }}
                       />
-                      {asksWin && synopsis.view.state.synopsis?.content.wins ? (
-                        <DeckWinsBox key={deck.id} plan={synopsis.view.state.synopsis.content.wins} art={findingArt} otherArt={synopsis.view.state.art} note={deck.winNote ?? null} themes={asksWin.themes} onSave={saveNote} />
+                      {/* With no plan (one that did not hold up, or an Overview from before there were plans) a saved note keeps its box. */}
+                      {asksWin && synopsis.view.state.synopsis && (synopsis.view.state.synopsis.content.wins || deck.winNote?.trim()) ? (
+                        <DeckWinsBox key={deck.id} plan={synopsis.view.state.synopsis.content.wins ?? null} art={findingArt} otherArt={synopsis.view.state.art} note={deck.winNote ?? null} themes={asksWin.themes} onSave={saveNote} />
                       ) : null}
                       </>
                     ) : null

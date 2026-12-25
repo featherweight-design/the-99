@@ -82,4 +82,11 @@ describe("HowDeckWins", () => {
     expect(onSave).toHaveBeenCalledWith("");
     expect(screen.getByText(copy.usesPlan)).toBeTruthy();
   });
+
+  it("keeps a saved note reachable when the Overview was written without a plan", () => {
+    render(tree({ plan: null, note: "Go wide." }));
+    expect(screen.getByText("Go wide.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: copy.change })).toBeTruthy();
+    expect(screen.queryByText(copy.usesPlan)).toBeNull();
+  });
 });

@@ -112,12 +112,12 @@ export function SynopsisOverview({
     setWasWriting(writing);
     // A notice still standing after the write means it produced no new-method overview (a free try
     // failed), so nothing is ready to announce: the notice's own alert speaks instead.
-    setAnnounced(announceReady && !writing && !state.methodNotice && state.synopsis?.content?.overview && !state.stale && !state.noteMoved ? synopsisCopy.ready : "");
+    setAnnounced(announceReady && !writing && !state.methodNotice && state.synopsis?.content?.overview && !state.stale && !state.noteWaits ? synopsisCopy.ready : "");
   }
   // The page's art covers the deck; the read's covers every card the overview names, which is how
   // a Weaknesses card the deck does not hold still previews. The page's entry wins where both do.
   const named = useNamedArt(art, state.art);
-  const { synopsis, stale, noteMoved, allowance } = state;
+  const { synopsis, stale, noteWaits, allowance } = state;
   // THE METHOD-CHANGE NOTICE (addendum_method_notice). A legality notice owns the slot (rule 8).
   const mn = state.illegal ? null : state.methodNotice;
   // A free try is left: the write spends no credit, so no refusal point below reads the allowance.
@@ -179,17 +179,17 @@ export function SynopsisOverview({
 
   // 1d over a held overview: the new write failed, so the failure leads, and the held paragraph under
   // it is labelled as older than the list.
-  const heldFailed = !!content?.overview && !writing && (stale || noteMoved) && readingFresh && !state.illegal && !lastRefused && lastFailed;
+  const heldFailed = !!content?.overview && !writing && (stale || noteWaits) && readingFresh && !state.illegal && !lastRefused && lastFailed;
   // Ruling D, drawn under whatever the older overview shows (its paragraph, or its refused
   // Overview slot): the write it offers, or what became of the last one. Not while a new one is
   // written: the label row says so.
-  const followUp = (stale || noteMoved) && readingFresh && !state.illegal && !writing && !heldFailed
+  const followUp = (stale || noteWaits) && readingFresh && !state.illegal && !writing && !heldFailed
     ? lastRefused
       ? <RefusedSlot sentence={synopsisCopy.overviewRefused} failed={lastRefused.failed} total={lastRefused.total} onRetry={canWrite ? onWrite : null} busy={busy} note={note} spent={spent} />
       : lastFailed
       ? failedRow
       // A note the overview has not read: the banner above offers Re-analyze, so no second button writes it here.
-      : noteMoved
+      : noteWaits
       ? null
       : <WriteRow line={synopsisCopy.olderThanList} label={showsNoticePress ? null : synopsisCopy.writeNew} note={note} disabled={!canWrite || spent} busy={busy} onPress={onWrite} />
     : null;
@@ -286,7 +286,7 @@ export function SynopsisOverview({
         failed={overviewVerdict.failed}
         total={overviewVerdict.total}
         // The notice holds the press when it is drawn (a partial new-method run left no overview).
-        onRetry={canWrite && !stale && !noteMoved && !showsNoticePress ? () => onRetry(synopsis.id) : null}
+        onRetry={canWrite && !stale && !noteWaits && !showsNoticePress ? () => onRetry(synopsis.id) : null}
         busy={busy}
         note={retryNote}
         spent={spent}
@@ -351,15 +351,15 @@ export function SynopsisOverview({
           // line is not appended to it (copy review: rule 8).
           // An illegal deck offers no write here either (HANDOFF §6): the tab's warning line says why,
           // and a disabled button with nothing beside it would not.
-          staleLine={!stale && noteMoved ? howDeckWinsCopy.reanalyze : undefined}
-          action={stale || noteMoved
-            ? readingFresh && !noteMoved
+          staleLine={!stale && noteWaits ? howDeckWinsCopy.reanalyze[noteWaits] : undefined}
+          action={stale || noteWaits
+            ? readingFresh && !noteWaits
               ? state.illegal
                 ? null
                 : { label: synopsisCopy.writeNew, line: null, note, disabled: !canWrite || spent, onPress: onWrite }
               : { label: deckAnalysisCopy.banner.reanalyze, line: null, note: reanalyze.note, disabled: reanalyze.disabled, onPress: reanalyze.onPress }
             : null}
-          onRetry={canWrite && !stale && !noteMoved ? () => onRetry(synopsis.id) : null}
+          onRetry={canWrite && !stale && !noteWaits ? () => onRetry(synopsis.id) : null}
           retryNote={retryNote}
           spent={spent}
           onClose={() => setOpen(false)}

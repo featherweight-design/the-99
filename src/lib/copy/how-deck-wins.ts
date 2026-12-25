@@ -22,8 +22,11 @@ export const howDeckWinsCopy = {
     cancel: "Cancel",
   },
   /** The banner over the Overview while a saved note waits for it, and the same offer in the full Overview. */
-  reanalyze: "Re-analyze to add your note to the Overview.",
-  reanalyzeFailed: "We couldn’t re-analyze your deck. Your note is saved.",
+  reanalyze: {
+    said: "Re-analyze to add your note to the Overview.",
+    cleared: "Re-analyze to take your note out of the Overview.",
+  },
+  reanalyzeFailed: "We couldn’t re-analyze your deck just now.",
   announceSaved: "Saved.",
   tooLong: `Keep it to ${WIN_NOTE_MAX} characters.`,
   refused: "We couldn’t save that. The deck is unchanged.",

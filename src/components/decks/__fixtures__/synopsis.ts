@@ -34,7 +34,7 @@ export function synopsisState(over: Partial<SynopsisState> = {}): SynopsisState 
     stale: false,
     wouldSpend: false,
     pressWrites: false,
-    noteMoved: false,
+    noteWaits: null,
     allowance: { used: 1, limit: 3, reopensAt: null, nextAt: new Date() },
     lastFailed: false,
     lastRejected: false,

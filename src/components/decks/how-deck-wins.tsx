@@ -25,7 +25,8 @@ import { CardImage } from "./synopsis-stages";
  * saving is free and writes nothing here, both Tuning tools read it at once, and the banner above offers Re-analyze until the Overview has read it.
  */
 export function HowDeckWins({ plan, art, note, themes = [], onSave, opensOnNote = false }: {
-  plan: WinPlan;
+  /** Null leaves the note alone in the box: the Overview was written without a plan, and the note still steers both tools. */
+  plan: WinPlan | null;
   art: FindingArt;
   /** The player's saved note; null or empty is none. */
   note: string | null;
@@ -53,23 +54,25 @@ export function HowDeckWins({ plan, art, note, themes = [], onSave, opensOnNote 
   const open = () => { setAnnounced(""); setEditing(true); };
   return (
     <DeckBox aria-labelledby={id} data-testid="how-deck-wins" className="md:!mt-[26px]">
-      <DeckBoxBand id={id} as="h3" title={copy.box.title} after={<AiLabel />} />
-      <div className="flex flex-col px-[14px] py-[12px] md:px-[16px]">
-        {themes.length > 0 ? <BuiltAround themes={themes} /> : null}
-        <p className="m-0 text-[13.5px] leading-[1.65] text-[color:var(--fg-body)] [text-wrap:pretty] md:max-w-[760px] md:text-[15px] md:leading-[1.7]">{plan.text}</p>
-        <div className="mt-[14px] grid grid-cols-2 gap-x-[14px] gap-y-[14px] md:flex md:flex-wrap md:gap-x-[22px]">
-          {plan.parts.map((part) => (
-            <div key={part.label} className="flex min-w-0 flex-col justify-end gap-[8px]">
-              <span className="truncate font-mono text-[10px] font-medium uppercase leading-[1.35] tracking-[0.1em] text-[color:var(--fg-faint)]">{part.label}</span>
-              <CardSet cards={part.cards.map((c) => ({ ...c, imageUri: art.get(c.oracleId)?.imageUri ?? null }))}>
-                <div className="flex gap-[6px]">
-                  {part.cards.map((c) => <CardImage key={c.oracleId} oracleId={c.oracleId} name={c.name} art={art} className="h-[67px] w-[48px] md:h-[78px] md:w-[56px]" />)}
-                </div>
-              </CardSet>
-            </div>
-          ))}
+      <DeckBoxBand id={id} as="h3" title={copy.box.title} after={plan ? <AiLabel /> : null} />
+      {plan ? (
+        <div className="flex flex-col px-[14px] py-[12px] md:px-[16px]">
+          {themes.length > 0 ? <BuiltAround themes={themes} /> : null}
+          <p className="m-0 text-[13.5px] leading-[1.65] text-[color:var(--fg-body)] [text-wrap:pretty] md:max-w-[760px] md:text-[15px] md:leading-[1.7]">{plan.text}</p>
+          <div className="mt-[14px] grid grid-cols-2 gap-x-[14px] gap-y-[14px] md:flex md:flex-wrap md:gap-x-[22px]">
+            {plan.parts.map((part) => (
+              <div key={part.label} className="flex min-w-0 flex-col justify-end gap-[8px]">
+                <span className="truncate font-mono text-[10px] font-medium uppercase leading-[1.35] tracking-[0.1em] text-[color:var(--fg-faint)]">{part.label}</span>
+                <CardSet cards={part.cards.map((c) => ({ ...c, imageUri: art.get(c.oracleId)?.imageUri ?? null }))}>
+                  <div className="flex gap-[6px]">
+                    {part.cards.map((c) => <CardImage key={c.oracleId} oracleId={c.oracleId} name={c.name} art={art} className="h-[67px] w-[48px] max-[389px]:h-[56px] max-[389px]:w-[40px] md:h-[78px] md:w-[56px]" />)}
+                  </div>
+                </CardSet>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      ) : null}
       <DeckBoxFoot>
         {editing ? (
           <NoteEditor
@@ -90,7 +93,7 @@ export function HowDeckWins({ plan, art, note, themes = [], onSave, opensOnNote 
           </div>
         ) : (
           <div className="flex flex-col gap-x-[20px] md:flex-row md:items-center md:justify-between">
-            <p className={SAYS}>{copy.box.usesPlan}</p>
+            <p className={SAYS}>{plan ? copy.box.usesPlan : null}</p>
             <button ref={opener} type="button" onClick={open} className={`${LINK} flex-none text-left`}>{copy.box.ask}</button>
           </div>
         )}
@@ -106,7 +109,7 @@ export function DeckWinsBox({ art, otherArt, ...box }: Omit<Parameters<typeof Ho
 }
 
 const LINK = "w-fit min-h-[44px] cursor-pointer font-mono text-[11.5px] text-[color:var(--accent-text)] transition-colors hover:text-[color:var(--accent-hover)] md:min-h-0";
-const SAYS = "m-0 whitespace-nowrap text-[12px] leading-[1.5] text-[color:var(--fg-muted)] md:text-[12.5px]";
+const SAYS = "m-0 min-[360px]:whitespace-nowrap text-[12px] leading-[1.5] text-[color:var(--fg-muted)] md:text-[12.5px]";
 const BUTTON = "inline-flex min-h-[44px] flex-1 items-center justify-center rounded-[8px] px-[16px] text-[13px] md:min-h-[36px] md:flex-none";
 
 function BuiltAround({ themes }: { themes: readonly string[] }) {

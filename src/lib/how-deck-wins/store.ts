@@ -21,10 +21,12 @@ export async function saveWinNote(deckId: string, userId: string, raw: string): 
 export type GuidedStart = { guided: string | null; themes: string[] };
 
 export async function readGuidedStart(deckId: string, userId: string): Promise<GuidedStart> {
-  const [row] = await db.select({ direction: guidedBuilds.direction, themes: guidedBuilds.themes, strategy: guidedBuilds.strategyLabel }).from(guidedBuilds)
+  const [row] = await db.select({ direction: guidedBuilds.direction, themes: guidedBuilds.themes, strategy: guidedBuilds.strategyLabel, refunded: guidedBuilds.refunded }).from(guidedBuilds)
     .where(and(eq(guidedBuilds.deckId, deckId), eq(guidedBuilds.userId, userId), eq(guidedBuilds.status, "done")))
     .orderBy(desc(guidedBuilds.createdAt)).limit(1);
   // A swaps run stores no themes: the strategy it was held to is what the player picked.
+  // A refunded run placed little or nothing, so the deck was not built around its themes; what was typed for it still stands.
+  if (row?.refunded) return { guided: row.direction, themes: [] };
   return row ? { guided: row.direction, themes: row.themes?.length ? row.themes.map((t) => t.label) : [row.strategy] } : { guided: null, themes: [] };
 }
 

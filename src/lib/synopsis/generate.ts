@@ -3,7 +3,7 @@ import { factCounts, interaction } from "../benchmarks/interaction";
 import { benchmarkInput } from "../benchmarks/load";
 import { readLabels } from "../labels/read";
 import type { InteractionCounts } from "./facts-extra";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, sql } from "drizzle-orm";
 
 import { db } from "../../db";
 import { cards, deckProfiles, deckSynopses, decks } from "../../db/schema";
@@ -21,8 +21,7 @@ import { buildSynopsisPrompt, isRepair } from "./prompt";
 import { reapSynopses } from "./reaper";
 import { type SynopsisReply, type SynopsisReplyV8Wire, type SynopsisResponse } from "./response-schema";
 import { overviewWithPlanSchema, type WinAsk } from "../how-deck-wins/plan";
-import { howDeckWinsEnabled } from "../how-deck-wins/flag";
-import { noteMoved } from "../how-deck-wins/words";
+import { noteWaits } from "../how-deck-wins/flag";
 import { readWinWords } from "../how-deck-wins/store";
 import { applyStagesShape, repairNote, settleStages, stagesPromptOption, stagesRepairTargets } from "./stages-run";
 import { stagesSchemaFor, type StagesReply } from "./stages";
@@ -470,9 +469,9 @@ export async function startRun(
   method: "free" | "paid" | null = null,
   /** 1 for every write today (0 was an upgraded precon deck's Overview at Start, removed 2026-11-21; `reserveModelCall`). */
   units: 0 | 1 = 1,
-  /** The player's note the run is written from, stamped on it. `moved`: it replaces an Overview written from another one, so the check under
-   *  the lock counts only an Overview written from this note, as `replacing` does for moved data. */
-  win: { note: string | null; moved: boolean } = { note: null, moved: false },
+  /** The player's note the run is written from, stamped on it. `replaces`: when the Overview this rewrites for a new note was
+   *  written. The check under the lock then counts only a later one written from this note: an older one may hold the same note, from before it changed. */
+  win: { note: string | null; replaces: Date | null } = { note: null, replaces: null },
 ): Promise<{ kind: "started"; runId: string; callId: string } | { kind: "allowance" } | { kind: "ownerShare" } | { kind: "paused" } | { kind: "in_flight" } | { kind: "free_gone" } | { kind: "reused"; synopsis: SynopsisRow } | { kind: "illegal" } | { kind: "no_reading" }> {
   // The reap COMMITS ON ITS OWN, before the reservation: a spent allowance rolls the reservation's
   // transaction back, and a reap inside it would roll back too, leaving an abandoned run locking
@@ -534,7 +533,7 @@ export async function startRun(
           .where(and(eq(deckSynopses.deckId, deckId), eq(deckSynopses.userId, userId), eq(deckSynopses.status, "done"),
             eq(deckSynopses.fingerprint, list),
             replacing ? sql`${deckSynopses.seenSeq} >= ${seenSeq}` : sql`true`,
-            win.moved ? sql`btrim(coalesce(${deckSynopses.winNote}, '')) = ${(win.note ?? "").trim()}` : sql`true`,
+            win.replaces ? and(gt(deckSynopses.createdAt, win.replaces), sql`btrim(coalesce(${deckSynopses.winNote}, '')) = ${(win.note ?? "").trim()}`) : sql`true`,
             // A paid rewrite counts only an overview already at the new contract: the older one it
             // replaces is exactly what the press is for.
             rewrite ? sql`${deckSynopses.contractVersion} >= ${SYNOPSIS_CONTRACT_VERSION_STAGES}` : sql`true`,
@@ -660,7 +659,7 @@ async function run(
   // A NOTE SAVED SINCE is the other thing a press rewrites a current Overview for ("Re-analyze to add your note to the Overview."). Behind the
   // switch, with the offer: a reader who sees no offer keeps the Overview the list has.
   const words = await readWinWords(deckId, userId);
-  const forNote = !retry && !!current && current.fingerprint === reading.list && howDeckWinsEnabled(env) && noteMoved(current.winNote, words.note);
+  const forNote = !retry && noteWaits(env, current, reading.list, words.note) !== null;
   // THE METHOD-CHANGE REWRITE (free, then paid once both tries are spent), decided from eligibility and not from which button was pressed
   // (the audit's build rule 1): the notice's press, ruling D's, Re-analyze's chained write and a
   // section retry all reach here.
@@ -697,8 +696,8 @@ async function run(
   // The model this write runs on, which is what its run and its bill record.
   const modelName = deps.modelName;
   const started = await startRun(deckId, userId, reading.list, modelName, deps.now(), base?.id ?? null, !retry, reading.seenSeq, replacing, contract, method, units,
-    // A section retry keeps the plan it has, so it keeps the note that plan was written from.
-    { note: base ? base.winNote ?? null : words.note, moved: forNote });
+    // A section retry keeps the sections that passed, so it keeps the note they were written from.
+    { note: base ? base.winNote ?? null : words.note, replaces: forNote ? current!.createdAt : null });
   if (started.kind !== "started") return started;
 
   // EVERY PATH AFTER THE RESERVATION SETTLES THE RUN. A throw anywhere past here (the catalog

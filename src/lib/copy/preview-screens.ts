@@ -268,6 +268,7 @@ export const previewScreensCopy = {
     winsNote: "How it wins: writing a note",
     winsSaved: "How it wins: note saved",
     winsAgain: "How it wins: re-analyze",
+    winsAgainCleared: "How it wins: note cleared",
     winsAgainFailed: "How it wins: re-analyze failed",
     notShared: "Not shared",
     asked: "Asked",

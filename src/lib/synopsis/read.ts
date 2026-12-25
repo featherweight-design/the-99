@@ -10,8 +10,7 @@ import { listFingerprint } from "../profile/fingerprint";
 import { readProfileHead } from "../profile/load";
 import { readStoredReading, requestProfileDeps, type StoredProfileDeps } from "../profile/stored";
 import { allEvidenceIds } from "./based-on";
-import { howDeckWinsEnabled } from "../how-deck-wins/flag";
-import { noteMoved } from "../how-deck-wins/words";
+import { noteWaits, type NoteWaits } from "../how-deck-wins/flag";
 import { readShownSynopsis, type SynopsisRow } from "./generate";
 import { methodNoticeOf, freeRunsFor, type MethodNotice } from "./method-notice";
 import { reapSynopses } from "./reaper";
@@ -41,7 +40,7 @@ export type SynopsisState = {
   wouldSpend: boolean;
   /**
    * An Analyze or Re-analyze press would write an overview (the credits audit, item 2): the deck's
-   * LIVE list has none, by fingerprint alone (ruling B), or its overview has not read the player's note (`noteMoved`). A press reads the list as it is now, so
+   * LIVE list has none, by fingerprint alone (ruling B), or its overview has not read the player's note (`noteWaits`). A press reads the list as it is now, so
    * this compares against the deck rather than against the stored reading, which after an edit
    * describes the list before it. False when the list already has its overview (7d: the press
    * returns it and spends nothing). The allowance, beside it, picks which note draws.
@@ -49,9 +48,9 @@ export type SynopsisState = {
   pressWrites: boolean;
   /**
    * The player saved a note since this list's Overview was written, so a press writes a new one from it. Never `stale`: the Overview
-   * still describes the list. Always false with `HOW_DECK_WINS_ENABLED` off, over a withheld Overview, and once the list has moved.
+   * still describes the list. Null with `HOW_DECK_WINS_ENABLED` off, over a withheld Overview, and once the list has moved.
    */
-  noteMoved: boolean;
+  noteWaits: NoteWaits;
   allowance: Allowance;
   /**
    * The deck's newest run failed after the synopsis on screen was written, without an answer
@@ -197,9 +196,9 @@ export async function readSynopsisState(
     readAllowance(userId, now, "synopsis").then((a) => withPayments(a, env)),
   ]);
 
-  const moved = !illegal && live !== null && synopsis?.fingerprint === live && howDeckWinsEnabled(env) && noteMoved(synopsis.winNote, owned.winNote);
+  const waits = illegal ? null : noteWaits(env, synopsis, live, owned.winNote);
   const status = synopsisStatus({
-    noteMoved: moved,
+    noteMoved: waits !== null,
     reading: reading && row ? { fresh: reading.fresh, list: row.list } : null,
     dataMoved: synopsis ? await overviewDataMovedFor(deckId, userId, synopsis.seenSeq ?? 0) : false,
     synopsis,
@@ -223,7 +222,7 @@ export async function readSynopsisState(
   const methodNotice = illegal ? null : methodNoticeOf({ shown: synopsis && { contractVersion: synopsis.contractVersion, overviewOk: !!synopsis.content?.overview }, runs: await freeRunsFor(db, deckId) });
   return {
     methodNotice, lastFree: newest?.origin === "system",
-    synopsis, ...status, pressWrites: pressWrites(live, synopsis, moved), noteMoved: moved, allowance, lastFailed, lastRejected, lastRefused, art, evidenceNames,
+    synopsis, ...status, pressWrites: pressWrites(live, synopsis, waits !== null), noteWaits: waits, allowance, lastFailed, lastRejected, lastRefused, art, evidenceNames,
     pending: newest?.status === "pending",
     illegal,
   };

@@ -83,7 +83,7 @@ const Tab = ({ children }: { children: React.ReactNode }) => <div className="mx-
 export const HeldSuggested = ({ state }: { state: StateOf<"suggestedChanges"> }) => <Tab><Failure failure={failureCopy(WHY[state])} /></Tab>;
 
 const WINS_ART = new Map(Object.entries(SAMPLE_CARDS).map(([name, imageUri]) => [name, { name, imageUri }]));
-const WINS_SAYS = { stale: howDeckWinsCopy.reanalyze, failed: howDeckWinsCopy.reanalyzeFailed };
+const WINS_SAYS = { stale: howDeckWinsCopy.reanalyze.said, failed: howDeckWinsCopy.reanalyzeFailed };
 const wins = (over: Partial<Parameters<typeof HowDeckWins>[0]> = {}) => (
   <CardDetailProvider fetchCard={noCard}><HowDeckWins plan={SAMPLE_PLAN} art={WINS_ART} note={null} onSave={async () => ({ ok: true })} {...over} /></CardDetailProvider>
 );
@@ -101,6 +101,7 @@ export function HeldDeckTools({ state }: { state: StateOf<"deckTools"> }) {
     case "winsNote": return <Tab>{wins({ opensOnNote: true })}</Tab>;
     case "winsSaved": return <Tab>{wins({ note: SAMPLE_NOTE })}</Tab>;
     case "winsAgain": return <Tab><AnalysisBanner mode="stale" busy={false} blocked={null} onRequest={nothing} says={WINS_SAYS} /></Tab>;
+    case "winsAgainCleared": return <Tab><AnalysisBanner mode="stale" busy={false} blocked={null} onRequest={nothing} says={{ ...WINS_SAYS, stale: howDeckWinsCopy.reanalyze.cleared }} /></Tab>;
     case "winsAgainFailed": return <Tab><AnalysisBanner mode="failed" busy={false} blocked={null} onRequest={nothing} says={WINS_SAYS} /></Tab>;
   }
 }

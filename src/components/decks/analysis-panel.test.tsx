@@ -154,12 +154,12 @@ describe("AnalysisPanel", () => {
 
   // "How this deck wins": a note the Overview has not read offers Re-analyze over a reading that is still right.
   it("offers Re-analyze for a saved note over a fresh reading, and says the changed deck's line over a stale one", () => {
-    const { unmount } = draw(ready(), { noteWaits: true });
-    expect(banner()!.textContent).toContain(howDeckWinsCopy.reanalyze);
+    const { unmount } = draw(ready(), { noteWaits: "said" });
+    expect(banner()!.textContent).toContain(howDeckWinsCopy.reanalyze.said);
     unmount();
-    draw(ready({ fresh: false }), { noteWaits: true });
+    draw(ready({ fresh: false }), { noteWaits: "said" });
     expect(banner()!.textContent).toContain(deckAnalysisCopy.banner.stale);
-    expect(banner()!.textContent).not.toContain(howDeckWinsCopy.reanalyze);
+    expect(banner()!.textContent).not.toContain(howDeckWinsCopy.reanalyze.said);
   });
 
   // 2i: a stale reading stays WHOLE under the banner, which offers Re-analyze.
