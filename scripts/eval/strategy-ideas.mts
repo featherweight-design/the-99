@@ -109,7 +109,7 @@ async function run(name: string) {
 
 const queue = [...wanted];
 let failures = 0;
-await Promise.all(Array.from({ length: 3 }, async () => {
+await Promise.all(Array.from({ length: 2 }, async () => {
   for (let n = queue.shift(); n; n = queue.shift()) {
     try { await run(n); } catch (err) { failures++; const m = err instanceof Error ? err.message : ""; console.log(`${wanted.indexOf(n) + 1} FAILED: ${/^(cap|model|no such)/.test(m) ? m : err instanceof Error ? err.name : "unknown"}`); }
   }

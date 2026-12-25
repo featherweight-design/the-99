@@ -50,3 +50,15 @@
 {"at":"2026-12-25T04:43:42.274Z","runId":"Atla Palani, Nest Tender-check-1798173822274-21","source":"pending","usd":0.132096,"requests":1,"pending":"Atla Palani, Nest Tender-check-1798173822274-21"}
 {"at":"2026-12-25T04:43:48.746Z","runId":"Yuriko, the Tiger's Shadow-check-1798173817617-20","source":"realtime:1","usd":0.025266,"requests":1,"settles":"Yuriko, the Tiger's Shadow-check-1798173817617-20"}
 {"at":"2026-12-25T04:43:57.025Z","runId":"Atla Palani, Nest Tender-check-1798173822274-21","source":"realtime:1","usd":0.029412,"requests":1,"settles":"Atla Palani, Nest Tender-check-1798173822274-21"}
+{"at":"2026-12-25T04:48:24.786Z","runId":"Kratos, God of War-ideas-1798174104786-0","source":"pending","usd":0.571244,"requests":1,"pending":"Kratos, God of War-ideas-1798174104786-0"}
+{"at":"2026-12-25T04:48:25.008Z","runId":"Krenko, Mob Boss-ideas-1798174105008-1","source":"pending","usd":0.57104,"requests":1,"pending":"Krenko, Mob Boss-ideas-1798174105008-1"}
+{"at":"2026-12-25T04:48:25.012Z","runId":"Brago, King Eternal-ideas-1798174105012-2","source":"pending","usd":0.571012,"requests":1,"pending":"Brago, King Eternal-ideas-1798174105012-2"}
+{"at":"2026-12-25T04:49:22.164Z","runId":"Brago, King Eternal-ideas-1798174105012-2","source":"realtime:1","usd":0.10678,"requests":1,"settles":"Brago, King Eternal-ideas-1798174105012-2"}
+{"at":"2026-12-25T04:49:22.355Z","runId":"Zhulodok, Void Gorger-ideas-1798174162355-3","source":"pending","usd":0.571384,"requests":1,"pending":"Zhulodok, Void Gorger-ideas-1798174162355-3"}
+{"at":"2026-12-25T04:50:34.438Z","runId":"Kratos, God of War-ideas-1798174104786-0","source":"realtime:1","usd":0.240248,"requests":1,"settles":"Kratos, God of War-ideas-1798174104786-0"}
+{"at":"2026-12-25T04:50:34.855Z","runId":"Zurgo Helmsmasher-ideas-1798174234855-4","source":"pending","usd":0.571132,"requests":1,"pending":"Zurgo Helmsmasher-ideas-1798174234855-4"}
+{"at":"2026-12-25T04:51:01.720Z","runId":"Zhulodok, Void Gorger-ideas-1798174162355-3","source":"realtime:1","usd":0.1858,"requests":1,"settles":"Zhulodok, Void Gorger-ideas-1798174162355-3"}
+{"at":"2026-12-25T04:51:01.905Z","runId":"Muldrotha, the Gravetide-ideas-1798174261905-5","source":"pending","usd":0.571088,"requests":1,"pending":"Muldrotha, the Gravetide-ideas-1798174261905-5"}
+{"at":"2026-12-25T04:51:21.647Z","runId":"Krenko, Mob Boss-ideas-1798174105008-1","source":"realtime:1","usd":0.310736,"requests":1,"settles":"Krenko, Mob Boss-ideas-1798174105008-1"}
+{"at":"2026-12-25T04:52:28.887Z","runId":"Zurgo Helmsmasher-ideas-1798174234855-4","source":"realtime:1","usd":0.216612,"requests":1,"settles":"Zurgo Helmsmasher-ideas-1798174234855-4"}
+{"at":"2026-12-25T04:52:51.859Z","runId":"Muldrotha, the Gravetide-ideas-1798174261905-5","source":"realtime:1","usd":0.209416,"requests":1,"settles":"Muldrotha, the Gravetide-ideas-1798174261905-5"}
