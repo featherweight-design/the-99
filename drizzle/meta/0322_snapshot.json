@@ -1,5 +1,5 @@
 {
-  "id": "68edbef7-0629-468b-90d4-6cd574567cd3",
+  "id": "d4a8aa25-ad28-4d0a-91e7-e15f93a8fc50",
   "prevId": "30c4ec61-5b5a-4ec6-b4e3-ef34cedbd1c8",
   "version": "7",
   "dialect": "postgresql",
@@ -3069,7 +3069,7 @@
       "checkConstraints": {
         "credit_grants_source_check": {
           "name": "credit_grants_source_check",
-          "value": "\"credit_grants\".\"source\" in ('plan', 'pack', 'welcome', 'gift', 'earned')"
+          "value": "\"credit_grants\".\"source\" in ('plan', 'pack', 'welcome', 'gift')"
         },
         "credit_grants_units_check": {
           "name": "credit_grants_units_check",
@@ -3089,7 +3089,7 @@
         },
         "credit_grants_pack_never_expires_check": {
           "name": "credit_grants_pack_never_expires_check",
-          "value": "\"credit_grants\".\"source\" = 'plan' or (\"credit_grants\".\"source\" in ('pack', 'gift', 'earned') and \"credit_grants\".\"expires_at\" is null) or (\"credit_grants\".\"source\" = 'welcome' and \"credit_grants\".\"expires_at\" is not null)"
+          "value": "\"credit_grants\".\"source\" = 'plan' or (\"credit_grants\".\"source\" in ('pack', 'gift') and \"credit_grants\".\"expires_at\" is null) or (\"credit_grants\".\"source\" = 'welcome' and \"credit_grants\".\"expires_at\" is not null)"
         }
       },
       "isRLSEnabled": false
@@ -5453,6 +5453,12 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false
+        },
+        "first_draft": {
+          "name": "first_draft",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -7722,7 +7728,7 @@
       "checkConstraints": {
         "flag_overrides_switch_check": {
           "name": "flag_overrides_switch_check",
-          "value": "\"flag_overrides\".\"switch\" in ('ANNOUNCEMENTS_ENABLED', 'FEEDBACK_ENABLED', 'FLYER_TRIAL_ENABLED', 'FRIEND_LINKS_ENABLED', 'GUIDED_V2_ENABLED', 'HOW_DECK_WINS_ENABLED', 'LIST_CACHE_ENABLED', 'LORE_ENABLED', 'MODEL_CALLS_ENABLED', 'OPEN_SIGN_UP_ENABLED', 'PAYMENTS_ENABLED', 'PRECON_UPGRADE_ENABLED', 'PUSH_ENABLED', 'PUBLIC_DECK_LINKS_ENABLED', 'PUBLIC_LANDING_ENABLED', 'PUBLIC_PAGES_ENABLED', 'RELEASE_ENABLED', 'REWARD_CREDITS_ENABLED', 'SCAN_LAB_ENABLED', 'STORE_PREFERENCE_ENABLED', 'SUGGESTED_CHANGES_V2_ENABLED', 'WELCOME_CREDITS_ENABLED', 'ALL_FEATURES')"
+          "value": "\"flag_overrides\".\"switch\" in ('ANNOUNCEMENTS_ENABLED', 'FEEDBACK_ENABLED', 'FLYER_TRIAL_ENABLED', 'FRIEND_LINKS_ENABLED', 'GUIDED_V2_ENABLED', 'HOW_DECK_WINS_ENABLED', 'LIST_CACHE_ENABLED', 'LORE_ENABLED', 'MODEL_CALLS_ENABLED', 'OPEN_SIGN_UP_ENABLED', 'PAYMENTS_ENABLED', 'PRECON_UPGRADE_ENABLED', 'PUSH_ENABLED', 'PUBLIC_DECK_LINKS_ENABLED', 'PUBLIC_LANDING_ENABLED', 'PUBLIC_PAGES_ENABLED', 'RELEASE_ENABLED', 'SCAN_LAB_ENABLED', 'STORE_PREFERENCE_ENABLED', 'SUGGESTED_CHANGES_V2_ENABLED', 'WELCOME_CREDITS_ENABLED', 'ALL_FEATURES')"
         },
         "flag_overrides_scope_check": {
           "name": "flag_overrides_scope_check",
@@ -16412,12 +16418,6 @@
         },
         "installed_at": {
           "name": "installed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "card_scanned_at": {
-          "name": "card_scanned_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

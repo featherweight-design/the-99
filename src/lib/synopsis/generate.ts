@@ -23,7 +23,7 @@ import { type SynopsisReply, type SynopsisReplyV8Wire, type SynopsisResponse } f
 import { applyStagesShape, repairNote, settleStages, stagesPromptOption, stagesRepairTargets } from "./stages-run";
 import { stagesSchemaFor, type StagesReply } from "./stages";
 import { STUB_MODEL, stubDelay, stubMode, stubReply, synopsisLive } from "./stub";
-import type { CheckedSynopsis, SectionId, SectionVerdict, SynopsisOutcome } from "./types";
+import type { CheckedSynopsis, FirstDraftFaults, SectionId, SectionVerdict, SynopsisOutcome } from "./types";
 import { marksIn, validateSynopsis } from "./validate";
 import { normalizeV8, validateSynopsisV8, weaknessLines } from "./validate-v8";
 import { overviewDataMovedFor } from "../notices/overview";
@@ -574,6 +574,8 @@ export async function finishRun(
     billed?: Billed | readonly Billed[];
     /** The failing call's HTTP status, when it had one (`ModelOutcome.status`). */
     errorStatus?: number;
+    /** What was wrong with the first answer; absent when it passed. */
+    firstDraft?: FirstDraftFaults | null;
   },
   now: Date = new Date(),
 ): Promise<boolean> {
@@ -586,6 +588,7 @@ export async function finishRun(
         inputTokens: set.usage?.inputTokens ?? null,
         outputTokens: set.usage?.outputTokens ?? null,
         errorStatus: set.errorStatus ?? null,
+        firstDraft: set.firstDraft ?? null,
       })
       .where(and(eq(deckSynopses.id, runId), eq(deckSynopses.status, "pending")))
       .returning({ callId: deckSynopses.modelCallId });
@@ -602,6 +605,12 @@ export async function finishRun(
     }
     return rows.length > 0;
   });
+}
+
+/** What was wrong with a first answer (`deck_synopses.first_draft`), so repairs can be counted by cause; null when nothing was. */
+export function firstDraftFaults(content: CheckedSynopsis, reasons: readonly string[]): FirstDraftFaults | null {
+  const refused = content.verdicts.flatMap((v) => (v.status === "refused" ? [{ section: v.section, reason: v.reason }] : []));
+  return refused.length > 0 || reasons.length > 0 ? { refused, reasons: [...reasons] } : null;
 }
 
 /**
@@ -678,6 +687,8 @@ async function run(
   // settle records what it cost, the fallback in the `catch` included. A throw in the catalog read
   // or the checks comes after a reply that was billed all the same.
   let billed: Billed[] | undefined;
+  // In scope for the whole block too, so a throw after a billed repair still records why it was sent.
+  let firstDraft: FirstDraftFaults | null = null;
   // Each provider call is its own part (the write, then any repair), with the effort the request
   // asked for; a stub sets none.
   const effort = modelName === STUB_MODEL ? null : synopsisCallSettings(true).effort;
@@ -708,6 +719,7 @@ async function run(
     // Contract 13: the sections the explained-once pass and its checks leave for the repair, beyond
     // the ones the validator refused (`stages-run.ts` says which checks gate and which advise).
     const extra = !base ? stagesRepairTargets(content, outcome.value as StagesReply, facts) : { sections: [] as SectionId[], reasons: [] as string[] };
+    firstDraft = base ? null : firstDraftFaults(content, extra.reasons);
     if (base && refused) {
       content = mergeRetry(base.content, content, refused).content;
     } else if ((refusedSections(content).length > 0 || extra.sections.length > 0) && remaining() >= SYNOPSIS_REPAIR_MIN_MS) {
@@ -727,7 +739,7 @@ async function run(
     const result = outcomeOf(content.verdicts);
     const written = await finishRun(
       started,
-      { outcome: result, content, usage: usage ?? null, charge, billed },
+      { outcome: result, content, usage: usage ?? null, charge, billed, firstDraft },
       deps.now(),
     );
     if (!written) return { kind: "superseded" };
@@ -741,7 +753,7 @@ async function run(
   } catch (error) {
     reportSurvived("synopsis.write", error);
     console.error("synopsis write failed after its reservation", error);
-    const settled = await finishRun(started, { outcome: "upstream_busy", content: null, usage: null, charge: "refunded", billed }, deps.now());
+    const settled = await finishRun(started, { outcome: "upstream_busy", content: null, usage: null, charge: "refunded", billed, firstDraft }, deps.now());
     return settled ? { kind: "written", outcome: "upstream_busy", synopsis: null } : { kind: "superseded" };
   }
 }

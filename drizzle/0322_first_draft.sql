@@ -1,0 +1,1 @@
+ALTER TABLE "deck_synopses" ADD COLUMN "first_draft" jsonb;
