@@ -22,6 +22,8 @@ import { readResolvedRows } from "../answer";
 import { buildEvidencePack } from "../evidence";
 import { OWNED_OFF_INDEX_MAX, OWNED_SHORTLIST_MAX, TUNING_EFFORT, TUNING_MODEL, V2_RUN_BUDGET_MS } from "../limits";
 import { readOwnedByJob, requestedStrategies } from "../owned-by-job";
+import { readMaybeEvidence } from "../maybe-evidence";
+import { readMaybe } from "../../decks/maybe";
 import { readLookCards } from "../second-look-read";
 import { readOwnedCandidates, readOwnedOffIndex } from "../owned-candidates";
 import { reapReaderRuns } from "../reap-runs";
@@ -33,7 +35,7 @@ import { cardFloorOf, type BracketAim, type BracketChoice } from "./bracket-aim"
 import { isCount } from "./count";
 import { runV2, type V2CallModel, type V2Side } from "./engine";
 import { readListCardIds } from "./read-list";
-import { v2Outcome, v2StartReport } from "./report";
+import { v2Outcome, v2StartReport, withoutMaybe } from "./report";
 import { captureServerError } from "../../sentry/capture";
 import { readCardFacts } from "./card-facts-read";
 import { readNewSetPack } from "./new-set-pack";
@@ -76,6 +78,9 @@ export function parseV2Wire(opts: Record<string, unknown>): V2Wire | null {
   return { requestedCount: opts.requestedCount, request: opts.request as string | undefined, bracket, confirmed: opts.confirmed === true };
 }
 
+/** The same cards, whatever their order. Pure. */
+const sameCards = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id) => b.includes(id));
+
 /** The deck's total as the profile counts it (`countCards`): every `deck_cards` copy, and each commander that is not
  *  also a row. Read off the head the run already holds, so the size gate costs no query. Pure. */
 export function deckTotal(head: Pick<ProfileHead, "cards" | "commanderOracleId" | "partnerOracleId">): number {
@@ -94,6 +99,7 @@ export async function readLastV2Run(deckId: string, userId: string) {
     fingerprint: deckSuggestionRuns.inputFingerprint,
     at: deckSuggestionRuns.createdAt,
     requestHash: sql<string | null>`${deckSuggestionRuns.validationReport} -> 'v2' ->> 'requestHash'`,
+    maybeIds: sql<string[] | null>`${deckSuggestionRuns.validationReport} -> 'v2' -> 'maybeIds'`,
     // Its credit came back (as `v2RunFacts` reads it): the confirm's reopen then says `refunded`, as its History row does.
     refunded: sql<boolean>`coalesce(${deckSuggestionRuns.validationReport} -> 'v2' -> 'charge' ->> 'outcome' = 'refunded'
       or ${deckSuggestionRuns.validationReport} ->> 'refunded' = 'true', false)`,
@@ -130,9 +136,15 @@ export async function startTuningV2(args: {
     count: wire.requestedCount, text: request, bracketChoice: wire.bracket?.choice ?? "none", bracketTarget: wire.bracket?.target ?? 0,
     ...(wire.bracket?.low !== undefined ? { bracketLow: wire.bracket.low } : {}),
   });
+  // Every run reads the Maybeboard. Optional evidence: a failed read leaves the run without it, and its record silent about it.
+  const maybeIds = await readMaybe(userId, deckId).then((rows) => rows.map((r) => r.oracleId), (err: unknown) => {
+    captureServerError("tuning.v2.maybe", err);
+    return [] as string[];
+  });
   if (!wire.confirmed) {
     const last = await readLastV2Run(deckId, userId);
-    if (last && last.fingerprint === inputs.fingerprint && last.requestHash === hash) {
+    // A card put on the Maybeboard, or taken off it, since that run asks a different question.
+    if (last && last.fingerprint === inputs.fingerprint && last.requestHash === hash && sameCards(last.maybeIds ?? [], maybeIds)) {
       return { kind: "confirm", runId: last.id, at: last.at.toISOString(), refunded: last.refunded === true, units: last.units };
     }
   }
@@ -141,7 +153,7 @@ export async function startTuningV2(args: {
   // does this press, since v2 reads no panel state first.
   await reapReaderRuns(deckId, userId);
   const startReport = v2StartReport({ requestHash: hash, restrictions: inputs.limits, hadRequest: request !== "", focus: inputs.focus ?? undefined,
-    hadDescription: inputs.intent !== null && inputs.intent.trim() !== "",
+    hadDescription: inputs.intent !== null && inputs.intent.trim() !== "", maybeIds,
   });
   const started = await startRun(userId, deckId, inputs.fingerprint, inputs.readVersion, {
     runId: args.runId,
@@ -182,8 +194,10 @@ class RunSettled extends Error {}
 export async function readV2Evidence(args: {
   inputs: Inputs; bracket: BracketAim | null; request: string; env: NodeJS.ProcessEnv; zone?: string | null;
   overview?: Awaited<ReturnType<typeof readTuningContext>>["overview"];
+  /** The Maybeboard's cards, newest first (`readMaybe`). */
+  maybeIds?: readonly string[];
 }) {
-  const { inputs, request, env, zone } = args;
+  const { inputs, request, env, zone, maybeIds = [] } = args;
   const { head, games, intent, locked, limits, focus } = inputs;
   const { deckId, userId } = head;
   // The reader's store (store preference): every price under the cap, the pool's and each streamed line's, is read there.
@@ -250,6 +264,17 @@ export async function readV2Evidence(args: {
   if (byJobRead && byJobRead.cards.length > 0) pack.ownedByJob = byJobRead.cards;
   if (byJobRead && !byJobRead.complete) pack.ownedByJobCut = true;
   if (focusRun && focusPlan) pack.focus = focusPack(focusRun, focusPlan.candidates);
+  let maybeRead = true;
+  if (maybeIds.length > 0) {
+    const maybe = await (async () => readMaybeEvidence({
+      userId, deckId, maybeIds, colorIdentity: shared.colorIdentity, inDeck: inDeckIds, limits, store,
+    }))().catch((err: unknown) => {
+      captureServerError("tuning.v2.maybe", err);
+      maybeRead = false;
+      return [];
+    });
+    if (maybe.length > 0) pack.maybe = maybe;
+  }
   // New cards for your decks (G1, G2): a request that asks about a set in its window carries that set's cards, which the
   // model cannot know. Optional evidence: a failed read leaves the run as it would have been without it.
   pack.newSet = await readNewSetPack({
@@ -266,7 +291,7 @@ export async function readV2Evidence(args: {
     captureServerError("tuning.v2.card-facts", err);
     return pack;
   });
-  return { profile, inDeckIds, store, focusRun, pack: facts };
+  return { profile, inDeckIds, store, focusRun, maybeRead, pack: facts };
 }
 
 async function workV2(args: {
@@ -279,7 +304,9 @@ async function workV2(args: {
   // One entry per streamed call that billed, settled together under the one reservation, whatever ends the run.
   const billed: Billed[] = [];
   try {
-    const { profile, inDeckIds, store, focusRun, pack } = await readV2Evidence({ inputs, bracket: wire.bracket, request, env, zone });
+    const { profile, inDeckIds, store, focusRun, maybeRead, pack } = await readV2Evidence({
+      inputs, bracket: wire.bracket, request, env, zone, maybeIds: args.startReport.v2?.maybeIds,
+    });
 
     // The validator's name lookup is synchronous, and a line's names are known only once it streams in: each line's
     // card is read (`readResolvedRows`, v10's own read) before its last delta reaches the engine. The READ is what is
@@ -388,7 +415,7 @@ async function workV2(args: {
       },
     });
     if (appError !== null) throw appError;
-    const { outcome, validationReport, settleAs } = v2Outcome(report, args.startReport, limits.capCents);
+    const { outcome, validationReport, settleAs } = v2Outcome(report, maybeRead ? args.startReport : withoutMaybe(args.startReport), limits.capCents);
     if (await persistV2(run, outcome, validationReport, settleAs, billed)) args.revalidate();
   } catch (err) {
     if (!(err instanceof RunSettled)) reportSurvived("tuning.v2.run", err);

@@ -10,7 +10,7 @@ describe("PROMPT_VERSION", () => {
 });
 
 describe("PROMPT_VERSION_V2", () => {
-  it("is 20: owned cards found by what they do are listed", () => {
-    expect(PROMPT_VERSION_V2).toBe(21);
+  it("is 22: the deck's Maybeboard is listed", () => {
+    expect(PROMPT_VERSION_V2).toBe(22);
   });
 });
