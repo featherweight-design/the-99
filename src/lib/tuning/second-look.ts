@@ -19,6 +19,8 @@ export type LookCard = { name: string; manaCost: string | null; typeLine: string
 /** One suggested line: the card and the reason the player would read. `reason` null: the app withheld the model's own, so only the card is judged. */
 export type LookLine = { card: LookCard; reason: string | null };
 
+/** Haiku 5.5 was tried on 2026-12-25 (`scripts/eval/ai-cost-look.mts`, 50 past lists): a tenth of the price and as good at a planted wrong cost or
+ *  effect, but it found 19 of the 35 lines this model flags twice, missing most cuts that take out what the commander rewards. */
 export const LOOK_MODEL = TUNING_MODEL;
 export const LOOK_REPLY_TOKENS = 2_500;
 /** Its input ceiling: at N = 20 up to 60 lines (each list keeps up to `askFor(20)` = 30) at about 250 tokens each for a card's

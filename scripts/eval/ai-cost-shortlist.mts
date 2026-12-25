@@ -38,7 +38,7 @@ const ARMS = [{ id: "one", perCall: Infinity }, { id: "split", perCall: undefine
 
 const { values: args } = parseArgs({
   options: {
-    ...SPEND_OPTIONS, arm: { type: "string", default: "main" }, n: { type: "string", default: String(ASKS.length) }, seal: { type: "string", default: "" },
+    ...SPEND_OPTIONS, arm: { type: "string", default: "main" }, n: { type: "string", default: String(ASKS.length) }, send: { type: "string", default: "direct" }, seal: { type: "string", default: "" },
     ledger: { type: "string", default: "docs/superpowers/eval/ledger-ai-cost.jsonl" },
   },
 });

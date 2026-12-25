@@ -64,7 +64,7 @@ export const STAGES_LIMITS = {
   tips: { min: 2, max: 2 },
 } as const;
 
-/** Iteration 3: what each tip is, in the tips' order. A plan-level tip (two cards doing something together) must lead; a trick is a one-card play. */
+/** Iteration 3: what each tip is, in the tips' order. A plan-level tip (two cards doing something together) must lead; a trick is a smaller play. */
 export const TIP_KINDS = ["plan", "trick"] as const;
 
 const claimed = z.object({ text: z.string().max(2_000), evidence: z.array(z.string().max(16)).max(12) });
@@ -463,6 +463,38 @@ export function checkCastReach(doc: OverviewDoc, facts: Pick<SynopsisFacts, "car
     }
   }
   return { pass: offenders.length === 0, offenders };
+}
+
+const EMPTY_DOC: OverviewDoc = { overview: [], strategy: [], stages: [], winsBy: [], alternate: [], landKeep: [], keep: [], sendBack: [], tips: [], keyCards: [], weaknesses: [] };
+/** Before the turn, a word that needs it ("by around turn 4", "is around turn 4"); after it, the rest of a range ("around turn 4 or 5"). */
+const NEEDS_THE_TURN = /\b(?:by|from|until|till|to|at|on|for|before|after|since|is|are|be|was|or|and|than|as|usually|often|only|sometime|somewhere|typically|ideally|likely|roughly|comes|come|sits|peaks|happens|starts|begins)$/i;
+/** What may follow the turn for the sentence to close over the gap: its end, a comma, or a word that joins on by itself. "around turn 3 at the latest" and "around turn 3 onward" are not among them. */
+const CLOSES = /^(?:$|[.!?](?:\s|$)|,\s|\s+(?:and|then|while|so|off|with|before|after|as|when|using|alongside|through|thanks)\b)/i;
+const TURN_PHRASE = new RegExp(`,?(^|\\s+)around turn ${NUM}\\b(?!\\s*(?:-|\\u2013|to\\b|or\\b|through\\b|and\\s+(?:turn\\s+)?${NUM}\\b)|['\\u2019])`, "i");
+
+/**
+ * A line `checkCastReach` fails, with its "around turn N" taken out: the turn is the one false thing in it, and what the repair
+ * is told to drop, so the app drops it and no second call is made for it. The prompt allows the turn in that wording alone. The
+ * line comes back as it was when another wording is used, or when taking it out would leave a broken sentence or a turn still
+ * failing: that one is the repair's.
+ */
+export function dropUnreachableTurn(text: string, facts: Pick<SynopsisFacts, "cards" | "commanders">): string {
+  const fails = (t: string) => !checkCastReach({ ...EMPTY_DOC, overview: [{ text: t }] }, facts).pass;
+  if (!fails(text)) return text;
+  const at = TURN_PHRASE.exec(text);
+  if (!at) return text;
+  const before = text.slice(0, at.index).trimEnd();
+  const after = text.slice(at.index + at[0].length);
+  // The turn opened its sentence: the next word does now.
+  const opens = before === "" || /[.!?]$/.test(before);
+  if (opens ? !/^(?:,\s|\s+\[\[)/.test(after) : !CLOSES.test(after) || !/[\w\])]$/.test(before) || NEEDS_THE_TURN.test(before)) return text;
+  // "with the commander coming down." says nothing without its turn.
+  if (/\b(?:coming|comes?) down$/i.test(before) && /^(?:$|[.!?])/.test(after)) return text;
+  // Set off by a comma on each side: taking it out would leave one of the pair.
+  if (!opens && at[0].startsWith(",") && after.startsWith(",")) return text;
+  const rest = opens ? after.replace(/^,?\s*/, "").replace(/^[a-z]/, (c) => c.toUpperCase()) : after;
+  const out = opens && before !== "" ? `${before} ${rest}` : `${before}${rest}`;
+  return fails(out) ? text : out;
 }
 
 /** The Backup line from a reply: the first of `plans.backups`, trimmed, with a leading "Backup:" dropped (the label comes from the slot, never the text). Empty when there is none. */
