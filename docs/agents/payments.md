@@ -193,7 +193,8 @@ The launch's free credits (Hugh, 2026-12-24; screens approved 2026-12-25, `desig
 1. `LAUNCH_AT` in `src/lib/rewards/launch.ts` is the real date, and `launchNoteCopy` names the same day. If the date moves, change both BEFORE the note opens a week ahead (January 21 for January 28): the note opens by date alone.
 2. Turn `REWARD_CREDITS_ENABLED` on app-wide.
 3. Clear the shop groups' own daily allowance (Admin, Groups). A group's allowance wins over the app-wide one, so without this the shop players keep one a day. Friends' groups that set their own keep theirs.
-4. Then send the launch email: its words say 10 welcome credits and a weekly free one, which is only true with the switch on.
+4. The shop codes' join page and its admin facts still promise 15 credits and one a day, which was the trial's offer: end the codes or change those words the same day. The testers' note stops by date (`testerNoteDue`).
+5. Then send the launch email: its words say 10 welcome credits and a weekly free one, which is only true with the switch on.
 
 ## The welcome lot (launch epic D1, ruling L5)
 

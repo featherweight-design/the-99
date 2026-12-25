@@ -6,7 +6,7 @@ import { deckSuggestionRuns } from "../../../db/schema";
 import { runUnits } from "../run-charge";
 import { creditsCopy } from "../../copy/credits";
 import { deckTuningCopy } from "../../copy/deck-tuning";
-import { rewardCreditsEnabled } from "../../rewards/flag";
+import { spentMessage } from "../spent-message";
 import { lockedCardsCopy } from "../../copy/locked-cards";
 import {
   profileOfHead, readOwnedOracleIds, readTuningContext, suggestedRunsOfDeck, tuningInputs, withBracketAfter,
@@ -173,7 +173,7 @@ export async function startTuningV2(args: {
   if (started.kind === "allowance") {
     return started.costs
       ? { kind: "refused", message: deckTuningCopy.allowance.costsTwo, costs: started.costs }
-      : { kind: "refused", message: rewardCreditsEnabled(env) ? deckTuningCopy.allowance.spentWeekly : deckTuningCopy.allowance.spent };
+      : { kind: "refused", message: await spentMessage(userId, env) };
   }
   if (started.kind === "in_flight") return { kind: "refused", message: deckTuningCopy.announce.started };
   if (started.kind === "allLocked") return { kind: "refused", message: deckTuningCopy.run.refused };

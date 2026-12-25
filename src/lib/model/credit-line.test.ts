@@ -185,6 +185,11 @@ describe("the weekly free credit (reward credits)", () => {
     expect(creditFirst(out())).toBe(creditsCopy.weekly.spent(on));
   });
 
+  it("at the day's limit, never calls an earned credit paid", () => {
+    const a = out({ welcome: 7, earned: 2, paidLimit: 20, paidUsedToday: 20, paidBackAt: on });
+    expect(creditSpent(a)).toContain("Today’s 20 credit runs are used. Banked: 7 welcome · 2 earned");
+  });
+
   it("says two earned credits for a run of two", () => {
     expect(creditTwo(out({ earned: 3 }), { source: "paid", units: 2 })?.lead).toBe("Uses 2 earned credits.");
   });

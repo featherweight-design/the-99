@@ -4,7 +4,8 @@ import { db } from "../../db";
 const admin = vi.hoisted(() => ({ is: false }));
 vi.mock("../admin/access", () => ({ isAdmin: () => admin.is }));
 
-import { spendTesterNoteWrite, testerNoteDueQuery, testerNotePreviewRequested } from "./tester-note";
+import { LAUNCH_AT } from "../rewards/launch";
+import { spendTesterNoteWrite, testerNoteDue, testerNoteDueQuery, testerNotePreviewRequested } from "./tester-note";
 import { TESTER_NOTE_PREVIEW } from "./tester-note-preview";
 
 describe("testerNotePreviewRequested", () => {
@@ -59,5 +60,13 @@ describe("spendTesterNoteWrite", () => {
 
   it("returns a row only from the write that took the note", () => {
     expect(sql).toMatch(/ returning "tester_note_seen_at"$/);
+  });
+});
+
+describe("testerNoteDue", () => {
+  it("is over at launch, whoever asks, with no read", async () => {
+    const read = vi.spyOn(db, "select");
+    expect(await testerNoteDue("user_1", LAUNCH_AT)).toBe(false);
+    expect(read).not.toHaveBeenCalled();
   });
 });

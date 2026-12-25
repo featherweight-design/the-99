@@ -97,8 +97,8 @@ export type RewardsState = {
   weekDone: boolean;
 };
 
-/** What the message names: the discoveries that landed, and the week's once however many weeks it covers. */
-export type Landed = { keys: (Discovery | "week")[]; earned: number };
+/** What the message names: the discoveries that landed, and the week's once however many weeks it covers. `credits` counts them all. */
+export type Landed = { keys: (Discovery | "week")[]; credits: number; earned: number };
 
 export function landedOf(userId: string, externalIds: readonly string[]): (Discovery | "week")[] {
   const ids = new Set(externalIds);

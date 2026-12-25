@@ -637,4 +637,11 @@ describe("Home's launch note and earned credits (reward credits)", () => {
     reward.state.mockRejectedValue(new Error("db"));
     expect(await rewards()).toBeNull();
   });
+
+  it("answers the feedback row's link on a first-run Home, which asks nothing by itself", async () => {
+    stub.uniqueCards = 0;
+    const first = async (params: Record<string, string>) => flat(await RawHomePage({ searchParams: Promise.resolve(params) }));
+    expect((await first({})).some((el) => el.type === CheckInPrompt)).toBe(false);
+    expect((await first({ feedback: "1" })).find((el) => el.type === CheckInPrompt)?.props.askedOnly).toBe(true);
+  });
 });

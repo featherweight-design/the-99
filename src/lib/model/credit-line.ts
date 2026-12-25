@@ -130,7 +130,7 @@ export function creditCount(a: LineAllowance, now: Date = new Date()): string {
 
 /** The line when no press can start: L4 or L5. `Get more credits` is its own line, only on L4 and only while payments are on. */
 export function creditSpent(a: LineAllowance): string {
-  if (creditLineKind(a) === "limit") return creditsCopy.limit(a.paidLimit ?? 0, paidShown(a) + earnedLeft(a), backAt(a), welcomeLeft(a));
+  if (creditLineKind(a) === "limit") return creditsCopy.limit(a.paidLimit ?? 0, paidShown(a), backAt(a), welcomeLeft(a), earnedLeft(a));
   const line = a.weekly ? creditsCopy.weekly.spent(freeNext(a)) : creditsCopy.spent(a.limit, a.reopensAt ?? a.nextAt);
   return creditsCopy.withMore(line, a.payments === true);
 }

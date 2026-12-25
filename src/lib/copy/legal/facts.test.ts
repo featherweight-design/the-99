@@ -10,7 +10,7 @@ import { ANON_REPORT_RETENTION_DAYS } from "../../feedback/purge";
 import { LAUNCH_LIST_RETENTION_DAYS } from "../../flyer/launch-purge";
 import { FLYER_HOLD_MS, FLYER_PROVEN_HOLD_MS } from "../../flyer/rules";
 import { HOLD_MS } from "../../invites/rules";
-import { PAID_DAILY_LIMIT } from "../../model/allowance-rule";
+import { PAID_DAILY_LIMIT, WEEKLY_FREE_CREDITS } from "../../model/allowance-rule";
 import { PACKS } from "../../payments/packs";
 import { REWARD_WELCOME_UNITS, WELCOME_DAYS, WELCOME_UNITS } from "../../payments/welcome";
 import { RETAIN_MS } from "../../rate/rules";
@@ -200,6 +200,8 @@ describe("the Terms with reward credits", () => {
         for (const line of lines) expect(text).toContain(line);
       }
       expect(text).toContain(`New accounts get ${REWARD_WELCOME_UNITS} welcome credits, which expire ${WELCOME_DAYS} days`);
+      expect(WEEKLY_FREE_CREDITS).toBe(1);
+      expect(text).toContain("1 free credit a week");
       expect(text).not.toContain(`${WELCOME_UNITS} welcome credits`);
     }
   });

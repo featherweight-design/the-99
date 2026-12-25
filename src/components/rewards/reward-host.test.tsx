@@ -13,7 +13,7 @@ import { mayHaveEarned } from "../../lib/rewards/signal";
 import { REWARD_ASK_MS, RewardHost } from "./reward-host";
 
 const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
-const NONE = { keys: [], earned: 0, bonus: false };
+const NONE = { keys: [], credits: 0, earned: 0, bonus: false };
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -26,7 +26,7 @@ afterEach(() => vi.useRealTimers());
 
 describe("RewardHost", () => {
   it("asks once the page settles and names what landed", async () => {
-    m.landed.mockResolvedValue({ keys: ["scan"], earned: 1, bonus: false });
+    m.landed.mockResolvedValue({ keys: ["scan"], credits: 1, earned: 1, bonus: false });
     render(<RewardHost />);
     await pass(REWARD_ASK_MS - 1);
     expect(m.landed).not.toHaveBeenCalled();
@@ -62,9 +62,17 @@ describe("RewardHost", () => {
     expect(m.refresh).toHaveBeenCalledTimes(1);
     unmount();
     m.path = "/";
-    m.landed.mockResolvedValue({ keys: ["week"], earned: 0, bonus: false });
+    m.landed.mockResolvedValue({ keys: ["week"], credits: 1, earned: 0, bonus: false });
     render(<RewardHost />);
     await pass(REWARD_ASK_MS);
     expect(m.refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it("counts every credit when two weeks' land at once", async () => {
+    m.landed.mockResolvedValue({ keys: ["week"], credits: 2, earned: 0, bonus: false });
+    render(<RewardHost />);
+    await pass(REWARD_ASK_MS);
+    expect(screen.getByText(rewardsCopy.landedMany(2))).toBeTruthy();
+    expect(screen.getByText("+2")).toBeTruthy();
   });
 });

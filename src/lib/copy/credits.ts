@@ -133,9 +133,11 @@ export const creditsCopy = {
   againWelcome: (line: string) => `Replaces these suggestions and uses a welcome credit. ${line}.`,
   /** L5: today's paid limit is reached with the free allowance spent. `back` is the earlier of the next free credit and the limit's reset.
    *  Welcome runs count toward the limit like any lot's, so with a welcome credit banked the line says runs, not paid
-   *  credits, and names welcome among what is banked; with none it is the shipped form. */
-  limit: (paidLimit: number, banked: number, back: Date | null, welcomeLeft = 0) =>
-    welcomeLeft > 0
+   *  credits, and names welcome among what is banked, as it does earned ones; with neither it is the shipped form. */
+  limit: (paidLimit: number, banked: number, back: Date | null, welcomeLeft = 0, earnedLeft = 0) =>
+    earnedLeft > 0
+      ? `Today’s ${paidLimit} credit runs are used. Banked: ${lots(banked, welcomeLeft, earnedLeft)}${back ? ` · back at ${clockTime(back)}` : ""}`
+      : welcomeLeft > 0
       ? `Today’s ${paidLimit} credit runs are used. ${banked > 0 ? `${welcomeLeft} welcome and ${banked} paid are` : `${welcomeLeft} welcome ${welcomeLeft === 1 ? "credit is" : "credits are"}`} banked${back ? ` · back at ${clockTime(back)}` : ""}`
       : `Today’s ${paidLimit} paid credits are used. ${banked} more are banked${back ? ` · back at ${clockTime(back)}` : ""}`,
   /** L6: the paid limit is reached but a free credit is ready. */

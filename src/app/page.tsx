@@ -59,6 +59,7 @@ import { PushLanding } from "../components/push/push-landing";
 import type { Metadata } from "next";
 import { SignedOutLanding, signUpIsOpen, landingMetadata } from "./landing-entry";
 import { CheckInPrompt } from "../components/feedback/check-in-prompt";
+import { FEEDBACK_PARAM } from "../lib/feedback/ask-link";
 import { feedbackEnabled } from "../lib/feedback/flag";
 import { DeletedToast } from "../components/landing/deleted-toast";
 import { landingCopy } from "../lib/copy/landing";
@@ -518,7 +519,9 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
     // No feed provider on a first run, so a landing opens nothing here; it still strips the address and closes what was
     // delivered, since this visit marks the feed seen too.
     const body = testerNote ? <>{firstRun}<TesterNote key={notePreview ? "preview" : "due"} tourDue={!notePreview && data.tourDue} preview={notePreview} /></> : firstRun;
-    return pushVisit ? <>{body}<PushLanding visit={pushVisit} /></> : body;
+    // Only for the feedback row's link on /credits, whose list a first-run reader sees too.
+    const askedFor = (await searchParams)?.[FEEDBACK_PARAM] !== undefined && feedbackEnabled(env) ? <CheckInPrompt askedOnly /> : null;
+    return pushVisit || askedFor ? <>{body}{pushVisit ? <PushLanding visit={pushVisit} /> : null}{askedFor}</> : body;
   }
 
   // A precon pick's receipt (no-collection entry S5): read per request from the ledger, outside the cached payload,

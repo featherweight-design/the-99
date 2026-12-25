@@ -5,7 +5,7 @@ import { after } from "next/server";
 
 import { requireUserId } from "../../lib/auth";
 import { requestFlags } from "../../lib/flags/request";
-import { rewardCreditsEnabled } from "../../lib/rewards/flag";
+import { spentMessage } from "../../lib/tuning/spent-message";
 import { creditsCopy } from "../../lib/copy/credits";
 import { deckCutsCopy } from "../../lib/copy/deck-cuts";
 import { deckTuningCopy } from "../../lib/copy/deck-tuning";
@@ -103,7 +103,7 @@ export async function runProposedCuts(
   const started = await startCutsRun(userId, deckId, fingerprint, readVersion, { runId: requested });
   if (started.kind === "ownerShare") return { ok: false, message: creditsCopy.ownerShare(new Date()) };
   if (started.kind === "paused") return { ok: false, message: creditsCopy.paused };
-  if (started.kind === "allowance") return { ok: false, message: rewardCreditsEnabled(env) ? deckTuningCopy.allowance.spentWeekly : deckTuningCopy.allowance.spent };
+  if (started.kind === "allowance") return { ok: false, message: await spentMessage(userId, env) };
   if (started.kind === "in_flight") return { ok: false, message: deckTuningCopy.announce.started };
   // The last card was locked after the read's snapshot: refused under the lock, nothing reserved.
   if (started.kind === "allLocked") {

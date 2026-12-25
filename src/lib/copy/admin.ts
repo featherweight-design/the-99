@@ -571,6 +571,9 @@ export const adminCopy = {
     creditsRow: (left: number, limit: number) => `${left} of ${limit}`,
     creditsPhone: (row: string) => `${row} credits`,
     resetAt: (time: string) => `reset at ${time} UTC`,
+    /** A weekly free credit (reward credits): the day it comes back, or that it waits for the welcome credits. */
+    resetOn: (day: string) => `next one ${day}`,
+    afterWelcome: "the weekly one starts after the welcome credits",
     ownerShare: (sharePercent: number, share: string) => `${sharePercent}% of the ${share} testing share`,
     hub: { drawn: "Drawn", notDrawn: "Not drawn", tools: (toolCount: number) => `${toolCount} of its tools on` },
     switchGroups: { override: "Set by an override", rule: "Off by a rule", env: "From the environment" },

@@ -110,7 +110,7 @@ export type Tile = { key: "credits" | "spent" | "presses" | "hub" | "invites"; l
 
 /** A4, A6, A7: Credits now, Spent in ‹Month›, Presses and Tuning hub. */
 export function accountTiles(input: {
-  credits: { used: number; limit: number; reopensAt: Date | null };
+  credits: { used: number; limit: number; reopensAt: Date | null; weekly?: boolean };
   owner: boolean;
   shareMicro: number;
   spentMicro: number;
@@ -121,7 +121,10 @@ export function accountTiles(input: {
   const left = freeCount(input.credits);
   // A7: the reset time only once nothing is left. `reopensAt` is set exactly then (`allowanceFrom`), and
   // says when the next credit comes back; out of credits is the rule's to decide, never a count here.
-  const reset = input.credits.reopensAt ? copy.resetAt(utcClock(input.credits.reopensAt)) : null;
+  const { reopensAt, weekly, limit } = input.credits;
+  // A weekly credit comes back on another day, so it names the day; its limit is 0 while the welcome credits last.
+  const day = (at: Date) => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(at);
+  const reset = weekly && limit === 0 ? copy.afterWelcome : reopensAt ? (weekly ? copy.resetOn(day(reopensAt)) : copy.resetAt(utcClock(reopensAt))) : null;
   const share = input.owner && input.shareMicro > 0 ? copy.ownerShare(Math.round((input.spentMicro / input.shareMicro) * 100), capMicro(input.shareMicro)) : null;
   return [
     { key: "credits", label: copy.tiles.credits, figure: copy.creditsLeft(left, input.credits.limit), sub: reset },

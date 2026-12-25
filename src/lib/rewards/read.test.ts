@@ -1,14 +1,14 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const s = vi.hoisted(() => ({ execute: vi.fn(), claimed: [] as string[], held: [] as string[] }));
+const s = vi.hoisted(() => ({ execute: vi.fn(), claimed: [] as string[], where: null as unknown, held: [] as string[] }));
 vi.mock("../../db", async () => {
   const { drizzle } = await import("drizzle-orm/pg-proxy");
   const real = drizzle(async () => ({ rows: [] }));
   return { db: {
     insert: real.insert.bind(real),
     execute: s.execute,
-    update: () => ({ set: () => ({ where: () => ({ returning: async () => s.claimed.map((externalId) => ({ externalId })) }) }) }),
+    update: () => ({ set: () => ({ where: (w: unknown) => { s.where = w; return { returning: async () => s.claimed.map((externalId) => ({ externalId })) }; } }) }),
     select: () => ({ from: () => ({ where: async () => s.held.map((externalId) => ({ externalId })) }) }),
   } };
 });
@@ -55,6 +55,11 @@ describe("claimLanded", () => {
     const got = await claimLanded("user_a");
     expect(got.earned).toBe(2);
     expect(landedOf("user_a", got.keys)).toEqual(["scan", "week"]);
+  });
+
+  it("claims only what has not been told, so no credit is named twice", async () => {
+    await claimLanded("user_a");
+    expect(new PgDialect().sqlToQuery(s.where as never).sql).toContain('"credit_grants"."announced_at" is null');
   });
 
   it("answers nothing when another tab claimed them", async () => {

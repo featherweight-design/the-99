@@ -18,13 +18,17 @@ import { CheckInForm } from "./check-in-form";
 /** After the page settles: the sheet never opens over the first paint. */
 export const CHECK_IN_DELAY_MS = 1500;
 
-/** `quiet`: a note is open over Home, so the visit is counted and the form waits for the next one. */
-export function CheckInPrompt({ quiet = false }: { quiet?: boolean }) {
+/**
+ * `quiet`: a note is open over Home, so the visit is counted and the form waits for the next one. `askedOnly`: a first-run
+ * Home, which never asks by itself; only the reward row's link opens the form there.
+ */
+export function CheckInPrompt({ quiet = false, askedOnly = false }: { quiet?: boolean; askedOnly?: boolean }) {
   const [open, setOpen] = useState(false);
   const asks = useAsked(FEEDBACK_PARAM, "1");
   const [answeredAsks, setAnsweredAsks] = useState(0);
 
   useEffect(() => {
+    if (askedOnly) return;
     let live = true;
     const timer = setTimeout(() => {
       checkInDue()
@@ -37,7 +41,7 @@ export function CheckInPrompt({ quiet = false }: { quiet?: boolean }) {
       live = false;
       clearTimeout(timer);
     };
-  }, [quiet]);
+  }, [quiet, askedOnly]);
 
   useEffect(() => {
     if (open) captureSurveyShown();

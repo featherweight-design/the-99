@@ -15,14 +15,14 @@ const c = rewardsCopy;
 const REWARD_TOAST_MS = 8000;
 const ALL = DISCOVERIES.length;
 
-/** `earned`: how many of the six the player has now, the new ones included. */
-export function RewardToast({ keys, earned, onDone }: { keys: readonly (Discovery | "week")[]; earned: number; onDone: () => void }) {
+/** `credits`: how many landed, more than `keys` when two weeks' land at once. `earned`: how many of the six the player has now, the new ones included. */
+export function RewardToast({ keys, credits = keys.length, earned, onDone }: { keys: readonly (Discovery | "week")[]; credits?: number; earned: number; onDone: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [held, setHeld] = useState(false);
   useToastClock(ref, keys.length > 0 && !held, onDone, REWARD_TOAST_MS);
   if (keys.length === 0) return null;
   const fresh = keys.filter((k) => k !== "week").length;
-  const one = keys.length === 1 ? keys[0]! : null;
+  const one = credits === 1 ? keys[0]! : null;
   const cheer = fresh > 0 && earned >= ALL ? c.cheerAll : one ? c.cheer[one] : c.cheerMany;
   return (
     <ToastFrame
@@ -35,13 +35,13 @@ export function RewardToast({ keys, earned, onDone }: { keys: readonly (Discover
           <span aria-hidden className="rwt">
             <i className="glow" />
             <i className="gem">
-              <b>+{keys.length}</b>
+              <b>+{credits}</b>
               <i className="shine" />
             </i>
           </span>
           <span className="rwt-words flex min-w-0 flex-1 flex-col">
             <span className="pr-[28px] font-display text-[19px] font-bold leading-[1.2] text-[color:var(--fg)]">{cheer}</span>
-            <span className="mt-[4px] text-[13px] leading-[1.4] text-[color:var(--fg-body)] [text-wrap:pretty]">{one ? c.landedFor[one] : c.landedMany(keys.length)}</span>
+            <span className="mt-[4px] text-[13px] leading-[1.4] text-[color:var(--fg-body)] [text-wrap:pretty]">{one ? c.landedFor[one] : c.landedMany(credits)}</span>
             <span className="flex flex-wrap items-center justify-between gap-x-[12px]">
               {fresh > 0 ? (
                 <span role="img" aria-label={c.progressAria(earned, ALL)} className="flex items-center gap-[7px]">

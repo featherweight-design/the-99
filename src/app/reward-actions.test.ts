@@ -17,7 +17,7 @@ beforeEach(() => {
 
 describe("landedRewardsAction", () => {
   it("grants what is owed first, then names what has not been told", async () => {
-    expect(await landedRewardsAction()).toEqual({ keys: ["scan", "week"], earned: 1, bonus: false });
+    expect(await landedRewardsAction()).toEqual({ keys: ["scan", "week"], credits: 2, earned: 1, bonus: false });
     expect(m.grant.mock.invocationCallOrder[0]).toBeLessThan(m.claim.mock.invocationCallOrder[0]!);
   });
 
@@ -28,7 +28,7 @@ describe("landedRewardsAction", () => {
 
   it("grants and claims nothing while the switch is off, and hides nothing", async () => {
     m.env = {};
-    expect(await landedRewardsAction()).toEqual({ keys: [], earned: 0, bonus: false });
+    expect(await landedRewardsAction()).toEqual({ keys: [], credits: 0, earned: 0, bonus: false });
     await hideRewardsAction();
     for (const f of [m.grant, m.bonus, m.claim, m.hide]) expect(f).not.toHaveBeenCalled();
   });

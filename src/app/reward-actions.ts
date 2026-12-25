@@ -14,12 +14,12 @@ import { landedOf, type Landed } from "../lib/rewards/rule";
  */
 export async function landedRewardsAction(): Promise<Landed & { bonus: boolean }> {
   const userId = await requireUserId();
-  if (!rewardCreditsEnabled(await requestFlags(userId))) return { keys: [], earned: 0, bonus: false };
+  if (!rewardCreditsEnabled(await requestFlags(userId))) return { keys: [], credits: 0, earned: 0, bonus: false };
   await grantRewards(userId);
   // The launch bonus was announced by the launch note, so no message names it; the host redraws the balance.
   const bonus = await grantLaunchBonus(userId);
   const { keys, earned } = await claimLanded(userId);
-  return { keys: landedOf(userId, keys), earned, bonus };
+  return { keys: landedOf(userId, keys), credits: keys.length, earned, bonus };
 }
 
 /** Hides Home's Earn free credits for good, on every device. It stays on /credits. */
