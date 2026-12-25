@@ -23,9 +23,9 @@ import { parseArgs } from "node:util";
 
 import { LEDGER_LIMITS } from "../../src/lib/eval/ledger-limits";
 import { LOOK_EFFORT, LOOK_MODEL, LOOK_REPLY_TOKENS, lookSchema, lookVerdicts, prepareLook, type LookCard, type LookFlag } from "../../src/lib/tuning/second-look";
-import { sendBatch } from "./lib/batch.mjs";
-import { acquireRunLock, readLedger, record, spent } from "./lib/ledger.mjs";
-import { BATCH_DISCOUNT, costUsd, rates } from "./lib/pricing.mjs";
+import { sendPriced } from "./lib/direct.mjs";
+import { acquireRunLock, readLedger, spent } from "./lib/ledger.mjs";
+import { costUsd, rates } from "./lib/pricing.mjs";
 import { buildParams, parseReply } from "./lib/request.mjs";
 import { sealed, sealKeyOf } from "./lib/seal.mjs";
 import { isDryRun, SPEND_OPTIONS } from "./lib/spend-flag.mjs";
@@ -43,7 +43,7 @@ const ARMS = [
 
 const { values: args } = parseArgs({
   options: {
-    ...SPEND_OPTIONS, arm: { type: "string", default: "main" }, n: { type: "string", default: "60" }, seal: { type: "string", default: "" },
+    ...SPEND_OPTIONS, arm: { type: "string", default: "main" }, n: { type: "string", default: "60" }, send: { type: "string", default: "batch" }, seal: { type: "string", default: "" },
     ledger: { type: "string", default: "docs/superpowers/eval/ledger-ai-cost.jsonl" },
   },
 });
@@ -143,23 +143,16 @@ const requests = asks.flatMap((ask, a) => ARMS.flatMap((arm) => (arm.again && as
   params: buildParams({ model: arm.model, system: ask.prompt.system, user: ask.prompt.user, maxTokens: LOOK_REPLY_TOKENS, schema: lookSchema }, { effort: arm.effort }),
 }))));
 
-// Three characters a token overstates English and card text, and nothing is sent twice, so this is the most the batch can bill.
-const worst = requests.reduce((usd, q) => {
+// Three characters a token overstates English and card text, and nothing is sent twice, so this is the most a look can bill.
+const worstOf = (q: (typeof requests)[number]) => {
   const r = rates(q.arm.model);
-  return usd + ((Math.ceil((q.ask.prompt.system.length + q.ask.prompt.user.length) / 3) + 1_000) * r.input + LOOK_REPLY_TOKENS * r.output) / 1e6 * BATCH_DISCOUNT;
-}, 0);
-const before = spent(readLedger(args.ledger));
-if (before + worst > CAP_USD) {
-  log(`STOP: worst case $${worst.toFixed(2)} would cross the $${CAP_USD} cap (spent $${before.toFixed(2)})`);
-  process.exit(1);
-}
+  return ((Math.ceil((q.ask.prompt.system.length + q.ask.prompt.user.length) / 3) + 1_000) * r.input + LOOK_REPLY_TOKENS * r.output) / 1e6;
+};
 log(`${lists.length} lists, ${asks.filter((a) => a.planted !== null).length} with a planted mistake, ${requests.length} looks`);
-const runId = `look-${Date.now()}`;
-record(args.ledger, { at: new Date().toISOString(), runId, source: "pending", usd: worst, requests: requests.length, pending: runId });
-const { batchId, results } = await sendBatch(requests.map(({ customId, params }) => ({ customId, params })), log);
+const { got: results, usd } = await sendPriced(requests.map((q) => ({
+  customId: q.customId, params: q.params, worstUsd: worstOf(q), usdOf: (usage, batch) => costUsd(q.arm.model, usage, { batch }),
+})), args.send, { ledger: args.ledger, capUsd: CAP_USD, task: "look", log });
 const got = new Map(results.map((r) => [r.customId, r]));
-const usd = requests.reduce((sum, q) => { const r = got.get(q.customId); return sum + (r?.ok ? costUsd(q.arm.model, r.message.usage, { batch: true }) : 0); }, 0);
-record(args.ledger, { at: new Date().toISOString(), runId, source: batchId, usd, requests: results.length, settles: runId });
 
 /** The cards a look would act on, by the app's rule, or null for a look with no usable answer. */
 const answers = new Map<string, { flags: LookFlag[]; acted: Set<string> } | null>();
@@ -204,5 +197,5 @@ if (sealKey) {
     }, sealKey));
   }
 }
-log(`batch $${usd.toFixed(2)}; ledger $${spent(readLedger(args.ledger)).toFixed(2)} of $${CAP_USD}`);
+log(`spent $${usd.toFixed(2)}; ledger $${spent(readLedger(args.ledger)).toFixed(2)} of $${CAP_USD}`);
 process.exit(0);

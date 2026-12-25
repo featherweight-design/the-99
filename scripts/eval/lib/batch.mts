@@ -81,8 +81,14 @@ export async function sendBatch(requests: Sent[], log: (line: string) => void): 
     if (line !== last) log(line);
     last = line;
   }
+  return { batchId: batch.id, results: await batchResults(batch.id) };
+}
+
+/** An ended batch's results, one per request. */
+async function batchResults(batchId: string): Promise<Got[]> {
+  const api = anthropic().messages.batches;
   const results: Got[] = [];
-  for await (const entry of await api.results(batch.id)) {
+  for await (const entry of await api.results(batchId)) {
     if (entry.result.type === "succeeded") results.push({ customId: entry.custom_id, ok: true, message: entry.result.message });
     else if (entry.result.type === "errored") {
       // `ErrorResponse` nests the object (`{ type: "error", error: { type } }`); read the outer
@@ -92,7 +98,24 @@ export async function sendBatch(requests: Sent[], log: (line: string) => void): 
       results.push({ customId: entry.custom_id, ok: false, reason: `batch errored: ${type}`, retry: RETRYABLE_ERROR_TYPES.has(type) });
     } else results.push({ customId: entry.custom_id, ok: false, reason: `batch ${entry.result.type}`, retry: true });
   }
-  return { batchId: batch.id, results };
+  return results;
+}
+
+/** Ends a batch an earlier run left behind and returns what it answered. One that had already ended is read as it is. */
+export async function cancelBatch(batchId: string, log: (line: string) => void): Promise<Got[]> {
+  const api = anthropic().messages.batches;
+  let b = await api.retrieve(batchId);
+  log(`batch ${batchId}: ${b.processing_status} ${JSON.stringify(b.request_counts)}`);
+  if (b.processing_status === "in_progress") b = await api.cancel(batchId);
+  while (b.processing_status !== "ended") {
+    await new Promise((r) => setTimeout(r, 10_000));
+    try {
+      b = await api.retrieve(batchId);
+    } catch (err) {
+      if (!retryable(err) && !(err instanceof Anthropic.APIConnectionTimeoutError)) throw err;
+    }
+  }
+  return batchResults(batchId);
 }
 
 /** Sequential real-time calls: calibration, latency, and the cache measurement, where order
