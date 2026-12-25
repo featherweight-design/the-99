@@ -85,6 +85,8 @@ export type Drop = {
     | "bracketAim"
     // Suggested changes v2: a cut of a piece of a combo the deck assembles, unasked (`combo-guard.ts`).
     | "comboPiece"
+    // A cut of a card the deck's written plan names, unasked (`protectedPlan`).
+    | "planCard"
     // Suggested changes v2: the second look found that the case for the card, read against its rules text, does not hold (`second-look.ts`).
     | "secondLook"
     // Suggested changes v2: a reason names an evergreen keyword the card does not have (`card-facts.ts`).
@@ -389,6 +391,7 @@ export function validateSuggestions(args: {
       // Never cut (Locked): a FILTER, whatever the prompt told the model (D4).
       if (cutRow.locked) return { rule: "neverCut", name: s.card };
       if (keyCards.has(card.oracleId)) return { rule: "keyCard" };
+      if (pack.planKept?.includes(card.oracleId)) return { rule: "planCard" };
       if (pack.comboKept?.includes(card.oracleId)) return { rule: "comboPiece" };
       // "Just to fix a role count": a universal staple may still go for a reason the PLAYER gave, a
       // game, a note, their stated intent or what they asked this run (H35, PR 4b), each checked

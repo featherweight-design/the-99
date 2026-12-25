@@ -17,6 +17,7 @@ import {
 import { readAllowance } from "../model/allowance";
 import { withPayments } from "../payments/flag";
 import { cacheForUser } from "../cache/user-lists";
+import type { WinPlan } from "../how-deck-wins/plan";
 import { playerWords } from "../how-deck-wins/words";
 import { listFingerprint, profileFingerprint } from "../profile/fingerprint";
 import { loadDeckProfileFromHead, readProfileHead, type ProfileHead } from "../profile/load";
@@ -57,6 +58,8 @@ export type TuningInputs = {
   head: ProfileHead;
   games: DeckGame[];
   intent: string | null;
+  /** Whether `intent` is the note on how the deck wins, not the tagline: a run reads a tagline only with no plan (`wordsWithPlan`). */
+  intentIsNote: boolean;
   declared: Bracket | null;
   fingerprint: string;
   /** The deck's newest version number in the same snapshot as `head`, or null for none. A run
@@ -115,6 +118,7 @@ export async function tuningInputs(deckId: string, userId: string): Promise<Tuni
   ]);
   if (!deck) return null;
   const intent = playerWords(deck);
+  const intentIsNote = Boolean(deck.winNote?.trim());
   const focus = parseFocus(deck.strategyFocus);
   const limits = {
     capCents: deck.tuningCapCents,
@@ -141,7 +145,7 @@ export async function tuningInputs(deckId: string, userId: string): Promise<Tuni
     ? await commanderName(head)
     : null;
   return {
-    head, games, intent, declared: (head.declaredBracket as Bracket | null) ?? null, fingerprint, readVersion, locked, allLocked, limits, focus,
+    head, games, intent, intentIsNote, declared: (head.declaredBracket as Bracket | null) ?? null, fingerprint, readVersion, locked, allLocked, limits, focus,
   };
 }
 
@@ -161,7 +165,7 @@ export function profileOfHead(head: ProfileHead, env: NodeJS.ProcessEnv): Promis
 
 /**
  * What v2 tells the model about the deck it already knows (Hugh's ruling, 2026-09-24): the deck's
- * own overview, its strategy steps and its Key cards, and the universal staples by name.
+ * own overview, its strategy steps, its Key cards and how it wins, and the universal staples by name.
  *
  * The overview is `readShownSynopsis`'s, which prefers the one written for this very list and
  * falls back to the newest shown; `buildEvidencePack` then keeps only the Key cards the deck still
@@ -170,7 +174,7 @@ export function profileOfHead(head: ProfileHead, env: NodeJS.ProcessEnv): Promis
  * named through the catalog.
  */
 export async function readTuningContext(head: ProfileHead): Promise<{
-  overview: { strategy: string[]; keyCards: string[] } | null;
+  overview: { strategy: string[]; keyCards: string[]; wins?: WinPlan } | null;
   universal: { oracleId: string; name: string }[];
 }> {
   const [shown, universalIds] = await Promise.all([
@@ -180,7 +184,8 @@ export async function readTuningContext(head: ProfileHead): Promise<{
   const content = shown?.content;
   const strategy = content?.primer?.strategy ?? [];
   const keyCards = (content?.keyCards ?? []).map((k) => k.card);
-  const overview = strategy.length > 0 || keyCards.length > 0 ? { strategy, keyCards } : null;
+  const wins = content?.wins;
+  const overview = strategy.length > 0 || keyCards.length > 0 || wins ? { strategy, keyCards, ...(wins ? { wins } : {}) } : null;
   const universal = universalIds.size === 0 ? [] : await db
     .select({ oracleId: cards.oracleId, name: cards.name })
     .from(cards)

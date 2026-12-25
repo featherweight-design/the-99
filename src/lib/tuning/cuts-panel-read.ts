@@ -6,6 +6,7 @@ import { deckNameIndex, normalizeName } from "../synopsis/facts";
 import { isUuid } from "../uuid";
 import { cutCounts } from "./cuts-count";
 import type { CutsPanel } from "./cuts-state";
+import { planCards } from "./plan-line";
 import { cutsCountSummary, recordToolCount } from "./tool-counts";
 
 /**
@@ -37,12 +38,13 @@ export async function loadCutsPanel(
     commanderName(head),
   ]);
   const declared = (head.declaredBracket as 1 | 2 | 3 | 4 | 5 | null) ?? null;
-  // Key cards that are still candidates, resolved the way the validator resolves them. A name the
+  // Key cards, and the cards the deck's plan names, that are still candidates, resolved the way the validator resolves them. A name the
   // deck no longer holds, a duplicate, or a locked card counts for nothing; and when every card
-  // the player has not locked is a Key card, a deeper look has nothing it may name.
+  // the player has not locked is one of them, a deeper look has nothing it may name.
   const byName = deckNameIndex(facts.cards);
   const liveKey = new Set(keyCards.flatMap((k) => { const hit = byName.get(normalizeName(k)); return hit ? [hit.oracleId] : []; }));
-  const allLocked = lockedOut || (facts.cards.length > 0 && facts.cards.every((c) => liveKey.has(c.oracleId)));
+  const inPlan = new Set(planCards(inputs.wins).map((c) => c.oracleId));
+  const allLocked = lockedOut || (facts.cards.length > 0 && facts.cards.every((c) => liveKey.has(c.oracleId) || inPlan.has(c.oracleId)));
   const counts = cutCounts(facts, declared, name);
   // History's free row: once per version of the LIST, written the first time this list's count is
   // read. Keyed on the list alone (`listFingerprint`), not on the tool's input fingerprint, which

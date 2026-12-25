@@ -283,7 +283,7 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
   if (!inputs || inputs.facts.over === 0) throw new Told(`eval: ${c.id} is not over 100 cards`);
   const { pack } = await readCutsPack(inputs, env);
   const { system, user } = buildCutsPrompt(pack);
-  if (inputs.allLocked || pack.cards.every((k) => pack.keyCardIds.includes(k.oracleId))) throw new Told(`eval: ${c.id} is a deck the app refuses`);
+  if (inputs.allLocked || pack.cards.every((k) => pack.keyCardIds.includes(k.oracleId) || pack.wins?.kept.includes(k.oracleId))) throw new Told(`eval: ${c.id} is a deck the app refuses`);
   if (Math.ceil((system.length + user.length) / 3) > FEATURE_CALLS.proposed_cuts.inputCeilingTokens) throw new Told(`eval: ${c.id} is over the app's input ceiling`);
   // One more ask when no card survived, on the app's own terms (`runProposedCuts`).
   const billed: Parameters<typeof retryable>[0][number][] = [];
@@ -308,7 +308,7 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
   // The second look, as the press makes it (`runProposedCuts`).
   const looks: Look[] = [];
   const look = await prepareLook({
-    read: readLookCards, commanderIds: profile.commanderOracleIds, deck: pack.cards, request: null, intent: pack.intent?.raw ?? null,
+    read: readLookCards, commanderIds: profile.commanderOracleIds, deck: pack.cards, request: null, intent: pack.intent?.raw ?? null, wins: pack.wins?.plan,
     adds: [], cuts: cutsToLookAt(checked.kept), reasonMax: deckCutsCopy.reasonMaxLength,
   });
   if (look) {

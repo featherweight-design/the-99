@@ -7,6 +7,7 @@ import { OWNED_OFF_INDEX_MAX, OWNED_SHORTLIST_MAX } from "../limits";
 import { lineSchemaV2, suggestedChangesV2ReplySchema } from "../response-schema";
 import { quotableOf, validateSuggestions, type Drop, type ResolvedCard, type ValidatedSuggestion } from "../validate";
 import { asksFewerCombos, protectedCombo } from "../combo-guard";
+import { planCards, protectedPlan } from "../plan-line";
 import { unsupportedKeyword } from "../card-facts";
 import { presentationFailures } from "../presentation";
 import {
@@ -218,12 +219,13 @@ const straight = (text: string) => text.replace(/[\u2018\u2019]/g, "'");
 
 /**
  * The deck cards the player's request asks to swap out: named in a sentence that asks for a swap or a cut, and not asked to
- * stay. Never a commander, a locked card or a Key card, whose cut the validator drops. A name counts whole and case-blind, a
+ * stay. Never a commander, a locked card or a Key card, whose cut the validator drops, unless the Key card carries the deck's plan. A name counts whole and case-blind, a
  * two-faced card by its front as well, and a legend by the name before its comma ("cut Kiki-Jiki").
  */
-export function swappedOutByRequest(pack: Pick<EvidencePack, "cards" | "strategy">, request: string): string[] {
+export function swappedOutByRequest(pack: Pick<EvidencePack, "cards" | "strategy" | "wins">, request: string): string[] {
   const text = straight(request);
-  const keys = new Set((pack.strategy?.keyCards ?? []).map((k) => k.name));
+  const inPlan = new Set(planCards(pack.wins).map((c) => c.oracleId));
+  const keys = new Set((pack.strategy?.keyCards ?? []).filter((k) => !inPlan.has(k.oracleId)).map((k) => k.name));
   const asked = (name: string) => [...text.matchAll(new RegExp(`(?<![\\w'])${escapeRegExp(straight(name))}(?!\\w)`, "gi"))].some((m) => {
     const before = text.slice(0, m.index).split(/[.!?;\n]/).at(-1)!;
     const after = text.slice(m.index + m[0].length).split(/[.!?;\n]/)[0];
@@ -241,17 +243,25 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
   const start = now();
   const n = args.n;
   const swapOut = swappedOutByRequest(args.pack, args.request);
-  const keyIds = new Set((args.pack.strategy?.keyCards ?? []).map((k) => k.oracleId));
+  const askedOut = new Set(swapOut);
+  // A Key card the player asked out by name is one no longer: only the plan's can be (`swappedOutByRequest`).
+  const strategy = args.pack.strategy ? { ...args.pack.strategy, keyCards: args.pack.strategy.keyCards.filter((k) => !askedOut.has(k.oracleId)) } : args.pack.strategy;
+  // A Down aim asks for the cards that hold the bracket up to go, and a two-card combo is one of them.
+  const fewerCombos = args.aim?.choice === "down" || asksFewerCombos(args.request) || (args.pack.fewerCombos ?? asksFewerCombos(args.pack.intent));
+  const pieces = args.pack.combos?.pieces ?? null;
+  const planKept = protectedPlan({ plan: args.pack.wins, pieces, fewerCombos, exempt: askedOut });
+  const keptIds = new Set([...(strategy?.keyCards ?? []).map((k) => k.oracleId), ...planKept]);
   const pack: EvidencePack = {
     ...args.pack,
     notes: args.request.trim() === "" ? null : args.request,
-    // A Down aim asks for the cards that hold the bracket up to go, and a two-card combo is one of them.
+    strategy,
+    ...(planKept.length > 0 ? { planKept } : {}),
     comboKept: protectedCombo({
-      pieces: args.pack.combos?.pieces ?? null,
-      candidates: args.pack.cards.filter((c) => !c.commander && !c.locked && !keyIds.has(c.oracleId)),
+      pieces,
+      candidates: args.pack.cards.filter((c) => !c.commander && !c.locked && !keptIds.has(c.oracleId)),
       needed: askFor(n),
-      fewerCombos: args.aim?.choice === "down" || asksFewerCombos(args.request) || asksFewerCombos(args.pack.intent),
-      exempt: new Set(swapOut),
+      fewerCombos,
+      exempt: askedOut,
     }),
   };
   // The cards above an addition has already been kept against, and the cuts `rejudgeCuts` looks at again.
@@ -362,7 +372,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     const refs = (lines: readonly V2Line[]) => lines.map((l) => ({ oracleId: idOf(l), reason: l.rationale }));
     const waiting = refs(list.kept.filter((l) => held[side].has(idOf(l))));
     const prepared = await prepareLook({
-      read: args.readCards!, commanderIds: pack.commanders.map((c) => c.oracleId), deck: pack.cards, request: pack.notes, intent: pack.intent,
+      read: args.readCards!, commanderIds: pack.commanders.map((c) => c.oracleId), deck: pack.cards, request: pack.notes, intent: pack.intent, wins: pack.wins,
       reasonMax: REASON_MAX,
       ...(side === "add" ? { adds: waiting, cuts: [] } : { adds: refs(additions.kept), cuts: waiting, addsChecked: true, gone: additions.drops.flatMap((d) => (d.rule === "secondLook" && d.name ? [d.name] : [])) }),
     });

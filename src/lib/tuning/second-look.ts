@@ -11,7 +11,9 @@ import { z } from "zod";
 
 import { deckDescriptionCopy } from "../copy/deck-description";
 import { WIN_NOTE_MAX } from "../how-deck-wins/words";
+import type { WinPlan } from "../how-deck-wins/plan";
 import { TUNING_MODEL } from "./limits";
+import { PLAN_LINE, planBlock, WINS_LINE } from "./plan-line";
 import { playerText, PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 
 /** One card as the look reads it: its real facts, on one line. */
@@ -43,7 +45,7 @@ const flag = z.object({
 export const lookSchema = z.object({ flags: z.array(flag) });
 export type LookFlag = z.infer<typeof flag>;
 
-const SYSTEM = [
+const systemOf = (rules: readonly string[]) => [
   "You check a finished set of suggested deck changes for a Magic: The Gathering Commander player before they see it. The cards are already chosen. You are given each card's real rules text, and you look only for mistakes.",
   PLAYER_TEXT_SYSTEM_RULE,
   "Flag a line only when a player who acts on it would be misled, and you can point to the words that prove it:",
@@ -51,6 +53,7 @@ const SYSTEM = [
   "- It misses that a card coming in works against this commander or the player's request.",
   "- It takes out a card that does what this commander rewards, or what the player asked for or asked to keep. Read the commander's text first and ask what each card going out gives it to work with.",
   "- It goes against another line: a cut takes out a card that an addition's reason depends on, or a card going out does the job asked for better than one coming in.",
+  ...rules,
   "Do not flag a reason that is true but leaves something out, loose wording a player would read rightly, matters of taste, a claim about the rest of the deck that you were not given the cards to check, a combo it names (those come from a combo database), or a line you merely would not have chosen. Most sets have no mistake, and an empty list is the usual answer.",
   'fix: "reword" when the card is still a sound suggestion and only its reason is wrong, with the corrected reason in "reason": one or two short sentences, plain words, American English, no em-dashes, no percentages, no signed figures, no counts of games, never a promise of winning, never a bracket. Keep a quotation of the words the player typed when it is still true. The corrected reason stands alone and argues for the change: why to add a card coming in, why to cut a card going out. "drop" when the true reason would argue against the change, or no good reason is left.',
   "problem: at most 20 words, quoting the card's text.",
@@ -63,6 +66,8 @@ const cardFacts = (c: LookCard) => `${c.name}${c.manaCost ? ` ${c.manaCost}` : "
 /** The look's prompt. `named`: deck cards the reasons lean on, so a claim about how two cards work together can be checked. */
 export function buildLookPrompt(input: {
   commanders: readonly LookCard[]; request: string | null; intent: string | null;
+  /** How the deck wins, when it has a written plan. */
+  wins?: WinPlan | null;
   adds: readonly LookLine[]; cuts: readonly LookLine[]; named: readonly LookCard[];
   /** The longest reason the tool shows. */
   reasonMax: number;
@@ -75,9 +80,10 @@ export function buildLookPrompt(input: {
     lines.length === 0 ? [] : ["", heading, ...lines.map((l) => `- ${cardFacts(l.card)}\n  ${l.reason === null ? "No reason given: judge only whether the change itself is wrong" : `Reason given: ${l.reason}`}`)];
   const words = (heading: string, text: string | null, max: number) => (text && text.trim() !== "" ? ["", playerText(heading, text, max)] : []);
   return {
-    system: SYSTEM,
+    system: systemOf([...(input.wins ? [WINS_LINE] : []), ...(input.intent?.trim() ? [PLAN_LINE] : [])]),
     user: [
       "Commander:", ...input.commanders.map((c) => `- ${cardFacts(c)}`),
+      ...(input.wins ? ["", ...planBlock(input.wins)] : []),
       ...words("What the deck is for, in the player's own words", input.intent, WIN_NOTE_MAX),
       ...words("What the player asked for this run, in their own words", input.request, deckDescriptionCopy.notes.maxLength),
       ...list(input.addsChecked ? 'Coming in (list "in"), already checked, so flag none of these:' : 'Coming in (list "in"):', input.adds),
@@ -105,7 +111,7 @@ type Ref = { oracleId: string; reason: string | null };
 /** The look's prompt for one set, its card facts read. Null when there is nothing to check, the read failed, or it is over the ceiling. */
 export async function prepareLook(input: {
   read: LookRead; commanderIds: readonly string[]; deck: readonly { oracleId: string; name: string }[];
-  request: string | null; intent: string | null; adds: readonly Ref[]; cuts: readonly Ref[]; reasonMax: number; addsChecked?: boolean; gone?: readonly string[];
+  request: string | null; intent: string | null; wins?: WinPlan | null; adds: readonly Ref[]; cuts: readonly Ref[]; reasonMax: number; addsChecked?: boolean; gone?: readonly string[];
 }): Promise<{ system: string; user: string; facts: ReadonlyMap<string, LookCard> } | null> {
   const lines = [...input.adds, ...input.cuts];
   if (input.cuts.length + (input.addsChecked ? 0 : input.adds.length) === 0) return null;
@@ -116,7 +122,7 @@ export async function prepareLook(input: {
   const cardsOf = (ids: readonly string[]) => ids.flatMap((id) => facts.get(id) ?? []);
   const linesOf = (refs: readonly Ref[]) => refs.flatMap((l) => cardsOf([l.oracleId]).map((card) => ({ card, reason: l.reason })));
   const prompt = buildLookPrompt({
-    commanders: cardsOf(input.commanderIds), request: input.request, intent: input.intent,
+    commanders: cardsOf(input.commanderIds), request: input.request, intent: input.intent, wins: input.wins,
     adds: linesOf(input.adds), cuts: linesOf(input.cuts), named: cardsOf(named.map((c) => c.oracleId)), reasonMax: input.reasonMax, addsChecked: input.addsChecked, gone: input.gone,
   });
   return Math.ceil((prompt.system.length + prompt.user.length) / 3) > LOOK_INPUT_TOKENS ? null : { ...prompt, facts };

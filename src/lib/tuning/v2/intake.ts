@@ -178,9 +178,9 @@ export function bracketCard(permits: readonly Bracket[]): BracketCard | null {
   return { now: range ? b.nowRange(low, high, face) : b.now(low, face), options };
 }
 
-/** Whether the deck's shown overview is one the run reads: `readTuningContext` passes it only with a strategy or Key cards. */
-export function hasOverviewContent(content: Pick<CheckedSynopsis, "primer" | "keyCards"> | null): boolean {
-  return !!content && ((content.primer?.strategy.length ?? 0) > 0 || (content.keyCards?.length ?? 0) > 0);
+/** Whether the deck's shown overview is one the run reads: `readTuningContext` passes it only with a strategy, Key cards or a plan. */
+export function hasOverviewContent(content: Pick<CheckedSynopsis, "primer" | "keyCards" | "wins"> | null): boolean {
+  return !!content && ((content.primer?.strategy.length ?? 0) > 0 || (content.keyCards?.length ?? 0) > 0 || !!content.wins);
 }
 
 /** The wait hint beside the credit line, by N: the handoff's three measured points (3, 10, 20), each N to the nearest

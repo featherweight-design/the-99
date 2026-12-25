@@ -4,7 +4,9 @@ import { playerText } from "../model/player-text";
 import type { MixRole } from "../decks/mix";
 import { cutsAsk, cutsNamed } from "./cuts-ask";
 import type { BracketFlag, CardCutFacts, CutFacts, MissingSignal, RoleFact } from "./cuts";
+import type { WinPlan } from "../how-deck-wins/plan";
 import { asksFewerCombos, protectedCombo } from "./combo-guard";
+import { heldPlan, protectedPlan, wordsWithPlan } from "./plan-line";
 import { frontText } from "../cards/facet";
 import type { ComboFact, ComboPieceState, NearComboFact } from "../synopsis/facts-extra";
 
@@ -82,6 +84,8 @@ export type CutsPack = {
   keyCardIds: string[];
   /** The player's words as a ready-to-embed `playerText` block, plus the raw text the validator quotes against. */
   intent: { raw: string; block: string } | null;
+  /** How the deck wins, written with its Overview, with the cards it still holds, and the ones no cut may take (`protectedPlan`). */
+  wins?: { plan: WinPlan; kept: string[] };
   missing: MissingSignal[];
   support: { deckCount: number | null; listed: number } | null;
   roles: RoleFact[];
@@ -151,6 +155,12 @@ export function buildCutsPack(input: {
   commanderName: string;
   keyCards: string[];
   intent: string | null;
+  /** Whether `intent` is the player's note, not the deck's tagline. */
+  intentIsNote?: boolean;
+  /** How the deck wins, as its Overview holds it. */
+  wins?: WinPlan | null;
+  /** Every card of the list, locked ones included. */
+  inDeck?: ReadonlySet<string>;
   /** Oracle text by oracle id, for the cards that should carry it. */
   texts?: ReadonlyMap<string, string>;
   /** The deck's plan (prompt v2). */
@@ -158,17 +168,25 @@ export function buildCutsPack(input: {
   /** The player's focus: each strategy with the cards that count toward it. */
   focus?: readonly { name: string; oracleIds: readonly string[] }[];
 }): CutsPack {
-  const { facts, commanderName, keyCards, intent, texts } = input;
+  const { facts, commanderName, keyCards, texts } = input;
   const plan = input.plan ?? null;
   // Resolved as the overview's own validator resolves a Key card: case, spacing and curly quotes
   // folded, and a face answering for its card unless two cards share it.
   const byName = deckNameIndex(facts.cards);
   const keyCardIds = [...new Set(keyCards.flatMap((k) => { const hit = byName.get(normalizeName(k)); return hit ? [hit.oracleId] : []; }))];
+  // A locked card has no line in the prompt and still carries the plan, so the plan is held to the whole list.
+  const wins = heldPlan(input.wins, input.inDeck ?? new Set(facts.cards.map((c) => c.oracleId)));
+  const intent = wordsWithPlan(input.intent, input.intentIsNote ?? false, wins);
+  const pieces = plan?.comboPieces ?? null;
+  // Read off the tagline too, which `intent` leaves out on a deck with a plan.
+  const fewerCombos = asksFewerCombos(input.intent);
+  const planKept = protectedPlan({ plan: wins, pieces, fewerCombos });
+  const spokenFor = new Set([...keyCardIds, ...planKept]);
   const comboKept = protectedCombo({
-    pieces: plan?.comboPieces ?? null,
-    candidates: facts.cards.filter((c) => !keyCardIds.includes(c.oracleId)),
+    pieces,
+    candidates: facts.cards.filter((c) => !spokenFor.has(c.oracleId)),
     needed: cutsNamed(facts.over),
-    fewerCombos: asksFewerCombos(intent),
+    fewerCombos,
   });
   const focus = input.focus ?? [];
   return {
@@ -179,11 +197,12 @@ export function buildCutsPack(input: {
     keyCards: [...keyCards],
     keyCardIds,
     comboKept,
+    ...(wins ? { wins: { plan: wins, kept: planKept } } : {}),
     ...(focus.length === 0 ? {} : { focus: {
       names: focus.map((f) => f.name),
       kept: protectedFocus({
         carriers: new Set(focus.flatMap((f) => f.oracleIds)),
-        candidates: facts.cards.filter((c) => !keyCardIds.includes(c.oracleId) && !comboKept.includes(c.oracleId)),
+        candidates: facts.cards.filter((c) => !spokenFor.has(c.oracleId) && !comboKept.includes(c.oracleId)),
         needed: cutsNamed(facts.over),
       }),
     } }),

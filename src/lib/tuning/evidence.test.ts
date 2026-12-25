@@ -49,6 +49,34 @@ const input = () => ({
   owned: new Set(["r0", "cultivate"]),
 });
 
+describe("how the deck wins", () => {
+  const wins = { text: "Ramp, then win.", parts: [
+    { label: "Ramp", cards: [{ oracleId: "r0", name: "r0" }, { oracleId: "gone", name: "gone" }] },
+    { label: "Win", cards: [{ oracleId: "lost", name: "lost" }] },
+  ] };
+  const overview = { strategy: [], keyCards: [], wins };
+
+  it("keeps the plan's cards the deck still holds, and no part left empty", () => {
+    const pack = buildEvidencePack({ ...input(), overview });
+    expect(pack.wins).toEqual({ text: wins.text, parts: [{ label: "Ramp", cards: [{ oracleId: "r0", name: "r0" }] }] });
+    expect(pack.strategy).toBeNull();
+  });
+
+  it("reads the note beside the plan, and a tagline only with no plan", () => {
+    expect(buildEvidencePack({ ...input(), overview }).intent).toBeNull();
+    expect(buildEvidencePack({ ...input(), overview, intentIsNote: true }).intent).toBe("grind it out");
+    expect(buildEvidencePack(input()).intent).toBe("grind it out");
+    expect(buildEvidencePack(input()).wins).toBeUndefined();
+    expect(buildEvidencePack({ ...input(), overview, intent: "No infinite combos." }).fewerCombos).toBe(true);
+  });
+
+  it("reads as no plan once the deck holds none of its cards", () => {
+    const pack = buildEvidencePack({ ...input(), overview: { ...overview, wins: { ...wins, parts: [wins.parts[1]] } } });
+    expect(pack.wins).toBeUndefined();
+    expect(pack.intent).toBe("grind it out");
+  });
+});
+
 describe("buildEvidencePack", () => {
   it("excludes staples already in the deck", () => {
     expect(buildEvidencePack(input()).staples.map((s) => s.oracleId)).toEqual(["cultivate"]);

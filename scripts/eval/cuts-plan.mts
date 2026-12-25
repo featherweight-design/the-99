@@ -92,7 +92,7 @@ const { resolveFlagsStrict } = await import("../../src/lib/flags/snapshot");
 const FLAGS = await resolveFlagsStrict(null);
 const { and, desc, eq, inArray } = await import("drizzle-orm");
 const schema = await import("../../src/db/schema");
-const { readCutSupport, readKeyCardNames } = await import("../../src/lib/decks/cuts-read");
+const { readCutSupport, readCutsKeep } = await import("../../src/lib/decks/cuts-read");
 const { liveLockedIds } = await import("../../src/lib/decks/locks");
 const { loadDeckProfileFromHead, readProfileHead } = await import("../../src/lib/profile/load");
 const { FEATURE_CALLS } = await import("../../src/lib/model/prices");
@@ -187,10 +187,10 @@ for (const d of want) {
   const [profile, support] = await Promise.all([loadDeckProfileFromHead(head, FLAGS), readCutSupport(head.commanderOracleId, head.partnerOracleId)]);
   const facts = cutFacts({ profile, locked: new Set(locked), support, declaredBracket: (head.declaredBracket ?? null) as 1 | 2 | 3 | 4 | 5 | null });
   if (facts.over === 0) throw new Error(`deck ${d.name}: the rebuilt list is not over 100`);
-  const [cmdrRows, keyCards, textRows] = await Promise.all([
+  const [cmdrRows, { keyCards, wins }, textRows] = await Promise.all([
     db.select({ id: schema.cards.oracleId, name: schema.cards.name }).from(schema.cards)
       .where(inArray(schema.cards.oracleId, [head.commanderOracleId, ...(head.partnerOracleId ? [head.partnerOracleId] : [])])),
-    readKeyCardNames(head),
+    readCutsKeep(head),
     db.select({ id: schema.cards.oracleId, text: schema.cards.oracleText })
       .from(schema.cards).where(inArray(schema.cards.oracleId, facts.cards.map((c) => c.oracleId))),
   ]);
@@ -199,7 +199,7 @@ for (const d of want) {
   const texts = new Map(textRows.flatMap((r) => (r.text ? [[r.id, r.text] as const] : [])));
   const plan = readCutsPlan ? await readCutsPlan(profile) : undefined;
   const focus = liveSnap?.focus ? focusCarriers(await loadRunStrategy(head, liveSnap.focus)) : undefined;
-  const pack = buildCutsPack({ facts, commanderName: commander, keyCards, intent, texts, ...(plan ? { plan } : {}), ...(focus ? { focus } : {}) });
+  const pack = buildCutsPack({ facts, commanderName: commander, keyCards, wins, inDeck: new Set(head.cards.map((c) => c.oracleId)), intent, intentIsNote: Boolean(deck.winNote?.trim()), texts, ...(plan ? { plan } : {}), ...(focus ? { focus } : {}) });
   const { system, user } = buildCutsPrompt(pack);
   if (process.env.CUTS_PLAN_DUMP) writeFileSync(`${process.env.CUTS_PLAN_DUMP}/${d.name.replace(/\W+/g, "-")}.txt`, `${system}\n\n=====\n\n${user}\n`);
   if (Math.ceil((system.length + user.length) / 3) > FEATURE_CALLS.proposed_cuts.inputCeilingTokens) {

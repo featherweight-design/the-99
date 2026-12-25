@@ -18,6 +18,7 @@ import {
   deckVersions,
 } from "../../db/schema";
 import { canonicalPair } from "../edhrec/pair";
+import type { WinPlan } from "../how-deck-wins/plan";
 import { readCutsWords } from "../how-deck-wins/store";
 import { readAllowance, settleModelCall } from "../model/allowance";
 import { withPayments } from "../payments/flag";
@@ -80,12 +81,13 @@ export async function readCutSupport(commander: string, partner: string | null):
 }
 
 /** What a run's inputs were: the list, the locks, the declared bracket, the intent, the Key cards and the focus, hashed. */
-export function cutsFingerprint(head: ProfileHead, locked: readonly string[], intent: string | null, keyCards: readonly string[], focus: string | null): string {
+export function cutsFingerprint(head: ProfileHead, locked: readonly string[], intent: string | null, keyCards: readonly string[], focus: string | null, wins: WinPlan | null = null): string {
   // The focus joins only when the deck has one, so a deck with none hashes as it did.
+  // How the deck wins joins only when it is written, as the focus does.
   // The Key cards are an input too: a same-list overview retry can change which cards the model
   // may not name, so a result made under one set is not current under another.
   return createHash("sha256")
-    .update(JSON.stringify([listFingerprint(head), [...locked].sort(), head.declaredBracket ?? null, intent, [...keyCards].sort(), ...(focus ? [focusForHash(focus)] : [])]))
+    .update(JSON.stringify([listFingerprint(head), [...locked].sort(), head.declaredBracket ?? null, intent, [...keyCards].sort(), ...(focus ? [focusForHash(focus)] : []), ...(wins ? [{ wins }] : [])]))
     .digest("hex");
 }
 
@@ -102,6 +104,10 @@ export type ProposedCutsInputs = {
   fingerprint: string;
   /** What the player said the deck is for, as stored on the deck; null when they said nothing. */
   intent: string | null;
+  /** Whether `intent` is the note on how the deck wins, not the tagline. */
+  isNote: boolean;
+  /** How the deck wins, written with its Overview: its cards are never cut. Part of the fingerprint. */
+  wins: WinPlan | null;
   /** The overview's Key cards, which are never cut. Part of the fingerprint. */
   keyCards: string[];
   /** The deck's strategy focus, whose cards a run keeps (`protectedFocus`). Part of the fingerprint. */
@@ -128,7 +134,7 @@ export async function readProposedCuts(deckId: string, userId: string, env: Node
     return { head, readVersion: v?.n ?? null, locked, ...(await readCutsWords(tx, deckId, userId)) };
   }, { isolationLevel: "repeatable read" });
   if (!snapshot) return null;
-  const { head, readVersion, locked, intent, focus } = snapshot;
+  const { head, readVersion, locked, intent, isNote, focus } = snapshot;
   const [profile, support] = await Promise.all([
     profileOfHead(head, env),
     readCutSupport(head.commanderOracleId, head.partnerOracleId),
@@ -142,20 +148,20 @@ export async function readProposedCuts(deckId: string, userId: string, env: Node
   const lockedSet = new Set(locked);
   const body = head.cards.filter((c) => c.oracleId !== head.commanderOracleId && c.oracleId !== head.partnerOracleId);
   const allLocked = body.length > 0 && body.every((c) => lockedSet.has(c.oracleId));
-  const keyCards = await readKeyCardNames(head);
-  const fingerprint = cutsFingerprint(head, locked, intent, keyCards, focus);
-  return { head, facts, locked, allLocked, readVersion, fingerprint, intent, keyCards, focus };
+  const { keyCards, wins } = await readCutsKeep(head);
+  const fingerprint = cutsFingerprint(head, locked, intent, keyCards, focus, wins);
+  return { head, facts, locked, allLocked, readVersion, fingerprint, intent, isNote, keyCards, wins, focus };
 }
 
 /**
- * The names of the deck's overview Key cards, never to be cut. The overview is
+ * What the deck's overview keeps off the list of cuts: its Key cards, by name, and the plan it says the deck wins by. The overview is
  * `readShownSynopsis`'s (the one written for this very list, else the newest shown); a deck with
  * none has no Key cards, which the prompt says plainly. Names the deck no longer holds are inert:
  * the validator compares them to cards in the pack.
  */
-export async function readKeyCardNames(head: ProfileHead): Promise<string[]> {
+export async function readCutsKeep(head: ProfileHead): Promise<{ keyCards: string[]; wins: WinPlan | null }> {
   const shown = await readShownSynopsis(head.deckId, head.userId, listFingerprint(head));
-  return (shown?.content?.keyCards ?? []).map((k) => k.card);
+  return { keyCards: (shown?.content?.keyCards ?? []).map((k) => k.card), wins: shown?.content?.wins ?? null };
 }
 
 /** A deck's Proposed cuts runs: the tool is part of the scope, as `suggestedRunsOfDeck`'s is. */

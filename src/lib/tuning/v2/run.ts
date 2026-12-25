@@ -199,7 +199,7 @@ export async function readV2Evidence(args: {
   maybeIds?: readonly string[];
 }) {
   const { inputs, request, env, zone, maybeIds = [] } = args;
-  const { head, games, intent, locked, limits, focus } = inputs;
+  const { head, games, intent, intentIsNote, locked, limits, focus } = inputs;
   const { deckId, userId } = head;
   // The reader's store (store preference): every price under the cap, the pool's and each streamed line's, is read there.
   const storeRead = readerStoreForPage(userId);
@@ -255,7 +255,7 @@ export async function readV2Evidence(args: {
   // Spec §4: no owned-only fallback. The limits stay as the player set them, whatever fits, the focus candidates'
   // owned and free-copy rule included (`buyFallback: false`).
   const pack = buildEvidencePack({
-    profile, play: buildPlayGroup(games), intent, owned, overview: args.overview ?? context.overview, universal: context.universal, locked: new Set(locked), limits, zone,
+    profile, play: buildPlayGroup(games), intent, intentIsNote, owned, overview: args.overview ?? context.overview, universal: context.universal, locked: new Set(locked), limits, zone,
     ownedCandidates: firstTier,
     ownedCandidatesComplete: poolComplete,
     ownedOffIndex: offIndexRead?.cards,
@@ -418,7 +418,9 @@ async function workV2(args: {
       },
     });
     if (appError !== null) throw appError;
-    const { outcome, validationReport, settleAs } = v2Outcome(report, maybeRead ? args.startReport : withoutMaybe(args.startReport), limits.capCents);
+    // A tagline is not read on a deck with a plan, so the record does not claim a description was.
+    const start = pack.wins ? { ...args.startReport, hadDescription: pack.intent !== null } : args.startReport;
+    const { outcome, validationReport, settleAs } = v2Outcome(report, maybeRead ? start : withoutMaybe(start), limits.capCents);
     if (await persistV2(run, outcome, validationReport, settleAs, billed)) args.revalidate();
   } catch (err) {
     if (!(err instanceof RunSettled)) reportSurvived("tuning.v2.run", err);

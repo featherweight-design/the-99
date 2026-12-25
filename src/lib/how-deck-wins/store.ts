@@ -30,13 +30,13 @@ export async function readGuidedStart(deckId: string, userId: string): Promise<G
   return row ? { guided: row.direction, themes: row.themes?.length ? row.themes.map((t) => t.label) : [row.strategy] } : { guided: null, themes: [] };
 }
 
-/** The words and the focus a Proposed cuts run reads, blank words as null. The run's read and the verdict that moves its
+/** The words and the focus a Proposed cuts run reads, blank words as null, and whether the words are the note. The run's read and the verdict that moves its
  *  fingerprint both take them here, so the two cannot be made from different words. */
 export async function readCutsWords(tx: Pick<typeof db, "select">, deckId: string, userId: string) {
   const [d] = await tx.select({ intent: decks.intent, winNote: decks.winNote, strategyFocus: decks.strategyFocus }).from(decks)
     .where(and(eq(decks.id, deckId), eq(decks.userId, userId)));
   const words = d ? playerWords(d) : null;
-  return { intent: words?.trim() ? words : null, focus: parseFocus(d?.strategyFocus) };
+  return { intent: words?.trim() ? words : null, isNote: Boolean(d?.winNote?.trim()), focus: parseFocus(d?.strategyFocus) };
 }
 
 /** What the player said about the deck, as the Overview's plan reads it: the note and the tagline apart, since they weigh differently. */

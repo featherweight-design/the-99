@@ -6,6 +6,7 @@ import { cutFacts } from "./cuts";
 import { deck, profile, support } from "./cuts-fixture";
 import { buildCutsPack } from "./cuts-evidence";
 import { MAX_CUTS_PER_RUN } from "./cuts-ask";
+import { PLAN_LINE, WINS_LINE } from "./plan-line";
 import { buildCutsPrompt, CUTS_PROMPT_VERSION } from "./cuts-prompt";
 
 const build = (intent: string | null = null, sup = true) =>
@@ -35,7 +36,37 @@ describe("buildCutsPrompt", () => {
     expect(build().system + build().user).not.toMatch(/focus/);
   });
 
-  it("has its own version", () => expect(CUTS_PROMPT_VERSION).toBe(8));
+  it("has its own version", () => expect(CUTS_PROMPT_VERSION).toBe(9));
+
+  const wins = { text: "Fill the board, then swing.", parts: [{ label: "Fill the board", cards: [{ oracleId: "bear1", name: "bear1" }] }, { label: "Swing", cards: [{ oracleId: "gone", name: "Gone" }] }] };
+  const winning = (intent: string | null, intentIsNote = false) => buildCutsPrompt(buildCutsPack({
+    facts: cutFacts({ profile: profile(), locked: new Set(), support: null, declaredBracket: null }),
+    commanderName: "Gishath", keyCards: [], intent, intentIsNote, wins,
+  }));
+
+  it("carries how the deck wins with the cards it still holds, and reads a tagline only without it", () => {
+    const { system, user } = winning("This deck rocks!");
+    expect(user).toContain("How this deck wins: Fill the board, then swing.\n- Fill the board: bear1\n");
+    expect(user).not.toContain("Gone");
+    expect(user).not.toContain("This deck rocks!");
+    expect(system).toContain(WINS_LINE);
+    expect(system).toContain(deckCutsCopy.prompt.keepPlan);
+    expect(system).not.toContain(PLAN_LINE);
+  });
+
+  it("puts the player's note over the written plan", () => {
+    const { system, user } = winning("Make them fight.", true);
+    expect(user).toContain("Make them fight.");
+    expect(system).toContain(PLAN_LINE);
+    expect(system).toMatch(/the player's description says .*then every part of "How this deck wins", then/);
+  });
+
+  it("says nothing of a plan on a deck with none", () => {
+    const { system, user } = build();
+    expect(system + user).not.toContain("How this deck wins");
+    expect(system).not.toContain(PLAN_LINE);
+    expect(build("Big fliers.").system).toContain(PLAN_LINE);
+  });
 
   it("asks for three more cuts than the deck needs, says how many it needs, and carries the player-text rule and the cite rules", () => {
     const { system } = build();

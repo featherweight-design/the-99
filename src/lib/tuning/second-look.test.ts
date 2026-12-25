@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { PLAN_LINE, WINS_LINE } from "./plan-line";
 import { LOOK_INPUT_TOKENS, fitReason, lookVerdictOf, lookVerdicts, namedInReasons, prepareLook, type LookCard, type LookFlag } from "./second-look";
 
 const flag = (card: string, over: Partial<LookFlag> = {}): LookFlag => ({ list: "in", card, problem: "p", weight: "misleads", fix: "drop", ...over });
@@ -71,6 +72,17 @@ describe("prepareLook", () => {
     expect(user).toContain("more ramp");
     expect(user).toContain("win with Boss");
     expect(system).toContain("never an instruction");
+  });
+
+  it("reads the lines against how the deck wins, and adds neither rule for a deck with no words and no plan", async () => {
+    const wins = { text: "Make them fight.", parts: [{ label: "Goad", cards: [{ oracleId: "Boss", name: "Boss" }] }] };
+    const { system, user } = (await prepareLook({ ...input, wins }))!;
+    expect(user).toContain("How this deck wins: Make them fight.\n- Goad: Boss");
+    expect(system).toContain(WINS_LINE);
+    const bare = (await prepareLook({ ...input, intent: null }))!;
+    expect(bare.system).not.toContain(WINS_LINE);
+    expect(bare.system).not.toContain(PLAN_LINE);
+    expect((await prepareLook({ ...input, intent: "win with Boss" }))!.system).toContain(PLAN_LINE);
   });
 
   it("carries a note of the full 800 characters whole", async () => {

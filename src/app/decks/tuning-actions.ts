@@ -341,7 +341,10 @@ export async function runTuning(
       const shortlist = focusPlan ? focusPlan.shortlist : ownedCandidates;
       const ownedNone = focusPlan ? focusPlan.ownedNone : ownedCandidates !== undefined && ownedCandidates.length === 0;
       const pack = buildEvidencePack({
-        profile, play: buildPlayGroup(games), intent, owned, overview, universal, locked: new Set(locked), notes, zone,
+        profile, play: buildPlayGroup(games), intent, owned, universal,
+        // v10 is the version kept behind the switch, as it was: the deck's plan is v2's (`plan-line.ts`).
+        overview: overview && { strategy: overview.strategy, keyCards: overview.keyCards },
+        locked: new Set(locked), notes, zone,
         limits: ownedNone ? { ...limits, ownedOnly: false } : limits,
         ownedCandidates: ownedNone ? undefined : shortlist,
         ownedNone,
