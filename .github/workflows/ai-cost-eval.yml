@@ -16,12 +16,13 @@ on:
         type: choice
         options:
           - overview
+          - shortlist
       arm:
         description: "Arm name for the report"
         required: true
         default: main
       n:
-        description: "How many decks"
+        description: "How many decks, or asks"
         required: false
         default: "40"
       unsettled:

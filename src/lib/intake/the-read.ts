@@ -110,7 +110,7 @@ const SHORTLIST_RULES = [
   "If nothing in the list fits, return no keys.",
 ].join("\n");
 
-/** The cached half: the rules and the list. Byte-stable for a given list, so every press shares it. */
+/** The rules and a list, or one part of it. */
 export function shortlistSystem(listText: string): string {
   return `${SHORTLIST_RULES}\n\nCommander list:\n${listText}`;
 }
@@ -179,6 +179,19 @@ export function validShortlist(reply: ShortlistReply, pool: ReadonlySet<number>)
     if (out.length === READ_SHORTLIST_SIZE) break;
   }
   return out;
+}
+
+/**
+ * One shortlist from the parts' own: each part's best, then each one's second, to `READ_SHORTLIST_SIZE`. The parts are dealt
+ * evenly from the list, so a place in one is worth the same place in another.
+ */
+export function mergeShortlists(parts: readonly (readonly number[])[]): number[] {
+  const out: number[] = [];
+  const longest = Math.max(0, ...parts.map((p) => p.length));
+  for (let i = 0; i < longest; i++) {
+    for (const p of parts) if (i < p.length && !out.includes(p[i])) out.push(p[i]);
+  }
+  return out.slice(0, READ_SHORTLIST_SIZE);
 }
 
 // ---- the judgement ---------------------------------------------------------------------------

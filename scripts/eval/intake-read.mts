@@ -6,7 +6,7 @@
  *
  * WHY IT DOES NOT CALL `runTheRead`. The runner reserves a credit and writes the read's row; staging
  * is measured, never written (AGENTS.md). So this calls the same pieces the runner calls, in its
- * order: `loadTheReadInputs`, `shortlistPrefix` and `shortlistRequest`, `validShortlist`,
+ * order: `loadTheReadInputs`, `shortlistPrefixes` and `shortlistRequest`, `validShortlist`,
  * `loadJudgeCandidates`, `judgeRequest`, `validJudgement`. A change to the runner's order is a change
  * here too.
  *
@@ -18,6 +18,9 @@
  * COLD AND WARM. Each arm's first unfiltered press writes the list's cache; an immediate repeat of
  * that step 1 reads it. Both are reported, because which one a real press pays depends on how
  * recently anyone pressed.
+ *
+ * ONE CALL A LIST. The app deals a long list across calls since 2026-12-25; this keeps the one call its figures were measured
+ * with. `ai-cost-shortlist.mts` compares the two.
  *
  * SPEND. Every call reserves its worst case on the ledger BEFORE it is sent and settles to its
  * measured cost after; the run stops before a call that could cross the $5 cap
@@ -114,7 +117,7 @@ for (const arm of arms) {
     if (arm.id === "sonnet" && !f.unfiltered) continue;
     const inputs = await run.loadTheReadInputs(HUGH, "manapool", f.words, f.filters, undefined);
     if (f.noDecks) inputs.decks = [];
-    const system = run.shortlistPrefix(inputs);
+    const system = run.shortlistPrefixes(inputs, Infinity)[0];
     const user = read.shortlistRequest({ words: f.words, filters: f.filters, cards: inputs.cards });
     const base = { fixture: f.id, arm: arm.id, pool: inputs.pool.size, narrowed: inputs.narrowed, cards: inputs.cards.map((c) => c.name) };
     if (dry) { console.log(JSON.stringify({ ...base, systemChars: system.length })); continue; }

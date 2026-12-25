@@ -1,4 +1,4 @@
-import { INTAKE_MAX_TOKENS, INTAKE_MODEL, READ_JUDGE_MAX_TOKENS, READ_JUDGE_MODEL, READ_SHORTLIST_MAX_TOKENS, READ_SHORTLIST_MODEL } from "../intake/limits";
+import { INTAKE_MAX_TOKENS, INTAKE_MODEL, READ_JUDGE_MAX_TOKENS, READ_JUDGE_MODEL, READ_SHORTLIST_INPUT_TOKENS, READ_SHORTLIST_MAX_TOKENS, READ_SHORTLIST_MODEL } from "../intake/limits";
 import { SYNOPSIS_MAX_TOKENS_V8 } from "../synopsis/limits";
 import { SYNOPSIS_MODEL } from "../synopsis/model";
 import { STUB_MODEL } from "../synopsis/stub";
@@ -21,8 +21,8 @@ import type { ModelUsage } from "./client";
  * Rates are dollars per million tokens, from Anthropic pricing, as recorded by the claude-api
  * skill's model table, 2026-09-24. A dollar per million tokens is exactly one micro-dollar per
  * token, so a rate here is also the micro-dollar price of one token. Cache reads cost 0.1x input
- * and cache writes 1.25x input (the 5-minute TTL, the only one the app sends). Help me choose's
- * read (`cacheSystem`) and Suggested changes v2's calls (`cachedUser`, prompt v13) send
+ * and cache writes 1.25x input (the 5-minute TTL, the only one the app sends). Find a deck's
+ * read (`cacheSystem`) and Suggested changes v2's calls (`cachedUser`, prompt v13) can send
  * `cache_control`; every other call's cache meters read zero and are priced anyway. A step that
  * sends a cached prefix is reserved at the cache-write rate (`cacheWrite`), since a cold cache writes it.
  *
@@ -179,16 +179,17 @@ export const FEATURE_CALLS: Readonly<Record<ModelFeature, {
   // priced from the feature, not from the contract that created it, so a flag turned off or a
   // rollback while a contract-8 call is in flight would otherwise price it below what it can cost.
   synopsis: { model: SYNOPSIS_MODEL, inputCeilingTokens: 24_000, maxTokens: SYNOPSIS_MAX_TOKENS_V8, callsPerWrite: 2 },
-  // Help me choose's read (rework plan, 2026-10-11): two calls under one reservation. The shortlist
-  // reads the whole commander list as a cached prefix, MEASURED 147,736 tokens on claude-haiku-5-5
-  // (`scripts/eval/measure-pool-list.mts`, staging, 3,467 commanders), so its ceiling is that list
-  // plus the request with room to grow, priced as a cold cache write on the >100K rate card. The
+  // Help me choose's read (rework plan, 2026-10-11): two steps under one reservation. The shortlist
+  // reads the whole commander list in two calls under Haiku's 100K line (`READ_SHORTLIST_LINES`); the list was MEASURED at
+  // 147,736 tokens for 3,467 commanders (`scripts/eval/measure-pool-list.mts`, staging). Past 4,000 commanders a third call
+  // joins them, which this still covers: a call settles at about a tenth of its worst case here. The
   // judgement reads only the shortlist. The first fields are the retired one-call read's, kept only as the shape's required
   // base; `steps` prices every reservation.
   intake: {
     model: INTAKE_MODEL, inputCeilingTokens: 6_000, maxTokens: INTAKE_MAX_TOKENS, callsPerWrite: 1,
     steps: [
-      { model: READ_SHORTLIST_MODEL, inputCeilingTokens: 175_000, maxTokens: READ_SHORTLIST_MAX_TOKENS, cacheWrite: true },
+      { model: READ_SHORTLIST_MODEL, inputCeilingTokens: READ_SHORTLIST_INPUT_TOKENS, maxTokens: READ_SHORTLIST_MAX_TOKENS },
+      { model: READ_SHORTLIST_MODEL, inputCeilingTokens: READ_SHORTLIST_INPUT_TOKENS, maxTokens: READ_SHORTLIST_MAX_TOKENS },
       { model: READ_JUDGE_MODEL, inputCeilingTokens: 30_000, maxTokens: READ_JUDGE_MAX_TOKENS },
     ],
   },

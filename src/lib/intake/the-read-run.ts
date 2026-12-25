@@ -6,7 +6,7 @@ import type { Store } from "../stores/rows";
 import { callModel, type ModelOutcome } from "../model/client";
 import { collectionDigest, loadReadCards, loadReadDecks, type TaggedCard } from "./the-read-load";
 import {
-  READ_JUDGE_EFFORT, READ_JUDGE_MAX_TOKENS, READ_JUDGE_MODEL, READ_SHORTLIST_DEADLINE_MS, READ_SHORTLIST_EFFORT,
+  READ_JUDGE_EFFORT, READ_JUDGE_MAX_TOKENS, READ_JUDGE_MODEL, READ_SHORTLIST_DEADLINE_MS, READ_SHORTLIST_EFFORT, READ_SHORTLIST_LINES,
   READ_SHORTLIST_MAX_TOKENS, READ_SHORTLIST_MODEL, READ_TOTAL_DEADLINE_MS, INTAKE_RETRY_FLOOR_MS,
 } from "./limits";
 import { colorsKey, leadingThemes, loadPoolList, type PoolList } from "./pool-list";
@@ -16,7 +16,7 @@ import { loadIntakeCatalog, loadSearchFacts } from "./search";
 import { intakeLive, STUB_MODEL, stubDelayMs, stubMode } from "./stub";
 import {
   judgeRequest, judgeSchema, JUDGE_SYSTEM, readFingerprint, shortlistRequest, shortlistSchema, shortlistSystem,
-  allowedKeys, validJudgement, validShortlist, type JudgeCandidate, type JudgeReply, type ReadCard, type ReadDeck, type ReadFilters,
+  allowedKeys, mergeShortlists, validJudgement, validShortlist, type JudgeCandidate, type JudgeReply, type ReadCard, type ReadDeck, type ReadFilters,
   type ShortlistReply, type TheReadResult,
 } from "./the-read";
 import type { EdhrecTag } from "../edhrec/parse";
@@ -39,9 +39,8 @@ export type TheReadOutcome =
   | { kind: "stopped" }
   | { kind: "allowance" | "ownerShare" | "paused" | "in_flight" | "reused" };
 
-/** `cache`: send the system prompt as a cached prefix. Only the whole list, which every unfiltered
- *  press shares, is worth the write premium; a filtered press's own lines are never read back. */
-type Request = { system: string; user: string; deadlineMs: number; cache?: boolean };
+/** Neither step's prompt is cached: in two months of production no press came soon enough after another to read the list back. */
+type Request = { system: string; user: string; deadlineMs: number };
 
 export type TheReadDeps = {
   /** Recorded on the reservation and priced by the feature's steps; the stub records the stub. */
@@ -62,7 +61,7 @@ export function defaultTheReadDeps(): TheReadDeps {
     shortlistModel: READ_SHORTLIST_MODEL,
     judgeModel: READ_JUDGE_MODEL,
     shortlist: (req) => callModel({
-      model: READ_SHORTLIST_MODEL, system: req.system, user: req.user, cacheSystem: req.cache === true,
+      model: READ_SHORTLIST_MODEL, system: req.system, user: req.user,
       maxTokens: READ_SHORTLIST_MAX_TOKENS, effort: READ_SHORTLIST_EFFORT, schema: shortlistSchema,
       deadlineMs: req.deadlineMs, retryFloorMs: Math.min(INTAKE_RETRY_FLOOR_MS, req.deadlineMs / 2),
     }),
@@ -155,14 +154,15 @@ function filtersSet(f: ReadFilters): boolean {
 }
 
 /**
- * Step 1's system prompt: the whole list, shared by every unfiltered press and sent as a cached
- * prefix, or, with a filter set, the pool's own lines (plan (d)), which are per player and sent
- * uncached: no other press would read them back, so a cache write would only add its premium.
+ * Step 1's system prompts, one a call: the player's lines (the whole list, or with a filter set the pool's own, plan (d)),
+ * dealt line by line across as few calls as keep each at `READ_SHORTLIST_LINES`. Dealt, not cut: the list is in name order,
+ * and a cut would put all of one legend's cards in one call.
  */
-export function shortlistPrefix(inputs: Pick<TheReadInputs, "list" | "pool" | "narrowed">): string {
-  if (!inputs.narrowed) return shortlistSystem(inputs.list.text);
-  const lines = inputs.list.text.split("\n").filter((line) => inputs.pool.has(Number(line.slice(0, line.indexOf("|")))));
-  return shortlistSystem(lines.join("\n"));
+export function shortlistPrefixes(inputs: Pick<TheReadInputs, "list" | "pool" | "narrowed">, perCall: number = READ_SHORTLIST_LINES): string[] {
+  const all = inputs.list.text.split("\n");
+  const lines = inputs.narrowed ? all.filter((line) => inputs.pool.has(Number(line.slice(0, line.indexOf("|"))))) : all;
+  const calls = Math.max(1, Math.ceil(lines.length / perCall));
+  return Array.from({ length: calls }, (_, part) => shortlistSystem(lines.filter((__, i) => i % calls === part).join("\n")));
 }
 
 /** One press, end to end: what a probe, the eval and a test call. */
@@ -276,16 +276,21 @@ async function finishTheRead(
       billed.push({ model: deps.shortlistModel, usage: NO_USAGE, step: "shortlist", effort: null, noCall: true });
       return nothing(0);
     }
-    const first = await deps.shortlist({
-      system: shortlistPrefix(facts),
-      cache: !facts.narrowed,
-      user: shortlistRequest({ words: input.words, filters: input.filters, cards: facts.cards }),
-      // Its own share, but never past what is left of the whole: loading the inputs counts too.
-      deadlineMs: Math.max(1, Math.min(READ_SHORTLIST_DEADLINE_MS, READ_TOTAL_DEADLINE_MS - (deps.now() - started0))),
-    });
-    bill(deps.shortlistModel, first, "shortlist", READ_SHORTLIST_EFFORT);
-    if (!first.ok) return failed(first);
-    const shortlist = validShortlist(first.value, allowedKeys(facts.pool, facts.cards));
+    const user = shortlistRequest({ words: input.words, filters: input.filters, cards: facts.cards });
+    // Its own share, but never past what is left of the whole: loading the inputs counts too.
+    const deadlineMs = Math.max(1, Math.min(READ_SHORTLIST_DEADLINE_MS, READ_TOTAL_DEADLINE_MS - (deps.now() - started0)));
+    // Settled together, so a part that throws never leaves another's bill behind.
+    const parts = await Promise.allSettled(shortlistPrefixes(facts).map((system) => deps.shortlist({ system, user, deadlineMs })));
+    for (const p of parts) if (p.status === "fulfilled") bill(deps.shortlistModel, p.value, "shortlist", READ_SHORTLIST_EFFORT);
+    const allowed = allowedKeys(facts.pool, facts.cards);
+    const lists: number[][] = [];
+    for (const p of parts) {
+      if (p.status === "rejected") throw p.reason;
+      // A part missing is commanders never looked at, so the read fails and is refunded rather than answer from the rest.
+      if (!p.value.ok) return failed(p.value);
+      lists.push(validShortlist(p.value.value, allowed));
+    }
+    const shortlist = mergeShortlists(lists);
     if (shortlist.length === 0) return nothing(0);
 
     // Step 2, the judgement, in whatever is left of the whole deadline.
