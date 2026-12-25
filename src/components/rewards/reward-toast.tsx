@@ -1,10 +1,10 @@
 "use client";
-// The moment a credit lands (reward credits): the app's toast, dressed up for the occasion. A big diamond flips in over
-// the pack band's rays with a burst of sparks, a cheer names what was done, and the new pips fill in the row of six.
+// The moment a credit lands (reward credits): the app's toast, dressed up for the occasion. A dark
+// foil diamond fades up, light passes over it once, a cheer names what was done, and the new pips fill in the row of six.
 // Several at once, as for a player whose past games and friends already count, are one toast. The motion is `.rwt` in
 // globals.css; reduced motion draws the settled frame.
 
-import { useRef, useState, type CSSProperties } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { rewardsCopy } from "../../lib/copy/rewards";
 import { DISCOVERIES, type Discovery } from "../../lib/rewards/rule";
@@ -14,13 +14,6 @@ const c = rewardsCopy;
 /** Longer than a receipt: this one is meant to be seen, and nothing waits on it. */
 const REWARD_TOAST_MS = 8000;
 const ALL = DISCOVERIES.length;
-
-// Sparks: where each ends (x, y from the diamond's middle), its turn, and its color.
-const SPARKS = [
-  [-34, -26, 200, "var(--accent)"], [-20, -40, -160, "var(--fg)"], [6, -44, 240, "var(--accent-text)"], [30, -36, -200, "var(--accent)"],
-  [39, -16, 180, "var(--fg)"], [37, 22, -220, "var(--accent)"], [16, 40, 160, "var(--accent-text)"], [-14, 42, -180, "var(--accent)"],
-  [-34, 26, 220, "var(--fg)"], [-42, -4, -140, "var(--accent-text)"],
-] as const;
 
 /** `earned`: how many of the six the player has now, the new ones included. */
 export function RewardToast({ keys, earned, onDone }: { keys: readonly (Discovery | "week")[]; earned: number; onDone: () => void }) {
@@ -40,16 +33,13 @@ export function RewardToast({ keys, earned, onDone }: { keys: readonly (Discover
       title={
         <span className="flex items-center gap-[16px]">
           <span aria-hidden className="rwt">
-            <i className="rays" />
             <i className="glow" />
-            {SPARKS.map(([x, y, turn, color]) => (
-              <i key={`${x},${y}`} className="spark" style={{ "--x": `${x}px`, "--y": `${y}px`, "--r": `${turn}deg`, background: color } as CSSProperties} />
-            ))}
             <i className="gem">
               <b>+{keys.length}</b>
+              <i className="shine" />
             </i>
           </span>
-          <span className="flex min-w-0 flex-1 flex-col">
+          <span className="rwt-words flex min-w-0 flex-1 flex-col">
             <span className="pr-[28px] font-display text-[19px] font-bold leading-[1.2] text-[color:var(--fg)]">{cheer}</span>
             <span className="mt-[4px] text-[13px] leading-[1.4] text-[color:var(--fg-body)] [text-wrap:pretty]">{one ? c.landedFor[one] : c.landedMany(keys.length)}</span>
             <span className="flex flex-wrap items-center justify-between gap-x-[12px]">
