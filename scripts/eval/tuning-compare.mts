@@ -22,9 +22,7 @@
  */
 import "../lib/env.mjs";
 
-import { createCipheriv, createPublicKey, publicEncrypt, type KeyObject, randomBytes } from "node:crypto";
 import { parseArgs } from "node:util";
-import { gzipSync } from "node:zlib";
 
 import { LEDGER_LIMITS } from "../../src/lib/eval/ledger-limits";
 import { deckCutsCopy } from "../../src/lib/copy/deck-cuts";
@@ -34,6 +32,7 @@ import type { LookFlag } from "../../src/lib/tuning/second-look";
 import type { BracketAim } from "../../src/lib/tuning/v2/bracket-aim";
 import type { V2CallModel } from "../../src/lib/tuning/v2/engine";
 import { acquireRunLock, readLedger, record, spent } from "./lib/ledger.mjs";
+import { sealed, sealKeyOf } from "./lib/seal.mjs";
 import { isDryRun, SPEND_OPTIONS } from "./lib/spend-flag.mjs";
 
 const CAP_USD = LEDGER_LIMITS["ledger-tuning-compare.jsonl"].hardCapUsd;
@@ -99,7 +98,7 @@ if (isDryRun(args)) {
 }
 
 // A key that cannot seal stops the run here, before anything is paid for.
-const sealKey = args.seal === "" ? null : createPublicKey(Buffer.from(args.seal, "base64").toString("utf8"));
+const sealKey = sealKeyOf(args.seal);
 
 acquireRunLock(args.ledger);
 // `connectStaging`'s read-only setting is the session's, and Neon's pooler shares a session between clients: the setting
@@ -338,16 +337,6 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
   };
 }
 
-/** One result sealed to the dispatcher's key, printed as each case ends so a run cut short keeps what it paid for. */
-function seal(row: Result, to: KeyObject): void {
-  const key = randomBytes(32);
-  const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", key, iv);
-  const body = Buffer.concat([cipher.update(gzipSync(JSON.stringify(row))), cipher.final()]);
-  const wrapped = publicEncrypt({ key: to, oaepHash: "sha256" }, key);
-  log(`sealed: ${[wrapped, iv, cipher.getAuthTag(), body].map((part) => part.toString("base64")).join(".")}`);
-}
-
 let failures = 0;
 for (let rep = 1; rep <= reps; rep++) {
   for (const c of wanted) {
@@ -357,7 +346,8 @@ for (let rep = 1; rep <= reps; rep++) {
       const got = c.tool === "suggest" ? await suggest(c, meter) : await cuts(c, meter);
       const row: Result = { arm: args.arm, id: c.id, rep, ...got, ...meter, seconds: Math.round((Date.now() - start) / 1000) };
       log(`${args.arm} · ${c.id} · rep ${rep}: ${row.outcome}, ${row.calls} calls, ${row.seconds}s, $${row.usd.toFixed(3)}, ${row.tokensIn} in, ${row.tokensOut} out, ${row.adds.length} adds, ${row.cuts.length} cuts, ${row.cuts.filter((l) => l.combo).length} of them combo pieces, ${row.drops.length} dropped`);
-      if (sealKey) seal(row, sealKey);
+      // Printed as each case ends, so a run cut short keeps what it paid for.
+      if (sealKey) log(sealed(row, sealKey));
     } catch (err) {
       // One case failing leaves the rest to run; the cap's own stop repeats for each, sending nothing.
       failures += 1;
