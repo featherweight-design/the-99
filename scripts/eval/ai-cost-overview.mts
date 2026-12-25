@@ -1,0 +1,137 @@
+/**
+ * `pnpm eval:ai-cost-overview [--spend] [--arm name] [--n 40] [--ledger file] [--seal key]`: writes the Overview's FIRST DRAFT
+ * for `n` staging decks and says why each one would be sent back for its repair.
+ *
+ * The repair is a second whole call, about the cost of the first, so what a first draft is refused for is what the Overview
+ * overspends on. Everything here is the app's own: the facts, prompt, schema, call settings, the check and the repair targets
+ * (`run` in `src/lib/synopsis/generate.ts`). Two differences: the reading is built fresh from the deck rather than read as
+ * stored, and the drafts go through the Batch API, at half price. No repair is sent.
+ *
+ * READS staging only, through `connectStaging` (read-only, refused anywhere else); writes to no database. The same `n` gives
+ * the same decks, so two arms are read on one set: dispatch the `AI cost eval` workflow from main, then from the branch.
+ *
+ * THIS REPOSITORY IS PUBLIC, and so are its Actions logs: the log carries counts only. The drafts name cards an account owns,
+ * so they leave the runner sealed (`lib/seal.mts`).
+ *
+ * SPEND: dry by default (`spend-flag.mts`), under the hard cap the `ai-cost` evals share. The batch's worst case is on the
+ * ledger before it is sent, and its meters replace it after.
+ */
+import "../lib/env.mjs";
+
+import { parseArgs } from "node:util";
+
+import { LEDGER_LIMITS } from "../../src/lib/eval/ledger-limits";
+import type { SynopsisFacts } from "../../src/lib/synopsis/facts";
+import type { StagesReply } from "../../src/lib/synopsis/stages";
+import { sendBatch } from "./lib/batch.mjs";
+import { acquireRunLock, readLedger, record, spent } from "./lib/ledger.mjs";
+import { BATCH_DISCOUNT, costUsd, rates } from "./lib/pricing.mjs";
+import { buildParams, parseReply } from "./lib/request.mjs";
+import { sealed, sealKeyOf } from "./lib/seal.mjs";
+import { isDryRun, SPEND_OPTIONS } from "./lib/spend-flag.mjs";
+
+const CAP_USD = LEDGER_LIMITS["ledger-ai-cost.jsonl"].hardCapUsd;
+
+const { values: args } = parseArgs({
+  options: {
+    ...SPEND_OPTIONS, arm: { type: "string", default: "main" }, n: { type: "string", default: "40" }, seal: { type: "string", default: "" },
+    ledger: { type: "string", default: "docs/superpowers/eval/ledger-ai-cost.jsonl" },
+  },
+});
+const n = Number(args.n);
+if (!Number.isInteger(n) || n < 1 || n > 60) throw new Error("eval:ai-cost-overview: --n is not 1 to 60");
+const log = (line: string) => console.log(line);
+
+if (isDryRun(args)) {
+  log(`${n} first drafts. Hard cap $${CAP_USD}, spent $${spent(readLedger(args.ledger)).toFixed(2)}. Dry run: nothing read or called; pay with --spend.`);
+  process.exit(0);
+}
+
+const sealKey = sealKeyOf(args.seal);
+acquireRunLock(args.ledger);
+// The direct host, not the pooler: `connectStaging`'s read-only setting is the session's (as `tuning-compare.mts`).
+process.env.THE_99_NEON_STAGING_DIRECT = process.env.THE_99_NEON_STAGING_DIRECT?.replace("-pooler.", ".");
+const { connectStaging } = await import("./lib/staging.mjs");
+const db = await connectStaging();
+const { sql } = await import("drizzle-orm");
+const { loadDeckProfileFromHead, loadProfileHead } = await import("../../src/lib/profile/load");
+const { resolveFlagsStrict } = await import("../../src/lib/flags/snapshot");
+const { checkReply, factsWithSource, refusedSections, synopsisCallSettings } = await import("../../src/lib/synopsis/generate");
+const { buildSynopsisPrompt } = await import("../../src/lib/synopsis/prompt");
+const { stagesSchemaFor } = await import("../../src/lib/synopsis/stages");
+const { stagesPromptOption, stagesRepairTargets } = await import("../../src/lib/synopsis/stages-run");
+
+// The app's own logs can carry a failed query with its parameters (card and account ids), so only a log's opening tag is kept.
+console.error = console.warn = (first: unknown) => { process.stderr.write(`${/^\[[\w.-]+\] \w+/.exec(String(first))?.[0] ?? "a shared read logged an error"}\n`); };
+
+/** Players' own decks at about full size, in an order that is stable and says nothing about them. Guided build's eval account holds many copies of few decks. */
+const decks = (await db.execute(sql`
+  select d.id, d.user_id from decks d join deck_cards dc on dc.deck_id = d.id
+  where d.user_id not like 'eval%'
+  group by d.id having sum(dc.quantity) between 98 and 102
+  order by md5(d.id::text) limit ${n}
+`)).rows as { id: string; user_id: string }[];
+
+const settings = synopsisCallSettings(true);
+const schema = stagesSchemaFor(3, []);
+const drafts = new Map<string, { facts: SynopsisFacts; params: ReturnType<typeof buildParams>; chars: number }>();
+for (const d of decks) {
+  const head = await loadProfileHead(d.id, d.user_id);
+  if (!head) throw new Error("eval: a staging deck is not readable");
+  const { facts } = await factsWithSource(await loadDeckProfileFromHead(head, await resolveFlagsStrict(d.user_id)), true);
+  const p = buildSynopsisPrompt(facts, undefined, { v2: true, contract8: true, stages: stagesPromptOption(facts) });
+  const params = buildParams({ model: settings.model, maxTokens: settings.maxTokens, schema, ...p }, { effort: settings.effort });
+  drafts.set(d.id, { facts, params, chars: p.system.length + p.user.length });
+}
+
+// Three characters a token overstates English and card names, and nothing is sent twice, so this is the most the batch can bill.
+const r = rates(settings.model);
+const worst = [...drafts.values()].reduce((usd, d) => usd + ((Math.ceil(d.chars / 3) + 4_000) * r.input + settings.maxTokens * r.output) / 1e6 * BATCH_DISCOUNT, 0);
+const before = spent(readLedger(args.ledger));
+if (before + worst > CAP_USD) {
+  log(`STOP: worst case $${worst.toFixed(2)} would cross the $${CAP_USD} cap (spent $${before.toFixed(2)})`);
+  process.exit(1);
+}
+const runId = `overview-${args.arm}-${Date.now()}`;
+record(args.ledger, { at: new Date().toISOString(), runId, source: "pending", usd: worst, requests: drafts.size, pending: runId });
+const { batchId, results } = await sendBatch([...drafts].map(([customId, d]) => ({ customId, params: d.params })), log);
+const usd = results.reduce((sum, got) => sum + (got.ok ? costUsd(settings.model, got.message.usage, { batch: true }) : 0), 0);
+record(args.ledger, { at: new Date().toISOString(), runId, source: batchId, usd, requests: results.length, settles: runId });
+
+/** What a repair target's reason is about, with no card in it. */
+function kindOf(reason: string): string {
+  if (/Key cards, not /.test(reason)) return "keyCards: too few once a card a stage explains is dropped";
+  if (/ gives turn \d+ with /.test(reason)) return `${reason.split(":")[0]}: a turn its ramp card cannot reach`;
+  if (/^primer: tip \d+ needs /.test(reason)) return "primer: a tip names no two cards of its own";
+  if (/ is explained in /.test(reason)) return `${reason.split(":")[0]}: a card explained twice`;
+  return `${reason.split(":")[0]}: the lead tip or its tags`;
+}
+
+const kinds = new Map<string, number>();
+let repaired = 0;
+let malformed = 0;
+let tokensIn = 0;
+let tokensOut = 0;
+for (const got of results) {
+  if (!got.ok) { malformed += 1; log(`a draft failed: ${got.reason}`); continue; }
+  tokensIn += got.message.usage.input_tokens;
+  tokensOut += got.message.usage.output_tokens;
+  const { facts } = drafts.get(got.customId)!;
+  const read = parseReply(schema, got.message);
+  // The parse error can quote the reply, so the public log gets the stop reason alone.
+  if (!read.ok) { malformed += 1; log(`a draft did not parse (${got.message.stop_reason})`); continue; }
+  const reply = read.value as StagesReply;
+  const content = await checkReply(reply, facts, true, true);
+  const extra = stagesRepairTargets(content, reply, facts);
+  const refused = content.verdicts.filter((v) => v.status === "refused");
+  const why = new Set([...refused.map((v) => `${v.section}: refused, ${v.reason}`), ...extra.reasons.map(kindOf)]);
+  if (refusedSections(content).length > 0 || extra.sections.length > 0) repaired += 1;
+  for (const k of why) kinds.set(k, (kinds.get(k) ?? 0) + 1);
+  if (sealKey) log(sealed({ arm: args.arm, deckId: got.customId, facts, reply, content, extra, usage: got.message.usage }, sealKey));
+}
+const checked = results.length - malformed;
+log(`${args.arm}: ${checked} drafts checked, ${repaired} would be repaired (${checked === 0 ? 0 : Math.round((repaired / checked) * 100)}%), ${malformed} failed`);
+log(`tokens a draft: ${Math.round(tokensIn / Math.max(1, results.length))} in, ${Math.round(tokensOut / Math.max(1, results.length))} out`);
+for (const [k, count] of [...kinds].sort((a, b) => b[1] - a[1])) log(`  ${count} × ${k}`);
+log(`batch $${usd.toFixed(2)}; ledger $${spent(readLedger(args.ledger)).toFixed(2)} of $${CAP_USD}`);
+process.exit(malformed === results.length ? 1 : 0);

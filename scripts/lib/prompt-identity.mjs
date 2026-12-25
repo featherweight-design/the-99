@@ -86,6 +86,7 @@ export const CALLERS = {
   "scripts/probe-card-labels-waves.mts": { note: "a fake BatchClient for the labels probe: answers locally, sends nothing" },
   "scripts/eval/corpus.mts": { builders: ["src/lib/synopsis/prompt.ts", "src/lib/tuning/prompt.ts"] },
   "scripts/eval/overview-stages.mts": { builders: ["src/lib/synopsis/prompt.ts"] },
+  "scripts/eval/ai-cost-overview.mts": { builders: ["src/lib/synopsis/prompt.ts"] },
   "scripts/eval/tuning.mts": { builders: ["src/lib/tuning/prompt.ts"] },
   "scripts/eval/tuning-lists.mts": { builders: ["src/lib/tuning/prompt.ts"] },
   "scripts/eval/tuning-focus.mts": { builders: ["src/lib/tuning/prompt.ts"] },
