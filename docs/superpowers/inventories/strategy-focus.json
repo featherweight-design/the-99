@@ -5,7 +5,7 @@
   "rows": [
     {
       "id": "S1-no-focus",
-      "label": "/decks/[id] Analysis: the ring with an empty dashed centre, the legend's radios empty, No focus yet",
+      "label": "/decks/[id] Analysis: the ring with an empty dashed centre, the legend's boxes empty, No focus yet",
       "view": "src/components/decks/strategy-block.tsx",
       "steps": [
         {

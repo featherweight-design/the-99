@@ -1746,7 +1746,7 @@ export function BuilderShell({
       deckId={deck.id}
       onSeeRoleCards={setRoleSheet}
       waiting={cutsWaiting}
-      revision={`${listKey}|${deck.intent ?? ""}|${declaration.declared ?? ""}|${[...lockedIds].sort().join(",")}`}
+      revision={`${listKey}|${deck.intent ?? ""}|${declaration.declared ?? ""}|${[...lockedIds].sort().join(",")}|${strategyFocus.settled ?? ""}|${strategyFocus.settledRevision}`}
     />
   );
   // Read fresh on every open, and again whenever the list, a commander or a lock moves: a locked

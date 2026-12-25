@@ -82,13 +82,13 @@ theme from `--fg-muted` over `--surface-rail`. Proof: `pnpm probe:strategy-focus
 `readCutsPack` reads which cards carry each pick (`focusCarriers`, the ring's own test), the prompt marks them on their own
 lines, and a cut of one is discarded (`focusCard`), as a combo piece's is. The exception is `protectedFocus`: with fewer than
 `FOCUS_KEEP_SPARE` other nonland cards per cut named, the focus is most of the deck (a Goblin deck's Goblins), so none is
-closed and the prompt prefers other cards. `cutsFingerprint` joins the focus only when set. Not on a deck with no focus: its
+closed and the prompt prefers other cards; the box's foot states the rule without that exception. `cutsFingerprint` joins the focus only when set. Not on a deck with no focus: its
 prompt and hash are what they were.
 
 ## Suggested changes aims at the focus
 
 Two picks add to the one-pick prompt, never change it: `RunStrategy.also` and `FocusPack.also` carry the second, the
-candidate list takes the two in turn under the same cap (so the prompt costs the same) and says which each card counts
+candidate list takes the two in turn under the same cap (so a second pick adds only its own list of the deck's cards and a few words a line) and says which each card counts
 toward, and `strategyChips` writes a chip for each.
 
 With a focus set (and the switch on), a Suggested changes run reads it in `tuningInputs` and the run (`tuning-actions.ts`):

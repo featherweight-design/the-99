@@ -1,7 +1,7 @@
 // probe:strategy-focus — a deck's focus of two strategies is picked from the strategy block's legend and cleared by Clear focus,
 // in a real browser, at both widths, and each press survives a reload (the write landed, not only the optimistic draw).
 //
-// The block draws only over a reading, so SF_DECK must be an analyzed deck of the signed-in account with a strategy
+// The block draws only over a reading, so SF_DECK must be an analyzed deck of the signed-in account with three strategies
 // (the strategy-focus inventory's SF_NOFOCUS_DECK). It WRITES that deck's `strategy_focus` and puts the value it found
 // back in a `finally`: run it on a scratch branch off local-dev, never production or staging.
 //
@@ -18,7 +18,7 @@ const { E2E_AUDIT_USER_EMAIL: EMAIL, DATABASE_URL } = requireEnv(["E2E_AUDIT_USE
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
 const DECK = process.env.SF_DECK;
 const PASSWORD = process.env.E2E_AUDIT_USER_PASSWORD;
-if (!DECK) throw new Error("Set SF_DECK to an analyzed deck with a strategy.");
+if (!DECK) throw new Error("Set SF_DECK to an analyzed deck with three strategies.");
 if (!EMAIL.includes("+clerk_test") && !PASSWORD) throw new Error("Set E2E_AUDIT_USER_PASSWORD.");
 if (/the-99\.dev|vercel\.app/.test(BASE)) throw new Error(`refusing ${BASE}: this probe writes`);
 // The presses write through the SERVER's database, which the probe cannot ask. It checks the database this checkout's
@@ -122,7 +122,7 @@ try {
     report(`the clear survives a reload at ${width}`, (await legend(page)).every((r) => !r.checked), "no row checked");
   }
 } finally {
-  // Put the deck's focus back as found.
+  // Put the deck's focus back as found: the same strategies, in the legend's order.
   if (page && touched) {
     await openBlock(page).catch(() => {});
     // With nothing picked, Clear focus is absent and there is nothing to clear.

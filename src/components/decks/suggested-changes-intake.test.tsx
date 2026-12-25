@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
 import { bracketCard, noticedChips, type NoticedChip } from "../../lib/tuning/v2/intake";
 import type { Bracket } from "../../lib/profile/types";
-import { strategyFocusCopy } from "../../lib/copy/strategy-focus";
+import { strategyFocusCopy, strategyName } from "../../lib/copy/strategy-focus";
 import { clampCount, IntakeFocusLine, SameRequestConfirm, SuggestedChangesIntake } from "./suggested-changes-intake";
 
 vi.mock("../../app/cards/tag-actions", () => ({ searchTagCards: async () => [] }));
@@ -170,8 +170,8 @@ describe("IntakeFocusLine", () => {
     render(<IntakeFocusLine picks={[{ key: "tokens", copies: 11 }, { key: "mill", copies: 4 }]} onChange={onChange} />);
     const line = document.querySelector("[data-sc-focus-line]")!;
     expect(line.textContent).toContain(strategyFocusCopy.intakeRow.label);
-    expect(line.textContent).toContain(`11 ${strategyFocusCopy.cards(11)}`);
-    expect(line.textContent).toContain(`4 ${strategyFocusCopy.cards(4)}`);
+    expect(line.textContent).toContain(`${strategyName("tokens")}11 ${strategyFocusCopy.cards(11)}`);
+    expect(line.textContent).toContain(`${strategyName("mill")}4 ${strategyFocusCopy.cards(4)}`);
     fireEvent.click(screen.getByRole("button", { name: strategyFocusCopy.intakeRow.change }));
     expect(onChange).toHaveBeenCalledTimes(1);
   });

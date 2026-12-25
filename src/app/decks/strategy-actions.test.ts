@@ -1,6 +1,6 @@
 // The focus action's wire contract. A server action needs a request and a signed-in reader, so no probe can call it:
 // this file is what catches a write despite a refusal, an unowned deck reaching the update, a repeat pick that writes
-// (and so moves the reader's data stamp), or a missing revalidation. The key check is `parseStrategyKey`, tested beside it.
+// (and so moves the reader's data stamp), or a missing revalidation. The value check is `parseFocus`, tested beside it.
 
 import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
