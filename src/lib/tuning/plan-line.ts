@@ -18,7 +18,7 @@ export const WINS_HEADING = "How this deck wins";
 
 /** Said when the deck's written plan is in the prompt. */
 export const WINS_LINE =
-  `"${WINS_HEADING}" is the deck's plan, in parts, with the cards that carry each part. Judge every card against all of it: a card that serves any one part is on plan, even when it seems to work against another part or against the commander. Where the player's own words differ from it, their words win.`;
+  `"${WINS_HEADING}" is the deck's plan, in parts, with the cards that carry each part. Judge every card against all of it: a card that serves any one part is on plan, even when it seems to work against another part or against the commander. The plan was drafted from the list and can miss a second way the deck wins: when several cards in the deck share one job the plan does not name, treat that job as another part of it, and never call those cards against the plan. Where the player's own words differ from it, their words win.`;
 
 /** The plan as an Overview holds it, with the note it was written from. */
 export type WrittenPlan = WinPlan & { note: string | null };

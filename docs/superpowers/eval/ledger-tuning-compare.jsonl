@@ -416,3 +416,15 @@
 {"at":"2026-12-25T04:32:44.805Z","runId":"plan8-cuts-thorin-1-1798173159548-0","source":"realtime:1","usd":0.03618,"requests":1,"settles":"plan8-cuts-thorin-1-1798173159548-0"}
 {"at":"2026-12-25T04:32:45.740Z","runId":"plan8-cuts-thorin-look-1798173165740-1","source":"pending","usd":0.064276,"requests":1,"pending":"plan8-cuts-thorin-look-1798173165740-1"}
 {"at":"2026-12-25T04:32:49.766Z","runId":"plan8-cuts-thorin-look-1798173165740-1","source":"realtime:1","usd":0.009374,"requests":1,"settles":"plan8-cuts-thorin-look-1798173165740-1"}
+{"at":"2026-12-25T10:54:41.615Z","runId":"wins9-kratos-staples-wins-additions-1798196081615-0","source":"pending","usd":0.249215,"requests":1,"pending":"wins9-kratos-staples-wins-additions-1798196081615-0"}
+{"at":"2026-12-25T10:54:53.375Z","runId":"wins9-kratos-staples-wins-additions-1798196081615-0","source":"realtime:1","usd":0.055162,"requests":1,"settles":"wins9-kratos-staples-wins-additions-1798196081615-0"}
+{"at":"2026-12-25T10:54:54.223Z","runId":"wins9-kratos-staples-wins-cuts-1798196094223-1","source":"pending","usd":0.250245,"requests":1,"pending":"wins9-kratos-staples-wins-cuts-1798196094223-1"}
+{"at":"2026-12-25T10:54:54.306Z","runId":"wins9-kratos-staples-wins-look-1798196094306-2","source":"pending","usd":0.06726,"requests":1,"pending":"wins9-kratos-staples-wins-look-1798196094306-2"}
+{"at":"2026-12-25T10:54:58.092Z","runId":"wins9-kratos-staples-wins-look-1798196094306-2","source":"realtime:1","usd":0.011238,"requests":1,"settles":"wins9-kratos-staples-wins-look-1798196094306-2"}
+{"at":"2026-12-25T10:55:03.614Z","runId":"wins9-kratos-staples-wins-cuts-1798196094223-1","source":"realtime:1","usd":0.017466,"requests":1,"settles":"wins9-kratos-staples-wins-cuts-1798196094223-1"}
+{"at":"2026-12-25T10:55:04.511Z","runId":"wins9-kratos-staples-wins-look-1798196104511-3","source":"pending","usd":0.069772,"requests":1,"pending":"wins9-kratos-staples-wins-look-1798196104511-3"}
+{"at":"2026-12-25T10:55:08.359Z","runId":"wins9-kratos-staples-wins-look-1798196104511-3","source":"realtime:1","usd":0.012722,"requests":1,"settles":"wins9-kratos-staples-wins-look-1798196104511-3"}
+{"at":"2026-12-25T10:55:11.926Z","runId":"wins9-cuts-kratos-wins-1-1798196111926-0","source":"pending","usd":0.254536,"requests":1,"pending":"wins9-cuts-kratos-wins-1-1798196111926-0"}
+{"at":"2026-12-25T10:55:16.811Z","runId":"wins9-cuts-kratos-wins-1-1798196111926-0","source":"realtime:1","usd":0.03286,"requests":1,"settles":"wins9-cuts-kratos-wins-1-1798196111926-0"}
+{"at":"2026-12-25T10:55:17.871Z","runId":"wins9-cuts-kratos-wins-look-1798196117871-1","source":"pending","usd":0.064632,"requests":1,"pending":"wins9-cuts-kratos-wins-look-1798196117871-1"}
+{"at":"2026-12-25T10:55:21.315Z","runId":"wins9-cuts-kratos-wins-look-1798196117871-1","source":"realtime:1","usd":0.006606,"requests":1,"settles":"wins9-cuts-kratos-wins-look-1798196117871-1"}
