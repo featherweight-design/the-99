@@ -67,12 +67,13 @@ console.error = console.warn = (first: unknown) => { process.stderr.write(`${/^\
 // Node prints an uncaught error whole, a failed query's parameters with it, so one that ends the run is logged by its name.
 process.on("uncaughtException", (err) => { console.log(`eval:ai-cost-overview FAILED: ${err instanceof Error ? err.name : "unknown"}`); process.exit(1); });
 
-/** Players' own decks at about full size, in an order that is stable and says nothing about them. Guided build's eval account holds many copies of few decks. */
+/** Players' own decks at about full size, in an order that is stable and says nothing about them. Guided build's eval account holds many copies of few decks.
+ *  The ones whose player said something about the deck come first, since How this deck wins reads that. */
 const decks = (await db.execute(sql`
   select d.id, d.user_id, d.win_note as note, d.intent as tagline from decks d join deck_cards dc on dc.deck_id = d.id
   where d.user_id not like 'eval%'
   group by d.id having sum(dc.quantity) between 98 and 102
-  order by md5(d.id::text)
+  order by coalesce(nullif(d.win_note, ''), d.intent) is null, md5(d.id::text)
 `)).rows as { id: string; user_id: string; note: string | null; tagline: string | null }[];
 
 const settings = synopsisCallSettings(true);

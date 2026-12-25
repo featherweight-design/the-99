@@ -984,3 +984,7 @@
 {"at":"2026-12-25T09:23:00.721Z","runId":"overview-direct-17-1798190551347","source":"realtime:1","usd":0.074016,"requests":1,"settles":"overview-direct-17-1798190551347"}
 {"at":"2026-12-25T09:23:06.919Z","runId":"overview-direct-19-1798190557910","source":"realtime:1","usd":0.078192,"requests":1,"settles":"overview-direct-19-1798190557910"}
 {"at":"2026-12-25T09:23:16.302Z","runId":"overview-direct-21-1798190560156","source":"realtime:1","usd":0.090276,"requests":1,"settles":"overview-direct-21-1798190560156"}
+{"at":"2026-12-25T09:55:59.979Z","runId":"overview-direct-0-1798192559979","source":"pending","usd":0.197978,"requests":1,"pending":"overview-direct-0-1798192559979"}
+{"at":"2026-12-25T09:55:59.983Z","runId":"overview-direct-1-1798192559983","source":"pending","usd":0.19368,"requests":1,"pending":"overview-direct-1-1798192559983"}
+{"at":"2026-12-25T09:56:15.762Z","runId":"overview-direct-0-1798192559979","source":"realtime:1","usd":0.056218,"requests":1,"settles":"overview-direct-0-1798192559979"}
+{"at":"2026-12-25T09:56:16.432Z","runId":"overview-direct-1-1798192559983","source":"realtime:1","usd":0.051054,"requests":1,"settles":"overview-direct-1-1798192559983"}
