@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull, max, ne, sql } from "drizzle-orm";
 
 import { db } from "../../../db";
-import { deckSuggestionItems, deckSuggestionRuns, decks, deckVersions, type ApplySnapshot } from "../../../db/schema";
+import { deckMaybeCards, deckSuggestionItems, deckSuggestionRuns, decks, deckVersions, type ApplySnapshot } from "../../../db/schema";
 import { lockDecksInOrder, pullClaimants, pullInTx } from "../../decks/pull";
 import { undoPullInTx } from "../../decks/pull-undo";
 import { touchDeck } from "../../decks/touch";
@@ -131,6 +131,16 @@ async function lockedLines(tx: Tx, runId: string) {
     .for("update");
 }
 
+/** The Maybeboard rows these additions hold, read under the deck lock and before the swap whose insert deletes them. */
+async function maybeRows(tx: Tx, deckId: string, addIds: readonly string[]): Promise<ReadonlyMap<string, NonNullable<ApplySnapshot["maybe"]>>> {
+  if (addIds.length === 0) return new Map();
+  const rows = await tx
+    .select({ oracleId: deckMaybeCards.oracleId, source: deckMaybeCards.source, addedAt: deckMaybeCards.addedAt })
+    .from(deckMaybeCards)
+    .where(and(eq(deckMaybeCards.deckId, deckId), inArray(deckMaybeCards.oracleId, [...addIds])));
+  return new Map(rows.map((r) => [r.oracleId, { source: r.source, addedAt: r.addedAt.toISOString() }]));
+}
+
 /** Whether this set id was applied (a line carries it) or applied and undone since (the run spent it), for the reader. */
 async function setSettled(runId: string, userId: string, actionId: string): Promise<boolean> {
   const [run] = await db.select({ spentSets: deckSuggestionRuns.spentSets }).from(deckSuggestionRuns)
@@ -228,16 +238,19 @@ export async function applyPicks(args: {
       if (deckTotal(head) !== V2_DECK_TOTAL) throw new Refused({ kind: "notAtSize" });
 
       const now = new Date();
+      const boxed = await maybeRows(tx, run.deckId, plan.adds.flatMap((l) => (l.addOracleId ? [l.addOracleId] : [])));
       const snapshots = new Map<string, ApplySnapshot>();
       for (const line of [...plan.cuts, ...plan.adds]) {
         const swap = await planSwap(tx, run.deckId, line.cutOracleId, line.addOracleId);
         if (!swap.ok) throw new Refused({ kind: "swap", itemId: line.id });
+        const maybe = line.addOracleId ? boxed.get(line.addOracleId) : undefined;
+        const snapshot: ApplySnapshot = maybe ? { ...swap.snapshot, maybe } : swap.snapshot;
         // The verdict and the snapshot first, as `applyItem` writes them: the snapshot is the deck before this line.
         await tx.update(deckSuggestionItems)
-          .set({ verdict: "accepted", verdictAt: now, undoSnapshot: swap.snapshot, applySet: actionId, picked: true })
+          .set({ verdict: "accepted", verdictAt: now, undoSnapshot: snapshot, applySet: actionId, picked: true })
           .where(eq(deckSuggestionItems.id, line.id));
-        await applySwap(tx, run.deckId, line.cutOracleId, line.addOracleId, swap.snapshot);
-        snapshots.set(line.id, swap.snapshot);
+        await applySwap(tx, run.deckId, line.cutOracleId, line.addOracleId, snapshot);
+        snapshots.set(line.id, snapshot);
       }
       // The pulls, after every swap: each is authorized by this deck's draft now holding its addition.
       const pulledFrom: string[] = [];
@@ -329,6 +342,13 @@ export async function undoSet(args: { applySet: string; userId: string }): Promi
       for (const line of order) {
         if (!line.undoSnapshot || !(await restoreSwap(tx, run.deckId, line.cutOracleId, line.addOracleId, line.undoSnapshot))) {
           throw new Refused({ kind: "swap", itemId: line.id });
+        }
+        // Out of the deck again, so back on the Maybeboard it was added from, with its own date and source.
+        const { maybe } = line.undoSnapshot;
+        if (maybe && line.addOracleId) {
+          await tx.insert(deckMaybeCards)
+            .values({ deckId: run.deckId, oracleId: line.addOracleId, source: maybe.source, addedAt: new Date(maybe.addedAt) })
+            .onConflictDoNothing();
         }
         await tx.update(deckSuggestionItems)
           .set({ verdict: "pending", verdictAt: null, undoSnapshot: null, applySet: null })

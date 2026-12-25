@@ -323,7 +323,7 @@ const OWNED_HEADING = "Cards the player owns that fit this deck";
 const OWNED_BY_JOB_HEADING = "Cards the player owns that do what this deck or the request is about";
 const OWNED_OFF_INDEX_HEADING = "Other cards the player owns that fit this deck's colors";
 
-/** The Maybeboard (v2, prompt v23): the additions step alone, with its own rule, and nothing for a deck with an empty one. */
+/** The Maybeboard (v2, prompt v22): the additions step alone, with its own rule, and nothing for a deck with an empty one. */
 function maybeLines(pack: Pick<EvidencePack, "limits" | "maybe">): string[] {
   if (!pack.maybe || pack.maybe.length === 0) return [];
   return [

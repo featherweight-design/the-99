@@ -475,6 +475,15 @@ describe("buildPromptV2", () => {
     for (const text of [system, cachedUser, buildPromptV2(byJob, { ...stage, list: "cuts" }).user]) expect(text).not.toContain("Sulfurous Blast");
   });
 
+  it("lists the Maybeboard in the additions step alone, and nothing for an empty one (prompt v22)", () => {
+    const boxed: EvidencePack = { ...pack, maybe: [{ oracleId: "m", name: "Sulfurous Blast", typeLine: "Instant", text: "Deals 2 damage." }] };
+    const { user, system, cachedUser } = buildPromptV2(boxed, { ...stage, list: "additions" });
+    expect(user).toContain("The deck's Maybeboard:\n- Sulfurous Blast (Instant): Deals 2 damage.");
+    expect(user).toContain("Never mention the Maybeboard in a rationale");
+    for (const text of [system, cachedUser, buildPromptV2(boxed, { ...stage, list: "cuts" }).user]) expect(text).not.toContain("Sulfurous Blast");
+    expect(buildPromptV2({ ...pack, maybe: [] }, { ...stage, list: "additions" }).user).toBe(buildPromptV2(pack, { ...stage, list: "additions" }).user);
+  });
+
   it("lists the combos and tags their pieces in the cached prefix, and bars the cut stage from them (prompt v19)", () => {
     const [first, second, ...rest] = pack.cards;
     const withCombos: EvidencePack = {

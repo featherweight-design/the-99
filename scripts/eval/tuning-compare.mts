@@ -41,6 +41,7 @@ const CAP_USD = LEDGER_LIMITS["ledger-tuning-compare.jsonl"].hardCapUsd;
 type SuggestCase = {
   tool: "suggest"; id: string; deckId: string; /** The older copy whose overview and description stand in. */ overviewDeckId: string;
   n: number; request: string; aim: BracketAim; focus: string | null; ownedOnly: boolean;
+  /** Cards put on the Maybeboard for this case (oracle ids). */ maybeIds?: readonly string[];
 };
 type CutsCase = { tool: "cuts"; id: string; deckId: string };
 
@@ -65,6 +66,13 @@ export const CASES: readonly (SuggestCase | CutsCase)[] = [
     tool: "suggest", id: "goblins", deckId: "49ac5f28-00cd-41cd-b1ec-8612b611b8b2", overviewDeckId: "7284ff0a-6e76-4dc0-8af5-fc630a403b2b",
     n: 8, aim: { choice: "up", target: 3 }, focus: "typal:Goblin", ownedOnly: false,
     request: "Make sure I have the Goblin staples that support Krenko, and some protection for the commander.",
+  },
+  {
+    // The Maybeboard: two cards a Goblin deck wants (Shared Animosity, Skirk Prospector) and one it does not (Darksteel Colossus).
+    tool: "suggest", id: "goblins-maybe", deckId: "49ac5f28-00cd-41cd-b1ec-8612b611b8b2", overviewDeckId: "7284ff0a-6e76-4dc0-8af5-fc630a403b2b",
+    n: 5, aim: { choice: "up", target: 3 }, focus: "typal:Goblin", ownedOnly: false,
+    maybeIds: ["a27445db-33f2-4571-98b5-83206b797484", "c18013e4-0b99-44e3-a2b2-027ace68723a", "1b09d0cf-403c-4a15-aeee-602a1bdaf0c1"],
+    request: "What would make this deck hit harder?",
   },
   { tool: "cuts", id: "cuts-kratos", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75" },
   { tool: "cuts", id: "cuts-zombies", deckId: "3119268e-f824-48ce-8e27-6b8cabe4cb61" },
@@ -195,7 +203,7 @@ async function suggest(c: SuggestCase, meter: Meter): Promise<Omit<Result, "arm"
   const limits = { capCents: null, sets: [], ownedOnly: c.ownedOnly };
   const inputs = { ...read, intent: older.intent, focus: parseStrategyKey(c.focus), limits };
   const { overview } = await readTuningContext(older.head);
-  const { profile, inDeckIds, store, pack } = await readV2Evidence({ inputs, bracket: c.aim, request: c.request, env, overview });
+  const { profile, inDeckIds, store, pack } = await readV2Evidence({ inputs, bracket: c.aim, request: c.request, env, overview, maybeIds: c.maybeIds });
   const rows: Awaited<ReturnType<typeof readResolvedRows>> = [];
   // Each line's card is read before its last delta reaches the engine, once per name, as the app's own run does (`v2/run.ts`).
   const reads = new Map<string, Promise<void>>();

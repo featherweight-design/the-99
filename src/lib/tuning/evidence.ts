@@ -126,7 +126,7 @@ export type EvidencePack = {
   /** `ownedByJob` stopped at its cap, so the owned pool is the top of a longer list and never spent. */
   ownedByJobCut?: boolean;
   /**
-   * The deck's Maybeboard cards it could take (Suggested changes v2, prompt v23; `readMaybeEvidence`), newest first. The
+   * The deck's Maybeboard cards it could take (Suggested changes v2, prompt v22; `readMaybeEvidence`), newest first. The
    * additions weigh them on every run. Absent when the box is empty or holds none that qualify.
    */
   maybe?: { oracleId: string; name: string; typeLine: string; text?: string }[];

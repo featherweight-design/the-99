@@ -47,6 +47,9 @@ const s = vi.hoisted(() => ({
   // New cards for your decks: what the run asked the new-set read, and what it answers (a throw fails soft).
   newSetArgs: null as null | { request: string; ownedOnly?: { userId: string } | null },
   newSetFails: false,
+  // The deck's Maybeboard, and whether the read of it, or of its cards, fails.
+  maybe: [] as string[],
+  maybeFails: null as null | "box" | "cards",
   // The card-facts read (prompt v17): what it was asked, whether it fails, and the swap the bracket stand-in was handed.
   factsAsked: null as null | string,
   factsFail: false,
@@ -80,6 +83,15 @@ vi.mock("../owned-candidates", () => ({
 vi.mock("../owned-by-job", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../owned-by-job")>()),
   readOwnedByJob: async (a: { keys: { requested: readonly string[] } }) => { s.byJobKeys = a.keys; if (s.byJobFails) throw new Error("the owned read failed"); return { cards: s.byJob, complete: true }; },
+}));
+vi.mock("../../decks/maybe", () => ({
+  readMaybe: async () => { if (s.maybeFails === "box") throw new Error("the box read failed"); return s.maybe.map((oracleId) => ({ oracleId })); },
+}));
+vi.mock("../maybe-evidence", () => ({
+  readMaybeEvidence: async (a: { maybeIds: readonly string[] }) => {
+    if (s.maybeFails === "cards") throw new Error("the cards read failed");
+    return a.maybeIds.map((oracleId) => ({ oracleId, name: oracleId, typeLine: "Instant" }));
+  },
 }));
 vi.mock("../../strategy/run", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../strategy/run")>();
@@ -205,6 +217,8 @@ const start = (over: Partial<Parameters<typeof startTuningV2>[0]> = {}) =>
   startTuningV2({ deckId: "deck_1", userId: "user_1", env: STUB, wire: wire(), request: "", ...over });
 
 beforeEach(() => {
+  s.maybe = [];
+  s.maybeFails = null;
   s.factsAsked = null;
   s.factsFail = false;
   s.factsLock = null;
@@ -322,6 +336,21 @@ describe("startTuningV2's refusals, all before a credit is reserved", () => {
     expect(await start({ request: "more draw" })).toMatchObject({ kind: "started" });
     s.last = [{ id: "run_old", fingerprint: "fp", at: new Date(), requestHash: hash }];
     expect(await start({ request: "more draw", wire: wire({ confirmed: true }) })).toMatchObject({ kind: "started" });
+  });
+
+  it("does not call it the same request once the Maybeboard has changed, whatever its order", async () => {
+    const hash = requestHash({ count: 3, text: "", bracketChoice: "none", bracketTarget: 0 });
+    s.last = [{ id: "run_old", fingerprint: "fp", at: new Date(), requestHash: hash, maybeIds: ["m1", "m2"] }];
+    s.maybe = ["m2", "m1"];
+    expect(await start()).toMatchObject({ kind: "confirm" });
+    s.maybe = ["m1", "m3"];
+    expect(await start()).toMatchObject({ kind: "started" });
+  });
+
+  it("starts without the Maybeboard when it cannot be read", async () => {
+    s.maybe = ["m1"];
+    s.maybeFails = "box";
+    expect(await start()).toMatchObject({ kind: "started" });
   });
 
   it("does not call Keep over a range the same request as Keep at its top (review round 1)", async () => {

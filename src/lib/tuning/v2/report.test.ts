@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Drop } from "../validate";
 import type { V2Line, V2List, V2Report } from "./engine";
-import { v2Outcome, v2StartReport } from "./report";
+import { v2Outcome, v2StartReport, withoutMaybe } from "./report";
 
 const line = (id: string, position: number): V2Line => ({
   addOracleId: id, cutOracleId: null, rationale: "r", rationaleShort: "s", evidence: [], position, bracketAfter: null, card: id,
@@ -25,6 +25,14 @@ describe("v2StartReport", () => {
       askedCount: 0, survivedCount: 0, keptCount: 0, hadNotes: true, focus: "tokens",
       v2: { requestHash: "h", restrictions: { capCents: 200, sets: ["mh3"], ownedOnly: false }, in: { add: false, cut: false }, refilling: { add: false, cut: false } },
     });
+  });
+
+  it("names the Maybeboard's cards when it holds any, and drops them when their read failed", () => {
+    const args = { requestHash: "h", restrictions: { capCents: null, sets: [], ownedOnly: false }, hadRequest: false };
+    const read = v2StartReport({ ...args, maybeIds: ["m1", "m2"] });
+    expect(read.v2?.maybeIds).toEqual(["m1", "m2"]);
+    expect(withoutMaybe(read)).toEqual(v2StartReport(args));
+    expect(v2StartReport({ ...args, maybeIds: [] })).toEqual(v2StartReport(args));
   });
 });
 

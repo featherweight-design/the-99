@@ -14,7 +14,7 @@ import type { OwnedCandidate } from "./owned-candidates";
 type Reader = Pick<typeof db, "select">;
 
 /**
- * The deck's Maybeboard as Suggested changes reads it (prompt v23): the cards the player put there because they are
+ * The deck's Maybeboard as Suggested changes reads it (prompt v22): the cards the player put there because they are
  * considering them for this deck. Every run weighs them, whether or not the request says so.
  *
  * WHAT QUALIFIES is what the validator would keep, so the model is never handed a card its choice of would be dropped:

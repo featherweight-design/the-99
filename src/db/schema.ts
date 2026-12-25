@@ -3645,6 +3645,9 @@ export type ApplySnapshot = {
     /** The source's printing pick for the card, when the pull took its last copy and the prune dropped the pick. */
     printing?: { setCode: string; collectorNumber: string } | null;
   };
+  /** Suggested changes v2: the addition's row on the deck's Maybeboard before the apply (its date as ISO). Entering the deck
+   *  deletes that row (`deck_cards_forget_maybe`), so Undo all writes it back. Absent for a card that was not on it. */
+  maybe?: { source: string; addedAt: string };
 };
 
 export type TuningCitation = {
