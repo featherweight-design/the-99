@@ -44,6 +44,25 @@ describe("WelcomeStrip, by state", () => {
     expect(s.className).toContain("var(--accent-dim)");
   });
 
+  it("reward credits: shorter lines, no ✕ while any are left, and the weekly credit once they are used", () => {
+    const day = DAY.replaceAll(" ", "\u00a0");
+    const text = (over: Partial<WelcomeFacts>) => {
+      const { unmount } = render(<WelcomeStrip facts={facts({ units: 10, weekly: true, ...over })} sheet={SHEET} place="dashboard" />);
+      const s = strip()!;
+      const seen = [s.textContent, within(s).queryByRole("button", { name: "Dismiss" }) !== null] as const;
+      unmount();
+      return seen;
+    };
+    const held = text({ left: 10 });
+    expect(held[0]).toContain(`10 welcome credits to use by ${day}.`);
+    expect(held[1]).toBe(false);
+    expect(text({ lot: "partly", left: 6 })[0]).toContain(`6 of 10 welcome credits left, until ${day}.`);
+    expect(text({ lot: "expiring", left: 4, days: 2 })[0]).toContain("4 welcome credits expire in 2 days.");
+    const used = text({ lot: "usedUp", left: 0, teaser: false });
+    expect(used[0]).toContain(welcomeCreditsCopy.strip.freeBack(1, true));
+    expect(used[1]).toBe(true);
+  });
+
   it("partly spent says what is left", () => {
     render(<WelcomeStrip facts={facts({ lot: "partly", left: 9 })} sheet={SHEET} place="dashboard" />);
     expect(strip()!.textContent).toContain(`9 of your 15 welcome credits are left, until ${DAY}.`);

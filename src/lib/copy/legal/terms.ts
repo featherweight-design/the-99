@@ -102,6 +102,30 @@ export const OPEN_TERMS: Readonly<Record<string, string>> = {
   "what-the-smart-tools-tell-you": "The smart tools, commander write-ups and Overviews use AI, and they can be wrong: about a card, about a combo, about a bracket. The bracket readings are partial by design; they flag what they can detect and say so. Treat every suggestion as a suggestion.",
 };
 
+/** The credits lines that change with reward credits (`REWARD_CREDITS_ENABLED`): each shipped line's opening words, then what stands in its place. */
+export const REWARD_TERMS: readonly (readonly [string, readonly string[]])[] = [
+  ["New accounts get 15 welcome credits", [
+    // Literals too; `facts.test.ts` pins them to `REWARD_WELCOME_UNITS`, `WELCOME_DAYS` and `WEEKLY_FREE_CREDITS`.
+    "New accounts get 10 welcome credits, which expire 30 days after the account is made. After that, accounts get 1 free credit a week, which doesn’t add up if it isn’t used. An offer you joined with, such as a card shop’s code, can give more.",
+    "Some features give 1 credit the first time you use them. Earned credits don’t expire. We can take back credits earned by faking games, trades or accounts.",
+  ]],
+  ["Credits are spent in this order:", ["Credits are spent in this order: your free allowance, then welcome credits, then plan credits, then earned credits, then gift credits, then pack credits."]],
+  ["Welcome, plan, gift and pack credits share", [`Welcome, plan, earned, gift and pack credits share one daily limit on how many you can spend, ${PAID_DAILY_LIMIT} a day unless your account has a different one.`]],
+];
+
+/** The Terms while `REWARD_CREDITS_ENABLED` is on app-wide. */
+export function rewardTerms(doc: LegalDoc): LegalDoc {
+  return {
+    ...doc,
+    updated: OPEN_TERMS_UPDATED,
+    sections: doc.sections.map((s) => ({
+      ...s,
+      blocks: s.blocks.map((b) =>
+        b.kind === "list" ? { ...b, items: b.items.flatMap((item) => REWARD_TERMS.find(([opening]) => item.text.startsWith(opening))?.[1].map((text) => ({ text })) ?? [item]) } : b),
+    })),
+  };
+}
+
 /** The Terms while `OPEN_SIGN_UP_ENABLED` is on. */
 export function openTerms(): LegalDoc {
   return {

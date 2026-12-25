@@ -44,7 +44,8 @@ function Card({ n }: { n: 1 | 2 | 3 | 4 }) {
   );
 }
 
-export function PackBand() {
+/** `pack`: the words on the wrapper. The launch note prints its own on the same pack. */
+export function PackBand({ pack = testerNoteCopy.pack }: { pack?: { line1: string; line2: string; numeral: string } }) {
   return (
     <div aria-hidden className="tb">
       <div className="s">
@@ -70,7 +71,7 @@ export function PackBand() {
                 <i className="art">
                   <i className="mk">
                     <Crown />
-                    <i className="nn">{testerNoteCopy.pack.numeral}</i>
+                    <i className="nn">{pack.numeral}</i>
                   </i>
                 </i>
                 <i className="ty" />
@@ -86,12 +87,12 @@ export function PackBand() {
             <span className="panel">
               <span className="mk" style={{ fontSize: 24 }}>
                 <Crown />
-                <span className="nn">{testerNoteCopy.pack.numeral}</span>
+                <span className="nn">{pack.numeral}</span>
               </span>
               <span className="lbl">
-                {testerNoteCopy.pack.line1}
+                {pack.line1}
                 <br />
-                {testerNoteCopy.pack.line2}
+                {pack.line2}
               </span>
             </span>
           </span>

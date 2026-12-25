@@ -204,7 +204,7 @@ export async function loadAccountPage(userId: string, viewerId: string, now: Dat
     email: account.email,
     initials: owner ? null : initials(account),
     canShow: !owner && userId !== viewerId,
-    role: roleLine(owner, allowance.limit, shareMicro),
+    role: roleLine(owner, allowance.limit, shareMicro, allowance.weekly),
     tiles: accountTiles({
       credits: allowance,
       owner,

@@ -175,13 +175,26 @@ counted for the paid-limit read (`PAID_DAILY_LIMIT`, `allowance-rule.ts`). One r
 
 ## Reward credits (`REWARD_CREDITS_ENABLED`, off)
 
-The launch's free credits (Hugh, 2026-12-24), in `src/lib/rewards/`. The switch is resolved per account and stays out of All features until its screens ship: the credit lines still say "reset at" a clock time, `/credits` draws no earned cell, the welcome sheet, Help me choose's intro, the admin's account page and its confirm say "a day", and the public pages still name 15 and one a day.
+The launch's free credits (Hugh, 2026-12-24; screens approved 2026-12-25, `design/design_handoff_the99_reward_credits/`), in `src/lib/rewards/`. The switch is resolved per account and stays out of All features: it changes what free credits an account gets, and starts for everyone on launch day. Off, nothing below draws except the launch note, which opens by date.
 
 - **The free allowance is weekly** for a player on the app-wide default: one credit per rolling seven days (`freeRule`), held at 0 while the welcome lot has a credit (`afterWelcome`). A group's allowance (a shop's, friends') and the owner's stay daily.
 - **The welcome lot is 10**, and 15 for an account with a store code's claim (`flyer_claims`), which was promised it.
 - **Earned lots**: `credit_grants.source = 'earned'`, one unit, never expiring, not in `PAID_SOURCES`, spent after plan lots and before gifts. Six discoveries once per account (`DISCOVERIES`: a camera scan, a tracked game of 15 minutes or more, a trade both people confirmed, feedback of any kind, a friend with cards or a deck, three different smart tools) and one a week, Monday to Sunday UTC, for a logged game or a finished trade. `external_id` is `earned:<reward>:<account>`, so a reward lands once however often it is checked.
 - `grantRewards(userId)` reads what the player has already done and grants what is owed, so past actions count while their record stands (a tracked game's goes after a week; a scan has one only since the column shipped). The presses that can earn call it after their response (`later.ts`); a tool run, the other side of a new friendship and anything done before the switch are found by that player's next check.
 - `user_prefs.card_scanned_at` is the only server record of a scan. It is written whatever the switch says.
+- **A run of 2 or 3 pools earned credits** (`poolEarned`): each earned lot holds one unit and one lot funds a whole run, so `reserveModelCall` first moves the units it needs onto the oldest earned lot (`moveEarned`, inside the reservation's transaction and lock), raising that lot and revoking the same number on the others.
+- **What draws.** Home's Earn free credits list (`HomeRewards`; Hide is saved in `user_prefs.rewards_hidden_at`, and `/credits` keeps the list), and `RewardHost` in the shell, which asks `landedRewardsAction` once a page settles and after a press that can earn (`mayHaveEarned()`), never while a dialog stands over the page. `credit_grants` keeps whether a lot was told, so one tab claims each message once. The scan row opens `/collection?add=scan`, the feedback row `/?feedback=1` (`useAsked`).
+- **Weekly wording** follows `allowance.weekly` in a reader's own lines, and the app-wide switch on the public pages, the Terms (`rewardTerms`) and the landing page.
+- **The launch bonus** (`grantLaunchBonus`): one gift lot from `LAUNCH_AT`, 5 credits and one for each day the player opened the app (`check_in_state.visit_days`), at most 15, for accounts made before launch. `external_id` is `gift:launch:<account>`. It lands on the player's first visit after launch.
+- **The launch note** (`launch-note.ts`): a one-time modal over Home in the week before `LAUNCH_AT`, with the reader's own bonus so far. It needs no switch. An admin sees it any time at `/?preview=launch-note`.
+
+**Launch day, in order:**
+
+1. `LAUNCH_AT` in `src/lib/rewards/launch.ts` is the real date, and `launchNoteCopy` names the same day. If the date moves, change both BEFORE the note opens a week ahead (January 21 for January 28): the note opens by date alone.
+2. Turn `REWARD_CREDITS_ENABLED` on app-wide.
+3. Clear the shop groups' own daily allowance (Admin, Groups). A group's allowance wins over the app-wide one, so without this the shop players keep one a day. Friends' groups that set their own keep theirs.
+4. The shop codes' join page and its admin facts still promise 15 credits and one a day, which was the trial's offer: end the codes or change those words the same day. The testers' note stops by date (`testerNoteDue`).
+5. Then send the launch email: its words say 10 welcome credits and a weekly free one, which is only true with the switch on.
 
 ## The welcome lot (launch epic D1, ruling L5)
 
@@ -193,7 +206,7 @@ The launch's free credits (Hugh, 2026-12-24), in `src/lib/rewards/`. The switch 
   (the purge's), reads the tombstone and its own lot under it, claims the mailbox (below), then inserts `on conflict do nothing` (a lot absorbed there gives the claim back). The expiry is the Clerk event's
   `created_at` plus 30 days, never `now`, so a redelivery cannot extend a lot and an account past its 30 days gets nothing.
 - **The admin Payments tab** (`/admin/payments`, admin plan A2b, A3): a UTC month's revenue from `payment_records` per currency (gross, tax, and net of tax and of refunds less the tax they carried back, counted in the payment's month), the disputes still open and the month's, the accounts whose buying is paused with Let them buy, the Costs page's own spend figure beside it, the month's plan, pack and gift lots, the `credits_granted` events, and Grant credits (`grantCredits` → `grantGift`, one `actionId` per grant). Reads in `src/lib/payments/admin-read.ts`. Proof: `pnpm probe:admin-payments`.
-- Spend order is free, welcome, plan, gift, pack (`SOURCE_RANK`). A gift (admin plan A-R5) never expires, so it goes after plan lots, which can lapse, and before packs, which were bought and can be refunded; /credits draws its Gift cell only while it holds a credit, like Welcome. `heldCredits` is the one definition of "holds a lot"; the 20-a-day
+- Spend order is free, welcome, plan, earned, gift, pack (`SOURCE_RANK`). A gift (admin plan A-R5) never expires, so it goes after plan lots, which can lapse, and before packs, which were bought and can be refunded; /credits draws its Gift cell only while it holds a credit, like Welcome. `heldCredits` is the one definition of "holds a lot"; the 20-a-day
   paid limit applies to welcome runs. A group can set its own paid limit (`flag_groups.paid_daily_limit`, 1 to 1000, the
   admin group editor's "Daily paid runs"): `paidLimitFor` reads the largest among the player's groups, else
   `PAID_DAILY_LIMIT`, and `readAllowance` and `reserveModelCall` (inside its lock) both take it, so the line and the gate

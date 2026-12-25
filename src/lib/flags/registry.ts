@@ -155,8 +155,8 @@ export const ALL_FEATURES_EXCLUDED: Readonly<Partial<Record<SwitchName, string>>
   GUIDED_V2_ENABLED: "charges 3 credits before the copy and the wait that go with it ship",
   // How this deck wins joined 2026-12-24 (Hugh: hidden for a while, on for his account only).
   HOW_DECK_WINS_ENABLED: "Hugh is testing it on his own account before anyone else sees it",
-  // Reward credits joined 2026-12-25: the credit lines still name a daily reset, and the screens await review.
-  REWARD_CREDITS_ENABLED: "makes the free credit weekly before the copy and the screens that go with it ship",
+  // Reward credits joined 2026-12-25: a launch-day change (about January 28), turned on app-wide that day.
+  REWARD_CREDITS_ENABLED: "changes the account's free credits from daily to weekly, which starts for everyone on launch day",
   // SUGGESTED_CHANGES_V2_ENABLED left on 2026-10-29 (Hugh: switches are on by default for his account), once
   // its intake, wait, results and apply had shipped; the switch itself retired 2026-12-21.
 };

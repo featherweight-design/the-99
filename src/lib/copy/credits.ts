@@ -69,18 +69,24 @@ export function localDay(at: Date): string {
 /** The welcome lot's segment on a line (welcome credits R1, Open 3): its own word, in spend order after free. */
 const welcome = (n: number) => `${n} welcome`;
 
-/** The lots a line counts after the free count, in spend order: welcome, then paid (plan, gift and packs as one number).
- *  With no welcome credit it is the shipped `N paid` alone, byte for byte; with welcome and nothing paid, welcome alone. */
-const lots = (paidTotal: number, welcomeLeft: number) =>
-  welcomeLeft > 0 ? (paidTotal > 0 ? `${welcome(welcomeLeft)} · ${paid(paidTotal)}` : welcome(welcomeLeft)) : paid(paidTotal);
+/** The earned credits' segment (reward credits): free ones, so never counted as paid. */
+const earned = (n: number) => `${n} earned`;
+
+/** What a line counts after the free count: welcome, then earned and paid (plan, gift and packs as one number), the paid
+ *  first with `paidFirst` (a plan is held, and is spent before earned credits). With neither welcome nor earned credits
+ *  it is the shipped `N paid` alone, byte for byte. */
+const lots = (paidTotal: number, welcomeLeft: number, earnedLeft = 0, paidFirst = false) => {
+  const rest = [...(earnedLeft > 0 ? [earned(earnedLeft)] : []), ...(paidTotal > 0 ? [paid(paidTotal)] : [])];
+  return [...(welcomeLeft > 0 ? [welcome(welcomeLeft)] : []), ...(paidFirst ? rest.reverse() : rest)].join(" · ") || paid(paidTotal);
+};
 
 /** `1 of 5 free · reset at 2:01 AM`, or `1 of 1 free` while nothing counts (no reset to name). */
 const freeHead = (left: number, total: number, next: Date | null) =>
   next ? `${left} of ${total} free · reset at ${clockTime(next)}` : `${left} of ${total} free`;
 
 /** L2's count: the free head, then the lots in spend order. */
-const withPaid = (left: number, total: number, next: Date | null, paidTotal: number, welcomeLeft = 0) =>
-  `${freeHead(left, total, next)} · ${lots(paidTotal, welcomeLeft)}`;
+const withPaid = (left: number, total: number, next: Date | null, paidTotal: number, welcomeLeft = 0, earnedLeft = 0, paidFirst = false) =>
+  `${freeHead(left, total, next)} · ${lots(paidTotal, welcomeLeft, earnedLeft, paidFirst)}`;
 
 export const creditsCopy = {
   /** What is free and what credits are for, one source for the credits page, the landing and the Credits tour stop. Edit it here; `creditsPageCopy.viewsFree` only points at it. FINAL (Hugh with the copywriter). */
@@ -110,23 +116,28 @@ export const creditsCopy = {
   withPaid,
   /** The free count in the `N of M free` form, with the lots' segment only while one is held (SC-Cost C's last line):
    *  `1 of 1 free`, `1 of 5 free · reset at 2:01 AM`, `1 of 1 free · 15 welcome`. "reset at" only when a credit counts. */
-  freeStanding: (left: number, total: number, next: Date | null, paidTotal = 0, welcomeLeft = 0) =>
-    paidTotal > 0 || welcomeLeft > 0 ? withPaid(left, total, next, paidTotal, welcomeLeft) : freeHead(left, total, next),
+  freeStanding: (left: number, total: number, next: Date | null, paidTotal = 0, welcomeLeft = 0, earnedLeft = 0, paidFirst = false) =>
+    paidTotal > 0 || welcomeLeft > 0 || earnedLeft > 0 ? withPaid(left, total, next, paidTotal, welcomeLeft, earnedLeft, paidFirst) : freeHead(left, total, next),
   /** L3: the free allowance is spent and the next run takes a lot's credit: the welcome lot's while it holds one (it is
    *  spent first, `SOURCE_RANK`), `this run uses 1 of 15 welcome`, with the paid total after it; a paid one otherwise. */
-  paidNext: (total: number, next: Date | null, paidTotal: number, welcomeLeft = 0) =>
-    `${next ? `0 of ${total} free · reset at ${clockTime(next)}` : `0 of ${total} free`} · this run uses 1 of ${lots(paidTotal, welcomeLeft)}`,
+  paidNext: (total: number, next: Date | null, paidTotal: number, welcomeLeft = 0, earnedLeft = 0, paidFirst = false) =>
+    `${next ? `0 of ${total} free · reset at ${clockTime(next)}` : `0 of ${total} free`} · this run uses 1 of ${lots(paidTotal, welcomeLeft, earnedLeft, paidFirst)}`,
   /** `first` / `again` beside a press that will spend a paid credit; `line` is `withPaid`'s form. */
   firstPaid: (line: string) => `Uses a paid credit. ${line}.`,
   againPaid: (line: string) => `Replaces these suggestions and uses a paid credit. ${line}.`,
   /** `first` / `again` beside a press whose run the welcome lot will fund (welcome credits, `firstWelcome`). */
   firstWelcome: (line: string) => `Uses a welcome credit. ${line}.`,
+  /** `first` / `again` beside a press an earned credit will fund (reward credits). */
+  firstEarned: (line: string) => `Uses an earned credit. ${line}.`,
+  againEarned: (line: string) => `Replaces these suggestions and uses an earned credit. ${line}.`,
   againWelcome: (line: string) => `Replaces these suggestions and uses a welcome credit. ${line}.`,
   /** L5: today's paid limit is reached with the free allowance spent. `back` is the earlier of the next free credit and the limit's reset.
    *  Welcome runs count toward the limit like any lot's, so with a welcome credit banked the line says runs, not paid
-   *  credits, and names welcome among what is banked; with none it is the shipped form. */
-  limit: (paidLimit: number, banked: number, back: Date | null, welcomeLeft = 0) =>
-    welcomeLeft > 0
+   *  credits, and names welcome among what is banked, as it does earned ones; with neither it is the shipped form. */
+  limit: (paidLimit: number, banked: number, back: Date | null, welcomeLeft = 0, earnedLeft = 0) =>
+    earnedLeft > 0
+      ? `Today’s ${paidLimit} credit runs are used. Banked: ${lots(banked, welcomeLeft, earnedLeft)}${back ? ` · back at ${clockTime(back)}` : ""}`
+      : welcomeLeft > 0
       ? `Today’s ${paidLimit} credit runs are used. ${banked > 0 ? `${welcomeLeft} welcome and ${banked} paid are` : `${welcomeLeft} welcome ${welcomeLeft === 1 ? "credit is" : "credits are"}`} banked${back ? ` · back at ${clockTime(back)}` : ""}`
       : `Today’s ${paidLimit} paid credits are used. ${banked} more are banked${back ? ` · back at ${clockTime(back)}` : ""}`,
   /** L6: the paid limit is reached but a free credit is ready. */
@@ -162,9 +173,9 @@ export const creditsCopy = {
    */
   two: {
     /** `Uses 2 welcome credits.`: the source that funds the whole run (`runFunding`). A gift is shown as paid. */
-    lead: (source: "free" | "welcome" | "paid") => `Uses 2 ${source} credits.`,
+    lead: (source: "free" | "welcome" | "earned" | "paid") => `Uses 2 ${source} credits.`,
     /** `lead` beside a press that replaces what is on screen: the shipped `again` wording, at 2 credits. */
-    leadAgain: (source: "free" | "welcome" | "paid") => `Replaces these suggestions and uses 2 ${source} credits.`,
+    leadAgain: (source: "free" | "welcome" | "earned" | "paid") => `Replaces these suggestions and uses 2 ${source} credits.`,
     /** B and D: a lot funds it, because a free credit covers 1 to 10. "Free credit", never "free run": the lines count
      *  credits, and the sentence must hold whether the free allowance holds 1 or none. */
     whyLot: "A free credit covers up to 10.",
@@ -172,10 +183,10 @@ export const creditsCopy = {
     whyFree: "A run above 10 counts 2.",
     /** E's count: credits, never runs, and what this run leaves. It extends the shipped forms: `standing`'s `N of M left`
      *  with nothing bought, `withPaid`'s `N of M free` with lots held, whose segment then follows. */
-    freeAfter: (left: number, total: number, after: number, next: Date | null, paidTotal = 0, welcomeLeft = 0) => {
-      const held = paidTotal > 0 || welcomeLeft > 0;
+    freeAfter: (left: number, total: number, after: number, next: Date | null, paidTotal = 0, welcomeLeft = 0, earnedLeft = 0, paidFirst = false) => {
+      const held = paidTotal > 0 || welcomeLeft > 0 || earnedLeft > 0;
       return `${left} of ${total} ${held ? "free" : "left"}, ${after} after this run${next ? ` · reset at ${clockTime(next)}` : ""}${
-        held ? ` · ${lots(paidTotal, welcomeLeft)}` : ""}`;
+        held ? ` · ${lots(paidTotal, welcomeLeft, earnedLeft, paidFirst)}` : ""}`;
     },
     /** B and D's count: the shipped count (`creditCount`) ending the line. */
     count: (line: string) => `${line}.`,
@@ -186,7 +197,24 @@ export const creditsCopy = {
     credits: (creditCount: number) => `${creditCount} ${creditCount === 1 ? "credit" : "credits"}`,
     free: (creditCount: number) => `${creditCount} free ${creditCount === 1 ? "credit" : "credits"}`,
     out: "Get more credits",
-  },  /** The link phrase, for `CreditsText` and for a test that finds it. */
+  },
+
+  /** Reward credits: the free credit is weekly, so a line names a day (`localDay`), never a time, and earned credits have their own word. */
+  weekly: {
+    /** One line's parts, in the order they are spent: `1 free this week · 2 earned`, `2 earned · next free credit Jan 12`. */
+    free: "1 free this week",
+    lots,
+    nextFree: (next: Date) => `next free credit ${localDay(next)}`,
+    /** Today's limit on runs paid from a lot is reached (L6). */
+    paidBack: (at: Date) => `the rest are back at ${clockTime(at)} (daily limit)`,
+    /** L3 standing alone: the next run's own source leads the count. */
+    thisRun: (count: string) => `this run uses 1 of ${count}`,
+    spent: (next: Date | null) => `No credits left.${next ? ` Your next free one is ${localDay(next)}` : ""} · ${link}`,
+    /** The same with no link after it, for a line that goes on. */
+    none: (next: Date | null) => (next ? `no credits left, next free one ${localDay(next)}` : "no credits left"),
+    noneLeft: (next: Date) => `No credits left. Your next free one is ${localDay(next)}.`,
+  },
+  /** The link phrase, for `CreditsText` and for a test that finds it. */
   link,
   /** The owner alone: their month's testing share is used. `month` is any instant in that month. */
   ownerShare: (month: Date) => `You’ve used your testing share for ${monthName(month)}. Friends aren’t affected.`,

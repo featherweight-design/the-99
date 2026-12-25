@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { creditsCopy } from "../copy/credits";
+import { localDay, creditsCopy } from "../copy/credits";
 import { creditAgain, creditCount, creditFirst, creditLineKind, creditSpent, creditShortStanding, creditStanding, creditTwo, expiringPhrase, type LineAllowance } from "./credit-line";
 import { runFunding } from "./allowance-rule";
 
@@ -166,6 +166,32 @@ describe("welcome credits on the line (D2, Line-and-Chip W1 to W6)", () => {
     const a = w({ used: 1, reopensAt: at(2, 1), welcome: 0, pack: 40 });
     expect(creditStanding(a)).toBe(`0 of 1 free · reset at ${t(at(2, 1))} · this run uses 1 of 40 paid`);
     expect(creditFirst(a)).toMatch(/^Uses a paid credit\. /);
+  });
+});
+
+describe("the weekly free credit (reward credits)", () => {
+  const on = new Date("2027-02-04T19:00:00Z");
+  const week = (over: Partial<LineAllowance> = {}): LineAllowance => ({ used: 0, limit: 1, nextAt: null, reopensAt: null, weekly: true, ...over });
+  const out = (over: Partial<LineAllowance> = {}) => week({ used: 1, nextAt: on, reopensAt: on, ...over });
+
+  it("names this week's credit, then what is held", () => {
+    expect(creditFirst(week())).toBe("Uses a credit. 1 free this week.");
+    expect(creditFirst(week({ earned: 2 }))).toBe("Uses a credit. 1 free this week · 2 earned.");
+  });
+
+  it("names the lot the next run takes, and the day the free one comes back, never a time", () => {
+    expect(creditFirst(out({ earned: 2 }))).toBe(`Uses an earned credit. 2 earned · next free credit ${localDay(on)}.`);
+    expect(creditFirst(week({ limit: 0, welcome: 7, earned: 2 }))).toBe("Uses a welcome credit. 7 welcome · 2 earned.");
+    expect(creditFirst(out())).toBe(creditsCopy.weekly.spent(on));
+  });
+
+  it("at the day's limit, never calls an earned credit paid", () => {
+    const a = out({ welcome: 7, earned: 2, paidLimit: 20, paidUsedToday: 20, paidBackAt: on });
+    expect(creditSpent(a)).toContain("Today’s 20 credit runs are used. Banked: 7 welcome · 2 earned");
+  });
+
+  it("says two earned credits for a run of two", () => {
+    expect(creditTwo(out({ earned: 3 }), { source: "paid", units: 2 })?.lead).toBe("Uses 2 earned credits.");
   });
 });
 

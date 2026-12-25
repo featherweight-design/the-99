@@ -28,6 +28,7 @@ export const helpMeChooseIntroCopy = {
     /** The jump link's trailing arrow, set off by a non-breaking space. */
     jumpArrow: "\u00a0\u2193",
     /** The reader's own daily limit. Omitted while credits are off. */
+    weekly: "1 free credit a week, shared by every tool",
     daily: (free: number) => (free === 1 ? "1 free credit a day, shared by every tool" : `${free} free credits a day, shared by every tool`),
   },
   hide: "Hide",

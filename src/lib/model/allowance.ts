@@ -18,7 +18,7 @@ import {
   type ModelFeature,
 } from "./allowance-rule";
 import type { RefundReason } from "./allowance-rule";
-import { creditTotals, earliestPlanExpiry, pickGrant, welcomeLotExpiry, planCreditsByExpiry, planCreditsExpiringAt, remaining, type CreditGrant, type CreditSource, type GrantBalance } from "./credit-rule";
+import { creditTotals, earliestPlanExpiry, pickGrant, poolEarned, welcomeLotExpiry, planCreditsByExpiry, planCreditsExpiringAt, remaining, type CreditGrant, type CreditSource, type EarnedPool, type GrantBalance } from "./credit-rule";
 import type { ModelUsage } from "./client";
 import { modelCallsEnabled } from "./calls-flag";
 import { recordRefusedCall } from "./refused-log";
@@ -307,6 +307,7 @@ export async function readAllowance(userId: string, now: Date = new Date(), feat
   const free = afterWelcome(rules.get(userId)!, totals.welcome);
   const allowance: Allowance = {
     ...allowanceFrom(rows, now, free.limit, free.windowMs),
+    ...(free.windowMs === WEEKLY_WINDOW_MS ? { weekly: true } : {}),
     ...(paid ? { ...totals, planExpiresAt: earliestPlanExpiry(balances), welcomeExpiresAt: welcomeLotExpiry(balances), planExpiring: planCreditsExpiringAt(balances, earliestPlanExpiry(balances)), planByExpiry: planCreditsByExpiry(balances), paidUsedToday: paid.used, paidLimit: paid.limit, paidBackAt: paid.reopensAt, paidNextAt: paid.nextAt } : {}),
   };
   const refusal = spendRefusal({
@@ -395,7 +396,9 @@ export async function reserveModelCall(
   let creditGrantId: string | null = null;
   if (!freeRoom(allowance, units)) {
     const balances = early ?? await grantBalances(tx, userId, now);
-    const grant = pickGrant(balances, units);
+    // Earned credits come one to a lot, so a run costing more pools them; the pool goes ahead of a gift or a pack.
+    const pool = poolEarned(balances, units);
+    const grantId = pool?.into ?? pickGrant(balances, units)?.id ?? null;
     // The paid limit, counted under the lock above like the free window. Only here, so it never
     // refuses a run the free allowance could fund. Read only while some lot holds a credit.
     const anyLot = pickGrant(balances);
@@ -403,25 +406,38 @@ export async function reserveModelCall(
       ? allowanceFrom(await ledgerRows(tx, userId, now, true), now, await paidLimitFor(tx, userId))
       : null;
     const paidOk = (n: number) => paid !== null && paidRoom({ paidUsed: paid.used, paidLimit: paid.limit }, n);
-    if (!grant || !paidOk(units)) {
+    if (!grantId || !paidOk(units)) {
       // Not out of credits, only short of this run's cost: a one-credit run would have been funded.
       const oneFits = units > 1 && (freeRoom(allowance) || (anyLot !== null && paidOk(1)));
       // Counted for the paid-limit read: outside this transaction, which the caller's throw rolls back. Never throws.
       await recordRefusedCall({
         userId, feature, now,
         source: anyLot?.source ?? "free",
-        cause: !anyLot ? "free" : !grant ? "credits" : "paid-limit",
+        cause: !anyLot ? "free" : !grantId ? "credits" : "paid-limit",
         limit: paid?.limit ?? allowance.limit,
       });
       return oneFits ? { refused: "allowance", costs: units } : { refused: "allowance" };
     }
-    creditGrantId = grant.id;
+    if (pool) await moveEarned(tx, pool);
+    creditGrantId = grantId;
   }
   const [row] = await tx
     .insert(modelCalls)
     .values({ userId, feature, model, origin: "player", createdAt: now, creditGrantId, units })
     .returning({ id: modelCalls.id });
   return row;
+}
+
+/**
+ * Moves earned credits onto one lot (`poolEarned`), under the reservation's lock and in its transaction: what the others
+ * give up is revoked there and added here, so the player's total never changes. Every lot keeps its row and its
+ * `external_id`, which is what stops a reward landing twice, and a refund returns the run's credits to the lot they moved to.
+ */
+async function moveEarned(tx: Tx, pool: EarnedPool): Promise<void> {
+  for (const lot of pool.from) {
+    await tx.update(creditGrants).set({ revokedUnits: sql`${creditGrants.revokedUnits} + ${lot.n}` }).where(eq(creditGrants.id, lot.id));
+  }
+  await tx.update(creditGrants).set({ units: sql`${creditGrants.units} + ${pool.moved}` }).where(eq(creditGrants.id, pool.into));
 }
 
 /**

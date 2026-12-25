@@ -9,6 +9,7 @@
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { trackerSeatBucket, type TRACKER_START_FROM } from "../../lib/analytics/engagement-events";
 import { captureEngagement } from "../../lib/analytics/posthog";
+import { mayHaveEarned } from "../../lib/rewards/signal";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { saveTrackerGameAction, undoTrackerGameAction } from "../../app/play/game-actions";
@@ -273,7 +274,10 @@ export function PlaySurface({
       captureClientError("tracker.result-save", e);
     });
     save.then(
-      (r) => settle(r.ok ? "saved" : "failed"),
+      (r) => {
+        settle(r.ok ? "saved" : "failed");
+        if (r.ok) mayHaveEarned();
+      },
       () => settle("failed"),
     );
   }, [state, over, serverTable, roster, snapshot]); // eslint-disable-line react-hooks/exhaustive-deps -- readLogged reads refs only
@@ -296,7 +300,8 @@ export function PlaySurface({
     const save = chain.current.then(() => saveTrackerGameAction({ startedMs: game.config.startedAt, deckId: me.deckId ?? null, seatCount: players.length, place: mine.place }));
     chain.current = save.then(
       (r) => {
-        if (!r.ok) captureClientError("tracker.solo-save", new Error("refused"));
+        if (r.ok) mayHaveEarned();
+        else captureClientError("tracker.solo-save", new Error("refused"));
       },
       (e) => {
         // A failed call is tried again on the next render; a refusal is the server's decision and is not.

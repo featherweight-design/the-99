@@ -1,6 +1,6 @@
 import { adminCopy, feedbackAdminCopy, flagCopy } from "../copy/admin";
 import { relativeTime } from "./feedback-rule";
-import { allowanceFrom, freeCount, type FreeRule, type LedgerRow } from "../model/allowance-rule";
+import { WEEKLY_FREE_CREDITS, allowanceFrom, freeCount, type FreeRule, type LedgerRow } from "../model/allowance-rule";
 import type { AccountSwitches } from "../flags/explain";
 import { FLAGS, type SwitchName } from "../flags/registry";
 import type { Account } from "./accounts";
@@ -101,15 +101,16 @@ export function accountRows(input: {
 }
 
 /** A4's role line, from the account's ACTUAL daily limit and, for the owner, the share the allowance enforces. */
-export function roleLine(owner: boolean, limit: number, shareMicro: number): string {
-  return owner ? copy.role.owner(limit, capMicro(shareMicro)) : copy.role.other(limit);
+export function roleLine(owner: boolean, limit: number, shareMicro: number, weekly = false): string {
+  // A weekly allowance reads 0 while it waits for the welcome credits; the line names what the account gets.
+  return owner ? copy.role.owner(limit, capMicro(shareMicro)) : copy.role.other(weekly ? WEEKLY_FREE_CREDITS : limit, weekly);
 }
 
 export type Tile = { key: "credits" | "spent" | "presses" | "hub" | "invites"; label: string; figure: string; sub: string | null };
 
 /** A4, A6, A7: Credits now, Spent in ‹Month›, Presses and Tuning hub. */
 export function accountTiles(input: {
-  credits: { used: number; limit: number; reopensAt: Date | null };
+  credits: { used: number; limit: number; reopensAt: Date | null; weekly?: boolean };
   owner: boolean;
   shareMicro: number;
   spentMicro: number;
@@ -120,7 +121,10 @@ export function accountTiles(input: {
   const left = freeCount(input.credits);
   // A7: the reset time only once nothing is left. `reopensAt` is set exactly then (`allowanceFrom`), and
   // says when the next credit comes back; out of credits is the rule's to decide, never a count here.
-  const reset = input.credits.reopensAt ? copy.resetAt(utcClock(input.credits.reopensAt)) : null;
+  const { reopensAt, weekly, limit } = input.credits;
+  // A weekly credit comes back on another day, so it names the day; its limit is 0 while the welcome credits last.
+  const day = (at: Date) => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(at);
+  const reset = weekly && limit === 0 ? copy.afterWelcome : reopensAt ? (weekly ? copy.resetOn(day(reopensAt)) : copy.resetAt(utcClock(reopensAt))) : null;
   const share = input.owner && input.shareMicro > 0 ? copy.ownerShare(Math.round((input.spentMicro / input.shareMicro) * 100), capMicro(input.shareMicro)) : null;
   return [
     { key: "credits", label: copy.tiles.credits, figure: copy.creditsLeft(left, input.credits.limit), sub: reset },

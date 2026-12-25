@@ -193,7 +193,8 @@ describe("reserveModelCall and the origins", () => {
     afterEach(() => { switches.env = {}; });
     const lot = (source: string, units: number) => ({ id: `lot-${source}`, source, units, revokedUnits: 0, expiresAt: source === "welcome" ? new Date(now.getTime() + day) : null, createdAt: new Date(now.getTime() - day) });
     // The reads in order: the lots, their usage (only with a lot), then the free window, then the paid one.
-    const reserve = async (answers: unknown[][], group?: number) => {
+    const reserve = async (answers: unknown[][], group?: number, units = 1) => {
+      const updates: Record<string, unknown>[] = [];
       let inserted: Record<string, unknown> | undefined;
       const queue = [...answers];
       const wheres: unknown[] = [];
@@ -205,8 +206,9 @@ describe("reserveModelCall and the origins", () => {
           return Object.assign(Promise.resolve(rows), { groupBy: async () => rows });
         } }) }),
         insert: () => ({ values: (v: Record<string, unknown>) => { inserted = v; return { returning: async () => [{ id: "call-1" }] }; } }),
+        update: () => ({ set: (v: Record<string, unknown>) => { updates.push(v); return { where: async () => {} }; } }),
       };
-      return { got: await reserveModelCall(tx as never, "user_a", "tuning", "claude-sonnet-5", now), inserted, wheres };
+      return { got: await reserveModelCall(tx as never, "user_a", "tuning", "claude-sonnet-5", now, "player", units), inserted, wheres, updates };
     };
     const spentDaysAgo = (n: number) => [{ status: "spent", createdAt: new Date(now.getTime() - n * day), units: 1 }];
 
@@ -228,6 +230,15 @@ describe("reserveModelCall and the origins", () => {
     it("spends the week's credit before an earned one, and an earned one once it is gone", async () => {
       expect((await reserve([[lot("earned", 1)], [], []])).inserted).toMatchObject({ creditGrantId: null });
       expect((await reserve([[lot("earned", 1)], [], spentDaysAgo(2)])).inserted).toMatchObject({ creditGrantId: "lot-earned" });
+    });
+
+    it("funds a run of two from earned credits held one by one, moving them onto the oldest", async () => {
+      const two = [{ ...lot("earned", 1), id: "older", createdAt: new Date(now.getTime() - 3 * day) }, { ...lot("earned", 1), id: "newer", createdAt: new Date(now.getTime() - day) }];
+      const { inserted, updates } = await reserve([two, [], spentDaysAgo(2)], undefined, 2);
+      expect(inserted).toMatchObject({ creditGrantId: "older", units: 2 });
+      expect(updates.map((u) => Object.keys(u))).toEqual([["revokedUnits"], ["units"]]);
+      const short = await reserve([[two[0]], [], spentDaysAgo(2)], undefined, 2);
+      expect([short.got, short.updates]).toEqual([{ refused: "allowance", costs: 2 }, []]);
     });
 
     it("leaves a group's daily allowance a day's, spent before the welcome lot", async () => {

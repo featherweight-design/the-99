@@ -19,7 +19,7 @@ import { daysUntil, expiringAt } from "./welcome-sheet";
  *   bought. The total is the sum of every source, drawn or not.
  */
 export type BalanceCell = {
-  key: "free" | "welcome" | "plan" | "gift" | "pack";
+  key: "free" | "welcome" | "plan" | "earned" | "gift" | "pack";
   value: number;
   /** The Welcome cell's lot (welcome credits R2): when it stops funding runs, whether that is within the 3 days the
    *  credit line warns at, and the whole days left. Absent on every other cell. */
@@ -58,6 +58,8 @@ export type CreditsModel = {
   total: number;
   freeLeft: number;
   freeLimit: number;
+  /** The free credit is weekly (reward credits), not daily. */
+  weekly: boolean;
   /** When the next free credit comes back, ms since epoch, or null while all are ready. */
   nextAtMs: number | null;
   cells: BalanceCell[];
@@ -71,7 +73,7 @@ export type CreditsModel = {
   plan: PlanCardModel | null;
 };
 
-export type AllowanceFacts = { used: number; limit: number; nextAt: Date | null; welcome?: number; plan?: number; earned?: number; gift?: number; pack?: number; paidUsedToday?: number; paidLimit?: number; paidBackAt?: Date | null; paidNextAt?: Date | null; planExpiresAt?: Date | null; welcomeExpiresAt?: Date | null; planExpiring?: number; planByExpiry?: { at: Date | null; n: number }[] };
+export type AllowanceFacts = { used: number; limit: number; nextAt: Date | null; welcome?: number; plan?: number; earned?: number; weekly?: boolean; gift?: number; pack?: number; paidUsedToday?: number; paidLimit?: number; paidBackAt?: Date | null; paidNextAt?: Date | null; planExpiresAt?: Date | null; welcomeExpiresAt?: Date | null; planExpiring?: number; planByExpiry?: { at: Date | null; n: number }[] };
 
 export function buildCreditsModel(input: {
   switchOn: boolean;
@@ -99,7 +101,8 @@ export function buildCreditsModel(input: {
   if (!readerSeesCredits({ switchOn: input.switchOn, held, everBought: history.length > 0, returning: input.returning ?? false, planHeld: facts.state !== "offer" })) return { sees: false };
   const freeLeft = freeCount(a);
   const oncePack = history.some((r) => r.source === "pack");
-  const cells: BalanceCell[] = [{ key: "free", value: freeLeft }];
+  // A weekly free credit waits for the welcome ones (limit 0 until then), so there is no cell to draw.
+  const cells: BalanceCell[] = a.weekly && a.limit === 0 ? [] : [{ key: "free", value: freeLeft }];
   // The welcome lot is spent after the free allowance and before the others, so its cell sits second. It is drawn only
   // while it holds a credit: it is never bought, so there is no empty cell to explain (D1; D2 owns its wording).
   // Its line names when the lot expires (R1 Open 4), counted from the same clock as the plan card's days.
@@ -117,6 +120,8 @@ export function buildCreditsModel(input: {
   if (plan > 0 || facts.state !== "offer") cells.push({ key: "plan", value: plan });
   // A gift (an admin's support grant, admin plan A-R5) is spent after plan and before pack, and like the welcome lot it
   // is never bought, so its cell is drawn only while it holds a credit.
+  // Earned credits (reward credits) are never bought either.
+  if ((a.earned ?? 0) > 0) cells.push({ key: "earned", value: a.earned ?? 0 });
   if (gift > 0) cells.push({ key: "gift", value: gift });
   if (pack > 0 || oncePack) cells.push({ key: "pack", value: pack });
   // The offer is a purchase, so it follows the switch; a plan the reader already holds is theirs to manage (O2, O3).
@@ -134,6 +139,7 @@ export function buildCreditsModel(input: {
       total: freeLeft + heldCredits(a),
       freeLeft,
       freeLimit: a.limit,
+      weekly: a.weekly ?? false,
       nextAtMs: a.nextAt ? a.nextAt.getTime() : null,
       cells,
       offers: readerSeesOffers({ switchOn: input.switchOn, blocked: input.blocked ?? false }) ? [...input.offers] : null,

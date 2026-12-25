@@ -255,6 +255,8 @@ export const landingCopy = {
     },
     /** READINESS-audit finding 11 DEFECT: "1 free credit a day", and it comes back 24 hours after use (never "+1", never "free run"). */
     daily: { figure: "1", label: "free credit a day", note: "daily refresh 24 hours after you use it" },
+    /** Reward credits: the free credit is weekly, and there is more to earn. */
+    weekly: { figure: "1", label: "free credit a week", note: "plus more you can earn" },
     /** The picture under the block: fifteen diamonds, three over each writing tool. */
     threeTimes: (creditCount: number) => `${creditCount} credits = each writing tool, three times`,
     /** "Every writing tool three times": drawn only while welcome credits are on and the grant is exactly three runs of each of the five tools. The finding-11 qualifier rides only while the 2-credit rule is live. */
@@ -266,6 +268,8 @@ export const landingCopy = {
     costStrip: "What one run costs",
     twice: "That covers every tool at least twice before you spend a thing.",
     twiceV2: "That covers nearly every tool at least twice before you spend a thing.",
+    /** Reward credits: the smaller grant is exactly one run of each listed tool. */
+    once: "That covers every tool once before you spend a thing.",
     keepGoing: "If you like the results, you can purchase a credit pack or a monthly plan.",
     /** Welcome credits off: no "keep going" without a first stretch to keep going from. */
     moreCredits: "More credits come in a pack or a monthly plan.",

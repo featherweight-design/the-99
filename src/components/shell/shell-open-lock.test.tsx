@@ -28,6 +28,8 @@ vi.mock("../../lib/social/trade-match", () => ({ noticeTradeMatches: async () =>
 vi.mock("../rule-zero/seat-notice-host", () => ({ SeatNoticeHost: () => null }));
 const takeover = vi.hoisted(() => ({ on: undefined as boolean | undefined }));
 vi.mock("../release/release-takeover-host", () => ({ ReleaseTakeoverHost: (p: { on: boolean }) => ((takeover.on = p.on), null) }));
+const rewards = vi.hoisted(() => ({ mounts: 0 }));
+vi.mock("../rewards/reward-host", () => ({ RewardHost: () => ((rewards.mounts += 1), null) }));
 vi.mock("next/server", async (importOriginal) => ({ ...(await importOriginal<typeof import("next/server")>()), after: () => {} }));
 vi.mock("../../lib/flags/request", () => ({ requestFlags: async () => state.env }));
 const seen = vi.hoisted(() => ({ rail: undefined as unknown, tab: undefined as unknown }));
@@ -81,5 +83,16 @@ describe("Shell and the open lock", () => {
     state.env = {} as NodeJS.ProcessEnv;
     await renderShell();
     expect(takeover.on).toBe(false);
+  });
+});
+
+describe("Shell and the earned credit message (reward credits)", () => {
+  it("mounts it with the switch on, locked or not, and never with it off", async () => {
+    rewards.mounts = 0;
+    await renderShell();
+    expect(rewards.mounts).toBe(0);
+    state.env = { REWARD_CREDITS_ENABLED: "true" } as unknown as NodeJS.ProcessEnv;
+    await renderShell();
+    expect(rewards.mounts).toBeGreaterThan(0);
   });
 });

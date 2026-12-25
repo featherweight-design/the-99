@@ -6,7 +6,7 @@ import { landingCopy } from "../lib/copy/landing";
 import { resolveFlags } from "../lib/flags/snapshot";
 import { landingClaims } from "../lib/landing/claims";
 import { packPriceEnv, planPriceEnv } from "../lib/payments/stripe";
-import { WELCOME_DAYS, WELCOME_UNITS } from "../lib/payments/welcome";
+import { REWARD_WELCOME_UNITS, WELCOME_DAYS, WELCOME_UNITS } from "../lib/payments/welcome";
 import { publicLandingEnabled } from "../lib/public/flag";
 import { siteOrigin } from "../lib/public/site-origin";
 import { readLandingCommanders } from "../lib/public/landing-commanders";
@@ -54,7 +54,7 @@ export async function landingTree(
 ): Promise<ReactElement> {
   const offer = openOffer(flags);
   const [stats, commanders, precon] = await Promise.all([readLandingStats(), readLandingCommanders(), readLandingPrecon()]);
-  const claims = landingClaims(flags, { units: WELCOME_UNITS, days: WELCOME_DAYS }, { ...packPriceEnv(), ...planPriceEnv() });
+  const claims = landingClaims(flags, { units: WELCOME_UNITS, rewardUnits: REWARD_WELCOME_UNITS, days: WELCOME_DAYS }, { ...packPriceEnv(), ...planPriceEnv() });
   return <Landing stats={stats} commanders={commanders} launchAction={launchAction} precon={precon} claims={claims} open={offer && signUpAt ? { ...offer, to: signUpAt } : offer} />;
 }
 

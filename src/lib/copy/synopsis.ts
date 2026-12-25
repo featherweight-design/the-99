@@ -54,6 +54,8 @@ export const synopsisCopy = {
     writesPaid: (standing: string) => `Also writes the overview, using a paid credit. ${standing}.`,
     /** `writesPaid` when the welcome lot funds the run (welcome credits D2). */
     writesWelcome: (standing: string) => `Also writes the overview, using a welcome credit. ${standing}.`,
+    /** `writesPaid` when an earned credit funds the run (reward credits). */
+    writesEarned: (standing: string) => `Also writes the overview, using an earned credit. ${standing}.`,
     /** 7b: the bracket is still free; only the overview waits. Followed by the used-up line. */
     analyzeUsedUp: "Reads the bracket only; the overview waits for a credit.",
     /** 7e: the overview on screen stays; the used-up line follows. */

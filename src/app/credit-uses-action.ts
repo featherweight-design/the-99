@@ -38,7 +38,7 @@ export async function getCreditUses(): Promise<CreditUses> {
     suggestedTwo: true,
     upgradeUnits: preconUpgradeEnabled(env) ? UPGRADE_UNITS : null,
     lot: lotFacts(state, now, free),
-    standing: spent ? { total: allowance.limit, nextAtMs: (allowance.reopensAt ?? allowance.nextAt)?.getTime() ?? null } : null,
+    standing: spent ? { total: allowance.limit, nextAtMs: (allowance.reopensAt ?? allowance.nextAt)?.getTime() ?? null, ...(allowance.weekly ? { weekly: true } : {}) } : null,
     payments: paymentsEnabled(env),
     sheet: welcomeSheetFor(env, { cards: stats.uniqueCards, decks }),
   };

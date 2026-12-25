@@ -127,6 +127,13 @@ describe("sendCheckIn", () => {
     expect(m.saveState).not.toHaveBeenCalled();
   });
 
+  it("keeps an answer the reader asked to give after the check-in ended, and leaves its state alone", async () => {
+    m.lockState.mockResolvedValue(row({ endedAt: new Date("2026-10-15T09:00:00Z") }));
+    expect(await sendCheckIn({ ...answers, asked: true })).toEqual({ ok: true });
+    expect(m.values).toHaveBeenCalledTimes(1);
+    expect(m.saveState).not.toHaveBeenCalled();
+  });
+
   it("refuses, writing nothing, while the switch is off for the reader", async () => {
     m.requestFlags.mockResolvedValue({ FEEDBACK_ENABLED: "false" });
     expect(await sendCheckIn(answers)).toEqual({ ok: false, reason: "off" });

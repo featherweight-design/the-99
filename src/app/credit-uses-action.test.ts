@@ -31,7 +31,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   m.requireUserId.mockResolvedValue("user_1");
   m.requestFlags.mockResolvedValue({});
-  m.readFreeAllowance.mockResolvedValue(1);
+  m.readFreeAllowance.mockResolvedValue({ limit: 1, windowMs: 86_400_000 });
   m.readWelcomeState.mockResolvedValue({ kind: "none" });
   m.welcomeSheetFor.mockReturnValue(null);
   m.listDecksWithStats.mockResolvedValue([]);

@@ -2773,6 +2773,13 @@ export const userPrefs = pgTable(
      * has not scanned since the column shipped.
      */
     cardScannedAt: timestamp("card_scanned_at", { withTimezone: true }),
+    /**
+     * When this reader hid Home's Earn free credits (reward credits, `lib/rewards/read.ts`): once, only while null,
+     * because of the stamp trigger above. Per account, so it holds on every device; the list stays on /credits.
+     */
+    rewardsHiddenAt: timestamp("rewards_hidden_at", { withTimezone: true }),
+    /** When this reader's launch note was spent (`lib/rewards/launch-note.ts`), written as the tester note's is. */
+    launchNoteSeenAt: timestamp("launch_note_seen_at", { withTimezone: true }),
   },
   (t) => [
     check("user_prefs_commanders_avail_check", sql`${t.commandersAvail} in ('all', 'free')`),
@@ -3163,6 +3170,9 @@ export const creditGrants = pgTable("credit_grants", {
   // The Stripe subscription a plan lot belongs to (null for a pack and a welcome lot). Every expiry the webhook writes
   // is scoped to it, so a late event of an old subscription never moves a newer subscription's lots.
   subscriptionId: text("subscription_id"),
+  // When an earned lot's message was handed to its player (`src/lib/rewards/read.ts`): one update claims every lot not
+  // announced yet, so each is named once, on whichever page is open. Null on every other source.
+  announcedAt: timestamp("announced_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (t) => [
   check("credit_grants_source_check", sql`${t.source} in ('plan', 'pack', 'welcome', 'gift', 'earned')`),

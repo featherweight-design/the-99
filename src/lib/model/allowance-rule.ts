@@ -182,6 +182,8 @@ export type Allowance = {
   /** True while the app-wide model-call switch is off (`MODEL_CALLS_ENABLED`): no press may start, whatever
    *  the credits. A panel treats it as it treats `ownerShare`, with `creditsCopy.paused`. OPTIONAL likewise. */
   paused?: boolean;
+  /** Reward credits: the free credit is a week's, not a day's, and `limit` is 0 while it waits for the welcome credits. OPTIONAL likewise. */
+  weekly?: boolean;
   /** Credits left in lots (`credit-rule.ts`), spent only once `used` reaches `limit`, in `SOURCE_RANK`'s order:
    *  the welcome lot first, then plan, then earned, then gift, then pack credits. OPTIONAL like `ownerShare`, and absent while
    *  the player holds no lot. */

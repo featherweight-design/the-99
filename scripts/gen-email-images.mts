@@ -16,8 +16,8 @@
 //   feature-commanders@2x.png, feature-tune@2x.png, feature-written@2x.png, feature-credits@2x.png: four of the launch
 //   email's five feature pictures (480 wide, shown 320), shot at 2x from the public landing (https://the-99.dev/, read only, phone width) and
 //   cropped so none repeats the words beside it: the hero phone's two commander tiles (art, rank, fit), Suggested changes'
-//   example and Tam's read without its link. The fourth, the value card with only the 15 and +1 rows, is DRAWN here in the
-//   landing's style (`creditsHtml`), since its "+1 free credit every day" row is not on the shipped card.
+//   example and Tam's read without its link. The fourth, the value card with only the 10 and +1 rows, is DRAWN here in the
+//   landing's style (`creditsHtml`), since its "+1 free credit every week" row is not on the shipped card.
 //   feature-guided@2x.png is the fifth and is NOT written here: it is two win conditions of the example build (`src/lib/guided/
 //   example-build.json`), shot from the result screen's own rows (New deck, See an example) and scaled to 480 wide. That screen
 //   is signed in, so this script cannot reach it. If those rows change, shoot it again by hand and commit it.
@@ -209,8 +209,8 @@ b{font-family:'Plex Mono',monospace;font-weight:600;line-height:1}
 .say{font-weight:600;line-height:1.3}
 small{display:block;margin-top:2px;font-size:12.5px;font-weight:400;color:${MUTED}}
 </style></head><body><div id="card">
-<div class="row"><span class="tile gift">${icon("gift", 24)}</span><b class="big">15</b><span class="say" style="font-size:16px">welcome credits<small>when you join, for 30 days</small></span></div>
-<div class="row"><span class="tile sun">${icon("sun", 20)}</span><b class="plus">+1</b><span class="say" style="font-size:15px">free credit every day<small>for as long as you’re a member</small></span></div>
+<div class="row"><span class="tile gift">${icon("gift", 24)}</span><b class="big">10</b><span class="say" style="font-size:16px">welcome credits<small>when you join, for 30 days</small></span></div>
+<div class="row"><span class="tile sun">${icon("sun", 20)}</span><b class="plus">+1</b><span class="say" style="font-size:15px">free credit every week<small>plus more you can earn</small></span></div>
 </div></body></html>`;
 }
 

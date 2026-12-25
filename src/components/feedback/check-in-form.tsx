@@ -11,6 +11,7 @@ import {
   type CheckInPod,
   type CheckInUse,
 } from "../../lib/feedback/check-in-rule";
+import { mayHaveEarned } from "../../lib/rewards/signal";
 import { ModalChrome } from "../decks/receipt-modal";
 import { FriendCard, MiniCardBack } from "../social/friend-card";
 import { SocialToast, type SocialToastState } from "../social/social-toast";
@@ -52,8 +53,10 @@ const OFF = "border-[color:var(--border-strong)] bg-transparent text-[color:var(
 /**
  * `preview` is the admin's look at the check-in (Preview the check-in): the form runs its own phases and calls neither action,
  * so nothing reaches `check_in_state` or the feedback table, as an answer or as a snooze.
+ * `asked`: the reader opened it themselves (`?feedback=1`), so closing it writes nothing and a send counts whatever the
+ * check-in's own state.
  */
-export function CheckInForm({ onClose, preview = false }: { onClose: () => void; preview?: boolean }) {
+export function CheckInForm({ onClose, preview = false, asked = false }: { onClose: () => void; preview?: boolean; asked?: boolean }) {
   const [rating, setRating] = useState<number | null>(null);
   const [uses, setUses] = useState<CheckInUse[]>([]);
   const [pod, setPod] = useState<CheckInPod | null>(null);
@@ -84,7 +87,7 @@ export function CheckInForm({ onClose, preview = false }: { onClose: () => void;
       if (preview) {
         ok = true;
       } else {
-        const result = await sendCheckIn({ rating, uses, pod, note });
+        const result = await sendCheckIn({ rating, uses, pod, note, ...(asked ? { asked: true } : {}) });
         ok = result.ok;
         limited = !result.ok && result.reason === "limited";
       }
@@ -94,6 +97,7 @@ export function CheckInForm({ onClose, preview = false }: { onClose: () => void;
     }
     busy.current = false;
     if (ok) {
+      mayHaveEarned();
       setSentRating(rating);
       setPhase("sent");
       return;
@@ -108,7 +112,7 @@ export function CheckInForm({ onClose, preview = false }: { onClose: () => void;
   // Not now and the ✕ close at once; the write follows and a failure of it changes nothing the reader sees.
   function leave(how: "snooze" | "end") {
     if (phase === "sending") return;
-    if (phase !== "sent" && !preview) void dismissCheckIn(how).catch((e) => captureClientError("feedback.check-in-dismiss", e));
+    if (phase !== "sent" && !preview && !asked) void dismissCheckIn(how).catch((e) => captureClientError("feedback.check-in-dismiss", e));
     onClose();
   }
 
