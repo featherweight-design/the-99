@@ -37,8 +37,10 @@ on:
 permissions:
   contents: read
 
+# One run of a task at a time. Two tasks may run together: the second is dispatched with a pending ledger line for the
+# first's worst case (`unsettled`), so the shared cap still counts both.
 concurrency:
-  group: ai-cost-eval
+  group: ai-cost-eval-${{ github.event.inputs.task }}
   cancel-in-progress: false
 
 jobs:
