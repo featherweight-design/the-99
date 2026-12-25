@@ -6,7 +6,7 @@ import { cutFacts } from "./cuts";
 import { deck, profile, support } from "./cuts-fixture";
 import { buildCutsPack } from "./cuts-evidence";
 import { MAX_CUTS_PER_RUN } from "./cuts-ask";
-import { PLAN_LINE, WINS_LINE } from "./plan-line";
+import { PLAN_LINE, WINS_HEADING, WINS_LINE } from "./plan-line";
 import { buildCutsPrompt, CUTS_PROMPT_VERSION } from "./cuts-prompt";
 
 const build = (intent: string | null = null, sup = true) =>
@@ -72,7 +72,7 @@ describe("buildCutsPrompt", () => {
 
   it("says nothing of a plan on a deck with none", () => {
     const { system, user } = build();
-    expect(system + user).not.toContain("How this deck wins");
+    expect(system + user).not.toContain(WINS_HEADING);
     expect(system).not.toContain(PLAN_LINE);
     expect(build("Big fliers.").system).toContain(PLAN_LINE);
   });
