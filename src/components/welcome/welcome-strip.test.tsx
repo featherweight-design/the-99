@@ -59,7 +59,7 @@ describe("WelcomeStrip, by state", () => {
     expect(text({ lot: "partly", left: 6 })[0]).toContain(`6 of 10 welcome credits left, until ${day}.`);
     expect(text({ lot: "expiring", left: 4, days: 2 })[0]).toContain("4 welcome credits expire in 2 days.");
     const used = text({ lot: "usedUp", left: 0, teaser: false });
-    expect(used[0]).toContain("You now get 1 free credit every week.");
+    expect(used[0]).toContain(welcomeCreditsCopy.strip.freeBack(1, true));
     expect(used[1]).toBe(true);
   });
 

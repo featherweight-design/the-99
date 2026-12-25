@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const s = vi.hoisted(() => ({ rows: [] as unknown[], admin: false, owner: null as string | null, execute: vi.fn() }));
 vi.mock("../../db", async () => {
   const { drizzle } = await import("drizzle-orm/pg-proxy");
-  return { db: Object.assign(drizzle(async () => ({ rows: [] })), { execute: s.execute }) };
+  return { db: Object.assign(drizzle(async () => ({ rows: [] })), { execute: (q: unknown) => s.execute(q) }) };
 });
 vi.mock("../admin/access", () => ({ isAdmin: () => s.admin }));
 vi.mock("../model/allowance", () => ({ modelOwnerUserId: () => s.owner }));
