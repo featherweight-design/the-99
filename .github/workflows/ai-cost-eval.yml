@@ -16,12 +16,13 @@ on:
         type: choice
         options:
           - overview
+          - shortlist
       arm:
         description: "Arm name for the report"
         required: true
         default: main
       n:
-        description: "How many decks"
+        description: "How many decks, or asks"
         required: false
         default: "40"
       unsettled:
@@ -36,8 +37,10 @@ on:
 permissions:
   contents: read
 
+# One run of a task at a time. Two tasks may run together: the second is dispatched with a pending ledger line for the
+# first's worst case (`unsettled`), so the shared cap still counts both.
 concurrency:
-  group: ai-cost-eval
+  group: ai-cost-eval-${{ github.event.inputs.task }}
   cancel-in-progress: false
 
 jobs:

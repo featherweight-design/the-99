@@ -3476,8 +3476,8 @@ export const intakeReads = pgTable("intake_reads", {
   errorClass: text("error_class"),
   chips: jsonb("chips"),
   /**
-   * The read (rework plan, F2): which of its two calls a pending read is in, so the waiting panel
-   * can move from the shortlist to the judgement. Null before the first call starts and once the read
+   * The read (rework plan, F2): which of its two steps a pending read is in, so the waiting panel
+   * can move from the shortlist to the judgement. Null before the first step starts and once the read
    * is settled, however it settled: an outcome or the reaper (or, before 2026-10-12, a Stop).
    */
   phase: text("phase"),

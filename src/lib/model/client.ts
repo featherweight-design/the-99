@@ -75,7 +75,7 @@ export type ModelRequest<T> = {
    *  Omitted, the request is the plain `create` it always was. */
   stream?: boolean;
   /** Mark the system prompt as a cached prefix (`cache_control`, the 5-minute TTL). For a large,
-   *  byte-stable system prompt shared across calls, like the read's commander list: a later call
+   *  byte-stable system prompt shared across calls inside a few minutes: a later call
    *  inside the TTL reads it at 0.1x input. Omitted, the system prompt is the plain string it was. */
   cacheSystem?: boolean;
   /** A cached prefix of the user message: sent as its own text block, marked `cache_control` (the 5-minute TTL), ahead of
