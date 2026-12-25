@@ -96,6 +96,9 @@ export type SectionVerdict =
   | { section: SectionId; status: "ok"; failed: 0; total: number }
   | { section: SectionId; status: "refused"; reason: RefusalReason; failed: number; total: number };
 
+/** What was wrong with a first answer that did not pass: the sections the validator refused, and the stages checks' reasons as the repair was told them. */
+export type FirstDraftFaults = { refused: { section: SectionId; reason: RefusalReason }[]; reasons: string[] };
+
 /**
  * What is stored and shown: every section's verdict, and the content of the ones that passed. A
  * refused section's content is never stored, so no partial sentence can ever reach a reader.

@@ -9,7 +9,7 @@ import type { Job } from "../lib/labels/types";
 import type { EdhrecTag } from "../lib/edhrec/parse";
 import type { CommanderEngine } from "../lib/recs/engine";
 import type { DeckProfile } from "../lib/profile/types";
-import type { CheckedSynopsis } from "../lib/synopsis/types";
+import type { CheckedSynopsis, FirstDraftFaults } from "../lib/synopsis/types";
 import type { ToolCountSummary } from "../lib/tuning/history";
 import type { ValidationReport } from "../lib/tuning/validate";
 import type { CutCite } from "../lib/tuning/cuts-schema";
@@ -3875,6 +3875,13 @@ export const deckSynopses = pgTable("deck_synopses", {
    * without a log. Null for every other outcome and for a failure that carried no status.
    */
   errorStatus: integer("error_status"),
+  /**
+   * What was wrong with the run's first answer. The repair, a second call about as dear as the first, follows unless too
+   * little of the deadline is left; the run's repair part in `model_call_parts` says whether it did. Null is not a pass by
+   * itself: it is also a section's Try again, a run with no first answer, a carried-over row and any run before 2026-12-25.
+   * Beside `content`, not in it: `content` is what a reader is sent.
+   */
+  firstDraft: jsonb("first_draft").$type<FirstDraftFaults>(),
 }, (t) => [
   check("deck_synopses_status_check", sql`${t.status} in ('pending', 'done')`),
   // A run without an allowance unit is a carried-over precon overview, and nothing else is.
