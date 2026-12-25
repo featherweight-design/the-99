@@ -90,6 +90,32 @@ export function pickGrant(balances: readonly GrantBalance[], units = 1): CreditG
   return open[0] ?? null;
 }
 
+/** Credits to move onto one earned lot (`into`) from the others, so it can fund a run whole. */
+export type EarnedPool = { into: string; moved: number; from: readonly { id: string; n: number }[] };
+
+/**
+ * Each reward is a lot of ONE credit and a run is never split across lots, so a run costing two or three could never be
+ * funded by earned credits held one by one. When earned credits are next in spend order (no welcome or plan lot holds the
+ * run) and no single earned lot covers it but together they do, this says what to move onto the oldest. Null otherwise.
+ */
+export function poolEarned(balances: readonly GrantBalance[], units: number): EarnedPool | null {
+  const first = pickGrant(balances, units);
+  if (first && SOURCE_RANK[first.source] <= SOURCE_RANK.earned) return null;
+  const lots = balances.filter((b) => b.grant.source === "earned" && b.remaining > 0).sort((a, b) => spendOrder(a.grant, b.grant));
+  if (lots.length === 0 || lots.reduce((n, b) => n + b.remaining, 0) < units) return null;
+  const [into, ...rest] = lots;
+  const moved = units - into.remaining;
+  let need = moved;
+  const from: { id: string; n: number }[] = [];
+  for (const b of rest) {
+    if (need === 0) break;
+    const n = Math.min(need, b.remaining);
+    from.push({ id: b.grant.id, n });
+    need -= n;
+  }
+  return { into: into.grant.id, moved, from };
+}
+
 /** Credits left per source, for the `Allowance`'s `welcome`, `plan`, `earned`, `gift` and `pack`. */
 export function creditTotals(balances: readonly GrantBalance[]): Record<CreditSource, number> {
   const totals = { welcome: 0, plan: 0, earned: 0, gift: 0, pack: 0 };

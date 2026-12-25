@@ -3,9 +3,28 @@
 // The launch note (reward credits): the tester note's frame with Hugh's thank-you and what changes about free credits,
 // set out in a box so it can't be missed. Once per account.
 
+import { useEffect, useRef, useState } from "react";
+import { spendLaunchNoteAction } from "../../../app/launch-note-actions";
+import { captureClientError } from "../../../lib/sentry/capture-client";
 import { launchNoteCopy as copy } from "../../../lib/copy/launch-note";
 import { BONUS_BASE, BONUS_MOST } from "../../../lib/rewards/rule";
 import { NoteBody } from "./tester-note";
+
+/** The note over Home: spent as it opens, so a tab that loses the claim closes it. `preview`: an admin's look, which spends nothing. */
+export function LaunchNoteOnHome({ weekly, bonus, preview = false }: { weekly: boolean; bonus: number; preview?: boolean }) {
+  const [open, setOpen] = useState(true);
+  const spent = useRef(false);
+  useEffect(() => {
+    if (spent.current || preview) return;
+    spent.current = true;
+    spendLaunchNoteAction()
+      .then((answer) => {
+        if (!answer.claimed) setOpen(false);
+      })
+      .catch((e) => captureClientError("rewards.launch-note-spend", e));
+  }, [preview]);
+  return open ? <LaunchNote weekly={weekly} bonus={bonus} onClose={() => setOpen(false)} /> : null;
+}
 
 /** `weekly`: this reader's own free credit becomes weekly. A group that sets its own credits keeps them, so the line is left out. */
 export function LaunchNote({ weekly, bonus, onClose }: { weekly: boolean; bonus: number; onClose: () => void }) {

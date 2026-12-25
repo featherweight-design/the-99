@@ -16,7 +16,7 @@ export type CreditUses = {
   /** A live welcome lot (the status line's grant line), or null: none, expired or no lot. */
   lot: WelcomeFacts | null;
   /** The shipped `0 of N left · reset at` line's figures when no credit can start a run, decided by the credit line's own rule; null otherwise. The clock time is the reader's, drawn client-side. */
-  standing: { total: number; nextAtMs: number | null } | null;
+  standing: { total: number; nextAtMs: number | null; weekly?: boolean } | null;
   payments: boolean;
   /** The rows with each Try it, judged on this reader's cards and decks; null when there is nothing to list. */
   sheet: WelcomeSheet | null;

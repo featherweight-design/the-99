@@ -10,6 +10,7 @@
 // An answer turns its row into a receipt FOR THE VISIT: the action revalidates `/friends`, so the answered ask leaves
 // the server's rows at once, and the receipt is held here (`receipts`) in the place the row had, never stored.
 import { captureClientError } from "../../lib/sentry/capture-client";
+import { mayHaveEarned } from "../../lib/rewards/signal";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import type { FriendRequestRow, SpareRequestRow, TradeMatchRow, WaitingRow } from "../../lib/social/waiting";
@@ -127,7 +128,10 @@ export function WaitingOnYou({ rows, now, bare = false }: { rows: readonly Waiti
     })();
     declining.current.set(row.key, write);
     const done = await write;
-    if (done && a === "accept") captureEngagement("feature_used", { feature: "friend_accept" });
+    if (done && a === "accept") {
+      captureEngagement("feature_used", { feature: "friend_accept" });
+      mayHaveEarned();
+    }
     if (declining.current.get(row.key) === write) declining.current.delete(row.key);
     if (!done) {
       // Only this press's own receipt: a later answer on the row (Decline, Put back, Accept) keeps its own.

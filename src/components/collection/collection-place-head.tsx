@@ -56,6 +56,8 @@ import { collectionValueCopy } from "../../lib/copy/collection-value";
 import { TargetBox } from "../discovery/targets-provider";
 import type { TargetId } from "../../lib/discovery/targets";
 import { sessionTokenRenewed } from "../../lib/session-token";
+import { ADD_PARAM, ADD_SCAN } from "../../lib/collection/scan-link";
+import { useAsked } from "../../lib/url/asked";
 
 export type CollectionPlace = "cards" | "sets" | "proxies" | "history" | "wishlist";
 
@@ -205,8 +207,20 @@ export function CollectionPlaceHead({
   const openAdd = (e: React.MouseEvent<HTMLElement>) => {
     addTrigger.current = e.currentTarget;
     savedWhileOpen.current = false;
+    setScanFirst(false);
     setAdding(true);
   };
+  // `?add=scan` (a link to the scanner from anywhere): the same sheet, its scanner already up. Each ask opens it once.
+  const [scanFirst, setScanFirst] = useState(false);
+  const scanAsks = useAsked(ADD_PARAM, ADD_SCAN);
+  const [scanAsked, setScanAsked] = useState(0);
+  if (scanAsks !== scanAsked) {
+    setScanAsked(scanAsks);
+    if (scan && !adding) {
+      setScanFirst(true);
+      setAdding(true);
+    }
+  }
   const reread = () => {
     const ticket = ++latest.current;
     void refreshCollectionHeader()
@@ -359,6 +373,7 @@ export function CollectionPlaceHead({
           totalCards={stats.totalCards}
           preconPick={preconPick}
           scan={scan}
+          initialScan={scanFirst}
           onSaved={() => {
             savedWhileOpen.current = true;
             reread();

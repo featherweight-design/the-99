@@ -2,6 +2,8 @@ import { shellUserId } from "./shell-session";
 import { DeckToastStackHost } from "../decks/deck-toast-stack";
 import { CartToastStackHost } from "../decks/cart/cart-toast-stack";
 import { CollectionEditToast } from "../collection/edit-toast";
+import { RewardHost } from "../rewards/reward-host";
+import { rewardCreditsEnabled } from "../../lib/rewards/flag";
 import { CollectionEditScope } from "../cards/collection-edit-scope";
 import { COVERED_WITH_MAIN } from "./covered-layer";
 import { inertExemptProps } from "../../lib/a11y/inert-exempt";
@@ -254,6 +256,8 @@ export default async function Shell({
             the page, so a navigation's screen makes it inert with <main> and its clock stops. */}
         <div {...{ [COVERED_WITH_MAIN]: "" }} {...inertExemptProps} className="contents">
           <CollectionEditToast />
+          {/* A reward credit's message (reward credits), on whatever page is open when it lands; the launch bonus lands here too. */}
+          {rewardCreditsEnabled(env) && <RewardHost />}
         </div>
       </div>
       </MaybeCopyEditor>

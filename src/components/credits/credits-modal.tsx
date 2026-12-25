@@ -103,10 +103,11 @@ function Status({ uses }: { uses: CreditUses }) {
     );
   }
   if (uses.standing) {
-    const { total, nextAtMs } = uses.standing;
+    const { total, nextAtMs, weekly } = uses.standing;
+    const next = nextAtMs === null ? null : new Date(nextAtMs);
     return (
       <p data-credits-status="spent" className={`m-0 font-mono text-[12px] leading-[1.5] text-[color:var(--fg-muted)] ${hydrated ? "" : "invisible"}`}>
-        {creditsCopy.standing(0, total, nextAtMs === null ? null : new Date(nextAtMs))}
+        {weekly && next ? creditsCopy.weekly.noneLeft(next) : creditsCopy.standing(0, total, next)}
       </p>
     );
   }

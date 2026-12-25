@@ -28,6 +28,9 @@ import { playMarker } from "../lib/tracker/play-marker";
 import { loadHomeLogGames } from "../lib/social/rule-zero-log-home";
 import { loadInviteCount } from "../lib/invites/read";
 import { loadHomeFriends } from "../lib/social/home-friends";
+import { LaunchNoteOnHome } from "../components/about/reference/launch-note";
+import { launchNotePreviewRequested, readLaunchNote } from "../lib/rewards/launch-note";
+import { readRewardsState } from "../lib/rewards/read";
 import { readTourSeen, tourDue } from "../lib/discovery/tour";
 import { testerNoteDue, testerNotePreviewRequested } from "../lib/discovery/tester-note";
 import { TESTER_NOTE_PREVIEW } from "../lib/discovery/tester-note-preview";
@@ -375,8 +378,22 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
   // does retire the cache, through the `user_prefs` stamp trigger. A failed read draws no note.
   // An admin's `?preview=tester-note` shows it on demand, without reading or spending the due state and without the
   // tour lead-in (so the button only closes).
-  const notePreview = testerNotePreviewRequested(userId, (await searchParams)?.[TESTER_NOTE_PREVIEW.param]);
+  const asked = (await searchParams)?.[TESTER_NOTE_PREVIEW.param];
+  const notePreview = testerNotePreviewRequested(userId, asked);
   const noteRead = notePreview ? null : perRequest("testerNote", testerNoteDue(userId), () => {
+    recordSoftFailure();
+    return null;
+  });
+  // Earn free credits (reward credits), and the launch note: per request too, since a credit earned, a tool run and a day
+  // passing move no data stamp. Neither draws on a first run. A failed read draws nothing.
+  const launchPreview = launchNotePreviewRequested(userId, asked);
+  const launchRead = data.firstRun ? null : perRequest("launchNote", readLaunchNote(userId, now, launchPreview), (error) => {
+    reportSurvived("home.launch-note", error);
+    recordSoftFailure();
+    return null;
+  });
+  const rewardsRead = data.firstRun ? null : perRequest("rewards", readRewardsState(userId, env, now), (error) => {
+    reportSurvived("home.rewards", error);
     recordSoftFailure();
     return null;
   });
@@ -518,6 +535,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
     }
   }
 
+  const [rewards, launchNote] = await Promise.all([rewardsRead, launchRead]);
   const dashboard = (
     <Dashboard
       stats={data.stats}
@@ -532,6 +550,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
       about={about}
       welcome={welcome && <WelcomeStrip facts={welcome} sheet={welcomeSheet} place={data.stats.uniqueCards > 0 ? "panel" : "dashboard"} />}
       searchUserId={userId}
+      rewards={rewards && !rewards.hidden && data.stats.uniqueCards > 0 ? rewards.state : null}
       signature={signatureStrip}
       noCards={data.stats.uniqueCards === 0}
       feed={feed}
@@ -556,9 +575,11 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
   // The check-in (flyer trial PR 6) asks for itself after the page settles: its due test is outside the cached payload.
   const tour = <HomeTour due={false} mode="dashboard" precons={false} credits={tourCredits} />;
   // Never due for the tour here, so the note's button reads "Close".
-  const page = testerNote ? <>{withReceipt}<TesterNote key={notePreview ? "preview" : "due"} tourDue={false} preview={notePreview} /></> : withReceipt;
+  const page = testerNote ? <>{withReceipt}<TesterNote key={notePreview ? "preview" : "due"} tourDue={false} preview={notePreview} /></>
+    // One note a visit: the testers' first.
+    : launchNote ? <>{withReceipt}<LaunchNoteOnHome key={launchPreview ? "preview" : "due"} {...launchNote} preview={launchPreview} /></> : withReceipt;
   // Drawing Home marks its news seen, so the next drawing takes the lead story away: only after a real absence, never a
   // glance at another app part way through reading it.
   const onReturn = <RefreshOnReturn deploymentId={process.env.VERCEL_DEPLOYMENT_ID ?? null} awayMs={HOME_AWAY_MS} />;
-  return feedbackEnabled(env) ? <>{page}{tour}{onReturn}<CheckInPrompt /></> : <>{page}{tour}{onReturn}</>;
+  return feedbackEnabled(env) ? <>{page}{tour}{onReturn}<CheckInPrompt quiet={testerNote || launchNote !== null} /></> : <>{page}{tour}{onReturn}</>;
 }

@@ -43,7 +43,6 @@ export function ModelConfirm({
   onCancel: () => void;
 }) {
   const [note, setNote] = useState("");
-  const credits = preview.credits.join(" or ");
   const facts: ConfirmFact[] = [
     [copy.facts.who, preview.names.join(", ")],
     [
@@ -54,7 +53,7 @@ export function ModelConfirm({
             copy.cost(copy.capability[c.key], usd(c.reserveMicroUsd)),
             c.meanMicroUsd === null ? copy.noMean : copy.mean(usd(c.meanMicroUsd)),
           ]),
-          ...(credits ? [copy.credits(credits)] : []),
+          ...(preview.credits.length > 0 ? [copy.credits] : []),
         ]}
       />,
     ],

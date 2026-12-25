@@ -1,12 +1,13 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
-import { accountTombstones, creditGrants, deckGames, modelCalls, playerFeedback, trackerGames, userPrefs } from "../../db/schema";
+import { accountTombstones, checkInState, creditGrants, deckGames, modelCalls, playerFeedback, trackerGames, userPrefs } from "../../db/schema";
 import { tombstoneHash } from "../account/purge";
 import { resolveFlags } from "../flags/snapshot";
 import { lockSenderIn } from "../invites/send";
 import { readSocialRewardFacts } from "../social/reward-facts";
 import { rewardCreditsEnabled } from "./flag";
-import { DISCOVERIES, EARNED_UNITS, TRACKED_GAME_MIN_MINUTES, earnedKeys, rewardExternalId, weekKey, weekStart, type RewardFacts, type RewardKey } from "./rule";
+import { LAUNCH_AT, launched } from "./launch";
+import { DISCOVERIES, EARNED_UNITS, TRACKED_GAME_MIN_MINUTES, earnedKeys, launchBonus, launchBonusId, rewardExternalId, weekKey, weekStart, type RewardFacts, type RewardKey } from "./rule";
 
 /**
  * Earned credits' only writer (`rule.ts` decides what earns). Each reward is one `earned` lot of one credit in
@@ -71,6 +72,40 @@ export async function grantRewards(userId: string, now: Date = new Date()): Prom
       .returning({ externalId: creditGrants.externalId });
     const landed = new Set(inserted.map((i) => i.externalId));
     return keys.filter((key) => landed.has(rewardExternalId(userId, key)));
+  });
+}
+
+/** The launch bonus's facts: here before launch (a first Home load or any credit lot), and the days they opened the app. Apart so a test can render its SQL. */
+export function launchBonusFactsQuery(userId: string) {
+  const before = sql`${LAUNCH_AT.toISOString()}::timestamp`;
+  return sql`
+    select
+      (exists (select 1 from ${checkInState} ci where ci.user_id = ${userId} and ci.first_seen_at < ${before})
+        or exists (select 1 from ${creditGrants} cg where cg.user_id = ${userId} and cg.created_at < ${before})) as here,
+      coalesce((select ci.visit_days from ${checkInState} ci where ci.user_id = ${userId}), 0)::int as visit_days`;
+}
+
+/**
+ * The testers' launch bonus, once per account: a `gift` lot of `launchBonus` credits that never expires, from launch day,
+ * while the reader's switch is on. True only for the call that granted it. The same lock and tombstone read as `grantRewards`.
+ */
+export async function grantLaunchBonus(userId: string, now: Date = new Date()): Promise<boolean> {
+  if (!launched(now) || !rewardCreditsEnabled(await resolveFlags(userId))) return false;
+  const externalId = launchBonusId(userId);
+  const held = await db.select({ externalId: creditGrants.externalId }).from(creditGrants).where(eq(creditGrants.externalId, externalId));
+  if (held.length > 0) return false;
+  const { rows } = await db.execute<{ here: boolean; visit_days: number }>(launchBonusFactsQuery(userId));
+  if (rows[0]?.here !== true) return false;
+  const units = launchBonus(Number(rows[0].visit_days));
+  return db.transaction(async (tx) => {
+    await lockSenderIn(tx, userId);
+    const [gone] = await tx.select({ id: accountTombstones.idHash }).from(accountTombstones).where(eq(accountTombstones.idHash, tombstoneHash(userId)));
+    if (gone) return false;
+    const inserted = await tx.insert(creditGrants)
+      .values([{ userId, source: "gift", units, externalId }])
+      .onConflictDoNothing({ target: creditGrants.externalId })
+      .returning({ externalId: creditGrants.externalId });
+    return inserted.length === 1;
   });
 }
 

@@ -38,7 +38,7 @@ export function gateReason(state: TuningState): GateReason | null {
     return { kind: "unchanged", message: deckTuningCopy.announce.unchanged };
   }
   if (!hasCredit(state.allowance)) {
-    return { kind: "allowance", message: deckTuningCopy.allowance.spent };
+    return { kind: "allowance", message: state.allowance.weekly ? deckTuningCopy.allowance.spentWeekly : deckTuningCopy.allowance.spent };
   }
   return null;
 }

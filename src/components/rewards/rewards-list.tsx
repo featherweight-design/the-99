@@ -6,28 +6,23 @@
 import Link from "next/link";
 import { useCreditsModal } from "../credits/credits-modal";
 import { rewardsCopy } from "../../lib/copy/rewards";
-import { DISCOVERIES, TOOLS_NEEDED, type Discovery } from "../../lib/rewards/rule";
+import { DISCOVERIES, TOOLS_NEEDED, type Discovery, type RewardsState } from "../../lib/rewards/rule";
+import { FEEDBACK_HREF } from "../../lib/feedback/ask-link";
+import { SCAN_HREF } from "../../lib/collection/scan-link";
 import { PendingReporter } from "../shell/pending-reporter";
 
 const c = rewardsCopy;
-
-export type RewardsState = {
-  done: readonly Discovery[];
-  /** Different smart tools tried so far, for the row that needs three. */
-  toolsTried: number;
-  weekDone: boolean;
-};
 
 /** Quickest first, so the top of the list is always something to do today. */
 export const REWARD_ORDER: readonly Discovery[] = ["tools", "scan", "friend", "tracker", "trade", "feedback"];
 
 const HREF: Record<Discovery, string> = {
   tools: "/credits",
-  scan: "/collection?add=scan",
+  scan: SCAN_HREF,
   friend: "/friends",
   tracker: "/play",
   trade: "/friends",
-  feedback: "/feedback",
+  feedback: FEEDBACK_HREF,
 };
 
 const SLOT = "box-border flex h-[20px] w-[20px] flex-none items-center justify-center rounded-[6px]";

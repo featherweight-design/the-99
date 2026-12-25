@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { RESERVATION_TTL_MS } from "./allowance-rule";
-import { countsAgainstGrant, creditTotals, earliestPlanExpiry, isLive, planCreditsByExpiry, isPaidSource, pickGrant, remaining, welcomeLotExpiry, type CreditGrant } from "./credit-rule";
+import { countsAgainstGrant, creditTotals, earliestPlanExpiry, isLive, planCreditsByExpiry, isPaidSource, pickGrant, poolEarned, remaining, welcomeLotExpiry, type CreditGrant } from "./credit-rule";
 
 const now = new Date("2026-10-13T12:00:00Z");
 const ago = (ms: number) => new Date(now.getTime() - ms);
@@ -76,6 +76,30 @@ describe("pickGrant: welcome, then plan, then pack", () => {
     const welcome = lot({ id: "welcome", source: "welcome", expiresAt: new Date(now.getTime() - 1) });
     expect(isLive(welcome, now)).toBe(false);
     expect(remaining(welcome, { spent: 0, reserved: [] }, now)).toBe(0);
+  });
+});
+
+describe("poolEarned", () => {
+  const one = (id: string, at: number) => ({ grant: lot({ id, source: "earned", units: 1, createdAt: ago(at) }), remaining: 1 });
+
+  it("moves just enough onto the oldest earned lot when no single one holds the run", () => {
+    expect(poolEarned([one("c", 1), one("a", 3), one("b", 2)], 2)).toEqual({ into: "a", moved: 1, from: [{ id: "b", n: 1 }] });
+    expect(poolEarned([one("c", 1), one("a", 3), one("b", 2)], 3)).toEqual({ into: "a", moved: 2, from: [{ id: "b", n: 1 }, { id: "c", n: 1 }] });
+  });
+
+  it("goes ahead of a pack or a gift that holds the run, and behind a plan or welcome lot that does", () => {
+    const held = (source: CreditGrant["source"]) => ({ grant: lot({ id: source, source }), remaining: 5 });
+    const two = [one("a", 2), one("b", 1)];
+    expect(poolEarned([...two, held("pack"), held("gift")], 2)?.into).toBe("a");
+    expect(poolEarned([...two, held("plan")], 2)).toBeNull();
+    expect(poolEarned([...two, held("welcome")], 2)).toBeNull();
+  });
+
+  it("is null when the earned credits fall short, or one lot already holds the run", () => {
+    expect(poolEarned([one("a", 1)], 2)).toBeNull();
+    expect(poolEarned([], 1)).toBeNull();
+    expect(poolEarned([one("a", 1), one("b", 2)], 1)).toBeNull();
+    expect(poolEarned([{ grant: lot({ id: "big", source: "earned", units: 3 }), remaining: 3 }, one("a", 1)], 2)).toBeNull();
   });
 });
 

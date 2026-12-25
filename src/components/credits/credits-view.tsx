@@ -18,7 +18,8 @@ import { PackOffers, type BuyFailure } from "./pack-offers";
 import { PauseBand } from "./pause-band";
 import { rewardsCopy } from "../../lib/copy/rewards";
 import { DeckBox, DeckBoxBand } from "../decks/deck-box";
-import { RewardRows, type RewardsState } from "../rewards/rewards-list";
+import type { RewardsState } from "../../lib/rewards/rule";
+import { RewardRows } from "../rewards/rewards-list";
 import { PlanCard, type PlanTiming } from "./plan-card";
 import { CancelledBand, ReturnBand, type BandTiming } from "./return-band";
 

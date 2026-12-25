@@ -19,6 +19,8 @@ export const BONUS_BASE = 5;
 export const BONUS_MOST = 15;
 export const launchBonus = (visitDays: number): number => Math.min(BONUS_MOST, BONUS_BASE + Math.max(0, visitDays));
 
+export const launchBonusId = (userId: string): string => `gift:launch:${userId}`;
+
 /** How many different smart tools earn the `tools` credit. */
 export const TOOLS_NEEDED = 3;
 /** The shortest tracked game that counts: a tracker opened and closed is not a game. */
@@ -86,3 +88,20 @@ export function earnedKeys(f: RewardFacts, now: Date): RewardKey[] {
 
 /** An earned lot's `external_id`, whose unique index is what makes each reward land once. */
 export const rewardExternalId = (userId: string, key: RewardKey): string => `earned:${key}:${userId}`;
+
+/** What Earn free credits draws (`read.ts`). */
+export type RewardsState = {
+  done: readonly Discovery[];
+  /** Different smart tools tried so far, for the row that needs three. */
+  toolsTried: number;
+  weekDone: boolean;
+};
+
+/** What the message names: the discoveries that landed, and the week's once however many weeks it covers. */
+export type Landed = { keys: (Discovery | "week")[]; earned: number };
+
+export function landedOf(userId: string, externalIds: readonly string[]): (Discovery | "week")[] {
+  const ids = new Set(externalIds);
+  const week = [...ids].some((id) => id.startsWith("earned:week-"));
+  return [...DISCOVERIES.filter((d) => ids.has(rewardExternalId(userId, d))), ...(week ? ["week" as const] : [])];
+}

@@ -277,6 +277,8 @@ export const deckTuningCopy = {
   // owed to /copy-review.
   allowance: {
     spent: "No credits left. The next one comes back within a day.",
+    /** The same while the free credit is weekly (reward credits). */
+    spentWeekly: "No credits left. Your next free one comes within a week.",
     // A Suggested changes v2 run over 10 swaps costs 2 credits and the player holds 1 (one source funds a run).
     costsTwo: "This run costs 2 credits. Ask for 10 changes or fewer to use 1.",
     // Small items 7, SC-Cost C (copy-reviewed 2026-10-30): above 10 with only the free run to spend, the press is off

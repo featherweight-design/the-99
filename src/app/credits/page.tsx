@@ -26,7 +26,8 @@ import { requestFlags } from "../../lib/flags/request";
 import type { BalanceWelcome } from "../../components/credits/balance";
 import { listDecksWithStats } from "../../lib/decks/read";
 import { getCollectionStats } from "../../lib/home/summary";
-import { readWelcomeState, welcomeSheetFor } from "../../lib/payments/welcome-read";
+import { readRewardsState } from "../../lib/rewards/read";
+import { readFreeAllowance, readWelcomeState, welcomeSheetFor } from "../../lib/payments/welcome-read";
 import { lotFacts } from "../../lib/payments/welcome-sheet";
 import { reportSurvived } from "../../lib/sentry/survived";
 
@@ -78,8 +79,15 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
     notFound();
   }
 
-  const welcome = built.model.cells.some((cell) => cell.key === "welcome") ? await readCellWelcome(userId, env, built.model.freeLimit) : null;
-  return <CreditsView model={built.model} ret={ret} welcome={welcome} />;
+  const [welcome, rewards] = await Promise.all([
+    built.model.cells.some((cell) => cell.key === "welcome") ? readCellWelcome(userId, env) : null,
+    // Earn free credits (reward credits). A failed read draws the page without it.
+    readRewardsState(userId, env).catch((error) => {
+      reportSurvived("credits.rewards", error);
+      return null;
+    }),
+  ]);
+  return <CreditsView model={built.model} ret={ret} welcome={welcome} rewards={rewards?.state ?? null} />;
 }
 
 /**
@@ -87,11 +95,12 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
  * shows. The sheet's Try it follows the reader's cards and decks, as Home's does. A read that fails draws the cell's date
  * line alone, since the cell is the reference that stays, not a place an error belongs.
  */
-async function readCellWelcome(userId: string, env: NodeJS.ProcessEnv, free: number): Promise<BalanceWelcome | null> {
+async function readCellWelcome(userId: string, env: NodeJS.ProcessEnv): Promise<BalanceWelcome | null> {
   const now = new Date();
   try {
-    const [state, stats, decks] = await Promise.all([
+    const [state, free, stats, decks] = await Promise.all([
       readWelcomeState(userId, env, now),
+      readFreeAllowance(userId),
       getCollectionStats(userId),
       listDecksWithStats(userId, "name"),
     ]);

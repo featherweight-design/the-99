@@ -29,7 +29,7 @@ import { ResumeDecks, resumeDecks } from "./resume-decks";
 import { FriendsSection, type FriendsSectionProps } from "./friends-section";
 import { HomeTableCard } from "../rule-zero/home-table-card";
 import { HomeRewards } from "../rewards/home-rewards";
-import type { RewardsState } from "../rewards/rewards-list";
+import type { RewardsState } from "../../lib/rewards/rule";
 import { HomeTrackerCard } from "./home-tracker-card";
 import { HomeLogCard } from "../rule-zero/home-log-card";
 import type { HomeLogEntry } from "../../lib/social/rule-zero-log-home";
@@ -109,7 +109,7 @@ export type DashboardProps = {
    * collection, the panel draws after the tables and the welcome credits become its foot (G15); without, the credits stand alone.
    */
   searchUserId?: string;
-  /** Reward credits: what is earned so far, or null with the switch off or a failed read. */
+  /** Reward credits: what is earned so far, or null with the switch off, the list hidden, no cards yet or a failed read. */
   rewards?: RewardsState | null;
   /** Asking once for a signature card (avatar handoff 20, call 5), or null: the left column's first block. */
   signature?: React.ReactNode;
