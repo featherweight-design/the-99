@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildPlayGroup } from "../../profile/play";
 import type { EvidencePack } from "../evidence";
 import { STUB_ADDITIONS } from "../stub";
+import { toFocus } from "../../strategy/focus-pick";
 
 // Suggested changes v2's run (plan 2026-10-27, PR 3), from the press to the settle, with the database stood in for and
 // the model replaced by the staged stub: the engine, the validator and the stub's own lines are the real ones.
@@ -580,6 +581,13 @@ describe("the v2 run's work", () => {
     expect(s.offIndexArgs!.max).toBe(40);
     expect([...s.offIndexArgs!.exclude!]).toEqual(["own"]);
     expect(s.byJobKeys).toMatchObject({ focuses: [], top: [] });
+    // Both of two picks are asked for.
+    s.inputs = inputs({ focus: toFocus(["tokens", "mill"]), limits: { capCents: null, sets: [], ownedOnly: true } });
+    s.runStrategy = { key: "tokens", name: "Tokens", copies: 4, top: ["tokens"], cards: [], names: new Map(), also: { key: "mill", name: "Mill", copies: 2 } };
+    await run();
+    expect(s.byJobKeys).toMatchObject({ focuses: ["tokens", "mill"] });
+    s.inputs = inputs({ limits: { capCents: null, sets: [], ownedOnly: true } });
+    s.runStrategy = null;
     // A card found by what it does is never offered again by the tier after it.
     s.byJob = [{ oracleId: "job", name: "Job", typeLine: "Instant", does: ["Burn"] }];
     await run();

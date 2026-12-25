@@ -79,7 +79,7 @@ export async function readCutSupport(commander: string, partner: string | null):
   };
 }
 
-/** What a run's inputs were: the list, the locks, the declared bracket, the intent and the Key cards, hashed. */
+/** What a run's inputs were: the list, the locks, the declared bracket, the intent, the Key cards and the focus, hashed. */
 export function cutsFingerprint(head: ProfileHead, locked: readonly string[], intent: string | null, keyCards: readonly string[], focus: string | null): string {
   // The focus joins only when the deck has one, so a deck with none hashes as it did.
   // The Key cards are an input too: a same-list overview retry can change which cards the model
@@ -104,7 +104,7 @@ export type ProposedCutsInputs = {
   intent: string | null;
   /** The overview's Key cards, which are never cut. Part of the fingerprint. */
   keyCards: string[];
-  /** The deck's strategy focus, whose cards a run keeps (`focusKept`). Part of the fingerprint. */
+  /** The deck's strategy focus, whose cards a run keeps (`protectedFocus`). Part of the fingerprint. */
   focus: Focus | null;
 };
 

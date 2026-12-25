@@ -206,6 +206,9 @@ function Legend({
         {rows.map((r, i) => {
           const picked = picks.includes(r.key);
           const after = i > 0 && picks.includes(rows[i - 1].key);
+          const off = full && !picked;
+          // An unavailable row takes its coloured ink to the row's own before it dims (pending-pattern K5).
+          const moved = off ? "not-italic" : "not-italic text-[color:var(--accent-text)]";
           const n = legendCount(r.copies, pending?.[r.key]);
           return (
             <button
@@ -213,7 +216,7 @@ function Legend({
               type="button"
               role="checkbox"
               aria-checked={picked}
-              disabled={full && !picked}
+              disabled={off}
               data-strategy={r.key}
               onClick={() => onPick(toFocus(picked ? picks.filter((key) => key !== r.key) : [...picks, r.key]))}
               className={`flex min-h-[44px] items-center gap-[10px] px-[6px] text-left text-[13px] disabled:cursor-default disabled:opacity-50 md:min-h-[40px] ${
@@ -227,8 +230,8 @@ function Legend({
               </span>
               <span className="ml-auto shrink-0 font-mono text-[11px] font-normal text-[color:var(--fg-muted)]">
                 {n.base}
-                {n.added ? <em className="not-italic text-[color:var(--accent-text)]"> +{n.added}</em> : null}
-                {n.removed ? <em className="not-italic text-[color:var(--accent-text)]"> −{n.removed}</em> : null} {copy.cards(n.base)}
+                {n.added ? <em className={moved}> +{n.added}</em> : null}
+                {n.removed ? <em className={moved}> −{n.removed}</em> : null} {copy.cards(n.base)}
               </span>
               <span
                 aria-hidden

@@ -13,6 +13,7 @@ vi.mock("../../lib/flags/request", () => ({ requestFlags: vi.fn(async () => ENV)
 // prompt, the schema and the validator are the real ones.
 const calls = vi.hoisted(() => ({
   planThrows: false,
+  focusThrows: false,
   inputs: undefined as unknown,
   inputsReads: 0,
   reaped: 0,
@@ -84,6 +85,11 @@ vi.mock("../../lib/decks/cuts-plan-read", () => ({
     return { combos: [], nearCombos: [], comboPieces: new Map(), commanderText: ["Gishath: Vigilance"], colourNeeds: [], basics: [], needs: new Map() };
   },
 }));
+// The cards that carry the focus, by the ring's own test, which is `strategy/run.test.ts`'s: here bear1 carries it.
+vi.mock("../../lib/strategy/run", () => ({
+  loadRunStrategy: async () => { if (calls.focusThrows) throw new Error("strategy read down"); return {}; },
+  focusCarriers: () => [{ name: "Tokens", oracleIds: ["bear1"] }],
+}));
 vi.mock("../../lib/tuning/run-store", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/tuning/run-store")>()),
   runIsPending: async () => calls.runPending,
@@ -146,7 +152,7 @@ const factsFor = (bears = 50): CutFacts => cutFacts({
   declaredBracket: null,
 });
 const inputsFor = (facts: CutFacts, over: object = {}) => ({
-  head: {}, facts, locked: [], allLocked: false, readVersion: 3, fingerprint: "fp", intent: null, ...over,
+  head: {}, facts, locked: [], allLocked: false, readVersion: 3, fingerprint: "fp", intent: null, focus: null, ...over,
 });
 
 beforeEach(() => {
@@ -154,6 +160,7 @@ beforeEach(() => {
   calls.stateRunId = undefined;
   calls.verdictModes = [];
   calls.planThrows = false;
+  calls.focusThrows = false;
   calls.inputs = inputsFor(factsFor());
   calls.inputsReads = 0;
   calls.reaped = 0;
@@ -271,6 +278,23 @@ describe("runProposedCuts, a run that answers", () => {
     await runProposedCuts(DECK);
     expect(calls.modelCalls).toHaveLength(1);
     expect(calls.modelCalls[0].user).not.toContain("The deck's plan.");
+  });
+
+  it("keeps the cards that carry the deck's focus: named in the prompt, and a cut of one never reaches the player", async () => {
+    calls.inputs = inputsFor(factsFor(), { focus: "tokens" });
+    calls.modelOutcome = { ok: true, usage: USAGE, value: { cuts: [
+      { name: "bear1", reason: "Slow.", cites: [{ kind: "cost", mv: 3 }] }, { name: "bear2", reason: "Slow.", cites: [{ kind: "cost", mv: 3 }] },
+    ] } };
+    expect(await runProposedCuts(DECK)).toMatchObject({ ok: true });
+    expect(calls.modelCalls[0].user).toContain("The player's focus: Tokens.");
+    expect(JSON.stringify(calls.persisted[0])).toContain('"rule":"focusCard"');
+  });
+
+  it("fails before a credit is held when the focus cannot be read, rather than cut the cards it keeps", async () => {
+    calls.inputs = inputsFor(factsFor(), { focus: "tokens" });
+    calls.focusThrows = true;
+    await expect(runProposedCuts(DECK)).rejects.toThrow("strategy read down");
+    expect(calls.started).toBe(0);
   });
 
   it("sends the intent the player stored on the deck, as player text, and says so plainly when there is none", async () => {
