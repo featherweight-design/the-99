@@ -55,6 +55,7 @@ const { connectStaging } = await import("./lib/staging.mjs");
 const db = await connectStaging();
 const { sql } = await import("drizzle-orm");
 const { loadDeckProfileFromHead, loadProfileHead } = await import("../../src/lib/profile/load");
+const { holdsIllegalCard } = await import("../../src/lib/notices/read");
 const { resolveFlagsStrict } = await import("../../src/lib/flags/snapshot");
 const { checkReply, factsWithSource, refusedSections, synopsisCallSettings } = await import("../../src/lib/synopsis/generate");
 const { buildSynopsisPrompt } = await import("../../src/lib/synopsis/prompt");
@@ -63,19 +64,24 @@ const { stagesPromptOption, stagesRepairTargets } = await import("../../src/lib/
 
 // The app's own logs can carry a failed query with its parameters (card and account ids), so only a log's opening tag is kept.
 console.error = console.warn = (first: unknown) => { process.stderr.write(`${/^\[[\w.-]+\] \w+/.exec(String(first))?.[0] ?? "a shared read logged an error"}\n`); };
+// Node prints an uncaught error whole, a failed query's parameters with it, so one that ends the run is logged by its name.
+process.on("uncaughtException", (err) => { console.log(`eval:ai-cost-overview FAILED: ${err instanceof Error ? err.name : "unknown"}`); process.exit(1); });
 
 /** Players' own decks at about full size, in an order that is stable and says nothing about them. Guided build's eval account holds many copies of few decks. */
 const decks = (await db.execute(sql`
   select d.id, d.user_id from decks d join deck_cards dc on dc.deck_id = d.id
   where d.user_id not like 'eval%'
   group by d.id having sum(dc.quantity) between 98 and 102
-  order by md5(d.id::text) limit ${n}
+  order by md5(d.id::text)
 `)).rows as { id: string; user_id: string }[];
 
 const settings = synopsisCallSettings(true);
 const schema = stagesSchemaFor(3, []);
 const drafts = new Map<string, { facts: SynopsisFacts; params: ReturnType<typeof buildParams>; chars: number }>();
 for (const d of decks) {
+  if (drafts.size === n) break;
+  // The app writes no Overview for a deck holding a card that is not legal.
+  if (await holdsIllegalCard(d.id, d.user_id)) continue;
   const head = await loadProfileHead(d.id, d.user_id);
   if (!head) throw new Error("eval: a staging deck is not readable");
   const { facts } = await factsWithSource(await loadDeckProfileFromHead(head, await resolveFlagsStrict(d.user_id)), true);
@@ -110,10 +116,12 @@ function kindOf(reason: string): string {
 const kinds = new Map<string, number>();
 let repaired = 0;
 let malformed = 0;
+let returned = 0;
 let tokensIn = 0;
 let tokensOut = 0;
 for (const got of results) {
   if (!got.ok) { malformed += 1; log(`a draft failed: ${got.reason}`); continue; }
+  returned += 1;
   tokensIn += got.message.usage.input_tokens;
   tokensOut += got.message.usage.output_tokens;
   const { facts } = drafts.get(got.customId)!;
@@ -131,7 +139,7 @@ for (const got of results) {
 }
 const checked = results.length - malformed;
 log(`${args.arm}: ${checked} drafts checked, ${repaired} would be repaired (${checked === 0 ? 0 : Math.round((repaired / checked) * 100)}%), ${malformed} failed`);
-log(`tokens a draft: ${Math.round(tokensIn / Math.max(1, results.length))} in, ${Math.round(tokensOut / Math.max(1, results.length))} out`);
+log(`tokens a draft: ${Math.round(tokensIn / Math.max(1, returned))} in, ${Math.round(tokensOut / Math.max(1, returned))} out`);
 for (const [k, count] of [...kinds].sort((a, b) => b[1] - a[1])) log(`  ${count} × ${k}`);
 log(`batch $${usd.toFixed(2)}; ledger $${spent(readLedger(args.ledger)).toFixed(2)} of $${CAP_USD}`);
 process.exit(malformed === results.length ? 1 : 0);

@@ -17,7 +17,10 @@ export function sealed(row: unknown, to: KeyObject): string {
   return `sealed: ${[wrapped, iv, cipher.getAuthTag(), body].map((part) => part.toString("base64")).join(".")}`;
 }
 
-/** The dispatcher's RSA public key (base64 PEM), or null when none was passed. Throws on one that cannot seal, before anything is paid for. */
+/** The dispatcher's RSA public key (base64 PEM), or null when none was passed. Throws on one that cannot seal (another key type parses too), before anything is paid for. */
 export function sealKeyOf(arg: string): KeyObject | null {
-  return arg === "" ? null : createPublicKey(Buffer.from(arg, "base64").toString("utf8"));
+  if (arg === "") return null;
+  const key = createPublicKey(Buffer.from(arg, "base64").toString("utf8"));
+  sealed({}, key);
+  return key;
 }
