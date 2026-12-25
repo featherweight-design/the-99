@@ -8,7 +8,7 @@ import { openGuidedApp, type CallUsage } from "./app.mjs";
 
 /** This test's own cap; PRIOR_USD is what earlier dispatches of this script spent, WORST_USD one run's ceiling. */
 const CAP_USD = 4.7;
-const PRIOR_USD = 0;
+const PRIOR_USD = 0.24;
 const WORST_USD = 2.54;
 
 const openKey = Buffer.from(JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH!, "utf8")).inputs.open, "base64");
