@@ -20,7 +20,7 @@ const COMMANDERS = ["Kratos, God of War", "Brago, King Eternal", "Krenko, Mob Bo
   "Yarok, the Desecrated", "The Ur-Dragon", "Zurgo Helmsmasher", "Muldrotha, the Gravetide", "Atla Palani, Nest Tender", "Yuriko, the Tiger's Shadow", "Baral, Chief of Compliance",
   // Picked at random, two from each popularity band
   "Arahbo, Roar of the World", "Tiamat", "Clement, the Worrywort", "Tetsuko Umezawa, Fugitive", "Hawkeye, Young Avenger", "Mathise, Surge Channeler", "Killmonger, Scourge of Wakanda", "Captain Michael Burnham"];
-const IDEA_MODEL = "claude-opus-5-5";
+const IDEA_MODEL = "claude-sonnet-5-5"; // round 3: can the cheaper model write the ideas?
 const CHECK_MODEL = "claude-opus-5-5";
 
 const { values: args } = parseArgs({ options: { ...SPEND_OPTIONS, only: { type: "string", default: "" }, seal: { type: "string", default: "" }, ledger: { type: "string", default: "docs/superpowers/eval/ledger-strategy-ideas.jsonl" } } });
@@ -114,10 +114,10 @@ async function run(name: string) {
   const rows = (await db.execute(sql`select c.oracle_id as "oracleId", c.name, c.mana_cost, c.type_line, c.oracle_text, c.color_identity, c.commander_legal, (select max(inclusion) from commander_support_cards s where s.oracle_id = c.oracle_id and s.commander_oracle_id = ${cmd.oracleId}) as inclusion from cards c where c.name in (${sql.join(names.map((n) => sql`${n}`), sql`, `)}) or split_part(c.name, ' // ', 1) in (${sql.join(names.map((n) => sql`${n}`), sql`, `)}) order by c.commander_legal desc`)).rows as (Card & { inclusion: number | null })[];
   const cardOf = (n: string) => rows.find((r) => r.name === n) ?? rows.find((r) => r.name.split(" // ")[0] === n);
   const facts = names.map((n) => { const c = cardOf(n); return { name: n, found: !!c, legal: c?.commander_legal === true, inColors: !!c && c.color_identity.every((x) => cmd.color_identity.includes(x)), inclusion: c?.inclusion ?? null }; });
-  const found = (await (await fetch("https://api.scryfall.com/cards/collection", { method: "POST", headers: { "Content-Type": "application/json", "User-Agent": "strategy-check/1.0", Accept: "application/json" }, body: JSON.stringify({ identifiers: names.slice(0, 75).map((n) => ({ name: n })) }) })).json()) as { data: { name: string; power?: string; toughness?: string }[] };
+  const found = (await (await fetch("https://api.scryfall.com/cards/collection", { method: "POST", headers: { "Content-Type": "application/json", "User-Agent": "strategy-check/1.0", Accept: "application/json" }, body: JSON.stringify({ identifiers: [cmd.name, ...names].slice(0, 75).map((n) => ({ name: n })) }) })).json()) as { data: { name: string; power?: string; toughness?: string }[] };
   const pt = (n: string) => { const c = found.data.find((x) => x.name === n || x.name.startsWith(`${n} //`)); return c?.power ? ` | ${c.power}/${c.toughness}` : ""; };
   const texts = names.map((n) => { const c = cardOf(n); const f = facts.find((x) => x.name === n)!; return c ? `${n} | ${c.mana_cost ?? ""} | ${c.type_line}${pt(n)} | ${one(c.oracle_text)}${f.legal && f.inColors ? "" : " | NOT PLAYABLE HERE"}` : `${n} | NO SUCH CARD`; });
-  const b = await ask(`${name}-check`, CHECK_MODEL, CHECK_SYSTEM, `COMMANDER\n${cmd.name} | ${cmd.mana_cost ?? ""} | ${cmd.type_line} | ${one(cmd.oracle_text)}\n\nIDEAS\n${ideas.map((x, k) => `${k + 1}. ${JSON.stringify(x)}`).join("\n\n")}\n\nCARD TEXTS\n${texts.join("\n")}`, 12_000, "low", checkSchema);
+  const b = await ask(`${name}-check`, CHECK_MODEL, CHECK_SYSTEM, `COMMANDER\n${cmd.name} | ${cmd.mana_cost ?? ""} | ${cmd.type_line}${pt(cmd.name)} | ${one(cmd.oracle_text)}\n\nIDEAS\n${ideas.map((x, k) => `${k + 1}. ${JSON.stringify(x)}`).join("\n\n")}\n\nCARD TEXTS\n${texts.join("\n")}`, 12_000, "low", checkSchema);
   seal({ name, ideas, check: b.value.ideas, facts, texts, ideasUsd, usd: b.usd });
   console.log(`${wanted.indexOf(name) + 1}: ${b.value.ideas.map((x) => `${x.verdict}/${x.mistakes.length}`).join(" ")}, ideas $${ideasUsd.toFixed(3)}, check $${b.usd.toFixed(3)}`);
 }
