@@ -2,6 +2,7 @@ import { refOf } from "./claims";
 import { colorLabels } from "../copy/labels";
 import { ACTIVATED_HATE_EXAMPLE } from "./hate-example";
 import { engineCandidates } from "./engine-candidates";
+import { winPlanRules, winWordLines, type WinWords } from "../how-deck-wins/plan";
 import { alternateBudget, CHAR_BUDGETS, EVIDENCE_MAX, SECTION_COUNTS, STAGES_LENGTH_FACTOR, stagesLengthCeiling, TIP_MIN_CARDS } from "./limits";
 import { colorLabel } from "../decks/format";
 import { isInfiniteOrGameEnding, isMandatoryLoop, DRAW_THE_GAME } from "../spellbook/combo-features";
@@ -253,6 +254,8 @@ export type StagesOption = {
    * (`synopsisRequestHash`), so new words there rewrite every precon. They take it with the next change that does.
    */
   tipPairs?: boolean;
+  /** Also ask for "How this deck wins" (`how-deck-wins/plan.ts`), with what the player said about the deck. A player's deck only, as `tipPairs`. */
+  wins?: WinWords;
 };
 
 /** The land number the iteration-3 land line states, as `stages.ts` computes it (a structural copy, so the app's prompt module never imports the test tooling). */
@@ -537,6 +540,8 @@ export function buildSynopsisPrompt(
     lines.push(`- ${ref}${qty}${c.name} (${c.typeLine})${cats}${staple}${c.oracleText ? `: ${oneLine(c.oracleText)}` : ""}`);
   }
 
+  if (opts.stages?.wins) lines.push(...winWordLines(opts.stages.wins));
+
   if (retry) {
     lines.push("", `Rewrite these sections, which did not pass checking last time: ${retry.refused.join(", ")}.`);
     lines.push("The other sections passed and are kept as they are. They are given here so the rewrite agrees with them; return them unchanged.");
@@ -563,7 +568,7 @@ export function buildSynopsisPrompt(
   if (opts.contract8 && opts.stages?.shape === 3) {
     const system = [...SYSTEM_HEAD, STAGES_OVERVIEW_V3, ...stagesSectionsV3(facts, opts.stages)].join("\n");
     return {
-      system: `${system}\n${V8_ARGUMENT_RULES}\n${LENGTH_RULES}\n${V8_LENGTH_RULES}\n${plusRules(facts)}\n${MULLIGAN_BUDGET_RULES_V8}\n${stagesFactRules(3)}\n${stagesRulesV3(facts, opts.stages)}`,
+      system: `${system}\n${V8_ARGUMENT_RULES}\n${LENGTH_RULES}\n${V8_LENGTH_RULES}\n${plusRules(facts)}\n${MULLIGAN_BUDGET_RULES_V8}\n${stagesFactRules(3)}\n${stagesRulesV3(facts, opts.stages)}${opts.stages.wins ? `\n${winPlanRules(opts.stages.wins)}` : ""}`,
       user: lines.join("\n"),
     };
   }

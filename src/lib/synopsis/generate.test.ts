@@ -237,3 +237,13 @@ describe("synopsisBills: one part per provider call", () => {
     expect(synopsisBills("m", "low", undefined, u(3))).toEqual([{ model: "m", usage: u(3), step: "repair", effort: "low" }]);
   });
 });
+
+describe("mergeRetry and How this deck wins", () => {
+  it("keeps the plan already read, and fills in one that was missing", () => {
+    const base: CheckedSynopsis = { verdicts: [], overview: null, primer: null, keyCards: null, weaknesses: null, cards: {} };
+    const plan = (text: string) => ({ ...base, wins: { text, parts: [] } });
+    expect(mergeRetry(plan("First."), plan("Second."), ["overview"]).content.wins?.text).toBe("First.");
+    expect(mergeRetry(base, plan("Second."), ["overview"]).content.wins?.text).toBe("Second.");
+    expect(mergeRetry(base, base, ["overview"]).content).not.toHaveProperty("wins");
+  });
+});

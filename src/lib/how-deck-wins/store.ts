@@ -33,3 +33,10 @@ export async function readCutsWords(tx: Pick<typeof db, "select">, deckId: strin
   const words = d ? playerWords(d) : null;
   return { intent: words?.trim() ? words : null, focus: parseFocus(d?.strategyFocus) };
 }
+
+/** What the player said about the deck, as the Overview's plan reads it: the note and the tagline apart, since they weigh differently. */
+export async function readWinWords(deckId: string, userId: string): Promise<{ note: string | null; tagline: string | null }> {
+  const [d] = await db.select({ note: decks.winNote, tagline: decks.intent }).from(decks)
+    .where(and(eq(decks.id, deckId), eq(decks.userId, userId)));
+  return { note: d?.note ?? null, tagline: d?.tagline ?? null };
+}

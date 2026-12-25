@@ -59,7 +59,7 @@ const { holdsIllegalCard } = await import("../../src/lib/notices/read");
 const { resolveFlagsStrict } = await import("../../src/lib/flags/snapshot");
 const { checkReply, factsWithSource, refusedSections, synopsisCallSettings } = await import("../../src/lib/synopsis/generate");
 const { buildSynopsisPrompt } = await import("../../src/lib/synopsis/prompt");
-const { stagesSchemaFor } = await import("../../src/lib/synopsis/stages");
+const { overviewWithPlanSchema } = await import("../../src/lib/how-deck-wins/plan");
 const { stagesPromptOption, stagesRepairTargets } = await import("../../src/lib/synopsis/stages-run");
 
 // The app's own logs can carry a failed query with its parameters (card and account ids), so only a log's opening tag is kept.
@@ -69,14 +69,14 @@ process.on("uncaughtException", (err) => { console.log(`eval:ai-cost-overview FA
 
 /** Players' own decks at about full size, in an order that is stable and says nothing about them. Guided build's eval account holds many copies of few decks. */
 const decks = (await db.execute(sql`
-  select d.id, d.user_id from decks d join deck_cards dc on dc.deck_id = d.id
+  select d.id, d.user_id, d.win_note as note, d.intent as tagline from decks d join deck_cards dc on dc.deck_id = d.id
   where d.user_id not like 'eval%'
   group by d.id having sum(dc.quantity) between 98 and 102
   order by md5(d.id::text)
-`)).rows as { id: string; user_id: string }[];
+`)).rows as { id: string; user_id: string; note: string | null; tagline: string | null }[];
 
 const settings = synopsisCallSettings(true);
-const schema = stagesSchemaFor(3, []);
+const schema = overviewWithPlanSchema;
 const drafts = new Map<string, { facts: SynopsisFacts; params: ReturnType<typeof buildParams>; chars: number }>();
 for (const d of decks) {
   if (drafts.size === n) break;
@@ -85,7 +85,7 @@ for (const d of decks) {
   const head = await loadProfileHead(d.id, d.user_id);
   if (!head) throw new Error("eval: a staging deck is not readable");
   const { facts } = await factsWithSource(await loadDeckProfileFromHead(head, await resolveFlagsStrict(d.user_id)), true);
-  const p = buildSynopsisPrompt(facts, undefined, { v2: true, contract8: true, stages: stagesPromptOption(facts) });
+  const p = buildSynopsisPrompt(facts, undefined, { v2: true, contract8: true, stages: stagesPromptOption(facts, undefined, d) });
   const params = buildParams({ model: settings.model, maxTokens: settings.maxTokens, schema, ...p }, { effort: settings.effort });
   drafts.set(d.id, { facts, params, chars: p.system.length + p.user.length });
 }
@@ -109,6 +109,7 @@ function kindOf(reason: string): string {
 const kinds = new Map<string, number>();
 let repaired = 0;
 let malformed = 0;
+let plans = 0;
 let returned = 0;
 let tokensIn = 0;
 let tokensOut = 0;
@@ -124,6 +125,7 @@ for (const got of results) {
   const reply = read.value as StagesReply;
   const content = await checkReply(reply, facts, true, true);
   const extra = stagesRepairTargets(content, reply, facts);
+  if (content.wins) plans += 1;
   const refused = content.verdicts.filter((v) => v.status === "refused");
   const why = new Set([...refused.map((v) => `${v.section}: refused, ${v.reason}`), ...extra.reasons.map(kindOf)]);
   if (refusedSections(content).length > 0 || extra.sections.length > 0) repaired += 1;
@@ -132,6 +134,7 @@ for (const got of results) {
 }
 const checked = results.length - malformed;
 log(`${args.arm}: ${checked} drafts checked, ${repaired} would be repaired (${checked === 0 ? 0 : Math.round((repaired / checked) * 100)}%), ${malformed} failed`);
+log(`${plans} of ${checked} came with a plan for How this deck wins that held up`);
 log(`tokens a draft: ${Math.round(tokensIn / Math.max(1, returned))} in, ${Math.round(tokensOut / Math.max(1, returned))} out`);
 for (const [k, count] of [...kinds].sort((a, b) => b[1] - a[1])) log(`  ${count} × ${k}`);
 log(`spent $${usd.toFixed(2)}; ledger $${spent(readLedger(args.ledger)).toFixed(2)} of $${CAP_USD}`);

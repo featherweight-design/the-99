@@ -1,5 +1,6 @@
 import { readEvidence, refIndex } from "./claims";
 import { deckNameIndex, normalizeName, type SynopsisFacts } from "./facts";
+import { readWinPlan, type WinWords } from "../how-deck-wins/plan";
 import type { StagesOption } from "./prompt";
 import {
   backupText, checkAlternateLine, checkBackupLine, checkLandKeep, dedupeSections, docFromChecked, docFromStagesReply, docShownNew, dropUnreachableTurn, i3RepairTargets, landKeepFallback, landKeepNumber,
@@ -44,8 +45,8 @@ import { marksIn } from "./validate";
  * The prompt's stages option: the iteration-3 shape and the deck's own land number. A player's deck
  * has no alternates (the default); a precon passes its box's (`precons/alternates.ts`), an empty list included.
  */
-export function stagesPromptOption(facts: SynopsisFacts, alternates?: readonly string[]): StagesOption {
-  return { alternates: alternates ?? [], shape: 3, landKeep: landKeepNumber(facts), tipPairs: alternates === undefined };
+export function stagesPromptOption(facts: SynopsisFacts, alternates?: readonly string[], /** Asks for "How this deck wins" as well, with what the player said. */ wins?: WinWords): StagesOption {
+  return { alternates: alternates ?? [], shape: 3, landKeep: landKeepNumber(facts), tipPairs: alternates === undefined, ...(wins ? { wins } : {}) };
 }
 
 function refuse(content: CheckedSynopsis, section: SectionId, reason: RefusalReason): CheckedSynopsis {
@@ -92,7 +93,14 @@ export function applyStagesShape(checked: CheckedSynopsis, reply: StagesReply, f
   if (alt && alternates.length > 0 && checkAlternateLine({ alternate: [{ text: alt.text }] }, alternates, facts).pass) {
     out = withLine(out, alt, facts, "alternate");
   }
-  return out;
+  const wins = readWinPlan(reply.wins, facts);
+  return wins ? withWins(out, wins) : out;
+}
+
+/** The plan stored on the content, its cards in the content's card map, so whatever reads that map (the preview art) covers them. */
+function withWins(content: CheckedSynopsis, wins: NonNullable<CheckedSynopsis["wins"]>): CheckedSynopsis {
+  const added = Object.fromEntries(wins.parts.flatMap((p) => p.cards.map((c) => [normalizeName(c.name), c])));
+  return { ...content, wins, cards: { ...added, ...content.cards } };
 }
 
 /**

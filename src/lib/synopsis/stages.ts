@@ -6,6 +6,7 @@ import { deckNameIndex, HAND_SIZE, normalizeName, type FactCard, type SynopsisFa
 import { isLandFace, playableAsLand } from "../cards/facet";
 import { alternateBudget, CHAR_BUDGETS, EVIDENCE_MAX, SECTION_COUNTS, stagesLengthCeiling, TIP_MIN_CARDS } from "./limits";
 import { synopsisResponseSchemaV8Wire } from "./response-schema";
+import type { WinPlanReply } from "../how-deck-wins/plan";
 import type { CheckedSynopsis, SectionId } from "./types";
 import { figuresIn, marksIn, rendered } from "./validate";
 import { LAND_COUNT_WORDS, statedLandNumbers } from "./land-count";
@@ -73,7 +74,7 @@ const claimed = z.object({ text: z.string().max(2_000), evidence: z.array(z.stri
 export const stagesResponseSchemaWire = synopsisResponseSchemaV8Wire.extend({ alternate: claimed.optional() });
 /** Iteration 3's reply: iteration 2's plus the REQUIRED land line. Iteration 2's schema is left as it was. */
 export const stagesResponseSchemaWireV3 = stagesResponseSchemaWire.extend({ landKeep: claimed, tipKinds: z.array(z.enum(TIP_KINDS)).max(8) });
-export type StagesReply = z.infer<typeof stagesResponseSchemaWire> & { landKeep?: z.infer<typeof claimed>; tipKinds?: (typeof TIP_KINDS)[number][] };
+export type StagesReply = z.infer<typeof stagesResponseSchemaWire> & { landKeep?: z.infer<typeof claimed>; tipKinds?: (typeof TIP_KINDS)[number][]; /** A player's deck only (`how-deck-wins/plan.ts`). */ wins?: WinPlanReply };
 /**
  * Iteration 3's reply for a precon whose box carries an alternate commander: the alternate line is
  * REQUIRED in the schema, not only asked for in the prompt. The reply is constrained server-side to
