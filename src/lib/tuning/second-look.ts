@@ -16,7 +16,8 @@ import { playerText, PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 /** One card as the look reads it: its real facts, on one line. */
 export type LookCard = { name: string; manaCost: string | null; typeLine: string; text: string | null };
 /** One suggested line: the card and the reason the player would read. */
-export type LookLine = { card: LookCard; reason: string };
+/** `reason` null: the app withheld the model's own, so only the card is judged. */
+export type LookLine = { card: LookCard; reason: string | null };
 
 export const LOOK_MODEL = TUNING_MODEL;
 export const LOOK_REPLY_TOKENS = 2_500;
@@ -49,7 +50,7 @@ const SYSTEM = [
   "- It takes out a card that does what this commander rewards, or what the player asked for or asked to keep. Read the commander's text first and ask what each card going out gives it to work with.",
   "- It goes against another line: a cut takes out a card that an addition's reason depends on, or a card going out does the job asked for better than one coming in.",
   "Do not flag a reason that is true but leaves something out, loose wording a player would read rightly, matters of taste, a claim about the rest of the deck that you were not given the cards to check, a combo it names (those come from a combo database), or a line you merely would not have chosen. Most sets have no mistake, and an empty list is the usual answer.",
-  'fix: "reword" when the card is still a sound suggestion and only its reason is wrong, with the corrected reason in "reason": one or two short sentences, plain words, American English, no em-dashes, never a promise of winning, never a bracket. The corrected reason stands alone and argues for the change: why to add a card coming in, why to cut a card going out. "drop" when the true reason would argue against the change, or no good reason is left.',
+  'fix: "reword" when the card is still a sound suggestion and only its reason is wrong, with the corrected reason in "reason": one or two short sentences, plain words, American English, no em-dashes, no percentages, no signed figures, no counts of games, never a promise of winning, never a bracket. Keep a quotation of the words the player typed when it is still true. The corrected reason stands alone and argues for the change: why to add a card coming in, why to cut a card going out. "drop" when the true reason would argue against the change, or no good reason is left.',
   "problem: at most 20 words, quoting the card's text.",
   'weight: "misleads" when the player would make a worse choice for believing the line, else "minor".',
   "card: the name exactly as it is listed.",
@@ -61,11 +62,15 @@ const cardFacts = (c: LookCard) => `${c.name}${c.manaCost ? ` ${c.manaCost}` : "
 export function buildLookPrompt(input: {
   commanders: readonly LookCard[]; request: string | null; intent: string | null;
   adds: readonly LookLine[]; cuts: readonly LookLine[]; named: readonly LookCard[];
+  /** The longest reason the tool shows. */
+  reasonMax: number;
   /** The additions had their own look already: they are listed for the cuts to be read against. */
   addsChecked?: boolean;
+  /** Additions that look took off, by name: a cut written while they were coming in may still lean on one. */
+  gone?: readonly string[];
 }): { system: string; user: string } {
   const list = (heading: string, lines: readonly LookLine[]) =>
-    lines.length === 0 ? [] : ["", heading, ...lines.map((l) => `- ${cardFacts(l.card)}\n  Reason given: ${l.reason}`)];
+    lines.length === 0 ? [] : ["", heading, ...lines.map((l) => `- ${cardFacts(l.card)}\n  ${l.reason === null ? "No reason given: judge only whether the change itself is wrong" : `Reason given: ${l.reason}`}`)];
   const words = (heading: string, text: string | null, max: number) => (text && text.trim() !== "" ? ["", playerText(heading, text, max)] : []);
   return {
     system: SYSTEM,
@@ -74,8 +79,10 @@ export function buildLookPrompt(input: {
       ...words("What the deck is for, in the player's own words", input.intent, deckDescriptionCopy.description.maxLength),
       ...words("What the player asked for this run, in their own words", input.request, deckDescriptionCopy.notes.maxLength),
       ...list(input.addsChecked ? 'Coming in (list "in"), already checked, so flag none of these:' : 'Coming in (list "in"):', input.adds),
+      ...(input.gone && input.gone.length > 0 ? ["", `No longer coming in, so flag a reason that leans on one: ${input.gone.join("; ")}.`] : []),
       ...list('Going out (list "out"):', input.cuts),
       ...(input.named.length === 0 ? [] : ["", "Cards staying in the deck that the reasons name:", ...input.named.map((c) => `- ${cardFacts(c)}`)]),
+      "", `A corrected reason is at most ${input.reasonMax} characters.`,
     ].join("\n"),
   };
 }
@@ -91,24 +98,24 @@ export function namedInReasons<T extends { name: string }>(cards: readonly T[], 
 
 /** Reads the catalog facts of these cards, by oracle id (`second-look-read.ts`). Null when the read fails. */
 export type LookRead = (oracleIds: readonly string[]) => Promise<ReadonlyMap<string, LookCard> | null>;
-type Ref = { oracleId: string; reason: string };
+type Ref = { oracleId: string; reason: string | null };
 
 /** The look's prompt for one set, its card facts read. Null when there is nothing to check, the read failed, or it is over the ceiling. */
 export async function prepareLook(input: {
   read: LookRead; commanderIds: readonly string[]; deck: readonly { oracleId: string; name: string }[];
-  request: string | null; intent: string | null; adds: readonly Ref[]; cuts: readonly Ref[]; addsChecked?: boolean;
+  request: string | null; intent: string | null; adds: readonly Ref[]; cuts: readonly Ref[]; reasonMax: number; addsChecked?: boolean; gone?: readonly string[];
 }): Promise<{ system: string; user: string; facts: ReadonlyMap<string, LookCard> } | null> {
   const lines = [...input.adds, ...input.cuts];
   if (input.cuts.length + (input.addsChecked ? 0 : input.adds.length) === 0) return null;
   const listed = new Set([...lines.map((l) => l.oracleId), ...input.commanderIds]);
-  const named = namedInReasons(input.deck.filter((c) => !listed.has(c.oracleId)), lines.map((l) => l.reason));
+  const named = namedInReasons(input.deck.filter((c) => !listed.has(c.oracleId)), lines.flatMap((l) => l.reason ?? []));
   const facts = await input.read([...listed, ...named.map((c) => c.oracleId)]);
   if (facts === null) return null;
   const cardsOf = (ids: readonly string[]) => ids.flatMap((id) => facts.get(id) ?? []);
   const linesOf = (refs: readonly Ref[]) => refs.flatMap((l) => cardsOf([l.oracleId]).map((card) => ({ card, reason: l.reason })));
   const prompt = buildLookPrompt({
     commanders: cardsOf(input.commanderIds), request: input.request, intent: input.intent,
-    adds: linesOf(input.adds), cuts: linesOf(input.cuts), named: cardsOf(named.map((c) => c.oracleId)), addsChecked: input.addsChecked,
+    adds: linesOf(input.adds), cuts: linesOf(input.cuts), named: cardsOf(named.map((c) => c.oracleId)), reasonMax: input.reasonMax, addsChecked: input.addsChecked, gone: input.gone,
   });
   return Math.ceil((prompt.system.length + prompt.user.length) / 3) > LOOK_INPUT_TOKENS ? null : { ...prompt, facts };
 }
@@ -120,18 +127,26 @@ const nameKey = (name: string) => name.trim().toLowerCase();
 
 /**
  * The verdict on each line of one list, keyed for `lookVerdictOf`. Only `misleads` counts. A `reword` with no corrected
- * reason leaves nothing true to show, so it is a drop; of two flags on a card, a drop wins.
+ * reason has an empty one, which `fitReason` refuses; of two flags on a card, a drop wins.
  */
 export function lookVerdicts(flags: readonly LookFlag[], list: LookFlag["list"]): Map<string, LookVerdict> {
   const out = new Map<string, LookVerdict>();
   for (const f of flags) {
     if (f.list !== list || f.weight !== "misleads") continue;
     const key = nameKey(f.card);
-    const reason = f.reason?.trim();
-    if (f.fix === "drop" || !reason) out.set(key, { fix: "drop" });
-    else if (!out.has(key)) out.set(key, { fix: "reword", reason });
+    if (f.fix === "drop") out.set(key, { fix: "drop" });
+    else if (!out.has(key)) out.set(key, { fix: "reword", reason: f.reason?.trim() ?? "" });
   }
   return out;
+}
+
+/** A corrected reason inside the tool's cap: whole, else its first whole sentences that fit. Null when none does. Pure. */
+export function fitReason(reason: string, max: number): string | null {
+  if (reason === "") return null;
+  if (reason.length <= max) return reason;
+  const ends = [...reason.slice(0, max + 1).matchAll(/[.!?](?=\s)/g)];
+  const last = ends.at(-1);
+  return last ? reason.slice(0, last.index + 1) : null;
 }
 
 /** A card's verdict, by its whole name or its front face. */

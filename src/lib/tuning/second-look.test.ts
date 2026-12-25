@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { LOOK_INPUT_TOKENS, lookVerdictOf, lookVerdicts, namedInReasons, prepareLook, type LookCard, type LookFlag } from "./second-look";
+import { LOOK_INPUT_TOKENS, fitReason, lookVerdictOf, lookVerdicts, namedInReasons, prepareLook, type LookCard, type LookFlag } from "./second-look";
 
 const flag = (card: string, over: Partial<LookFlag> = {}): LookFlag => ({ list: "in", card, problem: "p", weight: "misleads", fix: "drop", ...over });
 const facts = (id: string): LookCard => ({ name: id, manaCost: "{1}{G}", typeLine: "Creature", text: `${id} text` });
 const read = async (ids: readonly string[]) => new Map(ids.map((id) => [id, facts(id)]));
 const input = {
   read, commanderIds: ["Boss"], deck: ["Boss", "Helper", "Bystander", "Out"].map((name) => ({ oracleId: name, name })),
-  request: null, intent: null, adds: [{ oracleId: "In", reason: "Works with Helper." }], cuts: [{ oracleId: "Out", reason: "Slow." }],
+  request: null, intent: null, reasonMax: 200, adds: [{ oracleId: "In", reason: "Works with Helper." }], cuts: [{ oracleId: "Out", reason: "Slow." }],
 };
 
 describe("lookVerdicts", () => {
@@ -16,19 +16,29 @@ describe("lookVerdicts", () => {
     expect([...v.keys()]).toEqual(["a"]);
   });
 
-  it("keeps a corrected reason, and drops the card when none came or another flag drops it", () => {
+  it("keeps a corrected reason, empty when none came, and drops the card when another flag does", () => {
     const v = lookVerdicts([
       flag("A", { fix: "reword", reason: " Right. " }), flag("B", { fix: "reword", reason: " " }),
       flag("C", { fix: "reword", reason: "Right." }), flag("C"), flag("D"), flag("D", { fix: "reword", reason: "Right." }),
     ], "in");
     expect(lookVerdictOf(v, "A")).toEqual({ fix: "reword", reason: "Right." });
-    for (const name of ["B", "C", "D"]) expect(lookVerdictOf(v, name)).toEqual({ fix: "drop" });
+    expect(lookVerdictOf(v, "B")).toEqual({ fix: "reword", reason: "" });
+    for (const name of ["C", "D"]) expect(lookVerdictOf(v, name)).toEqual({ fix: "drop" });
   });
 
   it("reads a two-faced card named by its front face, and nothing for a card not flagged", () => {
     const v = lookVerdicts([flag("Fire")], "in");
     expect(lookVerdictOf(v, "Fire // Ice")).toEqual({ fix: "drop" });
     expect(lookVerdictOf(v, "Ice")).toBeUndefined();
+  });
+});
+
+describe("fitReason", () => {
+  it("keeps a reason that fits, else its first whole sentences that do, else nothing", () => {
+    expect(fitReason("Slow. Late.", 11)).toBe("Slow. Late.");
+    expect(fitReason("Slow. Late. Costly too.", 12)).toBe("Slow. Late.");
+    expect(fitReason("Slow for what it does here", 12)).toBeNull();
+    expect(fitReason("", 12)).toBeNull();
   });
 });
 
@@ -47,6 +57,13 @@ describe("prepareLook", () => {
     expect(user).toContain("- Out {1}{G} (Creature): Out text\n  Reason given: Slow.");
     expect(user).toContain("- Helper {1}{G}");
     expect(user).not.toContain("Bystander");
+  });
+
+  it("says the longest correction, the additions no longer coming in, and which line has no reason", async () => {
+    const { user } = (await prepareLook({ ...input, cuts: [{ oracleId: "Out", reason: null }], gone: ["Lost"] }))!;
+    expect(user).toContain("at most 200 characters");
+    expect(user).toMatch(/No longer coming in.*: Lost\./);
+    expect(user).toContain("Out text\n  No reason given");
   });
 
   it("sends the player's words as player text", async () => {

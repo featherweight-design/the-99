@@ -27,6 +27,7 @@ import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
 
 import { LEDGER_LIMITS } from "../../src/lib/eval/ledger-limits";
+import { deckCutsCopy } from "../../src/lib/copy/deck-cuts";
 import { costMicroUsd, FEATURE_CALLS, worstCaseMicroUsd } from "../../src/lib/model/prices";
 import type { ModelUsage } from "../../src/lib/model/client";
 import type { LookFlag } from "../../src/lib/tuning/second-look";
@@ -114,7 +115,7 @@ const { readResolvedRows } = await import("../../src/lib/tuning/answer");
 const { nameResolver } = await import("../../src/lib/tuning/resolve-names");
 const { buildCutsPrompt } = await import("../../src/lib/tuning/cuts-prompt");
 const { cutsResponseSchema } = await import("../../src/lib/tuning/cuts-schema");
-const { validateCuts, withSecondLook } = await import("../../src/lib/tuning/cuts-validate");
+const { cutsToLookAt, validateCuts, withSecondLook } = await import("../../src/lib/tuning/cuts-validate");
 const { LOOK_EFFORT, LOOK_MODEL, LOOK_REPLY_TOKENS, LOOK_TIMEOUT_MS, lookSchema, lookVerdictOf, lookVerdicts, prepareLook } = await import("../../src/lib/tuning/second-look");
 const { readLookCards } = await import("../../src/lib/tuning/second-look-read");
 const { CUTS_MAX_TOKENS, CUTS_MODEL_TIMEOUT_MS, TUNING_EFFORT, TUNING_MODEL, TUNING_RETRY_FLOOR_MS, V2_RUN_BUDGET_MS } = await import("../../src/lib/tuning/limits");
@@ -229,7 +230,7 @@ async function suggest(c: SuggestCase, meter: Meter): Promise<Omit<Result, "arm"
     return {
       deltas: (async function* () {
         for await (const delta of sent.deltas) {
-          const names = shadow.push(delta).flatMap((l) => {
+          const names = req.stage === "look" ? [] : shadow.push(delta).flatMap((l) => {
             const card = (l as { card?: unknown } | null)?.card;
             return typeof card === "string" ? [card] : [];
           });
@@ -301,7 +302,7 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
   const looks: Look[] = [];
   const look = await prepareLook({
     read: readLookCards, commanderIds: profile.commanderOracleIds, deck: pack.cards, request: null, intent: pack.intent?.raw ?? null,
-    adds: [], cuts: checked.kept.map((k) => ({ oracleId: k.oracleId, reason: k.reason })),
+    adds: [], cuts: cutsToLookAt(checked.kept), reasonMax: deckCutsCopy.reasonMaxLength,
   });
   if (look) {
     const call = {

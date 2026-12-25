@@ -7,8 +7,10 @@ import { OWNED_OFF_INDEX_MAX, OWNED_SHORTLIST_MAX } from "../limits";
 import { lineSchemaV2, suggestedChangesV2ReplySchema } from "../response-schema";
 import { quotableOf, validateSuggestions, type Drop, type ResolvedCard, type ValidatedSuggestion } from "../validate";
 import { asksFewerCombos, protectedCombo } from "../combo-guard";
+import { unsupportedKeyword } from "../card-facts";
+import { presentationFailures } from "../presentation";
 import {
-  LOOK_EFFORT, LOOK_MODEL, LOOK_REPLY_TOKENS, LOOK_TIMEOUT_MS, lookSchema, lookVerdictOf, lookVerdicts, prepareLook, type LookRead,
+  LOOK_EFFORT, LOOK_MODEL, LOOK_REPLY_TOKENS, LOOK_TIMEOUT_MS, fitReason, lookSchema, lookVerdictOf, lookVerdicts, prepareLook, type LookRead,
 } from "../second-look";
 import { aimDrops, type BracketAim } from "./bracket-aim";
 import { chargeFor, type Charge } from "./charge";
@@ -105,6 +107,9 @@ export type V2CallReport = {
   /** Line objects that did not parse, or failed the line's shape. */
   malformed: number;
 };
+
+/** The longest reason a line shows (`lineSchema`). */
+const REASON_MAX = lineSchemaV2.shape.rationale.maxLength!;
 
 /** Where an off-index addition's positions start: past any list's ask (`askFor(20)` is 30), so every index-tier line
  *  sorts first by `position`, the order every reader of a run's lines takes (`tuning-read.ts`, `apply-set.ts`). */
@@ -350,13 +355,15 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     const waiting = refs(list.kept.filter((l) => held[side].has(idOf(l))));
     const prepared = await prepareLook({
       read: args.readCards!, commanderIds: pack.commanders.map((c) => c.oracleId), deck: pack.cards, request: pack.notes, intent: pack.intent,
-      ...(side === "add" ? { adds: waiting, cuts: [] } : { adds: refs(additions.kept), cuts: waiting, addsChecked: true }),
+      reasonMax: REASON_MAX,
+      ...(side === "add" ? { adds: waiting, cuts: [] } : { adds: refs(additions.kept), cuts: waiting, addsChecked: true, gone: additions.drops.flatMap((d) => (d.rule === "secondLook" && d.name ? [d.name] : [])) }),
     });
     if (prepared === null) return;
     const { facts, ...prompt } = prepared;
+    // A look that cannot be made (the caller stopped the run's calls) is a failed look: the lines are saved as they stand.
     const reply = lookSchema.safeParse(await smallCall(
       { stage: "look", schema: lookSchema, maxTokens: LOOK_REPLY_TOKENS, model: LOOK_MODEL, effort: LOOK_EFFORT, ...prompt }, LOOK_TIMEOUT_MS,
-    ));
+    ).catch(() => null));
     if (!reply.success) return;
     const verdicts = lookVerdicts(reply.data.flags, side === "add" ? "in" : "out");
     for (const line of list.kept.filter((l) => held[side].has(idOf(l)))) {
@@ -373,15 +380,18 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     }
   }
 
-  /** The line with its corrected reason, held to every rule a first reason is; null when the correction breaks one. */
+  /**
+   * The line with its corrected reason, held to the rules a first reason is; null when the correction breaks one. Its citations
+   * stay: each held against the facts, and only a note's needed the first wording. A count needs no denominator unless it counts
+   * games, since a correction restates card text ("draws two cards").
+   */
   function withReason(side: V2Side, line: V2Line, reason: string): V2Line | null {
-    if (reason.length > lineSchemaV2.shape.rationale.maxLength!) return null;
-    const rationaleShort = shortReasonFrom(reason);
-    const next = { card: line.card, rationale: reason, rationaleShort, evidence: line.evidence };
-    const { kept } = validateSuggestions({
-      response: side === "add" ? { additions: [next], cuts: [] } : { additions: [], cuts: [next] }, pack, resolveName: args.resolveName, v2: true,
-    });
-    return kept.length === 0 ? null : { ...line, rationale: kept[0].rationale, rationaleShort: kept[0].rationaleShort };
+    const fitted = fitReason(reason, REASON_MAX);
+    const card = args.resolveName(line.card);
+    if (fitted === null || card === null) return null;
+    const { broken, text } = presentationFailures(fitted, quotableOf(pack), { allowStronger: side === "cut" });
+    if (broken.some((rule) => rule !== "denominator" || /\bgames?\b/i.test(text)) || unsupportedKeyword(text, card)) return null;
+    return { ...line, rationale: text, rationaleShort: shortReasonFrom(text) };
   }
 
   /**
@@ -604,8 +614,11 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
       release("add").then(refillAdditions).then(() => release("add")).then(() => args.onListIn?.("add")),
       cutCall(cutPlanFor(n, k1).ask, comingIn),
     ]);
-    if (adds.status === "rejected") throw adds.reason;
-    if (cut.status === "rejected") throw cut.reason;
+    if (adds.status === "rejected" || cut.status === "rejected") {
+      // The run is failing: the cuts already kept are saved first, so what it found stays readable (plan P4).
+      if (additions.kept.length > 0) await release("cut").catch(() => undefined);
+      throw adds.status === "rejected" ? adds.reason : (cut as PromiseRejectedResult).reason;
+    }
     if (cut.value && additions.refilled) await rejudgeCuts();
     if (additions.kept.length === 0) {
       // The look took every addition: the run has nothing to offer, and cuts chosen for those cards are not shown alone.

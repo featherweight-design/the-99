@@ -328,7 +328,8 @@ async function workV2(args: {
       const shadow = lineStream();
       const deltas = (async function* () {
         for await (const delta of call.deltas) {
-          const names = shadow.push(delta).flatMap((l) => {
+          // The look's flags are shaped like lines, and name cards read already.
+          const names = req.stage === "look" ? [] : shadow.push(delta).flatMap((l) => {
             const card = (l as { card?: unknown } | null)?.card;
             return typeof card === "string" ? [card] : [];
           });

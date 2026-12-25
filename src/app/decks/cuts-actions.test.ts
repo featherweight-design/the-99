@@ -320,12 +320,12 @@ describe("runProposedCuts, the second look", () => {
 
   it("reads the finished cuts once, at low effort inside its own deadline, and takes off a misleading one before the save", async () => {
     calls.lookFacts = true;
-    calls.modelQueue = [CUTS, flagged("bear1")];
+    calls.modelQueue = [{ ...CUTS, value: { cuts: [...CUTS.value.cuts, cut("bear3")] } }, flagged("bear1")];
     await runProposedCuts(DECK);
     expect(calls.modelCalls).toHaveLength(2);
     expect(calls.modelCalls[1]).toMatchObject({ effort: "low", deadlineMs: 20_000, maxTokens: 2_500 });
     const [, kept, report, billed] = calls.persisted[0] as [unknown, { oracleId: string; position: number }[], { drops: { rule: string }[] }, unknown[]];
-    expect(kept).toMatchObject([{ oracleId: "bear2", position: 0 }]);
+    expect(kept).toMatchObject([{ oracleId: "bear2", position: 0 }, { oracleId: "bear3", position: 1 }]);
     expect(report.drops.map((d) => d.rule)).toEqual(["secondLook"]);
     expect(billed[1]).toEqual(LOOK_BILL);
   });
@@ -339,12 +339,13 @@ describe("runProposedCuts, the second look", () => {
     expect(billed[1]).toEqual(LOOK_BILL);
   });
 
-  it("gives the credit back when the look leaves nothing to cut", async () => {
+  it("keeps the cuts a deck over 100 still needs, their reasons withheld, when the look faults them all", async () => {
     calls.lookFacts = true;
     calls.modelQueue = [CUTS, flagged("bear1", "bear2")];
     await runProposedCuts(DECK);
-    expect(calls.persisted).toHaveLength(0);
-    expect(calls.finished).toMatchObject([[{ runId: "run_1" }, { status: "failed", errorClass: "ungrounded" }, [{ step: "cuts" }, { step: "look" }]]]);
+    const [, kept, report] = calls.persisted[0] as [unknown, { oracleId: string; reason: string }[], { softened: { rule: string }[] }];
+    expect(kept.map((k) => [k.oracleId, k.reason])).toEqual([["bear1", deckCutsCopy.unchecked], ["bear2", deckCutsCopy.unchecked]]);
+    expect(report.softened.map((x) => x.rule)).toEqual(["secondLook", "secondLook"]);
   });
 });
 

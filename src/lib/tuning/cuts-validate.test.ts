@@ -6,7 +6,7 @@ import { profile, row, support, deck } from "./cuts-fixture";
 import { buildCutsPack, type CutsPack } from "./cuts-evidence";
 import type { CutCite, CutsResponse } from "./cuts-schema";
 import { MAX_CUTS_PER_RUN } from "./cuts-ask";
-import { citeHolds, validateCuts, withSecondLook } from "./cuts-validate";
+import { citeHolds, cutsToLookAt, validateCuts, withSecondLook } from "./cuts-validate";
 
 // 102 cards, 2 over. bear1 is off the list, ramp0 is at 41 percent, one bear is a Game Changer.
 const mk = (intent: string | null = "Big fliers"): CutsPack =>
@@ -296,11 +296,26 @@ describe("withSecondLook", () => {
     expect(next.report).toMatchObject({ keptCount: 2, survivedCount: 3, reworded: 1, drops: next.dropped });
   });
 
-  it("takes the cut off when the corrected reason breaks a rule or is too long", () => {
-    for (const reason of ["Cut it to reach bracket 2.", "x".repeat(deckCutsCopy.reasonMaxLength + 1)]) {
+  it("keeps the cut with its reason withheld when the corrected one breaks a rule or never came", () => {
+    for (const reason of ["Cut it to reach bracket 2.", ""]) {
       const next = withSecondLook(checked, (cut) => (cut.name === "bear1" ? { fix: "reword", reason } : undefined), pack);
-      expect(next.kept.map((k) => k.name)).toEqual(["bear3", "bear4"]);
+      expect(next.kept.map((k) => k.reason)).toEqual([deckCutsCopy.unchecked, "Off the list.", "Off the list."]);
+      expect(next.report.softened).toMatchObject([{ position: 0, name: "bear1", rule: "secondLook" }]);
       expect(next.report).not.toHaveProperty("reworded");
     }
+  });
+
+  it("never leaves fewer cuts than the deck needs: past that a flagged cut stays, its reason withheld", () => {
+    // Two over and three named, so one may go.
+    const next = withSecondLook(checked, () => ({ fix: "drop" }), pack);
+    expect(next.kept.map((k) => [k.name, k.reason])).toEqual([["bear3", deckCutsCopy.unchecked], ["bear4", deckCutsCopy.unchecked]]);
+    expect(next.dropped.map((d) => d.name)).toEqual(["bear1"]);
+  });
+
+  it("asks about a cut whose own reason was withheld by its card alone, and leaves its words", () => {
+    const withheld = { ...checked, kept: checked.kept.map((k) => (k.name === "bear1" ? { ...k, reason: deckCutsCopy.unchecked } : k)) };
+    expect(cutsToLookAt(withheld.kept).map((k) => k.reason)).toEqual([null, "Off the list.", "Off the list."]);
+    const next = withSecondLook(withheld, (cut) => (cut.name === "bear1" ? { fix: "reword", reason: "Slow." } : undefined), pack);
+    expect(next.kept[0].reason).toBe(deckCutsCopy.unchecked);
   });
 });

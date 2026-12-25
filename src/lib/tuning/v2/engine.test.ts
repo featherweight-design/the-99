@@ -633,6 +633,7 @@ describe("runV2: the second look", () => {
     expect(first.user).not.toContain("Cut 1");
     expect(second.user).toContain("already checked");
     expect(second.user).not.toContain("- Add 2 ");
+    expect(second.user).toMatch(/No longer coming in.*: Add 2\./);
   });
 
   it("refills what the look took off, tells the model why, and checks the refill's lines too", async () => {
@@ -654,6 +655,29 @@ describe("runV2: the second look", () => {
     }, 3);
     expect(r.additions.kept.map((l) => l.card)).toEqual(adds(3, 3));
     expect(r.reworded).toBe(0);
+  });
+
+  it("keeps a corrected reason that restates a card's own count, and shortens one past the cap", async () => {
+    const long = `It draws two cards. ${"It is slow here. ".repeat(40)}`.trim();
+    const { r } = await looked({
+      additions: { cards: adds(1, 5) }, cuts: { cards: cutsOf(1, 5) },
+      look: flags(flag("in", "Add 1", { fix: "reword", reason: "It draws two cards." }), flag("in", "Add 2", { fix: "reword", reason: long })),
+    }, 3);
+    expect(r.reworded).toBe(2);
+    expect(r.additions.kept[0].rationale).toBe("It draws two cards.");
+    expect(r.additions.kept[1].rationale.length).toBeLessThanOrEqual(400);
+    expect(r.additions.kept[1].rationale).toMatch(/^It draws two cards\..*here\.$/);
+  });
+
+  it("saves the lines it holds, unchecked, when the caller stops the run's calls", async () => {
+    const f = fake({ additions: { cards: adds(1, 5) }, cuts: { cards: cutsOf(1, 5) } });
+    const seen: string[] = [];
+    await runV2({
+      ...base, n: 3, now: f.now, readCards, onLine: (side, l) => { seen.push(`${side} ${l.card}`); },
+      callModel: (req) => { if (req.stage === "look") throw new Error("stopped"); return f.callModel(req); },
+    }).catch(() => undefined);
+    expect(seen.filter((l) => l.startsWith("add"))).toHaveLength(5);
+    expect(seen.filter((l) => l.startsWith("cut"))).toHaveLength(5);
   });
 
   it("refunds a list the look left short after its refill", async () => {

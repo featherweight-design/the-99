@@ -25,7 +25,7 @@ import { finishCutsRun, persistCutsRun, startCutsRun } from "../../lib/tuning/cu
 import type { CutsPanel } from "../../lib/tuning/cuts-state";
 import { cutItem, setCutKept, undoCutItem, type CutOutcome } from "../../lib/tuning/cuts-verdicts";
 import { cutsResponseSchema } from "../../lib/tuning/cuts-schema";
-import { validateCuts, withSecondLook, type CutsReport } from "../../lib/tuning/cuts-validate";
+import { cutsToLookAt, validateCuts, withSecondLook, type CutsReport } from "../../lib/tuning/cuts-validate";
 import { CUTS_MAX_TOKENS, CUTS_MODEL_TIMEOUT_MS, TUNING_EFFORT, TUNING_MODEL, TUNING_RETRY_FLOOR_MS } from "../../lib/tuning/limits";
 import { retryable } from "../../lib/tuning/retry";
 import { LOOK_EFFORT, LOOK_MODEL, LOOK_REPLY_TOKENS, LOOK_TIMEOUT_MS, lookSchema, lookVerdictOf, lookVerdicts, prepareLook } from "../../lib/tuning/second-look";
@@ -158,7 +158,7 @@ export async function runProposedCuts(
       const lookMs = Math.min(LOOK_TIMEOUT_MS, CUTS_MODEL_TIMEOUT_MS - (Date.now() - startedAt));
       const look = lookMs < LOOK_FLOOR_MS || !(await runIsPending(run.runId)) ? null : await prepareLook({
         read: readLookCards, commanderIds: [head.commanderOracleId, head.partnerOracleId].filter((id): id is string => id !== null), deck: pack.cards,
-        request: null, intent: pack.intent?.raw ?? null, adds: [], cuts: checked.kept.map((c) => ({ oracleId: c.oracleId, reason: c.reason })),
+        request: null, intent: pack.intent?.raw ?? null, adds: [], cuts: cutsToLookAt(checked.kept), reasonMax: deckCutsCopy.reasonMaxLength,
       });
       if (look) {
         const outcome = await callModel({
