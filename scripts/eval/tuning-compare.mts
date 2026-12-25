@@ -281,6 +281,7 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
   // One more ask when no card survived, on the app's own terms (`runProposedCuts`).
   const billed: Parameters<typeof retryable>[0][number][] = [];
   const startedAt = Date.now();
+  let plan = "";
   let checked: ReturnType<typeof validateCuts>;
   for (let attempt = 1; ; attempt++) {
     const call = {
@@ -293,6 +294,7 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
     place.settle(outcome.usage);
     if (outcome.usage) billed.push({ model: TUNING_MODEL, usage: outcome.usage, step: attempt === 1 ? "cuts" : "cuts_retry", effort: TUNING_EFFORT });
     if (!outcome.ok) return { looks: [], adds: [], cuts: [], drops: [], outcome: `failed (${outcome.errorClass})` };
+    plan = outcome.value.plan;
     checked = validateCuts({ reply: outcome.value, pack, resolveName: packNameResolver(pack) });
     if (checked.kept.length > 0 || attempt === 2) break;
     if (!retryable(billed, checked.dropped, Date.now() - startedAt, { feature: "proposed_cuts", lockedRule: "keyCard", deadlineMs: CUTS_MODEL_TIMEOUT_MS })) break;
@@ -325,7 +327,8 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
   return {
     adds: [], cuts: out,
     looks,
-    drops: dropped.map((d) => `cut ${d.name}: ${d.rule}`),
+    // The plan it settled on leads the drops, in the sealed report alone: it says why a wrong cut was named.
+    drops: [`plan: ${plan}`, ...dropped.map((d) => `cut ${d.name}: ${d.rule}`)],
     outcome: `${kept.length} of ${pack.named} named`,
   };
 }

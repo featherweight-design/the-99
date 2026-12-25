@@ -14,7 +14,8 @@ import type { CutsPack, CutsPackCard } from "./cuts-evidence";
  * 7 (2026-12-24): a cut of a piece of an assembled combo is discarded, not only discouraged (`protectedCombo`, the rule
  * Suggested changes v2 shares), and a two-faced card's text lists both faces.
  * 8 (2026-12-24): no wording change; the named cuts are read once more against their cards' real text (`second-look.ts`).
- * 9 (2026-12-24): the deck's plan starts from the player's description (`plan-line.ts`).
+ * 9 (2026-12-24): the deck's plan starts from the player's description (`plan-line.ts`), and the reply writes that plan out
+ * before it names a card (`cutsResponseSchema`'s `plan`).
  */
 export const CUTS_PROMPT_VERSION = 9;
 

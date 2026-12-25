@@ -28,7 +28,8 @@ export const cutSchema = z.object({
 });
 
 export function cutsResponseSchema(named: number) {
-  return z.object({ cuts: z.array(cutSchema).min(1).max(Math.max(1, named)) });
+  // `plan` comes first so the model settles what the deck is doing before it names a card (prompt v9). Never read or shown.
+  return z.object({ plan: z.string(), cuts: z.array(cutSchema).min(1).max(Math.max(1, named)) });
 }
 
 export type CutsResponse = z.infer<ReturnType<typeof cutsResponseSchema>>;

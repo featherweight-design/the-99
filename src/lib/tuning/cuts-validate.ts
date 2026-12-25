@@ -84,7 +84,7 @@ type Soft = Omit<CutSoftened, "position" | "name">;
 type Survivor = ValidatedCut & { at: number; soft?: Soft };
 
 export function validateCuts(args: {
-  reply: CutsResponse;
+  reply: Pick<CutsResponse, "cuts">;
   pack: CutsPack;
   resolveName: (name: string) => { oracleId: string } | null;
 }): { kept: ValidatedCut[]; dropped: CutDrop[]; report: CutsReport; replyAt: ReadonlyMap<string, number> } {
