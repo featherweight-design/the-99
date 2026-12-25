@@ -1,0 +1,82 @@
+name: Win plans
+
+# Dispatch only: writes "How this deck wins" for decks whose Overview is older than plans are (`pnpm db:write-win-plans`), with the
+# Overview left as it is and no credit used. Dispatch it with write off first (the default): it counts and sends nothing. Each plan is
+# one paid model call of a few cents, under the run's own cap. Safe to run again: a deck that has a plan is never touched.
+# `everyone` waits for Hugh to have read his own decks' plans (the launch plan, 2026-12-25).
+#
+# Secrets: `CATALOG_DATABASE_URL` in the target's `catalog-*` environment, and `ANTHROPIC_API_KEY`. The logs are public: counts only.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Which database
+        type: choice
+        options: [staging, production]
+        default: staging
+      who:
+        description: Accounts with How this deck wins switched on, or everyone
+        type: choice
+        options: [switched-on, everyone]
+        default: switched-on
+      limit:
+        description: The most decks to write for
+        default: "100"
+      cap:
+        description: The most dollars this run may spend, up to 5
+        default: "2"
+      write:
+        description: Send the calls and store the plans (off counts only)
+        type: boolean
+        default: false
+
+concurrency:
+  group: win-plans
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Dispatch from main only: a branch dispatch would run that branch's code with the target's secrets.
+    if: github.ref == 'refs/heads/main'
+    environment: catalog-${{ github.event.inputs.target }}
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
+    env:
+      BACKFILL_TARGET_URL: ${{ secrets.CATALOG_DATABASE_URL }}
+      # `PRODUCTION_BRANCH` and `STAGING_BRANCH` (scripts/lib/scratch-branch.mjs): the script checks the database is the one named.
+      BACKFILL_TARGET_BRANCH: ${{ github.event.inputs.target == 'production' && 'br-noisy-violet-a6vw4ess' || 'br-polished-pond-a6e63y0b' }}
+      WHO: ${{ github.event.inputs.who }}
+      LIMIT: ${{ github.event.inputs.limit }}
+      CAP: ${{ github.event.inputs.cap }}
+      WRITE: ${{ github.event.inputs.write }}
+    steps:
+      - uses: actions/checkout@v4
+      # As `tuning-compare.yml`: staging holds the schema of the commit it has deployed, and this runs main's code.
+      - name: Refuse when the code and staging's migrations differ
+        if: github.event.inputs.target == 'staging'
+        run: |
+          git fetch --depth=1 origin staging-deployed
+          if ! git diff --quiet FETCH_HEAD HEAD -- drizzle/; then
+            echo "::error::Main's drizzle/ differs from staging-deployed. Run Staging sync first."
+            exit 1
+          fi
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Write the plans
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          # Fails closed: only an explicit true writes.
+          flag=""
+          [ "$WRITE" = "true" ] && flag="--write"
+          pnpm --silent db:write-win-plans --who "$WHO" --limit "$LIMIT" --cap "$CAP" $flag | tee -a "$GITHUB_STEP_SUMMARY"

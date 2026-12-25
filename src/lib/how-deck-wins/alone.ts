@@ -1,0 +1,26 @@
+import type { SynopsisFacts } from "../synopsis/facts";
+import { buildSynopsisPrompt } from "../synopsis/prompt";
+import { stagesPromptOption } from "../synopsis/stages-run";
+import type { CheckedSynopsis } from "../synopsis/types";
+import { winPlanRules, type WinWords } from "./plan";
+
+/**
+ * The plan ALONE, for an Overview written before plans were (`scripts/write-win-plans.mts`). The Overview stands as it is, so the
+ * model is given it with the facts every Overview is written from, and answers with the plan and nothing else. The plan's own rules
+ * and check are the Overview's (`plan.ts`).
+ */
+export function buildPlanAlonePrompt(facts: SynopsisFacts, overview: Pick<CheckedSynopsis, "overview" | "primer">, words: WinWords): { system: string; user: string } {
+  const { user } = buildSynopsisPrompt(facts, undefined, { v2: true, contract8: true, stages: stagesPromptOption(facts, undefined, { words }) });
+  const kept = [overview.overview, ...(overview.primer?.strategy ?? [])].filter((line): line is string => Boolean(line?.trim()));
+  return {
+    system: [
+      "You write one part of a synopsis of a Magic: The Gathering Commander deck, for a player who has never seen the list. The rest is already written and is kept as it is: reply with \"wins\" and nothing else.",
+      "Say how the deck plays, never how strong it is. Never mention a bracket, power level, tier, score, rating or cEDH, and never call the deck or a card strong, powerful, efficient or similar. Write in US English. Claim only what the cards' rules text says.",
+      winPlanRules({ words }),
+      ...(kept.length > 0
+        ? ["The Overview already written for this deck follows the facts. The plan stands beside it, so never contradict it and never repeat its sentences. It may have left a part of the plan out: the cards decide."]
+        : []),
+    ].join("\n"),
+    user: [user, ...(kept.length > 0 ? ["", "The Overview already written (kept as it is):", ...kept] : [])].join("\n"),
+  };
+}

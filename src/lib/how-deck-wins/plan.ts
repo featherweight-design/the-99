@@ -4,6 +4,7 @@ import { playerText, PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 import { deckNameIndex, normalizeName, type SynopsisFacts } from "../synopsis/facts";
 import { stagesResponseSchemaWireV3, turnNumbers } from "../synopsis/stages";
 import { marksIn, rendered, strengthClaim } from "../synopsis/validate";
+import type { CheckedSynopsis } from "../synopsis/types";
 import { WIN_NOTE_MAX } from "./words";
 
 /**
@@ -30,6 +31,8 @@ const winPlanReply = z.object({ text: z.string(), parts: z.array(z.object({ labe
 export type WinPlanReply = z.infer<typeof winPlanReply>;
 /** A player's Overview reply with the plan in it, for a call whose prompt asks for one. */
 export const overviewWithPlanSchema = stagesResponseSchemaWireV3.extend({ wins: winPlanReply });
+/** The plan alone, for an Overview written before plans were (`alone.ts`). */
+export const planAloneSchema = z.object({ wins: winPlanReply });
 
 /** What the player said about the deck: their note on how it wins, and the tagline, which counts only with no note. */
 export type WinWords = { note: string | null; tagline: string | null };
@@ -107,4 +110,10 @@ export function readWinPlan(reply: WinPlanReply | undefined, facts: Pick<Synopsi
     if (parts.length === WIN_PLAN.parts.max) break;
   }
   return parts.length >= WIN_PLAN.parts.min ? { text, parts } : null;
+}
+
+/** What an Overview gains with its plan: the plan, and its cards in the Overview's card map (a card already there stands), so whatever reads that map (the preview art) covers them. */
+export function planColumns(content: Pick<CheckedSynopsis, "cards">, wins: WinPlan): Pick<CheckedSynopsis, "wins" | "cards"> {
+  const added = Object.fromEntries(wins.parts.flatMap((p) => p.cards.map((c) => [normalizeName(c.name), c])));
+  return { wins, cards: { ...added, ...content.cards } };
 }
