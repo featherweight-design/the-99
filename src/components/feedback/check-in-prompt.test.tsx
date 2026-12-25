@@ -8,6 +8,7 @@ const shown = vi.fn();
 vi.mock("../../app/check-in-actions", () => ({ checkInDue: () => due(), sendCheckIn: vi.fn(), dismissCheckIn: vi.fn() }));
 vi.mock("../../lib/analytics/posthog", () => ({ captureSurveyShown: () => shown() }));
 
+import { FEEDBACK_HREF } from "../../lib/feedback/ask-link";
 import { checkInCopy as copy } from "../../lib/copy/report";
 import { CHECK_IN_DELAY_MS, CheckInPrompt } from "./check-in-prompt";
 
@@ -65,5 +66,24 @@ describe("CheckInPrompt", () => {
     unmount();
     await settle();
     expect(due).not.toHaveBeenCalled();
+  });
+
+  it("counts the visit and opens nothing while a note is over Home", async () => {
+    due.mockResolvedValue(true);
+    render(<CheckInPrompt quiet />);
+    await settle();
+    expect(due).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(copy.intro)).toBeNull();
+    expect(shown).not.toHaveBeenCalled();
+  });
+
+  it("opens at once for the reward row's link, and takes the ask out of the address", async () => {
+    due.mockResolvedValue(false);
+    window.history.replaceState(null, "", FEEDBACK_HREF);
+    render(<CheckInPrompt />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(window.location.search).toBe("");
+    expect(shown).not.toHaveBeenCalled();
   });
 });

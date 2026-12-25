@@ -16,6 +16,7 @@ import { writtenForYou } from "../../lib/discovery/showcase";
 import { buildCreditsModel, type AllowanceFacts } from "../../lib/payments/page-model";
 import type { PlanSubscriptionFacts } from "../../lib/payments/plan-card-rule";
 import { welcomeSheet, type WelcomeFacts } from "../../lib/payments/welcome-sheet";
+import type { RewardsState } from "../../lib/rewards/rule";
 import type { DrawnScreen, Moment, StateOf } from "../../lib/preview/screens";
 import { PREVIEW_FRIEND, PREVIEW_POD, previewClosedTable, previewGamesToLog, previewOpenTable, previewTrades } from "../../lib/social/preview-people";
 import { CollectionZero } from "../collection/collection-zero";
@@ -39,6 +40,7 @@ import { SignatureRow, SignatureStrip } from "../home/signature-ask";
 import { JoinFlow, type JoinPreview, type JoinStart } from "../join/join-flow";
 import { FLYER_MAIN } from "../join/newcomer-column";
 import { PublicNotFound } from "../public/not-found";
+import { HomeRewards } from "../rewards/home-rewards";
 import { HomeLogCard } from "../rule-zero/home-log-card";
 import { HomeTableCard } from "../rule-zero/home-table-card";
 import { TableClosed } from "../rule-zero/table-closed";
@@ -57,7 +59,7 @@ import {
 import { CodeEmail, InviteEmail, LaunchEmail, ReportEmail } from "./draw-emails";
 import { HeldInvite, HeldSetup, HeldResult, HeldShares, HeldTrades } from "./held-friends";
 import { HeldImportDeck, HeldImportFile, HeldScanner } from "./held-importing";
-import { HeldCreditLines, HeldCreditRefusals, HeldDelete, HeldPushSteps, HeldReport, HeldTips } from "./held-notices";
+import { HeldCreditLines, HeldCreditRefusals, HeldDelete, HeldPushSteps, HeldReport, HeldRewardToast, HeldTips } from "./held-notices";
 import { HeldChoose, HeldDeckTools, HeldGuided, HeldPreconUpgrade, HeldSuggested } from "./held-tools";
 import { PreviewStage } from "./preview-stage";
 
@@ -96,19 +98,24 @@ const linkOut = (open: boolean, outOfInvites: boolean) => (
   </div>
 );
 
-const strip = (lot: WelcomeFacts["lot"], left: number, days: number, place: "dashboard" | "first-run", teaser = false) => {
+const strip = (lot: WelcomeFacts["lot"], left: number, days: number, place: "dashboard" | "first-run", teaser = false, weekly = false) => {
   const sheet = welcomeSheet({ written: writtenForYou(true).rows, cards: 1840, decks: 4, groups: [] });
-  return <WelcomeStrip facts={{ lot, units: 10, left, days, expiresAtMs: inDays(days).getTime(), teaser, free: 1 }} sheet={sheet} place={place} preview />;
+  return <WelcomeStrip facts={{ lot, units: 10, left, days, expiresAtMs: inDays(days).getTime(), teaser, free: 1, weekly }} sheet={sheet} place={place} preview />;
 };
-const welcome = (lot: WelcomeFacts["lot"], left: number, days: number, teaser = false) => <Column>{strip(lot, left, days, "dashboard", teaser)}</Column>;
+const welcome = (lot: WelcomeFacts["lot"], left: number, days: number, teaser = false, weekly = false) => <Column>{strip(lot, left, days, "dashboard", teaser, weekly)}</Column>;
 
 /** A day between reads, so a band that waits on checkout stays as it is drawn and never asks the server. */
 const STILL: BandTiming = { fastMs: DAY, slowMs: DAY, slowAfterMs: DAY };
 const FREE: AllowanceFacts = { used: 0, limit: 1, nextAt: null };
 const plan = (state: Partial<PlanSubscriptionFacts> & { days: number }): PlanSubscriptionFacts => ({ status: state.status ?? "active", cancelAtPeriodEnd: state.cancelAtPeriodEnd ?? false, currentPeriodEnd: inDays(state.days) });
-const credits = (input: { allowance?: Partial<AllowanceFacts>; subscription?: PlanSubscriptionFacts; blocked?: boolean; ret?: ReturnProp; timing?: BandTiming } = {}) => {
+const credits = (input: { allowance?: Partial<AllowanceFacts>; subscription?: PlanSubscriptionFacts; blocked?: boolean; ret?: ReturnProp; timing?: BandTiming; rewards?: RewardsState } = {}) => {
   const built = buildCreditsModel({ switchOn: true, allowance: { ...FREE, ...input.allowance }, history: [], offers: packOffers(), subscription: input.subscription ?? null, blocked: input.blocked });
-  return built.sees ? <CreditsView model={built.model} ret={input.ret ?? null} timing={input.timing} /> : null;
+  return built.sees ? <CreditsView model={built.model} ret={input.ret ?? null} timing={input.timing} rewards={input.rewards} /> : null;
+};
+
+const REWARDS: Record<StateOf<"rewards">, RewardsState> = {
+  started: { done: ["friend", "feedback"], toolsTried: 1, weekDone: false },
+  almost: { done: ["scan", "tracker", "feedback", "friend", "tools"], toolsTried: 3, weekDone: true },
 };
 
 type AreaProps<S extends DrawnScreen> = { state: StateOf<S>; nowMs: number };
@@ -137,6 +144,8 @@ const AREAS = {
   gameOver: (p: AreaProps<"gameOver">) => <HeldResult {...p} friend={PREVIEW_FRIEND} />,
   tips: () => <HeldTips />,
   pushSteps: ({ state }: AreaProps<"pushSteps">) => <HeldPushSteps state={state} />,
+  rewards: ({ state }: AreaProps<"rewards">) => <Column><HomeRewards state={REWARDS[state]} preview /></Column>,
+  rewardToast: ({ state }: AreaProps<"rewardToast">) => <HeldRewardToast key={state} state={state} />,
   creditLines: ({ nowMs }: AreaProps<"creditLines">) => <HeldCreditLines nowMs={nowMs} />,
   creditRefusals: () => <HeldCreditRefusals />,
   dataDown: ({ state }: AreaProps<"dataDown">) => (state === "precons" ? <PreconsDown /> : <Column><DegradedBanner variant={state === "allDown" ? "both" : state} held /></Column>),
@@ -252,6 +261,10 @@ function draw(moment: Exclude<Moment, `${AreaScreen}:${string}`>, open: boolean)
     case "welcome:expiring": return welcome("expiring", 4, 2);
     case "welcome:usedUp": return welcome("usedUp", 0, 14);
     case "welcome:usedUpBuy": return welcome("usedUp", 0, 14, true);
+    case "welcome:heldWeekly": return welcome("held", 10, 21, false, true);
+    case "welcome:partlyWeekly": return welcome("partly", 6, 14, false, true);
+    case "welcome:expiringWeekly": return welcome("expiring", 4, 2, false, true);
+    case "welcome:usedUpWeekly": return welcome("usedUp", 0, 14, false, true);
     case "signature:page": return <Column><SignatureStrip name="You" /></Column>;
     case "install:iphoneSafari": return <InstallPreview browser="safari" />;
     case "install:iphoneChrome": return <InstallPreview browser="chrome" />;
@@ -273,6 +286,8 @@ function draw(moment: Exclude<Moment, `${AreaScreen}:${string}`>, open: boolean)
     case "credits:adding": return credits({ ret: { kind: "done", sessionId: TOKEN, initial: { kind: "processing", units: 40 } }, timing: STILL });
     case "credits:addingSlow": return credits({ ret: { kind: "done", sessionId: TOKEN, initial: { kind: "processing", units: 40 } }, timing: { ...STILL, slowAfterMs: 0 } });
     case "credits:planStarted": return credits({ allowance: { plan: 50 }, subscription: plan({ days: 30 }), ret: { kind: "done", sessionId: TOKEN, initial: { kind: "added", units: 50, plan: true } } });
+    case "credits:weekly": return credits({ allowance: { weekly: true, used: 1, nextAt: inDays(4), earned: 2, gift: 9 }, rewards: REWARDS.started });
+    case "credits:weeklyWaits": return credits({ allowance: { weekly: true, limit: 0, welcome: 7, welcomeExpiresAt: inDays(19) }, rewards: REWARDS.started });
     case "credits:readFailed": return <CreditsReadFailed />;
 
     case "crash:inApp": return <HeldCrash boundary="page" />;

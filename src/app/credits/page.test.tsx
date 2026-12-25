@@ -13,6 +13,7 @@ const m = vi.hoisted(() => ({
   readPlanFacts: vi.fn(),
   stripeClient: vi.fn(),
   purchaseBlocked: vi.fn(),
+  readRewardsState: vi.fn(),
 }));
 class NotFound extends Error {}
 vi.mock("next/navigation", () => ({ notFound: () => { throw new NotFound("not found"); }, useRouter: () => ({ refresh: vi.fn() }) }));
@@ -23,6 +24,8 @@ vi.mock("../../lib/payments/stripe", () => ({ stripeClient: m.stripeClient }));
 vi.mock("../../lib/payments/blocked", () => ({ purchaseBlocked: m.purchaseBlocked }));
 vi.mock("../../lib/payments/plan-read", () => ({ readPlanFacts: m.readPlanFacts }));
 vi.mock("../../lib/payments/return", () => ({ listCreditHistory: m.listCreditHistory, readReturn: m.readReturn }));
+
+vi.mock("../../lib/rewards/read", () => ({ readRewardsState: m.readRewardsState }));
 
 const { default: CreditsPage } = await import("./page");
 const { CreditsView } = await import("../../components/credits/credits-view");
@@ -37,6 +40,7 @@ beforeEach(() => {
   m.requestFlags.mockResolvedValue({ PAYMENTS_ENABLED: "true" });
   m.readAllowance.mockResolvedValue({ used: 2, limit: 5, reopensAt: null, nextAt: null });
   m.listCreditHistory.mockResolvedValue([]);
+  m.readRewardsState.mockResolvedValue(null);
   m.readPlanFacts.mockResolvedValue(null);
   m.stripeClient.mockReturnValue({});
   m.purchaseBlocked.mockResolvedValue(false);
@@ -205,5 +209,17 @@ describe("the plan (U3b)", () => {
     await render();
     expect(order.indexOf("plan:end")).toBeLessThan(order.indexOf("allowance"));
     expect(order.indexOf("plan:end")).toBeLessThan(order.indexOf("history"));
+  });
+});
+
+describe("earned credits (reward credits)", () => {
+  it("hands the list to the page, hidden on Home or not, and draws the page without it when the read fails", async () => {
+    const state = { done: ["scan"], toolsTried: 1, weekDone: false };
+    m.readRewardsState.mockResolvedValue({ state, hidden: true });
+    expect((await render()).props.rewards).toEqual(state);
+    m.readRewardsState.mockRejectedValue(new Error("db"));
+    const drawn = await render();
+    expect(drawn.type).toBe(CreditsView);
+    expect(drawn.props.rewards).toBeNull();
   });
 });

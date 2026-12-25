@@ -16,7 +16,7 @@
 //   feature-commanders@2x.png, feature-tune@2x.png, feature-written@2x.png, feature-credits@2x.png: four of the launch
 //   email's five feature pictures (480 wide, shown 320), shot at 2x from the public landing (https://the-99.dev/, read only, phone width) and
 //   cropped so none repeats the words beside it: the hero phone's two commander tiles (art, rank, fit), Suggested changes'
-//   example and Tam's read without its link. The fourth, the value card with only the 15 and +1 rows, is DRAWN here in the
+//   example and Tam's read without its link. The fourth, the value card with only the 10 and +1 rows, is DRAWN here in the
 //   landing's style (`creditsHtml`), since its "+1 free credit every week" row is not on the shipped card.
 //   feature-guided@2x.png is the fifth and is NOT written here: it is two win conditions of the example build (`src/lib/guided/
 //   example-build.json`), shot from the result screen's own rows (New deck, See an example) and scaled to 480 wide. That screen

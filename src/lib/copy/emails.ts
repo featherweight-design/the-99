@@ -93,7 +93,7 @@ export const clerkEmailCopy = {
  */
 export const launchEmailCopy = {
   subject: "The 99 is open",
-  preheader: "Make a free account and see what your cards can build. You start with 15 credits.",
+  preheader: "Make a free account and see what your cards can build. You start with 10 credits.",
   fanAlt: "A fan of commander cards around The 99’s card back, which reads Now open",
   kicker: "Now open",
   /** The landing's hero title, shipped. */

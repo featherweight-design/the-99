@@ -3,7 +3,7 @@ import { PACKS, PLANS } from "../payments/packs";
 import { UPGRADE_UNITS } from "../precons/upgrade/constants";
 import { landingClaims } from "./claims";
 
-const WELCOME = { units: 15, days: 30 };
+const WELCOME = { units: 15, rewardUnits: 10, days: 30 };
 const PRICES = { STRIPE_PRICE_PACK_40: "price_pack", STRIPE_PRICE_PLAN_MONTHLY: "price_plan" };
 const env = (o: Record<string, string>) => o as unknown as NodeJS.ProcessEnv;
 const ALL_ON = env({ PAYMENTS_ENABLED: "true", WELCOME_CREDITS_ENABLED: "true", PUBLIC_PAGES_ENABLED: "true", PRECON_UPGRADE_ENABLED: "true" });
@@ -15,7 +15,7 @@ describe("landingClaims", () => {
       pack: { units: PACKS.pack40.units, priceCents: PACKS.pack40.priceCents },
       plan: { units: PLANS.monthly.units, priceCents: PLANS.monthly.priceCents },
     });
-    expect(c.welcome).toEqual(WELCOME);
+    expect(c.welcome).toEqual({ units: 15, days: 30 });
     expect(c.suggestedTwo).toBe(true);
     expect(c.publicPages).toBe(true);
     expect(c.upgrade).toEqual({ units: UPGRADE_UNITS });
@@ -36,6 +36,13 @@ describe("landingClaims", () => {
   it("promises welcome credits only with payments on too (the welcome switch needs its parent)", () => {
     expect(landingClaims(env({ WELCOME_CREDITS_ENABLED: "true" }), WELCOME, PRICES).welcome).toBeNull();
     expect(landingClaims(env({ PAYMENTS_ENABLED: "true" }), WELCOME, PRICES).welcome).toBeNull();
+  });
+
+  it("promises 10 welcome credits and a weekly one while reward credits are on", () => {
+    const c = landingClaims({ ...ALL_ON, REWARD_CREDITS_ENABLED: "true" }, WELCOME, PRICES);
+    expect(c.welcome).toEqual({ units: 10, days: 30 });
+    expect(c.weekly).toBe(true);
+    expect(landingClaims(ALL_ON, WELCOME, PRICES).weekly).toBeUndefined();
   });
 
   it("the kill value is off for every promise", () => {

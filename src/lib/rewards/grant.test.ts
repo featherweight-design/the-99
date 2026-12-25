@@ -31,7 +31,8 @@ vi.mock("../../db", () => {
   } };
 });
 
-import { grantRewards } from "./grant";
+import { LAUNCH_AT } from "./launch";
+import { grantLaunchBonus, grantRewards } from "./grant";
 
 const NOW = new Date("2026-12-24T18:00:00Z");
 beforeEach(() => {
@@ -80,5 +81,36 @@ describe("grantRewards", () => {
     s.own = {};
     s.social = { ...s.social, tracked: true };
     expect(await grantRewards("user_a", NOW)).toEqual(["tracker"]);
+  });
+});
+
+describe("grantLaunchBonus", () => {
+  beforeEach(() => { s.own = { here: true, visit_days: 7 }; });
+
+  it("writes one gift lot from launch day: 5 and one for each day", async () => {
+    expect(await grantLaunchBonus("user_a", LAUNCH_AT)).toBe(true);
+    expect(s.order).toEqual(["lock", "tombstone", "insert"]);
+    expect(s.written).toEqual([{ userId: "user_a", source: "gift", units: 12, externalId: "gift:launch:user_a" }]);
+  });
+
+  it("writes nothing before launch, with the switch off, twice, or for an account made after", async () => {
+    expect(await grantLaunchBonus("user_a", new Date(LAUNCH_AT.getTime() - 1))).toBe(false);
+    s.env = {};
+    expect(await grantLaunchBonus("user_a", LAUNCH_AT)).toBe(false);
+    s.env = { REWARD_CREDITS_ENABLED: "true" };
+    s.held = ["gift:launch:user_a"];
+    expect(await grantLaunchBonus("user_a", LAUNCH_AT)).toBe(false);
+    s.held = [];
+    s.own = { here: false, visit_days: 0 };
+    expect(await grantLaunchBonus("user_a", LAUNCH_AT)).toBe(false);
+    expect(s.written).toEqual([]);
+  });
+
+  it("answers false when another check got there first, and for a deleted account", async () => {
+    s.taken = new Set(["gift:launch:user_a"]);
+    expect(await grantLaunchBonus("user_a", LAUNCH_AT)).toBe(false);
+    s.taken = new Set();
+    s.tombstone = true;
+    expect(await grantLaunchBonus("user_a", LAUNCH_AT)).toBe(false);
   });
 });
