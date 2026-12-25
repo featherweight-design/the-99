@@ -35,6 +35,7 @@ export const BUILDERS = [
   { file: "src/lib/intake/the-read-run.ts", fns: ["shortlistPrefixes"] },
   { file: "src/lib/synopsis/prompt.ts", fns: ["buildSynopsisPrompt"] },
   { file: "src/lib/synopsis/generate.ts", fns: ["repairPrompt"] },
+  { file: "src/lib/how-deck-wins/alone.ts", fns: ["buildPlanAlonePrompt"] },
   { file: "src/lib/labels/prompt.ts", fns: ["buildRequest"] },
   { file: "src/lib/labels/judged.ts", fns: ["buildJudgedRequest", "renderJudgedBody"] },
   { file: "src/lib/prose/prompt.ts", fns: ["buildProsePrompt", "buildProseRetryPrompt"] },
@@ -68,6 +69,7 @@ export const CALLERS = {
   "src/lib/swaps/fits-read-run.ts": { builders: ["src/lib/swaps/fits-read.ts"] },
   "src/lib/intake/the-read-run.ts": { builders: ["src/lib/intake/the-read.ts", "src/lib/intake/the-read-run.ts"] },
   "src/lib/synopsis/generate.ts": { builders: ["src/lib/synopsis/prompt.ts", "src/lib/synopsis/generate.ts"] },
+  "scripts/write-win-plans.mts": { builders: ["src/lib/how-deck-wins/alone.ts"], note: "writes the plan alone for Overviews from before there were plans; the player's words go through playerText inside winWordLines" },
   "scripts/generate-commander-prose.ts": { builders: ["src/lib/prose/prompt.ts", "src/lib/prose/check.ts"] },
   // The prose call's request (`sendProse`), built from the prompt `generate-commander-prose.ts` hands it.
   "scripts/lib/prose-request.ts": { builders: ["src/lib/prose/prompt.ts", "src/lib/prose/check.ts"], note: "sends the prompts generate-commander-prose.ts builds with buildProsePrompt and buildProseCheckPrompt; adds nothing of its own" },

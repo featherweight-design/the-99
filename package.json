@@ -60,6 +60,7 @@
     "db:backfill:welcome-claims": "tsx scripts/backfill-welcome-claims.ts",
     "db:staging-welcome-reset": "tsx scripts/staging-welcome-reset.ts",
     "db:backfill:account-mailboxes": "tsx scripts/backfill-account-mailboxes.ts",
+    "db:write-win-plans": "NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs tsx scripts/write-win-plans.mts",
     "db:backfill:rules-moves": "tsx scripts/backfill-rules-moves.ts",
     "spike:kill-turn": "tsx scripts/spike-kill-turn.ts",
     "db:build:index": "tsx scripts/build-commander-index.ts",

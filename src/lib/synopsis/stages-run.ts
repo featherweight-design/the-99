@@ -1,6 +1,6 @@
 import { readEvidence, refIndex } from "./claims";
 import { deckNameIndex, normalizeName, type SynopsisFacts } from "./facts";
-import { readWinPlan, type WinAsk } from "../how-deck-wins/plan";
+import { planColumns, readWinPlan, type WinAsk } from "../how-deck-wins/plan";
 import type { StagesOption } from "./prompt";
 import {
   backupText, checkAlternateLine, checkBackupLine, checkLandKeep, dedupeSections, docFromChecked, docFromStagesReply, docShownNew, dropUnreachableTurn, i3RepairTargets, landKeepFallback, landKeepNumber,
@@ -94,13 +94,7 @@ export function applyStagesShape(checked: CheckedSynopsis, reply: StagesReply, f
     out = withLine(out, alt, facts, "alternate");
   }
   const wins = readWinPlan(reply.wins, facts);
-  return wins ? withWins(out, wins) : out;
-}
-
-/** The plan stored on the content, its cards in the content's card map, so whatever reads that map (the preview art) covers them. */
-function withWins(content: CheckedSynopsis, wins: NonNullable<CheckedSynopsis["wins"]>): CheckedSynopsis {
-  const added = Object.fromEntries(wins.parts.flatMap((p) => p.cards.map((c) => [normalizeName(c.name), c])));
-  return { ...content, wins, cards: { ...added, ...content.cards } };
+  return wins ? { ...out, ...planColumns(out, wins) } : out;
 }
 
 /**
