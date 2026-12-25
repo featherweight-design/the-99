@@ -2309,7 +2309,6 @@ export function BuilderShell({
                   onStats={openStatsAt}
                   overview={
                     synopsis.view.kind === "ready" ? (
-                      <>
                       <SynopsisOverview
                         state={synopsis.view.state}
                         busy={synopsis.view.busy}
@@ -2329,12 +2328,12 @@ export function BuilderShell({
                           disabled: profile.state.kind === "loading" || built !== bodySize,
                           note: built !== bodySize ? null : reanalyzeNote?.text ?? null,
                         }}
-                      />
-                      {/* With no plan (one that did not hold up, or an Overview from before there were plans) a saved note keeps its box. */}
-                      {asksWin && synopsis.view.state.synopsis && (synopsis.view.state.synopsis.content.wins || deck.winNote?.trim()) ? (
+                        planned={!!asksWin}
+                        // With no plan (one that did not hold up, or an Overview from before there were plans) a saved note still shows.
+                        wins={asksWin && synopsis.view.state.synopsis && (synopsis.view.state.synopsis.content.wins || deck.winNote?.trim()) ? (
                         <DeckWinsBox key={deck.id} plan={synopsis.view.state.synopsis.content.wins ?? null} art={findingArt} otherArt={synopsis.view.state.art} note={deck.winNote ?? null} themes={asksWin.themes} onSave={saveNote} />
-                      ) : null}
-                      </>
+                        ) : null}
+                      />
                     ) : null
                   }
                 >

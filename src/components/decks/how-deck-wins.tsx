@@ -9,11 +9,9 @@ import type { WinPlan } from "../../lib/how-deck-wins/plan";
 import { WIN_NOTE_MAX } from "../../lib/how-deck-wins/words";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { CardSet } from "../cards/card-detail-context";
-import { AiLabel } from "../ui/ai-label";
 import { GhostButton, PrimaryButton } from "../ui/button";
 import { BUSY_HOST, BusyEdge, held, waiting } from "../ui/pending-mark";
 import { SteadyLabel } from "../ui/steady-label";
-import { DeckBox, DeckBoxBand, DeckBoxFoot } from "./deck-box";
 import { DeckDescriptionField } from "./deck-description-field";
 import type { FindingArt } from "./receipt-modal";
 import { useNamedArt } from "./synopsis-overview";
@@ -53,10 +51,10 @@ export function HowDeckWins({ plan, art, note, themes = [], onSave, opensOnNote 
   const close = () => { returning.current = true; setEditing(false); };
   const open = () => { setAnnounced(""); setEditing(true); };
   return (
-    <DeckBox aria-labelledby={id} data-testid="how-deck-wins" className="md:!mt-[26px]">
-      <DeckBoxBand id={id} as="h3" title={copy.box.title} after={plan ? <AiLabel /> : null} />
+    <section aria-labelledby={id} data-testid="how-deck-wins" className="border-t border-[color:var(--border)] px-[14px] py-[14px] md:px-[16px] md:py-[16px]">
+      <h4 id={id} className="m-0 mb-[8px] font-display text-[14px] font-semibold leading-[1.3] text-[color:var(--fg)] md:text-[15.5px]">{copy.box.title}</h4>
       {plan ? (
-        <div className="flex flex-col px-[14px] py-[12px] md:px-[16px]">
+        <div className="mb-[14px] flex flex-col">
           {themes.length > 0 ? <BuiltAround themes={themes} /> : null}
           <p className="m-0 text-[13.5px] leading-[1.65] text-[color:var(--fg-body)] [text-wrap:pretty] md:max-w-[760px] md:text-[15px] md:leading-[1.7]">{plan.text}</p>
           <div className="mt-[14px] grid grid-cols-2 gap-x-[14px] gap-y-[14px] md:flex md:flex-wrap md:gap-x-[22px]">
@@ -73,7 +71,7 @@ export function HowDeckWins({ plan, art, note, themes = [], onSave, opensOnNote 
           </div>
         </div>
       ) : null}
-      <DeckBoxFoot>
+      <div>
         {editing ? (
           <NoteEditor
             note={shown}
@@ -98,8 +96,8 @@ export function HowDeckWins({ plan, art, note, themes = [], onSave, opensOnNote 
           </div>
         )}
         <span role="status" className="sr-only">{announced}</span>
-      </DeckBoxFoot>
-    </DeckBox>
+      </div>
+    </section>
   );
 }
 

@@ -25,6 +25,7 @@ export const howDeckWinsCopy = {
   reanalyze: {
     said: "Re-analyze to add your note to the Overview.",
     cleared: "Re-analyze to take your note out of the Overview.",
+    unplanned: "Re-analyze to see how this deck wins.",
   },
   reanalyzeFailed: "We couldn’t re-analyze your deck just now.",
   announceSaved: "Saved.",

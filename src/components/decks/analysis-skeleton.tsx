@@ -37,11 +37,65 @@ function Lines({ n, h = 11, gap = 9 }: { n: number; h?: number; gap?: number }) 
   );
 }
 
-export function AnalysisSkeleton({ overview, status, body, opening }: {
+/** Lines of prose at the Overview's own line height, so the shapes and the words they become hold one height: `phone` of them
+ *  under 768px, `desk` from there. */
+function Prose({ phone, desk }: { phone: number; desk: number }) {
+  return (
+    <span className="flex flex-col">
+      {Array.from({ length: Math.max(phone, desk) }, (_, i) => (
+        <span key={i} className={`h-[22.3px] items-center md:h-[25.5px] ${i < phone ? "flex" : "hidden"} ${i < desk ? "md:flex" : "md:hidden"}`}>
+          <span className={`${BAR} block h-[11px]`} style={{ width: `${[96, 88, 93, 84, 95, 90, 58][i % 7]}%` }} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** The Overview box's body while it is written or read: its paragraph, and under it the plan's heading, lines and groups of
+ *  cards when this reader's box holds one. */
+export function OverviewShapes({ wins }: { wins: boolean }) {
+  if (!wins) {
+    return (
+      <div className={`anim-skeleton flex ${SKELETON_HEIGHT.overview} flex-col justify-between px-[16px] pb-[14px] pt-[16px]`}>
+        <Lines n={3} h={12} gap={11} />
+        <span className={`${BAR} block h-[9px] w-[132px] bg-[color:var(--surface-raised)]`} />
+      </div>
+    );
+  }
+  const quiet = `${BAR} block h-[9px] bg-[color:var(--surface-raised)]`;
+  return (
+    <div className="anim-skeleton">
+      <div className="px-[14px] py-[12px] md:px-[16px]"><Prose phone={7} desk={4} /></div>
+      <div className="border-t border-[color:var(--border)] px-[14px] py-[14px] md:px-[16px] md:py-[16px]">
+        <span className={`${BAR} mb-[12px] mt-[3px] block h-[13px] w-[150px]`} />
+        <Prose phone={4} desk={3} />
+        <div className="mt-[14px] grid grid-cols-2 gap-[14px] md:flex md:gap-[22px]">
+          {[2, 2, 3, 3].map((n, i) => (
+            <span key={i} className="flex flex-col gap-[8px]">
+              <span className="flex h-[13.5px] items-center"><span className={`${quiet} w-[96px]`} /></span>
+              <span className="flex gap-[6px]">
+                {Array.from({ length: n }, (_, j) => <span key={j} className={`${BAR} block h-[67px] w-[48px] !rounded-[5px] max-[389px]:h-[56px] max-[389px]:w-[40px] md:h-[78px] md:w-[56px]`} />)}
+              </span>
+            </span>
+          ))}
+        </div>
+        <div className="mt-[14px] flex flex-col md:h-[19px] md:flex-row md:items-center md:justify-between">
+          <span className="flex h-[18px] items-center"><span className={`${quiet} w-[230px]`} /></span>
+          <span className="flex h-[44px] items-center md:h-auto"><span className={`${quiet} w-[140px]`} /></span>
+        </div>
+      </div>
+      <div className="flex h-[45px] items-center border-t border-[color:var(--border)] px-[14px] md:h-[41px] md:px-[16px]"><span className={`${quiet} w-[132px]`} /></div>
+    </div>
+  );
+}
+
+export function AnalysisSkeleton({ overview, wins = false, status, body, opening }: {
   /** The opening of a stored reading: `wait` holds the boxes under the 150ms delay with no ring or line, `loader` draws both. */
   opening?: "wait" | "loader";
   /** An overview will paint with the reading: the left column leads with its box, as the loaded tab does. */
   overview: boolean;
+  /** That box also holds "How this deck wins". */
+  wins?: boolean;
   /** The status line under the ring: `Loading…`, or the press's heading. */
   status: string;
   /** The press's second line (reading, writing); none for the opening. */
@@ -53,10 +107,7 @@ export function AnalysisSkeleton({ overview, status, body, opening }: {
         {overview ? (
           <DeckBox aria-hidden className="md:!mt-0 md:col-start-1 md:row-start-1">
             <DeckBoxBand as="span" title={copy.overview} />
-            <div className={`anim-skeleton flex ${SKELETON_HEIGHT.overview} flex-col justify-between px-[16px] pb-[14px] pt-[16px]`}>
-              <Lines n={3} h={12} gap={11} />
-              <span className={`${BAR} block h-[9px] w-[132px] bg-[color:var(--surface-raised)]`} />
-            </div>
+            <OverviewShapes wins={wins} />
           </DeckBox>
         ) : null}
         {/* The bracket box: the verdict's own card, the ring where its marks and name will be, and the one live line. */}

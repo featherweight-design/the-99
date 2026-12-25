@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { AiLabel } from "../ui/ai-label";
 import { creditsCopy } from "../../lib/copy/credits";
@@ -9,6 +9,7 @@ import { howDeckWinsCopy } from "../../lib/copy/how-deck-wins";
 import { deckNoticesCopy } from "../../lib/copy/notices";
 import { synopsisCopy } from "../../lib/copy/synopsis";
 import type { SynopsisState } from "../../lib/synopsis/read";
+import { OverviewShapes } from "./analysis-skeleton";
 import type { FindingArt } from "./receipt-modal";
 import { MethodNotice } from "./method-notice";
 import { SynopsisModal } from "./synopsis-body";
@@ -64,6 +65,8 @@ export function SynopsisOverview({
   onRetry,
   onSeeWhich,
   reanalyze,
+  wins = null,
+  planned = false,
 }: {
   state: SynopsisState;
   busy: boolean;
@@ -92,6 +95,10 @@ export function SynopsisOverview({
   /** The banner's Re-analyze, for the modal over a reading that is itself stale (6d), held
    *  exactly as the tab's banner holds it: a short deck or a read in flight cannot press it. */
   reanalyze: { onPress: () => void; disabled: boolean; note: string | null };
+  /** "How this deck wins", under the paragraph: written by the same press, so this box's one status covers both. */
+  wins?: ReactNode;
+  /** This reader's box holds a plan, so what is being written draws its shapes too. */
+  planned?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   // Written now: this page's press, or one another page load started (the stored row is pending).
@@ -239,10 +246,7 @@ export function SynopsisOverview({
     body = <CheckLine line={deckNoticesCopy.check.withheld} withWrite onSee={onSeeWhich} />;
   } else if (!synopsis && writing) {
     body = (
-      <div role="status" data-testid="overview-writing" className="flex min-h-[44px] items-center gap-[10px] md:min-h-[36px]">
-        <WorkPulse />
-        <span className="text-[13px] leading-[1.55] text-[var(--fg-muted)] [text-wrap:pretty] md:text-[13.5px]">{synopsisCopy.writing}</span>
-      </div>
+      <div aria-hidden className="-mx-[14px] -my-[12px] md:-mx-[16px]"><OverviewShapes wins={planned} /></div>
     );
   } else if (!synopsis && lastRefused) {
     // Every section refused: Round 0's refused state, and no entry point.
@@ -303,10 +307,16 @@ export function SynopsisOverview({
         as="h3"
         title={synopsisCopy.label}
         after={content?.overview ? <AiLabel /> : null}
-        aside={carriedAside || (synopsis && writing) ? (
+        aside={carriedAside || writing ? (
           <span className="flex min-w-0 flex-wrap items-center justify-end gap-[10px]">
             {carriedAside ? (
               <small data-testid="overview-carried-aside" className="font-mono text-[10.5px] font-medium text-[var(--fg-faint)]">{carriedAside}</small>
+            ) : null}
+            {!synopsis && writing && !state.illegal ? (
+              <span role="status" data-testid="overview-writing" className="inline-flex items-center gap-[8px]">
+                <WorkPulse />
+                <span className="font-mono text-[10px] font-medium text-[var(--fg-muted)] md:text-[10.5px]">{synopsisCopy.writing}</span>
+              </span>
             ) : null}
             {synopsis && writing ? (
               <span ref={statusRef} tabIndex={-1} role="status" data-testid="overview-writing-new" className="inline-flex items-center gap-[8px] outline-none">
@@ -323,6 +333,7 @@ export function SynopsisOverview({
       {notice}
       {body}
       </div>
+      {wins}
       {synopsis ? (
         <DeckBoxFoot className="max-md:!py-0">
           <button

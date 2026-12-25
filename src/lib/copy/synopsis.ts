@@ -40,7 +40,7 @@ export const synopsisCopy = {
    * Owed to /copy-review.
    */
   writing: "Writing the overview\u2026",
-  writingNew: "writing a new one for your changes",
+  writingNew: "Writing a new one\u2026",
   ready: "Overview ready.",
 
   /**
