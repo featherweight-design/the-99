@@ -62,3 +62,11 @@
 {"at":"2026-12-25T04:51:21.647Z","runId":"Krenko, Mob Boss-ideas-1798174105008-1","source":"realtime:1","usd":0.310736,"requests":1,"settles":"Krenko, Mob Boss-ideas-1798174105008-1"}
 {"at":"2026-12-25T04:52:28.887Z","runId":"Zurgo Helmsmasher-ideas-1798174234855-4","source":"realtime:1","usd":0.216612,"requests":1,"settles":"Zurgo Helmsmasher-ideas-1798174234855-4"}
 {"at":"2026-12-25T04:52:51.859Z","runId":"Muldrotha, the Gravetide-ideas-1798174261905-5","source":"realtime:1","usd":0.209416,"requests":1,"settles":"Muldrotha, the Gravetide-ideas-1798174261905-5"}
+{"at":"2026-12-25T05:23:06.542Z","runId":"Yarok, the Desecrated-ideas-1798176186542-0","source":"pending","usd":0.571084,"requests":1,"pending":"Yarok, the Desecrated-ideas-1798176186542-0"}
+{"at":"2026-12-25T05:23:06.589Z","runId":"The Ur-Dragon-ideas-1798176186589-1","source":"pending","usd":0.571296,"requests":1,"pending":"The Ur-Dragon-ideas-1798176186589-1"}
+{"at":"2026-12-25T05:24:22.789Z","runId":"The Ur-Dragon-ideas-1798176186589-1","source":"realtime:1","usd":0.144328,"requests":1,"settles":"The Ur-Dragon-ideas-1798176186589-1"}
+{"at":"2026-12-25T05:24:23.586Z","runId":"Atla Palani, Nest Tender-ideas-1798176263585-2","source":"pending","usd":0.571212,"requests":1,"pending":"Atla Palani, Nest Tender-ideas-1798176263585-2"}
+{"at":"2026-12-25T05:24:32.060Z","runId":"Yarok, the Desecrated-ideas-1798176186542-0","source":"realtime:1","usd":0.161424,"requests":1,"settles":"Yarok, the Desecrated-ideas-1798176186542-0"}
+{"at":"2026-12-25T05:24:32.249Z","runId":"Yuriko, the Tiger's Shadow-ideas-1798176272249-3","source":"pending","usd":0.571364,"requests":1,"pending":"Yuriko, the Tiger's Shadow-ideas-1798176272249-3"}
+{"at":"2026-12-25T05:25:42.678Z","runId":"Atla Palani, Nest Tender-ideas-1798176263585-2","source":"realtime:1","usd":0.152568,"requests":1,"settles":"Atla Palani, Nest Tender-ideas-1798176263585-2"}
+{"at":"2026-12-25T05:25:44.223Z","runId":"Yuriko, the Tiger's Shadow-ideas-1798176272249-3","source":"realtime:1","usd":0.13784,"requests":1,"settles":"Yuriko, the Tiger's Shadow-ideas-1798176272249-3"}

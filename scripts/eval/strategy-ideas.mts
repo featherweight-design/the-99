@@ -5,7 +5,8 @@
  */
 import "../lib/env.mjs";
 
-import { createCipheriv, createPublicKey, publicEncrypt, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createPublicKey, publicEncrypt, randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
 import { z } from "zod";
@@ -18,7 +19,7 @@ const CAP_USD = 5;
 const COMMANDERS = ["Kratos, God of War", "Brago, King Eternal", "Krenko, Mob Boss", "Zhulodok, Void Gorger",
   "Yarok, the Desecrated", "The Ur-Dragon", "Zurgo Helmsmasher", "Muldrotha, the Gravetide", "Atla Palani, Nest Tender", "Yuriko, the Tiger's Shadow", "Baral, Chief of Compliance"];
 const IDEA_MODEL = "claude-opus-5-5";
-const CHECK_MODEL = "claude-sonnet-5-5";
+const CHECK_MODEL = "claude-opus-5-5";
 
 const { values: args } = parseArgs({ options: { ...SPEND_OPTIONS, only: { type: "string", default: "" }, seal: { type: "string", default: "" }, ledger: { type: "string", default: "docs/superpowers/eval/ledger-strategy-ideas.jsonl" } } });
 const wanted = args.only ? COMMANDERS.filter((n) => args.only.split("|").some((o) => n.startsWith(o.trim()))) : COMMANDERS;
@@ -34,10 +35,11 @@ const { callModel } = await import("../../src/lib/model/client");
 const ideasSchema = z.object({ ideas: z.array(z.object({
   name: z.string(), pitch: z.string(), commanderText: z.string(), why: z.string(), turns: z.string(), cards: z.array(z.object({ name: z.string(), job: z.string() })), wins: z.string(), catch: z.string(), usualOverlap: z.string(),
 })) });
-const checkSchema = z.object({ verdicts: z.array(z.object({
-  n: z.number().int(), works: z.boolean(), errors: z.array(z.string()), badCards: z.array(z.string()),
-  surprise: z.number().int(), payoff: z.number().int(), fixedWhy: z.string(), fixedCatch: z.string(), note: z.string(),
-})), show: z.array(z.number().int()) });
+const checkSchema = z.object({ ideas: z.array(z.object({
+  n: z.number().int(), verdict: z.enum(["keep", "fix", "drop"]), mistakes: z.array(z.string()),
+  pitch: z.string(), why: z.string(), turns: z.string(), wins: z.string(), catch: z.string(),
+  cards: z.array(z.object({ name: z.string(), job: z.string() })),
+})) });
 
 const IDEAS_SYSTEM = `You are a veteran Magic: The Gathering Commander deckbuilder, known for decks that make a table say "wait, that works?". You are given a commander, how most players already build it, and the cards most of its decks play. Find ways to play this commander that most of its players have not considered.
 
@@ -58,15 +60,19 @@ Rules:
 
 For each idea give: "name", three to eight plain words; "pitch", one sentence; "commanderText", the exact words of the commander it turns on; "why", two or three plain sentences on why it works, for a player who would not see it alone; "turns", how a game goes, in two sentences; "cards", five to seven cards with what each does in this plan; "wins", how it ends the game; "catch", the honest weakness; "usualOverlap", which usual plan it is nearest and how it differs. Write plainly, in American English.`;
 
-const CHECK_SYSTEM = `You are a strict Magic: The Gathering rules judge and an experienced Commander player. You are given a commander, its usual plans, and ideas for less obvious ways to play it, with the real rules text of every card each idea names. Check each idea; do not be generous. For each idea n:
-- "works": judge the core of the plan alone: does the main interaction between the commander and the cards that carry the plan work under the rules, with the texts given? A side card that does not fit, or a loose sentence, goes under "badCards" or "errors" and does not make this false. Walk through timing, control and ownership, cast against put onto the battlefield, and mana value against mana spent.
-- "errors": every false statement, short; [] when none.
-- "badCards": named cards that do not do the job claimed.
-- "surprise", 1 to 5: 1 is what most decks of this commander already do, 3 is a known side build, 5 is something an experienced player of this commander would likely not have thought of.
-- "payoff", 1 to 5: how well it wins at a casual table and how much it needs this commander.
-- "fixedWhy" and "fixedCatch": the why and the catch rewritten so every word is true, two or three plain sentences each at most.
-- "note": one sentence, your honest opinion.
-"show": the numbers of the ideas worth showing a player, best first, at most three. Only ideas that work, with surprise 3 or more and payoff 3 or more. An empty list is a good answer when none is.`;
+const CHECK_SYSTEM = `You are a strict Magic: The Gathering rules judge and an experienced Commander player. You are given a commander and ideas for less obvious ways to play it, with the real rules text of every card each idea names. Players will read what you return, so every sentence must be true. For each idea n:
+- Go through it claim by claim against the texts: what each card does, its cost, type, colors, power and toughness, who is affected (you or everyone), timing, control and ownership, targeting, cast against put onto the battlefield. Check what the commander needs before its words matter, such as being on the battlefield and what that costs, and whether a card in the plan would hurt the plan itself.
+- "mistakes": every claim that is false, or that leaves out something a player must know for the plan to work, one short sentence each; [] when there are none. Do not list matters of taste, power level or style.
+- "verdict": "keep" when there are no mistakes; "fix" when the core of the plan works and the text can be made true; "drop" only when the main interaction does not work under the rules.
+- "pitch", "why", "turns", "wins", "catch" and "cards": the idea as players should read it. Change only what a mistake touches, and leave the rest word for word. Leave out any card marked NOT PLAYABLE HERE and any that does not do its job. Add no new cards.
+Write plainly, in American English.`;
+
+// The stored ideas are encrypted in the repo; their key is a dispatch input read from the event file, so no log prints it.
+type Idea = { name: string; cards: { name: string; job: string }[] };
+const openKey = Buffer.from(JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH!, "utf8")).inputs.open, "base64");
+const blob = Buffer.from(readFileSync("docs/superpowers/eval/ideas.enc", "utf8"), "base64");
+const dec = createDecipheriv("aes-256-gcm", openKey, blob.subarray(0, 12)); dec.setAuthTag(blob.subarray(-16));
+const stored = JSON.parse(Buffer.concat([dec.update(blob.subarray(12, -16)), dec.final()]).toString("utf8")) as Record<string, Idea[]>;
 
 type Card = { oracleId: string; name: string; mana_cost: string | null; type_line: string; oracle_text: string | null; color_identity: string[]; commander_legal: boolean };
 const one = (t: string | null) => (t ?? "").replace(/\s+/g, " ").trim();
@@ -95,16 +101,15 @@ function seal(row: unknown) {
 async function run(name: string) {
   const [cmd] = (await db.execute(sql`select c.oracle_id as "oracleId", c.name, c.mana_cost, c.type_line, c.oracle_text, c.color_identity, c.commander_legal, s.deck_count, s.tags from cards c join commander_support s on s.commander_oracle_id = c.oracle_id where c.name = ${name}`)).rows as (Card & { deck_count: number; tags: { label: string; count: number }[] })[];
   if (!cmd) throw new Error("no such commander");
-  const top = (await db.execute(sql`select c.name, s.inclusion from commander_support_cards s join cards c on c.oracle_id = s.oracle_id where s.commander_oracle_id = ${cmd.oracleId} and c.type_line not like 'Basic%' order by s.inclusion desc nulls last limit 60`)).rows as { name: string; inclusion: number }[];
-  const head = `COMMANDER\n${cmd.name} | ${cmd.mana_cost ?? ""} | ${cmd.type_line} | color identity ${cmd.color_identity.join("") || "colorless"} | ${one(cmd.oracle_text)}\n\nUSUAL PLANS (of ${cmd.deck_count} decks, how many are tagged so)\n${cmd.tags.slice(0, 12).map((t) => `${t.label} ${t.count}`).join(", ")}`;
-  const a = await ask(`${name}-ideas`, IDEA_MODEL, IDEAS_SYSTEM, `${head}\n\nMOST PLAYED CARDS\n${top.map((c) => c.name).join(", ")}`, 28_000, "medium", ideasSchema);
-  const names = [...new Set(a.value.ideas.flatMap((i) => i.cards.map((c) => c.name)))];
+  const ideas = stored[name];
+  const names = [...new Set(ideas.flatMap((i) => i.cards.map((c) => c.name)))];
   const rows = (await db.execute(sql`select c.oracle_id as "oracleId", c.name, c.mana_cost, c.type_line, c.oracle_text, c.color_identity, c.commander_legal, (select max(inclusion) from commander_support_cards s where s.oracle_id = c.oracle_id and s.commander_oracle_id = ${cmd.oracleId}) as inclusion from cards c where c.name in (${sql.join(names.map((n) => sql`${n}`), sql`, `)}) or split_part(c.name, ' // ', 1) in (${sql.join(names.map((n) => sql`${n}`), sql`, `)}) order by c.commander_legal desc`)).rows as (Card & { inclusion: number | null })[];
   const cardOf = (n: string) => rows.find((r) => r.name === n) ?? rows.find((r) => r.name.split(" // ")[0] === n);
   const facts = names.map((n) => { const c = cardOf(n); return { name: n, found: !!c, legal: c?.commander_legal === true, inColors: !!c && c.color_identity.every((x) => cmd.color_identity.includes(x)), inclusion: c?.inclusion ?? null }; });
   const texts = names.map((n) => { const c = cardOf(n); const f = facts.find((x) => x.name === n)!; return c ? `${n} | ${c.mana_cost ?? ""} | ${c.type_line} | ${one(c.oracle_text)}${f.legal && f.inColors ? "" : " | NOT PLAYABLE HERE"}` : `${n} | NO SUCH CARD`; });
-  seal({ name, ideas: a.value.ideas, facts, texts, usd: a.usd });
-  console.log(`${wanted.indexOf(name) + 1}: ${a.value.ideas.length} ideas shown, ${facts.filter((f) => !(f.found && f.legal && f.inColors)).length} bad cards, $${a.usd.toFixed(3)}`);
+  const b = await ask(`${name}-check`, CHECK_MODEL, CHECK_SYSTEM, `COMMANDER\n${cmd.name} | ${cmd.mana_cost ?? ""} | ${cmd.type_line} | ${one(cmd.oracle_text)}\n\nIDEAS\n${ideas.map((x, k) => `${k + 1}. ${JSON.stringify(x)}`).join("\n\n")}\n\nCARD TEXTS\n${texts.join("\n")}`, 12_000, "low", checkSchema);
+  seal({ name, check: b.value.ideas, usd: b.usd });
+  console.log(`${wanted.indexOf(name) + 1}: ${b.value.ideas.map((x) => `${x.verdict}/${x.mistakes.length}`).join(" ")}, $${b.usd.toFixed(3)}`);
 }
 
 const queue = [...wanted];

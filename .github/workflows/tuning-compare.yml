@@ -27,6 +27,11 @@ on:
         required: false
         default: ""
 
+      open:
+        description: "Key for the stored ideas"
+        required: false
+        default: ""
+
 permissions:
   contents: read
 
