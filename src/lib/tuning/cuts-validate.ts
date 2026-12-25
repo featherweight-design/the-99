@@ -16,7 +16,7 @@ import { fitReason, type LookVerdict } from "./second-look";
  * kept in the model's order up to the cuts the run names (`pack.named`); beyond it is `tooMany`.
  */
 export type CutDropRule =
-  | "cardExists" | "notInDeck" | "keyCard" | "comboPiece" | "focusCard" | "duplicate" | "tooMany" | "citeMismatch" | "secondLook"
+  | "cardExists" | "notInDeck" | "keyCard" | "planCard" | "comboPiece" | "focusCard" | "duplicate" | "tooMany" | "citeMismatch" | "secondLook"
   | Extract<RuleKey, "noBracketClaim" | "noResultClaim" | "quotedNote">;
 
 export type CutDrop = { position: number; rule: CutDropRule; name?: string; cite?: CutCite["kind"] };
@@ -123,6 +123,7 @@ export function validateCuts(args: {
     const card = inDeck.get(resolved.oracleId);
     if (!card) return { rule: "notInDeck" };
     if (keyIds.has(card.oracleId)) return { rule: "keyCard" };
+    if (pack.wins?.kept.includes(card.oracleId)) return { rule: "planCard" };
     if (pack.comboKept.includes(card.oracleId)) return { rule: "comboPiece" };
     if (pack.focus?.kept.includes(card.oracleId)) return { rule: "focusCard" };
     if (seen.has(card.oracleId)) return { rule: "duplicate" };

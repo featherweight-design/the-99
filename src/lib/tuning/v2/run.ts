@@ -1,3 +1,4 @@
+import { heldPlan, wordsWithPlan } from "../plan-line";
 import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 
 import { db } from "../../../db";
@@ -153,8 +154,11 @@ export async function startTuningV2(args: {
   // An abandoned run would hold the one-pending index and read as "already running": the panel's read reaps it, and so
   // does this press, since v2 reads no panel state first.
   await reapReaderRuns(deckId, userId);
+  // A tagline is not read on a deck whose Overview says how it wins (`wordsWithPlan`), and the record claims only what is.
+  const plan = !inputs.intent?.trim() || inputs.intentIsNote ? undefined : await readTuningContext(inputs.head).then((c) => c.overview?.wins, () => undefined);
+  const words = wordsWithPlan(inputs.intent, inputs.intentIsNote, heldPlan(plan, new Set(inputs.head.cards.map((c) => c.oracleId)), null));
   const startReport = v2StartReport({ requestHash: hash, restrictions: inputs.limits, hadRequest: request !== "", focus: inputs.focus ?? undefined,
-    hadDescription: inputs.intent !== null && inputs.intent.trim() !== "", maybeIds: maybeIds ?? undefined,
+    hadDescription: words !== null && words.trim() !== "", maybeIds: maybeIds ?? undefined,
   });
   const started = await startRun(userId, deckId, inputs.fingerprint, inputs.readVersion, {
     runId: args.runId,
@@ -199,7 +203,7 @@ export async function readV2Evidence(args: {
   maybeIds?: readonly string[];
 }) {
   const { inputs, request, env, zone, maybeIds = [] } = args;
-  const { head, games, intent, locked, limits, focus } = inputs;
+  const { head, games, intent, intentIsNote, locked, limits, focus } = inputs;
   const { deckId, userId } = head;
   // The reader's store (store preference): every price under the cap, the pool's and each streamed line's, is read there.
   const storeRead = readerStoreForPage(userId);
@@ -255,7 +259,7 @@ export async function readV2Evidence(args: {
   // Spec §4: no owned-only fallback. The limits stay as the player set them, whatever fits, the focus candidates'
   // owned and free-copy rule included (`buyFallback: false`).
   const pack = buildEvidencePack({
-    profile, play: buildPlayGroup(games), intent, owned, overview: args.overview ?? context.overview, universal: context.universal, locked: new Set(locked), limits, zone,
+    profile, play: buildPlayGroup(games), intent, intentIsNote, owned, overview: args.overview ?? context.overview, universal: context.universal, locked: new Set(locked), limits, zone,
     ownedCandidates: firstTier,
     ownedCandidatesComplete: poolComplete,
     ownedOffIndex: offIndexRead?.cards,

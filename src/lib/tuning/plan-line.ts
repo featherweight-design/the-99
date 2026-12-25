@@ -1,0 +1,64 @@
+import type { ComboPieceState } from "../synopsis/facts-extra";
+import type { WinPlan } from "../how-deck-wins/plan";
+import { noteMoved } from "../how-deck-wins/words";
+import { asksFewerCombos } from "./combo-guard";
+
+/**
+ * How a deck wins, as Suggested changes v2, Proposed cuts and the second look read it, so the three judge a card against one
+ * plan. The evidence in order: the player's note, then the plan written with the Overview, then, only with neither, the
+ * deck's tagline. Pure.
+ */
+
+/** Said when the player's own words are in the prompt. Without it, reruns of a sample deck read the plan off the commander alone
+ *  and called cards that carry the player's plan "against the plan". */
+export const PLAN_LINE =
+  "When the player's description says how the deck plays or wins, that is its plan, every part of it, even a part the commander's text or an overview does not mention or seems to work against. Ask how the commander rewards each part before calling a card off plan. A payoff that punishes others for NOT doing something is fed by every card that stops them from doing it, not only by cards that make them choose; a payoff on what opponents have is fed by giving them more of it. When the player's words can be read two ways, the cards decide: take the reading that several cards in the deck already serve, and never call that group of cards off plan. Whatever else ranks higher, a card that does what the player describes is never off plan. A description that says nothing about how the deck plays (a joke, a boast, a story) is not a plan: take the plan from the commander and the cards instead.";
+
+export const WINS_HEADING = "How this deck wins";
+
+/** Said when the deck's written plan is in the prompt. */
+export const WINS_LINE =
+  `"${WINS_HEADING}" is the deck's plan, in parts, with the cards that carry each part. Judge every card against all of it: a card that serves any one part is on plan, even when it seems to work against another part or against the commander. The plan was drafted from the list and can miss a second way the deck wins: when several cards in the deck share one job the plan does not name, treat that job as another part of it, and never call those cards against the plan. Where the player's own words differ from it, their words win.`;
+
+/** The plan as an Overview holds it, with the note it was written from. */
+export type WrittenPlan = WinPlan & { note: string | null };
+/** The plan as a run reads it. `moved`: the player's note changed since, so it is read and no longer binds what may be cut. */
+export type HeldPlan = WinPlan & { moved?: boolean };
+
+/** The plan with the cards the deck still holds, since the Overview may be of an older list. Null when it holds none, and
+ *  when the note it was written from is gone: that plan was the note's. */
+export function heldPlan(plan: WrittenPlan | null | undefined, inDeck: ReadonlySet<string>, note: string | null): HeldPlan | null {
+  if (!plan || (plan.note?.trim() && !note?.trim())) return null;
+  const parts = plan.parts.map((p) => ({ ...p, cards: p.cards.filter((c) => inDeck.has(c.oracleId)) })).filter((p) => p.cards.length > 0);
+  return parts.length > 0 ? { text: plan.text, parts, ...(noteMoved(plan.note, note) ? { moved: true } : {}) } : null;
+}
+
+export function planBlock(plan: WinPlan): string[] {
+  return [`${WINS_HEADING}: ${plan.text}`, ...plan.parts.map((p) => `- ${p.label}: ${p.cards.map((c) => c.name).join(", ")}`)];
+}
+
+/** The player's words a run reads: their note, or the tagline while the deck has no plan. A tagline that asks for fewer combos
+ *  is a rule, not a line for fun, so it is read with a plan too. */
+export function wordsWithPlan(words: string | null, isNote: boolean, plan: WinPlan | null): string | null {
+  return plan && !isNote && !asksFewerCombos(words) ? null : words;
+}
+
+/**
+ * The plan's cards, which no cut may take unless the player asks: one they name to swap out, a piece of a combo when they ask
+ * for fewer combos, or any of them once their note has moved on from the plan. Like a Key card, one is held however few cards
+ * are left to cut (Hugh, 2026-12-25).
+ */
+export function protectedPlan(input: {
+  plan: HeldPlan | null | undefined;
+  pieces: ReadonlyMap<string, ComboPieceState> | null;
+  fewerCombos: boolean;
+  exempt?: ReadonlySet<string>;
+}): string[] {
+  const { plan, pieces, fewerCombos, exempt } = input;
+  if (!plan || plan.moved) return [];
+  return plan.parts.flatMap((p) => p.cards).map((c) => c.oracleId)
+    .filter((id) => !exempt?.has(id) && !(fewerCombos && pieces?.get(id) === "assembled"));
+}
+
+/** The names of the plan's cards a cut may not take, for the rule each prompt states: only what the validator holds it to. */
+export const keptPlanNames = (plan: WinPlan, kept: readonly string[]) => plan.parts.flatMap((p) => p.cards).filter((c) => kept.includes(c.oracleId)).map((c) => c.name);

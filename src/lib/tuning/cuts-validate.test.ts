@@ -214,6 +214,13 @@ describe("the plan cites (prompt v2)", () => {
     expect(r.kept.map((k) => k.oracleId)).toEqual(["bear5"]);
   });
 
+  it("drops a cut of a card the deck's plan names", () => {
+    const pack: CutsPack = { ...withPlan(null), wins: { plan: { text: "Swing.", parts: [] }, kept: ["bear2"] } };
+    const r = validateCuts({ reply: { cuts: [c("bear2", [{ kind: "cost", mv: 3 }]), c("bear5", [{ kind: "cost", mv: 3 }])] }, pack, resolveName: resolve });
+    expect(r.dropped).toEqual([{ position: 0, rule: "planCard", name: "bear2" }]);
+    expect(r.kept.map((k) => k.oracleId)).toEqual(["bear5"]);
+  });
+
   it("drops a cut of an assembled combo's piece, and keeps one of a combo a card short", () => {
     const pack = withPlan();
     const r = validateCuts({ reply: { cuts: [c("bear1", [{ kind: "cost", mv: 3 }]), c("bear5", [{ kind: "cost", mv: 3 }])] }, pack, resolveName: resolve });

@@ -78,4 +78,7 @@ export const PROMPT_VERSION = 11;
 // which drops a line or corrects its reason, and a refill is told what that took off. The cached prefix is unchanged.
 // 22 (2026-12-24, the Maybeboard): the additions step lists the deck's Maybeboard cards it could take and weighs each one, on
 // every run (`maybe-evidence.ts`). The cached prefix is unchanged.
-export const PROMPT_VERSION_V2 = 22;
+// 23 (2026-12-25, how the deck wins): the plan written with the deck's Overview is in the evidence, over the overview and the
+// focus and under the player's words, and the cut stage never takes a card it names unasked (`planCard`, `plan-line.ts`). What
+// the player says about the deck is named as its plan. A tagline is read only on a deck with no plan. The cached prefix changes with it.
+export const PROMPT_VERSION_V2 = 23;

@@ -80,7 +80,9 @@ const ownedCandidates = limits.ownedOnly
   : undefined;
 const ownedNone = ownedCandidates !== undefined && ownedCandidates.length === 0;
 const pack = buildEvidencePack({
-  profile, play: buildPlayGroup(games), intent, owned, overview, universal, locked: new Set(locked),
+  profile, play: buildPlayGroup(games), intent, owned, universal, locked: new Set(locked),
+  // v10 reads no plan (`runTuning`).
+  overview: overview && { strategy: overview.strategy, keyCards: overview.keyCards },
   notes: values.notes ?? null,
   limits: ownedNone ? { ...limits, ownedOnly: false } : limits,
   ownedCandidates: ownedNone ? undefined : ownedCandidates,

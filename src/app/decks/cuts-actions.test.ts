@@ -605,6 +605,19 @@ describe("readCutsPanel", () => {
     expect(calls.started).toBe(0);
   });
 
+  it("every card left to cut being named by the deck's plan is that state too", async () => {
+    const facts = factsFor();
+    const wins = { text: "Swing.", note: null, parts: [{ label: "Swing", cards: facts.cards.map((c) => ({ oracleId: c.oracleId, name: c.name })) }] };
+    const head = { declaredBracket: null, partnerOracleId: null };
+    calls.inputs = inputsFor(facts, { head, wins });
+    calls.fingerprints = ["fp"];
+    calls.state = state("fp");
+    calls.keyCards = [];
+    expect((await readCutsPanel(DECK))?.allLocked).toBe(true);
+    expect(await runProposedCuts(DECK)).toEqual({ ok: false, message: deckCutsCopy.panel.allLocked("Gishath") });
+    expect(calls.started).toBe(0);
+  });
+
   it("counts only Key cards still in the candidates: a stale name counts for nothing", async () => {
     calls.inputs = inputsFor(factsFor(), { head: { declaredBracket: null, partnerOracleId: null } });
     calls.fingerprints = ["fp"];
