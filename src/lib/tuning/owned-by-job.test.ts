@@ -1,4 +1,4 @@
-import { drizzle } from "drizzle-orm/node-postgres";
+import { drizzle } from "drizzle-orm/neon-serverless";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const availability = vi.hoisted(() => ({ map: new Map<string, { free: number }>() }));
