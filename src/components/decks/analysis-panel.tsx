@@ -163,7 +163,7 @@ export function AnalysisPanel({
       <div className="px-[16px] pt-[18px] pb-[32px] md:px-[30px] md:pt-6 md:pb-10">
         {/* The opening (loading-states R1): the loaded tab's own boxes at their loaded sizes, so nothing moves when the
             reading lands. Under 150ms (`wait`) the same boxes draw with nothing in the ring's place. */}
-        <AnalysisSkeleton overview={overviewExpected} wins={!!asksWin} opening={opening} status={opening === "loader" ? deckAnalysisCopy.panel.opening : ""} />
+        <AnalysisSkeleton overview={overviewExpected} opening={opening} status={opening === "loader" ? deckAnalysisCopy.panel.opening : ""} />
       </div>
     ) : null}
     <div hidden={gated} className="flex flex-col gap-[22px] px-[16px] pt-[18px] pb-[32px] md:gap-[28px] md:px-[30px] md:pt-6 md:pb-10">
@@ -208,7 +208,6 @@ export function AnalysisPanel({
       {!gated && (!held || behind) && (hold || state.kind === "loading") ? (
         <AnalysisSkeleton
           overview={overviewExpected}
-          wins={!!asksWin}
           status={hold === "writing" ? deckAnalysisCopy.panel.writing.heading : deckAnalysisCopy.panel.loading.heading}
           body={hold === "writing" ? deckAnalysisCopy.panel.writing.body : deckAnalysisCopy.panel.loading.body}
         />

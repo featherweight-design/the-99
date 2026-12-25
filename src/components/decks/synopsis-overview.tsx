@@ -66,7 +66,6 @@ export function SynopsisOverview({
   onSeeWhich,
   reanalyze,
   wins = null,
-  planned = false,
 }: {
   state: SynopsisState;
   busy: boolean;
@@ -95,10 +94,8 @@ export function SynopsisOverview({
   /** The banner's Re-analyze, for the modal over a reading that is itself stale (6d), held
    *  exactly as the tab's banner holds it: a short deck or a read in flight cannot press it. */
   reanalyze: { onPress: () => void; disabled: boolean; note: string | null };
-  /** "How this deck wins", under the paragraph: written by the same press, so this box's one status covers both. */
+  /** "How this deck wins", drawn in the full Overview only. */
   wins?: ReactNode;
-  /** This reader's box holds a plan, so what is being written draws its shapes too. */
-  planned?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   // Written now: this page's press, or one another page load started (the stored row is pending).
@@ -246,7 +243,7 @@ export function SynopsisOverview({
     body = <CheckLine line={deckNoticesCopy.check.withheld} withWrite onSee={onSeeWhich} />;
   } else if (!synopsis && writing) {
     body = (
-      <div aria-hidden className="-mx-[14px] -my-[12px] md:-mx-[16px]"><OverviewShapes wins={planned} /></div>
+      <div aria-hidden className="-mx-[14px] -my-[12px] md:-mx-[16px]"><OverviewShapes /></div>
     );
   } else if (!synopsis && lastRefused) {
     // Every section refused: Round 0's refused state, and no entry point.
@@ -333,7 +330,6 @@ export function SynopsisOverview({
       {notice}
       {body}
       </div>
-      {wins}
       {synopsis ? (
         <DeckBoxFoot className="max-md:!py-0">
           <button
@@ -373,6 +369,7 @@ export function SynopsisOverview({
           onRetry={canWrite && !stale && !noteWaits ? () => onRetry(synopsis.id) : null}
           retryNote={retryNote}
           spent={spent}
+          wins={wins}
           onClose={() => setOpen(false)}
         />
       ) : null}

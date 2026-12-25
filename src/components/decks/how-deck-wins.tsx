@@ -12,13 +12,14 @@ import { CardSet } from "../cards/card-detail-context";
 import { GhostButton, PrimaryButton } from "../ui/button";
 import { BUSY_HOST, BusyEdge, held, waiting } from "../ui/pending-mark";
 import { SteadyLabel } from "../ui/steady-label";
+import { BandText } from "./deck-box";
 import { DeckDescriptionField } from "./deck-description-field";
 import type { FindingArt } from "./receipt-modal";
 import { useNamedArt } from "./synopsis-overview";
 import { CardImage } from "./synopsis-stages";
 
 /**
- * "How this deck wins", the box under the Overview (handoff `design_handoff_the99_how_this_deck_wins`, behind `HOW_DECK_WINS_ENABLED`): the plan
+ * "How this deck wins", the full Overview's section under its paragraph (handoff `design_handoff_the99_how_this_deck_wins`, behind `HOW_DECK_WINS_ENABLED`): the plan
  * the Overview was written with, over its groups of cards. The player never edits the paragraph. "Did we miss something?" opens a note in place:
  * saving is free and writes nothing here, both Tuning tools read it at once, and the banner above offers Re-analyze until the Overview has read it.
  */
@@ -51,19 +52,19 @@ export function HowDeckWins({ plan, art, note, themes = [], onSave, opensOnNote 
   const close = () => { returning.current = true; setEditing(false); };
   const open = () => { setAnnounced(""); setEditing(true); };
   return (
-    <section aria-labelledby={id} data-testid="how-deck-wins" className="border-t border-[color:var(--border)] px-[14px] py-[14px] md:px-[16px] md:py-[16px]">
-      <h4 id={id} className="m-0 mb-[8px] font-display text-[14px] font-semibold leading-[1.3] text-[color:var(--fg)] md:text-[15.5px]">{copy.box.title}</h4>
+    <section aria-labelledby={id} data-testid="how-deck-wins" className="flex flex-col gap-[11px] border-t border-[color:var(--border)] pt-[18px] md:gap-[12px] md:pt-[20px]">
+      <h3 id={id} className="m-0 font-display text-[16px] font-semibold leading-[1.2] text-[color:var(--fg)] md:text-[17px]"><BandText text={copy.box.title} /></h3>
       {plan ? (
-        <div className="mb-[14px] flex flex-col">
+        <div className="flex flex-col">
           {themes.length > 0 ? <BuiltAround themes={themes} /> : null}
-          <p className="m-0 text-[13.5px] leading-[1.65] text-[color:var(--fg-body)] [text-wrap:pretty] md:max-w-[760px] md:text-[15px] md:leading-[1.7]">{plan.text}</p>
-          <div className="mt-[14px] grid grid-cols-2 gap-x-[14px] gap-y-[14px] md:flex md:flex-wrap md:gap-x-[22px]">
+          <p className="m-0 text-[13.5px] leading-[1.65] text-[color:var(--fg-body)] [text-wrap:pretty] md:text-[14.5px] md:leading-[1.7]">{plan.text}</p>
+          <div className="mt-[14px] grid grid-cols-2 gap-[10px] md:gap-[12px]">
             {plan.parts.map((part) => (
-              <div key={part.label} className="flex min-w-0 flex-col justify-end gap-[8px]">
-                <span className="truncate font-mono text-[10px] font-medium uppercase leading-[1.35] tracking-[0.1em] text-[color:var(--fg-faint)]">{part.label}</span>
+              <div key={part.label} className="flex min-w-0 flex-col gap-[8px] rounded-[10px] border border-[color:var(--border)] bg-[var(--surface-sunken)] p-[8px] md:gap-[10px] md:p-[12px]">
+                <span className="truncate font-mono text-[10px] font-medium uppercase leading-[1.35] tracking-[0.1em] text-[color:var(--fg-body)] max-md:tracking-[0.06em]">{part.label}</span>
                 <CardSet cards={part.cards.map((c) => ({ ...c, imageUri: art.get(c.oracleId)?.imageUri ?? null }))}>
                   <div className="flex gap-[6px]">
-                    {part.cards.map((c) => <CardImage key={c.oracleId} oracleId={c.oracleId} name={c.name} art={art} className="h-[67px] w-[48px] max-[389px]:h-[56px] max-[389px]:w-[40px] md:h-[78px] md:w-[56px]" />)}
+                    {part.cards.map((c) => <CardImage key={c.oracleId} oracleId={c.oracleId} name={c.name} art={art} className="h-[67px] w-[48px] max-[389px]:h-[56px] max-[389px]:w-[40px] md:h-[100px] md:w-[72px]" />)}
                   </div>
                 </CardSet>
               </div>
@@ -101,7 +102,7 @@ export function HowDeckWins({ plan, art, note, themes = [], onSave, opensOnNote 
   );
 }
 
-/** The box on the deck page, its cards drawn from the page's own art and the Overview read's. */
+/** The section as the deck page passes it, its cards drawn from the page's own art and the Overview read's. */
 export function DeckWinsBox({ art, otherArt, ...box }: Omit<Parameters<typeof HowDeckWins>[0], "opensOnNote"> & { otherArt: Record<string, string | null> }) {
   return <HowDeckWins {...box} art={useNamedArt(art, otherArt)} />;
 }
