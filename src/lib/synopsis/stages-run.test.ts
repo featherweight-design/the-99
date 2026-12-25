@@ -320,3 +320,30 @@ describe("the tip words a prompt carries", () => {
     expect(system([])).not.toContain("EVERY tip, a trick included");
   });
 });
+
+describe("How this deck wins, in a player's Overview", () => {
+  const said = { words: { note: "Win with the graveyard.", tagline: null } };
+
+  it("is asked for only when the caller asks, so a precon's prompt does not change", () => {
+    const build = (alternates?: readonly string[], wins?: Parameters<typeof stagesPromptOption>[2]) => buildSynopsisPrompt(FACTS, undefined, { v2: true, contract8: true, stages: stagesPromptOption(FACTS, alternates, wins) });
+    expect(build(undefined, said).system).toContain("HOW THIS DECK WINS");
+    expect(build(undefined, said).user).toContain("Win with the graveyard.");
+    expect(build().system).not.toContain("HOW THIS DECK WINS");
+    expect(build([]).system).not.toContain("HOW THIS DECK WINS");
+  });
+
+  it("is stored with its cards in the card map, and left out without refusing anything when it does not hold up", () => {
+    const wins = { text: "Fill the graveyard. Then bring it all back.", parts: [{ label: "Fill it", cards: ["Satyr Wayfinder"] }, { label: "Bring it back", cards: ["Eternal Witness", "Bog Witch"] }] };
+    const reply = goodReply();
+    const facts: SynopsisFacts = { ...FACTS, cards: [...FACTS.cards, { oracleId: "w", name: "Bog Witch", typeLine: "Creature", quantity: 1, categories: [], oracleText: null }] };
+    const base = checked(reply);
+    const stored = applyStagesShape(base, { ...reply, wins }, facts);
+    expect(stored.wins?.parts.map((p) => p.cards.map((c) => c.oracleId))).toEqual([["s"], ["e", "w"]]);
+    // Bog Witch is named nowhere else in the reply.
+    expect(base.cards).not.toHaveProperty("bog witch");
+    expect(stored.cards["bog witch"]).toEqual({ oracleId: "w", name: "Bog Witch" });
+    const without = applyStagesShape(base, { ...reply, wins: { ...wins, text: "" } }, facts);
+    expect(without.wins).toBeUndefined();
+    expect(without.verdicts).toEqual(stored.verdicts);
+  });
+});

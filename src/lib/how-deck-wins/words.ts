@@ -1,4 +1,4 @@
-// What the player said their deck is for, as both Tuning tools read it. Client-safe.
+// What the player said their deck is for, as both Tuning tools read it. The Overview reads the note and the tagline apart (`readWinWords`). Client-safe.
 
 /** The note's cap, in code points: the column's own check (`decks_win_note_length_check`), and Guided build's own cap
  *  (`DIRECTION_MAX_CHARS`), so what was typed there always fits. It is also the most `playerWords` can hold. */

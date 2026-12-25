@@ -99,7 +99,8 @@ export async function saveDeckDescription(deckId: string, formData: FormData): P
 
 /**
  * The player's note on how the deck wins ("How does this deck win?" before Analyze, `HOW_DECK_WINS_ENABLED`). Free, and it
- * starts no run: both Tuning tools read it on their next run in place of the tagline (`playerWords`).
+ * starts no run: both Tuning tools read it on their next run in place of the tagline (`playerWords`), and an Overview
+ * when it is next written.
  */
 export async function saveDeckWinNote(deckId: string, value: string): Promise<DeckMutationResult> {
   const userId = await requireUserId();

@@ -20,6 +20,8 @@ import { SYNOPSIS_EFFORT, SYNOPSIS_EFFORT_V7, SYNOPSIS_MODEL, SYNOPSIS_MODEL_V7 
 import { buildSynopsisPrompt, isRepair } from "./prompt";
 import { reapSynopses } from "./reaper";
 import { type SynopsisReply, type SynopsisReplyV8Wire, type SynopsisResponse } from "./response-schema";
+import { overviewWithPlanSchema, type WinAsk } from "../how-deck-wins/plan";
+import { readWinWords } from "../how-deck-wins/store";
 import { applyStagesShape, repairNote, settleStages, stagesPromptOption, stagesRepairTargets } from "./stages-run";
 import { stagesSchemaFor, type StagesReply } from "./stages";
 import { STUB_MODEL, stubDelay, stubMode, stubReply, synopsisLive } from "./stub";
@@ -89,7 +91,7 @@ export type WriteResult =
   | { kind: "illegal" };
 
 /** `deadlineMs` is what is left of the write's one budget: the repair gets only the remainder. */
-export type ModelCall = (req: { system: string; user: string; deadlineMs: number; /** Always true from `run()` (contract 13 only); kept for injected stubs and probes that read them. */ v2?: boolean; stages?: boolean }, facts: SynopsisFacts) =>
+export type ModelCall = (req: { system: string; user: string; deadlineMs: number; /** Always true from `run()` (contract 13 only); kept for injected stubs and probes that read them. */ v2?: boolean; stages?: boolean; /** The prompt asks for "How this deck wins", so the reply's schema holds it. */ wins?: boolean }, facts: SynopsisFacts) =>
   Promise<ModelOutcome<SynopsisReply>>;
 
 export type GenerateDeps = {
@@ -121,10 +123,10 @@ export function defaultDeps(): GenerateDeps {
       // Contract 13, every write's: contract 8's reply with the land line added, constrained to its own
       // schema (`stagesSchemaFor(3)`: a player's deck has no alternates).
       ? (req): Promise<ModelOutcome<SynopsisReply>> =>
-        callModel({ ...synopsisCallSettings(true), system: req.system, user: req.user, schema: stagesSchemaFor(3, []), deadlineMs: req.deadlineMs })
+        callModel({ ...synopsisCallSettings(true), system: req.system, user: req.user, schema: req.wins ? overviewWithPlanSchema : stagesSchemaFor(3, []), deadlineMs: req.deadlineMs })
       : async (req, facts) => {
         await stubDelay();
-        return stubReply(facts, stubMode(), isRepair(req.user), true, true);
+        return stubReply(facts, stubMode(), isRepair(req.user), true, true, [], req.wins);
       },
     now: () => new Date(),
   };
@@ -212,6 +214,9 @@ export function mergeRetry(
   if (alternate !== undefined) content.alternate = alternate;
   const backup = stored.backup ?? fresh.backup;
   if (backup !== undefined) content.backup = backup;
+  // How this deck wins, by the same rule: a retry never changes a plan the player has read.
+  const wins = stored.wins ?? fresh.wins;
+  if (wins !== undefined) content.wins = wins;
   // Contract 8: the evidence follows its section, and the checklist follows the Weaknesses it chose
   // them from. A stored answer with neither (contract 7) stays without.
   if (stored.evidence && fresh.evidence) {
@@ -381,8 +386,8 @@ export async function checkReply(value: SynopsisReply, facts: SynopsisFacts, v2:
 }
 
 /** The one repair call's prompt: the facts, the passing sections to return unchanged, each refused section's reason. Shared by the write and the eval harness. */
-export function repairPrompt(facts: SynopsisFacts, content: CheckedSynopsis, failing: SectionId[], v2: boolean, first?: SynopsisReply, stages?: { reasons: readonly string[]; /** A precon's box alternates; absent for a player's deck. */ alternates?: readonly string[] }) {
-  const built = buildSynopsisPrompt(facts, { keep: content, refused: failing, first }, { v2, contract8: v2, ...(stages ? { stages: stagesPromptOption(facts, stages.alternates) } : {}) });
+export function repairPrompt(facts: SynopsisFacts, content: CheckedSynopsis, failing: SectionId[], v2: boolean, first?: SynopsisReply, stages?: { reasons: readonly string[]; /** A precon's box alternates; absent for a player's deck. */ alternates?: readonly string[]; /** The player's words with the plan that is kept, or, when the first answer's did not hold up, to ask for it again. */ wins?: WinAsk }) {
+  const built = buildSynopsisPrompt(facts, { keep: content, refused: failing, first }, { v2, contract8: v2, ...(stages ? { stages: stagesPromptOption(facts, stages.alternates, stages.wins) } : {}) });
   return stages && stages.reasons.length > 0 ? { ...built, user: `${built.user}\n${repairNote(stages.reasons)}` } : built;
 }
 
@@ -672,7 +677,9 @@ async function run(
     base = current;
   }
   const refused = base ? refusedSections(base.content) : null;
-  const prompt = buildSynopsisPrompt(facts, base && refused ? { keep: base.content, refused } : undefined, { v2: true, contract8: true, stages: stagesPromptOption(facts) });
+  // The plan is written with the Overview. A stored one stands through a retry, whose sections are then held to it.
+  const winAsk: WinAsk = { words: await readWinWords(deckId, userId), ...(base?.content.wins ? { keep: base.content.wins } : {}) };
+  const prompt = buildSynopsisPrompt(facts, base && refused ? { keep: base.content, refused } : undefined, { v2: true, contract8: true, stages: stagesPromptOption(facts, undefined, winAsk) });
 
   // The model this write runs on, which is what its run and its bill record.
   const modelName = deps.modelName;
@@ -696,7 +703,7 @@ async function run(
   // what is left of it, so the write can never outlast the deck page's `maxDuration`.
   const startedAt = deps.now().getTime();
   const remaining = () => SYNOPSIS_DEADLINE_MS - (deps.now().getTime() - startedAt);
-  const call = async (req: { system: string; user: string }): Promise<ModelOutcome<SynopsisReply>> => {
+  const call = async (req: { system: string; user: string; wins: boolean }): Promise<ModelOutcome<SynopsisReply>> => {
     try {
       return await deps.model({ ...req, deadlineMs: remaining(), v2: true, stages: true }, facts);
     } catch (error) {
@@ -706,7 +713,7 @@ async function run(
     }
   };
   try {
-    const outcome = await call(prompt);
+    const outcome = await call({ ...prompt, wins: !winAsk.keep });
     billed = synopsisBills(modelName, effort, outcome.usage);
 
     if (!outcome.ok) {
@@ -729,7 +736,9 @@ async function run(
       // byte for byte. A refused section the repair fails again stays refused, now with the
       // repair's own reason and counts, which is what a later Try again is asked to fix.
       const failing = [...new Set([...refusedSections(content), ...extra.sections])];
-      const repair = await call(repairPrompt(facts, content, failing, true, outcome.value, { reasons: extra.reasons }));
+      // A plan that held up is not asked for twice; one that did not gets this one more chance, and never a call of its own.
+      const again: WinAsk = { words: winAsk.words, ...(content.wins ? { keep: content.wins } : {}) };
+      const repair = await call({ ...repairPrompt(facts, content, failing, true, outcome.value, { reasons: extra.reasons, wins: again }), wins: !again.keep });
       usage = sumUsage(usage, repair.usage);
       billed = synopsisBills(modelName, effort, outcome.usage, repair.usage);
       content = await applyRepair(content, repair, failing, facts, true, true);
