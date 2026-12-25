@@ -521,7 +521,8 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
     const body = testerNote ? <>{firstRun}<TesterNote key={notePreview ? "preview" : "due"} tourDue={!notePreview && data.tourDue} preview={notePreview} /></> : firstRun;
     // Only for the feedback row's link on /credits, whose list a first-run reader sees too.
     const askedFor = (await searchParams)?.[FEEDBACK_PARAM] !== undefined && feedbackEnabled(env) ? <CheckInPrompt askedOnly /> : null;
-    return pushVisit || askedFor ? <>{body}{pushVisit ? <PushLanding visit={pushVisit} /> : null}{askedFor}</> : body;
+    const landed = pushVisit ? <>{body}<PushLanding visit={pushVisit} /></> : body;
+    return askedFor ? <>{landed}{askedFor}</> : landed;
   }
 
   // A precon pick's receipt (no-collection entry S5): read per request from the ledger, outside the cached payload,
