@@ -22,10 +22,11 @@ import { readResolvedRows } from "../answer";
 import { buildEvidencePack } from "../evidence";
 import { OWNED_OFF_INDEX_MAX, OWNED_SHORTLIST_MAX, TUNING_EFFORT, TUNING_MODEL, V2_RUN_BUDGET_MS } from "../limits";
 import { readOwnedByJob, requestedStrategies } from "../owned-by-job";
+import { readLookCards } from "../second-look-read";
 import { readOwnedCandidates, readOwnedOffIndex } from "../owned-candidates";
 import { reapReaderRuns } from "../reap-runs";
 import { nameResolver } from "../resolve-names";
-import { failV2Run, insertV2Line, markV2CutAsk, markV2Progress, persistV2, startRun, type RunHandle } from "../run-store";
+import { failV2Run, insertV2Line, markV2CutAsk, markV2Progress, persistV2, runIsPending, startRun, type RunHandle } from "../run-store";
 import { stagedStubOutcome, STUB_ADDITIONS } from "../stub";
 import type { ResolvedCard } from "../validate";
 import { cardFloorOf, type BracketAim, type BracketChoice } from "./bracket-aim";
@@ -50,8 +51,8 @@ import { reportSurvived } from "../../sentry/survived";
  *   newest ok v2 run's deck fingerprint AND request hash both match → `confirm`, carrying that run's id and date (G4),
  *   unless the press says `confirmed`.
  * - No `ownedNone` fallback (§4): an owned-only run that cannot fill its count comes back short and says why.
- * - The work is `runV2` inside `V2_RUN_BUDGET_MS` (P2), streamed (`streamModel`); each kept line is saved the moment it
- *   is kept (H1, `insertV2Line`), each list's "in" and "refilling" are written for the wait, and the run settles by
+ * - The work is `runV2` inside `V2_RUN_BUDGET_MS` (P2), streamed (`streamModel`); each kept line is saved once its list's
+ *   second look is done (`second-look.ts`, `insertV2Line`), each list's "in" and "refilling" are written for the wait, and the run settles by
  *   `charge.ts` (`persistV2`). A failed line save fails the run the P4 way: lines saved stay, refunded (`failV2Run`).
  */
 
@@ -327,7 +328,8 @@ async function workV2(args: {
       const shadow = lineStream();
       const deltas = (async function* () {
         for await (const delta of call.deltas) {
-          const names = shadow.push(delta).flatMap((l) => {
+          // The look's flags are shaped like lines, and name cards read already.
+          const names = req.stage === "look" ? [] : shadow.push(delta).flatMap((l) => {
             const card = (l as { card?: unknown } | null)?.card;
             return typeof card === "string" ? [card] : [];
           });
@@ -363,6 +365,11 @@ async function workV2(args: {
       cardFloor: async (side, line) =>
         wire.bracket?.choice === "down" && side === "add" && line.addOracleId ? cardFloorOf(line.addOracleId, await loadBracketGateFacts([line.addOracleId])) : null,
       budgetMs: V2_RUN_BUDGET_MS,
+      readCards: async (ids) => {
+        // As `onCutAsk` does: a run that is gone is found before its look is paid for.
+        if (!(await runIsPending(run.runId).catch(() => true))) throw new RunSettled(`v2 run ${run.runId} is no longer pending`);
+        return readLookCards(ids);
+      },
       // AFTER validation, as v10 does (`runTuning`): the focus chips are the app's figures, which the validator would drop
       // from the model. A line's own addition is read for its chip, so each line is chipped as it is saved.
       onLine: async (_side, line) => {
@@ -374,7 +381,11 @@ async function workV2(args: {
         if (!(await insertV2Line(run.runId, chipped))) throw new RunSettled(`v2 run ${run.runId} is no longer pending`);
       },
       onListIn: (side) => markV2Progress(run.runId, "in", side, true),
-      onCutAsk: (ask) => markV2CutAsk(run.runId, ask),
+      onCutAsk: async (ask) => {
+        // No line is saved before the cut call starts, so a run that is gone is found here, before that call is paid for.
+        if (!(await runIsPending(run.runId))) throw new RunSettled(`v2 run ${run.runId} is no longer pending`);
+        await markV2CutAsk(run.runId, ask);
+      },
     });
     if (appError !== null) throw appError;
     const { outcome, validationReport, settleAs } = v2Outcome(report, args.startReport, limits.capCents);

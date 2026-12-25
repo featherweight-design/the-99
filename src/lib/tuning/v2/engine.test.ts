@@ -599,3 +599,146 @@ describe("runV2: why these cards", () => {
     }
   });
 });
+
+describe("runV2: the second look", () => {
+  const readCards = async (ids: readonly string[]) => new Map(ids.map((id) => [id, { name: id, manaCost: "{2}", typeLine: "Creature", text: "Flying" }]));
+  const flag = (list: "in" | "out", card: string, over: object = {}) => ({ list, card, problem: "p", weight: "misleads", fix: "drop", ...over });
+  const flags = (...f: object[]) => ({ text: JSON.stringify({ flags: f }) });
+  const looked = async (script: Script, n: number) => {
+    const f = fake(script);
+    const seen: string[] = [];
+    const r = await runV2({ ...base, n, callModel: f.callModel, now: f.now, readCards, onLine: (side, l) => { seen.push(`${side} ${l.position} ${l.card}: ${l.rationale}`); } });
+    return { f, seen, r };
+  };
+  const RATIONALE = line("x").rationale;
+  const KEEP = { choice: "keep" as const, target: 3 };
+
+  it("checks each list before any of its lines is saved: a misleading card goes, a wrong reason is corrected", async () => {
+    const reason = "It fixes the mana, which hurt in 3 of 5 games.";
+    const { f, seen, r } = await looked({
+      additions: { cards: adds(1, 5) }, cuts: { cards: cutsOf(1, 5) },
+      look: flags(flag("in", "Add 1", { weight: "minor" }), flag("in", "Add 2"), flag("in", "Add 3", { fix: "reword", reason }), flag("out", "Cut 1")),
+    }, 3);
+    expect(seen).toEqual([
+      `add 0 Add 1: ${RATIONALE}`, `add 1 Add 3: ${reason}`, `add 2 Add 4: ${RATIONALE}`, `add 3 Add 5: ${RATIONALE}`,
+      ...[2, 3, 4, 5].map((c, i) => `cut ${i} Cut ${c}: ${RATIONALE}`),
+    ]);
+    expect(r.reworded).toBe(1);
+    expect([...r.additions.drops, ...r.cuts.drops].map((d) => `${d.side} ${d.name} ${d.rule}`)).toEqual(["add Add 2 secondLook", "cut Cut 1 secondLook"]);
+    // Both lists still reach the count, so no refill is asked and the run is charged.
+    expect(f.requests.map((q) => q.stage).sort()).toEqual(["additions", "cuts", "look", "look"]);
+    expect(r.charge).toEqual({ outcome: "spent" });
+    // The cuts are read against the additions kept, which are not judged twice.
+    const [first, second] = f.requests.filter((q) => q.stage === "look");
+    expect(first.user).toContain("- Add 2 {2} (Creature): Flying");
+    expect(first.user).not.toContain("Cut 1");
+    expect(second.user).toContain("already checked");
+    expect(second.user).not.toContain("- Add 2 ");
+    expect(second.user).toMatch(/No longer coming in.*: Add 2\./);
+  });
+
+  it("refills what the look took off, tells the model why, and checks the refill's lines too", async () => {
+    const { f, seen, r } = await looked({
+      additions: { cards: adds(1, 4) }, additionsRefill: { cards: ["Add 9"] }, cuts: { cards: cutsOf(1, 6) }, look: flags(flag("in", "Add 2")),
+    }, 4);
+    const refill = f.requests.find((q) => q.stage === "additionsRefill")!;
+    expect(refill.ask).toBe(1);
+    expect(refill.user).toContain("- Add 2: checked against its rules text");
+    expect(seen.filter((l) => l.startsWith("add")).map((l) => l.slice(0, 11))).toEqual(["add 0 Add 1", "add 1 Add 3", "add 2 Add 4", "add 3 Add 9"]);
+    expect(f.requests.filter((q) => q.stage === "look")).toHaveLength(3);
+    expect(r.charge).toEqual({ outcome: "spent" });
+  });
+
+  it("takes the card off when the corrected reason breaks a rule or never came", async () => {
+    const { r } = await looked({
+      additions: { cards: adds(1, 5) }, cuts: { cards: cutsOf(1, 5) },
+      look: flags(flag("in", "Add 1", { fix: "reword", reason: "It moves the deck to bracket 4." }), flag("in", "Add 2", { fix: "reword" })),
+    }, 3);
+    expect(r.additions.kept.map((l) => l.card)).toEqual(adds(3, 3));
+    expect(r.reworded).toBe(0);
+  });
+
+  it("keeps a corrected reason that restates a card's own count, and shortens one past the cap", async () => {
+    const long = `It draws two cards. ${"It is slow here. ".repeat(40)}`.trim();
+    const { r } = await looked({
+      additions: { cards: adds(1, 5) }, cuts: { cards: cutsOf(1, 5) },
+      look: flags(flag("in", "Add 1", { fix: "reword", reason: "It draws two cards." }), flag("in", "Add 2", { fix: "reword", reason: long })),
+    }, 3);
+    expect(r.reworded).toBe(2);
+    expect(r.additions.kept[0].rationale).toBe("It draws two cards.");
+    expect(r.additions.kept[1].rationale.length).toBeLessThanOrEqual(400);
+    expect(r.additions.kept[1].rationale).toMatch(/^It draws two cards\..*here\.$/);
+  });
+
+  it("saves the lines it holds, unchecked, when the caller stops the run's calls", async () => {
+    const f = fake({ additions: { cards: adds(1, 5) }, cuts: { cards: cutsOf(1, 5) } });
+    const seen: string[] = [];
+    await runV2({
+      ...base, n: 3, now: f.now, readCards, onLine: (side, l) => { seen.push(`${side} ${l.card}`); },
+      callModel: (req) => { if (req.stage === "look") throw new Error("stopped"); return f.callModel(req); },
+    }).catch(() => undefined);
+    expect(seen.filter((l) => l.startsWith("add"))).toHaveLength(5);
+    expect(seen.filter((l) => l.startsWith("cut"))).toHaveLength(5);
+  });
+
+  it("saves what it kept when a line's own check throws, and asks for no look", async () => {
+    const f = fake({ additions: { cards: adds(1, 5) } });
+    const seen: string[] = [];
+    await expect(runV2({
+      ...base, n: 3, aim: KEEP, now: f.now, readCards, callModel: f.callModel, onLine: (side, l) => { seen.push(`${side} ${l.position} ${l.card}`); },
+      bracketAfter: async (_s, l) => { if (l.addOracleId === "Add 3") throw new Error("read failed"); return [3]; },
+    })).rejects.toThrow("read failed");
+    expect(seen).toEqual(["add 0 Add 1", "add 1 Add 2"]);
+    expect(f.requests.map((q) => q.stage)).toEqual(["additions"]);
+  });
+
+  it("refunds a list the look left short after its refill", async () => {
+    const { r } = await looked({
+      additions: { cards: adds(1, 3) }, additionsRefill: { cards: [] }, cuts: { cards: cutsOf(1, 5) }, look: flags(flag("in", "Add 2")),
+    }, 3);
+    expect(r.additions.kept).toHaveLength(2);
+    expect(r.charge).toEqual({ outcome: "refunded", why: "shortByModel" });
+  });
+
+  it("offers no cuts when it took every addition", async () => {
+    const { seen, r } = await looked({ additions: { cards: ["Add 1"] }, cuts: { cards: cutsOf(1, 2) }, look: flags(flag("in", "Add 1")) }, 1);
+    expect(seen).toEqual([]);
+    expect(r.cuts).toMatchObject({ kept: [], skipped: true });
+    expect(r.charge).toEqual({ outcome: "refunded", why: "ungrounded" });
+  });
+
+  const keeping = async (script: Script, over: object) => {
+    const f = fake(script);
+    return { f, r: await runV2({ ...base, n: 2, aim: KEEP, callModel: f.callModel, now: f.now, readCards, ...over }) };
+  };
+
+  it("drops a cut whose bracket only a dropped addition made up for", async () => {
+    // Cut 1 alone falls below the bracket kept; Add 1 coming in holds it.
+    const { r } = await keeping({ additions: { cards: adds(1, 3) }, cuts: { cards: cutsOf(1, 3) }, look: flags(flag("in", "Add 1")) }, {
+      bracketAfter: (_s: string, l: { cutOracleId: string | null }) => (l.cutOracleId === "Cut 1" ? [1, 2] : [3]),
+      pairAfter: (_c: string, add: string) => (add === "Add 1" ? [3] : [1, 2]),
+    });
+    expect(r.cuts.kept.map((l) => l.card)).toEqual(["Cut 2", "Cut 3"]);
+    expect(r.cuts.drops.map((d) => `${d.name} ${d.rule}`)).toEqual(["Cut 1 secondLook"]);
+  });
+
+  it("frees the card an addition was to go in for when that addition is dropped", async () => {
+    // Add 1 and Add 9 each fit only in place of Cut 1, the card the player asked to swap out.
+    const { r } = await keeping({
+      additions: { cards: ["Add 1", "Add 2"] }, additionsRefill: { cards: ["Add 9"] }, cuts: { cards: cutsOf(1, 3) }, look: flags(flag("in", "Add 1")),
+    }, {
+      request: "swap Cut 1 for something better",
+      bracketAfter: (_s: string, l: { addOracleId: string | null }) => (["Add 1", "Add 9"].includes(l.addOracleId ?? "") ? [4, 5] : [3]),
+      pairAfter: (cut: string) => (cut === "Cut 1" ? [3] : [4, 5]),
+    });
+    expect(r.additions.kept.map((l) => l.card)).toEqual(["Add 2", "Add 9"]);
+  });
+
+  it("a look that fails, or answers in another shape, leaves the lists and the charge as they were", async () => {
+    for (const look of [{ fail: "timeout" as const, ...flags(flag("in", "Add 1")) }, { text: "{}" }, { text: "{\"flags\": [" }]) {
+      const { seen, r } = await looked({ additions: { cards: adds(1, 5) }, cuts: { cards: cutsOf(1, 5) }, look }, 3);
+      expect(seen).toHaveLength(10);
+      expect(r).toMatchObject({ reworded: 0, budgetReached: false, charge: { outcome: "spent" } });
+    }
+  });
+});

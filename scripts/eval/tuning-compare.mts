@@ -27,8 +27,10 @@ import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
 
 import { LEDGER_LIMITS } from "../../src/lib/eval/ledger-limits";
+import { deckCutsCopy } from "../../src/lib/copy/deck-cuts";
 import { costMicroUsd, FEATURE_CALLS, worstCaseMicroUsd } from "../../src/lib/model/prices";
 import type { ModelUsage } from "../../src/lib/model/client";
+import type { LookFlag } from "../../src/lib/tuning/second-look";
 import type { BracketAim } from "../../src/lib/tuning/v2/bracket-aim";
 import type { V2CallModel } from "../../src/lib/tuning/v2/engine";
 import { acquireRunLock, readLedger, record, spent } from "./lib/ledger.mjs";
@@ -113,7 +115,9 @@ const { readResolvedRows } = await import("../../src/lib/tuning/answer");
 const { nameResolver } = await import("../../src/lib/tuning/resolve-names");
 const { buildCutsPrompt } = await import("../../src/lib/tuning/cuts-prompt");
 const { cutsResponseSchema } = await import("../../src/lib/tuning/cuts-schema");
-const { validateCuts } = await import("../../src/lib/tuning/cuts-validate");
+const { cutsToLookAt, validateCuts, withSecondLook } = await import("../../src/lib/tuning/cuts-validate");
+const { LOOK_EFFORT, LOOK_MODEL, LOOK_REPLY_TOKENS, LOOK_TIMEOUT_MS, lookSchema, lookVerdictOf, lookVerdicts, prepareLook } = await import("../../src/lib/tuning/second-look");
+const { readLookCards } = await import("../../src/lib/tuning/second-look-read");
 const { CUTS_MAX_TOKENS, CUTS_MODEL_TIMEOUT_MS, TUNING_EFFORT, TUNING_MODEL, TUNING_RETRY_FLOOR_MS, V2_RUN_BUDGET_MS } = await import("../../src/lib/tuning/limits");
 
 // The app's own logs can carry a failed query with its parameters (card and account ids), so only a log's opening tag is kept.
@@ -154,13 +158,32 @@ const ownerOf = async (deckId: string): Promise<string> => {
 };
 
 type Line = { card: string; reason: string; combo?: true };
-type Result = { arm: string; id: string; rep: number; adds: Line[]; cuts: Line[]; drops: string[]; outcome: string; seconds: number } & Meter;
+/** What each second look flagged, kept or not, and how long it took. */
+type Look = { flags: LookFlag[]; seconds: number };
+type Result = { looks: Look[]; arm: string; id: string; rep: number; adds: Line[]; cuts: Line[]; drops: string[]; outcome: string; seconds: number } & Meter;
 
 /** The held pieces of the combos the deck assembles, read here so both arms are judged on the same facts. */
 async function piecesOf(profile: Awaited<ReturnType<typeof profileOfHead>>): Promise<ReadonlySet<string>> {
   const facts = await loadComboFacts(profile);
   if (!facts) throw new Told("eval: the combo read failed");
   return new Set([...facts.pieces].flatMap(([id, state]) => (state === "assembled" ? [id] : [])));
+}
+
+/** One second look's flags, kept for the sealed report; the public log gets the count and the wait alone. */
+function looked(id: string, into: Look[], flags: LookFlag[] | null, began: number): void {
+  const seconds = Math.round((Date.now() - began) / 100) / 10;
+  if (flags) into.push({ flags, seconds });
+  log(`${id} second look: ${flags ? `${flags.filter((f) => f.weight === "misleads").length} of ${flags.length} flags mislead` : "failed"}, ${seconds}s`);
+}
+
+/** The flags in a streamed look's reply, or null when it is not one. */
+function flagsIn(text: string): LookFlag[] | null {
+  try {
+    const read = lookSchema.safeParse(JSON.parse(text));
+    return read.success ? read.data.flags : null;
+  } catch {
+    return null;
+  }
 }
 
 async function suggest(c: SuggestCase, meter: Meter): Promise<Omit<Result, "arm" | "id" | "rep" | "seconds" | keyof Meter>> {
@@ -186,6 +209,7 @@ async function suggest(c: SuggestCase, meter: Meter): Promise<Omit<Result, "arm"
   };
   // The cap's stop, or a failed read: the engine would score either as the model's failure, so it is held and fails the case.
   let held: unknown = null;
+  const looks: Look[] = [];
   const callV2: V2CallModel = (req) => {
     if (held !== null) throw held;
     const call = {
@@ -201,10 +225,12 @@ async function suggest(c: SuggestCase, meter: Meter): Promise<Omit<Result, "arm"
     }
     const sent = streamModel(call, { log: place.log });
     const shadow = lineStream();
+    const began = Date.now();
+    let text = "";
     return {
       deltas: (async function* () {
         for await (const delta of sent.deltas) {
-          const names = shadow.push(delta).flatMap((l) => {
+          const names = req.stage === "look" ? [] : shadow.push(delta).flatMap((l) => {
             const card = (l as { card?: unknown } | null)?.card;
             return typeof card === "string" ? [card] : [];
           });
@@ -214,8 +240,10 @@ async function suggest(c: SuggestCase, meter: Meter): Promise<Omit<Result, "arm"
             held ??= err;
             return;
           }
+          text += delta;
           yield delta;
         }
+        if (req.stage === "look") looked(c.id, looks, flagsIn(text), began);
       })(),
       outcome: sent.outcome.then((o) => {
         place.settle(o.usage);
@@ -225,15 +253,17 @@ async function suggest(c: SuggestCase, meter: Meter): Promise<Omit<Result, "arm"
   };
   const after = async (line: Parameters<typeof withBracketAfter>[3][number]) => (await withBracketAfter(inputs.head, profile, inputs.declared, [line], env))[0].bracketAfter;
   const run = await runV2({
-    callModel: callV2, pack, n: c.n, request: c.request, aim: c.aim, resolveName: (name) => nameResolver(rows, inDeckIds)(name), budgetMs: V2_RUN_BUDGET_MS,
+    callModel: callV2, pack, n: c.n, request: c.request, aim: c.aim, resolveName: (name) => nameResolver(rows, inDeckIds)(name), budgetMs: V2_RUN_BUDGET_MS, readCards: readLookCards,
     bracketAfter: (_side, line) => after(line),
     pairAfter: (cutOracleId, addOracleId) => after({ cutOracleId, addOracleId, rationale: "", rationaleShort: "", evidence: [], position: 0, bracketAfter: null }),
   });
   if (held !== null) throw held;
   const pieces = await piecesOf(profile);
+  const adds: Line[] = run.additions.kept.map((l) => ({ card: l.card, reason: l.rationale }));
+  const out: Line[] = run.cuts.kept.map((l) => ({ card: l.card, reason: l.rationale, ...(pieces.has(l.cutOracleId!) ? { combo: true as const } : {}) }));
   return {
-    adds: run.additions.kept.map((l) => ({ card: l.card, reason: l.rationale })),
-    cuts: run.cuts.kept.map((l) => ({ card: l.card, reason: l.rationale, ...(pieces.has(l.cutOracleId!) ? { combo: true as const } : {}) })),
+    adds, cuts: out,
+    looks,
     drops: [...run.additions.drops, ...run.cuts.drops].map((d) => `${d.side} ${d.name}: ${d.rule}`),
     outcome: run.charge.outcome === "spent" ? "charged" : `refunded (${run.charge.why})`,
   };
@@ -262,16 +292,39 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
     const outcome = await callModel(call, { log: place.log });
     place.settle(outcome.usage);
     if (outcome.usage) billed.push({ model: TUNING_MODEL, usage: outcome.usage, step: attempt === 1 ? "cuts" : "cuts_retry", effort: TUNING_EFFORT });
-    if (!outcome.ok) return { adds: [], cuts: [], drops: [], outcome: `failed (${outcome.errorClass})` };
+    if (!outcome.ok) return { looks: [], adds: [], cuts: [], drops: [], outcome: `failed (${outcome.errorClass})` };
     checked = validateCuts({ reply: outcome.value, pack, resolveName: packNameResolver(pack) });
     if (checked.kept.length > 0 || attempt === 2) break;
     if (!retryable(billed, checked.dropped, Date.now() - startedAt, { feature: "proposed_cuts", lockedRule: "keyCard", deadlineMs: CUTS_MODEL_TIMEOUT_MS })) break;
   }
+  const profile = await profileOfHead(inputs.head, env);
+  // The second look, as the press makes it (`runProposedCuts`).
+  const looks: Look[] = [];
+  const look = await prepareLook({
+    read: readLookCards, commanderIds: profile.commanderOracleIds, deck: pack.cards, request: null, intent: pack.intent?.raw ?? null,
+    adds: [], cuts: cutsToLookAt(checked.kept), reasonMax: deckCutsCopy.reasonMaxLength,
+  });
+  if (look) {
+    const call = {
+      model: LOOK_MODEL, system: look.system, user: look.user, maxTokens: LOOK_REPLY_TOKENS, schema: lookSchema, deadlineMs: LOOK_TIMEOUT_MS,
+      effort: LOOK_EFFORT, retryFloorMs: LOOK_TIMEOUT_MS,
+    };
+    const place = reserve(`${c.id}-look`, call, meter);
+    const began = Date.now();
+    const outcome = await callModel(call, { log: place.log });
+    place.settle(outcome.usage);
+    looked(c.id, looks, outcome.ok ? outcome.value.flags : null, began);
+    if (outcome.ok) {
+      const verdicts = lookVerdicts(outcome.value.flags, "out");
+      checked = withSecondLook(checked, (cut) => lookVerdictOf(verdicts, look.facts.get(cut.oracleId)?.name ?? cut.name), pack);
+    }
+  }
   const { kept, dropped } = checked;
-  const pieces = await piecesOf(await profileOfHead(inputs.head, env));
+  const pieces = await piecesOf(profile);
+  const out: Line[] = kept.map((k) => ({ card: k.name, reason: k.reason, ...(pieces.has(k.oracleId) ? { combo: true as const } : {}) }));
   return {
-    adds: [],
-    cuts: kept.map((k) => ({ card: k.name, reason: k.reason, ...(pieces.has(k.oracleId) ? { combo: true as const } : {}) })),
+    adds: [], cuts: out,
+    looks,
     drops: dropped.map((d) => `cut ${d.name}: ${d.rule}`),
     outcome: `${kept.length} of ${pack.named} named`,
   };

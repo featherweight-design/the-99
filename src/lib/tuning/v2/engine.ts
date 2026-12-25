@@ -7,12 +7,17 @@ import { OWNED_OFF_INDEX_MAX, OWNED_SHORTLIST_MAX } from "../limits";
 import { lineSchemaV2, suggestedChangesV2ReplySchema } from "../response-schema";
 import { quotableOf, validateSuggestions, type Drop, type ResolvedCard, type ValidatedSuggestion } from "../validate";
 import { asksFewerCombos, protectedCombo } from "../combo-guard";
+import { unsupportedKeyword } from "../card-facts";
+import { presentationFailures } from "../presentation";
+import {
+  LOOK_EFFORT, LOOK_MODEL, LOOK_REPLY_TOKENS, LOOK_TIMEOUT_MS, fitReason, lookSchema, lookVerdictOf, lookVerdicts, prepareLook, type LookRead,
+} from "../second-look";
 import { aimDrops, type BracketAim } from "./bracket-aim";
 import { chargeFor, type Charge } from "./charge";
 import { askFor, cutPlanFor, replyCeilingFor } from "./count";
 import { escapeRegExp } from "../quote-match";
 import { reasonFor, refillShortfall } from "./refill";
-import { withShortReason } from "./short-reason";
+import { shortReasonFrom, withShortReason } from "./short-reason";
 import { lineStream } from "./stream-lines";
 import { asksWhy, buildWhyPrompt, checkWhy, WHY_EFFORT, WHY_MODEL, WHY_REPLY_TOKENS, whySchema, type V2Why } from "./why";
 
@@ -22,10 +27,11 @@ import { asksWhy, buildWhyPrompt, checkWhy, WHY_EFFORT, WHY_MODEL, WHY_REPLY_TOK
  * transport, the ledger or the database.
  *
  * 1. Call 1 asks ceil(1.5N) additions. Each line is validated the moment it completes in the stream (H1) and kept up to
- *    the ask; `onLine` fires per kept line.
+ *    the ask. With `readCards`, the kept lines of each call get the second look (`second-look.ts`) and `onLine` fires for
+ *    those that stand, in order; the additions' look runs beside the cut call. Without it `onLine` fires per kept line.
  * 2. As soon as call 1 settles (H2), the cut call starts, asked ceil(1.5 min(N, K1)) for call 1's K1 kept additions
  *    (`cutPlanFor`) and shown them as "Coming in", IN PARALLEL with the additions refill when call 1 kept fewer than N
- *    (asked the shortfall, told what was kept and what was rejected and why, `reasonFor`). A call 1 that kept nothing has
+ *    (asked the shortfall, what the look dropped included, told what was kept and what was rejected and why, `reasonFor`). A call 1 that kept nothing has
  *    nothing to cut for: its refill runs alone, and only if that keeps additions does a cut call follow, sized to them
  *    (`cutPlanFor`, spec §5.1a). Nothing kept at all skips the cut call, and the run is `ungrounded`.
  * 3. The cut list's target is min(N, the additions finally kept); a cut list short of it (the refill brought more
@@ -50,8 +56,9 @@ import { asksWhy, buildWhyPrompt, checkWhy, WHY_EFFORT, WHY_MODEL, WHY_REPLY_TOK
  * each tier (`additionPosition`). The prompt asks it to prefer the first list, and a paid eval showed it does not always.
  */
 
-/** `why` is the why-these-cards call (`v2/why.ts`), made once both lists are final; it writes no line. */
-export type V2Stage = "additions" | "additionsRefill" | "cuts" | "cutsRefill" | "why";
+/** `why` is the why-these-cards call (`v2/why.ts`), made once both lists are final; `look` is the second look (`second-look.ts`),
+ *  made over each list, and again over what its refill added, before those lines are saved. Neither writes a line. */
+export type V2Stage = "additions" | "additionsRefill" | "cuts" | "cutsRefill" | "why" | "look";
 export type V2Side = "add" | "cut";
 
 /** One streamed call, as the engine asks for it. PR 3 adapts `client.ts`'s `callModel` to this. */
@@ -101,6 +108,9 @@ export type V2CallReport = {
   malformed: number;
 };
 
+/** The longest reason a line shows (`lineSchema`). */
+const REASON_MAX = lineSchemaV2.shape.rationale.maxLength!;
+
 /** Where an off-index addition's positions start: past any list's ask (`askFor(20)` is 30), so every index-tier line
  *  sorts first by `position`, the order every reader of a run's lines takes (`tuning-read.ts`, `apply-set.ts`). */
 export const OFF_INDEX_POSITION_BASE = 1000;
@@ -108,8 +118,9 @@ export const OFF_INDEX_POSITION_BASE = 1000;
 /**
  * A kept line's `position` and its index in `kept`: an index-tier line counts the index-tier lines before it, an
  * off-index line `OFF_INDEX_POSITION_BASE` plus the off-index lines before it. A stable partition by tier: every
- * index-tier line before every off-index one, each tier in the order its lines were kept. Lines are saved the moment
- * they are kept, so the order is settled here, by the key, rather than by moving lines already written.
+ * index-tier line before every off-index one, each tier in the order its lines were kept. Lines are saved in
+ * parts, so the order is settled here, by the key, rather than by moving lines already written; what a look drops is closed
+ * up as its part is saved (`save`).
  */
 export function additionPosition(kept: readonly Pick<V2Line, "position">[], offIndex: boolean): { position: number; at: number } {
   const tier = kept.filter((l) => (l.position >= OFF_INDEX_POSITION_BASE) === offIndex).length;
@@ -142,6 +153,8 @@ export type V2Report = {
   cutsFailed: { errorClass: ModelErrorClass } | null;
   budgetReached: boolean;
   strippedCites: number;
+  /** Lines whose reason the second look corrected. */
+  reworded: number;
   charge: Charge;
   /** Why these cards, checked against both final lists (`checkWhy`); null when none was asked or it failed. */
   why: V2Why | null;
@@ -167,6 +180,9 @@ export type RunV2Args = {
   callCapMs?: number;
   minCallMs?: number;
   onLine?: (side: V2Side, line: V2Line) => void | Promise<void>;
+  /** The card facts the second look reads the lines against. With it, `onLine` hears a line only once its look is done, so a
+   *  player never picks a card that then goes; absent, no look is made and `onLine` hears each line as it is kept. */
+  readCards?: LookRead;
   /** A list is in: its last call ended (or was skipped). */
   onListIn?: (side: V2Side) => void | Promise<void>;
   /** The cut call is about to ask for `ask` cuts: the figure the wait's "asked for" states (plan PR 7, follow-up c). */
@@ -238,17 +254,23 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
   };
   // The cards above an addition has already been kept against, and the cuts `rejudgeCuts` looks at again.
   const roomTaken = new Set<string>();
+  // The other half of each kept line that holds the bracket only as half of a swap, by the line's own id (`madeUpBy`).
+  const leansOn = new Map<string, string>();
   const heldCuts: { v: ValidatedSuggestion; card: string; after: number[] | null; here: V2CallReport; drop: Drop }[] = [];
 
   const used = new Set<string>();
   const calls: V2CallReport[] = [];
   let budgetReached = false;
   let strippedCites = 0;
+  let reworded = 0;
+  // Kept lines waiting on their look, by oracle id: not saved, so not shown.
+  const held: Record<V2Side, Set<string>> = { add: new Set(), cut: new Set() };
   let cutsFailed: V2Report["cutsFailed"] = null;
   const additions: V2List = { kept: [], drops: [], target: n, refilled: false, overAsk: 0, underProduced: false, poolExhausted: false };
   const cuts: V2List & { skipped: boolean } = {
     kept: [], drops: [], target: 0, refilled: false, overAsk: 0, underProduced: false, poolExhausted: false, skipped: false,
   };
+  const idOf = (line: V2Line) => (line.addOracleId ?? line.cutOracleId)!;
   const listOf = (side: V2Side) => (side === "add" ? additions : cuts);
   const caps: Record<V2Side, number> = { add: askFor(n), cut: 0 };
   // The owned pool's second tier, by id; empty for every run but an owned-only one that found such cards.
@@ -280,7 +302,102 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     const kept: V2Line = { ...v, bracketAfter: after, position: placed.position, card };
     list.kept.splice(placed.at, 0, kept);
     here.kept += 1;
-    await args.onLine?.(side, kept);
+    if (args.readCards) held[side].add(idOf(kept));
+    else await args.onLine?.(side, kept);
+  }
+
+  /** Checks the lines a list is holding, then saves what stands, in the list's order. */
+  async function release(side: V2Side) {
+    if (held[side].size === 0) return;
+    if (side === "cut") await dropUnpairedCuts();
+    await look(side);
+    await save(side);
+  }
+
+  /** Saves the lines a list is holding, in the list's order. */
+  async function save(side: V2Side) {
+    const waiting = held[side];
+    const list = listOf(side);
+    // A dropped line leaves a gap, and a refill's line must not take a saved line's number: each tier is counted again. Saved
+    // lines come first in theirs and were counted the same way, so theirs do not move.
+    const counts = { index: 0, offIndex: 0 };
+    list.kept = list.kept.map((l) => ({
+      ...l, position: l.position >= OFF_INDEX_POSITION_BASE ? OFF_INDEX_POSITION_BASE + counts.offIndex++ : counts.index++,
+    }));
+    for (const line of list.kept.filter((l) => waiting.has(idOf(l)))) {
+      waiting.delete(idOf(line));
+      await args.onLine?.(side, line);
+    }
+  }
+
+  /** A cut kept because an addition made up for its bracket, where the additions' look has since dropped that addition: it stays
+   *  only if another one does. Counted as the look's doing, never as the player's bracket limit (`RESTRICTION_RULES`). */
+  async function dropUnpairedCuts() {
+    const kept = new Set(additions.kept.map(idOf));
+    for (const line of cuts.kept.filter((l) => held.cut.has(idOf(l)))) {
+      const id = idOf(line);
+      const partner = leansOn.get(id);
+      if (partner === undefined || kept.has(partner)) continue;
+      const next = await madeUpBy("cut", line);
+      if (next !== null) leansOn.set(id, next);
+      else takeOff("cut", line, "secondLook");
+    }
+  }
+
+  /** Takes a held line off its list. Its id stays in `used`, so a refill cannot bring it back. */
+  function takeOff(side: V2Side, line: V2Line, rule: Drop["rule"]) {
+    const list = listOf(side);
+    held[side].delete(idOf(line));
+    list.kept = list.kept.filter((l) => l !== line);
+    list.drops.push({ rule, side, position: line.position, name: line.card });
+    // The card it was to go in for is free for another addition.
+    if (side === "add") roomTaken.delete(leansOn.get(idOf(line)) ?? "");
+  }
+
+  /** The second look over the lines a list is holding; the cuts are read against every addition kept. A failed look changes nothing. */
+  async function look(side: V2Side) {
+    const list = listOf(side);
+    const refs = (lines: readonly V2Line[]) => lines.map((l) => ({ oracleId: idOf(l), reason: l.rationale }));
+    const waiting = refs(list.kept.filter((l) => held[side].has(idOf(l))));
+    const prepared = await prepareLook({
+      read: args.readCards!, commanderIds: pack.commanders.map((c) => c.oracleId), deck: pack.cards, request: pack.notes, intent: pack.intent,
+      reasonMax: REASON_MAX,
+      ...(side === "add" ? { adds: waiting, cuts: [] } : { adds: refs(additions.kept), cuts: waiting, addsChecked: true, gone: additions.drops.flatMap((d) => (d.rule === "secondLook" && d.name ? [d.name] : [])) }),
+    });
+    if (prepared === null) return;
+    const { facts, ...prompt } = prepared;
+    // A look that cannot be made (the caller stopped the run's calls) is a failed look: the lines are saved as they stand.
+    const reply = lookSchema.safeParse(await smallCall(
+      { stage: "look", schema: lookSchema, maxTokens: LOOK_REPLY_TOKENS, model: LOOK_MODEL, effort: LOOK_EFFORT, ...prompt }, LOOK_TIMEOUT_MS,
+    ).catch(() => null));
+    if (!reply.success) return;
+    const verdicts = lookVerdicts(reply.data.flags, side === "add" ? "in" : "out");
+    for (const line of list.kept.filter((l) => held[side].has(idOf(l)))) {
+      // The look names a card as the catalog does, which is how its line was listed to it.
+      const verdict = lookVerdictOf(verdicts, facts.get(idOf(line))?.name ?? line.card);
+      if (!verdict) continue;
+      const fixed = verdict.fix === "reword" ? withReason(side, line, verdict.reason) : null;
+      if (fixed) {
+        reworded += 1;
+        list.kept = list.kept.map((l) => (l === line ? fixed : l));
+      } else {
+        takeOff(side, line, "secondLook");
+      }
+    }
+  }
+
+  /**
+   * The line with its corrected reason, held to the rules a first reason is; null when the correction breaks one. Its citations
+   * stay: each held against the facts, and only a note's needed the first wording. A count needs no denominator unless it counts
+   * games, since a correction restates card text ("draws two cards").
+   */
+  function withReason(side: V2Side, line: V2Line, reason: string): V2Line | null {
+    const fitted = fitReason(reason, REASON_MAX);
+    const card = args.resolveName(line.card);
+    if (fitted === null || card === null) return null;
+    const { broken, text } = presentationFailures(fitted, quotableOf(pack), { allowStronger: side === "cut" });
+    if (broken.some((rule) => rule !== "denominator" || /\bgames?\b/i.test(text)) || unsupportedKeyword(text, card)) return null;
+    return { ...line, rationale: text, rationaleShort: shortReasonFrom(text) };
   }
 
   /**
@@ -289,7 +406,9 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
    */
   async function rejudgeCuts() {
     for (const { v, card, after, here, drop } of heldCuts.splice(0)) {
-      if (used.has(v.cutOracleId!) || (await madeUpBy("cut", v)) === null) continue;
+      const partner = used.has(v.cutOracleId!) ? null : await madeUpBy("cut", v);
+      if (partner === null) continue;
+      leansOn.set(v.cutOracleId!, partner);
       cuts.drops.splice(cuts.drops.indexOf(drop), 1);
       await keep("cut", v, card, after, here);
     }
@@ -342,6 +461,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
       list.overAsk += 1;
       return;
     }
+    if (room !== null) leansOn.set(id, room);
     if (side === "add" && room !== null) roomTaken.add(room);
     await keep(side, v, line.card, after, here);
   }
@@ -467,37 +587,60 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     await run("cutsRefill", "cut", { list: "cuts", n, ask: short, aim: args.aim, comingIn: names(additions), comingInGameChangers: gameChangersIn(additions), refill: { kept: names(cuts), rejected: rejected(cuts) } });
   }
 
-  await run("additions", "add", { list: "additions", n, ask: askFor(n), aim: args.aim });
+  try {
+    await run("additions", "add", { list: "additions", n, ask: askFor(n), aim: args.aim });
 
-  if (additions.kept.length === 0) {
-    // Nothing to cut for yet: the refill runs alone, and a cut call follows only for what it keeps (spec §5.1a).
-    await refillAdditions();
-    await args.onListIn?.("add");
     if (additions.kept.length === 0) {
-      cuts.skipped = true;
+      // Nothing to cut for yet: the refill runs alone, and a cut call follows only for what it keeps (spec §5.1a).
+      await refillAdditions();
+      await release("add");
+      await args.onListIn?.("add");
+      if (additions.kept.length === 0) {
+        cuts.skipped = true;
+      } else {
+        const plan = cutPlanFor(n, additions.kept.length);
+        cuts.target = plan.target;
+        const ok = await cutCall(plan.ask, names(additions));
+        await release("cut");
+        if (ok) {
+          await refillCuts();
+          await release("cut");
+        }
+      }
     } else {
-      const plan = cutPlanFor(n, additions.kept.length);
-      cuts.target = plan.target;
-      if (await cutCall(plan.ask, names(additions))) await refillCuts();
+      // H2: the cut call starts now, beside any additions refill; "Coming in" is what call 1 kept, and the cut ask is sized
+      // to it (ceil(1.5 min(N, K1)), `cutPlanFor`), taken before the refill can add to the list. `refillCuts` tops the cuts
+      // up to min(N, the final K) once both are in.
+      const comingIn = names(additions);
+      const k1 = additions.kept.length;
+      // Both branches settle before an error goes up, so neither is still writing lines after the caller has finalized
+      // the run (a save that throws in one branch must not leave the other streaming into a run already settled).
+      const [adds, cut] = await Promise.allSettled([
+        // The look runs beside the cut call too, so checking the additions adds nothing to the run's length. What it drops is
+        // made up by the refill, whose own lines are then checked.
+        release("add").then(refillAdditions).then(() => release("add")).then(() => args.onListIn?.("add")),
+        cutCall(cutPlanFor(n, k1).ask, comingIn),
+      ]);
+      if (adds.status === "rejected") throw adds.reason;
+      if (cut.status === "rejected") throw cut.reason;
+      if (cut.value && additions.refilled) await rejudgeCuts();
+      if (additions.kept.length === 0) {
+        // The look took every addition: the run has nothing to offer, and cuts chosen for those cards are not shown alone.
+        cuts.kept = [];
+        cuts.skipped = true;
+      } else {
+        await release("cut");
+        if (cut.value) {
+          await refillCuts();
+          await release("cut");
+        }
+      }
     }
-  } else {
-    // H2: the cut call starts now, beside any additions refill; "Coming in" is what call 1 kept, and the cut ask is sized
-    // to it (ceil(1.5 min(N, K1)), `cutPlanFor`), taken before the refill can add to the list. `refillCuts` tops the cuts
-    // up to min(N, the final K) once both are in.
-    const comingIn = names(additions);
-    const k1 = additions.kept.length;
-    // Both branches settle before an error goes up, so neither is still writing lines after the caller has finalized
-    // the run (a save that throws in one branch must not leave the other streaming into a run already settled).
-    const [adds, cut] = await Promise.allSettled([
-      refillAdditions().then(() => args.onListIn?.("add")),
-      cutCall(cutPlanFor(n, k1).ask, comingIn),
-    ]);
-    if (adds.status === "rejected") throw adds.reason;
-    if (cut.status === "rejected") throw cut.reason;
-    if (cut.value) {
-      if (additions.refilled) await rejudgeCuts();
-      await refillCuts();
-    }
+  } catch (error) {
+    // The run is failing: what it kept is saved unchecked, with no further paid call, so it stays readable (plan P4).
+    await save("add").catch(() => undefined);
+    if (additions.kept.length > 0) await save("cut").catch(() => undefined);
+    throw error;
   }
   cuts.target = Math.min(n, additions.kept.length);
   additions.poolExhausted = poolExhausted();
@@ -513,7 +656,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     budgetReached,
   });
   const why = await whyCall();
-  return { additions, cuts, calls, callCount: calls.length, cutsFailed, budgetReached, strippedCites, charge, why };
+  return { additions, cuts, calls, callCount: calls.length, cutsFailed, budgetReached, strippedCites, reworded, charge, why };
 
   /**
    * Why these cards: one small call once both lists are final, shown the kept rows (`v2/why.ts`). Its failure, or a reply
@@ -521,18 +664,21 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
    */
   async function whyCall(): Promise<V2Why | null> {
     if (!asksWhy({ n, adds: additions.kept.length, cuts: cuts.kept.length, cutsFailed: cutsFailed !== null })) return null;
+    const reply = await smallCall({
+      stage: "why", schema: whySchema, maxTokens: WHY_REPLY_TOKENS, model: WHY_MODEL, effort: WHY_EFFORT,
+      ...buildWhyPrompt({ commanders: pack.commanders.map((c) => c.name), request: pack.notes, adds: additions.kept, cuts: cuts.kept }),
+    }, callCap);
+    return reply === null ? null : checkWhy(reply, additions.kept, cuts.kept, quotableOf(pack));
+  }
+
+  /** A call that writes no line (why, look): its whole reply as JSON, or null when the budget cannot fit it or it failed. */
+  async function smallCall(req: Pick<V2CallRequest, "stage" | "system" | "user" | "schema" | "maxTokens" | "model" | "effort">, cap: number): Promise<unknown> {
     const left = args.budgetMs - (now() - start);
     if (left < minCall) return null;
-    const { system, user } = buildWhyPrompt({
-      commanders: pack.commanders.map((c) => c.name), request: pack.notes, adds: additions.kept, cuts: cuts.kept,
-    });
-    const here: V2CallReport = { stage: "why", ask: 0, ok: false, ms: 0, lines: 0, kept: 0, malformed: 0 };
+    const here: V2CallReport = { stage: req.stage, ask: 0, ok: false, ms: 0, lines: 0, kept: 0, malformed: 0 };
     calls.push(here);
     const t = now();
-    const call = args.callModel({
-      stage: "why", ask: 0, system, user, schema: whySchema, maxTokens: WHY_REPLY_TOKENS,
-      deadlineMs: Math.min(callCap, left), stream: true, model: WHY_MODEL, effort: WHY_EFFORT,
-    });
+    const call = args.callModel({ ...req, ask: 0, deadlineMs: Math.min(cap, left), stream: true });
     let text = "";
     try {
       for await (const delta of call.deltas) text += delta;
@@ -546,14 +692,13 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
       here.errorClass = outcome.errorClass;
       return null;
     }
-    let reply: unknown;
     try {
-      reply = JSON.parse(text);
+      const reply: unknown = JSON.parse(text);
+      here.ok = true;
+      return reply;
     } catch {
       here.errorClass = "malformed";
       return null;
     }
-    here.ok = true;
-    return checkWhy(reply, additions.kept, cuts.kept, quotableOf(pack));
   }
 }

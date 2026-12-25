@@ -16,7 +16,7 @@ const start = v2StartReport({ requestHash: "h", restrictions: { capCents: 200, s
 const report = (over: Partial<V2Report>): V2Report => ({
   additions: list(5, 5), cuts: { ...list(5, 5), skipped: false },
   calls: [{ stage: "additions", ask: 8, ok: true, ms: 1, lines: 8, kept: 5, malformed: 0 }, { stage: "cuts", ask: 8, ok: true, ms: 1, lines: 8, kept: 5, malformed: 0 }],
-  callCount: 2, cutsFailed: null, budgetReached: false, strippedCites: 0, charge: { outcome: "spent" }, why: null, ...over,
+  callCount: 2, cutsFailed: null, budgetReached: false, strippedCites: 0, reworded: 0, charge: { outcome: "spent" }, why: null, ...over,
 });
 
 describe("v2StartReport", () => {

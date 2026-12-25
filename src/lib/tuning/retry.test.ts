@@ -29,6 +29,12 @@ describe("retryable", () => {
     expect(retryable(billed(), [{ rule: "notInDeck" }], at, cuts)).toBe(true);
     expect(retryable(billed(), [{ rule: "notInDeck" }], at + 1, cuts)).toBe(false);
   });
+  it("counts one ask's share alone for Proposed cuts, whose reservation also holds the second look", () => {
+    const cuts = { feature: "proposed_cuts" as const, lockedRule: "keyCard", deadlineMs: CUTS_MODEL_TIMEOUT_MS };
+    // One ask at its worst is $0.306; half of the whole reservation would be $0.371.
+    expect(retryable(billed(usage(3_000, 30_000)), dropped, 10_000, cuts)).toBe(true);
+    expect(retryable(billed(usage(3_000, 30_100)), dropped, 10_000, cuts)).toBe(false);
+  });
   it("does not ask when nothing was billed", () => {
     expect(retryable([], dropped, 0)).toBe(false);
   });

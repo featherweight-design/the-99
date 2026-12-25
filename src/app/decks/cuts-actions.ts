@@ -25,9 +25,11 @@ import { finishCutsRun, persistCutsRun, startCutsRun } from "../../lib/tuning/cu
 import type { CutsPanel } from "../../lib/tuning/cuts-state";
 import { cutItem, setCutKept, undoCutItem, type CutOutcome } from "../../lib/tuning/cuts-verdicts";
 import { cutsResponseSchema } from "../../lib/tuning/cuts-schema";
-import { validateCuts, type CutsReport } from "../../lib/tuning/cuts-validate";
+import { cutsToLookAt, validateCuts, withSecondLook, type CutsReport } from "../../lib/tuning/cuts-validate";
 import { CUTS_MAX_TOKENS, CUTS_MODEL_TIMEOUT_MS, TUNING_EFFORT, TUNING_MODEL, TUNING_RETRY_FLOOR_MS } from "../../lib/tuning/limits";
 import { retryable } from "../../lib/tuning/retry";
+import { LOOK_EFFORT, LOOK_MODEL, LOOK_REPLY_TOKENS, LOOK_TIMEOUT_MS, lookSchema, lookVerdictOf, lookVerdicts, prepareLook } from "../../lib/tuning/second-look";
+import { readLookCards } from "../../lib/tuning/second-look-read";
 import { runIsPending, type Billed } from "../../lib/tuning/run-store";
 import { heldStubOutcome } from "../../lib/tuning/stub";
 import { isUuid } from "../../lib/uuid";
@@ -43,6 +45,9 @@ import { reportSurvived } from "../../lib/sentry/survived";
 function revalidateDeck(deckId: string): void {
   for (const path of deckSurfaces(deckId)) revalidatePath(path);
 }
+
+/** Less of the run's deadline left than this and the second look is not made: it could not answer. */
+const LOOK_FLOOR_MS = 5_000;
 
 /**
  * One Proposed cuts run, start to finish: the model pass over a deck that is over 100.
@@ -147,6 +152,26 @@ export async function runProposedCuts(
         if (!(await runIsPending(run.runId))) return await fail("upstream_busy");
         // After that await, so the deadline it measures is the one left now.
         if (!retryable(billed, checked.dropped, Date.now() - startedAt, { feature: "proposed_cuts", lockedRule: "keyCard", deadlineMs: CUTS_MODEL_TIMEOUT_MS })) break;
+      }
+      // The second look, before anything shows (`second-look.ts`): a cut that works against the deck goes, a wrong reason is
+      // corrected. It waits only inside the run's own deadline, and when it fails the checked cuts stand as they are.
+      const left = () => CUTS_MODEL_TIMEOUT_MS - (Date.now() - startedAt);
+      const look = left() < LOOK_FLOOR_MS || !(await runIsPending(run.runId).catch(() => false)) ? null : await prepareLook({
+        read: readLookCards, commanderIds: [head.commanderOracleId, head.partnerOracleId].filter((id): id is string => id !== null), deck: pack.cards,
+        request: null, intent: pack.intent?.raw ?? null, adds: [], cuts: cutsToLookAt(checked.kept), reasonMax: deckCutsCopy.reasonMaxLength,
+      });
+      // After those reads, so the deadline it measures is the one left now.
+      const lookMs = Math.min(LOOK_TIMEOUT_MS, left());
+      if (look && lookMs >= LOOK_FLOOR_MS) {
+        const outcome = await callModel({
+          model: LOOK_MODEL, system: look.system, user: look.user, maxTokens: LOOK_REPLY_TOKENS, schema: lookSchema, deadlineMs: lookMs,
+          effort: LOOK_EFFORT, retryFloorMs: LOOK_TIMEOUT_MS,
+        });
+        if (outcome.usage) billed.push({ model: LOOK_MODEL, usage: outcome.usage, step: "look", effort: LOOK_EFFORT });
+        if (outcome.ok) {
+          const verdicts = lookVerdicts(outcome.value.flags, "out");
+          checked = withSecondLook(checked, (cut) => lookVerdictOf(verdicts, look.facts.get(cut.oracleId)?.name ?? cut.name), pack);
+        }
       }
       const { kept } = checked;
       const report: CutsReport = { ...checked.report, chips: cutCounts(facts, (head.declaredBracket as 1 | 2 | 3 | 4 | 5 | null) ?? null, name).chips };

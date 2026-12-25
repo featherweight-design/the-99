@@ -19,6 +19,7 @@ const s = vi.hoisted(() => ({
   failResolve: false,
   reaped: 0,
   streamed: 0,
+  lookFacts: false,
   // Each stub call's stage, in order, and a stand-in the test may put in place of the staged stub's answer.
   calls: [] as string[],
   custom: null as null | ((req: { stage: string; ask: number }) => { deltas: AsyncIterable<string>; outcome: Promise<{ ok: true }> }),
@@ -130,6 +131,10 @@ vi.mock("../answer", () => ({
     }));
   },
 }));
+// No facts, so no second look, unless a test asks for one.
+vi.mock("../second-look-read", () => ({
+  readLookCards: async (ids: string[]) => s.lookFacts ? new Map(ids.map((id) => [id, { name: id, manaCost: null, typeLine: "Creature", text: null }])) : null,
+}));
 vi.mock("./new-set-pack", () => ({
   readNewSetPack: async (a: NonNullable<typeof s.newSetArgs>) => {
     s.newSetArgs = a;
@@ -159,6 +164,7 @@ vi.mock("../run-store", () => ({
     return true;
   },
   markV2Progress: async (_run: string, key: string, side: string, value: boolean) => { s.events.push(`${key} ${side} ${value}`); },
+  runIsPending: async () => !s.goneRun,
   markV2CutAsk: async (_run: string, ask: number) => { s.events.push(`cutAsk ${ask}`); },
   persistV2: async (...args: unknown[]) => { s.persisted.push(args); return true; },
   failV2Run: async (...args: unknown[]) => { s.failed.push(args); return true; },
@@ -216,6 +222,7 @@ beforeEach(() => {
   s.failResolve = false;
   s.reaped = 0;
   s.streamed = 0;
+  s.lookFacts = false;
   s.calls = [];
   s.custom = null;
   s.slowName = null;
@@ -355,19 +362,20 @@ describe("the v2 run's work", () => {
     return revalidate;
   }
 
-  it("saves each addition the moment it is kept, marks the additions in, then the cuts, and settles spent", async () => {
+  it("saves the additions once they are checked, marks them in, then the cuts, and settles spent", async () => {
+    s.lookFacts = true;
     const revalidate = await run();
     expect(s.streamed).toBe(0);
     // The stub answers each call's own ask, ceil(1.5 × 3) = 5 (not N, which left every list under-produced).
     const adds = STUB_ADDITIONS.slice(0, 5).map((n) => `line add ${n}`);
     const cuts = body.slice(0, 5).map((n) => `line cut ${n}`);
-    expect(s.events).toEqual([...adds, "cutAsk 5", "in add true", ...cuts, "in cut true"]);
+    expect(s.events).toEqual(["cutAsk 5", ...adds, "in add true", ...cuts, "in cut true"]);
     const [handle, outcome, report, settleAs] = s.persisted[0] as [unknown, unknown, { keptCount: number; v2: Record<string, unknown> }, string];
     expect(handle).toEqual({ runId: "run_1", callId: "call_1" });
     expect(outcome).toEqual({ status: "ok" });
     expect(settleAs).toBe("spent");
     expect(report.keptCount).toBe(10);
-    expect(report.v2).toMatchObject({ in: { add: true, cut: true }, callCount: 2, underProduced: { add: false, cut: false } });
+    expect(report.v2).toMatchObject({ in: { add: true, cut: true }, callCount: 4, underProduced: { add: false, cut: false } });
     expect(revalidate).toHaveBeenCalledTimes(1);
   });
 
@@ -536,11 +544,14 @@ describe("the v2 run's work", () => {
     expect(s.offIndexArgs!.max).toBe(20);
   });
 
-  it("a run that is no longer pending when a line is saved fails, and makes no further call (round 2)", async () => {
+  it("a run that is no longer pending fails before the cut call or a second look is made (round 2)", async () => {
     s.goneRun = true;
+    s.lookFacts = true;
+    s.custom = ({ stage }) => answer(stage === "additions" ? [{ card: "Fresh" }, { card: "Other" }, { card: "Third" }] : []);
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     await run();
     log.mockRestore();
+    expect(s.calls).toEqual(["additions"]);
     expect(s.persisted).toEqual([]);
     expect(s.failed).toHaveLength(1);
   });
