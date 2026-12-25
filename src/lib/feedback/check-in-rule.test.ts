@@ -43,9 +43,12 @@ describe("countVisit", () => {
     expect(countVisit(again, at("2026-10-03T00:00:01Z")).visitDays).toBe(2);
   });
 
-  it("counts nothing once the check-in has ended", () => {
+  it("counts on once the check-in has ended, which stays ended", () => {
     const ended = base({ endedAt: at("2026-10-10T00:00:00Z") });
-    expect(countVisit(ended, at("2026-10-20T00:00:00Z"))).toBe(ended);
+    const next = countVisit(ended, at("2026-10-20T00:00:00Z"));
+    expect(next.visitDays).toBe(ended.visitDays + 1);
+    expect(next.endedAt).toEqual(ended.endedAt);
+    expect(isDue(next, at("2026-10-20T00:00:00Z"))).toBe(false);
   });
 });
 

@@ -35,9 +35,11 @@ export function utcDay(now: Date): string {
   return now.toISOString().slice(0, 10);
 }
 
-/** A Home load: counts today once per UTC day. An ended check-in is left alone (nothing more to count for). */
+/**
+ * A Home load: counts today once per UTC day. It counts on after the check-in has ended: the testers' launch bonus is
+ * sized by `visitDays`, so answering must not stop the count (`isDue` is what keeps an ended check-in closed).
+ */
 export function countVisit(state: CheckInState, now: Date): CheckInState {
-  if (state.endedAt) return state;
   const today = utcDay(now);
   if (state.lastVisitDay === today) return state;
   return { ...state, visitDays: state.visitDays + 1, lastVisitDay: today };

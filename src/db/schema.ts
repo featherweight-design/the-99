@@ -5609,7 +5609,8 @@ export const accountSources = pgTable("account_sources", {
 /**
  * Where a player stands with the check-in on Home (flyer trial PR 6): one row per account, made the first time Home
  * asks. `first_seen_at` is the first Home load, `visit_days` the distinct UTC days with a Home load (`last_visit_day`
- * is the latest, so a day counts once), `snoozes` the Not nows so far (`snoozed_until` is when the last one lapses),
+ * is the latest, so a day counts once; it counts on after the check-in ends, for the testers' launch bonus), `snoozes`
+ * the Not nows so far (`snoozed_until` is when the last one lapses),
  * `ended_at` when the check-in was answered or closed with the ✕ (asked once ever), `shown_at` when it first opened.
  * The purge deletes the row with the account.
  */
