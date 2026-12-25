@@ -280,6 +280,8 @@ function universalOf(rows: readonly { oracleId: string; name: string }[]) {
 /** The focus as the prompt states it. Names are app copy and catalog names, never player text. */
 export type FocusPack = {
   name: string; copies: number; nonland: number; on: string[]; top: string[]; offTop: string[];
+  /** The second strategy, on a deck whose player picked two. */
+  also?: { name: string; copies: number; on: string[] };
   /** Cards not in the deck that count toward the focus, in `loadFocusCandidates`' order (plan 4c); empty for none. */
-  candidates: { name: string; typeLine: string; roles: string[]; text?: string }[];
+  candidates: { name: string; typeLine: string; roles: string[]; text?: string; /** Which of the two picks it counts toward; absent with one. */ toward?: string[] }[];
 };

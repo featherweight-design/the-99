@@ -1,3 +1,4 @@
+import { parseFocus } from "../strategy/focus";
 import { and, eq, sql } from "drizzle-orm";
 
 import { db } from "../../db";
@@ -48,8 +49,8 @@ async function deckFingerprint(
   const head = await readProfileHead(tx, deckId, userId);
   if (!head) return null;
   const locked = [...(await liveLockedIds(tx, deckId))];
-  const [d] = await tx.select({ intent: decks.intent }).from(decks).where(and(eq(decks.id, deckId), eq(decks.userId, userId)));
-  return cutsFingerprint(head, locked, d?.intent?.trim() ? d.intent : null, keyCards ?? (await readKeyCardNames(head)));
+  const [d] = await tx.select({ intent: decks.intent, strategyFocus: decks.strategyFocus }).from(decks).where(and(eq(decks.id, deckId), eq(decks.userId, userId)));
+  return cutsFingerprint(head, locked, d?.intent?.trim() ? d.intent : null, keyCards ?? (await readKeyCardNames(head)), parseFocus(d?.strategyFocus));
 }
 
 /** The Key cards, read ONCE per verdict: both fingerprints of one transaction must be made from the

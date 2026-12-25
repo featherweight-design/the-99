@@ -310,10 +310,10 @@ export async function runTuning(
         : undefined;
       // The cards the run could add toward the focus (plan 4c). On an owned-only run they are read under its limits
       // before "nothing owned fits" is decided, and join the shortlist (`planFocusCandidates`).
-      const focusPlan = focusRun
+      const focusPlan = focus && focusRun
         ? await planFocusCandidates(limits, ownedCandidates, async (l) => loadFocusCandidates({
           userId, deckId, commanderOracleIds: profile.commanderOracleIds, colorIdentity: [...profile.colours.identity],
-          inDeck: new Set(profile.cards.map((c) => c.oracleId)), limits: l, focus: focusRun.key,
+          inDeck: new Set(profile.cards.map((c) => c.oracleId)), limits: l, focus,
           stapleCondition: profile.skeleton.condition, roleBasis: profile.skeleton.roleBasis ?? "classifier", store: await storeRead,
         }))
         : null;

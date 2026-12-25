@@ -349,8 +349,11 @@ function focusRules(focus: EvidencePack["focus"], roles: EvidencePack["targets"]
   // Named, not described: with a candidate list the model filled every addition from it and left a role two short
   // unfilled in 2 of 3 decks (plan 4c eval, 2026-10-22), until the rule said which roles.
   const short = roles.filter((r) => r.role !== "land" && !r.advisory && r.target - r.have >= 2).map((r) => r.role);
+  const { also } = focus;
   return [
-    `The player picked a focus for this deck, named under "${FOCUS_HEADING}". Build toward it: at least half of the additions must be cards that count toward the focus, doing what its listed cards do. The focus comes before a role count: fill a role that is only one short with a card that also counts toward the focus, or leave it for a later run.`,
+    also
+      ? `The player picked two strategies as the focus for this deck, named under "${FOCUS_HEADING}". Build toward both: at least half of the additions must be cards that count toward the focus, meaning at least one of the two, doing what its listed cards do. With two or more additions, add toward each of the two where a card that fits the deck exists; a card that counts toward both serves both. The focus comes before a role count: fill a role that is only one short with a card that also counts toward the focus, or leave it for a later run.`
+      : `The player picked a focus for this deck, named under "${FOCUS_HEADING}". Build toward it: at least half of the additions must be cards that count toward the focus, doing what its listed cards do. The focus comes before a role count: fill a role that is only one short with a card that also counts toward the focus, or leave it for a later run.`,
     ...(focus.candidates.length > 0
       ? [
         `Draw the additions that count toward the focus from the list under "${CANDIDATES_HEADING}" first.`,
@@ -360,7 +363,7 @@ function focusRules(focus: EvidencePack["focus"], roles: EvidencePack["targets"]
       ]
       : []),
     ...(focus.offTop.length > 0 ? ["Prefer cuts from the cards listed as on none of the top strategies. Never cut a card listed as counting toward the focus unless a game or a note gives a reason."] : []),
-    `An addition that counts toward the focus may cite it with a focus citation: name the focus as it is written under "${FOCUS_HEADING}" ("${focus.name}"), with no figure. Never cite the focus as an intent citation: intent is only the player's own words.`,
+    `An addition that counts toward the focus may cite it with a focus citation: name the focus as it is written under "${FOCUS_HEADING}" (${also ? `"${focus.name}" or "${also.name}"` : `"${focus.name}"`}), with no figure. Never cite the focus as an intent citation: intent is only the player's own words.`,
     "The app shows how far each addition moves the focus, and marks each cut that is on none of the top strategies: never state either in a rationale or a citation.",
   ];
 }
@@ -370,11 +373,13 @@ const CANDIDATES_HEADING = "Cards not in the deck that count toward the focus";
 
 function focusBlock(focus: NonNullable<EvidencePack["focus"]>, text = false): string {
   return [
-    `${FOCUS_HEADING}: ${focus.name}. ${focus.copies} of the ${focus.nonland} nonland cards count toward it${focus.on.length > 0 ? `: ${focus.on.join(", ")}` : ""}.`,
+    ...(focus.also
+      ? [`${FOCUS_HEADING}, two strategies:`, ...[focus, focus.also].map((f) => `- ${f.name}. ${f.copies} of the ${focus.nonland} nonland cards count toward it${f.on.length > 0 ? `: ${f.on.join(", ")}` : ""}.`)]
+      : [`${FOCUS_HEADING}: ${focus.name}. ${focus.copies} of the ${focus.nonland} nonland cards count toward it${focus.on.length > 0 ? `: ${focus.on.join(", ")}` : ""}.`]),
     ...(focus.top.length > 0 ? [`This deck's top strategies: ${focus.top.join(", ")}.`] : []),
     ...(focus.offTop.length > 0 ? [`Cards on none of them nor the focus: ${focus.offTop.join(", ")}.`] : []),
     ...(focus.candidates.length > 0
-      ? [`${CANDIDATES_HEADING}:`, ...focus.candidates.map((c) => `- ${c.name} (${c.typeLine}${c.roles.length > 0 ? `; ${c.roles.join(", ")}` : ""})${text && c.text ? `: ${c.text}` : ""}`)]
+      ? [`${CANDIDATES_HEADING}:`, ...focus.candidates.map((c) => `- ${c.name} (${c.typeLine}${c.roles.length > 0 ? `; ${c.roles.join(", ")}` : ""}${c.toward ? `; toward ${c.toward.join(" and ")}` : ""})${text && c.text ? `: ${c.text}` : ""}`)]
       : []),
   ].join("\n");
 }

@@ -416,6 +416,17 @@ describe("the strategy focus in the prompt", () => {
     expect(system).toContain("never state either in a rationale or a citation");
   });
 
+  it("states two picks, builds toward both, and marks which one a candidate counts toward", () => {
+    const { system, user } = buildPrompt({ ...pack, focus: {
+      ...focus, also: { name: "Life gain", copies: 6, on: ["Healing Salve"] },
+      candidates: [{ name: "Bitterblossom", typeLine: "Enchantment", roles: [], toward: ["Tokens", "Life gain"] }],
+    } });
+    expect(user).toContain("The player's focus, two strategies:\n- Tokens. 11 of the 62 nonland cards count toward it: Anointed Procession, Secure the Wastes.\n- Life gain. 6 of the 62 nonland cards count toward it: Healing Salve.");
+    expect(user).toContain("- Bitterblossom (Enchantment; toward Tokens and Life gain)");
+    expect(system).toContain("Build toward both");
+    expect(system).toContain('("Tokens" or "Life gain"), with no figure');
+  });
+
   it("drops the cut rule when no card is off every strategy", () => {
     const { system, user } = buildPrompt({ ...pack, focus: { ...focus, offTop: [] } });
     expect(system).not.toContain("Prefer cuts from");

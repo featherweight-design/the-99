@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { cutFacts } from "./cuts";
 import { deck, profile, row, support } from "./cuts-fixture";
-import { buildCutsPack, landEntersTapped } from "./cuts-evidence";
+import { buildCutsPack, FOCUS_KEEP_SPARE, landEntersTapped, protectedFocus } from "./cuts-evidence";
 
 const pack = (o: { intent?: string | null; sup?: boolean; locked?: string[] } = {}) =>
   buildCutsPack({
@@ -125,5 +125,27 @@ describe("the plan on the pack", () => {
     const bare = pack();
     expect(bare.plan).toBeNull();
     expect(bare.cards.every((c) => c.comboState === undefined && c.needs === undefined)).toBe(true);
+  });
+});
+
+describe("the player's focus in Proposed cuts", () => {
+  const cards = (n: number, typeLine = "Creature") => Array.from({ length: n }, (_, i) => ({ oracleId: `${typeLine}${i}`, typeLine }));
+
+  it("keeps every card that carries it while enough other nonland cards are left to choose from", () => {
+    const carriers = new Set(["f1", "f2", "Land0"]);
+    const focus = [{ oracleId: "f1", typeLine: "Sorcery" }, { oracleId: "f2", typeLine: "Instant" }];
+    const at = (others: number) => protectedFocus({ carriers, candidates: [...focus, ...cards(others), ...cards(30, "Land")], needed: 5 });
+    expect(at(5 * FOCUS_KEEP_SPARE)).toEqual(["f1", "f2"]);
+    // The focus is most of the deck: nothing is closed to a cut, and the prompt prefers other cards. Lands never count.
+    expect(at(5 * FOCUS_KEEP_SPARE - 1)).toEqual([]);
+  });
+
+  it("marks each card with the picks it carries, and says nothing on a deck with no focus", () => {
+    const facts = cutFacts({ profile: profile(), locked: new Set(), support: null, declaredBracket: null });
+    const p = buildCutsPack({ facts, commanderName: "Gishath", keyCards: [], intent: null, focus: [{ name: "Tokens", oracleIds: ["bear0"] }, { name: "Mill", oracleIds: ["bear0", "bear1"] }] });
+    expect(p.focus?.names).toEqual(["Tokens", "Mill"]);
+    expect(p.cards.find((c) => c.oracleId === "bear0")?.focus).toEqual(["Tokens", "Mill"]);
+    expect(p.cards.find((c) => c.oracleId === "bear1")?.focus).toEqual(["Mill"]);
+    expect(pack()).not.toHaveProperty("focus");
   });
 });

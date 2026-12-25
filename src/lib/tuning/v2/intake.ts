@@ -20,8 +20,8 @@ export type NoticedRole = { role: string; label: string; have: number; target: n
 
 export type NoticedFacts = {
   roles: readonly NoticedRole[];
-  /** The deck's focus, named as the app names a strategy (`strategyName`); null with none. */
-  focus: string | null;
+  /** The deck's focus, each strategy named as the app names it (`strategyName`); empty with none. */
+  focuses: readonly string[];
   /** The newest dated game note, in plain text; null when no game carries one. */
   game: { note: string; date: string } | null;
   /** New cards for your decks (G1, G2): the newest set in its 30-day window, with the cards Consider's New in shelf holds
@@ -53,8 +53,8 @@ export const NEW_SET_TAGS = 3;
 
 /**
  * Up to four chips, in the handoff's order: the worst role gap, the new set while it is new (New cards for your decks
- * G1), the focus, the newest game note, the second role gap (README item 2; plan H5); the second gap is the one left out
- * when all five have something to say. A role gap is a role whose target is above what the deck holds; the land cell is advisory
+ * G1), the focus (a chip for each of two), the newest game note, the second role gap (README item 2; plan H5); the ones past the fourth are
+ * left out when more have something to say. A role gap is a role whose target is above what the deck holds; the land cell is advisory
  * (a range, not a finish line, `MixCell.advisory`), so it is never called short. Ties keep the mix's own order. None of
  * them is drawn when there is nothing to say.
  */
@@ -82,10 +82,10 @@ export function noticedChips(facts: NoticedFacts): NoticedChip[] {
         sentence: copy.noticed.newSentence(name, cards.slice(0, NEW_SET_TAGS).map((c) => formatTag(c.oracleId, c.name)), cards.length),
       });
   }
-  if (facts.focus) {
-    chips.push({ id: "focus", kind: "focus", text: copy.noticed.focusChip(facts.focus), meta: copy.noticed.focusMeta, sentence: copy.noticed.focus(facts.focus) });
-  }
-  if (facts.game && facts.game.note.trim() !== "") {
+  facts.focuses.forEach((name, i) => {
+    chips.push({ id: i === 0 ? "focus" : "focus:2", kind: "focus", text: copy.noticed.focusChip(name), meta: facts.focuses.length > 1 ? copy.noticed.focusMetaEach : copy.noticed.focusMeta, sentence: copy.noticed.focus(name) });
+  });
+  if (facts.game && facts.game.note.trim() !== "" && chips.length < 4) {
     const note = clip(facts.game.note, GAME_NOTE_MAX);
     chips.push({ id: "game", kind: "game", text: copy.noticed.gameChip(note), meta: facts.game.date, sentence: copy.noticed.gameSentence(note, facts.game.date) });
   }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
+import { deckCutsCopy } from "../copy/deck-cuts";
 import { cutFacts } from "./cuts";
 import { deck, profile, support } from "./cuts-fixture";
 import { buildCutsPack } from "./cuts-evidence";
@@ -20,6 +21,18 @@ describe("buildCutsPrompt", () => {
     expect(system).toContain("byte-identical");
     expect(user).toMatch(/- cmc 7\+: have/);
     expect(user).not.toMatch(/- cmc 7: have/);
+  });
+
+  it("names the player's focus and marks its cards, and says nothing of one on a deck with none", () => {
+    const at = (kept: string[]) => buildCutsPrompt({ ...buildCutsPack({
+      facts: cutFacts({ profile: profile(), locked: new Set(), support: null, declaredBracket: null }),
+      commanderName: "Gishath", keyCards: [], intent: null, focus: [{ name: "Tokens", oracleIds: ["bear0"] }, { name: "Mill", oracleIds: [] }],
+    }), focus: { names: ["Tokens", "Mill"], kept } });
+    expect(at(["bear0"]).user).toContain("The player's focus: Tokens and Mill.");
+    expect(at(["bear0"]).user).toContain("carries the focus: Tokens");
+    expect(at(["bear0"]).system).toContain(deckCutsCopy.prompt.focus(true));
+    expect(at([]).system).toContain(deckCutsCopy.prompt.focus(false));
+    expect(build().system + build().user).not.toMatch(/focus/);
   });
 
   it("has its own version", () => expect(CUTS_PROMPT_VERSION).toBe(8));

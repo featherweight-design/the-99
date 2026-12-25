@@ -848,9 +848,9 @@ export const decks = pgTable("decks", {
    */
   declaredBracket: integer("declared_bracket"),
   /**
-   * The strategy the player picked as the deck's focus on Analysis (`src/lib/strategy/focus.ts`): a label theme, a
-   * type-line axis or `typal:<Type>`. Null is no focus, which "Keep it balanced" writes back. Checked against the
-   * vocabulary by the one action that writes it, and read through `parseStrategyKey`, so a key retired later reads as
+   * The strategy the player picked as the deck's focus in Tuning, or two joined with `|` (`src/lib/strategy/focus-pick.ts`):
+   * each a label theme, a type-line axis or `typal:<Type>`. Null is no focus, which "Keep it balanced" writes back. Checked against the
+   * vocabulary by the one action that writes it, and read through `parseFocus`, so a key retired later reads as
    * no focus rather than failing. Copied to the version at commit, as the bracket declaration is.
    */
   strategyFocus: text("strategy_focus"),

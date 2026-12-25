@@ -24,6 +24,8 @@ import { listFingerprint } from "../profile/fingerprint";
 import { readProfileHead, type ProfileHead } from "../profile/load";
 import { PROFILE_VERSION } from "../profile/version";
 import type { Bracket } from "../profile/types";
+import { parseFocus } from "../strategy/focus";
+import { focusForHash, type Focus } from "../strategy/focus-pick";
 import { readShownSynopsis } from "../synopsis/generate";
 import { cutFacts, type CutFacts, type CutSupport } from "../tuning/cuts";
 import { CUTS_PROMPT_VERSION } from "../tuning/cuts-prompt";
@@ -77,12 +79,13 @@ export async function readCutSupport(commander: string, partner: string | null):
   };
 }
 
-/** What a run's inputs were: the list, the locks, the declared bracket, the intent and the Key cards, hashed. */
-export function cutsFingerprint(head: ProfileHead, locked: readonly string[], intent: string | null, keyCards: readonly string[]): string {
+/** What a run's inputs were: the list, the locks, the declared bracket, the intent, the Key cards and the focus, hashed. */
+export function cutsFingerprint(head: ProfileHead, locked: readonly string[], intent: string | null, keyCards: readonly string[], focus: string | null): string {
+  // The focus joins only when the deck has one, so a deck with none hashes as it did.
   // The Key cards are an input too: a same-list overview retry can change which cards the model
   // may not name, so a result made under one set is not current under another.
   return createHash("sha256")
-    .update(JSON.stringify([listFingerprint(head), [...locked].sort(), head.declaredBracket ?? null, intent, [...keyCards].sort()]))
+    .update(JSON.stringify([listFingerprint(head), [...locked].sort(), head.declaredBracket ?? null, intent, [...keyCards].sort(), ...(focus ? [focusForHash(focus)] : [])]))
     .digest("hex");
 }
 
@@ -95,12 +98,14 @@ export type ProposedCutsInputs = {
   allLocked: boolean;
   /** The deck's newest version number in the same snapshot as `head`, or null for none. */
   readVersion: number | null;
-  /** The list, the locks, the declared bracket and the intent, hashed: what the run's inputs were. */
+  /** The list, the locks, the declared bracket, the intent and the focus, hashed: what the run's inputs were. */
   fingerprint: string;
   /** What the player said the deck is for, as stored on the deck; null when they said nothing. */
   intent: string | null;
   /** The overview's Key cards, which are never cut. Part of the fingerprint. */
   keyCards: string[];
+  /** The deck's strategy focus, whose cards a run keeps (`protectedFocus`). Part of the fingerprint. */
+  focus: Focus | null;
 };
 
 /**
@@ -120,12 +125,12 @@ export async function readProposedCuts(deckId: string, userId: string, env: Node
     const [v] = await tx.select({ n: max(deckVersions.number) }).from(deckVersions)
       .where(eq(deckVersions.deckId, deckId));
     const locked = [...(await liveLockedIds(tx, deckId))];
-    const [d] = await tx.select({ intent: decks.intent }).from(decks)
+    const [d] = await tx.select({ intent: decks.intent, strategyFocus: decks.strategyFocus }).from(decks)
       .where(and(eq(decks.id, deckId), eq(decks.userId, userId)));
-    return { head, readVersion: v?.n ?? null, locked, intent: d?.intent?.trim() ? d.intent : null };
+    return { head, readVersion: v?.n ?? null, locked, intent: d?.intent?.trim() ? d.intent : null, focus: parseFocus(d?.strategyFocus) };
   }, { isolationLevel: "repeatable read" });
   if (!snapshot) return null;
-  const { head, readVersion, locked, intent } = snapshot;
+  const { head, readVersion, locked, intent, focus } = snapshot;
   const [profile, support] = await Promise.all([
     profileOfHead(head, env),
     readCutSupport(head.commanderOracleId, head.partnerOracleId),
@@ -140,8 +145,8 @@ export async function readProposedCuts(deckId: string, userId: string, env: Node
   const body = head.cards.filter((c) => c.oracleId !== head.commanderOracleId && c.oracleId !== head.partnerOracleId);
   const allLocked = body.length > 0 && body.every((c) => lockedSet.has(c.oracleId));
   const keyCards = await readKeyCardNames(head);
-  const fingerprint = cutsFingerprint(head, locked, intent, keyCards);
-  return { head, facts, locked, allLocked, readVersion, fingerprint, intent, keyCards };
+  const fingerprint = cutsFingerprint(head, locked, intent, keyCards, focus);
+  return { head, facts, locked, allLocked, readVersion, fingerprint, intent, keyCards, focus };
 }
 
 /**

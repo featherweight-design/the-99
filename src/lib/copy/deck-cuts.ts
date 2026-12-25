@@ -52,6 +52,10 @@ export const deckCutsCopy = {
         ? ["A piece of an assembled combo is the plan: never cut it. A cut of one is discarded."]
         : ["A piece of an assembled combo is the plan: cut one only when the player's words ask for fewer combos, or when nothing else can go."]),
     ].join("\n"),
+    /** The strategies the player picked for the deck, on a deck with a focus. `kept` when a cut of a card that carries one is discarded. */
+    focus: (kept: boolean) => `The player picked the strategies named under "The player's focus", and the cards that carry them are marked on their own lines. ${kept
+      ? "Never cut a marked card. A cut of one is discarded."
+      : "Prefer to cut a card that is not marked: cut a marked one only when it does its job worse than the other marked cards, and say how."}`,
     reasonLength: "Write each reason in one plain line, 200 characters at most.",
   },
   /** The reason a cut shows when what the model said of it could not be checked: the chips under it are the figures that were. */
