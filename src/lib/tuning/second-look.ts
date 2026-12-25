@@ -49,7 +49,7 @@ const SYSTEM = [
   "- It takes out a card that does what this commander rewards, or what the player asked for or asked to keep. Read the commander's text first and ask what each card going out gives it to work with.",
   "- It goes against another line: a cut takes out a card that an addition's reason depends on, or a card going out does the job asked for better than one coming in.",
   "Do not flag a reason that is true but leaves something out, loose wording a player would read rightly, matters of taste, a claim about the rest of the deck that you were not given the cards to check, a combo it names (those come from a combo database), or a line you merely would not have chosen. Most sets have no mistake, and an empty list is the usual answer.",
-  'fix: "reword" when the card is still a sound suggestion and only its reason is wrong, with the corrected reason in "reason": one or two short sentences, plain words, American English, no em-dashes, never a promise of winning, never a bracket. "drop" when, read correctly, the suggestion no longer makes sense.',
+  'fix: "reword" when the card is still a sound suggestion and only its reason is wrong, with the corrected reason in "reason": one or two short sentences, plain words, American English, no em-dashes, never a promise of winning, never a bracket. "drop" only when the player should not make the change at all; if it is still a fair one for another reason, that is a "reword" giving the true reason.',
   "problem: at most 20 words, quoting the card's text.",
   'weight: "misleads" when the player would make a worse choice for believing the line, else "minor".',
   "card: the name exactly as it is listed.",
