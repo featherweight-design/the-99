@@ -26,6 +26,8 @@ const HUGH = { id: "user_2hugh", name: "Hugh H.", email: "h•••@e•••.
 const MARA = { id: "user_9mara", name: "Mara Q.", email: "m•••@e•••.com", named: true };
 const BARE = { id: "user_7bare", name: "Account ·bare", email: null, named: false };
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 describe("matchesAccount (A2)", () => {
   it("matches the masked name anywhere, ignoring case", () => {
     expect(matchesAccount(HUGH, "gh h")).toBe(true);
@@ -85,11 +87,23 @@ describe("the list (A1)", () => {
         { userId: MARA.id, status: "spent", createdAt: hour(2) },
         { userId: MARA.id, status: "spent", createdAt: hour(25) },
       ],
-      new Map([[HUGH.id, 10], [MARA.id, 1]]),
+      new Map([[HUGH.id, { limit: 10, windowMs: DAY_MS }], [MARA.id, { limit: 1, windowMs: DAY_MS }]]),
       now,
     );
     expect(credits.get(HUGH.id)).toEqual({ left: 9, limit: 10 });
     expect(credits.get(MARA.id)).toEqual({ left: 0, limit: 1 });
+  });
+
+  it("counts a weekly rule's credits over its own seven days, beside a daily one", () => {
+    const now = new Date("2026-10-13T12:00:00Z");
+    const spent = new Date(now.getTime() - 3 * DAY_MS);
+    const credits = creditsNow(
+      [HUGH.id, MARA.id],
+      [{ userId: HUGH.id, status: "spent", createdAt: spent }, { userId: MARA.id, status: "spent", createdAt: spent }],
+      new Map([[HUGH.id, { limit: 1, windowMs: DAY_MS }], [MARA.id, { limit: 1, windowMs: 7 * DAY_MS }]]),
+      now,
+    );
+    expect([credits.get(HUGH.id)?.left, credits.get(MARA.id)?.left]).toEqual([1, 0]);
   });
 
   it("takes initials from the masked name (D4), and none for an account with no name", () => {

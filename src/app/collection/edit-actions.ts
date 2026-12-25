@@ -14,6 +14,7 @@ import type { PendingItem } from "../../lib/collection/pending";
 import {
   applyCollectionChange, parseShortDecks, type ChangeResult, type EditRow, type ShortChoice, type ShortDeck,
 } from "../../lib/collection/write";
+import { noteScanLater } from "../../lib/rewards/later";
 import type { AssignRefusal } from "../../lib/decks/assign";
 import { readerStoreForPage } from "../../lib/stores/preference";
 import { existingTokens, loadTokenEditSheetData, resolveTokenPrintings, searchCollectionTokens, type TokenHolding, type TokenPrintingChoice, type TokenSearchResult } from "../../lib/tokens/catalog-read";
@@ -178,9 +179,9 @@ export type AddOutcome =
  * Adds the sheet's lines to the collection as one `add` entry. Adding never lowers a count, so
  * there is no deck check (handoff B7). Every line must name a catalog printing in a finish it
  * exists in: the sheet only ever offers those, and the printing's `scryfall_id` is taken from the
- * catalog, never from the client.
+ * catalog, never from the client. `scanned` is true when the camera added a line: it is remembered once (`noteScanLater`).
  */
-export async function addToCollection(actionId: string, lines: unknown, tokens?: unknown): Promise<AddOutcome> {
+export async function addToCollection(actionId: string, lines: unknown, tokens?: unknown, scanned?: unknown): Promise<AddOutcome> {
   const { userId, env } = await signedInEditorEnv();
   if (!isUuid(actionId)) throw new Error("bad action id");
   // Tokens ride the same entry (task 8.12): a sheet that adds only tokens sends no card lines.
@@ -199,6 +200,7 @@ export async function addToCollection(actionId: string, lines: unknown, tokens?:
   });
   const result = await applyCollectionChange(userId, { kind: "add", items, ...(tokenRows ? { tokenRows } : {}) }, { id: actionId, placements: true });
   const done = settled(userId, env, result);
+  if (done && scanned === true) noteScanLater(userId);
   // Where each copy went, read inside the write. A retry that found the save applied has no read of
   // its own (the first request's snapshot is gone), so it says nothing rather than guess.
   if (done && result.status === "applied" && result.raised) {

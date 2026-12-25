@@ -2234,6 +2234,13 @@
       "when": 1798177415928,
       "tag": "0321_how_deck_wins",
       "breakpoints": true
+    },
+    {
+      "idx": 322,
+      "version": "7",
+      "when": 1798180439907,
+      "tag": "0322_reward_credits",
+      "breakpoints": true
     }
   ]
 }

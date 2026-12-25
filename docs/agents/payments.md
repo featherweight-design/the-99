@@ -173,6 +173,16 @@ counted for the paid-limit read (`PAID_DAILY_LIMIT`, `allowance-rule.ts`). One r
 - **Account deletion**: `refused_model_calls` is in `PURGE_ORDER` (`account-purge.md`); `purge.test.ts` fails when a table with
   a `user_id` column is in neither `PURGE_ORDER` nor `KEPT`. Proof: `pnpm probe:refused-log` (the log) and `pnpm probe:purge`.
 
+## Reward credits (`REWARD_CREDITS_ENABLED`, off)
+
+The launch's free credits (Hugh, 2026-12-24), in `src/lib/rewards/`. The switch is resolved per account and stays out of All features until its screens ship: the credit lines still say "reset at" a clock time, `/credits` draws no earned cell, and the public pages still name 15 and one a day.
+
+- **The free allowance is weekly** for a player on the app-wide default: one credit per rolling seven days (`freeRule`), held at 0 while the welcome lot has a credit (`afterWelcome`). A group's allowance (a shop's, friends') and the owner's stay daily.
+- **The welcome lot is 10**, and 15 for an account with a store code's claim (`flyer_claims`), which was promised it.
+- **Earned lots**: `credit_grants.source = 'earned'`, one unit, never expiring, not in `PAID_SOURCES`, spent after plan lots and before gifts. Six discoveries once per account (`DISCOVERIES`: a camera scan, a tracked game of 15 minutes or more, a trade both people confirmed, feedback of any kind, a friend with cards or a deck, three different smart tools) and one a week, Monday to Sunday UTC, for a logged game or a finished trade. `external_id` is `earned:<reward>:<account>`, so a reward lands once however often it is checked.
+- `grantRewards(userId)` reads what the player has already done and grants what is owed, so past actions count. The presses that can earn call it after their response (`later.ts`); a tool run and anything done before the switch are found by the next check.
+- `user_prefs.card_scanned_at` is the only server record of a scan. It is written whatever the switch says.
+
 ## The welcome lot (launch epic D1, ruling L5)
 
 - `credit_grants.source = 'welcome'`: 15 units, `expires_at` required (the migration rewrites

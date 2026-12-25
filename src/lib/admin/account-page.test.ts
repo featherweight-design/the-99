@@ -42,7 +42,7 @@ const readAccountInvites = vi.fn();
 vi.mock("./invites", () => ({ readEveryInvite: () => readEveryInvite(), readAccountInvites: (...a: unknown[]) => readAccountInvites(...a) }));
 vi.mock("../model/allowance", () => ({
   readAllowance: (...a: unknown[]) => readAllowance(...a),
-  dailyLimitsFor: async (_q: unknown, ids: string[]) => new Map(ids.map((id) => [id, 5])),
+  freeRulesFor: async (_q: unknown, ids: string[]) => new Map(ids.map((id) => [id, { limit: 5, windowMs: 24 * 60 * 60 * 1000 }])),
   modelOwnerUserId: () => owner,
   ownerShareMicro: () => 5_000_000,
 }));

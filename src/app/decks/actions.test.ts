@@ -390,6 +390,9 @@ const stub = vi.hoisted(() => {
 });
 
 vi.mock("../../db", () => ({ db: stub.db }));
+// The reward check behind the press has its own tests (`src/lib/rewards/`).
+const rewards = vi.hoisted(() => ({ check: vi.fn(), trade: vi.fn(), scan: vi.fn() }));
+vi.mock("../../lib/rewards/later", () => ({ checkRewardsLater: rewards.check, checkTradeRewardsLater: rewards.trade, noteScanLater: rewards.scan }));
 vi.mock("../../lib/auth", () => ({ requireUserId: async () => "user_1" }));
 // The catalog read behind a note's card tag: the stand-in knows only the ids a test puts in `noteCatalog`.
 const noteCatalog = vi.hoisted(() => new Map<string, string>());

@@ -8,6 +8,7 @@ import { lockState, markShown, saveState } from "../lib/feedback/check-in-state"
 import { feedbackEnabled } from "../lib/feedback/flag";
 import { enforceHit } from "../lib/rate/observe";
 import { requestFlags } from "../lib/flags/request";
+import { checkRewardsLater } from "../lib/rewards/later";
 
 // The check-in on Home (flyer trial PR 6; handoff `Survey-Phone`, `Survey-Desktop`). Home is cached whole, so the due
 // test is NOT in its payload: a small client component asks `checkInDue` after the page settles, which counts today's
@@ -56,6 +57,7 @@ export async function sendCheckIn(input: { rating: unknown; uses: unknown; pod: 
       source: "home",
     });
   });
+  checkRewardsLater(userId);
   return { ok: true };
 }
 

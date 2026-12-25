@@ -64,6 +64,9 @@ export const FLAGS = [
   // Set release (handoff G4, readiness C6): the release page, the `release` What's new kind, the takeover and the precon
   // buy links. A feature, so a staging tester can have it per account; the admin preview route works either way (R17).
   { name: "RELEASE_ENABLED", kind: "feature" },
+  // Reward credits: one free credit a week in place of one a day, and credits earned by trying features. A feature, so it can be
+  // tried per account before launch (All features leaves it out, `ALL_FEATURES_EXCLUDED`).
+  { name: "REWARD_CREDITS_ENABLED", kind: "feature" },
   { name: "SCAN_LAB_ENABLED", kind: "plumbing" },
   { name: "WELCOME_CREDITS_ENABLED", kind: "feature", needs: "PAYMENTS_ENABLED" },
 ] as const satisfies readonly { name: `${string}_ENABLED`; kind: SwitchKind; needs?: `${string}_ENABLED`; defaultOn?: true; fallback?: "on" }[];
@@ -152,6 +155,8 @@ export const ALL_FEATURES_EXCLUDED: Readonly<Partial<Record<SwitchName, string>>
   GUIDED_V2_ENABLED: "charges 3 credits before the copy and the wait that go with it ship",
   // How this deck wins joined 2026-12-24 (Hugh: hidden for a while, on for his account only).
   HOW_DECK_WINS_ENABLED: "Hugh is testing it on his own account before anyone else sees it",
+  // Reward credits joined 2026-12-25: the credit lines still name a daily reset, and the screens await review.
+  REWARD_CREDITS_ENABLED: "makes the free credit weekly before the copy and the screens that go with it ship",
   // SUGGESTED_CHANGES_V2_ENABLED left on 2026-10-29 (Hugh: switches are on by default for his account), once
   // its intake, wait, results and apply had shipped; the switch itself retired 2026-12-21.
 };

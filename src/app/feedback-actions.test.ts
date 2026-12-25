@@ -15,6 +15,9 @@ const m = vi.hoisted(() => ({
   mail: vi.fn(),
 }));
 import { deviceSummary } from "../lib/feedback/report-rule";
+// The reward check behind the press has its own tests (`src/lib/rewards/`).
+const rewards = vi.hoisted(() => ({ check: vi.fn(), trade: vi.fn(), scan: vi.fn() }));
+vi.mock("../lib/rewards/later", () => ({ checkRewardsLater: rewards.check, checkTradeRewardsLater: rewards.trade, noteScanLater: rewards.scan }));
 vi.mock("../lib/auth", () => ({ currentUserId: m.currentUserId }));
 vi.mock("../lib/flags/snapshot", () => ({ resolveFlags: m.resolveFlags }));
 vi.mock("../lib/rate/anon", () => ({ overAnonymousLimit: m.overAnonymousLimit, overAnonymousCeiling: m.overAnonymousCeiling }));
@@ -67,6 +70,7 @@ describe("sendProblemReport", () => {
     expect(m.mail).toHaveBeenCalledWith(expect.objectContaining({ what: "Blank page", page: "/decks/abc" }), "Chrome on Windows", "error");
     // One admin push nudge for the one saved report.
     expect(nudge).toHaveBeenCalledTimes(1);
+    expect(rewards.check).toHaveBeenCalledWith("user_a");
   });
 
   it("refuses as limited, writing nothing, over the feedback rule", async () => {

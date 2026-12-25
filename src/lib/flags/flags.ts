@@ -14,6 +14,7 @@ import { loreEnabled } from "../lore/flag";
 import { releaseEnabled } from "../releases/flag";
 import { guidedV2Enabled } from "../guided/v2/flag";
 import { howDeckWinsEnabled } from "../how-deck-wins/flag";
+import { rewardCreditsEnabled } from "../rewards/flag";
 import { openSignUpEnabled } from "../sign-up/flag";
 import type { SwitchName } from "./registry";
 
@@ -38,6 +39,7 @@ export const SWITCH_FLAGS: Readonly<Record<SwitchName, (env: NodeJS.ProcessEnv) 
   PUBLIC_LANDING_ENABLED: publicLandingEnabled,
   PUBLIC_PAGES_ENABLED: publicPagesEnabled,
   RELEASE_ENABLED: releaseEnabled,
+  REWARD_CREDITS_ENABLED: rewardCreditsEnabled,
   SCAN_LAB_ENABLED: scanLabEnabled,
   PUSH_ENABLED: pushEnabled,
   WELCOME_CREDITS_ENABLED: welcomeCreditsEnabled,

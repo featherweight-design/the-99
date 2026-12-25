@@ -620,9 +620,13 @@ function AddMode({
     if (attempt.current?.payload !== json) attempt.current = { id: crypto.randomUUID(), payload: json };
     try {
       // Cards and tokens ride one save and one History entry (P4: Save stays Waits). No tokens: the call is the old one.
-      const out = tokenLines.length > 0
-        ? await addToCollection(attempt.current.id, payload, tokenLines)
-        : await addToCollection(attempt.current.id, payload);
+      const id = attempt.current.id;
+      // A line the camera added (a card's scan, or the token printing one matched) says so, once per save.
+      const out = lines.some((l) => l.scan || l.tokenPrintingId)
+        ? await addToCollection(id, payload, tokenLines.length > 0 ? tokenLines : undefined, true)
+        : tokenLines.length > 0
+          ? await addToCollection(id, payload, tokenLines)
+          : await addToCollection(id, payload);
       if ("applied" in out) {
         setRemoved(null);
         const s = summarize(lines);

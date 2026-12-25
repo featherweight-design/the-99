@@ -17,6 +17,9 @@ const m = vi.hoisted(() => ({
   transaction: vi.fn(),
   revalidatePath: vi.fn(),
 }));
+// The reward check behind the press has its own tests (`src/lib/rewards/`).
+const rewards = vi.hoisted(() => ({ check: vi.fn(), trade: vi.fn(), scan: vi.fn() }));
+vi.mock("../lib/rewards/later", () => ({ checkRewardsLater: rewards.check, checkTradeRewardsLater: rewards.trade, noteScanLater: rewards.scan }));
 vi.mock("../lib/auth", () => ({ requireUserId: m.requireUserId }));
 vi.mock("../lib/flags/request", () => ({ requestFlags: m.requestFlags }));
 vi.mock("../lib/rate/observe", () => ({ enforceHit: async (...a: unknown[]) => (await m.enforceHit(...a)) ?? null }));
@@ -107,6 +110,7 @@ describe("sendCheckIn", () => {
     });
     expect(m.saveState).toHaveBeenCalledWith(expect.anything(), "user_a", expect.objectContaining({ endedAt: NOW }));
     expect(m.enforceHit).toHaveBeenCalledWith("user_a", "feedback");
+    expect(rewards.check).toHaveBeenCalledWith("user_a");
   });
 
   it("refuses as limited, writing nothing and leaving the check-in open, over the feedback rule", async () => {

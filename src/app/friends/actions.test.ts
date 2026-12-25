@@ -38,6 +38,9 @@ const m = vi.hoisted(() => ({
   ownDisplayName: vi.fn(),
   captureServerError: vi.fn(),
 }));
+// The reward check behind the press has its own tests (`src/lib/rewards/`).
+const rewards = vi.hoisted(() => ({ check: vi.fn(), trade: vi.fn(), scan: vi.fn() }));
+vi.mock("../../lib/rewards/later", () => ({ checkRewardsLater: rewards.check, checkTradeRewardsLater: rewards.trade, noteScanLater: rewards.scan }));
 vi.mock("../../lib/auth", () => ({ requireUserId: m.requireUserId }));
 vi.mock("next/headers", () => ({ headers: m.headers }));
 vi.mock("next/cache", () => ({ revalidatePath: m.revalidatePath }));
@@ -265,6 +268,7 @@ describe("friend links", () => {
     expect(await actions.redeemInviteAction(TOKEN)).toEqual(ok);
     expect(m.after).toHaveBeenCalledTimes(1);
     expect(m.revalidatePath).toHaveBeenCalledWith("/friends");
+    expect(rewards.check).toHaveBeenCalledTimes(1);
   });
 
   it("answers a refused decline from a fresh read, never as declined (E12)", async () => {

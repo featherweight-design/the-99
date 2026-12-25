@@ -25,6 +25,9 @@ const m = vi.hoisted(() => ({
   undoTradeConfirm: vi.fn(),
   invalidateCollectionReaders: vi.fn(),
 }));
+// The reward check behind the press has its own tests (`src/lib/rewards/`).
+const rewards = vi.hoisted(() => ({ check: vi.fn(), trade: vi.fn(), scan: vi.fn() }));
+vi.mock("../../lib/rewards/later", () => ({ checkRewardsLater: rewards.check, checkTradeRewardsLater: rewards.trade, noteScanLater: rewards.scan }));
 vi.mock("../../lib/auth", () => ({ requireUserId: m.requireUserId }));
 vi.mock("../../lib/flags/request", () => ({ requestFlags: m.requestFlags }));
 vi.mock("../../lib/stores/preference", () => ({ readerStoreForPage: m.readerStoreForPage }));

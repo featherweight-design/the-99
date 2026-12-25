@@ -17,6 +17,7 @@ import { after } from "next/server";
 import { requireUserId } from "../../lib/auth";
 import { invalidateCollectionReaders } from "../../lib/collection/invalidate";
 import { enforceHit } from "../../lib/rate/observe";
+import { checkTradeRewardsLater } from "../../lib/rewards/later";
 import { isUuid } from "../../lib/social/rules";
 import { TRADE_PRESS_FRIENDS } from "../../lib/social/trade-from";
 import { loadTrade, loadTradePresses, loadTradeSheet, type TradePressFacts, type TradeSheetData, type TradeView } from "../../lib/social/trade-reads";
@@ -97,7 +98,10 @@ export async function confirmTradeAction(tradeId: unknown): Promise<ConfirmOutco
   const userId = await requireUserId();
   if (!isUuid(tradeId)) return GONE;
   const out = await confirmTrade(userId, tradeId);
-  if (out.ok) after(() => { revalidatePath("/friends"); invalidateCollectionReaders(userId); });
+  if (out.ok) {
+    after(() => { revalidatePath("/friends"); invalidateCollectionReaders(userId); });
+    checkTradeRewardsLater(userId, tradeId);
+  }
   return out;
 }
 

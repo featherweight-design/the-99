@@ -117,7 +117,7 @@ describe("creditTotals", () => {
       { grant: lot({ id: "w1", source: "welcome", expiresAt: new Date(now.getTime() + DAY) }), remaining: 9 },
       { grant: lot({ id: "g1", source: "gift" }), remaining: 5 },
     ];
-    expect(creditTotals(balances)).toEqual({ welcome: 9, plan: 15, gift: 5, pack: 40 });
+    expect(creditTotals(balances)).toEqual({ welcome: 9, plan: 15, earned: 0, gift: 5, pack: 40 });
   });
 });
 

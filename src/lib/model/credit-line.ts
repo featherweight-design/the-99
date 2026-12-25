@@ -25,7 +25,7 @@ import { freeCount, freeRoom, hasCredit, heldCredits, paidAtLimit, type Allowanc
  * reader with no welcome credit reads every shipped form byte for byte.
  */
 export type LineAllowance = Pick<Allowance, "used" | "limit" | "nextAt" | "reopensAt"> &
-  Partial<Pick<Allowance, "welcome" | "plan" | "gift" | "pack" | "paidUsedToday" | "paidLimit" | "paidBackAt" | "planExpiresAt" | "planExpiring" | "welcomeExpiresAt" | "payments">>;
+  Partial<Pick<Allowance, "welcome" | "plan" | "earned" | "gift" | "pack" | "paidUsedToday" | "paidLimit" | "paidBackAt" | "planExpiresAt" | "planExpiring" | "welcomeExpiresAt" | "payments">>;
 
 export type CreditLineKind = "free" | "withPaid" | "paidNext" | "spent" | "limit" | "limitFree";
 
@@ -35,7 +35,7 @@ export const EXPIRY_WARNING_MS = 3 * 24 * 60 * 60 * 1000;
 const paidHeld = (a: LineAllowance) => heldCredits(a);
 /** The welcome credits left, which a line counts in their own segment. */
 const welcomeLeft = (a: LineAllowance) => Math.max(0, a.welcome ?? 0);
-/** The `paid` figure a line shows: what is held less the welcome lot (plan, gift and packs as one number). */
+/** The `paid` figure a line shows: what is held less the welcome lot (plan, earned, gift and packs as one number). */
 const paidShown = (a: LineAllowance) => paidHeld(a) - welcomeLeft(a);
 /** The next lot-funded run spends a welcome credit: the welcome lot is first in `SOURCE_RANK` while it holds one. A
  *  surface that words its own paid form (`againPaid`, `writesPaid`) asks this to say a welcome credit instead. */

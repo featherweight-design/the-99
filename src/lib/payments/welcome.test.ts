@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 // The transaction's shape, played by hand: whether a tombstone exists, whether the unique index absorbs the insert, and
 // what the insert was asked to write.
-const state = vi.hoisted(() => ({ tombstone: false, conflict: false, held: false, claimed: new Set<string>(), lots: 0, claimHash: "", released: 0, values: null as null | Record<string, unknown>, where: null as unknown, lockSql: "", locked: 0, order: [] as string[] }));
+const state = vi.hoisted(() => ({ tombstone: false, conflict: false, held: false, claimed: new Set<string>(), lots: 0, claimHash: "", released: 0, storeCode: false, values: null as null | Record<string, unknown>, where: null as unknown, lockSql: "", locked: 0, order: [] as string[] }));
 vi.mock("../../db", async () => {
   const schema = await vi.importActual<typeof import("../../db/schema")>("../../db/schema");
   const tx = {
@@ -13,6 +13,7 @@ vi.mock("../../db", async () => {
         state.where = cond;
         return state.tombstone ? [{ id: "h" }] : [];
       }
+      if (t === schema.flyerClaims) return state.storeCode ? [{ id: "claim" }] : [];
       state.order.push("held");
       return state.held ? [{ id: "lot" }] : [];
     } }) }),
@@ -51,7 +52,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const NOW = new Date("2026-10-18T12:00:00Z");
 const on = { PAYMENTS_ENABLED: "true", WELCOME_CREDITS_ENABLED: "true" } as unknown as NodeJS.ProcessEnv;
 const H = "a".repeat(64);
-const reset = (over: Partial<typeof state> = {}) => Object.assign(state, { tombstone: false, conflict: false, held: false, claimed: new Set<string>(), lots: 0, claimHash: "", released: 0, values: null, where: null, lockSql: "", locked: 0, order: [] }, over);
+const reset = (over: Partial<typeof state> = {}) => Object.assign(state, { tombstone: false, conflict: false, held: false, claimed: new Set<string>(), lots: 0, claimHash: "", released: 0, storeCode: false, values: null, where: null, lockSql: "", locked: 0, order: [] }, over);
 
 describe("grantWelcome", () => {
   it("writes 15 units that expire 30 days after the ACCOUNT was created, not after the call", async () => {
@@ -62,6 +63,16 @@ describe("grantWelcome", () => {
     expect(state.values).toMatchObject({ userId: "user_a", source: "welcome", units: WELCOME_UNITS, externalId: "welcome:user_a" });
     expect(state.values?.expiresAt).toEqual(welcomeExpiry(created));
     expect(WELCOME_UNITS).toBe(15);
+  });
+
+  it("writes 10 while reward credits are on, and still 15 for a store code's sign-up", async () => {
+    const rewards = { ...on, REWARD_CREDITS_ENABLED: "true" } as unknown as NodeJS.ProcessEnv;
+    reset();
+    await grantWelcome("user_a", NOW, rewards, H, NOW);
+    expect(state.values).toMatchObject({ units: 10 });
+    reset({ storeCode: true });
+    await grantWelcome("user_a", NOW, rewards, H, NOW);
+    expect(state.values).toMatchObject({ units: 15 });
   });
 
   it("takes the account's lock, reads the tombstone and its own lot, claims the address, then inserts", async () => {

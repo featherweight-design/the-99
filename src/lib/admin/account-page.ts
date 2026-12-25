@@ -1,8 +1,8 @@
 import { and, eq, gt, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { modelCalls } from "../../db/schema";
-import { dailyLimitsFor, modelOwnerUserId, ownerShareMicro, readAllowance } from "../model/allowance";
-import { ALLOWANCE_WINDOW_MS, type LedgerRow } from "../model/allowance-rule";
+import { freeRulesFor, modelOwnerUserId, ownerShareMicro, readAllowance } from "../model/allowance";
+import { WEEKLY_WINDOW_MS, type LedgerRow } from "../model/allowance-rule";
 import { explainForAccounts, hubForAccount } from "../flags/explain";
 import { readSwitchSnapshot } from "../flags/snapshot";
 import { hasAllFeatures } from "../flags/resolve";
@@ -49,11 +49,11 @@ function monthBounds(now: Date) {
 const playerInMonth = (start: Date, end: Date) =>
   and(eq(modelCalls.origin, "player"), gte(modelCalls.createdAt, start), lt(modelCalls.createdAt, end));
 
-/** What the free window counts, as `readAllowance` does: a player's own presses, the paid lots aside. */
+/** What the longest free window can count, as `readAllowance` does: a player's own presses, the paid lots aside. Each account's own rule drops the rest. */
 export function windowWhere(now: Date) {
   return and(
     eq(modelCalls.origin, "player"),
-    gt(modelCalls.createdAt, new Date(now.getTime() - ALLOWANCE_WINDOW_MS)),
+    gt(modelCalls.createdAt, new Date(now.getTime() - WEEKLY_WINDOW_MS)),
     inArray(modelCalls.status, ["reserved", "spent"]),
     isNull(modelCalls.creditGrantId),
   );
@@ -98,13 +98,13 @@ export async function loadAccountsList(now: Date = new Date()): Promise<Accounts
   const ownerId = modelOwnerUserId();
   const accounts = inListOrder(listed, ownerId);
   const ids = accounts.map((a) => a.id);
-  const limits = await dailyLimitsFor(db, ids);
+  const rules = await freeRulesFor(db, ids);
   return {
     rows: accountRows({
       accounts,
       groupOf: snapshot?.groupOf ?? (await readMemberships()),
       groupNames: new Map(heads.map((g) => [g.id, g.name])),
-      credits: creditsNow(ids, ledger, limits, now),
+      credits: creditsNow(ids, ledger, rules, now),
       spend: new Map(spendRows.map((r) => [r.userId, Number(r.micro)])),
       // An inviter is named from the whole Clerk list, so a row names one even when the search hides it.
       invites: rowInvites({ ids, ...invites, accounts: listed, now }),

@@ -45,6 +45,7 @@ import { touchDeck } from "../../lib/decks/touch";
 import { removeOneCopyOutcome } from "../../lib/decks/remove-card";
 import { setBasicQuantityFor, type BasicQuantityOutcome } from "../../lib/decks/set-basic-quantity";
 import { isCommanderCandidate } from "../../lib/recs/score";
+import { checkRewardsLater } from "../../lib/rewards/later";
 import { pairLegal, secondLegal } from "../../lib/decks/pair-legal";
 import {
   validateCardForDeck,
@@ -1482,6 +1483,7 @@ export async function logGame(
     console.error("logGame failed", err);
     return refuse;
   }
+  checkRewardsLater(userId);
 
   for (const path of deckSurfaces(deckId)) revalidatePath(path);
   return { ok: true };
