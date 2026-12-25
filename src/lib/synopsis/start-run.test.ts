@@ -209,3 +209,47 @@ describe("startRun: the legality check under the lock", () => {
     expect(reserveModelCall).not.toHaveBeenCalled();
   });
 });
+
+describe("startRun: a rewrite for the player's note", () => {
+  const forNote = (moved: boolean) => startRun("deck", "user", LIST, "stub", new Date(), null, true, 0, false, 13, null, 1, { note: " Go wide. ", replaces: moved ? new Date("2026-12-25T10:00:00Z") : null });
+  const values = vi.fn(() => ({ returning: async () => [{ id: "run-1" }] }));
+  const lock = () => queue.push([{ commander: "cmdr", partner: null }], [{ fingerprint: LIST, profileVersion: 1, dirty: false }]);
+  beforeEach(() => {
+    queue.length = 0;
+    wheres.length = 0;
+    head = HEAD;
+    liveOffendingIds.mockReset();
+    liveOffendingIds.mockResolvedValue([]);
+    values.mockClear();
+    reserveModelCall.mockReset();
+    reserveModelCall.mockResolvedValue({ id: "call-1" });
+    tx.insert.mockReset();
+    tx.insert.mockReturnValue({ values });
+  });
+  const reuse = () => wheres.map((w) => new PgDialect().sqlToQuery(w as SQL)).find((q) => q.sql.includes("win_note"));
+
+  it("counts only an overview written from this very note since the one it replaces, and stamps the note on the run", async () => {
+    lock();
+    queue.push([]);
+    expect((await forNote(true)).kind).toBe("started");
+    expect(reuse()?.sql).toMatch(/btrim\(coalesce\("deck_synopses"\."win_note", ''\)\) = \$/);
+    expect(reuse()?.params).toContain("Go wide.");
+    // Going back to an earlier note must not find the overview written from it before: the press would write nothing, every time.
+    expect(reuse()?.sql).toMatch(/"deck_synopses"\."created_at" > \$/);
+    expect(values).toHaveBeenCalledWith(expect.objectContaining({ winNote: " Go wide. " }));
+  });
+
+  it("hands back the one a concurrent press already wrote from it", async () => {
+    lock();
+    queue.push([{ id: "syn-new" }], [{ id: "syn-new", content: { verdicts: [] } }]);
+    expect((await forNote(true)).kind).toBe("reused");
+    expect(values).not.toHaveBeenCalled();
+  });
+
+  it("asks nothing about the note when it did not move", async () => {
+    lock();
+    queue.push([]);
+    await forNote(false);
+    expect(reuse()).toBeUndefined();
+  });
+});

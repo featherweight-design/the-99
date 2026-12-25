@@ -7,8 +7,10 @@ import type { ReadyCard } from "../../lib/guided/ready-v2";
 import { parseChooseParams } from "../../lib/intake/params";
 import type { TheReadState } from "../../lib/intake/run-store";
 import type { Standing } from "../../lib/intake/standing";
+import { howDeckWinsCopy } from "../../lib/copy/how-deck-wins";
 import { strategyName } from "../../lib/copy/strategy-focus";
 import { SAMPLE_CARDS, type SampleCard } from "../../lib/preview/sample-cards";
+import { SAMPLE_NOTE, SAMPLE_PLAN } from "../../lib/preview/sample-wins";
 import type { StateOf } from "../../lib/preview/screens";
 import { CardDetailProvider } from "../cards/card-detail-provider";
 import { AnalysisBanner } from "../decks/analysis-banner";
@@ -16,6 +18,7 @@ import { AnalysisEmpty } from "../decks/analysis-empty";
 import { CutsFailedView } from "../decks/cuts-view";
 import { RefusedLine } from "../decks/guided/guided-run-line";
 import { GuidedRunPage } from "../decks/guided/guided-run-view";
+import { HowDeckWins } from "../decks/how-deck-wins";
 import { FailedView, WaitView } from "../decks/precons/upgrade/wait-view";
 import { FillFailedRow } from "../decks/todo-card";
 import { Failure, failureCopy } from "../decks/tuning-panel";
@@ -79,6 +82,12 @@ const Tab = ({ children }: { children: React.ReactNode }) => <div className="mx-
 
 export const HeldSuggested = ({ state }: { state: StateOf<"suggestedChanges"> }) => <Tab><Failure failure={failureCopy(WHY[state])} /></Tab>;
 
+const WINS_ART = new Map(Object.entries(SAMPLE_CARDS).map(([name, imageUri]) => [name, { name, imageUri }]));
+const WINS_SAYS = { stale: howDeckWinsCopy.reanalyze.said, failed: howDeckWinsCopy.reanalyzeFailed };
+const wins = (over: Partial<Parameters<typeof HowDeckWins>[0]> = {}) => (
+  <CardDetailProvider fetchCard={noCard}><HowDeckWins plan={SAMPLE_PLAN} art={WINS_ART} note={null} onSave={async () => ({ ok: true })} {...over} /></CardDetailProvider>
+);
+
 export function HeldDeckTools({ state }: { state: StateOf<"deckTools"> }) {
   switch (state) {
     case "cutsFailed": return <Tab><CutsFailedView /></Tab>;
@@ -86,6 +95,14 @@ export function HeldDeckTools({ state }: { state: StateOf<"deckTools"> }) {
     case "analysisFailed": return <Tab><AnalysisEmpty phase="failed" onRequest={nothing} /></Tab>;
     case "analysisAgainFailed": return <Tab><AnalysisBanner mode="failed" busy={false} blocked={null} onRequest={nothing} /></Tab>;
     case "analysisOld": return <Tab><AnalysisBanner mode="stale" busy={false} blocked={null} onRequest={nothing} /></Tab>;
+    case "winsAsk": return <Tab><AnalysisEmpty phase="idle" onRequest={nothing} description={null} asksWin={{ guided: null }} /></Tab>;
+    case "winsPlan": return <Tab>{wins()}</Tab>;
+    case "winsGuided": return <Tab>{wins({ themes: [LANDS, "Manifest"] })}</Tab>;
+    case "winsNote": return <Tab>{wins({ opensOnNote: true })}</Tab>;
+    case "winsSaved": return <Tab>{wins({ note: SAMPLE_NOTE })}</Tab>;
+    case "winsAgain": return <Tab><AnalysisBanner mode="stale" busy={false} blocked={null} onRequest={nothing} says={WINS_SAYS} /></Tab>;
+    case "winsAgainCleared": return <Tab><AnalysisBanner mode="stale" busy={false} blocked={null} onRequest={nothing} says={{ ...WINS_SAYS, stale: howDeckWinsCopy.reanalyze.cleared }} /></Tab>;
+    case "winsAgainFailed": return <Tab><AnalysisBanner mode="failed" busy={false} blocked={null} onRequest={nothing} says={WINS_SAYS} /></Tab>;
   }
 }
 

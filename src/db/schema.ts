@@ -3888,6 +3888,9 @@ export const deckSynopses = pgTable("deck_synopses", {
    * Beside `content`, not in it: `content` is what a reader is sent.
    */
   firstDraft: jsonb("first_draft").$type<FirstDraftFaults>(),
+  /** The player's note (`decks.win_note`) the run was written from, so a note saved since offers a rewrite (`noteMoved`). Null when there was
+   *  none, on a carried-over row and on every run before 2026-12-25. Beside `content`, not in it: `content` is what a reader is sent. */
+  winNote: text("win_note"),
 }, (t) => [
   check("deck_synopses_status_check", sql`${t.status} in ('pending', 'done')`),
   // A run without an allowance unit is a carried-over precon overview, and nothing else is.

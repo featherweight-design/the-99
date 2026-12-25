@@ -43,6 +43,8 @@ export function AnalysisBanner(props:
       note?: string | null;
       /** The overview check's *See which →*, after the note (deck notices HANDOFF §6). */
       see?: { label: string; onPress: () => void } | null;
+      /** Its sentences over a CURRENT reading: a saved note the Overview has not read ("How this deck wins"), not a changed deck. */
+      says?: { stale: string; failed: string };
     }) {
   const noteId = useId();
   if (props.variant === "note") {
@@ -59,11 +61,11 @@ export function AnalysisBanner(props:
       </div>
     );
   }
-  const { mode, busy, blocked, onRequest, note = null, see = null } = props;
+  const { mode, busy, blocked, onRequest, note = null, see = null, says } = props;
   const copy = deckAnalysisCopy.banner;
   const disabled = busy || blocked !== null;
   const shownNote = blocked === null && !busy ? note : null;
-  const sentence = blocked ?? (mode === "failed" ? copy.failedHeld : copy.stale);
+  const sentence = blocked ?? (mode === "failed" ? says?.failed ?? copy.failedHeld : says?.stale ?? copy.stale);
   return (
     <div
       role={mode === "failed" ? "alert" : "status"}
