@@ -7,7 +7,7 @@ import { OWNED_OFF_INDEX_MAX, OWNED_SHORTLIST_MAX } from "../limits";
 import { lineSchemaV2, suggestedChangesV2ReplySchema } from "../response-schema";
 import { quotableOf, validateSuggestions, type Drop, type ResolvedCard, type ValidatedSuggestion } from "../validate";
 import { asksFewerCombos, protectedCombo } from "../combo-guard";
-import { planCards, protectedPlan } from "../plan-line";
+import { protectedPlan } from "../plan-line";
 import { unsupportedKeyword } from "../card-facts";
 import { presentationFailures } from "../presentation";
 import {
@@ -224,7 +224,7 @@ const straight = (text: string) => text.replace(/[\u2018\u2019]/g, "'");
  */
 export function swappedOutByRequest(pack: Pick<EvidencePack, "cards" | "strategy" | "wins">, request: string): string[] {
   const text = straight(request);
-  const inPlan = new Set(planCards(pack.wins).map((c) => c.oracleId));
+  const inPlan = new Set((pack.wins?.parts ?? []).flatMap((p) => p.cards).map((c) => c.oracleId));
   const keys = new Set((pack.strategy?.keyCards ?? []).filter((k) => !inPlan.has(k.oracleId)).map((k) => k.name));
   const asked = (name: string) => [...text.matchAll(new RegExp(`(?<![\\w'])${escapeRegExp(straight(name))}(?!\\w)`, "gi"))].some((m) => {
     const before = text.slice(0, m.index).split(/[.!?;\n]/).at(-1)!;
@@ -247,7 +247,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
   // A Key card the player asked out by name is one no longer: only the plan's can be (`swappedOutByRequest`).
   const strategy = args.pack.strategy ? { ...args.pack.strategy, keyCards: args.pack.strategy.keyCards.filter((k) => !askedOut.has(k.oracleId)) } : args.pack.strategy;
   // A Down aim asks for the cards that hold the bracket up to go, and a two-card combo is one of them.
-  const fewerCombos = args.aim?.choice === "down" || asksFewerCombos(args.request) || (args.pack.fewerCombos ?? asksFewerCombos(args.pack.intent));
+  const fewerCombos = args.aim?.choice === "down" || asksFewerCombos(args.request) || asksFewerCombos(args.pack.intent);
   const pieces = args.pack.combos?.pieces ?? null;
   const planKept = protectedPlan({ plan: args.pack.wins, pieces, fewerCombos, exempt: askedOut });
   const keptIds = new Set([...(strategy?.keyCards ?? []).map((k) => k.oracleId), ...planKept]);

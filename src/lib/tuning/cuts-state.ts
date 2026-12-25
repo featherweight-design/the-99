@@ -75,7 +75,7 @@ export type CutsPanel = CutsState & {
   /** How many over 100. Zero closes the tool. */
   over: number;
   commander: string;
-  /** Every card but the commander(s) is locked or a Key card: a deeper look has nothing to name. */
+  /** Every card but the commander(s) is locked, a Key card or named by the deck's plan: a deeper look has nothing to name. */
   allLocked: boolean;
   lockedCount: number;
   keyCount: number;

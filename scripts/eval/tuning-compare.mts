@@ -28,7 +28,7 @@ import { LEDGER_LIMITS } from "../../src/lib/eval/ledger-limits";
 import { deckCutsCopy } from "../../src/lib/copy/deck-cuts";
 import { costMicroUsd, FEATURE_CALLS, worstCaseMicroUsd } from "../../src/lib/model/prices";
 import type { ModelUsage } from "../../src/lib/model/client";
-import type { WinPlan } from "../../src/lib/how-deck-wins/plan";
+import type { WrittenPlan } from "../../src/lib/tuning/plan-line";
 import type { LookFlag } from "../../src/lib/tuning/second-look";
 import type { BracketAim } from "../../src/lib/tuning/v2/bracket-aim";
 import type { V2CallModel } from "../../src/lib/tuning/v2/engine";
@@ -193,11 +193,11 @@ const ownerOf = async (deckId: string): Promise<string> => {
 };
 
 /** A case's plan with its cards named, as the Overview stores it. */
-async function planOf(plan: CasePlan): Promise<WinPlan> {
+async function planOf(plan: CasePlan, note: string | null): Promise<WrittenPlan> {
   const ids = plan.parts.flatMap((p) => p.cards);
   const { rows } = await db.execute(sql`select oracle_id as id, name from cards where oracle_id in (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})`);
   const names = new Map((rows as { id: string; name: string }[]).map((r) => [r.id, r.name]));
-  return { text: plan.text, parts: plan.parts.map((p) => ({ label: p.label, cards: p.cards.flatMap((id) => (names.has(id) ? [{ oracleId: id, name: names.get(id)! }] : [])) })) };
+  return { text: plan.text, note, parts: plan.parts.map((p) => ({ label: p.label, cards: p.cards.flatMap((id) => (names.has(id) ? [{ oracleId: id, name: names.get(id)! }] : [])) })) };
 }
 
 type Line = { card: string; reason: string; combo?: true };
@@ -236,9 +236,9 @@ async function suggest(c: SuggestCase, meter: Meter): Promise<Omit<Result, "arm"
   if (!read || !older) throw new Told(`eval: ${c.id} is not readable`);
   if (read.allLocked || deckTotal(read.head) !== V2_DECK_TOTAL) throw new Told(`eval: ${c.id} is a deck the app refuses`);
   const limits = { capCents: null, sets: [], ownedOnly: c.ownedOnly };
-  const inputs = { ...read, intent: older.intent, focus: parseFocus(c.focus), limits };
+  const inputs = { ...read, intent: older.intent, intentIsNote: older.intentIsNote, focus: parseFocus(c.focus), limits };
   const context = await readTuningContext(older.head);
-  const overview = c.wins ? { strategy: [], keyCards: [], ...context.overview, wins: await planOf(c.wins) } : context.overview;
+  const overview = c.wins ? { strategy: [], keyCards: [], ...context.overview, wins: await planOf(c.wins, older.intentIsNote ? older.intent : null) } : context.overview;
   const { profile, inDeckIds, store, pack } = await readV2Evidence({ inputs, bracket: c.aim, request: c.request, env, overview, maybeIds: c.maybeIds });
   const rows: Awaited<ReturnType<typeof readResolvedRows>> = [];
   // Each line's card is read before its last delta reaches the engine, once per name, as the app's own run does (`v2/run.ts`).
@@ -317,7 +317,7 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
   const userId = await ownerOf(c.deckId);
   const env = await resolveFlagsStrict(userId);
   const read = await readProposedCuts(c.deckId, userId, env);
-  const inputs = read && c.wins ? { ...read, wins: await planOf(c.wins) } : read;
+  const inputs = read && c.wins ? { ...read, wins: await planOf(c.wins, read.isNote ? read.intent : null) } : read;
   if (!inputs || inputs.facts.over === 0) throw new Told(`eval: ${c.id} is not over 100 cards`);
   const { pack } = await readCutsPack(inputs, env);
   const { system, user } = buildCutsPrompt(pack);

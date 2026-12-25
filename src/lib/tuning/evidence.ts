@@ -1,7 +1,5 @@
-import type { WinPlan } from "../how-deck-wins/plan";
-import { asksFewerCombos } from "./combo-guard";
 import type { DeckCombos } from "./combo-line";
-import { heldPlan, wordsWithPlan } from "./plan-line";
+import { heldPlan, wordsWithPlan, type HeldPlan, type WrittenPlan } from "./plan-line";
 import { deckNameIndex, normalizeName } from "../synopsis/facts";
 import { currentYear } from "./note-date";
 import { recommendedMix, ROLE_ORDER, type MixRole } from "../decks/mix";
@@ -75,10 +73,8 @@ export type EvidencePack = {
    */
   strategy?: { steps: string[]; keyCards: { oracleId: string; name: string }[] } | null;
   /** How the deck wins, written with its Overview, with the cards it still holds (`heldPlan`). With one, `intent` is the player's
-   *  note or null, never the tagline. */
-  wins?: WinPlan | null;
-  /** The player's words ask for fewer combos, read off the tagline too, which `intent` leaves out on a deck with a plan. */
-  fewerCombos?: boolean;
+   *  note and leaves the tagline out (`wordsWithPlan`). */
+  wins?: HeldPlan | null;
   /**
    * The deck's strategy focus, set by the run after the pack is built (`focusPack`): its name,
    * how many of the deck's nonland cards count toward it and which, the top strategies' names, and the nonland cards on
@@ -162,7 +158,7 @@ export function buildEvidencePack(input: {
   /** The reader's zone (`resolveZone`), read in the request: the run finishes after it, where no cookie can be read. */
   zone?: string | null;
   /** The deck's shown overview: its strategy steps and its Key cards' names, as written. */
-  overview?: { strategy: string[]; keyCards: string[]; wins?: WinPlan } | null;
+  overview?: { strategy: string[]; keyCards: string[]; wins?: WrittenPlan } | null;
   /** The universal staples, resolved to names. */
   universal?: readonly { oracleId: string; name: string }[];
   /** "Kept for this deck" (H35, PR 4a). Optional: a neutral default (no filter) for every
@@ -206,7 +202,7 @@ export function buildEvidencePack(input: {
   const have = rolesMeasured ? profile.roles.excludingCommanders : profile.roles.counts;
 
   const inDeck = new Set(profile.cards.map((c) => c.oracleId));
-  const wins = heldPlan(input.overview?.wins, inDeck);
+  const wins = heldPlan(input.overview?.wins, inDeck, input.intentIsNote ? input.intent : null);
 
   return {
     commanders: profile.cards
@@ -250,7 +246,7 @@ export function buildEvidencePack(input: {
     zone: input.zone ?? null,
     // An overview can hold a plan and neither of these: it says nothing then.
     strategy: input.overview && (input.overview.strategy.length > 0 || input.overview.keyCards.length > 0) ? strategyOf(input.overview, profile.cards) : null,
-    ...(wins ? { wins, fewerCombos: asksFewerCombos(input.intent) } : {}),
+    ...(wins ? { wins } : {}),
     universal: universalOf(input.universal ?? []),
     limits: input.limits ?? { capCents: null, sets: [], ownedOnly: false },
     // Only when set: a pack without them is the object it was before they existed.

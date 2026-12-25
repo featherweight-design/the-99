@@ -53,7 +53,7 @@ export const deckCutsCopy = {
         : ["A piece of an assembled combo is the plan: cut one only when the player's words ask for fewer combos, or when nothing else can go."]),
     ].join("\n"),
     /** On a deck whose Overview says how it wins. */
-    keepPlan: "Never cut a card named under \"How this deck wins\", unless the player's words ask for fewer combos and it is a combo piece. A cut of one is discarded.",
+    keepPlan: (names: readonly string[]) => `Never cut these cards, which carry how the deck wins: ${names.join("; ")}. A cut of one is discarded.`,
     /** The strategies the player picked for the deck, on a deck with a focus. `kept` when a cut of a card that carries one is discarded. */
     focus: (kept: boolean) => `The player picked the strategies named under "The player's focus", and the cards that carry them are marked on their own lines. ${kept
       ? "Never cut a marked card. A cut of one is discarded."
@@ -166,7 +166,7 @@ export const deckCutsCopy = {
       untouched: "your list is untouched",
     },
     allLocked: (commander: string) =>
-      `Every card but ${commander} is locked or a Key card, so naming the cuts has nothing it may name.`,
+      `Every card but ${commander} is locked or key to how the deck wins, so naming the cuts has nothing it may name.`,
     failed: { tag: "Couldn\u2019t count", heading: "We couldn\u2019t count this deck\u2019s cards", body: "The card catalog didn\u2019t answer. It is usually back within a minute." },
     refusals: {
       cutGone: "That card is no longer in the deck, so nothing was cut.",

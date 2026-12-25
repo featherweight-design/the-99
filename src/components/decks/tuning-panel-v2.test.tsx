@@ -367,6 +367,16 @@ describe("TuningPanel with Suggested changes v2 on", () => {
     expect(document.querySelector("[data-sc-reads]")?.textContent ?? "").not.toContain(sc.intake.readsMaybe(0));
   });
 
+  it("does not claim a tagline the deck's written plan stands in for", async () => {
+    const d = deps();
+    d.read = vi.fn(async () => ({ ...fresh, gameCount: 4 }));
+    await act(async () => render(
+      <TuningPanel deckId="d1" permits={[2]} facts={{ ...facts, intent: "This deck rocks!" }} onLogGame={vi.fn()} deps={d} v2={{ ...v2At(), hasOverview: true, taglineUnread: true }} />,
+    ));
+    const parts = [...document.querySelectorAll("[data-sc-reads] strong")].map((s) => s.textContent);
+    expect(parts).toEqual([sc.intake.readsOverview, deckTuningCopy.manifest.readGames(4)]);
+  });
+
   it("ends on what the run reads, in the spec's order and bold, and the last run's way to History", async () => {
     const d = deps();
     d.read = vi.fn(async () => ({ ...fresh, gameCount: 4, lastOkAt: at }));

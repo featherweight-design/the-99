@@ -1,5 +1,7 @@
 import type { ComboPieceState } from "../synopsis/facts-extra";
 import type { WinPlan } from "../how-deck-wins/plan";
+import { noteMoved } from "../how-deck-wins/words";
+import { asksFewerCombos } from "./combo-guard";
 
 /**
  * How a deck wins, as Suggested changes v2, Proposed cuts and the second look read it, so the three judge a card against one
@@ -18,35 +20,44 @@ export const WINS_HEADING = "How this deck wins";
 export const WINS_LINE =
   `"${WINS_HEADING}" is the deck's plan, in parts, with the cards that carry each part. Judge every card against all of it: a card that serves any one part is on plan, even when it seems to work against another part or against the commander. Where the player's own words differ from it, their words win.`;
 
-/** The plan as a run reads it: the cards the deck still holds, since the Overview may be of an older list. Null when it holds none. */
-export function heldPlan(plan: WinPlan | null | undefined, inDeck: ReadonlySet<string>): WinPlan | null {
+/** The plan as an Overview holds it, with the note it was written from. */
+export type WrittenPlan = WinPlan & { note: string | null };
+/** The plan as a run reads it. `moved`: the player's note changed since, so it is read and no longer binds what may be cut. */
+export type HeldPlan = WinPlan & { moved?: boolean };
+
+/** The plan with the cards the deck still holds, since the Overview may be of an older list. Null when it holds none. */
+export function heldPlan(plan: WrittenPlan | null | undefined, inDeck: ReadonlySet<string>, note: string | null): HeldPlan | null {
   if (!plan) return null;
   const parts = plan.parts.map((p) => ({ ...p, cards: p.cards.filter((c) => inDeck.has(c.oracleId)) })).filter((p) => p.cards.length > 0);
-  return parts.length > 0 ? { text: plan.text, parts } : null;
+  return parts.length > 0 ? { text: plan.text, parts, ...(noteMoved(plan.note, note) ? { moved: true } : {}) } : null;
 }
-
-export const planCards = (plan: WinPlan | null | undefined) => (plan ? plan.parts.flatMap((p) => p.cards) : []);
 
 export function planBlock(plan: WinPlan): string[] {
   return [`${WINS_HEADING}: ${plan.text}`, ...plan.parts.map((p) => `- ${p.label}: ${p.cards.map((c) => c.name).join(", ")}`)];
 }
 
-/** The player's words a run reads: their note, or the tagline while the deck has no plan. */
+/** The player's words a run reads: their note, or the tagline while the deck has no plan. A tagline that asks for fewer combos
+ *  is a rule, not a line for fun, so it is read with a plan too. */
 export function wordsWithPlan(words: string | null, isNote: boolean, plan: WinPlan | null): string | null {
-  return plan && !isNote ? null : words;
+  return plan && !isNote && !asksFewerCombos(words) ? null : words;
 }
 
 /**
- * The plan's cards, which no cut may take unless the player asks: one they name to swap out, or, when they ask for fewer
- * combos, a piece of one.
+ * The plan's cards, which no cut may take unless the player asks: one they name to swap out, a piece of a combo when they ask
+ * for fewer combos, or any of them once their note has moved on from the plan. Like a Key card, one is held however few cards
+ * are left to cut (Hugh, 2026-12-25).
  */
 export function protectedPlan(input: {
-  plan: WinPlan | null | undefined;
+  plan: HeldPlan | null | undefined;
   pieces: ReadonlyMap<string, ComboPieceState> | null;
   fewerCombos: boolean;
   exempt?: ReadonlySet<string>;
 }): string[] {
   const { plan, pieces, fewerCombos, exempt } = input;
-  return planCards(plan).map((c) => c.oracleId)
+  if (!plan || plan.moved) return [];
+  return plan.parts.flatMap((p) => p.cards).map((c) => c.oracleId)
     .filter((id) => !exempt?.has(id) && !(fewerCombos && pieces?.get(id) === "assembled"));
 }
+
+/** The names of the plan's cards a cut may not take, for the rule each prompt states: only what the validator holds it to. */
+export const keptPlanNames = (plan: WinPlan, kept: readonly string[]) => plan.parts.flatMap((p) => p.cards).filter((c) => kept.includes(c.oracleId)).map((c) => c.name);

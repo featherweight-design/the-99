@@ -4,9 +4,8 @@ import { playerText } from "../model/player-text";
 import type { MixRole } from "../decks/mix";
 import { cutsAsk, cutsNamed } from "./cuts-ask";
 import type { BracketFlag, CardCutFacts, CutFacts, MissingSignal, RoleFact } from "./cuts";
-import type { WinPlan } from "../how-deck-wins/plan";
 import { asksFewerCombos, protectedCombo } from "./combo-guard";
-import { heldPlan, protectedPlan, wordsWithPlan } from "./plan-line";
+import { heldPlan, protectedPlan, wordsWithPlan, type HeldPlan, type WrittenPlan } from "./plan-line";
 import { frontText } from "../cards/facet";
 import type { ComboFact, ComboPieceState, NearComboFact } from "../synopsis/facts-extra";
 
@@ -85,7 +84,7 @@ export type CutsPack = {
   /** The player's words as a ready-to-embed `playerText` block, plus the raw text the validator quotes against. */
   intent: { raw: string; block: string } | null;
   /** How the deck wins, written with its Overview, with the cards it still holds, and the ones no cut may take (`protectedPlan`). */
-  wins?: { plan: WinPlan; kept: string[] };
+  wins?: { plan: HeldPlan; kept: string[] };
   missing: MissingSignal[];
   support: { deckCount: number | null; listed: number } | null;
   roles: RoleFact[];
@@ -158,7 +157,7 @@ export function buildCutsPack(input: {
   /** Whether `intent` is the player's note, not the deck's tagline. */
   intentIsNote?: boolean;
   /** How the deck wins, as its Overview holds it. */
-  wins?: WinPlan | null;
+  wins?: WrittenPlan | null;
   /** Every card of the list, locked ones included. */
   inDeck?: ReadonlySet<string>;
   /** Oracle text by oracle id, for the cards that should carry it. */
@@ -175,11 +174,10 @@ export function buildCutsPack(input: {
   const byName = deckNameIndex(facts.cards);
   const keyCardIds = [...new Set(keyCards.flatMap((k) => { const hit = byName.get(normalizeName(k)); return hit ? [hit.oracleId] : []; }))];
   // A locked card has no line in the prompt and still carries the plan, so the plan is held to the whole list.
-  const wins = heldPlan(input.wins, input.inDeck ?? new Set(facts.cards.map((c) => c.oracleId)));
+  const wins = heldPlan(input.wins, input.inDeck ?? new Set(facts.cards.map((c) => c.oracleId)), input.intentIsNote ? input.intent : null);
   const intent = wordsWithPlan(input.intent, input.intentIsNote ?? false, wins);
   const pieces = plan?.comboPieces ?? null;
-  // Read off the tagline too, which `intent` leaves out on a deck with a plan.
-  const fewerCombos = asksFewerCombos(input.intent);
+  const fewerCombos = asksFewerCombos(intent);
   const planKept = protectedPlan({ plan: wins, pieces, fewerCombos });
   const spokenFor = new Set([...keyCardIds, ...planKept]);
   const comboKept = protectedCombo({

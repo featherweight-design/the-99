@@ -50,7 +50,7 @@ const input = () => ({
 });
 
 describe("how the deck wins", () => {
-  const wins = { text: "Ramp, then win.", parts: [
+  const wins = { note: null, text: "Ramp, then win.", parts: [
     { label: "Ramp", cards: [{ oracleId: "r0", name: "r0" }, { oracleId: "gone", name: "gone" }] },
     { label: "Win", cards: [{ oracleId: "lost", name: "lost" }] },
   ] };
@@ -67,7 +67,14 @@ describe("how the deck wins", () => {
     expect(buildEvidencePack({ ...input(), overview, intentIsNote: true }).intent).toBe("grind it out");
     expect(buildEvidencePack(input()).intent).toBe("grind it out");
     expect(buildEvidencePack(input()).wins).toBeUndefined();
-    expect(buildEvidencePack({ ...input(), overview, intent: "No infinite combos." }).fewerCombos).toBe(true);
+    expect(buildEvidencePack({ ...input(), overview, intent: "No infinite combos." }).intent).toBe("No infinite combos.");
+  });
+
+  it("marks a plan written from another note as moved on from", () => {
+    const at = (note: string | null) => buildEvidencePack({ ...input(), intentIsNote: true, overview: { ...overview, wins: { ...wins, note } } }).wins?.moved;
+    expect(at("grind it out")).toBeUndefined();
+    expect(at("go wide")).toBe(true);
+    expect(at(null)).toBe(true);
   });
 
   it("reads as no plan once the deck holds none of its cards", () => {

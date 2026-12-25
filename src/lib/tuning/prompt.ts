@@ -7,7 +7,7 @@ import { playerText, PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 import type { EvidencePack } from "./evidence";
 import { ASK_PER_LIST } from "./limits";
 import { comboLine } from "./combo-line";
-import { PLAN_LINE, planBlock, WINS_HEADING, WINS_LINE } from "./plan-line";
+import { keptPlanNames, PLAN_LINE, planBlock, WINS_LINE } from "./plan-line";
 import { noteDate } from "./note-date";
 import { lockedCardsCopy } from "../copy/locked-cards";
 import type { BracketAim } from "./v2/bracket-aim";
@@ -427,8 +427,8 @@ function combosBlock(combos: NonNullable<EvidencePack["combos"]>): string | null
 
 /** The cut stage's plan rule: what the validator holds it to (`planCard`). */
 function planRules(pack: EvidencePack): string[] {
-  return pack.planKept && pack.planKept.length > 0
-    ? [`- Never cut a card named under "${WINS_HEADING}". The only exception is one the player asked to cut or swap by name, or a combo piece when they ask for fewer combos.`]
+  return pack.wins && pack.planKept && pack.planKept.length > 0
+    ? [`- Never cut these cards, which carry how the deck wins: ${keptPlanNames(pack.wins, pack.planKept).join("; ")}.`]
     : [];
 }
 

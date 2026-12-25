@@ -36,6 +36,7 @@ import { TuningPanel, type TuningV2 } from "./tuning-panel";
 import { strategyName } from "../../lib/copy/strategy-focus";
 import { localDay } from "../../lib/copy/credits";
 import { plainText } from "../../lib/decks/notes-body";
+import { asksFewerCombos } from "../../lib/tuning/combo-guard";
 import { hasOverviewContent, newSetFacts } from "../../lib/tuning/v2/intake";
 import { TuningHub, type HubRequest } from "./tuning-hub";
 import { TuningWaiting } from "./tuning-waiting";
@@ -1830,8 +1831,9 @@ export function BuilderShell({
         game: noted ? { note: plainText(noted.note!), date: localDay(noted.playedAt) } : null,
         newSet: newSetFacts(suggestions, deckOracleIds, recentSet, new Date().toISOString().slice(0, 10)),
       },
-      // The overview the run reads (`readTuningContext`): the shown synopsis, with a strategy or Key cards in it.
+      // The overview the run reads (`readTuningContext`): the shown synopsis, with a strategy, Key cards or a plan in it.
       hasOverview: synopsis.view.kind === "ready" && hasOverviewContent(synopsis.view.state.synopsis?.content ?? null),
+      taglineUnread: synopsis.view.kind === "ready" && !!synopsis.view.state.synopsis?.content?.wins && !deck.winNote?.trim() && !asksFewerCombos(deck.intent),
       // Offered only while Your deck draws the Top off row (`bodySize - counts.total > 0`): a gap that unresolved lines
       // fill has no row to open, so the count is named with no link rather than promising one.
       onTopOff: bodySize - counts.total > 0 ? topOffPress : undefined,

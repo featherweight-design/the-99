@@ -32,11 +32,12 @@ describe("the focus in the fingerprint", () => {
   const head = { deckId: "d", userId: "u", commanderOracleId: "c", partnerOracleId: null, declaredBracket: null, cards: [] } as unknown as Parameters<typeof cutsFingerprint>[0];
   const at = (focus: string | null) => cutsFingerprint(head, [], null, [], focus);
 
-  it("moves when how the deck wins is written or rewritten, and with none hashes as it did", () => {
-    const won = (text: string) => cutsFingerprint(head, [], null, [], null, { text, parts: [] });
+  it("moves when how the deck wins is written or rewritten, or a tagline becomes the note, and with none hashes as it did", () => {
+    const won = (text: string, isNote = false) => cutsFingerprint(head, [], null, [], null, { wins: { note: null, text, parts: [] }, isNote });
+    expect(won("Swing.", true)).not.toBe(won("Swing."));
     expect(won("Swing.")).not.toBe(at(null));
     expect(won("Swing.")).not.toBe(won("Drain."));
-    expect(cutsFingerprint(head, [], null, [], null, null)).toBe(at(null));
+    expect(cutsFingerprint(head, [], null, [], null, { wins: null, isNote: false })).toBe(at(null));
   });
 
   it("moves when a focus is picked, and reads two picks alike whichever came first", () => {

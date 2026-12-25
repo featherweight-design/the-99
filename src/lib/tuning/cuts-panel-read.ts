@@ -6,7 +6,8 @@ import { deckNameIndex, normalizeName } from "../synopsis/facts";
 import { isUuid } from "../uuid";
 import { cutCounts } from "./cuts-count";
 import type { CutsPanel } from "./cuts-state";
-import { planCards } from "./plan-line";
+import { asksFewerCombos } from "./combo-guard";
+import { heldPlan, protectedPlan } from "./plan-line";
 import { cutsCountSummary, recordToolCount } from "./tool-counts";
 
 /**
@@ -43,7 +44,9 @@ export async function loadCutsPanel(
   // the player has not locked is one of them, a deeper look has nothing it may name.
   const byName = deckNameIndex(facts.cards);
   const liveKey = new Set(keyCards.flatMap((k) => { const hit = byName.get(normalizeName(k)); return hit ? [hit.oracleId] : []; }));
-  const inPlan = new Set(planCards(inputs.wins).map((c) => c.oracleId));
+  // Words that ask for fewer combos may free a piece the plan names, which only the run reads: it is left to say so.
+  const plan = asksFewerCombos(inputs.intent) ? null : heldPlan(inputs.wins, new Set(facts.cards.map((c) => c.oracleId)), inputs.isNote ? inputs.intent : null);
+  const inPlan = new Set(protectedPlan({ plan, pieces: null, fewerCombos: false }));
   const allLocked = lockedOut || (facts.cards.length > 0 && facts.cards.every((c) => liveKey.has(c.oracleId) || inPlan.has(c.oracleId)));
   const counts = cutCounts(facts, declared, name);
   // History's free row: once per version of the LIST, written the first time this list's count is

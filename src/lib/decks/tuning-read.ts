@@ -17,7 +17,7 @@ import {
 import { readAllowance } from "../model/allowance";
 import { withPayments } from "../payments/flag";
 import { cacheForUser } from "../cache/user-lists";
-import type { WinPlan } from "../how-deck-wins/plan";
+import type { WrittenPlan } from "../tuning/plan-line";
 import { playerWords } from "../how-deck-wins/words";
 import { listFingerprint, profileFingerprint } from "../profile/fingerprint";
 import { loadDeckProfileFromHead, readProfileHead, type ProfileHead } from "../profile/load";
@@ -174,7 +174,7 @@ export function profileOfHead(head: ProfileHead, env: NodeJS.ProcessEnv): Promis
  * named through the catalog.
  */
 export async function readTuningContext(head: ProfileHead): Promise<{
-  overview: { strategy: string[]; keyCards: string[]; wins?: WinPlan } | null;
+  overview: { strategy: string[]; keyCards: string[]; wins?: WrittenPlan } | null;
   universal: { oracleId: string; name: string }[];
 }> {
   const [shown, universalIds] = await Promise.all([
@@ -184,7 +184,7 @@ export async function readTuningContext(head: ProfileHead): Promise<{
   const content = shown?.content;
   const strategy = content?.primer?.strategy ?? [];
   const keyCards = (content?.keyCards ?? []).map((k) => k.card);
-  const wins = content?.wins;
+  const wins = content?.wins && { ...content.wins, note: shown?.winNote ?? null };
   const overview = strategy.length > 0 || keyCards.length > 0 || wins ? { strategy, keyCards, ...(wins ? { wins } : {}) } : null;
   const universal = universalIds.size === 0 ? [] : await db
     .select({ oracleId: cards.oracleId, name: cards.name })

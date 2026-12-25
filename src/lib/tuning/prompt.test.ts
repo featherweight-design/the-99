@@ -594,7 +594,7 @@ describe("buildPromptV2", () => {
     expect(cuts.system).toContain("for this run, then what they say the deck is for, then how the deck wins, then how it plays (its overview), then the player's focus.");
     expect(cuts.system).toContain(WINS_LINE);
     expect(cuts.system).toContain(PLAN_LINE);
-    expect(cuts.user).toContain('Never cut a card named under "How this deck wins".');
+    expect(cuts.user).toContain("Never cut these cards, which carry how the deck wins: Oxen.");
     expect(at("Make them fight.", "additions").system).toBe(cuts.system);
     expect(at(null, "additions").user).not.toContain("How this deck wins");
     expect(at(null, "cuts").system).not.toContain(PLAN_LINE);

@@ -1,3 +1,4 @@
+import { heldPlan, wordsWithPlan } from "../plan-line";
 import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 
 import { db } from "../../../db";
@@ -153,8 +154,11 @@ export async function startTuningV2(args: {
   // An abandoned run would hold the one-pending index and read as "already running": the panel's read reaps it, and so
   // does this press, since v2 reads no panel state first.
   await reapReaderRuns(deckId, userId);
+  // A tagline is not read on a deck whose Overview says how it wins (`wordsWithPlan`), and the record claims only what is.
+  const plan = !inputs.intent?.trim() || inputs.intentIsNote ? undefined : (await readTuningContext(inputs.head)).overview?.wins;
+  const words = wordsWithPlan(inputs.intent, inputs.intentIsNote, heldPlan(plan, new Set(inputs.head.cards.map((c) => c.oracleId)), null));
   const startReport = v2StartReport({ requestHash: hash, restrictions: inputs.limits, hadRequest: request !== "", focus: inputs.focus ?? undefined,
-    hadDescription: inputs.intent !== null && inputs.intent.trim() !== "", maybeIds: maybeIds ?? undefined,
+    hadDescription: words !== null && words.trim() !== "", maybeIds: maybeIds ?? undefined,
   });
   const started = await startRun(userId, deckId, inputs.fingerprint, inputs.readVersion, {
     runId: args.runId,
@@ -418,9 +422,7 @@ async function workV2(args: {
       },
     });
     if (appError !== null) throw appError;
-    // A tagline is not read on a deck with a plan, so the record does not claim a description was.
-    const start = pack.wins ? { ...args.startReport, hadDescription: pack.intent !== null } : args.startReport;
-    const { outcome, validationReport, settleAs } = v2Outcome(report, maybeRead ? start : withoutMaybe(start), limits.capCents);
+    const { outcome, validationReport, settleAs } = v2Outcome(report, maybeRead ? args.startReport : withoutMaybe(args.startReport), limits.capCents);
     if (await persistV2(run, outcome, validationReport, settleAs, billed)) args.revalidate();
   } catch (err) {
     if (!(err instanceof RunSettled)) reportSurvived("tuning.v2.run", err);

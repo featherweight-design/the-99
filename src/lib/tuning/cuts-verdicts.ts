@@ -49,8 +49,8 @@ async function deckFingerprint(
   const head = await readProfileHead(tx, deckId, userId);
   if (!head) return null;
   const locked = [...(await liveLockedIds(tx, deckId))];
-  const { intent, focus } = await readCutsWords(tx, deckId, userId);
-  return cutsFingerprint(head, locked, intent, keep.keyCards, focus, keep.wins);
+  const { intent, isNote, focus } = await readCutsWords(tx, deckId, userId);
+  return cutsFingerprint(head, locked, intent, keep.keyCards, focus, { wins: keep.wins, isNote });
 }
 
 /** The Key cards and the plan, read ONCE per verdict: both fingerprints of one transaction must be made from the

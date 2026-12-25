@@ -38,10 +38,10 @@ describe("buildCutsPrompt", () => {
 
   it("has its own version", () => expect(CUTS_PROMPT_VERSION).toBe(9));
 
-  const wins = { text: "Fill the board, then swing.", parts: [{ label: "Fill the board", cards: [{ oracleId: "bear1", name: "bear1" }] }, { label: "Swing", cards: [{ oracleId: "gone", name: "Gone" }] }] };
+  const wins = { note: null as string | null, text: "Fill the board, then swing.", parts: [{ label: "Fill the board", cards: [{ oracleId: "bear1", name: "bear1" }] }, { label: "Swing", cards: [{ oracleId: "gone", name: "Gone" }] }] };
   const winning = (intent: string | null, intentIsNote = false) => buildCutsPrompt(buildCutsPack({
     facts: cutFacts({ profile: profile(), locked: new Set(), support: null, declaredBracket: null }),
-    commanderName: "Gishath", keyCards: [], intent, intentIsNote, wins,
+    commanderName: "Gishath", keyCards: [], intent, intentIsNote, wins: { ...wins, note: intentIsNote ? intent : null },
   }));
 
   it("carries how the deck wins with the cards it still holds, and reads a tagline only without it", () => {
@@ -50,8 +50,17 @@ describe("buildCutsPrompt", () => {
     expect(user).not.toContain("Gone");
     expect(user).not.toContain("This deck rocks!");
     expect(system).toContain(WINS_LINE);
-    expect(system).toContain(deckCutsCopy.prompt.keepPlan);
+    expect(system).toContain("Never cut these cards, which carry how the deck wins: bear1.");
     expect(system).not.toContain(PLAN_LINE);
+  });
+
+  it("reads the plan and binds no cut to it once the note has moved on", () => {
+    const { system, user } = buildCutsPrompt(buildCutsPack({
+      facts: cutFacts({ profile: profile(), locked: new Set(), support: null, declaredBracket: null }),
+      commanderName: "Gishath", keyCards: [], intent: "Mill them out.", intentIsNote: true, wins,
+    }));
+    expect(user).toContain("How this deck wins: Fill the board");
+    expect(system).not.toContain("Never cut these cards");
   });
 
   it("puts the player's note over the written plan", () => {

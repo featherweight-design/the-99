@@ -494,16 +494,21 @@ describe("runV2", () => {
       expect((await cutsKept({ aim: { choice: "down", target: 2 } })).kept).not.toContain("Cut 1");
     });
 
+    it("may go once the player's note has moved on from the plan", async () => {
+      expect((await cutsKept({}, { wins: { ...wins, moved: true } })).kept).toContain("Cut 1");
+    });
+
     it("may go when the player names it, though it is a Key card too", async () => {
       const strategy = { steps: ["Swing."], keyCards: [{ oracleId: "Cut 1", name: "Cut 1" }] };
       expect((await cutsKept({ request: "Swap Cut 1 for ramp" }, { strategy })).kept).toContain("Cut 1");
       expect((await cutsKept({}, { strategy })).kept).not.toContain("Cut 1");
     });
 
-    it("may go as a combo piece when the player asks for fewer combos, a tagline no prompt shows included", async () => {
+    it("may go as a combo piece when the player asks for fewer combos, this run or in the deck's words, or aims down", async () => {
       const combos: EvidencePack["combos"] = { list: [], pieces: new Map([["Cut 1", "assembled"]]) };
       expect((await cutsKept({ request: "Fewer combos please" }, { combos })).kept).toContain("Cut 1");
-      expect((await cutsKept({}, { combos, fewerCombos: true })).kept).toContain("Cut 1");
+      expect((await cutsKept({}, { combos, intent: "No infinite combos." })).kept).toContain("Cut 1");
+      expect((await cutsKept({ aim: { choice: "down", target: 2 } }, { combos })).kept).toContain("Cut 1");
       expect((await cutsKept({}, { combos })).kept).not.toContain("Cut 1");
     });
   });

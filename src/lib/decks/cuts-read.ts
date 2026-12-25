@@ -18,7 +18,7 @@ import {
   deckVersions,
 } from "../../db/schema";
 import { canonicalPair } from "../edhrec/pair";
-import type { WinPlan } from "../how-deck-wins/plan";
+import type { WrittenPlan } from "../tuning/plan-line";
 import { readCutsWords } from "../how-deck-wins/store";
 import { readAllowance, settleModelCall } from "../model/allowance";
 import { withPayments } from "../payments/flag";
@@ -81,13 +81,13 @@ export async function readCutSupport(commander: string, partner: string | null):
 }
 
 /** What a run's inputs were: the list, the locks, the declared bracket, the intent, the Key cards and the focus, hashed. */
-export function cutsFingerprint(head: ProfileHead, locked: readonly string[], intent: string | null, keyCards: readonly string[], focus: string | null, wins: WinPlan | null = null): string {
+export function cutsFingerprint(head: ProfileHead, locked: readonly string[], intent: string | null, keyCards: readonly string[], focus: string | null, plan: { wins: WrittenPlan | null; isNote: boolean } | null = null): string {
   // The focus joins only when the deck has one, so a deck with none hashes as it did.
-  // How the deck wins joins only when it is written, as the focus does.
+  // How the deck wins joins only when it is written, as the focus does, and with it whether the words are the note (`wordsWithPlan`).
   // The Key cards are an input too: a same-list overview retry can change which cards the model
   // may not name, so a result made under one set is not current under another.
   return createHash("sha256")
-    .update(JSON.stringify([listFingerprint(head), [...locked].sort(), head.declaredBracket ?? null, intent, [...keyCards].sort(), ...(focus ? [focusForHash(focus)] : []), ...(wins ? [{ wins }] : [])]))
+    .update(JSON.stringify([listFingerprint(head), [...locked].sort(), head.declaredBracket ?? null, intent, [...keyCards].sort(), ...(focus ? [focusForHash(focus)] : []), ...(plan?.wins ? [plan] : [])]))
     .digest("hex");
 }
 
@@ -107,7 +107,7 @@ export type ProposedCutsInputs = {
   /** Whether `intent` is the note on how the deck wins, not the tagline. */
   isNote: boolean;
   /** How the deck wins, written with its Overview: its cards are never cut. Part of the fingerprint. */
-  wins: WinPlan | null;
+  wins: WrittenPlan | null;
   /** The overview's Key cards, which are never cut. Part of the fingerprint. */
   keyCards: string[];
   /** The deck's strategy focus, whose cards a run keeps (`protectedFocus`). Part of the fingerprint. */
@@ -149,7 +149,7 @@ export async function readProposedCuts(deckId: string, userId: string, env: Node
   const body = head.cards.filter((c) => c.oracleId !== head.commanderOracleId && c.oracleId !== head.partnerOracleId);
   const allLocked = body.length > 0 && body.every((c) => lockedSet.has(c.oracleId));
   const { keyCards, wins } = await readCutsKeep(head);
-  const fingerprint = cutsFingerprint(head, locked, intent, keyCards, focus, wins);
+  const fingerprint = cutsFingerprint(head, locked, intent, keyCards, focus, { wins, isNote });
   return { head, facts, locked, allLocked, readVersion, fingerprint, intent, isNote, keyCards, wins, focus };
 }
 
@@ -159,9 +159,9 @@ export async function readProposedCuts(deckId: string, userId: string, env: Node
  * none has no Key cards, which the prompt says plainly. Names the deck no longer holds are inert:
  * the validator compares them to cards in the pack.
  */
-export async function readCutsKeep(head: ProfileHead): Promise<{ keyCards: string[]; wins: WinPlan | null }> {
+export async function readCutsKeep(head: ProfileHead): Promise<{ keyCards: string[]; wins: WrittenPlan | null }> {
   const shown = await readShownSynopsis(head.deckId, head.userId, listFingerprint(head));
-  return { keyCards: (shown?.content?.keyCards ?? []).map((k) => k.card), wins: shown?.content?.wins ?? null };
+  return { keyCards: (shown?.content?.keyCards ?? []).map((k) => k.card), wins: shown?.content?.wins ? { ...shown.content.wins, note: shown.winNote ?? null } : null };
 }
 
 /** A deck's Proposed cuts runs: the tool is part of the scope, as `suggestedRunsOfDeck`'s is. */
