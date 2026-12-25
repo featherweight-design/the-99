@@ -155,7 +155,7 @@ export async function startTuningV2(args: {
   // does this press, since v2 reads no panel state first.
   await reapReaderRuns(deckId, userId);
   // A tagline is not read on a deck whose Overview says how it wins (`wordsWithPlan`), and the record claims only what is.
-  const plan = !inputs.intent?.trim() || inputs.intentIsNote ? undefined : (await readTuningContext(inputs.head)).overview?.wins;
+  const plan = !inputs.intent?.trim() || inputs.intentIsNote ? undefined : await readTuningContext(inputs.head).then((c) => c.overview?.wins, () => undefined);
   const words = wordsWithPlan(inputs.intent, inputs.intentIsNote, heldPlan(plan, new Set(inputs.head.cards.map((c) => c.oracleId)), null));
   const startReport = v2StartReport({ requestHash: hash, restrictions: inputs.limits, hadRequest: request !== "", focus: inputs.focus ?? undefined,
     hadDescription: words !== null && words.trim() !== "", maybeIds: maybeIds ?? undefined,

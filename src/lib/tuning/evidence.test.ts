@@ -77,6 +77,12 @@ describe("how the deck wins", () => {
     expect(at(null)).toBe(true);
   });
 
+  it("lets go of a plan whose note was cleared, and reads the tagline again", () => {
+    const pack = buildEvidencePack({ ...input(), overview: { ...overview, wins: { ...wins, note: "go wide" } } });
+    expect(pack.wins).toBeUndefined();
+    expect(pack.intent).toBe("grind it out");
+  });
+
   it("reads as no plan once the deck holds none of its cards", () => {
     const pack = buildEvidencePack({ ...input(), overview: { ...overview, wins: { ...wins, parts: [wins.parts[1]] } } });
     expect(pack.wins).toBeUndefined();

@@ -25,9 +25,10 @@ export type WrittenPlan = WinPlan & { note: string | null };
 /** The plan as a run reads it. `moved`: the player's note changed since, so it is read and no longer binds what may be cut. */
 export type HeldPlan = WinPlan & { moved?: boolean };
 
-/** The plan with the cards the deck still holds, since the Overview may be of an older list. Null when it holds none. */
+/** The plan with the cards the deck still holds, since the Overview may be of an older list. Null when it holds none, and
+ *  when the note it was written from is gone: that plan was the note's. */
 export function heldPlan(plan: WrittenPlan | null | undefined, inDeck: ReadonlySet<string>, note: string | null): HeldPlan | null {
-  if (!plan) return null;
+  if (!plan || (plan.note?.trim() && !note?.trim())) return null;
   const parts = plan.parts.map((p) => ({ ...p, cards: p.cards.filter((c) => inDeck.has(c.oracleId)) })).filter((p) => p.cards.length > 0);
   return parts.length > 0 ? { text: plan.text, parts, ...(noteMoved(plan.note, note) ? { moved: true } : {}) } : null;
 }

@@ -245,12 +245,13 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
   const swapOut = swappedOutByRequest(args.pack, args.request);
   const askedOut = new Set(swapOut);
   // A Key card the player asked out by name is one no longer: only the plan's can be (`swappedOutByRequest`).
-  const strategy = args.pack.strategy ? { ...args.pack.strategy, keyCards: args.pack.strategy.keyCards.filter((k) => !askedOut.has(k.oracleId)) } : args.pack.strategy;
+  const keyCards = args.pack.strategy?.keyCards.filter((k) => !askedOut.has(k.oracleId)) ?? [];
+  const strategy = args.pack.strategy && (args.pack.strategy.steps.length > 0 || keyCards.length > 0) ? { ...args.pack.strategy, keyCards } : null;
   // A Down aim asks for the cards that hold the bracket up to go, and a two-card combo is one of them.
   const fewerCombos = args.aim?.choice === "down" || asksFewerCombos(args.request) || asksFewerCombos(args.pack.intent);
   const pieces = args.pack.combos?.pieces ?? null;
   const planKept = protectedPlan({ plan: args.pack.wins, pieces, fewerCombos, exempt: askedOut });
-  const keptIds = new Set([...(strategy?.keyCards ?? []).map((k) => k.oracleId), ...planKept]);
+  const keptIds = new Set([...keyCards.map((k) => k.oracleId), ...planKept]);
   const pack: EvidencePack = {
     ...args.pack,
     notes: args.request.trim() === "" ? null : args.request,

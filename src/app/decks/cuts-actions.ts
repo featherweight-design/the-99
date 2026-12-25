@@ -84,7 +84,7 @@ export async function runProposedCuts(
   if (allLocked) return { ok: false, message: lockedCardsCopy.tuning.allLocked(await commanderName(head)) };
 
   const { pack, name } = await readCutsPack(inputs, env);
-  // Every card left to cut is a Key card: the validator would drop every answer, so no credit is held.
+  // Every card left to cut is a Key card or named by the deck's plan: the validator would drop every answer, so no credit is held.
   if (pack.cards.length > 0 && pack.cards.every((c) => pack.keyCardIds.includes(c.oracleId) || pack.wins?.kept.includes(c.oracleId))) {
     return { ok: false, message: deckCutsCopy.panel.allLocked(await commanderName(head)) };
   }

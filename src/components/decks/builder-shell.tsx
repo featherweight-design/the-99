@@ -36,7 +36,7 @@ import { TuningPanel, type TuningV2 } from "./tuning-panel";
 import { strategyName } from "../../lib/copy/strategy-focus";
 import { localDay } from "../../lib/copy/credits";
 import { plainText } from "../../lib/decks/notes-body";
-import { asksFewerCombos } from "../../lib/tuning/combo-guard";
+import { heldPlan, wordsWithPlan } from "../../lib/tuning/plan-line";
 import { hasOverviewContent, newSetFacts } from "../../lib/tuning/v2/intake";
 import { TuningHub, type HubRequest } from "./tuning-hub";
 import { TuningWaiting } from "./tuning-waiting";
@@ -1744,6 +1744,8 @@ export function BuilderShell({
   const manaColors = coloredPip
     ? BALANCE_COLORS.filter((c) => deckIdentity(deck.commander.colorIdentity, deck.partner?.colorIdentity ?? null).includes(c))
     : [];
+  const shownOverview = synopsis.view.kind === "ready" ? synopsis.view.state.synopsis : null;
+  const shownPlan = shownOverview?.content?.wins ? { ...shownOverview.content.wins, note: shownOverview.winNote ?? null } : null;
   // The tools, mounted inside the hub's tiles: under the hub's tab row, Proposed cuts opens fresh each
   // visit and, at the line, finishes in place rather than draw nothing under the row.
   const cutsPanel = (
@@ -1833,7 +1835,7 @@ export function BuilderShell({
       },
       // The overview the run reads (`readTuningContext`): the shown synopsis, with a strategy, Key cards or a plan in it.
       hasOverview: synopsis.view.kind === "ready" && hasOverviewContent(synopsis.view.state.synopsis?.content ?? null),
-      taglineUnread: synopsis.view.kind === "ready" && !!synopsis.view.state.synopsis?.content?.wins && !deck.winNote?.trim() && !asksFewerCombos(deck.intent),
+      taglineUnread: !deck.winNote?.trim() && deck.intent !== null && wordsWithPlan(deck.intent, false, heldPlan(shownPlan, new Set(deckOracleIds), null)) === null,
       // Offered only while Your deck draws the Top off row (`bodySize - counts.total > 0`): a gap that unresolved lines
       // fill has no row to open, so the count is named with no link rather than promising one.
       onTopOff: bodySize - counts.total > 0 ? topOffPress : undefined,
