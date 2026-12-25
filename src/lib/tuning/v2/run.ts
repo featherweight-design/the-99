@@ -17,10 +17,11 @@ import type { ProfileHead } from "../../profile/load";
 import { listFingerprint } from "../../profile/fingerprint";
 import { buildPlayGroup } from "../../profile/play";
 import { planFocusCandidates, readFocusCandidates } from "../../strategy/candidates";
-import { focusPack, loadAddCards, loadRunStrategy, strategyChips } from "../../strategy/run";
+import { focusPack, loadAddCards, loadRunStrategy, loadTopStrategies, strategyChips } from "../../strategy/run";
 import { readResolvedRows } from "../answer";
 import { buildEvidencePack } from "../evidence";
 import { OWNED_OFF_INDEX_MAX, OWNED_SHORTLIST_MAX, TUNING_EFFORT, TUNING_MODEL, V2_RUN_BUDGET_MS } from "../limits";
+import { readOwnedByJob, requestedStrategies } from "../owned-by-job";
 import { readOwnedCandidates, readOwnedOffIndex } from "../owned-candidates";
 import { reapReaderRuns } from "../reap-runs";
 import { nameResolver } from "../resolve-names";
@@ -215,12 +216,23 @@ export async function readV2Evidence(args: {
     }, { buyFallback: false })
     : null;
   const firstTier = focusPlan ? focusPlan.shortlist : ownedCandidates;
+  // Owned cards found by what they do (prompt v20): read before the off-index tier, which must not offer one again.
+  // Optional evidence: a failed read leaves the two lists as they were, and the pool is then not known to be whole.
+  const byJobRead = limits.ownedOnly
+    ? await (async () => readOwnedByJob({
+      ...shared, limits, exclude: new Set((firstTier ?? []).map((c) => c.oracleId)),
+      keys: { requested: requestedStrategies(request), focuses: focusRun ? [focusRun.key] : [], top: focusRun?.top ?? await loadTopStrategies(head) },
+    }))().catch((err: unknown) => {
+      captureServerError("tuning.v2.owned-by-job", err);
+      return { cards: [], complete: false };
+    })
+    : null;
   // The owned pool's second tier (prompt v12): owned cards off the commander's index, filling only the room the index
   // cards and the focus candidates leave under `OWNED_SHORTLIST_MAX`, and never one of theirs again.
   const offIndexRead = limits.ownedOnly
     ? await readOwnedOffIndex({
       ...shared, limits,
-      exclude: new Set((firstTier ?? []).map((c) => c.oracleId)),
+      exclude: new Set([...(firstTier ?? []), ...(byJobRead?.cards ?? [])].map((c) => c.oracleId)),
       max: ownedOffIndexRoom(firstTier?.length ?? 0),
     })
     : undefined;
@@ -234,6 +246,8 @@ export async function readV2Evidence(args: {
     ownedOffIndexComplete: offIndexRead?.complete ?? false,
   });
   pack.combos = combos;
+  if (byJobRead && byJobRead.cards.length > 0) pack.ownedByJob = byJobRead.cards;
+  if (byJobRead && !byJobRead.complete) pack.ownedByJobCut = true;
   if (focusRun && focusPlan) pack.focus = focusPack(focusRun, focusPlan.candidates);
   // New cards for your decks (G1, G2): a request that asks about a set in its window carries that set's cards, which the
   // model cannot know. Optional evidence: a failed read leaves the run as it would have been without it.

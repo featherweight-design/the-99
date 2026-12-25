@@ -239,6 +239,10 @@ describe("runV2", () => {
     const done = { limits: on, ownedCandidatesComplete: true, ownedOffIndexComplete: true };
     expect(completeOwnedPool({ ...done, ownedCandidates: named(2, "I"), ownedOffIndex: named(3, "O") })?.map((c) => c.name)).toEqual(["I 0", "I 1", "O 0", "O 1", "O 2"]);
     expect(completeOwnedPool({ ...done, ownedCandidates: named(10, "I"), ownedOffIndex: named(OWNED_OFF_INDEX_MAX - 1, "O") })).toHaveLength(10 + OWNED_OFF_INDEX_MAX - 1);
+    // The cards found by what they do are part of the pool, outside its caps; that list cut short, the pool is not whole.
+    const byJob = named(2, "J").map((c) => ({ ...c, does: ["Burn"] }));
+    expect(completeOwnedPool({ ...done, ownedCandidates: named(OWNED_SHORTLIST_MAX - 1, "I"), ownedByJob: byJob })).toHaveLength(OWNED_SHORTLIST_MAX + 1);
+    expect(completeOwnedPool({ ...done, ownedCandidates: named(2, "I"), ownedByJob: byJob, ownedByJobCut: true })).toBeNull();
     // Either tier reported incomplete: the off-index tier filled its room, or the first tier was cut.
     expect(completeOwnedPool({ ...done, ownedOffIndexComplete: false, ownedCandidates: named(2, "I"), ownedOffIndex: named(3, "O") })).toBeNull();
     expect(completeOwnedPool({ ...done, ownedOffIndexComplete: undefined, ownedCandidates: named(2, "I") })).toBeNull();

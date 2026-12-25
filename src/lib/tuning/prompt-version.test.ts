@@ -10,7 +10,7 @@ describe("PROMPT_VERSION", () => {
 });
 
 describe("PROMPT_VERSION_V2", () => {
-  it("is 19: the deck's combos are listed and kept, and every card's rules text is whole", () => {
-    expect(PROMPT_VERSION_V2).toBe(19);
+  it("is 20: owned cards found by what they do are listed", () => {
+    expect(PROMPT_VERSION_V2).toBe(20);
   });
 });

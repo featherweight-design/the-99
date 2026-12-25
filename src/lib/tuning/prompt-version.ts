@@ -71,4 +71,7 @@ export const PROMPT_VERSION = 11;
 // in the decklist, the cut stage never takes a piece the player did not ask out (`comboPiece`, `combo-guard.ts`), and every
 // card's rules text is whole, reminder text and both faces included (it was cut near 160 characters). The cached prefix
 // changes with it.
-export const PROMPT_VERSION_V2 = 19;
+// 20 (2026-12-24, owned cards by what they do): an owned-only run's additions step lists, between the two owned lists, the
+// owned cards that count toward a strategy the request names, the focus or the deck's top strategies, whatever other decks
+// play (`owned-by-job.ts`). The cached prefix is unchanged.
+export const PROMPT_VERSION_V2 = 20;

@@ -467,6 +467,14 @@ describe("buildPromptV2", () => {
     expect(buildPrompt(withText).user).not.toContain("shroud");
   });
 
+  it("lists the owned cards found by what they do between the two owned lists, additions only (prompt v20)", () => {
+    const byJob = { ...owned, ownedByJob: [{ oracleId: "j", name: "Sulfurous Blast", typeLine: "Instant", text: "Deals 2 damage.", does: ["Burn"] }] };
+    const { user, system, cachedUser } = buildPromptV2(byJob, { ...stage, list: "additions" });
+    expect(user).toContain("- Sulfurous Blast (Instant): Deals 2 damage. (counts toward: Burn)\n\nOther cards the player owns");
+    expect(user).toContain("Weigh the first two lists as equals");
+    for (const text of [system, cachedUser, buildPromptV2(byJob, { ...stage, list: "cuts" }).user]) expect(text).not.toContain("Sulfurous Blast");
+  });
+
   it("lists the combos and tags their pieces in the cached prefix, and bars the cut stage from them (prompt v19)", () => {
     const [first, second, ...rest] = pack.cards;
     const withCombos: EvidencePack = {

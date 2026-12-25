@@ -32,7 +32,7 @@ import { asksWhy, buildWhyPrompt, checkWhy, WHY_EFFORT, WHY_MODEL, WHY_REPLY_TOK
  *    additions than call 1 kept, or cuts dropped) refills once.
  *
  * An owned-only run whose pool is complete (the shortlist, `ownedCandidatesComplete`, under `OWNED_SHORTLIST_MAX`, and the
- * off-index tier, `ownedOffIndexComplete`, under its room) holds every owned card that fits: once each
+ * off-index tier, `ownedOffIndexComplete`, under its room, and the cards found by what they do not cut) holds every owned card that fits: once each
  * of them is kept or dropped, the additions list is `poolExhausted`, no refill is asked (there is nothing left to ask
  * for), and a short list is the player's limit, not the model's shortfall (`charge.ts`, `report.ts`).
  *
@@ -129,7 +129,7 @@ export type V2List = {
   overAsk: number;
   /** Some call on this list returned fewer lines than it asked for (`charge.ts`: a short list with it is refunded). */
   underProduced: boolean;
-  /** Additions only: an owned-only run's whole pool, both tiers (complete, so every owned card that fits), was
+  /** Additions only: an owned-only run's whole pool, every owned list (complete, so every owned card that fits), was
    *  kept or dropped. No card is left to ask for, so the list is short by the player's own limit (`charge.ts`). */
   poolExhausted: boolean;
 };
@@ -174,21 +174,22 @@ export type RunV2Args = {
 };
 
 /**
- * An owned-only run's whole pool, both tiers, when it is COMPLETE: the index tier (focus cards included) holds every card
+ * An owned-only run's whole pool, every owned list, when it is COMPLETE: the index tier (focus cards included) holds every card
  * that qualifies (`ownedCandidatesComplete`) and is under `OWNED_SHORTLIST_MAX`, and the off-index tier ran out of ranked
  * cards below its room (`ownedOffIndexComplete`; a tier that filled its room is the top of a longer list), with the two
  * together under `OWNED_SHORTLIST_MAX` and the second under `OWNED_OFF_INDEX_MAX`. Null for any other run, or a pool that
  * may be the top of a longer list.
  */
 export function completeOwnedPool(
-  pack: Pick<EvidencePack, "limits" | "ownedCandidates" | "ownedCandidatesComplete" | "ownedOffIndex" | "ownedOffIndexComplete">,
+  pack: Pick<EvidencePack, "limits" | "ownedCandidates" | "ownedCandidatesComplete" | "ownedOffIndex" | "ownedOffIndexComplete" | "ownedByJob" | "ownedByJobCut">,
 ): { oracleId: string; name: string }[] | null {
   const first = pack.ownedCandidates;
   const offIndex = pack.ownedOffIndex ?? [];
-  if (!pack.limits.ownedOnly || !first || !pack.ownedCandidatesComplete || !pack.ownedOffIndexComplete) return null;
+  if (!pack.limits.ownedOnly || !first || !pack.ownedCandidatesComplete || !pack.ownedOffIndexComplete || pack.ownedByJobCut) return null;
   const pool = [...first, ...offIndex];
   if (first.length >= OWNED_SHORTLIST_MAX || offIndex.length >= OWNED_OFF_INDEX_MAX || pool.length >= OWNED_SHORTLIST_MAX) return null;
-  return pool;
+  // The cards found by what they do have their own room (`OWNED_BY_JOB_MAX`), so they count toward the pool, not its caps.
+  return [...pool, ...(pack.ownedByJob ?? [])];
 }
 
 const SWAP_WORDS = /\b(?:swap\w*|switch\w*|replac\w*|trad(?:e|es|ing)|exchang\w*|sub(?:bing|stitut\w*)?|cut(?:s|ting)?|remov\w*|drop(?:s|ping)?|tak(?:e|ing) out|instead of|in place of|upgrad\w*)\b/i;
@@ -418,7 +419,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
   const rejected = (list: V2List) => list.drops.map((d) => ({ card: d.name ?? "?", reason: reasonFor(d) }));
 
   /**
-   * Whether an owned-only run has used its whole pool, both tiers: the pool is complete (`completeOwnedPool`), and each
+   * Whether an owned-only run has used its whole pool, every owned list: the pool is complete (`completeOwnedPool`), and each
    * of its cards was kept or dropped on the additions side. A drop is matched by the card it resolves to, else by the
    * name the model wrote.
    */

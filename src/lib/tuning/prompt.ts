@@ -91,7 +91,7 @@ export function buildPromptV2(pack: EvidencePack, stage: PromptV2Stage): PromptV
   // and aim lines, the bracket lines, the cut's narrowed result-claim rule, the owned lists with the rule that names them
   // (the additions only, prompt v12), the "Coming in" list and the refill's question. So the shared part is built from the
   // pack without its owned lists, whose owned-only rule is the listless sentence, true for every call.
-  const shared = buildPrompt({ ...pack, ownedCandidates: undefined, ownedOffIndex: undefined }, true);
+  const shared = buildPrompt({ ...pack, ownedCandidates: undefined, ownedByJob: undefined, ownedOffIndex: undefined }, true);
   const swap = new Map<string, string>([
     [KINDS_LINE, KINDS_LINE.replace(" notes, ", " request, ")],
     [NOTES_LINE, REQUEST_LINE],
@@ -258,7 +258,7 @@ function strategyRules(universal: string[], hasOverview: boolean): string[] {
  * so that deck's prompt stays byte for byte today's (no `PROMPT_VERSION` bump needed; a limit
  * change already reopens the gate through the fingerprint).
  */
-function limitsRules(pack: Pick<EvidencePack, "limits" | "ownedCandidates" | "ownedOffIndex" | "ownedNone">): string[] {
+function limitsRules(pack: Pick<EvidencePack, "limits" | "ownedCandidates" | "ownedByJob" | "ownedOffIndex" | "ownedNone">): string[] {
   const { limits } = pack;
   const lines: string[] = [];
   if (limits.capCents !== null) lines.push(`Every suggested add must cost $${(limits.capCents / 100).toFixed(2)} or less.`);
@@ -277,8 +277,12 @@ function limitsRules(pack: Pick<EvidencePack, "limits" | "ownedCandidates" | "ow
 }
 
 /** The owned-only rule: tied to the owned lists when the pack carries them, the listless sentence when it does not. */
-function ownedOnlyRule(pack: Pick<EvidencePack, "ownedCandidates" | "ownedOffIndex">): string {
+function ownedOnlyRule(pack: Pick<EvidencePack, "ownedCandidates" | "ownedByJob" | "ownedOffIndex">): string {
   const first = ownedFirstTier(pack);
+  if (first && (pack.ownedByJob ?? []).length > 0) {
+    const last = (pack.ownedOffIndex ?? []).length > 0;
+    return `Every suggested add must be one of the cards listed under "${OWNED_HEADING}", under "${OWNED_BY_JOB_HEADING}"${last ? ` or under "${OWNED_OFF_INDEX_HEADING}"` : ""}. Weigh the first two lists as equals: few decks play a card on the second, which is no reason to pass it over.${last ? " Draw from the last list only when the others have no card that gives the deck what it needs." : ""} Choose among them by the player's request, then by what the deck needs.`;
+  }
   return !first
     ? "Every suggested add must be a card the player already owns."
     : (pack.ownedOffIndex ?? []).length > 0
@@ -293,13 +297,18 @@ const listed = (c: { name: string; typeLine: string; text?: string; gameChanger?
 const stapleFacts = (s: EvidencePack["staples"][number]) => (s.typeLine ? `. ${s.typeLine}${s.text ? `: ${s.text}` : ""}` : "");
 
 /** The owned lists, each after a blank line: v10's user message, and a v2 additions call's step (prompt v13). */
-function ownedListLines(pack: Pick<EvidencePack, "limits" | "ownedCandidates" | "ownedOffIndex">, text = false): string[] {
+function ownedListLines(pack: Pick<EvidencePack, "limits" | "ownedCandidates" | "ownedByJob" | "ownedOffIndex">, text = false): string[] {
   const lines: string[] = [];
   const ownedFirst = ownedFirstTier(pack);
   if (pack.limits.ownedOnly && ownedFirst) {
     lines.push("", `${OWNED_HEADING} (the ones most decks with this commander play first):`);
     if (ownedFirst.length === 0) lines.push("- none");
     for (const c of ownedFirst) lines.push(listed(c, text));
+  }
+  // Owned cards found by what they do (v2, prompt v20), each with the strategies it counts toward.
+  if (pack.limits.ownedOnly && pack.ownedByJob && pack.ownedByJob.length > 0) {
+    lines.push("", `${OWNED_BY_JOB_HEADING}:`);
+    for (const c of pack.ownedByJob) lines.push(`${listed(c, text)} (counts toward: ${c.does.join(", ")})`);
   }
   // The second tier (v2, prompt v12): only when it has cards, so a pack without one sends the message it did before.
   if (pack.limits.ownedOnly && pack.ownedOffIndex && pack.ownedOffIndex.length > 0) {
@@ -310,11 +319,12 @@ function ownedListLines(pack: Pick<EvidencePack, "limits" | "ownedCandidates" | 
 }
 
 const OWNED_HEADING = "Cards the player owns that fit this deck";
+const OWNED_BY_JOB_HEADING = "Cards the player owns that do what this deck or the request is about";
 const OWNED_OFF_INDEX_HEADING = "Other cards the player owns that fit this deck's colors";
 
 /** The first owned list as the prompt states it: the pack's own, or an empty one when only the second tier has cards. */
-function ownedFirstTier(pack: Pick<EvidencePack, "ownedCandidates" | "ownedOffIndex">): EvidencePack["ownedCandidates"] {
-  return pack.ownedCandidates ?? ((pack.ownedOffIndex ?? []).length > 0 ? [] : undefined);
+function ownedFirstTier(pack: Pick<EvidencePack, "ownedCandidates" | "ownedByJob" | "ownedOffIndex">): EvidencePack["ownedCandidates"] {
+  return pack.ownedCandidates ?? ((pack.ownedOffIndex ?? []).length > 0 || (pack.ownedByJob ?? []).length > 0 ? [] : undefined);
 }
 
 const FOCUS_LAST_RULE = "The app shows how far each addition moves the focus";
