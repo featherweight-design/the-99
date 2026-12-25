@@ -329,7 +329,7 @@ function maybeLines(pack: Pick<EvidencePack, "limits" | "maybe">): string[] {
   return [
     "", `${MAYBE_HEADING}:`,
     ...pack.maybe.map((c) => listed(c, true)),
-    `The player set the cards under "${MAYBE_HEADING}" aside because they are considering them for this deck. Judge every one of them before you choose: propose one that serves the request and the deck's plan as well as the other cards you would name, and leave out one that does not.${pack.limits.ownedOnly ? " The player owns them, so each may be proposed." : ""} Never mention the Maybeboard in a rationale or a citation: the app says where a card came from.`,
+    `The player set the cards under "${MAYBE_HEADING}" aside because they are considering them for this deck. Judge every one of them before you choose: propose one that serves the request and the deck's plan as well as the other cards you would name, and leave out one that does not.${pack.limits.ownedOnly ? " The player owns them, so each may be proposed even when it is under none of the headings the owned rule names." : ""} Never mention the Maybeboard in a rationale or a citation: the app says where a card came from.`,
   ];
 }
 

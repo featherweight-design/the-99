@@ -222,15 +222,16 @@ export const FEATURE_CALLS: Readonly<Record<ModelFeature, {
   // and to the Game Changers list (57 for a five-color deck, about 10,000 characters): about 5,800 tokens more, so 24,000.
   // Prompt v19 lists every text whole: at most 6,300 characters more for a deck (17,966 for production's longest,
   // 2026-12-24), and an estimated 13,000 across a full owned pool, the staples, the Game Changers and the combo list: about
-  // 6,000 tokens more, so 30,000.
+  // 6,000 tokens more, so 30,000. Prompt v22 adds the Maybeboard to the additions calls: a full one is an estimated 21,000
+  // characters (`MAYBE_TEXT_MAX` cards with their text, the rest by name and type), about 7,000 tokens, so 37,000.
   // A fifth, small call writes why these cards once both lists are final (`v2/why.ts`): its own step, at its own ceilings.
   suggested_changes_v2: {
-    model: TUNING_MODEL, inputCeilingTokens: 30_000, maxTokens: replyCeilingFor(askFor(MAX_COUNT)), callsPerWrite: 9,
+    model: TUNING_MODEL, inputCeilingTokens: 37_000, maxTokens: replyCeilingFor(askFor(MAX_COUNT)), callsPerWrite: 9,
     // The four list calls send the cached prefix (prompt v13), so a cold cache writes it: priced at the write rate. The why
     // call sends no cached prefix, so it is priced at the plain input rate.
     steps: [
       ...Array.from({ length: 4 }, () => ({
-        model: TUNING_MODEL, inputCeilingTokens: 30_000, maxTokens: replyCeilingFor(askFor(MAX_COUNT)), cacheWrite: true,
+        model: TUNING_MODEL, inputCeilingTokens: 37_000, maxTokens: replyCeilingFor(askFor(MAX_COUNT)), cacheWrite: true,
       })),
       { model: WHY_MODEL, inputCeilingTokens: WHY_INPUT_TOKENS, maxTokens: WHY_REPLY_TOKENS },
       // A second look over each list and over what each refill added (`second-look.ts`): at most four.

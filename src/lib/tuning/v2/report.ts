@@ -19,7 +19,7 @@ export function v2StartReport(args: {
       restrictions: { ...args.restrictions, sets: [...args.restrictions.sets] },
       in: { add: false, cut: false },
       refilling: { add: false, cut: false },
-      ...(args.maybeIds && args.maybeIds.length > 0 ? { maybeIds: [...args.maybeIds] } : {}),
+      ...(args.maybeIds ? { maybeIds: [...args.maybeIds] } : {}),
     },
   };
 }

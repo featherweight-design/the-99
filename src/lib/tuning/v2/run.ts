@@ -143,8 +143,8 @@ export async function startTuningV2(args: {
   });
   if (!wire.confirmed) {
     const last = await readLastV2Run(deckId, userId);
-    // A card put on the Maybeboard, or taken off it, since that run asks a different question. Unread, it is no difference.
-    if (last && last.fingerprint === inputs.fingerprint && last.requestHash === hash && (maybeIds === null || sameCards(last.maybeIds ?? [], maybeIds))) {
+    // A card put on the Maybeboard, or taken off it, since that run asks a different question. Unread by either, it is no difference.
+    if (last && last.fingerprint === inputs.fingerprint && last.requestHash === hash && (maybeIds === null || !last.maybeIds || sameCards(last.maybeIds, maybeIds))) {
       return { kind: "confirm", runId: last.id, at: last.at.toISOString(), refunded: last.refunded === true, units: last.units };
     }
   }

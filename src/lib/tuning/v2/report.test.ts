@@ -27,12 +27,13 @@ describe("v2StartReport", () => {
     });
   });
 
-  it("names the Maybeboard's cards when it holds any, and drops them when their read failed", () => {
+  it("names the Maybeboard's cards, an empty one included, and drops them when their read failed", () => {
     const args = { requestHash: "h", restrictions: { capCents: null, sets: [], ownedOnly: false }, hadRequest: false };
     const read = v2StartReport({ ...args, maybeIds: ["m1", "m2"] });
     expect(read.v2?.maybeIds).toEqual(["m1", "m2"]);
     expect(withoutMaybe(read)).toEqual(v2StartReport(args));
-    expect(v2StartReport({ ...args, maybeIds: [] })).toEqual(v2StartReport(args));
+    // An empty one that was read is recorded, so the same-request check can tell it from one nobody read.
+    expect(v2StartReport({ ...args, maybeIds: [] }).v2?.maybeIds).toEqual([]);
   });
 });
 

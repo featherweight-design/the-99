@@ -350,6 +350,9 @@ describe("startTuningV2's refusals, all before a credit is reserved", () => {
     expect(await start()).toMatchObject({ kind: "confirm" });
     s.maybe = ["m1", "m3"];
     expect(await start()).toMatchObject({ kind: "started" });
+    // A run that could not read it, or came before it was read, recorded none: no second credit goes unasked.
+    s.last = [{ id: "run_old", fingerprint: "fp", at: new Date(), requestHash: hash, maybeIds: null }];
+    expect(await start()).toMatchObject({ kind: "confirm" });
   });
 
   it("starts without the Maybeboard when it cannot be read", async () => {

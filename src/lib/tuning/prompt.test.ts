@@ -480,6 +480,9 @@ describe("buildPromptV2", () => {
     const { user, system, cachedUser } = buildPromptV2(boxed, { ...stage, list: "additions" });
     expect(user).toContain("The deck's Maybeboard:\n- Sulfurous Blast (Instant): Deals 2 damage.");
     expect(user).toContain("Never mention the Maybeboard in a rationale");
+    expect(user).not.toContain("none of the headings the owned rule names");
+    const owned = buildPromptV2({ ...boxed, limits: { ...boxed.limits, ownedOnly: true } }, { ...stage, list: "additions" }).user;
+    expect(owned).toContain("each may be proposed even when it is under none of the headings the owned rule names");
     for (const text of [system, cachedUser, buildPromptV2(boxed, { ...stage, list: "cuts" }).user]) expect(text).not.toContain("Sulfurous Blast");
     expect(buildPromptV2({ ...pack, maybe: [] }, { ...stage, list: "additions" }).user).toBe(buildPromptV2(pack, { ...stage, list: "additions" }).user);
   });

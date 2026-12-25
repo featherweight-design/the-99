@@ -170,8 +170,8 @@ export type V2RunReport = {
   poolExhausted?: true;
   cutsFailed?: { errorClass: string } | null;
   /** The Maybeboard's cards when the run started (oracle ids, newest first), once this run read them: an addition among them
-   *  came from it, and none among them means it was checked with no better fit. Absent for an empty one, for a run
-   *  whose read of it failed, and for a run from before it. */
+   *  came from it, and none among them means it was checked with no better fit. Empty for an empty one, absent for a
+   *  run whose read of it failed and for a run from before it. */
   maybeIds?: readonly string[];
   /** Lines whose reason the second look corrected before they were saved. Absent when none were. */
   reworded?: number;
