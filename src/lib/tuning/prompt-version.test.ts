@@ -10,7 +10,7 @@ describe("PROMPT_VERSION", () => {
 });
 
 describe("PROMPT_VERSION_V2", () => {
-  it("is 20: owned cards found by what they do are listed", () => {
+  it("is 22: the player's description is the deck's plan", () => {
     expect(PROMPT_VERSION_V2).toBe(22);
   });
 });
