@@ -253,7 +253,7 @@ export type DeckDetail = {
   intent: string | null;
   /** True while the intent is the app's own words; the player's first edit clears it for good. */
   intentSeeded: boolean;
-  /** The player's note on how the deck wins; null until given. Optional on the type, as `limits` is. */
+  /** The player's note on how the deck wins; null until answered, "" once cleared. Optional on the type, as `limits` is. */
   winNote?: string | null;
   /** "Kept for this deck" (H35, PR 2). Null/empty/false until the player sets them. Optional on
    *  the type — not every caller builds this field by hand — but `getDeckDetail` always sets it. */

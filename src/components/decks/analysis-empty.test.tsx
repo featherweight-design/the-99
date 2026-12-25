@@ -347,6 +347,17 @@ describe("AnalysisEmpty asking how the deck wins", () => {
     expect(onRequest).toHaveBeenCalledOnce();
   });
 
+  it("saves a cleared Guided build answer as empty, and does not bring the words back over it", async () => {
+    const onSave = vi.fn(async () => ({ ok: true as const }));
+    const { unmount } = render(<AnalysisEmpty phase="idle" onRequest={() => {}} description={null} onSaveDescription={onSave} asksWin={{ guided: "Guided words." }} />);
+    fireEvent.change(screen.getByLabelText(q.label), { target: { value: "" } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Analyze" })); });
+    expect(onSave).toHaveBeenCalledWith("");
+    unmount();
+    render(<AnalysisEmpty phase="idle" onRequest={() => {}} description="" asksWin={{ guided: "Guided words." }} />);
+    expect((screen.getByLabelText(q.label) as HTMLTextAreaElement).value).toBe("");
+  });
+
   it("starts with the note the deck already has, and blank when there is neither", () => {
     const { unmount } = render(<AnalysisEmpty phase="idle" onRequest={() => {}} description="My note." asksWin={{ guided: "Guided words." }} />);
     expect((screen.getByLabelText(q.label) as HTMLTextAreaElement).value).toBe("My note.");

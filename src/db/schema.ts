@@ -870,7 +870,7 @@ export const decks = pgTable("decks", {
   /**
    * The player's note on how the deck wins ("How does this deck win?", "Did we miss something?"), in their words, card tags
    * stored as names. Read by Suggested changes and Proposed cuts in place of `intent` while it is set
-   * (`src/lib/how-deck-wins/words.ts`). Null until given. Up to 800 code points.
+   * (`src/lib/how-deck-wins/words.ts`). Null until answered, "" once cleared. Up to 800 code points.
    */
   winNote: text("win_note"),
   /**

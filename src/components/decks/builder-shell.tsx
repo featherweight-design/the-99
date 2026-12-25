@@ -1858,7 +1858,8 @@ export function BuilderShell({
         fix: gameSummary.fix[0] ? { key: gameSummary.fix[0].key, hurt: gameSummary.fix[0].hurt } : null,
         marked: gameSummary.marked,
         cards: built,
-        intent: deck.intent,
+        // The words a run reads: the note on how the deck wins, else the description.
+        intent: playerWords({ winNote: deck.winNote ?? null, intent: deck.intent }),
         limits: deck.limits ?? { capCents: null, sets: [], ownedOnly: false },
         // The focus the server holds, not the press in flight: the panel re-reads its gate when it moves.
         focus: strategyFocus.settled,
@@ -1868,7 +1869,7 @@ export function BuilderShell({
       }}
       printedInSets={printedInSets}
       onLogGame={() => setView("games")}
-      onSaveDescription={saveDescription}
+      onSaveDescription={asksWin ? saveNote : saveDescription}
     />
   );
 
