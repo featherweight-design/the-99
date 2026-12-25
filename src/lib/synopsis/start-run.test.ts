@@ -218,6 +218,8 @@ describe("startRun: a rewrite for the player's note", () => {
     queue.length = 0;
     wheres.length = 0;
     head = HEAD;
+    liveOffendingIds.mockReset();
+    liveOffendingIds.mockResolvedValue([]);
     values.mockClear();
     reserveModelCall.mockReset();
     reserveModelCall.mockResolvedValue({ id: "call-1" });
