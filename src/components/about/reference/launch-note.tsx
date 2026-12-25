@@ -4,11 +4,13 @@
 // set out in a box so it can't be missed. Once per account.
 
 import { launchNoteCopy as copy } from "../../../lib/copy/launch-note";
+import { BONUS_BASE, BONUS_MOST } from "../../../lib/rewards/rule";
 import { NoteBody } from "./tester-note";
 
 /** `weekly`: this reader's own free credit becomes weekly. A group that sets its own credits keeps them, so the line is left out. */
-export function LaunchNote({ weekly, onClose }: { weekly: boolean; onClose: () => void }) {
-  const facts = weekly ? [copy.facts.weekly, copy.facts.earn, copy.facts.kept] : [copy.facts.earn, copy.facts.kept];
+export function LaunchNote({ weekly, bonus, onClose }: { weekly: boolean; bonus: number; onClose: () => void }) {
+  const lead = copy.facts.bonus(bonus, BONUS_BASE, BONUS_MOST);
+  const facts = weekly ? [lead, copy.facts.weekly, copy.facts.earn] : [lead, copy.facts.earn];
   return (
     <NoteBody
       letter={copy}

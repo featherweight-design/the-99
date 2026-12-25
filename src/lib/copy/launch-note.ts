@@ -6,15 +6,16 @@ export const launchNoteCopy = {
   byline: { name: "Hugh", role: "creator of The 99" },
   paragraphs: [
     "You were one of the first people to try The 99. Every deck, game and bit of feedback helped.",
-    "On January 28, The 99 opens to everyone. To cover the cost of more players, free credits change that day:",
-    "Thanks for being here first. See you at the table!",
+    "On January 28, The 99 opens to everyone. Here’s what changes that day:",
+    "Credits you already have stay yours. Thank you for being here first.",
   ],
   factsAt: 1,
   facts: {
+    /** The bonus as it stands: `BONUS_BASE` plus one for each day the app was opened, up to the cap. It lands on launch day. */
+    bonus: (creditCount: number, base: number, most: number) => ({ mark: String(creditCount), head: `${creditCount} bonus credits so far`, sub: `${base} from me, plus 1 for each day you’ve used the app, up to ${most}.` }),
     /** Only for a reader whose own free credit becomes weekly. */
-    weekly: { mark: "1", head: "1 free credit a week", sub: "Until then, you still get 1 a day." },
+    weekly: { mark: "1", head: "1 free credit a week", sub: "Until then, it’s still 1 a day." },
     earn: { mark: "+1", head: "More you can earn", sub: "1 credit each for trying six features. What you’ve already done counts." },
-    kept: { mark: "✓", head: "Your other credits stay put", sub: "Nothing changes for the ones you already have." },
   },
   signOff: "Cheers,",
   signature: "Hugh",

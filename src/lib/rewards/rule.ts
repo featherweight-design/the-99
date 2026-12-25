@@ -14,6 +14,11 @@ export type Discovery = (typeof DISCOVERIES)[number];
 export type RewardKey = Discovery | `week-${string}`;
 
 export const EARNED_UNITS = 1;
+/** The testers' launch bonus: a base for everyone with an account before launch, one more for each day they opened the app, up to a cap. */
+export const BONUS_BASE = 5;
+export const BONUS_MOST = 15;
+export const launchBonus = (visitDays: number): number => Math.min(BONUS_MOST, BONUS_BASE + Math.max(0, visitDays));
+
 /** How many different smart tools earn the `tools` credit. */
 export const TOOLS_NEEDED = 3;
 /** The shortest tracked game that counts: a tracker opened and closed is not a game. */
