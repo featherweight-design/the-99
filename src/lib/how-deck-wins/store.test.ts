@@ -1,0 +1,56 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const m = vi.hoisted(() => ({ sent: [] as { sql: string; params: unknown[] }[], rows: [] as unknown[][][] }));
+vi.mock("../../db", async () => {
+  const { drizzle } = await import("drizzle-orm/pg-proxy");
+  return { db: drizzle(async (sql, params) => {
+    m.sent.push({ sql, params });
+    return { rows: m.rows.shift() ?? [] };
+  }) };
+});
+
+import { db } from "../../db";
+import { readCutsWords, readGuidedWords, saveWinNote } from "./store";
+
+beforeEach(() => {
+  m.sent.length = 0;
+  m.rows.length = 0;
+});
+
+describe("saveWinNote", () => {
+  it("saves the trimmed note on the reader's own deck, and a cleared one as empty rather than null", async () => {
+    m.rows.push([["deck-1"]], [["deck-1"]]);
+    expect(await saveWinNote("deck-1", "user-1", "  Big fliers. ")).toBe("saved");
+    expect(m.sent[0].params).toEqual(["Big fliers.", "deck-1", "user-1"]);
+    expect(m.sent[0].sql).toContain(`"decks"."user_id" = $3`);
+    expect(await saveWinNote("deck-1", "user-1", "  ")).toBe("saved");
+    expect(m.sent[1].params[0]).toBe("");
+  });
+
+  it("refuses a deck that is not the reader's, and writes nothing over the cap", async () => {
+    expect(await saveWinNote("deck-1", "user-2", "Mine.")).toBe("refused");
+    m.sent.length = 0;
+    expect(await saveWinNote("deck-1", "user-1", "a".repeat(801))).toBe("tooLong");
+    expect(m.sent).toEqual([]);
+  });
+});
+
+describe("readGuidedWords", () => {
+  it("reads the reader's newest finished build alone, and null when that one had no words", async () => {
+    m.rows.push([["Go wide."]], [[null]]);
+    expect(await readGuidedWords("deck-1", "user-1")).toBe("Go wide.");
+    expect(m.sent[0].sql).toContain(`"guided_builds"."user_id" = $2 and "guided_builds"."status" = $3`);
+    expect(m.sent[0].sql).toContain(`order by "guided_builds"."created_at" desc`);
+    expect(m.sent[0].params.slice(0, 3)).toEqual(["deck-1", "user-1", "done"]);
+    expect(await readGuidedWords("deck-1", "user-1")).toBeNull();
+  });
+});
+
+describe("readCutsWords", () => {
+  it("reads the note over the description, the description under a cleared note, and blank as null", async () => {
+    m.rows.push([["Tagline", "Note", null]], [["Tagline", "", null]], [["  ", null, null]]);
+    expect((await readCutsWords(db, "deck-1", "user-1")).intent).toBe("Note");
+    expect((await readCutsWords(db, "deck-1", "user-1")).intent).toBe("Tagline");
+    expect((await readCutsWords(db, "deck-1", "user-1")).intent).toBeNull();
+  });
+});

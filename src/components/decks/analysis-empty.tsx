@@ -92,7 +92,9 @@ export function AnalysisEmpty({
   // a revalidation that landed from, say, their own header save (pre-open review).
   const [seenDescription, setSeenDescription] = useState(description ?? null);
   if (seenDescription !== description) {
-    const unedited = drawn(draft) === (seenDescription ?? "").trim();
+    // Guided's words, untouched, are not the reader's edit: a note saved in another tab replaces them.
+    const seen = seenDescription === null && asksWin?.guided ? drawn(asksWin.guided) : (seenDescription ?? "").trim();
+    const unedited = drawn(draft) === seen;
     setSeenDescription(description ?? null);
     if (unedited) setDraft(description ?? "");
   }

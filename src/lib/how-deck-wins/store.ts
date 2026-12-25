@@ -2,7 +2,8 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { decks, guidedBuilds } from "../../db/schema";
 import { countCharacters } from "../text/count-characters";
-import { WIN_NOTE_MAX } from "./words";
+import { parseFocus } from "../strategy/focus";
+import { playerWords, WIN_NOTE_MAX } from "./words";
 
 /** Saves the player's note on the deck. A cleared one is kept as "" (null is never answered), and an over-cap one writes nothing. */
 export async function saveWinNote(deckId: string, userId: string, raw: string): Promise<"saved" | "tooLong" | "refused"> {
@@ -22,4 +23,13 @@ export async function readGuidedWords(deckId: string, userId: string): Promise<s
     .where(and(eq(guidedBuilds.deckId, deckId), eq(guidedBuilds.userId, userId), eq(guidedBuilds.status, "done")))
     .orderBy(desc(guidedBuilds.createdAt)).limit(1);
   return row?.direction ?? null;
+}
+
+/** The words and the focus a Proposed cuts run reads, blank words as null. The run's read and the verdict that moves its
+ *  fingerprint both take them here, so the two cannot be made from different words. */
+export async function readCutsWords(tx: Pick<typeof db, "select">, deckId: string, userId: string) {
+  const [d] = await tx.select({ intent: decks.intent, winNote: decks.winNote, strategyFocus: decks.strategyFocus }).from(decks)
+    .where(and(eq(decks.id, deckId), eq(decks.userId, userId)));
+  const words = d ? playerWords(d) : null;
+  return { intent: words?.trim() ? words : null, focus: parseFocus(d?.strategyFocus) };
 }
