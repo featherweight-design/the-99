@@ -4,6 +4,8 @@
 // migration's, and `probe:synopsis` proves it against a real Postgres.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { CheckedSynopsis } from "./types";
+
 /** Every `.set()` the run row's update was given, in order. */
 const sets: Record<string, unknown>[] = [];
 const tx = {
@@ -25,7 +27,7 @@ vi.mock("../model/allowance", () => ({
 }));
 vi.mock("./reaper", () => ({ reapSynopses: async () => {} }));
 
-const { failedRunSet, finishRun } = await import("./generate");
+const { failedRunSet, finishRun, firstDraftFaults } = await import("./generate");
 
 describe("finishRun: a failed call's class and status on the row", () => {
   beforeEach(() => {
@@ -42,6 +44,19 @@ describe("finishRun: a failed call's class and status on the row", () => {
 
   it("stores a null status for a failure that carried none", async () => {
     await finishRun({ runId: "run", callId: "call" }, failedRunSet({ ok: false, errorClass: "timeout" }, undefined));
-    expect(sets[0]).toMatchObject({ outcome: "timeout", errorStatus: null });
+    expect(sets[0]).toMatchObject({ outcome: "timeout", errorStatus: null, firstDraft: null });
+  });
+
+  it("stores why the first answer was sent back, beside the content and not in it", async () => {
+    const content = {
+      verdicts: [
+        { section: "overview", status: "ok", failed: 0, total: 1 },
+        { section: "primer", status: "refused", reason: "over_budget", failed: 0, total: 3 },
+      ],
+    } as unknown as CheckedSynopsis;
+    const firstDraft = firstDraftFaults(content, ["keyCards: 4 Key cards, not 5 to 8"]);
+    await finishRun({ runId: "run", callId: "call" }, { outcome: "survived", content, usage: null, charge: "spent", firstDraft });
+    expect(sets[0]).toMatchObject({ content, firstDraft: { refused: [{ section: "primer", reason: "over_budget" }], reasons: ["keyCards: 4 Key cards, not 5 to 8"] } });
+    expect(firstDraftFaults({ ...content, verdicts: [content.verdicts[0]] }, [])).toBeNull();
   });
 });
