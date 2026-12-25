@@ -68,10 +68,10 @@ export const CASES: readonly (SuggestCase | CutsCase)[] = [
     request: "Make sure I have the Goblin staples that support Krenko, and some protection for the commander.",
   },
   {
-    // The Maybeboard: two cards a Goblin deck wants (Shared Animosity, Skirk Prospector) and one it does not (Darksteel Colossus).
+    // The Maybeboard: two cards a Goblin deck wants (Goblin Trashmaster, Goblin Instigator) and one it does not (Darksteel Colossus).
     tool: "suggest", id: "goblins-maybe", deckId: "49ac5f28-00cd-41cd-b1ec-8612b611b8b2", overviewDeckId: "7284ff0a-6e76-4dc0-8af5-fc630a403b2b",
     n: 5, aim: { choice: "up", target: 3 }, focus: "typal:Goblin", ownedOnly: false,
-    maybeIds: ["a27445db-33f2-4571-98b5-83206b797484", "c18013e4-0b99-44e3-a2b2-027ace68723a", "1b09d0cf-403c-4a15-aeee-602a1bdaf0c1"],
+    maybeIds: ["0283bf5e-ddf2-4a4a-a7cf-d3e27eed7e7d", "8b022754-6d16-470e-b754-4df6e4f4709e", "1b09d0cf-403c-4a15-aeee-602a1bdaf0c1"],
     request: "What would make this deck hit harder?",
   },
   { tool: "cuts", id: "cuts-kratos", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75" },
