@@ -16,7 +16,7 @@ import { fitReason, type LookVerdict } from "./second-look";
  * kept in the model's order up to the cuts the run names (`pack.named`); beyond it is `tooMany`.
  */
 export type CutDropRule =
-  | "cardExists" | "notInDeck" | "keyCard" | "comboPiece" | "duplicate" | "tooMany" | "citeMismatch" | "secondLook"
+  | "cardExists" | "notInDeck" | "keyCard" | "comboPiece" | "focusCard" | "duplicate" | "tooMany" | "citeMismatch" | "secondLook"
   | Extract<RuleKey, "noBracketClaim" | "noResultClaim" | "quotedNote">;
 
 export type CutDrop = { position: number; rule: CutDropRule; name?: string; cite?: CutCite["kind"] };
@@ -124,6 +124,7 @@ export function validateCuts(args: {
     if (!card) return { rule: "notInDeck" };
     if (keyIds.has(card.oracleId)) return { rule: "keyCard" };
     if (pack.comboKept.includes(card.oracleId)) return { rule: "comboPiece" };
+    if (pack.focus?.kept.includes(card.oracleId)) return { rule: "focusCard" };
     if (seen.has(card.oracleId)) return { rule: "duplicate" };
     // The card is a valid cut. What the model SAID about it is checked next, and a claim the facts do not
     // support is removed rather than costing the player the cut.

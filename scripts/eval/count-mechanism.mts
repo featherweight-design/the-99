@@ -167,7 +167,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const { lineSchema } = await import("../../src/lib/tuning/response-schema");
   const { buildPrompt } = await import("../../src/lib/tuning/prompt");
   const { TUNING_EFFORT } = await import("../../src/lib/tuning/limits");
-  const { parseStrategyKey } = await import("../../src/lib/strategy/focus");
+  const { parseFocus } = await import("../../src/lib/strategy/focus");
   const { db } = await import("../../src/db/index");
   const { sql } = await import("drizzle-orm");
   const log = (line: string) => console.log(`[eval:count-mechanism] ${line}`);
@@ -180,7 +180,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const p of runnable) if (!idOf.has(p.deck)) throw new Error(`eval: the scratch branch holds no deck named ${p.deck}; run the seed`);
   const live = runnable.filter((p) => idOf.has(p.deck));
   const focusOf = new Map(deckRows.flatMap((d) => {
-    const key = parseStrategyKey(d.strategy_focus);
+    const key = parseFocus(d.strategy_focus);
     return key ? [[d.id, key] as const] : [];
   }));
   const prepared = await app.prepare([...new Set(live.map((p) => idOf.get(p.deck)!))], TUNING_VARIANTS.base, null, focusOf);

@@ -1,4 +1,4 @@
-// probe:strategy-focus — a deck's focus is picked from the strategy block's legend and cleared by Clear focus,
+// probe:strategy-focus — a deck's focus of two strategies is picked from the strategy block's legend and cleared by Clear focus,
 // in a real browser, at both widths, and each press survives a reload (the write landed, not only the optimistic draw).
 //
 // The block draws only over a reading, so SF_DECK must be an analyzed deck of the signed-in account with a strategy
@@ -63,11 +63,16 @@ async function signIn(page) {
 
 
 
-/** The legend's rows and which one is checked, read off the page. */
+/** The keys picked, in the legend's order. */
+const picked = (rows) => rows.filter((r) => r.checked).map((r) => r.key).join();
+const row = (page, key) => onPage(page, `[data-strategy-block] [role=checkbox][data-strategy="${key}"]`).first();
+const clear = (page) => onPage(page, "[data-strategy-block] button").filter({ hasText: "Clear focus" }).first().click();
+
+/** The legend's rows and which are checked, read off the page. */
 async function legend(page) {
-  const radios = onPage(page, "[data-strategy-block] [role=radio]");
-  await radios.first().waitFor({ state: "visible", timeout: 30_000 });
-  return radios.evaluateAll((els) => els.map((el) => ({ key: el.getAttribute("data-strategy"), checked: el.getAttribute("aria-checked") === "true", outside: el.textContent.includes("your focus") })));
+  const boxes = onPage(page, "[data-strategy-block] [role=checkbox]");
+  await boxes.first().waitFor({ state: "visible", timeout: 30_000 });
+  return boxes.evaluateAll((els) => els.map((el) => ({ key: el.getAttribute("data-strategy"), checked: el.getAttribute("aria-checked") === "true", disabled: el.disabled, outside: el.textContent.includes("your focus") })));
 }
 
 async function openBlock(page) {
@@ -91,23 +96,26 @@ try {
     await openBlock(page);
     const rows = await legend(page);
     if (original === undefined) {
-      const stored = rows.find((r) => r.checked);
-      // A stored focus outside the top five is drawn only while it is the focus: once the probe picks another row, the
-      // legend no longer offers it, so the finally could not put it back. Refused before any write.
-      if (stored?.outside) throw new Error(`SF_DECK's focus ${stored.key} is outside its top five: pick a deck whose focus is in it, or none`);
-      original = stored?.key ?? null;
+      const stored = rows.filter((r) => r.checked);
+      // A stored pick outside the top five is drawn only while it is picked: once the probe clears it, the legend no
+      // longer offers it, so the finally could not put it back. Refused before any write.
+      const outside = stored.find((r) => r.outside);
+      if (outside) throw new Error(`SF_DECK's focus ${outside.key} is outside its top five: pick a deck whose focus is in it, or none`);
+      original = stored.map((r) => r.key);
     }
-    const target = rows.find((r) => !r.checked);
-    if (!target) throw new Error("every row is checked: the deck has one strategy");
+    if (rows.length < 3) throw new Error("SF_DECK needs three strategies: two to pick and one to find unavailable");
     touched = true;
-    await onPage(page, `[data-strategy-block] [role=radio][data-strategy="${target.key}"]`).first().click();
+    if (rows.some((r) => r.checked)) await clear(page);
+    const targets = rows.slice(0, 2).map((r) => r.key);
+    for (const key of targets) await row(page, key).click();
     const drawn = await legend(page);
-    report(`press picks ${target.key} at ${width}`, drawn.filter((r) => r.checked).map((r) => r.key).join() === target.key, JSON.stringify(drawn.filter((r) => r.checked)));
+    report(`two presses pick ${targets.join(" and ")} at ${width}`, picked(drawn) === targets.join(), picked(drawn));
+    report(`the rest are unavailable with two picked at ${width}`, drawn.filter((r) => !r.checked).every((r) => r.disabled), JSON.stringify(drawn));
     await page.waitForTimeout(1500);
     await openBlock(page);
     const stored = await legend(page);
-    report(`the pick survives a reload at ${width}`, stored.find((r) => r.key === target.key)?.checked === true, JSON.stringify(stored.filter((r) => r.checked)));
-    await onPage(page, "[data-strategy-block] button").filter({ hasText: "Clear focus" }).first().click();
+    report(`both picks survive a reload at ${width}`, picked(stored) === targets.join(), picked(stored));
+    await clear(page);
     report(`Clear focus clears it at ${width}`, (await legend(page)).every((r) => !r.checked), "no row checked");
     await page.waitForTimeout(1500);
     await openBlock(page);
@@ -117,16 +125,14 @@ try {
   // Put the deck's focus back as found.
   if (page && touched) {
     await openBlock(page).catch(() => {});
-    const restore = original
-      ? onPage(page, `[data-strategy-block] [role=radio][data-strategy="${original}"]`).first()
-      : onPage(page, "[data-strategy-block] button").filter({ hasText: "Clear focus" }).first();
-    // With no focus to restore and none drawn, Clear focus is absent and there is nothing to do.
-    if (await restore.count().catch(() => 0)) await restore.click().catch(() => {});
+    // With nothing picked, Clear focus is absent and there is nothing to clear.
+    if ((await legend(page).catch(() => [])).some((r) => r.checked)) await clear(page).catch(() => {});
+    for (const key of original) await row(page, key).click().catch(() => {});
     await page.waitForTimeout(1500);
     // Verified, not assumed: a restore that did not persist fails the run.
     const after = await openBlock(page).then(() => legend(page)).catch(() => null);
-    const now = after?.find((r) => r.checked)?.key ?? null;
-    report("the deck's focus is put back", after !== null && now === original, `found ${original ?? "none"}, left ${now ?? "none"}`);
+    const now = after === null ? null : picked(after);
+    report("the deck's focus is put back", now === original.join(), `found ${original.join() || "none"}, left ${now || "none"}`);
   }
   await browser.close();
 }

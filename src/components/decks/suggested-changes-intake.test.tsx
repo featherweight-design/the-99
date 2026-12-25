@@ -14,7 +14,7 @@ const copy = suggestedChangesV2Copy.intake;
 
 const chips = noticedChips({
   roles: [{ role: "removal", label: "Removal", have: 6, target: 10, advisory: false }, { role: "draw", label: "Draw", have: 7, target: 10, advisory: false }],
-  focus: "fixture focus",
+  focuses: ["fixture focus"],
   game: { note: "ran out of cards by turn 7", date: "Oct 24" },
 });
 
@@ -165,12 +165,13 @@ describe("SameRequestConfirm: what a new run costs (2 credits for more than 10 c
 });
 
 describe("IntakeFocusLine", () => {
-  it("names the focus with its card count, and Change goes back to the Strategy box", () => {
+  it("names each picked strategy with its card count, and Change goes back to the Strategy box", () => {
     const onChange = vi.fn();
-    render(<IntakeFocusLine focus="tokens" copies={11} onChange={onChange} />);
+    render(<IntakeFocusLine picks={[{ key: "tokens", copies: 11 }, { key: "mill", copies: 4 }]} onChange={onChange} />);
     const line = document.querySelector("[data-sc-focus-line]")!;
     expect(line.textContent).toContain(strategyFocusCopy.intakeRow.label);
     expect(line.textContent).toContain(`11 ${strategyFocusCopy.cards(11)}`);
+    expect(line.textContent).toContain(`4 ${strategyFocusCopy.cards(4)}`);
     fireEvent.click(screen.getByRole("button", { name: strategyFocusCopy.intakeRow.change }));
     expect(onChange).toHaveBeenCalledTimes(1);
   });

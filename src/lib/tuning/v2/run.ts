@@ -17,6 +17,7 @@ import type { ProfileHead } from "../../profile/load";
 import { listFingerprint } from "../../profile/fingerprint";
 import { buildPlayGroup } from "../../profile/play";
 import { planFocusCandidates, readFocusCandidates } from "../../strategy/candidates";
+import { focusKeys } from "../../strategy/focus-pick";
 import { focusPack, loadAddCards, loadRunStrategy, loadTopStrategies, strategyChips } from "../../strategy/run";
 import { readResolvedRows } from "../answer";
 import { buildEvidencePack } from "../evidence";
@@ -220,10 +221,10 @@ export async function readV2Evidence(args: {
   // Whether every tier of the pool holds every card that qualifies: the shortlist, and on a focus run the candidates
   // joined to it. Only a complete pool can be called spent (`engine.ts` `poolExhausted`).
   let poolComplete = ownedRead?.complete ?? false;
-  const focusPlan = focusRun
+  const focusPlan = focus && focusRun
     ? await planFocusCandidates(limits, ownedCandidates, async (l) => {
       const read = await readFocusCandidates({
-        ...shared, limits: l, focus: focusRun.key,
+        ...shared, limits: l, focus,
         stapleCondition: profile.skeleton.condition, roleBasis: profile.skeleton.roleBasis ?? "classifier",
       });
       if (!read.complete) poolComplete = false;
@@ -236,7 +237,7 @@ export async function readV2Evidence(args: {
   const byJobRead = limits.ownedOnly
     ? await (async () => readOwnedByJob({
       ...shared, limits, exclude: new Set((firstTier ?? []).map((c) => c.oracleId)),
-      keys: { requested: requestedStrategies(request), focuses: focusRun ? [focusRun.key] : [], top: focusRun?.top ?? await loadTopStrategies(head) },
+      keys: { requested: requestedStrategies(request), focuses: focusKeys(focus), top: focusRun?.top ?? await loadTopStrategies(head) },
     }))().catch((err: unknown) => {
       captureServerError("tuning.v2.owned-by-job", err);
       return { cards: [], complete: false };

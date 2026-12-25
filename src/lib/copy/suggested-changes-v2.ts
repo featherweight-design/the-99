@@ -50,6 +50,8 @@ export const suggestedChangesV2Copy = {
       roleIsChip: (role: string, have: number, target: number) => `${role} is ${have} of ${target}`,
       focusChip: (focus: string) => `Lean into ${focus}`,
       focusMeta: "the focus",
+      /** On each chip of a focus of two strategies. */
+      focusMetaEach: "a focus",
       gameChip: (note: string) => `“${note}”`,
       // PLACEHOLDER for /copy-review: the sentence a game note's chip appends (the board draws the chip, not its words).
       gameSentence: (note: string, date: string) => `In my ${date} game: “${note}”.`,

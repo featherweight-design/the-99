@@ -57,7 +57,7 @@ const v2At = (over = 0, extra: Partial<TuningV2> = {}): TuningV2 => ({
   over,
   noticed: {
     roles: [{ role: "removal", label: "Removal", have: 6, target: 10, advisory: false }],
-    focus: "fixture focus",
+    focuses: ["fixture focus"],
     game: null,
   },
   ...extra,

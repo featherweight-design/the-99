@@ -41,8 +41,8 @@ import type { Store } from "../stores/rows";
 import type { Availability } from "./availability";
 import { loadAvailability } from "./availability-query";
 import { liveLockedIds } from "./locks";
-import { parseStrategyKey } from "../strategy/focus";
-import type { StrategyKey } from "../strategy/score";
+import { parseFocus } from "../strategy/focus";
+import type { Focus } from "../strategy/focus-pick";
 
 /**
  * Deck tuning's reads. SERVER-ONLY: it imports the database.
@@ -68,7 +68,7 @@ export type TuningInputs = {
   /** "Kept for this deck" (H35, PR 2). Null/empty/false until the player sets them — no seeding. */
   limits: { capCents: number | null; sets: readonly string[]; ownedOnly: boolean; otherDecks?: boolean };
   /** The deck's strategy focus, read only with the Analysis tab on; a retired key reads as none. */
-  focus: StrategyKey | null;
+  focus: Focus | null;
 };
 
 /**
@@ -113,7 +113,7 @@ export async function tuningInputs(deckId: string, userId: string): Promise<Tuni
   ]);
   if (!deck) return null;
   const intent = deck.intent;
-  const focus = parseStrategyKey(deck.strategyFocus);
+  const focus = parseFocus(deck.strategyFocus);
   const limits = {
     capCents: deck.tuningCapCents,
     sets: deck.tuningSets ?? [],

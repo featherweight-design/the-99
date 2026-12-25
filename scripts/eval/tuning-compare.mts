@@ -114,7 +114,7 @@ const { profileOfHead, tuningInputs, readTuningContext, withBracketAfter } = awa
 const { readProposedCuts } = await import("../../src/lib/decks/cuts-read");
 const { packNameResolver, readCutsPack } = await import("../../src/lib/decks/cuts-pack-read");
 const { loadComboFacts } = await import("../../src/lib/synopsis/combo-facts");
-const { parseStrategyKey } = await import("../../src/lib/strategy/focus");
+const { parseFocus } = await import("../../src/lib/strategy/focus");
 const { deckTotal, readV2Evidence, V2_DECK_TOTAL } = await import("../../src/lib/tuning/v2/run");
 const { runV2 } = await import("../../src/lib/tuning/v2/engine");
 const { lineStream } = await import("../../src/lib/tuning/v2/stream-lines");
@@ -201,7 +201,7 @@ async function suggest(c: SuggestCase, meter: Meter): Promise<Omit<Result, "arm"
   if (!read || !older) throw new Told(`eval: ${c.id} is not readable`);
   if (read.allLocked || deckTotal(read.head) !== V2_DECK_TOTAL) throw new Told(`eval: ${c.id} is a deck the app refuses`);
   const limits = { capCents: null, sets: [], ownedOnly: c.ownedOnly };
-  const inputs = { ...read, intent: older.intent, focus: parseStrategyKey(c.focus), limits };
+  const inputs = { ...read, intent: older.intent, focus: parseFocus(c.focus), limits };
   const { overview } = await readTuningContext(older.head);
   const { profile, inDeckIds, store, pack } = await readV2Evidence({ inputs, bracket: c.aim, request: c.request, env, overview, maybeIds: c.maybeIds });
   const rows: Awaited<ReturnType<typeof readResolvedRows>> = [];

@@ -54,7 +54,8 @@ import { useStrategyFocus } from "./use-strategy-focus";
 import { StrategyBlock, strategyRingRows } from "./strategy-block";
 import { TuningIntro } from "./tuning-intro";
 import type { StrategyRead } from "@/lib/strategy/load";
-import type { StrategyKey } from "@/lib/strategy/score";
+import { focusKeys, toFocus, type Focus } from "@/lib/strategy/focus-pick";
+import type { FocusCopies } from "./suggested-changes-intake";
 import { RoleCounterStrip } from "./role-counter-strip";
 import { ArrivalStrip } from "./arrival-strip";
 import { DeckUpgradeHost } from "./precons/upgrade/deck-upgrade";
@@ -195,14 +196,10 @@ function scrollToUnresolved() {
   reveal(document.getElementById("unresolved-group"), "start");
 }
 
-/** How many cards the deck holds of its focus: the ring's own count, else the sixth row the read keeps for a focus outside the top five. */
-function focusCopiesOf(read: StrategyRead, focus: StrategyKey | null): number | null {
-  if (!focus) return null;
-  if (read.strategy.state === "ok") {
-    const hit = read.strategy.axes.find((a) => a.key === focus);
-    if (hit) return hit.copies;
-  }
-  return read.focus && read.focus.key === focus ? read.focus.axis.copies : null;
+/** How many cards the deck holds of each picked strategy: the ring's own count, else the row the read keeps for a pick outside the top five. */
+function focusCopiesOf(read: StrategyRead, focus: Focus | null): FocusCopies[] {
+  const axes = [...(read.strategy.state === "ok" ? read.strategy.axes : []), ...read.picks.map((p) => p.axis)];
+  return focusKeys(focus).map((key) => ({ key, copies: axes.find((a) => a.key === key)?.copies ?? null }));
 }
 
 /** Immutable omit of one key, for the per-card receipt maps (H29): returns the
@@ -566,7 +563,7 @@ export function BuilderShell({
   // note on Consider and the top-off list reads it — one owner, so they cannot disagree.
   const declaration = useDeclaration(deck.id, deck.declaredBracket);
   // One owner for the focus, as for the declaration, so Suggested changes can read the same pick (strategy focus PR 4).
-  const strategyFocus = useStrategyFocus(deck.id, strategy?.focus?.key ?? null);
+  const strategyFocus = useStrategyFocus(deck.id, toFocus((strategy?.picks ?? []).map((p) => p.key)));
   // The version this deck IS — committed, and the draft holding no change since — and the one
   // committed before it. A draft with edits is neither, and a brew has neither.
   const committedClean = draft?.version && !hasChanges(draft) ? draft.version : null;
@@ -1822,7 +1819,7 @@ export function BuilderShell({
       over: built - bodySize,
       noticed: {
         roles: roleFigures,
-        focus: strategyFocus.settled ? strategyName(strategyFocus.settled) : null,
+        focuses: focusKeys(strategyFocus.settled).map(strategyName),
         game: noted ? { note: plainText(noted.note!), date: localDay(noted.playedAt) } : null,
         newSet: newSetFacts(suggestions, deckOracleIds, recentSet, new Date().toISOString().slice(0, 10)),
       },
@@ -1861,7 +1858,7 @@ export function BuilderShell({
         // The focus the server holds, not the press in flight: the panel re-reads its gate when it moves.
         focus: strategyFocus.settled,
         focusRevision: strategyFocus.settledRevision,
-        focusCopies: strategy ? focusCopiesOf(strategy, strategyFocus.settled) : null,
+        focusCopies: strategy ? focusCopiesOf(strategy, strategyFocus.settled) : undefined,
         declared: declaration.declared,
       }}
       printedInSets={printedInSets}

@@ -64,6 +64,8 @@ export type CutsPackCard = {
   entersTapped?: "always" | "sometimes";
   /** The colours the card's mana cost asks for. */
   needs?: string[];
+  /** The strategies of the player's focus the card counts toward. */
+  focus?: string[];
 };
 
 export type CutsPack = {
@@ -88,6 +90,8 @@ export type CutsPack = {
   cards: CutsPackCard[];
   /** The pieces of assembled combos no cut may take, by oracle id: the rule Suggested changes v2 holds too (`protectedCombo`). */
   comboKept: string[];
+  /** The player's focus: its strategies, and the cards that carry them which no cut may take (`protectedFocus`). Absent with none. */
+  focus?: { names: string[]; kept: string[] };
   /** The deck's plan; absent when the caller supplied none. */
   plan: CutsPlan | null;
 };
@@ -103,7 +107,7 @@ export function landEntersTapped(typeLine: string, text: string | undefined): "a
   return unconditional ? "always" : "sometimes";
 }
 
-function packCard(c: CardCutFacts, text: string | undefined, plan: CutsPlan | null): CutsPackCard {
+function packCard(c: CardCutFacts, text: string | undefined, plan: CutsPlan | null, focus: string[]): CutsPackCard {
   // The front face alone: a spell with a tapped land on its back is not a land that enters tapped.
   const tapped = landEntersTapped(c.typeLine.split(" // ")[0], text === undefined ? undefined : frontText(text));
   const needs = plan?.needs.get(c.oracleId);
@@ -124,7 +128,22 @@ function packCard(c: CardCutFacts, text: string | undefined, plan: CutsPlan | nu
     ...(comboState ? { comboState } : {}),
     ...(tapped ? { entersTapped: tapped } : {}),
     ...(needs && needs.length > 0 ? { needs } : {}),
+    ...(focus.length > 0 ? { focus } : {}),
   };
+}
+
+/**
+ * How many other nonland cards the deck needs for each cut the run names before a focus card is closed to it. Below that
+ * the focus IS most of the deck (a Goblin deck's Goblins), and keeping every one would only send the cuts to its ramp and
+ * its answers: the prompt then prefers other cards and forbids none.
+ */
+export const FOCUS_KEEP_SPARE = 3;
+
+/** The cards that carry the player's focus and no cut may take. Pure. `candidates` are the cards nothing else protects. */
+export function protectedFocus(input: { carriers: ReadonlySet<string>; candidates: readonly { oracleId: string; typeLine: string }[]; needed: number }): string[] {
+  const nonland = input.candidates.filter((c) => !/\bland\b/i.test(c.typeLine.split(" // ")[0]));
+  const kept = nonland.filter((c) => input.carriers.has(c.oracleId));
+  return nonland.length - kept.length >= input.needed * FOCUS_KEEP_SPARE ? kept.map((c) => c.oracleId) : [];
 }
 
 export function buildCutsPack(input: {
@@ -136,6 +155,8 @@ export function buildCutsPack(input: {
   texts?: ReadonlyMap<string, string>;
   /** The deck's plan (prompt v2). */
   plan?: CutsPlan;
+  /** The player's focus: each strategy with the cards that count toward it. */
+  focus?: readonly { name: string; oracleIds: readonly string[] }[];
 }): CutsPack {
   const { facts, commanderName, keyCards, intent, texts } = input;
   const plan = input.plan ?? null;
@@ -143,6 +164,13 @@ export function buildCutsPack(input: {
   // folded, and a face answering for its card unless two cards share it.
   const byName = deckNameIndex(facts.cards);
   const keyCardIds = [...new Set(keyCards.flatMap((k) => { const hit = byName.get(normalizeName(k)); return hit ? [hit.oracleId] : []; }))];
+  const comboKept = protectedCombo({
+    pieces: plan?.comboPieces ?? null,
+    candidates: facts.cards.filter((c) => !keyCardIds.includes(c.oracleId)),
+    needed: cutsNamed(facts.over),
+    fewerCombos: asksFewerCombos(intent),
+  });
+  const focus = input.focus ?? [];
   return {
     over: facts.over,
     ask: cutsAsk(facts.over),
@@ -150,12 +178,15 @@ export function buildCutsPack(input: {
     commander: commanderName,
     keyCards: [...keyCards],
     keyCardIds,
-    comboKept: protectedCombo({
-      pieces: plan?.comboPieces ?? null,
-      candidates: facts.cards.filter((c) => !keyCardIds.includes(c.oracleId)),
-      needed: cutsNamed(facts.over),
-      fewerCombos: asksFewerCombos(intent),
-    }),
+    comboKept,
+    ...(focus.length === 0 ? {} : { focus: {
+      names: focus.map((f) => f.name),
+      kept: protectedFocus({
+        carriers: new Set(focus.flatMap((f) => f.oracleIds)),
+        candidates: facts.cards.filter((c) => !keyCardIds.includes(c.oracleId) && !comboKept.includes(c.oracleId)),
+        needed: cutsNamed(facts.over),
+      }),
+    } }),
     intent: intent === null ? null : {
       raw: intent,
       block: playerText("What the deck is for, in the player's own words", intent, deckDescriptionCopy.description.maxLength),
@@ -165,7 +196,7 @@ export function buildCutsPack(input: {
     roles: facts.roles,
     curve: facts.curve ? facts.curve.map((b) => ({ cmc: b.cmc, have: b.have, average: round1(b.average) })) : null,
     brackets: facts.brackets.map((b) => ({ flag: b.flag, cards: b.cards.map((c) => c.name) })),
-    cards: facts.cards.map((c) => packCard(c, texts?.get(c.oracleId), plan)),
+    cards: facts.cards.map((c) => packCard(c, texts?.get(c.oracleId), plan, focus.filter((f) => f.oracleIds.includes(c.oracleId)).map((f) => f.name))),
     plan,
   };
 }

@@ -67,6 +67,11 @@ describe("setStrategyFocus", () => {
     expect(stub.paths).toContain(`/decks/${DECK}`);
   });
 
+  it("writes two strategies as one value", async () => {
+    expect(await setStrategyFocus(DECK, "tokens|mill")).toEqual({ ok: true, focus: "tokens|mill" });
+    expect(stub.updates).toEqual([{ strategyFocus: "tokens|mill" }]);
+  });
+
   it("clears the focus with null, through the same change-only write", async () => {
     expect(await setStrategyFocus(DECK, null)).toEqual({ ok: true, focus: null });
     expect(stub.updates).toEqual([{ strategyFocus: null }]);
@@ -90,6 +95,10 @@ describe("setStrategyFocus", () => {
   it("refuses an unnamed key and a malformed id before any write", async () => {
     expect(await setStrategyFocus(DECK, "typal:Equipment")).toEqual({ ok: false, reason: "invalid" });
     expect(await setStrategyFocus(DECK, "Tokens")).toEqual({ ok: false, reason: "invalid" });
+    // One bad half, a repeat, a third pick or an empty value refuses the whole press.
+    for (const bad of ["tokens|nope", "tokens|tokens", "tokens|mill|lifegain", "tokens|", ""]) {
+      expect(await setStrategyFocus(DECK, bad)).toEqual({ ok: false, reason: "invalid" });
+    }
     expect(await setStrategyFocus("not-a-uuid", "tokens")).toEqual({ ok: false, reason: "not-found" });
     expect(stub.updates).toEqual([]);
   });
