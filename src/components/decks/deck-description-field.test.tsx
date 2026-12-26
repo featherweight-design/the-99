@@ -119,6 +119,24 @@ describe("DeckDescriptionField (STATES-deck-description.md §1)", () => {
       expect(screen.queryByRole("listbox")).toBeNull();
     });
 
+    it("closes its own list on Escape, and never the sheet it stands in", async () => {
+      const sheet = vi.fn();
+      const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") sheet(); };
+      window.addEventListener("keydown", onKey);
+      const Held = () => { const [v, set] = useState(""); return <DeckDescriptionField value={v} onChange={set} onBlur={() => {}} saving={false} refused={null} inBox />; };
+      const { container } = render(<Held />);
+      fireEvent.change(screen.getByRole("combobox"), { target: { value: "Rocks: [[Sol" } });
+      await screen.findByRole("option", { name: /Sol Ring/ });
+      // In the sheet's own tree: a list on the body would be inert under it.
+      expect(container.contains(screen.getByRole("listbox"))).toBe(true);
+      fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
+      expect(screen.queryByRole("listbox")).toBeNull();
+      expect(sheet).not.toHaveBeenCalled();
+      fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
+      expect(sheet).toHaveBeenCalledTimes(1);
+      window.removeEventListener("keydown", onKey);
+    });
+
     it("changes nothing from the [[ ]] button or typing while its save is out", () => {
       const onChange = vi.fn();
       render(<DeckDescriptionField value="Keep" onChange={onChange} onBlur={() => {}} saving refused={null} />);

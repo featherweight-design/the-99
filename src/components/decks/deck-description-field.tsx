@@ -47,13 +47,12 @@ export function DeckDescriptionField({
   saving: boolean;
   refused: string | null;
   ask?: DescriptionAsk;
-  /** Drawn in a box's foot ("Did we miss something?"): a plain label, no margin of its own, and a card list that floats, since the box clips. */
+  /** Drawn in the full Overview's section ("Did we miss something?"): a plain label and no margin of its own. */
   inBox?: boolean;
   /** Opened by a press, so it takes the focus. */
   focus?: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
-  const frame = useRef<HTMLDivElement>(null);
   const wiring = useDeckRowWiring();
   useReportMissingWiring("DeckDescriptionField", wiring === null);
   const search = wiring?.searchDescriptionCards ?? noSearch;
@@ -65,7 +64,7 @@ export function DeckDescriptionField({
     <div className={`flex flex-col ${inBox ? "gap-[10px]" : "mt-[14px] gap-[6px] md:mt-[16px]"}`}>
       <TagHelpRow htmlFor="deck-description-field" label={copy.label} infoId="deck-description-field-info" help={deckDescriptionCopy.notes.tagHelp} plain={inBox} />
       <div className="relative">
-        <TaggedBox frameRef={frame} onInsert={picker.insertTag} open={picker.open} count={n} max={copy.maxLength} warnAt={copy.warnAt}>
+        <TaggedBox onInsert={picker.insertTag} open={picker.open} count={n} max={copy.maxLength} warnAt={copy.warnAt}>
           <textarea
             ref={ref}
             id="deck-description-field"
@@ -75,7 +74,10 @@ export function DeckDescriptionField({
             aria-describedby="deck-description-field-info"
             onBlur={onBlur}
             onChange={(e) => picker.typed(e.target.value, e.target.selectionStart)}
-            onKeyDown={(e) => { picker.onKeyDown(e); }}
+            onKeyDown={(e) => {
+              // The list owns Escape while it is open: it closes the list, not the sheet the field stands in (the dialog hook listens on `window`).
+              if (picker.onKeyDown(e) && e.key === "Escape") e.stopPropagation();
+            }}
             readOnly={saving}
             rows={2}
             placeholder={copy.placeholder}
@@ -89,7 +91,7 @@ export function DeckDescriptionField({
             style={{ padding: "10px 12px 4px", color: "var(--fg)", minHeight: 72 }}
           />
         </TaggedBox>
-        {picker.open && <CardTagList {...picker.list} anchor={inBox ? frame : undefined} />}
+        {picker.open && <CardTagList {...picker.list} />}
       </div>
       <p className="m-0 text-[12px] leading-[1.5]" style={{ color: inBox ? "var(--fg-muted)" : "var(--fg-faint)" }}>{copy.help}</p>
       {refused ? <MutationError message={refused} /> : null}

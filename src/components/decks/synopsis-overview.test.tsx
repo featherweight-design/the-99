@@ -24,7 +24,7 @@ const onRetry = vi.fn();
 const onReanalyze = vi.fn();
 const onSeeWhich = vi.fn();
 const inert = (el: HTMLElement) => el.getAttribute("aria-disabled") === "true";
-type Over = Partial<{ readingFresh: boolean; busy: boolean; pressed: boolean; announceReady: boolean; settled: boolean; reanalyzeBlocked: boolean }>;
+type Over = Partial<{ readingFresh: boolean; busy: boolean; pressed: boolean; announceReady: boolean; settled: boolean; reanalyzeBlocked: boolean; wins: React.ReactNode }>;
 const tree = (state: SynopsisState, over: Over = {}) => (
   <CreditUsesContext.Provider value={loadUses}>
     <CardDetailProvider fetchCard={async () => null}>
@@ -40,6 +40,7 @@ const tree = (state: SynopsisState, over: Over = {}) => (
         onWrite={onWrite}
         onRetry={onRetry}
         onSeeWhich={onSeeWhich}
+        wins={over.wins}
         reanalyze={{ onPress: onReanalyze, disabled: over.reanalyzeBlocked ?? false, note: null }}
       />
     </CardDetailProvider>
@@ -710,6 +711,15 @@ describe("a saved note the overview has not read", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Re-analyze" }));
     expect(onReanalyze).toHaveBeenCalledTimes(1);
     expect(onWrite).not.toHaveBeenCalled();
+  });
+
+  it("draws how the deck wins in the full Overview, after its paragraph and before the Primer, and never on the page", () => {
+    draw(synopsisState(), { wins: <p>the plan</p> });
+    expect(screen.queryByText("the plan")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(copy.entry) }));
+    const said = within(screen.getByRole("dialog")).getByText("the plan").parentElement!.textContent!;
+    expect(said.indexOf("Ramp early with")).toBeLessThan(said.indexOf("the plan"));
+    expect(said.indexOf("the plan")).toBeLessThan(said.indexOf(copy.modal.sections.primer));
   });
 
   it("says a failed rewrite without calling the overview older than the list, and never that it is ready", () => {

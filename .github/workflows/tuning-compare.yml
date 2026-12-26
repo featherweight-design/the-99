@@ -27,22 +27,17 @@ on:
         required: false
         default: ""
 
-      open:
-        description: "Key for the stored ideas"
-        required: false
-        default: ""
-
 permissions:
   contents: read
 
 concurrency:
-  group: strategy-ideas
+  group: tuning-compare
   cancel-in-progress: false
 
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 355
     environment: catalog-staging
     steps:
       - uses: actions/checkout@v4
@@ -61,14 +56,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Strategy ideas (throwaway branch, never merged)
-        timeout-minutes: 40
         env:
           THE_99_NEON_STAGING_DIRECT: ${{ secrets.CATALOG_DATABASE_URL }}
           DATABASE_URL: ${{ secrets.CATALOG_DATABASE_URL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          ONLY: ${{ github.event.inputs.cases }}
+          SET: ${{ github.event.inputs.arm }}
+          RESUME: ${{ github.event.inputs.cases }}
+          CAP: ${{ github.event.inputs.reps }}
           SEAL: ${{ github.event.inputs.seal }}
-        run: NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx scripts/eval/strategy-ideas.mts --spend --only "$ONLY" --seal "$SEAL"
-      - name: Print the ledger
-        if: always()
-        run: cat docs/superpowers/eval/ledger-strategy-ideas-4.jsonl 2>/dev/null || true
+        run: NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx scripts/eval/strategy-top100.mts --spend --set "$SET" --resume "$RESUME" --cap "$CAP" --seal "$SEAL"

@@ -17,7 +17,7 @@ export async function saveWinNote(deckId: string, userId: string, raw: string): 
 }
 
 /** The Guided build that last finished on the deck: what the player typed (tags as `[[id|name]]`), which the question starts with, and
- *  the themes they picked, lead first, which the box repeats. Never an older or failed run's, which the player may have dropped. */
+ *  the themes they picked, lead first, which the section repeats. Never an older or failed run's, which the player may have dropped. */
 export type GuidedStart = { guided: string | null; themes: string[] };
 
 export async function readGuidedStart(deckId: string, userId: string): Promise<GuidedStart> {

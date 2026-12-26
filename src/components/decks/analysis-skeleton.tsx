@@ -37,6 +37,16 @@ function Lines({ n, h = 11, gap = 9 }: { n: number; h?: number; gap?: number }) 
   );
 }
 
+/** The Overview box's body while it is written or read. */
+export function OverviewShapes() {
+  return (
+    <div className={`anim-skeleton flex ${SKELETON_HEIGHT.overview} flex-col justify-between px-[16px] pb-[14px] pt-[16px]`}>
+      <Lines n={3} h={12} gap={11} />
+      <span className={`${BAR} block h-[9px] w-[132px] bg-[color:var(--surface-raised)]`} />
+    </div>
+  );
+}
+
 export function AnalysisSkeleton({ overview, status, body, opening }: {
   /** The opening of a stored reading: `wait` holds the boxes under the 150ms delay with no ring or line, `loader` draws both. */
   opening?: "wait" | "loader";
@@ -53,10 +63,7 @@ export function AnalysisSkeleton({ overview, status, body, opening }: {
         {overview ? (
           <DeckBox aria-hidden className="md:!mt-0 md:col-start-1 md:row-start-1">
             <DeckBoxBand as="span" title={copy.overview} />
-            <div className={`anim-skeleton flex ${SKELETON_HEIGHT.overview} flex-col justify-between px-[16px] pb-[14px] pt-[16px]`}>
-              <Lines n={3} h={12} gap={11} />
-              <span className={`${BAR} block h-[9px] w-[132px] bg-[color:var(--surface-raised)]`} />
-            </div>
+            <OverviewShapes />
           </DeckBox>
         ) : null}
         {/* The bracket box: the verdict's own card, the ring where its marks and name will be, and the one live line. */}

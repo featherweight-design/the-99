@@ -46,9 +46,12 @@ export function SynopsisModal({
   spent,
   onClose,
   commanderArt = null,
+  wins = null,
 }: {
   /** 8.5: the commander's art crop (the deck header's), drawn as the sheet's head band. */
   commanderArt?: string | null;
+  /** "How this deck wins", between the Overview paragraph and the Primer. */
+  wins?: ReactNode;
   synopsis: SynopsisRow;
   stale: boolean;
   /** Said in place of the changed-list line: a note the overview has not read. The list still matches. */
@@ -110,7 +113,7 @@ export function SynopsisModal({
             ) : null}
           </div>
         ) : null}
-        <SynopsisSections content={synopsis.content} contractVersion={synopsis.contractVersion} commanderId={commanderId} art={art} evidenceNames={evidenceNames} onRetry={onRetry} busy={busy} note={retryNote} spent={spent} />
+        <SynopsisSections content={synopsis.content} contractVersion={synopsis.contractVersion} commanderId={commanderId} art={art} evidenceNames={evidenceNames} onRetry={onRetry} busy={busy} note={retryNote} spent={spent} wins={wins} />
       </div>
     </ModalChrome>
   );
@@ -232,6 +235,7 @@ export function SynopsisSections({
   busy,
   note = null,
   spent = false,
+  wins = null,
 }: {
   content: CheckedSynopsis;
   /**
@@ -249,6 +253,8 @@ export function SynopsisSections({
   /** The retry's credit note, and whether every credit is out (7g's disabled form). */
   note?: string | null;
   spent?: boolean;
+  /** Drawn after the Overview paragraph: the player's own deck passes its plan and note. */
+  wins?: ReactNode;
 }) {
   const verdict = (s: SectionId) => content.verdicts.find((v) => v.section === s)!;
   const refused = (v: SectionVerdict) => (
@@ -287,6 +293,8 @@ export function SynopsisSections({
           ? set([content.overview], <p className="text-[13.5px] leading-[1.65] md:text-[14.5px] md:leading-[1.7] text-[var(--fg-body)] [text-wrap:pretty]">{text(content.overview)}</p>)
           : refused(verdict("overview"))}
       </Section>
+
+      {wins}
 
       <Section id="primer">
         {content.primer ? (

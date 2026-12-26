@@ -15,7 +15,7 @@ import { tuningHubCopy as copy } from "../../lib/copy/tuning-hub";
 import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
 import { addPanelCopy } from "../../lib/copy/decks-builder";
 import { noteAppScroll, reveal } from "../../lib/ui/reveal";
-import { deckBarFoot, marginUnderDeckBar } from "./reveal-tab";
+import { deckBarFoot, HUB_GAP_PX, jumpUnderDeckBar, marginUnderDeckBar } from "./reveal-tab";
 import { visitBaseline } from "../../lib/decks/visit";
 import type { HubTileRun, HubTiles } from "../../lib/tuning/hub-tiles";
 import { historyPress, type HistoryRow, type HistoryTool } from "../../lib/tuning/history";
@@ -316,7 +316,7 @@ export function TuningHub({
     const heading = sectionRef.current?.querySelector<HTMLElement>("#tuning-hub-heading");
     const scroll = returnScroll.current;
     returnScroll.current = false;
-    if (scroll === "jump") jumpUnderBar(sectionRef.current);
+    if (scroll === "jump") jumpUnderDeckBar(sectionRef.current);
     else if (scroll) revealUnderBar(sectionRef.current);
     if (tile) tile.focus({ preventScroll: scroll !== false });
     else heading?.focus({ preventScroll: scroll !== false });
@@ -796,21 +796,10 @@ const WAITING = "[data-tool-waiting]";
 function toolDrew(el: HTMLElement): boolean {
   return el.querySelector(WAITING) === null && !!el.textContent?.trim() && (el.querySelector(PENDING) === null || el.querySelector(CONTROL) !== null);
 }
-/** The room left between the deck's pinned tab bar and the hub under it. */
-const HUB_GAP_PX = 16;
-
 /** `reveal` to the top, clear of the deck's tab bar, which is pinned over whatever is brought there. */
 function revealUnderBar(el: HTMLElement | null) {
   marginUnderDeckBar(el, HUB_GAP_PX);
   reveal(el, "start");
-}
-
-/** `revealUnderBar` with nothing to watch: what was on screen is gone, so the hub is simply there. */
-function jumpUnderBar(el: HTMLElement | null) {
-  if (!el) return;
-  marginUnderDeckBar(el, HUB_GAP_PX);
-  noteAppScroll();
-  el.scrollIntoView({ block: "start" });
 }
 
 /**
@@ -842,7 +831,7 @@ function useOpenAtTop(ref: RefObject<HTMLElement | null>, opening: { back?: bool
 function startUnderBar(hub: HTMLElement | null, always = false) {
   // A hidden tab body has no box to bring.
   if (!hub || hub.getClientRects().length === 0) return;
-  if (always || hub.getBoundingClientRect().top < deckBarFoot()) jumpUnderBar(hub);
+  if (always || hub.getBoundingClientRect().top < deckBarFoot()) jumpUnderDeckBar(hub);
 }
 
 /** How long a box holds for content before it shows anyway: a slow read must not leave it unseen. */

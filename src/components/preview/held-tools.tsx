@@ -102,6 +102,7 @@ export function HeldDeckTools({ state }: { state: StateOf<"deckTools"> }) {
     case "winsSaved": return <Tab>{wins({ note: SAMPLE_NOTE })}</Tab>;
     case "winsAgain": return <Tab><AnalysisBanner mode="stale" busy={false} blocked={null} onRequest={nothing} says={WINS_SAYS} /></Tab>;
     case "winsAgainCleared": return <Tab><AnalysisBanner mode="stale" busy={false} blocked={null} onRequest={nothing} says={{ ...WINS_SAYS, stale: howDeckWinsCopy.reanalyze.cleared }} /></Tab>;
+    case "winsAgainPlan": return <Tab><AnalysisBanner mode="stale" busy={false} blocked={null} onRequest={nothing} says={{ ...WINS_SAYS, stale: howDeckWinsCopy.reanalyze.unplanned }} /></Tab>;
     case "winsAgainFailed": return <Tab><AnalysisBanner mode="failed" busy={false} blocked={null} onRequest={nothing} says={WINS_SAYS} /></Tab>;
   }
 }

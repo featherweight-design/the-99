@@ -295,6 +295,7 @@ export const previewScreensCopy = {
     winsSaved: "How it wins: note saved",
     winsAgain: "How it wins: re-analyze",
     winsAgainCleared: "How it wins: note cleared",
+    winsAgainPlan: "How it wins: no plan yet",
     winsAgainFailed: "How it wins: re-analyze failed",
     notShared: "Not shared",
     asked: "Asked",

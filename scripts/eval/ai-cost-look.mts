@@ -22,7 +22,7 @@ import "../lib/env.mjs";
 import { parseArgs } from "node:util";
 
 import { LEDGER_LIMITS } from "../../src/lib/eval/ledger-limits";
-import { LOOK_EFFORT, LOOK_MODEL, LOOK_REPLY_TOKENS, lookSchema, lookVerdictOf, lookVerdicts, prepareLook, type LookCard, type LookFlag } from "../../src/lib/tuning/second-look";
+import { LOOK_EFFORT, LOOK_MODEL, LOOK_REPLY_TOKENS, lookSchema, lookVerdictOf, lookVerdicts, prepareLook, type LookCard, type LookFlag, type LookReply } from "../../src/lib/tuning/second-look";
 import { sendPriced } from "./lib/direct.mjs";
 import { acquireRunLock, readLedger, spent } from "./lib/ledger.mjs";
 import { costUsd, rates } from "./lib/pricing.mjs";
@@ -165,18 +165,18 @@ const { got: results, usd } = await sendPriced(requests.map((q) => ({
 const got = new Map(results.map((r) => [r.customId, r]));
 
 /** The listed cards a look would act on, matched as the app matches them (`lookVerdictOf`), or null for a look with no usable answer. */
-const actedOn = (ask: Ask, flags: readonly LookFlag[]) => {
-  const verdicts = lookVerdicts(flags, ask.list.side);
+const actedOn = (ask: Ask, reply: LookReply) => {
+  const verdicts = lookVerdicts(reply, ask.list.side);
   const names = ask.list[ask.list.side === "in" ? "adds" : "cuts"].flatMap((l) => ask.facts.get(l.oracleId)?.name ?? []);
   return new Set(names.filter((name) => lookVerdictOf(verdicts, name)));
 };
-const answers = new Map<string, { flags: LookFlag[]; acted: Set<string> } | null>();
+const answers = new Map<string, { flags: LookFlag[]; out: LookReply["out"]; acted: Set<string> } | null>();
 const meters = new Map<string, { looks: number; billed: number; failed: number; usd: number; out: number; ms: number[] }>();
 for (const q of requests) {
   const r = got.get(q.customId);
   const read = r?.ok ? parseReply(lookSchema, r.message) : null;
   const flags = read?.ok ? read.value.flags : null;
-  answers.set(q.customId, flags && { flags, acted: actedOn(q.ask, flags) });
+  answers.set(q.customId, read?.ok ? { flags: read.value.flags, out: read.value.out, acted: actedOn(q.ask, read.value) } : null);
   const m = meters.get(q.arm.id) ?? { looks: 0, billed: 0, failed: 0, usd: 0, out: 0, ms: [] };
   m.looks += 1;
   if (!flags) m.failed += 1;
@@ -211,6 +211,7 @@ if (sealKey) {
     log(sealed({
       id: ask.list.id, side: ask.list.side, planted: ask.planted, user: ask.prompt.user,
       flags: Object.fromEntries(requests.filter((q) => q.ask === ask).map((q) => [`${q.arm.id}-${q.rep}`, answers.get(q.customId)?.flags ?? null])),
+      out: Object.fromEntries(requests.filter((q) => q.ask === ask).map((q) => [`${q.arm.id}-${q.rep}`, answers.get(q.customId)?.out ?? null])),
     }, sealKey));
   }
 }

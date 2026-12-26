@@ -170,7 +170,7 @@ export async function runProposedCuts(
         });
         if (outcome.usage) billed.push({ model: LOOK_MODEL, usage: outcome.usage, step: "look", effort: LOOK_EFFORT });
         if (outcome.ok) {
-          const verdicts = lookVerdicts(outcome.value.flags, "out");
+          const verdicts = lookVerdicts(outcome.value, "out");
           checked = withSecondLook(checked, (cut) => lookVerdictOf(verdicts, look.facts.get(cut.oracleId)?.name ?? cut.name), pack);
         }
       }
