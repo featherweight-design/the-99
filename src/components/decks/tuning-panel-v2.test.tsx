@@ -470,8 +470,8 @@ describe("TuningPanel with Suggested changes v2 on", () => {
     await draw(d, v2At());
     await act(async () => { fireEvent.click(send()); });
     expect(d.run).toHaveBeenCalledTimes(1);
-    // The run is not reserved yet: no reading state, no busy panel, the intake still drawn.
-    expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+    // The run is not reserved yet: no reading state, no busy panel (only the pressed button waits), the intake still drawn.
+    expect([...document.querySelectorAll('[aria-busy="true"]')]).toEqual([screen.getByRole("button", { name: sc.intake.sending })]);
     expect(screen.queryByText(deckTuningCopy.panel.loadingHeading)).toBeNull();
     expect(document.querySelector("[data-sc-intake]")).not.toBeNull();
     await act(async () => { answer({ ok: false, message: deckTuningCopy.run.refused }); });
@@ -602,6 +602,41 @@ describe("TuningPanel with Suggested changes v2 on: the wait and the results (UI
     }
   });
 
+  it("a held press says Starting…, ignores a second press, outranks unavailable, and rests again after a refusal", async () => {
+    const d = { ...deps(), v2: v2Actions() };
+    let answer: (r: unknown) => void = () => {};
+    d.run = vi.fn(() => new Promise((r) => { answer = r; })) as unknown as typeof d.run;
+    const { rerender } = await draw(d, v2At());
+    const b = send();
+    await act(async () => { fireEvent.click(b); });
+    expect(b.textContent).toBe(sc.intake.sending);
+    expect(b.getAttribute("aria-busy")).toBe("true");
+    expect((b as HTMLButtonElement).disabled).toBe(false);
+    await act(async () => { fireEvent.click(b); });
+    expect(d.run).toHaveBeenCalledTimes(1);
+    // The deck leaves 99 while the press is out: it keeps its waiting look until the answer, then dims.
+    await act(async () => {
+      rerender(<TuningPanel deckId="d1" permits={[2]} facts={facts} onLogGame={vi.fn()} deps={d} v2={v2At(-1)} />);
+    });
+    expect(b.className).not.toContain("--fg-disabled");
+    await act(async () => { answer({ ok: false, message: "No." }); });
+    expect(send().getAttribute("aria-busy")).toBeNull();
+    expect(send().className).toContain("--fg-disabled");
+  });
+
+  it("Run it again waits the same way while its new run is reserved", async () => {
+    const same = { ok: false, confirm: "same_request", runId: "11111111-1111-4111-8111-111111111111", at: at.toISOString() };
+    const d = { ...deps(), v2: v2Actions() };
+    d.run = vi.fn().mockResolvedValueOnce(same).mockImplementation(() => new Promise(() => {})) as unknown as typeof d.run;
+    await draw(d, v2At());
+    await act(async () => { fireEvent.click(send()); });
+    const again = screen.getByRole("button", { name: sc.intake.same.again });
+    expect(again.getAttribute("aria-busy")).toBeNull();
+    await act(async () => { fireEvent.click(again); });
+    expect(again.textContent).toBe(sc.intake.sending);
+    expect(again.getAttribute("aria-busy")).toBe("true");
+  });
+
   it("a press from New run keeps the form until its own run is read, never showing the earlier run's results", async () => {
     const d = { ...deps(), v2: v2Actions() };
     let answer: (s: TuningState) => void = () => {};
@@ -613,6 +648,8 @@ describe("TuningPanel with Suggested changes v2 on: the wait and the results (UI
     expect(d.read).toHaveBeenCalledTimes(2);
     expect(document.querySelector("[data-sc-run]")).toBeNull();
     expect(document.querySelector("[data-sc-intake]")).not.toBeNull();
+    // Reserved but not yet read: the button still waits.
+    expect(screen.getByRole("button", { name: sc.intake.sending }).getAttribute("aria-busy")).toBe("true");
     await act(async () => { answer(pending()); });
     expect(document.querySelector("[data-sc-run]")!.getAttribute("data-sc-run")).toBe("wait");
   });

@@ -22,6 +22,8 @@ import { CountStepper } from "../ui/count-stepper";
 import { BracketMark } from "./bracket-mark";
 import { HIGHLIGHT_MS, TuningNotesField, type HighlightTail } from "./tuning-notes-field";
 import { unitsFor } from "../../lib/tuning/v2/charge";
+import { BUSY_HOST, waiting } from "../ui/pending-mark";
+import { SteadyLabel } from "../ui/steady-label";
 import { ArrowLabel } from "../ui/chevron";
 
 const copy = suggestedChangesV2Copy.intake;
@@ -262,12 +264,14 @@ export function DriftLine({ at, over, onTopOff, onProposedCuts }: { at: number; 
  * that asked. `Run it again` presses with `confirmed`; `Open Oct 26’s run` reopens that run read-only as History does,
  * and is drawn only where History is (the Tuning hub).
  */
-export function SameRequestConfirm({ at, count, onAgain, onOpen, againOff = false }: {
+export function SameRequestConfirm({ at, count, onAgain, onOpen, againOff = false, pending = false }: {
   at: string; onAgain: () => void; onOpen: (() => void) | null;
   /** The request's count: a new run of more than 10 changes costs 2 credits (`unitsFor`), and the body says so. */
   count: number;
   /** The deck is off 99: a run would be refused, so `Run it again` is held off with Send (the drift line says why). */
   againOff?: boolean;
+  /** The new run is being reserved: `Run it again` waits. */
+  pending?: boolean;
 }) {
   const date = localDay(new Date(at));
   const same = copy.same;
@@ -284,13 +288,14 @@ export function SameRequestConfirm({ at, count, onAgain, onOpen, againOff = fals
           type="button"
           onClick={againOff ? undefined : onAgain}
           aria-disabled={againOff || undefined}
-          className={`h-[44px] rounded-[8px] border border-solid px-[16px] text-[13px] font-semibold md:h-[40px] ${
+          {...waiting(pending)}
+          className={`${BUSY_HOST} h-[44px] rounded-[8px] border border-solid px-[16px] text-[13px] font-semibold md:h-[40px] ${
             againOff
               ? "cursor-default border-[color:var(--border-strong)] text-[color:var(--fg-disabled)]"
               : "border-[color:var(--accent)] text-[color:var(--accent-text)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)]"
           }`}
         >
-          {same.again}
+          <SteadyLabel hold={[same.again, copy.sending]}>{pending ? copy.sending : same.again}</SteadyLabel>
         </button>
         {onOpen ? (
           <button type="button" onClick={onOpen} className="h-[44px] rounded-[8px] border border-solid border-[color:var(--border-strong)] px-[16px] text-[13px] font-medium text-[color:var(--fg-body)] hover:text-[color:var(--fg)] md:h-[40px]">

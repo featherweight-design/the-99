@@ -86,6 +86,8 @@ export const suggestedChangesV2Copy = {
     },
     restrictions: { title: "Any restrictions?", sub: "kept for this deck, so the next run starts with them" },
     send: "Suggest changes",
+    /** Send's and Run it again's word from the press until the run is drawn (pending pattern K2). */
+    sending: "Starting…",
     usual: { 3: "usually under 20 seconds", 10: "usually about 40 seconds", 20: "usually about a minute, now and then two" },
     reads: "Your words lead. The run also reads",
     reads2: ", in that order.",

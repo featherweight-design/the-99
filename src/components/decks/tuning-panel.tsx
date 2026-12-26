@@ -38,6 +38,7 @@ import { AWAIT_RUN_POLL_MS, awaitRunSettled } from "./await-run";
 import {
   applySuggestionSet, pickSuggestion, readPullSourceFigures, readSuggestionSetBracket, undoSuggestionSet,
 } from "../../app/decks/tuning-v2-actions";
+import { SteadyLabel } from "../ui/steady-label";
 import { landOnRun } from "./reveal-tab";
 import { SuggestedChangesRun, type RunFigures, type SuggestionSetActions } from "./suggested-changes-run";
 import { AnalysisBanner } from "./analysis-banner";
@@ -76,7 +77,7 @@ import { freeCount, runFunding } from "../../lib/model/allowance-rule";
 import { creditAgain, creditFirst, creditShortStanding, creditSpent, creditTwo } from "../../lib/model/credit-line";
 import { CardSet } from "../cards/card-detail-context";
 import { ArrivalOrder } from "../ui/arrival-queue";
-import { held, waiting } from "../ui/pending-mark";
+import { BUSY_HOST, held, waiting } from "../ui/pending-mark";
 import { captureEngagement } from "../../lib/analytics/posthog";
 
 /**
@@ -502,6 +503,9 @@ export function TuningPanel({
   // running under, or null; a press's own `finally` only clears it when it still names that
   // exact press (round 4).
   const preparingRun = useRef<number | null>(null);
+  /** A v2 press is out: from the press until its run is drawn, asked about, refused, or dropped
+   *  because its request was edited meanwhile. Its button says so. */
+  const [sending, setSending] = useState(false);
   /** The v2 run this panel's press reserved, until the read that draws it lands. */
   const pressedRun = useRef<string | null>(null);
 
@@ -1010,6 +1014,7 @@ export function TuningPanel({
     if (preparingRun.current !== null) return;
     const mine = ++token.current;
     preparingRun.current = mine;
+    setSending(true);
     try {
       setRefused(null);
       let flushed = await flushLimitsNow();
@@ -1032,7 +1037,10 @@ export function TuningPanel({
       };
       await pressRun(mine, false, "", opts);
     } finally {
-      if (preparingRun.current === mine) preparingRun.current = null;
+      if (preparingRun.current === mine) {
+        preparingRun.current = null;
+        setSending(false);
+      }
     }
   }
 
@@ -1530,6 +1538,8 @@ export function TuningPanel({
   // v2 retires the `unchanged` gate and Suggest again (spec §8): one press, always Suggest changes, held off while the
   // deck is not at 99 (README item 1).
   const sendOff = blocked || v2Drift;
+  // Waiting wins over unavailable until the answer (pending pattern K5).
+  const sendDim = sendOff && !sending;
   const primaryLabel = v2 ? v2Copy.intake.send : unchangedShown ? copy.unchangedCta : primary.label;
   const limitsBox = (
     <>
@@ -1654,7 +1664,8 @@ export function TuningPanel({
           // Off 99 (or with no credit) a run would be refused: held off with Send, the confirm kept so its question
           // stands when the deck is back at 99.
           onAgain={() => { if (!sendOff) void pressV2(true); }}
-          againOff={sendOff}
+          againOff={sendDim}
+          pending={sending}
           onOpen={openRun ? () => openRun("suggested", same.runId, same.at, suggestedTier({ units: same.units, status: same.refunded ? "refunded" : "spent" })) : null}
         />
       ) : (
@@ -1686,10 +1697,11 @@ export function TuningPanel({
               onClick={() => (sendOff ? undefined : v2 ? void pressV2() : void press(unchangedShown || failure !== null || priorResult || reviewing))}
               ref={sendRef}
               aria-disabled={sendOff || undefined}
+              {...waiting(sending)}
               aria-describedby={stopDrawn !== null ? stopId : undefined}
-              className={`h-[44px] w-full rounded-[8px] text-[13.5px] font-semibold md:h-auto md:w-auto md:px-[20px] md:py-[11px] md:text-[14px] ${sendOff ? "cursor-default text-[color:var(--fg-disabled)] [border:1px_solid_var(--border-strong)]" : "text-[color:var(--accent-text)] [border:1px_solid_var(--accent)] hover:bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)] transition-colors"}`}
+              className={`${BUSY_HOST} h-[44px] w-full rounded-[8px] text-[13.5px] font-semibold md:h-auto md:w-auto md:px-[20px] md:py-[11px] md:text-[14px] ${sendDim ? "cursor-default text-[color:var(--fg-disabled)] [border:1px_solid_var(--border-strong)]" : "text-[color:var(--accent-text)] [border:1px_solid_var(--accent)] hover:bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)] transition-colors"}`}
             >
-              {primaryLabel}
+              {v2 ? <SteadyLabel hold={[v2Copy.intake.send, v2Copy.intake.sending]}>{sending ? v2Copy.intake.sending : primaryLabel}</SteadyLabel> : primaryLabel}
             </button>
             {stop ? (
               <TwoCreditStop
