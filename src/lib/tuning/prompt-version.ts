@@ -81,4 +81,6 @@ export const PROMPT_VERSION = 11;
 // 23 (2026-12-25, how the deck wins): the plan written with the deck's Overview is in the evidence, over the overview and the
 // focus and under the player's words, and the cut stage never takes a card it names unasked (`planCard`, `plan-line.ts`). What
 // the player says about the deck is named as its plan. A tagline is read only on a deck with no plan. The cached prefix changes with it.
-export const PROMPT_VERSION_V2 = 23;
+// 24 (2026-12-25, what a cut gives the deck): the second look writes out what each card going out gives the commander or the plan, and
+// takes off a cut whose reason missed it (`second-look.ts`). The cached prefix is unchanged.
+export const PROMPT_VERSION_V2 = 24;

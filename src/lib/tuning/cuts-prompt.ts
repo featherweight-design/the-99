@@ -19,8 +19,9 @@ import type { CutsPack, CutsPackCard } from "./cuts-evidence";
  * 8 (2026-12-24): no wording change; the named cuts are read once more against their cards' real text (`second-look.ts`).
  * 9 (2026-12-25): the deck's plan is what the player says it is and how its Overview says it wins (`plan-line.ts`), and a cut of a card
  * that plan names is discarded.
+ * 10 (2026-12-25): no wording change; the second look takes off a cut whose reason missed what the card gives the commander or the plan.
  */
-export const CUTS_PROMPT_VERSION = 9;
+export const CUTS_PROMPT_VERSION = 10;
 
 /** The last curve bucket holds that mana value and above, so it reads `7+`; a cite still uses 7. */
 const bucket = (cmc: number) => (cmc >= CURVE_MAX ? `${cmc}+` : `${cmc}`);
