@@ -13,10 +13,13 @@
  */
 import { preconReadingWrite, type PreconReadingColumns } from "../../src/lib/precons/reading-rule";
 
-export type SourceRow<C> = { file: string; listFingerprint: string; inputHash: string; model: string; content: C; inputTokens: number | null; outputTokens: number | null; costMicroUsd: number | null };
-export type TargetRow = { file: string; inputHash: string; current: boolean };
+export type SourceRow<C> = { file: string; listFingerprint: string; inputHash: string; model: string; content: C; inputTokens: number | null; outputTokens: number | null; costMicroUsd: number | null; /** Its "How this deck wins" (`planOf`), written onto the row after its Overview. */ plan?: string | null };
+export type TargetRow = { file: string; inputHash: string; current: boolean; plan?: string | null };
 /** The target's own request for a precon, or why it has none (`buildPreconRequest`). */
 export type TargetRequest = { file: string; ok: true; list: string; hash: string } | { file: string; ok: false; why: string };
+
+/** A stored plan as one comparable string: both databases hold it as jsonb, which keeps its keys in one order. */
+export const planOf = (wins: unknown): string | null => (wins ? JSON.stringify(wins) : null);
 
 export type CopyPlan<C> = {
   install: SourceRow<C>[];
@@ -51,6 +54,12 @@ export function planPreconOverviewCopy<C>(input: {
     }
     const src = source.get(req.file);
     if (had && had.inputHash === req.hash) {
+      // A plan is written onto a row after its Overview and is no part of the request's hash, so a fitting row whose plan
+      // the target lacks, or holds an older one of, is installed again. A source without a plan never takes the target's away.
+      if (src?.plan && src.plan !== (had.plan ?? null) && src.inputHash === req.hash && src.listFingerprint === req.list) {
+        plan.install.push(src);
+        continue;
+      }
       // The target's row was written for exactly these inputs (the request carries the list), so it
       // fits: left alone, or stamped current again if an earlier re-check had marked it not.
       if (had.current) plan.fresh += 1;

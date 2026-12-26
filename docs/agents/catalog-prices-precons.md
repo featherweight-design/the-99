@@ -109,6 +109,7 @@ Collector's Edition twin resolves to its plain edition through `twin_of`). No FK
   `--limit N` caps what is sent, never what is checked: every precon is still hashed and marked.
   A precon whose request cannot be built has its row marked not current too, and each answer is re-checked
   against the database's own request AT THE WRITE: one whose inputs moved during the batch is stored not current.
+- **Its "How this deck wins"** (`content.wins`) is written onto the row afterwards by `Win plans` with `precons` (`docs/agents/ops.md`), so it is no part of `input_hash`: the build keeps it through a rewrite of the same list, the copy installs a fitting row again when only its plan is new, and a deck started from the precon carries it. The precon's own page and the landing draw no plan.
 - **`PRECON_OVERVIEW_FORCE`** (the workflow's `force` input, comma-separated precon files) rewrites those rows though their hash still matches: for a row stored without a line it should have. Same cap, target guard and checks. A precon whose box has alternates but whose stored content lacks the alternate line is sent to the one repair (`stagesRepairTargets`, through the overview).
 - **The cap** is a worst-case stop in dollars: `PRECON_OVERVIEW_MAX_USD` or `--max-usd`, default and CEILING $15
   (`capMicroUsd` clamps), and a batch is sent only while dollars spent plus its worst case (counted input plus the full

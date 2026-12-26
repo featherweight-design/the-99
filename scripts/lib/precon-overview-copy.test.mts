@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planPreconOverviewCopy, planReadingCopy, type SourceRow } from "./precon-overview-copy";
+import { planOf, planPreconOverviewCopy, planReadingCopy, type SourceRow } from "./precon-overview-copy";
 import { PROFILE_VERSION } from "../../src/lib/profile/version";
 import { BRACKET_RULES_VERSION } from "../../src/lib/bracket/rules-version";
 
@@ -29,6 +29,22 @@ describe("planPreconOverviewCopy", () => {
     expect(plan.fresh).toBe(1);
     expect(plan.restamp).toEqual(["b"]);
     expect(plan.install).toEqual([]);
+  });
+
+  it("installs a fitting row again for a plan the target lacks or holds an older one of, and never takes one away", () => {
+    const fits = (file: string) => ({ file, inputHash: "h", current: true });
+    const plan = planPreconOverviewCopy({
+      source: [{ ...src("new", "h"), plan: "p2" }, { ...src("moved", "h"), plan: "p2" }, { ...src("same", "h"), plan: "p2" }, { ...src("bare", "h"), plan: null }, { ...src("other", "gone"), plan: "p2" }],
+      target: [{ ...fits("new"), plan: null }, { ...fits("moved"), plan: "p1" }, { ...fits("same"), plan: "p2" }, { ...fits("bare"), plan: "p1" }, fits("other")],
+      requests: ["new", "moved", "same", "bare", "other"].map((f) => req(f, "h")),
+    });
+    expect(plan.install.map((r) => r.file)).toEqual(["new", "moved"]);
+    expect(plan.fresh).toBe(3);
+  });
+
+  it("reads a plan as one string, and none as null", () => {
+    expect(planOf({ text: "Win.", parts: [] })).toBe(planOf({ text: "Win.", parts: [] }));
+    expect(planOf(null)).toBeNull();
   });
 
   it("replaces an installed row whose inputs moved with the source's when that fits, and marks it stale only when nothing does", () => {
