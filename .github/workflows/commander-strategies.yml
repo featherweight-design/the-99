@@ -1,0 +1,53 @@
+name: Commander strategies
+
+# Copy staging's written strategies (`commander_strategies`) to production (`pnpm db:copy:strategies`). By hand only: they are
+# written rarely, loaded on staging with `pnpm db:load:strategies`, and read there first. Calls no model.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Say what would be installed and write nothing
+        type: boolean
+        default: true
+
+concurrency:
+  group: commander-strategies
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: catalog-production
+    defaults:
+      run:
+        shell: bash
+    env:
+      CATALOG_COPY_SOURCE_URL: ${{ secrets.CATALOG_COPY_SOURCE_URL }}
+      CATALOG_COPY_TARGET_URL: ${{ secrets.CATALOG_DATABASE_URL }}
+      # Production's Neon branch. A guard, not a credential: the target must report exactly this.
+      CATALOG_COPY_TARGET_BRANCH: br-noisy-violet-a6vw4ess
+      DATABASE_URL: ${{ secrets.CATALOG_DATABASE_URL }}
+    steps:
+      - name: Fail loudly without the copy secret
+        run: |
+          if [ -z "$CATALOG_COPY_SOURCE_URL" ]; then
+            echo "::error::CATALOG_COPY_SOURCE_URL is not set in the catalog-production environment."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Copy strategies to production
+        run: |
+          echo "### Commander strategies: staging to \`catalog-production\`" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          pnpm --silent db:copy:strategies ${{ inputs.dry_run && '--dry-run' || '' }} 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"

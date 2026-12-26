@@ -46,10 +46,14 @@ export const PUBLIC_DIR = "src/lib/public";
  * `magic_story_posts` (Card of the week C1): Wizards' Magic Story posts found by the What's new sitemap reader (title,
  * link, date, never the text) and the set an admin matched each to. The card page's *The story* box links the set's
  * first matched post. Nothing about a person: the admin who matched it is not stored on the row.
+ *
+ * `commander_strategies` (Strategies for this commander): the less obvious strategies written for a commander, loaded on
+ * staging and copied. Written from the commander and the catalog alone; no reader owns a row.
  */
 export const ALLOWED_TABLES = new Set([
   "cards", "printings", "sets", "commander_support", "commander_support_cards", "card_bracket_flags", "catalog_refreshes",
   "precons", "precon_cards", "precon_synopses", "spellbook_variants", "lore_pieces", "magic_story_posts",
+  "commander_strategies",
 ]);
 
 /** Directories (under `src/lib`) a public loader may not reach, whatever they read: they hold, or sit in front of, per-user data. */

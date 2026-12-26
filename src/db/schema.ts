@@ -23,6 +23,7 @@ import type { CommanderRead } from "../lib/guided/v2/commander-read";
 import { withPendingDrops } from "../lib/flags/pending-drop";
 import { ALL_FEATURES, SWITCH_NAMES } from "../lib/flags/registry";
 import { ANNOUNCEMENT_KINDS, PUSH_OUTBOX_ALL_KINDS, STORED_KINDS } from "../lib/feed/kinds";
+import { STRATEGY_KINDS, STRATEGY_ROLES, type StrategyCard } from "../lib/commander-strategies/types";
 
 /**
  * Scryfall's set catalog (api.scryfall.com/sets). Sourced from /sets rather than derived
@@ -5805,4 +5806,38 @@ export const refusedModelCalls = pgTable("refused_model_calls", {
 }, (t) => [
   index("refused_model_calls_user_feature_idx").on(t.userId, t.feature, t.createdAt),
   index("refused_model_calls_created_at_idx").on(t.createdAt),
+]);
+
+/**
+ * The less obvious strategies written for a commander (`design/design_handoff_the99_commander_strategies/`), at most three each. Catalog
+ * data, the same for every reader: loaded once on staging (`pnpm db:load:strategies`) and copied to production
+ * (`pnpm db:copy:strategies`). Every text is the one its check corrected; a strategy the check called unsound is never stored.
+ *
+ * A pair is stored smaller id first, as `commander_pair_support` is. `cards` holds ids, never names: a builder keeps them. A
+ * run that takes a strategy stores its own copy of it, so a rewrite here never changes a deck already built.
+ */
+export const commanderStrategies = pgTable("commander_strategies", {
+  id: text("id").primaryKey(),
+  commanderOracleId: uuid("commander_oracle_id").notNull().references(() => cards.oracleId),
+  partnerOracleId: uuid("partner_oracle_id").references(() => cards.oracleId),
+  position: integer("position").notNull(),
+  kind: text("kind", { enum: STRATEGY_KINDS }).notNull(),
+  role: text("role", { enum: STRATEGY_ROLES }).notNull(),
+  name: text("name").notNull(),
+  pitch: text("pitch").notNull(),
+  why: text("why").notNull(),
+  turns: text("turns").notNull(),
+  early: text("early").notNull(),
+  wins: text("wins").notNull(),
+  catch: text("catch").notNull(),
+  /** The one card besides the commander the strategy stops without, or null. */
+  hingeOracleId: uuid("hinge_oracle_id").references(() => cards.oracleId),
+  cards: jsonb("cards").$type<StrategyCard[]>().notNull(),
+  loadedAt: timestamp("loaded_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  check("commander_strategies_order_check", sql`${t.commanderOracleId} < ${t.partnerOracleId}`),
+  check("commander_strategies_position_check", sql`${t.position} between 1 and 3`),
+  check("commander_strategies_kind_check", sql`${t.kind} in ('build', 'add')`),
+  check("commander_strategies_role_check", sql`${t.role} in ('strategy', 'win', 'layer', 'flex', 'defense')`),
+  unique("commander_strategies_place_unique").on(t.commanderOracleId, t.partnerOracleId, t.position).nullsNotDistinct(),
 ]);

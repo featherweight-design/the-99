@@ -69,6 +69,8 @@
     "db:build:precon-overviews": "tsx scripts/build-precon-overviews.ts",
     "db:copy:precon-overviews": "tsx scripts/copy-precon-overviews.ts",
     "db:copy:prose": "tsx scripts/copy-commander-prose.ts",
+    "db:load:strategies": "tsx scripts/load-commander-strategies.ts",
+    "db:copy:strategies": "tsx scripts/copy-commander-strategies.ts",
     "db:restamp:prose": "tsx scripts/restamp-prose.ts",
     "push:keys": "node scripts/push-keys.mjs",
     "probe:routes": "node scripts/probe-routes.mjs",
