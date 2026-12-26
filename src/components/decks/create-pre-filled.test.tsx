@@ -6,6 +6,7 @@ import { avail, heldBy } from "../commanders/availability-fixture";
 import { availabilityCopy } from "../../lib/copy/availability";
 import { describe, expect, it, vi } from "vitest";
 import { guidedBuildCopy } from "../../lib/copy/guided-build";
+import { strategyIdeasCopy } from "../../lib/copy/strategy-ideas";
 import { helpMeChooseCopy } from "../../lib/copy/help-me-choose";
 import { createPreFilledCopy, renameCopy } from "../../lib/copy/decks-builder";
 
@@ -131,7 +132,7 @@ describe("CreatePreFilled", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(4);
     fireEvent.click(screen.getByRole("button", { name: "Show all 6 cards" }));
     expect(screen.getAllByRole("listitem")).toHaveLength(6);
-    fireEvent.click(screen.getByRole("button", { name: "Show fewer", expanded: true }));
+    fireEvent.click(screen.getByRole("button", { name: strategyIdeasCopy.showFewer, expanded: true }));
     expect(screen.getByRole("button", { name: "Show all 6 cards", expanded: false })).toBeTruthy();
     unmount();
     render(<CreatePreFilled {...base} picks={many(4)} />);
@@ -157,9 +158,9 @@ describe("CreatePreFilled", () => {
     const ids = picks.map((p) => p.oracleId);
     render(<CreatePreFilled {...base} selectedOracleIds={ids} picks={picks} strategyName="Walkers from the yard" />);
     const block = screen.getByTestId("build-picks");
-    expect(block.textContent).toContain("Your strategy");
+    expect(block.textContent).toContain(guidedBuildCopy.choice.withStrategy.label);
     expect(block.textContent).toContain("Walkers from the yard");
-    expect(block.textContent).not.toContain("Your picks");
+    expect(block.textContent).not.toContain(guidedBuildCopy.choice.picks.label(6));
     expect(screen.getByRole("radio", { name: /Free build/ }).closest("label")!.textContent).toContain("Its 6 cards, then we fill");
     expect(screen.getByRole("radio", { name: /Just the commander/ }).closest("label")!.textContent).toContain("Gishath, its 6 cards and 93 empty slots");
     fireEvent.change(screen.getByLabelText(renameCopy.fieldAria), { target: { value: "Walkers" } });
