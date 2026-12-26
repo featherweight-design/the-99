@@ -2,7 +2,7 @@
 
 // Suggested changes v2's intake (handoff `design_handoff_the99_suggested_changes_v2`, Intake board; plan 2026-10-27, UI
 // PR 5): the lead and three numbered steps, every one in view, sent by the panel's one Suggest changes press. Step 1 is
-// the count, 1 to 20; step 2 the request box (never pre-filled), the "What we noticed" chips wrapped under it at both
+// the count, 5 to 15; step 2 the request box (never pre-filled), the "What we noticed" chips wrapped under it at both
 // widths and the Bracket card (beside the box on desktop, the box growing to its height; under the chips on a phone);
 // step 3 the shipped Kept for this deck box, unchanged. Controlled: the panel holds every value, so its press reads what
 // is on screen, and a drift off 99 keeps all of it.
@@ -21,7 +21,6 @@ import { appendSentence, removeSentence, type BracketCard, type NoticedChip } fr
 import { CountStepper } from "../ui/count-stepper";
 import { BracketMark } from "./bracket-mark";
 import { HIGHLIGHT_MS, TuningNotesField, type HighlightTail } from "./tuning-notes-field";
-import { unitsFor } from "../../lib/tuning/v2/charge";
 import { BUSY_HOST, waiting } from "../ui/pending-mark";
 import { SteadyLabel } from "../ui/steady-label";
 import { ArrowLabel } from "../ui/chevron";
@@ -189,16 +188,6 @@ export function CountWords({ count }: { count: number }) {
     <>
       <span className="font-semibold" style={{ color: "var(--fg)" }}>{split > 0 ? line.slice(0, split + 1) : line}</span>
       {split > 0 ? line.slice(split + 1) : null}
-      {/* SC-Cost A: above 10 the run costs 2 credits (`unitsFor`); at 10 and under the line is the shipped one. */}
-      {unitsFor(count) > 1 ? (
-        <span
-          data-sc-two-credits=""
-          className="ml-[6px] inline-flex h-[20px] items-center whitespace-nowrap rounded-full px-[8px] align-[1px] font-mono text-[10.5px] font-medium"
-          style={{ color: "var(--accent-text)", border: "1px solid var(--accent-shadow)" }}
-        >
-          {copy.count.twoCredits}
-        </span>
-      ) : null}
       <span className="font-mono text-[10.5px]" style={{ color: "var(--fg-faint)" }}>
         {" · "}{count >= MAX_COUNT ? copy.count.atMax : copy.count.range}
       </span>
@@ -264,10 +253,10 @@ export function DriftLine({ at, over, onTopOff, onProposedCuts }: { at: number; 
  * that asked. `Run it again` presses with `confirmed`; `Open Oct 26’s run` reopens that run read-only as History does,
  * and is drawn only where History is (the Tuning hub).
  */
-export function SameRequestConfirm({ at, count, onAgain, onOpen, againOff = false, pending = false }: {
+export function SameRequestConfirm({ at, onAgain, onOpen, againOff = false, pending = false, nothing = false }: {
   at: string; onAgain: () => void; onOpen: (() => void) | null;
-  /** The request's count: a new run of more than 10 changes costs 2 credits (`unitsFor`), and the body says so. */
-  count: number;
+  /** That run left nothing to apply, so it is not asked again: the way on is a change to the request. */
+  nothing?: boolean;
   /** The deck is off 99: a run would be refused, so `Run it again` is held off with Send (the drift line says why). */
   againOff?: boolean;
   /** The new run is being reserved: `Run it again` waits. */
@@ -275,7 +264,7 @@ export function SameRequestConfirm({ at, count, onAgain, onOpen, againOff = fals
 }) {
   const date = localDay(new Date(at));
   const same = copy.same;
-  const [lead, rest] = leadSentence(same.body(date, unitsFor(count)), ", ");
+  const [lead, rest] = leadSentence((nothing ? same.nothing : same.body)(date), ", ");
   const head = lead.replace(/,$/, "");
   return (
     <div data-sc-same="" role="group" aria-label={head} className={`${NOTICE_BOX} gap-[10px] px-[14px] py-[12px]`} style={noticeStyle("var(--accent)")}>
@@ -283,6 +272,7 @@ export function SameRequestConfirm({ at, count, onAgain, onOpen, againOff = fals
         <span className="font-semibold" style={{ color: "var(--fg)" }}>{head}</span>
         {`,${rest}`}
       </p>
+      {nothing ? null : (
       <div className="grid grid-cols-2 gap-[8px] md:flex">
         <button
           type="button"
@@ -303,6 +293,7 @@ export function SameRequestConfirm({ at, count, onAgain, onOpen, againOff = fals
           </button>
         ) : null}
       </div>
+      )}
     </div>
   );
 }

@@ -36,8 +36,8 @@ export const tuningHubCopy = {
       name: "Suggested changes",
       purpose: "Up to five swaps, read from your games, their notes and the list.",
       cost: "1 credit per run",
-      /** Engineering (Hugh 2026-10-30): the cost of a v2 run (every reader's since its switch retired, 2026-12-21). A v2 run costs 1
-       *  credit for 1 to 10 changes and 2 for more than 10. Chosen where it draws: the hub's tile, the Tools card. */
+      /** Engineering (Hugh 2026-10-30): the cost of a v2 run (every reader's since its switch retired, 2026-12-21). A v2 run costs 2
+       *  credits at any count. Chosen where it draws: the hub's tile, the Tools card. */
       costV2: suggestedChangesV2Cost,
       /** Engineering (plan 2026-10-11): Suggested changes reads the deck's reading, and a deck
        *  over 100 has none, so its tile is inert there and says why. */
@@ -92,7 +92,7 @@ export const tuningHubCopy = {
     regionLabel: "Runs",
     tool: { suggested: "Suggested", mana: "Mana", cuts: "Cuts" },
     /** `refunded` (Suggested changes v2, History A): the tier struck, its credit back. */
-    /** `credit2`: a Suggested changes v2 run of more than 10 changes, which cost 2 (`unitsFor`, Hugh 2026-10-30). */
+    /** `credit2`: a run that cost 2: every Suggested changes run since 2026-12-25, and before it one of more than 10 changes. */
     tier: { free: "free", credit: "1 credit", credit2: "2 credits", deeper: "proposed cuts", refunded: "refunded" },
     /** `short` (Suggested changes v2, History A): a list came back under the count asked. */
     outcome: { ok: "ok", short: "short", refused: "refused", failed: "failed", stopped: "stopped", running: "running" },
@@ -146,6 +146,8 @@ export const tuningHubCopy = {
         `${over} over${roles.length ? ` · ${roles.map((r) => `${r.label} ${r.over} over`).join(", ")}` : ""}`,
       failed: "didn’t finish · credit back",
       refused: "found nothing it could check · credit back",
+      /** One that kept 1 of its 2 credits (`tuning/v2/misses.ts`). */
+      refusedPart: "found nothing it could check · 1 credit back",
       stopped: { suggested: "stopped while reading · credit back", deeper: "stopped while naming · credit back" },
       /** Engineering (Mana Balance PR 3): the Colors card's own totals, as the tool's sub-line
        *  states them. The canvas fixtures (`green short by 3`, `every color covered`) are R1

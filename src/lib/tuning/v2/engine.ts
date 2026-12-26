@@ -164,7 +164,7 @@ export type V2Report = {
 export type RunV2Args = {
   callModel: V2CallModel;
   pack: EvidencePack;
-  /** The player's count, 1 to 20. */
+  /** The player's count, `MIN_COUNT` to `MAX_COUNT`. */
   n: number;
   /** The player's words for this run, or empty. Sent and validated as the pack's `notes` (`buildPromptV2`). */
   request: string;
@@ -176,6 +176,8 @@ export type RunV2Args = {
   pairAfter?: (cutOracleId: string, addOracleId: string) => number[] | null | Promise<number[] | null>;
   /** For an addition: the lowest bracket any deck holding the card can be (`aimDrops`' Down rule); absent, none is read. */
   cardFloor?: (side: V2Side, line: ValidatedSuggestion) => number | null | Promise<number | null>;
+  /** The player is past the day's free misses, so a run that finds nothing keeps a credit (`misses.ts`). */
+  missCosts?: boolean;
   budgetMs: number;
   now?: () => number;
   callCapMs?: number;
@@ -669,6 +671,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     cuts: { kept: cuts.kept.length, target: cuts.target, drops: cuts.drops, underProduced: cuts.underProduced },
     cutsFailed: cutsFailed !== null,
     budgetReached,
+    missCosts: args.missCosts,
   });
   const why = await whyCall();
   return { additions, cuts, calls, callCount: calls.length, cutsFailed, budgetReached, strippedCites, reworded, charge, why };

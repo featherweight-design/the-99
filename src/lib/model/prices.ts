@@ -218,7 +218,7 @@ export const FEATURE_CALLS: Readonly<Record<ModelFeature, {
   // press refuses a prompt over `FITS_READ_INPUT_CEILING`, so this prices the worst it can settle at.
   fits_read: { model: FITS_READ_MODEL, inputCeilingTokens: FITS_READ_INPUT_CEILING, maxTokens: FITS_READ_MAX_TOKENS, callsPerWrite: 1 },
   // Suggested changes v2 (plan 2026-10-27, P1): its own key, so v10's `tuning` row above is untouched. A run is at most FOUR
-  // streamed calls (additions, cuts, and one refill each; `runV2`), each priced at N=20's ceiling: ask 30, reply 22,000
+  // streamed calls (additions, cuts, and one refill each; `runV2`), each priced at N=15's ceiling: ask 23, reply 17,800
   // tokens (`replyCeilingFor`). INPUT: `buildPromptV2` on the two fixture decks (`scripts/fixtures/tuning-pack.json`, 82
   // cards; `tuning-v2-round4.json`, 92) with a 500-character request, measured 2026-10-27 in characters: 10,991 for the
   // first ask, 20,301 for the worst one, a cut refill told 30 additions coming in and 45 rejections (about 7,000 tokens at

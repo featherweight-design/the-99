@@ -3227,13 +3227,13 @@ export const modelCalls = pgTable("model_calls", {
   // which is every row from before it. Set at reserve, never moved: the row's status alone decides
   // whether it still counts against its lot. No `on delete`: the purge deletes calls before lots.
   creditGrantId: uuid("credit_grant_id").references(() => creditGrants.id),
-  // THE CREDITS THE RUN COSTS (migration 0205). 1 for every feature but a Suggested changes v2 run asking
-  // for more than 10 swaps, which costs 2 (`unitsFor`, `tuning/v2/charge.ts`), as do Upgrade this precon and a guided v1
+  // THE CREDITS THE RUN COSTS (migration 0205). 1 for every feature but a Suggested changes v2 run,
+  // which costs 2 (`RUN_UNITS`, `tuning/v2/charge.ts`), as do Upgrade this precon and a guided v1
   // run (`UPGRADE_UNITS`, `GUIDED_UNITS`), and 0 for the Overview an
   // upgraded precon deck is started with, which its run's 2 credits already paid for (migration 0234,
   // `reserveModelCall`: a player call whose dollars count toward the month and whose credits do not). A guided build v2
-  // run costs 3 (`GUIDED_V2_UNITS`, migration 0317). Written at reserve, never
-  // moved; every counter over this table sums it, never counts rows. One source funds the whole run.
+  // run costs 3 (`GUIDED_V2_UNITS`, migration 0317). Written at reserve, and lowered
+  // only by a settle that charges less (`FEW_UNITS`); every counter over this table sums it, never counts rows. One source funds the whole run.
   units: smallint("units").notNull().default(1),
 }, (t) => [
   check("model_calls_units_check", sql`${t.units} between 0 and 3`),
@@ -3576,7 +3576,7 @@ export const deckSuggestionRuns = pgTable("deck_suggestion_runs", {
    *  as a status. */
   validationReport: jsonb("validation_report").$type<ValidationReport>(),
   // Suggested changes v2 (spec 2026-10-27 §8). Null on every v10 run and every Proposed cuts run: a run with a count is v2.
-  /** N, the cards in (and out) the player asked for, 1 to 20. */
+  /** N, the cards in (and out) the player asked for, 5 to 15 (1 to 20 before 2026-12-25). */
   requestedCount: smallint("requested_count"),
   /** The player's typed request, the same text that went to the model (Hugh, §12 Q5). Purged with the account. */
   requestText: text("request_text"),

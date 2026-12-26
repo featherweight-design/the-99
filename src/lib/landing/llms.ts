@@ -1,6 +1,8 @@
 import { landingCopy } from "../copy/landing";
 import { openSignUpCopy } from "../copy/open-sign-up";
 import { publicPagesCopy } from "../copy/public-pages";
+import { UPGRADE_UNITS } from "../precons/upgrade/constants";
+import { listedTools } from "./tools";
 
 /**
  * `/llms.txt`: what The 99 is, in plain text, for an AI agent reading the site (llmstxt.org's layout: a title, a quoted
@@ -10,8 +12,8 @@ import { publicPagesCopy } from "../copy/public-pages";
  */
 export function llmsText(origin: string, upgrade: boolean, open = false): string {
   const { hero, loop, credits, launch, meta } = landingCopy;
-  // The landing's own rule (`listedTools`): Upgrade this precon and the Guided build ride one switch, the Guided build first.
-  const tools = upgrade ? [landingCopy.guidedTool, ...landingCopy.tools, landingCopy.upgradeTool] : landingCopy.tools;
+  // The landing's own list and order. No cost is written here, so the units only sort it.
+  const tools = listedTools(upgrade ? { units: UPGRADE_UNITS } : null);
   return [
     "# The 99",
     "",

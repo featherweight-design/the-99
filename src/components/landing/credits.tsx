@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { CopyLines } from "../copy-lines";
 import { landingCopy } from "../../lib/copy/landing";
-import { GUIDED_V2_UNITS } from "../../lib/guided/constants";
+import { listedTools, runCost } from "../../lib/landing/tools";
 import type { LandingClaims } from "../../lib/public/landing-claims";
 import { CountUp } from "../ui/count-up";
 import { CostSheet } from "./cost-sheet";
@@ -11,17 +11,6 @@ import { Lead, rise, Section } from "./section";
 
 const c = landingCopy.credits;
 const TOOLS = landingCopy.tools;
-type Tool = (typeof TOOLS)[number] | typeof landingCopy.upgradeTool | typeof landingCopy.guidedTool;
-/** The paid tools as listed: the Guided build first and Upgrade this precon last, both only while Upgrade's switch is on app-wide
- *  (addendum credits, call 6; About refresh R2, G7). */
-export function listedTools(upgrade: LandingClaims["upgrade"]): readonly Tool[] {
-  return upgrade ? [landingCopy.guidedTool, ...TOOLS, landingCopy.upgradeTool] : TOOLS;
-}
-/** What one run of a tool takes at its low cost, and whether some runs take one more (Suggested changes past 10 under v2).
- *  Upgrade this precon charges what the claims carry (`UPGRADE_UNITS`) and the Guided build `GUIDED_V2_UNITS` (the launch build), never a figure typed here. */
-function runCost(tool: Tool, suggestedTwo: boolean, upgradeUnits: number): { low: number; more: boolean } {
-  return { low: tool.id === "upgrade" ? upgradeUnits : tool.id === "guided" ? GUIDED_V2_UNITS : 1, more: tool.id === "suggested" && suggestedTwo };
-}
 /** The picture claims three runs of each of the five tools: it is drawn only when the grant is exactly that. */
 const RUNS = 3;
 
@@ -39,23 +28,23 @@ function Tile({ icon, size, quiet }: { icon: IconName; size: number; quiet?: boo
 }
 
 /** Pure: whether the grant is exactly three runs of every writing tool, the claim the picture and the sentence make. */
-export function coversEveryToolThreeTimes(welcome: LandingClaims["welcome"]): boolean {
-  return welcome !== null && welcome.units === TOOLS.length * RUNS;
+export function coversEveryToolThreeTimes(welcome: LandingClaims["welcome"], suggestedTwo: boolean): boolean {
+  return welcome !== null && welcome.units === TOOLS.reduce((sum, t) => sum + runCost(t, suggestedTwo, 0), 0) * RUNS;
 }
 
-/** Pure: whether the grant covers every listed tool twice at its low cost, the claim the twice sentence makes (R1b). */
-export function coversEveryToolTwice(welcome: LandingClaims["welcome"], upgrade: LandingClaims["upgrade"]): boolean {
+/** Pure: whether the grant covers every listed tool twice, the claim the twice sentence makes (R1b). */
+export function coversEveryToolTwice(welcome: LandingClaims["welcome"], upgrade: LandingClaims["upgrade"], suggestedTwo: boolean): boolean {
   const units = upgrade?.units ?? 0;
-  return welcome !== null && welcome.units >= 2 * listedTools(upgrade).reduce((sum, t) => sum + runCost(t, false, units).low, 0);
+  return welcome !== null && welcome.units >= 2 * listedTools(upgrade).reduce((sum, t) => sum + runCost(t, suggestedTwo, units), 0);
 }
 
-/** Pure: whether the grant covers every listed tool once at its low cost (reward credits: 10 is exactly that). */
-export function coversEveryToolOnce(welcome: LandingClaims["welcome"], upgrade: LandingClaims["upgrade"]): boolean {
+/** Pure: whether the grant covers every listed tool once. */
+export function coversEveryToolOnce(welcome: LandingClaims["welcome"], upgrade: LandingClaims["upgrade"], suggestedTwo: boolean): boolean {
   const units = upgrade?.units ?? 0;
-  return welcome !== null && welcome.units >= listedTools(upgrade).reduce((sum, t) => sum + runCost(t, false, units).low, 0);
+  return welcome !== null && welcome.units >= listedTools(upgrade).reduce((sum, t) => sum + runCost(t, suggestedTwo, units), 0);
 }
 
-/** R1b: one tile per paid tool, a filled diamond per credit a run takes and a hollow one for a credit only some runs take. Seven
+/** R1b: one tile per paid tool, a diamond per credit a run takes. Seven
  *  tools (with the Guided build) don't fit one row below 768, where their labels run into each other: there it wraps four to a row. */
 function CostStrip({ upgrade, suggestedTwo }: { upgrade: { units: number }; suggestedTwo: boolean }) {
   const tools = listedTools(upgrade);
@@ -72,8 +61,7 @@ function CostStrip({ upgrade, suggestedTwo }: { upgrade: { units: number }; sugg
           return (
             <li key={tool.id} className="anim-gentle-in flex flex-col items-center gap-[7px] text-center" style={rise(i + 3)}>
               <span className="flex gap-[4px]">
-                {Array.from({ length: cost.low }, (_, d) => <i key={d} className="block h-[8px] w-[8px] rotate-45 bg-[color:var(--accent)]" />)}
-                {cost.more && <i className="block h-[8px] w-[8px] rotate-45 border border-solid border-[color:var(--accent)]" />}
+                {Array.from({ length: cost }, (_, d) => <i key={d} className="block h-[8px] w-[8px] rotate-45 bg-[color:var(--accent)]" />)}
               </span>
               <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[9px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-inset)] text-[color:var(--fg-muted)]">
                 <Icon name={tool.icon} size={18} />
@@ -87,15 +75,15 @@ function CostStrip({ upgrade, suggestedTwo }: { upgrade: { units: number }; sugg
   );
 }
 
-function ThreeTimes({ units }: { units: number }) {
+function ThreeTimes({ units, suggestedTwo }: { units: number; suggestedTwo: boolean }) {
   return (
     <div className="flex flex-col gap-[12px] border-t border-solid border-t-[color:var(--border)] pt-[16px] md:col-span-3">
       <p className="m-0 text-center font-mono text-[10px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{c.threeTimes(units)}</p>
       <ul aria-hidden="true" className="m-0 grid list-none grid-cols-5 gap-[6px] p-0">
-        {TOOLS.map((tool, i) => (
+        {listedTools(null).map((tool, i) => (
           <li key={tool.id} className="anim-gentle-in flex flex-col items-center gap-[7px] text-center" style={rise(i + 3)}>
             <span className="flex gap-[4px]">
-              {Array.from({ length: RUNS }, (_, d) => <i key={d} className="block h-[8px] w-[8px] rotate-45 bg-[color:var(--accent)]" />)}
+              {Array.from({ length: RUNS * runCost(tool, suggestedTwo, 0) }, (_, d) => <i key={d} className="block h-[8px] w-[8px] rotate-45 bg-[color:var(--accent)]" />)}
             </span>
             <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[9px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-inset)] text-[color:var(--fg-muted)]">
               <Icon name={tool.icon} size={18} />
@@ -112,11 +100,11 @@ function ValueBlock({ claims }: { claims: LandingClaims }) {
   const { welcome, buying } = claims;
   // While Upgrade this precon is listed (R1b) the three-times picture never draws: the cost strip does, with the twice sentence
   // only when the grant covers it. Off, everything is as shipped.
-  const three = claims.upgrade === null && welcome !== null && coversEveryToolThreeTimes(welcome);
-  const twice = claims.upgrade !== null && coversEveryToolTwice(welcome, claims.upgrade);
+  const three = claims.upgrade === null && welcome !== null && coversEveryToolThreeTimes(welcome, claims.suggestedTwo);
+  const twice = claims.upgrade !== null && coversEveryToolTwice(welcome, claims.upgrade, claims.suggestedTwo);
   const free = claims.weekly ? c.weekly : c.daily;
-  const once = claims.weekly && !twice && claims.upgrade !== null && coversEveryToolOnce(welcome, claims.upgrade);
-  const covers = once ? c.once : three ? (claims.suggestedTwo ? c.enoughV2 : c.enough) : twice ? (claims.suggestedTwo ? c.twiceV2 : c.twice) : null;
+  const once = claims.weekly && !twice && claims.upgrade !== null && coversEveryToolOnce(welcome, claims.upgrade, claims.suggestedTwo);
+  const covers = once ? c.once : three ? c.enough : twice ? c.twice : null;
   // Each copy line is its own text node (drawn below in its own span) so the copy editor can match it to its row; joined into one string it matches none.
   const sentence = [covers, buying ? (covers ? c.keepGoing : c.moreCredits) : null].filter((line): line is NonNullable<typeof line> => Boolean(line));
   return (
@@ -149,7 +137,7 @@ function ValueBlock({ claims }: { claims: LandingClaims }) {
           {buying && <> <CostSheet buying={buying} /></>}
         </p>
       )}
-      {three && welcome && <ThreeTimes units={welcome.units} />}
+      {three && welcome && <ThreeTimes units={welcome.units} suggestedTwo={claims.suggestedTwo} />}
       {claims.upgrade && welcome && <CostStrip upgrade={claims.upgrade} suggestedTwo={claims.suggestedTwo} />}
     </div>
   );

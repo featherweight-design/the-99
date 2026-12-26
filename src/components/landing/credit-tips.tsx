@@ -3,14 +3,13 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { landingCopy } from "../../lib/copy/landing";
 import { GUIDED_V2_UNITS } from "../../lib/guided/constants";
+import type { Tool } from "../../lib/landing/tools";
 import { prefersReducedMotion } from "../../lib/ui/motion";
 import { noteAppScroll } from "../../lib/ui/reveal";
 import { useMinWidth } from "../ui/use-min-width";
 import { Icon } from "./icons";
 
 const c = landingCopy;
-
-type Tool = (typeof landingCopy.tools)[number] | typeof landingCopy.upgradeTool | typeof landingCopy.guidedTool;
 
 const LEAD_INK: Record<string, string> = { "+": "text-[color:var(--success)]", "−": "text-[color:var(--danger)]" };
 
@@ -55,10 +54,10 @@ function restingOffset(el: Element): number {
  * where it was on screen and then brings the whole tip into view. Hover only shows and hides it, as shipped.
  */
 export function CreditTips({ suggestedTwo = true, tools = c.tools, upgradeUnits = 0, whereFor, divider }: {
-  /** Suggested changes reads 1–2 credits (v2). Its switch retired 2026-12-21, so this defaults to true; false (1 credit a
+  /** Suggested changes reads 2 credits (v2). Its switch retired 2026-12-21, so this defaults to true; false (1 credit a
    *  run) is no longer drawn. */
   suggestedTwo?: boolean;
-  /** The rows (`listedTools`: the Guided build first and Upgrade this precon last while they are listed), with what Upgrade's run charges (the Guided build's is `GUIDED_V2_UNITS`, the launch build). */
+  /** The rows (`listedTools`, by what a run costs), with what Upgrade's run charges (the Guided build's is `GUIDED_V2_UNITS`, the launch build). */
   tools?: readonly Tool[];
   upgradeUnits?: number;
   /** The credits modal's slot (D9, E2): a second line under a row, its where line (a link when the row has a landing). Unset, the row is one line as on the landing. */

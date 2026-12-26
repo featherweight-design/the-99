@@ -12,6 +12,7 @@ import { createPortal } from "react-dom";
 import type { WelcomeWhereFrom } from "../../lib/analytics/tool-events";
 import { creditsCopy } from "../../lib/copy/credits";
 import { landingCopy } from "../../lib/copy/landing";
+import { listedTools } from "../../lib/landing/tools";
 import { sheetDay, welcomeCreditsCopy, type LeadLine } from "../../lib/copy/welcome-credits";
 import type { SheetRow, WelcomeFacts } from "../../lib/payments/welcome-sheet";
 import { ModalChrome } from "../decks/receipt-modal";
@@ -126,8 +127,7 @@ export function CreditsModal({ uses, onClose, returnFocusRef, onCreditsPage = fa
   const byId = new Map<string, SheetRow>();
   for (const r of [...(sheet?.lead ?? []), ...(sheet?.rows ?? [])]) byId.set(TOOL_OF_ROW[r.id], r);
   // The sheet decides which rows this reader sees and in what order; with none (every row off) the landing's own list stands.
-  // The Guided build rides Upgrade's switch (About refresh R2, G7), so it is listed with it, last.
-  const all = uses.upgradeUnits ? [...landingCopy.tools, landingCopy.upgradeTool, landingCopy.guidedTool] : landingCopy.tools;
+  const all = listedTools(uses.upgradeUnits ? { units: uses.upgradeUnits } : null, "up");
   const tools = sheet ? [...sheet.lead, ...sheet.rows].flatMap((r) => all.filter((t) => t.id === TOOL_OF_ROW[r.id])) : all;
   // The line sits over the first row it speaks for, taken from the rows drawn (a row the landing list drops cannot host it).
   const firstRow = sheet?.shape === "locked" ? tools[0] : tools.find((t) => sheet?.rows.some((r) => TOOL_OF_ROW[r.id] === t.id));

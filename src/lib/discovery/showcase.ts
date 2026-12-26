@@ -111,7 +111,7 @@ export function toolCardOf(t: Tool, input: CardInput): ToolCardModel {
   };
 }
 
-/** The cost chip: the registry's, but Suggested changes' says what v2 costs (Hugh 2026-10-30: 2 credits over 10 changes;
+/** The cost chip: the registry's, but Suggested changes' says what v2 costs (Hugh 2026-10-30: 2 credits a run, 2026-12-25;
  *  its switch retired 2026-12-21). */
 function creditOf(t: Tool): string | null {
   if (t.id === "suggested-changes") return tuningHubCopy.tools.suggested.costV2;

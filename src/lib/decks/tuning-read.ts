@@ -17,6 +17,7 @@ import {
 import { readAllowance } from "../model/allowance";
 import { withPayments } from "../payments/flag";
 import { cacheForUser } from "../cache/user-lists";
+import { captureServerError } from "../sentry/capture";
 import type { WrittenPlan } from "../tuning/plan-line";
 import { playerWords } from "../how-deck-wins/words";
 import { listFingerprint, profileFingerprint } from "../profile/fingerprint";
@@ -33,6 +34,7 @@ import { readShownSynopsis } from "../synopsis/generate";
 import { pastReapCutoff, reapIn } from "../tuning/reap-runs";
 import type { TuningItem, TuningLive, TuningRun, TuningState, V2Ask } from "../tuning/state";
 import { lineFacts } from "../tuning/v2/line-facts";
+import { readMissWarning } from "../tuning/v2/misses";
 import { pastRunMoved } from "../tuning/v2/read-list";
 import { runUnits } from "../tuning/run-charge";
 import type { ValidatedSuggestion, ValidationReport } from "../tuning/validate";
@@ -294,7 +296,7 @@ export async function readTuningState(
     ...askColumns,
   }).from(deckSuggestionRuns).where(okRunWhere(deckId, userId, runId))
     .orderBy(desc(deckSuggestionRuns.createdAt)).limit(1);
-  const [[newest], [newestOk], [reviewed], [games], allowance] = await Promise.all([
+  const [[newest], [newestOk], [reviewed], [games], allowance, misses] = await Promise.all([
     db.select({
       id: deckSuggestionRuns.id,
       status: deckSuggestionRuns.status,
@@ -313,6 +315,11 @@ export async function readTuningState(
     db.select({ count: sql<number>`count(*)::int` }).from(deckGames)
       .where(and(eq(deckGames.deckId, deckId), eq(deckGames.userId, userId))),
     readAllowance(userId, now, "tuning").then((a) => withPayments(a, env)),
+    // A line on the form, never the panel: unread, it says nothing.
+    readMissWarning(userId, now).catch((err: unknown) => {
+      captureServerError("tuning.misses", err);
+      return null;
+    }),
   ]);
 
   const run: TuningRun | null = newest ? {
@@ -347,6 +354,7 @@ export async function readTuningState(
       : false,
     allowance,
     gameCount: games?.count ?? 0,
+    ...(misses !== null ? { misses } : {}),
     newestPriceAsOf,
     allLocked: opts.allLocked ?? null,
     review: reviewed
@@ -380,10 +388,13 @@ export function askOf(row: {
   if (row.requestedCount === null) return undefined;
   const choice = row.bracketChoice;
   const restrictions = row.validationReport?.v2?.restrictions ?? null;
+  const charge = row.validationReport?.v2?.charge;
   return {
     runId: row.id,
     requestedCount: row.requestedCount,
     units: row.units,
+    ...(charge?.outcome === "spent" && charge.units !== undefined ? { few: true as const } : {}),
+    ...(charge?.outcome === "spent" && charge.why !== undefined ? { miss: true as const } : {}),
     request: row.requestText && row.requestText.trim() !== "" ? row.requestText : null,
     bracket: (choice === "keep" || choice === "down" || choice === "up") && row.bracketTarget !== null
       ? { choice, target: row.bracketTarget, ...(row.bracketLow != null ? { low: row.bracketLow } : {}) } : null,

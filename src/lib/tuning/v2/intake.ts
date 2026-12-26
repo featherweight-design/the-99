@@ -183,10 +183,10 @@ export function hasOverviewContent(content: Pick<CheckedSynopsis, "primer" | "ke
   return !!content && ((content.primer?.strategy.length ?? 0) > 0 || (content.keyCards?.length ?? 0) > 0 || !!content.wins);
 }
 
-/** The wait hint beside the credit line, by N: the handoff's three measured points (3, 10, 20), each N to the nearest
- *  (6 is nearer 3 than 10; 15, halfway, takes the 10). */
+/** The wait hint beside the credit line, by N: the shorter of its two hints up to 6, the longer above that. Both were measured
+ *  before the 5 to 15 range, at 3 and 10; 6 is nearer 3. */
 export function usualFor(n: number): string {
-  return n <= 6 ? copy.usual[3] : n <= 15 ? copy.usual[10] : copy.usual[20];
+  return n <= 6 ? copy.usual[5] : copy.usual[10];
 }
 
 /**

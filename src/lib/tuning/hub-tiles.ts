@@ -2,6 +2,7 @@
 // flight if there is one, and otherwise the newest finished run and what came of it. Pure, so the
 // rules are unit tested; `hub-read.ts` reads the rows.
 
+import type { Allowance } from "../model/allowance-rule";
 import { reapCutoff } from "./reaper";
 
 export type HubTool = "suggested_changes" | "proposed_cuts";
@@ -39,6 +40,9 @@ export type HubTiles = Record<HubTool, HubTileRun | null> & {
    *  run that was in flight on arrival and settles before the tool's own first read still counts
    *  as this visit's. Absent when the read did not carry it. */
   seen?: Record<"suggested" | "cuts", { okKey: string | null; runId: string | null }>;
+  /** The reader's credits, so Suggested changes' tile is held when none can start a run (`runHold`). Absent when that
+   *  read failed: the tile then opens, and the panel's own read decides. */
+  allowance?: Allowance;
 };
 
 /**

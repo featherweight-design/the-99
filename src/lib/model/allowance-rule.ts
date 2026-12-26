@@ -133,7 +133,7 @@ export const RESERVATION_TTL_MS = 10 * 60 * 1000;
 
 /**
  * One `model_calls` row as the counters read it. `units` is what the run costs (`model_calls.units`, 0 to 3; 0 is an upgraded precon deck's Overview; a
- * Suggested changes v2 run over 10 swaps, an Upgrade this precon run and a guided v1 run cost 2; a guided v2 run costs 3). Absent reads as 1, so a fixture written before units
+ * Suggested changes v2 run, an Upgrade this precon run and a guided v1 run cost 2; a guided v2 run costs 3). Absent reads as 1, so a fixture written before units
  * still counts as it did; every database reader selects the column.
  */
 export type LedgerRow = { status: "reserved" | "spent" | "refunded"; createdAt: Date; units?: number };
@@ -262,7 +262,7 @@ export function paidAtLimit(a: HeldLots & { paidUsedToday?: number | null; paidL
   return a.paidUsedToday != null && a.paidLimit != null && !paidRoom({ paidUsed: a.paidUsedToday, paidLimit: a.paidLimit });
 }
 
-/** A one-credit run's gate. A run costing 2 (Suggested changes v2 over 10 swaps) is decided on the server by
+/** A one-credit run's gate. A run costing 2 (Suggested changes v2) is decided on the server by
  *  `reserveModelCall`, with `freeRoom` and `paidRoom` taking its units; the panel asks `runFunding` (Small items 7, SC-Cost). */
 export function hasCredit(a: HeldLots & {
   used: number; limit: number;
@@ -284,7 +284,7 @@ export function hasCredit(a: HeldLots & {
  *   welcome  the welcome lot holds the run
  *   paid     a paid source holds the run
  *   short    the run costs 2 and nothing can fund 2, though a 1-credit run would start (`freeHoldsOne`: it is the free
- *            allowance that holds the one, the line's "A free credit covers up to 10")
+ *            allowance that holds the one, the line's "a free credit covers 1")
  *   spent    nothing can fund even 1 credit: `hasCredit` is false
  *
  * Says nothing about the owner's share, which every caller checks first. Pure.

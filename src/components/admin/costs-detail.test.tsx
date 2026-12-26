@@ -144,6 +144,14 @@ describe("CostsDetail, a month with runs", () => {
     expect(metas).toContain("2 runs · 2 credits used");
   });
 
+  it("says how many of an account's runs gave their credits back, and what they cost", () => {
+    const { container } = draw({ calls: [call({ userId: "user_one", status: "refunded", micro: 110_000 }), call({ userId: "user_one" })] });
+    const metas = [...container.querySelectorAll(".md\\:hidden span.font-mono")].map((el) => el.textContent);
+    expect(metas).toContain(adminCopy.costs.accountMeta(2, 1, 1, "$0.110"));
+    const table = screen.getByRole("table", { name: adminCopy.costs.perAccount });
+    expect(within(table).getByRole("columnheader", { name: adminCopy.costs.accountHead.returned })).toBeInTheDocument();
+  });
+
   it("spaces the split legend 28px between its columns", () => {
     const { container } = draw({ calls });
     expect(container.querySelector('[data-series="player"]')?.parentElement?.className).toContain("gap-x-[28px]");

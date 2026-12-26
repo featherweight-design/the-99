@@ -43,6 +43,7 @@ import { captureServerError } from "../../sentry/capture";
 import { readCardFacts } from "./card-facts-read";
 import { readNewSetPack } from "./new-set-pack";
 import { requestHash } from "./request-hash";
+import { missCosts, noteMiss, readReturnedMisses } from "./misses";
 import { lineStream } from "./stream-lines";
 import { readerStoreForPage } from "../../stores/preference";
 import { reportSurvived } from "../../sentry/survived";
@@ -114,11 +115,30 @@ export async function readLastV2Run(deckId: string, userId: string) {
   return row ?? null;
 }
 
+/** The newest run of this same request on this same list that left nothing to apply: no additions held up, or no cuts to go
+ *  with them. A run that failed on our side is not one, so it can always be tried again. */
+export async function readFoundNothing(deckId: string, userId: string, fingerprint: string, hash: string) {
+  const v2 = sql`${deckSuggestionRuns.validationReport} -> 'v2'`;
+  return db.select({
+    id: deckSuggestionRuns.id,
+    at: deckSuggestionRuns.createdAt,
+    maybeIds: sql<string[] | null>`${v2} -> 'maybeIds'`,
+  }).from(deckSuggestionRuns)
+    .where(and(
+      suggestedRunsOfDeck(deckId), eq(deckSuggestionRuns.userId, userId), isNotNull(deckSuggestionRuns.requestedCount),
+      eq(deckSuggestionRuns.inputFingerprint, fingerprint), sql`${v2} ->> 'requestHash' = ${hash}`,
+      sql`(${deckSuggestionRuns.errorClass} = 'ungrounded' or ${v2} -> 'charge' ->> 'why' = 'noCuts')`,
+    ))
+    .orderBy(desc(deckSuggestionRuns.createdAt)).limit(5);
+}
+
 export type V2Start =
-  /** `costs`: refused only because this run costs that many credits (over 10 swaps, `unitsFor`) and no single source
+  /** `costs`: refused only because this run costs that many credits (`RUN_UNITS`) and no single source
    *  holds them; a one-credit run would start. Absent on every other refusal. */
   | { kind: "refused"; message: string; costs?: number }
   | { kind: "confirm"; runId: string; at: string; refunded: boolean; units: number }
+  /** The same request on the same deck already found nothing to apply: never run again, `confirmed` or not. */
+  | { kind: "nothing"; runId: string; at: string }
   | { kind: "started"; runId: string; work: (revalidate: () => void) => Promise<void> };
 
 export async function startTuningV2(args: {
@@ -144,10 +164,13 @@ export async function startTuningV2(args: {
     captureServerError("tuning.v2.maybe", err);
     return null;
   });
+  // Unread by either run, the Maybeboard is no difference; a card put on it, or taken off it, asks a different question.
+  const sameMaybe = (then: string[] | null) => maybeIds === null || !then || sameCards(then, maybeIds);
+  const empty = (await readFoundNothing(deckId, userId, inputs.fingerprint, hash)).find((r) => sameMaybe(r.maybeIds));
+  if (empty) return { kind: "nothing", runId: empty.id, at: empty.at.toISOString() };
   if (!wire.confirmed) {
     const last = await readLastV2Run(deckId, userId);
-    // A card put on the Maybeboard, or taken off it, since that run asks a different question. Unread by either, it is no difference.
-    if (last && last.fingerprint === inputs.fingerprint && last.requestHash === hash && (maybeIds === null || !last.maybeIds || sameCards(last.maybeIds, maybeIds))) {
+    if (last && last.fingerprint === inputs.fingerprint && last.requestHash === hash && sameMaybe(last.maybeIds)) {
       return { kind: "confirm", runId: last.id, at: last.at.toISOString(), refunded: last.refunded === true, units: last.units };
     }
   }
@@ -313,6 +336,11 @@ async function workV2(args: {
     const { profile, inDeckIds, store, focusRun, maybeRead, pack } = await readV2Evidence({
       inputs, bracket: wire.bracket, request, env, zone, maybeIds: args.startReport.v2?.maybeIds,
     });
+    // Counted before the run, as the form counted it for the player (`TuningState.misses`). Unread, nothing is kept.
+    const returned = await readReturnedMisses(userId, new Date()).catch((err: unknown) => {
+      captureServerError("tuning.v2.misses", err);
+      return 0;
+    });
     // Said before the first line lands, so neither the wait nor an interrupted run claims a Maybeboard nobody read.
     if (!maybeRead) await dropV2Maybe(run.runId).catch((err: unknown) => captureServerError("tuning.v2.maybe", err));
 
@@ -386,7 +414,7 @@ async function workV2(args: {
     };
 
     const report = await runV2({
-      callModel, pack, n: wire.requestedCount, request, aim: wire.bracket,
+      callModel, pack, n: wire.requestedCount, request, aim: wire.bracket, missCosts: missCosts(returned),
       resolveName: (name) => resolve(name),
       // The bracket flag, per line, through the Analysis tab's own verdict on the changed list (`withBracketAfter`).
       // About 0.36s a line measured from a laptop against local-dev, and it overlaps the stream: the reply keeps
@@ -423,8 +451,12 @@ async function workV2(args: {
       },
     });
     if (appError !== null) throw appError;
-    const { outcome, validationReport, settleAs } = v2Outcome(report, maybeRead ? args.startReport : withoutMaybe(args.startReport), limits.capCents);
-    if (await persistV2(run, outcome, validationReport, settleAs, billed)) args.revalidate();
+    const { outcome, validationReport, settleAs, chargeUnits, refundReason } = v2Outcome(report, maybeRead ? args.startReport : withoutMaybe(args.startReport), limits.capCents);
+    if (await persistV2(run, outcome, validationReport, settleAs, billed, chargeUnits, refundReason)) {
+      args.revalidate();
+      const why = report.charge.why;
+      if (why === "ungrounded" || why === "noCuts") await noteMiss(userId, new Date());
+    }
   } catch (err) {
     if (!(err instanceof RunSettled)) reportSurvived("tuning.v2.run", err);
     // Nobody is waiting on this request: logged, and the run settled with its saved lines and its credit back.

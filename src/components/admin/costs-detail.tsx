@@ -348,15 +348,15 @@ function PerAccount({ d, names, viewerId }: { d: CostDetail; names: Readonly<Rec
   const h = copy.accountHead;
   // Masked, never the Clerk id (Admin R3, C5); `You` for the viewer.
   const nameOf = (id: string) => (id === viewerId ? adminCopy.flag.history.you : (names[id] ?? id));
-  const total = d.accounts.reduce((n, a) => ({ presses: n.presses + a.presses, credits: n.credits + a.credits, micro: n.micro + a.micro }), { presses: 0, credits: 0, micro: 0 });
+  const total = d.accounts.reduce((n, a) => ({ presses: n.presses + a.presses, credits: n.credits + a.credits, micro: n.micro + a.micro, returned: n.returned + a.returned, returnedMicro: n.returnedMicro + a.returnedMicro }), { presses: 0, credits: 0, micro: 0, returned: 0, returnedMicro: 0 });
   const rows: Row[] = d.accounts.map((a) => ({
-    cells: [<span key="name" className="[overflow-wrap:anywhere]">{nameOf(a.userId)}</span>, a.presses, a.credits, usd(a.micro)],
+    cells: [<span key="name" className="[overflow-wrap:anywhere]">{nameOf(a.userId)}</span>, a.presses, a.credits, a.returned, usd(a.returnedMicro), usd(a.micro)],
     title: <span className="[overflow-wrap:anywhere]">{nameOf(a.userId)}</span>,
     fig: usd(a.micro),
-    meta: copy.accountMeta(a.presses, a.credits),
+    meta: copy.accountMeta(a.presses, a.credits, a.returned, usd(a.returnedMicro)),
   }));
-  rows.push({ cells: [copy.playersRow, total.presses, total.credits, usd(total.micro)], foot: true, title: copy.playersRow, fig: usd(total.micro), meta: copy.accountMeta(total.presses, total.credits) });
-  return <Table label={copy.perAccount} head={[h.account, h.presses, h.credits, h.spent]} right={[1, 2, 3]} grid="minmax(0,1fr) 90px 110px 90px" rows={rows} />;
+  rows.push({ cells: [copy.playersRow, total.presses, total.credits, total.returned, usd(total.returnedMicro), usd(total.micro)], foot: true, title: copy.playersRow, fig: usd(total.micro), meta: copy.accountMeta(total.presses, total.credits, total.returned, usd(total.returnedMicro)) });
+  return <Table label={copy.perAccount} head={[h.account, h.presses, h.credits, h.returned, h.returnedCost, h.spent]} right={[1, 2, 3, 4, 5]} grid="minmax(0,1fr) 70px 110px 90px 140px 90px" rows={rows} />;
 }
 
 export function CostsDetail({

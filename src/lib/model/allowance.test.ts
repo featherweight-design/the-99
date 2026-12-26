@@ -392,7 +392,7 @@ describe("reserveModelCall and paid credits (payments PR L)", () => {
     expect(f.inserted()?.creditGrantId).toBe("pack-1");
   });
 
-  // Suggested changes v2 over 10 swaps costs 2 credits, and ONE source funds the whole run (Hugh, 2026-10-30).
+  // A Suggested changes v2 run costs 2 credits, and ONE source funds the whole run (Hugh, 2026-10-30).
   describe("a 2-unit run", () => {
     const lot = (id: string, source: string, units: number, created: string) => ({ id, source, units, revokedUnits: 0, expiresAt: source === "welcome" ? new Date(now.getTime() + 86_400_000) : null, createdAt: new Date(created) });
     const reserve2 = (f: ReturnType<typeof fakeTx>) => reserveModelCall(f.tx as never, "user_a", "suggested_changes_v2", "claude-sonnet-5", now, "player", 2);
@@ -574,6 +574,17 @@ describe("settleModelCall: what the row ends on, and why", () => {
     const cutoff = new Date(now.getTime() - RESERVATION_TTL_MS);
     expect(status.params).toEqual([cutoff.toISOString()]);
     expect(reason.params).toEqual([cutoff.toISOString()]);
+  });
+
+  it("a spend charged fewer credits than it reserved lowers the row's units while it is live, and never raises them", async () => {
+    const { tx, seen } = fakeTx({ status: "spent" });
+    await settleModelCall(tx, "call", "spent", undefined, now, null, 1);
+    const units = rendered(seen.set?.units);
+    expect(units.sql).toMatch(/case when .* then least\("model_calls"\."units", \$2\) else "model_calls"\."units" end/);
+    expect(units.params[1]).toBe(1);
+    const whole = fakeTx({ status: "spent" });
+    await settleModelCall(whole.tx, "call", "spent", undefined, now, null);
+    expect(whole.seen.set).not.toHaveProperty("units");
   });
 
   it("reports the status a late success ended on, and null for a row already settled", async () => {

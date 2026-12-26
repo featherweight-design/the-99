@@ -75,6 +75,8 @@ describe("v2Outcome", () => {
     const r = v2Outcome(report({ cuts: { ...list(0, 5), skipped: false }, cutsFailed: { errorClass: "timeout" }, charge: { outcome: "refunded", why: "cutsFailed" } }), start, null);
     expect(r.outcome).toEqual({ status: "ok" });
     expect(r.settleAs).toBe("refunded");
+    // Ours, so it never counts toward the player's runs that found nothing (`misses.ts`).
+    expect(r.refundReason).toBe("failed");
     expect(r.validationReport).toMatchObject({ refunded: true, v2: { cutsFailed: { errorClass: "timeout" } } });
   });
 
@@ -92,7 +94,14 @@ describe("v2Outcome", () => {
     const r = v2Outcome(report({ additions: list(0, 5, ["cardExists"]), cuts: { ...list(0, 0), skipped: true }, charge: { outcome: "refunded", why: "ungrounded" } }), start, null);
     expect(r.outcome).toEqual({ status: "failed", errorClass: "ungrounded" });
     expect(r.settleAs).toBe("refunded");
+    expect(r.refundReason).toBe("nothing_valid");
     expect(r.validationReport.refusal).toEqual({ reason: "nothingLeft" });
     expect(r.validationReport.refunded).toBeUndefined();
+  });
+
+  it("an empty run past the day's free misses still fails ungrounded, and keeps 1 credit", () => {
+    const r = v2Outcome(report({ additions: list(0, 5, ["cardExists"]), cuts: { ...list(0, 0), skipped: true }, charge: { outcome: "spent", units: 1, why: "ungrounded" } }), start, null);
+    expect(r.outcome).toEqual({ status: "failed", errorClass: "ungrounded" });
+    expect([r.settleAs, r.chargeUnits, r.refundReason]).toEqual(["spent", 1, null]);
   });
 });

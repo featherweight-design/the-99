@@ -127,7 +127,7 @@ describe("the paid limit", () => {
 });
 
 /**
- * CREDITS ARE SUMMED, NEVER COUNTED (Suggested changes v2 pricing, Hugh 2026-10-30). A run over 10 swaps costs 2 credits
+ * CREDITS ARE SUMMED, NEVER COUNTED (Suggested changes v2 pricing, Hugh 2026-10-30). A run costs 2 credits
  * and is still ONE `model_calls` row (`units` = 2), so a counter that takes `count(*)` over the ledger's rows charges it
  * one: the free window, a lot's balance, the paid limit and every reader of them sum `model_calls.units`. This fails on
  * any SQL `count(` whose table (the first `from` after it, comments aside) is `model_calls`, unless its alias is one of
@@ -143,6 +143,8 @@ const NOT_CREDITS = new Set([
   "lib/admin/costs.ts:previousRuns",
   // The admin account page's presses per feature this month, refunds included: a press count, not credits.
   "lib/admin/account-page.ts:presses",
+  // A player's Suggested changes runs that found nothing in a day (`v2/misses.ts`): runs, whatever each cost.
+  "lib/tuning/v2/misses.ts:runs",
 ]);
 const stripComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|\s)\/\/.*$/gm, "$1");
 

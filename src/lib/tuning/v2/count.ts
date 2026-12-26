@@ -4,9 +4,9 @@
  * picks N from a larger pool (Hugh: "give the player a choice"), and every valid line up to the ask is kept.
  */
 
-/** The count's range: 1 to 20 for launch (Hugh, §12 Q6). 20 is the largest count the eval measured. */
-export const MIN_COUNT = 1;
-export const MAX_COUNT = 20;
+/** The count's range: 5 to 15 (Hugh, 2026-12-25; it was 1 to 20). A run from before keeps the count it was asked for. */
+export const MIN_COUNT = 5;
+export const MAX_COUNT = 15;
 
 export function isCount(n: unknown): n is number {
   return Number.isInteger(n) && (n as number) >= MIN_COUNT && (n as number) <= MAX_COUNT;
@@ -18,13 +18,13 @@ export function askFor(n: number): number {
 }
 
 /** A call's reply ceiling, scaled with what it asks for: about 450 tokens a line measured on v9 answers, plus room to think
- *  (the count-mechanism eval's figure, spec §10). 22,000 tokens at 30 lines, N=20's ask. */
+ *  (the count-mechanism eval's figure, spec §10). 17,800 tokens at 23 lines, N=15's ask. */
 export function replyCeilingFor(ask: number): number {
   return Math.max(8_000, 600 * ask + 4_000);
 }
 
 /** A reply schema's per-list cap: LOOSE, twice the ask (§5.2), so one card too many never rejects a whole reply. Since prompt v13
- *  every v2 call sends the ONE schema (the cache key), capped at `schemaCapFor(askFor(MAX_COUNT))`, so a refill's cap is 60. */
+ *  every v2 call sends the ONE schema (the cache key), capped at `schemaCapFor(askFor(MAX_COUNT))`, so a refill's cap is 46. */
 export function schemaCapFor(ask: number): number {
   return 2 * ask;
 }

@@ -66,7 +66,7 @@ describe("the page", () => {
     expect(head.querySelector(":scope > span[aria-hidden='true'].rotate-45")).toBeTruthy();
   });
 
-  it("the sub is v2's: a v2 run over 10 changes uses 2 credits, so it never says \"any tool\"", () => {
+  it("the sub is v2's: a v2 run uses 2 credits, so it never says \"any tool\"", () => {
     render(<CreditsView model={model()} ret={null} />);
     expect(screen.getByText(/^Most runs use 1 credit/)).toBeTruthy();
     expect(screen.queryByText(/any tool/)).toBeNull();

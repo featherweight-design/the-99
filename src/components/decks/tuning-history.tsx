@@ -63,7 +63,7 @@ export function summaryText(row: Pick<HistoryRow, "tool" | "tier" | "outcome" | 
   if (row.ask && row.summary.kind === "suggestedV2") return v2Summary(row.ask.count, row.summary, row.outcome === "short" || row.tier === "refunded");
   if (row.outcome === "running") return s.running[row.tool];
   if (row.outcome === "failed") return s.failed;
-  if (row.outcome === "refused") return s.refused;
+  if (row.outcome === "refused") return row.ask && row.tier === "credit" ? s.refusedPart : s.refused;
   if (row.outcome === "stopped") return row.tool === "suggested" ? s.stopped.suggested : s.stopped.deeper;
   return summaryOf(row.summary);
 }
@@ -448,7 +448,7 @@ export function outcomeClass(outcome: HistoryOutcome, tier: HistoryTier): string
 const TIER_CLASS: Record<HistoryTier, string> = {
   free: "text-[color:var(--fg-faint)] border-[color:var(--border-strong)]",
   credit: "text-[color:var(--accent-text)] border-[color:var(--accent-shadow)]",
-  // A v2 run of more than 10 changes: drawn as `credit`, only its words differ.
+  // A 2-credit run: drawn as `credit`, only its words differ.
   credit2: "text-[color:var(--accent-text)] border-[color:var(--accent-shadow)]",
   // A refunded v2 run (History A): the tier struck, in faint ink, with no credit mark.
   refunded: "text-[color:var(--fg-faint)] border-[color:var(--border-strong)] line-through",

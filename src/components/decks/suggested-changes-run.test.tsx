@@ -529,6 +529,21 @@ describe("the results", () => {
     expect(short).not.toContain(sc.short.capCredit(2));
   });
 
+  it("a run the player's limits left with fewer than 5 swaps says 1 used and 1 returned", () => {
+    const report: ValidationReport = {
+      askedCount: 0, survivedCount: 0, keptCount: 0,
+      drops: Array.from({ length: 5 }, (_, i) => ({ side: "add" as const, position: i, rule: "overCap" as const })),
+      v2: {
+        requestHash: "h", restrictions: { capCents: 200, sets: [], ownedOnly: false }, in: { add: true, cut: true }, refilling: { add: false, cut: false },
+        shortReason: { add: "overCap", cut: null }, charge: { outcome: "spent", units: 1 },
+      },
+    };
+    setup({ ask: ask(5, { few: true, restrictions: { capCents: 200, sets: [], ownedOnly: false } }), lines: [...adds(3), ...cuts(5)], report });
+    const short = document.querySelector("[data-sc-short]")!.textContent!;
+    expect(short).toContain(sc.short.fewCredit);
+    expect(short).not.toContain(sc.short.capCredit(1));
+  });
+
   it("draws a short run's count and what bound it, and every count follows the shorter list", () => {
     const report: ValidationReport = {
       askedCount: 0, survivedCount: 0, keptCount: 0,

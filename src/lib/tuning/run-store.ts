@@ -11,7 +11,7 @@ import { intentTooLong, SUGGESTED_CHANGES_TOOL, TUNING_MODEL } from "./limits";
 import { PROMPT_VERSION, PROMPT_VERSION_V2 } from "./prompt-version";
 import type { V2Side } from "./v2/engine";
 import type { BracketAim } from "./v2/bracket-aim";
-import { unitsFor } from "./v2/charge";
+import { RUN_UNITS } from "./v2/charge";
 import type { ValidatedSuggestion, ValidationReport } from "./validate";
 
 /**
@@ -114,9 +114,8 @@ export async function startRun(
   try {
     const handle = await db.transaction(async (tx): Promise<RunHandle> => {
       await assertSomeCardOpen(tx, deckId);
-      // A v2 run costs what its REQUESTED count costs (`unitsFor`): 2 credits over 10 swaps, else 1.
       const unit = opts.v2
-        ? await reserveModelCall(tx, userId, "suggested_changes_v2", TUNING_MODEL, now, "player", unitsFor(opts.v2.requestedCount))
+        ? await reserveModelCall(tx, userId, "suggested_changes_v2", TUNING_MODEL, now, "player", RUN_UNITS)
         : await reserveModelCall(tx, userId, "tuning", TUNING_MODEL, now);
       if ("refused" in unit) throw new AllowanceSpentError(unit.refused, unit.costs);
       const [row] = await tx.insert(deckSuggestionRuns).values({
@@ -320,7 +319,7 @@ export async function markV2CutAsk(runId: string, ask: number): Promise<void> {
 /**
  * A v2 run's end: the report and the outcome, the unit settled as `charge.ts` decided. The lines are already saved
  * (`insertV2Line`). `ok` for a run with additions, including a failed cut call (plan P4: its additions stay readable,
- * and the run is refunded); `failed`/`ungrounded` for a run that kept no addition, refunded (spec §9). Guarded on
+ * and the run is refunded); `failed`/`ungrounded` for a run that kept no addition, settled as `charge.ts` says too. Guarded on
  * `pending` like every outcome write; false when superseded, with the bill recorded late.
  */
 export async function persistV2(
@@ -329,6 +328,9 @@ export async function persistV2(
   validationReport: ValidationReport,
   settleAs: "spent" | "refunded",
   billed: readonly Billed[],
+  /** The credits to charge, when fewer than the run reserved (`FEW_UNITS`). */
+  chargeUnits?: number,
+  refundReason: RefundReason | null = null,
 ): Promise<boolean> {
   return db.transaction(async (tx) => {
     // The run row's lock first (`insertV2Line`): no line can land between this settle and its commit.
@@ -342,7 +344,7 @@ export async function persistV2(
       await recordLate(tx, callId, bill);
       return false;
     }
-    await settleModelCall(tx, rows[0].callId, outcome.status === "ok" ? settleAs : "refunded", bill, new Date(), null);
+    await settleModelCall(tx, rows[0].callId, settleAs, bill, new Date(), refundReason, chargeUnits);
     return true;
   });
 }

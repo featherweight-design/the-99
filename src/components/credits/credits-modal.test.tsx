@@ -55,7 +55,7 @@ describe("CreditsModal", () => {
   it("with a deck: links wherever a landing exists, free rows included, and no free pill or cost text on them", () => {
     const d = open(12, 2);
     expect(tries(d).map((a) => a.getAttribute("data-credits-try"))).toEqual([
-      "overview", "suggested", "look-deeper", "help-me-choose", "find-a-deck-read", "upgrade", "guided", "consider", "mana-balance", "find-a-deck",
+      "overview", "look-deeper", "help-me-choose", "find-a-deck-read", "suggested", "upgrade", "guided", "consider", "mana-balance", "find-a-deck",
     ]);
     const free = d.querySelector("[data-credits-free]")!;
     expect(free.textContent).not.toMatch(/credit\b/);
@@ -64,7 +64,7 @@ describe("CreditsModal", () => {
     for (const row of welcomeFreeCopy.rows) expect(free.textContent).toContain(row.name);
   });
 
-  it("costs read 1 credit, 1–2 credits for Suggested changes, N credits for Upgrade and 3 for the Guided build (guided v2)", () => {
+  it("costs read 1 credit, 2 credits for Suggested changes, N credits for Upgrade and 3 for the Guided build (guided v2)", () => {
     const d = open(12, 2);
     expect(d.textContent).toContain(landingCopy.credits.suggestedV2);
     expect(d.textContent).toContain(landingCopy.credits.many(2));
