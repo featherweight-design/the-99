@@ -50,6 +50,8 @@ const FEEDERS: Record<string, string> = {
   "components/decks/benchmark-ledger.tsx": "lib/decks/read.ts",
   // Role Coverage's cards carry the printing the player owns (`resolveOwnedPrintings` on the commander page and on its retry).
   "components/commanders/coverage-chip.tsx": "app/commanders/[slug]/page.tsx",
+  // The strategies' cards take the same page read's art (`strategiesView`).
+  "components/commanders/strategy-ideas.tsx": "app/commanders/[slug]/page.tsx",
   // The deck's own rows are the art: the path's and the mana patterns' names are cards in the deck.
   "components/decks/upgrade-path.tsx": "lib/decks/read.ts",
   "components/decks/mana-balance-panel.tsx": "lib/decks/read.ts",

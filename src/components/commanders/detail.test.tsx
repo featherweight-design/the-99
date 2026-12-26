@@ -163,6 +163,23 @@ describe("CommanderDetail · a renamed copy", () => {
   });
 });
 
+describe("CommanderDetail · strategies", () => {
+  const draw = (strategies: React.ComponentProps<typeof CommanderDetail>["strategies"]) =>
+    render(<CommanderDetail hidden={false} commander={commander()} rank={1} isBestFit synergyCards={noSynergyCards} newestAsOf={null} avail="all" prose="It makes goblins." strategies={strategies} />);
+
+  it("moves the stored sentence to the typical strategy, once in each column", () => {
+    draw({ typical: { name: "Goblins", decks: 9, line: "It makes goblins.", themes: [], cards: [] }, ideas: [] });
+    expect(screen.getAllByTestId("commander-strategies")).toHaveLength(2);
+    expect(screen.getAllByText("It makes goblins.")).toHaveLength(2);
+  });
+
+  it("keeps the sentence in Why this commander with no strategies", () => {
+    draw(null);
+    expect(screen.queryByTestId("commander-strategies")).toBeNull();
+    expect(screen.getAllByText("It makes goblins.")).toHaveLength(2);
+  });
+});
+
 describe("CommanderDetail fit hero", () => {
   // The figure and the ceiling beside it are one claim. A commander EDHREC does not
   // index is scored out of 40, and printing that 32 beside "/100" is the fabricated

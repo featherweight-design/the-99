@@ -1,0 +1,84 @@
+import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { db } from "../../db";
+import { cards, collectionItems, commanderStrategies, commanderSupport, commanderSupportCards } from "../../db/schema";
+import type { Availability } from "../decks/availability";
+import type { PriceFact } from "../cards/price-fact";
+import { typicalName, typicalThemes, TYPICAL_CARDS } from "./typical";
+import type { CommanderStrategiesView, StrategyCardView } from "./types";
+
+type CardFact = Pick<StrategyCardView, "name" | "imageUri" | "owned">;
+/** What the database holds of a commander's strategies, before the page's own art, claims and prices are laid over the cards. */
+export type StoredStrategies = {
+  support: { decks: number; tags: (typeof commanderSupport.$inferSelect)["tags"]; line: string | null } | null;
+  keyCards: { oracleId: string; inclusion: number | null }[];
+  ideas: (typeof commanderStrategies.$inferSelect)[];
+  cards: ReadonlyMap<string, CardFact>;
+};
+
+/** One commander's strategies, for a page that shows them. A partner pair has its own rows, so a lone commander never reads them. */
+export async function readCommanderStrategies(userId: string, commanderOracleId: string): Promise<StoredStrategies> {
+  const [[support], keyCards, ideas] = await Promise.all([
+    db.select({ decks: commanderSupport.deckCount, tags: commanderSupport.tags, line: commanderSupport.prose })
+      .from(commanderSupport).where(eq(commanderSupport.commanderOracleId, commanderOracleId)).limit(1),
+    db.select({ oracleId: commanderSupportCards.oracleId, inclusion: commanderSupportCards.inclusion })
+      .from(commanderSupportCards)
+      .where(and(eq(commanderSupportCards.commanderOracleId, commanderOracleId), isNotNull(commanderSupportCards.synergy)))
+      .orderBy(desc(commanderSupportCards.synergy), asc(commanderSupportCards.oracleId))
+      .limit(TYPICAL_CARDS),
+    db.select().from(commanderStrategies)
+      .where(and(eq(commanderStrategies.commanderOracleId, commanderOracleId), isNull(commanderStrategies.partnerOracleId)))
+      .orderBy(asc(commanderStrategies.position)),
+  ]);
+  const ids = [...new Set([...keyCards.map((c) => c.oracleId), ...ideas.flatMap((i) => i.cards.map((c) => c.oracleId))])];
+  const facts = ids.length === 0 ? [] : await strategyCardsQuery(userId, ids);
+  return {
+    support: support?.decks ? { ...support, decks: support.decks } : null,
+    keyCards,
+    ideas,
+    cards: new Map(facts.map(({ oracleId, ...fact }) => [oracleId, fact])),
+  };
+}
+
+/** The cards' names and art, and whether the reader owns each. Exported so a test can read its SQL. */
+export function strategyCardsQuery(userId: string, ids: string[]) {
+  return db.select({
+    oracleId: cards.oracleId,
+    name: cards.name,
+    imageUri: cards.imageUri,
+    // Aliased and qualified: Drizzle drops the table from a column inside a single-table select's projection.
+    owned: sql<boolean>`exists (select 1 from ${collectionItems} ci where ci.user_id = ${userId} and ci.oracle_id = ${cards}.oracle_id and ci.quantity > 0)`,
+  }).from(cards).where(inArray(cards.oracleId, ids));
+}
+
+/** Every card the strategies name, for the page's one art, claim and price read. */
+export const strategyCardIds = (stored: StoredStrategies | null): { oracleId: string; owned: boolean }[] =>
+  stored ? [...stored.cards].map(([oracleId, { owned }]) => ({ oracleId, owned })) : [];
+
+/** The strategies as the page draws them. A card the catalog has lost since is left out; the typical one needs EDHREC's count and something to say. */
+export function strategiesView(
+  stored: StoredStrategies,
+  over: { art: ReadonlyMap<string, string>; availability: ReadonlyMap<string, Availability>; prices: ReadonlyMap<string, PriceFact> },
+): CommanderStrategiesView {
+  const view = (oracleId: string): StrategyCardView[] => {
+    const fact = stored.cards.get(oracleId);
+    return fact ? [{
+      oracleId, ...fact, imageUri: over.art.get(oracleId) ?? fact.imageUri,
+      availability: over.availability.get(oracleId) ?? null, price: over.prices.get(oracleId) ?? null,
+    }] : [];
+  };
+  const { support } = stored;
+  const themes = typicalThemes(support?.tags ?? []);
+  const name = typicalName(themes);
+  const keyCards = stored.keyCards.toSorted((a, b) => (b.inclusion ?? -1) - (a.inclusion ?? -1))
+    .flatMap((k) => view(k.oracleId).map((c) => ({ ...c, inclusionPct: k.inclusion === null ? null : Math.round(k.inclusion) })));
+  return {
+    typical: support && (name !== null || support.line !== null)
+      ? { name, decks: support.decks, line: support.line, themes, cards: keyCards }
+      : null,
+    ideas: stored.ideas.map((i) => ({
+      id: i.id, kind: i.kind, role: i.role, name: i.name, pitch: i.pitch, why: i.why, early: i.early, catch: i.catch,
+      hinge: i.hingeOracleId ? (stored.cards.get(i.hingeOracleId)?.name ?? null) : null,
+      cards: i.cards.flatMap((c) => view(c.oracleId).map((v) => ({ ...v, job: c.job }))),
+    })),
+  };
+}

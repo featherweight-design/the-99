@@ -12,6 +12,7 @@ const m = vi.hoisted(() => ({
   resolveCommanderSlug: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   loadHiddenIds: vi.fn<(...args: unknown[]) => Promise<string[]>>(),
   getRankedList: vi.fn<(...args: unknown[]) => Promise<{ items: { oracleId: string }[] }>>(),
+  readCommanderStrategies: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   // The reads past the score, stubbed to draw: only the store test reaches them (the rest end at the not-found).
   readerStoreForPage: vi.fn<(...args: unknown[]) => Promise<string>>(async () => "manapool"),
   loadPrices: vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => ({ prices: new Map(), newestAsOf: null })),
@@ -47,6 +48,10 @@ vi.mock("../../../lib/collection/owned-printings", () => ({
 }));
 vi.mock("../../../components/commanders/detail", () => ({ CommanderDetail: () => null }));
 vi.mock("../../../lib/prose/read", () => ({ readCommanderProse: async () => null }));
+vi.mock("../../../lib/commander-strategies/read", async (original) => ({
+  ...(await original<typeof import("../../../lib/commander-strategies/read")>()),
+  readCommanderStrategies: m.readCommanderStrategies,
+}));
 vi.mock("./synergy-read", () => ({ readSynergyCards: async () => [{ oracleId: "syn-1", owned: false }] }));
 vi.mock("../../../lib/decks/availability-query", () => ({ loadAvailability: async () => new Map() }));
 vi.mock("../../../lib/decks/price-query", () => ({ loadPrices: m.loadPrices }));
@@ -132,6 +137,36 @@ describe("the commander page in free mode", () => {
     expect(m.rankFree).not.toHaveBeenCalled();
     expect(m.loadFreePool).not.toHaveBeenCalled();
     expect(m.scoreOneCommander.mock.calls[0][3]).toBeUndefined();
+  });
+});
+
+describe("the commander page's strategies", () => {
+  const stored = {
+    support: { decks: 10, tags: [], line: "A sentence." }, keyCards: [{ oracleId: "key-1", inclusion: 40 }], ideas: [],
+    cards: new Map([["key-1", { name: "Key", imageUri: null, owned: false }]]),
+  };
+  const page = async () => (await open()) as unknown as { props: { strategies: { typical: { line: string } | null } | null } };
+  beforeEach(() => {
+    m.readCommanderStrategies.mockReset().mockResolvedValue(stored);
+    m.scoreOneCommander.mockResolvedValueOnce({ oracleId: "cmd-1", roleCards: {} } as never);
+  });
+  afterEach(() => { delete m.READER.STRATEGY_IDEAS_ENABLED; });
+
+  it("reads nothing and hands the page nothing with the switch off", async () => {
+    expect((await page()).props.strategies).toBeNull();
+    expect(m.readCommanderStrategies).not.toHaveBeenCalled();
+  });
+
+  it("with the switch on, prices their unowned cards in the page's one read", async () => {
+    m.READER.STRATEGY_IDEAS_ENABLED = "true";
+    expect((await page()).props.strategies?.typical?.line).toBe("A sentence.");
+    expect(m.loadPrices.mock.calls.at(-1)?.[0]).toEqual(["syn-1", "key-1"]);
+  });
+
+  it("draws the page without them when their read fails", async () => {
+    m.READER.STRATEGY_IDEAS_ENABLED = "true";
+    m.readCommanderStrategies.mockRejectedValue(new Error("db down"));
+    expect((await page()).props.strategies).toBeNull();
   });
 });
 
