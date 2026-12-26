@@ -47,8 +47,8 @@ export type SynopsisState = {
    */
   pressWrites: boolean;
   /**
-   * The player saved a note since this list's Overview was written, so a press writes a new one from it. Never `stale`: the Overview
-   * still describes the list. Null with `HOW_DECK_WINS_ENABLED` off, over a withheld Overview, and once the list has moved.
+   * What this list's Overview was written without, so a press writes a new one: a note the player saved or cleared since, or a plan (an Overview from
+   * before there were plans, `offeredWait`). Never `stale`: the Overview still describes the list. Null with `HOW_DECK_WINS_ENABLED` off, over a withheld Overview, and once the list has moved.
    */
   noteWaits: NoteWaits;
   allowance: Allowance;
@@ -161,6 +161,14 @@ export function pressWrites(live: string | null, synopsis: Pick<SynopsisRow, "fi
   return live !== null && (synopsis?.fingerprint !== live || moved);
 }
 
+/**
+ * Pure. The method notice's own rewrite, and the write offered over an Overview whose cards' data moved, each bring a plan: the offer for the plan
+ * alone never stands beside either, nor hides that the Overview is out of date.
+ */
+export function offeredWait(waits: NoteWaits, over: { methodNotice: MethodNotice | null; dataMoved: boolean }): NoteWaits {
+  return waits === "unplanned" && (over.methodNotice || over.dataMoved) ? null : waits;
+}
+
 export async function readSynopsisState(
   deckId: string,
   userId: string,
@@ -197,13 +205,12 @@ export async function readSynopsisState(
   ]);
 
   const methodNotice = illegal ? null : methodNoticeOf({ shown: synopsis && { contractVersion: synopsis.contractVersion, overviewOk: !!synopsis.content?.overview }, runs: await freeRunsFor(db, deckId) });
-  // THE NOTICE'S OWN REWRITE brings a plan, and may be free: a credit's offer for the plan alone never stands beside it.
-  const asks = illegal ? null : noteWaits(env, synopsis, live, owned.winNote);
-  const waits = asks === "unplanned" && methodNotice ? null : asks;
+  const dataMoved = synopsis ? await overviewDataMovedFor(deckId, userId, synopsis.seenSeq ?? 0) : false;
+  const waits = illegal ? null : offeredWait(noteWaits(env, synopsis, live, owned.winNote), { methodNotice, dataMoved });
   const status = synopsisStatus({
     noteMoved: waits !== null,
     reading: reading && row ? { fresh: reading.fresh, list: row.list } : null,
-    dataMoved: synopsis ? await overviewDataMovedFor(deckId, userId, synopsis.seenSeq ?? 0) : false,
+    dataMoved,
     synopsis,
     allowance,
     pending: newest?.status === "pending",

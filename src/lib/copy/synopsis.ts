@@ -34,7 +34,7 @@ export const synopsisCopy = {
   fromPreconStale: "from the precon list, before your changes",
 
   /**
-   * The overview's own loading (addendum_overview_loading, 2026-09-25). `writing` is the slot's
+   * The overview's own loading (addendum_overview_loading, 2026-09-25). `writing` is the band's
    * status line while a first overview is written (1b); `writingNew` sits in the label row while a
    * new one is written over a held overview; `ready` is said once when a written overview lands.
    * Owed to /copy-review.

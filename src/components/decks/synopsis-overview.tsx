@@ -41,8 +41,8 @@ import { ARROW_CLASS } from "../ui/chevron";
  *   one, that overview stays whole under the warning line built from the same form (H3, Q4), and
  *   no write is offered anywhere, the modal's included.
  *
- * WHILE ONE IS WRITTEN (addendum_overview_loading, 1b to 1d): with nothing on hand the slot is one
- * status line, `Writing the overview…`; over a held overview the label row says a new one is being
+ * WHILE ONE IS WRITTEN (addendum_overview_loading, 1b to 1d): with nothing on hand the slot draws the
+ * paragraph's shapes under `Writing the overview…` in the band; over a held overview the label row says a new one is being
  * written and the held text stays whole, so nothing is inserted above painted content. The new
  * paragraph replaces the held one in place, and `Overview ready.` is said once. A write that fails
  * leads with the failure and, over a held overview, labels it as older than the list.

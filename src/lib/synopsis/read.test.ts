@@ -4,7 +4,7 @@ vi.mock("../../db", () => ({ db: {} }));
 
 import { noteWaits, PLANS_SINCE } from "../how-deck-wins/flag";
 import { noteMoved } from "../how-deck-wins/words";
-import { lastWriteFailure, pressWrites, synopsisStatus } from "./read";
+import { lastWriteFailure, offeredWait, pressWrites, synopsisStatus } from "./read";
 
 // \`nextAt\` follows the allowance rule: set whenever a credit is in use, whether or not any are left.
 const left = { used: 1, limit: 5, reopensAt: null, nextAt: new Date() };
@@ -146,5 +146,13 @@ describe("a note saved since the overview was written", () => {
     expect(noteWaits(on, { ...old, createdAt: PLANS_SINCE }, "A", null)).toBeNull();
     expect(noteWaits(on, { ...old, fromPrecon: true }, "A", null)).toBeNull();
     expect(noteWaits({} as NodeJS.ProcessEnv, old, "A", null)).toBeNull();
+  });
+
+  it("never offers the plan alone beside a rewrite that brings one, and still offers for a note", () => {
+    const notice = { attemptsLeft: 1 } as Parameters<typeof offeredWait>[1]["methodNotice"];
+    expect(offeredWait("unplanned", { methodNotice: null, dataMoved: false })).toBe("unplanned");
+    expect(offeredWait("unplanned", { methodNotice: notice, dataMoved: false })).toBeNull();
+    expect(offeredWait("unplanned", { methodNotice: null, dataMoved: true })).toBeNull();
+    expect(offeredWait("said", { methodNotice: notice, dataMoved: true })).toBe("said");
   });
 });

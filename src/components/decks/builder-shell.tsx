@@ -130,6 +130,7 @@ import { DeckRowWiringProvider } from "./deck-row-wiring";
 import { LIVE_ROW_WIRING } from "./deck-row-wiring-live";
 import { BasicCountsProvider, createBasicCounts, type BasicCounts } from "./basic-counts";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import { howDeckWinsCopy } from "../../lib/copy/how-deck-wins";
 import { DeckRefusalToast } from "./token-refusal-toast";
 import { useDeckFootClearance } from "./deck-toast-stack";
 import { DECK_REMOVE_FALLBACK_MESSAGE } from "../../lib/decks/mutation-result";
@@ -862,6 +863,9 @@ export function BuilderShell({
   // Words typed into the full Overview's note and not saved when it closed.
   const [noteDraft, setNoteDraft] = useState<{ deckId: string; value: string } | null>(null);
   const holdNote = useCallback((value: string | null) => setNoteDraft(value === null ? null : { deckId: deck.id, value }), [deck.id]);
+  const [noteRefused, setNoteRefused] = useState<{ message: string; key: number } | null>(null);
+  const refuseNote = useCallback((message: string) => setNoteRefused({ message, key: Date.now() }), []);
+  const noteRefusalDone = useCallback(() => setNoteRefused(null), []);
   const saveNote = useCallback((value: string) => saveDeckWinNote(deck.id, value), [deck.id]);
   const holding = holdsOpening({
     analyzed: deckAnalyzed({ storedPermits, hasReading: reading !== null, storedUnknown: storedPermitsUnknown }),
@@ -1936,6 +1940,8 @@ export function BuilderShell({
               onDone={() => setHeldPulled(null)}
             />
           )}
+          {/* The note on how the deck wins, refused after the full Overview it was typed in had closed (error-placement.md, W4). */}
+          {noteRefused && <DeckRefusalToast key={noteRefused.key} title={noteRefused.message} detail={howDeckWinsCopy.box.yourNote} onDone={noteRefusalDone} />}
           {/* A failed removal (deck messages A1) is the deck toast: one at a time, a newer replaces it, no press. */}
           {latestRemoveFailure && (
             <DeckRefusalToast
@@ -2333,7 +2339,7 @@ export function BuilderShell({
                         }}
                         // With no plan (one that did not hold up, or an Overview from before there were plans) a saved note still shows.
                         wins={asksWin && synopsis.view.state.synopsis && (synopsis.view.state.synopsis.content.wins || deck.winNote?.trim()) ? (
-                          <DeckWinsBox key={deck.id} plan={synopsis.view.state.synopsis.content.wins ?? null} art={findingArt} otherArt={synopsis.view.state.art} note={deck.winNote ?? null} themes={asksWin.themes} onSave={saveNote} draft={noteDraft?.deckId === deck.id ? noteDraft.value : null} onDraft={holdNote} />
+                          <DeckWinsBox key={deck.id} plan={synopsis.view.state.synopsis.content.wins ?? null} art={findingArt} otherArt={synopsis.view.state.art} note={deck.winNote ?? null} themes={asksWin.themes} onSave={saveNote} draft={noteDraft?.deckId === deck.id ? noteDraft.value : null} onDraft={holdNote} onRefusedAway={refuseNote} />
                         ) : null}
                       />
                     ) : null

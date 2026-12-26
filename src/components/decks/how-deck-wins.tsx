@@ -23,7 +23,7 @@ import { CardImage } from "./synopsis-stages";
  * the Overview was written with, over its groups of cards. The player never edits the paragraph. "Did we miss something?" opens a note in place:
  * saving is free and writes nothing here, both Tuning tools read it at once, and the banner above offers Re-analyze until the Overview has read it.
  */
-export function HowDeckWins({ plan, art, note, themes = [], onSave, draft = null, onDraft, opensOnNote = false }: {
+export function HowDeckWins({ plan, art, note, themes = [], onSave, draft = null, onDraft, onRefusedAway, opensOnNote = false }: {
   /** Null leaves the note alone in the section: the Overview was written without a plan, and the note still steers both tools. */
   plan: WinPlan | null;
   art: FindingArt;
@@ -36,6 +36,8 @@ export function HowDeckWins({ plan, art, note, themes = [], onSave, draft = null
   draft?: string | null;
   /** The words the note is left with when the full Overview closes over it, or null once they are saved. */
   onDraft?: (value: string | null) => void;
+  /** A save refused once the full Overview has closed: there is no field left to say it under. */
+  onRefusedAway?: (message: string) => void;
   /** The preview screens' open note. */
   opensOnNote?: boolean;
 }) {
@@ -68,7 +70,7 @@ export function HowDeckWins({ plan, art, note, themes = [], onSave, draft = null
                 <span className="truncate font-mono text-[10px] font-medium uppercase leading-[1.35] tracking-[0.1em] text-[color:var(--fg-body)] max-md:tracking-[0.06em]">{part.label}</span>
                 <CardSet cards={part.cards.map((c) => ({ ...c, imageUri: art.get(c.oracleId)?.imageUri ?? null }))}>
                   <div className="flex gap-[6px]">
-                    {part.cards.map((c) => <CardImage key={c.oracleId} oracleId={c.oracleId} name={c.name} art={art} className="h-[67px] w-[48px] max-[389px]:h-[56px] max-[389px]:w-[40px] md:h-[100px] md:w-[72px]" />)}
+                    {part.cards.map((c) => <CardImage key={c.oracleId} oracleId={c.oracleId} name={c.name} art={art} className="h-[67px] w-[48px] max-[389px]:h-[56px] max-[389px]:w-[40px] max-[341px]:h-[48px] max-[341px]:w-[34px] md:h-[100px] md:w-[72px]" />)}
                   </div>
                 </CardSet>
               </div>
@@ -82,6 +84,7 @@ export function HowDeckWins({ plan, art, note, themes = [], onSave, draft = null
             note={shown}
             draft={draft}
             onDraft={onDraft}
+            onRefusedAway={onRefusedAway}
             focus={!opensOnNote && draft === null}
             onSave={onSave}
             onSaved={(value) => { setSaved({ value, over: note }); setAnnounced(copy.announceSaved); close(); }}
@@ -134,10 +137,11 @@ function BuiltAround({ themes }: { themes: readonly string[] }) {
 }
 
 /** The note, open in place. Save is a Waits press: the words stay put while it is out, and a refusal keeps them under its line. */
-function NoteEditor({ note, draft: kept, onDraft, focus, onSave, onSaved, onCancel }: {
+function NoteEditor({ note, draft: kept, onDraft, onRefusedAway, focus, onSave, onSaved, onCancel }: {
   note: string;
   draft: string | null;
   onDraft?: (value: string | null) => void;
+  onRefusedAway?: (message: string) => void;
   focus: boolean;
   onSave: (value: string) => Promise<DeckMutationResult>;
   onSaved: (value: string) => void;
@@ -148,11 +152,15 @@ function NoteEditor({ note, draft: kept, onDraft, focus, onSave, onSaved, onCanc
   const [refused, setRefused] = useState<string | null>(null);
   const changed = draft.trim() !== note;
   // CLOSING THE FULL OVERVIEW NEVER DROPS TYPED WORDS: they are handed up as the editor leaves, and only a save or Cancel lets go of them. A save
-  // refused after the close is read the same way: the note opens on its words again.
+  // refused after the close is said by the page, and the note opens on its words again.
   const leaving = useRef<string | null>(null);
   const handUp = useRef(onDraft);
+  const gone = useRef(false);
   useEffect(() => { handUp.current = onDraft; leaving.current = changed ? draft : null; });
-  useEffect(() => () => handUp.current?.(leaving.current), []);
+  useEffect(() => {
+    gone.current = false;
+    return () => { gone.current = true; handUp.current?.(leaving.current); };
+  }, []);
   const save = async () => {
     if (saving || !changed) return;
     setSaving(true);
@@ -166,7 +174,8 @@ function NoteEditor({ note, draft: kept, onDraft, focus, onSave, onSaved, onCanc
       leaving.current = null;
       handUp.current?.(null);
       onSaved(plainText(draft).trim());
-    } else setRefused(result.message);
+    } else if (gone.current) onRefusedAway?.(result.message);
+    else setRefused(result.message);
   };
   return (
     <div className="flex flex-col gap-[10px] py-[4px]">

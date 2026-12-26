@@ -101,6 +101,20 @@ describe("HowDeckWins", () => {
     expect(onDraft).toHaveBeenLastCalledWith(null);
   });
 
+  it("says a save refused after the full Overview closed to the page, with the words kept", async () => {
+    let answer: (r: DeckMutationResult) => void = () => {};
+    const onDraft = vi.fn();
+    const onRefusedAway = vi.fn();
+    const { unmount } = render(tree({ onDraft, onRefusedAway, onSave: () => new Promise((r) => { answer = r; }) }));
+    press(copy.ask);
+    fireEvent.change(field(), { target: { value: "Go wide." } });
+    press(copy.save);
+    unmount();
+    await act(async () => answer({ ok: false, message: "No." }));
+    expect(onRefusedAway).toHaveBeenCalledWith("No.");
+    expect(onDraft).toHaveBeenLastCalledWith("Go wide.");
+  });
+
   it("keeps a saved note reachable when the Overview was written without a plan", () => {
     render(tree({ plan: null, note: "Go wide." }));
     expect(screen.getByText("Go wide.")).toBeTruthy();
