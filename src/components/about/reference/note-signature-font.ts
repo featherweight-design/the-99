@@ -1,11 +1,14 @@
 import localFont from "next/font/local";
 
-// The signature's face: Cormorant Garamond italic 600, subset to the four glyphs of "Hugh" (about 2 KB). It lives here
-// and not in `src/app/fonts.ts` so that only the creator note loads it: `preload: false` makes the browser fetch it when
-// the note first draws, and nothing app-wide carries it. The upright Cormorant stays the one theme face, and the licence is `src/app/fonts/cormorant-garamond-LICENSE.txt` (OFL; the file was fetched from Google Fonts with `&text=Hugh`). It sits here, not in `src/app/fonts/`, because `layout-fonts.test.ts` holds that folder to the faces `fonts.ts` declares.
+// The signature's face: Mr De Haviland, a pen script, subset to the four glyphs of "Hugh" (about 1 KB; fetched from
+// google/fonts, cut with pyftsubset, its name records changed because the licence reserves the original name). It lives here and not in `src/app/fonts.ts` so that only the letters load it:
+// `preload: false` makes the browser fetch it when a letter first draws, and nothing app-wide carries it. The licence
+// (OFL) is `note-signature-LICENSE.txt` beside it. Neither sits in `src/app/fonts/`, because `layout-fonts.test.ts`
+// holds that folder to the faces `fonts.ts` declares. `block`, not `swap`: a name flashing from serif to script reads
+// as a glitch, and the line holds its height while it waits.
 export const noteSignatureFont = localFont({
-  src: [{ path: "./cormorant-garamond-italic-signature.woff2", weight: "600", style: "italic" }],
-  display: "swap",
+  src: [{ path: "./note-signature.woff2", weight: "400", style: "normal" }],
+  display: "block",
   preload: false,
-  adjustFontFallback: "Times New Roman",
+  adjustFontFallback: false,
 });
