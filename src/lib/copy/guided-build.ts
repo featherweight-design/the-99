@@ -72,12 +72,20 @@ export const guidedBuildCopy = {
       emptyPairOne: (commanderName: string, partnerName: string, slotCount: number) => `${commanderName} and ${partnerName}, your pick and ${slotCount} empty slots. Build it your way.`,
       emptyPairMany: (commanderName: string, partnerName: string, pickCount: number, slotCount: number) => `${commanderName} and ${partnerName}, your ${pickCount} picks and ${slotCount} empty slots. Build it your way.`,
     },
+    /** With a strategy carried from the commander page (?strategy=). "Its" is the strategy, named above the rows. */
+    withStrategy: {
+      label: "Your strategy",
+      free: (cardCount: number) => `Its ${cardCount} cards, then we fill the rest of the 99 from your collection.`,
+      guided: (cardCount: number) => `Its ${cardCount} cards, then we draft the rest of the 99 toward the strategy and check it.`,
+      empty: (commanderName: string, cardCount: number, slotCount: number) => `${commanderName}, its ${cardCount} cards and ${slotCount} empty slots. Build it your way.`,
+      emptyPair: (commanderName: string, partnerName: string, cardCount: number, slotCount: number) => `${commanderName} and ${partnerName}, the strategy’s ${cardCount} cards and ${slotCount} empty slots. Build it your way.`,
+    },
     picks: {
       label: (pickCount: number) => `Your picks · ${pickCount}`,
       /** The link's words; its accessible name says whose page it leads to. */
       change: "Change",
       changeLabel: (commanderName: string) => `Change on ${commanderName}’s page`,
-      kept: "Every option keeps them.",
+      kept: "Every option keeps these cards.",
       buy: "not owned",
     },
   },

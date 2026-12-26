@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { strategiesView, strategyCardIds, strategyCardsQuery, type StoredStrategies } from "./read";
+import { strategiesView, strategyCardIds, strategyCardsQuery, strategyToBuildQuery, type StoredStrategies } from "./read";
 
 const fact = (name: string, owned = false) => ({ name, imageUri: `${name}.jpg`, owned });
 const idea = {
@@ -43,5 +43,13 @@ describe("the cards' read", () => {
   });
   it("qualifies the ownership subquery's join, which Drizzle would otherwise strip", () => {
     expect(strategyCardsQuery("user_1", ["a"]).toSQL().sql).toContain('ci.oracle_id = "cards".oracle_id');
+  });
+});
+
+describe("the strategy New deck carries", () => {
+  it("is read for its own commander alone, never a pair's", () => {
+    const { sql, params } = strategyToBuildQuery("boss", "boss-1").toSQL();
+    expect(params).toEqual(["boss-1", "boss", 1]);
+    expect(sql).toContain('"partner_oracle_id" is null');
   });
 });

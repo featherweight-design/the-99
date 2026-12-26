@@ -122,6 +122,36 @@ describe("CreatePreFilled", () => {
     expect(items[1].textContent).not.toContain(availabilityCopy.marker.hard);
   });
 
+  const many = (n: number) => Array.from({ length: n }, (_, i) => ({
+    oracleId: `0000aaaa-0000-4000-8000-0000000001${String(i).padStart(2, "0")}`, name: `Card ${i}`, imageUri: null, owned: true, availability: null,
+  }));
+
+  it("shows one row of picks and opens the rest on a press, with no press when a row holds them all", () => {
+    const { unmount } = render(<CreatePreFilled {...base} picks={many(6)} />);
+    fireEvent.click(screen.getByRole("button", { name: "Show all 6 cards" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show fewer", expanded: true }));
+    expect(screen.getByRole("button", { name: "Show all 6 cards", expanded: false })).toBeTruthy();
+    unmount();
+    render(<CreatePreFilled {...base} picks={many(4)} />);
+    expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
+  });
+
+  it("names the strategy the picks belong to, says what each build does with it, and creates with its cards", async () => {
+    createDeck.mockClear();
+    const picks = many(6);
+    const ids = picks.map((p) => p.oracleId);
+    render(<CreatePreFilled {...base} selectedOracleIds={ids} picks={picks} strategyName="Walkers from the yard" />);
+    const block = screen.getByTestId("build-picks");
+    expect(block.textContent).toContain("Your strategy");
+    expect(block.textContent).toContain("Walkers from the yard");
+    expect(block.textContent).not.toContain("Your picks");
+    expect(screen.getByRole("radio", { name: /Free build/ }).closest("label")!.textContent).toContain("Its 6 cards, then we fill");
+    expect(screen.getByRole("radio", { name: /Just the commander/ }).closest("label")!.textContent).toContain("Gishath, its 6 cards and 93 empty slots");
+    fireEvent.change(screen.getByLabelText(renameCopy.fieldAria), { target: { value: "Walkers" } });
+    await act(async () => fireEvent.submit(screen.getByLabelText(renameCopy.fieldAria).closest("form")!));
+    expect(createDeck).toHaveBeenCalledWith(COMMANDER, "Walkers", ids, null, null, "free");
+  });
+
   it("draws no picks block without picks", () => {
     render(<CreatePreFilled {...base} />);
     expect(screen.queryByTestId("build-picks")).toBeNull();

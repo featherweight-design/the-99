@@ -121,7 +121,7 @@ try {
         const block = onPage(page, "[data-testid=build-picks]");
         await block.waitFor({ timeout: 15_000 });
         report((await block.locator("li").count()) === PICKS.length, `${at}: one thumb per pick`, `n=${await block.locator("li").count()}`);
-        report((await block.innerText()).includes("Every option keeps them."), `${at}: says every option keeps them`);
+        report((await block.innerText()).includes("Every option keeps these cards."), `${at}: says every option keeps them`);
         report((await block.innerText()).includes("not owned"), `${at}: the unowned pick is tagged`);
       }
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
