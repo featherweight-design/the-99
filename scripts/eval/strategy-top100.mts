@@ -91,7 +91,7 @@ process.env.THE_99_NEON_STAGING_DIRECT = process.env.THE_99_NEON_STAGING_DIRECT?
 const { connectStaging } = await import("./lib/staging.mjs");
 const db = await connectStaging();
 const top = (await db.execute(sql`select c.oracle_id as "oracleId", c.name, c.mana_cost, c.type_line, c.oracle_text, c.color_identity, c.commander_legal, s.deck_count, s.tags from cards c join commander_support s on s.commander_oracle_id = c.oracle_id where c.commander_legal and s.deck_count > 0 order by s.deck_count desc limit 100`)).rows as Commander[];
-const commanders = top.filter((c) => (SETS[args.set] ? SETS[args.set].includes(c.name) : !Object.values(SETS).flat().includes(c.name)));
+const commanders = top.filter((c) => (SETS[args.set] ? SETS[args.set].includes(c.name) : !Object.values(SETS).flat().includes(c.name))).slice(0, 82); // 82 is what fits under $15 at the 16 cents measured
 console.log(`${commanders.length} commanders, cap $${CAP_USD}`);
 
 const line = (c: Commander, pt = "") => `${c.name} | ${c.mana_cost ?? ""} | ${c.type_line}${pt} | color identity ${c.color_identity.join("") || "colorless"} | ${one(c.oracle_text)}`;
@@ -170,10 +170,10 @@ for (const c of commanders) {
   rows.push({ c, ideas, facts, user: `COMMANDER\n${line(c, pt(c.name))}\n\n${usual(c)}\n\nIDEAS\n${ideas.map((x, k) => `${k + 1}. ${JSON.stringify(x)}`).join("\n\n")}\n\nCARD TEXTS\n${texts.join("\n")}` });
 }
 
-// The ideas' real cost is known now. A check averages about 4,000 tokens out; plan on 7,000 so the cap holds.
-const planned = (r: Row) => ((r.user.length + CHECK_SYSTEM.length) / 3 * 2 + 7_000 * 10) / 1e6;
+// The ideas' real cost is known now. A check came to 4.2 cents over the first five.
+const planned = () => 0.045;
 let left = CAP_USD - first.usd;
-const toCheck = rows.filter((r) => { if (!r.ideas.length) return false; left -= planned(r); return left >= 0; });
+const toCheck = rows.filter((r) => { if (!r.ideas.length) return false; left -= planned(); return left >= 0; });
 console.log(`${toCheck.length} of ${rows.filter((r) => r.ideas.length).length} fit under the cap for checking`);
 const second = await batch("check", resumeCheck, () => toCheck.map((r) => ({ id: r.c.oracleId, params: buildParams({ model: MODEL, system: CHECK_SYSTEM, user: r.user, maxTokens: 14_000, schema: checkSchema }, { effort: "low" }) })));
 
