@@ -40,19 +40,24 @@ const prompt = (parts: FixPart[], reason: RefusalReason = "tip_too_few_cards", f
 
 describe("fixPartsOf", () => {
   it("asks for the tips alone when a tip is the first thing wrong with the Primer", () => {
-    expect(fixPartsOf(checked({ primer: "tip_too_few_cards" }), ["primer"], none)).toEqual(["tips"]);
-    expect(fixPartsOf(checked({ primer: "tip_not_in_deck", keyCards: "wrong_count" }), ["primer", "keyCards"], none)).toEqual(["tips", "keyCards"]);
+    expect(fixPartsOf(checked({ primer: "tip_too_few_cards" }), first, ["primer"], none)).toEqual(["tips"]);
+    expect(fixPartsOf(checked({ primer: "tip_not_in_deck", keyCards: "wrong_count" }), first, ["primer", "keyCards"], none)).toEqual(["tips", "keyCards"]);
   });
 
   it("asks for the whole Primer for any other reason, or when a later check found more in it", () => {
-    expect(fixPartsOf(checked({ primer: "over_budget" }), ["primer"], none)).toEqual(["primer"]);
-    expect(fixPartsOf(checked({ primer: "tip_too_few_cards" }), ["primer"], { sections: ["primer"] })).toEqual(["primer"]);
-    expect(fixPartsOf(checked({}), ["primer"], { sections: ["primer"] })).toEqual(["primer"]);
+    expect(fixPartsOf(checked({ primer: "over_budget" }), first, ["primer"], none)).toEqual(["primer"]);
+    expect(fixPartsOf(checked({ primer: "tip_too_few_cards" }), first, ["primer"], { sections: ["primer"] })).toEqual(["primer"]);
+    expect(fixPartsOf(checked({}), first, ["primer"], { sections: ["primer"] })).toEqual(["primer"]);
+  });
+
+  it("asks for the whole Primer when it has the wrong number of stage lines, which no check says beside a bad tip", () => {
+    const four = { primer: { ...first.primer, strategy: [...first.primer.strategy, line("[[Spare]] too.", "c8")] } };
+    expect(fixPartsOf(checked({ primer: "tip_too_few_cards" }), four, ["primer"], none)).toEqual(["primer"]);
   });
 
   it("leaves Weaknesses, and a plan to be asked for again, to the whole correction", () => {
-    expect(fixPartsOf(checked({ weaknesses: "wrong_count" }), ["weaknesses"], none)).toBeNull();
-    expect(fixPartsOf(checked({ primer: "over_budget" }, false), ["primer"], none)).toBeNull();
+    expect(fixPartsOf(checked({ weaknesses: "wrong_count" }), first, ["weaknesses"], none)).toBeNull();
+    expect(fixPartsOf(checked({ primer: "over_budget" }, false), first, ["primer"], none)).toBeNull();
   });
 });
 
@@ -97,6 +102,19 @@ describe("fixPrompt", () => {
     expect(user).toContain("- c8: Spare (Creature): Spare does a thing.");
   });
 
+  it("lists a land the facts name, and a spell with a land on its back", () => {
+    const more = { ...facts, cards: [...facts.cards, card("Gate", { typeLine: "Land" }), card("Bolt // Cave", { typeLine: "Instant // Land" })], combos: [{ pieces: ["Tip", "Gate"], produces: ["Infinite mana"], manaNeeded: 0 }] as never };
+    const { user } = prompt(["tips"], "tip_too_few_cards", more);
+    expect(user).toContain("Gate does a thing.");
+    expect(user).toContain("Bolt // Cave does a thing.");
+  });
+
+  it("shows a Key card that was dropped neither as standing nor as explained", () => {
+    const { user } = fixPrompt(facts, { ...checked({ primer: "tip_too_few_cards" }), keyCards: [] }, first, ["tips"], none, ask);
+    expect(user).toContain("Key does a thing.");
+    expect(user).not.toContain("Holds the door.");
+  });
+
   it("lets a rewritten overview read every card", () => {
     expect(prompt(["overview"], "over_budget").user).toContain("Early does a thing.");
   });
@@ -114,6 +132,8 @@ describe("fixPrompt", () => {
   it("names an overlong line with its count", () => {
     const long = { ...first, primer: { ...first.primer, strategy: [line(`[[Early]] ${"x".repeat(200)}.`, "c2"), ...first.primer.strategy.slice(1)] } };
     expect(fixPrompt(facts, checked({ primer: "over_budget" }), long, ["primer"], none, ask).user).toContain("strategy step 1 is 207 characters");
+    // Beside a bad tip, only a tip can be shortened.
+    expect(fixPrompt(facts, checked({ primer: "tip_too_few_cards" }), long, ["tips"], none, ask).user).not.toContain("strategy step 1 is");
   });
 });
 

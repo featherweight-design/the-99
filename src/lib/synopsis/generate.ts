@@ -14,7 +14,7 @@ import { readProfileHead } from "../profile/load";
 import { readStoredReading, requestProfileDeps, sameList, type StoredProfileDeps } from "../profile/stored";
 import { loadUniversalStaples } from "../staples/universal";
 import { buildSynopsisFacts, deckNameIndex, normalizeName, type SynopsisFacts } from "./facts";
-import { FIX_MAX_TOKENS, PLAN_MAX_TOKENS, SYNOPSIS_CONTRACT_VERSION_STAGES, SYNOPSIS_DEADLINE_MS, SYNOPSIS_MAX_TOKENS, SYNOPSIS_MAX_TOKENS_V8, SYNOPSIS_REPAIR_MIN_MS } from "./limits";
+import { PLAN_MAX_TOKENS, SYNOPSIS_CONTRACT_VERSION_STAGES, SYNOPSIS_DEADLINE_MS, SYNOPSIS_MAX_TOKENS, SYNOPSIS_MAX_TOKENS_V8, SYNOPSIS_REPAIR_MIN_MS } from "./limits";
 import { fixPartsOf, fixPrompt, fixSchema, withFix, type FixPart, type FixReply } from "./fix";
 import { FREE_ATTEMPTS, freeRunAvailable, freeRunsFor, methodNoticeOf } from "./method-notice";
 import { SYNOPSIS_EFFORT, SYNOPSIS_EFFORT_V7, SYNOPSIS_MODEL, SYNOPSIS_MODEL_V7 } from "./model";
@@ -140,7 +140,7 @@ export function defaultDeps(): GenerateDeps {
         return stubReply(facts, stubMode(), isRepair(req.user), true, true, [], req.wins);
       },
     ...(live ? { plan: (req) => callModel({ ...synopsisCallSettings(true), maxTokens: PLAN_MAX_TOKENS, system: req.system, user: req.user, schema: planAloneSchema, deadlineMs: req.deadlineMs }) } : {}),
-    ...(live ? { fix: (req) => callModel({ ...synopsisCallSettings(true), maxTokens: FIX_MAX_TOKENS, system: req.system, user: req.user, schema: fixSchema(req.parts), deadlineMs: req.deadlineMs }) } : {}),
+    ...(live ? { fix: (req) => callModel({ ...synopsisCallSettings(true), system: req.system, user: req.user, schema: fixSchema(req.parts), deadlineMs: req.deadlineMs }) } : {}),
     now: () => new Date(),
   };
 }
@@ -800,7 +800,7 @@ async function run(
       const failing = [...new Set([...refusedSections(content), ...extra.sections])];
       // A plan that held up is not asked for twice; one that did not gets this one more chance, and never a call of its own.
       const again: WinAsk = { ...winAsk, ...(content.wins ? { keep: content.wins } : {}) };
-      const parts = deps.fix ? fixPartsOf(content, failing, extra) : null;
+      const parts = deps.fix ? fixPartsOf(content, outcome.value as StagesReply, failing, extra) : null;
       const repair = deps.fix && parts
         ? await briefFix(deps.fix, facts, content, outcome.value as StagesReply, parts, extra, again, remaining())
         : await call({ ...repairPrompt(facts, content, failing, true, outcome.value, { reasons: extra.reasons, wins: again }), wins: !again.keep });

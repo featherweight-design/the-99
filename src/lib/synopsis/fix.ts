@@ -4,7 +4,7 @@ import { winWordLines, type WinAsk } from "../how-deck-wins/plan";
 import { deckNameIndex, normalizeName, type SynopsisFacts } from "./facts";
 import { buildSynopsisPrompt, deckLine, overLengthLines } from "./prompt";
 import type { SynopsisReply } from "./response-schema";
-import { stagesResponseSchemaWireV3, type StagesReply } from "./stages";
+import { stagesResponseSchemaWireV3, STAGES_LIMITS, type StagesReply } from "./stages";
 import { stagesPromptOption } from "./stages-run";
 import type { CheckedSynopsis, RefusalReason, SectionId } from "./types";
 import { marksIn } from "./validate";
@@ -22,17 +22,18 @@ import { marksIn } from "./validate";
 export const FIX_PARTS = ["overview", "primer", "tips", "keyCards"] as const;
 export type FixPart = (typeof FIX_PARTS)[number];
 
-/** Refusals only a tip can earn. The Primer's reason is its FIRST broken rule and its tips are checked last (`validateSynopsis`), so one of these says the rest of the Primer passed. */
+/** Refusals only a tip can earn. The Primer's reason is its FIRST broken rule and its tips are checked last (`validateSynopsis`), so one of these says every other line of it passed. */
 const TIP_ONLY: ReadonlySet<RefusalReason> = new Set(["tip_too_few_cards", "tip_not_in_deck"]);
 
 /**
  * The parts to ask for, or null when the whole correction is needed: Weaknesses (its checklist is a third of the rules), or a plan
- * that did not hold up and is asked for again with it.
+ * that did not hold up and is asked for again with it. The stage count is read here because its own check passes over a Primer that is
+ * refused already (`applyStagesShape`).
  */
-export function fixPartsOf(content: CheckedSynopsis, failing: readonly SectionId[], extra: { sections: readonly SectionId[] }): FixPart[] | null {
+export function fixPartsOf(content: CheckedSynopsis, first: Pick<StagesReply, "primer">, failing: readonly SectionId[], extra: { sections: readonly SectionId[] }): FixPart[] | null {
   if (!content.wins || failing.length === 0 || failing.includes("weaknesses")) return null;
   const primer = content.verdicts.find((v) => v.section === "primer");
-  const tipsAlone = primer?.status === "refused" && TIP_ONLY.has(primer.reason) && !extra.sections.includes("primer");
+  const tipsAlone = primer?.status === "refused" && TIP_ONLY.has(primer.reason) && !extra.sections.includes("primer") && first.primer.strategy.length === STAGES_LIMITS.stages;
   return failing.map((s) => (s === "primer" && tipsAlone ? "tips" : s) as FixPart);
 }
 
@@ -154,39 +155,45 @@ export function fixPrompt(facts: SynopsisFacts, content: CheckedSynopsis, first:
 
   const rewrites = (p: FixPart) => parts.includes(p);
   const { strategy, mulligan, tips } = first.primer;
-  const lines = (items: readonly { text: string }[]) => items.map((i) => i.text);
-  const job = (k: StagesReply["keyCards"][number]) => `${k.card}: ${k.job}`;
+  const lines = (items: readonly (string | { text: string })[]) => items.map((i) => (typeof i === "string" ? i : i.text));
+  // As checked, so a line the reader never sees is not shown as standing. A Primer sent back for its tips has none, and its first lines passed.
+  const primer = content.primer ?? first.primer;
+  const keyCards = content.keyCards ?? first.keyCards;
   const primerStands = !rewrites("primer");
   const stands = {
     ...(rewrites("overview") ? {} : { overview: first.overview }),
-    ...(primerStands ? { strategy: lines(strategy), mulligan: { keep: lines(mulligan.keep), sendBack: lines(mulligan.sendBack) } } : {}),
-    ...(primerStands && !rewrites("tips") ? { tips: lines(tips) } : {}),
-    ...(rewrites("keyCards") ? {} : { keyCards: first.keyCards.map(job) }),
+    ...(primerStands ? { strategy: lines(primer.strategy), mulligan: { keep: lines(primer.mulligan.keep), sendBack: lines(primer.mulligan.sendBack) } } : {}),
+    ...(primerStands && !rewrites("tips") ? { tips: lines(primer.tips) } : {}),
+    ...(rewrites("keyCards") ? {} : { keyCards: keyCards.map((k) => `${k.card}: ${k.job}`) }),
   };
   const sent = {
     ...(rewrites("overview") ? { overview: first.overview } : {}),
-    ...(rewrites("primer") ? { primer: first.primer } : {}),
+    ...(rewrites("primer") ? { primer: { strategy, mulligan, tips } } : {}),
     ...(rewrites("tips") ? { tips } : {}),
     ...(rewrites("keyCards") ? { keyCards: first.keyCards } : {}),
   };
 
   // A CARD IS EXPLAINED ONCE, so one a standing line explains is no card for the rewrite and goes without its rules text. The overview
-  // is outside that rule and may name any of them. A land the first answer did not name is left off the list.
+  // is outside that rule and may name any of them. A land nothing here names is left off the list.
   const deck = deckNameIndex(facts.cards);
   const idsOf = (names: readonly string[]) => names.flatMap((n) => deck.get(normalizeName(n))?.oracleId ?? []);
   const explained = new Set(rewrites("overview") ? [] : idsOf([
-    ...(primerStands ? lines(strategy).flatMap(marksIn) : []),
-    ...(primerStands && !rewrites("tips") ? lines(tips).flatMap(marksIn) : []),
-    ...(rewrites("keyCards") ? [] : first.keyCards.map((k) => k.card)),
+    ...(primerStands ? lines(primer.strategy).flatMap(marksIn) : []),
+    ...(primerStands && !rewrites("tips") ? lines(primer.tips).flatMap(marksIn) : []),
+    ...(rewrites("keyCards") ? [] : keyCards.map((k) => k.card)),
   ]));
   const drafted = new Set(idsOf(marksIn(JSON.stringify(sent)).concat(rewrites("keyCards") ? first.keyCards.map((k) => k.card) : [])));
   type FactCard = SynopsisFacts["cards"][number];
   const own = (c: FactCard) => c.categories.includes("commander") || drafted.has(c.oracleId);
-  const listed = (c: FactCard) => own(c) || !/\bLand\b/.test(c.typeLine) || /\bCreature\b/.test(c.typeLine);
+  const facing = [...blocks, ...(ask.keep?.parts.flatMap((p) => p.cards.map((c) => c.name)) ?? [])].join("\n");
+  // By its front: a spell with a land on its back is a spell.
+  const land = (c: FactCard) => /\bLand\b/.test(c.typeLine.split(" // ")[0]) && !/\bCreature\b/.test(c.typeLine);
+  const listed = (c: FactCard) => own(c) || !land(c) || facing.includes(c.name);
 
   const refused = content.verdicts.flatMap((v) => (v.status === "refused" ? [`${v.section}: ${REASON_WORDS[v.reason] ?? v.reason}`] : []));
   // Read off the first answer, so an overlong tip beside the one that was refused is named too.
-  const long = overLengthLines(first as SynopsisReply, [...new Set(parts.map((p): SectionId => (p === "tips" ? "primer" : p)))]);
+  const long = overLengthLines(first as SynopsisReply, [...new Set(parts.map((p): SectionId => (p === "tips" ? "primer" : p)))])
+    .filter((l) => !rewrites("tips") || !/^(strategy step|keep line|send-back line)/.test(l));
   return {
     system: [
       ...system.split("\n").filter((line) => goes(RULE_LINES, line) && (combos || !COMBO_RULES.some((o) => line.startsWith(o)))),

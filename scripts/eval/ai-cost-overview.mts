@@ -72,7 +72,7 @@ const { fixPartsOf, fixPrompt, fixSchema, withFix } = await import("../../src/li
 const { buildSynopsisPrompt } = await import("../../src/lib/synopsis/prompt");
 const { overviewWithPlanSchema, planAloneSchema, readWinPlan } = await import("../../src/lib/how-deck-wins/plan");
 const { buildSecondPlanPrompt } = await import("../../src/lib/how-deck-wins/alone");
-const { FIX_MAX_TOKENS, PLAN_MAX_TOKENS } = await import("../../src/lib/synopsis/limits");
+const { PLAN_MAX_TOKENS } = await import("../../src/lib/synopsis/limits");
 const { stagesSchemaFor } = await import("../../src/lib/synopsis/stages");
 const { betterPlan, gapsIn, readGroups } = await import("../../src/lib/how-deck-wins/groups");
 const { readUsual } = await import("../../src/lib/how-deck-wins/usual");
@@ -184,8 +184,8 @@ for await (const got of arriving()) {
     const failing = [...new Set([...refused.map((v) => v.section), ...extra.sections])];
     if (failing.length > 0) {
       const again: WinAsk = { ...ask, ...(full.wins ? { keep: full.wins } : {}) };
-      const parts = fixPartsOf(full, failing, extra);
-      const fix = parts && await another(got.customId, "repair", fixPrompt(facts, full, reply, parts, extra, again), fixSchema(parts), FIX_MAX_TOKENS);
+      const parts = fixPartsOf(full, reply, failing, extra);
+      const fix = parts && await another(got.customId, "repair", fixPrompt(facts, full, reply, parts, extra, again), fixSchema(parts), settings.maxTokens);
       const value = parts ? fix && withFix(reply, fix) : await another<SynopsisReply>(got.customId, "repair", repairPrompt(facts, full, failing, true, reply, { reasons: extra.reasons, wins: again }), again.keep ? stagesSchemaFor(3, []) : schema, settings.maxTokens);
       if (value) full = await applyRepair(full, { ok: true, value, usage: undefined } as unknown as Parameters<typeof applyRepair>[1], failing, facts, true, true);
     }
