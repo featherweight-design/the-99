@@ -31,7 +31,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: tuning-compare
+  group: tuning-compare-${{ github.event.inputs.arm }}
   cancel-in-progress: false
 
 jobs:

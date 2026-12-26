@@ -20,6 +20,8 @@ const SETS: Record<string, string[]> = {
   trial: ["Krenko, Mob Boss", "Zhulodok, Void Gorger", "Kaalia of the Vast"],
   first: ["Y'shtola, Night's Blessed", "Edgar Markov", "Atraxa, Praetors' Voice", "Nekusar, the Mindrazer", "Muldrotha, the Gravetide"],
 };
+// Commanders outside the most built 100. A pair is "first + second".
+const EXTRA = ["Jace, Multiverse Architect", "Tovolar, Dire Overlord // Tovolar, the Midnight Scourge", "Brago, King Eternal", "Clavileño, First of the Blessed", "Kratos, God of War", "Myrel, Shield of Argive", "Dogmeat, Ever Loyal", "Marwyn, the Nurturer", "Rootha, Mastering the Moment", "Baral, Chief of Compliance", "Zul Ashur, Lich Lord", "Thorin Oakenshield", "Kratos, Stoic Father + Atreus, Impulsive Son"];
 const MODEL = "claude-opus-5-5";
 const { values: args } = parseArgs({ options: { ...SPEND_OPTIONS, set: { type: "string", default: "trial" }, resume: { type: "string", default: "" }, seal: { type: "string", default: "" }, cap: { type: "string", default: "1" } } });
 const CAP_USD = Number(args.cap);
@@ -84,22 +86,36 @@ Write plainly, in American English.`;
 
 type Idea = z.infer<typeof ideasSchema>["ideas"][number];
 type Card = { oracleId: string; name: string; mana_cost: string | null; type_line: string; oracle_text: string | null; color_identity: string[]; commander_legal: boolean };
-type Commander = Card & { deck_count: number; tags: { label: string; count: number }[] };
+type Commander = Card & { partner?: Card; deck_count: number; tags: { label: string; count: number }[] };
 const one = (t: string | null) => (t ?? "").replace(/\s+/g, " ").trim();
 
 process.env.THE_99_NEON_STAGING_DIRECT = process.env.THE_99_NEON_STAGING_DIRECT?.replace("-pooler.", ".");
 const { connectStaging } = await import("./lib/staging.mjs");
 const db = await connectStaging();
-const top = (await db.execute(sql`select c.oracle_id as "oracleId", c.name, c.mana_cost, c.type_line, c.oracle_text, c.color_identity, c.commander_legal, s.deck_count, s.tags from cards c join commander_support s on s.commander_oracle_id = c.oracle_id where c.commander_legal and s.deck_count > 0 order by s.deck_count desc limit 100`)).rows as Commander[];
-const commanders = top.filter((c) => (SETS[args.set] ? SETS[args.set].includes(c.name) : !Object.values(SETS).flat().includes(c.name))).slice(0, 82); // 82 is what fits under $15 at the 16 cents measured
+const columns = sql`c.oracle_id as "oracleId", c.name, c.mana_cost, c.type_line, c.oracle_text, c.color_identity, c.commander_legal, s.deck_count, s.tags from cards c join commander_support s on s.commander_oracle_id = c.oracle_id`;
+const top = (await db.execute(sql`select ${columns} where c.commander_legal and s.deck_count > 0 order by s.deck_count desc limit 100`)).rows as Commander[];
+async function extra(): Promise<Commander[]> {
+  const names = EXTRA.flatMap((n) => n.split(" + "));
+  const found = (await db.execute(sql`select ${columns} where c.commander_legal and c.name in (${sql.join(names.map((n) => sql`${n}`), sql`, `)})`)).rows as Commander[];
+  return EXTRA.map((n) => {
+    const [first, second] = n.split(" + ").map((x) => found.find((c) => c.name === x));
+    if (!first || (n.includes(" + ") && !second)) throw new Error(`no such commander (${EXTRA.indexOf(n) + 1})`);
+    // A pair's own tags are not stored, and either half's alone would mislead.
+    return second ? { ...first, partner: second, color_identity: [...new Set([...first.color_identity, ...second.color_identity])], tags: [] } : first;
+  });
+}
+// 82 is what fits under $15 at the 16 cents measured.
+const commanders = args.set === "extra" ? await extra() : top.filter((c) => (SETS[args.set] ? SETS[args.set].includes(c.name) : !Object.values(SETS).flat().includes(c.name))).slice(0, 82);
 console.log(`${commanders.length} commanders, cap $${CAP_USD}`);
 
-const line = (c: Commander, pt = "") => `${c.name} | ${c.mana_cost ?? ""} | ${c.type_line}${pt} | color identity ${c.color_identity.join("") || "colorless"} | ${one(c.oracle_text)}`;
-const usual = (c: Commander) => `USUAL PLANS (of ${c.deck_count} decks, how many are tagged so)\n${(c.tags ?? []).slice(0, 12).map((t) => `${t.label} ${t.count}`).join(", ")}`;
+const card1 = (c: Card, pt: string) => `${c.name} | ${c.mana_cost ?? ""} | ${c.type_line}${pt} | ${one(c.oracle_text)}`;
+const line = (c: Commander, pt = (_: string) => "") => `${c.partner ? "Two commanders lead this deck together.\n" : ""}Color identity ${c.color_identity.join("") || "colorless"}\n${[c, ...(c.partner ? [c.partner] : [])].map((x) => card1(x, pt(x.name))).join("\n")}`;
+const usual = (c: Commander) => c.tags?.length ? `USUAL PLANS (of ${c.deck_count} decks, how many are tagged so)\n${c.tags.slice(0, 12).map((t) => `${t.label} ${t.count}`).join(", ")}` : "USUAL PLANS\nNot recorded; read them off the most played cards.";
 
 const requests: { id: string; params: Params }[] = [];
 for (const c of commanders) {
-  const played = (await db.execute(sql`select c.name from commander_support_cards s join cards c on c.oracle_id = s.oracle_id where s.commander_oracle_id = ${c.oracleId} and c.type_line not like 'Basic%' order by s.inclusion desc nulls last limit 60`)).rows as { name: string }[];
+  const [a, b] = [c.oracleId, c.partner?.oracleId ?? ""].sort();
+  const played = (await db.execute(c.partner ? sql`select c.name from commander_pair_support_cards s join cards c on c.oracle_id = s.oracle_id where s.commander_oracle_id = ${b} and s.partner_oracle_id = ${a} or s.commander_oracle_id = ${a} and s.partner_oracle_id = ${b} order by s.position limit 60` : sql`select c.name from commander_support_cards s join cards c on c.oracle_id = s.oracle_id where s.commander_oracle_id = ${c.oracleId} and c.type_line not like 'Basic%' order by s.inclusion desc nulls last limit 60`)).rows as { name: string }[];
   const user = `COMMANDER\n${line(c)}\n\n${usual(c)}\n\nMOST PLAYED CARDS\n${played.map((x) => x.name).join(", ")}`;
   requests.push({ id: c.oracleId, params: buildParams({ model: MODEL, system: IDEAS_SYSTEM, user, maxTokens: 28_000, schema: ideasSchema }, { effort: "medium" }) });
 }
@@ -145,7 +161,7 @@ const rows: Row[] = [];
 for (const c of commanders) {
   const m = first.got.get(c.oracleId);
   const p = m ? parseReply(ideasSchema, m) : null;
-  if (!p?.ok) { console.log(`#${top.indexOf(c) + 1}: no usable ideas reply`); continue; }
+  if (!p?.ok) { console.log(`#${commanders.indexOf(c) + 1}: no usable ideas reply`); continue; }
   const ideas = p.value.ideas;
   if (!ideas.length) { rows.push({ c, ideas, facts: [], user: "" }); continue; }
   const names = [...new Set(ideas.flatMap((i) => [...i.cards.map((x) => x.name), ...i.backups.flatMap((b) => b.instead)]))];
@@ -154,7 +170,7 @@ for (const c of commanders) {
   const cardOf = (n: string) => found.find((r) => r.name === n) ?? found.find((r) => r.name.split(" // ")[0] === n);
   const facts = names.map((n) => { const x = cardOf(n); return { name: n, found: !!x, legal: x?.commander_legal === true, inColors: !!x && x.color_identity.every((k) => c.color_identity.includes(k)), inclusion: x?.inclusion ?? null }; });
   const stats: { name: string; power?: string; toughness?: string; card_faces?: { power?: string; toughness?: string }[] }[] = [];
-  const asked = [c.name, ...names];
+  const asked = [c.name, ...(c.partner ? [c.partner.name] : []), ...names];
   for (let k = 0; k < asked.length; k += 75) {
     const res = await fetch("https://api.scryfall.com/cards/collection", { method: "POST", headers: { "Content-Type": "application/json", "User-Agent": "strategy-check/1.0", Accept: "application/json" }, body: JSON.stringify({ identifiers: asked.slice(k, k + 75).map((n) => ({ name: n.split(" // ")[0] })) }) });
     if (!res.ok) throw new Error(`scryfall ${res.status}`);
@@ -167,7 +183,7 @@ for (const c of commanders) {
     return faces.length ? ` | ${faces.map((f) => `${f.power}/${f.toughness}`).join(" // ")}` : "";
   };
   const texts = names.map((n, k) => { const x = cardOf(n); return x ? `${n} | ${x.mana_cost ?? ""} | ${x.type_line}${pt(n)} | ${one(x.oracle_text)}${facts[k].legal && facts[k].inColors ? "" : " | NOT PLAYABLE HERE"}` : `${n} | NO SUCH CARD | NOT PLAYABLE HERE`; });
-  rows.push({ c, ideas, facts, user: `COMMANDER\n${line(c, pt(c.name))}\n\n${usual(c)}\n\nIDEAS\n${ideas.map((x, k) => `${k + 1}. ${JSON.stringify(x)}`).join("\n\n")}\n\nCARD TEXTS\n${texts.join("\n")}` });
+  rows.push({ c, ideas, facts, user: `COMMANDER\n${line(c, pt)}\n\n${usual(c)}\n\nIDEAS\n${ideas.map((x, k) => `${k + 1}. ${JSON.stringify(x)}`).join("\n\n")}\n\nCARD TEXTS\n${texts.join("\n")}` });
 }
 
 // The ideas' real cost is known now. A check came to 4.2 cents over the first five.
@@ -183,7 +199,7 @@ for (const r of rows) {
   const p = m ? parseReply(checkSchema, m) : null;
   const check = p?.ok ? p.value.ideas : [];
   if (r.ideas.length && !check.length) bad++;
-  console.log(sealed({ rank: top.indexOf(r.c) + 1, name: r.c.name, ideas: r.ideas, check, facts: r.facts }, sealKey));
+  console.log(sealed({ rank: top.findIndex((c) => c.oracleId === r.c.oracleId) + 1, name: r.c.partner ? `${r.c.name} + ${r.c.partner.name}` : r.c.name, ideas: r.ideas, check, facts: r.facts }, sealKey));
 }
 console.log(`done: ${rows.length} commanders, ${bad} unchecked, total $${(first.usd + second.usd).toFixed(2)} of $${CAP_USD}`);
 process.exit(0);
