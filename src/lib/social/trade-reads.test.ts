@@ -308,8 +308,8 @@ describe("loadOwnSparesFor", () => {
     exec.mockResolvedValueOnce(rows([{ public_id: PV }]));
     vi.mocked(loadFriendSpareList).mockResolvedValue({ lines: [{ oracleId: A }] } as never);
     expect(await loadOwnSparesFor("v", PF)).toEqual([{ oracleId: A }]);
-    // Exactly these: with `wishLines` the friend's own wishlist lines (source, date, decks) would reach the reader.
-    expect(loadFriendSpareList).toHaveBeenCalledWith("f", PV, true);
+    // `seen`: any other read would send the reader cards only the friend's hidden decks need, or when and how their lines came to be.
+    expect(loadFriendSpareList).toHaveBeenCalledWith("f", PV, true, "seen");
   });
 });
 

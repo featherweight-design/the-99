@@ -86,8 +86,8 @@ describe("loadTradePresses", () => {
       [F2]: { held: false, wants: [], open: 0 },
     });
     // The reader's spares as each friend sees them, with that friend's wishlist.
-    expect(loadFriendSpareList).toHaveBeenCalledWith("f1", PV, true);
-    expect(loadFriendSpareList).not.toHaveBeenCalledWith(null, expect.anything(), expect.anything());
+    expect(loadFriendSpareList).toHaveBeenCalledWith("f1", PV, true, "seen");
+    expect(loadFriendSpareList).not.toHaveBeenCalledWith(null, expect.anything(), expect.anything(), expect.anything());
   });
 
   it("answers nothing without the reader's own profile", async () => {

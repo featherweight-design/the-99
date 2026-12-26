@@ -112,6 +112,16 @@ export function friendWantedGapQuery(viewerId: string, friendPublicId: string, o
     from (${friendLines(grantedFriend(viewerId, friendPublicId), oracleIds)}) fg`;
 }
 
+/**
+ * Which of `oracleIds` the friend `friendUserId` still wants, as `viewerId` may see their wishlist: the same cut as their
+ * Wishlist tab, so a card only their hidden or unfinished decks need is absent. By user id, for `loadFriendSpareList`'s
+ * read of the viewer's spares made as the friend; the friendship row is joined all the same.
+ */
+export function friendWantsQuery(viewerId: string, friendUserId: string, oracleIds: readonly string[]): SQL {
+  const owner = sql`select fl.friend_user_id from ${friendLinks} fl where fl.user_id = ${viewerId} and fl.friend_user_id = ${friendUserId}`;
+  return sql`select fw.oracle_id from (${friendLines(owner, oracleIds)}) fw`;
+}
+
 export async function loadFriendWantedGap(viewerId: string, friendPublicId: unknown, oracleIds: readonly unknown[]): Promise<Map<string, number>> {
   const ids = [...new Set(oracleIds.filter(isUuid))];
   if (!isUuid(friendPublicId) || ids.length === 0) return new Map();
