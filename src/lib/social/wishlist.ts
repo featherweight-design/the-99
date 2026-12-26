@@ -114,7 +114,7 @@ export function friendWantedGapQuery(viewerId: string, friendPublicId: string, o
 
 /**
  * Which of `oracleIds` the friend `friendUserId` still wants, as `viewerId` may see their wishlist: the same cut as their
- * Wishlist tab, so a card only their hidden or unfinished decks need is absent. By user id, for `loadFriendSpareList`'s
+ * Wishlist tab, so a card only decks the viewer can't see need is absent. By user id, for `loadFriendSpareList`'s
  * read of the viewer's spares made as the friend; the friendship row is joined all the same.
  */
 export function friendWantsQuery(viewerId: string, friendUserId: string, oracleIds: readonly string[]): SQL {

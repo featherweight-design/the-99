@@ -545,7 +545,7 @@ export type FriendSpareLine = {
   onWishlist: boolean;
   /**
    * That line on the viewer's own Wishlist: added by hand or by their decks, when, and the decks that want it. Only a
-   * read of a friend's spares made for the viewer asks for it (`wishLines`); absent otherwise, and when there is no line.
+   * read of a friend's spares made for the viewer asks for it (`wishes: "lines"`); absent otherwise, and when there is no line.
    */
   wish?: { source: LineSource; addedAt: string; deckIds: string[] };
   /**
@@ -753,7 +753,7 @@ export type SpareWishes = "own" | "lines" | "seen";
  * - `own` (default): every card the viewer wants, their decks' lines included. For the viewer's own screen.
  * - `lines`: `own`, plus what each line says (`FriendSpareLine.wish`). The Spares tab and `loadTradeSheet`.
  * - `seen`: only what the owner of the spares may see of the viewer's wishlist, the cut their Wishlist tab makes, so a
- *   hidden or unfinished deck's cards never show. `loadOwnSparesFor` and `loadTradePresses` run this read AS the friend
+ *   card only decks they can't see need never shows. `loadOwnSparesFor` and `loadTradePresses` run this read AS the friend
  *   and send its lines to the reader, so they must pass it.
  */
 export async function loadFriendSpareList(viewerId: string, publicId: unknown, wishlist: boolean, wishes: SpareWishes = "own"): Promise<FriendSpareList | null> {
