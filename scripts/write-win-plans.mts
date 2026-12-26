@@ -20,7 +20,7 @@
  * tried again by running it once more. The update takes nothing but the row it read: same list, same note, and still no plan or the one read. A current
  * Proposed cuts result follows the plan, so nobody loses one they paid for. A deck started from a precon is a player's deck, and gets one.
  *
- * SPEND. One `model_calls` row a plan, `system` and `synopsis`, stored as the plans are: a few at a time, so a run cut short keeps both.
+ * SPEND. One `model_calls` row a call (two for a plan asked again), `system` and `synopsis`, stored as the plans are: a few at a time, so a run cut short keeps both.
  *
  * FAILS CLOSED: the target is never defaulted, and the database must report the branch the caller named. The app-wide model-call
  * switch is checked first, and no call is sent that could take the run past `--cap`. THIS REPOSITORY'S LOGS ARE PUBLIC: counts only, and a try's plans sealed.
@@ -130,7 +130,7 @@ const priced = (customId: string, prompt: { system: string; user: string }): Pri
   worstUsd: ((Math.ceil((prompt.system.length + prompt.user.length) / 3) + 1_000) * r.input + MAX_TOKENS * r.output) / 1e6,
   usdOf: (usage, batch) => costUsd(model.model, usage, { batch }),
 });
-/** By the Overview's id. A dry run only counts them. */
+/** By the Overview's id; a precon by its file, and a deck with no Overview or in a dry run by its own id. A dry run only counts them. */
 const jobs = new Map<string, Job | null>();
 let passed = 0;
 let unread = 0;
@@ -201,6 +201,29 @@ async function store(id: string, job: Job, wins: WinPlan): Promise<boolean> {
 const ledger = join(mkdtempSync(join(tmpdir(), "win-plans-")), "ledger.jsonl");
 const total = { written: 0, read: 0, unfit: 0, failed: 0, moved: 0, again: 0, gaps: 0, answered: 0, usd: 0, input: 0, output: 0, unrecorded: 0 };
 const queue = [...jobs.values()].filter((j) => j !== null);
+/** Decks on their second try, whose first plan stands if that never comes back. */
+const waiting = new Map<string, Job>();
+/** Stores the deck's plan, or prints it on a try. The second try stands only when it left out less. */
+async function settle(id: string, job: Job, fresh: WinPlan | null, usd: number, reply: unknown): Promise<void> {
+  waiting.delete(id);
+  const groups = job.ask.groups ?? [];
+  const wins = job.draft ? betterPlan(job.draft.plan, fresh, groups) : fresh;
+  const left = wins ? gapsIn(wins, groups) : [];
+  if (left.length > 0) total.gaps += 1;
+  if (args.try) {
+    const counted = groups.map((x) => ({ name: x.name, cards: x.copies, main: x.main }));
+    console.log(sealed({ deckId: job.deckId, commander: job.facts.commanders[0], usd: usd + (job.draft?.usd ?? 0), wins, reply, groups: counted, left: left.map((x) => x.name), first: job.draft && { plan: job.draft.plan, gaps: job.draft.gaps.map((x) => x.name) } }, sealKey!));
+  }
+  if (!wins) { total.unfit += 1; return; }
+  if (args.try) { total.read += 1; return; }
+  try {
+    if (await store(id, job, wins)) total.written += 1;
+    else total.moved += 1;
+  } catch (err) {
+    total.failed += 1;
+    console.log(`a plan was not stored: ${named(err)}`);
+  }
+}
 let asked = queue.length;
 let sent = 0;
 while (queue.length > 0) {
@@ -208,7 +231,7 @@ while (queue.length > 0) {
   const { got } = await sendPriced(chunk.map((j) => j.request), "direct", { ledger, capUsd, task: "win-plan", log: (line) => console.log(line) });
   sent += got.length;
   for (const g of got) {
-    if (!g.ok) { total.failed += 1; continue; }
+    if (!g.ok) { total.failed += 1; const held = jobs.get(g.customId); if (held?.draft) await settle(g.customId, held, null, 0, null); continue; }
     const { input_tokens: input, output_tokens: output } = g.message.usage;
     const usd = costUsd(model.model, g.message.usage, { batch: false });
     total.answered += 1;
@@ -226,31 +249,18 @@ while (queue.length > 0) {
       const second = { ...job, draft, request: priced(g.customId, buildPlanAlonePrompt(job.facts, job.overview, job.ask, draft)) };
       jobs.set(g.customId, second);
       queue.push(second);
+      waiting.set(g.customId, second);
       asked += 1;
       total.again += 1;
       continue;
     }
-    // The second try stands only when it left out less.
-    const wins = job.draft ? betterPlan(job.draft.plan, fresh, job.ask.groups ?? []) : fresh;
-    const left = wins ? gapsIn(wins, job.ask.groups ?? []) : [];
-    if (left.length > 0) total.gaps += 1;
-    if (args.try) {
-      const groups = (job.ask.groups ?? []).map((x) => ({ name: x.name, cards: x.cards.length, main: x.main }));
-      console.log(sealed({ deckId: job.deckId, commander: job.facts.commanders[0], usd: usd + (job.draft?.usd ?? 0), wins, reply: reply.ok ? reply.value.wins : null, groups, left: left.map((x) => x.name), first: job.draft && { plan: job.draft.plan, gaps: job.draft.gaps.map((x) => x.name) } }, sealKey!));
-    }
-    if (!wins) { total.unfit += 1; continue; }
-    if (args.try) { total.read += 1; continue; }
-    try {
-      if (await store(g.customId, job, wins)) total.written += 1;
-      else total.moved += 1;
-    } catch (err) {
-      total.failed += 1;
-      console.log(`a plan was not stored: ${named(err)}`);
-    }
+    await settle(g.customId, job, fresh, usd, reply.ok ? reply.value.wins : null);
   }
   // Fewer answers than asked: the cap stopped the sender.
   if (got.length < chunk.length) break;
 }
+// A first plan whose second try was never sent is still a plan, and it is paid for.
+for (const [id, job] of [...waiting]) await settle(id, job, null, 0, null);
 const per = Math.max(1, total.answered);
 console.log(`${args.try ? `${total.read} plans read and not stored` : `${total.written} plans written`}, ${total.unfit} did not pass the plan's check, ${total.again} asked again for a main group left out, ${total.gaps} still without one, ${total.moved} decks moved meanwhile, ${total.failed} failed, ${asked - sent} not sent (cap $${capUsd}).`);
 console.log(`spent $${total.usd.toFixed(4)}: ${((total.usd / per) * 100).toFixed(1)} cents a call, ${Math.round(total.input / per)} tokens in and ${Math.round(total.output / per)} out.`);

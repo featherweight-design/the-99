@@ -14,7 +14,7 @@ import { readProfileHead } from "../profile/load";
 import { readStoredReading, requestProfileDeps, sameList, type StoredProfileDeps } from "../profile/stored";
 import { loadUniversalStaples } from "../staples/universal";
 import { buildSynopsisFacts, deckNameIndex, normalizeName, type SynopsisFacts } from "./facts";
-import { SYNOPSIS_CONTRACT_VERSION_STAGES, SYNOPSIS_DEADLINE_MS, SYNOPSIS_MAX_TOKENS, SYNOPSIS_MAX_TOKENS_V8, SYNOPSIS_REPAIR_MIN_MS } from "./limits";
+import { PLAN_MAX_TOKENS, SYNOPSIS_CONTRACT_VERSION_STAGES, SYNOPSIS_DEADLINE_MS, SYNOPSIS_MAX_TOKENS, SYNOPSIS_MAX_TOKENS_V8, SYNOPSIS_REPAIR_MIN_MS } from "./limits";
 import { FREE_ATTEMPTS, freeRunAvailable, freeRunsFor, methodNoticeOf } from "./method-notice";
 import { SYNOPSIS_EFFORT, SYNOPSIS_EFFORT_V7, SYNOPSIS_MODEL, SYNOPSIS_MODEL_V7 } from "./model";
 import { buildSynopsisPrompt, isRepair } from "./prompt";
@@ -421,9 +421,6 @@ export async function applyRepair(
   if (!repair.ok) return first;
   return mergeRetry(first, await checkReply(repair.value, facts, v2, stages, alternates), failing).content;
 }
-
-/** The plan alone is about 300 tokens of reply; the rest is room to think. */
-const PLAN_MAX_TOKENS = 8_000;
 
 /** What a plan is written from besides the cards: how the commander is usually played, and what the deck's cards are counted to do. */
 async function planLeads(facts: SynopsisFacts): Promise<Pick<WinAsk, "usual" | "groups">> {

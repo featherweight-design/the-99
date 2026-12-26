@@ -68,13 +68,14 @@ describe("FEATURE_CALLS", () => {
     // A retried read at the ceiling settles within it.
     const retried = costMicroUsd("claude-haiku-5-5", { inputTokens: 200_000, outputTokens: 16_000, cacheReadTokens: 0, cacheWriteTokens: 0 });
     expect(retried).toBeLessThanOrEqual(featureWorstCaseMicroUsd("fits_read"));
-    expect(FEATURE_CALLS.synopsis).toEqual({ model: SYNOPSIS_MODEL, inputCeilingTokens: 24_000, maxTokens: SYNOPSIS_MAX_TOKENS_V8, callsPerWrite: 2 });
-    // $0.208 at today's Sonnet 5 and an 8,000-token ceiling; $0.832 for the synopsis, whose one
-    // write can make two calls (the first answer and its repair) at Sonnet 5.5's 16,000-token
+    const write = { model: SYNOPSIS_MODEL, inputCeilingTokens: 24_000, maxTokens: SYNOPSIS_MAX_TOKENS_V8 };
+    expect(FEATURE_CALLS.synopsis).toEqual({ ...write, callsPerWrite: 3, steps: [write, write, { ...write, maxTokens: 8_000 }] });
+    // $0.208 at today's Sonnet 5 and an 8,000-token ceiling; $1.088 for the synopsis, whose one
+    // write can make the plan's second try (8,000 tokens) and two calls (the first answer and its repair) at Sonnet 5.5's 16,000-token
     // ceiling each, at the same $2 / $10 rate (it was $0.312 at contract 7's 3,000, $0.372 at
     // contract 8's first 4,500 and $0.432 at 6,000).
     expect(featureWorstCaseMicroUsd("tuning")).toBe(208_000);
-    expect(featureWorstCaseMicroUsd("synopsis")).toBe(832_000);
+    expect(featureWorstCaseMicroUsd("synopsis")).toBe(832_000 + 256_000);
     // Suggested changes v2 (plan 2026-10-27, P1): four streamed calls at N=20's ceiling, each both attempts at 37,000 input
     // and 22,000 reply tokens on Sonnet 5.5, each priced as a cache write: 4 x 2 x (37,000 x 1.25 x $2 + 22,000 x $10) = $2.500;
     // and the why call (`v2/why.ts`), which sends no cached prefix, both attempts at 6,000 input and 1,500 reply tokens:

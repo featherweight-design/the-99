@@ -36,8 +36,18 @@ describe("groupsOf", () => {
 
   it("shows what helps any plan along, and never asks for it", () => {
     const deck = [...some("evasion", 20, "Instant", ["evasion"]), ...some("rest", 40, "Sorcery")];
-    expect(groups(deck)).toHaveLength(1);
-    expect(mains(deck)).toEqual([]);
+    expect(groups(deck)).toEqual([expect.objectContaining({ copies: 20, main: false, support: true })]);
+  });
+
+  it("does not let support stand in a strategy's place", () => {
+    const deck = [...some("evasion", 20, "Artifact Enchantment", ["evasion"]), ...some("goad", 7, "Instant", ["goad"]), ...some("rest", 33, "Sorcery")];
+    expect(groups(deck).findIndex((g) => g.main)).toBe(3);
+    expect(mains(deck)).toEqual(["goad"]);
+  });
+
+  it("counts a card as often as the deck holds it", () => {
+    const deck = [{ ...some("elf", 1, "Creature — Elf")[0], quantity: 30 }, ...some("rest", 30, "Sorcery")];
+    expect(groups(deck)).toEqual([expect.objectContaining({ copies: 30, main: true, cards: [{ oracleId: "elf0", name: "Card elf0" }] })]);
   });
 
   it("asks for three at most, and one creature type at most", () => {
@@ -51,6 +61,7 @@ describe("groupsOf", () => {
     const deck = (n: number) => [...some("turn", n, "Sorcery", [], "transform"), ...some("rest", 60 - n, "Sorcery")];
     expect(mains(deck(12))).toEqual(["turn"]);
     expect(mains(deck(11))).toEqual([]);
+    expect(mains([...some("turn", 12, "Instant // Land", [], "modal_dfc"), ...some("rest", 48, "Sorcery")])).toEqual([]);
   });
 
   it("counts nothing in a list too small to read", () => {
@@ -77,7 +88,7 @@ describe("readGroups", () => {
 });
 
 const card = (oracleId: string) => ({ oracleId, name: oracleId });
-const group = (name: string, ids: string[], main = true): DeckGroup => ({ name, cards: ids.map(card), main });
+const group = (name: string, ids: string[], main = true): DeckGroup => ({ name, cards: ids.map(card), copies: ids.length, main });
 const plan = (...parts: string[][]): WinPlan => ({ text: "It wins.", parts: parts.map((ids, i) => ({ label: `Part ${i}`, cards: ids.map(card) })) });
 
 describe("gapsIn", () => {

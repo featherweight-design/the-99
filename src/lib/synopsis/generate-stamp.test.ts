@@ -14,7 +14,7 @@ const state = vi.hoisted(() => ({
   /** What the run row settled with, when the insert is let through. */
   settled: [] as Record<string, unknown>[],
   insertGoes: false,
-  groups: [] as { name: string; cards: { oracleId: string; name: string }[]; main: boolean }[],
+  groups: [] as { name: string; cards: { oracleId: string; name: string }[]; copies: number; main: boolean }[],
   labels: null as (() => Promise<Map<string, unknown>>) | null,
 }));
 
@@ -201,7 +201,7 @@ describe("the plan's one more try", () => {
   const second = { text: "Make them fight, then swing.", parts: [{ label: "Make them fight", cards: ["Sif"] }, { label: "Swing", cards: ["Boar"] }] };
   const write = async (plan: NonNullable<Parameters<typeof writeSynopsisFor>[2]>["plan"]) => {
     state.labels = async () => new Map();
-    state.groups = [{ name: "Goad and forced attacks", cards: [{ oracleId: "id-Sif", name: "Sif" }], main: true }];
+    state.groups = [{ name: "Goad and forced attacks", cards: [{ oracleId: "id-Sif", name: "Sif" }], copies: 1, main: true }];
     state.insertGoes = true;
     queueReads();
     try {

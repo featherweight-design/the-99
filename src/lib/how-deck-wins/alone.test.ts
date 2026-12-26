@@ -44,7 +44,7 @@ describe("buildPlanAlonePrompt", () => {
 
   it("gives a first draft and what it left out, for the one more try", () => {
     const plan: WinPlan = { text: "Boss waits.", parts: [{ label: "Hold on", cards: [{ oracleId: "wall", name: "Wall" }] }] };
-    const { user } = buildPlanAlonePrompt(facts, overview, { words: none }, { plan, gaps: [{ name: "Giving gifts", cards: [{ oracleId: "gift", name: "Gift" }], main: true }] });
+    const { user } = buildPlanAlonePrompt(facts, overview, { words: none }, { plan, gaps: [{ name: "Giving gifts", cards: [{ oracleId: "gift", name: "Gift" }], copies: 1, main: true }] });
     expect(user).toContain("Boss waits.");
     expect(user).toContain("- Hold on: Wall");
     expect(user).toContain("It leaves out Giving gifts (Gift).");

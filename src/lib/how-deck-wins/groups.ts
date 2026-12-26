@@ -19,16 +19,17 @@ const PLAIN: Partial<Record<StrategyKey, string>> = {
   theft: "Taking opponents' cards", clones: "Copying creatures", mill: "Putting libraries into graveyards", spellslinger: "Payoffs for casting instants and sorceries",
 };
 
-export type DeckGroup = { name: string; cards: { oracleId: string; name: string }[]; main: boolean };
+/** `copies` counts a card as often as the deck holds it. `support` helps any plan along, so it is never a strategy of its own; a group that is neither may still be one. */
+export type DeckGroup = { name: string; cards: { oracleId: string; name: string }[]; copies: number; main: boolean; support?: true };
 
-/** Groups given, and how many of them a plan has to cover. A plan has at most four parts. */
+/** Labels given, and how many groups a plan has to cover. A plan has at most four parts. */
 const SHOWN = 8;
 const MAIN = 3;
-/** A few cards are a strategy when little else in the deck is as telling; further down the count, it takes more of them. */
+/** A few cards are a strategy when no other strategy in the deck is as telling, whatever support ranks above them; further down, it takes more of them. */
 const isStrategy = (rank: number, count: number) => (rank < 3 ? count >= 5 : count >= 8);
 /** Creatures of one type fill many decks by chance (Humans most of all): it is the plan when it is about the most telling thing there is. */
 const isTypal = (rank: number, count: number) => rank < 2 && count >= 10;
-/** Cards that turn into something else, which no label counts. */
+/** Cards that turn into something else, which no label counts. A spell that can be played as a land is there for its land. */
 const TURNS = { layouts: ["transform", "modal_dfc"], min: 12, name: "Double-faced cards, which turn into or can be cast as something else" };
 /** What nearly every deck holds to help its plan along, which is not one. Shown, never asked for. */
 const SUPPORT: ReadonlySet<StrategyKey> = new Set<StrategyKey>(["haste", "evasion", "protection", "draw", "etbDraw", "finisher", "treasure", "graveyardHate", "artifacts", "enchantments"]);
@@ -36,17 +37,22 @@ const SUPPORT: ReadonlySet<StrategyKey> = new Set<StrategyKey>(["haste", "evasio
 export function groupsOf(cards: readonly (KeyedStrategyCard & { layout?: string })[], names: ReadonlyMap<string, string>, baseline: StrategyBaseline): DeckGroup[] {
   if (cards.reduce((n, c) => n + c.quantity, 0) < MIN_NONLAND) return [];
   const named = (on: readonly KeyedStrategyCard[]) => on.flatMap((c) => { const name = names.get(c.oracleId); return name ? [{ oracleId: c.oracleId, name }] : []; });
-  const turns = named(cards.filter((c) => TURNS.layouts.includes(c.layout ?? "")));
-  const first: DeckGroup[] = turns.length >= TURNS.min ? [{ name: TURNS.name, cards: turns, main: true }] : [];
+  const copiesOf = (on: readonly KeyedStrategyCard[]) => on.reduce((n, c) => n + c.quantity, 0);
+  const turns = cards.filter((c) => TURNS.layouts.includes(c.layout ?? "") && !(c.layout === "modal_dfc" && /\/\/.*\bLand\b/.test(c.typeLine)));
+  const first: DeckGroup[] = copiesOf(turns) >= TURNS.min ? [{ name: TURNS.name, cards: named(turns), copies: copiesOf(turns), main: true }] : [];
   let main = first.length;
   let typal = false;
+  let strategies = 0;
   return [...first, ...scoredAxes(cards, baseline).slice(0, SHOWN).map(({ key }, rank): DeckGroup => {
-    const on = named(cards.filter((c) => onStrategy(c, key)));
+    const on = cards.filter((c) => onStrategy(c, key));
+    const copies = copiesOf(on);
     const isType = key.startsWith("typal:");
-    const isMain = main < MAIN && !SUPPORT.has(key) && (isType ? !typal && isTypal(rank, on.length) : isStrategy(rank, on.length));
+    const support = SUPPORT.has(key);
+    const isMain = main < MAIN && !support && (isType ? !typal && isTypal(rank, copies) : isStrategy(strategies, copies));
+    if (!support) strategies += 1;
     if (isMain) main += 1;
     if (isMain && isType) typal = true;
-    return { name: PLAIN[key] ?? strategyName(key), cards: on, main: isMain };
+    return { name: PLAIN[key] ?? strategyName(key), cards: named(on), copies, main: isMain, ...(support ? { support: true } : {}) };
   })];
 }
 

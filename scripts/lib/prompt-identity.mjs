@@ -68,7 +68,7 @@ export const CALLERS = {
   "src/lib/tuning/v2/run.ts": { builders: ["src/lib/tuning/prompt.ts"], note: "streams what runV2 built through streamModel" },
   "src/lib/swaps/fits-read-run.ts": { builders: ["src/lib/swaps/fits-read.ts"] },
   "src/lib/intake/the-read-run.ts": { builders: ["src/lib/intake/the-read.ts", "src/lib/intake/the-read-run.ts"] },
-  "src/lib/synopsis/generate.ts": { builders: ["src/lib/synopsis/prompt.ts", "src/lib/synopsis/generate.ts"] },
+  "src/lib/synopsis/generate.ts": { builders: ["src/lib/synopsis/prompt.ts", "src/lib/synopsis/generate.ts", "src/lib/how-deck-wins/alone.ts"] },
   "scripts/write-win-plans.mts": { builders: ["src/lib/how-deck-wins/alone.ts"], note: "writes the plan alone for Overviews from before there were plans; the player's words go through playerText inside winWordLines" },
   "scripts/generate-commander-prose.ts": { builders: ["src/lib/prose/prompt.ts", "src/lib/prose/check.ts"] },
   // The prose call's request (`sendProse`), built from the prompt `generate-commander-prose.ts` hands it.
