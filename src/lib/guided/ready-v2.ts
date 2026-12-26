@@ -4,6 +4,8 @@
  * CLIENT-SAFE types and pure helpers only: the run stores the facts (guided build v2 wiring), never a model's say-so.
  */
 import type { PriceFact } from "../cards/price-fact";
+import type { StrategyOut } from "../commander-strategies/kept";
+import type { StrategyKind } from "../commander-strategies/types";
 
 /** A theme the run built toward, lead first. `key` names an offered strategy (its icon), or null for the plain chip. */
 export type ReadyTheme = { label: string; key: string | null };
@@ -34,6 +36,8 @@ export type GuidedFacts = {
   /** The decks selected under Take cards from your decks?: their copies count free, so Ready's To buy leaves them out
    *  (Hugh, 2026-12-22). Absent on a run stored before it, or with none selected. */
   pullDecks?: string[];
+  /** Why a picked strategy's card is not in the deck, by oracle id; a card with no known reason is absent. */
+  strategyOut?: Readonly<Record<string, StrategyOut>>;
 };
 
 export type ReadyReach = {
@@ -72,6 +76,8 @@ export type ReadyCard = {
   /** Copies, set only when more than one (a stack of basics). */
   quantity?: number;
 };
+/** A picked strategy on Ready: which of its cards the deck holds, and the one reason the others are out (`limits` for several, null when unknown). */
+export type ReadyStrategy = { id: string; kind: StrategyKind; name: string; early: string; catch: string; of: number; cards: ReadyCard[]; out: StrategyOut | "limits" | null };
 /** A role's cards. `lands` is the mana base's entry (last), with the land cards themselves. */
 export type ReadyRole = { role: string; cards: ReadyCard[] };
 

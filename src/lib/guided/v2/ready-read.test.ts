@@ -4,7 +4,7 @@ vi.mock("../../../db", () => ({ db: {} }));
 
 import { guidedBuildCopy } from "../../copy/guided-build";
 import type { PriceFact } from "../../cards/price-fact";
-import { livePrices, readyReason, rolesOf } from "./ready-read";
+import { livePrices, readyReason, readyStrategies, rolesOf } from "./ready-read";
 
 const AS_OF = new Date("2026-12-21T00:00:00Z");
 const price = (cents: number): PriceFact => ({ cents, foilCents: null, etchedCents: null, asOf: AS_OF });
@@ -74,5 +74,29 @@ describe("livePrices", () => {
     const out = livePrices({ prices: new Map([["live", price(150)], ["old", old]]), newestAsOf: AS_OF });
     expect(out.get("live")).toEqual(price(150));
     expect(out.get("old")).toEqual({ ...old, soldOut: true });
+  });
+});
+
+describe("readyStrategies", () => {
+  const strategy = { id: "s", kind: "build" as const, name: "Named", pitch: "", wins: "", turns: "", early: "Ramp.", catch: "Exile.", hingeOracleId: null, cards: ["a", "b", "c", "cmdr"].map((oracleId) => ({ oracleId, job: "" })) };
+  const card = (oracleId: string) => ({ oracleId, name: oracleId, imageUri: null, reason: null, kept: false, buy: false, price: null });
+  const read = (why: Parameters<typeof readyStrategies>[4], pinned: string[] = []) =>
+    readyStrategies([strategy], [{ role: "ramp", cards: [card("x"), card("a")] }], new Map(pinned.map((id) => [id, card(id)])), ["cmdr"], why)[0]!;
+
+  it("counts the cards the deck holds, a row of the player's the draft left out included, and never the commander", () => {
+    expect(read({}, ["c"])).toMatchObject({ of: 3, cards: [{ oracleId: "a" }, { oracleId: "c" }], early: "Ramp.", catch: "Exile." });
+  });
+
+  it("never counts a drafted card the deck had no room for", () => {
+    expect(readyStrategies([strategy], [{ role: "ramp", cards: [card("a"), card("b")] }], new Map(), ["cmdr"], {}, new Set(["b"]))[0]).toMatchObject({ of: 3, cards: [{ oracleId: "a" }], out: null });
+  });
+
+  it("gives a reason only when it is every missing card's", () => {
+    expect(read({ b: "owned", c: "owned" }).out).toBe("owned");
+    expect(read({ b: "owned", c: "held" }).out).toBe("held");
+    expect(read({ b: "price", c: "bracket" }).out).toBe("limits");
+    expect(read({ b: "price", c: "unsold" }).out).toBeNull();
+    expect(read({ b: "owned" }).out).toBeNull();
+    expect(read({}, ["b", "c"]).out).toBeNull();
   });
 });

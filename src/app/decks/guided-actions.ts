@@ -71,10 +71,10 @@ export async function readGuidedStateAction(deckId: string): Promise<GuidedState
         heldBuysOfDeck(userId, deckId), readGuidedReady(userId, deckId, run.id), readDeckToBuy(userId, deckId, run.facts?.pullDecks ?? []),
         run.themes ? readDraftReady(userId, deckId, run.id).catch((error) => {
           reportSurvived("guided.draft-ready", error);
-          return { roles: null, commanderName: null };
+          return { roles: null, commanderName: null, readyStrategies: null };
         }) : null,
       ]);
-      return { ...run, heldBuys, built: ready.built, plan: ready.plan, toBuy, ...(v2 ? { roles: v2.roles, commanderName: v2.commanderName } : {}) };
+      return { ...run, heldBuys, built: ready.built, plan: ready.plan, toBuy, ...(v2 ? { roles: v2.roles, commanderName: v2.commanderName, readyStrategies: v2.readyStrategies } : {}) };
     }
     const [heldBuys, ready] = await Promise.all([heldBuysOf(userId, deckId, run.pairs), readGuidedReady(userId, deckId, run.id)]);
     return { ...run, heldBuys, built: ready.built, plan: ready.plan };

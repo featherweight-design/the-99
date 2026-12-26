@@ -12,7 +12,7 @@ import { GUIDED_UNITS, type PoolMode } from "./constants";
 import type { DraftApplied, DraftCard, StartRow } from "./draft";
 import type { HeldBuys } from "./held-buys";
 import type { BuiltPart, RunPlan } from "./ready";
-import type { GuidedFacts, ReadyRole, ReadyTheme } from "./ready-v2";
+import type { GuidedFacts, ReadyRole, ReadyStrategy, ReadyTheme } from "./ready-v2";
 import { GUIDED_STAGES, type GuidedStage, type StageFacts } from "./stages";
 import { reportSurvived } from "../sentry/survived";
 import type { RunStrategy } from "../commander-strategies/types";
@@ -236,6 +236,8 @@ export type GuidedState = {
   themes?: ReadyTheme[] | null;
   /** The commander strategies a draft run follows, whole deck first; null when none. */
   strategies?: RunStrategy[] | null;
+  /** Those strategies as Ready draws them, read beside a finished run: which of their cards the deck holds. */
+  readyStrategies?: ReadyStrategy[] | null;
   facts?: GuidedFacts | null;
   roles?: ReadyRole[] | null;
   /** The commander's short name, for the weighed row's head. */

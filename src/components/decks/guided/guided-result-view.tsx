@@ -3,21 +3,25 @@
 // The guided build's finished result, props in and JSX out: the run's window draws it (`guided-run-view.tsx`), and so does the landing
 // demo's Guided build step. Nothing here reads a deck, starts a run or calls an action, so a signed-out page can draw it
 // (`scripts/lib/public-reads.mjs`).
-import type { ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { BRACKET_NAMES } from "../../../lib/copy/deck-analysis";
 import { dollars } from "../../../lib/copy/dollars";
 import { CARD_CAP_CENTS } from "../../../lib/precons/upgrade/constants";
+import { strategyIdeasCopy } from "../../../lib/copy/strategy-ideas";
 import { guidedBuildCopy } from "../../../lib/copy/guided-build";
 import type { GuidedState } from "../../../lib/guided/store";
 import type { StrategyKey } from "../../../lib/strategy/score";
+import { CardSet } from "../../cards/card-detail-context";
+import { Chevron } from "../../ui/chevron";
 import { StrategyIcon } from "../strategy-icon";
 import { BracketMark } from "../bracket-mark";
 import { KeyCards, MissedBracket, Roles, ThemesFact, Weighed, WinConditions } from "./guided-ready-v2";
+import { RoleTile } from "./guided-role-tile";
 import { GamePlan } from "../synopsis-stages";
 import type { FindingArt } from "../receipt-modal";
 import type { BuiltPart, RunPlan } from "../../../lib/guided/ready";
 import type { CheckedSynopsis } from "../../../lib/synopsis/types";
-import { winCards } from "../../../lib/guided/ready-v2";
+import { winCards, type ReadyStrategy } from "../../../lib/guided/ready-v2";
 import { directionShown } from "../../../lib/guided/sheet";
 
 const copy = guidedBuildCopy.run;
@@ -109,6 +113,44 @@ function Plays({ plan, deckName, strategyKey, example }: { plan: RunPlan; deckNa
   );
 }
 
+const STRATEGY_LINK = "inline-flex min-h-[44px] w-fit cursor-pointer items-center gap-[7px] border-0 bg-transparent p-0 font-sans text-[13px] text-[color:var(--accent-text)] md:min-h-[32px]";
+const STRATEGY_TILES = 6;
+/** The strategy the player picked, after the build: which of its cards are in, why the others are not, and how to play it. */
+function StrategySection({ strategy: s }: { strategy: ReadyStrategy }) {
+  const r = strategyIdeasCopy.ready;
+  const [all, setAll] = useState(false);
+  const [how, setHow] = useState(false);
+  const id = useId();
+  const missing = s.of - s.cards.length;
+  const line = missing === 0 ? r.all(s.of) : [r.some(s.cards.length, s.of), ...(s.out ? [r.out[s.out](missing, s.cards.length === 0, dollars(CARD_CAP_CENTS))] : [])].join(" ");
+  const notes = [[strategyIdeasCopy.early, s.early], [strategyIdeasCopy.stops, s.catch]].filter(([, text]) => text);
+  return (
+    <section data-testid="guided-strategy" aria-labelledby={`${id}-name`} className="flex flex-col gap-[12px] rounded-[12px] border border-solid border-[color:color-mix(in_oklab,var(--accent)_45%,var(--border))] bg-[color:var(--surface-sunken)] p-[14px] md:p-[16px]">
+      <div className="flex flex-col gap-[3px]">
+        <span className={KICK}>{r.head[s.kind]}</span>
+        <h3 id={`${id}-name`} className="m-0 font-sans text-[15px] font-semibold leading-[1.35] text-[color:var(--fg)]">{s.name}</h3>
+        <span className="text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{line}</span>
+      </div>
+      {s.cards.length > 0 && (
+        <CardSet cards={s.cards.map((c) => ({ oracleId: c.oracleId, name: c.name, imageUri: c.imageUri ?? undefined }))}>
+          <ul id={`${id}-cards`} className="m-0 grid list-none grid-cols-3 gap-x-[10px] gap-y-[12px] p-0 md:grid-cols-6">{(all ? s.cards : s.cards.slice(0, STRATEGY_TILES)).map((c) => <RoleTile key={c.oracleId} card={c} />)}</ul>
+        </CardSet>
+      )}
+      {how && (
+        <div id={`${id}-how`} className="grid gap-[12px] border-0 border-t border-solid border-t-[color:var(--border)] pt-[12px] md:grid-cols-2 md:gap-[20px]">
+          {notes.map(([k, text]) => <div key={k} className="flex flex-col gap-[4px]"><span className={KICK}>{k}</span><p className="m-0 text-[13px] leading-[1.6] text-[color:var(--fg-body)]">{text}</p></div>)}
+        </div>
+      )}
+      {(notes.length > 0 || s.cards.length > STRATEGY_TILES) && (
+        <div className="-my-[6px] flex flex-wrap items-center justify-between gap-x-[16px]">
+          {notes.length > 0 && <button type="button" aria-expanded={how} aria-controls={`${id}-how`} onClick={() => setHow(!how)} className={STRATEGY_LINK}>{how ? r.less : r.how}<Chevron kind="disclosure" open={how} /></button>}
+          {s.cards.length > STRATEGY_TILES && <button type="button" aria-expanded={all} aria-controls={`${id}-cards`} onClick={() => setAll(!all)} className={`${STRATEGY_LINK} underline underline-offset-2`}>{all ? r.showFewer : r.showAll(s.cards.length)}</button>}
+        </div>
+      )}
+    </section>
+  );
+}
+
 /** The result, in the run's window and in the landing demo's Guided build step (which has no window). */
 export function ResultView({ run, deckName, example = false }: { run: GuidedState; deckName: string; example?: boolean }) {
   const p = runPicks(run);
@@ -139,15 +181,24 @@ export function ResultView({ run, deckName, example = false }: { run: GuidedStat
     : reach.heldBy === "cap" ? w.missedWhy.cap(p.bracket, dollars(CARD_CAP_CENTS))
     : reach.heldBy === "budget" ? (p.bracket === 4 ? w.missedWhy.budgetHigh : w.missedWhy.budgetClash)(dollars(run.budgetCents ?? 0))
     : w.missedWhy.words(p.bracket);
+  // From the run's own copy, so an old result still names its strategy once the stored ideas are rewritten.
+  const planned = run.strategies?.find((s) => s.kind === "build");
+  const beside = run.strategies?.find((s) => s.kind === "add");
   const playsKey = v2 ? (v2.themes[0]!.key ?? run.strategyKey) : run.strategyKey;
   return (
     <div className="flex flex-col gap-[16px]">
       <div className="grid grid-cols-2 gap-[2px] rounded-[10px] bg-[color:var(--surface-sunken)] p-[3px] md:grid-cols-4">
-        {v2 ? <ThemesFact themes={v2.themes} fallbackKey={run.strategyKey} /> : <Fact label={copy.result.facts.strategy}><span className="text-[color:var(--accent-text)]"><StrategyIcon strategy={run.strategyKey as StrategyKey} size={14} /></span>{run.strategyLabel}</Fact>}
+        {planned ? <div className="col-span-2 min-w-0"><Fact label={strategyIdeasCopy.ready.plan}><span className="min-w-0 truncate">{planned.name}</span></Fact></div> : v2 ? <ThemesFact themes={v2.themes} fallbackKey={run.strategyKey} /> : <Fact label={copy.result.facts.strategy}><span className="text-[color:var(--accent-text)]"><StrategyIcon strategy={run.strategyKey as StrategyKey} size={14} /></span>{run.strategyLabel}</Fact>}
         {/* Hugh 2026-12-20: the bracket's mark, then its name; no numeral. */}
         <Fact label={copy.result.facts.bracket}><span className="self-center"><BracketMark bracket={plays} px={22} /></span>{BRACKET_NAMES[plays]}</Fact>
         {!v2 && <Fact label={copy.result.facts.sharpened}>{run.pairs.length} <span className={SUB}>{copy.result.cards}</span></Fact>}
         <Fact label={copy.result.facts.toBuy}>{buy ? <span className={SUB + " text-[14px] font-semibold text-[color:var(--fg)]"}>{buy}</span> : copy.result.none}</Fact>
+        {beside && (
+          <div className="col-span-2 flex min-w-0 flex-col gap-[3px] border-0 border-t border-solid border-[color:var(--border)] px-[12px] py-[8px] md:col-span-4">
+            <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-[color:var(--fg-faint)]">{strategyIdeasCopy.ready.also}</span>
+            <span className="truncate text-[14px] font-semibold text-[color:var(--fg)]">{beside.name}</span>
+          </div>
+        )}
         {words && <YouWrote label={example ? copy.result.example.wrote : undefined} text={words} clamp={3} className="col-span-2 border-0 border-t border-solid border-[color:var(--border)] px-[12px] py-[8px] md:col-span-4" />}
       </div>
       {missedWhy && <MissedBracket picked={p.bracket} plays={plays} why={missedWhy} />}
@@ -155,6 +206,7 @@ export function ResultView({ run, deckName, example = false }: { run: GuidedStat
       {held && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{held}</p>}
       {short && <p className="m-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">{run.kind === "draft" ? copy.result.shortV2 : copy.result.short(run.pairs.length, p.bracket)}</p>}
       {!v2 && built && <Built parts={built} strategy={run.strategyLabel} />}
+      {run.readyStrategies?.map((s) => <StrategySection key={s.id} strategy={s} />)}
       {plan && <Plays plan={plan} deckName={deckName} strategyKey={playsKey} example={example} />}
       <WinConditions cards={wins} />
       {v2?.facts && <Weighed facts={v2.facts} commanderName={run.commanderName ?? null} bracket={p.bracket} money={money} moneyLine={example ? w.moneyLineExample : undefined} winsShown={wins.length > 0} />}

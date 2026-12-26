@@ -30,6 +30,7 @@ import { checkDraft, isWinCon, type DraftChecked } from "./validate";
 import { draftFacts, RUN_THEMES_MAX, runThemes } from "./facts";
 import { cachedCommanderRead, type ReadCacheDeps } from "./read-cache";
 import { reportSurvived } from "../../sentry/survived";
+import type { StrategyOut } from "../../commander-strategies/kept";
 import { PLAN_KEY, strategyBlurb } from "../../commander-strategies/plan";
 import type { RunStrategy } from "../../commander-strategies/types";
 
@@ -306,6 +307,9 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
   // A whole-deck strategy leads in place of all of them: mixing the two pulled test decks back to the usual one.
   const planned = picks.strategies?.find((s) => s.kind === "build") ?? null;
   const beside = picks.strategies?.find((s) => s.kind === "add") ?? null;
+  // The wait counts one strategy's cards: the whole deck's when there is one.
+  const led = planned ?? beside;
+  const ledIn = (held: readonly { oracleId: string }[]) => { const ids = new Set(held.map((c) => c.oracleId)); return led?.cards.filter((c) => ids.has(c.oracleId)).length ?? 0; };
   const askedKeys = planned ? [] : [picks.strategyKey, ...sentKeys(picks.themes)].filter((k) => !strategies.some((s) => s.key === k));
   const asked = await commanderThemes(deck.commanderIds, deck.lines, askedKeys);
   const pick: BuildTheme | null = planned ? { key: PLAN_KEY, label: planned.name, blurb: strategyBlurb(planned) } : [...strategies, ...asked].find((s) => s.key === picks.strategyKey)
@@ -325,6 +329,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
   // The pool loads inside the run, once the row exists (Hugh, 2026-12-21): the press hands off to the wait at once and the player
   // watches the pool step, rather than the button holding while it loads and the wait opening with two steps already done.
   let pool: DraftPoolCard[] = [];
+  let strategyOut: ReadonlyMap<string, StrategyOut> = new Map();
 
   const body = deckBodySize(deck.commanderIds.length > 1);
   const promptFor = (read: CommanderRead | null, combos: readonly (readonly string[])[] = []) => buildDraftPrompt({
@@ -360,14 +365,14 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       return report;
     };
     try {
-      pool = await loadDraftPool(userId, deckId, deck, { bracket: picks.bracket, mode: picks.poolMode, chips, themeTypes, store, pinned, strategies: picks.strategies, budgetCents, poolMax: models.trim?.poolMax, pullDecks: picks.pullDeckIds ?? [], ...(budgetCents !== null ? { cardCapCents: budgetCardCap(budgetCents) } : {}) });
+      pool = await loadDraftPool(userId, deckId, deck, { bracket: picks.bracket, mode: picks.poolMode, chips, themeTypes, store, pinned, strategies: picks.strategies, onStrategyOut: (out) => { strategyOut = out; }, budgetCents, poolMax: models.trim?.poolMax, pullDecks: picks.pullDeckIds ?? [], ...(budgetCents !== null ? { cardCapCents: budgetCardCap(budgetCents) } : {}) });
       report.poolSize = pool.length;
       // Nothing to draft from: failed before any call, so nothing is billed and the run's credits come back (a failed run is
       // refunded, `finishGuided`), so a retry on the same picks costs nothing. The pool reads the EDHREC index and the player's
       // own cards in the commander's colours, so an empty one is a commander with neither.
       if (pool.length === 0) return await fail("no_pool");
       // The commander read is a help, never a gate: any way it fails, the draft goes on without it.
-      await stage(handle, "reading", { candidates: pool.length, spare: pool.filter((p) => p.source === "spare").length });
+      await stage(handle, "reading", { candidates: pool.length, spare: pool.filter((p) => p.source === "spare").length, ...(led ? { strategyCards: ledIn(pool.filter((p) => p.keep)) } : {}) });
       let read: CommanderRead | null = null;
       try {
         // Cached per commander: the Strategy step usually read it already, so this is a row read, not a call.
@@ -557,7 +562,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       }
       report.reach = reach;
       report.checked = checked;
-      await stage(handle, "lands", { swaps: report.applied.length, ...(picks.bracket < 4 ? { combosBroken } : {}) });
+      await stage(handle, "lands", { swaps: report.applied.length, ...(picks.bracket < 4 ? { combosBroken } : {}), ...(led ? { strategyHeld: ledIn(checked.picks) } : {}) });
 
       // The mana base is code over a catalog read; if that read fails, the draft goes in without it and the fill's own lands
       // stay (a short draft leaves the fill's cards it does not replace, `draft.ts`), rather than losing the paid draft.
@@ -649,7 +654,12 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
         }
       }
       const basicIds = new Set(mana.rows.filter((r) => basicNames.has(r.oracleId)).map((r) => r.oracleId));
-      const facts = !manaBuilt ? null : draftFacts({ checked, draft, pool, basicIds, read, bracket: picks.bracket, chips, criticSwaps: report.applied.length, combos, reach, pullDecks: picks.pullDeckIds ?? [] });
+      const inDeckNow = new Set([...deck.commanderIds, ...pinned, ...draft.map((d) => d.oracleId)]);
+      const missing = Object.fromEntries((picks.strategies ?? []).flatMap((s) => s.cards.map((c) => c.oracleId)).filter((id) => !inDeckNow.has(id)).flatMap((id) => {
+        const why = strategyOut.get(id) ?? (banned.has(id) ? "bracket" : null);
+        return why ? [[id, why] as const] : [];
+      }));
+      const facts = !manaBuilt ? null : draftFacts({ checked, draft, pool, basicIds, read, bracket: picks.bracket, chips, criticSwaps: report.applied.length, combos, reach, pullDecks: picks.pullDeckIds ?? [], strategyOut: missing });
       const written = await finishGuided(handle, {
         status: "done", pairs: [], drops: [], buyTotalCents: checked.spentCents + mana.spentCents, bracketBefore: null, bracketAfter: null,
         calls, refunded: false, plan: checked.plan, draft, facts, themes,

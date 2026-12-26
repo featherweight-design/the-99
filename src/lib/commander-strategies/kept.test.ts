@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keptStrategyCards, type KeepLimits, type StrategyCardFacts } from "./kept";
+import { judgeStrategyCards, keptStrategyCards, type KeepLimits, type StrategyCardFacts } from "./kept";
 
 const plain: StrategyCardFacts = { cents: 500, gameChanger: false, fastMana: false, landDenial: false, extraTurn: false };
 const facts: Record<string, StrategyCardFacts> = {
@@ -38,5 +38,12 @@ describe("keptStrategyCards", () => {
     expect(kept([strategy(["gc", "cheap"])], { bracket: 3, first: ["gc2", "gc3", "gc4"] })).toEqual(["cheap"]);
     // One of them that is the strategy's too is kept past a limit that would leave the strategy's own out.
     expect(kept([strategy(["dear"])], { first: ["dear"] })).toEqual(["dear"]);
+  });
+
+  it("says what keeps each other card out, the player's own limit before the bracket's", () => {
+    const why = (limits: Partial<KeepLimits>) => Object.fromEntries([...judgeStrategyCards([strategy(["mine", "cheap", "dear", "gone", "armageddon", "unknown"])], { mode: "cap", bracket: 3, budgetCents: null, ...limits }, (id) => id === "mine", (id) => facts[id])]);
+    expect(why({})).toEqual({ mine: null, cheap: null, dear: "price", gone: "unsold", armageddon: "bracket" });
+    expect(why({ mode: "owned" })).toEqual({ mine: null, cheap: "owned", dear: "owned", gone: "owned", armageddon: "owned" });
+    expect(why({ mode: "budget", budgetCents: 400 })).toMatchObject({ mine: null, cheap: "budget" });
   });
 });

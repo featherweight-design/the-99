@@ -268,7 +268,11 @@ describe("beginGuidedV2 themes beyond the offer", () => {
   };
 
   it("builds a whole-deck strategy in place of every theme, with an addition beside it, and stores both", async () => {
-    poolLoad.mockResolvedValue([card(1, { keep: true }), card(2), card(3)]);
+    // The loader keeps o1 and says why o2 is out.
+    poolLoad.mockImplementation(async (...a: unknown[]) => {
+      (a[3] as { onStrategyOut: (out: Map<string, string>) => void }).onStrategyOut(new Map([["o2", "price"]]));
+      return [card(1, { keep: true }), card(3)];
+    });
     const strategy = (id: string, kind: "build" | "add", cards: string[]) => ({ id, kind, name: `Named ${id}`, pitch: `${id} pitch.`, wins: `${id} wins.`, turns: "", early: "", catch: "", hingeOracleId: null, cards: cards.map((oracleId) => ({ oracleId, job: `job ${oracleId}` })) });
     const strategies = [strategy("deck", "build", ["o1"]), strategy("side", "add", ["o2"])];
     let user = "", critic = "";
@@ -288,6 +292,10 @@ describe("beginGuidedV2 themes beyond the offer", () => {
     expect(critic).toContain("Named deck");
     expect(critic).toContain("Beside it: Named side.");
     expect(finish.mock.calls[0][1]).toMatchObject({ status: "done", themes: [{ label: "Named deck", key: null }] });
+    // The wait counts the whole deck's cards, and again after the second look.
+    expect(stage.mock.calls[0][2]).toMatchObject({ strategyCards: 1 });
+    expect(stage.mock.calls[3][2]).toMatchObject({ strategyHeld: 1 });
+    expect(finish.mock.calls[0][1]).toMatchObject({ facts: { strategyOut: { o2: "price" } } });
   });
 
   it("starts on the commander's own theme no card count offered, by our label, and still asks for it when the read fails", async () => {

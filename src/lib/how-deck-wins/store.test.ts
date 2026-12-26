@@ -10,7 +10,7 @@ vi.mock("../../db", async () => {
 });
 
 import { db } from "../../db";
-import { readCutsWords, readGuidedStart, saveWinNote } from "./store";
+import { planWords, readCutsWords, readGuidedStart, saveWinNote } from "./store";
 
 beforeEach(() => {
   m.sent.length = 0;
@@ -46,6 +46,20 @@ describe("readGuidedStart", () => {
     expect(await readGuidedStart("deck-1", "user-1")).toEqual({ guided: null, themes: [] });
     // Refunded: the deck was not built around it.
     expect(await readGuidedStart("deck-1", "user-1")).toEqual({ guided: "Go tall.", themes: [] });
+  });
+});
+
+describe("planWords", () => {
+  const plan = { name: "Named", pitch: "It loops.", wins: "It wins." };
+  it("starts the answer with the strategy the build followed, then what was typed", () => {
+    expect(planWords(plan, null)).toBe("Named: It loops. It wins.");
+    expect(planWords(plan, " Go wide. ")).toBe("Named: It loops. It wins.\n\nGo wide.");
+    expect(planWords(undefined, "Go wide.")).toBe("Go wide.");
+  });
+  it("keeps the player's words whole at the cap", () => {
+    const typed = "a".repeat(775);
+    expect(planWords(plan, typed)).toBe(`Named: It loops.\n\n${typed}`);
+    expect(planWords(plan, "a".repeat(800))).toBe("a".repeat(800));
   });
 });
 

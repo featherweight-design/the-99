@@ -21,6 +21,8 @@ const SLUG_GLYPHS: Record<string, Glyph> = {
   ramp: "bigMana", "lands-matter": "landfall",
   "plus-1-plus-1-counters": "counters", "minus-1-minus-1-counters": "minusCounters", "card-draw": "draw", enchantress: "enchantments", "group-hug": "groupHug",
   equipment: "voltron", auras: "enchantments", wheels: "draw",
+  // A commander strategy that leads a Guided build (`PLAN_KEY`): a plan, not a theme, so it takes the flag a deck finishes at.
+  plan: "finisher",
   // Themes no strategy is offered for, which an answer from Help me choose can still carry in.
   aristocrats: "deathTrigger", "group-slug": "drain", lifedrain: "drain", "big-mana": "bigMana", "x-spells": "bigMana", "pillow-fort": "pillowFort",
   hatebears: "stax", prison: "stax", infect: "poison", etb: "etbDraw", populate: "tokens", "go-wide": "tokens", "self-mill": "mill", dredge: "mill",

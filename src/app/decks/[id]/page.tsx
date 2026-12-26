@@ -270,7 +270,7 @@ async function DeckBuilderBody({
       return null;
     }))
     : Promise.resolve(null);
-  // "How does this deck win?" (its switch on): what the player typed in Guided build, which the field starts with, and the
+  // "How does this deck win?" (its switch on): what Guided build followed and was told, which the field starts with, and the
   // themes they picked there, which the full Overview's section repeats. A read that fails starts the field empty.
   const asksWinRead = howDeckWinsEnabled(env)
     ? early(perf.timed("guidedWords", () => readGuidedStart(id, userId)).catch((error) => {

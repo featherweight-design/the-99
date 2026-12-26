@@ -75,7 +75,7 @@ export function AnalysisEmpty({
    *  a description typed seconds before Analyze must not be lost to a race. */
   onSaveDescription?: (value: string) => Promise<DeckMutationResult>;
   /** Set while the field asks "How does this deck win?" in place of the description (`HOW_DECK_WINS_ENABLED`): `description`
-   *  and `onSaveDescription` are then the note's. `guided` is what the player typed in Guided build, which an unanswered field
+   *  and `onSaveDescription` are then the note's. `guided` is what Guided build followed and was told (`planWords`), which an unanswered field
    *  starts with; the press saves it like anything typed here. A cleared note is saved as "", never null, so Guided's words do
    *  not come back over it. */
   asksWin?: { guided: string | null };
