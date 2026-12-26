@@ -37,7 +37,7 @@ describe("strategiesView", () => {
 });
 
 describe("the cards' read", () => {
-  it("asks for each card once, with its ownership", () => {
+  it("lists every card with its ownership, and none without strategies", () => {
     expect(strategyCardIds(stored())).toEqual([{ oracleId: "a", owned: true }, { oracleId: "b", owned: false }, { oracleId: "n", owned: false }]);
     expect(strategyCardIds(null)).toEqual([]);
   });

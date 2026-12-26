@@ -17,8 +17,10 @@ describe("typicalName", () => {
     expect(name("Reanimator", "Graveyard", "Mill")).toBe("Reanimator and graveyard");
     expect(name("Graveyard", "Lands Matter")).toBe("Graveyard and lands matter");
   });
-  it("keeps the capitals of a creature type and of an abbreviation", () => {
+  it("keeps the capitals of a creature type, a card and an abbreviation", () => {
     expect(name("Tokens", "Elves")).toBe("Tokens and Elves");
+    expect(name("Tokens", "Hare Apparent")).toBe("Tokens and Hare Apparent");
+    expect(name("Combo", "Lurrus Companion")).toBe("Combo and Lurrus Companion");
     expect(name("Blink", "ETB")).toBe("Blink and ETB");
   });
   it("names one theme alone, and nothing where there are none", () => {

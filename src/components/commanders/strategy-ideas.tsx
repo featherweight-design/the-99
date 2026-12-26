@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
 import type { CommanderStrategiesView, IdeaView, StrategyCardView, TypicalView } from "../../lib/commander-strategies/types";
 import { strategyIdeasCopy as copy } from "../../lib/copy/strategy-ideas";
+import { priceCopy } from "../../lib/copy/price";
 import { drawsMarker } from "../../lib/decks/availability";
 import { formatPriceFigure, priceState } from "../../lib/decks/price";
 import { CardDetailTrigger, toSibling, type Sibling } from "../cards/card-detail-context";
@@ -14,11 +15,12 @@ import { AiLabel } from "../ui/ai-label";
 import { AvailabilityMarker } from "../ui/availability-marker";
 import { ArrowLabel, Chevron } from "../ui/chevron";
 import { OwnershipDot } from "../ui/ownership-dot";
+import { TOUCH_HIT_INLINE } from "../ui/touch-hit";
 import { PendingReporter } from "../shell/pending-reporter";
 
 const LABEL = "font-mono text-[10px] font-medium uppercase leading-[1.35] tracking-[0.14em] text-[color:var(--fg-faint)]";
 const TEXT = "m-0 text-[13px] leading-[1.6] text-[color:var(--fg-body)] [text-wrap:pretty]";
-const LINK = "inline-flex min-h-[44px] cursor-pointer items-center gap-[7px] border-0 bg-transparent p-0 font-sans text-[13px] text-[color:var(--accent-text)] md:min-h-[32px]";
+const LINK = `${TOUCH_HIT_INLINE} inline-flex cursor-pointer items-center gap-[7px] border-0 bg-transparent p-0 font-sans text-[13px] text-[color:var(--accent-text)]`;
 const PRESS = "inline-flex min-h-[44px] items-center rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[14px] font-sans text-[13px] font-semibold text-[color:var(--fg)] no-underline transition-colors hover:border-[color:var(--accent)] hover:text-[color:var(--accent-hover)] md:min-h-[36px]";
 const CARD = "flex flex-col gap-[10px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[12px] md:p-[14px]";
 
@@ -33,9 +35,10 @@ function Face({ imageUri, className }: { imageUri: string | null; className: str
     : <span aria-hidden className={`block rounded-[4px] bg-[color:var(--elevated)] ${className}`} />;
 }
 
-/** A row's right-hand end: owned, with the deck that holds the last copy where one does, or what a copy costs. */
+/** A row's right-hand end: owned, with a mark where no copy is free, or what a copy costs. */
 function Holding({ id, card, newestAsOf }: { id: string; card: StrategyCardView; newestAsOf: Date | null }) {
-  const figure = card.price ? formatPriceFigure(card.price, priceState(card.price, newestAsOf)) : null;
+  const state = priceState(card.price, newestAsOf);
+  const figure = state === "soldOut" ? priceCopy.tag.soldOut : card.price && formatPriceFigure(card.price, state);
   return (
     <span id={id} className="ml-auto flex flex-none items-center gap-[6px] font-mono text-[11px] text-[color:var(--fg-muted)]">
       <OwnershipDot owned={card.owned} size={6} className="block" />
@@ -73,7 +76,7 @@ function KeyCards<C extends StrategyCardView>({ cards, siblings, newestAsOf, say
         ))}
       </ul>
       {cards.length > ROWS && (
-        <button type="button" aria-expanded={all} aria-controls={id} onClick={() => setAll(!all)} className={`${LINK} self-start underline underline-offset-2`}>
+        <button type="button" aria-expanded={all} aria-controls={id} onClick={() => setAll(!all)} className={`${LINK} my-[13px] self-start md:my-[6px] underline underline-offset-2`}>
           {all ? copy.showFewer : copy.showAll(cards.length)}
         </button>
       )}

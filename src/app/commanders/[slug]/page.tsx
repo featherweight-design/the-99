@@ -135,9 +135,9 @@ export default async function CommanderDetailPage({
     .flat()
     .map((rc) => rc.oracleId);
 
-  // One explicit primary-key lookup. Nothing this page already reads touches the
-  // commander_support header row — scoreOneCommander and readSynergyCards both go to
-  // commander_support_cards — so the paragraph does not ride along on an existing read.
+  // One explicit primary-key lookup: scoreOneCommander and readSynergyCards both go to
+  // commander_support_cards. The strategies read the same header row for themselves, so the
+  // paragraph still stands in Why this commander when their read fails.
   const [synergyRead, prose, stored] = await Promise.all([
     // With images: each synergy row previews its card, and card details is the other half of that row.
     readSynergyCards(userId, [commander.oracleId], coveredOracleIds, true),
@@ -154,8 +154,8 @@ export default async function CommanderDetailPage({
   const unownedIds = [...new Set([...synergyRead, ...strategyCards].filter((c) => !c.owned).map((c) => c.oracleId))];
   // ONE claim read for the whole page, off-decklist vantage — there is no
   // current deck here to exclude, so every figure is the unexcluded one — and
-  // narrowed to the cards the page draws. Both surfaces read it: Role Coverage's
-  // chips and the synergy panel's slot.
+  // narrowed to the cards the page draws. Every surface reads it: Role Coverage's
+  // chips, the synergy panel's slot and the strategies' cards.
   //
   // Never cached, and not for want of a key: a claim is point-in-time by
   // contract. Another deck can commit between this read and the reader's next
@@ -171,7 +171,7 @@ export default async function CommanderDetailPage({
   // which is already the no-marker path, and an absent price draws a bare `buy`,
   // which `BuyTag` already handles.
   //
-  // The price read is narrowed to UNOWNED synergy ids: Role Coverage is built
+  // The price read is narrowed to the UNOWNED synergy and strategy ids: Role Coverage is built
   // from the owned pool and has nothing to buy (ruling 6). `loadPrices` rather
   // than a hand-rolled join, because it already encodes foil-only, sold-out and
   // never-stocked, and a second expression of those rules would drift from it
@@ -180,7 +180,7 @@ export default async function CommanderDetailPage({
   // ROLE COVERAGE DRAWS THE COPY THE READER OWNS (Hugh, 2026-10-05): its cards' neighbor plates drew
   // nothing while the card details drew the owned printing. One read over the role cards (all owned:
   // Role Coverage is built from the owned pool), beside the other two, carrying the art and the name
-  // printed on it together. The same read also carries the owned synergy cards' art, which `withChainArt` overlays below.
+  // printed on it together. The same read also carries the owned synergy and strategy cards' art, which `withChainArt` overlays below.
   // Fail-soft through `resolveOwnedPrintings`: a failed read keeps what was there.
   const store = await storeRead;
   const [availability, { prices, newestAsOf }, ownedArt, openingArt] = await Promise.all([
@@ -197,7 +197,7 @@ export default async function CommanderDetailPage({
       newestAsOf: null,
     };
     }),
-    // ONE owned-printing read for the role cards and the owned synergy cards: the same heavy join, disjoint ids.
+    // ONE owned-printing read for the role cards and the owned synergy and strategy cards: the same heavy join, each id once.
     resolveOwnedPrintings(userId, [...new Set([...coveredOracleIds, ...[...synergyRead, ...strategyCards].filter((c) => c.owned).map((c) => c.oracleId)])]),
     // The cards they do not own open on the printing `loadOpeningArt` picks, the one card details opens.
     loadOpeningArt(unownedIds, store),

@@ -16,7 +16,7 @@ const view = (over: Partial<CommanderStrategiesView> = {}): CommanderStrategiesV
   typical: { name: "Reanimator and graveyard", decks: 25830, line: "It fills the graveyard.", themes: [{ label: "Reanimator", count: 1554 }], cards: cards.map((c) => ({ ...c, inclusionPct: 40 })) },
   ideas: [{
     id: "boss-1", kind: "build", role: "strategy", name: "Walkers", pitch: "Recast walkers.", why: "Nobody does.", early: "Ramp.", catch: "Exile.",
-    hinge: "Card 1", cards: [card(1, true), card(9)].map((c) => ({ ...c, job: `job of ${c.name}` })),
+    hinge: "Card 1", cards: [card(1, true), card(4), card(9)].map((c) => ({ ...c, job: `job of ${c.name}` })),
   }],
   ...over,
 });
@@ -31,7 +31,7 @@ describe("StrategyIdeas", () => {
     ]);
     expect(screen.getByText("25,830 decks")).toBeInTheDocument();
     expect(screen.getByText("You own 3 of its 8 key cards")).toBeInTheDocument();
-    expect(screen.getByText("You own 1 of its 2 cards")).toBeInTheDocument();
+    expect(screen.getByText("You own 1 of its 3 cards")).toBeInTheDocument();
   });
 
   it("opens How it works, and shows six cards until asked for all", () => {
@@ -50,6 +50,7 @@ describe("StrategyIdeas", () => {
     draw(view({ typical: null }));
     fireEvent.click(screen.getByRole("button", { name: "How Walkers works" }));
     expect(screen.getByText("It leans on one card, Card 1.")).toBeInTheDocument();
+    expect(within(screen.getByText("job of Card 4").closest("li")!).getByText("$1.50")).toBeInTheDocument();
     const row = screen.getByText("job of Card 9").closest("li")!;
     expect(within(row).getByText("not owned, no price")).toBeInTheDocument();
     expect(within(screen.getByText("job of Card 1").closest("li")!).getByText("owned")).toBeInTheDocument();
