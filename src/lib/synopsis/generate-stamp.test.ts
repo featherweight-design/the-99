@@ -148,12 +148,12 @@ describe("the contract a write stamps on its run", () => {
 
 describe("a note saved since the list's overview was written", () => {
   const on = { ...ENV_VIEW, HOW_DECK_WINS_ENABLED: "true" } as NodeJS.ProcessEnv;
-  const press = async (env: NodeJS.ProcessEnv, note: string) => {
+  const press = async (env: NodeJS.ProcessEnv, note: string, wins: unknown = { text: "Go wide.", parts: [] }) => {
     state.labels = async () => new Map();
     state.insertGoes = false;
     queueReads();
     state.topSelects.splice(1, 1,
-      [{ id: "syn-1", fingerprint: "list-1", contractVersion: 13, createdAt: analyzedAt, content: { verdicts: [{ section: "overview", status: "ok" }], overview: "Old." }, seenSeq: 0, winNote: "Go wide." }],
+      [{ id: "syn-1", fingerprint: "list-1", contractVersion: 13, createdAt: analyzedAt, content: { verdicts: [{ section: "overview", status: "ok" }], overview: "Old.", wins }, seenSeq: 0, winNote: "Go wide." }],
       [{ note, tagline: null }]);
     return writeSynopsisFor("deck-1", "user-1", deps, env);
   };
@@ -164,6 +164,11 @@ describe("a note saved since the list's overview was written", () => {
     expect((await press(on, "Go wide.")).kind).toBe("reused");
     expect((await press(ENV_VIEW, "Go tall.")).kind).toBe("reused");
     expect(state.inserted).toEqual([]);
+  });
+
+  it("writes again over an overview from before there were plans, behind the same switch", async () => {
+    await expect(press(on, "Go wide.", null)).rejects.toBe(STOP);
+    expect((await press(ENV_VIEW, "Go wide.", null)).kind).toBe("reused");
   });
 });
 
