@@ -1,5 +1,9 @@
 // Strategies for this commander (`design/design_handoff_the99_commander_strategies/`): the commander page's section.
+import type { StrategyOut } from "../commander-strategies/kept";
 import type { StrategyKind, StrategyRole } from "../commander-strategies/types";
+
+/** The missing cards in a sentence: with none of them in, there are no others. */
+const others = (k: number, none: boolean) => (none ? (k === 1 ? "it" : "them") : k === 1 ? "the other one" : `the other ${k}`);
 
 export const strategyIdeasCopy = {
   heading: "Strategies for this commander",
@@ -52,5 +56,35 @@ export const strategyIdeasCopy = {
       : `You own ${own} of your strategy’s ${of} cards. The other ${of - own} ${of - own === 1 ? "stays" : "stay"} out.`,
     /** What the build keeps of a strategy, under the card choice picked now. */
     keeps: (n: number, of: number, name: string) => (n === 0 ? `None of the cards from ${name}` : n === of ? `${of} cards from ${name}` : `${n} of the ${of} cards from ${name}`),
+  },
+  /** Guided build's wait: what a finished step says about the strategy. */
+  wait: {
+    pool: (n: number, kind: StrategyKind) => `${n} from your ${kind === "build" ? "plan" : "addition"}`,
+    toward: (name: string) => `Building toward ${name}`,
+    plus: (name: string) => `plus ${name}`,
+    held: (n: number, kind: StrategyKind) => (n === 1 ? `its 1 ${kind === "build" ? "plan" : "addition"} card still in` : `all ${n} ${kind === "build" ? "plan" : "addition"} cards still in`),
+  },
+  /** The built deck's Ready screen. */
+  ready: {
+    plan: "Plan",
+    also: "Also added",
+    head: { build: "Your plan", add: "Your addition" } satisfies Record<StrategyKind, string>,
+    all: (of: number) => `All ${of} of its cards are in.`,
+    some: (n: number, of: number) => (n === 0 ? `None of its ${of} cards are in.` : n === 1 ? `1 of its ${of} cards is in.` : `${n} of its ${of} cards are in.`),
+    /** Why the others are out, said only when it is why. */
+    out: {
+      owned: (k: number, none: boolean) => `You don’t own ${others(k, none)}, and this build buys nothing.`,
+      held: (k: number, none: boolean) => `You have no spare copy of ${others(k, none)}, and this build buys nothing.`,
+      price: (k: number, none: boolean, cap: string) => (none ? `New copies cost more than ${cap} each.` : `${k === 1 ? "A new copy of the other one costs" : `New copies of the other ${k} cost`} more than ${cap}${k === 1 ? "" : " each"}.`),
+      unsold: (k: number, none: boolean) => `We found no price for ${others(k, none)}.`,
+      budget: (k: number, none: boolean) => `Your budget didn’t stretch to ${others(k, none)}.`,
+      bracket: (k: number, none: boolean) => `Your bracket rules out ${others(k, none)}.`,
+      words: (k: number, none: boolean) => `You asked us to leave out ${others(k, none)}.`,
+      limits: (k: number, none: boolean) => `The limits you set rule out ${others(k, none)}.`,
+    } satisfies Record<StrategyOut | "limits", (k: number, none: boolean, cap: string) => string>,
+    showAll: (n: number) => `Show all ${n}`,
+    showFewer: "Show fewer",
+    how: "How to play it",
+    less: "Show less",
   },
 };

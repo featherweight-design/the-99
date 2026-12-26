@@ -14,7 +14,7 @@ import type { GuidedDeck } from "../inputs";
 import { isOfTypes } from "../note-themes";
 import { isLand, shapePool, type DraftPoolCard, type PoolInRow } from "./pool";
 import { poolOwnership } from "./pull-ownership";
-import { keptStrategyCards } from "../../commander-strategies/kept";
+import { judgeStrategyCards, type StrategyOut } from "../../commander-strategies/kept";
 import type { RunStrategy } from "../../commander-strategies/types";
 
 /**
@@ -64,8 +64,10 @@ export async function loadDraftPool(userId: string, deckId: string, deck: Guided
   store: Store;
   /** Deck cards that stay whatever the draft says (`shapePool`'s `pinned`). */
   pinned: ReadonlySet<string>;
-  /** The strategies the player picked, whose cards are kept as far as the player's limits allow (`keptStrategyCards`). */
+  /** The strategies the player picked, whose cards are kept as far as the player's limits allow (`judgeStrategyCards`). */
   strategies?: readonly RunStrategy[];
+  /** Told what keeps each of the strategies' other cards out, for Ready. */
+  onStrategyOut?: (out: ReadonlyMap<string, StrategyOut>) => void;
   budgetCents?: number | null;
   /** The nonland cap (`PoolRules.poolMax`). */
   poolMax?: number;
@@ -139,12 +141,16 @@ export async function loadDraftPool(userId: string, deckId: string, deck: Guided
   const avoided = new Set(opts.chips.flatMap((c) => (c.rule.kind === "avoid" ? [c.rule.oracleId] : [])));
   const outside = (r: PoolInRow) => avoided.has(r.oracleId) || (inSets !== null && !isLand(r.typeLine) && !inSets.has(r.oracleId));
   const first = [...opts.pinned, ...opts.chips.flatMap((c) => (c.rule.kind === "keep" ? [c.rule.oracleId] : []))];
-  const strategyCards = keptStrategyCards(
+  const judged = judgeStrategyCards(
     (opts.strategies ?? []).map((s) => ({ ...s, cards: s.cards.filter((c) => !deck.commanderIds.includes(c.oracleId)) })),
     { mode: opts.mode, bracket: opts.bracket, budgetCents: opts.budgetCents ?? null, first }, (id) => rowOf.get(id)?.spare === true, (id) => {
       const r = rowOf.get(id);
       return r && (first.includes(id) || !outside(r)) ? { cents: r.cents, gameChanger: r.gameChanger, fastMana: r.fastMana, landDenial: r.landDenial === true, extraTurn: r.extraTurn === true } : undefined;
     });
+  const strategyCards = new Set([...judged].flatMap(([id, out]) => (out === null ? [id] : [])));
+  // The player owns a copy another deck holds, so Ready never says they don't.
+  const ruledOut = (opts.strategies ?? []).flatMap((s) => s.cards.map((c) => c.oracleId)).filter((id) => !judged.has(id) && rowOf.has(id) && outside(rowOf.get(id)!));
+  opts.onStrategyOut?.(new Map<string, StrategyOut>([...ruledOut.map((id) => [id, "words"] as const), ...[...judged].flatMap(([id, out]) => (out === null ? [] : [[id, out === "owned" && rowOf.get(id)?.held ? "held" : out] as const]))]));
   return shapePool(rows, { mode: opts.mode, bracket: opts.bracket, chips: opts.chips, inSets, pinned: opts.pinned, strategyCards, poolMax: opts.poolMax, cardCapCents: opts.cardCapCents });
 }
 

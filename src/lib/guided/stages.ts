@@ -13,6 +13,9 @@ export type StageFacts = {
   /** pool: the cards that fit, and how many of them are spare copies. */
   candidates?: number;
   spare?: number;
+  /** pool: the picked strategy's cards the build keeps (the whole deck's, else the addition's); checking: how many are still in after the second look. */
+  strategyCards?: number;
+  strategyHeld?: number;
   /** reading: the commander read's themes, lead first. */
   themes?: string[];
   /** drafting: the nonland cards the draft picked. */

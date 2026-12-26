@@ -9,6 +9,7 @@ import { useDialogA11y } from "../../../lib/a11y/dialog";
 import { useInertWhileOpen } from "../../../lib/a11y/inert-page";
 import { BRACKET_NAMES } from "../../../lib/copy/deck-analysis";
 import { dollars } from "../../../lib/copy/dollars";
+import { strategyIdeasCopy } from "../../../lib/copy/strategy-ideas";
 import { guidedBuildCopy } from "../../../lib/copy/guided-build";
 import type { GuidedState } from "../../../lib/guided/store";
 import { CreditsText } from "../../ui/credits-text";
@@ -111,15 +112,24 @@ type StepKey = (typeof GUIDED_STAGES)[number];
 const STEP_INK = { done: "var(--accent)", now: "var(--accent)", next: "var(--border-strong)" } as const;
 
 /** What a finished step found, in its row's words, or null when the run wrote nothing for it. */
-function foundOf(step: StepKey, f: StageFacts): string | null {
+function foundOf(step: StepKey, f: StageFacts, strategies: GuidedState["strategies"]): string | null {
   const w = copy.staged.found;
-  if (step === "pool") return f.candidates == null ? null : [w.pool(f.candidates), ...(f.spare ? [w.poolSpare(f.spare)] : [])].join(" · ");
-  if (step === "reading") return f.themes && f.themes.length > 0 ? w.reading(f.themes) : null;
+  const sw = strategyIdeasCopy.wait;
+  const plan = strategies?.find((s) => s.kind === "build");
+  const add = strategies?.find((s) => s.kind === "add");
+  const kind = plan ? "build" : "add";
+  if (step === "pool") return f.candidates == null ? null : [w.pool(f.candidates), ...(f.spare ? [w.poolSpare(f.spare)] : []), ...(f.strategyCards ? [sw.pool(f.strategyCards, kind)] : [])].join(" · ");
+  if (step === "reading") {
+    const toward = plan ? sw.toward(plan.name) : f.themes && f.themes.length > 0 ? w.reading(f.themes) : null;
+    return [...(toward ? [toward] : []), ...(add ? [sw.plus(add.name)] : [])].join(" · ") || null;
+  }
   if (step === "drafting") return f.cards == null ? null : w.drafting(f.cards);
   if (step === "checking") {
     if (f.swaps == null) return null;
     const swaps = f.swaps === 0 ? w.checkingNone : f.swaps === 1 ? w.checkingOne : w.checking(f.swaps);
-    return f.combosBroken ? `${swaps} · ${f.combosBroken === 1 ? w.combosOne : w.combos(f.combosBroken)}` : swaps;
+    // Said only when every one of them came through the second look.
+    const held = f.strategyCards && f.strategyHeld === f.strategyCards ? [sw.held(f.strategyCards, kind)] : [];
+    return [swaps, ...(f.combosBroken ? [f.combosBroken === 1 ? w.combosOne : w.combos(f.combosBroken)] : []), ...held].join(" · ");
   }
   return f.lands == null ? null : w.lands(f.lands);
 }
@@ -194,7 +204,7 @@ function StagedWait({ run, deckName, lost }: { run: GuidedState; deckName: strin
         <ol className="m-0 flex list-none flex-col gap-[2px] p-0">
           {GUIDED_STAGES.map((k, i) => {
             const st = stateOf(i);
-            const found = st === "done" ? foundOf(k, facts) : null;
+            const found = st === "done" ? foundOf(k, facts, run.strategies) : null;
             return (
               <li key={k} aria-current={st === "now" ? "step" : undefined} className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-[12px] gap-y-[2px] py-[7px]">
                 <span aria-hidden className={"mt-[1px] flex h-[18px] w-[18px] items-center justify-center rounded-full font-mono text-[10px] "

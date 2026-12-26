@@ -1,6 +1,7 @@
 import type { ReachFacts } from "./reach";
 import { GAME_CHANGER_LIMIT } from "../../bracket/rules";
 import type { WordsChip } from "../../words/rules";
+import type { StrategyOut } from "../../commander-strategies/kept";
 import type { DraftCard } from "../draft";
 import type { GuidedFacts, ReadyTheme } from "../ready-v2";
 import type { CommanderRead } from "./commander-read";
@@ -29,6 +30,8 @@ export function draftFacts(i: {
   reach?: ReachFacts | null;
   /** The decks the player selected to take cards from. */
   pullDecks?: readonly string[];
+  /** Why each of the picked strategies' missing cards is out, by oracle id. */
+  strategyOut?: Readonly<Record<string, StrategyOut>>;
 }): GuidedFacts {
   const byId = new Map(i.pool.map((p) => [p.oracleId, p]));
   // The body as written (the picks, then code's own adds such as the free top-up), so the rows describe the deck the apply lands.
@@ -54,6 +57,7 @@ export function draftFacts(i: {
     notesShort: i.read ? i.read.notes.map((_, n) => i.read!.notesShort?.[n] ?? null) : [],
     ...(i.reach ? { reach: i.reach } : {}),
     ...(i.pullDecks && i.pullDecks.length > 0 ? { pullDecks: [...i.pullDecks] } : {}),
+    ...(i.strategyOut && Object.keys(i.strategyOut).length > 0 ? { strategyOut: i.strategyOut } : {}),
   };
 }
 
