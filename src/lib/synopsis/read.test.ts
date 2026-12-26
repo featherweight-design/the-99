@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../../db", () => ({ db: {} }));
 
-import { noteWaits } from "../how-deck-wins/flag";
+import { noteWaits, PLANS_SINCE } from "../how-deck-wins/flag";
 import { noteMoved } from "../how-deck-wins/words";
-import { lastWriteFailure, pressWrites, synopsisStatus } from "./read";
+import { lastWriteFailure, offeredWait, pressWrites, synopsisStatus } from "./read";
 
 // \`nextAt\` follows the allowance rule: set whenever a credit is in use, whether or not any are left.
 const left = { used: 1, limit: 5, reopensAt: null, nextAt: new Date() };
@@ -127,12 +127,32 @@ describe("a note saved since the overview was written", () => {
 
   it("is offered for the list's own overview alone, with the switch on", () => {
     const on = { HOW_DECK_WINS_ENABLED: "true" } as unknown as NodeJS.ProcessEnv;
-    const overview = { fingerprint: "A", winNote: "Go wide." };
+    const overview = { fingerprint: "A", winNote: "Go wide.", createdAt: PLANS_SINCE, content: {} };
     expect(noteWaits(on, overview, "A", "Go tall.")).toBe("said");
     expect(noteWaits(on, overview, "A", " ")).toBe("cleared");
     expect(noteWaits(on, overview, "A", "Go wide.")).toBeNull();
     expect(noteWaits(on, overview, "B", "Go tall.")).toBeNull();
     expect(noteWaits(on, null, null, "Go tall.")).toBeNull();
     expect(noteWaits({} as NodeJS.ProcessEnv, overview, "A", "Go tall.")).toBeNull();
+  });
+
+  it("offers a plan over an overview from before there were plans, and never over a failed one or a precon's", () => {
+    const on = { HOW_DECK_WINS_ENABLED: "true" } as unknown as NodeJS.ProcessEnv;
+    const old = { fingerprint: "A", winNote: null, createdAt: new Date(PLANS_SINCE.getTime() - 1), content: {} };
+    expect(noteWaits(on, old, "A", null)).toBe("unplanned");
+    expect(noteWaits(on, old, "A", "Go tall.")).toBe("said");
+    expect(noteWaits(on, old, "B", null)).toBeNull();
+    expect(noteWaits(on, { ...old, content: { wins: { text: "", parts: [] } } }, "A", null)).toBeNull();
+    expect(noteWaits(on, { ...old, createdAt: PLANS_SINCE }, "A", null)).toBeNull();
+    expect(noteWaits(on, { ...old, fromPrecon: true }, "A", null)).toBeNull();
+    expect(noteWaits({} as NodeJS.ProcessEnv, old, "A", null)).toBeNull();
+  });
+
+  it("never offers the plan alone beside a rewrite that brings one, and still offers for a note", () => {
+    const notice = { attemptsLeft: 1 } as Parameters<typeof offeredWait>[1]["methodNotice"];
+    expect(offeredWait("unplanned", { methodNotice: null, dataMoved: false })).toBe("unplanned");
+    expect(offeredWait("unplanned", { methodNotice: notice, dataMoved: false })).toBeNull();
+    expect(offeredWait("unplanned", { methodNotice: null, dataMoved: true })).toBeNull();
+    expect(offeredWait("said", { methodNotice: notice, dataMoved: true })).toBe("said");
   });
 });

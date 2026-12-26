@@ -46,8 +46,8 @@ lands after its verdict. Hugh ruled that a first press holds the tab instead (A,
 |---|---|---|---|
 | 1a first press | profile loading, no reading | 2b ring, `Working out your bracket…` | Unchanged ✅ |
 | 1a re-analysis | profile loading over a stale reading | Banner button disabled in place: pulse + `Working out your bracket…`, no note; Overview untouched | `AnalysisBanner` busy form ✅ |
-| 1b first press (fallback only, per the ruling) | `busy \|\| pending`, no synopsis | Status row: pulse + `Writing the overview…` | `overview-writing` ✅ |
-| 1b re-analysis | `busy \|\| pending` over a held synopsis | Label row: pulse + `writing a new one for your changes`; held paragraph whole; no ruling D row | `overview-writing-new` ✅ |
+| 1b first press (fallback only, per the ruling) | `busy \|\| pending`, no synopsis | Shapes of the paragraph, `Writing the overview…` in the band (handoff how_this_deck_wins, `Overview.dc.html`) | `overview-writing` ✅ |
+| 1b re-analysis | `busy \|\| pending` over a held synopsis | Label row: pulse + `Writing a new one…`; held paragraph whole; no ruling D row | `overview-writing-new` ✅ |
 | 1c | re-read after a write, current | Paragraph + `View full overview →`; `Overview ready.` once | Paragraph keyed on the synopsis id; `anim-overview-in` when it replaces a held one ✅ |
 | 1d first press | `lastFailed`, no synopsis | `synopsisCopy.failed` `role="alert"` + Try again, no credit note | `FailedRow`. The note is dropped only after this page's press (A finding 3) ✅ |
 | 1d re-analysis | `lastFailed`, stale, held paragraph | Failure + Try again, hairline, `olderThanList` mono, held paragraph | `heldFailed` branch ✅ |

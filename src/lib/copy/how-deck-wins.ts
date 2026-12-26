@@ -1,4 +1,4 @@
-// How this deck wins: the question before Analyze, and the box under the Overview with its note (handoff `design_handoff_the99_how_this_deck_wins`). American English.
+// How this deck wins: the question before Analyze, and the full Overview's section with its note (handoff `design_handoff_the99_how_this_deck_wins`). American English.
 import { WIN_NOTE_MAX } from "../how-deck-wins/words";
 
 export const howDeckWinsCopy = {
@@ -25,6 +25,7 @@ export const howDeckWinsCopy = {
   reanalyze: {
     said: "Re-analyze to add your note to the Overview.",
     cleared: "Re-analyze to take your note out of the Overview.",
+    unplanned: "Re-analyze to see how this deck wins.",
   },
   reanalyzeFailed: "We couldn’t re-analyze your deck just now.",
   announceSaved: "Saved.",

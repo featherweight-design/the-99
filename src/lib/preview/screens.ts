@@ -54,7 +54,7 @@ export const DRAWN = {
   guidedBuild: { states: ["starting", "reading", "drafting", "checking", "slow", "lostTouch", "ready", "missedBracket", "failed", "refused"] },
   preconUpgrade: { states: ["waiting", "failed"] },
   suggestedChanges: { states: ["unavailable", "tooLong", "badAnswer", "nothingHeld", "allLocked", "interrupted"] },
-  deckTools: { states: ["analysisFailed", "analysisAgainFailed", "analysisOld", "cutsFailed", "fillFailed", "winsAsk", "winsPlan", "winsGuided", "winsNote", "winsSaved", "winsAgain", "winsAgainCleared", "winsAgainFailed"] },
+  deckTools: { states: ["analysisFailed", "analysisAgainFailed", "analysisOld", "cutsFailed", "fillFailed", "winsAsk", "winsPlan", "winsGuided", "winsNote", "winsSaved", "winsAgain", "winsAgainCleared", "winsAgainPlan", "winsAgainFailed"] },
   friendSpares: { states: ["notShared", "asked", "noSpares"] },
   trades: { states: ["everyState", "noRequests", "noHistory"] },
   inviteSomeone: { states: ["ready", "noInvites"] },

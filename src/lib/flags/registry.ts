@@ -40,7 +40,7 @@ export const FLAGS = [
   // can have it on his account first by an account override (All features leaves it out, `ALL_FEATURES_EXCLUDED`); it raises
   // no capability of its own, since the Guided build it switches rides its parent.
   { name: "GUIDED_V2_ENABLED", kind: "feature", needs: "PRECON_UPGRADE_ENABLED" },
-  // How this deck wins: the question before Analyze. The box under the Overview and its note join it; until they do it stays off, since nothing else edits an answer once the deck is analyzed. A feature, so Hugh has it on his
+  // How this deck wins: the question before Analyze. The full Overview's section and its note join it; until they do it stays off, since nothing else edits an answer once the deck is analyzed. A feature, so Hugh has it on his
   // account first by an account override (All features leaves it out, `ALL_FEATURES_EXCLUDED`).
   { name: "HOW_DECK_WINS_ENABLED", kind: "feature" },
   { name: "LIST_CACHE_ENABLED", kind: "plumbing", fallback: "on" },
