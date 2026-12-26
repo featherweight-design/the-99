@@ -44,20 +44,24 @@ describe("restoreCollectedIn", () => {
     return queries.map((q) => { const r = dialect.sqlToQuery(q); return { sql: r.sql.replace(/\s+/g, " "), params: r.params }; });
   };
 
-  it("clears the cards' notices and puts back only the hand lines, never over one that stands", async () => {
+  it("puts back only the hand lines the collection no longer reaches, never over one that stands", async () => {
     const line = { user_id: "someone_else", oracle_id: CARD, quantity: 2 };
-    const [lock, notices, lines] = await run([{ oracleId: CARD, line }, { oracleId: DECK_CARD, line: null }]);
+    const [lock, put] = await run([{ oracleId: CARD, line }, { oracleId: DECK_CARD, line: null }]);
     expect(lock.sql).toContain("pg_advisory_xact_lock");
-    expect(notices.sql).toContain("delete from wishlist_collected");
-    expect(notices.params).toEqual(["user_1", [CARD, DECK_CARD]]);
-    expect(lines.sql).toContain("on conflict (user_id, oracle_id) do nothing");
+    expect(put.sql).toContain("where l.quantity > ( select coalesce(sum(ci.quantity), 0)::int from collection_items ci");
+    expect(put.sql).toContain("on conflict (user_id, oracle_id) do nothing");
     // The reverting player owns the lines, whatever the kept JSON says.
-    expect(lines.sql).toContain("select $1, l.oracle_id");
-    expect(lines.params).toEqual(["user_1", JSON.stringify([line])]);
+    expect(put.sql).toContain("select $1, l.oracle_id");
+    expect(put.params.slice(0, 2)).toEqual(["user_1", JSON.stringify([line])]);
+    expect(put.params).toContainEqual([CARD, DECK_CARD]);
   });
 
-  it("writes no line when only a deck's line left, and nothing at all for an entry that collected none", async () => {
-    expect(await run([{ oracleId: DECK_CARD, line: null }])).toHaveLength(2);
+  it("clears a notice only for a line put back or a want nothing covers any more", async () => {
+    const put = (await run([{ oracleId: DECK_CARD, line: null }])).at(-1)!;
+    expect(put.sql).toContain("and (wc.oracle_id in (select b.oracle_id from back b) or wc.quantity > ( select coalesce(sum(ci.quantity)");
+  });
+
+  it("writes nothing for an entry that collected none", async () => {
     expect(await run([])).toHaveLength(0);
   });
 });

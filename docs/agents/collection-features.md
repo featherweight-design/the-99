@@ -188,8 +188,8 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   everything up to a time. `loadWishlistTiles` adds the
   catalog's name and full card image and the price read's figure (G1); `loadWishlistWant` is card details' want.
   **A revert puts back what its write collected**: the sweep's hand lines stay on the ledger entry
-  (`collection_history.collected`), and `restoreCollectedIn` writes them again, notices cleared, before the revert's own
-  sweep, so a card other copies still cover stays collected. A deck's synced line needs no copy: the sync writes it again.
+  (`collection_history.collected`), and `restoreCollectedIn` writes them again with their notices cleared, except a
+  card other copies still cover, which stays collected. A deck's synced line needs no copy: the sync writes it again.
   An upload's Replace outside the ledger (`replaceCollection`) has no entry, so nothing to put back.
   `wishlist_collected` is purged with the account. The owner's own rows are read and written in `src/lib/wishlist/`;
   a FRIEND's wishlist is visible (Q7) and is read only through `src/lib/social/wishlist.ts`, which joins the viewer's

@@ -77,26 +77,34 @@ export async function sweepCollectedIn(tx: Executor, userId: string): Promise<Co
 }
 
 /**
- * Puts back what a write collected, when that write is reverted: each hand line as it stood, and no notice for any of
- * its cards. Run INSIDE the revert's transaction, after its rows and BEFORE its own `sweepCollectedIn`, so a card other
- * copies still cover is collected again there and noted again, and a line the player has since added by hand is kept as
- * it is. A printing the catalog dropped meanwhile comes back as any printing, as the foreign key would have left it.
+ * Puts back what a write collected, when that write is reverted: each hand line the collection no longer reaches, as it
+ * stood, and no notice for a card that is wanted again. Run INSIDE the revert's transaction, after its rows. A card other
+ * copies still cover stays collected and its notice (or the player's ✕ on it) stands, and a line the player has since
+ * added by hand is kept as it is. A printing the catalog dropped meanwhile comes back as any printing, as the foreign
+ * key would have left it.
  */
 export async function restoreCollectedIn(tx: Executor, userId: string, collected: readonly CollectedLine[]): Promise<void> {
   if (collected.length === 0) return;
   await tx.execute(wishlistSyncLock(userId));
   const ids = sql.param(collected.map((c) => c.oracleId));
-  await tx.execute(sql`delete from wishlist_collected wc where wc.user_id = ${userId} and wc.oracle_id = any(${ids}::uuid[])`);
   const lines = collected.flatMap((c) => (c.line ? [c.line] : []));
-  if (lines.length === 0) return;
-  // The owner is the reverting player, never the JSON's own `user_id`.
+  // The owner is the reverting player, never the JSON's own `user_id`. A notice goes with a line put back, or when no
+  // printing covers its want any more (a deck's line, which the sync writes again itself).
   await tx.execute(sql`
-    insert into wishlist_items (user_id, oracle_id, quantity, created_at, price_at_add_cents, price_noticed_at, price_store, scryfall_id)
-    select ${userId}, l.oracle_id, l.quantity, l.created_at, l.price_at_add_cents, l.price_noticed_at, l.price_store, pr.scryfall_id
-    from jsonb_populate_recordset(null::wishlist_items, ${JSON.stringify(lines)}::jsonb) l
-    join cards c on c.oracle_id = l.oracle_id
-    left join printings pr on pr.scryfall_id = l.scryfall_id
-    on conflict (user_id, oracle_id) do nothing
+    with back as (
+      insert into wishlist_items (user_id, oracle_id, quantity, created_at, price_at_add_cents, price_noticed_at, price_store, scryfall_id)
+      select ${userId}, l.oracle_id, l.quantity, l.created_at, l.price_at_add_cents, l.price_noticed_at, l.price_store, pr.scryfall_id
+      from jsonb_populate_recordset(null::wishlist_items, ${JSON.stringify(lines)}::jsonb) l
+      join cards c on c.oracle_id = l.oracle_id
+      left join printings pr on pr.scryfall_id = l.scryfall_id
+      where l.quantity > ${heldCopies(userId, sql`l.oracle_id`, sql`pr.scryfall_id`)}
+      on conflict (user_id, oracle_id) do nothing
+      returning oracle_id
+    )
+    delete from wishlist_collected wc
+    where wc.user_id = ${userId} and wc.oracle_id = any(${ids}::uuid[])
+      and (wc.oracle_id in (select b.oracle_id from back b)
+        or wc.quantity > ${heldCopies(sql`wc.user_id`, sql`wc.oracle_id`, sql`null`)})
   `);
 }
 
