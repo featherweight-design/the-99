@@ -46,7 +46,7 @@ type SuggestCase = {
   /** Cards put on the Maybeboard for this case (oracle ids). */ maybeIds?: readonly string[]; wins?: CasePlan;
 };
 /** The second look alone, on a list of cuts written here: some whose reason misses what the card gives the commander, some that are sound. A cent or two a run. */
-type LookCase = { tool: "look"; id: string; deckId: string; /** The player's note, reworded. */ note: string | null; wins?: CasePlan; cuts: readonly { oracleId: string; reason: string }[] };
+type LookCase = { tool: "look"; id: string; deckId: string; /** The player's note, reworded. */ note: string | null; request?: string; wins?: CasePlan; cuts: readonly { oracleId: string; reason: string }[] };
 type CutsCase = { tool: "cuts"; id: string; deckId: string; wins?: CasePlan };
 
 const KRATOS_WINS: CasePlan = {
@@ -120,6 +120,7 @@ export const CASES: readonly (SuggestCase | CutsCase | LookCase)[] = [
   {
     tool: "look", id: "look-kratos-note", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", wins: KRATOS_WRITTEN, cuts: KRATOS_LOOK_CUTS,
     note: "One part of the plan: give other players creatures that they are unable to attack with, so my commander damages them more.",
+    request: "Are there swaps from what I own that would improve my strategy? Lean into drain and burn, the focus of the deck.",
   },
   { tool: "cuts", id: "cuts-kratos-wins", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", wins: KRATOS_WINS },
   { tool: "cuts", id: "cuts-zombies-wins", deckId: "3119268e-f824-48ce-8e27-6b8cabe4cb61", wins: ZOMBIES_WINS },
@@ -403,7 +404,7 @@ async function lookAt(c: LookCase, meter: Meter): Promise<Omit<Result, "arm" | "
   if (!inputs) throw new Told(`eval: ${c.id} is not readable`);
   const look = await prepareLook({
     read: readLookCards, commanderIds: [inputs.head.commanderOracleId, inputs.head.partnerOracleId].filter((id): id is string => id !== null), deck: [],
-    request: null, intent: c.note, wins: c.wins ? await planOf(c.wins, c.note) : null, adds: [], cuts: c.cuts, reasonMax: deckCutsCopy.reasonMaxLength,
+    request: c.request ?? null, intent: c.note, wins: c.wins ? await planOf(c.wins, c.note) : null, adds: [], cuts: c.cuts, reasonMax: deckCutsCopy.reasonMaxLength,
   });
   if (!look) throw new Told(`eval: ${c.id} has no look`);
   const call = {

@@ -46,9 +46,10 @@ const flag = z.object({
   fix: z.enum(["reword", "drop"]),
   reason: z.string().optional(),
 });
-/** One card going out, weighed before the flags: `gives` is written first, so `reason` is judged against it. */
+/** One card going out, weighed before the flags: what it does at the table, then what that gives the deck, are written first, so `reason` is judged against them. */
 const weighed = z.object({
   card: z.string(),
+  effect: z.string(),
   gives: z.string(),
   reason: z.enum(["nothing_to_miss", "admits_it", "missed"]),
 });
@@ -64,7 +65,7 @@ export type LookReply = z.infer<typeof lookSchema>;
 /** Asked only when cards are going out. */
 const WEIGH_LINES = [
   `Before the flags, weigh every card going out. First "wants", at most 40 words: what the commander's text rewards, needs or punishes, and what the player's own words and the plan add, each said as what has to happen at the table for it to pay off. When a payoff counts what players do NOT do, or what they are left with, say so in that form.`,
-  `Then "out", one entry for each card going out, in order: "gives", at most 15 words, is what that card's text does toward any of those, worked out from what its text causes at the table and not from whether it deals damage, draws or matches a theme itself; write "nothing" when it does nothing toward them. A card that limits, stops, taps or restricts what others do gives a payoff that punishes others for not doing it exactly what it needs. Then "reason": "nothing_to_miss" when gives is nothing, or is only what any card of its kind gives any deck (removal, mana, a body, card draw); "admits_it" when the reason given owns up to that and argues it is still the weaker card; "missed" when the reason leaves it out or denies it, so a player who acts on it would lose part of the plan without being told. A card marked "missed" needs no flag.`,
+  `Then "out", one entry for each card going out, in order. Its first two parts come from the card's own text, as if no reason had been given. "effect", at most 12 words, is what changes at the table while it is in play or once it resolves: what you, or the other players and their creatures, now do, cannot do, or do less. "gives", at most 15 words, is what that effect does toward any of the wants, whether or not the card deals damage, draws or matches a theme itself; write "nothing" only when the effect moves none of them. A card that limits, stops, taps or restricts what others do gives a payoff that punishes others for not doing it exactly what it needs. Then "reason": "nothing_to_miss" when gives is nothing, or is only what any card of its kind gives any deck (removal, mana, a body, card draw); "admits_it" when the reason given owns up to that and argues it is still the weaker card; "missed" when the reason leaves it out or denies it, so a player who acts on it would lose part of the plan without being told. Never also flag a card marked "missed".`,
 ];
 
 const systemOf = (rules: readonly string[], weighs: boolean) => [
