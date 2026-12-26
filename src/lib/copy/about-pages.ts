@@ -1347,12 +1347,12 @@ export const ABOUT_RULES: Readonly<Record<AboutRuleId, AboutRule>> = {
     },
   },
   credits: {
-    text: "Reading a bracket is free. Anything written just for you uses a credit, and a run that comes back empty-handed gives it back. An Overview uses one. So does each Suggested changes run. So does each Proposed cuts run. A Suggested changes run uses 2. A Guided build uses 3, and all 3 come back if it doesn’t come through. A Suggested changes run that finds you fewer than 5 swaps gives 1 back, and one that finds none gives both back. Pack and gift credits never expire. Plan credits end with the period after you cancel.",
+    text: "Reading a bracket is free. Anything written just for you uses a credit, and a run that comes back empty-handed gives it back. An Overview uses one. So does each Suggested changes run. So does each Proposed cuts run. A Suggested changes run uses 2. A Guided build uses 3, and all 3 come back if it doesn’t come through. A Suggested changes run that finds you fewer than 5 swaps gives 1 back, and one that finds none gives both back, up to 3 times a day. Pack and gift credits never expire. Plan credits end with the period after you cancel.",
     flag: null,
     sentences: {
       "Reading a bracket is free. ": "ANALYSIS_TAB_ENABLED",
       " An Overview uses one.": "ANALYSIS_TAB_ENABLED",
-      " A Suggested changes run that finds you fewer than 5 swaps gives 1 back, and one that finds none gives both back.": "SUGGESTED_CHANGES_V2_ENABLED",
+      " A Suggested changes run that finds you fewer than 5 swaps gives 1 back, and one that finds none gives both back, up to 3 times a day.": "SUGGESTED_CHANGES_V2_ENABLED",
       // v1 costs 1 credit; v2 costs 2. Exactly one of the two sentences (and table rows) draws.
       " So does each Suggested changes run.": ["TUNING_ENABLED", "!SUGGESTED_CHANGES_V2_ENABLED"],
       " So does each Proposed cuts run.": "PROPOSED_CUTS_ENABLED",

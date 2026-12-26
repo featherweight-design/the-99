@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>When a player keeps running it and gets nothing</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#8FB4FF}a:hover{color:#B7CEFF}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;border:1px solid #2C303D;border-radius:10px;table-layout:fixed}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0 !important}
+</style>
+</helmet>
+<div style="width:1306px;min-height:1700px;box-sizing:border-box;padding:64px;display:flex;flex-direction:column;gap:44px;background:#14161D;color:#E6E8F0;font-family:Inter,system-ui,sans-serif">
+<div style="display:flex;flex-direction:column;gap:12px"><h1 style="margin:0;font-size:40px;font-weight:600">When a player keeps running it and gets nothing</h1><p style="margin:0;font-size:18px;line-height:1.55;color:#B4B9CA;max-width:960px">The first 3 runs in a day that find nothing give both credits back. From the 4th, one that finds nothing uses 1 credit and gives 1 back. Runs that find swaps, and errors on our side, are never affected. Nobody is stopped.</p></div>
+<div style="display:flex;flex-direction:column;gap:8px"><h2 style="margin:0;font-size:26px;font-weight:600">Before they press the button</h2><p style="margin:0;font-size:17px;line-height:1.55;color:#B4B9CA;max-width:960px">Shown only after 3 runs in the last day found nothing.</p></div><div style="display:flex;gap:48px;align-items:flex-start"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:328px"><figcaption style="font-size:16px;font-weight:600;color:#E6E8F0">Phone</figcaption><img src="./img/prop-misses-390.webp" alt="3 of your runs in the last day found nothing you could apply. If this one finds nothing either, it uses 1 credit and returns 1." style="display:block;width:328px;height:182px;border-radius:10px"></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:800px"><figcaption style="font-size:16px;font-weight:600;color:#E6E8F0">Desktop</figcaption><img src="./img/prop-misses-1300.webp" alt="The same line above the button on desktop" style="display:block;width:800px;height:69px;border-radius:10px"></figure></div><div style="display:flex;flex-direction:column;gap:8px"><h2 style="margin:0;font-size:26px;font-weight:600">After a run that finds nothing</h2></div><div style="display:flex;gap:48px;align-items:flex-start"><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:328px"><figcaption style="font-size:16px;font-weight:600;color:#E6E8F0">The first 3 in a day</figcaption><img src="./img/prop-none-390.webp" alt="This run found nothing you could apply, so both credits are back." style="display:block;width:328px;height:89px;border-radius:10px"></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:328px"><figcaption style="font-size:16px;font-weight:600;color:#E6E8F0">From the 4th</figcaption><img src="./img/prop-nonemiss-390.webp" alt="This run found nothing you could apply. It used 1 credit and returned 1, because your earlier runs in the last day found nothing either." style="display:block;width:328px;height:109px;border-radius:10px"></figure></div><div style="display:flex;flex-direction:column;gap:8px"><h2 style="margin:0;font-size:26px;font-weight:600">What you see</h2><p style="margin:0;font-size:17px;line-height:1.55;color:#B4B9CA;max-width:960px">You get an alert when one player has 5 runs in a day that find nothing. The alert doesn’t name them. The Costs page shows returned runs for each account, and what they cost us.</p></div><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:1000px"><figcaption style="font-size:16px;font-weight:600;color:#E6E8F0">Costs page, desktop</figcaption><img src="./img/prop-costs-1300.webp" alt="Per account: runs, credits used, returned, cost of returned, spent" style="display:block;width:1000px;height:240px;border-radius:10px"></figure><figure style="margin:0;display:flex;flex-direction:column;gap:12px;width:390px"><figcaption style="font-size:16px;font-weight:600;color:#E6E8F0">Costs page, phone</figcaption><img src="./img/prop-costs-390.webp" alt="Per account on a phone: 8 runs, 7 credits used, 3 returned" style="display:block;width:390px;height:294px;border-radius:10px"></figure>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1306,"height":1700}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
