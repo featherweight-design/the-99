@@ -24,6 +24,10 @@ describe("lookVerdicts", () => {
     ] }, "in");
     expect(lookVerdictOf(v, "A")).toEqual({ fix: "reword", reason: "Right." });
     expect(lookVerdictOf(v, "B")).toEqual({ fix: "reword", reason: "" });
+    expect(lookVerdictOf(lookVerdicts({ flags: [flag("A", { fix: "reword", reason: "Right.", argues: "against" })] }, "in"), "A")).toEqual({ fix: "drop" });
+    expect(lookVerdictOf(lookVerdicts({ flags: [flag("A", { fix: "reword", reason: "Right.", argues: "for" })] }, "in"), "A")).toEqual({ fix: "reword", reason: "Right." });
+    // A cut's reason says what is wrong with the card, which is the case for the cut.
+    expect(lookVerdictOf(lookVerdicts({ flags: [flag("A", { list: "out", fix: "reword", reason: "Right.", argues: "against" })] }, "out"), "A")).toEqual({ fix: "reword", reason: "Right." });
     for (const name of ["C", "D"]) expect(lookVerdictOf(v, name)).toEqual({ fix: "drop" });
   });
 
@@ -87,10 +91,14 @@ describe("prepareLook", () => {
   });
 
   it("reads the lines against how the deck wins, and adds neither rule for a deck with no words and no plan", async () => {
-    const wins = { text: "Make them fight.", parts: [{ label: "Goad", cards: [{ oracleId: "Boss", name: "Boss" }] }] };
+    const wins = { text: "Make them fight.", parts: [{ label: "Goad", cards: [{ oracleId: "Boss", name: "Boss" }, { oracleId: "Bystander", name: "Bystander" }] }] };
     const { system, user } = (await prepareLook({ ...input, wins }))!;
-    expect(user).toContain("How this deck wins: Make them fight.\n- Goad: Boss");
+    expect(user).toContain("How this deck wins: Make them fight.\n- Goad: Boss, Bystander");
+    // The plan's cards come with their text, each once.
+    expect(user.match(/- Bystander \{1\}\{G\} \(Creature\): Bystander text/g)).toHaveLength(1);
+    expect(user.match(/- Boss \{1\}/g)).toHaveLength(1);
     expect(system).toContain(WINS_LINE);
+    expect((await prepareLook({ ...input, wins, leaving: new Set(["Bystander"]) }))!.user).not.toContain("Bystander text");
     const bare = (await prepareLook({ ...input, intent: null }))!;
     expect(bare.system).not.toContain(WINS_LINE);
     expect(bare.system).not.toContain(PLAN_LINE);

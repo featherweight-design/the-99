@@ -83,4 +83,6 @@ export const PROMPT_VERSION = 11;
 // the player says about the deck is named as its plan. A tagline is read only on a deck with no plan. The cached prefix changes with it.
 // 24 (2026-12-25, what a cut gives the deck): the second look writes out what each card going out gives the commander or the plan, and
 // takes off a cut whose reason missed it, unless the player asked for that cut (`second-look.ts`). The cached prefix is unchanged.
-export const PROMPT_VERSION_V2 = 24;
+// 25 (2026-12-26, the plan's cards): the second look reads the plan's cards by their text, so a cut that sets them off is caught, and takes
+// off an addition whose corrected reason argues against it. The cached prefix is unchanged.
+export const PROMPT_VERSION_V2 = 25;

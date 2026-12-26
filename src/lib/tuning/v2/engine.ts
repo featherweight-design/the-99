@@ -375,7 +375,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     const prepared = await prepareLook({
       read: args.readCards!, commanderIds: pack.commanders.map((c) => c.oracleId), deck: pack.cards, request: pack.notes, intent: pack.intent, wins: pack.wins,
       reasonMax: REASON_MAX,
-      ...(side === "add" ? { adds: waiting, cuts: [] } : { adds: refs(additions.kept), cuts: waiting, addsChecked: true, gone: additions.drops.flatMap((d) => (d.rule === "secondLook" && d.name ? [d.name] : [])) }),
+      ...(side === "add" ? { adds: waiting, cuts: [], leaving: askedOut } : { adds: refs(additions.kept), cuts: waiting, leaving: new Set(cuts.kept.map(idOf)), addsChecked: true, gone: additions.drops.flatMap((d) => (d.rule === "secondLook" && d.name ? [d.name] : [])) }),
     });
     if (prepared === null) return;
     const { facts, ...prompt } = prepared;

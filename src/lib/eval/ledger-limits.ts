@@ -48,8 +48,8 @@ export const LEDGER_LIMITS = {
    * (2026-12-21, decision card), then to $71 for the cost-trim arm (2026-12-21, decision card: up to $6); no ask line.
    */
   "ledger-guided-v2.jsonl": { hardCapUsd: 71, askAtUsd: null },
-  /** Past requests rerun on two arms before a tuning change goes live (`tuning-compare.mts`, 2026-12-24): a hard cap, raised from $5 by Hugh (2026-12-25, decision card), no ask line. */
-  "ledger-tuning-compare.jsonl": { hardCapUsd: 6, askAtUsd: null },
+  /** Past requests rerun on two arms before a tuning change goes live (`tuning-compare.mts`, 2026-12-24): a hard cap, raised from $5 to $6, then to $6.86 for the plan's card text, by Hugh (2026-12-25, decision cards), no ask line. */
+  "ledger-tuning-compare.jsonl": { hardCapUsd: 6.86, askAtUsd: null },
   /** Lowering model cost without losing quality (`ai-cost-*.mts`, 2026-12-25): the Overview's first drafts, Help me choose's lists and the second look share one hard $8, plus $1.50 over the $7.31 spent for whole Overviews (Hugh, 2026-12-26, decision card), no ask line. */
   "ledger-ai-cost.jsonl": { hardCapUsd: 8.81, askAtUsd: null },
 } as const satisfies Record<string, LedgerLimits>;

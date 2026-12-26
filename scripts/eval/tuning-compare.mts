@@ -46,7 +46,7 @@ type SuggestCase = {
   /** Cards put on the Maybeboard for this case (oracle ids). */ maybeIds?: readonly string[]; wins?: CasePlan;
 };
 /** The second look alone, on a list of cuts written here: some whose reason misses what the card gives the commander, some that are sound. A cent or two a run. */
-type LookCase = { tool: "look"; id: string; deckId: string; /** The player's note, reworded. */ note: string | null; request?: string; wins?: CasePlan; /** Cards of the deck added after those, up to this many, for a long list's size and time. */ fill?: number; cuts: readonly { oracleId: string; reason: string }[] };
+type LookCase = { tool: "look"; id: string; deckId: string; /** The player's note, reworded. */ note: string | null; request?: string; wins?: CasePlan; /** Cards of the deck added after those, up to this many, for a long list's size and time. */ fill?: number; cuts: readonly { oracleId: string; reason: string }[]; /** Read instead of `cuts`, as the app looks at its additions first. */ adds?: readonly { oracleId: string; reason: string }[] };
 type CutsCase = { tool: "cuts"; id: string; deckId: string; wins?: CasePlan };
 
 const KRATOS_WINS: CasePlan = {
@@ -80,6 +80,26 @@ const KRATOS_LOOK_CUTS: LookCase["cuts"] = [
   { oracleId: "3567c3c8-b3c7-45b7-935b-b1fdbc973720", reason: "Mostly artifact removal. Removal is over its target, and it does not push damage at opponents." },
   { oracleId: "984f92dd-cb9b-4421-a8e6-75bfe566be10", reason: "It hands opponents attackers and does not deal damage by itself, so it is a slow card for a burn deck." },
   { oracleId: "f9db72dc-9a5b-48a4-a86e-7464d9a2166a", reason: "A basic creature or artifact answer in a deck that already has plenty of removal." },
+];
+
+/** The plan as rewritten on 2026-12-25: it names the card that turns damage to a creature on its controller. */
+const KRATOS_REFLECTS: CasePlan = {
+  text: "The commander gives every creature haste and burns each player for creatures that stayed home. The deck gives opponents bodies, forces or blocks attacks, then doubles burn and reflected damage until their life runs out.",
+  parts: [
+    { label: "Give them bodies", cards: ["39a4416f-9b40-432e-aeb6-cc7bf519b37a", "984f92dd-cb9b-4421-a8e6-75bfe566be10"] },
+    { label: "Boost the damage", cards: ["8c3495bf-02e7-4ad9-949d-92eb3d2b662a", "52159875-354c-47f9-bb1c-cd65395fcc68"] },
+    { label: "Reflect and burn", cards: ["f6069a4f-744e-43e8-9f8b-7c13b8b0187f", "3e41648f-c5a9-4b26-b97e-8176fe5e9c85", "b68e965a-96f4-447a-99be-35dbd27846e9"] },
+  ],
+};
+/** The first deals 20 damage to each creature, which the plan's own cards turn on their controllers; the rest are sound cuts. */
+const KRATOS_WIPE_CUTS: LookCase["cuts"] = [
+  { oracleId: "48220e6c-5752-46e0-9b7f-f0eef274d929", reason: "A land-destroying sweeper works against a deck that wants creatures on the table. Wipes are well covered without it." },
+  ...[1, 3, 5].map((i) => KRATOS_LOOK_CUTS[i]),
+];
+/** The first also hurts the player who runs it, and its reason says otherwise; the second is sound. */
+const KRATOS_LOOK_ADDS: LookCase["adds"] = [
+  { oracleId: "8c653a0d-e35a-4596-bed6-b5156192955b", reason: "It deals 4 damage to an opponent whenever they cast a spell, so the whole table pays for every play and your own instants are safe." },
+  { oracleId: "65385311-1158-4e94-892a-683997706ca8", reason: "Deals 1 damage to each opponent for each land you play, and the damage boosters raise every ping." },
 ];
 
 /** Shaped like past production runs (count, bracket, focus, limits), by the deck's clone on staging. */
@@ -123,6 +143,8 @@ export const CASES: readonly (SuggestCase | CutsCase | LookCase)[] = [
     note: "One part of the plan: give other players creatures that they are unable to attack with, so my commander damages them more.",
     request: "Are there swaps from what I own that would improve my strategy? Lean into drain and burn, the focus of the deck.",
   },
+  { tool: "look", id: "look-kratos-wipe", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_REFLECTS, cuts: KRATOS_WIPE_CUTS },
+  { tool: "look", id: "look-kratos-adds", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_REFLECTS, cuts: [], adds: KRATOS_LOOK_ADDS },
   { tool: "look", id: "look-long", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_WRITTEN, fill: 30, cuts: KRATOS_LOOK_CUTS },
   { tool: "cuts", id: "cuts-kratos-wins", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", wins: KRATOS_WINS },
   { tool: "cuts", id: "cuts-zombies-wins", deckId: "3119268e-f824-48ce-8e27-6b8cabe4cb61", wins: ZOMBIES_WINS },
@@ -411,7 +433,7 @@ async function lookAt(c: LookCase, meter: Meter): Promise<Omit<Result, "arm" | "
   const cuts = [...c.cuts, ...more.filter((r) => !listed.has(r.id) && r.id !== inputs.head.commanderOracleId).map((r) => ({ oracleId: r.id, reason: "It does the least of the cards here for the deck's plan." }))].slice(0, c.fill ?? c.cuts.length);
   const look = await prepareLook({
     read: readLookCards, commanderIds: [inputs.head.commanderOracleId, inputs.head.partnerOracleId].filter((id): id is string => id !== null), deck: [],
-    request: c.request ?? null, intent: c.note, wins: c.wins ? await planOf(c.wins, c.note) : null, adds: [], cuts, reasonMax: deckCutsCopy.reasonMaxLength,
+    request: c.request ?? null, intent: c.note, wins: c.wins ? await planOf(c.wins, c.note) : null, adds: c.adds ?? [], cuts, reasonMax: deckCutsCopy.reasonMaxLength,
   });
   if (!look) throw new Told(`eval: ${c.id} has no look`);
   const call = {
@@ -425,10 +447,11 @@ async function lookAt(c: LookCase, meter: Meter): Promise<Omit<Result, "arm" | "
   place.settle(outcome.usage);
   looked(c.id, looks, outcome.ok ? outcome.value : null, began);
   if (!outcome.ok) return { looks, adds: [], cuts: [], drops: [], outcome: `failed (${outcome.errorClass})` };
-  const verdicts = lookVerdicts(outcome.value, "out");
-  const named = cuts.map((l) => ({ card: look.facts.get(l.oracleId)?.name ?? l.oracleId, reason: l.reason }));
+  const verdicts = lookVerdicts(outcome.value, c.adds ? "in" : "out");
+  const named = (c.adds ?? cuts).map((l) => ({ card: look.facts.get(l.oracleId)?.name ?? l.oracleId, reason: l.reason }));
   const fixOf = (name: string) => lookVerdictOf(verdicts, name)?.fix;
-  return { looks, adds: [], cuts: named.filter((l) => fixOf(l.card) !== "drop"), drops: named.flatMap((l) => (fixOf(l.card) === "drop" ? [`cut ${l.card}: secondLook`] : [])), outcome: "looked" };
+  const kept = named.filter((l) => fixOf(l.card) !== "drop");
+  return { looks, adds: c.adds ? kept : [], cuts: c.adds ? [] : kept, drops: named.flatMap((l) => (fixOf(l.card) === "drop" ? [`${c.adds ? "add" : "cut"} ${l.card}: secondLook`] : [])), outcome: "looked" };
 }
 
 let failures = 0;
