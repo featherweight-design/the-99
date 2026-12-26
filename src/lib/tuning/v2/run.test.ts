@@ -332,7 +332,7 @@ describe("a run aimed at a strategy (handoff item 15)", () => {
     price: { cents, foilCents: null, etchedCents: null, asOf: new Date("2026-12-26T00:00:00Z") },
   });
   const given = (...cards: ReturnType<typeof card>[]) => ({
-    newestAsOf: new Date("2026-12-26T00:00:00Z"), sets: {},
+    newestAsOf: new Date("2026-12-26T00:00:00Z"), sets: {}, leads: ["cmd"],
     strategies: { typical: null, ideas: [{ id: "i1", kind: "add", name: "Sagas", pitch: "Sagas come back.", cards }] },
   });
   const aim = (over: Partial<V2Wire> = {}): V2Wire => ({ toward: "i1", request: undefined, bracket: null, confirmed: false, ...over });
@@ -365,8 +365,19 @@ describe("a run aimed at a strategy (handoff item 15)", () => {
     expect(v2.requestedCount).toBe(2);
     expect(v2.report.v2).toMatchObject({
       toward: { id: "i1", name: "Sagas", kind: "add", cards: ["New A", "New C"] }, maybeIds: ["New A"],
-      requestHash: requestHash({ toward: "i1", count: 2, text: "", bracketChoice: "none", bracketTarget: 0 }),
+      requestHash: requestHash({ toward: ["i1", "New A", "New C"], count: 2, text: "", bracketChoice: "none", bracketTarget: 0 }),
     });
+  });
+
+  it("gives the credits back, and counts no miss, when the bracket leaves out every card before the model is asked", async () => {
+    s.strategies = given(card("gc"));
+    s.returned = 9;
+    const r = await press({ wire: aim({ bracket: { choice: "keep", target: 2 } }) });
+    if (r.kind !== "started") throw new Error(r.kind);
+    await r.work(() => {});
+    expect(s.calls).toEqual([]);
+    expect(s.noted).toEqual([]);
+    expect(s.persisted[0]![2]).toMatchObject({ v2: { charge: { outcome: "refunded" } } });
   });
 
   it("brings in exactly those cards with one cut each, reading no Maybeboard", async () => {

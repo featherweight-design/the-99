@@ -261,7 +261,8 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
   // A Down aim asks for the cards that hold the bracket up to go, and a two-card combo is one of them.
   const fewerCombos = args.aim?.choice === "down" || asksFewerCombos(args.request) || asksFewerCombos(args.pack.intent);
   const pieces = args.pack.combos?.pieces ?? null;
-  const strategyKept = (args.toward?.keep ?? []).filter((c) => !askedOut.has(c.oracleId));
+  const strategyKept = (args.toward?.keep ?? [])
+    .filter((c) => !askedOut.has(c.oracleId) && !(fewerCombos && pieces?.get(c.oracleId) === "assembled"));
   const planKept = [...new Set([...protectedPlan({ plan: args.pack.wins, pieces, fewerCombos, exempt: askedOut }), ...strategyKept.map((c) => c.oracleId)])];
   const keptIds = new Set([...keyCards.map((k) => k.oracleId), ...planKept]);
   const pack: EvidencePack = {
@@ -720,7 +721,8 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     cuts: { kept: cuts.kept.length, target: cuts.target, drops: cuts.drops, underProduced: cuts.underProduced },
     cutsFailed: cutsFailed !== null,
     budgetReached,
-    missCosts: args.missCosts,
+    // A run that asked the model nothing (the bracket left out every card of its strategy) is never one of the player's misses.
+    missCosts: args.missCosts && calls.length > 0,
   });
   const why = await whyCall();
   return { additions, cuts, calls, callCount: calls.length, cutsFailed, budgetReached, strippedCites, reworded, charge, why };

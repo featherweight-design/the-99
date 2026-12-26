@@ -35,6 +35,8 @@ export type DeckStrategies = {
   strategies: CommanderStrategiesView; newestAsOf: Date | null;
   /** The sets each card was printed in, which a deck's Set limit is held to (`toward.ts`). */
   sets: Record<string, string[]>;
+  /** The deck's commanders. */
+  leads: string[];
 };
 
 /** Exported so a test can read its SQL. */
@@ -49,10 +51,11 @@ export async function readDeckStrategies(userId: string, deckId: string): Promis
   const [deck] = await db.select({ commander: decks.commanderOracleId, partner: decks.partnerOracleId }).from(decks)
     .where(and(eq(decks.id, deckId), eq(decks.userId, userId))).limit(1);
   if (!deck) return null;
+  const leads = [deck.commander, ...(deck.partner === null ? [] : [deck.partner])];
   const stored = await (deck.partner === null ? readCommanderStrategies(userId, deck.commander) : readPairStrategies(userId, [deck.commander, deck.partner]));
   const named = strategyCardIds(stored);
   const ids = named.map((c) => c.oracleId);
-  if (ids.length === 0) return { strategies: strategiesView(stored, { art: new Map(), availability: new Map(), prices: new Map() }), newestAsOf: null, sets: {} };
+  if (ids.length === 0) return { strategies: strategiesView(stored, { art: new Map(), availability: new Map(), prices: new Map() }), newestAsOf: null, sets: {}, leads };
   const store = await readerStoreForPage(userId);
   const [availability, { prices, newestAsOf }, mine, opening, printed] = await Promise.all([
     loadAvailability(userId, { oracleIds: ids, excludeDeckId: deckId }),
@@ -66,7 +69,7 @@ export async function readDeckStrategies(userId: string, deckId: string): Promis
   const cards = new Map([...stored.cards].map(([id, fact]) => [id, { ...fact, owned: isSpareCopy(availability.get(id)) }]));
   return {
     strategies: strategiesView({ ...stored, cards }, { art, availability, prices }), newestAsOf,
-    sets: Object.fromEntries(printed.map((p) => [p.oracleId, p.sets])),
+    sets: Object.fromEntries(printed.map((p) => [p.oracleId, p.sets])), leads,
   };
 }
 

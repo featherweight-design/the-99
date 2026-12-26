@@ -10,7 +10,7 @@ const card = (id: string, cents: number | null, over: object = {}) => ({
 });
 const held = { availability: { owned: 1, free: 0 } };
 const data = {
-  newestAsOf: asOf, sets: { cheap: ["dsk"], dear: ["dsk", "mh3"], spare: ["lea"] },
+  newestAsOf: asOf, leads: ["boss"], sets: { cheap: ["dsk"], dear: ["dsk", "mh3"], spare: ["lea"] },
   strategies: {
     typical: { name: null, decks: 900, line: "It mills.", themes: [], cards: [card("cheap", 100, { inclusionPct: 61 }), card("dear", 2_000, { inclusionPct: null })] },
     ideas: [

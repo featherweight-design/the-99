@@ -14,7 +14,7 @@ const copy = strategyIdeasCopy.refine;
 const card = (n: number, owned = false) => ({ oracleId: `c${n}`, name: `Card ${n}`, imageUri: null, owned, availability: null, price: null, job: `job ${n}` });
 const words = { role: "strategy" as const, pitch: "p", why: "w", early: "e", catch: "c", hinge: null, hingeOracleId: null };
 const data: DeckStrategies = {
-  newestAsOf: null, sets: { c1: ["dsk"] },
+  newestAsOf: null, sets: { c1: ["dsk"] }, leads: ["boss"],
   strategies: {
     typical: null,
     ideas: [

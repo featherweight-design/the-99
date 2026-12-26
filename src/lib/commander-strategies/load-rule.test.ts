@@ -72,6 +72,14 @@ describe("planStrategies", () => {
     expect(rows[0]!.cards.map((c) => c.oracleId)).toEqual(["id-Card 1", "id-Card 2", "id-Card 3", "id-Card 4"]);
   });
 
+  it("refuses a strategy with more cards than one Suggested changes run can bring in", () => {
+    const many = Array.from({ length: 21 }, (_, i) => card(`Many ${i}`, ["R"]));
+    const cards = named(many.map((c) => c.name));
+    const { rows, refused } = planStrategies([{ name: "Boss", ideas: [draft({ cards })], check: [ok(1)] }], catalogByName([...catalog, ...many]));
+    expect(rows).toEqual([]);
+    expect(refused).toEqual(["Boss, Idea: 21 cards, over 20"]);
+  });
+
   it("refuses a strategy with too few cards left, by its kind", () => {
     const five = named(extras.slice(0, 5).map((c) => c.name));
     expect(one([draft({ cards: five })], [ok(1)]).rows).toEqual([]);

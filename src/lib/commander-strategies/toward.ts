@@ -14,20 +14,22 @@ export type Toward = {
   /** Null for the typical strategy. */
   kind: StrategyKind | null;
   line: string | null; cards: readonly TowardCard[]; newestAsOf: Date | null;
+  /** The commanders it is a strategy for. */
+  leads: readonly string[];
 };
 /** Kept for this deck, as the form holds it and the run reads it. */
 export type TowardLimits = { capCents: number | null; sets: readonly string[]; ownedOnly: boolean; otherDecks?: boolean };
 
 /** One of a deck's strategies as something to aim at, or null when it has none by that id, or none of its cards. */
-export function towardOf({ strategies: { typical, ideas }, newestAsOf, sets }: DeckStrategies, id: string): Toward | null {
+export function towardOf({ strategies: { typical, ideas }, newestAsOf, sets, leads }: DeckStrategies, id: string): Toward | null {
   const card = (c: StrategyCardView, why: string): TowardCard => ({ ...c, sets: sets[c.oracleId] ?? [], why });
   const idea = ideas.find((i) => i.id === id);
   const toward: Toward | null = idea
-    ? { id, name: idea.name, kind: idea.kind, line: idea.pitch, cards: idea.cards.map((c) => card(c, c.job)), newestAsOf }
+    ? { id, name: idea.name, kind: idea.kind, line: idea.pitch, cards: idea.cards.map((c) => card(c, c.job)), newestAsOf, leads }
     : id === TYPICAL && typical
       ? {
         id, name: typical.name ?? strategyIdeasCopy.typical, kind: null, line: typical.line,
-        cards: typical.cards.map((c) => card(c, strategyIdeasCopy.toward.typicalWhy(c.inclusionPct))), newestAsOf,
+        cards: typical.cards.map((c) => card(c, strategyIdeasCopy.toward.typicalWhy(c.inclusionPct))), newestAsOf, leads,
       }
       : null;
   return toward && toward.cards.length > 0 ? toward : null;

@@ -35,6 +35,8 @@ export type LoadPlan = {
 export const MAX_STRATEGIES = 3;
 /** Under these many cards left, the strategy no longer says enough to build with. */
 export const MIN_CARDS: Readonly<Record<StrategyKind, number>> = { build: 8, add: 4 };
+/** The most a Suggested changes run can swap in at once (`deck_suggestion_runs_requested_count_check`). */
+export const MAX_CARDS = 20;
 
 const TEXTS = ["name", "pitch", "why", "turns", "early", "wins", "catch"] as const;
 
@@ -132,6 +134,7 @@ export function planStrategies(written: readonly WrittenCommander[], find: (name
         cards.push({ oracleId: card!.oracleId, job: c.job.trim() });
       }
       if (cards.length < MIN_CARDS[kind]) { refused.push(`${label}: only ${cards.length} cards left`); continue; }
+      if (cards.length > MAX_CARDS) { refused.push(`${label}: ${cards.length} cards, over ${MAX_CARDS}`); continue; }
 
       // The page says a strategy leans on its hinge, so it is one of the cards stored, or the strategy is not.
       const hinge = check.hinge ? find(check.hinge) : null;

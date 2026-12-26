@@ -512,8 +512,8 @@ describe("Suggested changes aimed at a strategy (handoff item 15)", () => {
     oracleId: id, name: `Card ${id}`, imageUri: null, owned: false, availability: null, sets: [], why: "w",
     price: { cents, foilCents: null, etchedCents: null, asOf: at },
   });
-  const strategy: Toward = { id: "i1", name: "Sagas", kind: "add", line: "l", newestAsOf: at, cards: [card("a", 100), card("b", 100), card("c", 2_000)] };
-  const aimedAt = (extra: Partial<TuningV2> = {}) => v2At(0, { toward: { strategy, nonce: 1 }, inDeck: new Set(["a"]), ...extra });
+  const strategy: Toward = { id: "i1", name: "Sagas", kind: "add", line: "l", newestAsOf: at, leads: ["boss"], cards: [card("a", 100), card("b", 100), card("c", 2_000)] };
+  const aimedAt = (extra: Partial<TuningV2> = {}) => v2At(0, { toward: { strategy, nonce: 1 }, inDeck: new Set(["a"]), leads: ["boss"], ...extra });
   const line = () => document.querySelector("[data-sc-toward-line]");
   const limits = () => document.querySelector("[data-sc-left-out]");
 
@@ -541,6 +541,37 @@ describe("Suggested changes aimed at a strategy (handoff item 15)", () => {
     expect(send().getAttribute("aria-disabled")).toBe("true");
   });
 
+  it("is dropped for a deck whose commander has changed since", async () => {
+    await draw(deps(), aimedAt({ leads: ["other"] }));
+    expect(line()).toBeNull();
+  });
+
+  it("offers no new set to look in, and Consider's ask about one lets go of the strategy", async () => {
+    const noticed = { ...v2At().noticed, newSet: { name: "Fixture Set", cards: [] } };
+    const { rerender } = await draw(deps(), aimedAt({ noticed }));
+    expect(document.querySelector('[data-sc-chip="new"]')).toBeNull();
+    expect(document.querySelector('[data-sc-chip="role:removal"]')).not.toBeNull();
+    await act(async () => {
+      rerender(<TuningPanel deckId="d1" permits={[2]} facts={facts} onLogGame={vi.fn()} deps={deps()} v2={aimedAt({ noticed, toward: null, apply: { chipId: "new", nonce: 5 } })} />);
+    });
+    expect(line()).toBeNull();
+    expect(box().value).toBe(sc.intake.noticed.newSentenceOpen("Fixture Set"));
+  });
+
+  it("opens empty from another tool once the visit's request was sent", async () => {
+    const d = deps();
+    const deck = "22222222-2222-4222-8222-222222222222";
+    const at99 = (v2: TuningV2) => <TuningPanel deckId={deck} permits={[2]} facts={facts} onLogGame={vi.fn()} deps={d} v2={v2} />;
+    noteDeckRoute(`/decks/${deck}`);
+    const first = await act(async () => render(at99(v2At())));
+    fireEvent.change(box(), { target: { value: "Cut the legends." } });
+    await act(async () => { fireEvent.click(send()); });
+    first.unmount();
+    await act(async () => render(at99(aimedAt())));
+    expect(line()).not.toBeNull();
+    expect(box().value).toBe("");
+  });
+
   it("goes back to the plain form on Change, and once the deck has every card", async () => {
     const onChangeToward = vi.fn();
     const { rerender } = await draw(deps(), aimedAt({ onChangeToward }));
@@ -548,7 +579,7 @@ describe("Suggested changes aimed at a strategy (handoff item 15)", () => {
     expect(onChangeToward).toHaveBeenCalledTimes(1);
     expect(line()).toBeNull();
     expect(screen.getByRole("textbox", { name: sc.intake.count.countLabel })).toBeTruthy();
-    const again = (inDeck: string[]) => <TuningPanel deckId="d1" permits={[2]} facts={facts} onLogGame={vi.fn()} deps={deps()} v2={v2At(0, { toward: { strategy, nonce: 2 }, inDeck: new Set(inDeck) })} />;
+    const again = (inDeck: string[]) => <TuningPanel deckId="d1" permits={[2]} facts={facts} onLogGame={vi.fn()} deps={deps()} v2={v2At(0, { toward: { strategy, nonce: 2 }, inDeck: new Set(inDeck), leads: ["boss"] })} />;
     await act(async () => { rerender(again(["a"])); });
     expect(line()).not.toBeNull();
     await act(async () => { rerender(again(["a", "b", "c"])); });
@@ -767,11 +798,11 @@ describe("TuningPanel with Suggested changes v2 on: the wait and the results (UI
     const { rerender } = await draw(d, v2At());
     expect(document.querySelector("[data-sc-asked]")!.textContent).toContain(aim.aimed("Sagas"));
     const strategy: Toward = {
-      id: "i1", name: "Walkers", kind: "build", line: null, newestAsOf: null,
+      id: "i1", name: "Walkers", kind: "build", line: null, newestAsOf: null, leads: ["boss"],
       cards: [{ oracleId: "a", name: "Card a", imageUri: null, owned: false, availability: null, price: null, sets: [], why: "w" }],
     };
     await act(async () => {
-      rerender(<TuningPanel deckId="d1" permits={[2]} facts={facts} onLogGame={vi.fn()} deps={d} v2={v2At(0, { toward: { strategy, nonce: 1 }, inDeck: new Set() })} />);
+      rerender(<TuningPanel deckId="d1" permits={[2]} facts={facts} onLogGame={vi.fn()} deps={d} v2={v2At(0, { toward: { strategy, nonce: 1 }, inDeck: new Set(), leads: ["boss"] })} />);
     });
     expect(document.querySelector("[data-sc-run]")).toBeNull();
     expect(document.querySelector("[data-sc-toward-line]")!.textContent).toContain("Walkers");

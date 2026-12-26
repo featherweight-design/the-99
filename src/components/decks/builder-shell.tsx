@@ -1871,6 +1871,7 @@ export function BuilderShell({
       onToward: onTowardTaken,
       onChangeToward: () => setHubRequest({ tool: "refine", nonce: (hubNonce.current += 1) }),
       inDeck: proxyEligibleIds,
+      leads: [deck.commander.oracleId, ...(deck.partner ? [deck.partner.oracleId] : [])],
     };
   }
   // The Tuning tab's reading (tool discovery B2): the permits the Analysis tab would hand on, and none while a first

@@ -148,6 +148,8 @@ export type TuningV2 = {
   onChangeToward?: () => void;
   /** The deck's list as it stands, its commanders included: what an aimed run finds missing. */
   inDeck?: ReadonlySet<string>;
+  /** Its commanders' ids. */
+  leads?: readonly string[];
 };
 
 /** The count a fresh intake opens on (Intake board A). */
@@ -157,7 +159,7 @@ export const V2_DEFAULT_COUNT = MIN_COUNT;
  *  Your deck, Proposed cuts in place) unmount the panel, and the player's request, count and bracket choice must be there
  *  when they come back to 99 (STATES: a drift never loses the request), while leaving the deck starts the next visit
  *  fresh. Never persisted. */
-type IntakeDraft = { count: number; request: string; bracketPick: BracketPick; toward: Toward | null };
+type IntakeDraft = { count: number; request: string; bracketPick: BracketPick; toward: Toward | null; /** Its run was made: the next form opened from another tool starts empty. */ sent?: boolean };
 
 function isSameRequest(r: DeckMutationResult | SameRequest): r is SameRequest {
   return !r.ok && "confirm" in r && r.confirm === "same_request";
@@ -348,7 +350,7 @@ export function TuningPanel({
   // That run's results were announced, once, when it landed.
   const [finishSaid, setFinishSaid] = useState<string | null>(null);
   function changeIntake(next: Partial<IntakeDraft>) {
-    intakeRef.current = { ...intakeRef.current, ...next };
+    intakeRef.current = { ...intakeRef.current, sent: false, ...next };
     setVisitValue(deckId, "sc-intake", intakeRef.current);
     intakeRev.current += 1;
     if (next.count !== undefined) setCount(next.count);
@@ -363,16 +365,18 @@ export function TuningPanel({
   // Over a stored run's results the box still holds that run's request: the press starts a fresh intake, as New run
   // does, so the run asks only what the press asked.
   // A stored v2 run's results stand in for the intake (`runView`'s rule: a set with its ask, and no New run yet).
+  // Opened from another tool the panel has read nothing yet, so the draft itself says its request was sent.
   const overStoredRun = () => {
     const st = stateRef.current;
-    return !newRun && !!st && st.items.length > 0 && (st.itemsAsk ?? null) !== null;
+    return intakeRef.current.sent === true || (!newRun && !!st && st.items.length > 0 && (st.itemsAsk ?? null) !== null);
   };
   const applyNonce = v2?.apply?.nonce ?? null;
   useEffect(() => {
     if (applyNonce === null || !v2?.apply) return;
     const chip = noticedChips(v2.noticed).find((c) => c.id === v2.apply!.chipId);
     const now = overStoredRun() ? "" : intakeRef.current.request;
-    if (now !== intakeRef.current.request) changeIntake({ request: now });
+    // What is asked for here has to be looked for, which a run aimed at a strategy never does.
+    if (now !== intakeRef.current.request || intakeRef.current.toward) changeIntake({ request: now, toward: null });
     const appended = chip ? appendSentence(now, chip.sentence, deckDescriptionCopy.notes.maxLength - countCharacters(plainText(now))) : null;
     if (appended) changeIntake({ request: appended.next });
     setNewRun(true);
@@ -886,8 +890,11 @@ export function TuningPanel({
   }, [state]);
 
   // Aimed at a strategy, live against the list and the limits on screen. One the deck has since taken in whole is no aim any more.
-  const split = v2?.inDeck && toward ? splitToward(toward, v2.inDeck, { capCents: capDollars === null ? null : Math.round(capDollars * 100), sets: limitSets, ownedOnly, otherDecks }) : null;
+  // Nor is one read for commanders the deck no longer has.
+  const split = v2?.inDeck && toward && [...toward.leads].sort().join() === [...(v2.leads ?? [])].sort().join() ? splitToward(toward, v2.inDeck, { capCents: capDollars === null ? null : Math.round(capDollars * 100), sets: limitSets, ownedOnly, otherDecks }) : null;
   const aimed = split && split.missing.length > 0 ? split : null;
+  // An aimed run looks for no cards, so it offers no new set to look in.
+  const chips = v2 ? noticedChips(v2.noticed).filter((c) => !aimed || c.kind !== "new") : [];
   const aimLine = aimed && toward ? <TowardLine toward={toward} missing={aimed.missing} onChange={() => { changeIntake({ toward: null }); v2?.onChangeToward?.(); }} />
     : facts.focus && openLanding ? <IntakeFocusLine picks={focusPicks(facts)} onChange={openLanding} /> : null;
 
@@ -917,7 +924,7 @@ export function TuningPanel({
         toward={aimed !== null}
         count={count}
         request={request}
-        chips={noticedChips(v2.noticed)}
+        chips={chips}
         bracket={intakeCard}
         bracketIndex={intakeCard ? pickIndex(intakeCard, bracketPick) : 0}
         owned={ownedOnly}
@@ -1051,6 +1058,8 @@ export function TuningPanel({
       }
       // Snapshotted after every await, as v10's notes are: what the intake shows as the press runs.
       const typed = intakeRef.current;
+      // Change was pressed while the limits saved: that run is no longer the one on screen.
+      if (typed.toward?.id !== toward?.id) return;
       const card = bracketCard(permitsRef.current);
       const option = card ? card.options[pickIndex(card, typed.bracketPick)] : null;
       const opts: V2RunOpts = {
@@ -1105,6 +1114,10 @@ export function TuningPanel({
       }
       if (review && !leftReview.current) { leftReview.current = true; review.leave?.(); }
       pressedRun.current = runId;
+      if (v2Opts) {
+        intakeRef.current = { ...intakeRef.current, sent: true };
+        setVisitValue(deckId, "sc-intake", intakeRef.current);
+      }
       setAnnounced(deckTuningCopy.announce.started);
       // The run's lines arrive through the panel's watch for a pending run (H1, P3): one read puts the pending run on
       // screen, and the watch re-reads it until it settles. A read that does not land is tried again before giving up.
@@ -1662,7 +1675,7 @@ export function TuningPanel({
             onCount={(n) => changeIntake({ count: n })}
             request={request}
             onRequest={(next) => changeIntake({ request: next })}
-            chips={noticedChips(v2.noticed)}
+            chips={chips}
             bracket={intakeCard}
             bracketIndex={intakeCard ? pickIndex(intakeCard, bracketPick) : 0}
             onBracket={(i) => {

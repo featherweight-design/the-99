@@ -172,7 +172,7 @@ export async function startTuningV2(args: {
   }
   const count = aimed ? aimed.coming.length : wire.requestedCount!;
   const hash = requestHash({
-    ...(aimed ? { toward: aimed.toward.id } : {}), count, text: request, bracketChoice: wire.bracket?.choice ?? "none", bracketTarget: wire.bracket?.target ?? 0,
+    ...(aimed ? { toward: [aimed.toward.id, ...aimed.coming.map((c) => c.oracleId).sort()] } : {}), count, text: request, bracketChoice: wire.bracket?.choice ?? "none", bracketTarget: wire.bracket?.target ?? 0,
     ...(wire.bracket?.low !== undefined ? { bracketLow: wire.bracket.low } : {}),
   });
   // Every run reads the Maybeboard. Optional evidence: a failed read leaves the run without it, and its record silent about it.
@@ -477,7 +477,7 @@ async function workV2(args: {
     if (await persistV2(run, outcome, validationReport, settleAs, billed, chargeUnits, refundReason)) {
       args.revalidate();
       const why = report.charge.why;
-      if (why === "ungrounded" || why === "noCuts") await noteMiss(userId, new Date());
+      if (report.callCount > 0 && (why === "ungrounded" || why === "noCuts")) await noteMiss(userId, new Date());
     }
   } catch (err) {
     if (!(err instanceof RunSettled)) reportSurvived("tuning.v2.run", err);

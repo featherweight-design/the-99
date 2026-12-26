@@ -827,9 +827,16 @@ describe("runV2 aimed at a strategy (handoff item 15)", () => {
     expect(r.cuts.kept).toHaveLength(2);
   });
 
+  it("lets the strategy's own combo piece go when the player goes down a bracket", async () => {
+    const f = fake({ cuts: { cards: cutsOf(1, 3) } });
+    const pieces = new Map([["Cut 1", "assembled" as const]]);
+    await runV2({ ...base, pack: { ...pack, combos: { pieces } } as unknown as EvidencePack, n: 3, toward, aim: { choice: "down", target: 2 }, callModel: f.callModel, now: f.now });
+    expect(f.requests[0]!.user).not.toContain("already uses");
+  });
+
   it("spends no call when none of its cards can come in, and gives the credits back", async () => {
     const f = fake({});
-    const r = await runV2({ ...base, n: 2, toward: { ...toward, coming: [...coming("Bolt"), ...coming("Cut 5")] }, callModel: f.callModel, now: f.now });
+    const r = await runV2({ ...base, n: 2, toward: { ...toward, coming: [...coming("Bolt"), ...coming("Cut 5")] }, missCosts: true, callModel: f.callModel, now: f.now });
     expect(f.requests).toEqual([]);
     expect(r.additions.drops.map((d) => d.rule)).toEqual(["addNotLegal", "addNotLegal"]);
     expect(r.charge.outcome).toBe("refunded");

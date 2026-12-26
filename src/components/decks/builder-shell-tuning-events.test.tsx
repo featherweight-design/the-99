@@ -119,7 +119,7 @@ describe("BuilderShell — Refine strategy", () => {
 
   it("goes to the tiles on See the swaps while the deck has no reading, where Suggested changes says so", () => {
     draw(true);
-    act(() => tools()[1]!.panel.props.onSwaps({ id: "i", name: "Sagas", kind: "add", line: null, cards: [], newestAsOf: null }));
+    act(() => tools()[1]!.panel.props.onSwaps({ id: "i", name: "Sagas", kind: "add", line: null, cards: [], newestAsOf: null, leads: ["korvold"] }));
     expect((seen.hub as unknown as { request: { tool: string | null } }).request.tool).toBeNull();
   });
 });
