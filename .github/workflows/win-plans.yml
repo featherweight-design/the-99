@@ -106,5 +106,5 @@ jobs:
           flags=()
           if [ "$WRITE" = "true" ]; then flags+=(--write); fi
           if [ "$AGAIN" = "true" ]; then flags+=(--again); fi
-          if [ "$TRY" = "true" ]; then flags+=(--try --seal "$SEAL" --precons "$PRECONS"); fi
-          pnpm --silent db:write-win-plans --who "$WHO" --limit "$LIMIT" --cap "$CAP" --decks "$DECKS" "${flags[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$TRY" = "true" ]; then flags+=(--try --seal "$SEAL"); fi
+          pnpm --silent db:write-win-plans --who "$WHO" --limit "$LIMIT" --cap "$CAP" --decks "$DECKS" --precons "$PRECONS" "${flags[@]}" | tee -a "$GITHUB_STEP_SUMMARY"

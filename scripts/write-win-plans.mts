@@ -153,13 +153,14 @@ if (precons.length > 0) {
   for (const file of precons) {
     if (jobs.size === limit) break;
     const built = await buildPreconRequest(file);
-    if (!built.ok) { unread += 1; continue; }
+    // The file name is public; the reason can carry a query, so it is not printed.
+    if (!built.ok) { unread += 1; console.log(`the precon ${file} could not be read`); continue; }
     const prompt = buildPlanAlonePrompt(built.facts, { overview: null, primer: null }, { words: { note: null, tagline: null }, usual: await readUsual(built.facts) });
     jobs.set(file, { deckId: file, userId: "catalog", list: built.list, shown: null, facts: built.facts, note: null, request: priced(file, prompt) });
   }
 }
 hush(false);
-console.log(`${candidates.length} decks looked at: ${jobs.size} taken, ${passed} passed over (${args.try ? "no Overview" : `${args.again ? "" : "a newer Overview has a plan, "}the deck changed, or a note is waiting`}), ${unread} not read.`);
+console.log(`${candidates.length + precons.length} decks looked at: ${jobs.size} taken, ${passed} passed over (${args.try ? "no Overview" : `${args.again ? "" : "a newer Overview has a plan, "}the deck changed, or a note is waiting`}), ${unread} not read.`);
 if (!sends || jobs.size === 0) {
   console.log(sends ? "Nothing to write." : "Dry run: nothing sent or written.");
   process.exit(unread > 0 ? 1 : 0);

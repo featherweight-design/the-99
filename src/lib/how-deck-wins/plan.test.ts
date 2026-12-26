@@ -76,6 +76,7 @@ describe("the player's words", () => {
     expect(winWordLines({ words: note }).join("\n")).toContain("Never let them attack me.");
     expect(winWordLines({ words: note }).join("\n")).not.toContain("This rocks!");
     expect(winPlanRules({ words: note })).toContain("Build the plan on it");
+    expect(winPlanRules({ words: note })).toContain("the note leaves out stays in the plan");
     const line = { note: " ", tagline: "This rocks!" };
     expect(winWordLines({ words: line }).join("\n")).toContain("<<<PLAYER_TEXT>>>\nThis rocks!");
     expect(winPlanRules({ words: line })).toContain("set it aside");

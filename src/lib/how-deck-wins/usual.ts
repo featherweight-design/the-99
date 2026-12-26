@@ -1,5 +1,6 @@
 import type { EdhrecTag } from "../edhrec/parse";
 import { loadSupportMeta, type SupportMeta } from "../edhrec/support-read";
+import { FORMAT_LABELS } from "../edhrec/tag-kinds";
 import { reportSurvived } from "../sentry/survived";
 import { isSuppressed } from "../prose/suppressed";
 import { deckNameIndex, normalizeName, type SynopsisFacts } from "../synopsis/facts";
@@ -18,8 +19,12 @@ const THEME_SHARE = 0.1;
 /** Fewer decks than this say little about how a commander is played. */
 const MIN_DECKS = 100;
 
+/** Stored text from outside goes on the line it is quoted on, never on one of its own. */
+const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+
+/** A format (cEDH, Planechase) is not a way to play a deck, and the Overview never names one. */
 const mainThemes = (tags: readonly EdhrecTag[]): string[] => {
-  const byCount = [...tags].filter((t) => t.label.trim() !== "").sort((a, b) => b.count - a.count);
+  const byCount = [...tags].map((t) => ({ ...t, label: oneLine(t.label) })).filter((t) => t.label !== "" && !FORMAT_LABELS.includes(t.label)).sort((a, b) => b.count - a.count);
   return byCount.filter((t) => t.count >= (byCount[0]?.count ?? 0) * THEME_SHARE).slice(0, THEMES).map((t) => t.label);
 };
 
@@ -28,7 +33,7 @@ export function usualOf(commanders: readonly { oracleId: string; name: string }[
     const row = support.get(oracleId);
     if (!row || (row.deckCount ?? 0) < MIN_DECKS) return [];
     const themes = mainThemes(row.tags);
-    const line = isSuppressed(oracleId) ? null : row.prose?.trim() || null;
+    const line = isSuppressed(oracleId) ? null : oneLine(row.prose ?? "") || null;
     return themes.length > 0 || line ? [{ commander: name, themes, line }] : [];
   });
 }
