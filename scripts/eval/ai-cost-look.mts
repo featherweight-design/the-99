@@ -170,13 +170,13 @@ const actedOn = (ask: Ask, reply: LookReply) => {
   const names = ask.list[ask.list.side === "in" ? "adds" : "cuts"].flatMap((l) => ask.facts.get(l.oracleId)?.name ?? []);
   return new Set(names.filter((name) => lookVerdictOf(verdicts, name)));
 };
-const answers = new Map<string, { flags: LookFlag[]; acted: Set<string> } | null>();
+const answers = new Map<string, { flags: LookFlag[]; out: LookReply["out"]; acted: Set<string> } | null>();
 const meters = new Map<string, { looks: number; billed: number; failed: number; usd: number; out: number; ms: number[] }>();
 for (const q of requests) {
   const r = got.get(q.customId);
   const read = r?.ok ? parseReply(lookSchema, r.message) : null;
   const flags = read?.ok ? read.value.flags : null;
-  answers.set(q.customId, read?.ok ? { flags: read.value.flags, acted: actedOn(q.ask, read.value) } : null);
+  answers.set(q.customId, read?.ok ? { flags: read.value.flags, out: read.value.out, acted: actedOn(q.ask, read.value) } : null);
   const m = meters.get(q.arm.id) ?? { looks: 0, billed: 0, failed: 0, usd: 0, out: 0, ms: [] };
   m.looks += 1;
   if (!flags) m.failed += 1;
@@ -211,6 +211,7 @@ if (sealKey) {
     log(sealed({
       id: ask.list.id, side: ask.list.side, planted: ask.planted, user: ask.prompt.user,
       flags: Object.fromEntries(requests.filter((q) => q.ask === ask).map((q) => [`${q.arm.id}-${q.rep}`, answers.get(q.customId)?.flags ?? null])),
+      out: Object.fromEntries(requests.filter((q) => q.ask === ask).map((q) => [`${q.arm.id}-${q.rep}`, answers.get(q.customId)?.out ?? null])),
     }, sealKey));
   }
 }

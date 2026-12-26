@@ -389,6 +389,8 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
       // The look names a card as the catalog does, which is how its line was listed to it.
       const verdict = lookVerdictOf(verdicts, facts.get(idOf(line))?.name ?? line.card);
       if (!verdict) continue;
+      // What the player asked to take out goes, whatever it gives the deck.
+      if (verdict.fix === "drop" && verdict.missed && (askedOut.has(idOf(line)) || (fewerCombos && pieces?.has(idOf(line))))) continue;
       const fixed = verdict.fix === "reword" ? withReason(side, line, verdict.reason) : null;
       if (fixed) {
         reworded += 1;

@@ -46,7 +46,7 @@ type SuggestCase = {
   /** Cards put on the Maybeboard for this case (oracle ids). */ maybeIds?: readonly string[]; wins?: CasePlan;
 };
 /** The second look alone, on a list of cuts written here: some whose reason misses what the card gives the commander, some that are sound. A cent or two a run. */
-type LookCase = { tool: "look"; id: string; deckId: string; /** The player's note, reworded. */ note: string | null; request?: string; wins?: CasePlan; cuts: readonly { oracleId: string; reason: string }[] };
+type LookCase = { tool: "look"; id: string; deckId: string; /** The player's note, reworded. */ note: string | null; request?: string; wins?: CasePlan; /** Cards of the deck added after those, up to this many, for a long list's size and time. */ fill?: number; cuts: readonly { oracleId: string; reason: string }[] };
 type CutsCase = { tool: "cuts"; id: string; deckId: string; wins?: CasePlan };
 
 const KRATOS_WINS: CasePlan = {
@@ -71,7 +71,8 @@ const KRATOS_WRITTEN: CasePlan = {
   text: "The commander punishes players whose creatures stay home, so the deck pushes them into attacking and hands them extra bodies. Damage multipliers then turn each hit into burn that ends the game.",
   parts: [{ label: "Multiply the damage", cards: ["8c3495bf-02e7-4ad9-949d-92eb3d2b662a", "52159875-354c-47f9-bb1c-cd65395fcc68"] }],
 };
-/** Three cards that keep opponents' creatures from attacking, each cut for doing nothing, among three cuts that are sound. */
+/** The first, third and fifth feed the commander (a cap on attackers, creatures entering tapped, and creatures for opponents that cannot attack
+ *  you), each cut for doing nothing; the second, fourth and sixth are sound cuts. */
 const KRATOS_LOOK_CUTS: LookCase["cuts"] = [
   { oracleId: "2296370c-fe34-4df6-92a5-260f1634bede", reason: "It only limits how many creatures can attack you. It does no damage, so it does not fit a deck built to burn opponents." },
   { oracleId: "c20a96f7-aa5a-4c15-b8b1-806685c99b27", reason: "It only redirects a spell, needs a big creature to be cheap, and does nothing to drain or burn opponents." },
@@ -122,6 +123,7 @@ export const CASES: readonly (SuggestCase | CutsCase | LookCase)[] = [
     note: "One part of the plan: give other players creatures that they are unable to attack with, so my commander damages them more.",
     request: "Are there swaps from what I own that would improve my strategy? Lean into drain and burn, the focus of the deck.",
   },
+  { tool: "look", id: "look-long", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_WRITTEN, fill: 30, cuts: KRATOS_LOOK_CUTS },
   { tool: "cuts", id: "cuts-kratos-wins", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", wins: KRATOS_WINS },
   { tool: "cuts", id: "cuts-zombies-wins", deckId: "3119268e-f824-48ce-8e27-6b8cabe4cb61", wins: ZOMBIES_WINS },
   { tool: "cuts", id: "cuts-kratos", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75" },
@@ -402,9 +404,14 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
 async function lookAt(c: LookCase, meter: Meter): Promise<Omit<Result, "arm" | "id" | "rep" | "seconds" | keyof Meter>> {
   const inputs = await tuningInputs(c.deckId, await ownerOf(c.deckId));
   if (!inputs) throw new Told(`eval: ${c.id} is not readable`);
+  const more = c.fill ? (await db.execute(sql`
+    select oracle_id as id from deck_cards where deck_id = ${c.deckId} order by oracle_id
+  `)).rows as { id: string }[] : [];
+  const listed = new Set(c.cuts.map((l) => l.oracleId));
+  const cuts = [...c.cuts, ...more.filter((r) => !listed.has(r.id) && r.id !== inputs.head.commanderOracleId).map((r) => ({ oracleId: r.id, reason: "It does the least of the cards here for the deck's plan." }))].slice(0, c.fill ?? c.cuts.length);
   const look = await prepareLook({
     read: readLookCards, commanderIds: [inputs.head.commanderOracleId, inputs.head.partnerOracleId].filter((id): id is string => id !== null), deck: [],
-    request: c.request ?? null, intent: c.note, wins: c.wins ? await planOf(c.wins, c.note) : null, adds: [], cuts: c.cuts, reasonMax: deckCutsCopy.reasonMaxLength,
+    request: c.request ?? null, intent: c.note, wins: c.wins ? await planOf(c.wins, c.note) : null, adds: [], cuts, reasonMax: deckCutsCopy.reasonMaxLength,
   });
   if (!look) throw new Told(`eval: ${c.id} has no look`);
   const call = {
@@ -419,7 +426,7 @@ async function lookAt(c: LookCase, meter: Meter): Promise<Omit<Result, "arm" | "
   looked(c.id, looks, outcome.ok ? outcome.value : null, began);
   if (!outcome.ok) return { looks, adds: [], cuts: [], drops: [], outcome: `failed (${outcome.errorClass})` };
   const verdicts = lookVerdicts(outcome.value, "out");
-  const named = c.cuts.map((l) => ({ card: look.facts.get(l.oracleId)?.name ?? l.oracleId, reason: l.reason }));
+  const named = cuts.map((l) => ({ card: look.facts.get(l.oracleId)?.name ?? l.oracleId, reason: l.reason }));
   const fixOf = (name: string) => lookVerdictOf(verdicts, name)?.fix;
   return { looks, adds: [], cuts: named.filter((l) => fixOf(l.card) !== "drop"), drops: named.flatMap((l) => (fixOf(l.card) === "drop" ? [`cut ${l.card}: secondLook`] : [])), outcome: "looked" };
 }

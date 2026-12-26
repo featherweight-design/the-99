@@ -5,7 +5,7 @@
  *
  * It answers for every card going out before it flags anything (Hugh, 2026-12-25: a deck whose commander hurts players for creatures that stay
  * home was told to cut the card that keeps them home, since it "does nothing" for damage, with the rule against that already in the prompt). What
- * the card gives the commander or the player's plan is written out first, then whether the reason admits it: `missed` takes the cut off the list.
+ * the card gives the commander or the player's plan is written out first, then whether the reason admits it: `missed` is a drop.
  *
  * Past that the reply holds only the lines that are wrong. A `reword` brings the corrected reason;
  * a `drop` says the card itself is the mistake. The app acts on `misleads` alone (`lookVerdicts`): in the measured runs those were
@@ -28,12 +28,13 @@ export type LookLine = { card: LookCard; reason: string | null };
 /** Haiku 5.5 was tried on 2026-12-25 (`scripts/eval/ai-cost-look.mts`, 50 past lists): a tenth of the price and as good at a planted wrong cost or
  *  effect, but it found 19 of the 35 lines this model flags twice, missing most cuts that take out what the commander rewards. */
 export const LOOK_MODEL = TUNING_MODEL;
-export const LOOK_REPLY_TOKENS = 4_000;
+export const LOOK_REPLY_TOKENS = 8_000;
 /** Its input ceiling: at N = 20 up to 60 lines (each list keeps up to `askFor(20)` = 30) at about 250 tokens each for a card's
  *  facts and its reason, the cards the reasons name, and about 1,000 of rules. A longer prompt is not sent (`prepareLook`). */
 export const LOOK_INPUT_TOKENS = 20_000;
-/** Its own deadline. Measured at 0.9 to 7.1 seconds; the player waits on it, so a slow one is given up and the lists stand. */
-export const LOOK_TIMEOUT_MS = 20_000;
+/** Its own deadline. Measured at 3 to 9 seconds over 5 to 13 cuts (`eval:tuning-compare`, 2026-12-25), and it writes a line a cut, up to 30; the
+ *  player waits on it, so a slow one is given up and the lists stand. */
+export const LOOK_TIMEOUT_MS = 40_000;
 /** Raised from low on 2026-12-25: at low, with a request that leaned on the deck's focus, it let a cut of a card that feeds the commander through (`look-kratos-note`). */
 export const LOOK_EFFORT = "medium" as const;
 
@@ -64,7 +65,7 @@ export type LookReply = z.infer<typeof lookSchema>;
 /** Asked only when cards are going out. */
 const WEIGH_LINES = [
   `Before the flags, weigh every card going out. First "wants", at most 40 words: what the commander's text rewards, needs or punishes, and what the player's own words and the plan add, each said as what has to happen at the table for it to pay off. When a payoff counts what players do NOT do, or what they are left with, say so in that form.`,
-  `Then "out", one entry for each card going out, in order: "gives", at most 15 words, is what that card's text does toward any of those, read as if no reason had been given and worked out from what it causes at the table, not from whether it deals damage, draws or matches a theme itself; write "nothing" when it does nothing toward them. A card that limits, stops, taps or restricts what others do gives a payoff that punishes others for not doing it exactly what it needs, and a partial limit counts: one that closes off only some of their choices, such as attacks on you alone, still leaves more of them undone. Then "reason": "nothing_to_miss" when gives is nothing, or is only what any card of its kind gives any deck (removal, mana, a body, card draw), or only that it is one more artifact, creature, legendary card or member of the deck's type, which most of the deck already is; "admits_it" when the reason given owns up to that and argues it is still the weaker card; "missed" when the reason leaves it out or denies it, so a player who acts on it would lose part of the plan without being told. Never also flag a card marked "missed".`,
+  `Then "out", one entry for each card going out, in order: "gives", at most 15 words, is what that card's text does toward any of those, read as if no reason had been given and worked out from what it causes at the table, not from whether it deals damage, draws or matches a theme itself; write "nothing" when it does nothing toward them. A card that limits, stops, taps or restricts what others do gives a payoff that punishes others for not doing it exactly what it needs, and a partial limit counts: one that closes off only some of their choices, such as attacks on you alone, still leaves more of them undone. Then "reason": "nothing_to_miss" when gives is nothing, or is only what any card of its kind gives any deck (removal, mana, a body, card draw), or only that it is one more artifact, creature, legendary card or member of the deck's type, which most of the deck already is; "admits_it" when the reason given owns up to that and argues it is still the weaker card; "missed" when the reason leaves it out or denies it, so a player who acts on it would lose part of the plan without being told. A line with no reason given is "missed" only when that is a main part of the plan, and a card the player asked to take out, by name or by kind, is never "missed". Never also flag a card marked "missed".`,
 ];
 
 const systemOf = (rules: readonly string[], weighs: boolean) => [
@@ -152,7 +153,8 @@ export async function prepareLook(input: {
 }
 
 /** What the app does with a flagged line: takes it off the list, or shows the corrected reason. */
-export type LookVerdict = { fix: "drop" } | { fix: "reword"; reason: string };
+/** `missed`: the drop is for what the reason left out, which a card the player asked to take out is not held to. */
+export type LookVerdict = { fix: "drop"; missed?: true } | { fix: "reword"; reason: string };
 
 const nameKey = (name: string) => name.trim().toLowerCase();
 
@@ -163,7 +165,7 @@ const nameKey = (name: string) => name.trim().toLowerCase();
  */
 export function lookVerdicts(reply: LookReply, list: LookFlag["list"]): Map<string, LookVerdict> {
   const out = new Map<string, LookVerdict>();
-  if (list === "out") for (const w of reply.out ?? []) if (w.reason === "missed") out.set(nameKey(w.card), { fix: "drop" });
+  if (list === "out") for (const w of reply.out ?? []) if (w.reason === "missed") out.set(nameKey(w.card), { fix: "drop", missed: true });
   for (const f of reply.flags) {
     if (f.list !== list || f.weight !== "misleads") continue;
     const key = nameKey(f.card);

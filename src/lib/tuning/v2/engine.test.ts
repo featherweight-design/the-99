@@ -645,6 +645,17 @@ describe("runV2: the second look", () => {
   const RATIONALE = line("x").rationale;
   const KEEP = { choice: "keep" as const, target: 3 };
 
+  it("takes off a cut whose reason missed what the card gives, unless the player asked for that cut", async () => {
+    const missed = { text: JSON.stringify({ wants: "w", out: [{ card: "Cut 1", gives: "g", reason: "missed" }], flags: [] }) };
+    const kept = async (request: string) => {
+      const f = fake({ additions: { cards: adds(1, 5) }, cuts: { cards: cutsOf(1, 5) }, look: missed });
+      const r = await runV2({ ...base, n: 3, request, callModel: f.callModel, now: f.now, readCards });
+      return r.cuts.drops.some((d) => d.name === "Cut 1" && d.rule === "secondLook") ? "off" : "on";
+    };
+    expect(await kept("")).toBe("off");
+    expect(await kept("Swap Cut 1 for ramp")).toBe("on");
+  });
+
   it("checks each list before any of its lines is saved: a misleading card goes, a wrong reason is corrected", async () => {
     const reason = "It fixes the mana, which hurt in 3 of 5 games.";
     const { f, seen, r } = await looked({

@@ -30,7 +30,7 @@ describe("lookVerdicts", () => {
   it("takes off a cut whose reason missed what the card gives the deck, and leaves one that owns up to it", () => {
     const out = (["missed", "admits_it", "nothing_to_miss"] as const).map((reason, i) => ({ card: `Cut ${i}`, gives: "g", reason }));
     const v = lookVerdicts({ out, flags: [flag("Cut 0", { list: "out", fix: "reword", reason: "Right." })] }, "out");
-    expect([...v]).toEqual([["cut 0", { fix: "drop" }]]);
+    expect([...v]).toEqual([["cut 0", { fix: "drop", missed: true }]]);
     expect(lookVerdicts({ out, flags: [] }, "in").size).toBe(0);
   });
 

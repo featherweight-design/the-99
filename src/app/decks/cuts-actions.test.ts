@@ -340,18 +340,29 @@ describe("runProposedCuts, the second look", () => {
   const flagged = (...cards: string[]) => ({
     ok: true, usage: USAGE, value: { flags: cards.map((card) => ({ list: "out", card, problem: "p", weight: "misleads", fix: "drop" })) },
   });
-  const LOOK_BILL = { model: "claude-sonnet-5-5", usage: USAGE, step: "look", effort: "low" };
+  const LOOK_BILL = { model: "claude-sonnet-5-5", usage: USAGE, step: "look", effort: "medium" };
 
-  it("reads the finished cuts once, at low effort inside its own deadline, and takes off a misleading one before the save", async () => {
+  it("reads the finished cuts once, at medium effort inside its own deadline, and takes off a misleading one before the save", async () => {
     calls.lookFacts = true;
     calls.modelQueue = [{ ...CUTS, value: { cuts: [...CUTS.value.cuts, cut("bear3")] } }, flagged("bear1")];
     await runProposedCuts(DECK);
     expect(calls.modelCalls).toHaveLength(2);
-    expect(calls.modelCalls[1]).toMatchObject({ effort: "low", deadlineMs: 20_000, maxTokens: 2_500 });
+    expect(calls.modelCalls[1]).toMatchObject({ effort: "medium", deadlineMs: 40_000, maxTokens: 8_000 });
     const [, kept, report, billed] = calls.persisted[0] as [unknown, { oracleId: string; position: number }[], { drops: { rule: string }[] }, unknown[]];
     expect(kept).toMatchObject([{ oracleId: "bear2", position: 0 }, { oracleId: "bear3", position: 1 }]);
     expect(report.drops.map((d) => d.rule)).toEqual(["secondLook"]);
     expect(billed[1]).toEqual(LOOK_BILL);
+  });
+
+  it("takes off a cut whose reason missed what the card gives the deck", async () => {
+    calls.lookFacts = true;
+    calls.modelQueue = [
+      { ...CUTS, value: { cuts: [...CUTS.value.cuts, cut("bear3")] } },
+      { ok: true, usage: USAGE, value: { wants: "w", out: [{ card: "bear1", gives: "g", reason: "missed" }, { card: "bear2", gives: "g", reason: "admits_it" }], flags: [] } },
+    ];
+    await runProposedCuts(DECK);
+    const [, kept] = calls.persisted[0] as [unknown, { oracleId: string }[]];
+    expect(kept.map((k) => k.oracleId)).toEqual(["bear2", "bear3"]);
   });
 
   it("waits no longer than the run has left, and makes no look with under five seconds of it", async () => {
