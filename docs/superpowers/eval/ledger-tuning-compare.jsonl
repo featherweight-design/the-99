@@ -640,3 +640,11 @@
 {"at":"2026-12-26T06:13:26.804Z","runId":"plancards2-goblins-look-1798265602459-3","source":"realtime:1","usd":0.01667,"requests":1,"settles":"plancards2-goblins-look-1798265602459-3"}
 {"at":"2026-12-26T06:13:26.806Z","runId":"plancards2-goblins-why-1798265606806-4","source":"pending","usd":0.040076,"requests":1,"pending":"plancards2-goblins-why-1798265606806-4"}
 {"at":"2026-12-26T06:13:29.654Z","runId":"plancards2-goblins-why-1798265606806-4","source":"realtime:1","usd":0.007406,"requests":1,"settles":"plancards2-goblins-why-1798265606806-4"}
+{"at":"2026-12-26T06:24:21.395Z","runId":"plancards3-look-kratos-wipe-look-1798266261395-0","source":"pending","usd":0.177396,"requests":1,"pending":"plancards3-look-kratos-wipe-look-1798266261395-0"}
+{"at":"2026-12-26T06:24:27.211Z","runId":"plancards3-look-kratos-wipe-look-1798266261395-0","source":"realtime:1","usd":0.014916,"requests":1,"settles":"plancards3-look-kratos-wipe-look-1798266261395-0"}
+{"at":"2026-12-26T06:24:27.244Z","runId":"plancards3-look-kratos-adds-look-1798266267244-0","source":"pending","usd":0.173892,"requests":1,"pending":"plancards3-look-kratos-adds-look-1798266267244-0"}
+{"at":"2026-12-26T06:24:30.209Z","runId":"plancards3-look-kratos-adds-look-1798266267244-0","source":"realtime:1","usd":0.00875,"requests":1,"settles":"plancards3-look-kratos-adds-look-1798266267244-0"}
+{"at":"2026-12-26T06:24:30.247Z","runId":"plancards3-look-kratos-wipe-look-1798266270247-0","source":"pending","usd":0.177396,"requests":1,"pending":"plancards3-look-kratos-wipe-look-1798266270247-0"}
+{"at":"2026-12-26T06:24:35.621Z","runId":"plancards3-look-kratos-wipe-look-1798266270247-0","source":"realtime:1","usd":0.014486,"requests":1,"settles":"plancards3-look-kratos-wipe-look-1798266270247-0"}
+{"at":"2026-12-26T06:24:35.658Z","runId":"plancards3-look-kratos-adds-look-1798266275658-0","source":"pending","usd":0.173892,"requests":1,"pending":"plancards3-look-kratos-adds-look-1798266275658-0"}
+{"at":"2026-12-26T06:24:37.630Z","runId":"plancards3-look-kratos-adds-look-1798266275658-0","source":"realtime:1","usd":0.00732,"requests":1,"settles":"plancards3-look-kratos-adds-look-1798266275658-0"}
