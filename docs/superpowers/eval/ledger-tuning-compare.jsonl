@@ -546,3 +546,7 @@
 {"at":"2026-12-26T00:31:01.887Z","runId":"weigh4-cuts-thorin-1-1798245056800-0","source":"realtime:1","usd":0.035996,"requests":1,"settles":"weigh4-cuts-thorin-1-1798245056800-0"}
 {"at":"2026-12-26T00:31:02.079Z","runId":"weigh4-cuts-thorin-look-1798245062079-1","source":"pending","usd":0.096988,"requests":1,"pending":"weigh4-cuts-thorin-look-1798245062079-1"}
 {"at":"2026-12-26T00:31:06.245Z","runId":"weigh4-cuts-thorin-look-1798245062079-1","source":"realtime:1","usd":0.012682,"requests":1,"settles":"weigh4-cuts-thorin-look-1798245062079-1"}
+{"at":"2026-12-26T00:44:21.927Z","runId":"weigh5-look-kratos-note-look-1798245861927-0","source":"pending","usd":0.176828,"requests":1,"pending":"weigh5-look-kratos-note-look-1798245861927-0"}
+{"at":"2026-12-26T00:44:27.869Z","runId":"weigh5-look-kratos-note-look-1798245861927-0","source":"realtime:1","usd":0.014462,"requests":1,"settles":"weigh5-look-kratos-note-look-1798245861927-0"}
+{"at":"2026-12-26T00:44:28.907Z","runId":"weigh5-look-long-look-1798245868907-0","source":"pending","usd":0.184172,"requests":1,"pending":"weigh5-look-long-look-1798245868907-0"}
+{"at":"2026-12-26T00:44:51.308Z","runId":"weigh5-look-long-look-1798245868907-0","source":"realtime:1","usd":0.045476,"requests":1,"settles":"weigh5-look-long-look-1798245868907-0"}

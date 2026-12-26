@@ -32,8 +32,8 @@ export const LOOK_REPLY_TOKENS = 8_000;
 /** Its input ceiling: at N = 20 up to 60 lines (each list keeps up to `askFor(20)` = 30) at about 250 tokens each for a card's
  *  facts and its reason, the cards the reasons name, and about 1,000 of rules. A longer prompt is not sent (`prepareLook`). */
 export const LOOK_INPUT_TOKENS = 20_000;
-/** Its own deadline. Measured at 3 to 9 seconds over 5 to 13 cuts (`eval:tuning-compare`, 2026-12-25), and it writes a line a cut, up to 30; the
- *  player waits on it, so a slow one is given up and the lists stand. */
+/** Its own deadline. It writes a line a cut: 3 to 9 seconds over 5 to 13 cuts, 22 seconds and 3,478 tokens over 30, the most a run names
+ *  (`eval:tuning-compare`, 2026-12-25). The player waits on it, so a slow one is given up and the lists stand. */
 export const LOOK_TIMEOUT_MS = 40_000;
 /** Raised from low on 2026-12-25: at low, with a request that leaned on the deck's focus, it let a cut of a card that feeds the commander through (`look-kratos-note`). */
 export const LOOK_EFFORT = "medium" as const;
