@@ -14,14 +14,14 @@
  * `everyone` is every account, and waits for Hugh to have read his own decks' plans. A deck that changed since its Overview gets its plan at the
  * next Re-analyze.
  *
- * Without --write it counts and sends nothing. Idempotent: without `--again` an Overview with a plan is never written to, so a plan that failed its check is
- * tried again by running it once more. The update takes nothing but the row it read: same list, same note, still no plan. A current
+ * With neither --write nor --try it counts and sends nothing. Idempotent: without `--again` an Overview with a plan is never written to, so a plan that failed its check is
+ * tried again by running it once more. The update takes nothing but the row it read: same list, same note, and still no plan or the one read. A current
  * Proposed cuts result follows the plan, so nobody loses one they paid for. A deck started from a precon is a player's deck, and gets one.
  *
  * SPEND. One `model_calls` row a plan, `system` and `synopsis`, stored as the plans are: a few at a time, so a run cut short keeps both.
  *
  * FAILS CLOSED: the target is never defaulted, and the database must report the branch the caller named. The app-wide model-call
- * switch is checked first, and no call is sent that could take the run past `--cap`. THIS REPOSITORY'S LOGS ARE PUBLIC: counts only.
+ * switch is checked first, and no call is sent that could take the run past `--cap`. THIS REPOSITORY'S LOGS ARE PUBLIC: counts only, and a try's plans sealed.
  */
 import "./lib/env.mjs";
 import "./lib/target-as-database.mjs";
@@ -145,7 +145,7 @@ for (const { id: deckId, user_id: userId } of candidates) {
   }
 }
 hush(false);
-console.log(`${candidates.length} decks looked at: ${jobs.size} taken, ${passed} passed over (a newer Overview has a plan, the deck changed, or a note is waiting), ${unread} not read.`);
+console.log(`${candidates.length} decks looked at: ${jobs.size} taken, ${passed} passed over (${args.try ? "no Overview" : `${args.again ? "" : "a newer Overview has a plan, "}the deck changed, or a note is waiting`}), ${unread} not read.`);
 if (!sends || jobs.size === 0) {
   console.log(sends ? "Nothing to write." : "Dry run: nothing sent or written.");
   process.exit(unread > 0 ? 1 : 0);
@@ -162,11 +162,11 @@ async function store(id: string, job: Job, wins: WinPlan): Promise<boolean> {
         and ${job.shown.content.wins ? sql`s.content -> 'wins' = ${JSON.stringify(job.shown.content.wins)}::jsonb` : sql`s.content -> 'wins' is null`}
         and d.id = s.deck_id and p.deck_id = d.id and not p.dirty and p.fingerprint = s.fingerprint
         and coalesce(btrim(d.win_note), '') = ${(job.note ?? "").trim()}
-      returning s.id
+      returning s.content -> 'wins' as wins
     `);
     if (done.rows.length === 0) return false;
     const note = job.shown.winNote ?? null;
-    await cutsFollowPlan(tx, job.deckId, job.userId, { ...wins, note }, job.shown.content.wins ? { ...job.shown.content.wins, note } : null);
+    await cutsFollowPlan(tx, job.deckId, job.userId, { ...(done.rows[0] as { wins: WinPlan }).wins, note }, job.shown.content.wins ? { ...job.shown.content.wins, note } : null);
     return true;
   });
 }

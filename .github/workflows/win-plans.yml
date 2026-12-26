@@ -1,12 +1,12 @@
 name: Win plans
 
 # Dispatch only: writes "How this deck wins" for decks whose Overview is older than plans are (`pnpm db:write-win-plans`), with the
-# Overview left as it is and no credit used. Dispatch it with write off first (the default): it counts and sends nothing. Each plan is
+# Overview left as it is and no credit used. Dispatch it with write and try off first (the default): it counts and sends nothing. Each plan is
 # one paid model call of a few cents, under the run's own cap. Safe to run again: a deck that has a plan is touched only
 # when it is named and `again` is on.
 # `everyone` waits for Hugh to have read his own decks' plans (the launch plan, 2026-12-25).
 #
-# Secrets: `CATALOG_DATABASE_URL` in the target's `catalog-*` environment, and `ANTHROPIC_API_KEY`. The logs are public: counts only.
+# Secrets: `CATALOG_DATABASE_URL` in the target's `catalog-*` environment, and `ANTHROPIC_API_KEY`. The logs are public: counts only, and a try's plans sealed.
 on:
   workflow_dispatch:
     inputs:
@@ -27,7 +27,7 @@ on:
         description: The most dollars this run may spend, up to 5
         default: "2"
       write:
-        description: Send the calls and store the plans (off counts only)
+        description: Send the calls and store the plans (with try off too, it only counts)
         type: boolean
         default: false
       decks:
@@ -71,19 +71,18 @@ jobs:
       LIMIT: ${{ github.event.inputs.limit }}
       CAP: ${{ github.event.inputs.cap }}
       WRITE: ${{ github.event.inputs.write }}
-      DECKS: ${{ github.event.inputs.decks }}
       AGAIN: ${{ github.event.inputs.again }}
       TRY: ${{ github.event.inputs.try }}
       SEAL: ${{ github.event.inputs.seal }}
     steps:
       - uses: actions/checkout@v4
-      # As `tuning-compare.yml`: staging holds the schema of the commit it has deployed, and this runs main's code.
+      # As `tuning-compare.yml`: staging holds the schema of the commit it has deployed, and this runs the dispatched one's code.
       - name: Refuse when the code and staging's migrations differ
         if: github.event.inputs.target == 'staging'
         run: |
           git fetch --depth=1 origin staging-deployed
           if ! git diff --quiet FETCH_HEAD HEAD -- drizzle/; then
-            echo "::error::Main's drizzle/ differs from staging-deployed. Run Staging sync first."
+            echo "::error::The dispatched commit's drizzle/ differs from staging-deployed. Run Staging sync, or rebase the branch."
             exit 1
           fi
       - uses: pnpm/action-setup@v4
@@ -97,6 +96,9 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           # Fails closed: only an explicit true writes.
+          # Read from the event and masked: a step's env is printed, and the log is public.
+          DECKS=$(jq -r '.inputs.decks // ""' "$GITHUB_EVENT_PATH")
+          for id in ${DECKS//,/ }; do echo "::add-mask::$id"; done
           flags=()
           if [ "$WRITE" = "true" ]; then flags+=(--write); fi
           if [ "$AGAIN" = "true" ]; then flags+=(--again); fi
