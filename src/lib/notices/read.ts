@@ -13,7 +13,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { db } from "../../db";
 import { cards, deckCards, deckDataChanges, deckProfiles, decks } from "../../db/schema";
-import { rulesReread } from "../bracket/rules-version";
+import { rulesKeepOverviews, rulesReread } from "../bracket/rules-version";
 import { chainArt } from "../cards/chain-art";
 import { dataGroup, inGroupOrder, type NoticeGroup } from "./group";
 import type { ChangeDirection, ChangeKind } from "./log";
@@ -251,12 +251,14 @@ export async function readingMoved(marks: ReadingMarks): Promise<boolean> {
 /**
  * Whether an entry touching these marks landed in `(after, upTo]` of the log (plan D11): the
  * overview's check, by `readingMoved`'s rule, so a ban that made the reading recompute moves the
- * overview built from the reading before it. The window bounds every branch in SQL, the rules
- * branch included.
+ * overview built from the reading before it. A rules entry whose version leaves Overviews alone
+ * (`RULES_CHANGES[v].keepsOverviews`) does not: the rules of Dec 14, 2026 marked every older one out
+ * of date and offered a paid rewrite of prose they had not touched.
  */
 export async function movedWithin(marks: ReadingMarks, window: { after: number; upTo: number }): Promise<boolean> {
   if (window.after >= window.upTo) return false;
-  return (await touchingEntries(marks, { withBans: true, window })).length > 0;
+  return (await touchingEntries(marks, { withBans: true, window }))
+    .some((e) => !(e.kind === "rules" && rulesKeepOverviews((e.detail as Record<string, unknown>).rulesVersion)));
 }
 
 /** The log entries that touch a reading, by `touches`; bans only when asked. Oldest first. */
