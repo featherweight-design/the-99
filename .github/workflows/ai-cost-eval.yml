@@ -18,6 +18,7 @@ on:
           - overview
           - shortlist
           - look
+          - fix
       arm:
         description: "Arm name for the report"
         required: true

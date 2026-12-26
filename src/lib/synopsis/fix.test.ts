@@ -1,0 +1,132 @@
+import { describe, expect, it } from "vitest";
+
+import type { WinAsk } from "../how-deck-wins/plan";
+import type { FactCard, SynopsisFacts } from "./facts";
+import { COMBO_RULES, FACT_BLOCKS, fixPartsOf, fixPrompt, fixSchema, RULE_LINES, withFix, type FixPart } from "./fix";
+import { buildSynopsisPrompt } from "./prompt";
+import type { StagesReply } from "./stages";
+import { stagesPromptOption } from "./stages-run";
+import type { CheckedSynopsis, RefusalReason, SectionId } from "./types";
+
+const card = (name: string, more: Partial<FactCard> = {}): FactCard => ({ oracleId: name.toLowerCase(), name, typeLine: "Creature", quantity: 1, categories: [], oracleText: `${name} does a thing.`, ...more });
+const facts: SynopsisFacts = {
+  commanders: ["Boss"], identity: ["R"], unproducible: [], lands: 36, ramp: 10, keep: { low: 2, high: 4 }, sendBack: { none: 0, under: 1, over: 5 },
+  commanderManaValues: [4], figures: [2, 4, 10, 36],
+  cards: [card("Boss", { categories: ["commander"] }), card("Early"), card("Mid"), card("Close"), card("Key"), card("Tip"), card("Partner"), card("Spare"), card("Hut", { typeLine: "Land", categories: ["land"] })],
+  combos: [{ pieces: ["Tip", "Partner"], produces: ["Infinite mana"], manaNeeded: 0 }] as never,
+  nearCombos: [{ have: "Key", missing: "Lock", produces: ["Infinite mana"] }] as never,
+  stats: { ramp: 10, commanderCastTurn: 4, interaction: { total: 8, instantSpeed: 3, cheap: 4, cheapInstant: 2, wipes: 1 } },
+};
+const line = (text: string, ...evidence: string[]) => ({ text, evidence });
+const first = {
+  plans: { primary: "Boss wins.", backups: [] },
+  overview: "[[Boss]] leads.",
+  primer: {
+    strategy: [line("[[Early]] first.", "c2"), line("[[Mid]] next.", "c3"), line("[[Close]] last.", "c4")],
+    mulligan: { keep: [line("[[Early]] starts it.", "c2")], sendBack: [line("No [[Mid]].", "c3")] },
+    tips: [line("[[Tip]] is good alone.", "c6"), line("[[Partner]] with [[Boss]].", "c7", "c1")],
+  },
+  keyCards: [{ card: "Key", claims: [], job: "Holds the door.", evidence: ["c5"] }],
+  assessment: [], landKeep: line("Keep 2 lands."), tipKinds: ["plan", "trick"],
+} as unknown as StagesReply;
+const SECTIONS: SectionId[] = ["overview", "primer", "keyCards", "weaknesses"];
+const checked = (refused: Partial<Record<SectionId, RefusalReason>>, wins: boolean = true) => ({
+  verdicts: SECTIONS.map((section) => (refused[section] ? { section, status: "refused", reason: refused[section], failed: 0, total: 1 } : { section, status: "ok", failed: 0, total: 1 })),
+  ...(wins ? { wins: { text: "Boss wins.", parts: [] } } : {}), cards: {},
+}) as unknown as CheckedSynopsis;
+const none = { sections: [] as SectionId[], reasons: [] as string[] };
+const ask: WinAsk = { words: { note: null, tagline: null }, keep: { text: "Boss wins.", parts: [] } };
+const prompt = (parts: FixPart[], reason: RefusalReason = "tip_too_few_cards", f = facts) => fixPrompt(f, checked({ primer: reason }), first, parts, none, ask);
+
+describe("fixPartsOf", () => {
+  it("asks for the tips alone when a tip is the first thing wrong with the Primer", () => {
+    expect(fixPartsOf(checked({ primer: "tip_too_few_cards" }), ["primer"], none)).toEqual(["tips"]);
+    expect(fixPartsOf(checked({ primer: "tip_not_in_deck", keyCards: "wrong_count" }), ["primer", "keyCards"], none)).toEqual(["tips", "keyCards"]);
+  });
+
+  it("asks for the whole Primer for any other reason, or when a later check found more in it", () => {
+    expect(fixPartsOf(checked({ primer: "over_budget" }), ["primer"], none)).toEqual(["primer"]);
+    expect(fixPartsOf(checked({ primer: "tip_too_few_cards" }), ["primer"], { sections: ["primer"] })).toEqual(["primer"]);
+    expect(fixPartsOf(checked({}), ["primer"], { sections: ["primer"] })).toEqual(["primer"]);
+  });
+
+  it("leaves Weaknesses, and a plan to be asked for again, to the whole correction", () => {
+    expect(fixPartsOf(checked({ weaknesses: "wrong_count" }), ["weaknesses"], none)).toBeNull();
+    expect(fixPartsOf(checked({ primer: "over_budget" }, false), ["primer"], none)).toBeNull();
+  });
+});
+
+describe("the rules a part goes with", () => {
+  const whole = buildSynopsisPrompt(facts, undefined, { v2: true, contract8: true, stages: stagesPromptOption(facts, undefined, ask) });
+
+  // A reworded rule would otherwise go out with every part, or a part would lose one, and nothing would say so.
+  it("names one line of the first request's rules, or one block of its facts, with every opening", () => {
+    const lines = whole.system.split("\n");
+    for (const opening of [...RULE_LINES.map(([o]) => o), ...COMBO_RULES]) expect([opening, lines.filter((l) => l.startsWith(opening)).length]).toEqual([opening, 1]);
+    const blocks = whole.user.split("\n\n");
+    for (const [opening] of FACT_BLOCKS) expect([opening, blocks.filter((b) => b.startsWith(opening)).length]).toEqual([opening, 1]);
+  });
+
+  it("sends only the rules of what is rewritten", () => {
+    const tips = prompt(["tips"]).system;
+    expect(tips).toContain("- primer.tips: ");
+    for (const other of ["- overview: ", "- primer.strategy: ", "- keyCards: ", "- assessment: ", "- win_path: "]) expect(tips).not.toContain(other);
+    const primer = prompt(["primer"], "over_budget").system;
+    for (const own of ["- primer.tips: ", "- primer.strategy: ", "- primer.mulligan.keep "]) expect(primer).toContain(own);
+    expect(tips).toContain("EACH CARD IS EXPLAINED ONCE.");
+    expect(tips.length).toBeLessThan(whole.system.length / 2);
+  });
+
+  it("leaves out how to write about a combo when the deck has none, but not the rule against claiming one", () => {
+    const { system } = prompt(["tips"], "tip_too_few_cards", { ...facts, combos: [] });
+    for (const opening of COMBO_RULES) expect(system).not.toContain(opening);
+    expect(system).toContain("do not claim the deck has a combo");
+  });
+});
+
+describe("fixPrompt", () => {
+  it("gives rules text only for cards the rewrite may use, and lists no land it did not name", () => {
+    const { user } = prompt(["tips"]);
+    for (const free of ["Tip", "Partner", "Spare", "Boss"]) expect(user).toContain(`${free} does a thing.`);
+    for (const explained of ["Early", "Mid", "Close", "Key"]) {
+      expect(user).not.toContain(`${explained} does a thing.`);
+      expect(user).toContain(`: ${explained} (Creature)`);
+    }
+    expect(user).not.toContain("Hut");
+    // The refs are the whole deck's, whatever is left off the list.
+    expect(user).toContain("- c8: Spare (Creature): Spare does a thing.");
+  });
+
+  it("lets a rewritten overview read every card", () => {
+    expect(prompt(["overview"], "over_budget").user).toContain("Early does a thing.");
+  });
+
+  it("shows what stands, what was sent back with its refs, and why", () => {
+    const { user } = prompt(["tips"]);
+    const [, sent] = user.split("What was sent back");
+    expect(user).toContain("\"strategy\":[\"[[Early]] first.\"");
+    expect(user).toContain("Key: Holds the door.");
+    expect(sent).toContain(JSON.stringify({ tips: first.primer.tips }));
+    expect(sent).toContain("primer: a tip marked fewer than two different cards");
+    expect(user).toContain("Boss wins.");
+  });
+
+  it("names an overlong line with its count", () => {
+    const long = { ...first, primer: { ...first.primer, strategy: [line(`[[Early]] ${"x".repeat(200)}.`, "c2"), ...first.primer.strategy.slice(1)] } };
+    expect(fixPrompt(facts, checked({ primer: "over_budget" }), long, ["primer"], none, ask).user).toContain("strategy step 1 is 207 characters");
+  });
+});
+
+describe("the reply", () => {
+  it("holds the parts asked for and nothing else", () => {
+    const schema = fixSchema(["tips", "keyCards"]);
+    expect(schema.safeParse({ tips: first.primer.tips, tipKinds: ["plan", "plan"], keyCards: first.keyCards }).success).toBe(true);
+    expect(schema.safeParse({ tips: first.primer.tips, tipKinds: ["plan", "plan"] }).success).toBe(false);
+  });
+
+  it("is laid over the first answer, which stands everywhere else", () => {
+    const tips = [line("[[Tip]] feeds [[Partner]].", "c6", "c7"), first.primer.tips[1]];
+    const out = withFix(first, { tips, tipKinds: ["plan", "plan"] });
+    expect(out).toEqual({ ...first, primer: { ...first.primer, tips }, tipKinds: ["plan", "plan"] });
+  });
+});

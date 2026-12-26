@@ -457,6 +457,15 @@ function range(r: { min: number; max: number }): string {
   return `${r.min} to ${r.max}`;
 }
 
+/** One card on the decklist; `withText` false leaves its rules text out (`fix.ts`). */
+export function deckLine(c: SynopsisFacts["cards"][number], i: number, refs: boolean, withText = true): string {
+  const ref = refs ? `${refOf(i)}: ` : "";
+  const qty = c.quantity > 1 ? `${c.quantity}x ` : "";
+  const cats = c.categories.length > 0 ? ` [${c.categories.join(", ")}]` : "";
+  const staple = c.universalStaple ? " (universal staple)" : "";
+  return `- ${ref}${qty}${c.name} (${c.typeLine})${cats}${staple}${withText && c.oracleText ? `: ${oneLine(c.oracleText)}` : ""}`;
+}
+
 export function buildSynopsisPrompt(
   facts: SynopsisFacts,
   retry?: { keep: CheckedSynopsis; refused: SectionId[]; first?: SynopsisReply },
@@ -533,11 +542,7 @@ export function buildSynopsisPrompt(
   const total = facts.cards.reduce((n, c) => n + c.quantity, 0);
   lines.push("", `Decklist (${total} cards). Each card: name, type line, [categories], then its rules text.`);
   for (const [i, c] of facts.cards.entries()) {
-    const ref = opts.contract8 ? `${refOf(i)}: ` : "";
-    const qty = c.quantity > 1 ? `${c.quantity}x ` : "";
-    const cats = c.categories.length > 0 ? ` [${c.categories.join(", ")}]` : "";
-    const staple = c.universalStaple ? " (universal staple)" : "";
-    lines.push(`- ${ref}${qty}${c.name} (${c.typeLine})${cats}${staple}${c.oracleText ? `: ${oneLine(c.oracleText)}` : ""}`);
+    lines.push(deckLine(c, i, !!opts.contract8));
   }
 
   if (opts.stages?.wins) lines.push(...winWordLines(opts.stages.wins));

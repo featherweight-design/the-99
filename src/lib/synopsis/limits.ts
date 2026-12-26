@@ -167,3 +167,6 @@ export function stagesLengthCeiling(oldChars: number): number {
 
 /** The plan alone, written once more when it left something out (`how-deck-wins/alone.ts`): about 300 tokens of reply, and the rest is room to think. */
 export const PLAN_MAX_TOKENS = 8_000;
+
+/** The brief correction (`fix.ts`): at most a Primer, and the rest is room to think. */
+export const FIX_MAX_TOKENS = 8_000;
