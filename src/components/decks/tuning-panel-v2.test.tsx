@@ -556,6 +556,67 @@ describe("TuningPanel with Suggested changes v2 on: the wait and the results (UI
     expect(document.querySelector('[role="status"]')!.textContent).toBe(deckTuningCopy.announce.readyLists(5, 5));
   });
 
+  // Hugh, 2026-12-25: the press swapped the form for its much shorter run, and the clock landed under the pinned foot.
+  it("a press opens its run just under the tab bar, or its clock there when the request pushes it past the foot; a run begun elsewhere moves nothing", async () => {
+    const real = Element.prototype.scrollIntoView;
+    const jump = vi.fn();
+    Element.prototype.scrollIntoView = jump;
+    const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+    let clockFoot = 500;
+    const boxes = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      if (this.hasAttribute("data-sc-clock")) return { top: clockFoot - 120, bottom: clockFoot, height: 120 } as DOMRect;
+      return (this.hasAttribute("data-sc-bar") ? { top: 640, bottom: 700, height: 60 } : { top: 0, bottom: 0, height: 0 }) as DOMRect;
+    });
+    const hub = (node: React.ReactNode) => <section data-tuning-hub="">{node}</section>;
+    const jumped = () => jump.mock.contexts.map((el) => ((el as Element).hasAttribute("data-tuning-hub") ? "hub" : (el as Element).hasAttribute("data-sc-clock") ? "clock" : "other"));
+    try {
+      for (const [foot, lands] of [[500, ["hub"]], [900, ["hub", "clock"]]] as const) {
+        clockFoot = foot;
+        jump.mockClear();
+        const d = { ...deps(), v2: v2Actions() };
+        let now: TuningState = fresh;
+        d.read = vi.fn(async () => now);
+        d.run = vi.fn(async (_deck: string, opts: { runId: string }) => {
+          const p = pending([]);
+          now = { ...p, run: { ...p.run!, id: opts.runId }, live: { ...p.live!, runId: opts.runId } };
+          return { ok: true };
+        }) as unknown as typeof d.run;
+        await draw(d, v2At(), [2], hub);
+        expect(jumped()).toEqual([]);
+        await act(async () => { fireEvent.click(send()); });
+        expect(document.querySelector("[data-sc-run]")!.getAttribute("data-sc-run")).toBe("wait");
+        expect(jumped()).toEqual(lands);
+        expect(document.activeElement?.id).toBe("tuning-heading");
+        cleanup();
+      }
+      jump.mockClear();
+      const d = { ...deps(), v2: v2Actions() };
+      d.read = vi.fn(async () => pending());
+      await draw(d, v2At(), [2], hub);
+      expect(document.querySelector("[data-sc-run]")!.getAttribute("data-sc-run")).toBe("wait");
+      expect(jumped()).toEqual([]);
+    } finally {
+      Element.prototype.scrollIntoView = real;
+      rects.mockRestore();
+      boxes.mockRestore();
+    }
+  });
+
+  it("a press from New run keeps the form until its own run is read, never showing the earlier run's results", async () => {
+    const d = { ...deps(), v2: v2Actions() };
+    let answer: (s: TuningState) => void = () => {};
+    d.read = vi.fn().mockResolvedValueOnce(finished).mockImplementation(() => new Promise<TuningState>((r) => { answer = r; }));
+    d.run = vi.fn(async () => ({ ok: true })) as unknown as typeof d.run;
+    await draw(d, v2At());
+    fireEvent.click(screen.getByRole("button", { name: sc.run.newRun }));
+    await act(async () => { fireEvent.click(send()); });
+    expect(d.read).toHaveBeenCalledTimes(2);
+    expect(document.querySelector("[data-sc-run]")).toBeNull();
+    expect(document.querySelector("[data-sc-intake]")).not.toBeNull();
+    await act(async () => { answer(pending()); });
+    expect(document.querySelector("[data-sc-run]")!.getAttribute("data-sc-run")).toBe("wait");
+  });
+
   it("the watch waits for its own read: reads slower than the tick still land the finished run", async () => {
     vi.useFakeTimers();
     try {

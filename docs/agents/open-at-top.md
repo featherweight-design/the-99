@@ -29,6 +29,7 @@ leaves the scroll alone.
 | Two lists in one slot | A `key` on each |
 | A route whose hash names no element | `windowToTop()` on arrival, and focus with `preventScroll` (`builder-shell.tsx`, `todo-foot.tsx`) |
 | A tool that draws nothing until its read answers | Hold a screen's height (`min-height`) from the press's own commit, then jump: an empty box lets the browser clamp the page, and the content arrives part way down (`useOpenAtTop`, `tuning-hub.tsx`) |
+| A form whose press swaps it for a shorter answer | Jump in the commit that draws the answer, with no check of where the page stands: the browser has already clamped it (`landOnRun`, `decks/reveal-tab.ts`) |
 
 Under the deck's pinned tab bar, a landing takes its scroll margin from `marginUnderDeckBar` (`decks/reveal-tab.ts`).
 Deck tabs have their own landing (`decks/reveal-tab.ts`). A set page's filters keep the reader's place on purpose.
