@@ -470,8 +470,8 @@ describe("TuningPanel with Suggested changes v2 on", () => {
     await draw(d, v2At());
     await act(async () => { fireEvent.click(send()); });
     expect(d.run).toHaveBeenCalledTimes(1);
-    // The run is not reserved yet: no reading state, no busy panel, the intake still drawn.
-    expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+    // The run is not reserved yet: no reading state, no busy panel (only the pressed button waits), the intake still drawn.
+    expect([...document.querySelectorAll('[aria-busy="true"]')]).toEqual([screen.getByRole("button", { name: sc.intake.sending })]);
     expect(screen.queryByText(deckTuningCopy.panel.loadingHeading)).toBeNull();
     expect(document.querySelector("[data-sc-intake]")).not.toBeNull();
     await act(async () => { answer({ ok: false, message: deckTuningCopy.run.refused }); });
