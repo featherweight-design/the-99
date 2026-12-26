@@ -32,7 +32,9 @@ const read = (over: Partial<Extract<CommanderReadState, { at: "read" }>> = {}): 
 function sheet(commanderRead: CommanderReadState, over: { strategy?: StrategyToBuild; onConfirm?: (p: GuidedPicks) => void } = {}) {
   return render(<GuidedSheet commanderName="Dogmeat" deckName="Scrappy" strategies={strategies} carry={carry} extraKept={[]} keeps={[]} pending={false} onConfirm={over.onConfirm ?? (() => {})} onClose={() => {}} commanderRead={commanderRead} strategy={over.strategy} />);
 }
-const press = (what: "build" | "add" | "remove", i: IdeaView) => fireEvent.click(screen.getByRole("button", { name: ideasCopy.pressAria(what, i.name) }));
+// On the strategy's own card: the box above has a × of the same name.
+const cardPress = (what: "build" | "add" | "remove", i: IdeaView) => within(screen.getByTestId("less-obvious")).getByRole("button", { name: ideasCopy.pressAria(what, i.name) });
+const press = (...on: Parameters<typeof cardPress>) => fireEvent.click(cardPress(...on));
 const box = () => screen.getByTestId("commander-read");
 const next = () => screen.getByRole("button", { name: copy.next.bracket }) as HTMLButtonElement;
 const toCards = () => { fireEvent.click(next()); fireEvent.click(screen.getByRole("button", { name: copy.next.cards })); };
@@ -128,9 +130,9 @@ describe("GuidedSheet strategies", () => {
 
   it("keeps the pressed button mounted when the read failed, and × leaves the focus in the step", () => {
     sheet({ at: "failed", offered: offer([deck]) });
-    const pressed = screen.getByRole("button", { name: ideasCopy.pressAria("build", deck.name) });
+    const pressed = cardPress("build", deck);
     fireEvent.click(pressed);
-    expect(screen.getByRole("button", { name: ideasCopy.pressAria("remove", deck.name) })).toBe(pressed);
+    expect(cardPress("remove", deck)).toBe(pressed);
     fireEvent.click(within(box()).getByRole("button", { name: copy.read.removeAria(deck.name) }));
     expect(document.activeElement?.textContent).toBe(strategyIdeasCopy.less);
   });

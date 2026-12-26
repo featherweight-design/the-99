@@ -277,7 +277,7 @@ describe("beginGuidedV2 themes beyond the offer", () => {
     const begun = await beginGuidedV2("u", "d", { ...picks, strategyKey: "plan", themes: [{ label: "Elves", key: "elves" }], strategies }, [], {} as NodeJS.ProcessEnv, { draftCall, criticCall, readCall, combosOf: noCombos });
     expect(begun.ok).toBe(true);
     if (!begun.ok) return;
-    expect(start.mock.calls[0][2]).toMatchObject({ strategyKey: "plan", strategyLabel: "Named deck", strategies });
+    expect(start.mock.calls[0][2]).toMatchObject({ strategy: { key: "plan", label: "Named deck" }, strategies });
     await begun.run();
     expect(poolLoad.mock.calls[0][3]).toMatchObject({ strategies });
     expect(user).toContain("Named deck");
