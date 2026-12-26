@@ -34,7 +34,7 @@ export const LOOK_REPLY_TOKENS = 4_000;
 export const LOOK_INPUT_TOKENS = 20_000;
 /** Its own deadline. Measured at 0.9 to 7.1 seconds; the player waits on it, so a slow one is given up and the lists stand. */
 export const LOOK_TIMEOUT_MS = 20_000;
-/** It judges lines already written, so it thinks no harder than the call that describes them. */
+/** Raised from low on 2026-12-25: at low, with a request that leaned on the deck's focus, it let a cut of a card that feeds the commander through (`look-kratos-note`). */
 export const LOOK_EFFORT = "medium" as const;
 
 const flag = z.object({
@@ -64,7 +64,7 @@ export type LookReply = z.infer<typeof lookSchema>;
 /** Asked only when cards are going out. */
 const WEIGH_LINES = [
   `Before the flags, weigh every card going out. First "wants", at most 40 words: what the commander's text rewards, needs or punishes, and what the player's own words and the plan add, each said as what has to happen at the table for it to pay off. When a payoff counts what players do NOT do, or what they are left with, say so in that form.`,
-  `Then "out", one entry for each card going out, in order: "gives", at most 15 words, is what that card's text does toward any of those, read as if no reason had been given and worked out from what it causes at the table, not from whether it deals damage, draws or matches a theme itself; write "nothing" when it does nothing toward them. A card that limits, stops, taps or restricts what others do gives a payoff that punishes others for not doing it exactly what it needs, and a partial limit counts: one that closes off only some of their choices, such as attacks on you alone, still leaves more of them undone. Then "reason": "nothing_to_miss" when gives is nothing, or is only what any card of its kind gives any deck (removal, mana, a body, card draw); "admits_it" when the reason given owns up to that and argues it is still the weaker card; "missed" when the reason leaves it out or denies it, so a player who acts on it would lose part of the plan without being told. Never also flag a card marked "missed".`,
+  `Then "out", one entry for each card going out, in order: "gives", at most 15 words, is what that card's text does toward any of those, read as if no reason had been given and worked out from what it causes at the table, not from whether it deals damage, draws or matches a theme itself; write "nothing" when it does nothing toward them. A card that limits, stops, taps or restricts what others do gives a payoff that punishes others for not doing it exactly what it needs, and a partial limit counts: one that closes off only some of their choices, such as attacks on you alone, still leaves more of them undone. Then "reason": "nothing_to_miss" when gives is nothing, or is only what any card of its kind gives any deck (removal, mana, a body, card draw), or only that it is one more artifact, creature, legendary card or member of the deck's type, which most of the deck already is; "admits_it" when the reason given owns up to that and argues it is still the weaker card; "missed" when the reason leaves it out or denies it, so a player who acts on it would lose part of the plan without being told. Never also flag a card marked "missed".`,
 ];
 
 const systemOf = (rules: readonly string[], weighs: boolean) => [
