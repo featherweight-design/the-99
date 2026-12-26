@@ -11,6 +11,8 @@ import { getRankedList } from "../../../lib/recs/ranked-list";
 import { isSchemaLagError } from "../../../lib/recs/store";
 import { CommanderDetail } from "../../../components/commanders/detail";
 import { readCommanderProse } from "../../../lib/prose/read";
+import { strategyIdeasEnabled } from "../../../lib/commander-strategies/flag";
+import { readCommanderStrategies, strategiesView, strategyCardIds } from "../../../lib/commander-strategies/read";
 import { readSynergyCards } from "./synergy-read";
 import { loadAvailability } from "../../../lib/decks/availability-query";
 import { withAvailability, type Availability } from "../../../lib/decks/availability";
@@ -136,11 +138,20 @@ export default async function CommanderDetailPage({
   // One explicit primary-key lookup. Nothing this page already reads touches the
   // commander_support header row — scoreOneCommander and readSynergyCards both go to
   // commander_support_cards — so the paragraph does not ride along on an existing read.
-  const [synergyRead, prose] = await Promise.all([
+  const [synergyRead, prose, stored] = await Promise.all([
     // With images: each synergy row previews its card, and card details is the other half of that row.
     readSynergyCards(userId, [commander.oracleId], coveredOracleIds, true),
     readCommanderProse(commander.oracleId),
+    // Fail-soft: without it the page is what it is with the switch off, the sentence back in Why this commander.
+    strategyIdeasEnabled(env)
+      ? readCommanderStrategies(userId, commander.oracleId).catch((error) => {
+        reportSurvived("commander.strategies", error);
+        return null;
+      })
+      : null,
   ]);
+  const strategyCards = strategyCardIds(stored);
+  const unownedIds = [...new Set([...synergyRead, ...strategyCards].filter((c) => !c.owned).map((c) => c.oracleId))];
   // ONE claim read for the whole page, off-decklist vantage — there is no
   // current deck here to exclude, so every figure is the unexcluded one — and
   // narrowed to the cards the page draws. Both surfaces read it: Role Coverage's
@@ -174,12 +185,12 @@ export default async function CommanderDetailPage({
   const store = await storeRead;
   const [availability, { prices, newestAsOf }, ownedArt, openingArt] = await Promise.all([
     loadAvailability(userId, {
-      oracleIds: [...new Set([...coveredOracleIds, ...synergyRead.map((c) => c.oracleId)])],
+      oracleIds: [...new Set([...coveredOracleIds, ...[...synergyRead, ...strategyCards].map((c) => c.oracleId)])],
     }).catch((error) => {
       reportSurvived("commander.availability", error);
       return new Map<string, Availability>();
     }),
-    loadPrices(synergyRead.filter((c) => !c.owned).map((c) => c.oracleId), [], [], store).catch((error) => {
+    loadPrices(unownedIds, [], [], store).catch((error) => {
       reportSurvived("commander.prices", error);
       return {
       prices: new Map(),
@@ -187,15 +198,13 @@ export default async function CommanderDetailPage({
     };
     }),
     // ONE owned-printing read for the role cards and the owned synergy cards: the same heavy join, disjoint ids.
-    resolveOwnedPrintings(userId, [...new Set([...coveredOracleIds, ...synergyRead.filter((c) => c.owned).map((c) => c.oracleId)])]),
+    resolveOwnedPrintings(userId, [...new Set([...coveredOracleIds, ...[...synergyRead, ...strategyCards].filter((c) => c.owned).map((c) => c.oracleId)])]),
     // The cards they do not own open on the printing `loadOpeningArt` picks, the one card details opens.
-    loadOpeningArt(synergyRead.filter((c) => !c.owned).map((c) => c.oracleId), store),
+    loadOpeningArt(unownedIds, store),
   ]);
   // The printing the player owns for the cards they own, which is the one card details opens, else the opening one.
-  const synergyCards = withChainArt(
-    synergyRead,
-    new Map([...openingArt, ...[...ownedArt].flatMap(([id, p]) => (p.imageUri ? [[id, p.imageUri] as const] : []))]),
-  );
+  const art = new Map([...openingArt, ...[...ownedArt].flatMap(([id, p]) => (p.imageUri ? [[id, p.imageUri] as const] : []))]);
+  const synergyCards = withChainArt(synergyRead, art);
 
   const synergyWithClaims = withAvailability(synergyCards, availability).map((c) => ({
     ...c,
@@ -226,6 +235,7 @@ export default async function CommanderDetailPage({
       synergyCards={synergyWithClaims}
       newestAsOf={newestAsOf}
       prose={prose}
+      strategies={stored && strategiesView(stored, { art, availability, prices })}
     />
   );
 }
