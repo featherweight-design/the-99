@@ -76,6 +76,7 @@ describe("the player's words", () => {
     expect(winWordLines({ words: note }).join("\n")).toContain("Never let them attack me.");
     expect(winWordLines({ words: note }).join("\n")).not.toContain("This rocks!");
     expect(winPlanRules({ words: note })).toContain("Build the plan on it");
+    expect(winPlanRules({ words: note })).toContain("the note leaves out stays in the plan");
     const line = { note: " ", tagline: "This rocks!" };
     expect(winWordLines({ words: line }).join("\n")).toContain("<<<PLAYER_TEXT>>>\nThis rocks!");
     expect(winPlanRules({ words: line })).toContain("set it aside");
@@ -89,5 +90,22 @@ describe("the player's words", () => {
     const rules = winPlanRules({ words: { note: null, tagline: null } });
     expect(rules).toContain("Say what the commander really does");
     expect(rules).toContain("mandatory loop");
+  });
+});
+
+describe("how the commander is usually played", () => {
+  const nobody = { note: null, tagline: null };
+  const usual = [{ commander: "Boss", themes: ["Tokens", "Polymorph"], line: "Swaps tokens for giants." }];
+
+  it("is given with the facts, to be checked against the cards", () => {
+    expect(winWordLines({ words: nobody, usual }).join("\n")).toContain("(many decks, not this one): Tokens, Polymorph. Swaps tokens for giants.");
+    expect(winPlanRules({ words: nobody, usual })).toContain("The cards decide over the themes");
+    expect(winPlanRules({ words: nobody })).not.toContain("The cards decide over the themes");
+  });
+
+  it("is not given again beside a plan that is kept", () => {
+    const keep = { text: "It wins.", parts: [] };
+    expect(winWordLines({ words: nobody, usual, keep }).join("\n")).not.toContain("Polymorph");
+    expect(winPlanRules({ words: nobody, usual, keep })).not.toContain("themes");
   });
 });

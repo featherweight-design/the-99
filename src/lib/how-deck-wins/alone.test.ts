@@ -15,7 +15,7 @@ const none = { note: null, tagline: null };
 
 describe("buildPlanAlonePrompt", () => {
   it("gives the decklist, then the Overview that stays, and asks for the plan alone", () => {
-    const { system, user } = buildPlanAlonePrompt(facts, overview, none);
+    const { system, user } = buildPlanAlonePrompt(facts, overview, { words: none });
     expect(user).toContain("Gift does a thing.");
     for (const line of [overview.overview, ...overview.primer.strategy]) expect(user.indexOf(line)).toBeGreaterThan(user.indexOf("Wall does a thing."));
     expect(system).toContain("HOW THIS DECK WINS");
@@ -24,20 +24,26 @@ describe("buildPlanAlonePrompt", () => {
   });
 
   it("marks the player's note as player text, and says how to read it", () => {
-    const { system, user } = buildPlanAlonePrompt(facts, overview, { note: "I keep them home.", tagline: "Rawr" });
+    const { system, user } = buildPlanAlonePrompt(facts, overview, { words: { note: "I keep them home.", tagline: "Rawr" } });
     expect(system).toContain(PLAYER_TEXT_SYSTEM_RULE);
     expect(user).toContain("I keep them home.");
     expect(user).not.toContain("Rawr");
   });
 
   it("lets the cards correct the Overview, and leaves nothing out because the Overview has it", () => {
-    const { system } = buildPlanAlonePrompt(facts, overview, none);
+    const { system } = buildPlanAlonePrompt(facts, overview, { words: none });
     expect(system).toContain("the card is right");
     expect(system).toContain("never leave something out because it is already there");
   });
 
+  it("gives how the commander is usually played", () => {
+    const { system, user } = buildPlanAlonePrompt(facts, overview, { words: none, usual: [{ commander: "Boss", themes: ["Pillow Fort"], line: null }] });
+    expect(user).toContain("Pillow Fort");
+    expect(system).toContain("usual ways of playing this commander");
+  });
+
   it("names no Overview when none of its lines passed", () => {
-    const { system, user } = buildPlanAlonePrompt(facts, { overview: null, primer: null }, none);
+    const { system, user } = buildPlanAlonePrompt(facts, { overview: null, primer: null }, { words: none });
     expect(`${system}\n${user}`).not.toContain("already written for this deck");
     expect(user).not.toContain("kept as it is");
   });

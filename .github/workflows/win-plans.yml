@@ -38,11 +38,14 @@ on:
         type: boolean
         default: false
       try:
-        description: Send the calls for the decks named and print the plans sealed; nothing is stored
+        description: Send the calls for the decks or precons named and print the plans sealed; nothing is stored
         type: boolean
         default: false
       seal:
         description: "For try: RSA public key (PEM, base64) the plans are encrypted to"
+        default: ""
+      precons:
+        description: "For try: comma-separated precon file names, tried exactly as printed"
         default: ""
 
 concurrency:
@@ -74,6 +77,7 @@ jobs:
       AGAIN: ${{ github.event.inputs.again }}
       TRY: ${{ github.event.inputs.try }}
       SEAL: ${{ github.event.inputs.seal }}
+      PRECONS: ${{ github.event.inputs.precons }}
     steps:
       - uses: actions/checkout@v4
       # As `tuning-compare.yml`: staging holds the schema of the commit it has deployed, and this runs the dispatched one's code.
@@ -103,4 +107,4 @@ jobs:
           if [ "$WRITE" = "true" ]; then flags+=(--write); fi
           if [ "$AGAIN" = "true" ]; then flags+=(--again); fi
           if [ "$TRY" = "true" ]; then flags+=(--try --seal "$SEAL"); fi
-          pnpm --silent db:write-win-plans --who "$WHO" --limit "$LIMIT" --cap "$CAP" --decks "$DECKS" "${flags[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          pnpm --silent db:write-win-plans --who "$WHO" --limit "$LIMIT" --cap "$CAP" --decks "$DECKS" --precons "$PRECONS" "${flags[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
