@@ -56,6 +56,9 @@ const v2 = vi.hoisted(() => ({ begin: vi.fn(), introMark: vi.fn() }));
 vi.mock("./v2/run", () => ({ beginGuidedV2: (...a: unknown[]) => v2.begin(...a) }));
 vi.mock("./intro-seen", () => ({ markGuidedIntroSeen: (...a: unknown[]) => v2.introMark(...a) }));
 
+const strategiesFor = vi.hoisted(() => vi.fn());
+vi.mock("../commander-strategies/build", () => ({ strategiesForRun: (...a: unknown[]) => strategiesFor(...a) }));
+
 import { withoutRemoved, beginGuided, beginV2, type GuidedPicks } from "./run";
 import { strategiesCopy } from "../copy/strategies";
 
@@ -348,6 +351,19 @@ describe("beginV2 with words checks the pick before the read", () => {
       await beginV2("u1", "d1", picks(key), "more lands", env, new Date());
       expect(v2.begin).toHaveBeenLastCalledWith("u1", "d1", expect.objectContaining({ strategyKey: key }), [], env, expect.anything());
     }
+  });
+
+  it("hands on the strategies it finds, a whole deck standing as the pick, and refuses one it can't", async () => {
+    strategiesFor.mockResolvedValueOnce([{ id: "deck", kind: "build" }]);
+    await beginV2("u1", "d1", { ...picks("plan"), strategies: ["deck"] }, "more lands", env, new Date());
+    expect(strategiesFor).toHaveBeenCalledWith("u1", ["cmd"], ["deck"], env, "d1");
+    expect(v2.begin).toHaveBeenLastCalledWith("u1", "d1", expect.objectContaining({ strategyKey: "plan", strategies: [{ id: "deck", kind: "build" }] }), [], env, expect.anything());
+    v2.begin.mockClear();
+    strategiesFor.mockResolvedValueOnce(null);
+    expect(await beginV2("u1", "d1", { ...picks("plan"), strategies: ["gone"] }, "", env, new Date())).toEqual({ ok: false, reason: "notOffered" });
+    // The plan's key with no whole deck behind it is no pick at all.
+    expect(await beginV2("u1", "d1", picks("plan"), "more lands", env, new Date())).toMatchObject({ ok: false });
+    expect(v2.begin).not.toHaveBeenCalled();
   });
 
   it("hands the selected decks on, kept to well-formed ids (Take cards from your decks?)", async () => {

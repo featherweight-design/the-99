@@ -23,7 +23,7 @@ import type { CommanderRead } from "../lib/guided/v2/commander-read";
 import { withPendingDrops } from "../lib/flags/pending-drop";
 import { ALL_FEATURES, SWITCH_NAMES } from "../lib/flags/registry";
 import { ANNOUNCEMENT_KINDS, PUSH_OUTBOX_ALL_KINDS, STORED_KINDS } from "../lib/feed/kinds";
-import { STRATEGY_KINDS, STRATEGY_ROLES, type StrategyCard } from "../lib/commander-strategies/types";
+import { STRATEGY_KINDS, STRATEGY_ROLES, type RunStrategy, type StrategyCard } from "../lib/commander-strategies/types";
 
 /**
  * Scryfall's set catalog (api.scryfall.com/sets). Sourced from /sets rather than derived
@@ -4442,6 +4442,8 @@ export const guidedBuilds = pgTable("guided_builds", {
   stageFacts: jsonb("stage_facts").$type<StageFacts>(),
   /** The themes a draft run built toward, lead first (Ready's Themes fact). Null on a swaps run. */
   themes: jsonb("themes").$type<ReadyTheme[]>(),
+  /** The commander strategies a draft run follows, as it was given them (migration 0328): a whole deck, an addition, or both. Null when none. */
+  strategies: jsonb("strategies").$type<RunStrategy[]>(),
   /** What code checked on the finished draft (Ready's What we weighed). Null on a swaps run, a failed one, or while it runs. */
   facts: jsonb("facts").$type<GuidedFacts>(),
   /** Guided v2 (addendum-guided-wait G3, migration 0316): when the player first opened a draft run's result. Until then the run owns the

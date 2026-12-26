@@ -12,7 +12,15 @@ import type { CarryIn } from "../../../lib/guided/carry-in";
 import type { GuidedStrategy } from "../../../lib/guided/inputs";
 import type { GuidedPicks } from "../../../lib/guided/run";
 import { GuidedIntro } from "./guided-intro";
-import { directionShown, initialPicks, SHEET_STEPS, stepDone, toGuidedPicks, type SheetPicks, type SheetStep } from "../../../lib/guided/sheet";
+import { IdeaCard } from "../../commanders/strategy-ideas";
+import { strategyIdeasCopy } from "../../../lib/copy/strategy-ideas";
+import type { OfferedIdeas } from "../../../lib/commander-strategies/build";
+import { keptStrategyCards } from "../../../lib/commander-strategies/kept";
+import { PLAN_KEY } from "../../../lib/commander-strategies/plan";
+import type { IdeaView, StrategyToBuild } from "../../../lib/commander-strategies/types";
+import { poolOwnership } from "../../../lib/guided/v2/pull-ownership";
+import { AiLabel } from "../../ui/ai-label";
+import { budgetCents, directionShown, initialPicks, SHEET_STEPS, stepDone, toGuidedPicks, type SheetPicks, type SheetStep } from "../../../lib/guided/sheet";
 import { DIRECTION_MAX_CHARS, DIRECTION_TAGS_MAX } from "../../../lib/guided/constants";
 import type { NoteCardHit } from "../../../lib/decks/notes-store";
 import { helpMeChooseCopy } from "../../../lib/copy/help-me-choose";
@@ -50,6 +58,10 @@ import type { ReadyTheme } from "../../../lib/guided/ready-v2";
 const copy = guidedBuildCopy.sheet;
 /** No deck to offer under Take cards from your decks?: one array, so the words preselect effect does not run on every render. */
 const NO_PULL_DECKS: readonly PullDeck[] = [];
+const NO_OFFER: OfferedIdeas = { ideas: [], newestAsOf: null, facts: {} };
+const ideasCopy = strategyIdeasCopy.guided;
+const listed = (labels: string[]) => new Intl.ListFormat("en-US").format(labels);
+const GROUP_LABEL = "font-mono text-[10px] uppercase tracking-[.14em] text-[color:var(--fg-faint)]";
 const OPTION = "flex w-full cursor-pointer gap-[12px] rounded-[10px] border border-solid p-[12px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] ";
 const ON = "border-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,var(--surface))]";
 const OFF = "border-[color:var(--border-strong)] bg-[color:var(--surface)]";
@@ -187,7 +199,9 @@ function Tracker({ picks, step, labels, onGo }: { picks: SheetPicks; step: Sheet
 /** Guided v2 (addendum-ready-trust S1 to S5): the commander read as the parent holds it. Absent: the shipped single pick. Failed: the answers' themes, else
  *  the single pick, else Try again. */
 /** `pullDecks`: the player's decks the Cards step offers to take cards from (Hugh, 2026-12-22); absent or empty draws no box. */
-export type CommanderReadState = { at: "reading" } | { at: "read"; read: CommanderRead; intro?: GuidedIntroState; pullDecks?: readonly PullDeck[] } | { at: "failed"; intro?: GuidedIntroState; pullDecks?: readonly PullDeck[] };
+/** `offered`: the commander's strategies the Strategy step offers; absent while their switch is off or when the list could not be read. */
+type ReadRiders = { intro?: GuidedIntroState; pullDecks?: readonly PullDeck[]; offered?: OfferedIdeas };
+export type CommanderReadState = { at: "reading" } | ({ at: "read"; read: CommanderRead } & ReadRiders) | ({ at: "failed" } & ReadRiders);
 /** How it works' facts (H4, A1), carried by the commander read whether or not the read itself could be made. */
 export type GuidedIntroState = { seen: boolean; art: string | null };
 /** S3: a run builds toward three themes at most. */
@@ -201,7 +215,11 @@ const ROW_LABEL = "font-sans text-[12px] font-medium leading-[1.3] text-[color:v
 const TEXT_PRESS = "relative cursor-pointer border-0 bg-transparent p-0 font-sans text-[12.5px] text-[color:var(--accent-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] pointer-coarse:after:absolute pointer-coarse:after:-inset-[12px] pointer-coarse:after:content-['']";
 
 /** S1/S2: the read-back chips' look (words-read-back.tsx R1b) for the commander read: Themes (removable, lead first), then Built around (held). */
-function ReadThemes({ commanderName, state, answered, themes, removed, onRemove, onPutBack, headRef }: {
+function ReadThemes({ commanderName, state, answered, themes, removed, onRemove, onPutBack, headRef, plan, beside, onDrop }: {
+  /** The strategies picked below: a whole deck stands in the themes' place (they come back when it is removed), an addition beside whatever leads. */
+  plan: IdeaView | null;
+  beside: IdeaView | null;
+  onDrop: (idea: IdeaView) => void;
   commanderName: string;
   /** The head takes focus after a press that unmounts its own button (×, Put back, + Add), as the words read-back does. */
   headRef: RefObject<HTMLParagraphElement | null>;
@@ -214,9 +232,15 @@ function ReadThemes({ commanderName, state, answered, themes, removed, onRemove,
   onPutBack: () => void;
 }) {
   const r = copy.read;
+  const picked = (label: string, idea: IdeaView) => (
+    <div className="flex flex-col gap-[7px] md:flex-row md:gap-[10px]">
+      <span className={ROW_LABEL}>{label}</span>
+      <span className="flex min-w-0 flex-1 items-center"><FilterChipPill chip={{ key: idea.id, label: idea.name, removeAria: r.removeAria(idea.name), onRemove: () => onDrop(idea) }} /></span>
+    </div>
+  );
   return (
     <div data-testid="commander-read" className="flex flex-col gap-[12px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[14px]">
-      <p ref={headRef} tabIndex={-1} className={`${HEAD} outline-none`}>{state.at === "read" && state.read.themes.length === 0 ? r.headUnread : r.head(commanderName)}</p>
+      <p ref={headRef} tabIndex={-1} className={`${HEAD} outline-none`}>{plan ? ideasCopy.head : state.at === "read" && state.read.themes.length === 0 ? r.headUnread : r.head(commanderName)}</p>
       {state.at === "reading" ? (
         // The read's own shapes: the theme chips, the notes and the closing line, at their heights, so little moves when it lands.
         <LoadingShapes label={r.reading(commanderName)} className="flex flex-col gap-[12px]">
@@ -236,7 +260,7 @@ function ReadThemes({ commanderName, state, answered, themes, removed, onRemove,
         </LoadingShapes>
       ) : (
         <>
-          <div className="flex flex-col gap-[7px] md:flex-row md:gap-[10px]">
+          {plan ? picked(ideasCopy.plan, plan) : <div className="flex flex-col gap-[7px] md:flex-row md:gap-[10px]">
             <span className={ROW_LABEL}>{r.themes}</span>
             {themes.length > 0 ? (
               <ul className="m-0 flex min-w-0 flex-1 list-none flex-wrap items-center gap-[6px] p-0">
@@ -253,15 +277,16 @@ function ReadThemes({ commanderName, state, answered, themes, removed, onRemove,
                 ))}
               </ul>
             ) : <span role="status" className="text-[12px] leading-[1.5]" style={{ color: "var(--warning)" }}>{r.none}</span>}
-          </div>
-          {state.read.notes.length > 0 && (
+          </div>}
+          {beside && picked(ideasCopy.also, beside)}
+          {!plan && state.read.notes.length > 0 && (
             <div className="flex flex-col gap-[4px] md:flex-row md:gap-[10px]">
               <span className={ROW_LABEL}>{r.notes}</span>
               <span className="min-w-0 flex-1 text-[12.5px] leading-[1.5] text-[color:var(--fg-body)] md:pt-[3px]"><ReadNotes notes={state.read.notes} short={state.read.notesShort} /></span>
             </div>
           )}
-          <p className="m-0 text-[12px] leading-[1.5] text-[color:var(--fg-muted)]">{answered.length > 0 ? r.lineAnswers(new Intl.ListFormat("en-US").format(answered.map((t) => t.label))) : r.line}</p>
-          {removed.length > 0 && (
+          <p className="m-0 text-[12px] leading-[1.5] text-[color:var(--fg-muted)]">{plan ? ideasCopy.planLine(themes.length > 0 ? listed(themes.map((t) => t.label)) : null) : answered.length > 0 ? r.lineAnswers(listed(answered.map((t) => t.label))) : r.line}</p>
+          {!plan && removed.length > 0 && (
             <span className="flex flex-wrap items-baseline gap-x-[12px] gap-y-[4px] text-[12px] leading-[1.5] text-[color:var(--fg-muted)]">
               <span>{r.removed(removed.map((t) => t.label))}</span>
               <button type="button" onClick={onPutBack} className={TEXT_PRESS}>{r.putBack}</button>
@@ -273,7 +298,7 @@ function ReadThemes({ commanderName, state, answered, themes, removed, onRemove,
   );
 }
 
-export function GuidedSheet({ commanderName, deckName, strategies, carry, extraKept, keeps, pending, onConfirm, onClose, direction, onDirection, searchCards = noSearch, read = { at: "idle" }, onLeaveStrategy = () => {}, onReadRemove = () => {}, onReadPutBack = () => {}, onReadRetry = () => {}, commanderRead, onCommanderReadRetry = () => {}, onIntroHide = () => {} }: {
+export function GuidedSheet({ commanderName, deckName, strategies, carry, extraKept, keeps, pending, onConfirm, onClose, direction, onDirection, searchCards = noSearch, read = { at: "idle" }, onLeaveStrategy = () => {}, onReadRemove = () => {}, onReadPutBack = () => {}, onReadRetry = () => {}, commanderRead, onCommanderReadRetry = () => {}, onIntroHide = () => {}, strategy = null }: {
   /** The commander's short name, for the strategy line. */
   commanderName: string;
   deckName: string;
@@ -282,7 +307,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   carry: CarryIn;
   /** The commander page's picks, kept beside any build-around card (the create places them; the sharpening never cuts them). */
   extraKept: readonly string[];
-  /** What the Cards step lists under `It keeps`: the build-around card's line, and the picks' line. */
+  /** What the Cards step lists under `Kept cards`: the build-around card's line, and the picks' line. */
   keeps: readonly string[];
   /** The create is out. */
   pending: boolean;
@@ -308,6 +333,8 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   onCommanderReadRetry?: () => void;
   /** How it works' Hide (addendum-guided-wait H4): writes the account's mark. The panel itself rides the commander read. */
   onIntroHide?: () => void;
+  /** The strategy the commander page carried here: picked when the step offers it. When it doesn't, its cards are kept as ordinary picks. */
+  strategy?: StrategyToBuild | null;
 }) {
   const [picks, setPicks] = useState(() => {
     const p = initialPicks(carry);
@@ -318,6 +345,17 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   // Take cards from your decks? (Hugh, 2026-12-22): the decks offered ride the commander read; a deck the words name arrives
   // selected, once per chip, so clearing it wins over the words. The read-back draws no pull chip: the start reads only the box
   // (`pullDeckIds`), so a chip for a deck the box does not offer would promise free cards the build never gets.
+  // The commander's strategies (handoff items 6 to 9): at most one whole deck and one addition. Picking one changes no theme, so
+  // removing it brings the step back as it was.
+  const { ideas, newestAsOf, facts } = (commanderRead && commanderRead.at !== "reading" ? commanderRead.offered : undefined) ?? NO_OFFER;
+  const [ideaIds, setIdeaIds] = useState<readonly string[]>(strategy ? [strategy.id] : []);
+  const pickedIdeas = ideas.filter((i) => ideaIds.includes(i.id));
+  const plan = pickedIdeas.find((i) => i.kind === "build") ?? null;
+  const beside = pickedIdeas.find((i) => i.kind === "add") ?? null;
+  const toggleIdea = (idea: IdeaView) => setIdeaIds((ids) => ids.includes(idea.id)
+    ? ids.filter((id) => id !== idea.id)
+    : [...ids.filter((id) => ideas.find((i) => i.id === id)?.kind !== idea.kind), idea.id]);
+  const carriedCards = strategy && !ideas.some((i) => i.id === strategy.id) ? strategy.cardIds : [];
   const offered = (commanderRead && commanderRead.at !== "reading" ? commanderRead.pullDecks : undefined) ?? NO_PULL_DECKS;
   const [pulls, setPulls] = useState<ReadonlySet<string>>(() => new Set());
   const seenPull = useRef(new Set<string>());
@@ -342,7 +380,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   const unread = commanderRead?.at === "failed";
   const bare = unread && strategies.length === 0 && carry.themes.length === 0;
   const live: { at: "reading" } | { at: "read"; read: CommanderRead } | null = commanderRead?.at === "reading" || commanderRead?.at === "read" ? commanderRead
-    : unread && carry.themes.length > 0 ? { at: "read", read: { themes: [], notes: [] } } : null;
+    : unread && (carry.themes.length > 0 || plan) ? { at: "read", read: { themes: [], notes: [] } } : null;
   // Null until the player changes them: the read's own themes stand, so a read that lands after the sheet opens still seeds them.
   const [themesTouched, setThemesTouched] = useState<ReadyTheme[] | null>(null);
   const [removedThemes, setRemovedThemes] = useState<ReadyTheme[]>([]);
@@ -353,8 +391,10 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   const setThemes = (f: (ts: ReadyTheme[]) => ReadyTheme[]) => setThemesTouched(f(themes));
   // ×, Put back and + Add each unmount the button pressed: focus goes to the read's head, not to the page.
   const readHead = useRef<HTMLParagraphElement>(null);
+  // With no read and no themes that head goes with the plan: the strategies' own takes the focus.
+  const ideasHead = useRef<HTMLHeadingElement>(null);
   const [refocusRead, setRefocusRead] = useState(0);
-  useEffect(() => { if (refocusRead > 0) readHead.current?.focus(); }, [refocusRead]);
+  useEffect(() => { if (refocusRead > 0) (readHead.current ?? ideasHead.current)?.focus(); }, [refocusRead]);
   const dialog = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
@@ -367,10 +407,10 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   // The run's strategy pick is the first kept theme with a key; plain themes alone build toward the first offer, or with none, toward the lead.
   const leadKey = !v2 || themes.length === 0 ? null : (themes.find((t) => t.key !== null)?.key ?? strategies[0]?.key ?? themeId(themes[0]!));
   // Guided v2: the lead stands as the strategy pick wherever the shipped steps read one (tracker, step checks, the confirm's picks).
-  const effective = v2 ? { ...picks, strategyKey: leadKey } : picks;
-  const leadLabel = v2 ? (themes[0]?.label ?? "") : (chosen?.label ?? "");
+  const effective = v2 ? { ...picks, strategyKey: plan ? PLAN_KEY : leadKey } : picks;
+  const leadLabel = plan ? plan.name : v2 ? (themes[0]?.label ?? "") : (chosen?.label ?? "");
   const labels: Record<SheetStep, string | null> = {
-    strategy: v2 ? (themes.length > 0 ? copy.read.tracker(themes[0]!.label, themes.length - 1) : null) : chosen?.label ?? null,
+    strategy: plan ? plan.name : v2 ? (themes.length > 0 ? copy.read.tracker(themes[0]!.label, themes.length - 1) : null) : chosen?.label ?? null,
     bracket: picks.bracket === null ? null : `${picks.bracket} · ${BRACKET_NAMES[picks.bracket]}`,
     cards: picks.poolMode === null ? null : picks.poolMode === "owned" ? copy.cards.own.name : picks.poolMode === "cap" ? copy.cards.buy.name : copy.cards.budget.name,
   };
@@ -388,8 +428,8 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   }, [step, dirId]);
   // A read only holds the confirm while its block is on screen: words cleared mid-read leave nothing to wait for.
   const reading = read.at === "reading" && directionShown(words) !== "";
-  const out = (() => { const o = toGuidedPicks(effective); return o && { ...o, direction: words.trim() === "" ? null : words, ...(v2 ? { themes } : {}), ...(commanderRead !== undefined ? { pullDeckIds: offered.flatMap((d) => (pulls.has(d.id) ? [d.id] : [])) } : {}) }; })();
-  const strategyDone = v2 ? live.at === "read" && themes.length > 0 && leadKey !== null : stepDone(picks, "strategy");
+  const out = (() => { const o = toGuidedPicks(effective); return o && { ...o, kept: [...new Set([...o.kept, ...carriedCards])], ...(ideas.length > 0 ? { strategies: pickedIdeas.map((i) => i.id) } : {}), direction: words.trim() === "" ? null : words, ...(v2 ? { themes } : {}), ...(commanderRead !== undefined ? { pullDeckIds: offered.flatMap((d) => (pulls.has(d.id) ? [d.id] : [])) } : {}) }; })();
+  const strategyDone = v2 ? live.at === "read" && (plan !== null || (themes.length > 0 && leadKey !== null)) : stepDone(picks, "strategy");
   const removeTheme = (t: ReadyTheme) => { setThemes((ts) => ts.filter((x) => themeId(x) !== themeId(t))); setRemovedThemes((rs) => [...rs, t]); setRefocusRead((n) => n + 1); };
   // Put back returns the removed themes behind the kept ones, as far as the three allow; any that do not fit stay removed (and listed).
   const putBack = () => {
@@ -404,6 +444,23 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
     setRemovedThemes((rs) => rs.filter((r) => r.key !== s.key));
     setRefocusRead((n) => n + 1);
   };
+  const dropIdea = (idea: IdeaView) => { toggleIdea(idea); setRefocusRead((n) => n + 1); };
+  // A copy only a deck selected below holds counts free. What the build keeps is the run's own rule, so the count is what it does.
+  const isFree = (c: IdeaView["cards"][number]) => poolOwnership(c.availability ?? undefined, false, pulls).spare;
+  const strategyCards = [...new Map(pickedIdeas.flatMap((i) => i.cards.map((c) => [c.oracleId, c] as const))).values()];
+  const avoided = new Set((shownRead.at === "read" ? liveChips(shownRead.read, read.at === "read" ? read.removed : []) : []).flatMap((c) => (c.rule.kind === "avoid" ? [c.rule.oracleId] : [])));
+  const strategyKept = keptStrategyCards(
+    pickedIdeas, { mode: picks.poolMode ?? "cap", bracket: picks.bracket ?? 5, budgetCents: picks.poolMode === "budget" ? budgetCents(picks.budgetText) : null, first: picks.kept },
+    (id) => strategyCards.some((c) => c.oracleId === id && isFree(c)), (id) => (avoided.has(id) ? undefined : facts[id]),
+  );
+  const strategyOwned = strategyCards.filter(isFree).length;
+  const ideaGroup = ideas.length > 0 && (
+    <div data-testid="less-obvious" className="flex flex-col gap-[8px]">
+      <div className="flex items-center gap-[8px]"><h4 ref={ideasHead} tabIndex={-1} className={`m-0 font-normal outline-none ${GROUP_LABEL}`}>{strategyIdeasCopy.less}</h4><AiLabel /></div>
+      <p className="-mt-[4px] mb-[2px] m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)]">{ideasCopy.sub}</p>
+      {ideas.map((i) => <IdeaCard key={i.id} idea={i} newestAsOf={newestAsOf} pick={{ on: ideaIds.includes(i.id), free: i.cards.filter(isFree).length, press: () => toggleIdea(i) }} />)}
+    </div>
+  );
   const body = useDiscardedScroll<HTMLDivElement>([step]);
   const idx = SHEET_STEPS.indexOf(step);
   const last = step === "cards";
@@ -431,10 +488,40 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
             )}
             {step === "strategy" && (
               <Step q={copy.strategy.q} sub={unread && (v2 || bare) ? undefined : v2 ? copy.read.sub(commanderName) : copy.strategy.sub(commanderName)}>
+                {live?.at === "read" && ideas.length > 0 && !plan && <span className={`-mb-[4px] ${GROUP_LABEL}`}>{strategyIdeasCopy.typical}</span>}
                 {live && (
-                  <ReadThemes headRef={readHead} commanderName={commanderName} state={live} answered={themes.filter((t) => carry.themes.some((c) => c.key === t.key))} themes={themes} removed={removedThemes} onRemove={removeTheme} onPutBack={putBack} />
+                  <ReadThemes plan={plan} beside={beside} onDrop={dropIdea} headRef={readHead} commanderName={commanderName} state={live} answered={themes.filter((t) => carry.themes.some((c) => c.key === t.key))} themes={themes} removed={removedThemes} onRemove={removeTheme} onPutBack={putBack} />
                 )}
-                {live?.at === "read" && (() => {
+                {bare && (
+                  <p role="status" className="m-0 flex flex-wrap items-baseline gap-x-[10px] font-mono text-[11px] leading-[1.5]" style={{ color: "var(--warning)" }}>
+                    {copy.read.unread(commanderName)}<button type="button" onClick={() => { onCommanderReadRetry(); setRefocusRead((n) => n + 1); }} className={TEXT_PRESS}>{copy.read.readAgain}</button>
+                  </p>
+                )}
+                {!v2 && !bare && <div role="radiogroup" aria-label={copy.strategy.q} className="grid gap-[10px] md:grid-cols-2">
+                  {strategies.map((s) => {
+                    const on = s.key === picks.strategyKey;
+                    const shown = s.backing.slice(0, 3);
+                    return (
+                      <button key={s.key} type="button" role="radio" aria-checked={on} onClick={() => set({ strategyKey: s.key })} className={`${OPTION}flex-col ${on ? ON : OFF}`}>
+                        <span className="flex items-start gap-[10px]">
+                          <span className="flex h-[32px] w-[32px] flex-none items-center justify-center rounded-full bg-[color:var(--elevated)] text-[color:var(--accent-text)]"><StrategyIcon strategy={s.key as StrategyKey} size={18} /></span>
+                          <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+                            <span className="font-sans text-[14px] font-semibold text-[color:var(--fg)]">{s.label}{on && carried.strategy && <Source />}</span>
+                            <span className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">{copy.strategy.count(s.backing.length)}</span>
+                          </span>
+                          <Radio on={on} />
+                        </span>
+                        <span className="text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{s.blurb}</span>
+                        <span className="text-[11.5px] leading-[1.5] text-[color:var(--fg-muted)]">
+                          {shown.map((c) => c.name).join(" · ")}{s.backing.length > shown.length ? ` · ${copy.strategy.more(s.backing.length - shown.length)}` : ""}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>}
+                {/* One place, whatever the step draws around it: picking a plan changes that, and the press must not remount. */}
+                {ideaGroup}
+                {live?.at === "read" && !plan && (() => {
                   const offered = strategies.filter((s) => !themes.some((t) => t.key === s.key));
                   const full = themes.length >= THEMES_MAX;
                   if (offered.length === 0) return null;
@@ -466,33 +553,6 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
                     </div>
                   );
                 })()}
-                {bare && (
-                  <p role="status" className="m-0 flex flex-wrap items-baseline gap-x-[10px] font-mono text-[11px] leading-[1.5]" style={{ color: "var(--warning)" }}>
-                    {copy.read.unread(commanderName)}<button type="button" onClick={() => { onCommanderReadRetry(); setRefocusRead((n) => n + 1); }} className={TEXT_PRESS}>{copy.read.readAgain}</button>
-                  </p>
-                )}
-                {!v2 && !bare && <div role="radiogroup" aria-label={copy.strategy.q} className="grid gap-[10px] md:grid-cols-2">
-                  {strategies.map((s) => {
-                    const on = s.key === picks.strategyKey;
-                    const shown = s.backing.slice(0, 3);
-                    return (
-                      <button key={s.key} type="button" role="radio" aria-checked={on} onClick={() => set({ strategyKey: s.key })} className={`${OPTION}flex-col ${on ? ON : OFF}`}>
-                        <span className="flex items-start gap-[10px]">
-                          <span className="flex h-[32px] w-[32px] flex-none items-center justify-center rounded-full bg-[color:var(--elevated)] text-[color:var(--accent-text)]"><StrategyIcon strategy={s.key as StrategyKey} size={18} /></span>
-                          <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
-                            <span className="font-sans text-[14px] font-semibold text-[color:var(--fg)]">{s.label}{on && carried.strategy && <Source />}</span>
-                            <span className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">{copy.strategy.count(s.backing.length)}</span>
-                          </span>
-                          <Radio on={on} />
-                        </span>
-                        <span className="text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{s.blurb}</span>
-                        <span className="text-[11.5px] leading-[1.5] text-[color:var(--fg-muted)]">
-                          {shown.map((c) => c.name).join(" · ")}{s.backing.length > shown.length ? ` · ${copy.strategy.more(s.backing.length - shown.length)}` : ""}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>}
                 <DirectionField id={dirId} value={words} onChange={setWords} carried={wordsCarried} search={searchCards} pulls={commanderRead !== undefined} />
               </Step>
             )}
@@ -528,6 +588,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
                         <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
                           <span className="text-[13px] font-semibold text-[color:var(--fg)]">{c.name}{on && carried.pool && <Source />}</span>
                           <span className="text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{c.line}</span>
+                          {mode === "owned" && strategyOwned < strategyCards.length && <span className="text-[12.5px] leading-[1.5] text-[color:var(--fg)]">{ideasCopy.ownLine(strategyOwned, strategyCards.length)}</span>}
                         </span>
                         <Radio on={on} />
                       </button>
@@ -556,11 +617,13 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
                     <WordsReadBack state={shownRead} onRemove={onReadRemove} onPutBack={onReadPutBack} onRetry={onReadRetry} />
                   </Wrote>
                 )}
-                {keeps.length > 0 && (
+                {(keeps.length > 0 || pickedIdeas.length > 0 || carriedCards.length > 0) && (
                   <div className="flex flex-col gap-[4px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[12px]">
                     <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">{copy.cards.keeps}</span>
                     <ul className="m-0 list-none p-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">
                       {keeps.map((k) => <li key={k}>{k}</li>)}
+                      {carriedCards.length > 0 && <li>{copy.cards.picks(carriedCards.length)}</li>}
+                      {pickedIdeas.map((i) => <li key={i.id}>{ideasCopy.keeps(i.cards.filter((c) => strategyKept.has(c.oracleId)).length, i.cards.length, i.name)}</li>)}
                     </ul>
                     <p className="m-0 text-[12px] text-[color:var(--fg-muted)]">{copy.cards.keepsLine}</p>
                   </div>
@@ -573,7 +636,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
           <div className="flex gap-[8px] md:order-2 md:flex-row-reverse">
             {last ? (
               <button type="button" disabled={out === null || reading} {...waiting(pending)} onClick={() => !pending && out && onConfirm(out)} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>
-                <SteadyLabel hold={[copy.confirm.press(leadLabel), copy.confirm.pressing]}>{pending ? copy.confirm.pressing : copy.confirm.press(leadLabel)}</SteadyLabel>
+                <SteadyLabel hold={[plan ? ideasCopy.confirm : copy.confirm.press(leadLabel), copy.confirm.pressing]}>{pending ? copy.confirm.pressing : plan ? ideasCopy.confirm : copy.confirm.press(leadLabel)}</SteadyLabel>
               </button>
             ) : (
               <button type="button" disabled={step === "strategy" ? !strategyDone : !stepDone(picks, step)} onClick={() => { if (step === "strategy") onLeaveStrategy(words); setStep(SHEET_STEPS[idx + 1]); }} className={`${ACCENT_PRESS} flex-[2] md:flex-none`}>{nextLabel}</button>

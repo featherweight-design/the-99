@@ -13,7 +13,11 @@ import { DRAFT_REASON_MAX, type DraftReply } from "./prompt";
  * fit it, never cutting a card the model named as a win condition or the player kept.
  */
 
-export type DraftPick = { oracleId: string; name: string; role: string; reason: string; cents: number; land: boolean; protected: boolean };
+export type DraftPick = { oracleId: string; name: string; role: string; reason: string; cents: number; land: boolean; protected: boolean;
+  /** A strategy's card the draft named as a win condition: kept either way, so `protected` alone does not say it (`isWinCon`). */
+  win?: true };
+/** A win condition of the draft's: a pick protected for being one, not for being kept. */
+export const isWinCon = (p: DraftPick, c: DraftPoolCard | undefined): boolean => p.protected && (!c?.keep || p.win === true);
 export type DraftDropRule = "notInPool" | "duplicate" | "gameChanger" | "fastMana" | "budget" | "trimmed" | "combo" | "cardCap";
 export type DraftDrop = { name: string; rule: DraftDropRule };
 
@@ -78,7 +82,7 @@ export function checkDraft(reply: DraftReply, pool: readonly DraftPoolCard[], op
   /** What the mana base will cost at most, reserved from a budget before the picks spend it. */
   landReserveCents: number;
   chips: readonly WordsChip[];
-  /** Cards taken out to break a two-card combo below bracket 4 (`run.ts`); a Keep card is never taken out. */
+  /** Cards taken out to break a two-card combo below bracket 4 (`run.ts`); a Keep card is never taken out, a strategy's only when nothing else breaks it. */
   banned?: ReadonlySet<string>;
   /** The commander read says the commander gets value from cards it never casts: its most expensive cards leave the curve and take a land's slot each. */
   uncast?: boolean;
@@ -92,14 +96,22 @@ export function checkDraft(reply: DraftReply, pool: readonly DraftPoolCard[], op
   const seen = new Set<string>();
   const ranked: DraftPick[] = [];
   const pick = (c: DraftPoolCard, role: string, reason: string, isWin: boolean) =>
-    ranked.push({ oracleId: c.oracleId, name: c.name, role: clip(role) || "utility", reason: clip(reason), cents: c.cents, land: c.land, protected: c.keep || isWin });
+    ranked.push({ oracleId: c.oracleId, name: c.name, role: clip(role) || "utility", reason: clip(reason), cents: c.cents, land: c.land, protected: c.keep || isWin, ...(c.strategy && isWin ? { win: true } : {}) });
   // Keep cards lead, whatever the model ranked: the player asked for them by name.
-  for (const c of pool.filter((p) => p.keep)) { seen.add(c.oracleId); pick(c, "keep", "", false); }
+  for (const [i, c] of pool.entries()) {
+    if (!c.keep) continue;
+    seen.add(c.oracleId);
+    // A strategy's card is in the draft's plan like any other: the draft says what it does and whether it wins.
+    if (!c.strategy) { pick(c, "keep", "", false); continue; }
+    if (opts.banned?.has(c.oracleId)) { drops.push({ name: c.name, rule: "combo" }); continue; }
+    const line = reply.cards.find((l) => l.n === i + 1);
+    pick(c, line?.role || c.roles[0] || "utility", line?.reason ?? "", wins.has(i + 1));
+  }
   for (const line of reply.cards) {
     const c = pool[line.n - 1];
     if (!c) { drops.push({ name: `#${line.n}`, rule: "notInPool" }); continue; }
     if (c.overCap && !c.keep && !opts.overCapOk?.has(c.oracleId)) { if (!seen.has(c.oracleId)) drops.push({ name: c.name, rule: "cardCap" }); seen.add(c.oracleId); continue; }
-    if (opts.banned?.has(c.oracleId) && !c.keep) { if (!seen.has(c.oracleId)) drops.push({ name: c.name, rule: "combo" }); seen.add(c.oracleId); continue; }
+    if (opts.banned?.has(c.oracleId) && (!c.keep || c.strategy)) { if (!seen.has(c.oracleId)) drops.push({ name: c.name, rule: "combo" }); seen.add(c.oracleId); continue; }
     if (seen.has(c.oracleId)) {
       if (!c.keep) drops.push({ name: c.name, rule: "duplicate" });
       else ranked.find((p) => p.oracleId === c.oracleId)!.reason ||= clip(line.reason);

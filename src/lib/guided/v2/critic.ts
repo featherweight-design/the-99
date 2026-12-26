@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import type { DraftPoolCard } from "./pool";
 import type { DraftReply } from "./prompt";
-import type { DraftChecked } from "./validate";
+import { isWinCon, type DraftChecked } from "./validate";
 
 /**
  * Guided build v2's second look (plan phase 2b): a critic reads the checked draft with its counts and a short list of what the
@@ -144,7 +144,7 @@ export function takeCritic(
     const inAt = numbered.findIndex((c) => c.oracleId === s.inId);
     if (outAt < 0 || inAt < 0) continue;
     const view = [...nonland.map((p) => pool.find((c) => c.oracleId === p.oracleId)!), ...numbered.filter((c) => !current.picks.some((p) => p.oracleId === c.oracleId))];
-    const one = applyCritic({ swaps: [{ out: outAt + 1, in: view.findIndex((c) => c.oracleId === s.inId) + 1, reason: s.reason }] }, current, view, pool, current.picks.filter((p) => p.protected).map((p) => p.oracleId));
+    const one = applyCritic({ swaps: [{ out: outAt + 1, in: view.findIndex((c) => c.oracleId === s.inId) + 1, reason: s.reason }] }, current, view, pool, current.picks.filter((p) => isWinCon(p, pool.find((c) => c.oracleId === p.oracleId))).map((p) => p.oracleId));
     if (one.applied.length === 0) continue;
     const next = recheck(one.reply);
     const kept = new Set(next.picks.map((p) => p.oracleId));

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { DraftPoolCard } from "./pool";
 import type { DraftReply } from "./prompt";
-import { checkDraft, landCountFor, LANDS_MAX, LANDS_MIN } from "./validate";
+import { isWinCon, checkDraft, landCountFor, LANDS_MAX, LANDS_MIN } from "./validate";
 
 const card = (i: number, over: Partial<DraftPoolCard> = {}): DraftPoolCard => ({
   oracleId: `o${i}`, name: `Card ${i}`, manaCost: null, typeLine: "Creature", oracleText: null, cmc: 3, roles: [], inclusion: null,
@@ -84,6 +84,23 @@ describe("checkDraft", () => {
     expect(out.picks.map((x) => x.oracleId)).toEqual(["o1", "o2", "o3"]);
     expect(out.spentCents).toBe(2000);
     expect(out.drops).toContainEqual({ name: "Card 4", rule: "budget" });
+  });
+});
+
+describe("checkDraft strategy cards", () => {
+  const p = [card(1, { keep: true, strategy: true, roles: ["draw"] }), card(2, { keep: true, strategy: true }), card(3, { keep: true }), card(4)];
+
+  it("keeps them all, in the roles the draft gave, and knows which of them win", () => {
+    const out = checkDraft({ ...reply([4]), cards: [{ n: 4, role: "ramp", reason: "" }, { n: 2, role: "wincon", reason: "Ends it." }], winCons: [2, 3] }, p, opts);
+    expect(out.picks.map((x) => [x.oracleId, x.role])).toEqual([["o1", "draw"], ["o2", "wincon"], ["o3", "keep"], ["o4", "ramp"]]);
+    expect(out.picks.filter((x) => isWinCon(x, p.find((c) => c.oracleId === x.oracleId))).map((x) => x.oracleId)).toEqual(["o2"]);
+    expect(out.drops).toEqual([]);
+  });
+
+  it("gives one up to break a combo, never the player's own Keep card", () => {
+    const out = checkDraft(reply([1, 3, 4]), p, { ...opts, banned: new Set(["o1", "o3"]) });
+    expect(out.picks.map((x) => x.oracleId)).toEqual(["o2", "o3", "o4"]);
+    expect(out.drops).toEqual([{ name: "Card 1", rule: "combo" }]);
   });
 });
 

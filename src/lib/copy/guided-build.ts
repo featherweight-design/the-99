@@ -167,7 +167,7 @@ export const guidedBuildCopy = {
       short: { owned: "My cards", cap: "Buy some", budget: "Budget" },
       budgetLabel: "Budget in dollars",
       budgetError: "Enter a whole-dollar budget from $1 to $5,000.",
-      keeps: "It keeps",
+      keeps: "Kept cards",
       around: (card: string) => `${card}, the card you built around`,
       picks: (pickCount: number) => `${pickCount} ${pickCount === 1 ? "pick" : "picks"} from the commander page`,
       keepsLine: "The sharpening never cuts these.",

@@ -5,7 +5,7 @@ import type { DraftCard } from "../draft";
 import type { GuidedFacts, ReadyTheme } from "../ready-v2";
 import type { CommanderRead } from "./commander-read";
 import type { DraftPoolCard } from "./pool";
-import type { DraftChecked } from "./validate";
+import { isWinCon, type DraftChecked } from "./validate";
 
 /**
  * What code checked on a finished draft (Ready's "What we weighed", addendum-ready-trust R2), from the run's own figures: the
@@ -47,7 +47,7 @@ export function draftFacts(i: {
     combos: i.bracket >= 4 && i.combos,
     spares: i.draft.filter((d) => byId.get(d.oracleId)?.source === "spare").length,
     // A protected pick is a win condition or a card the player kept; only the first are the deck's wins.
-    winCons: i.checked.picks.filter((p) => p.protected && !byId.get(p.oracleId)?.keep).map((p) => p.name),
+    winCons: i.checked.picks.filter((p) => isWinCon(p, byId.get(p.oracleId))).map((p) => p.name),
     wordsHeld: i.chips.filter((c) => c.hard).map((c) => c.label),
     criticSwaps: i.criticSwaps,
     notes: i.read?.notes ?? [],

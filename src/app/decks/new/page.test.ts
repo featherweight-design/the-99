@@ -58,8 +58,8 @@ describe("/decks/new", () => {
   it("carries a strategy's cards in place of the picks, behind its switch, and none that isn't this commander's", async () => {
     const [card, pick] = ["0000aaaa-0000-4000-8000-0000000000a1", "0000aaaa-0000-4000-8000-0000000000b2"];
     const carried = async () => {
-      const p = await props({ commander: COMMANDER, strategy: "gishath-1", select: pick }) as { strategyName?: string | null; selectedOracleIds?: string[] };
-      return [p.strategyName, p.selectedOracleIds];
+      const p = await props({ commander: COMMANDER, strategy: "gishath-1", select: pick }) as { strategy?: { name: string } | null; selectedOracleIds?: string[] };
+      return [p.strategy?.name ?? null, p.selectedOracleIds];
     };
     stub.strategy.mockResolvedValue({ id: "gishath-1", name: "Big hits", cardIds: [card] });
     expect(await carried()).toEqual([null, [pick]]);

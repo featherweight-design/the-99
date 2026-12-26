@@ -51,6 +51,8 @@ export type DraftPoolCard = {
   cents: number;
   /** A Keep chip names it: the draft must hold it. */
   keep: boolean;
+  /** Kept for a strategy the player picked, not because they named the card (`strategyCards`). */
+  strategy?: true;
   edhrecRank?: number | null;
   /** A Budget buy past the per-card cap (`budgetCardCap`), kept only as a bracket route (Hugh, 2026-12-22): shown to the draft marked
    *  ROUTE-ONLY and dropped by `checkDraft` if taken; only code's route (`overCapOk`) puts one in the deck. */
@@ -80,13 +82,16 @@ export type PoolRules = {
   inSets: ReadonlySet<string> | null;
   /** Deck cards that stay whatever the draft says (the player's own cards, and the ones they kept): held like a Keep chip. */
   pinned?: ReadonlySet<string>;
+  /** The picked strategies' cards that fit the player's limits (`keptStrategyCards`): kept like the pinned, but the app's choice, so a combo below
+   *  bracket 4 may still take one out. */
+  strategyCards?: ReadonlySet<string>;
   /** The nonland cap; `DRAFT_POOL_MAX` when absent (the cost-trim arm tries a leaner pool). */
   poolMax?: number;
   /** Budget's per-card cap (`budgetCardCap`); absent outside Budget. */
   cardCapCents?: number;
 };
 
-const isLand = (typeLine: string) => /\bLand\b/.test(typeLine.split("//")[0]);
+export const isLand = (typeLine: string) => /\bLand\b/.test(typeLine.split("//")[0]);
 
 function sourceOf(r: PoolInRow): Source {
   if (r.inDeck && r.spare) return "deck";
@@ -132,6 +137,7 @@ export function shapePool(rows: readonly PoolInRow[], rules: PoolRules): DraftPo
   const live = rules.chips;
   const avoid = new Set(live.flatMap((c) => (c.rule.kind === "avoid" ? [c.rule.oracleId] : [])));
   const keep = new Set([...live.flatMap((c) => (c.rule.kind === "keep" ? [c.rule.oracleId] : [])), ...(rules.pinned ?? [])]);
+  const planned = rules.strategyCards;
   const gcAllowed = rules.bracket >= 5 ? Infinity : GAME_CHANGER_LIMIT[rules.bracket as 1 | 2 | 3 | 4];
   const seen = new Set<string>();
   const out: DraftPoolCard[] = [];
@@ -141,7 +147,7 @@ export function shapePool(rows: readonly PoolInRow[], rules: PoolRules): DraftPo
     const land = isLand(r.typeLine);
     // Basics are the mana base's, which code builds: never a draft card.
     if (land && /\bBasic\b/.test(r.typeLine)) continue;
-    const kept = keep.has(r.oracleId);
+    const kept = keep.has(r.oracleId) || planned?.has(r.oracleId) === true;
     if (!kept && rules.inSets && !land && !rules.inSets.has(r.oracleId)) continue;
     if (!kept && r.gameChanger && gcAllowed === 0) continue;
     // Mass land denial is out below Unlimited (`MASS_LAND_DENIAL_LIMIT`): a drafted Harbinger of the Seas read a Clash deck as
@@ -163,6 +169,7 @@ export function shapePool(rows: readonly PoolInRow[], rules: PoolRules): DraftPo
       roles: classifyRoles({ typeLine: r.typeLine, oracleText: r.oracleText, keywords: [...r.keywords] }),
       inclusion: r.inclusion, gameChanger: r.gameChanger, fastMana: r.fastMana, theme: r.theme, land, source, inDeck: r.inDeck,
       cents: source === "deck" || source === "spare" ? 0 : (r.cents ?? 0), keep: kept, edhrecRank: r.edhrecRank ?? null,
+      ...(planned?.has(r.oracleId) && !keep.has(r.oracleId) ? { strategy: true } : {}),
       ...(r.extraTurn ? { extraTurn: true } : {}),
       ...(overCap ? { overCap: true } : {}),
     });

@@ -22,7 +22,12 @@ const LABEL = "font-mono text-[10px] font-medium uppercase leading-[1.35] tracki
 const TEXT = "m-0 text-[13px] leading-[1.6] text-[color:var(--fg-body)] [text-wrap:pretty]";
 const LINK = `${TOUCH_HIT_INLINE} inline-flex cursor-pointer items-center gap-[7px] border-0 bg-transparent p-0 font-sans text-[13px] text-[color:var(--accent-text)]`;
 const PRESS = "inline-flex min-h-[44px] items-center rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[14px] font-sans text-[13px] font-semibold text-[color:var(--fg)] no-underline transition-colors hover:border-[color:var(--accent)] hover:text-[color:var(--accent-hover)] md:min-h-[36px]";
-const CARD = "flex flex-col gap-[10px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[12px] md:p-[14px]";
+const CARD = "flex flex-col gap-[10px] rounded-[10px] border border-solid p-[12px] md:p-[14px]";
+const LOOK = {
+  page: "border-[color:var(--border)] bg-[color:var(--surface-sunken)]",
+  sheet: "border-[color:var(--border-strong)] bg-[color:var(--surface)]",
+  picked: "border-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,var(--surface))]",
+};
 
 /** How many cards a closed strategy shows, and how many rows an open one starts with. */
 const STRIP = 5;
@@ -51,8 +56,21 @@ function Holding({ id, card, newestAsOf }: { id: string; card: StrategyCardView;
   );
 }
 
+/** A card that opens its details on a page, and is only drawn in a sheet, which has no details of its own to open. */
+function Opens({ card, siblings, describedBy, className, children }: {
+  card: StrategyCardView; siblings: readonly Sibling[] | null; describedBy?: string; className: string; children: ReactNode;
+}) {
+  if (siblings === null) return <span className={className}>{children}</span>;
+  return (
+    <CardDetailTrigger oracleId={card.oracleId} name={card.name} siblings={siblings} imageUri={card.imageUri} preview describedBy={describedBy} className={`cursor-pointer p-0 ${className}`}>
+      {children}
+    </CardDetailTrigger>
+  );
+}
+
+/** `siblings` null: the cards don't open (`Opens`). */
 function KeyCards<C extends StrategyCardView>({ cards, siblings, newestAsOf, says }: {
-  cards: readonly C[]; siblings: readonly Sibling[]; newestAsOf: Date | null; says: (card: C) => string | null;
+  cards: readonly C[]; siblings: readonly Sibling[] | null; newestAsOf: Date | null; says: (card: C) => string | null;
 }) {
   const [all, setAll] = useState(false);
   const id = useId();
@@ -62,7 +80,7 @@ function KeyCards<C extends StrategyCardView>({ cards, siblings, newestAsOf, say
       <ul id={id} className="m-0 grid list-none gap-x-[22px] gap-y-[10px] p-0 md:grid-cols-2">
         {(all ? cards : cards.slice(0, ROWS)).map((c) => (
           <li key={c.oracleId}>
-            <CardDetailTrigger oracleId={c.oracleId} name={c.name} siblings={siblings} imageUri={c.imageUri} preview describedBy={`${id}-${c.oracleId}-own ${id}-${c.oracleId}-says`} className="flex w-full cursor-pointer items-start gap-[10px] p-0 text-left font-sans">
+            <Opens card={c} siblings={siblings} describedBy={`${id}-${c.oracleId}-own ${id}-${c.oracleId}-says`} className="flex w-full items-start gap-[10px] text-left font-sans">
               <Face imageUri={c.imageUri} className="h-[50px] w-[36px] flex-none" />
               <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
                 <span className="flex items-center gap-[8px]">
@@ -71,7 +89,7 @@ function KeyCards<C extends StrategyCardView>({ cards, siblings, newestAsOf, say
                 </span>
                 {says(c) !== null && <span id={`${id}-${c.oracleId}-says`} className="text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)]">{says(c)}</span>}
               </span>
-            </CardDetailTrigger>
+            </Opens>
           </li>
         ))}
       </ul>
@@ -85,15 +103,15 @@ function KeyCards<C extends StrategyCardView>({ cards, siblings, newestAsOf, say
 }
 
 /** What both kinds of card share: the words beside the cards, how many the reader owns, and the rest behind How it works. */
-function StrategyCard({ name, over, line, owns, cards, siblings, href, children }: {
-  name: string | null; over?: ReactNode; line: string | null; owns: (n: number, of: number) => string;
-  cards: readonly StrategyCardView[]; siblings: readonly Sibling[]; href: string; children: ReactNode;
+function StrategyCard({ name, over, line, owns, cards, siblings, look = "page", press, children }: {
+  name: string | null; over?: ReactNode; line: string | null; owns: string;
+  cards: readonly StrategyCardView[]; siblings: readonly Sibling[] | null; look?: keyof typeof LOOK; press: ReactNode; children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const spoken = name ?? copy.typical;
   return (
-    <article className={CARD}>
+    <article className={`${CARD} ${LOOK[look]}`}>
       <div className="flex flex-col gap-[10px] md:flex-row md:items-start md:justify-between md:gap-[20px]">
         <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
           {over}
@@ -104,12 +122,12 @@ function StrategyCard({ name, over, line, owns, cards, siblings, href, children 
           <div className="flex flex-none flex-col gap-[7px] md:items-end">
             <div className="flex gap-[5px]">
               {cards.slice(0, STRIP).map((c) => (
-                <CardDetailTrigger key={c.oracleId} oracleId={c.oracleId} name={c.name} siblings={siblings} imageUri={c.imageUri} preview className="flex-none cursor-pointer rounded-[4px] p-0">
-                  <Face imageUri={c.imageUri} className="h-[67px] w-[48px] md:h-[84px] md:w-[60px]" />
-                </CardDetailTrigger>
+                <Opens key={c.oracleId} card={c} siblings={siblings} className="flex-none rounded-[4px]">
+                  <Face imageUri={c.imageUri} className={look === "page" ? "h-[67px] w-[48px] md:h-[84px] md:w-[60px]" : "h-[59px] w-[42px]"} />
+                </Opens>
               ))}
             </div>
-            <span className="font-mono text-[11px] leading-[1.4] text-[color:var(--fg-muted)]">{owns(cards.filter((c) => c.owned).length, cards.length)}</span>
+            <span className="font-mono text-[11px] leading-[1.4] text-[color:var(--fg-muted)]">{owns}</span>
           </div>
         )}
       </div>
@@ -120,19 +138,27 @@ function StrategyCard({ name, over, line, owns, cards, siblings, href, children 
         <button type="button" aria-expanded={open} aria-controls={id} aria-label={open ? copy.shutAria(spoken) : copy.howAria(spoken)} onClick={() => setOpen(!open)} className={LINK}>
           {open ? copy.shut : copy.how}<Chevron kind="disclosure" open={open} />
         </button>
-        <Link href={href} aria-label={copy.buildAria(spoken)} className={PRESS}>
-          <ArrowLabel>{copy.build}</ArrowLabel>
-          <PendingReporter href={href} />
-        </Link>
+        {press}
       </div>
     </article>
   );
 }
 
+function BuildLink({ href, name }: { href: string; name: string }) {
+  return (
+    <Link href={href} aria-label={copy.buildAria(name)} className={PRESS}>
+      <ArrowLabel>{copy.build}</ArrowLabel>
+      <PendingReporter href={href} />
+    </Link>
+  );
+}
+
+const ownedOf = (cards: readonly StrategyCardView[]) => cards.filter((c) => c.owned).length;
+
 function TypicalCard({ typical, href, newestAsOf }: { typical: TypicalView; href: string; newestAsOf: Date | null }) {
   const siblings = typical.cards.map(toSibling);
   return (
-    <StrategyCard name={typical.name} line={typical.line} owns={copy.ownTypical} cards={typical.cards} siblings={siblings} href={href}>
+    <StrategyCard name={typical.name} line={typical.line} owns={copy.ownTypical(ownedOf(typical.cards), typical.cards.length)} cards={typical.cards} siblings={siblings} press={<BuildLink href={href} name={typical.name ?? copy.typical} />}>
       {typical.themes.length > 0 && (
         <div className="flex flex-col gap-[8px]">
           <span className={LABEL}>{copy.themes}</span>
@@ -152,11 +178,17 @@ function TypicalCard({ typical, href, newestAsOf }: { typical: TypicalView; href
   );
 }
 
-function IdeaCard({ idea, href, newestAsOf }: { idea: IdeaView; href: string; newestAsOf: Date | null }) {
-  const siblings = idea.cards.map(toSibling);
+/** A less obvious strategy: on the commander's page it builds a deck (`href`); in Guided build it is picked for one (`pick`), and counts the copies that are free for it. */
+export function IdeaCard({ idea, newestAsOf, ...way }: { idea: IdeaView; newestAsOf: Date | null } & ({ href: string } | { pick: { on: boolean; free: number; press: () => void } })) {
+  const pick = "pick" in way ? way.pick : null;
+  const siblings = pick ? null : idea.cards.map(toSibling);
   return (
     <StrategyCard
-      name={idea.name} line={idea.pitch} owns={copy.own} cards={idea.cards} siblings={siblings} href={href}
+      name={idea.name} line={idea.pitch} owns={copy.own(pick ? pick.free : ownedOf(idea.cards), idea.cards.length)} cards={idea.cards} siblings={siblings}
+      look={pick === null ? "page" : pick.on ? "picked" : "sheet"}
+      press={"pick" in way
+        ? <button type="button" aria-label={copy.guided.pressAria(way.pick.on ? "remove" : idea.kind, idea.name)} onClick={way.pick.press} className={`${PRESS} cursor-pointer`}>{copy.guided.press[way.pick.on ? "remove" : idea.kind]}</button>
+        : <BuildLink href={way.href} name={idea.name} />}
       over={(
         <span className="font-mono text-[10.5px] leading-[1.4]">
           <span className="text-[color:var(--accent-text)]">{copy.kind[idea.kind]}</span>

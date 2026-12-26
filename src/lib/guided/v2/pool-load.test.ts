@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../../../db", () => ({ db: {} }));
 
-import { poolOwnership, pulledCopies } from "./pool-load";
+import { poolOwnership, pulledCopies } from "./pull-ownership";
 
 const a = (owned: number, free: number) => ({ owned, free }) as Parameters<typeof poolOwnership>[0];
 

@@ -152,6 +152,20 @@ describe("beginGuidedV2", () => {
     expect(report.read).toBeNull();
   });
 
+  it("takes a strategy's card out of a combo only when nothing else can break it", async () => {
+    // o1 is the player's own Keep, o2 the strategy's: the player's stays.
+    poolLoad.mockResolvedValue([card(1, { keep: true }), card(2, { keep: true, strategy: true }), card(3)]);
+    const draftCall: DraftCall = async () => ({ ok: true, usage, value: { cards: [1, 2, 3].map((n) => ({ n, role: "engine", reason: "r" })), winCons: [], plan: null } });
+    const kept = async (combo: string[]) => {
+      const combosOf: CombosOf = async (ids) => (combo.every((id) => ids.includes(id)) ? [combo] : []);
+      const begun = await beginGuidedV2("u", "d", picks, [], {} as NodeJS.ProcessEnv, { draftCall, readCall, combosOf, models: { draft: "m", critic: null } });
+      if (!begun.ok) throw new Error("not begun");
+      return (await begun.run()).checked!.picks.map((p) => p.oracleId).sort();
+    };
+    expect(await kept(["o1", "o2"])).toEqual(["o1", "o3"]);
+    expect(await kept(["o2", "o3"])).toEqual(["o1", "o2"]);
+  });
+
   it("leaves a bracket 4 deck's combos alone", async () => {
     poolLoad.mockResolvedValue([card(1), card(2)]);
     const draftCall: DraftCall = async () => ({ ok: true, usage, value: { cards: [1, 2].map((n) => ({ n, role: "engine", reason: "r" })), winCons: [], plan: null } });
@@ -252,6 +266,29 @@ describe("beginGuidedV2 themes beyond the offer", () => {
     const draftCall: DraftCall = async (req) => { users.push(req.user); return { ok: true, usage, value: { cards: [{ n: 1, role: "engine", reason: "r" }], winCons: [], plan: null } }; };
     return { users, draftCall };
   };
+
+  it("builds a whole-deck strategy in place of every theme, with an addition beside it, and stores both", async () => {
+    poolLoad.mockResolvedValue([card(1, { keep: true }), card(2), card(3)]);
+    const strategy = (id: string, kind: "build" | "add", cards: string[]) => ({ id, kind, name: `Named ${id}`, pitch: `${id} pitch.`, wins: `${id} wins.`, turns: "", early: "", catch: "", hingeOracleId: null, cards: cards.map((oracleId) => ({ oracleId, job: `job ${oracleId}` })) });
+    const strategies = [strategy("deck", "build", ["o1"]), strategy("side", "add", ["o2"])];
+    let user = "", critic = "";
+    const draftCall: DraftCall = async (req) => { user = req.user; return { ok: true, usage, value: { cards: [{ n: 1, role: "engine", reason: "r" }], winCons: [1], plan: ["a", "b", "c"] } }; };
+    const criticCall: CriticCall = async (req) => { critic = req.user; return { ok: true, usage, value: { swaps: [] } }; };
+    const begun = await beginGuidedV2("u", "d", { ...picks, strategyKey: "plan", themes: [{ label: "Elves", key: "elves" }], strategies }, [], {} as NodeJS.ProcessEnv, { draftCall, criticCall, readCall, combosOf: noCombos });
+    expect(begun.ok).toBe(true);
+    if (!begun.ok) return;
+    expect(start.mock.calls[0][2]).toMatchObject({ strategy: { key: "plan", label: "Named deck" }, strategies });
+    await begun.run();
+    expect(poolLoad.mock.calls[0][3]).toMatchObject({ strategies });
+    expect(user).toContain("Named deck");
+    expect(user).toContain("deck pitch. deck wins.");
+    expect(user).toContain("- Card 1: job o1");
+    expect(user).toContain("ADDED BESIDE IT: Named side.");
+    expect(user).not.toContain("Elves");
+    expect(critic).toContain("Named deck");
+    expect(critic).toContain("Beside it: Named side.");
+    expect(finish.mock.calls[0][1]).toMatchObject({ status: "done", themes: [{ label: "Named deck", key: null }] });
+  });
 
   it("starts on the commander's own theme no card count offered, by our label, and still asks for it when the read fails", async () => {
     const { users, draftCall } = drafting();
