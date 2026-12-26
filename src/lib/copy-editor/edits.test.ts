@@ -95,3 +95,24 @@ describe("usedFills", () => {
     expect(usedFills(r, "{bogus} and {tools}")).toEqual(["tools"]);
   });
 });
+
+describe("a whole piece", () => {
+  const note = row("src/lib/copy/news-posts.ts#newsPostsCopy.fixture.note", "Zork one.\n\nZork two.");
+  const went = row("src/lib/copy/news-posts.ts#newsPostsCopy.fixture.went", "Zork one.\n\nZork two.");
+
+  it("keeps one blank line between paragraphs, however many were typed", () => {
+    expect(settled(note, "Plinth one.\nPlinth two. \n\n\n Plinth three.\n")).toBe("Plinth one.\n\nPlinth two.\n\nPlinth three.");
+  });
+
+  it("may gain and lose paragraphs, and only there", () => {
+    expect(check(note, "Plinth one.\n\nPlinth two.\n\nPlinth three.").problems).toEqual([]);
+    expect(check(note, "Plinth one.").problems).toEqual([]);
+    expect(check(note, "Plinth one.\nPlinth two.").problems).toHaveLength(1);
+    expect(check(row("src/lib/copy/a.ts#x", "Zork"), "Plinth one.\n\nPlinth two.").problems).toHaveLength(1);
+  });
+
+  it("may exclaim in a note, which is Hugh speaking, and not in the rest", () => {
+    expect(check(note, "Plinth!").problems).toEqual([]);
+    expect(check(went, "Plinth!").problems).toHaveLength(1);
+  });
+});

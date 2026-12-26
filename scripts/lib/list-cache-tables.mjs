@@ -100,6 +100,8 @@ export const PER_REQUEST_READS = {
   // Earn free credits (reward credits): a credit earned writes `credit_grants` and a tool run `model_calls`, and neither moves
   // the stamp. The launch note is read by date, and by a visit count that moves no stamp either.
   "src/lib/rewards/read.ts": "Home's Earn free credits reads the reader's earned credits and tools tried fresh on every request; neither moves a key Home has",
+  // The card about the newest big feature: the account's first day, read only while a post is waiting for the reader.
+  "src/lib/news/read.ts": "Home's feature card reads the account's first day fresh, only while a post is waiting; what the reader has opened or closed is in the cached payload's seen ids, whose write moves the stamp",
   "src/lib/rewards/launch-note.ts": "Home's launch note reads the date, the visit count and its spent stamp fresh on every request; a day passing moves no key Home has",
   // The Home feed (menu and Home PR 6): What's new and its lead story. \`feed_items\` carries no stamp trigger (a price
   // job, a friend's spare or a collection write adds an item without moving Home's key), and the catalog kinds arrive

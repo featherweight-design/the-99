@@ -20,6 +20,7 @@ export const POINTER_RING = new RegExp(String.raw`(?:^|[\s"'\x60{:])(?:active|fo
 /** Text-entry fields, whose focus look a pointer focus draws as well (rule F2). Each says which field. */
 const FIELDS: Record<string, string> = {
   "components/copy-editor/fill-field.tsx": "the copy editor's contenteditable field",
+  "components/copy-editor/prose-field.tsx": "the copy editor's writing box for a whole piece (a textarea)",
 };
 
 function files(dir: string): string[] {

@@ -5,6 +5,8 @@
 
 import { requireUserId } from "../../lib/auth";
 import { feedbackEnabled } from "../../lib/feedback/flag";
+import { featurePostsEnabled } from "../../lib/news/flag";
+import { livePosts } from "../../lib/news/posts";
 import { requestFlags } from "../../lib/flags/request";
 import { resolveTheme } from "../../lib/theme/server";
 import { AboutIndex, type IndexTile } from "../../components/about/pages/about-index";
@@ -44,7 +46,7 @@ export default async function AboutRoute() {
     <div className="flex flex-col pb-[30px] md:pb-[64px]">
       {/* The tiles are captures chosen in `theme`: a theme picked from the account menu asks the server again. */}
       <ThemeRefresh drawnIn={theme} />
-      <AboutIndex tiles={indexTiles(env, theme)} reportable={feedbackEnabled(env)} />
+      <AboutIndex tiles={indexTiles(env, theme)} reportable={feedbackEnabled(env)} latestPost={featurePostsEnabled(env) ? (livePosts(env)[0]?.copy.title ?? null) : null} />
       {/* Launch A2: the same quiet line /credits and /sign-up carry. */}
       <LegalLinks className="mt-[32px] px-[16px] md:px-[30px]" />
     </div>

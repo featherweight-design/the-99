@@ -34,7 +34,8 @@ export function exportSheet(root: string): { csv: string; editable: number; read
   };
 }
 
-const escapeFor = (q: CopyRow["quote"], s: string) => s.replace(/\\/g, "\\\\").replace(new RegExp(q === "`" ? "[`]|\\$\\{" : q, "g"), (m) => `\\${m}`);
+/** A paragraph break is written `\n\n`, never as a line break in the source: a quoted string cannot hold one. */
+const escapeFor = (q: CopyRow["quote"], s: string) => s.replace(/\\/g, "\\\\").replace(new RegExp(q === "`" ? "[`]|\\$\\{" : q, "g"), (m) => `\\${m}`).replace(/\n/g, "\\n");
 
 type RowEdit = { row: CopyRow; next: string };
 

@@ -1054,6 +1054,7 @@ export const flyerAdminCopy = {
  * already does.
  */
 export const flagCopy: Readonly<Record<SwitchName, { label: string; description: string }>> = {
+  FEATURE_POSTS_ENABLED: { label: "New in The 99", description: "The pages about big features at /new, the card on Home about the newest one, and the row on About. Someone signed out sees them only when this is on for everyone. Off, the pages answer 404." },
   FEEDBACK_ENABLED: { label: "Feedback", description: "Report a problem, the check-in on Home and the Feedback tab here." },
   FLYER_TRIAL_ENABLED: { label: "Flyer trial", description: "Gates the /join/<CODE> flyer sign-ups and the Flyer codes section on /admin/invites. Off retires every code." },
   GUIDED_V2_ENABLED: { label: "Guided build v2", description: "The Guided build drafts the whole deck from the commander read, for 3 credits, instead of swapping into the free fill. Needs Upgrade this precon on." },

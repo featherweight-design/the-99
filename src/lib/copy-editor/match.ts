@@ -2,6 +2,7 @@
 // `/api/copy-edit/rows`, and gets the keys back. Text with no match is not copy the editor knows (data such as a card or
 // theme name) and is left alone, never outlined.
 import type { EditorRow } from "./rows";
+import { isProse, paragraphsOf } from "./validate";
 
 export type Match = { row: EditorRow; how: "exact" | "pattern" };
 
@@ -24,6 +25,11 @@ export function indexRows(rows: readonly EditorRow[]): RowIndex {
   for (const row of rows) {
     const text = squash(row.text);
     if (!text) continue;
+    // A piece is drawn a paragraph at a time, so pressing any one of them opens the whole of it.
+    if (isProse(row.key)) {
+      for (const p of paragraphsOf(row.text)) exact.set(squash(p), [...(exact.get(squash(p)) ?? []), row]);
+      continue;
+    }
     if (!/\{[^{}]+\}/.test(text)) {
       exact.set(text, [...(exact.get(text) ?? []), row]);
       continue;

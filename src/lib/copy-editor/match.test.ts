@@ -104,3 +104,10 @@ describe("fillValues", () => {
     expect(fillValues(row("x", "Fixture {n} picks", ["n"]), undefined)).toEqual({});
   });
 });
+
+it("opens a whole piece from any one of its paragraphs", () => {
+  const key = "src/lib/copy/news-posts.ts#newsPostsCopy.fixture.went";
+  const i = indexRows([row(key, "Zork one.\n\nZork two.")]);
+  expect(matchText(i, "Zork two.").map((m) => m.row.key)).toEqual([key]);
+  expect(matchText(i, "Zork")).toEqual([]);
+});

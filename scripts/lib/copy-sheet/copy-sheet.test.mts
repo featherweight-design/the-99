@@ -272,3 +272,18 @@ describe("the real copy folder", () => {
     expect(applySheet(csv, process.cwd()).changes).toEqual([]);
   });
 });
+
+describe("a whole piece", () => {
+  const POSTS = 'export const newsPostsCopy = {\n  fixture: { note: "Zork one.\\n\\nZork two." },\n};\n';
+
+  it("reads as paragraphs and is written back as one quoted string", () => {
+    const root = tree({ "news-posts.ts": POSTS });
+    const { files } = applySheet(sheet(root, { "newsPostsCopy.fixture.note": 'Plinth "one".\n\nPlinth two!\n\nPlinth three.' }), root);
+    expect(files.get("src/lib/copy/news-posts.ts")).toBe(POSTS.replace('"Zork one.\\n\\nZork two."', '"Plinth \\"one\\".\\n\\nPlinth two!\\n\\nPlinth three."'));
+  });
+
+  it("imports back to no change when nobody edited it", () => {
+    const root = tree({ "news-posts.ts": POSTS });
+    expect(applySheet(exportSheet(root).csv, root).changes).toEqual([]);
+  });
+});

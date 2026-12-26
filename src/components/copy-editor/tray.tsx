@@ -125,8 +125,8 @@ export function Tray({ edits, rows, sub, modeOn, covered, onEdit, onRemove, onCl
                       <div className="truncate font-[family-name:var(--font-mono)] text-[11px] text-[color:var(--fg-faint)]">
                         {file} · {path}
                       </div>
-                      <div className="text-[13px] text-[color:var(--fg-faint)] line-through">{e.from}</div>
-                      <div className="text-[14px] text-[color:var(--fg)]">{e.to}</div>
+                      <div className="text-[13px] whitespace-pre-line text-[color:var(--fg-faint)] line-through">{e.from}</div>
+                      <div className="text-[14px] whitespace-pre-line text-[color:var(--fg)]">{e.to}</div>
                       {reason && <div className="mt-1 text-[12px] text-[color:var(--danger)]">{reason}</div>}
                       <div className="mt-1 flex gap-3 text-[12px]">
                         {row && !row.readOnly && (

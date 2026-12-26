@@ -33,6 +33,15 @@ describe("the sitemap routes", () => {
     }
   });
 
+  it("name the feature pages in the site's own file, and only while they are on for everyone", async () => {
+    expect(await (await file("site-1.xml")).text()).not.toContain("/new");
+    flags.env.FEATURE_POSTS_ENABLED = "true";
+    const xml = await (await file("site-1.xml")).text();
+    expect(xml).toContain("/new/card-scanning<");
+    expect(xml).not.toContain("/new/lore<");
+    expect(await (await file("cards-1.xml")).text()).not.toContain("/new");
+  });
+
   it("are a 404 while the public pages are off, and read nothing", async () => {
     flags.env = { PUBLIC_LANDING_ENABLED: "true" };
     for (const res of [await index(request), await file("cards-1.xml"), await llms(request)]) expect(res.status).toBe(404);

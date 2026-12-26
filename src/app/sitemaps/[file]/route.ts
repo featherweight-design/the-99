@@ -1,4 +1,6 @@
 import { resolveFlags } from "../../../lib/flags/snapshot";
+import { featurePostsEnabled } from "../../../lib/news/flag";
+import { livePosts, newsHref } from "../../../lib/news/posts";
 import { publicPagesEnabled } from "../../../lib/public/flag";
 import { siteOrigin } from "../../../lib/public/site-origin";
 import { parseSitemapFile, readSitemapPaths, SITEMAP_HEADERS, sitemapXml } from "../../../lib/public/sitemap";
@@ -10,9 +12,12 @@ const missing = () => new Response("Not found", { status: 404 });
 
 export async function GET(request: Request, { params }: { params: Promise<{ file: string }> }): Promise<Response> {
   const part = parseSitemapFile((await params).file);
-  if (!part || !publicPagesEnabled(await resolveFlags(null))) return missing();
-  const paths = await readSitemapPaths(part);
-  if (paths === null) return missing();
+  const env = await resolveFlags(null);
+  if (!part || !publicPagesEnabled(env)) return missing();
+  const stored = await readSitemapPaths(part);
+  if (stored === null) return missing();
+  // The feature pages, while they are on for everyone.
+  const paths = part.kind === "site" && featurePostsEnabled(env) ? [...stored, "/new", ...livePosts(env).map(newsHref)] : stored;
   const origin = (siteOrigin() ?? new URL(request.url)).origin;
   return new Response(sitemapXml(origin, paths), { headers: SITEMAP_HEADERS });
 }

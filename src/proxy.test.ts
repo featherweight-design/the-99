@@ -216,6 +216,22 @@ describe("the legal pages", () => {
   });
 });
 
+describe("the feature pages", () => {
+  // /new and the pages under it decide their own switch and answer 404 while it is off, so a stranger is never sent to sign in from one.
+  it("makes /new and everything under it public, and nothing that only starts with it", async () => {
+    for (const path of ["/new", "/new/", "/new/life-tracker"]) {
+      protect.mockClear();
+      await proxy(auth, request(path));
+      expect(protect).not.toHaveBeenCalled();
+    }
+    for (const path of ["/news", "/newest/x"]) {
+      protect.mockClear();
+      await proxy(auth, request(path));
+      expect(protect).toHaveBeenCalled();
+    }
+  });
+});
+
 describe("the problem report route", () => {
   // /report is read by a reader the crash screen sends there, signed in or not: public at its exact path, either slash form.
   it("makes /report public at its exact path, and nothing that only starts with it", async () => {
@@ -451,7 +467,7 @@ describe("the proxy's matcher", () => {
   });
   it("runs on a dotted path under every signed-in tree whose pages read the session (THE-99-1), and not on a file", async () => {
     const { unstable_doesMiddlewareMatch } = await import("next/experimental/testing/server");
-    for (const url of ["/decks/x.png", "/collection/sets/a.b", "/commanders/foo.php", "/friends/x.y", "/friend/a.b", "/join/a.b", "/admin/accounts/x.y", "/about/foo.php", "/out/wizards/x.y"]) {
+    for (const url of ["/decks/x.png", "/collection/sets/a.b", "/commanders/foo.php", "/friends/x.y", "/friend/a.b", "/join/a.b", "/admin/accounts/x.y", "/about/foo.php", "/out/wizards/x.y", "/new/foo.php"]) {
       expect(unstable_doesMiddlewareMatch({ config: proxyConfig, url }), url).toBe(true);
     }
     // About's images are files deeper under its path; the proxy never runs on one.

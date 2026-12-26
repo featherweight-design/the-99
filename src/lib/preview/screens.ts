@@ -68,6 +68,9 @@ export const DRAWN = {
   creditRefusals: { states: ["page"] },
   dataDown: { states: ["synergy", "availability", "allDown", "precons"] },
   report: { states: ["form", "sent", "failed"] },
+  // Every one is drawn whatever is switched on, so its words can be rewritten before its feature is out.
+  newPosts: { states: ["postStrategies", "postYours", "postLore", "postWins", "postGuided", "postTrades", "postTracker", "postChanges", "postScan"] },
+  newAround: { states: ["postList", "postHome", "postAbout"] },
   deleteAccount: { states: ["confirm", "failed", "password", "wrongPassword", "code", "wrongCode", "google", "deleted"] },
 } as const satisfies Partial<Record<ScreenName, Drawn>>;
 
@@ -88,7 +91,7 @@ const LINKED = {
 } as const satisfies Partial<Record<ScreenName, readonly (readonly [StateName, string])[]>>;
 
 export const GROUPS: readonly { name: GroupName; screens: readonly (DrawnScreen | keyof typeof LINKED)[] }[] = [
-  { name: "flagged", screens: ["openSignUp", "openHome", "release"] },
+  { name: "flagged", screens: ["newPosts", "newAround", "openSignUp", "openHome", "release"] },
   { name: "signedOut", screens: ["signIn", "joinFriend", "joinStore", "signUpInvite", "inviteOnly", "friendLinkOut", "friendLinkIn", "publicBox"] },
   { name: "empty", screens: ["homeNew", "homeNoDecks", "collectionEmpty", "commandersEmpty", "decksEmpty", "setsEmpty", "historyEmpty", "wishlistEmpty", "shoppingEmpty", "friendsEmpty"] },
   { name: "emails", screens: ["inviteEmail", "codeEmail", "launchEmail", "reportEmail"] },
