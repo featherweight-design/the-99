@@ -1,6 +1,8 @@
 "use server";
 
 import { requireUserId } from "../../lib/auth";
+import { readDeckStrategies, type DeckStrategies } from "../../lib/commander-strategies/deck";
+import { strategyIdeasEnabled } from "../../lib/commander-strategies/flag";
 import { requestFlags } from "../../lib/flags/request";
 import { readAllowance } from "../../lib/model/allowance";
 import { withPayments } from "../../lib/payments/flag";
@@ -34,6 +36,13 @@ export async function readTuningHub(deckId: string): Promise<HubTiles | null> {
     }),
   ]);
   return tiles && allowance ? { ...tiles, allowance } : tiles;
+}
+
+/** Refine strategy's one read. A PUBLIC ENDPOINT: null when the id is not a uuid or the reader's deck, and with the switch off. */
+export async function readRefineStrategy(deckId: string): Promise<DeckStrategies | null> {
+  const userId = await requireUserId();
+  if (!isUuid(deckId) || !strategyIdeasEnabled(await requestFlags(userId))) return null;
+  return readDeckStrategies(userId, deckId);
 }
 
 const HISTORY_TOOLS: ReadonlySet<string> = new Set<HistoryTool>(["suggested", "mana", "cuts"]);

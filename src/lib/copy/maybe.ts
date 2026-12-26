@@ -54,6 +54,7 @@ export const maybeCopy = {
     full: "The Maybeboard is full.",
     /** The move did not go through; nothing changed. */
     fallback: "We couldn’t move that card. Give it another try in a moment.",
+    fallbackMany: "We couldn’t move those cards. Give it another try in a moment.",
   },
 };
 

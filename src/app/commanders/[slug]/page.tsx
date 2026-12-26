@@ -12,6 +12,7 @@ import { isSchemaLagError } from "../../../lib/recs/store";
 import { CommanderDetail } from "../../../components/commanders/detail";
 import { readCommanderProse } from "../../../lib/prose/read";
 import { strategyIdeasEnabled } from "../../../lib/commander-strategies/flag";
+import { readDecksRunning } from "../../../lib/commander-strategies/deck";
 import { readCommanderStrategies, strategiesView, strategyCardIds } from "../../../lib/commander-strategies/read";
 import { readSynergyCards } from "./synergy-read";
 import { loadAvailability } from "../../../lib/decks/availability-query";
@@ -183,7 +184,7 @@ export default async function CommanderDetailPage({
   // printed on it together. The same read also carries the owned synergy and strategy cards' art, which `withChainArt` overlays below.
   // Fail-soft through `resolveOwnedPrintings`: a failed read keeps what was there.
   const store = await storeRead;
-  const [availability, { prices, newestAsOf }, ownedArt, openingArt] = await Promise.all([
+  const [availability, { prices, newestAsOf }, ownedArt, openingArt, strategyDecks] = await Promise.all([
     loadAvailability(userId, {
       oracleIds: [...new Set([...coveredOracleIds, ...[...synergyRead, ...strategyCards].map((c) => c.oracleId)])],
     }).catch((error) => {
@@ -201,6 +202,11 @@ export default async function CommanderDetailPage({
     resolveOwnedPrintings(userId, [...new Set([...coveredOracleIds, ...[...synergyRead, ...strategyCards].filter((c) => c.owned).map((c) => c.oracleId)])]),
     // The cards they do not own open on the printing `loadOpeningArt` picks, the one card details opens.
     loadOpeningArt(unownedIds, store),
+    // Which deck each strategy's Use it there names. Fail-soft: without it the cards draw no such line.
+    readDecksRunning(userId, commander.oracleId, strategyCards.map((c) => c.oracleId)).catch((error) => {
+      reportSurvived("commander.strategy-decks", error);
+      return [];
+    }),
   ]);
   // The printing the player owns for the cards they own, which is the one card details opens, else the opening one.
   const art = new Map([...openingArt, ...[...ownedArt].flatMap(([id, p]) => (p.imageUri ? [[id, p.imageUri] as const] : []))]);
@@ -236,6 +242,7 @@ export default async function CommanderDetailPage({
       newestAsOf={newestAsOf}
       prose={prose}
       strategies={stored && strategiesView(stored, { art, availability, prices })}
+      strategyDecks={strategyDecks}
     />
   );
 }

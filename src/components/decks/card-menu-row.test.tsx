@@ -28,7 +28,7 @@ const sol = {
 function handle(over: Partial<Handle> = {}): Handle {
   return {
     deckId: "d1", cards: [], spent: new Map(), add: vi.fn(), remove: vi.fn(), unpark: vi.fn(), restore: vi.fn(),
-    undo: vi.fn(async () => true), park: vi.fn(), out: vi.fn(() => async () => true), outRefusal: () => null, clearOutRefusal: vi.fn(), send: vi.fn(),
+    undo: vi.fn(async () => true), park: vi.fn(), out: vi.fn(() => async () => true), outRefusal: () => null, clearOutRefusal: vi.fn(), send: vi.fn(), sendAll: vi.fn(),
     holds: () => false, ...over,
   };
 }

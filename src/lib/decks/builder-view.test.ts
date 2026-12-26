@@ -25,11 +25,13 @@ describe("readBuilderView", () => {
   it("opens Tuning, with Consider asked of its hub, for the retired ?tab=consider", () => {
     expect(readBuilderView("consider")).toBe("tuning");
     expect(readHubTool("consider")).toBe("consider");
+    expect([readBuilderView("refine"), readHubTool("refine")]).toEqual(["tuning", "refine"]);
     for (const v of [undefined, "", "tuning", "analysis", ["consider"]]) expect(readHubTool(v)).toBeNull();
   });
 
   it("writes the address that reopens a tab with its tool: Consider's, and every other tab as itself", () => {
     expect(tabQuery("tuning", "consider")).toBe("consider");
+    expect(tabQuery("tuning", "refine")).toBe("refine");
     expect(readBuilderView(tabQuery("tuning", "consider"))).toBe("tuning");
     expect(readHubTool(tabQuery("tuning", "consider"))).toBe("consider");
     expect(tabQuery("tuning")).toBe("tuning");

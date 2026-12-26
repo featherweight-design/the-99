@@ -11,7 +11,7 @@ vi.mock("./add-card", () => ({ addCardToDeckFor: vi.fn() }));
 vi.mock("./remove-card", () => ({ removeOneCopyIn: vi.fn() }));
 vi.mock("./read", () => ({ requireDeck: vi.fn() }));
 
-import { isMaybeSource, MAYBE_LIMIT, parseMaybeUndo, readMaybe, sendOutFor } from "./maybe";
+import { isMaybeSource, MAYBE_LIMIT, parkManyFor, parseMaybeUndo, readMaybe, sendOutFor } from "./maybe";
 import { removeOneCopyIn } from "./remove-card";
 import { maybeCopy } from "../copy/maybe";
 
@@ -154,5 +154,38 @@ describe("migration: maybe_source_fits (Maybeboard addendum-fits)", () => {
   it("widens the source check to Find a deck for it (fits), keeping the other five", () => {
     expect(sqlText).toContain('DROP CONSTRAINT "deck_maybe_cards_source_check"');
     expect(sqlText).toContain("in ('search', 'details', 'cuts', 'suggested', 'list', 'fits')");
+  });
+});
+
+describe("several cards at once (Refine strategy)", () => {
+  const [A, B, C, D] = ["a", "b", "c", "d"].map((x) => x.repeat(8) + UUID.slice(8));
+  // What the transaction finds: the catalog's cards, the deck's, then the box's.
+  const found = (known: string[], held: string[], boxed: string[], partner: string | null = null) => {
+    const reads = [known, held, boxed].map((ids) => ids.map((oracleId) => ({ oracleId })));
+    const values = vi.fn((_rows: { oracleId: string }[]) => ({ onConflictDoNothing: async () => undefined }));
+    transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn({
+      execute: async () => ({ rows: [{ commander_oracle_id: UUID, partner_oracle_id: partner }] }),
+      select: () => ({ from: () => ({ where: async () => reads.shift() }) }),
+      insert: () => ({ values }),
+    }));
+    return values;
+  };
+
+  it("sends the cards in neither place, and passes over the deck's own, its commanders and one the catalog lacks", async () => {
+    const values = found([A, B, C, D, UUID], [B], [C], D);
+    expect(await parkManyFor("u1", "deck_1", [A, B, C, D, UUID], "suggested")).toMatchObject({ ok: true, changed: true, deckChanged: false, sent: [A] });
+    expect(values.mock.calls[0]![0]).toEqual([{ deckId: "deck_1", oracleId: A, source: "suggested" }]);
+  });
+
+  it("writes nothing with none left to send", async () => {
+    const values = found([A], [A], []);
+    expect(await parkManyFor("u1", "deck_1", [A], "suggested")).toMatchObject({ ok: true, changed: false });
+    expect(values).not.toHaveBeenCalled();
+  });
+
+  it("refuses them all when they don't all fit", async () => {
+    const values = found([A, B], [], Array.from({ length: MAYBE_LIMIT - 1 }, (_, i) => `x${i}`));
+    expect(await parkManyFor("u1", "deck_1", [A, B], "suggested")).toEqual({ ok: false, message: maybeCopy.error.full });
+    expect(values).not.toHaveBeenCalled();
   });
 });

@@ -18,9 +18,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { maybeCopy } from "../../lib/copy/maybe";
 import type { MaybeCard } from "../../lib/decks/maybe-read";
 import { captureClientError } from "../../lib/sentry/capture-client";
-import { parkCard, promoteMaybeCard, sendCardOut, undoMaybeMove, unparkCard, type MaybeActionResult } from "../../app/decks/maybe-actions";
+import { parkCard, parkCards, promoteMaybeCard, sendCardOut, undoMaybeMove, unparkCard, unparkCards, type MaybeActionResult } from "../../app/decks/maybe-actions";
 import { DeckRefusalToast } from "./token-refusal-toast";
-import { DeckMaybeCtx, type MaybeSpent } from "./deck-maybe-handle";
+import { DeckMaybeCtx, type MaybeSpent, type SentAll } from "./deck-maybe-handle";
 import { captureEngagement } from "../../lib/analytics/posthog";
 
 type Move = Extract<MaybeActionResult, { ok: true }>;
@@ -103,28 +103,34 @@ function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readon
   // A press with no slot: `holds` flips to `to` at once, the action runs behind it, a refusal flips it back.
   const heldRef = useRef<(oracleId: string) => boolean>(() => false);
   const heldNow = useCallback((oracleId: string) => heldRef.current(oracleId), []);
-  const press = useCallback((card: Named, to: boolean, move: () => Promise<MaybeActionResult>) => {
-    // A press from elsewhere (search cell, details, Tuning) answers for this card now: a stale slot would draw it as spent.
-    moves.current.delete(card.oracleId);
-    clearSlot(card.oracleId);
-    clearOutRefusal(card.oracleId);
-    clearTimeout(timers.current.get(card.oracleId));
-    setAnticipated((m) => new Map(m).set(card.oracleId, { to, from: heldNow(card.oracleId) }));
+  // `ids` move together: one action, and one refusal for them all. `settled` hears how it went, and takes a refusal's words from the page's toast.
+  const pressAll = useCallback((ids: readonly string[], to: boolean, move: () => Promise<MaybeActionResult>, settled?: (result: SentAll) => void) => {
     const lane = lanes.current;
-    const prior = lane.get(card.oracleId) ?? Promise.resolve();
-    const next: Promise<unknown> = prior.then(async () => {
-      const r = await run(move, "maybe.move");
-      if (!r) forget(card.oracleId);
-      // Answered but the deck never showed it: do not leave a state the page does not hold.
-      else {
-        clearTimeout(timers.current.get(card.oracleId));
-        timers.current.set(card.oracleId, setTimeout(() => forget(card.oracleId), 10_000));
+    for (const id of ids) {
+      // A press from elsewhere (search cell, details, Tuning) answers for this card now: a stale slot would draw it as spent.
+      moves.current.delete(id);
+      clearSlot(id);
+      clearOutRefusal(id);
+      clearTimeout(timers.current.get(id));
+    }
+    setAnticipated((m) => new Map([...m, ...ids.map((id) => [id, { to, from: heldNow(id) }] as const)]));
+    const next: Promise<unknown> = Promise.all(ids.map((id) => lane.get(id))).then(async () => {
+      const r = await run(move, "maybe.move", settled !== undefined, (message) => settled?.({ ok: false, message }));
+      if (r) settled?.({ ok: true, ids: r.sent ?? ids });
+      for (const id of ids) {
+        if (!r) forget(id);
+        // Answered but the deck never showed it: do not leave a state the page does not hold.
+        else {
+          clearTimeout(timers.current.get(id));
+          timers.current.set(id, setTimeout(() => forget(id), 10_000));
+        }
       }
     }).finally(() => {
-      if (lane.get(card.oracleId) === next) lane.delete(card.oracleId);
+      for (const id of ids) if (lane.get(id) === next) lane.delete(id);
     });
-    lane.set(card.oracleId, next);
+    for (const id of ids) lane.set(id, next);
   }, [run, clearSlot, clearOutRefusal, forget, heldNow]);
+  const press = useCallback((card: Named, to: boolean, move: () => Promise<MaybeActionResult>) => pressAll([card.oracleId], to, move), [pressAll]);
 
   // The box's two presses: the slot first, then the action behind it. A refusal takes the slot back.
   const spend = useCallback((card: MaybeCard, kind: MaybeSpent["kind"], move: () => Promise<MaybeActionResult>) => {
@@ -231,6 +237,12 @@ function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readon
       press(card, true, () => (side === "add" ? parkCard(deckId, card.oracleId, "suggested") : sendCardOut(deckId, card.oracleId, "suggested"))),
     [press, deckId],
   );
+  const sendAll = useCallback(
+    (ids: readonly string[], to: boolean, settled: (result: SentAll) => void) =>
+      // The lib's words for a move that did not go through name one card.
+      pressAll(ids, to, () => (to ? parkCards(deckId, [...ids], "suggested") : unparkCards(deckId, [...ids])), (r) => settled(!r.ok && r.message === c.error.fallback ? { ok: false, message: c.error.fallbackMany } : r)),
+    [pressAll, deckId],
+  );
   const held = useMemo(() => new Set(cards.map((x) => x.oracleId).filter((id) => !spent.get(id) || spent.get(id)?.restored)), [cards, spent]);
   useEffect(() => {
     heldRef.current = (id) => held.has(id);
@@ -240,8 +252,8 @@ function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readon
     return a && held.has(oracleId) === a.from ? a.to : held.has(oracleId);
   }, [anticipated, held]);
   const value = useMemo(
-    () => ({ deckId, cards, spent, add, remove, unpark, restore, undo, park, out, outRefusal, clearOutRefusal, send, holds }),
-    [deckId, cards, spent, add, remove, unpark, restore, undo, park, out, outRefusal, clearOutRefusal, send, holds],
+    () => ({ deckId, cards, spent, add, remove, unpark, restore, undo, park, out, outRefusal, clearOutRefusal, send, sendAll, holds }),
+    [deckId, cards, spent, add, remove, unpark, restore, undo, park, out, outRefusal, clearOutRefusal, send, sendAll, holds],
   );
   return (
     <DeckMaybeCtx.Provider value={value}>

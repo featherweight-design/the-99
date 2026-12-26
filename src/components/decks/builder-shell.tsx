@@ -59,6 +59,7 @@ import { StrategyBlock, strategyRingRows } from "./strategy-block";
 import { TuningIntro } from "./tuning-intro";
 import type { StrategyRead } from "@/lib/strategy/load";
 import { focusKeys, toFocus, type Focus } from "@/lib/strategy/focus-pick";
+import { RefineStrategy } from "./refine-strategy";
 import type { FocusCopies } from "./suggested-changes-intake";
 import { RoleCounterStrip } from "./role-counter-strip";
 import { ArrivalStrip } from "./arrival-strip";
@@ -100,7 +101,7 @@ import { BuilderTabs, useHiddenOnScrollDown, type BuilderView } from "./builder-
 import { DECK_CARDS_ATTR } from "./decklist-group";
 import type { TargetId } from "../../lib/discovery/targets";
 import { builderTabSpecs } from "../../lib/decks/builder-tab-specs";
-import { deckViewSearch, initialBuilderView, type DeckBody } from "../../lib/decks/builder-view";
+import { deckViewSearch, initialBuilderView, type AddressedTool, type DeckBody } from "../../lib/decks/builder-view";
 import type { FlipDeck } from "../../lib/decks/flip";
 import type { OpenFacts } from "../../lib/decks/open-entry";
 import { DeckPanelContext } from "./deck-panel";
@@ -328,8 +329,10 @@ interface BuilderShellProps {
   /** The tab this visit lands on, read off the URL by the route. Only the
       arrival: switching tabs stays component state, so nothing writes it back. */
   initialView?: BuilderView;
-  /** The Tuning tool the arrival opens on: Consider for a retired `?tab=consider` or a Consider landing (tool discovery B2). */
-  initialHubTool?: "consider" | null;
+  /** The Tuning tool the arrival opens on: Refine strategy for `?tab=refine`, Consider for a retired `?tab=consider` or a Consider landing (tool discovery B2). */
+  initialHubTool?: AddressedTool | null;
+  /** Refine strategy is on and this commander has strategies to measure (`hasDeckStrategies`). */
+  refineStrategy?: boolean;
   /** New cards for your decks (G2): the newest set still in its 30-day window, fits or not, so Suggested changes offers
    *  its New in chip on every deck while it is new. Null outside every window. */
   recentSet?: { name: string; lastDay: string } | null;
@@ -449,6 +452,7 @@ export function BuilderShell({
   versions = [],
   initialView = "deck",
   initialHubTool = null,
+  refineStrategy = false,
   recentSet = null,
   initialBody = null,
   notesData = null,
@@ -730,7 +734,7 @@ export function BuilderShell({
   );
   // A shortcut's ask for the hub (the trim line's `Proposed cuts →`), answered once per nonce.
   // Dropped once the hub has answered it, so a later visit to the tab opens on the landing.
-  // An arrival's `?tab=consider` or a Consider landing opens the hub on Consider (tool discovery B2).
+  // An arrival's `?tab=refine`, `?tab=consider` or a Consider landing opens the hub on that tool (tool discovery B2).
   const [hubRequest, setHubRequest] = useState<HubRequest | null>(() =>
     initialHubTool ? { tool: initialHubTool, nonce: 0 } : null,
   );
@@ -767,7 +771,7 @@ export function BuilderShell({
     // Arrival only: a tab row press lands through `landOnTabSwitch` (in `changeView`), Analyze's through `revealTabPanel`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // An arrival on Tuning by its address (`?tab=tuning`, the retired `?tab=consider`, a landing), counted once.
+  // An arrival on Tuning by its address (`?tab=tuning`, `?tab=refine`, the retired `?tab=consider`, a landing), counted once.
   useEffect(() => {
     if (view === "tuning") captureToolEvent("tuning_opened", { from: "url", tool: initialHubTool ?? "hub" });
     // Arrival only: the tab row's own presses are counted where they are made.
@@ -1322,6 +1326,10 @@ export function BuilderShell({
     if (open.members.length === 0 && open.spent.length === 0) setRoleSheet(null);
   }
   const commanderShortName = shortCommanderName(deck.commander.name);
+  // Refine strategy's Edit in the full Overview: Analysis, with the full Overview open once the tab draws it.
+  const [opensOverview, setOpensOverview] = useState(false);
+  const openedOverview = useCallback(() => setOpensOverview(false), []);
+  const editWins = () => { setOpensOverview(true); setView("analysis"); };
 
   // An add changes three numbers at once — the tile's button, the tab count and
   // a role cell — and a screen reader sees none of them, because all three are
@@ -2332,6 +2340,8 @@ export function BuilderShell({
                         onWrite={() => { setQuietReady(false); return synopsis.write(); }}
                         onRetry={(id) => { setQuietReady(false); return synopsis.retry(id); }}
                         onSeeWhich={openNoticesSheet}
+                        opensFull={opensOverview}
+                        onOpenedFull={openedOverview}
                         reanalyze={{
                           onPress: requestAnalysis,
                           disabled: profile.state.kind === "loading" || built !== bodySize,
@@ -2416,6 +2426,21 @@ export function BuilderShell({
                         // A failed read (`degraded`) draws no status rather than a false "nothing to consider".
                         counts: degraded ? null : { owned: considerOwned, toBuy: suggestions.length - considerOwned },
                       },
+                      ...(refineStrategy ? [{
+                        tool: "refine" as const,
+                        panel: (
+                          <RefineStrategy
+                            // Another commander is another set of strategies: read again.
+                            key={`${deck.commander.oracleId}:${deck.partner?.oracleId ?? ""}`}
+                            deckId={deck.id}
+                            commander={[deck.commander, ...(deck.partner ? [deck.partner] : [])].map((c) => shortCommanderName(c.name)).join(" and ")}
+                            inDeck={proxyEligibleIds}
+                            // Undefined only until the first answer: a later re-read keeps what is drawn.
+                            wins={shownOverview ? (asksWin && shownOverview.content.wins?.text) || null : asksWin && synopsis.view.kind !== "ready" && !synopsis.settled ? undefined : null}
+                            onEditWins={editWins}
+                          />
+                        ),
+                      }] : []),
                       {
                         tool: "suggested" as const,
                         panel: tuningPermits ? suggestedPanel(tuningPermits) : null,

@@ -11,6 +11,7 @@ import { captureClientError } from "../../lib/sentry/capture-client";
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 
 import { readTuningHub } from "../../app/decks/tuning-hub-actions";
+import { strategyIdeasCopy } from "../../lib/copy/strategy-ideas";
 import { tuningHubCopy as copy } from "../../lib/copy/tuning-hub";
 import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
 import { addPanelCopy } from "../../lib/copy/decks-builder";
@@ -40,6 +41,8 @@ export type HubToolSpec =
   /** Consider (tool discovery B2): the shipped Consider list, opened in place. `toolbar` rides the desktop tab row's right
    *  end while it is open (READINESS G5); the phone keeps the panel's own. `counts` is the list's owned and to-buy split. */
   | { tool: "consider"; panel: ReactNode; toolbar: ReactNode | null; counts: { owned: number; toBuy: number } | null }
+  /** Refine strategy (`STRATEGY_IDEAS_ENABLED`): the commander's strategies measured against this deck. Free to read, never inert. */
+  | { tool: "refine"; panel: ReactNode }
   | {
     tool: "suggested"; panel: ReactNode | null;
     /** No panel yet because the stored reading's peek has not answered: the tile waits, dimmed, on its own purpose rather
@@ -76,11 +79,12 @@ const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-US", { m
  *  heading while its first read is pending, which is replaced when it lands, so the first heading
  *  found is not the one to take. */
 const HEADING_IDS: Partial<Record<TuningTool, string>> = {
-  consider: "consider-heading", suggested: "tuning-heading", mana: "mana-heading", cuts: "cuts-heading", history: "history-heading",
+  consider: "consider-heading", refine: "refine-heading", suggested: "tuning-heading", mana: "mana-heading", cuts: "cuts-heading", history: "history-heading",
 };
 
 const NAMES: Record<TuningTool, string> = {
   consider: copy.tools.consider.name,
+  refine: strategyIdeasCopy.refine.name,
   suggested: copy.tools.suggested.name,
   mana: copy.tools.mana.name,
   cuts: copy.tools.cuts.name,
@@ -122,6 +126,10 @@ function tileOf(spec: HubToolSpec, tiles: HubTiles | null, now: number, hasCuts 
     const c = spec.counts;
     const status = !c ? "" : c.owned + c.toBuy === 0 ? copy.tools.consider.none : copy.tools.consider.status(c.owned, c.toBuy);
     return { tool: "consider", purpose: copy.tools.consider.purpose, cost: copy.tools.consider.cost, status, statusPhone: status, running: false, offer: false, inert: false };
+  }
+  if (spec.tool === "refine") {
+    const { purpose, cost } = strategyIdeasCopy.refine;
+    return { tool: "refine", purpose, cost, status: "", statusPhone: "", running: false, offer: false, inert: false };
   }
   if (spec.tool === "history") {
     const h = tiles?.history;
@@ -191,6 +199,20 @@ function tileOf(spec: HubToolSpec, tiles: HubTiles | null, now: number, hasCuts 
   const over = t.over(spec.over);
   return { tool: "cuts", purpose: t.purpose, cost: t.cost, status: over, statusPhone: over, running: false, offer: true, inert: false };
 }
+
+/** The width from which Consider's toolbar shares the tab row's line; under it the toolbar takes the next one. */
+const ROW_AT = {
+  lg: {
+    shell: "flex-wrap lg:flex-nowrap lg:[border-bottom:1px_solid_var(--border)]",
+    tabs: "max-lg:w-full max-lg:[border-bottom:1px_solid_var(--border)]",
+    toolbar: "max-lg:w-full max-lg:justify-between max-lg:pb-0 max-lg:pt-[10px]",
+  },
+  xl: {
+    shell: "flex-wrap xl:flex-nowrap xl:[border-bottom:1px_solid_var(--border)]",
+    tabs: "max-xl:w-full max-xl:[border-bottom:1px_solid_var(--border)]",
+    toolbar: "max-xl:w-full max-xl:justify-between max-xl:pb-0 max-xl:pt-[10px]",
+  },
+};
 
 /** The landing's "Tools" heading id, fixed so the Tuning intro's `Tools ↓` can scroll to it. */
 export const TUNING_TOOLS_HEAD_ID = "tuning-tools-head";
@@ -540,12 +562,15 @@ export function TuningHub({
   // How many runs History's loading rows stand for. A zero read before another tool was opened may be out of date (a free
   // count is recorded on opening), so it is only trusted when History is the first tool opened from the tiles.
   const countedRuns = tiles?.history?.runs || ((opening?.seq ?? 1) > 1 ? null : tiles?.history?.runs ?? null);
-  const historyTools = tools.flatMap((t): HistoryTool[] => (t.tool === "history" || t.tool === "consider" ? [] : [t.tool]));
+  const historyTools = tools.flatMap((t): HistoryTool[] => (t.tool === "history" || t.tool === "consider" || t.tool === "refine" ? [] : [t.tool]));
   // A tool that stopped being offered while it was open finishes in place (C8); one that is not
   // drawn at all (its switch is off) never opens.
   const opened = openTool ? tools.find((t) => t.tool === openTool) ?? null : null;
   const openedView = opened ? views.find((v) => v.tool === opened.tool)! : null;
   const toolbarOn = opened?.tool === "consider" && Boolean(opened.toolbar);
+  // Six tools' tabs drop their marks on a tablet, and Consider's toolbar keeps the line under them until the row holds both.
+  const crowded = tools.length > 5;
+  const row = crowded ? ROW_AT.xl : ROW_AT.lg;
   const reviewed = review && opened?.tool === review.run.tool ? review : null;
   const reviewing = reviewed && !reviewed.left ? reviewed : null;
 
@@ -585,8 +610,8 @@ export function TuningHub({
         <>
           {/* DESKTOP: an underline tab row, deliberately unlike the deck tabs' filled pills. */}
           {/* With Consider's toolbar on a tablet the tabs take the whole row, rule and all, and the toolbar the line under them. */}
-          <div className={`anim-gentle-in hidden items-end gap-x-[16px] md:flex ${toolbarOn ? "flex-wrap lg:flex-nowrap lg:[border-bottom:1px_solid_var(--border)]" : "[border-bottom:1px_solid_var(--border)]"}`}>
-          <div role="tablist" aria-label={copy.title} className={`flex gap-[22px] ${toolbarOn ? "max-lg:w-full max-lg:[border-bottom:1px_solid_var(--border)]" : ""}`}>
+          <div className={`anim-gentle-in hidden items-end gap-x-[16px] md:flex ${toolbarOn ? row.shell : "[border-bottom:1px_solid_var(--border)]"}`}>
+          <div role="tablist" aria-label={copy.title} className={`flex gap-[22px] ${crowded ? "whitespace-nowrap max-lg:gap-[16px]" : ""} ${toolbarOn ? row.tabs : ""}`}>
             {[null, ...tools.map((t) => t.tool)].map((id, i) => {
               const active = id === opened.tool;
               const view = id ? views.find((v) => v.tool === id) : null;
@@ -613,7 +638,7 @@ export function TuningHub({
                 >
                   {id ? (
                     // The mark's own ink by state (design table `TuningToolMark`), apart from its label's.
-                    <span style={{ color: active ? "var(--accent-text)" : view?.inert ? "var(--fg-locked)" : "var(--fg-body)" }}>
+                    <span className={crowded ? "max-lg:hidden" : undefined} style={{ color: active ? "var(--accent-text)" : view?.inert ? "var(--fg-locked)" : "var(--fg-body)" }}>
                       <TuningToolMark tool={id} size={14} />
                     </span>
                   ) : null}
@@ -625,7 +650,7 @@ export function TuningHub({
           </div>
           {/* Consider's sort and counts ride the row's right end (READINESS G5): a peer of the tablist, never inside it. */}
           {opened.tool === "consider" && opened.toolbar ? (
-            <div data-hub-toolbar="" className="ml-auto flex items-center gap-[12px] whitespace-nowrap pb-[8px] max-lg:w-full max-lg:justify-between max-lg:pb-0 max-lg:pt-[10px]">{opened.toolbar}</div>
+            <div data-hub-toolbar="" className={`ml-auto flex items-center gap-[12px] whitespace-nowrap pb-[8px] ${row.toolbar}`}>{opened.toolbar}</div>
           ) : null}
           </div>
           {/* PHONE: the tool alone under a picker row; its sheet is the switcher, and its All tools row the way back to the landing. */}
@@ -677,8 +702,8 @@ export function TuningHub({
           {holding && short && opened.tool === "cuts" ? (
             <div ref={otherToolsRef} data-other-tools="" role="group" aria-labelledby={otherToolsLabelId} className="flex flex-col gap-[10px] pt-[16px]" style={{ borderTop: "1px solid var(--border)" }}>
               <span id={otherToolsLabelId} className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em]" style={{ color: "var(--fg-faint)" }}>{copy.otherTools}</span>
-              <div className="grid grid-cols-1 gap-[8px] md:grid-cols-4 md:gap-[10px] md:[&>*]:min-h-[96px]">
-                {views.filter((v) => v.tool !== "cuts").map((v) => <ToolTile key={v.tool} view={v} narrow onOpen={() => open(v.tool, { focus: true, scroll: true })} onLink={followLink} onConsider={openConsider} />)}
+              <div className="grid grid-cols-1 gap-[8px] md:grid-cols-[repeat(auto-fit,minmax(150px,1fr))] md:gap-[10px] md:[&>*]:min-h-[96px]">
+                {views.filter((v) => v.tool !== "cuts").map((v) => <ToolTile key={v.tool} view={v} onOpen={() => open(v.tool, { focus: true, scroll: true })} onLink={followLink} onConsider={openConsider} />)}
               </div>
             </div>
           ) : null}
@@ -698,7 +723,7 @@ export function TuningHub({
           {/* A tile can sit below the fold, and the tool opens in its place starting at the tab row:
               bring the hub's top into view, as a shortcut does (Hugh, 2026-10-11), smoothly unless the
               reader asks for reduced motion (`reveal`). */}
-          {views.map((v) => <ToolTile key={v.tool} view={v} onOpen={() => open(v.tool, { focus: true, scroll: true })} onLink={followLink} onConsider={openConsider} />)}
+          {views.map((v, i) => <ToolTile key={v.tool} view={v} wide={i === 0 && views.length % 2 === 1} onOpen={() => open(v.tool, { focus: true, scroll: true })} onLink={followLink} onConsider={openConsider} />)}
             </div>
           </div>
         </div>
@@ -732,8 +757,8 @@ const TILE_TARGETS: Partial<Record<TuningTool, TargetId>> = {
   suggested: "suggested-changes", mana: "mana-balance", cuts: "proposed-cuts",
 };
 
-function ToolTile({ view, onOpen, onLink, onConsider = null, narrow = false }: {
-  view: TileView; onOpen: () => void; onLink?: (go: "topOff" | "cuts" | "analysis") => void; onConsider?: (() => void) | null; narrow?: boolean;
+function ToolTile({ view, onOpen, onLink, onConsider = null, wide = false }: {
+  view: TileView; onOpen: () => void; onLink?: (go: "topOff" | "cuts" | "analysis") => void; onConsider?: (() => void) | null; wide?: boolean;
 }) {
   const name = NAMES[view.tool];
   const targetRef = useTarget(TILE_TARGETS[view.tool] ?? null);
@@ -781,8 +806,8 @@ function ToolTile({ view, onOpen, onLink, onConsider = null, narrow = false }: {
       )}
     </>
   );
-  // Consider spans both columns of the landing from md (README Q2); the Other tools row gives every tile one cell.
-  const shell = `flex min-h-[44px] flex-col gap-[6px] rounded-[10px] px-[14px] py-[12px] text-left md:min-h-[112px] md:px-[16px] md:py-[14px] ${view.tool === "consider" && !narrow ? "md:col-span-2" : ""}`;
+  // The landing's first tile spans both columns from md when the count is odd, so no row ends in a gap; the Other tools row gives every tile one cell.
+  const shell = `flex min-h-[44px] flex-col gap-[6px] rounded-[10px] px-[14px] py-[12px] text-left md:min-h-[112px] md:px-[16px] md:py-[14px] ${wide ? "md:col-span-2" : ""}`;
   if (view.inert) {
     return (
       <div ref={targetRef} data-tool-tile={view.tool} data-inert="" className={shell} style={{ background: "transparent", border: "1px dashed var(--border-dashed)" }}>

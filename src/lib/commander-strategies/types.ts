@@ -31,6 +31,8 @@ export type TypicalView = {
   themes: { label: string; count: number }[];
   cards: (StrategyCardView & { inclusionPct: number | null })[];
 };
+/** A deck of the reader's with this commander, and which of the strategies' cards it runs. */
+export type DeckHolding = { id: string; name: string; cardIds: string[] };
 export type CommanderStrategiesView = { typical: TypicalView | null; ideas: IdeaView[] };
 /** A strategy as a run stores it, so a retry sends the one it was given and an old result still draws after the strategies are rewritten. */
 export type RunStrategy = {

@@ -52,6 +52,7 @@ vi.mock("../../../lib/commander-strategies/read", async (original) => ({
   ...(await original<typeof import("../../../lib/commander-strategies/read")>()),
   readCommanderStrategies: m.readCommanderStrategies,
 }));
+vi.mock("../../../lib/commander-strategies/deck", () => ({ readDecksRunning: async () => [] }));
 vi.mock("./synergy-read", () => ({ readSynergyCards: async () => [{ oracleId: "syn-1", owned: false }] }));
 vi.mock("../../../lib/decks/availability-query", () => ({ loadAvailability: async () => new Map() }));
 vi.mock("../../../lib/decks/price-query", () => ({ loadPrices: m.loadPrices }));

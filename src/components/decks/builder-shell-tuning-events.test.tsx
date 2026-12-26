@@ -92,3 +92,27 @@ describe("BuilderShell — tuning_opened", () => {
     expect(tuningEvents()).toEqual([]);
   });
 });
+
+describe("BuilderShell — Refine strategy", () => {
+  const tools = () => (seen.hub as unknown as { tools: { tool: string; panel: React.ReactElement<{ commander: string; inDeck: Set<string>; onEditWins: () => void }> }[] }).tools;
+  const draw = (refineStrategy: boolean) => render(
+    <BuilderShell mix={recommendedMix(null, false)} deck={DECK} suggestions={[]} degraded={false} firstRun={false}
+      commanderIdentity={["B", "R", "G"]} arrivedFromImport={false} newestAsOf={null}
+      initialView="tuning" initialHubTool="refine" refineStrategy={refineStrategy} />,
+  );
+
+  it("is a tool after Consider when the page offers it, and no tool at all otherwise", () => {
+    const { unmount } = draw(false);
+    expect(tools().map((t) => t.tool)).not.toContain("refine");
+    unmount();
+    draw(true);
+    expect(tools().slice(0, 3).map((t) => t.tool)).toEqual(["consider", "refine", "suggested"]);
+  });
+
+  it("measures against the deck's own list", () => {
+    draw(true);
+    const { commander, inDeck } = tools()[1]!.panel.props;
+    expect(commander).toBe("Korvold");
+    expect(inDeck.has("sol-ring")).toBe(true);
+  });
+});

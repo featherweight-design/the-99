@@ -24,7 +24,7 @@ const onRetry = vi.fn();
 const onReanalyze = vi.fn();
 const onSeeWhich = vi.fn();
 const inert = (el: HTMLElement) => el.getAttribute("aria-disabled") === "true";
-type Over = Partial<{ readingFresh: boolean; busy: boolean; pressed: boolean; announceReady: boolean; settled: boolean; reanalyzeBlocked: boolean; wins: React.ReactNode }>;
+type Over = Partial<{ readingFresh: boolean; busy: boolean; pressed: boolean; announceReady: boolean; settled: boolean; reanalyzeBlocked: boolean; wins: React.ReactNode; opensFull: boolean; onOpenedFull: () => void }>;
 const tree = (state: SynopsisState, over: Over = {}) => (
   <CreditUsesContext.Provider value={loadUses}>
     <CardDetailProvider fetchCard={async () => null}>
@@ -41,6 +41,8 @@ const tree = (state: SynopsisState, over: Over = {}) => (
         onRetry={onRetry}
         onSeeWhich={onSeeWhich}
         wins={over.wins}
+        opensFull={over.opensFull}
+        onOpenedFull={over.onOpenedFull}
         reanalyze={{ onPress: onReanalyze, disabled: over.reanalyzeBlocked ?? false, note: null }}
       />
     </CardDetailProvider>
@@ -720,6 +722,15 @@ describe("a saved note the overview has not read", () => {
     const said = within(screen.getByRole("dialog")).getByText("the plan").parentElement!.textContent!;
     expect(said.indexOf("Ramp early with")).toBeLessThan(said.indexOf("the plan"));
     expect(said.indexOf("the plan")).toBeLessThan(said.indexOf(copy.modal.sections.primer));
+  });
+
+  it("arrives with the full Overview open when asked to, and says so once", () => {
+    const onOpenedFull = vi.fn();
+    const { rerender } = draw(synopsisState(), { opensFull: true, onOpenedFull });
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    rerender(tree(synopsisState(), { opensFull: false, onOpenedFull }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(onOpenedFull).toHaveBeenCalledTimes(1);
   });
 
   it("says a failed rewrite without calling the overview older than the list, and never that it is ready", () => {

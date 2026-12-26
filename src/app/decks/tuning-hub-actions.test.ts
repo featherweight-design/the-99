@@ -14,12 +14,15 @@ vi.mock("../../lib/tuning/history-read", () => ({
 
 const allowance = vi.fn(async (..._a: unknown[]): Promise<unknown> => ({ used: 0, limit: 1, reopensAt: null, nextAt: null }));
 vi.mock("../../lib/model/allowance", () => ({ readAllowance: (...a: unknown[]) => allowance(...a) }));
-vi.mock("../../lib/flags/request", () => ({ requestFlags: async () => ({}) }));
+const flags = vi.hoisted(() => ({ now: {} as Record<string, string> }));
+vi.mock("../../lib/flags/request", () => ({ requestFlags: async () => flags.now }));
+const strategies = vi.hoisted(() => vi.fn(async (..._a: unknown[]) => ({ strategies: { typical: null, ideas: [] }, newestAsOf: null })));
+vi.mock("../../lib/commander-strategies/deck", () => ({ readDeckStrategies: strategies }));
 vi.mock("../../lib/sentry/capture", () => ({ captureServerError: () => undefined }));
 
 import { reapReaderRuns } from "../../lib/tuning/reap-runs";
 import { HUB_TOOLS } from "../../lib/tuning/flag";
-import { readTuningHistory, readTuningHub, readTuningPastRun } from "./tuning-hub-actions";
+import { readRefineStrategy, readTuningHistory, readTuningHub, readTuningPastRun } from "./tuning-hub-actions";
 
 const DECK = "00000000-0000-4000-8000-000000000001";
 
@@ -66,5 +69,17 @@ describe("the hub's reads reap the reader's abandoned runs before they describe 
   it("reaps nothing for an id that is not a deck's", async () => {
     await readTuningHistory("nope", null, null);
     expect(reapReaderRuns).not.toHaveBeenCalled();
+  });
+});
+
+describe("Refine strategy's read", () => {
+  it("reads the reader's own deck with the switch on, and nothing with it off or for an id that is not a deck's", async () => {
+    flags.now = {};
+    expect(await readRefineStrategy(DECK)).toBeNull();
+    flags.now = { STRATEGY_IDEAS_ENABLED: "true" };
+    expect(await readRefineStrategy("nope")).toBeNull();
+    expect(strategies).not.toHaveBeenCalled();
+    expect(await readRefineStrategy(DECK)).not.toBeNull();
+    expect(strategies).toHaveBeenCalledWith("u1", DECK);
   });
 });

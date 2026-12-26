@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { CommanderStrategiesView } from "../../lib/commander-strategies/types";
+import type { CommanderStrategiesView, DeckHolding } from "../../lib/commander-strategies/types";
 import { strategyIdeasCopy as copy } from "../../lib/copy/strategy-ideas";
 import { CardDetailProvider } from "../cards/card-detail-provider";
 import { StrategyIdeas } from "./strategy-ideas";
@@ -21,8 +21,8 @@ const view = (over: Partial<CommanderStrategiesView> = {}): CommanderStrategiesV
   }],
   ...over,
 });
-const draw = (strategies = view()) =>
-  render(<CardDetailProvider><StrategyIdeas strategies={strategies} commanderOracleId="boss" newestAsOf={asOf} /></CardDetailProvider>);
+const draw = (strategies = view(), decks?: DeckHolding[]) =>
+  render(<CardDetailProvider><StrategyIdeas strategies={strategies} commanderOracleId="boss" newestAsOf={asOf} decks={decks} /></CardDetailProvider>);
 
 describe("StrategyIdeas", () => {
   it("leads with the typical strategy, then the less obvious ones, each with what the reader owns", () => {
@@ -61,6 +61,20 @@ describe("StrategyIdeas", () => {
     draw();
     expect(screen.getByRole("link", { name: "Build with Reanimator and graveyard" })).toHaveAttribute("href", "/decks?commander=boss");
     expect(screen.getByRole("link", { name: "Build with Walkers" })).toHaveAttribute("href", "/decks?commander=boss&strategy=boss-1");
+  });
+
+  it("names the deck of theirs that runs the most of each strategy, and goes to its Refine strategy", () => {
+    draw(view(), [{ id: "d1", name: "Older", cardIds: ["c1"] }, { id: "d2", name: "Newer", cardIds: ["c1", "c4", "c0"] }]);
+    expect(screen.getByText(copy.deckRuns(2, 3, "Newer"))).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: copy.deckUseAria("Walkers", "Newer") })).toHaveAttribute("href", "/decks/d2?tab=refine");
+  });
+
+  it("takes the first of the decks that tie, one with none of the cards included, and says nothing with no deck", () => {
+    const { unmount } = draw(view({ typical: null }), [{ id: "d1", name: "First", cardIds: [] }, { id: "d2", name: "Second", cardIds: [] }]);
+    expect(screen.getByText(copy.deckRuns(0, 3, "First"))).toBeInTheDocument();
+    unmount();
+    draw();
+    expect(screen.queryByRole("link", { name: /^Use / })).toBeNull();
   });
 
   it("draws nothing with no strategy at all, and no group with none in it", () => {

@@ -68,6 +68,10 @@ export function strategyCardsQuery(userId: string, ids: string[]) {
 export const strategyCardIds = (stored: StoredStrategies | null): { oracleId: string; owned: boolean }[] =>
   stored ? [...stored.cards].map(([oracleId, { owned }]) => ({ oracleId, owned })) : [];
 
+/** The typical strategy needs EDHREC's deck count and something to say: a theme that names it, or our sentence. */
+export const hasTypical = (support: { decks: number | null; tags: NonNullable<StoredStrategies["support"]>["tags"]; line: string | null } | null | undefined): boolean =>
+  !!support?.decks && (support.line !== null || typicalName(typicalThemes(support.tags)) !== null);
+
 /** The strategies as the page draws them. A card the catalog has lost since is left out; the typical one needs EDHREC's count and something to say. */
 export function strategiesView(
   stored: StoredStrategies,
@@ -86,7 +90,7 @@ export function strategiesView(
   const keyCards = stored.keyCards.toSorted((a, b) => (b.inclusion ?? -1) - (a.inclusion ?? -1))
     .flatMap((k) => view(k.oracleId).map((c) => ({ ...c, inclusionPct: k.inclusion === null ? null : Math.round(k.inclusion) })));
   return {
-    typical: support && (name !== null || support.line !== null)
+    typical: support && hasTypical(support)
       ? { name, decks: support.decks, line: support.line, themes, cards: keyCards }
       : null,
     ideas: stored.ideas.map((i) => ({

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { readTuningHistory, readTuningHub, readTuningPastRun } from "../../app/decks/tuning-hub-actions";
+import { strategyIdeasCopy } from "../../lib/copy/strategy-ideas";
 import { tuningHubCopy as copy } from "../../lib/copy/tuning-hub";
 import type { HubTiles } from "../../lib/tuning/hub-tiles";
 import { TuningHub, type HubToolSpec } from "./tuning-hub";
@@ -95,6 +96,16 @@ describe("TuningHub landing", () => {
     await act(async () => {});
     expect(tile("cuts").tagName).toBe("DIV");
     expect(tile("cuts").hasAttribute("data-inert")).toBe(true);
+  });
+
+  it("draws Refine strategy with what it costs, and opens it", async () => {
+    render(<TuningHub deckId="d" drawn tools={[{ tool: "refine", panel: <h3 id="refine-heading">refine-panel</h3> }, suggested(), cuts(4)]} />);
+    expect(tile("refine").textContent).toContain(strategyIdeasCopy.refine.cost);
+    // Three tiles: the first takes the row, so none is left alone at the end.
+    expect(tile("refine").className).toContain("md:col-span-2");
+    expect(tile("suggested").className).not.toContain("md:col-span-2");
+    fireEvent.click(tile("refine"));
+    await waitFor(() => expect(screen.getByText("refine-panel")).toBeInTheDocument());
   });
 
   it("draws Suggested changes inert, saying why, when the deck has no reading", () => {
