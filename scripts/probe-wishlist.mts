@@ -138,6 +138,19 @@ async function main() {
     check("a Replace that reaches Y's want collects it", (await lineCount()) === 0
       && (await collected.loadCollectedNotices(B)).some((n) => n.oracleId === Y && n.quantity === 2));
 
+    // Undo: the revert of the write that collected a line puts the line back as it was, and its notice goes.
+    const Z = (await db.execute<{ oracle_id: string }>(sql`
+      select oracle_id from cards where type_line like '%Creature%' order by oracle_id offset 2 limit 1`)).rows[0].oracle_id;
+    check("B wants one Z", (await wishlist.setWishlistQuantity(B, Z, 1))?.status === "wanted");
+    const addId = randomUUID();
+    const added = await applyCollectionChange(B, { kind: "add", items: [{ oracleId: Z, setCode: "prb", condition: null, quantity: 1 }] }, { id: addId });
+    check("adding Z collects it", added.status === "applied" && (await wishlist.loadWishlist(B)).every((l) => l.oracleId !== Z));
+    const undone = await applyCollectionChange(B, { kind: "revert", entryId: addId }, { id: randomUUID() });
+    check("reverting that add puts Z back on the wishlist, with no notice", undone.status === "applied"
+      && (await wishlist.loadWishlist(B)).some((l) => l.oracleId === Z && l.quantity === 1)
+      && (await collected.loadCollectedNotices(B)).every((n) => n.oracleId !== Z), undone.status);
+    await wishlist.clearWishlistLine(B, Z);
+
     const shown = await collected.loadCollectedNotices(B);
     await collected.dismissCollected(B, shown);
     check("B clears a line", (await wishlist.setWishlistQuantity(B, X, 9))?.status === "wanted" && await wishlist.clearWishlistLine(B, X));
