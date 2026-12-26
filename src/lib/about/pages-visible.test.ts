@@ -157,17 +157,16 @@ describe("Suggested changes v2's About errata (Small items 6, item 3)", () => {
     expect(tuning(PARENTS).rules[0].key).toBe("rule/pick");
   });
 
-  it("draws the two v2 rows in place of the empty-handed row", () => {
+  it("draws the empty-handed row and v2's short-run row", () => {
     // Look deeper's switch and the Analysis tab's are retired (always on), so it sits in the list.
     expect(creditRows(PARENTS))
-      .toEqual([creditRow(0), creditRow(1), CUTS_ROW_NAME, creditRow(6), creditRow(7)]);
+      .toEqual([creditRow(0), creditRow(1), CUTS_ROW_NAME, creditRow(5), creditRow(6)]);
   });
 
   it("draws the v2 rows whatever the retired switches say, its own name set off included", () => {
     const rows = creditRows({ ANALYSIS_TAB_ENABLED: "off", TUNING_ENABLED: "off", SUGGESTED_CHANGES_V2_ENABLED: "off" });
-    expect(rows).not.toContain(creditRow(5));
+    expect(rows).toContain(creditRow(5));
     expect(rows).toContain(creditRow(6));
-    expect(rows).toContain(creditRow(7));
   });
 
   it("announces the pick card as new to a reader who has seen everything else", () => {

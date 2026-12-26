@@ -157,7 +157,7 @@ describe("Credits", () => {
     it("with welcome credits off draws no strip, and the row and its cost still show", () => {
       render(<Credits claims={{ ...UP, welcome: null }} />);
       expect(screen.queryByText(c.costStrip)).toBeNull();
-      expect(screen.getAllByText(landingCopy.credits.many(2))).toHaveLength(1);
+      expect(screen.getAllByText(landingCopy.credits.many(2))).toHaveLength(2);
       expect(screen.getAllByText(landingCopy.credits.many(3))).toHaveLength(1);
     });
     it("off, the section is as shipped: the five paid rows, no strip, no Upgrade or Guided build", () => {

@@ -70,7 +70,7 @@ export const replyLineSchemaV2 = z.preprocess(withShortReason, z.object({ n: z.n
  * per-ask cap) meant the cut call and the refills never read the prefix the additions call cached (measured: 4,713 cached
  * tokens read with the same schema, none with the cut call's). So the key is neutral, `lines` (the step's text says
  * whether they are cards to add or to cut; the side comes from the stage, never the key), and the cap is fixed at the
- * largest any call asks: twice N=20's ask (`schemaCapFor(askFor(MAX_COUNT))`, 60). The cap stays LOOSE because a strict
+ * largest any call asks: twice N=15's ask (`schemaCapFor(askFor(MAX_COUNT))`, 46). The cap stays LOOSE because a strict
  * one rejected the whole reply for one card too many (6 of 20 misses in the count-mechanism eval); the engine keeps the
  * first ask-many valid lines of each call (`caps`, `overAsk`).
  */

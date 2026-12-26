@@ -123,7 +123,7 @@ describe("runV2", () => {
     expect(r.additions.kept).toHaveLength(5);
     expect(r.cuts.target).toBe(4);
     expect(r.cuts.kept).toHaveLength(4);
-    expect(r.charge).toEqual({ outcome: "spent" });
+    expect(r.charge).toEqual({ outcome: "spent", units: 1 });
     // The structured-output schema is part of the prompt-cache key: all four calls send the one same schema object,
     // whatever their list or ask, so the cut call and both refills read the prefix call 1 cached.
     expect(f.requests.map((q) => q.stage).sort()).toEqual(["additions", "additionsRefill", "cuts", "cutsRefill"]);
@@ -268,7 +268,7 @@ describe("runV2", () => {
     expect(refill.user).toContain("- Commander: it is the commander");
     expect(r.cuts.kept).toHaveLength(4);
     expect(r.cuts.refilled).toBe(true);
-    expect(r.charge).toEqual({ outcome: "spent" });
+    expect(r.charge).toEqual({ outcome: "spent", units: 1 });
   });
 
   it("returns short additions, sized cuts to them, and refunds a run the model under-produced", async () => {
@@ -317,17 +317,17 @@ describe("runV2", () => {
     expect(r.cuts.kept.map((l) => l.card)).toEqual(["Cut 1", "Cut 2", "Cut 4", "Cut 5"]);
     expect(r.calls.find((c) => c.stage === "cuts")).toMatchObject({ ok: true, malformed: 1 });
     // Both lists still reach their target of 3, so the run is charged.
-    expect(r.charge).toEqual({ outcome: "spent" });
+    expect(r.charge).toEqual({ outcome: "spent", units: 1 });
   });
 
-  it("keeps a closed additions reply the same way, and refunds it when the lost line leaves the list short", async () => {
+  it("keeps a closed additions reply the same way, and calls the gap the run's own when the lost line leaves the list short", async () => {
     const bad = { ...line("Add 2"), rationale: "" };
     const text = JSON.stringify({ lines: [line("Add 1"), bad] });
     const f = fake({ additions: { text, fail: "malformed" }, additionsRefill: { cards: [] }, cuts: { cards: cutsOf(1, 2) } });
     const r = await runV2({ ...base, n: 2, callModel: f.callModel, now: f.now });
     expect(r.calls[0]).toMatchObject({ stage: "additions", ok: true, malformed: 1 });
     expect(r.additions.kept.map((l) => l.card)).toEqual(["Add 1"]);
-    expect(r.charge.outcome).toBe("refunded");
+    expect(r.charge).toEqual({ outcome: "spent", units: 1, short: "run" });
   });
 
   // The v14 eval: 6 of 22 first calls had one line with an empty `rationaleShort` (a refill had "x"), every other field valid.
@@ -339,7 +339,7 @@ describe("runV2", () => {
     expect(r.cuts.kept.map((l) => l.rationaleShort)).toEqual(["Mana hurt in 3 of 5", line("x").rationale, line("x").rationale]);
     expect(r.calls.find((c) => c.stage === "cuts")).toMatchObject({ ok: true, malformed: 0 });
     expect(r.cuts.refilled).toBe(false);
-    expect(r.charge).toEqual({ outcome: "spent" });
+    expect(r.charge).toEqual({ outcome: "spent", units: 1 });
   });
 
   it("treats a reply that stopped mid-object as malformed even when the call said ok", async () => {
@@ -386,7 +386,7 @@ describe("runV2", () => {
     expect(r.additions.drops.map((d) => d.rule)).toEqual(["bracketAim", "bracketAim", "bracketAim"]);
     expect(r.additions.kept.map((l) => l.card)).toEqual(["Add 3"]);
     expect(f.requests[0].user).toContain("stay in bracket 3");
-    expect(r.charge).toEqual({ outcome: "spent" });
+    expect(r.charge).toEqual({ outcome: "spent", units: 1 });
   });
 
   // Run 77eea9f4: "swap Gamble for another Game Changer". Cut 1 is the deck's one Game Changer; Add 2 is another.
@@ -670,7 +670,7 @@ describe("runV2: the second look", () => {
     expect([...r.additions.drops, ...r.cuts.drops].map((d) => `${d.side} ${d.name} ${d.rule}`)).toEqual(["add Add 2 secondLook", "cut Cut 1 secondLook"]);
     // Both lists still reach the count, so no refill is asked and the run is charged.
     expect(f.requests.map((q) => q.stage).sort()).toEqual(["additions", "cuts", "look", "look"]);
-    expect(r.charge).toEqual({ outcome: "spent" });
+    expect(r.charge).toEqual({ outcome: "spent", units: 1 });
     // The cuts are read against the additions kept, which are not judged twice.
     const [first, second] = f.requests.filter((q) => q.stage === "look");
     expect(first.user).toContain("- Add 2 {2} (Creature): Flying");
@@ -689,7 +689,7 @@ describe("runV2: the second look", () => {
     expect(refill.user).toContain("- Add 2: checked against its rules text");
     expect(seen.filter((l) => l.startsWith("add")).map((l) => l.slice(0, 11))).toEqual(["add 0 Add 1", "add 1 Add 3", "add 2 Add 4", "add 3 Add 9"]);
     expect(f.requests.filter((q) => q.stage === "look")).toHaveLength(3);
-    expect(r.charge).toEqual({ outcome: "spent" });
+    expect(r.charge).toEqual({ outcome: "spent", units: 1 });
   });
 
   it("takes the card off when the corrected reason breaks a rule or never came", async () => {
