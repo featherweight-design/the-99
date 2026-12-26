@@ -66,6 +66,8 @@ export function SynopsisOverview({
   onSeeWhich,
   reanalyze,
   wins = null,
+  opensFull = false,
+  onOpenedFull,
 }: {
   state: SynopsisState;
   busy: boolean;
@@ -96,8 +98,12 @@ export function SynopsisOverview({
   reanalyze: { onPress: () => void; disabled: boolean; note: string | null };
   /** "How this deck wins", drawn in the full Overview only. */
   wins?: ReactNode;
+  /** Arrive with the full Overview open (Refine strategy's Edit in the full Overview); told once it is, so the next visit opens on the paragraph. */
+  opensFull?: boolean;
+  onOpenedFull?: () => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(opensFull);
+  useEffect(() => { if (opensFull) onOpenedFull?.(); }, [opensFull, onOpenedFull]);
   // Written now: this page's press, or one another page load started (the stored row is pending).
   const writing = busy || state.pending;
   // SAID ONCE, WHEN A WRITTEN OVERVIEW LANDS: a write settling onto an overview current for this

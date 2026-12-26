@@ -6,6 +6,8 @@
 import { createContext, useContext } from "react";
 import type { MaybeCard } from "../../lib/decks/maybe-read";
 
+export type SentAll = { ok: true; ids: readonly string[] } | { ok: false; message: string };
+
 /** A card the box's ✕ or Add to deck just moved: its slot shows the in-place undo until Undo or the next visit. `at` is the place the card held. */
 export type MaybeSpent = {
   kind: "removed" | "added";
@@ -43,6 +45,8 @@ export type DeckMaybeValue = {
   clearOutRefusal: (oracleId: string) => void;
   /** A Suggested changes line's press: an addition goes to the box, never the deck; a cut leaves the 99 for it. The line's own Sent + Undo is the answer. */
   send: (card: { oracleId: string; name: string }, side: "add" | "cut") => void;
+  /** Several cards that are not in the deck onto the box (`to` true), or that press's Undo, as one move. `settled` hears how it went: the cards that moved, or a refusal's words, which the caller draws. */
+  sendAll: (oracleIds: readonly string[], to: boolean, settled: (result: SentAll) => void) => void;
   /** Whether the box holds this card now, as the press has already drawn it: a pressed card reads its anticipated state until the deck answers. */
   holds: (oracleId: string) => boolean;
 } | null;

@@ -3,10 +3,11 @@
 // people play it first, then up to three less obvious strategies, each closed to a sentence and its cards.
 
 import Link from "next/link";
-import { useId, useState, type ReactNode } from "react";
-import type { CommanderStrategiesView, IdeaView, StrategyCardView, TypicalView } from "../../lib/commander-strategies/types";
+import { Fragment, useId, useState, type ReactNode } from "react";
+import type { CommanderStrategiesView, DeckHolding, IdeaView, StrategyCardView, TypicalView } from "../../lib/commander-strategies/types";
 import { strategyIdeasCopy as copy } from "../../lib/copy/strategy-ideas";
 import { priceCopy } from "../../lib/copy/price";
+import { tabQuery } from "../../lib/decks/builder-view";
 import { drawsMarker } from "../../lib/decks/availability";
 import { formatPriceFigure, priceState } from "../../lib/decks/price";
 import { CardDetailTrigger, toSibling, type Sibling } from "../cards/card-detail-context";
@@ -15,6 +16,7 @@ import { AiLabel } from "../ui/ai-label";
 import { AvailabilityMarker } from "../ui/availability-marker";
 import { ArrowLabel, Chevron } from "../ui/chevron";
 import { OwnershipDot } from "../ui/ownership-dot";
+import { LineShape, LoadingShapes } from "../ui/loading-shapes";
 import { TOUCH_HIT_INLINE } from "../ui/touch-hit";
 import { PendingReporter } from "../shell/pending-reporter";
 
@@ -40,8 +42,9 @@ function Face({ imageUri, className }: { imageUri: string | null; className: str
     : <span aria-hidden className={`block rounded-[4px] bg-[color:var(--elevated)] ${className}`} />;
 }
 
-/** A row's right-hand end: owned, with a mark where no copy is free, or what a copy costs. */
-function Holding({ id, card, newestAsOf }: { id: string; card: StrategyCardView; newestAsOf: Date | null }) {
+/** A row's right-hand end: in the deck being refined, or owned, with a mark where no copy is free, or what a copy costs. */
+function Holding({ id, card, newestAsOf, inDeck }: { id: string; card: StrategyCardView; newestAsOf: Date | null; inDeck: boolean }) {
+  if (inDeck) return <span id={id} className="ml-auto flex-none font-mono text-[11px] text-[color:var(--accent-text)]">{copy.refine.row}</span>;
   const state = priceState(card.price, newestAsOf);
   const figure = state === "soldOut" ? priceCopy.tag.soldOut : card.price && formatPriceFigure(card.price, state);
   return (
@@ -69,8 +72,8 @@ function Opens({ card, siblings, describedBy, className, children }: {
 }
 
 /** `siblings` null: the cards don't open (`Opens`). */
-function KeyCards<C extends StrategyCardView>({ cards, siblings, newestAsOf, says }: {
-  cards: readonly C[]; siblings: readonly Sibling[] | null; newestAsOf: Date | null; says: (card: C) => string | null;
+function KeyCards<C extends StrategyCardView>({ cards, siblings, newestAsOf, inDeck, says }: {
+  cards: readonly C[]; siblings: readonly Sibling[] | null; newestAsOf: Date | null; inDeck?: ReadonlySet<string>; says: (card: C) => string | null;
 }) {
   const [all, setAll] = useState(false);
   const id = useId();
@@ -85,7 +88,7 @@ function KeyCards<C extends StrategyCardView>({ cards, siblings, newestAsOf, say
               <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
                 <span className="flex items-center gap-[8px]">
                   <span className="min-w-0 truncate text-[13px] font-semibold leading-[1.35] text-[color:var(--fg)]">{c.name}</span>
-                  <Holding id={`${id}-${c.oracleId}-own`} card={c} newestAsOf={newestAsOf} />
+                  <Holding id={`${id}-${c.oracleId}-own`} card={c} newestAsOf={newestAsOf} inDeck={inDeck?.has(c.oracleId) ?? false} />
                 </span>
                 {says(c) !== null && <span id={`${id}-${c.oracleId}-says`} className="text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)]">{says(c)}</span>}
               </span>
@@ -103,9 +106,9 @@ function KeyCards<C extends StrategyCardView>({ cards, siblings, newestAsOf, say
 }
 
 /** What both kinds of card share: the words beside the cards, how many the reader owns, and the rest behind How it works. */
-function StrategyCard({ name, over, line, owns, cards, siblings, look = "page", press, children }: {
-  name: string | null; over?: ReactNode; line: string | null; owns: string;
-  cards: readonly StrategyCardView[]; siblings: readonly Sibling[] | null; look?: keyof typeof LOOK; press: ReactNode; children: ReactNode;
+function StrategyCard({ name, over, line, owns, cards, siblings, look = "page", press, foot, children }: {
+  name: string | null; over?: ReactNode; line: string | null; owns: ReactNode;
+  cards: readonly StrategyCardView[]; siblings: readonly Sibling[] | null; look?: keyof typeof LOOK; press: ReactNode; foot?: ReactNode; children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const id = useId();
@@ -140,6 +143,7 @@ function StrategyCard({ name, over, line, owns, cards, siblings, look = "page", 
         </button>
         {press}
       </div>
+      {foot}
     </article>
   );
 }
@@ -153,12 +157,59 @@ function BuildLink({ href, name }: { href: string; name: string }) {
   );
 }
 
+/** A line under a card's own presses: what it has to do with a deck the reader has. */
+const FOOT = "flex min-h-[48px] flex-wrap items-center justify-between gap-x-[16px] border-0 border-t border-solid border-t-[color:var(--border)] pt-[4px] md:min-h-[42px] md:pt-[6px]";
+
+/** The deck of theirs that runs the most of these cards, the last edited of any that tie. */
+function mostOf(cards: readonly StrategyCardView[], decks: readonly DeckHolding[]) {
+  const ids = new Set(cards.map((c) => c.oracleId));
+  return decks.map((d) => ({ id: d.id, name: d.name, runs: d.cardIds.filter((id) => ids.has(id)).length }))
+    .reduce<{ id: string; name: string; runs: number } | null>((most, d) => (most === null || d.runs > most.runs ? d : most), null);
+}
+
+/** On the commander's page: how much of the strategy a deck of theirs already runs, and the way into that deck's Refine strategy. */
+function DeckRow({ name, cards, decks }: { name: string; cards: readonly StrategyCardView[]; decks: readonly DeckHolding[] }) {
+  const deck = cards.length === 0 ? null : mostOf(cards, decks);
+  if (deck === null) return null;
+  const href = `/decks/${deck.id}?tab=${tabQuery("tuning", "refine")}`;
+  return (
+    <div className={FOOT}>
+      <span className="min-w-0 font-mono text-[11px] leading-[1.4] text-[color:var(--fg-muted)]">{copy.deckRuns(deck.runs, cards.length, deck.name)}</span>
+      <Link href={href} aria-label={copy.deckUseAria(name, deck.name)} className={`${LINK} ml-auto no-underline`}>
+        <ArrowLabel>{copy.deckUse}</ArrowLabel>
+        <PendingReporter href={href} />
+      </Link>
+    </div>
+  );
+}
+
+/** In Refine strategy: what the deck being refined has of the cards, live as its list changes. */
+export type DeckInHand = { has: ReadonlySet<string>; foot?: (idea: IdeaView, missing: readonly StrategyCardView[]) => ReactNode };
+
+function InDeck({ cards, has }: { cards: readonly StrategyCardView[]; has: ReadonlySet<string> }) {
+  const missing = cards.filter((c) => !has.has(c.oracleId));
+  const more = ownedOf(missing);
+  return (
+    <>
+      {copy.refine.inDeck(cards.length - missing.length, cards.length)}
+      {more > 0 && <span className="block md:text-right">{copy.refine.more(more)}</span>}
+    </>
+  );
+}
+
 const ownedOf = (cards: readonly StrategyCardView[]) => cards.filter((c) => c.owned).length;
 
-function TypicalCard({ typical, href, newestAsOf }: { typical: TypicalView; href: string; newestAsOf: Date | null }) {
+function TypicalCard({ typical, newestAsOf, ...way }: { typical: TypicalView; newestAsOf: Date | null } & ({ href: string; decks: readonly DeckHolding[] } | { deck: DeckInHand })) {
+  const has = "deck" in way ? way.deck.has : undefined;
+  const spoken = typical.name ?? copy.typical;
   const siblings = typical.cards.map(toSibling);
   return (
-    <StrategyCard name={typical.name} line={typical.line} owns={copy.ownTypical(ownedOf(typical.cards), typical.cards.length)} cards={typical.cards} siblings={siblings} press={<BuildLink href={href} name={typical.name ?? copy.typical} />}>
+    <StrategyCard
+      name={typical.name} line={typical.line} cards={typical.cards} siblings={siblings}
+      owns={has ? <InDeck cards={typical.cards} has={has} /> : copy.ownTypical(ownedOf(typical.cards), typical.cards.length)}
+      press={"href" in way ? <BuildLink href={way.href} name={spoken} /> : null}
+      foot={"href" in way ? <DeckRow name={spoken} cards={typical.cards} decks={way.decks} /> : null}
+    >
       {typical.themes.length > 0 && (
         <div className="flex flex-col gap-[8px]">
           <span className={LABEL}>{copy.themes}</span>
@@ -172,23 +223,26 @@ function TypicalCard({ typical, href, newestAsOf }: { typical: TypicalView; href
         </div>
       )}
       {typical.cards.length > 0 && (
-        <KeyCards cards={typical.cards} siblings={siblings} newestAsOf={newestAsOf} says={(c) => (c.inclusionPct === null ? null : copy.inclusion(c.inclusionPct))} />
+        <KeyCards cards={typical.cards} siblings={siblings} newestAsOf={newestAsOf} inDeck={has} says={(c) => (c.inclusionPct === null ? null : copy.inclusion(c.inclusionPct))} />
       )}
     </StrategyCard>
   );
 }
 
-/** A less obvious strategy: on the commander's page it builds a deck (`href`); in Guided build it is picked for one (`pick`), and counts the copies that are free for it. */
-export function IdeaCard({ idea, newestAsOf, ...way }: { idea: IdeaView; newestAsOf: Date | null } & ({ href: string } | { pick: { on: boolean; free: number; press: () => void } })) {
+/** A less obvious strategy: on the commander's page it builds a deck (`href`); in Guided build it is picked for one (`pick`), and counts the
+ *  copies that are free for it; in Refine strategy it is measured against one (`deck`). */
+export function IdeaCard({ idea, newestAsOf, ...way }: { idea: IdeaView; newestAsOf: Date | null } & ({ href: string; decks: readonly DeckHolding[] } | { pick: { on: boolean; free: number; press: () => void } } | { deck: DeckInHand })) {
   const pick = "pick" in way ? way.pick : null;
+  const has = "deck" in way ? way.deck.has : undefined;
   const siblings = pick ? null : idea.cards.map(toSibling);
   return (
     <StrategyCard
-      name={idea.name} line={idea.pitch} owns={copy.own(pick ? pick.free : ownedOf(idea.cards), idea.cards.length)} cards={idea.cards} siblings={siblings}
+      name={idea.name} line={idea.pitch} owns={has ? <InDeck cards={idea.cards} has={has} /> : copy.own(pick ? pick.free : ownedOf(idea.cards), idea.cards.length)} cards={idea.cards} siblings={siblings}
       look={pick === null ? "page" : pick.on ? "picked" : "sheet"}
       press={"pick" in way
         ? <button type="button" aria-label={copy.guided.pressAria(way.pick.on ? "remove" : idea.kind, idea.name)} onClick={way.pick.press} className={`${PRESS} cursor-pointer`}>{copy.guided.press[way.pick.on ? "remove" : idea.kind]}</button>
-        : <BuildLink href={way.href} name={idea.name} />}
+        : "href" in way ? <BuildLink href={way.href} name={idea.name} /> : null}
+      foot={"href" in way ? <DeckRow name={idea.name} cards={idea.cards} decks={way.decks} /> : "deck" in way ? way.deck.foot?.(idea, idea.cards.filter((c) => !way.deck.has.has(c.oracleId))) : null}
       over={(
         <span className="font-mono text-[10.5px] leading-[1.4]">
           <span className="text-[color:var(--accent-text)]">{copy.kind[idea.kind]}</span>
@@ -197,7 +251,7 @@ export function IdeaCard({ idea, newestAsOf, ...way }: { idea: IdeaView; newestA
       )}
     >
       <div className="flex flex-col gap-[4px]"><span className={LABEL}>{copy.why}</span><p className={TEXT}>{idea.why}</p></div>
-      <KeyCards cards={idea.cards} siblings={siblings} newestAsOf={newestAsOf} says={(c) => c.job} />
+      <KeyCards cards={idea.cards} siblings={siblings} newestAsOf={newestAsOf} inDeck={has} says={(c) => c.job} />
       <div className="grid gap-[14px] md:grid-cols-2 md:gap-[22px]">
         <div className="flex flex-col gap-[4px]"><span className={LABEL}>{copy.early}</span><p className={TEXT}>{idea.early}</p></div>
         <div className="flex flex-col gap-[4px]">
@@ -225,21 +279,83 @@ function GroupHead({ title, count, end, first = false }: { title: string; count?
   );
 }
 
-export function StrategyIdeas({ strategies: { typical, ideas }, commanderOracleId, newestAsOf }: {
-  strategies: CommanderStrategiesView; commanderOracleId: string; newestAsOf: Date | null;
+type Way = { href: (strategy?: string) => string; decks: readonly DeckHolding[] } | { deck: DeckInHand };
+
+/** The typical strategy, then the less obvious ones. */
+function Groups({ strategies: { typical, ideas }, newestAsOf, ...way }: { strategies: CommanderStrategiesView; newestAsOf: Date | null } & Way) {
+  const on = (strategy?: string) => ("deck" in way ? { deck: way.deck } : { href: way.href(strategy), decks: way.decks });
+  return (
+    <div className={GROUPS}>
+      {typical !== null && <GroupHead first title={copy.typical} end={copy.decks(typical.decks)} />}
+      {typical !== null && <TypicalCard typical={typical} newestAsOf={newestAsOf} {...on()} />}
+      {ideas.length > 0 && <GroupHead first={typical === null} title={copy.less} count={ideas.length} />}
+      {ideas.map((i) => <IdeaCard key={i.id} idea={i} newestAsOf={newestAsOf} {...on(i.id)} />)}
+    </div>
+  );
+}
+const GROUPS = "flex flex-col gap-[12px] px-[14px] py-[14px] md:px-[16px]";
+const nothing = ({ typical, ideas }: CommanderStrategiesView) => typical === null && ideas.length === 0;
+
+export function StrategyIdeas({ strategies, commanderOracleId, newestAsOf, decks = [] }: {
+  strategies: CommanderStrategiesView; commanderOracleId: string; newestAsOf: Date | null; decks?: readonly DeckHolding[];
 }) {
-  if (typical === null && ideas.length === 0) return null;
+  if (nothing(strategies)) return null;
   const href = (strategy?: string) => `/decks?${new URLSearchParams({ commander: commanderOracleId, ...(strategy ? { strategy } : {}) })}`;
   return (
     <DeckBox className="!mt-0" data-testid="commander-strategies">
-      <DeckBoxBand title={copy.heading} after={typical?.line != null || ideas.length > 0 ? <AiLabel /> : null} />
-      <div className="flex flex-col gap-[12px] px-[14px] py-[14px] md:px-[16px]">
-        {typical !== null && <GroupHead first title={copy.typical} end={copy.decks(typical.decks)} />}
-        {typical !== null && <TypicalCard typical={typical} href={href()} newestAsOf={newestAsOf} />}
-        {ideas.length > 0 && <GroupHead first={typical === null} title={copy.less} count={ideas.length} />}
-        {ideas.map((i) => <IdeaCard key={i.id} idea={i} href={href(i.id)} newestAsOf={newestAsOf} />)}
-      </div>
+      <DeckBoxBand title={copy.heading} after={strategies.typical?.line != null || strategies.ideas.length > 0 ? <AiLabel /> : null} />
+      <Groups strategies={strategies} newestAsOf={newestAsOf} href={href} decks={decks} />
       <DeckBoxFoot><p className="m-0 font-mono text-[11px] leading-[1.5] text-[color:var(--fg-muted)]">{copy.buildNote}</p></DeckBoxFoot>
     </DeckBox>
   );
 }
+
+/** The same strategies in Tuning, measured against the deck. */
+export function DeckStrategiesBox({ strategies, newestAsOf, commander, deck }: {
+  strategies: CommanderStrategiesView; newestAsOf: Date | null; commander: string; deck: DeckInHand;
+}) {
+  if (nothing(strategies)) return null;
+  return (
+    <DeckBox className="!mt-0" data-testid="deck-strategies">
+      <DeckBoxBand title={copy.refine.pick(commander)} after={strategies.typical?.line != null || strategies.ideas.length > 0 ? <AiLabel /> : null} />
+      <Groups strategies={strategies} newestAsOf={newestAsOf} deck={deck} />
+    </DeckBox>
+  );
+}
+
+/** That box while its read is out: its title, and two strategies' shapes at the heights they land at. */
+export function StrategyShapes({ commander }: { commander: string }) {
+  return (
+    <DeckBox className="!mt-0">
+      <DeckBoxBand title={copy.refine.pick(commander)} after={<AiLabel />} />
+      <LoadingShapes label={copy.refine.loading} className={GROUPS}>
+        {[0, 1].map((n) => (
+          <Fragment key={n}>
+            <LineShape w={n === 0 ? 150 : 200} h={12} line={n === 0 ? 20 : 28} />
+            <div className={`${CARD} ${LOOK.page}`}>
+              <div className="flex flex-col gap-[10px] md:flex-row md:justify-between md:gap-[20px]">
+                <div className="flex flex-1 flex-col gap-[5px]">
+                  <LineShape w="55%" h={12} line={20} />
+                  <div>{["96%", "90%", "48%"].map((w, i) => <LineShape key={w} w={w} line={21} className={i === 2 ? "md:hidden" : undefined} />)}</div>
+                </div>
+                <div className="flex flex-col gap-[7px] md:items-end">
+                  <div className="flex gap-[5px]">
+                    {Array.from({ length: STRIP }, (_, i) => <span key={i} className="h-[67px] w-[48px] rounded-[4px] bg-[color:var(--border-strong)] md:h-[84px] md:w-[60px]" />)}
+                  </div>
+                  <LineShape w={190} line={15} />
+                </div>
+              </div>
+              <LineShape w={90} line={44} className="md:-my-[4px]" />
+            </div>
+          </Fragment>
+        ))}
+      </LoadingShapes>
+    </DeckBox>
+  );
+}
+
+/** A strategy's foot in Tuning: a press on its own line, and what it answers with. */
+export function StrategyFoot({ children }: { children: ReactNode }) {
+  return <div className={FOOT}>{children}</div>;
+}
+export { LINK as STRATEGY_LINK };

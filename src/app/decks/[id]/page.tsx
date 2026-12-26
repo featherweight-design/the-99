@@ -105,6 +105,8 @@ import { readShoppingLimit } from "../../../lib/swaps/read";
 import { BODY_PARAM, initialBuilderView, readBuilderView, readDeckBody, readHubTool, TAB_PARAM } from "../../../lib/decks/builder-view";
 import { isUuid } from "../../../lib/uuid";
 import { requestFlags } from "../../../lib/flags/request";
+import { hasDeckStrategies } from "../../../lib/commander-strategies/deck";
+import { strategyIdeasEnabled } from "../../../lib/commander-strategies/flag";
 import { publicDeckLinksEnabled } from "../../../lib/decks/public-link-flag";
 import { readerStoreForPage } from "../../../lib/stores/preference";
 import { StoreProvider } from "../../../components/stores/store-provider";
@@ -278,6 +280,13 @@ async function DeckBuilderBody({
       return { guided: null, themes: [] };
     }))
     : Promise.resolve(undefined);
+  // Refine strategy is drawn where this commander has strategies to measure the deck against. A failed read leaves the tool out.
+  const refineRead = strategyIdeasEnabled(env)
+    ? early(detailRead.then((d) => (d ? perf.timed("strategies", () => hasDeckStrategies([d.commander.oracleId, ...(d.partner ? [d.partner.oracleId] : [])])) : false)).catch((error) => {
+      reportSurvived("deck.strategies", error);
+      return false;
+    }))
+    : Promise.resolve(false);
   const restTurn = early(plain ? detailRead.then((d) => (d && d.cards.length > 0 ? listRead : undefined)) : Promise.resolve());
   // The Jobs card's labels start the moment the detail resolves, beside every other read, and are
   // awaited only where the card is drawn.
@@ -963,6 +972,7 @@ async function DeckBuilderBody({
       // A game from /play's result (`?tab=games&players=N&result=...`): validated here, filled in by the Games tab.
       gameQuick={quickLogPrefill(query)}
       asksWin={await asksWinRead}
+      refineStrategy={await refineRead}
       suggestedChangesV2
       initialNotices={notices}
       // The tile's `!` asks for the sheet (`noticesHref`). The shell opens it on arrival and strips
@@ -974,7 +984,7 @@ async function DeckBuilderBody({
       landingRequest={landingRequest}
       // `?panel=`: the ?'s way back to Shopping, Stats or Notes (About PR 6a); the builder reads it on the deck tab only.
       initialBody={readDeckBody(query[BODY_PARAM])}
-      // Consider is a Tuning tool (tool discovery B2): a Consider landing or the retired `?tab=consider` opens it there.
+      // Consider is a Tuning tool (tool discovery B2): a Consider landing or the retired `?tab=consider` opens it there, and `?tab=refine` opens Refine strategy.
       initialHubTool={landing ? landing.lands.tool ?? null : readHubTool(query[TAB_PARAM])}
       initialView={initialBuilderView(
         landing?.lands.tab ?? readBuilderView(query[TAB_PARAM]),

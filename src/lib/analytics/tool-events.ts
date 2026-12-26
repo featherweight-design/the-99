@@ -25,8 +25,8 @@ export const feedCountBucket = (n: number): FeedCountBucket => (n <= 5 ? "1_to_5
 export const TUNING_OPENED_FROM = ["tab", "url"] as const;
 export type TuningOpenedFrom = (typeof TUNING_OPENED_FROM)[number];
 /** The tool the Tuning tab opened on, or `hub` for the tab's tile grid (README's null, kept a closed-set string). The
- *  set is README's; B2 sends `hub` and `consider` (the retired `?tab=consider`), and the other tools wait on a way in that names them. */
-export const TUNING_OPENED_TOOL = ["hub", "consider", "suggested", "mana", "cuts", "history"] as const;
+ *  set is README's; B2 sends `hub` and `consider` (the retired `?tab=consider`), the commander page's Use it there sends `refine`, and the other tools wait on a way in that names them. */
+export const TUNING_OPENED_TOOL = ["hub", "consider", "refine", "suggested", "mana", "cuts", "history"] as const;
 export type TuningOpenedTool = (typeof TUNING_OPENED_TOOL)[number];
 /** Ask in the card search (D): where the search was opened from, where an answer was pressed, and the shape of a query, never its text. */
 export const SEARCH_OPENED_FROM = ["rail", "header", "cmdk", "home_field", "home_starter"] as const;

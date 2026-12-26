@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-const stub = vi.hoisted(() => ({ park: vi.fn(), unpark: vi.fn(), out: vi.fn(), undo: vi.fn() }));
+const stub = vi.hoisted(() => ({ park: vi.fn(), unpark: vi.fn(), out: vi.fn(), undo: vi.fn(), parkMany: vi.fn(), unparkMany: vi.fn() }));
 
 vi.mock("../../app/decks/maybe-actions", () => ({
   parkCard: stub.park,
@@ -10,6 +10,8 @@ vi.mock("../../app/decks/maybe-actions", () => ({
   promoteMaybeCard: vi.fn(),
   sendCardOut: stub.out,
   undoMaybeMove: stub.undo,
+  parkCards: stub.parkMany,
+  unparkCards: stub.unparkMany,
 }));
 vi.mock("../../lib/sentry/capture-client", () => ({ captureClientError: vi.fn() }));
 
@@ -178,5 +180,61 @@ describe("the deck row's ⋮ Send to Maybeboard", () => {
     await act(async () => { fireEvent.click(screen.getByText("undo c1")); });
     expect(stub.undo).not.toHaveBeenCalled();
     expect(onUndo).toHaveBeenLastCalledWith(false);
+  });
+});
+
+describe("several cards in one press", () => {
+  const settled = vi.fn();
+  function Many() {
+    const m = useDeckMaybe();
+    return <button type="button" onClick={() => m?.sendAll(["c1", "c2"], !m.holds("c1"), settled)}>many</button>;
+  }
+  const drawMany = (cards: MaybeCard[] = []) => render(
+    <DeckMaybeProvider deckId={DECK} cards={cards}><Probe id="c1" /><Probe id="c2" /><Many /></DeckMaybeProvider>,
+  );
+
+  it("lights them all at the press, over one action", () => {
+    stub.parkMany.mockReset().mockReturnValue(new Promise(() => {}));
+    drawMany();
+    fireEvent.click(screen.getByText("many"));
+    expect(screen.getByText("c1:on")).toBeTruthy();
+    expect(screen.getByText("c2:on")).toBeTruthy();
+  });
+
+  it("rolls them all back on a refusal, and hands its words to the caller rather than the page's toast", async () => {
+    settled.mockReset();
+    stub.parkMany.mockReset().mockResolvedValue({ ok: false, message: "Full." });
+    drawMany();
+    await act(async () => { fireEvent.click(screen.getByText("many")); });
+    expect(stub.parkMany).toHaveBeenCalledWith(DECK, ["c1", "c2"], "suggested");
+    expect(screen.getByText("c1:off")).toBeTruthy();
+    expect(screen.getByText("c2:off")).toBeTruthy();
+    expect(settled).toHaveBeenCalledWith({ ok: false, message: "Full." });
+    expect(screen.queryByText("Full.")).toBeNull();
+  });
+
+  it("hands back the cards that moved, which may be fewer than it asked for", async () => {
+    settled.mockReset();
+    stub.parkMany.mockReset().mockResolvedValue({ ok: true, changed: true, undo: null, sent: ["c2"] });
+    drawMany();
+    await act(async () => { fireEvent.click(screen.getByText("many")); });
+    expect(settled).toHaveBeenCalledWith({ ok: true, ids: ["c2"] });
+  });
+
+  it("speaks of the cards, not one card, when the move did not go through", async () => {
+    settled.mockReset();
+    stub.parkMany.mockReset().mockRejectedValue(new Error("offline"));
+    drawMany();
+    await act(async () => { fireEvent.click(screen.getByText("many")); });
+    expect(settled).toHaveBeenCalledWith({ ok: false, message: maybeCopy.error.fallbackMany });
+  });
+
+  it("takes them back the same way", async () => {
+    stub.unparkMany.mockReset().mockReturnValue(new Promise(() => {}));
+    drawMany([held, { ...held, oracleId: "c2", name: "Card 2" }]);
+    await act(async () => { fireEvent.click(screen.getByText("many")); });
+    expect(stub.unparkMany).toHaveBeenCalledWith(DECK, ["c1", "c2"]);
+    expect(screen.getByText("c1:off")).toBeTruthy();
+    expect(screen.getByText("c2:off")).toBeTruthy();
   });
 });

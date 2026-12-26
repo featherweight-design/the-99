@@ -14,7 +14,7 @@ import { commandersCopy } from "../../lib/copy/commanders";
 import { FitLegend, type FitLegendSegment } from "./fit-legend";
 import { WhySection } from "./why-section";
 import { StrategyIdeas } from "./strategy-ideas";
-import type { CommanderStrategiesView } from "../../lib/commander-strategies/types";
+import type { CommanderStrategiesView, DeckHolding } from "../../lib/commander-strategies/types";
 import { FullCardTrigger } from "./full-card-trigger";
 import { commanderDisplayName } from "../../lib/cards/printed-name";
 import { IdentityPips } from "./commander-art";
@@ -228,6 +228,8 @@ export type CommanderDetailProps = {
   prose?: string | null;
   /** "Strategies for this commander", or null while its switch is off or the read failed: the page is then as it was. */
   strategies?: CommanderStrategiesView | null;
+  /** The reader's decks with this commander, and which of the strategies' cards each runs. */
+  strategyDecks?: readonly DeckHolding[];
 };
 
 export function CommanderDetail({
@@ -240,6 +242,7 @@ export function CommanderDetail({
   newestAsOf,
   prose = null,
   strategies = null,
+  strategyDecks = [],
 }: CommanderDetailProps) {
   // THE PAGE-LEVEL ANSWER, computed once over every card either panel draws.
   //
@@ -429,7 +432,7 @@ export function CommanderDetail({
           foot={commandersCopy.pool.foot(c.colorPoolSize, colorLabel(c.colorIdentity))}
         />
 
-        {strategies !== null && <StrategyIdeas strategies={strategies} commanderOracleId={c.oracleId} newestAsOf={newestAsOf} />}
+        {strategies !== null && <StrategyIdeas strategies={strategies} commanderOracleId={c.oracleId} newestAsOf={newestAsOf} decks={strategyDecks} />}
 
         {/* Role Coverage section */}
         <CoverageSection
@@ -591,7 +594,7 @@ export function CommanderDetail({
             foot={commandersCopy.pool.foot(c.colorPoolSize, colorLabel(c.colorIdentity))}
           />
 
-          {strategies !== null && <StrategyIdeas strategies={strategies} commanderOracleId={c.oracleId} newestAsOf={newestAsOf} />}
+          {strategies !== null && <StrategyIdeas strategies={strategies} commanderOracleId={c.oracleId} newestAsOf={newestAsOf} decks={strategyDecks} />}
 
           {/* Role Coverage section */}
           <CoverageSection

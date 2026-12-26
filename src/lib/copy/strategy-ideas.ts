@@ -40,6 +40,35 @@ export const strategyIdeasCopy = {
   build: "Build with this →",
   buildAria: (name: string) => `Build with ${name}`,
   buildNote: "Starts a new deck with that strategy. Free, or 3 credits with Guided build.",
+  /** The reader's deck with this commander that runs the most of a strategy's cards. */
+  deckRuns: (n: number, of: number, deck: string) => (n === 0 ? `None are in ${deck}` : `${n} of ${of} ${n === 1 ? "is" : "are"} in ${deck}`),
+  deckUse: "Use it there →",
+  deckUseAria: (name: string, deck: string) => `Use ${name} in ${deck}`,
+  /** Tuning's Refine strategy. */
+  refine: {
+    name: "Refine strategy",
+    purpose: "Every strategy for this commander, measured against this deck.",
+    cost: "free to read",
+    now: "How this deck wins",
+    edit: "Edit in the full Overview →",
+    pick: (commander: string) => `Strategies for ${commander}`,
+    inDeck: (n: number, of: number) => (n === 0 ? "This deck has none of its cards" : n === of ? `This deck has all ${of} of its cards` : `This deck has ${n} of its ${of} cards`),
+    more: (n: number) => `You own ${n} more`,
+    row: "in this deck",
+    maybe: (n: number) => `Send the other ${n === 1 ? "one" : n} to the Maybeboard`,
+    maybeAria: (n: number, name: string) => `Send the other ${n === 1 ? "card" : `${n} cards`} of ${name} to the Maybeboard`,
+    /** Every card the deck is missing is there. */
+    sent: (n: number) => (n === 1 ? "The other one is on the Maybeboard" : `The other ${n} are on the Maybeboard`),
+    undo: "Undo",
+    undoAria: (name: string) => `Undo sending ${name} to the Maybeboard`,
+    loading: "Reading the strategies",
+    failed: {
+      tag: "Couldn’t load",
+      heading: "We couldn’t load the strategies",
+      body: "Open Refine strategy again to retry.",
+      kept: "your list is untouched · nothing was spent",
+    },
+  },
   /** The Strategy and Cards steps of Guided build. */
   guided: {
     sub: "Swap the typical strategy for one of these, add one beside it, or skip them. No extra cost.",

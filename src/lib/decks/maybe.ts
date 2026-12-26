@@ -14,7 +14,7 @@
 // "Never in the list if in the 99": the `deck_cards` insert trigger (migration `maybeboard`) deletes the box row on any
 // add, so this file never has to remember it. A basic land that stacks takes an UPDATE and fires nothing, so `promote`
 // deletes the row itself and `readMaybe` leaves out any card the deck holds.
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { db } from "../../db";
 import { cards, deckCards, deckMaybeCards, decks } from "../../db/schema";
@@ -40,7 +40,8 @@ export type MaybeUndo = {
 };
 
 export type MaybeResult =
-  | { ok: true; changed: boolean; undo: MaybeUndo | null; deckChanged: boolean }
+  /** `sent`: the cards a move of several put on the box, which are all its Undo takes back. */
+  | { ok: true; changed: boolean; undo: MaybeUndo | null; deckChanged: boolean; sent?: string[] }
   | { ok: false; message: string };
 
 const refused = (message: string): MaybeResult => ({ ok: false, message });
@@ -99,6 +100,34 @@ export async function parkFor(
     if (inserted.length === 0) return NOTHING;
     return { ok: true, changed: true, deckChanged: false, undo: { op: "unpark", oracleId, source, addedAt: null } } satisfies MaybeResult;
   });
+}
+
+/** Send several cards to the box in one move (Refine strategy). One the deck holds, or leads, is passed over: the reader asked for the rest. */
+export async function parkManyFor(userId: string, deckId: string, oracleIds: readonly string[], source: MaybeSource): Promise<MaybeResult> {
+  await requireDeck(deckId, userId);
+  return db.transaction(async (tx) => {
+    // The deck row first, as `parkFor` takes it.
+    const { rows: [lead] } = await tx.execute<{ commander_oracle_id: string | null; partner_oracle_id: string | null }>(
+      sql`select commander_oracle_id, partner_oracle_id from ${decks} where ${decks.id} = ${deckId} for update`);
+    const known = await tx.select({ oracleId: cards.oracleId }).from(cards).where(inArray(cards.oracleId, [...oracleIds]));
+    const held = await tx.select({ oracleId: deckCards.oracleId }).from(deckCards)
+      .where(and(eq(deckCards.deckId, deckId), inArray(deckCards.oracleId, [...oracleIds])));
+    const boxed = await tx.select({ oracleId: deckMaybeCards.oracleId }).from(deckMaybeCards).where(eq(deckMaybeCards.deckId, deckId));
+    const out = new Set([...held, ...boxed].map((c) => c.oracleId));
+    const going = known.map((c) => c.oracleId).filter((id) => !out.has(id) && id !== lead?.commander_oracle_id && id !== lead?.partner_oracle_id);
+    if (going.length === 0) return { ...NOTHING, sent: [] };
+    if (boxed.length + going.length > MAYBE_LIMIT) return refused(maybeCopy.error.full);
+    await tx.insert(deckMaybeCards).values(going.map((oracleId) => ({ deckId, oracleId, source }))).onConflictDoNothing();
+    return { ok: true, changed: true, deckChanged: false, undo: null, sent: going } satisfies MaybeResult;
+  });
+}
+
+/** Take several cards off the box: the Undo of `parkManyFor`. */
+export async function unparkManyFor(userId: string, deckId: string, oracleIds: readonly string[]): Promise<MaybeResult> {
+  await requireDeck(deckId, userId);
+  const gone = await db.delete(deckMaybeCards).where(and(eq(deckMaybeCards.deckId, deckId), inArray(deckMaybeCards.oracleId, [...oracleIds])))
+    .returning({ oracleId: deckMaybeCards.oracleId });
+  return gone.length === 0 ? NOTHING : { ok: true, changed: true, deckChanged: false, undo: null };
 }
 
 /** Take a card off the box (the row's ✕). The card is not added to the deck. */

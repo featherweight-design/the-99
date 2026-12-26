@@ -31,19 +31,25 @@ const CONSIDER_TAB = "consider";
  *  parameter, a repeated one, and a name no tab answers to. */
 export function readBuilderView(value: string | string[] | undefined): BuilderView {
   if (typeof value !== "string") return "deck";
-  if (value === CONSIDER_TAB) return "tuning";
+  if (readHubTool(value) !== null) return "tuning";
   return (VIEWS as readonly string[]).includes(value) ? (value as BuilderView) : "deck";
 }
 
-/** The Tuning tool a URL's tab opens on arrival: Consider for the retired `?tab=consider`, otherwise none. */
-export function readHubTool(value: string | string[] | undefined): "consider" | null {
-  return value === CONSIDER_TAB ? "consider" : null;
+/** The commander page's Use it there: Tuning with Refine strategy open. */
+const REFINE_TAB = "refine";
+
+/** The Tuning tools an address can open. */
+export type AddressedTool = typeof CONSIDER_TAB | typeof REFINE_TAB;
+
+/** The Tuning tool a URL's tab opens on arrival: Consider for the retired `?tab=consider`, Refine strategy for `?tab=refine`, otherwise none. */
+export function readHubTool(value: string | string[] | undefined): AddressedTool | null {
+  return value === CONSIDER_TAB || value === REFINE_TAB ? value : null;
 }
 
-/** The `?tab=` value that opens `tab` with `tool` open: `readHubTool`'s inverse, so a link to Consider lands on it
+/** The `?tab=` value that opens `tab` with `tool` open: `readHubTool`'s inverse, so a link to a tool lands on it
  *  rather than on the Tuning tab's tiles. */
 export function tabQuery(tab: BuilderView, tool?: string | null): string {
-  return tab === "tuning" && tool === "consider" ? CONSIDER_TAB : tab;
+  return tab === "tuning" && (tool === CONSIDER_TAB || tool === REFINE_TAB) ? tool : tab;
 }
 
 /** The tab the builder actually opens on. A URL can name `versions` on a deck
