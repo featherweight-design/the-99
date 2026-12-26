@@ -37,7 +37,7 @@ import { applyTokenLines, revertTokenRows, type HandRow, type TokenLine, type To
  */
 
 import { addedFor, dateOf, fileArrival, handArrival, restoredAdded, type Arrival } from "./added-at";
-import { sweepCollectedIn } from "../wishlist/collected";
+import { restoreCollectedIn, sweepCollectedIn, type CollectedLine } from "../wishlist/collected";
 import { followTradeRevert } from "../social/trade-settle";
 import { afterCommit } from "../feed/after-commit";
 import { analyzeCollectionItems, refreshCollectionStats } from "./refresh-stats";
@@ -926,7 +926,7 @@ export async function applyCollectionChange(
       }
 
       // ---- 4. Today's rows, and the plan against them.
-      let target: { rows: HistoryRow[] | null } | undefined;
+      let target: { rows: HistoryRow[] | null; collected: CollectedLine[] | null } | undefined;
       // The hand-layer rows this entry changed (an edit or add's token lines, or a revert's inverse), kept on the entry.
       let tokenRows: HandRow[] = [];
       const ignoredDecks = new Set<string>();
@@ -935,6 +935,7 @@ export async function applyCollectionChange(
         const [row] = await tx.select({
           rows: collectionHistory.rows,
           tokenRows: collectionHistory.tokenRows,
+          collected: collectionHistory.collected,
           revertedBy: collectionHistory.revertedBy,
           source: collectionHistory.source,
         })
@@ -1266,8 +1267,11 @@ export async function applyCollectionChange(
         .where(eq(collectionHistory.id, opts.id));
       // Every score component derives from the collection (plan Decision 4).
       await tx.delete(commanderScores).where(eq(commanderScores.userId, userId));
-      // A wishlist line the collection now reaches leaves as collected, with this write (Social R2 G5).
-      await sweepCollectedIn(tx, userId);
+      // The wishlist lines the reverted entry collected come back with its copies' leaving.
+      if (target?.collected) await restoreCollectedIn(tx, userId, target.collected);
+      // A wishlist line the collection now reaches leaves as collected, with this write (Social R2 G5), and stays on the entry for its revert.
+      const collected = await sweepCollectedIn(tx, userId);
+      if (collected.length > 0) await tx.update(collectionHistory).set({ collected }).where(eq(collectionHistory.id, opts.id));
       combos = await comboDeltaIn(tx, userId, comboWatch);
       // The funnel's `first_collection_action`: no OTHER history entry of this account exists. Read here, under the same per-user lock that
       // serializes writes, so of two simultaneous first writes exactly one sees none. Retention PRUNES an entry's rows but keeps the entry itself
@@ -1280,7 +1284,7 @@ export async function applyCollectionChange(
       // Retention PRUNES rather than deletes: the entry's id is the only record that an action
       // applied, so deleting it would let a very late retry apply again.
       await tx.update(collectionHistory)
-        .set({ rows: null, prunedAt: sql`now()` })
+        .set({ rows: null, collected: null, prunedAt: sql`now()` })
         .where(and(
           eq(collectionHistory.userId, userId),
           isNull(collectionHistory.prunedAt),

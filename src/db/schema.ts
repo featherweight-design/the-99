@@ -6,6 +6,7 @@ import {
 
 import { FINISHES } from "../lib/collection/key";
 import type { Job } from "../lib/labels/types";
+import type { CollectedLine } from "../lib/wishlist/collected";
 import type { EdhrecTag } from "../lib/edhrec/parse";
 import type { CommanderEngine } from "../lib/recs/engine";
 import type { DeckProfile } from "../lib/profile/types";
@@ -751,6 +752,9 @@ export const collectionHistory = pgTable("collection_history", {
   preconTokens: jsonb("precon_tokens").$type<{ tokenOracleId: string; quantity: number; printings?: { tokenPrintingId: string; quantity: number }[] }[]>(),
   // A token edit's before and after, HAND-layer values only (null: no hand row); a revert restores them. Written by the edit path (task 8.12 PR 3); the column ships with the tables so one migration covers both.
   tokenRows: jsonb("token_rows").$type<{ tokenOracleId: string; tokenPrintingId: string | null; finish?: "foil"; before: number | null; after: number | null }[]>(),
+  // The wishlist lines this write collected (`sweepCollectedIn`), so its revert can put them back (`restoreCollectedIn`).
+  // Null when it collected none, and once pruned.
+  collected: jsonb("collected").$type<CollectedLine[]>(),
   prunedAt: timestamp("pruned_at"),
   raised: integer("raised").notNull(),
   lowered: integer("lowered").notNull(),

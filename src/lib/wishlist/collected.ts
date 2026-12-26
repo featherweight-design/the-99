@@ -18,6 +18,13 @@ import { heldCopies } from "./held";
 
 type Executor = Pick<typeof db, "execute">;
 
+/**
+ * One card a write collected, as its ledger entry keeps it (`collection_history.collected`). `line` is the hand-added
+ * row as it stood, in the database's own JSON; null when only a deck's line left, which the sync writes again itself
+ * once the deck needs the card.
+ */
+export type CollectedLine = { oracleId: string; line: Record<string, unknown> | null };
+
 /** The per-player lock the sync's writes and the collected sweep share (transaction-scoped). */
 export function wishlistSyncLock(userId: string): SQL {
   return sql`select pg_advisory_xact_lock(hashtext('wishlist-sync'), hashtext(${userId}))`;
@@ -27,7 +34,7 @@ export function wishlistSyncLock(userId: string): SQL {
  * Deletes every line of the player's wishlist the collection now reaches, and records each in
  * `wishlist_collected` (a card collected again re-dates its row). Run INSIDE the collection write's transaction,
  * after its rows are written, so the line leaves exactly when the copies arrive and a rolled-back write takes the
- * delete back with it. Answers the cards that left.
+ * delete back with it. Answers each card that left with the hand line it had, for the entry to keep (`restoreCollectedIn`).
  *
  * Both sides of the wishlist (`lines.ts`), each by its own held test: a hand line by its printing, a synced line by
  * any printing (its `wishlist_synced_decks` rows leave with it, by the cascade). A card is recorded once, at the larger
@@ -37,14 +44,14 @@ export function wishlistSyncLock(userId: string): SQL {
  * It takes the wishlist sync's per-player lock first (`wishlistSyncLock`), so a sync pass and a collection write never
  * interleave: a pass that wrote first is swept here, and a pass that runs after sees this write's stamp and stands down.
  */
-export async function sweepCollectedIn(tx: Executor, userId: string): Promise<string[]> {
+export async function sweepCollectedIn(tx: Executor, userId: string): Promise<CollectedLine[]> {
   await tx.execute(wishlistSyncLock(userId));
-  const { rows } = await tx.execute<{ oracle_id: string }>(sql`
+  const { rows } = await tx.execute<{ oracle_id: string; line: Record<string, unknown> | null }>(sql`
     with gone_hand as (
       delete from wishlist_items w
       where w.user_id = ${userId}
         and w.quantity <= ${heldCopies(sql`w.user_id`, sql`w.oracle_id`, sql`w.scryfall_id`)}
-      returning w.oracle_id, w.quantity
+      returning w.oracle_id, w.quantity, to_jsonb(w) as line
     ), gone_synced as (
       delete from wishlist_synced s
       where s.user_id = ${userId}
@@ -58,13 +65,39 @@ export async function sweepCollectedIn(tx: Executor, userId: string): Promise<st
         select 1 from wishlist_items sw where sw.user_id = ${userId} and sw.oracle_id = gs.oracle_id
           and not exists (select 1 from gone_hand gh2 where gh2.oracle_id = gs.oracle_id)
       )
+    ), noted as (
+      insert into wishlist_collected (user_id, oracle_id, quantity)
+      select ${userId}, g.oracle_id, max(g.quantity) from gone g group by g.oracle_id
+      on conflict (user_id, oracle_id) do update set quantity = excluded.quantity, collected_at = now()
+      returning oracle_id
     )
-    insert into wishlist_collected (user_id, oracle_id, quantity)
-    select ${userId}, g.oracle_id, max(g.quantity) from gone g group by g.oracle_id
-    on conflict (user_id, oracle_id) do update set quantity = excluded.quantity, collected_at = now()
-    returning oracle_id
+    select n.oracle_id, gl.line from noted n left join gone_hand gl on gl.oracle_id = n.oracle_id
   `);
-  return rows.map((r) => r.oracle_id);
+  return rows.map((r) => ({ oracleId: r.oracle_id, line: r.line }));
+}
+
+/**
+ * Puts back what a write collected, when that write is reverted: each hand line as it stood, and no notice for any of
+ * its cards. Run INSIDE the revert's transaction, after its rows and BEFORE its own `sweepCollectedIn`, so a card other
+ * copies still cover is collected again there and noted again, and a line the player has since added by hand is kept as
+ * it is. A printing the catalog dropped meanwhile comes back as any printing, as the foreign key would have left it.
+ */
+export async function restoreCollectedIn(tx: Executor, userId: string, collected: readonly CollectedLine[]): Promise<void> {
+  if (collected.length === 0) return;
+  await tx.execute(wishlistSyncLock(userId));
+  const ids = sql.param(collected.map((c) => c.oracleId));
+  await tx.execute(sql`delete from wishlist_collected wc where wc.user_id = ${userId} and wc.oracle_id = any(${ids}::uuid[])`);
+  const lines = collected.flatMap((c) => (c.line ? [c.line] : []));
+  if (lines.length === 0) return;
+  // The owner is the reverting player, never the JSON's own `user_id`.
+  await tx.execute(sql`
+    insert into wishlist_items (user_id, oracle_id, quantity, created_at, price_at_add_cents, price_noticed_at, price_store, scryfall_id)
+    select ${userId}, l.oracle_id, l.quantity, l.created_at, l.price_at_add_cents, l.price_noticed_at, l.price_store, pr.scryfall_id
+    from jsonb_populate_recordset(null::wishlist_items, ${JSON.stringify(lines)}::jsonb) l
+    join cards c on c.oracle_id = l.oracle_id
+    left join printings pr on pr.scryfall_id = l.scryfall_id
+    on conflict (user_id, oracle_id) do nothing
+  `);
 }
 
 export type CollectedNotice = { oracleId: string; name: string; quantity: number; collectedAt: Date };

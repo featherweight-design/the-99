@@ -1,0 +1,1 @@
+ALTER TABLE "collection_history" ADD COLUMN "collected" jsonb;
