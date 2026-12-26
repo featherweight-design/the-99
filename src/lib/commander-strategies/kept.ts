@@ -5,7 +5,9 @@ import type { StrategyKind } from "./types";
 
 /** What decides whether a build can keep a strategy's card. `cents`: what a new copy costs now (`cheapestNow`); null when nobody sells one. */
 export type StrategyCardFacts = { cents: number | null; gameChanger: boolean; fastMana: boolean; landDenial: boolean; extraTurn: boolean };
-export type KeepLimits = { mode: PoolMode; bracket: 1 | 2 | 3 | 4 | 5; budgetCents: number | null };
+export type KeepLimits = { mode: PoolMode; bracket: 1 | 2 | 3 | 4 | 5; budgetCents: number | null;
+  /** Cards the build keeps whatever the strategies say (the player's own and Keep cards): they use the limits up first. */
+  first?: readonly string[] };
 type Strategy = { kind: StrategyKind; hingeOracleId: string | null; cards: readonly { oracleId: string }[] };
 
 /**
@@ -21,17 +23,18 @@ export function keptStrategyCards(strategies: readonly Strategy[], limits: KeepL
   let room = mode === "budget" && limits.budgetCents !== null ? limits.budgetCents : Infinity;
   let gcs = 0, fast = 0;
   const kept = new Set<string>();
+  const cost = (id: string, f: StrategyCardFacts) => (free(id) ? 0 : f.cents);
+  const keep = (id: string, f: StrategyCardFacts) => { kept.add(id); room -= cost(id, f) ?? 0; gcs += Number(f.gameChanger); fast += Number(f.fastMana); };
+  for (const id of new Set(limits.first)) { const f = factsOf(id); if (f && (mode !== "owned" || free(id))) keep(id, f); }
   const ids = [...strategies].sort((a, b) => Number(a.kind === "add") - Number(b.kind === "add"))
     .flatMap((s) => [...(s.hingeOracleId ? [s.hingeOracleId] : []), ...s.cards.map((c) => c.oracleId)]);
   for (const id of new Set(ids)) {
     const f = factsOf(id);
-    if (!f) continue;
+    if (!f || kept.has(id)) continue;
     if ((f.landDenial && bracket < 5) || (f.gameChanger && gcs >= gcMax) || (f.fastMana && fast >= fastMax) || (f.extraTurn && bracket < 4)) continue;
-    const cost = free(id) ? 0 : mode === "owned" || f.cents === null || f.cents > CARD_CAP_CENTS ? null : f.cents;
-    if (cost === null || cost > room) continue;
-    room -= cost;
-    gcs += Number(f.gameChanger); fast += Number(f.fastMana);
-    kept.add(id);
+    const c = cost(id, f);
+    if (c === null || c > room || (!free(id) && (mode === "owned" || c > CARD_CAP_CENTS))) continue;
+    keep(id, f);
   }
-  return kept;
+  return new Set(ids.filter((id) => kept.has(id)));
 }

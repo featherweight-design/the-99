@@ -34,6 +34,13 @@ describe("shapePool", () => {
     expect(shaped[0]).toMatchObject({ keep: true, cents: 3000 });
   });
 
+  it("keeps a strategy's cards as the app's own, and leaves the player's Keep card theirs", () => {
+    const rows = [row("s", { inclusion: null }), row("k"), row("gc", { gameChanger: true })];
+    const shaped = shapePool(rows, rules({ bracket: 2, strategyCards: new Set(["s", "k"]), chips: [chip("keep", "k")] }));
+    expect(shaped.map((c) => [c.oracleId, c.keep, c.strategy])).toEqual(expect.arrayContaining([["s", true, true], ["k", true, undefined]]));
+    expect(shaped).toHaveLength(2);
+  });
+
   it("keeps an unowned Keep card out of Only cards I own, and lands beside the spell cap", () => {
     expect(ids(shapePool([row("k", { cents: 3000 })], rules({ mode: "owned", chips: [chip("keep", "k")] })))).toEqual([]);
     const rows = [...Array.from({ length: DRAFT_POOL_MAX + 5 }, (_, i) => row(`c${i}`, { inclusion: 100 })), row("land", { typeLine: "Land", inclusion: 0 })];

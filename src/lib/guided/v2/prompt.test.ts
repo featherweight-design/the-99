@@ -65,6 +65,12 @@ describe("buildDraftPrompt strategies", () => {
     expect(user).not.toContain("ADDED BESIDE IT");
   });
 
+  it("never says a card the build doesn't keep is in the deck", () => {
+    const { user } = buildDraftPrompt(input({ pool: [card("a"), { ...card("b"), keep: false }], strategy: { label: "Walkers", blurb: "Recast them.", cards: [{ oracleId: "a", job: "refills" }, { oracleId: "b", job: "over the limits" }] } }));
+    expect(user).toContain("- Name a: refills");
+    expect(user).not.toContain("over the limits");
+  });
+
   it("adds a smaller strategy beside whatever leads", () => {
     const { user } = buildDraftPrompt(input({ pool: [card("a")], beside: { label: "Dice", blurb: "Roll more.", cards: [{ oracleId: "a", job: "rolls" }] } }));
     expect(user).toContain("ADDED BESIDE IT: Dice. Roll more. It takes a few slots and never leads");

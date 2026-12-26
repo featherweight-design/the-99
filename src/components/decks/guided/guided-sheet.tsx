@@ -391,8 +391,10 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   const setThemes = (f: (ts: ReadyTheme[]) => ReadyTheme[]) => setThemesTouched(f(themes));
   // ×, Put back and + Add each unmount the button pressed: focus goes to the read's head, not to the page.
   const readHead = useRef<HTMLParagraphElement>(null);
+  // With no read and no themes that head goes with the plan: the strategies' own takes the focus.
+  const ideasHead = useRef<HTMLHeadingElement>(null);
   const [refocusRead, setRefocusRead] = useState(0);
-  useEffect(() => { if (refocusRead > 0) readHead.current?.focus(); }, [refocusRead]);
+  useEffect(() => { if (refocusRead > 0) (readHead.current ?? ideasHead.current)?.focus(); }, [refocusRead]);
   const dialog = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
@@ -446,14 +448,15 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   // A copy only a deck selected below holds counts free. What the build keeps is the run's own rule, so the count is what it does.
   const isFree = (c: IdeaView["cards"][number]) => poolOwnership(c.availability ?? undefined, false, pulls).spare;
   const strategyCards = [...new Map(pickedIdeas.flatMap((i) => i.cards.map((c) => [c.oracleId, c] as const))).values()];
+  const avoided = new Set((shownRead.at === "read" ? liveChips(shownRead.read, read.at === "read" ? read.removed : []) : []).flatMap((c) => (c.rule.kind === "avoid" ? [c.rule.oracleId] : [])));
   const strategyKept = keptStrategyCards(
-    pickedIdeas, { mode: picks.poolMode ?? "cap", bracket: picks.bracket ?? 5, budgetCents: picks.poolMode === "budget" ? budgetCents(picks.budgetText) : null },
-    (id) => strategyCards.some((c) => c.oracleId === id && isFree(c)), (id) => facts[id],
+    pickedIdeas, { mode: picks.poolMode ?? "cap", bracket: picks.bracket ?? 5, budgetCents: picks.poolMode === "budget" ? budgetCents(picks.budgetText) : null, first: picks.kept },
+    (id) => strategyCards.some((c) => c.oracleId === id && isFree(c)), (id) => (avoided.has(id) ? undefined : facts[id]),
   );
   const strategyOwned = strategyCards.filter(isFree).length;
   const ideaGroup = ideas.length > 0 && (
     <div data-testid="less-obvious" className="flex flex-col gap-[8px]">
-      <div className="flex items-center gap-[8px]"><h4 className={`m-0 font-normal ${GROUP_LABEL}`}>{strategyIdeasCopy.less}</h4><AiLabel /></div>
+      <div className="flex items-center gap-[8px]"><h4 ref={ideasHead} tabIndex={-1} className={`m-0 font-normal outline-none ${GROUP_LABEL}`}>{strategyIdeasCopy.less}</h4><AiLabel /></div>
       <p className="-mt-[4px] mb-[2px] m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)]">{ideasCopy.sub}</p>
       {ideas.map((i) => <IdeaCard key={i.id} idea={i} newestAsOf={newestAsOf} pick={{ on: ideaIds.includes(i.id), free: i.cards.filter(isFree).length, press: () => toggleIdea(i) }} />)}
     </div>
@@ -489,7 +492,35 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
                 {live && (
                   <ReadThemes plan={plan} beside={beside} onDrop={dropIdea} headRef={readHead} commanderName={commanderName} state={live} answered={themes.filter((t) => carry.themes.some((c) => c.key === t.key))} themes={themes} removed={removedThemes} onRemove={removeTheme} onPutBack={putBack} />
                 )}
-                {v2 && ideaGroup}
+                {bare && (
+                  <p role="status" className="m-0 flex flex-wrap items-baseline gap-x-[10px] font-mono text-[11px] leading-[1.5]" style={{ color: "var(--warning)" }}>
+                    {copy.read.unread(commanderName)}<button type="button" onClick={() => { onCommanderReadRetry(); setRefocusRead((n) => n + 1); }} className={TEXT_PRESS}>{copy.read.readAgain}</button>
+                  </p>
+                )}
+                {!v2 && !bare && <div role="radiogroup" aria-label={copy.strategy.q} className="grid gap-[10px] md:grid-cols-2">
+                  {strategies.map((s) => {
+                    const on = s.key === picks.strategyKey;
+                    const shown = s.backing.slice(0, 3);
+                    return (
+                      <button key={s.key} type="button" role="radio" aria-checked={on} onClick={() => set({ strategyKey: s.key })} className={`${OPTION}flex-col ${on ? ON : OFF}`}>
+                        <span className="flex items-start gap-[10px]">
+                          <span className="flex h-[32px] w-[32px] flex-none items-center justify-center rounded-full bg-[color:var(--elevated)] text-[color:var(--accent-text)]"><StrategyIcon strategy={s.key as StrategyKey} size={18} /></span>
+                          <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+                            <span className="font-sans text-[14px] font-semibold text-[color:var(--fg)]">{s.label}{on && carried.strategy && <Source />}</span>
+                            <span className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">{copy.strategy.count(s.backing.length)}</span>
+                          </span>
+                          <Radio on={on} />
+                        </span>
+                        <span className="text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{s.blurb}</span>
+                        <span className="text-[11.5px] leading-[1.5] text-[color:var(--fg-muted)]">
+                          {shown.map((c) => c.name).join(" · ")}{s.backing.length > shown.length ? ` · ${copy.strategy.more(s.backing.length - shown.length)}` : ""}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>}
+                {/* One place, whatever the step draws around it: picking a plan changes that, and the press must not remount. */}
+                {ideaGroup}
                 {live?.at === "read" && !plan && (() => {
                   const offered = strategies.filter((s) => !themes.some((t) => t.key === s.key));
                   const full = themes.length >= THEMES_MAX;
@@ -522,34 +553,6 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
                     </div>
                   );
                 })()}
-                {bare && (
-                  <p role="status" className="m-0 flex flex-wrap items-baseline gap-x-[10px] font-mono text-[11px] leading-[1.5]" style={{ color: "var(--warning)" }}>
-                    {copy.read.unread(commanderName)}<button type="button" onClick={() => { onCommanderReadRetry(); setRefocusRead((n) => n + 1); }} className={TEXT_PRESS}>{copy.read.readAgain}</button>
-                  </p>
-                )}
-                {!v2 && !bare && <div role="radiogroup" aria-label={copy.strategy.q} className="grid gap-[10px] md:grid-cols-2">
-                  {strategies.map((s) => {
-                    const on = s.key === picks.strategyKey;
-                    const shown = s.backing.slice(0, 3);
-                    return (
-                      <button key={s.key} type="button" role="radio" aria-checked={on} onClick={() => set({ strategyKey: s.key })} className={`${OPTION}flex-col ${on ? ON : OFF}`}>
-                        <span className="flex items-start gap-[10px]">
-                          <span className="flex h-[32px] w-[32px] flex-none items-center justify-center rounded-full bg-[color:var(--elevated)] text-[color:var(--accent-text)]"><StrategyIcon strategy={s.key as StrategyKey} size={18} /></span>
-                          <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
-                            <span className="font-sans text-[14px] font-semibold text-[color:var(--fg)]">{s.label}{on && carried.strategy && <Source />}</span>
-                            <span className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">{copy.strategy.count(s.backing.length)}</span>
-                          </span>
-                          <Radio on={on} />
-                        </span>
-                        <span className="text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{s.blurb}</span>
-                        <span className="text-[11.5px] leading-[1.5] text-[color:var(--fg-muted)]">
-                          {shown.map((c) => c.name).join(" · ")}{s.backing.length > shown.length ? ` · ${copy.strategy.more(s.backing.length - shown.length)}` : ""}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>}
-                {!v2 && ideaGroup}
                 <DirectionField id={dirId} value={words} onChange={setWords} carried={wordsCarried} search={searchCards} pulls={commanderRead !== undefined} />
               </Step>
             )}

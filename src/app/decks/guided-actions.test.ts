@@ -10,6 +10,8 @@ const h = vi.hoisted(() => ({
   cachedRead: vi.fn(),
   limit: null as number | null,
   noteOk: true,
+  ideas: false,
+  offered: vi.fn(async (..._a: unknown[]) => ({ ideas: [], newestAsOf: null, facts: {} })),
   readWords: vi.fn(async (..._a: unknown[]) => ({ ok: false, reason: "empty", billed: null })),
   seenWrite: vi.fn(async (_u: string, _r: string) => undefined),
   introSeen: vi.fn(async (_u: string): Promise<Date | null> => null),
@@ -48,6 +50,8 @@ vi.mock("../../lib/decks/availability-query", () => ({
 vi.mock("../../lib/guided/v2/pull-ownership", () => ({ pulledCopies: (a: { pulled?: number } | undefined, pullable: ReadonlySet<string>) => (pullable.has("d1") ? a?.pulled ?? 0 : 0) }));
 vi.mock("../../lib/stores/preference", () => ({ readerStoreForPage: async () => "tcgplayer" }));
 vi.mock("../../lib/guided/v2/flag", () => ({ guidedV2Enabled: () => h.v2 }));
+vi.mock("../../lib/commander-strategies/flag", () => ({ strategyIdeasEnabled: () => h.ideas }));
+vi.mock("../../lib/commander-strategies/build", () => ({ readOfferedIdeas: h.offered }));
 vi.mock("../../lib/guided/v2/ready-read", () => ({ readDraftReady: h.draftReady }));
 vi.mock("../../lib/guided/v2/read-cache", () => ({ cachedCommanderRead: h.cachedRead }));
 vi.mock("../../lib/guided/v2/run", () => ({ liveReadCall: () => vi.fn(), READ_MODEL: "m" }));
@@ -159,6 +163,21 @@ describe("readCommanderReadAction", () => {
     // The art is the reader's own printing (Hugh, 2026-12-21), so the read names the player.
     expect(h.art).toHaveBeenCalledWith("u1", CMDR);
     expect(h.cachedRead.mock.calls.at(-1)?.[1]).toEqual([{ key: "equipment", label: "Equipment" }]);
+  });
+
+  it("carries the commander's strategies behind their switch, whether or not the read came back", async () => {
+    h.v2 = true;
+    vi.mocked(loadGuidedOffer).mockResolvedValue({ strategies: [] } as never);
+    h.cachedRead.mockResolvedValue(null);
+    expect(await readCommanderReadAction(CMDR, null, "carried")).not.toHaveProperty("offered");
+    expect(h.offered).not.toHaveBeenCalled();
+    h.ideas = true;
+    expect(await readCommanderReadAction(CMDR, null, "carried")).toMatchObject({ at: "failed", offered: { ideas: [] } });
+    expect(h.offered).toHaveBeenCalledWith("u1", [CMDR], "carried");
+    h.offered.mockRejectedValueOnce(new Error("db"));
+    expect(await readCommanderReadAction(CMDR, null)).not.toHaveProperty("offered");
+    h.ideas = false;
+    h.cachedRead.mockReset();
   });
 
   it("carries How it works' facts with the read: seen once marked, and open without art when either side read fails (H4, A1)", async () => {

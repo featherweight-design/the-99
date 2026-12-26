@@ -59,6 +59,10 @@ async function readCardFacts(userId: string, ids: string[]) {
   return { availability, prices, facts };
 }
 
+/** A carried strategy can hold a card the player made the partner: it is in the command zone, so no build keeps it in the 99. */
+const withoutCommanders = (facts: Record<string, StrategyCardFacts>, commanderIds: readonly string[]) =>
+  Object.fromEntries(Object.entries(facts).filter(([id]) => !commanderIds.includes(id)));
+
 export async function readOfferedIdeas(userId: string, commanderIds: readonly string[], carriedId: string | null): Promise<OfferedIdeas> {
   const rows = await offeredStrategiesQuery(commanderIds, carriedId);
   const ids = [...new Set(rows.flatMap((r) => r.cards.map((c) => c.oracleId)))];
@@ -68,7 +72,7 @@ export async function readOfferedIdeas(userId: string, commanderIds: readonly st
     readCardFacts(userId, ids),
   ]);
   const stored = { support: null, keyCards: [], ideas: rows, cards: new Map(found.map((f) => [f.oracleId, { name: f.name, imageUri: f.imageUri, owned: isSpareCopy(availability.get(f.oracleId)) }])) };
-  return { ideas: strategiesView(stored, { art: new Map(), availability, prices: prices.prices }).ideas, newestAsOf: prices.newestAsOf, facts };
+  return { ideas: strategiesView(stored, { art: new Map(), availability, prices: prices.prices }).ideas, newestAsOf: prices.newestAsOf, facts: withoutCommanders(facts, commanderIds) };
 }
 
 const toRun = ({ id, kind, name, pitch, wins, turns, early, catch: stops, hingeOracleId, cards }: Row): RunStrategy =>
@@ -113,11 +117,12 @@ export async function strategyCardsToPlace(userId: string, commanderIds: readonl
   try {
     const strategies = await strategiesForRun(userId, commanderIds, picks.strategies, env);
     if (!strategies?.length) return [];
-    const { availability, facts } = await readCardFacts(userId, [...new Set(strategies.flatMap((s) => s.cards.map((c) => c.oracleId)))]);
+    const { availability, facts } = await readCardFacts(userId, [...new Set([...strategies.flatMap((s) => s.cards.map((c) => c.oracleId)), ...picks.kept])]);
+    const inDeck = withoutCommanders(facts, commanderIds);
     const pullable = new Set(pullDeckIds(picks.pullDeckIds));
     // Untrusted still, but a pick that is neither mode nor bracket only decides what a start refused next leaves in the deck.
-    const limits = { mode: picks.poolMode, bracket: picks.bracket, budgetCents: picks.budgetCents } as KeepLimits;
-    return [...keptStrategyCards(strategies, limits, (id) => poolOwnership(availability.get(id), false, pullable).spare, (id) => facts[id])];
+    const limits = { mode: picks.poolMode, bracket: picks.bracket, budgetCents: picks.budgetCents, first: picks.kept } as KeepLimits;
+    return [...keptStrategyCards(strategies, limits, (id) => poolOwnership(availability.get(id), false, pullable).spare, (id) => inDeck[id])];
   } catch (error) {
     reportSurvived("guided.strategy-cards", error);
     return [];

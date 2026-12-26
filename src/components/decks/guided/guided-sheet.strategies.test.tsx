@@ -125,4 +125,13 @@ describe("GuidedSheet strategies", () => {
     expect(screen.queryByTestId("commander-read")).toBeNull();
     expect(screen.getByRole("radiogroup", { name: copy.strategy.q })).toBeTruthy();
   });
+
+  it("keeps the pressed button mounted when the read failed, and × leaves the focus in the step", () => {
+    sheet({ at: "failed", offered: offer([deck]) });
+    const pressed = screen.getByRole("button", { name: ideasCopy.pressAria("build", deck.name) });
+    fireEvent.click(pressed);
+    expect(screen.getByRole("button", { name: ideasCopy.pressAria("remove", deck.name) })).toBe(pressed);
+    fireEvent.click(within(box()).getByRole("button", { name: copy.read.removeAria(deck.name) }));
+    expect(document.activeElement?.textContent).toBe(strategyIdeasCopy.less);
+  });
 });

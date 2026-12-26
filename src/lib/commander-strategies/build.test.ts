@@ -1,11 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 
+const m = vi.hoisted(() => ({ rows: [] as unknown[][][] }));
 vi.mock("../../db", async () => {
   const { drizzle } = await import("drizzle-orm/pg-proxy");
-  return { db: drizzle(async () => ({ rows: [] })) };
+  return { db: drizzle(async () => ({ rows: m.rows.shift() ?? [] })) };
 });
+vi.mock("../decks/availability-query", () => ({ loadAvailability: async () => new Map() }));
+vi.mock("../stores/preference", () => ({ readerStoreForPage: async () => "tcgplayer" }));
+vi.mock("../decks/price-query", () => ({ loadPrices: async () => ({}), cheapestNow: () => 500 }));
 
-const { offeredStrategiesQuery, pickedStrategies, strategiesForRun, strategyIds } = await import("./build");
+const { offeredStrategiesQuery, pickedStrategies, strategiesForRun, strategyCardsToPlace, strategyIds } = await import("./build");
 import type { RunStrategy } from "./types";
 
 const one = (id: string, kind: RunStrategy["kind"]): RunStrategy => ({ id, kind, name: id, pitch: "", wins: "", turns: "", early: "", catch: "", hingeOracleId: null, cards: [] });
@@ -48,5 +52,34 @@ describe("the ids a run is asked for", () => {
     const off = {} as NodeJS.ProcessEnv;
     expect(await strategiesForRun("u", ["a"], ["x"], off)).toBeNull();
     expect(await strategiesForRun("u", ["a"], [], off)).toEqual([]);
+  });
+
+  it("finds a retry's in the deck's last run, with the switch off too", async () => {
+    const last = one("x", "build");
+    m.rows.push([[JSON.stringify([last])]]);
+    expect(await strategiesForRun("u", ["a"], ["x"], {} as NodeJS.ProcessEnv, "deck")).toEqual([last]);
+  });
+});
+
+describe("strategyCardsToPlace", () => {
+  const picks = (over: object = {}) => ({ strategyKey: "plan", bracket: 3, poolMode: "budget", budgetCents: 1000, kept: [], strategies: ["x"], ...over }) as unknown as Parameters<typeof strategyCardsToPlace>[2];
+  const on = { STRATEGY_IDEAS_ENABLED: "true" } as unknown as NodeJS.ProcessEnv;
+  /** The strategy's row in the table's own column order, then the bracket marks of the cards asked for. */
+  const store = async (ids: string[]) => {
+    const { getTableColumns } = await import("drizzle-orm");
+    const { commanderStrategies } = await import("../../db/schema");
+    const row: Record<string, unknown> = { ...one("x", "build"), cards: JSON.stringify(ids.map((oracleId) => ({ oracleId, job: "" }))) };
+    m.rows.push([Object.keys(getTableColumns(commanderStrategies)).map((k) => row[k] ?? null)], ids.map((id) => [id, false, null, null, null]));
+  };
+
+  it("places the cards the build keeps, never one in the command zone", async () => {
+    await store(["cmdr", "a", "b", "c"]);
+    // $5 a card, $10 to spend.
+    expect(await strategyCardsToPlace("u", ["cmdr"], picks(), on)).toEqual(["a", "b"]);
+  });
+
+  it("places none without a strategy or with the switch off", async () => {
+    expect(await strategyCardsToPlace("u", ["cmdr"], picks({ strategies: [] }), on)).toEqual([]);
+    expect(await strategyCardsToPlace("u", ["cmdr"], picks(), {} as NodeJS.ProcessEnv)).toEqual([]);
   });
 });

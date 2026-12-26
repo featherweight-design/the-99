@@ -7,7 +7,7 @@ vi.mock("../../../lib/sentry/capture-client", () => ({ captureClientError: vi.fn
 vi.mock("../../../lib/analytics/posthog", () => ({ captureEngagement: m.capture }));
 
 import type { GuidedState } from "../../../lib/guided/store";
-import { GUIDED_POLL_MS, useGuidedRun } from "./use-guided-run";
+import { GUIDED_POLL_MS, picksOfRun, useGuidedRun } from "./use-guided-run";
 
 const run = (state: GuidedState["state"], id = "r1") => ({ id, state, stage: null }) as unknown as GuidedState;
 
@@ -32,5 +32,11 @@ describe("useGuidedRun counts how a run ended", () => {
     renderHook(() => useGuidedRun("d1", run("done")));
     await act(async () => { await vi.advanceTimersByTimeAsync(GUIDED_POLL_MS * 2); });
     expect(m.capture).not.toHaveBeenCalled();
+  });
+
+  it("sends the strategies the run was given again on a retry, and none for a run without", () => {
+    const row = { ...run("failed"), strategyKey: "plan" };
+    expect(picksOfRun({ ...row, strategies: [{ id: "deck" }, { id: "side" }] } as unknown as GuidedState)).toMatchObject({ strategyKey: "plan", strategies: ["deck", "side"] });
+    expect(picksOfRun(row)).not.toHaveProperty("strategies");
   });
 });

@@ -12,7 +12,7 @@ import type { WordsChip } from "../../words/rules";
 import type { PoolMode } from "../constants";
 import type { GuidedDeck } from "../inputs";
 import { isOfTypes } from "../note-themes";
-import { shapePool, type DraftPoolCard, type PoolInRow } from "./pool";
+import { isLand, shapePool, type DraftPoolCard, type PoolInRow } from "./pool";
 import { poolOwnership } from "./pull-ownership";
 import { keptStrategyCards } from "../../commander-strategies/kept";
 import type { RunStrategy } from "../../commander-strategies/types";
@@ -135,11 +135,15 @@ export async function loadDraftPool(userId: string, deckId: string, deck: Guided
     }];
   });
   const rowOf = new Map(rows.map((r) => [r.oracleId, r]));
+  // The player's words hold for a strategy's cards as for any the build adds: one they ruled out, or outside the sets they named, is not kept.
+  const avoided = new Set(opts.chips.flatMap((c) => (c.rule.kind === "avoid" ? [c.rule.oracleId] : [])));
+  const outside = (r: PoolInRow) => avoided.has(r.oracleId) || (inSets !== null && !isLand(r.typeLine) && !inSets.has(r.oracleId));
+  const first = [...opts.pinned, ...opts.chips.flatMap((c) => (c.rule.kind === "keep" ? [c.rule.oracleId] : []))];
   const strategyCards = keptStrategyCards(
     (opts.strategies ?? []).map((s) => ({ ...s, cards: s.cards.filter((c) => !deck.commanderIds.includes(c.oracleId)) })),
-    { mode: opts.mode, bracket: opts.bracket, budgetCents: opts.budgetCents ?? null }, (id) => rowOf.get(id)?.spare === true, (id) => {
+    { mode: opts.mode, bracket: opts.bracket, budgetCents: opts.budgetCents ?? null, first }, (id) => rowOf.get(id)?.spare === true, (id) => {
       const r = rowOf.get(id);
-      return r && { cents: r.cents, gameChanger: r.gameChanger, fastMana: r.fastMana, landDenial: r.landDenial === true, extraTurn: r.extraTurn === true };
+      return r && (first.includes(id) || !outside(r)) ? { cents: r.cents, gameChanger: r.gameChanger, fastMana: r.fastMana, landDenial: r.landDenial === true, extraTurn: r.extraTurn === true } : undefined;
     });
   return shapePool(rows, { mode: opts.mode, bracket: opts.bracket, chips: opts.chips, inSets, pinned: opts.pinned, strategyCards, poolMax: opts.poolMax, cardCapCents: opts.cardCapCents });
 }

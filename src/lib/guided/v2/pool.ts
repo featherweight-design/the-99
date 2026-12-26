@@ -91,7 +91,7 @@ export type PoolRules = {
   cardCapCents?: number;
 };
 
-const isLand = (typeLine: string) => /\bLand\b/.test(typeLine.split("//")[0]);
+export const isLand = (typeLine: string) => /\bLand\b/.test(typeLine.split("//")[0]);
 
 function sourceOf(r: PoolInRow): Source {
   if (r.inDeck && r.spare) return "deck";

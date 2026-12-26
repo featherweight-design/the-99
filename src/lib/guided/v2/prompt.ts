@@ -19,7 +19,7 @@ import type { StrategyCard } from "../../commander-strategies/types";
 
 export type DraftInput = {
   commanders: readonly { oracleId?: string; name: string; manaCost: string | null; typeLine: string; oracleText: string | null }[];
-  /** `cards`: a commander strategy's own cards and their jobs. Code keeps every one the pool holds (marked KEEP). */
+  /** `cards`: a commander strategy's own cards and their jobs. Code keeps the ones inside the player's limits (`DraftPoolCard.keep`). */
   strategy: { label: string; blurb: string; cards?: readonly StrategyCard[] };
   /** A commander strategy added beside the chosen one: a handful of cards, never the lead. */
   beside?: { label: string; blurb: string; cards: readonly StrategyCard[] } | null;
@@ -153,9 +153,9 @@ function combosBlock(i: DraftInput): string {
   return lines.length ? `\n\nCOMBOS the pool can build (pool numbers; each is a two-card combo that wins or loops)\n${lines.join("\n")}` : "";
 }
 
-/** A strategy's cards that the pool holds, by name, with what each does there. Those left out (not owned, no price) are never named. */
+/** A strategy's cards the build keeps, by name, with what each does there. One it doesn't is never said to be in: it may still be in the pool, to draft or not. */
 function strategyCardsLine(pool: readonly DraftPoolCard[], cards: readonly StrategyCard[] | undefined): string {
-  const names = new Map(pool.map((c) => [c.oracleId, c.name]));
+  const names = new Map(pool.filter((c) => c.keep).map((c) => [c.oracleId, c.name]));
   const lines = (cards ?? []).flatMap((c) => (names.has(c.oracleId) ? [`- ${names.get(c.oracleId)}: ${c.job}`] : []));
   return lines.length ? `\nIts cards, all in the deck already (marked KEEP); build around them:\n${lines.join("\n")}` : "";
 }

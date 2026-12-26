@@ -4,7 +4,7 @@ import { keptStrategyCards, type KeepLimits, type StrategyCardFacts } from "./ke
 const plain: StrategyCardFacts = { cents: 500, gameChanger: false, fastMana: false, landDenial: false, extraTurn: false };
 const facts: Record<string, StrategyCardFacts> = {
   hinge: { ...plain, cents: 1200 }, mine: { ...plain, cents: 9000 }, cheap: plain, dear: { ...plain, cents: 1201 }, gone: { ...plain, cents: null },
-  gc: { ...plain, gameChanger: true }, fast: { ...plain, gameChanger: true, fastMana: true }, armageddon: { ...plain, landDenial: true }, turn: { ...plain, extraTurn: true },
+  gc: { ...plain, gameChanger: true }, gc2: { ...plain, gameChanger: true }, gc3: { ...plain, gameChanger: true }, gc4: { ...plain, gameChanger: true }, fast: { ...plain, gameChanger: true, fastMana: true }, armageddon: { ...plain, landDenial: true }, turn: { ...plain, extraTurn: true },
 };
 const strategy = (cards: string[], kind: "build" | "add" = "build", hingeOracleId: string | null = null) => ({ kind, hingeOracleId, cards: cards.map((oracleId) => ({ oracleId })) });
 const kept = (strategies: ReturnType<typeof strategy>[], limits: Partial<KeepLimits> = {}) =>
@@ -31,5 +31,12 @@ describe("keptStrategyCards", () => {
     expect(kept(all, { bracket: 3 })).toEqual(["gc", "cheap"]);
     expect(kept(all, { bracket: 4 })).toEqual(["gc", "fast", "turn", "cheap"]);
     expect(kept(all, { bracket: 5 })).toEqual(["gc", "fast", "armageddon", "turn", "cheap"]);
+  });
+
+  it("counts the player's own cards against the limits first", () => {
+    expect(kept([strategy(["cheap"])], { mode: "budget", budgetCents: 1500, first: ["hinge"] })).toEqual([]);
+    expect(kept([strategy(["gc", "cheap"])], { bracket: 3, first: ["gc2", "gc3", "gc4"] })).toEqual(["cheap"]);
+    // One of them that is the strategy's too is kept past a limit that would leave the strategy's own out.
+    expect(kept([strategy(["dear"])], { first: ["dear"] })).toEqual(["dear"]);
   });
 });
