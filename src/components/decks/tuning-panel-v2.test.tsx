@@ -31,6 +31,7 @@ vi.mock("../cards/card-detail-provider", async () => (await import("../../test/c
 }));
 vi.mock("../cards/card-detail-context", async () => (await import("../../test/card-detail-mock")).withSplitHooks({
   useCardDetail: () => ({ open: vi.fn(), registerSheet: () => () => {}, openOracleId: null, revealing: false }), useCardIntent: () => ({}),
+  CardDetailTrigger: ({ children }: { children: React.ReactNode }) => <button type="button">{children}</button>,
   CardSet: ({ children }: { children: React.ReactNode }) => children, useCardSet: () => () => null,
 }));
 
