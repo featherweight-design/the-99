@@ -831,7 +831,7 @@ describe("runV2 aimed at a strategy (handoff item 15)", () => {
   it("lets the strategy's own combo piece go when the player goes down a bracket", async () => {
     const f = fake({ cuts: { cards: cutsOf(1, 3) } });
     const pieces = new Map([["Cut 1", "assembled" as const]]);
-    await runV2({ ...base, pack: { ...pack, combos: { pieces } } as unknown as EvidencePack, n: 3, toward, aim: { choice: "down", target: 2 }, callModel: f.callModel, now: f.now });
+    await runV2({ ...base, pack: { ...pack, combos: { list: [], pieces } }, n: 3, toward, aim: { choice: "down", target: 2 }, callModel: f.callModel, now: f.now });
     expect(f.requests[0]!.user).not.toContain("already uses");
   });
 
