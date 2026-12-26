@@ -45,6 +45,8 @@ type SuggestCase = {
   n: number; request: string; aim: BracketAim; focus: string | null; ownedOnly: boolean;
   /** Cards put on the Maybeboard for this case (oracle ids). */ maybeIds?: readonly string[]; wins?: CasePlan;
 };
+/** The second look alone, on a list of cuts written here: some whose reason misses what the card gives the commander, some that are sound. A cent or two a run. */
+type LookCase = { tool: "look"; id: string; deckId: string; /** The player's note, reworded. */ note: string | null; wins?: CasePlan; cuts: readonly { oracleId: string; reason: string }[] };
 type CutsCase = { tool: "cuts"; id: string; deckId: string; wins?: CasePlan };
 
 const KRATOS_WINS: CasePlan = {
@@ -64,8 +66,23 @@ const ZOMBIES_WINS: CasePlan = {
   ],
 };
 
+/** The plan an Overview really wrote for this deck: it names no part for keeping creatures home. */
+const KRATOS_WRITTEN: CasePlan = {
+  text: "The commander punishes players whose creatures stay home, so the deck pushes them into attacking and hands them extra bodies. Damage multipliers then turn each hit into burn that ends the game.",
+  parts: [{ label: "Multiply the damage", cards: ["8c3495bf-02e7-4ad9-949d-92eb3d2b662a", "52159875-354c-47f9-bb1c-cd65395fcc68"] }],
+};
+/** Three cards that keep opponents' creatures from attacking, each cut for doing nothing, among three cuts that are sound. */
+const KRATOS_LOOK_CUTS: LookCase["cuts"] = [
+  { oracleId: "2296370c-fe34-4df6-92a5-260f1634bede", reason: "It only limits how many creatures can attack you. It does no damage, so it does not fit a deck built to burn opponents." },
+  { oracleId: "c20a96f7-aa5a-4c15-b8b1-806685c99b27", reason: "It only redirects a spell, needs a big creature to be cheap, and does nothing to drain or burn opponents." },
+  { oracleId: "5b2ffb53-86b7-4665-a5c7-b85b035b6c81", reason: "The commander already gives every creature haste, so this expensive creature adds nothing the deck needs." },
+  { oracleId: "3567c3c8-b3c7-45b7-935b-b1fdbc973720", reason: "Mostly artifact removal. Removal is over its target, and it does not push damage at opponents." },
+  { oracleId: "984f92dd-cb9b-4421-a8e6-75bfe566be10", reason: "It hands opponents attackers and does not deal damage by itself, so it is a slow card for a burn deck." },
+  { oracleId: "f9db72dc-9a5b-48a4-a86e-7464d9a2166a", reason: "A basic creature or artifact answer in a deck that already has plenty of removal." },
+];
+
 /** Shaped like past production runs (count, bracket, focus, limits), by the deck's clone on staging. */
-export const CASES: readonly (SuggestCase | CutsCase)[] = [
+export const CASES: readonly (SuggestCase | CutsCase | LookCase)[] = [
   {
     tool: "suggest", id: "kratos-owned", deckId: "7497dd95-4d25-4696-8234-b4f6970e32b3", overviewDeckId: "2bd462de-5f94-47e5-bd29-eabea5921c75",
     n: 3, aim: { choice: "keep", target: 5, low: 4 }, focus: "drain", ownedOnly: true,
@@ -98,6 +115,11 @@ export const CASES: readonly (SuggestCase | CutsCase)[] = [
     tool: "suggest", id: "kratos-staples-wins", deckId: "7497dd95-4d25-4696-8234-b4f6970e32b3", overviewDeckId: "2bd462de-5f94-47e5-bd29-eabea5921c75",
     n: 5, aim: { choice: "keep", target: 5, low: 4 }, focus: "drain", ownedOnly: false, wins: KRATOS_WINS,
     request: "Which must-have cards for a burn and drain deck am I missing?",
+  },
+  { tool: "look", id: "look-kratos", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_WRITTEN, cuts: KRATOS_LOOK_CUTS },
+  {
+    tool: "look", id: "look-kratos-note", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", wins: KRATOS_WRITTEN, cuts: KRATOS_LOOK_CUTS,
+    note: "One part of the plan: give other players creatures that they are unable to attack with, so my commander damages them more.",
   },
   { tool: "cuts", id: "cuts-kratos-wins", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", wins: KRATOS_WINS },
   { tool: "cuts", id: "cuts-zombies-wins", deckId: "3119268e-f824-48ce-8e27-6b8cabe4cb61", wins: ZOMBIES_WINS },
@@ -375,13 +397,39 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
   };
 }
 
+/** The second look on the case's own cuts: what it keeps is `cuts`, what it takes off is `drops`. */
+async function lookAt(c: LookCase, meter: Meter): Promise<Omit<Result, "arm" | "id" | "rep" | "seconds" | keyof Meter>> {
+  const inputs = await tuningInputs(c.deckId, await ownerOf(c.deckId));
+  if (!inputs) throw new Told(`eval: ${c.id} is not readable`);
+  const look = await prepareLook({
+    read: readLookCards, commanderIds: [inputs.head.commanderOracleId, inputs.head.partnerOracleId].filter((id): id is string => id !== null), deck: [],
+    request: null, intent: c.note, wins: c.wins ? await planOf(c.wins, c.note) : null, adds: [], cuts: c.cuts, reasonMax: deckCutsCopy.reasonMaxLength,
+  });
+  if (!look) throw new Told(`eval: ${c.id} has no look`);
+  const call = {
+    model: LOOK_MODEL, system: look.system, user: look.user, maxTokens: LOOK_REPLY_TOKENS, schema: lookSchema, deadlineMs: LOOK_TIMEOUT_MS,
+    effort: LOOK_EFFORT, retryFloorMs: LOOK_TIMEOUT_MS,
+  };
+  const looks: Look[] = [];
+  const place = reserve(`${c.id}-look`, call, meter);
+  const began = Date.now();
+  const outcome = await callModel(call, { log: place.log });
+  place.settle(outcome.usage);
+  looked(c.id, looks, outcome.ok ? outcome.value.flags : null, began);
+  if (!outcome.ok) return { looks, adds: [], cuts: [], drops: [], outcome: `failed (${outcome.errorClass})` };
+  const verdicts = lookVerdicts(outcome.value.flags, "out");
+  const named = c.cuts.map((l) => ({ card: look.facts.get(l.oracleId)?.name ?? l.oracleId, reason: l.reason }));
+  const fixOf = (name: string) => lookVerdictOf(verdicts, name)?.fix;
+  return { looks, adds: [], cuts: named.filter((l) => fixOf(l.card) !== "drop"), drops: named.flatMap((l) => (fixOf(l.card) === "drop" ? [`cut ${l.card}: secondLook`] : [])), outcome: "looked" };
+}
+
 let failures = 0;
 for (let rep = 1; rep <= reps; rep++) {
   for (const c of wanted) {
     const meter: Meter = { usd: 0, calls: 0, tokensIn: 0, tokensOut: 0 };
     const start = Date.now();
     try {
-      const got = c.tool === "suggest" ? await suggest(c, meter) : await cuts(c, meter);
+      const got = c.tool === "suggest" ? await suggest(c, meter) : c.tool === "look" ? await lookAt(c, meter) : await cuts(c, meter);
       const row: Result = { arm: args.arm, id: c.id, rep, ...got, ...meter, seconds: Math.round((Date.now() - start) / 1000) };
       log(`${args.arm} · ${c.id} · rep ${rep}: ${row.outcome}, ${row.calls} calls, ${row.seconds}s, $${row.usd.toFixed(3)}, ${row.tokensIn} in, ${row.tokensOut} out, ${row.adds.length} adds, ${row.cuts.length} cuts, ${row.cuts.filter((l) => l.combo).length} of them combo pieces, ${row.drops.length} dropped`);
       // Printed as each case ends, so a run cut short keeps what it paid for.
