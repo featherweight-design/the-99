@@ -30,6 +30,12 @@ describe("buildPlanAlonePrompt", () => {
     expect(user).not.toContain("Rawr");
   });
 
+  it("lets the cards correct the Overview, and leaves nothing out because the Overview has it", () => {
+    const { system } = buildPlanAlonePrompt(facts, overview, none);
+    expect(system).toContain("the card is right");
+    expect(system).toContain("never leave something out because it is already there");
+  });
+
   it("names no Overview when none of its lines passed", () => {
     const { system, user } = buildPlanAlonePrompt(facts, { overview: null, primer: null }, none);
     expect(`${system}\n${user}`).not.toContain("already written for this deck");
