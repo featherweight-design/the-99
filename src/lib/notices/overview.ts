@@ -18,7 +18,7 @@ import { movedWithin } from "./read";
  * mark an overview stale when nothing about its cards changed. Counted by H1's own rule
  * (`movedWithin`), bans included: a ban recomputes the reading, so the overview written from the
  * reading before it describes a deck that is no longer there. A rules entry counts once it lies in
- * the window.
+ * the window, unless its version leaves Overviews alone (`RULES_CHANGES[v].keepsOverviews`).
  */
 export async function overviewDataMoved(
   overviewSeen: number,

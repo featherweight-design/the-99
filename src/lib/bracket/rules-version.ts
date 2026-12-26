@@ -43,11 +43,25 @@ export function rulesReread(rulesVersion: unknown, profileVersion: number): bool
   return at !== undefined && profileVersion >= at;
 }
 
-export const RULES_CHANGES: Readonly<Record<number, { rule: string; reads: string; rereadAt?: number }>> = {
+/**
+ * Whether a rules entry leaves a written Overview as true as it was (`keepsOverviews`). `rulesVersion` is the entry's
+ * `detail.rulesVersion` as stored. False for a version that does not say so: a new tutor or combo rule changes what an
+ * Overview is told about the deck's cards.
+ */
+export function rulesKeepOverviews(rulesVersion: unknown): boolean {
+  return RULES_CHANGES[Number(rulesVersion)]?.keepsOverviews === true;
+}
+
+/**
+ * `keepsOverviews`: the bump moved only the limits and names of the brackets, which an Overview never mentions
+ * (`synopsis/prompt.ts`), so none is marked out of date. Leave it out when the tutor or combo rule changed.
+ */
+export const RULES_CHANGES: Readonly<Record<number, { rule: string; reads: string; rereadAt?: number; keepsOverviews?: true }>> = {
   // Wizards' Dec 14, 2026 brackets post (rules history; `src/lib/copy/rules-history.ts`).
   2: {
     rule: rulesNoticeCopy.dec14.rule,
     reads: rulesNoticeCopy.dec14.reads,
     rereadAt: 6,
+    keepsOverviews: true,
   },
 };
