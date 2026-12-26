@@ -5,7 +5,8 @@ name: AI cost eval
 # every run is paid model calls. Staging is read, read-only; nothing is written to any database. The hard cap is the ledger's
 # (`src/lib/eval/ledger-limits.ts`): commit the printed ledger lines back to main, and pass the lines not there yet as
 # `unsettled`, so the cap counts every run.
-# THIS REPOSITORY IS PUBLIC, and so are its Actions logs and artifacts. The log carries counts only; the report, which names
+# THIS REPOSITORY IS PUBLIC, and so are its Actions logs and artifacts. The log carries counts only (`fix` also prints its corrections: precons
+# are public lists); the report, which names
 # cards an account owns, is printed encrypted to the public key the dispatcher passes, and nothing is uploaded.
 on:
   workflow_dispatch:
@@ -18,6 +19,7 @@ on:
           - overview
           - shortlist
           - look
+          - fix
       arm:
         description: "Arm name for the report"
         required: true

@@ -196,6 +196,37 @@ describe("what was wrong with the first answer, on the run row", () => {
   });
 });
 
+describe("the brief correction", () => {
+  const USAGE = { inputTokens: 1, outputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0 };
+  /** One write whose first answer fails its Overview alone; `fix` answers the correction. */
+  const write = async (fix: NonNullable<Parameters<typeof writeSynopsisFor>[2]>["fix"]) => {
+    state.labels = async () => new Map();
+    state.insertGoes = true;
+    queueReads();
+    let calls = 0;
+    await writeSynopsisFor("deck-1", "user-1", { ...deps, model: async (req, facts) => { calls += 1; return stubReply(facts, "partial", false, true, true, [], req.wins); }, fix }, ENV_VIEW);
+    const [row] = state.settled as { content: { overview: string | null; verdicts: { section: string; status: string }[] } | null }[];
+    return { calls, content: row.content };
+  };
+  const overviewOf = (content: Awaited<ReturnType<typeof write>>["content"]) => content?.verdicts.find((v) => v.section === "overview")?.status;
+
+  it("is asked for the parts that failed instead of a second whole answer", async () => {
+    const asked: (readonly string[])[] = [];
+    const { calls, content } = await write(async (req) => { asked.push(req.parts); return { ok: true, value: { overview: "[[Kratos]] leads this deck." }, usage: USAGE }; });
+    expect(calls).toBe(1);
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain("overview");
+    expect(content?.overview).toBe("[[Kratos]] leads this deck.");
+    expect(overviewOf(content)).toBe("ok");
+  });
+
+  it("leaves the first answer when the call fails or throws", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(overviewOf((await write(async () => ({ ok: false, errorClass: "upstream_busy" }))).content)).toBe("refused");
+    expect(overviewOf((await write(async () => { throw new Error("down"); })).content)).toBe("refused");
+  });
+});
+
 describe("the plan's one more try", () => {
   const USAGE = { inputTokens: 1, outputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0 };
   const second = { text: "Make them fight, then swing.", parts: [{ label: "Make them fight", cards: ["Sif"] }, { label: "Swing", cards: ["Boar"] }] };

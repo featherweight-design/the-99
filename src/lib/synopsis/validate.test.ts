@@ -102,6 +102,14 @@ describe("validateSynopsis", () => {
     expect(verdictOf(validateSynopsis(reply, FACTS, CATALOG), "primer")).toMatchObject({ reason: "tip_too_few_cards" });
   });
 
+  it("says when the tips alone are at fault, a list line that would be dropped counted", () => {
+    const reply = good();
+    reply.primer.tips[0] = { cards: ["Sol Ring"], text: "Play [[Sol Ring]] first." };
+    expect(verdictOf(validateSynopsis(reply, FACTS, CATALOG), "primer")).toMatchObject({ tipsAlone: true });
+    reply.primer.mulligan.keep = [...reply.primer.mulligan.keep, "A line that never ends"];
+    expect(verdictOf(validateSynopsis(reply, FACTS, CATALOG), "primer")).not.toHaveProperty("tipsAlone");
+  });
+
   it("refuses a tip whose card is not in the deck", () => {
     const reply = good();
     reply.primer.tips[0] = { cards: ["Sol Ring", "Mana Crypt"], text: "Play [[Sol Ring]] and [[Mana Crypt]]." };

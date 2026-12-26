@@ -402,12 +402,20 @@ export function validateSynopsis(
     if (listedIds.size < TIP_MIN_CARDS) r.refuse("tip_too_few_cards");
     if (markedIds.size !== listedIds.size || [...listedIds].some((id) => !markedIds.has(id))) r.refuse("tip_not_in_deck");
   });
+  const strategyLines = strategy.map((step, i) => line((r) => { prose(r, step, CHAR_BUDGETS.strategy); applyExtra(r, extra.strategy, i); }));
+  const keepLines = mulligan.keep.map(mulliganLine("keep"));
+  const sendBackLines = mulligan.sendBack.map(mulliganLine("sendBack"));
+  const besideTips = [[strategyLines, SECTION_COUNTS.strategy], [keepLines, SECTION_COUNTS.keep], [sendBackLines, SECTION_COUNTS.sendBack]] as const;
   const primer = section<unknown>("primer", [
-    { kind: "whole", lines: strategy.map((step, i) => line((r) => { prose(r, step, CHAR_BUDGETS.strategy); applyExtra(r, extra.strategy, i); })), range: SECTION_COUNTS.strategy },
-    { kind: "list", items: mulligan.keep, lines: mulligan.keep.map(mulliganLine("keep")), range: SECTION_COUNTS.keep },
-    { kind: "list", items: mulligan.sendBack, lines: mulligan.sendBack.map(mulliganLine("sendBack")), range: SECTION_COUNTS.sendBack },
+    { kind: "whole", lines: strategyLines, range: SECTION_COUNTS.strategy },
+    { kind: "list", items: mulligan.keep, lines: keepLines, range: SECTION_COUNTS.keep },
+    { kind: "list", items: mulligan.sendBack, lines: sendBackLines, range: SECTION_COUNTS.sendBack },
     { kind: "list", items: tips, lines: tips.map(tipLine), range: SECTION_COUNTS.tips },
   ], found);
+
+  if (primer.verdict.status === "refused" && besideTips.every(([lines, r]) => lines.length >= r.min && lines.length <= r.max && lines.every((l) => l.reason === null))) {
+    primer.verdict = { ...primer.verdict, tipsAlone: true };
+  }
 
   // A Key card whose card an earlier PASSING line already named is a duplicate, and fails as one:
   // the card is shown once, with the first job that checked out.

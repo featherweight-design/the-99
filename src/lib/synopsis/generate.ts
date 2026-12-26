@@ -15,6 +15,7 @@ import { readStoredReading, requestProfileDeps, sameList, type StoredProfileDeps
 import { loadUniversalStaples } from "../staples/universal";
 import { buildSynopsisFacts, deckNameIndex, normalizeName, type SynopsisFacts } from "./facts";
 import { PLAN_MAX_TOKENS, SYNOPSIS_CONTRACT_VERSION_STAGES, SYNOPSIS_DEADLINE_MS, SYNOPSIS_MAX_TOKENS, SYNOPSIS_MAX_TOKENS_V8, SYNOPSIS_REPAIR_MIN_MS } from "./limits";
+import { fixPartsOf, fixPrompt, fixSchema, withFix, type FixPart, type FixReply } from "./fix";
 import { FREE_ATTEMPTS, freeRunAvailable, freeRunsFor, methodNoticeOf } from "./method-notice";
 import { SYNOPSIS_EFFORT, SYNOPSIS_EFFORT_V7, SYNOPSIS_MODEL, SYNOPSIS_MODEL_V7 } from "./model";
 import { buildSynopsisPrompt, isRepair } from "./prompt";
@@ -106,6 +107,8 @@ export type GenerateDeps = {
   model: ModelCall;
   /** The plan alone, for its one more try. A stub has none: its plan stands. */
   plan?: (req: { system: string; user: string; deadlineMs: number }) => Promise<ModelOutcome<{ wins: WinPlanReply }>>;
+  /** The brief correction (`fix.ts`): the parts that did not pass, alone. A stub has none, and takes the whole one. */
+  fix?: (req: { system: string; user: string; parts: readonly FixPart[]; deadlineMs: number }) => Promise<ModelOutcome<FixReply>>;
   now: () => Date;
   profile?: StoredProfileDeps;
 };
@@ -137,6 +140,7 @@ export function defaultDeps(): GenerateDeps {
         return stubReply(facts, stubMode(), isRepair(req.user), true, true, [], req.wins);
       },
     ...(live ? { plan: (req) => callModel({ ...synopsisCallSettings(true), maxTokens: PLAN_MAX_TOKENS, system: req.system, user: req.user, schema: planAloneSchema, deadlineMs: req.deadlineMs }) } : {}),
+    ...(live ? { fix: (req) => callModel({ ...synopsisCallSettings(true), system: req.system, user: req.user, schema: fixSchema(req.parts), deadlineMs: req.deadlineMs }) } : {}),
     now: () => new Date(),
   };
 }
@@ -420,6 +424,20 @@ export async function applyRepair(
 ): Promise<CheckedSynopsis> {
   if (!repair.ok) return first;
   return mergeRetry(first, await checkReply(repair.value, facts, v2, stages, alternates), failing).content;
+}
+
+/** The brief correction laid over the first answer, as the whole reply the checks read. A call that fails or throws leaves the first answer, as the whole correction does. */
+async function briefFix(
+  call: NonNullable<GenerateDeps["fix"]>, facts: SynopsisFacts, content: CheckedSynopsis, first: StagesReply, parts: FixPart[], extra: { reasons: readonly string[] }, ask: WinAsk, deadlineMs: number,
+): Promise<ModelOutcome<SynopsisReply>> {
+  try {
+    const reply = await call({ ...fixPrompt(facts, content, first, parts, extra, ask), parts, deadlineMs });
+    return reply.ok ? { ...reply, value: withFix(first, reply.value) } : reply;
+  } catch (error) {
+    reportSurvived("synopsis.model-call", error);
+    console.error("synopsis model call threw", error);
+    return { ok: false, errorClass: "upstream_busy" };
+  }
 }
 
 /** What a plan is written from besides the cards: how the commander is usually played, and what the deck's cards are counted to do. */
@@ -773,7 +791,8 @@ async function run(
     if (base && refused) {
       content = mergeRetry(base.content, content, refused).content;
     } else if ((refusedSections(content).length > 0 || extra.sections.length > 0) && remaining() >= SYNOPSIS_REPAIR_MIN_MS) {
-      // CONTRACT B: ONE repair, before the player sees anything. It is the section-retry prompt:
+      // CONTRACT B: ONE repair, before the player sees anything: the parts that failed, alone, when they can be
+      // asked for that way (`fix.ts`). Otherwise it is the section-retry prompt:
       // the facts, the first answer's passing sections to return unchanged, and each refused
       // section's reason. Checked by the same rules, and merged so every passing section stays
       // byte for byte. A refused section the repair fails again stays refused, now with the
@@ -781,7 +800,10 @@ async function run(
       const failing = [...new Set([...refusedSections(content), ...extra.sections])];
       // A plan that held up is not asked for twice; one that did not gets this one more chance, and never a call of its own.
       const again: WinAsk = { ...winAsk, ...(content.wins ? { keep: content.wins } : {}) };
-      const repair = await call({ ...repairPrompt(facts, content, failing, true, outcome.value, { reasons: extra.reasons, wins: again }), wins: !again.keep });
+      const parts = deps.fix ? fixPartsOf(content, outcome.value as StagesReply, failing, extra) : null;
+      const repair = deps.fix && parts
+        ? await briefFix(deps.fix, facts, content, outcome.value as StagesReply, parts, extra, again, remaining())
+        : await call({ ...repairPrompt(facts, content, failing, true, outcome.value, { reasons: extra.reasons, wins: again }), wins: !again.keep });
       usage = sumUsage(usage, repair.usage);
       repaired = repair.usage;
       billed = synopsisBills(modelName, effort, outcome.usage, repaired);
