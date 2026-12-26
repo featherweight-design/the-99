@@ -91,3 +91,20 @@ describe("the player's words", () => {
     expect(rules).toContain("mandatory loop");
   });
 });
+
+describe("how the commander is usually played", () => {
+  const nobody = { note: null, tagline: null };
+  const usual = [{ commander: "Boss", themes: ["Tokens", "Polymorph"], line: "Swaps tokens for giants." }];
+
+  it("is given with the facts, to be checked against the cards", () => {
+    expect(winWordLines({ words: nobody, usual }).join("\n")).toContain("(many decks, not this one): Tokens, Polymorph. Swaps tokens for giants.");
+    expect(winPlanRules({ words: nobody, usual })).toContain("The cards decide over the themes");
+    expect(winPlanRules({ words: nobody })).not.toContain("The cards decide over the themes");
+  });
+
+  it("is not given again beside a plan that is kept", () => {
+    const keep = { text: "It wins.", parts: [] };
+    expect(winWordLines({ words: nobody, usual, keep }).join("\n")).not.toContain("Polymorph");
+    expect(winPlanRules({ words: nobody, usual, keep })).not.toContain("themes");
+  });
+});

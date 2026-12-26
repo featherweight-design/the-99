@@ -23,6 +23,7 @@ import { type SynopsisReply, type SynopsisReplyV8Wire, type SynopsisResponse } f
 import { overviewWithPlanSchema, type WinAsk } from "../how-deck-wins/plan";
 import { noteWaits } from "../how-deck-wins/flag";
 import { readWinWords } from "../how-deck-wins/store";
+import { readUsual } from "../how-deck-wins/usual";
 import { applyStagesShape, repairNote, settleStages, stagesPromptOption, stagesRepairTargets } from "./stages-run";
 import { stagesSchemaFor, type StagesReply } from "./stages";
 import { STUB_MODEL, stubDelay, stubMode, stubReply, synopsisLive } from "./stub";
@@ -690,7 +691,7 @@ async function run(
   }
   const refused = base ? refusedSections(base.content) : null;
   // The plan is written with the Overview. A stored one stands through a retry, whose sections are then held to it.
-  const winAsk: WinAsk = { words, ...(base?.content.wins ? { keep: base.content.wins } : {}) };
+  const winAsk: WinAsk = { words, ...(base?.content.wins ? { keep: base.content.wins } : { usual: await readUsual(facts) }) };
   const prompt = buildSynopsisPrompt(facts, base && refused ? { keep: base.content, refused } : undefined, { v2: true, contract8: true, stages: stagesPromptOption(facts, undefined, winAsk) });
 
   // The model this write runs on, which is what its run and its bill record.
@@ -751,7 +752,7 @@ async function run(
       // repair's own reason and counts, which is what a later Try again is asked to fix.
       const failing = [...new Set([...refusedSections(content), ...extra.sections])];
       // A plan that held up is not asked for twice; one that did not gets this one more chance, and never a call of its own.
-      const again: WinAsk = { words: winAsk.words, ...(content.wins ? { keep: content.wins } : {}) };
+      const again: WinAsk = { ...winAsk, ...(content.wins ? { keep: content.wins } : {}) };
       const repair = await call({ ...repairPrompt(facts, content, failing, true, outcome.value, { reasons: extra.reasons, wins: again }), wins: !again.keep });
       usage = sumUsage(usage, repair.usage);
       billed = synopsisBills(modelName, effort, outcome.usage, repair.usage);

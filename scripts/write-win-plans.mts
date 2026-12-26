@@ -3,11 +3,12 @@
  * ALONE, onto the stored Overview, which is otherwise left as it is. No credit, no new Overview, no run row.
  *
  *   BACKFILL_TARGET_URL=<url> BACKFILL_TARGET_BRANCH=br-... pnpm db:write-win-plans [--who switched-on|everyone] [--limit n] [--cap usd] [--write]
- *     [--decks id,id [--again]] [--try --seal key]
+ *     [--decks id,id [--again]] [--try --seal key [--precons file,file]]
  *
  * `--decks` keeps to those decks; with `--again` a plan they already have is replaced, which needs the decks named. `--try` sends the calls
  * and stores no plan: the plans are printed sealed to the key passed (`eval/lib/seal.mts`), and a deck counts even when its Overview is older
  * than its list or has a plan, so a change to the plan's rules is read before it is used. Its spend is recorded like any other.
+ * `--precons` tries precons exactly as printed, by file name, with no player's words and no Overview: a plan has to be right for a deck nobody has edited or described.
  *
  * WHICH DECKS. The Overview the page shows, when it has no plan and still describes the deck's list, and no note has been saved
  * since (that one already offers Re-analyze). `switched-on` keeps to the accounts whose own row turns How this deck wins on;
@@ -40,7 +41,7 @@ import { assertModelCallsOn } from "./lib/model-calls-gate.mjs";
 
 const { values: args } = parseArgs({
   options: { who: { type: "string", default: "switched-on" }, limit: { type: "string", default: "100" }, cap: { type: "string", default: "2" }, write: { type: "boolean", default: false },
-    decks: { type: "string", default: "" }, again: { type: "boolean", default: false }, try: { type: "boolean", default: false }, seal: { type: "string", default: "" } },
+    decks: { type: "string", default: "" }, again: { type: "boolean", default: false }, try: { type: "boolean", default: false }, seal: { type: "string", default: "" }, precons: { type: "string", default: "" } },
 });
 const limit = Number(args.limit);
 const capUsd = Number(args.cap);
@@ -52,7 +53,10 @@ if (only.some((id) => !/^[0-9a-f-]{36}$/.test(id))) throw new Error("--decks is 
 if (args.again && only.length === 0) throw new Error("--again replaces plans, so it needs --decks");
 if (args.try && args.write) throw new Error("--try stores nothing: pass it or --write, not both");
 const sealKey = sealKeyOf(args.seal);
-if (args.try && (!sealKey || only.length === 0)) throw new Error("--try needs --seal, since the log is public, and --decks");
+const precons = args.precons.split(",").map((f) => f.trim()).filter(Boolean);
+if (precons.some((f) => !/^\w+$/.test(f))) throw new Error("--precons is a comma-separated list of precon file names");
+if (precons.length > 0 && !args.try) throw new Error("--precons only goes with --try: a precon stores no plan");
+if (args.try && (!sealKey || only.length + precons.length === 0)) throw new Error("--try needs --seal, since the log is public, and --decks or --precons");
 /** Whether anything is paid for. */
 const sends = args.write || args.try;
 if (!process.env.BACKFILL_TARGET_URL || !process.env.BACKFILL_TARGET_BRANCH) {
@@ -79,6 +83,7 @@ const { resolveFlagsStrict } = await import("../src/lib/flags/snapshot");
 const { buildPlanAlonePrompt } = await import("../src/lib/how-deck-wins/alone");
 const { planAloneSchema, planColumns, readWinPlan } = await import("../src/lib/how-deck-wins/plan");
 const { readWinWords } = await import("../src/lib/how-deck-wins/store");
+const { readUsual } = await import("../src/lib/how-deck-wins/usual");
 const { noteMoved } = await import("../src/lib/how-deck-wins/words");
 const { listFingerprint } = await import("../src/lib/profile/fingerprint");
 const { loadDeckProfileFromHead, loadProfileHead } = await import("../src/lib/profile/load");
@@ -92,7 +97,7 @@ if (branch !== process.env.BACKFILL_TARGET_BRANCH) {
   process.exit(2);
 }
 
-const candidates = (await db.execute(sql`
+const candidates = args.try && only.length === 0 ? [] : (await db.execute(sql`
   select d.id, d.user_id from decks d join deck_profiles p on p.deck_id = d.id
   where ${args.try ? sql`true` : sql`not p.dirty and exists (
       select 1 from deck_synopses s where s.deck_id = d.id and s.status = 'done' and s.fingerprint = p.fingerprint and s.content is not null
@@ -105,11 +110,19 @@ const candidates = (await db.execute(sql`
 
 const model = synopsisCallSettings(true);
 const r = rates(model.model);
+type Facts = Awaited<ReturnType<typeof factsWithSource>>["facts"];
 type Job = {
-  deckId: string; userId: string; list: string; note: string | null; request: Priced;
-  shown: NonNullable<Awaited<ReturnType<typeof readShownSynopsis>>>;
-  facts: Awaited<ReturnType<typeof factsWithSource>>["facts"];
+  deckId: string; userId: string; list: string; note: string | null; request: Priced; facts: Facts;
+  /** Null for a precon, which is only ever tried. */
+  shown: NonNullable<Awaited<ReturnType<typeof readShownSynopsis>>> | null;
 };
+const priced = (customId: string, prompt: { system: string; user: string }): Priced => ({
+  customId,
+  params: buildParams({ model: model.model, maxTokens: MAX_TOKENS, schema: planAloneSchema, ...prompt }, { effort: model.effort }),
+  // Three characters a token overstates English and card names, so this is the most a plan can bill.
+  worstUsd: ((Math.ceil((prompt.system.length + prompt.user.length) / 3) + 1_000) * r.input + MAX_TOKENS * r.output) / 1e6,
+  usdOf: (usage, batch) => costUsd(model.model, usage, { batch }),
+});
 /** By the Overview's id. A dry run only counts them. */
 const jobs = new Map<string, Job | null>();
 let passed = 0;
@@ -128,20 +141,21 @@ for (const { id: deckId, user_id: userId } of candidates) {
     // Counting is the dry run's whole job: a reading is slow, and only a request needs one.
     if (!sends) { jobs.set(shown.id, null); continue; }
     const { facts } = await factsWithSource(await loadDeckProfileFromHead(head, await resolveFlagsStrict(userId)), true);
-    const prompt = buildPlanAlonePrompt(facts, shown.content, words);
-    jobs.set(shown.id, {
-      deckId, userId, list, shown, facts, note: words.note,
-      request: {
-        customId: shown.id,
-        params: buildParams({ model: model.model, maxTokens: MAX_TOKENS, schema: planAloneSchema, ...prompt }, { effort: model.effort }),
-        // Three characters a token overstates English and card names, so this is the most a plan can bill.
-        worstUsd: ((Math.ceil((prompt.system.length + prompt.user.length) / 3) + 1_000) * r.input + MAX_TOKENS * r.output) / 1e6,
-        usdOf: (usage, batch) => costUsd(model.model, usage, { batch }),
-      },
-    });
+    const prompt = buildPlanAlonePrompt(facts, shown.content, { words, usual: await readUsual(facts) });
+    jobs.set(shown.id, { deckId, userId, list, shown, facts, note: words.note, request: priced(shown.id, prompt) });
   } catch (err) {
     unread += 1;
     console.log(`a deck could not be read: ${named(err)}`);
+  }
+}
+if (precons.length > 0) {
+  const { buildPreconRequest } = await import("./lib/precon-overview-request");
+  for (const file of precons) {
+    if (jobs.size === limit) break;
+    const built = await buildPreconRequest(file);
+    if (!built.ok) { unread += 1; continue; }
+    const prompt = buildPlanAlonePrompt(built.facts, { overview: null, primer: null }, { words: { note: null, tagline: null }, usual: await readUsual(built.facts) });
+    jobs.set(file, { deckId: file, userId: "catalog", list: built.list, shown: null, facts: built.facts, note: null, request: priced(file, prompt) });
   }
 }
 hush(false);
@@ -153,20 +167,22 @@ if (!sends || jobs.size === 0) {
 
 /** One transaction, so a press that landed while the model answered keeps what it wrote. */
 async function store(id: string, job: Job, wins: WinPlan): Promise<boolean> {
+  const { shown } = job;
+  if (!shown) return false;
   return db.transaction(async (tx) => {
     await tx.execute(sql`select 1 from decks where id = ${job.deckId}::uuid for update`);
     const done = await tx.execute(sql`
-      update deck_synopses s set content = s.content || ${JSON.stringify(planColumns(job.shown.content, wins))}::jsonb
+      update deck_synopses s set content = s.content || ${JSON.stringify(planColumns(shown.content, wins))}::jsonb
       from decks d, deck_profiles p
       where s.id = ${id}::uuid and s.status = 'done' and s.fingerprint = ${job.list}
-        and ${job.shown.content.wins ? sql`s.content -> 'wins' = ${JSON.stringify(job.shown.content.wins)}::jsonb` : sql`s.content -> 'wins' is null`}
+        and ${shown.content.wins ? sql`s.content -> 'wins' = ${JSON.stringify(shown.content.wins)}::jsonb` : sql`s.content -> 'wins' is null`}
         and d.id = s.deck_id and p.deck_id = d.id and not p.dirty and p.fingerprint = s.fingerprint
         and coalesce(btrim(d.win_note), '') = ${(job.note ?? "").trim()}
       returning s.content -> 'wins' as wins
     `);
     if (done.rows.length === 0) return false;
-    const note = job.shown.winNote ?? null;
-    await cutsFollowPlan(tx, job.deckId, job.userId, { ...(done.rows[0] as { wins: WinPlan }).wins, note }, job.shown.content.wins ? { ...job.shown.content.wins, note } : null);
+    const note = shown.winNote ?? null;
+    await cutsFollowPlan(tx, job.deckId, job.userId, { ...(done.rows[0] as { wins: WinPlan }).wins, note }, shown.content.wins ? { ...shown.content.wins, note } : null);
     return true;
   });
 }
