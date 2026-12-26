@@ -31,16 +31,30 @@ const isStrategy = (rank: number, count: number) => (rank < 3 ? count >= 5 : cou
 const isTypal = (rank: number, count: number) => rank < 2 && count >= 10;
 /** Cards that turn into something else, which no label counts. A spell that can be played as a land is there for its land. */
 const TURNS = { layouts: ["transform", "modal_dfc"], min: 12, name: "Double-faced cards, which turn into or can be cast as something else" };
+/**
+ * A commander that uses the top card of the library (Yuriko reveals it) is played with cards that choose what is there, which no label
+ * counts. Without such a commander they are only card draw. Told apart by their text: a card that sends the rest to the bottom sets nothing up.
+ * A commander that only looks there, puts a card there, or takes from an opponent's library is not one.
+ */
+const TOP = {
+  uses: /(?<!\b(?:on|look at)(?: the)? )\btop (?:(?:\w+ )?cards? )?of (?:your|each player's) library\b|\beach player\b[^.]*\btop (?:(?:\w+ )?cards? )?of their library\b/i,
+  chooses: /\bscry\b|\bsurveil\b|on top of your library|on top in any order|put them back in any order|\bput (?:that card|the card|it|them|those cards) (?:back )?on top\b(?! of (?:its|their|that))/i,
+  min: 4, name: "Choosing what is on top of your library, which the commander uses",
+};
 /** What nearly every deck holds to help its plan along, which is not one. Shown, never asked for. */
 const SUPPORT: ReadonlySet<StrategyKey> = new Set<StrategyKey>(["haste", "evasion", "protection", "draw", "etbDraw", "finisher", "treasure", "graveyardHate", "artifacts", "enchantments"]);
 
-export function groupsOf(cards: readonly (KeyedStrategyCard & { layout?: string })[], names: ReadonlyMap<string, string>, baseline: StrategyBaseline): DeckGroup[] {
+export function groupsOf(cards: readonly (KeyedStrategyCard & { layout?: string })[], names: ReadonlyMap<string, string>, baseline: StrategyBaseline, commanderText = ""): DeckGroup[] {
   if (cards.reduce((n, c) => n + c.quantity, 0) < MIN_NONLAND) return [];
   const named = (on: readonly KeyedStrategyCard[]) => on.flatMap((c) => { const name = names.get(c.oracleId); return name ? [{ oracleId: c.oracleId, name }] : []; });
   const copiesOf = (on: readonly KeyedStrategyCard[]) => on.reduce((n, c) => n + c.quantity, 0);
   const turns = cards.filter((c) => TURNS.layouts.includes(c.layout ?? "") && !(c.layout === "modal_dfc" && /\/\/.*\bLand\b/.test(c.typeLine)));
   const first: DeckGroup[] = copiesOf(turns) >= TURNS.min ? [{ name: TURNS.name, cards: named(turns), copies: copiesOf(turns), main: true }] : [];
-  let main = first.length;
+  // Without its reminder text, which explains scry as looking at the top card.
+  const chooses = TOP.uses.test(commanderText.replace(/\([^)]*\)/g, "")) ? cards.filter((c) => TOP.chooses.test(c.oracleText ?? "")) : [];
+  if (copiesOf(chooses) >= TOP.min) first.push({ name: TOP.name, cards: named(chooses), copies: copiesOf(chooses), main: true });
+  // The set-up cards serve the commander beside the strategies, so they take the place of none.
+  let main = first.filter((g) => g.name !== TOP.name).length;
   let typal = false;
   let strategies = 0;
   return [...first, ...scoredAxes(cards, baseline).slice(0, SHOWN).map(({ key }, rank): DeckGroup => {
@@ -60,6 +74,7 @@ export function groupsOf(cards: readonly (KeyedStrategyCard & { layout?: string 
 export async function readGroups(facts: Pick<SynopsisFacts, "cards" | "commanders">): Promise<DeckGroup[]> {
   const deck = deckNameIndex(facts.cards);
   const commanders = new Set(facts.commanders.map((n) => deck.get(normalizeName(n))?.oracleId));
+  const commanderText = facts.cards.filter((c) => commanders.has(c.oracleId)).map((c) => c.oracleText ?? "").join("\n");
   const held = new Map(facts.cards.filter((c) => !commanders.has(c.oracleId)).map((c) => [c.oracleId, c]));
   if (held.size === 0) return [];
   try {
@@ -68,7 +83,7 @@ export async function readGroups(facts: Pick<SynopsisFacts, "cards" | "commander
       const card = toStrategyCard({ ...r, quantity: held.get(r.oracleId)?.quantity ?? 1 });
       return card ? [{ ...card, layout: r.layout }] : [];
     });
-    return groupsOf(cards, new Map([...held].map(([id, c]) => [id, c.name])), baseline);
+    return groupsOf(cards, new Map([...held].map(([id, c]) => [id, c.name])), baseline, commanderText);
   } catch (error) {
     reportSurvived("how-deck-wins.groups", error);
     console.error("a deck's cards could not be counted by what they do", error);

@@ -64,6 +64,24 @@ describe("groupsOf", () => {
     expect(mains([...some("turn", 12, "Instant // Land", [], "modal_dfc"), ...some("rest", 48, "Sorcery")])).toEqual([]);
   });
 
+  it("asks for the cards that choose the top of the library, when the commander uses it", () => {
+    const setUp = some("top", 4, "Instant").map((c) => ({ ...c, oracleText: "Scry 2, then draw a card." }));
+    const digs = some("dig", 6, "Instant").map((c) => ({ ...c, oracleText: "Look at the top seven cards of your library. Put two into your hand and the rest on the bottom in any order." }));
+    const deck = [...setUp, ...digs, ...some("rest", 50, "Sorcery")];
+    const main = (cards: Counted[], text: string) => groupsOf(cards, names(cards), baseline, text).filter((g) => g.main).map((g) => g.copies);
+    expect(main(deck, "Reveal the top card of your library and put that card into your hand.")).toEqual([4]);
+    expect(main(deck, "Flying")).toEqual([]);
+    expect(main(deck.slice(1), "Reveal the top card of your library.")).toEqual([]);
+    for (const uses of ["Exile the top card of each player's library.", "Exile the top two cards of your library.", "Each player exiles the top card of their library."]) expect(main(deck, uses), uses).toEqual([4]);
+    for (const not of ["Exile the top card of that player's library.", "Each opponent exiles the top card of their library.", "Put a card from your hand on top of your library.", "Scry 1. (Look at the top card of your library.)"]) expect(main(deck, not), not).toEqual([]);
+  });
+
+  it("counts a tutor to the top, and takes no strategy's place for them", () => {
+    const tutors = some("tutor", 4, "Instant").map((c) => ({ ...c, oracleText: "Search your library for a card, then shuffle and put that card on top. You lose 2 life." }));
+    const deck = [...tutors, ...some("goad", 12, "Instant", ["goad"]), ...some("mill", 11, "Instant", ["mill"]), ...some("drain", 10, "Instant", ["drain"]), ...some("rest", 23, "Sorcery")];
+    expect(groupsOf(deck, names(deck), baseline, "Reveal the top card of your library.").filter((g) => g.main).map((g) => g.copies)).toEqual([4, 12, 11, 10]);
+  });
+
   it("counts nothing in a list too small to read", () => {
     expect(groups(some("goad", 20, "Instant", ["goad"]))).toEqual([]);
   });
@@ -78,6 +96,15 @@ describe("readGroups", () => {
     read.baseline.mockResolvedValue(baseline);
     expect(await readGroups(facts)).toEqual([]);
     expect(read.rows).toHaveBeenCalledWith(expect.anything(), ["gift"]);
+  });
+
+  it("reads what the commander uses off its own card", async () => {
+    const held = [...some("top", 4, "Instant").map((c) => ({ ...c, oracleText: "Scry 2." })), ...some("rest", 50, "Sorcery")];
+    read.rows.mockResolvedValue(held);
+    read.baseline.mockResolvedValue(baseline);
+    const cards = [{ oracleId: "boss", name: "Boss", quantity: 1, oracleText: "Reveal the top card of your library." }, ...held.map((c) => ({ oracleId: c.oracleId, name: c.oracleId, quantity: 1 }))];
+    const [first] = await readGroups({ commanders: ["Boss"], cards } as unknown as SynopsisFacts);
+    expect(first).toMatchObject({ copies: 4, main: true });
   });
 
   it("is empty when the labels cannot be read, so the plan is still written", async () => {
