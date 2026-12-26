@@ -91,6 +91,10 @@ describe("the player's words", () => {
     expect(rules).toContain("Say what the commander really does");
     expect(rules).toContain("mandatory loop");
   });
+
+  it("looks for the cards that set up what is left to chance", () => {
+    expect(winPlanRules({ words: { note: null, tagline: null } })).toContain("leave less to chance");
+  });
 });
 
 describe("how the commander is usually played", () => {
