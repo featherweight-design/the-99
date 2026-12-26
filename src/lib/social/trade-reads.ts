@@ -552,7 +552,7 @@ export async function loadTradePresses(viewerId: string, friendPublicIds: readon
     Promise.all(ids.map((id) => resolveFriend(viewerId, id))),
   ]);
   if (own === null) return {};
-  const lists = await Promise.all(friendIds.map((f) => (f === null ? null : loadFriendSpareList(f, own, true))));
+  const lists = await Promise.all(friendIds.map((f) => (f === null ? null : loadFriendSpareList(f, own, true, "seen"))));
   const out: Record<string, TradePressFacts> = {};
   ids.forEach((id, i) => {
     if (friendIds[i] === null) return;
@@ -618,7 +618,7 @@ export async function loadWishlistTrade(viewerId: string, friendPublicId: unknow
 /**
  * The picker's Your spares: the reader's own spares as this friend sees them, the list `goneCards` checks an offer's
  * cards against, so a card the picker draws is one the offer can carry. `onWishlist` is the FRIEND's wishlist here (the
- * Wants chip), listed first. Null when the friend is not a friend, or can't see the reader's
+ * Wants chip) as the reader may see it, never a card only a hidden deck of theirs needs; listed first. Null when the friend is not a friend, or can't see the reader's
  * spares (shared neither directly nor through a pod): an empty list means the reader has none to offer.
  */
 export async function loadOwnSparesFor(viewerId: string, friendPublicId: unknown): Promise<FriendSpareLine[] | null> {
@@ -626,7 +626,7 @@ export async function loadOwnSparesFor(viewerId: string, friendPublicId: unknown
   if (friendId === null) return null;
   const [own] = (await db.execute<{ public_id: string }>(ownPublicIdQuery(viewerId))).rows;
   if (!own) return null;
-  return (await loadFriendSpareList(friendId, own.public_id, true))?.lines ?? null;
+  return (await loadFriendSpareList(friendId, own.public_id, true, "seen"))?.lines ?? null;
 }
 
 /** What the trade sheet needs for one friend away from their Spares tab: the reads that tab makes for it. */
@@ -659,7 +659,7 @@ export async function loadTradeSheet(viewerId: string, friendPublicId: unknown, 
   const friend = await loadFriend(viewerId, friendPublicId);
   if (!friend) return null;
   const [theirs, own, withThem] = await Promise.all([
-    loadFriendSpareList(viewerId, friendPublicId, true, true),
+    loadFriendSpareList(viewerId, friendPublicId, true, "lines"),
     loadOwnSparesFor(viewerId, friendPublicId),
     loadTradesWith(viewerId, friendPublicId, now),
   ]);

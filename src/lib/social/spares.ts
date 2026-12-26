@@ -21,6 +21,7 @@ import { SPARE_SHARE_ASK_DAYS } from "./client-rules";
 import { and, asc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
 import { ownerLinesQuery, type LineSource, type UnionRow } from "../wishlist/lines";
+import { friendWantsQuery } from "./wishlist";
 import { cards, collectionItems, friendLinks, friendSpareShares, podMembers, podSpareShares, pods, socialProfiles, spareRequests, spareShareAsks, tradeCards, trades, userDataStamps } from "../../db/schema";
 import { loadAvailability } from "../decks/availability-query";
 import { resolveFriend, type Reader } from "./access";
@@ -544,7 +545,7 @@ export type FriendSpareLine = {
   onWishlist: boolean;
   /**
    * That line on the viewer's own Wishlist: added by hand or by their decks, when, and the decks that want it. Only a
-   * read of a friend's spares made for the viewer asks for it (`wishLines`); absent otherwise, and when there is no line.
+   * read of a friend's spares made for the viewer asks for it (`wishes: "lines"`); absent otherwise, and when there is no line.
    */
   wish?: { source: LineSource; addedAt: string; deckIds: string[] };
   /**
@@ -736,6 +737,9 @@ export async function loadCommittedCopies(viewerId: string, holderId: string, ex
   return Object.fromEntries(Object.entries(await readCommitted(db, viewerId, holderId, exemptRequestId)).map(([id, h]) => [id, h.copies]));
 }
 
+/** Whose eyes a spare list's wishlist marks are for (`loadFriendSpareList`). */
+export type SpareWishes = "own" | "lines" | "seen";
+
 /**
  * Every spare ONE friend offers the viewer (menu and Home plan, PR 7; erratum 9): `loadFriendSpares` answers only
  * for cards the viewer asks about, and this tab asks about everything the friend owns. Null when the friend is not
@@ -745,11 +749,14 @@ export async function loadCommittedCopies(viewerId: string, holderId: string, ex
  * does, so the authorization and the rows are one snapshot, and the friend's own threshold and keeps filter the
  * result through `isOffered`, the one place a spare is decided offered (Settings' Spares, G3). `wishlist` says whether the VIEWER's wishlist is read (always, from the friend page, since its switch retired).
  *
- * `wishLines` adds what each of those lines says (`FriendSpareLine.wish`). Only a read of a friend's spares made for the viewer passes it (the
- * Spares tab, `loadTradeSheet`): `loadOwnSparesFor` runs this read AS the friend and sends its lines to the reader, who may not see when or how the
- * friend's wishlist lines came to be.
+ * `wishes` says how the VIEWER's wishlist marks the lines, by who will read them:
+ * - `own` (default): every card the viewer wants, their decks' lines included. For the viewer's own screen.
+ * - `lines`: `own`, plus what each line says (`FriendSpareLine.wish`). The Spares tab and `loadTradeSheet`.
+ * - `seen`: only what the owner of the spares may see of the viewer's wishlist, the cut their Wishlist tab makes, so a
+ *   card only decks they can't see need never shows. `loadOwnSparesFor` and `loadTradePresses` run this read AS the friend
+ *   and send its lines to the reader, so they must pass it.
  */
-export async function loadFriendSpareList(viewerId: string, publicId: unknown, wishlist: boolean, wishLines = false): Promise<FriendSpareList | null> {
+export async function loadFriendSpareList(viewerId: string, publicId: unknown, wishlist: boolean, wishes: SpareWishes = "own"): Promise<FriendSpareList | null> {
   const friend = await resolveFriend(viewerId, publicId);
   if (friend === null) return null;
   const read = await db.transaction(async (tx) => {
@@ -775,18 +782,22 @@ export async function loadFriendSpareList(viewerId: string, publicId: unknown, w
   const committed = read.committed;
   const direct = read.grant.direct === true;
   if (ids.length === 0) return { pods: shown.pods, direct, friend: shown, lines: [], wishlist };
-  const [info, wanted] = await Promise.all([
+  const [info, wanted, seen] = await Promise.all([
     db.select({
       oracleId: cards.oracleId, name: cards.name, imageUri: cards.imageUri, typeLine: cards.typeLine, colorIdentity: cards.colorIdentity,
       layout: cards.layout, commanderLegal: cards.commanderLegal, unreleased: cards.unreleased,
     }).from(cards).where(inArray(cards.oracleId, ids)),
-    wishlist
+    wishlist && wishes !== "seen"
       // The viewer's own still-wanted lines, both sides (cart on your wishlist): a card a deck put there counts too.
       ? db.execute<Pick<UnionRow, "oracle_id" | "source" | "added_at" | "deck_ids">>(ownerLinesQuery(viewerId, ids)).then((r) => r.rows)
+      : Promise.resolve([]),
+    wishlist && wishes === "seen"
+      ? db.execute<{ oracle_id: string }>(friendWantsQuery(friend, viewerId, ids)).then((r) => r.rows)
       : Promise.resolve([]),
   ]);
   const byId = new Map(info.map((c) => [c.oracleId, c]));
   const onList = new Map(wanted.map((w) => [w.oracle_id, w]));
+  const seenOnList = new Set(seen.map((w) => w.oracle_id));
   const lines = read.offered.flatMap((o) => {
     const c = byId.get(o.oracleId);
     const held = committed[o.oracleId];
@@ -794,8 +805,8 @@ export async function loadFriendSpareList(viewerId: string, publicId: unknown, w
     const w = onList.get(o.oracleId);
     return c ? [{
       oracleId: o.oracleId, name: c.name, imageUri: c.imageUri, spare: o.spare, committed: copies, committedToReader: readerShare(held, copies),
-      onWishlist: w !== undefined, typeLine: c.typeLine, colorIdentity: c.colorIdentity, ...notLegalFlag(c),
-      ...(wishLines && w ? { wish: { source: w.source, addedAt: new Date(w.added_at).toISOString(), deckIds: w.deck_ids } } : {}),
+      onWishlist: w !== undefined || seenOnList.has(o.oracleId), typeLine: c.typeLine, colorIdentity: c.colorIdentity, ...notLegalFlag(c),
+      ...(wishes === "lines" && w ? { wish: { source: w.source, addedAt: new Date(w.added_at).toISOString(), deckIds: w.deck_ids } } : {}),
     }] : [];
   });
   lines.sort(spareLineOrder);

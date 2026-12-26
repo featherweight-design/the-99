@@ -308,8 +308,8 @@ describe("loadOwnSparesFor", () => {
     exec.mockResolvedValueOnce(rows([{ public_id: PV }]));
     vi.mocked(loadFriendSpareList).mockResolvedValue({ lines: [{ oracleId: A }] } as never);
     expect(await loadOwnSparesFor("v", PF)).toEqual([{ oracleId: A }]);
-    // Exactly these: with `wishLines` the friend's own wishlist lines (source, date, decks) would reach the reader.
-    expect(loadFriendSpareList).toHaveBeenCalledWith("f", PV, true);
+    // `seen`: any other read would send the reader cards only the friend's hidden decks need, or when and how their lines came to be.
+    expect(loadFriendSpareList).toHaveBeenCalledWith("f", PV, true, "seen");
   });
 });
 
@@ -359,7 +359,7 @@ describe("loadTradeSheet", () => {
     vi.mocked(loadFriendSpareList).mockResolvedValue({ lines: [] } as never);
     await loadTradeSheet("v", PF, "manapool", NOW);
     expect(vi.mocked(loadFriendSpareList).mock.calls).toHaveLength(2);
-    expect(vi.mocked(loadFriendSpareList).mock.calls).toEqual(expect.arrayContaining([["v", PF, true, true], ["f", PV, true]]));
+    expect(vi.mocked(loadFriendSpareList).mock.calls).toEqual(expect.arrayContaining([["v", PF, true, "lines"], ["f", PV, true, "seen"]]));
   });
   it("joins the friend's spares to the reader's deck need and orders them wishlist, then deck, then name", async () => {
     vi.mocked(loadFriend).mockResolvedValue({ publicId: PF, displayName: "Colin", commander: null } as never);
