@@ -48,8 +48,10 @@ import { useOpenHistory, useOpenLanding, useOpenRun, useReviewRun } from "./revi
 import { IntakeWaiting, RunWaiting } from "./suggested-waiting";
 import { useDeckMaybe } from "./deck-maybe-handle";
 import { clampCount, DriftLine, IntakeFocusLine, type FocusCopies, IntakeReads, SameRequestConfirm, SuggestedChangesIntake } from "./suggested-changes-intake";
+import { TowardLine } from "./suggested-changes-toward";
 import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
 import { localDay } from "../../lib/copy/credits";
+import { splitToward, type Toward } from "../../lib/commander-strategies/toward";
 import { appendSentence, bracketCard, noticedChips, pickIndex, usualFor, type BracketPick, type NoticedFacts } from "../../lib/tuning/v2/intake";
 import { useVerdictOverrides, VerdictOverridesProvider } from "./use-optimistic-verdict";
 import { tuningHubCopy } from "../../lib/copy/tuning-hub";
@@ -139,6 +141,13 @@ export type TuningV2 = {
    *  count; the panel reports it through `onApplied` so the owner can drop it and a remount never applies it again. */
   apply?: { chipId: string; nonce: number } | null;
   onApplied?: (nonce: number) => void;
+  /** Refine strategy's See the swaps: the form opens aimed at this strategy, over a stored run too, once per nonce. */
+  toward?: { strategy: Toward; nonce: number } | null;
+  onToward?: (nonce: number) => void;
+  /** Back to Refine strategy, to aim at another. */
+  onChangeToward?: () => void;
+  /** The deck's list as it stands, its commanders included: what an aimed run finds missing. */
+  inDeck?: ReadonlySet<string>;
 };
 
 /** The count a fresh intake opens on (Intake board A). */
@@ -148,7 +157,7 @@ export const V2_DEFAULT_COUNT = MIN_COUNT;
  *  Your deck, Proposed cuts in place) unmount the panel, and the player's request, count and bracket choice must be there
  *  when they come back to 99 (STATES: a drift never loses the request), while leaving the deck starts the next visit
  *  fresh. Never persisted. */
-type IntakeDraft = { count: number; request: string; bracketPick: BracketPick };
+type IntakeDraft = { count: number; request: string; bracketPick: BracketPick; toward: Toward | null };
 
 function isSameRequest(r: DeckMutationResult | SameRequest): r is SameRequest {
   return !r.ok && "confirm" in r && r.confirm === "same_request";
@@ -318,7 +327,9 @@ export function TuningPanel({
   useEffect(() => {
     permitsRef.current = permits;
   });
-  const intakeRef = useRef<IntakeDraft>(draft ?? { count: V2_DEFAULT_COUNT, request: "", bracketPick: null });
+  // The strategy the run is aimed at: See the swaps' own on the first draw, so the plain form never flashes.
+  const [toward, setToward] = useState<Toward | null>(v2?.toward?.strategy ?? draft?.toward ?? null);
+  const intakeRef = useRef<IntakeDraft>(draft ?? { count: V2_DEFAULT_COUNT, request: "", bracketPick: null, toward: null });
   // Moves on every intake edit, so a "same request" answer to a press made before the edit is dropped (review round 1).
   const intakeRev = useRef(0);
   // The last press answered "Same request as your Oct 26 run" (G4): nothing was reserved, and the action row asks.
@@ -336,13 +347,14 @@ export function TuningPanel({
   const [watchedLive, setWatchedLive] = useState<string | null>(null);
   // That run's results were announced, once, when it landed.
   const [finishSaid, setFinishSaid] = useState<string | null>(null);
-  function changeIntake(next: Partial<{ count: number; request: string; bracketPick: BracketPick }>) {
+  function changeIntake(next: Partial<IntakeDraft>) {
     intakeRef.current = { ...intakeRef.current, ...next };
     setVisitValue(deckId, "sc-intake", intakeRef.current);
     intakeRev.current += 1;
     if (next.count !== undefined) setCount(next.count);
     if (next.request !== undefined) setRequest(next.request);
     if (next.bracketPick !== undefined) setBracketPick(next.bracketPick);
+    if (next.toward !== undefined) setToward(next.toward);
     // The inputs moved, so the request is no longer the one the confirm named.
     setSame(null);
   }
@@ -350,14 +362,16 @@ export function TuningPanel({
   // the facts no longer offer, or a sentence already there, still opens the intake and is reported done.
   // Over a stored run's results the box still holds that run's request: the press starts a fresh intake, as New run
   // does, so the run asks only what the press asked.
+  // A stored v2 run's results stand in for the intake (`runView`'s rule: a set with its ask, and no New run yet).
+  const overStoredRun = () => {
+    const st = stateRef.current;
+    return !newRun && !!st && st.items.length > 0 && (st.itemsAsk ?? null) !== null;
+  };
   const applyNonce = v2?.apply?.nonce ?? null;
   useEffect(() => {
     if (applyNonce === null || !v2?.apply) return;
     const chip = noticedChips(v2.noticed).find((c) => c.id === v2.apply!.chipId);
-    // A stored v2 run's results stand in for the intake (`runView`'s rule: a set with its ask, and no New run yet).
-    const st = stateRef.current;
-    const overRun = !newRun && !!st && st.items.length > 0 && (st.itemsAsk ?? null) !== null;
-    const now = overRun ? "" : intakeRef.current.request;
+    const now = overStoredRun() ? "" : intakeRef.current.request;
     if (now !== intakeRef.current.request) changeIntake({ request: now });
     const appended = chip ? appendSentence(now, chip.sentence, deckDescriptionCopy.notes.maxLength - countCharacters(plainText(now))) : null;
     if (appended) changeIntake({ request: appended.next });
@@ -366,9 +380,18 @@ export function TuningPanel({
     // Keyed on the nonce alone: the facts and callbacks move every render, and a nonce applies once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [applyNonce]);
+  const towardNonce = v2?.toward?.nonce ?? null;
+  useEffect(() => {
+    if (towardNonce === null || !v2?.toward) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a press in another tool, handed over once
+    changeIntake({ toward: v2.toward.strategy, ...(overStoredRun() ? { request: "" } : {}) });
+    setNewRun(true);
+    v2.onToward?.(towardNonce);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- as above: a nonce applies once
+  }, [towardNonce]);
   // `New run` from the results (its head, or a short run's link): a fresh intake, the request box empty as always.
   function openNewRun() {
-    changeIntake({ request: "" });
+    changeIntake({ request: "", toward: null });
     setNewRun(true);
   }
   // History's reopen, for the confirm's `Open Oct 26’s run`. Null outside the Tuning hub.
@@ -862,6 +885,12 @@ export function TuningPanel({
     if (document.activeElement === document.body) headingRef.current?.focus({ preventScroll: true });
   }, [state]);
 
+  // Aimed at a strategy, live against the list and the limits on screen. One the deck has since taken in whole is no aim any more.
+  const split = v2?.inDeck && toward ? splitToward(toward, v2.inDeck, { capCents: capDollars === null ? null : Math.round(capDollars * 100), sets: limitSets, ownedOnly, otherDecks }) : null;
+  const aimed = split && split.missing.length > 0 ? split : null;
+  const aimLine = aimed && toward ? <TowardLine toward={toward} missing={aimed.missing} onChange={() => { changeIntake({ toward: null }); v2?.onChangeToward?.(); }} />
+    : facts.focus && openLanding ? <IntakeFocusLine picks={focusPicks(facts)} onChange={openLanding} /> : null;
+
   // The firefly border's start point, measured off this panel's own box (`useAiSweepRef`).
   const sweepRef = useAiSweepRef();
   // Suggested changes' landing target (discovery R2, E11) is its tile in the Tuning hub, never this panel.
@@ -884,7 +913,8 @@ export function TuningPanel({
       </section>
     ) : (
       <IntakeWaiting
-        focusLine={facts.focus && openLanding ? <IntakeFocusLine picks={focusPicks(facts)} onChange={openLanding} /> : null}
+        focusLine={aimLine}
+        toward={aimed !== null}
         count={count}
         request={request}
         chips={noticedChips(v2.noticed)}
@@ -1024,7 +1054,7 @@ export function TuningPanel({
       const card = bracketCard(permitsRef.current);
       const option = card ? card.options[pickIndex(card, typed.bracketPick)] : null;
       const opts: V2RunOpts = {
-        requestedCount: clampCount(typed.count),
+        ...(aimed && typed.toward ? { toward: typed.toward.id } : { requestedCount: clampCount(typed.count) }),
         ...(typed.request.trim() !== "" ? { request: typed.request } : {}),
         bracket: option ? { choice: option.choice, target: option.target, ...(option.low !== undefined ? { low: option.low } : {}) } : null,
         ...(confirmed ? { confirmed: true } : {}),
@@ -1521,11 +1551,12 @@ export function TuningPanel({
   // Suggested changes v2: the wait hint by N follows the credit line while the press is live (Intake board A).
   const v2Drift = v2 !== null && v2.over !== 0;
   // Its own span after the line, never part of it: `CreditsText` reads an expiry and `Get more credits` off the line's end.
-  const usual = v2 && !blocked && !v2Drift ? usualFor(count) : null;
+  const usual = v2 && !blocked && !v2Drift ? usualFor(aimed ? aimed.coming.length : count) : null;
   const noteLine = note ? `${note} · ${tail}` : tail;
   // v2 retires the `unchanged` gate and Suggest again (spec §8): one press, always Suggest changes, held off while the
   // deck is not at 99 (README item 1).
-  const sendOff = blocked || v2Drift;
+  // Nor can one aimed at a strategy whose every missing card the limits leave out: the line under them says so.
+  const sendOff = blocked || v2Drift || aimed?.coming.length === 0;
   // Waiting wins over unavailable until the answer (pending pattern K5).
   const sendDim = sendOff && !sending;
   const primaryLabel = v2 ? v2Copy.intake.send : unchangedShown ? copy.unchangedCta : primary.label;
@@ -1625,7 +1656,7 @@ export function TuningPanel({
       {hold ? <SuggestedHold allowance={state.allowance} /> : null}
       {reading || !v2 || v2RunView || hold ? null : (
         <div className="mt-[14px] md:mt-[16px]">
-          {facts.focus && openLanding ? <IntakeFocusLine picks={focusPicks(facts)} onChange={openLanding} /> : null}
+          {aimLine}
           <SuggestedChangesIntake
             count={count}
             onCount={(n) => changeIntake({ count: n })}
@@ -1639,6 +1670,7 @@ export function TuningPanel({
               changeIntake({ bracketPick: o && o.choice !== "keep" ? { choice: o.choice, target: o.target } : null });
             }}
             restrictions={limitsBox}
+            toward={aimed ? { missing: aimed.missing.length, out: aimed.out.map((c) => c.name) } : null}
           />
         </div>
       )}
@@ -1730,7 +1762,7 @@ export function TuningPanel({
         <IntakeReads
           parts={hold ? [] : [
             ...(v2.hasOverview ? [v2Copy.intake.readsOverview] : []),
-            ...(maybeCount > 0 ? [v2Copy.intake.readsMaybe(maybeCount)] : []),
+            ...(maybeCount > 0 && !aimed ? [v2Copy.intake.readsMaybe(maybeCount)] : []),
             ...(facts.focus ? [manifest.readFocus(focusName(facts.focus))] : []),
             ...(intent !== null && !v2.taglineUnread ? [descriptionManifest.readDescription] : []),
             ...(state.gameCount > 0 ? [manifest.readGames(state.gameCount)] : []),

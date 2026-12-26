@@ -189,6 +189,8 @@ export type V2Ask = {
   runId: string;
   requestedCount: number;
   request: string | null;
+  /** The strategy the run was aimed at, by name. Its cards set the count. */
+  toward?: string;
   /** `low`: Keep on a deck read as a range, the range's bottom. */
   bracket: { choice: "keep" | "down" | "up"; target: number; low?: number } | null;
   restrictions: { capCents: number | null; sets: readonly string[]; ownedOnly: boolean; otherDecks?: boolean } | null;

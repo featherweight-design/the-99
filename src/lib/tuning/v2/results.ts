@@ -229,8 +229,8 @@ export function shortOfAsk(n: number, lines: readonly LineItem[], report: Valida
   const adds = lines.filter((l) => l.side === "add").length;
   const cuts = lines.length - adds;
   const v2 = report?.v2;
-  const askAdd = askFor(v2?.target?.add ?? n);
-  const askCut = cutAskOf(n, v2?.cutAsk);
+  const askAdd = v2?.toward ? n : askFor(v2?.target?.add ?? n);
+  const askCut = v2?.toward ? n : cutAskOf(n, v2?.cutAsk);
   const side = cuts < askCut ? "cut" : adds < askAdd ? "add" : null;
   if (side === null || (side === "cut" && cuts === 0)) return null;
   const asked = side === "add" ? askAdd : askCut;

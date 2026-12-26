@@ -10,6 +10,7 @@ import { BRACKET_NAMES } from "../../lib/copy/deck-analysis";
 import { DECK_GROUPING_ARIA, DECK_GROUPING_KEY, DECK_GROUPING_LABELS, isRunGrouping } from "../../lib/copy/deck-sort";
 import { deckTuningCopy } from "../../lib/copy/deck-tuning";
 import { tuningHubCopy } from "../../lib/copy/tuning-hub";
+import { strategyIdeasCopy } from "../../lib/copy/strategy-ideas";
 import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
 import type { DeckClaim } from "../../lib/decks/availability";
 import { pullSourceChoices } from "../../lib/decks/draft-shape";
@@ -404,7 +405,7 @@ export function SuggestedChangesRun({
     const title = side === "add" ? sc.results.additions : sc.results.cuts;
     const c = chip(side);
     const started = side === "add" || !waiting || live.phase === "cuts" || rows.length > 0;
-    const askedOf = side === "add" ? askFor(n) : cutAskOf(n, waiting ? live.cutAsk : report?.v2?.cutAsk);
+    const askedOf = ask?.toward ? n : side === "add" ? askFor(n) : cutAskOf(n, waiting ? live.cutAsk : report?.v2?.cutAsk);
     // The lines in the order they are DRAWN (grouped, a group at a time): card details pages through this order.
     const groups = started && grouped(side) ? groupLines(rows, grouping, figures, isPicked) : null;
     const drawn = groups ? groups.flatMap((g) => g.lines) : rows;
@@ -998,9 +999,10 @@ function YouAsked({ ask }: { ask: V2Ask }) {
   return (
     <div data-sc-asked="" className="flex flex-col gap-[6px] rounded-[10px] px-[14px] py-[12px]" style={{ background: "var(--surface-rail)", border: "1px solid var(--border)" }}>
       <p className="m-0 font-mono text-[10px] font-medium uppercase tracking-[0.14em]" style={{ color: "var(--fg-faint)" }}>{sc.results.youAsked}</p>
+      {ask.toward ? <p data-sc-toward="" className="m-0 text-[13.5px] font-semibold leading-[1.55]" style={{ color: "var(--fg)" }}>{strategyIdeasCopy.toward.aimed(ask.toward)}</p> : null}
       {ask.request ? (
         <p className="m-0 text-[13.5px] leading-[1.55]" style={{ color: "var(--fg)" }}>{`“${ask.request}”`}</p>
-      ) : (
+      ) : ask.toward ? null : (
         <p className="m-0 text-[13px] italic" style={{ color: "var(--fg-muted)" }}>{sc.results.noRequest}</p>
       )}
       <p className="m-0 font-mono text-[10.5px] leading-[1.6]" style={{ color: "var(--fg-faint)" }}>
@@ -1196,7 +1198,7 @@ function ShortHead({ facts, n, ask, credits, onNewRun }: {
     credit = credits ? s.refundCreditLeft(units, credits.left, credits.total) : s.refundCredit(units);
   } else if (facts.kind === "short") {
     head = s.refundHead(facts.found, word);
-    body = s.shortBody(n, facts.found);
+    body = (ask?.toward ? s.towardShort : s.shortBody)(n, facts.found);
     credit = ask?.few ? s.fewCredit : s.shortCredit(units);
   } else {
     const capCents = ask?.restrictions?.capCents ?? null;
@@ -1209,7 +1211,7 @@ function ShortHead({ facts, n, ask, credits, onNewRun }: {
       head = facts.reason === "offSet" ? s.setHead(facts.found, word)
         : facts.reason === "notOwned" ? s.ownedHead(facts.found, word)
           : s.aimHead(facts.found, word);
-      body = facts.exhausted ? s.ownedExhaustedBody(n, facts.found) : s.bodyBound(n, facts.found);
+      body = facts.exhausted ? s.ownedExhaustedBody(n, facts.found) : (ask?.toward ? s.towardBound : s.bodyBound)(n, facts.found);
       credit = ask?.few ? s.fewCredit : s.boundCredit(units);
       link = s.boundLink;
     }

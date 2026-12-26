@@ -68,6 +68,11 @@ describe("a Suggested changes v2 run (History A)", () => {
     expect(r.summary).toEqual({ kind: "suggestedV2", found: { add: 5, cut: 5 }, applied: { add: 3, cut: 3 }, capCents: null });
   });
 
+  it("carries the strategy it was aimed at", () => {
+    expect(shapeRun(run({ v2: true, ask: ask({ toward: "Sagas" }) }), now).ask).toMatchObject({ toward: "Sagas" });
+    expect(shapeRun(run({ v2: true, ask: ask() }), now).ask).not.toHaveProperty("toward");
+  });
+
   it("is short when either list came back under its count, or the cut call failed", () => {
     expect(shapeRun(run({ v2: true, ask: ask({ count: 20, capCents: 200 }), items: items({ adds: 14, cuts: 21 }) }), now).outcome).toBe("short");
     expect(shapeRun(run({ v2: true, ask: ask({ count: 10 }), items: items({ adds: 15, cuts: 8 }) }), now).outcome).toBe("short");

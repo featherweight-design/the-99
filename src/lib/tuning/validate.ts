@@ -152,6 +152,8 @@ export type V2RunReport = {
   requestHash: string;
   /** The deck's limits as this run read them, so history shows what bound an old run. */
   restrictions: { capCents: number | null; sets: readonly string[]; ownedOnly: boolean; otherDecks?: boolean };
+  /** The strategy the run was aimed at, and the cards it was given to bring in (oracle ids). `kind` null is the typical one. */
+  toward?: { id: string; name: string; kind: "build" | "add" | null; cards: readonly string[] };
   /** A list is in when its last call ended (H1). */
   in: { add: boolean; cut: boolean };
   /** A refill call is out for the list (the wait's 45-second note). */
@@ -247,6 +249,23 @@ export function sizeLists(kept: readonly ValidatedSuggestion[], max: number): Va
   return [...adds, ...cuts].map((k, position) => ({ ...k, position }));
 }
 
+/** The deck as the add path's own rule reads it (`validateCardForDeck`). */
+function deckOf(pack: Pick<EvidencePack, "commanders" | "colorIdentity">) {
+  const [primary, partner] = pack.commanders;
+  return {
+    commanderOracleId: primary?.oracleId ?? "",
+    // The pack's identity is already the pair's union, which is what the rule measures against.
+    commanderColorIdentity: pack.colorIdentity,
+    partnerOracleId: partner?.oracleId ?? null,
+    partnerColorIdentity: null,
+    built: 0,
+  };
+}
+
+/** Whether the deck can take a card: legal, in its colors, and not already in it. */
+export const deckTakes = (card: ResolvedCard, pack: Pick<EvidencePack, "commanders" | "colorIdentity" | "cards">): boolean =>
+  validateCardForDeck(card, deckOf(pack)) === null && !pack.cards.some((c) => c.oracleId === card.oracleId);
+
 /** Everything the player wrote that a run's text may quote, as `validateSuggestions` reads it (see its comment there).
  *  Also the why's own check (`v2/why.ts`). */
 export function quotableOf(pack: Pick<EvidencePack, "play" | "intent" | "notes" | "year" | "zone">): Quotable[] {
@@ -278,15 +297,7 @@ export function validateSuggestions(args: {
   // original would fail a faithful quote and drop a good suggestion for a mismatch that never
   // reached the model.
   const quotable = quotableOf(pack);
-  const [primary, partner] = pack.commanders;
-  const deck = {
-    commanderOracleId: primary?.oracleId ?? "",
-    // The pack's identity is already the pair's union, which is what the rule measures against.
-    commanderColorIdentity: pack.colorIdentity,
-    partnerOracleId: partner?.oracleId ?? null,
-    partnerColorIdentity: null,
-    built: 0,
-  };
+  const deck = deckOf(pack);
 
   const kept: ValidatedSuggestion[] = [];
   const drops: Drop[] = [];

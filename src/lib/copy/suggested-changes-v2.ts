@@ -276,6 +276,9 @@ export const suggestedChangesV2Copy = {
     fewCredit: "1 credit used, 1 returned: fewer than 5 swaps",
     // Short on its own, no limit to blame, and charged by what it found: `refundHead` is the head.
     shortBody: (askedCount: number, pickLimit: number) => `You asked for ${askedCount}. The rest didn’t pass our checks, so you can apply up to ${pickLimit} of each.`,
+    /** The same two, on a run aimed at a strategy, whose cards set the count. */
+    towardBound: (cardCount: number, pickLimit: number) => `It had ${cardCount} cards to swap in. The bracket you chose held it short, so you can apply up to ${pickLimit} of each.`,
+    towardShort: (cardCount: number, pickLimit: number) => `It had ${cardCount} cards to swap in. The rest didn’t pass our checks, so you can apply up to ${pickLimit} of each.`,
     shortCredit: (units: number) => `${units === 2 ? "2 credits" : "1 credit"} used`,
     boundLink: "Change them in a new run ›",
     // Short-Run B, no restriction explains it (refunded).

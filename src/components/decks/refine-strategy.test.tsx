@@ -14,7 +14,7 @@ const copy = strategyIdeasCopy.refine;
 const card = (n: number, owned = false) => ({ oracleId: `c${n}`, name: `Card ${n}`, imageUri: null, owned, availability: null, price: null, job: `job ${n}` });
 const words = { role: "strategy" as const, pitch: "p", why: "w", early: "e", catch: "c", hinge: null, hingeOracleId: null };
 const data: DeckStrategies = {
-  newestAsOf: null,
+  newestAsOf: null, sets: { c1: ["dsk"] },
   strategies: {
     typical: null,
     ideas: [
@@ -26,12 +26,13 @@ const data: DeckStrategies = {
 
 const sendAll = vi.fn();
 const onEditWins = vi.fn();
+const onSwaps = vi.fn();
 const maybe = (held: readonly string[]) => ({ holds: (id: string) => held.includes(id), sendAll }) as unknown as DeckMaybeValue;
 type Props = Partial<React.ComponentProps<typeof RefineStrategy>>;
 const tree = (held: readonly string[], over: Props) => (
   <CardDetailProvider>
     <DeckMaybeCtx.Provider value={maybe(held)}>
-      <RefineStrategy deckId="d" commander="Boss" inDeck={new Set(["c1"])} wins="It grinds." onEditWins={onEditWins} read={read} {...over} />
+      <RefineStrategy deckId="d" commander="Boss" inDeck={new Set(["c1"])} wins="It grinds." onEditWins={onEditWins} onSwaps={onSwaps} read={read} {...over} />
     </DeckMaybeCtx.Provider>
   </CardDetailProvider>
 );
@@ -43,7 +44,7 @@ const draw = async (held: readonly string[] = [], over: Props = {}) => {
 };
 const strategy = (name: string) => within(screen.getByRole("heading", { name }).closest("article")!);
 
-beforeEach(() => { sendAll.mockReset(); onEditWins.mockReset(); read.mockReset().mockResolvedValue(data); });
+beforeEach(() => { sendAll.mockReset(); onEditWins.mockReset(); onSwaps.mockReset(); read.mockReset().mockResolvedValue(data); });
 
 describe("Refine strategy", () => {
   it("measures each strategy against the deck, and counts the missing cards the reader owns", async () => {
@@ -51,6 +52,16 @@ describe("Refine strategy", () => {
     expect(strategy("Walkers").getByText(copy.inDeck(1, 2))).toBeInTheDocument();
     expect(strategy("Walkers").getByText(copy.more(1))).toBeInTheDocument();
     expect(strategy("Sagas").getByText(copy.inDeck(1, 3))).toBeInTheDocument();
+  });
+
+  it("opens the swaps for a strategy the deck is short of, with every card of it", async () => {
+    const { again } = await draw();
+    fireEvent.click(strategy("Sagas").getByRole("button", { name: copy.swapsAria("Sagas") }));
+    expect(onSwaps).toHaveBeenCalledWith(expect.objectContaining({ id: "extra", name: "Sagas", kind: "add" }));
+    expect(onSwaps.mock.calls[0]![0].cards.map((c: { oracleId: string }) => c.oracleId)).toEqual(["c1", "c3", "c4"]);
+    again([], { inDeck: new Set(["c1", "c3", "c4"]) });
+    expect(strategy("Sagas").queryByRole("button", { name: copy.swapsAria("Sagas") })).toBeNull();
+    expect(strategy("Walkers").getByRole("button", { name: copy.swapsAria("Walkers") })).toBeInTheDocument();
   });
 
   it("follows the list as it changes, without another read", async () => {

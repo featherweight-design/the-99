@@ -9,6 +9,7 @@ import type { V2List, V2Report } from "./engine";
 
 export function v2StartReport(args: {
   requestHash: string; restrictions: V2RunReport["restrictions"]; hadRequest: boolean; focus?: string; hadDescription?: boolean; maybeIds?: readonly string[];
+  toward?: V2RunReport["toward"];
 }): ValidationReport {
   return {
     askedCount: 0, survivedCount: 0, keptCount: 0, hadNotes: args.hadRequest,
@@ -17,6 +18,7 @@ export function v2StartReport(args: {
     v2: {
       requestHash: args.requestHash,
       restrictions: { ...args.restrictions, sets: [...args.restrictions.sets] },
+      ...(args.toward ? { toward: args.toward } : {}),
       in: { add: false, cut: false },
       refilling: { add: false, cut: false },
       ...(args.maybeIds ? { maybeIds: [...args.maybeIds] } : {}),

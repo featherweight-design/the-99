@@ -3,6 +3,7 @@ import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { readTuningHistory, readTuningPastRun } from "../../app/decks/tuning-hub-actions";
+import { strategyIdeasCopy } from "../../lib/copy/strategy-ideas";
 import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
 import { tuningHubCopy } from "../../lib/copy/tuning-hub";
 import type { HistoryRow, PastRun } from "../../lib/tuning/history";
@@ -104,6 +105,22 @@ describe("History A: Suggested changes v2 runs", () => {
     // A v10 run: no quote, its summary as stored.
     expect(v1.querySelector("[data-history-ask]")).toBeNull();
     expect(v1.textContent).toContain("5 in, 5 out · 2 added, 2 cut, 4 rejected");
+  });
+});
+
+describe("a run aimed at a strategy", () => {
+  it("names the strategy where a request is quoted, and says both to a screen reader", async () => {
+    const row = (id: number, request: string | null): HistoryRow => ({
+      id: `run:${U(id)}`, tool: "suggested", tier: "credit2", outcome: "ok", at: "2026-10-26T18:22:00Z",
+      summary: { kind: "suggestedV2", found: { add: 6, cut: 6 }, applied: { add: 0, cut: 0 }, capCents: null }, ask: { request, count: 6, phase: "cuts", toward: "Sagas" },
+    });
+    readPage.mockResolvedValue({ rows: [row(31, "Keep it cheap"), row(32, null)], nextCursor: null });
+    render(<Host />);
+    await waitFor(() => expect(rowEls()).toHaveLength(2));
+    const aimed = strategyIdeasCopy.toward.aimed("Sagas");
+    expect(rowEls().map((r) => r.querySelector("[data-history-request]")!.textContent)).toEqual([aimed, aimed]);
+    expect(rowEls()[0]!.getAttribute("aria-label")).toContain(`${aimed}, “Keep it cheap”`);
+    expect(rowEls()[1]!.getAttribute("aria-label")).not.toContain(suggestedChangesV2Copy.history.noRequest);
   });
 });
 

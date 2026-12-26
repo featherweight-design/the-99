@@ -1150,6 +1150,12 @@ describe("runTuning's v2 branch (plan 2026-10-27, P1 and PR 3)", () => {
     expect(calls.started).toBe(0);
   });
 
+  it("takes a press aimed at a strategy to v2, with no count", async () => {
+    expect(await press({ toward: "boss-1" })).toEqual({ ok: true });
+    expect(v2.starts).toEqual([expect.objectContaining({ wire: { toward: "boss-1", request: undefined, bracket: null, confirmed: false } })]);
+    expect(calls.inputs).toBe(0);
+  });
+
   it("writes the Tuning intro's seen mark once a v2 run has started", async () => {
     expect(await press({ requestedCount: 5 })).toEqual({ ok: true });
     expect(v2.starts).toHaveLength(1);
@@ -1160,6 +1166,9 @@ describe("runTuning's v2 branch (plan 2026-10-27, P1 and PR 3)", () => {
     ["a count of 4", { requestedCount: 4 }],
     ["a count of 16", { requestedCount: 16 }],
     ["a count that is text", { requestedCount: "5" }],
+    ["a strategy beside a count", { requestedCount: 5, toward: "boss-1" }],
+    ["a strategy that is not text", { toward: 5 }],
+    ["an empty strategy", { toward: "" }],
     ["a request that is not text", { requestedCount: 5, request: 5 }],
     ["a bracket choice off the closed set", { requestedCount: 5, bracket: { choice: "sideways", target: 3 } }],
     ["a bracket target off 1 to 5", { requestedCount: 5, bracket: { choice: "up", target: 6 } }],

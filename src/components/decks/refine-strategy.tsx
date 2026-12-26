@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { readRefineStrategy } from "../../app/decks/tuning-hub-actions";
 import type { DeckStrategies } from "../../lib/commander-strategies/deck";
+import { towardOf, type Toward } from "../../lib/commander-strategies/toward";
 import type { IdeaView, StrategyCardView } from "../../lib/commander-strategies/types";
 import { strategyIdeasCopy } from "../../lib/copy/strategy-ideas";
 import { captureClientError } from "../../lib/sentry/capture-client";
@@ -18,7 +19,7 @@ import { FailureMark } from "./tuning-history";
 
 const copy = strategyIdeasCopy.refine;
 
-export function RefineStrategy({ deckId, commander, inDeck, wins, onEditWins, read = readRefineStrategy }: {
+export function RefineStrategy({ deckId, commander, inDeck, wins, onEditWins, onSwaps, read = readRefineStrategy }: {
   deckId: string;
   commander: string;
   /** The deck's list as it stands, its commanders included. */
@@ -26,6 +27,8 @@ export function RefineStrategy({ deckId, commander, inDeck, wins, onEditWins, re
   /** The Overview's "How this deck wins", null where it has none, undefined while the Overview is read: the page lands once, whole. */
   wins: string | null | undefined;
   onEditWins: () => void;
+  /** Opens Suggested changes aimed at a strategy. */
+  onSwaps: (toward: Toward) => void;
   read?: (deckId: string) => Promise<DeckStrategies | null>;
 }) {
   // Undefined while the read is out, null when it failed.
@@ -51,7 +54,11 @@ export function RefineStrategy({ deckId, commander, inDeck, wins, onEditWins, re
       {data === undefined ? <StrategyShapes commander={commander} /> : data === null ? <Failed /> : (
         <DeckStrategiesBox
           strategies={data.strategies} newestAsOf={data.newestAsOf} commander={commander}
-          deck={{ has: inDeck, foot: (idea, missing) => idea.kind === "add" && missing.length > 0 ? <ToMaybeboard idea={idea} missing={missing} /> : null }}
+          deck={{
+            has: inDeck,
+            foot: (idea, missing) => idea.kind === "add" && missing.length > 0 ? <ToMaybeboard idea={idea} missing={missing} /> : null,
+            swaps: (id) => { const toward = towardOf(data, id); if (toward) onSwaps(toward); },
+          }}
         />
       )}
     </div>
