@@ -54,6 +54,24 @@ describe("planStrategies", () => {
     expect(commanders).toEqual([{ commanderOracleId: "id-Boss", partnerOracleId: null }]);
   });
 
+  it("takes neither of two answers for one strategy", () => {
+    const { rows, refused } = one([draft()], [ok(1), ok(1, { sound: false })]);
+    expect(rows).toEqual([]);
+    expect(refused).toEqual(["Boss, Idea: checked more than once", "Boss, Idea: checked more than once"]);
+  });
+
+  it("refuses an unknown kind, an empty field, and a check with nothing written", () => {
+    expect(one([draft({ kind: "other" })], [ok(1)]).refused).toEqual(["Boss, Idea: unknown kind or role (other, strategy)"]);
+    expect(one([draft({ why: " " })], [ok(1)]).refused).toEqual(["Boss, Idea: nothing written for why"]);
+    expect(one([draft()], [ok(1), ok(2)]).refused).toEqual(["Boss, 2: checked but never written"]);
+  });
+
+  it("stores the check's kind, role and cards over the writing's", () => {
+    const { rows } = one([draft()], [ok(1, { kind: "add", role: "flex", cards: named(["Card 1", "Card 2", "Card 3", "Card 4"]) })]);
+    expect(rows[0]).toMatchObject({ kind: "add", role: "flex" });
+    expect(rows[0]!.cards.map((c) => c.oracleId)).toEqual(["id-Card 1", "id-Card 2", "id-Card 3", "id-Card 4"]);
+  });
+
   it("refuses a strategy with too few cards left, by its kind", () => {
     const five = named(extras.slice(0, 5).map((c) => c.name));
     expect(one([draft({ cards: five })], [ok(1)]).rows).toEqual([]);
@@ -75,6 +93,7 @@ describe("planStrategies", () => {
 
   it("refuses a commander the catalog lacks, or one written twice", () => {
     expect(one([draft()], [ok(1)], "Nobody").refused).toEqual(["Nobody: not a commander the catalog holds"]);
+    expect(one([draft()], [ok(1)], "Banned Card").refused).toEqual(["Banned Card: Banned Card isn't legal"]);
     const w = { name: "Boss", ideas: [draft()], check: [ok(1)] };
     const twice = planStrategies([w, w], find);
     expect(twice.rows).toHaveLength(1);
@@ -98,6 +117,7 @@ describe("strategyMisfit", () => {
   it("passes a strategy whose cards all fit there, and refuses any other", () => {
     expect(strategyMisfit(row(["Card 0"]), at)).toBeNull();
     expect(strategyMisfit(row(["Card 0"], "id-Nobody"), at)).toBe("its commander is missing there");
+    expect(strategyMisfit(row(["Card 0"], "id-Banned Card"), at)).toBe("its commander isn't legal there");
     expect(strategyMisfit(row(["Card 0", "Banned Card", "Blue Card", "Gone"]), at)).toMatch(/^3 of its cards/);
   });
 });

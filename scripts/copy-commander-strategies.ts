@@ -35,11 +35,15 @@ runCopyMain(() => withCopyPair(async ({ source, sourceUrl, target, sourceBranch,
   console.log(`source holds ${rows.length} strategies`);
   if (rows.length === 0) throw new CopyRefused("the source holds no strategies");
 
-  let plan = await fitting(target, rows);
+  const refit = async (db: CopyDb | CopyTx) => {
+    const plan = await fitting(db, rows);
+    if (plan.fits.length === 0) throw new CopyRefused("no strategy fits the target's cards");
+    return plan;
+  };
+  let plan = await refit(target);
   if (!dryRun) {
     await publishOnTarget(target, async (tx) => {
-      plan = await fitting(tx, rows);
-      if (plan.fits.length === 0) throw new CopyRefused("no strategy fits the target's cards");
+      plan = await refit(tx);
       await tx.delete(commanderStrategies);
       // Under Postgres's limit of 65,535 parameters a statement.
       for (let i = 0; i < plan.fits.length; i += 500) await tx.insert(commanderStrategies).values(plan.fits.slice(i, i + 500));

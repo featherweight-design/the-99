@@ -10,12 +10,13 @@
 //
 // Over HTTPS (`neon-http`), so it also runs where only Neon's API host can be reached.
 import { requireEnv } from "./lib/env.mjs";
+import { PRODUCTION_BRANCH } from "./lib/scratch-branch.mjs";
 import { readFileSync } from "node:fs";
 import { neon } from "@neondatabase/serverless";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/neon-http";
 import type { BatchItem } from "drizzle-orm/batch";
-import { cards, commanderStrategies } from "../src/db/schema";
+import { cards, catalogRefreshes, CATALOG_ROW_ID, commanderStrategies } from "../src/db/schema";
 import { catalogByName, planStrategies, type WrittenCommander } from "../src/lib/commander-strategies/load-rule";
 
 /** Under Postgres's limit of 65,535 parameters a statement. */
@@ -34,6 +35,11 @@ async function main() {
     process.exit(2);
   }
 
+  if (branch.id === PRODUCTION_BRANCH) {
+    console.error("load-commander-strategies: refusing production. `pnpm db:copy:strategies` publishes there.");
+    process.exit(2);
+  }
+
   const written = files.flatMap((f) => JSON.parse(readFileSync(f, "utf8")) as WrittenCommander[]);
   const catalog = await db.select({
     oracleId: cards.oracleId, name: cards.name, colorIdentity: cards.colorIdentity, commanderLegal: cards.commanderLegal,
@@ -42,7 +48,7 @@ async function main() {
   for (const r of refused) console.log(`  ${r}`);
 
   const wholeDecks = rows.filter((r) => r.kind === "build").length;
-  console.log(`${written.length} commanders read, ${rows.length} strategies to store (${wholeDecks} whole decks), ${refused.length} left out`);
+  console.log(`${written.length} commanders read, ${rows.length} strategies to store (${wholeDecks} whole decks). ${refused.length} notes above on what was left out.`);
   if (dryRun || commanders.length === 0) return;
 
   const [first, ...rest]: BatchItem<"pg">[] = [
@@ -51,6 +57,9 @@ async function main() {
       c.partnerOracleId === null ? isNull(commanderStrategies.partnerOracleId) : eq(commanderStrategies.partnerOracleId, c.partnerOracleId),
     ))),
     ...chunks(rows).map((part) => db.insert(commanderStrategies).values(part)),
+    // The stamp every catalog write leaves, so a page cached on the catalog reads the new rows.
+    db.insert(catalogRefreshes).values({ id: CATALOG_ROW_ID, refreshedAt: new Date() })
+      .onConflictDoUpdate({ target: catalogRefreshes.id, set: { refreshedAt: sql`excluded.refreshed_at` } }),
   ];
   await db.batch([first!, ...rest]);
   console.log("stored");

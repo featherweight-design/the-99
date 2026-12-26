@@ -82,6 +82,11 @@ export function planStrategies(written: readonly WrittenCommander[], find: (name
       refused.push(`${w.name}: not a commander the catalog holds`);
       continue;
     }
+    const banned = found.filter((c) => !c!.commanderLegal);
+    if (banned.length > 0) {
+      refused.push(`${w.name}: ${banned.map((c) => c!.name).join(" and ")} isn't legal`);
+      continue;
+    }
     // Stored smaller id first, the pair tables' own order, so (A, B) and (B, A) are one commander.
     const [commander, partner = null] = (found as CatalogCard[]).toSorted((a, b) => (a.oracleId < b.oracleId ? -1 : 1));
     const key = `${commander!.oracleId} ${partner?.oracleId ?? ""}`;
@@ -98,6 +103,11 @@ export function planStrategies(written: readonly WrittenCommander[], find: (name
       if (!w.check.some((c) => c.n === i + 1)) refused.push(`${w.name}, ${idea.name}: never checked`);
     });
     for (const check of w.check) {
+      // Two answers for one strategy may disagree, and would store one id twice: neither is taken.
+      if (w.check.filter((c) => c.n === check.n).length > 1) {
+        refused.push(`${w.name}, ${w.ideas[check.n - 1]?.name ?? check.n}: checked more than once`);
+        continue;
+      }
       const draft = w.ideas[check.n - 1];
       const label = `${w.name}, ${check.name || draft?.name || check.n}`;
       if (!draft) { refused.push(`${label}: checked but never written`); continue; }
@@ -149,6 +159,7 @@ export function planStrategies(written: readonly WrittenCommander[], find: (name
 export function strategyMisfit(row: Pick<StrategyRow, "commanderOracleId" | "partnerOracleId" | "cards">, at: ReadonlyMap<string, CatalogCard>): string | null {
   const own = [row.commanderOracleId, row.partnerOracleId].filter((x) => x !== null).map((id) => at.get(id));
   if (own.some((c) => !c)) return "its commander is missing there";
+  if (own.some((c) => !c!.commanderLegal)) return "its commander isn't legal there";
   const colors = new Set(own.flatMap((c) => c!.colorIdentity));
   const off = row.cards.filter(({ oracleId }) => {
     const c = at.get(oracleId);
