@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { strategiesCopy } from "../copy/strategies";
 import { typicalName, typicalThemes, TYPICAL_THEMES } from "./typical";
 
 const tag = (label: string, count: number) => ({ slug: label.toLowerCase(), label, count });
@@ -15,7 +16,7 @@ describe("typicalName", () => {
   const name = (...labels: string[]) => typicalName(labels.map((label) => ({ label })));
   it("joins the two most played, with a mechanic in lower case mid-sentence", () => {
     expect(name("Reanimator", "Graveyard", "Mill")).toBe("Reanimator and graveyard");
-    expect(name("Graveyard", "Lands Matter")).toBe("Graveyard and lands matter");
+    expect(name("Graveyard", strategiesCopy.known["lands-matter"].label)).toBe("Graveyard and lands matter");
   });
   it("keeps the capitals of a creature type, a card and an abbreviation", () => {
     expect(name("Tokens", "Elves")).toBe("Tokens and Elves");

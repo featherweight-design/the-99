@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { CommanderStrategiesView } from "../../lib/commander-strategies/types";
+import { strategyIdeasCopy as copy } from "../../lib/copy/strategy-ideas";
 import { CardDetailProvider } from "../cards/card-detail-provider";
 import { StrategyIdeas } from "./strategy-ideas";
 
@@ -27,7 +28,7 @@ describe("StrategyIdeas", () => {
   it("leads with the typical strategy, then the less obvious ones, each with what the reader owns", () => {
     draw();
     expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual([
-      expect.stringContaining("Strategies for this commander"), "◆Typical strategy", "Reanimator and graveyard", "◆Less obvious strategies", "Walkers",
+      expect.stringContaining(copy.heading), "◆Typical strategy", "Reanimator and graveyard", "◆Less obvious strategies", "Walkers",
     ]);
     expect(screen.getByText("25,830 decks")).toBeInTheDocument();
     expect(screen.getByText("You own 3 of its 8 key cards")).toBeInTheDocument();
@@ -52,7 +53,7 @@ describe("StrategyIdeas", () => {
     expect(screen.getByText("It leans on one card, Card 1.")).toBeInTheDocument();
     expect(within(screen.getByText("job of Card 4").closest("li")!).getByText("$1.50")).toBeInTheDocument();
     const row = screen.getByText("job of Card 9").closest("li")!;
-    expect(within(row).getByText("not owned, no price")).toBeInTheDocument();
+    expect(within(row).getByText(copy.noPriceAria)).toBeInTheDocument();
     expect(within(screen.getByText("job of Card 1").closest("li")!).getByText("owned")).toBeInTheDocument();
   });
 
@@ -67,6 +68,6 @@ describe("StrategyIdeas", () => {
     expect(container.querySelector("[data-testid=commander-strategies]")).toBeNull();
     unmount();
     draw(view({ ideas: [] }));
-    expect(screen.queryByText("Less obvious strategies")).toBeNull();
+    expect(screen.queryByText(copy.less)).toBeNull();
   });
 });
