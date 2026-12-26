@@ -82,7 +82,7 @@ const CHUNK = 6;
 const { sql } = await import("drizzle-orm");
 const { db } = await import("../src/db");
 const { resolveFlagsStrict } = await import("../src/lib/flags/snapshot");
-const { buildPlanAlonePrompt } = await import("../src/lib/how-deck-wins/alone");
+const { buildPlanAlonePrompt, buildSecondPlanPrompt } = await import("../src/lib/how-deck-wins/alone");
 const { planAloneSchema, planColumns, readWinPlan } = await import("../src/lib/how-deck-wins/plan");
 const { readWinWords } = await import("../src/lib/how-deck-wins/store");
 const { betterPlan, gapsIn, readGroups } = await import("../src/lib/how-deck-wins/groups");
@@ -246,7 +246,7 @@ while (queue.length > 0) {
     if (fresh && gaps.length > 0 && !job.draft) {
       // Its one more try, told what it left out.
       const draft = { plan: fresh, gaps, usd };
-      const second = { ...job, draft, request: priced(g.customId, buildPlanAlonePrompt(job.facts, job.overview, job.ask, draft)) };
+      const second = { ...job, draft, request: priced(g.customId, buildSecondPlanPrompt(job.facts, job.ask, draft)) };
       jobs.set(g.customId, second);
       queue.push(second);
       waiting.set(g.customId, second);

@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 import type { SynopsisFacts } from "../synopsis/facts";
-import { buildPlanAlonePrompt } from "./alone";
-import { planAloneSchema, planColumns, type WinPlan } from "./plan";
+import { buildPlanAlonePrompt, buildSecondPlanPrompt } from "./alone";
+import type { DeckGroup } from "./groups";
+import { planAloneSchema, planColumns, TAGLINE_RULE, type WinPlan } from "./plan";
 
 const card = (name: string) => ({ oracleId: name.toLowerCase(), name, typeLine: "Creature", quantity: 1, categories: [], oracleText: `${name} does a thing.` });
 const facts: SynopsisFacts = {
@@ -42,18 +43,50 @@ describe("buildPlanAlonePrompt", () => {
     expect(system).toContain("usual ways of playing this commander");
   });
 
-  it("gives a first draft and what it left out, for the one more try", () => {
-    const plan: WinPlan = { text: "Boss waits.", parts: [{ label: "Hold on", cards: [{ oracleId: "wall", name: "Wall" }] }] };
-    const { user } = buildPlanAlonePrompt(facts, overview, { words: none }, { plan, gaps: [{ name: "Giving gifts", cards: [{ oracleId: "gift", name: "Gift" }], copies: 1, main: true }] });
-    expect(user).toContain("Boss waits.");
-    expect(user).toContain("- Hold on: Wall");
-    expect(user).toContain("It leaves out Giving gifts (Gift).");
-  });
-
   it("names no Overview when none of its lines passed", () => {
     const { system, user } = buildPlanAlonePrompt(facts, { overview: null, primer: null }, { words: none });
     expect(`${system}\n${user}`).not.toContain("already written for this deck");
     expect(user).not.toContain("kept as it is");
+  });
+});
+
+describe("buildSecondPlanPrompt", () => {
+  it("gives the draft and what it left out, each card once, and nothing else of the deck", () => {
+    const plan: WinPlan = { text: "Boss waits.", parts: [{ label: "Hold on", cards: [{ oracleId: "wall", name: "Wall" }] }] };
+    const { user } = buildSecondPlanPrompt({ ...facts, cards: [...facts.cards, card("Bystander")] }, { words: none }, { plan, gaps: [{ name: "Giving gifts", cards: [{ oracleId: "gift", name: "Gift" }], copies: 1, main: true }] });
+    expect(user).toContain("Boss waits.");
+    expect(user).toContain("- Hold on: Wall");
+    expect(user).toContain("Left out: Giving gifts, 1 cards of the deck, such as Gift. The text of those not given above:\n- Gift (Creature): Gift does a thing.");
+    for (const name of ["Boss", "Wall"]) expect(user.split(`${name} does a thing.`)).toHaveLength(2);
+    expect(user).not.toContain("Bystander");
+  });
+
+  it("reads eight cards of a left-out group, names them again for another group, and leaves the rest out", () => {
+    const many = Array.from({ length: 12 }, (_, i) => card(`Extra${i}x`));
+    const group = (name: string, of: typeof many): DeckGroup => ({ name, main: true, copies: of.length, cards: of.map(({ oracleId, name: n }) => ({ oracleId, name: n })) });
+    const gaps = [group("First", many), group("Second", many.slice(4))];
+    const full = { words: none, groups: gaps };
+    const { user } = buildSecondPlanPrompt({ ...facts, cards: [...facts.cards, ...many] }, full, { plan: { text: "Boss waits.", parts: [] }, gaps });
+    const [first, second] = user.split("Left out: First")[1].split("Left out: Second");
+    expect(first.match(/does a thing/g)).toHaveLength(8);
+    expect(second).toContain("such as Extra4x, Extra5x");
+    expect(second.match(/does a thing/g)).toHaveLength(4);
+    // The app hands over the whole ask, with every group's every card, and that list is not repeated.
+    expect(user).not.toContain("This deck's cards by what they do");
+  });
+
+  it("says how to read a tagline and the commander's usual themes", () => {
+    const usual = [{ commander: "Boss", themes: ["Goad"], line: null }];
+    const { system } = buildSecondPlanPrompt(facts, { words: { note: null, tagline: "No boss needed." }, usual }, { plan: { text: "Boss waits.", parts: [] }, gaps: [] });
+    expect(system).toContain(TAGLINE_RULE);
+    expect(system).toContain("Never say or hint");
+  });
+
+  it("keeps the player's note in the plan, marked as player text", () => {
+    const plan: WinPlan = { text: "Boss waits.", parts: [] };
+    const { system, user } = buildSecondPlanPrompt(facts, { words: { note: "I keep them home.", tagline: null } }, { plan, gaps: [] });
+    expect(user).toContain("I keep them home.");
+    expect(system).toContain(PLAYER_TEXT_SYSTEM_RULE);
   });
 });
 
