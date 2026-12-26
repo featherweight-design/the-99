@@ -20,7 +20,7 @@ import { SYNOPSIS_EFFORT, SYNOPSIS_EFFORT_V7, SYNOPSIS_MODEL, SYNOPSIS_MODEL_V7 
 import { buildSynopsisPrompt, isRepair } from "./prompt";
 import { reapSynopses } from "./reaper";
 import { type SynopsisReply, type SynopsisReplyV8Wire, type SynopsisResponse } from "./response-schema";
-import { buildPlanAlonePrompt } from "../how-deck-wins/alone";
+import { buildSecondPlanPrompt } from "../how-deck-wins/alone";
 import { betterPlan, gapsIn, readGroups } from "../how-deck-wins/groups";
 import { overviewWithPlanSchema, planAloneSchema, planColumns, readWinPlan, type WinAsk, type WinPlan, type WinPlanReply } from "../how-deck-wins/plan";
 import { noteWaits } from "../how-deck-wins/flag";
@@ -430,10 +430,10 @@ async function planLeads(facts: SynopsisFacts): Promise<Pick<WinAsk, "usual" | "
 
 /** Never throws, since the Overview beside the plan is already good: a call that fails leaves the draft. */
 async function secondPlan(
-  call: NonNullable<GenerateDeps["plan"]>, facts: SynopsisFacts, content: CheckedSynopsis, ask: WinAsk, draft: WinPlan, gaps: ReturnType<typeof gapsIn>, deadlineMs: number,
+  call: NonNullable<GenerateDeps["plan"]>, facts: SynopsisFacts, ask: WinAsk, draft: WinPlan, gaps: ReturnType<typeof gapsIn>, deadlineMs: number,
 ): Promise<{ plan: WinPlan; usage: ModelUsage | undefined }> {
   try {
-    const reply = await call({ ...buildPlanAlonePrompt(facts, content, ask, { plan: draft, gaps }), deadlineMs });
+    const reply = await call({ ...buildSecondPlanPrompt(facts, ask, { plan: draft, gaps }), deadlineMs });
     return { plan: reply.ok ? betterPlan(draft, readWinPlan(reply.value.wins, facts), ask.groups ?? []) : draft, usage: reply.usage };
   } catch (error) {
     reportSurvived("synopsis.second-plan", error);
@@ -790,7 +790,7 @@ async function run(
     // THE PLAN'S ONE MORE TRY, when it left out something many of the deck's cards do: the plan alone, so the Overview stands as it is.
     const gaps = content.wins && !winAsk.keep ? gapsIn(content.wins, winAsk.groups ?? []) : [];
     if (content.wins && gaps.length > 0 && deps.plan && remaining() >= SYNOPSIS_REPAIR_MIN_MS) {
-      const again = await secondPlan(deps.plan, facts, content, winAsk, content.wins, gaps, remaining());
+      const again = await secondPlan(deps.plan, facts, winAsk, content.wins, gaps, remaining());
       usage = sumUsage(usage, again.usage);
       billed = synopsisBills(modelName, effort, outcome.usage, repaired, again.usage);
       if (again.plan !== content.wins) content = { ...content, ...planColumns(content, again.plan) };

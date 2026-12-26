@@ -216,7 +216,7 @@ describe("the plan's one more try", () => {
     const asked: string[] = [];
     const content = await write(async (req) => { asked.push(req.user); return { ok: true, value: { wins: second }, usage: USAGE }; });
     expect(asked).toHaveLength(1);
-    expect(asked[0]).toContain("It leaves out Goad and forced attacks (Sif)");
+    expect(asked[0]).toContain("Left out: Goad and forced attacks");
     expect(content?.wins?.text).toBe(second.text);
   });
 

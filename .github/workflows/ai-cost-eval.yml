@@ -34,6 +34,11 @@ on:
         description: "batch (half price), direct (full price, minutes), or a left-over batch's id: cancel it and send the rest direct. shortlist always sends direct"
         required: false
         default: "batch"
+      full:
+        description: "overview only, with send direct: also send each draft's repair and its plan's one more try, for what a whole Overview costs"
+        required: false
+        type: boolean
+        default: false
       seal:
         description: "RSA public key (PEM, base64) the report is encrypted to; blank keeps counts only"
         required: false
@@ -82,6 +87,7 @@ jobs:
           UNSETTLED: ${{ github.event.inputs.unsettled }}
           SEND: ${{ github.event.inputs.send }}
           SEAL: ${{ github.event.inputs.seal }}
+          FULL: ${{ github.event.inputs.full }}
         run: |
           mkdir -p eval-out
           ledger=eval-out/ledger-ai-cost.jsonl
@@ -90,7 +96,7 @@ jobs:
           git show FETCH_HEAD:docs/superpowers/eval/ledger-ai-cost.jsonl > "$ledger" 2>/dev/null || : > "$ledger"
           if [ -n "$UNSETTLED" ]; then printf '%s' "$UNSETTLED" | base64 -d >> "$ledger"; echo >> "$ledger"; fi
           wc -l < "$ledger" > eval-out/before
-          NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx "scripts/eval/ai-cost-$TASK.mts" --spend --arm "$ARM" --n "$N" --send "$SEND" --seal "$SEAL" --ledger "$ledger"
+          NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx "scripts/eval/ai-cost-$TASK.mts" --spend --arm "$ARM" --n "$N" --send "$SEND" --seal "$SEAL" --ledger "$ledger" $([ "$FULL" = true ] && echo --full)
       - name: Print the new ledger lines
         if: always()
         run: tail -n +"$(($(cat eval-out/before 2>/dev/null || echo 0) + 1))" eval-out/ledger-ai-cost.jsonl 2>/dev/null || true
