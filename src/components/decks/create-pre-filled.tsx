@@ -266,8 +266,10 @@ export function CreatePreFilled({
   const asStrategy = guided?.v2 === true ? strategy : null;
   function confirmGuided(picksOut: GuidedPicks) {
     const trimmed = deckName.trim();
-    // The sheet that offered strategies answers for the carried one, removed or kept; `createDeck` places the cards of what it picked.
-    const selected = asStrategy && picksOut.strategies ? undefined : selectedOracleIds;
+    // The sheet answers for a carried strategy it offered, removed or kept, and `createDeck` places the cards of what it picked. One it
+    // couldn't offer comes back as ordinary picks (`kept`), so its cards are still placed here.
+    const asPicks = asStrategy?.cardIds.every((id) => id === partnerId || picksOut.kept.includes(id)) ?? true;
+    const selected = asPicks ? selectedOracleIds : undefined;
     startTransition(async () => {
       try {
         // The answers steer the free fill under the run as they do for the free build; the picks go to the guided start, which re-checks each.

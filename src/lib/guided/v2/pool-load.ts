@@ -14,6 +14,8 @@ import type { GuidedDeck } from "../inputs";
 import { isOfTypes } from "../note-themes";
 import { shapePool, type DraftPoolCard, type PoolInRow } from "./pool";
 import { poolOwnership } from "./pull-ownership";
+import { keptStrategyCards } from "../../commander-strategies/kept";
+import type { RunStrategy } from "../../commander-strategies/types";
 
 /**
  * Owned cards read past the commander's index at most. Held copies (every copy in another deck) are read too and only dropped
@@ -62,8 +64,9 @@ export async function loadDraftPool(userId: string, deckId: string, deck: Guided
   store: Store;
   /** Deck cards that stay whatever the draft says (`shapePool`'s `pinned`). */
   pinned: ReadonlySet<string>;
-  /** The cards of the strategies the player picked: held like a Keep chip's, whether or not the deck has them yet. */
-  strategyCards?: readonly string[];
+  /** The strategies the player picked, whose cards are kept as far as the player's limits allow (`keptStrategyCards`). */
+  strategies?: readonly RunStrategy[];
+  budgetCents?: number | null;
   /** The nonland cap (`PoolRules.poolMax`). */
   poolMax?: number;
   /** The decks the player selected to take cards from: a copy only they hold counts free (`poolOwnership`). */
@@ -86,7 +89,7 @@ export async function loadDraftPool(userId: string, deckId: string, deck: Guided
 
   // A Keep chip's card the index left out is read on its own: the player named it, so it is in the pool whatever EDHREC says.
   // So is a picked strategy's: its cards travel as cards the build keeps, since words alone did not bring them in.
-  const strategyIds = (opts.strategyCards ?? []).filter((id) => !deck.commanderIds.includes(id));
+  const strategyIds = (opts.strategies ?? []).flatMap((s) => s.cards.map((c) => c.oracleId)).filter((id) => !deck.commanderIds.includes(id));
   const keepIds = [...opts.chips.flatMap((c) => (c.rule.kind === "keep" ? [c.rule.oracleId] : [])), ...strategyIds];
   const have = new Set([...held, ...poolRows.map((r) => r.oracleId)]);
   const missing = keepIds.filter((id) => !have.has(id));
@@ -131,7 +134,14 @@ export async function loadDraftPool(userId: string, deckId: string, deck: Guided
       landDenial: flagOf.get(id)?.landDenial === true, extraTurn: flagOf.get(id)?.extraTurn === true,
     }];
   });
-  return shapePool(rows, { mode: opts.mode, bracket: opts.bracket, chips: opts.chips, inSets, pinned: new Set([...opts.pinned, ...strategyIds]), poolMax: opts.poolMax, cardCapCents: opts.cardCapCents });
+  const rowOf = new Map(rows.map((r) => [r.oracleId, r]));
+  const strategyCards = keptStrategyCards(
+    (opts.strategies ?? []).map((s) => ({ ...s, cards: s.cards.filter((c) => !deck.commanderIds.includes(c.oracleId)) })),
+    { mode: opts.mode, bracket: opts.bracket, budgetCents: opts.budgetCents ?? null }, (id) => rowOf.get(id)?.spare === true, (id) => {
+      const r = rowOf.get(id);
+      return r && { cents: r.cents, gameChanger: r.gameChanger, fastMana: r.fastMana, landDenial: r.landDenial === true, extraTurn: r.extraTurn === true };
+    });
+  return shapePool(rows, { mode: opts.mode, bracket: opts.bracket, chips: opts.chips, inSets, pinned: opts.pinned, strategyCards, poolMax: opts.poolMax, cardCapCents: opts.cardCapCents });
 }
 
 /** The bracket marks of cards outside the pool (the commanders, the mana base's lands, the free top-up), read as the pool's are. */

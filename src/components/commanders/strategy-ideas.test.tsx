@@ -17,7 +17,7 @@ const view = (over: Partial<CommanderStrategiesView> = {}): CommanderStrategiesV
   typical: { name: "Reanimator and graveyard", decks: 25830, line: "It fills the graveyard.", themes: [{ label: "Reanimator", count: 1554 }], cards: cards.map((c) => ({ ...c, inclusionPct: 40 })) },
   ideas: [{
     id: "boss-1", kind: "build", role: "strategy", name: "Walkers", pitch: "Recast walkers.", why: "Nobody does.", early: "Ramp.", catch: "Exile.",
-    hinge: "Card 1", cards: [card(1, true), card(4), card(9)].map((c) => ({ ...c, job: `job of ${c.name}` })),
+    hinge: "Card 1", hingeOracleId: "c1", cards: [card(1, true), card(4), card(9)].map((c) => ({ ...c, job: `job of ${c.name}` })),
   }],
   ...over,
 });

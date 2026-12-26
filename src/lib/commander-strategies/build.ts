@@ -1,13 +1,17 @@
 import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm";
 import { db } from "../../db";
-import { commanderStrategies, guidedBuilds } from "../../db/schema";
+import { cardBracketFlags, cards, commanderStrategies, guidedBuilds } from "../../db/schema";
 import { withOwnedCardArt } from "../collection/owned-printings";
 import { loadAvailability } from "../decks/availability-query";
 import { isSpareCopy } from "../decks/held-copy";
-import { loadPrices } from "../decks/price-query";
+import { cheapestNow, loadPrices } from "../decks/price-query";
+import { pullDeckIds } from "../guided/pull-deck-ids";
+import type { GuidedPicks } from "../guided/run";
+import { poolOwnership } from "../guided/v2/pull-ownership";
 import { reportSurvived } from "../sentry/survived";
 import { readerStoreForPage } from "../stores/preference";
 import { strategyIdeasEnabled } from "./flag";
+import { keptStrategyCards, type KeepLimits, type StrategyCardFacts } from "./kept";
 import { strategiesView, strategyCardsQuery } from "./read";
 import type { IdeaView, RunStrategy } from "./types";
 
@@ -34,20 +38,37 @@ export function offeredStrategiesQuery(commanderIds: readonly string[], carriedI
     .orderBy(asc(commanderStrategies.position), asc(commanderStrategies.id));
 }
 
-/** What the Strategy step offers. `owned` is a copy free for this deck (H1: a held one is a buy, at a price). With the prices' newest date for their labels. `carriedId` is the one New deck brought along. */
-export type OfferedIdeas = { ideas: IdeaView[]; newestAsOf: Date | null };
+/** What the Strategy step offers. `owned` is a copy free for this deck (H1: a held one is a buy, at a price). With the prices' newest date
+ *  for their labels, and what the Cards step counts a strategy's kept cards by. `carriedId` is the one New deck brought along. */
+export type OfferedIdeas = { ideas: IdeaView[]; newestAsOf: Date | null; facts: Record<string, StrategyCardFacts> };
+
+/** What the reader has and pays for each card, and its bracket marks: the same reads the run's pool makes. */
+async function readCardFacts(userId: string, ids: string[]) {
+  const [availability, prices, marks] = await Promise.all([
+    loadAvailability(userId, { oracleIds: ids }),
+    readerStoreForPage(userId).then((store) => loadPrices(ids, [], [], store)),
+    db.select({
+      oracleId: cards.oracleId, gameChanger: cards.gameChanger, category: cards.gameChangerCategory,
+      landDenial: cardBracketFlags.massLandDenial, extraTurn: cardBracketFlags.extraTurn,
+    }).from(cards).leftJoin(cardBracketFlags, eq(cardBracketFlags.oracleId, cards.oracleId)).where(inArray(cards.oracleId, ids)),
+  ]);
+  const facts = Object.fromEntries(marks.map((m): [string, StrategyCardFacts] => [m.oracleId, {
+    cents: cheapestNow(prices, m.oracleId), gameChanger: m.gameChanger === true, fastMana: m.gameChanger === true && m.category === "fastmana",
+    landDenial: m.landDenial === true, extraTurn: m.extraTurn === true,
+  }]));
+  return { availability, prices, facts };
+}
 
 export async function readOfferedIdeas(userId: string, commanderIds: readonly string[], carriedId: string | null): Promise<OfferedIdeas> {
   const rows = await offeredStrategiesQuery(commanderIds, carriedId);
   const ids = [...new Set(rows.flatMap((r) => r.cards.map((c) => c.oracleId)))];
-  if (ids.length === 0) return { ideas: [], newestAsOf: null };
-  const [facts, availability, prices] = await Promise.all([
-    strategyCardsQuery(userId, ids).then((found) => withOwnedCardArt(userId, found.map((f) => ({ ...f, artCropUri: null })))),
-    loadAvailability(userId, { oracleIds: ids }),
-    readerStoreForPage(userId).then((store) => loadPrices(ids, [], [], store)),
+  if (ids.length === 0) return { ideas: [], newestAsOf: null, facts: {} };
+  const [found, { availability, prices, facts }] = await Promise.all([
+    strategyCardsQuery(userId, ids).then((named) => withOwnedCardArt(userId, named.map((f) => ({ ...f, artCropUri: null })))),
+    readCardFacts(userId, ids),
   ]);
-  const stored = { support: null, keyCards: [], ideas: rows, cards: new Map(facts.map((f) => [f.oracleId, { name: f.name, imageUri: f.imageUri, owned: isSpareCopy(availability.get(f.oracleId)) }])) };
-  return { ideas: strategiesView(stored, { art: new Map(), availability, prices: prices.prices }).ideas, newestAsOf: prices.newestAsOf };
+  const stored = { support: null, keyCards: [], ideas: rows, cards: new Map(found.map((f) => [f.oracleId, { name: f.name, imageUri: f.imageUri, owned: isSpareCopy(availability.get(f.oracleId)) }])) };
+  return { ideas: strategiesView(stored, { art: new Map(), availability, prices: prices.prices }).ideas, newestAsOf: prices.newestAsOf, facts };
 }
 
 const toRun = ({ id, kind, name, pitch, wins, turns, early, catch: stops, hingeOracleId, cards }: Row): RunStrategy =>
@@ -85,15 +106,18 @@ export async function strategiesForRun(userId: string, commanderIds: readonly st
 }
 
 /**
- * The strategy cards a guided create puts down before its run, so a run that fails or is refused still leaves a deck that has them. The
- * run may take them out again (they are the app's cards). Only cards I own puts down the ones with a free copy.
+ * The strategy cards a guided create puts down before its run, so a run that fails or is refused still leaves a deck that has them:
+ * the ones the build keeps (`keptStrategyCards`), as the app's cards, which the run may take out again.
  */
-export async function strategyCardsToPlace(userId: string, commanderIds: readonly string[], sent: unknown, ownedOnly: boolean, env: NodeJS.ProcessEnv): Promise<string[]> {
+export async function strategyCardsToPlace(userId: string, commanderIds: readonly string[], picks: GuidedPicks, env: NodeJS.ProcessEnv): Promise<string[]> {
   try {
-    const ids = [...new Set((await strategiesForRun(userId, commanderIds, sent, env) ?? []).flatMap((s) => s.cards.map((c) => c.oracleId)))];
-    if (!ownedOnly || ids.length === 0) return ids;
-    const seen = await loadAvailability(userId, { oracleIds: ids });
-    return ids.filter((id) => isSpareCopy(seen.get(id)));
+    const strategies = await strategiesForRun(userId, commanderIds, picks.strategies, env);
+    if (!strategies?.length) return [];
+    const { availability, facts } = await readCardFacts(userId, [...new Set(strategies.flatMap((s) => s.cards.map((c) => c.oracleId)))]);
+    const pullable = new Set(pullDeckIds(picks.pullDeckIds));
+    // Untrusted still, but a pick that is neither mode nor bracket only decides what a start refused next leaves in the deck.
+    const limits = { mode: picks.poolMode, bracket: picks.bracket, budgetCents: picks.budgetCents } as KeepLimits;
+    return [...keptStrategyCards(strategies, limits, (id) => poolOwnership(availability.get(id), false, pullable).spare, (id) => facts[id])];
   } catch (error) {
     reportSurvived("guided.strategy-cards", error);
     return [];

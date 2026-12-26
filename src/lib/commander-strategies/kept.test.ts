@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { keptStrategyCards, type KeepLimits, type StrategyCardFacts } from "./kept";
+
+const plain: StrategyCardFacts = { cents: 500, gameChanger: false, fastMana: false, landDenial: false, extraTurn: false };
+const facts: Record<string, StrategyCardFacts> = {
+  hinge: { ...plain, cents: 1200 }, mine: { ...plain, cents: 9000 }, cheap: plain, dear: { ...plain, cents: 1201 }, gone: { ...plain, cents: null },
+  gc: { ...plain, gameChanger: true }, fast: { ...plain, gameChanger: true, fastMana: true }, armageddon: { ...plain, landDenial: true }, turn: { ...plain, extraTurn: true },
+};
+const strategy = (cards: string[], kind: "build" | "add" = "build", hingeOracleId: string | null = null) => ({ kind, hingeOracleId, cards: cards.map((oracleId) => ({ oracleId })) });
+const kept = (strategies: ReturnType<typeof strategy>[], limits: Partial<KeepLimits> = {}) =>
+  [...keptStrategyCards(strategies, { mode: "cap", bracket: 3, budgetCents: null, ...limits }, (id) => id === "mine", (id) => facts[id])];
+
+describe("keptStrategyCards", () => {
+  it("buys up to $12 a card, and nothing nobody sells; a free copy costs nothing whatever its price", () => {
+    expect(kept([strategy(["mine", "cheap", "dear", "gone", "unknown"])])).toEqual(["mine", "cheap"]);
+  });
+
+  it("keeps only free copies under Only cards I own", () => {
+    expect(kept([strategy(["mine", "cheap"])], { mode: "owned" })).toEqual(["mine"]);
+  });
+
+  it("stops at the budget, paying for the whole deck's leading card first and an addition last", () => {
+    const both = [strategy(["gc"], "add"), strategy(["cheap", "hinge"], "build", "hinge")];
+    expect(kept(both, { mode: "budget", budgetCents: 1700 })).toEqual(["hinge", "cheap"]);
+    expect(kept(both, { mode: "budget", budgetCents: 1300 })).toEqual(["hinge"]);
+  });
+
+  it("holds the bracket's ceilings", () => {
+    const all = [strategy(["gc", "fast", "armageddon", "turn", "cheap"])];
+    expect(kept(all, { bracket: 2 })).toEqual(["cheap"]);
+    expect(kept(all, { bracket: 3 })).toEqual(["gc", "cheap"]);
+    expect(kept(all, { bracket: 4 })).toEqual(["gc", "fast", "turn", "cheap"]);
+    expect(kept(all, { bracket: 5 })).toEqual(["gc", "fast", "armageddon", "turn", "cheap"]);
+  });
+});

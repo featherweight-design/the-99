@@ -14,11 +14,13 @@ import type { GuidedPicks } from "../../../lib/guided/run";
 import { GuidedIntro } from "./guided-intro";
 import { IdeaCard } from "../../commanders/strategy-ideas";
 import { strategyIdeasCopy } from "../../../lib/copy/strategy-ideas";
+import type { OfferedIdeas } from "../../../lib/commander-strategies/build";
+import { keptStrategyCards } from "../../../lib/commander-strategies/kept";
 import { PLAN_KEY } from "../../../lib/commander-strategies/plan";
 import type { IdeaView, StrategyToBuild } from "../../../lib/commander-strategies/types";
 import { poolOwnership } from "../../../lib/guided/v2/pull-ownership";
 import { AiLabel } from "../../ui/ai-label";
-import { directionShown, initialPicks, SHEET_STEPS, stepDone, toGuidedPicks, type SheetPicks, type SheetStep } from "../../../lib/guided/sheet";
+import { budgetCents, directionShown, initialPicks, SHEET_STEPS, stepDone, toGuidedPicks, type SheetPicks, type SheetStep } from "../../../lib/guided/sheet";
 import { DIRECTION_MAX_CHARS, DIRECTION_TAGS_MAX } from "../../../lib/guided/constants";
 import type { NoteCardHit } from "../../../lib/decks/notes-store";
 import { helpMeChooseCopy } from "../../../lib/copy/help-me-choose";
@@ -56,7 +58,7 @@ import type { ReadyTheme } from "../../../lib/guided/ready-v2";
 const copy = guidedBuildCopy.sheet;
 /** No deck to offer under Take cards from your decks?: one array, so the words preselect effect does not run on every render. */
 const NO_PULL_DECKS: readonly PullDeck[] = [];
-const NO_IDEAS: readonly IdeaView[] = [];
+const NO_OFFER: OfferedIdeas = { ideas: [], newestAsOf: null, facts: {} };
 const ideasCopy = strategyIdeasCopy.guided;
 const listed = (labels: string[]) => new Intl.ListFormat("en-US").format(labels);
 const GROUP_LABEL = "font-mono text-[10px] uppercase tracking-[.14em] text-[color:var(--fg-faint)]";
@@ -198,7 +200,7 @@ function Tracker({ picks, step, labels, onGo }: { picks: SheetPicks; step: Sheet
  *  the single pick, else Try again. */
 /** `pullDecks`: the player's decks the Cards step offers to take cards from (Hugh, 2026-12-22); absent or empty draws no box. */
 /** `offered`: the commander's strategies the Strategy step offers; absent while their switch is off or when the list could not be read. */
-type ReadRiders = { intro?: GuidedIntroState; pullDecks?: readonly PullDeck[]; offered?: { ideas: IdeaView[]; newestAsOf: Date | null } };
+type ReadRiders = { intro?: GuidedIntroState; pullDecks?: readonly PullDeck[]; offered?: OfferedIdeas };
 export type CommanderReadState = { at: "reading" } | ({ at: "read"; read: CommanderRead } & ReadRiders) | ({ at: "failed" } & ReadRiders);
 /** How it works' facts (H4, A1), carried by the commander read whether or not the read itself could be made. */
 export type GuidedIntroState = { seen: boolean; art: string | null };
@@ -345,7 +347,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   // (`pullDeckIds`), so a chip for a deck the box does not offer would promise free cards the build never gets.
   // The commander's strategies (handoff items 6 to 9): at most one whole deck and one addition. Picking one changes no theme, so
   // removing it brings the step back as it was.
-  const { ideas, newestAsOf } = (commanderRead && commanderRead.at !== "reading" ? commanderRead.offered : undefined) ?? { ideas: NO_IDEAS, newestAsOf: null };
+  const { ideas, newestAsOf, facts } = (commanderRead && commanderRead.at !== "reading" ? commanderRead.offered : undefined) ?? NO_OFFER;
   const [ideaIds, setIdeaIds] = useState<readonly string[]>(strategy ? [strategy.id] : []);
   const pickedIdeas = ideas.filter((i) => ideaIds.includes(i.id));
   const plan = pickedIdeas.find((i) => i.kind === "build") ?? null;
@@ -441,11 +443,13 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
     setRefocusRead((n) => n + 1);
   };
   const dropIdea = (idea: IdeaView) => { toggleIdea(idea); setRefocusRead((n) => n + 1); };
-  // The strategies' cards the build can keep: with Only cards I own, those with a free copy (one from a deck selected below counts); else
-  // every one but a buy with no price.
+  // A copy only a deck selected below holds counts free. What the build keeps is the run's own rule, so the count is what it does.
   const isFree = (c: IdeaView["cards"][number]) => poolOwnership(c.availability ?? undefined, false, pulls).spare;
-  const stays = (c: IdeaView["cards"][number]) => isFree(c) || (picks.poolMode !== "owned" && c.price !== null);
   const strategyCards = [...new Map(pickedIdeas.flatMap((i) => i.cards.map((c) => [c.oracleId, c] as const))).values()];
+  const strategyKept = keptStrategyCards(
+    pickedIdeas, { mode: picks.poolMode ?? "cap", bracket: picks.bracket ?? 5, budgetCents: picks.poolMode === "budget" ? budgetCents(picks.budgetText) : null },
+    (id) => strategyCards.some((c) => c.oracleId === id && isFree(c)), (id) => facts[id],
+  );
   const strategyOwned = strategyCards.filter(isFree).length;
   const ideaGroup = ideas.length > 0 && (
     <div data-testid="less-obvious" className="flex flex-col gap-[8px]">
@@ -616,7 +620,7 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
                     <ul className="m-0 list-none p-0 text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">
                       {keeps.map((k) => <li key={k}>{k}</li>)}
                       {carriedCards.length > 0 && <li>{copy.cards.picks(carriedCards.length)}</li>}
-                      {pickedIdeas.map((i) => <li key={i.id}>{ideasCopy.keeps(i.cards.filter(stays).length, i.cards.length, i.name)}</li>)}
+                      {pickedIdeas.map((i) => <li key={i.id}>{ideasCopy.keeps(i.cards.filter((c) => strategyKept.has(c.oracleId)).length, i.cards.length, i.name)}</li>)}
                     </ul>
                     <p className="m-0 text-[12px] text-[color:var(--fg-muted)]">{copy.cards.keepsLine}</p>
                   </div>

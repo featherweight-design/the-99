@@ -188,7 +188,7 @@ export async function createDeck(
     // inside the insert's own VALUES list.
     // The build-around card is always placed (§3.0), so it joins the selection and passes the
     // same legality check as any other pick.
-    const strategyCards = build === "guided" && guided?.strategies ? await strategyCardsToPlace(userId, commanderIds, guided.strategies, guided.poolMode === "owned", env) : [];
+    const strategyCards = build === "guided" && guided?.strategies ? await strategyCardsToPlace(userId, commanderIds, guided, env) : [];
     const requested = sanitizeSelection([
       ...(asked?.cardOracleId ? [asked.cardOracleId] : []), ...selectedOracleIds, ...strategyCards,
     ]);

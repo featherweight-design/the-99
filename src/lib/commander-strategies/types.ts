@@ -22,6 +22,7 @@ export type IdeaView = {
   name: string; pitch: string; why: string; early: string; catch: string;
   /** The card the strategy stops without, by name, or null. */
   hinge: string | null;
+  hingeOracleId: string | null;
   cards: (StrategyCardView & { job: string })[];
 };
 /** How the commander is usually played: what EDHREC counts, with our stored sentence. No model is asked. */

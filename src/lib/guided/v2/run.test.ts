@@ -265,7 +265,7 @@ describe("beginGuidedV2 themes beyond the offer", () => {
     if (!begun.ok) return;
     expect(start.mock.calls[0][2]).toMatchObject({ strategyKey: "plan", strategyLabel: "Named deck", strategies });
     await begun.run();
-    expect(poolLoad.mock.calls[0][3]).toMatchObject({ strategyCards: ["o1", "o2"] });
+    expect(poolLoad.mock.calls[0][3]).toMatchObject({ strategies });
     expect(user).toContain("Named deck");
     expect(user).toContain("deck pitch. deck wins.");
     expect(user).toContain("- Card 1: job o1");

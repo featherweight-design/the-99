@@ -15,7 +15,11 @@ const price = { cents: 150, foilCents: null, etchedCents: null, asOf };
 type Card = IdeaView["cards"][number];
 const card = (oracleId: string, over: Partial<Card> = {}): Card => ({ oracleId, name: `Card ${oracleId}`, imageUri: null, owned: false, availability: null, price, job: `job ${oracleId}`, ...over });
 const free = (id: string) => card(id, { owned: true, availability: avail("free") });
-const idea = (id: string, kind: IdeaView["kind"], cards: Card[]): IdeaView => ({ id, kind, role: "strategy", name: `Idea ${id}`, pitch: "p", why: "w", early: "e", catch: "c", hinge: null, cards });
+const idea = (id: string, kind: IdeaView["kind"], cards: Card[]): IdeaView => ({ id, kind, role: "strategy", name: `Idea ${id}`, pitch: "p", why: "w", early: "e", catch: "c", hinge: null, hingeOracleId: null, cards });
+const offer = (ideas: IdeaView[]) => ({
+  ideas, newestAsOf: asOf,
+  facts: Object.fromEntries(ideas.flatMap((i) => i.cards.map((c) => [c.oracleId, { cents: c.price?.cents ?? null, gameChanger: false, fastMana: false, landDenial: false, extraTurn: false }]))),
+});
 const deck = idea("deck", "build", [free("a"), card("b"), card("c", { price: null })]);
 const other = idea("other", "build", [card("d")]);
 const side = idea("side", "add", [card("e")]);
@@ -23,7 +27,7 @@ const equipment = { label: "Equipment", key: "equipment" };
 const strategies = [{ ...equipment, blurb: "Suit up.", source: "edhrec", backing: [] }, { key: "auras", label: "Auras", blurb: "Enchant.", source: "edhrec", backing: [] }] as never;
 const carry: CarryIn = { strategyKey: null, bracket: 3, poolMode: "cap", budgetCents: null, kept: [], direction: null, themes: [] };
 const read = (over: Partial<Extract<CommanderReadState, { at: "read" }>> = {}): CommanderReadState => ({
-  at: "read", read: { themes: [{ ...equipment, cardWord: null, target: 10, why: "x" }], notes: ["A note."] }, offered: { ideas: [deck, other, side], newestAsOf: asOf }, ...over,
+  at: "read", read: { themes: [{ ...equipment, cardWord: null, target: 10, why: "x" }], notes: ["A note."] }, offered: offer([deck, other, side]), ...over,
 });
 function sheet(commanderRead: CommanderReadState, over: { strategy?: StrategyToBuild; onConfirm?: (p: GuidedPicks) => void } = {}) {
   return render(<GuidedSheet commanderName="Dogmeat" deckName="Scrappy" strategies={strategies} carry={carry} extraKept={[]} keeps={[]} pending={false} onConfirm={over.onConfirm ?? (() => {})} onClose={() => {}} commanderRead={commanderRead} strategy={over.strategy} />);
@@ -103,7 +107,7 @@ describe("GuidedSheet strategies", () => {
 
   it("counts a held copy once its deck is selected to take cards from", () => {
     const held = idea("held", "build", [card("h", { availability: heldBy("Other deck") })]);
-    sheet(read({ offered: { ideas: [held], newestAsOf: asOf }, pullDecks: [{ id: "deck-1", name: "Other deck" }] }));
+    sheet(read({ offered: offer([held]), pullDecks: [{ id: "deck-1", name: "Other deck" }] }));
     press("build", held);
     toCards();
     expect(screen.getByText(ideasCopy.ownLine(0, 1))).toBeTruthy();
@@ -112,7 +116,7 @@ describe("GuidedSheet strategies", () => {
   });
 
   it("draws the plan's box when the commander read failed, and the single pick again without it", () => {
-    sheet({ at: "failed", offered: { ideas: [deck], newestAsOf: asOf } });
+    sheet({ at: "failed", offered: offer([deck]) });
     expect(screen.getByRole("radiogroup", { name: copy.strategy.q })).toBeTruthy();
     press("build", deck);
     expect(box().textContent).toContain(ideasCopy.planLine(null));

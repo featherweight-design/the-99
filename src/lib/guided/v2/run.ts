@@ -26,7 +26,7 @@ import { budgetCardCap, PROTECT_SHOWN_MAX_CENTS, type DraftPoolCard } from "./po
 import { loadDraftPool, loadReachFlags, type ReachFlags } from "./pool-load";
 import { buildDraftPrompt, draftReplySchema, type DraftReply } from "./prompt";
 import { lands, playsAs, reachCounts, reaches, reachRoutes, type ReachFacts, type ReachHeldBy, type ReachRoute } from "./reach";
-import { checkDraft, type DraftChecked } from "./validate";
+import { checkDraft, isWinCon, type DraftChecked } from "./validate";
 import { draftFacts, RUN_THEMES_MAX, runThemes } from "./facts";
 import { cachedCommanderRead, type ReadCacheDeps } from "./read-cache";
 import { reportSurvived } from "../../sentry/survived";
@@ -135,7 +135,7 @@ export function rankedReply(checked: DraftChecked, draft: DraftReply, pool: read
   const held = new Set(checked.picks.map((p) => p.oracleId));
   const spare = (id: string | undefined) => opts.spares !== false && id !== undefined && !held.has(id) && !opts.removed?.has(id);
   const line = (p: DraftChecked["picks"][number]) => ({ n: indexOf.get(p.oracleId)!, role: p.role, reason: p.reason });
-  const protectedNs = checked.picks.filter((p) => p.protected).map((p) => indexOf.get(p.oracleId)!);
+  const protectedNs = checked.picks.filter((p) => isWinCon(p, pool[indexOf.get(p.oracleId)! - 1])).map((p) => indexOf.get(p.oracleId)!);
   return {
     cards: [
       ...checked.picks.filter((p) => !p.land).map(line),
@@ -306,7 +306,6 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
   // A whole-deck strategy leads in place of all of them: mixing the two pulled test decks back to the usual one.
   const planned = picks.strategies?.find((s) => s.kind === "build") ?? null;
   const beside = picks.strategies?.find((s) => s.kind === "add") ?? null;
-  const strategyCards = [...new Set((picks.strategies ?? []).flatMap((s) => s.cards.map((c) => c.oracleId)))];
   const askedKeys = planned ? [] : [picks.strategyKey, ...sentKeys(picks.themes)].filter((k) => !strategies.some((s) => s.key === k));
   const asked = await commanderThemes(deck.commanderIds, deck.lines, askedKeys);
   const pick: BuildTheme | null = planned ? { key: PLAN_KEY, label: planned.name, blurb: strategyBlurb(planned) } : [...strategies, ...asked].find((s) => s.key === picks.strategyKey)
@@ -361,7 +360,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       return report;
     };
     try {
-      pool = await loadDraftPool(userId, deckId, deck, { bracket: picks.bracket, mode: picks.poolMode, chips, themeTypes, store, pinned, strategyCards, poolMax: models.trim?.poolMax, pullDecks: picks.pullDeckIds ?? [], ...(budgetCents !== null ? { cardCapCents: budgetCardCap(budgetCents) } : {}) });
+      pool = await loadDraftPool(userId, deckId, deck, { bracket: picks.bracket, mode: picks.poolMode, chips, themeTypes, store, pinned, strategies: picks.strategies, budgetCents, poolMax: models.trim?.poolMax, pullDecks: picks.pullDeckIds ?? [], ...(budgetCents !== null ? { cardCapCents: budgetCardCap(budgetCents) } : {}) });
       report.poolSize = pool.length;
       // Nothing to draft from: failed before any call, so nothing is billed and the run's credits come back (a failed run is
       // refunded, `finishGuided`), so a retry on the same picks costs nothing. The pool reads the EDHREC index and the player's
@@ -454,7 +453,11 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
           for (let round = 0; round < COMBO_ROUNDS; round++) {
             const combos = await combosOf(checked.picks.map((p) => p.oracleId), deck.commanderIds);
             // The bracket outranks a named win condition (D5); only a commander or a card the player kept by name stays.
-            const fresh = piecesToBan(combos, checked.picks.map((p) => p.oracleId), (id) => !deck.commanderIds.includes(id) && !byPoolId.get(id)?.keep)
+            // A strategy's card comes out only from a combo nothing else can break.
+            const order = checked.picks.map((p) => p.oracleId);
+            const loose = (id: string) => !deck.commanderIds.includes(id) && !byPoolId.get(id)?.keep;
+            const planned = (id: string) => !deck.commanderIds.includes(id) && byPoolId.get(id)?.strategy === true;
+            const fresh = [...piecesToBan(combos, order, loose), ...piecesToBan(combos.filter((c) => !c.some(loose)), order, planned)]
               .filter((id) => !banned.has(id));
             if (fresh.length === 0) break;
             for (const id of fresh) banned.add(id);

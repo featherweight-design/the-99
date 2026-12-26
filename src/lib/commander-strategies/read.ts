@@ -91,6 +91,7 @@ export function strategiesView(
       : null,
     ideas: stored.ideas.map((i) => ({
       id: i.id, kind: i.kind, role: i.role, name: i.name, pitch: i.pitch, why: i.why, early: i.early, catch: i.catch,
+      hingeOracleId: i.hingeOracleId,
       hinge: i.hingeOracleId ? (stored.cards.get(i.hingeOracleId)?.name ?? null) : null,
       cards: i.cards.flatMap((c) => view(c.oracleId).map((v) => ({ ...v, job: c.job }))),
     })),
