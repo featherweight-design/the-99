@@ -2,10 +2,11 @@
 
 // The new-deck screen's one choice of how the deck is built (guided build, call 1): radio rows in the Upgrade flow's option
 // shape, each led by a line icon: the free build, the guided build and just the commander.
-import { useId, useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { PendingReporter } from "../shell/pending-reporter";
 import { guidedBuildCopy } from "../../lib/copy/guided-build";
+import { strategyIdeasCopy } from "../../lib/copy/strategy-ideas";
 import type { CreateBuildKind } from "../../lib/decks/build-kind";
 import { CreditsText } from "../ui/credits-text";
 import { creditsCopy } from "../../lib/copy/credits";
@@ -39,7 +40,64 @@ function pairWithPicks(commander: string, partner: string, picks: number): strin
   return picks === 1 ? copy.withPicks.emptyPairOne(commander, partner, slots) : copy.withPicks.emptyPairMany(commander, partner, picks, slots);
 }
 
-export function BuildChoice({ value, onChange, commander, partner, picks, commanderHref, disabled, guided = null }: {
+/** The picks' tile and the gap beside it, in px: `grid-cols` below repeats them. */
+const TILE = 64;
+const GAP = 8;
+/** How many tiles a phone's row holds, for the first paint; the row is measured after it. */
+const PHONE_TILES = 4;
+
+/** How many picks one full row holds at the list's own width. */
+function useRowTiles() {
+  const ref = useRef<HTMLUListElement>(null);
+  const [tiles, setTiles] = useState(PHONE_TILES);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const read = () => { if (el.clientWidth > 0) setTiles(Math.max(1, Math.floor((el.clientWidth + GAP) / (TILE + GAP)))); };
+    read();
+    const watch = new ResizeObserver(read);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  return [ref, tiles] as const;
+}
+
+/** The picks as one full row, with the rest a press away: a row cut mid-card never said there were more. */
+function PicksGrid({ picks }: { picks: SelectedPick[] }) {
+  const [ref, tiles] = useRowTiles();
+  const [all, setAll] = useState(false);
+  const id = useId();
+  return (
+    <>
+      <ul ref={ref} id={id} className={`m-0 grid list-none grid-cols-[repeat(auto-fill,64px)] gap-x-[8px] overflow-hidden p-0 ${all ? "gap-y-[12px]" : "auto-rows-[0px] grid-rows-[auto]"}`}>
+        {picks.map((p, i) => (
+          // A clipped tile is not read out either: the press below says there are more.
+          <li key={p.oracleId} aria-hidden={!all && i >= tiles ? true : undefined} className="flex w-[64px] flex-none flex-col gap-[4px]">
+            {p.imageUri
+              // eslint-disable-next-line @next/next/no-img-element -- a card face from the catalog's own CDN, as the deck rows draw it
+              ? <img src={p.imageUri} alt="" loading="lazy" className="block aspect-[63/88] w-[64px] rounded-[4px] bg-[color:var(--elevated)] object-cover" />
+              : <span aria-hidden className="block aspect-[63/88] w-[64px] rounded-[4px] bg-[color:var(--elevated)]" />}
+            <span className="line-clamp-2 font-mono text-[9.5px] leading-[1.35] text-[color:var(--fg-muted)]">{p.name}</span>
+            {!p.owned && <span className="font-mono text-[9.5px] text-[color:var(--warning)]">{copy.picks.buy}</span>}
+            {/* An owned pick draws its capacity chip, the one every card list draws (commander page R2, C4): none free, short N,
+                in a draft. Count only: a card can sit in several decks, and card details says which. */}
+            {drawsMarker(p) && (
+              <AvailabilityMarker availability={p.availability} nameless spoken={false} seam="var(--surface)" className="flex-none font-mono text-[9.5px]" />
+            )}
+          </li>
+        ))}
+      </ul>
+      {picks.length > tiles && (
+        <button type="button" aria-expanded={all} aria-controls={id} onClick={() => setAll(!all)}
+          className="relative mt-[10px] cursor-pointer rounded-[3px] border-0 bg-transparent p-0 font-sans text-[12.5px] text-[color:var(--accent-text)] underline underline-offset-2 after:absolute after:-inset-x-[8px] after:-inset-y-[12px] after:content-['']">
+          {all ? strategyIdeasCopy.showFewer : strategyIdeasCopy.showAll(picks.length)}
+        </button>
+      )}
+    </>
+  );
+}
+
+export function BuildChoice({ value, onChange, commander, partner, picks, commanderHref, strategyName = null, disabled, guided = null }: {
   value: CreateBuildKind;
   onChange: (kind: CreateBuildKind) => void;
   guided?: GuidedChoice | null;
@@ -51,9 +109,14 @@ export function BuildChoice({ value, onChange, commander, partner, picks, comman
   picks: SelectedPick[];
   /** The commander's page, where the picks are changed; null draws no link. */
   commanderHref: string | null;
+  /** The strategy the picks belong to, when the commander page carried one. */
+  strategyName?: string | null;
   disabled?: boolean;
 }) {
   const n = picks.length;
+  const strategy = n > 0 ? strategyName : null;
+  const s = copy.withStrategy;
+  const slots = Math.max(0, deckBodySize(partner !== undefined) - n);
   const g = copy.guided;
   // The row's cost and words follow the run it would start: v2 drafts the 99 at 3 credits, v1 sharpens at 2.
   const gc = guided?.v2 ? g.v2 : g;
@@ -70,37 +133,22 @@ export function BuildChoice({ value, onChange, commander, partner, picks, comman
   // N1: the welcome lot pays for it. Said on the row, never picked for the player: spending credits stays their press.
   const welcomeLine = guided !== null && guided.state === "ready" && guided.welcomeLeft > 0 ? guided.welcomeLeft : null;
   const rows: { kind: CreateBuildKind; name: string; cost: string; line: string; off?: boolean; busy?: boolean; reason?: string | null; welcome?: number | null }[] = [
-    { kind: "free", name: copy.free.name, cost: copy.free.cost, line: n > 0 ? copy.withPicks.free(n) : copy.free.line },
-    ...(guided === null ? [] : [{ kind: "guided" as const, name: g.name, cost: gc.cost, line: `${gc.line} ${gc.back}`, off: guidedOff, busy: reading, reason: guidedReason, welcome: welcomeLine }]),
-    { kind: "empty", name: copy.empty.name, cost: copy.empty.cost, line: n > 0 ? (partner ? pairWithPicks(commander, partner, n) : copy.withPicks.empty(commander, n)) : partner ? copy.empty.pair(commander, partner) : copy.empty.line(commander) },
+    { kind: "free", name: copy.free.name, cost: copy.free.cost, line: strategy ? s.free(n) : n > 0 ? copy.withPicks.free(n) : copy.free.line },
+    ...(guided === null ? [] : [{ kind: "guided" as const, name: g.name, cost: gc.cost, line: `${strategy && guided.v2 ? s.guided(n) : gc.line} ${gc.back}`, off: guidedOff, busy: reading, reason: guidedReason, welcome: welcomeLine }]),
+    { kind: "empty", name: copy.empty.name, cost: copy.empty.cost, line: strategy ? (partner ? s.emptyPair(commander, partner, n, slots) : s.empty(commander, n, slots)) : n > 0 ? (partner ? pairWithPicks(commander, partner, n) : copy.withPicks.empty(commander, n)) : partner ? copy.empty.pair(commander, partner) : copy.empty.line(commander) },
   ];
   return (
     <div className="mb-[24px] md:mb-[28px]">
       {n > 0 && (
         <div data-testid="build-picks" className="mb-[16px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface)] p-[12px]">
           <div className="mb-[10px] flex items-baseline gap-[8px]">
-            <span className="whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">{copy.picks.label(n)}</span>
+            <span className="whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">{strategy ? s.label : copy.picks.label(n)}</span>
             {commanderHref && (
               <Link href={commanderHref} aria-label={copy.picks.changeLabel(commander)} className="ml-auto font-mono text-[11px] text-[color:var(--accent-text)]">{copy.picks.change}<PendingReporter href={commanderHref} /></Link>
             )}
           </div>
-          <ul className="m-0 flex list-none gap-[8px] overflow-x-auto p-0">
-            {picks.map((p) => (
-              <li key={p.oracleId} className="flex w-[64px] flex-none flex-col gap-[4px]">
-                {p.imageUri
-                  // eslint-disable-next-line @next/next/no-img-element -- a card face from the catalog's own CDN, as the deck rows draw it
-                  ? <img src={p.imageUri} alt="" loading="lazy" className="block aspect-[63/88] w-[64px] rounded-[4px] bg-[color:var(--elevated)] object-cover" />
-                  : <span aria-hidden className="block aspect-[63/88] w-[64px] rounded-[4px] bg-[color:var(--elevated)]" />}
-                <span className="line-clamp-2 font-mono text-[9.5px] leading-[1.35] text-[color:var(--fg-muted)]">{p.name}</span>
-                {!p.owned && <span className="font-mono text-[9.5px] text-[color:var(--warning)]">{copy.picks.buy}</span>}
-                {/* An owned pick draws its capacity chip, the one every card list draws (commander page R2, C4): none free, short N,
-                    in a draft. Count only: a card can sit in several decks, and card details says which. */}
-                {drawsMarker(p) && (
-                  <AvailabilityMarker availability={p.availability} nameless spoken={false} seam="var(--surface)" className="flex-none font-mono text-[9.5px]" />
-                )}
-              </li>
-            ))}
-          </ul>
+          {strategy && <p className="m-0 mb-[10px] text-[15px] font-semibold leading-[1.35] text-[color:var(--fg)]">{strategy}</p>}
+          <PicksGrid picks={picks} />
           <p className="mb-0 mt-[8px] text-[12px] leading-[1.5] text-[color:var(--fg-body)]">{copy.picks.kept}</p>
         </div>
       )}

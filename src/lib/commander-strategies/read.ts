@@ -4,7 +4,7 @@ import { cards, collectionItems, commanderStrategies, commanderSupport, commande
 import type { Availability } from "../decks/availability";
 import type { PriceFact } from "../cards/price-fact";
 import { typicalName, typicalThemes, TYPICAL_CARDS } from "./typical";
-import type { CommanderStrategiesView, StrategyCardView } from "./types";
+import type { CommanderStrategiesView, StrategyCardView, StrategyToBuild } from "./types";
 
 type CardFact = Pick<StrategyCardView, "name" | "imageUri" | "owned">;
 /** What the database holds of a commander's strategies, before the page's own art, claims and prices are laid over the cards. */
@@ -37,6 +37,20 @@ export async function readCommanderStrategies(userId: string, commanderOracleId:
     ideas,
     cards: new Map(facts.map(({ oracleId, ...fact }) => [oracleId, fact])),
   };
+}
+
+/** The strategy New deck was asked to carry, or null when this commander has none by that id. */
+export async function readStrategyToBuild(commanderOracleId: string, id: string): Promise<StrategyToBuild | null> {
+  const [row] = await strategyToBuildQuery(commanderOracleId, id);
+  return row ? { id: row.id, name: row.name, cardIds: row.cards.map((c) => c.oracleId) } : null;
+}
+
+/** Bound to the commander, so an address can't lay one commander's strategy on another. Exported so a test can read its SQL. */
+export function strategyToBuildQuery(commanderOracleId: string, id: string) {
+  return db.select({ id: commanderStrategies.id, name: commanderStrategies.name, cards: commanderStrategies.cards })
+    .from(commanderStrategies)
+    .where(and(eq(commanderStrategies.id, id), eq(commanderStrategies.commanderOracleId, commanderOracleId), isNull(commanderStrategies.partnerOracleId)))
+    .limit(1);
 }
 
 /** The cards' names and art, and whether the reader owns each. Exported so a test can read its SQL. */

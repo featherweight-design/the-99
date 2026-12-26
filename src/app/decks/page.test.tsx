@@ -52,6 +52,14 @@ beforeEach(() => {
   history.load.mockReset();
 });
 
+describe("/decks' commander address", () => {
+  it("carries the strategy to New deck beside the commander, and the address as it was without one", async () => {
+    const lands = (sp: Record<string, string>) => visit(sp).then(() => null, (e: { digest?: string }) => e.digest);
+    expect(await lands({ commander: "c1", strategy: "boss-1" })).toContain("/decks/new?commander=c1&strategy=boss-1;");
+    expect(await lands({ commander: "c1", strategy: "" })).toContain("/decks/new?commander=c1;");
+  });
+});
+
 describe("/decks' zero-state door (discovery R3 E1)", () => {
   // HELP_ME_CHOOSE_ENABLED is retired: the zero state always draws the door, so the view is handed no switch for it.
   it("hands the view no Help me choose switch, whatever the variable says", async () => {

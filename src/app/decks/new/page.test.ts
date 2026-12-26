@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const COMMANDER = "0000aaaa-0000-4000-8000-00000000000c";
-const stub = vi.hoisted(() => ({ answers: vi.fn(), listable: vi.fn(), text: null as string | null, mine: vi.fn(), choices: vi.fn() }));
+const stub = vi.hoisted(() => ({ answers: vi.fn(), listable: vi.fn(), text: null as string | null, mine: vi.fn(), choices: vi.fn(), strategy: vi.fn(), picks: vi.fn() }));
 vi.mock("../../../lib/auth", () => ({ requireUserId: async () => "user_1" }));
 vi.mock("../../../lib/flags/request", async () => {
   const { ENV_VIEW } = await import("@/test/env-view");
@@ -17,6 +17,8 @@ vi.mock("../../../lib/decks/pre-filled-commander", () => ({
 }));
 vi.mock("../../../lib/decks/read", () => ({ listOwnedLegalCommanders: stub.mine }));
 vi.mock("../../../lib/decks/partner-choices", () => ({ loadPartnerChoices: stub.choices }));
+vi.mock("../../../lib/commander-strategies/read", () => ({ readStrategyToBuild: stub.strategy }));
+vi.mock("../../../lib/decks/selected-picks", () => ({ loadSelectedPicks: stub.picks, commanderPageHref: async () => "/commanders/gishath" }));
 vi.mock("../../../lib/intake/history-read", () => ({ hasListableRun: stub.listable }));
 vi.mock("../../../lib/intake/hand-off-load", () => ({
   loadHandOffAnswers: stub.answers,
@@ -33,6 +35,9 @@ beforeEach(() => {
   stub.mine.mockReset().mockResolvedValue([]);
   stub.choices.mockReset().mockResolvedValue(null);
   stub.listable.mockReset().mockResolvedValue(true);
+  stub.strategy.mockReset().mockResolvedValue(null);
+  stub.picks.mockReset().mockResolvedValue([]);
+  vi.unstubAllEnvs();
   stub.answers.mockReset().mockResolvedValue({ themes: [{ slug: "dinosaurs", label: "Dinosaurs", pct: 14 }], themeJoin: "all", sets: [], pool: "any", card: null, budgetDollars: 150, bracket: null });
 });
 
@@ -48,6 +53,25 @@ describe("/decks/new", () => {
     // A list that cannot be read draws no slot, and the page still draws.
     stub.choices.mockRejectedValue(new Error("db down"));
     expect(await pairing()).toBeNull();
+  });
+
+  it("carries a strategy's cards in place of the picks, behind its switch, and none that isn't this commander's", async () => {
+    const [card, pick] = ["0000aaaa-0000-4000-8000-0000000000a1", "0000aaaa-0000-4000-8000-0000000000b2"];
+    const carried = async () => {
+      const p = await props({ commander: COMMANDER, strategy: "gishath-1", select: pick }) as { strategyName?: string | null; selectedOracleIds?: string[] };
+      return [p.strategyName, p.selectedOracleIds];
+    };
+    stub.strategy.mockResolvedValue({ id: "gishath-1", name: "Big hits", cardIds: [card] });
+    expect(await carried()).toEqual([null, [pick]]);
+    expect(stub.strategy).not.toHaveBeenCalled();
+    vi.stubEnv("STRATEGY_IDEAS_ENABLED", "true");
+    expect(await carried()).toEqual(["Big hits", [card]]);
+    expect(stub.strategy).toHaveBeenCalledWith(COMMANDER, "gishath-1");
+    stub.strategy.mockResolvedValue(null);
+    expect(await carried()).toEqual([null, [pick]]);
+    // A read that fails still draws the screen.
+    stub.strategy.mockRejectedValue(new Error("db down"));
+    expect(await carried()).toEqual([null, [pick]]);
   });
 
   it("reads a result's press as a hand-off, going back to those results", async () => {

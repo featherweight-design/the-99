@@ -5,7 +5,7 @@ import { loadPreFilledCommander } from "../../../lib/decks/pre-filled-commander"
 import { listOwnedLegalCommanders } from "../../../lib/decks/read";
 import { loadPartnerChoices } from "../../../lib/decks/partner-choices";
 import { captureServerError } from "../../../lib/sentry/capture";
-import { parseSelectParam } from "../../../lib/decks/selection-param";
+import { parseSelectParam, sanitizeSelection } from "../../../lib/decks/selection-param";
 import { commanderPageHref, loadSelectedPicks } from "../../../lib/decks/selected-picks";
 import { CreatePreFilled } from "../../../components/decks/create-pre-filled";
 import { CreatePicker } from "../../../components/decks/create-picker";
@@ -21,6 +21,8 @@ import { readerStoreForPage } from "../../../lib/stores/preference";
 import { loadGuidedOffer } from "../../../lib/guided/offer";
 import { preconUpgradeEnabled } from "../../../lib/precons/upgrade/flag";
 import { reportSurvived } from "../../../lib/sentry/survived";
+import { strategyIdeasEnabled } from "../../../lib/commander-strategies/flag";
+import { readStrategyToBuild } from "../../../lib/commander-strategies/read";
 
 // The guided build's run (createDeck's `after()`) lives under this page's limit: two upgrade calls and the Overview's deadline
 // fit under it (`src/lib/guided/limits.test.ts` pins the arithmetic).
@@ -85,7 +87,16 @@ export default async function NewDeckPage({
       } : undefined;
       // The picks the commander page carried, drawn with their art and whether they are owned (guided build, G9). A failed
       // read draws none: the create still places them (`createDeck` re-checks each id).
-      const selected = parseSelectParam(select);
+      // A strategy the commander page carried stands in for the picks: its cards are the ones every option keeps. One that can't be
+      // read, or isn't this commander's, leaves the screen as it is without one.
+      const strategyParam = typeof raw.strategy === "string" ? raw.strategy : "";
+      const strategy = strategyParam === "" ? null : await requestFlags(userId)
+        .then((env) => (strategyIdeasEnabled(env) ? readStrategyToBuild(commander.oracleId, strategyParam) : null))
+        .catch((error) => {
+          reportSurvived("new-deck.strategy", error);
+          return null;
+        });
+      const selected = strategy ? sanitizeSelection(strategy.cardIds) : parseSelectParam(select);
       // The Guided row rides Upgrade's switch, decided for this reader; with it off, or the offer unreadable, the screen draws no row.
       // A commander that can pair draws New deck's partner slot, over the player's own partners and those to buy. A failed read
       // draws no slot.
@@ -104,8 +115,8 @@ export default async function NewDeckPage({
       ]);
       return (
         <CreatePreFilled
-          // A partner, its Guided offer and the typed words are this commander's: another `?commander=` starts over.
-          key={commander.oracleId}
+          // A partner, its Guided offer and the typed words are this commander's: another `?commander=` or strategy starts over.
+          key={strategy ? `${commander.oracleId}:${strategy.id}` : commander.oracleId}
           oracleId={commander.oracleId}
           name={commander.name}
           typeLine={commander.typeLine}
@@ -117,6 +128,7 @@ export default async function NewDeckPage({
           selectedOracleIds={selected}
           picks={picks}
           commanderHref={commanderHref}
+          strategyName={strategy?.name ?? null}
           pairing={pairing}
           guided={guided}
           handOff={handOff}

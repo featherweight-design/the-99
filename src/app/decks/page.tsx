@@ -38,7 +38,7 @@ import { reportSurvived } from "../../lib/sentry/survived";
 export default async function DecksPage({
   searchParams,
 }: {
-  searchParams: Promise<{ commander?: string; select?: string | string[]; view?: string | string[]; tool?: string | string[]; deck?: string | string[]; result?: string | string[]; friend?: string | string[]; against?: string | string[] }>;
+  searchParams: Promise<{ commander?: string; select?: string | string[]; strategy?: string | string[]; view?: string | string[]; tool?: string | string[]; deck?: string | string[]; result?: string | string[]; friend?: string | string[]; against?: string | string[] }>;
 }) {
   // Ahead of auth, as it has always been: the redirect is a URL rewrite and
   // needs no user.
@@ -49,7 +49,9 @@ export default async function DecksPage({
     // URL this page has always produced.
     redirect(
       `/decks/new?commander=${encodeURIComponent(params.commander)}` +
-        selectParamSuffix(params.select),
+        selectParamSuffix(params.select) +
+        // The strategy the commander page's "Build with this" carried; New deck checks it against the commander.
+        (typeof params.strategy === "string" && params.strategy !== "" ? `&strategy=${encodeURIComponent(params.strategy)}` : ""),
     );
   }
 

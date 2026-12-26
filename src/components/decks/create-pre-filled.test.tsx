@@ -6,6 +6,7 @@ import { avail, heldBy } from "../commanders/availability-fixture";
 import { availabilityCopy } from "../../lib/copy/availability";
 import { describe, expect, it, vi } from "vitest";
 import { guidedBuildCopy } from "../../lib/copy/guided-build";
+import { strategyIdeasCopy } from "../../lib/copy/strategy-ideas";
 import { helpMeChooseCopy } from "../../lib/copy/help-me-choose";
 import { createPreFilledCopy, renameCopy } from "../../lib/copy/decks-builder";
 
@@ -120,6 +121,51 @@ describe("CreatePreFilled", () => {
     expect(items[0].textContent).toContain(availabilityCopy.marker.hard);
     expect(items[0].textContent).not.toContain("Elves");
     expect(items[1].textContent).not.toContain(availabilityCopy.marker.hard);
+  });
+
+  const many = (n: number) => Array.from({ length: n }, (_, i) => ({
+    oracleId: `0000aaaa-0000-4000-8000-0000000001${String(i).padStart(2, "0")}`, name: `Card ${i}`, imageUri: null, owned: true, availability: null,
+  }));
+
+  it("shows one row of picks and opens the rest on a press, with no press when a row holds them all", () => {
+    const { unmount } = render(<CreatePreFilled {...base} picks={many(6)} />);
+    expect(screen.getAllByRole("listitem")).toHaveLength(4);
+    fireEvent.click(screen.getByRole("button", { name: "Show all 6 cards" }));
+    expect(screen.getAllByRole("listitem")).toHaveLength(6);
+    fireEvent.click(screen.getByRole("button", { name: strategyIdeasCopy.showFewer, expanded: true }));
+    expect(screen.getByRole("button", { name: "Show all 6 cards", expanded: false })).toBeTruthy();
+    unmount();
+    render(<CreatePreFilled {...base} picks={many(4)} />);
+    expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
+  });
+
+  it("measures the row, so a wide screen offers the press only past what its row holds", () => {
+    const width = vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(784);
+    try {
+      const { unmount } = render(<CreatePreFilled {...base} picks={many(11)} />);
+      expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
+      unmount();
+      render(<CreatePreFilled {...base} picks={many(12)} />);
+      expect(screen.getByRole("button", { name: "Show all 12 cards" })).toBeTruthy();
+    } finally {
+      width.mockRestore();
+    }
+  });
+
+  it("names the strategy the picks belong to, says what each build does with it, and creates with its cards", async () => {
+    createDeck.mockClear();
+    const picks = many(6);
+    const ids = picks.map((p) => p.oracleId);
+    render(<CreatePreFilled {...base} selectedOracleIds={ids} picks={picks} strategyName="Walkers from the yard" />);
+    const block = screen.getByTestId("build-picks");
+    expect(block.textContent).toContain(guidedBuildCopy.choice.withStrategy.label);
+    expect(block.textContent).toContain("Walkers from the yard");
+    expect(block.textContent).not.toContain(guidedBuildCopy.choice.picks.label(6));
+    expect(screen.getByRole("radio", { name: /Free build/ }).closest("label")!.textContent).toContain("Its 6 cards, then we fill");
+    expect(screen.getByRole("radio", { name: /Just the commander/ }).closest("label")!.textContent).toContain("Gishath, its 6 cards and 93 empty slots");
+    fireEvent.change(screen.getByLabelText(renameCopy.fieldAria), { target: { value: "Walkers" } });
+    await act(async () => fireEvent.submit(screen.getByLabelText(renameCopy.fieldAria).closest("form")!));
+    expect(createDeck).toHaveBeenCalledWith(COMMANDER, "Walkers", ids, null, null, "free");
   });
 
   it("draws no picks block without picks", () => {

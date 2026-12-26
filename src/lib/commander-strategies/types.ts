@@ -31,3 +31,5 @@ export type TypicalView = {
   cards: (StrategyCardView & { inclusionPct: number | null })[];
 };
 export type CommanderStrategiesView = { typical: TypicalView | null; ideas: IdeaView[] };
+/** A strategy carried into New deck: its cards are the deck's kept cards. */
+export type StrategyToBuild = { id: string; name: string; cardIds: string[] };

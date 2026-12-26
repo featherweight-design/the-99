@@ -74,6 +74,8 @@ interface CreatePreFilledProps {
   /** Those picks as the screen draws them (name, image, owned), and the commander's own page where they are changed. */
   picks?: SelectedPick[];
   commanderHref?: string | null;
+  /** The strategy those picks belong to, when the commander page carried one ("Build with this"). */
+  strategyName?: string | null;
   /** Who can lead beside the commander, the player's own and those to buy; null draws no partner slot. */
   pairing?: PartnerChoices | null;
   /**
@@ -118,6 +120,7 @@ export function CreatePreFilled({
   selectedOracleIds,
   picks: carried = [],
   commanderHref = null,
+  strategyName = null,
   pairing = null,
   guided: soloGuided = null,
   handOff,
@@ -566,6 +569,7 @@ export function CreatePreFilled({
               partner={partnerName ? shortCommanderName(partnerName) : undefined}
               picks={picks}
               commanderHref={commanderHref}
+              strategyName={strategyName}
               disabled={isPending}
               guided={guidedRow}
             />
