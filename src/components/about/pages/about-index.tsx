@@ -15,6 +15,7 @@ import { PendingReporter } from "../../shell/pending-reporter";
 import { TOUCH_HIT } from "../../ui/touch-hit";
 import { ReportRow } from "../../feedback/report-row";
 import { ArrowLabel } from "../../ui/chevron";
+import { NewsRow } from "../../news/news-row";
 import { NoteRow } from "../reference/note-row";
 import { RulesRow } from "../rules/rules-page";
 
@@ -53,7 +54,8 @@ function Picture({ shot, top, className }: { shot: IndexShot | null; top: string
   );
 }
 
-export function AboutIndex({ tiles, reportable = false }: { tiles: readonly IndexTile[]; reportable?: boolean }) {
+/** `latestPost`: the title of the newest feature page this reader can open (`/new`); null draws no row. */
+export function AboutIndex({ tiles, reportable = false, latestPost = null }: { tiles: readonly IndexTile[]; reportable?: boolean; latestPost?: string | null }) {
   return (
     <div className="flex flex-col md:px-[30px]">
       <div className="w-full max-w-[1180px]">
@@ -78,6 +80,7 @@ export function AboutIndex({ tiles, reportable = false }: { tiles: readonly Inde
           </p>
         </header>
         <NoteRow />
+        {latestPost && <NewsRow latest={latestPost} />}
         <RulesRow />
         <ul
           data-about-index

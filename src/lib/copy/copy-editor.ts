@@ -47,6 +47,8 @@ export const copyEditorCopy = {
     close: "Close",
     words: (wordCount: number, cap: number | undefined) => (cap === undefined ? `${wordCount} ${wordCount === 1 ? "word" : "words"}` : `${wordCount} of ${cap} words`),
     preview: (text: string) => `Preview: ${text}`,
+    /** Under the box for a whole piece, which holds several paragraphs. */
+    paragraphs: "Leave a blank line to start a new paragraph.",
     /** One note per fill-in in the field: what it reads on this page when the editor can tell, and how to move or remove it. */
     fill: (name: string, value: string | undefined) =>
       value === undefined ? `{${name}} is filled in by the app. Drag it to move it, or select ✕ to take it out.` : `{${name}} reads “${value}” here. Drag it to move it, or select ✕ to take it out.`,

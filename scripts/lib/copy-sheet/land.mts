@@ -11,7 +11,7 @@ export function branchName(now: Date): string {
   return `copy-sheet-${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}-${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}`;
 }
 
-const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
+const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n{2,}/g, "<br><br>").replace(/\r?\n/g, " ");
 
 export function commitMessage(changes: readonly Change[], files: number): string {
   return `Copy sheet: ${changes.length} wording change${changes.length === 1 ? "" : "s"} in ${files} file${files === 1 ? "" : "s"}\n\nApplied from an edited copy sheet by pnpm copy:import. Wording only; the CSV is not committed.`;

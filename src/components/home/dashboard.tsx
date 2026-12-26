@@ -20,6 +20,7 @@ import type { ReadySlice } from "../../lib/recs/ready-to-build";
 import type { AboutLine } from "../../lib/about/notice";
 import type { ArrivalsBannerData } from "../../lib/precons/banner";
 import { ArrivalsBanner } from "./arrivals-banner";
+import { FeatureLead, type FeatureLeadPost } from "./feature-lead";
 import { HOME_HEADING_ID } from "./home-heading";
 import { CommitmentsCard } from "./commitments-card";
 import { HomeDecksZero } from "./home-decks-zero";
@@ -99,6 +100,8 @@ export type DashboardProps = {
    * state could not be read. Decided per request from the cached seen state, with the reader's switches and theme.
    */
   about?: AboutLine | null;
+  /** The newest big feature's card (`FeatureLead`), or null. It stands in About's place until opened or closed. */
+  feature?: FeatureLeadPost | null;
   /**
    * The welcome-credits strip (welcome credits D2), read per request outside the cached payload, or null. It heads the main
    * column, over Ready to build; the right column keeps Friends alone.
@@ -238,7 +241,11 @@ export function Dashboard(props: DashboardProps) {
 
       {/* Between the header and Ready to build, in the flow and spanning both columns (handoff call 4). */}
       {/* Keyed by what it draws, so a new batch is a new banner and never inherits an earlier one's dismissal. */}
-      {(props.arrivals || props.about) && (
+      {/* A big feature's card stands there instead while it is up, so Home announces one thing at a time; About's line is back on the
+          next visit once the card has been opened or closed. */}
+      {props.feature ? (
+        <FeatureLead key={props.feature.slug} post={props.feature} />
+      ) : (props.arrivals || props.about) && (
         <ArrivalsBanner
           key={[...(props.arrivals?.keys ?? []), ...(props.about?.ids.map((id) => `about:${id}`) ?? [])].join(",")}
           data={props.arrivals ?? null}

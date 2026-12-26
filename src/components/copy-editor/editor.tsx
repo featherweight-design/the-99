@@ -9,7 +9,9 @@ import { baseKey, check, settled, unusedFills, usedFills, variationLabel, variat
 import { keyLabel } from "../../lib/copy-editor/key-label";
 import { fillValues, type Match } from "../../lib/copy-editor/match";
 import type { EditorRow } from "../../lib/copy-editor/rows";
+import { isProse } from "../../lib/copy-editor/validate";
 import { FillField, type FillFieldHandle } from "./fill-field";
+import { ProseField } from "./prose-field";
 import { OVERLAY_ATTR, type Box } from "./scan";
 import { FLOOR_PHONE } from "../ui/held-height";
 import { GRAB_AREA, SheetGrabber } from "../ui/sheet-grabber";
@@ -72,7 +74,7 @@ export function Editor({ rows, matches, visible, box, edits, onSave, onClose }: 
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key !== "Tab") return;
-    const items = [...(dialog.current?.querySelectorAll<HTMLElement>('button:not([disabled]), [contenteditable="true"]') ?? [])];
+    const items = [...(dialog.current?.querySelectorAll<HTMLElement>('button:not([disabled]), textarea, [contenteditable="true"]') ?? [])];
     if (items.length === 0) return;
     const first = items[0];
     const last = items[items.length - 1];
@@ -86,7 +88,8 @@ export function Editor({ rows, matches, visible, box, edits, onSave, onClose }: 
   };
 
   const drag = useSheetDrag(true, onClose);
-  const left = Math.max(8, Math.min(box.x, window.innerWidth - 8 - 420));
+  const wide = row !== null && isProse(row.key);
+  const left = Math.max(8, Math.min(box.x, window.innerWidth - 8 - (wide ? 560 : 420)));
   return (
     <div {...{ [OVERLAY_ATTR]: "" }} onKeyDown={onKeyDown}>
       <div aria-hidden onClick={onClose} className="fixed inset-0 z-[110] bg-[rgba(8,6,4,0.55)] md:bg-transparent" />
@@ -94,7 +97,7 @@ export function Editor({ rows, matches, visible, box, edits, onSave, onClose }: 
         ref={dialog}
         role="dialog"
         aria-label={row ? keyLabel(row.key).path : t.whichKey}
-        className={`fixed inset-x-0 bottom-0 z-[111] ${FLOOR_PHONE} max-h-[85dvh] max-md:flex max-md:flex-col max-md:*:shrink-0 overflow-y-auto rounded-t-[20px] border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] p-4 shadow-[var(--modal-shadow)] md:inset-x-auto md:bottom-auto md:left-[var(--pop-left)] md:top-[var(--pop-top)] md:max-h-[70dvh] md:w-[420px] md:rounded-[14px]`}
+        className={`fixed inset-x-0 bottom-0 z-[111] ${FLOOR_PHONE} max-h-[85dvh] max-md:flex max-md:flex-col max-md:*:shrink-0 overflow-y-auto rounded-t-[20px] border border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] p-4 shadow-[var(--modal-shadow)] md:inset-x-auto md:bottom-auto md:left-[var(--pop-left)] md:top-[var(--pop-top)] md:max-h-[70dvh] ${wide ? "md:w-[560px]" : "md:w-[420px]"} md:rounded-[14px]`}
         style={{ "--pop-top": `${top}px`, "--pop-left": `${left}px`, ...drag.style } as React.CSSProperties}
       >
         <SheetGrabber handlers={drag.handle} className={GRAB_AREA} barClassName="mb-[10px]" />
@@ -231,22 +234,27 @@ function Body({
                 {label} · {t.nowIs(r.text)}
               </div>
             )}
-            {!multi && (
+            {/* A whole piece is too long to show twice: its box opens on today's words. */}
+            {!multi && !isProse(r.key) && (
               <>
                 <div className="font-[family-name:var(--font-mono)] text-[10.5px] uppercase text-[color:var(--fg-faint)]">{t.now}</div>
                 <p className="mb-2 text-[14px] text-[color:var(--fg-muted)]">{r.text}</p>
                 <div className="font-[family-name:var(--font-mono)] text-[10.5px] uppercase text-[color:var(--fg-faint)]">{t.new}</div>
               </>
             )}
-            <FillField
-              label={t.fieldLabel}
-              removeLabel={t.removeFill}
-              value={values[r.key]}
-              invalid={c.problems.length > 0}
-              handle={handleFor(r.key)}
-              onFillChange={announce}
-              onChange={(next) => setValues((v) => ({ ...v, [r.key]: next }))}
-            />
+            {isProse(r.key) ? (
+              <ProseField label={t.fieldLabel} value={values[r.key]} invalid={c.problems.length > 0} onChange={(next) => setValues((v) => ({ ...v, [r.key]: next }))} />
+            ) : (
+              <FillField
+                label={t.fieldLabel}
+                removeLabel={t.removeFill}
+                value={values[r.key]}
+                invalid={c.problems.length > 0}
+                handle={handleFor(r.key)}
+                onFillChange={announce}
+                onChange={(next) => setValues((v) => ({ ...v, [r.key]: next }))}
+              />
+            )}
             <InsertRow names={unusedFills(r, values[r.key])} values={shown[r.key]} onInsert={(name) => fields.current[r.key]?.insertFill(name)} />
             <div role="status" className="mt-1 text-[12px]">
               <div className="text-[color:var(--fg-muted)]">{t.words(c.words, c.cap)}</div>
@@ -260,7 +268,8 @@ function Body({
                   {sentence(p)}.
                 </div>
               ))}
-              {next(r) !== r.text && c.problems.length === 0 && <div className="text-[color:var(--fg-muted)]">{t.preview(values[r.key])}</div>}
+              {isProse(r.key) && <div className="text-[color:var(--fg-muted)]">{t.paragraphs}</div>}
+              {!isProse(r.key) && next(r) !== r.text && c.problems.length === 0 && <div className="text-[color:var(--fg-muted)]">{t.preview(values[r.key])}</div>}
             </div>
           </div>
         );

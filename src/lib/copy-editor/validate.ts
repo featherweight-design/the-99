@@ -74,12 +74,24 @@ export function keepEdges(from: string, next: string): string {
   return next.trim() === "" ? next.trim() : `${lead}${next.trim()}${trail}`;
 }
 
+/**
+ * A row that holds a whole piece, its paragraphs parted by a blank line: a feature post's note and its What went into it
+ * (`lib/copy/news-posts.ts`). The editor opens it in a writing box, and a paragraph may be added or dropped.
+ */
+export const isProse = (key: string): boolean => /^src\/lib\/copy\/news-posts\.ts#newsPostsCopy\.\w+\.(note|went)$/.test(key);
+/** A note is Hugh speaking, not the system, so it may exclaim. */
+const isNote = (key: string): boolean => isProse(key) && key.endsWith(".note");
+
+/** A piece's paragraphs, in order. */
+export const paragraphsOf = (text: string): string[] => text.split(/\s*\n\s*/).map((p) => p.trim()).filter(Boolean);
+
 /** Why a new text cannot replace the row's, or [] when it can. */
 export function problems(row: CopyRow, next: string): string[] {
   const out: string[] = [];
   if (row.readOnly) return [`this row is read-only (${row.readOnly})`];
   if (next === "") out.push("no text (a line cannot be emptied)");
-  if (/[\r\n]/.test(next)) out.push("a line break in the text");
+  // In a piece, one blank line between paragraphs is the only break; `settled` writes every typed one that way.
+  if (/[\r\n]/.test(isProse(row.key) ? next.replace(/([^\s])\n\n(?=\S)/g, "$1 ") : next)) out.push("a line break in the text");
   if (next !== keepEdges(row.text, next)) out.push("a different space at the start or end");
   // Any fill-in the line's code passes may be used, moved, repeated or dropped; a name it does not pass is refused, which is
   // also how an edit made under a name since renamed is refused.
@@ -88,7 +100,7 @@ export function problems(row: CopyRow, next: string): string[] {
   if (unknown.length) out.push(`${unknown.map((h) => `{${h}}`).join(" ")} ${unknown.length === 1 ? "is not a fill-in" : "are not fill-ins"} this line has (${fills.length ? fills.map((p) => `{${p}}`).join(" ") : "it has none"})`);
   if (/[{}]/.test(next.replace(/\{\{[^{}]*\}\}|\{[^{}]*\}/g, ""))) out.push("a brace that is not part of a fill-in");
   if (next.includes("—") && next !== "—") out.push("an em dash (use a period, comma or colon)");
-  if (/!/.test(next)) out.push("an exclamation mark in system copy");
+  if (/!/.test(next) && !isNote(row.key)) out.push("an exclamation mark in system copy");
   for (const [re, us] of BRITISH) if (re.test(next)) out.push(`British spelling (US: ${us})`);
   const { seg, cap } = wordCap(row.key);
   if (cap !== undefined && wordCount(next) > cap) out.push(`${wordCount(next)} words in a "${seg}" (cap ${cap})`);

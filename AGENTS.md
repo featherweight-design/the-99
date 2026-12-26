@@ -98,6 +98,7 @@ Every `pnpm probe:*` script, its fixture discipline and what it proves lives in 
 - `design-pipeline.md` — handoffs, READINESS, About labels, `design/`.
 - `error-placement.md` — where a refusal or failure shows (W1–W4), its look, and the surfaces not yet following it.
 - `feature-flags.md` — feature flag resolution.
+- `feature-posts.md` — New in The 99: a page per big feature, its Home card, how to add one.
 - `focus-rule.md` — pointer press against keyboard focus: which control rings, where the ring goes by class, F1–F7.
 - `pending-pattern.md` — how a waiting or unavailable control looks (K1–K8), and the control classes to audit (C1–C13).
 - `open-at-top.md` — which scroll helper a step, tab, page or pinned list takes so it opens at its top.

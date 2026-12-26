@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { copyEditorCopy } from "@/lib/copy/copy-editor";
-import { EDIT_BRANCH_RE, editBranch, MAX_EDITS, MAX_TEXT, parseSubmission } from "./submission";
+import { EDIT_BRANCH_RE, editBranch, MAX_EDITS, MAX_PROSE, MAX_TEXT, parseSubmission } from "./submission";
 
 const edit = (over: Record<string, unknown> = {}) => ({ key: "src/lib/copy/a.ts#x.y", from: "Zork plinth one", to: "Zork plinth two", ...over });
 
@@ -51,4 +51,10 @@ describe("parseSubmission", () => {
     const edits = Array.from({ length: MAX_EDITS + 1 }, (_, i) => edit({ key: `src/lib/copy/a.ts#k${i}` }));
     expect(parseSubmission({ edits })).toHaveProperty("error");
   });
+});
+
+it("gives a whole piece more room than a line, and no more than its own cap", () => {
+  const key = "src/lib/copy/news-posts.ts#newsPostsCopy.fixture.note";
+  expect(parseSubmission({ edits: [edit({ key, to: "z".repeat(MAX_TEXT + 1) })] })).toHaveProperty("edits");
+  expect(parseSubmission({ edits: [edit({ key, to: "z".repeat(MAX_PROSE + 1) })] })).toHaveProperty("error");
 });

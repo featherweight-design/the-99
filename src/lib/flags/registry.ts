@@ -34,6 +34,9 @@ export type SwitchKind = "feature" | "model" | "plumbing";
 
 export const FLAGS = [
   { name: "ANNOUNCEMENTS_ENABLED", kind: "feature" },
+  // Feature posts (`/new`): the pages about The 99's own big features, Home's card about the newest and About's row. A feature, so Hugh
+  // reads and rewrites them on his account first (All features leaves it out, `ALL_FEATURES_EXCLUDED`).
+  { name: "FEATURE_POSTS_ENABLED", kind: "feature" },
   { name: "FEEDBACK_ENABLED", kind: "feature" },
   { name: "FLYER_TRIAL_ENABLED", kind: "feature" },
   // Guided build v2 (plan phase P4): the Guided build drafts the deck instead of sharpening the free fill. A feature, so Hugh
@@ -153,6 +156,8 @@ export const isOverrideName = (name: string): name is OverrideName => name === A
  * every table a switch reads ships in a migration production applies on deploy.
  */
 export const ALL_FEATURES_EXCLUDED: Readonly<Partial<Record<SwitchName, string>>> = {
+  // Feature posts joined 2026-12-26: their notes are drafts in Hugh's name until he rewrites them.
+  FEATURE_POSTS_ENABLED: "carries drafts in Hugh's name, and he is rewriting them before anyone else reads them",
   // Guided build v2 joined 2026-12-21: it charges 3 credits while the shipped Guided copy still says 2, and its wait is not built
   // yet. It is turned on by an account override until both ship.
   GUIDED_V2_ENABLED: "charges 3 credits before the copy and the wait that go with it ship",

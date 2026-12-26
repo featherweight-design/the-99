@@ -1,13 +1,16 @@
-// The copy editor's submission: the edits an admin sends, checked for shape and size. Its one import is the copy file,
-// which imports nothing, so the submit route (bundled by Next) and the workflow's script (run by tsx, from `scripts/`)
+// The copy editor's submission: the edits an admin sends, checked for shape and size. Its two imports are the copy file and
+// the rules, which import nothing, so the submit route (bundled by Next) and the workflow's script (run by tsx, from `scripts/`)
 // share one parser; the wording rules are `problems()`'s, run
 // by whoever holds the rows.
 import { copyEditorCopy } from "../copy/copy-editor";
+import { isProse } from "./validate";
 
 /** At most this many edited rows in one submission. */
 export const MAX_EDITS = 100;
 /** The longest `key`, `from` or `to` accepted. The longest line is a paragraph of the privacy page, 743 characters. */
 export const MAX_TEXT = 1_500;
+/** The longest `from` or `to` of a whole piece (`isProse`): about 900 words. */
+export const MAX_PROSE = 5_000;
 /** The serialized edits, in characters. A workflow_dispatch's inputs may hold 65,535 in all; this leaves room for the branch. */
 export const MAX_EDITS_CHARS = 60_000;
 /** What the route names the branch and the workflow checks it against: UTC date and time to the second, then four random hex digits so two submissions in one second cannot collide. */
@@ -37,7 +40,8 @@ export function parseSubmission(raw: unknown): { edits: SubmittedEdit[] } | { er
     const e = item as Partial<Record<keyof SubmittedEdit, unknown>> | null;
     if (!e || typeof e !== "object" || typeof e.key !== "string" || typeof e.from !== "string" || typeof e.to !== "string") return { error: s.notText };
     if (e.key.length > MAX_TEXT || !KEY_RE.test(e.key)) return { error: s.badKey };
-    if (e.from.length > MAX_TEXT || e.to.length > MAX_TEXT) return { error: s.tooLong(MAX_TEXT), key: e.key };
+    const max = isProse(e.key) ? MAX_PROSE : MAX_TEXT;
+    if (e.from.length > max || e.to.length > max) return { error: s.tooLong(max), key: e.key };
     if (e.to === "") return { error: s.emptyLine, key: e.key };
     if (e.to === e.from) return { error: s.unchanged, key: e.key };
     if (seen.has(e.key)) return { error: s.twice, key: e.key };

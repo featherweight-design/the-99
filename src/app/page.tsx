@@ -57,6 +57,9 @@ import { loadTradeAsk } from "../lib/social/trade-ask";
 import { pushEnabled } from "../lib/push/flag";
 import { PushLanding } from "../components/push/push-landing";
 import type { Metadata } from "next";
+import { homePost } from "../lib/news/home-rule";
+import { newsHref } from "../lib/news/posts";
+import { hereBefore } from "../lib/news/read";
 import { SignedOutLanding, signUpIsOpen, landingMetadata } from "./landing-entry";
 import { CheckInPrompt } from "../components/feedback/check-in-prompt";
 import { FEEDBACK_PARAM } from "../lib/feedback/ask-link";
@@ -393,6 +396,14 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
     recordSoftFailure();
     return null;
   });
+  // The card about the newest big feature (`/new`), for a reader who was here before it and has not opened or closed it: decided from
+  // the cached seen ids and this request's switches, and the account's age is read only while one is waiting. A failed read draws none.
+  const newPost = data.firstRun ? null : homePost(env, data.aboutSeen);
+  const newPostRead = newPost && perRequest("featurePost", hereBefore(userId, newPost), (error) => {
+    reportSurvived("home.feature-post", error);
+    recordSoftFailure();
+    return false;
+  });
   const rewardsRead = data.firstRun ? null : perRequest("rewards", readRewardsState(userId, env, now), (error) => {
     reportSurvived("home.rewards", error);
     recordSoftFailure();
@@ -539,7 +550,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
     }
   }
 
-  const [rewards, launchNote] = await Promise.all([rewardsRead, launchRead]);
+  const [rewards, launchNote, newPostDue] = await Promise.all([rewardsRead, launchRead, newPostRead]);
   const dashboard = (
     <Dashboard
       stats={data.stats}
@@ -552,6 +563,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
       shopping={data.shopping}
       arrivals={data.arrivals}
       about={about}
+      feature={newPost && newPostDue ? { slug: newPost.slug, title: newPost.copy.title, line: newPost.copy.line, href: newsHref(newPost), art: newPost.art, cards: newPost.cards } : null}
       welcome={welcome && <WelcomeStrip facts={welcome} sheet={welcomeSheet} place={data.stats.uniqueCards > 0 ? "panel" : "dashboard"} />}
       searchUserId={userId}
       rewards={rewards && !rewards.hidden && data.stats.uniqueCards > 0 ? rewards.state : null}

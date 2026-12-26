@@ -16,9 +16,12 @@ import { writtenForYou } from "../../lib/discovery/showcase";
 import { buildCreditsModel, type AllowanceFacts } from "../../lib/payments/page-model";
 import type { PlanSubscriptionFacts } from "../../lib/payments/plan-card-rule";
 import { welcomeSheet, type WelcomeFacts } from "../../lib/payments/welcome-sheet";
+import type { NewsPostId } from "../../lib/copy/news-posts";
+import { ALL_POSTS, newsHref } from "../../lib/news/posts";
+import type { Yours } from "../../lib/news/yours";
 import type { RewardsState } from "../../lib/rewards/rule";
 import type { DrawnScreen, Moment, StateOf } from "../../lib/preview/screens";
-import { PREVIEW_FRIEND, PREVIEW_POD, previewClosedTable, previewGamesToLog, previewOpenTable, previewTrades } from "../../lib/social/preview-people";
+import { PREVIEW_DECK, PREVIEW_FRIEND, PREVIEW_POD, previewClosedTable, previewGamesToLog, previewOpenTable, previewTrades } from "../../lib/social/preview-people";
 import { CollectionZero } from "../collection/collection-zero";
 import { HistoryList } from "../collection/history-list";
 import { AllHiddenEmpty } from "../commanders/all-hidden-empty";
@@ -33,12 +36,16 @@ import { CartView } from "../decks/cart/cart-view";
 import { DecksZero } from "../decks/decks-zero";
 import { PreconsDown } from "../decks/precons/precons-down";
 import { CrashWordmark } from "../feedback/crash-wordmark";
+import { FeatureLead } from "../home/feature-lead";
 import { FirstRunChecklist } from "../home/first-run";
 import { HomeDecksZero } from "../home/home-decks-zero";
 import { HomeTrackerCard } from "../home/home-tracker-card";
 import { SignatureRow, SignatureStrip } from "../home/signature-ask";
 import { JoinFlow, type JoinPreview, type JoinStart } from "../join/join-flow";
 import { FLYER_MAIN } from "../join/newcomer-column";
+import { NewsLog } from "../news/news-log";
+import { NewsPostPage } from "../news/news-page";
+import { NewsRow } from "../news/news-row";
 import { PublicNotFound } from "../public/not-found";
 import { HomeRewards } from "../rewards/home-rewards";
 import { HomeLogCard } from "../rule-zero/home-log-card";
@@ -118,6 +125,13 @@ const REWARDS: Record<StateOf<"rewards">, RewardsState> = {
   almost: { done: ["scan", "tracker", "feedback", "friend", "tools"], toolsTried: 3, weekDone: true },
 };
 
+const NEWEST = ALL_POSTS[0];
+const POST_OF: Record<StateOf<"newPosts">, NewsPostId> = {
+  postStrategies: "strategies", postYours: "strategies", postLore: "lore", postWins: "wins", postGuided: "guided",
+  postTrades: "trades", postTracker: "tracker", postChanges: "changes", postScan: "scan",
+};
+const SAMPLE_YOURS: Yours = { deckId: TOKEN, deck: PREVIEW_DECK, commander: "Muldrotha, the Gravetide", art: NEWEST.art, count: 3, href: "/commanders" };
+
 type AreaProps<S extends DrawnScreen> = { state: StateOf<S>; nowMs: number };
 /** The screens one component draws every state of, so a state is a prop to it. */
 const AREAS = {
@@ -147,6 +161,12 @@ const AREAS = {
   rewards: ({ state }: AreaProps<"rewards">) => <Column><HomeRewards state={REWARDS[state]} preview /></Column>,
   rewardToast: ({ state }: AreaProps<"rewardToast">) => <HeldRewardToast key={state} state={state} />,
   creditLines: ({ nowMs }: AreaProps<"creditLines">) => <HeldCreditLines nowMs={nowMs} />,
+  newPosts: ({ state }: AreaProps<"newPosts">) => <NewsPostPage post={ALL_POSTS.find((p) => p.id === POST_OF[state])!} yours={state === "postYours" ? [SAMPLE_YOURS] : []} />,
+  newAround: ({ state }: AreaProps<"newAround">) => (
+    state === "postList" ? <NewsLog posts={ALL_POSTS} />
+      : state === "postHome" ? <FeatureLead post={{ slug: NEWEST.slug, title: NEWEST.copy.title, line: NEWEST.copy.line, href: newsHref(NEWEST), art: NEWEST.art, cards: NEWEST.cards }} preview />
+        : <NewsRow latest={NEWEST.copy.title} />
+  ),
   creditRefusals: () => <HeldCreditRefusals />,
   dataDown: ({ state }: AreaProps<"dataDown">) => (state === "precons" ? <PreconsDown /> : <Column><DegradedBanner variant={state === "allDown" ? "both" : state} held /></Column>),
   report: ({ state }: AreaProps<"report">) => <HeldReport state={state} />,

@@ -17,6 +17,8 @@ export const PREVIEW_FRIEND: LinkOwner = { publicId: "preview", displayName: nam
 const ALEX = named("Alex");
 const JO = named("Jo");
 export const PREVIEW_POD = named("Friday night pod");
+/** The deck a preview is about, made up as the people are. */
+export const PREVIEW_DECK = "Lands matter";
 
 const face = (name: string, commanderArt: string | null = null) => ({ name: named(name), artCropUri: commanderArt });
 
@@ -61,7 +63,7 @@ function tableGame(nowMs: number, loggedAt: Date | null): TableGame {
     gameMs: nowMs - 20 * HOUR,
     startedAt: new Date(nowMs - 20 * HOUR),
     deckId: "preview",
-    deckName: "Lands matter",
+    deckName: PREVIEW_DECK,
     result: { kind: "won", name: ALEX },
     seats: [
       { name: ALEX, you: false, place: 1, artCropUri: null },
@@ -85,7 +87,7 @@ export function previewClosedTable(kind: ClosedKind, nowMs: number): ClosedTable
   return {
     tableId: "preview",
     viewerDeckId: "preview",
-    viewerDeckName: "Lands matter",
+    viewerDeckName: PREVIEW_DECK,
     pastKept: kind === "tooLate",
     endedAt: kind === "tooLate" ? new Date(nowMs - 9 * DAY) : at,
     podName: PREVIEW_POD,
@@ -105,7 +107,7 @@ export function previewOpenTable(kind: "seated" | "seatWaits" | "yourTable", now
     closesAt: new Date(nowMs + 8 * HOUR),
     setByYou: kind === "yourTable",
     setterName: kind === "yourTable" ? "You" : ALEX,
-    yourDeck: kind === "seatWaits" ? null : "Lands matter",
+    yourDeck: kind === "seatWaits" ? null : PREVIEW_DECK,
     seats: [
       { displayName: "You", you: true, commander: null },
       { displayName: ALEX, you: false, commander: null },
@@ -119,6 +121,6 @@ export function previewOpenTable(kind: "seated" | "seatWaits" | "yourTable", now
 export function previewGamesToLog(nowMs: number): HomeLogEntry[] {
   return [
     { ...tableGame(nowMs, null), tableId: "preview", podName: PREVIEW_POD },
-    { gameMs: nowMs - 2 * DAY, startedAt: new Date(nowMs - 2 * DAY), deckId: "preview", deckName: "Lands matter", seatCount: 4, place: 1, until: new Date(nowMs + 5 * DAY) },
+    { gameMs: nowMs - 2 * DAY, startedAt: new Date(nowMs - 2 * DAY), deckId: "preview", deckName: PREVIEW_DECK, seatCount: 4, place: 1, until: new Date(nowMs + 5 * DAY) },
   ];
 }

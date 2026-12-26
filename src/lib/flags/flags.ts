@@ -8,6 +8,7 @@ import { paymentsEnabled, welcomeCreditsEnabled } from "../payments/flag";
 import { preconUpgradeEnabled } from "../precons/upgrade/flag";
 import { scanLabEnabled } from "../scan-lab/flag";
 import { strategyIdeasEnabled } from "../commander-strategies/flag";
+import { featurePostsEnabled } from "../news/flag";
 import { feedbackEnabled } from "../feedback/flag";
 import { flyerTrialEnabled } from "../flyer/flag";
 import { publicDeckLinksEnabled } from "../decks/public-link-flag";
@@ -26,6 +27,7 @@ import type { SwitchName } from "./registry";
  */
 export const SWITCH_FLAGS: Readonly<Record<SwitchName, (env: NodeJS.ProcessEnv) => boolean>> = {
   ANNOUNCEMENTS_ENABLED: announcementsEnabled,
+  FEATURE_POSTS_ENABLED: featurePostsEnabled,
   FEEDBACK_ENABLED: feedbackEnabled,
   FLYER_TRIAL_ENABLED: flyerTrialEnabled,
   GUIDED_V2_ENABLED: guidedV2Enabled,
