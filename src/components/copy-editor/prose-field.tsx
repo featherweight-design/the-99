@@ -20,7 +20,7 @@ export function ProseField({ value, onChange, invalid, label }: { value: string;
       spellCheck
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className={`block max-h-[50dvh] min-h-[160px] w-full resize-none overflow-y-auto rounded-[10px] border bg-[color:var(--surface)] px-3 py-[10px] text-[16px] leading-[1.5] text-[color:var(--fg)] outline-none focus:ring-2 md:text-[15px] ${
+      className={`block max-h-[50dvh] min-h-[160px] w-full resize-none overflow-y-auto rounded-[10px] border bg-[color:var(--surface)] px-3 py-[10px] text-[16px] leading-[1.5] text-[color:var(--fg)] outline-none focus:ring-2 [@media(pointer:fine)]:md:text-[15px] ${
         invalid ? "border-[color:var(--danger)] focus:ring-[color:var(--danger)]" : "border-[color:var(--border-strong)] focus:ring-[color:var(--accent)]"
       }`}
     />
