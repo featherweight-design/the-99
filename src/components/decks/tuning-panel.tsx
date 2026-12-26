@@ -38,6 +38,7 @@ import { AWAIT_RUN_POLL_MS, awaitRunSettled } from "./await-run";
 import {
   applySuggestionSet, pickSuggestion, readPullSourceFigures, readSuggestionSetBracket, undoSuggestionSet,
 } from "../../app/decks/tuning-v2-actions";
+import { landOnRun } from "./reveal-tab";
 import { SuggestedChangesRun, type RunFigures, type SuggestionSetActions } from "./suggested-changes-run";
 import { AnalysisBanner } from "./analysis-banner";
 import { FanShuffle } from "./fan-shuffle";
@@ -501,6 +502,8 @@ export function TuningPanel({
   // running under, or null; a press's own `finally` only clears it when it still names that
   // exact press (round 4).
   const preparingRun = useRef<number | null>(null);
+  /** The v2 run this panel's press reserved, until the read that draws it lands. */
+  const pressedRun = useRef<string | null>(null);
 
   // EVERY server call here can reject (a dropped connection, an unexpected database error), and a
   // rejection must never strand the panel: a failed re-read keeps what is on screen, and a failed
@@ -858,6 +861,16 @@ export function TuningPanel({
     };
   }, []);
 
+  // This press's own run, drawn in the form's place: it opens in view, in the commit that draws it (`landOnRun`), and focus
+  // goes to its heading, since the pressed button is gone (never taken from a field the reader has moved on to). A run
+  // begun elsewhere moves nothing under the reader.
+  useLayoutEffect(() => {
+    if (pressedRun.current === null || state?.run?.id !== pressedRun.current) return;
+    pressedRun.current = null;
+    landOnRun(headingRef.current);
+    if (document.activeElement === document.body) headingRef.current?.focus({ preventScroll: true });
+  }, [state]);
+
   // The firefly border's start point, measured off this panel's own box (`useAiSweepRef`).
   const sweepRef = useAiSweepRef();
   // Suggested changes' landing target (discovery R2, E11) is its tile in the Tuning hub, never this panel.
@@ -1059,7 +1072,7 @@ export function TuningPanel({
         return;
       }
       if (review && !leftReview.current) { leftReview.current = true; review.leave?.(); }
-      setNewRun(false);
+      pressedRun.current = runId;
       setAnnounced(deckTuningCopy.announce.started);
       // The run's lines arrive through the panel's watch for a pending run (H1, P3): one read puts the pending run on
       // screen, and the watch re-reads it until it settles. A read that does not land is tried again before giving up.
@@ -1068,8 +1081,13 @@ export function TuningPanel({
         if (token.current !== mine) return;
         const first = await reread();
         if (token.current !== mine) return;
-        if (first) return;
+        if (first) {
+          // Only now: with the read still out, a fresh intake let go of early would show the earlier run's results.
+          setNewRun(false);
+          return;
+        }
       }
+      setNewRun(false);
       setRefused(deckTuningCopy.run.refused);
       setAnnounced(deckTuningCopy.run.refused);
       return;

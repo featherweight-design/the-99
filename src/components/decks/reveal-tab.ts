@@ -16,6 +16,34 @@ export function marginUnderDeckBar(el: HTMLElement | null, gap: number) {
   if (el) el.style.scrollMarginTop = `${(deckBar()?.offsetHeight ?? 0) + gap}px`;
 }
 
+/** The room left between the deck's pinned tab bar and the Tuning hub under it. */
+export const HUB_GAP_PX = 16;
+
+/** Puts `el` just under the pinned deck tab bar, with nothing to watch: what was on screen is gone, so it is simply there. */
+export function jumpUnderDeckBar(el: HTMLElement | null) {
+  if (!el) return;
+  marginUnderDeckBar(el, HUB_GAP_PX);
+  noteAppScroll();
+  el.scrollIntoView({ block: "start" });
+}
+
+/**
+ * Suggested changes' press swaps the form for its run, which is far shorter, so the browser clamps the page and the run's
+ * clock lands under the pinned foot or off screen (Hugh, 2026-12-25). The hub around `inside` comes to just under the tab
+ * bar, as it does when a tool opens. When a long request still pushes the clock past what the pinned foot leaves, the clock
+ * comes there instead.
+ */
+export function landOnRun(inside: HTMLElement | null) {
+  const hub = inside?.closest<HTMLElement>("[data-tuning-hub]");
+  // A hidden tab body has no box to bring.
+  if (!hub || hub.getClientRects().length === 0) return;
+  jumpUnderDeckBar(hub);
+  const clock = hub.querySelector<HTMLElement>("[data-sc-clock]");
+  if (!clock) return;
+  const foot = hub.querySelector<HTMLElement>("[data-sc-bar]")?.getBoundingClientRect().top ?? window.innerHeight;
+  if (clock.getBoundingClientRect().bottom > foot) jumpUnderDeckBar(clock);
+}
+
 /**
  * Bringing a press's answer into view (loading-states R2, rule F1-F4). A press that swaps what sits around it (Analyze swaps
  * the empty state for the tab's skeleton) can leave the reader looking at the middle of the new state, or, when the page
