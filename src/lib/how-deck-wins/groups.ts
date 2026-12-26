@@ -87,3 +87,7 @@ export function gapsIn(plan: WinPlan, groups: readonly DeckGroup[]): DeckGroup[]
     return g.cards.filter((c) => ids.has(c.oracleId)).length * 2 > g.cards.length;
   }));
 }
+
+/** The second try's plan when it left out less than the draft, and the draft otherwise: a second try that answers with the draft, or fails its check, changes nothing. */
+export const betterPlan = (draft: WinPlan, second: WinPlan | null, groups: readonly DeckGroup[]): WinPlan =>
+  second && gapsIn(second, groups).length < gapsIn(draft, groups).length ? second : draft;

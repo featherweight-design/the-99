@@ -85,7 +85,7 @@ const { resolveFlagsStrict } = await import("../src/lib/flags/snapshot");
 const { buildPlanAlonePrompt } = await import("../src/lib/how-deck-wins/alone");
 const { planAloneSchema, planColumns, readWinPlan } = await import("../src/lib/how-deck-wins/plan");
 const { readWinWords } = await import("../src/lib/how-deck-wins/store");
-const { gapsIn, readGroups } = await import("../src/lib/how-deck-wins/groups");
+const { betterPlan, gapsIn, readGroups } = await import("../src/lib/how-deck-wins/groups");
 const { readUsual } = await import("../src/lib/how-deck-wins/usual");
 const { noteMoved } = await import("../src/lib/how-deck-wins/words");
 const { listFingerprint } = await import("../src/lib/profile/fingerprint");
@@ -101,7 +101,7 @@ if (branch !== process.env.BACKFILL_TARGET_BRANCH) {
 }
 
 const candidates = args.try && only.length === 0 ? [] : (await db.execute(sql`
-  select d.id, d.user_id from decks d join deck_profiles p on p.deck_id = d.id
+  select d.id, d.user_id from decks d ${args.bare ? sql`left` : sql``} join deck_profiles p on p.deck_id = d.id
   where ${args.try ? sql`true` : sql`not p.dirty and exists (
       select 1 from deck_synopses s where s.deck_id = d.id and s.status = 'done' and s.fingerprint = p.fingerprint and s.content is not null
         ${args.again ? sql`` : sql`and s.content -> 'wins' is null`})`}
@@ -231,9 +231,8 @@ while (queue.length > 0) {
       continue;
     }
     // The second try stands only when it left out less.
-    const better = !job.draft || (fresh !== null && gaps.length < job.draft.gaps.length);
-    const wins = better ? fresh : job.draft!.plan;
-    const left = better ? gaps : job.draft!.gaps;
+    const wins = job.draft ? betterPlan(job.draft.plan, fresh, job.ask.groups ?? []) : fresh;
+    const left = wins ? gapsIn(wins, job.ask.groups ?? []) : [];
     if (left.length > 0) total.gaps += 1;
     if (args.try) {
       const groups = (job.ask.groups ?? []).map((x) => ({ name: x.name, cards: x.cards.length, main: x.main }));
