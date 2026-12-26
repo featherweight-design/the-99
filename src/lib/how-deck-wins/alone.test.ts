@@ -42,6 +42,14 @@ describe("buildPlanAlonePrompt", () => {
     expect(system).toContain("usual ways of playing this commander");
   });
 
+  it("gives a first draft and what it left out, for the one more try", () => {
+    const plan: WinPlan = { text: "Boss waits.", parts: [{ label: "Hold on", cards: [{ oracleId: "wall", name: "Wall" }] }] };
+    const { user } = buildPlanAlonePrompt(facts, overview, { words: none }, { plan, gaps: [{ name: "Giving gifts", cards: [{ oracleId: "gift", name: "Gift" }], main: true }] });
+    expect(user).toContain("Boss waits.");
+    expect(user).toContain("- Hold on: Wall");
+    expect(user).toContain("It leaves out Giving gifts (Gift).");
+  });
+
   it("names no Overview when none of its lines passed", () => {
     const { system, user } = buildPlanAlonePrompt(facts, { overview: null, primer: null }, { words: none });
     expect(`${system}\n${user}`).not.toContain("already written for this deck");
