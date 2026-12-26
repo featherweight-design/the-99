@@ -125,6 +125,7 @@ async function main() {
           await tx.insert(preconSynopses).values(row).onConflictDoUpdate({ target: [preconSynopses.preconFile, preconSynopses.contractVersion, preconSynopses.roleBasis], set: row });
         }
         const at = (files: string[]) => and(eq(preconSynopses.contractVersion, contract), eq(preconSynopses.roleBasis, basis), inArray(preconSynopses.preconFile, files));
+        for (const r of plan.replan) await tx.update(preconSynopses).set({ content: r.content, current: true, checkedAt: now, ...mark }).where(at([r.file]));
         if (plan.stale.length > 0) await tx.update(preconSynopses).set({ current: false, checkedAt: now, ...mark }).where(at(plan.stale));
         if (plan.restamp.length > 0) await tx.update(preconSynopses).set({ current: true, checkedAt: now, ...mark }).where(at(plan.restamp));
         // After the installs, so a row this publish created takes its reading in the same transaction.
@@ -137,7 +138,7 @@ async function main() {
 
     const verb = dryRun ? "Would install" : "Installed";
     console.log(
-      `${verb} ${plan.install.length}; ${plan.fresh} already current; ${plan.restamp.length} current again; ` +
+      `${verb} ${plan.install.length}; ${plan.replan.length} given a new How this deck wins; ${plan.fresh} already current; ${plan.restamp.length} current again; ` +
       `${plan.stale.length} marked not current; ${plan.missing.length} with no source row; ${plan.drifted.length} built from inputs the target no longer has; ` +
       `${plan.unbuildable.length} the target cannot build. ${dryRun ? "Would write" : "Wrote"} ${readingFiles.length} reading(s) ` +
       `at the target's catalog generation ${catalogKey}${seenSeq === null ? " (none: the target's change log head was unreadable)" : ""}.`,

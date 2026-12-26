@@ -178,7 +178,7 @@ export type CheckedSynopsis = {
   alternate?: string;
   /** Contract 13: the Backup line (`plans.backups[0]`), drawn under Close. Absent when the reply had none or it failed its check, and on every older row. */
   backup?: string;
-  /** "How this deck wins", written with a player's Overview (`how-deck-wins/plan.ts`). Absent on a precon's, on every row from before
+  /** "How this deck wins", written with a player's Overview (`how-deck-wins/plan.ts`). Written afterwards on a precon's. Absent on every row from before
    *  it was asked for, and when the plan did not hold up. No verdict covers it and no renderer has to draw it. */
   wins?: WinPlan;
   /** Every resolved mark, keyed by `normalizeName` of the name as written (case, curly quotes and

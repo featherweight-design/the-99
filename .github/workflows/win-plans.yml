@@ -47,11 +47,6 @@ on:
       precons:
         description: "Precon Overviews instead of decks: comma-separated file names, or all. Written on staging; Precon overviews (copy-only) takes the plans to production"
         default: ""
-      send:
-        description: Each call now, or batches at half price that can take hours
-        type: choice
-        options: [direct, batch]
-        default: direct
       bare:
         description: "For try: leave out what the player said and the Overview"
         type: boolean
@@ -67,8 +62,7 @@ permissions:
 jobs:
   write:
     runs-on: ubuntu-latest
-    # Long enough for batches, which can wait hours.
-    timeout-minutes: 350
+    timeout-minutes: 60
     # Production from main only: a branch dispatch would run that branch's code with its secrets. A branch may read staging with `try`, as
     # `tuning-compare.yml` does, so a change to the plan's rules is compared before it merges.
     if: github.ref == 'refs/heads/main' || (inputs.target == 'staging' && inputs.try && !inputs.write)
@@ -89,7 +83,6 @@ jobs:
       SEAL: ${{ github.event.inputs.seal }}
       BARE: ${{ github.event.inputs.bare }}
       PRECONS: ${{ github.event.inputs.precons }}
-      SEND: ${{ github.event.inputs.send }}
     steps:
       - uses: actions/checkout@v4
       # As `tuning-compare.yml`: staging holds the schema of the commit it has deployed, and this runs the dispatched one's code.
@@ -120,4 +113,4 @@ jobs:
           if [ "$AGAIN" = "true" ]; then flags+=(--again); fi
           if [ "$TRY" = "true" ]; then flags+=(--try --seal "$SEAL"); fi
           if [ "$BARE" = "true" ]; then flags+=(--bare); fi
-          pnpm --silent db:write-win-plans --who "$WHO" --limit "$LIMIT" --cap "$CAP" --decks "$DECKS" --precons "$PRECONS" --send "$SEND" "${flags[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          pnpm --silent db:write-win-plans --who "$WHO" --limit "$LIMIT" --cap "$CAP" --decks "$DECKS" --precons "$PRECONS" "${flags[@]}" | tee -a "$GITHUB_STEP_SUMMARY"

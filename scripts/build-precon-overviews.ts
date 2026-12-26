@@ -333,17 +333,20 @@ async function main(): Promise<number> {
     const fits = now.ok && now.hash === m.hash && now.list === m.list;
     if (!fits) moved.push(s.file);
     if (withAlternate.has(s.file) && s.content.alternate === undefined) console.log(`  ${s.file}: stored without its alternate line (the box has alternates; the reply's line failed its check or was absent)`);
-    // The plan is written onto the row afterwards and reads the same list, so a rewrite for new card text or labels keeps it. Another list needs its own.
-    const [old] = await db.select({ list: preconSynopses.listFingerprint, wins: sql<WinPlan | null>`${preconSynopses.content} -> 'wins'` }).from(preconSynopses)
-      .where(and(eq(preconSynopses.preconFile, s.file), eq(preconSynopses.contractVersion, contract), eq(preconSynopses.roleBasis, basis)));
-    const content = old?.wins && old.list === m.list ? { ...s.content, ...planColumns(s.content, old.wins) } : s.content;
     const row = {
-      preconFile: s.file, contractVersion: contract, roleBasis: basis, listFingerprint: m.list, inputHash: m.hash, model, content,
+      preconFile: s.file, contractVersion: contract, roleBasis: basis, listFingerprint: m.list, inputHash: m.hash, model, content: s.content,
       inputTokens: s.usage.input, outputTokens: s.usage.output, costMicroUsd: s.micro, current: fits, createdAt: new Date(), checkedAt: new Date(), ...mark,
       // The reading of the request this database builds NOW, whatever the Overview's fit: judged by its own key.
       ...(now.ok ? readingFor(now, at) : NO_PRECON_READING),
     };
-    await db.insert(preconSynopses).values(row).onConflictDoUpdate({ target: [preconSynopses.preconFile, preconSynopses.contractVersion, preconSynopses.roleBasis], set: row });
+    // The plan is written onto the row afterwards and reads the same list, so a rewrite for new card text or labels keeps it; another list needs
+    // its own. Locked, so a plan stored meanwhile is kept or waits.
+    await db.transaction(async (tx) => {
+      const [old] = await tx.select({ list: preconSynopses.listFingerprint, wins: sql<WinPlan | null>`${preconSynopses.content} -> 'wins'` }).from(preconSynopses)
+        .where(and(eq(preconSynopses.preconFile, s.file), eq(preconSynopses.contractVersion, contract), eq(preconSynopses.roleBasis, basis))).for("update");
+      const kept = old?.wins && old.list === m.list ? { ...row, content: { ...s.content, ...planColumns(s.content, old.wins) } } : row;
+      await tx.insert(preconSynopses).values(kept).onConflictDoUpdate({ target: [preconSynopses.preconFile, preconSynopses.contractVersion, preconSynopses.roleBasis], set: kept });
+    });
   };
 
   // `--collect <batch id>`: the results of a batch an earlier run submitted and never collected. Only a

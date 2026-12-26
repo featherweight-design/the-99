@@ -31,14 +31,15 @@ describe("planPreconOverviewCopy", () => {
     expect(plan.install).toEqual([]);
   });
 
-  it("installs a fitting row again for a plan the target lacks or holds an older one of, and never takes one away", () => {
+  it("takes a plan the target lacks or holds an older one of without installing the row again, and never takes one away", () => {
     const fits = (file: string) => ({ file, inputHash: "h", current: true });
     const plan = planPreconOverviewCopy({
       source: [{ ...src("new", "h"), plan: "p2" }, { ...src("moved", "h"), plan: "p2" }, { ...src("same", "h"), plan: "p2" }, { ...src("bare", "h"), plan: null }, { ...src("other", "gone"), plan: "p2" }],
       target: [{ ...fits("new"), plan: null }, { ...fits("moved"), plan: "p1" }, { ...fits("same"), plan: "p2" }, { ...fits("bare"), plan: "p1" }, fits("other")],
       requests: ["new", "moved", "same", "bare", "other"].map((f) => req(f, "h")),
     });
-    expect(plan.install.map((r) => r.file)).toEqual(["new", "moved"]);
+    expect(plan.replan.map((r) => r.file)).toEqual(["new", "moved"]);
+    expect(plan.install).toEqual([]);
     expect(plan.fresh).toBe(3);
   });
 

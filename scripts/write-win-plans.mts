@@ -3,7 +3,7 @@
  * ALONE, onto the stored Overview, which is otherwise left as it is. No credit, no new Overview, no run row.
  *
  *   BACKFILL_TARGET_URL=<url> BACKFILL_TARGET_BRANCH=br-... pnpm db:write-win-plans [--who switched-on|everyone] [--limit n] [--cap usd] [--write]
- *     [--decks id,id [--again]] [--precons all|file,file [--again]] [--send batch] [--try --seal key [--bare]]
+ *     [--decks id,id [--again]] [--precons all|file,file [--again]] [--try --seal key [--bare]]
  *
  * `--decks` keeps to those decks; with `--again` a plan they already have is replaced, which needs the decks named. `--try` sends the calls
  * and stores no plan: the plans are printed sealed to the key passed (`eval/lib/seal.mts`), and a deck counts even when its Overview is older
@@ -13,7 +13,6 @@
  * from a precon carries its Overview over, plan and all. No player's words, so the plan has to be right for a deck nobody has edited or
  * described. Written on STAGING alone, where those Overviews are written; `db:copy:precon-overviews` takes the plans to production. A row is
  * written to only while its Overview is current and this database still builds the request it answered, so the plan reads the cards the Overview read.
- * `--send batch` sends each step as batches, at half price: a batch can take hours, so it is for a run nobody waits on.
  *
  * WHICH DECKS. The Overview the page shows, when it has no plan and still describes the deck's list, and no note has been saved
  * since (that one already offers Re-analyze). `switched-on` keeps to the accounts whose own row turns How this deck wins on;
@@ -38,7 +37,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 import { sendPriced, type Priced } from "./eval/lib/direct.mjs";
-import { BATCH_DISCOUNT, costUsd, rates } from "./eval/lib/pricing.mjs";
+import { costUsd, rates } from "./eval/lib/pricing.mjs";
 import { buildParams, parseReply } from "./eval/lib/request.mjs";
 import { sealed, sealKeyOf } from "./eval/lib/seal.mjs";
 import type { WinPlan } from "../src/lib/how-deck-wins/plan";
@@ -48,7 +47,7 @@ import { STAGING_BRANCH } from "./lib/scratch-branch.mjs";
 
 const { values: args } = parseArgs({
   options: { who: { type: "string", default: "switched-on" }, limit: { type: "string", default: "100" }, cap: { type: "string", default: "2" }, write: { type: "boolean", default: false },
-    decks: { type: "string", default: "" }, again: { type: "boolean", default: false }, try: { type: "boolean", default: false }, seal: { type: "string", default: "" }, precons: { type: "string", default: "" }, bare: { type: "boolean", default: false }, send: { type: "string", default: "direct" } },
+    decks: { type: "string", default: "" }, again: { type: "boolean", default: false }, try: { type: "boolean", default: false }, seal: { type: "string", default: "" }, precons: { type: "string", default: "" }, bare: { type: "boolean", default: false } },
 });
 const limit = Number(args.limit);
 const capUsd = Number(args.cap);
@@ -66,7 +65,6 @@ const everyPrecon = precons.length === 1 && precons[0] === "all";
 if (precons.length > 0 && only.length > 0 && !args.try) throw new Error("--precons and --decks are two runs when plans are stored");
 if (precons.length > 0 && args.write && process.env.BACKFILL_TARGET_BRANCH !== STAGING_BRANCH) throw new Error("--precons writes on staging alone: db:copy:precon-overviews takes the plans to production");
 if (args.again && only.length === 0 && (precons.length === 0 || everyPrecon)) throw new Error("--again replaces plans, so it needs the decks or precons named");
-if (args.send !== "direct" && args.send !== "batch") throw new Error("--send is direct or batch");
 if (args.try && (!sealKey || only.length + precons.length === 0)) throw new Error("--try needs --seal, since the log is public, and --decks or --precons");
 /** Whether anything is paid for. */
 const sends = args.write || args.try;
@@ -85,8 +83,8 @@ process.on("uncaughtException", (err) => { console.log(`write-win-plans FAILED: 
 /** The plan's own reply is about 300 tokens; the rest is room to think at the Overview's effort. */
 const MAX_TOKENS = 8_000;
 
-/** Sent and stored together. A batch's whole worst case is held at once, so 40 of them fit the $5 a run may spend. */
-const CHUNK = args.send === "batch" ? 40 : 6;
+/** Sent and stored together. */
+const CHUNK = 6;
 
 const { sql } = await import("drizzle-orm");
 const { db } = await import("../src/db");
@@ -184,12 +182,12 @@ if (precons.length > 0) {
     if (jobs.size === limit) break;
     const row = held.get(file);
     if (!args.try && (!row || (row.content.wins && !args.again))) { passed += 1; continue; }
-    if (!sends) { jobs.set(file, null); continue; }
     const built = await buildPreconRequest(file);
     // The file name is public; the reason can carry a query, so it is not printed.
     if (!built.ok) { unread += 1; console.log(`the precon ${file} could not be read`); continue; }
     // Its Overview was written from other card text or another list: the next Precon overviews run rewrites it, and a plan waits for that.
     if (!args.try && row?.hash !== built.hash) { passed += 1; continue; }
+    if (!sends) { jobs.set(file, null); continue; }
     const { facts } = built;
     const ask = { words: NOTHING.words, usual: await readUsual(facts), groups: await readGroups(facts) };
     const overview = args.bare || !row ? NOTHING.overview : row.content;
@@ -207,11 +205,11 @@ if (!sends || jobs.size === 0) {
 async function store(id: string, job: Job, wins: WinPlan): Promise<boolean> {
   const { shown, precon } = job;
   if (precon) {
-    const held = precon.content.wins;
+    // The whole content as it was read: a forced rewrite of the Overview keeps its hash, and its cards would be written over with the old ones.
     const done = await db.execute(sql`
       update precon_synopses set content = content || ${JSON.stringify(planColumns(precon.content, wins))}::jsonb
       where precon_file = ${precon.file} and current and input_hash = ${precon.hash} and contract_version = ${synopsisPreconContractVersion()} and role_basis = 'labels'
-        and ${held ? sql`content -> 'wins' = ${JSON.stringify(held)}::jsonb` : sql`content -> 'wins' is null`}
+        and content = ${JSON.stringify(precon.content)}::jsonb
       returning precon_file
     `);
     return done.rows.length > 0;
@@ -265,14 +263,12 @@ let asked = queue.length;
 let sent = 0;
 while (queue.length > 0) {
   const chunk = queue.splice(0, CHUNK);
-  // A batch past the cap ends the process inside the sender, and the first plans still waiting on their second try would go with it.
-  if (args.send === "batch" && total.usd + chunk.reduce((sum, j) => sum + j.request.worstUsd * BATCH_DISCOUNT, 0) > capUsd) break;
-  const { got } = await sendPriced(chunk.map((j) => j.request), args.send, { ledger, capUsd, task: "win-plan", log: (line) => console.log(line) });
+  const { got } = await sendPriced(chunk.map((j) => j.request), "direct", { ledger, capUsd, task: "win-plan", log: (line) => console.log(line) });
   sent += got.length;
   for (const g of got) {
     if (!g.ok) { total.failed += 1; const held = jobs.get(g.customId); if (held?.draft) await settle(g.customId, held, null, 0, null); continue; }
     const { input_tokens: input, output_tokens: output } = g.message.usage;
-    const usd = costUsd(model.model, g.message.usage, { batch: args.send === "batch" });
+    const usd = costUsd(model.model, g.message.usage, { batch: false });
     total.answered += 1;
     total.usd += usd;
     total.input += input;

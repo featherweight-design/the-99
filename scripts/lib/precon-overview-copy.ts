@@ -23,6 +23,8 @@ export const planOf = (wins: unknown): string | null => (wins ? JSON.stringify(w
 
 export type CopyPlan<C> = {
   install: SourceRow<C>[];
+  /** Source rows whose Overview the target already has for these inputs and whose plan it lacks, or holds another of: their content is taken, and the row keeps the day it was written. */
+  replan: SourceRow<C>[];
   /** Installed rows the target's inputs no longer match: marked not current. */
   stale: string[];
   /** Installed rows that still match and are current already: left alone. */
@@ -44,7 +46,7 @@ export function planPreconOverviewCopy<C>(input: {
 }): CopyPlan<C> {
   const source = new Map(input.source.map((r) => [r.file, r]));
   const target = new Map(input.target.map((r) => [r.file, r]));
-  const plan: CopyPlan<C> = { install: [], stale: [], fresh: 0, restamp: [], missing: [], drifted: [], unbuildable: [] };
+  const plan: CopyPlan<C> = { install: [], replan: [], stale: [], fresh: 0, restamp: [], missing: [], drifted: [], unbuildable: [] };
   for (const req of input.requests) {
     const had = target.get(req.file);
     if (!req.ok) {
@@ -55,9 +57,9 @@ export function planPreconOverviewCopy<C>(input: {
     const src = source.get(req.file);
     if (had && had.inputHash === req.hash) {
       // A plan is written onto a row after its Overview and is no part of the request's hash, so a fitting row whose plan
-      // the target lacks, or holds an older one of, is installed again. A source without a plan never takes the target's away.
+      // the target lacks, or holds an older one of, takes the source's content. A source without a plan never takes the target's away.
       if (src?.plan && src.plan !== (had.plan ?? null) && src.inputHash === req.hash && src.listFingerprint === req.list) {
-        plan.install.push(src);
+        plan.replan.push(src);
         continue;
       }
       // The target's row was written for exactly these inputs (the request carries the list), so it
