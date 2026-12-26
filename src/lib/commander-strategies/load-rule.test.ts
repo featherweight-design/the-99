@@ -17,9 +17,9 @@ const one = (ideas: WrittenCommander["ideas"], check: WrittenCommander["check"],
 
 describe("planStrategies", () => {
   it("takes the check's corrections over the writing, and keeps a field the check left empty", () => {
-    const { rows } = one([draft()], [ok(1, { why: "corrected", pitch: null, early: "", hinge: "Front" })]);
+    const { rows } = one([draft()], [ok(1, { why: "corrected", pitch: null, early: "", hinge: "Card 3" })]);
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ id: "boss-1", why: "corrected", pitch: "p", early: "e", position: 1, hingeOracleId: "id-Front // Back" });
+    expect(rows[0]).toMatchObject({ id: "boss-1", why: "corrected", pitch: "p", early: "e", position: 1, hingeOracleId: "id-Card 3" });
     expect(rows[0]!.cards[0]).toEqual({ oracleId: "id-Card 0", job: "does Card 0" });
   });
 
@@ -36,7 +36,22 @@ describe("planStrategies", () => {
       "Boss, Idea: left out Nope, not in the catalog",
       "Boss, Idea: left out Banned Card, not legal",
       "Boss, Idea: left out Blue Card, outside its colors",
+      "Boss, Idea: left out Boss, it is the commander",
+      "Boss, Idea: left out Card 0, named twice",
     ]);
+  });
+
+  it("refuses a strategy whose hinge isn't one of its cards", () => {
+    const { rows, refused } = one([draft()], [ok(1, { hinge: "Banned Card" })]);
+    expect(rows).toEqual([]);
+    expect(refused).toEqual(["Boss, Idea: leans on Banned Card, which isn't one of its cards"]);
+  });
+
+  it("names a strategy nobody checked, and still lists a commander left with none", () => {
+    const { commanders, rows, refused } = one([draft()], []);
+    expect(rows).toEqual([]);
+    expect(refused).toEqual(["Boss, Idea: never checked"]);
+    expect(commanders).toEqual([{ commanderOracleId: "id-Boss", partnerOracleId: null }]);
   });
 
   it("refuses a strategy with too few cards left, by its kind", () => {
@@ -64,6 +79,16 @@ describe("planStrategies", () => {
     const twice = planStrategies([w, w], find);
     expect(twice.rows).toHaveLength(1);
     expect(twice.refused).toEqual(["Boss: written twice in this file"]);
+  });
+});
+
+describe("catalogByName", () => {
+  it("finds a front face, takes the legal card of a shared name, and guesses between no two legal ones", () => {
+    expect(find("front")?.name).toBe("Front // Back");
+    const legal = { ...card("Twin"), oracleId: "legal" };
+    const other = { ...card("Twin", [], false), oracleId: "other" };
+    expect(catalogByName([legal, other])("Twin")?.oracleId).toBe("legal");
+    expect(catalogByName([legal, { ...other, commanderLegal: true }])("Twin")).toBeNull();
   });
 });
 

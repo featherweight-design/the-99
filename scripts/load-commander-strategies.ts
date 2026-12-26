@@ -18,6 +18,9 @@ import type { BatchItem } from "drizzle-orm/batch";
 import { cards, commanderStrategies } from "../src/db/schema";
 import { catalogByName, planStrategies, type WrittenCommander } from "../src/lib/commander-strategies/load-rule";
 
+/** Under Postgres's limit of 65,535 parameters a statement. */
+const chunks = <T>(all: readonly T[], size = 500): T[][] => Array.from({ length: Math.ceil(all.length / size) }, (_, i) => all.slice(i * size, (i + 1) * size));
+
 async function main() {
   const env = requireEnv(["DATABASE_URL", "STRATEGIES_TARGET_BRANCH"]);
   const dryRun = process.argv.includes("--dry-run");
@@ -35,20 +38,19 @@ async function main() {
   const catalog = await db.select({
     oracleId: cards.oracleId, name: cards.name, colorIdentity: cards.colorIdentity, commanderLegal: cards.commanderLegal,
   }).from(cards);
-  const { rows, refused } = planStrategies(written, catalogByName(catalog));
+  const { commanders, rows, refused } = planStrategies(written, catalogByName(catalog));
   for (const r of refused) console.log(`  ${r}`);
 
-  const commanders = [...new Map(rows.map((r) => [`${r.commanderOracleId} ${r.partnerOracleId}`, r])).values()];
   const wholeDecks = rows.filter((r) => r.kind === "build").length;
-  console.log(`${written.length} commanders read, ${rows.length} strategies to store for ${commanders.length} (${wholeDecks} whole decks), ${refused.length} left out`);
-  if (dryRun || rows.length === 0) return;
+  console.log(`${written.length} commanders read, ${rows.length} strategies to store (${wholeDecks} whole decks), ${refused.length} left out`);
+  if (dryRun || commanders.length === 0) return;
 
   const [first, ...rest]: BatchItem<"pg">[] = [
     ...commanders.map((c) => db.delete(commanderStrategies).where(and(
       eq(commanderStrategies.commanderOracleId, c.commanderOracleId),
       c.partnerOracleId === null ? isNull(commanderStrategies.partnerOracleId) : eq(commanderStrategies.partnerOracleId, c.partnerOracleId),
     ))),
-    db.insert(commanderStrategies).values(rows),
+    ...chunks(rows).map((part) => db.insert(commanderStrategies).values(part)),
   ];
   await db.batch([first!, ...rest]);
   console.log("stored");

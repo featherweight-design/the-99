@@ -41,7 +41,8 @@ runCopyMain(() => withCopyPair(async ({ source, sourceUrl, target, sourceBranch,
       plan = await fitting(tx, rows);
       if (plan.fits.length === 0) throw new CopyRefused("no strategy fits the target's cards");
       await tx.delete(commanderStrategies);
-      await tx.insert(commanderStrategies).values(plan.fits);
+      // Under Postgres's limit of 65,535 parameters a statement.
+      for (let i = 0; i < plan.fits.length; i += 500) await tx.insert(commanderStrategies).values(plan.fits.slice(i, i + 500));
     });
   }
   for (const m of plan.misfits) console.log(`  left out ${m}`);
