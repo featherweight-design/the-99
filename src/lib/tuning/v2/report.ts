@@ -38,6 +38,8 @@ export function v2Outcome(report: V2Report, start: ValidationReport, capCents: n
   outcome: { status: "ok" } | { status: "failed"; errorClass: "ungrounded" };
   validationReport: ValidationReport;
   settleAs: "spent" | "refunded";
+  /** The credits to charge, when fewer than the run reserved. */
+  chargeUnits?: number;
 } {
   const { additions, cuts, charge } = report;
   const drops = [...additions.drops, ...cuts.drops];
@@ -77,5 +79,6 @@ export function v2Outcome(report: V2Report, start: ValidationReport, capCents: n
       v2,
     },
     settleAs: refunded ? "refunded" : "spent",
+    ...(charge.outcome === "spent" && charge.units !== undefined ? { chargeUnits: charge.units } : {}),
   };
 }

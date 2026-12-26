@@ -42,7 +42,7 @@ export const releaseCopy = {
   commanders: {
     wait: (date: string) => `Build around them from about ${date}, once their EDHREC pages are in.`,
     build: "Build around ›",
-    cost: "1–2 credits",
+    cost: "2 credits",
   },
   precons: {
     /** `premium`: how many of the decks also come as a Premium edition. */

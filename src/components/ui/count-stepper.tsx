@@ -39,7 +39,7 @@ export function CountStepper({
   onType: (n: number) => void;
   /** Drawn in the − slot when the count is 1: the shipped ✕, with its own label and press. */
   atOne?: React.ReactNode;
-  /** A bounded count at its floor or ceiling (Suggested changes' 1 to 20): that button greys and its press is refused,
+  /** A bounded count at its floor or ceiling (Suggested changes' 5 to 15): that button greys and its press is refused,
    *  while staying focusable and named (`aria-disabled`, never `disabled`). Absent, nothing is ever off, as shipped. */
   fewerOff?: boolean;
   moreOff?: boolean;

@@ -90,7 +90,7 @@ describe("the pick card", () => {
     const edged = rows.filter((r) => r.style.boxShadow.includes("var(--accent)"));
     expect(edged).toHaveLength(4);
     expect(container.querySelector('[data-diagram-part="between"]')!.textContent).toBe("↓apply 4 changes · stays at 99");
-    expect(container.textContent).toContain("Ask for two and you get three to add and three to cut; pick two of each.");
+    expect(container.textContent).toContain("Ask for five and you get about eight to add and eight to cut; pick up to five of each.");
   });
 });
 

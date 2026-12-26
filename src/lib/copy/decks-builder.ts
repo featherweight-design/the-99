@@ -165,7 +165,7 @@ export const addPanelCopy = {
     // The New in shelf's foot (handoff C2): Suggested changes with the new-set chip already applied. Nothing is spent
     // until Suggest changes, so the cost is the run's own words (`landing.ts` `suggestedV2`). DRAFT for `/copy-review`.
     askNewSet: "Ask Suggested changes about these",
-    askNewSetCost: "1–2 credits",
+    askNewSetCost: "2 credits",
   },
 
   // ── Suggestion tile ───────────────────────────────────────────────────

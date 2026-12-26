@@ -167,18 +167,18 @@ export function creditStanding(a: LineAllowance, now: Date = new Date()): string
 
 /**
  * The line beside a press whose run costs 2 credits and can start (Small items 7, SC-Cost B, D and E): the source and the
- * count in `lead`, why it is 2 in `why` (drawn in `--fg-body`), then the count that source is spent from. Null for a
+ * count in `lead`, why the free credit isn't what pays in `why`, null when it is (drawn in `--fg-body`), then the count that source is spent from. Null for a
  * 1-credit run, which keeps the shipped line, and for a run that cannot start (`short`/`spent`: the surface draws those).
  */
-export function creditTwo(a: LineAllowance, f: RunFunding, now: Date = new Date(), again = false): { lead: string; why: string; count: string } | null {
+export function creditTwo(a: LineAllowance, f: RunFunding, now: Date = new Date(), again = false): { lead: string; why: string | null; count: string } | null {
   if (f.units < 2) return null;
   const lead = again ? creditsCopy.two.leadAgain : creditsCopy.two.lead;
   if (f.source === "free") {
     // Today's paid limit is shut with lots held (L6): the shipped `limitFree` count, never the lots as spendable.
-    if (creditLineKind(a) === "limitFree") return { lead: lead("free"), why: creditsCopy.two.whyFree, count: creditsCopy.two.count(creditCount(a, now)) };
+    if (creditLineKind(a) === "limitFree") return { lead: lead("free"), why: null, count: creditsCopy.two.count(creditCount(a, now)) };
     return {
       lead: lead("free"),
-      why: creditsCopy.two.whyFree,
+      why: null,
       // The lots' expiry tails ride here as they do on the shipped `withPaid` line.
       count: creditsCopy.two.count(
         `${creditsCopy.two.freeAfter(f.freeLeft, a.limit, f.freeAfter, a.nextAt, ...lotsOf(a))}${paidHeld(a) > 0 ? expiringTail(a, now) : ""}`,

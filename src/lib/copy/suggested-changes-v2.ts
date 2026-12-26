@@ -17,16 +17,29 @@ export const suggestedChangesV2Copy = {
     topOff: "Top off on Your deck →",
     proposedCuts: "Proposed cuts →",
   },
+  /** For a player whose credits cannot start a run: the tile, and the panel in the form's place (`suggested-hold.tsx`). */
+  hold: {
+    line: {
+      more: "Each run uses 2 credits, and you don’t have enough for one.",
+      split: "Each run uses 2 credits of one kind, and you don’t have 2 of any kind.",
+      wait: "Each run uses 2 credits, and you don’t have 2 to spend right now.",
+    },
+    /** The free tool beside it. The panel only: the tile sits under Consider's own. */
+    free: "Consider also finds cards that fit this deck, and it’s free.",
+    get: "Get more credits →",
+    /** While reward credits are on, the same page lists what earns them. */
+    getOrEarn: "Get or earn credits →",
+    earn: "Earn free credits →",
+    consider: "Use Consider for free →",
+  },
   intake: {
     lead: "Say how many cards to change and what you’re after. You get more of each than you asked for, and you pick.",
     count: {
       title: "How many cards?",
       sub: "cards in · the same number come out",
       line: (swapCount: number, pool: number) => `${swapCount} in, ${swapCount} out. You’ll pick from about ${pool} of each.`,
-      range: "1 to 20",
-      atMax: "20 at most",
-      // Small items 7, SC-Cost A: the tag the line carries above 10 (`unitsFor`), in the tiles' cost-tag shape.
-      twoCredits: "2 credits",
+      range: "5 to 15",
+      atMax: "15 at most",
       // PLACEHOLDER for /copy-review: the stepper's accessible names (the board draws only − and +).
       fewer: "Fewer cards",
       more: "More cards",
@@ -88,7 +101,7 @@ export const suggestedChangesV2Copy = {
     send: "Suggest changes",
     /** Send's and Run it again's word from the press until the run is drawn (pending pattern K2). */
     sending: "Starting…",
-    usual: { 3: "usually under 20 seconds", 10: "usually about 40 seconds", 20: "usually about a minute, now and then two" },
+    usual: { 5: "usually under 20 seconds", 10: "usually about 40 seconds" },
     reads: "Your words lead. The run also reads",
     reads2: ", in that order.",
     // PLACEHOLDER for /copy-review: the footer's first part (the deck's overview, when it has one; the other parts reuse
@@ -97,11 +110,13 @@ export const suggestedChangesV2Copy = {
     readsMaybe: (cardCount: number) => `your Maybeboard (${cardCount === 1 ? "1 card" : `${cardCount} cards`})`,
     lastRun: (date: string) => `Last run ${date} · History ›`,
     same: {
-      // `credits` is what the new run costs: 2 for more than 10 changes (`unitsFor`, Hugh 2026-10-30).
-      body: (date: string, credits: 1 | 2) =>
-        `Same request as your ${date} run, on the same list. A new run uses ${credits === 2 ? "2 credits" : "a credit"} and will likely name many of the same cards.`,
+      body: (date: string) =>
+        `Same request as your ${date} run, on the same list. A new run uses 2 credits and will likely name many of the same cards.`,
       again: "Run it again",
       open: (date: string) => `Open ${date}’s run`,
+      /** That run left nothing to apply, so the same request on the same deck is not run again. */
+      nothing: (date: string) =>
+        `Your ${date} run asked for this, and it found nothing you could apply. Change the request, your limits or the deck, then try again.`,
     },
     drift: (total: number) => `The deck is at ${total} now. Suggested changes keeps a deck at 99, so it waits until you’re back there.`,
   },
@@ -238,8 +253,8 @@ export const suggestedChangesV2Copy = {
     pickRefused: "Couldn’t save that pick. Try again.",
   },
   // The short-run head (Short-Run A/B, Wait E). `found` is the shorter list's count. Passed /copy-review 2026-10-28.
-  // Every line naming the run's credits takes `units`, what the run's own unit charged (`V2Ask.units`): 2 for a run of more
-  // than 10 changes once 2 credits applied (Hugh 2026-10-30), else 1.
+  // Every line naming the run's credits takes `units`, what the run's own unit charged (`V2Ask.units`): 2, or 1 for a
+  // run from before every run cost 2 and for one that left fewer than 5 swaps (`FEW_UNITS`).
   short: {
     // Short-Run A, the cap (charged): `results.shortCap` is the head.
     capBody: (askedCount: number, dropped: number, cap: string, pickLimit: number) =>
@@ -254,6 +269,11 @@ export const suggestedChangesV2Copy = {
     // Owned only, and every owned card that fits was used: the pool ran out, not the run.
     ownedExhaustedBody: (askedCount: number, pickLimit: number) => `You asked for ${askedCount}. That’s every card you own that fits, so you can apply up to ${pickLimit} of each.`,
     boundCredit: (units: number) => `${units === 2 ? "2 credits" : "1 credit"} used: your limits set the count`,
+    /** Fewer than 5 swaps, whatever held it short (`FEW_UNITS`), so 1 of the run's 2 credits came back. */
+    fewCredit: "1 credit used, 1 returned: fewer than 5 swaps",
+    // Short on its own, no limit to blame, and charged by what it found: `refundHead` is the head.
+    shortBody: (askedCount: number, pickLimit: number) => `You asked for ${askedCount}. The rest didn’t pass our checks, so you can apply up to ${pickLimit} of each.`,
+    shortCredit: (units: number) => `${units === 2 ? "2 credits" : "1 credit"} used`,
     boundLink: "Change them in a new run ›",
     // Short-Run B, no restriction explains it (refunded).
     refundHead: (found: number, side: string) => `Found ${found} ${side}.`,
@@ -277,7 +297,9 @@ export const suggestedChangesV2Copy = {
     },
     sideAdditions: "Additions",
     sideCuts: "Cuts",
-    // Plan P4: the cut call failed, so the run ended with its additions and no cuts, refunded.
+    // The bracket choice left no cut to make, so nothing can be applied: refunded whole.
+    noCutsBound: "None of the cuts fit the bracket you chose, so nothing here can be applied and both credits are back. Your additions stay here to read.",
+    // Plan P4: the cut call failed or kept nothing, so the run ended with its additions and no cuts, refunded.
     noCuts: (units: number) =>
       `The cuts didn’t come through this time, so nothing here can be applied and ${units === 2 ? "both credits are" : "the credit is"} back. Your additions stay here to read.`,
   },

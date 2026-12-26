@@ -15,7 +15,7 @@ import type { CreditUses } from "../components/credits/credit-uses-context";
 
 /**
  * What the one credits modal needs to draw itself for this reader (D9, E1), read on the press that opens it: the two
- * cost claims (Suggested changes can cost 2 credits, its switch retired 2026-12-21; what Upgrade this precon charges, null
+ * cost claims (Suggested changes costs 2 credits, its switch retired 2026-12-21; what Upgrade this precon charges, null
  * while it is off for them), the welcome lot, the standing line's figures, whether buying is on, and the Try it rows.
  *
  * Resolved per reader through `requestFlags`. "Out of credits" is the credit line's own rule (`creditLineKind`, which

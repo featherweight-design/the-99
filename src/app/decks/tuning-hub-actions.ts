@@ -1,6 +1,10 @@
 "use server";
 
 import { requireUserId } from "../../lib/auth";
+import { requestFlags } from "../../lib/flags/request";
+import { readAllowance } from "../../lib/model/allowance";
+import { withPayments } from "../../lib/payments/flag";
+import { captureServerError } from "../../lib/sentry/capture";
 import { HUB_TOOLS } from "../../lib/tuning/flag";
 import { readHubTiles } from "../../lib/tuning/hub-read";
 import type { HubTiles } from "../../lib/tuning/hub-tiles";
@@ -21,7 +25,15 @@ export async function readTuningHub(deckId: string): Promise<HubTiles | null> {
   // One instant for both, so a run cannot cross the cutoff between the reap and the read.
   const now = new Date();
   await reapReaderRuns(deckId, userId, now);
-  return readHubTiles(deckId, userId, HUB_TOOLS, now);
+  const [tiles, allowance] = await Promise.all([
+    readHubTiles(deckId, userId, HUB_TOOLS, now),
+    // The credits only hold a tile, so a failed read costs the reader nothing: the tool opens and reads its own.
+    Promise.all([readAllowance(userId, now, "tuning"), requestFlags(userId)]).then(([a, env]) => withPayments(a, env)).catch((error) => {
+      captureServerError("tuning.hub.allowance", error);
+      return undefined;
+    }),
+  ]);
+  return tiles && allowance ? { ...tiles, allowance } : tiles;
 }
 
 const HISTORY_TOOLS: ReadonlySet<string> = new Set<HistoryTool>(["suggested", "mana", "cuts"]);

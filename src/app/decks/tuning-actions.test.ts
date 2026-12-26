@@ -1157,8 +1157,8 @@ describe("runTuning's v2 branch (plan 2026-10-27, P1 and PR 3)", () => {
   });
 
   it.each([
-    ["a count of 0", { requestedCount: 0 }],
-    ["a count of 21", { requestedCount: 21 }],
+    ["a count of 4", { requestedCount: 4 }],
+    ["a count of 16", { requestedCount: 16 }],
     ["a count that is text", { requestedCount: "5" }],
     ["a request that is not text", { requestedCount: 5, request: 5 }],
     ["a bracket choice off the closed set", { requestedCount: 5, bracket: { choice: "sideways", target: 3 } }],

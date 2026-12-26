@@ -147,18 +147,23 @@ describe("shortFacts", () => {
     });
     expect(shortFacts(20, [...adds(14), ...cuts(21)], r)).toEqual({ kind: "bound", side: "add", found: 14, reason: "overCap", dropped: 19, exhausted: false });
   });
-  it("is refunded when no restriction explains the gap", () => {
+  it("is short on its own, never bound by a limit that also dropped cards, when the charge says so", () => {
+    const r = report({ shortReason: { add: "overCap", cut: null }, charge: { outcome: "spent", short: "run" } });
+    expect(shortFacts(10, [...adds(8), ...cuts(12)], r)).toEqual({ kind: "short", side: "add", found: 8 });
+  });
+  it("reads an earlier run that was given back whole as refunded", () => {
     const r = report({ shortReason: { add: null, cut: null }, charge: { outcome: "refunded", why: "underProduced" } });
     expect(shortFacts(10, [...adds(8), ...cuts(12)], r)).toEqual({ kind: "refunded", side: "add", found: 8 });
   });
   it("reads a short cut list against the additions kept", () => {
     expect(shortFacts(10, [...adds(10), ...cuts(9)], report({}))).toEqual({ kind: "refunded", side: "cut", found: 9 });
   });
-  it("reads zero cuts kept by the player's own bracket as a bound cut list, charged, never as a failed cut call", () => {
-    const r = report({ shortReason: { add: null, cut: "bracketAim" }, charge: { outcome: "spent" } }, {
+  it("reads zero cuts as no cuts, naming the bracket choice only when it is what dropped them", () => {
+    const r = report({ shortReason: { add: null, cut: "bracketAim" }, charge: { outcome: "refunded", why: "noCuts" } }, {
       drops: [{ side: "cut", position: 0, rule: "bracketAim" }],
     });
-    expect(shortFacts(3, adds(5), r)).toEqual({ kind: "bound", side: "cut", found: 0, reason: "bracketAim", dropped: 1, exhausted: false });
+    expect(shortFacts(5, adds(5), r)).toEqual({ kind: "noCuts", bound: true });
+    expect(shortFacts(5, adds(5), report({ shortReason: { add: null, cut: "bracketAim" }, charge: { outcome: "refunded", why: "noCuts", short: "run" } }))).toEqual({ kind: "noCuts" });
   });
   it("names the shorter list when both came back short", () => {
     const r = report({ shortReason: { add: "overCap", cut: "notOwned" }, charge: { outcome: "spent" } });

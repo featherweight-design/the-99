@@ -38,7 +38,7 @@ export function welcomeLotQuery(userId: string, now: Date, q: Reader = db) {
       revokedUnits: creditGrants.revokedUnits,
       expiresAt: creditGrants.expiresAt,
       createdAt: creditGrants.createdAt,
-      // CREDITS, not rows: a run's `units` (a Suggested changes v2 run over 10 swaps costs 2).
+      // CREDITS, not rows: a run's `units` (a Suggested changes v2 run costs 2).
       spent: sql<number>`(
         select coalesce(sum(mc.units), 0) from ${modelCalls} mc
         where mc.credit_grant_id = ${creditGrants}.id and mc.status = 'spent'

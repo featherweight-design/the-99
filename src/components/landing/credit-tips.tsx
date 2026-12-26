@@ -55,7 +55,7 @@ function restingOffset(el: Element): number {
  * where it was on screen and then brings the whole tip into view. Hover only shows and hides it, as shipped.
  */
 export function CreditTips({ suggestedTwo = true, tools = c.tools, upgradeUnits = 0, whereFor, divider }: {
-  /** Suggested changes reads 1–2 credits (v2). Its switch retired 2026-12-21, so this defaults to true; false (1 credit a
+  /** Suggested changes reads 2 credits (v2). Its switch retired 2026-12-21, so this defaults to true; false (1 credit a
    *  run) is no longer drawn. */
   suggestedTwo?: boolean;
   /** The rows (`listedTools`: the Guided build first and Upgrade this precon last while they are listed), with what Upgrade's run charges (the Guided build's is `GUIDED_V2_UNITS`, the launch build). */

@@ -10,7 +10,7 @@ export type LandingClaims = {
   welcome: { units: number; days: number } | null;
   /** The pack and the monthly plan, as sold (`PACKS`, `PLANS`), or null while payments are off: nothing then says what a credit costs. */
   buying: { pack: { units: number; priceCents: number }; plan: { units: number; priceCents: number } } | null;
-  /** Whether Suggested changes can cost 2 credits (the v2 rule). Always true since its switch retired (2026-12-21); false
+  /** Whether Suggested changes costs 2 credits (the v2 rule). Always true since its switch retired (2026-12-21); false
    *  (1 credit a run) is no longer drawn. */
   suggestedTwo: boolean;
   /** Upgrade this precon and what a run charges (`UPGRADE_UNITS`), or null while `PRECON_UPGRADE_ENABLED` is off app-wide. Listed,

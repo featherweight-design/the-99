@@ -22,7 +22,7 @@ import {
   runFunding,
 } from "./allowance-rule";
 import { pickGrant, type CreditGrant } from "./credit-rule";
-import { unitsFor } from "../tuning/v2/charge";
+import { RUN_UNITS } from "../tuning/v2/charge";
 
 const now = new Date("2026-09-23T12:00:00Z");
 const hoursAgo = (h: number) => new Date(now.getTime() - h * 3_600_000);
@@ -220,9 +220,9 @@ describe("a run's units", () => {
 });
 
 describe("runFunding (Small items 7, the 2-credit cue)", () => {
-  it("costs 1 credit at 10 swaps and 2 at 11", () => {
-    expect(runFunding({ used: 0, limit: 1 }, unitsFor(10))).toEqual({ source: "free", units: 1, freeLeft: 1, freeAfter: 0 });
-    expect(runFunding({ used: 0, limit: 1 }, unitsFor(11))).toEqual({ source: "short", units: 2, freeHoldsOne: true });
+  it("one free credit funds a 1-credit run and is short for a Suggested changes run", () => {
+    expect(runFunding({ used: 0, limit: 1 }, 1)).toEqual({ source: "free", units: 1, freeLeft: 1, freeAfter: 0 });
+    expect(runFunding({ used: 0, limit: 1 }, RUN_UNITS)).toEqual({ source: "short", units: 2, freeHoldsOne: true });
   });
 
   it("the free allowance funds a 2-credit run only when it holds both, and says what it leaves", () => {

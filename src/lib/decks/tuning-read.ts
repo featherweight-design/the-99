@@ -380,10 +380,12 @@ export function askOf(row: {
   if (row.requestedCount === null) return undefined;
   const choice = row.bracketChoice;
   const restrictions = row.validationReport?.v2?.restrictions ?? null;
+  const charge = row.validationReport?.v2?.charge;
   return {
     runId: row.id,
     requestedCount: row.requestedCount,
     units: row.units,
+    ...(charge?.outcome === "spent" && charge.units !== undefined ? { few: true as const } : {}),
     request: row.requestText && row.requestText.trim() !== "" ? row.requestText : null,
     bracket: (choice === "keep" || choice === "down" || choice === "up") && row.bracketTarget !== null
       ? { choice, target: row.bracketTarget, ...(row.bracketLow != null ? { low: row.bracketLow } : {}) } : null,

@@ -7,7 +7,7 @@ export const PAGE = "mx-auto flex w-full leading-[normal] max-w-[1040px] flex-co
 
 /**
  * The title, sub and free-views line, drawn by the page, its loading screen and its read-failed state alike. The sub is
- * v2's (a v2 run over 10 changes uses 2 credits, so it no longer says "any tool"); the v1 sub went with Suggested changes
+ * v2's (a Suggested changes run uses 2 credits, so it no longer says "any tool"); the v1 sub went with Suggested changes
  * v2's switch, retired 2026-12-21.
  */
 export function CreditsHead() {

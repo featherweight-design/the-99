@@ -41,6 +41,27 @@ describe("TuningHub, Suggested changes v2's tile", () => {
     expect(tileOf("suggested").textContent).not.toContain(tuningHubCopy.tools.suggested.cost);
   });
 
+  it("no credits for a run: inert, says why, and links to credits and to Consider", async () => {
+    read.mockResolvedValue({ suggested_changes: null, proposed_cuts: null, allowance: { used: 0, limit: 1, reopensAt: null, nextAt: null, payments: true } });
+    render(<TuningHub deckId="d" drawn tools={[suggested({ at: 99, over: 0 }), { tool: "consider", panel: <p>consider panel</p> } as HubToolSpec, cuts(0)]} />);
+    await waitFor(() => expect(tileOf("suggested").hasAttribute("data-inert")).toBe(true));
+    const t = tileOf("suggested");
+    expect(t.textContent).toContain(suggestedChangesV2Copy.hold.line.more);
+    expect(t.querySelector("[data-sc-hold-credits]")!.getAttribute("href")).toBe("/credits");
+    await act(async () => { fireEvent.click(t.querySelector("[data-sc-hold-consider]")!); });
+    expect(screen.getByText("consider panel")).toBeTruthy();
+  });
+
+  it("no credits left but a run in flight: the tile stays the way to it", async () => {
+    read.mockResolvedValue({
+      suggested_changes: { kind: "running", startedAt: new Date().toISOString(), phase: "additions" }, proposed_cuts: null,
+      allowance: { used: 1, limit: 1, reopensAt: null, nextAt: null },
+    });
+    render(<TuningHub deckId="d" drawn tools={[suggested({ at: 99, over: 0 }), cuts(0)]} />);
+    await waitFor(() => expect(tileOf("suggested").hasAttribute("data-running")).toBe(true));
+    expect(tileOf("suggested").hasAttribute("data-inert")).toBe(false);
+  });
+
   it("under 99: inert, says the count, and its one link goes to Top off on Your deck", async () => {
     const onTopOff = vi.fn();
     render(<TuningHub deckId="d" drawn tools={[suggested({ at: 96, over: -3, onTopOff }), cuts(-3)]} />);

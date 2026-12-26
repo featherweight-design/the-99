@@ -222,7 +222,7 @@ describe("a run costing 2 credits (Small items 7, SC-Cost B, D, E)", () => {
   it("E: the free allowance holds 2, and the line says what the run leaves, in credits", () => {
     expect(two({ used: 0, limit: 5, nextAt: null, reopensAt: null })).toEqual({
       lead: "Uses 2 free credits.",
-      why: creditsCopy.two.whyFree,
+      why: null,
       count: "5 of 5 left, 3 after this run.",
     });
     expect(two(base({ used: 0 }))!.count).toBe(`5 of 5 left, 3 after this run · reset at ${t(at(14, 1))}.`);
@@ -243,7 +243,7 @@ describe("a run costing 2 credits (Small items 7, SC-Cost B, D, E)", () => {
     expect(creditLineKind(a)).toBe("limitFree");
     expect(two(a)).toEqual({
       lead: "Uses 2 free credits.",
-      why: creditsCopy.two.whyFree,
+      why: null,
       count: `${creditsCopy.limitFree(5, 5, null, back)}.`,
     });
     expect(two(a)!.count).not.toContain("paid.");

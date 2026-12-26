@@ -12,6 +12,11 @@ vi.mock("../../lib/tuning/history-read", () => ({
   readPastRun: vi.fn(async (...a: unknown[]) => { order.push("read"); readArgs.push(a); return null; }),
 }));
 
+const allowance = vi.fn(async (..._a: unknown[]): Promise<unknown> => ({ used: 0, limit: 1, reopensAt: null, nextAt: null }));
+vi.mock("../../lib/model/allowance", () => ({ readAllowance: (...a: unknown[]) => allowance(...a) }));
+vi.mock("../../lib/flags/request", () => ({ requestFlags: async () => ({}) }));
+vi.mock("../../lib/sentry/capture", () => ({ captureServerError: () => undefined }));
+
 import { reapReaderRuns } from "../../lib/tuning/reap-runs";
 import { HUB_TOOLS } from "../../lib/tuning/flag";
 import { readTuningHistory, readTuningHub, readTuningPastRun } from "./tuning-hub-actions";
@@ -47,6 +52,15 @@ describe("the hub's reads reap the reader's abandoned runs before they describe 
     expect(readArgs.at(-1)![2]).toBe(HUB_TOOLS);
     await readTuningHistory(DECK, null, null);
     expect((readArgs.at(-1)![2] as { drawn: unknown }).drawn).toBe(HUB_TOOLS);
+  });
+
+  it("sends the reader's credits with the landing, and the landing without them when their read fails", async () => {
+    const { readHubTiles } = await import("../../lib/tuning/hub-read");
+    const tiles = { suggested_changes: null, proposed_cuts: null };
+    vi.mocked(readHubTiles).mockResolvedValueOnce(tiles as never).mockResolvedValueOnce(tiles as never);
+    expect(await readTuningHub(DECK)).toMatchObject({ allowance: { used: 0, limit: 1 } });
+    allowance.mockRejectedValueOnce(new Error("down"));
+    expect(await readTuningHub(DECK)).toEqual(tiles);
   });
 
   it("reaps nothing for an id that is not a deck's", async () => {

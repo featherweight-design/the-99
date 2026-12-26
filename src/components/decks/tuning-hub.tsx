@@ -16,7 +16,10 @@ import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
 import { addPanelCopy } from "../../lib/copy/decks-builder";
 import { noteAppScroll, reveal } from "../../lib/ui/reveal";
 import { deckBarFoot, HUB_GAP_PX, jumpUnderDeckBar, marginUnderDeckBar } from "./reveal-tab";
-import { visitBaseline } from "../../lib/decks/visit";
+import { isPriorResult, visitBaseline } from "../../lib/decks/visit";
+import { runHold } from "../../lib/tuning/v2/hold";
+import { HoldWays, HubHoldProvider } from "./suggested-hold";
+import type { Allowance } from "../../lib/model/allowance-rule";
 import type { HubTileRun, HubTiles } from "../../lib/tuning/hub-tiles";
 import { historyPress, type HistoryRow, type HistoryTool } from "../../lib/tuning/history";
 import { BandTitle } from "./deck-box";
@@ -97,6 +100,8 @@ type TileView = {
   inert: boolean;
   /** An inert tile's one control (Suggested changes v2 off 99, Not-At-99 A and B): the tool that fixes it. */
   link?: { label: string; go: "topOff" | "cuts" | "analysis" } | null;
+  /** Suggested changes, inert because no credits can start a run: what the reader holds, for the ways on. */
+  held?: Allowance;
 };
 
 function runStatus(run: HubTileRun | null, words: string, outcome: (run: Extract<HubTileRun, { kind: "ok" }>) => string, now: number) {
@@ -110,7 +115,7 @@ function runStatus(run: HubTileRun | null, words: string, outcome: (run: Extract
   return { status: copy.lastRun(date, said), statusPhone: copy.lastRun(date), running: false };
 }
 
-function tileOf(spec: HubToolSpec, tiles: HubTiles | null, now: number, hasCuts = false): TileView {
+function tileOf(spec: HubToolSpec, tiles: HubTiles | null, now: number, hasCuts = false, resultWaiting = false): TileView {
   if (spec.tool === "consider") {
     // The list's own split (README Q2). No counts yet (still reading, or the read failed) draws no status (Y2); a list with
     // nothing in it says so, and a single zero side still draws.
@@ -152,9 +157,18 @@ function tileOf(spec: HubToolSpec, tiles: HubTiles | null, now: number, hasCuts 
     const words = last?.kind === "running" && last.phase ? v2RunningWords(last.phase) : copy.runningWords.suggested;
     const run = runStatus(last, words,
       (r) => (r.total === 0 ? copy.outcome.nothing : copy.outcome.applied(r.accepted, r.total)), now);
+    // A run no credits can start (Hugh, 2026-12-25): inert, so nobody fills in a form they cannot send. Never over a run in
+    // flight or one that finished this visit: its lists are paid for, and this tile is the way to them.
+    const hold = v2 && tiles?.allowance && !run.running && !resultWaiting ? runHold(tiles.allowance) : null;
+    if (hold) {
+      return {
+        tool: "suggested", purpose: suggestedChangesV2Copy.hold.line[hold], cost: "", status: "", statusPhone: "",
+        running: false, offer: false, inert: true, held: tiles!.allowance,
+      };
+    }
     // In flight, v2's tile is the accent edge, the dot and the clock, with no cost beside them (Wait A, the landing).
     // `v2` is present whenever the deck page draws the hub (`builder-shell.tsx`; SUGGESTED_CHANGES_V2_ENABLED retired
-    // 2026-12-21), and a v2 run over 10 changes costs 2 credits, so its cost line says so.
+    // 2026-12-21), and a v2 run costs 2 credits, so its cost line says so.
     const cost = v2 ? (run.running ? "" : t.costV2) : t.cost;
     return { tool: "suggested", purpose: v2 ? suggestedChangesV2Copy.tile.purpose : t.purpose, cost, ...run, offer: false, inert: false };
   }
@@ -502,7 +516,12 @@ export function TuningHub({
     setOpening((prev) => ({ tool: "history", focus: false, scroll: false, back: true, seq: (prev?.seq ?? 0) + 1 }));
   };
   const hasCuts = tools.some((t) => t.tool === "cuts");
-  const views = tools.map((spec) => tileOf(spec, tiles, now, hasCuts));
+  // A Suggested changes result that landed this visit, which the tool opens on (`isPriorResult` reads the same way there).
+  const seen = tiles?.seen?.suggested;
+  const resultWaiting = !!seen && seen.okKey !== null && !isPriorResult(visitBaseline(deckId, "suggested", seen), seen.okKey);
+  const views = tools.map((spec) => tileOf(spec, tiles, now, hasCuts, resultWaiting));
+  const openConsider = tools.some((t) => t.tool === "consider") ? () => open("consider", { focus: true, scroll: true }) : null;
+  const hubHold = { held: views.find((v) => v.held)?.held ?? null, openConsider };
   const [pickerOpen, setPickerOpen] = useState(false);
   // A run in flight reads as its tile does (READINESS 4); an inert tool says why; otherwise the last run, else the price.
   const pickerViews: PickerView[] = views.map((v) => ({
@@ -645,7 +664,9 @@ export function TuningHub({
                   } : null}>
                     <OpenRunProvider value={openRun}>
                       <OpenHistoryProvider value={openHistory}>
-                        <OpenLandingProvider value={openLanding}>{opened.panel}</OpenLandingProvider>
+                        <OpenLandingProvider value={openLanding}>
+                          <HubHoldProvider value={hubHold}>{opened.panel}</HubHoldProvider>
+                        </OpenLandingProvider>
                       </OpenHistoryProvider>
                     </OpenRunProvider>
                   </ReviewRunProvider>
@@ -657,7 +678,7 @@ export function TuningHub({
             <div ref={otherToolsRef} data-other-tools="" role="group" aria-labelledby={otherToolsLabelId} className="flex flex-col gap-[10px] pt-[16px]" style={{ borderTop: "1px solid var(--border)" }}>
               <span id={otherToolsLabelId} className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em]" style={{ color: "var(--fg-faint)" }}>{copy.otherTools}</span>
               <div className="grid grid-cols-1 gap-[8px] md:grid-cols-4 md:gap-[10px] md:[&>*]:min-h-[96px]">
-                {views.filter((v) => v.tool !== "cuts").map((v) => <ToolTile key={v.tool} view={v} narrow onOpen={() => open(v.tool, { focus: true, scroll: true })} onLink={followLink} />)}
+                {views.filter((v) => v.tool !== "cuts").map((v) => <ToolTile key={v.tool} view={v} narrow onOpen={() => open(v.tool, { focus: true, scroll: true })} onLink={followLink} onConsider={openConsider} />)}
               </div>
             </div>
           ) : null}
@@ -677,7 +698,7 @@ export function TuningHub({
           {/* A tile can sit below the fold, and the tool opens in its place starting at the tab row:
               bring the hub's top into view, as a shortcut does (Hugh, 2026-10-11), smoothly unless the
               reader asks for reduced motion (`reveal`). */}
-          {views.map((v) => <ToolTile key={v.tool} view={v} onOpen={() => open(v.tool, { focus: true, scroll: true })} onLink={followLink} />)}
+          {views.map((v) => <ToolTile key={v.tool} view={v} onOpen={() => open(v.tool, { focus: true, scroll: true })} onLink={followLink} onConsider={openConsider} />)}
             </div>
           </div>
         </div>
@@ -711,7 +732,9 @@ const TILE_TARGETS: Partial<Record<TuningTool, TargetId>> = {
   suggested: "suggested-changes", mana: "mana-balance", cuts: "proposed-cuts",
 };
 
-function ToolTile({ view, onOpen, onLink, narrow = false }: { view: TileView; onOpen: () => void; onLink?: (go: "topOff" | "cuts" | "analysis") => void; narrow?: boolean }) {
+function ToolTile({ view, onOpen, onLink, onConsider = null, narrow = false }: {
+  view: TileView; onOpen: () => void; onLink?: (go: "topOff" | "cuts" | "analysis") => void; onConsider?: (() => void) | null; narrow?: boolean;
+}) {
   const name = NAMES[view.tool];
   const targetRef = useTarget(TILE_TARGETS[view.tool] ?? null);
   const markInk = view.running ? "var(--accent-text)" : view.inert ? "var(--fg-locked)" : "var(--fg-body)";
@@ -736,6 +759,7 @@ function ToolTile({ view, onOpen, onLink, narrow = false }: { view: TileView; on
           <ArrowLabel>{view.link.label}</ArrowLabel>
         </button>
       ) : null}
+      {view.held ? <HoldWays allowance={view.held} onConsider={onConsider} /> : null}
       {view.inert ? null : (
         <>
           <span className="flex-1" />

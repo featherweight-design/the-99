@@ -178,7 +178,8 @@ export type V2RunReport = {
   /** Lines whose reason the second look corrected before they were saved. Absent when none were. */
   reworded?: number;
   budgetReached?: boolean;
-  charge?: { outcome: "spent" } | { outcome: "refunded"; why: string };
+  /** `short: "run"`: a list came back short and the player's limits do not explain it (`v2/charge.ts`). */
+  charge?: { outcome: "spent"; units?: number; short?: "run" } | { outcome: "refunded"; why: string; short?: "run" };
   /** Settled with its saved lines when it did not finish: the reaper, or a failed line save (plan P4). */
   interrupted?: true;
   /** Why these cards (`v2/why.ts`): written once both lists are final, on a run of N >= `WHY_MIN_N` whose cuts came in and
@@ -197,7 +198,7 @@ export type RefusalDetail =
  * Why a Suggested changes v2 list came back short of its target (spec 2026-10-27 §5.5): the restriction that bound it,
  * from its drops, so the run can say "Found 14 additions under your $2 cap". The restriction with the most drops wins;
  * a tie goes in the order the limits box lists them. Null when no restriction dropped anything on the list: then the
- * shortfall is the model's (`charge.ts` refunds it), and the run states its count alone.
+ * shortfall is the model's (`charge.ts` marks it `short`), and the run states its count alone.
  */
 export type ShortReason = "overCap" | "offSet" | "notOwned" | "bracketAim";
 

@@ -164,7 +164,7 @@ export type V2Report = {
 export type RunV2Args = {
   callModel: V2CallModel;
   pack: EvidencePack;
-  /** The player's count, 1 to 20. */
+  /** The player's count, `MIN_COUNT` to `MAX_COUNT`. */
   n: number;
   /** The player's words for this run, or empty. Sent and validated as the pack's `notes` (`buildPromptV2`). */
   request: string;

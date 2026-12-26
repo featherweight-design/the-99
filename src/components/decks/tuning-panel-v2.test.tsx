@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render as rtlRender, screen, type RenderOptions } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { clockTime, localDay, creditsCopy } from "../../lib/copy/credits";
+import { localDay } from "../../lib/copy/credits";
 import { strategyName } from "../../lib/copy/strategy-focus";
 import { deckDescriptionCopy } from "../../lib/copy/deck-description";
 import { deckTuningCopy } from "../../lib/copy/deck-tuning";
@@ -124,63 +124,37 @@ describe("Suggested changes v2's 2-credit cue (Small items 7, SC-Cost)", () => {
     fireEvent.blur(field);
   };
   const line = () => document.querySelector("[data-sc-credit-line]") as HTMLElement | null;
-  const stop = () => document.querySelector("[data-sc-two-stop]") as HTMLElement | null;
-  const standing = () => document.querySelector("[data-sc-two-standing]") as HTMLElement | null;
+  const hold = () => document.querySelector("[data-sc-hold]") as HTMLElement | null;
 
-  it("C: only the free run left, above 10: the press is off, the row says why, and Change to 10 turns it back on", async () => {
+  it("only the free credit left: the hold stands in the form's place, with the way to more credits", async () => {
     await draw(withAllowance({ used: 0, limit: 1, reopensAt: null, nextAt: null, payments: true }), v2At());
-    typeCount(12);
-    expect(send().getAttribute("aria-disabled")).toBe("true");
-    expect(stop()!.textContent).toContain(deckTuningCopy.allowance.costsTwoFree(12));
-    // The drawn state: nothing counts yet, so there is no reset to name.
-    expect(standing()!.textContent).toBe("1 of 1 free");
-    expect(screen.getByRole("link", { name: creditsCopy.chip.out }).getAttribute("href")).toBe("/credits");
-    // The off press is described by C's sentence, and the reason was announced on the way in.
-    const describedBy = send().getAttribute("aria-describedby");
-    expect(describedBy).toBeTruthy();
-    expect(document.getElementById(describedBy!)!.textContent).toBe(deckTuningCopy.allowance.costsTwoFree(12));
-    expect([...document.querySelectorAll('[role="status"]')].some((n) => n.textContent === deckTuningCopy.allowance.costsTwoFree(12))).toBe(true);
-    // Keyed on the sentence's words: a new count re-announces while C stays drawn.
-    typeCount(13);
-    expect([...document.querySelectorAll('[role="status"]')].some((n) => n.textContent === deckTuningCopy.allowance.costsTwoFree(13))).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: deckTuningCopy.allowance.changeTo(10) }));
-    expect((screen.getByRole("textbox", { name: sc.intake.count.countLabel }) as HTMLInputElement).value).toBe("10");
-    expect(stop()).toBeNull();
-    expect(send().getAttribute("aria-disabled")).toBeNull();
-    // C's block left with the focus in it: focus lands on the press it turned back on.
-    expect(document.activeElement).toBe(send());
-    expect(send().getAttribute("aria-describedby")).toBeNull();
+    expect(hold()!.dataset.scHold).toBe("more");
+    expect(hold()!.textContent).toContain(sc.hold.line.more);
+    expect(hold()!.querySelector("[data-sc-hold-standing]")!.textContent).toBe("1 of 1 free");
+    expect(hold()!.querySelector("[data-sc-hold-credits]")!.getAttribute("href")).toBe("/credits");
+    expect(document.querySelector("[data-sc-intake]")).toBeNull();
+    expect(screen.queryByRole("button", { name: sc.intake.send })).toBeNull();
   });
 
-  it("C: with credits used, the last line names the real reset from the allowance window", async () => {
-    const nextAt = new Date("2026-10-31T02:01:00Z");
-    await draw(withAllowance({ used: 4, limit: 5, reopensAt: null, nextAt }), v2At());
-    typeCount(12);
-    expect(stop()!.textContent).toContain(deckTuningCopy.allowance.costsTwoFree(12));
-    expect(standing()!.textContent).toBe(`1 of 5 free · reset at ${clockTime(nextAt)}`);
+  it("no credits link while there is no way to get them, and earning is offered with weekly credits", async () => {
+    const { unmount } = await draw(withAllowance({ used: 1, limit: 1, reopensAt: null, nextAt: null, pack: 1 }), v2At());
+    expect(hold()!.querySelector("[data-sc-hold-credits]")).toBeNull();
+    unmount();
+    await draw(withAllowance({ used: 0, limit: 1, reopensAt: null, nextAt: null, weekly: true }), v2At());
+    expect(hold()!.querySelector("[data-sc-hold-credits]")!.textContent).toContain("Earn free credits");
   });
 
-  it("C: Get more credits only while payments are on, and costsTwo once the free run is gone", async () => {
-    await draw(withAllowance({ used: 1, limit: 1, reopensAt: null, nextAt: null, pack: 1 }), v2At());
-    typeCount(12);
-    expect(stop()!.textContent).toContain(deckTuningCopy.allowance.costsTwo);
-    expect(standing()!.textContent).toBe("0 of 1 free · 1\u00a0paid");
-    expect(screen.queryByRole("link", { name: creditsCopy.chip.out })).toBeNull();
-  });
-
-  it("B: welcome credits fund a run of 12, and the line says so", async () => {
+  it("B: welcome credits fund a run, and the line says so", async () => {
     await draw(withAllowance({ used: 0, limit: 1, reopensAt: null, nextAt: null, welcome: 15 }), v2At());
     typeCount(12);
     expect(send().getAttribute("aria-disabled")).toBeNull();
-    expect(line()!.textContent).toContain("Uses 2 welcome credits. A free credit covers up to 10. 1 of 1 free · 15 welcome.");
+    expect(line()!.textContent).toContain("Uses 2 welcome credits. A free credit covers only 1. 1 of 1 free · 15 welcome.");
   });
 
   it("E: the free allowance holds 2, and the line counts credits left after the run", async () => {
     await draw(deps(), v2At());
     typeCount(12);
-    expect(line()!.textContent).toContain("Uses 2 free credits. A run above 10 counts 2. 5 of 5 left, 3 after this run.");
-    typeCount(10);
-    expect(line()!.textContent).not.toContain("after this run");
+    expect(line()!.textContent).toContain("Uses 2 free credits. 5 of 5 left, 3 after this run.");
   });
 });
 
@@ -190,7 +164,7 @@ describe("TuningPanel with Suggested changes v2 on", () => {
     expect(document.querySelector("[data-sc-intake]")).not.toBeNull();
     expect(screen.queryByLabelText(deckDescriptionCopy.notes.label)).toBeNull();
     expect(send().getAttribute("aria-disabled")).toBeNull();
-    expect(document.querySelector("[data-sc-usual]")!.textContent).toBe(` · ${usualFor(3)}`);
+    expect(document.querySelector("[data-sc-usual]")!.textContent).toBe(` · ${usualFor(5)}`);
     // The Kept for this deck box is step 3.
     expect(document.querySelector('[data-sc-step="3"]')!.textContent).toContain(deckDescriptionCopy.limits.heading);
   });
@@ -205,8 +179,20 @@ describe("TuningPanel with Suggested changes v2 on", () => {
     expect(d.run).toHaveBeenCalledTimes(1);
     const [deckId, opts] = d.run.mock.calls[0];
     expect(deckId).toBe("d1");
-    expect(opts).toEqual({ requestedCount: 4, request: "Cut the clunky stuff.", bracket: { choice: "up", target: 3 }, runId: expect.any(String) });
+    expect(opts).toEqual({ requestedCount: 6, request: "Cut the clunky stuff.", bracket: { choice: "up", target: 3 }, runId: expect.any(String) });
     expect(opts.runId).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("a request that found nothing before is refused with what to change, and no way to run it again", async () => {
+    const at = new Date("2026-10-26T18:00:00Z");
+    const d = deps(() => ({ ok: false, confirm: "same_request", runId: "11111111-1111-4111-8111-111111111111", at: at.toISOString(), nothing: true }));
+    await draw(d, v2At());
+    await act(async () => { fireEvent.click(send()); });
+    expect(document.querySelector("[data-sc-same]")!.textContent).toBe(sc.intake.same.nothing(localDay(at)));
+    expect(screen.queryByRole("button", { name: sc.intake.same.again })).toBeNull();
+    // A changed request may be sent.
+    fireEvent.change(box(), { target: { value: "More draw.", selectionStart: 10 } });
+    expect(send().getAttribute("aria-disabled")).toBeNull();
   });
 
   it("counts a started run as used even when its reader leaves before the answer, and never a refused one", async () => {
@@ -240,14 +226,14 @@ describe("TuningPanel with Suggested changes v2 on", () => {
     const d = deps();
     await draw(d, v2At());
     await act(async () => { fireEvent.click(send()); });
-    expect(d.run.mock.calls[0][1]).toEqual({ requestedCount: 3, bracket: { choice: "keep", target: 2 }, runId: expect.any(String) });
+    expect(d.run.mock.calls[0][1]).toEqual({ requestedCount: 5, bracket: { choice: "keep", target: 2 }, runId: expect.any(String) });
   });
 
   it("sends Keep over a range with the range's bottom as `low`", async () => {
     const d = deps();
     await draw(d, v2At(), [1, 2]);
     await act(async () => { fireEvent.click(send()); });
-    expect(d.run.mock.calls[0][1]).toEqual({ requestedCount: 3, bracket: { choice: "keep", target: 2, low: 1 }, runId: expect.any(String) });
+    expect(d.run.mock.calls[0][1]).toEqual({ requestedCount: 5, bracket: { choice: "keep", target: 2, low: 1 }, runId: expect.any(String) });
   });
 
   it("reopens a refunded same-request run under History's refunded tier", async () => {
@@ -269,16 +255,14 @@ describe("TuningPanel with Suggested changes v2 on", () => {
     const date = localDay(at);
     const confirm = document.querySelector("[data-sc-same]") as HTMLElement;
     expect(confirm).not.toBeNull();
-    // The default count (3) is 10 or fewer changes: a new run uses a credit, never 2.
-    expect(confirm.textContent).toContain(sc.intake.same.body(date, 1));
-    expect(confirm.textContent).not.toContain(suggestedChangesV2Copy.intake.count.twoCredits);
+    expect(confirm.textContent).toContain(sc.intake.same.body(date));
     // The confirm stands in for the action row: nothing reserved, nothing reading.
     expect(screen.queryByRole("button", { name: sc.intake.send })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: sc.intake.same.open(date) }));
     expect(open).toHaveBeenCalledWith("suggested", same.runId, same.at, "credit");
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: sc.intake.same.again })); });
     expect(d.run).toHaveBeenCalledTimes(2);
-    expect(d.run.mock.calls[1][1]).toMatchObject({ requestedCount: 3, confirmed: true });
+    expect(d.run.mock.calls[1][1]).toMatchObject({ requestedCount: 5, confirmed: true });
     expect(d.run.mock.calls[1][1].runId).not.toBe(d.run.mock.calls[0][1].runId);
   });
 
@@ -335,7 +319,7 @@ describe("TuningPanel with Suggested changes v2 on", () => {
     fireEvent.click(screen.getByRole("button", { name: sc.tile.topOff }));
     expect(onTopOff).toHaveBeenCalledTimes(1);
     // Kept: the count, the request and the bracket choice.
-    expect((screen.getByRole("textbox", { name: sc.intake.count.countLabel }) as HTMLInputElement).value).toBe("4");
+    expect((screen.getByRole("textbox", { name: sc.intake.count.countLabel }) as HTMLInputElement).value).toBe("6");
     expect(box().value).toBe("More removal.");
     expect(screen.getByRole("button", { name: /Down to 1 · Exhibition/ }).getAttribute("aria-pressed")).toBe("true");
     // Over 99 the link is Proposed cuts.
@@ -351,7 +335,7 @@ describe("TuningPanel with Suggested changes v2 on", () => {
     });
     expect(document.querySelector("[data-sc-drift]")).toBeNull();
     await act(async () => { fireEvent.click(send()); });
-    expect(d.run.mock.calls[0][1]).toMatchObject({ requestedCount: 4, request: "More removal.", bracket: { choice: "down", target: 1 } });
+    expect(d.run.mock.calls[0][1]).toMatchObject({ requestedCount: 6, request: "More removal.", bracket: { choice: "down", target: 1 } });
   });
 
   it("says the run reads the Maybeboard, with its count, and nothing for an empty one", async () => {
