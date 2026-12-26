@@ -16,7 +16,10 @@ import { buildParams, type Params, parseReply } from "./lib/request.mjs";
 import { sealed, sealKeyOf } from "./lib/seal.mjs";
 import { isDryRun, SPEND_OPTIONS } from "./lib/spend-flag.mjs";
 
-const TRIAL = ["Krenko, Mob Boss", "Zhulodok, Void Gorger", "Kaalia of the Vast"];
+const SETS: Record<string, string[]> = {
+  trial: ["Krenko, Mob Boss", "Zhulodok, Void Gorger", "Kaalia of the Vast"],
+  first: ["Y'shtola, Night's Blessed", "Edgar Markov", "Atraxa, Praetors' Voice", "Nekusar, the Mindrazer", "Muldrotha, the Gravetide"],
+};
 const MODEL = "claude-opus-5-5";
 const { values: args } = parseArgs({ options: { ...SPEND_OPTIONS, set: { type: "string", default: "trial" }, resume: { type: "string", default: "" }, seal: { type: "string", default: "" }, cap: { type: "string", default: "1" } } });
 const CAP_USD = Number(args.cap);
@@ -32,7 +35,7 @@ const ideasSchema = z.object({ ideas: z.array(z.object({
 const checkSchema = z.object({ ideas: z.array(z.object({
   n: z.number().int(), verdict: z.enum(["keep", "fix", "drop"]), mistakes: z.array(z.string()),
   opponents: z.string(), sound: z.boolean(), kind, role, kindReason: z.string(), hinge: z.string().nullable(), early: z.string(),
-  pitch: z.string().nullable(), why: z.string().nullable(), turns: z.string().nullable(), wins: z.string().nullable(), catch: z.string().nullable(), cards: z.array(card).nullable(),
+  name: z.string().nullable(), pitch: z.string().nullable(), why: z.string().nullable(), turns: z.string().nullable(), wins: z.string().nullable(), catch: z.string().nullable(), cards: z.array(card).nullable(),
 })) });
 
 const KIND_RULES = `There are two honest kinds of idea:
@@ -55,6 +58,7 @@ Look for them in the commander's own words. Ask of each line of its text:
 - What kind of deck would it lead if you ignored its most popular theme?
 
 Rules:
+- Look for a "build" first: a whole deck few people would think to lead with this commander. When it honestly supports one, that is your first idea, and its cards show the deck's shape. Do not force one, and do not call an addition a "build".
 - Give up to three ideas, best first. Give fewer, or an empty list, when the commander does not honestly offer more. They must differ from each other.
 
 ${KIND_RULES}
@@ -75,7 +79,7 @@ const CHECK_SYSTEM = `You are a strict Magic: The Gathering rules judge and an e
 - Judge the kind yourself, whatever the idea calls itself. ${KIND_RULES} "kind", "role", "kindReason" (one sentence), and "hinge": the one card other than the commander the plan stops without, or null.
 - "verdict": "keep" when there are no mistakes; "fix" when the core of the plan works and the text can be made true; "drop" only when the main interaction does not work under the rules.
 - "early": what the player does, and what keeps them safe, before the key cards arrive, true to the texts, in one or two sentences.
-- "pitch", "why", "turns", "wins", "catch" and "cards": null for each one that is already true as written. Otherwise the whole field as players should read it: change only what a mistake touches, and leave the rest word for word. For "cards" give the whole list again. Leave out any card marked NOT PLAYABLE HERE and any that does not do its job. Add no new cards.
+- "name", "pitch", "why", "turns", "wins", "catch" and "cards": null for each one that is already true as written. Otherwise the whole field as players should read it: change only what a mistake touches, and leave the rest word for word. For "cards" give the whole list again. Leave out any card marked NOT PLAYABLE HERE and any that does not do its job. Add no new cards.
 Write plainly, in American English.`;
 
 type Idea = z.infer<typeof ideasSchema>["ideas"][number];
@@ -87,7 +91,7 @@ process.env.THE_99_NEON_STAGING_DIRECT = process.env.THE_99_NEON_STAGING_DIRECT?
 const { connectStaging } = await import("./lib/staging.mjs");
 const db = await connectStaging();
 const top = (await db.execute(sql`select c.oracle_id as "oracleId", c.name, c.mana_cost, c.type_line, c.oracle_text, c.color_identity, c.commander_legal, s.deck_count, s.tags from cards c join commander_support s on s.commander_oracle_id = c.oracle_id where c.commander_legal and s.deck_count > 0 order by s.deck_count desc limit 100`)).rows as Commander[];
-const commanders = top.filter((c) => TRIAL.includes(c.name) === (args.set === "trial"));
+const commanders = top.filter((c) => (SETS[args.set] ? SETS[args.set].includes(c.name) : !Object.values(SETS).flat().includes(c.name)));
 console.log(`${commanders.length} commanders, cap $${CAP_USD}`);
 
 const line = (c: Commander, pt = "") => `${c.name} | ${c.mana_cost ?? ""} | ${c.type_line}${pt} | color identity ${c.color_identity.join("") || "colorless"} | ${one(c.oracle_text)}`;
