@@ -73,6 +73,8 @@ const flag = (name: string): number | undefined => {
 async function main(): Promise<number> {
   const { db } = await import("../src/db");
   const { precons, preconSynopses } = await import("../src/db/schema");
+  const { planColumns } = await import("../src/lib/how-deck-wins/plan");
+  type WinPlan = import("../src/lib/how-deck-wins/plan").WinPlan;
   const { checkReply, repairPrompt, applyRepair } = await import("../src/lib/synopsis/generate");
   const { stagesSchemaFor } = await import("../src/lib/synopsis/stages");
   const { settleStages, stagesRepairTargets } = await import("../src/lib/synopsis/stages-run");
@@ -337,7 +339,14 @@ async function main(): Promise<number> {
       // The reading of the request this database builds NOW, whatever the Overview's fit: judged by its own key.
       ...(now.ok ? readingFor(now, at) : NO_PRECON_READING),
     };
-    await db.insert(preconSynopses).values(row).onConflictDoUpdate({ target: [preconSynopses.preconFile, preconSynopses.contractVersion, preconSynopses.roleBasis], set: row });
+    // The plan is written onto the row afterwards and reads the same list, so a rewrite for new card text or labels keeps it; another list needs
+    // its own. Locked, so a plan stored meanwhile is kept or waits.
+    await db.transaction(async (tx) => {
+      const [old] = await tx.select({ list: preconSynopses.listFingerprint, wins: sql<WinPlan | null>`${preconSynopses.content} -> 'wins'` }).from(preconSynopses)
+        .where(and(eq(preconSynopses.preconFile, s.file), eq(preconSynopses.contractVersion, contract), eq(preconSynopses.roleBasis, basis))).for("update");
+      const kept = old?.wins && old.list === m.list ? { ...row, content: { ...s.content, ...planColumns(s.content, old.wins) } } : row;
+      await tx.insert(preconSynopses).values(kept).onConflictDoUpdate({ target: [preconSynopses.preconFile, preconSynopses.contractVersion, preconSynopses.roleBasis], set: kept });
+    });
   };
 
   // `--collect <batch id>`: the results of a batch an earlier run submitted and never collected. Only a

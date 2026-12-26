@@ -34,7 +34,7 @@ on:
         description: Comma-separated deck ids, blank for every deck that has no plan
         default: ""
       again:
-        description: Replace the plan of the decks named
+        description: Replace the plan of the decks or precons named
         type: boolean
         default: false
       try:
@@ -45,7 +45,7 @@ on:
         description: "For try: RSA public key (PEM, base64) the plans are encrypted to"
         default: ""
       precons:
-        description: "For try: comma-separated precon file names, tried exactly as printed"
+        description: "Precon Overviews instead of decks: comma-separated file names, or all. Written on staging; Precon overviews (copy-only) takes the plans to production"
         default: ""
       bare:
         description: "For try: leave out what the player said and the Overview"
@@ -62,7 +62,7 @@ permissions:
 jobs:
   write:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     # Production from main only: a branch dispatch would run that branch's code with its secrets. A branch may read staging with `try`, as
     # `tuning-compare.yml` does, so a change to the plan's rules is compared before it merges.
     if: github.ref == 'refs/heads/main' || (inputs.target == 'staging' && inputs.try && !inputs.write)

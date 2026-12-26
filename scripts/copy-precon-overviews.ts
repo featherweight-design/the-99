@@ -35,7 +35,7 @@ async function main() {
   const { CopyRefused } = await import("./lib/catalog-copy");
   const { catalogRefreshes } = await import("../src/db/schema");
   const { sql } = await import("drizzle-orm");
-  const { planPreconOverviewCopy, planReadingCopy } = await import("./lib/precon-overview-copy");
+  const { planOf, planPreconOverviewCopy, planReadingCopy } = await import("./lib/precon-overview-copy");
   const { preconReadingColumns } = await import("../src/lib/precons/reading-rule");
   const { generationKey } = await import("../src/lib/cache/catalog-generation");
   const { readLogHead } = await import("../src/lib/notices/log");
@@ -49,11 +49,11 @@ async function main() {
   runCopyMain(() => withCopyPair(async ({ source, sourceUrl, target, sourceBranch, targetBranch, dryRun }) => {
     console.log(`copy precon overviews: ${sourceBranch} -> ${targetBranch}${dryRun ? " (dry run)" : ""}`);
     // Only the source's CURRENT rows written by a real model: a stub's fixture never travels.
-    const sourceRows = await readSourceSnapshot({ source, sourceUrl }, (tx) => tx.select({
+    const sourceRows = (await readSourceSnapshot({ source, sourceUrl }, (tx) => tx.select({
       file: preconSynopses.preconFile, listFingerprint: preconSynopses.listFingerprint, inputHash: preconSynopses.inputHash,
       model: preconSynopses.model, content: preconSynopses.content, inputTokens: preconSynopses.inputTokens,
       outputTokens: preconSynopses.outputTokens, costMicroUsd: preconSynopses.costMicroUsd,
-    }).from(preconSynopses).where(and(eq(preconSynopses.contractVersion, contract), eq(preconSynopses.roleBasis, basis), eq(preconSynopses.current, true), ne(preconSynopses.model, "stub"))));
+    }).from(preconSynopses).where(and(eq(preconSynopses.contractVersion, contract), eq(preconSynopses.roleBasis, basis), eq(preconSynopses.current, true), ne(preconSynopses.model, "stub"))))).map((r) => ({ ...r, plan: planOf(r.content.wins) }));
     console.log(`source holds ${sourceRows.length} current Overviews at contract ${contract}, role basis ${basis}`);
 
     // THE TARGET'S CATALOG GENERATION, read before its requests are built and again under its lock:
@@ -77,13 +77,13 @@ async function main() {
     });
 
     const plain = (await target.select({ file: precons.fileName }).from(precons).where(isNull(precons.twinOf)).orderBy(precons.fileName)).map((r) => r.file);
-    const targetRows = await target.select({
-      file: preconSynopses.preconFile, inputHash: preconSynopses.inputHash, current: preconSynopses.current,
+    const targetRows = (await target.select({
+      file: preconSynopses.preconFile, inputHash: preconSynopses.inputHash, current: preconSynopses.current, wins: sql<unknown>`${preconSynopses.content} -> 'wins'`,
       reading: preconSynopses.reading, readingPermits: preconSynopses.readingPermits, readingList: preconSynopses.readingList,
       readingCatalog: preconSynopses.readingCatalog, readingProfileVersion: preconSynopses.readingProfileVersion,
       readingRulesVersion: preconSynopses.readingRulesVersion, readingAnalyzedOracleIds: preconSynopses.readingAnalyzedOracleIds,
       readingSeenSeq: preconSynopses.readingSeenSeq, readingAt: preconSynopses.readingAt,
-    }).from(preconSynopses).where(and(eq(preconSynopses.contractVersion, contract), eq(preconSynopses.roleBasis, basis)));
+    }).from(preconSynopses).where(and(eq(preconSynopses.contractVersion, contract), eq(preconSynopses.roleBasis, basis)))).map(({ wins, ...r }) => ({ ...r, plan: planOf(wins) }));
     const requests: TargetRequest[] = [];
     const built = new Map<string, { list: string; profile: DeckProfile; analyzedOracleIds: string[]; head: { partnerOracleId: string | null; cards: { oracleId: string; quantity: number }[] } }>();
     for (const file of plain) {
@@ -125,6 +125,7 @@ async function main() {
           await tx.insert(preconSynopses).values(row).onConflictDoUpdate({ target: [preconSynopses.preconFile, preconSynopses.contractVersion, preconSynopses.roleBasis], set: row });
         }
         const at = (files: string[]) => and(eq(preconSynopses.contractVersion, contract), eq(preconSynopses.roleBasis, basis), inArray(preconSynopses.preconFile, files));
+        for (const r of plan.replan) await tx.update(preconSynopses).set({ content: r.content, current: true, checkedAt: now, ...mark }).where(at([r.file]));
         if (plan.stale.length > 0) await tx.update(preconSynopses).set({ current: false, checkedAt: now, ...mark }).where(at(plan.stale));
         if (plan.restamp.length > 0) await tx.update(preconSynopses).set({ current: true, checkedAt: now, ...mark }).where(at(plan.restamp));
         // After the installs, so a row this publish created takes its reading in the same transaction.
@@ -137,7 +138,7 @@ async function main() {
 
     const verb = dryRun ? "Would install" : "Installed";
     console.log(
-      `${verb} ${plan.install.length}; ${plan.fresh} already current; ${plan.restamp.length} current again; ` +
+      `${verb} ${plan.install.length}; ${plan.replan.length} given a new How this deck wins; ${plan.fresh} already current; ${plan.restamp.length} current again; ` +
       `${plan.stale.length} marked not current; ${plan.missing.length} with no source row; ${plan.drifted.length} built from inputs the target no longer has; ` +
       `${plan.unbuildable.length} the target cannot build. ${dryRun ? "Would write" : "Wrote"} ${readingFiles.length} reading(s) ` +
       `at the target's catalog generation ${catalogKey}${seenSeq === null ? " (none: the target's change log head was unreadable)" : ""}.`,

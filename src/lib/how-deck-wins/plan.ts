@@ -12,7 +12,7 @@ import { WIN_NOTE_MAX } from "./words";
 /**
  * "How this deck wins" (`design/design_handoff_the99_how_this_deck_wins/`): the plan a player's Overview is written with, in the
  * same call. One short paragraph and up to four groups of the deck's cards, each under a short label. It is not a section: a plan
- * that fails its check is left out, the Overview stands without it, and no repair is sent for it. A precon's Overview has none.
+ * that fails its check is left out, the Overview stands without it, and no repair is sent for it. A precon's gets its plan afterwards (`scripts/write-win-plans.mts`).
  */
 export type WinPlanPart = { label: string; cards: { oracleId: string; name: string }[] };
 export type WinPlan = { text: string; parts: WinPlanPart[] };

@@ -13,13 +13,18 @@
  */
 import { preconReadingWrite, type PreconReadingColumns } from "../../src/lib/precons/reading-rule";
 
-export type SourceRow<C> = { file: string; listFingerprint: string; inputHash: string; model: string; content: C; inputTokens: number | null; outputTokens: number | null; costMicroUsd: number | null };
-export type TargetRow = { file: string; inputHash: string; current: boolean };
+export type SourceRow<C> = { file: string; listFingerprint: string; inputHash: string; model: string; content: C; inputTokens: number | null; outputTokens: number | null; costMicroUsd: number | null; /** Its "How this deck wins" (`planOf`), written onto the row after its Overview. */ plan?: string | null };
+export type TargetRow = { file: string; inputHash: string; current: boolean; plan?: string | null };
 /** The target's own request for a precon, or why it has none (`buildPreconRequest`). */
 export type TargetRequest = { file: string; ok: true; list: string; hash: string } | { file: string; ok: false; why: string };
 
+/** A stored plan as one comparable string: both databases hold it as jsonb, which keeps its keys in one order. */
+export const planOf = (wins: unknown): string | null => (wins ? JSON.stringify(wins) : null);
+
 export type CopyPlan<C> = {
   install: SourceRow<C>[];
+  /** Source rows whose Overview the target already has for these inputs and whose plan it lacks, or holds another of: their content is taken, and the row keeps the day it was written. */
+  replan: SourceRow<C>[];
   /** Installed rows the target's inputs no longer match: marked not current. */
   stale: string[];
   /** Installed rows that still match and are current already: left alone. */
@@ -41,7 +46,7 @@ export function planPreconOverviewCopy<C>(input: {
 }): CopyPlan<C> {
   const source = new Map(input.source.map((r) => [r.file, r]));
   const target = new Map(input.target.map((r) => [r.file, r]));
-  const plan: CopyPlan<C> = { install: [], stale: [], fresh: 0, restamp: [], missing: [], drifted: [], unbuildable: [] };
+  const plan: CopyPlan<C> = { install: [], replan: [], stale: [], fresh: 0, restamp: [], missing: [], drifted: [], unbuildable: [] };
   for (const req of input.requests) {
     const had = target.get(req.file);
     if (!req.ok) {
@@ -51,6 +56,12 @@ export function planPreconOverviewCopy<C>(input: {
     }
     const src = source.get(req.file);
     if (had && had.inputHash === req.hash) {
+      // A plan is written onto a row after its Overview and is no part of the request's hash, so a fitting row whose plan
+      // the target lacks, or holds an older one of, takes the source's content. A source without a plan never takes the target's away.
+      if (src?.plan && src.plan !== (had.plan ?? null) && src.inputHash === req.hash && src.listFingerprint === req.list) {
+        plan.replan.push(src);
+        continue;
+      }
       // The target's row was written for exactly these inputs (the request carries the list), so it
       // fits: left alone, or stamped current again if an earlier re-check had marked it not.
       if (had.current) plan.fresh += 1;
