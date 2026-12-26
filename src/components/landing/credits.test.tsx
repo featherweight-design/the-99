@@ -119,7 +119,7 @@ describe("Credits", () => {
       const paid = listedTools({ units: 2 });
       expect(paid.map((t) => runCost(t, true, 2))).toEqual([3, 2, 2, 1, 1, 1, 1]);
       expect(listedTools({ units: 2 }, "up").map((t) => runCost(t, true, 2))).toEqual([1, 1, 1, 1, 2, 2, 3]);
-      paid.forEach((t, i) => expect(rows.at(i - paid.length)).toContain(t.name));
+      paid.forEach((t, i) => expect(rows.at(i - paid.length)).toContain("row" in t ? t.row : t.name));
       const first = rows.at(-paid.length);
       expect(first).toContain(landingCopy.guidedTool.name);
       expect(first).toContain(landingCopy.credits.many(3));
