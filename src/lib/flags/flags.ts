@@ -7,6 +7,7 @@ import { publicLandingEnabled, publicPagesEnabled } from "../public/flag";
 import { paymentsEnabled, welcomeCreditsEnabled } from "../payments/flag";
 import { preconUpgradeEnabled } from "../precons/upgrade/flag";
 import { scanLabEnabled } from "../scan-lab/flag";
+import { strategyIdeasEnabled } from "../commander-strategies/flag";
 import { feedbackEnabled } from "../feedback/flag";
 import { flyerTrialEnabled } from "../flyer/flag";
 import { publicDeckLinksEnabled } from "../decks/public-link-flag";
@@ -41,6 +42,7 @@ export const SWITCH_FLAGS: Readonly<Record<SwitchName, (env: NodeJS.ProcessEnv) 
   RELEASE_ENABLED: releaseEnabled,
   REWARD_CREDITS_ENABLED: rewardCreditsEnabled,
   SCAN_LAB_ENABLED: scanLabEnabled,
+  STRATEGY_IDEAS_ENABLED: strategyIdeasEnabled,
   PUSH_ENABLED: pushEnabled,
   WELCOME_CREDITS_ENABLED: welcomeCreditsEnabled,
 };

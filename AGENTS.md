@@ -89,6 +89,7 @@ Every `pnpm probe:*` script, its fixture discipline and what it proves lives in 
 - `collection-features.md` — Collection Sync, deck-owned import, card scanning (scan-index), wishlist.
 - `combos-staples.md` — Spellbook ingest, near combos, `Combo refresh`, staples.
 - `commander-index.md` — the EDHREC index, prose and its caps, labels, `db:index-due`.
+- `commander-strategies.md` — Strategies for this commander: the table, loading and copying the written ones.
 - `commanders-place.md` — the Commanders place and its paths.
 - `contact-sheet.md` — contact sheets, `check:shared`, `surface.mjs`.
 - `signed-in-probe.md` — `pnpm probe:routes`: look at signed-in routes at phone and desktop; a signed-in UI PR cites its sheet.
