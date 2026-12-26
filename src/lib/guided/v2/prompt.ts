@@ -7,6 +7,7 @@ import type { WordsChip } from "../../words/rules";
 import type { PoolMode } from "../constants";
 import { readBlock, type CommanderRead } from "./commander-read";
 import type { DraftPoolCard } from "./pool";
+import type { StrategyCard } from "../../commander-strategies/types";
 
 /**
  * Guided build v2's draft prompt (plan phase 2b): the model drafts the deck's nonland cards from a numbered pool, most important
@@ -18,7 +19,10 @@ import type { DraftPoolCard } from "./pool";
 
 export type DraftInput = {
   commanders: readonly { oracleId?: string; name: string; manaCost: string | null; typeLine: string; oracleText: string | null }[];
-  strategy: { label: string; blurb: string };
+  /** `cards`: a commander strategy's own cards and their jobs. Code keeps every one the pool holds (marked KEEP). */
+  strategy: { label: string; blurb: string; cards?: readonly StrategyCard[] };
+  /** A commander strategy added beside the chosen one: a handful of cards, never the lead. */
+  beside?: { label: string; blurb: string; cards: readonly StrategyCard[] } | null;
   /** What the commander's own text asks for (`commander-read.ts`); null when the read failed. */
   read: CommanderRead | null;
   /** The commander's other strategies: co-themes the deck may carry where they serve the chosen one. */
@@ -149,16 +153,24 @@ function combosBlock(i: DraftInput): string {
   return lines.length ? `\n\nCOMBOS the pool can build (pool numbers; each is a two-card combo that wins or loops)\n${lines.join("\n")}` : "";
 }
 
+/** A strategy's cards that the pool holds, by name, with what each does there. Those left out (not owned, no price) are never named. */
+function strategyCardsLine(pool: readonly DraftPoolCard[], cards: readonly StrategyCard[] | undefined): string {
+  const names = new Map(pool.map((c) => [c.oracleId, c.name]));
+  const lines = (cards ?? []).flatMap((c) => (names.has(c.oracleId) ? [`- ${names.get(c.oracleId)}: ${c.job}`] : []));
+  return lines.length ? `\nIts cards, all in the deck already (marked KEEP); build around them:\n${lines.join("\n")}` : "";
+}
+
 export function buildDraftPrompt(i: DraftInput): { system: string; user: string } {
   const commanders = i.commanders.map((c) => `${c.name} | ${c.manaCost ?? ""} | ${c.typeLine} | ${oracle(c.oracleText)}`).join("\n");
   const others = i.otherThemes.length ? `\nThe commander also supports: ${i.otherThemes.join(", ")}. Carry those only where they serve the chosen strategy.` : "";
+  const beside = i.beside ? `\n\nADDED BESIDE IT: ${i.beside.label}. ${i.beside.blurb} It takes a few slots and never leads: support its cards where the chosen strategy allows.${strategyCardsLine(i.pool, i.beside.cards)}` : "";
   const asks = asksBlock(i.chips);
   const words = i.words?.trim() ? `\n\n${playerText("WHAT THE PLAYER WANTS, in their own words", i.words.trim(), READ_WORDS_MAX_CHARS)}` : "";
   const want = i.nonlandTarget + DRAFT_SPARE;
   const user = `COMMANDER
 ${commanders}
 
-CHOSEN STRATEGY: ${i.strategy.label}. ${i.strategy.blurb}${others}${readBlock(i.read) ? `\n\n${readBlock(i.read)}` : ""}
+CHOSEN STRATEGY: ${i.strategy.label}. ${i.strategy.blurb}${strategyCardsLine(i.pool, i.strategy.cards)}${others}${beside}${readBlock(i.read) ? `\n\n${readBlock(i.read)}` : ""}
 
 CHOSEN BRACKET: ${BRACKET_RULE[i.bracket]}${combosBlock(i)}
 

@@ -128,7 +128,7 @@ export default async function NewDeckPage({
           selectedOracleIds={selected}
           picks={picks}
           commanderHref={commanderHref}
-          strategyName={strategy?.name ?? null}
+          strategy={strategy}
           pairing={pairing}
           guided={guided}
           handOff={handOff}

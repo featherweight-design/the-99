@@ -29,7 +29,7 @@ export const GUIDED_LOST_AFTER = 2;
 
 /** Pure: the pick a retry sends again, from the run's own row. */
 export function picksOfRun(run: GuidedState) {
-  return { strategyKey: run.strategyKey, bracket: run.bracketTarget, poolMode: run.poolMode, budgetCents: run.budgetCents, kept: run.kept, direction: run.direction ?? null };
+  return { strategyKey: run.strategyKey, bracket: run.bracketTarget, poolMode: run.poolMode, budgetCents: run.budgetCents, kept: run.kept, direction: run.direction ?? null, ...(run.strategies?.length ? { strategies: run.strategies.map((s) => s.id) } : {}) };
 }
 
 export function useGuidedRun(deckId: string, initial: GuidedState): GuidedRun {

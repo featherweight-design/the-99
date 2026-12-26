@@ -30,6 +30,8 @@ import { checkDraft, type DraftChecked } from "./validate";
 import { draftFacts, RUN_THEMES_MAX, runThemes } from "./facts";
 import { cachedCommanderRead, type ReadCacheDeps } from "./read-cache";
 import { reportSurvived } from "../../sentry/survived";
+import { PLAN_KEY, strategyBlurb } from "../../commander-strategies/plan";
+import type { RunStrategy } from "../../commander-strategies/types";
 
 /**
  * Guided build v2's run (plan phase 2b): the model drafts the deck from a tagged pool, code checks it, a critic takes a second
@@ -86,6 +88,9 @@ export type V2Picks = {
   themes?: unknown;
   /** The decks the player selected under Take cards from your decks? (Hugh, 2026-12-22): their held copies count free (`poolOwnership`). */
   pullDeckIds?: readonly string[];
+  /** The commander strategies to follow, TRUSTED: the caller resolved them (`strategiesForRun`). A whole deck stands as the strategy, with
+   *  the read's themes left out; an addition sits beside whatever leads. */
+  strategies?: readonly RunStrategy[];
 };
 
 export type V2Begin =
@@ -298,9 +303,13 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
   // read the sheet cached is the one found here.
   const readOffered = (await guidedStrategies(userId, deck.commanderIds, [])).map((x) => ({ key: x.key, label: x.label }));
   // What the player asked for beyond the offer: the commander's own themes, or a theme only the read names (no key of its own).
-  const askedKeys = [picks.strategyKey, ...sentKeys(picks.themes)].filter((k) => !strategies.some((s) => s.key === k));
+  // A whole-deck strategy leads in place of all of them: mixing the two pulled test decks back to the usual one.
+  const planned = picks.strategies?.find((s) => s.kind === "build") ?? null;
+  const beside = picks.strategies?.find((s) => s.kind === "add") ?? null;
+  const strategyCards = [...new Set((picks.strategies ?? []).flatMap((s) => s.cards.map((c) => c.oracleId)))];
+  const askedKeys = planned ? [] : [picks.strategyKey, ...sentKeys(picks.themes)].filter((k) => !strategies.some((s) => s.key === k));
   const asked = await commanderThemes(deck.commanderIds, deck.lines, askedKeys);
-  const pick: BuildTheme | null = [...strategies, ...asked].find((s) => s.key === picks.strategyKey)
+  const pick: BuildTheme | null = planned ? { key: PLAN_KEY, label: planned.name, blurb: strategyBlurb(planned) } : [...strategies, ...asked].find((s) => s.key === picks.strategyKey)
     ?? await readTheme(picks.strategyKey, commanders, readOffered, deps.readCache);
   if (!pick) return { ok: false, reason: "notOffered" };
 
@@ -320,7 +329,8 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
 
   const body = deckBodySize(deck.commanderIds.length > 1);
   const promptFor = (read: CommanderRead | null, combos: readonly (readonly string[])[] = []) => buildDraftPrompt({
-    commanders, read, strategy: { label: pick.label, blurb: pick.blurb }, otherThemes: strategies.filter((s) => s.key !== pick.key).map((s) => s.label),
+    commanders, read, strategy: { label: pick.label, blurb: pick.blurb, cards: planned?.cards }, otherThemes: planned ? [] : strategies.filter((s) => s.key !== pick.key).map((s) => s.label),
+    beside: beside && { label: beside.name, blurb: strategyBlurb(beside), cards: beside.cards },
     bracket: picks.bracket, mode: picks.poolMode, budgetCents, chips, words: resolved?.text.trim() || null, pool, nonlandTarget: body - 34, reasonWords: models.trim?.reasonWords, keySentences: models.trim?.keySentences,
     combos,
   });
@@ -328,11 +338,11 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
   const offered = [...strategies, ...asked].map((x) => ({ key: x.key, label: x.label }));
   // The run is named by the theme the player led with. The strategy pick is the first theme that HAS a key, so a lead the read
   // alone names would otherwise wait, and sit on the deck's tile, under the second theme's name.
-  const sentLead = Array.isArray(picks.themes) ? (picks.themes[0] as { key?: unknown; label?: unknown } | null | undefined) : null;
+  const sentLead = !planned && Array.isArray(picks.themes) ? (picks.themes[0] as { key?: unknown; label?: unknown } | null | undefined) : null;
   const lead = sentLead && sentLead.key == null && typeof sentLead.label === "string" ? await readTheme(`label:${sentLead.label}`, commanders, readOffered, deps.readCache) : null;
   const started = await startGuided(userId, deckId, {
     strategy: { key: pick.key, label: (lead ?? pick).label }, bracketTarget: picks.bracket, poolMode: picks.poolMode, poolCapCents: null, budgetCents, kept,
-    direction: resolved?.body.trim() || null, draft: { startDeck }, units: GUIDED_V2_UNITS,
+    direction: resolved?.body.trim() || null, draft: { startDeck }, units: GUIDED_V2_UNITS, strategies: picks.strategies,
   }, models.draft, now);
   if (started.kind === "in_flight") return { ok: false, reason: "inFlight" };
   if (started.kind !== "started") return { ok: false, reason: started.kind };
@@ -351,7 +361,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       return report;
     };
     try {
-      pool = await loadDraftPool(userId, deckId, deck, { bracket: picks.bracket, mode: picks.poolMode, chips, themeTypes, store, pinned, poolMax: models.trim?.poolMax, pullDecks: picks.pullDeckIds ?? [], ...(budgetCents !== null ? { cardCapCents: budgetCardCap(budgetCents) } : {}) });
+      pool = await loadDraftPool(userId, deckId, deck, { bracket: picks.bracket, mode: picks.poolMode, chips, themeTypes, store, pinned, strategyCards, poolMax: models.trim?.poolMax, pullDecks: picks.pullDeckIds ?? [], ...(budgetCents !== null ? { cardCapCents: budgetCardCap(budgetCents) } : {}) });
       report.poolSize = pool.length;
       // Nothing to draft from: failed before any call, so nothing is billed and the run's credits come back (a failed run is
       // refunded, `finishGuided`), so a retry on the same picks costs nothing. The pool reads the EDHREC index and the player's
@@ -374,9 +384,11 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       // The themes the player kept steer the draft: a read theme they removed is not asked for, an offer they added is.
       // A retry sends the pick alone: one the commander's own themes answered leads the read's.
       const sent = picks.themes ?? (asked.some((a) => a.key === pick.key) ? [pick, ...(read?.themes ?? [])] : undefined);
-      const themes = runThemes(sent, read, offered, { key: pick.key, label: pick.label });
+      const themes = planned ? [{ label: planned.name, key: null }] : runThemes(sent, read, offered, { key: pick.key, label: pick.label });
       // With no read the kept themes still reach the draft: they are the player's, not the read's.
-      if (read || Array.isArray(sent)) read = steerRead(read ?? { themes: [], notes: [] }, themes);
+      // A whole-deck strategy leaves the read's themes out of the draft and out of what the second look counts; its notes stay.
+      if (planned) read = read && { ...read, themes: [] };
+      else if (read || Array.isArray(sent)) read = steerRead(read ?? { themes: [], notes: [] }, themes);
       report.read = read;
       await stage(handle, "drafting", { themes: themes.map((t) => t.label) });
       const combosOf = deps.combosOf ?? liveCombos;
@@ -409,7 +421,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
         try {
           const short = readShortfalls(read, checked.picks.filter((p) => !p.land).map((p) => ({ ...byPoolId.get(p.oracleId)!, role: p.role })));
           const numbered = criticNumbering(checked, pool, short.length ? (c) => short.some((t) => t.test(c)) : undefined);
-          const criticOut = await (deps.criticCall ?? liveCriticCall(models.critic))(buildCriticPrompt({ commanders, strategy: `${pick.label}. ${pick.blurb}`, checked, numbered, short }));
+          const criticOut = await (deps.criticCall ?? liveCriticCall(models.critic))(buildCriticPrompt({ commanders, strategy: `${pick.label}. ${pick.blurb}${beside ? ` Beside it: ${beside.name}. ${strategyBlurb(beside)}` : ""}`, checked, numbered, short }));
           if (criticOut.usage) billed.push({ model: models.critic, usage: criticOut.usage, step: "critic", effort: null });
           calls = 2;
           if (criticOut.ok) {

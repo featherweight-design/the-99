@@ -35,6 +35,7 @@ import { carryIn } from "../../lib/guided/carry-in";
 import { guidedChoice, GUIDED_READING, OFFER_SETTLE_MS, type GuidedChoice } from "../../lib/guided/choice";
 import type { GuidedOffer } from "../../lib/guided/offer";
 import type { GuidedPicks } from "../../lib/guided/run";
+import type { StrategyToBuild } from "../../lib/commander-strategies/types";
 import { GuidedSheet } from "./guided/guided-sheet";
 import { foldIntroForVisit, useCommanderRead } from "./guided/use-commander-read";
 import { guidedOfferAction, hideGuidedIntroAction, readWordsAction } from "../../app/decks/guided-actions";
@@ -74,8 +75,8 @@ interface CreatePreFilledProps {
   /** Those picks as the screen draws them (name, image, owned), and the commander's own page where they are changed. */
   picks?: SelectedPick[];
   commanderHref?: string | null;
-  /** The strategy those picks belong to, when the commander page carried one ("Build with this"). */
-  strategyName?: string | null;
+  /** The strategy those picks are, when the commander page carried one ("Build with this"): Guided build offers it already picked. */
+  strategy?: StrategyToBuild | null;
   /** Who can lead beside the commander, the player's own and those to buy; null draws no partner slot. */
   pairing?: PartnerChoices | null;
   /**
@@ -120,7 +121,7 @@ export function CreatePreFilled({
   selectedOracleIds,
   picks: carried = [],
   commanderHref = null,
-  strategyName = null,
+  strategy = null,
   pairing = null,
   guided: soloGuided = null,
   handOff,
@@ -158,7 +159,7 @@ export function CreatePreFilled({
   const build: CreateBuildKind = picked === "guided" && !(guided && guidedChoice(guided).state === "ready") ? "free" : picked;
   const [sheet, setSheet] = useState(false);
   // Guided v2 (S1): the commander read, asked once the sheet opens on a v2 offer.
-  const [commanderRead, retryCommanderRead] = useCommanderRead(oracleId, partnerId, sheet && guided?.v2 === true);
+  const [commanderRead, retryCommanderRead] = useCommanderRead(oracleId, partnerId, sheet && guided?.v2 === true, strategy?.id);
   // The typed direction lives here, not in the sheet: closing the sheet keeps the words (C11/E7), leaving the screen drops them.
   const [direction, setDirection] = useState<string | undefined>(undefined);
   // Decision 9: the words read back as chips. Read when Next leaves the Strategy step with words that changed since the last read;
@@ -261,14 +262,18 @@ export function CreatePreFilled({
     });
   }
 
+  // Guided v2 takes a carried strategy as a strategy, so its cards are no picks of their own there.
+  const asStrategy = guided?.v2 === true ? strategy : null;
   function confirmGuided(picksOut: GuidedPicks) {
     const trimmed = deckName.trim();
+    // The sheet that offered strategies answers for the carried one, removed or kept; `createDeck` places the cards of what it picked.
+    const selected = asStrategy && picksOut.strategies ? undefined : selectedOracleIds;
     startTransition(async () => {
       try {
         // The answers steer the free fill under the run as they do for the free build; the picks go to the guided start, which re-checks each.
         // The read goes with the words it answers; the server re-checks the pairing (its key) and uses it only then.
         const words = read.at === "read" && readFor.current === (picksOut.direction ?? "") ? { read: read.read, removed: [...read.removed] } : null;
-        await createDeck(oracleId, trimmed, selectedOracleIds, partnerId, handOff?.create ?? null, "guided", { ...picksOut, words });
+        await createDeck(oracleId, trimmed, selected, partnerId, handOff?.create ?? null, "guided", { ...picksOut, words });
       } catch (err) {
         rethrowAfterRedirect(err, () => captureEngagement("deck_created", { source: "guided" }));
         captureClientError("deck.create-guided", err);
@@ -282,7 +287,7 @@ export function CreatePreFilled({
     : null;
   const guidedKeeps = [
     ...(handOff?.answers.card ? [guidedBuildCopy.sheet.cards.around(handOff.answers.card.name)] : []),
-    ...(picks.length > 0 ? [guidedBuildCopy.sheet.cards.picks(picks.length)] : []),
+    ...(picks.length > 0 && !asStrategy ? [guidedBuildCopy.sheet.cards.picks(picks.length)] : []),
   ];
 
   const partnerSlot = pairing ? (
@@ -317,7 +322,8 @@ export function CreatePreFilled({
           direction={direction}
           onDirection={setDirection}
           searchCards={searchGuidedCards}
-          extraKept={(selectedOracleIds ?? []).filter((id) => id !== partnerId)}
+          extraKept={asStrategy ? [] : (selectedOracleIds ?? []).filter((id) => id !== partnerId)}
+          strategy={asStrategy && { ...asStrategy, cardIds: asStrategy.cardIds.filter((id) => id !== partnerId) }}
           keeps={guidedKeeps}
           pending={isPending}
           onConfirm={confirmGuided}
@@ -569,7 +575,7 @@ export function CreatePreFilled({
               partner={partnerName ? shortCommanderName(partnerName) : undefined}
               picks={picks}
               commanderHref={commanderHref}
-              strategyName={strategyName}
+              strategyName={strategy?.name ?? null}
               disabled={isPending}
               guided={guidedRow}
             />

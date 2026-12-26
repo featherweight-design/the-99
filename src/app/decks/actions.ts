@@ -60,6 +60,7 @@ import { answerColumnsFor, retryAnswersOf, validateCreateAnswers, type AnswerCol
 import { sanitizeSelection } from "../../lib/decks/selection-param";
 import { isCreateBuildKind, type CreateBuildKind } from "../../lib/decks/build-kind";
 import { beginGuided, type GuidedPicks } from "../../lib/guided/run";
+import { strategyCardsToPlace } from "../../lib/commander-strategies/build";
 import { landingAfterCreate } from "../../lib/guided/sheet";
 import { preconUpgradeEnabled } from "../../lib/precons/upgrade/flag";
 import { guidedV2Enabled } from "../../lib/guided/v2/flag";
@@ -187,8 +188,9 @@ export async function createDeck(
     // inside the insert's own VALUES list.
     // The build-around card is always placed (§3.0), so it joins the selection and passes the
     // same legality check as any other pick.
+    const strategyCards = build === "guided" && guided?.strategies ? await strategyCardsToPlace(userId, commanderIds, guided.strategies, guided.poolMode === "owned", env) : [];
     const requested = sanitizeSelection([
-      ...(asked?.cardOracleId ? [asked.cardOracleId] : []), ...selectedOracleIds,
+      ...(asked?.cardOracleId ? [asked.cardOracleId] : []), ...selectedOracleIds, ...strategyCards,
     ]);
     const candidates = requested.length > 0
       ? await db

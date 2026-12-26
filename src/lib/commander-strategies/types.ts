@@ -31,5 +31,11 @@ export type TypicalView = {
   cards: (StrategyCardView & { inclusionPct: number | null })[];
 };
 export type CommanderStrategiesView = { typical: TypicalView | null; ideas: IdeaView[] };
+/** A strategy as a run stores it, so a retry sends the one it was given and an old result still draws after the strategies are rewritten. */
+export type RunStrategy = {
+  id: string; kind: StrategyKind;
+  name: string; pitch: string; wins: string; turns: string; early: string; catch: string;
+  hingeOracleId: string | null; cards: StrategyCard[];
+};
 /** A strategy carried into New deck: its cards are the deck's kept cards. */
 export type StrategyToBuild = { id: string; name: string; cardIds: string[] };

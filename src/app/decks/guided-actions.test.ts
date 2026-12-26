@@ -45,7 +45,7 @@ vi.mock("../../lib/decks/availability-query", () => ({
   // Read from this deck's vantage, or a card it holds reads as another deck's.
   loadAvailability: async (_u: string, o: { excludeDeckId?: string }) => (o.excludeDeckId ? h.seen : new Map()),
 }));
-vi.mock("../../lib/guided/v2/pool-load", () => ({ pulledCopies: (a: { pulled?: number } | undefined, pullable: ReadonlySet<string>) => (pullable.has("d1") ? a?.pulled ?? 0 : 0) }));
+vi.mock("../../lib/guided/v2/pull-ownership", () => ({ pulledCopies: (a: { pulled?: number } | undefined, pullable: ReadonlySet<string>) => (pullable.has("d1") ? a?.pulled ?? 0 : 0) }));
 vi.mock("../../lib/stores/preference", () => ({ readerStoreForPage: async () => "tcgplayer" }));
 vi.mock("../../lib/guided/v2/flag", () => ({ guidedV2Enabled: () => h.v2 }));
 vi.mock("../../lib/guided/v2/ready-read", () => ({ readDraftReady: h.draftReady }));

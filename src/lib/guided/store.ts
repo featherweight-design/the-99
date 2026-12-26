@@ -15,6 +15,7 @@ import type { BuiltPart, RunPlan } from "./ready";
 import type { GuidedFacts, ReadyRole, ReadyTheme } from "./ready-v2";
 import { GUIDED_STAGES, type GuidedStage, type StageFacts } from "./stages";
 import { reportSurvived } from "../sentry/survived";
+import type { RunStrategy } from "../commander-strategies/types";
 
 /**
  * Guided build's writes and reads. SERVER-ONLY: it imports the database. The shape is Upgrade this precon's store
@@ -39,6 +40,8 @@ export type GuidedParams = {
   draft?: { startDeck: StartRow[] };
   /** Credits the run reserves: `GUIDED_UNITS` unless the caller says otherwise (guided v2 drafts for `GUIDED_V2_UNITS`). */
   units?: number;
+  /** The commander strategies the run follows, stored as given: a retry sends them again. */
+  strategies?: readonly RunStrategy[];
 };
 
 export type StartedGuided =
@@ -87,6 +90,7 @@ export async function startGuided(userId: string, deckId: string, params: Guided
         userId, deckId, strategyKey: params.strategy.key, strategyLabel: params.strategy.label, bracketTarget: params.bracketTarget,
         poolMode: params.poolMode, poolCapCents: params.poolCapCents, budgetCents: params.budgetCents, kept: [...params.kept], direction: params.direction,
         ...(params.draft ? { kind: "draft", startDeck: params.draft.startDeck } : {}),
+        ...(params.strategies?.length ? { strategies: [...params.strategies] } : {}),
         status: "pending", modelCallId: unit.id, model, createdAt: now,
       }).returning({ id: guidedBuilds.id });
       return { runId: row.id, callId: unit.id };
@@ -230,6 +234,8 @@ export type GuidedState = {
   /** Guided v2 Ready (addendum-ready-trust): the themes a draft run built toward (lead first), what code checked on the draft, and
    *  the draft's cards by role. Absent or null on a swaps run, an older run, or a failed read: Ready draws the v1 sections. */
   themes?: ReadyTheme[] | null;
+  /** The commander strategies a draft run follows, whole deck first; null when none. */
+  strategies?: RunStrategy[] | null;
   facts?: GuidedFacts | null;
   roles?: ReadyRole[] | null;
   /** The commander's short name, for the weighed row's head. */
@@ -247,7 +253,7 @@ export async function readGuidedState(userId: string, deckId: string): Promise<G
     bracketBefore: guidedBuilds.bracketBefore, bracketAfter: guidedBuilds.bracketAfter, bracketTarget: guidedBuilds.bracketTarget,
     poolMode: guidedBuilds.poolMode, budgetCents: guidedBuilds.budgetCents, kept: guidedBuilds.kept, direction: guidedBuilds.direction, errorClass: guidedBuilds.errorClass,
     kind: guidedBuilds.kind, draftApplied: guidedBuilds.draftApplied, stage: guidedBuilds.stage, stageFacts: guidedBuilds.stageFacts,
-    themes: guidedBuilds.themes, facts: guidedBuilds.facts, readySeenAt: guidedBuilds.readySeenAt,
+    themes: guidedBuilds.themes, strategies: guidedBuilds.strategies, facts: guidedBuilds.facts, readySeenAt: guidedBuilds.readySeenAt,
   })
     .from(guidedBuilds)
     .innerJoin(decks, eq(decks.id, guidedBuilds.deckId))
@@ -262,7 +268,7 @@ export async function readGuidedState(userId: string, deckId: string): Promise<G
     bracketBefore: r.bracketBefore, bracketAfter: r.bracketAfter, bracketTarget: r.bracketTarget, poolMode: r.poolMode as PoolMode, budgetCents: r.budgetCents,
     kept: r.kept, direction: r.direction, errorClass: r.errorClass,
     ...(r.kind === "draft" ? {
-      stage: isStage(r.stage) ? r.stage : null, stageFacts: r.stageFacts ?? null, themes: r.themes ?? null, facts: r.facts ?? null,
+      stage: isStage(r.stage) ? r.stage : null, stageFacts: r.stageFacts ?? null, themes: r.themes ?? null, strategies: r.strategies ?? null, facts: r.facts ?? null,
       readySeenAt: r.readySeenAt ? new Date(r.readySeenAt) : null,
     } : {}),
   };

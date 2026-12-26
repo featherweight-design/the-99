@@ -156,7 +156,7 @@ describe("CreatePreFilled", () => {
     createDeck.mockClear();
     const picks = many(6);
     const ids = picks.map((p) => p.oracleId);
-    render(<CreatePreFilled {...base} selectedOracleIds={ids} picks={picks} strategyName="Walkers from the yard" />);
+    render(<CreatePreFilled {...base} selectedOracleIds={ids} picks={picks} strategy={{ id: "walkers", name: "Walkers from the yard", cardIds: ids }} />);
     const block = screen.getByTestId("build-picks");
     expect(block.textContent).toContain(guidedBuildCopy.choice.withStrategy.label);
     expect(block.textContent).toContain("Walkers from the yard");

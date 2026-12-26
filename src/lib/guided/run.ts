@@ -26,6 +26,9 @@ import { finishGuided, guidedStartBlocked, reapGuided, startGuided, type GuidedH
 import type { ReadyTheme } from "./ready-v2";
 import { guidedV2Enabled } from "./v2/flag";
 import { markGuidedIntroSeen } from "./intro-seen";
+import { strategiesForRun } from "../commander-strategies/build";
+import { PLAN_KEY } from "../commander-strategies/plan";
+import type { RunStrategy } from "../commander-strategies/types";
 import { reportSurvived } from "../sentry/survived";
 
 /**
@@ -58,6 +61,9 @@ export type GuidedPicks = {
   themes?: readonly ReadyTheme[] | null;
   /** Guided v2: the decks selected under Take cards from your decks? (Hugh, 2026-12-22). Untrusted: kept to well-formed ids (`pullDeckIds`). */
   pullDeckIds?: readonly string[] | null;
+  /** Guided v2: the commander strategies picked on the Strategy step, by id: a whole deck, an addition, or both. Untrusted: `strategiesForRun`
+   *  finds each for this commander, and one that isn't found refuses the start. */
+  strategies?: readonly string[] | null;
 };
 
 /** A deck holds 99 cards: more kept ids than that is not a deck's list. */
@@ -243,11 +249,18 @@ export const beginV2: GuidedV2Start = async (userId, deckId, picks, words, env, 
   const blocked = await guidedStartBlocked(userId, deckId);
   if (blocked) return { ok: false, reason: blocked === "in_flight" ? "inFlight" : "current" };
   let chips: WordsChip[] = [];
+  let strategies: RunStrategy[] = [];
+  const deck = words.trim() !== "" || picks.strategies ? await loadGuidedDeck(userId, deckId) : null;
+  if (deck && picks.strategies) {
+    const found = await strategiesForRun(userId, deck.commanderIds, picks.strategies, env, deckId);
+    if (found === null) return { ok: false, reason: "notOffered" };
+    strategies = found;
+  }
   if (words.trim() !== "") {
-    const deck = await loadGuidedDeck(userId, deckId);
     if (!deck) return { ok: false, reason: "notFound" };
     // A plain theme of the commander read (`label:`) is checked against the cached read at the start (`beginGuidedV2`).
-    const known = picks.strategyKey.startsWith("label:")
+    // A whole-deck strategy, checked above, is the pick itself.
+    const known = (picks.strategyKey === PLAN_KEY && strategies.some((s) => s.kind === "build")) || picks.strategyKey.startsWith("label:")
       || (await guidedStrategies(userId, deck.commanderIds, deck.lines)).some((s) => s.key === picks.strategyKey)
       || (await commanderThemes(deck.commanderIds, deck.lines, [picks.strategyKey])).length > 0;
     if (!known) return { ok: false, reason: "notOffered" };
@@ -262,7 +275,7 @@ export const beginV2: GuidedV2Start = async (userId, deckId, picks, words, env, 
   const begun = await beginGuidedV2(userId, deckId, {
     strategyKey: picks.strategyKey, bracket: picks.bracket, poolMode: picks.poolMode,
     budgetCents: picks.poolMode === "budget" ? picks.budgetCents : null, kept: picks.kept, direction: words.trim() === "" ? null : words, themes: picks.themes,
-    pullDeckIds: pullDeckIds(picks.pullDeckIds),
+    pullDeckIds: pullDeckIds(picks.pullDeckIds), strategies,
   }, chips, env, { now: () => now });
   if (!begun.ok) return begun;
   // H4: the first drafted build folds How it works for good. The pool loads inside the run, so the mark waits for it: a run that

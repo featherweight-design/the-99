@@ -52,6 +52,26 @@ describe("buildDraftPrompt bracket", () => {
   });
 });
 
+describe("buildDraftPrompt strategies", () => {
+  const card = (id: string) => ({
+    oracleId: id, name: `Name ${id}`, manaCost: null, typeLine: "Sorcery", oracleText: null, cmc: 2, roles: [], inclusion: null, gameChanger: false,
+    fastMana: false, theme: false, land: false, source: "buy" as const, cents: 100, keep: true, inDeck: false,
+  });
+
+  it("lists a strategy's cards with their jobs, leaving out any the pool could not hold", () => {
+    const { user } = buildDraftPrompt(input({ pool: [card("a")], strategy: { label: "Walkers", blurb: "Recast them.", cards: [{ oracleId: "a", job: "refills" }, { oracleId: "gone", job: "never named" }] } }));
+    expect(user).toContain("Recast them.\nIts cards, all in the deck already (marked KEEP); build around them:\n- Name a: refills");
+    expect(user).not.toContain("never named");
+    expect(user).not.toContain("ADDED BESIDE IT");
+  });
+
+  it("adds a smaller strategy beside whatever leads", () => {
+    const { user } = buildDraftPrompt(input({ pool: [card("a")], beside: { label: "Dice", blurb: "Roll more.", cards: [{ oracleId: "a", job: "rolls" }] } }));
+    expect(user).toContain("ADDED BESIDE IT: Dice. Roll more. It takes a few slots and never leads");
+    expect(user).toContain("- Name a: rolls");
+  });
+});
+
 describe("CRITIC_SYSTEM reasons", () => {
   it("asks each swap for one sentence about the card coming in, never the card it replaces", () => {
     expect(CRITIC_SYSTEM).toContain("one complete sentence, at most 25 words");

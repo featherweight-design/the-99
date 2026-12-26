@@ -253,6 +253,29 @@ describe("beginGuidedV2 themes beyond the offer", () => {
     return { users, draftCall };
   };
 
+  it("builds a whole-deck strategy in place of every theme, with an addition beside it, and stores both", async () => {
+    poolLoad.mockResolvedValue([card(1, { keep: true }), card(2), card(3)]);
+    const strategy = (id: string, kind: "build" | "add", cards: string[]) => ({ id, kind, name: `Named ${id}`, pitch: `${id} pitch.`, wins: `${id} wins.`, turns: "", early: "", catch: "", hingeOracleId: null, cards: cards.map((oracleId) => ({ oracleId, job: `job ${oracleId}` })) });
+    const strategies = [strategy("deck", "build", ["o1"]), strategy("side", "add", ["o2"])];
+    let user = "", critic = "";
+    const draftCall: DraftCall = async (req) => { user = req.user; return { ok: true, usage, value: { cards: [{ n: 1, role: "engine", reason: "r" }], winCons: [1], plan: ["a", "b", "c"] } }; };
+    const criticCall: CriticCall = async (req) => { critic = req.user; return { ok: true, usage, value: { swaps: [] } }; };
+    const begun = await beginGuidedV2("u", "d", { ...picks, strategyKey: "plan", themes: [{ label: "Elves", key: "elves" }], strategies }, [], {} as NodeJS.ProcessEnv, { draftCall, criticCall, readCall, combosOf: noCombos });
+    expect(begun.ok).toBe(true);
+    if (!begun.ok) return;
+    expect(start.mock.calls[0][2]).toMatchObject({ strategyKey: "plan", strategyLabel: "Named deck", strategies });
+    await begun.run();
+    expect(poolLoad.mock.calls[0][3]).toMatchObject({ strategyCards: ["o1", "o2"] });
+    expect(user).toContain("Named deck");
+    expect(user).toContain("deck pitch. deck wins.");
+    expect(user).toContain("- Card 1: job o1");
+    expect(user).toContain("ADDED BESIDE IT: Named side.");
+    expect(user).not.toContain("Elves");
+    expect(critic).toContain("Named deck");
+    expect(critic).toContain("Beside it: Named side.");
+    expect(finish.mock.calls[0][1]).toMatchObject({ status: "done", themes: [{ label: "Named deck", key: null }] });
+  });
+
   it("starts on the commander's own theme no card count offered, by our label, and still asks for it when the read fails", async () => {
     const { users, draftCall } = drafting();
     const begun = await beginGuidedV2("u", "d", lands, [], env, { draftCall, readCall: async () => ({ ok: false, errorClass: "timeout" }), combosOf: noCombos, models });
