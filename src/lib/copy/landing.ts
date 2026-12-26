@@ -254,7 +254,7 @@ export const landingCopy = {
       note: (dayCount: number) => `when you join, for ${dayCount} days`,
     },
     /** READINESS-audit finding 11 DEFECT: "1 free credit a day", and it comes back 24 hours after use (never "+1", never "free run"). */
-    daily: { figure: "1", label: "free credit a day", note: "daily refresh 24 hours after you use it" },
+    daily: { figure: "1", label: "free credit a day", note: "back 24 hours after you use it" },
     /** Reward credits: the free credit is weekly, and there is more to earn. */
     weekly: { figure: "1", label: "free credit a week", note: "plus more you can earn" },
     /** The picture under the block: fifteen diamonds, three over each writing tool. */
