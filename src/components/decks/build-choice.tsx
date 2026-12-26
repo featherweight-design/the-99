@@ -66,11 +66,13 @@ function useRowTiles() {
 function PicksGrid({ picks }: { picks: SelectedPick[] }) {
   const [ref, tiles] = useRowTiles();
   const [all, setAll] = useState(false);
+  const id = useId();
   return (
     <>
-      <ul ref={ref} className={`m-0 grid list-none grid-cols-[repeat(auto-fill,64px)] gap-x-[8px] overflow-hidden p-0 ${all ? "gap-y-[12px]" : "auto-rows-[0px] grid-rows-[auto]"}`}>
-        {picks.map((p) => (
-          <li key={p.oracleId} className="flex w-[64px] flex-none flex-col gap-[4px]">
+      <ul ref={ref} id={id} className={`m-0 grid list-none grid-cols-[repeat(auto-fill,64px)] gap-x-[8px] overflow-hidden p-0 ${all ? "gap-y-[12px]" : "auto-rows-[0px] grid-rows-[auto]"}`}>
+        {picks.map((p, i) => (
+          // A clipped tile is not read out either: the press below says there are more.
+          <li key={p.oracleId} aria-hidden={!all && i >= tiles ? true : undefined} className="flex w-[64px] flex-none flex-col gap-[4px]">
             {p.imageUri
               // eslint-disable-next-line @next/next/no-img-element -- a card face from the catalog's own CDN, as the deck rows draw it
               ? <img src={p.imageUri} alt="" loading="lazy" className="block aspect-[63/88] w-[64px] rounded-[4px] bg-[color:var(--elevated)] object-cover" />
@@ -86,7 +88,7 @@ function PicksGrid({ picks }: { picks: SelectedPick[] }) {
         ))}
       </ul>
       {picks.length > tiles && (
-        <button type="button" aria-expanded={all} onClick={() => setAll(!all)}
+        <button type="button" aria-expanded={all} aria-controls={id} onClick={() => setAll(!all)}
           className="relative mt-[10px] cursor-pointer rounded-[3px] border-0 bg-transparent p-0 font-sans text-[12.5px] text-[color:var(--accent-text)] underline underline-offset-2 after:absolute after:-inset-x-[8px] after:-inset-y-[12px] after:content-['']">
           {all ? strategyIdeasCopy.showFewer : strategyIdeasCopy.showAll(picks.length)}
         </button>

@@ -128,12 +128,27 @@ describe("CreatePreFilled", () => {
 
   it("shows one row of picks and opens the rest on a press, with no press when a row holds them all", () => {
     const { unmount } = render(<CreatePreFilled {...base} picks={many(6)} />);
+    expect(screen.getAllByRole("listitem")).toHaveLength(4);
     fireEvent.click(screen.getByRole("button", { name: "Show all 6 cards" }));
+    expect(screen.getAllByRole("listitem")).toHaveLength(6);
     fireEvent.click(screen.getByRole("button", { name: "Show fewer", expanded: true }));
     expect(screen.getByRole("button", { name: "Show all 6 cards", expanded: false })).toBeTruthy();
     unmount();
     render(<CreatePreFilled {...base} picks={many(4)} />);
     expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
+  });
+
+  it("measures the row, so a wide screen offers the press only past what its row holds", () => {
+    const width = vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(784);
+    try {
+      const { unmount } = render(<CreatePreFilled {...base} picks={many(11)} />);
+      expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
+      unmount();
+      render(<CreatePreFilled {...base} picks={many(12)} />);
+      expect(screen.getByRole("button", { name: "Show all 12 cards" })).toBeTruthy();
+    } finally {
+      width.mockRestore();
+    }
   });
 
   it("names the strategy the picks belong to, says what each build does with it, and creates with its cards", async () => {
