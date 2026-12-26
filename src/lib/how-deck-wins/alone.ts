@@ -2,14 +2,15 @@ import type { SynopsisFacts } from "../synopsis/facts";
 import { buildSynopsisPrompt } from "../synopsis/prompt";
 import { stagesPromptOption } from "../synopsis/stages-run";
 import type { CheckedSynopsis } from "../synopsis/types";
-import { winPlanRules, type WinAsk } from "./plan";
+import type { DeckGroup } from "./groups";
+import { winPlanRules, type WinAsk, type WinPlan } from "./plan";
 
 /**
  * The plan ALONE, for an Overview written before plans were (`scripts/write-win-plans.mts`). The Overview stands as it is, so the
  * model is given it with the facts every Overview is written from, and answers with the plan and nothing else. The plan's own rules
  * and check are the Overview's (`plan.ts`).
  */
-export function buildPlanAlonePrompt(facts: SynopsisFacts, overview: Pick<CheckedSynopsis, "overview" | "primer">, ask: Pick<WinAsk, "words" | "usual">): { system: string; user: string } {
+export function buildPlanAlonePrompt(facts: SynopsisFacts, overview: Pick<CheckedSynopsis, "overview" | "primer">, ask: Omit<WinAsk, "keep">, /** A first plan and the main groups it left out, for the one more try. */ draft?: { plan: WinPlan; gaps: readonly DeckGroup[] }): { system: string; user: string } {
   const { user } = buildSynopsisPrompt(facts, undefined, { v2: true, contract8: true, stages: stagesPromptOption(facts, undefined, ask) });
   const kept = [overview.overview, ...(overview.primer?.strategy ?? [])].filter((line): line is string => Boolean(line?.trim()));
   return {
@@ -21,6 +22,13 @@ export function buildPlanAlonePrompt(facts: SynopsisFacts, overview: Pick<Checke
         ? ["The Overview already written for this deck is given so that the plan can stand beside it. It may be loose or wrong about a card and may have left a part of the plan out: where it and a card's rules text differ, the card is right, and the plan says it right. Do not copy its sentences, but never leave something out because it is already there: many readers read only the plan."]
         : []),
     ].join("\n"),
-    user: [user, ...(kept.length > 0 ? ["", "The Overview already written (kept as it is):", ...kept] : [])].join("\n"),
+    user: [user, ...(kept.length > 0 ? ["", "The Overview already written (kept as it is):", ...kept] : []), ...(draft ? draftLines(draft) : [])].join("\n"),
   };
+}
+
+function draftLines({ plan, gaps }: { plan: WinPlan; gaps: readonly DeckGroup[] }): string[] {
+  return [
+    "", `A first draft of the plan: ${plan.text}`, ...plan.parts.map((p) => `- ${p.label}: ${p.cards.map((c) => c.name).join(", ")}`),
+    `It leaves out ${gaps.map((g) => `${g.name} (${g.cards.map((c) => c.name).join(", ")})`).join("; ")}. Write the whole plan again with that in wins.text and in a part of its own, joining or dropping the part that matters least when there are already four. Keep what the draft has right.`,
+  ];
 }

@@ -3,11 +3,12 @@
  * ALONE, onto the stored Overview, which is otherwise left as it is. No credit, no new Overview, no run row.
  *
  *   BACKFILL_TARGET_URL=<url> BACKFILL_TARGET_BRANCH=br-... pnpm db:write-win-plans [--who switched-on|everyone] [--limit n] [--cap usd] [--write]
- *     [--decks id,id [--again]] [--try --seal key [--precons file,file]]
+ *     [--decks id,id [--again]] [--try --seal key [--precons file,file] [--bare]]
  *
  * `--decks` keeps to those decks; with `--again` a plan they already have is replaced, which needs the decks named. `--try` sends the calls
  * and stores no plan: the plans are printed sealed to the key passed (`eval/lib/seal.mts`), and a deck counts even when its Overview is older
  * than its list or has a plan, so a change to the plan's rules is read before it is used. Its spend is recorded like any other.
+ * `--bare` leaves out what the player said and the Overview, so a try shows what the plan makes of the cards alone.
  * `--precons` tries precons exactly as printed, by file name, with no player's words and no Overview: a plan has to be right for a deck nobody has edited or described.
  *
  * WHICH DECKS. The Overview the page shows, when it has no plan and still describes the deck's list, and no note has been saved
@@ -41,7 +42,7 @@ import { assertModelCallsOn } from "./lib/model-calls-gate.mjs";
 
 const { values: args } = parseArgs({
   options: { who: { type: "string", default: "switched-on" }, limit: { type: "string", default: "100" }, cap: { type: "string", default: "2" }, write: { type: "boolean", default: false },
-    decks: { type: "string", default: "" }, again: { type: "boolean", default: false }, try: { type: "boolean", default: false }, seal: { type: "string", default: "" }, precons: { type: "string", default: "" } },
+    decks: { type: "string", default: "" }, again: { type: "boolean", default: false }, try: { type: "boolean", default: false }, seal: { type: "string", default: "" }, precons: { type: "string", default: "" }, bare: { type: "boolean", default: false } },
 });
 const limit = Number(args.limit);
 const capUsd = Number(args.cap);
@@ -55,6 +56,7 @@ if (args.try && args.write) throw new Error("--try stores nothing: pass it or --
 const sealKey = sealKeyOf(args.seal);
 const precons = args.precons.split(",").map((f) => f.trim()).filter(Boolean);
 if (precons.some((f) => !/^\w+$/.test(f))) throw new Error("--precons is a comma-separated list of precon file names");
+if (args.bare && !args.try) throw new Error("--bare only goes with --try: a stored plan reads what the player said");
 if (precons.length > 0 && !args.try) throw new Error("--precons only goes with --try: a precon stores no plan");
 if (args.try && (!sealKey || only.length + precons.length === 0)) throw new Error("--try needs --seal, since the log is public, and --decks or --precons");
 /** Whether anything is paid for. */
@@ -83,6 +85,7 @@ const { resolveFlagsStrict } = await import("../src/lib/flags/snapshot");
 const { buildPlanAlonePrompt } = await import("../src/lib/how-deck-wins/alone");
 const { planAloneSchema, planColumns, readWinPlan } = await import("../src/lib/how-deck-wins/plan");
 const { readWinWords } = await import("../src/lib/how-deck-wins/store");
+const { gapsIn, readGroups } = await import("../src/lib/how-deck-wins/groups");
 const { readUsual } = await import("../src/lib/how-deck-wins/usual");
 const { noteMoved } = await import("../src/lib/how-deck-wins/words");
 const { listFingerprint } = await import("../src/lib/profile/fingerprint");
@@ -113,9 +116,13 @@ const r = rates(model.model);
 type Facts = Awaited<ReturnType<typeof factsWithSource>>["facts"];
 type Job = {
   deckId: string; userId: string; list: string; note: string | null; request: Priced; facts: Facts;
+  ask: Parameters<typeof buildPlanAlonePrompt>[2]; overview: Parameters<typeof buildPlanAlonePrompt>[1];
+  /** The plan that left something out, on its one more try. */
+  draft?: { plan: WinPlan; gaps: ReturnType<typeof gapsIn>; usd: number };
   /** Null for a precon, which is only ever tried. */
   shown: NonNullable<Awaited<ReturnType<typeof readShownSynopsis>>> | null;
 };
+const NOTHING = { words: { note: null, tagline: null }, overview: { overview: null, primer: null } };
 const priced = (customId: string, prompt: { system: string; user: string }): Priced => ({
   customId,
   params: buildParams({ model: model.model, maxTokens: MAX_TOKENS, schema: planAloneSchema, ...prompt }, { effort: model.effort }),
@@ -141,8 +148,9 @@ for (const { id: deckId, user_id: userId } of candidates) {
     // Counting is the dry run's whole job: a reading is slow, and only a request needs one.
     if (!sends) { jobs.set(shown.id, null); continue; }
     const { facts } = await factsWithSource(await loadDeckProfileFromHead(head, await resolveFlagsStrict(userId)), true);
-    const prompt = buildPlanAlonePrompt(facts, shown.content, { words, usual: await readUsual(facts) });
-    jobs.set(shown.id, { deckId, userId, list, shown, facts, note: words.note, request: priced(shown.id, prompt) });
+    const ask = { words: args.bare ? NOTHING.words : words, usual: await readUsual(facts), groups: await readGroups(facts) };
+    const overview = args.bare ? NOTHING.overview : shown.content;
+    jobs.set(shown.id, { deckId, userId, list, shown, facts, ask, overview, note: words.note, request: priced(shown.id, buildPlanAlonePrompt(facts, overview, ask)) });
   } catch (err) {
     unread += 1;
     console.log(`a deck could not be read: ${named(err)}`);
@@ -155,8 +163,9 @@ if (precons.length > 0) {
     const built = await buildPreconRequest(file);
     // The file name is public; the reason can carry a query, so it is not printed.
     if (!built.ok) { unread += 1; console.log(`the precon ${file} could not be read`); continue; }
-    const prompt = buildPlanAlonePrompt(built.facts, { overview: null, primer: null }, { words: { note: null, tagline: null }, usual: await readUsual(built.facts) });
-    jobs.set(file, { deckId: file, userId: "catalog", list: built.list, shown: null, facts: built.facts, note: null, request: priced(file, prompt) });
+    const { facts } = built;
+    const ask = { words: NOTHING.words, usual: await readUsual(facts), groups: await readGroups(facts) };
+    jobs.set(file, { deckId: file, userId: "catalog", list: built.list, shown: null, facts, ask, overview: NOTHING.overview, note: null, request: priced(file, buildPlanAlonePrompt(facts, NOTHING.overview, ask)) });
   }
 }
 hush(false);
@@ -189,9 +198,9 @@ async function store(id: string, job: Job, wins: WinPlan): Promise<boolean> {
 }
 
 const ledger = join(mkdtempSync(join(tmpdir(), "win-plans-")), "ledger.jsonl");
-const total = { written: 0, read: 0, unfit: 0, failed: 0, moved: 0, answered: 0, usd: 0, input: 0, output: 0, unrecorded: 0 };
+const total = { written: 0, read: 0, unfit: 0, failed: 0, moved: 0, again: 0, gaps: 0, answered: 0, usd: 0, input: 0, output: 0, unrecorded: 0 };
 const queue = [...jobs.values()].filter((j) => j !== null);
-const asked = queue.length;
+let asked = queue.length;
 let sent = 0;
 while (queue.length > 0) {
   const chunk = queue.splice(0, CHUNK);
@@ -208,8 +217,27 @@ while (queue.length > 0) {
     if (!(await recordSystemSpend({ feature: "synopsis", model: model.model, usd, key: `win-plan:${g.message.id}`, tokens: { input, output, cacheRead: 0, cacheWrite: 0 } }))) total.unrecorded += 1;
     const job = jobs.get(g.customId)!;
     const reply = parseReply(planAloneSchema, g.message);
-    const wins = reply.ok ? readWinPlan(reply.value.wins, job.facts) : null;
-    if (args.try) console.log(sealed({ deckId: job.deckId, commander: job.facts.commanders[0], usd, wins, reply: reply.ok ? reply.value.wins : null }, sealKey!));
+    const fresh = reply.ok ? readWinPlan(reply.value.wins, job.facts) : null;
+    const gaps = fresh ? gapsIn(fresh, job.ask.groups ?? []) : [];
+    if (fresh && gaps.length > 0 && !job.draft) {
+      // Its one more try, told what it left out.
+      const draft = { plan: fresh, gaps, usd };
+      const second = { ...job, draft, request: priced(g.customId, buildPlanAlonePrompt(job.facts, job.overview, job.ask, draft)) };
+      jobs.set(g.customId, second);
+      queue.push(second);
+      asked += 1;
+      total.again += 1;
+      continue;
+    }
+    // The second try stands only when it left out less.
+    const better = !job.draft || (fresh !== null && gaps.length < job.draft.gaps.length);
+    const wins = better ? fresh : job.draft!.plan;
+    const left = better ? gaps : job.draft!.gaps;
+    if (left.length > 0) total.gaps += 1;
+    if (args.try) {
+      const groups = (job.ask.groups ?? []).map((x) => ({ name: x.name, cards: x.cards.length, main: x.main }));
+      console.log(sealed({ deckId: job.deckId, commander: job.facts.commanders[0], usd: usd + (job.draft?.usd ?? 0), wins, reply: reply.ok ? reply.value.wins : null, groups, left: left.map((x) => x.name), first: job.draft && { plan: job.draft.plan, gaps: job.draft.gaps.map((x) => x.name) } }, sealKey!));
+    }
     if (!wins) { total.unfit += 1; continue; }
     if (args.try) { total.read += 1; continue; }
     try {
@@ -224,7 +252,7 @@ while (queue.length > 0) {
   if (got.length < chunk.length) break;
 }
 const per = Math.max(1, total.answered);
-console.log(`${args.try ? `${total.read} plans read and not stored` : `${total.written} plans written`}, ${total.unfit} did not pass the plan's check, ${total.moved} decks moved meanwhile, ${total.failed} failed, ${asked - sent} not sent (cap $${capUsd}).`);
+console.log(`${args.try ? `${total.read} plans read and not stored` : `${total.written} plans written`}, ${total.unfit} did not pass the plan's check, ${total.again} asked again for a main group left out, ${total.gaps} still without one, ${total.moved} decks moved meanwhile, ${total.failed} failed, ${asked - sent} not sent (cap $${capUsd}).`);
 console.log(`spent $${total.usd.toFixed(4)}: ${((total.usd / per) * 100).toFixed(1)} cents a call, ${Math.round(total.input / per)} tokens in and ${Math.round(total.output / per)} out.`);
 if (total.unrecorded > 0) console.log(`${total.unrecorded} calls are missing from model_calls: add their spend by hand.`);
 process.exit(total.written + total.read === 0 || total.unrecorded > 0 || unread > 0 ? 1 : 0);

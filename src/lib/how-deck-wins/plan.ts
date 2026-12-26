@@ -5,6 +5,7 @@ import { deckNameIndex, normalizeName, type SynopsisFacts } from "../synopsis/fa
 import { stagesResponseSchemaWireV3, turnNumbers } from "../synopsis/stages";
 import { marksIn, rendered, strengthClaim } from "../synopsis/validate";
 import type { CheckedSynopsis } from "../synopsis/types";
+import type { DeckGroup } from "./groups";
 import type { UsualPlay } from "./usual";
 import { WIN_NOTE_MAX } from "./words";
 
@@ -38,11 +39,11 @@ export const planAloneSchema = z.object({ wins: winPlanReply });
 /** What the player said about the deck: their note on how it wins, and the tagline, which counts only with no note. */
 export type WinWords = { note: string | null; tagline: string | null };
 
-/** What a prompt is told: the player's words, how the commander is usually played (`readUsual`), and on a repair or a section retry the plan already written, which stands. */
-export type WinAsk = { words: WinWords; usual?: readonly UsualPlay[]; keep?: WinPlan };
+/** What a prompt is told: the player's words, how the commander is usually played (`readUsual`), the deck's cards counted by what they do (`readGroups`), and on a repair or a section retry the plan already written, which stands. */
+export type WinAsk = { words: WinWords; usual?: readonly UsualPlay[]; groups?: readonly DeckGroup[]; keep?: WinPlan };
 
 /** The rule for the plan in the Overview's system prompt. */
-export function winPlanRules({ words, usual = [], keep }: WinAsk): string {
+export function winPlanRules({ words, usual = [], groups = [], keep }: WinAsk): string {
   if (keep) {
     return [
       "HOW THIS DECK WINS. The facts give the plan already written for this deck, which is kept as it is. What you rewrite agrees with it and never describes another way to win. Do not reply with it.",
@@ -61,6 +62,9 @@ export function winPlanRules({ words, usual = [], keep }: WinAsk): string {
     ...(usual.length > 0
       ? ["- The facts give the usual ways of playing this commander, its most common themes first. They are what many decks do, so they show what the cards may be for when no card says it alone. Go through every theme and count the cards of THIS list that serve it. One that several cards serve, above all one the commander's own abilities feed or finish, is part of the plan: wins.text says how it works from start to end (what goes in, what turns it into something better, what comes out), and it gets its own group. One that few cards serve is not this deck's: leave it out. The cards decide over the themes, and the player's own words over both. Never say or hint that this comes from other decks."]
       : []),
+    ...(groups.some((g) => g.main)
+      ? ["- The facts count this deck's cards by what they do, the most telling first, and mark the MAIN groups. Before you write, go through every main group and settle what it does for this deck. Each one is in the plan: wins.text says it in plain words and a part of wins.parts carries it with cards from that group. When two main groups are the same cards doing one thing, one part covers both. The groups marked support help the plan along and are not parts of it. The group names are the app's own: never repeat them as labels, and say what the cards do here."]
+      : []),
     ...(words.note?.trim()
       ? ["- The player's note says how they mean this deck to win. Build the plan on it, every part of it, and let the overview and the stage lines agree with it. It rarely says everything: a way to win that several cards serve and the note leaves out stays in the plan beside it (\"also\" means there is more), unless the note speaks against it. When it can be read two ways, take the reading that several cards of the deck already serve. Never quote it, and never credit the deck with a card or an effect it does not have, even when the note names one."]
       : words.tagline?.trim()
@@ -73,10 +77,10 @@ export function winPlanRules({ words, usual = [], keep }: WinAsk): string {
 const saysWords = (words: WinWords) => Boolean(words.note?.trim() || words.tagline?.trim());
 
 /** The plan's lines in the Overview's user message: how the commander is usually played, the player's words (the note over the tagline), or the plan that is kept. */
-export function winWordLines({ words, usual = [], keep }: WinAsk): string[] {
+export function winWordLines({ words, usual = [], groups = [], keep }: WinAsk): string[] {
   const plan = keep ? ["", `How this deck wins (kept): ${keep.text}`, ...keep.parts.map((p) => `- ${p.label}: ${p.cards.map((c) => c.name).join(", ")}`)] : [];
   // A plan that is kept stands, so nothing is left to read these for.
-  return [...(keep ? [] : usualLines(usual)), ...saidLines(words), ...plan];
+  return [...(keep ? [] : [...usualLines(usual), ...groupLines(groups)]), ...saidLines(words), ...plan];
 }
 
 function usualLines(usual: readonly UsualPlay[]): string[] {
@@ -84,6 +88,11 @@ function usualLines(usual: readonly UsualPlay[]): string[] {
     "",
     `Usual ways of playing ${commander} (many decks, not this one):${themes.length > 0 ? ` ${themes.join(", ")}.` : ""}${line ? ` ${line}` : ""}`,
   ]);
+}
+
+function groupLines(groups: readonly DeckGroup[]): string[] {
+  if (groups.length === 0) return [];
+  return ["", "This deck's cards by what they do (a card can be in several):", ...groups.map((g) => `- ${g.main ? "MAIN" : "support"}: ${g.name}, ${g.cards.length} cards: ${g.cards.map((c) => c.name).join(", ")}`)];
 }
 
 function saidLines(words: WinWords): string[] {
