@@ -716,11 +716,11 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
         lead: "Suggested changes",
         // Suggested changes v2 (handoff design_handoff_the99_suggested_changes_v2, About board): the v2 words ride v2's
         // switch, so a reader with it off still reads v1's. The last sentence is Small items 4 item 2's checkbox.
-        rest: " offers up to five cards to add and five to cut, each with its reason. asks how many cards to change and what you’re after, then offers more of each than you asked for. You pick, and apply them as one change. Each run uses a credit, or two for more than 10 changes. With Only cards I own on, Include my other decks also offers cards your other decks hold, and Apply asks whether to pull each one.",
+        rest: " offers up to five cards to add and five to cut, each with its reason. asks how many cards to change and what you’re after, then offers more of each than you asked for. You pick, and apply them as one change. Each run uses 2 credits. With Only cards I own on, Include my other decks also offers cards your other decks hold, and Apply asks whether to pull each one.",
         flag: "TUNING_ENABLED",
         sentences: {
           " offers up to five cards to add and five to cut, each with its reason.": "!SUGGESTED_CHANGES_V2_ENABLED",
-          " asks how many cards to change and what you’re after, then offers more of each than you asked for. You pick, and apply them as one change. Each run uses a credit, or two for more than 10 changes.": "SUGGESTED_CHANGES_V2_ENABLED",
+          " asks how many cards to change and what you’re after, then offers more of each than you asked for. You pick, and apply them as one change. Each run uses 2 credits.": "SUGGESTED_CHANGES_V2_ENABLED",
           " With Only cards I own on, Include my other decks also offers cards your other decks hold, and Apply asks whether to pull each one.": "SUGGESTED_CHANGES_V2_ENABLED",
         },
         since: 16,
@@ -1305,12 +1305,12 @@ export const ABOUT_RULES: Readonly<Record<AboutRuleId, AboutRule>> = {
     },
   },
   // Small items 6, item 3 (About-Errata board, call a): Suggested changes v2's pick card, first in Analysis's Good to
-  // know. One 250 column of compact rows, built only from the shipped parts: Ghalta asks for two, so three are offered a
-  // side, two picked (the changed-row edge) and one left (its edge dashed). It rides the `suggested` label
+  // know. One 250 column of compact rows, built only from the shipped parts: Ghalta asks for five, so about eight are
+  // offered a side: two picked (the changed-row edge) and one left (its edge dashed) are drawn. It rides the `suggested` label
   // (`announcedWith`), so while that label is drawn v2 turning on never tells this card as New: the label's rewrite is
   // v2's one announcement (Small items 7 addendum 4; About ruling 6: announcing is Hugh's call).
   pick: {
-    text: "Suggested changes keeps the deck at 99. Ask for two and you get three to add and three to cut; pick two of each. The counts have to match before Apply, and one Undo takes the whole set back.",
+    text: "Suggested changes keeps the deck at 99. Ask for five and you get about eight to add and eight to cut; pick up to five of each. The counts have to match before Apply, and one Undo takes the whole set back.",
     flag: "SUGGESTED_CHANGES_V2_ENABLED",
     since: 16,
     legacy: ["suggested-changes"],
@@ -1318,11 +1318,11 @@ export const ABOUT_RULES: Readonly<Record<AboutRuleId, AboutRule>> = {
     diagram: {
       kind: "card-row",
       columns: [{ w: 250, gap: 5, parts: [
-        { part: "caption", text: "Ghalta · add 2 of 3" },
+        { part: "caption", text: "Ghalta · add 2 of 8" },
         { part: "row", name: "Beast Within", compact: true, edge: true, tag: { text: "picked", tone: "accent" } },
         { part: "row", name: "Heroic Intervention", compact: true, edge: true, tag: { text: "picked", tone: "accent" } },
         { part: "row", name: "Return of the Wildspeaker", compact: true, dim: true, tag: { text: "pick", tone: "muted" } },
-        { part: "caption", text: "cut 2 of 3" },
+        { part: "caption", text: "cut 2 of 8" },
         { part: "row", name: "Rampant Growth", compact: true, edge: true, tag: { text: "picked", tone: "accent" } },
         { part: "row", name: "Kodama’s Reach", compact: true, edge: true, tag: { text: "picked", tone: "accent" } },
         { part: "row", name: "Elvish Mystic", compact: true, dim: true, tag: { text: "pick", tone: "muted" } },
@@ -1347,16 +1347,16 @@ export const ABOUT_RULES: Readonly<Record<AboutRuleId, AboutRule>> = {
     },
   },
   credits: {
-    text: "Reading a bracket is free. Anything written just for you uses a credit, and a run that comes back empty-handed gives it back. An Overview uses one. So does each Suggested changes run. So does each Suggested changes run, or two for more than 10 changes. So does each Proposed cuts run. A Guided build uses 3, and all 3 come back if it doesn’t come through. A Suggested changes run that comes back short gives its credit back too, unless your limits, like a price cap, held it short. Pack and gift credits never expire. Plan credits end with the period after you cancel.",
+    text: "Reading a bracket is free. Anything written just for you uses a credit, and a run that comes back empty-handed gives it back. An Overview uses one. So does each Suggested changes run. So does each Proposed cuts run. A Suggested changes run uses 2. A Guided build uses 3, and all 3 come back if it doesn’t come through. A Suggested changes run that finds you fewer than 5 swaps gives 1 back, and one that finds none gives both back. Pack and gift credits never expire. Plan credits end with the period after you cancel.",
     flag: null,
     sentences: {
       "Reading a bracket is free. ": "ANALYSIS_TAB_ENABLED",
       " An Overview uses one.": "ANALYSIS_TAB_ENABLED",
-      " A Suggested changes run that comes back short gives its credit back too, unless your limits, like a price cap, held it short.": "SUGGESTED_CHANGES_V2_ENABLED",
-      // v1 costs 1 credit; v2 costs 2 over 10 changes. Exactly one of the two sentences (and table rows) draws.
+      " A Suggested changes run that finds you fewer than 5 swaps gives 1 back, and one that finds none gives both back.": "SUGGESTED_CHANGES_V2_ENABLED",
+      // v1 costs 1 credit; v2 costs 2. Exactly one of the two sentences (and table rows) draws.
       " So does each Suggested changes run.": ["TUNING_ENABLED", "!SUGGESTED_CHANGES_V2_ENABLED"],
-      " So does each Suggested changes run, or two for more than 10 changes.": "SUGGESTED_CHANGES_V2_ENABLED",
       " So does each Proposed cuts run.": "PROPOSED_CUTS_ENABLED",
+      " A Suggested changes run uses 2.": "SUGGESTED_CHANGES_V2_ENABLED",
       // About refresh R2, G5: the Guided build rides Upgrade this precon's switch.
       " A Guided build uses 3, and all 3 come back if it doesn’t come through.": "PRECON_UPGRADE_ENABLED",
       " Pack and gift credits never expire.": "PAYMENTS_ENABLED",
@@ -1369,14 +1369,12 @@ export const ABOUT_RULES: Readonly<Record<AboutRuleId, AboutRule>> = {
       columns: [{ w: 250, gap: 7, parts: [
         { part: "row", name: "Read the bracket", tag: { text: "free", tone: "success" }, flag: "ANALYSIS_TAB_ENABLED" },
         { part: "row", name: "Suggested changes run", tag: { text: "1 credit", tone: "accent" }, flag: ["TUNING_ENABLED", "!SUGGESTED_CHANGES_V2_ENABLED"] },
-        { part: "row", name: "Suggested changes run", tag: { text: "1–2 credits", tone: "accent" }, flag: "SUGGESTED_CHANGES_V2_ENABLED" },
+        { part: "row", name: "Suggested changes run", tag: { text: "2 credits", tone: "accent" }, flag: "SUGGESTED_CHANGES_V2_ENABLED" },
         { part: "row", name: "Proposed cuts", tag: { text: "1 credit", tone: "accent" }, flag: "PROPOSED_CUTS_ENABLED" },
         { part: "row", name: "Guided build", tag: { text: "3 credits", tone: "accent" }, flag: "PRECON_UPGRADE_ENABLED" },
-        // Small items 6, item 3 (call b): with v2 on, the empty-handed row gives way to two dashed rows (drafts for
-        // /copy-review); with it off the shipped row stays.
-        { part: "row", name: "Came back empty-handed", dim: true, tag: { text: "credit back", tone: "success" }, flag: "!SUGGESTED_CHANGES_V2_ENABLED" },
-        { part: "row", name: "Came back short or empty", dim: true, tag: { text: "credit back", tone: "success" }, flag: "SUGGESTED_CHANGES_V2_ENABLED" },
-        { part: "row", name: "Short by your price cap", dim: true, tag: { text: "1–2 credits", tone: "accent" }, flag: "SUGGESTED_CHANGES_V2_ENABLED" },
+        // Two dashed rows: what gives every credit back, and what gives one of a run's 2 back (drafts for /copy-review).
+        { part: "row", name: "Came back empty-handed", dim: true, tag: { text: "credit back", tone: "success" } },
+        { part: "row", name: "Fewer than 5 swaps", dim: true, tag: { text: "1 credit", tone: "accent" }, flag: "SUGGESTED_CHANGES_V2_ENABLED" },
       ] }],
     },
   },

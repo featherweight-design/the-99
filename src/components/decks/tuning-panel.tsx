@@ -4,7 +4,7 @@ import { captureClientError } from "../../lib/sentry/capture-client";
 import { focusName } from "@/lib/copy/strategy-focus";
 import { parseFocus } from "@/lib/strategy/focus";
 import { focusKeys, type Focus } from "@/lib/strategy/focus-pick";
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useAiSweepRef } from "../ui/use-ai-sweep";
 import { CopyLines } from "../copy-lines";
 import { lockedCardsCopy } from "../../lib/copy/locked-cards";
@@ -55,7 +55,8 @@ import { useVerdictOverrides, VerdictOverridesProvider } from "./use-optimistic-
 import { tuningHubCopy } from "../../lib/copy/tuning-hub";
 import { historyDay } from "./tuning-history";
 import { suggestedTier } from "../../lib/tuning/history";
-import { ONE_CREDIT_MAX_COUNT, unitsFor } from "../../lib/tuning/v2/charge";
+import { RUN_UNITS } from "../../lib/tuning/v2/charge";
+import { MIN_COUNT } from "../../lib/tuning/v2/count";
 import { MutationError } from "../ui/mutation-error";
 import { SuggestionCard, type CardActions } from "./suggestion-card";
 import { SuggestionLists } from "./suggestion-lists";
@@ -69,12 +70,11 @@ import { TagHelpRow } from "../cards/tag-help-row";
 import { TaggedBox } from "../cards/tagged-box";
 import { useAutoGrow } from "../../lib/ui/use-auto-grow";
 import { useTaggedField } from "../cards/use-tagged-field";
-import Link from "next/link";
 import { CreditsText } from "../ui/credits-text";
-import { BUY_HREF } from "../ui/get-more-link";
-import { PendingReporter } from "../shell/pending-reporter";
 import { freeCount, runFunding } from "../../lib/model/allowance-rule";
-import { creditAgain, creditFirst, creditShortStanding, creditSpent, creditTwo } from "../../lib/model/credit-line";
+import { runHold } from "../../lib/tuning/v2/hold";
+import { SuggestedHold, useHubHold } from "./suggested-hold";
+import { creditAgain, creditFirst, creditSpent, creditTwo } from "../../lib/model/credit-line";
 import { CardSet } from "../cards/card-detail-context";
 import { ArrivalOrder } from "../ui/arrival-queue";
 import { BUSY_HOST, held, waiting } from "../ui/pending-mark";
@@ -142,7 +142,7 @@ export type TuningV2 = {
 };
 
 /** The count a fresh intake opens on (Intake board A). */
-export const V2_DEFAULT_COUNT = 3;
+export const V2_DEFAULT_COUNT = MIN_COUNT;
 
 /** The intake's draft, kept in the deck VISIT's `sc-intake` slot (review rounds 3 and 4): the drift links (Top off on
  *  Your deck, Proposed cuts in place) unmount the panel, and the player's request, count and bracket choice must be there
@@ -322,9 +322,8 @@ export function TuningPanel({
   // Moves on every intake edit, so a "same request" answer to a press made before the edit is dropped (review round 1).
   const intakeRev = useRef(0);
   // The last press answered "Same request as your Oct 26 run" (G4): nothing was reserved, and the action row asks.
-  // `count`: the request's count, the same as the earlier run's (the request hash carries it), so a NEW run's cost
-  // (`unitsFor`). `units`: what the EARLIER run's own unit charged, so its reopen's tier.
-  const [same, setSame] = useState<{ runId: string; at: string; refunded?: boolean; count: number; units: number } | null>(null);
+  // `units`: what the EARLIER run's own unit charged, so its reopen's tier.
+  const [same, setSame] = useState<{ runId: string; at: string; refunded?: boolean; units: number; nothing?: boolean } | null>(null);
   // Suggested changes v2's results stand in for the intake until `New run` (UI PR 6); a press goes back to the results.
   const [newRun, setNewRun] = useState(false);
   // A run History opens (or leaves) is drawn, whatever an earlier `New run` left open.
@@ -378,6 +377,7 @@ export function TuningPanel({
   const openHistory = useOpenHistory();
   // The Tuning landing, for the FOCUS line's `Change ›` (the Strategy box is where the pick is made). Null outside the hub.
   const openLanding = useOpenLanding();
+  const { held: hubHeld } = useHubHold();
   // The absent description row's own "Describing in place" editor (STATES §3 state 2).
   const [describing, setDescribing] = useState(false);
   const [descDraft, setDescDraft] = useState("");
@@ -386,19 +386,6 @@ export function TuningPanel({
   const [unchangedShown, setUnchangedShown] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
   const [announced, setAnnounced] = useState("");
-  // SC-Cost C: the send button, so `Change to 10` (which unmounts C's block) hands focus to it once the count lands, and
-  // the id of C's sentence, which describes the press while it is off. `stopSaid`: the C sentence drawn last time the
-  // row was read (undefined before the first read), so a reason is announced when it appears or changes while drawn,
-  // never on the first draw (a restored count above 10) and never while the row is not drawn.
-  const sendRef = useRef<HTMLButtonElement>(null);
-  const focusSendOnCount = useRef(false);
-  const stopId = useId();
-  const [stopSaid, setStopSaid] = useState<string | null | undefined>(undefined);
-  useEffect(() => {
-    if (!focusSendOnCount.current) return;
-    focusSendOnCount.current = false;
-    sendRef.current?.focus();
-  }, [count]);
   const maybeCount = useDeckMaybe()?.cards.length ?? 0;
   const [intent, setIntent] = useState(facts.intent);
   // The header's `edit` is the line's other door, and its save revalidates the page: a new line
@@ -888,7 +875,14 @@ export function TuningPanel({
         <h2 id="tuning-heading" tabIndex={-1} className="font-display text-[17px] font-semibold outline-none md:text-[19px]" style={{ color: "var(--fg)" }}>{copy.heading}</h2>
         <p className="mt-[8px] text-[13px]" style={{ color: "var(--fg-body)" }}>{tuningHubCopy.history.pastFailed}</p>
       </section>
-    ) : readFailed || !v2 ? null : reviewRunId !== null ? <RunWaiting meta={review?.past ? <PastMeta past={review.past} version={null} /> : null} /> : (
+    ) : readFailed || !v2 ? null : reviewRunId !== null ? <RunWaiting meta={review?.past ? <PastMeta past={review.past} version={null} /> : null} /> : hubHeld ? (
+      // The hub already knows no credits can start a run: the hold at once, never the shape of a form that will not come.
+      <section aria-labelledby="tuning-heading" className="rounded-[11px] px-[14px] py-[16px] md:rounded-[12px] md:px-[20px] md:py-[18px]"
+        style={{ background: "var(--surface-sunken)", border: "1px solid var(--border)" }}>
+        <h2 id="tuning-heading" tabIndex={-1} className="font-display text-[17px] font-semibold outline-none md:text-[19px]" style={{ color: "var(--fg)" }}>{copy.heading}</h2>
+        <SuggestedHold allowance={hubHeld} />
+      </section>
+    ) : (
       <IntakeWaiting
         focusLine={facts.focus && openLanding ? <IntakeFocusLine picks={focusPicks(facts)} onChange={openLanding} /> : null}
         count={count}
@@ -931,10 +925,10 @@ export function TuningPanel({
   }
   // Spent is read off the allowance itself, never off `gateReason`: that answers "unchanged" first,
   // and a player with no credits left on an unchanged deck must still see the press disabled.
-  // Small items 7 (SC-Cost): a v2 run above 10 costs 2 credits, so the press asks whether THIS run can be funded, not
-  // whether one credit is left. `short`: a 1-credit run would start, this one cannot (C); the press is off and the row
-  // says why before it is pressed. Every other press costs 1, and `spent` is exactly the shipped `!hasCredit`.
-  const funding = runFunding(state.allowance, v2 ? unitsFor(count) : 1);
+  // Small items 7 (SC-Cost): a v2 run costs 2 credits, so the press asks whether THIS run can be funded, not
+  // whether one credit is left. `short`: a 1-credit run would start, this one cannot, and the hold (`runHold`) stands in
+  // the form's place. Every other press costs 1, and `spent` is exactly the shipped `!hasCredit`.
+  const funding = runFunding(state.allowance, v2 ? RUN_UNITS : 1);
   const spent = funding.source === "spent";
   const short = funding.source === "short" ? funding : null;
   // The owner's share disables the press exactly as a spent allowance does, and only the note
@@ -1066,8 +1060,8 @@ export function TuningPanel({
       if (isSameRequest(answer)) {
         // The player edited the intake while the press was out: the answer names a request no longer on screen.
         if (intakeRev.current !== rev) return;
-        setSame({ runId: answer.runId, at: answer.at, refunded: answer.refunded === true, count: v2Opts.requestedCount, units: answer.units ?? 1 });
-        setAnnounced(v2Copy.intake.same.body(localDay(new Date(answer.at)), unitsFor(v2Opts.requestedCount)));
+        setSame({ runId: answer.runId, at: answer.at, refunded: answer.refunded === true, units: answer.units ?? 1, nothing: answer.nothing === true });
+        setAnnounced((answer.nothing ? v2Copy.intake.same.nothing : v2Copy.intake.same.body)(localDay(new Date(answer.at))));
         return;
       }
       setSame(null);
@@ -1491,6 +1485,8 @@ export function TuningPanel({
   }
   // Suggested changes v2's wait and results stand in for the intake, its action row and its foot.
   const v2RunView = runView;
+  // No run can start: the reason and the ways on stand in the form's place, so nobody fills in a form they cannot send.
+  const hold = v2 && !reading && !v2RunView ? runHold(state.allowance) : null;
   // A failure's own note rides in the action row beside Try again, ahead of the credit line.
   if (failure?.note) note = note ? `${failure.note} · ${note}` : failure.note;
 
@@ -1519,17 +1515,6 @@ export function TuningPanel({
   // SC-Cost B, D and E: a 2-credit run that can start names its source and why it is 2. Only where the credit line is
   // what the row says (never under the owner's share or every card locked); a state's own note still leads it.
   const two = lockedNote === null && !state.allowance.ownerShare && !state.allowance.paused ? creditTwo(state.allowance, funding, new Date(), primary.again === true) : null;
-  // SC-Cost C: the owner's share and every card locked keep their own lines first.
-  const stop = short !== null && lockedNote === null && !state.allowance.ownerShare && !state.allowance.paused ? short : null;
-  const stopLine = stop ? (stop.freeHoldsOne ? deckTuningCopy.allowance.costsTwoFree(count) : deckTuningCopy.allowance.costsTwo) : null;
-  // C is DRAWN only in the action row: not under the v2 results, a reading run or the same-request confirm.
-  const stopDrawn = stopLine !== null && !v2RunView && !reading && !(v2 && same) ? stopLine : null;
-  // Say why the press turned off, keyed on the sentence's text (pattern of `finishSaid` above): on the way into C and
-  // whenever its words change while drawn, never on the first read of the row.
-  if (stopDrawn !== stopSaid) {
-    setStopSaid(stopDrawn);
-    if (stopSaid !== undefined && stopDrawn !== null) setAnnounced(stopDrawn);
-  }
   // Suggested changes v2: the wait hint by N follows the credit line while the press is live (Intake board A).
   const v2Drift = v2 !== null && v2.over !== 0;
   // Its own span after the line, never part of it: `CreditsText` reads an expiry and `Get more credits` off the line's end.
@@ -1634,7 +1619,8 @@ export function TuningPanel({
 
       {/* Suggested changes v2 (UI PR 5): the intake's three steps in place of Additional notes, the Kept for this deck
           box as step 3. Hidden while reading, as the two it replaces are. */}
-      {reading || !v2 || v2RunView ? null : (
+      {hold ? <SuggestedHold allowance={state.allowance} /> : null}
+      {reading || !v2 || v2RunView || hold ? null : (
         <div className="mt-[14px] md:mt-[16px]">
           {facts.focus && openLanding ? <IntakeFocusLine picks={focusPicks(facts)} onChange={openLanding} /> : null}
           <SuggestedChangesIntake
@@ -1653,19 +1639,19 @@ export function TuningPanel({
           />
         </div>
       )}
-      {reading || !v2 || !v2Drift || v2RunView ? null : <DriftLine at={v2.at} over={v2.over} onTopOff={v2.onTopOff} onProposedCuts={v2.onProposedCuts} />}
+      {reading || !v2 || !v2Drift || v2RunView || hold ? null : <DriftLine at={v2.at} over={v2.over} onTopOff={v2.onTopOff} onProposedCuts={v2.onProposedCuts} />}
 
       {/* THE ACTION ROW: one band in every state, the one primary first. A v2 press answered "same request" asks in
           its place (Intake board D), until the reader answers or changes an input. */}
-      {v2RunView ? null : !reading && v2 && same ? (
+      {v2RunView || hold ? null : !reading && v2 && same ? (
         <SameRequestConfirm
           at={same.at}
-          count={same.count}
           // Off 99 (or with no credit) a run would be refused: held off with Send, the confirm kept so its question
           // stands when the deck is back at 99.
           onAgain={() => { if (!sendOff) void pressV2(true); }}
           againOff={sendDim}
           pending={sending}
+          nothing={same.nothing}
           onOpen={openRun ? () => openRun("suggested", same.runId, same.at, suggestedTier({ units: same.units, status: same.refunded ? "refunded" : "spent" })) : null}
         />
       ) : (
@@ -1695,26 +1681,12 @@ export function TuningPanel({
             <button
               type="button"
               onClick={() => (sendOff ? undefined : v2 ? void pressV2() : void press(unchangedShown || failure !== null || priorResult || reviewing))}
-              ref={sendRef}
               aria-disabled={sendOff || undefined}
               {...waiting(sending)}
-              aria-describedby={stopDrawn !== null ? stopId : undefined}
               className={`${BUSY_HOST} h-[44px] w-full rounded-[8px] text-[13.5px] font-semibold md:h-auto md:w-auto md:px-[20px] md:py-[11px] md:text-[14px] ${sendDim ? "cursor-default text-[color:var(--fg-disabled)] [border:1px_solid_var(--border-strong)]" : "text-[color:var(--accent-text)] [border:1px_solid_var(--accent)] hover:bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)] transition-colors"}`}
             >
               {v2 ? <SteadyLabel hold={[v2Copy.intake.send, v2Copy.intake.sending]}>{sending ? v2Copy.intake.sending : primaryLabel}</SteadyLabel> : primaryLabel}
             </button>
-            {stop ? (
-              <TwoCreditStop
-                line={stopLine ?? ""}
-                lineId={stopId}
-                standing={note ? `${note} · ${creditShortStanding(state.allowance)}` : creditShortStanding(state.allowance)}
-                payments={state.allowance.payments === true}
-                onChangeTo={() => {
-                  focusSendOnCount.current = true;
-                  changeIntake({ count: ONE_CREDIT_MAX_COUNT });
-                }}
-              />
-            ) : (
             <span
               data-sc-credit-line=""
               className={`text-center font-mono text-[9.5px] leading-[1.55] md:text-left md:text-[11px] md:leading-[1.5] ${blocked ? "md:max-w-[380px]" : ""}`}
@@ -1724,7 +1696,7 @@ export function TuningPanel({
                 <>
                   {note ? `${note} · ` : null}
                   {two.lead}{" "}
-                  <span style={{ color: "var(--fg-body)" }}>{two.why}</span>{" "}
+                  {two.why ? <><span style={{ color: "var(--fg-body)" }}>{two.why}</span>{" "}</> : null}
                   <CreditsText text={two.count} />
                 </>
               ) : lockedParts ? (
@@ -1743,7 +1715,6 @@ export function TuningPanel({
                 </span>
               ) : null}
             </span>
-            )}
           </>
         )}
       </div>
@@ -1751,7 +1722,7 @@ export function TuningPanel({
       {refused ? <MutationError message={refused} /> : null}
       {reading || !v2 || v2RunView ? null : (
         <IntakeReads
-          parts={[
+          parts={hold ? [] : [
             ...(v2.hasOverview ? [v2Copy.intake.readsOverview] : []),
             ...(maybeCount > 0 ? [v2Copy.intake.readsMaybe(maybeCount)] : []),
             ...(facts.focus ? [manifest.readFocus(focusName(facts.focus))] : []),
@@ -1769,33 +1740,6 @@ export function TuningPanel({
 }
 
 // ── The pieces ──────────────────────────────────────────────────────────
-
-/**
- * Small items 7, SC-Cost C: a v2 run above 10 that nothing can fund at 2 credits, though a 1-credit run would start. The
- * press beside it is off; this says the cost and the way back BEFORE it is pressed: `Change to 10` sets the stepper to 10
- * (the press comes back with the 1-credit line), `Get more credits` only while payments are on (L8). The standing count
- * follows. Left-aligned on the phone too (the board's `.s7stop`).
- */
-function TwoCreditStop({ line, lineId, standing, payments, onChangeTo }: { line: string; lineId: string; standing: string; payments: boolean; onChangeTo: () => void }) {
-  const link = "inline-flex min-h-[44px] items-center font-sans text-[12.5px] font-semibold text-[color:var(--accent-text)] md:min-h-[32px]";
-  return (
-    <div data-sc-two-stop="" className="flex flex-col gap-[6px] text-left font-mono text-[10.5px] leading-[1.6]" style={{ color: "var(--fg-faint)" }}>
-      <span id={lineId} className="font-sans text-[12.5px] font-medium leading-[1.5]" style={{ color: "var(--fg)" }}>{line}</span>
-      <span className="flex flex-wrap items-center gap-x-[14px] gap-y-[4px]">
-        <button type="button" className={link} onClick={onChangeTo}>
-          {deckTuningCopy.allowance.changeTo(ONE_CREDIT_MAX_COUNT)}
-        </button>
-        {payments ? (
-          <Link href={BUY_HREF} className={link}>
-            {creditsCopy.getMore}
-            <PendingReporter href={BUY_HREF} />
-          </Link>
-        ) : null}
-      </span>
-      <span data-sc-two-standing=""><CreditsText text={standing} /></span>
-    </div>
-  );
-}
 
 /** "Describing in place" (STATES §3 state 2): the absent description row's own editor, with
  *  explicit Save/Cancel rather than the empty-state field's blur-to-save. */

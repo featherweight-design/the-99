@@ -21,7 +21,7 @@ import { heldInOtherDecks } from "../../lib/tuning/limits";
 import type { LineItem, TuningLive, V2Ask } from "../../lib/tuning/state";
 import type { ValidationReport } from "../../lib/tuning/validate";
 import type { V2WhyPart } from "../../lib/tuning/v2/why";
-import { askFor } from "../../lib/tuning/v2/count";
+import { askFor, MIN_COUNT } from "../../lib/tuning/v2/count";
 import { usualFor } from "../../lib/tuning/v2/intake";
 import {
   bracketOutcome, cutAskOf, groupLines, groupsAt, isOpen, needsSetRead, pickCap, shortFacts, shortOfAsk, tally, whyAt,
@@ -147,7 +147,7 @@ export function SuggestedChangesRun({
    *  "Nothing moves until you apply" would promise an Apply the demo never draws. */
   demo?: boolean;
 }) {
-  const n = ask?.requestedCount ?? 3;
+  const n = ask?.requestedCount ?? MIN_COUNT;
   const waiting = live !== null;
   const [overrides, setOverrides] = useState<ReadonlyMap<string, boolean>>(() => new Map());
   // Each row's latest pick save, by count: a mutable map kept for the component's life (read only in `toggle`).
@@ -1183,7 +1183,7 @@ function ShortHead({ facts, n, ask, credits, onNewRun }: {
   // What the run's own unit charged (or gave back): never the current price of its count.
   const units = ask?.units ?? 1;
   if (facts.kind === "noCuts") {
-    return <Notice edge="var(--warning)" data="no-cuts" text={s.noCuts(units)} />;
+    return <Notice edge="var(--warning)" data="no-cuts" text={facts.bound ? s.noCutsBound : s.noCuts(units)} />;
   }
   const word = (facts.side === "add" ? s.additions : s.cuts)(facts.found);
   let head: string;
@@ -1194,19 +1194,23 @@ function ShortHead({ facts, n, ask, credits, onNewRun }: {
     head = s.refundHead(facts.found, word);
     body = s.refundBody(n, units);
     credit = credits ? s.refundCreditLeft(units, credits.left, credits.total) : s.refundCredit(units);
+  } else if (facts.kind === "short") {
+    head = s.refundHead(facts.found, word);
+    body = s.shortBody(n, facts.found);
+    credit = ask?.few ? s.fewCredit : s.shortCredit(units);
   } else {
     const capCents = ask?.restrictions?.capCents ?? null;
     if (facts.reason === "overCap" && capCents !== null) {
       head = `${sc.results.shortCap(facts.found, formatCapCents(capCents))}.`;
       body = s.capBody(n, facts.dropped, formatCapCents(capCents), facts.found);
-      credit = s.capCredit(units);
+      credit = ask?.few ? s.fewCredit : s.capCredit(units);
       link = s.capLink;
     } else {
       head = facts.reason === "offSet" ? s.setHead(facts.found, word)
         : facts.reason === "notOwned" ? s.ownedHead(facts.found, word)
           : s.aimHead(facts.found, word);
       body = facts.exhausted ? s.ownedExhaustedBody(n, facts.found) : s.bodyBound(n, facts.found);
-      credit = s.boundCredit(units);
+      credit = ask?.few ? s.fewCredit : s.boundCredit(units);
       link = s.boundLink;
     }
   }

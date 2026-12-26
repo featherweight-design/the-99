@@ -10,6 +10,7 @@ import { toFocus } from "../../strategy/focus-pick";
 const s = vi.hoisted(() => ({
   inputs: null as unknown,
   last: [] as unknown[],
+  nothing: [] as unknown[],
   start: { kind: "started", runId: "run_1", callId: "call_1" } as Record<string, unknown>,
   started: [] as unknown[][],
   events: [] as string[],
@@ -109,7 +110,7 @@ vi.mock("../../strategy/run", async (importOriginal) => {
 });
 
 vi.mock("../../../db", () => ({
-  db: { select: () => ({ from: () => ({ where: () => ({ orderBy: () => ({ limit: async () => s.last }) }) }) }) },
+  db: { select: () => ({ from: () => ({ where: () => ({ orderBy: () => ({ limit: async (n: number) => (n === 1 ? s.last : s.nothing) }) }) }) }) },
 }));
 vi.mock("../../decks/tuning-read", () => ({
   tuningInputs: async () => s.inputs,
@@ -234,6 +235,7 @@ beforeEach(() => {
   s.inputs = inputs();
   s.overview = null;
   s.last = [];
+  s.nothing = [];
   s.start = { kind: "started", runId: "run_1", callId: "call_1" };
   s.started = [];
   s.events = [];
@@ -293,11 +295,11 @@ function answer(cards: { card: string; waitMs?: number }[]) {
 
 describe("parseV2Wire", () => {
   it("reads a count, a request and a bracket choice off the closed sets, and nothing else", () => {
-    expect(parseV2Wire({ requestedCount: 20, request: "ramp", bracket: { choice: "up", target: 4 }, confirmed: true }))
-      .toEqual({ requestedCount: 20, request: "ramp", bracket: { choice: "up", target: 4 }, confirmed: true });
-    expect(parseV2Wire({ requestedCount: 1, bracket: null })).toEqual({ requestedCount: 1, request: undefined, bracket: null, confirmed: false });
+    expect(parseV2Wire({ requestedCount: 15, request: "ramp", bracket: { choice: "up", target: 4 }, confirmed: true }))
+      .toEqual({ requestedCount: 15, request: "ramp", bracket: { choice: "up", target: 4 }, confirmed: true });
+    expect(parseV2Wire({ requestedCount: 5, bracket: null })).toEqual({ requestedCount: 5, request: undefined, bracket: null, confirmed: false });
     for (const bad of [
-      { requestedCount: 0 }, { requestedCount: 2.5 }, { requestedCount: 5, request: null },
+      { requestedCount: 4 }, { requestedCount: 16 }, { requestedCount: 5.5 }, { requestedCount: 5, request: null },
       { requestedCount: 5, bracket: { choice: "keep", target: 0 } }, { requestedCount: 5, bracket: { choice: "Keep", target: 3 } },
       { requestedCount: 5, bracket: "keep" },
       // A range's bottom rides on Keep only, as an integer no higher than its top.
@@ -344,6 +346,15 @@ describe("startTuningV2's refusals, all before a credit is reserved", () => {
     expect(await start({ request: "more draw" })).toMatchObject({ kind: "started" });
     s.last = [{ id: "run_old", fingerprint: "fp", at: new Date(), requestHash: hash }];
     expect(await start({ request: "more draw", wire: wire({ confirmed: true }) })).toMatchObject({ kind: "started" });
+  });
+
+  it("never runs again a request that found nothing on this same deck, even confirmed, until the Maybeboard moves", async () => {
+    s.nothing = [{ id: "run_empty", at: new Date("2026-10-27T10:00:00Z"), maybeIds: ["m1"] }];
+    s.maybe = ["m1"];
+    expect(await start({ wire: wire({ confirmed: true }) })).toEqual({ kind: "nothing", runId: "run_empty", at: "2026-10-27T10:00:00.000Z" });
+    expect(s.started).toEqual([]);
+    s.maybe = ["m1", "m2"];
+    expect(await start()).toMatchObject({ kind: "started" });
   });
 
   it("does not call it the same request once the Maybeboard has changed, whatever its order", async () => {

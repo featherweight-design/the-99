@@ -3,6 +3,7 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
+import { askFor } from "../../lib/tuning/v2/count";
 import { bracketCard, noticedChips, type NoticedChip } from "../../lib/tuning/v2/intake";
 import type { Bracket } from "../../lib/profile/types";
 import { strategyFocusCopy, strategyName } from "../../lib/copy/strategy-focus";
@@ -66,38 +67,29 @@ describe("SuggestedChangesIntake", () => {
     expect(chips.every((c) => chip(c.id).getAttribute("aria-pressed") === "false")).toBe(true);
   });
 
-  it("steps from 1 to 20 and no further, greying the end it reached", () => {
-    render(<Harness start={1} />);
+  it("steps from 5 to 15 and no further, greying the end it reached", () => {
+    render(<Harness start={5} />);
     const fewer = screen.getByRole("button", { name: copy.count.fewer });
     const more = screen.getByRole("button", { name: copy.count.more });
     expect(fewer.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(fewer);
-    expect((screen.getByRole("textbox", { name: copy.count.countLabel }) as HTMLInputElement).value).toBe("1");
+    expect((screen.getByRole("textbox", { name: copy.count.countLabel }) as HTMLInputElement).value).toBe("5");
     fireEvent.click(more);
-    expect(screen.getByText(copy.count.line(2, 3).slice(0, copy.count.line(2, 3).indexOf(". ") + 1))).toBeTruthy();
+    expect(screen.getByText(copy.count.line(6, askFor(6)).slice(0, copy.count.line(6, askFor(6)).indexOf(". ") + 1))).toBeTruthy();
     expect(screen.getByText(new RegExp(copy.count.range))).toBeTruthy();
-    // A typed figure past the top lands on 20.
+    // A typed figure past the top lands on 15.
     const field = screen.getByRole("textbox", { name: copy.count.countLabel });
     fireEvent.change(field, { target: { value: "25" } });
     fireEvent.blur(field);
-    expect((field as HTMLInputElement).value).toBe("20");
+    expect((field as HTMLInputElement).value).toBe("15");
     expect(more.getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByText(new RegExp(copy.count.atMax))).toBeTruthy();
     fireEvent.click(more);
-    expect((field as HTMLInputElement).value).toBe("20");
+    expect((field as HTMLInputElement).value).toBe("15");
   });
 
-  it("tags the line 2 credits above 10 only (Small items 7, SC-Cost A)", () => {
-    const { container } = render(<Harness start={10} />);
-    expect(container.querySelector("[data-sc-two-credits]")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: copy.count.more }));
-    expect(container.querySelector("[data-sc-two-credits]")?.textContent).toBe(copy.count.twoCredits);
-    fireEvent.click(screen.getByRole("button", { name: copy.count.fewer }));
-    expect(container.querySelector("[data-sc-two-credits]")).toBeNull();
-  });
-
-  it("clamps any count into 1 to 20", () => {
-    expect([0, 1, 7, 20, 21, Number.NaN].map(clampCount)).toEqual([1, 1, 7, 20, 20, 1]);
+  it("clamps any count into 5 to 15", () => {
+    expect([0, 4, 7, 15, 16, Number.NaN].map(clampCount)).toEqual([5, 5, 7, 15, 15, 5]);
   });
 
   it("appends a chip's sentence at the end, ticks it while its words are there, and gives it back when they leave", async () => {
@@ -149,18 +141,10 @@ describe("SuggestedChangesIntake", () => {
   });
 });
 
-describe("SameRequestConfirm: what a new run costs (2 credits for more than 10 changes)", () => {
-  const at = "2026-10-26T15:00:00.000Z";
-  it("10 or fewer: a credit", () => {
-    const { container, unmount } = render(<SameRequestConfirm at={at} count={10} onAgain={() => {}} onOpen={null} />);
-    expect(container.textContent).toContain("A new run uses a credit");
-    expect(container.textContent).not.toContain(suggestedChangesV2Copy.intake.count.twoCredits);
-    unmount();
-  });
-  it("more than 10: 2 credits", () => {
-    const { container, unmount } = render(<SameRequestConfirm at={at} count={11} onAgain={() => {}} onOpen={null} />);
+describe("SameRequestConfirm: what a new run costs", () => {
+  it("says 2 credits", () => {
+    const { container } = render(<SameRequestConfirm at="2026-10-26T15:00:00.000Z" onAgain={() => {}} onOpen={null} />);
     expect(container.textContent).toContain("A new run uses 2 credits");
-    unmount();
   });
 });
 

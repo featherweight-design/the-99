@@ -31,7 +31,7 @@ export type ToolCountSummary = CutsCountSummary | ManaCountSummary | ManaHelpSum
 /** The filter chips' tools, and a row's tool. */
 export type HistoryTool = "suggested" | "mana" | "cuts";
 /** `refunded`: a Suggested changes run whose credits came back, whatever its outcome (History A, struck).
- *  `credit2`: a run charged 2 credits (a v2 run of more than 10 changes, once 2 credits applied). */
+ *  `credit2`: a run charged 2 credits (a v2 run). */
 export type HistoryTier = "free" | "credit" | "credit2" | "deeper" | "refunded";
 
 /** A paid Suggested changes run's tier, from what its own `model_calls` row CHARGED (`run-charge.ts`), never the current

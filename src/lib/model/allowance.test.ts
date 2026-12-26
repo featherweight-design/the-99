@@ -576,6 +576,17 @@ describe("settleModelCall: what the row ends on, and why", () => {
     expect(reason.params).toEqual([cutoff.toISOString()]);
   });
 
+  it("a spend charged fewer credits than it reserved lowers the row's units while it is live, and never raises them", async () => {
+    const { tx, seen } = fakeTx({ status: "spent" });
+    await settleModelCall(tx, "call", "spent", undefined, now, null, 1);
+    const units = rendered(seen.set?.units);
+    expect(units.sql).toMatch(/case when .* then least\("model_calls"\."units", \$2\) else "model_calls"\."units" end/);
+    expect(units.params[1]).toBe(1);
+    const whole = fakeTx({ status: "spent" });
+    await settleModelCall(whole.tx, "call", "spent", undefined, now, null);
+    expect(whole.seen.set).not.toHaveProperty("units");
+  });
+
   it("reports the status a late success ended on, and null for a row already settled", async () => {
     expect(await settleModelCall(fakeTx({ status: "refunded" }).tx, "call", "spent", undefined, now)).toBe("refunded");
     expect(await settleModelCall(fakeTx(null).tx, "call", "spent", undefined, now)).toBeNull();

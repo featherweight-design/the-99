@@ -71,8 +71,8 @@ export type ToolCopy = {
 const NEEDS_A_DECK = 'Needs a deck, and you have none yet.';
 const NEEDS_A_FULL_DECK = 'Needs a full deck. None of yours is full yet.';
 /** What Suggested changes v2 does: the Written for you row's `what`, swapped in by `writtenForYou` (`showcase.ts`; its
- *  switch, SUGGESTED_CHANGES_V2_ENABLED, retired 2026-12-21). v2 asks how many, up to 20. The tool card's line is its own. */
-const SUGGESTED_V2_LINE = 'Up to 20 swaps, as many as you ask for. Your words lead, then your games, their notes and the list.';
+ *  switch, SUGGESTED_CHANGES_V2_ENABLED, retired 2026-12-21). v2 asks how many, 5 to 15. The tool card's line is its own. */
+const SUGGESTED_V2_LINE = '5 to 15 swaps, as many as you ask for. Your words lead, then your games, their notes and the list.';
 
 export const showcaseCopy = {
   /** A tool card's picture. */
@@ -122,7 +122,7 @@ export const writtenForYouCopy = {
     { id: 'look-deeper', name: 'Proposed cuts', where: 'A deck’s Tuning tab', what: 'Names the cards to cut, not just where the deck runs long.', cost: '1 credit per run', short: 'per run', tour: '1 per run', tourCost: '1 credit per run' },
     { id: 'help-me-choose', name: 'Help me choose, with “Anything else?”', where: 'New deck', what: 'Reads what you type and ranks commanders against it.', cost: '1 credit per search', short: 'per search', tour: '1 per run', tourCost: '1 credit per run' },
     { id: 'find-a-deck-read', name: 'Which deck needs it most?', where: 'A card in no deck', what: 'Takes a card through each deck’s plan and names the ones it really helps.', cost: '1 credit per read', short: 'per read', tour: '1 per run', tourCost: '1 credit per run' },
-    // A 2-credit tool (the Guided build below is 3): the number leads its pill, as the Suggested changes v2 row's `1 or 2 per run`
+    // A 2-credit tool (the Guided build below is 3): the number leads its pill, as the Suggested changes v2 row's `2 per run`
     // does; the five 1-credit pills stay bare. Listed while the reader's PRECON_UPGRADE_ENABLED is on (`writtenForYou`). Run 12 to 18
     // swaps (`MIN_SWAPS`, `MAX_SWAPS`), flat 2 credits (`UPGRADE_UNITS`).
     { id: 'upgrade', name: 'Upgrade this precon', where: 'A precon’s page', what: 'Swaps 12 to 18 of a precon’s cards toward the strategy you pick.', cost: '2 credits per run', short: '2 per run', tour: '2 per run', tourCost: '2 credits per run' },
@@ -131,14 +131,14 @@ export const writtenForYouCopy = {
     { id: 'guided', name: 'Guided build', where: 'New deck, or a commander’s page', what: 'Drafts the whole 99 toward the themes you pick, then checks it against your bracket and budget.', cost: '3 credits per build', short: '3 per build', tour: '3 per build', tourCost: '3 credits per build' },
   ],
   /** The `suggested` row's words for Suggested changes v2 (Hugh 2026-10-30; its switch retired 2026-12-21): v2 asks how many
-   *  cards to change, up to 20 (`MAX_COUNT`), and costs 1 credit for 1 to 10 changes and 2 for more than 10.
+   *  cards to change, 5 to 15 (`MIN_COUNT`, `MAX_COUNT`), and costs 2 credits.
    *  `writtenForYou` swaps them in. */
   suggestedV2: {
     what: SUGGESTED_V2_LINE,
     cost: suggestedChangesV2Cost,
-    short: '1 or 2 per run',
-    tour: '1–2 per run',
-    tourCost: '1–2 credits per run',
+    short: '2 per run',
+    tour: '2 per run',
+    tourCost: suggestedChangesV2Cost,
   },
   free: 'Finding a deck’s bracket is free, and so is reopening a past Help me choose.',
 } as const;

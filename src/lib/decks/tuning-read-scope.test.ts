@@ -76,6 +76,16 @@ describe("askOf", () => {
       .toEqual({ capCents: null, sets: [], ownedOnly: true, otherDecks: true });
   });
 
+  it("marks a run charged 1 of its 2 credits, and no other", () => {
+    const charged = (charge: Record<string, unknown>) => {
+      const r = row({ capCents: 100, sets: [], ownedOnly: false });
+      return askOf({ ...r, validationReport: { v2: { restrictions: { capCents: 100, sets: [], ownedOnly: false }, charge } } as never })?.few;
+    };
+    expect(charged({ outcome: "spent", units: 1 })).toBe(true);
+    expect(charged({ outcome: "spent" })).toBeUndefined();
+    expect(charged({ outcome: "refunded", why: "noCuts" })).toBeUndefined();
+  });
+
   it("reads a report written before the choice existed as without it", () => {
     expect(askOf(row({ capCents: 500, sets: ["mh3"], ownedOnly: true }))?.restrictions)
       .toEqual({ capCents: 500, sets: ["mh3"], ownedOnly: true });

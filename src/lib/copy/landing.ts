@@ -211,7 +211,7 @@ export const landingCopy = {
       { id: "choose", title: () => "Help me choose", tags: [{ kind: "credit", label: "1 credit" }], line: (playerName: string) => `${playerName} described the deck in a few words. The 99 ranked the commanders that fit, owned or not.`, press: "Select a commander" },
       { id: "deck", title: (playerName: string) => `A deck from what ${playerName} owns`, tags: [{ kind: "free", label: "Free" }], line: (playerName: string) => `Built from ${playerName}\u2019s cards first. Here are the cards that carry a mark; the key above them says what each mark means.`, press: "Hover a mark" },
       { id: "analysis", title: () => "Analysis and Overview", tags: [{ kind: "credit", label: "1 credit" }], line: () => "The Overview gives the verdict and the bracket, then a written read of how the deck plays, from the first turns to the win.", press: "Select a finding" },
-      { id: "suggested", title: () => "Suggested changes", tags: [{ kind: "credit", label: "1\u20132 credits" }], line: (playerName: string) => `${playerName} asked for more interaction. The 99 picked a few swaps, a card in and a card out each, and says why.`, press: "Select a card" },
+      { id: "suggested", title: () => "Suggested changes", tags: [{ kind: "credit", label: "2 credits" }], line: (playerName: string) => `${playerName} asked for more interaction. The 99 picked a few swaps, a card in and a card out each, and says why.`, press: "Select a card" },
       { id: "get-to-99", title: () => "Get it to 99", tags: [], line: (playerName: string) => `Three tools, one tab each. Proposed cuts names the cuts for a deck over 99. Top off fills a deck under 99 from ${playerName}\u2019s cards. Mana Balance checks the lands.`, press: null },
       { id: "buy", title: () => "Buy only what\u2019s missing", tags: [], line: (playerName: string) => `Two tabs. The shopping list, cheaper stand-ins first. And Which deck needs it most?, which reads one new card against every deck ${playerName} has.`, press: null },
     ],
@@ -259,16 +259,14 @@ export const landingCopy = {
     weekly: { figure: "1", label: "free credit a week", note: "plus more you can earn" },
     /** The picture under the block: fifteen diamonds, three over each writing tool. */
     threeTimes: (creditCount: number) => `${creditCount} credits = each writing tool, three times`,
-    /** "Every writing tool three times": drawn only while welcome credits are on and the grant is exactly three runs of each of the five tools. The finding-11 qualifier rides only while the 2-credit rule is live. */
+    /** "Every writing tool three times": drawn only while welcome credits are on and the grant is exactly three runs of each of the five tools. */
     enough: "That covers every writing tool three times over before you spend a thing.",
-    enoughV2: "That covers every writing tool three times over (Suggested changes, up to 10 changes) before you spend a thing.",
     /** R1b (addendum credits, Hugh 2026-11-12): while Upgrade this precon and the Guided build are listed the picture is a cost strip,
      *  one tile per paid tool with a diamond per credit a run takes, and the sentence says twice, drawn only when the grant covers
-     *  every tool twice at its low cost. The qualifier rides only while the 2-credit rule for Suggested changes is live. */
+     *  every tool twice. */
     costStrip: "What one run costs",
     twice: "That covers every tool at least twice before you spend a thing.",
-    twiceV2: "That covers nearly every tool at least twice before you spend a thing.",
-    /** Reward credits: the smaller grant is exactly one run of each listed tool. */
+    /** Reward credits: drawn only when the grant covers every listed tool once. */
     once: "That covers every tool once before you spend a thing.",
     keepGoing: "If you like the results, you can purchase a credit pack or a monthly plan.",
     /** Welcome credits off: no "keep going" without a first stretch to keep going from. */
@@ -289,7 +287,7 @@ export const landingCopy = {
       chipOne: "1 per run",
     },
     one: "1 credit",
-    suggestedV2: "1–2 credits",
+    suggestedV2: "2 credits",
     many: (creditCount: number) => `${creditCount} credits`,
   },
   tools: [

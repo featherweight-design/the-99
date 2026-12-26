@@ -177,25 +177,33 @@ export function groupLines(
 
 /** What a finished run says about a list that came back under N (Short-Run), or whose cut call failed (plan P4). */
 export type ShortFacts =
-  | { kind: "noCuts" }
+  /** `bound`: the player's bracket choice is what left no cut. */
+  | { kind: "noCuts"; bound?: true }
   /** `exhausted`: an owned-only run used every owned card that fits (`V2RunReport.poolExhausted`), so the additions are
    *  short because nothing more is owned, not because the run dropped cards. */
   | { kind: "bound"; side: "add" | "cut"; found: number; reason: ShortReason; dropped: number; exhausted: boolean }
+  /** No limit explains the gap, and the run was charged by the swaps it left (`charge.ts`). */
+  | { kind: "short"; side: "add" | "cut"; found: number }
+  /** A run from before that, given back whole. */
   | { kind: "refunded"; side: "add" | "cut"; found: number };
 
 export function shortFacts(n: number, lines: readonly LineItem[], report: ValidationReport | null): ShortFacts | null {
   const v2 = report?.v2;
   const adds = lines.filter((l) => l.side === "add").length;
   const cuts = lines.length - adds;
-  // Only a failed cut call is "no cuts, credit back" (plan P4): zero cuts kept otherwise (a Keep bracket dropping them
-  // all) is a short cut list like any other, with its own reason and charge (`chargeFor`).
+  // No cuts, credits back (plan P4): the call failed, or it kept none (`chargeFor`'s `noCuts`), by the bracket choice or not.
   if (v2?.cutsFailed) return { kind: "noCuts" };
+  const charge = v2?.charge;
+  if (charge?.outcome === "refunded" && charge.why === "noCuts") {
+    return charge.short !== "run" && v2?.shortReason?.cut === "bracketAim" ? { kind: "noCuts", bound: true } : { kind: "noCuts" };
+  }
   // The shorter list is the one every count follows (`pickCap`): with both short, the head names that one.
   const side: "add" | "cut" | null = cuts < adds && cuts < n ? "cut" : adds < n ? "add" : null;
   if (side === null) return null;
   const found = side === "add" ? adds : cuts;
   const reason = v2?.shortReason?.[side] ?? null;
-  if (reason === null || v2?.charge?.outcome === "refunded" || report?.refunded) return { kind: "refunded", side, found };
+  if (charge?.outcome === "spent" && charge.short === "run") return { kind: "short", side, found };
+  if (reason === null || charge?.outcome === "refunded" || report?.refunded) return { kind: "refunded", side, found };
   const dropped = (report?.drops ?? []).filter((d) => d.rule === reason && (d.side === undefined || d.side === side)).length;
   return { kind: "bound", side, found, reason, dropped, exhausted: side === "add" && reason === "notOwned" && v2?.poolExhausted === true };
 }

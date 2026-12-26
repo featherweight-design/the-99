@@ -355,7 +355,7 @@ export async function reserveModelCall(
   origin: "player" | "system" = "player",
   /**
    * THE CREDITS THE RUN COSTS, written to `model_calls.units`: 1 for every feature, 2 for a Suggested changes v2 run
-   * asking for more than 10 swaps (`unitsFor`). ONE SOURCE FUNDS THE WHOLE RUN (Hugh, 2026-10-30): the free allowance
+   * (`RUN_UNITS`). ONE SOURCE FUNDS THE WHOLE RUN (Hugh, 2026-10-30): the free allowance
    * when all of it fits there, else the first lot in spend order holding all of it, never a split. The paid limit
    * counts it whole. Still one row: settle, refund and the reapers move the row, so a refund returns every unit.
    * 0 was the Overview an upgraded precon deck started with (migration 0234); nothing passes it since 2026-11-21. It checks the
@@ -475,6 +475,7 @@ export async function settleModelCall(
   billed: Billed | readonly Billed[] | undefined,
   now: Date,
   reason: RefundReason | null,
+  chargeUnits?: number,
 ): Promise<"spent" | "refunded" | null>;
 export async function settleModelCall(
   tx: Tx,
@@ -489,13 +490,15 @@ export async function settleModelCall(
   billed: Billed | readonly Billed[] | undefined,
   now: Date = new Date(),
   reason: RefundReason | null = null,
+  /** On a `spent` settle, the credits to charge when fewer than the row reserved; the rest come back. */
+  chargeUnits?: number,
 ): Promise<"spent" | "refunded" | null> {
   const live = gt(modelCalls.createdAt, new Date(now.getTime() - RESERVATION_TTL_MS));
   const [row] = await tx
     .update(modelCalls)
     .set(
       to === "spent"
-        ? { status: sql`case when ${live} then 'spent' else 'refunded' end`, refundReason: sql`case when ${live} then null else 'late_success' end` }
+        ? { status: sql`case when ${live} then 'spent' else 'refunded' end`, refundReason: sql`case when ${live} then null else 'late_success' end`, ...(chargeUnits !== undefined ? { units: sql`case when ${live} then least(${modelCalls.units}, ${chargeUnits}) else ${modelCalls.units} end` } : {}) }
         : { status: "refunded", refundReason: reason },
     )
     .where(and(eq(modelCalls.id, callId), eq(modelCalls.status, "reserved")))

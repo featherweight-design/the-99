@@ -148,16 +148,16 @@ describe("about pages copy model", () => {
   });
 
   // Small items 6, item 3 (About-Errata board, calls a and b).
-  it("draws v2's pick card as the board does: one 250 column, three offered a side, two picked and one left", () => {
+  it("draws v2's pick card as the board does: one 250 column, eight offered a side, two drawn picked and one left", () => {
     const pick = ABOUT_RULES.pick;
     expect(pick.flag).toBe("SUGGESTED_CHANGES_V2_ENABLED");
-    expect(pick.text).toContain("Ask for two and you get three to add and three to cut; pick two of each.");
+    expect(pick.text).toContain("Ask for five and you get about eight to add and eight to cut; pick up to five of each.");
     expect(pick.diagram.columns).toHaveLength(1);
     expect(pick.diagram.columns[0].w).toBe(250);
     expect(diagramStrings("pick")).toEqual([
-      "Ghalta · add 2 of 3",
+      "Ghalta · add 2 of 8",
       "Beast Within", "picked", "Heroic Intervention", "picked", "Return of the Wildspeaker", "pick",
-      "cut 2 of 3",
+      "cut 2 of 8",
       "Rampant Growth", "picked", "Kodama’s Reach", "picked", "Elvish Mystic", "pick",
       "↓", "apply 4 changes · stays at 99",
     ]);
@@ -173,12 +173,12 @@ describe("about pages copy model", () => {
     expect(tuning.rules[0]).toBe("pick");
   });
 
-  it("keeps the shipped empty-handed row with v2 off and draws the two dashed v2 rows with it on", () => {
+  it("draws the empty-handed row always and the short run's with v2 on, both dashed", () => {
     const rows = diagramParts("credits").flatMap((p) => (p.part === "row" ? [p] : []));
     const byName = Object.fromEntries(rows.map((r) => [r.name, r]));
-    expect(byName["Came back empty-handed"].flag).toBe("!SUGGESTED_CHANGES_V2_ENABLED");
-    expect(byName["Came back short or empty"]).toMatchObject({ flag: "SUGGESTED_CHANGES_V2_ENABLED", dim: true, tag: { text: "credit back", tone: "success" } });
-    expect(byName["Short by your price cap"]).toMatchObject({ flag: "SUGGESTED_CHANGES_V2_ENABLED", dim: true, tag: { text: "1–2 credits", tone: "accent" } });
+    expect(byName["Came back empty-handed"]).toMatchObject({ dim: true, tag: { text: "credit back", tone: "success" } });
+    expect(byName["Came back empty-handed"].flag).toBeUndefined();
+    expect(byName["Fewer than 5 swaps"]).toMatchObject({ flag: "SUGGESTED_CHANGES_V2_ENABLED", dim: true, tag: { text: "1 credit", tone: "accent" } });
   });
 
   it("puts every row in one column 250px wide or more, never beside another column (Small items 3, item 1)", () => {

@@ -1,74 +1,60 @@
 import { describe, expect, it } from "vitest";
 
-import { chargeFor, ONE_CREDIT_MAX_COUNT, unitsFor, type ListOutcome } from "./charge";
+import { chargeFor, FEW_UNITS, RUN_UNITS, type ListOutcome } from "./charge";
 
 const full = (target: number): ListOutcome => ({ kept: target, target, drops: [] });
 const drops = (...rules: string[]) => rules.map((rule) => ({ rule })) as ListOutcome["drops"];
+const over = (n: number) => drops(...Array<string>(n).fill("overCap"));
 
-// Every row of spec 2026-10-27 §9's refund list, plus plan P4 (a failed cut call).
-describe("chargeFor", () => {
-  it("charges a run whose two lists both reach their target", () => {
+// Hugh, 2026-12-25: a run costs 2 credits, and the swaps the player is left with set what comes back.
+describe("what a run costs, by the swaps it leaves", () => {
+  it("reserves 2 and keeps both for every run that leaves 5 or more, however many were asked for", () => {
+    expect([RUN_UNITS, FEW_UNITS]).toEqual([2, 1]);
     expect(chargeFor({ additions: full(10), cuts: full(10) })).toEqual({ outcome: "spent" });
-    expect(chargeFor({ additions: { kept: 15, target: 10, drops: drops("citation") }, cuts: full(10) })).toEqual({ outcome: "spent" });
+    expect(chargeFor({ additions: { kept: 14, target: 15, drops: [] }, cuts: full(14) })).toEqual({ outcome: "spent", short: "run" });
+    expect(chargeFor({ additions: { kept: 5, target: 15, drops: over(10) }, cuts: full(5) })).toEqual({ outcome: "spent" });
   });
 
-  it("charges a short list whose shortfall the player's own restrictions cover", () => {
-    const capped = { kept: 7, target: 10, drops: drops("overCap", "overCap", "offSet", "notOwned") };
-    expect(chargeFor({ additions: capped, cuts: full(7) })).toEqual({ outcome: "spent" });
-    // The bracket choice is the player's own restriction too (d9, 2026-10-28).
-    expect(chargeFor({ additions: full(5), cuts: { kept: 4, target: 5, drops: drops("bracketAim") } })).toEqual({ outcome: "spent" });
+  it("costs 1 when the shorter list leaves 1 to 4, whatever held it short", () => {
+    expect(chargeFor({ additions: { kept: 4, target: 10, drops: over(10) }, cuts: full(4) })).toEqual({ outcome: "spent", units: FEW_UNITS });
+    expect(chargeFor({ additions: full(10), cuts: { kept: 1, target: 10, drops: over(10) } })).toEqual({ outcome: "spent", units: FEW_UNITS });
+    expect(chargeFor({ additions: { kept: 3, target: 5, drops: [] }, cuts: full(3) })).toEqual({ outcome: "spent", units: FEW_UNITS, short: "run" });
   });
 
-  it("refunds under-production the drops do not explain", () => {
-    expect(chargeFor({ additions: { kept: 6, target: 10, drops: drops("overCap") }, cuts: full(6) }).outcome).toBe("refunded");
-    expect(chargeFor({ additions: { kept: 8, target: 10, drops: [] }, cuts: full(8) }).outcome).toBe("refunded");
-  });
-
-  it("refunds a short list whose refill under-produced, even when restriction drops outnumber the shortfall", () => {
-    // N=10: 7 kept with 8 over the cap, then the refill returned 2 of the 3 asked (Copilot round 3).
-    const mixed = { kept: 9, target: 10, drops: drops(...Array(8).fill("overCap")), underProduced: true };
-    expect(chargeFor({ additions: mixed, cuts: full(9) })).toEqual({ outcome: "refunded", why: "shortByModel" });
-    // A list that still reached its target is charged whatever its calls returned.
-    expect(chargeFor({ additions: { ...full(10), underProduced: true }, cuts: full(10) })).toEqual({ outcome: "spent" });
-  });
-
-  it("charges a short additions list whose owned shortlist was exhausted, however few lines the model wrote", () => {
-    // Owned only, 4 owned cards fit: the model named 3 and one was dropped as not owned; nothing was left to ask for.
-    const spent = { kept: 3, target: 10, drops: drops("notOwned"), underProduced: true, poolExhausted: true };
-    expect(chargeFor({ additions: spent, cuts: full(3) })).toEqual({ outcome: "spent" });
-    // A model-caused drop on it is still the model's shortfall.
-    expect(chargeFor({ additions: { ...spent, drops: drops("notOwned", "citation") }, cuts: full(3) })).toEqual({ outcome: "refunded", why: "shortByModel" });
-    // Not exhausted, the same list is refunded.
-    expect(chargeFor({ additions: { ...spent, poolExhausted: false }, cuts: full(3) })).toEqual({ outcome: "refunded", why: "shortByModel" });
-  });
-
-  it("refunds a short list with any model-caused drop, even beside restriction drops", () => {
-    const mixed = { kept: 8, target: 10, drops: drops("overCap", "overCap", "citation") };
-    expect(chargeFor({ additions: mixed, cuts: full(8) })).toEqual({ outcome: "refunded", why: "shortByModel" });
-  });
-
-  it("ignores model drops on a list that still reached its target", () => {
-    expect(chargeFor({ additions: full(3), cuts: { kept: 3, target: 3, drops: drops("keyCard", "denominator") } })).toEqual({ outcome: "spent" });
-  });
-
-  it("refunds a run the budget cut short, even when restriction drops cover the shortfall", () => {
-    const capped = { kept: 1, target: 2, drops: drops("bracketAim", "bracketAim") };
-    expect(chargeFor({ additions: full(2), cuts: capped, budgetReached: true })).toEqual({ outcome: "refunded", why: "budget" });
-  });
-
-  it("refunds a failed cut call and a run with no additions", () => {
+  it("gives both back when there is nothing to apply", () => {
+    expect(chargeFor({ additions: { kept: 0, target: 5, drops: over(1) }, cuts: { kept: 0, target: 0, drops: [] } })).toEqual({ outcome: "refunded", why: "ungrounded" });
     expect(chargeFor({ additions: full(5), cuts: { kept: 0, target: 5, drops: [] }, cutsFailed: true })).toEqual({ outcome: "refunded", why: "cutsFailed" });
-    expect(chargeFor({ additions: { kept: 0, target: 5, drops: drops("overCap") }, cuts: { kept: 0, target: 0, drops: [] } })).toEqual({ outcome: "refunded", why: "ungrounded" });
+    expect(chargeFor({ additions: full(5), cuts: { kept: 0, target: 5, drops: [] } })).toEqual({ outcome: "refunded", why: "noCuts", short: "run" });
+    expect(chargeFor({ additions: full(5), cuts: { kept: 0, target: 5, drops: drops(...Array<string>(5).fill("bracketAim")) } })).toEqual({ outcome: "refunded", why: "noCuts" });
   });
 });
 
-// Hugh, 2026-10-30: 1 credit for 1 to 10 swaps, 2 above, by the REQUESTED count.
-describe("unitsFor", () => {
-  it("costs 1 credit up to 10 swaps and 2 from 11", () => {
-    expect(ONE_CREDIT_MAX_COUNT).toBe(10);
-    expect(unitsFor(1)).toBe(1);
-    expect(unitsFor(10)).toBe(1);
-    expect(unitsFor(11)).toBe(2);
-    expect(unitsFor(20)).toBe(2);
+describe("whose the gap is", () => {
+  const short = (additions: ListOutcome, budgetReached = false) => {
+    const c = chargeFor({ additions, cuts: full(additions.kept), budgetReached });
+    return c.short ?? null;
+  };
+
+  it("is the player's when their limits' drops cover it", () => {
+    expect(short({ kept: 7, target: 10, drops: drops("overCap", "overCap", "offSet", "notOwned") })).toBeNull();
+    expect(short({ kept: 7, target: 10, drops: drops("bracketAim", "bracketAim", "bracketAim") })).toBeNull();
+  });
+
+  it("is the player's when every owned card that fits was used, however few lines the model wrote", () => {
+    const spent = { kept: 6, target: 10, drops: drops("notOwned"), underProduced: true, poolExhausted: true };
+    expect(short(spent)).toBeNull();
+    expect(short({ ...spent, drops: drops("notOwned", "citation") })).toBe("run");
+    expect(short({ ...spent, poolExhausted: false })).toBe("run");
+  });
+
+  it("is the run's when a drop was not a limit's, the drops do not cover it, a call under-produced, or the budget ran out", () => {
+    expect(short({ kept: 8, target: 10, drops: drops("overCap", "overCap", "citation") })).toBe("run");
+    expect(short({ kept: 6, target: 10, drops: over(1) })).toBe("run");
+    expect(short({ kept: 9, target: 10, drops: over(8), underProduced: true })).toBe("run");
+    expect(short({ kept: 8, target: 10, drops: over(4) }, true)).toBe("run");
+  });
+
+  it("is nobody's on a list that reached its target", () => {
+    expect(chargeFor({ additions: { ...full(10), underProduced: true, drops: drops("citation") }, cuts: full(10), budgetReached: true })).toEqual({ outcome: "spent" });
   });
 });
