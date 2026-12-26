@@ -30,7 +30,7 @@ export type LookLine = { card: LookCard; reason: string | null };
 export const LOOK_MODEL = TUNING_MODEL;
 export const LOOK_REPLY_TOKENS = 8_000;
 /** Its input ceiling: at N = 20 up to 60 lines (each list keeps up to `askFor(20)` = 30) at about 250 tokens each for a card's
- *  facts and its reason, the cards the reasons name, and about 1,000 of rules. A longer prompt is not sent (`prepareLook`). */
+ *  facts and its reason, up to 12 plan cards and those the reasons name, and about 1,000 of rules. A longer prompt is not sent (`prepareLook`). */
 export const LOOK_INPUT_TOKENS = 20_000;
 /** Its own deadline. It writes a line a cut: 3 to 9 seconds over 5 to 13 cuts, 22 seconds and 3,478 tokens over 30, the most a run names
  *  (`eval:tuning-compare`, 2026-12-25). The player waits on it, so a slow one is given up and the lists stand. */
@@ -46,6 +46,8 @@ const flag = z.object({
   weight: z.enum(["misleads", "minor"]),
   fix: z.enum(["reword", "drop"]),
   reason: z.string().optional(),
+  // An addition's, written after its corrected reason and read against it: one that turned out to argue against the card is a drop.
+  argues: z.enum(["for", "against"]).optional(),
 });
 /** One card going out, weighed before the flags: `gives` is written first, so `reason` is judged against it. */
 const weighed = z.object({
@@ -65,7 +67,7 @@ export type LookReply = z.infer<typeof lookSchema>;
 /** Asked only when cards are going out. */
 const WEIGH_LINES = [
   `Before the flags, weigh every card going out. First "wants", at most 40 words: what the commander's text rewards, needs or punishes, and what the player's own words and the plan add, each said as what has to happen at the table for it to pay off. When a payoff counts what players do NOT do, or what they are left with, say so in that form.`,
-  `Then "out", one entry for each card going out, in order: "gives", at most 15 words, is what that card's text does toward any of those, read as if no reason had been given and worked out from what it causes at the table, not from whether it deals damage, draws or matches a theme itself; write "nothing" when it does nothing toward them. A card that limits, stops, taps or restricts what others do gives a payoff that punishes others for not doing it exactly what it needs, and a partial limit counts: one that closes off only some of their choices, such as attacks on you alone, still leaves more of them undone. Then "reason": "nothing_to_miss" when gives is nothing, or is only what any card of its kind gives any deck (removal, mana, a body, card draw), or only that it is one more artifact, creature, legendary card or member of the deck's type, which most of the deck already is; "admits_it" when the reason given owns up to that and argues it is still the weaker card; "missed" when the reason leaves it out or denies it, so a player who acts on it would lose part of the plan without being told. A line with no reason given is "missed" only when that is a main part of the plan, and a card the player asked to take out, by name or by kind, is never "missed". Never also flag a card marked "missed".`,
+  `Then "out", one entry for each card going out, in order: "gives", at most 15 words, is what that card's text does toward any of those, read as if no reason had been given and worked out from what it causes at the table, not from whether it deals damage, draws or matches a theme itself; write "nothing" when it does nothing toward them. A card that limits, stops, taps or restricts what others do gives a payoff that punishes others for not doing it exactly what it needs, and a partial limit counts: one that closes off only some of their choices, such as attacks on you alone, still leaves more of them undone. Read each card against the cards listed as staying in the deck too: one that sets several of them off at once, or one of them many times over, gives them exactly what they need. Damage to every creature does that beside a card that passes on the damage a creature takes: it is the deck's finisher there, never only a board wipe, even though the creatures die. A small effect on a single target that sets one off once is still only removal. Then "reason": "nothing_to_miss" when gives is nothing, or is only what any card of its kind gives any deck (removal, mana, a body, card draw), or only that it is one more artifact, creature, legendary card or member of the deck's type, which most of the deck already is; "admits_it" when the reason given owns up to that and argues it is still the weaker card; "missed" when the reason leaves it out or denies it, so a player who acts on it would lose part of the plan without being told. A line with no reason given is "missed" only when that is a main part of the plan, and a card the player asked to take out, by name or by kind, is never "missed". Never also flag a card marked "missed".`,
 ];
 
 const systemOf = (rules: readonly string[], weighs: boolean) => [
@@ -80,6 +82,7 @@ const systemOf = (rules: readonly string[], weighs: boolean) => [
   ...(weighs ? WEIGH_LINES : []),
   "Do not flag a reason that is true but leaves something out, loose wording a player would read rightly, matters of taste, a claim about the rest of the deck that you were not given the cards to check, a combo it names (those come from a combo database), or a line you merely would not have chosen. Most sets have no mistake, and an empty list is the usual answer.",
   'fix: "reword" when the card is still a sound suggestion and only its reason is wrong, with the corrected reason in "reason": one or two short sentences, plain words, American English, no em-dashes, no percentages, no signed figures, no counts of games, never a promise of winning, never a bracket. Keep a quotation of the words the player typed when it is still true. The corrected reason stands alone and argues for the change: why to add a card coming in, why to cut a card going out. "drop" when the true reason would argue against the change, or no good reason is left.',
+  'argues: for a card coming in, with a corrected reason only. Read it back as the player will: "for" when it gives them grounds to add it, "against" when it tells them the card works against the deck or the plan, or gives them no reason to want it. Stating its mana cost, or a smaller drawback beside a real reason, is still "for".',
   "problem: at most 20 words, quoting the card's text.",
   'weight: "misleads" when the player would make a worse choice for believing the line, else "minor".',
   "card: the name exactly as it is listed.",
@@ -87,7 +90,11 @@ const systemOf = (rules: readonly string[], weighs: boolean) => [
 
 const cardFacts = (c: LookCard) => `${c.name}${c.manaCost ? ` ${c.manaCost}` : ""} (${c.typeLine}): ${c.text ?? "no rules text"}`;
 
-/** The look's prompt. `named`: deck cards the reasons lean on, so a claim about how two cards work together can be checked. */
+/**
+ * The look's prompt. `named`: the plan's cards and the deck cards the reasons lean on, by their text, so a claim about how two cards work together
+ * can be checked. By name alone the plan's cards say nothing: a run cut 20 damage to every creature as a spare board wipe, from a deck whose plan
+ * names the card that turns that damage on each creature's controller (Hugh's run, 2026-12-25).
+ */
 export function buildLookPrompt(input: {
   commanders: readonly LookCard[]; request: string | null; intent: string | null;
   /** How the deck wins, when it has a written plan. */
@@ -113,7 +120,7 @@ export function buildLookPrompt(input: {
       ...list(input.addsChecked ? 'Coming in (list "in"), already checked, so flag none of these:' : 'Coming in (list "in"):', input.adds),
       ...(input.gone && input.gone.length > 0 ? ["", `No longer coming in, so flag a reason that leans on one: ${input.gone.join("; ")}.`] : []),
       ...list('Going out (list "out"):', input.cuts),
-      ...(input.named.length === 0 ? [] : ["", "Cards staying in the deck that the reasons name:", ...input.named.map((c) => `- ${cardFacts(c)}`)]),
+      ...(input.named.length === 0 ? [] : ["", "Cards staying in the deck that the plan or the reasons name:", ...input.named.map((c) => `- ${cardFacts(c)}`)]),
       "", `A corrected reason is at most ${input.reasonMax} characters.`,
     ].join("\n"),
   };
@@ -136,18 +143,21 @@ type Ref = { oracleId: string; reason: string | null };
 export async function prepareLook(input: {
   read: LookRead; commanderIds: readonly string[]; deck: readonly { oracleId: string; name: string }[];
   request: string | null; intent: string | null; wins?: WinPlan | null; adds: readonly Ref[]; cuts: readonly Ref[]; reasonMax: number; addsChecked?: boolean; gone?: readonly string[];
+  /** Cards on their way out that this call does not list, by oracle id: never shown as staying. */
+  leaving?: ReadonlySet<string>;
 }): Promise<{ system: string; user: string; facts: ReadonlyMap<string, LookCard> } | null> {
   const lines = [...input.adds, ...input.cuts];
   if (input.cuts.length + (input.addsChecked ? 0 : input.adds.length) === 0) return null;
   const listed = new Set([...lines.map((l) => l.oracleId), ...input.commanderIds]);
   const named = namedInReasons(input.deck.filter((c) => !listed.has(c.oracleId)), lines.flatMap((l) => l.reason ?? []));
-  const facts = await input.read([...listed, ...named.map((c) => c.oracleId)]);
+  const staying = [...new Set([...(input.wins?.parts ?? []).flatMap((p) => p.cards.map((c) => c.oracleId)), ...named.map((c) => c.oracleId)])].filter((id) => !listed.has(id) && !input.leaving?.has(id));
+  const facts = await input.read([...listed, ...staying]);
   if (facts === null) return null;
   const cardsOf = (ids: readonly string[]) => ids.flatMap((id) => facts.get(id) ?? []);
   const linesOf = (refs: readonly Ref[]) => refs.flatMap((l) => cardsOf([l.oracleId]).map((card) => ({ card, reason: l.reason })));
   const prompt = buildLookPrompt({
     commanders: cardsOf(input.commanderIds), request: input.request, intent: input.intent, wins: input.wins,
-    adds: linesOf(input.adds), cuts: linesOf(input.cuts), named: cardsOf(named.map((c) => c.oracleId)), reasonMax: input.reasonMax, addsChecked: input.addsChecked, gone: input.gone,
+    adds: linesOf(input.adds), cuts: linesOf(input.cuts), named: cardsOf(staying), reasonMax: input.reasonMax, addsChecked: input.addsChecked, gone: input.gone,
   });
   return Math.ceil((prompt.system.length + prompt.user.length) / 3) > LOOK_INPUT_TOKENS ? null : { ...prompt, facts };
 }
@@ -161,7 +171,7 @@ const nameKey = (name: string) => name.trim().toLowerCase();
 /**
  * The verdict on each line of one list, keyed for `lookVerdictOf`. Of the flags only `misleads` counts; a card going out whose reason `missed` what
  * it gives the deck is a drop. A `reword` with no corrected
- * reason has an empty one, which `fitReason` refuses; of two flags on a card, a drop wins.
+ * reason has an empty one, which `fitReason` refuses, and an addition whose corrected reason argues against it is a drop (a cut is weighed instead: what its card costs the deck is the case FOR it); of two flags on a card, a drop wins.
  */
 export function lookVerdicts(reply: LookReply, list: LookFlag["list"]): Map<string, LookVerdict> {
   const out = new Map<string, LookVerdict>();
@@ -169,7 +179,7 @@ export function lookVerdicts(reply: LookReply, list: LookFlag["list"]): Map<stri
   for (const f of reply.flags) {
     if (f.list !== list || f.weight !== "misleads") continue;
     const key = nameKey(f.card);
-    if (f.fix === "drop") out.set(key, { fix: "drop" });
+    if (f.fix === "drop" || (list === "in" && f.argues === "against")) out.set(key, { fix: "drop" });
     else if (!out.has(key)) out.set(key, { fix: "reword", reason: f.reason?.trim() ?? "" });
   }
   return out;

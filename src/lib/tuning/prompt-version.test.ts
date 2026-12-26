@@ -10,7 +10,7 @@ describe("PROMPT_VERSION", () => {
 });
 
 describe("PROMPT_VERSION_V2", () => {
-  it("is 24: a cut answers for what it gives the deck", () => {
-    expect(PROMPT_VERSION_V2).toBe(24);
+  it("is 25: the second look reads the plan's cards by their text", () => {
+    expect(PROMPT_VERSION_V2).toBe(25);
   });
 });

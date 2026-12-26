@@ -36,7 +36,7 @@ describe("buildCutsPrompt", () => {
     expect(build().system + build().user).not.toMatch(/focus/);
   });
 
-  it("has its own version", () => expect(CUTS_PROMPT_VERSION).toBe(10));
+  it("has its own version", () => expect(CUTS_PROMPT_VERSION).toBe(11));
 
   const wins = { note: null as string | null, text: "Fill the board, then swing.", parts: [{ label: "Fill the board", cards: [{ oracleId: "bear1", name: "bear1" }] }, { label: "Swing", cards: [{ oracleId: "gone", name: "Gone" }] }] };
   const winning = (intent: string | null, intentIsNote = false) => buildCutsPrompt(buildCutsPack({
