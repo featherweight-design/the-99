@@ -32,7 +32,7 @@ const suggested = (v2: { at: number; over: number; onTopOff?: () => void }): Hub
 const cuts = (over: number): HubToolSpec => ({ tool: "cuts", panel: <h2 id="cuts-heading">Proposed cuts</h2>, over, total: 100 + over });
 
 describe("TuningHub, Suggested changes v2's tile", () => {
-  it("at 99: live, with v2's purpose line and v2's cost (2 credits over 10 changes)", async () => {
+  it("at 99: live, with v2's purpose line and v2's cost (2 credits a run)", async () => {
     render(<TuningHub deckId="d" drawn tools={[suggested({ at: 99, over: 0 }), cuts(0)]} />);
     await waitFor(() => expect(read).toHaveBeenCalled());
     expect(tileOf("suggested").tagName).toBe("BUTTON");

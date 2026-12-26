@@ -127,7 +127,7 @@ describe("the paid limit", () => {
 });
 
 /**
- * CREDITS ARE SUMMED, NEVER COUNTED (Suggested changes v2 pricing, Hugh 2026-10-30). A run over 10 swaps costs 2 credits
+ * CREDITS ARE SUMMED, NEVER COUNTED (Suggested changes v2 pricing, Hugh 2026-10-30). A run costs 2 credits
  * and is still ONE `model_calls` row (`units` = 2), so a counter that takes `count(*)` over the ledger's rows charges it
  * one: the free window, a lot's balance, the paid limit and every reader of them sum `model_calls.units`. This fails on
  * any SQL `count(` whose table (the first `from` after it, comments aside) is `model_calls`, unless its alias is one of

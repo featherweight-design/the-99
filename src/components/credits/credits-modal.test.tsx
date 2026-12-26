@@ -64,7 +64,7 @@ describe("CreditsModal", () => {
     for (const row of welcomeFreeCopy.rows) expect(free.textContent).toContain(row.name);
   });
 
-  it("costs read 1 credit, 1–2 credits for Suggested changes, N credits for Upgrade and 3 for the Guided build (guided v2)", () => {
+  it("costs read 1 credit, 2 credits for Suggested changes, N credits for Upgrade and 3 for the Guided build (guided v2)", () => {
     const d = open(12, 2);
     expect(d.textContent).toContain(landingCopy.credits.suggestedV2);
     expect(d.textContent).toContain(landingCopy.credits.many(2));

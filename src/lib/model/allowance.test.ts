@@ -392,7 +392,7 @@ describe("reserveModelCall and paid credits (payments PR L)", () => {
     expect(f.inserted()?.creditGrantId).toBe("pack-1");
   });
 
-  // Suggested changes v2 over 10 swaps costs 2 credits, and ONE source funds the whole run (Hugh, 2026-10-30).
+  // A Suggested changes v2 run costs 2 credits, and ONE source funds the whole run (Hugh, 2026-10-30).
   describe("a 2-unit run", () => {
     const lot = (id: string, source: string, units: number, created: string) => ({ id, source, units, revokedUnits: 0, expiresAt: source === "welcome" ? new Date(now.getTime() + 86_400_000) : null, createdAt: new Date(created) });
     const reserve2 = (f: ReturnType<typeof fakeTx>) => reserveModelCall(f.tx as never, "user_a", "suggested_changes_v2", "claude-sonnet-5", now, "player", 2);

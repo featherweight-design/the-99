@@ -182,7 +182,7 @@ describe("hasOverviewContent", () => {
 });
 
 describe("usualFor", () => {
-  it("names the nearest measured point: 5 up to 6, 10 above that", () => {
+  it("gives the shorter hint up to 6, and the longer above that", () => {
     expect([5, 6].map(usualFor)).toEqual([copy.usual[5], copy.usual[5]]);
     expect([7, 15].map(usualFor)).toEqual([copy.usual[10], copy.usual[10]]);
   });

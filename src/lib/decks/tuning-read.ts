@@ -34,7 +34,7 @@ import { readShownSynopsis } from "../synopsis/generate";
 import { pastReapCutoff, reapIn } from "../tuning/reap-runs";
 import type { TuningItem, TuningLive, TuningRun, TuningState, V2Ask } from "../tuning/state";
 import { lineFacts } from "../tuning/v2/line-facts";
-import { missCosts, readReturnedMisses } from "../tuning/v2/misses";
+import { readMissWarning } from "../tuning/v2/misses";
 import { pastRunMoved } from "../tuning/v2/read-list";
 import { runUnits } from "../tuning/run-charge";
 import type { ValidatedSuggestion, ValidationReport } from "../tuning/validate";
@@ -316,9 +316,9 @@ export async function readTuningState(
       .where(and(eq(deckGames.deckId, deckId), eq(deckGames.userId, userId))),
     readAllowance(userId, now, "tuning").then((a) => withPayments(a, env)),
     // A line on the form, never the panel: unread, it says nothing.
-    readReturnedMisses(userId, now).catch((err: unknown) => {
+    readMissWarning(userId, now).catch((err: unknown) => {
       captureServerError("tuning.misses", err);
-      return 0;
+      return null;
     }),
   ]);
 
@@ -354,7 +354,7 @@ export async function readTuningState(
       : false,
     allowance,
     gameCount: games?.count ?? 0,
-    ...(missCosts(misses) ? { misses } : {}),
+    ...(misses !== null ? { misses } : {}),
     newestPriceAsOf,
     allLocked: opts.allLocked ?? null,
     review: reviewed

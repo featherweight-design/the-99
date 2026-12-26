@@ -179,7 +179,7 @@ describe("a welcome lot is a held credit", () => {
   });
 });
 
-// Suggested changes v2 pricing (Hugh, 2026-10-30): a run over 10 swaps costs 2 credits, and ONE source funds a whole run.
+// Suggested changes v2 pricing (Hugh, 2026-10-30): a run costs 2 credits, and ONE source funds a whole run.
 // `reserveModelCall` decides it with these; `allowance.test.ts` covers the decision end to end.
 describe("a run's units", () => {
   const spent = (createdAt: Date, units?: number) => ({ status: "spent" as const, createdAt, ...(units ? { units } : {}) });

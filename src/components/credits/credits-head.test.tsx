@@ -33,7 +33,7 @@ describe("C1: the page says browsing is free", () => {
   });
 });
 
-describe("the sub is v2's (a v2 run over 10 changes uses 2 credits; v1's sub retired with its switch, 2026-12-21)", () => {
+describe("the sub is v2's (a v2 run uses 2 credits; v1's sub retired with its switch, 2026-12-21)", () => {
   it("the head, the read-failed page and the loading screen all say it, never \"any tool\" and never a 2", () => {
     render(<CreditsHead />);
     expect(screen.getByText(/^Most runs use 1 credit/)).toBeTruthy();

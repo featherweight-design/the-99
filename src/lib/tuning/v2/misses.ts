@@ -38,11 +38,22 @@ async function readChargedMisses(userId: string, now: Date): Promise<number> {
   return row?.runs ?? 0;
 }
 
+/** The player's misses in the last day, both kinds. */
+async function readMisses(userId: string, now: Date): Promise<{ returned: number; total: number }> {
+  const [returned, charged] = await Promise.all([readReturnedMisses(userId, now), readChargedMisses(userId, now)]);
+  return { returned, total: returned + charged };
+}
+
+/** What the form says before a press: every miss in the last day, once the next one would keep a credit; else null. */
+export async function readMissWarning(userId: string, now: Date): Promise<number | null> {
+  const { returned, total } = await readMisses(userId, now);
+  return missCosts(returned) ? total : null;
+}
+
 /** After a miss settles: tells the owner once the player has had `ALERT_MISSES` or more in a day. Never who, and never throws. */
 export async function noteMiss(userId: string, now: Date): Promise<void> {
   try {
-    const [returned, charged] = await Promise.all([readReturnedMisses(userId, now), readChargedMisses(userId, now)]);
-    if (returned + charged >= ALERT_MISSES) {
+    if ((await readMisses(userId, now)).total >= ALERT_MISSES) {
       captureServerWarning("tuning.misses", `One player had ${ALERT_MISSES} or more Suggested changes runs find nothing in a day`);
     }
   } catch (error) {

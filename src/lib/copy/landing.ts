@@ -257,7 +257,7 @@ export const landingCopy = {
     daily: { figure: "1", label: "free credit a day", note: "back 24 hours after you use it" },
     /** Reward credits: the free credit is weekly, and there is more to earn. */
     weekly: { figure: "1", label: "free credit a week", note: "plus more you can earn" },
-    /** The picture under the block: fifteen diamonds, three over each writing tool. */
+    /** The picture under the block: a diamond per credit, for three runs of each writing tool. */
     threeTimes: (creditCount: number) => `${creditCount} credits = each writing tool, three times`,
     /** "Every writing tool three times": drawn only while welcome credits are on and the grant is exactly three runs of each of the five tools. */
     enough: "That covers every writing tool three times over before you spend a thing.",

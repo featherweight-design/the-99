@@ -192,8 +192,8 @@ export type V2Ask = {
   /** `low`: Keep on a deck read as a range, the range's bottom. */
   bracket: { choice: "keep" | "down" | "up"; target: number; low?: number } | null;
   restrictions: { capCents: number | null; sets: readonly string[]; ownedOnly: boolean; otherDecks?: boolean } | null;
-  /** What the run's own `model_calls` row holds or charged (`runUnits`): 2, or 1 for a run from
-   *  before every run cost 2. The receipts and refund lines say this, never the current price of `requestedCount`. */
+  /** What the run's own `model_calls` row holds or charged (`runUnits`): 2, or 1 for a run that
+   *  settled for less (`few`, `miss`) and for one from before every run cost 2. The receipts and refund lines say this, never the current price of `requestedCount`. */
   units: number;
   /** It charged 1 of its 2 credits: it left fewer than 5 swaps (`FEW_UNITS`). */
   few?: true;

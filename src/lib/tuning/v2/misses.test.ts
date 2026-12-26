@@ -16,7 +16,7 @@ vi.mock("../../../db", () => ({
 vi.mock("../../sentry/capture", () => ({ captureServerWarning: h.warn }));
 vi.mock("../../sentry/survived", () => ({ reportSurvived: h.survived }));
 
-const { ALERT_MISSES, FREE_MISSES, missCosts, noteMiss } = await import("./misses");
+const { ALERT_MISSES, FREE_MISSES, missCosts, noteMiss, readMissWarning } = await import("./misses");
 const NOW = new Date("2026-12-26T12:00:00Z");
 
 beforeEach(() => {
@@ -30,6 +30,15 @@ describe("missCosts", () => {
   it("gives the first three of a day back whole, then keeps a credit", () => {
     expect([0, 1, 2, 3].map(missCosts)).toEqual([false, false, false, true]);
     expect(FREE_MISSES).toBeLessThan(ALERT_MISSES);
+  });
+});
+
+describe("readMissWarning", () => {
+  it("says nothing until the next miss would keep a credit, then counts both kinds", async () => {
+    h.counts = [2, 0];
+    expect(await readMissWarning("user_1", NOW)).toBeNull();
+    h.counts = [3, 2];
+    expect(await readMissWarning("user_1", NOW)).toBe(5);
   });
 });
 

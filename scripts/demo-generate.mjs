@@ -78,7 +78,7 @@ const WISH = "A lantern-lit artifact deck that builds a little army and wins slo
 /** "Which deck needs it most?" is pressed on this owned card (the fixture's shared card: free, fits Giada). */
 const SHARED_CARD = "Swords to Plowshares";
 /** Suggested changes v2's count. */
-const V2_COUNT = 3;
+const V2_COUNT = 5;
 /** The Precon Upgrade step's picks (addendum A5, C2): the Upgrade handoff's own fixture. The precon is found by NAME in the catalog (its file name is not typed here). */
 const UPGRADE_PRECON = "Prismari Artistry";
 const UPGRADE_COMMANDER = "Muddle, the Ever-Changing";
