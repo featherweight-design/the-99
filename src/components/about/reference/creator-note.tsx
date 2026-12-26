@@ -12,8 +12,7 @@ import { creatorNoteCopy } from "../../../lib/copy/discovery";
 import { useDialogA11y } from "../../../lib/a11y/dialog";
 import { useInertWhileOpen } from "../../../lib/a11y/inert-page";
 import { CreatorFace } from "./creator-face";
-import { noteSignatureFont } from "./note-signature-font";
-import { ITALIC, Paw } from "./note-parts";
+import { ITALIC, NoteSignature } from "./note-parts";
 import { SheetGrabber } from "../../ui/sheet-grabber";
 import { useSheetDrag } from "../../ui/sheet-drag";
 
@@ -161,19 +160,11 @@ export function NoteDialog({ onClose }: { onClose: () => void }) {
               </div>
             );
           })}
-          <div className="mt-[18px] flex items-end justify-between gap-[12px]">
-            <div>
-              <p className="m-0 italic">{signOff}</p>
-              <p className={`${noteSignatureFont.className} m-0 text-[46px] font-semibold italic leading-[1] text-[color:var(--fg)]`}>{signature}</p>
-              <svg aria-hidden width="120" height="12" viewBox="0 0 120 12" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round">
-                <path d="M2 8c18-6 38 6 60-1s38-3 56 2" />
-              </svg>
-              <p className="m-0 mt-[6px] font-mono text-[10px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">
-                {creatorNoteCopy.signatureRole}
-              </p>
-            </div>
-            <Paw />
-          </div>
+          <NoteSignature signOff={signOff} name={signature}>
+            <p className="m-0 mt-[6px] font-mono text-[10px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">
+              {creatorNoteCopy.signatureRole}
+            </p>
+          </NoteSignature>
         </div>
         {/* The drawn bottom edge: the text scrolls beneath it, and the body's foot clears it at the end. */}
         <span

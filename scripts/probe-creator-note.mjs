@@ -1,6 +1,6 @@
 // probe:creator-note — the creator note, pressed in a real browser at 390x844 and 1300x820 (discovery R4 PR C, board
 // `Note`): About's row sits under the index line and above the tiles; `Read it` opens the note over About; the note draws
-// Hugh's face, the band, the letter's pulled-out line and the signature; the italic signature face loads only once the
+// Hugh's face, the band, the letter's pulled-out line and the signature; the pen-script signature face loads only once the
 // note opens; the band's loops run, and under prefers-reduced-motion nothing animates; the ✕ closes it. It also
 // photographs the row, the note's top and its foot into PROBE_SHEET (default: the OS temp dir) for the contact sheet.
 // Opening About records the visit in the probe account's own `user_prefs` row: point DATABASE_URL at local-dev or a scratch branch.
@@ -106,7 +106,7 @@ async function walk(browser, width, reduced) {
 
   const facts = await note.evaluate((el) => {
     const img = el.querySelector("img");
-    const sig = [...el.querySelectorAll("p")].find((p) => getComputedStyle(p).fontSize === "46px");
+    const sig = el.querySelector("[data-note-signature]");
     const pull = [...el.querySelectorAll("p")].find((p) => getComputedStyle(p).textAlign === "center");
     const band = el.querySelector("[data-note-band]").getBoundingClientRect();
     const sheet = el.getBoundingClientRect();
@@ -114,8 +114,9 @@ async function walk(browser, width, reduced) {
       faceLoaded: !!img && img.naturalWidth > 0,
       face: img?.getBoundingClientRect().width,
       faceSrc: img?.getAttribute("src") ?? "",
-      sig: !!sig && getComputedStyle(sig).fontStyle,
+      sig: !!sig && getComputedStyle(sig).fontSize,
       sigText: sig?.textContent,
+      sigFace: !!sig && [...document.fonts].some((f) => f.status === "loaded" && f.family.replace(/["']/g, "") === getComputedStyle(sig).fontFamily.split(",")[0].replace(/["']/g, "")),
       pull: !!pull,
       sparks: el.querySelectorAll(".note-spark").length,
       bandH: band.height,
@@ -129,12 +130,13 @@ async function walk(browser, width, reduced) {
   report(L("the band is 132 (phone) or 156 (desktop) tall"), Math.round(facts.bandH) === (width.label >= 768 ? 156 : 132), String(facts.bandH));
   report(L("six sparks"), facts.sparks === 6);
   report(L("the drop cap is 46"), facts.drop === "46px", facts.drop);
-  report(L("the signature is italic and reads Hugh"), facts.sig === "italic" && facts.sigText === "Hugh", `${facts.sig} ${facts.sigText}`);
+  report(L("the signature is 70 and reads Hugh"), facts.sig === "70px" && facts.sigText === "Hugh", `${facts.sig} ${facts.sigText}`);
+  report(L("the signature draws in its own loaded face"), facts.sigFace);
   report(L("the last line is pulled out, centered"), facts.pull);
   if (width.label >= 768) report(L("the dialog is 640 wide"), Math.round(facts.sheetW) === 640, String(facts.sheetW));
 
   const loaded = fonts.slice(before);
-  report(L("the italic signature face is fetched once the note opens"), loaded.length > 0, `${loaded.length} woff2 after open`);
+  report(L("a face is fetched once the note opens"), loaded.length > 0, `${loaded.length} woff2 after open`);
 
   const anim = await animations(page);
   for (const [sel, count, running] of anim) {
