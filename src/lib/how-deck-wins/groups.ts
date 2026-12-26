@@ -25,7 +25,9 @@ export type DeckGroup = { name: string; cards: { oracleId: string; name: string 
 const SHOWN = 8;
 const MAIN = 3;
 /** Fewer cards than this are a few good cards, not a strategy. */
-const MAIN_CARDS = 6;
+const MAIN_CARDS = 5;
+/** A few creatures share a type in any deck, so a type asks for more. */
+const MAIN_TYPE_CARDS = 10;
 /** What nearly every deck holds to help its plan along, which is not one. Shown, never asked for. */
 const SUPPORT: ReadonlySet<StrategyKey> = new Set<StrategyKey>(["haste", "evasion", "protection", "draw", "etbDraw", "finisher", "treasure", "graveyardHate", "artifacts", "enchantments"]);
 
@@ -34,7 +36,7 @@ export function groupsOf(cards: readonly KeyedStrategyCard[], names: ReadonlyMap
   let main = 0;
   return scoredAxes(cards, baseline).slice(0, SHOWN).map(({ key }) => {
     const on = cards.filter((c) => onStrategy(c, key)).map((c) => ({ oracleId: c.oracleId, name: names.get(c.oracleId) ?? "" })).filter((c) => c.name !== "");
-    const isMain = main < MAIN && !SUPPORT.has(key) && on.length >= MAIN_CARDS;
+    const isMain = main < MAIN && !SUPPORT.has(key) && on.length >= (key.startsWith("typal:") ? MAIN_TYPE_CARDS : MAIN_CARDS);
     if (isMain) main += 1;
     return { name: PLAIN[key] ?? strategyName(key), cards: on, main: isMain };
   });
@@ -59,13 +61,18 @@ export async function readGroups(facts: Pick<SynopsisFacts, "cards" | "commander
 
 /**
  * The main groups a plan leaves out. A group is covered by a part most of whose cards are in it, so one card that also does something
- * else does not stand in for it, or by two of its cards anywhere in the plan's parts.
+ * else does not stand in for it, or by two of its cards anywhere in the plan's parts, or by a covered group that holds most of its cards.
  */
 export function gapsIn(plan: WinPlan, groups: readonly DeckGroup[]): DeckGroup[] {
-  return groups.filter((g) => {
-    if (!g.main) return false;
+  const covered = (g: DeckGroup) => {
     const ids = new Set(g.cards.map((c) => c.oracleId));
     const hits = plan.parts.map((p) => p.cards.filter((c) => ids.has(c.oracleId)).length);
-    return !plan.parts.some((p, i) => hits[i] * 2 > p.cards.length) && hits.reduce((a, b) => a + b, 0) < 2;
-  });
+    return plan.parts.some((p, i) => hits[i] * 2 > p.cards.length) || hits.reduce((a, b) => a + b, 0) >= 2;
+  };
+  const main = groups.filter((g) => g.main);
+  const held = main.filter(covered);
+  return main.filter((g) => !held.includes(g) && !held.some((h) => {
+    const ids = new Set(h.cards.map((c) => c.oracleId));
+    return g.cards.filter((c) => ids.has(c.oracleId)).length * 2 > g.cards.length;
+  }));
 }
