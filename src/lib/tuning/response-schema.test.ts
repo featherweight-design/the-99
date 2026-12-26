@@ -66,9 +66,9 @@ describe("suggestedChangesV2ReplySchema", () => {
     expect(suggestedChangesV2ReplySchema.safeParse({ cuts: [v2] }).success).toBe(false);
   });
 
-  it("caps the list at the largest any call asks, loose: twice N=20's ask (60)", () => {
+  it("caps the list at the largest any call asks, loose: twice N=15's ask (46)", () => {
     const cap = schemaCapFor(askFor(MAX_COUNT));
-    expect(cap).toBe(60);
+    expect(cap).toBe(46);
     expect(suggestedChangesV2ReplySchema.safeParse({ lines: Array(cap).fill(v2) }).success).toBe(true);
     expect(suggestedChangesV2ReplySchema.safeParse({ lines: Array(cap + 1).fill(v2) }).success).toBe(false);
   });

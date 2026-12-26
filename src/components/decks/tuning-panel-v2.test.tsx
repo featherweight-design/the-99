@@ -141,7 +141,7 @@ describe("Suggested changes v2's 2-credit cue (Small items 7, SC-Cost)", () => {
     expect(hold()!.querySelector("[data-sc-hold-credits]")).toBeNull();
     unmount();
     await draw(withAllowance({ used: 0, limit: 1, reopensAt: null, nextAt: null, weekly: true }), v2At());
-    expect(hold()!.querySelector("[data-sc-hold-credits]")!.textContent).toContain("Earn free credits");
+    expect(hold()!.querySelector("[data-sc-hold-credits]")!.textContent).toBe(sc.hold.earn);
   });
 
   it("B: welcome credits fund a run, and the line says so", async () => {
