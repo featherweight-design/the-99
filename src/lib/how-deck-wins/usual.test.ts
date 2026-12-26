@@ -14,7 +14,8 @@ const facts = (...commanders: string[]) => ({
 const tag = (label: string, count: number) => ({ slug: label.toLowerCase(), label, count });
 const meta = (over: object) => ({ prose: "Swaps tokens for giants.", tags: [tag("Control", 182), tag("Tokens", 720), tag("Polymorph", 547), tag("cEDH", 9_000), tag("Goats", 20)], deckCount: 4_000, ...over });
 
-beforeEach(() => loadSupportMeta.mockReset());
+// In braces: a function returned from here is run after the test, and the mock is one.
+beforeEach(() => { loadSupportMeta.mockReset(); });
 
 describe("readUsual", () => {
   it("gives each commander's themes, most played first and without formats or the rare ones, and the line written about it", async () => {
