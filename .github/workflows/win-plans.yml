@@ -47,6 +47,10 @@ on:
       precons:
         description: "For try: comma-separated precon file names, tried exactly as printed"
         default: ""
+      bare:
+        description: "For try: leave out what the player said and the Overview"
+        type: boolean
+        default: false
 
 concurrency:
   group: win-plans
@@ -77,6 +81,7 @@ jobs:
       AGAIN: ${{ github.event.inputs.again }}
       TRY: ${{ github.event.inputs.try }}
       SEAL: ${{ github.event.inputs.seal }}
+      BARE: ${{ github.event.inputs.bare }}
       PRECONS: ${{ github.event.inputs.precons }}
     steps:
       - uses: actions/checkout@v4
@@ -107,4 +112,5 @@ jobs:
           if [ "$WRITE" = "true" ]; then flags+=(--write); fi
           if [ "$AGAIN" = "true" ]; then flags+=(--again); fi
           if [ "$TRY" = "true" ]; then flags+=(--try --seal "$SEAL"); fi
+          if [ "$BARE" = "true" ]; then flags+=(--bare); fi
           pnpm --silent db:write-win-plans --who "$WHO" --limit "$LIMIT" --cap "$CAP" --decks "$DECKS" --precons "$PRECONS" "${flags[@]}" | tee -a "$GITHUB_STEP_SUMMARY"

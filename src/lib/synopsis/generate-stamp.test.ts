@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   /** What the run row settled with, when the insert is let through. */
   settled: [] as Record<string, unknown>[],
   insertGoes: false,
+  groups: [] as { name: string; cards: { oracleId: string; name: string }[]; copies: number; main: boolean }[],
   labels: null as (() => Promise<Map<string, unknown>>) | null,
 }));
 
@@ -71,6 +72,12 @@ vi.mock("../notices/overview", async (orig) => ({
   ...(await orig<typeof import("../notices/overview")>()),
   overviewDataMovedFor: async () => false,
 }));
+// The deck's main group, which the stub's plan does not name. Empty unless a test sets it.
+vi.mock("../how-deck-wins/groups", async (orig) => ({
+  ...(await orig<typeof import("../how-deck-wins/groups")>()),
+  readGroups: async () => state.groups,
+}));
+vi.mock("../how-deck-wins/usual", () => ({ readUsual: async () => [] }));
 vi.mock("../profile/load", async (orig) => ({
   ...(await orig<typeof import("../profile/load")>()),
   readProfileHead: async () => ({ head: true }),
@@ -78,7 +85,7 @@ vi.mock("../profile/load", async (orig) => ({
 
 const profile = {
   commanderOracleIds: ["id-Kratos"],
-  cards: ["Kratos", "Heliod"].map((name) => ({
+  cards: ["Kratos", "Heliod", "Thor", "Boar", "Sif"].map((name) => ({
     oracleId: `id-${name}`, name, typeLine: "Card", cmc: 1, quantity: 1, layout: "normal",
   })),
   counts: { landCapable: 37 },
@@ -186,6 +193,38 @@ describe("what was wrong with the first answer, on the run row", () => {
     const [row] = state.settled as { content: { verdicts: unknown[] } | null; firstDraft: { refused: unknown[] } }[];
     expect(row.firstDraft.refused).toContainEqual({ section: "overview", reason: "unknown_card" });
     expect(row.content?.verdicts).toContainEqual(expect.objectContaining({ section: "overview", status: "ok" }));
+  });
+});
+
+describe("the plan's one more try", () => {
+  const USAGE = { inputTokens: 1, outputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0 };
+  const second = { text: "Make them fight, then swing.", parts: [{ label: "Make them fight", cards: ["Sif"] }, { label: "Swing", cards: ["Boar"] }] };
+  const write = async (plan: NonNullable<Parameters<typeof writeSynopsisFor>[2]>["plan"]) => {
+    state.labels = async () => new Map();
+    state.groups = [{ name: "Goad and forced attacks", cards: [{ oracleId: "id-Sif", name: "Sif" }], copies: 1, main: true }];
+    state.insertGoes = true;
+    queueReads();
+    try {
+      await writeSynopsisFor("deck-1", "user-1", { ...deps, model: async (req, facts) => stubReply(facts, "survived", false, true, true, [], req.wins), plan }, ENV_VIEW);
+    } finally {
+      state.groups = [];
+    }
+    return (state.settled as { content: { wins?: { text: string } } | null }[])[0].content;
+  };
+
+  it("is asked for what the draft left out, and stored when it has it", async () => {
+    const asked: string[] = [];
+    const content = await write(async (req) => { asked.push(req.user); return { ok: true, value: { wins: second }, usage: USAGE }; });
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain("It leaves out Goad and forced attacks (Sif)");
+    expect(content?.wins?.text).toBe(second.text);
+  });
+
+  it("leaves the draft when the call fails or throws", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const draft = "Build a board early, then turn it on the table before anyone can recover.";
+    expect((await write(async () => ({ ok: false, errorClass: "upstream_busy" })))?.wins?.text).toBe(draft);
+    expect((await write(async () => { throw new Error("down"); }))?.wins?.text).toBe(draft);
   });
 });
 

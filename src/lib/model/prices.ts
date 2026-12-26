@@ -1,5 +1,5 @@
 import { INTAKE_MAX_TOKENS, INTAKE_MODEL, READ_JUDGE_MAX_TOKENS, READ_JUDGE_MODEL, READ_SHORTLIST_INPUT_TOKENS, READ_SHORTLIST_MAX_TOKENS, READ_SHORTLIST_MODEL } from "../intake/limits";
-import { SYNOPSIS_MAX_TOKENS_V8 } from "../synopsis/limits";
+import { PLAN_MAX_TOKENS, SYNOPSIS_MAX_TOKENS_V8 } from "../synopsis/limits";
 import { SYNOPSIS_MODEL } from "../synopsis/model";
 import { STUB_MODEL } from "../synopsis/stub";
 import { FITS_READ_INPUT_CEILING, FITS_READ_MAX_TOKENS, FITS_READ_MODEL } from "../swaps/fits-read-limits";
@@ -167,8 +167,8 @@ export const FEATURE_CALLS: Readonly<Record<ModelFeature, {
   model: string;
   inputCeilingTokens: number;
   maxTokens: number;
-  /** Model calls one reservation can make. A synopsis write is up to TWO: the first answer and
-   *  contract B's automatic repair, both under the one unit (Hugh, 2026-09-24). */
+  /** Model calls one reservation can make. A synopsis write is up to THREE: the first answer, contract B's
+   *  automatic repair (both under the one unit; Hugh, 2026-09-24) and the plan's one more try. */
   callsPerWrite: number;
   /** A reservation whose calls differ in model or size: priced as the sum of its steps, in place of
    *  `callsPerWrite` of the one call above. */
@@ -178,7 +178,13 @@ export const FEATURE_CALLS: Readonly<Record<ModelFeature, {
   // Priced at the LARGER of the two contracts' ceilings whatever the switch says: a reservation is
   // priced from the feature, not from the contract that created it, so a flag turned off or a
   // rollback while a contract-8 call is in flight would otherwise price it below what it can cost.
-  synopsis: { model: SYNOPSIS_MODEL, inputCeilingTokens: 24_000, maxTokens: SYNOPSIS_MAX_TOKENS_V8, callsPerWrite: 2 },
+  synopsis: {
+    model: SYNOPSIS_MODEL, inputCeilingTokens: 24_000, maxTokens: SYNOPSIS_MAX_TOKENS_V8, callsPerWrite: 3,
+    steps: [
+      ...Array.from({ length: 2 }, () => ({ model: SYNOPSIS_MODEL, inputCeilingTokens: 24_000, maxTokens: SYNOPSIS_MAX_TOKENS_V8 })),
+      { model: SYNOPSIS_MODEL, inputCeilingTokens: 24_000, maxTokens: PLAN_MAX_TOKENS },
+    ],
+  },
   // Help me choose's read (rework plan, 2026-10-11): two steps under one reservation. The shortlist
   // reads the whole commander list in two calls under Haiku's 100K line (`READ_SHORTLIST_LINES`); the list was MEASURED at
   // 147,736 tokens for 3,467 commanders (`scripts/eval/measure-pool-list.mts`, staging). Past 4,000 commanders a third call

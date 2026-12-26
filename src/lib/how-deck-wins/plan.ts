@@ -5,6 +5,7 @@ import { deckNameIndex, normalizeName, type SynopsisFacts } from "../synopsis/fa
 import { stagesResponseSchemaWireV3, turnNumbers } from "../synopsis/stages";
 import { marksIn, rendered, strengthClaim } from "../synopsis/validate";
 import type { CheckedSynopsis } from "../synopsis/types";
+import type { DeckGroup } from "./groups";
 import type { UsualPlay } from "./usual";
 import { WIN_NOTE_MAX } from "./words";
 
@@ -38,11 +39,11 @@ export const planAloneSchema = z.object({ wins: winPlanReply });
 /** What the player said about the deck: their note on how it wins, and the tagline, which counts only with no note. */
 export type WinWords = { note: string | null; tagline: string | null };
 
-/** What a prompt is told: the player's words, how the commander is usually played (`readUsual`), and on a repair or a section retry the plan already written, which stands. */
-export type WinAsk = { words: WinWords; usual?: readonly UsualPlay[]; keep?: WinPlan };
+/** What a prompt is told: the player's words, how the commander is usually played (`readUsual`), the deck's cards counted by what they do (`readGroups`), and on a repair or a section retry the plan already written, which stands. */
+export type WinAsk = { words: WinWords; usual?: readonly UsualPlay[]; groups?: readonly DeckGroup[]; keep?: WinPlan };
 
 /** The rule for the plan in the Overview's system prompt. */
-export function winPlanRules({ words, usual = [], keep }: WinAsk): string {
+export function winPlanRules({ words, usual = [], groups = [], keep }: WinAsk): string {
   if (keep) {
     return [
       "HOW THIS DECK WINS. The facts give the plan already written for this deck, which is kept as it is. What you rewrite agrees with it and never describes another way to win. Do not reply with it.",
@@ -53,13 +54,16 @@ export function winPlanRules({ words, usual = [], keep }: WinAsk): string {
     `HOW THIS DECK WINS. Also reply "wins": { text, parts }, shown in a box of its own under the overview. It says how this deck means to win, so that a player who has never seen the list gets the idea.`,
     `- wins.text: one paragraph of two sentences, at most ${WIN_PLAN.text} characters (aim for about ${Math.floor(WIN_PLAN.text * 0.7)}; one character over and the whole plan is thrown away). Plain words a new player follows: what the deck does, what that forces on the other players, and what ends the game. Name no card but the commander, not even as an example, by its short name and with no brackets. No turn number, no figures, no promise of winning.`,
     `- wins.parts: ${WIN_PLAN.parts.min} to ${WIN_PLAN.parts.max} groups, one for each part of the plan, in the order it happens. Each has a "label" of at most ${WIN_PLAN.label} characters saying what the part does as an order ("Fill your graveyard", "Make them fight"), and "cards": the 1 to ${WIN_PLAN.cards} cards of this decklist that carry that part best, by their exact names with no brackets. Read a card's rules text before you place it: it must do what the label says (a card that stops creatures from attacking never goes under one about making them attack, nor one that adds 2 damage under one about doubling it). Never the commander, never a land unless it carries the part, never a card marked "universal staple", and no card in two groups. These cards may also be named in the other sections, so the rule that each card is explained once does not cover them, and "wins" does not count toward the length limit on everything else.`,
-    "- Say what the commander really does. Before you write wins.text, settle from the commander's own text what sets it off, how often (once each combat is not once for every spell), what it gives, and what decides the size of that. When the deck runs through the commander, wins.text says what has to happen and what the player gets for it: \"fills the board\" or \"makes value\" says neither. When most of the deck's cards win without the commander, open with what the creatures or spells do instead. When the size of what it gives comes from one thing (the costliest spell, the damage of one hit), the plan is to make that one thing big, and wins.text says so.",
+    "- Say what the commander really does. Before you write wins.text, settle from the commander's own text what sets it off, how often (once each combat is not once for every spell), what it gives, and what decides the size of that. When the deck runs through the commander, wins.text says what has to happen and what the player gets for it: \"fills the board\" or \"makes value\" says neither. When most of the deck's cards win without the commander, open with what the creatures or spells do instead. Never say the deck builds up one creature unless its cards reward having just one: Auras, Equipment and counters go on whichever creatures it has. When the size of what it gives comes from one thing (the costliest spell, the damage of one hit), the plan is to make that one thing big, and wins.text says so.",
     "- Ask what several cards do TOGETHER that none of them says alone: small tokens beside effects that trade a creature for the next one in the library, or spells that can cost far less than their mana value beside a card that counts mana value. That is the heart of a deck, so it is in wins.text and has its own group. Mana, card draw and removal are a group only when they are what the deck is built to do; mana rocks that anyone would play are never one.",
     "- A card that gives its creatures or cards to the opponents does not build your own board: never place it under a part about yours.",
     "- An endless loop wins only when a card in it hurts the opponents or ends it. One the facts call a mandatory loop, or whose cards leave no choice to stop, is a draw: never call it a way to win.",
     "- Read the plan off the cards, not off the commander alone. A plan can have a half that seems to work against the other (giving opponents creatures, then stopping them from attacking), and a commander that punishes others for NOT doing something is fed by every card that stops them from doing it: when several cards serve such a half, it is part of the plan and gets its own group.",
     ...(usual.length > 0
       ? ["- The facts give the usual ways of playing this commander, its most common themes first. They are what many decks do, so they show what the cards may be for when no card says it alone. Go through every theme and count the cards of THIS list that serve it. One that several cards serve, above all one the commander's own abilities feed or finish, is part of the plan: wins.text says how it works from start to end (what goes in, what turns it into something better, what comes out), and it gets its own group. One that few cards serve is not this deck's: leave it out. The cards decide over the themes, and the player's own words over both. Never say or hint that this comes from other decks."]
+      : []),
+    ...(groups.some((g) => g.main)
+      ? ["- The facts count this deck's cards by what they do, the most telling first, and mark the MAIN groups. Before you write, go through every main group and settle what it does for this deck. Each one is in the plan, in plain words in wins.text and as a part of wins.parts with cards from that group, unless its cards only do it on the way to something else the plan says. When two main groups are the same cards doing one thing, one part covers both. The groups marked support help the plan along and are not parts of it. The ones marked also are smaller: one is part of the plan when the player's note, the commander's text or its usual themes point to it, and may be left out otherwise. The group names are the app's own: never repeat them as labels, and say what the cards do here."]
       : []),
     ...(words.note?.trim()
       ? ["- The player's note says how they mean this deck to win. Build the plan on it, every part of it, and let the overview and the stage lines agree with it. It rarely says everything: a way to win that several cards serve and the note leaves out stays in the plan beside it (\"also\" means there is more), unless the note speaks against it. When it can be read two ways, take the reading that several cards of the deck already serve. Never quote it, and never credit the deck with a card or an effect it does not have, even when the note names one."]
@@ -73,10 +77,10 @@ export function winPlanRules({ words, usual = [], keep }: WinAsk): string {
 const saysWords = (words: WinWords) => Boolean(words.note?.trim() || words.tagline?.trim());
 
 /** The plan's lines in the Overview's user message: how the commander is usually played, the player's words (the note over the tagline), or the plan that is kept. */
-export function winWordLines({ words, usual = [], keep }: WinAsk): string[] {
+export function winWordLines({ words, usual = [], groups = [], keep }: WinAsk): string[] {
   const plan = keep ? ["", `How this deck wins (kept): ${keep.text}`, ...keep.parts.map((p) => `- ${p.label}: ${p.cards.map((c) => c.name).join(", ")}`)] : [];
   // A plan that is kept stands, so nothing is left to read these for.
-  return [...(keep ? [] : usualLines(usual)), ...saidLines(words), ...plan];
+  return [...(keep ? [] : [...usualLines(usual), ...groupLines(groups)]), ...saidLines(words), ...plan];
 }
 
 function usualLines(usual: readonly UsualPlay[]): string[] {
@@ -84,6 +88,11 @@ function usualLines(usual: readonly UsualPlay[]): string[] {
     "",
     `Usual ways of playing ${commander} (many decks, not this one):${themes.length > 0 ? ` ${themes.join(", ")}.` : ""}${line ? ` ${line}` : ""}`,
   ]);
+}
+
+function groupLines(groups: readonly DeckGroup[]): string[] {
+  if (groups.length === 0) return [];
+  return ["", "This deck's cards by what they do (a card can be in several):", ...groups.map((g) => `- ${g.main ? "MAIN" : g.support ? "support" : "also"}: ${g.name}, ${g.copies} cards: ${g.cards.map((c) => c.name).join(", ")}`)];
 }
 
 function saidLines(words: WinWords): string[] {

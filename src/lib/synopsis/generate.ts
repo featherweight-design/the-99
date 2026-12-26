@@ -14,13 +14,15 @@ import { readProfileHead } from "../profile/load";
 import { readStoredReading, requestProfileDeps, sameList, type StoredProfileDeps } from "../profile/stored";
 import { loadUniversalStaples } from "../staples/universal";
 import { buildSynopsisFacts, deckNameIndex, normalizeName, type SynopsisFacts } from "./facts";
-import { SYNOPSIS_CONTRACT_VERSION_STAGES, SYNOPSIS_DEADLINE_MS, SYNOPSIS_MAX_TOKENS, SYNOPSIS_MAX_TOKENS_V8, SYNOPSIS_REPAIR_MIN_MS } from "./limits";
+import { PLAN_MAX_TOKENS, SYNOPSIS_CONTRACT_VERSION_STAGES, SYNOPSIS_DEADLINE_MS, SYNOPSIS_MAX_TOKENS, SYNOPSIS_MAX_TOKENS_V8, SYNOPSIS_REPAIR_MIN_MS } from "./limits";
 import { FREE_ATTEMPTS, freeRunAvailable, freeRunsFor, methodNoticeOf } from "./method-notice";
 import { SYNOPSIS_EFFORT, SYNOPSIS_EFFORT_V7, SYNOPSIS_MODEL, SYNOPSIS_MODEL_V7 } from "./model";
 import { buildSynopsisPrompt, isRepair } from "./prompt";
 import { reapSynopses } from "./reaper";
 import { type SynopsisReply, type SynopsisReplyV8Wire, type SynopsisResponse } from "./response-schema";
-import { overviewWithPlanSchema, type WinAsk } from "../how-deck-wins/plan";
+import { buildPlanAlonePrompt } from "../how-deck-wins/alone";
+import { betterPlan, gapsIn, readGroups } from "../how-deck-wins/groups";
+import { overviewWithPlanSchema, planAloneSchema, planColumns, readWinPlan, type WinAsk, type WinPlan, type WinPlanReply } from "../how-deck-wins/plan";
 import { noteWaits } from "../how-deck-wins/flag";
 import { readWinWords } from "../how-deck-wins/store";
 import { readUsual } from "../how-deck-wins/usual";
@@ -102,6 +104,8 @@ export type GenerateDeps = {
   /** Stored on the run, so the harness can tell models apart and a probe can prove the stub ran. */
   modelName: string;
   model: ModelCall;
+  /** The plan alone, for its one more try. A stub has none: its plan stands. */
+  plan?: (req: { system: string; user: string; deadlineMs: number }) => Promise<ModelOutcome<{ wins: WinPlanReply }>>;
   now: () => Date;
   profile?: StoredProfileDeps;
 };
@@ -132,6 +136,7 @@ export function defaultDeps(): GenerateDeps {
         await stubDelay();
         return stubReply(facts, stubMode(), isRepair(req.user), true, true, [], req.wins);
       },
+    ...(live ? { plan: (req) => callModel({ ...synopsisCallSettings(true), maxTokens: PLAN_MAX_TOKENS, system: req.system, user: req.user, schema: planAloneSchema, deadlineMs: req.deadlineMs }) } : {}),
     now: () => new Date(),
   };
 }
@@ -165,10 +170,12 @@ export function synopsisBills(
   effort: Billed["effort"],
   write: ModelUsage | undefined,
   repair?: ModelUsage,
+  plan?: ModelUsage,
 ): Billed[] | undefined {
   const bills: Billed[] = [];
   if (write) bills.push({ model, usage: write, step: "write", effort });
   if (repair) bills.push({ model, usage: repair, step: "repair", effort });
+  if (plan) bills.push({ model, usage: plan, step: "plan", effort });
   return bills.length > 0 ? bills : undefined;
 }
 
@@ -413,6 +420,26 @@ export async function applyRepair(
 ): Promise<CheckedSynopsis> {
   if (!repair.ok) return first;
   return mergeRetry(first, await checkReply(repair.value, facts, v2, stages, alternates), failing).content;
+}
+
+/** What a plan is written from besides the cards: how the commander is usually played, and what the deck's cards are counted to do. */
+async function planLeads(facts: SynopsisFacts): Promise<Pick<WinAsk, "usual" | "groups">> {
+  const [usual, groups] = await Promise.all([readUsual(facts), readGroups(facts)]);
+  return { usual, groups };
+}
+
+/** Never throws, since the Overview beside the plan is already good: a call that fails leaves the draft. */
+async function secondPlan(
+  call: NonNullable<GenerateDeps["plan"]>, facts: SynopsisFacts, content: CheckedSynopsis, ask: WinAsk, draft: WinPlan, gaps: ReturnType<typeof gapsIn>, deadlineMs: number,
+): Promise<{ plan: WinPlan; usage: ModelUsage | undefined }> {
+  try {
+    const reply = await call({ ...buildPlanAlonePrompt(facts, content, ask, { plan: draft, gaps }), deadlineMs });
+    return { plan: reply.ok ? betterPlan(draft, readWinPlan(reply.value.wins, facts), ask.groups ?? []) : draft, usage: reply.usage };
+  } catch (error) {
+    reportSurvived("synopsis.second-plan", error);
+    console.error("the plan's second try threw", error);
+    return { plan: draft, usage: undefined };
+  }
 }
 
 /** The catalog cards Weaknesses names that the deck does not hold. Exported for the eval harness,
@@ -691,7 +718,7 @@ async function run(
   }
   const refused = base ? refusedSections(base.content) : null;
   // The plan is written with the Overview. A stored one stands through a retry, whose sections are then held to it.
-  const winAsk: WinAsk = { words, ...(base?.content.wins ? { keep: base.content.wins } : { usual: await readUsual(facts) }) };
+  const winAsk: WinAsk = { words, ...(base?.content.wins ? { keep: base.content.wins } : await planLeads(facts)) };
   const prompt = buildSynopsisPrompt(facts, base && refused ? { keep: base.content, refused } : undefined, { v2: true, contract8: true, stages: stagesPromptOption(facts, undefined, winAsk) });
 
   // The model this write runs on, which is what its run and its bill record.
@@ -737,6 +764,7 @@ async function run(
     }
 
     let usage: ModelUsage | undefined = outcome.usage;
+    let repaired: ModelUsage | undefined;
     let content = await checkReply(outcome.value, facts, true, true);
     // Contract 13: the sections the explained-once pass and its checks leave for the repair, beyond
     // the ones the validator refused (`stages-run.ts` says which checks gate and which advise).
@@ -755,8 +783,17 @@ async function run(
       const again: WinAsk = { ...winAsk, ...(content.wins ? { keep: content.wins } : {}) };
       const repair = await call({ ...repairPrompt(facts, content, failing, true, outcome.value, { reasons: extra.reasons, wins: again }), wins: !again.keep });
       usage = sumUsage(usage, repair.usage);
-      billed = synopsisBills(modelName, effort, outcome.usage, repair.usage);
+      repaired = repair.usage;
+      billed = synopsisBills(modelName, effort, outcome.usage, repaired);
       content = await applyRepair(content, repair, failing, facts, true, true);
+    }
+    // THE PLAN'S ONE MORE TRY, when it left out something many of the deck's cards do: the plan alone, so the Overview stands as it is.
+    const gaps = content.wins && !winAsk.keep ? gapsIn(content.wins, winAsk.groups ?? []) : [];
+    if (content.wins && gaps.length > 0 && deps.plan && remaining() >= SYNOPSIS_REPAIR_MIN_MS) {
+      const again = await secondPlan(deps.plan, facts, content, winAsk, content.wins, gaps, remaining());
+      usage = sumUsage(usage, again.usage);
+      billed = synopsisBills(modelName, effort, outcome.usage, repaired, again.usage);
+      if (again.plan !== content.wins) content = { ...content, ...planColumns(content, again.plan) };
     }
     content = { ...settleStages(content, facts, base && refused ? refused : undefined), interactionShared: shared };
     const charge = chargeFor(content);

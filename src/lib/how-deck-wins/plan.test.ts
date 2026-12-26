@@ -109,3 +109,21 @@ describe("how the commander is usually played", () => {
     expect(winPlanRules({ words: nobody, usual, keep })).not.toContain("themes");
   });
 });
+
+describe("the deck's cards by what they do", () => {
+  const nobody = { note: null, tagline: null };
+  const groups = [{ name: "Goad and forced attacks", cards: [{ oracleId: "gift", name: "Gift" }], copies: 7, main: true }, { name: "Theft", cards: [{ oracleId: "rite", name: "Rite" }], copies: 1, main: false }, { name: "Evasion", cards: [{ oracleId: "wall", name: "Wall" }], copies: 1, main: false, support: true as const }];
+
+  it("come with the facts, each main group to be accounted for", () => {
+    const lines = winWordLines({ words: nobody, groups }).join("\n");
+    expect(lines).toContain("- MAIN: Goad and forced attacks, 7 cards: Gift");
+    expect(lines).toContain("- also: Theft, 1 cards: Rite");
+    expect(lines).toContain("- support: Evasion, 1 cards: Wall");
+    expect(winPlanRules({ words: nobody, groups })).toContain("go through every main group");
+  });
+
+  it("ask for nothing when no group is a strategy, or beside a plan that is kept", () => {
+    expect(winPlanRules({ words: nobody, groups: groups.slice(1) })).not.toContain("main group");
+    expect(winWordLines({ words: nobody, groups, keep: { text: "It wins.", parts: [] } }).join("\n")).not.toContain("Evasion");
+  });
+});

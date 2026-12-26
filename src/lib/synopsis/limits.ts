@@ -91,7 +91,7 @@ export const SYNOPSIS_MAX_TOKENS = 3_000;
  * at medium counts inside this ceiling, and the eval arm that was measured ran at 16,000, streamed,
  * with no reply cut off (stop reason `end_turn` on all 25 answers across its four runs, the largest
  * 5,082 tokens). The request streams (`generate.ts`), so a ceiling this high carries no HTTP-timeout
- * risk. The reservation is $0.832 a write, $0.40 above 6,000's, and settles to the actual cost.
+ * risk. The write and its repair reserve $0.832, $0.40 above 6,000's, and settles to the actual cost.
  * Only the v2 contracts use it; contract 7 keeps Sonnet 5 at low under `SYNOPSIS_MAX_TOKENS`.
  */
 export const SYNOPSIS_MAX_TOKENS_V8 = 16_000;
@@ -164,3 +164,6 @@ export const STAGES_LENGTH_FACTOR = 1.25;
 export function stagesLengthCeiling(oldChars: number): number {
   return Math.floor(oldChars * STAGES_LENGTH_FACTOR);
 }
+
+/** The plan alone, written once more when it left something out (`how-deck-wins/alone.ts`): about 300 tokens of reply, and the rest is room to think. */
+export const PLAN_MAX_TOKENS = 8_000;
