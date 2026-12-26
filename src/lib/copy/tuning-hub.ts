@@ -146,6 +146,8 @@ export const tuningHubCopy = {
         `${over} over${roles.length ? ` · ${roles.map((r) => `${r.label} ${r.over} over`).join(", ")}` : ""}`,
       failed: "didn’t finish · credit back",
       refused: "found nothing it could check · credit back",
+      /** One that kept 1 of its 2 credits (`tuning/v2/misses.ts`). */
+      refusedPart: "found nothing it could check · 1 credit back",
       stopped: { suggested: "stopped while reading · credit back", deeper: "stopped while naming · credit back" },
       /** Engineering (Mana Balance PR 3): the Colors card's own totals, as the tool's sub-line
        *  states them. The canvas fixtures (`green short by 3`, `every color covered`) are R1

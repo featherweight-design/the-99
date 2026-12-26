@@ -63,7 +63,7 @@ export function summaryText(row: Pick<HistoryRow, "tool" | "tier" | "outcome" | 
   if (row.ask && row.summary.kind === "suggestedV2") return v2Summary(row.ask.count, row.summary, row.outcome === "short" || row.tier === "refunded");
   if (row.outcome === "running") return s.running[row.tool];
   if (row.outcome === "failed") return s.failed;
-  if (row.outcome === "refused") return s.refused;
+  if (row.outcome === "refused") return row.ask && row.tier === "credit" ? s.refusedPart : s.refused;
   if (row.outcome === "stopped") return row.tool === "suggested" ? s.stopped.suggested : s.stopped.deeper;
   return summaryOf(row.summary);
 }

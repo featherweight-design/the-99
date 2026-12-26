@@ -143,6 +143,8 @@ const NOT_CREDITS = new Set([
   "lib/admin/costs.ts:previousRuns",
   // The admin account page's presses per feature this month, refunds included: a press count, not credits.
   "lib/admin/account-page.ts:presses",
+  // A player's Suggested changes runs that found nothing in a day (`v2/misses.ts`): runs, whatever each cost.
+  "lib/tuning/v2/misses.ts:runs",
 ]);
 const stripComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|\s)\/\/.*$/gm, "$1");
 

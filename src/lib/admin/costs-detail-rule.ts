@@ -34,6 +34,8 @@ export type CallRow = {
   feature: string;
   origin: Origin;
   status: "reserved" | "spent" | "refunded";
+  /** The credits it cost (`model_calls.units`); absent reads as 1. */
+  units?: number;
   model: string | null;
   /** Null when the call returned no usage: a run, but no dollars. */
   micro: number | null;
@@ -187,7 +189,8 @@ export type CostDetail = {
   refunds: { runs: number; micro: number; byFeature: { feature: string; runs: number; micro: number }[] };
   /** `runs` counts every player press of the feature; `meanMicro` is over the priced ones, null when none is priced yet. */
   reserved: { feature: ModelFeature; reservedMicro: number; meanMicro: number | null; runs: number }[];
-  accounts: { userId: string; presses: number; credits: number; micro: number }[];
+  /** `returned`: runs given back whole, and `returnedMicro` what they cost us. */
+  accounts: { userId: string; presses: number; credits: number; micro: number; returned: number; returnedMicro: number }[];
   labelRuns: LabelRun[];
   ledgers: LedgerRow[];
 };
@@ -353,12 +356,16 @@ export function costDetail(rows: DetailRows, month: MonthKey): CostDetail {
     return { feature, reservedMicro: featureWorstCaseMicroUsd(feature), meanMicro: mean(priced), runs: pressed.length };
   });
 
-  const accounts = new Map<string, { userId: string; presses: number; credits: number; micro: number }>();
+  const accounts = new Map<string, CostDetail["accounts"][number]>();
   for (const c of player) {
-    const a = accounts.get(c.userId) ?? { userId: c.userId, presses: 0, credits: 0, micro: 0 };
+    const a = accounts.get(c.userId) ?? { userId: c.userId, presses: 0, credits: 0, micro: 0, returned: 0, returnedMicro: 0 };
     a.presses += 1;
-    if (c.status === "spent") a.credits += 1;
+    if (c.status === "spent") a.credits += c.units ?? 1;
     a.micro += c.micro ?? 0;
+    if (c.status === "refunded") {
+      a.returned += 1;
+      a.returnedMicro += c.micro ?? 0;
+    }
     accounts.set(c.userId, a);
   }
 

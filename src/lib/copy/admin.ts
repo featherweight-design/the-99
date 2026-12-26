@@ -385,9 +385,11 @@ export const adminCopy = {
     noCostYet: (runs: number) => `${plural(runs, "run", "runs")}, none priced yet`,
     perAccount: "Per account",
     perAccountMeta: (accountCount: number) => `${plural(accountCount, "account", "accounts")} with runs`,
-    accountHead: { account: "Account", presses: "Runs", credits: "Credits used", spent: "Spent" },
+    accountHead: { account: "Account", presses: "Runs", credits: "Credits used", returned: "Returned", returnedCost: "Cost of returned", spent: "Spent" },
     playersRow: "Players",
-    accountMeta: (presses: number, credits: number) => `${plural(presses, "run", "runs")} · ${plural(credits, "credit", "credits")} used`,
+    /** `returned` runs gave every credit back; `cost` is what they cost us. */
+    accountMeta: (presses: number, credits: number, returned: number, cost: string) =>
+      `${plural(presses, "run", "runs")} · ${plural(credits, "credit", "credits")} used${returned > 0 ? ` · ${returned} returned, ${cost}` : ""}`,
     noPresses: (month: string) => `No runs in ${month}.`,
     labels: "Card label runs",
     labelsMeta: "card_label_batches and the manual collector, at Batch API rates",

@@ -319,7 +319,7 @@ export async function markV2CutAsk(runId: string, ask: number): Promise<void> {
 /**
  * A v2 run's end: the report and the outcome, the unit settled as `charge.ts` decided. The lines are already saved
  * (`insertV2Line`). `ok` for a run with additions, including a failed cut call (plan P4: its additions stay readable,
- * and the run is refunded); `failed`/`ungrounded` for a run that kept no addition, refunded (spec §9). Guarded on
+ * and the run is refunded); `failed`/`ungrounded` for a run that kept no addition, settled as `charge.ts` says too. Guarded on
  * `pending` like every outcome write; false when superseded, with the bill recorded late.
  */
 export async function persistV2(
@@ -330,6 +330,7 @@ export async function persistV2(
   billed: readonly Billed[],
   /** The credits to charge, when fewer than the run reserved (`FEW_UNITS`). */
   chargeUnits?: number,
+  refundReason: RefundReason | null = null,
 ): Promise<boolean> {
   return db.transaction(async (tx) => {
     // The run row's lock first (`insertV2Line`): no line can land between this settle and its commit.
@@ -343,7 +344,7 @@ export async function persistV2(
       await recordLate(tx, callId, bill);
       return false;
     }
-    await settleModelCall(tx, rows[0].callId, outcome.status === "ok" ? settleAs : "refunded", bill, new Date(), null, chargeUnits);
+    await settleModelCall(tx, rows[0].callId, settleAs, bill, new Date(), refundReason, chargeUnits);
     return true;
   });
 }

@@ -38,6 +38,8 @@ export function v2Outcome(report: V2Report, start: ValidationReport, capCents: n
   outcome: { status: "ok" } | { status: "failed"; errorClass: "ungrounded" };
   validationReport: ValidationReport;
   settleAs: "spent" | "refunded";
+  /** Why it was given back: found nothing (`misses.ts` counts these), or failed. Null when it was not. */
+  refundReason: "nothing_valid" | "failed" | null;
   /** The credits to charge, when fewer than the run reserved. */
   chargeUnits?: number;
 } {
@@ -79,6 +81,7 @@ export function v2Outcome(report: V2Report, start: ValidationReport, capCents: n
       v2,
     },
     settleAs: refunded ? "refunded" : "spent",
+    refundReason: charge.outcome === "refunded" ? (charge.why === "cutsFailed" ? "failed" : "nothing_valid") : null,
     ...(charge.outcome === "spent" && charge.units !== undefined ? { chargeUnits: charge.units } : {}),
   };
 }

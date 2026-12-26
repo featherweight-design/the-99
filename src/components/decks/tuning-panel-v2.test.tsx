@@ -136,6 +136,31 @@ describe("Suggested changes v2's 2-credit cue (Small items 7, SC-Cost)", () => {
     expect(screen.queryByRole("button", { name: sc.intake.send })).toBeNull();
   });
 
+  it("says a run that finds nothing will keep a credit, before the press, and only once it will", async () => {
+    const { unmount } = await draw(deps(), v2At());
+    expect(document.querySelector("[data-sc-misses]")).toBeNull();
+    unmount();
+    const d = deps();
+    d.read = vi.fn(async () => ({ ...fresh, misses: 3 }));
+    await draw(d, v2At());
+    expect(document.querySelector("[data-sc-misses]")!.textContent).toBe(sc.intake.misses(3));
+    expect(screen.getByRole("button", { name: sc.intake.send })).toBeTruthy();
+  });
+
+  it("says what a run that found nothing did with its credits", async () => {
+    for (const [charge, words] of [
+      [{ outcome: "refunded", why: "ungrounded" }, sc.short.none],
+      [{ outcome: "spent", units: 1, why: "ungrounded" }, sc.short.noneMiss],
+    ] as const) {
+      const d = deps();
+      const run = { ...okRun("r9").run!, status: "failed" as const, errorClass: "ungrounded", requestedCount: 5 };
+      d.read = vi.fn(async () => ({ ...fresh, run: { ...run, validationReport: { askedCount: 8, survivedCount: 0, keptCount: 0, v2: { charge } } as unknown as NonNullable<TuningState["run"]>["validationReport"] } }));
+      const { unmount } = await draw(d, v2At());
+      expect(screen.getByTestId("analysis-banner")).toHaveTextContent(words);
+      unmount();
+    }
+  });
+
   it("no credits link while there is no way to get them, and earning is offered with weekly credits", async () => {
     const { unmount } = await draw(withAllowance({ used: 1, limit: 1, reopensAt: null, nextAt: null, pack: 1 }), v2At());
     expect(hold()!.querySelector("[data-sc-hold-credits]")).toBeNull();

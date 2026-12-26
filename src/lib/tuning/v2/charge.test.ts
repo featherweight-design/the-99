@@ -29,6 +29,21 @@ describe("what a run costs, by the swaps it leaves", () => {
   });
 });
 
+describe("a run that finds nothing past the day's free ones", () => {
+  const none: ListOutcome = { kept: 0, target: 5, drops: [] };
+
+  it("keeps 1 of its 2 credits", () => {
+    expect(chargeFor({ additions: none, cuts: none, missCosts: true })).toEqual({ outcome: "spent", units: FEW_UNITS, why: "ungrounded" });
+    expect(chargeFor({ additions: full(5), cuts: none, missCosts: true })).toEqual({ outcome: "spent", units: FEW_UNITS, why: "noCuts", short: "run" });
+  });
+
+  it("never touches a failure of ours, or a run that found swaps", () => {
+    expect(chargeFor({ additions: full(5), cuts: none, cutsFailed: true, missCosts: true })).toEqual({ outcome: "refunded", why: "cutsFailed" });
+    expect(chargeFor({ additions: full(10), cuts: full(10), missCosts: true })).toEqual({ outcome: "spent" });
+    expect(chargeFor({ additions: full(3), cuts: full(3), missCosts: true })).toEqual({ outcome: "spent", units: FEW_UNITS });
+  });
+});
+
 describe("whose the gap is", () => {
   const short = (additions: ListOutcome, budgetReached = false) => {
     const c = chargeFor({ additions, cuts: full(additions.kept), budgetReached });

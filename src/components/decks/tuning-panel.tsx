@@ -1281,7 +1281,10 @@ export function TuningPanel({
   // the set — never the generic Failure chrome. Only `ungrounded` carries a `refusal` the
   // validator can name; `locked_only` keeps its own established copy (F10, Hugh 2026-09-25).
   const refusal = !reading && !priorRun && state.run?.status === "failed" && state.run.errorClass === "ungrounded"
-    ? refusalBody(state.run.validationReport?.refusal ?? { reason: "nothingLeft" })
+    ? state.run.requestedCount != null
+      // A v2 run that kept nothing: what its credits did, which the validator's reasons never say.
+      ? state.run.validationReport?.v2?.charge?.outcome === "spent" ? v2Copy.short.noneMiss : v2Copy.short.none
+      : refusalBody(state.run.validationReport?.refusal ?? { reason: "nothingLeft" })
     : null;
   // A failed or stopped re-run (an old `cancelled` row, from before Stop was removed) leaves the
   // set it would have replaced on screen, still open.
@@ -1678,7 +1681,10 @@ export function TuningPanel({
           </>
         ) : (
           <>
-            <button
+            {v2 && state.misses ? (
+              <p data-sc-misses="" className="w-full text-[12.5px] leading-[1.55]" style={{ color: "var(--fg-body)", textWrap: "pretty" }}>{v2Copy.intake.misses(state.misses)}</p>
+            ) : null}
+           <button
               type="button"
               onClick={() => (sendOff ? undefined : v2 ? void pressV2() : void press(unchangedShown || failure !== null || priorResult || reviewing))}
               aria-disabled={sendOff || undefined}

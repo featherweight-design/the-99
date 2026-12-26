@@ -191,13 +191,13 @@ describe("costDetail, refunds, reservations and accounts", () => {
     expect(d.reserved.find((r) => r.feature === "intake")).toMatchObject({ meanMicro: null, runs: 1 });
   });
 
-  it("sums each account's presses, credits used and dollars, players only", () => {
+  it("sums each account's presses, credits used, runs given back and dollars, players only", () => {
     const d = costDetail(rows({
-      calls: [call({ userId: "a" }), call({ userId: "a", status: "refunded", micro: 1_000 }), call({ userId: "b", micro: 90_000 }), call({ userId: "c", origin: "system" })],
+      calls: [call({ userId: "a" }), call({ userId: "a", status: "refunded", micro: 1_000 }), call({ userId: "b", micro: 90_000, units: 2 }), call({ userId: "c", origin: "system" })],
     }), OCT);
     expect(d.accounts).toEqual([
-      { userId: "b", presses: 1, credits: 1, micro: 90_000 },
-      { userId: "a", presses: 2, credits: 1, micro: 41_000 },
+      { userId: "b", presses: 1, credits: 2, micro: 90_000, returned: 0, returnedMicro: 0 },
+      { userId: "a", presses: 2, credits: 1, micro: 41_000, returned: 1, returnedMicro: 1_000 },
     ]);
   });
 });

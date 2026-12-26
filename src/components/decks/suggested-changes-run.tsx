@@ -771,7 +771,7 @@ export function SuggestedChangesRun({
       <div className="grid grid-cols-1 items-start gap-[16px] md:grid-cols-2 md:gap-[18px]">
         {column("add")}
         {short?.kind === "noCuts" ? (
-          <p data-sc-no-cuts="" className={`${half === "cut" ? "block" : "hidden"} m-0 text-[12.5px] md:block`} style={{ color: "var(--fg-body)" }}>{sc.short.noCuts(ask?.units ?? 1)}</p>
+          <p data-sc-no-cuts="" className={`${half === "cut" ? "block" : "hidden"} m-0 text-[12.5px] md:block`} style={{ color: "var(--fg-body)" }}>{ask?.miss ? sc.short.noCutsMiss : sc.short.noCuts(ask?.units ?? 1)}</p>
         ) : column("cut")}
       </div>
       {pickError ? <MutationError message={pickError} /> : null}
@@ -1183,7 +1183,7 @@ function ShortHead({ facts, n, ask, credits, onNewRun }: {
   // What the run's own unit charged (or gave back): never the current price of its count.
   const units = ask?.units ?? 1;
   if (facts.kind === "noCuts") {
-    return <Notice edge="var(--warning)" data="no-cuts" text={facts.bound ? s.noCutsBound : s.noCuts(units)} />;
+    return <Notice edge="var(--warning)" data="no-cuts" text={ask?.miss ? (facts.bound ? s.noCutsBoundMiss : s.noCutsMiss) : facts.bound ? s.noCutsBound : s.noCuts(units)} />;
   }
   const word = (facts.side === "add" ? s.additions : s.cuts)(facts.found);
   let head: string;

@@ -1,9 +1,8 @@
 import type { CSSProperties } from "react";
 import { CopyLines } from "../copy-lines";
 import { landingCopy } from "../../lib/copy/landing";
-import { GUIDED_V2_UNITS } from "../../lib/guided/constants";
+import { listedTools, runCost } from "../../lib/landing/tools";
 import type { LandingClaims } from "../../lib/public/landing-claims";
-import { RUN_UNITS } from "../../lib/tuning/v2/charge";
 import { CountUp } from "../ui/count-up";
 import { CostSheet } from "./cost-sheet";
 import { CreditTips } from "./credit-tips";
@@ -12,17 +11,6 @@ import { Lead, rise, Section } from "./section";
 
 const c = landingCopy.credits;
 const TOOLS = landingCopy.tools;
-type Tool = (typeof TOOLS)[number] | typeof landingCopy.upgradeTool | typeof landingCopy.guidedTool;
-/** The paid tools as listed: the Guided build first and Upgrade this precon last, both only while Upgrade's switch is on app-wide
- *  (addendum credits, call 6; About refresh R2, G7). */
-export function listedTools(upgrade: LandingClaims["upgrade"]): readonly Tool[] {
-  return upgrade ? [landingCopy.guidedTool, ...TOOLS, landingCopy.upgradeTool] : TOOLS;
-}
-/** What one run of a tool takes: 2 for Suggested changes under v2.
- *  Upgrade this precon charges what the claims carry (`UPGRADE_UNITS`) and the Guided build `GUIDED_V2_UNITS` (the launch build), never a figure typed here. */
-function runCost(tool: Tool, suggestedTwo: boolean, upgradeUnits: number): number {
-  return tool.id === "upgrade" ? upgradeUnits : tool.id === "guided" ? GUIDED_V2_UNITS : tool.id === "suggested" && suggestedTwo ? RUN_UNITS : 1;
-}
 /** The picture claims three runs of each of the five tools: it is drawn only when the grant is exactly that. */
 const RUNS = 3;
 
@@ -92,7 +80,7 @@ function ThreeTimes({ units, suggestedTwo }: { units: number; suggestedTwo: bool
     <div className="flex flex-col gap-[12px] border-t border-solid border-t-[color:var(--border)] pt-[16px] md:col-span-3">
       <p className="m-0 text-center font-mono text-[10px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{c.threeTimes(units)}</p>
       <ul aria-hidden="true" className="m-0 grid list-none grid-cols-5 gap-[6px] p-0">
-        {TOOLS.map((tool, i) => (
+        {listedTools(null).map((tool, i) => (
           <li key={tool.id} className="anim-gentle-in flex flex-col items-center gap-[7px] text-center" style={rise(i + 3)}>
             <span className="flex gap-[4px]">
               {Array.from({ length: RUNS * runCost(tool, suggestedTwo, 0) }, (_, d) => <i key={d} className="block h-[8px] w-[8px] rotate-45 bg-[color:var(--accent)]" />)}

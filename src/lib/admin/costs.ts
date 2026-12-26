@@ -85,6 +85,7 @@ export function callRowsQuery(start: Date, end: Date, x: Reader = db) {
       feature: sql<string>`${col("feature")}`,
       origin: sql<string>`${col("origin")}`,
       status: sql<string>`${col("status")}`,
+      units: sql<number>`${col("units")}`,
       model: sql<string | null>`${col("model")}`,
       micro: sql<number | null>`${col("cost_micro_usd")}`.mapWith(modelCalls.costMicroUsd),
       // Through the column's own decoder: a bare `timestamp` string would parse as local time.

@@ -15,6 +15,8 @@ const s = vi.hoisted(() => ({
   started: [] as unknown[][],
   events: [] as string[],
   persisted: [] as unknown[][],
+  returned: 0,
+  noted: [] as unknown[],
   failed: [] as unknown[][],
   failInsert: false,
   goneRun: false,
@@ -152,6 +154,11 @@ vi.mock("../answer", () => ({
 vi.mock("../second-look-read", () => ({
   readLookCards: async (ids: string[]) => s.lookFacts ? new Map(ids.map((id) => [id, { name: id, manaCost: null, typeLine: "Creature", text: null }])) : null,
 }));
+vi.mock("./misses", async (importOriginal) => ({
+  missCosts: (await importOriginal<typeof import("./misses")>()).missCosts,
+  readReturnedMisses: async () => s.returned,
+  noteMiss: async (userId: string) => { s.noted.push(userId); },
+}));
 vi.mock("./new-set-pack", () => ({
   readNewSetPack: async (a: NonNullable<typeof s.newSetArgs>) => {
     s.newSetArgs = a;
@@ -240,6 +247,8 @@ beforeEach(() => {
   s.started = [];
   s.events = [];
   s.persisted = [];
+  s.returned = 0;
+  s.noted = [];
   s.failed = [];
   s.failInsert = false;
   s.goneRun = false;
@@ -480,6 +489,23 @@ describe("the v2 run's work", () => {
     await run({ request: "swap one out" });
     expect(s.events).toContain(`line cut ${body[0]}`);
     expect(s.persisted[1]?.[3]).toBe("spent");
+  });
+
+  it("a run that finds nothing gives both back and is noted, and past three in a day it keeps 1", async () => {
+    s.custom = () => answer([]);
+    await run();
+    expect(s.persisted.map((p) => [p[3], p[5], p[6]])).toEqual([["refunded", undefined, "nothing_valid"]]);
+    s.returned = 3;
+    await run();
+    expect([s.persisted[1]?.[3], s.persisted[1]?.[5], s.persisted[1]?.[6]]).toEqual(["spent", 1, null]);
+    expect(s.noted).toEqual(["user_1", "user_1"]);
+  });
+
+  it("a run that finds swaps costs the same whatever came before it, and is never noted", async () => {
+    s.returned = 3;
+    await run();
+    expect([s.persisted[0]?.[3], s.persisted[0]?.[5]]).toEqual(["spent", undefined]);
+    expect(s.noted).toEqual([]);
   });
 
   it("Keep saves a cut that lowers the bracket alone when a kept addition makes up for it (run 77eea9f4)", async () => {

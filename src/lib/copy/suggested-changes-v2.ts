@@ -28,7 +28,7 @@ export const suggestedChangesV2Copy = {
     free: "Consider also finds cards that fit this deck, and it’s free.",
     get: "Get more credits →",
     /** While reward credits are on, the same page lists what earns them. */
-    getOrEarn: "Get or earn credits →",
+    getOrEarn: "Buy or earn more →",
     earn: "Earn free credits →",
     consider: "Use Consider for free →",
   },
@@ -101,6 +101,9 @@ export const suggestedChangesV2Copy = {
     send: "Suggest changes",
     /** Send's and Run it again's word from the press until the run is drawn (pending pattern K2). */
     sending: "Starting…",
+    /** On the form once the next run that finds nothing keeps a credit (`v2/misses.ts`). */
+    misses: (missCount: number) =>
+      `${missCount} of your runs in the last day found nothing you could apply. If this one finds nothing either, it uses 1 credit and returns 1.`,
     usual: { 5: "usually under 20 seconds", 10: "usually about 40 seconds" },
     reads: "Your words lead. The run also reads",
     reads2: ", in that order.",
@@ -298,10 +301,16 @@ export const suggestedChangesV2Copy = {
     sideAdditions: "Additions",
     sideCuts: "Cuts",
     // The bracket choice left no cut to make, so nothing can be applied: refunded whole.
+    // `miss`: the player's runs had already found nothing `FREE_MISSES` times in a day, so this one kept a credit.
     noCutsBound: "None of the cuts fit the bracket you chose, so nothing here can be applied and both credits are back. Your additions stay here to read.",
     // Plan P4: the cut call failed or kept nothing, so the run ended with its additions and no cuts, refunded.
     noCuts: (units: number) =>
       `The cuts didn’t come through this time, so nothing here can be applied and ${units === 2 ? "both credits are" : "the credit is"} back. Your additions stay here to read.`,
+    noCutsBoundMiss: "None of the cuts fit the bracket you chose, so nothing here can be applied. This run used 1 credit and returned 1, because your earlier runs in the last day found nothing either. Your additions stay here to read.",
+    noCutsMiss: "The cuts didn’t come through this time, so nothing here can be applied. This run used 1 credit and returned 1, because your earlier runs in the last day found nothing either. Your additions stay here to read.",
+    /** A run that kept no addition. */
+    none: "This run found nothing you could apply, so both credits are back. Change the request, your limits or the deck, then try again.",
+    noneMiss: "This run found nothing you could apply. It used 1 credit and returned 1, because your earlier runs in the last day found nothing either. Change the request, your limits or the deck, then try again.",
   },
   // Down's missed aim (the handoff words only Up's: "pick a flagged addition").
   barMissedDown: (askedBracket: number, name: string, fromBracket: number) =>

@@ -194,7 +194,7 @@ export function shortFacts(n: number, lines: readonly LineItem[], report: Valida
   // No cuts, credits back (plan P4): the call failed, or it kept none (`chargeFor`'s `noCuts`), by the bracket choice or not.
   if (v2?.cutsFailed) return { kind: "noCuts" };
   const charge = v2?.charge;
-  if (charge?.outcome === "refunded" && charge.why === "noCuts") {
+  if (charge?.why === "noCuts") {
     return charge.short !== "run" && v2?.shortReason?.cut === "bracketAim" ? { kind: "noCuts", bound: true } : { kind: "noCuts" };
   }
   // The shorter list is the one every count follows (`pickCap`): with both short, the head names that one.

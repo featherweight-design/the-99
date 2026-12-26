@@ -41,20 +41,20 @@ describe("welcomeSheet", () => {
       ["guided", "/decks/new"],
     ]);
     expect(s.line).toEqual({ kind: "reason", text: showcaseCopy.needsADeck });
-    expect(s.rows.map((r) => r.id)).toEqual(["overview", "suggested", "look-deeper", "find-a-deck-read"]);
+    expect(s.rows.map((r) => r.id)).toEqual(["overview", "look-deeper", "find-a-deck-read", "suggested"]);
     expect(s.rows.every((r) => r.tryHref === null)).toBe(true);
   });
 
-  it("with a deck: About's order, Try it on the tools with a landing the resolver gives", () => {
+  it("with a deck: from the fewest credits to the most (Hugh, 2026-12-26), Try it on the tools with a landing the resolver gives", () => {
     const s = welcomeSheet({ written: rows, cards: 12, decks: 2, groups: groups("d1"), firstDeckId: "d1" })!;
     expect(s.shape).toBe("decks");
     expect(s.line).toBeNull();
     expect(s.rows.map((r) => [r.id, r.tryHref])).toEqual([
       ["overview", "/decks/d1?tab=analysis"],
-      ["suggested", "/decks/d1?tool=x"],
       ["look-deeper", "/decks/d1?tool=x"],
       ["help-me-choose", "/decks/new/choose?tool=help-me-choose"],
       ["find-a-deck-read", "/collection?avail=free"],
+      ["suggested", "/decks/d1?tool=x"],
       ["upgrade", "/decks/precons"],
       ["guided", "/decks/new"],
     ]);
@@ -92,7 +92,7 @@ describe("welcomeSheetFor", () => {
 
   it("draws the rows whose caption lines survive the reader's switches", () => {
     const s = welcomeSheetFor(ON, { cards: 0, decks: [] })!;
-    expect(s.rows.map((r) => r.id)).toEqual(["overview", "suggested", "look-deeper", "help-me-choose", "find-a-deck-read"]);
+    expect(s.rows.map((r) => r.id)).toEqual(["overview", "look-deeper", "help-me-choose", "find-a-deck-read", "suggested"]);
   });
 
   it("draws Help me choose's row whatever its retired switch says", () => {
@@ -102,14 +102,14 @@ describe("welcomeSheetFor", () => {
 
   it("draws the Overview, Suggested changes and Look deeper whatever their retired switches say", () => {
     const ids = (env: Record<string, string>) => welcomeSheetFor(env as unknown as NodeJS.ProcessEnv, { cards: 0, decks: [] })!.rows.map((r) => r.id);
-    const all = ["overview", "suggested", "look-deeper", "help-me-choose", "find-a-deck-read"];
+    const all = ["overview", "look-deeper", "help-me-choose", "find-a-deck-read", "suggested"];
     expect(ids({ TUNING_ENABLED: "off", PROPOSED_CUTS_ENABLED: "off" })).toEqual(all);
     expect(ids({ ANALYSIS_TAB_ENABLED: "off" })).toEqual(all);
   });
 
   it("follows PRECON_UPGRADE_ENABLED: on, Upgrade this precon and the Guided build are the last rows; off, the five shipped ones", () => {
     const ids = (env: NodeJS.ProcessEnv) => welcomeSheetFor(env, { cards: 0, decks: [] })!.rows.map((r) => r.id);
-    expect(ids({ ...ON, PRECON_UPGRADE_ENABLED: "true" })).toEqual(["overview", "suggested", "look-deeper", "help-me-choose", "find-a-deck-read", "upgrade", "guided"]);
+    expect(ids({ ...ON, PRECON_UPGRADE_ENABLED: "true" })).toEqual(["overview", "look-deeper", "help-me-choose", "find-a-deck-read", "suggested", "upgrade", "guided"]);
     expect(ids(ON)).not.toContain("upgrade");
     expect(ids(ON)).not.toContain("guided");
   });
@@ -124,7 +124,7 @@ describe("welcomeSheetFor", () => {
   it("draws every row with every live switch off", () => {
     const s = welcomeSheetFor({} as unknown as NodeJS.ProcessEnv, { cards: 0, decks: [] })!;
     expect(s.shape).toBe("locked");
-    expect(s.rows.map((r) => r.id)).toEqual(["overview", "suggested", "look-deeper", "help-me-choose", "find-a-deck-read"]);
+    expect(s.rows.map((r) => r.id)).toEqual(["overview", "look-deeper", "help-me-choose", "find-a-deck-read", "suggested"]);
   });
 });
 

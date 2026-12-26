@@ -5,7 +5,8 @@ import type { LandingClaims } from "../../lib/public/landing-claims";
 import { indexRows } from "../../lib/copy-editor/match";
 import type { EditorRow } from "../../lib/copy-editor/rows";
 import { scanPage } from "../copy-editor/scan";
-import { Credits, coversEveryToolOnce, coversEveryToolThreeTimes, coversEveryToolTwice, listedTools } from "./credits";
+import { Credits, coversEveryToolOnce, coversEveryToolThreeTimes, coversEveryToolTwice } from "./credits";
+import { listedTools, runCost } from "../../lib/landing/tools";
 
 const ON: LandingClaims = { welcome: { units: 15, days: 30 }, buying: { pack: { units: 40, priceCents: 500 }, plan: { units: 50, priceCents: 500 } }, suggestedTwo: true, upgrade: null, publicPages: true };
 const c = landingCopy.credits;
@@ -112,16 +113,16 @@ describe("Credits", () => {
 
   describe("with Upgrade this precon listed (addendum credits, R1b)", () => {
     const UP: LandingClaims = { ...ON, upgrade: { units: 2 } };
-    it("lists the Guided build first (final refresh, L3) and it last, at 3 and 2 credits (guided v2), with their tips", () => {
+    it("lists the tools from the most credits to the fewest (Hugh, 2026-12-26), with their tips", () => {
       render(<Credits claims={UP} />);
       const rows = screen.getAllByRole("listitem").map((li) => li.textContent ?? "").filter((t) => t.includes("credit"));
-      expect(rows.at(-1)).toContain(landingCopy.upgradeTool.name);
-      expect(rows.at(-1)).toContain(landingCopy.credits.many(2));
-      const paid = [landingCopy.guidedTool, ...landingCopy.tools, landingCopy.upgradeTool];
+      const paid = listedTools({ units: 2 });
+      expect(paid.map((t) => runCost(t, true, 2))).toEqual([3, 2, 2, 1, 1, 1, 1]);
+      expect(listedTools({ units: 2 }, "up").map((t) => runCost(t, true, 2))).toEqual([1, 1, 1, 1, 2, 2, 3]);
+      paid.forEach((t, i) => expect(rows.at(i - paid.length)).toContain(t.name));
       const first = rows.at(-paid.length);
       expect(first).toContain(landingCopy.guidedTool.name);
       expect(first).toContain(landingCopy.credits.many(3));
-      expect(listedTools({ units: 2 })).toEqual(paid);
       fireEvent.click(screen.getByRole("button", { name: landingCopy.tip.open(landingCopy.upgradeTool.name) }));
       expect(screen.getByText(landingCopy.upgradeTool.tip)).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: landingCopy.tip.open(landingCopy.guidedTool.name) }));
@@ -163,13 +164,13 @@ describe("Credits", () => {
     it("off, the section is as shipped: the five paid rows, no strip, no Upgrade or Guided build", () => {
       render(<Credits claims={ON} />);
       const paid = screen.getAllByRole("button", { name: /^What is / }).map((b) => b.getAttribute("aria-label"));
-      expect(paid).toEqual(landingCopy.tools.map((t) => landingCopy.tip.open(t.name)));
+      expect(paid).toEqual(listedTools(null).map((t) => landingCopy.tip.open(t.name)));
       expect(screen.queryByText(landingCopy.upgradeTool.name)).toBeNull();
       expect(screen.queryByText(landingCopy.guidedTool.name)).toBeNull();
       expect(screen.queryByText(c.costStrip)).toBeNull();
       expect(screen.queryByText(c.threeTimes(15))).toBeNull();
       expect(screen.getByText(c.paid.chip)).toBeInTheDocument();
-      expect(listedTools(null)).toBe(landingCopy.tools);
+      expect(listedTools(null).map((t) => t.id).sort()).toEqual(landingCopy.tools.map((t) => t.id).sort());
     });
   });
 });

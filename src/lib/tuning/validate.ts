@@ -179,7 +179,7 @@ export type V2RunReport = {
   reworded?: number;
   budgetReached?: boolean;
   /** `short: "run"`: a list came back short and the player's limits do not explain it (`v2/charge.ts`). */
-  charge?: { outcome: "spent"; units?: number; short?: "run" } | { outcome: "refunded"; why: string; short?: "run" };
+  charge?: { outcome: "spent"; units?: number; short?: "run"; why?: string } | { outcome: "refunded"; why: string; short?: "run" };
   /** Settled with its saved lines when it did not finish: the reaper, or a failed line save (plan P4). */
   interrupted?: true;
   /** Why these cards (`v2/why.ts`): written once both lists are final, on a run of N >= `WHY_MIN_N` whose cuts came in and
