@@ -18,7 +18,7 @@ export function buildPlanAlonePrompt(facts: SynopsisFacts, overview: Pick<Checke
       "Say how the deck plays, never how strong it is. Never mention a bracket, power level, tier, score, rating or cEDH, and never call the deck or a card strong, powerful, efficient or similar. Write in US English. Claim only what the cards' rules text says.",
       winPlanRules({ words }),
       ...(kept.length > 0
-        ? ["The Overview already written for this deck follows the facts. The plan stands beside it, so never contradict it and never repeat its sentences. It may have left a part of the plan out: the cards decide."]
+        ? ["The Overview already written for this deck is given so that the plan can stand beside it. It may be loose or wrong about a card and may have left a part of the plan out: where it and a card's rules text differ, the card is right, and the plan says it right. Do not copy its sentences, but never leave something out because it is already there: many readers read only the plan."]
         : []),
     ].join("\n"),
     user: [user, ...(kept.length > 0 ? ["", "The Overview already written (kept as it is):", ...kept] : [])].join("\n"),

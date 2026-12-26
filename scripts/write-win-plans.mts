@@ -3,20 +3,25 @@
  * ALONE, onto the stored Overview, which is otherwise left as it is. No credit, no new Overview, no run row.
  *
  *   BACKFILL_TARGET_URL=<url> BACKFILL_TARGET_BRANCH=br-... pnpm db:write-win-plans [--who switched-on|everyone] [--limit n] [--cap usd] [--write]
+ *     [--decks id,id [--again]] [--try --seal key]
+ *
+ * `--decks` keeps to those decks; with `--again` a plan they already have is replaced, which needs the decks named. `--try` sends the calls
+ * and stores no plan: the plans are printed sealed to the key passed (`eval/lib/seal.mts`), and a deck counts even when its Overview is older
+ * than its list or has a plan, so a change to the plan's rules is read before it is used. Its spend is recorded like any other.
  *
  * WHICH DECKS. The Overview the page shows, when it has no plan and still describes the deck's list, and no note has been saved
  * since (that one already offers Re-analyze). `switched-on` keeps to the accounts whose own row turns How this deck wins on;
  * `everyone` is every account, and waits for Hugh to have read his own decks' plans. A deck that changed since its Overview gets its plan at the
  * next Re-analyze.
  *
- * Without --write it counts and sends nothing. Idempotent: an Overview with a plan is never written to, so a plan that failed its check is
- * tried again by running it once more. The update takes nothing but the row it read: same list, same note, still no plan. A current
+ * With neither --write nor --try it counts and sends nothing. Idempotent: without `--again` an Overview with a plan is never written to, so a plan that failed its check is
+ * tried again by running it once more. The update takes nothing but the row it read: same list, same note, and still no plan or the one read. A current
  * Proposed cuts result follows the plan, so nobody loses one they paid for. A deck started from a precon is a player's deck, and gets one.
  *
  * SPEND. One `model_calls` row a plan, `system` and `synopsis`, stored as the plans are: a few at a time, so a run cut short keeps both.
  *
  * FAILS CLOSED: the target is never defaulted, and the database must report the branch the caller named. The app-wide model-call
- * switch is checked first, and no call is sent that could take the run past `--cap`. THIS REPOSITORY'S LOGS ARE PUBLIC: counts only.
+ * switch is checked first, and no call is sent that could take the run past `--cap`. THIS REPOSITORY'S LOGS ARE PUBLIC: counts only, and a try's plans sealed.
  */
 import "./lib/env.mjs";
 import "./lib/target-as-database.mjs";
@@ -29,17 +34,27 @@ import { parseArgs } from "node:util";
 import { sendPriced, type Priced } from "./eval/lib/direct.mjs";
 import { costUsd, rates } from "./eval/lib/pricing.mjs";
 import { buildParams, parseReply } from "./eval/lib/request.mjs";
+import { sealed, sealKeyOf } from "./eval/lib/seal.mjs";
 import type { WinPlan } from "../src/lib/how-deck-wins/plan";
 import { assertModelCallsOn } from "./lib/model-calls-gate.mjs";
 
 const { values: args } = parseArgs({
-  options: { who: { type: "string", default: "switched-on" }, limit: { type: "string", default: "100" }, cap: { type: "string", default: "2" }, write: { type: "boolean", default: false } },
+  options: { who: { type: "string", default: "switched-on" }, limit: { type: "string", default: "100" }, cap: { type: "string", default: "2" }, write: { type: "boolean", default: false },
+    decks: { type: "string", default: "" }, again: { type: "boolean", default: false }, try: { type: "boolean", default: false }, seal: { type: "string", default: "" } },
 });
 const limit = Number(args.limit);
 const capUsd = Number(args.cap);
 if (args.who !== "switched-on" && args.who !== "everyone") throw new Error("--who is switched-on or everyone");
 if (!Number.isInteger(limit) || limit < 1) throw new Error("--limit is not a whole number of decks");
 if (!(capUsd > 0 && capUsd <= 5)) throw new Error("--cap is over 0 and at most 5 dollars");
+const only = args.decks.split(",").map((id) => id.trim()).filter(Boolean);
+if (only.some((id) => !/^[0-9a-f-]{36}$/.test(id))) throw new Error("--decks is a comma-separated list of deck ids");
+if (args.again && only.length === 0) throw new Error("--again replaces plans, so it needs --decks");
+if (args.try && args.write) throw new Error("--try stores nothing: pass it or --write, not both");
+const sealKey = sealKeyOf(args.seal);
+if (args.try && (!sealKey || only.length === 0)) throw new Error("--try needs --seal, since the log is public, and --decks");
+/** Whether anything is paid for. */
+const sends = args.write || args.try;
 if (!process.env.BACKFILL_TARGET_URL || !process.env.BACKFILL_TARGET_BRANCH) {
   console.error("BACKFILL_TARGET_URL and BACKFILL_TARGET_BRANCH are both required and never defaulted.");
   process.exit(2);
@@ -78,8 +93,11 @@ if (branch !== process.env.BACKFILL_TARGET_BRANCH) {
 }
 
 const candidates = (await db.execute(sql`
-  select d.id, d.user_id from decks d join deck_profiles p on p.deck_id = d.id and not p.dirty
-  where exists (select 1 from deck_synopses s where s.deck_id = d.id and s.status = 'done' and s.fingerprint = p.fingerprint and s.content is not null and s.content -> 'wins' is null)
+  select d.id, d.user_id from decks d join deck_profiles p on p.deck_id = d.id
+  where ${args.try ? sql`true` : sql`not p.dirty and exists (
+      select 1 from deck_synopses s where s.deck_id = d.id and s.status = 'done' and s.fingerprint = p.fingerprint and s.content is not null
+        ${args.again ? sql`` : sql`and s.content -> 'wins' is null`})`}
+    ${only.length > 0 ? sql`and d.id in (${sql.join(only.map((id) => sql`${id}::uuid`), sql`, `)})` : sql``}
     and d.user_id not like 'eval%'
     ${args.who === "switched-on" ? sql`and d.user_id in (select f.user_id from flag_overrides f where f.switch = 'HOW_DECK_WINS_ENABLED' and f.scope = 'user' and f.value = 'on')` : sql``}
   order by md5(d.id::text)
@@ -96,7 +114,7 @@ type Job = {
 const jobs = new Map<string, Job | null>();
 let passed = 0;
 let unread = 0;
-if (args.write) await assertModelCallsOn();
+if (sends) await assertModelCallsOn();
 hush(true);
 for (const { id: deckId, user_id: userId } of candidates) {
   if (jobs.size === limit) break;
@@ -105,9 +123,10 @@ for (const { id: deckId, user_id: userId } of candidates) {
     const list = head && listFingerprint(head);
     const shown = list ? await readShownSynopsis(deckId, userId, list) : null;
     const words = await readWinWords(deckId, userId);
-    if (!head || !list || !shown || shown.fingerprint !== list || shown.content.wins || noteMoved(shown.winNote, words.note)) { passed += 1; continue; }
+    const settled = args.try || (shown?.fingerprint === list && (args.again || !shown?.content.wins) && !noteMoved(shown?.winNote ?? null, words.note));
+    if (!head || !list || !shown || !settled) { passed += 1; continue; }
     // Counting is the dry run's whole job: a reading is slow, and only a request needs one.
-    if (!args.write) { jobs.set(shown.id, null); continue; }
+    if (!sends) { jobs.set(shown.id, null); continue; }
     const { facts } = await factsWithSource(await loadDeckProfileFromHead(head, await resolveFlagsStrict(userId)), true);
     const prompt = buildPlanAlonePrompt(facts, shown.content, words);
     jobs.set(shown.id, {
@@ -126,9 +145,9 @@ for (const { id: deckId, user_id: userId } of candidates) {
   }
 }
 hush(false);
-console.log(`${candidates.length} decks looked at: ${jobs.size} taken, ${passed} passed over (a newer Overview has a plan, the deck changed, or a note is waiting), ${unread} not read.`);
-if (!args.write || jobs.size === 0) {
-  console.log(args.write ? "Nothing to write." : "Dry run: nothing sent or written.");
+console.log(`${candidates.length} decks looked at: ${jobs.size} taken, ${passed} passed over (${args.try ? "no Overview" : `${args.again ? "" : "a newer Overview has a plan, "}the deck changed, or a note is waiting`}), ${unread} not read.`);
+if (!sends || jobs.size === 0) {
+  console.log(sends ? "Nothing to write." : "Dry run: nothing sent or written.");
   process.exit(unread > 0 ? 1 : 0);
 }
 
@@ -139,19 +158,21 @@ async function store(id: string, job: Job, wins: WinPlan): Promise<boolean> {
     const done = await tx.execute(sql`
       update deck_synopses s set content = s.content || ${JSON.stringify(planColumns(job.shown.content, wins))}::jsonb
       from decks d, deck_profiles p
-      where s.id = ${id}::uuid and s.status = 'done' and s.content -> 'wins' is null and s.fingerprint = ${job.list}
+      where s.id = ${id}::uuid and s.status = 'done' and s.fingerprint = ${job.list}
+        and ${job.shown.content.wins ? sql`s.content -> 'wins' = ${JSON.stringify(job.shown.content.wins)}::jsonb` : sql`s.content -> 'wins' is null`}
         and d.id = s.deck_id and p.deck_id = d.id and not p.dirty and p.fingerprint = s.fingerprint
         and coalesce(btrim(d.win_note), '') = ${(job.note ?? "").trim()}
-      returning s.id
+      returning s.content -> 'wins' as wins
     `);
     if (done.rows.length === 0) return false;
-    await cutsFollowPlan(tx, job.deckId, job.userId, { ...wins, note: job.shown.winNote ?? null });
+    const note = job.shown.winNote ?? null;
+    await cutsFollowPlan(tx, job.deckId, job.userId, { ...(done.rows[0] as { wins: WinPlan }).wins, note }, job.shown.content.wins ? { ...job.shown.content.wins, note } : null);
     return true;
   });
 }
 
 const ledger = join(mkdtempSync(join(tmpdir(), "win-plans-")), "ledger.jsonl");
-const total = { written: 0, unfit: 0, failed: 0, moved: 0, answered: 0, usd: 0, input: 0, output: 0, unrecorded: 0 };
+const total = { written: 0, read: 0, unfit: 0, failed: 0, moved: 0, answered: 0, usd: 0, input: 0, output: 0, unrecorded: 0 };
 const queue = [...jobs.values()].filter((j) => j !== null);
 const asked = queue.length;
 let sent = 0;
@@ -171,7 +192,9 @@ while (queue.length > 0) {
     const job = jobs.get(g.customId)!;
     const reply = parseReply(planAloneSchema, g.message);
     const wins = reply.ok ? readWinPlan(reply.value.wins, job.facts) : null;
+    if (args.try) console.log(sealed({ deckId: job.deckId, commander: job.facts.commanders[0], usd, wins, reply: reply.ok ? reply.value.wins : null }, sealKey!));
     if (!wins) { total.unfit += 1; continue; }
+    if (args.try) { total.read += 1; continue; }
     try {
       if (await store(g.customId, job, wins)) total.written += 1;
       else total.moved += 1;
@@ -184,7 +207,7 @@ while (queue.length > 0) {
   if (got.length < chunk.length) break;
 }
 const per = Math.max(1, total.answered);
-console.log(`${total.written} plans written, ${total.unfit} did not pass the plan's check, ${total.moved} decks moved meanwhile, ${total.failed} failed, ${asked - sent} not sent (cap $${capUsd}).`);
+console.log(`${args.try ? `${total.read} plans read and not stored` : `${total.written} plans written`}, ${total.unfit} did not pass the plan's check, ${total.moved} decks moved meanwhile, ${total.failed} failed, ${asked - sent} not sent (cap $${capUsd}).`);
 console.log(`spent $${total.usd.toFixed(4)}: ${((total.usd / per) * 100).toFixed(1)} cents a call, ${Math.round(total.input / per)} tokens in and ${Math.round(total.output / per)} out.`);
 if (total.unrecorded > 0) console.log(`${total.unrecorded} calls are missing from model_calls: add their spend by hand.`);
-process.exit(total.written === 0 || total.unrecorded > 0 || unread > 0 ? 1 : 0);
+process.exit(total.written + total.read === 0 || total.unrecorded > 0 || unread > 0 ? 1 : 0);
