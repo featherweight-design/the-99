@@ -10,7 +10,7 @@ import { LINK } from "./suggested-changes-intake";
 
 const aim = strategyIdeasCopy.toward;
 
-/** The strategy a run is aimed at, in the focus line's place: how far the deck is, and exactly the cards that would come in. */
+/** The strategy a run is aimed at, in the focus line's place: how far the deck is, and every card it is missing, the ones the limits leave out too. */
 export function TowardLine({ toward, missing, onChange }: { toward: Toward; missing: readonly TowardCard[]; onChange: () => void }) {
   const of = toward.cards.length;
   return (

@@ -544,6 +544,27 @@ describe("the results", () => {
     expect(short).not.toContain(sc.short.capCredit(1));
   });
 
+  it("on a run aimed at a strategy, names the card the bracket left out and asks for no more cuts than came in", () => {
+    const report = (drops: ValidationReport["drops"], charge: object): ValidationReport => ({
+      askedCount: 0, survivedCount: 0, keptCount: 0, drops,
+      v2: {
+        requestHash: "h", restrictions: { capCents: null, sets: [], ownedOnly: false }, in: { add: true, cut: true }, refilling: { add: false, cut: false }, cutAsk: 5,
+        shortReason: { add: drops?.length ? "bracketAim" : null, cut: null }, charge: { outcome: "spent", ...charge },
+      },
+    });
+    setup({ ask: ask(6, { toward: "Sagas" }), lines: [...adds(5), ...cuts(5)], report: report([{ side: "add", position: 5, rule: "bracketAim", name: "Big Card" }], {}) });
+    expect(document.querySelector("[data-sc-short]")!.textContent).toContain(sc.short.towardBound(6, 5, ["Big Card"]));
+    expect(document.querySelector("[data-sc-asked]")!.textContent).toContain("Toward Sagas");
+    cleanup();
+    setup({ ask: ask(6, { toward: "Sagas" }), lines: [...adds(6), ...cuts(5)], report: report([], { short: "run" }) });
+    expect(document.querySelector("[data-sc-short]")!.textContent).toContain(sc.short.towardShort(6, 5));
+    cleanup();
+    // Every card it had, and still under 5: what came back is said beside what was asked.
+    setup({ ask: ask(3, { toward: "Sagas", few: true }), lines: [...adds(3), ...cuts(3)], report: report([], { units: 1 }) });
+    expect(document.querySelector("[data-sc-short]")).toBeNull();
+    expect(document.querySelector("[data-sc-asked]")!.textContent).toContain(sc.short.fewCredit);
+  });
+
   it("draws a short run's count and what bound it, and every count follows the shorter list", () => {
     const report: ValidationReport = {
       askedCount: 0, survivedCount: 0, keptCount: 0,

@@ -200,7 +200,7 @@ describe("shortOfAsk", () => {
   it("asks one cut for each card of a strategy, none to spare", () => {
     const toward = { id: "i", name: "Sagas", kind: "add" as const, cards: [] };
     expect(shortOfAsk(6, [...adds(6), ...cuts(6)], report({ toward, cutAsk: 6 }))).toBeNull();
-    expect(shortOfAsk(6, [...adds(5), ...cuts(5)], report({ toward, cutAsk: 5 }))).toMatchObject({ short: 1, asked: 6 });
+    expect(shortOfAsk(6, [...adds(5), ...cuts(5)], report({ toward, cutAsk: 5 }))).toMatchObject({ side: "add", short: 1, asked: 6 });
   });
   it("is null when both lists met their ask", () => {
     expect(shortOfAsk(10, [...adds(15), ...cuts(15)], report({}))).toBeNull();

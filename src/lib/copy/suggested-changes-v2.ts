@@ -273,11 +273,14 @@ export const suggestedChangesV2Copy = {
     ownedExhaustedBody: (askedCount: number, pickLimit: number) => `You asked for ${askedCount}. That’s every card you own that fits, so you can apply up to ${pickLimit} of each.`,
     boundCredit: (units: number) => `${units === 2 ? "2 credits" : "1 credit"} used: your limits set the count`,
     /** Fewer than 5 swaps, whatever held it short (`FEW_UNITS`), so 1 of the run's 2 credits came back. */
+    /** On the form, when a strategy has fewer than 5 cards to bring in. */
+    fewAhead: "1 returned: fewer than 5 swaps",
     fewCredit: "1 credit used, 1 returned: fewer than 5 swaps",
     // Short on its own, no limit to blame, and charged by what it found: `refundHead` is the head.
     shortBody: (askedCount: number, pickLimit: number) => `You asked for ${askedCount}. The rest didn’t pass our checks, so you can apply up to ${pickLimit} of each.`,
     /** The same two, on a run aimed at a strategy, whose cards set the count. */
-    towardBound: (cardCount: number, pickLimit: number) => `It had ${cardCount} cards to swap in. The bracket you chose held it short, so you can apply up to ${pickLimit} of each.`,
+    towardBound: (cardCount: number, pickLimit: number, out: readonly string[]) =>
+      `It had ${cardCount} cards to swap in. The bracket you chose ${out.length > 0 ? `leaves out ${new Intl.ListFormat("en-US").format(out)}` : "held it short"}, so you can apply up to ${pickLimit} of each.`,
     towardShort: (cardCount: number, pickLimit: number) => `It had ${cardCount} cards to swap in. The rest didn’t pass our checks, so you can apply up to ${pickLimit} of each.`,
     shortCredit: (units: number) => `${units === 2 ? "2 credits" : "1 credit"} used`,
     boundLink: "Change them in a new run ›",

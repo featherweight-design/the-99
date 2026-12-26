@@ -806,6 +806,7 @@ describe("runV2 aimed at a strategy (handoff item 15)", () => {
     const r = await runV2({ ...base, n: 3, toward, callModel: f.callModel, now: f.now });
     expect(f.requests.map((q) => [q.stage, q.ask])).toEqual([["cuts", 3], ["cutsRefill", 1]]);
     expect(r.cuts.kept.map((l) => l.card)).toEqual(["Cut 2", "Cut 3", "Cut 9"]);
+    expect(f.requests[1]!.user).toContain("- Cut 1: the strategy the player is moving toward uses it");
   });
 
   it("lets a card of the strategy go when the player asks it out by name", async () => {
@@ -832,6 +833,16 @@ describe("runV2 aimed at a strategy (handoff item 15)", () => {
     const pieces = new Map([["Cut 1", "assembled" as const]]);
     await runV2({ ...base, pack: { ...pack, combos: { pieces } } as unknown as EvidencePack, n: 3, toward, aim: { choice: "down", target: 2 }, callModel: f.callModel, now: f.now });
     expect(f.requests[0]!.user).not.toContain("already uses");
+  });
+
+  it("never puts a short run down to an owned pool it didn't look in", async () => {
+    const owned: EvidencePack = {
+      ...pack, limits: { capCents: null, sets: [], ownedOnly: true }, ownedCandidatesComplete: true, ownedOffIndexComplete: true,
+      ownedCandidates: [{ oracleId: "Add 1", name: "Add 1", typeLine: "Creature" }],
+    };
+    const f = fake({ cuts: { cards: cutsOf(2, 3) } });
+    const r = await runV2({ ...base, pack: owned, n: 3, toward, callModel: f.callModel, now: f.now });
+    expect(r.additions.poolExhausted).toBe(false);
   });
 
   it("spends no call when none of its cards can come in, and gives the credits back", async () => {

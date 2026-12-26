@@ -170,7 +170,7 @@ export type RunToward = {
 export type RunV2Args = {
   callModel: V2CallModel;
   pack: EvidencePack;
-  /** The player's count, `MIN_COUNT` to `MAX_COUNT`. */
+  /** The player's count, `MIN_COUNT` to `MAX_COUNT`, or how many cards a strategy brings in. */
   n: number;
   /** The player's words for this run, or empty. Sent and validated as the pack's `notes` (`buildPromptV2`). */
   request: string;
@@ -263,6 +263,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
   const pieces = args.pack.combos?.pieces ?? null;
   const strategyKept = (args.toward?.keep ?? [])
     .filter((c) => !askedOut.has(c.oracleId) && !(fewerCombos && pieces?.get(c.oracleId) === "assembled"));
+  const strategyNames = new Set(strategyKept.map((c) => c.name));
   const planKept = [...new Set([...protectedPlan({ plan: args.pack.wins, pieces, fewerCombos, exempt: askedOut }), ...strategyKept.map((c) => c.oracleId)])];
   const keptIds = new Set([...keyCards.map((k) => k.oracleId), ...planKept]);
   const pack: EvidencePack = {
@@ -589,7 +590,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
 
   const gameChangersIn = (list: V2List) => new Set(list.kept.filter((l) => args.resolveName(l.card)?.gameChanger).map((l) => l.card));
   const names = (list: V2List) => list.kept.map((l) => l.card);
-  const rejected = (list: V2List) => list.drops.map((d) => ({ card: d.name ?? "?", reason: reasonFor(d) }));
+  const rejected = (list: V2List) => list.drops.map((d) => ({ card: d.name ?? "?", reason: d.rule === "planCard" && strategyNames.has(d.name ?? "") ? "the strategy the player is moving toward uses it" : reasonFor(d) }));
 
   /**
    * Whether an owned-only run has used its whole pool, every owned list: the pool is complete (`completeOwnedPool`), and each

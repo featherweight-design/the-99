@@ -53,7 +53,7 @@ import { splitToward, towardOf, type Toward } from "../../commander-strategies/t
 
 /**
  * Suggested changes v2's run (plan 2026-10-27, PR 3), from the press to the settle. SERVER-ONLY. `runTuning` reaches it
- * only when the press carries `requestedCount` (plan P1), so v10's path is untouched; this module adds what v2 changes:
+ * only when the press carries `requestedCount` (plan P1) or `toward`, so v10's path is untouched; this module adds what v2 changes:
  *
  * - The deck must be at size (spec §3: its total, commanders included, is 100), refused BEFORE a credit is reserved.
  * - No `unchanged` gate and no "Suggest again anyway" (§8). Identical inputs on an unchanged deck ask once instead: the

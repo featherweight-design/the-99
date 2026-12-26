@@ -405,7 +405,7 @@ export function SuggestedChangesRun({
     const title = side === "add" ? sc.results.additions : sc.results.cuts;
     const c = chip(side);
     const started = side === "add" || !waiting || live.phase === "cuts" || rows.length > 0;
-    const askedOf = ask?.toward ? n : side === "add" ? askFor(n) : cutAskOf(n, waiting ? live.cutAsk : report?.v2?.cutAsk);
+    const askedOf = side === "add" ? (ask?.toward ? n : askFor(n)) : cutAskOf(n, (waiting ? live.cutAsk : report?.v2?.cutAsk) ?? (ask?.toward ? n : undefined));
     // The lines in the order they are DRAWN (grouped, a group at a time): card details pages through this order.
     const groups = started && grouped(side) ? groupLines(rows, grouping, figures, isPicked) : null;
     const drawn = groups ? groups.flatMap((g) => g.lines) : rows;
@@ -663,7 +663,7 @@ export function SuggestedChangesRun({
       {past ? (
         // You asked beside the outcome on desktop, stacked on a phone (History B and C, `.sbs`).
         <div data-sc-side-by-side="" className="flex flex-col gap-[16px] md:grid md:grid-cols-2 md:items-start md:gap-[16px]">
-          {ask && youAsked ? <YouAsked ask={ask} /> : null}
+          {ask && youAsked ? <YouAsked ask={ask} full={!waiting && short === null} /> : null}
           <div className="flex min-w-0 flex-col gap-[8px]">
             {leadParts ? (
               <p className="m-0 max-w-[760px] text-[13px] leading-[1.6]" style={{ color: "var(--fg-body)", textWrap: "pretty" }} data-sc-lead="">
@@ -679,12 +679,12 @@ export function SuggestedChangesRun({
             {readFrom}
           </div>
         </div>
-      ) : ask && youAsked ? <YouAsked ask={ask} /> : null}
+      ) : ask && youAsked ? <YouAsked ask={ask} full={!waiting && short === null} /> : null}
       {/* Once in, the clock stays only for a run that came up short of the ask (Wait E); the Results boards draw none. */}
       {clockFrom && (waiting || ofAsk !== null) ? (
         <Clock startedAt={clockFrom} adds={adds.length} cuts={cuts.length} n={n} done={!waiting} />
       ) : null}
-      {short ? <ShortHead facts={short} n={n} ask={ask} credits={credits} onNewRun={onNewRun} /> : null}
+      {short ? <ShortHead leftOut={(report?.drops ?? []).flatMap((d) => (d.side === "add" && d.rule === "bracketAim" && d.name ? [d.name] : []))} facts={short} n={n} ask={ask} credits={credits} onNewRun={onNewRun} /> : null}
       {ofAsk ? (
         <Notice
           edge="var(--warning)"
@@ -971,7 +971,8 @@ function Notice({ edge, text, data }: { edge: "var(--warning)" | "var(--accent)"
 }
 
 /** You asked (Results boards): the request quoted, or that there was none, over the count, the bracket and the limits. */
-function YouAsked({ ask }: { ask: V2Ask }) {
+/** `full`: every swap was found, so no short head says what came back. */
+function YouAsked({ ask, full }: { ask: V2Ask; full: boolean }) {
   const r = sc.run;
   // The count is bold, and an aim (not a keep) is bold in its bracket's ink (Results-20 A).
   const parts: ReactNode[] = [<b key="n" className="font-medium" style={{ color: "var(--fg-muted)" }}>{r.askedCount(ask.requestedCount)}</b>];
@@ -996,6 +997,8 @@ function YouAsked({ ask }: { ask: V2Ask }) {
       <span key="owned">{r.askedOwned}, <b className="font-medium" style={{ color: "var(--fg-muted)" }}>{r.askedOtherDecks}</b></span>
     ));
   }
+  // A strategy can be short of fewer than 5 cards, so a run that found them all may still have given a credit back.
+  if (full && ask.toward && ask.few) parts.push(sc.short.fewCredit);
   return (
     <div data-sc-asked="" className="flex flex-col gap-[6px] rounded-[10px] px-[14px] py-[12px]" style={{ background: "var(--surface-rail)", border: "1px solid var(--border)" }}>
       <p className="m-0 font-mono text-[10px] font-medium uppercase tracking-[0.14em]" style={{ color: "var(--fg-faint)" }}>{sc.results.youAsked}</p>
@@ -1178,7 +1181,9 @@ function Clock({ startedAt, adds, cuts, n, done }: { startedAt: Date; adds: numb
 }
 
 /** A run under N (Short-Run A and B), or with no cuts (plan P4): how many, what bound it, and the credit. */
-function ShortHead({ facts, n, ask, credits, onNewRun }: {
+function ShortHead({ facts, n, ask, leftOut, credits, onNewRun }: {
+  /** The strategy's cards the bracket left out, on a run aimed at one. */
+  leftOut: readonly string[];
   facts: ShortFacts; n: number; ask: V2Ask | null; credits: { left: number; total: number } | null; onNewRun: () => void;
 }) {
   const s = sc.short;
@@ -1211,7 +1216,7 @@ function ShortHead({ facts, n, ask, credits, onNewRun }: {
       head = facts.reason === "offSet" ? s.setHead(facts.found, word)
         : facts.reason === "notOwned" ? s.ownedHead(facts.found, word)
           : s.aimHead(facts.found, word);
-      body = facts.exhausted ? s.ownedExhaustedBody(n, facts.found) : (ask?.toward ? s.towardBound : s.bodyBound)(n, facts.found);
+      body = facts.exhausted ? s.ownedExhaustedBody(n, facts.found) : ask?.toward ? s.towardBound(n, facts.found, leftOut) : s.bodyBound(n, facts.found);
       credit = ask?.few ? s.fewCredit : s.boundCredit(units);
       link = s.boundLink;
     }

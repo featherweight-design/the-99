@@ -525,7 +525,7 @@ describe("Suggested changes aimed at a strategy (handoff item 15)", () => {
     expect(line()!.textContent).toContain("Sagas");
     expect(line()!.textContent).toContain(aim.has(1, 3));
     expect(screen.queryByRole("textbox", { name: sc.intake.count.countLabel })).toBeNull();
-    expect(document.querySelector("[data-sc-usual]")!.textContent).toBe(` · ${usualFor(2)}`);
+    expect(document.querySelector("[data-sc-usual]")!.textContent).toBe(` · ${sc.short.fewAhead} · ${usualFor(2)}`);
     await act(async () => { fireEvent.click(send()); });
     expect(d.run.mock.calls[0]![1]).toEqual({ toward: "i1", bracket: { choice: "keep", target: 2 }, runId: expect.any(String) });
   });

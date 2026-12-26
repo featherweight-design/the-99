@@ -74,7 +74,7 @@ function Opens({ card, siblings, describedBy, className, children }: {
   );
 }
 
-/** A strategy's cards as faces alone, each opening its details: the ones a run would bring in. */
+/** A strategy's cards as faces alone, each opening its details. */
 export function StrategyFaces({ cards }: { cards: readonly StrategyCardView[] }) {
   const siblings = cards.map(toSibling);
   return (

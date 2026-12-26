@@ -1564,7 +1564,7 @@ export function TuningPanel({
   // Suggested changes v2: the wait hint by N follows the credit line while the press is live (Intake board A).
   const v2Drift = v2 !== null && v2.over !== 0;
   // Its own span after the line, never part of it: `CreditsText` reads an expiry and `Get more credits` off the line's end.
-  const usual = v2 && !blocked && !v2Drift ? usualFor(aimed ? aimed.coming.length : count) : null;
+  const usual = v2 && !blocked && !v2Drift ? [...(aimed && aimed.coming.length > 0 && aimed.coming.length < MIN_COUNT ? [v2Copy.short.fewAhead] : []), usualFor(aimed ? aimed.coming.length : count)].join(" · ") : null;
   const noteLine = note ? `${note} · ${tail}` : tail;
   // v2 retires the `unchanged` gate and Suggest again (spec §8): one press, always Suggest changes, held off while the
   // deck is not at 99 (README item 1).
