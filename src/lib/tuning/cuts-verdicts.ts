@@ -69,11 +69,11 @@ async function chainRun(tx: Tx, runId: string, from: string | null, to: string |
 
 /**
  * A plan written onto the deck's Overview with no press of the player's (`scripts/write-win-plans.mts`) is part of what a run reads, so the
- * result they paid for would retire itself. It follows the plan, as a run follows its own cut. In the write's transaction, deck row locked first.
+ * result they paid for would retire itself. `was` is the plan the new one replaces, if any. It follows the plan, as a run follows its own cut. In the write's transaction, deck row locked first.
  */
-export async function cutsFollowPlan(tx: Tx, deckId: string, userId: string, wins: Awaited<ReturnType<typeof readCutsKeep>>["wins"]): Promise<void> {
+export async function cutsFollowPlan(tx: Tx, deckId: string, userId: string, wins: Awaited<ReturnType<typeof readCutsKeep>>["wins"], was: typeof wins = null): Promise<void> {
   const keep = await keepOf(tx, deckId, userId);
-  const from = await deckFingerprint(tx, deckId, userId, { ...keep, wins: null });
+  const from = await deckFingerprint(tx, deckId, userId, { ...keep, wins: was });
   const to = await deckFingerprint(tx, deckId, userId, { ...keep, wins });
   if (from === null || to === null) return;
   await tx.update(deckSuggestionRuns)
