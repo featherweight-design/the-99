@@ -713,7 +713,8 @@ async function live(fixtureDeck: string) {
     const liveDeps = defaultDeps();
     const debug = process.argv.includes("--debug");
     let callsThisWrite = 0;
-    const result = await writeSynopsisFor(deckId, userId, { ...liveDeps, profile: profileDeps, model: async (req, facts) => {
+    // No brief correction: it is a call of its own that this count and cap would not see, so a refused answer takes the whole one, through `model`.
+    const result = await writeSynopsisFor(deckId, userId, { ...liveDeps, fix: undefined, profile: profileDeps, model: async (req, facts) => {
       if (made >= max) {
         console.log(`CAP  call ${made + 1} not sent (--max-calls=${max})`);
         return { ok: false, errorClass: "upstream_busy" };

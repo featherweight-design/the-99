@@ -30,8 +30,9 @@ const first = {
   assessment: [], landKeep: line("Keep 2 lands."), tipKinds: ["plan", "trick"],
 } as unknown as StagesReply;
 const SECTIONS: SectionId[] = ["overview", "primer", "keyCards", "weaknesses"];
-const checked = (refused: Partial<Record<SectionId, RefusalReason>>, wins: boolean = true) => ({
-  verdicts: SECTIONS.map((section) => (refused[section] ? { section, status: "refused", reason: refused[section], failed: 0, total: 1 } : { section, status: "ok", failed: 0, total: 1 })),
+/** A Primer refused for a tip is one whose other lines passed, unless `tipsAlone` is false. */
+const checked = (refused: Partial<Record<SectionId, RefusalReason>>, wins: boolean = true, tipsAlone = String(refused.primer).startsWith("tip")) => ({
+  verdicts: SECTIONS.map((section) => (refused[section] ? { section, status: "refused", reason: refused[section], failed: 0, total: 1, ...(section === "primer" && tipsAlone ? { tipsAlone } : {}) } : { section, status: "ok", failed: 0, total: 1 })),
   ...(wins ? { wins: { text: "Boss wins.", parts: [] } } : {}), cards: {},
 }) as unknown as CheckedSynopsis;
 const none = { sections: [] as SectionId[], reasons: [] as string[] };
@@ -47,12 +48,19 @@ describe("fixPartsOf", () => {
   it("asks for the whole Primer for any other reason, or when a later check found more in it", () => {
     expect(fixPartsOf(checked({ primer: "over_budget" }), first, ["primer"], none)).toEqual(["primer"]);
     expect(fixPartsOf(checked({ primer: "tip_too_few_cards" }), first, ["primer"], { sections: ["primer"] })).toEqual(["primer"]);
+    expect(fixPartsOf(checked({ primer: "tip_too_few_cards" }, true, false), first, ["primer"], none)).toEqual(["primer"]);
     expect(fixPartsOf(checked({}), first, ["primer"], { sections: ["primer"] })).toEqual(["primer"]);
   });
 
   it("asks for the whole Primer when it has the wrong number of stage lines, which no check says beside a bad tip", () => {
     const four = { primer: { ...first.primer, strategy: [...first.primer.strategy, line("[[Spare]] too.", "c8")] } };
     expect(fixPartsOf(checked({ primer: "tip_too_few_cards" }), four, ["primer"], none)).toEqual(["primer"]);
+  });
+
+  it("asks for the whole Primer when its stage lines take a Key card the section cannot spare", () => {
+    const keys = (names: string[]) => ({ ...checked({ primer: "tip_too_few_cards" }), keyCards: names.map((name) => ({ card: name, claims: [], job: "Works." })) });
+    expect(fixPartsOf(keys(["Key", "A", "B", "C", "D"]), first, ["primer"], none)).toEqual(["tips"]);
+    expect(fixPartsOf(keys(["Early", "A", "B", "C", "D"]), first, ["primer"], none)).toEqual(["primer"]);
   });
 
   it("leaves Weaknesses, and a plan to be asked for again, to the whole correction", () => {
@@ -113,6 +121,14 @@ describe("fixPrompt", () => {
     const { user } = fixPrompt(facts, { ...checked({ primer: "tip_too_few_cards" }), keyCards: [] }, first, ["tips"], none, ask);
     expect(user).toContain("Key does a thing.");
     expect(user).not.toContain("Holds the door.");
+  });
+
+  it("names a card sent back that a standing line explains, and gives it no text", () => {
+    const clash = { ...first, keyCards: [...first.keyCards, { card: "Early", claims: [], job: "Starts it.", evidence: ["c2"] }] } as StagesReply;
+    const { user } = fixPrompt(facts, checked({}), clash, ["keyCards"], { reasons: ["keyCards: 4 Key cards, not 5 to 8"] }, ask);
+    expect(user).toContain("write about other cards instead of: Early.");
+    expect(user).not.toContain("Early does a thing.");
+    expect(user).toContain("Key does a thing.");
   });
 
   it("lets a rewritten overview read every card", () => {

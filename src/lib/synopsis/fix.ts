@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { winWordLines, type WinAsk } from "../how-deck-wins/plan";
 import { deckNameIndex, normalizeName, type SynopsisFacts } from "./facts";
+import { SECTION_COUNTS } from "./limits";
 import { buildSynopsisPrompt, deckLine, overLengthLines } from "./prompt";
 import type { SynopsisReply } from "./response-schema";
 import { stagesResponseSchemaWireV3, STAGES_LIMITS, type StagesReply } from "./stages";
@@ -22,18 +23,19 @@ import { marksIn } from "./validate";
 export const FIX_PARTS = ["overview", "primer", "tips", "keyCards"] as const;
 export type FixPart = (typeof FIX_PARTS)[number];
 
-/** Refusals only a tip can earn. The Primer's reason is its FIRST broken rule and its tips are checked last (`validateSynopsis`), so one of these says every other line of it passed. */
-const TIP_ONLY: ReadonlySet<RefusalReason> = new Set(["tip_too_few_cards", "tip_not_in_deck"]);
-
 /**
  * The parts to ask for, or null when the whole correction is needed: Weaknesses (its checklist is a third of the rules), or a plan
- * that did not hold up and is asked for again with it. The stage count is read here because its own check passes over a Primer that is
- * refused already (`applyStagesShape`).
+ * that did not hold up and is asked for again with it. The tips go alone only when nothing else in the Primer is at fault: the stage
+ * count, and Key cards a stage line would take below their minimum, are read here because their own checks pass over a Primer that is
+ * refused already (`applyStagesShape`, `docShownNew`).
  */
 export function fixPartsOf(content: CheckedSynopsis, first: Pick<StagesReply, "primer">, failing: readonly SectionId[], extra: { sections: readonly SectionId[] }): FixPart[] | null {
   if (!content.wins || failing.length === 0 || failing.includes("weaknesses")) return null;
   const primer = content.verdicts.find((v) => v.section === "primer");
-  const tipsAlone = primer?.status === "refused" && TIP_ONLY.has(primer.reason) && !extra.sections.includes("primer") && first.primer.strategy.length === STAGES_LIMITS.stages;
+  const staged = new Set(first.primer.strategy.flatMap((l) => marksIn(l.text)).map(normalizeName));
+  const keyCardsLeft = content.keyCards?.filter((k) => !staged.has(normalizeName(k.card))).length;
+  const tipsAlone = primer?.status === "refused" && primer.tipsAlone && !extra.sections.includes("primer")
+    && first.primer.strategy.length === STAGES_LIMITS.stages && (keyCardsLeft === undefined || keyCardsLeft >= SECTION_COUNTS.keyCards.min);
   return failing.map((s) => (s === "primer" && tipsAlone ? "tips" : s) as FixPart);
 }
 
@@ -184,7 +186,14 @@ export function fixPrompt(facts: SynopsisFacts, content: CheckedSynopsis, first:
   ]));
   const drafted = new Set(idsOf(marksIn(JSON.stringify(sent)).concat(rewrites("keyCards") ? first.keyCards.map((k) => k.card) : [])));
   type FactCard = SynopsisFacts["cards"][number];
-  const own = (c: FactCard) => c.categories.includes("commander") || drafted.has(c.oracleId);
+  const commander = (c: FactCard) => c.categories.includes("commander");
+  // Named in what was sent back though a standing line explains it: that is the fault, so it is said and not kept. A mulligan line may name any card.
+  const explains = new Set(idsOf([
+    ...(rewrites("primer") ? lines([...strategy, ...tips]) : rewrites("tips") ? lines(tips) : []).flatMap(marksIn),
+    ...(rewrites("keyCards") ? first.keyCards.map((k) => k.card) : []),
+  ]));
+  const taken = facts.cards.filter((c) => !commander(c) && explains.has(c.oracleId) && explained.has(c.oracleId));
+  const own = (c: FactCard) => commander(c) || (drafted.has(c.oracleId) && !taken.includes(c));
   const facing = [...blocks, ...(ask.keep?.parts.flatMap((p) => p.cards.map((c) => c.name)) ?? [])].join("\n");
   // By its front: a spell with a land on its back is a spell.
   const land = (c: FactCard) => /\bLand\b/.test(c.typeLine.split(" // ")[0]) && !/\bCreature\b/.test(c.typeLine);
@@ -212,6 +221,7 @@ export function fixPrompt(facts: SynopsisFacts, content: CheckedSynopsis, first:
       "What was sent back, as first written. Keep every item that is not at fault word for word, and change only what the reasons name:",
       JSON.stringify(sent),
       `Why it was sent back: ${[...refused, ...extra.reasons].join("; ")}.`,
+      ...(taken.length > 0 ? [`Already explained by what stands, so write about other cards instead of: ${taken.map((c) => c.name).join(", ")}.`] : []),
       ...(long.length > 0 ? [`Over their limit (counted as rendered): ${long.join("; ")}.`] : []),
     ].join("\n"),
   };

@@ -52,6 +52,10 @@ const { CHAR_BUDGETS } = await import("../../src/lib/synopsis/limits");
 const { stagesRepairTargets } = await import("../../src/lib/synopsis/stages-run");
 const { ASSESSMENT_TOPICS } = await import("../../src/lib/synopsis/types");
 
+// As `ai-cost-overview.mts`: the log is public, and a failed query prints its parameters.
+console.error = console.warn = (line: unknown) => { process.stderr.write(`${/^\[[\w.-]+\] \w+/.exec(String(line))?.[0] ?? "a shared read logged an error"}\n`); };
+process.on("uncaughtException", (err) => { console.log(`eval:ai-cost-fix FAILED: ${err instanceof Error ? err.name : "unknown"}`); process.exit(1); });
+
 type Break = { name: string; section: SectionId; /** Which line of the part is at fault; the rest should come back word for word. */ at: number; of: (r: StagesReply) => StagesReply };
 const plain = (text: string, from: number) => { let i = 0; return text.replace(/\[\[[^\]]+\]\]/g, (m) => (i++ < from ? m : "another card")); };
 /** The four faults newest drafts were sent back for, tips first since most are one. */
