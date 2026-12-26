@@ -13,22 +13,29 @@ const input = {
 
 describe("lookVerdicts", () => {
   it("counts only what would mislead, on the list asked about", () => {
-    const v = lookVerdicts([flag("A"), flag("B", { weight: "minor" }), flag("C", { list: "out" })], "in");
+    const v = lookVerdicts({ flags: [flag("A"), flag("B", { weight: "minor" }), flag("C", { list: "out" })] }, "in");
     expect([...v.keys()]).toEqual(["a"]);
   });
 
   it("keeps a corrected reason, empty when none came, and drops the card when another flag does", () => {
-    const v = lookVerdicts([
+    const v = lookVerdicts({ flags: [
       flag("A", { fix: "reword", reason: " Right. " }), flag("B", { fix: "reword", reason: " " }),
       flag("C", { fix: "reword", reason: "Right." }), flag("C"), flag("D"), flag("D", { fix: "reword", reason: "Right." }),
-    ], "in");
+    ] }, "in");
     expect(lookVerdictOf(v, "A")).toEqual({ fix: "reword", reason: "Right." });
     expect(lookVerdictOf(v, "B")).toEqual({ fix: "reword", reason: "" });
     for (const name of ["C", "D"]) expect(lookVerdictOf(v, name)).toEqual({ fix: "drop" });
   });
 
+  it("takes off a cut whose reason missed what the card gives the deck, and leaves one that owns up to it", () => {
+    const out = (["missed", "admits_it", "nothing_to_miss"] as const).map((reason, i) => ({ card: `Cut ${i}`, gives: "g", reason }));
+    const v = lookVerdicts({ out, flags: [flag("Cut 0", { list: "out", fix: "reword", reason: "Right." })] }, "out");
+    expect([...v]).toEqual([["cut 0", { fix: "drop" }]]);
+    expect(lookVerdicts({ out, flags: [] }, "in").size).toBe(0);
+  });
+
   it("reads a two-faced card named by its front face, and nothing for a card not flagged", () => {
-    const v = lookVerdicts([flag("Fire")], "in");
+    const v = lookVerdicts({ flags: [flag("Fire")] }, "in");
     expect(lookVerdictOf(v, "Fire // Ice")).toEqual({ fix: "drop" });
     expect(lookVerdictOf(v, "Ice")).toBeUndefined();
   });
@@ -65,6 +72,11 @@ describe("prepareLook", () => {
     expect(user).toContain("at most 200 characters");
     expect(user).toMatch(/No longer coming in.*: Lost\./);
     expect(user).toContain("Out text\n  No reason given");
+  });
+
+  it("asks what each card going out gives the deck, and asks nothing of a list with none", async () => {
+    expect((await prepareLook(input))!.system).toContain('"missed"');
+    expect((await prepareLook({ ...input, cuts: [] }))!.system).not.toContain('"missed"');
   });
 
   it("sends the player's words as player text", async () => {

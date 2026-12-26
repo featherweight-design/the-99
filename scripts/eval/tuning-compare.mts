@@ -29,7 +29,7 @@ import { deckCutsCopy } from "../../src/lib/copy/deck-cuts";
 import { costMicroUsd, FEATURE_CALLS, worstCaseMicroUsd } from "../../src/lib/model/prices";
 import type { ModelUsage } from "../../src/lib/model/client";
 import type { WrittenPlan } from "../../src/lib/tuning/plan-line";
-import type { LookFlag } from "../../src/lib/tuning/second-look";
+import type { LookReply } from "../../src/lib/tuning/second-look";
 import type { BracketAim } from "../../src/lib/tuning/v2/bracket-aim";
 import type { V2CallModel } from "../../src/lib/tuning/v2/engine";
 import { acquireRunLock, readLedger, record, spent } from "./lib/ledger.mjs";
@@ -223,8 +223,8 @@ async function planOf(plan: CasePlan, note: string | null): Promise<WrittenPlan>
 }
 
 type Line = { card: string; reason: string; combo?: true };
-/** What each second look flagged, kept or not, and how long it took. */
-type Look = { flags: LookFlag[]; seconds: number };
+/** What each second look weighed and flagged, kept or not, and how long it took. */
+type Look = LookReply & { seconds: number };
 type Result = { looks: Look[]; arm: string; id: string; rep: number; adds: Line[]; cuts: Line[]; drops: string[]; outcome: string; seconds: number } & Meter;
 
 /** The held pieces of the combos the deck assembles, read here so both arms are judged on the same facts. */
@@ -235,17 +235,17 @@ async function piecesOf(profile: Awaited<ReturnType<typeof profileOfHead>>): Pro
 }
 
 /** One second look's flags, kept for the sealed report; the public log gets the count and the wait alone. */
-function looked(id: string, into: Look[], flags: LookFlag[] | null, began: number): void {
+function looked(id: string, into: Look[], reply: LookReply | null, began: number): void {
   const seconds = Math.round((Date.now() - began) / 100) / 10;
-  if (flags) into.push({ flags, seconds });
-  log(`${id} second look: ${flags ? `${flags.filter((f) => f.weight === "misleads").length} of ${flags.length} flags mislead` : "failed"}, ${seconds}s`);
+  if (reply) into.push({ ...reply, seconds });
+  log(`${id} second look: ${reply ? `${reply.flags.filter((f) => f.weight === "misleads").length} of ${reply.flags.length} flags mislead, ${reply.out?.filter((w) => w.reason === "missed").length ?? 0} of ${reply.out?.length ?? 0} cuts missed something` : "failed"}, ${seconds}s`);
 }
 
-/** The flags in a streamed look's reply, or null when it is not one. */
-function flagsIn(text: string): LookFlag[] | null {
+/** A streamed look's reply, or null when it is not one. */
+function replyIn(text: string): LookReply | null {
   try {
     const read = lookSchema.safeParse(JSON.parse(text));
-    return read.success ? read.data.flags : null;
+    return read.success ? read.data : null;
   } catch {
     return null;
   }
@@ -309,7 +309,7 @@ async function suggest(c: SuggestCase, meter: Meter): Promise<Omit<Result, "arm"
           text += delta;
           yield delta;
         }
-        if (req.stage === "look") looked(c.id, looks, flagsIn(text), began);
+        if (req.stage === "look") looked(c.id, looks, replyIn(text), began);
       })(),
       outcome: sent.outcome.then((o) => {
         place.settle(o.usage);
@@ -380,9 +380,9 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
     const began = Date.now();
     const outcome = await callModel(call, { log: place.log });
     place.settle(outcome.usage);
-    looked(c.id, looks, outcome.ok ? outcome.value.flags : null, began);
+    looked(c.id, looks, outcome.ok ? outcome.value : null, began);
     if (outcome.ok) {
-      const verdicts = lookVerdicts(outcome.value.flags, "out");
+      const verdicts = lookVerdicts(outcome.value, "out");
       checked = withSecondLook(checked, (cut) => lookVerdictOf(verdicts, look.facts.get(cut.oracleId)?.name ?? cut.name), pack);
     }
   }
@@ -415,9 +415,9 @@ async function lookAt(c: LookCase, meter: Meter): Promise<Omit<Result, "arm" | "
   const began = Date.now();
   const outcome = await callModel(call, { log: place.log });
   place.settle(outcome.usage);
-  looked(c.id, looks, outcome.ok ? outcome.value.flags : null, began);
+  looked(c.id, looks, outcome.ok ? outcome.value : null, began);
   if (!outcome.ok) return { looks, adds: [], cuts: [], drops: [], outcome: `failed (${outcome.errorClass})` };
-  const verdicts = lookVerdicts(outcome.value.flags, "out");
+  const verdicts = lookVerdicts(outcome.value, "out");
   const named = c.cuts.map((l) => ({ card: look.facts.get(l.oracleId)?.name ?? l.oracleId, reason: l.reason }));
   const fixOf = (name: string) => lookVerdictOf(verdicts, name)?.fix;
   return { looks, adds: [], cuts: named.filter((l) => fixOf(l.card) !== "drop"), drops: named.flatMap((l) => (fixOf(l.card) === "drop" ? [`cut ${l.card}: secondLook`] : [])), outcome: "looked" };

@@ -57,10 +57,10 @@ describe("FEATURE_CALLS", () => {
     // Measured, not provisional: the largest cuts request was 15,266 input tokens.
     // Its own output ceiling since small items G2 (20 named cuts): the reserve prices the call it makes.
     // Two asks, and one second look over the finished cuts.
-    const look = { model: TUNING_MODEL, inputCeilingTokens: 20_000, maxTokens: 2_500 };
+    const look = { model: TUNING_MODEL, inputCeilingTokens: 20_000, maxTokens: 4_000 };
     const ask = { model: TUNING_MODEL, inputCeilingTokens: 24_000, maxTokens: CUTS_MAX_TOKENS };
     expect(FEATURE_CALLS.proposed_cuts).toEqual({ ...ask, callsPerWrite: 3, steps: [ask, ask, look] });
-    expect(featureWorstCaseMicroUsd("proposed_cuts")).toBe(2 * 2 * (48_000 + 105_000) + 2 * (40_000 + 25_000));
+    expect(featureWorstCaseMicroUsd("proposed_cuts")).toBe(2 * 2 * (48_000 + 105_000) + 2 * (40_000 + 40_000));
     // Measured 63,360 input tokens at most on the eval (21 candidates), 4,257 output. Two attempts at
     // the ceiling sum past 100,000, so the higher card: 2 x (100,000 x $0.50 + 8,000 x $2.50) per million.
     expect(FEATURE_CALLS.fits_read).toEqual({ model: "claude-haiku-5-5", inputCeilingTokens: 100_000, maxTokens: 8_000, callsPerWrite: 1 });

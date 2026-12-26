@@ -3,7 +3,11 @@
  * before the player sees it, for Suggested changes and Proposed cuts alike. A rule can check a keyword or a combo; it cannot
  * see that a reason calls a three-mana card four mana, or that a cut takes out what an addition's reason leans on. Pure.
  *
- * The reply holds only the lines that are wrong, so a clean set costs a few tokens. A `reword` brings the corrected reason;
+ * It answers for every card going out before it flags anything (Hugh, 2026-12-25: a deck whose commander hurts players for creatures that stay
+ * home was told to cut the card that keeps them home, since it "does nothing" for damage, with the rule against that already in the prompt). What
+ * the card gives the commander or the player's plan is written out first, then whether the reason admits it: `missed` takes the cut off the list.
+ *
+ * Past that the reply holds only the lines that are wrong. A `reword` brings the corrected reason;
  * a `drop` says the card itself is the mistake. The app acts on `misleads` alone (`lookVerdicts`): in the measured runs those were
  * right each time, while `minor` flags were mostly taste. A look that fails or runs out of time changes nothing.
  */
@@ -24,7 +28,7 @@ export type LookLine = { card: LookCard; reason: string | null };
 /** Haiku 5.5 was tried on 2026-12-25 (`scripts/eval/ai-cost-look.mts`, 50 past lists): a tenth of the price and as good at a planted wrong cost or
  *  effect, but it found 19 of the 35 lines this model flags twice, missing most cuts that take out what the commander rewards. */
 export const LOOK_MODEL = TUNING_MODEL;
-export const LOOK_REPLY_TOKENS = 2_500;
+export const LOOK_REPLY_TOKENS = 4_000;
 /** Its input ceiling: at N = 20 up to 60 lines (each list keeps up to `askFor(20)` = 30) at about 250 tokens each for a card's
  *  facts and its reason, the cards the reasons name, and about 1,000 of rules. A longer prompt is not sent (`prepareLook`). */
 export const LOOK_INPUT_TOKENS = 20_000;
@@ -42,10 +46,28 @@ const flag = z.object({
   fix: z.enum(["reword", "drop"]),
   reason: z.string().optional(),
 });
-export const lookSchema = z.object({ flags: z.array(flag) });
+/** One card going out, weighed before the flags: `gives` is written first, so `reason` is judged against it. */
+const weighed = z.object({
+  card: z.string(),
+  gives: z.string(),
+  reason: z.enum(["nothing_to_miss", "admits_it", "missed"]),
+});
+export const lookSchema = z.object({
+  /** What the commander's text and the player's words want to happen, before any card is judged. Absent with nothing going out. */
+  wants: z.string().optional(),
+  out: z.array(weighed).optional(),
+  flags: z.array(flag),
+});
 export type LookFlag = z.infer<typeof flag>;
+export type LookReply = z.infer<typeof lookSchema>;
 
-const systemOf = (rules: readonly string[]) => [
+/** Asked only when cards are going out. */
+const WEIGH_LINES = [
+  `Before the flags, weigh every card going out. First "wants", at most 40 words: what the commander's text rewards, needs or punishes, and what the player's own words and the plan add, each said as what has to happen at the table for it to pay off. When a payoff counts what players do NOT do, or what they are left with, say so in that form.`,
+  `Then "out", one entry for each card going out, in order: "gives", at most 15 words, is what that card's text does toward any of those, worked out from what its text causes at the table and not from whether it deals damage, draws or matches a theme itself; write "nothing" when it does nothing toward them. A card that limits, stops, taps or restricts what others do gives a payoff that punishes others for not doing it exactly what it needs. Then "reason": "nothing_to_miss" when gives is nothing, or is only what any card of its kind gives any deck (removal, mana, a body, card draw); "admits_it" when the reason given owns up to that and argues it is still the weaker card; "missed" when the reason leaves it out or denies it, so a player who acts on it would lose part of the plan without being told. A card marked "missed" needs no flag.`,
+];
+
+const systemOf = (rules: readonly string[], weighs: boolean) => [
   "You check a finished set of suggested deck changes for a Magic: The Gathering Commander player before they see it. The cards are already chosen. You are given each card's real rules text, and you look only for mistakes.",
   PLAYER_TEXT_SYSTEM_RULE,
   "Flag a line only when a player who acts on it would be misled, and you can point to the words that prove it:",
@@ -54,6 +76,7 @@ const systemOf = (rules: readonly string[]) => [
   "- It takes out a card that does what this commander rewards, or what the player asked for or asked to keep. Read the commander's text first and ask what each card going out gives it to work with.",
   "- It goes against another line: a cut takes out a card that an addition's reason depends on, or a card going out does the job asked for better than one coming in.",
   ...rules,
+  ...(weighs ? WEIGH_LINES : []),
   "Do not flag a reason that is true but leaves something out, loose wording a player would read rightly, matters of taste, a claim about the rest of the deck that you were not given the cards to check, a combo it names (those come from a combo database), or a line you merely would not have chosen. Most sets have no mistake, and an empty list is the usual answer.",
   'fix: "reword" when the card is still a sound suggestion and only its reason is wrong, with the corrected reason in "reason": one or two short sentences, plain words, American English, no em-dashes, no percentages, no signed figures, no counts of games, never a promise of winning, never a bracket. Keep a quotation of the words the player typed when it is still true. The corrected reason stands alone and argues for the change: why to add a card coming in, why to cut a card going out. "drop" when the true reason would argue against the change, or no good reason is left.',
   "problem: at most 20 words, quoting the card's text.",
@@ -80,7 +103,7 @@ export function buildLookPrompt(input: {
     lines.length === 0 ? [] : ["", heading, ...lines.map((l) => `- ${cardFacts(l.card)}\n  ${l.reason === null ? "No reason given: judge only whether the change itself is wrong" : `Reason given: ${l.reason}`}`)];
   const words = (heading: string, text: string | null, max: number) => (text && text.trim() !== "" ? ["", playerText(heading, text, max)] : []);
   return {
-    system: systemOf([...(input.wins ? [WINS_LINE] : []), ...(input.intent?.trim() ? [PLAN_LINE] : [])]),
+    system: systemOf([...(input.wins ? [WINS_LINE] : []), ...(input.intent?.trim() ? [PLAN_LINE] : [])], input.cuts.length > 0),
     user: [
       "Commander:", ...input.commanders.map((c) => `- ${cardFacts(c)}`),
       ...(input.wins ? ["", ...planBlock(input.wins)] : []),
@@ -134,12 +157,14 @@ export type LookVerdict = { fix: "drop" } | { fix: "reword"; reason: string };
 const nameKey = (name: string) => name.trim().toLowerCase();
 
 /**
- * The verdict on each line of one list, keyed for `lookVerdictOf`. Only `misleads` counts. A `reword` with no corrected
+ * The verdict on each line of one list, keyed for `lookVerdictOf`. Of the flags only `misleads` counts; a card going out whose reason `missed` what
+ * it gives the deck is a drop. A `reword` with no corrected
  * reason has an empty one, which `fitReason` refuses; of two flags on a card, a drop wins.
  */
-export function lookVerdicts(flags: readonly LookFlag[], list: LookFlag["list"]): Map<string, LookVerdict> {
+export function lookVerdicts(reply: LookReply, list: LookFlag["list"]): Map<string, LookVerdict> {
   const out = new Map<string, LookVerdict>();
-  for (const f of flags) {
+  if (list === "out") for (const w of reply.out ?? []) if (w.reason === "missed") out.set(nameKey(w.card), { fix: "drop" });
+  for (const f of reply.flags) {
     if (f.list !== list || f.weight !== "misleads") continue;
     const key = nameKey(f.card);
     if (f.fix === "drop") out.set(key, { fix: "drop" });

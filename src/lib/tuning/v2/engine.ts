@@ -384,7 +384,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
       { stage: "look", schema: lookSchema, maxTokens: LOOK_REPLY_TOKENS, model: LOOK_MODEL, effort: LOOK_EFFORT, ...prompt }, LOOK_TIMEOUT_MS,
     ).catch(() => null));
     if (!reply.success) return;
-    const verdicts = lookVerdicts(reply.data.flags, side === "add" ? "in" : "out");
+    const verdicts = lookVerdicts(reply.data, side === "add" ? "in" : "out");
     for (const line of list.kept.filter((l) => held[side].has(idOf(l)))) {
       // The look names a card as the catalog does, which is how its line was listed to it.
       const verdict = lookVerdictOf(verdicts, facts.get(idOf(line))?.name ?? line.card);
