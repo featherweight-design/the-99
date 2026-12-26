@@ -17,6 +17,11 @@ describe("requestHash", () => {
     }
   });
 
+  it("differs on the strategy the run is aimed at, which never reads as a range's bottom", () => {
+    const hashes = [{}, { toward: ["a", "x"] }, { toward: ["b", "x"] }, { toward: ["a", "y"] }, { bracketLow: 1 }, { bracketLow: 1, toward: ["a", "x"] }].map((c) => requestHash({ ...base, ...c }));
+    expect(new Set(hashes).size).toBe(hashes.length);
+  });
+
   it("differs on a range's bottom, and leaves a hash without one as it always was", () => {
     expect(requestHash({ ...base, bracketLow: 1 })).not.toBe(requestHash(base));
     const words = base.text.trim().replace(/\s+/g, " ");

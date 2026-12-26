@@ -13,6 +13,7 @@ import { localDay } from "../../lib/copy/credits";
 import { deckDescriptionCopy } from "../../lib/copy/deck-description";
 import { strategyFocusCopy, strategyName } from "../../lib/copy/strategy-focus";
 import type { StrategyKey } from "../../lib/strategy/score";
+import { strategyIdeasCopy } from "../../lib/copy/strategy-ideas";
 import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
 import { plainText } from "../../lib/decks/notes-body";
 import { countCharacters } from "../../lib/text/count-characters";
@@ -26,6 +27,7 @@ import { SteadyLabel } from "../ui/steady-label";
 import { ArrowLabel } from "../ui/chevron";
 
 const copy = suggestedChangesV2Copy.intake;
+const aim = strategyIdeasCopy.toward;
 const REQUEST_MAX = deckDescriptionCopy.notes.maxLength;
 
 /** Clamped into the count's range; a typed figure outside it lands on the nearer end. */
@@ -43,6 +45,7 @@ export function SuggestedChangesIntake({
   bracketIndex,
   onBracket,
   restrictions,
+  toward = null,
 }: {
   count: number;
   onCount: (n: number) => void;
@@ -56,6 +59,8 @@ export function SuggestedChangesIntake({
   onBracket: (index: number) => void;
   /** Step 3's body: the shipped Kept for this deck box, mounted by the panel that saves it. */
   restrictions: ReactNode;
+  /** Aimed at a strategy: its missing cards set the count, so that step goes, and the limits say which of them they leave out. */
+  toward?: { missing: number; out: readonly string[] } | null;
 }) {
   const [tail, setTail] = useState<HighlightTail | null>(null);
   // The chip just tapped wears the accent ring for the same beat its words stay highlighted in the box.
@@ -85,9 +90,9 @@ export function SuggestedChangesIntake({
 
   return (
     <div data-sc-intake="" className="flex flex-col gap-[16px] md:gap-[18px]">
-      <p className="text-[12.5px] leading-[1.6] md:text-[13.5px]" style={{ color: "var(--fg-body)" }}>{copy.lead}</p>
+      <p className="text-[12.5px] leading-[1.6] md:text-[13.5px]" style={{ color: "var(--fg-body)" }}>{toward ? aim.lead : copy.lead}</p>
       <ol className="flex flex-col gap-[18px] md:gap-[20px]">
-        <Step n={1} title={copy.count.title} sub={copy.count.sub}>
+        {toward ? null : <Step n={1} title={copy.count.title} sub={copy.count.sub}>
           <div className="flex flex-col gap-[10px] md:flex-row md:items-center md:gap-[14px]">
             <span data-sc-stepper="" className="inline-flex w-fit">
               <CountStepper
@@ -107,15 +112,15 @@ export function SuggestedChangesIntake({
               <CountWords count={count} />
             </p>
           </div>
-        </Step>
-        <Step n={2} title={copy.request.title}>
+        </Step>}
+        <Step n={toward ? 1 : 2} title={toward ? aim.also : copy.request.title}>
           <div className="flex flex-col gap-[14px] md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,330px)] md:gap-x-[12px] md:gap-y-[14px] md:[grid-template-areas:'box_bracket'_'chips_chips']">
             <div className="md:[grid-area:box]">
               <TuningNotesField
                 id="sc-request-field"
                 value={request}
                 onChange={onRequest}
-                label={copy.request.title}
+                label={toward ? aim.also : copy.request.title}
                 placeholder={copy.request.placeholder}
                 fill
                 highlightTail={tail}
@@ -140,11 +145,11 @@ export function SuggestedChangesIntake({
                 className="flex flex-col gap-[9px] rounded-[10px] p-[12px] md:[grid-area:bracket]"
                 style={{ background: "var(--surface-rail)", border: "1px solid var(--border-strong)" }}
               >
-                <p className="flex items-baseline gap-[8px]">
+                <p className="flex flex-col gap-[3px]">
                   <span id="sc-bracket-head" className="text-[13px] font-semibold" style={{ color: "var(--fg)" }}>{copy.bracket.head}</span>
                   <span className="font-mono text-[10.5px]" style={{ color: "var(--fg-faint)" }}>{bracket.now}</span>
                 </p>
-                <div role="group" aria-labelledby="sc-bracket-head" className="grid grid-cols-2 gap-[6px]">
+                <div role="group" aria-labelledby="sc-bracket-head" className="grid grid-cols-1 gap-[6px]">
                   {bracket.options.map((o, i) => {
                     const on = o === chosen;
                     return (
@@ -171,8 +176,13 @@ export function SuggestedChangesIntake({
             ) : null}
           </div>
         </Step>
-        <Step n={3} title={copy.restrictions.title} sub={copy.restrictions.sub}>
+        <Step n={toward ? 2 : 3} title={copy.restrictions.title} sub={copy.restrictions.sub}>
           {restrictions}
+          {toward ? (
+            <p role="status" data-sc-left-out="" className={toward.out.length > 0 ? "text-[12.5px] leading-[1.5] md:text-[13px]" : "sr-only"} style={{ color: "var(--fg)" }}>
+              {toward.out.length > 0 ? aim.limits(toward.out, toward.missing) : null}
+            </p>
+          ) : null}
         </Step>
       </ol>
     </div>

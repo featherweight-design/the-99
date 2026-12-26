@@ -601,6 +601,18 @@ describe("buildPromptV2", () => {
     expect(buildPromptV2({ ...pack, intent: null }, { ...stage, list: "cuts" }).system).not.toContain(WINS_HEADING);
   });
 
+  it("tells the cut stage, and it alone, the strategy the run is aimed at and which of its cards stay", () => {
+    const toward = { name: "Sagas forever", line: "Sagas come back.", kept: ["Oxen"] };
+    const { system, cachedUser, user } = buildPromptV2({ ...pack, toward }, { ...stage, list: "cuts", comingIn: ["Cultivate"] });
+    expect(user).toContain('moving this deck toward a strategy, "Sagas forever": Sagas come back. Every card under "Coming in" is one of its cards.');
+    expect(user).toContain("Never cut these cards, which that strategy already uses: Oxen.");
+    // The prefix both stages share is a plain run's, so a prompt cached for one still serves the other.
+    const plain = buildPromptV2(pack, { ...stage, list: "cuts", comingIn: ["Cultivate"] });
+    expect([system, cachedUser]).toEqual([plain.system, plain.cachedUser]);
+    expect(plain.user).not.toContain("toward a strategy");
+    expect(buildPromptV2({ ...pack, toward: { name: "Bare", line: null, kept: [] } }, { ...stage, list: "cuts" }).user).not.toContain("already uses");
+  });
+
   it("asks the additions stage for exactly the ask, cuts left to a separate step, and fills the list", () => {
     const { system, user } = buildPromptV2(pack, { ...stage, list: "additions" });
     expect(user).toContain("Propose exactly 6 cards to add; the cuts are chosen in a separate step.");

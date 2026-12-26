@@ -47,10 +47,13 @@ import { missCosts, noteMiss, readReturnedMisses } from "./misses";
 import { lineStream } from "./stream-lines";
 import { readerStoreForPage } from "../../stores/preference";
 import { reportSurvived } from "../../sentry/survived";
+import { readDeckStrategies } from "../../commander-strategies/deck";
+import { strategyIdeasEnabled } from "../../commander-strategies/flag";
+import { splitToward, towardOf, type Toward } from "../../commander-strategies/toward";
 
 /**
  * Suggested changes v2's run (plan 2026-10-27, PR 3), from the press to the settle. SERVER-ONLY. `runTuning` reaches it
- * only when the press carries `requestedCount` (plan P1), so v10's path is untouched; this module adds what v2 changes:
+ * only when the press carries `requestedCount` (plan P1) or `toward`, so v10's path is untouched; this module adds what v2 changes:
  *
  * - The deck must be at size (spec §3: its total, commanders included, is 100), refused BEFORE a credit is reserved.
  * - No `unchanged` gate and no "Suggest again anyway" (§8). Identical inputs on an unchanged deck ask once instead: the
@@ -62,13 +65,15 @@ import { reportSurvived } from "../../sentry/survived";
  *   `charge.ts` (`persistV2`). A failed line save fails the run the P4 way: lines saved stay, refunded (`failV2Run`).
  */
 
-export type V2Wire = { requestedCount: number; request: string | undefined; bracket: BracketAim | null; confirmed: boolean };
+/** `toward`: the strategy the run is aimed at (handoff item 15), which sets the count itself, so the press sends none. */
+export type V2Wire = { requestedCount?: number; toward?: string; request: string | undefined; bracket: BracketAim | null; confirmed: boolean };
 
 const CHOICES: readonly BracketChoice[] = ["keep", "down", "up"];
 
 /** The press's v2 fields, or null when any is not what it claims (a server action is a public endpoint). Pure. */
 export function parseV2Wire(opts: Record<string, unknown>): V2Wire | null {
-  if (!isCount(opts.requestedCount)) return null;
+  const toward = opts.toward;
+  if (toward !== undefined ? typeof toward !== "string" || toward === "" || toward.length > 200 || opts.requestedCount !== undefined : !isCount(opts.requestedCount)) return null;
   if (opts.request !== undefined && typeof opts.request !== "string") return null;
   let bracket: BracketAim | null = null;
   if (opts.bracket !== undefined && opts.bracket !== null) {
@@ -79,7 +84,8 @@ export function parseV2Wire(opts: Record<string, unknown>): V2Wire | null {
     if (b.low !== undefined && (b.choice !== "keep" || !Number.isInteger(b.low) || (b.low as number) < 1 || (b.low as number) > (b.target as number))) return null;
     bracket = { choice: b.choice as BracketChoice, target: b.target as number, ...(b.low !== undefined ? { low: b.low as number } : {}) };
   }
-  return { requestedCount: opts.requestedCount, request: opts.request as string | undefined, bracket, confirmed: opts.confirmed === true };
+  const asked = { request: opts.request as string | undefined, bracket, confirmed: opts.confirmed === true };
+  return toward !== undefined ? { toward: toward as string, ...asked } : { requestedCount: opts.requestedCount as number, ...asked };
 }
 
 /** The same cards, whatever their order. Pure. */
@@ -155,12 +161,23 @@ export async function startTuningV2(args: {
   // Spec §3: Suggested changes v2 is 99 to 99. The panel offers it only at size; this is the server's own word on it.
   if (deckTotal(inputs.head) !== V2_DECK_TOTAL) return { kind: "refused", message: deckTuningCopy.run.refused };
 
+  // Aimed at a strategy, code picks the cards: its missing ones the deck's limits allow, by the rule the form counted them with.
+  let aimed: Aimed | null = null;
+  if (wire.toward !== undefined) {
+    const strategies = strategyIdeasEnabled(env) ? await readDeckStrategies(userId, deckId) : null;
+    const toward = strategies && towardOf(strategies, wire.toward);
+    const inDeck = new Set([...inputs.head.cards.map((c) => c.oracleId), inputs.head.commanderOracleId, ...(inputs.head.partnerOracleId ? [inputs.head.partnerOracleId] : [])]);
+    if (toward) aimed = { toward, ...splitToward(toward, inDeck, inputs.limits) };
+    if (!aimed || aimed.coming.length === 0) return { kind: "refused", message: deckTuningCopy.run.refused };
+  }
+  const count = aimed ? aimed.coming.length : wire.requestedCount!;
   const hash = requestHash({
-    count: wire.requestedCount, text: request, bracketChoice: wire.bracket?.choice ?? "none", bracketTarget: wire.bracket?.target ?? 0,
+    ...(aimed ? { toward: [aimed.toward.id, ...aimed.coming.map((c) => c.oracleId).sort()] } : {}), count, text: request, bracketChoice: wire.bracket?.choice ?? "none", bracketTarget: wire.bracket?.target ?? 0,
     ...(wire.bracket?.low !== undefined ? { bracketLow: wire.bracket.low } : {}),
   });
   // Every run reads the Maybeboard. Optional evidence: a failed read leaves the run without it, and its record silent about it.
-  const maybeIds = await readMaybe(userId, deckId).then((rows) => rows.map((r) => r.oracleId), (err: unknown) => {
+  // One aimed at a strategy looks for nothing there: it only marks which of its cards the player already had on it.
+  const maybeIds = await readMaybe(userId, deckId).then((rows) => rows.map((r) => r.oracleId).filter((id) => !aimed || aimed.coming.some((c) => c.oracleId === id)), (err: unknown) => {
     captureServerError("tuning.v2.maybe", err);
     return null;
   });
@@ -183,11 +200,12 @@ export async function startTuningV2(args: {
   const words = wordsWithPlan(inputs.intent, inputs.intentIsNote, heldPlan(plan, new Set(inputs.head.cards.map((c) => c.oracleId)), null));
   const startReport = v2StartReport({ requestHash: hash, restrictions: inputs.limits, hadRequest: request !== "", focus: inputs.focus ?? undefined,
     hadDescription: words !== null && words.trim() !== "", maybeIds: maybeIds ?? undefined,
+    ...(aimed ? { toward: { id: aimed.toward.id, name: aimed.toward.name, kind: aimed.toward.kind, cards: aimed.coming.map((c) => c.oracleId) } } : {}),
   });
   const started = await startRun(userId, deckId, inputs.fingerprint, inputs.readVersion, {
     runId: args.runId,
     v2: {
-      requestedCount: wire.requestedCount, requestText: request === "" ? null : request, bracket: wire.bracket, report: startReport,
+      requestedCount: count, requestText: request === "" ? null : request, bracket: wire.bracket, report: startReport,
       readList: { fingerprint: listFingerprint(inputs.head), cardIds: readListCardIds(inputs.head) },
     },
   });
@@ -201,9 +219,11 @@ export async function startTuningV2(args: {
   if (started.kind === "in_flight") return { kind: "refused", message: deckTuningCopy.announce.started };
   if (started.kind === "allLocked") return { kind: "refused", message: deckTuningCopy.run.refused };
   const run: RunHandle = { runId: started.runId, callId: started.callId };
-  return { kind: "started", runId: run.runId, work: (revalidate) => workV2({ run, inputs, wire, request, startReport, env, revalidate, zone }) };
+  return { kind: "started", runId: run.runId, work: (revalidate) => workV2({ run, inputs, count, aimed, wire, request, startReport, env, revalidate, zone }) };
 }
 
+/** The strategy a run is aimed at, and its cards against the deck. */
+type Aimed = { toward: Toward } & ReturnType<typeof splitToward>;
 type Inputs = NonNullable<Awaited<ReturnType<typeof tuningInputs>>>;
 
 /** The room the owned pool's second tier fills: at most `OWNED_OFF_INDEX_MAX`, and what the first tier leaves under
@@ -324,17 +344,17 @@ export async function readV2Evidence(args: {
 }
 
 async function workV2(args: {
-  run: RunHandle; inputs: Inputs; wire: V2Wire; request: string; startReport: ReturnType<typeof v2StartReport>;
+  run: RunHandle; inputs: Inputs; count: number; aimed: Aimed | null; wire: V2Wire; request: string; startReport: ReturnType<typeof v2StartReport>;
   env: NodeJS.ProcessEnv; revalidate: () => void; zone?: string | null;
 }): Promise<void> {
-  const { run, inputs, wire, request, env, zone } = args;
+  const { run, inputs, count, aimed, wire, request, env, zone } = args;
   const { head, declared, locked, limits } = inputs;
   const { deckId, userId } = head;
   // One entry per streamed call that billed, settled together under the one reservation, whatever ends the run.
   const billed: Billed[] = [];
   try {
     const { profile, inDeckIds, store, focusRun, maybeRead, pack } = await readV2Evidence({
-      inputs, bracket: wire.bracket, request, env, zone, maybeIds: args.startReport.v2?.maybeIds,
+      inputs, bracket: wire.bracket, request, env, zone, ...(aimed ? {} : { maybeIds: args.startReport.v2?.maybeIds }),
     });
     // Counted before the run, as the form counted it for the player (`TuningState.misses`). Unread, nothing is kept.
     const returned = await readReturnedMisses(userId, new Date()).catch((err: unknown) => {
@@ -413,8 +433,10 @@ async function workV2(args: {
       return { deltas, outcome };
     };
 
+    if (aimed) await ensure(aimed.coming.map((c) => c.name));
     const report = await runV2({
-      callModel, pack, n: wire.requestedCount, request, aim: wire.bracket, missCosts: missCosts(returned),
+      ...(aimed ? { toward: { name: aimed.toward.name, line: aimed.toward.line, coming: aimed.coming, keep: aimed.has } } : {}),
+      callModel, pack, n: count, request, aim: wire.bracket, missCosts: missCosts(returned),
       resolveName: (name) => resolve(name),
       // The bracket flag, per line, through the Analysis tab's own verdict on the changed list (`withBracketAfter`).
       // About 0.36s a line measured from a laptop against local-dev, and it overlaps the stream: the reply keeps
@@ -455,7 +477,7 @@ async function workV2(args: {
     if (await persistV2(run, outcome, validationReport, settleAs, billed, chargeUnits, refundReason)) {
       args.revalidate();
       const why = report.charge.why;
-      if (why === "ungrounded" || why === "noCuts") await noteMiss(userId, new Date());
+      if (report.callCount > 0 && (why === "ungrounded" || why === "noCuts")) await noteMiss(userId, new Date());
     }
   } catch (err) {
     if (!(err instanceof RunSettled)) reportSurvived("tuning.v2.run", err);

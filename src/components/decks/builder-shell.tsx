@@ -33,6 +33,7 @@ import { ManaBalancePanel } from "./mana-balance-panel";
 import { BALANCE_COLORS } from "../../lib/tuning/mana-balance";
 import { hasColoredPip } from "../../lib/tuning/mana-view";
 import { TuningPanel, type TuningV2 } from "./tuning-panel";
+import type { Toward } from "../../lib/commander-strategies/toward";
 import { strategyName } from "../../lib/copy/strategy-focus";
 import { localDay } from "../../lib/copy/credits";
 import { plainText } from "../../lib/decks/notes-body";
@@ -1835,6 +1836,15 @@ export function BuilderShell({
     setView("tuning");
     setHubRequest({ tool: "suggested", nonce });
   };
+  // Refine strategy's See the swaps: Suggested changes, aimed at that strategy. Handed over only when the form can draw now, as above.
+  const [toward, setToward] = useState<TuningV2["toward"]>(null);
+  const onTowardTaken = useCallback((nonce: number) => setToward((t) => (t?.nonce === nonce ? null : t)), []);
+  const seeSwaps = (strategy: Toward) => {
+    const nonce = (hubNonce.current += 1);
+    setToward(tuningPermits ? { strategy, nonce } : null);
+    // With no reading there is no form yet: the tiles, where Suggested changes says so and links to the reading.
+    setHubRequest({ tool: tuningPermits ? "suggested" : null, nonce });
+  };
   let suggestedV2: TuningV2 | null = null;
   if (suggestedChangesV2) {
     // Newest first (the page's order): the first game whose note says anything.
@@ -1857,6 +1867,11 @@ export function BuilderShell({
       onProposedCuts: proposedCutsPress,
       apply: askNewSet,
       onApplied: onNewSetApplied,
+      toward,
+      onToward: onTowardTaken,
+      onChangeToward: () => setHubRequest({ tool: "refine", nonce: (hubNonce.current += 1) }),
+      inDeck: proxyEligibleIds,
+      leads: [deck.commander.oracleId, ...(deck.partner ? [deck.partner.oracleId] : [])],
     };
   }
   // The Tuning tab's reading (tool discovery B2): the permits the Analysis tab would hand on, and none while a first
@@ -2438,6 +2453,7 @@ export function BuilderShell({
                             // Undefined only until the first answer: a later re-read keeps what is drawn.
                             wins={shownOverview ? (asksWin && shownOverview.content.wins?.text) || null : asksWin && synopsis.view.kind !== "ready" && !synopsis.settled ? undefined : null}
                             onEditWins={editWins}
+                            onSwaps={seeSwaps}
                           />
                         ),
                       }] : []),

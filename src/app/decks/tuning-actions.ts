@@ -228,9 +228,9 @@ export async function runTuning(
   // The reader's zone, read here: the run settles in `after()`, where a cookie is not readable, and note dates are drawn in it.
   const zone = await resolveZone();
   if (!isUuid(deckId)) return { ok: false, message: deckTuningCopy.run.refused };
-  // Suggested changes v2 (plan 2026-10-27, P1 and P5): reached by a press that carries a count (its switch,
+  // Suggested changes v2 (plan 2026-10-27, P1 and P5): reached by a press that carries a count, or the strategy that sets it (its switch,
   // `SUGGESTED_CHANGES_V2_ENABLED`, retired 2026-12-21). Every other press is v10's, below, exactly as it was.
-  if (typeof opts === "object" && opts !== null && "requestedCount" in opts) {
+  if (typeof opts === "object" && opts !== null && ("requestedCount" in opts || "toward" in opts)) {
     return runTuningV2(deckId, userId, env, opts, zone);
   }
   const anyway = typeof opts === "object" && opts !== null && opts.anyway === true;
@@ -429,8 +429,10 @@ export async function runTuning(
 
 /** A Suggested changes v2 press (plan PR 3): the count, the player's request, the bracket choice, and `confirmed` once
  *  the player has answered "Same request as your last run: run again?". */
-export type V2RunOpts = {
-  requestedCount: number;
+export type V2RunOpts = ({ requestedCount: number; toward?: undefined } | {
+  /** In place of the count: the id of the strategy the run is aimed at (`towardOf`). */
+  toward: string; requestedCount?: undefined;
+}) & {
   request?: string;
   /** `low`: Keep on a range only, its bottom (no higher than `target`). */
   bracket?: { choice: "keep" | "down" | "up"; target: number; low?: number } | null;

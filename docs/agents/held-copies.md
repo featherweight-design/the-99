@@ -73,6 +73,7 @@ The new deck pays one of two prices: the cost of a second copy, or taking the ca
 | Top-off list (`listLastSlotsCandidates`, `canSeed`) | Held copies offered, never selected; a held row draws the buy tag at a new copy's price (`assembleTopOffCandidates` prices it, `!canSeed`) and counts in `N to buy · $X`; the row names no deck (Hugh, 2026-12-19: nothing beside a capacity or buy chip, card details shows where); `Select the N this deck needs` takes one only ≤ $12 as a buy (`buildFillPlan`) | Follows H1, H2, H8; H6 by card details only |
 | Select N from my collection (bulk) | `canSeed` | Follows H8 |
 | Tuning owned-only (Suggested changes, strategy focus) | `ownedCopyOffered`; Include my other decks opt-in; `spareBeforeHeld` | Follows H3, H4, H5 |
+| Suggested changes aimed at a strategy (`splitToward`) | A list the player picked by its cards, all drawn before the press, and each swap is then theirs to select. A held copy is a buy at a new copy's price, left out over the deck's own cap and, with Only cards I own, unless Include my other decks is on | Follows H1, H4, H7, H8: over $12 it may be offered, never selected |
 | Near combos | `whereIs`: spare / elsewhere (named) / buy | Follows H6 |
 | Stand-ins (swaps) | Hand-picked sheet; a held copy reads not free (`freeAfterTake`), so taking it is a buy | Follows H1, H8. H6: holding deck not named |
 | Mana staples (Mana Balance) | Hand-picked; spare copies first (`rankStaples`), price shown | Follows H1, H5, H8. H6: holding deck not named |

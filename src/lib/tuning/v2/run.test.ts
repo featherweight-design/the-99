@@ -26,6 +26,7 @@ const s = vi.hoisted(() => ({
   lookFacts: false,
   // Each stub call's stage, in order, and a stand-in the test may put in place of the staged stub's answer.
   calls: [] as string[],
+  asks: [] as number[],
   custom: null as null | ((req: { stage: string; ask: number }) => { deltas: AsyncIterable<string>; outcome: Promise<{ ok: true }> }),
   // A catalog read naming `slowName` waits on this gate; `reads` lists every read's names.
   slowName: null as string | null,
@@ -63,6 +64,8 @@ const s = vi.hoisted(() => ({
   pairs: [] as string[],
   soloCut: null as string | null,
   overview: null as unknown,
+  /** The deck's strategies, as `readDeckStrategies` answers. */
+  strategies: null as unknown,
 }));
 
 vi.mock("../stub", async (importOriginal) => {
@@ -131,6 +134,7 @@ vi.mock("../../decks/tuning-read", () => ({
       return { ...l, bracketAfter: l.addOracleId === "gc" ? [3, 4] : alone ? [1, 2] : null };
     }),
 }));
+vi.mock("../../commander-strategies/deck", () => ({ readDeckStrategies: async () => s.strategies }));
 vi.mock("../../intake/fill-facts", () => ({
   loadBracketGateFacts: async (ids: string[]) => ({
     flagsOf: () => ({ gameChanger: ids[0] === STUB_ADDITIONS[1], massLandDenial: false, extraTurn: false }),
@@ -241,6 +245,7 @@ beforeEach(() => {
   s.soloCut = null;
   s.inputs = inputs();
   s.overview = null;
+  s.strategies = null;
   s.last = [];
   s.nothing = [];
   s.start = { kind: "started", runId: "run_1", callId: "call_1" };
@@ -257,6 +262,7 @@ beforeEach(() => {
   s.streamed = 0;
   s.lookFacts = false;
   s.calls = [];
+  s.asks = [];
   s.custom = null;
   s.slowName = null;
   s.gate = null;
@@ -316,6 +322,77 @@ describe("parseV2Wire", () => {
       { requestedCount: 5, bracket: { choice: "keep", target: 5, low: 0 } },
     ]) expect(parseV2Wire(bad)).toBeNull();
     expect(parseV2Wire({ requestedCount: 5, bracket: { choice: "keep", target: 5, low: 4 } })?.bracket).toEqual({ choice: "keep", target: 5, low: 4 });
+  });
+});
+
+describe("a run aimed at a strategy (handoff item 15)", () => {
+  const on = { ...STUB, STRATEGY_IDEAS_ENABLED: "true" } as unknown as NodeJS.ProcessEnv;
+  const card = (id: string, cents = 100) => ({
+    oracleId: id, name: id, imageUri: null, owned: false, availability: null, job: `${id} does its job.`,
+    price: { cents, foilCents: null, etchedCents: null, asOf: new Date("2026-12-26T00:00:00Z") },
+  });
+  const given = (...cards: ReturnType<typeof card>[]) => ({
+    newestAsOf: new Date("2026-12-26T00:00:00Z"), sets: {}, leads: ["cmd"],
+    strategies: { typical: null, ideas: [{ id: "i1", kind: "add", name: "Sagas", pitch: "Sagas come back.", cards }] },
+  });
+  const aim = (over: Partial<V2Wire> = {}): V2Wire => ({ toward: "i1", request: undefined, bracket: null, confirmed: false, ...over });
+  const press = (over: Partial<Parameters<typeof startTuningV2>[0]> = {}) => start({ env: on, wire: aim(), ...over });
+  const run = async () => { const r = await press(); if (r.kind !== "started") throw new Error(r.kind); await r.work(() => {}); };
+
+  beforeEach(() => { s.strategies = given(card("Card 1"), card("New A"), card("New B", 5_000), card("New C")); });
+
+  it("reads a strategy in the count's place, and never both", () => {
+    expect(parseV2Wire({ toward: "i1", request: "x" })).toEqual({ toward: "i1", request: "x", bracket: null, confirmed: false });
+    for (const bad of [{ toward: "" }, { toward: 5 }, { toward: "x".repeat(201) }, { toward: "i1", requestedCount: 5 }]) expect(parseV2Wire(bad)).toBeNull();
+  });
+
+  it("is refused before a credit is reserved: switch off, a strategy the deck has none of, or nothing left to bring in", async () => {
+    expect(await press({ env: STUB })).toMatchObject({ kind: "refused" });
+    expect(await press({ wire: aim({ toward: "other" }) })).toMatchObject({ kind: "refused" });
+    s.strategies = given(card("Card 1"));
+    expect(await press()).toMatchObject({ kind: "refused" });
+    s.strategies = given(card("New B", 5_000));
+    s.inputs = inputs({ limits: { capCents: 1_000, sets: [], ownedOnly: false } });
+    expect(await press()).toMatchObject({ kind: "refused" });
+    expect(s.started).toEqual([]);
+  });
+
+  it("counts the missing cards the limits allow, and stores which strategy and which cards", async () => {
+    s.inputs = inputs({ limits: { capCents: 1_000, sets: [], ownedOnly: false } });
+    s.maybe = ["New A", "Elsewhere"];
+    await press();
+    const v2 = (s.started[0]![4] as { v2: { requestedCount: number; report: { v2: Record<string, unknown> } } }).v2;
+    expect(v2.requestedCount).toBe(2);
+    expect(v2.report.v2).toMatchObject({
+      toward: { id: "i1", name: "Sagas", kind: "add", cards: ["New A", "New C"] }, maybeIds: ["New A"],
+      requestHash: requestHash({ toward: ["i1", "New A", "New C"], count: 2, text: "", bracketChoice: "none", bracketTarget: 0 }),
+    });
+  });
+
+  it("gives the credits back, and counts no miss, when the bracket leaves out every card before the model is asked", async () => {
+    s.strategies = given(card("gc"));
+    s.returned = 9;
+    const r = await press({ wire: aim({ bracket: { choice: "keep", target: 2 } }) });
+    if (r.kind !== "started") throw new Error(r.kind);
+    await r.work(() => {});
+    expect(s.calls).toEqual([]);
+    expect(s.noted).toEqual([]);
+    expect(s.persisted[0]![2]).toMatchObject({ v2: { charge: { outcome: "refunded" } } });
+  });
+
+  it("brings in exactly those cards with one cut each, reading no Maybeboard", async () => {
+    s.maybe = ["New A"];
+    s.custom = ({ ask }) => { s.asks.push(ask); return answer(body.slice(0, ask + 1).map((c) => ({ card: c }))); };
+    await run();
+    expect(s.failed).toEqual([]);
+    expect(s.lines.flatMap((l) => l.addOracleId ?? [])).toEqual(["New A", "New B", "New C"]);
+    const cuts = s.lines.flatMap((l) => l.cutOracleId ?? []);
+    // Card 1 is the strategy's own, so it stays.
+    expect(cuts).not.toContain("Card 1");
+    expect(cuts).toHaveLength(3);
+    expect(s.calls[0]).toBe("cuts");
+    expect(s.asks[0]).toBe(3);
+    expect(s.maybePacked).toBeUndefined();
   });
 });
 

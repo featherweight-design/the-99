@@ -396,6 +396,7 @@ export function askOf(row: {
     ...(charge?.outcome === "spent" && charge.units !== undefined ? { few: true as const } : {}),
     ...(charge?.outcome === "spent" && charge.why !== undefined ? { miss: true as const } : {}),
     request: row.requestText && row.requestText.trim() !== "" ? row.requestText : null,
+    ...(row.validationReport?.v2?.toward ? { toward: row.validationReport.v2.toward.name } : {}),
     bracket: (choice === "keep" || choice === "down" || choice === "up") && row.bracketTarget !== null
       ? { choice, target: row.bracketTarget, ...(row.bracketLow != null ? { low: row.bracketLow } : {}) } : null,
     restrictions: restrictions

@@ -14,6 +14,7 @@ import { readTuningHistory, readTuningPastRun } from "../../app/decks/tuning-hub
 import { deckAnalysisCopy } from "../../lib/copy/deck-analysis";
 import { deckCutsCopy } from "../../lib/copy/deck-cuts";
 import { deckTuningCopy } from "../../lib/copy/deck-tuning";
+import { strategyIdeasCopy } from "../../lib/copy/strategy-ideas";
 import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
 import { formatCapCents } from "../../lib/decks/price";
 import { tuningHubCopy } from "../../lib/copy/tuning-hub";
@@ -473,7 +474,7 @@ function Row({ row, onOpen }: { row: HistoryRow; onOpen: () => void }) {
   const summary = summaryText(row);
   const date = historyDate(row.at);
   const ask = row.ask ?? null;
-  const request = ask ? (ask.request ? `“${ask.request}”` : v2Copy.noRequest) : null;
+  const request = ask ? ([ask.toward && strategyIdeasCopy.toward.aimed(ask.toward), ask.request && `“${ask.request}”`].filter(Boolean).join(", ") || v2Copy.noRequest) : null;
   return (
     <button
       type="button"
@@ -493,7 +494,9 @@ function Row({ row, onOpen }: { row: HistoryRow; onOpen: () => void }) {
       {ask ? (
         // A v2 run (History A): its request quoted and cut to one line, then asked · found · applied under it.
         <span data-history-ask="" className="col-start-2 col-end-5 row-start-2 flex min-w-0 flex-col text-[12.5px] leading-[1.45] md:col-span-1 md:col-start-3 md:row-start-1" style={{ color: "var(--fg-body)" }}>
-          {ask.request ? (
+          {ask.toward ? (
+            <span data-history-request="" className="truncate" style={{ color: "var(--fg)" }}>{strategyIdeasCopy.toward.aimed(ask.toward)}</span>
+          ) : ask.request ? (
             <span data-history-request="" className="flex min-w-0" style={{ color: "var(--fg)" }}>
               <span aria-hidden="true">“</span>
               <span className="min-w-0 truncate">{ask.request}</span>

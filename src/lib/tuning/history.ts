@@ -70,7 +70,7 @@ export type HistoryRow = {
   ask?: V2RowAsk;
 };
 
-export type V2RowAsk = { request: string | null; count: number; phase: "additions" | "cuts" };
+export type V2RowAsk = { request: string | null; count: number; phase: "additions" | "cuts"; toward?: string };
 
 export type HistoryPage = { rows: HistoryRow[]; nextCursor: string | null };
 
@@ -133,7 +133,7 @@ export function isCutsCountSummary(s: unknown): s is CutsCountSummary {
 }
 
 /** What History reads off a v2 run's stored report: the cap it read, which list it is on, and how its credit settled. */
-export type V2RunFacts = { capCents: number | null; phase: "additions" | "cuts"; refunded: boolean; cutsFailed: boolean };
+export type V2RunFacts = { capCents: number | null; phase: "additions" | "cuts"; refunded: boolean; cutsFailed: boolean; /** The strategy it was aimed at. */ toward?: string };
 
 export function v2RunFacts(report: ValidationReport | null): V2RunFacts {
   const v2 = report?.v2;
@@ -143,6 +143,7 @@ export function v2RunFacts(report: ValidationReport | null): V2RunFacts {
     phase: v2?.in?.add ? "cuts" : "additions",
     refunded: v2?.charge?.outcome === "refunded" || report?.refunded === true,
     cutsFailed: !!v2?.cutsFailed,
+    ...(v2?.toward ? { toward: v2.toward.name } : {}),
   };
 }
 
@@ -181,7 +182,7 @@ export function shapeRun(r: RunRecord, now: Date): HistoryRow {
     outcome,
     at: r.createdAt.toISOString(),
     summary,
-    ...(ask ? { ask: { request: ask.request, count: ask.count, phase: ask.phase } } : {}),
+    ...(ask ? { ask: { request: ask.request, count: ask.count, phase: ask.phase, ...(ask.toward ? { toward: ask.toward } : {}) } } : {}),
   };
 }
 

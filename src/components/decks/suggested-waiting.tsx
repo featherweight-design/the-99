@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { deckAnalysisCopy } from "../../lib/copy/deck-analysis";
 import { deckDescriptionCopy } from "../../lib/copy/deck-description";
 import { deckTuningCopy } from "../../lib/copy/deck-tuning";
+import { strategyIdeasCopy } from "../../lib/copy/strategy-ideas";
 import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
 import { plainText } from "../../lib/decks/notes-body";
 import type { BracketCard, NoticedChip } from "../../lib/tuning/v2/intake";
@@ -18,6 +19,7 @@ import { LineShape, WordShapes } from "../ui/loading-shapes";
 import { ChipWords, CountWords, Step } from "./suggested-changes-intake";
 
 const copy = suggestedChangesV2Copy.intake;
+const aim = strategyIdeasCopy.toward;
 const limits = deckDescriptionCopy.limits;
 const EDGE = "border border-solid border-[color:var(--border-strong)]";
 const LABEL = "font-mono text-[10px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]";
@@ -56,7 +58,8 @@ export function RunWaiting({ meta }: { meta: ReactNode }) {
   );
 }
 
-export function IntakeWaiting({ focusLine, count, request, chips, bracket, bracketIndex, owned, drift, reads }: {
+export function IntakeWaiting({ focusLine, count, request, chips, bracket, bracketIndex, owned, drift, reads, toward = false }: {
+  /** The focus, or the strategy the run is aimed at. */
   focusLine: ReactNode;
   count: number;
   /** The visit's own words so far, which the box grows to hold. */
@@ -70,14 +73,16 @@ export function IntakeWaiting({ focusLine, count, request, chips, bracket, brack
   drift: ReactNode;
   /** The foot's `It also reads…` line will draw. */
   reads: boolean;
+  /** Aimed at a strategy: no count step. */
+  toward?: boolean;
 }) {
   return (
     <Frame below={focusLine}>
       <div aria-hidden inert className={focusLine ? "" : "mt-[14px] md:mt-[16px]"}>
         <div className="flex flex-col gap-[16px] md:gap-[18px]">
-          <p className="text-[12.5px] leading-[1.6] text-[color:var(--fg-body)] md:text-[13.5px]">{copy.lead}</p>
+          <p className="text-[12.5px] leading-[1.6] text-[color:var(--fg-body)] md:text-[13.5px]">{toward ? aim.lead : copy.lead}</p>
           <ol className="flex flex-col gap-[18px] md:gap-[20px]">
-            <Step n={1} title={copy.count.title} sub={copy.count.sub}>
+            {toward ? null : <Step n={1} title={copy.count.title} sub={copy.count.sub}>
               <div className="anim-skeleton flex flex-col gap-[10px] md:flex-row md:items-center md:gap-[14px]">
                 <span className={`${EDGE} flex h-[46px] w-[134px] items-center justify-center rounded-[9px] md:h-[42px] md:w-[126px]`}>
                   <LineShape w={12} h={14} line={20} />
@@ -86,8 +91,8 @@ export function IntakeWaiting({ focusLine, count, request, chips, bracket, brack
                   <CountWords count={count} />
                 </WordShapes>
               </div>
-            </Step>
-            <Step n={2} title={copy.request.title}>
+            </Step>}
+            <Step n={toward ? 1 : 2} title={toward ? aim.also : copy.request.title}>
               <div className="flex flex-col gap-[14px] md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,330px)] md:gap-x-[12px] md:gap-y-[14px] md:[grid-template-areas:'box_bracket'_'chips_chips']">
                 <div className={`${EDGE} anim-skeleton flex min-h-[122px] flex-col justify-between rounded-[10px] bg-[color:var(--surface)] p-[12px] md:[grid-area:box]`}>
                   {request.trim() ? (
@@ -110,11 +115,11 @@ export function IntakeWaiting({ focusLine, count, request, chips, bracket, brack
                 ) : null}
                 {bracket ? (
                   <div className={`flex flex-col gap-[9px] rounded-[10px] ${EDGE} bg-[color:var(--surface-rail)] p-[12px] md:[grid-area:bracket]`}>
-                    <p className="flex items-baseline gap-[8px]">
+                    <p className="flex flex-col gap-[3px]">
                       <span className="text-[13px] font-semibold text-[color:var(--fg)]">{copy.bracket.head}</span>
                       <span className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">{bracket.now}</span>
                     </p>
-                    <div className="anim-skeleton grid grid-cols-2 gap-[6px]">
+                    <div className="anim-skeleton grid grid-cols-1 gap-[6px]">
                       {bracket.options.map((o, i) => (
                         <span key={`${o.choice}:${o.target}`} className={`flex min-h-[44px] items-center rounded-[8px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] py-[4px] pr-[10px] pl-[33px] text-[12.5px] leading-[1.3] ${i === bracketIndex ? "font-semibold" : ""}`}>
                           <WordShapes>{o.label}</WordShapes>
@@ -126,7 +131,7 @@ export function IntakeWaiting({ focusLine, count, request, chips, bracket, brack
                 ) : null}
               </div>
             </Step>
-            <Step n={3} title={copy.restrictions.title} sub={copy.restrictions.sub}>
+            <Step n={toward ? 2 : 3} title={copy.restrictions.title} sub={copy.restrictions.sub}>
               <div className="flex flex-col gap-[14px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[14px] lg:grid lg:max-w-[820px] lg:grid-cols-[200px_200px_minmax(0,320px)] lg:items-end lg:gap-[16px]">
                 <p className={`${LABEL} lg:col-span-full`}>{limits.heading}</p>
                 {[limits.capLabel, limits.setLabel, limits.ownLabel].map((label, i) => (

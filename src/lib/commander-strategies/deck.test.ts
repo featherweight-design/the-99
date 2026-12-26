@@ -30,7 +30,7 @@ vi.mock("../cards/opening-printing", () => ({ loadOpeningArt: async () => new Ma
 vi.mock("./build", () => ({ offeredStrategiesQuery: read.pair }));
 vi.mock("./read", async (original) => ({ ...(await original<typeof import("./read")>()), readCommanderStrategies: read.stored }));
 
-import { decksRunningQuery, hasDeckStrategies, readDecksRunning, readDeckStrategies } from "./deck";
+import { decksRunningQuery, hasDeckStrategies, printedSetsQuery, readDecksRunning, readDeckStrategies } from "./deck";
 
 beforeEach(() => { rows.next = []; rows.asked.mockClear(); });
 
@@ -72,6 +72,17 @@ describe("Refine strategy's read", () => {
       expect(strategies.ideas[0]!.cards.map((c) => [c.oracleId, c.owned, c.imageUri])).toEqual([["a", free === 1, "mine.jpg"], ["b", false, "theirs.jpg"]]);
     }
     expect(read.availability).toHaveBeenCalledWith("user_1", { oracleIds: ["a", "b"], excludeDeckId: "d1" });
+  });
+
+  it("says which sets each card was printed in, for the deck's Set limit", async () => {
+    read.stored.mockResolvedValue({ support: null, keyCards: [], ideas: [idea], cards: new Map(facts.map(([id, name, owned]) => [id, { name, imageUri: null, owned }])) });
+    read.availability.mockResolvedValue(spare(1));
+    rows.next = [[{ commander: "boss", partner: null }], [{ oracleId: "a", sets: ["dsk", "mh3"] }]];
+    expect((await readDeckStrategies("user_1", "d1"))!.sets).toEqual({ a: ["dsk", "mh3"] });
+    const { sql, params } = printedSetsQuery(["a", "b"]).toSQL();
+    expect(sql).toContain('array_agg(distinct "set_code")');
+    expect(sql).toContain('group by "printings"."oracle_id"');
+    expect(params).toEqual(["a", "b"]);
   });
 
   it("reads a pair's own strategies, and no typical one", async () => {

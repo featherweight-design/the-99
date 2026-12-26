@@ -95,6 +95,8 @@ export type EvidencePack = {
   combos?: DeckCombos | null;
   /** The assembled pieces no cut may take on this run, by oracle id (`protectedCombo`): set by `runV2`, which knows the request. */
   comboKept?: readonly string[];
+  /** The strategy a run is aimed at (`runV2`): the cut stage makes room for it, and takes none of `kept`, its cards already in the deck. */
+  toward?: { name: string; line: string | null; kept: readonly string[] };
   /** The plan's cards no cut may take on this run, by oracle id (`protectedPlan`): set by `runV2`, as `comboKept` is. */
   planKept?: readonly string[];
   /** Every universal staple (`src/lib/staples/universal.ts`), one per oracle card, sorted by name

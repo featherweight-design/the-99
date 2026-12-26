@@ -48,7 +48,7 @@ export const strategyIdeasCopy = {
   refine: {
     name: "Refine strategy",
     purpose: "Every strategy for this commander, measured against this deck.",
-    cost: "free to read",
+    cost: "free to read · swaps 2 credits",
     now: "How this deck wins",
     edit: "Edit in the full Overview →",
     pick: (commander: string) => `Strategies for ${commander}`,
@@ -61,6 +61,9 @@ export const strategyIdeasCopy = {
     sent: (n: number) => (n === 1 ? "The other one is on the Maybeboard" : `The other ${n} are on the Maybeboard`),
     undo: "Undo",
     undoAria: (name: string) => `Undo sending ${name} to the Maybeboard`,
+    swaps: "See the swaps →",
+    swapsAria: (name: string) => `See the swaps for ${name}`,
+    foot: "See the swaps opens Suggested changes, aimed at that strategy. A run costs 2 credits, and nothing changes until you accept a swap. The Maybeboard is free.",
     loading: "Reading the strategies",
     failed: {
       tag: "Couldn’t load",
@@ -68,6 +71,24 @@ export const strategyIdeasCopy = {
       body: "Open Refine strategy again to retry.",
       kept: "your list is untouched · nothing was spent",
     },
+  },
+  /** Suggested changes aimed at a strategy. */
+  toward: {
+    label: "Toward",
+    change: "Change",
+    has: (n: number, of: number) => `Your deck has ${n === 0 ? "none" : n} of its ${of} cards. ${of - n === 1 ? "This one is" : `These ${of - n} are`} missing:`,
+    lead: "We suggest a card to take out for each missing card. You pick which swaps to make.",
+    also: "Anything else we should know?",
+    /** Which missing cards Kept for this deck leaves out: by name when there are one or two. */
+    limits: (out: readonly string[], of: number) => {
+      const left = of - out.length;
+      const which = out.length <= 2 ? new Intl.ListFormat("en-US").format(out) : left === 0 ? `all ${of} cards` : `${out.length} of the ${of} cards`;
+      return `These limits leave out ${which}, so ${left === 0 ? "there’s nothing to swap in" : `we’ll suggest ${left} ${left === 1 ? "swap" : "swaps"}`}.`;
+    },
+    /** Why one of the typical strategy's cards comes in: how many of the commander's decks run it. */
+    typicalWhy: (pct: number | null) => (pct === null ? "One of the cards this commander’s decks are built around." : `${pct}% of this commander’s decks run it.`),
+    /** Over a run's results and in History: what it was aimed at. */
+    aimed: (name: string) => `Toward ${name}`,
   },
   /** The Strategy and Cards steps of Guided build. */
   guided: {

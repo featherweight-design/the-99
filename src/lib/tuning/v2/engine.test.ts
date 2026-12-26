@@ -785,3 +785,71 @@ describe("runV2: the second look", () => {
     }
   });
 });
+
+describe("runV2 aimed at a strategy (handoff item 15)", () => {
+  const coming = (...names: string[]) => names.map((name) => ({ oracleId: name, name, why: `${name} does the strategy's job.` }));
+  const toward = { name: "Sagas", line: "Sagas come back.", coming: coming(...adds(1, 3)), keep: [{ oracleId: "Cut 1", name: "Cut 1" }] };
+
+  it("brings in every card it is given and no other, asks for one cut each, and never calls for additions", async () => {
+    const f = fake({ additions: { cards: adds(10, 5) }, cuts: { cards: cutsOf(2, 5) } });
+    const seen: string[] = [];
+    const r = await runV2({ ...base, n: 3, toward, callModel: f.callModel, now: f.now, onLine: (side, l) => { seen.push(`${side}:${l.card}`); } });
+    expect(f.requests.map((q) => [q.stage, q.ask])).toEqual([["cuts", 3]]);
+    expect(r.additions.kept.map((l) => [l.card, l.rationale])).toEqual(toward.coming.map((c) => [c.name, c.why]));
+    // The model wrote five; three are asked for, and three are kept.
+    expect(r.cuts.kept.map((l) => l.card)).toEqual(cutsOf(2, 3));
+    expect(seen.slice(0, 3)).toEqual(adds(1, 3).map((c) => `add:${c}`));
+  });
+
+  it("drops a cut the strategy uses, and asks once for the one still missing", async () => {
+    const f = fake({ cuts: { cards: cutsOf(1, 3) }, cutsRefill: { cards: ["Cut 9"] } });
+    const r = await runV2({ ...base, n: 3, toward, callModel: f.callModel, now: f.now });
+    expect(f.requests.map((q) => [q.stage, q.ask])).toEqual([["cuts", 3], ["cutsRefill", 1]]);
+    expect(r.cuts.kept.map((l) => l.card)).toEqual(["Cut 2", "Cut 3", "Cut 9"]);
+    expect(f.requests[1]!.user).toContain("- Cut 1: the strategy the player is moving toward uses it");
+  });
+
+  it("lets a card of the strategy go when the player asks it out by name", async () => {
+    const f = fake({ cuts: { cards: cutsOf(1, 3) } });
+    const r = await runV2({ ...base, n: 3, toward, request: "Swap out Cut 1.", callModel: f.callModel, now: f.now });
+    expect(f.requests[0]!.user).not.toContain("already uses");
+    expect(r.cuts.kept.map((l) => l.card)).toEqual(cutsOf(1, 3));
+  });
+
+  it("leaves out a card that would break the bracket, and asks for no cut in its place", async () => {
+    const f = fake({ cuts: { cards: cutsOf(2, 4) } });
+    const r = await runV2({
+      ...base, n: 3, toward, aim: { choice: "keep", target: 3 }, callModel: f.callModel, now: f.now,
+      bracketAfter: (side, l) => (side === "add" && l.addOracleId === "Add 2" ? [4, 5] : [3]),
+    });
+    expect(r.additions.kept.map((l) => l.card)).toEqual(["Add 1", "Add 3"]);
+    expect(r.additions.drops).toMatchObject([{ rule: "bracketAim", name: "Add 2" }]);
+    expect(f.requests.map((q) => [q.stage, q.ask])).toEqual([["cuts", 2]]);
+    expect(r.cuts.kept).toHaveLength(2);
+  });
+
+  it("lets the strategy's own combo piece go when the player goes down a bracket", async () => {
+    const f = fake({ cuts: { cards: cutsOf(1, 3) } });
+    const pieces = new Map([["Cut 1", "assembled" as const]]);
+    await runV2({ ...base, pack: { ...pack, combos: { list: [], pieces } }, n: 3, toward, aim: { choice: "down", target: 2 }, callModel: f.callModel, now: f.now });
+    expect(f.requests[0]!.user).not.toContain("already uses");
+  });
+
+  it("never puts a short run down to an owned pool it didn't look in", async () => {
+    const owned: EvidencePack = {
+      ...pack, limits: { capCents: null, sets: [], ownedOnly: true }, ownedCandidatesComplete: true, ownedOffIndexComplete: true,
+      ownedCandidates: [{ oracleId: "Add 1", name: "Add 1", typeLine: "Creature" }],
+    };
+    const f = fake({ cuts: { cards: cutsOf(2, 3) } });
+    const r = await runV2({ ...base, pack: owned, n: 3, toward, callModel: f.callModel, now: f.now });
+    expect(r.additions.poolExhausted).toBe(false);
+  });
+
+  it("spends no call when none of its cards can come in, and gives the credits back", async () => {
+    const f = fake({});
+    const r = await runV2({ ...base, n: 2, toward: { ...toward, coming: [...coming("Bolt"), ...coming("Cut 5")] }, missCosts: true, callModel: f.callModel, now: f.now });
+    expect(f.requests).toEqual([]);
+    expect(r.additions.drops.map((d) => d.rule)).toEqual(["addNotLegal", "addNotLegal"]);
+    expect(r.charge.outcome).toBe("refunded");
+  });
+});

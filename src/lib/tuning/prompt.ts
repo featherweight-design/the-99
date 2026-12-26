@@ -126,7 +126,7 @@ export function buildPromptV2(pack: EvidencePack, stage: PromptV2Stage): PromptV
     // stage says what its validator allows; additions and v10 keep the rule as written.
     stage.list === "cuts" ? CUT_RESULT_CLAIM_LINE : RESULT_CLAIM_LINE,
     CARD_FACT_LINE,
-    ...(stage.list === "cuts" ? [...planRules(pack), ...comboRules(pack)] : []),
+    ...(stage.list === "cuts" ? [...towardRules(pack), ...planRules(pack), ...comboRules(pack)] : []),
     ...(owned ? [`- ${ownedOnlyRule(owned)}`, ...ownedListLines(owned, true)] : []),
     ...(stage.list === "additions" ? maybeLines(pack) : []),
   ].join("\n");
@@ -425,11 +425,19 @@ function combosBlock(combos: NonNullable<EvidencePack["combos"]>): string | null
   ].join("\n");
 }
 
+/** The strategy the run is aimed at, on its cut stage: what the cards coming in are for, and its cards that stay. */
+function towardRules({ toward }: EvidencePack): string[] {
+  if (!toward) return [];
+  return [
+    `- The player is moving this deck toward a strategy, "${toward.name}"${toward.line ? `: ${toward.line}` : "."} Every card under "Coming in" is one of its cards. Cut the cards that do the least for that strategy. Where it and how the deck plays now disagree, the strategy comes first.`,
+    ...(toward.kept.length > 0 ? [`- Never cut these cards, which that strategy already uses: ${toward.kept.join("; ")}.`] : []),
+  ];
+}
+
 /** The cut stage's plan rule: what the validator holds it to (`planCard`). */
 function planRules(pack: EvidencePack): string[] {
-  return pack.wins && pack.planKept && pack.planKept.length > 0
-    ? [`- Never cut these cards, which carry how the deck wins: ${keptPlanNames(pack.wins, pack.planKept).join("; ")}.`]
-    : [];
+  const names = pack.wins && pack.planKept ? keptPlanNames(pack.wins, pack.planKept) : [];
+  return names.length > 0 ? [`- Never cut these cards, which carry how the deck wins: ${names.join("; ")}.`] : [];
 }
 
 /** The cut stage's combo rule: what the validator holds it to, with the pieces the player asked out by name left out. */

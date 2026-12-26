@@ -4,6 +4,7 @@
 
 import Link from "next/link";
 import { Fragment, useId, useState, type ReactNode } from "react";
+import { TYPICAL } from "../../lib/commander-strategies/toward";
 import type { CommanderStrategiesView, DeckHolding, IdeaView, StrategyCardView, TypicalView } from "../../lib/commander-strategies/types";
 import { strategyIdeasCopy as copy } from "../../lib/copy/strategy-ideas";
 import { priceCopy } from "../../lib/copy/price";
@@ -31,6 +32,8 @@ const LOOK = {
   picked: "border-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,var(--surface))]",
 };
 
+/** A card's face beside a strategy's words. */
+const FACE = "h-[67px] w-[48px] md:h-[84px] md:w-[60px]";
 /** How many cards a closed strategy shows, and how many rows an open one starts with. */
 const STRIP = 5;
 const ROWS = 6;
@@ -68,6 +71,18 @@ function Opens({ card, siblings, describedBy, className, children }: {
     <CardDetailTrigger oracleId={card.oracleId} name={card.name} siblings={siblings} imageUri={card.imageUri} preview describedBy={describedBy} className={`cursor-pointer p-0 ${className}`}>
       {children}
     </CardDetailTrigger>
+  );
+}
+
+/** A strategy's cards as faces alone, each opening its details. */
+export function StrategyFaces({ cards }: { cards: readonly StrategyCardView[] }) {
+  const siblings = cards.map(toSibling);
+  return (
+    <div className="flex flex-wrap gap-[6px]">
+      {cards.map((c) => (
+        <Opens key={c.oracleId} card={c} siblings={siblings} className="flex-none rounded-[4px]"><Face imageUri={c.imageUri} className={FACE} /></Opens>
+      ))}
+    </div>
   );
 }
 
@@ -126,7 +141,7 @@ function StrategyCard({ name, over, line, owns, cards, siblings, look = "page", 
             <div className="flex gap-[5px]">
               {cards.slice(0, STRIP).map((c) => (
                 <Opens key={c.oracleId} card={c} siblings={siblings} className="flex-none rounded-[4px]">
-                  <Face imageUri={c.imageUri} className={look === "page" ? "h-[67px] w-[48px] md:h-[84px] md:w-[60px]" : "h-[59px] w-[42px]"} />
+                  <Face imageUri={c.imageUri} className={look === "page" ? FACE : "h-[59px] w-[42px]"} />
                 </Opens>
               ))}
             </div>
@@ -184,7 +199,19 @@ function DeckRow({ name, cards, decks }: { name: string; cards: readonly Strateg
 }
 
 /** In Refine strategy: what the deck being refined has of the cards, live as its list changes. */
-export type DeckInHand = { has: ReadonlySet<string>; foot?: (idea: IdeaView, missing: readonly StrategyCardView[]) => ReactNode };
+export type DeckInHand = {
+  has: ReadonlySet<string>;
+  foot?: (idea: IdeaView, missing: readonly StrategyCardView[]) => ReactNode;
+  /** Opens Suggested changes aimed at a strategy, by its id. */
+  swaps: (id: string) => void;
+};
+
+/** The way to the swaps, for a strategy the deck doesn't have in full. */
+function SwapsPress({ deck, id, name, cards }: { deck: DeckInHand; id: string; name: string; cards: readonly StrategyCardView[] }) {
+  return cards.every((c) => deck.has.has(c.oracleId)) ? null : (
+    <button type="button" aria-label={copy.refine.swapsAria(name)} onClick={() => deck.swaps(id)} className={`${PRESS} cursor-pointer`}><ArrowLabel>{copy.refine.swaps}</ArrowLabel></button>
+  );
+}
 
 function InDeck({ cards, has }: { cards: readonly StrategyCardView[]; has: ReadonlySet<string> }) {
   const missing = cards.filter((c) => !has.has(c.oracleId));
@@ -207,7 +234,7 @@ function TypicalCard({ typical, newestAsOf, ...way }: { typical: TypicalView; ne
     <StrategyCard
       name={typical.name} line={typical.line} cards={typical.cards} siblings={siblings}
       owns={has ? <InDeck cards={typical.cards} has={has} /> : copy.ownTypical(ownedOf(typical.cards), typical.cards.length)}
-      press={"href" in way ? <BuildLink href={way.href} name={spoken} /> : null}
+      press={"href" in way ? <BuildLink href={way.href} name={spoken} /> : <SwapsPress deck={way.deck} id={TYPICAL} name={spoken} cards={typical.cards} />}
       foot={"href" in way ? <DeckRow name={spoken} cards={typical.cards} decks={way.decks} /> : null}
     >
       {typical.themes.length > 0 && (
@@ -241,7 +268,7 @@ export function IdeaCard({ idea, newestAsOf, ...way }: { idea: IdeaView; newestA
       look={pick === null ? "page" : pick.on ? "picked" : "sheet"}
       press={"pick" in way
         ? <button type="button" aria-label={copy.guided.pressAria(way.pick.on ? "remove" : idea.kind, idea.name)} onClick={way.pick.press} className={`${PRESS} cursor-pointer`}>{copy.guided.press[way.pick.on ? "remove" : idea.kind]}</button>
-        : "href" in way ? <BuildLink href={way.href} name={idea.name} /> : null}
+        : "href" in way ? <BuildLink href={way.href} name={idea.name} /> : <SwapsPress deck={way.deck} id={idea.id} name={idea.name} cards={idea.cards} />}
       foot={"href" in way ? <DeckRow name={idea.name} cards={idea.cards} decks={way.decks} /> : "deck" in way ? way.deck.foot?.(idea, idea.cards.filter((c) => !way.deck.has.has(c.oracleId))) : null}
       over={(
         <span className="font-mono text-[10.5px] leading-[1.4]">
@@ -319,6 +346,7 @@ export function DeckStrategiesBox({ strategies, newestAsOf, commander, deck }: {
     <DeckBox className="!mt-0" data-testid="deck-strategies">
       <DeckBoxBand title={copy.refine.pick(commander)} after={strategies.typical?.line != null || strategies.ideas.length > 0 ? <AiLabel /> : null} />
       <Groups strategies={strategies} newestAsOf={newestAsOf} deck={deck} />
+      <DeckBoxFoot><p className="m-0 font-mono text-[11px] leading-[1.5] text-[color:var(--fg-muted)]">{copy.refine.foot}</p></DeckBoxFoot>
     </DeckBox>
   );
 }

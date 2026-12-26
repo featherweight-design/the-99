@@ -1,8 +1,9 @@
 // tool discovery B2: opening the Tuning tab is counted (`tuning_opened`, plan §6). A press of the tab row counts
 // `from: "tab"` with the hub as its tool, an arrival on Tuning by its address counts `from: "url"` once, with Consider for
 // the retired `?tab=consider`, and a press while already on Tuning counts nothing.
-import { fireEvent, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Toward } from "../../lib/commander-strategies/toward";
 import type { DeckDetail } from "../../lib/decks/read";
 import { recommendedMix } from "../../lib/decks/mix";
 
@@ -94,7 +95,7 @@ describe("BuilderShell — tuning_opened", () => {
 });
 
 describe("BuilderShell — Refine strategy", () => {
-  const tools = () => (seen.hub as unknown as { tools: { tool: string; panel: React.ReactElement<{ commander: string; inDeck: Set<string>; onEditWins: () => void }> }[] }).tools;
+  const tools = () => (seen.hub as unknown as { tools: { tool: string; panel: React.ReactElement<{ commander: string; inDeck: Set<string>; onEditWins: () => void; onSwaps: (toward: Toward) => void }> }[] }).tools;
   const draw = (refineStrategy: boolean) => render(
     <BuilderShell mix={recommendedMix(null, false)} deck={DECK} suggestions={[]} degraded={false} firstRun={false}
       commanderIdentity={["B", "R", "G"]} arrivedFromImport={false} newestAsOf={null}
@@ -114,5 +115,11 @@ describe("BuilderShell — Refine strategy", () => {
     const { commander, inDeck } = tools()[1]!.panel.props;
     expect(commander).toBe("Korvold");
     expect(inDeck.has("sol-ring")).toBe(true);
+  });
+
+  it("goes to the tiles on See the swaps while the deck has no reading, where Suggested changes says so", () => {
+    draw(true);
+    act(() => tools()[1]!.panel.props.onSwaps({ id: "i", name: "Sagas", kind: "add", line: null, cards: [], newestAsOf: null, leads: ["korvold"] }));
+    expect((seen.hub as unknown as { request: { tool: string | null } }).request.tool).toBeNull();
   });
 });

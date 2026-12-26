@@ -5,6 +5,8 @@ import { localDay } from "../../lib/copy/credits";
 import { strategyName } from "../../lib/copy/strategy-focus";
 import { deckDescriptionCopy } from "../../lib/copy/deck-description";
 import { deckTuningCopy } from "../../lib/copy/deck-tuning";
+import type { Toward } from "../../lib/commander-strategies/toward";
+import { strategyIdeasCopy } from "../../lib/copy/strategy-ideas";
 import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
 import { tuningHubCopy } from "../../lib/copy/tuning-hub";
 import { noteDeckRoute, resetDeckVisitForTests, visitBaseline } from "../../lib/decks/visit";
@@ -29,6 +31,7 @@ vi.mock("../cards/card-detail-provider", async () => (await import("../../test/c
 }));
 vi.mock("../cards/card-detail-context", async () => (await import("../../test/card-detail-mock")).withSplitHooks({
   useCardDetail: () => ({ open: vi.fn(), registerSheet: () => () => {}, openOracleId: null, revealing: false }), useCardIntent: () => ({}),
+  CardDetailTrigger: ({ children }: { children: React.ReactNode }) => <button type="button">{children}</button>,
   CardSet: ({ children }: { children: React.ReactNode }) => children, useCardSet: () => () => null,
 }));
 
@@ -36,6 +39,7 @@ const engaged = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/analytics/posthog", async (original) => ({ ...(await original<typeof import("../../lib/analytics/posthog")>()), captureEngagement: engaged }));
 
 const sc = suggestedChangesV2Copy;
+const aim = strategyIdeasCopy.toward;
 const at = new Date("2026-10-26T18:22:00Z");
 
 const fresh: TuningState = {
@@ -504,6 +508,86 @@ describe("TuningPanel with Suggested changes v2 on", () => {
   });
 });
 
+describe("Suggested changes aimed at a strategy (handoff item 15)", () => {
+  const card = (id: string, cents: number) => ({
+    oracleId: id, name: `Card ${id}`, imageUri: null, owned: false, availability: null, sets: [], why: "w",
+    price: { cents, foilCents: null, etchedCents: null, asOf: at },
+  });
+  const strategy: Toward = { id: "i1", name: "Sagas", kind: "add", line: "l", newestAsOf: at, leads: ["boss"], cards: [card("a", 100), card("b", 100), card("c", 2_000)] };
+  const aimedAt = (extra: Partial<TuningV2> = {}) => v2At(0, { toward: { strategy, nonce: 1 }, inDeck: new Set(["a"]), leads: ["boss"], ...extra });
+  const line = () => document.querySelector("[data-sc-toward-line]");
+  const limits = () => document.querySelector("[data-sc-left-out]");
+
+  it("names the strategy and what the deck is missing, asks no count, and sends the strategy in its place", async () => {
+    const d = deps();
+    const onToward = vi.fn();
+    await draw(d, aimedAt({ onToward }));
+    expect(onToward).toHaveBeenCalledWith(1);
+    expect(line()!.textContent).toContain("Sagas");
+    expect(line()!.textContent).toContain(aim.has(1, 3));
+    expect(screen.queryByRole("textbox", { name: sc.intake.count.countLabel })).toBeNull();
+    expect(document.querySelector("[data-sc-usual]")!.textContent).toBe(` · ${sc.short.fewAhead} · ${usualFor(2)}`);
+    await act(async () => { fireEvent.click(send()); });
+    expect(d.run.mock.calls[0]![1]).toEqual({ toward: "i1", bracket: { choice: "keep", target: 2 }, runId: expect.any(String) });
+  });
+
+  it("says which cards the limits leave out, and holds the press when they leave none", async () => {
+    const capped = (capCents: number) => <TuningPanel deckId="d1" permits={[2]} facts={{ ...facts, limits: { capCents, sets: [], ownedOnly: false } }} onLogGame={vi.fn()} deps={deps()} v2={aimedAt()} />;
+    const { unmount } = await act(async () => render(capped(1_000)));
+    expect(limits()!.textContent).toBe(aim.limits(["Card c"], 2));
+    expect(send().getAttribute("aria-disabled")).toBeNull();
+    unmount();
+    await act(async () => render(capped(50)));
+    expect(limits()!.textContent).toBe(aim.limits(["Card b", "Card c"], 2));
+    expect(send().getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("is dropped for a deck whose commander has changed since", async () => {
+    await draw(deps(), aimedAt({ leads: ["other"] }));
+    expect(line()).toBeNull();
+  });
+
+  it("offers no new set to look in, and Consider's ask about one lets go of the strategy", async () => {
+    const noticed = { ...v2At().noticed, newSet: { name: "Fixture Set", cards: [] } };
+    const { rerender } = await draw(deps(), aimedAt({ noticed }));
+    expect(document.querySelector('[data-sc-chip="new"]')).toBeNull();
+    expect(document.querySelector('[data-sc-chip="role:removal"]')).not.toBeNull();
+    await act(async () => {
+      rerender(<TuningPanel deckId="d1" permits={[2]} facts={facts} onLogGame={vi.fn()} deps={deps()} v2={aimedAt({ noticed, toward: null, apply: { chipId: "new", nonce: 5 } })} />);
+    });
+    expect(line()).toBeNull();
+    expect(box().value).toBe(sc.intake.noticed.newSentenceOpen("Fixture Set"));
+  });
+
+  it("opens empty from another tool once the visit's request was sent", async () => {
+    const d = deps();
+    const deck = "22222222-2222-4222-8222-222222222222";
+    const at99 = (v2: TuningV2) => <TuningPanel deckId={deck} permits={[2]} facts={facts} onLogGame={vi.fn()} deps={d} v2={v2} />;
+    noteDeckRoute(`/decks/${deck}`);
+    const first = await act(async () => render(at99(v2At())));
+    fireEvent.change(box(), { target: { value: "Cut the legends." } });
+    await act(async () => { fireEvent.click(send()); });
+    first.unmount();
+    await act(async () => render(at99(aimedAt())));
+    expect(line()).not.toBeNull();
+    expect(box().value).toBe("");
+  });
+
+  it("goes back to the plain form on Change, and once the deck has every card", async () => {
+    const onChangeToward = vi.fn();
+    const { rerender } = await draw(deps(), aimedAt({ onChangeToward }));
+    fireEvent.click(screen.getByRole("button", { name: aim.change }));
+    expect(onChangeToward).toHaveBeenCalledTimes(1);
+    expect(line()).toBeNull();
+    expect(screen.getByRole("textbox", { name: sc.intake.count.countLabel })).toBeTruthy();
+    const again = (inDeck: string[]) => <TuningPanel deckId="d1" permits={[2]} facts={facts} onLogGame={vi.fn()} deps={deps()} v2={v2At(0, { toward: { strategy, nonce: 2 }, inDeck: new Set(inDeck), leads: ["boss"] })} />;
+    await act(async () => { rerender(again(["a"])); });
+    expect(line()).not.toBeNull();
+    await act(async () => { rerender(again(["a", "b", "c"])); });
+    expect(line()).toBeNull();
+  });
+});
+
 describe("TuningPanel with Suggested changes v2 on: the wait and the results (UI PR 6)", () => {
   const RUN = "33333333-3333-4333-8333-333333333333";
   const ask = { runId: RUN, requestedCount: 3, units: 1, request: "More removal.", bracket: { choice: "keep" as const, target: 2 }, restrictions: null };
@@ -707,6 +791,23 @@ describe("TuningPanel with Suggested changes v2 on: the wait and the results (UI
       rerender(<TuningPanel deckId="d1" permits={[2]} facts={facts} onLogGame={vi.fn()} deps={d} v2={v2At(0, { noticed, apply: { chipId: "new", nonce: 1 } })} />);
     });
     expect(box().value).toBe(sc.intake.noticed.newSentenceOpen("Fixture Set"));
+  });
+
+  it("See the swaps over a run's results opens a fresh form aimed at the strategy, and New run aims at none", async () => {
+    const d = { ...deps(), v2: v2Actions() };
+    d.read = vi.fn(async () => ({ ...finished, itemsAsk: { ...ask, toward: "Sagas" } }));
+    const { rerender } = await draw(d, v2At());
+    expect(document.querySelector("[data-sc-asked]")!.textContent).toContain(aim.aimed("Sagas"));
+    const strategy: Toward = {
+      id: "i1", name: "Walkers", kind: "build", line: null, newestAsOf: null, leads: ["boss"],
+      cards: [{ oracleId: "a", name: "Card a", imageUri: null, owned: false, availability: null, price: null, sets: [], why: "w" }],
+    };
+    await act(async () => {
+      rerender(<TuningPanel deckId="d1" permits={[2]} facts={facts} onLogGame={vi.fn()} deps={d} v2={v2At(0, { toward: { strategy, nonce: 1 }, inDeck: new Set(), leads: ["boss"] })} />);
+    });
+    expect(document.querySelector("[data-sc-run]")).toBeNull();
+    expect(document.querySelector("[data-sc-toward-line]")!.textContent).toContain("Walkers");
+    expect(box().value).toBe("");
   });
 
   it("a short run's new-run link opens the intake from a run History reopened", async () => {

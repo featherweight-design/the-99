@@ -5,7 +5,7 @@ import type { EvidencePack } from "../evidence";
 import { buildPromptV2, type PromptV2Stage } from "../prompt";
 import { OWNED_OFF_INDEX_MAX, OWNED_SHORTLIST_MAX } from "../limits";
 import { lineSchemaV2, suggestedChangesV2ReplySchema } from "../response-schema";
-import { quotableOf, validateSuggestions, type Drop, type ResolvedCard, type ValidatedSuggestion } from "../validate";
+import { deckTakes, quotableOf, validateSuggestions, type Drop, type ResolvedCard, type ValidatedSuggestion } from "../validate";
 import { asksFewerCombos, protectedCombo } from "../combo-guard";
 import { protectedPlan } from "../plan-line";
 import { unsupportedKeyword } from "../card-facts";
@@ -161,14 +161,23 @@ export type V2Report = {
   why: V2Why | null;
 };
 
+export type RunToward = {
+  name: string; line: string | null;
+  coming: readonly { oracleId: string; name: string; why: string }[];
+  keep: readonly { oracleId: string; name: string }[];
+};
+
 export type RunV2Args = {
   callModel: V2CallModel;
   pack: EvidencePack;
-  /** The player's count, `MIN_COUNT` to `MAX_COUNT`. */
+  /** The player's count, `MIN_COUNT` to `MAX_COUNT`, or how many cards a strategy brings in. */
   n: number;
   /** The player's words for this run, or empty. Sent and validated as the pack's `notes` (`buildPromptV2`). */
   request: string;
   aim: BracketAim | null;
+  /** A strategy the run is aimed at: its missing cards come in as given, each with its reason, so only cuts are asked for, one for each.
+   *  `keep` are its cards the deck already runs, which no cut takes. `n` is `coming`'s length. */
+  toward?: RunToward;
   resolveName: (name: string) => ResolvedCard | null;
   /** The brackets the deck permits with this one line (`bracketAfter` in `bracket-shift.ts`); absent, no line is checked. */
   bracketAfter?: (side: V2Side, line: ValidatedSuggestion) => number[] | null | Promise<number[] | null>;
@@ -252,17 +261,21 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
   // A Down aim asks for the cards that hold the bracket up to go, and a two-card combo is one of them.
   const fewerCombos = args.aim?.choice === "down" || asksFewerCombos(args.request) || asksFewerCombos(args.pack.intent);
   const pieces = args.pack.combos?.pieces ?? null;
-  const planKept = protectedPlan({ plan: args.pack.wins, pieces, fewerCombos, exempt: askedOut });
+  const strategyKept = (args.toward?.keep ?? [])
+    .filter((c) => !askedOut.has(c.oracleId) && !(fewerCombos && pieces?.get(c.oracleId) === "assembled"));
+  const strategyNames = new Set(strategyKept.map((c) => c.name));
+  const planKept = [...new Set([...protectedPlan({ plan: args.pack.wins, pieces, fewerCombos, exempt: askedOut }), ...strategyKept.map((c) => c.oracleId)])];
   const keptIds = new Set([...keyCards.map((k) => k.oracleId), ...planKept]);
   const pack: EvidencePack = {
     ...args.pack,
     notes: args.request.trim() === "" ? null : args.request,
     strategy,
     ...(planKept.length > 0 ? { planKept } : {}),
+    ...(args.toward ? { toward: { name: args.toward.name, line: args.toward.line, kept: strategyKept.map((c) => c.name) } } : {}),
     comboKept: protectedCombo({
       pieces,
       candidates: args.pack.cards.filter((c) => !c.commander && !c.locked && !keptIds.has(c.oracleId)),
-      needed: askFor(n),
+      needed: args.toward ? n : askFor(n),
       fewerCombos,
       exempt: askedOut,
     }),
@@ -308,7 +321,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
   }
 
   /** Puts a line that passed on its list and saves it. */
-  async function keep(side: V2Side, v: ValidatedSuggestion, card: string, after: number[] | null, here: V2CallReport) {
+  async function keep(side: V2Side, v: ValidatedSuggestion, card: string, after: number[] | null, here?: V2CallReport) {
     const list = listOf(side);
     used.add((v.addOracleId ?? v.cutOracleId)!);
     const placed = side === "add"
@@ -316,7 +329,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
       : { position: list.kept.length, at: list.kept.length };
     const kept: V2Line = { ...v, bracketAfter: after, position: placed.position, card };
     list.kept.splice(placed.at, 0, kept);
-    here.kept += 1;
+    if (here) here.kept += 1;
     if (args.readCards) held[side].add(idOf(kept));
     else await args.onLine?.(side, kept);
   }
@@ -429,6 +442,30 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
       cuts.drops.splice(cuts.drops.indexOf(drop), 1);
       await keep("cut", v, card, after, here);
     }
+  }
+
+  /** Brings in the strategy's cards, in its order. Theirs are our own checked reasons, so no look reads them; the bracket the player
+   *  chose still leaves one out. */
+  async function bringIn(toward: RunToward) {
+    const lines = await Promise.all(toward.coming.map(async ({ oracleId, name, why }, position) => {
+      const v: ValidatedSuggestion = { addOracleId: oracleId, cutOracleId: null, rationale: why, rationaleShort: shortReasonFrom(why), evidence: [], position, bracketAfter: null };
+      const [after, floor] = await Promise.all([args.bracketAfter?.("add", v) ?? null, args.aim ? args.cardFloor?.("add", v) ?? null : null]);
+      return { v, name, position, after, floor };
+    }));
+    for (const { v, name, position, after, floor } of lines) {
+      const oracleId = v.addOracleId!;
+      const drop = (rule: Drop["rule"]) => additions.drops.push({ rule, side: "add", position, name });
+      const card = args.resolveName(name);
+      if (card === null || card.oracleId !== oracleId || !deckTakes(card, pack)) { drop("addNotLegal"); continue; }
+      if (args.aim && aimDrops(args.aim, "add", after, floor)) {
+        const room = await madeUpBy("add", v);
+        if (room === null) { drop("bracketAim"); continue; }
+        leansOn.set(oracleId, room);
+        roomTaken.add(room);
+      }
+      await keep("add", v, name, after);
+    }
+    await save("add");
   }
 
   /** One line, the moment it completes: shape, the validator's rules (v2), duplicates across everything kept, the aim. */
@@ -553,7 +590,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
 
   const gameChangersIn = (list: V2List) => new Set(list.kept.filter((l) => args.resolveName(l.card)?.gameChanger).map((l) => l.card));
   const names = (list: V2List) => list.kept.map((l) => l.card);
-  const rejected = (list: V2List) => list.drops.map((d) => ({ card: d.name ?? "?", reason: reasonFor(d) }));
+  const rejected = (list: V2List) => list.drops.map((d) => ({ card: d.name ?? "?", reason: d.rule === "planCard" && strategyNames.has(d.name ?? "") ? "the strategy the player is moving toward uses it" : reasonFor(d) }));
 
   /**
    * Whether an owned-only run has used its whole pool, every owned list: the pool is complete (`completeOwnedPool`), and each
@@ -561,6 +598,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
    * name the model wrote.
    */
   function poolExhausted(): boolean {
+    if (args.toward) return false;
     const pool = completeOwnedPool(pack);
     if (!pool) return false;
     const seen = new Set<string>(additions.kept.map((l) => l.addOracleId).filter((id): id is string => id !== null));
@@ -605,9 +643,22 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
   }
 
   try {
-    await run("additions", "add", { list: "additions", n, ask: askFor(n), aim: args.aim });
+    if (args.toward) await bringIn(args.toward);
+    else await run("additions", "add", { list: "additions", n, ask: askFor(n), aim: args.aim });
 
-    if (additions.kept.length === 0) {
+    if (args.toward) {
+      await args.onListIn?.("add");
+      const k = additions.kept.length;
+      cuts.target = k;
+      cuts.skipped = k === 0;
+      // One cut for each card coming in, and none to spare: the player picks which swaps to make.
+      const ok = k > 0 && await cutCall(k, names(additions));
+      await release("cut");
+      if (ok) {
+        await refillCuts();
+        await release("cut");
+      }
+    } else if (additions.kept.length === 0) {
       // Nothing to cut for yet: the refill runs alone, and a cut call follows only for what it keeps (spec §5.1a).
       await refillAdditions();
       await release("add");
@@ -671,7 +722,8 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     cuts: { kept: cuts.kept.length, target: cuts.target, drops: cuts.drops, underProduced: cuts.underProduced },
     cutsFailed: cutsFailed !== null,
     budgetReached,
-    missCosts: args.missCosts,
+    // A run that asked the model nothing (the bracket left out every card of its strategy) is never one of the player's misses.
+    missCosts: args.missCosts && calls.length > 0,
   });
   const why = await whyCall();
   return { additions, cuts, calls, callCount: calls.length, cutsFailed, budgetReached, strippedCites, reworded, charge, why };

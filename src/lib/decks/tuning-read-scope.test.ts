@@ -76,6 +76,12 @@ describe("askOf", () => {
       .toEqual({ capCents: null, sets: [], ownedOnly: true, otherDecks: true });
   });
 
+  it("carries the name of the strategy the run was aimed at, and nothing on one aimed at none", () => {
+    const restrictions = { capCents: null, sets: [], ownedOnly: false };
+    expect(askOf(row(restrictions))).not.toHaveProperty("toward");
+    expect(askOf({ ...row(restrictions), validationReport: { v2: { restrictions, toward: { id: "i", name: "Sagas", kind: "add", cards: [] } } } as never })?.toward).toBe("Sagas");
+  });
+
   it("marks a run charged 1 of its 2 credits, and no other", () => {
     const charged = (charge: Record<string, unknown>) => {
       const r = row({ capCents: 100, sets: [], ownedOnly: false });
