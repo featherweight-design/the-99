@@ -8,7 +8,7 @@
  * `--decks` keeps to those decks; with `--again` a plan they already have is replaced, which needs the decks named. `--try` sends the calls
  * and stores no plan: the plans are printed sealed to the key passed (`eval/lib/seal.mts`), and a deck counts even when its Overview is older
  * than its list or has a plan, so a change to the plan's rules is read before it is used. Its spend is recorded like any other.
- * `--bare` leaves out what the player said and the Overview, so a try shows what the plan makes of the cards alone.
+ * `--bare` leaves out what the player said and the Overview (which the deck need not have), so a try shows what the plan makes of the cards alone.
  * `--precons` tries precons exactly as printed, by file name, with no player's words and no Overview: a plan has to be right for a deck nobody has edited or described.
  *
  * WHICH DECKS. The Overview the page shows, when it has no plan and still describes the deck's list, and no note has been saved
@@ -119,7 +119,7 @@ type Job = {
   ask: Parameters<typeof buildPlanAlonePrompt>[2]; overview: Parameters<typeof buildPlanAlonePrompt>[1];
   /** The plan that left something out, on its one more try. */
   draft?: { plan: WinPlan; gaps: ReturnType<typeof gapsIn>; usd: number };
-  /** Null for a precon, which is only ever tried. */
+  /** Null for a precon, and for a deck with no Overview in a bare try: neither is stored. */
   shown: NonNullable<Awaited<ReturnType<typeof readShownSynopsis>>> | null;
 };
 const NOTHING = { words: { note: null, tagline: null }, overview: { overview: null, primer: null } };
@@ -144,13 +144,14 @@ for (const { id: deckId, user_id: userId } of candidates) {
     const shown = list ? await readShownSynopsis(deckId, userId, list) : null;
     const words = await readWinWords(deckId, userId);
     const settled = args.try || (shown?.fingerprint === list && (args.again || !shown?.content.wins) && !noteMoved(shown?.winNote ?? null, words.note));
-    if (!head || !list || !shown || !settled) { passed += 1; continue; }
+    if (!head || !list || (!shown && !args.bare) || !settled) { passed += 1; continue; }
     // Counting is the dry run's whole job: a reading is slow, and only a request needs one.
-    if (!sends) { jobs.set(shown.id, null); continue; }
+    if (!sends) { jobs.set(deckId, null); continue; }
     const { facts } = await factsWithSource(await loadDeckProfileFromHead(head, await resolveFlagsStrict(userId)), true);
     const ask = { words: args.bare ? NOTHING.words : words, usual: await readUsual(facts), groups: await readGroups(facts) };
-    const overview = args.bare ? NOTHING.overview : shown.content;
-    jobs.set(shown.id, { deckId, userId, list, shown, facts, ask, overview, note: words.note, request: priced(shown.id, buildPlanAlonePrompt(facts, overview, ask)) });
+    const overview = args.bare || !shown ? NOTHING.overview : shown.content;
+    const id = shown?.id ?? deckId;
+    jobs.set(id, { deckId, userId, list, shown, facts, ask, overview, note: words.note, request: priced(id, buildPlanAlonePrompt(facts, overview, ask)) });
   } catch (err) {
     unread += 1;
     console.log(`a deck could not be read: ${named(err)}`);

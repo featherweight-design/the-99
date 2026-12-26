@@ -24,22 +24,30 @@ export type DeckGroup = { name: string; cards: { oracleId: string; name: string 
 /** Groups given, and how many of them a plan has to cover. A plan has at most four parts. */
 const SHOWN = 8;
 const MAIN = 3;
-/** Fewer cards than this are a few good cards, not a strategy. */
-const MAIN_CARDS = 5;
-/** A few creatures share a type in any deck, so a type asks for more. */
-const MAIN_TYPE_CARDS = 10;
+/** A few cards are a strategy when little else in the deck is as telling; further down the count, it takes more of them. */
+const isStrategy = (rank: number, count: number) => (rank < 3 ? count >= 5 : count >= 8);
+/** Creatures of one type fill many decks by chance (Humans most of all): it is the plan when it is about the most telling thing there is. */
+const isTypal = (rank: number, count: number) => rank < 2 && count >= 10;
+/** Cards that turn into something else, which no label counts. */
+const TURNS = { layouts: ["transform", "modal_dfc"], min: 12, name: "Double-faced cards, which turn into or can be cast as something else" };
 /** What nearly every deck holds to help its plan along, which is not one. Shown, never asked for. */
 const SUPPORT: ReadonlySet<StrategyKey> = new Set<StrategyKey>(["haste", "evasion", "protection", "draw", "etbDraw", "finisher", "treasure", "graveyardHate", "artifacts", "enchantments"]);
 
-export function groupsOf(cards: readonly KeyedStrategyCard[], names: ReadonlyMap<string, string>, baseline: StrategyBaseline): DeckGroup[] {
+export function groupsOf(cards: readonly (KeyedStrategyCard & { layout?: string })[], names: ReadonlyMap<string, string>, baseline: StrategyBaseline): DeckGroup[] {
   if (cards.reduce((n, c) => n + c.quantity, 0) < MIN_NONLAND) return [];
-  let main = 0;
-  return scoredAxes(cards, baseline).slice(0, SHOWN).map(({ key }) => {
-    const on = cards.filter((c) => onStrategy(c, key)).map((c) => ({ oracleId: c.oracleId, name: names.get(c.oracleId) ?? "" })).filter((c) => c.name !== "");
-    const isMain = main < MAIN && !SUPPORT.has(key) && on.length >= (key.startsWith("typal:") ? MAIN_TYPE_CARDS : MAIN_CARDS);
+  const named = (on: readonly KeyedStrategyCard[]) => on.flatMap((c) => { const name = names.get(c.oracleId); return name ? [{ oracleId: c.oracleId, name }] : []; });
+  const turns = named(cards.filter((c) => TURNS.layouts.includes(c.layout ?? "")));
+  const first: DeckGroup[] = turns.length >= TURNS.min ? [{ name: TURNS.name, cards: turns, main: true }] : [];
+  let main = first.length;
+  let typal = false;
+  return [...first, ...scoredAxes(cards, baseline).slice(0, SHOWN).map(({ key }, rank): DeckGroup => {
+    const on = named(cards.filter((c) => onStrategy(c, key)));
+    const isType = key.startsWith("typal:");
+    const isMain = main < MAIN && !SUPPORT.has(key) && (isType ? !typal && isTypal(rank, on.length) : isStrategy(rank, on.length));
     if (isMain) main += 1;
+    if (isMain && isType) typal = true;
     return { name: PLAIN[key] ?? strategyName(key), cards: on, main: isMain };
-  });
+  })];
 }
 
 /** Empty when the labels cannot be read: the plan is then written without the counts, as it was. */
@@ -50,7 +58,10 @@ export async function readGroups(facts: Pick<SynopsisFacts, "cards" | "commander
   if (held.size === 0) return [];
   try {
     const [rows, baseline] = await Promise.all([cardRowsQuery(db, [...held.keys()]), loadStrategyBaseline()]);
-    const cards = rows.map((r) => toStrategyCard({ ...r, quantity: held.get(r.oracleId)?.quantity ?? 1 })).filter((c): c is KeyedStrategyCard => c !== null);
+    const cards = rows.flatMap((r) => {
+      const card = toStrategyCard({ ...r, quantity: held.get(r.oracleId)?.quantity ?? 1 });
+      return card ? [{ ...card, layout: r.layout }] : [];
+    });
     return groupsOf(cards, new Map([...held].map(([id, c]) => [id, c.name])), baseline);
   } catch (error) {
     reportSurvived("how-deck-wins.groups", error);

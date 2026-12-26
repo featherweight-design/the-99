@@ -29,6 +29,6 @@ export function buildPlanAlonePrompt(facts: SynopsisFacts, overview: Pick<Checke
 function draftLines({ plan, gaps }: { plan: WinPlan; gaps: readonly DeckGroup[] }): string[] {
   return [
     "", `A first draft of the plan: ${plan.text}`, ...plan.parts.map((p) => `- ${p.label}: ${p.cards.map((c) => c.name).join(", ")}`),
-    `It leaves out ${gaps.map((g) => `${g.name} (${g.cards.map((c) => c.name).join(", ")})`).join("; ")}. Write the whole plan again with that in wins.text and in a part of its own, joining or dropping the part that matters least when there are already four. Keep what the draft has right.`,
+    `It leaves out ${gaps.map((g) => `${g.name} (${g.cards.map((c) => c.name).join(", ")})`).join("; ")}. Read those cards again. When they are one of the things this deck is built to do, write the whole plan with that in wins.text and in a part, joining or dropping the part that matters least when there are already four, and keep what the draft has right. When they only do it on the way to something the draft already says, reply with the draft as it is.`,
   ];
 }
