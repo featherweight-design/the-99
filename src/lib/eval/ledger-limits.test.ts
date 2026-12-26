@@ -21,7 +21,7 @@ describe("LEDGER_LIMITS", () => {
       "ledger-landing-demo.jsonl": { hardCapUsd: 10, askAtUsd: null },
       "ledger-guided-v2.jsonl": { hardCapUsd: 71, askAtUsd: null },
       "ledger-tuning-compare.jsonl": { hardCapUsd: 6, askAtUsd: null },
-      "ledger-ai-cost.jsonl": { hardCapUsd: 8, askAtUsd: null },
+      "ledger-ai-cost.jsonl": { hardCapUsd: 8.81, askAtUsd: null },
     });
   });
 
