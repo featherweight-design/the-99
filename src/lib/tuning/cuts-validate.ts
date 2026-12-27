@@ -3,6 +3,8 @@ import type { ChipContext } from "./cuts-count";
 import { playerTextBody } from "../model/player-text";
 import type { CutsPack, CutsPackCard } from "./cuts-evidence";
 import type { CutCite, CutProposal, CutsResponse } from "./cuts-schema";
+import { frontText } from "../cards/facet";
+import { escapeRegExp } from "./quote-match";
 import { presentationFailures, type RuleKey } from "./presentation";
 import { fitReason, type LookVerdict } from "./second-look";
 
@@ -47,6 +49,12 @@ export type CutsReport = {
 
 const TEXT_RULES: ReadonlySet<string> = new Set(["noBracketClaim", "noResultClaim", "quotedNote"]);
 
+/** The pack marks tapped LANDS; a rock or a creature says it of itself in its own text (Fire Diamond's true reason was withheld, 2026-12-27). */
+function entersItselfTapped(card: CutsPackCard): boolean {
+  const names = [card.name.split(" // ")[0], card.name.split(", ")[0]].map(escapeRegExp);
+  return new RegExp(String.raw`\b(?:this \w+|${names.join("|")}) enters(?: the battlefield)? tapped\b`, "i").test(frontText(card.text ?? ""));
+}
+
 /** Whether a cite states a figure that is true for THIS card and this deck. */
 export function citeHolds(cite: CutCite, card: CutsPackCard, pack: CutsPack): boolean {
   switch (cite.kind) {
@@ -66,7 +74,7 @@ export function citeHolds(cite: CutCite, card: CutsPackCard, pack: CutsPack): bo
         ? !!pack.plan?.comboPieces && card.comboState === undefined
         : card.comboState === cite.state;
     case "cost": return card.mv === cite.mv;
-    case "tapped": return card.entersTapped !== undefined;
+    case "tapped": return card.entersTapped !== undefined || entersItselfTapped(card);
     case "colour": return !!card.needs?.includes(cite.colour) && pack.plan?.colourNeeds.find((n) => n.colour === cite.colour)?.cards === cite.cards;
   }
 }

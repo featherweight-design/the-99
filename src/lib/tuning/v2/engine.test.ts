@@ -713,6 +713,15 @@ describe("runV2: the second look", () => {
     expect(r.additions.kept[1].rationale).toMatch(/^It draws two cards\..*here\.$/);
   });
 
+  it("says an addition can hit its own player when the reason names only opponents, and never says it of a cut", async () => {
+    const punishing = (name: string) => { const c = resolveName(name); return c && { ...c, oracleText: "Whenever a player casts a spell, this creature deals 4 damage to them." }; };
+    const said = (cards: string[]) => JSON.stringify({ lines: cards.map((c) => ({ ...line(c), rationale: `Punishes opponents. ${line(c).rationale}` })) });
+    const f = fake({ additions: { text: said(adds(1, 5)) }, cuts: { text: said(cutsOf(1, 5)) } });
+    const r = await runV2({ ...base, resolveName: punishing, n: 3, now: f.now, callModel: f.callModel });
+    expect(r.additions.kept[0].rationale).toMatch(/It can hit you too\.$/);
+    expect(r.cuts.kept[0].rationale).not.toContain("It can hit you too.");
+  });
+
   it("saves the lines it holds, unchecked, when the caller stops the run's calls", async () => {
     const f = fake({ additions: { cards: adds(1, 5) }, cuts: { cards: cutsOf(1, 5) } });
     const seen: string[] = [];

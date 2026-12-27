@@ -25,7 +25,7 @@ export const listedText = (oracleText: string | null | undefined): { text?: stri
   return text === null ? {} : { text };
 };
 
-/** A deck card that may give the suggested card a keyword: the commander always, another only where the reason names it. */
+/** A deck card that may give the suggested card a keyword, by its listed rules text (`rulesText`). */
 export type KeywordGiver = { name: string; text?: string; commander: boolean };
 
 /** The facts a card line is checked against. Absent text means the row carries none: nothing can be called wrong. */
@@ -62,16 +62,17 @@ const DENIED = /\b(?:no|not|without|lacks?|lacking|never|isn't|doesn't|don't)\s+
  * The first evergreen keyword `text` says the card has that the card's keywords and rules text do not hold, or null. A
  * keyword a card only GRANTS ("creatures you control have haste") is in its text, so it passes. A card with no facts
  * read (`keywords` and `oracleText` both absent) is never judged. `deck`: a keyword the commander gives creatures, or a deck
- * card the text names gives, is true of the card in this deck ("with Kratos's haste it taps at once").
+ * card `said` names gives, may be true of the card in this deck ("with Kratos's haste it taps at once"). `said` is the text itself, or the
+ * full reason beside a short one with no room for the name.
  */
-export function unsupportedKeyword(text: string, card: CardFacts, deck: readonly KeywordGiver[] = []): string | null {
+export function unsupportedKeyword(text: string, card: CardFacts, deck: readonly KeywordGiver[] = [], said: string = text): string | null {
   if (card.oracleText === undefined && card.keywords === undefined) return null;
   const held = `${(card.keywords ?? []).join(" ")} ${card.oracleText ?? ""}`.toLowerCase();
   // Double strike is first strike too (rule 702.4): a card with it may be said to have both.
   const implied = held.includes("double strike") ? `${held} first strike` : held;
   for (const { keyword, words, ambiguous } of KEYWORDS) {
     if (new RegExp(String.raw`\b(?:${words}|${keyword})\b`).test(implied)) continue;
-    if (deck.some((c) => gives(c, `${words}|${keyword}`, text))) continue;
+    if (deck.some((c) => gives(c, `${words}|${keyword}`, said))) continue;
     for (const m of text.matchAll(new RegExp(String.raw`${ambiguous ? HAS : ""}\b(?:${words})\b`, "gi"))) {
       if (OTHERS.test(text.slice(m.index + m[0].length))) continue;
       if (DENIED.test(text.slice(0, m.index))) continue;
@@ -81,35 +82,47 @@ export function unsupportedKeyword(text: string, card: CardFacts, deck: readonly
   return null;
 }
 
-/** Whether a deck card's text gives creatures the keyword, and the reason may lean on it. Opponents' creatures do not count. */
-function gives(giver: KeywordGiver, words: string, text: string): boolean {
-  const granted = (subject: string) => new RegExp(String.raw`\b${subject}\s+(?:have|has|gains?|gets?)\b[^./]*\b(?:${words})\b`, "i").test(giver.text ?? "");
-  if (giver.commander && granted(String.raw`creatures(?: you control)?`)) return true;
+/** The words between "have" and the keyword: a stat bonus ("+1/+1") holds the one slash that does not end the line. */
+const GRANT_GAP = String.raw`(?:[+-][\dX]+\/[+-][\dX]+|[^./])*?`;
+/** "Creatures you control", "all creatures": nothing before it that picks out some of them ("Dragon creatures", "attacking creatures"). */
+const EVERY_CREATURE = String.raw`(?:^|[/.,:]\s*|\b(?:all|other|each|and)\s+)creatures?(?: you control)?`;
+/** Cards other than the giver itself, so "whenever this creature attacks, it gains trample" gives nothing away. */
+const ANOTHER_CARD = String.raw`\b(?:(?:equipped|enchanted|target|other|each|all|those|that) creatures?|(?:creatures?|permanents?|\w+s) you control)`;
+
+/**
+ * Whether a deck card's text gives the suggested card the keyword. The commander's counts when every creature gets it; any other gift only when the
+ * reason (`said`) names the card that gives it, since whether it reaches this card is then the claim itself, which the second look reads.
+ */
+function gives(giver: KeywordGiver, words: string, said: string): boolean {
+  if (!giver.text) return false;
+  const granted = (subject: string) => new RegExp(String.raw`${subject}\s+(?:have|has|gains?|gets?)\b${GRANT_GAP}\b(?:${words})\b`, "i").test(giver.text!);
+  if (giver.commander && granted(EVERY_CREATURE)) return true;
   const names = [giver.name, giver.name.split(" // ")[0], giver.name.split(", ")[0]];
-  return granted(String.raw`(?:creatures?|you control|it)`) && names.some((n) => new RegExp(String.raw`(?<!\w)${escapeRegExp(n)}(?!\w)`).test(text));
+  return granted(ANOTHER_CARD) && names.some((n) => new RegExp(String.raw`(?<!\w)${escapeRegExp(n)}(?!\w)`).test(said));
 }
 
-/** A trigger or effect that damages or drains whichever player it finds, the card's own controller included. */
+/** An effect that reaches whichever player it finds, the card's own controller included. Each is read inside one sentence. */
 const HITS_ANYONE = [
-  /\b(?:whenever|when|if) (?:a|any) player\b(?! other than)[^/]*?(?:\bdamage\b[^./]*\bto (?:them|that player)\b|\b(?:that player|they) loses?\b)/i,
-  /\bat the beginning of each player's\b[^/]*?(?:\bdamage\b[^./]*\bto (?:them|that player)\b|\b(?:that player|they) loses?\b)/i,
-  /\bdamage\b[^./]*\bto each (?:creature and each )?player\b/i,
-  /\beach player loses\b/i,
+  /\b(?:whenever|when) (?:a|any) player\b[^.]*?(?:\bdamage\b[^.]*\bto (?:them|that player)\b|\b(?:that player|they) loses? [\dX])/i,
+  /\bat the beginning of each player's\b[^.]*?(?:\bdamage\b[^.]*\bto (?:them|that player)\b|\b(?:that player|they) loses? [\dX])/i,
+  /\bdamage\b[^.]*(?:\bto|\band) each player\b/i,
+  /\beach player loses [\dX]/i,
 ];
+/** A condition that leaves the card's controller out ("a player other than you", "attacks you", "if they're an opponent"). */
+const SPARES_YOU = /\b(?:other than you|each other player|attacks? you|opponents?|players? you attacked)\b/i;
 /** Words that already tell the player it reaches them. */
-const SAYS_SO = /\b(?:you too|yourself|(?:each|every|any|all) players?|a player|every(?:one|body)|any(?:one|body)|both sides|symmetrical(?:ly)?|(?:includ\w+|hits?|hurts?|damages?|costs?|affects?|against|punish\w*) you)\b/i;
+const SAYS_SO = /\b(?:you too|you (?:also|can also|both)|yourself|(?:each|every|any|all) players?|every(?:one|body)|any(?:one|body)|whoever|both sides|cuts both ways|symmetric\w*|you (?:can |will |still |also )*take|(?:includ\w+|hits?|hitting|hurts?|hurting|damages?|burns?|pings?|drains?|punish\w*) you)\b/i;
 export const HITS_YOU = "It can hit you too.";
 
 /**
  * An addition's reason that says a card punishes opponents when its text punishes any player, with the rest of the truth added (Hugh's
- * Kratos runs: Scytheclaw Raptor was "dealing 4 damage to them" with eight instants in the deck, and the second look let it by). Its
- * last sentences give way when the whole would pass `max`; a reason of one long sentence is left as it is.
+ * Kratos runs: Scytheclaw Raptor was "dealing 4 damage to them" with eight instants in the deck, and the second look let it by). A reason with
+ * no room for it under `max` is left as it is: cutting it could take the words a citation rests on.
  */
 export function withOwnHit(reason: string, oracleText: string | null | undefined, max: number): string {
-  const text = rulesText(oracleText);
-  if (text === null || !/\bopponents?\b/i.test(reason) || SAYS_SO.test(reason) || !HITS_ANYONE.some((r) => r.test(text))) return reason;
-  const room = max - HITS_YOU.length - 1;
-  const ends = [...reason.matchAll(/[.!?](?=\s|$)/g)].filter((m) => m.index < room);
-  const whole = reason.length <= room ? reason : ends.length > 0 ? reason.slice(0, ends.at(-1)!.index + 1) : null;
-  return whole === null ? reason : `${/[.!?]$/.test(whole) ? whole : `${whole}.`} ${HITS_YOU}`;
+  if (!oracleText || !/\bopponents?\b/i.test(reason) || SAYS_SO.test(reason)) return reason;
+  const sentences = oracleText.replace(/\([^)]*\)/g, "").split(/\n|(?<=\.)\s+/);
+  if (!sentences.some((t) => !SPARES_YOU.test(t) && HITS_ANYONE.some((r) => r.test(t)))) return reason;
+  const whole = `${/[.!?]$/.test(reason) ? reason : `${reason}.`} ${HITS_YOU}`;
+  return whole.length <= max ? whole : reason;
 }

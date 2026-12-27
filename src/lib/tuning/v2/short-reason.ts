@@ -43,11 +43,21 @@ const ABBREVIATION = /(?:^|\s)(?:Dr|Mr|Mrs|Ms|St|Jr|Sr|vs)\.$/;
 
 /** The text up to its first stop that closes a word (as `about/caption.ts` reads a first sentence), past a title's stop. */
 function firstSentence(text: string): string {
+  return sentencesOf(text)[0] ?? text;
+}
+
+/** The text's sentences, in order: each ends at a stop that closes a word, past a title's stop. */
+export function sentencesOf(text: string): string[] {
+  const out: string[] = [];
+  let from = 0;
   for (const m of text.matchAll(/\S[.?!](?=\s|$)/g)) {
     const end = m.index + m[0].length;
-    if (!ABBREVIATION.test(text.slice(0, end))) return text.slice(0, end);
+    if (ABBREVIATION.test(text.slice(from, end))) continue;
+    out.push(text.slice(from, end).trim());
+    from = end;
   }
-  return text;
+  const rest = text.slice(from).trim();
+  return rest === "" ? out : [...out, rest];
 }
 
 /** A cut that leaves a quote open ends before that quote instead: the line check (`presentationFailures`) drops a line

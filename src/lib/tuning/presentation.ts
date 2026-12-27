@@ -90,7 +90,7 @@ export function presentationFailures(
   /** `allowStronger`: the v2 cut narrowing above. Absent for every other caller, whose rule is unchanged. */
   /** `cardText`: the suggested card's own rules text, whose card counts a reason may repeat. */
   claims: { allowStronger?: boolean; cardText?: string | null } = {},
-): { broken: RuleKey[]; text: string } {
+): { broken: RuleKey[]; text: string; /** The count that stood without its denominator. */ count?: string } {
   const broken: RuleKey[] = [];
 
   // Every literal occurrence of every quotable's own full text, wrapped in any of the FOUR
@@ -267,19 +267,24 @@ export function presentationFailures(
   // `Dec 31, 2025 game`), which this scan would read as a count, so dates are blanked first.
   const scanned = repaired.replace(DATE_FORM, "DATE");
   const counted = new RegExp(`\\b(\\d+|${COUNT_WORDS})\\s+${COUNTED}\\b`, "gi");
+  let count: string | undefined;
   const printed = printedCounts(claims.cardText);
   for (const m of scanned.matchAll(counted)) {
     // "Exiles the top two cards" states the card, not a share of the deck: Kratos, 2026-12-27, lost all four of its first cuts to this.
-    if (/cards?$/i.test(m[0]) && printed.has(countOf(m[1]))) continue;
     const before = scanned.slice(0, m.index);
+    if (/cards?$/i.test(m[0]) && printed.has(countOf(m[1])) && !DECK_COUNT.test(before)) continue;
     if (!new RegExp(`(?:\\d+|${NUMBER_WORDS})\\s+of\\s+(?:your\\s+|the\\s+)?$`, "i").test(before)) {
       broken.push("denominator");
+      count = m[0];
       break;
     }
   }
 
-  return { broken, text: repaired };
+  return { broken, text: repaired, ...(count === undefined ? {} : { count }) };
 }
+
+/** The clause counts the deck, not what the card does: "the deck holds two cards like it". */
+const DECK_COUNT = /\b(?:deck|list|you)\s+(?:\w+\s+)?(?:has|have|holds?|runs?|plays?|needs?|wants?|contains?)\b[^.;]*$/i;
 
 const countOf = (count: string): string => {
   const at = NUMBER_WORDS.split("|").indexOf(count.toLowerCase());

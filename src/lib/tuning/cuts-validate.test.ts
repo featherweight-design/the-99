@@ -280,6 +280,13 @@ describe("the plan cites (prompt v2)", () => {
     expect(citeHolds({ kind: "tapped" }, card(pack, "bear1"), pack)).toBe(false);
   });
 
+  it("holds a tapped cite for a rock that enters tapped, not for a card that taps others", () => {
+    const pack = withPlan();
+    const saying = (text: string) => ({ ...card(pack, "bear1"), text });
+    expect(citeHolds({ kind: "tapped" }, saying("This artifact enters tapped.\n{T}: Add {R}."), pack)).toBe(true);
+    expect(citeHolds({ kind: "tapped" }, saying("Creatures your opponents control enter tapped."), pack)).toBe(false);
+  });
+
   it("holds a tapped cite for a land whose text enters it tapped, always or under a condition", () => {
     const pack = buildCutsPack({
       facts: cutFacts({

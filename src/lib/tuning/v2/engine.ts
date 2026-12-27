@@ -18,6 +18,7 @@ import { chargeFor, type Charge } from "./charge";
 import { askFor, cutPlanFor, replyCeilingFor } from "./count";
 import { escapeRegExp } from "../quote-match";
 import { reasonFor, refillShortfall } from "./refill";
+import { mendReason } from "./mend-reason";
 import { shortReasonFrom, withShortReason } from "./short-reason";
 import { lineStream } from "./stream-lines";
 import { asksWhy, buildWhyPrompt, checkWhy, WHY_EFFORT, WHY_MODEL, WHY_REPLY_TOKENS, whySchema, type V2Why } from "./why";
@@ -425,8 +426,11 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     const fitted = fitReason(reason, REASON_MAX);
     const card = args.resolveName(line.card);
     if (fitted === null || card === null) return null;
-    const { broken, text } = presentationFailures(fitted, quotableOf(pack), { allowStronger: side === "cut" });
-    if (broken.some((rule) => rule !== "denominator" || /\bgames?\b/i.test(text)) || unsupportedKeyword(text, card, pack.cards)) return null;
+    const claims = { allowStronger: side === "cut", cardText: card.oracleText };
+    const check = (t: string) => presentationFailures(t, quotableOf(pack), claims);
+    const mended = mendReason(fitted, (t) => check(t).broken.some((rule) => rule !== "denominator" || /\bgames?\b/i.test(t)) || unsupportedKeyword(t, card, pack.cards, fitted) !== null);
+    if (mended === null) return null;
+    const { text } = check(mended);
     return { ...line, rationale: side === "add" ? withOwnHit(text, card.oracleText, REASON_MAX) : text, rationaleShort: shortReasonFrom(text) };
   }
 

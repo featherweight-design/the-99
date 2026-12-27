@@ -65,9 +65,21 @@ describe("unsupportedKeyword with the deck", () => {
     expect(unsupportedKeyword("With haste it deals 2 the turn it lands.", altisaur)).toBe("haste");
   });
 
+  it("reads past a stat bonus, and only a gift to every creature", () => {
+    const from = (text: string) => unsupportedKeyword("With haste it taps at once.", altisaur, [{ name: "Leader", commander: true, text }]);
+    expect(from("Creatures you control get +1/+1 and have haste.")).toBeNull();
+    expect(from("Each creature you control has haste.")).toBeNull();
+    expect(from("Dragon creatures you control have haste.")).toBe("haste");
+    expect(from("Attacking creatures have haste.")).toBe("haste");
+  });
+
   it("passes one another deck card gives only when the reason names that card", () => {
     expect(unsupportedKeyword("Lightning Greaves gives it haste.", altisaur, [greaves])).toBeNull();
     expect(unsupportedKeyword("A hasty pinger.", altisaur, [greaves])).toBe("haste");
+    // The short reason leans on the name in the full one.
+    expect(unsupportedKeyword("A hasty pinger.", altisaur, [greaves], "Lightning Greaves gives it haste.")).toBeNull();
+    const selfish = { name: "Rager", commander: false, text: "Whenever this creature attacks, it gains haste until end of turn." };
+    expect(unsupportedKeyword("Rager gives it haste.", altisaur, [selfish])).toBe("haste");
   });
 
   it("does not count what a card gives opponents' creatures", () => {
@@ -84,24 +96,25 @@ describe("withOwnHit", () => {
     expect(withOwnHit(claim, raptor, 400)).toBe(`${claim} ${HITS_YOU}`);
     expect(withOwnHit("Drains opponents each turn.", "At the beginning of each player's upkeep, this enchantment deals 2 damage to that player.", 400)).toContain(HITS_YOU);
     expect(withOwnHit("Burns opponents.", "Price of Progress deals damage to each player equal to twice the number of nonbasic lands that player controls.", 400)).toContain(HITS_YOU);
+    expect(withOwnHit("Burns opponents.", "Earthquake deals X damage to each creature without flying and each player.", 400)).toContain(HITS_YOU);
+    expect(withOwnHit("Costs you nothing and burns opponents.", raptor, 400)).toContain(HITS_YOU);
   });
 
   it("leaves a reason that already says so, and a card that spares its player", () => {
-    for (const said of ["Punishes opponents, and you too.", "Hits each player, opponents most of all."]) expect(withOwnHit(said, raptor, 400)).toBe(said);
+    for (const said of ["Punishes opponents, and you too.", "Hits each player, opponents most of all.", "Hits opponents, though you take damage too."]) expect(withOwnHit(said, raptor, 400)).toBe(said);
     for (const spares of [
       "Whenever another creature you control enters, this creature deals 1 damage to each opponent.",
       "Whenever this creature deals combat damage to a player, that player loses 2 life.",
       "Whenever a player other than you casts a spell, this creature deals 2 damage to them.",
+      "Whenever a player attacks you, that player loses 2 life.",
+      "Whenever this creature deals combat damage to a player, it deals that much damage to each creature that player controls.",
+      "Whenever a player cycles a card, you may draw a card. Whenever an opponent draws a card, this creature deals 1 damage to that player.",
     ]) expect(withOwnHit(claim, spares, 400)).toBe(claim);
     expect(withOwnHit(claim, null, 400)).toBe(claim);
   });
 
-  it("gives up its last sentences to stay inside the cap, and leaves one long sentence alone", () => {
-    const long = `${claim} ${"It is steady here. ".repeat(20)}`.trim().slice(0, 398);
-    const out = withOwnHit(long, raptor, 400);
-    expect(out.length).toBeLessThanOrEqual(400);
-    expect(out.endsWith(`here. ${HITS_YOU}`)).toBe(true);
-    const single = `Punishes opponents ${"and again ".repeat(38)}`.trim();
-    expect(withOwnHit(single, raptor, 400)).toBe(single);
+  it("leaves a reason with no room for it whole, since a citation may rest on any part", () => {
+    const long = `${claim} ${"It is steady here. ".repeat(20)}`.trim().slice(0, 390);
+    expect(withOwnHit(long, raptor, 400)).toBe(long);
   });
 });
