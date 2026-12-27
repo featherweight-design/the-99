@@ -7,7 +7,8 @@ import { OFF_INDEX_POSITION_BASE, OWNED_OFF_INDEX_MAX, OWNED_SHORTLIST_MAX } fro
 import { fitLineV2, lineSchemaV2, suggestedChangesV2ReplySchema } from "../response-schema";
 import { deckTakes, quotableOf, validateSuggestions, type Drop, type Mend, type ResolvedCard, type ValidatedSuggestion } from "../validate";
 import { asksFewerCombos, protectedCombo } from "../combo-guard";
-import { protectedPlan } from "../plan-line";
+import { protectedFocus } from "../cuts-evidence";
+import { protectedPlan, revealHits } from "../plan-line";
 import { unsupportedKeyword, withOwnHit } from "../card-facts";
 import { presentationFailures } from "../presentation";
 import {
@@ -267,13 +268,20 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
   const strategyKept = (args.toward?.keep ?? [])
     .filter((c) => !askedOut.has(c.oracleId) && !(fewerCombos && pieces?.get(c.oracleId) === "assembled"));
   const strategyNames = new Set(strategyKept.map((c) => c.name));
-  const planKept = [...new Set([...protectedPlan({ plan: args.pack.wins, pieces, fewerCombos, exempt: askedOut }), ...strategyKept.map((c) => c.oracleId)])];
+  // The expensive cards held to be revealed stay on Proposed cuts' terms: unless named to go, or unless they leave too little to cut.
+  const loose = args.pack.cards.filter((c) => !c.commander && !c.locked && !keyCards.some((k) => k.oracleId === c.oracleId));
+  const hits = protectedFocus({
+    carriers: new Set(revealHits(args.pack.cards.filter((c) => c.commander).map((c) => c.text ?? "").join("\n"), loose.map((c) => ({ ...c, mv: c.mv ?? 0 }))).filter((id) => !askedOut.has(id))),
+    candidates: loose, needed: askFor(n),
+  });
+  const planKept = [...new Set([...hits, ...protectedPlan({ plan: args.pack.wins, pieces, fewerCombos, exempt: askedOut }), ...strategyKept.map((c) => c.oracleId)])];
   const keptIds = new Set([...keyCards.map((k) => k.oracleId), ...planKept]);
   const pack: EvidencePack = {
     ...args.pack,
     notes: args.request.trim() === "" ? null : args.request,
     strategy,
     ...(planKept.length > 0 ? { planKept } : {}),
+    ...(hits.length > 0 ? { hitsKept: args.pack.cards.filter((c) => hits.includes(c.oracleId)).map((c) => c.name) } : {}),
     ...(args.toward ? { toward: { name: args.toward.name, line: args.toward.line, kept: strategyKept.map((c) => c.name) } } : {}),
     comboKept: protectedCombo({
       pieces,

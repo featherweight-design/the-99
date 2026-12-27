@@ -795,6 +795,22 @@ describe("runV2: the second look", () => {
   });
 });
 
+describe("runV2 on a commander that hits for a revealed card's mana value", () => {
+  const text = "Whenever a Ninja deals combat damage, reveal the top card of your library. Each opponent loses life equal to that card's mana value.";
+  const reveals: EvidencePack = { ...pack, cards: pack.cards.map((c) => (c.commander ? { ...c, text } : { ...c, mv: c.name === "Cut 1" ? 9 : 2 })) };
+
+  it("tells the cut stage to keep its expensive cards, drops a cut of one, and lets one go that the player names", async () => {
+    const f = fake({ additions: { cards: adds(1, 3) }, cuts: { cards: cutsOf(1, 3) } });
+    const r = await runV2({ ...base, pack: reveals, n: 2, callModel: f.callModel, now: f.now });
+    const asks = f.requests.find((q) => q.stage === "cuts")!;
+    expect(asks.system + asks.user).toContain("revealed for their mana value: Cut 1.");
+    expect(r.cuts.kept.map((l) => l.card)).not.toContain("Cut 1");
+    const g = fake({ additions: { cards: adds(1, 3) }, cuts: { cards: cutsOf(1, 3) } });
+    const asked = await runV2({ ...base, pack: reveals, n: 2, request: "Swap out Cut 1.", callModel: g.callModel, now: g.now });
+    expect(asked.cuts.kept.map((l) => l.card)).toContain("Cut 1");
+  });
+});
+
 describe("runV2 aimed at a strategy (handoff item 15)", () => {
   const coming = (...names: string[]) => names.map((name) => ({ oracleId: name, name, why: `${name} does the strategy's job.` }));
   const toward = { name: "Sagas", line: "Sagas come back.", coming: coming(...adds(1, 3)), keep: [{ oracleId: "Cut 1", name: "Cut 1" }] };

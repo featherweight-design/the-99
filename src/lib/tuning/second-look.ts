@@ -31,8 +31,8 @@ export type LookLine = { card: LookCard; reason: string | null };
 export const LOOK_MODEL = TUNING_MODEL;
 export const LOOK_REPLY_TOKENS = 8_000;
 /** Its input ceiling: at N = 20 up to 60 lines (each list keeps up to `askFor(20)` = 30) at about 250 tokens each for a card's
- *  facts and its reason, up to 12 plan cards and those the reasons name, and about 1,000 of rules. A longer prompt is not sent (`prepareLook`). */
-export const LOOK_INPUT_TOKENS = 20_000;
+ *  facts and its reason, up to 12 plan cards and those the reasons name, and about 3,500 of rules. A longer prompt is not sent (`prepareLook`). */
+export const LOOK_INPUT_TOKENS = 23_000;
 /** Its own deadline. It writes a line a cut: 3 to 9 seconds over 5 to 13 cuts, 22 seconds and 3,478 tokens over 30, the most a run names
  *  (`eval:tuning-compare`, 2026-12-25). The player waits on it, so a slow one is given up and the lists stand. */
 export const LOOK_TIMEOUT_MS = 40_000;

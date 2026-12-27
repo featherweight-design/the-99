@@ -50,7 +50,7 @@ type SuggestCase = {
 };
 /** The second look alone, on a list of cuts written here: some whose reason misses what the card gives the commander, some that are sound. A cent or two a run. */
 type LookCase = { tool: "look"; id: string; deckId: string; /** The player's note, reworded. */ note: string | null; request?: string; wins?: CasePlan; /** Cards of the deck added after those, up to this many, for a long list's size and time. */ fill?: number; cuts: readonly { oracleId: string; reason: string | null }[]; /** Read instead of `cuts`, as the app looks at its additions first. */ adds?: readonly { oracleId: string; reason: string }[]; /** The cuts are read against `adds`, as the app looks at its cuts second. */ both?: true };
-type CutsCase = { tool: "cuts"; id: string; deckId: string; wins?: CasePlan; /** Cards taken off and put on staging's copy, one for one, to match the list a run was made on. */ off?: readonly string[]; on?: readonly string[] };
+type CutsCase = { tool: "cuts"; id: string; deckId: string; wins?: CasePlan; /** Cards taken off and put on staging's copy, to match the list a run was made on. */ off?: readonly string[]; on?: readonly string[] };
 
 const KRATOS_WINS: CasePlan = {
   text: "The commander hurts players for every creature that does not attack. The deck gives opponents creatures, keeps them from attacking, and ends the game with burst damage.",
@@ -469,7 +469,7 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
   const userId = await ownerOf(c.deckId);
   const env = await resolveFlagsStrict(userId);
   const stored = await readProposedCuts(c.deckId, userId, env);
-  const read = stored && c.on ? await relisted(stored, c, env) : stored;
+  const read = stored && (c.on || c.off) ? await relisted(stored, c, env) : stored;
   const inputs = read && c.wins ? { ...read, wins: await planOf(c.wins, read.isNote ? read.intent : null) } : read;
   if (!inputs || inputs.facts.over === 0) throw new Told(`eval: ${c.id} is not over 100 cards`);
   const { pack } = await readCutsPack(inputs, env);
