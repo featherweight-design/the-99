@@ -215,6 +215,37 @@ export const CASES: readonly (SuggestCase | CutsCase | LookCase)[] = [
     n: 5, aim: { choice: "keep", target: 5, low: 4 }, focus: "drain", ownedOnly: false, wins: KRATOS_WINS,
     request: "Which must-have cards for a burn and drain deck am I missing?",
   },
+  // Runs of 1 to 4 swaps, fewer than the app offers: what one costs, and whether so short a list is still worth a credit (Hugh, 2026-12-27).
+  {
+    tool: "suggest", id: "small-3-kratos", deckId: "7497dd95-4d25-4696-8234-b4f6970e32b3", overviewDeckId: "2bd462de-5f94-47e5-bd29-eabea5921c75",
+    n: 3, aim: { choice: "keep", target: 5, low: 4 }, focus: "drain", ownedOnly: false, wins: KRATOS_WINS,
+    request: "What are the three best swaps for more burn damage?",
+  },
+  {
+    tool: "suggest", id: "small-2-gishath", deckId: "7ad8f2e9-0d94-4da0-98f9-4c26ea3b7d09", overviewDeckId: "904fdc61-e190-4ba5-8e34-2b18fa0584f2",
+    n: 2, aim: { choice: "keep", target: 4 }, focus: "typal:Dinosaur", ownedOnly: false,
+    request: "I have two slots to improve. What gets my commander out sooner?",
+  },
+  {
+    tool: "suggest", id: "small-4-goblins", deckId: "49ac5f28-00cd-41cd-b1ec-8612b611b8b2", overviewDeckId: "7284ff0a-6e76-4dc0-8af5-fc630a403b2b",
+    n: 4, aim: { choice: "up", target: 3 }, focus: "typal:Goblin", ownedOnly: false,
+    request: "What would make this deck hit harder?",
+  },
+  {
+    tool: "suggest", id: "small-1-kratos", deckId: "7497dd95-4d25-4696-8234-b4f6970e32b3", overviewDeckId: "2bd462de-5f94-47e5-bd29-eabea5921c75",
+    n: 1, aim: { choice: "keep", target: 5, low: 4 }, focus: "drain", ownedOnly: false, wins: KRATOS_WINS,
+    request: "What is the one card this deck is missing most?",
+  },
+  {
+    tool: "suggest", id: "small-3-gishath", deckId: "7ad8f2e9-0d94-4da0-98f9-4c26ea3b7d09", overviewDeckId: "904fdc61-e190-4ba5-8e34-2b18fa0584f2",
+    n: 3, aim: { choice: "keep", target: 4 }, focus: "typal:Dinosaur", ownedOnly: false,
+    request: "Am I missing any key Dinosaurs?",
+  },
+  {
+    tool: "suggest", id: "small-2-goblins", deckId: "49ac5f28-00cd-41cd-b1ec-8612b611b8b2", overviewDeckId: "7284ff0a-6e76-4dc0-8af5-fc630a403b2b",
+    n: 2, aim: { choice: "up", target: 3 }, focus: "typal:Goblin", ownedOnly: false,
+    request: "Which two cards would best protect my commander?",
+  },
   { tool: "look", id: "look-kratos", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_WRITTEN, cuts: KRATOS_LOOK_CUTS },
   {
     tool: "look", id: "look-kratos-note", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", wins: KRATOS_WRITTEN, cuts: KRATOS_LOOK_CUTS,
@@ -323,6 +354,8 @@ function reserve(label: string, call: Call, meter: Meter) {
     settle: (usage: ModelUsage | undefined) => {
       const usd = usage && failedAttempts === 0 ? costMicroUsd(call.model, usage) / 1e6 : worst;
       record(args.ledger, { at: new Date().toISOString(), runId: id, source: "realtime:1", usd, requests: 1, settles: id });
+      // The cache's part, so a rerun that read an earlier run's cache is not mistaken for what a first press costs.
+      log(`${label}: $${usd.toFixed(4)}, ${usage?.inputTokens ?? 0} new, ${usage?.cacheWriteTokens ?? 0} cache written, ${usage?.cacheReadTokens ?? 0} cache read, ${usage?.outputTokens ?? 0} out`);
       meter.usd += usd;
       meter.tokensIn += (usage?.inputTokens ?? 0) + (usage?.cacheReadTokens ?? 0) + (usage?.cacheWriteTokens ?? 0);
       meter.tokensOut += usage?.outputTokens ?? 0;
