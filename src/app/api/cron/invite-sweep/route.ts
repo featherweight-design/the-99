@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
+import { alertFreeCredits } from "../../../../lib/admin/free-credit-alert";
 import { purgeAnonymousReports } from "../../../../lib/feedback/purge";
 import { purgeLaunchList } from "../../../../lib/flyer/launch-purge";
 import { sweepFlyerClaims } from "../../../../lib/flyer/sweep";
@@ -26,7 +27,8 @@ export const maxDuration = 300;
  * (the date set on the admin launch list card, else `FLYER_LAUNCH_DATE`; neither set, nothing is deleted), and deletes
  * signed-out problem reports (`feedback` rows with no `user_id`) 90 days after they were filed (`feedback/purge.ts`),
  * and reconciles the wishlist sync (`wishlist/sync.ts`): every player with it on who is due or not synced for a day, the
- * backstop for a write that reached their data without a Server Action.
+ * backstop for a write that reached their data without a Server Action. Last, it mails the owner when the month's free
+ * credits pass a mark (`admin/free-credit-alert.ts`).
  */
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -81,11 +83,19 @@ export async function GET(req: NextRequest) {
       syncNote = `failed${typeof scode === "string" && /^[0-9A-Z]{5}$/.test(scode) ? ` (${scode})` : ""}`;
       captureServerError("invite-sweep-wishlist-sync", syncError);
     }
+    // The owner's free credit mail (`admin/free-credit-alert.ts`). Its own try/catch: it is a courtesy beside the sweeps.
+    let freeCredits: { told: number | null } | { error: true };
+    try {
+      freeCredits = await alertFreeCredits();
+    } catch (alertError) {
+      freeCredits = { error: true };
+      captureServerError("invite-sweep-free-credits", alertError);
+    }
     // Counts only, never an id or an address.
-    console.info(`[invite-sweep] returned ${report.returned}, revoked ${report.revoked}, reconciled ${report.reconciled}, kept ${report.kept}; flyer released ${flyer.released}, kept ${flyer.kept}; launch list ${purgeNote}; signed-out reports ${reportNote}; wishlist sync ${syncNote}`);
+    console.info(`[invite-sweep] returned ${report.returned}, revoked ${report.revoked}, reconciled ${report.reconciled}, kept ${report.kept}; flyer released ${flyer.released}, kept ${flyer.kept}; launch list ${purgeNote}; signed-out reports ${reportNote}; wishlist sync ${syncNote}; free credit mail ${"error" in freeCredits ? "failed" : freeCredits.told ?? "none"}`);
     await pingHeartbeat(process.env.BETTERSTACK_HEARTBEAT_INVITE_SWEEP);
     logEvent("cron.run", { cron: "invite-sweep", result: "ok", ms: Date.now() - started });
-    return Response.json({ ...report, flyer, launchList, anonReports, wishlistSync });
+    return Response.json({ ...report, flyer, launchList, anonReports, wishlistSync, freeCredits });
   } catch (error) {
     const code = (error as { cause?: { code?: unknown }; code?: unknown })?.cause?.code ?? (error as { code?: unknown })?.code;
     console.error(`[invite-sweep] sweep failed${typeof code === "string" && /^[0-9A-Z]{5}$/.test(code) ? ` (${code})` : ""}`);

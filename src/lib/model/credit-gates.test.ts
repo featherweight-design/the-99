@@ -145,6 +145,9 @@ const NOT_CREDITS = new Set([
   "lib/admin/account-page.ts:presses",
   // A player's Suggested changes runs that found nothing in a day (`v2/misses.ts`): runs, whatever each cost.
   "lib/tuning/v2/misses.ts:runs",
+  // The owner's free credit mail: runs and players in the month, beside their dollars. Never a balance.
+  "lib/admin/free-credit-alert.ts:runs",
+  "lib/admin/free-credit-alert.ts:players",
 ]);
 const stripComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|\s)\/\/.*$/gm, "$1");
 

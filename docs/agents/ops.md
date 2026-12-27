@@ -90,6 +90,10 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
 
 Each saved problem report (`sendProblemReport`, signed in or out) is offered to the owner by mail from an `after()` (`src/lib/feedback/report-mail.ts`), through the invite mail path (`sendMail`, so the recipient limits apply: 3 an hour and 10 a day, which also bounds what reports can take of the shared daily send cap; a report past them is saved and shown in Admin feedback, not mailed). `PROBLEM_REPORT_EMAIL_TO` is the recipient: Production scope only, marked Sensitive; unset (Preview, staging, local) means no mail, and the report is saved either way. The body holds the page, coarse device, error ids and the reader's words (escaped, capped at 1200 characters; the html part carries a zero-width space after `.`, `:` and `@` so no client links it), never a user id, address or name. Resend tag `problem-report`. A Resend refusal or a throw reaches Sentry (`report-mail`); a limit refusal only logs.
 
+## Free credit mail (Hugh, 2026-12-27)
+
+The hourly invite sweep mails the owner when the month's free credits have cost $75, and again at $150 (`FREE_CREDIT_MARKS_USD`, `src/lib/admin/free-credit-alert.ts`). It only tells: no player is limited or paused, which Hugh turned down on 2026-12-26. Free is every player run that no plan or pack funded (`PAID_SOURCES`), the owner's own runs left out, refunded runs included because they were billed; the month is UTC. It goes to `PROBLEM_REPORT_EMAIL_TO`. The highest mark mailed is the month's `free_credit_alert_usd` row in `admin_settings`, written only after the mail is taken, so a failed send is tried again the next hour and reaches Sentry (`free-credit-alert`).
+
 ## Anonymous reads (launch epic F3 groundwork, PR 2)
 
 `observeAnonymousHit(headers)` (`src/lib/rate/anon.ts`) is the visitor-keyed observe-only counter, for the public card and commander pages and the landing entry, which call it on every render. It is called from the route (after the response, through `after()`), never from `proxy.ts`. Observe-only and unconditional (no switch since `RATE_LIMIT_ENABLED` was retired), every failure swallowed.

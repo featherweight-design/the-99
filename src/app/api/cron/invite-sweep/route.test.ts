@@ -12,6 +12,8 @@ const ping = vi.hoisted(() => vi.fn());
 vi.mock("../../../../lib/cron/heartbeat", () => ({ pingHeartbeat: ping }));
 const syncs = vi.hoisted(() => vi.fn());
 vi.mock("../../../../lib/wishlist/sync", () => ({ reconcileWishlistSyncs: syncs }));
+const alert = vi.hoisted(() => vi.fn());
+vi.mock("../../../../lib/admin/free-credit-alert", () => ({ alertFreeCredits: alert }));
 const { GET } = await import("./route");
 
 const call = (auth?: string) => GET(new Request("https://x/api/cron/invite-sweep", { headers: auth ? { authorization: auth } : {} }) as never);
@@ -24,6 +26,7 @@ describe("GET /api/cron/invite-sweep", () => {
     purge.mockReset().mockResolvedValue({ due: false, deleted: 0 });
     reports.mockReset().mockResolvedValue({ deleted: 0 });
     syncs.mockReset().mockResolvedValue({ checked: 4, synced: 2, failed: 0 });
+    alert.mockReset().mockResolvedValue({ told: null });
     process.env.CRON_SECRET = "s3cret";
     ping.mockReset().mockResolvedValue(undefined);
     process.env.BETTERSTACK_HEARTBEAT_INVITE_SWEEP = "https://hb.example/invite-sweep";
@@ -50,7 +53,15 @@ describe("GET /api/cron/invite-sweep", () => {
   it("sweeps on the cron's bearer token and answers its counts", async () => {
     const res = await call("Bearer s3cret");
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ returned: 2, revoked: 1, reconciled: 0, kept: 0, flyer: { released: 3, kept: 1 }, launchList: { due: false, deleted: 0 }, anonReports: { deleted: 0 }, wishlistSync: { checked: 4, synced: 2, failed: 0 } });
+    expect(await res.json()).toEqual({ returned: 2, revoked: 1, reconciled: 0, kept: 0, flyer: { released: 3, kept: 1 }, launchList: { due: false, deleted: 0 }, anonReports: { deleted: 0 }, wishlistSync: { checked: 4, synced: 2, failed: 0 }, freeCredits: { told: null } });
+  });
+
+  it("still answers the sweeps when the free credit mail fails", async () => {
+    alert.mockRejectedValueOnce(new Error("down"));
+    const res = await call("Bearer s3cret");
+    expect(res.status).toBe(200);
+    expect((await res.json()).freeCredits).toEqual({ error: true });
+    expect(ping).toHaveBeenCalled();
   });
 
   it("answers the launch-list purge's report beside the others", async () => {
@@ -63,7 +74,7 @@ describe("GET /api/cron/invite-sweep", () => {
     const err = vi.spyOn(console, "info").mockImplementation(() => {});
     const res = await call("Bearer s3cret");
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ returned: 2, revoked: 1, reconciled: 0, kept: 0, flyer: { released: 3, kept: 1 }, launchList: { error: true }, anonReports: { deleted: 0 }, wishlistSync: { checked: 4, synced: 2, failed: 0 } });
+    expect(await res.json()).toEqual({ returned: 2, revoked: 1, reconciled: 0, kept: 0, flyer: { released: 3, kept: 1 }, launchList: { error: true }, anonReports: { deleted: 0 }, wishlistSync: { checked: 4, synced: 2, failed: 0 }, freeCredits: { told: null } });
     expect(err.mock.calls.flat().join(" ")).toContain("purge failed (40P01)");
     expect(err.mock.calls.flat().join(" ")).not.toContain("a@x.dev");
     err.mockRestore();
@@ -79,7 +90,7 @@ describe("GET /api/cron/invite-sweep", () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     const res = await call("Bearer s3cret");
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ returned: 2, revoked: 1, reconciled: 0, kept: 0, flyer: { released: 3, kept: 1 }, launchList: { due: false, deleted: 0 }, anonReports: { error: true }, wishlistSync: { checked: 4, synced: 2, failed: 0 } });
+    expect(await res.json()).toEqual({ returned: 2, revoked: 1, reconciled: 0, kept: 0, flyer: { released: 3, kept: 1 }, launchList: { due: false, deleted: 0 }, anonReports: { error: true }, wishlistSync: { checked: 4, synced: 2, failed: 0 }, freeCredits: { told: null } });
     expect(info.mock.calls.flat().join(" ")).toContain("signed-out reports failed (40P01)");
     expect(info.mock.calls.flat().join(" ")).not.toContain("a@x.dev");
     info.mockRestore();
