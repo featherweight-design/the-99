@@ -72,6 +72,12 @@ describe("a refused start is never silent", () => {
     expect(guidedChoice({ ...offer(2, { used: 0, limit: 3 }), v2: true }).state).toBe("ready");
   });
 
+  it("counts the most held of one kind when no one kind can pay, and names the day the weekly ones are all back", () => {
+    const refillAt = new Date("2027-02-16T12:00:00Z");
+    expect(guidedChoice({ ...offer(2, { used: 2, limit: 3, earned: 2, weekly: true, refillAt }), v2: true })).toMatchObject({ state: "short", hold: "split", have: 3, most: 2 });
+    expect(guidedChoice({ ...offer(2, { used: 2, limit: 3, weekly: true, refillAt }), v2: true })).toMatchObject({ state: "short", hold: "wait", have: 1, refillAt });
+  });
+
   it("names the welcome lot only while it would pay for the run, and says which build the row starts (N1, Q1)", () => {
     const paid = { used: 2, limit: 2 };
     expect(guidedChoice({ ...offer(2, { ...paid, welcome: 15 }), v2: true })).toMatchObject({ state: "ready", welcomeLeft: 15, v2: true });

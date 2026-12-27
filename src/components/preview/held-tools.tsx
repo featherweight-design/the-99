@@ -72,7 +72,7 @@ const GUIDED: Record<Exclude<StateOf<"guidedBuild">, "refused" | "shortDays" | "
 export function HeldGuided({ state, nowMs }: { state: StateOf<"guidedBuild">; nowMs: number }) {
   if (state === "refused") return <RefusedLine />;
   if (state === "shortDays" || state === "shortKinds") {
-    const why = state === "shortDays" ? { have: 1, hold: "wait" as const, nextFree: new Date(nowMs + 4 * 24 * 60 * 60 * 1000) } : { have: 3, hold: "split" as const };
+    const why = state === "shortDays" ? { have: 1, hold: "wait" as const, refillAt: new Date(nowMs + 4 * 24 * 60 * 60 * 1000) } : { have: 3, hold: "split" as const, most: 2 };
     return <Tab><BuildChoice commander={DECK} commanderHref={null} picks={[]} value="free" onChange={nothing} guided={{ state: "short", payments: true, welcomeLeft: 0, v2: true, weekly: true, ...why }} /></Tab>;
   }
   const shown = run(nowMs, { ...GUIDED[state], ...(state === "slow" ? { createdAt: new Date(nowMs - 200_000) } : {}) });

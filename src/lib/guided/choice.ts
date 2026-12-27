@@ -12,8 +12,10 @@ export type GuidedChoice = {
   have: number;
   /** Why it is short. */
   hold?: RunHold;
-  /** With weekly free credits, when the next one comes back. */
-  nextFree?: Date | null;
+  /** With a `split` hold: the most credits held of one kind, which is all one build could use. */
+  most?: number;
+  /** With weekly free credits, when all of them are back. */
+  refillAt?: Date | null;
   /** The free credits are a week's, which can cover a build. */
   weekly?: boolean;
   /** Whether Get more credits can be offered. */
@@ -41,5 +43,5 @@ export function guidedChoice(offer: GuidedOffer): GuidedChoice {
   const state = !offer.v2 && offer.strategies.length === 0 ? "none" : hold ? "short" : "ready";
   // Q1 (Hugh 2026-12-21): the welcome line shows whenever the welcome lot pays for the run. Said, never pre-picked.
   const welcomeLeft = state === "ready" && runFunding(a, units).source === "welcome" ? a.welcome ?? 0 : 0;
-  return { state, have, payments: a.payments, welcomeLeft, v2: offer.v2 === true, ...(hold ? { hold } : {}), ...(a.weekly ? { weekly: true, nextFree: a.reopensAt ?? a.nextAt } : {}) };
+  return { state, have, payments: a.payments, welcomeLeft, v2: offer.v2 === true, ...(hold ? { hold } : {}), ...(hold === "split" ? { most: Math.max(freeCount(a), a.welcome ?? 0, a.plan ?? 0, a.earned ?? 0, a.gift ?? 0, a.pack ?? 0) } : {}), ...(a.weekly ? { weekly: true, refillAt: a.refillAt ?? null } : {}) };
 }

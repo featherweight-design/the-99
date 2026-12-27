@@ -9,6 +9,7 @@ import {
   allowanceFrom,
   WEEKLY_WINDOW_MS,
   afterWelcome,
+  refillAt,
   freeRoom,
   freeRule,
   paidRoom,
@@ -307,7 +308,7 @@ export async function readAllowance(userId: string, now: Date = new Date(), feat
   const free = afterWelcome(rules.get(userId)!, totals.welcome);
   const allowance: Allowance = {
     ...allowanceFrom(rows, now, free.limit, free.windowMs),
-    ...(free.windowMs === WEEKLY_WINDOW_MS ? { weekly: true } : {}),
+    ...(free.windowMs === WEEKLY_WINDOW_MS ? { weekly: true, refillAt: refillAt(rows, now, free.windowMs) } : {}),
     ...(paid ? { ...totals, planExpiresAt: earliestPlanExpiry(balances), welcomeExpiresAt: welcomeLotExpiry(balances), planExpiring: planCreditsExpiringAt(balances, earliestPlanExpiry(balances)), planByExpiry: planCreditsByExpiry(balances), paidUsedToday: paid.used, paidLimit: paid.limit, paidBackAt: paid.reopensAt, paidNextAt: paid.nextAt } : {}),
   };
   const refusal = spendRefusal({

@@ -9,6 +9,7 @@ import {
   RESERVATION_TTL_MS,
   WEEKLY_WINDOW_MS,
   afterWelcome,
+  refillAt,
   allowanceFrom,
   counts,
   hasCredit,
@@ -317,6 +318,13 @@ describe("the weekly free credit", () => {
     expect(freeRule({ ...base, weekly: false })).toEqual({ limit: 1, windowMs: ALLOWANCE_WINDOW_MS });
     expect(freeRule({ ...base, groupAllowances: [5] })).toEqual({ limit: 5, windowMs: ALLOWANCE_WINDOW_MS });
     expect(freeRule({ ...base, owner: true })).toEqual({ limit: MODEL_OWNER_DAILY_ALLOWANCE, windowMs: ALLOWANCE_WINDOW_MS });
+  });
+
+  it("is full again when the last credit used comes back, not the first", () => {
+    const now = new Date("2027-02-10T12:00:00Z");
+    const spent = (days: number) => ({ status: "spent" as const, createdAt: new Date(now.getTime() - days * ALLOWANCE_WINDOW_MS), units: 1 });
+    expect(refillAt([spent(5), spent(1), spent(8)], now, WEEKLY_WINDOW_MS)).toEqual(new Date("2027-02-16T12:00:00Z"));
+    expect(refillAt([spent(8)], now, WEEKLY_WINDOW_MS)).toBeNull();
   });
 
   it("waits while the welcome credits could pay for any run, where a daily rule does not", () => {

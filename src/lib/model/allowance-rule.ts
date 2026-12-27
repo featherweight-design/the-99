@@ -193,6 +193,8 @@ export type Allowance = {
   paused?: boolean;
   /** Reward credits: the free credits are a week's, not a day's, and `limit` is 0 while it waits for the welcome credits. OPTIONAL likewise. */
   weekly?: boolean;
+  /** With `weekly`, when every free credit used is back (`refillAt`), or null when none is out. */
+  refillAt?: Date | null;
   /** Credits left in lots (`credit-rule.ts`), spent only once `used` reaches `limit`, in `SOURCE_RANK`'s order:
    *  the welcome lot first, then plan, then earned, then gift, then pack credits. OPTIONAL like `ownerShare`, and absent while
    *  the player holds no lot. */
@@ -353,6 +355,12 @@ export function needsMoreCredits(
 function expiresAt(row: LedgerRow, windowMs: number): number {
   const ttl = row.status === "reserved" ? RESERVATION_TTL_MS : windowMs;
   return row.createdAt.getTime() + ttl;
+}
+
+/** When every counted credit is back, so the allowance is full again, or null when it is full now. */
+export function refillAt(rows: readonly LedgerRow[], now: Date, windowMs: number): Date | null {
+  const ends = rows.filter((r) => counts(r, now, windowMs)).map((r) => expiresAt(r, windowMs));
+  return ends.length > 0 ? new Date(Math.max(...ends)) : null;
 }
 
 /**

@@ -128,9 +128,9 @@ export function BuildChoice({ value, onChange, commander, partner, picks, comman
   const hydrated = useHydrated();
   /** Why no credits can start it. A day is the reader's own, so it waits for hydration. */
   const shortLine = (c: GuidedChoice) => {
-    if (c.hold === "split") return gc.shortSplit;
+    if (c.hold === "split") return gc.shortSplit(c.most ?? 0);
     if (!c.payments && !c.weekly) return gc.shortOff(c.have);
-    return `${gc.shortMore(c.have)}${hydrated && c.nextFree ? g.shortNext(localDay(c.nextFree)) : ""}`;
+    return `${gc.shortMore(c.have)}${hydrated && c.refillAt ? g.shortRefill(localDay(c.refillAt)) : ""}`;
   };
   const reading = guided !== null && guided.state === "reading";
   const guidedOff = guided !== null && guided.state !== "ready" && !reading;
@@ -208,7 +208,8 @@ export function BuildChoice({ value, onChange, commander, partner, picks, comman
                   </button>
                 )}
                 {r.reason && (
-                  <span id={reasonId} className="whitespace-pre-line font-mono text-[11px] leading-[1.5]" style={{ color: "var(--warning)" }}><CreditsText text={r.reason} /></span>
+                  // Runs under the radio too (its 18px and the 12px gap), so the split line keeps to one line on a phone.
+                  <span id={reasonId} className="-mr-[30px] whitespace-pre-line font-mono text-[11px] leading-[1.5]" style={{ color: "var(--warning)" }}><CreditsText text={r.reason} /></span>
                 )}
               </span>
               <span aria-hidden className="mt-[2px] flex h-[18px] w-[18px] flex-none items-center justify-center rounded-full border border-solid" style={{ borderColor: on ? "var(--accent)" : "var(--border-strong)" }}>
