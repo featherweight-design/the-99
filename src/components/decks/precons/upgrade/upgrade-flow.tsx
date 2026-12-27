@@ -222,13 +222,15 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm, 
     const strategy = strategiesFor(panel, picks.commander).find((x) => x.key === picks.strategy);
     if (!strategy || !complete(picks)) return { press: copy.strategy.none, line: null, off: true, onPress: next };
     const done = picks;
+    // Weekly free credits can cover a run, so a weekly reader is never told a free credit covers 1.
+    const few = weekly ? copy.strategy.shortWeekly : copy.strategy.freeOnly;
     return {
       press: copy.strategy.press(strategy.label),
       // The shortfall, at 1 credit and at 0, takes `freeOnly` with `Get more credits` under it while payments are on (calls 2 and 3;
       // the R2d board drew the link the build had left out). Every other blocked reader keeps the shipped line: a paid limit that
       // is shut, the owner's share or the pause is never answered by buying credits.
       line: blocked
-        ? (short ? creditsCopy.withMore(weekly ? copy.strategy.shortWeekly : copy.strategy.freeOnly, payments) : funding.source === "short" ? copy.strategy.freeOnly : creditSpent(panel.allowance))
+        ? (short ? creditsCopy.withMore(few, payments) : funding.source === "short" ? few : creditSpent(panel.allowance))
         : copy.strategy.line(creditCount(panel.allowance)),
       off: blocked || !onConfirm,
       onPress: () => run(done),
