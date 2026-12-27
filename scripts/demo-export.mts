@@ -53,6 +53,7 @@ import { projected as committedFile } from "../src/lib/demo/projected";
 import { CARD_DETAILS_FORMAT, decodeCardDetails, mergeCardChunks } from "../src/lib/demo/card-details";
 import { committedCardChunks } from "../src/lib/demo/card-details/all";
 import type { DemoCardData, DemoCardDetails, DemoDeckCombo } from "../src/lib/demo/project-cards";
+import type { DemoDeckRole } from "../src/lib/demo/project-decks";
 
 const OUT = fileURLToPath(new URL("../src/lib/demo/projected.generated.ts", import.meta.url));
 /** The card details' own chunk (`card-details.ts`): fetched on the first press, not with the step data. */
@@ -193,7 +194,7 @@ async function readCardDetails(openable: readonly string[]): Promise<DemoCardDet
  * state, `inScope` and the Add foot. The read is `loadCardDetail`'s own combo read with that deck's scope (`card-detail.ts`),
  * called directly so a failure throws into `failures` instead of reading as a card with no combos.
  */
-async function readDeckCombos(steps: Pick<Committed, "collection" | "choose" | "decks" | "suggested" | "cuts" | "topOff" | "mana" | "fits">, details: DemoCardDetails, only?: ReadonlySet<string>) {
+async function readDeckCombos(steps: Pick<Committed, "collection" | "choose" | "decks" | "suggested" | "cuts" | "topOff" | "mana" | "fits">, details: DemoCardDetails, only?: Record<DemoDeckRole, string[]>) {
   const { loadCardCombos, CARD_COMBOS_SHORTLIST } = await import("../src/lib/combos/near-combos");
   const { comboScopeIds } = await import("../src/lib/decks/combo-scope");
   const byRole = demoDeckCardIds(steps);
@@ -201,7 +202,7 @@ async function readDeckCombos(steps: Pick<Committed, "collection" | "choose" | "
   for (const role of ["played", "over", "under"] as const) {
     const deck = steps.decks[role];
     const scope = { oracleIds: comboScopeIds(deck), commanderOracleIds: [deck.commander.oracleId, ...(deck.partner ? [deck.partner.oracleId] : [])] };
-    const ids = only ? byRole[role].filter((id) => only.has(id)) : byRole[role];
+    const ids = only ? only[role] : byRole[role];
     for (const [id, r] of await inPairs(ids, (oracleId) => loadCardCombos({ userId, oracleId, maxPieces: 2, cap: CARD_COMBOS_SHORTLIST, deck: scope, store: "manapool" }))) {
       if (r.status === "rejected") failures.push(`deck combos: the ${role} deck's read failed for ${id}`);
       // As `withCardCombos` lays it on: the block only where there is a combo.
@@ -443,9 +444,13 @@ async function withCardDetails(committed: Committed, values: Partial<Committed>)
   const open = new Set(openable);
   const cardDetails: DemoCardDetails = { ...Object.fromEntries(Object.entries(kept).filter(([id]) => open.has(id))), ...fresh };
   const dropped = Object.keys(kept).filter((id) => !open.has(id)).length;
-  // The new cards' combos as their deck reads them, beside the ones already written.
-  const added = await readDeckCombos(steps, cardDetails, new Set(Object.keys(fresh)));
-  const deckCombos = { played: { ...combos?.played, ...added.played }, over: { ...combos?.over, ...added.over }, under: { ...combos?.under, ...added.under } };
+  // Each deck's combos: the ones already written for the cards it still opens, and a read for each card new to it or to the file.
+  const was = demoDeckCardIds(committed);
+  const now = demoDeckCardIds(steps);
+  const byRole = <T,>(of: (role: DemoDeckRole) => T): Record<DemoDeckRole, T> => ({ played: of("played"), over: of("over"), under: of("under") });
+  const stays = byRole((role) => new Set(now[role].filter((id) => was[role].includes(id) && !fresh[id])));
+  const added = await readDeckCombos(steps, cardDetails, byRole((role) => now[role].filter((id) => !stays[role].has(id))));
+  const deckCombos = byRole((role) => ({ ...Object.fromEntries(Object.entries(combos?.[role] ?? {}).filter(([id]) => stays[role].has(id))), ...added[role] }));
   return { values: { ...values, cardDetails, deckCombos }, line: `${Object.keys(fresh).length} cards' details read, ${dropped} dropped` };
 }
 

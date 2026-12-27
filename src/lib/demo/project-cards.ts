@@ -46,8 +46,8 @@ export const CARD_CHUNK_BUDGETS: Record<DemoCardChunk, number> = {
   upgrade: 113_000, // 107,554, 23,294 (24 cards)
   // Measured 2026-12-23 with the Guided build step's example (75 cards of its own; three basics' printings are 190 KB of it), plus about 5%.
   guided: 604_000, // 575,245, 147,040 (75 cards)
-  // Measured 2026-12-27 with the "More interaction" Suggested changes run, which moved a collection card into it, plus about 5%.
-  shared: 85_500, // 81,426, 29,606 (14 cards: Which deck's card and the cards its panel names, and those the upgrade's, Suggested changes' and the Guided build example's cards share with other steps, Sol Ring's printings the largest)
+  // Measured 2026-12-27 with the "More interaction" Suggested changes run, which moved a collection card into it, and again with Through the Breach, plus about 5%.
+  shared: 78_200, // 74,434, 26,368 (14 cards: the cards Which deck's panel names, and those the upgrade's, Suggested changes' and the Guided build example's cards share with other steps, Sol Ring's printings the largest)
 };
 
 /**

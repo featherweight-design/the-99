@@ -1,7 +1,7 @@
 // The card a Find a deck read is about, drawn beside it as the app's card details stand beside that view: the art column's ground,
 // the card, and its printing's price under it. A press opens the card's details, as every card in the demo does. The app hides the
 // card on a phone, where the view covers the details; the demo has no details behind it, so there the card stands over the read.
-import { cardZoomCopy } from "../../../lib/copy/card-surfaces";
+import { cardDetailCopy } from "../../../lib/copy/card-carousel";
 import type { DemoFits } from "../../../lib/demo/project-decks";
 import { PriceTag } from "../../cards/price-tag";
 import { ArtLayer } from "../../ui/art-layer";
@@ -12,7 +12,7 @@ export function DemoFitsCard({ name, shown, onOpen }: { name: string; shown: Dem
       <button
         type="button"
         onClick={onOpen}
-        aria-label={cardZoomCopy.zoomAria(name)}
+        aria-label={cardDetailCopy.triggerAria(name)}
         className="relative aspect-[63/88] w-[160px] max-w-full cursor-pointer overflow-hidden rounded-[12px] border-0 bg-[color:var(--elevated)] p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] focus-visible:[outline-style:solid] @min-[640px]:w-full"
       >
         {shown.imageUri ? <ArtLayer src={shown.imageUri} /> : null}
