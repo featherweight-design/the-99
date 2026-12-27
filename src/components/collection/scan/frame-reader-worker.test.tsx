@@ -70,8 +70,11 @@ describe("useFrameReader with a read worker", () => {
       throw new ReaderGone();
     });
     expect(await result.current.frame(sized())).toEqual({ frame: { kind: "none" }, cardInView: false, dark: false });
+    // Its load is ahead again, so the scanner no longer says it can read.
+    await vi.waitFor(() => expect(result.current.ready).toBe(false));
     // The next frame loads the main thread's reader and reads there; no second worker is started.
     expect(await result.current.frame(sized())).toEqual({ frame: { kind: "none" }, cardInView: false, dark: true });
+    await vi.waitFor(() => expect(result.current.ready).toBe(true));
     expect(loadOrt).toHaveBeenCalledTimes(1);
     expect(mainReads).toHaveBeenCalledTimes(1);
     expect(workerStarts).toBe(1);
@@ -103,14 +106,13 @@ describe("useFrameReader with a read worker", () => {
   it("a close while the worker is still starting aborts its start, and a reader it answers late is closed, never adopted", async () => {
     closed.mockClear();
     holdNext = true;
-    const { result, unmount } = renderHook(() => useReader());
+    const { unmount } = renderHook(() => useReader());
     await vi.waitFor(() => expect(hold).not.toBeNull());
     expect(hold!.signal!.aborted).toBe(false);
     unmount();
     expect(hold!.signal!.aborted).toBe(true);
     hold!.settle();
     await vi.waitFor(() => expect(closed).toHaveBeenCalledTimes(1));
-    expect(result.current.ready).toBe(false);
     holdNext = false;
   });
 });

@@ -1,5 +1,5 @@
 // Production telemetry for the card scanner's fallbacks (lane 9b, 2026-11-21): until now only the scan lab's row saw
-// them. A fallback is already a start-up mark, made once per scanner open (`marks.ts`), so this reads the marks rather
+// them. A fallback is already a start-up mark, made once per load (`marks.ts`), so this reads the marks rather
 // than touching the code that makes them. Three marks are fallbacks:
 //   scan:reader       with `path: "main"`: the read worker was never used (`reason`: why, a `ReaderReason`)
 //   scan:reader-off   the worker was let go mid-session (`stage`: a `ReaderReason`)

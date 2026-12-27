@@ -7,11 +7,16 @@ import type { OutlineStore } from "../../../lib/scan/outline";
 import { sessionHolder } from "../../../lib/scan/sessions";
 import { SCANNER_GPU_START, scannerGpuEmbedder } from "../../../lib/scan/gpu-start";
 import { holdModelLoad } from "../../../lib/scan/model-progress";
-import { resetScanMarks, scanMark } from "../../../lib/scan/marks";
+import { resetScanMarks, scanMark, setScanMarkSink } from "../../../lib/scan/marks";
+import { fallbackReporter } from "../../../lib/scan/fallback-events";
+import { captureScanFallback } from "../../../lib/analytics/posthog";
 import { pageReadsInWorker, ReaderGone, startWorkerReader, type WorkerReader } from "../../../lib/scan/read-worker-client";
 import type { FrameRead } from "./use-card-scan";
 
 type Pipe = Pick<ReturnType<typeof framePipeline>, "read">;
+
+// Module scope, so a second load in the same page session does not send a kind again.
+const reportFallback = fallbackReporter(captureScanFallback);
 
 type Read = Awaited<ReturnType<Pipe["read"]>>;
 
@@ -46,10 +51,10 @@ export function useScanReader(on: boolean): ScanReader {
   const pipe = useRef<Promise<Pipe> | null>(null);
   const alive = useRef(true);
   // This attempt's WebGPU load: the embedder's bytes, kept from the open until the WebGPU embedder settles (it may read
-  // them at open and again after the first answer) or the scanner closes, and the abort its close sends to a runtime
-  // download under way. A close drops the bytes, and the next open reads them from Cache Storage again.
+  // them at open and again after the first answer) or the reader closes, and the abort its close sends to a runtime
+  // download under way. A close drops the bytes, and the next load reads them from Cache Storage again.
   const gpuLoad = useRef<{ bytes: Promise<Uint8Array>; abort: AbortController } | null>(null);
-  // This open's read worker, terminated as the scanner closes, and whether its reads went back to the main thread.
+  // This load's read worker, terminated as the reader closes, and whether its reads went back to the main thread.
   const worker = useRef<WorkerReader | null>(null);
   const mainOnly = useRef(false);
   // The abort for a worker still starting: the close terminates it at once, whatever stage it reached.
@@ -79,6 +84,8 @@ export function useScanReader(on: boolean): ScanReader {
             mainOnly.current = true;
             if (worker.current === reader) worker.current = null;
             if (pipe.current === attempt) pipe.current = null;
+            // The main thread's reader has its own load ahead: until it is in, the scanner is starting, not looking.
+            if (alive.current && sessions.current === held) setReady(false);
           },
         }).finally(() => {
           if (workerStart.current === start) workerStart.current = null;
@@ -145,6 +152,9 @@ export function useScanReader(on: boolean): ScanReader {
     mainOnly.current = false;
     // The start-up marks belong to the load: a scanner reopened on this reader keeps them, and whatever waits on one.
     resetScanMarks();
+    // One `scan_fallback` event per fallback kind per page session (`fallback-events.ts`), one that comes while the list
+    // is being reviewed included; the scan lab sets no sink.
+    setScanMarkSink(reportFallback);
     scanMark("scan:open");
     // Held while on, so a load that finished stays in view (loading L2) through the warm-up; the store lets a finished
     // load go once nothing holds it, so the next load never draws the last one's.
@@ -155,6 +165,7 @@ export function useScanReader(on: boolean): ScanReader {
       alive.current = false;
       setReady(false);
       letGo();
+      setScanMarkSink(null);
       workerStart.current?.abort();
       workerStart.current = null;
       worker.current?.close();

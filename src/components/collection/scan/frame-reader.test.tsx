@@ -40,6 +40,9 @@ vi.mock("../../../lib/scan/webgpu", () => ({
   },
 }));
 
+const { captureScanFallback } = vi.hoisted(() => ({ captureScanFallback: vi.fn() }));
+vi.mock("../../../lib/analytics/posthog", () => ({ captureScanFallback }));
+
 const { useFrameReader, useScanReader } = await import("./frame-reader");
 /** The sheet's reader and one opening of the scanner on it, mounted and closed together. */
 const useReader = (outline?: Parameters<typeof useFrameReader>[1]) => {
@@ -84,6 +87,22 @@ describe("useFrameReader", () => {
     await result.current.frame(sized());
     expect(loadOrt).toHaveBeenCalledTimes(1);
     expect(result.current.ready).toBe(true);
+  });
+
+  it("sends a scan_fallback event for a fallback mark made while the models are held, once, and none after", () => {
+    fail = false;
+    const sheet = renderHook(() => useScanReader(true));
+    const scanner = renderHook(() => useFrameReader(sheet.result.current.read));
+    // The scanner closed for Review: a fallback now is still this load's.
+    scanner.unmount();
+    captureScanFallback.mockClear();
+    scanMark("scan:webgpu-off", { stage: "run" });
+    scanMark("scan:webgpu-off", { stage: "run" });
+    expect(captureScanFallback).toHaveBeenCalledTimes(1);
+    expect(captureScanFallback).toHaveBeenCalledWith({ kind: "webgpu", from: "webgpu", to: "wasm", reason: "run" });
+    sheet.unmount();
+    scanMark("scan:reader-off", { stage: "hang" });
+    expect(captureScanFallback).toHaveBeenCalledTimes(1);
   });
 
   it("loads nothing for a read that lands after the scanner closed", async () => {
