@@ -19,7 +19,7 @@ export const joinCopy = {
   emailPlaceholder: "name@example.com",
   sendCode: "Send code",
   sendingCode: "Sending code…",
-  fine: (name: ThirdPartyName) => personText`${name} won’t see your email. This invite works once, and only for the next 15 minutes.`,
+  fine: (name: ThirdPartyName) => personText`${name} won’t see your email. This invite works once and only for the next 15 minutes.`,
   notAnEmail: "Enter an email address, like name@example.com.",
   codeTitle: "Check your email",
   codeBody: (email: string): Parts => ["We sent a 6-digit code to ", { em: email }, ". It’s valid for 10 minutes."],
@@ -32,19 +32,19 @@ export const joinCopy = {
   codeWrong: "That code isn’t right. Check the email and try again.",
   codeExpired: "That code has expired. Send a new one.",
   okTitle: "Email address confirmed",
-  okBody: (name: ThirdPartyName) => personText`Now make your account. You’ll join as ${name}’s friend.`,
+  okBody: (name: ThirdPartyName) => personText`Once you make your account, you’ll join as ${name}’s friend!`,
   toSignUp: "Continue to sign-up",
   continuing: "Continuing…",
   haveAccountTitle: "You already have an account",
   haveAccountBody: (email: string, name: ThirdPartyName): Parts => [{ em: email }, ...personText` is already on The 99. Sign in, then ask ${name} for a friend link.`],
   signIn: "Sign in",
   expiredTitle: "This invite QR has run out",
-  expiredBody: "An invite QR lasts 15 minutes. Ask whoever showed it to make a new one.",
+  expiredBody: "An invite QR lasts 15 minutes. Ask whoever showed it to you to make a new one.",
   endedTitle: "This invite QR no longer works",
-  endedBody: "Each invite QR works once. Ask whoever showed it to make a new one.",
+  endedBody: "Each invite QR works once. Ask whoever showed it to you to make a new one.",
   haveOne: "Already on The 99?",
   /** Error line on the email step: our recipient limit refused it, so no code went. `wait` is waitPhrase(). (new, for /copy-review) */
-  limited: (wait: string) => `No code was sent: too many emails to that address. Try again in ${wait}.`,
+  limited: (wait: string) => `There have been too many emails to that address, so no code was sent. Try again in ${wait}.`,
   /** Error line on the email step: the day's send cap is spent, so no code went. (new, for /copy-review) */
   capped: "No code was sent. Sending is paused for today. Try again tomorrow.",
   /** R14: a transport failure on Send code, Confirm or Continue to sign-up. The field keeps its text. */
@@ -121,7 +121,7 @@ export const flyerJoinCopy = {
 export const signInCopy = {
   cardWord: "Welcome back",
   title: "Sign in to The\u00A099",
-  body: "Use Google, or type your email.",
+  body: "Use Google or type your email.",
   google: "Continue with Google",
   signingIn: "Signing in…",
   or: "or",
@@ -151,7 +151,7 @@ export const signInCopy = {
   save: "Save and sign in",
   saving: "Saving…",
   tooShort: "That password is too short. Use 8 or more characters.",
-  tooWeak: "That password is too common, so it’s easy to guess. Try three or four words together.",
+  tooWeak: "That password is too common, so it’s easy to guess. Try a combination of words, numbers, and symbols.",
   breached: "That password was in a data breach, so it isn’t safe. Choose one you don’t use anywhere else.",
   hasEmail: "That password has your email in it. Choose one without it.",
   tooLong: "That password is too long. Use 72 characters or fewer.",
@@ -163,7 +163,7 @@ export const signInCopy = {
   cantUse: "This password can’t be used. Reset it to sign in.",
   resetPassword: "Reset password",
   /** G1: back from Google with nothing to sign in to. */
-  googleRefused: "That Google account can’t sign in here. Use your email, or open your invitation link if you’re new.",
+  googleRefused: "That Google account doesn’t work. Try your email or, if you’re new, open the link in your invitation.",
 } as const;
 
 /**
