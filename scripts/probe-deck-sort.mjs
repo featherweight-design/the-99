@@ -429,8 +429,8 @@ async function run() {
         const shoppingGap = await page.evaluate(() => {
           // By its accessible name: under 400px the segment draws "Role", and both spans are in its textContent.
           const byRole = document.querySelector('main [role=radio][aria-label="By role"]');
-          // By role sits in the grouping radiogroup, whose parent holds grouping and sort together.
-          const cluster = byRole?.closest("[role=radiogroup]")?.parentElement;
+          // By role sits in the grouping radiogroup, inside the div that holds grouping and sort together.
+          const cluster = byRole?.closest("div.order-4");
           if (!cluster) return null;
           // Measured INSIDE the cluster, against its own last control — not
           // against the row, whose right edge is far from a short final line and

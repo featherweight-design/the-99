@@ -297,7 +297,8 @@ try {
       const anchors = [names[0], names[4], names[5]]; // kept live throughout
 
       await page.goto(`${BASE}/decks/${deckId}`, { waitUntil: "networkidle" });
-      const groupBtn = onPage(page, "button:visible").filter({ hasText: "By type" }).first();
+      // The switch from 1024px. Below it the grouping is a menu, and By type is what a fresh profile opens on.
+      const groupBtn = onPage(page, "[role=radio]:visible").filter({ hasText: "By type" }).first();
       if ((await groupBtn.count()) > 0) await groupBtn.click();
       const toggle = onPage(page, `button[aria-label="${view}"]`).first();
       if ((await toggle.count()) > 0) await toggle.click();
@@ -383,7 +384,8 @@ try {
       const names = priced.map((c) => c.name);
 
       await page.goto(`${BASE}/decks/${deckId}`, { waitUntil: "networkidle" });
-      const groupBtn = onPage(page, "button:visible").filter({ hasText: "By type" }).first();
+      // The switch from 1024px. Below it the grouping is a menu, and By type is what a fresh profile opens on.
+      const groupBtn = onPage(page, "[role=radio]:visible").filter({ hasText: "By type" }).first();
       if ((await groupBtn.count()) > 0) await groupBtn.click();
       await onPage(page, "[role=tab]:visible").filter({ hasText: /^Shopping/ }).first().click();
 

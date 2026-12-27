@@ -19,7 +19,8 @@ import {
   type DeckSortKey,
   DECK_GROUPING_ARIA,
   DECK_GROUPING_LABELS,
-  DECK_GROUPING_SHORT,
+  deckGroupingCopy,
+  type DeckGrouping,
 } from "../../lib/copy/deck-sort";
 import { PriceStrip, stripDate } from "./price-strip";
 import { useDeckTokens } from "./deck-tokens-context";
@@ -78,8 +79,8 @@ export type AutoControls = { onClear: () => void; onKeepAll: () => void };
 type GroupToggleProps = {
   shoppingCount: number;
   filter: "all" | "shopping";
-  grouping: "type" | "role" | "tag";
-  onGroupingChange: (g: "type" | "role" | "tag") => void;
+  grouping: "type" | "role" | "tag" | "owned";
+  onGroupingChange: (g: "type" | "role" | "tag" | "owned") => void;
   /** Both required, not optional: the well is part of the toolbar from here on, and
    *  an optional pair would let a caller drop the control with no signal. */
   view: DeckView;
@@ -194,6 +195,7 @@ export function GroupToggle({
   const deckTokens = useDeckTokens();
   // By tag is offered only where the deck has tags to read: the reader's own deck (per-deck card tags T5).
   const tagsHere = useDeckCardTags() !== null;
+  const groupings: DeckGrouping[] = tagsHere ? ["type", "role", "tag", "owned"] : ["type", "role", "owned"];
   const joinedTokens = tokenShopping(deckTokens?.read);
   // Absent under Shopping rather than disabled, for the view well's reason: a shopping list is a
   // list of things to buy, and there is nothing on it to lock from here. A locked row keeps its
@@ -315,21 +317,35 @@ export function GroupToggle({
         <div className="order-4 flex items-center gap-[7px] md:order-none md:gap-[10px]">
         {/* The grouping (segmented-switch plan, PR 1): the bar's own well in the quieter neutral tone, a
             radiogroup since it changes how the list is arranged rather than which panel shows. No counts. */}
+        {/* Four groupings and the sort need 1024px for one line: below it the grouping is a menu, as Sort beside it is. */}
+        <span className="hidden lg:contents">
         <SegmentedSwitch
           kind="radio"
           ariaLabel={DECK_GROUPING_ARIA}
           value={grouping}
           onChange={onGroupingChange}
-          segments={[
-            // Three segments and the sort fit a 360 phone only without "By" (per-deck tags R1, T6): under 400px the
-            // segments read Type · Role · Tag, and each keeps its full name for a screen reader.
-            ...(tagsHere ? (["type", "role", "tag"] as const) : (["type", "role"] as const)).map((g) => ({
-              value: g,
-              ariaLabel: DECK_GROUPING_LABELS[g],
-              label: (<><span className="min-[400px]:hidden">{DECK_GROUPING_SHORT[g]}</span><span className="hidden min-[400px]:inline">{DECK_GROUPING_LABELS[g]}</span></>),
-            })),
-          ]}
+          segments={groupings.map((g) => ({ value: g, ariaLabel: DECK_GROUPING_LABELS[g], label: DECK_GROUPING_LABELS[g] }))}
         />
+        </span>
+        <span className="contents lg:hidden">
+        <FilterPanel
+          key={`deck-group-${wide ? "wide" : "compact"}`}
+          compact={!wide}
+          desktopRowMinPx={44}
+          copy={deckGroupingCopy}
+          options={groupings.map((g) => ({ code: g, label: DECK_GROUPING_LABELS[g], count: 0, disabled: false }))}
+          selected={[grouping]}
+          selectionMode="single"
+          selectionOrnament={false}
+          showCounts={false}
+          searchable={false}
+          widthPx={200}
+          footerStatus={false}
+          onToggle={(code) => onGroupingChange(code as DeckGrouping)}
+          onClear={() => {}}
+          onAnnounce={() => {}}
+        />
+        </span>
 
         {/* The order the rows inside those sections take. One mount of the
             panel `/collection`'s own Sort is, in single-select: `By type` names

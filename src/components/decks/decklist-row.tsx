@@ -151,7 +151,7 @@ interface DecklistRowProps {
   inShopping?: boolean;
   /**
    * Held copies L2 (H6): Shopping under By type or By tag, where no Spoken for group names the deck holding a card, so
-   * the marker's tooltip names it. Under By role the group says it, and the row stays nameless (#354).
+   * the marker's tooltip names it. Under By role and By owned the group says it, and the row stays nameless (#354).
    */
   nameHolder?: boolean;
   /**
@@ -218,12 +218,14 @@ export function DecklistRow({
   // count merely moved prints `1 → 2` in the name's place, and `×2` beside that
   // is the second figure saying the same thing.
   const pendingChange = usePendingChange();
+  // The deck's copies, where By owned draws a stack as several rows: the ✕ and the draft's move are the whole stack's.
+  const stack = card.stack ?? card.quantity;
   const pendingMove = pendingChange?.moves.get(card.oracleId);
   const isPendingChange = pendingMove !== undefined;
   // A move out of a count the version already held, as against a card it did
   // not hold at all. Only the former has a pair to print, and it prints the same
   // pair whichever way the count went.
-  const recounted = pendingMove && pendingMove.from > 0 && pendingMove.to > 0 ? pendingMove : null;
+  const recounted = card.stack === undefined && pendingMove && pendingMove.from > 0 && pendingMove.to > 0 ? pendingMove : null;
 
   // THE BASICS STEPPER (handoff `design_handoff_the99_basic_lands_stepper`, R2): on a basic land's row,
   // `− count +` takes the ✕'s place and the `×N`'s. Not on a commander (H28), a read-only precon list, or
@@ -346,8 +348,8 @@ export function DecklistRow({
   // One slot's classes for this row, with the leading space, or nothing when the row takes no Shopping slots.
   const withAt = (k: keyof LineSlots) => (shopSlots ? ` ${SHOPPING_SLOTS[k]}` : "");
   // An All row's pip track and the ✕ are its fixed right-hand columns (L6): the pip track and the ✕ sit last by `order`, so the
-  // marker, the price, the auto tag and the lock mark all flow left of them. A basic land's stepper row and a read-only precon row
-  // keep the order they had.
+  // marker, the price, the auto tag and the lock mark all flow left of them. A basic land's stepper takes both
+  // columns' width instead, so its auto tag ends where every other row's does. A read-only precon row keeps the order it had.
   const allFixedCols = !shopSlots && !readOnly && !basicRow;
   const endCol = allFixedCols ? " order-2" : "";
   // The finish the glint says, by the film's own rule (only over art). Said in words in the row's description, never twice.
@@ -397,7 +399,7 @@ export function DecklistRow({
   // spent slot keeps it mounted), so drawing its own message too would say the
   // same thing twice. A decremented stack, and a row with no shell above it,
   // still speak for themselves.
-  const shellReportsFailure = reportRemoveFailure !== null && card.quantity <= 1;
+  const shellReportsFailure = reportRemoveFailure !== null && stack <= 1;
   // `selfExcluded` unconditionally: every card on this list is claimed by this
   // deck, and the figures came from a query given this deck's id. Addendum 2 §6.
   // A missing read (null) is the free rendering — see DeckDetailCard.
@@ -643,13 +645,13 @@ export function DecklistRow({
       type="button"
       onClick={isPending ? undefined : handleRemove}
       {...waiting(isPending)}
-      className={`flex-none flex items-center justify-center ${stepperOn ? "w-[22px] h-[20px] pointer-coarse:w-[44px]" : "w-[26px] self-stretch"} ${TOUCH_HIT}${withAt("remove")}${endCol}
+      className={`flex-none flex items-center justify-center ${stepperOn ? "w-[22px] h-[20px] pointer-coarse:w-[36px] pointer-coarse:after:w-full!" : "w-[26px] self-stretch"} ${TOUCH_HIT}${withAt("remove")}${endCol}
         rounded-[6px] bg-transparent border-none text-[13px] leading-none text-[color:var(--border-dashed)]
         active:text-[color:var(--fg-body)] pointer-coarse:active:bg-[color:var(--elevated)]
         group-hover:text-[color:var(--fg-body)] cursor-pointer aria-disabled:cursor-default transition-colors`}
       aria-label={
-        (stepperOn ? basic.count : card.quantity) > 1
-          ? addPanelCopy.row.removeCopyAria(displayName, card.quantity)
+        (stepperOn ? basic.count : stack) > 1
+          ? addPanelCopy.row.removeCopyAria(displayName, stack)
           : addPanelCopy.row.removeAria(displayName)
       }
     >
@@ -661,7 +663,7 @@ export function DecklistRow({
   // control. No message: the lock says it. Outside Lock cards mode, whose toggle owns the slot.
   const lockedSlot = (
     <span
-      className={`flex-none flex items-center justify-center ${stepperOn ? "w-[22px] h-[20px] pointer-coarse:w-[44px]" : "w-[26px] self-stretch"}${withAt("remove")}${endCol}`}
+      className={`flex-none flex items-center justify-center ${stepperOn ? "w-[22px] h-[20px] pointer-coarse:w-[36px]" : "w-[26px] self-stretch"}${withAt("remove")}${endCol}`}
       data-testid="row-lock-mark"
     >
       <LockMark title={lockedCardsCopy.mark.title} />
@@ -672,7 +674,7 @@ export function DecklistRow({
   // control. A locked card keeps its lock there instead (8.3), as it did the ✕; in Lock cards mode the column is the
   // lock toggle, as before. Not on a basic land's stepper row, the commander, a read-only list, Shopping, or a stack of
   // several copies (the box never holds a card the deck still holds, and the ✕ there takes one copy): those keep the ✕.
-  const cardMenu = maybe !== null && !stepperOn && !inShopping && card.quantity <= 1 ? (
+  const cardMenu = maybe !== null && !stepperOn && !inShopping && stack <= 1 ? (
     locked ? lockedSlot : (
       <CardMenu
         name={displayName}

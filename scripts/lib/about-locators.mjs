@@ -99,8 +99,11 @@ export const ABOUT_REGIONS = {
   "decks/your-deck/commit": both("p-deck-top", "d-deck-top", "[data-todo-card] a[href$='/changes']"),
   "decks/your-deck/mix": both("p-deck-top", "d-deck-top", "role=region[name=/^Recommended mix/i]"),
   "decks/your-deck/lock": both("p-deck-top", "d-deck-list", "#panel-deck [data-lock-mode]:visible"),
-  // The grouping well's third segment, drawn on the reader's own deck (per-deck card tags T5); under 400px it reads Tag.
-  "decks/your-deck/by-tag": both("p-deck-top", "d-deck-list", "#panel-deck [aria-label='Group the list'] [aria-label='By tag']:visible"),
+  // The grouping well's third segment, drawn on the reader's own deck (per-deck card tags T5); below 1024px the well is a menu.
+  "decks/your-deck/by-tag": {
+    phone: { capture: "p-deck-top", locator: "#panel-deck button[aria-label^='Group the list']:visible" },
+    desktop: { capture: "d-deck-list", locator: "#panel-deck [aria-label='Group the list'] [aria-label='By tag']:visible" },
+  },
   // The Maybeboard box at the foot of Your deck, holding the fixture's three cards (extras.ts).
   "decks/your-deck/maybe": both("p-deck-maybe", "d-deck-maybe", "[data-maybe-box]"),
   // About refresh R2: the deck head's Sample hand button (unscrolled on a phone; the desktop head shows it beside Export),

@@ -94,8 +94,10 @@ export function DeckCardTile({
   const removeOptimisticCard = useRemoveOptimisticCard();
   const markSlotSpent = useMarkSlotSpent();
   const maybe = useDeckMaybe();
+  // The deck's copies, where By owned draws a stack as several tiles.
+  const stack = card.stack ?? card.quantity;
   const reportRemoveFailure = useReportRemoveFailure();
-  const shellReportsFailure = reportRemoveFailure !== null && card.quantity <= 1;
+  const shellReportsFailure = reportRemoveFailure !== null && stack <= 1;
 
   // `selfExcluded` unconditionally, for the row's reason: every card here is
   // claimed by this deck, and the figures came from a query given its id.
@@ -138,7 +140,7 @@ export function DeckCardTile({
   // added singleton is a bare name there too. More than one copy still shows,
   // because that is a number the reader could not have assumed.
   const draftFigure =
-    pendingMove && !proxied && pendingMove.from > 0
+    card.stack === undefined && pendingMove && !proxied && pendingMove.from > 0
       ? deckVersioningCopy.pending.tilePair(pendingMove.from, pendingMove.to)
       : null;
   // Spoken separately: the figure is drawn in the count's position with no words
@@ -640,7 +642,7 @@ export function DeckCardTile({
             /* A locked card has no ✕ (8.3): its lock is the meta line's, so the column stays as wide and empty, and
                nothing here is pressable or says a word. */
             <span aria-hidden="true" className="flex-none self-stretch w-[44px] md:w-[32px]" data-testid="tile-remove-slot" />
-            ) : maybe !== null && card.quantity <= 1 ? (
+            ) : maybe !== null && stack <= 1 ? (
             /* The ⋮ in the ✕'s column (Maybeboard addendum-move N1, N4): the ✕ becomes the menu's last row. Drawn at rest,
                not on hover: a press nobody can see is one nobody finds. A stack of several copies keeps its ✕, as the row. */
             <CardMenu
@@ -671,8 +673,8 @@ export function DeckCardTile({
                 active:bg-[color:var(--elevated)] active:text-[color:var(--fg-body)] md:active:bg-transparent
                 cursor-pointer aria-disabled:cursor-default transition-[color,background-color,border-color,text-decoration-color,opacity]"
               aria-label={
-                card.quantity > 1
-                  ? addPanelCopy.row.removeCopyAria(card.name, card.quantity)
+                stack > 1
+                  ? addPanelCopy.row.removeCopyAria(card.name, stack)
                   : addPanelCopy.row.removeAria(card.name)
               }
             >
