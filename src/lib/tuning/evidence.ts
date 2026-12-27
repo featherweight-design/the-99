@@ -39,6 +39,8 @@ export type EvidencePack = {
     /** Suggested changes v2 only (`v2/card-facts-read.ts`, prompt v17): its rules text, brief, and whether it is a Game Changer. */
     text?: string;
     gameChanger?: boolean;
+    /** Its mana value, read with them: what `revealHits` counts. Not in the prompt. */
+    mv?: number;
   }[];
   /** Suggested changes v2 only: the legal Game Changers in the deck's colors it does not hold, when the request asks about them. */
   gameChangers?: { name: string; typeLine: string; text?: string }[];
@@ -99,6 +101,8 @@ export type EvidencePack = {
   toward?: { name: string; line: string | null; kept: readonly string[] };
   /** The plan's cards no cut may take on this run, by oracle id (`protectedPlan`): set by `runV2`, as `comboKept` is. */
   planKept?: readonly string[];
+  /** The names of the expensive cards among them that the commander reveals for their mana value (`revealHits`), for the rule the cut stage is told. */
+  hitsKept?: readonly string[];
   /** Every universal staple (`src/lib/staples/universal.ts`), one per oracle card, sorted by name
    *  as round 4 of the eval named them. None is cut just to fix a role count. Absent is none. */
   universal?: { oracleId: string; name: string }[];

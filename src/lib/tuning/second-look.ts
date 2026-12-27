@@ -18,11 +18,11 @@ import { WIN_NOTE_MAX } from "../how-deck-wins/words";
 import type { WinPlan } from "../how-deck-wins/plan";
 import { clashCap, mayClash } from "./clash";
 import { TUNING_MODEL } from "./limits";
-import { PLAN_LINE, planBlock, WINS_LINE } from "./plan-line";
+import { GUARD_LINE, PLAN_LINE, planBlock, RIVALS_LINE, REVEAL_HIT_MV, revealHits, UNCAST_LINE, WINS_LINE } from "./plan-line";
 import { playerText, PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 
 /** One card as the look reads it: its real facts, on one line. */
-export type LookCard = { name: string; manaCost: string | null; typeLine: string; text: string | null };
+export type LookCard = { name: string; manaCost: string | null; typeLine: string; text: string | null; /** Mana value. */ mv?: number };
 /** One suggested line: the card and the reason the player would read. `reason` null: the app withheld the model's own, so the look judges the card and writes one. */
 export type LookLine = { card: LookCard; reason: string | null };
 
@@ -31,8 +31,8 @@ export type LookLine = { card: LookCard; reason: string | null };
 export const LOOK_MODEL = TUNING_MODEL;
 export const LOOK_REPLY_TOKENS = 8_000;
 /** Its input ceiling: at N = 20 up to 60 lines (each list keeps up to `askFor(20)` = 30) at about 250 tokens each for a card's
- *  facts and its reason, up to 12 plan cards and those the reasons name, and about 1,000 of rules. A longer prompt is not sent (`prepareLook`). */
-export const LOOK_INPUT_TOKENS = 20_000;
+ *  facts and its reason, up to 12 plan cards and those the reasons name, and about 3,500 of rules. A longer prompt is not sent (`prepareLook`). */
+export const LOOK_INPUT_TOKENS = 23_000;
 /** Its own deadline. It writes a line a cut: 3 to 9 seconds over 5 to 13 cuts, 22 seconds and 3,478 tokens over 30, the most a run names
  *  (`eval:tuning-compare`, 2026-12-25). The player waits on it, so a slow one is given up and the lists stand. */
 export const LOOK_TIMEOUT_MS = 40_000;
@@ -76,6 +76,7 @@ const NO_REASON_LINE = 'No reason given. When the card is a sound cut, flag it w
 const WEIGH_LINES = [
   `Before the flags, weigh every card going out. First "wants", at most 40 words: what the commander's text rewards, needs or punishes, and what the player's own words and the plan add, each said as what has to happen at the table for it to pay off. When a payoff counts what players do NOT do, or what they are left with, say so in that form.`,
   `Then "out", one entry for each card going out, in order: "gives", at most 15 words, is what that card's text does toward any of those, read as if no reason had been given and worked out from what it causes at the table, not from whether it deals damage, draws or matches a theme itself; write "nothing" when it does nothing toward them. A card that limits, stops, taps or restricts what others do gives a payoff that punishes others for not doing it exactly what it needs, and a partial limit counts: one that closes off only some of their choices, such as attacks on you alone, still leaves more of them undone. Read each card against the cards listed as staying in the deck too: one that sets several of them off at once, or one of them many times over, gives them exactly what they need. Damage to every creature does that beside a card that passes on the damage a creature takes: it is the deck's finisher there, never only a board wipe, even though the creatures die, so a reason that calls it a wipe that works against the plan has "missed" it. A small effect on a single target that sets one off once is still only removal. Then "reason": "nothing_to_miss" when gives is nothing, or is only what any card of its kind gives any deck (removal, mana, a body, card draw), or only that it is one more artifact, creature, legendary card or member of the deck's type, which most of the deck already is; "admits_it" when the reason given owns up to that and argues it is still the weaker card; "missed" when the reason leaves it out or denies it, so a player who acts on it would lose part of the plan without being told. A line with no reason given is "missed" only when that is a main part of the plan, and a card the player asked to take out, by name or by kind, is never "missed". Never also flag a card marked "missed".`,
+  `Three kinds of card count in "gives". ${GUARD_LINE} ${RIVALS_LINE} ${UNCAST_LINE} A reason that says otherwise has "missed" it; one that says the deck has better protection, or a better card for the job, "admits_it".`,
 ];
 
 /** Asked only when too many cuts are of a kind an addition works off (`mayClash`): each cut can be sound alone while together they take out what an addition works off (run 91a84985, 2026-12-26). */
@@ -90,6 +91,7 @@ const systemOf = (rules: readonly string[], weighs: boolean, clashCuts: number |
   "- A card coming in, used as its reason says, makes the commander's own text hurt or cost the player who runs it, and the reason does not say so. \"Each player\" and \"all creatures\" include them: a commander that punishes creatures that did not attack punishes its own player for a creature tapped for an ability instead. This one is \"misleads\" though the reason is only silent: reword it, keeping the case for the card and naming the cost in a few words.",
   "- It takes out a card that does what this commander rewards, or what the player asked for or asked to keep. Read the commander's text first and ask what each card going out gives it to work with.",
   "- It goes against another line: a cut takes out a card that an addition's reason depends on, or a card going out does the job asked for better than one coming in.",
+  "- It says a card that punishes players for something they have, such as nonbasic lands, does little because this deck has little of it. The opponents have it, so the card hits them and spares its player: flag it \"misleads\", and \"drop\" it unless another true reason to cut it is left.",
   ...rules,
   ...(weighs ? WEIGH_LINES : []),
   ...(clashCuts === null ? [] : [clashLine(clashCuts)]),
@@ -120,8 +122,11 @@ export function buildLookPrompt(input: {
   /** Additions that look took off, by name: a cut written while they were coming in may still lean on one. */
   gone?: readonly string[];
 }): { system: string; user: string } {
+  // The model read a 14-mana card as uncastable though the rule was in its prompt, so each such card says it on its own line.
+  const hits = new Set(revealHits(input.commanders.map((c) => c.text ?? "").join("\n"), input.cuts.map((l) => ({ oracleId: l.card.name, typeLine: l.card.typeLine, mv: l.card.mv ?? 0 }))));
+  const hit = (l: LookLine) => (hits.has(l.card.name) ? `\n  What it gives: revealed by the commander, it costs opponents ${l.card.mv} life, one of the deck's biggest hits (${REVEAL_HIT_MV} or more). A reason that leaves this out has "missed" it.` : "");
   const list = (heading: string, lines: readonly LookLine[]) =>
-    lines.length === 0 ? [] : ["", heading, ...lines.map((l) => `- ${cardFacts(l.card)}\n  ${l.reason === null ? NO_REASON_LINE : `Reason given: ${l.reason}`}`)];
+    lines.length === 0 ? [] : ["", heading, ...lines.map((l) => `- ${cardFacts(l.card)}${hit(l)}\n  ${l.reason === null ? NO_REASON_LINE : `Reason given: ${l.reason}`}`)];
   const words = (heading: string, text: string | null, max: number) => (text && text.trim() !== "" ? ["", playerText(heading, text, max)] : []);
   return {
     system: systemOf([...(input.wins ? [WINS_LINE] : []), ...(input.intent?.trim() ? [PLAN_LINE] : [])], input.cuts.length > 0, mayClash(input.adds.map((l) => ({ card: l.card.name, words: l.card.text ?? "" })), input.cuts.map((l) => l.card.typeLine)) ? clashCap(input.cuts.length) : null),

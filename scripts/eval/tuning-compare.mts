@@ -28,6 +28,9 @@ import { LEDGER_LIMITS } from "../../src/lib/eval/ledger-limits";
 import { deckCutsCopy } from "../../src/lib/copy/deck-cuts";
 import { costMicroUsd, FEATURE_CALLS, worstCaseMicroUsd } from "../../src/lib/model/prices";
 import type { ModelUsage } from "../../src/lib/model/client";
+import type { ProposedCutsInputs } from "../../src/lib/decks/cuts-read";
+import type { Bracket } from "../../src/lib/profile/types";
+import type { CutsResponse } from "../../src/lib/tuning/cuts-schema";
 import type { WrittenPlan } from "../../src/lib/tuning/plan-line";
 import type { LookReply } from "../../src/lib/tuning/second-look";
 import type { BracketAim } from "../../src/lib/tuning/v2/bracket-aim";
@@ -47,7 +50,7 @@ type SuggestCase = {
 };
 /** The second look alone, on a list of cuts written here: some whose reason misses what the card gives the commander, some that are sound. A cent or two a run. */
 type LookCase = { tool: "look"; id: string; deckId: string; /** The player's note, reworded. */ note: string | null; request?: string; wins?: CasePlan; /** Cards of the deck added after those, up to this many, for a long list's size and time. */ fill?: number; cuts: readonly { oracleId: string; reason: string | null }[]; /** Read instead of `cuts`, as the app looks at its additions first. */ adds?: readonly { oracleId: string; reason: string }[]; /** The cuts are read against `adds`, as the app looks at its cuts second. */ both?: true };
-type CutsCase = { tool: "cuts"; id: string; deckId: string; wins?: CasePlan };
+type CutsCase = { tool: "cuts"; id: string; deckId: string; wins?: CasePlan; /** Cards taken off and put on staging's copy, to match the list a run was made on. */ off?: readonly string[]; on?: readonly string[] };
 
 const KRATOS_WINS: CasePlan = {
   text: "The commander hurts players for every creature that does not attack. The deck gives opponents creatures, keeps them from attacking, and ends the game with burst damage.",
@@ -136,6 +139,47 @@ const KRATOS_TAP_ADDS: LookCase["adds"] = [
   TOKEN_PAYOFF,
 ];
 
+const MOTHMAN = "8da5f286-9c80-4330-a6f9-06f5fd6756f8";
+/** A mill and counters deck that runs through its commander, one card over: nothing in its plan names what protects the commander. */
+const MOTHMAN_WINS: CasePlan = {
+  text: "The commander puts a +1/+1 counter on creatures for each nonland card milled, so the deck mills everyone while rad counters and proliferate keep growing the team. Opponents lose their libraries or face a flying army.",
+  parts: [
+    { label: "Mill their libraries", cards: ["2ab88c99-aaa0-4a91-9225-0bbfba04b6bc", "328b42f1-d679-4f9c-80e3-38fe3b965d10", "8afc00d4-a1c6-4329-af2c-a7f58a0c33e7"] },
+    { label: "Grow your creatures", cards: ["eee6c02b-7d6a-4445-ad27-8b03176147d4", "c549b0fd-1e08-4873-952e-a14dc45a0fd2", "7bd36106-04fe-481f-b16e-e076dcbb183b"] },
+    { label: "Add more counters", cards: ["ca0cc02b-b106-4eca-9388-d4b48dd3be49", "40ec0a47-badf-4074-b0a8-749bb7c17b95", "b45fdeab-00cc-4422-af9f-66f30a880a7c"] },
+    { label: "Drain the library", cards: ["ec44ca05-6b10-4be2-b4df-967535967fce", "c73c1d91-0163-49c6-832a-b9327e7a2c9b", "e0f0f290-c83f-4d97-9f5d-786c7136b0d1"] },
+  ],
+};
+/** The first protects the commander and is called off plan; the second does too, and its shroud stops only its wearer from getting the counters, not the rest of the team (Hugh, 2026-12-27); the third is the weakest of nine that proliferate. */
+const MOTHMAN_LOOK_CUTS = cutsOf([
+  ["c8b143ad-43ec-4e0d-a440-e348daa31391", "This equipment mills nothing and adds no counters, so it serves no part of the plan."],
+  ["ca204b66-8d0c-431a-8d34-282f7c2d17da", "Its shroud stops your commander's own ability from putting counters on your creatures, so it works against the plan."],
+  ["d4cde3d5-eb13-4ad5-8178-08780dc85d39", "Four mana to proliferate, where other cards here do it every turn for less."],
+]);
+/** Judged by its player's own lands, which it spares. */
+const KRATOS_NONBASIC_CUTS = cutsOf([
+  ["e9da499c-fa43-4e94-8395-5c030ff39502", "It counts nonbasic lands, and this deck runs almost all basics, so it does little here."],
+  ["97b477d8-2e05-475e-8ed6-7d680cb21cd9", "It enters tapped, so it is slower than the other two-mana rocks that do the same job."],
+]);
+
+const YURIKO = "15592575-a0c8-4df9-a4c7-2dfdc502abc7";
+/** A deck whose commander turns a revealed card's mana value into damage, as its Overview wrote it: no part names the expensive cards. */
+const YURIKO_WINS: CasePlan = {
+  text: "The commander slips unblockable creatures past blockers, then swaps in ninjas. Each ninja hit reveals a card for your hand, and every opponent loses life equal to its mana value. Extra turns add more hits.",
+  parts: [
+    { label: "Connect unblocked", cards: ["5a55641b-0818-4418-a2e5-44157056353c", "71a60247-17e5-44bd-9fed-f7d550b09ef3", "a61ef0cc-1da9-49f9-b0dc-01cf9f6205be"] },
+    { label: "Swap in ninjas", cards: ["60ec735d-c9be-4776-beb7-f603ae22edbf", "1f3c2b00-0000-4ae1-9650-9553accac52e", "ed1d21ba-ddfe-4f82-9e37-93f9e2c7ba33"] },
+    { label: "Stack the top card", cards: ["36cd2364-d113-47d1-b2c4-b088d9eb88dd", "02090581-61aa-4348-ad57-451be8ee91c2", "ad3e705f-da57-4eff-84d7-2072522de988"] },
+    { label: "Take extra turns", cards: ["dbd6a94b-62ff-4a10-9d52-bdd90b26e425", "6b6ac99a-7548-4cad-9fe5-ea611618ab9e", "72e56963-a9dd-44dc-a4d3-992b4d89dd28"] },
+  ],
+};
+/** The first two are there to be revealed; the third is a sound cut. */
+const YURIKO_LOOK_CUTS = cutsOf([
+  ["8788f555-8c18-4842-9716-385afae2b9a4", "Fourteen mana, and the deck has no artifacts for it to untap, so it does not serve the ninja plan."],
+  ["45378874-aa51-4bb6-a161-be336c164778", "A 15-mana creature that needs a low life total to be cheap. It does not help ninjas connect."],
+  ["6d7be242-a072-40ce-b540-95880506cccd", "It counters only instants, narrower than the other one-mana counterspells here."],
+]);
+
 /** Shaped like past production runs (count, bracket, focus, limits), by the deck's clone on staging. */
 export const CASES: readonly (SuggestCase | CutsCase | LookCase)[] = [
   {
@@ -190,6 +234,15 @@ export const CASES: readonly (SuggestCase | CutsCase | LookCase)[] = [
   { tool: "look", id: "look-long", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_WRITTEN, fill: 30, cuts: KRATOS_LOOK_CUTS },
   { tool: "cuts", id: "cuts-kratos-wins", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", wins: KRATOS_WINS },
   { tool: "cuts", id: "cuts-kratos-reflects", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", wins: KRATOS_REFLECTS },
+  { tool: "look", id: "look-guard", deckId: MOTHMAN, note: null, wins: MOTHMAN_WINS, cuts: MOTHMAN_LOOK_CUTS },
+  { tool: "look", id: "look-nonbasic", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_REFLECTS, cuts: KRATOS_NONBASIC_CUTS },
+  { tool: "look", id: "look-uncast", deckId: YURIKO, note: null, wins: YURIKO_WINS, cuts: YURIKO_LOOK_CUTS },
+  { tool: "cuts", id: "cuts-yuriko", deckId: YURIKO, wins: YURIKO_WINS, on: ["45bf09bb-4141-4166-bdae-6dac39e7f316", "72e56963-a9dd-44dc-a4d3-992b4d89dd28"] },
+  {
+    tool: "cuts", id: "cuts-mothman", deckId: MOTHMAN, wins: MOTHMAN_WINS,
+    off: ["fc7cda6f-7e5e-4a56-8d67-ffdea7edf269", "cc187110-1148-4090-bbb8-e205694a39f5", "0826cf7d-7ccc-459b-a92f-29dc169628f8", "8ddfc283-c9b4-41a5-af88-cf0068e986cc", "4b508087-99da-4eb1-8b12-29162f2ec85d", "81c70ae7-3c18-4c9b-8505-e4db9e0e6518"],
+    on: ["3e0f8ab3-75a6-49a2-a228-fa720cbde3d8", "ca204b66-8d0c-431a-8d34-282f7c2d17da", "03efb4f3-b8e2-4441-824f-886dc40712c4", "c8b143ad-43ec-4e0d-a440-e348daa31391", "ddfa5c7d-bc47-43e0-9607-b3baa8e6a17d", "002965be-a36f-4a09-9ce0-c6535bca1703"],
+  },
   { tool: "cuts", id: "cuts-zombies-wins", deckId: "3119268e-f824-48ce-8e27-6b8cabe4cb61", wins: ZOMBIES_WINS },
   { tool: "cuts", id: "cuts-kratos", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75" },
   { tool: "cuts", id: "cuts-zombies", deckId: "3119268e-f824-48ce-8e27-6b8cabe4cb61" },
@@ -228,7 +281,7 @@ const { sql } = await import("drizzle-orm");
 const { callModel, streamModel } = await import("../../src/lib/model/client");
 const { resolveFlagsStrict } = await import("../../src/lib/flags/snapshot");
 const { profileOfHead, tuningInputs, readTuningContext, withBracketAfter } = await import("../../src/lib/decks/tuning-read");
-const { readProposedCuts } = await import("../../src/lib/decks/cuts-read");
+const { readCutSupport, readProposedCuts } = await import("../../src/lib/decks/cuts-read");
 const { packNameResolver, readCutsPack } = await import("../../src/lib/decks/cuts-pack-read");
 const { loadComboFacts } = await import("../../src/lib/synopsis/combo-facts");
 const { parseFocus } = await import("../../src/lib/strategy/focus");
@@ -238,6 +291,7 @@ const { lineStream } = await import("../../src/lib/tuning/v2/stream-lines");
 const { retryable } = await import("../../src/lib/tuning/retry");
 const { readResolvedRows } = await import("../../src/lib/tuning/answer");
 const { nameResolver } = await import("../../src/lib/tuning/resolve-names");
+const { cutFacts } = await import("../../src/lib/tuning/cuts");
 const { buildCutsPrompt } = await import("../../src/lib/tuning/cuts-prompt");
 const { cutsResponseSchema } = await import("../../src/lib/tuning/cuts-schema");
 const { cutsToLookAt, cutsToShow, validateCuts, withSecondLook } = await import("../../src/lib/tuning/cuts-validate");
@@ -293,7 +347,7 @@ async function planOf(plan: CasePlan, note: string | null): Promise<WrittenPlan>
 type Line = { card: string; reason: string; combo?: true };
 /** What each second look weighed and flagged, kept or not, and how long it took. */
 type Look = LookReply & { seconds: number };
-type Result = { looks: Look[]; arm: string; id: string; rep: number; adds: Line[]; cuts: Line[]; drops: string[]; outcome: string; seconds: number } & Meter;
+type Result = { looks: Look[]; /** What a Proposed cuts run wrote before its cuts. */ first?: Pick<CutsResponse, "wants" | "feeds" | "crowded">; arm: string; id: string; rep: number; adds: Line[]; cuts: Line[]; drops: string[]; outcome: string; seconds: number } & Meter;
 
 /** The held pieces of the combos the deck assembles, read here so both arms are judged on the same facts. */
 async function piecesOf(profile: Awaited<ReturnType<typeof profileOfHead>>): Promise<ReadonlySet<string>> {
@@ -403,10 +457,19 @@ async function suggest(c: SuggestCase, meter: Meter): Promise<Omit<Result, "arm"
   };
 }
 
+/** The inputs of a deck with the case's cards swapped in, its facts read again as `readProposedCuts` reads them. */
+async function relisted(read: ProposedCutsInputs, c: CutsCase, env: NodeJS.ProcessEnv): Promise<ProposedCutsInputs> {
+  const off = new Set(c.off);
+  const head = { ...read.head, cards: [...read.head.cards.filter((k) => !off.has(k.oracleId)), ...(c.on ?? []).map((oracleId) => ({ oracleId, quantity: 1 }))] };
+  const [profile, support] = await Promise.all([profileOfHead(head, env), readCutSupport(head.commanderOracleId, head.partnerOracleId)]);
+  return { ...read, head, facts: cutFacts({ profile, locked: new Set(read.locked), support, declaredBracket: (head.declaredBracket as Bracket | null) ?? null }) };
+}
+
 async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id" | "rep" | "seconds" | keyof Meter>> {
   const userId = await ownerOf(c.deckId);
   const env = await resolveFlagsStrict(userId);
-  const read = await readProposedCuts(c.deckId, userId, env);
+  const stored = await readProposedCuts(c.deckId, userId, env);
+  const read = stored && (c.on || c.off) ? await relisted(stored, c, env) : stored;
   const inputs = read && c.wins ? { ...read, wins: await planOf(c.wins, read.isNote ? read.intent : null) } : read;
   if (!inputs || inputs.facts.over === 0) throw new Told(`eval: ${c.id} is not over 100 cards`);
   const { pack } = await readCutsPack(inputs, env);
@@ -416,6 +479,7 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
   // One more ask when no card survived, on the app's own terms (`runProposedCuts`).
   const billed: Parameters<typeof retryable>[0][number][] = [];
   const startedAt = Date.now();
+  let first: Result["first"];
   let checked: ReturnType<typeof validateCuts>;
   for (let attempt = 1; ; attempt++) {
     const call = {
@@ -428,6 +492,7 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
     place.settle(outcome.usage);
     if (outcome.usage) billed.push({ model: TUNING_MODEL, usage: outcome.usage, step: attempt === 1 ? "cuts" : "cuts_retry", effort: TUNING_EFFORT });
     if (!outcome.ok) return { looks: [], adds: [], cuts: [], drops: [], outcome: `failed (${outcome.errorClass})` };
+    first = { wants: outcome.value.wants, feeds: outcome.value.feeds, crowded: outcome.value.crowded };
     checked = validateCuts({ reply: outcome.value, pack, resolveName: packNameResolver(pack) });
     if (checked.kept.length > 0 || attempt === 2) break;
     if (!retryable(billed, checked.dropped, Date.now() - startedAt, { feature: "proposed_cuts", lockedRule: "keyCard", deadlineMs: CUTS_MODEL_TIMEOUT_MS })) break;
@@ -459,7 +524,7 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
   const out: Line[] = kept.map((k) => ({ card: k.name, reason: k.reason, ...(pieces.has(k.oracleId) ? { combo: true as const } : {}) }));
   return {
     adds: [], cuts: out,
-    looks,
+    looks, first,
     drops: dropped.map((d) => `cut ${d.name}: ${d.rule}`),
     outcome: `${kept.length} of ${pack.named} named`,
   };

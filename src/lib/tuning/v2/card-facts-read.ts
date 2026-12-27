@@ -13,7 +13,7 @@ import type { BracketAim } from "./bracket-aim";
  * the deck's own rules text. Without them the model cut Nadier's Nightblade from a Food deck for doing nothing with
  * tokens, and offered a banned card for "another Game Changer".
  */
-export type RunCardFacts = ReadonlyMap<string, { text?: string; typeLine?: string; gameChanger: boolean }>;
+export type RunCardFacts = ReadonlyMap<string, { text?: string; typeLine?: string; mv?: number; gameChanger: boolean }>;
 
 type Changer = NonNullable<EvidencePack["gameChangers"]>[number];
 
@@ -27,8 +27,8 @@ export function withCardFacts(pack: EvidencePack, facts: RunCardFacts, gameChang
   return {
     ...pack,
     cards: pack.cards.map((c) => {
-      const text = facts.get(c.oracleId)?.text;
-      return { ...mark(c), ...(text === undefined ? {} : { text }) };
+      const { text, mv } = facts.get(c.oracleId) ?? {};
+      return { ...mark(c), ...(text === undefined ? {} : { text }), ...(mv === undefined ? {} : { mv }) };
     }),
     staples: pack.staples.map((s) => {
       const { typeLine, text } = facts.get(s.oracleId) ?? {};
@@ -77,9 +77,9 @@ type FactsRun = { request: string; aim: BracketAim | null; userId: string; deckI
 export async function readCardFacts(pack: EvidencePack, run: FactsRun): Promise<EvidencePack> {
   const ids = [...new Set([pack.cards, pack.staples, pack.ownedCandidates ?? [], pack.ownedByJob ?? [], pack.maybe ?? [], pack.ownedOffIndex ?? []].flatMap((l) => l.map((c) => c.oracleId)))];
   const [rows, changers] = await Promise.all([
-    db.select({ oracleId: cards.oracleId, typeLine: cards.typeLine, oracleText: cards.oracleText, gameChanger: cards.gameChanger }).from(cards).where(inArray(cards.oracleId, ids)),
+    db.select({ oracleId: cards.oracleId, typeLine: cards.typeLine, oracleText: cards.oracleText, mv: cards.cmc, gameChanger: cards.gameChanger }).from(cards).where(inArray(cards.oracleId, ids)),
     readChangers(pack, run),
   ]);
-  const facts = new Map(rows.map((r) => [r.oracleId, { ...listedText(r.oracleText), typeLine: r.typeLine, gameChanger: r.gameChanger ?? false }]));
+  const facts = new Map(rows.map((r) => [r.oracleId, { ...listedText(r.oracleText), typeLine: r.typeLine, mv: r.mv, gameChanger: r.gameChanger ?? false }]));
   return withCardFacts(pack, facts, changers);
 }

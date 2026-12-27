@@ -48,6 +48,8 @@ export function cutsResponseSchema(named: number) {
     /** Written before any card is named (`WANTS_LINE`; required, since an optional field may come in any order): what pays the deck off, and the cards that feed it without looking like it. Not shown or stored. */
     wants: z.string(),
     feeds: z.array(z.string()),
+    /** The weakest card of each job many cards share (`RIVAL_CARDS_LINE`), also written first and not stored. */
+    crowded: z.array(z.object({ job: z.string(), cards: z.array(z.string()), weakest: z.string(), why: z.string() })),
     cuts: z.preprocess((raw) => (Array.isArray(raw) ? orAll(raw, raw.filter((c) => cutSchema.safeParse(c).success)).slice(0, most) : raw), z.array(cutSchema).min(1).max(most)),
   });
 }

@@ -453,7 +453,10 @@ function towardRules({ toward }: EvidencePack): string[] {
 /** The cut stage's plan rule: what the validator holds it to (`planCard`). */
 function planRules(pack: EvidencePack): string[] {
   const names = pack.wins && pack.planKept ? keptPlanNames(pack.wins, pack.planKept) : [];
-  return names.length > 0 ? [`- Never cut these cards, which carry how the deck wins: ${names.join("; ")}.`] : [];
+  return [
+    ...(names.length > 0 ? [`- Never cut these cards, which carry how the deck wins: ${names.join("; ")}.`] : []),
+    ...(pack.hitsKept ? [`- Never cut these cards, which the deck holds to be revealed for their mana value: ${pack.hitsKept.join("; ")}.`] : []),
+  ];
 }
 
 /** The cut stage's combo rule: what the validator holds it to, with the pieces the player asked out by name left out. */

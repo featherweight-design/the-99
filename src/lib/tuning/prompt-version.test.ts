@@ -10,7 +10,7 @@ describe("PROMPT_VERSION", () => {
 });
 
 describe("PROMPT_VERSION_V2", () => {
-  it("is 26: the cuts are read against what the additions work off", () => {
-    expect(PROMPT_VERSION_V2).toBe(26);
+  it("is 27: the second look counts what protects the commander", () => {
+    expect(PROMPT_VERSION_V2).toBe(27);
   });
 });
