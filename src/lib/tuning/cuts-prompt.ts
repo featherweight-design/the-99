@@ -64,6 +64,7 @@ export function buildCutsPrompt(pack: CutsPack): { system: string; user: string 
     GUARD_LINE,
     RIVALS_LINE,
     UNCAST_LINE,
+    ...(pack.hitsKept ? [prompt.keepHits(pack.cards.filter((c) => pack.hitsKept!.includes(c.oracleId)).map((c) => c.name))] : []),
     SWEEP_LINE,
     ...(pack.wins ? [WINS_LINE, ...(pack.wins.kept.length > 0 ? [prompt.keepPlan(keptPlanNames(pack.wins.plan, pack.wins.kept))] : [])] : []),
     ...(pack.intent ? [PLAN_LINE] : []),
