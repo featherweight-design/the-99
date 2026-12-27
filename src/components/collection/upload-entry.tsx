@@ -142,7 +142,7 @@ export function UploadEntry({
       />
       <div className="mt-[10px] flex items-center justify-between">
         <span className="font-mono text-[11px]" style={{ color: "var(--fg-faint)" }}>
-          {pasteCount > 0 ? importReviewCopy.entry.recognized(pasteCount) : ""}
+          {pasteCount > 0 ? importReviewCopy.entry.listed(pasteCount) : ""}
         </span>
         <div className="flex gap-[8px]">
           <GhostButton
