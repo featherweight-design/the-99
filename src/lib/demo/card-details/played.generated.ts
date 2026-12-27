@@ -27924,749 +27924,21 @@ export const cardDetailsJson: unknown = {
    },
    "proxiedBy": []
   },
-  "717bbb9d-0a5b-4979-a24b-9d54aac7657a": {
-   "oracleId": "717bbb9d-0a5b-4979-a24b-9d54aac7657a",
-   "name": "Shriekmaw",
-   "typeLine": "Creature — Elemental",
-   "manaCost": "{4}{B}",
-   "cmc": 5,
-   "oracleText": "Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)\nWhen this creature enters, destroy target nonartifact, nonblack creature.\nEvoke {1}{B} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)",
-   "keywords": [
-    "Evoke",
-    "Fear"
-   ],
-   "rarity": "uncommon",
-   "colorIdentity": [
-    "B"
-   ],
-   "imageUri": "https://cards.scryfall.io/normal/front/1/8/18e3ebe5-9350-4781-a30d-4fcad034e7a9.jpg?1783926213",
-   "printedName": null,
-   "layout": "normal",
-   "backImageUri": null,
-   "quantity": 1,
-   "printings": [
-    {
-     "setCode": "AFC",
-     "scryfallId": "18e3ebe5-9350-4781-a30d-4fcad034e7a9",
-     "setName": "Forgotten Realms Commander",
-     "collectorNumber": "110",
-     "releasedAt": "2021-07-23",
-     "quantity": 1,
-     "finishes": {
-      "nonfoil": 1
-     },
-     "imageUri": "https://cards.scryfall.io/normal/front/1/8/18e3ebe5-9350-4781-a30d-4fcad034e7a9.jpg?1783926213",
-     "artCropUri": "https://cards.scryfall.io/art_crop/front/e/d/ed2d62c2-85c9-4fd4-8a7e-0017640606be.jpg?1783904559",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "hasOwnArt": true,
-     "flavorName": null
-    }
-   ],
-   "setCodes": [
-    "AFC"
-   ],
-   "primarySetCode": "AFC",
-   "preferredPrinting": null,
-   "availability": {
-    "owned": 1,
-    "hard": 0,
-    "soft": 0,
-    "free": 1,
-    "claims": []
-   },
-   "prices": {
-    "packed": 1,
-    "catalogIds": 15,
-    "catalogKeys": 15,
-    "ambiguousKeys": [],
-    "newestAsOf": 0,
-    "byId": [
-     [
-      0,
-      0
-     ],
-     [
-      1,
-      1
-     ],
-     [
-      2,
-      2
-     ],
-     [
-      3,
-      3
-     ],
-     [
-      4,
-      1
-     ],
-     [
-      5,
-      4
-     ],
-     [
-      6,
-      5
-     ],
-     [
-      7,
-      3
-     ],
-     [
-      8,
-      6
-     ],
-     [
-      9,
-      1
-     ],
-     [
-      10,
-      1
-     ],
-     [
-      11,
-      7
-     ],
-     [
-      12,
-      1
-     ],
-     [
-      13,
-      8
-     ],
-     [
-      14,
-      5
-     ]
-    ],
-    "byKey": [
-     [
-      0,
-      0
-     ],
-     [
-      1,
-      1
-     ],
-     [
-      2,
-      2
-     ],
-     [
-      3,
-      3
-     ],
-     [
-      4,
-      1
-     ],
-     [
-      5,
-      4
-     ],
-     [
-      6,
-      5
-     ],
-     [
-      7,
-      3
-     ],
-     [
-      8,
-      6
-     ],
-     [
-      9,
-      1
-     ],
-     [
-      10,
-      1
-     ],
-     [
-      11,
-      7
-     ],
-     [
-      12,
-      1
-     ],
-     [
-      13,
-      8
-     ],
-     [
-      14,
-      5
-     ]
-    ],
-    "ids": [
-     "ea19eb5e-0d70-42e6-bda2-b13757e08ca6",
-     "1055f518-c15d-4aee-9b91-a4068ec22466",
-     "983dfaaf-d301-4e5e-bc75-aaf779f8f851",
-     "64094fda-c6f9-4177-9a21-c919b8dfbf9f",
-     "9c062442-a84b-4b47-8f84-a7c0abfff41b",
-     "d007da5a-6bd9-433b-b04e-b740e61dfc50",
-     "18e3ebe5-9350-4781-a30d-4fcad034e7a9",
-     "133c5079-0cd7-445a-9256-08f0c4ebe462",
-     "eaca59c9-6a7f-4487-b1a9-e088b97378da",
-     "5aa05888-8766-4443-b4bb-b42150ccc0ec",
-     "ed2d62c2-85c9-4fd4-8a7e-0017640606be",
-     "6c61bd2c-1c73-42f6-aa8b-449aee7e5ddd",
-     "74bfa604-e8af-4f2e-a9a9-38a47f5bd018",
-     "8ce5b89f-ec60-46b5-9160-9255cbb858a9",
-     "a6955188-ed17-47af-95d2-34212939e2d0"
-    ],
-    "keys": [
-     "LRW|139",
-     "C20|136",
-     "CMA|68",
-     "CMD|100",
-     "MKC|139",
-     "TSR|331",
-     "AFC|110",
-     "ARC|24",
-     "C14|160",
-     "DDH|54",
-     "ECC|85",
-     "PLRW|139★",
-     "PLST|CMA-68",
-     "UMA|113",
-     "C15|137"
-    ],
-    "dates": [
-     "2026-09-06T01:13:38.156Z"
-    ],
-    "facts": [
-     [
-      20,
-      394,
-      null,
-      0
-     ],
-     [
-      15,
-      null,
-      null,
-      0
-     ],
-     [
-      22,
-      null,
-      null,
-      0
-     ],
-     [
-      27,
-      null,
-      null,
-      0
-     ],
-     [
-      31,
-      1145,
-      null,
-      0
-     ],
-     [
-      19,
-      null,
-      null,
-      0
-     ],
-     [
-      30,
-      null,
-      null,
-      0
-     ],
-     [
-      null,
-      363,
-      null,
-      0
-     ],
-     [
-      16,
-      175,
-      null,
-      0
-     ]
-    ]
-   },
-   "proxiedBy": []
-  },
-  "dcb9c2a7-ae54-4ddc-a567-640bf4bf4366": {
-   "oracleId": "dcb9c2a7-ae54-4ddc-a567-640bf4bf4366",
-   "name": "Solitude",
+  "02b6900b-219f-4832-8f93-6ef27ee76c0c": {
+   "oracleId": "02b6900b-219f-4832-8f93-6ef27ee76c0c",
+   "name": "Impulsivity",
    "typeLine": "Creature — Elemental Incarnation",
-   "manaCost": "{3}{W}{W}",
-   "cmc": 5,
-   "oracleText": "Flash\nLifelink\nWhen this creature enters, exile up to one other target creature. That creature's controller gains life equal to its power.\nEvoke—Exile a white card from your hand.",
+   "cmc": 7,
+   "manaCost": "{6}{R}",
+   "oracleText": "When this creature enters, you may cast target instant or sorcery card from a graveyard without paying its mana cost. If that spell would be put into a graveyard, exile it instead.\nEncore {7}{R}{R} ({7}{R}{R}, Exile this card from your graveyard: For each opponent, create a token copy that attacks that opponent this turn if able. They gain haste. Sacrifice them at the beginning of the next end step. Activate only as a sorcery.)",
    "keywords": [
-    "Lifelink",
-    "Evoke",
-    "Flash"
+    "Encore"
    ],
-   "rarity": "mythic",
+   "rarity": "rare",
    "colorIdentity": [
-    "W"
+    "R"
    ],
-   "imageUri": "https://cards.scryfall.io/normal/front/4/7/47a6234f-309f-4e03-9263-66da48b57153.jpg?1783926885",
-   "printedName": null,
-   "layout": "normal",
-   "backImageUri": null,
-   "quantity": 1,
-   "printings": [
-    {
-     "setCode": "MH2",
-     "scryfallId": "47a6234f-309f-4e03-9263-66da48b57153",
-     "setName": "Modern Horizons 2",
-     "collectorNumber": "32",
-     "releasedAt": "2021-06-18",
-     "quantity": 1,
-     "finishes": {
-      "nonfoil": 1
-     },
-     "imageUri": "https://cards.scryfall.io/normal/front/4/7/47a6234f-309f-4e03-9263-66da48b57153.jpg?1783926885",
-     "artCropUri": "https://cards.scryfall.io/art_crop/front/4/7/47a6234f-309f-4e03-9263-66da48b57153.jpg?1783926885",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "hasOwnArt": true,
-     "flavorName": null
-    }
-   ],
-   "setCodes": [
-    "MH2"
-   ],
-   "primarySetCode": "MH2",
-   "preferredPrinting": null,
-   "availability": {
-    "owned": 1,
-    "hard": 0,
-    "soft": 0,
-    "free": 1,
-    "claims": []
-   },
-   "prices": {
-    "packed": 1,
-    "catalogIds": 7,
-    "catalogKeys": 7,
-    "ambiguousKeys": [],
-    "newestAsOf": 0,
-    "byId": [
-     [
-      0,
-      0
-     ],
-     [
-      1,
-      1
-     ],
-     [
-      2,
-      2
-     ],
-     [
-      3,
-      3
-     ],
-     [
-      4,
-      4
-     ],
-     [
-      5,
-      5
-     ],
-     [
-      6,
-      6
-     ]
-    ],
-    "byKey": [
-     [
-      0,
-      0
-     ],
-     [
-      1,
-      1
-     ],
-     [
-      2,
-      2
-     ],
-     [
-      3,
-      3
-     ],
-     [
-      4,
-      4
-     ],
-     [
-      5,
-      5
-     ],
-     [
-      6,
-      6
-     ]
-    ],
-    "ids": [
-     "2fb1d543-4f6a-41fa-b4f5-c723d203f32b",
-     "febad44a-eaf0-4122-87c5-a12d17f28392",
-     "bbc46960-fdf1-4227-93b8-3fd778be896b",
-     "47a6234f-309f-4e03-9263-66da48b57153",
-     "b648cc94-7880-456b-82ea-859746d52397",
-     "0150e5a9-99d8-4d81-be9c-3a8e98a41758",
-     "09ddb4a6-8144-4acc-9caa-4026a7a0537f"
-    ],
-    "keys": [
-     "SPG|49",
-     "MH2|307",
-     "H2R|3",
-     "MH2|32",
-     "PMH2|32s",
-     "SLD|7004",
-     "SPG|44"
-    ],
-    "dates": [
-     "2026-09-06T01:13:38.156Z"
-    ],
-    "facts": [
-     [
-      null,
-      6602,
-      null,
-      0
-     ],
-     [
-      4120,
-      6252,
-      null,
-      0
-     ],
-     [
-      4350,
-      7112,
-      null,
-      0
-     ],
-     [
-      3710,
-      4676,
-      null,
-      0
-     ],
-     [
-      null,
-      3897,
-      null,
-      0
-     ],
-     [
-      null,
-      125040,
-      null,
-      0
-     ],
-     [
-      3334,
-      5203,
-      null,
-      0
-     ]
-    ]
-   },
-   "proxiedBy": []
-  },
-  "0d6b89dc-23fb-48e9-a54b-cea2838ae7c8": {
-   "oracleId": "0d6b89dc-23fb-48e9-a54b-cea2838ae7c8",
-   "name": "Grief",
-   "typeLine": "Creature — Elemental Incarnation",
-   "cmc": 4,
-   "manaCost": "{2}{B}{B}",
-   "oracleText": "Menace\nWhen this creature enters, target opponent reveals their hand. You choose a nonland card from it. That player discards that card.\nEvoke—Exile a black card from your hand.",
-   "keywords": [
-    "Evoke",
-    "Menace"
-   ],
-   "rarity": "mythic",
-   "colorIdentity": [
-    "B"
-   ],
-   "imageUri": "https://cards.scryfall.io/normal/front/e/6/e6befbc4-1320-4f26-bd9f-b1814fedda10.jpg?1783926861",
-   "printedName": null,
-   "layout": "normal",
-   "backImageUri": null,
-   "quantity": 0,
-   "printings": [
-    {
-     "setCode": "MH2",
-     "scryfallId": "e6befbc4-1320-4f26-bd9f-b1814fedda10",
-     "setName": "Modern Horizons 2",
-     "collectorNumber": "87",
-     "releasedAt": "2021-06-18",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/e/6/e6befbc4-1320-4f26-bd9f-b1814fedda10.jpg?1783926861",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "H2R",
-     "scryfallId": "5d7ddccd-75ea-4d72-9378-02b595b18c0e",
-     "setName": "Modern Horizons 2 Timeshifts",
-     "collectorNumber": "7",
-     "releasedAt": "2024-06-14",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/5/d/5d7ddccd-75ea-4d72-9378-02b595b18c0e.jpg?1783911469",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "MH2",
-     "scryfallId": "ea859431-c1bf-4d07-9845-430bc217cb91",
-     "setName": "Modern Horizons 2",
-     "collectorNumber": "311",
-     "releasedAt": "2021-06-18",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/e/a/ea859431-c1bf-4d07-9845-430bc217cb91.jpg?1783926771",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "PMH2",
-     "scryfallId": "40d77804-b81f-4e89-8528-1f3970ef3cd6",
-     "setName": "Modern Horizons 2 Promos",
-     "collectorNumber": "87s",
-     "releasedAt": "2021-06-18",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/4/0/40d77804-b81f-4e89-8528-1f3970ef3cd6.jpg?1783926957",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "SLD",
-     "scryfallId": "89f5fdc1-1067-4140-bd0c-1a584eb8e036",
-     "setName": "Secret Lair Drop",
-     "collectorNumber": "7006",
-     "releasedAt": "2019-12-02",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/8/9/89f5fdc1-1067-4140-bd0c-1a584eb8e036.jpg?1783989479",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": "Anima"
-    },
-    {
-     "setCode": "SPG",
-     "scryfallId": "21788bbb-f174-4629-9092-19e788f5e408",
-     "setName": "Special Guests",
-     "collectorNumber": "46",
-     "releasedAt": "2023-11-17",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/2/1/21788bbb-f174-4629-9092-19e788f5e408.jpg?1783911131",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "SPG",
-     "scryfallId": "a8c4a4aa-9953-4865-b18e-8771ceffe33a",
-     "setName": "Special Guests",
-     "collectorNumber": "51",
-     "releasedAt": "2023-11-17",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/a/8/a8c4a4aa-9953-4865-b18e-8771ceffe33a.jpg?1783911129",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    }
-   ],
-   "setCodes": [
-    "H2R",
-    "MH2",
-    "PMH2",
-    "SLD",
-    "SPG"
-   ],
-   "primarySetCode": "MH2",
-   "preferredPrinting": null,
-   "unownedAvailability": {
-    "owned": 0,
-    "hard": 0,
-    "soft": 0,
-    "free": 0,
-    "claims": []
-   },
-   "prices": {
-    "packed": 1,
-    "catalogIds": 7,
-    "catalogKeys": 7,
-    "ambiguousKeys": [],
-    "newestAsOf": 0,
-    "byId": [
-     [
-      0,
-      0
-     ],
-     [
-      1,
-      1
-     ],
-     [
-      2,
-      2
-     ],
-     [
-      3,
-      3
-     ],
-     [
-      4,
-      4
-     ],
-     [
-      5,
-      5
-     ],
-     [
-      6,
-      6
-     ]
-    ],
-    "byKey": [
-     [
-      0,
-      0
-     ],
-     [
-      1,
-      1
-     ],
-     [
-      2,
-      2
-     ],
-     [
-      3,
-      3
-     ],
-     [
-      4,
-      4
-     ],
-     [
-      5,
-      5
-     ],
-     [
-      6,
-      6
-     ]
-    ],
-    "ids": [
-     "e6befbc4-1320-4f26-bd9f-b1814fedda10",
-     "40d77804-b81f-4e89-8528-1f3970ef3cd6",
-     "a8c4a4aa-9953-4865-b18e-8771ceffe33a",
-     "ea859431-c1bf-4d07-9845-430bc217cb91",
-     "5d7ddccd-75ea-4d72-9378-02b595b18c0e",
-     "89f5fdc1-1067-4140-bd0c-1a584eb8e036",
-     "21788bbb-f174-4629-9092-19e788f5e408"
-    ],
-    "keys": [
-     "MH2|87",
-     "PMH2|87s",
-     "SPG|51",
-     "MH2|311",
-     "H2R|7",
-     "SLD|7006",
-     "SPG|46"
-    ],
-    "dates": [
-     "2026-09-06T01:13:38.156Z"
-    ],
-    "facts": [
-     [
-      242,
-      438,
-      null,
-      0
-     ],
-     [
-      null,
-      776,
-      null,
-      0
-     ],
-     [
-      null,
-      1875,
-      null,
-      0
-     ],
-     [
-      448,
-      728,
-      null,
-      0
-     ],
-     [
-      260,
-      573,
-      null,
-      0
-     ],
-     [
-      null,
-      96877,
-      null,
-      0
-     ],
-     [
-      286,
-      359,
-      null,
-      0
-     ]
-    ]
-   },
-   "proxiedBy": []
-  },
-  "c85d824b-c190-4d04-ab99-918ad0e6516c": {
-   "oracleId": "c85d824b-c190-4d04-ab99-918ad0e6516c",
-   "name": "Endurance",
-   "typeLine": "Creature — Elemental Incarnation",
-   "cmc": 3,
-   "manaCost": "{1}{G}{G}",
-   "oracleText": "Flash\nReach\nWhen this creature enters, up to one target player puts all the cards from their graveyard on the bottom of their library in a random order.\nEvoke—Exile a green card from your hand.",
-   "keywords": [
-    "Reach",
-    "Evoke",
-    "Flash"
-   ],
-   "rarity": "mythic",
-   "colorIdentity": [
-    "G"
-   ],
-   "imageUri": "https://cards.scryfall.io/normal/front/b/7/b770471c-1bf7-4179-8418-dcd790ca5405.jpg?1783911523",
+   "imageUri": "https://cards.scryfall.io/normal/front/c/1/c1c9ff71-b818-4d8b-8e0a-432becb7bf09.jpg?1783904604",
    "printedName": null,
    "layout": "normal",
    "backImageUri": null,
@@ -28674,116 +27946,33 @@ export const cardDetailsJson: unknown = {
    "printings": [
     {
      "setCode": "ECC",
-     "scryfallId": "b770471c-1bf7-4179-8418-dcd790ca5405",
+     "scryfallId": "c1c9ff71-b818-4d8b-8e0a-432becb7bf09",
      "setName": "Lorwyn Eclipsed Commander",
-     "collectorNumber": "51",
+     "collectorNumber": "13",
      "releasedAt": "2026-01-23",
      "quantity": 0,
      "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/b/7/b770471c-1bf7-4179-8418-dcd790ca5405.jpg?1783911523",
+     "imageUri": "https://cards.scryfall.io/normal/front/c/1/c1c9ff71-b818-4d8b-8e0a-432becb7bf09.jpg?1783904604",
      "backImageUri": null,
      "hasOwnBack": false,
      "flavorName": null
     },
     {
-     "setCode": "H2R",
-     "scryfallId": "c069406b-a34b-4b9a-831c-641e9d02927e",
-     "setName": "Modern Horizons 2 Timeshifts",
-     "collectorNumber": "14",
-     "releasedAt": "2024-06-14",
+     "setCode": "ECC",
+     "scryfallId": "a85bec35-f22e-4374-ab8a-94663d69335a",
+     "setName": "Lorwyn Eclipsed Commander",
+     "collectorNumber": "33",
+     "releasedAt": "2026-01-23",
      "quantity": 0,
      "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/c/0/c069406b-a34b-4b9a-831c-641e9d02927e.jpg?1783911466",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "MH2",
-     "scryfallId": "eb0e0404-4846-4891-acfa-bd0951ecf9c6",
-     "setName": "Modern Horizons 2",
-     "collectorNumber": "157",
-     "releasedAt": "2021-06-18",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/e/b/eb0e0404-4846-4891-acfa-bd0951ecf9c6.jpg?1783926831",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "MH2",
-     "scryfallId": "1fc6d14a-1328-4032-ad9e-cd85cd365bd3",
-     "setName": "Modern Horizons 2",
-     "collectorNumber": "317",
-     "releasedAt": "2021-06-18",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/1/f/1fc6d14a-1328-4032-ad9e-cd85cd365bd3.jpg?1783926768",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "PMH2",
-     "scryfallId": "6b7d9545-04f5-49b9-91f6-158e95e22cb9",
-     "setName": "Modern Horizons 2 Promos",
-     "collectorNumber": "157s",
-     "releasedAt": "2021-06-18",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/6/b/6b7d9545-04f5-49b9-91f6-158e95e22cb9.jpg?1783926947",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "SLD",
-     "scryfallId": "0a454b43-27a0-4c9d-b317-c17e6c639287",
-     "setName": "Secret Lair Drop",
-     "collectorNumber": "7008",
-     "releasedAt": "2019-12-02",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/0/a/0a454b43-27a0-4c9d-b317-c17e6c639287.jpg?1783906661",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": "Magus Sisters"
-    },
-    {
-     "setCode": "SPG",
-     "scryfallId": "16a449c9-7d0b-4fbc-9b9c-903be5009e0a",
-     "setName": "Special Guests",
-     "collectorNumber": "48",
-     "releasedAt": "2023-11-17",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/1/6/16a449c9-7d0b-4fbc-9b9c-903be5009e0a.jpg?1783911134",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "SPG",
-     "scryfallId": "ee132143-937b-451f-927b-b2ceec4fc783",
-     "setName": "Special Guests",
-     "collectorNumber": "53",
-     "releasedAt": "2023-11-17",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/e/e/ee132143-937b-451f-927b-b2ceec4fc783.jpg?1783911129",
+     "imageUri": "https://cards.scryfall.io/normal/front/a/8/a85bec35-f22e-4374-ab8a-94663d69335a.jpg?1783904596",
      "backImageUri": null,
      "hasOwnBack": false,
      "flavorName": null
     }
    ],
    "setCodes": [
-    "ECC",
-    "H2R",
-    "MH2",
-    "PMH2",
-    "SLD",
-    "SPG"
+    "ECC"
    ],
    "primarySetCode": "ECC",
    "preferredPrinting": null,
@@ -28796,8 +27985,195 @@ export const cardDetailsJson: unknown = {
    },
    "prices": {
     "packed": 1,
-    "catalogIds": 8,
-    "catalogKeys": 8,
+    "catalogIds": 2,
+    "catalogKeys": 2,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "ids": [
+     "a85bec35-f22e-4374-ab8a-94663d69335a",
+     "c1c9ff71-b818-4d8b-8e0a-432becb7bf09"
+    ],
+    "keys": [
+     "ECC|33",
+     "ECC|13"
+    ],
+    "dates": [
+     "2026-12-26T14:57:31.601Z"
+    ],
+    "facts": [
+     [
+      19,
+      null,
+      null,
+      0
+     ],
+     [
+      15,
+      null,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": []
+  },
+  "04120095-74a5-4284-bfba-aeb0b509dc84": {
+   "oracleId": "04120095-74a5-4284-bfba-aeb0b509dc84",
+   "name": "Brighthearth Banneret",
+   "typeLine": "Creature — Elemental Warrior",
+   "cmc": 2,
+   "manaCost": "{1}{R}",
+   "oracleText": "Elemental spells and Warrior spells you cast cost {1} less to cast.\nReinforce 1—{1}{R} ({1}{R}, Discard this card: Put a +1/+1 counter on target creature.)",
+   "keywords": [
+    "Reinforce"
+   ],
+   "rarity": "common",
+   "colorIdentity": [
+    "R"
+   ],
+   "imageUri": "https://cards.scryfall.io/normal/front/c/b/cb44df5b-6c89-46ae-b068-5056b8c4c189.jpg?1783942787",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 0,
+   "printings": [
+    {
+     "setCode": "MOR",
+     "scryfallId": "cb44df5b-6c89-46ae-b068-5056b8c4c189",
+     "setName": "Morningtide",
+     "collectorNumber": "88",
+     "releasedAt": "2008-02-01",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/c/b/cb44df5b-6c89-46ae-b068-5056b8c4c189.jpg?1783942787",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "MOR"
+   ],
+   "primarySetCode": "MOR",
+   "preferredPrinting": null,
+   "unownedAvailability": {
+    "owned": 0,
+    "hard": 0,
+    "soft": 0,
+    "free": 0,
+    "claims": []
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 1,
+    "catalogKeys": 1,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ]
+    ],
+    "ids": [
+     "cb44df5b-6c89-46ae-b068-5056b8c4c189"
+    ],
+    "keys": [
+     "MOR|88"
+    ],
+    "dates": [
+     "2026-12-26T14:57:31.601Z"
+    ],
+    "facts": [
+     [
+      34,
+      915,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": []
+  },
+  "ad09b3c3-c8e7-481c-8c45-e7f234935117": {
+   "oracleId": "ad09b3c3-c8e7-481c-8c45-e7f234935117",
+   "name": "Anguished Unmaking",
+   "typeLine": "Instant",
+   "manaCost": "{1}{W}{B}",
+   "cmc": 3,
+   "oracleText": "Exile target nonland permanent. You lose 3 life.",
+   "keywords": [],
+   "rarity": "rare",
+   "colorIdentity": [
+    "B",
+    "W"
+   ],
+   "imageUri": "https://cards.scryfall.io/normal/front/2/7/272e0f42-a881-4ee2-94a5-2c740863aa74.jpg?1783912356",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 1,
+   "printings": [
+    {
+     "setCode": "PIP",
+     "scryfallId": "272e0f42-a881-4ee2-94a5-2c740863aa74",
+     "setName": "Fallout",
+     "collectorNumber": "209",
+     "releasedAt": "2024-03-08",
+     "quantity": 1,
+     "finishes": {
+      "nonfoil": 1
+     },
+     "imageUri": "https://cards.scryfall.io/normal/front/2/7/272e0f42-a881-4ee2-94a5-2c740863aa74.jpg?1783912356",
+     "artCropUri": "https://cards.scryfall.io/art_crop/front/2/7/272e0f42-a881-4ee2-94a5-2c740863aa74.jpg?1783912356",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "hasOwnArt": true,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "PIP"
+   ],
+   "primarySetCode": "PIP",
+   "preferredPrinting": null,
+   "availability": {
+    "owned": 1,
+    "hard": 0,
+    "soft": 0,
+    "free": 1,
+    "claims": []
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 20,
+    "catalogKeys": 20,
     "ambiguousKeys": [],
     "newestAsOf": 0,
     "byId": [
@@ -28832,6 +28208,54 @@ export const cardDetailsJson: unknown = {
      [
       7,
       7
+     ],
+     [
+      8,
+      8
+     ],
+     [
+      9,
+      9
+     ],
+     [
+      10,
+      10
+     ],
+     [
+      11,
+      11
+     ],
+     [
+      12,
+      12
+     ],
+     [
+      13,
+      13
+     ],
+     [
+      14,
+      14
+     ],
+     [
+      15,
+      15
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      17,
+      17
+     ],
+     [
+      18,
+      18
+     ],
+     [
+      19,
+      19
      ]
     ],
     "byKey": [
@@ -28866,77 +28290,773 @@ export const cardDetailsJson: unknown = {
      [
       7,
       7
+     ],
+     [
+      8,
+      8
+     ],
+     [
+      9,
+      9
+     ],
+     [
+      10,
+      10
+     ],
+     [
+      11,
+      11
+     ],
+     [
+      12,
+      12
+     ],
+     [
+      13,
+      13
+     ],
+     [
+      14,
+      14
+     ],
+     [
+      15,
+      15
+     ],
+     [
+      16,
+      16
+     ],
+     [
+      17,
+      17
+     ],
+     [
+      18,
+      18
+     ],
+     [
+      19,
+      19
      ]
     ],
     "ids": [
-     "1fc6d14a-1328-4032-ad9e-cd85cd365bd3",
-     "ee132143-937b-451f-927b-b2ceec4fc783",
-     "b770471c-1bf7-4179-8418-dcd790ca5405",
-     "c069406b-a34b-4b9a-831c-641e9d02927e",
-     "eb0e0404-4846-4891-acfa-bd0951ecf9c6",
-     "6b7d9545-04f5-49b9-91f6-158e95e22cb9",
-     "0a454b43-27a0-4c9d-b317-c17e6c639287",
-     "16a449c9-7d0b-4fbc-9b9c-903be5009e0a"
+     "2cef491b-1838-473c-949e-671e8aae8585",
+     "387ccdf8-b3f4-4b38-af53-b979886b8ff1",
+     "47aeb51f-dca8-4862-be9a-4a633e43825c",
+     "5b230483-dcdd-4731-b98c-cbb8c221de6b",
+     "117a70ac-ae6e-43ff-b210-c264bb8f11d2",
+     "275c0f2c-6454-45b8-8e4d-bcf3e66ed1b7",
+     "968c7b04-cfab-44d9-929a-3c106b29471a",
+     "a14dd8e8-8601-4dae-a39f-847811db93e9",
+     "dc0ac04a-54c6-48cd-b449-38c1f0d752f0",
+     "02b70ca0-a20f-467e-8db5-98e948d9759f",
+     "16de91dc-5d82-43ec-84ad-67bae644795a",
+     "7e798845-4d8a-46ea-8507-41edcb6c1f80",
+     "c03cc4a3-a526-4811-871e-290ae5bbe424",
+     "272e0f42-a881-4ee2-94a5-2c740863aa74",
+     "fa7a04aa-fd0b-4777-bdfb-8419fee3fbf3",
+     "bbd79be1-3e84-41a3-89ae-b1132cb31ed9",
+     "407183c6-c962-4f8c-867e-abc309b6c573",
+     "90ced4fa-6509-4f7a-9da7-efc70de6f90c",
+     "c7ce164c-3437-440c-b462-acca491bfd91",
+     "8a6357d2-f77c-4df7-90cd-6e416e6405cc"
     ],
     "keys": [
-     "MH2|317",
-     "SPG|53",
-     "ECC|51",
-     "H2R|14",
-     "MH2|157",
-     "PMH2|157s",
-     "SLD|7008",
-     "SPG|48"
+     "PSOI|242p",
+     "SLD|2298",
+     "SLD|1800",
+     "PIP|737",
+     "OTP|74",
+     "PIP|1001",
+     "2X2|469",
+     "PSOI|242s",
+     "PIP|473",
+     "TRC|310",
+     "2X2|170",
+     "LTC|265",
+     "OTP|35",
+     "PIP|209",
+     "PSOI|242",
+     "SLD|138",
+     "SOC|293",
+     "SOI|242",
+     "TDC|279",
+     "TRC|472"
     ],
     "dates": [
-     "2026-09-06T01:13:38.156Z"
+     "2026-12-26T14:57:31.601Z"
     ],
     "facts": [
      [
-      1083,
-      2705,
+      286,
+      494,
+      null,
+      0
+     ],
+     [
+      676,
+      811,
+      null,
+      0
+     ],
+     [
+      750,
+      473,
       null,
       0
      ],
      [
       null,
-      4842,
-      null,
-      0
-     ],
-     [
-      332,
-      null,
-      null,
-      0
-     ],
-     [
-      935,
-      3834,
-      null,
-      0
-     ],
-     [
-      338,
-      1146,
+      695,
       null,
       0
      ],
      [
       null,
-      1770,
+      3948,
       null,
       0
      ],
      [
       null,
-      104198,
+      310,
       null,
       0
      ],
      [
-      806,
-      2344,
+      null,
+      712,
+      712,
+      0
+     ],
+     [
+      null,
+      989,
+      null,
+      0
+     ],
+     [
+      201,
+      226,
+      null,
+      0
+     ],
+     [
+      104,
+      null,
+      null,
+      0
+     ],
+     [
+      208,
+      344,
+      null,
+      0
+     ],
+     [
+      160,
+      null,
+      null,
+      0
+     ],
+     [
+      175,
+      224,
+      null,
+      0
+     ],
+     [
+      139,
+      257,
+      null,
+      0
+     ],
+     [
+      null,
+      1558,
+      null,
+      0
+     ],
+     [
+      1666,
+      null,
+      null,
+      0
+     ],
+     [
+      144,
+      null,
+      null,
+      0
+     ],
+     [
+      204,
+      197,
+      null,
+      0
+     ],
+     [
+      152,
+      null,
+      null,
+      0
+     ],
+     [
+      91,
+      105,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": []
+  },
+  "74d3277a-38e5-4732-afed-084a56148f20": {
+   "oracleId": "74d3277a-38e5-4732-afed-084a56148f20",
+   "name": "Mana Drain",
+   "typeLine": "Instant",
+   "manaCost": "{U}{U}",
+   "cmc": 2,
+   "oracleText": "Counter target spell. At the beginning of your next main phase, add an amount of {C} equal to that spell's mana value.",
+   "keywords": [],
+   "rarity": "mythic",
+   "colorIdentity": [
+    "U"
+   ],
+   "facts": [
+    "gameChanger"
+   ],
+   "imageUri": "https://cards.scryfall.io/normal/front/8/c/8c6b2642-4d17-4c0b-a3c3-b29d5ffdfbf8.jpg?1783937937",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 1,
+   "printings": [
+    {
+     "setCode": "J16",
+     "scryfallId": "8c6b2642-4d17-4c0b-a3c3-b29d5ffdfbf8",
+     "setName": "Judge Gift Cards 2016",
+     "collectorNumber": "2",
+     "releasedAt": "2016-01-01",
+     "quantity": 1,
+     "finishes": {
+      "foil": 1
+     },
+     "imageUri": "https://cards.scryfall.io/normal/front/8/c/8c6b2642-4d17-4c0b-a3c3-b29d5ffdfbf8.jpg?1783937937",
+     "artCropUri": "https://cards.scryfall.io/art_crop/front/8/c/8c6b2642-4d17-4c0b-a3c3-b29d5ffdfbf8.jpg?1783937937",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "hasOwnArt": true,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "J16"
+   ],
+   "primarySetCode": "J16",
+   "preferredPrinting": null,
+   "foil": "foil",
+   "availability": {
+    "owned": 1,
+    "hard": 0,
+    "soft": 1,
+    "free": 1,
+    "claims": [
+     {
+      "id": "278a4021-bdd2-521f-a659-d9f17ab6b34a",
+      "name": "Hollow Oak Hours",
+      "since": null,
+      "locked": false,
+      "mature": false,
+      "senior": false,
+      "granted": 0,
+      "pending": false,
+      "draftCut": false,
+      "quantity": 1,
+      "commander": false,
+      "grantedAt": null,
+      "versionNumber": null,
+      "commanderCopies": 0
+     }
+    ]
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 10,
+    "catalogKeys": 10,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      5,
+      5
+     ],
+     [
+      6,
+      6
+     ],
+     [
+      7,
+      7
+     ],
+     [
+      8,
+      8
+     ],
+     [
+      9,
+      9
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      5,
+      5
+     ],
+     [
+      6,
+      6
+     ],
+     [
+      7,
+      7
+     ],
+     [
+      8,
+      8
+     ],
+     [
+      9,
+      9
+     ]
+    ],
+    "ids": [
+     "456a2f03-8304-4512-804c-76653e30f436",
+     "6dc7d280-31be-48b8-aa1e-8de676ca01ba",
+     "33ebd4c1-e7ea-4708-8b7c-c47ca6b63c22",
+     "e351ec05-8c4d-4631-9dbf-7f85f664770b",
+     "3c429c40-2389-41e5-8681-4bb274e25eba",
+     "ba874c0c-f66f-4edc-9859-40273487aef0",
+     "416d2d51-8f29-4e95-b037-e8c32b081e6c",
+     "8c6b2642-4d17-4c0b-a3c3-b29d5ffdfbf8",
+     "e691adef-3027-4e6a-889f-9f4e2df36a7c",
+     "4c7f0ea5-a142-4157-b85d-ec49dd79adf6"
+    ],
+    "keys": [
+     "2X2|348",
+     "2X2|432",
+     "OTP|67",
+     "CMR|637",
+     "2X2|57",
+     "CMR|80",
+     "IMA|65",
+     "J16|2",
+     "LEG|65",
+     "OTP|11"
+    ],
+    "dates": [
+     "2026-12-26T14:57:31.601Z"
+    ],
+    "facts": [
+     [
+      8129,
+      8159,
+      null,
+      0
+     ],
+     [
+      null,
+      13652,
+      13652,
+      0
+     ],
+     [
+      null,
+      55226,
+      null,
+      0
+     ],
+     [
+      8143,
+      12271,
+      null,
+      0
+     ],
+     [
+      5707,
+      6929,
+      null,
+      0
+     ],
+     [
+      5422,
+      7272,
+      null,
+      0
+     ],
+     [
+      5645,
+      7710,
+      null,
+      0
+     ],
+     [
+      null,
+      24444,
+      null,
+      0
+     ],
+     [
+      17432,
+      null,
+      null,
+      0
+     ],
+     [
+      5420,
+      7383,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": []
+  },
+  "956381ba-6d37-4a8a-846c-bad79222dbee": {
+   "oracleId": "956381ba-6d37-4a8a-846c-bad79222dbee",
+   "name": "Force of Will",
+   "typeLine": "Instant",
+   "manaCost": "{3}{U}{U}",
+   "cmc": 5,
+   "oracleText": "You may pay 1 life and exile a blue card from your hand rather than pay this spell's mana cost.\nCounter target spell.",
+   "keywords": [],
+   "rarity": "mythic",
+   "colorIdentity": [
+    "U"
+   ],
+   "facts": [
+    "gameChanger"
+   ],
+   "imageUri": "https://cards.scryfall.io/normal/front/9/a/9a879b60-4381-447d-8a5a-8e0b6a1d49ca.jpg?1783947196",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 1,
+   "printings": [
+    {
+     "setCode": "ALL",
+     "scryfallId": "9a879b60-4381-447d-8a5a-8e0b6a1d49ca",
+     "setName": "Alliances",
+     "collectorNumber": "28",
+     "releasedAt": "1996-06-10",
+     "quantity": 1,
+     "finishes": {
+      "nonfoil": 1
+     },
+     "imageUri": "https://cards.scryfall.io/normal/front/9/a/9a879b60-4381-447d-8a5a-8e0b6a1d49ca.jpg?1783947196",
+     "artCropUri": "https://cards.scryfall.io/art_crop/front/9/a/9a879b60-4381-447d-8a5a-8e0b6a1d49ca.jpg?1783947196",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "hasOwnArt": true,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "ALL"
+   ],
+   "primarySetCode": "ALL",
+   "preferredPrinting": null,
+   "availability": {
+    "owned": 1,
+    "hard": 0,
+    "soft": 0,
+    "free": 1,
+    "claims": []
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 16,
+    "catalogKeys": 16,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      3,
+      2
+     ],
+     [
+      4,
+      3
+     ],
+     [
+      5,
+      4
+     ],
+     [
+      6,
+      5
+     ],
+     [
+      7,
+      6
+     ],
+     [
+      8,
+      7
+     ],
+     [
+      9,
+      8
+     ],
+     [
+      10,
+      9
+     ],
+     [
+      11,
+      10
+     ],
+     [
+      12,
+      11
+     ],
+     [
+      14,
+      12
+     ],
+     [
+      15,
+      13
+     ]
+    ],
+    "byKey": [
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      3,
+      2
+     ],
+     [
+      4,
+      3
+     ],
+     [
+      5,
+      4
+     ],
+     [
+      6,
+      5
+     ],
+     [
+      7,
+      6
+     ],
+     [
+      8,
+      7
+     ],
+     [
+      9,
+      8
+     ],
+     [
+      10,
+      9
+     ],
+     [
+      11,
+      10
+     ],
+     [
+      12,
+      11
+     ],
+     [
+      14,
+      12
+     ],
+     [
+      15,
+      13
+     ]
+    ],
+    "ids": [
+     "49d7d9a0-ebfe-4eae-9eae-37b911f40df7",
+     "6e7b0e29-09d9-4b3e-ab94-f1f4a61d9159",
+     "77f8ce63-38c9-484a-acd1-f285041f29eb",
+     "83240eaa-edb4-4bd3-b193-29470cf46828",
+     "ec136ce7-bad4-4ebb-ab00-b86de3d209a7",
+     "24bfbb10-409f-4885-b792-73958250a65d",
+     "b8a31dc0-8f4a-441f-bb8a-6ebfb22e5cfd",
+     "dd60b291-0a88-4e8e-bef8-76cdfd6c8183",
+     "9a879b60-4381-447d-8a5a-8e0b6a1d49ca",
+     "89f612d6-7c59-4a7b-a87d-45f789e88ba5",
+     "ebc01ab4-d89a-4d25-bf54-6aed33772f4b",
+     "53ed5673-728f-4da3-ad18-3bd72032e815",
+     "026983a4-03ca-4812-b129-5ea523596942",
+     "a9b7de61-d201-4e75-b0c8-36816f0f418b",
+     "7a87f8bc-1b3e-4cb2-9343-5f008e942411",
+     "e21a6aab-9e6d-4e29-bfe7-b92084a320b5"
+    ],
+    "keys": [
+     "OLGC|2023EU",
+     "DMR|418",
+     "WC97|pm28",
+     "DMR|284",
+     "2XM|340",
+     "SOA|84",
+     "SOA|149",
+     "2XM|51",
+     "ALL|28",
+     "DMR|50",
+     "EMA|49",
+     "J14|4",
+     "MP2|14",
+     "OLGC|2011",
+     "SOA|19",
+     "WC97|jk28"
+    ],
+    "dates": [
+     "2026-12-26T14:57:31.601Z"
+    ],
+    "facts": [
+     [
+      6252,
+      8963,
+      null,
+      0
+     ],
+     [
+      2378,
+      null,
+      null,
+      0
+     ],
+     [
+      5996,
+      10203,
+      null,
+      0
+     ],
+     [
+      16541,
+      25150,
+      null,
+      0
+     ],
+     [
+      19172,
+      null,
+      null,
+      0
+     ],
+     [
+      null,
+      98988,
+      null,
+      0
+     ],
+     [
+      6147,
+      9719,
+      null,
+      0
+     ],
+     [
+      4883,
+      null,
+      null,
+      0
+     ],
+     [
+      6178,
+      6250,
+      null,
+      0
+     ],
+     [
+      5998,
+      14305,
+      null,
+      0
+     ],
+     [
+      null,
+      60175,
+      null,
+      0
+     ],
+     [
+      null,
+      32823,
+      null,
+      0
+     ],
+     [
+      6356,
+      9668,
+      null,
+      0
+     ],
+     [
+      2864,
+      null,
       null,
       0
      ]

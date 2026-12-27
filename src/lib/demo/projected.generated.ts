@@ -3600,7 +3600,76 @@ export const projectedJson: unknown = {
       "Moderate: Without [[Ashling, the Limitless]] the sacrifice copies stop, so repeated removal or taxes on it slow the engine.",
       "Moderate: Mostly Mountains make the five-color copy upkeep hard to pay, and [[Blood Moon]] hurts the few nonbasic lands."
      ],
-     "interactionShared": true
+     "interactionShared": true,
+     "wins": {
+      "text": "Ashling turns each Elemental you sacrifice into a hasty copy, so cheap evoked creatures give their enter effect twice and then attack. Opponents face cleared blockers and equipped attackers, and the game ends in combat or by Aetherflux.",
+      "parts": [
+       {
+        "cards": [
+         {
+          "name": "Smokebraider",
+          "oracleId": "e970f2df-90cb-45b8-8ae5-71b762908925"
+         },
+         {
+          "name": "Urza's Incubator",
+          "oracleId": "b380c04b-0bce-4328-8f0a-1425e48bee72"
+         },
+         {
+          "name": "Flamekin Harbinger",
+          "oracleId": "d6585e30-4ca0-4701-b274-b24f3508dd97"
+         }
+        ],
+        "label": "Ramp into Elementals"
+       },
+       {
+        "cards": [
+         {
+          "name": "Panharmonicon",
+          "oracleId": "76678885-3674-443d-b9a2-2a460cf6aac0"
+         },
+         {
+          "name": "Roaming Throne",
+          "oracleId": "3640c29b-1534-4952-b297-619ade948431"
+         },
+         {
+          "name": "Molten Echoes",
+          "oracleId": "26486a42-4dc6-472b-9a9b-3c3ca78cc3b5"
+         }
+        ],
+        "label": "Double enter effects"
+       },
+       {
+        "cards": [
+         {
+          "name": "Sneak Attack",
+          "oracleId": "e7aee670-e6ac-4b3a-b3d1-7b7013db8f3d"
+         },
+         {
+          "name": "Descendants' Fury",
+          "oracleId": "97079964-7a2e-42c5-ad4a-9015c18a1e97"
+         }
+        ],
+        "label": "Sneak in big threats"
+       },
+       {
+        "cards": [
+         {
+          "name": "Sword of Feast and Famine",
+          "oracleId": "d0901053-6de0-46d0-9ee3-8d40510236c1"
+         },
+         {
+          "name": "Loxodon Warhammer",
+          "oracleId": "dba35ac5-7ad3-488a-a006-6b9a1d54eea5"
+         },
+         {
+          "name": "Collective Inferno",
+          "oracleId": "649e4969-71d4-434f-85b0-205ec2c6b24f"
+         }
+        ],
+        "label": "Arm the hasty copies"
+       }
+      ]
+     }
     },
     "seenSeq": 0,
     "fromPrecon": false
@@ -3681,16 +3750,16 @@ export const projectedJson: unknown = {
  },
  "suggested": {
   "deckId": "3237a80d-7485-52dd-b69e-31acda7dd9ef",
-  "runId": "2d5a2ab9-5661-4882-af4e-ea7902beca88",
+  "runId": "8c9f7bbb-1398-492b-b20d-b015874b3b75",
   "state": {
    "run": {
-    "id": "2d5a2ab9-5661-4882-af4e-ea7902beca88",
+    "id": "8c9f7bbb-1398-492b-b20d-b015874b3b75",
     "status": "ok",
     "errorClass": null,
     "createdAt": {
-     "$date": "2026-11-11T07:34:58.365Z"
+     "$date": "2026-12-27T05:43:43.985Z"
     },
-    "droppedCount": 0,
+    "droppedCount": 2,
     "validationReport": {
      "v2": {
       "in": {
@@ -3700,22 +3769,27 @@ export const projectedJson: unknown = {
       "charge": {
        "outcome": "spent"
       },
-      "cutAsk": 5,
+      "cutAsk": 8,
       "target": {
-       "add": 3,
-       "cut": 3
+       "add": 5,
+       "cut": 5
       },
+      "maybeIds": [
+       "0070db93-142b-4d04-afd3-836792dc134b",
+       "02b6900b-219f-4832-8f93-6ef27ee76c0c",
+       "04120095-74a5-4284-bfba-aeb0b509dc84"
+      ],
       "refilled": {
        "add": false,
        "cut": false
       },
-      "callCount": 2,
+      "callCount": 4,
       "refilling": {
        "add": false,
        "cut": false
       },
       "cutsFailed": null,
-      "requestHash": "3aed857240abf19825a7ad3309ce3f19f4693392121e0d050b4eb39803852ff5",
+      "requestHash": "5edc7ac12ef24f38de75216c4f8d457b9be737eb30b34ca658c469c0bc98d8ce",
       "shortReason": {
        "add": null,
        "cut": null
@@ -3732,25 +3806,42 @@ export const projectedJson: unknown = {
        "cut": false
       }
      },
-     "drops": [],
-     "hadNotes": false,
-     "keptCount": 10,
-     "askedCount": 10,
-     "strippedCites": 5,
-     "survivedCount": 10,
+     "drops": [
+      {
+       "name": "Brave the Elements",
+       "rule": "secondLook",
+       "side": "add",
+       "position": 6
+      },
+      {
+       "name": "Trailblazer's Boots",
+       "rule": "secondLook",
+       "side": "cut",
+       "position": 4
+      }
+     ],
+     "hadNotes": true,
+     "keptCount": 14,
+     "askedCount": 16,
+     "strippedCites": 1,
+     "survivedCount": 14,
      "hadDescription": false
     },
-    "requestedCount": 3
+    "requestedCount": 5
    },
    "items": [
     {
-     "id": "878dd4af-3c5f-4665-936e-a29675a70c11",
-     "rationale": "An Elemental that draws two on entering and has evoke. It fits the evoke-and-copy plan: Ashling copies it when it is sacrificed, so both copies draw cards. A colourless-friendly blue card, legal in five colours.",
-     "rationaleShort": "Elemental that draws two and doubles up with Ashling's copy.",
+     "id": "911cd817-e4f0-4139-8e7d-ee2a148a00b6",
+     "rationale": "A one-mana instant that exiles a creature, so you can answer a threat while saving mana for Elementals. It is a cheap, flexible answer for the request.",
+     "rationaleShort": "Cheap instant exile for a creature threat.",
      "evidence": [
       {
-       "kind": "decklist",
-       "value": "Flamekin Harbinger (Creature — Elemental Shaman)"
+       "kind": "request",
+       "value": "More interaction"
+      },
+      {
+       "kind": "mix",
+       "value": "removal 9 of 8"
       }
      ],
      "position": 0,
@@ -3758,10 +3849,10 @@ export const projectedJson: unknown = {
      "bracketAfter": null,
      "applies": true,
      "side": "add",
-     "cardOracleId": "24d0f5e7-0d9e-4b76-900e-a7274e80312d",
-     "cardName": "Mulldrifter",
-     "cardTypeLine": "Creature — Elemental",
-     "cardImageUri": "https://cards.scryfall.io/normal/front/3/4/345fd005-5052-4500-a260-3649500e21f4.jpg?1783928323",
+     "cardOracleId": "b1544f21-7e98-461b-aed5-e748b0168c52",
+     "cardName": "Swords to Plowshares",
+     "cardTypeLine": "Instant",
+     "cardImageUri": "https://cards.scryfall.io/normal/front/0/6/06554274-78ee-4bfc-b203-b81cb4639427.jpg?1783906280",
      "owned": true,
      "ownedQuantity": 1,
      "availability": {
@@ -3772,14 +3863,209 @@ export const projectedJson: unknown = {
       "claims": []
      },
      "price": {
-      "cents": 20,
-      "foilCents": 988,
+      "cents": 133,
+      "foilCents": 246,
       "etchedCents": null,
       "asOf": {
-       "$date": "2026-09-06T01:13:38.156Z"
+       "$date": "2026-12-26T14:57:31.601Z"
       },
       "printing": {
-       "scryfallId": "a97cfefa-ade7-49f6-b2aa-1118b9db4935"
+       "scryfallId": "7d839f21-68c7-47db-8407-ff3e2c3e13b4"
+      }
+     },
+     "inDeck": false,
+     "locked": false,
+     "picked": false,
+     "applySet": null,
+     "verdictAt": null,
+     "typeGroup": "Instants",
+     "role": "removal"
+    },
+    {
+     "id": "b1e15397-8c5e-4e58-a34e-f39bc77817b4",
+     "rationale": "Adds red mana only when opponents have tapped lands, which is unreliable, and the deck already has plenty of ramp past its target. Cutting it makes room for interaction without hurting mana.",
+     "rationaleShort": "Unreliable red-only ramp in a deck flush with mana.",
+     "evidence": [
+      {
+       "kind": "mix",
+       "value": "ramp 28 of 17"
+      },
+      {
+       "kind": "request",
+       "value": "More interaction"
+      }
+     ],
+     "position": 0,
+     "verdict": "pending",
+     "bracketAfter": null,
+     "applies": true,
+     "side": "cut",
+     "cardOracleId": "a8dba58b-2956-492e-ae30-49db2ae68e53",
+     "cardName": "Mana Geyser",
+     "cardTypeLine": "",
+     "cardImageUri": "https://cards.scryfall.io/normal/front/3/9/3929662e-99d7-48e9-afac-1852af8be722.jpg?1783944392",
+     "owned": false,
+     "ownedQuantity": 0,
+     "availability": null,
+     "price": null,
+     "inDeck": true,
+     "locked": false,
+     "picked": false,
+     "applySet": null,
+     "verdictAt": null,
+     "typeGroup": "Sorceries",
+     "role": "ramp"
+    },
+    {
+     "id": "d6f391b8-ace9-4c16-bbf7-136f2ffb44a3",
+     "rationale": "Adds a hard counter to the interaction suite. The deck has few ways to stop an opposing spell outright, and this costs only two mana, so it fits alongside evoked plays.",
+     "rationaleShort": "Cheap hard counter for opposing spells.",
+     "evidence": [
+      {
+       "kind": "request",
+       "value": "More interaction"
+      },
+      {
+       "kind": "decklist",
+       "value": "Tibalt's Trickery is the only real counter in the 100 cards"
+      }
+     ],
+     "position": 1,
+     "verdict": "pending",
+     "bracketAfter": null,
+     "applies": true,
+     "side": "add",
+     "cardOracleId": "cc187110-1148-4090-bbb8-e205694a39f5",
+     "cardName": "Counterspell",
+     "cardTypeLine": "Instant",
+     "cardImageUri": "https://cards.scryfall.io/normal/front/0/a/0a1b4e2e-5459-4fae-81d9-1e882647daac.jpg?1783948337",
+     "owned": true,
+     "ownedQuantity": 2,
+     "availability": {
+      "owned": 2,
+      "hard": 0,
+      "soft": 2,
+      "free": 2,
+      "claims": [
+       {
+        "id": "278a4021-bdd2-521f-a659-d9f17ab6b34a",
+        "name": "Hollow Oak Hours",
+        "since": null,
+        "locked": false,
+        "mature": false,
+        "senior": false,
+        "granted": 0,
+        "pending": false,
+        "draftCut": false,
+        "quantity": 1,
+        "commander": false,
+        "grantedAt": null,
+        "versionNumber": null,
+        "commanderCopies": 0
+       },
+       {
+        "id": "3365a387-a06a-5632-8318-3b59ac200034",
+        "name": "Lanternlight Tinkers",
+        "since": null,
+        "locked": false,
+        "mature": false,
+        "senior": false,
+        "granted": 0,
+        "pending": false,
+        "draftCut": false,
+        "quantity": 1,
+        "commander": false,
+        "grantedAt": null,
+        "versionNumber": null,
+        "commanderCopies": 0
+       }
+      ]
+     },
+     "price": {
+      "cents": 100,
+      "foilCents": null,
+      "etchedCents": null,
+      "asOf": {
+       "$date": "2026-12-26T14:57:31.601Z"
+      },
+      "printing": {
+       "scryfallId": "b230b4f7-0e2a-42ba-a780-27c9714b70a2"
+      }
+     },
+     "inDeck": false,
+     "locked": false,
+     "picked": false,
+     "applySet": null,
+     "verdictAt": null,
+     "typeGroup": "Instants",
+     "role": null
+    },
+    {
+     "id": "87393376-5083-4b52-bd2f-d762c34649cb",
+     "rationale": "Only discounts black spells, and almost nothing here is black. The deck is well past its ramp target, so this slot is better used on interaction.",
+     "rationaleShort": "Discounts black spells in a deck with almost none.",
+     "evidence": [
+      {
+       "kind": "mix",
+       "value": "ramp 28 of 17"
+      },
+      {
+       "kind": "request",
+       "value": "More interaction"
+      }
+     ],
+     "position": 1,
+     "verdict": "pending",
+     "bracketAfter": null,
+     "applies": true,
+     "side": "cut",
+     "cardOracleId": "bccb06f1-8839-4104-9ffa-c79a817f8378",
+     "cardName": "Jet Medallion",
+     "cardTypeLine": "",
+     "cardImageUri": "https://cards.scryfall.io/normal/front/5/8/58662f26-dd75-45a0-86cf-5949fbb76210.jpg?1783915597",
+     "owned": false,
+     "ownedQuantity": 0,
+     "availability": null,
+     "price": null,
+     "inDeck": true,
+     "locked": false,
+     "picked": false,
+     "applySet": null,
+     "verdictAt": null,
+     "typeGroup": "Artifacts",
+     "role": "ramp"
+    },
+    {
+     "id": "c7b009b3-69cc-4d15-b7b4-ac501192e386",
+     "rationale": "An Elemental Incarnation that casts an instant or sorcery from any graveyard for free when it enters. Evoked and copied through Ashling, it casts two spells, which gives interaction by recasting removal or a wipe that was already used.",
+     "rationaleShort": "Elemental that recasts a removal spell for free.",
+     "evidence": [
+      {
+       "kind": "request",
+       "value": "More interaction"
+      }
+     ],
+     "position": 2,
+     "verdict": "pending",
+     "bracketAfter": null,
+     "applies": true,
+     "side": "add",
+     "cardOracleId": "02b6900b-219f-4832-8f93-6ef27ee76c0c",
+     "cardName": "Impulsivity",
+     "cardTypeLine": "Creature — Elemental Incarnation",
+     "cardImageUri": "https://cards.scryfall.io/normal/front/c/1/c1c9ff71-b818-4d8b-8e0a-432becb7bf09.jpg?1783904604",
+     "owned": false,
+     "ownedQuantity": 0,
+     "availability": null,
+     "price": {
+      "cents": 15,
+      "foilCents": null,
+      "etchedCents": null,
+      "asOf": {
+       "$date": "2026-12-26T14:57:31.601Z"
+      },
+      "printing": {
+       "scryfallId": "c1c9ff71-b818-4d8b-8e0a-432becb7bf09"
       }
      },
      "inDeck": false,
@@ -3788,23 +4074,380 @@ export const projectedJson: unknown = {
      "applySet": null,
      "verdictAt": null,
      "typeGroup": "Creatures",
-     "role": "draw"
+     "role": null
     },
     {
-     "id": "53e83c48-b498-4cc9-afd4-d8839cb9b6c6",
-     "rationale": "This equipment does little for a deck built around sacrificing and copying Elementals. It is one of several equipment pieces competing for slots, and the deck gets more focused without it.",
-     "rationaleShort": "Low-impact equipment in a sacrifice-and-copy deck.",
+     "id": "af446175-11ae-4f3f-b4ae-e548a4ff5aa5",
+     "rationale": "Only discounts blue spells, and few cards here are blue. The deck has far more ramp than its target, so this is the easiest mana piece to lose.",
+     "rationaleShort": "Blue-only discount with few blue spells to use it.",
+     "evidence": [
+      {
+       "kind": "mix",
+       "value": "ramp 28 of 17"
+      },
+      {
+       "kind": "request",
+       "value": "More interaction"
+      }
+     ],
+     "position": 2,
+     "verdict": "pending",
+     "bracketAfter": null,
+     "applies": true,
+     "side": "cut",
+     "cardOracleId": "f1ef5698-14bd-42bf-aae5-2870699e4186",
+     "cardName": "Sapphire Medallion",
+     "cardTypeLine": "",
+     "cardImageUri": "https://cards.scryfall.io/normal/front/a/7/a77850b2-6478-449e-bdb9-5b92650e3504.jpg?1783911209",
+     "owned": false,
+     "ownedQuantity": 0,
+     "availability": null,
+     "price": null,
+     "inDeck": true,
+     "locked": false,
+     "picked": false,
+     "applySet": null,
+     "verdictAt": null,
+     "typeGroup": "Artifacts",
+     "role": "ramp"
+    },
+    {
+     "id": "113af47c-ffb1-4a1e-8992-841d5503df0d",
+     "rationale": "A cheap Elemental that lowers the cost of other Elementals, so more mana is left over to hold up instant-speed answers on the same turn. Sacrificing it with Ashling gives a hasty copy.",
+     "rationaleShort": "Cheap Elemental that discounts Elementals.",
+     "evidence": [
+      {
+       "kind": "request",
+       "value": "More interaction"
+      },
+      {
+       "kind": "decklist",
+       "value": "Elementals such as Flamekin Harbinger and Smokebraider"
+      }
+     ],
+     "position": 3,
+     "verdict": "pending",
+     "bracketAfter": null,
+     "applies": true,
+     "side": "add",
+     "cardOracleId": "04120095-74a5-4284-bfba-aeb0b509dc84",
+     "cardName": "Brighthearth Banneret",
+     "cardTypeLine": "Creature — Elemental Warrior",
+     "cardImageUri": "https://cards.scryfall.io/normal/front/c/b/cb44df5b-6c89-46ae-b068-5056b8c4c189.jpg?1783942787",
+     "owned": false,
+     "ownedQuantity": 0,
+     "availability": null,
+     "price": {
+      "cents": 34,
+      "foilCents": 915,
+      "etchedCents": null,
+      "asOf": {
+       "$date": "2026-12-26T14:57:31.601Z"
+      },
+      "printing": {
+       "scryfallId": "cb44df5b-6c89-46ae-b068-5056b8c4c189"
+      }
+     },
+     "inDeck": false,
+     "locked": false,
+     "picked": false,
+     "applySet": null,
+     "verdictAt": null,
+     "typeGroup": "Creatures",
+     "role": "ramp"
+    },
+    {
+     "id": "76ff2faf-58d9-4a5e-bc18-801ab8b0c5a8",
+     "rationale": "A one-shot burst of red mana that leaves nothing behind. With ramp this far above target, a one-time ritual is the weakest mana source to keep.",
+     "rationaleShort": "One-shot ritual in an over-ramped deck.",
+     "evidence": [
+      {
+       "kind": "mix",
+       "value": "ramp 28 of 17"
+      },
+      {
+       "kind": "request",
+       "value": "More interaction"
+      }
+     ],
+     "position": 3,
+     "verdict": "pending",
+     "bracketAfter": null,
+     "applies": true,
+     "side": "cut",
+     "cardOracleId": "64bf8929-f5f2-4d50-8667-13b1d007bcfc",
+     "cardName": "Seething Song",
+     "cardTypeLine": "",
+     "cardImageUri": "https://cards.scryfall.io/normal/front/1/0/10c82998-d17e-4e49-ae06-3cb145da417f.jpg?1783944356",
+     "owned": false,
+     "ownedQuantity": 0,
+     "availability": null,
+     "price": null,
+     "inDeck": true,
+     "locked": false,
+     "picked": false,
+     "applySet": null,
+     "verdictAt": null,
+     "typeGroup": "Instants",
+     "role": "ramp"
+    },
+    {
+     "id": "212e4e89-5888-4518-b92f-c9e111b24296",
+     "rationale": "An instant that exiles any nonland permanent, handling the enchantments, artifacts, and planeswalkers that the damage-based removal cannot. It costs life, which matters little in a deck that already pays life for fetch lands.",
+     "rationaleShort": "Instant exile for any nonland permanent.",
+     "evidence": [
+      {
+       "kind": "request",
+       "value": "More interaction"
+      },
+      {
+       "kind": "decklist",
+       "value": "Abrade and Lightning Bolt are damage-based or artifact-only"
+      }
+     ],
+     "position": 4,
+     "verdict": "pending",
+     "bracketAfter": null,
+     "applies": true,
+     "side": "add",
+     "cardOracleId": "ad09b3c3-c8e7-481c-8c45-e7f234935117",
+     "cardName": "Anguished Unmaking",
+     "cardTypeLine": "Instant",
+     "cardImageUri": "https://cards.scryfall.io/normal/front/2/7/272e0f42-a881-4ee2-94a5-2c740863aa74.jpg?1783912356",
+     "owned": true,
+     "ownedQuantity": 1,
+     "availability": {
+      "owned": 1,
+      "hard": 0,
+      "soft": 0,
+      "free": 1,
+      "claims": []
+     },
+     "price": {
+      "cents": 91,
+      "foilCents": 105,
+      "etchedCents": null,
+      "asOf": {
+       "$date": "2026-12-26T14:57:31.601Z"
+      },
+      "printing": {
+       "scryfallId": "8a6357d2-f77c-4df7-90cd-6e416e6405cc"
+      }
+     },
+     "inDeck": false,
+     "locked": false,
+     "picked": false,
+     "applySet": null,
+     "verdictAt": null,
+     "typeGroup": "Instants",
+     "role": "removal"
+    },
+    {
+     "id": "5132d76c-2943-404a-aa2c-3241572ef18f",
+     "rationale": "A tapped mana rock that only makes red, in a deck with ramp far above target. Losing it costs little and frees a slot for interaction.",
+     "rationaleShort": "Slow red-only rock in an over-ramped deck.",
+     "evidence": [
+      {
+       "kind": "mix",
+       "value": "ramp 28 of 17"
+      },
+      {
+       "kind": "request",
+       "value": "More interaction"
+      }
+     ],
+     "position": 4,
+     "verdict": "pending",
+     "bracketAfter": null,
+     "applies": true,
+     "side": "cut",
+     "cardOracleId": "97b477d8-2e05-475e-8ed6-7d680cb21cd9",
+     "cardName": "Fire Diamond",
+     "cardTypeLine": "",
+     "cardImageUri": "https://cards.scryfall.io/normal/front/3/4/340770d5-20de-4bd4-85f1-ab7341f3f5a0.jpg?1789753320",
+     "owned": false,
+     "ownedQuantity": 0,
+     "availability": null,
+     "price": null,
+     "inDeck": true,
+     "locked": false,
+     "picked": false,
+     "applySet": null,
+     "verdictAt": null,
+     "typeGroup": "Artifacts",
+     "role": "ramp"
+    },
+    {
+     "id": "00324502-a0de-4561-a54c-f64995c58128",
+     "rationale": "A two-mana counterspell that returns mana to you after the counter, so the interaction pays for the Elemental you cast next.",
+     "rationaleShort": "Counter that returns mana for your next play.",
+     "evidence": [
+      {
+       "kind": "request",
+       "value": "More interaction"
+      },
+      {
+       "kind": "mix",
+       "value": "ramp 28 of 17"
+      }
+     ],
+     "position": 5,
+     "verdict": "pending",
+     "bracketAfter": null,
+     "applies": true,
+     "side": "add",
+     "cardOracleId": "74d3277a-38e5-4732-afed-084a56148f20",
+     "cardName": "Mana Drain",
+     "cardTypeLine": "Instant",
+     "cardImageUri": "https://cards.scryfall.io/normal/front/8/c/8c6b2642-4d17-4c0b-a3c3-b29d5ffdfbf8.jpg?1783937937",
+     "owned": true,
+     "ownedQuantity": 1,
+     "availability": {
+      "owned": 1,
+      "hard": 0,
+      "soft": 1,
+      "free": 1,
+      "claims": [
+       {
+        "id": "278a4021-bdd2-521f-a659-d9f17ab6b34a",
+        "name": "Hollow Oak Hours",
+        "since": null,
+        "locked": false,
+        "mature": false,
+        "senior": false,
+        "granted": 0,
+        "pending": false,
+        "draftCut": false,
+        "quantity": 1,
+        "commander": false,
+        "grantedAt": null,
+        "versionNumber": null,
+        "commanderCopies": 0
+       }
+      ]
+     },
+     "price": {
+      "cents": 5420,
+      "foilCents": 7383,
+      "etchedCents": null,
+      "asOf": {
+       "$date": "2026-12-26T14:57:31.601Z"
+      },
+      "printing": {
+       "scryfallId": "4c7f0ea5-a142-4157-b85d-ec49dd79adf6"
+      }
+     },
+     "inDeck": false,
+     "locked": false,
+     "picked": false,
+     "applySet": null,
+     "verdictAt": null,
+     "gameChanger": true,
+     "typeGroup": "Instants",
+     "role": "ramp"
+    },
+    {
+     "id": "ed89c64c-db52-446a-b43c-968ca9c6789f",
+     "rationale": "It can blink a creature at end step, but it is slow and uses a slot without adding interaction. The deck's own double enter effects already do this job better.",
+     "rationaleShort": "Slow blink effect the deck already does better.",
      "evidence": [
       {
        "kind": "decklist",
-       "value": "Brotherhood Regalia (Artifact — Equipment)"
+       "value": "Conjurer's Closet: end step blink"
+      },
+      {
+       "kind": "request",
+       "value": "More interaction"
+      }
+     ],
+     "position": 5,
+     "verdict": "pending",
+     "bracketAfter": null,
+     "applies": true,
+     "side": "cut",
+     "cardOracleId": "cd1eda60-53e4-44d0-9b2c-7a57395e291f",
+     "cardName": "Conjurer's Closet",
+     "cardTypeLine": "",
+     "cardImageUri": "https://cards.scryfall.io/normal/front/5/d/5de7e412-87b1-4c03-a074-f319a8c073ce.jpg?1783926683",
+     "owned": false,
+     "ownedQuantity": 0,
+     "availability": null,
+     "price": null,
+     "inDeck": true,
+     "locked": false,
+     "picked": false,
+     "applySet": null,
+     "verdictAt": null,
+     "typeGroup": "Artifacts",
+     "role": null
+    },
+    {
+     "id": "4f691012-0628-4c53-b557-511bcabbc42b",
+     "rationale": "A counterspell that can be cast by exiling a blue card, useful when you tap out on your own turn for Elementals and need to stop a game-ending play.",
+     "rationaleShort": "Free counter when you are tapped out.",
+     "evidence": [
+      {
+       "kind": "request",
+       "value": "More interaction"
       },
       {
        "kind": "games",
-       "value": "Won 3 of 5 games"
+       "value": "Lost 2 of 5 games"
       }
      ],
-     "position": 0,
+     "position": 6,
+     "verdict": "pending",
+     "bracketAfter": null,
+     "applies": true,
+     "side": "add",
+     "cardOracleId": "956381ba-6d37-4a8a-846c-bad79222dbee",
+     "cardName": "Force of Will",
+     "cardTypeLine": "Instant",
+     "cardImageUri": "https://cards.scryfall.io/normal/front/9/a/9a879b60-4381-447d-8a5a-8e0b6a1d49ca.jpg?1783947196",
+     "owned": true,
+     "ownedQuantity": 1,
+     "availability": {
+      "owned": 1,
+      "hard": 0,
+      "soft": 0,
+      "free": 1,
+      "claims": []
+     },
+     "price": {
+      "cents": 2378,
+      "foilCents": null,
+      "etchedCents": null,
+      "asOf": {
+       "$date": "2026-12-26T14:57:31.601Z"
+      },
+      "printing": {
+       "scryfallId": "77f8ce63-38c9-484a-acd1-f285041f29eb"
+      }
+     },
+     "inDeck": false,
+     "locked": false,
+     "picked": false,
+     "applySet": null,
+     "verdictAt": null,
+     "gameChanger": true,
+     "typeGroup": "Instants",
+     "role": null
+    },
+    {
+     "id": "7243ed64-a8be-4dd8-b0e2-ab82526e020f",
+     "rationale": "A pricey equipment piece, with equip costs of one or three, that adds ward and unblockability. It is one of the more expendable of the many equipment cards here once cheaper interaction arrives.",
+     "rationaleShort": "Costly equipment among many; interaction is the priority.",
+     "evidence": [
+      {
+       "kind": "decklist",
+       "value": "Brotherhood Regalia: Equip legendary creature {1}"
+      },
+      {
+       "kind": "request",
+       "value": "More interaction"
+      }
+     ],
+     "position": 6,
      "verdict": "pending",
      "bracketAfter": null,
      "applies": true,
@@ -3824,322 +4467,6 @@ export const projectedJson: unknown = {
      "verdictAt": null,
      "typeGroup": "Artifacts",
      "role": null
-    },
-    {
-     "id": "8169a4bc-a443-4354-8284-82eab95878ee",
-     "rationale": "An Elemental with evoke that destroys a nonblack, nonartifact creature. When evoked, Ashling's hasty copy gives a second removal trigger, which matches the deck's evoke plan and adds another Elemental to sacrifice.",
-     "rationaleShort": "Evoke Elemental removal that doubles with Ashling's copy.",
-     "evidence": [
-      {
-       "kind": "decklist",
-       "value": "Fury (Creature — Elemental Incarnation)"
-      }
-     ],
-     "position": 1,
-     "verdict": "pending",
-     "bracketAfter": null,
-     "applies": true,
-     "side": "add",
-     "cardOracleId": "717bbb9d-0a5b-4979-a24b-9d54aac7657a",
-     "cardName": "Shriekmaw",
-     "cardTypeLine": "Creature — Elemental",
-     "cardImageUri": "https://cards.scryfall.io/normal/front/1/8/18e3ebe5-9350-4781-a30d-4fcad034e7a9.jpg?1783926213",
-     "owned": true,
-     "ownedQuantity": 1,
-     "availability": {
-      "owned": 1,
-      "hard": 0,
-      "soft": 0,
-      "free": 1,
-      "claims": []
-     },
-     "price": {
-      "cents": 15,
-      "foilCents": null,
-      "etchedCents": null,
-      "asOf": {
-       "$date": "2026-09-06T01:13:38.156Z"
-      },
-      "printing": {
-       "scryfallId": "1055f518-c15d-4aee-9b91-a4068ec22466"
-      }
-     },
-     "inDeck": false,
-     "locked": false,
-     "picked": false,
-     "applySet": null,
-     "verdictAt": null,
-     "typeGroup": "Creatures",
-     "role": "removal"
-    },
-    {
-     "id": "f619e2d5-4985-48f2-abc2-b87e8d194f83",
-     "rationale": "A costly equipment that asks for a lot of mana and attention, while the plan is to cheat Elementals in and copy their enter triggers. It is the softest of the equipment here to lose.",
-     "rationaleShort": "Clunky, expensive equipment off the main plan.",
-     "evidence": [
-      {
-       "kind": "decklist",
-       "value": "Loxodon Warhammer (Artifact — Equipment)"
-      }
-     ],
-     "position": 1,
-     "verdict": "pending",
-     "bracketAfter": null,
-     "applies": true,
-     "side": "cut",
-     "cardOracleId": "dba35ac5-7ad3-488a-a006-6b9a1d54eea5",
-     "cardName": "Loxodon Warhammer",
-     "cardTypeLine": "",
-     "cardImageUri": "https://cards.scryfall.io/normal/front/1/c/1c20b8a0-55b3-4974-9b80-5a80a53de144.jpg?1783934705",
-     "owned": false,
-     "ownedQuantity": 0,
-     "availability": null,
-     "price": null,
-     "inDeck": true,
-     "locked": false,
-     "picked": false,
-     "applySet": null,
-     "verdictAt": null,
-     "typeGroup": "Artifacts",
-     "role": null
-    },
-    {
-     "id": "3dcf2835-2558-4b1f-9383-b90c8e1b6df0",
-     "rationale": "A white Elemental Incarnation with evoke, in the same family as Fury. Exiling a creature on entering, twice with Ashling's copy, gives flexible interaction at instant speed for free.",
-     "rationaleShort": "Free evoke Elemental removal, doubled by Ashling's copy.",
-     "evidence": [
-      {
-       "kind": "decklist",
-       "value": "Fury (Creature — Elemental Incarnation)"
-      },
-      {
-       "kind": "mix",
-       "value": "removal 9 of 7"
-      }
-     ],
-     "position": 2,
-     "verdict": "pending",
-     "bracketAfter": null,
-     "applies": true,
-     "side": "add",
-     "cardOracleId": "dcb9c2a7-ae54-4ddc-a567-640bf4bf4366",
-     "cardName": "Solitude",
-     "cardTypeLine": "Creature — Elemental Incarnation",
-     "cardImageUri": "https://cards.scryfall.io/normal/front/4/7/47a6234f-309f-4e03-9263-66da48b57153.jpg?1783926885",
-     "owned": true,
-     "ownedQuantity": 1,
-     "availability": {
-      "owned": 1,
-      "hard": 0,
-      "soft": 0,
-      "free": 1,
-      "claims": []
-     },
-     "price": {
-      "cents": 3334,
-      "foilCents": 5203,
-      "etchedCents": null,
-      "asOf": {
-       "$date": "2026-09-06T01:13:38.156Z"
-      },
-      "printing": {
-       "scryfallId": "09ddb4a6-8144-4acc-9caa-4026a7a0537f"
-      }
-     },
-     "inDeck": false,
-     "locked": false,
-     "picked": false,
-     "applySet": null,
-     "verdictAt": null,
-     "typeGroup": "Creatures",
-     "role": "removal"
-    },
-    {
-     "id": "7da3be66-9593-493a-bd44-56cec23d710b",
-     "rationale": "Nonbasic landwalk rarely matters, and the deck already has plenty of ways to make its creatures threatening. Cutting it frees a slot for a card that does something on entering.",
-     "rationaleShort": "Marginal equipment that adds little here.",
-     "evidence": [
-      {
-       "kind": "decklist",
-       "value": "Trailblazer's Boots (Artifact — Equipment)"
-      },
-      {
-       "kind": "games",
-       "value": "Lost 2 of 5 games"
-      }
-     ],
-     "position": 2,
-     "verdict": "pending",
-     "bracketAfter": null,
-     "applies": true,
-     "side": "cut",
-     "cardOracleId": "634d5009-cbf3-44cb-8c15-7057f501a210",
-     "cardName": "Trailblazer's Boots",
-     "cardTypeLine": "",
-     "cardImageUri": "https://cards.scryfall.io/normal/front/7/0/70e3ce5d-cfb1-4fe9-99b7-9e4f58f892ec.jpg?1783918101",
-     "owned": false,
-     "ownedQuantity": 0,
-     "availability": null,
-     "price": null,
-     "inDeck": true,
-     "locked": false,
-     "picked": false,
-     "applySet": null,
-     "verdictAt": null,
-     "typeGroup": "Artifacts",
-     "role": null
-    },
-    {
-     "id": "a1fb60eb-a700-4881-9d4a-97b812164854",
-     "rationale": "A black Elemental Incarnation that evokes for free. It adds another sacrifice target for Ashling and pulls a card from an opponent's hand on each trigger, offering disruption before a combo turn.",
-     "rationaleShort": "Free evoke Elemental that doubles with Ashling's copy.",
-     "evidence": [
-      {
-       "kind": "decklist",
-       "value": "Fury (Creature — Elemental Incarnation)"
-      }
-     ],
-     "position": 3,
-     "verdict": "pending",
-     "bracketAfter": null,
-     "applies": true,
-     "side": "add",
-     "cardOracleId": "0d6b89dc-23fb-48e9-a54b-cea2838ae7c8",
-     "cardName": "Grief",
-     "cardTypeLine": "Creature — Elemental Incarnation",
-     "cardImageUri": "https://cards.scryfall.io/normal/front/e/6/e6befbc4-1320-4f26-bd9f-b1814fedda10.jpg?1783926861",
-     "owned": false,
-     "ownedQuantity": 0,
-     "availability": null,
-     "price": {
-      "cents": 242,
-      "foilCents": 438,
-      "etchedCents": null,
-      "asOf": {
-       "$date": "2026-09-06T01:13:38.156Z"
-      },
-      "printing": {
-       "scryfallId": "e6befbc4-1320-4f26-bd9f-b1814fedda10"
-      }
-     },
-     "inDeck": false,
-     "locked": false,
-     "picked": false,
-     "applySet": null,
-     "verdictAt": null,
-     "typeGroup": "Creatures",
-     "role": null
-    },
-    {
-     "id": "f7b82965-9bb2-4e11-a5a5-954120a543d0",
-     "rationale": "A situational copy-a-spell trick that needs the right target at the right time. The deck has better ways to get value from its own permanents and triggers.",
-     "rationaleShort": "Situational trick that is hard to use well.",
-     "evidence": [
-      {
-       "kind": "decklist",
-       "value": "Return the Favor (Instant)"
-      },
-      {
-       "kind": "games",
-       "value": "Won 3 of 5 games"
-      }
-     ],
-     "position": 3,
-     "verdict": "pending",
-     "bracketAfter": null,
-     "applies": true,
-     "side": "cut",
-     "cardOracleId": "30377bd5-99ab-4888-9ea7-e5a069b527e8",
-     "cardName": "Return the Favor",
-     "cardTypeLine": "",
-     "cardImageUri": "https://cards.scryfall.io/normal/front/b/b/bb224f6f-1da9-4090-a609-a4cd50740348.jpg?1783903500",
-     "owned": false,
-     "ownedQuantity": 0,
-     "availability": null,
-     "price": null,
-     "inDeck": true,
-     "locked": false,
-     "picked": false,
-     "applySet": null,
-     "verdictAt": null,
-     "typeGroup": "Instants",
-     "role": null
-    },
-    {
-     "id": "d6326035-ea77-49b0-9037-39fa975bcf17",
-     "rationale": "A green Elemental Incarnation with evoke. Its flash and reach protect against graveyard hate, and Ashling's copy triggers a second time, offering another cheap Elemental to sacrifice.",
-     "rationaleShort": "Free evoke Elemental, a further body for Ashling to copy.",
-     "evidence": [
-      {
-       "kind": "decklist",
-       "value": "Fury (Creature — Elemental Incarnation)"
-      }
-     ],
-     "position": 4,
-     "verdict": "pending",
-     "bracketAfter": null,
-     "applies": true,
-     "side": "add",
-     "cardOracleId": "c85d824b-c190-4d04-ab99-918ad0e6516c",
-     "cardName": "Endurance",
-     "cardTypeLine": "Creature — Elemental Incarnation",
-     "cardImageUri": "https://cards.scryfall.io/normal/front/b/7/b770471c-1bf7-4179-8418-dcd790ca5405.jpg?1783911523",
-     "owned": false,
-     "ownedQuantity": 0,
-     "availability": null,
-     "price": {
-      "cents": 332,
-      "foilCents": null,
-      "etchedCents": null,
-      "asOf": {
-       "$date": "2026-09-06T01:13:38.156Z"
-      },
-      "printing": {
-       "scryfallId": "b770471c-1bf7-4179-8418-dcd790ca5405"
-      }
-     },
-     "inDeck": false,
-     "locked": false,
-     "picked": false,
-     "applySet": null,
-     "verdictAt": null,
-     "typeGroup": "Creatures",
-     "role": null
-    },
-    {
-     "id": "8fced1fd-2220-4b4c-8f72-8307c8b362a1",
-     "rationale": "A narrow redirect spell that only works when the opponent targets something. It is the weakest of the reactive spells and gives way to the stronger Elementals coming in.",
-     "rationaleShort": "Narrow redirect spell, weakest reactive card.",
-     "evidence": [
-      {
-       "kind": "decklist",
-       "value": "Bolt Bend (Instant)"
-      },
-      {
-       "kind": "games",
-       "value": "Lost 2 of 5 games"
-      }
-     ],
-     "position": 4,
-     "verdict": "pending",
-     "bracketAfter": null,
-     "applies": true,
-     "side": "cut",
-     "cardOracleId": "c20a96f7-aa5a-4c15-b8b1-806685c99b27",
-     "cardName": "Bolt Bend",
-     "cardTypeLine": "",
-     "cardImageUri": "https://cards.scryfall.io/normal/front/7/7/771b9f25-76f8-4da9-b3ab-ee51f4ad32d9.jpg?1783904804",
-     "owned": false,
-     "ownedQuantity": 0,
-     "availability": null,
-     "price": null,
-     "inDeck": true,
-     "locked": false,
-     "picked": false,
-     "applySet": null,
-     "verdictAt": null,
-     "typeGroup": "Instants",
-     "role": null
     }
    ],
    "itemsValidationReport": {
@@ -4151,22 +4478,27 @@ export const projectedJson: unknown = {
      "charge": {
       "outcome": "spent"
      },
-     "cutAsk": 5,
+     "cutAsk": 8,
      "target": {
-      "add": 3,
-      "cut": 3
+      "add": 5,
+      "cut": 5
      },
+     "maybeIds": [
+      "0070db93-142b-4d04-afd3-836792dc134b",
+      "02b6900b-219f-4832-8f93-6ef27ee76c0c",
+      "04120095-74a5-4284-bfba-aeb0b509dc84"
+     ],
      "refilled": {
       "add": false,
       "cut": false
      },
-     "callCount": 2,
+     "callCount": 4,
      "refilling": {
       "add": false,
       "cut": false
      },
      "cutsFailed": null,
-     "requestHash": "3aed857240abf19825a7ad3309ce3f19f4693392121e0d050b4eb39803852ff5",
+     "requestHash": "5edc7ac12ef24f38de75216c4f8d457b9be737eb30b34ca658c469c0bc98d8ce",
      "shortReason": {
       "add": null,
       "cut": null
@@ -4183,65 +4515,76 @@ export const projectedJson: unknown = {
       "cut": false
      }
     },
-    "drops": [],
-    "hadNotes": false,
-    "keptCount": 10,
-    "askedCount": 10,
-    "strippedCites": 5,
-    "survivedCount": 10,
+    "drops": [
+     {
+      "name": "Brave the Elements",
+      "rule": "secondLook",
+      "side": "add",
+      "position": 6
+     },
+     {
+      "name": "Trailblazer's Boots",
+      "rule": "secondLook",
+      "side": "cut",
+      "position": 4
+     }
+    ],
+    "hadNotes": true,
+    "keptCount": 14,
+    "askedCount": 16,
+    "strippedCites": 1,
+    "survivedCount": 14,
     "hadDescription": false
    },
-   "lastOkFingerprint": "129793b903b6c81c94e76d9e8e332d856607c5a8a4f5dc2c7ba49e288c8c3efc",
+   "itemsStrongestFirst": true,
+   "lastOkFingerprint": "050c9f8a6a8d5413cb2ff9cade486dfb1ed854473b9b89984f302a36eddd5b1b",
    "lastOkAt": {
-    "$date": "2026-11-11T07:34:58.365Z"
+    "$date": "2026-12-27T05:43:43.985Z"
    },
    "stale": false,
    "retired": null,
    "modelVersionMoved": false,
    "allowance": {
-    "used": 1,
+    "used": 0,
     "limit": 1,
-    "reopensAt": {
-     "$date": "2026-11-12T07:33:42.113Z"
-    },
-    "nextAt": {
-     "$date": "2026-11-12T07:33:42.113Z"
-    },
+    "reopensAt": null,
+    "nextAt": null,
     "welcome": 0,
     "plan": 0,
-    "gift": 6,
+    "earned": 0,
+    "gift": 8,
     "pack": 0,
     "planExpiresAt": null,
     "welcomeExpiresAt": null,
     "planExpiring": 0,
     "planByExpiry": [],
-    "paidUsedToday": 4,
+    "paidUsedToday": 2,
     "paidLimit": 20,
     "paidBackAt": null,
     "paidNextAt": {
-     "$date": "2026-11-12T07:34:58.281Z"
+     "$date": "2026-12-28T05:43:43.959Z"
     },
-    "payments": false
+    "payments": true
    },
    "gameCount": 5,
    "newestPriceAsOf": {
-    "$date": "2026-09-06T01:13:38.156Z"
+    "$date": "2026-12-26T14:57:31.601Z"
    },
    "allLocked": null,
    "review": {
-    "runId": "2d5a2ab9-5661-4882-af4e-ea7902beca88",
+    "runId": "8c9f7bbb-1398-492b-b20d-b015874b3b75",
     "at": {
-     "$date": "2026-11-11T07:34:58.365Z"
+     "$date": "2026-12-27T05:43:43.985Z"
     },
     "readVersion": 1,
     "moved": null
    },
    "live": null,
    "itemsAsk": {
-    "runId": "2d5a2ab9-5661-4882-af4e-ea7902beca88",
-    "requestedCount": 3,
-    "units": 1,
-    "request": null,
+    "runId": "8c9f7bbb-1398-492b-b20d-b015874b3b75",
+    "requestedCount": 5,
+    "units": 2,
+    "request": "More interaction",
     "bracket": {
      "choice": "keep",
      "target": 3

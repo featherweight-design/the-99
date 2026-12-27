@@ -61,7 +61,7 @@ const CARD_OUT = (chunk: string) => fileURLToPath(new URL(`../src/lib/demo/card-
 const COLLECTION_WINDOW = 12;
 const COMMANDER_WINDOW = 3;
 
-const args = parseArgs({ options: { write: { type: "boolean", default: false }, run: { type: "string" }, merge: { type: "string" }, upgrade: { type: "string" } } }).values;
+const args = parseArgs({ options: { write: { type: "boolean", default: false }, run: { type: "string" }, merge: { type: "string" }, upgrade: { type: "string" }, suggested: { type: "string" } } }).values;
 
 // `--run scripts/out/demo-generate-<timestamp>.json`: the paid run's summary, which names the stored row each model tool
 // wrote (`steps[].stored`). Steps 3 (Help me choose), 5's Overview, 6 (Suggested changes), 7's Proposed cuts and 8 (Which
@@ -69,8 +69,8 @@ const args = parseArgs({ options: { write: { type: "boolean", default: false }, 
 type RunSummary = { steps: { step: string; status: string; stored: Record<string, string | null> | null }[] };
 const run: RunSummary | null = args.run ? (JSON.parse(readFileSync(args.run, "utf8")) as RunSummary) : null;
 // `--merge=<key>[,<key>]`: free reads only, into the COMMITTED file (`MERGERS`, below). It takes no `--run`: a merge reads no
-// stored model row, so it can run on a fresh fixture after the paid run's branch is gone. The one merger that reads a
-// stored run, `upgrade`, takes its `precon_upgrades` id as `--upgrade <id>` (a read of the stored row, never a press).
+// stored model row, so it can run on a fresh fixture after the paid run's branch is gone. The mergers that read a
+// stored run, `upgrade` and `suggested`, take its id as `--upgrade <id>` or `--suggested <id>` (a read of the stored row, never a press).
 const mergeKeys = args.merge !== undefined ? [...new Set(args.merge.split(",").map((k) => k.trim()).filter((k) => k.length > 0))] : null;
 if (mergeKeys && run) throw new Error("demo:export: --merge and --run are exclusive; a merge reads no stored model row.");
 if (mergeKeys?.length === 0) throw new Error("demo:export: --merge names no key.");
@@ -379,6 +379,19 @@ async function readUpgradeStep(upgradeRunId: string, upgradeFile: string) {
   return undefined;
 }
 
+// Plain readers stand in for the request's cached ones (`requestProfileDeps`), which need a request.
+const profileDeps = { generation: async () => "demo-export", compute: (d: string, u: string) => loadDeckProfile(d, u, env), computeFresh: (d: string, u: string) => loadDeckProfile(d, u, env), env };
+
+/** One stored Suggested changes run on the played deck, re-opened by its id as History does (`readTuningPanel`'s own two reads). */
+async function readSuggestedStep(suggestedRunId: string) {
+  const inputs = await tuningInputs(PLAYED, userId);
+  if (!inputs) throw new Error("demo:export: the played deck's tuning inputs did not read.");
+  const state = await readTuningState(PLAYED, userId, inputs.fingerprint, new Date(), { allLocked: inputs.allLocked, runId: suggestedRunId, head: inputs.head }, env);
+  // The lines are the NAMED run's: a reopened run carries its ask (`itemsAsk`); anything else is another run or none.
+  if (state.itemsAsk?.runId !== suggestedRunId) failures.push(`Suggested changes: the lines read are not run ${suggestedRunId}`);
+  return projectSuggested({ deckId: PLAYED, runId: suggestedRunId, state });
+}
+
 /** The under deck's have and target per role (`runFiguresOf`), counted from the labels as the page settles them. */
 async function underRoleFigures(cards: Parameters<typeof import("../src/lib/decks/job-rows").loadJobRows>[0], drawn: Parameters<typeof import("../src/lib/decks/builder-figures").runFiguresOf>[0]) {
   const { loadStatsLabels } = await import("../src/lib/decks/stats-labels");
@@ -514,6 +527,42 @@ const MERGERS: Record<string, (committed: Committed) => Promise<{ values: Partia
       lines: [`merge topOffGroups: ${candidates.filter((c) => c.role).length} of ${candidates.length} candidates carry a role; ${figures.map((f) => `${f.role} ${f.have}/${f.target}`).join(", ")}`],
     };
   },
+  // "How this deck wins", from the plan stored beside the played deck's Overview on this fixture (`pnpm db:write-win-plans`). The
+  // Overview's own words stay the committed file's: the plan is the one section the file was exported without.
+  wins: async (committed) => {
+    const drift = (await fixtureDrift(committed)).filter((d) => d.startsWith("the played deck"));
+    if (drift.length > 0) throw new Error(`demo:export --merge=wins: ${drift.join("; ")}; run pnpm demo:align. Nothing written.`);
+    const wins = (await readSynopsisState(PLAYED, userId, profileDeps, new Date(), env))?.synopsis?.content.wins;
+    if (!wins) throw new Error("demo:export --merge=wins: the played deck's stored Overview holds no plan; nothing written.");
+    const { overview: kept } = committed;
+    const state = kept?.state;
+    if (!kept || !state?.synopsis) throw new Error("demo:export --merge=wins: the committed file has no Overview; nothing written.");
+    return {
+      values: { overview: { ...kept, state: { ...state, synopsis: { ...state.synopsis, content: { ...state.synopsis.content, wins } } } } },
+      lines: [`merge wins: ${wins.parts.length} groups, ${wins.parts.reduce((n, part) => n + part.cards.length, 0)} cards`],
+    };
+  },
+  // Suggested changes from a run already stored on this fixture (`--suggested <deck_suggestion_runs id>`), re-opened by its id as
+  // History does, with the details of the cards it brings in. A card already in the file keeps the detail its step was checked
+  // against, and one only the old run opened leaves with it. The decks must be the file's, since a detail names the decks that hold the card.
+  suggested: async (committed) => {
+    const drift = (await fixtureDrift(committed)).filter((d) => !d.startsWith("the collection window"));
+    if (drift.length > 0) throw new Error(`demo:export --merge=suggested: ${drift.join("; ")}; run pnpm demo:align. Nothing written.`);
+    if (!args.suggested) throw new Error("demo:export --merge=suggested: pass --suggested <the stored deck_suggestion_runs id>.");
+    const suggested = await readSuggestedStep(args.suggested);
+    const openable = demoCardIds({ ...committed, suggested }, GUIDED_IDS);
+    const kept = (committed as Committed & Partial<DemoCardData>).cardDetails ?? {};
+    const fresh = await readCardDetails(openable.filter((id) => !kept[id]));
+    const known = new Set([...Object.values(ABOUT_DECK_IDS), ...deckIdsIn(committed)]);
+    const unknownDecks = [...deckIdsIn(fresh)].filter((id) => !known.has(id));
+    if (unknownDecks.length > 0) failures.push(`card details: ${unknownDecks.length} deck id(s) the committed file does not name`);
+    const open = new Set(openable);
+    const cardDetails: DemoCardDetails = { ...Object.fromEntries(Object.entries(kept).filter(([id]) => open.has(id))), ...fresh };
+    return {
+      values: { suggested, cardDetails },
+      lines: [`merge suggested: ${suggested.state.items.length} lines, asked "${suggested.state.itemsAsk?.request ?? ""}"; ${Object.keys(fresh).length} cards' details read, ${Object.keys(kept).filter((id) => !open.has(id)).length} dropped`],
+    };
+  },
 };
 
 if (mergeKeys) {
@@ -558,9 +607,7 @@ if (readId) {
   choose = projectChoose({ params, page, decks, themes, trials });
 } else skipped.push("help-me-choose (needs --run)");
 
-// Step 5, Analysis: the played deck's STORED reading (never a press), with its benchmarks. Plain readers stand in for the
-// request's cached ones (`requestProfileDeps`), which need a request.
-const profileDeps = { generation: async () => "demo-export", compute: (d: string, u: string) => loadDeckProfile(d, u, env), computeFresh: (d: string, u: string) => loadDeckProfile(d, u, env), env };
+// Step 5, Analysis: the played deck's STORED reading (never a press), with its benchmarks.
 const storedReading = await readStoredReading(PLAYED, userId, profileDeps);
 if (!storedReading) throw new Error("demo:export: the played deck has no stored analysis; run the fixture's analysis step first.");
 const analysis = projectAnalysis({ deckId: PLAYED, stored: storedReading, benchmarks: await computeReadingBenchmarks(storedReading.profile) });
@@ -578,12 +625,7 @@ if (storedId("overview", "deck_synopses")) {
 let suggested: ReturnType<typeof projectSuggested> | null = null;
 const runId = storedId("suggested-changes", "deck_suggestion_runs");
 if (runId) {
-  const inputs = await tuningInputs(PLAYED, userId);
-  if (!inputs) throw new Error("demo:export: the played deck's tuning inputs did not read.");
-  const state = await readTuningState(PLAYED, userId, inputs.fingerprint, new Date(), { allLocked: inputs.allLocked, runId, head: inputs.head }, env);
-  // The lines are the NAMED run's: a reopened run carries its ask (`itemsAsk`); anything else is another run or none.
-  if (state.itemsAsk?.runId !== runId) failures.push(`Suggested changes: the lines read are not run ${runId}`);
-  suggested = projectSuggested({ deckId: PLAYED, runId, state });
+  suggested = await readSuggestedStep(runId);
 } else skipped.push("suggested-changes (needs --run)");
 
 // --- Step 4: the three decks, read as `/decks/[id]` reads each (src/app/decks/[id]/page.tsx). -------------------------
