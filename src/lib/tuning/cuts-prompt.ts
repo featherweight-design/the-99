@@ -23,8 +23,9 @@ import type { CutsPack, CutsPackCard } from "./cuts-evidence";
  * 10 (2026-12-25): no wording change; the second look faults a cut whose reason missed what the card gives the commander or the plan.
  * 11 (2026-12-26): no wording change; the second look reads the plan's cards by their text.
  * 12 (2026-12-27): told to write American English, and the evidence spells it so: a reason read "Colourless 2-mana rock".
+ * 13 (2026-12-27): "enters tapped" may be said of any card whose text says it, not only a land.
  */
-export const CUTS_PROMPT_VERSION = 12;
+export const CUTS_PROMPT_VERSION = 13;
 
 /** The last curve bucket holds that mana value and above, so it reads `7+`; a cite still uses 7. */
 const bucket = (cmc: number) => (cmc >= CURVE_MAX ? `${cmc}+` : `${cmc}`);

@@ -632,11 +632,14 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     await run("additionsRefill", "add", { list: "additions", n, ask: short, aim: args.aim, refill: { kept: names(additions), rejected: rejected(additions) } });
   }
 
+  /** What the additions of these names are for, in their own short reasons. */
+  const whyOf = (cards: readonly string[]) => additions.kept.filter((l) => cards.includes(l.card)).map((l) => ({ card: l.card, why: l.rationaleShort }));
+
   /** The cut call, asked `ask`, shown `comingIn`; true when it ended well. */
   async function cutCall(ask: number, comingIn: string[]): Promise<boolean> {
     caps.cut = ask;
     await args.onCutAsk?.(ask);
-    const r = await run("cuts", "cut", { list: "cuts", n, ask, aim: args.aim, comingIn, comingInGameChangers: gameChangersIn(additions) });
+    const r = await run("cuts", "cut", { list: "cuts", n, ask, aim: args.aim, comingIn, comingInFor: whyOf(comingIn), comingInGameChangers: gameChangersIn(additions) });
     if (r === null) return false;
     if (!r.ok) cutsFailed = { errorClass: r.errorClass! };
     return r.ok;
@@ -648,7 +651,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     if (short === 0) return;
     cuts.refilled = true;
     caps.cut = Math.max(caps.cut, cuts.kept.length + short);
-    await run("cutsRefill", "cut", { list: "cuts", n, ask: short, aim: args.aim, comingIn: names(additions), comingInGameChangers: gameChangersIn(additions), refill: { kept: names(cuts), rejected: rejected(cuts) } });
+    await run("cutsRefill", "cut", { list: "cuts", n, ask: short, aim: args.aim, comingIn: names(additions), comingInFor: whyOf(names(additions)), comingInGameChangers: gameChangersIn(additions), refill: { kept: names(cuts), rejected: rejected(cuts) } });
   }
 
   try {
