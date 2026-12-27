@@ -37,7 +37,7 @@ describe("buildCutsPrompt", () => {
     expect(build().system + build().user).not.toMatch(/focus/);
   });
 
-  it("has its own version", () => expect(CUTS_PROMPT_VERSION).toBe(12));
+  it("has its own version", () => expect(CUTS_PROMPT_VERSION).toBe(13));
 
   it("asks for American English", () => expect(build().system).toContain(AMERICAN_LINE));
 
@@ -80,10 +80,11 @@ describe("buildCutsPrompt", () => {
     expect(build("Big fliers.").system).toContain(PLAN_LINE);
   });
 
-  it("asks for three more cuts than the deck needs, says how many it needs, and carries the player-text rule and the cite rules", () => {
+  it("asks for the cuts shown and two stand-ins, says how many it needs, and carries the player-text rule and the cite rules", () => {
     const { system } = build();
-    expect(system).toContain("Propose exactly 5 cuts.");
-    expect(system).toContain("The deck needs 2 cuts; name 3 more than that, so the player chooses which 2 to cut. List them strongest case first.");
+    expect(system).toContain("Propose exactly 7 cuts.");
+    expect(system).toContain('Before any cut, write "wants"');
+    expect(system).toContain("The deck needs 2 cuts; name 5 more than that, so the player chooses which 2 to cut. List them strongest case first.");
     expect(system).toContain(PLAYER_TEXT_SYSTEM_RULE);
     expect(system).toMatch(/cites entry/);
     expect(system).toMatch(/Never cut a Key card/);

@@ -38,6 +38,19 @@ describe("lookVerdicts", () => {
     expect(lookVerdicts({ out, flags: [] }, "in").size).toBe(0);
   });
 
+  it("puts back cuts of a kind an addition works off, past the few that may go, and never one the reply did not count", () => {
+    const cuts = ["Spell 1", "Spell 2", "Spell 3", "Spell 4", "Spell 5"];
+    const clash = (put_back: string[]) => lookVerdicts({ flags: [], clashes: [{ card: "Payoff", needs: "spells", cuts, put_back }] }, "out");
+    expect([...clash(["Spell 5", "Spell 1"])]).toEqual([["spell 5", { fix: "drop", missed: true }], ["spell 1", { fix: "drop", missed: true }]]);
+    // Five cuts of the kind leave room to put back two, however many the reply names.
+    expect([...clash(["Other", ...cuts]).keys()]).toEqual(["spell 1", "spell 2"]);
+    // Two additions that work off the same kind put back no more than one would.
+    const twice = [["Spell 1", "Spell 2"], ["Spell 4", "Spell 5"]].map((put_back) => ({ card: "Payoff", needs: "spells", cuts, put_back }));
+    expect(lookVerdicts({ flags: [], clashes: twice }, "out").size).toBe(2);
+    expect(lookVerdicts({ flags: [], clashes: [{ card: "Payoff", needs: "spells", cuts: cuts.slice(0, 3), put_back: ["Spell 1"] }] }, "out").size).toBe(0);
+    expect(lookVerdicts({ flags: [], clashes: [{ card: "Payoff", needs: "spells", cuts, put_back: cuts }] }, "in").size).toBe(0);
+  });
+
   it("reads a two-faced card named by its front face, and nothing for a card not flagged", () => {
     const v = lookVerdicts({ flags: [flag("Fire")] }, "in");
     expect(lookVerdictOf(v, "Fire // Ice")).toEqual({ fix: "drop" });
@@ -81,6 +94,17 @@ describe("prepareLook", () => {
   it("asks what each card going out gives the deck, and asks nothing of a list with none", async () => {
     expect((await prepareLook(input))!.system).toContain('"missed"');
     expect((await prepareLook({ ...input, cuts: [] }))!.system).not.toContain('"missed"');
+  });
+
+  it("asks about clashes only when more cuts than may go are of a kind an addition works off", async () => {
+    const cards = (text: string, type: string): typeof read => async (ids) => new Map(ids.map((id) => [id, { ...facts(id), text: id === "In" ? text : "", typeLine: type }]));
+    const cuts = ["Out", "Out 2", "Out 3", "Out 4"].map((oracleId) => ({ oracleId, reason: "Slow." }));
+    const asked = async (text: string, type: string, n = 4) => (await prepareLook({ ...input, read: cards(text, type), cuts: cuts.slice(0, n) }))!.system.includes('Then "clashes"');
+    const payoff = "Whenever you cast an instant or sorcery spell, draw a card.";
+    expect(await asked(payoff, "Instant")).toBe(true);
+    expect(await asked(payoff, "Instant", 3)).toBe(false);
+    expect(await asked(payoff, "Creature")).toBe(false);
+    expect(await asked("Destroy target artifact.", "Artifact")).toBe(false);
   });
 
   it("sends the player's words as player text", async () => {

@@ -20,6 +20,15 @@ export const WINS_HEADING = "How this deck wins";
 export const WINS_LINE =
   `"${WINS_HEADING}" is the deck's plan, in parts, with the cards that carry each part. Judge every card against all of it: a card that serves any one part is on plan, even when it seems to work against another part or against the commander. The plan was drafted from the list and can miss a second way the deck wins: when several cards in the deck share one job the plan does not name, treat that job as another part of it, and never call those cards against the plan. Where the player's own words differ from it, their words win.`;
 
+/** Both cut steps (2026-12-27): 20 and 13 damage to every creature were named as board wipes that work against the plan, in a deck whose plan sends that damage on to players. */
+export const SWEEP_LINE =
+  "Before you call a card that hits every creature, permanent or player a sweeper, or say it works against the plan, check it against the deck's own cards: beside cards that pass on the damage a creature takes, or that pay off creatures dying, it is one of the ways the deck wins, even though it clears the table. Cut it then only for a better card of the same kind, and say so.";
+
+/** Proposed cuts' first step (2026-12-27): asked for its cuts at once, it named the cards that keep creatures home in a deck that punishes staying home,
+ *  every run, and the second look took them off again. The look finds them because it writes this first. */
+export const WANTS_LINE =
+  "Before any cut, write \"wants\", at most 40 words: what the commander's text rewards, needs or punishes, and what the plan and the player's words add, each said as what has to happen at the table for it to pay off. When a payoff counts what players do NOT do, or what they are left with, say so in that form. Then \"feeds\": up to 12 cards from the list that give those what they need though they deal no damage and draw nothing themselves, worked out from what each causes at the table. A card that limits, stops or taps what others do feeds a payoff that punishes them for not doing it, and a card that gives opponents creatures or other permanents feeds a payoff that counts what they have. A card in \"feeds\" is on plan: do not cut it as off plan or as having no payoff.";
+
 /** The plan as an Overview holds it, with the note it was written from. */
 export type WrittenPlan = WinPlan & { note: string | null };
 /** The plan as a run reads it. `moved`: the player's note changed since, so it is read and no longer binds what may be cut. */

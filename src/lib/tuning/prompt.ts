@@ -6,8 +6,9 @@ import { WIN_NOTE_MAX } from "../how-deck-wins/words";
 import { playerText, PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 import type { EvidencePack } from "./evidence";
 import { ASK_PER_LIST } from "./limits";
+import { clashCap, kindsWorkedOff } from "./clash";
 import { comboLine } from "./combo-line";
-import { keptPlanNames, PLAN_LINE, planBlock, WINS_LINE } from "./plan-line";
+import { keptPlanNames, PLAN_LINE, planBlock, SWEEP_LINE, WINS_LINE } from "./plan-line";
 import { noteDate } from "./note-date";
 import { lockedCardsCopy } from "../copy/locked-cards";
 import type { BracketAim } from "./v2/bracket-aim";
@@ -77,6 +78,8 @@ export type PromptV2Stage = {
   aim: BracketAim | null;
   /** The cut stage only: the additions coming in, by name (H2: what call 1 kept). */
   comingIn?: readonly string[];
+  /** Each addition's reason, read for the kind of card it works off. */
+  comingInFor?: readonly { card: string; words: string }[];
   /** Which of `comingIn` are Game Changers, tagged where they are listed. */
   comingInGameChangers?: ReadonlySet<string>;
   /** A refill: what this list kept so far, and each rejected card with the reason in its rule's own words (`reasonFor`). */
@@ -98,9 +101,10 @@ export function buildPromptV2(pack: EvidencePack, stage: PromptV2Stage): PromptV
     [KINDS_LINE, KINDS_LINE.replace(" notes, ", " request, ")],
     [NOTES_LINE, REQUEST_LINE],
     [COLOR_LINE, COLOR_LINE.replace("colour", "color")],
+    [DENOMINATOR_LINE, COUNT_LINE],
   ]);
   const sharedLines = shared.system.split("\n");
-  for (const line of [COLOR_LINE, SIZE_LINE, AIM_LINE, KINDS_LINE, NOTES_LINE, RESULT_CLAIM_LINE]) {
+  for (const line of [COLOR_LINE, DENOMINATOR_LINE, SIZE_LINE, AIM_LINE, KINDS_LINE, NOTES_LINE, RESULT_CLAIM_LINE]) {
     if (!sharedLines.includes(line)) throw new Error(`buildPromptV2: v10's line moved: ${line.slice(0, 40)}`);
   }
   const system = sharedLines.flatMap((line) => {
@@ -126,13 +130,14 @@ export function buildPromptV2(pack: EvidencePack, stage: PromptV2Stage): PromptV
     // stage says what its validator allows; additions and v10 keep the rule as written.
     stage.list === "cuts" ? CUT_RESULT_CLAIM_LINE : RESULT_CLAIM_LINE,
     CARD_FACT_LINE,
-    ...(stage.list === "cuts" ? [...towardRules(pack), ...planRules(pack), ...comboRules(pack)] : []),
+    ...(stage.list === "additions" ? [COMMANDER_COST_LINE] : []),
+    ...(stage.list === "cuts" ? [`- ${SWEEP_LINE}`, ...towardRules(pack), ...planRules(pack), ...comboRules(pack)] : []),
     ...(owned ? [`- ${ownedOnlyRule(owned)}`, ...ownedListLines(owned, true)] : []),
     ...(stage.list === "additions" ? maybeLines(pack) : []),
   ].join("\n");
   const user = [
     step,
-    ...(stage.list === "cuts" ? [comingInBlockV2(stage.comingIn ?? [], stage.comingInGameChangers)] : []),
+    ...(stage.list === "cuts" ? [comingInBlockV2(stage.comingIn ?? [], stage.comingInGameChangers), ...clashLines(stage)] : []),
     ...(stage.refill ? [refillBlockV2(stage)] : []),
   ].join("\n");
   return { system, cachedUser: shared.user, user };
@@ -141,6 +146,9 @@ export function buildPromptV2(pack: EvidencePack, stage: PromptV2Stage): PromptV
 const GROUND_PREFIX = "Ground every card in the evidence you are given";
 const FILL = "Fill the list: when the evidence thins, choose the soundest remaining cards rather than offering fewer.";
 const COLOR_LINE = `- ${deckTuningCopy.suggestionRules.colourIdentity}`;
+const DENOMINATOR_LINE = `- ${deckTuningCopy.suggestionRules.denominator}`;
+/** Prompt v26: the validator asks a denominator only of a count of games or of the deck's cards (`ofDeck`, `presentation.ts`). */
+const COUNT_LINE = '- A count of games, or of cards in this deck, must appear with its denominator in the same element: "7 of 9", not "7 games". What a card itself does needs none: "draws two cards" is right as it is.';
 const RESULT_CLAIM_LINE = `- ${deckTuningCopy.suggestionRules.noResultClaim}`;
 const CUT_RESULT_CLAIM_LINE = "- No rationale or citation may promise a game result: not that a change will win or lose games. A cut's rationale may say the deck gets stronger or more focused without the card.";
 const REQUEST_LINE = "A request citation uses the player's own words from what they asked for this run. Quote their whole line in quotation marks, or cite a part of it WITHOUT quotation marks.";
@@ -159,6 +167,8 @@ const STEP_POINTER_LINE = "What to propose, how many cards, and the rules for th
 // Prompt v16 (2026-11-13): run 77d6f29a called Vengeful Ancestor "a hasty flyer"; it has Flying and Goad. The additions' lists
 // now carry each card's rules text, and every v2 call is told to describe only what a card's listed text says (`cardFact`).
 const CARD_FACT_LINE = "- Describe a card only by what its listed rules text says. Never name an ability, such as haste, flying or trample, that its listed text does not state; where no text is listed for a card, say nothing about its abilities beyond its type line and roles, and never tell the player that a card's text is missing or was not listed.";
+/** Prompt v26: a commander that hurts every player hurts its own, so a card that taps their creatures or stops them attacking has a price. */
+const COMMANDER_COST_LINE = "- Read the commander's text for what it does to the player who runs it: \"each player\" and \"all creatures\" include them. When using an addition as you describe would make the commander's own text hurt or cost them, such as tapping a creature the commander wants attacking, say so in the rationale in a few words, beside the reason to add it.";
 export const AMERICAN_LINE = "Write in American English: color, not colour. The player's own words keep their spelling, whether quoted or cited.";
 const STEP_HEADING = "This step:";
 const STEP_RULES_LINE = "This step's rules. A suggestion that breaks any of these is discarded before the player sees it, as with the rules above:";
@@ -185,8 +195,8 @@ function sizeLineV2(stage: PromptV2Stage): string {
 function aimLineV2(stage: PromptV2Stage): string {
   const own = "Give every card its own rationale and its own citations.";
   return stage.list === "additions"
-    ? `The player wants ${stage.n} cards in. Choose the additions for what the player asked, and for the deck's weaknesses that the overview, the focus, the games and the targets show. ${FILL} ${own}`
-    : `The player is adding ${stage.comingIn?.length ?? 0} cards, listed under "Coming in", and the deck must stay its size. Choose the cuts that make room: the cards that make the least sense in this deck once those are in. ${FILL} ${own}`;
+    ? `The player wants ${stage.n} cards in. Choose the additions for what the player asked, and for the deck's weaknesses that the overview, the focus, the games and the targets show. ${FILL} List them strongest first: the card that would do the most for this deck comes first. ${own}`
+    : `The player is adding ${stage.comingIn?.length ?? 0} cards, listed under "Coming in", and the deck must stay its size. Choose the cuts that make room: the cards that make the least sense in this deck once those are in. ${FILL} List them strongest first: the card the deck gives up least by losing comes first. ${own}`;
 }
 
 /**
@@ -220,6 +230,12 @@ function bracketLines(stage: PromptV2Stage): string[] {
 /** What the cut stage is told is coming in: the additions kept, by name (prototype's `comingInBlock`). */
 function comingInBlockV2(adds: readonly string[], gameChangers?: ReadonlySet<string>): string {
   return ["", `Coming in (${adds.length}): ${adds.map((a) => (gameChangers?.has(a) ? `${a} [${GAME_CHANGER_TAG}]` : a)).join("; ")}.`].join("\n");
+}
+
+/** Prompt v26: the kinds of card the additions work off, so the cuts do not take them out (`clash.ts`). */
+function clashLines(stage: PromptV2Stage): string[] {
+  return kindsWorkedOff(stage.comingInFor ?? []).map(({ kind, cards }) =>
+    `${cards.join(", ")} ${cards.length === 1 ? "works" : "work"} off ${kind}: at most ${clashCap(stage.ask + (stage.refill?.kept.length ?? 0))} of your cuts may be ${kind}${stage.refill ? ", the cuts kept below among them" : ""}.`);
 }
 
 /** The refill's question (spec §5.1, arm C): what stands, what fell and why, and exactly the shortfall. */

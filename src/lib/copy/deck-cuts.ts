@@ -36,17 +36,17 @@ export const deckCutsCopy = {
   prompt: {
     task: (over: number) =>
       `You propose cuts for a Magic: The Gathering Commander deck that is ${over} ${over === 1 ? "card" : "cards"} over 100.`,
-    /** `named` the cuts to propose, `needed` the cuts the deck needs from this run (prompt v5: three more are named, and the player chooses). */
+    /** `named` the cuts to propose, `needed` the cuts the deck needs from this run (prompt v5: more are named than needed, and the player chooses; v13 adds stand-ins for what the checks take off). */
     count: (named: number, needed: number, over: number) =>
       `Propose exactly ${named} ${named === 1 ? "cut" : "cuts"}. Propose fewer only if the deck genuinely has fewer defensible cuts.${named > needed ? ` The deck needs ${needed} ${needed === 1 ? "cut" : "cuts"}; name ${named - needed} more than that, so the player chooses which ${needed} to cut. List them strongest case first.` : ""}${over > needed ? ` The deck is ${over} over, more than one answer holds: name the ${needed} that should come out first, and the player will run this again for the rest.` : ""}`,
-    cites: "Cite with one of ten kinds: combo (state: assembled or oneShort as the card's own line says, or none for a card whose line names no combo; the read covers only the indexed bounded combos, so none is a statement about those and not about the deck's synergy), cost (the card's mana value), tapped (a land that enters tapped), colour (the color, and how many cards need it), inclusion (the card's percent), offList, role (role, have, target), curve (cmc, have), flag, intent.",
+    cites: "Cite with one of ten kinds: combo (state: assembled or oneShort as the card's own line says, or none for a card whose line names no combo; the read covers only the indexed bounded combos, so none is a statement about those and not about the deck's synergy), cost (the card's mana value), tapped (a card of any type whose own text says it enters tapped), colour (the color, and how many cards need it), inclusion (the card's percent), offList, role (role, have, target), curve (cmc, have), flag, intent.",
     /** The same line when the plan could not be read: combo and colour figures are not in the call, so they cannot be cited. */
-    citesNoPlan: "Cite with one of eight kinds: cost (the card's mana value), tapped (a land that enters tapped), inclusion (the card's percent), offList, role (role, have, target), curve (cmc, have), flag, intent.",
+    citesNoPlan: "Cite with one of eight kinds: cost (the card's mana value), tapped (a card of any type whose own text says it enters tapped), inclusion (the card's percent), offList, role (role, have, target), curve (cmc, have), flag, intent.",
     /** How a cut is chosen, in order. Hugh's ruling of 2026-10-10: the deck's plan first, then the card's quality against its alternatives; role counts are context. */
     order: (hasPlan: boolean, combosKept: boolean, wins: { written: boolean; said: boolean } = { written: false, said: false }) => [
       "Choose cuts in this order.",
       `1. Find the deck's plan: ${wins.said ? "what the player's description says about how the deck plays, when it says anything, then " : ""}${wins.written ? "every part of \"How this deck wins\", then " : ""}${hasPlan ? "the combos it assembles or is one card short of, and the engine the commander's text asks for" : "the engine the cards' own text builds toward"}. Cut first the cards that serve no part of that plan or work against it: a card that gives up permanents the plan needs, a card whose payoff the deck cannot trigger, a theme card with no enabler, a color the deck barely uses.`,
-      "2. Then, among cards that do the same job, cut the least efficient: more mana for the same effect, sorcery speed where an instant would do, a land that enters tapped when others do not, ramp that is slow.",
+      "2. Then, among cards that do the same job, cut the least efficient: more mana for the same effect, sorcery speed where an instant would do, a land or mana source that enters tapped when others do not, ramp that is slow.",
       "3. Role counts, curve and EDHREC inclusion are context, not reasons. Lead every reason with the plan or the efficiency fact. Never give \"not on the commander's EDHREC list\", a role surplus or a crowded curve slot as the main reason, and never cut a card for a count alone; such a figure may stand only as a second cite. Do not protect a card because it is new to the deck.",
       ...(!hasPlan ? [] : combosKept
         ? ["A piece of an assembled combo is the plan: never cut it. A cut of one is discarded."]
@@ -60,7 +60,7 @@ export const deckCutsCopy = {
       : "Prefer to cut a card that is not marked: cut a marked one only when it does its job worse than the other marked cards, and say how."}`,
     reasonLength: "Write each reason in one plain line, 200 characters at most.",
   },
-  /** The reason a cut shows when what the model said of it could not be checked: the chips under it are the figures that were. */
+  /** Marks a cut with no reason that holds: the chips under it are the figures that did. Never saved since prompt v13 (`cutsToShow`); a run from before may still hold it. */
   unchecked: "We couldn\u2019t check the reasoning for this one, only the figures below.",
   /** Refusals from the run action. The in-flight, allowance and locked refusals reuse the Suggested
    *  changes copy, which says the same thing in the same words. */

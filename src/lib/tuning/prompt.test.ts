@@ -9,6 +9,7 @@ import { PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 import { buildPlayGroup } from "../profile/play";
 import type { EvidencePack } from "./evidence";
 import { buildPrompt, buildPromptV2, type PromptV2Stage } from "./prompt";
+import { CLASH_CUTS_KEPT } from "./limits";
 import { PLAN_LINE, WINS_HEADING, WINS_LINE } from "./plan-line";
 
 const game = (id: string, over: Partial<DeckGame> = {}): DeckGame => ({
@@ -631,6 +632,20 @@ describe("buildPromptV2", () => {
     expect(user.endsWith("\nComing in (2): Cultivate; Kodama's Reach.")).toBe(true);
   });
 
+  it("tells the cut stage to keep the kind of card an addition works off, and nothing when none does", () => {
+    const cuts = { ...stage, list: "cuts" as const, comingIn: ["Payoff"] };
+    const { user } = buildPromptV2(pack, { ...cuts, comingInFor: [{ card: "Payoff", words: "Each sorcery you cast deals 2 damage." }] });
+    expect(user).toContain(`Payoff works off instants and sorceries: at most ${CLASH_CUTS_KEPT} of your cuts may be instants and sorceries.`);
+    expect(buildPromptV2(pack, { ...cuts, comingInFor: [{ card: "Body", words: "A cheap creature." }] }).user).not.toContain("of your cuts may be");
+  });
+
+  it("asks a denominator of a count of games or of the deck, not of what a card does, and v10 keeps its rule", () => {
+    const { system } = buildPromptV2(pack, { ...stage, list: "additions" });
+    expect(system).toContain("What a card itself does needs none");
+    expect(system).not.toContain(deckTuningCopy.suggestionRules.denominator);
+    expect(buildPrompt(pack).system).toContain(deckTuningCopy.suggestionRules.denominator);
+  });
+
   it("calls the run's words the request: the citation kind, its rule, and the words through playerText", () => {
     const { system, cachedUser } = buildPromptV2({ ...pack, notes: "more ramp" }, { ...stage, list: "additions" });
     expect(system).toContain("games, note, decklist, intent, mix, request, and focus");
@@ -726,8 +741,8 @@ describe("buildPromptV2", () => {
     const v2 = p.system.split("\n");
     const changed = v10.filter((l) => !v2.includes(l));
     // The size, aim and result-claim lines move to the step; the two citation lines are reworded for the request, and
-    // the color identity rule is spelled the American way.
-    expect(changed).toHaveLength(6);
+    // the color identity rule is spelled the American way, and a count is held to its denominator only where it counts games or the deck.
+    expect(changed).toHaveLength(7);
     expect(v2.filter((l) => v10.includes(l))).toEqual(v10.filter((l) => v2.includes(l)));
     expect(p.user).toContain(`- ${deckTuningCopy.suggestionRules.noResultClaim}`);
     expect(buildPrompt(pack).system).toContain("Propose up to 6 cards to add and up to 6 cards to cut");

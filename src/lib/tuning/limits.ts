@@ -238,3 +238,6 @@ export function tieClosed<T>(pool: readonly T[], max: number, sameRank: (a: T, b
   if (!heldOffered) return pool.length >= max;
   return pool.length >= max && !sameRank(pool[max - 1], pool[pool.length - 1]);
 }
+
+/** The most cuts of one kind of card, such as instants and sorceries, beside an addition that works off that kind (2026-12-27). */
+export const CLASH_CUTS_KEPT = 3;

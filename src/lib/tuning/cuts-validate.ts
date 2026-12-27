@@ -16,11 +16,11 @@ import { sentencesOf } from "./v2/short-reason";
  * when the CARD is not a valid cut (not a card, not in the deck, a Key card, a piece of an assembled combo, a repeat). A cut is the
  * player's call even when no option is ideal, so a claim the facts do not support does not drop the
  * cut: the unverifiable claim goes, the cites that held stay, and a cut left with none of its own
- * words shows the deck's own counts for the card instead (`softened` in the report). Survivors are
- * kept in the model's order up to the cuts the run names (`pack.named`); beyond it is `tooMany`.
+ * words is handed to the second look for a true reason, and is not shown without one (`cutsToShow`; Hugh, 2026-12-27).
+ * Survivors are kept in the model's order up to the cuts the run asked for (`pack.drafted`); beyond it is `tooMany`.
  */
 export type CutDropRule =
-  | "cardExists" | "notInDeck" | "keyCard" | "planCard" | "comboPiece" | "focusCard" | "duplicate" | "tooMany" | "citeMismatch" | "secondLook"
+  | "cardExists" | "notInDeck" | "keyCard" | "planCard" | "comboPiece" | "focusCard" | "duplicate" | "tooMany" | "citeMismatch" | "secondLook" | "noReason"
   | Extract<RuleKey, "noBracketClaim" | "noResultClaim" | "quotedNote">;
 
 export type CutDrop = { position: number; rule: CutDropRule; name?: string; cite?: CutCite["kind"] };
@@ -37,12 +37,12 @@ export type CutsReport = {
   askedCount: number; survivedCount: number; keptCount: number;
   /** The cuts the deck NEEDED from the run (up to MAX_CUTS_PER_RUN). Before prompt v5 a run named exactly this many. */
   over: number;
-  /** The cuts the run was asked to NAME (`cutsNamed`). Absent on a run from before v5, which named `over`. */
+  /** The most cuts the run SHOWS (`cutsNamed`); the model is asked for two more (`cutsDrafted`). Absent on a run from before v5, which named `over`. */
   named?: number;
   drops: CutDrop[];
   /** Cuts kept with their reason or a cite removed. Absent on a run from before cuts were kept this way. */
   softened?: CutSoftened[];
-  /** Cuts whose reason the second look corrected before they were saved. Absent when none were. */
+  /** Cuts whose reason the second look corrected, or wrote where it was withheld, before they were saved. Absent when none were. */
   reworded?: number;
   /** The figures the chips quote, as they stood when the validator checked the cites. Stored with the
    *  run so a cut made from the result does not change the evidence of the lines still open. */
@@ -131,7 +131,7 @@ type Soft = Omit<CutSoftened, "position" | "name">;
 type Survivor = ValidatedCut & { at: number; soft?: Soft };
 
 export function validateCuts(args: {
-  reply: CutsResponse;
+  reply: Pick<CutsResponse, "cuts">;
   pack: CutsPack;
   resolveName: (name: string) => { oracleId: string } | null;
 }): { kept: ValidatedCut[]; dropped: CutDrop[]; report: CutsReport; replyAt: ReadonlyMap<string, number> } {
@@ -151,9 +151,9 @@ export function validateCuts(args: {
     }
   });
 
-  const kept: ValidatedCut[] = survivors.slice(0, pack.named).map(({ at: _at, soft: _soft, ...cut }) => cut);
-  for (const extra of survivors.slice(pack.named)) dropped.push({ position: extra.at, rule: "tooMany", name: extra.name });
-  const softened: CutSoftened[] = survivors.slice(0, pack.named).flatMap((s) => s.soft ? [{ position: s.at, name: s.name, ...s.soft }] : []);
+  const kept: ValidatedCut[] = survivors.slice(0, pack.drafted).map(({ at: _at, soft: _soft, ...cut }) => cut);
+  for (const extra of survivors.slice(pack.drafted)) dropped.push({ position: extra.at, rule: "tooMany", name: extra.name });
+  const softened: CutSoftened[] = survivors.slice(0, pack.drafted).flatMap((s) => s.soft ? [{ position: s.at, name: s.name, ...s.soft }] : []);
 
   return {
     kept,
@@ -191,16 +191,15 @@ export function validateCuts(args: {
   }
 }
 
-/** The kept cuts as the second look reads them: one whose own reason was withheld is judged on the card alone. */
+/** The kept cuts as the second look reads them: one whose own reason was withheld is judged on the card alone, and given a true one. */
 export const cutsToLookAt = (kept: readonly ValidatedCut[]): { oracleId: string; reason: string | null }[] =>
   kept.map((c) => ({ oracleId: c.oracleId, reason: c.reason === deckCutsCopy.unchecked ? null : c.reason }));
 
 /**
  * The checked cuts after the second look (`second-look.ts`). Pure.
  *
- * A flagged cut goes while the run still names every cut the deck needs (`pack.ask`); past that it stays with its reason withheld,
- * since a deck over 100 has to lose something and the choice is the player's. A wrong reason is replaced by the corrected one,
- * or withheld when the correction breaks a rule: the look called the cut itself sound.
+ * A flagged cut goes, however few are left: a shorter list is better than a cut that works against the deck (Hugh, 2026-12-27).
+ * A wrong reason, or a withheld one, is replaced by the look's own, and withheld when that breaks a rule.
  */
 export function withSecondLook(
   checked: ReturnType<typeof validateCuts>, verdictOf: (cut: ValidatedCut) => LookVerdict | undefined, pack: CutsPack,
@@ -208,18 +207,16 @@ export function withSecondLook(
   const dropped = [...checked.dropped];
   const softened = [...(checked.report.softened ?? [])];
   let reworded = 0;
-  let spare = checked.kept.length - pack.ask;
   const kept = checked.kept.flatMap((cut) => {
     const verdict = verdictOf(cut);
     const at = checked.replyAt.get(cut.oracleId) ?? cut.position;
     const withheld = cut.reason === deckCutsCopy.unchecked;
-    if (!verdict || (verdict.fix === "reword" && withheld)) return [cut];
-    if (verdict.fix === "drop" && spare > 0) {
-      spare -= 1;
+    if (!verdict) return [cut];
+    if (verdict.fix === "drop") {
       dropped.push({ position: at, rule: "secondLook", name: cut.name });
       return [];
     }
-    const reason = verdict.fix === "reword" ? fitReason(verdict.reason, deckCutsCopy.reasonMaxLength) : null;
+    const reason = fitReason(verdict.reason, deckCutsCopy.reasonMaxLength);
     if (reason !== null) {
       const card = pack.cards.find((c) => c.oracleId === cut.oracleId);
       const text = card ? worded(reason, card, pack).text : null;
@@ -238,4 +235,14 @@ export function withSecondLook(
       ...(softened.length > 0 ? { softened } : {}), ...(reworded > 0 ? { reworded } : {}),
     },
   };
+}
+
+/** The cuts a player is shown, last of the checks: only those with a reason that holds, and no more than the run names. Pure. */
+export function cutsToShow(checked: ReturnType<typeof validateCuts>, pack: CutsPack): ReturnType<typeof validateCuts> {
+  const dropped = [...checked.dropped];
+  const drop = (cut: ValidatedCut, rule: CutDropRule) => dropped.push({ position: checked.replyAt.get(cut.oracleId) ?? cut.position, rule, name: cut.name });
+  const reasoned = checked.kept.filter((cut) => cut.reason !== deckCutsCopy.unchecked || !drop(cut, "noReason"));
+  for (const extra of reasoned.slice(pack.named)) drop(extra, "tooMany");
+  const kept = reasoned.slice(0, pack.named).map((cut, position) => ({ ...cut, position }));
+  return { kept, dropped, replyAt: checked.replyAt, report: { ...checked.report, keptCount: kept.length, drops: dropped } };
 }

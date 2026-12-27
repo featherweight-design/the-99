@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { FEATURE_CALLS } from "../model/prices";
-import { cutsAsk, cutsNamed, EXTRA_CUTS_NAMED, MAX_CUTS_PER_RUN, OUTPUT_CEILING_TOKENS, OUTPUT_MARGIN, WORST_TOKENS_PER_CUT } from "./cuts-ask";
+import { cutsAsk, cutsDrafted, cutsNamed, EXTRA_CUTS_NAMED, MAX_CUTS_PER_RUN, OUTPUT_CEILING_TOKENS, OUTPUT_MARGIN, WORST_TOKENS_PER_CUT } from "./cuts-ask";
 
 describe("the per-run cap", () => {
   it("is 20, derived from the cuts ceiling and the worst measured tokens per cut with the margin kept free", () => {
@@ -22,6 +22,10 @@ describe("the per-run cap", () => {
   it("names three more than the deck needs, held to the same cap, and nothing for a deck not over", () => {
     expect(EXTRA_CUTS_NAMED).toBe(3);
     expect([cutsNamed(-3), cutsNamed(0), cutsNamed(1), cutsNamed(3), cutsNamed(17), cutsNamed(18), cutsNamed(20), cutsNamed(47)]).toEqual([0, 0, 4, 6, 20, 20, 20, 20]);
+  });
+
+  it("asks the model for two more than it shows, held to the same cap", () => {
+    expect([cutsDrafted(-3), cutsDrafted(0), cutsDrafted(1), cutsDrafted(5), cutsDrafted(16), cutsDrafted(47)]).toEqual([0, 0, 6, 10, 20, 20]);
   });
 
   it("never names fewer than the deck needs", () => {

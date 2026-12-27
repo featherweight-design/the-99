@@ -2,7 +2,7 @@ import { WIN_NOTE_MAX } from "../how-deck-wins/words";
 import { deckNameIndex, normalizeName } from "../synopsis/facts";
 import { playerText } from "../model/player-text";
 import type { MixRole } from "../decks/mix";
-import { cutsAsk, cutsNamed } from "./cuts-ask";
+import { cutsAsk, cutsDrafted, cutsNamed } from "./cuts-ask";
 import type { BracketFlag, CardCutFacts, CutFacts, MissingSignal, RoleFact } from "./cuts";
 import { asksFewerCombos, protectedCombo } from "./combo-guard";
 import { heldPlan, protectedPlan, wordsWithPlan, type HeldPlan, type WrittenPlan } from "./plan-line";
@@ -73,8 +73,10 @@ export type CutsPack = {
   over: number;
   /** The cuts the deck NEEDS from this run: `over`, up to `MAX_CUTS_PER_RUN` (`cutsAsk`). */
   ask: number;
-  /** The cuts this run NAMES, so the player chooses `ask` of them: `ask` plus three, up to the same cap (`cutsNamed`). */
+  /** The most cuts this run SHOWS, so the player chooses `ask` of them: `ask` plus three, up to the same cap (`cutsNamed`). */
   named: number;
+  /** The cuts the model is asked for: `named` and the stand-ins for what the checks take off (`cutsDrafted`). */
+  drafted: number;
   commander: string;
   /** Names. Never cut. */
   keyCards: string[];
@@ -183,7 +185,7 @@ export function buildCutsPack(input: {
   const comboKept = protectedCombo({
     pieces,
     candidates: facts.cards.filter((c) => !spokenFor.has(c.oracleId)),
-    needed: cutsNamed(facts.over),
+    needed: cutsDrafted(facts.over),
     fewerCombos,
   });
   const focus = input.focus ?? [];
@@ -191,6 +193,7 @@ export function buildCutsPack(input: {
     over: facts.over,
     ask: cutsAsk(facts.over),
     named: cutsNamed(facts.over),
+    drafted: cutsDrafted(facts.over),
     commander: commanderName,
     keyCards: [...keyCards],
     keyCardIds,
@@ -201,7 +204,7 @@ export function buildCutsPack(input: {
       kept: protectedFocus({
         carriers: new Set(focus.flatMap((f) => f.oracleIds)),
         candidates: facts.cards.filter((c) => !spokenFor.has(c.oracleId) && !comboKept.includes(c.oracleId)),
-        needed: cutsNamed(facts.over),
+        needed: cutsDrafted(facts.over),
       }),
     } }),
     intent: intent === null ? null : {

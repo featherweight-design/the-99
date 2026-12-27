@@ -103,7 +103,7 @@ const { focusCarriers, loadRunStrategy } = await import("../../src/lib/strategy/
 const { buildCutsPack } = await import("../../src/lib/tuning/cuts-evidence");
 const { buildCutsPrompt, CUTS_PROMPT_VERSION } = await import("../../src/lib/tuning/cuts-prompt");
 const { cutsResponseSchema } = await import("../../src/lib/tuning/cuts-schema");
-const { validateCuts } = await import("../../src/lib/tuning/cuts-validate");
+const { cutsToShow, validateCuts } = await import("../../src/lib/tuning/cuts-validate");
 const { TUNING_EFFORT, CUTS_MAX_TOKENS, TUNING_MODEL } = await import("../../src/lib/tuning/limits");
 const readCutsPlan = args.plan ? (await import("../../src/lib/decks/cuts-plan-read")).readCutsPlan : null;
 
@@ -210,12 +210,12 @@ for (const d of want) {
   prepared.push({
     customId, deckName: d.name, over: facts.over, size: facts.total, added: addedN, pack,
     hughCut: new Map(names.map((n) => [n.id, n.name])),
-    sent: { customId, params: buildParams({ model: TUNING_MODEL, system, user, maxTokens: args["max-tokens"] ? Number(args["max-tokens"]) : CUTS_MAX_TOKENS, schema: cutsResponseSchema(pack.named) }, { effort: TUNING_EFFORT }) },
+    sent: { customId, params: buildParams({ model: TUNING_MODEL, system, user, maxTokens: args["max-tokens"] ? Number(args["max-tokens"]) : CUTS_MAX_TOKENS, schema: cutsResponseSchema(pack.drafted) }, { effort: TUNING_EFFORT }) },
   });
   console.error(`${d.name}: ${facts.total} cards, over by ${facts.over}, Hugh removed ${hughCutIds.length}; prompt v${CUTS_PROMPT_VERSION}${args.plan ? " + plan" : ""}`);
 }
 
-const schemaOf = new Map(prepared.map((p) => [p.customId, cutsResponseSchema(p.pack.named)]));
+const schemaOf = new Map(prepared.map((p) => [p.customId, cutsResponseSchema(p.pack.drafted)]));
 const attempts = new Map<string, Got[]>();
 let runId: string;
 
@@ -291,7 +291,7 @@ for (const p of prepared) {
   const usd = tries.reduce((n, t) => n + (t.ok ? costUsd(TUNING_MODEL, t.message.usage as Usage, { batch: true }) : 0), 0);
   const index = deckNameIndex(p.pack.cards);
   const checked = value
-    ? validateCuts({ reply: value, pack: p.pack, resolveName: (n) => { const h = index.get(normalizeName(n)); return h ? { oracleId: h.oracleId } : null; } })
+    ? cutsToShow(validateCuts({ reply: value, pack: p.pack, resolveName: (n) => { const h = index.get(normalizeName(n)); return h ? { oracleId: h.oracleId } : null; } }), p.pack)
     : null;
   results.push({
     deck: p.deckName, over: p.over, size: p.size, hughCut: [...p.hughCut.values()].sort(), asked: value?.cuts.length ?? 0,

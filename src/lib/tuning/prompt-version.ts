@@ -85,4 +85,9 @@ export const PROMPT_VERSION = 11;
 // takes off a cut whose reason missed it, unless the player asked for that cut (`second-look.ts`). The cached prefix is unchanged.
 // 25 (2026-12-26, the plan's cards): the second look reads the plan's cards by their text, so a cut that sets them off is caught, and takes
 // off an addition whose corrected reason argues against it. The cached prefix is unchanged.
-export const PROMPT_VERSION_V2 = 25;
+// 26 (2026-12-27, clashes and costs): the cut step is told which kinds of card the additions work off (`clash.ts`), and to leave most of them in
+// (run 91a84985 added a card that pays off instants and sorceries and cut eight of them), and the second look puts the
+// extra cuts back. An addition whose use makes the commander cost its own player says so. A count needs its denominator only when
+// it counts games or the deck's cards. A card that hits every creature is read against the deck's own payoffs before it is cut as a
+// sweeper, and each list comes strongest first. The cached prefix changes with it.
+export const PROMPT_VERSION_V2 = 26;

@@ -26,7 +26,7 @@ import { finishCutsRun, persistCutsRun, startCutsRun } from "../../lib/tuning/cu
 import type { CutsPanel } from "../../lib/tuning/cuts-state";
 import { cutItem, setCutKept, undoCutItem, type CutOutcome } from "../../lib/tuning/cuts-verdicts";
 import { cutsResponseSchema } from "../../lib/tuning/cuts-schema";
-import { cutsToLookAt, validateCuts, withSecondLook, type CutsReport } from "../../lib/tuning/cuts-validate";
+import { cutsToLookAt, cutsToShow, validateCuts, withSecondLook, type CutsReport } from "../../lib/tuning/cuts-validate";
 import { CUTS_MAX_TOKENS, CUTS_MODEL_TIMEOUT_MS, TUNING_EFFORT, TUNING_MODEL, TUNING_RETRY_FLOOR_MS } from "../../lib/tuning/limits";
 import { retryable } from "../../lib/tuning/retry";
 import { LOOK_EFFORT, LOOK_MODEL, LOOK_REPLY_TOKENS, LOOK_TIMEOUT_MS, lookSchema, lookVerdictOf, lookVerdicts, prepareLook } from "../../lib/tuning/second-look";
@@ -133,13 +133,14 @@ export async function runProposedCuts(
       // One more ask when no card survived (a reply of hallucinated or repeated cards, or a degenerate one). The
       // reservation is two attempts of one call: the second ask is made only when the first cost no more than one
       // attempt's worth, and gets no retry of its own inside `callModel`, so the two stay inside what was set aside.
-      // The credit is given back only when the second ask also leaves no card to cut.
+      // The credit is given back when no card is left to cut: after the second ask, or after the second look and `cutsToShow`, which
+      // ask for no more.
       const startedAt = Date.now();
       let checked: ReturnType<typeof validateCuts>;
       for (let attempt = 1; ; attempt++) {
         const outcome = (attempt === 1 ? await heldStubOutcome(env) : null) ?? await callModel({
           model: TUNING_MODEL, system, user, maxTokens: CUTS_MAX_TOKENS,
-          schema: cutsResponseSchema(pack.named), deadlineMs: attempt === 1 ? CUTS_MODEL_TIMEOUT_MS : CUTS_MODEL_TIMEOUT_MS - (Date.now() - startedAt),
+          schema: cutsResponseSchema(pack.drafted), deadlineMs: attempt === 1 ? CUTS_MODEL_TIMEOUT_MS : CUTS_MODEL_TIMEOUT_MS - (Date.now() - startedAt),
           effort: TUNING_EFFORT, retryFloorMs: attempt === 1 ? TUNING_RETRY_FLOOR_MS : CUTS_MODEL_TIMEOUT_MS,
         });
         if (outcome.usage) billed.push({ model: TUNING_MODEL, usage: outcome.usage, step: attempt === 1 ? "cuts" : "cuts_retry", effort: TUNING_EFFORT });
@@ -155,7 +156,7 @@ export async function runProposedCuts(
         if (!retryable(billed, checked.dropped, Date.now() - startedAt, { feature: "proposed_cuts", lockedRule: "keyCard", deadlineMs: CUTS_MODEL_TIMEOUT_MS })) break;
       }
       // The second look, before anything shows (`second-look.ts`): a cut that works against the deck goes, a wrong reason is
-      // corrected. It waits only inside the run's own deadline, and when it fails the checked cuts stand as they are.
+      // corrected. It waits only inside the run's own deadline, and when it fails the checked cuts stand, less any whose reason was withheld.
       const left = () => CUTS_MODEL_TIMEOUT_MS - (Date.now() - startedAt);
       const look = left() < LOOK_FLOOR_MS || !(await runIsPending(run.runId).catch(() => false)) ? null : await prepareLook({
         read: readLookCards, commanderIds: [head.commanderOracleId, head.partnerOracleId].filter((id): id is string => id !== null), deck: pack.cards,
@@ -174,6 +175,7 @@ export async function runProposedCuts(
           checked = withSecondLook(checked, (cut) => lookVerdictOf(verdicts, look.facts.get(cut.oracleId)?.name ?? cut.name), pack);
         }
       }
+      checked = cutsToShow(checked, pack);
       const { kept } = checked;
       const report: CutsReport = { ...checked.report, chips: cutCounts(facts, (head.declaredBracket as 1 | 2 | 3 | 4 | 5 | null) ?? null, name).chips };
       // No card survived: refunded like every failure, and the report says why.

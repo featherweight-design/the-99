@@ -7,7 +7,7 @@ import { fitText } from "./v2/short-reason";
 /**
  * The shape a Proposed cuts reply must have, handed to the client as the structured-output format.
  * SHAPE ONLY: whether the card is in the deck and the cited figure is true is `cuts-validate.ts`.
- * Built per call because the array bound is the cuts the run names (`CutsPack.named`), which differs per deck.
+ * Built per call because the array bound is the cuts the run asks for (`CutsPack.drafted`), which differs per deck.
  */
 export const citeSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("inclusion"), pct: z.number() }),
@@ -44,7 +44,12 @@ export const cutSchema = z.preprocess(fitCut, z.object({
 
 export function cutsResponseSchema(named: number) {
   const most = Math.max(1, named);
-  return z.object({ cuts: z.preprocess((raw) => (Array.isArray(raw) ? orAll(raw, raw.filter((c) => cutSchema.safeParse(c).success)).slice(0, most) : raw), z.array(cutSchema).min(1).max(most)) });
+  return z.object({
+    /** Written before any card is named (`WANTS_LINE`; required, since an optional field may come in any order): what pays the deck off, and the cards that feed it without looking like it. Not shown or stored. */
+    wants: z.string(),
+    feeds: z.array(z.string()),
+    cuts: z.preprocess((raw) => (Array.isArray(raw) ? orAll(raw, raw.filter((c) => cutSchema.safeParse(c).success)).slice(0, most) : raw), z.array(cutSchema).min(1).max(most)),
+  });
 }
 
 export type CutsResponse = z.infer<ReturnType<typeof cutsResponseSchema>>;

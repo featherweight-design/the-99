@@ -99,7 +99,7 @@ const { cutFacts } = await import("../../src/lib/tuning/cuts");
 const { buildCutsPack } = await import("../../src/lib/tuning/cuts-evidence");
 const { buildCutsPrompt } = await import("../../src/lib/tuning/cuts-prompt");
 const { cutsResponseSchema } = await import("../../src/lib/tuning/cuts-schema");
-const { validateCuts } = await import("../../src/lib/tuning/cuts-validate");
+const { cutsToShow, validateCuts } = await import("../../src/lib/tuning/cuts-validate");
 const { TUNING_EFFORT, CUTS_MAX_TOKENS, TUNING_MODEL } = await import("../../src/lib/tuning/limits");
 
 type Pack = ReturnType<typeof buildCutsPack>;
@@ -179,12 +179,12 @@ for (const [i, d] of BLIND_DECKS.entries()) {
     free, random,
     sent: {
       customId,
-      params: buildParams({ model: TUNING_MODEL, system, user, maxTokens: CUTS_MAX_TOKENS, schema: cutsResponseSchema(pack.named) }, { effort: TUNING_EFFORT }),
+      params: buildParams({ model: TUNING_MODEL, system, user, maxTokens: CUTS_MAX_TOKENS, schema: cutsResponseSchema(pack.drafted) }, { effort: TUNING_EFFORT }),
     },
   });
 }
 
-const schemaOf = new Map(prepared.map((p) => [p.customId, cutsResponseSchema(p.pack.named)]));
+const schemaOf = new Map(prepared.map((p) => [p.customId, cutsResponseSchema(p.pack.drafted)]));
 const attempts = new Map<string, Got[]>();
 let runId: string;
 
@@ -285,7 +285,7 @@ for (const [i, p] of prepared.entries()) {
   }
   const index = deckNameIndex(p.pack.cards);
   const kept = value
-    ? validateCuts({ reply: value, pack: p.pack, resolveName: (n) => { const h = index.get(normalizeName(n)); return h ? { oracleId: h.oracleId } : null; } }).kept
+    ? cutsToShow(validateCuts({ reply: value, pack: p.pack, resolveName: (n) => { const h = index.get(normalizeName(n)); return h ? { oracleId: h.oracleId } : null; } }), p.pack).kept
     : [];
   const modelStatus = !value ? "failed" : kept.length === 0 ? "none" : "ok";
   const sources = new Map<string, Set<string>>();

@@ -86,7 +86,7 @@ const { cutFacts } = await import("../../src/lib/tuning/cuts");
 const { buildCutsPack } = await import("../../src/lib/tuning/cuts-evidence");
 const { buildCutsPrompt } = await import("../../src/lib/tuning/cuts-prompt");
 const { cutsResponseSchema } = await import("../../src/lib/tuning/cuts-schema");
-const { validateCuts } = await import("../../src/lib/tuning/cuts-validate");
+const { cutsToShow, validateCuts } = await import("../../src/lib/tuning/cuts-validate");
 const { TUNING_MODEL } = await import("../../src/lib/tuning/limits");
 const { ROLE_ORDER } = await import("../../src/lib/decks/mix");
 const { inArray } = await import("drizzle-orm");
@@ -152,12 +152,12 @@ for (const t of truths) {
   const rolesOf = new Map<string, Set<string>>();
   for (const r of ROLE_ORDER) for (const c of profile.roles.cards[r] ?? []) rolesOf.set(c.oracleId, (rolesOf.get(c.oracleId) ?? new Set()).add(r));
   const paired = pairedSwaps(t.cut, t.added, rolesOf);
-  // Bounded at the cuts the prompt names (v5: three more than needed), as the app's own call is.
-  const schemaForCall = cutsResponseSchema(pack.named);
+  // Bounded at the cuts the prompt names (v5: three more than needed; v13: two stand-ins on top), as the app's own call is.
+  const schemaForCall = cutsResponseSchema(pack.drafted);
   for (let trial = 0; trial < trials; trial++) {
     const customId = `${t.deckId.slice(0, 8)}-${trial}`;
     prepared.push({
-      customId, deck: t.name, trial, over: facts.over, named: pack.named, k: t.cut.length, cut: new Set(t.cut), paired,
+      customId, deck: t.name, trial, over: facts.over, named: pack.drafted, k: t.cut.length, cut: new Set(t.cut), paired,
       pool: profile.cards.filter((c) => !profile.commanderOracleIds.includes(c.oracleId)).length,
       pack,
       sent: { customId, params: buildParams({ model: MODEL, system, user, maxTokens: MAX_TOKENS, schema: schemaForCall }, { effort: EFFORT }) },
@@ -247,10 +247,10 @@ for (const p of prepared) {
   // Names resolve against the offered cards only (the app does the same in `cuts-pack-read.ts`), so a
   // card outside the pack drops as `cardExists` here, never `notInDeck`.
   const byName = new Map(p.pack.cards.map((c) => [norm(c.name), c.oracleId]));
-  const { kept, dropped } = validateCuts({
+  const { kept, dropped } = cutsToShow(validateCuts({
     reply: value, pack: p.pack,
     resolveName: (name) => { const id = byName.get(norm(name)); return id ? { oracleId: id } : null; },
-  });
+  }), p.pack);
   const hitIds = kept.filter((c) => p.cut.has(c.oracleId)).map((c) => c.oracleId);
   rows.push({
     deck: p.deck, trial: p.trial, k: p.k, over: p.over, pool: p.pool, answered: true, asked: value.cuts.length, kept: kept.length,
