@@ -22,11 +22,15 @@ import { layoutsFor } from "../../../lib/tracker/layouts";
 import { landLife } from "../../../lib/tracker/result";
 
 const copy = trackerCopy;
+/** The size a phone's table is laid out at: the window a phone's browser leaves the tracker. End turn is its arrow alone there, as a
+ *  seat that short has no room for the words (`END_TURN_LABEL`); a tablet's is the layout's own canvas, words and all. */
+const PHONE_TABLE = { w: 307, h: 664 };
 
 export function StepPlay({ data }: { data: Projected }) {
   // The board a tablet lays flat where there is room for it, and a phone's own where there is not.
   const wide = useMinWidth("(min-width: 768px)");
   const layout = layoutsFor(wide ? "tablet" : "phone", 4)[0];
+  const table = wide ? layout.canvas : PHONE_TABLE;
   const seats = useMemo(() => demoSeats(data.decks.played), [data]);
   const opening = useMemo(() => demoGame(seats, layout.id), [seats, layout.id]);
   const [game, setGame] = useState(opening);
@@ -41,12 +45,12 @@ export function StepPlay({ data }: { data: Projected }) {
   useLayoutEffect(() => {
     const el = frame.current;
     if (!el) return;
-    const read = () => setScale(el.clientWidth / layout.canvas.w || 1);
+    const read = () => setScale(el.clientWidth / table.w || 1);
     read();
     const watch = new ResizeObserver(read);
     watch.observe(el);
     return () => watch.disconnect();
-  }, [layout.canvas.w]);
+  }, [table.w]);
   const pendingFrom = useRef(new Map<number, () => number>());
 
   const state = useMemo(() => replay(game), [game]);
@@ -95,7 +99,7 @@ export function StepPlay({ data }: { data: Projected }) {
   return (
     // The board keeps its own shape: as wide as the step, or as tall as the window leaves under the frame's bars, whichever is less.
     <div ref={frame} data-testid="demo-play" onKeyDown={onEscape} className="relative mx-auto mt-[14px] overflow-clip" style={{ borderRadius: 18 * scale, aspectRatio: `${layout.canvas.w} / ${layout.canvas.h}`, width: `min(100%, calc((100dvh - ${wide ? 150 : 170}px) * ${layout.canvas.w} / ${layout.canvas.h}))` }}>
-      <div className="absolute left-0 top-0 origin-top-left" style={{ width: layout.canvas.w, height: layout.canvas.h, transform: `scale(${scale})` }}>
+      <div className="absolute left-0 top-0 origin-top-left" style={{ width: table.w, height: table.h, transform: `scale(${scale})` }}>
       {layout.cells.map((cell, i) => {
         const seat = seats[i];
         const s = state.seats.find((x) => x.seat === seat.seat)!;
