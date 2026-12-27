@@ -183,7 +183,7 @@ export function useScanReader(on: boolean): ScanReader {
       if (!wanted()) return null;
       return (await ensure()).read(source, () => alive.current && wanted());
     });
-    last.current = mine.catch(() => {}); // silent-catch: expected: the read's own caller hears its failure
+    last.current = mine.catch(() => {}); // silent-catch: expected: refusal (the read's own caller hears its failure; this lane only waits for it to settle)
     return mine;
   }, [ensure]);
   return useMemo(() => ({ read, ready }), [read, ready]);
