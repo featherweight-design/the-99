@@ -574,6 +574,7 @@
     "probe:intent-line": "node scripts/probe-intent-line.mjs",
     "probe:tab-opening": "node scripts/probe-tab-opening.mjs",
     "check:tuning": "tsx scripts/check-tuning.ts",
+    "check:models": "tsx scripts/model-watch.mts",
     "eval:tuning": "tsx scripts/eval/tuning.mts",
     "eval:intake-read": "tsx scripts/eval/intake-read.mts",
     "eval:fits-read": "tsx scripts/eval/fits-read.mts",
