@@ -56,7 +56,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # One-off on this branch alone, never merged: the landing demo's plan and Suggested changes, on the demo's fictional deck.
-      - name: The demo's two runs, 50 cents at most
+      - name: The demo's Suggested changes run, 46 cents at most
         timeout-minutes: 15
         env:
           SOURCE_URL: ${{ secrets.CATALOG_DATABASE_URL }}
@@ -67,10 +67,7 @@ jobs:
           DATABASE_URL=$(node -e 'const u=new URL(process.env.SOURCE_URL);u.hostname="ep-bitter-night-a6tzrjy7-pooler.us-west-2.aws.neon.tech";process.stdout.write(u.href)')
           echo "::add-mask::$DATABASE_URL"
           unset SOURCE_URL
-          export DATABASE_URL BACKFILL_TARGET_URL="$DATABASE_URL" BACKFILL_TARGET_BRANCH=br-quiet-recipe-a6fbb6hw
-          pnpm --silent db:write-win-plans --who everyone --decks 3237a80d-7485-52dd-b69e-31acda7dd9ef --cap 0.2 --write | tee plan.txt
-          spent=$(sed -n 's/^spent \$\([0-9.]*\):.*/\1/p' plan.txt)
-          CAP_USD=$(node -p "(0.5 - Number('$spent' || 0.2)).toFixed(4)")
-          export CAP_USD
-          echo "left for Suggested changes: $CAP_USD"
+          export DATABASE_URL
+          # The plan ran in the first job, for $0.0307; this is what is left of the 50 cents.
+          export CAP_USD=0.46
           NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx scripts/demo-paid-suggest.mts
