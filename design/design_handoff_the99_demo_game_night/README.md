@@ -15,7 +15,7 @@ Every frame is the real demo rendered from its branch, with the data it ships.
 - **D5 Which deck needs it most?** is a step of its own. Buy only what's missing is the shopping list alone.
 - **D6 Top off** groups its rows by the job they do, as the deck page does.
 - **D7 Game night** is the app's own life tracker, five rounds in, against decks led by Talrand, Meren, and Lathiel. It is held in the step's state: nothing is saved or sent.
-- **D8 The table's size.** It is laid out at a real tablet's or phone's size and scaled to fit, so End turn and every other control keep the tracker's own proportions.
+- **D8 The table's size.** It is laid out at a real tablet's size, or the size a phone's browser leaves the tracker (307 by 664), and scaled to fit, so every control keeps the tracker's own proportions. On the phone End turn is its arrow alone, as the app draws it on a seat that short.
 - **D9 Left out of the demo's tracker:** Back and What's what in the Menu, and Log this game on the result. Rematch starts the same table again.
 
 ## Data
