@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { PriceFact } from "../decks/price";
 import type { Job as LabelJob } from "../labels/types";
 import type { DeckLens } from "./honest";
-import { rankStandIns, STAND_IN_GROUP_CAP, type Candidate, type CardRow, type StandInGroups } from "./stand-ins";
+import { rankStandIns, type Candidate, type CardRow, type StandIns } from "./stand-ins";
 
 const NOW = new Date("2026-10-02T09:00:00Z");
 let n = 0;
@@ -11,7 +11,7 @@ const card = (name: string, typeLine: string, oracleText: string, cmc = 2): Card
   oracleId: `00000000-0000-4000-9000-${String(++n).padStart(12, "0")}`,
   name, typeLine, oracleText, keywords: [], cmc, imageUri: null,
 });
-const cand = (c: CardRow): Candidate => ({ ...c, inclusion: null, synergy: null, isUniversal: false, owned: 1, free: 1, soft: 0 });
+const cand = (c: CardRow): Candidate => ({ ...c, inclusion: null, synergy: null, owned: 1, free: 1, soft: 0 });
 const job = (over: Record<string, unknown>): LabelJob => ({
   restrictedTo: null, affects: null, to: null, method: null, trigger: "none", recurrence: "oneShot",
   threshold: null, modal: false, ...over,
@@ -20,9 +20,9 @@ const removal = (over: Record<string, unknown> = {}) => job({ space: "role", kin
 const LENS: DeckLens = { keyType: null, isSubtype: () => false, held: new Set(), heldTypes: new Set(["creature"]) };
 const priced = { newestAsOf: NOW, prices: new Map<string, PriceFact>() };
 const rank = (o: CardRow, c: CardRow[], labels?: Map<string, LabelJob[]>) =>
-  rankStandIns(o, c.map(cand), priced, () => false, STAND_IN_GROUP_CAP, LENS, labels);
-const all = (g: StandInGroups) => g.groups.flatMap((x) => x.rows);
-const names = (g: StandInGroups) => all(g).map((s) => s.card.name);
+  rankStandIns(o, c.map(cand), priced, () => false, LENS, labels);
+const all = (g: StandIns) => [...g.picks, ...g.more];
+const names = (g: StandIns) => all(g).map((s) => s.card.name);
 
 const MURDER = card("Murder", "Instant", "Destroy target creature.", 3);
 const PATH = card("Swords to Plowshares", "Instant", "Exile target creature. Its controller gains life equal to its power.", 1);

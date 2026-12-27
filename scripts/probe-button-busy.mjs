@@ -201,7 +201,7 @@ async function takeButton(page, tag) {
     if (!(await door.waitFor({ timeout: 8000 }).then(() => true, () => false))) continue;
     await door.click();
     const sheet = page.getByTestId("stand-ins-sheet");
-    const take = sheet.locator('[data-testid="stand-in-row"] button[aria-label]:visible', { hasText: /^Take$/ }).first();
+    const take = sheet.locator(':is([data-testid="stand-in-pick"], [data-testid="stand-in-row"]) button[aria-label]:visible', { hasText: /^Take$/ }).first();
     if (!(await take.waitFor({ timeout: 15_000 }).then(() => true, () => false))) continue;
     await take.evaluate((el) => el.setAttribute("data-probe-take", ""));
     const release = await hold(page, isAction, { abort: true });

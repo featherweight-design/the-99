@@ -30,7 +30,7 @@ import { CardDetailTrigger } from "../cards/card-detail-provider";
 import { BuyTag } from "../decks/buy-tag";
 import { HoverPreviewProvider } from "../decks/hover-preview";
 import { ModalChrome } from "../decks/receipt-modal";
-import { ReplacingLine, Thumb } from "../decks/stand-ins-sheet";
+import { ReplacingLine, Thumb } from "../decks/stand-in-rows";
 import { FieldsFailed } from "../ui/fields-failed";
 import { SheetLoading } from "../ui/sheet-loading";
 import { askInsteadAction, askSpareAction } from "../../app/friends/spare-actions";

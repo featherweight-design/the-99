@@ -4,9 +4,8 @@ import { waiting } from "./pending-mark";
 
 /**
  * A sheet's list group: the heading with its note at the right, and the toggle that expands the
- * group in place and folds it back. Drawn as the swap sheet's `StandInGroup` draws them (addendum
- * §1b); the Change commander sheet takes the same treatment (Hugh's staging walk, 2026-09-25), and
- * `StandInGroup` moves onto these once its own PRs land, so the two sheets cannot drift apart.
+ * group in place and folds it back. The Change commander sheet draws both (Hugh's staging
+ * walk, 2026-09-25); the stand-ins sheet draws the heading.
  */
 export function SheetGroupHeading({ label, note, as: Tag = "h4" }: { label: string; note: string; as?: "h3" | "h4" }) {
   return (

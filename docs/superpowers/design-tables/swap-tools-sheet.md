@@ -1,5 +1,9 @@
 # Design table: the Stand-ins sheet and the row's ⇄ (swap tools PR 4a)
 
+> **Superseded for the list, Dec 27, 2026** (`design/design_handoff_the99_three_picks/`): the sheet leads with at most
+> three picks and keeps up to ten more behind `See N more`. The type groups, `Show all`, the comparison tags and
+> `measure:swap-lines` below are gone. The ⇄, the sheet's frame, Take, the refusal and the taken row stand.
+
 **Sources.** `design/design_handoff_the99_swap_tools/`: `Stand-ins Sheet.dc.html` (primary; the template
 and its `renderVals()`), `Shopping View.dc.html` (the row's ⇄, the reserved 22px slot, the key line only),
 `The 99 - Swap Tools.dc.html` (sections §4 call 1, 1b, 1c, 1d, for scrim geometry and ruling notes), `README.md`

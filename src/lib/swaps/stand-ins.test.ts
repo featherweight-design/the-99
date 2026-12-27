@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import type { PriceFact } from "../decks/price";
+import type { Job as LabelJob } from "../labels/types";
 import {
-  freeAfterTake, jobOf, landRung, mainType, rankStandIns, sameJob, STAND_IN_GROUP_CAP, type Candidate, type CardRow,
-  type StandInGroups,
+  freeAfterTake, jobOf, landRung, MANA_OVER, rankStandIns, sameJob, STAND_IN_PICKS, STAND_INS_MORE, type Candidate, type CardRow,
+  type StandIns,
 } from "./stand-ins";
 
 const NOW = new Date("2026-09-21T09:00:00Z");
@@ -15,13 +16,13 @@ const card = (name: string, typeLine: string, oracleText: string, cmc = 0): Card
   name, typeLine, oracleText, keywords: [], cmc, imageUri: null,
 });
 const cand = (c: CardRow, over: Partial<Candidate> = {}): Candidate => ({
-  ...c, inclusion: null, synergy: null, isUniversal: false, owned: 0, free: null, soft: 0, ...over,
+  ...c, inclusion: null, synergy: null, owned: 0, free: null, soft: 0, ...over,
 });
-/** A group's rows: the same-type group, or `other types`. */
-const rows = (g: StandInGroups, same = true) => g.groups.find((x) => x.same === same)?.rows ?? [];
-const names = (g: StandInGroups, same = true) => rows(g, same).map((s) => s.card.name);
+/** Every row the read carries, in order: the picks, then the rest. */
+const rows = (g: StandIns) => [...g.picks, ...g.more];
+const names = (g: StandIns) => rows(g).map((s) => s.card.name);
 /** No creature types: these cases turn on roles, prices and the ladder, never on tribal. */
-const rank = (o: CardRow, c: Candidate[], p: Parameters<typeof rankStandIns>[2]) => rankStandIns(o, c, p, () => false, STAND_IN_GROUP_CAP, null);
+const rank = (o: CardRow, c: Candidate[], p: Parameters<typeof rankStandIns>[2]) => rankStandIns(o, c, p, () => false, null);
 const fact = (cents: number | null, asOf = NOW, foilCents: number | null = null): PriceFact =>
   ({ cents, foilCents, etchedCents: null, asOf });
 
@@ -79,13 +80,14 @@ describe("sameJob", () => {
     expect(sameJob(job, PLATEAU)).toBeNull();
   });
 
-  it("takes a spell sharing ANY role at the same mana value or less, and names what it shares", () => {
+  it("takes a spell sharing ANY role at up to two more mana, and names what it shares", () => {
     const job = jobOf(COMMAND);
     expect(job).toMatchObject({ kind: "spell", mv: 3 });
     expect(sameJob(job, PATH)).toEqual({ shared: ["removal"] });
     expect(sameJob(jobOf(VAULT), SOL_RING)).toEqual({ shared: ["ramp"] });
-    // Mana value 2 against Vault's 1.
-    expect(sameJob(jobOf(VAULT), SIGNET)).toBeNull();
+    // Mana value 2 against Vault's 1: the budget version of a card is often the slower one.
+    expect(sameJob(jobOf(VAULT), SIGNET)).toEqual({ shared: ["ramp"] });
+    expect(sameJob(jobOf(VAULT), { ...SIGNET, cmc: VAULT.cmc + MANA_OVER + 1 })).toBeNull();
     expect(sameJob(jobOf(VAULT), ROCK_ZERO)).toEqual({ shared: ["ramp"] });
     expect(sameJob(jobOf(VAULT), DRAW_TWO)).toBeNull();
   });
@@ -107,7 +109,7 @@ describe("freeAfterTake", () => {
 describe("rankStandIns", () => {
   // A free copy is priced at 0, so within a rung it wins a tie on synergy and nothing more (the addendum
   // audit's ruling 2). Command Tower is rung 1; the check land and the shock share rung 2, by price.
-  it("offers free copies and buys cheaper than the original in one lands group, on the ladder", () => {
+  it("offers free copies and buys cheaper than the original in one list, on the ladder", () => {
     const priced = {
       newestAsOf: NOW,
       prices: new Map([
@@ -119,7 +121,6 @@ describe("rankStandIns", () => {
     };
     const g = rank(PLATEAU, [cand(FOUNDRY), cand(RETREAT), cand(TOWER, { owned: 1, free: 1 })], priced);
     expect(g.originalCents).toBe(29384);
-    expect(g.groups.map((x) => [x.same, x.type])).toEqual([[true, "land"]]);
     expect(names(g)).toEqual(["Command Tower", "Clifftop Retreat", "Sacred Foundry"]);
     expect(rows(g)[0].free).toBe(true);
     expect(rows(g)[1].drawbacks).toEqual([{ kind: "entersTappedUnless", condition: "you control a mountain or a plains" }]);
@@ -135,7 +136,7 @@ describe("rankStandIns", () => {
       ]),
     };
     const g = rank(VAULT, [cand(SOL_RING), cand(ROCK_ZERO), cand(card("Unpriced Rock", "Artifact", "{T}: Add {C}.", 1))], priced);
-    expect(g.groups).toEqual([]);
+    expect(rows(g)).toEqual([]);
   });
 
   it("gives a sold-out original free copies only (F5)", () => {
@@ -145,63 +146,40 @@ describe("rankStandIns", () => {
     };
     const g = rank(VAULT, [cand(SOL_RING), cand(ROCK_ZERO, { owned: 1, free: 1 })], priced);
     expect(g.originalCents).toBeNull();
-    expect(g.groups.flatMap((x) => x.rows.map((r) => [r.card.name, r.free]))).toEqual([["Mox Amber", true]]);
+    expect(rows(g).map((r) => [r.card.name, r.free])).toEqual([["Mox Amber", true]]);
   });
 
-  // v2 item 8: synergy, not inclusion. The two disagree here, so the order says which one is read.
-  it("orders spells by the commander's synergy, and the cards it does not list after them by price", () => {
-    const a = card("Listed Low", "Artifact", "{T}: Add {C}.", 1);
-    const b = card("Listed High", "Artifact", "{T}: Add {C}.", 1);
-    const c = card("Unlisted Cheap", "Artifact", "{T}: Add {C}.", 1);
-    const d = card("Unlisted Dear", "Artifact", "{T}: Add {C}.", 1);
-    const priced = {
-      newestAsOf: NOW,
-      prices: new Map([
-        // The higher-synergy card is the DEARER one, so neither inclusion nor price can produce this order.
-        [VAULT.oracleId, fact(3000)], [a.oracleId, fact(900)], [b.oracleId, fact(50)],
-        [c.oracleId, fact(20)], [d.oracleId, fact(40)],
-      ]),
-    };
-    const g = rank(VAULT, [
-      cand(a, { inclusion: 12, synergy: 0.4 }), cand(b, { inclusion: 61, synergy: 0.02 }), cand(d), cand(c),
-    ], priced);
-    // Unlisted cards have no synergy, so they follow every listed one, by price.
-    expect(names(g)).toEqual(["Listed Low", "Listed High", "Unlisted Cheap", "Unlisted Dear"]);
+  // Three-picks round (Dec 27, 2026): the words decide first, then how widely a card is played.
+  it("orders spells by how alike their text is, then by how many decks play them, then by price", () => {
+    const orig = card("Orig", "Sorcery", "Draw three cards, then put two cards from your hand on top of your library in any order.", 3);
+    const alike = card("Alike", "Sorcery", "Draw two cards, then put a card from your hand on top of your library.", 3);
+    const other = card("Other", "Sorcery", "Draw a card for each Forest you control.", 3);
+    const known = card("Known", "Sorcery", "Draw a card for each Forest you control.", 3);
+    const dear = card("Dear", "Sorcery", "Draw a card for each Forest you control.", 3);
+    const priced = { newestAsOf: NOW, prices: new Map([
+      [orig.oracleId, fact(3000)], [alike.oracleId, fact(900)], [other.oracleId, fact(20)], [known.oracleId, fact(500)], [dear.oracleId, fact(40)],
+    ]) };
+    const g = rank(orig, [cand(dear), cand(other), cand(known, { rank: 50 }), cand(alike)], priced);
+    expect(names(g)).toEqual(["Alike", "Known", "Other", "Dear"]);
   });
 
-  // Q6: Runadi's case. A creature that ramps and grows counters outranks a sorcery that only ramps, whatever
-  // the synergy says, because it does more of the original's work.
-  it("orders spells by the roles and themes they share, before synergy", () => {
+  it("offers every type of card in one list, and says which of the original's jobs each keeps", () => {
     const orig = card("Counter Caller", "Creature — Elf Druid",
       "When this creature enters, search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\nPut a +1/+1 counter on each other creature you control.", 4);
-    const plain = card("Plain Ramp", "Creature — Elf", "When this creature enters, search your library for a basic land card, put it onto the battlefield tapped, then shuffle.", 3);
+    const plain = card("Plain Ramp", "Sorcery", "Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.", 3);
     const creature = card("Growing Ramp", "Creature — Elf", "When this creature enters, search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\nPut a +1/+1 counter on target creature.", 3);
     const priced = { newestAsOf: NOW, prices: new Map([[orig.oracleId, fact(3000)], [plain.oracleId, fact(50)], [creature.oracleId, fact(900)]]) };
-    // The ramp-only card is listed with a high synergy; the one that shares more is not listed at all, and
-    // still leads (d9's D1 ruling: sharing crosses what used to be the listed and unlisted groups).
-    const g = rank(orig, [cand(plain, { synergy: 0.5 }), cand(creature)], priced);
+    const g = rank(orig, [cand(plain), cand(creature)], priced);
     expect(names(g)).toEqual(["Growing Ramp", "Plain Ramp"]);
     expect(rows(g)[0].sharedThemes).toContain("counters");
-    expect(rows(g)[1].sharedThemes).toEqual([]);
-  });
-
-  // Q4 and addendum §1b: the original's main type first, then every other type; an artifact creature is a creature.
-  it("groups spells by main type, the original's own first", () => {
-    const orig = card("Ramp Beast", "Creature — Beast", "When this creature enters, search your library for a basic land card, put it onto the battlefield tapped, then shuffle.", 4);
-    const golem = card("Ramp Golem", "Artifact Creature — Golem", "When this creature enters, search your library for a basic land card, put it onto the battlefield tapped, then shuffle.", 3);
-    const spell = card("Ramp Spell", "Sorcery", "Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.", 2);
-    const priced = { newestAsOf: NOW, prices: new Map([[orig.oracleId, fact(3000)], [golem.oracleId, fact(50)], [spell.oracleId, fact(40)]]) };
-    const g = rank(orig, [cand(spell, { synergy: 0.9 }), cand(golem)], priced);
-    expect(g.groups.map((x) => [x.same, x.type])).toEqual([[true, "creature"], [false, "other"]]);
-    expect(names(g)).toEqual(["Ramp Golem"]);
-    expect(names(g, false)).toEqual(["Ramp Spell"]);
+    expect(rows(g)[1].missing).toContain("counters");
   });
 
   it("reads the tribal theme only through the catalog's creature types", () => {
     const orig = card("Elf Lord", "Creature — Elf", "{T}: Add {G} for each Elf you control.\nOther Elves you control get +1/+1.", 3);
     const other = card("Elf Friend", "Creature — Elf", "{T}: Add {G}.\nElves you control have haste.", 1);
     const priced = { newestAsOf: NOW, prices: new Map([[orig.oracleId, fact(3000)], [other.oracleId, fact(90)]]) };
-    const typed = rankStandIns(orig, [cand(other)], priced, (w) => w === "Elf", STAND_IN_GROUP_CAP, { keyType: "Elf", isSubtype: () => false, held: new Set(), heldTypes: new Set() });
+    const typed = rankStandIns(orig, [cand(other)], priced, (w) => w === "Elf", { keyType: "Elf", isSubtype: () => false, held: new Set(), heldTypes: new Set() });
     expect(rows(typed)[0].sharedThemes).toContain("tribal");
     expect(rows(rank(orig, [cand(other)], priced))[0].sharedThemes).not.toContain("tribal");
   });
@@ -219,47 +197,25 @@ describe("rankStandIns", () => {
 
   // v2 item 2: lands on the ladder, never the alphabet or price alone. Plateau's stand-ins in HD - Gishath were
   // an alphabetical wall of $0.15 lands.
-  it("orders land stand-ins by rung, then synergy, then price", () => {
+  it("orders land stand-ins by rung, then how often this commander's decks play them, then price", () => {
     const L = (name: string, text: string) => card(name, "Land", text);
     const tapped = L("Aaa Tapped", "This land enters tapped.\n{T}: Add {R} or {W}.");
     const check = L("Bbb Check", "This land enters tapped unless you control a Mountain or a Plains.\n{T}: Add {R} or {W}.");
     const clean = L("Ccc Clean", "{T}: Add {R} or {W}.");
-    const cleanSyn = L("Ddd Clean Synergy", "{T}: Add {R} or {W}.");
+    const cleanPlayed = L("Ddd Clean Played", "{T}: Add {R} or {W}.");
     const paid = L("Aaa Paid", "{T}: Add {C}.\n{1}, {T}: Add one mana of any color.");
     const priced = {
       newestAsOf: NOW,
       prices: new Map([
         [PLATEAU.oracleId, fact(40000)], [tapped.oracleId, fact(15)], [check.oracleId, fact(15)],
-        [clean.oracleId, fact(15)], [cleanSyn.oracleId, fact(900)], [paid.oracleId, fact(10)],
+        [clean.oracleId, fact(15)], [cleanPlayed.oracleId, fact(900)], [paid.oracleId, fact(10)],
       ]),
     };
     const g = rank(PLATEAU, [
-      cand(tapped, { synergy: 0.9 }), cand(check), cand(clean), cand(cleanSyn, { synergy: 0.3 }), cand(paid, { synergy: 0.95 }),
+      cand(tapped, { inclusion: 90 }), cand(check), cand(clean), cand(cleanPlayed, { inclusion: 30 }), cand(paid, { inclusion: 95 }),
     ], priced);
-    // The paid land is cheapest, first by name and highest in synergy, and still last: it is utility mana.
-    expect(names(g)).toEqual(["Ddd Clean Synergy", "Ccc Clean", "Bbb Check", "Aaa Tapped", "Aaa Paid"]);
-  });
-
-  // Addendum §1b, retiring #997's staples group: a staple has no synergy of this commander's to rank on.
-  it("sorts a universal staple last in its group, free or not", () => {
-    const dear = card("Staple Dear", "Artifact", "{T}: Add {C}.", 1);
-    const cheap = card("Staple Cheap", "Artifact", "{T}: Add {C}.", 1);
-    const owned = card("Staple Owned", "Artifact", "{T}: Add {C}.", 1);
-    const listed = card("Listed", "Artifact", "{T}: Add {C}.", 1);
-    const priced = {
-      newestAsOf: NOW,
-      prices: new Map([
-        [VAULT.oracleId, fact(3000)], [dear.oracleId, fact(400)], [cheap.oracleId, fact(90)],
-        [owned.oracleId, fact(90)], [listed.oracleId, fact(50)],
-      ]),
-    };
-    const g = rank(VAULT, [
-      // The dear staple's figure is the highest: by the commander's order it would lead.
-      cand(dear, { inclusion: 95, isUniversal: true }), cand(cheap, { inclusion: 60, isUniversal: true }),
-      cand(owned, { inclusion: 80, isUniversal: true, owned: 1, free: 1 }), cand(listed, { inclusion: 30 }),
-    ], priced);
-    // Among the staples, the free copy is priced at 0 and leads; the others by price.
-    expect(names(g)).toEqual(["Listed", "Staple Owned", "Staple Cheap", "Staple Dear"]);
+    // The paid land is cheapest, first by name and the most played, and still last: it is utility mana.
+    expect(names(g)).toEqual(["Ddd Clean Played", "Ccc Clean", "Bbb Check", "Aaa Tapped", "Aaa Paid"]);
   });
 
   it("prices a foil-only stand-in at its foil figure", () => {
@@ -274,30 +230,15 @@ describe("rankStandIns", () => {
   it("offers nothing for a card with no job", () => {
     const g = rank(GRAVE_PACT, [cand(SOL_RING, { owned: 1, free: 1 })], { newestAsOf: NOW, prices: new Map() });
     expect(g.job).toEqual({ kind: "none" });
-    expect(g.groups).toEqual([]);
+    expect(rows(g)).toEqual([]);
   });
 
-  it("caps each group's ranked cards, and never cuts a staple, which sorts last", () => {
-    const many = Array.from({ length: STAND_IN_GROUP_CAP + 5 }, (_, i) => card(`Rock ${i}`, "Artifact", "{T}: Add {C}.", 1));
-    const g = rank(VAULT, many.map((c) => cand(c, { owned: 1, free: 1 })), { newestAsOf: NOW, prices: new Map() });
-    expect(rows(g)).toHaveLength(STAND_IN_GROUP_CAP);
-    const staple = card("Staple Rock", "Artifact", "{T}: Add {C}.", 1);
-    const withStaple = rank(VAULT, [...many, staple].map((c) => cand(c, { owned: 1, free: 1, isUniversal: c === staple })), { newestAsOf: NOW, prices: new Map() });
-    expect(rows(withStaple)).toHaveLength(STAND_IN_GROUP_CAP + 1);
-    expect(rows(withStaple).at(-1)!.card.name).toBe("Staple Rock");
-  });
-
-  it("says each group's true size whatever it carries, and a null cap carries the whole group", () => {
-    const many = Array.from({ length: STAND_IN_GROUP_CAP + 5 }, (_, i) => card(`Rock ${i}`, "Artifact", "{T}: Add {C}.", 1));
-    const pool = many.map((c) => cand(c, { owned: 1, free: 1 }));
-    const priced = { newestAsOf: NOW, prices: new Map() };
-    const capped = rank(VAULT, pool, priced);
-    expect(capped.groups[0].total).toBe(STAND_IN_GROUP_CAP + 5);
-    const whole = rankStandIns(VAULT, pool, priced, () => false, null, null);
-    expect(whole.groups[0].total).toBe(STAND_IN_GROUP_CAP + 5);
-    expect(rows(whole)).toHaveLength(STAND_IN_GROUP_CAP + 5);
-    // The capped read is the whole read's head: the fetch on Show all extends the list, never reorders it.
-    expect(rows(capped).map((r) => r.card.name)).toEqual(rows(whole).slice(0, STAND_IN_GROUP_CAP).map((r) => r.card.name));
+  it("leads with three picks and keeps the next ten, in one order", () => {
+    const many = Array.from({ length: 20 }, (_, i) => card(`Rock ${String(i).padStart(2, "0")}`, "Artifact", VAULT.oracleText!.replace("Mana Vault", "This artifact"), 1));
+    const g = rank(VAULT, many.map((c) => cand(c, { owned: 1, free: 1 })), { newestAsOf: NOW, prices: new Map([[VAULT.oracleId, fact(3000)]]) });
+    expect(g.picks).toHaveLength(STAND_IN_PICKS);
+    expect(g.more).toHaveLength(STAND_INS_MORE);
+    expect(names(g)).toEqual(many.slice(0, STAND_IN_PICKS + STAND_INS_MORE).map((c) => c.name));
   });
 
   it("carries what a utility land gives up onto each of its stand-ins (H3)", () => {
@@ -331,17 +272,57 @@ describe("landRung", () => {
   it("moves nothing for finding only basics", () => expect(landRung([{ kind: "basicOnly" }])).toBe(1));
 });
 
-// Hugh's Q4: the front face's main type, an artifact creature counting as a creature.
-describe("mainType", () => {
-  it.each([
-    ["Artifact Creature — Golem", "creature"],
-    ["Enchantment Creature — God", "creature"],
-    ["Legendary Planeswalker — Ajani", "planeswalker"],
-    ["Instant", "instant"],
-    ["Sorcery // Sorcery", "sorcery"],
-    ["Artifact — Equipment", "artifact"],
-    ["Legendary Enchantment", "enchantment"],
-    ["Creature — Human // Land", "creature"],
-    ["Kindred Instant — Elf", "instant"],
-  ])("%s is %s", (typeLine, want) => expect(mainType(typeLine)).toBe(want));
+// What the sheet stands behind (three-picks round, Dec 27, 2026): close, cheap, and used the same way.
+describe("which stand-ins are picks", () => {
+  const TUTOR = card("Demonic Tutor", "Sorcery", "Search your library for a card, put that card into your hand, then shuffle.", 2);
+  const SLOW = card("Diabolic Tutor", "Sorcery", "Search your library for a card, put that card into your hand, then shuffle.", 4);
+  const price = (o: CardRow, cents: number, c: CardRow, its: number) => ({ newestAsOf: NOW, prices: new Map([[o.oracleId, fact(cents)], [c.oracleId, fact(its)]]) });
+  const removal = card("Pricey Answer", "Instant", "Destroy target creature. Draw a card.", 3);
+
+  it("is a card at half the price or less, or a free copy", () => {
+    const orig = card("Pricey Loop", "Sorcery", "Return target creature card from your graveyard to the battlefield. Draw two cards.", 4);
+    const alike = card("Cheap Loop", "Sorcery", "Return target creature card from your graveyard to the battlefield. Draw two cards.", 4);
+    expect(rank(orig, [cand(alike)], price(orig, 1000, alike, 500)).picks).toHaveLength(1);
+    const over = rank(orig, [cand(alike)], price(orig, 1000, alike, 501));
+    expect(over.picks).toEqual([]);
+    expect(over.more.map((r) => r.card.name)).toEqual(["Cheap Loop"]);
+    expect(rank(orig, [cand(alike, { owned: 1, free: 1 })], price(orig, 1000, alike, 501)).picks).toHaveLength(1);
+  });
+
+  it("never loses a job the deck counts on", () => {
+    const half = card("Half Answer", "Instant", "Destroy target creature.", 3);
+    const g = rank(removal, [cand(half)], price(removal, 3000, half, 50));
+    expect(g.picks).toEqual([]);
+    expect(g.more[0].missing).toContain("draw");
+  });
+
+  it("is not a card whose text is nothing like the original's", () => {
+    const far = card("Far Off", "Artifact", "{4}, {T}, Discard your hand: Draw seven cards.", 3);
+    const orig = card("Pricey Draw", "Sorcery", "Draw two cards and you lose 2 life.", 3);
+    const g = rank(orig, [cand(far)], price(orig, 3000, far, 50));
+    expect(g.picks).toEqual([]);
+    expect(g.more).toHaveLength(1);
+  });
+
+  it("is never a land on the ladder's last rung", () => {
+    const paid = card("Paid Land", "Land", "{T}: Add {C}.\n{1}, {T}: Add one mana of any color.");
+    const g = rank(PLATEAU, [cand(paid)], price(PLATEAU, 40000, paid, 10));
+    expect(g.picks).toEqual([]);
+    expect(names(g)).toEqual(["Paid Land"]);
+  });
+
+  it("marks a land that stays tapped, which is never a pick", () => {
+    const sticky = card("Sticky Land", "Land", "{T}: Add {R} or {W}. This land doesn't untap during your next untap step.");
+    const g = rank(PLATEAU, [cand(sticky)], price(PLATEAU, 40000, sticky, 10));
+    expect(g.picks).toEqual([]);
+    expect(g.more[0].staysTapped).toBe(true);
+  });
+
+  it("reads a search's text as alike when only the mana differs", () => {
+    const labels = new Map([TUTOR, SLOW].map((c) => [c.oracleId, [{
+      space: "role", kind: "tutor", restrictedTo: null, affects: "self", to: null, method: null, trigger: "none", recurrence: "oneShot", threshold: null, modal: false,
+    } as unknown as LabelJob]]));
+    const g = rankStandIns(TUTOR, [cand(SLOW)], price(TUTOR, 4000, SLOW, 70), () => false, null, labels);
+    expect(g.picks.map((r) => [r.card.name, r.likeness > 0.9, r.shared])).toEqual([["Diabolic Tutor", true, ["tutor"]]]);
+  });
 });

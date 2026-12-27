@@ -19,7 +19,7 @@ import { PendingReporter } from "../shell/pending-reporter";
 import { CardDetailTrigger } from "../cards/card-detail-provider";
 import { HoverPreviewProvider } from "../decks/hover-preview";
 import { ModalChrome } from "../decks/receipt-modal";
-import { ReplacingLine, Thumb } from "../decks/stand-ins-sheet";
+import { ReplacingLine, Thumb } from "../decks/stand-in-rows";
 import { TodoRow } from "../decks/todo-card";
 import { DeckBoxFoot } from "../decks/deck-box";
 import { ACTION_SIZE, GhostButton } from "../ui/button";

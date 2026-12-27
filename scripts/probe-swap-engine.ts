@@ -23,10 +23,9 @@ import ws from "ws";
 
 import { commitVersion } from "../src/lib/decks/versions";
 import { isLandFace } from "../src/lib/cards/facet";
-import { loadUniversalStaples } from "../src/lib/staples/universal";
 import { loadCreatureTypes, loadNoncreatureSubtypes, loadStandIns, type StandInsRead } from "../src/lib/swaps/gather";
 import { fetchFinds, landColors, landColorsOnce } from "../src/lib/swaps/land";
-import { jobOf, mainType, type StandIn } from "../src/lib/swaps/stand-ins";
+import { jobOf, MANA_OVER, STAND_IN_PICKS, STAND_INS_MORE, type StandIn } from "../src/lib/swaps/stand-ins";
 import { classifyRoles } from "../src/lib/recs/roles";
 import { labelInputHash, LABEL_PROMPT_VERSION } from "../src/lib/labels/prompt";
 import type { Job as LabelJob } from "../src/lib/labels/types";
@@ -45,17 +44,8 @@ const check = (label: string, ok: boolean, detail: string) => {
 };
 const rows = async <T>(text: ReturnType<typeof sql>): Promise<T[]> => (await fixture.execute(text)).rows as T[];
 
-const all = (r: StandInsRead): StandIn[] => r.groups.flatMap((g) => g.rows);
+const all = (r: StandInsRead): StandIn[] => [...r.picks, ...r.more];
 const freeRows = (r: StandInsRead): StandIn[] => all(r).filter((s) => s.free);
-/** The D1 order, restated so the probe can check each adjacent pair (d9's ruling, 2026-09-25). */
-const priceKey = (s: StandIn) => (s.free ? 0 : s.cents ?? Infinity);
-const staplesLast = (a: StandIn, b: StandIn) => Number(a.isUniversal) - Number(b.isUniversal);
-const tail = (a: StandIn, b: StandIn) => (b.synergy ?? -Infinity) - (a.synergy ?? -Infinity) || priceKey(a) - priceKey(b);
-const ladder = (a: StandIn, b: StandIn) => staplesLast(a, b) || (a.rung ?? 1) - (b.rung ?? 1) || tail(a, b);
-const sharing = (a: StandIn, b: StandIn) =>
-  staplesLast(a, b) || (b.shared.length + b.sharedThemes.length) - (a.shared.length + a.sharedThemes.length) || tail(a, b);
-const inOrder = (r: StandInsRead, cmp: (a: StandIn, b: StandIn) => number) =>
-  r.groups.every((g) => g.rows.every((s, i) => i === 0 || cmp(g.rows[i - 1], s) <= 0));
 const names = (list: StandIn[]) => list.map((s) => s.card.name);
 
 async function card(name: string): Promise<{ oracle_id: string; color_identity: string[] }> {
@@ -136,7 +126,7 @@ async function main() {
   };
 
   // 1. A land: every stand-in makes both of Plateau's colors, and the free copy leads.
-  const lands = await timed("Plateau", () => loadStandIns(deckId, USER, plateau.oracle_id, false));
+  const lands = await timed("Plateau", () => loadStandIns(deckId, USER, plateau.oracle_id));
   if (!lands) throw new Error("no read for the fixture's own deck");
   const landList = all(lands);
   check("land: a job read off the text", lands.job.kind === "land", JSON.stringify(lands.job));
@@ -146,16 +136,17 @@ async function main() {
     return c.has("R") && c.has("W") && (s.once.length === 0 || s.rung === 4);
   }), `${landList.length}: ${names(landList).slice(0, 6).join(", ")}…`);
   check("land: the owned Command Tower is offered, free", names(freeRows(lands)).includes("Command Tower"), names(freeRows(lands)).join(", "));
-  check("land: one group, `same type · lands`", lands.groups.length === 1 && lands.groups[0].same && lands.groups[0].type === "land",
-    lands.groups.map((g) => `${g.same}/${g.type}`).join(", "));
-  // v2: the ladder, then the commander's synergy, then price with a free copy at 0.
-  check("land: every buy is cheaper than the original, and the group runs by rung, synergy, then price",
-    (lands.originalCents === null || landList.every((s) => s.free || (s.cents ?? Infinity) < lands.originalCents!)) && inOrder(lands, ladder),
-    `original ${lands.originalCents}, ${landList.map((s) => `${s.card.name} r${s.rung} ${s.synergy} ${s.free ? "free" : s.cents}`).slice(0, 6).join(", ")}`);
+  check("land: every buy is cheaper than the original, and a pick is free or half its price or less",
+    lands.originalCents === null || (landList.every((s) => s.free || (s.cents ?? Infinity) < lands.originalCents!)
+      && lands.picks.every((s) => s.free || (s.cents ?? Infinity) * 2 <= lands.originalCents!)),
+    `original ${lands.originalCents}, ${landList.map((s) => `${s.card.name} r${s.rung} ${s.free ? "free" : s.cents}`).slice(0, 6).join(", ")}`);
+  check("land: the list is the picks and the next few, and no pick is utility mana",
+    lands.picks.length <= STAND_IN_PICKS && lands.more.length <= STAND_INS_MORE && lands.picks.every((s) => (s.rung ?? 4) < 4),
+    `${lands.picks.length} picks, ${lands.more.length} more`);
   guards("land", lands);
 
   // 2. A fetch: every stand-in finds both Mountain and Forest.
-  const fetches = await timed("Wooded Foothills", () => loadStandIns(deckId, USER, foothills.oracle_id, false));
+  const fetches = await timed("Wooded Foothills", () => loadStandIns(deckId, USER, foothills.oracle_id));
   const fetchList = all(fetches!);
   check("fetch: every stand-in finds a Mountain and a Forest", fetchList.length > 0 && fetchList.every((s) => {
     const f = fetchFinds(s.card);
@@ -164,38 +155,20 @@ async function main() {
   check("fetch: a basic-land fetch names what it gives up", fetchList.some((s) => s.drawbacks.some((d) => d.kind === "basicOnly")),
     fetchList.map((s) => `${s.card.name}[${s.drawbacks.map((d) => d.kind).join("+")}]`).join(", "));
 
-  // 3. A spell: a ramp stand-in at mana value 1 or less, never a land, ordered as ruled.
-  const spells = await timed("Mana Vault", () => loadStandIns(deckId, USER, vault.oracle_id, false));
+  // 3. A spell: a ramp stand-in within the mana it may cost over the original, never a land, ordered as ruled.
+  const spells = await timed("Mana Vault", () => loadStandIns(deckId, USER, vault.oracle_id));
   const spellList = all(spells!);
-  check("spell: every stand-in shares ramp at mana value 1 or less, and is no land",
-    spellList.length > 0 && spellList.every((s) => s.card.cmc <= 1 && !isLandFace(s.card.typeLine) && classifyRoles(s.card).includes("ramp")),
+  check("spell: every stand-in shares ramp and costs at most the original's mana value and a little, and is no land",
+    spellList.length > 0 && spellList.every((s) => s.card.cmc <= 1 + MANA_OVER && !isLandFace(s.card.typeLine) && classifyRoles(s.card).includes("ramp")),
     `${spellList.length}: ${names(spellList).slice(0, 8).join(", ")}…`);
   const identities = await rows<{ oracle_id: string; color_identity: string[] }>(sql`
     select oracle_id, color_identity from cards where oracle_id = any(${sql.param(spellList.map((s) => s.card.oracleId))}::uuid[])`);
   check("spell: every identity inside the commander's", identities.every((r) => r.color_identity.every((c) => identity.has(c))),
     `${identities.length} read back`);
-  const [{ type_line: vaultTypeLine }] = await rows<{ type_line: string }>(sql`select type_line from cards where oracle_id = ${vault.oracle_id}::uuid`);
-  const vaultType = mainType(vaultTypeLine);
-  check("spell: the original's own type first, then other types, each row in the right one",
-    spells!.groups.every((g) => g.rows.every((s) => (mainType(s.card.typeLine) === vaultType) === g.same))
-      && spells!.groups.every((g, i) => i === 0 || !g.same),
-    spells!.groups.map((g) => `${g.same ? g.type : "other"} ${g.rows.length}`).join(", "));
-  check("spell: each group runs by what it shares, then synergy, then price",
-    inOrder(spells!, sharing),
-    all(spells!).map((s) => `${s.card.name} ${s.shared.length + s.sharedThemes.length}/${s.synergy}`).slice(0, 6).join(", "));
-  const staples = await loadUniversalStaples();
-  check("spell: the staple flag is the shared definition's",
-    spellList.every((s) => s.isUniversal === staples.has(s.card.oracleId)),
-    `${spellList.filter((s) => s.isUniversal).map((s) => s.card.name).join(", ") || "no staple among them"}`);
-  // Addendum §1b: a staple sorts last in its type group. Non-empty: a run with no staple has measured nothing.
-  check("spell: staples sort last in their group",
-    spellList.some((s) => s.isUniversal)
-      && spells!.groups.every((g) => g.rows.every((s, i) => i === 0 || !g.rows[i - 1].isUniversal || s.isUniversal)),
-    spells!.groups.map((g) => g.rows.map((s) => `${s.card.name}${s.isUniversal ? "*" : ""}`).slice(-4).join(" ")).join(" | "));
   guards("spell", spells!);
 
   // 4. A utility land: every stand-in names what Cavern does that it does not (H3).
-  const caverns = await timed("Cavern of Souls", () => loadStandIns(deckId, USER, cavern.oracle_id, false));
+  const caverns = await timed("Cavern of Souls", () => loadStandIns(deckId, USER, cavern.oracle_id));
   const cavernList = all(caverns!);
   check("H3: every Cavern stand-in gives up uncounterable spells",
     cavernList.length > 0 && cavernList.every((s) => s.givesUp.some((g) => g.kind === "named" && g.label === "uncounterable spells")),
@@ -206,7 +179,7 @@ async function main() {
   const cradle = await card("Gaea's Cradle");
   const forest = await card("Forest");
   await fixture.execute(sql`insert into deck_cards (deck_id, oracle_id, quantity) values (${deckId}::uuid, ${forest.oracle_id}::uuid, 5), (${deckId}::uuid, ${cradle.oracle_id}::uuid, 1)`);
-  const cradles = await loadStandIns(deckId, USER, cradle.oracle_id, false);
+  const cradles = await loadStandIns(deckId, USER, cradle.oracle_id);
   const forestRow = freeRows(cradles!).find((s) => s.card.oracleId === forest.oracle_id);
   check("basics: a Forest already in the draft is offered for Gaea's Cradle, free, giving up its extra mana",
     !!forestRow && forestRow.givesUp.some((g) => g.kind === "named" && g.label === "its extra mana"),
@@ -226,16 +199,16 @@ async function main() {
     `${subtypes.size} subtypes; Equipment ${subtypes.has("Equipment")}, Gate ${subtypes.has("Gate")}, Elf ${subtypes.has("Elf")}`);
 
   // 5. No job: no stand-in and no guess.
-  const none = await loadStandIns(deckId, USER, roleless.oracle_id, false);
+  const none = await loadStandIns(deckId, USER, roleless.oracle_id);
   check("no role: nothing offered", none!.job.kind === "none" && all(none!).length === 0, JSON.stringify(none!.job));
 
   // 6. Another reader's deck reads as nothing.
-  check("another reader's deck reads as nothing", (await loadStandIns(deckId, "someone-else", plateau.oracle_id, false)) === null, "null");
+  check("another reader's deck reads as nothing", (await loadStandIns(deckId, "someone-else", plateau.oracle_id)) === null, "null");
 
   // 7. The draft guard, both sides: a stand-in staged into the draft leaves the list.
   const staged = landList.find((s) => !s.free) ?? landList[0];
   await fixture.execute(sql`insert into deck_cards (deck_id, oracle_id, quantity) values (${deckId}::uuid, ${staged.card.oracleId}::uuid, 1)`);
-  const after = await loadStandIns(deckId, USER, plateau.oracle_id, false);
+  const after = await loadStandIns(deckId, USER, plateau.oracle_id);
   check(`draft guard: ${staged.card.name} leaves once it is in the draft`,
     !names(all(after!)).includes(staged.card.name) && names(landList).includes(staged.card.name), "present before, absent after");
   await fixture.execute(sql`delete from deck_cards where deck_id = ${deckId}::uuid and oracle_id = ${staged.card.oracleId}::uuid`);
@@ -244,7 +217,7 @@ async function main() {
   //    makes it a buy here, where it was free.
   const holder = await makeDeck("probe swap holder", commander.oracle_id, [tower.oracle_id]);
   await commitVersion(holder, null, undefined, undefined);
-  const claimed = await loadStandIns(deckId, USER, plateau.oracle_id, false);
+  const claimed = await loadStandIns(deckId, USER, plateau.oracle_id);
   check("free after the take: a copy a committed deck holds is no longer free",
     !names(freeRows(claimed!)).includes("Command Tower") && names(freeRows(lands)).includes("Command Tower"),
     `free before: ${names(freeRows(lands)).join(", ")}; after: ${names(freeRows(claimed!)).join(", ")}`);
@@ -254,7 +227,7 @@ async function main() {
     select oracle_id from cards where commander_legal and type_line ~* 'legendary creature'
       and color_identity <@ array['R','G','W'] and oracle_id <> ${commander.oracle_id}::uuid
     order by name limit 1`);
-  const ramp = spellList.find((s) => s.inclusion !== null && !s.isUniversal) ?? spellList.find((s) => !s.isUniversal)!;
+  const ramp = spellList.find((s) => s.inclusion !== null) ?? spellList[0];
   const a = commander.oracle_id < partner.oracle_id ? commander.oracle_id : partner.oracle_id;
   const b = a === commander.oracle_id ? partner.oracle_id : commander.oracle_id;
   const [made] = await rows<{ commander_oracle_id: string }>(sql`
@@ -268,7 +241,7 @@ async function main() {
       insert into commander_pair_support_cards (commander_oracle_id, partner_oracle_id, oracle_id, inclusion, position)
       values (${a}::uuid, ${b}::uuid, ${ramp.card.oracleId}::uuid, 77.5, 1)`);
     const pairDeck = await makeDeck("probe swap pair", commander.oracle_id, [vault.oracle_id], partner.oracle_id);
-    const pairRead = await loadStandIns(pairDeck, USER, vault.oracle_id, false);
+    const pairRead = await loadStandIns(pairDeck, USER, vault.oracle_id);
     const pairRow = all(pairRead!).find((s) => s.card.oracleId === ramp.card.oracleId);
     check("pair: the pair's own figure, and nothing from either commander's list",
       pairRow?.inclusion === 77.5 && all(pairRead!).filter((s) => s.inclusion !== null).every((s) => s.card.oracleId === ramp.card.oracleId),
@@ -282,15 +255,15 @@ async function main() {
   // Debris from a run that died before its cleanup carries this model, which no real label does, so
   // sweeping it can never remove anyone's label. It goes before the baseline read, which would read it.
   await fixture.execute(sql`delete from card_labels where model = ${LABEL_MODEL}`);
-  const beforeRead = await loadStandIns(deckId, USER, vault.oracle_id, true);
-  const beforeRows = all(beforeRead!).filter((s) => !s.isUniversal);
+  const beforeRead = await loadStandIns(deckId, USER, vault.oracle_id);
+  const beforeRows = all(beforeRead!);
   // Seeds go only where no label row exists.
   const labelled = new Set((await rows<{ oracle_id: string }>(sql`
     select oracle_id from card_labels where oracle_id = any(${sql.param([vault.oracle_id, ...beforeRows.map((s) => s.card.oracleId)])}::uuid[])`))
     .map((r) => r.oracle_id));
   if (labelled.has(vault.oracle_id)) throw new Error("Mana Vault already carries a label; section 10 seeds only unlabelled cards");
   const free = beforeRows.filter((s) => !labelled.has(s.card.oracleId));
-  if (free.length < 2) throw new Error(`Mana Vault has ${free.length} unlabelled non-staple stand-ins; section 10 needs 2`);
+  if (free.length < 2) throw new Error(`Mana Vault has ${free.length} unlabelled stand-ins; section 10 needs 2`);
   const [gated, gainer] = free;
   const rampJob = (rampKind: string): LabelJob => ({
     space: "role", kind: "ramp", rampKind, restrictedTo: null, affects: "self", to: null, method: null,
@@ -312,7 +285,7 @@ async function main() {
       insert into card_labels (oracle_id, labels, model, prompt_version, input_hash)
       values (${c.oracle_id}::uuid, ${JSON.stringify(seeds.get(c.oracle_id))}::jsonb, ${LABEL_MODEL}, ${LABEL_PROMPT_VERSION}, ${hash})`);
   }
-  const afterRead = await loadStandIns(deckId, USER, vault.oracle_id, true);
+  const afterRead = await loadStandIns(deckId, USER, vault.oracle_id);
   const afterRows = all(afterRead!);
   check("labels: a labelled stand-in that fails the ramp-kind gate leaves the sheet",
     beforeRows.some((s) => s.card.oracleId === gated.card.oracleId) && !afterRows.some((s) => s.card.oracleId === gated.card.oracleId),
@@ -321,7 +294,9 @@ async function main() {
   check("labels: a labelled stand-in's reasons are its label's (it gains the tokens theme it was given)",
     !gainer.extra.includes("tokens") && gainedAfter?.extra.includes("tokens") === true && gainedAfter.shared.includes("tapsForMana"),
     `${gainer.card.name}: before [${gainer.extra.join(", ")}], after [${gainedAfter?.extra.join(", ")}]`);
-  const unlabelled = (r: StandIn[]) => r.filter((s) => !seeds.has(s.card.oracleId)).map((s) => `${s.card.oracleId}:${s.shared}:${s.extra}`);
+  // The lists hold only the first few, so a row that leaves lets another in: compare the rows both reads drew.
+  const inBoth = (id: string) => [beforeRows, afterRows].every((r) => r.some((s) => s.card.oracleId === id));
+  const unlabelled = (r: StandIn[]) => r.filter((s) => !seeds.has(s.card.oracleId) && inBoth(s.card.oracleId)).map((s) => `${s.card.oracleId}:${s.shared}:${s.extra}`);
   // Non-empty: with no unlabelled row left, this would compare two empty lists and pass about nothing.
   check("labels: every unlabelled stand-in reads as the text path's (Q1)",
     unlabelled(afterRows).length > 0 && JSON.stringify(unlabelled(afterRows).sort()) === JSON.stringify(unlabelled(all(beforeRead!)).sort()),

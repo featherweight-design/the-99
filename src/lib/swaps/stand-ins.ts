@@ -3,8 +3,9 @@
  * Pure: the gather in `gather.ts` hands it rows it has already read, so every rule here is
  * unit-tested without a database.
  *
- * Every figure is a fact and none is a score (brief §5): a stand-in shows its price, its mana
- * value, its commander figure and what it gives up, and nothing combines them.
+ * What the sheet DRAWS is always a fact (brief §5): a price, a mana cost, what is kept and what is lost. The order
+ * behind it is a score (`fitOf`), and `isPick` decides which cards are close enough to stand behind; neither figure
+ * is ever drawn.
  */
 import { isLandFace } from "../cards/facet";
 import { priceOf, priceState, type PriceFact } from "../decks/price";
@@ -13,20 +14,22 @@ import { classifyRoles, type Role } from "../recs/roles";
 import { type Theme } from "../recs/themes";
 import { hasLabelledJob, labelledKeys, matchLabels, type JobRef } from "../labels/match";
 import type { Job as LabelJob, LabelKey, Method } from "../labels/types";
+import { likeness, rulesTerms } from "./likeness";
+import { sameUse } from "./same-use";
 import { honestJobs, type DeckLens, type SwapRole } from "./honest";
 import {
   colorSource, drawbacks, fetchFinds, givesUp, landCatch, landColors, landColorsOnce, type BasicType, type Color, type Drawback, type Finds, type GivenUp,
 } from "./land";
 
-/** How many stand-ins a group shows before `Show all` (Hugh's Q3). */
-export const STAND_IN_GROUP_SHOWN = 5;
-/**
- * How many ranked cards a group carries on the sheet's first read, staples aside. A payload cap and never
- * a limit on what the reader can see: each group says its true `total`, and `Show all` fetches the whole
- * group when this read was capped. Measured on Hugh's HD - Gishath: Plateau has 132 land stand-ins (93KB,
- * the 78 on rung 4 and the 5 one-shot lands all past row 30); Runadi's two groups are 260 rows each (390KB).
- */
-export const STAND_IN_GROUP_CAP = 30;
+/** How many picks the sheet leads with (three-picks round, Dec 27, 2026). */
+export const STAND_IN_PICKS = 3;
+/** How many more it keeps behind `See {n} more`. */
+export const STAND_INS_MORE = 10;
+
+/** How much more mana a spell's stand-in may cost: the budget version of a card is often the slower one. */
+export const MANA_OVER = 2;
+/** The likeness from which a spell can be a pick (`isPick`). */
+export const CLOSE_LIKENESS = 0.22;
 
 export type SpellRole = Exclude<Role, "land">;
 
@@ -90,7 +93,7 @@ export function sameJob(job: Job, card: CardRow): { shared: SpellRole[] } | null
       return finds && job.types.every((t) => finds.types.has(t)) ? { shared: [] } : null;
     }
     case "spell": {
-      if (isLandFace(card.typeLine) || card.cmc > job.mv) return null;
+      if (isLandFace(card.typeLine) || card.cmc > job.mv + MANA_OVER) return null;
       const shared = spellRoles(card).filter((r) => job.roles.includes(r));
       return shared.length > 0 ? { shared } : null;
     }
@@ -116,7 +119,8 @@ export type Candidate = CardRow & {
    * decks of its colors do, -1..1. Null when the index does not list it. Orders, never drawn (Q2).
    */
   synergy: number | null;
-  isUniversal: boolean;
+  /** Scryfall's `edhrec_rank`: 1 is the card most Commander decks play. Null when it has none. */
+  rank?: number | null;
   owned: number;
   /** Copies free from this deck's vantage, from `loadAvailability`. Null when it owns none. */
   free: number | null;
@@ -133,7 +137,6 @@ export type StandIn = {
   foilOnly: boolean;
   inclusion: number | null;
   synergy: number | null;
-  isUniversal: boolean;
   /** The roles it shares with the original, ramp read as its kind (`honestJobs`, E1). */
   shared: JobKey[];
   /** The themes it shares with the original (`honestJobs`): a spell's second match, beside its roles (Q6). */
@@ -157,26 +160,22 @@ export type StandIn = {
   rung: 1 | 2 | 3 | 4 | null;
   drawbacks: Drawback[];
   givesUp: GivenUp[];
+  /** A land that stays tapped on the reader's next turn after it is used (`landCatch`'s Rootwater Depths kind). */
+  staysTapped: boolean;
+  /** How alike its rules text is to the original's, 0 to 1 (`likeness`); 0 for a land. */
+  likeness: number;
+  /** What a spell is ordered by (`fitOf`), or how widely a land is played. Never drawn. */
+  fit: number;
 };
 
-/**
- * One of the sheet's type groups (ranking-rebuild addendum §1b). A land is offered only lands, so a land
- * or fetch has the one `same` group; a spell has its own main type (Q4), then every other type.
- */
-export type StandInGroup = {
-  same: boolean;
-  type: MainType;
-  rows: StandIn[];
-  /** Every stand-in in the group, however many `rows` carries: what `Show all {n}` counts. */
-  total: number;
-};
-
-export type StandInGroups = {
+export type StandIns = {
   job: Job;
   /** The original's own price, when it is stocked now. Null means only free copies are offered (F5). */
   originalCents: number | null;
-  /** `same` first, then `other`; a group with no rows is left out. */
-  groups: StandInGroup[];
+  /** Up to `STAND_IN_PICKS` cards that pass `isPick`, best first. Empty when nothing cheaper comes close. */
+  picks: StandIn[];
+  /** The next `STAND_INS_MORE` in order: cards that do part of the job, or a fourth pick and on. */
+  more: StandIn[];
   /** The original's jobs as a stand-in must keep them (`honestJobs`, ramp by kind); empty for a land. */
   jobRoles: JobKey[];
 };
@@ -224,40 +223,48 @@ function sourceFor(card: CardRow, job: Job): "free" | "conditional" | "utility" 
   return each.includes("utility") ? "utility" : each.includes("conditional") ? "conditional" : "free";
 }
 
-const MAIN_TYPES = ["creature", "planeswalker", "battle", "instant", "sorcery", "artifact", "enchantment", "land"] as const;
-export type MainType = (typeof MAIN_TYPES)[number] | "other";
-
-/**
- * A card's main type, off the front face (Q4): the first of MAIN_TYPES its type line carries, so an
- * artifact creature is a creature, which is what a deck counting its creatures counts.
- */
-export function mainType(typeLine: string): MainType {
-  const front = typeLine.split(" // ")[0].toLowerCase();
-  return MAIN_TYPES.find((t) => new RegExp(`\\b${t}\\b`).test(front)) ?? "other";
-}
-
 const byName = (a: StandIn, b: StandIn) => a.card.name.localeCompare(b.card.name);
 /** Price with a free copy counted as 0 (the addendum's ruling 2): free wins a tie, and only a tie. */
 const byPrice = (a: StandIn, b: StandIn) =>
   (a.free ? 0 : a.cents ?? Infinity) - (b.free ? 0 : b.cents ?? Infinity) || byName(a, b);
+/** The land this commander's decks play most first, then the ones the index does not list, by how widely each is played. */
+const byInclusion = (a: StandIn, b: StandIn) => (b.inclusion ?? -1) - (a.inclusion ?? -1) || b.fit - a.fit || byPrice(a, b);
+/** 0 for a card no deck plays, up to 1 for the most played: each step down the ranking counts for less than the last. */
+const popularity = (rank: number | null | undefined) =>
+  Math.max(0, 1 - Math.log((rank ?? UNRANKED) + 20) / Math.log(UNRANKED + 20));
+const UNRANKED = 40_000;
 /**
- * By the commander's synergy (v2 items 8 and 9): how much MORE its decks run a card than decks of its
- * colors do, rather than raw inclusion, which ranks every commander's staples first. A card the index
- * does not list has none, so it follows every listed card. Never drawn (Q2).
+ * How good a spell stand-in is, for ordering only: how alike its rules text is to the original's first, then how
+ * widely it is played, the share of the original's jobs it keeps, whether this commander's decks play it, and a
+ * little off for each mana it costs over the original. Weighed on 400 graded swaps (Dec 27, 2026).
  */
-const bySynergy = (a: StandIn, b: StandIn) =>
-  (b.synergy ?? -Infinity) - (a.synergy ?? -Infinity) || byPrice(a, b);
-/** A staple's figure describes every commander, so it has no synergy here to rank on: it goes last. */
-const staplesLast = (a: StandIn, b: StandIn) => Number(a.isUniversal) - Number(b.isUniversal);
+function fitOf(row: Pick<StandIn, "credit" | "missing" | "shared" | "sharedThemes" | "inclusion" | "synergy">, alike: number, rank: number | null | undefined, over: number): number {
+  const jobs = row.shared.length + row.sharedThemes.length + row.missing.length;
+  return alike + 0.25 * popularity(rank) + 0.08 * (jobs > 0 ? row.credit / jobs : 0)
+    + (row.inclusion !== null ? 0.05 : 0) + 0.1 * Math.max(0, row.synergy ?? 0) - 0.03 * Math.max(0, over);
+}
+/** Spells: the best fit first, then the cheapest. */
+const byFit = (a: StandIn, b: StandIn) => b.fit - a.fit || byPrice(a, b);
+/** Lands on the ladder (item 2): the rung first, then what this commander's decks play, then price. */
+const byLadder = (a: StandIn, b: StandIn) => (a.rung ?? 1) - (b.rung ?? 1) || byInclusion(a, b);
+
+/** The jobs a deck counts on: a stand-in without one of these leaves a hole, however alike the rest reads. */
+const NEEDED = new Set<JobKey>([
+  "removal", "draw", "wipes", "counterspell", "tutor", "protection", "tapsForMana", "fetchesLand", "makesTreasure", "burstMana",
+]);
 /**
- * Spells (d9's D1 ruling): how much of the original's work they share, its roles and its themes together
- * (Q6), so a creature that ramps and grows counters outranks a sorcery that only ramps; then synergy;
- * then price.
+ * Whether a stand-in is close enough to lead the sheet: free, or half the original's price or less; and for a spell,
+ * alike in its rules text, used the same way (`sameUse`), and keeping every job the deck counts on and at least
+ * half of all the original's. A land on the
+ * ladder's last rung (it makes the colors at a cost, or stays tapped) never is.
  */
-const bySharing = (a: StandIn, b: StandIn) =>
-  staplesLast(a, b) || b.credit - a.credit || a.advisory - b.advisory || bySynergy(a, b);
-/** Lands on the ladder (item 2): the rung first, then synergy, then price, never the alphabet. */
-const byLadder = (a: StandIn, b: StandIn) => staplesLast(a, b) || (a.rung ?? 1) - (b.rung ?? 1) || bySynergy(a, b);
+export function isPick(row: StandIn, original: CardRow, originalCents: number | null): boolean {
+  if (!row.free && !(row.cents !== null && originalCents !== null && row.cents * 2 <= originalCents)) return false;
+  if (row.rung !== null) return row.rung < 4;
+  const kept = row.shared.length + row.sharedThemes.length;
+  return row.likeness >= CLOSE_LIKENESS && kept >= row.missing.length && !row.missing.some((j) => NEEDED.has(j))
+    && sameUse(original, row.card);
+}
 
 const NO_LABELS: ReadonlyMap<string, readonly LabelJob[]> = new Map();
 
@@ -287,7 +294,7 @@ function labelRow(
   original: readonly LabelJob[], candidate: readonly LabelJob[], card: CardRow, job: Job, deck: DeckLens | null,
   isCreatureType: (w: string) => boolean,
 ): (Pick<StandIn, "shared" | "sharedThemes" | "extra" | "missing" | "credit" | "advisory" | "lostMethods">) | null {
-  if (job.kind !== "spell" || isLandFace(card.typeLine) || card.cmc > job.mv) return null;
+  if (job.kind !== "spell" || isLandFace(card.typeLine) || card.cmc > job.mv + MANA_OVER) return null;
   const m = matchLabels(original, candidate, deck, isCreatureType);
   if (m.shared.length === 0) return null;
   return {
@@ -302,14 +309,13 @@ function labelRow(
 }
 
 /**
- * The stand-ins for one original, in the type groups the sheet draws (ranking-rebuild addendum §1b).
+ * The stand-ins for one original: the picks the sheet leads with, then the next few.
  *
  * - A free copy is offered whatever it costs (brief §5); ownership is drawn on the row, not as a group.
  * - A buy must be STOCKED NOW and cost less than the original (F6). A price that is absent is never
  *   free, and a sold-out original has no price to beat, so it gets free copies only (F5).
- * - A land or fetch is offered lands, on the ladder (`landRung`), then synergy, then price. A spell is
- *   offered its own main type first, then every other type, each by sharing, then synergy, then price.
- *   A universal staple goes last in its group (addendum §1b, retiring the staples group of #997).
+ * - A land or fetch is offered lands, on the ladder (`landRung`), then what this commander's decks play, then
+ *   price. A spell is offered every type of card, by fit (`fitOf`), then price.
  */
 export function rankStandIns(
   original: CardRow,
@@ -317,8 +323,6 @@ export function rankStandIns(
   priced: Priced,
   /** The catalog's creature subtypes, for the tribal theme (`cardThemes`). */
   isCreatureType: (word: string) => boolean,
-  /** `STAND_IN_GROUP_CAP` for the sheet's first read; null for the whole group, which `Show all` asks for. */
-  cap: number | null,
   /**
    * What the deck plays (`DeckLens`), or null for no deck. A spell's ability limited to a creature type or
    * subtype the deck does not play does no job for it (E1), so it neither matches nor counts as kept,
@@ -331,7 +335,7 @@ export function rankStandIns(
    * carry one (Q1); every other pair by text.
    */
   labels: ReadonlyMap<string, readonly LabelJob[]> = NO_LABELS,
-): StandInGroups {
+): StandIns {
   const originalLabels = labels.get(original.oracleId);
   const textJob = jobOf(original);
   // A labelled spell whose text names no job is a spell job from its label: only a labelled stand-in can match it.
@@ -354,13 +358,12 @@ export function rankStandIns(
   const jobRoles = unionRoles.length > 0 || labelledRefs.length === 0
     ? unionRoles
     : [...new Set(labelledRefs.map((k) => k.key))];
-  const read: StandInGroups = { job, originalCents: originalPrice?.cents ?? null, groups: [], jobRoles };
+  const read: StandIns = { job, originalCents: originalPrice?.cents ?? null, picks: [], more: [], jobRoles };
   if (job.kind === "none") return read;
 
   const isLand = job.kind !== "spell";
-  const ownType = isLand ? "land" : mainType(original.typeLine);
-  const same: StandIn[] = [];
-  const other: StandIn[] = [];
+  const originalTerms = isLand ? null : rulesTerms(original);
+  const rows: StandIn[] = [];
   for (const c of candidates) {
     if (c.oracleId === original.oracleId) continue;
     const candLabels = isLand ? undefined : labels.get(c.oracleId);
@@ -379,6 +382,7 @@ export function rankStandIns(
     if (!free && !(price && originalPrice && price.cents < originalPrice.cents)) continue;
     const roles = jobs.roles;
     const themes = jobs.themes;
+    const alike = originalTerms ? likeness(originalTerms, rulesTerms(c)) : 0;
     const row: StandIn = {
       card: c,
       free,
@@ -387,7 +391,6 @@ export function rankStandIns(
       foilOnly: price?.foilOnly ?? false,
       inclusion: c.inclusion,
       synergy: c.synergy,
-      isUniversal: c.isUniversal,
       shared,
       ...(labelled ?? textSharing(shared, roles, themes, originalRoles, originalThemes, isLand)),
       drawbacks: isLand ? drawbacks(c) : [],
@@ -395,18 +398,16 @@ export function rankStandIns(
       // A fetch finds its types rather than making colors, so only a land's colors are read for freeness.
       rung: isLand ? landRung(drawbacks(c), sourceFor(c, job), landCatch(c)) : null,
       givesUp: isLand ? givesUp(original, c) : [],
+      staysTapped: isLand && /doesn't untap during your (?:next )?untap step/i.test(c.oracleText ?? ""),
+      likeness: alike,
+      fit: 0,
     };
-    (isLand || mainType(c.typeLine) === ownType ? same : other).push(row);
+    row.fit = isLand ? popularity(c.rank) : fitOf(row, alike, c.rank, c.cmc - original.cmc);
+    rows.push(row);
   }
 
-  const order = isLand ? byLadder : bySharing;
-  // The cap trims the ranked cards, never a staple: a staple sorts last, so capping after the sort would cut
-  // every one from a long group (Sol Ring from Mana Vault's, measured). The staples a job admits are few.
-  const capped = (list: StandIn[]) => {
-    const sorted = list.sort(order);
-    return cap === null ? sorted : [...sorted.filter((s) => !s.isUniversal).slice(0, cap), ...sorted.filter((s) => s.isUniversal)];
-  };
-  if (same.length) read.groups.push({ same: true, type: ownType, total: same.length, rows: capped(same) });
-  if (other.length) read.groups.push({ same: false, type: "other", total: other.length, rows: capped(other) });
+  rows.sort(isLand ? byLadder : byFit);
+  read.picks = rows.filter((row) => isPick(row, original, read.originalCents)).slice(0, STAND_IN_PICKS);
+  read.more = rows.filter((row) => !read.picks.includes(row)).slice(0, STAND_INS_MORE);
   return read;
 }
