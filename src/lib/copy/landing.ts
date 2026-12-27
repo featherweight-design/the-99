@@ -98,7 +98,7 @@ export const landingCopy = {
     lead: "Pick a commander and guide the build with your input. The 99 helps you build an entire deck fine-tuned to your specifications.",
     steps: [
       { icon: "guided", title: "Choose your direction", line: "Up to three themes, a bracket, and whether it can buy cards. Add anything else in your own words." },
-      { icon: "decks", title: "Get the whole deck", line: "Every slot is filled and checked against your picks, mana-base included." },
+      { icon: "decks", title: "Get the whole deck", line: "Every slot is filled and checked against your picks, mana base included." },
       { icon: "overview", title: "Review the plan", line: "How it plays, how it wins, and each key card\u2019s role in the deck." },
     ],
     cost: (creditCount: number) => `${creditCount} credits a build`,
@@ -208,11 +208,11 @@ export const landingCopy = {
     steps: [
       { id: "collection", title: (playerName: string) => `${playerName}\u2019s collection`, tags: [{ kind: "free", label: "Free" }], line: (playerName: string, cardCountText: string, opens = false, shown = 0) => `${playerName} is a made-up player (though you might know her well). This demo will walk you through The 99 using her collection: ${cardCountText}. Here\u2019s a sampling of them.${opens ? " Select any card to open it." : ""}`, press: "Select a card" },
       { id: "commanders", title: (playerName: string) => `The commanders ${playerName} can build`, tags: [{ kind: "free", label: "Free" }], line: (playerName: string) => `Here we see every commander in her collection, ranked by how much of its typical deck ${playerName} already owns. Select a commander to dive deeper.`, press: "Why it fits" },
-      { id: "choose", title: () => "Help me choose", tags: [{ kind: "credit", label: "1 credit" }], line: (playerName: string) => `Here ${playerName} describes a deck she\u2019s been thinking about building: "A lantern-lit artifact deck that builds a little army and wins slowly". The 99 takes that input and ranks commanders that would be a good fit, owned or not.`, press: "Select a commander" },
+      { id: "choose", title: () => "Help me choose", tags: [{ kind: "credit", label: "1 credit" }], line: (playerName: string) => `Here ${playerName} describes a deck she\u2019s been thinking about building: “A lantern-lit artifact deck that builds a little army and wins slowly.” The 99 takes that input and ranks commanders that would be a good fit, owned or not.`, press: "Select a commander" },
       { id: "deck", title: (playerName: string) => `${playerName}\u2019s decks`, tags: [{ kind: "free", label: "Free" }], line: (playerName: string) => `Each of ${playerName}\u2019s decks references her collection. Markers can show ownership, if it needs to be bought, or if it\u2019s proxied, as well as when a card is a game changer, tutor, foil, etc. The 99 labels everything consistently so she always knows the state of her collection and decks.`, press: "Hover a mark" },
       { id: "analysis", title: () => "Analysis and Overview", tags: [{ kind: "credit", label: "1 credit" }], line: (playerName: string) => `Once a deck list is complete, ${playerName} can run an Analysis to make sure it aligns with her plan and get some deeper insights. Through Analysis she gets a high-level Overview of the entire deck, a bracket according to the latest rulings, as well as several other data points to help her win.`, press: "Select a finding" },
-      { id: "suggested", title: () => "Suggested changes", tags: [{ kind: "credit", label: "2 credits" }], line: (playerName: string) => `${playerName} lost pretty badly with her new deck. But, she learned some things and knows she needs more interaction. The 99 helps pick some potential additions and cuts, ordered by most impactful, and outlines its reasoning.`, press: "Select a card" },
-      { id: "get-to-99", title: () => "Get it to 99", tags: [], line: (playerName: string) => `Every deck needs 99 additional cards to be legal (well, most of them). The 99 helps you get there in a few different ways: "Proposed cuts" names what a deck can stand to drop. "Top off" fills a deck under 99 from ${playerName}\u2019s collection. Mana Balance helps to fine-tune your rocks and lands, redistributing or cutting as needed.`, press: null },
+      { id: "suggested", title: () => "Suggested changes", tags: [{ kind: "credit", label: "2 credits" }], line: (playerName: string) => `${playerName} lost pretty badly with her new deck. But she learned some things and knows she needs more interaction. The 99 helps pick some potential additions and cuts, ordered by most impactful, and outlines its reasoning.`, press: "Select a card" },
+      { id: "get-to-99", title: () => "Get it to 99", tags: [], line: (playerName: string) => `Every deck needs 99 additional cards to be legal (well, most of them). The 99 helps you get there in a few different ways: “Proposed cuts” names what a deck can stand to drop. “Top off” fills a deck under 99 from ${playerName}\u2019s collection. “Mana Balance” helps to fine-tune your rocks and lands, redistributing or cutting as needed.`, press: null },
       { id: "buy", title: () => "Buy only what\u2019s missing", tags: [], line: (playerName: string) => `Two tabs. The shopping list, cheaper stand-ins first. And Which deck needs it most?, which reads one new card against every deck ${playerName} has.`, press: null },
     ],
     /** How many tools the demo steps through, in words, for the lead and the start card: eight, plus one each while the Guided build and Upgrade steps are in. */
@@ -221,7 +221,7 @@ export const landingCopy = {
     guidedStep: {
       id: "guided",
       title: () => "Guided build",
-      line: (playerName: string, commander: string, budget: string | null) => `This is part of The 99\u2019s secret sauce. ${playerName} pulled a sweet, full art ${commander}, but doesn\u2019t know where to start. She knows she wants a High-Power deck, has ${budget ? `a ${budget} budget` : "only her own cards"}, and is willing to pull from her current Elves deck. With "Guided build" she can get a brand new deck tailored to her needs and review the entire plan before committing.`,
+      line: (playerName: string, commander: string, budget: string | null) => `This is part of The 99\u2019s secret sauce. ${playerName} pulled a sweet, full-art ${commander}, but doesn\u2019t know where to start. She knows she wants a High-Power deck, has ${budget ? `a ${budget} budget` : "only her own cards"}, and is willing to pull from her current Elves deck. With “Guided build” she can get a brand new deck tailored to her needs and review the entire plan before committing.`,
       /** Over the stage in place of `stage`: this build isn't the demo player's. */
       stage: "Example build",
       press: "Select a card",
@@ -230,7 +230,7 @@ export const landingCopy = {
     upgradeStep: {
       id: "upgrade",
       title: () => "Upgrade this precon",
-      line: (playerName: string, swaps: number) => `${playerName} picked up Prismari Artistry because who doesn\u2019t love a mean, Strixhaven spell-slinger? But, she heard the alternate commander could be better and wants to play around with upgrading the precon. Here, she can do just that, building around Muddle, bumping up to Bracket 3, and refining the strategy.`,
+      line: (playerName: string, swaps: number) => `${playerName} picked up Prismari Artistry because who doesn\u2019t love a mean Strixhaven spellslinger? But she heard the alternate commander could be better and wants to play around with upgrading the precon. Here, she can do just that, building around Muddle, bumping up to Bracket 3, and refining the strategy.`,
       press: "Select a card",
     },
     end: {
