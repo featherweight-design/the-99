@@ -37,7 +37,7 @@ export type WelcomeFacts = {
   teaser: boolean;
   /** The reader's own daily free allowance (`freeRulesFor`), which the lines name as spent first and coming back. */
   free: number;
-  /** Reward credits: the free credit is weekly, and waits for this lot. */
+  /** Reward credits: the free credits are weekly, and wait while this lot has 3 or more left (`weeklyWaits`). */
   weekly?: boolean;
 };
 

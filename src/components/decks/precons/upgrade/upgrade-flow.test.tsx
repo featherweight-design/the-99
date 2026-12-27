@@ -587,10 +587,24 @@ describe("UpgradeFlow: the credits path (addendum credits)", () => {
     expect(screen.getByRole("button", { name: "Upgrade toward Spells" })).toBeDisabled();
   });
 
+  it("weekly free credits at the daily limit: the press line says the same, with no link to buy more", () => {
+    open(panel({ allowance: { used: 2, limit: 3, reopensAt: null, nextAt: zero.nextAt, weekly: true, pack: 40, paidUsedToday: 20, paidLimit: 20, payments: true } }), { onConfirm: vi.fn() });
+    toStrategy();
+    expect(screen.getByText(preconUpgradeCopy.strategy.shortWeekly)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Get more credits/ })).toBeNull();
+  });
+
   it("a daily limit of 5 with 1 left is not the shortfall: the intro keeps its standing line", () => {
     open(panel({ allowance: { used: 4, limit: 5, reopensAt: null, nextAt: null, payments: true } }));
     expect(screen.queryByText(/you’ll need more credits/)).toBeNull();
     expect(screen.getByText(/this run uses 2/)).toBeInTheDocument();
+  });
+
+  it("weekly free credits: with 1 of 3 left the intro and the press line say 2 can't be spent, never that a free credit covers 1", () => {
+    open(panel({ allowance: { used: 2, limit: 3, reopensAt: null, nextAt: zero.nextAt, weekly: true, payments: true } }), { onConfirm: vi.fn() });
+    expect(screen.getByText(preconUpgradeCopy.intro.shortWeekly)).toBeInTheDocument();
+    toStrategy();
+    expect(screen.getByText(preconUpgradeCopy.strategy.shortWeekly)).toBeInTheDocument();
   });
 
   it("G22: Get more credits keeps the picks, and the next open is at Strategy with them and the press on", () => {

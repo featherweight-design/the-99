@@ -19,9 +19,9 @@ const ICONS: Record<(typeof copy.lines)[number]["icon"], ReactNode> = {
 };
 
 /** `versions`: the last line in the deck page's words (A2c call 6), where the swaps land on a deck that already exists.
- *  `short`: only more credits can fund a run (`needsMoreCredits`, addendum credits call 1). The credit line then says so in
+ *  `short`: no credits can start a run (`startHold`, addendum credits call 1). The credit line then says so in
  *  `--warning`, with `Get more credits` under it while payments are on (call 3). */
-export function IntroStep({ versions, short, onMore, welcomeLeft = 0 }: { versions?: { head: string; body: string }; short?: { payments: boolean }; onMore?: (e: MouseEvent<HTMLAnchorElement>) => void; /** N3 (proposal): the welcome lot, while it can pay for a run. */ welcomeLeft?: number } = {}) {
+export function IntroStep({ versions, short, onMore, welcomeLeft = 0 }: { versions?: { head: string; body: string }; short?: { payments: boolean; weekly?: boolean }; onMore?: (e: MouseEvent<HTMLAnchorElement>) => void; /** N3 (proposal): the welcome lot, while it can pay for a run. */ welcomeLeft?: number } = {}) {
   return (
     <div className="flex flex-col gap-[14px]">
       <p className="m-0 text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">{copy.lead}</p>
@@ -42,7 +42,7 @@ export function IntroStep({ versions, short, onMore, welcomeLeft = 0 }: { versio
               )}
               {l.icon === "credit" && short && (
                 <>
-                  <span className="font-medium text-[color:var(--warning)]">{short.payments ? copy.shortMore : copy.shortOff}</span>
+                  <span className="font-medium text-[color:var(--warning)]">{short.weekly ? copy.shortWeekly : short.payments ? copy.shortMore : copy.shortOff}</span>
                   {short.payments && <GetMoreLink onClick={onMore} />}
                 </>
               )}

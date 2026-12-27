@@ -4,6 +4,7 @@
 // numbers and reads no clock. Reused shipped strings are not restated here: the L6 line is `creditsCopy.viewsFree` (the page's `creditsPageCopy.viewsFree` points at it),
 // the lock line `refreshCopy.firstRun.step2Locked`, the reason line `showcaseCopy.needsADeck`, and the rows are
 // `writtenForYouCopy.rows`.
+import { weeklyWaits } from "../model/allowance-rule";
 
 const credits = (creditCount: number) => `${creditCount} welcome credit${creditCount === 1 ? "" : "s"}`;
 const inDays = (days: number) => `in ${days} day${days === 1 ? "" : "s"}`;
@@ -12,9 +13,11 @@ const expire = (creditCount: number) => (creditCount === 1 ? "expires" : "expire
  *  sentence is the one-credit form; a larger allowance is named, so the line is never false (copy-review 2026-10-21). */
 const freeFirst = (free: number) => (free === 1 ? "Your free credit each day is spent first." : `Your ${free} free credits each day are spent first.`);
 
-/** Reward credits: the free credit is weekly and waits for the welcome ones. */
-const thenWeekly = "After that, you get 1 free credit every week.";
-const after = (free: number, weekly: boolean) => (weekly ? thenWeekly : freeFirst(free));
+/** Reward credits: the free credits are weekly and wait for the welcome ones. */
+const thenWeekly = "After that, you get 3 free credits every week.";
+/** The same once they have started, with 1 or 2 welcome credits still left. */
+const alsoWeekly = "You also get 3 free credits every week.";
+const after = (free: number, weekly: boolean, left: number) => (weekly ? (weeklyWaits(left) ? thenWeekly : alsoWeekly) : freeFirst(free));
 
 /**
  * `Nov 20`, in the zone of whatever runtime calls it: drawn after hydration, so it is the reader's own day (G4). Before
@@ -65,7 +68,7 @@ export const welcomeCreditsCopy = {
     /** Used up, while payments are on and nothing was bought: to /credits. */
     more: "See packs and the monthly plan",
     /** Used up otherwise. */
-    freeBack: (free: number, weekly = false) => (weekly ? "You now get 1 free credit every week." : free === 1 ? "Your free credit comes back each day." : `Your ${free} free credits come back each day.`),
+    freeBack: (free: number, weekly = false) => (weekly ? "You now get 3 free credits every week." : free === 1 ? "Your free credit comes back each day." : `Your ${free} free credits come back each day.`),
     /** The bare ✕'s name, as every strip's ✕ in the app is named (copy-review 2026-10-21: the handoff's `Close`). */
     dismiss: "Dismiss",
   },
@@ -76,15 +79,15 @@ export const welcomeCreditsCopy = {
     held: (creditCount: number, day: string, free: number, weekly = false): LeadLine => ({
       before: "You have ",
       lead: credits(creditCount),
-      rest: ` until ${day}. ${after(free, weekly)}`,
+      rest: ` until ${day}. ${after(free, weekly, creditCount)}`,
     }),
     partly: (left: number, creditTotal: number, day: string, free: number, weekly = false): LeadLine => ({
       lead: `${left} of your ${creditTotal} welcome credits`,
-      rest: ` ${left === 1 ? "is" : "are"} left, until ${day}. ${after(free, weekly)}`,
+      rest: ` ${left === 1 ? "is" : "are"} left, until ${day}. ${after(free, weekly, left)}`,
     }),
     expiring: (creditCount: number, days: number, day: string, free: number, weekly = false): LeadLine => ({
       lead: credits(creditCount),
-      rest: ` ${expire(creditCount)} ${inDays(days)}, on ${day}. ${after(free, weekly)}`,
+      rest: ` ${expire(creditCount)} ${inDays(days)}, on ${day}. ${after(free, weekly, creditCount)}`,
     }),
     /** A where line's link name (D9, C4): the tool, then where it lands. */
     tryLink: (tool: string, where: string) => `Try ${tool}, ${where}`,

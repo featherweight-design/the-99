@@ -42,6 +42,11 @@ describe("the Welcome cell's line", () => {
     expect(within(dialog).queryByRole("link", { name: new RegExp(creditsCopy.getMore) })).toBeNull();
   });
 
+  it("counts the week's free credits out of 3", () => {
+    render(<main><Balance total={2} cells={[{ key: "free", value: 2 }]} freeLimit={3} nextAtMs={null} weekly /></main>);
+    expect(document.querySelector('[data-cell="free"]')!.textContent).toContain(`2${creditsPageCopy.bal.freeOf(3)}`);
+  });
+
   it("within three days it reads the expiring form in --warning", () => {
     render(<Balance total={10} cells={cells(SOON)} freeLimit={1} nextAtMs={null} welcome={{ facts, sheet }} />);
     const line = cell().querySelector("[data-welcome-expires]")!;

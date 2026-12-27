@@ -122,7 +122,7 @@ export function accountTiles(input: {
   // A7: the reset time only once nothing is left. `reopensAt` is set exactly then (`allowanceFrom`), and
   // says when the next credit comes back; out of credits is the rule's to decide, never a count here.
   const { reopensAt, weekly, limit } = input.credits;
-  // A weekly credit comes back on another day, so it names the day; its limit is 0 while the welcome credits last.
+  // A weekly credit comes back on another day, so it names the day; its limit is 0 while it waits for the welcome credits.
   const day = (at: Date) => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(at);
   const reset = weekly && limit === 0 ? copy.afterWelcome : reopensAt ? (weekly ? copy.resetOn(day(reopensAt)) : copy.resetAt(utcClock(reopensAt))) : null;
   const share = input.owner && input.shareMicro > 0 ? copy.ownerShare(Math.round((input.spentMicro / input.shareMicro) * 100), capMicro(input.shareMicro)) : null;

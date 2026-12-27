@@ -78,11 +78,11 @@ export const creditsPageCopy = {
     freeOf: (limit: number) => `of ${limit}`,
     freeNext: (time: string) => `reset at ${time}`,
     freeFull: (limit: number) => `all ${limit} ready`,
-    /** Weekly free credit (reward credits): ready, or the day the next one comes. */
-    weekReady: "1 a week",
+    /** Weekly free credits (reward credits): all ready, or the day the next one comes. */
+    weekReady: "3 a week",
     weekNext: (day: string) => `next ${day}`,
-    /** The weekly credit waits for the welcome ones. */
-    weekWaits: "After your welcome credits, you get 1 free credit every week.",
+    /** The weekly credits wait for the welcome ones. */
+    weekWaits: "After your welcome credits, you get 3 free credits every week.",
     planSub: "roll over",
     packsSub: "never expire",
     earnedSub: "never expire",

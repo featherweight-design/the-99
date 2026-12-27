@@ -9,7 +9,8 @@ import { guidedBuildCopy } from "../../lib/copy/guided-build";
 import { strategyIdeasCopy } from "../../lib/copy/strategy-ideas";
 import type { CreateBuildKind } from "../../lib/decks/build-kind";
 import { CreditsText } from "../ui/credits-text";
-import { creditsCopy } from "../../lib/copy/credits";
+import { creditsCopy, localDay } from "../../lib/copy/credits";
+import { useHydrated } from "../ui/hydrated-art";
 import type { GuidedChoice } from "../../lib/guided/choice";
 import { deckBodySize } from "../../lib/decks/deck-size";
 import type { SelectedPick } from "../../lib/decks/selected-picks";
@@ -124,11 +125,18 @@ export function BuildChoice({ value, onChange, commander, partner, picks, comman
   // New deck's Selected box, New deck's phone sheet).
   const uid = useId();
   const [example, setExample] = useState(false);
+  const hydrated = useHydrated();
+  /** Why no credits can start it. A day is the reader's own, so it waits for hydration. */
+  const shortLine = (c: GuidedChoice) => {
+    if (c.hold === "split") return gc.shortSplit(c.most ?? 0);
+    if (!c.payments && !c.weekly) return gc.shortOff(c.have);
+    return `${gc.shortMore(c.have)}${hydrated && c.refillAt ? g.shortRefill(localDay(c.refillAt)) : ""}`;
+  };
   const reading = guided !== null && guided.state === "reading";
   const guidedOff = guided !== null && guided.state !== "ready" && !reading;
   const guidedReason = guided === null ? null
     : guided.state === "none" ? g.none
-    : guided.state === "short" ? (guided.payments ? creditsCopy.withMore(gc.shortMore(guided.have), true) : gc.shortOff(guided.have))
+    : guided.state === "short" ? creditsCopy.withMore(shortLine(guided), guided.payments)
     : null;
   // N1: the welcome lot pays for it. Said on the row, never picked for the player: spending credits stays their press.
   const welcomeLine = guided !== null && guided.state === "ready" && guided.welcomeLeft > 0 ? guided.welcomeLeft : null;
@@ -200,7 +208,8 @@ export function BuildChoice({ value, onChange, commander, partner, picks, comman
                   </button>
                 )}
                 {r.reason && (
-                  <span id={reasonId} className="whitespace-pre-line font-mono text-[11px] leading-[1.5]" style={{ color: "var(--warning)" }}><CreditsText text={r.reason} /></span>
+                  // Runs under the radio too (its 18px and the 12px gap), so the split line keeps to one line on a phone.
+                  <span id={reasonId} className="-mr-[30px] whitespace-pre-line font-mono text-[11px] leading-[1.5]" style={{ color: "var(--warning)" }}><CreditsText text={r.reason} /></span>
                 )}
               </span>
               <span aria-hidden className="mt-[2px] flex h-[18px] w-[18px] flex-none items-center justify-center rounded-full border border-solid" style={{ borderColor: on ? "var(--accent)" : "var(--border-strong)" }}>

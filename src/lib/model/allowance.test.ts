@@ -210,24 +210,34 @@ describe("reserveModelCall and the origins", () => {
       };
       return { got: await reserveModelCall(tx as never, "user_a", "tuning", "claude-sonnet-5", now, "player", units), inserted, wheres, updates };
     };
-    const spentDaysAgo = (n: number) => [{ status: "spent", createdAt: new Date(now.getTime() - n * day), units: 1 }];
+    const spentDaysAgo = (n: number, units = 3) => [{ status: "spent", createdAt: new Date(now.getTime() - n * day), units }];
 
     it("reads the free runs of the whole week", async () => {
       const { wheres } = await reserve([[], []]);
       expect(new PgDialect().sqlToQuery(wheres[1] as never).params).toContain(new Date(now.getTime() - 7 * day).toISOString());
     });
 
-    it("funds one free run a week: refused six days on, free again at seven", async () => {
-      expect((await reserve([[], spentDaysAgo(6)])).got).toEqual({ refused: "allowance" });
-      expect((await reserve([[], spentDaysAgo(7)])).inserted).toMatchObject({ creditGrantId: null });
+    it("funds three free credits a week: refused six days on, free again at seven", async () => {
+      expect((await reserve([[], spentDaysAgo(6, 3)])).got).toEqual({ refused: "allowance" });
+      expect((await reserve([[], spentDaysAgo(7, 3)])).inserted).toMatchObject({ creditGrantId: null });
     });
 
-    it("spends the welcome credits first, and starts the weekly one once they are gone", async () => {
+    it("funds a run of 3, or a run of 2 after a run of 1, and never part of a run", async () => {
+      expect((await reserve([[], []], undefined, 3)).inserted).toMatchObject({ creditGrantId: null, units: 3 });
+      expect((await reserve([[], spentDaysAgo(2, 1)], undefined, 2)).inserted).toMatchObject({ creditGrantId: null, units: 2 });
+      expect((await reserve([[], spentDaysAgo(2, 2)], undefined, 2)).got).toEqual({ refused: "allowance", costs: 2 });
+      // 1 free and 1 earned are not a run of 2.
+      expect((await reserve([[lot("earned", 1)], [], spentDaysAgo(2, 2)], undefined, 2)).got).toEqual({ refused: "allowance", costs: 2 });
+    });
+
+    it("spends the welcome credits first, and starts the weekly ones once fewer than 3 are left", async () => {
       expect((await reserve([[lot("welcome", 10)], [], []])).inserted).toMatchObject({ creditGrantId: "lot-welcome" });
+      // Three Guided builds leave 1 welcome credit, which can't pay for a fourth: the week's 3 can.
+      expect((await reserve([[lot("welcome", 10)], [{ grantId: "lot-welcome", spent: "9", reserved: null }], []], undefined, 3)).inserted).toMatchObject({ creditGrantId: null, units: 3 });
       expect((await reserve([[lot("welcome", 10)], [{ grantId: "lot-welcome", spent: "10", reserved: null }], []])).inserted).toMatchObject({ creditGrantId: null });
     });
 
-    it("spends the week's credit before an earned one, and an earned one once it is gone", async () => {
+    it("spends the week's credits before an earned one, and an earned one once they are gone", async () => {
       expect((await reserve([[lot("earned", 1)], [], []])).inserted).toMatchObject({ creditGrantId: null });
       expect((await reserve([[lot("earned", 1)], [], spentDaysAgo(2)])).inserted).toMatchObject({ creditGrantId: "lot-earned" });
     });
@@ -670,6 +680,17 @@ describe("the model-call switch (MODEL_CALLS_ENABLED)", () => {
     it("reports nothing paused while the variable is unset", async () => {
       stubDb();
       expect((await readAllowance("user_a")).paused).toBeUndefined();
+    });
+
+    it("with weekly credits, says when all of them are back", async () => {
+      stubDb();
+      switches.env = { REWARD_CREDITS_ENABLED: "true" };
+      const now = new Date("2027-02-10T12:00:00Z");
+      const spent = (at: string, units: number) => ({ status: "spent", units, createdAt: new Date(at) });
+      // The ledger is the first read; the lots and the rest stay empty.
+      const reads = [[spent("2027-02-05T12:00:00Z", 1), spent("2027-02-09T12:00:00Z", 1)]];
+      fake.select = () => ({ from: () => ({ where: () => Promise.resolve(reads.shift() ?? []) }) });
+      expect(await readAllowance("user_a", now)).toMatchObject({ weekly: true, used: 2, limit: 3, nextAt: new Date("2027-02-12T12:00:00Z"), refillAt: new Date("2027-02-16T12:00:00Z") });
     });
   });
 });

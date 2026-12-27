@@ -8,8 +8,8 @@ import { joinCopy } from "../../lib/copy/join";
 import { momentsCopy, type MomentCopy } from "../../lib/copy/moments";
 import { previewScreensCopy } from "../../lib/copy/preview-screens";
 import { reportCopy } from "../../lib/copy/report";
-import type { RunFunding } from "../../lib/model/allowance-rule";
-import { creditAgain, creditFirst, creditTwo, type LineAllowance } from "../../lib/model/credit-line";
+import { WEEKLY_FREE_CREDITS, type RunFunding } from "../../lib/model/allowance-rule";
+import { creditAgain, creditFirst, creditShortStanding, creditTwo, type LineAllowance } from "../../lib/model/credit-line";
 import type { Discovery } from "../../lib/rewards/rule";
 import type { StateOf } from "../../lib/preview/screens";
 import { ReportBody, type ReportDraft } from "../feedback/report-body";
@@ -69,12 +69,12 @@ export function HeldCreditLines({ nowMs }: { nowMs: number }) {
   const later = new Date(nowMs + 5 * HOUR);
   const base: LineAllowance = { used: 0, limit: 1, nextAt: null, reopensAt: null, payments: true };
   const out = { ...base, used: 1, nextAt: later, reopensAt: later };
-  const week = { ...base, weekly: true };
+  const week = { ...base, weekly: true, limit: WEEKLY_FREE_CREDITS };
   const nextWeek = new Date(nowMs + 4 * DAY);
-  const weekOut = { ...week, used: 1, nextAt: nextWeek, reopensAt: nextWeek };
+  const weekOut = { ...week, used: WEEKLY_FREE_CREDITS, nextAt: nextWeek, reopensAt: nextWeek };
   const twoOf = (a: LineAllowance, funding: RunFunding) => {
     const t = creditTwo(a, funding, now);
-    return t ? `${t.lead} ${t.why} ${t.count}` : "";
+    return t ? [t.lead, t.why, t.count].filter(Boolean).join(" ") : "";
   };
   const rows: [string, string][] = [
     [where.free, creditFirst(base, now)],
@@ -92,6 +92,9 @@ export function HeldCreditLines({ nowMs }: { nowMs: number }) {
     [where.weekWelcome, creditFirst({ ...week, limit: 0, welcome: 7, earned: 2, welcomeExpiresAt: new Date(nowMs + 9 * DAY) }, now)],
     [where.weekEarned, creditFirst({ ...weekOut, earned: 3 }, now)],
     [where.weekNone, creditFirst(weekOut, now)],
+    [where.weekTwoFree, twoOf(week, { source: "free", units: 2, freeLeft: WEEKLY_FREE_CREDITS, freeAfter: WEEKLY_FREE_CREDITS - 2 })],
+    [where.weekNoMix, twoOf({ ...week, used: 2, earned: 3 }, { source: "paid", units: 2 })],
+    [where.weekShort, creditShortStanding({ ...week, used: 2, nextAt: nextWeek }, now)],
     [where.weekTwo, twoOf({ ...weekOut, earned: 3 }, { source: "paid", units: 2 })],
     [where.paused, creditsCopy.paused],
     [where.ownerShare, creditsCopy.ownerShare(now)],

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Allowance } from "../../model/allowance-rule";
-import { runHold } from "./hold";
+import { runHold, startHold } from "./hold";
 
 const a = (over: Partial<Allowance> = {}): Allowance => ({ used: 0, limit: 1, reopensAt: null, nextAt: null, ...over });
 
@@ -23,6 +23,20 @@ describe("runHold", () => {
 
   it("only waits when an allowance that can fund a run is used for now", () => {
     expect(runHold(a({ used: 5, limit: 5 }))).toBe("wait");
+  });
+
+  it("with a week's free credits: waits when too few are left, and says when the ones held are of two kinds", () => {
+    const week = (over: Partial<Allowance> = {}) => a({ limit: 3, weekly: true, ...over });
+    expect(runHold(week({ used: 1 }))).toBeNull();
+    expect(runHold(week({ used: 2 }))).toBe("wait");
+    expect(runHold(week({ used: 2, earned: 1 }))).toBe("split");
+    expect(startHold(week(), 3)).toBeNull();
+    expect(startHold(week({ used: 1 }), 3)).toBe("wait");
+    // One welcome credit left, as three builds leave it: the week's 3 have started and pay for the next.
+    expect(startHold(week({ welcome: 1 }), 3)).toBeNull();
+    // The daily limit, with a lot that holds the run, stays the press's to refuse; so does a daily allowance's wait.
+    expect(startHold(week({ used: 3, pack: 40, paidUsedToday: 20, paidLimit: 20 }), 3)).toBeNull();
+    expect(startHold(a({ used: 4, limit: 5 }), 2)).toBeNull();
   });
 
   it("leaves the owner's share and the pause to their own lines", () => {

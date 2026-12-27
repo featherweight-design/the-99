@@ -42,8 +42,9 @@ export const guidedBuildCopy = {
         cost: "3 credits",
         line: "You pick the themes, a bracket and which cards it can use. We draft the whole 99 toward them and check it against your picks.",
         back: "All 3 credits come back if it doesn’t come through.",
-        shortMore: (have: number) => `You have ${have} of 3 credits.`,
+        shortMore: (have: number) => `You have ${have} of 3 credits left.`,
         shortOff: (have: number) => `You have ${have} of 3 credits. Free credits alone can’t run one.`,
+        shortSplit: (most: number) => `A build uses 3 credits and you have ${most}.`,
       },
       /** Guided v2 (addendum-guided-wait N1): while the welcome lot can pay for a build. Not a pre-pick: the row only says so. */
       welcome: "Welcome credits cover it",
@@ -54,8 +55,12 @@ export const guidedBuildCopy = {
       /** No strategy has enough cards behind it for this commander: the row is drawn, off, with its reason. */
       none: "Your cards don’t back a strategy for this commander yet.",
       /** Under the row when only more credits can fund it, in --warning. */
-      shortMore: (have: number) => `You have ${have} of 2 credits.`,
+      shortMore: (have: number) => `You have ${have} of 2 credits left.`,
       shortOff: (have: number) => `You have ${have} of 2 credits. Free credits alone can’t run one.`,
+      /** Enough credits are held, but of different kinds, and one kind pays for a whole build: `most` is the most held of one kind, so the line never reads as enough. One line on a phone. */
+      shortSplit: (most: number) => `A build uses 2 credits and you have ${most}.`,
+      /** After `shortMore`, with weekly free credits: the day all of them are back. */
+      shortRefill: (day: string) => ` Your free credits refill on ${day}.`,
     },
     empty: {
       name: "Just the commander",

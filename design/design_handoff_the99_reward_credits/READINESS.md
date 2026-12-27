@@ -17,3 +17,11 @@
 7. The bonus is granted once per account, as a gift lot, on launch day. It counts days up to then, so it can be higher than the note said, never lower.
 8. The dates (January 21 and 28) come from one constant, because launch can move.
 9. Every new line is reachable in the staging copy editor.
+
+## Addendum: 3 free credits a week (2026-12-26)
+
+**Verdict:** 🟢 Green. Board `ThreeAWeek`; words and one new state, no new component.
+
+10. Each weekly credit is back 7 days after the run that used it. The Credits page names the next one back; the Guided build row names the day all are back.
+11. The weekly credits wait while 3 or more welcome credits are left, and both boxes draw below that.
+12. The mixed-kinds line on the Guided build row fits one line at 360 px and up.

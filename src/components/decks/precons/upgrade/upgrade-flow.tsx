@@ -10,7 +10,8 @@ import { useDialogA11y } from "../../../../lib/a11y/dialog";
 import { useInertWhileOpen } from "../../../../lib/a11y/inert-page";
 import { useVisualViewportFrame, VV_FRAME } from "../../../ui/visual-viewport";
 import { creditCount, creditSpent } from "../../../../lib/model/credit-line";
-import { needsMoreCredits, runFunding } from "../../../../lib/model/allowance-rule";
+import { runFunding } from "../../../../lib/model/allowance-rule";
+import { startHold } from "../../../../lib/tuning/v2/hold";
 import { creditsCopy } from "../../../../lib/copy/credits";
 import { dropPicks, keepPicks, takeKeptPicks } from "../../../../lib/precons/upgrade/kept-picks";
 import { BRACKET_NAMES } from "../../../../lib/copy/deck-analysis";
@@ -161,9 +162,10 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm, 
   const ready = here === null ? true : here === "commander" ? picks.commander !== null : here === "bracket" ? picks.bracket !== null : complete(picks);
   const funding = runFunding(panel.allowance, 2);
   const blocked = funding.source === "spent" || funding.source === "short" || panel.allowance.ownerShare === true || panel.allowance.paused === true;
-  // Only more credits fund a run (addendum credits call 1, READINESS clarification 1): said on the intro and again at the press,
+  // Only more credits fund a run (addendum credits call 1, READINESS clarification 1), or a weekly free one days away: said on the intro and again at the press,
   // never as a reset time.
-  const short = needsMoreCredits(panel.allowance, 2);
+  const short = startHold(panel.allowance, 2) !== null;
+  const weekly = panel.allowance.weekly === true;
   const payments = panel.allowance.payments === true;
   const same = sameRun(panel.runs, picks);
 
@@ -220,13 +222,15 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm, 
     const strategy = strategiesFor(panel, picks.commander).find((x) => x.key === picks.strategy);
     if (!strategy || !complete(picks)) return { press: copy.strategy.none, line: null, off: true, onPress: next };
     const done = picks;
+    // Weekly free credits can cover a run, so a weekly reader is never told a free credit covers 1.
+    const few = weekly ? copy.strategy.shortWeekly : copy.strategy.freeOnly;
     return {
       press: copy.strategy.press(strategy.label),
       // The shortfall, at 1 credit and at 0, takes `freeOnly` with `Get more credits` under it while payments are on (calls 2 and 3;
       // the R2d board drew the link the build had left out). Every other blocked reader keeps the shipped line: a paid limit that
       // is shut, the owner's share or the pause is never answered by buying credits.
       line: blocked
-        ? (short ? creditsCopy.withMore(copy.strategy.freeOnly, payments) : funding.source === "short" ? copy.strategy.freeOnly : creditSpent(panel.allowance))
+        ? (short ? creditsCopy.withMore(few, payments) : funding.source === "short" ? few : creditSpent(panel.allowance))
         : copy.strategy.line(creditCount(panel.allowance)),
       off: blocked || !onConfirm,
       onPress: () => run(done),
@@ -329,7 +333,7 @@ export function UpgradeFlow({ fileName, precon, panel, art, onClose, onConfirm, 
           {stage === "history" && <HistoryView panel={panel} art={art} onOpen={(id) => { setOpened(id); setFromHistory(true); setFromStart(false); setHistory(false); }} />}
           {/* The start screen (call 2): the newest kept run above the intro's lead, when one is kept; the intro below is unchanged. */}
           {stage === "pick" && step === "intro" && newest && <LastRun panel={panel} art={art} run={newest} onOpen={() => { setOpened(newest.id); setFromStart(true); setFromHistory(false); }} />}
-          {stage === "pick" && step === "intro" && <IntroStep versions={apply ? preconUpgradeDeckCopy.introVersions(apply.nextVersion) : undefined} short={short ? { payments } : undefined} onMore={toCredits} welcomeLeft={funding.source === "welcome" ? panel.allowance.welcome ?? 0 : 0} />}
+          {stage === "pick" && step === "intro" && <IntroStep versions={apply ? preconUpgradeDeckCopy.introVersions(apply.nextVersion) : undefined} short={short ? { payments, weekly } : undefined} onMore={toCredits} welcomeLeft={funding.source === "welcome" ? panel.allowance.welcome ?? 0 : 0} />}
           {stage === "pick" && step === "commander" && <CommanderStep options={panel.commanders} art={art} picked={picks.commander} onPick={(k) => pick("commander", k)} />}
           {stage === "pick" && step === "bracket" && <BracketStep boxBracket={panel.boxBracket} picked={picks.bracket} onPick={(b) => pick("bracket", b)} />}
           {stage === "pick" && step === "strategy" && lead && picks.bracket !== null && (

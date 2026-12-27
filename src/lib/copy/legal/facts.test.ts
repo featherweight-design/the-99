@@ -200,8 +200,7 @@ describe("the Terms with reward credits", () => {
         for (const line of lines) expect(text).toContain(line);
       }
       expect(text).toContain(`New accounts get ${REWARD_WELCOME_UNITS} welcome credits, which expire ${WELCOME_DAYS} days`);
-      expect(WEEKLY_FREE_CREDITS).toBe(1);
-      expect(text).toContain("1 free credit a week");
+            expect(text).toContain(`${WEEKLY_FREE_CREDITS} free credits a week`);
       expect(text).not.toContain(`${WELCOME_UNITS} welcome credits`);
     }
   });

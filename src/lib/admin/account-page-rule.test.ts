@@ -119,7 +119,7 @@ describe("roleLine (A4)", () => {
     expect(roleLine(false, 3, 5_000_000)).toBe("3 credits a day.");
     expect(roleLine(false, 1, 5_000_000)).toBe("1 credit a day.");
     // A weekly allowance reads 0 while it waits for the welcome credits.
-    expect(roleLine(false, 0, 5_000_000, true)).toBe("1 credit a week.");
+    expect(roleLine(false, 0, 5_000_000, true)).toBe("3 credits a week.");
   });
 });
 
@@ -141,7 +141,7 @@ describe("accountTiles (A4, A6, A7)", () => {
     expect(credits.figure).toBe("0 of 5 left");
     expect(credits.sub).toBe(`reset at ${utcClock(at)} UTC`);
     expect(utcClock(at)).toBe("9:05 PM");
-    // A weekly credit is back on another day, and waits (limit 0) while the welcome credits last.
+    // A weekly credit is back on another day, and its limit is 0 while it waits for the welcome credits.
     const weekly = (limit: number, reopensAt: Date | null) => accountTiles({ ...base, credits: { used: limit, limit, reopensAt, weekly: true } })[0]!.sub;
     expect(weekly(1, new Date("2027-02-04T21:05:00Z"))).toBe("next one Feb 4");
     expect(weekly(0, null)).toBe(adminCopy.accounts.afterWelcome);
