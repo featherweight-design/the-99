@@ -82,7 +82,7 @@ export const friendLinkCopy = {
     joining: "Opening…",
     joinFine: (name: Name) => personText`Joining uses one of ${name}’s invites once your account is created.`,
     /** While anyone can make an account: Join leads to sign-up, which comes back to this link. */
-    signedOutBodyOpen: (name: Name) => personText`New to The 99? Make a free account and your request goes to ${name}. Already playing? Sign in to send it.`,
+    signedOutBodyOpen: (name: Name) => personText`New to The 99? Make a free account and your request goes to ${name}. Already have an account? Sign in to send it.`,
     joinFineOpen: "Free to join. No card details.",
     noneFine: (name: Name) => personText`${name} is out of invites, so new players can’t join through this link until they have more.`,
     signedOutRules: (name: Name) => personText`You’re friends once ${name} accepts.`,
