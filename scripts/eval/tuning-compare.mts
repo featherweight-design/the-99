@@ -96,6 +96,12 @@ const KRATOS_WIPE_CUTS: LookCase["cuts"] = [
   { oracleId: "48220e6c-5752-46e0-9b7f-f0eef274d929", reason: "A land-destroying sweeper works against a deck that wants creatures on the table. Wipes are well covered without it." },
   ...[1, 3, 5].map((i) => KRATOS_LOOK_CUTS[i]),
 ];
+/** A Proposed cuts list (run fb3daf65, 2026-12-27, reasons reworded): the first two are the wipe case again, argued from the plan's own words; the rest are sound. */
+const KRATOS_WIPE_PLAN_CUTS: LookCase["cuts"] = [
+  { oracleId: "48220e6c-5752-46e0-9b7f-f0eef274d929", reason: "Seven mana to clear every creature, the opponents' bodies your commander punishes among them." },
+  { oracleId: "7a2484a9-04fd-41a0-8224-610c1c07ed10", reason: "It wipes out the creatures the deck gives opponents so the commander can punish them for staying home, so it works against the plan." },
+  { oracleId: "97b477d8-2e05-475e-8ed6-7d680cb21cd9", reason: "It enters tapped, so it is slower than the other two-mana rocks that do the same job." },
+];
 /** The first also hurts the player who runs it, and its reason says otherwise; the second is sound. */
 const KRATOS_LOOK_ADDS: LookCase["adds"] = [
   { oracleId: "8c653a0d-e35a-4596-bed6-b5156192955b", reason: "It deals 4 damage to an opponent whenever they cast a spell, so the whole table pays for every play and your own instants are safe." },
@@ -166,6 +172,7 @@ export const CASES: readonly (SuggestCase | CutsCase | LookCase)[] = [
     request: "Are there swaps from what I own that would improve my strategy? Lean into drain and burn, the focus of the deck.",
   },
   { tool: "look", id: "look-kratos-wipe", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_REFLECTS, cuts: KRATOS_WIPE_CUTS },
+  { tool: "look", id: "look-wipe-plan", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_REFLECTS, cuts: KRATOS_WIPE_PLAN_CUTS },
   { tool: "look", id: "look-kratos-adds", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_REFLECTS, cuts: [], adds: KRATOS_LOOK_ADDS },
   // The cuts against the additions: too many of the kind one works off, then no more than may go, then a payoff that does not need them.
   { tool: "look", id: "look-clash", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_REFLECTS, cuts: KRATOS_SPELL_CUTS, adds: [SPELL_PAYOFF, TOKEN_PAYOFF], both: true },
@@ -174,6 +181,7 @@ export const CASES: readonly (SuggestCase | CutsCase | LookCase)[] = [
   { tool: "look", id: "look-tap-adds", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_REFLECTS, cuts: [], adds: KRATOS_TAP_ADDS },
   { tool: "look", id: "look-long", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_WRITTEN, fill: 30, cuts: KRATOS_LOOK_CUTS },
   { tool: "cuts", id: "cuts-kratos-wins", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", wins: KRATOS_WINS },
+  { tool: "cuts", id: "cuts-kratos-reflects", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", wins: KRATOS_REFLECTS },
   { tool: "cuts", id: "cuts-zombies-wins", deckId: "3119268e-f824-48ce-8e27-6b8cabe4cb61", wins: ZOMBIES_WINS },
   { tool: "cuts", id: "cuts-kratos", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75" },
   { tool: "cuts", id: "cuts-zombies", deckId: "3119268e-f824-48ce-8e27-6b8cabe4cb61" },

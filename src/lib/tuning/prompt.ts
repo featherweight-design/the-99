@@ -7,7 +7,7 @@ import { playerText, PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 import type { EvidencePack } from "./evidence";
 import { ASK_PER_LIST, CLASH_CUTS_KEPT } from "./limits";
 import { comboLine } from "./combo-line";
-import { keptPlanNames, PLAN_LINE, planBlock, WINS_LINE } from "./plan-line";
+import { keptPlanNames, PLAN_LINE, planBlock, SWEEP_LINE, WINS_LINE } from "./plan-line";
 import { noteDate } from "./note-date";
 import { lockedCardsCopy } from "../copy/locked-cards";
 import type { BracketAim } from "./v2/bracket-aim";
@@ -130,7 +130,7 @@ export function buildPromptV2(pack: EvidencePack, stage: PromptV2Stage): PromptV
     stage.list === "cuts" ? CUT_RESULT_CLAIM_LINE : RESULT_CLAIM_LINE,
     CARD_FACT_LINE,
     ...(stage.list === "additions" ? [COMMANDER_COST_LINE] : []),
-    ...(stage.list === "cuts" ? [...towardRules(pack), ...planRules(pack), ...comboRules(pack)] : []),
+    ...(stage.list === "cuts" ? [`- ${SWEEP_LINE}`, ...towardRules(pack), ...planRules(pack), ...comboRules(pack)] : []),
     ...(owned ? [`- ${ownedOnlyRule(owned)}`, ...ownedListLines(owned, true)] : []),
     ...(stage.list === "additions" ? maybeLines(pack) : []),
   ].join("\n");
@@ -194,8 +194,8 @@ function sizeLineV2(stage: PromptV2Stage): string {
 function aimLineV2(stage: PromptV2Stage): string {
   const own = "Give every card its own rationale and its own citations.";
   return stage.list === "additions"
-    ? `The player wants ${stage.n} cards in. Choose the additions for what the player asked, and for the deck's weaknesses that the overview, the focus, the games and the targets show. ${FILL} ${own}`
-    : `The player is adding ${stage.comingIn?.length ?? 0} cards, listed under "Coming in", and the deck must stay its size. Choose the cuts that make room: the cards that make the least sense in this deck once those are in. ${FILL} ${own}`;
+    ? `The player wants ${stage.n} cards in. Choose the additions for what the player asked, and for the deck's weaknesses that the overview, the focus, the games and the targets show. ${FILL} List them strongest first: the card that would do the most for this deck comes first. ${own}`
+    : `The player is adding ${stage.comingIn?.length ?? 0} cards, listed under "Coming in", and the deck must stay its size. Choose the cuts that make room: the cards that make the least sense in this deck once those are in. ${FILL} List them strongest first: the card the deck gives up least by losing comes first. ${own}`;
 }
 
 /**

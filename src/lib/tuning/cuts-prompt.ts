@@ -4,7 +4,7 @@ import { PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 import { rulesText } from "./card-facts";
 import { comboLine } from "./combo-line";
 import { AMERICAN_LINE } from "./prompt";
-import { keptPlanNames, PLAN_LINE, planBlock, WINS_LINE } from "./plan-line";
+import { keptPlanNames, PLAN_LINE, planBlock, SWEEP_LINE, WINS_LINE } from "./plan-line";
 import type { CutsPack, CutsPackCard } from "./cuts-evidence";
 
 /**
@@ -54,6 +54,7 @@ export function buildCutsPrompt(pack: CutsPack): { system: string; user: string 
     prompt.task(pack.over),
     prompt.count(pack.named, pack.ask, pack.over),
     prompt.order(pack.plan !== null, pack.comboKept.length > 0, { written: !!pack.wins, said: !!pack.intent }),
+    SWEEP_LINE,
     ...(pack.wins ? [WINS_LINE, ...(pack.wins.kept.length > 0 ? [prompt.keepPlan(keptPlanNames(pack.wins.plan, pack.wins.kept))] : [])] : []),
     ...(pack.intent ? [PLAN_LINE] : []),
     ...(pack.focus ? [prompt.focus(pack.focus.kept.length > 0)] : []),
