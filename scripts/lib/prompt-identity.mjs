@@ -113,6 +113,7 @@ export const CALLERS = {
   "scripts/eval/cuts-blind.mts": { builders: ["src/lib/tuning/cuts-prompt.ts"] },
   "scripts/eval/fits-read.mts": { builders: ["src/lib/swaps/fits-read.ts"] },
   "scripts/probe-tuning-owned.mts": { builders: ["src/lib/tuning/prompt.ts"] },
+  "scripts/model-watch.mts": { note: "reads the model list (`models.list`); sends no prompt" },
   "scripts/check-tuning.ts": { builders: ["src/lib/tuning/prompt.ts"] },
 };
 
