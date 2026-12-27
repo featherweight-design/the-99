@@ -55,25 +55,22 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Rerun the past requests
-        # Under the job's limit, so the ledger step below still prints what a run cut short has spent.
-        timeout-minutes: 160
+      # One-off on this branch alone, never merged: the landing demo's plan and Suggested changes, on the demo's fictional deck.
+      - name: The demo's two runs, 50 cents at most
+        timeout-minutes: 15
         env:
-          THE_99_NEON_STAGING_DIRECT: ${{ secrets.CATALOG_DATABASE_URL }}
-          DATABASE_URL: ${{ secrets.CATALOG_DATABASE_URL }}
+          SOURCE_URL: ${{ secrets.CATALOG_DATABASE_URL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          ARM: ${{ github.event.inputs.arm }}
-          CASES: ${{ github.event.inputs.cases }}
-          REPS: ${{ github.event.inputs.reps }}
-          SEAL: ${{ github.event.inputs.seal }}
         run: |
-          mkdir -p eval-out
-          ledger=eval-out/ledger-tuning-compare.jsonl
-          # Main's ledger, whatever ref is dispatched, so both arms count against one cap.
-          git fetch --depth=1 origin main
-          git show FETCH_HEAD:docs/superpowers/eval/ledger-tuning-compare.jsonl > "$ledger" 2>/dev/null || rm -f "$ledger"
-          wc -l < "$ledger" > eval-out/before 2>/dev/null || echo 0 > eval-out/before
-          NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx scripts/eval/tuning-compare.mts --spend --arm "$ARM" --cases "$CASES" --reps "$REPS" --seal "$SEAL" --ledger "$ledger"
-      - name: Print the new ledger lines
-        if: always()
-        run: tail -n +"$(($(cat eval-out/before 2>/dev/null || echo 0) + 1))" eval-out/ledger-tuning-compare.jsonl 2>/dev/null || true
+          set -euo pipefail
+          # The demo's temporary database was cut from staging, so it takes the same login: only the host differs.
+          DATABASE_URL=$(node -e 'const u=new URL(process.env.SOURCE_URL);u.hostname="ep-bitter-night-a6tzrjy7-pooler.us-west-2.aws.neon.tech";process.stdout.write(u.href)')
+          echo "::add-mask::$DATABASE_URL"
+          unset SOURCE_URL
+          export DATABASE_URL BACKFILL_TARGET_URL="$DATABASE_URL" BACKFILL_TARGET_BRANCH=br-quiet-recipe-a6fbb6hw
+          pnpm --silent db:write-win-plans --who everyone --decks 3237a80d-7485-52dd-b69e-31acda7dd9ef --cap 0.2 --write | tee plan.txt
+          spent=$(sed -n 's/^spent \$\([0-9.]*\):.*/\1/p' plan.txt)
+          CAP_USD=$(node -p "(0.5 - Number('$spent' || 0.2)).toFixed(4)")
+          export CAP_USD
+          echo "left for Suggested changes: $CAP_USD"
+          NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx scripts/demo-paid-suggest.mts
