@@ -113,6 +113,9 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   detector pulls it in while the embedder still downloads (waiting for both models put the WASM after them, and cold
   read 11.0s). The cold open is bound by the download; the hash check costs about 30ms. A model download in flight is
   shared (`loadModelBytes`), so a scanner mounted twice never fetches the files twice side by side.
+  **The models outlast the scanner** (Hugh, 2026-12-27): the Add cards sheet holds them (`useScanReader`, `frame-reader.ts`)
+  from its first Scan press until it closes, so Review and back to scanning opens on loaded models with no loading
+  panel; only the camera stops while the list is read. The start-up marks belong to that load, not to each opening.
   **The embedder runs on WebGPU where the phone has it** (2026-11-14; `src/lib/scan/webgpu.ts`): the lab's two phones
   matched WASM to a cosine of at least 0.9999995 on all 770 frames, with the embedder at 29ms against 82 (iPhone) and
   85 against 236 (Android); the detector was slower on WebGPU on both, so it stays on WASM. Two runtimes: the WASM build

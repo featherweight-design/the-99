@@ -1,16 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { collectionEditCopy } from "../../../lib/copy/collection-edit";
 
-// The models never load here: the scanner is composed with a camera that refuses. The reader's ready callback is kept,
-// so a test can say the models loaded.
-let modelsReady: (() => void) | undefined;
+// The models never load here: the scanner is composed with a camera that refuses, on a reader whose `ready` a
+// test sets.
 vi.mock("./frame-reader", () => ({
-  useFrameReader: (_outline: unknown, onReady?: () => void) => {
-    modelsReady = onReady;
-    return async () => ({ frame: { kind: "none" }, cardInView: false, dark: false });
-  },
+  useFrameReader: () => async () => ({ frame: { kind: "none" }, cardInView: false, dark: false }),
 }));
+const LOADING = { read: async () => null, ready: false };
+const LOADED = { read: async () => null, ready: true };
 
 const { captureScanFallback } = vi.hoisted(() => ({ captureScanFallback: vi.fn() }));
 vi.mock("../../../lib/analytics/posthog", () => ({ captureScanFallback }));
@@ -21,7 +19,7 @@ const { scanMark } = await import("../../../lib/scan/marks");
 describe("CardScanner", () => {
   it("sends a scan_fallback event for a fallback mark made while it is open, once, and none after it closes", () => {
     const { unmount } = render(
-      <CardScanner layout="phone" listed={new Map()} onAdd={vi.fn(async () => true)} onClose={vi.fn()} onNoneOfThese={vi.fn()} />,
+      <CardScanner reader={LOADING} layout="phone" listed={new Map()} onAdd={vi.fn(async () => true)} onClose={vi.fn()} onNoneOfThese={vi.fn()} />,
     );
     scanMark("scan:webgpu-off", { stage: "run" });
     scanMark("scan:webgpu-off", { stage: "run" });
@@ -42,8 +40,9 @@ describe("CardScanner", () => {
       return new Response(null, { status: 204 });
     });
     const stream = { getTracks: () => [], getVideoTracks: () => [] } as unknown as MediaStream;
-    const { unmount } = render(
+    const el = (reader: typeof LOADED) => (
       <CardScanner
+        reader={reader}
         layout="phone"
         listed={new Map()}
         deps={{
@@ -60,10 +59,10 @@ describe("CardScanner", () => {
         onAdd={vi.fn(async () => true)}
         onClose={vi.fn()}
         onNoneOfThese={vi.fn()}
-      />,
+      />
     );
-    expect(modelsReady).toBeTypeOf("function");
-    act(() => modelsReady!());
+    const { unmount, rerender } = render(el(LOADING));
+    rerender(el(LOADED));
     // a frame read, so the session has a row to post
     await new Promise((r) => setTimeout(r, 50));
     unmount();
@@ -73,10 +72,23 @@ describe("CardScanner", () => {
   });
 
 
+  it("draws no loading state when it opens on models already loaded, however long the camera takes", async () => {
+    const el = (reader: typeof LOADED) => (
+      <CardScanner reader={reader} layout="phone" listed={new Map()} deps={{ getUserMedia: () => new Promise<MediaStream>(() => {}), storage: null }} onAdd={vi.fn(async () => true)} onClose={vi.fn()} onNoneOfThese={vi.fn()} />
+    );
+    const first = render(el(LOADING));
+    await screen.findByText(collectionEditCopy.scan.loading.reopen);
+    first.unmount();
+    render(el(LOADED));
+    await new Promise((r) => setTimeout(r, 500));
+    expect(screen.getByTestId("scan-panel").dataset.state).toBe("looking");
+  });
+
   it("keeps focus inside the scanner when the camera is refused and the blocked screen replaces the feed", async () => {
     let refuse: ((e: Error) => void) | null = null;
     render(
       <CardScanner
+        reader={LOADING}
         layout="phone"
         listed={new Map()}
         deps={{ getUserMedia: () => new Promise<MediaStream>((_, r) => (refuse = r)), storage: null }}
@@ -100,7 +112,7 @@ describe("CardScanner", () => {
     const scan = document.createElement("button");
     document.body.append(scan);
     scan.focus();
-    render(<CardScanner layout="desk" listed={new Map()} deps={{ getUserMedia: () => new Promise<MediaStream>(() => {}), storage: null }} onAdd={vi.fn(async () => true)} onClose={vi.fn()} onNoneOfThese={vi.fn()} />);
+    render(<CardScanner reader={LOADING} layout="desk" listed={new Map()} deps={{ getUserMedia: () => new Promise<MediaStream>(() => {}), storage: null }} onAdd={vi.fn(async () => true)} onClose={vi.fn()} onNoneOfThese={vi.fn()} />);
     expect(document.activeElement?.hasAttribute("data-scan-close")).toBe(true);
     scan.remove();
   });
@@ -108,7 +120,7 @@ describe("CardScanner", () => {
   it("takes focus back from a sheet control when it is turned onto a phone, where that control goes inert", () => {
     const deps = { getUserMedia: () => new Promise<MediaStream>(() => {}), storage: null };
     const el = (layout: "phone" | "desk") => (
-      <CardScanner layout={layout} listed={new Map()} deps={deps} onAdd={vi.fn(async () => true)} onClose={vi.fn()} onNoneOfThese={vi.fn()} />
+      <CardScanner reader={LOADING} layout={layout} listed={new Map()} deps={deps} onAdd={vi.fn(async () => true)} onClose={vi.fn()} onNoneOfThese={vi.fn()} />
     );
     const { rerender } = render(el("desk"));
     const save = document.createElement("button");
@@ -124,7 +136,7 @@ describe("CardScanner", () => {
   it("leaves focus alone once it went outside the scanner, even onto nothing focusable", () => {
     const deps = { getUserMedia: () => new Promise<MediaStream>(() => {}), storage: null };
     // A new list each time, as the sheet passes one, so the scanner renders again.
-    const el = () => <CardScanner layout="desk" listed={new Map()} deps={deps} onAdd={vi.fn(async () => true)} onClose={vi.fn()} onNoneOfThese={vi.fn()} />;
+    const el = () => <CardScanner reader={LOADING} layout="desk" listed={new Map()} deps={deps} onAdd={vi.fn(async () => true)} onClose={vi.fn()} onNoneOfThese={vi.fn()} />;
     const { rerender } = render(el());
     const outside = document.createElement("button");
     document.body.append(outside);
@@ -144,6 +156,7 @@ describe("CardScanner", () => {
     const stream = { getTracks: () => [], getVideoTracks: () => [] } as unknown as MediaStream;
     render(
       <CardScanner
+        reader={LOADING}
         layout="phone"
         listed={new Map()}
         deps={{
@@ -181,6 +194,7 @@ describe("CardScanner", () => {
     const onAdd = vi.fn(async () => true);
     render(
       <CardScanner
+        reader={LOADING}
         layout="desk"
         listed={new Map()}
         deps={{
