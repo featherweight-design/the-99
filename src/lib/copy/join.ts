@@ -55,8 +55,8 @@ export const joinCopy = {
 export const inviteOnlyCopy = {
   kicker: "The Ninety-Nine",
   backWord: "BY INVITATION",
-  title: "The 99 is invite-only",
-  body: ["You join when someone already playing invites you. Ask a friend who plays: they’ll find ", { em: "Invite someone new" }, " under Add a friend."] as Parts,
+  title: "The 99 is invite-only during beta testing",
+  body: ["If you know someone who has access, you can ask them to send you an invite. They’ll find ", { em: "Invite someone new" }, " in the Friends page."] as Parts,
   signIn: "Sign in",
   fine: "Have an invitation email? Open its link to make your account.",
 } as const;
