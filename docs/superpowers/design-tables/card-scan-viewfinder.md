@@ -365,7 +365,7 @@ Display-state names are the scanner's (PR 2 hook / `steady.ts`) as described by 
 |---|---|---|---|
 | V3f Sure, Auto | as V3, mode Auto, not R1 | V5's Added panel from the answer's own frame, no press and no wait (Hugh, 2026-10-16: optimistic); the camera reads on | `view.added(name)`, `view.next` |
 | R1f Duplicate, Auto | as R1, mode Auto | Sure guess + `.okk` line, no press | `again.stillOn(x)`, `view.takeOut` |
-| R2f Second copy, Auto | as R2, mode Auto | added by itself, as V3f | `view.added(name)`, `view.next` |
+| R2f Second copy, Auto | as R2, mode Auto | added by itself, as V3f | `again.stillOn(x)`, `view.takeOut` |
 | V5r Taken back, Auto | an Auto add whose printings could not be read | the line comes back off the list, the tray's count drops, a toast says so; the card is not taken again while it stays in view | `view.removed(name)` |
 | N1 Printing step, Normal | as V3 or R2 in mode normal, a Not sure pick, or Add another copy (R1) | card name + the shipped `PrintingRegion` (`role="choose"`, `row` on the phone, `grid` on the desktop) + Not this card; a pick goes to V5 at that printing | `view.loadingPrintings` while they load, `add.choose.intro(k)` / `introPhone(k)`, `view.notThis` |
 

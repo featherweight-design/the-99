@@ -182,7 +182,8 @@ describe("ScannerView", () => {
       draw({ panel: { kind: "sure", guess: SOL, held: false, again } });
       expect(panel().dataset.state).toBe("added");
       expect(within(panel()).queryByRole("button")).toBeNull();
-      expect(panel().textContent).toContain(copy.view.added(SOL.name));
+      expect(within(panel()).getByText(SOL.name)).toBeTruthy();
+      expect(within(panel()).getByText(copy.again.stillOn((again?.count ?? 0) + 1))).toBeTruthy();
       expect(screen.queryByText(/Adding/)).toBeNull();
       cleanup();
     }
@@ -254,19 +255,20 @@ describe("ScannerView", () => {
     expect(card.querySelector("img")?.getAttribute("src")).toBe("https://img/sol");
     expect(screen.getByTestId("scan-flight").getAttribute("aria-hidden")).toBe("true");
     expect(panel().closest("[aria-live=polite]")).toBeTruthy();
-    expect(panel().textContent).toContain(copy.view.added("Sol Ring"));
+    expect(within(panel()).getByText("Sol Ring")).toBeTruthy();
+    expect(within(panel()).getByText(copy.again.stillOn(1))).toBeTruthy();
     // Auto says how to add another from the first frame, in the panel that stays.
     expect(within(panel()).getByRole("status").textContent).toBe(copy.view.takeOut);
   });
 
-  it("confirms with Add another copy in it in Normal, the count once there are two, and Next card for a token", () => {
+  it("confirms with Add another copy in it in Normal, its count from the first copy, and Next card for a token", () => {
     const p = draw({ mode: "normal", panel: { kind: "added", guess: SOL, count: 1, settling: false } });
-    expect(panel().textContent).not.toContain("×");
+    expect(within(panel()).getByText(copy.again.stillOn(1))).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: copy.again.addAnother }));
     expect(p.onAdd).toHaveBeenCalledTimes(1);
     cleanup();
     draw({ mode: "normal", panel: { kind: "added", guess: SOL, count: 2, settling: false } });
-    expect(within(panel()).getByText("×2")).toBeTruthy();
+    expect(within(panel()).getByText(copy.again.stillOn(2))).toBeTruthy();
     cleanup();
     draw({ mode: "normal", panel: { kind: "added", guess: { ...SOL, kind: "token" }, count: 1, settling: false } });
     expect(within(panel()).queryByRole("button")).toBeNull();

@@ -524,8 +524,8 @@ export function Thumb({ guess, className }: { guess: ScanGuess; className: strin
 
 /**
  * The confirmation, one panel for as long as its card is held up (Hugh, 2026-12-27: it used to give way to a second panel
- * after 0.8s, which read as a flicker). The sure panel's own shape: the card, its check and name, its count once there
- * is more than one, and how to add another copy, there from the first frame.
+ * after 0.8s, which read as a flicker). The sure panel's own shape: the card, its name on its own line, On the list with
+ * its count, and how to add another copy, there from the first frame.
  */
 function AddedPanel(p: ScannerViewProps & { panel: Extract<ScanPanel, { kind: "added" }>; box: string }) {
   const phone = p.layout === "phone";
@@ -540,17 +540,11 @@ function AddedPanel(p: ScannerViewProps & { panel: Extract<ScanPanel, { kind: "a
       <div className="flex items-center gap-[14px]">
         <Thumb guess={guess} className={`flex-none rounded-[6px] shadow-[0_6px_14px_rgba(0,0,0,.4)] ${phone ? "h-[89px] w-[64px]" : "h-[70px] w-[50px]"}`} />
         <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
-          <p className="m-0 text-[16px] font-semibold text-[color:var(--fg)]">
-            <span aria-hidden="true" className="text-[color:var(--success)]">✓ </span>
-            {copy.view.added(guess.name)}
-          </p>
+          <p className="m-0 text-[16px] font-semibold text-[color:var(--fg)]">{guess.name}</p>
           <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">{guess.typeLine}</span>
+          <span className="whitespace-nowrap font-mono text-[12px] text-[color:var(--success)]">{copy.again.stillOn(count)}</span>
           {/* (token scan pick A3) A token already held: the count it lands at, the Add cards line's own words. */}
-          {owned ? (
-            <span className="font-mono text-[12px] text-[color:var(--fg-muted)]">{collectionEditCopy.add.owned(owned.have, owned.after)}</span>
-          ) : (
-            count > 1 && <span className="whitespace-nowrap font-mono text-[12px] text-[color:var(--success)]">{`×${count.toLocaleString("en-US")}`}</span>
-          )}
+          {owned && <span className="font-mono text-[12px] text-[color:var(--fg-muted)]">{collectionEditCopy.add.owned(owned.have, owned.after)}</span>}
         </div>
         {beside && more}
       </div>
