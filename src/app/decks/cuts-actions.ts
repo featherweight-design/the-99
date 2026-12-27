@@ -27,7 +27,7 @@ import type { CutsPanel } from "../../lib/tuning/cuts-state";
 import { cutItem, setCutKept, undoCutItem, type CutOutcome } from "../../lib/tuning/cuts-verdicts";
 import { cutsResponseSchema } from "../../lib/tuning/cuts-schema";
 import { cutsToLookAt, cutsToShow, validateCuts, withSecondLook, type CutsReport } from "../../lib/tuning/cuts-validate";
-import { CUTS_MAX_TOKENS, CUTS_MODEL_TIMEOUT_MS, TUNING_EFFORT, TUNING_MODEL, TUNING_RETRY_FLOOR_MS } from "../../lib/tuning/limits";
+import { CUTS_MAX_TOKENS, CUTS_MODEL, CUTS_MODEL_TIMEOUT_MS, TUNING_EFFORT, TUNING_RETRY_FLOOR_MS } from "../../lib/tuning/limits";
 import { retryable } from "../../lib/tuning/retry";
 import { LOOK_EFFORT, LOOK_MODEL, LOOK_REPLY_TOKENS, LOOK_TIMEOUT_MS, lookSchema, lookVerdictOf, lookVerdicts, prepareLook } from "../../lib/tuning/second-look";
 import { readLookCards } from "../../lib/tuning/second-look-read";
@@ -139,11 +139,11 @@ export async function runProposedCuts(
       let checked: ReturnType<typeof validateCuts>;
       for (let attempt = 1; ; attempt++) {
         const outcome = (attempt === 1 ? await heldStubOutcome(env) : null) ?? await callModel({
-          model: TUNING_MODEL, system, user, maxTokens: CUTS_MAX_TOKENS,
+          model: CUTS_MODEL, system, user, maxTokens: CUTS_MAX_TOKENS,
           schema: cutsResponseSchema(pack.drafted), deadlineMs: attempt === 1 ? CUTS_MODEL_TIMEOUT_MS : CUTS_MODEL_TIMEOUT_MS - (Date.now() - startedAt),
           effort: TUNING_EFFORT, retryFloorMs: attempt === 1 ? TUNING_RETRY_FLOOR_MS : CUTS_MODEL_TIMEOUT_MS,
         });
-        if (outcome.usage) billed.push({ model: TUNING_MODEL, usage: outcome.usage, step: attempt === 1 ? "cuts" : "cuts_retry", effort: TUNING_EFFORT });
+        if (outcome.usage) billed.push({ model: CUTS_MODEL, usage: outcome.usage, step: attempt === 1 ? "cuts" : "cuts_retry", effort: TUNING_EFFORT });
         // A rejection is stored as busy: the distinction is kept for the overview only, for now.
         if (!outcome.ok) return await fail(outcome.errorClass === "upstream_rejected" ? "upstream_busy" : outcome.errorClass);
 

@@ -79,16 +79,15 @@ export const CUTS_MAX_TOKENS = 10_500;
  * Proposed cuts' own deadline, both attempts included (the schema-fail retry inside `callModel` and the
  * action's second ask). The worst full reply, 10,500 tokens at the slowest real-time rate the repo has
  * measured (79 tokens a second, `TUNING_RETRY_FLOOR_MS`), is about 133s, over the shared 110s. That rate
- * was measured on Sonnet 5; Sonnet 5.5's rate is unmeasured (its cuts trials ran p95 10.4s in the
- * 2026-10-12 tiering eval, with no output token counts recorded), so real latency is to be recorded from
- * staging. 170s leaves the deck page's `maxDuration` (180) the ~10s the run's reads and writes need,
+ * was measured on Sonnet 5; Sonnet 5.6's (`CUTS_MODEL`) is not measured apart, but its first step took about
+ * 15 to 25s on four staging decks (2026-12-27), well inside it. 170s leaves the deck page's `maxDuration` (180) the ~10s the run's reads and writes need,
  * the margin `MODEL_TIMEOUT_MS` keeps under 120; `limits.test.ts` pins both.
  */
 export const CUTS_MODEL_TIMEOUT_MS = 170_000;
 
 /**
- * The model a run calls, recorded per run in `deck_suggestion_runs.model`, for BOTH tools (Suggested
- * changes and Proposed cuts).
+ * The model a run calls, recorded per run in `deck_suggestion_runs.model`, for Suggested
+ * changes; Proposed cuts names its cards on `CUTS_MODEL`.
  *
  * Sonnet 5.5 (Hugh, 2026-10-12, model tiering: `docs/superpowers/eval/model-tiering-2026-10-12.md`),
  * at the same $2 / $10 per MTok as the Sonnet 5 it replaced and the same effort. Measured on his
@@ -96,6 +95,14 @@ export const CUTS_MODEL_TIMEOUT_MS = 170_000;
  * and found as many of his cuts. Chosen for a structured-output task checked by strict validation.
  */
 export const TUNING_MODEL = "claude-sonnet-5-5";
+
+/**
+ * Proposed cuts' first step alone (2026-12-27): Sonnet 5.6, at the same rates. Run once on each of four staging decks at medium effort (about 8.6 cents a run
+ * against 6.1 for the model above, because it writes more) and at low (7.6 cents, which lost good cuts). On two of those decks the
+ * model above at high effort (7.8), or with the cards grouped by label (6.7), still named cards the deck wants, and Opus 5.6
+ * (13.7) was no better. The second look over the finished cuts stays on `TUNING_MODEL`.
+ */
+export const CUTS_MODEL = "claude-sonnet-5-6";
 
 /**
  * The answer's own worst case, from the response schema's caps rather than guessed. One line at its

@@ -104,7 +104,7 @@ const { buildCutsPack } = await import("../../src/lib/tuning/cuts-evidence");
 const { buildCutsPrompt, CUTS_PROMPT_VERSION } = await import("../../src/lib/tuning/cuts-prompt");
 const { cutsResponseSchema } = await import("../../src/lib/tuning/cuts-schema");
 const { cutsToShow, validateCuts } = await import("../../src/lib/tuning/cuts-validate");
-const { TUNING_EFFORT, CUTS_MAX_TOKENS, TUNING_MODEL } = await import("../../src/lib/tuning/limits");
+const { TUNING_EFFORT, CUTS_MAX_TOKENS, CUTS_MODEL } = await import("../../src/lib/tuning/limits");
 const readCutsPlan = args.plan ? (await import("../../src/lib/decks/cuts-plan-read")).readCutsPlan : null;
 
 async function versionRows(deckId: string, number: number) {
@@ -210,7 +210,7 @@ for (const d of want) {
   prepared.push({
     customId, deckName: d.name, over: facts.over, size: facts.total, added: addedN, pack,
     hughCut: new Map(names.map((n) => [n.id, n.name])),
-    sent: { customId, params: buildParams({ model: TUNING_MODEL, system, user, maxTokens: args["max-tokens"] ? Number(args["max-tokens"]) : CUTS_MAX_TOKENS, schema: cutsResponseSchema(pack.drafted) }, { effort: TUNING_EFFORT }) },
+    sent: { customId, params: buildParams({ model: CUTS_MODEL, system, user, maxTokens: args["max-tokens"] ? Number(args["max-tokens"]) : CUTS_MAX_TOKENS, schema: cutsResponseSchema(pack.drafted) }, { effort: TUNING_EFFORT }) },
   });
   console.error(`${d.name}: ${facts.total} cards, over by ${facts.over}, Hugh removed ${hughCutIds.length}; prompt v${CUTS_PROMPT_VERSION}${args.plan ? " + plan" : ""}`);
 }
@@ -235,7 +235,7 @@ if (args.reuse) {
   const tokens = await Promise.all(prepared.map((p) => countTokens(p.sent.params)));
   const taskSpent = () => spent(readLedger(LEDGER_CUTS)) - BASELINE;
   // Each request's bound is `worstCaseUsd` (two attempts at the output ceiling), so the cap holds even if every reply truncates.
-  const worstOf = new Map(prepared.map((p, i) => [p.customId, worstCaseUsd(TUNING_MODEL, tokens[i], Number((p.sent.params as { max_tokens: number }).max_tokens), { batch: true })]));
+  const worstOf = new Map(prepared.map((p, i) => [p.customId, worstCaseUsd(CUTS_MODEL, tokens[i], Number((p.sent.params as { max_tokens: number }).max_tokens), { batch: true })]));
   const expected = [...worstOf.values()].reduce((a, b) => a + b, 0);
   if (args.send) acquireRunLock(LEDGER_CUTS);
   console.error(`${prepared.length} requests, largest ${Math.max(...tokens)} input tokens; worst case $${expected.toFixed(2)}; this task has spent $${taskSpent().toFixed(3)} of $${CAP}`);
@@ -256,7 +256,7 @@ if (args.reuse) {
     record(LEDGER_CUTS, { at: new Date().toISOString(), runId: id, source: "pending", usd: batch.reduce((n, b) => n + worstOf.get(b.customId.replace(/-r$/, ""))! / 2, 0), requests: batch.length, pending: id });
     const { results } = await sendBatch(batch, (l) => console.error(l));
     appendFileSync(new URL(`raw-${pass}.jsonl`, dir), results.map((g) => JSON.stringify(g)).join("\n") + "\n");
-    const usd = results.reduce((n, g) => n + (g.ok ? costUsd(TUNING_MODEL, g.message.usage as Usage, { batch: true }) : 0), 0);
+    const usd = results.reduce((n, g) => n + (g.ok ? costUsd(CUTS_MODEL, g.message.usage as Usage, { batch: true }) : 0), 0);
     const after = record(LEDGER_CUTS, { at: new Date().toISOString(), runId: id, source: "batch", usd, requests: batch.length, settles: id, note: `cuts-plan eval, prompt v${CUTS_PROMPT_VERSION}${args.plan ? " with plan" : ""}` });
     console.error(`${pass}: ${results.length} replies, $${usd.toFixed(4)}; task spend $${(spent(after) - BASELINE).toFixed(3)} of $${CAP}`);
     return results;
@@ -288,7 +288,7 @@ for (const p of prepared) {
     const parsed = parseReply(schemaOf.get(p.customId)!, t.message);
     if (parsed.ok) { value = parsed.value; break; }
   }
-  const usd = tries.reduce((n, t) => n + (t.ok ? costUsd(TUNING_MODEL, t.message.usage as Usage, { batch: true }) : 0), 0);
+  const usd = tries.reduce((n, t) => n + (t.ok ? costUsd(CUTS_MODEL, t.message.usage as Usage, { batch: true }) : 0), 0);
   const index = deckNameIndex(p.pack.cards);
   const checked = value
     ? cutsToShow(validateCuts({ reply: value, pack: p.pack, resolveName: (n) => { const h = index.get(normalizeName(n)); return h ? { oracleId: h.oracleId } : null; } }), p.pack)

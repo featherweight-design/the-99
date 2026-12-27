@@ -7,7 +7,7 @@ import { AllowanceSpentError, reserveModelCall, settleModelCall } from "../model
 import { PROFILE_VERSION } from "../profile/version";
 import type { CutsReport, ValidatedCut } from "./cuts-validate";
 import { CUTS_PROMPT_VERSION } from "./cuts-prompt";
-import { PROPOSED_CUTS_TOOL, TUNING_MODEL } from "./limits";
+import { CUTS_MODEL, PROPOSED_CUTS_TOOL } from "./limits";
 import {
   AllLockedError,
   assertSomeCardOpen,
@@ -56,12 +56,12 @@ export async function startCutsRun(
   try {
     const handle = await db.transaction(async (tx): Promise<RunHandle> => {
       await assertSomeCardOpen(tx, deckId);
-      const unit = await reserveModelCall(tx, userId, "proposed_cuts", TUNING_MODEL, now);
+      const unit = await reserveModelCall(tx, userId, "proposed_cuts", CUTS_MODEL, now);
       if ("refused" in unit) throw new AllowanceSpentError(unit.refused);
       const [row] = await tx.insert(deckSuggestionRuns).values({
         ...(opts.runId ? { id: opts.runId } : {}),
         deckId, userId, tool: PROPOSED_CUTS_TOOL, inputFingerprint: fingerprint, modelCallId: unit.id,
-        model: TUNING_MODEL, promptVersion: CUTS_PROMPT_VERSION, profileVersion: PROFILE_VERSION,
+        model: CUTS_MODEL, promptVersion: CUTS_PROMPT_VERSION, profileVersion: PROFILE_VERSION,
         readVersion,
         status: "pending",
       }).returning({ id: deckSuggestionRuns.id });

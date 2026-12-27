@@ -3,7 +3,7 @@ import { PLAN_MAX_TOKENS, SYNOPSIS_MAX_TOKENS_V8 } from "../synopsis/limits";
 import { SYNOPSIS_MODEL } from "../synopsis/model";
 import { STUB_MODEL } from "../synopsis/stub";
 import { FITS_READ_INPUT_CEILING, FITS_READ_MAX_TOKENS, FITS_READ_MODEL } from "../swaps/fits-read-limits";
-import { CUTS_MAX_TOKENS, TUNING_MAX_TOKENS, TUNING_MODEL } from "../tuning/limits";
+import { CUTS_MAX_TOKENS, CUTS_MODEL, TUNING_MAX_TOKENS, TUNING_MODEL } from "../tuning/limits";
 import { REPAIR_MAX_TOKENS, UPGRADE_INPUT_CEILING_TOKENS, UPGRADE_MAX_TOKENS, UPGRADE_MODEL } from "../precons/upgrade/constants";
 import { NOTE_INPUT_CEILING_TOKENS, NOTE_MAX_TOKENS, NOTE_MODEL } from "../guided/note-prompt";
 import { askFor, MAX_COUNT, replyCeilingFor } from "../tuning/v2/count";
@@ -38,6 +38,8 @@ export const RATES: Readonly<Record<string, Rate & { above?: Rate & { promptToke
   "claude-sonnet-5": { input: 2, output: 10 },
   // The Overview's model from 2026-10-11 (claude-api skill's model table, cached 2026-10-06).
   "claude-sonnet-5-5": { input: 2, output: 10 },
+  // Proposed cuts' first step from 2026-12-27 (claude-api skill's model table, cached 2026-12-10).
+  "claude-sonnet-5-6": { input: 2, output: 10 },
   "claude-haiku-4-5": { input: 1, output: 5 },
   // Help me choose's shortlist step from 2026-10-11 (rework plan, the orchestrator's ruling).
   "claude-haiku-5-5": { input: 0.1, output: 0.5, above: { promptTokens: 100_000, input: 0.5, output: 2.5 } },
@@ -207,9 +209,9 @@ export const FEATURE_CALLS: Readonly<Record<ModelFeature, {
   // Prompt v7 lists both faces of every card: the ceiling is raised by 4,000 so no large deck is newly refused.
   // Then one second look over the finished cuts (`second-look.ts`).
   proposed_cuts: {
-    model: TUNING_MODEL, inputCeilingTokens: 24_000, maxTokens: CUTS_MAX_TOKENS, callsPerWrite: 3,
+    model: CUTS_MODEL, inputCeilingTokens: 24_000, maxTokens: CUTS_MAX_TOKENS, callsPerWrite: 3,
     steps: [
-      ...Array.from({ length: 2 }, () => ({ model: TUNING_MODEL, inputCeilingTokens: 24_000, maxTokens: CUTS_MAX_TOKENS })),
+      ...Array.from({ length: 2 }, () => ({ model: CUTS_MODEL, inputCeilingTokens: 24_000, maxTokens: CUTS_MAX_TOKENS })),
       LOOK_STEP,
     ],
   },

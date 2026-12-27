@@ -19,6 +19,8 @@ export const RATES: Readonly<Record<string, { input: number; output: number }>> 
   // Checked 2026-10-11 against the claude-api skill's model table (cached 2026-10-06). Haiku 5.5's
   // rate is for prompts up to 100K tokens; every Overview prompt is far under that.
   "claude-sonnet-5-5": { input: 2, output: 10 },
+  // Proposed cuts' first step from 2026-12-27 (claude-api skill's model table, cached 2026-12-10).
+  "claude-sonnet-5-6": { input: 2, output: 10 },
   "claude-haiku-5-5": { input: 0.1, output: 0.5 },
   "claude-opus-5": { input: 5, output: 25 },
   // Opus 5.5 at its published rate (claude-api skill's model table, cached 2026-11-03), below Opus 5's.

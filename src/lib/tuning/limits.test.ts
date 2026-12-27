@@ -54,7 +54,7 @@ describe("V2_RUN_BUDGET_MS", () => {
 // Proposed cuts' own ceiling and deadline (small items G2, d9's option b): Suggested changes keeps
 // TUNING_MAX_TOKENS and MODEL_TIMEOUT_MS.
 describe("CUTS_MODEL_TIMEOUT_MS", () => {
-  const SLOWEST_TOKENS_PER_SECOND = 79; // measured on Sonnet 5 (TUNING_RETRY_FLOOR_MS); Sonnet 5.5's is unmeasured
+  const SLOWEST_TOKENS_PER_SECOND = 79; // measured on Sonnet 5 (TUNING_RETRY_FLOOR_MS); Sonnet 5.6's is not measured apart
 
   it("fits under the deck page's maxDuration with the same ~10s for the rest of the run", () => {
     // 600s since Suggested changes v2 (plan P2); the cuts deadline keeps its ~10s and more.

@@ -1,7 +1,7 @@
 import { READ_JUDGE_EFFORT, READ_JUDGE_MODEL, READ_SHORTLIST_EFFORT, READ_SHORTLIST_MODEL } from "../intake/limits";
 import { FITS_READ_EFFORT, FITS_READ_MODEL } from "../swaps/fits-read-limits";
 import { SYNOPSIS_EFFORT, SYNOPSIS_MODEL } from "../synopsis/model";
-import { TUNING_EFFORT, TUNING_MODEL } from "../tuning/limits";
+import { CUTS_MODEL, TUNING_EFFORT, TUNING_MODEL } from "../tuning/limits";
 import type { CostDetail, Origin } from "./costs-detail-rule";
 
 /**
@@ -61,7 +61,7 @@ export const MODEL_ROWS: readonly ModelRowDef[] = [
     spend: { feature: "tuning", origin: "player" },
   },
   {
-    key: "cuts", origin: "player", model: TUNING_MODEL, effort: TUNING_EFFORT,
+    key: "cuts", origin: "player", model: CUTS_MODEL, effort: TUNING_EFFORT,
     at: "src/lib/tuning/limits.ts · src/app/decks/cuts-actions.ts",
     spend: { feature: "proposed_cuts", origin: "player" },
   },
