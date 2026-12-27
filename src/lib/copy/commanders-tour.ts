@@ -21,7 +21,7 @@ export const commandersTourCopy = {
     choose: {
       place: 'Help me choose',
       title: 'Not sure what to build?',
-      body: 'Select colors, themes, budget, and bracket to rank commanders that fit for free. Have specifics about the deck you’re building? 1 credit gives you more tailored results to start a brand new deck.',
+      body: 'Select colors, themes, budget, and bracket to rank commanders that fit for free. Have specifics about the deck you’re building? 1 credit gives you more tailored results to start a brand-new deck.',
     },
   },
   /** What each stop lights, for the dialog's description (`tourCopy.litAria`). */
