@@ -868,3 +868,11 @@
 {"at":"2026-12-27T02:31:54.464Z","runId":"new-cuts-zombies-1-1798338703072-0","source":"realtime:1","usd":0.041568,"requests":1,"settles":"new-cuts-zombies-1-1798338703072-0"}
 {"at":"2026-12-27T02:31:55.157Z","runId":"new-cuts-zombies-look-1798338715157-1","source":"pending","usd":0.181576,"requests":1,"pending":"new-cuts-zombies-look-1798338715157-1"}
 {"at":"2026-12-27T02:31:59.855Z","runId":"new-cuts-zombies-look-1798338715157-1","source":"realtime:1","usd":0.017076,"requests":1,"settles":"new-cuts-zombies-look-1798338715157-1"}
+{"at":"2026-12-27T02:39:48.784Z","runId":"new-look-no-reason-look-1798339188784-0","source":"pending","usd":0.17826,"requests":1,"pending":"new-look-no-reason-look-1798339188784-0"}
+{"at":"2026-12-27T02:39:59.102Z","runId":"new-look-no-reason-look-1798339188784-0","source":"realtime:1","usd":0.020714,"requests":1,"settles":"new-look-no-reason-look-1798339188784-0"}
+{"at":"2026-12-27T02:39:59.858Z","runId":"new-look-clash-look-1798339199858-0","source":"pending","usd":0.181396,"requests":1,"pending":"new-look-clash-look-1798339199858-0"}
+{"at":"2026-12-27T02:40:03.607Z","runId":"new-look-clash-look-1798339199858-0","source":"realtime:1","usd":0.015276,"requests":1,"settles":"new-look-clash-look-1798339199858-0"}
+{"at":"2026-12-27T02:40:06.299Z","runId":"new-cuts-kratos-reflects-1-1798339206299-0","source":"pending","usd":0.256628,"requests":1,"pending":"new-cuts-kratos-reflects-1-1798339206299-0"}
+{"at":"2026-12-27T02:40:15.525Z","runId":"new-cuts-kratos-reflects-1-1798339206299-0","source":"realtime:1","usd":0.037366,"requests":1,"settles":"new-cuts-kratos-reflects-1-1798339206299-0"}
+{"at":"2026-12-27T02:40:16.415Z","runId":"new-cuts-kratos-reflects-look-1798339216415-1","source":"pending","usd":0.180284,"requests":1,"pending":"new-cuts-kratos-reflects-look-1798339216415-1"}
+{"at":"2026-12-27T02:40:22.696Z","runId":"new-cuts-kratos-reflects-look-1798339216415-1","source":"realtime:1","usd":0.016186,"requests":1,"settles":"new-cuts-kratos-reflects-look-1798339216415-1"}
