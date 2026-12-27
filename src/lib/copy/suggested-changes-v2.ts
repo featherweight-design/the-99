@@ -145,13 +145,15 @@ export const suggestedChangesV2Copy = {
       `Found ${addCount} to add and ${cutCount} to cut. ${side} came up ${shortCount} short of ${askedCount}: ${reason}.`,
   },
   results: {
-    lead: (addCount: number, cutCount: number, pickLimit: number) => `${addCount} to add and ${cutCount} to cut. Pick any ${pickLimit} of each. Nothing moves until you apply.`,
+    lead: (pickLimit: number) => pickLimit === 1 ? "Pick one to add and one to cut." : `Pick the same number of adds and cuts. One of each is enough, and you can take up to ${pickLimit}.`,
+    /** Over each list, and over Proposed cuts': the order the run put them in. */
+    order: "Most impactful first",
     aimed: (bracketNumber: number, name: string) => `aimed at ${bracketNumber} · ${name}`,
     youAsked: "You asked",
     noRequest: "No request. The run worked from the deck’s own gaps.",
     additions: "Additions",
     cuts: "Cuts",
-    chosen: (chosenCount: number, totalCount: number) => `${chosenCount} of ${totalCount} chosen`,
+    chosen: (chosenCount: number) => `${chosenCount} picked`,
     applied: (appliedCount: number) => `${appliedCount} applied`,
     pick: "Pick",
     picked: "✓ Picked",
@@ -180,12 +182,14 @@ export const suggestedChangesV2Copy = {
     unequal: (addCount: number, cutCount: number, moreCount: number, side: string) => `${addCount} in, ${cutCount} out. Pick ${moreCount} more ${side} to apply, so the deck stays at 99.`,
     wouldGo: (total: number) => `the deck would go to ${total}`,
     stays: "stays at 99",
-    equal: "Nothing moves until you apply.",
     bracketStays: (bracketNumber: number, name: string) => `bracket stays ${bracketNumber} · ${name}`,
     bracketReached: (fromBracket: number, toBracket: number, name: string) => `bracket ${fromBracket} → ${toBracket} · ${name}, as asked`,
     bracketMissed: (askedBracket: number, name: string, fromBracket: number) =>
       `You asked for bracket ${askedBracket} · ${name}. None of your picks moves it: pick a flagged addition to get there, or apply these and stay at bracket ${fromBracket}.`,
     apply: (changes: number) => `Apply ${changes} changes`,
+    /** Nothing picked yet. */
+    empty: "Adds and cuts have to match, so the deck stays at 99.",
+    phoneEmpty: "Same number of each",
     // The bar on a phone: one short line where desktop has the sentence.
     phoneNone: (pickLimit: number) => `Pick up to ${pickLimit} of each`,
     phoneUnequal: (moreCount: number, side: string) => `Pick ${moreCount} more ${side}`,
@@ -241,8 +245,6 @@ export const suggestedChangesV2Copy = {
     askedAnyCard: "any card",
     // The phone halves' accessible name (the board draws only the two segments).
     halves: "Additions or cuts",
-    // A side's count chip once its picks are in (Results-3 D: "3 applied"); the halves carry `n of N`.
-    ofN: (chosenCount: number, totalCount: number) => `${chosenCount} of ${totalCount}`,
     // The wait's phone segment for a side not started yet (Wait A: "Cuts next").
     next: "next",
     // A side's head while it is arriving (Wait A: "Additions 4 so far").
@@ -254,8 +256,6 @@ export const suggestedChangesV2Copy = {
     // The lead once a set is applied (Results-3 D).
     appliedLead: (swapCount: number, rest: number) => `Applied ${swapCount} in, ${swapCount} out. The deck is back at 99.${
       rest === 0 ? "" : rest === 1 ? " The other one stays here." : ` The other ${rest} stay here.`}`,
-    // The lead when a list came back under N (Short-Run: "14 to add and 21 to cut. Pick up to 14 of each.").
-    shortLead: (addCount: number, cutCount: number, pickLimit: number) => `${addCount} to add and ${cutCount} to cut. Pick up to ${pickLimit} of each.`,
     // A pick refused (the line was taken, or the run retired): the row rolls back and says so.
     pickRefused: "Couldn’t save that pick. Try again.",
   },

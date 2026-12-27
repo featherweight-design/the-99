@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { deckCutsCopy, cutsPickWords } from "../../lib/copy/deck-cuts";
 import { maybeCopy } from "../../lib/copy/maybe";
+import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
 import type { CutItem, CutsPanel } from "../../lib/tuning/cuts-state";
 import { CutRowView, CutsFailedView, CutsView, type CutsViewProps } from "./cuts-view";
 
@@ -64,12 +65,22 @@ describe("CutsView draws from props alone", () => {
     expect(screen.queryByRole("button", { name: deckCutsCopy.panel.deeper.actionAria })).toBeNull();
   });
 
-  it("draws the named rows through renderRow, with the short slots for what the run did not name", () => {
+  it("draws the named rows through renderRow, with one line for the cuts the run came back short of", () => {
     const items = [item("a"), item("b")];
     render(<CutsView {...base({ panel: { ...panel, items, asked: 3, resultCurrent: true }, resultShown: true })} />);
     expect(screen.getByText("Card a")).toBeTruthy();
     expect(screen.getByText("Card b")).toBeTruthy();
-    expect(screen.getAllByTestId("short-slot")).toHaveLength(1);
+    expect(screen.getByTestId("cuts-more")).toBeTruthy();
+  });
+
+  it("says a run's list is most impactful first, and not one from before runs were asked for the order", () => {
+    const items = [item("a"), item("b")];
+    const report = { askedCount: 2, survivedCount: 2, keptCount: 2, over: 2, drops: [] };
+    const shown = (itemsReport: CutsPanel["itemsReport"]) => <CutsView {...base({ panel: { ...panel, items, asked: 2, itemsReport, resultCurrent: true }, resultShown: true })} />;
+    const { rerender } = render(shown({ ...report, named: 5 }));
+    expect(screen.getByText(suggestedChangesV2Copy.results.order)).toBeTruthy();
+    rerender(shown(report));
+    expect(screen.queryByText(suggestedChangesV2Copy.results.order)).toBeNull();
   });
 
   it("draws a refusal the panel kept", () => {
@@ -130,6 +141,12 @@ describe("CutRowView", () => {
     render(row({ reviewing: true, item: { ...item("a"), inDeck: false } }));
     expect(screen.getByTestId("answered-broken")).toBeTruthy();
     expect(screen.queryByRole("button", { name: copy.cut })).toBeNull();
+  });
+
+  it("draws an older run's cut whose reason did not hold with no line about it", () => {
+    render(row({ item: { ...item("a"), reason: deckCutsCopy.unchecked } }));
+    expect(screen.getByText("Card a")).toBeTruthy();
+    expect(screen.queryByText(deckCutsCopy.unchecked)).toBeNull();
   });
 });
 

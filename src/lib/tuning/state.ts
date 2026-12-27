@@ -135,6 +135,9 @@ export type TuningState = {
    *  (H35, PR 4b): what `ReadFrom`'s "your notes" line reads. Null for a run persisted before
    *  the column existed, same as every other optional field on `ValidationReport`. */
   itemsValidationReport: ValidationReport | null;
+  /** That run was asked for each list most impactful first (`STRONGEST_FIRST_FROM`), so its lists are drawn in its own order.
+   *  Absent on an older run, whose lists the panel groups. */
+  itemsStrongestFirst?: boolean;
   /** The newest ok run's fingerprint, or null if there has never been one. */
   lastOkFingerprint: string | null;
   /** That same row's `createdAt`. Null exactly when lastOkFingerprint is. */

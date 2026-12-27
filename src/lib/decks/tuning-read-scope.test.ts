@@ -2,7 +2,7 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 
 import { PROMPT_VERSION, PROMPT_VERSION_V2 } from "../tuning/prompt-version";
-import { askOf, liveOf, okRunWhere, promptVersionFor, suggestedRunsOfDeck, swapped } from "./tuning-read";
+import { askedStrongestFirst, askOf, liveOf, okRunWhere, promptVersionFor, suggestedRunsOfDeck, swapped } from "./tuning-read";
 
 describe("the panel's run reads", () => {
   it("scope a deck's runs to Suggested changes, so another tool's run on the deck is never its latest", () => {
@@ -44,6 +44,13 @@ describe("Suggested changes v2 on the panel's read (plan P1, P3)", () => {
   it("measures a run against its own path's prompt version", () => {
     expect(promptVersionFor(null)).toBe(PROMPT_VERSION);
     expect(promptVersionFor(7)).toBe(PROMPT_VERSION_V2);
+  });
+
+  it("says a run was asked for the order from prompt 26 on, and never of the older tool's", () => {
+    expect(askedStrongestFirst({ requestedCount: 5, promptVersion: 26 })).toBe(true);
+    expect(askedStrongestFirst({ requestedCount: 5, promptVersion: 25 })).toBe(false);
+    expect(askedStrongestFirst({ requestedCount: null, promptVersion: 26 })).toBe(false);
+    expect(askedStrongestFirst({ requestedCount: 5, promptVersion: PROMPT_VERSION_V2 })).toBe(true);
   });
 
   it("draws a pending v2 run's progress from its report: additions first, then cuts once the additions are in", () => {

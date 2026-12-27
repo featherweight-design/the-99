@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ValidationReport } from "../validate";
 import { v2Line } from "./results-fixture";
-import { bracketOutcome, cutAskOf, groupLines, groupsAt, needsSetRead, pickCap, shortFacts, shortOfAsk, tally } from "./results";
+import { bracketOutcome, cutAskOf, inImpactOrder, groupLines, groupsAt, needsSetRead, pickCap, shortFacts, shortOfAsk, tally } from "./results";
 
 const adds = (k: number) => Array.from({ length: k }, (_, i) => v2Line(`a${i}`, "add"));
 const cuts = (k: number) => Array.from({ length: k }, (_, i) => v2Line(`c${i}`, "cut"));
@@ -106,6 +106,17 @@ describe("cutAskOf", () => {
   it("states the cut call's stored ask, else the ask of a cut call beside the refill", () => {
     expect(cutAskOf(10, 6)).toBe(6);
     expect(cutAskOf(10, undefined)).toBe(15);
+  });
+});
+
+describe("inImpactOrder", () => {
+  const at = (...positions: number[]) => positions.map((position) => ({ position }));
+  it("holds for two lines or more, and not for additions the run did not rank as they are drawn", () => {
+    expect(inImpactOrder("add", at(0, 1), false)).toBe(true);
+    expect(inImpactOrder("add", at(0), false)).toBe(false);
+    expect(inImpactOrder("add", at(0, 1), true)).toBe(false);
+    expect(inImpactOrder("cut", at(0, 1), true)).toBe(true);
+    expect(inImpactOrder("add", at(0, 1000), false)).toBe(false);
   });
 });
 

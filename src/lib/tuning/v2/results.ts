@@ -1,6 +1,7 @@
 import { CARD_TYPE_GROUP_ORDER, type CardTypeGroup } from "../../decks/grouping";
 import { ROLE_ORDER, type MixRole } from "../../decks/mix";
 import type { LineItem, V2Ask } from "../state";
+import { OFF_INDEX_POSITION_BASE } from "../limits";
 import type { ShortReason, ValidationReport } from "../validate";
 import { aimDrops, reachesAim, type BracketAim } from "./bracket-aim";
 import { askFor } from "./count";
@@ -18,6 +19,16 @@ export const groupsAt = (n: number) => n >= GROUP_FROM_N;
  *  `v2/why.ts` reads it from here so the client can draw the held box without the prompt module. */
 export const WHY_MIN_N = 6;
 export const whyAt = (n: number) => n >= WHY_MIN_N;
+
+/**
+ * Whether a list from a run asked for each list strongest first is in that order as drawn. Not the additions of a run aimed at
+ * a strategy, whose cards came in the strategy's own order, nor owned cards from outside the index, which sort last wherever the
+ * run put them. A refill's cards follow the first call's, which chose first. Pure.
+ */
+export function inImpactOrder(side: "add" | "cut", rows: readonly Pick<LineItem, "position">[], toward: boolean): boolean {
+  if (rows.length < 2) return false;
+  return side === "cut" || (!toward && rows.every((l) => l.position < OFF_INDEX_POSITION_BASE));
+}
 
 /** The size the tool keeps a deck at. */
 export const AT_SIZE = 99;

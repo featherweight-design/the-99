@@ -19,6 +19,7 @@ export function PickList({
   state,
   words,
   read,
+  order,
   footTail,
   after,
   children,
@@ -27,6 +28,8 @@ export function PickList({
   words: { head: (s: PickState) => string; foot: (s: PickState) => string };
   /** The mono line beside the head. */
   read: string;
+  /** Over the rows: the order they are in. */
+  order?: ReactNode;
   footTail?: string;
   /** Between the rows and the foot (a capped run's "more still over" line). */
   after?: ReactNode;
@@ -40,6 +43,7 @@ export function PickList({
         <h3 className="text-[14px] font-semibold" style={{ color: "var(--fg)" }}>{words.head(state)}</h3>
         <span className="font-mono text-[10.5px]" style={{ color: "var(--fg-faint)" }}>{read}</span>
       </div>
+      {order ? <div className="mt-[8px] flex">{order}</div> : null}
       <ul className="mt-[10px] flex flex-col gap-[8px]">{children}</ul>
       {after}
       <p className="mt-[12px] font-mono text-[10.5px] leading-[1.5]" style={{ color: "var(--fg-faint)" }}>
