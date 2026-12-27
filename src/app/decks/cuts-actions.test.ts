@@ -323,7 +323,7 @@ describe("runProposedCuts, a run that answers", () => {
     await runProposedCuts(DECK);
     const schema = calls.modelCalls[0].schema as { safeParse: (v: unknown) => { success: boolean; data?: { cuts: unknown[] } } };
     const cut = { name: "bear1", reason: "x", cites: [{ kind: "offList" }] };
-    const n = (k: number) => ({ wants: "w", feeds: [], cuts: Array.from({ length: k }, () => cut) });
+    const n = (k: number) => ({ wants: "w", feeds: [], crowded: [], cuts: Array.from({ length: k }, () => cut) });
     expect(schema.safeParse(n(7)).success).toBe(true);
     expect(schema.safeParse(n(8)).data?.cuts).toHaveLength(7);
   });
@@ -495,7 +495,7 @@ describe("runProposedCuts, a run that fails refunds its unit", () => {
   });
 
   it("refunds a run whose only cut is left with no reason, after one ask, and says why in the report", async () => {
-    calls.modelOutcome = { ok: true, value: { wants: "w", feeds: [], cuts: [{ name: "ramp0", reason: "In no combo.", cites: [{ kind: "offList" }] }] }, usage: USAGE };
+    calls.modelOutcome = { ok: true, value: { wants: "w", feeds: [], crowded: [], cuts: [{ name: "ramp0", reason: "In no combo.", cites: [{ kind: "offList" }] }] }, usage: USAGE };
     expect(await runProposedCuts(DECK)).toEqual({ ok: true });
     // The cut itself held, so nothing is asked again.
     expect(calls.modelCalls).toHaveLength(1);

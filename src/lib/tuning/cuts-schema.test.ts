@@ -5,7 +5,7 @@ import { cutsResponseSchema } from "./cuts-schema";
 
 const cut = { name: "Bear", reason: "Off the list.", cites: [{ kind: "offList" }] };
 
-const FIRST = { wants: "Damage each turn.", feeds: [] };
+const FIRST = { wants: "Damage each turn.", feeds: [], crowded: [] };
 
 describe("cutsResponseSchema", () => {
   it("accepts 1 to over cuts and refuses 0 or more than over", () => {
@@ -17,7 +17,7 @@ describe("cutsResponseSchema", () => {
   });
 
   it("asks for what pays the deck off before the cuts, so it is written first", () => {
-    expect(Object.keys(cutsResponseSchema(1).shape)).toEqual(["wants", "feeds", "cuts"]);
+    expect(Object.keys(cutsResponseSchema(1).shape)).toEqual(["wants", "feeds", "crowded", "cuts"]);
     expect(cutsResponseSchema(1).safeParse({ cuts: [cut] }).success).toBe(false);
   });
 

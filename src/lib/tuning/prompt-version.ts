@@ -93,4 +93,5 @@ export const STRONGEST_FIRST_FROM = 26;
 // extra cuts back. An addition whose use makes the commander cost its own player says so. A count needs its denominator only when
 // it counts games or the deck's cards. A card that hits every creature is read against the deck's own payoffs before it is cut as a
 // sweeper, and each list comes strongest first. The cached prefix changes with it.
-export const PROMPT_VERSION_V2 = 26;
+// 27 (2026-12-27): no wording change here; the second look counts what protects the commander, and judges a card that punishes opponents by what they run.
+export const PROMPT_VERSION_V2 = 27;
