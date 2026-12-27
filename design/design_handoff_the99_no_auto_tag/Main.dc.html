@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Deck list</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1352px;min-height:2210px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Deck list without "auto"</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">The tag and the toolbar menu both go. Starting over moves to Discard in Review.</p>
+</div><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">What changes</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Rows and group headings</b> lose the tag and its count.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The toolbar menu goes</b>, with Keep all and Clear all. Lock cards stays, and still protects a card from Guided build.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Review&rsquo;s Discard</b> also works on a deck that has never been committed. See the Review board.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Behind the scenes</b> the app still remembers which cards it added, so Guided build and Undo these work as they do now.</p>
+</div>
+</section><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1240px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today</p></div>
+<img src="art/a1-before-1300.webp" alt="Today" style="width:1240px;height:801px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:1240px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Proposed</p></div>
+<img src="art/a2-list-1300.webp" alt="Proposed" style="width:1240px;height:801px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD"></figcaption>
+</figure>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1352,"height":2210}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

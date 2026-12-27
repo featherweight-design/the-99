@@ -963,8 +963,8 @@ export const decks = pgTable("decks", {
   lastEditedAt: timestamp("last_edited_at").notNull().defaultNow(),
   // True once a fill has run against this deck — including a fill that found
   // nothing to add, because a collection thin enough to plan zero rows still
-  // answers the question this column exists to answer. Never reset by a sweep:
-  // the swept-empty copy branches on "was this ever filled", not "is it filled".
+  // answers the question this column exists to answer. Never reset when the deck empties:
+  // the empty-deck copy branches on "was this ever filled", not "is it filled".
   filled: boolean("filled").notNull().default(false),
   // The precon (`precons.file_name`) a deck was started from, by "Start a deck from this". A link
   // the deck keeps, not a key: no foreign key, because the precon ingest replaces its tables whole,
@@ -1070,10 +1070,10 @@ export const deckCards = pgTable("deck_cards", {
   deckId: uuid("deck_id").notNull().references(() => decks.id, { onDelete: "cascade" }),
   oracleId: uuid("oracle_id").notNull().references(() => cards.oracleId),
   quantity: integer("quantity").notNull().default(1),
-  // A row the fill added that the player has not claimed. Cleared by the keep
-  // control and by every commit (Hugh, 2026-09-28: committing a list claims all of
+  // A row the fill added that the player has not claimed. Cleared by
+  // every commit (Hugh, 2026-09-28: committing a list claims all of
   // it). Re-sorting, regrouping, or opening the card detail must leave it set, or
-  // the sweep would silently spare cards the player only looked at.
+  // a fill's undo would silently spare cards the player only looked at.
   auto: boolean("auto").notNull().default(false),
 }, (t) => [
   primaryKey({ columns: [t.deckId, t.oracleId] }),
@@ -1147,7 +1147,7 @@ export const deckPrintings = pgTable("deck_printings", {
 
 /**
  * A player's "never cut this" on one card in one deck (Locked, sub-project 5.1). The tools that
- * cut cards (tuning's suggestions, the swaps, the sweeps) read it as a FILTER inside their own
+ * cut cards (tuning's suggestions, the swaps, a fill's undo) read it as a FILTER inside their own
  * transaction; the lock is never an instruction a model is trusted to follow.
  *
  * Shaped like `deck_proxies`, and for the same reason: a statement about one slot, not versioned,
@@ -1349,7 +1349,7 @@ export type GuidedCut = { addId: string; cutId: string; quantity: number; auto: 
  * top-off, a top-off the player committed from the last-N list, or a guided run's swaps.
  *
  * The record is immutable. Nothing updates or deletes a pass or its cards —
- * not the keep controls, not the sweep, not an undo — because it records that
+ * not a commit, not a discard, not an undo — because it records that
  * an event happened, and the provenance ledger's counts are derived by
  * comparing that record against the deck as it stands now. A pass whose cards
  * have all left the deck simply has no live rows, and renders no line.

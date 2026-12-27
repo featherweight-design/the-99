@@ -140,8 +140,8 @@ export function ProvenanceLedger({
   // message wedged into a 34px row would shunt every line below it.
   const undoError = usePassUndoError(deckId, passes);
 
-  // The sweep's own test, unchanged, and it is read FIRST. Reading the empty
-  // pass list first would take a swept deck down the legacy branch and print a
+  // Read FIRST. Reading the empty
+  // pass list first would take an emptied deck down the legacy branch and print a
   // sentence about a record we keep on a deck with nothing to record.
   if (!cards.some((c) => c.auto)) return null;
 
@@ -275,17 +275,6 @@ function LedgerLine({
         >
           {label}
         </span>
-        {/* The seed names its reversal instead of growing a button for it. On
-            the phone that goes here, opposite the label; on desktop it takes
-            the undo column below. */}
-        {isSeed && !gone && (
-          <span
-            className="md:hidden ml-auto font-mono text-[10px] whitespace-nowrap"
-            style={{ color: "var(--fg-locked)" }}
-          >
-            {ledger.seedReversal}
-          </span>
-        )}
       </div>
 
       <p
@@ -327,14 +316,7 @@ function LedgerLine({
         </button>
 
         <div className="ml-auto md:ml-0 md:w-[126px] md:flex-none md:flex md:justify-end">
-          {isSeed ? (
-            <span
-              className="hidden md:block font-mono text-[10px] text-right"
-              style={{ color: "var(--fg-locked)" }}
-            >
-              {ledger.seedReversal}
-            </span>
-          ) : (
+          {!isSeed && (
             <GhostButton
               onClick={() => { if (!pending) handleUndo(); }}
               {...waiting(pending)}

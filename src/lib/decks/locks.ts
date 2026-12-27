@@ -57,7 +57,7 @@ export async function liveLockedIdsByDeck(tx: Runner, deckIds: readonly string[]
 
 /**
  * A predicate for a statement that deletes or decrements `deck_cards` rows: this row's card is NOT
- * locked in its deck. The sweeps put it inside their own write, after the deck row lock they
+ * locked in its deck. The writes that cut cards put it inside their own write, after the deck row lock they
  * already take (T4), so a lock landing first is honoured and none can land between read and write.
  *
  * QUALIFIED BY HAND on both sides. Written the obvious way, the inner `oracle_id` resolves against

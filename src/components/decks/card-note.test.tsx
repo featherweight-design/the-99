@@ -272,7 +272,6 @@ describe("the note on the top-off row", () => {
           declaredBracket={3}
           noteCounts={counts}
           onAnnounce={() => {}}
-          onInflight={() => {}}
           onCommitted={() => {}}
           onClose={() => {}}
           pinned={new Set()}

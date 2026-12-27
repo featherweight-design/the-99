@@ -81,8 +81,6 @@ export interface LastSlotsStripProps {
 
   /** Writes one message per settle to the live region in builder-shell.tsx. */
   onAnnounce: (message: string) => void;
-  /** True while the commit is running. The shell uses it to disable quick-add. */
-  onInflight?: (inflight: boolean) => void;
   /** The candidates are on their way (`DeckStage`): the row stands with its count and its press, and says nothing of the
    *  pool. A press is kept as an `openRequest` and shows the busy edge until the list can open. */
   waiting?: boolean;
@@ -132,7 +130,6 @@ function LastSlotsStripInner({
   next,
   onConsider,
   onAnnounce,
-  onInflight,
   openRequest = null,
   waiting = false,
   onWaitingPress,
@@ -310,21 +307,6 @@ function LastSlotsStripInner({
   // Focus on open and close is the sheet's (top-off refresh C1): `ModalChrome` takes it in and hands it back to the
   // door (`returnFocusRef`), and the deck list under the sheet never moves, so nothing here scrolls or focuses.
 
-  // The strip unmounts the moment the deck fills, and a fill can land from the
-  // quick-add dock while the list is open — a path that never calls close. The
-  // flags it raised would then stay raised with nothing left to lower them, and
-  // quick-add would stay held for a list that no longer exists.
-  const flags = useRef({ onInflight });
-  useEffect(() => {
-    flags.current = { onInflight };
-  });
-  useEffect(
-    () => () => {
-      flags.current.onInflight?.(false);
-    },
-    [],
-  );
-
   // A request from elsewhere to open the list (`openRequest`): answered once per value, after the strip has drawn, so the
   // open runs exactly as the door's press does.
   const openListRef = useRef(openList);
@@ -433,7 +415,6 @@ function LastSlotsStripInner({
             noteCounts={noteCounts}
             onAnnounce={onAnnounce}
             onCommitted={discard}
-            onInflight={(v) => onInflight?.(v)}
             returnFocusRef={pressRef}
             onClose={closeList}
             figures={figures}

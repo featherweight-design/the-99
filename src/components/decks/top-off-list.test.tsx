@@ -79,7 +79,6 @@ function Harness({
   deckOracleIds?: Set<string>;
   newestAsOf?: Date | null;
   onAnnounce?: (m: string) => void;
-  onInflight?: (v: boolean) => void;
   onCommitted?: () => void;
   onClose?: () => void;
   fetchCard?: (oracleId: string) => Promise<null>;
@@ -111,7 +110,6 @@ function Harness({
       declaredBracket={null}
       noteCounts={{ gameChanger: 0, extraTurns: 0, tutor: 0 }}
       onAnnounce={props.onAnnounce ?? (() => {})}
-      onInflight={props.onInflight ?? (() => {})}
       // Both halves, as in production, where this is wired to the draft's
       // discard: a harness that dropped only the ticks would let a test pass on
       // declines the real surface has already forgotten.
@@ -328,13 +326,11 @@ describe("TopOffList", () => {
   it("commits exactly the live ticks and closes on success", async () => {
     const onClose = vi.fn();
     const onAnnounce = vi.fn();
-    const onInflight = vi.fn();
     render(
       <Harness
         initialTicked={["owned-1", "owned-2"]}
         onClose={onClose}
         onAnnounce={onAnnounce}
-        onInflight={onInflight}
       />,
     );
 
@@ -343,7 +339,6 @@ describe("TopOffList", () => {
     expect(actions.commit).toHaveBeenCalledWith("deck-1", ["owned-1", "owned-2"]);
     expect(onAnnounce).toHaveBeenLastCalledWith(topOffCopy.announce.addedNoBuy("2", "98", 99));
     expect(onClose).toHaveBeenCalled();
-    expect(onInflight.mock.calls.map((c) => c[0])).toEqual([true, false]);
   });
 
   it("names the money in the announcement when the pass bought something", async () => {

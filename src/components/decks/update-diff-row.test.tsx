@@ -24,7 +24,6 @@ function card(over: Partial<DiffRowCard> = {}): DiffRowCard {
     oracleId: "o1",
     name: "Cyclonic Rift",
     typeLine: "Instant",
-    auto: false,
     owned: true,
     availability: null,
     ...over,
@@ -416,25 +415,10 @@ describe("the update flow's mounting", () => {
     expect(row.textContent).not.toContain("$");
   });
 
-  it("keeps the auto tag's invisible box where there is no cost track", () => {
-    const row = draw(<DiffRowIn card={card({ auto: false })} sourceLine={3} />);
-    expect(row.querySelector(".invisible")).toBeTruthy();
-    cleanup();
-    // A row that draws a cost track has a fixed trailing column of its own and
-    // gives that space back.
-    const priced = draw(<DiffRowIn card={card({ auto: false, manaCost: "{U}" })} sourceLine={null} />);
-    expect(priced.querySelector(".invisible")).toBeNull();
-  });
-
-  // A modal DFC whose front is a land and whose back is a spell stores
-  // `" // {3}{R}"` — a NON-EMPTY string describing a face this row does not
-  // show. The row draws no pips for it, so it must keep the box a costless card
-  // keeps; a gate on the stored string's truthiness took that box away.
-  it("keeps the box for a card whose cost belongs to its back face", () => {
-    const row = draw(
-      <DiffRowIn card={card({ auto: false, manaCost: " // {3}{R}" })} sourceLine={3} />,
-    );
-    expect(row.querySelector(".invisible")).toBeTruthy();
+  it("marks no card as the app's, and holds no space for a mark", () => {
+    const row = draw(<DiffRowIn card={card()} sourceLine={3} />);
+    expect(row.querySelector(".invisible")).toBeNull();
+    expect(row.textContent).not.toMatch(/\bauto\b/);
   });
 });
 

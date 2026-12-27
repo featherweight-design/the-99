@@ -127,18 +127,13 @@ describe("LastSlotsStrip", () => {
     expect(screen.queryByRole("button", { name: /top up/i })).toBeNull();
   });
 
-  // The deck can fill from somewhere else (a pass, or the quick-add dock) and that unmounts the strip without ever
-  // calling close. The in-flight flag has to come down anyway, or quick-add stays held for a list that is gone.
-  it("lowers the in-flight flag when the deck fills under it", async () => {
-    const onInflight = vi.fn();
-    const { rerender } = render(<LastSlotsStrip {...base} onInflight={onInflight} />);
+  // The deck can fill from somewhere else (a pass, or the quick-add dock): the open list goes with it.
+  it("closes the list when the deck fills under it", async () => {
+    const { rerender } = render(<LastSlotsStrip {...base} />);
     await click(screen.getByRole("button", { name: doorName("3") }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-
-    rerender(<LastSlotsStrip {...base} openSlots={0} onInflight={onInflight} />);
-
+    rerender(<LastSlotsStrip {...base} openSlots={0} />);
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(onInflight).toHaveBeenLastCalledWith(false);
   });
 
   // Suggested changes v2's `Top off on Your deck →` asks for the list open from another tab: the strip opens it once per

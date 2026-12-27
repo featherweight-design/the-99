@@ -34,10 +34,9 @@ import { spareCopy } from "../../lib/copy/social";
  *  literal drifts from the type the moment a field is added, which is how 120 of these broke. */
 const TEST_MIX = recommendedMix(null, false);
 
-const { addCardToDeck, removeCardFromDeck, keepAutoCard, discardDeckDraft } = vi.hoisted(() => ({
+const { addCardToDeck, removeCardFromDeck, discardDeckDraft } = vi.hoisted(() => ({
   addCardToDeck: vi.fn(),
   removeCardFromDeck: vi.fn(),
-  keepAutoCard: vi.fn(),
   discardDeckDraft: vi.fn(),
 }));
 // The Tuning tab's hub reads on open (tool discovery B2); this test presses the tab and needs no reading.
@@ -51,7 +50,6 @@ vi.mock("../../app/decks/actions", () => ({
   getDeckSuggestions: vi.fn(async () => ({ suggestions: [], degraded: false })),
   addCardToDeck,
   removeCardFromDeck,
-  keepAutoCard,
   discardDeckDraft,
   deleteDeck: vi.fn(),
   renameDeck: vi.fn(),
@@ -115,7 +113,6 @@ function clickRemove(name = addPanelCopy.row.removeAria("Sol Ring")) {
 beforeEach(() => {
   removeCardFromDeck.mockReset();
   addCardToDeck.mockReset();
-  keepAutoCard.mockReset();
   discardDeckDraft.mockReset();
   localStorage.clear();
 });
@@ -916,7 +913,7 @@ describe("undo row lifetime (#185)", () => {
     ).toBeInTheDocument();
   });
 
-  // A fresh add is never auto, so the card the undo puts back draws no auto tag while it waits.
+  // A fresh add is never auto, so the card the undo puts back carries no auto flag while it waits.
   it("puts an auto card back as the server will write it, not auto", async () => {
     removeCardFromDeck.mockResolvedValue(undefined);
     addCardToDeck.mockReturnValue(deferred<DeckMutationResult>().promise);
@@ -930,7 +927,6 @@ describe("undo row lifetime (#185)", () => {
     });
 
     expect(screen.getByRole("button", { name: addPanelCopy.row.removeAria("Sol Ring") })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Keep Sol Ring in this deck/ })).not.toBeInTheDocument();
   });
 
   // The removal pruned the proxy row, so the card the undo puts back is not a proxy while it waits.
@@ -972,28 +968,12 @@ describe("undo row lifetime (#185)", () => {
   });
 });
 
-// #130 — the auto tag is the keep control.
-describe("DecklistRow auto tag (#130)", () => {
-  it("a row with auto=true renders the auto tag between the buy tag and the remove button", () => {
-    renderRow(<DecklistRow deckId="d1" card={{ ...card, auto: true }}  newestAsOf={null}/>);
-    // The tag renders as a button whose accessible name is the keep aria label
-    expect(
-      screen.getByRole("button", { name: /Keep Sol Ring in this deck/ }),
-    ).toBeInTheDocument();
-  });
-
-  it("a row with auto=false renders no auto tag", () => {
-    renderRow(<DecklistRow deckId="d1" card={{ ...card, auto: false }}  newestAsOf={null}/>);
-    expect(
-      screen.queryByRole("button", { name: /Keep Sol Ring in this deck/ }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("a multi-copy stack renders one auto tag, not one per copy", () => {
-    renderRow(<DecklistRow deckId="d1" card={{ ...card, auto: true, quantity: 4 }}  newestAsOf={null}/>);
-    expect(
-      screen.getAllByRole("button", { name: /Keep Sol Ring in this deck/ }),
-    ).toHaveLength(1);
+// The auto tag is gone (Hugh, 2026-12-27): a card the app placed draws as any other.
+describe("DecklistRow and a card the app placed", () => {
+  it("draws no tag and no keep control", () => {
+    renderRow(<DecklistRow deckId="d1" card={{ ...card, auto: true }} newestAsOf={null} />);
+    expect(screen.queryByRole("button", { name: /^Keep / })).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/\bauto\b/);
   });
 });
 
@@ -1633,17 +1613,16 @@ describe("DecklistRow with I got it", () => {
   });
 });
 
-// A precon's list (its handoff's O2): a row the reader cannot edit. The same unowned auto card
-// draws a buy tag, an auto tag and a remove control in a deck, and none of them read-only.
+// A precon's list (its handoff's O2): a row the reader cannot edit. The same unowned card
+// draws a buy tag and a remove control in a deck, and neither of them read-only.
 describe("DecklistRow readOnly", () => {
   const precon = {
-    ...card, owned: false, auto: true, printedSetCode: "cmm", printedCollectorNumber: "712",
+    ...card, owned: false, printedSetCode: "cmm", printedCollectorNumber: "712",
   } as DeckDetailCard;
 
-  it("draws the printing in place of the buy tag, and no keep or remove control", () => {
+  it("draws the printing in place of the buy tag, and no remove control", () => {
     renderRow(<DecklistRow deckId="" card={precon} readOnly newestAsOf={null} />);
     expect(screen.getByText("CMM 712")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Keep Sol Ring in this deck/ })).toBeNull();
     expect(screen.queryByRole("button", { name: addPanelCopy.row.removeAria("Sol Ring") })).toBeNull();
     expect(document.body.textContent).not.toMatch(/buy/i);
   });
@@ -1663,10 +1642,9 @@ describe("DecklistRow readOnly", () => {
     expect(screen.queryByTestId("foil-mark")).toBeNull();
   });
 
-  it("is what removes them: the same card in a deck has all three", () => {
+  it("is what removes them: the same card in a deck has both", () => {
     renderRow(<DecklistRow deckId="d1" card={precon} newestAsOf={null} />);
     expect(screen.queryByText("CMM 712")).toBeNull();
-    expect(screen.getByRole("button", { name: /Keep Sol Ring in this deck/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: addPanelCopy.row.removeAria("Sol Ring") })).toBeInTheDocument();
     expect(document.body.textContent).toMatch(/buy/i);
   });
@@ -1826,11 +1804,11 @@ describe("DecklistRow, folding the marks", () => {
     expect(Array.from(document.querySelectorAll("[data-decklist-row] span")).filter((el) => el.childElementCount === 0 && el.textContent === "" && el.className.includes("inline-flex flex-none"))).toHaveLength(0);
   });
 
-  // From the middle tier in All too (d9, 2026-10-16), as in Shopping: at 900 a row reading `1 in a draft` cut a 20-character name.
-  it("folds an All row's marker word to its glyph at the middle tier, keeping a count and the spoken sentence", () => {
+  // All folds under 430px, so a 1024px window's 432px rows keep the word (2026-12-27); Shopping folds at 480px (d9, 2026-10-16).
+  it("folds an All row's marker word to its glyph under 430px, keeping a count and the spoken sentence", () => {
     const over = { ...(card as DeckDetailCard), availability: { owned: 1, hard: 1, soft: 0, free: -2, claims: [] } };
     renderRow(<DecklistRow deckId="d1" card={over} newestAsOf={null} />);
-    const folded = Array.from(document.querySelectorAll<HTMLElement>("[data-decklist-row] span")).filter((el) => tokens(el).includes("@max-[480px]:hidden"));
+    const folded = Array.from(document.querySelectorAll<HTMLElement>("[data-decklist-row] span")).filter((el) => tokens(el).includes("@max-[430px]:hidden"));
     expect(folded.length).toBeGreaterThan(0);
     // The count stays outside the folded span, and the sentence is read in full.
     expect(document.querySelector("[data-decklist-row]")!.textContent).toContain("2");
@@ -2129,14 +2107,6 @@ describe("DecklistRow, one line at every width", () => {
       expect(mins(document.querySelector("[class*='rounded-[7px]'][class*='min-h-']")!)).toEqual(live);
       cleanup();
     }
-  });
-
-  it("keeps the auto tag ahead of the pip track and the ✕, so it flows left of the fixed columns", () => {
-    renderRow(<DecklistRow deckId="d1" card={foiled({ auto: true })} newestAsOf={null} />);
-    const tag = row().querySelector<HTMLElement>("span.contents")!;
-    expect(tokens(tag)).not.toContain("order-1");
-    const remove = screen.getByRole("button", { name: addPanelCopy.row.removeAria(card.name) });
-    expect(tag.compareDocumentPosition(remove) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   // The +N's folded marks reach a phone through a tap (d9, 2026-10-16), and the tap opens the bubble, not card details.

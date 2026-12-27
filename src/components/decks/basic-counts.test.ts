@@ -60,7 +60,7 @@ describe("createBasicCounts", () => {
     expect(counts.base("island")).toBeNull();
   });
 
-  // Clear auto and the Add panel flush before they write: the pending figure is saved NOW, and the flush
+  // The Add panel flushes before it writes: the pending figure is saved NOW, and the flush
   // resolves only once that save has answered.
   it("flush sends a settling figure at once and waits for its answer", async () => {
     const { counts, saves, answer } = harness();
@@ -123,7 +123,7 @@ describe("createBasicCounts, round 4", () => {
     expect(await taken).toBe(2);
   });
 
-  // Clear auto stops on an unconfirmed count rather than sweeping over it.
+  // A caller stops on an unconfirmed count rather than writing over it.
   it("flush says false when a save was refused or threw", async () => {
     const a = harness();
     a.counts.set("island", 7, 6);

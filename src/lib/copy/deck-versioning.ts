@@ -175,16 +175,13 @@ export const deckVersioningCopy = {
     groupOut: (cardCount: number) => `Going out · ${cardCount}`,
     // Ruling 9: a breakdown that does not account for every row in its group
     // reads as a rendering fault, and the word is the row chip's own. The free,
-    // buy and proxied terms partition the column; the auto count leading them is
-    // a property of those same rows, not a fourth bucket (review R1, as approved).
+    // buy and proxied terms partition the column.
     // Review R1 (2026-12-19): a copy another deck holds is a buy (held-copy rule H1), so the
-    // column counts it with the buys, as the `to buy` chip above it already does. The auto count
-    // leads, absent at zero: committing keeps every auto card (`commit.lede`).
+    // column counts it with the buys, as the `to buy` chip above it already does.
     // A nought is never drawn, as the chips above never draw one; every row is free, a buy or
     // proxied, so a column with rows always prints a term.
-    groupInBreakdown: (auto: number, free: number, buyCount: number, proxied = 0) =>
-      [auto > 0 ? `${auto} auto` : null,
-       free > 0 ? `${free} free` : null,
+    groupInBreakdown: (free: number, buyCount: number, proxied = 0) =>
+      [free > 0 ? `${free} free` : null,
        buyCount > 0 ? `${buyCount} to buy` : null,
        proxied > 0 ? `${proxied} proxied` : null]
         .filter(Boolean).join(" · "),
@@ -309,10 +306,8 @@ export const deckVersioningCopy = {
   /* ---- §Surfaces 3 · commit ---- */
   commit: {
     heading: (version: number) => `Commit this list as v${version}`,
-    lede: (version: number, unfree: number, removed: number, auto = 0) => {
-      // Review R1: a commit retires `auto` (versions.ts), and nothing said so.
-      const head = `v${version} becomes the deck’s list immediately.` +
-        (auto > 1 ? ` It keeps all ${auto} auto cards.` : auto === 1 ? " It keeps the 1 auto card." : "");
+    lede: (version: number, unfree: number, removed: number) => {
+      const head = `v${version} becomes the deck’s list immediately.`;
       // A first commit, an all-free draft and a basics-only draft each leave one of
       // these figures at zero, and "The 0 cards short of spare copies" explains a
       // consequence nobody is facing. Only the halves that moved are named, and a
@@ -442,6 +437,16 @@ export const deckVersioningCopy = {
     pending: "Discarding…",
     announced: (changeCount: number, version: number) =>
       `${plural(changeCount, "change")} discarded. Back to v${version}.`,
+    // A deck that was never committed: the discard lands on the commander alone, and what goes is
+    // the cards themselves, so they are what the question and the button count.
+    brew: {
+      question: (cardCount: number) => `Discard ${plural(cardCount, "card")}?`,
+      consequence: (cardCount: number) =>
+        "The deck goes back to just its commander. " +
+        `The ${plural(cardCount, "card")} in it ${cardCount === 1 ? "is" : "are"} not stored anywhere, so this can’t be undone.`,
+      confirm: (cardCount: number) => `Discard ${plural(cardCount, "card")}`,
+      announced: (cardCount: number) => `${plural(cardCount, "card")} discarded. Back to just the commander.`,
+    },
     refused: "We couldn’t discard those. The draft is unchanged.",
     // The same distinction the commit sheet draws, and it matters more here: the
     // restore may have committed before the reply was lost, so "nothing has

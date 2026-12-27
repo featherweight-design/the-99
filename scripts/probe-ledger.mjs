@@ -1,6 +1,6 @@
 // Gate 2 (forced-state runtime) for #359's provenance ledger. Every state the
 // design table's §13/§14 name is driven in a real browser at both widths: the
-// legacy line a pre-ledger deck gets, the seed line and its stated reversal, a
+// legacy line a pre-ledger deck gets, the seed line, a
 // top-off line with its own undo, the mark landing on the decklist rows below,
 // the recount a keep produces, and a refused undo.
 //
@@ -107,8 +107,7 @@ async function walk(page, width) {
   await openDeck(page);
   await shot(page, `${w}-1-seed-only`);
   const seedLine = await page.locator("text=the roles and the mana base").count();
-  const reversal = await page.locator("text=the sweep reverses it").count();
-  console.log(`[${w}] seed line: ${seedLine > 0} · sweep named as its reversal: ${reversal > 0}`);
+  console.log(`[${w}] seed line: ${seedLine > 0}`);
   const seedUndo = await page.getByRole("button", { name: /Undo the .* from foundation/ }).count();
   console.log(`[${w}] seed offers no undo of its own: ${seedUndo === 0}`);
 

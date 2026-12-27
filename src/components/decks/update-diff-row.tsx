@@ -114,9 +114,6 @@ export type DiffRowCard = {
   oracleId: string;
   name: string;
   typeLine: string;
-  /** True only of a card the app placed. False covers a hand-add and a previous
-   *  import's rows alike, so it carries no marker of its own. */
-  auto: boolean;
   owned: boolean;
   /**
    * This deck prints its copy. **Tested before `owned`**, because a printed card
@@ -164,26 +161,6 @@ export type DiffRowCard = {
 
 /** A copy count that moved rather than a card arriving or leaving whole. */
 export type DiffRowRecount = { from: string; to: string };
-
-/** The shipped `auto` tag, and nothing in its place when the card is not the
- *  app's. No column records who placed a card, so a second marker would assert
- *  something the data cannot support — Product ruled it out on 2026-09-05. */
-function Marker({ auto }: { auto: boolean }) {
-  // Keeps its box when there is no tag, so the type line beside it does not
-  // shift between an app-placed row and a player's own. The border stays in both
-  // states because its width is part of that box.
-  return (
-    <span
-      className={[
-        "hidden md:inline font-mono text-[10px] rounded-full px-[8px] py-[3px] flex-none",
-        "text-[color:var(--fg-faint)] [border:1px_solid_var(--border)]",
-        auto ? "" : "invisible",
-      ].join(" ")}
-    >
-      {copy.auto}
-    </span>
-  );
-}
 
 /**
  * The floor's one availability slot: the buy tag on a row with no free copy, the
@@ -354,18 +331,6 @@ function PulledFrom({ deck }: { deck: { sourceDeckId: string; sourceDeckName: st
   );
 }
 
-/** The auto tag, and the invisible box it keeps when there is no tag to draw.
- *  That box is the update flow's rhythm and not a slot the design reserves, so a
- *  row drawing a cost track — which has a fixed trailing column of its own —
- *  gives the space back rather than holding it empty. */
-function markerDrawn(card: DiffRowCard): boolean {
-  // The FRONT face's cost, not the stored string's truthiness. A land-front,
-  // spell-back card stores `" // {3}{R}"` — non-empty, and describing a face
-  // this row does not show — so a truthiness test would take the box away from
-  // a row that draws no pips at all.
-  return card.auto || !hasFrontFaceCost(card.manaCost);
-}
-
 /** The row's name, and the flow's one way into the card itself. A player
  *  deciding whether to keep a removal is exactly the person who needs to reread
  *  what the card does, and every other deck surface already opens the modal from
@@ -498,7 +463,6 @@ export function DiffRowOut({
         describedBy={describedBy}
         recount={recount}
       />
-      {markerDrawn(card) ? <Marker auto={card.auto} /> : null}
       <AvailabilitySlot card={card} selfClaimed buyable={!review} />
       {/* The removes column draws the same anatomy as the adds, cost track and
           all — including on a card with no printed cost, where the track is
@@ -610,7 +574,6 @@ export function DiffRowIn({
         describedBy={describedBy}
         recount={recount}
       />
-      {markerDrawn(card) ? <Marker auto={card.auto} /> : null}
     </>
   );
   const metaLine = (

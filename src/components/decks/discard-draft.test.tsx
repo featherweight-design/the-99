@@ -57,20 +57,22 @@ const BODY = "the draft's own account";
  */
 function Host({
   state = STATE_36,
+  cardCount = VERSION_CARDS,
   onDiscarded,
   onWriteState,
 }: {
   state?: DraftState;
+  cardCount?: number;
   onDiscarded?: () => void;
   onWriteState?: (next: "writing" | "settled" | "unknown") => void;
 }) {
-  const discard = useDiscardConfirm(state);
+  const discard = useDiscardConfirm(state, cardCount);
   if (discard.confirming) {
     return (
       <DiscardConfirm
         deckId="d"
         state={state}
-        versionCards={VERSION_CARDS}
+        versionCards={cardCount}
         onCancel={discard.cancel}
         onDiscarded={onDiscarded}
         onWriteState={onWriteState}
@@ -356,11 +358,29 @@ describe("the discard confirm", () => {
     expect(onWriteState.mock.calls.map(([s]) => s)).toEqual(["writing", "unknown"]);
   });
 
-  it("draws no control on a brew — there is no version to go back to", () => {
-    discard({ state: { ...STATE_36, version: null } });
-    expect(
-      screen.queryByRole("button", { name: deckVersioningCopy.pending.discardCta }),
-    ).toBeNull();
+  // A deck that was never committed: the cards themselves go, and the write names no version.
+  describe("on a deck with no version", () => {
+    const BREW: DraftState = { ...COMMITTED, version: null };
+
+    it("counts the cards, says the deck goes back to its commander, and sends no version", async () => {
+      vi.mocked(discardDeckDraft).mockResolvedValue({ ok: true });
+      const onDiscarded = vi.fn();
+      discard({ state: BREW, onDiscarded });
+      act(raise);
+      expect(screen.getByText(copy.brew.question(99))).toBeTruthy();
+      expect(screen.getByText(copy.brew.consequence(99))).toBeTruthy();
+      await act(async () => {
+        screen.getByRole("button", { name: copy.brew.confirm(99) }).click();
+      });
+      expect(discardDeckDraft).toHaveBeenCalledWith("d", null);
+      expect(document.getElementById(DRAFT_ANNOUNCER_ID)?.textContent).toBe(copy.brew.announced(99));
+      expect(onDiscarded).toHaveBeenCalledTimes(1);
+    });
+
+    it("offers nothing once the deck is empty", () => {
+      discard({ state: BREW, cardCount: 0 });
+      expect(screen.queryByRole("button", { name: deckVersioningCopy.pending.discardCta })).toBeNull();
+    });
   });
 });
 

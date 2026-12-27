@@ -7,12 +7,12 @@
 // would hide the list below, and the list IS the rule.
 //
 // WHAT TOUCHES — anything that changes what the deck is:
-//   add · remove · fill · sweep · restore a sweep · top off · undo a fill pass ·
+//   add · remove · fill · top off · undo a fill pass ·
 //   pull a card · rename · update from a list · resolve an unresolved row ·
-//   discard a draft back to its version
+//   discard a draft back to its version · empty a deck that was never committed
 //
 // Each of those stamps only where it actually wrote. A top-off whose every card
-// was already in the deck, a restore the player had already re-added by hand, an
+// was already in the deck, an
 // undo that found its rows claimed — all of them commit a transaction and change
 // nothing, and the figure each one reports to its own caller is the test used
 // here rather than a second one invented for the stamp.
@@ -22,10 +22,6 @@
 // construction. The rule still lives here.
 //
 // WHAT DOES NOT:
-//   - Keeping a fill's card (`keepAutoCard`, `keepAllAutoCards`). It clears the
-//     `auto` marker, which is a claim about who put the card there; the card was
-//     in the deck before and is in the deck after, and the list is what the stamp
-//     describes.
 //   - A commit. `deck_versions.committed_at` is its own term in the sort, so a
 //     commit that also stamped this column would print `edited` forever and the
 //     `committed` verb would never be reached.

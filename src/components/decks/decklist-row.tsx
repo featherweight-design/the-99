@@ -104,10 +104,10 @@ const SHOPPING_SLOTS: LineSlots = {
 
 // The marks' fold (FOLD, FOLD_FROM, `foldsFrom`) lives in `FoldedMarks` (cards/folded-marks.tsx), shared with the Upgrade result.
 /**
- * The availability marker's word drops to its glyph (and its count) at the middle tier, in All and Shopping alike (d9, 2026-10-16:
- * All kept it to the tight tier, and at 900 a row reading `1 in a draft` cut a 20-character name); the wide tier keeps it.
+ * The availability marker's word drops to its glyph (and its count) as the row narrows. Shopping folds it at the middle tier
+ * (d9, 2026-10-16). All folds it 50px later, so the 432px rows of a 1024px window say `short` (2026-12-27).
  */
-const WORD_FOLD = { all: "@max-[480px]:hidden", shopping: "@max-[480px]:hidden" } as const;
+const WORD_FOLD = { all: "@max-[430px]:hidden", shopping: "@max-[480px]:hidden" } as const;
 
 
 interface DecklistRowProps {
@@ -168,14 +168,14 @@ interface DecklistRowProps {
    */
   newestAsOf: Date | null;
   /**
-   * A list the reader cannot edit (a precon's): no buy tag, no remove, no auto tag; the right slot
+   * A list the reader cannot edit (a precon's): no buy tag, no remove; the right slot
    * carries the card's printing (`printedSetCode printedCollectorNumber`) instead. Card details on
    * press and the hover preview stay.
    */
   readOnly?: boolean;
   /**
    * A host whose rows are read but never taken out (the landing demo): no ✕, and no basic-land stepper (its − is the ✕'s
-   * slot and its count writes). Unlike `readOnly`, the row keeps its buy tag, its marks and its auto tag. Default off.
+   * slot and its count writes). Unlike `readOnly`, the row keeps its buy tag and its marks. Default off.
    */
   hideRemove?: boolean;
 }
@@ -348,8 +348,8 @@ export function DecklistRow({
   // One slot's classes for this row, with the leading space, or nothing when the row takes no Shopping slots.
   const withAt = (k: keyof LineSlots) => (shopSlots ? ` ${SHOPPING_SLOTS[k]}` : "");
   // An All row's pip track and the ✕ are its fixed right-hand columns (L6): the pip track and the ✕ sit last by `order`, so the
-  // marker, the price, the auto tag and the lock mark all flow left of them. A basic land's stepper takes both
-  // columns' width instead, so its auto tag ends where every other row's does. A read-only precon row keeps the order it had.
+  // marker, the price and the lock mark all flow left of them. A basic land's stepper takes both columns' width instead with a
+  // fine pointer, so what sits left of it ends where every other row's does. A read-only precon row keeps the order it had.
   const allFixedCols = !shopSlots && !readOnly && !basicRow;
   const endCol = allFixedCols ? " order-2" : "";
   // The finish the glint says, by the film's own rule (only over art). Said in words in the row's description, never twice.
@@ -553,7 +553,6 @@ export function DecklistRow({
       () => removeOptimisticCard(card),
     );
   }
-  const [keepRefused, setKeepRefused] = useState<string | null>(null);
   const sendRefused = maybe?.outRefusal(card.oracleId) ?? null;
 
   // The decklist's spent slot is the sole trigger for the receipt, and the
@@ -645,7 +644,7 @@ export function DecklistRow({
       type="button"
       onClick={isPending ? undefined : handleRemove}
       {...waiting(isPending)}
-      className={`flex-none flex items-center justify-center ${stepperOn ? "w-[22px] h-[20px] pointer-coarse:w-[36px] pointer-coarse:after:w-full!" : "w-[26px] self-stretch"} ${TOUCH_HIT}${withAt("remove")}${endCol}
+      className={`flex-none flex items-center justify-center ${stepperOn ? "w-[22px] h-[20px] pointer-coarse:w-[44px]" : "w-[26px] self-stretch"} ${TOUCH_HIT}${withAt("remove")}${endCol}
         rounded-[6px] bg-transparent border-none text-[13px] leading-none text-[color:var(--border-dashed)]
         active:text-[color:var(--fg-body)] pointer-coarse:active:bg-[color:var(--elevated)]
         group-hover:text-[color:var(--fg-body)] cursor-pointer aria-disabled:cursor-default transition-colors`}
@@ -663,7 +662,7 @@ export function DecklistRow({
   // control. No message: the lock says it. Outside Lock cards mode, whose toggle owns the slot.
   const lockedSlot = (
     <span
-      className={`flex-none flex items-center justify-center ${stepperOn ? "w-[22px] h-[20px] pointer-coarse:w-[36px]" : "w-[26px] self-stretch"}${withAt("remove")}${endCol}`}
+      className={`flex-none flex items-center justify-center ${stepperOn ? "w-[22px] h-[20px] pointer-coarse:w-[44px]" : "w-[26px] self-stretch"}${withAt("remove")}${endCol}`}
       data-testid="row-lock-mark"
     >
       <LockMark title={lockedCardsCopy.mark.title} />
@@ -913,16 +912,6 @@ export function DecklistRow({
           </span>
         ) : tag === "buy" ? (shopSlots ? <span className={SHOPPING_SLOTS.buy}>{buyTag}</span> : rowBuyTag) : null}
 
-        {/* Auto tag — one per stack. Not in Shopping (Hugh, 2026-09-28): where a card came from is
-            nothing a buying trip needs, and that row is the busiest in the app. */}
-        {card.auto && !inShopping && !readOnly && wiring && (
-          // From md the row is wrapped by `order`, and an unordered item would jump ahead of the name: the tag takes the
-          // name's own order, after it in the DOM, so it sits between the name and the ✕ as it always did.
-          <span className="contents">
-            <wiring.AutoTag deckId={deckId} oracleId={card.oracleId} name={card.name} onRefused={setKeepRefused} />
-          </span>
-        )}
-
         {/* The pending change's whole visible treatment is the brass rule, which a
             screen reader cannot see. The word rides the name's accessible
             description instead — never rendered visually, because the
@@ -1014,8 +1003,6 @@ export function DecklistRow({
       {sendRefused && <MutationError message={sendRefused} />}
       {/* A refused tag box or Add after its step closed: the reason under the card (W3). */}
       {tagRefused && <MutationError message={tagRefused} />}
-      {/* A refused keep: the tag is back, the reason under its row (W3). The tag itself left at the press, so the row holds it. */}
-      {keepRefused && card.auto && <MutationError message={keepRefused} />}
       {/* A refused lock reverts and says why here, under its row (STATES, pending / refused). */}
       {lockError && <MutationError message={lockError} />}
       {/* I got it refused after its confirm closed: the row is back at rest, the line under it (W3, got-it pending G4). */}

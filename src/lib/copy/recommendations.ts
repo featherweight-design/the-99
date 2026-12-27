@@ -103,84 +103,6 @@ export const recommendationsCopy = {
   },
 
   // ── Surface B · the auto marker ───────────────────────────────────────
-  auto: {
-    tag: 'auto',
-    // The control's label is the verb, not the marker's name: the player wants
-    // to keep a card, not to clear a flag.
-    keep: 'keep ✓',
-    keepAria: (name: string) => `Keep ${name} in this deck`,
-    // Group heading clause, beside the shipped "{n}" count.
-    groupCount: (cardCountText: string) => `${cardCountText} auto`,
-    // Toolbar sweep. Absent at zero — never rendered disabled.
-    clearAll: (cardCountText: string) => `Clear all auto · ${cardCountText}`,
-    clearAllAria: (cardCountText: string) => `Clear all ${cardCountText} untouched auto cards`,
-    // Locked (L3): `clearAll(n)` counts only the copies a sweep can take, auto less locked auto,
-    // and this is the name when some stay. Both figures count COPIES (audit T3).
-    clearAllAriaLocked: (cardCountText: string, locked: string) =>
-      `Clear all ${cardCountText} untouched auto cards. ${plural(locked, 'locked one stays', 'locked ones stay')}.`,
-    // The bulk keep, left of the sweep so the cluster reads from the safe
-    // answer to the destructive one. Same words as the re-import diff's own
-    // `keepAll` and a deliberately separate key: there it rescues removals,
-    // here it accepts the fill's picks.
-    keepAll: (cardCountText: string) => `Keep all ${cardCountText}`,
-    // Says "auto cards" out loud, the way clearAllAria does: the visible
-    // label's noun is carried by the tags on screen, and a reader has none.
-    // Not pluralised: the aria-label has to open with the visible label, which
-    // reads "Keep all 1", or voice control cannot match the control by name.
-    keepAllAria: (cardCountText: string) => `Keep all ${cardCountText} auto cards in this deck`,
-    // One message per settle, into the live region that carries sweptAnnounce.
-    // Deck size did not change, so it is not quoted here — that would imply it
-    // had.
-    keptAllAnnounce: (kept: string, yours: string) =>
-      `${plural(kept, 'card', 'cards')} kept. ${plural(yours, 'card is', 'cards are')} yours now.`,
-    // Never "the deck is unchanged" — that is sweepFailed's sentence. Here the
-    // deck is also unchanged, which is why saying so would be useless: what the
-    // player needs to know is that the tags are back.
-    keepAllFailed: 'We couldn’t keep those. They are still marked auto.',
-    // The confirm, asked inside the auto menu. A keep cannot be undone — the inverse would write
-    // `auto = true` back across forty rows — so it asks first, while the sweep
-    // beside it ships a receipt instead. Confirm where there is no undo,
-    // receipt where there is. It names what is actually lost in the words the
-    // ledger's own header uses, never "the ledger", which appears nowhere on
-    // screen.
-    keepAllConfirm: (cardCountText: string) =>
-      `Keep all ${cardCountText}? You’ll lose the record of where they came from.`,
-    // "Keep them" rather than repeating "Keep all N": the count is in the
-    // question one element away, and an answer that restates the question reads
-    // as a second trigger rather than a confirmation.
-    keepAllConfirmYes: 'Keep them',
-    keepAllConfirmNo: 'Cancel',
-    // One receipt for the whole sweep — not one per row. Lifetime is decklist
-    // state, per PR #204.
-    swept: (cardCountText: string) => `${plural(cardCountText, 'auto card', 'auto cards')} removed`,
-    // The receipt's second clause when locked auto cards stayed (L3), in copies (T3). No clause
-    // at zero.
-    sweptLeftLocked: (cardCountText: string) => plural(cardCountText, 'locked card stayed', 'locked cards stayed'),
-    sweptUndo: 'Undo',
-    sweptUndoAria: (cardCountText: string) => `Put all ${cardCountText} auto cards back`,
-    // The single live-region message. One, never one per row. `built` arrives
-    // pre-formatted from `builtFragment`, which past the limit reads "104
-    // cards, 5 over the 99" rather than the range "104 of 99", which a screen
-    // reader cannot make sense of.
-    sweptAnnounce: (removed: string, built: string) =>
-      `${removed} auto cards removed. ${built}.`,
-    // The same message when locked auto cards stayed (L3).
-    sweptAnnounceLocked: (removed: string, locked: string, built: string) =>
-      `${removed} auto cards removed. ${plural(locked, 'locked card stayed', 'locked cards stayed')}. ${built}.`,
-    // Undo's counterpart. Accepting Undo unmounts the receipt, so without this
-    // a screen reader hears the removal announced and the reversal not at all.
-    sweptRestoredAnnounce: (restored: string, built: string) =>
-      `${restored} auto cards put back. ${built}.`,
-    sweepFailed: 'We couldn’t clear those. The deck is unchanged.',
-    // Undo's refusal. The sweep already succeeded, so the deck is *not*
-    // unchanged — saying so would send the player looking for cards that are
-    // genuinely gone. The receipt stays up, so the line points back at it.
-    restoreFailed: 'We couldn’t put those back. They are still out of the deck.',
-    // `useDeckMutation` needs a message for a rejected keep. An empty one leaves
-    // the refusal silent and the card still counted as the fill's.
-    keepFailed: 'We couldn’t keep that one. It is still marked auto.',
-  },
-
   // ── Surface B · the arrival (expressive moment 1) ─────────────────────
   // The six provenance* sentences that stood here stated one deck-wide total
   // for the whole fill. #359 needs each pass named and reversible on its own,
@@ -364,4 +286,4 @@ export const recommendationsCopy = {
 //
 // Nothing in decks-builder.ts is deleted by this pass. addPanelCopy.undo.*
 // stays exactly as it is — the row-level receipt for a single removal is
-// unchanged, and auto.swept* is the list-level receipt beside it.
+// unchanged.

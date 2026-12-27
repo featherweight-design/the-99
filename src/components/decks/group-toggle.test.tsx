@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { GroupToggle, LockModeButton } from "./group-toggle";
-import { autoRow, autoTrigger } from "../../test-utils/auto-menu";
 import { priceCopy } from "../../lib/copy/price";
 import { lockedCardsCopy } from "../../lib/copy/locked-cards";
 import { viewToggleCopy } from "../../lib/copy/card-surfaces";
@@ -160,42 +159,14 @@ describe("GroupToggle view well (#349)", () => {
   });
 });
 
-// `BuilderShell` passes `autoControls` whether or not there is anything to act
-// on, so testing the object kept an empty wrapper — and its share of the row's
-// gap — in a toolbar whose wrapping this round is otherwise careful about.
-describe("GroupToggle's auto cluster at zero", () => {
-  const row = () =>
-    screen.getByRole("radiogroup", { name: DECK_GROUPING_ARIA }).closest("div.order-4")!.parentElement!;
-
-  const emptyChildren = () =>
-    [...row().children].filter(
-      (el) => (el.textContent ?? "").trim() === "" && el.getAttribute("aria-hidden") === null,
-    );
-
-  it("mounts no wrapper when there is no note and nothing to act on", () => {
-    render(
-      <GroupToggle
-        {...props}
-        filter="all"
-        autoCount={0}
-        autoControls={{ onClear: () => {}, onKeepAll: () => {} }}
-      />,
-    );
-    expect(screen.queryByRole("button", { name: /^\d+ auto$/ })).not.toBeInTheDocument();
-    expect(emptyChildren()).toHaveLength(0);
-  });
-
-  it("mounts it when there is something to act on", () => {
-    render(
-      <GroupToggle
-        {...props}
-        filter="all"
-        autoCount={3}
-        autoControls={{ onClear: () => {}, onKeepAll: () => {} }}
-      />,
-    );
-    expect(autoTrigger()).toBeInTheDocument();
-    expect(autoRow(/Keep all 3/)).toBeInTheDocument();
+// Lock cards is the toolbar's one act on the cards: a toolbar with no lock keeps no empty wrapper, and its share of the
+// row's gap, in its place.
+describe("GroupToggle with nothing to act on", () => {
+  it("mounts no wrapper", () => {
+    render(<GroupToggle {...props} filter="all" />);
+    const row = screen.getByRole("radiogroup", { name: DECK_GROUPING_ARIA }).closest("div.order-4")!.parentElement!.parentElement!;
+    const empty = [...row.children].filter((el) => (el.textContent ?? "").trim() === "" && el.getAttribute("aria-hidden") === null);
+    expect(empty).toHaveLength(0);
   });
 });
 
@@ -261,7 +232,7 @@ describe("GroupToggle's Notes provenance line", () => {
 describe("GroupToggle's one-line toolbar (R4 D2)", () => {
   it("carries no width-band class", () => {
     const { container } = render(
-      <GroupToggle {...props} filter="all" autoCount={3} autoControls={{ onClear: () => {}, onKeepAll: () => {} }} onLockModeChange={() => {}} />,
+      <GroupToggle {...props} filter="all" onLockModeChange={() => {}} />,
     );
     expect(container.innerHTML).not.toMatch(/@max-\[|@min-\[/);
   });

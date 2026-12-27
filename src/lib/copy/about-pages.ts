@@ -1283,7 +1283,6 @@ export const ABOUT_RULES: Readonly<Record<AboutRuleId, AboutRule>> = {
         { part: "chips", chips: [
           { text: "Suggested changes", never: true, flag: "TUNING_ENABLED" },
           { text: "Proposed cuts", never: true, flag: "PROPOSED_CUTS_ENABLED" },
-          { text: "Clear all auto", never: true },
           { text: "Pull it", never: true },
         ] },
       ] }],

@@ -1,7 +1,6 @@
 // The R1 addendum's own rulings, driven in a real browser at both widths.
 // `probe-top-off-list.mjs` covers the list #360 shipped; this covers only what
-// the addendum added on top of it, and the keep-all confirm that shipped beside
-// it in the group toolbar.
+// the addendum added on top of it.
 //
 // Walked here:
 //   1  the decline's visible face, a word rather than a glyph
@@ -10,30 +9,20 @@
 //   4  the zero-ticked line's third branch, when every candidate is declined
 //   5  the tick box's focus ring, which the base `:focus-visible` cannot draw
 //      because the checkbox it would draw on is `sr-only`
-//   6  the keep-all confirm: the question, focus landing on `Keep them`, and a
-//      cancel putting focus back on the row it replaced
-//
-// Not walked: the confirm forgetting an unanswered question when the count
-// reaches 0. That needs a row's own keep to take the last auto card while the
-// question is up, which no sequence of clicks on one page can stage; it is
-// covered by `clear-auto.test.tsx`.
 //
 // Run by hand: `PROBE_BASE=http://localhost:3021 node scripts/probe-top-off-addendum.mjs`.
-import { neon } from "@neondatabase/serverless";
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { chromium } from "playwright";
 import { requireEnv } from "./lib/env.mjs";
 
-const { E2E_AUDIT_USER_EMAIL: EMAIL, DATABASE_URL } = requireEnv([
+const { E2E_AUDIT_USER_EMAIL: EMAIL } = requireEnv([
   "E2E_AUDIT_USER_EMAIL",
   "CLERK_SECRET_KEY",
-  "DATABASE_URL",
 ]);
 const BASE = process.env.PROBE_BASE ?? "http://localhost:3000";
 const DECK = process.env.PROBE_DECK ?? "9ebd7866-d62b-4bc3-b0b5-1aa102707305";
 const OUT = "probe-out/top-off-addendum";
 
-const sql = neon(DATABASE_URL);
 const shots = [];
 let failures = 0;
 
@@ -83,25 +72,6 @@ async function signIn(page) {
     }
   }, EMAIL);
   if (failure) throw new Error(`Clerk sign-in failed: ${failure}`);
-}
-
-/**
- * The keep-all half of the walk really keeps: it writes `auto = false` across
- * every untouched row, and the addendum's own reason for asking first is that
- * nothing in the app undoes that. The probe restores what it kept so the deck
- * is a fixture again rather than a deck the probe has finished with.
- */
-async function autoOracleIds() {
-  const rows = await sql`
-    select oracle_id from deck_cards where deck_id = ${DECK} and auto = true`;
-  return rows.map((r) => r.oracle_id);
-}
-async function restoreAuto(ids) {
-  if (ids.length === 0) return;
-  await sql`
-    update deck_cards set auto = true
-     where deck_id = ${DECK} and oracle_id = any(${ids})`;
-  console.log(`[reset] ${ids.length} rows marked auto again`);
 }
 
 async function openList(page) {
@@ -195,105 +165,22 @@ async function walkList(page, w) {
   await page.waitForTimeout(300);
 }
 
-async function walkConfirm(page, w) {
-  console.log(`\n[${w}] keep-all confirm`);
-  await page.goto(`${BASE}/decks/${DECK}`, { waitUntil: "networkidle" });
-  const menu = page.getByRole("button", { name: /^\d+ auto$/ });
-  await menu.waitFor({ timeout: 20_000 });
-  await shot(page, `${w}-4-toolbar`);
-  await menu.click();
-  const keepRow = page.getByRole("button", { name: /^Keep all \d+ auto cards in this deck$/ });
-  const sweep = page.getByRole("button", { name: /^Clear all \d+ untouched auto cards$/ });
-  check("both bulk rows are in the open menu", (await keepRow.count()) === 1 && (await sweep.count()) === 1);
-
-  await keepRow.click();
-  await page.waitForTimeout(200);
-  const yes = page.getByRole("button", { name: "Keep them" });
-  check("the question replaces the pair", (await yes.count()) === 1 && (await sweep.count()) === 0);
-  check(
-    "focus lands on Keep them",
-    await ask(yes, (el) => el === document.activeElement, false),
-  );
-
-  // Both answers point back at the question, so a reader hears what it is
-  // answering rather than a bare `Keep them`.
-  // `aria-describedby` is a token list, not an id. One token is what ships
-  // today, but reading the whole attribute as a single id would turn a second
-  // description added later into a failure of the first.
-  const ids = ((await yes.getAttribute("aria-describedby")) ?? "").split(/\s+/).filter(Boolean);
-  const question = page.locator(ids.map((id) => `[id="${id}"]`).join(",") || "[id='']");
-  const asked = await question.first().innerText().catch(() => "(absent)");
-  check("the answer points at the question", (await question.count()) >= 1, asked.trim());
-  await shot(page, `${w}-5-confirm`);
-
-  await page.getByRole("button", { name: "Cancel" }).first().click();
-  await page.waitForTimeout(200);
-  check("cancel restores the pair", (await sweep.count()) === 1);
-  check(
-    "cancel puts focus back on the Keep all row",
-    await ask(keepRow, (el) => el === document.activeElement, false),
-  );
-
-  await keepRow.click();
-  await page.waitForTimeout(200);
-  await page.getByRole("button", { name: "Keep them" }).click();
-  // Waited on the keepRow's own removal rather than on a fixed sleep: the keep
-  // is a server action, and how long it takes is the network's business. A
-  // sleep long enough today is a flake on a slower run.
-  await keepRow.waitFor({ state: "detached", timeout: 20_000 }).catch(() => {});
-  check("the keep takes both controls away", (await keepRow.count()) === 0 && (await sweep.count()) === 0);
-  // The kept note is desktop-only: the toolbar has no room for it at 390px,
-  // and that stays true after a keep.
-  // Counted visible, not present: the note is `hidden md:inline`, so at 390px it
-  // is in the document either way and a bare count would pass at both widths.
-  // The live region is then excluded by hand — `keptAllAnnounce` ends in
-  // keptNote's own sentence so the spoken and written receipts agree, and it is
-  // `sr-only` rather than hidden, which Playwright counts as visible. Without
-  // this filter the phone's announcement reads as a toolbar note that shipped.
-  const note = await page
-    .locator("text=/yours now/ >> visible=true")
-    .evaluateAll((els) => els.filter((el) => !el.classList.contains("sr-only")).length)
-    .catch(() => -1);
-  check(
-    w === "phone" ? "kept note stays off the phone toolbar" : "kept note is drawn",
-    w === "phone" ? note === 0 : note > 0,
-    `${note} found`,
-  );
-  await shot(page, `${w}-6-kept`);
-}
-
 let browser;
-// Empty until the fixture read returns, so a failure there leaves the restore
-// in `finally` with nothing to put back rather than an undefined to trip over.
-let kept = [];
 try {
   // Everything the run needs sits inside the try with the walk itself: a
   // fixture read, a Clerk setup or a Chromium launch failing is as fatal as a
   // missing control, and reporting them the same way keeps one exit path and
   // one summary.
-  kept = await autoOracleIds();
-  // Named here rather than met later as a UI timeout waiting for the strip
-  // door. A deck this database has never heard of and a deck whose door has
-  // gone missing are the same twenty seconds of silence otherwise, and only
-  // one of them is a regression.
-  if (kept.length === 0) {
-    throw new Error(`deck ${DECK} has no auto rows in this database — wrong PROBE_DECK or wrong DATABASE_URL?`);
-  }
-  console.log(`[fixture] deck ${DECK} · ${kept.length} auto rows`);
-
   browser = await clerkSetup().then(() => chromium.launch());
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await signIn(page);
   await walkList(page, "desktop");
-  await walkConfirm(page, "desktop");
-  await restoreAuto(kept);
 
   const phone = await browser.newPage({
     viewport: { width: 390, height: 844 },
     storageState: await page.context().storageState(),
   });
   await walkList(phone, "phone");
-  await walkConfirm(phone, "phone");
 } catch (error) {
   // Counted as a failure rather than rethrown, for the same reason every read
   // of a locator's text is guarded: a probe that dies mid-walk reports nothing
@@ -302,7 +189,6 @@ try {
   failures += 1;
   console.log(`FAIL  the walk threw — ${error?.message ?? error}`);
 } finally {
-  await restoreAuto(kept);
   await browser?.close();
 }
 

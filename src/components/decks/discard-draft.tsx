@@ -5,8 +5,9 @@
 //
 // A draft is `deck_cards` differing from the newest version and is stored nowhere
 // else, so discarding does not undo: it overwrites the only copy of the work with
-// the version behind it. That is why this is the two-click inline confirm the
-// bulk keep took (`clear-auto.tsx`) rather than a button — the product owns no
+// the version behind it. A deck that was never committed has no version, and its
+// discard empties it to the commander. That is why this is a two-click inline
+// confirm rather than a button — the product owns no
 // confirm dialog, and every confirm in it answers in the place the question was
 // asked.
 //
@@ -27,7 +28,7 @@ import { changeCount, hasChanges, type DraftState } from "../../lib/decks/draft-
 import { formatDeckDate } from "../../lib/decks/format";
 import type { DeckMutationResult } from "../../lib/decks/mutation-result";
 import { PRIMARY } from "../ui/button";
-import { draftAnnouncer } from "./draft-announcer";
+import { draftAnnouncer, focusDeckName } from "./draft-announcer";
 import { MutationError } from "../ui/mutation-error";
 import { useFlushBasicCounts } from "./basic-counts";
 import { commanderBackClause } from "./change-commander-banner";
@@ -46,11 +47,10 @@ const copy = deckVersioningCopy.discard;
  * same three questions of it, so they ask a hook rather than each keeping a copy
  * of the answers.
  *
- * A brew has no version to go back to and the server refuses the write for that
- * reason, so `offered` is the rendering half of that refusal: no control at all,
- * rather than one whose only outcome is a rejection.
+ * `cardCount` is the deck's own size, which is what a deck with no version has to
+ * throw away: such a deck holds no changes, so it is offered while it holds a card.
  */
-export function useDiscardConfirm(state: DraftState) {
+export function useDiscardConfirm(state: DraftState, cardCount: number) {
   const [confirming, setConfirming] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   // The trigger unmounts while the question is up, so focus is carried by hand at
@@ -62,7 +62,7 @@ export function useDiscardConfirm(state: DraftState) {
   // is up. The question goes with the draft, but the flag would outlive it and
   // raise the question again unasked the next time an edit starts one. Adjusted
   // during render rather than in an effect so the stale question never paints.
-  const changed = hasChanges(state);
+  const changed = state.version === null ? cardCount > 0 : hasChanges(state);
   const [seenChanged, setSeenChanged] = useState(changed);
   if (changed !== seenChanged) {
     setSeenChanged(changed);
@@ -79,8 +79,8 @@ export function useDiscardConfirm(state: DraftState) {
   return {
     /** Whether the question is up — and so whether the host draws its own body. */
     confirming,
-    /** Whether there is a version behind the draft for a discard to land on. */
-    offered: state.version !== null,
+    /** Whether there is anything to throw away: a committed deck's draft, or an uncommitted deck's cards. */
+    offered: state.version !== null || cardCount > 0,
     triggerRef,
     open: () => setConfirming(true),
     cancel: () => {
@@ -123,7 +123,8 @@ export interface DiscardConfirmProps {
   deckId: string;
   state: DraftState;
   /**
-   * How many cards the version this discard lands on holds.
+   * How many cards the version this discard lands on holds, or, on a deck that was
+   * never committed, how many cards go.
    *
    * A prop rather than a figure read off `state`, because `DraftState` carries
    * the draft's changes and not the version's size — and naming what you land on
@@ -151,36 +152,6 @@ export interface DiscardConfirmProps {
    *  the two serialize on the deck lock. `unknown` is never followed by `settled`
    *  — a throw can be a discard that landed and lost its reply. */
   onWriteState?: (state: "writing" | "settled" | "unknown") => void;
-}
-
-/**
- * The deck's own name, where focus lands once the draft is gone.
- *
- * Everything this component draws — both answers, the surface holding them — is
- * removed by the revalidation that follows a discard, and a reader standing on a
- * removed button is dropped at the top of the document. The name is the one thing
- * certain to still be there.
- *
- * Reached through the DOM because it belongs to the spine, well above this
- * component, and both widths render one: the hidden heading cannot take focus, so
- * the visible one is picked where the browser can say which that is.
- */
-function focusDeckName(): void {
-  const headings = Array.from(document.querySelectorAll<HTMLElement>("h1"));
-  // Both widths render a name and one of them is `display: none`, so a browser
-  // without `checkVisibility` is asked the question layout can answer instead:
-  // a hidden ancestor leaves an element with no offset parent. Defaulting to
-  // `true` there would pick whichever heading comes first in the document and
-  // drop the reader on an invisible target.
-  const name = headings.find((h) => (
-    typeof h.checkVisibility === "function" ? h.checkVisibility() : h.offsetParent !== null
-  )) ?? headings[0];
-  if (!name) return;
-  // The name is deliberately not a control — renaming is the pencil beside it —
-  // so it is lent focusability for this one move rather than given a permanent
-  // tab stop nobody asked for.
-  if (!name.hasAttribute("tabindex")) name.setAttribute("tabindex", "-1");
-  name.focus({ preventScroll: true });
 }
 
 export function DiscardConfirm({
@@ -240,21 +211,19 @@ export function DiscardConfirm({
     if (unresolved) setUnresolved(false);
   }
 
-  // The caller withholds the offer on a brew; this is the type narrowing for the
-  // same fact.
-  if (state.version === null) return null;
   const version = state.version;
-
-  const n = changeCount(state);
+  const n = version ? changeCount(state) : versionCards;
+  const question = version ? copy.question(n) : copy.brew.question(n);
+  const confirm = version ? copy.confirm(n) : copy.brew.confirm(n);
 
   // The version clause is drawn in the reading ink at 600 while the rest of the
   // sentence stays body copy — what you land on is the fact the decision turns
   // on. Split on the clause this component already holds the parts of, rather
   // than on the sentence's words: a re-worded consequence finds no match and
   // renders whole, which is a lost emphasis and never a mangled sentence.
-  const stamp = `v${version.number} as committed on ${formatDeckDate(version.committedAt, zone)}`;
+  const stamp = version ? `v${version.number} as committed on ${formatDeckDate(version.committedAt, zone)}` : null;
   // A commander-only draft moved no card, so the card clause has nothing to name (change commander).
-  const sentence = state.commander && state.adds.length === 0 && state.removes.length === 0
+  const sentence = !version ? copy.brew.consequence(n) : state.commander && state.adds.length === 0 && state.removes.length === 0
     ? changeCommanderCopy.discard.commanderOnly(version.number, formatDeckDate(version.committedAt, zone), versionCards)
     : copy.consequence(
       version.number,
@@ -263,13 +232,13 @@ export function DiscardConfirm({
       state.adds.length,
       state.removes.length,
     );
-  const [head, tail] = sentence.split(stamp);
+  const [head, tail] = stamp ? sentence.split(stamp) : [sentence];
   // Change commander: a discard also puts the committed commander back, and says so.
   const commanderBack = commanderBackClause(state);
 
   return (
     <div className={`${CONFIRM_BOX} ${className}`} style={CONFIRM_BORDER}>
-      <span className={QUESTION}>{copy.question(n)}</span>
+      <span className={QUESTION}>{question}</span>
       {/* The consequence, and not the question, is what both answers point at: the
           question repeats the destructive button's own label word for word, and a
           reader would hear it twice for nothing. */}
@@ -333,7 +302,7 @@ export function DiscardConfirm({
                 // The basics stepper's pending count first, or it lands after the restore and dirties the draft
                 // the player just discarded.
                 await flushBasicCounts();
-                result = await discardDeckDraft(deckId, version.id);
+                result = await discardDeckDraft(deckId, version?.id ?? null);
               } catch (e) {
                 captureClientError("deck.discard", e);
                 // NOT `refused`. A refusal is the server declining before it
@@ -375,7 +344,7 @@ export function DiscardConfirm({
               // Spoken into the region that outlives this control, and it names
               // the version rather than only the loss: the deck the player is
               // looking at is now a different list from the one they were editing.
-              draftAnnouncer().textContent = copy.announced(n, version.number);
+              draftAnnouncer().textContent = version ? copy.announced(n, version.number) : copy.brew.announced(n);
               if (onDiscarded) {
                 // The host navigates, and focusing this page's name first would
                 // put the reader on an element the navigation then removes —
@@ -391,7 +360,7 @@ export function DiscardConfirm({
           }}
           className={DANGER_CTA}
         >
-          <SteadyLabel hold={[copy.pending, copy.confirm(n)]}>{pending ? copy.pending : copy.confirm(n)}</SteadyLabel>
+          <SteadyLabel hold={[copy.pending, confirm]}>{pending ? copy.pending : confirm}</SteadyLabel>
         </button>
       </div>
       {/* Under the answers, with the question still up: a refused discard changed

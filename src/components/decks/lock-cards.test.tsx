@@ -1,12 +1,10 @@
-// Locked (never cut), PRs 4a and 4b: the mark, the rows' and the tiles' lock, the toolbar's Lock cards mode, and the
-// sweep that leaves a locked auto card where it is. The leaves are rendered alone where a rule is
-// theirs; the mode, the optimism and the sweep go through BuilderShell, because the seam under test
+// Locked (never cut), PRs 4a and 4b: the mark, the rows' and the tiles' lock, and the toolbar's
+// Lock cards mode. The leaves are rendered alone where a rule is
+// theirs; the mode and the optimism go through BuilderShell, because the seam under test
 // is the shell's own state feeding the toolbar, the key line and every row at once.
 import { act, cleanup, fireEvent, render, renderHook, screen, within } from "../../test-utils/render-with-row-wiring";
-import { autoRow, autoTrigger } from "../../test-utils/auto-menu";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { lockedCardsCopy } from "../../lib/copy/locked-cards";
-import { recommendationsCopy } from "../../lib/copy/recommendations";
 import { addPanelCopy } from "../../lib/copy/decks-builder";
 import { proxyCopy } from "../../lib/copy/proxies";
 import { viewToggleCopy } from "../../lib/copy/card-surfaces";
@@ -25,20 +23,15 @@ import { spareCopy } from "../../lib/copy/social";
 
 const TEST_MIX = recommendedMix(null, false);
 
-const { setCardLocked, clearAutoCards, addCardToDeck, setBasicQuantity } = vi.hoisted(() => ({
+const { setCardLocked, addCardToDeck, setBasicQuantity } = vi.hoisted(() => ({
   setCardLocked: vi.fn(),
-  clearAutoCards: vi.fn(),
   addCardToDeck: vi.fn(),
   setBasicQuantity: vi.fn(),
 }));
 vi.mock("../../app/decks/actions", () => ({
   setCardLocked,
-  clearAutoCards,
   addCardToDeck,
   setBasicQuantity,
-  restoreAutoCards: vi.fn(),
-  keepAllAutoCards: vi.fn(),
-  keepAutoCard: vi.fn(),
   removeCardFromDeck: vi.fn(),
   createDeck: vi.fn(),
   getDeckSuggestions: vi.fn(async () => ({ suggestions: [], degraded: false })),
@@ -50,7 +43,6 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 const { LockMark } = await import("./lock-mark");
 const { GroupToggle, DECK_VIEW_KEY } = await import("./group-toggle");
-const { AutoMenu, SweepReceipt } = await import("./clear-auto");
 const { buildMarkKeyEntries } = await import("./decklist");
 const { DecklistRow } = await import("./decklist-row");
 const { DeckCardTile } = await import("./deck-card-tile");
@@ -61,7 +53,6 @@ const { LandingKeyed } = await import("./landing-keyed");
 
 afterEach(() => {
   setCardLocked.mockReset();
-  clearAutoCards.mockReset();
   addCardToDeck.mockReset();
   setBasicQuantity.mockReset();
 });
@@ -136,7 +127,6 @@ const toolbar = {
   sort: { key: "name" as const, direction: "asc" as const },
   onSortChange: () => {},
 };
-const autoControls = { onClear: () => {}, onKeepAll: () => {} };
 const lockButton = () => screen.queryByRole("button", { name: lockedCardsCopy.mode.button });
 const doneButton = () => screen.queryByRole("button", { name: lockedCardsCopy.mode.done });
 
@@ -165,14 +155,12 @@ describe("GroupToggle's Lock cards", () => {
     expect(doneButton()).toBeNull();
   });
 
-  it("reads Done in accent while on, and leaves the auto trigger in place, disabled", () => {
+  it("reads Done in accent while on", () => {
     const onLockModeChange = vi.fn();
     render(
       <GroupToggle
         {...toolbar}
         filter="all"
-        autoCount={4}
-        autoControls={autoControls}
         lockMode
         onLockModeChange={onLockModeChange}
       />,
@@ -180,90 +168,8 @@ describe("GroupToggle's Lock cards", () => {
     const done = doneButton()!;
     expect(done.className).toContain("text-accent-text");
     expect(done.className).toContain("border-accent");
-    expect(autoTrigger()).toBeDisabled();
     fireEvent.click(done);
     expect(onLockModeChange).toHaveBeenCalledWith(false);
-  });
-
-  // R4 D3: the question lives inside the menu, so Lock cards no longer has to stand down for it.
-  it("stays in place while Keep all's question is open", async () => {
-    render(
-      <GroupToggle {...toolbar} filter="all" autoCount={4} autoControls={autoControls} onLockModeChange={() => {}} />,
-    );
-    expect(lockButton()).not.toBeNull();
-    await act(async () => {
-      autoRow(recommendationsCopy.auto.keepAllAria("4")).click();
-    });
-    expect(screen.getByText(recommendationsCopy.auto.keepAllConfirm("4"))).toBeInTheDocument();
-    expect(lockButton()).not.toBeNull();
-  });
-
-  it("is the last child of the act cluster, after the auto trigger", () => {
-    render(
-      <GroupToggle {...toolbar} filter="all" autoCount={4} autoControls={autoControls} onLockModeChange={() => {}} />,
-    );
-    const trigger = autoTrigger();
-    const lock = lockButton()!;
-    expect(trigger.compareDocumentPosition(lock) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const cluster = lock.parentElement!;
-    expect(cluster.contains(trigger)).toBe(true);
-    expect(cluster.lastElementChild).toBe(lock);
-  });
-});
-
-// ── Clear all auto (T5) ────────────────────────────────────────────────────────
-
-describe("AutoMenu with locked auto cards", () => {
-  const base = { onClear: () => {}, pending: false, onKeepAll: () => {}, keepAllPending: false };
-
-  it("counts the clearable copies on Clear and every auto copy on Keep", () => {
-    render(<AutoMenu {...base} count={5} lockedCount={2} />);
-    const clear = autoRow(recommendationsCopy.auto.clearAllAriaLocked("3", "2"));
-    expect(clear).toHaveTextContent(recommendationsCopy.auto.clearAll("3"));
-    expect(autoRow(recommendationsCopy.auto.keepAllAria("5"))).toBeInTheDocument();
-  });
-
-  it("drops Clear when every auto card left is locked, and keeps Keep all", () => {
-    render(<AutoMenu {...base} count={3} lockedCount={3} />);
-    const keep = autoRow(recommendationsCopy.auto.keepAllAria("3"));
-    expect(keep).toBeEnabled();
-    expect(screen.queryByText(recommendationsCopy.auto.clearAll("0"))).toBeNull();
-    expect(screen.queryByText(/Clear all/)).toBeNull();
-  });
-
-  it("is busy while the Lock cards mode is on", () => {
-    render(<AutoMenu {...base} count={3} lockMode />);
-    expect(autoTrigger()).toBeDisabled();
-  });
-
-  // A sweep that reached the deck row before a lock write would take a card the client already
-  // draws as locked, and its receipt would count it as one that stayed. So Clear waits for every
-  // lock write to settle, even after Done.
-  it("is busy while a lock write is still in flight", () => {
-    const writing = { mode: false, toggle: () => {}, pending: new Set(["o1"]), errors: new Map<string, string>() };
-    render(
-      <LockCardsProvider value={writing}>
-        <AutoMenu {...base} count={3} lockedCount={1} />
-      </LockCardsProvider>,
-    );
-    expect(autoTrigger()).toBeDisabled();
-  });
-});
-
-describe("SweepReceipt's locked clause (L3, T2)", () => {
-  it("adds the clause after a middot, the separator inside the second nowrap clause", () => {
-    render(<SweepReceipt removed={38} stayed={2} onUndo={() => {}} />);
-    const clause = screen.getByTestId("sweep-receipt-locked");
-    expect(clause.textContent).toBe(`· ${recommendationsCopy.auto.sweptLeftLocked("2")}`);
-    expect(clause.className).toContain("whitespace-nowrap");
-    const first = screen.getByText(recommendationsCopy.auto.swept("38"));
-    expect(first.className).toContain("whitespace-nowrap");
-  });
-
-  it("draws no clause at zero", () => {
-    render(<SweepReceipt removed={38} onUndo={() => {}} />);
-    expect(screen.queryByTestId("sweep-receipt-locked")).toBeNull();
-    expect(screen.queryByText(/·/)).toBeNull();
   });
 });
 
@@ -837,48 +743,6 @@ describe("the Lock cards mode, through BuilderShell", () => {
   });
 });
 
-describe("Clear all auto leaves a locked auto card, through BuilderShell (L3)", () => {
-  const lockedAuto = mk("sol-ring", "Sol Ring", { auto: true, locked: true });
-  const auto = mk("arcane-signet", "Arcane Signet", { auto: true });
-
-  it("counts the clearable copies, keeps the locked card on screen, and names it in the receipt", async () => {
-    const sweep = deferred<{ oracleId: string; quantity: number }[]>();
-    clearAutoCards.mockReturnValue(sweep.promise);
-    renderShell([lockedAuto, auto]);
-    const clear = autoRow(recommendationsCopy.auto.clearAllAriaLocked("1", "1"));
-    expect(autoRow(recommendationsCopy.auto.keepAllAria("2"))).toBeInTheDocument();
-    await act(async () => clear.click());
-    // The prediction keeps the locked card and takes the other.
-    expect(screen.getByText("Sol Ring")).toBeInTheDocument();
-    expect(screen.queryByText("Arcane Signet")).toBeNull();
-    await act(async () => sweep.resolve([{ oracleId: "arcane-signet", quantity: 1 }]));
-    expect(screen.getByTestId("sweep-receipt-locked").textContent).toContain(
-      recommendationsCopy.auto.sweptLeftLocked("1"),
-    );
-    expect(liveRegion().textContent).toContain(recommendationsCopy.auto.sweptLeftLocked("1"));
-  });
-
-  it("offers no Clear once every auto card is locked", () => {
-    renderShell([lockedAuto]);
-    expect(screen.queryByText(recommendationsCopy.auto.clearAll("0"))).toBeNull();
-    expect(autoRow(recommendationsCopy.auto.keepAllAria("1"))).toBeInTheDocument();
-  });
-
-  it("keeps a card locked on THIS visit out of the sweep's prediction too", async () => {
-    setCardLocked.mockResolvedValue({ ok: true });
-    const sweep = deferred<{ oracleId: string; quantity: number }[]>();
-    clearAutoCards.mockReturnValue(sweep.promise);
-    renderShell([mk("sol-ring", "Sol Ring", { auto: true }), auto]);
-    await act(async () => lockButton()!.click());
-    await act(async () => toggleFor("Sol Ring").click());
-    await act(async () => doneButton()!.click());
-    await act(async () => autoRow(recommendationsCopy.auto.clearAllAriaLocked("1", "1")).click());
-    expect(screen.getByText("Sol Ring")).toBeInTheDocument();
-    expect(screen.queryByText("Arcane Signet")).toBeNull();
-    await act(async () => sweep.resolve([{ oracleId: "arcane-signet", quantity: 1 }]));
-  });
-});
-
 // A lock write that settles after a client navigation to another deck belongs to the deck it was
 // pressed on: its refusal is not drawn and its announcement is not said on the new one.
 describe("a lock write that settles on another deck", () => {
@@ -931,48 +795,6 @@ describe("a lock write that settles on another deck", () => {
     rerender({ deckId: "deck-b" });
     await act(async () => held.resolve({ ok: true }));
     expect(announce).not.toHaveBeenCalled();
-  });
-});
-
-// Clear auto and the basics stepper (round 2 of #1752): a fill-added basic the player has just re-counted is
-// claimed by the stepper's save, which clears `auto`. The sweep must wait for that save, or it deletes the land.
-describe("Clear auto waits for the basics stepper's settling save", () => {
-  it("saves the stepped basic before the sweep runs", async () => {
-    const order: string[] = [];
-    setBasicQuantity.mockImplementation(async (_d: string, _o: string, n: number) => {
-      order.push(`save ${n}`);
-      return { ok: true, quantity: n, changed: true };
-    });
-    clearAutoCards.mockImplementation(async () => {
-      order.push("sweep");
-      return [];
-    });
-    const island = mk("island", "Island", { typeLine: "Basic Land — Island", cardTypeGroup: "Lands", role: "land", quantity: 6, auto: true } as Partial<DeckDetailCard>);
-    const signet = mk("arcane-signet", "Arcane Signet", { auto: true });
-    renderShell([island, signet]);
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: addPanelCopy.basicStepper.moreAria("Island", 7) }));
-    });
-    const clear = autoRow(/^Clear all/);
-    await act(async () => clear.click());
-    expect(order).toEqual(["save 7", "sweep"]);
-  });
-});
-
-describe("Clear auto and a stepper save that did not confirm", () => {
-  it("does not sweep over an unknown count, and says the sweep failed", async () => {
-    setBasicQuantity.mockRejectedValue(new Error("lost"));
-    clearAutoCards.mockResolvedValue([]);
-    const island = mk("island", "Island", { typeLine: "Basic Land — Island", cardTypeGroup: "Lands", role: "land", quantity: 6, auto: true } as Partial<DeckDetailCard>);
-    const signet = mk("arcane-signet", "Arcane Signet", { auto: true });
-    renderShell([island, signet]);
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: addPanelCopy.basicStepper.moreAria("Island", 7) }));
-    });
-    const clear = autoRow(/^Clear all/);
-    await act(async () => clear.click());
-    expect(clearAutoCards).not.toHaveBeenCalled();
-    expect(screen.getByText(recommendationsCopy.auto.sweepFailed)).toBeInTheDocument();
   });
 });
 

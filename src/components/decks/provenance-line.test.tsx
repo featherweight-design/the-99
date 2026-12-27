@@ -200,14 +200,11 @@ describe("ProvenanceLedger", () => {
     expect(screen.getByText(/built before we started keeping this record/)).toBeInTheDocument();
   });
 
-  it("offers the sweep as the seed's reversal rather than an undo of its own", () => {
+  it("offers no undo on the seed's line", () => {
     mount(
       [makeCard("a", { auto: true })],
       [makePass("seed", { kind: "seed", ordinal: 0, oracleIds: ["a"] })],
     );
-    // Two spans, one per width — the line is mounted once and the widths hide
-    // each other's copy, which is how every other responsive split here works.
-    expect(screen.getAllByText(ledger.seedReversal)).toHaveLength(2);
     expect(
       screen.queryByRole("button", { name: ledger.undoAria("1", ledger.seedLabel) }),
     ).not.toBeInTheDocument();

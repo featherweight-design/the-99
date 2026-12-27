@@ -117,18 +117,6 @@ describe("deckVersioningCopy", () => {
     expect(copy.commit.lede(1, 0, 0)).toBe("v1 becomes the deck’s list immediately.");
   });
 
-  // Review R1 (2026-12-19): a commit retires `auto`, so the lede says it keeps them — and says
-  // nothing about auto cards a deck does not have.
-  it("says the commit keeps the deck's auto cards", () => {
-    expect(copy.commit.lede(1, 0, 0, 0)).toBe("v1 becomes the deck’s list immediately.");
-    expect(copy.commit.lede(1, 0, 0, 1)).toBe(
-      "v1 becomes the deck’s list immediately. It keeps the 1 auto card.",
-    );
-    expect(copy.commit.lede(1, 0, 0, 99)).toBe(
-      "v1 becomes the deck’s list immediately. It keeps all 99 auto cards.",
-    );
-  });
-
   // Review R1: no footer draws a nought, as no chip does.
   it("drops the footers' zero terms", () => {
     expect(copy.commit.footer(99, 0, 0)).toBe("99 cards");
@@ -188,22 +176,31 @@ describe("deckVersioningCopy", () => {
   });
 });
 
+describe("discarding a deck that was never committed", () => {
+  it("counts the cards that go and says they are not stored", () => {
+    expect(copy.discard.brew.question(99)).toBe("Discard 99 cards?");
+    expect(copy.discard.brew.confirm(1)).toBe("Discard 1 card");
+    expect(copy.discard.brew.consequence(99)).toBe(
+      "The deck goes back to just its commander. The 99 cards in it are not stored anywhere, so this can’t be undone.",
+    );
+    expect(copy.discard.brew.consequence(1)).toBe(
+      "The deck goes back to just its commander. The 1 card in it is not stored anywhere, so this can’t be undone.",
+    );
+  });
+});
+
 describe("the Coming in breakdown", () => {
   // Review R1 (2026-12-19): a copy another deck holds is a buy (held-copy rule H1), so it is
-  // counted with the buys; the auto count leads; a nought is never drawn.
+  // counted with the buys; a nought is never drawn.
   it("counts held copies as buys and draws no nought", () => {
-    expect(copy.review.groupInBreakdown(0, 3, 3)).toBe("3 free · 3 to buy");
-    expect(copy.review.groupInBreakdown(0, 3, 0)).toBe("3 free");
-    expect(copy.review.groupInBreakdown(0, 0, 2)).toBe("2 to buy");
-  });
-
-  it("leads with the auto count when there is one", () => {
-    expect(copy.review.groupInBreakdown(14, 10, 4)).toBe("14 auto · 10 free · 4 to buy");
+    expect(copy.review.groupInBreakdown(3, 3)).toBe("3 free · 3 to buy");
+    expect(copy.review.groupInBreakdown(3, 0)).toBe("3 free");
+    expect(copy.review.groupInBreakdown(0, 2)).toBe("2 to buy");
   });
 
   it("accounts for printed rows when there are any", () => {
     // Ruling 9: terms that stop summing to the group's own count read as a rendering fault,
     // and a printed row is in none of them.
-    expect(copy.review.groupInBreakdown(0, 3, 1, 1)).toBe("3 free · 1 to buy · 1 proxied");
+    expect(copy.review.groupInBreakdown(3, 1, 1)).toBe("3 free · 1 to buy · 1 proxied");
   });
 });

@@ -94,7 +94,7 @@ describe("planDraftApply", () => {
     const start = fill(5, 5);
     const plan = planDraftApply({ start, current: start, locked: none, kept: none, bodySize: 10, draft: [card("d1"), card("d2"), card("forest", 8, true)] });
     const gone = new Set(plan.adds.map((a) => a.oracleId));
-    const restored = cutsToRestore(plan.cuts, gone, new Set(), 10, true);
+    const restored = cutsToRestore(plan.cuts, gone, new Set(), 10);
     expect(restored.map((r) => r.oracleId).sort()).toEqual(start.map((r) => r.oracleId).sort());
     expect(restored.find((r) => r.oracleId === "forest")?.quantity).toBe(5);
   });

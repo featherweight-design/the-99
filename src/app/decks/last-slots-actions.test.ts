@@ -611,7 +611,7 @@ describe("undoFillPass", () => {
     expect(stamped()).toBe(false);
   });
 
-  // `keepAutoCard` clears the flag without taking the deck lock, so a keep can
+  // A write that clears the flag without the deck lock (a keep) can
   // land between the undo's read and its writes. Both predicates re-check
   // `auto = true` and match nothing; the count has to say so rather than
   // reporting what the read predicted.
@@ -662,7 +662,7 @@ describe("undoFillPass", () => {
     expect(stub.state.deleteCalls).toHaveLength(0);
   });
 
-  // The seed line names the sweep as its reversal and grows no undo of its own.
+  // The seed line grows no undo of its own.
   // The guard exists so a hand-made call cannot do what the UI declines to offer.
   it("refuses a seed pass", async () => {
     pass({ kind: "seed" });

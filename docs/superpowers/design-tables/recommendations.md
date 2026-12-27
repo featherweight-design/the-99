@@ -369,6 +369,8 @@ from the prose files; nothing is inferred from the codebase.
 
 ## 19. Deck row and the `auto` marker
 
+> Retired 2026-12-27 (Hugh): the `auto` tag, the `N auto` counts, the sweep, Keep all and their receipt no longer draw. Every `auto.*` row in this file is history; see `design/design_handoff_the99_no_auto_tag/`.
+
 | Property | Desktop | Mobile |
 |---|---|---|
 | Display | `flex; align-items:center` | `flex; align-items:center` |
@@ -442,7 +444,7 @@ from the prose files; nothing is inferred from the codebase.
 | Count | **one strip, not 58 rows** | same |
 | Lifetime | decklist state; survives a tab switch; clears on Undo, on the next mutation, or on leaving the route (PR #204 rules) | same |
 | Live region | announced **once**: `{removed} auto cards removed. {total} of 99.` — drawn `58 auto cards removed. 8 of 99.` | same |
-| Failure copy | `We couldn’t clear those. The deck is unchanged.` (`auto.sweepFailed`) | same |
+| Failure copy | retired with the sweep (Hugh, 2026-12-27) | same |
 | Server calls | one server action, one optimistic list update, one live-region message | same |
 
 ## 23. Swept-empty block (state 10) and fill-failed empty (state 15)

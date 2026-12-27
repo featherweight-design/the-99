@@ -469,7 +469,7 @@ export async function updateDeckFromList(
     }
 
     // A card the list names is a card the player chose, so it stops being the
-    // app's. This is what makes `Clear all auto` unable to take it afterwards.
+    // app's. This is what keeps a guided build from replacing it afterwards.
     const named = plan.unchanged.map((r) => r.oracleId);
     let unclaimed = 0;
     if (named.length > 0) {

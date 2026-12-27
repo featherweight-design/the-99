@@ -19,7 +19,7 @@ import { captureClientError } from "../../lib/sentry/capture-client";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { PendingReporter } from "../shell/pending-reporter";
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { commitDeckVersion, type CommitResult } from "../../app/decks/actions";
 import { deckVersioningCopy } from "../../lib/copy/deck-versioning";
 import { releasedCopies, type DraftState } from "../../lib/decks/draft-shape";
@@ -98,9 +98,10 @@ export type CommitSheetProps = {
   /** Folds the sheet away. The sheet is unmounted rather than hidden, which is
    *  what leaves the note empty when it is opened again. */
   onCancel: () => void;
-  /** The auto cards this commit keeps (it retires the flag, `versions.ts`), for the lede.
-   *  Review R1, 2026-12-19. Absent is none. */
-  autoCount?: number;
+  /** A deck that was never committed: Discard, beside Cancel. The host owns the question it raises. */
+  discardTrigger?: ReactNode;
+  /** The discard question, up: it takes the bar's own body, and the sheet above it keeps the typed note. */
+  discardConfirm?: ReactNode;
 };
 
 export function CommitSheet({
@@ -112,7 +113,8 @@ export function CommitSheet({
   commitDisabled = false,
   onWriteState,
   onCancel,
-  autoCount = 0,
+  discardTrigger,
+  discardConfirm,
 }: CommitSheetProps) {
   const store = useStoreInfo();
   const router = useRouter();
@@ -202,7 +204,7 @@ export function CommitSheet({
           {copy.heading(version)}
         </h3>
         <p className="mt-[8px] mb-0 text-[12.5px] leading-[1.55] md:mt-0 md:mb-[18px] md:max-w-[600px] md:text-[13.5px] md:leading-[1.6] text-[color:var(--fg-body)]">
-          {copy.lede(version, state.unfreeCount, released, autoCount)}
+          {copy.lede(version, state.unfreeCount, released)}
         </p>
       </div>
 
@@ -339,105 +341,112 @@ export function CommitSheet({
           desktop puts the two controls first and the figures after them, which is
           the only difference between the two — one element, ordered twice. */}
       <div className="flex flex-col md:flex-row md:items-center md:flex-wrap gap-[8px] md:gap-[12px] px-[14px] pt-[11px] pb-[16px] md:p-0 md:pt-[16px] [border-top:1px_solid_var(--border-strong)]">
-        <span className="order-first md:order-last">{footer}</span>
-        {/* A column holding the CTA and the refusal it belongs to, because the
-            design writes the message directly under the button at both widths —
-            a `w-full` message inside the bar itself landed after `Cancel` on the
-            desktop row, beside the figures. */}
-        <div className="flex flex-col gap-[8px]">
-          {/* The app's bone CTA, which is the cream-on-ink fill the design draws:
-              `--fg` on `--bg` are those two colours. Its hover and its disabled
-              appearance come with it rather than being restated here. */}
-          <PrimaryButton
-            disabled={commitDisabled || unresolved}
-            {...waiting(pending)}
-            className={`${BAR_BUTTON} min-h-[48px] md:min-h-0 md:py-[11px] md:px-[20px] text-[14px]`}
-            onClick={() => {
-              if (pending || inFlightRef.current) return;
-              inFlightRef.current = true;
-              setError(null);
-              // Before the transition, not inside it: the host has to know in
-              // the same tick as the click, or a restore pressed in the window
-              // before this child re-renders reads the guard as open.
-              onWriteState?.("writing");
-              startTransition(async () => {
-                let result: CommitResult;
-                try {
-                  result = await commitDeckVersion(deckId, note);
-                } catch (e) {
-                  captureClientError("commit.version", e);
-                  // NOT `refused`, which promises the changes are still here. A
-                  // throw can be the version having been written and its reply
-                  // lost, and this sheet would then offer to commit a draft that
-                  // no longer differs from anything. The message says the outcome
-                  // is unknown and the router re-reads the route the sheet's own
-                  // figures came from.
-                  //
-                  // The latch and the host's guard both stay shut. An unknown
-                  // outcome is the one state a second write to this draft must
-                  // not start from, and dismissing this sheet does not settle it.
-                  inFlightRef.current = false;
-                  onWriteState?.("unknown");
-                  setUnresolved(true);
-                  setError(copy.unresolved);
-                  router.refresh();
-                  return;
-                }
-                if (!result.ok) {
-                  // A refusal IS settled: the server declined before it wrote,
-                  // so this latch and the host's controls both open again.
-                  inFlightRef.current = false;
-                  onWriteState?.("settled");
-                  // The server's own message is dropped on purpose. Every way this
-                  // write can fail leaves the changes intact, and that — not which
-                  // race lost — is the thing the player needs told.
-                  setError(copy.refused);
-                  return;
-                }
-                // The version's real size, read by the write after it wrote, and
-                // the purchase it decided under the deck's own row lock rather
-                // than the one this page was rendered with — an availability
-                // change between the two would have the receipt quote a figure
-                // for a version nobody wrote. Copies and not rows, matching
-                // `buyCount`: a card wanted three times and held once is two.
-                // Spoken into the region that outlives this component, because the
-                // next thing that happens is leaving the page it is on.
-                // A null `buy` is the write saying its claim read failed, not that
-                // the purchase came to nothing, so the clause about buying is
-                // dropped rather than spoken as a zero.
-                draftAnnouncer().textContent =
-                  result.buy === null
-                    ? copy.announcedBuyUnknown(result.number, result.cardCount)
-                    : copy.announced(
-                        result.number,
-                        result.cardCount,
-                        result.buy.reduce((n, a) => n + a.shortfall, 0),
-                      );
-                // With the receipt hash: the deck page's version line reads it,
-                // takes focus, and clears it. Without it the navigation would
-                // leave focus on the body of a page whose one changed line is
-                // several screens of deck above the fold.
-                router.push(`/decks/${deckId}${COMMIT_RECEIPT_HASH}`);
-              });
-            }}
-          >
-            <SteadyLabel hold={[copy.ctaPending, copy.cta(version)]}>{pending ? copy.ctaPending : copy.cta(version)}</SteadyLabel>
-          </PrimaryButton>
-          {/* Never over the page: a refused commit changed nothing, so the sheet
-              stays open with the note still in it. */}
-          {error && <MutationError message={error} />}
-        </div>
-        {/* The ghost, in the quieter ink the design gives a way out that changes
-            nothing. */}
-        <GhostButton
-          {...held(pending)}
-          onClick={() => {
-            if (!pending) onCancel();
-          }}
-          className={`${BAR_BUTTON} min-h-[44px] md:min-h-0 md:py-[11px] md:px-[16px] text-[13.5px] font-medium text-[color:var(--fg-muted)]`}
-        >
-          {copy.cancel}
-        </GhostButton>
+        {discardConfirm ?? (
+          <>
+            <span className="order-first md:order-last">{footer}</span>
+            {/* A column holding the CTA and the refusal it belongs to, because the
+                design writes the message directly under the button at both widths —
+                a `w-full` message inside the bar itself landed after `Cancel` on the
+                desktop row, beside the figures. */}
+            <div className="flex flex-col gap-[8px]">
+              {/* The app's bone CTA, which is the cream-on-ink fill the design draws:
+                  `--fg` on `--bg` are those two colours. Its hover and its disabled
+                  appearance come with it rather than being restated here. */}
+              <PrimaryButton
+                disabled={commitDisabled || unresolved}
+                {...waiting(pending)}
+                className={`${BAR_BUTTON} min-h-[48px] md:min-h-0 md:py-[11px] md:px-[20px] text-[14px]`}
+                onClick={() => {
+                  if (pending || inFlightRef.current) return;
+                  inFlightRef.current = true;
+                  setError(null);
+                  // Before the transition, not inside it: the host has to know in
+                  // the same tick as the click, or a restore pressed in the window
+                  // before this child re-renders reads the guard as open.
+                  onWriteState?.("writing");
+                  startTransition(async () => {
+                    let result: CommitResult;
+                    try {
+                      result = await commitDeckVersion(deckId, note);
+                    } catch (e) {
+                      captureClientError("commit.version", e);
+                      // NOT `refused`, which promises the changes are still here. A
+                      // throw can be the version having been written and its reply
+                      // lost, and this sheet would then offer to commit a draft that
+                      // no longer differs from anything. The message says the outcome
+                      // is unknown and the router re-reads the route the sheet's own
+                      // figures came from.
+                      //
+                      // The latch and the host's guard both stay shut. An unknown
+                      // outcome is the one state a second write to this draft must
+                      // not start from, and dismissing this sheet does not settle it.
+                      inFlightRef.current = false;
+                      onWriteState?.("unknown");
+                      setUnresolved(true);
+                      setError(copy.unresolved);
+                      router.refresh();
+                      return;
+                    }
+                    if (!result.ok) {
+                      // A refusal IS settled: the server declined before it wrote,
+                      // so this latch and the host's controls both open again.
+                      inFlightRef.current = false;
+                      onWriteState?.("settled");
+                      // The server's own message is dropped on purpose. Every way this
+                      // write can fail leaves the changes intact, and that — not which
+                      // race lost — is the thing the player needs told.
+                      setError(copy.refused);
+                      return;
+                    }
+                    // The version's real size, read by the write after it wrote, and
+                    // the purchase it decided under the deck's own row lock rather
+                    // than the one this page was rendered with — an availability
+                    // change between the two would have the receipt quote a figure
+                    // for a version nobody wrote. Copies and not rows, matching
+                    // `buyCount`: a card wanted three times and held once is two.
+                    // Spoken into the region that outlives this component, because the
+                    // next thing that happens is leaving the page it is on.
+                    // A null `buy` is the write saying its claim read failed, not that
+                    // the purchase came to nothing, so the clause about buying is
+                    // dropped rather than spoken as a zero.
+                    draftAnnouncer().textContent =
+                      result.buy === null
+                        ? copy.announcedBuyUnknown(result.number, result.cardCount)
+                        : copy.announced(
+                            result.number,
+                            result.cardCount,
+                            result.buy.reduce((n, a) => n + a.shortfall, 0),
+                          );
+                    // With the receipt hash: the deck page's version line reads it,
+                    // takes focus, and clears it. Without it the navigation would
+                    // leave focus on the body of a page whose one changed line is
+                    // several screens of deck above the fold.
+                    router.push(`/decks/${deckId}${COMMIT_RECEIPT_HASH}`);
+                  });
+                }}
+              >
+                <SteadyLabel hold={[copy.ctaPending, copy.cta(version)]}>{pending ? copy.ctaPending : copy.cta(version)}</SteadyLabel>
+              </PrimaryButton>
+              {/* Never over the page: a refused commit changed nothing, so the sheet
+                  stays open with the note still in it. */}
+              {error && <MutationError message={error} />}
+            </div>
+            {/* The ghost, in the quieter ink the design gives a way out that changes
+                nothing. On a phone it shares its row with Discard, at equal widths; without one it is the row. */}
+            <div className="flex gap-[8px] md:contents max-md:[&>button]:flex-1 max-md:[&>button]:px-0">
+              <GhostButton
+                {...held(pending)}
+                onClick={() => {
+                  if (!pending) onCancel();
+                }}
+                className={`${BAR_BUTTON} min-h-[44px] md:min-h-0 md:py-[11px] md:px-[16px] text-[13.5px] font-medium text-[color:var(--fg-muted)]`}
+              >
+                {copy.cancel}
+              </GhostButton>
+              {discardTrigger}
+            </div>
+          </>
+        )}
       </div>
     </section>
   );

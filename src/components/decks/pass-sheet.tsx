@@ -57,7 +57,7 @@ export function PassSheet({
   onAnnounce: (message: string) => void;
 }) {
   if (target.kind === "drafts") return <DraftsSheet {...common} />;
-  // A pass the server no longer lists (an undo, a sweep, a keep-all) has nothing left to show; the
+  // A pass the server no longer lists (an undo, a discard) has nothing left to show; the
   // shell closes the sheet in the same render.
   const pass = passes.find((p) => p.id === target.passId);
   if (!pass) return null;
@@ -108,9 +108,7 @@ function OnePassSheet({
       lead={lineSentence(shown, passBuyCount(shown, cards), false, false)}
       closeLabel={ledger.sheetCloseAria(label)}
       onClose={onClose}
-      // The seed has no Undo in the ledger either, so its sheet offers Done only, and says how it IS reversed in
-      // Undo's place (the ledger's own words; a line, never a press).
-      note={pass.kind === "seed" ? ledger.seedReversal : undefined}
+      // The seed has no Undo in the ledger either, so its sheet offers Done only.
       tallest
       undo={pass.kind === "seed" ? undefined : (
         <>

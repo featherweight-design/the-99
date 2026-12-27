@@ -333,7 +333,6 @@ export function Column({
             // The caption beside the row's art: the name printed on the owned copy it draws.
             name: row.printedName ?? row.name,
             typeLine: row.typeLine,
-            auto: row.auto,
             owned: row.owned,
             // Carried so `AvailabilitySlot` can test it BEFORE `owned` — the
             // shipped slot drew a buy tag on any unowned add, and a printed card
@@ -669,7 +668,7 @@ export function ReviewChanges({
   const writeBusy = writeState !== "idle";
   // The discard question's one hook. The deck page no longer asks it (Commit and
   // Discard live in Review alone), so this is its only door.
-  const discard = useDiscardConfirm(state);
+  const discard = useDiscardConfirm(state, cardCount);
 
   // The version's own size, for the consequence sentence — and `before` IS that
   // version's card list, which is why this page takes no prop for the figure the
@@ -699,8 +698,6 @@ export function ReviewChanges({
   // not somewhere Prev/Next should be able to page back to.
   const siblings = [...orderedIds(rows.in, grouping), ...orderedIds(outRows, grouping)];
 
-  // (The breakdown's auto count is the one figure taken off `rows.in`: the state carries no
-  // per-add auto flag, and the rows carry the deck's own.)
   // Counted off the state's own buckets rather than off `rows.in`, because the
   // state is what every other surface's figure is counted off: the banner, this
   // breakdown and the commit sheet's buy block are one purchase with three
@@ -945,6 +942,35 @@ export function ReviewChanges({
   // than set in the write, so it cannot disagree with the counts beside it.
   const shownColumn = outCount === 0 ? "in" : inCount === 0 ? "out" : shown;
 
+  // One question, in whichever body raised it: the bar, or the commit sheet of a deck with no version.
+  const discardQuestion = (
+    <DiscardConfirm
+      deckId={deckId}
+      state={state}
+      versionCards={firstCommit ? liveCardCount : versionCards}
+      // The question can already be open when a restore starts, and
+      // the trigger's own guard cannot reach it: the trigger is
+      // unmounted while the question is up.
+      //
+      // It reports its own write here too, and that is what keeps the
+      // destructive answer shut after one throws: `pending` goes false
+      // while the outcome is still unknown, and the answer would come
+      // back live over a draft that may already be gone.
+      disabled={writeBusy}
+      onWriteState={reportWrite}
+      onCancel={discard.cancel}
+      // This page is a page about a draft, so once the draft is gone
+      // there is nothing here to read: the route's own guard would
+      // send the reader back on the next render, and going straight
+      // there spares them a frame of two empty columns.
+      // With the receipt hash: this navigation takes the confirm,
+      // its answers and the whole page with it, and the deck page's
+      // version line is where a reader who just discarded needs to
+      // land. See `DISCARD_RECEIPT_HASH`.
+      onDiscarded={() => router.push(`/decks/${deckId}${DISCARD_RECEIPT_HASH}`)}
+    />
+  );
+
   return (
     // The rows open the card modal, and the builder's provider does not reach
     // this route — the review page is its own page, as the update diff is.
@@ -1077,7 +1103,7 @@ export function ReviewChanges({
               headingTone="var(--success)"
               note={
                 state.claimsKnown
-                  ? copy.groupInBreakdown(rows.in.filter((r) => r.auto).length, free, sleeved + buy, proxied)
+                  ? copy.groupInBreakdown(free, sleeved + buy, proxied)
                   : copy.groupInUnknown
               }
               rows={rows.in}
@@ -1146,9 +1172,11 @@ export function ReviewChanges({
               // unmounted while its own write runs, so nothing here knew.
               onWriteState={reportWrite}
               onCancel={closeCommitSheet}
-              // Every auto card in the deck, not the changed ones alone: the commit retires the
-              // flag on all of them (`versions.ts`).
-              autoCount={state.autoCopies ?? 0}
+              // A deck with no version opens on this sheet, so its Discard stands here as well as in the bar behind it.
+              discardTrigger={firstCommit && discard.offered ? (
+                <DiscardTrigger onOpen={discard.open} triggerRef={discard.triggerRef} disabled={writeBusy} />
+              ) : undefined}
+              discardConfirm={firstCommit && discard.confirming ? discardQuestion : undefined}
             />
           ) : (
             // The bar. A dock on the phone — its own plate, ruled off and
@@ -1161,31 +1189,7 @@ export function ReviewChanges({
               {discard.confirming ? (
                 // The question takes the bar's own body: the same two lines and the
                 // same two answers `DiscardConfirm` has always drawn.
-                <DiscardConfirm
-                  deckId={deckId}
-                  state={state}
-                  versionCards={versionCards}
-                  // The question can already be open when a restore starts, and
-                  // the trigger's own guard cannot reach it: the trigger is
-                  // unmounted while the question is up.
-                  //
-                  // It reports its own write here too, and that is what keeps the
-                  // destructive answer shut after one throws: `pending` goes false
-                  // while the outcome is still unknown, and the answer would come
-                  // back live over a draft that may already be gone.
-                  disabled={writeBusy}
-                  onWriteState={reportWrite}
-                  onCancel={discard.cancel}
-                  // This page is a page about a draft, so once the draft is gone
-                  // there is nothing here to read: the route's own guard would
-                  // send the reader back on the next render, and going straight
-                  // there spares them a frame of two empty columns.
-                  // With the receipt hash: this navigation takes the confirm,
-                  // its answers and the whole page with it, and the deck page's
-                  // version line is where a reader who just discarded needs to
-                  // land. See `DISCARD_RECEIPT_HASH`.
-                  onDiscarded={() => router.push(`/decks/${deckId}${DISCARD_RECEIPT_HASH}`)}
-                />
+                discardQuestion
               ) : (
                 <>
                   {/* Both controls in one wrapper, which dissolves on desktop: at
@@ -1210,8 +1214,6 @@ export function ReviewChanges({
                     >
                       {deckVersioningCopy.pending.commitCta((state.version?.number ?? 0) + 1)}
                     </PrimaryButton>
-                    {/* Withheld on a brew, where there is no version for a discard
-                        to land on — the rendering half of the server's own refusal. */}
                     {discard.offered && (
                       <DiscardTrigger
                         onOpen={discard.open}

@@ -477,6 +477,7 @@ vi.mock("../../lib/decks/versions", () => ({
   versionCards: vi.fn(),
   commitVersion: vi.fn(),
   restoreDraftFromVersion: vi.fn(),
+  emptyUncommittedDeck: vi.fn(),
   loadVersionDiff: vi.fn(async () => ({ in: [], out: [], newestAsOf: null })),
 }));
 vi.mock("../../lib/decks/availability-query", () => ({
@@ -520,7 +521,7 @@ vi.mock("../../lib/social/games", async (importActual) => ({
 
 import {
   commitDeckVersion, createDeck, deleteGame, discardDeckDraft, fillDeck, getVersionDiff, logGame,
-  pullCardFromDeck, restoreAutoCards, setCardProxied, setCardLocked, chooseBulkFill,
+  pullCardFromDeck, setCardProxied, setCardLocked, chooseBulkFill,
 } from "./actions";
 import { PROXY_READ_FAILED } from "../../lib/decks/proxies";
 import type { LogGameInput } from "./actions";
@@ -529,7 +530,7 @@ import { proxyCopy } from "../../lib/copy/proxies";
 import { lockedCardsCopy } from "../../lib/copy/locked-cards";
 import { ruleZeroCopy } from "../../lib/copy/rule-zero";
 import {
-  commitVersion, loadVersionDiff, newestVersion, restoreDraftFromVersion, versionCards,
+  commitVersion, loadVersionDiff, newestVersion, emptyUncommittedDeck, restoreDraftFromVersion, versionCards,
   versionLiveAt,
 } from "../../lib/decks/versions";
 import { readDeckOriginAndStart } from "../../lib/precons/start-version";
@@ -1080,128 +1081,6 @@ describe("removeCardFromDeck — a locked card is refused", () => {
     const { removeCardFromDeck } = await import("./actions");
     expect(await removeCardFromDeck(DECK, CARD)).toEqual({ ok: true });
     expect(stamped()).toBe(true);
-  });
-});
-
-describe("restoreAutoCards — the rows come from the client", () => {
-  const DECK = "dddddddd-dddd-dddd-dddd-dddddddddddd";
-  const CARD_A = "11111111-1111-1111-1111-111111111111";
-  const CARD_B = "22222222-2222-2222-2222-222222222222";
-  const CARD_OFF = "33333333-3333-3333-3333-333333333333";
-  const CARD_BANNED = "44444444-4444-4444-4444-444444444444";
-  const CARD_ABSENT = "55555555-5555-5555-5555-555555555555";
-  const CMDR = "cccccccc-cccc-cccc-cccc-cccccccccccc";
-
-  /** requireDeck reads the `decks` table; push a row with the caller's userId
-      to make the deck resolve as owned. The commander lookup takes the first
-      `cards` row; the candidate lookup reads them all. */
-  function ownDeck() {
-    stub.state.decks.push({ id: DECK, userId: "user_1", commanderOracleId: CMDR });
-    stub.state.cards.push(
-      { oracleId: CMDR, commanderLegal: true, colorIdentity: ["B", "R", "G"] },
-      { oracleId: CARD_A, commanderLegal: true, colorIdentity: [] },
-      { oracleId: CARD_B, commanderLegal: true, colorIdentity: ["G"] },
-      { oracleId: CARD_OFF, commanderLegal: true, colorIdentity: ["U"] },
-      { oracleId: CARD_BANNED, commanderLegal: false, colorIdentity: [] },
-    );
-  }
-
-  function restoredRows() {
-    const call = stub.state.insertCalls.find((c) => c.table === "deck_cards");
-    return (call?.values ?? []) as Array<Record<string, unknown>>;
-  }
-
-  it("restores the swept rows as auto", async () => {
-    ownDeck();
-    await restoreAutoCards(DECK, [{ oracleId: CARD_A, quantity: 4 }]);
-    expect(restoredRows()).toEqual([
-      { deckId: DECK, oracleId: CARD_A, quantity: 4, auto: true },
-    ]);
-  });
-
-  it("rejects an oracle id that is not a uuid", async () => {
-    ownDeck();
-    await expect(
-      restoreAutoCards(DECK, [{ oracleId: "'; drop table deck_cards; --", quantity: 1 }]),
-    ).rejects.toThrow("invalid oracle id");
-    expect(restoredRows()).toEqual([]);
-  });
-
-  it.each([0, -1, 100, 1.5, Number.NaN])("rejects the quantity %s", async (quantity) => {
-    ownDeck();
-    await expect(
-      restoreAutoCards(DECK, [{ oracleId: CARD_A, quantity }]),
-    ).rejects.toThrow("invalid quantity");
-    expect(restoredRows()).toEqual([]);
-  });
-
-  // Duplicate ids inside one VALUES list conflict with each other, which
-  // onConflictDoNothing does not cover — Postgres rejects the statement whole.
-  it("collapses a repeated oracle id to one row", async () => {
-    ownDeck();
-    await restoreAutoCards(DECK, [
-      { oracleId: CARD_A, quantity: 1 },
-      { oracleId: CARD_A, quantity: 2 },
-      { oracleId: CARD_B, quantity: 1 },
-    ]);
-    expect(restoredRows().map((r) => r.oracleId)).toEqual([CARD_A, CARD_B]);
-  });
-
-  // Undo puts back what the player had. Refusing it because the result is over
-  // would leave them with neither the cards nor the deletion they undid.
-  it("restores past 99 — the count says Over, the restore is not refused", async () => {
-    ownDeck();
-    stub.state.deckRows.push({ oracleId: CARD_B, quantity: 97 });
-    const restored = await restoreAutoCards(DECK, [{ oracleId: CARD_A, quantity: 3 }]);
-    expect(restored).toBe(3);
-    expect(restoredRows().map((r) => r.oracleId)).toContain(CARD_A);
-  });
-
-  // A card re-added by hand before Undo is skipped by the conflict clause, so
-  // counting it would overstate what this restore actually put back.
-  it("ignores a row already in the deck when counting what it restored", async () => {
-    ownDeck();
-    stub.state.deckRows.push({ oracleId: CARD_A, quantity: 99 });
-    await restoreAutoCards(DECK, [{ oracleId: CARD_A, quantity: 1 }]);
-    expect(restoredRows().map((r) => r.oracleId)).toEqual([CARD_A]);
-  });
-
-  it("writes nothing when the receipt is empty", async () => {
-    ownDeck();
-    await restoreAutoCards(DECK, []);
-    expect(stub.state.insertCalls).toEqual([]);
-  });
-
-  // A substituted oracle id would otherwise land a card the add path refuses.
-  it.each([
-    ["off the commander's identity", CARD_OFF, "off-color-identity"],
-    ["not commander legal", CARD_BANNED, "not-commander-legal"],
-    ["the commander itself", CMDR, "is-commander"],
-    ["absent from the catalog", CARD_ABSENT, "card not found"],
-  ])("refuses a card %s", async (_label, oracleId, message) => {
-    ownDeck();
-    await expect(
-      restoreAutoCards(DECK, [{ oracleId, quantity: 1 }]),
-    ).rejects.toThrow(message);
-    expect(restoredRows()).toEqual([]);
-  });
-
-  // The conflict clause skips a card the player re-added by hand, so counting
-  // the receipt would overstate what the announcement claims to have put back.
-  it("counts only the rows that land", async () => {
-    ownDeck();
-    stub.state.deckRows.push({ oracleId: CARD_A, quantity: 1 });
-    const restored = await restoreAutoCards(DECK, [
-      { oracleId: CARD_A, quantity: 1 },
-      { oracleId: CARD_B, quantity: 4 },
-    ]);
-    expect(restored).toBe(4);
-  });
-
-  it("refuses a deck the player does not own", async () => {
-    await expect(
-      restoreAutoCards(DECK, [{ oracleId: CARD_A, quantity: 1 }]),
-    ).rejects.toThrow("deck not found");
   });
 });
 
@@ -1945,6 +1824,25 @@ describe("discardDeckDraft", () => {
     const result = await discardDeckDraft(DECK_ID, VERSION_ID);
     expect(result.ok).toBe(false);
     expect(stub.state.revalidated).toContain(`/decks/${DECK_ID}`);
+  });
+
+  // Null is a deck that was never committed: there is no version to restore, so it empties instead.
+  it("empties a deck with no version, and revalidates the decks its pulls were for", async () => {
+    const ASKER = "66666666-6666-4666-8666-666666666666";
+    vi.mocked(emptyUncommittedDeck).mockImplementation(async (_d, onReleased) => {
+      onReleased?.([ASKER]);
+      return "emptied";
+    });
+    expect((await discardDeckDraft(DECK_ID, null)).ok).toBe(true);
+    expect(emptyUncommittedDeck).toHaveBeenCalledWith(DECK_ID, expect.any(Function));
+    expect(restoreDraftFromVersion).not.toHaveBeenCalled();
+    expect(stub.state.revalidated).toContain(`/decks/${DECK_ID}`);
+    expect(stub.state.revalidated).toContain(`/decks/${ASKER}`);
+  });
+
+  it("refuses to empty a deck that was committed in the meantime", async () => {
+    vi.mocked(emptyUncommittedDeck).mockResolvedValue("moved");
+    expect((await discardDeckDraft(DECK_ID, null)).ok).toBe(false);
   });
 
   it("refuses a version id that is not a uuid without touching the database", async () => {

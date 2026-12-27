@@ -78,4 +78,14 @@ describe("BuilderShell: arriving from a commit or a discard", () => {
     render(shell(null));
     expect(scrollTo.mock.calls).toEqual(Array.from({ length: times }, () => [0, 0]));
   });
+
+  // No version line to take the focus: the deck's name does, once, and the hash goes.
+  it("lands a never-committed deck's discard on the deck's name", () => {
+    vi.stubGlobal("scrollTo", vi.fn());
+    history.replaceState(null, "", `/decks/deck-1${DISCARD_RECEIPT_HASH}`);
+    render(shell(null));
+    expect(document.activeElement?.tagName).toBe("H1");
+    expect(window.location.hash).toBe("");
+    expect(window.location.pathname).toBe("/decks/deck-1");
+  });
 });

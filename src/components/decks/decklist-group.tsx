@@ -94,14 +94,6 @@ export function DecklistGroup({
     (sum, c) => sum + (spentOracleIds.has(c.oracleId) ? 0 : c.quantity),
     footerCount,
   );
-  // Auto tally: how many cards in this group still carry the auto flag. Spent
-  // cards are excluded for the same reason as the count — each spent slot is
-  // already gone from the player's perspective.
-  const autoCount = cards.reduce(
-    (sum, c) => sum + (!spentOracleIds.has(c.oracleId) && c.auto ? c.quantity : 0),
-    0,
-  );
-
   return (
     <div {...{ [DECK_CARDS_ATTR]: "" }} className="mb-[16px] md:mb-[20px]">
       <DecklistGroupHeader
@@ -110,7 +102,6 @@ export function DecklistGroup({
         note={note}
         noteColor={noteColor}
         noteEveryWidth={noteEveryWidth}
-        autoCount={autoCount}
         diamond
         toggle={fold}
         headingId={fold ? `${fold.panelId}-head` : undefined}

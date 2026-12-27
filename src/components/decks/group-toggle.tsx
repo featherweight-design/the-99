@@ -5,7 +5,6 @@
 // §Decklist Group Toggle (design table).
 
 import { useState, type ReactNode } from "react";
-import { AutoMenu, BULK_BUTTON_BASE } from "./clear-auto";
 import { LockMark } from "./lock-mark";
 import { lockedCardsCopy } from "../../lib/copy/locked-cards";
 import { FilterPanel } from "../ui/filter-panel";
@@ -68,14 +67,6 @@ export const DECK_VIEWS: readonly [ViewToggleOption<DeckView>, ViewToggleOption<
   { value: "card", glyph: "▦", label: viewToggleCopy.deck.card },
 ];
 
-/**
- * One prop, not two handlers. The cluster renders only when both answers are
- * available, so as separate optional props a caller passing just the sweep
- * would drop the whole cluster with neither a type error nor a runtime signal.
- * Bundled, the pair cannot be half-supplied.
- */
-export type AutoControls = { onClear: () => void; onKeepAll: () => void };
-
 type GroupToggleProps = {
   shoppingCount: number;
   filter: "all" | "shopping";
@@ -85,12 +76,6 @@ type GroupToggleProps = {
    *  an optional pair would let a caller drop the control with no signal. */
   view: DeckView;
   onViewChange: (v: DeckView) => void;
-  /** Number of untouched auto cards. The button is absent at 0. */
-  autoCount?: number;
-  sweepPending?: boolean;
-  keepAllPending?: boolean;
-  /** Absent on surfaces with no fill to answer for. */
-  autoControls?: AutoControls;
   /** Summed over the same cards the Shopping pill counts — one fact, two
       renderings, so they can never disagree on screen. */
   priceSummary?: PriceSummary | null;
@@ -114,8 +99,6 @@ type GroupToggleProps = {
    */
   lockMode?: boolean;
   onLockModeChange?: (on: boolean) => void;
-  /** Auto COPIES whose card is locked (T3): Clear's label counts `autoCount` less these. */
-  lockedAutoCount?: number;
   /**
    * Present means the control is `All · Shopping | Stats` (the deck list always passes it; the empty
    * deck's bar does not). While `open`, the segment is the selected one and every list tool steps
@@ -130,6 +113,10 @@ type GroupToggleProps = {
   notes?: { open: boolean; count: number; onChange: (open: boolean) => void };
 };
 
+/** `min-h-[44px]` only below md, where the box is a phone target. */
+const LOCK_BUTTON =
+  "font-mono text-[12px] bg-transparent border rounded-[8px] px-[12px] min-h-[44px] md:min-h-0 py-[6px] cursor-pointer";
+
 /**
  * `Lock cards`, which reads `Done` while the mode runs. Exported for the About page's Locked
  * cards figure, which draws it above the rows in the mode.
@@ -140,7 +127,7 @@ export function LockModeButton({ lockMode, onToggle }: { lockMode: boolean; onTo
       type="button"
       onClick={onToggle}
       data-lock-mode={lockMode ? "on" : "off"}
-      className={`${BULK_BUTTON_BASE} inline-flex items-center gap-[7px] min-w-[116px] justify-center ${
+      className={`${LOCK_BUTTON} inline-flex items-center gap-[7px] min-w-[116px] justify-center ${
         lockMode ? "text-accent-text border-accent" : "text-fg-body border-border-strong"
       }`}
     >
@@ -165,10 +152,6 @@ export function GroupToggle({
   onGroupingChange,
   view,
   onViewChange,
-  autoCount = 0,
-  sweepPending = false,
-  keepAllPending = false,
-  autoControls,
   priceSummary = null,
   provenance = null,
   shoppingCards,
@@ -178,7 +161,6 @@ export function GroupToggle({
   onSortAnnounce,
   lockMode = false,
   onLockModeChange,
-  lockedAutoCount = 0,
   stats,
   notes,
 }: GroupToggleProps) {
@@ -201,14 +183,11 @@ export function GroupToggle({
   // list of things to buy, and there is nothing on it to lock from here. A locked row keeps its
   // mark there; setting or clearing a lock happens only in the mode, in the All view.
   const lockAvailable = onLockModeChange !== undefined && filter === "all";
-  // The act cluster's gate (addendum F3, delta 1): Lock cards alone is reason enough to draw it; with the switch off it
-  // reduces to the gate it had before.
   // The phone toolbar is two explicit rows (R4 D2): the act cluster with the view well at the right edge, then
   // grouping and sort. Built with `order` and a full-width break instead of incidental wrapping, so cluster 3
   // is `contents` below `md:` and its parts order against the act cluster. From `md:` every `order` resets and
   // the row reads as one line.
-  const phoneActRow = autoCount > 0 || lockAvailable || filter === "all";
-  const actCluster = lockAvailable || autoCount > 0;
+  const phoneActRow = lockAvailable || filter === "all";
   // Addendum G1: with Stats or Notes open the toolbar row holds only the panel's provenance line (the switch lives in
   // the tab bar), left-aligned at every width. With no line to show (Notes with no open notes) the row is not drawn
   // at all, rather than an empty bordered strip under the tab bar.
@@ -221,10 +200,7 @@ export function GroupToggle({
        column — left on the outer element they would centre the pills and turn
        the 7/10px pill gap into the gap above the strip. */
     <div className="@container/deckbar flex flex-col px-[16px] py-[9px] md:px-[26px] md:pt-[14px] md:pb-[10px] border-b border-b-[color:var(--border)] border-[color:var(--border)] md:border-b-0">
-      {/* `flex-wrap`: at 390px the row carries the panel switch, two bulk auto
-          controls and the grouping switch, and without it the last of them is
-          pushed off the edge. The auto cluster is one flex child, so it wraps
-          whole rather than splitting the pair across two lines. */}
+      {/* `flex-wrap`: the phone's two rows, broken by the full-width item below. */}
       <div className="flex flex-wrap items-center gap-[7px] md:gap-[10px]">
         {/* R4: the All · Shopping · Stats · Notes switch lives in the tab bar (`PinnedDeckWell`), not here. */}
 
@@ -241,54 +217,12 @@ export function GroupToggle({
         {!panelOpen && (
         <>
 
-        {/* The auto-lifecycle menu: the `N auto` trigger that holds Keep all and Clear all auto.
-            Absent at zero, disabled only while one of its own writes runs. Not
-            gated on autoCount here: the component decides its own absence at
-            zero. */}
-        {/* CLUSTER 2 — act on the cards. One flex child, in both note forms.
-            `clear-auto.tsx` draws the auto menu; the
-            draft note used to sit outside that wrapper as a child of this row,
-            which made the handoff's stated invariant — the row wraps between
-            clusters and never inside one — false in exactly the variant nobody
-            had measured, and spent a 10px gap the desktop line could not afford
-            at 2px of margin. The wrapper is absent entirely when there is
-            neither a note nor an auto cluster, rather than collecting a gap. */}
-        {actCluster && (
-          <span
-            /* Gated on VISIBLE CONTENT, not on `autoControls` — `BuilderShell`
-               passes that object whether or not there is anything to act on, so
-               testing it kept an empty wrapper (and the row's gap) in the
-               toolbar at every count of zero. The same predicate as the
-               act cluster's gate, for the same reason.
-               The wrapper also takes its CONTENTS' breakpoint, for the same reason.
-               Below `md:`
-               the draft note is hidden and a zero-count auto cluster renders
-               nothing, so an unconditional wrapper would be an empty flex child
-               collecting the toolbar's 7px gap and spacing the row for content
-               nobody can see. `empty:hidden` covers the remaining case — a
-               wrapper whose children all declined to render at this width. */
-            className="order-1 flex flex-none flex-wrap items-center gap-[8px] empty:hidden md:order-none"
-          >
-        {autoControls && (
-          <AutoMenu
-            count={autoCount}
-            onClear={autoControls.onClear}
-            pending={sweepPending}
-            onKeepAll={autoControls.onKeepAll}
-            keepAllPending={keepAllPending}
-            lockedCount={lockedAutoCount}
-            lockMode={lockMode}
-          />
-        )}
-
-        {/* Lock cards: the LAST child of cluster 2, so the row still wraps between clusters and
-            never inside one. The bulk pair's box plus the icon's gap, and a minimum width so
-            `Done` keeps the box `Lock cards` drew. No `aria-label` and no `aria-pressed`
-            (audit T6): the name is the visible label, and entering and leaving the mode are
-            said in the builder's live region. */}
+        {/* CLUSTER 2: act on the cards. Lock cards, with a minimum width so `Done` keeps the box `Lock cards` drew.
+            No `aria-label` and no `aria-pressed` (audit T6): the name is the visible label, and entering and leaving
+            the mode are said in the builder's live region. */}
         {lockAvailable && (
-          <LockModeButton lockMode={lockMode} onToggle={() => onLockModeChange(!lockMode)} />
-        )}
+          <span className="order-1 flex flex-none items-center md:order-none">
+            <LockModeButton lockMode={lockMode} onToggle={() => onLockModeChange(!lockMode)} />
           </span>
         )}
 

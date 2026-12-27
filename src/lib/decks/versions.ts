@@ -236,7 +236,7 @@ async function commitVersionIn(
     .where(eq(deckVersions.id, inserted.id));
 
   // `for update` on the draft rows, not merely the deck row above. Most of the
-  // paths that edit `deck_cards` — a quantity decrement, an auto-fill sweep —
+  // paths that edit `deck_cards` — a quantity decrement, a fill's undo —
   // never touch the deck row, so its lock does not serialize them. A row lock
   // does, because their own UPDATE takes the same one.
   const rows = await tx.select({
@@ -303,7 +303,7 @@ async function commitVersionIn(
   await clearDormantLocks(tx, deckId);
   // A COMMIT RETIRES `auto`. The flag marks a card the app placed and the player has not yet
   // confirmed, and committing the list is that confirmation, whole: every card in it is now one the
-  // player chose to keep. So the chips, Keep all and Clear all auto go with it, on the first commit
+  // player chose to keep. On the first commit
   // and every later one (Hugh, 2026-09-28). After the snapshot above, so the rows it locked are the
   // rows this clears.
   await tx.update(deckCards)
@@ -330,7 +330,7 @@ async function commitVersionIn(
  *
  * `auto` is deliberately reset to false on every restored row. A version is a
  * list the player committed to, so nothing in it is an unclaimed suggestion,
- * and leaving the flag set would let a later sweep delete cards out of a
+ * and leaving the flag set would let a later undo delete cards out of a
  * committed deck.
  *
  * `versionId` is what the caller believes the newest version to be, and it is
@@ -340,8 +340,8 @@ async function commitVersionIn(
  * leave the deck reading as a draft against a version nobody edited. "moved"
  * is that case, and nothing is written — the caller sends the reader back to a
  * page that now says something different. A deck holding no version at all is
- * the same answer: there is nothing behind the draft to land on, and emptying
- * it would delete a whole brew.
+ * the same answer: there is nothing behind the draft to land on. Emptying a
+ * deck that was never committed is `emptyUncommittedDeck`, asked for by name.
  */
 export async function restoreDraftFromVersion(
   deckId: string,
@@ -428,6 +428,41 @@ export async function restoreDraftFromVersion(
     await clearPendingPicks(tx, deckId);
     onReleased?.(askers);
     return "restored";
+  });
+}
+
+/**
+ * Discard on a deck that has never been committed: every card goes, locked and hand-added ones
+ * too, and the deck is its commander again.
+ *
+ * "moved" is a commit that landed between the caller's read and this transaction: the deck has a
+ * version now, the question the player answered was about a deck without one, and nothing is
+ * written.
+ */
+export async function emptyUncommittedDeck(
+  deckId: string,
+  /** As `restoreDraftFromVersion`'s: the decks this deck's pulls were for. Only on "emptied". */
+  onReleased?: (askingDeckIds: string[]) => void,
+): Promise<"emptied" | "moved"> {
+  return db.transaction(async (tx) => {
+    // The same two locks, in the same order, as `restoreDraftFromVersion` and for its reasons.
+    const [deck] = await tx.select({ id: decks.id }).from(decks).where(eq(decks.id, deckId)).for("update");
+    if (!deck) throw new Error("deck not found");
+    await tx.select({ oracleId: deckCards.oracleId })
+      .from(deckCards).where(eq(deckCards.deckId, deckId)).for("update");
+    if (await newestVersion(deckId, tx)) return "moved";
+
+    await tx.delete(deckCards).where(eq(deckCards.deckId, deckId));
+    await tx.delete(deckUnresolvedRows).where(eq(deckUnresolvedRows.deckId, deckId));
+    await pruneOrphanProxies(tx, deckId);
+    await pruneOrphanLocks(tx, deckId);
+    // Nothing brings these cards back, so a removed card's lock is over too.
+    await clearDormantLocks(tx, deckId);
+    await touchDeck(tx, deckId);
+    const askers = await clearPullReleases(tx, deckId);
+    await clearPendingPicks(tx, deckId);
+    onReleased?.(askers);
+    return "emptied";
   });
 }
 

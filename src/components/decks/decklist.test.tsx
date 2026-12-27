@@ -44,7 +44,6 @@ vi.mock("../../app/decks/actions", () => ({
   getDeckSuggestions: vi.fn(async () => ({ suggestions: [], degraded: false })),
   addCardToDeck: vi.fn(),
   removeCardFromDeck: vi.fn(),
-  keepAutoCard: vi.fn(),
   deleteDeck: vi.fn(),
   renameDeck: vi.fn(),
 }));
@@ -150,7 +149,6 @@ function renderDecklist(
     announceUndo: vi.fn(),
     reportRemoveFailure: vi.fn(),
     deleteRow: vi.fn(),
-    keep: vi.fn(),
   };
 
   // `Decklist` takes `pendingChanges` as a PROP, but the tiles below it read the
@@ -640,16 +638,11 @@ describe("the Shopping footer counts the trip and not where the cards came from"
   });
 });
 
-describe("Shopping draws no auto tag", () => {
-  it("leaves the tag off an auto row there, and keeps it on the same row in the deck", () => {
-    renderDecklist([rampOwned, rampUnowned]);
-    // rampUnowned has auto=true.
-    expect(screen.queryByText(recommendationsCopy.auto.tag)).not.toBeInTheDocument();
-  });
-
-  it("keeps the tag on the same row in the deck's own list", () => {
-    renderDecklist([rampOwned, rampUnowned], { filter: "all" });
-    expect(screen.getAllByText(recommendationsCopy.auto.tag).length).toBeGreaterThan(0);
+describe("no list marks a card as the app's", () => {
+  // rampUnowned has auto=true.
+  it.each(["all", "shopping"] as const)("draws no auto tag and no count of them under %s", (filter) => {
+    renderDecklist([rampOwned, rampUnowned], { filter });
+    expect(document.body.textContent).not.toMatch(/\bauto\b/);
   });
 });
 
@@ -690,7 +683,7 @@ describe("a Shopping row is one 34px line and prints no EDHREC figure (foil adde
         <AddOptimisticCardProvider value={{
           add: vi.fn(), remove: vi.fn(), markSpent: vi.fn(),
           announceUndo: vi.fn(), reportRemoveFailure: vi.fn(),
-          deleteRow: vi.fn(), keep: vi.fn(),
+          deleteRow: vi.fn(),
         }}>
           <DecklistRow deckId="d1" card={rampUnowned} shoppingFigure={42}  newestAsOf={null}/>
         </AddOptimisticCardProvider>
@@ -707,7 +700,7 @@ describe("a Shopping row is one 34px line and prints no EDHREC figure (foil adde
         <AddOptimisticCardProvider value={{
           add: vi.fn(), remove: vi.fn(), markSpent: vi.fn(),
           announceUndo: vi.fn(), reportRemoveFailure: vi.fn(),
-          deleteRow: vi.fn(), keep: vi.fn(),
+          deleteRow: vi.fn(),
         }}>
           <DecklistRow deckId="d1" card={rampUnowned} shoppingFigure={42}  newestAsOf={null}/>
         </AddOptimisticCardProvider>
@@ -727,7 +720,7 @@ describe("a Shopping row is one 34px line and prints no EDHREC figure (foil adde
         <AddOptimisticCardProvider value={{
           add: vi.fn(), remove: vi.fn(), markSpent: vi.fn(),
           announceUndo: vi.fn(), reportRemoveFailure: vi.fn(),
-          deleteRow: vi.fn(), keep: vi.fn(),
+          deleteRow: vi.fn(),
         }}>
           <DecklistRow deckId="d1" card={{ ...rampUnowned, quantity: 4 }} shoppingFigure={42}  newestAsOf={null}/>
         </AddOptimisticCardProvider>
@@ -748,7 +741,7 @@ describe("an All row is one 34px line and prints no figure", () => {
         <AddOptimisticCardProvider value={{
           add: vi.fn(), remove: vi.fn(), markSpent: vi.fn(),
           announceUndo: vi.fn(), reportRemoveFailure: vi.fn(),
-          deleteRow: vi.fn(), keep: vi.fn(),
+          deleteRow: vi.fn(),
         }}>
           <DecklistRow deckId="d1" card={rampUnowned}  newestAsOf={null}/>
         </AddOptimisticCardProvider>

@@ -1,4 +1,4 @@
-// The lock's SQL, rendered: what a sweep's delete actually asks. The figure (a locked card staying)
+// The lock's SQL, rendered: what a delete that spares locked cards actually asks. The figure (a locked card staying)
 // is `probe:locks`'s; this pins the question, which a component test can never see.
 import { readFileSync } from "node:fs";
 import { assertNamedFiles } from "../../../scripts/lib/named-files.mjs";
@@ -27,8 +27,8 @@ describe("notLiveLocked", () => {
   });
 });
 
-// L3: the two auto-card sweeps never cut a locked card. Static, for the reason `prune-proxies.test.ts`
-// is: the rule is about where a filter APPEARS, and both sweeps live in a "use server" module whose
+// L3: a pass's Undo never cuts a locked card. Static, for the reason `prune-proxies.test.ts`
+// is: the rule is about where a filter APPEARS, and the Undo lives in a "use server" module whose
 // SQL no unit test here executes. `probe:locks` proves the predicate against a real Postgres.
 //
 // Named at collection time: the describes below read these at their top, so a moved file would otherwise surface as a raw ENOENT.
@@ -41,19 +41,12 @@ function body(source: string, name: string): string {
   return source.slice(start, next < 0 ? undefined : next);
 }
 
-describe("the sweeps filter locked cards", () => {
+describe("a pass's Undo filters locked cards", () => {
   const actions = readFileSync("src/app/decks/actions.ts", "utf8");
 
   // The EXACT form, never a bare count: the filter as the last clause of the write's `and(...)`, so a
   // call left somewhere else in the body does not pass for it.
   const LAST_CLAUSE = /notLiveLocked\(\),\n\s*\)\)/g;
-
-  it("clearAutoCards puts the filter last in its delete's where", () => {
-    const fn = body(actions, "clearAutoCards");
-    expect(fn.match(/notLiveLocked\(\)/g)?.length).toBe(1);
-    expect(fn.match(LAST_CLAUSE)?.length).toBe(1);
-    expect(fn.indexOf("tx.delete(deckCards)")).toBeLessThan(fn.search(LAST_CLAUSE));
-  });
 
   // Two writes remove a pass's copies: the delete, and the decrement of a stack the player grew,
   // which removes copies with no delete at all. Both must carry the filter.

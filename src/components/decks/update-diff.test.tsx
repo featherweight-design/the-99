@@ -318,13 +318,9 @@ describe("UpdateDiff groups", () => {
     expect(namesClaimant("in")).toBe(true);
   });
 
-  it("keeps the auto slot's width on a removal the app did not place", () => {
-    const { container } = renderDiff({ out: [row("out-1", { auto: false })] });
-    const marker = Array.from(container.querySelectorAll("span")).find(
-      (s) => s.textContent === "auto",
-    );
-    expect(marker).toBeDefined();
-    expect(marker!.className).toContain("invisible");
+  it("draws no auto tag on a card the app placed", () => {
+    const { container } = renderDiff({ out: [row("out-1", { auto: true })] });
+    expect(container.textContent).not.toMatch(/\bauto\b/);
   });
 });
 

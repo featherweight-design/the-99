@@ -5,7 +5,7 @@
 "use client";
 
 import { captureClientError } from "../../lib/sentry/capture-client";
-import { COMMIT_RECEIPT_HASH, DISCARD_RECEIPT_HASH } from "./draft-announcer";
+import { COMMIT_RECEIPT_HASH, DISCARD_RECEIPT_HASH, focusDeckName } from "./draft-announcer";
 import { windowToTop } from "../ui/scroll-reset";
 import { useStoredView } from "../ui/use-stored-view";
 import { DECK_GROUPING_KEY, isDeckGrouping } from "../../lib/copy/deck-sort";
@@ -82,15 +82,9 @@ import type { PulledCard } from "../../lib/decks/pull-many";
 import { deckTodo } from "../../lib/decks/todo";
 import { CardFan } from "../marks";
 import { Crown } from "../ui/crown";
-import { addPanelCopy, builtFragment, shortCommanderName } from "../../lib/copy/decks-builder";
+import { addPanelCopy, shortCommanderName } from "../../lib/copy/decks-builder";
 import { recommendationsCopy } from "../../lib/copy/recommendations";
-import {
-  clearAutoCards,
-  keepAllAutoCards,
-  restoreAutoCards,
-  setBasicQuantity,
-  type SweptRow,
-} from "../../app/decks/actions";
+import { setBasicQuantity } from "../../app/decks/actions";
 import { saveDeckDescription, saveDeckWinNote } from "../../app/decks/tuning-actions";
 import { Decklist } from "./decklist";
 import { MaybeBox } from "./maybe-box";
@@ -614,19 +608,14 @@ export function BuilderShell({
   );
   const isDesktop = useIsDesktop();
 
-  // True while the top-off commit is writing. Clearing the auto cards mid-write
-  // would race the pass being placed, so AutoMenu is disabled for the
-  // duration (design table states 3 and 8).
-  const [fillInflight, setFillInflight] = useState(false);
-
   // The pass sheet (deck messages PR 3): one pass's cards, from the ledger's `Show these N`, or the
   // cards other drafts want too, from the foot. One target at a time, for the visit.
   const [passSheet, setPassSheet] = useState<PassSheetTarget | null>(null);
   // The role whose cards are open (small items 11, item 1): one list and one open state for the strip's tiles
   // and What we counted's role rows.
   const [roleSheet, setRoleSheet] = useState<MixRole | null>(null);
-  // A pass the incoming summaries no longer list, or list with nothing still here (an undo, a sweep,
-  // a keep-all: the ledger keeps such a pass as a quiet line), takes its sheet with it. Adjusted
+  // A pass the incoming summaries no longer list, or list with nothing still here (an undo, a discard,
+  // say: the ledger keeps such a pass as a quiet line), takes its sheet with it. Adjusted
   // during render, so the stale sheet never paints.
   if (passSheet?.kind === "pass" && !fillPasses.some((p) => p.id === passSheet.passId && p.live > 0)) setPassSheet(null);
 
@@ -657,9 +646,6 @@ export function BuilderShell({
     addOptimisticCard,
     removeOptimisticCard,
     deleteOptimisticRow,
-    keepOptimisticCard,
-    sweepOptimisticAuto,
-    keepAllOptimisticAuto,
     setOptimisticQuantity,
   } = useOptimisticDeckCards(deck.cards, deck.unresolvedRows);
   // Whether the import arrived with unresolved lines, fixed at arrival: the owned strip's head is a claim about what
@@ -676,7 +662,7 @@ export function BuilderShell({
     update: updateArrival,
   });
   // The basics stepper's save queue, one for the deck (`basic-counts.tsx`): it outlives a List ↔ Card switch,
-  // and Clear auto and the Add panel flush it before writing the rows it would race. Built once, and handed
+  // and the Add panel flushes it before writing the rows it would race. Built once, and handed
   // this render's prediction and router after each commit; a press always comes after one.
   const appRouter = useContext(AppRouterContext);
   const [, startBasicCount] = useTransition();
@@ -765,6 +751,15 @@ export function BuilderShell({
   useLayoutEffect(() => {
     const { hash } = window.location;
     if (hash === COMMIT_RECEIPT_HASH || hash === DISCARD_RECEIPT_HASH) windowToTop();
+  }, []);
+  // A deck that was never committed draws no version line, so its discard lands focus on the deck's name.
+  const committed = Boolean(draft?.version);
+  useEffect(() => {
+    if (committed || window.location.hash !== DISCARD_RECEIPT_HASH) return;
+    focusDeckName();
+    mirrorUrl(`${window.location.pathname}${window.location.search}`);
+    // Arrival only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // An arrival on Analysis by its address (the welcome sheet's Try it, Overview) lands on the pane, once.
   useEffect(() => {
@@ -1288,32 +1283,14 @@ export function BuilderShell({
   // an undo succeeded rather than a list from before it.
   const [spentSlots, setSpentSlots] = useState<Record<string, { card: DeckDetailCard; landed: boolean; sent?: true }>>({});
 
-  // The swept rows from a clearAutoCards action. Null means no sweep has run
-  // (or it has been undone/navigated away). Lives beside spentSlots: it is decklist
-  // state, and its lifetime is the current route per PR #204. Never a timer.
-  const [sweptRows, setSweptRows] = useState<SweptRow[] | null>(null);
-  // The sweep's optimistic removal has to be dispatched inside a transition or
-  // React discards it, so the pending flag is the transition's rather than
-  // hand-rolled state.
-  const [sweepPending, startSweep] = useTransition();
-  // Its own transition rather than the sweep's: the two are mutually exclusive
-  // on screen, but sharing one would leave the failed control unable to say
-  // which write the message belongs to.
-  const [keepAllPending, startKeepAll] = useTransition();
-  const [autoError, setAutoError] = useState<string | null>(null);
-
   // Unresolved rows keep the builder out of the empty state: a deck whose every
   // line failed to match has nothing built, but it has plenty to show and act on.
   // A spent slot does the same — emptying the deck by removing its last card
   // must not swap the undo row out for "a king with no army".
-  // Swept rows are the same shape at deck scale: sweeping an all-auto deck
-  // empties the list, and the empty state would take the sweep receipt — the
-  // only route back — down with it.
   const isEmpty =
     built === 0 &&
     unresolvedRows.length === 0 &&
-    Object.keys(spentSlots).length === 0 &&
-    !sweptRows?.length;
+    Object.keys(spentSlots).length === 0;
   // The cards the decklist draws receipts for — every standing one, in no
   // particular order: the decklist sorts each into its own card's place.
   const spentSlotCards = Object.values(spentSlots).map((r) => r.card);
@@ -1548,142 +1525,9 @@ export function BuilderShell({
     }
   }
 
-  // The auto count and kept count, computed from the optimistic card list.
-  // `autoCount` is how many untouched auto cards remain (these will be swept).
-  // `keptCount` is how many cards have auto=false (kept or player-added).
-  // Both sum quantity rather than counting rows: a fill stacks its basics into
-  // a single row of roughly 37, so a row count would offer to sweep "1 card".
+  // How many of the app's cards the player has not touched, from the optimistic list: the arrival and the ledger read it.
+  // Quantities, not rows: a fill stacks its basics into one row of roughly 37.
   const autoCount = cards.filter((c) => c.auto).reduce((n, c) => n + c.quantity, 0);
-  const keptCount = cards.filter((c) => !c.auto).reduce((n, c) => n + c.quantity, 0);
-  // Locked (L3): a sweep leaves a locked auto card where it is, so Clear counts auto LESS these,
-  // while Keep all still counts every auto card. COPIES, like `autoCount`, so the subtraction is
-  // like from like (audit T3).
-  const lockedAutoCards = cards.filter((c) => c.auto && c.locked);
-  const lockedAutoCount = lockedAutoCards.reduce((n, c) => n + c.quantity, 0);
-  // The receipt's `N locked cards stayed`, fixed at the sweep that left them.
-  const [sweptLockedCount, setSweptLockedCount] = useState(0);
-
-  const handleClearAuto = useCallback(() => {
-    if (sweepPending) return;
-    startSweep(async () => {
-      setAutoError(null);
-      // One edit, not a loop of removals: the server deletes each auto row
-      // whole, while `removeOptimisticCard` takes off a single copy — which
-      // would leave 36 of the fill's 37 basics on screen until revalidation.
-      //
-      // A LOCKED auto card stays (L3): the server's delete skips it, so the prediction keeps it too,
-      // or the card vanishes until revalidation and the announced total is short by its copies.
-      const keep = new Set(lockedAutoCards.map((c) => c.oracleId));
-      // A basic the stepper is still settling is about to be claimed (its save clears `auto`): flush first, or
-      // the sweep deletes the land the player just counted. A save that did not confirm leaves that count
-      // unknown, so the sweep does not run over it.
-      if (!(await basicCounts.flush())) {
-        setAutoError(recommendationsCopy.auto.sweepFailed);
-        return;
-      }
-      sweepOptimisticAuto(keep);
-      try {
-        const removed = await clearAutoCards(deck.id);
-        setSweptRows(removed);
-        setSweptLockedCount(lockedAutoCount);
-        const remaining = deckCounts(cards.filter((c) => !c.auto || keep.has(c.oracleId))).built;
-        const removedCount = removed.reduce((n, r) => n + r.quantity, 0);
-        setAnnouncement(
-          lockedAutoCount > 0
-            ? recommendationsCopy.auto.sweptAnnounceLocked(
-                String(removedCount),
-                String(lockedAutoCount),
-                builtFragment(remaining, bodySize),
-              )
-            : recommendationsCopy.auto.sweptAnnounce(
-                String(removedCount),
-                builtFragment(remaining, bodySize),
-              ),
-        );
-      } catch (e) {
-        captureClientError("builder.sweep", e);
-        // No explicit rollback: the transition ends here and React drops the
-        // predictions with it, putting the rows back from the server list.
-        setAutoError(recommendationsCopy.auto.sweepFailed);
-      }
-    });
-  }, [sweepPending, cards, deck.id, sweepOptimisticAuto, bodySize, lockedAutoCards, lockedAutoCount]);
-
-  // No receipt strip and no undo: a keep takes nothing, so there is nothing for
-  // a receipt to hold open, and an undo would have to write `auto = true` back
-  // across forty rows — the app re-claiming as its own the cards the player has
-  // just declared theirs. The receipts are the tags leaving, the controls going
-  // absent, and one spoken line.
-  const handleKeepAllAuto = useCallback(() => {
-    if (keepAllPending) return;
-    startKeepAll(async () => {
-      setAutoError(null);
-      keepAllOptimisticAuto();
-      try {
-        const kept = await keepAllAutoCards(deck.id);
-        // `keptCount` is the pre-keep figure, so the deck-wide total is the sum.
-        // Both come from the same quantity-summed list the label counts.
-        setAnnouncement(
-          recommendationsCopy.auto.keptAllAnnounce(String(kept), String(keptCount + kept)),
-        );
-      } catch (e) {
-        captureClientError("builder.keep-all", e);
-        setAutoError(recommendationsCopy.auto.keepAllFailed);
-      }
-    });
-  }, [keepAllPending, keptCount, deck.id, keepAllOptimisticAuto]);
-
-  const autoControls = useMemo(
-    () => ({ onClear: handleClearAuto, onKeepAll: handleKeepAllAuto }),
-    [handleClearAuto, handleKeepAllAuto],
-  );
-
-  const handleRestoreAuto = useCallback(async () => {
-    if (!sweptRows) return;
-    // A refused Undo leaves its message beside a receipt the player can click
-    // again; without this the second, successful attempt restores the rows and
-    // still reads as a failure.
-    setAutoError(null);
-    try {
-      // The count comes back from the server rather than off the receipt: a
-      // card the player re-added by hand between the sweep and the Undo is
-      // skipped by the restore, and announcing it would overstate both numbers.
-      const restored = await restoreAutoCards(deck.id, sweptRows);
-      setAnnouncement(
-        recommendationsCopy.auto.sweptRestoredAnnounce(
-          String(restored),
-          builtFragment(deckCounts(cards).built + restored, bodySize),
-        ),
-      );
-      setSweptRows(null);
-    } catch (e) {
-      captureClientError("builder.restore", e);
-      // Keep the receipt so Undo stays reachable — the rows are still gone, so
-      // the sweep's "the deck is unchanged" would be the wrong action and false.
-      setAutoError(recommendationsCopy.auto.restoreFailed);
-    }
-  }, [sweptRows, deck.id, cards, bodySize]);
-
-  // Clear sweep state when the server list changes (revalidation settled).
-  // The sweep receipt is decklist state: it persists across tab switches but
-  // leaves when the player navigates away and the component unmounts.
-  //
-  // This sets state during render on purpose — React's documented "adjusting
-  // state when a prop changes" pattern, not a stray render-phase write. The
-  // `!==` guard makes it converge: React restarts the render immediately, the
-  // stored value now matches, and the branch does not run again. An effect
-  // would be worse here, because it lands a render later and the receipt
-  // would flash back on screen offering to undo a sweep already undone.
-  const [lastServerCardsForSweep, setLastServerCardsForSweep] = useState(deck.cards);
-  if (lastServerCardsForSweep !== deck.cards) {
-    setLastServerCardsForSweep(deck.cards);
-    // The swept rows being back in the server list means the undo landed, so
-    // the receipt has nothing left to offer. A settled sweep leaves them
-    // absent, which is what keeps the receipt on screen.
-    if (sweptRows && sweptRows.every((r) => deck.cards.some((c) => c.oracleId === r.oracleId))) {
-      setSweptRows(null);
-    }
-  }
 
   // Not memoised: `removeOptimisticCard` is rebuilt every render and
   // `announceAdd` follows the card list, so a useMemo here would recompute on
@@ -1695,7 +1539,6 @@ export function BuilderShell({
     announceUndo,
     reportRemoveFailure,
     deleteRow: deleteOptimisticRow,
-    keep: keepOptimisticCard,
     setQuantity: setOptimisticQuantity,
     undo: { restore: addOptimisticCard, reportFailure: reportUndoFailure, failure: undoFailure, removal, sent: sentSlots },
   };
@@ -2187,7 +2030,6 @@ export function BuilderShell({
                     next={row.next}
                     onConsider={openConsider}
                     onAnnounce={setAnnouncement}
-                    onInflight={setFillInflight}
                     openRequest={topOffRequest}
                     // Its cards are on their way: a press is kept, and the list opens when they land.
                     waiting={waiting}
@@ -2521,8 +2363,8 @@ export function BuilderShell({
               >
               <>
               {/* §Empty Builder Mark + empty state (§Empty Builder Mark section).
-                 Branches on deck.filled: a deck reached by deletion congratulates
-                 the sweep; one that was never built welcomes the player. */}
+                 Branches on deck.filled: a deck emptied by deletion or Discard says
+                 where it stands; one that was never built welcomes the player. */}
               <section className="flex flex-col items-center justify-center text-center px-[16px] py-[40px] md:py-[60px] bg-[radial-gradient(400px_220px_at_50%_80%,color-mix(in_oklab,var(--accent)_7%,transparent),transparent_70%)]">
                 {/* §Mark container (mobile). Each breakpoint keeps its own
                     card-mark geometry; the quiet crown sits below both. */}
@@ -2600,7 +2442,7 @@ export function BuilderShell({
                 <Crown tone="quiet" className="mb-[14px]" />
 
                 {deck.filled ? (
-                  /* §Swept-empty branch: deck was filled then cleared by sweep */
+                  /* §Swept-empty branch: deck was filled, then emptied by hand or by Discard before v1 */
                   <>
                     {/* §Swept-empty heading */}
                     <h2
@@ -2702,13 +2544,6 @@ export function BuilderShell({
                 onGroupingChange={setGrouping}
                 onLandTool={pressTool}
                 onUnresolvedExpandedChange={setUnresolvedExpanded}
-                autoCount={autoCount}
-                sweepPending={sweepPending || fillInflight}
-                keepAllPending={keepAllPending || fillInflight}
-                sweptRows={sweptRows}
-                autoError={autoError}
-                autoControls={autoControls}
-                onRestoreAuto={handleRestoreAuto}
                 shoppingFigures={shoppingFigures}
                 newestAsOf={newestAsOf}
                 provenance={provenance}
@@ -2721,8 +2556,6 @@ export function BuilderShell({
                 onAnnounce={setAnnouncement}
                 lockMode={lockMode && filter === "all"}
                 onLockModeChange={setLockMode}
-                lockedAutoCount={lockedAutoCount}
-                sweptLockedCount={sweptLockedCount}
               />
               </DeckPanelContext.Provider>
               </LockCardsProvider>

@@ -7,18 +7,8 @@
 // 358. A class-list assertion cannot see either, and jsdom reports every box at
 // zero.
 //
-// THE STATE THE HANDOFF DID NOT MEASURE is the one this exists for. R1 measured
-// the desktop row with the KEPT note; the *draft* note is a larger string that
-// used to sit outside the auto cluster as its own flex child, bringing another
-// 10px gap to a row defending two. The build wraps it into that cluster, and
-// this proves the row is still one line with a draft note present.
-//
-// WHAT IT DOES NOT PROVE, said plainly: that the wrapper is what saves it. The
-// fixture copies whatever deck the account has, and its auto cluster is
-// narrower than the 1006-of-1008 worst case R1 measured — so with the note put
-// back outside the cluster this run still reports one line. The wrapper is
-// argued from R1's figures and the 10px it returns, and measured only to the
-// extent that the row it produces is one line on a real fixture.
+// The state this exists for is the draft note, the largest string the toolbar row carries: this proves the row is
+// still one line with one present. The auto cluster that shared the row is gone (Hugh, 2026-12-27).
 //
 // Run by hand, and not part of `pnpm test`:
 //   node scripts/probe-deck-sort.mjs
@@ -85,10 +75,7 @@ async function signIn(page) {
 }
 
 /**
- * A deck with BOTH notes reachable: auto cards for the kept/bulk cluster, and a
- * committed version its draft differs from, which is what puts the draft note
- * in that slot. The draft note stands the kept note down, so the two desktop
- * states below are one fixture read twice rather than two fixtures.
+ * A deck with a committed version its draft differs from, which is what puts the draft note in the toolbar.
  */
 async function buildFixture(userId, onCreated) {
   const { rows: template } = await pool.query(
@@ -113,7 +100,6 @@ async function buildFixture(userId, onCreated) {
   // repo's fixture rule exists to prevent.
   onCreated(deckId);
 
-  // `auto` rows, so the `N auto` menu draws (Keep all N, Clear all auto · N inside it).
   await pool.query(
     `insert into deck_cards (deck_id, oracle_id, quantity, auto)
        select $1, oracle_id, quantity, true from deck_cards where deck_id = $2`,
@@ -273,7 +259,7 @@ async function run() {
       await page.goto(`${BASE}/decks/${deckId}`, { waitUntil: "networkidle" });
       await page.waitForTimeout(2_500);
 
-      console.log(`\n=== ${width}px · All, auto cluster and a DRAFT note present`);
+      console.log(`\n=== ${width}px · All, Lock cards and a DRAFT note present`);
       const trigger = onPageRole(page, "button", /Sort the deck list/).first();
       if (await trigger.count() === 0) {
         failures += !report("the toolbar draws a sort trigger", false, "no trigger on the page");
@@ -397,13 +383,6 @@ async function run() {
       // and the row's own 10px is the whole gap. Below it a gap here is the
       // POINT — the well is pushed to the thumb's edge — so asserting its
       // absence would assert against the feature.
-      //
-      // What this does NOT cover: the spacer war itself, which needs the pills
-      // and the cluster sharing one line below `md:`, and this fixture's auto
-      // cluster makes them wrap apart at every width under it. Reproducing it
-      // wants a deck with no auto, no kept note and no draft note — a second
-      // fixture, and a follow-up rather than this round's work. The mechanism is
-      // held by the classes instead: exactly one child grows at any width.
       if (width >= 768) {
         failures += !report(
           `no hole between the sort and the view well at ${width}`,
