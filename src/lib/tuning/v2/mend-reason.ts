@@ -8,7 +8,9 @@ const LEANS = /^(?:so|that|those|these|then|and|but|which|otherwise|instead|also
 
 /** After a sentence about another card went, "it" would read as this one. */
 const LEANS_ON_IT = /^(?:it|its|this)\b/i;
-const ABOUT_THIS = /\b(?:it|its|this)\b|^an? /i;
+const ABOUT_THIS = /\b(?:it|its|this)\b/i;
+/** Another card as the subject: a name of two capitalized words, or one that opens the sentence ("Cultivate would win more"). */
+const NAMES_ANOTHER = /\b[A-Z][\w'’-]+(?:,? (?:of|the|and|to))* [A-Z][\w'’-]+|^(?!(?:You|Your|The|There|These|Those|That)\b)[A-Z][\w'’-]+ (?:would|will|should|could|does|is|has|costs|wins)\b/;
 
 /** A sentence that promises a list, false once one of it is gone. */
 const COUNTS_OUT = /\b(?:two|three|four|\d)\s+(?:problems?|reasons?|things?|ways?|issues?)\b/i;
@@ -34,7 +36,7 @@ export function mendReason(reason: string, breaks: (text: string) => boolean): M
   let elsewhere = false;
   for (const sentence of sentencesOf(reason)) {
     const broken = breaks(sentence);
-    if (broken) elsewhere = !ABOUT_THIS.test(sentence);
+    if (broken) elsewhere = !ABOUT_THIS.test(sentence) && NAMES_ANOTHER.test(sentence);
     gone = broken || (gone && (LEANS.test(sentence) || (elsewhere && LEANS_ON_IT.test(sentence))));
     if (gone && WARNS.test(sentence)) return null;
     if (broken) removed.push(sentence);
