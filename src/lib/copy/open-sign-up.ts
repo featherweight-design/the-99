@@ -6,7 +6,7 @@ import type { Parts } from "./join";
 export const openSignUpCopy = {
   cardType: "Commander companion",
   title: "Make your account",
-  body: "It’s free. Use Google, or type your email.",
+  body: "It’s free. Use Google or type your email.",
   haveOne: "Already on The 99?",
   signIn: "Sign in",
   /** Terms and Privacy are links between these three. */
