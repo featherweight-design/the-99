@@ -15,7 +15,7 @@ import { scanMark } from "../../../lib/scan/marks";
 import { scanThumb } from "./scan-view";
 import { readScanMode, writeScanMode } from "./mode-memory";
 import type { ScanGuess, ScanMode, ScanScreen } from "./scan-view";
-import { addedLeft, scanScreen, toScanGuess } from "./screen-state";
+import { addedLeft, goesUnseen, scanScreen, toScanGuess } from "./screen-state";
 import type { ScanTimer } from "../../../lib/scan/timing";
 
 /** One read of the camera: the detector's and embedder's answer for the frame (2c's module, injected), whether it
@@ -57,6 +57,7 @@ export async function addKept(out: AddOutcome): Promise<boolean> {
 /** What the scanner saw when a card was taken: its closest cards and its photo. */
 /** `empties` is how many empty frames had been read when the card was taken: an add that lands after the frame
  * emptied is a card already out of view, so the next one in is a new copy (R2), not a duplicate (R1). */
+/** `empties`: the frame's empty count then, or -1 when the card had already left it. */
 type Snap = { named: ScanGuess[]; crop: Float32Array | null; empties: number; answer: object | null };
 
 /** The confirmation of the card just added. `mark` is its add's; `gone`: the frame emptied since, for good; `left`:
@@ -157,6 +158,9 @@ export function useCardScan(
   const [server, setServer] = useState<ServerState>({ kind: "idle" });
   const [read, setRead] = useState<{ cardInView: boolean; dark: boolean }>({ cardInView: false, dark: false });
   const [held, setHeld] = useState<ScanGuess | null>(null);
+  // The confirmation the press down began on: it stands until the release, or its button would be replaced under the
+  // finger and the press lost, the feed left frozen.
+  const [heldOn, setHeldOn] = useState<object | null>(null);
   const [lastConfirmed, setAdded] = useState<Added | null>(null);
   // The add whose first `ADDED_MS` are still running: its panel stands whatever the camera sees, and the tray flips.
   const [fresh, setFresh] = useState<object | null>(null);
@@ -273,7 +277,7 @@ export function useCardScan(
     const publish = (s: ServerState, at: number) => {
       setServer(s);
       noteAdded(s);
-      if (s.kind !== "idle") unseen = null;
+      if (!goesUnseen(s, scanner.waiting())) unseen = null;
       else if (unseen === null) unseen = at;
       else if (at - unseen >= ADDED_UNSEEN_MS) setAdded((a) => (a && !a.left ? { ...a, left: true } : a));
     };
@@ -350,7 +354,8 @@ export function useCardScan(
   // token's gives way to the pick, whose tiles say how many are on (token scan pick P6).
   const isFresh = lastConfirmed !== null && lastConfirmed.mark === fresh;
   const stands = lastConfirmed !== null && !lastConfirmed.gone && !lastConfirmed.left && lastConfirmed.guess.kind !== "token" && (listed.get(lastConfirmed.guess.oracleId) ?? 0) > 0;
-  const added = isFresh || stands ? lastConfirmed : null;
+  const pressed = lastConfirmed !== null && held !== null && heldOn === lastConfirmed.mark;
+  const added = isFresh || stands || pressed ? lastConfirmed : null;
 
   const inputs = { blocked, server, cardInView: read.cardInView, dark: read.dark, held, added, onList: listed, lastAdded, dismissed };
   // The screen as the camera reads it, before Normal's printing step takes the panel over.
@@ -570,6 +575,17 @@ export function useCardScan(
     writeScanMode(depsRef.current.storage === undefined ? safeLocalStorage() : depsRef.current.storage, m);
   }, [stopChoosing, now]);
 
+  // What a press on the card on the panel adds with. The confirmation can outlast its card for a moment: once another
+  // card has answered, or the frame has emptied, the copy keeps its own card's answer and takes nothing from the frame.
+  const pressSnap = (): Snap => {
+    const seen = snapNow();
+    if (!added) return seen;
+    const other = addedLeft({ oracleId: added.guess.oracleId, answer: added.answer }, server) === true;
+    return {
+      ...(added.gone || other ? { named: [], crop: null, answer: added.answer } : { ...seen, answer: seen.answer ?? added.answer }),
+      empties: added.gone ? -1 : seen.empties,
+    };
+  };
   // The confirmation's Add another copy is a press on the card it confirms.
   const current = screen.kind === "scanning" && (screen.panel.kind === "sure" || screen.panel.kind === "added") ? screen.panel.guess : null;
   const notSure = screen.kind === "scanning" && (screen.panel.kind === "notSure" || screen.panel.kind === "pickToken") ? screen.panel.guesses : [];
@@ -597,13 +613,8 @@ export function useCardScan(
     },
     hold: () => {
       if (!current) return;
-      heldSnap.current = {
-        oracleId: current.oracleId,
-        named: server.kind === "match" ? server.result.guesses.slice(0, 3).map(toScanGuess) : [],
-        crop: lastCrop.current,
-        empties: empties.current,
-        answer,
-      };
+      heldSnap.current = { oracleId: current.oracleId, ...pressSnap() };
+      setHeldOn(added?.mark ?? null);
       setHeld(current);
     },
     cancelHold: () => {
@@ -615,10 +626,10 @@ export function useCardScan(
       if (!g) return;
       if (mode === "fast") return void commit(g);
       // Normal's Add another copy opens the printing step with what the scanner saw when the press went down.
-      const snap = heldSnap.current?.oracleId === g.oracleId ? heldSnap.current : snapNow();
+      const snap = heldSnap.current?.oracleId === g.oracleId ? heldSnap.current : pressSnap();
       heldSnap.current = null;
       setHeld(null);
-      choose(g, snap, answer);
+      choose(g, snap, snap.answer);
     },
     dismiss: () => setDismissed(answer),
     pick: (oracleId) => {

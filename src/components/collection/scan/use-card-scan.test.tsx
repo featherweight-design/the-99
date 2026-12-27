@@ -495,6 +495,50 @@ describe("useCardScan", () => {
       expect(hook.result.current.screen).not.toMatchObject({ panel: { kind: "choose" } });
     });
 
+    it("keeps the confirmation under a press that is down when its card leaves the frame", async () => {
+      let frame: FrameRead = { frame: { kind: "card", embedding: unit() }, cardInView: true, dark: false };
+      const { hook } = setup({ storage: normal, loadChoices: async () => CHOICES, readFrame: async () => { await new Promise((r) => setTimeout(r, 5)); return frame; } });
+      await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "choose", choices: CHOICES } }), { timeout: 4000 });
+      await act(async () => hook.result.current.choosePrinting(CHOICES[0]));
+      await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "added" } }));
+      act(() => hook.result.current.hold());
+      frame = { frame: { kind: "none" }, cardInView: false, dark: false };
+      // Past the panel's first moment, with the card gone: a new panel here would drop the press.
+      await act(async () => new Promise((r) => setTimeout(r, ADDED_MS + 200)));
+      expect(hook.result.current.screen).toMatchObject({ panel: { kind: "added", guess: { oracleId: SOL.oracleId } } });
+      act(() => hook.result.current.cancelHold());
+      expect(hook.result.current.screen).not.toMatchObject({ panel: { kind: "added" } });
+    });
+
+    it("another copy pressed once a second card has answered takes nothing from it, and that card is read next", async () => {
+      const MIND = { ...SOL, oracleId: "33333333-3333-4333-8333-333333333333", name: "Mind Stone", imageUri: "https://img/mind" };
+      const other = new Float32Array(EMBED_DIM);
+      other[1] = 1;
+      let frame: FrameRead = { frame: { kind: "card", embedding: unit() }, cardInView: true, dark: false };
+      let which = SOL;
+      const fetch = vi.fn(() => json({ index: "all", guesses: [which], margin: null }));
+      const { hook, onAdd } = setup({
+        storage: normal, loadChoices: async () => CHOICES, fetch: fetch as unknown as typeof globalThis.fetch,
+        readFrame: async () => { await new Promise((r) => setTimeout(r, 5)); return frame; },
+      });
+      await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "choose", guess: { oracleId: SOL.oracleId }, choices: CHOICES } }), { timeout: 4000 });
+      // The second card takes the first one's place while its printings are open, and is answered.
+      const asked = fetch.mock.calls.length;
+      which = MIND;
+      frame = { frame: { kind: "card", embedding: other }, cardInView: true, dark: false };
+      await waitFor(() => expect(fetch.mock.calls.length).toBeGreaterThan(asked), { timeout: 4000 });
+      await act(async () => new Promise((r) => setTimeout(r, 50)));
+      await act(async () => hook.result.current.choosePrinting(CHOICES[0]));
+      expect(hook.result.current.screen).toMatchObject({ panel: { kind: "added", guess: { oracleId: SOL.oracleId } } });
+      act(() => hook.result.current.hold());
+      act(() => hook.result.current.add());
+      await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "choose", guess: { oracleId: SOL.oracleId }, choices: CHOICES } }));
+      await act(async () => hook.result.current.choosePrinting(CHOICES[1]));
+      expect(onAdd).toHaveBeenCalledTimes(2);
+      expect((onAdd.mock.calls[1] as unknown[])[2]).toMatchObject({ guesses: [{ oracleId: SOL.oracleId }] });
+      await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "choose", guess: { oracleId: MIND.oracleId } } }), { timeout: 4000 });
+    });
+
     it("adds nothing when the scanner closes before a lone printing's read lands", async () => {
       let land: (c: ReturnType<typeof choice>[]) => void = () => {};
       const loadChoices = vi.fn(() => new Promise<ReturnType<typeof choice>[]>((r) => (land = r)));

@@ -92,6 +92,14 @@ export function addedLeft(added: { oracleId: string; answer: object | null }, s:
   }
 }
 
+/**
+ * Whether a frame's answer leaves the card just added unread: nothing answers, or the scanner is still working out
+ * what it sees with no lookup out. A lookup on its way is a wait, not a card gone.
+ */
+export function goesUnseen(s: ServerState, waiting: boolean): boolean {
+  return s.kind === "idle" || (s.kind === "looking" && !waiting);
+}
+
 function againFor(i: ScanInputs, oracleId: string): Extract<ScanPanel, { kind: "sure" }>["again"] {
   const count = i.onList.get(oracleId) ?? 0;
   const unbroken = i.lastAdded?.oracleId === oracleId && !i.lastAdded.emptiedSince;

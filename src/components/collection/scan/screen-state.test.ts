@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addedLeft, scanLoading, scanScreen, toScanGuess, type ScanInputs } from "./screen-state";
+import { addedLeft, goesUnseen, scanLoading, scanScreen, toScanGuess, type ScanInputs } from "./screen-state";
 import type { FileLoad, ModelLoad } from "../../../lib/scan/model-progress";
 import type { ServerState } from "../../../lib/scan/server-scan";
 
@@ -157,5 +157,14 @@ describe("scanLoading (loading L1-L4)", () => {
     const checking = load({ from: "network", loaded: 3, total: 3, done: true }, { from: "cache" });
     expect(scanLoading(checking, false, true)).toMatchObject({ kind: "download" });
     expect(scanLoading(load({ from: "network", loaded: 3, total: 3, done: true }, { from: "cache", done: true }), false, true)).toMatchObject({ kind: "almost" });
+  });
+});
+
+describe("goesUnseen", () => {
+  it("counts a frame nothing answers, and a look with no lookup out, but never a wait or an answer", () => {
+    expect(goesUnseen({ kind: "idle" }, false)).toBe(true);
+    expect(goesUnseen({ kind: "looking" }, false)).toBe(true);
+    expect(goesUnseen({ kind: "looking" }, true)).toBe(false);
+    expect(goesUnseen(match(true), false)).toBe(false);
   });
 });
