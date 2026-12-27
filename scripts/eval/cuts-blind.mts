@@ -100,7 +100,7 @@ const { buildCutsPack } = await import("../../src/lib/tuning/cuts-evidence");
 const { buildCutsPrompt } = await import("../../src/lib/tuning/cuts-prompt");
 const { cutsResponseSchema } = await import("../../src/lib/tuning/cuts-schema");
 const { cutsToShow, validateCuts } = await import("../../src/lib/tuning/cuts-validate");
-const { TUNING_EFFORT, CUTS_MAX_TOKENS, TUNING_MODEL } = await import("../../src/lib/tuning/limits");
+const { TUNING_EFFORT, CUTS_MAX_TOKENS, CUTS_MODEL } = await import("../../src/lib/tuning/limits");
 
 type Pack = ReturnType<typeof buildCutsPack>;
 type Prepared = {
@@ -179,7 +179,7 @@ for (const [i, d] of BLIND_DECKS.entries()) {
     free, random,
     sent: {
       customId,
-      params: buildParams({ model: TUNING_MODEL, system, user, maxTokens: CUTS_MAX_TOKENS, schema: cutsResponseSchema(pack.drafted) }, { effort: TUNING_EFFORT }),
+      params: buildParams({ model: CUTS_MODEL, system, user, maxTokens: CUTS_MAX_TOKENS, schema: cutsResponseSchema(pack.drafted) }, { effort: TUNING_EFFORT }),
     },
   });
 }
@@ -204,7 +204,7 @@ if (args.reuse) {
 } else {
   const tokens = await Promise.all(prepared.map((p) => countTokens(p.sent.params)));
   // `worstCaseUsd` counts the app's one retry (two attempts) at the full output ceiling.
-  const worstOf = new Map(prepared.map((p, i) => [p.customId, worstCaseUsd(TUNING_MODEL, tokens[i], CUTS_MAX_TOKENS, { batch: true })]));
+  const worstOf = new Map(prepared.map((p, i) => [p.customId, worstCaseUsd(CUTS_MODEL, tokens[i], CUTS_MAX_TOKENS, { batch: true })]));
   const worst = [...worstOf.values()].reduce((a, b) => a + b, 0);
   if (args.send) acquireRunLock(LEDGER_CUTS);
   const before = spent(readLedger(LEDGER_CUTS));
@@ -227,7 +227,7 @@ if (args.reuse) {
     record(LEDGER_CUTS, { at: new Date().toISOString(), runId: id, source: "pending", usd: worstUsd, requests: batch.length, pending: id });
     const { results } = await sendBatch(batch, (l) => console.error(l));
     appendFileSync(new URL(`raw-${pass}.jsonl`, dir), results.map((g) => JSON.stringify(g)).join("\n") + "\n");
-    const usd = results.reduce((n, g) => n + (g.ok ? costUsd(TUNING_MODEL, g.message.usage as Usage, { batch: true }) : 0), 0);
+    const usd = results.reduce((n, g) => n + (g.ok ? costUsd(CUTS_MODEL, g.message.usage as Usage, { batch: true }) : 0), 0);
     const after = record(LEDGER_CUTS, { at: new Date().toISOString(), runId: id, source: "batch", usd, requests: batch.length, settles: id });
     console.error(`${pass}: ${results.length} replies, $${usd.toFixed(4)}; ledger $${spent(after).toFixed(2)} of $${CAP_USD}`);
     return results;
@@ -276,7 +276,7 @@ const key: Record<string, { deck: string; oracleId: string; name: string; source
 let usdTotal = 0;
 for (const [i, p] of prepared.entries()) {
   const tries = attempts.get(p.customId) ?? [];
-  usdTotal += tries.reduce((n, t) => n + (t.ok ? costUsd(TUNING_MODEL, t.message.usage as Usage, { batch: true }) : 0), 0);
+  usdTotal += tries.reduce((n, t) => n + (t.ok ? costUsd(CUTS_MODEL, t.message.usage as Usage, { batch: true }) : 0), 0);
   let value = null;
   for (const t of tries) {
     if (!t.ok) continue;

@@ -87,7 +87,7 @@ const { buildCutsPack } = await import("../../src/lib/tuning/cuts-evidence");
 const { buildCutsPrompt } = await import("../../src/lib/tuning/cuts-prompt");
 const { cutsResponseSchema } = await import("../../src/lib/tuning/cuts-schema");
 const { cutsToShow, validateCuts } = await import("../../src/lib/tuning/cuts-validate");
-const { TUNING_MODEL } = await import("../../src/lib/tuning/limits");
+const { CUTS_MODEL } = await import("../../src/lib/tuning/limits");
 const { ROLE_ORDER } = await import("../../src/lib/decks/mix");
 const { inArray } = await import("drizzle-orm");
 
@@ -95,8 +95,8 @@ const { inArray } = await import("drizzle-orm");
 // enforced on an assumed rate is not a cap. The Opus rows in the metrics doc ran when it was.
 // The app's model, and the two model-tiering arms: `lib/pricing.mts` carries their rates (checked
 // 2026-10-11 against the claude-api table), which is what a cap enforced on them rests on.
-const MODELS = [TUNING_MODEL, "claude-sonnet-5-5", "claude-haiku-5-5"];
-const MODEL = args.model ?? TUNING_MODEL;
+const MODELS = [CUTS_MODEL, "claude-sonnet-5-5", "claude-haiku-5-5"];
+const MODEL = args.model ?? CUTS_MODEL;
 if (!MODELS.includes(MODEL)) throw new Error(`--model ${MODEL} is not one of ${MODELS.join(", ")}`);
 const EFFORT = "medium" as const;
 const norm = (s: string) => s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().trim();

@@ -22,7 +22,7 @@ const calls = vi.hoisted(() => ({
   finished: [] as unknown[][],
   persisted: [] as unknown[][],
   persistResult: true,
-  modelCalls: [] as { system: string; user: string; effort?: string; deadlineMs?: number; retryFloorMs?: number; maxTokens?: number; schema: unknown }[],
+  modelCalls: [] as { model: string; system: string; user: string; effort?: string; deadlineMs?: number; retryFloorMs?: number; maxTokens?: number; schema: unknown }[],
   modelOutcome: undefined as unknown,
   modelQueue: [] as unknown[],
   lookFacts: false,
@@ -250,6 +250,7 @@ describe("runProposedCuts, a run that answers", () => {
     expect(handle).toEqual({ runId: "run_1", callId: "call_1" });
     expect(kept).toMatchObject([{ oracleId: "bear1", reason: "Off the commander's list.", position: 0 }]);
     expect(report).toMatchObject({ keptCount: 1, over: 2 });
+    expect(calls.modelCalls[0].model).toBe("claude-sonnet-5-6");
     expect((calls.persisted[0] as unknown[])[3]).toEqual([{ model: "claude-sonnet-5-6", usage: USAGE, step: "cuts", effort: "medium" }]);
     expect(billed).toBeDefined();
   });
@@ -347,7 +348,7 @@ describe("runProposedCuts, the second look", () => {
     calls.modelQueue = [{ ...CUTS, value: { cuts: [...CUTS.value.cuts, cut("bear3")] } }, flagged("bear1")];
     await runProposedCuts(DECK);
     expect(calls.modelCalls).toHaveLength(2);
-    expect(calls.modelCalls[1]).toMatchObject({ effort: "medium", deadlineMs: 40_000, maxTokens: 8_000 });
+    expect(calls.modelCalls[1]).toMatchObject({ model: "claude-sonnet-5-5", effort: "medium", deadlineMs: 40_000, maxTokens: 8_000 });
     const [, kept, report, billed] = calls.persisted[0] as [unknown, { oracleId: string; position: number }[], { drops: { rule: string }[] }, unknown[]];
     expect(kept).toMatchObject([{ oracleId: "bear2", position: 0 }, { oracleId: "bear3", position: 1 }]);
     expect(report.drops.map((d) => d.rule)).toEqual(["secondLook"]);

@@ -24,7 +24,7 @@ import { CUTS_MAX_TOKENS } from "./limits";
  *
  * TIME, not tokens, is the other bound: the cuts call's deadline is `CUTS_MODEL_TIMEOUT_MS` (170s), sized
  * for the whole 10,500 at 79 tokens a second, the slowest rate the repo has measured. That rate was
- * measured on Sonnet 5; Sonnet 5.5's is unmeasured, and real latency is to be recorded from staging.
+ * measured on Sonnet 5; Sonnet 5.6's (`CUTS_MODEL`) is not measured apart (see `CUTS_MODEL_TIMEOUT_MS`).
  */
 export const OUTPUT_CEILING_TOKENS = CUTS_MAX_TOKENS;
 export const WORST_TOKENS_PER_CUT = 440;
