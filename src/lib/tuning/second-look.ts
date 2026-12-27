@@ -18,7 +18,7 @@ import { WIN_NOTE_MAX } from "../how-deck-wins/words";
 import type { WinPlan } from "../how-deck-wins/plan";
 import { clashCap, mayClash } from "./clash";
 import { TUNING_MODEL } from "./limits";
-import { GUARD_LINE, PLAN_LINE, planBlock, RIVALS_LINE, WINS_LINE } from "./plan-line";
+import { GUARD_LINE, PLAN_LINE, planBlock, RIVALS_LINE, UNCAST_LINE, WINS_LINE } from "./plan-line";
 import { playerText, PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 
 /** One card as the look reads it: its real facts, on one line. */
@@ -76,7 +76,7 @@ const NO_REASON_LINE = 'No reason given. When the card is a sound cut, flag it w
 const WEIGH_LINES = [
   `Before the flags, weigh every card going out. First "wants", at most 40 words: what the commander's text rewards, needs or punishes, and what the player's own words and the plan add, each said as what has to happen at the table for it to pay off. When a payoff counts what players do NOT do, or what they are left with, say so in that form.`,
   `Then "out", one entry for each card going out, in order: "gives", at most 15 words, is what that card's text does toward any of those, read as if no reason had been given and worked out from what it causes at the table, not from whether it deals damage, draws or matches a theme itself; write "nothing" when it does nothing toward them. A card that limits, stops, taps or restricts what others do gives a payoff that punishes others for not doing it exactly what it needs, and a partial limit counts: one that closes off only some of their choices, such as attacks on you alone, still leaves more of them undone. Read each card against the cards listed as staying in the deck too: one that sets several of them off at once, or one of them many times over, gives them exactly what they need. Damage to every creature does that beside a card that passes on the damage a creature takes: it is the deck's finisher there, never only a board wipe, even though the creatures die, so a reason that calls it a wipe that works against the plan has "missed" it. A small effect on a single target that sets one off once is still only removal. Then "reason": "nothing_to_miss" when gives is nothing, or is only what any card of its kind gives any deck (removal, mana, a body, card draw), or only that it is one more artifact, creature, legendary card or member of the deck's type, which most of the deck already is; "admits_it" when the reason given owns up to that and argues it is still the weaker card; "missed" when the reason leaves it out or denies it, so a player who acts on it would lose part of the plan without being told. A line with no reason given is "missed" only when that is a main part of the plan, and a card the player asked to take out, by name or by kind, is never "missed". Never also flag a card marked "missed".`,
-  `Two kinds of card count in "gives". ${GUARD_LINE} ${RIVALS_LINE} A reason that says otherwise has "missed" it; one that says the deck has better protection, or a better card for the job, "admits_it".`,
+  `Three kinds of card count in "gives". ${GUARD_LINE} ${RIVALS_LINE} ${UNCAST_LINE} A reason that says otherwise has "missed" it; one that says the deck has better protection, or a better card for the job, "admits_it".`,
 ];
 
 /** Asked only when too many cuts are of a kind an addition works off (`mayClash`): each cut can be sound alone while together they take out what an addition works off (run 91a84985, 2026-12-26). */
@@ -91,6 +91,7 @@ const systemOf = (rules: readonly string[], weighs: boolean, clashCuts: number |
   "- A card coming in, used as its reason says, makes the commander's own text hurt or cost the player who runs it, and the reason does not say so. \"Each player\" and \"all creatures\" include them: a commander that punishes creatures that did not attack punishes its own player for a creature tapped for an ability instead. This one is \"misleads\" though the reason is only silent: reword it, keeping the case for the card and naming the cost in a few words.",
   "- It takes out a card that does what this commander rewards, or what the player asked for or asked to keep. Read the commander's text first and ask what each card going out gives it to work with.",
   "- It goes against another line: a cut takes out a card that an addition's reason depends on, or a card going out does the job asked for better than one coming in.",
+  "- It says a card that punishes players for something they have, such as nonbasic lands, does little because this deck has little of it. The opponents have it, so the card hits them and spares its player: flag it \"misleads\", and \"drop\" it unless another true reason to cut it is left.",
   ...rules,
   ...(weighs ? WEIGH_LINES : []),
   ...(clashCuts === null ? [] : [clashLine(clashCuts)]),
