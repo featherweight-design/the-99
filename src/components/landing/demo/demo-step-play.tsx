@@ -67,6 +67,7 @@ export function StepPlay({ data }: { data: Projected }) {
       },
     };
   };
+  const ending = over ? endingLine(game, seats) : null;
   const again = roll ? (roll.kind === "coin" ? copy.dice.flipAgain(roll.values[0] === 1 ? copy.dice.heads : copy.dice.tails) : copy.dice.rollAgain(copy.dice.rolled(roll.values[0]))) : "";
 
   return (
@@ -149,7 +150,7 @@ export function StepPlay({ data }: { data: Projected }) {
           tablet={wide}
           closed={null}
           closesAt={null}
-          undo={{ line: endingLine(game, seats), busy: false, onUndo: undo, error: null }}
+          undo={ending ? { line: ending, busy: false, onUndo: undo, error: null } : null}
           logged={null}
           onRematch={() => setGame(opening)}
         />

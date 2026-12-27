@@ -60,6 +60,8 @@ type DemoGuided = { deckName: string; budgetCents: number | null } | null;
 /** The step modules' own numbers (bodies, rings, card chunks) for the two steps that can be left out. */
 const UPGRADE_AT = 6;
 const GUIDED_AT = 9;
+/** The same numbers for the ten steps that are always there, by id: a step's place in the dialog can move without renumbering its body. */
+const STEP_AT: Record<string, number> = { collection: 0, commanders: 1, choose: 2, deck: 3, analysis: 4, suggested: 5, "get-to-99": 7, buy: 8, which: 10, play: 11 };
 type PlacedStep = DemoStep & { /** The number the step modules know this step by. */ at: number };
 /** The steps the dialog walks: the eight always there, the Guided build after the free build and Precon Upgrade after Suggested changes, each when it is claimed and the fixture has its run. */
 function stepsOf(upgrade: DemoUpgradeClaim, guided: boolean): readonly PlacedStep[] {
@@ -67,7 +69,7 @@ function stepsOf(upgrade: DemoUpgradeClaim, guided: boolean): readonly PlacedSte
   return c.steps.flatMap((s, i): PlacedStep[] => [
     ...(i === 4 && guided ? [{ ...c.guidedStep, tags: credits(GUIDED_V2_UNITS), at: GUIDED_AT }] : []),
     ...(i === UPGRADE_AT && upgrade ? [{ ...c.upgradeStep, tags: credits(upgrade.units), at: UPGRADE_AT }] : []),
-    { ...s, at: i < UPGRADE_AT ? i : i + 1 },
+    { ...s, at: STEP_AT[s.id] },
   ]);
 }
 /** The query parameter that holds the step the dialog is on. */
@@ -536,7 +538,7 @@ export function Demo({ art, publicPages, upgrade, guided = null }: { art: readon
     const title = step.title(DEMO_PLAYER);
     // A ring and a sentence promise a press only where the press opens a card (`stepOpensCards`).
     const cardsOpen = stepOpensCards(data, cardData, at);
-    const orig = c.steps[at > UPGRADE_AT && at < GUIDED_AT ? at - 1 : at] ?? c.steps[0];
+    const orig = c.steps.find((s) => s.id === step.id) ?? c.steps[0];
     const run = data.upgrade?.panel.runs.find((r) => r.id === data.upgrade?.runId);
     const line = at === GUIDED_AT ? c.guidedStep.line(DEMO_PLAYER, guided?.deckName ?? "", guided?.budgetCents ? dollars(guided.budgetCents) : null) : at === UPGRADE_AT ? c.upgradeStep.line(DEMO_PLAYER, run?.pairs.length ?? 0) : index === 0 ? orig.line(DEMO_PLAYER, `${data.collection.totalCards.toLocaleString("en-US")} cards`, cardsOpen, data.collection.cards.length) : orig.line(DEMO_PLAYER, "");
     const last = index === total - 1;
@@ -556,7 +558,7 @@ export function Demo({ art, publicPages, upgrade, guided = null }: { art: readon
               </div>
             ) : null}
             <h3 ref={heading} tabIndex={-1} className={`${HEADING} text-[19px] lg:text-[23px]`}>{title}</h3>
-            <p className="m-0 text-[14px] leading-[1.6] text-[color:var(--fg-body)]">{line}</p>
+            <p className="m-0 whitespace-pre-line text-[14px] leading-[1.6] text-[color:var(--fg-body)]">{line}</p>
           </div>
           <div ref={appScroll} className="min-w-0 border-t border-solid border-t-[color:var(--border)] bg-[color:var(--bg)] lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-t-0 lg:border-l-[color:var(--border)]">
             <div className="mx-auto w-full max-w-[680px] lg:max-w-[1080px]">
