@@ -9,7 +9,7 @@ vi.mock("../decks/availability-query", () => ({ loadAvailability: async () => ne
 vi.mock("../stores/preference", () => ({ readerStoreForPage: async () => "tcgplayer" }));
 vi.mock("../decks/price-query", () => ({ loadPrices: async () => ({}), cheapestNow: () => 500 }));
 
-const { offeredStrategiesQuery, pickedStrategies, strategiesForRun, strategyCardsToPlace, strategyIds } = await import("./build");
+const { offeredStrategiesQuery, pickedStrategies, bracketForRun, strategiesForRun, strategyCardsToPlace, strategyIds } = await import("./build");
 import type { RunStrategy } from "./types";
 
 const one = (id: string, kind: RunStrategy["kind"]): RunStrategy => ({ id, kind, name: id, pitch: "", wins: "", turns: "", early: "", catch: "", hingeOracleId: null, cards: [] });
@@ -61,21 +61,34 @@ describe("the ids a run is asked for", () => {
   });
 });
 
+describe("bracketForRun", () => {
+  it("reads the bracket the picked strategies set, and asks nothing without one", async () => {
+    m.rows.push([["a", false, null, null, true]]);
+    expect(await bracketForRun([{ ...one("x", "build"), cards: [{ oracleId: "a", job: "" }] }])).toBe(4);
+    expect(await bracketForRun([])).toBeNull();
+  });
+});
+
 describe("strategyCardsToPlace", () => {
   const picks = (over: object = {}) => ({ strategyKey: "plan", bracket: 3, poolMode: "budget", budgetCents: 1000, kept: [], strategies: ["x"], ...over }) as unknown as Parameters<typeof strategyCardsToPlace>[2];
   const on = { STRATEGY_IDEAS_ENABLED: "true" } as unknown as NodeJS.ProcessEnv;
   /** The strategy's row in the table's own column order, then the bracket marks of the cards asked for. */
-  const store = async (ids: string[]) => {
+  const store = async (ids: string[], landDenial = false) => {
     const { getTableColumns } = await import("drizzle-orm");
     const { commanderStrategies } = await import("../../db/schema");
     const row: Record<string, unknown> = { ...one("x", "build"), cards: JSON.stringify(ids.map((oracleId) => ({ oracleId, job: "" }))) };
-    m.rows.push([Object.keys(getTableColumns(commanderStrategies)).map((k) => row[k] ?? null)], ids.map((id) => [id, false, null, null, null]));
+    m.rows.push([Object.keys(getTableColumns(commanderStrategies)).map((k) => row[k] ?? null)], ids.map((id) => [id, false, null, landDenial, null]));
   };
 
   it("places the cards the build keeps, never one in the command zone", async () => {
     await store(["cmdr", "a", "b", "c"]);
     // $5 a card, $10 to spend.
     expect(await strategyCardsToPlace("u", ["cmdr"], picks(), on)).toEqual(["a", "b"]);
+  });
+
+  it("holds a strategy that needs a bracket to that one, whatever was sent", async () => {
+    await store(["a", "b"], true);
+    expect(await strategyCardsToPlace("u", ["cmdr"], picks({ bracket: 3 }), on)).toEqual(["a", "b"]);
   });
 
   it("places none without a strategy or with the switch off", async () => {

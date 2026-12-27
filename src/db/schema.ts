@@ -4418,7 +4418,7 @@ export const guidedBuilds = pgTable("guided_builds", {
   bracketAfter: smallint("bracket_after"),
   /** Model calls made: 1, or 2 with the repair. */
   calls: smallint("calls"),
-  /** The bracket the player chose (2, 3 or 4), which the run was held to. */
+  /** The bracket the run was held to: the player's (2, 3 or 4), or the one a strategy needs, up to 5 (built like 4 plus its own cards). */
   bracketTarget: smallint("bracket_target").notNull(),
   /** Which cards the run could add from: what they own, anything up to the per-card cap, or anything within a total budget. */
   poolMode: text("pool_mode").notNull(),

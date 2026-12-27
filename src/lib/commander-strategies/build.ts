@@ -11,9 +11,9 @@ import { poolOwnership } from "../guided/v2/pull-ownership";
 import { reportSurvived } from "../sentry/survived";
 import { readerStoreForPage } from "../stores/preference";
 import { strategyIdeasEnabled } from "./flag";
-import { keptStrategyCards, type KeepLimits, type StrategyCardFacts } from "./kept";
-import { strategiesView, strategyCardsQuery } from "./read";
-import type { IdeaView, RunStrategy } from "./types";
+import { bracketSetBy, keptStrategyCards, type KeepLimits, type StrategyCardFacts } from "./kept";
+import { MARK_COLUMNS, marksOf, readStrategyCards, strategiesView } from "./read";
+import type { IdeaView, RunStrategy, StrategyNeeds } from "./types";
 
 /** Guided build's side of the strategies (handoff items 6 to 9): what the Strategy step offers, and what a run is given. SERVER-ONLY. */
 
@@ -42,20 +42,25 @@ export function offeredStrategiesQuery(commanderIds: readonly string[], carriedI
  *  for their labels, and what the Cards step counts a strategy's kept cards by. `carriedId` is the one New deck brought along. */
 export type OfferedIdeas = { ideas: IdeaView[]; newestAsOf: Date | null; facts: Record<string, StrategyCardFacts> };
 
+const readMarks = async (ids: string[]) => new Map((await db.select({ oracleId: cards.oracleId, ...MARK_COLUMNS })
+  .from(cards).leftJoin(cardBracketFlags, eq(cardBracketFlags.oracleId, cards.oracleId)).where(inArray(cards.oracleId, ids)))
+  .map((m) => [m.oracleId, marksOf(m)] as const));
+
+/** The bracket a run's strategies set, whatever the client sent (`bracketSetBy`). */
+export async function bracketForRun(strategies: readonly RunStrategy[]): Promise<StrategyNeeds["bracket"] | null> {
+  if (strategies.length === 0) return null;
+  const marks = await readMarks([...new Set(strategies.flatMap((s) => s.cards.map((c) => c.oracleId)))]);
+  return bracketSetBy(strategies, (id) => marks.get(id));
+}
+
 /** What the reader has and pays for each card, and its bracket marks: the same reads the run's pool makes. */
 async function readCardFacts(userId: string, ids: string[]) {
   const [availability, prices, marks] = await Promise.all([
     loadAvailability(userId, { oracleIds: ids }),
     readerStoreForPage(userId).then((store) => loadPrices(ids, [], [], store)),
-    db.select({
-      oracleId: cards.oracleId, gameChanger: cards.gameChanger, category: cards.gameChangerCategory,
-      landDenial: cardBracketFlags.massLandDenial, extraTurn: cardBracketFlags.extraTurn,
-    }).from(cards).leftJoin(cardBracketFlags, eq(cardBracketFlags.oracleId, cards.oracleId)).where(inArray(cards.oracleId, ids)),
+    readMarks(ids),
   ]);
-  const facts = Object.fromEntries(marks.map((m): [string, StrategyCardFacts] => [m.oracleId, {
-    cents: cheapestNow(prices, m.oracleId), gameChanger: m.gameChanger === true, fastMana: m.gameChanger === true && m.category === "fastmana",
-    landDenial: m.landDenial === true, extraTurn: m.extraTurn === true,
-  }]));
+  const facts = Object.fromEntries([...marks].map(([id, m]): [string, StrategyCardFacts] => [id, { cents: cheapestNow(prices, id), ...m }]));
   return { availability, prices, facts };
 }
 
@@ -68,10 +73,10 @@ export async function readOfferedIdeas(userId: string, commanderIds: readonly st
   const ids = [...new Set(rows.flatMap((r) => r.cards.map((c) => c.oracleId)))];
   if (ids.length === 0) return { ideas: [], newestAsOf: null, facts: {} };
   const [found, { availability, prices, facts }] = await Promise.all([
-    strategyCardsQuery(userId, ids).then((named) => withOwnedCardArt(userId, named.map((f) => ({ ...f, artCropUri: null })))),
+    readStrategyCards(userId, ids).then((named) => withOwnedCardArt(userId, named.map((f) => ({ ...f, artCropUri: null })))),
     readCardFacts(userId, ids),
   ]);
-  const stored = { support: null, keyCards: [], ideas: rows, cards: new Map(found.map((f) => [f.oracleId, { name: f.name, imageUri: f.imageUri, owned: isSpareCopy(availability.get(f.oracleId)) }])) };
+  const stored = { support: null, keyCards: [], ideas: rows, cards: new Map(found.map((f) => [f.oracleId, { name: f.name, imageUri: f.imageUri, marks: f.marks, owned: isSpareCopy(availability.get(f.oracleId)) }])) };
   return { ideas: strategiesView(stored, { art: new Map(), availability, prices: prices.prices }).ideas, newestAsOf: prices.newestAsOf, facts: withoutCommanders(facts, commanderIds) };
 }
 
@@ -121,7 +126,7 @@ export async function strategyCardsToPlace(userId: string, commanderIds: readonl
     const inDeck = withoutCommanders(facts, commanderIds);
     const pullable = new Set(pullDeckIds(picks.pullDeckIds));
     // Untrusted still, but a pick that is neither mode nor bracket only decides what a start refused next leaves in the deck.
-    const limits = { mode: picks.poolMode, bracket: picks.bracket, budgetCents: picks.budgetCents, first: picks.kept } as KeepLimits;
+    const limits = { mode: picks.poolMode, bracket: bracketSetBy(strategies, (id) => facts[id]) ?? picks.bracket, budgetCents: picks.budgetCents, first: picks.kept } as KeepLimits;
     return [...keptStrategyCards(strategies, limits, (id) => poolOwnership(availability.get(id), false, pullable).spare, (id) => inDeck[id])];
   } catch (error) {
     reportSurvived("guided.strategy-cards", error);

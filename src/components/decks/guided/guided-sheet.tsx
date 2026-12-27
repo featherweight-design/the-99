@@ -28,7 +28,7 @@ import { CardTagList } from "../../cards/card-tag-picker";
 import { TaggedBox } from "../../cards/tagged-box";
 import { useTaggedField } from "../../cards/use-tagged-field";
 import { InfoTip } from "../../ui/info-tip";
-import { BRACKET_TARGETS, type BracketTarget } from "../../../lib/precons/upgrade/targets";
+import { BRACKET_TARGETS } from "../../../lib/precons/upgrade/targets";
 import { CreditsText } from "../../ui/credits-text";
 import { held, waiting } from "../../ui/pending-mark";
 import { FilterChipPill } from "../../ui/filter-chassis";
@@ -336,11 +336,10 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   /** The strategy the commander page carried here: picked when the step offers it. When it doesn't, its cards are kept as ordinary picks. */
   strategy?: StrategyToBuild | null;
 }) {
-  const [picks, setPicks] = useState(() => {
+  const [ownPicks, setPicks] = useState(() => {
     const p = initialPicks(carry);
     return { ...p, kept: [...new Set([...p.kept, ...extraKept])] };
   });
-  const carried = { strategy: carry.strategyKey !== null && picks.strategyKey === carry.strategyKey, bracket: carry.bracket !== null && picks.bracket === carry.bracket, pool: carry.poolMode !== null && picks.poolMode === carry.poolMode };
   const [step, setStep] = useState<SheetStep>("strategy");
   // Take cards from your decks? (Hugh, 2026-12-22): the decks offered ride the commander read; a deck the words name arrives
   // selected, once per chip, so clearing it wins over the words. The read-back draws no pull chip: the start reads only the box
@@ -352,6 +351,10 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
   const pickedIdeas = ideas.filter((i) => ideaIds.includes(i.id));
   const plan = pickedIdeas.find((i) => i.kind === "build") ?? null;
   const beside = pickedIdeas.find((i) => i.kind === "add") ?? null;
+  // A strategy that needs a bracket sets it, over the player's own pick, which stands again once the strategy goes (Hugh, 2026-12-26).
+  const setter = pickedIdeas.reduce<IdeaView | null>((top, i) => ((i.needs?.bracket ?? 0) > (top?.needs?.bracket ?? 0) ? i : top), null);
+  const picks = setter?.needs ? { ...ownPicks, bracket: setter.needs.bracket } : ownPicks;
+  const carried = { strategy: carry.strategyKey !== null && picks.strategyKey === carry.strategyKey, bracket: carry.bracket !== null && picks.bracket === carry.bracket, pool: carry.poolMode !== null && picks.poolMode === carry.poolMode };
   const toggleIdea = (idea: IdeaView) => setIdeaIds((ids) => ids.includes(idea.id)
     ? ids.filter((id) => id !== idea.id)
     : [...ids.filter((id) => ideas.find((i) => i.id === id)?.kind !== idea.kind), idea.id]);
@@ -557,19 +560,20 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
               </Step>
             )}
             {step === "bracket" && (
-              <Step q={copy.bracket.q} sub={copy.bracket.sub}>
+              <Step q={copy.bracket.q} sub={setter?.needs ? ideasCopy.bracketSet(setter.name, BRACKET_NAMES[setter.needs.bracket]) : copy.bracket.sub}>
+                {setter && <button type="button" onClick={() => setStep("strategy")} className="-mt-[6px] min-h-[44px] cursor-pointer self-start border-0 bg-transparent p-0 font-sans text-[13px] text-[color:var(--accent-text)] underline underline-offset-2 md:min-h-[24px]">{ideasCopy.change}</button>}
                 <div role="radiogroup" aria-label={copy.bracket.q} className="flex flex-col gap-[8px]">
-                  {BRACKET_TARGETS.map((b: BracketTarget) => {
+                  {([...BRACKET_TARGETS, ...(setter?.needs?.bracket === 5 ? [5 as const] : [])] as const).map((b) => {
                     const on = b === picks.bracket;
                     const ink = bracketInk(b);
                     return (
-                      <button key={b} type="button" role="radio" aria-checked={on} onClick={() => set({ bracket: b })} data-bracket={b} className={`${OPTION}items-start ${on ? "" : OFF}`}
+                      <button key={b} type="button" role="radio" aria-checked={on} disabled={setter !== null && !on} onClick={() => { if (setter === null && b !== 5) set({ bracket: b }); }} data-bracket={b} className={`${OPTION}items-start ${on ? "" : OFF} disabled:cursor-default ${UNAVAILABLE_OUTLINED}`}
                         // eslint-disable-next-line no-restricted-syntax -- background and border follow the picked rank's ink; genuinely dynamic
                         style={on ? { background: `color-mix(in oklab, ${ink} 12%, var(--surface))`, borderColor: ink } : undefined}>
                         <BracketMark bracket={b} px={26} />
                         <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
                           <span className="text-[13px] font-semibold text-[color:var(--fg)]">{BRACKET_NAMES[b]}{on && carried.bracket && <Source />}</span>
-                          <span className="text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{copy.bracket.blurbs[b]}</span>
+                          <span className="text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{b === 5 ? ideasCopy.unlimited(setter!.needs!.past, setter!.name) : copy.bracket.blurbs[b]}</span>
                         </span>
                         <Radio on={on} />
                       </button>

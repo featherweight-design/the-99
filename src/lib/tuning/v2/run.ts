@@ -154,7 +154,8 @@ export async function startTuningV2(args: {
   /** The reader's zone, read in the request (the run finishes in `after()`): note dates are drawn in it. */
   zone?: string | null;
 }): Promise<V2Start> {
-  const { deckId, userId, env, wire, request, zone } = args;
+  const { deckId, userId, env, request, zone } = args;
+  let wire = args.wire;
   const inputs = await tuningInputs(deckId, userId);
   if (!inputs) return { kind: "refused", message: deckTuningCopy.run.refused };
   if (inputs.allLocked) return { kind: "refused", message: lockedCardsCopy.tuning.allLocked(inputs.allLocked) };
@@ -169,6 +170,9 @@ export async function startTuningV2(args: {
     const inDeck = new Set([...inputs.head.cards.map((c) => c.oracleId), inputs.head.commanderOracleId, ...(inputs.head.partnerOracleId ? [inputs.head.partnerOracleId] : [])]);
     if (toward) aimed = { toward, ...splitToward(toward, inDeck, inputs.limits) };
     if (!aimed || aimed.coming.length === 0) return { kind: "refused", message: deckTuningCopy.run.refused };
+    // A strategy that needs a bracket sets it, as the form's locked card shows: a lower one sent anyway would leave its cards out.
+    const needs = aimed.toward.needs?.bracket;
+    if (needs !== undefined && wire.bracket !== null && wire.bracket.target < needs) wire = { ...wire, bracket: { choice: "up", target: needs } };
   }
   const count = aimed ? aimed.coming.length : wire.requestedCount!;
   const hash = requestHash({

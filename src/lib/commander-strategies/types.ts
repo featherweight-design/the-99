@@ -23,8 +23,12 @@ export type IdeaView = {
   /** The card the strategy stops without, by name, or null. */
   hinge: string | null;
   hingeOracleId: string | null;
+  needs?: StrategyNeeds | null;
   cards: (StrategyCardView & { job: string })[];
 };
+/** The lowest bracket that keeps what a strategy is built on, when the lowest ones don't. `why` is what the bracket below mostly leaves cards out
+ *  for: `out` of its `of` cards are that. `past` is every card the bracket below leaves out, whatever for. */
+export type StrategyNeeds = { bracket: 3 | 4 | 5; out: number; past: number; of: number; why: "lands" | "turns" | "changers" };
 /** How the commander is usually played: what EDHREC counts, with our stored sentence. No model is asked. */
 export type TypicalView = {
   name: string | null; decks: number; line: string | null;

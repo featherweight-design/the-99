@@ -322,7 +322,6 @@ export function TuningPanel({
   // The Bracket card's choice by identity, never by position: a new reading reorders the options, and "Down to 1" must
   // stay "Down to 1" (review round 1). Null is Keep, the default, whatever bracket the deck reads at.
   const [bracketPick, setBracketPick] = useState<BracketPick>(draft?.bracketPick ?? null);
-  const intakeCard = bracketCard(permits);
   // The reading as of the latest render, for the press: it reads the card AFTER the limits flush, and a new analysis can
   // land during that wait (review round 2), so the closure's `permits` may be the one the press started from.
   const permitsRef = useRef(permits);
@@ -331,6 +330,7 @@ export function TuningPanel({
   });
   // The strategy the run is aimed at: See the swaps' own on the first draw, so the plain form never flashes.
   const [toward, setToward] = useState<Toward | null>(v2?.toward?.strategy ?? draft?.toward ?? null);
+  const intakeCard = bracketCard(permits, toward?.needs?.bracket ?? null);
   const intakeRef = useRef<IntakeDraft>(draft ?? { count: V2_DEFAULT_COUNT, request: "", bracketPick: null, toward: null });
   // Moves on every intake edit, so a "same request" answer to a press made before the edit is dropped (review round 1).
   const intakeRev = useRef(0);
@@ -1060,7 +1060,7 @@ export function TuningPanel({
       const typed = intakeRef.current;
       // Change was pressed while the limits saved: that run is no longer the one on screen.
       if (typed.toward?.id !== toward?.id) return;
-      const card = bracketCard(permitsRef.current);
+      const card = bracketCard(permitsRef.current, typed.toward?.needs?.bracket ?? null);
       const option = card ? card.options[pickIndex(card, typed.bracketPick)] : null;
       const opts: V2RunOpts = {
         ...(aimed && typed.toward ? { toward: typed.toward.id } : { requestedCount: clampCount(typed.count) }),
@@ -1688,7 +1688,7 @@ export function TuningPanel({
               changeIntake({ bracketPick: o && o.choice !== "keep" ? { choice: o.choice, target: o.target } : null });
             }}
             restrictions={limitsBox}
-            toward={aimed ? { missing: aimed.missing.length, out: aimed.out.map((c) => c.name) } : null}
+            toward={aimed ? { missing: aimed.missing.length, out: aimed.out.map((c) => c.name), needs: toward?.needs ? { name: toward.name, bracket: toward.needs.bracket } : null } : null}
           />
         </div>
       )}

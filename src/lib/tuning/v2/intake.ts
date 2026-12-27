@@ -131,6 +131,8 @@ export type BracketOption = {
   choice: BracketChoice; target: Bracket; label: string; note: string; mark: Bracket;
   /** Keep on a range only: the range's bottom, sent as the wire's `low`. */
   low?: Bracket;
+  /** Set only when the run's strategy needs a bracket: false on the one choice it leaves, true on every other. */
+  off?: boolean;
 };
 export type BracketCard = { now: string; options: BracketOption[] };
 /** A Bracket card choice held by identity (null is Keep), so a new reading cannot move it to a different target. */
@@ -138,24 +140,26 @@ export type BracketPick = { choice: BracketChoice; target: Bracket } | null;
 
 /** Where `pick` sits in `card`: Keep first; a Down or Up the new reading no longer offers falls back to Keep. */
 export function pickIndex(card: BracketCard, pick: BracketPick): number {
+  const set = card.options.findIndex((o) => o.off === false);
+  if (set >= 0) return set;
   if (pick === null) return 0;
   const i = card.options.findIndex((o) => o.choice === pick.choice && o.target === pick.target);
   return i < 0 ? 0 : i;
 }
 
-/** The highest bracket Up offers: Unlimited is not a bracket the run aims a deck at (the handoff's four choices stop at High-Power). */
+/** The highest bracket Up offers by itself (the handoff's four choices stop at High-Power): Unlimited is only ever a strategy's that needs it. */
 const UP_MAX = 4;
 
 /**
  * The choices for a deck the analysis reads at `permits`: Keep at the current bracket (the default, first), Down to each
- * lower bracket from 1, Up to each higher one to 4. A deck read as a RANGE (`[1,2]`, `[4,5]`, the only two `permitsFor`
+ * lower bracket from 1, Up to each higher one to 4, or to 5 for a strategy that `needs` it, which leaves one choice on. A deck read as a RANGE (`[1,2]`, `[4,5]`, the only two `permitsFor`
  * returns) offers Down below its lower member and Up above its upper one, and Keep's wire target is the UPPER member
  * (ruled by d9, 2026-10-28: "Keep" means don't pass the bracket the deck already reaches, and the top of a range is that
  * bracket). Keep on a range also carries the range's bottom as `low`, and the run's `aimDrops` keeps a line whose outcome
  * permits any bracket in [low, target], so a line that settles the deck lower in the range stays. Null when there is no
  * reading to aim from.
  */
-export function bracketCard(permits: readonly Bracket[]): BracketCard | null {
+export function bracketCard(permits: readonly Bracket[], needs: Bracket | null = null): BracketCard | null {
   if (permits.length === 0) return null;
   const low = Math.min(...permits) as Bracket;
   const high = Math.max(...permits) as Bracket;
@@ -171,10 +175,11 @@ export function bracketCard(permits: readonly Bracket[]): BracketCard | null {
     const target = t as Bracket;
     options.push({ choice: "down", target, mark: target, label: b.down(target, BRACKET_NAMES[target]), note: b.noteDown(target, BRACKET_NAMES[target]) });
   }
-  for (let t = high + 1; t <= UP_MAX; t++) {
+  for (let t = high + 1; t <= Math.max(UP_MAX, needs ?? 0); t++) {
     const target = t as Bracket;
     options.push({ choice: "up", target, mark: target, label: b.up(target, BRACKET_NAMES[target]), note: b.noteUp(target, BRACKET_NAMES[target]) });
   }
+  if (needs !== null) for (const o of options) o.off = o.target !== Math.max(needs, high);
   return { now: range ? b.nowRange(low, high, face) : b.now(low, face), options };
 }
 

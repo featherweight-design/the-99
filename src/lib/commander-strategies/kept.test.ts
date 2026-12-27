@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { judgeStrategyCards, keptStrategyCards, type KeepLimits, type StrategyCardFacts } from "./kept";
+import { bracketSetBy, judgeStrategyCards, keptStrategyCards, strategyNeeds, type KeepLimits, type StrategyCardFacts } from "./kept";
 
 const plain: StrategyCardFacts = { cents: 500, gameChanger: false, fastMana: false, landDenial: false, extraTurn: false };
 const facts: Record<string, StrategyCardFacts> = {
@@ -45,5 +45,43 @@ describe("keptStrategyCards", () => {
     expect(why({})).toEqual({ mine: null, cheap: null, dear: "price", gone: "unsold", armageddon: "bracket" });
     expect(why({ mode: "owned" })).toEqual({ mine: null, cheap: "owned", dear: "owned", gone: "owned", armageddon: "owned" });
     expect(why({ mode: "budget", budgetCents: 400 })).toMatchObject({ mine: null, cheap: "budget" });
+  });
+});
+
+describe("strategyNeeds", () => {
+  const needs = (cards: string[], hinge: string | null = null) => strategyNeeds(strategy(cards, "build", hinge), (id) => facts[id]);
+  const filler = ["mine", "cheap", "dear", "gone", "hinge"];
+
+  it("needs nothing when every bracket keeps most of it", () => {
+    expect(needs(filler)).toBeNull();
+    expect(needs([...filler, "armageddon"])).toBeNull();
+    expect(needs([])).toBeNull();
+  });
+
+  it("names the lowest bracket that keeps about two thirds of it, and what the ones below leave out", () => {
+    // A price never counts: what a card costs is the player's limit, not the bracket's.
+    expect(needs(["dear", "gone", "gc", "gc2"])).toEqual({ bracket: 3, out: 2, past: 2, of: 4, why: "changers" });
+    expect(needs(["cheap", "turn"])).toEqual({ bracket: 4, out: 1, past: 1, of: 2, why: "turns" });
+    expect(needs(["cheap", "mine", "armageddon"])).toEqual({ bracket: 5, out: 1, past: 1, of: 3, why: "lands" });
+  });
+
+  it("needs the bracket that keeps the one card it leans on, however many others stay", () => {
+    expect(needs([...filler, "turn"], "turn")).toEqual({ bracket: 4, out: 1, past: 1, of: 6, why: "turns" });
+  });
+
+  it("says how many are the kind left out, and how many the bracket below leaves out", () => {
+    expect(needs(["gc", "gc2", "gc3", "gc4", "fast", "turn"])).toEqual({ bracket: 4, out: 5, past: 3, of: 6, why: "changers" });
+  });
+
+  it("counts only cards the catalog still has", () => {
+    expect(needs(["cheap", "mine", "armageddon", "unknown", "unknown2"])).toMatchObject({ bracket: 5, of: 3 });
+  });
+
+  it("sets the highest bracket either picked strategy needs", () => {
+    const set = (...s: ReturnType<typeof strategy>[]) => bracketSetBy(s, (id) => facts[id]);
+    expect(set()).toBeNull();
+    expect(set(strategy(filler))).toBeNull();
+    expect(set(strategy(["cheap", "turn"]), strategy(["armageddon"], "add"))).toBe(5);
+    expect(set(strategy(["cheap", "turn"]), strategy(["cheap"], "add"))).toBe(4);
   });
 });

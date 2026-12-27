@@ -8,7 +8,7 @@ import { isSpareCopy } from "../decks/held-copy";
 import { loadPrices } from "../decks/price-query";
 import { readerStoreForPage } from "../stores/preference";
 import { offeredStrategiesQuery } from "./build";
-import { hasTypical, readCommanderStrategies, strategiesView, strategyCardIds, strategyCardsQuery, type StoredStrategies } from "./read";
+import { hasTypical, readCommanderStrategies, strategiesView, readStrategyCards, strategyCardIds, type StoredStrategies } from "./read";
 import type { CommanderStrategiesView, DeckHolding } from "./types";
 
 /** The strategies against a deck that exists (handoff items 12 and 13): Refine strategy, and Use it there on the commander's page. SERVER-ONLY. */
@@ -27,7 +27,7 @@ export async function hasDeckStrategies(commanderIds: readonly string[]): Promis
 async function readPairStrategies(userId: string, commanderIds: readonly string[]): Promise<StoredStrategies> {
   const ideas = await offeredStrategiesQuery(commanderIds, null);
   const ids = [...new Set(ideas.flatMap((i) => i.cards.map((c) => c.oracleId)))];
-  const facts = ids.length === 0 ? [] : await strategyCardsQuery(userId, ids);
+  const facts = ids.length === 0 ? [] : await readStrategyCards(userId, ids);
   return { support: null, keyCards: [], ideas, cards: new Map(facts.map(({ oracleId, ...fact }) => [oracleId, fact])) };
 }
 

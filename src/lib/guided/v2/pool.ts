@@ -43,6 +43,8 @@ export type DraftPoolCard = {
   oracleId: string; name: string; manaCost: string | null; typeLine: string; oracleText: string | null;
   cmc: number; roles: Role[]; inclusion: number | null; gameChanger: boolean; fastMana: boolean; theme: boolean;
   land: boolean; source: Source;
+  /** Mass land denial: in only as a card the build keeps. */
+  landDenial?: boolean;
   /** An extra-turn card: offered from High-Power up, where two or more of them are one way a deck reaches the bracket. */
   extraTurn?: boolean;
   /** In the deck now: always shown to the model, whatever its rank. */
@@ -171,6 +173,7 @@ export function shapePool(rows: readonly PoolInRow[], rules: PoolRules): DraftPo
       cents: source === "deck" || source === "spare" ? 0 : (r.cents ?? 0), keep: kept, edhrecRank: r.edhrecRank ?? null,
       ...(planned?.has(r.oracleId) && !keep.has(r.oracleId) ? { strategy: true } : {}),
       ...(r.extraTurn ? { extraTurn: true } : {}),
+      ...(r.landDenial ? { landDenial: true } : {}),
       ...(overCap ? { overCap: true } : {}),
     });
   }

@@ -42,7 +42,9 @@ export function draftFacts(i: {
   const basics = i.draft.filter((d) => d.land && i.basicIds.has(d.oracleId)).reduce((n, d) => n + d.quantity, 0);
   const gameChangers = i.draft.filter((d) => byId.get(d.oracleId)?.gameChanger).flatMap((d) => nameOf(d.oracleId) ?? []);
   // Bracket 5 has no ceiling: the row then reads the deck's own count as its ceiling.
-  const gcMax = i.bracket >= 1 && i.bracket <= 4 ? GAME_CHANGER_LIMIT[i.bracket as 1 | 2 | 3 | 4] : gameChangers.length;
+  // So does a strategy that takes a High-Power build past it with more of them.
+  const limit = i.bracket >= 1 && i.bracket <= 4 ? GAME_CHANGER_LIMIT[i.bracket as 1 | 2 | 3 | 4] : 0;
+  const gcMax = i.bracket >= 5 || i.reach?.target === 5 ? Math.max(limit, gameChangers.length) : limit;
   return {
     lands: { count: lands, avg: cmcs.length === 0 ? 0 : Math.round((cmcs.reduce((a, b) => a + b, 0) / cmcs.length) * 10) / 10, reveals: i.checked.reveals, basics },
     gameChangers,

@@ -11,7 +11,7 @@ export type SheetStep = (typeof SHEET_STEPS)[number];
 /** What the sheet holds while it is open: nothing is pre-picked unless Help me choose carried it in. */
 export type SheetPicks = {
   strategyKey: string | null;
-  bracket: BracketTarget | null;
+  bracket: BracketTarget | 5 | null;
   poolMode: PoolMode | null;
   /** The budget as typed, in dollars: a string while it is being typed. */
   budgetText: string;

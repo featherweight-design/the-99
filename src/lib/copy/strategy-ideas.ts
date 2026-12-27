@@ -1,11 +1,20 @@
 // Strategies for this commander (`design/design_handoff_the99_commander_strategies/`): the commander page's section.
 import type { StrategyOut } from "../commander-strategies/kept";
-import type { StrategyKind, StrategyRole } from "../commander-strategies/types";
+import type { StrategyKind, StrategyNeeds, StrategyRole } from "../commander-strategies/types";
 
 /** The missing cards in a sentence: with none of them in, there are no others. */
 const others = (k: number, none: boolean) => (none ? (k === 1 ? "it" : "them") : k === 1 ? "the other one" : `the other ${k}`);
 
+const count = (n: number, of: number) => (n === of ? `All ${of} of its cards` : `${n} of its ${of} cards`);
+
 export const strategyIdeasCopy = {
+  /** On a strategy the lower brackets take apart. */
+  needs: {
+    name: (bracket: string) => `Needs ${bracket}.`,
+    why: ({ out, of, why }: StrategyNeeds) => (out === 1 && of > 1
+      ? `1 of its ${of} cards ${{ lands: "is mass land denial", turns: "takes an extra turn", changers: "is a Game Changer" }[why]}, and lower brackets leave it out.`
+      : `${count(out, of)} ${{ lands: "are mass land denial", turns: "take extra turns", changers: "are Game Changers" }[why]}, and lower brackets leave them out.`),
+  },
   heading: "Strategies for this commander",
   typical: "Typical strategy",
   less: "Less obvious strategies",
@@ -77,6 +86,7 @@ export const strategyIdeasCopy = {
     label: "Toward",
     change: "Change",
     has: (n: number, of: number) => `Your deck has ${n === 0 ? "none" : n} of its ${of} cards. ${of - n === 1 ? "This one is" : `These ${of - n} are`} missing:`,
+    bracketSet: (name: string, bracket: string) => `${name} needs ${bracket}. For another bracket, choose a different strategy.`,
     lead: "We suggest a card to take out for each missing card. You pick which swaps to make.",
     also: "Anything else we should know?",
     /** Which missing cards Kept for this deck leaves out: by name when there are one or two. */
@@ -90,8 +100,13 @@ export const strategyIdeasCopy = {
     /** Over a run's results and in History: what it was aimed at. */
     aimed: (name: string) => `Toward ${name}`,
   },
-  /** The Strategy and Cards steps of Guided build. */
+  /** The Strategy, Bracket and Cards steps of Guided build. */
   guided: {
+    /** The Bracket step, when a picked strategy sets it. */
+    bracketSet: (name: string, bracket: string) => `${name} needs ${bracket}. For another bracket, choose a different strategy.`,
+    change: "Change strategy",
+    /** The bracket the build doesn't offer by itself. */
+    unlimited: (n: number, name: string) => `Built like High-Power, plus the ${n === 1 ? "card" : `${n} cards`} from ${name} that ${n === 1 ? "takes" : "take"} it further.`,
     sub: "Swap the typical strategy for one of these, add one beside it, or skip them. No extra cost.",
     press: { build: "Use this plan", add: "Add this", remove: "Remove" },
     pressAria: (what: "build" | "add" | "remove", name: string) => `${{ build: "Use", add: "Add", remove: "Remove" }[what]} ${name}`,

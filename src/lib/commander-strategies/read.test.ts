@@ -29,6 +29,14 @@ describe("strategiesView", () => {
     expect(view!.cards.map((c) => [c.name, c.job])).toEqual([["A", "does a"]]);
   });
 
+  it("says the bracket an idea needs, and sends no card's marks", () => {
+    const marks = { gameChanger: false, fastMana: false, landDenial: true, extraTurn: false };
+    const [view] = strategiesView(stored({ cards: new Map([["a", { ...fact("A"), marks }]]) }), none).ideas;
+    expect(view!.needs).toEqual({ bracket: 5, out: 1, past: 1, of: 1, why: "lands" });
+    expect(view!.cards[0]).not.toHaveProperty("marks");
+    expect(strategiesView(stored(), none).ideas[0]!.needs).toBeNull();
+  });
+
   it("has no typical strategy without EDHREC's count, or with nothing to say", () => {
     expect(strategiesView(stored({ support: null }), none).typical).toBeNull();
     expect(strategiesView(stored({ support: { decks: 3, tags: [], line: null } }), none).typical).toBeNull();
