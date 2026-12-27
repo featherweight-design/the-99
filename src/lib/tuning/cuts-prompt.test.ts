@@ -36,7 +36,7 @@ describe("buildCutsPrompt", () => {
     expect(build().system + build().user).not.toMatch(/focus/);
   });
 
-  it("has its own version", () => expect(CUTS_PROMPT_VERSION).toBe(11));
+  it("has its own version", () => expect(CUTS_PROMPT_VERSION).toBe(12));
 
   const wins = { note: null as string | null, text: "Fill the board, then swing.", parts: [{ label: "Fill the board", cards: [{ oracleId: "bear1", name: "bear1" }] }, { label: "Swing", cards: [{ oracleId: "gone", name: "Gone" }] }] };
   const winning = (intent: string | null, intentIsNote = false) => buildCutsPrompt(buildCutsPack({
@@ -145,7 +145,7 @@ describe("the plan in the prompt (v2)", () => {
     expect(user).toContain("- bear1 + bear2 -> Infinite mana, mana needed 1, uses the commander");
     expect(user).toContain("- has bear3, lacks Elsewhere -> Infinite turns");
     expect(user).toContain("- Gishath: Vigilance");
-    expect(user).toContain("Nonland cards by the colour their cost needs: G 50.");
+    expect(user).toContain("Nonland cards by the color their cost needs: G 50.");
     expect(user).toContain("Basic lands: Forest 37.");
     expect(user).toContain("| piece of an assembled combo |");
     expect(user).toContain("| needs G");

@@ -128,10 +128,11 @@ export function CutsView({
   // History reopened) that was cut and still stands (`cutStands`: the list holds fewer copies than
   // when it was cut, since a Cut removes one). A deck that reached the line by another edit, a copy
   // put back by hand, or an older visit's run says the neutral `Back to 99 / 99.`, never a count it
-  // did not make (pre-open review and Copilot, 2026-10-15).
+  // did not make (pre-open review and Copilot, 2026-10-15). A Cut pressed since the list was read counts too: the read
+  // holds its verdict and quantities as they were, so the head said "You cut 1" under two cuts until the next read.
   const madeCuts = priorResult && !reviewing
     ? 0
-    : items.filter((i) => verdictOf(i) === "accepted" && cutStands(i)).length;
+    : items.filter((i) => verdictOf(i) === "accepted" && (i.verdict !== "accepted" || cutStands(i))).length;
 
   return (
     <CutsFrame

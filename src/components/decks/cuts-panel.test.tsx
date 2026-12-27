@@ -406,6 +406,20 @@ describe("CutsPanelView", () => {
     expect((await screen.findByTestId("cuts-done")).querySelector("[data-done=head]")?.textContent).toBe("Back to 99 / 99. You cut 1.");
   });
 
+  // The deck's count can arrive before the panel's own re-read, so the read still holds the row as it was.
+  it("counts a cut pressed since the list was read", async () => {
+    const p = withResult(2, 2, { over: 0, total: 100 });
+    p.items = [
+      item(1, { verdict: "accepted", inDeck: false, quantityBefore: 1, quantityNow: 0 }),
+      item(2, { inDeck: true, quantityNow: 1 }),
+    ];
+    const d = deps(p);
+    await mount(d);
+    vi.mocked(d.read).mockImplementation(() => new Promise<CutsPanel | null>(() => {}));
+    await act(async () => { fireEvent.click(within(screen.getByRole("article", { name: "Card 2" })).getByRole("button", { name: copy.cut })); });
+    expect(await screen.findByText(copy.done.head(99, 2))).toBeTruthy();
+  });
+
   it("does not count a multi-copy cut whose copy was put back by hand", async () => {
     const p = withResult(1, 1, { over: 0, total: 100, resultCurrent: false });
     p.items = [item(1, { cutName: "Forest", verdict: "accepted", inDeck: true, quantityBefore: 2, quantityNow: 2 })];
