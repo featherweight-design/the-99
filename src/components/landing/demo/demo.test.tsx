@@ -139,7 +139,8 @@ describe("Try it's frame", () => {
     for (let i = 0; i < 4; i++) next();
     expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(5, 12));
     expect(stepHeading()).toHaveTextContent(c.guidedStep.title());
-    expect(screen.getByText(c.guidedStep.line("Chandra", "Thranduil", "$150"))).toBeInTheDocument();
+    // One element with its blank line kept (`whitespace-pre-line`), so the text is matched as it stands.
+    expect(screen.getByText(c.guidedStep.line("Chandra", "Thranduil", "$150"), { normalizer: (text) => text })).toBeInTheDocument();
     expect(screen.getByText(c.guidedStep.stage)).toBeInTheDocument();
     expect(screen.getByText(landingCopy.credits.many(3))).toBeInTheDocument();
     expect(screen.getByTestId("body")).toHaveTextContent("body 10");
