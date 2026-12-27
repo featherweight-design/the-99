@@ -617,7 +617,7 @@ export function Decklist({
   // pill promising a card the list refuses to show sends the player looking
   // for something that is not there.
   //
-  // Every Shopping figure below counts copies through `cardCopies` for the same
+  // Every Shopping figure below counts copies to buy (`shoppingCopies`, `billedRows`) for the same
   // reason: they all describe one purchase, so they have to move together if the
   // multi-copy exception ever widens past basics.
   const shoppingCount = shoppingCopies(shoppingCards);

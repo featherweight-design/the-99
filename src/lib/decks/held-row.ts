@@ -9,6 +9,7 @@
  */
 import { availabilityState, hardDecks } from "../cards/availability";
 import { formatCents, summarisePrices } from "../cards/price-fact";
+import { gotItNeed } from "./got-it-preset";
 import type { DraftState } from "./draft-shape";
 import type { DeckDetailCard } from "./grouping";
 
@@ -55,9 +56,9 @@ export function heldRow(
     if (!kept) g.pull.push(card.oracleId);
     by.set(claim.id, g);
   }
-  // Second copies of what the deck is short, never of copies it already has (`copiesToBuy`'s deficit).
+  // Second copies of what the deck is short, never of copies it already has (`gotItNeed`).
   const price = (g: { cards: Card[] }) =>
-    summarisePrices(g.cards.map((c) => ({ ...c, quantity: Math.min(c.quantity, -(c.availability?.free ?? -c.quantity)) })), newestAsOf);
+    summarisePrices(g.cards.map((c) => ({ ...c, quantity: gotItNeed({ ...c, owned: true }) })), newestAsOf);
   const cents = (g: { cards: Card[] }) => price(g).totalCents;
   const top = [...by.values()]
     .filter((g) => g.cards.length >= HELD_ROW_MIN && g.pull.length > 0)

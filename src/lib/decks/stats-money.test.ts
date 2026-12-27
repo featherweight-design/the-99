@@ -101,8 +101,9 @@ describe("moneyStats", () => {
   });
 
   it("bills the same figures as the price strip over the same basket", () => {
-    const cards = [row("A", { owned: false, price: fact(300) }), row("B", { owned: false, price: null, quantity: 2 }), row("C", { price: fact(50) })];
-    const strip = summarisePrices(cards.filter(isShoppingCard), NEWEST);
+    const cards = [row("A", { owned: false, price: fact(300) }), row("B", { owned: false, price: null, quantity: 2 }), row("C", { price: fact(50) }),
+      row("D", { quantity: 9, price: fact(100), availability: { owned: 5, free: -4, soft: 0 } as never })];
+    const strip = summarisePrices(billedRows(cards), NEWEST);
     const m = stats(cards)!;
     expect(m.toBuy).toEqual({ copies: strip.totalCopies, cents: strip.totalCents, pricedCopies: strip.pricedCopies });
   });
