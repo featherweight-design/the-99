@@ -12,10 +12,10 @@ export const readLookCards: LookRead = async (oracleIds) => {
   if (oracleIds.length === 0) return new Map();
   try {
     const rows = await db
-      .select({ id: cards.oracleId, name: cards.name, manaCost: cards.manaCost, typeLine: cards.typeLine, text: cards.oracleText })
+      .select({ id: cards.oracleId, name: cards.name, manaCost: cards.manaCost, typeLine: cards.typeLine, text: cards.oracleText, mv: cards.cmc })
       .from(cards)
       .where(inArray(cards.oracleId, [...oracleIds]));
-    return new Map(rows.map((r) => [r.id, { name: r.name, manaCost: r.manaCost, typeLine: r.typeLine, text: rulesText(r.text) }]));
+    return new Map(rows.map((r) => [r.id, { name: r.name, manaCost: r.manaCost, typeLine: r.typeLine, text: rulesText(r.text), ...(r.mv === null ? {} : { mv: Number(r.mv) }) }]));
   } catch (error) {
     reportSurvived("tuning.second-look-read", error);
     return null;

@@ -43,6 +43,8 @@ export const deckCutsCopy = {
     ].join("\n"),
     /** On a deck whose Overview says how it wins. */
     keepPlan: (names: readonly string[]) => `Never cut these cards, which carry how the deck wins: ${names.join("; ")}. A cut of one is discarded.`,
+    /** On a deck whose commander hits for a revealed card's mana value. */
+    keepHits: (names: readonly string[]) => `Never cut these cards, which the deck holds to be revealed for their mana value: ${names.join("; ")}. A cut of one is discarded.`,
     /** The strategies the player picked for the deck, on a deck with a focus. `kept` when a cut of a card that carries one is discarded. */
     focus: (kept: boolean) => `The player picked the strategies named under "The player's focus", and the cards that carry them are marked on their own lines. ${kept
       ? "Never cut a marked card. A cut of one is discarded."

@@ -26,7 +26,7 @@ export const SWEEP_LINE =
 
 /** Both tools (2026-12-27): equipment that keeps the commander alive was cut as off plan, since no part of a written plan names it. */
 export const GUARD_LINE =
-  "When the plan needs the commander on the table or attacking, a card that protects it (hexproof, ward, indestructible, a counterspell, a way to bring it back) or gives it haste serves the plan, though no part of the plan names it. Weigh it against the deck's other protection, never as off plan or as doing nothing. Shroud counts as protection like the rest. It stops only the one creature that has it from being targeted, by you as well as by others: the commander wearing it can still target every other creature, so never say it stops the commander's ability or works against the plan.";
+  "When the plan needs the commander on the table or attacking, a card that protects it (hexproof, ward, indestructible, a counterspell, a way to bring it back) or gives it haste serves the plan, though no part of the plan names it. Weigh it against the deck's other protection, never as off plan or as doing nothing, and never cut it only because the deck has one other: a commander the deck leans on wants two or three. Shroud counts as protection like the rest. It stops only the one creature that has it from being targeted, by you as well as by others: the commander wearing it can still target every other creature, so never say it stops the commander's ability or works against the plan.";
 
 /** Both tools (2026-12-27): a burn spell that counts nonbasic lands was cut because its own player runs mostly basics, which is why it is good there. */
 export const RIVALS_LINE =
@@ -36,9 +36,22 @@ export const RIVALS_LINE =
 export const UNCAST_LINE =
   "A card can serve the plan without ever being cast. When the commander or the plan pays off a card that is revealed, milled, discarded, exiled or put into play another way, judge each card by what it does then. Where the payoff counts mana value, such as damage equal to the mana value of a revealed card, the most expensive cards are the deck's strongest hits: a high mana value is their job there, never a reason to cut them, and never call one uncastable or off plan. A card that also has a cheaper way to be cast is better still.";
 
+/** A commander that uses its player's top card and hurts opponents for that card's mana value (Yuriko): a payoff on a spell that was cast, or that hurts its own player, is not one. */
+const TOP_CARD = /\btop (?:\w+ )?cards? of your library\b/i;
+const HITS_FOR_MANA_VALUE = /\b(?:opponents? loses? life|deals? damage) equal to (?:its|that card's|the (?:exiled|revealed|milled) card's) mana value/i;
+/** The mana value from which a card in such a deck is there to be revealed. */
+export const REVEAL_HIT_MV = 7;
+
+/** The nonland cards such a deck holds for their mana value, by oracle id. No written plan names them, and the model cut them for what they cost, so no cut may take one. */
+export function revealHits(commanderText: string, cards: readonly { oracleId: string; typeLine: string; mv: number }[]): string[] {
+  const text = commanderText.replace(/\([^)]*\)/g, "");
+  if (!TOP_CARD.test(text) || !HITS_FOR_MANA_VALUE.test(text)) return [];
+  return cards.filter((c) => c.mv >= REVEAL_HIT_MV && !/\bland\b/i.test(c.typeLine.split(" // ")[0])).map((c) => c.oracleId);
+}
+
 /** Proposed cuts (2026-12-27): nine cards did one job, the weakest of them went unnamed, and cards with no rival in the deck were cut instead. */
 export const RIVAL_CARDS_LINE =
-  "Then \"crowded\": up to 5 jobs that three or more of the cards you may cut share, the most crowded first, taking a job as what the cards do at the table (proliferate, ramp, counter a spell, draw, mill, double counters, protect the commander), whatever their roles say. For each: \"job\" in a few words, \"weakest\" the one card doing it worst for its mana (compare what each costs first, unless the deck pays off a high mana value, then what else each does; storm, X and copy lines count for what they do on a normal turn, a single copy), and \"why\" in at most 15 words against the others: it costs more, works once where they repeat, does only this where they do more, or needs more to go right. A card in \"weakest\" is a stronger cut than a card on plan that has no rival, even though its job is part of the plan, so weigh these first, right after the cards that serve no part of the plan.";
+  "Then \"crowded\": up to 5 jobs that three or more of the cards you may cut share, the most crowded first, taking a job as what the cards do at the table (proliferate, ramp, counter a spell, draw, mill, double counters, protect the commander), whatever their roles say. For each: \"job\" in a few words, \"cards\" up to 10 of the cards that do it, cheapest first, each with its mana value, such as \"Ponder 1\", then \"weakest\" the one card doing it worst for its mana (compare what each costs first, unless the deck pays off a high mana value, then what else each does; storm, X and copy lines count for what they do on a normal turn, a single copy), and \"why\" in at most 15 words against the others: it costs more, works once where they repeat, does only this where they do more, or needs more to go right. A card in \"weakest\" is a stronger cut than a card on plan that has no rival, even though its job is part of the plan, so weigh these first, right after the cards that serve no part of the plan.";
 
 /** Proposed cuts' first step (2026-12-27): asked for its cuts at once, it named the cards that keep creatures home in a deck that punishes staying home,
  *  every run, and the second look took them off again. The look finds them because it writes this first. */

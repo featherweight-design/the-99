@@ -18,11 +18,11 @@ import { WIN_NOTE_MAX } from "../how-deck-wins/words";
 import type { WinPlan } from "../how-deck-wins/plan";
 import { clashCap, mayClash } from "./clash";
 import { TUNING_MODEL } from "./limits";
-import { GUARD_LINE, PLAN_LINE, planBlock, RIVALS_LINE, UNCAST_LINE, WINS_LINE } from "./plan-line";
+import { GUARD_LINE, PLAN_LINE, planBlock, RIVALS_LINE, REVEAL_HIT_MV, revealHits, UNCAST_LINE, WINS_LINE } from "./plan-line";
 import { playerText, PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 
 /** One card as the look reads it: its real facts, on one line. */
-export type LookCard = { name: string; manaCost: string | null; typeLine: string; text: string | null };
+export type LookCard = { name: string; manaCost: string | null; typeLine: string; text: string | null; /** Mana value. */ mv?: number };
 /** One suggested line: the card and the reason the player would read. `reason` null: the app withheld the model's own, so the look judges the card and writes one. */
 export type LookLine = { card: LookCard; reason: string | null };
 
@@ -122,8 +122,11 @@ export function buildLookPrompt(input: {
   /** Additions that look took off, by name: a cut written while they were coming in may still lean on one. */
   gone?: readonly string[];
 }): { system: string; user: string } {
+  // The model read a 14-mana card as uncastable though the rule was in its prompt, so each such card says it on its own line.
+  const hits = new Set(revealHits(input.commanders.map((c) => c.text ?? "").join("\n"), input.cuts.map((l) => ({ oracleId: l.card.name, typeLine: l.card.typeLine, mv: l.card.mv ?? 0 }))));
+  const hit = (l: LookLine) => (hits.has(l.card.name) ? `\n  What it gives: revealed by the commander, it costs opponents ${l.card.mv} life, one of the deck's biggest hits (${REVEAL_HIT_MV} or more). A reason that leaves this out has "missed" it.` : "");
   const list = (heading: string, lines: readonly LookLine[]) =>
-    lines.length === 0 ? [] : ["", heading, ...lines.map((l) => `- ${cardFacts(l.card)}\n  ${l.reason === null ? NO_REASON_LINE : `Reason given: ${l.reason}`}`)];
+    lines.length === 0 ? [] : ["", heading, ...lines.map((l) => `- ${cardFacts(l.card)}${hit(l)}\n  ${l.reason === null ? NO_REASON_LINE : `Reason given: ${l.reason}`}`)];
   const words = (heading: string, text: string | null, max: number) => (text && text.trim() !== "" ? ["", playerText(heading, text, max)] : []);
   return {
     system: systemOf([...(input.wins ? [WINS_LINE] : []), ...(input.intent?.trim() ? [PLAN_LINE] : [])], input.cuts.length > 0, mayClash(input.adds.map((l) => ({ card: l.card.name, words: l.card.text ?? "" })), input.cuts.map((l) => l.card.typeLine)) ? clashCap(input.cuts.length) : null),

@@ -141,3 +141,15 @@ describe("prepareLook", () => {
     expect(await prepareLook({ ...input, read: async (ids) => new Map(ids.map((id) => [id, { ...facts(id), text: "x".repeat(LOOK_INPUT_TOKENS * 3) }])) })).toBeNull();
   });
 });
+
+describe("a commander that hits for a revealed card's mana value", () => {
+  const boss = { ...facts("Boss"), text: "Whenever a Ninja deals combat damage, reveal the top card of your library and put it into your hand. Each opponent loses life equal to that card's mana value." };
+  const at = async (mv: number, text = boss.text) =>
+    (await prepareLook({ ...input, read: async (ids) => new Map(ids.map((id) => [id, id === "Boss" ? { ...boss, text } : { ...facts(id), mv }])) }))!.user;
+
+  it("says what an expensive card going out gives it, and says nothing of a cheap one or under another commander", async () => {
+    expect(await at(14)).toContain("it costs opponents 14 life");
+    expect(await at(3)).not.toContain("What it gives:");
+    expect(await at(14, "Flying")).not.toContain("What it gives:");
+  });
+});
