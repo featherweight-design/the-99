@@ -42,6 +42,7 @@ import { EditCopiesSheet, type EditResult } from "./edit-copies-sheet";
 import { useVisualViewportFrame } from "../ui/visual-viewport";
 import { SHEET_PANEL_CLASS } from "./sheet-frame";
 import { CardScanner } from "./scan/card-scanner";
+import { useScanReader } from "./scan/frame-reader";
 import type { AddOutcome, ScanCapture, ScanPicked } from "./scan/use-card-scan";
 import type { ScanGuess, ScanMode } from "./scan/scan-view";
 import { matchedPrinting } from "../../lib/scan/printing-order";
@@ -192,6 +193,11 @@ function AddMode({
   const [pulse, setPulse] = useState<{ id: string; n: number } | null>(null);
   // The scanner over the sheet (phone) or in place of the search (desktop), card-scan PR 3.
   const [scanning, setScanning] = useState(scan && initialScan);
+  // The scanner's models, kept from the first Scan press until the sheet closes, so Review and
+  // back to scanning finds it loaded (Hugh, 2026-12-27). Only the camera stops while the list is being read.
+  const [scannerLoaded, setScannerLoaded] = useState(scanning);
+  if (scanning && !scannerLoaded) setScannerLoaded(true);
+  const reader = useScanReader(scannerLoaded);
   // The sheet opened with the scanner already up (the first run's Scan your cards row) is a scan started as well, once
   // (a remount in development runs the effect again; the ref holds across it).
   const scanOpened = useRef(false);
@@ -698,7 +704,7 @@ function AddMode({
             starting it again: its session, its mode and its photos stay. On a phone it covers the sheet, whose own
             controls sit inert beneath it. */}
         {phase !== "saved" && scanning && (
-          <CardScanner layout={phone ? "phone" : "desk"} listed={listed} onAdd={addScanned} onClose={closeScanner} onNoneOfThese={() => searchInstead(null)} />
+          <CardScanner layout={phone ? "phone" : "desk"} reader={reader} listed={listed} onAdd={addScanned} onClose={closeScanner} onNoneOfThese={() => searchInstead(null)} />
         )}
         {phase !== "saved" && !(scanning && !phone) && (
           <div inert={covered} className={`flex items-center gap-[8px] px-[18px] md:px-[22px]`} style={{ opacity: choosing !== null && !waits ? 0.4 : undefined }}>

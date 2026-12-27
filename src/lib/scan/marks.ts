@@ -1,6 +1,7 @@
 // The scanner's start-up marks (lane 58, 2026-11-13): `performance.mark`s from the scanner opening to its first answer
 // drawn, so a DevTools performance trace or `performance.getEntriesByType("mark")` shows where the first scan's wait
-// goes. Each is marked once per scanner open (or scan lab start); `resetScanMarks` clears them as one begins.
+// goes. Each is marked once per load of the scanner's models, or scan lab start (an "open" below); `resetScanMarks`
+// clears them as one begins. A scanner reopened on models the sheet still holds (Review and back) is the same open.
 
 export const SCAN_MARKS = [
   "scan:open",

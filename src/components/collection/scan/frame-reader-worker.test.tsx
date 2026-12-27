@@ -40,7 +40,12 @@ vi.mock("../../../lib/scan/read-worker-client", () => ({
   },
 }));
 
-const { useFrameReader } = await import("./frame-reader");
+const { useFrameReader, useScanReader } = await import("./frame-reader");
+/** The sheet's reader and one opening of the scanner on it, mounted and closed together. */
+const useReader = (outline?: Parameters<typeof useFrameReader>[1]) => {
+  const reader = useScanReader(true);
+  return { ready: reader.ready, frame: useFrameReader(reader.read, outline) };
+};
 
 const sized = () => {
   const video = document.createElement("video");
@@ -51,23 +56,25 @@ const sized = () => {
 
 describe("useFrameReader with a read worker", () => {
   it("reads through the worker, loading no runtime on the main thread, and goes back to the main thread when it dies", async () => {
-    const onReady = vi.fn();
-    const { result, unmount } = renderHook(() => useFrameReader(undefined, onReady));
-    await vi.waitFor(() => expect(onReady).toHaveBeenCalledTimes(1));
+    const { result, unmount } = renderHook(() => useReader());
+    await vi.waitFor(() => expect(result.current.ready).toBe(true));
     workerRead.mockResolvedValueOnce({
       kind: "card", dark: false, crop: new Float32Array(1), embedding: new Float32Array([1]),
       outline: { corners: [], width: 1, height: 1 }, detMs: 1, embMs: 1, backend: "wasm",
     });
-    expect((await result.current(sized())).frame.kind).toBe("card");
+    expect((await result.current.frame(sized())).frame.kind).toBe("card");
     expect(loadOrt).not.toHaveBeenCalled();
     // The worker crashes with a frame in it: that frame reads as no card, never an error.
     workerRead.mockImplementationOnce(async () => {
       onGone();
       throw new ReaderGone();
     });
-    expect(await result.current(sized())).toEqual({ frame: { kind: "none" }, cardInView: false, dark: false });
+    expect(await result.current.frame(sized())).toEqual({ frame: { kind: "none" }, cardInView: false, dark: false });
+    // Its load is ahead again, so the scanner no longer says it can read.
+    await vi.waitFor(() => expect(result.current.ready).toBe(false));
     // The next frame loads the main thread's reader and reads there; no second worker is started.
-    expect(await result.current(sized())).toEqual({ frame: { kind: "none" }, cardInView: false, dark: true });
+    expect(await result.current.frame(sized())).toEqual({ frame: { kind: "none" }, cardInView: false, dark: true });
+    await vi.waitFor(() => expect(result.current.ready).toBe(true));
     expect(loadOrt).toHaveBeenCalledTimes(1);
     expect(mainReads).toHaveBeenCalledTimes(1);
     expect(workerStarts).toBe(1);
@@ -76,24 +83,22 @@ describe("useFrameReader with a read worker", () => {
 
   it("reads a chosen photo again on the main thread when the worker dies with it, rather than losing it", async () => {
     mainReads.mockClear();
-    const onReady = vi.fn();
-    const { result, unmount } = renderHook(() => useFrameReader(undefined, onReady));
-    await vi.waitFor(() => expect(onReady).toHaveBeenCalledTimes(1));
+    const { result, unmount } = renderHook(() => useReader());
+    await vi.waitFor(() => expect(result.current.ready).toBe(true));
     workerRead.mockImplementationOnce(async () => {
       onGone();
       throw new ReaderGone();
     });
     const photo = { width: 1000, height: 1400 } as unknown as ImageBitmap;
-    expect(await result.current(photo)).toEqual({ frame: { kind: "none" }, cardInView: false, dark: true });
+    expect(await result.current.frame(photo)).toEqual({ frame: { kind: "none" }, cardInView: false, dark: true });
     expect(mainReads).toHaveBeenCalledTimes(1);
     unmount();
   });
 
   it("terminates the worker as the scanner closes", async () => {
     closed.mockClear();
-    const onReady = vi.fn();
-    const { unmount } = renderHook(() => useFrameReader(undefined, onReady));
-    await vi.waitFor(() => expect(onReady).toHaveBeenCalledTimes(1));
+    const { result, unmount } = renderHook(() => useReader());
+    await vi.waitFor(() => expect(result.current.ready).toBe(true));
     unmount();
     expect(closed).toHaveBeenCalledTimes(1);
   });
@@ -101,15 +106,13 @@ describe("useFrameReader with a read worker", () => {
   it("a close while the worker is still starting aborts its start, and a reader it answers late is closed, never adopted", async () => {
     closed.mockClear();
     holdNext = true;
-    const onReady = vi.fn();
-    const { unmount } = renderHook(() => useFrameReader(undefined, onReady));
+    const { unmount } = renderHook(() => useReader());
     await vi.waitFor(() => expect(hold).not.toBeNull());
     expect(hold!.signal!.aborted).toBe(false);
     unmount();
     expect(hold!.signal!.aborted).toBe(true);
     hold!.settle();
     await vi.waitFor(() => expect(closed).toHaveBeenCalledTimes(1));
-    expect(onReady).not.toHaveBeenCalled();
     holdNext = false;
   });
 });

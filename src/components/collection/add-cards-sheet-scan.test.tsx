@@ -36,6 +36,9 @@ vi.mock("../shell/pending-push", () => ({ usePendingPush: () => ({ go: vi.fn() }
 const outcomes: unknown[] = [];
 // Each mount of the scanner takes the next number, so a test can tell a redraw from a fresh start.
 const mounts = { n: 0 };
+// Which of the sheet's renders asked for the scanner's models, the latest last; none load here.
+const readerOn = vi.fn();
+vi.mock("./scan/frame-reader", () => ({ useScanReader: (on: boolean) => (readerOn(on), { read: async () => null, ready: false }) }));
 vi.mock("./scan/card-scanner", () => ({
   CardScanner: function FakeScanner({ layout, onAdd, onClose, listed }: { layout: string; onAdd: (g: typeof SOL, m: "fast" | "normal") => Promise<unknown>; onClose: () => void; listed: ReadonlyMap<string, number> }) {
     const [mount] = useState(() => ++mounts.n);
@@ -82,6 +85,16 @@ describe("AddCardsSheet: the Scan press (card-scan PR 3)", () => {
   it("draws no Scan press without the switch", () => {
     render(<AddCardsSheet mode="add" onClose={vi.fn()} totalCards={10} />);
     expect(screen.queryByRole("button", { name: scan.press })).toBeNull();
+  });
+
+  it("asks for the scanner's models at the first Scan press, and keeps them while the list is reviewed", () => {
+    render(<AddCardsSheet mode="add" onClose={vi.fn()} totalCards={10} scan />);
+    expect(readerOn).toHaveBeenLastCalledWith(false);
+    fireEvent.click(screen.getByRole("button", { name: scan.press }));
+    expect(readerOn).toHaveBeenLastCalledWith(true);
+    fireEvent.click(screen.getByRole("button", { name: "close scanner" }));
+    expect(screen.queryByTestId("fake-scanner")).toBeNull();
+    expect(readerOn).toHaveBeenLastCalledWith(true);
   });
 
   it("opens the scanner, and an Auto add lands on the list at its first printing", async () => {
