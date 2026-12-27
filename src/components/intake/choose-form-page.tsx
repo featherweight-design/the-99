@@ -9,6 +9,7 @@ import { createContext, useCallback, useContext, useLayoutEffect, useRef, useSta
 import { helpMeChooseCopy as copy } from "../../lib/copy/help-me-choose";
 import { figureCount } from "../../lib/intake/present";
 import { parseChooseParams, serializeChooseParams } from "../../lib/intake/params";
+import { noteAppScroll } from "../../lib/ui/reveal";
 import { useChoosePath } from "../commanders/place-paths";
 import { windowToTop } from "../ui/scroll-reset";
 import { ChooseHeader, RESULTS_COLUMN } from "./choose-header";
@@ -47,7 +48,9 @@ export function ChooseFormPage({ children }: { children: React.ReactNode }) {
     // Two presses are drawn, one per width: the one with a box is the one that was pressed.
     const presses = Array.from(formRef.current?.querySelectorAll<HTMLElement>('form button[type="submit"]') ?? []);
     (presses.find((b) => b.getClientRects().length > 0) ?? presses[0])?.focus({ preventScroll: true });
-    if (window.scrollY !== top) window.scrollTo(0, top);
+    if (window.scrollY === top) return;
+    noteAppScroll();
+    window.scrollTo(0, top);
   }, [searching]);
 
   const p = search && parseChooseParams(new URLSearchParams(search.query));

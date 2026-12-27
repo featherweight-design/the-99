@@ -82,7 +82,7 @@ describe("HistoryList", () => {
     expect(screen.getByText("+64 · −150 copies across 412 cards")).toBeTruthy();
     expect(screen.getByText("manabox-oct.csv", { exact: false })).toBeTruthy();
     expect(screen.getByText("2:02 PM")).toBeTruthy();
-    expect(screen.getByText("History keeps 90 days.")).toBeTruthy();
+    expect(screen.getByText(collectionEditCopy.history.foot(null))).toBeTruthy();
     expect(screen.queryByText(/have aged out/)).toBeNull();
   });
 
