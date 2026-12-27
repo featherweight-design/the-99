@@ -1,6 +1,6 @@
 // Issue Inspector copy — wording ported from
 // design/design_handoff_the99_issue_inspector/Issue Inspector - copy strings.js
-// Voice: terse; mono for structured data; no reassurance fluff; no exclamation marks.
+// Voice: terse; mono for structured data; no reassurance fluff.
 
 export const issueInspectorCopy = {
   header: {

@@ -17,7 +17,7 @@
 //                     "finished" deck: `decks` carries `filled`, not a completion flag, so the
 //                     novelty sort unlocks on the first deck of any kind.
 //   • "never built" — owned, unbuilt. The row ruling 2 exists for, and it must stay a fact, not
-//                     a nudge: no "why not?", no "ready to build", no exclamation.
+//                     a nudge: no "why not?", no "ready to build".
 // The `buy` verb from the Add panel is BANNED here. Discovery states ownership; it does not shop.
 //
 // EVERY FIGURE PRINTS ITS DENOMINATOR. There is no string below that renders N without M, at any

@@ -79,8 +79,6 @@ export function keepEdges(from: string, next: string): string {
  * (`lib/copy/news-posts.ts`). The editor opens it in a writing box, and a paragraph may be added or dropped.
  */
 export const isProse = (key: string): boolean => /^src\/lib\/copy\/news-posts\.ts#newsPostsCopy\.\w+\.(note|went)$/.test(key);
-/** A note is Hugh speaking, not the system, so it may exclaim. */
-const isNote = (key: string): boolean => isProse(key) && key.endsWith(".note");
 
 /** A piece's paragraphs, in order. */
 export const paragraphsOf = (text: string): string[] => text.split(/\s*\n\s*/).map((p) => p.trim()).filter(Boolean);
@@ -100,7 +98,6 @@ export function problems(row: CopyRow, next: string): string[] {
   if (unknown.length) out.push(`${unknown.map((h) => `{${h}}`).join(" ")} ${unknown.length === 1 ? "is not a fill-in" : "are not fill-ins"} this line has (${fills.length ? fills.map((p) => `{${p}}`).join(" ") : "it has none"})`);
   if (/[{}]/.test(next.replace(/\{\{[^{}]*\}\}|\{[^{}]*\}/g, ""))) out.push("a brace that is not part of a fill-in");
   if (next.includes("—") && next !== "—") out.push("an em dash (use a period, comma or colon)");
-  if (/!/.test(next) && !isNote(row.key)) out.push("an exclamation mark in system copy");
   for (const [re, us] of BRITISH) if (re.test(next)) out.push(`British spelling (US: ${us})`);
   const { seg, cap } = wordCap(row.key);
   if (cap !== undefined && wordCount(next) > cap) out.push(`${wordCount(next)} words in a "${seg}" (cap ${cap})`);
