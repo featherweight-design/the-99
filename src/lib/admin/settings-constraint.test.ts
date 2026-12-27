@@ -8,8 +8,9 @@ import { getTableConfig, PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import { adminSettings } from "../../db/schema";
 import { SETTING_KEYS } from "./costs-rule";
+import { FREE_CREDIT_ALERT_KEY } from "./free-credit-alert";
 
-const ALLOWED = [...SETTING_KEYS, "elsewhere_usd"];
+const ALLOWED = [...SETTING_KEYS, "elsewhere_usd", FREE_CREDIT_ALERT_KEY];
 
 function newestConstraintMigration(): { file: string; sql: string } {
   const dir = join(process.cwd(), "drizzle");
@@ -22,7 +23,7 @@ function newestConstraintMigration(): { file: string; sql: string } {
 }
 
 describe("admin_settings_key_check", () => {
-  it("allows every setting key, and the retired elsewhere_usd, in the schema", () => {
+  it("allows every setting key, and the retired elsewhere_usd and the alert's own row, in the schema", () => {
     const check = getTableConfig(adminSettings).checks.find((c) => c.name === "admin_settings_key_check")!;
     const text = new PgDialect().sqlToQuery(check.value).sql;
     for (const key of ALLOWED) expect(text).toContain(`'${key}'`);

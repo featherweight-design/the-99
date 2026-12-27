@@ -3297,6 +3297,8 @@ export const modelCallParts = pgTable("model_call_parts", {
  * environment's ledger could not see, entered by hand, and nothing reads or writes it now; its rows
  * and their audit are kept, and the key stays in the check so they stay valid. One row per key and UTC
  * month (see `month`); every change is also an `admin_events` `setting_set` row naming that month.
+ * `free_credit_alert_usd` is no setting: it is the highest mark the owner was mailed about that month, written by
+ * `src/lib/admin/free-credit-alert.ts` alone, with no audit row.
  */
 export const adminSettings = pgTable("admin_settings", {
   key: text("key").notNull(),
@@ -3311,7 +3313,7 @@ export const adminSettings = pgTable("admin_settings", {
   updatedBy: text("updated_by").notNull(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 }, (t) => [
-  check("admin_settings_key_check", sql`${t.key} in ('account_cap_usd', 'system_ceiling_usd', 'elsewhere_usd', 'org_cap_usd')`),
+  check("admin_settings_key_check", sql`${t.key} in ('account_cap_usd', 'system_ceiling_usd', 'elsewhere_usd', 'org_cap_usd', 'free_credit_alert_usd')`),
   check("admin_settings_value_check", sql`${t.valueMicroUsd} >= 0`),
   check("admin_settings_month_check", sql`${t.month} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
   primaryKey({ columns: [t.key, t.month] }),
