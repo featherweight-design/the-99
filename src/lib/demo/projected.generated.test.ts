@@ -67,6 +67,13 @@ describe("the committed projected data", () => {
     // Step 8 opens the card the fixture shares between decks: its free list must have landed, about that card.
     expect(data!.fits.list.read?.card.oracleId).toBe(data!.fits.card.oracleId);
     expect(data!.fits.countsKnown).toBe(true);
+    // The Buy step opens on a card of its own Shopping list, and draws no group longer than it ships.
+    const buying = new Set(data!.decks.under.cards.map((c) => c.oracleId));
+    expect(Object.keys(data!.buyWays.cards).length).toBeGreaterThan(0);
+    for (const [id, way] of Object.entries(data!.buyWays.cards)) {
+      expect(buying).toContain(id);
+      expect(way.group.total).toBe(way.group.rows.length);
+    }
   });
 
   const guidedIds = guidedCardIds(exampleBuild.run);

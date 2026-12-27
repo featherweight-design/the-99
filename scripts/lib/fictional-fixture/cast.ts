@@ -30,7 +30,8 @@ export const FREE_CARDS = [
   "Jace, Multiverse Architect",
   "Y'shtola, Night's Blessed",
   "Tam, the Possibility",
-  "Swords to Plowshares", // the shared card: fits Giada, held by no deck
+  "Lithoform Engine", // the shared card: colorless, so every deck could run it, and held by none
+  "Swords to Plowshares",
   "Tatyova, Benthic Druid",
   "Retreat to Coralhelm",
   "Exploration",
@@ -78,7 +79,7 @@ export const OVERCOMMITTED: readonly { card: string; roles: readonly DeckRole[] 
   { card: "Arcane Signet", roles: ["played", "fresh"] },
 ];
 /** The card "Which deck needs it most?" is pressed on. */
-export const SHARED = "Swords to Plowshares";
+export const SHARED = "Lithoform Engine";
 
 /**
  * Decks built with no non-land mana source: a Forest-heavy lands deck whose Green and Blue counts then come from its lands
@@ -93,7 +94,7 @@ export const NO_SOURCES: readonly CastRole[] = ["under"];
  */
 export const SPARSE_PIPS: readonly CastRole[] = ["under"];
 
-/** Decks held to a few answers (removal and wipes), by role: Giada has three, so Which deck sends Swords to Plowshares there. */
+/** Decks held to a few answers (removal and wipes), by role: Giada has three. */
 export const ANSWER_CAP: Partial<Record<CastRole, number>> = { over: 3 };
 
 /** Zimone's basic land split is fixed (not drawn): Forests carry the deck, Islands are the surplus the tool swaps for. */

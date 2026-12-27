@@ -3867,6 +3867,3721 @@ export const cardDetailsJson: unknown = {
     ]
    },
    "proxiedBy": []
+  },
+  "de2440de-e948-4811-903c-0bbe376ff64d": {
+   "oracleId": "de2440de-e948-4811-903c-0bbe376ff64d",
+   "name": "Mox Opal",
+   "typeLine": "Legendary Artifact",
+   "cmc": 0,
+   "manaCost": "{0}",
+   "oracleText": "Metalcraft — {T}: Add one mana of any color. Activate only if you control three or more artifacts.",
+   "keywords": [
+    "Metalcraft"
+   ],
+   "rarity": "mythic",
+   "colorIdentity": [],
+   "imageUri": "https://cards.scryfall.io/normal/front/5/6/56001a36-126b-4c08-af98-a6cc4d84210e.jpg?1797246675",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 0,
+   "printings": [
+    {
+     "setCode": "2XM",
+     "scryfallId": "56001a36-126b-4c08-af98-a6cc4d84210e",
+     "setName": "Double Masters",
+     "collectorNumber": "275",
+     "releasedAt": "2020-08-07",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/5/6/56001a36-126b-4c08-af98-a6cc4d84210e.jpg?1797246675",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "2XM",
+     "scryfallId": "547e3aa5-d88a-4418-ab9d-dd65385f031b",
+     "setName": "Double Masters",
+     "collectorNumber": "362",
+     "releasedAt": "2020-08-07",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/5/4/547e3aa5-d88a-4418-ab9d-dd65385f031b.jpg?1783930066",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "J19",
+     "scryfallId": "3722deaf-de7b-4e49-b93b-b790fb598337",
+     "setName": "Judge Gift Cards 2019",
+     "collectorNumber": "3",
+     "releasedAt": "2019-04-10",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/3/7/3722deaf-de7b-4e49-b93b-b790fb598337.jpg?1783933500",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "MM2",
+     "scryfallId": "6b3a20ac-1860-4513-bb73-35d23b088b04",
+     "setName": "Modern Masters 2015",
+     "collectorNumber": "223",
+     "releasedAt": "2015-05-22",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/6/b/6b3a20ac-1860-4513-bb73-35d23b088b04.jpg?1783938381",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "MPS",
+     "scryfallId": "522b853d-cfd9-466b-a6ff-08b466be2b6f",
+     "setName": "Kaladesh Inventions",
+     "collectorNumber": "19",
+     "releasedAt": "2016-09-30",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/5/2/522b853d-cfd9-466b-a6ff-08b466be2b6f.jpg?1783937249",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "SLD",
+     "scryfallId": "6a2dbb1a-4b83-47b6-92ca-145fa5c9c16b",
+     "setName": "Secret Lair Drop",
+     "collectorNumber": "1072",
+     "releasedAt": "2019-12-02",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/6/a/6a2dbb1a-4b83-47b6-92ca-145fa5c9c16b.jpg?1783913940",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "SOM",
+     "scryfallId": "6be9b1d5-9ab8-4adb-ba54-2c0117e842fa",
+     "setName": "Scars of Mirrodin",
+     "collectorNumber": "179",
+     "releasedAt": "2010-10-01",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/6/b/6be9b1d5-9ab8-4adb-ba54-2c0117e842fa.jpg?1783941702",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "2XM",
+    "J19",
+    "MM2",
+    "MPS",
+    "SLD",
+    "SOM"
+   ],
+   "primarySetCode": "2XM",
+   "preferredPrinting": null,
+   "facts": [
+    "gameChanger"
+   ],
+   "unownedAvailability": {
+    "owned": 0,
+    "hard": 0,
+    "soft": 1,
+    "free": 0,
+    "claims": [
+     {
+      "id": "3365a387-a06a-5632-8318-3b59ac200034",
+      "name": "Lanternlight Tinkers",
+      "since": null,
+      "locked": false,
+      "mature": false,
+      "senior": false,
+      "granted": 0,
+      "pending": false,
+      "draftCut": false,
+      "quantity": 1,
+      "commander": false,
+      "grantedAt": null,
+      "versionNumber": null,
+      "commanderCopies": 0
+     }
+    ]
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 7,
+    "catalogKeys": 7,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      5,
+      5
+     ],
+     [
+      6,
+      6
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      5,
+      5
+     ],
+     [
+      6,
+      6
+     ]
+    ],
+    "ids": [
+     "547e3aa5-d88a-4418-ab9d-dd65385f031b",
+     "56001a36-126b-4c08-af98-a6cc4d84210e",
+     "3722deaf-de7b-4e49-b93b-b790fb598337",
+     "6b3a20ac-1860-4513-bb73-35d23b088b04",
+     "522b853d-cfd9-466b-a6ff-08b466be2b6f",
+     "6a2dbb1a-4b83-47b6-92ca-145fa5c9c16b",
+     "6be9b1d5-9ab8-4adb-ba54-2c0117e842fa"
+    ],
+    "keys": [
+     "2XM|362",
+     "2XM|275",
+     "J19|3",
+     "MM2|223",
+     "MPS|19",
+     "SLD|1072",
+     "SOM|179"
+    ],
+    "dates": [
+     "2026-12-27T15:31:37.956Z"
+    ],
+    "facts": [
+     [
+      35748,
+      39071,
+      null,
+      0
+     ],
+     [
+      21048,
+      29086,
+      null,
+      0
+     ],
+     [
+      null,
+      40244,
+      null,
+      0
+     ],
+     [
+      20017,
+      28655,
+      null,
+      0
+     ],
+     [
+      null,
+      134939,
+      null,
+      0
+     ],
+     [
+      null,
+      38710,
+      38710,
+      0
+     ],
+     [
+      19839,
+      44886,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": [],
+   "cardCombos": {
+    "combos": [
+     {
+      "variantId": "542-4009",
+      "others": [
+       {
+        "oracleId": "331b44e4-cf08-44f4-8afd-a7374e5dc5ed",
+        "name": "Tidespout Tyrant",
+        "mustBeCommander": false,
+        "state": "notOwned",
+        "decks": [],
+        "where": {
+         "kind": "buy",
+         "cents": 127,
+         "soldOut": false,
+         "qualifier": null
+        },
+        "imageUri": "https://cards.scryfall.io/normal/front/d/b/db68f47b-f49a-4978-acdd-453ecfb948da.jpg?1783913330",
+        "isCommander": false
+       }
+      ],
+      "produces": [
+       "Infinite storm count"
+      ],
+      "steps": "Cast Mox Opal by paying its mana cost.\nTidespout Tyrant triggers, returning a nontoken permanent that can be cast using one colored mana from the battlefield to your hand.\nActivate Mox Opal by tapping it, adding one mana of any color.\nCast the nontoken permanent returned in step 2 by paying its mana cost.\nTidespout Tyrant triggers, returning Mox Opal from the battlefield to your hand.\nRepeat.",
+      "manaNeeded": null,
+      "manaValueNeeded": 0,
+      "notablePrerequisites": "You control at least three artifacts.\nYou control a nontoken permanent that can be cast using one colored mana.",
+      "usesCommander": false
+     }
+    ],
+    "inScope": false
+   }
+  },
+  "867f0cdf-cf75-40f0-bf1e-ccb92e55e9a3": {
+   "oracleId": "867f0cdf-cf75-40f0-bf1e-ccb92e55e9a3",
+   "name": "Sol Talisman",
+   "typeLine": "Artifact",
+   "cmc": 0,
+   "manaCost": null,
+   "oracleText": "Suspend 3—{1} (Rather than cast this card from your hand, pay {1} and exile it with three time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)\n{T}: Add {C}{C}.",
+   "keywords": [
+    "Suspend"
+   ],
+   "rarity": "rare",
+   "colorIdentity": [],
+   "imageUri": "https://cards.scryfall.io/normal/front/a/5/a51fb64d-cc0c-400d-971f-78c28d42043b.jpg?1783926801",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 0,
+   "printings": [
+    {
+     "setCode": "MH2",
+     "scryfallId": "a51fb64d-cc0c-400d-971f-78c28d42043b",
+     "setName": "Modern Horizons 2",
+     "collectorNumber": "236",
+     "releasedAt": "2021-06-18",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/a/5/a51fb64d-cc0c-400d-971f-78c28d42043b.jpg?1783926801",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "MH2",
+     "scryfallId": "49f81658-4008-45a1-9a3d-a39369b6c96f",
+     "setName": "Modern Horizons 2",
+     "collectorNumber": "432",
+     "releasedAt": "2021-06-18",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/4/9/49f81658-4008-45a1-9a3d-a39369b6c96f.jpg?1783926721",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "MH2",
+     "scryfallId": "18052761-39c3-4342-b6e6-38dc5b7b05dd",
+     "setName": "Modern Horizons 2",
+     "collectorNumber": "472",
+     "releasedAt": "2021-06-18",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/1/8/18052761-39c3-4342-b6e6-38dc5b7b05dd.jpg?1783926704",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "PMH2",
+     "scryfallId": "5bdc104e-9a89-402b-82bc-95672d0b753b",
+     "setName": "Modern Horizons 2 Promos",
+     "collectorNumber": "236s",
+     "releasedAt": "2021-06-18",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/5/b/5bdc104e-9a89-402b-82bc-95672d0b753b.jpg?1783926936",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "MH2",
+    "PMH2"
+   ],
+   "primarySetCode": "MH2",
+   "preferredPrinting": null,
+   "unownedAvailability": {
+    "owned": 0,
+    "hard": 0,
+    "soft": 0,
+    "free": 0,
+    "claims": []
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 4,
+    "catalogKeys": 4,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ]
+    ],
+    "ids": [
+     "18052761-39c3-4342-b6e6-38dc5b7b05dd",
+     "49f81658-4008-45a1-9a3d-a39369b6c96f",
+     "a51fb64d-cc0c-400d-971f-78c28d42043b",
+     "5bdc104e-9a89-402b-82bc-95672d0b753b"
+    ],
+    "keys": [
+     "MH2|472",
+     "MH2|432",
+     "MH2|236",
+     "PMH2|236s"
+    ],
+    "dates": [
+     "2026-12-27T15:31:37.956Z"
+    ],
+    "facts": [
+     [
+      88,
+      181,
+      null,
+      0
+     ],
+     [
+      113,
+      78,
+      78,
+      0
+     ],
+     [
+      62,
+      150,
+      null,
+      0
+     ],
+     [
+      null,
+      253,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": []
+  },
+  "ec3d4466-547c-4e02-b1b5-a156ec4637e9": {
+   "oracleId": "ec3d4466-547c-4e02-b1b5-a156ec4637e9",
+   "name": "Chrome Mox",
+   "typeLine": "Artifact",
+   "cmc": 0,
+   "manaCost": "{0}",
+   "oracleText": "Imprint — When this artifact enters, you may exile a nonartifact, nonland card from your hand.\n{T}: Add one mana of any of the exiled card's colors.",
+   "keywords": [
+    "Imprint"
+   ],
+   "rarity": "mythic",
+   "colorIdentity": [],
+   "imageUri": "https://cards.scryfall.io/normal/front/f/3/f340cbf7-5bbe-45b9-a4bf-d1caa500ff93.jpg?1783930116",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 0,
+   "printings": [
+    {
+     "setCode": "2XM",
+     "scryfallId": "f340cbf7-5bbe-45b9-a4bf-d1caa500ff93",
+     "setName": "Double Masters",
+     "collectorNumber": "240",
+     "releasedAt": "2020-08-07",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/f/3/f340cbf7-5bbe-45b9-a4bf-d1caa500ff93.jpg?1783930116",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "2XM",
+     "scryfallId": "0e94d334-e043-42f2-ba5c-be497d82f2c8",
+     "setName": "Double Masters",
+     "collectorNumber": "358",
+     "releasedAt": "2020-08-07",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/0/e/0e94d334-e043-42f2-ba5c-be497d82f2c8.jpg?1783930069",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "EMA",
+     "scryfallId": "e59f7138-60e0-444e-aaa3-8769072da916",
+     "setName": "Eternal Masters",
+     "collectorNumber": "219",
+     "releasedAt": "2016-06-10",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/e/5/e59f7138-60e0-444e-aaa3-8769072da916.jpg?1783937546",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "MPS",
+     "scryfallId": "90bbc0fa-4810-490d-bda7-a8fd4aaa01c4",
+     "setName": "Kaladesh Inventions",
+     "collectorNumber": "9",
+     "releasedAt": "2016-09-30",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/9/0/90bbc0fa-4810-490d-bda7-a8fd4aaa01c4.jpg?1783937253",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "MRD",
+     "scryfallId": "6a058e68-70af-4a64-859c-c881e5578368",
+     "setName": "Mirrodin",
+     "collectorNumber": "152",
+     "releasedAt": "2003-10-02",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/6/a/6a058e68-70af-4a64-859c-c881e5578368.jpg?1783944526",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "PGPX",
+     "scryfallId": "6de7be0f-6f8a-4e34-a659-70b0eb2be6c0",
+     "setName": "Grand Prix Promos",
+     "collectorNumber": "2009",
+     "releasedAt": "2007-02-24",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/6/d/6de7be0f-6f8a-4e34-a659-70b0eb2be6c0.jpg?1783942495",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "SLC",
+     "scryfallId": "e0d88029-2569-461b-a57d-1af10673f4cf",
+     "setName": "Secret Lair Countdown",
+     "collectorNumber": "2003",
+     "releasedAt": "2022-11-01",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/e/0/e0d88029-2569-461b-a57d-1af10673f4cf.jpg?1783920231",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "SLZ",
+     "scryfallId": "e805bbad-a54e-4c13-9ce2-d9852a632f8c",
+     "setName": "The Zeta Set",
+     "collectorNumber": "98",
+     "releasedAt": "2026-09-02",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/e/8/e805bbad-a54e-4c13-9ce2-d9852a632f8c.jpg?1787661677",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "SLZ",
+     "scryfallId": "5825a879-750a-4b1e-8066-20605a468eb0",
+     "setName": "The Zeta Set",
+     "collectorNumber": "219",
+     "releasedAt": "2026-09-02",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/5/8/5825a879-750a-4b1e-8066-20605a468eb0.jpg?1787661674",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "SLZ",
+     "scryfallId": "85daec42-c0a4-451b-9072-cdc50488657c",
+     "setName": "The Zeta Set",
+     "collectorNumber": "340",
+     "releasedAt": "2026-09-02",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/8/5/85daec42-c0a4-451b-9072-cdc50488657c.jpg?1787661669",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "SPG",
+     "scryfallId": "da3b705c-a5c9-4e65-9a5e-31b7dc734623",
+     "setName": "Special Guests",
+     "collectorNumber": "92",
+     "releasedAt": "2023-11-17",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/d/a/da3b705c-a5c9-4e65-9a5e-31b7dc734623.jpg?1783907685",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "SPG",
+     "scryfallId": "e8cbf26a-ee33-4272-a71b-61def9c342aa",
+     "setName": "Special Guests",
+     "collectorNumber": "102",
+     "releasedAt": "2023-11-17",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/e/8/e8cbf26a-ee33-4272-a71b-61def9c342aa.jpg?1783907680",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "WC04",
+     "scryfallId": "b9031942-0ae2-43b8-8bfe-7bf8d9a79ec3",
+     "setName": "World Championship Decks 2004",
+     "collectorNumber": "ap152",
+     "releasedAt": "2004-09-01",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/b/9/b9031942-0ae2-43b8-8bfe-7bf8d9a79ec3.jpg?1783944353",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "WC04",
+     "scryfallId": "d5cc5d73-5e02-4c4d-8787-e7512b3e07ba",
+     "setName": "World Championship Decks 2004",
+     "collectorNumber": "mb152",
+     "releasedAt": "2004-09-01",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/d/5/d5cc5d73-5e02-4c4d-8787-e7512b3e07ba.jpg?1783944353",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "2XM",
+    "EMA",
+    "MPS",
+    "MRD",
+    "PGPX",
+    "SLC",
+    "SLZ",
+    "SPG",
+    "WC04"
+   ],
+   "primarySetCode": "2XM",
+   "preferredPrinting": null,
+   "facts": [
+    "gameChanger"
+   ],
+   "unownedAvailability": {
+    "owned": 0,
+    "hard": 0,
+    "soft": 0,
+    "free": 0,
+    "claims": []
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 14,
+    "catalogKeys": 14,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      5,
+      5
+     ],
+     [
+      6,
+      6
+     ],
+     [
+      7,
+      7
+     ],
+     [
+      8,
+      8
+     ],
+     [
+      9,
+      9
+     ],
+     [
+      10,
+      10
+     ],
+     [
+      11,
+      11
+     ],
+     [
+      12,
+      12
+     ],
+     [
+      13,
+      13
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      5,
+      5
+     ],
+     [
+      6,
+      6
+     ],
+     [
+      7,
+      7
+     ],
+     [
+      8,
+      8
+     ],
+     [
+      9,
+      9
+     ],
+     [
+      10,
+      10
+     ],
+     [
+      11,
+      11
+     ],
+     [
+      12,
+      12
+     ],
+     [
+      13,
+      13
+     ]
+    ],
+    "ids": [
+     "0e94d334-e043-42f2-ba5c-be497d82f2c8",
+     "5825a879-750a-4b1e-8066-20605a468eb0",
+     "85daec42-c0a4-451b-9072-cdc50488657c",
+     "d5cc5d73-5e02-4c4d-8787-e7512b3e07ba",
+     "e8cbf26a-ee33-4272-a71b-61def9c342aa",
+     "f340cbf7-5bbe-45b9-a4bf-d1caa500ff93",
+     "e59f7138-60e0-444e-aaa3-8769072da916",
+     "90bbc0fa-4810-490d-bda7-a8fd4aaa01c4",
+     "6a058e68-70af-4a64-859c-c881e5578368",
+     "6de7be0f-6f8a-4e34-a659-70b0eb2be6c0",
+     "e0d88029-2569-461b-a57d-1af10673f4cf",
+     "e805bbad-a54e-4c13-9ce2-d9852a632f8c",
+     "da3b705c-a5c9-4e65-9a5e-31b7dc734623",
+     "b9031942-0ae2-43b8-8bfe-7bf8d9a79ec3"
+    ],
+    "keys": [
+     "2XM|358",
+     "SLZ|219",
+     "SLZ|340",
+     "WC04|mb152",
+     "SPG|102",
+     "2XM|240",
+     "EMA|219",
+     "MPS|9",
+     "MRD|152",
+     "PGPX|2009",
+     "SLC|2003",
+     "SLZ|98",
+     "SPG|92",
+     "WC04|ap152"
+    ],
+    "dates": [
+     "2026-12-27T15:31:37.956Z",
+     "2026-12-19T14:31:51.474Z"
+    ],
+    "facts": [
+     [
+      17257,
+      22658,
+      null,
+      0
+     ],
+     [
+      29567,
+      null,
+      null,
+      0
+     ],
+     [
+      70022,
+      null,
+      null,
+      0
+     ],
+     [
+      9356,
+      null,
+      null,
+      0
+     ],
+     [
+      null,
+      51995,
+      null,
+      0
+     ],
+     [
+      16234,
+      22689,
+      null,
+      0
+     ],
+     [
+      15838,
+      23563,
+      null,
+      0
+     ],
+     [
+      null,
+      83360,
+      null,
+      0
+     ],
+     [
+      15525,
+      41678,
+      null,
+      0
+     ],
+     [
+      null,
+      38623,
+      null,
+      0
+     ],
+     [
+      17947,
+      35566,
+      null,
+      0
+     ],
+     [
+      19798,
+      null,
+      null,
+      0
+     ],
+     [
+      18275,
+      23229,
+      null,
+      0
+     ],
+     [
+      5733,
+      null,
+      null,
+      1
+     ]
+    ]
+   },
+   "proxiedBy": []
+  },
+  "1bc42024-52da-4d93-8b47-544f0a4a72a1": {
+   "oracleId": "1bc42024-52da-4d93-8b47-544f0a4a72a1",
+   "name": "Astral Cornucopia",
+   "typeLine": "Artifact",
+   "manaCost": "{X}{X}{X}",
+   "cmc": 0,
+   "oracleText": "This artifact enters with X charge counters on it.\n{T}: Choose a color. Add one mana of that color for each charge counter on this artifact.",
+   "keywords": [],
+   "rarity": "rare",
+   "colorIdentity": [],
+   "imageUri": "https://cards.scryfall.io/normal/front/1/8/182864e2-81ef-41bc-94cd-b0ea67f60bda.jpg?1783934714",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 1,
+   "printings": [
+    {
+     "setCode": "CM2",
+     "scryfallId": "182864e2-81ef-41bc-94cd-b0ea67f60bda",
+     "setName": "Commander Anthology Volume II",
+     "collectorNumber": "172",
+     "releasedAt": "2018-06-08",
+     "quantity": 1,
+     "finishes": {
+      "nonfoil": 1
+     },
+     "imageUri": "https://cards.scryfall.io/normal/front/1/8/182864e2-81ef-41bc-94cd-b0ea67f60bda.jpg?1783934714",
+     "artCropUri": "https://cards.scryfall.io/art_crop/front/1/8/182864e2-81ef-41bc-94cd-b0ea67f60bda.jpg?1783934714",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "hasOwnArt": true,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "CM2"
+   ],
+   "primarySetCode": "CM2",
+   "preferredPrinting": null,
+   "availability": {
+    "owned": 1,
+    "hard": 0,
+    "soft": 0,
+    "free": 1,
+    "claims": []
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 10,
+    "catalogKeys": 10,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      5,
+      5
+     ],
+     [
+      6,
+      6
+     ],
+     [
+      7,
+      2
+     ],
+     [
+      8,
+      2
+     ],
+     [
+      9,
+      7
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      5,
+      5
+     ],
+     [
+      6,
+      6
+     ],
+     [
+      7,
+      2
+     ],
+     [
+      8,
+      2
+     ],
+     [
+      9,
+      7
+     ]
+    ],
+    "ids": [
+     "4a5c8600-af33-4f71-9d2f-a75ee4b3eaeb",
+     "a77963fd-844f-4347-94fc-ffcf69b87601",
+     "3d975e1e-fd93-4fd7-8083-4f54d9d39df9",
+     "a72b8011-c712-418f-869e-42fda3dc0830",
+     "4ea24f0f-7bda-459c-a962-bde22065d7cf",
+     "1c136440-ca0b-4537-bcd0-b650ee7518fe",
+     "182864e2-81ef-41bc-94cd-b0ea67f60bda",
+     "b0d56d62-498c-4dcd-9345-14f6c02e0e7f",
+     "15175742-11ae-4819-a5bd-412084b0b686",
+     "31f19637-c75e-4bcf-b7b7-5da3284d240d"
+    ],
+    "keys": [
+     "BRR|68z",
+     "BRR|68",
+     "TRC|338",
+     "BNG|157",
+     "BRR|5",
+     "C16|243",
+     "CM2|172",
+     "EOC|131",
+     "SOC|342",
+     "TRC|486"
+    ],
+    "dates": [
+     "2026-12-27T15:31:37.956Z",
+     "2026-10-05T17:40:41.855Z"
+    ],
+    "facts": [
+     [
+      null,
+      52100,
+      null,
+      1
+     ],
+     [
+      15,
+      83,
+      null,
+      0
+     ],
+     [
+      15,
+      null,
+      null,
+      0
+     ],
+     [
+      15,
+      199,
+      null,
+      0
+     ],
+     [
+      20,
+      76,
+      null,
+      0
+     ],
+     [
+      20,
+      null,
+      null,
+      0
+     ],
+     [
+      43,
+      null,
+      null,
+      0
+     ],
+     [
+      15,
+      26,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": [],
+   "cardCombos": {
+    "combos": [
+     {
+      "variantId": "2544-2593",
+      "others": [
+       {
+        "oracleId": "d6e78c6a-7555-4818-8054-1cdc0fca92e6",
+        "name": "Filigree Sages",
+        "mustBeCommander": false,
+        "state": "notOwned",
+        "decks": [],
+        "where": {
+         "kind": "buy",
+         "cents": 15,
+         "soldOut": false,
+         "qualifier": null
+        },
+        "imageUri": "https://cards.scryfall.io/normal/front/0/8/08790aaf-0142-4b20-89cf-cdaffeea4582.jpg?1783942574",
+        "isCommander": false
+       }
+      ],
+      "produces": [
+       "Infinite colored mana",
+       "Infinite mana artifacts you control can produce",
+       "Infinite untap of artifacts you control"
+      ],
+      "steps": "Activate Astral Cornucopia by tapping it, adding at least {U}{U}{U}{U}\nActivate Filigree Sages by paying {2}{U}, untapping Astral Cornucopia.\nRepeat.",
+      "manaNeeded": null,
+      "manaValueNeeded": 0,
+      "notablePrerequisites": null,
+      "usesCommander": false
+     }
+    ],
+    "inScope": false
+   }
+  },
+  "c1121b83-1ba2-473d-89c9-e3bbd4529072": {
+   "oracleId": "c1121b83-1ba2-473d-89c9-e3bbd4529072",
+   "name": "Paradise Mantle",
+   "typeLine": "Artifact — Equipment",
+   "manaCost": "{0}",
+   "cmc": 0,
+   "oracleText": "Equipped creature has \"{T}: Add one mana of any color.\"\nEquip {1}",
+   "keywords": [
+    "Equip"
+   ],
+   "rarity": "uncommon",
+   "colorIdentity": [],
+   "imageUri": "https://cards.scryfall.io/normal/front/1/2/1252e9e2-2dd5-4bd6-aa56-f0a0ba056a77.jpg?1783944376",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 1,
+   "printings": [
+    {
+     "setCode": "5DN",
+     "scryfallId": "1252e9e2-2dd5-4bd6-aa56-f0a0ba056a77",
+     "setName": "Fifth Dawn",
+     "collectorNumber": "142",
+     "releasedAt": "2004-06-04",
+     "quantity": 1,
+     "finishes": {
+      "nonfoil": 1
+     },
+     "imageUri": "https://cards.scryfall.io/normal/front/1/2/1252e9e2-2dd5-4bd6-aa56-f0a0ba056a77.jpg?1783944376",
+     "artCropUri": "https://cards.scryfall.io/art_crop/front/1/2/1252e9e2-2dd5-4bd6-aa56-f0a0ba056a77.jpg?1783944376",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "hasOwnArt": true,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "5DN"
+   ],
+   "primarySetCode": "5DN",
+   "preferredPrinting": null,
+   "availability": {
+    "owned": 1,
+    "hard": 0,
+    "soft": 0,
+    "free": 1,
+    "claims": []
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 5,
+    "catalogKeys": 5,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ]
+    ],
+    "ids": [
+     "ccfffc0b-601f-4e21-90d6-72afbebf2579",
+     "1252e9e2-2dd5-4bd6-aa56-f0a0ba056a77",
+     "19cd6bcc-ca47-47cc-9fe4-c29e9c176485",
+     "a3bb5de4-7838-465a-8ed9-0b217593703c",
+     "9cbaf50b-5491-474b-8501-8814e2629fe4"
+    ],
+    "keys": [
+     "SLD|2825",
+     "5DN|142",
+     "MMA|211",
+     "PLST|MMA-211",
+     "SLD|1236"
+    ],
+    "dates": [
+     "2026-12-27T15:31:37.956Z"
+    ],
+    "facts": [
+     [
+      833,
+      1039,
+      null,
+      0
+     ],
+     [
+      677,
+      4992,
+      null,
+      0
+     ],
+     [
+      665,
+      3191,
+      null,
+      0
+     ],
+     [
+      750,
+      null,
+      null,
+      0
+     ],
+     [
+      3087,
+      3750,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": []
+  },
+  "e2ad4b4d-d5fe-4a64-9b40-296c8fc8bcce": {
+   "oracleId": "e2ad4b4d-d5fe-4a64-9b40-296c8fc8bcce",
+   "name": "Jeweled Amulet",
+   "typeLine": "Artifact",
+   "cmc": 0,
+   "manaCost": "{0}",
+   "oracleText": "{1}, {T}: Put a charge counter on this artifact. Note the type of mana spent to pay this activation cost. Activate only if there are no charge counters on this artifact.\n{T}, Remove a charge counter from this artifact: Add one mana of this artifact's last noted type.",
+   "keywords": [],
+   "rarity": "uncommon",
+   "colorIdentity": [],
+   "imageUri": "https://cards.scryfall.io/normal/front/d/3/d3656079-0b27-4169-a792-2629eff8ea56.jpg?1785759368",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 0,
+   "printings": [
+    {
+     "setCode": "MBC",
+     "scryfallId": "d3656079-0b27-4169-a792-2629eff8ea56",
+     "setName": "Mystery Booster Commander Edition",
+     "collectorNumber": "75",
+     "releasedAt": "2026-10-19",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/d/3/d3656079-0b27-4169-a792-2629eff8ea56.jpg?1785759368",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "ICE",
+     "scryfallId": "34f7bad2-d28f-42d2-9246-fe3545ef49a7",
+     "setName": "Ice Age",
+     "collectorNumber": "326",
+     "releasedAt": "1995-06-03",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/3/4/34f7bad2-d28f-42d2-9246-fe3545ef49a7.jpg?1783947458",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "ICE",
+    "MBC"
+   ],
+   "primarySetCode": "MBC",
+   "preferredPrinting": null,
+   "unownedAvailability": {
+    "owned": 0,
+    "hard": 0,
+    "soft": 0,
+    "free": 0,
+    "claims": []
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 2,
+    "catalogKeys": 2,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "ids": [
+     "34f7bad2-d28f-42d2-9246-fe3545ef49a7",
+     "d3656079-0b27-4169-a792-2629eff8ea56"
+    ],
+    "keys": [
+     "ICE|326",
+     "MBC|75"
+    ],
+    "dates": [
+     "2026-12-27T15:31:37.956Z"
+    ],
+    "facts": [
+     [
+      380,
+      null,
+      null,
+      0
+     ],
+     [
+      519,
+      28058,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": []
+  },
+  "cae166de-e681-40a0-83a8-3c17cf40e2fc": {
+   "oracleId": "cae166de-e681-40a0-83a8-3c17cf40e2fc",
+   "name": "Commander's Plate",
+   "typeLine": "Artifact — Equipment",
+   "cmc": 1,
+   "manaCost": "{1}",
+   "oracleText": "Equipped creature gets +3/+3 and has protection from each color that's not in your commander's color identity.\nEquip commander {3}\nEquip {5}",
+   "keywords": [
+    "Equip"
+   ],
+   "rarity": "mythic",
+   "colorIdentity": [],
+   "imageUri": "https://cards.scryfall.io/normal/front/1/9/19992dbd-7a6a-43d3-b1db-01716b2eed27.jpg?1783928762",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 0,
+   "printings": [
+    {
+     "setCode": "CMR",
+     "scryfallId": "19992dbd-7a6a-43d3-b1db-01716b2eed27",
+     "setName": "Commander Legends",
+     "collectorNumber": "305",
+     "releasedAt": "2020-11-20",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/1/9/19992dbd-7a6a-43d3-b1db-01716b2eed27.jpg?1783928762",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "CMR",
+     "scryfallId": "f520601f-c092-4f83-9c21-66e999a01c16",
+     "setName": "Commander Legends",
+     "collectorNumber": "692",
+     "releasedAt": "2020-11-20",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/f/5/f520601f-c092-4f83-9c21-66e999a01c16.jpg?1783928603",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "PCMR",
+     "scryfallId": "cdab94e2-f0a1-42ad-9b03-a780f3de6901",
+     "setName": "Commander Legends Promos",
+     "collectorNumber": "305p",
+     "releasedAt": "2020-11-20",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/c/d/cdab94e2-f0a1-42ad-9b03-a780f3de6901.jpg?1783912762",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "PLST",
+     "scryfallId": "107ea1fe-167f-4a79-b0f1-f76dce2e6b0a",
+     "setName": "The List",
+     "collectorNumber": "CMR-305",
+     "releasedAt": "2020-09-26",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/1/0/107ea1fe-167f-4a79-b0f1-f76dce2e6b0a.jpg?1783924606",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "SLD",
+     "scryfallId": "25a14f93-6896-4b8e-a0b2-e081dfea5958",
+     "setName": "Secret Lair Drop",
+     "collectorNumber": "1339",
+     "releasedAt": "2019-12-02",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/2/5/25a14f93-6896-4b8e-a0b2-e081dfea5958.jpg?1783915197",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "SLD",
+     "scryfallId": "228abefc-9f64-4d64-ad58-41b0201eb82e",
+     "setName": "Secret Lair Drop",
+     "collectorNumber": "1733",
+     "releasedAt": "2019-12-02",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/2/2/228abefc-9f64-4d64-ad58-41b0201eb82e.jpg?1783909141",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "TMC",
+     "scryfallId": "4b470e1e-579f-4230-99dc-ee4a833bf5bc",
+     "setName": "Teenage Mutant Ninja Turtles Eternal",
+     "collectorNumber": "135",
+     "releasedAt": "2026-03-06",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/4/b/4b470e1e-579f-4230-99dc-ee4a833bf5bc.jpg?1783904128",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "CMR",
+    "PCMR",
+    "PLST",
+    "SLD",
+    "TMC"
+   ],
+   "primarySetCode": "CMR",
+   "preferredPrinting": null,
+   "unownedAvailability": {
+    "owned": 0,
+    "hard": 0,
+    "soft": 1,
+    "free": 0,
+    "claims": [
+     {
+      "id": "3365a387-a06a-5632-8318-3b59ac200034",
+      "name": "Lanternlight Tinkers",
+      "since": null,
+      "locked": false,
+      "mature": false,
+      "senior": false,
+      "granted": 0,
+      "pending": false,
+      "draftCut": false,
+      "quantity": 1,
+      "commander": false,
+      "grantedAt": null,
+      "versionNumber": null,
+      "commanderCopies": 0
+     }
+    ]
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 7,
+    "catalogKeys": 7,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      5,
+      5
+     ],
+     [
+      6,
+      6
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      5,
+      5
+     ],
+     [
+      6,
+      6
+     ]
+    ],
+    "ids": [
+     "228abefc-9f64-4d64-ad58-41b0201eb82e",
+     "f520601f-c092-4f83-9c21-66e999a01c16",
+     "19992dbd-7a6a-43d3-b1db-01716b2eed27",
+     "cdab94e2-f0a1-42ad-9b03-a780f3de6901",
+     "107ea1fe-167f-4a79-b0f1-f76dce2e6b0a",
+     "25a14f93-6896-4b8e-a0b2-e081dfea5958",
+     "4b470e1e-579f-4230-99dc-ee4a833bf5bc"
+    ],
+    "keys": [
+     "SLD|1733",
+     "CMR|692",
+     "CMR|305",
+     "PCMR|305p",
+     "PLST|CMR-305",
+     "SLD|1339",
+     "TMC|135"
+    ],
+    "dates": [
+     "2026-12-27T15:31:37.956Z"
+    ],
+    "facts": [
+     [
+      4035,
+      4536,
+      null,
+      0
+     ],
+     [
+      4886,
+      6288,
+      null,
+      0
+     ],
+     [
+      3632,
+      4208,
+      null,
+      0
+     ],
+     [
+      5250,
+      5884,
+      null,
+      0
+     ],
+     [
+      3709,
+      null,
+      null,
+      0
+     ],
+     [
+      null,
+      7294,
+      null,
+      0
+     ],
+     [
+      null,
+      3438,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": []
+  },
+  "63bfb9ca-d9d5-4c17-be39-82eb115bc20c": {
+   "oracleId": "63bfb9ca-d9d5-4c17-be39-82eb115bc20c",
+   "name": "Lavaspur Boots",
+   "typeLine": "Artifact — Equipment",
+   "manaCost": "{1}",
+   "cmc": 1,
+   "oracleText": "Equipped creature gets +1/+0 and has haste and ward {1}. (Whenever it becomes the target of a spell or ability an opponent controls, counter it unless that player pays {1}.)\nEquip {1}",
+   "keywords": [
+    "Equip"
+   ],
+   "rarity": "uncommon",
+   "colorIdentity": [],
+   "imageUri": "https://cards.scryfall.io/normal/front/e/5/e50709de-e6ef-4dbc-af1e-290fed279f34.jpg?1783911781",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 1,
+   "printings": [
+    {
+     "setCode": "OTJ",
+     "scryfallId": "e50709de-e6ef-4dbc-af1e-290fed279f34",
+     "setName": "Outlaws of Thunder Junction",
+     "collectorNumber": "243",
+     "releasedAt": "2024-04-19",
+     "quantity": 1,
+     "finishes": {
+      "foil": 1
+     },
+     "imageUri": "https://cards.scryfall.io/normal/front/e/5/e50709de-e6ef-4dbc-af1e-290fed279f34.jpg?1783911781",
+     "artCropUri": "https://cards.scryfall.io/art_crop/front/e/5/e50709de-e6ef-4dbc-af1e-290fed279f34.jpg?1783911781",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "hasOwnArt": true,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "OTJ"
+   ],
+   "primarySetCode": "OTJ",
+   "preferredPrinting": null,
+   "foil": "foil",
+   "availability": {
+    "owned": 1,
+    "hard": 0,
+    "soft": 0,
+    "free": 1,
+    "claims": []
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 1,
+    "catalogKeys": 1,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ]
+    ],
+    "ids": [
+     "e50709de-e6ef-4dbc-af1e-290fed279f34"
+    ],
+    "keys": [
+     "OTJ|243"
+    ],
+    "dates": [
+     "2026-12-27T15:31:37.956Z"
+    ],
+    "facts": [
+     [
+      126,
+      186,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": []
+  },
+  "3b7ea3ac-ac0a-40aa-b743-d153e1c47d8c": {
+   "oracleId": "3b7ea3ac-ac0a-40aa-b743-d153e1c47d8c",
+   "name": "Darksteel Axe",
+   "typeLine": "Artifact — Equipment",
+   "cmc": 1,
+   "manaCost": "{1}",
+   "oracleText": "Indestructible (Effects that say \"destroy\" don't destroy this Equipment.)\nEquipped creature gets +2/+0.\nEquip {2}",
+   "keywords": [
+    "Indestructible",
+    "Equip"
+   ],
+   "rarity": "common",
+   "colorIdentity": [],
+   "imageUri": "https://cards.scryfall.io/normal/front/4/d/4d6bfe57-872d-4f69-bff5-a3f2584d6e0a.jpg?1783930114",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 0,
+   "printings": [
+    {
+     "setCode": "2XM",
+     "scryfallId": "4d6bfe57-872d-4f69-bff5-a3f2584d6e0a",
+     "setName": "Double Masters",
+     "collectorNumber": "247",
+     "releasedAt": "2020-08-07",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/4/d/4d6bfe57-872d-4f69-bff5-a3f2584d6e0a.jpg?1783930114",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "IMA",
+     "scryfallId": "091da355-a253-443b-ad97-1908bd1a40ab",
+     "setName": "Iconic Masters",
+     "collectorNumber": "214",
+     "releasedAt": "2017-11-17",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/0/9/091da355-a253-443b-ad97-1908bd1a40ab.jpg?1783935508",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "MM2",
+     "scryfallId": "60beab79-8992-4f87-89b4-9eab03509f38",
+     "setName": "Modern Masters 2015",
+     "collectorNumber": "208",
+     "releasedAt": "2015-05-22",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/6/0/60beab79-8992-4f87-89b4-9eab03509f38.jpg?1783938385",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "SOM",
+     "scryfallId": "b997c3e6-4b0e-4f4a-9f66-3fc1d8395494",
+     "setName": "Scars of Mirrodin",
+     "collectorNumber": "149",
+     "releasedAt": "2010-10-01",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/b/9/b997c3e6-4b0e-4f4a-9f66-3fc1d8395494.jpg?1783941712",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "2XM",
+    "IMA",
+    "MM2",
+    "SOM"
+   ],
+   "primarySetCode": "2XM",
+   "preferredPrinting": null,
+   "unownedAvailability": {
+    "owned": 0,
+    "hard": 0,
+    "soft": 0,
+    "free": 0,
+    "claims": []
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 4,
+    "catalogKeys": 4,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      3,
+      2
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      3,
+      2
+     ]
+    ],
+    "ids": [
+     "4d6bfe57-872d-4f69-bff5-a3f2584d6e0a",
+     "091da355-a253-443b-ad97-1908bd1a40ab",
+     "60beab79-8992-4f87-89b4-9eab03509f38",
+     "b997c3e6-4b0e-4f4a-9f66-3fc1d8395494"
+    ],
+    "keys": [
+     "2XM|247",
+     "IMA|214",
+     "MM2|208",
+     "SOM|149"
+    ],
+    "dates": [
+     "2026-12-27T15:31:37.956Z"
+    ],
+    "facts": [
+     [
+      15,
+      15,
+      null,
+      0
+     ],
+     [
+      15,
+      19,
+      null,
+      0
+     ],
+     [
+      15,
+      28,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": []
+  },
+  "b6f8cc3b-b8f1-4b1a-8768-eddcb0631d80": {
+   "oracleId": "b6f8cc3b-b8f1-4b1a-8768-eddcb0631d80",
+   "name": "Eater of Virtue",
+   "typeLine": "Legendary Artifact — Equipment",
+   "cmc": 1,
+   "manaCost": "{1}",
+   "oracleText": "Whenever equipped creature dies, exile it.\nEquipped creature gets +2/+0.\nAs long as a card exiled with Eater of Virtue has flying, equipped creature has flying. The same is true for first strike, double strike, deathtouch, haste, hexproof, indestructible, lifelink, menace, protection, reach, trample, and vigilance.\nEquip {1}",
+   "keywords": [
+    "Equip"
+   ],
+   "rarity": "rare",
+   "colorIdentity": [],
+   "imageUri": "https://cards.scryfall.io/normal/front/3/4/34d92077-d7b2-4996-848f-fd4917e2fb42.jpg?1783923827",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 0,
+   "printings": [
+    {
+     "setCode": "NEO",
+     "scryfallId": "34d92077-d7b2-4996-848f-fd4917e2fb42",
+     "setName": "Kamigawa: Neon Dynasty",
+     "collectorNumber": "245",
+     "releasedAt": "2022-02-18",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/3/4/34d92077-d7b2-4996-848f-fd4917e2fb42.jpg?1783923827",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "NEO",
+     "scryfallId": "f103cb00-29f7-41ad-8368-ed2cf1a408ea",
+     "setName": "Kamigawa: Neon Dynasty",
+     "collectorNumber": "401",
+     "releasedAt": "2022-02-18",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/f/1/f103cb00-29f7-41ad-8368-ed2cf1a408ea.jpg?1783923764",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "NEO",
+     "scryfallId": "87a86f45-ba70-48b4-a2e9-8269ec22b991",
+     "setName": "Kamigawa: Neon Dynasty",
+     "collectorNumber": "496",
+     "releasedAt": "2022-02-18",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/8/7/87a86f45-ba70-48b4-a2e9-8269ec22b991.jpg?1783923728",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "PNEO",
+     "scryfallId": "e8d1c676-658c-4f2c-bc20-09878ecddaf2",
+     "setName": "Kamigawa: Neon Dynasty Promos",
+     "collectorNumber": "245p",
+     "releasedAt": "2022-02-18",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/e/8/e8d1c676-658c-4f2c-bc20-09878ecddaf2.jpg?1783923636",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "PNEO",
+     "scryfallId": "1aea79de-164e-4ea7-9e6a-aac2974a5efe",
+     "setName": "Kamigawa: Neon Dynasty Promos",
+     "collectorNumber": "245s",
+     "releasedAt": "2022-02-18",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/1/a/1aea79de-164e-4ea7-9e6a-aac2974a5efe.jpg?1783923636",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "NEO",
+    "PNEO"
+   ],
+   "primarySetCode": "NEO",
+   "preferredPrinting": null,
+   "unownedAvailability": {
+    "owned": 0,
+    "hard": 0,
+    "soft": 0,
+    "free": 0,
+    "claims": []
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 5,
+    "catalogKeys": 5,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ]
+    ],
+    "ids": [
+     "1aea79de-164e-4ea7-9e6a-aac2974a5efe",
+     "87a86f45-ba70-48b4-a2e9-8269ec22b991",
+     "f103cb00-29f7-41ad-8368-ed2cf1a408ea",
+     "34d92077-d7b2-4996-848f-fd4917e2fb42",
+     "e8d1c676-658c-4f2c-bc20-09878ecddaf2"
+    ],
+    "keys": [
+     "PNEO|245s",
+     "NEO|496",
+     "NEO|401",
+     "NEO|245",
+     "PNEO|245p"
+    ],
+    "dates": [
+     "2026-12-27T15:31:37.956Z"
+    ],
+    "facts": [
+     [
+      null,
+      82,
+      null,
+      0
+     ],
+     [
+      27,
+      36,
+      null,
+      0
+     ],
+     [
+      22,
+      57,
+      null,
+      0
+     ],
+     [
+      15,
+      15,
+      null,
+      0
+     ],
+     [
+      82,
+      155,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": []
+  },
+  "be0b86fc-8450-41d4-9836-6de11cecb857": {
+   "oracleId": "be0b86fc-8450-41d4-9836-6de11cecb857",
+   "name": "Vibranium Energy Daggers",
+   "typeLine": "Artifact — Equipment",
+   "cmc": 1,
+   "manaCost": "{1}",
+   "oracleText": "Indestructible (Effects that say \"destroy\" don't destroy this Equipment.)\nEquipped creature gets +2/+2.\nEquip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)",
+   "keywords": [
+    "Indestructible",
+    "Equip"
+   ],
+   "rarity": "common",
+   "colorIdentity": [],
+   "imageUri": "https://cards.scryfall.io/normal/front/4/f/4fe5952d-f50f-443a-b960-657fc4bc1965.jpg?1783902888",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 0,
+   "printings": [
+    {
+     "setCode": "MSH",
+     "scryfallId": "4fe5952d-f50f-443a-b960-657fc4bc1965",
+     "setName": "Marvel Super Heroes",
+     "collectorNumber": "254",
+     "releasedAt": "2026-06-26",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/4/f/4fe5952d-f50f-443a-b960-657fc4bc1965.jpg?1783902888",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "MSH"
+   ],
+   "primarySetCode": "MSH",
+   "preferredPrinting": null,
+   "unownedAvailability": {
+    "owned": 0,
+    "hard": 0,
+    "soft": 0,
+    "free": 0,
+    "claims": []
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 1,
+    "catalogKeys": 1,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ]
+    ],
+    "ids": [
+     "4fe5952d-f50f-443a-b960-657fc4bc1965"
+    ],
+    "keys": [
+     "MSH|254"
+    ],
+    "dates": [
+     "2026-12-27T15:31:37.956Z"
+    ],
+    "facts": [
+     [
+      15,
+      15,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": []
+  },
+  "e809b847-b712-4558-95ea-9bb7356cde91": {
+   "oracleId": "e809b847-b712-4558-95ea-9bb7356cde91",
+   "name": "Dragonfire Blade",
+   "typeLine": "Artifact — Equipment",
+   "cmc": 1,
+   "manaCost": "{1}",
+   "oracleText": "Equipped creature gets +2/+2 and has hexproof from monocolored.\nEquip {4}. This ability costs {1} less to activate for each color of the creature it targets.",
+   "keywords": [
+    "Equip"
+   ],
+   "rarity": "rare",
+   "colorIdentity": [],
+   "imageUri": "https://cards.scryfall.io/normal/front/0/3/031afea3-fbfb-4663-a8cc-9b7eb7b16020.jpg?1783907290",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 0,
+   "printings": [
+    {
+     "setCode": "TDM",
+     "scryfallId": "031afea3-fbfb-4663-a8cc-9b7eb7b16020",
+     "setName": "Tarkir: Dragonstorm",
+     "collectorNumber": "240",
+     "releasedAt": "2025-04-11",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/0/3/031afea3-fbfb-4663-a8cc-9b7eb7b16020.jpg?1783907290",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "PTDM",
+     "scryfallId": "f6126a8f-5370-40ef-ae31-569ec907526d",
+     "setName": "Tarkir: Dragonstorm Promos",
+     "collectorNumber": "240p",
+     "releasedAt": "2025-04-11",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/f/6/f6126a8f-5370-40ef-ae31-569ec907526d.jpg?1783906822",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "PTDM",
+     "scryfallId": "941c5888-d706-40c8-b491-587861786fc5",
+     "setName": "Tarkir: Dragonstorm Promos",
+     "collectorNumber": "240s",
+     "releasedAt": "2025-04-11",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/9/4/941c5888-d706-40c8-b491-587861786fc5.jpg?1783906819",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "TDM",
+     "scryfallId": "45f039ce-cbfd-46d7-a575-5e6c049f83ff",
+     "setName": "Tarkir: Dragonstorm",
+     "collectorNumber": "324",
+     "releasedAt": "2025-04-11",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/4/5/45f039ce-cbfd-46d7-a575-5e6c049f83ff.jpg?1783907244",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "PTDM",
+    "TDM"
+   ],
+   "primarySetCode": "TDM",
+   "preferredPrinting": null,
+   "unownedAvailability": {
+    "owned": 0,
+    "hard": 0,
+    "soft": 0,
+    "free": 0,
+    "claims": []
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 4,
+    "catalogKeys": 4,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ]
+    ],
+    "ids": [
+     "45f039ce-cbfd-46d7-a575-5e6c049f83ff",
+     "941c5888-d706-40c8-b491-587861786fc5",
+     "f6126a8f-5370-40ef-ae31-569ec907526d",
+     "031afea3-fbfb-4663-a8cc-9b7eb7b16020"
+    ],
+    "keys": [
+     "TDM|324",
+     "PTDM|240s",
+     "PTDM|240p",
+     "TDM|240"
+    ],
+    "dates": [
+     "2026-12-27T15:31:37.956Z"
+    ],
+    "facts": [
+     [
+      208,
+      195,
+      null,
+      0
+     ],
+     [
+      null,
+      385,
+      null,
+      0
+     ],
+     [
+      179,
+      311,
+      null,
+      0
+     ],
+     [
+      167,
+      201,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": []
+  },
+  "32e5339e-9e4f-46f8-b305-f9d6d3ba8bb5": {
+   "oracleId": "32e5339e-9e4f-46f8-b305-f9d6d3ba8bb5",
+   "name": "Lotus Petal",
+   "typeLine": "Artifact",
+   "cmc": 0,
+   "manaCost": "{0}",
+   "oracleText": "{T}, Sacrifice this artifact: Add one mana of any color.",
+   "keywords": [],
+   "rarity": "uncommon",
+   "colorIdentity": [],
+   "imageUri": "https://cards.scryfall.io/normal/front/6/c/6c877da3-68fa-41d0-8a24-8c79fcd8ecc1.jpg?1783946602",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 0,
+   "printings": [
+    {
+     "setCode": "TMP",
+     "scryfallId": "6c877da3-68fa-41d0-8a24-8c79fcd8ecc1",
+     "setName": "Tempest",
+     "collectorNumber": "294",
+     "releasedAt": "1997-10-14",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/6/c/6c877da3-68fa-41d0-8a24-8c79fcd8ecc1.jpg?1783946602",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "MB2",
+     "scryfallId": "57c4bd1f-757c-4b62-a87d-73da94f904f3",
+     "setName": "Mystery Booster 2",
+     "collectorNumber": "226",
+     "releasedAt": "2024-08-02",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/5/7/57c4bd1f-757c-4b62-a87d-73da94f904f3.jpg?1783910552",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "MPS",
+     "scryfallId": "b2279cb1-089f-4c41-ae96-41837ed57822",
+     "setName": "Kaladesh Inventions",
+     "collectorNumber": "15",
+     "releasedAt": "2016-09-30",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/b/2/b2279cb1-089f-4c41-ae96-41837ed57822.jpg?1783937251",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "P30M",
+     "scryfallId": "2a7a63b4-2946-4a25-acd4-742fec197ec0",
+     "setName": "30th Anniversary Misc Promos",
+     "collectorNumber": "2",
+     "releasedAt": "2022-09-02",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/2/a/2a7a63b4-2946-4a25-acd4-742fec197ec0.jpg?1783915732",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "PLST",
+     "scryfallId": "153983dd-54dc-420d-9249-665b0d669614",
+     "setName": "The List",
+     "collectorNumber": "TMP-294",
+     "releasedAt": "2020-09-26",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/1/5/153983dd-54dc-420d-9249-665b0d669614.jpg?1783931902",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "SLD",
+     "scryfallId": "38a6a22e-f317-4858-b0eb-0d98409cf3f2",
+     "setName": "Secret Lair Drop",
+     "collectorNumber": "7031",
+     "releasedAt": "2019-12-02",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/3/8/38a6a22e-f317-4858-b0eb-0d98409cf3f2.jpg?1783906082",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": "Chaos Emerald"
+    },
+    {
+     "setCode": "SLD",
+     "scryfallId": "54dc5d6f-905d-4e3d-b22f-7aeb57dabc82",
+     "setName": "Secret Lair Drop",
+     "collectorNumber": "7032",
+     "releasedAt": "2019-12-02",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/5/4/54dc5d6f-905d-4e3d-b22f-7aeb57dabc82.jpg?1783906082",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": "Chaos Emerald"
+    },
+    {
+     "setCode": "SLD",
+     "scryfallId": "809c68af-b213-45c7-a419-1244dc86af89",
+     "setName": "Secret Lair Drop",
+     "collectorNumber": "7033",
+     "releasedAt": "2019-12-02",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/8/0/809c68af-b213-45c7-a419-1244dc86af89.jpg?1783906081",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": "Chaos Emerald"
+    },
+    {
+     "setCode": "SLD",
+     "scryfallId": "16ffb489-3c9c-43e2-b407-aae1ba55035a",
+     "setName": "Secret Lair Drop",
+     "collectorNumber": "7034",
+     "releasedAt": "2019-12-02",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/1/6/16ffb489-3c9c-43e2-b407-aae1ba55035a.jpg?1783906080",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": "Chaos Emerald"
+    },
+    {
+     "setCode": "SLD",
+     "scryfallId": "22aa7d75-e9c6-4109-9980-419d1f784faa",
+     "setName": "Secret Lair Drop",
+     "collectorNumber": "7035",
+     "releasedAt": "2019-12-02",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/2/2/22aa7d75-e9c6-4109-9980-419d1f784faa.jpg?1783906080",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": "Chaos Emerald"
+    },
+    {
+     "setCode": "SLD",
+     "scryfallId": "133dac2f-ef50-460e-89c4-a23870faac06",
+     "setName": "Secret Lair Drop",
+     "collectorNumber": "7036",
+     "releasedAt": "2019-12-02",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/1/3/133dac2f-ef50-460e-89c4-a23870faac06.jpg?1783906080",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": "Chaos Emerald"
+    },
+    {
+     "setCode": "SLD",
+     "scryfallId": "ae6f42e5-d58e-4d58-84ed-770e6665823d",
+     "setName": "Secret Lair Drop",
+     "collectorNumber": "7037",
+     "releasedAt": "2019-12-02",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/a/e/ae6f42e5-d58e-4d58-84ed-770e6665823d.jpg?1783906079",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": "Chaos Emerald"
+    },
+    {
+     "setCode": "V09",
+     "scryfallId": "9814d8e8-c462-41ca-9909-1c659f488543",
+     "setName": "From the Vault: Exiled",
+     "collectorNumber": "7",
+     "releasedAt": "2009-08-28",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/9/8/9814d8e8-c462-41ca-9909-1c659f488543.jpg?1783942342",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "MB2",
+    "MPS",
+    "P30M",
+    "PLST",
+    "SLD",
+    "TMP",
+    "V09"
+   ],
+   "primarySetCode": "TMP",
+   "preferredPrinting": null,
+   "unownedAvailability": {
+    "owned": 0,
+    "hard": 0,
+    "soft": 2,
+    "free": 0,
+    "claims": [
+     {
+      "id": "278a4021-bdd2-521f-a659-d9f17ab6b34a",
+      "name": "Hollow Oak Hours",
+      "since": null,
+      "locked": false,
+      "mature": false,
+      "senior": false,
+      "granted": 0,
+      "pending": false,
+      "draftCut": false,
+      "quantity": 1,
+      "commander": false,
+      "grantedAt": null,
+      "versionNumber": null,
+      "commanderCopies": 0
+     },
+     {
+      "id": "3365a387-a06a-5632-8318-3b59ac200034",
+      "name": "Lanternlight Tinkers",
+      "since": null,
+      "locked": false,
+      "mature": false,
+      "senior": false,
+      "granted": 0,
+      "pending": false,
+      "draftCut": false,
+      "quantity": 1,
+      "commander": false,
+      "grantedAt": null,
+      "versionNumber": null,
+      "commanderCopies": 0
+     }
+    ]
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 13,
+    "catalogKeys": 13,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      5,
+      5
+     ],
+     [
+      6,
+      6
+     ],
+     [
+      7,
+      7
+     ],
+     [
+      8,
+      8
+     ],
+     [
+      9,
+      9
+     ],
+     [
+      10,
+      10
+     ],
+     [
+      11,
+      11
+     ],
+     [
+      12,
+      12
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      5,
+      5
+     ],
+     [
+      6,
+      6
+     ],
+     [
+      7,
+      7
+     ],
+     [
+      8,
+      8
+     ],
+     [
+      9,
+      9
+     ],
+     [
+      10,
+      10
+     ],
+     [
+      11,
+      11
+     ],
+     [
+      12,
+      12
+     ]
+    ],
+    "ids": [
+     "133dac2f-ef50-460e-89c4-a23870faac06",
+     "16ffb489-3c9c-43e2-b407-aae1ba55035a",
+     "22aa7d75-e9c6-4109-9980-419d1f784faa",
+     "54dc5d6f-905d-4e3d-b22f-7aeb57dabc82",
+     "809c68af-b213-45c7-a419-1244dc86af89",
+     "ae6f42e5-d58e-4d58-84ed-770e6665823d",
+     "57c4bd1f-757c-4b62-a87d-73da94f904f3",
+     "b2279cb1-089f-4c41-ae96-41837ed57822",
+     "2a7a63b4-2946-4a25-acd4-742fec197ec0",
+     "153983dd-54dc-420d-9249-665b0d669614",
+     "38a6a22e-f317-4858-b0eb-0d98409cf3f2",
+     "6c877da3-68fa-41d0-8a24-8c79fcd8ecc1",
+     "9814d8e8-c462-41ca-9909-1c659f488543"
+    ],
+    "keys": [
+     "SLD|7036",
+     "SLD|7034",
+     "SLD|7035",
+     "SLD|7032",
+     "SLD|7033",
+     "SLD|7037",
+     "MB2|226",
+     "MPS|15",
+     "P30M|2",
+     "PLST|TMP-294",
+     "SLD|7031",
+     "TMP|294",
+     "V09|7"
+    ],
+    "dates": [
+     "2026-12-27T15:31:37.956Z"
+    ],
+    "facts": [
+     [
+      null,
+      21907,
+      null,
+      0
+     ],
+     [
+      null,
+      30591,
+      null,
+      0
+     ],
+     [
+      null,
+      26050,
+      null,
+      0
+     ],
+     [
+      null,
+      42499,
+      null,
+      0
+     ],
+     [
+      null,
+      21392,
+      null,
+      0
+     ],
+     [
+      null,
+      28325,
+      null,
+      0
+     ],
+     [
+      3126,
+      11462,
+      null,
+      0
+     ],
+     [
+      null,
+      102637,
+      null,
+      0
+     ],
+     [
+      null,
+      3867,
+      3867,
+      0
+     ],
+     [
+      3849,
+      null,
+      null,
+      0
+     ],
+     [
+      null,
+      26793,
+      null,
+      0
+     ],
+     [
+      3020,
+      null,
+      null,
+      0
+     ],
+     [
+      null,
+      10583,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": []
+  },
+  "04cf02dc-f053-414e-87d8-1537f25bcbf4": {
+   "oracleId": "04cf02dc-f053-414e-87d8-1537f25bcbf4",
+   "name": "Lotus Bloom",
+   "typeLine": "Artifact",
+   "cmc": 0,
+   "manaCost": null,
+   "oracleText": "Suspend 3—{0} (Rather than cast this card from your hand, pay {0} and exile it with three time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)\n{T}, Sacrifice this artifact: Add three mana of any one color.",
+   "keywords": [
+    "Suspend"
+   ],
+   "rarity": "rare",
+   "colorIdentity": [],
+   "imageUri": "https://cards.scryfall.io/normal/front/d/b/db89ae4d-1cc2-41d8-a4de-a54b958c4429.jpg?1783927754",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 0,
+   "printings": [
+    {
+     "setCode": "TSR",
+     "scryfallId": "db89ae4d-1cc2-41d8-a4de-a54b958c4429",
+     "setName": "Time Spiral Remastered",
+     "collectorNumber": "270",
+     "releasedAt": "2021-03-19",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/d/b/db89ae4d-1cc2-41d8-a4de-a54b958c4429.jpg?1783927754",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "MMA",
+     "scryfallId": "035c3112-222d-4362-9109-c8b872a59a2b",
+     "setName": "Modern Masters",
+     "collectorNumber": "208",
+     "releasedAt": "2013-06-07",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/0/3/035c3112-222d-4362-9109-c8b872a59a2b.jpg?1783939960",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "PLST",
+     "scryfallId": "030b7ddc-dcf0-433a-b09e-27f117430e7b",
+     "setName": "The List",
+     "collectorNumber": "TSP-259",
+     "releasedAt": "2020-09-26",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/0/3/030b7ddc-dcf0-433a-b09e-27f117430e7b.jpg?1783929618",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "PTSP",
+     "scryfallId": "38869586-2d79-4b64-b5a9-a431665e1af2",
+     "setName": "Time Spiral Promos",
+     "collectorNumber": "259★",
+     "releasedAt": "2006-10-06",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/3/8/38869586-2d79-4b64-b5a9-a431665e1af2.jpg?1783943285",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "TSP",
+     "scryfallId": "73127ee0-9a0c-48fa-9c60-b4c600ace8f7",
+     "setName": "Time Spiral",
+     "collectorNumber": "259",
+     "releasedAt": "2006-10-06",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/7/3/73127ee0-9a0c-48fa-9c60-b4c600ace8f7.jpg?1783943197",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "TSR",
+     "scryfallId": "7466be25-5d41-408d-90eb-6de47ea11484",
+     "setName": "Time Spiral Remastered",
+     "collectorNumber": "411",
+     "releasedAt": "2021-03-19",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/7/4/7466be25-5d41-408d-90eb-6de47ea11484.jpg?1783927701",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "MMA",
+    "PLST",
+    "PTSP",
+    "TSP",
+    "TSR"
+   ],
+   "primarySetCode": "TSR",
+   "preferredPrinting": null,
+   "unownedAvailability": {
+    "owned": 0,
+    "hard": 0,
+    "soft": 0,
+    "free": 0,
+    "claims": []
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 6,
+    "catalogKeys": 6,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      5,
+      5
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      5,
+      5
+     ]
+    ],
+    "ids": [
+     "7466be25-5d41-408d-90eb-6de47ea11484",
+     "035c3112-222d-4362-9109-c8b872a59a2b",
+     "030b7ddc-dcf0-433a-b09e-27f117430e7b",
+     "38869586-2d79-4b64-b5a9-a431665e1af2",
+     "73127ee0-9a0c-48fa-9c60-b4c600ace8f7",
+     "db89ae4d-1cc2-41d8-a4de-a54b958c4429"
+    ],
+    "keys": [
+     "TSR|411",
+     "MMA|208",
+     "PLST|TSP-259",
+     "PTSP|259★",
+     "TSP|259",
+     "TSR|270"
+    ],
+    "dates": [
+     "2026-12-27T15:31:37.956Z"
+    ],
+    "facts": [
+     [
+      null,
+      337,
+      null,
+      0
+     ],
+     [
+      361,
+      863,
+      null,
+      0
+     ],
+     [
+      431,
+      null,
+      null,
+      0
+     ],
+     [
+      null,
+      458,
+      null,
+      0
+     ],
+     [
+      260,
+      670,
+      null,
+      0
+     ],
+     [
+      270,
+      539,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": []
+  },
+  "e48f9fc7-72cf-4c3a-b3b3-d237edc01310": {
+   "oracleId": "e48f9fc7-72cf-4c3a-b3b3-d237edc01310",
+   "name": "Extraplanar Lens",
+   "typeLine": "Artifact",
+   "cmc": 3,
+   "manaCost": "{3}",
+   "oracleText": "Imprint — When this artifact enters, you may exile target land you control.\nWhenever a land with the same name as the exiled card is tapped for mana, its controller adds one mana of any type that land produced.",
+   "keywords": [
+    "Imprint"
+   ],
+   "rarity": "mythic",
+   "colorIdentity": [],
+   "imageUri": "https://cards.scryfall.io/normal/front/f/0/f050a675-c6a2-4d0d-bac6-1d8c51ecf824.jpg?1783915600",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 0,
+   "printings": [
+    {
+     "setCode": "CMM",
+     "scryfallId": "f050a675-c6a2-4d0d-bac6-1d8c51ecf824",
+     "setName": "Commander Masters",
+     "collectorNumber": "381",
+     "releasedAt": "2023-08-04",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/f/0/f050a675-c6a2-4d0d-bac6-1d8c51ecf824.jpg?1783915600",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "CMM",
+     "scryfallId": "678ec784-8c10-49f5-831b-309c383be4ca",
+     "setName": "Commander Masters",
+     "collectorNumber": "604",
+     "releasedAt": "2023-08-04",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/6/7/678ec784-8c10-49f5-831b-309c383be4ca.jpg?1783915524",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "CMM",
+     "scryfallId": "c8390737-edfe-459e-9f1e-bdec2d95057a",
+     "setName": "Commander Masters",
+     "collectorNumber": "656",
+     "releasedAt": "2023-08-04",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/c/8/c8390737-edfe-459e-9f1e-bdec2d95057a.jpg?1783915507",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "MPS",
+     "scryfallId": "730564dc-76a6-4168-85b8-586b10a631e5",
+     "setName": "Kaladesh Inventions",
+     "collectorNumber": "38",
+     "releasedAt": "2016-09-30",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/7/3/730564dc-76a6-4168-85b8-586b10a631e5.jpg?1783937244",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "MRD",
+     "scryfallId": "622a6523-3b12-4657-a656-00a57a3ae59c",
+     "setName": "Mirrodin",
+     "collectorNumber": "169",
+     "releasedAt": "2003-10-02",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/6/2/622a6523-3b12-4657-a656-00a57a3ae59c.jpg?1783944522",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "CMM",
+    "MPS",
+    "MRD"
+   ],
+   "primarySetCode": "CMM",
+   "preferredPrinting": null,
+   "unownedAvailability": {
+    "owned": 0,
+    "hard": 0,
+    "soft": 2,
+    "free": 0,
+    "claims": [
+     {
+      "id": "278a4021-bdd2-521f-a659-d9f17ab6b34a",
+      "name": "Hollow Oak Hours",
+      "since": null,
+      "locked": false,
+      "mature": false,
+      "senior": false,
+      "granted": 0,
+      "pending": false,
+      "draftCut": false,
+      "quantity": 1,
+      "commander": false,
+      "grantedAt": null,
+      "versionNumber": null,
+      "commanderCopies": 0
+     },
+     {
+      "id": "3365a387-a06a-5632-8318-3b59ac200034",
+      "name": "Lanternlight Tinkers",
+      "since": null,
+      "locked": false,
+      "mature": false,
+      "senior": false,
+      "granted": 0,
+      "pending": false,
+      "draftCut": false,
+      "quantity": 1,
+      "commander": false,
+      "grantedAt": null,
+      "versionNumber": null,
+      "commanderCopies": 0
+     }
+    ]
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 5,
+    "catalogKeys": 5,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ]
+    ],
+    "ids": [
+     "678ec784-8c10-49f5-831b-309c383be4ca",
+     "c8390737-edfe-459e-9f1e-bdec2d95057a",
+     "f050a675-c6a2-4d0d-bac6-1d8c51ecf824",
+     "730564dc-76a6-4168-85b8-586b10a631e5",
+     "622a6523-3b12-4657-a656-00a57a3ae59c"
+    ],
+    "keys": [
+     "CMM|604",
+     "CMM|656",
+     "CMM|381",
+     "MPS|38",
+     "MRD|169"
+    ],
+    "dates": [
+     "2026-12-27T15:31:37.956Z"
+    ],
+    "facts": [
+     [
+      null,
+      1833,
+      1833,
+      0
+     ],
+     [
+      1473,
+      1255,
+      null,
+      0
+     ],
+     [
+      1300,
+      1699,
+      null,
+      0
+     ],
+     [
+      null,
+      9585,
+      null,
+      0
+     ],
+     [
+      1068,
+      3333,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": [],
+   "cardCombos": {
+    "combos": [
+     {
+      "variantId": "666-3542",
+      "others": [
+       {
+        "oracleId": "0023888e-7bec-43e0-8dee-d1a4eb94b372",
+        "name": "Palinchron",
+        "mustBeCommander": false,
+        "state": "notOwned",
+        "decks": [],
+        "where": {
+         "kind": "buy",
+         "cents": 2560,
+         "soldOut": false,
+         "qualifier": null
+        },
+        "imageUri": "https://cards.scryfall.io/normal/front/5/6/5621db3f-a9e7-4350-9c6a-0ba04a628947.jpg?1783946246",
+        "isCommander": false
+       }
+      ],
+      "produces": [
+       "Infinite creature ETB",
+       "Infinite creature LTB",
+       "Infinite mana lands you control can produce",
+       "Infinite storm count"
+      ],
+      "steps": "Cast Palinchron for {5}{U}{U}.\nPalinchron enters the battlefield, untapping at least six Islands you control.\nActivate six Islands you control by tapping them, adding twelve {U}.\nActivate Palinchron by paying {2}{U}{U}, returning Palinchron to your hand.\nRepeat.",
+      "manaNeeded": "{5}{U}{U}",
+      "manaValueNeeded": 7,
+      "notablePrerequisites": "An Island exiled by Extraplanar Lens.\nYou control at least six Islands.",
+      "usesCommander": false
+     }
+    ],
+    "inScope": false
+   }
+  },
+  "171a3ac4-0c9c-46ac-b273-089d566cca05": {
+   "oracleId": "171a3ac4-0c9c-46ac-b273-089d566cca05",
+   "name": "Altar of the Lost",
+   "typeLine": "Artifact",
+   "cmc": 3,
+   "manaCost": "{3}",
+   "oracleText": "This artifact enters tapped.\n{T}: Add two mana in any combination of colors. Spend this mana only to cast spells with flashback from a graveyard.",
+   "keywords": [],
+   "rarity": "uncommon",
+   "colorIdentity": [],
+   "imageUri": "https://cards.scryfall.io/normal/front/7/7/774e5322-1b41-488d-94b1-7742fbd983d4.jpg?1783940793",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 0,
+   "printings": [
+    {
+     "setCode": "DKA",
+     "scryfallId": "774e5322-1b41-488d-94b1-7742fbd983d4",
+     "setName": "Dark Ascension",
+     "collectorNumber": "144",
+     "releasedAt": "2012-02-03",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/7/7/774e5322-1b41-488d-94b1-7742fbd983d4.jpg?1783940793",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "DKA"
+   ],
+   "primarySetCode": "DKA",
+   "preferredPrinting": null,
+   "unownedAvailability": {
+    "owned": 0,
+    "hard": 0,
+    "soft": 0,
+    "free": 0,
+    "claims": []
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 1,
+    "catalogKeys": 1,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ]
+    ],
+    "ids": [
+     "774e5322-1b41-488d-94b1-7742fbd983d4"
+    ],
+    "keys": [
+     "DKA|144"
+    ],
+    "dates": [
+     "2026-12-27T15:31:37.956Z"
+    ],
+    "facts": [
+     [
+      15,
+      21,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": []
+  },
+  "511b1174-8ef7-4d17-93de-01b9b81bda6a": {
+   "oracleId": "511b1174-8ef7-4d17-93de-01b9b81bda6a",
+   "name": "Spectral Searchlight",
+   "typeLine": "Artifact",
+   "cmc": 3,
+   "manaCost": "{3}",
+   "oracleText": "{T}: Choose a player. That player adds one mana of any color they choose.",
+   "keywords": [],
+   "rarity": "uncommon",
+   "colorIdentity": [],
+   "imageUri": "https://cards.scryfall.io/normal/front/5/4/542eed4a-8a15-4829-8bc3-5637574e1398.jpg?1783915590",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 0,
+   "printings": [
+    {
+     "setCode": "CMM",
+     "scryfallId": "542eed4a-8a15-4829-8bc3-5637574e1398",
+     "setName": "Commander Masters",
+     "collectorNumber": "411",
+     "releasedAt": "2023-08-04",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/5/4/542eed4a-8a15-4829-8bc3-5637574e1398.jpg?1783915590",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "BBD",
+     "scryfallId": "17094ffd-a886-44cc-95c7-c6297aaf8767",
+     "setName": "Battlebond",
+     "collectorNumber": "246",
+     "releasedAt": "2018-06-08",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/1/7/17094ffd-a886-44cc-95c7-c6297aaf8767.jpg?1783934786",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "C21",
+     "scryfallId": "a0688ff3-6752-4cd4-ada3-9918c59dad0e",
+     "setName": "Commander 2021",
+     "collectorNumber": "265",
+     "releasedAt": "2021-04-23",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/a/0/a0688ff3-6752-4cd4-ada3-9918c59dad0e.jpg?1783927507",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "CMR",
+     "scryfallId": "0a7dd6c9-628b-4dde-a385-604501dd0979",
+     "setName": "Commander Legends",
+     "collectorNumber": "342",
+     "releasedAt": "2020-11-20",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/0/a/0a7dd6c9-628b-4dde-a385-604501dd0979.jpg?1783928747",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "CNS",
+     "scryfallId": "ca4d347a-ab62-491c-b5cd-3e6c7d1d3334",
+     "setName": "Conspiracy",
+     "collectorNumber": "205",
+     "releasedAt": "2014-06-06",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/c/a/ca4d347a-ab62-491c-b5cd-3e6c7d1d3334.jpg?1783939335",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "RAV",
+     "scryfallId": "1b7209e2-8e62-40aa-ad84-16c6ad52fd69",
+     "setName": "Ravnica: City of Guilds",
+     "collectorNumber": "271",
+     "releasedAt": "2005-10-07",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/1/b/1b7209e2-8e62-40aa-ad84-16c6ad52fd69.jpg?1783943595",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "BBD",
+    "C21",
+    "CMM",
+    "CMR",
+    "CNS",
+    "RAV"
+   ],
+   "primarySetCode": "CMM",
+   "preferredPrinting": null,
+   "unownedAvailability": {
+    "owned": 0,
+    "hard": 0,
+    "soft": 0,
+    "free": 0,
+    "claims": []
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 6,
+    "catalogKeys": 6,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      2
+     ],
+     [
+      4,
+      2
+     ],
+     [
+      5,
+      3
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      2
+     ],
+     [
+      4,
+      2
+     ],
+     [
+      5,
+      3
+     ]
+    ],
+    "ids": [
+     "17094ffd-a886-44cc-95c7-c6297aaf8767",
+     "a0688ff3-6752-4cd4-ada3-9918c59dad0e",
+     "542eed4a-8a15-4829-8bc3-5637574e1398",
+     "0a7dd6c9-628b-4dde-a385-604501dd0979",
+     "ca4d347a-ab62-491c-b5cd-3e6c7d1d3334",
+     "1b7209e2-8e62-40aa-ad84-16c6ad52fd69"
+    ],
+    "keys": [
+     "BBD|246",
+     "C21|265",
+     "CMM|411",
+     "CMR|342",
+     "CNS|205",
+     "RAV|271"
+    ],
+    "dates": [
+     "2026-12-27T15:31:37.956Z"
+    ],
+    "facts": [
+     [
+      15,
+      18,
+      null,
+      0
+     ],
+     [
+      15,
+      null,
+      null,
+      0
+     ],
+     [
+      15,
+      15,
+      null,
+      0
+     ],
+     [
+      15,
+      46,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": []
   }
  },
  "deckCombos": {
@@ -4218,6 +7933,75 @@ export const cardDetailsJson: unknown = {
       "manaNeeded": "{2}{U}",
       "manaValueNeeded": 3,
       "notablePrerequisites": null,
+      "usesCommander": false
+     }
+    ],
+    "inScope": true
+   },
+   "de2440de-e948-4811-903c-0bbe376ff64d": {
+    "combos": [
+     {
+      "variantId": "542-4009",
+      "others": [
+       {
+        "oracleId": "331b44e4-cf08-44f4-8afd-a7374e5dc5ed",
+        "name": "Tidespout Tyrant",
+        "mustBeCommander": false,
+        "state": "notOwned",
+        "decks": [],
+        "where": {
+         "kind": "buy",
+         "cents": 127,
+         "soldOut": false,
+         "qualifier": null
+        },
+        "imageUri": "https://cards.scryfall.io/normal/front/d/b/db68f47b-f49a-4978-acdd-453ecfb948da.jpg?1783913330",
+        "isCommander": false
+       }
+      ],
+      "produces": [
+       "Infinite storm count"
+      ],
+      "steps": "Cast Mox Opal by paying its mana cost.\nTidespout Tyrant triggers, returning a nontoken permanent that can be cast using one colored mana from the battlefield to your hand.\nActivate Mox Opal by tapping it, adding one mana of any color.\nCast the nontoken permanent returned in step 2 by paying its mana cost.\nTidespout Tyrant triggers, returning Mox Opal from the battlefield to your hand.\nRepeat.",
+      "manaNeeded": null,
+      "manaValueNeeded": 0,
+      "notablePrerequisites": "You control at least three artifacts.\nYou control a nontoken permanent that can be cast using one colored mana.",
+      "usesCommander": false
+     }
+    ],
+    "inScope": true
+   },
+   "e48f9fc7-72cf-4c3a-b3b3-d237edc01310": {
+    "combos": [
+     {
+      "variantId": "666-3542",
+      "others": [
+       {
+        "oracleId": "0023888e-7bec-43e0-8dee-d1a4eb94b372",
+        "name": "Palinchron",
+        "mustBeCommander": false,
+        "state": "notOwned",
+        "decks": [],
+        "where": {
+         "kind": "buy",
+         "cents": 2560,
+         "soldOut": false,
+         "qualifier": null
+        },
+        "imageUri": "https://cards.scryfall.io/normal/front/5/6/5621db3f-a9e7-4350-9c6a-0ba04a628947.jpg?1783946246",
+        "isCommander": false
+       }
+      ],
+      "produces": [
+       "Infinite creature ETB",
+       "Infinite creature LTB",
+       "Infinite mana lands you control can produce",
+       "Infinite storm count"
+      ],
+      "steps": "Cast Palinchron for {5}{U}{U}.\nPalinchron enters the battlefield, untapping at least six Islands you control.\nActivate six Islands you control by tapping them, adding twelve {U}.\nActivate Palinchron by paying {2}{U}{U}, returning Palinchron to your hand.\nRepeat.",
+      "manaNeeded": "{5}{U}{U}",
+      "manaValueNeeded": 7,
+      "notablePrerequisites": "An Island exiled by Extraplanar Lens.\nYou control at least six Islands.",
       "usesCommander": false
      }
     ],

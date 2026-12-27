@@ -18,8 +18,7 @@ import {
   colorSource, drawbacks, fetchFinds, givesUp, landCatch, landColors, landColorsOnce, type BasicType, type Color, type Drawback, type Finds, type GivenUp,
 } from "./land";
 
-/** How many stand-ins a group shows before `Show all` (Hugh's Q3). */
-export const STAND_IN_GROUP_SHOWN = 5;
+export { STAND_IN_GROUP_SHOWN } from "./stand-in-shown";
 /**
  * How many ranked cards a group carries on the sheet's first read, staples aside. A payload cap and never
  * a limit on what the reader can see: each group says its true `total`, and `Show all` fetches the whole

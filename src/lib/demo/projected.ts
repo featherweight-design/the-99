@@ -3,6 +3,7 @@
 // and no request: the file is committed, and the demo draws from it.
 import type { DemoAnalysis, DemoChoose, DemoCollection, DemoCommanders, DemoOverview, DemoSuggested } from "./project";
 import type { DemoCuts, DemoDeck, DemoFits, DemoMana, DemoPlayedDeck, DemoTopOff } from "./project-decks";
+import type { DemoBuyWays } from "./project-buy-ways";
 import { projectedJson } from "./projected.generated";
 import type { DemoUpgrade } from "./project-upgrade";
 import { decodeDemo } from "./wire";
@@ -29,6 +30,8 @@ export type Projected = {
   topOff: DemoTopOff;
   /** Step 8: Which deck needs it most?, on the card the fixture shares between decks. */
   fits: DemoFits;
+  /** The Buy step: cheaper cards for the under deck's over-limit buys, as the stand-ins sheet lists them. */
+  buyWays: DemoBuyWays;
   /** The Precon Upgrade step (addendum A5): the precon's stored run on the fixture account. Absent on a format-2 file, or a format-3
    *  one exported without the paid run: the step is then left out and the demo counts one fewer. */
   upgrade?: DemoUpgrade;

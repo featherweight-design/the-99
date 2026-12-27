@@ -569,36 +569,40 @@ export const cardDetailsJson: unknown = {
    },
    "proxiedBy": []
   },
-  "b1544f21-7e98-461b-aed5-e748b0168c52": {
-   "oracleId": "b1544f21-7e98-461b-aed5-e748b0168c52",
-   "name": "Swords to Plowshares",
-   "typeLine": "Instant",
-   "manaCost": "{W}",
-   "cmc": 1,
-   "oracleText": "Exile target creature. Its controller gains life equal to its power.",
+  "77a9e7cf-76e9-4323-8504-a5b831de00be": {
+   "oracleId": "77a9e7cf-76e9-4323-8504-a5b831de00be",
+   "name": "Ashling, the Limitless",
+   "typeLine": "Legendary Creature — Elemental Sorcerer",
+   "manaCost": "{2}{R}",
+   "cmc": 3,
+   "oracleText": "Elemental permanent spells you cast from your hand gain evoke {4} as you cast them. (If you cast a spell for its evoke cost, it's sacrificed when it enters.)\nWhenever you sacrifice a nontoken Elemental, create a token that's a copy of it. The token gains haste until end of turn. At the beginning of your next end step, sacrifice it unless you pay {W}{U}{B}{R}{G}.",
    "keywords": [],
-   "rarity": "uncommon",
+   "rarity": "mythic",
    "colorIdentity": [
+    "B",
+    "G",
+    "R",
+    "U",
     "W"
    ],
-   "imageUri": "https://cards.scryfall.io/normal/front/0/6/06554274-78ee-4bfc-b203-b81cb4639427.jpg?1783906280",
+   "imageUri": "https://cards.scryfall.io/normal/front/5/9/5924c01f-2815-4e37-b700-3ba6cc81e0e4.jpg?1783904607",
    "printedName": null,
    "layout": "normal",
    "backImageUri": null,
    "quantity": 1,
    "printings": [
     {
-     "setCode": "FIC",
-     "scryfallId": "06554274-78ee-4bfc-b203-b81cb4639427",
-     "setName": "Final Fantasy Commander",
-     "collectorNumber": "256",
-     "releasedAt": "2025-06-13",
+     "setCode": "ECC",
+     "scryfallId": "5924c01f-2815-4e37-b700-3ba6cc81e0e4",
+     "setName": "Lorwyn Eclipsed Commander",
+     "collectorNumber": "1",
+     "releasedAt": "2026-01-23",
      "quantity": 1,
      "finishes": {
       "nonfoil": 1
      },
-     "imageUri": "https://cards.scryfall.io/normal/front/0/6/06554274-78ee-4bfc-b203-b81cb4639427.jpg?1783906280",
-     "artCropUri": "https://cards.scryfall.io/art_crop/front/f/7/f7e12477-d59f-442b-a678-1be746d0b7be.jpg?1789599810",
+     "imageUri": "https://cards.scryfall.io/normal/front/5/9/5924c01f-2815-4e37-b700-3ba6cc81e0e4.jpg?1783904607",
+     "artCropUri": "https://cards.scryfall.io/art_crop/front/5/9/5924c01f-2815-4e37-b700-3ba6cc81e0e4.jpg?1783904607",
      "backImageUri": null,
      "hasOwnBack": false,
      "hasOwnArt": true,
@@ -606,1262 +610,65 @@ export const cardDetailsJson: unknown = {
     }
    ],
    "setCodes": [
-    "FIC"
+    "ECC"
    ],
-   "primarySetCode": "FIC",
+   "primarySetCode": "ECC",
    "preferredPrinting": null,
    "availability": {
     "owned": 1,
-    "hard": 0,
+    "hard": 1,
     "soft": 0,
-    "free": 1,
-    "claims": []
+    "free": 0,
+    "claims": [
+     {
+      "id": "3237a80d-7485-52dd-b69e-31acda7dd9ef",
+      "name": "Ashen Banner Parade",
+      "since": 1792459816309,
+      "locked": false,
+      "mature": true,
+      "senior": true,
+      "granted": 0,
+      "pending": true,
+      "draftCut": false,
+      "quantity": 1,
+      "commander": true,
+      "grantedAt": null,
+      "versionNumber": 1,
+      "commanderCopies": 1
+     }
+    ]
    },
    "prices": {
     "packed": 1,
-    "catalogIds": 91,
-    "catalogKeys": 91,
+    "catalogIds": 1,
+    "catalogKeys": 1,
     "ambiguousKeys": [],
     "newestAsOf": 0,
     "byId": [
      [
-      1,
+      0,
       0
-     ],
-     [
-      3,
-      1
-     ],
-     [
-      4,
-      2
-     ],
-     [
-      5,
-      3
-     ],
-     [
-      6,
-      4
-     ],
-     [
-      7,
-      5
-     ],
-     [
-      8,
-      6
-     ],
-     [
-      9,
-      7
-     ],
-     [
-      10,
-      8
-     ],
-     [
-      11,
-      9
-     ],
-     [
-      12,
-      10
-     ],
-     [
-      13,
-      11
-     ],
-     [
-      14,
-      12
-     ],
-     [
-      16,
-      13
-     ],
-     [
-      17,
-      14
-     ],
-     [
-      18,
-      15
-     ],
-     [
-      19,
-      16
-     ],
-     [
-      20,
-      17
-     ],
-     [
-      21,
-      7
-     ],
-     [
-      22,
-      18
-     ],
-     [
-      23,
-      19
-     ],
-     [
-      24,
-      20
-     ],
-     [
-      26,
-      21
-     ],
-     [
-      27,
-      22
-     ],
-     [
-      28,
-      23
-     ],
-     [
-      29,
-      24
-     ],
-     [
-      32,
-      25
-     ],
-     [
-      33,
-      26
-     ],
-     [
-      34,
-      27
-     ],
-     [
-      35,
-      28
-     ],
-     [
-      36,
-      29
-     ],
-     [
-      37,
-      30
-     ],
-     [
-      38,
-      31
-     ],
-     [
-      40,
-      32
-     ],
-     [
-      42,
-      33
-     ],
-     [
-      44,
-      34
-     ],
-     [
-      45,
-      35
-     ],
-     [
-      46,
-      36
-     ],
-     [
-      47,
-      37
-     ],
-     [
-      48,
-      38
-     ],
-     [
-      49,
-      39
-     ],
-     [
-      50,
-      40
-     ],
-     [
-      51,
-      41
-     ],
-     [
-      52,
-      36
-     ],
-     [
-      53,
-      42
-     ],
-     [
-      54,
-      43
-     ],
-     [
-      55,
-      44
-     ],
-     [
-      56,
-      45
-     ],
-     [
-      57,
-      36
-     ],
-     [
-      58,
-      46
-     ],
-     [
-      59,
-      36
-     ],
-     [
-      60,
-      47
-     ],
-     [
-      61,
-      48
-     ],
-     [
-      62,
-      36
-     ],
-     [
-      63,
-      49
-     ],
-     [
-      64,
-      48
-     ],
-     [
-      65,
-      50
-     ],
-     [
-      66,
-      51
-     ],
-     [
-      67,
-      52
-     ],
-     [
-      68,
-      53
-     ],
-     [
-      69,
-      54
-     ],
-     [
-      71,
-      55
-     ],
-     [
-      72,
-      56
-     ],
-     [
-      73,
-      57
-     ],
-     [
-      74,
-      42
-     ],
-     [
-      75,
-      58
-     ],
-     [
-      76,
-      59
-     ],
-     [
-      77,
-      60
-     ],
-     [
-      78,
-      36
-     ],
-     [
-      79,
-      23
-     ],
-     [
-      80,
-      61
-     ],
-     [
-      81,
-      62
-     ],
-     [
-      82,
-      63
-     ],
-     [
-      83,
-      48
-     ],
-     [
-      85,
-      62
-     ],
-     [
-      86,
-      64
-     ],
-     [
-      87,
-      65
-     ],
-     [
-      88,
-      66
-     ],
-     [
-      89,
-      67
-     ],
-     [
-      90,
-      36
      ]
     ],
     "byKey": [
      [
-      1,
+      0,
       0
-     ],
-     [
-      3,
-      1
-     ],
-     [
-      4,
-      2
-     ],
-     [
-      5,
-      3
-     ],
-     [
-      6,
-      4
-     ],
-     [
-      7,
-      5
-     ],
-     [
-      8,
-      6
-     ],
-     [
-      9,
-      7
-     ],
-     [
-      10,
-      8
-     ],
-     [
-      11,
-      9
-     ],
-     [
-      12,
-      10
-     ],
-     [
-      13,
-      11
-     ],
-     [
-      14,
-      12
-     ],
-     [
-      16,
-      13
-     ],
-     [
-      17,
-      14
-     ],
-     [
-      18,
-      15
-     ],
-     [
-      19,
-      16
-     ],
-     [
-      20,
-      17
-     ],
-     [
-      21,
-      7
-     ],
-     [
-      22,
-      18
-     ],
-     [
-      23,
-      19
-     ],
-     [
-      24,
-      20
-     ],
-     [
-      26,
-      21
-     ],
-     [
-      27,
-      22
-     ],
-     [
-      28,
-      23
-     ],
-     [
-      29,
-      24
-     ],
-     [
-      32,
-      25
-     ],
-     [
-      33,
-      26
-     ],
-     [
-      34,
-      27
-     ],
-     [
-      35,
-      28
-     ],
-     [
-      36,
-      29
-     ],
-     [
-      37,
-      30
-     ],
-     [
-      38,
-      31
-     ],
-     [
-      40,
-      32
-     ],
-     [
-      42,
-      33
-     ],
-     [
-      44,
-      34
-     ],
-     [
-      45,
-      35
-     ],
-     [
-      46,
-      36
-     ],
-     [
-      47,
-      37
-     ],
-     [
-      48,
-      38
-     ],
-     [
-      49,
-      39
-     ],
-     [
-      50,
-      40
-     ],
-     [
-      51,
-      41
-     ],
-     [
-      52,
-      36
-     ],
-     [
-      53,
-      42
-     ],
-     [
-      54,
-      43
-     ],
-     [
-      55,
-      44
-     ],
-     [
-      56,
-      45
-     ],
-     [
-      57,
-      36
-     ],
-     [
-      58,
-      46
-     ],
-     [
-      59,
-      36
-     ],
-     [
-      60,
-      47
-     ],
-     [
-      61,
-      48
-     ],
-     [
-      62,
-      36
-     ],
-     [
-      63,
-      49
-     ],
-     [
-      64,
-      48
-     ],
-     [
-      65,
-      50
-     ],
-     [
-      66,
-      51
-     ],
-     [
-      67,
-      52
-     ],
-     [
-      68,
-      53
-     ],
-     [
-      69,
-      54
-     ],
-     [
-      71,
-      55
-     ],
-     [
-      72,
-      56
-     ],
-     [
-      73,
-      57
-     ],
-     [
-      74,
-      42
-     ],
-     [
-      75,
-      58
-     ],
-     [
-      76,
-      59
-     ],
-     [
-      77,
-      60
-     ],
-     [
-      78,
-      36
-     ],
-     [
-      79,
-      23
-     ],
-     [
-      80,
-      61
-     ],
-     [
-      81,
-      62
-     ],
-     [
-      82,
-      63
-     ],
-     [
-      83,
-      48
-     ],
-     [
-      85,
-      62
-     ],
-     [
-      86,
-      64
-     ],
-     [
-      87,
-      65
-     ],
-     [
-      88,
-      66
-     ],
-     [
-      89,
-      67
-     ],
-     [
-      90,
-      36
      ]
     ],
     "ids": [
-     "7430b1e0-b91d-412b-8b0c-d480c3ce4165",
-     "04e0738b-b856-401e-8b41-096e2c48cf96",
-     "0ceefad0-c981-457e-90e0-c846ab14cea3",
-     "5f3fe6b7-3f77-4670-bd26-2914588271c2",
-     "1db2cf7a-5e66-4f49-a2b2-f32677ddace9",
-     "ddeb2ed7-1dc6-443c-85b3-ba8edaa4a60b",
-     "057d2410-30d3-4b7a-9dc3-f2512c1cf31c",
-     "5a8b56db-47cb-4c62-9b54-2a48576947d1",
-     "5ae3067d-768b-40e7-80d6-08cc42f162b6",
-     "64b295e4-bc12-4c12-9eaf-4df22b84144d",
-     "68357502-cf23-4bf6-ab4e-371428e540d0",
-     "802ace56-18ec-47d8-bfeb-5680912b2ec5",
-     "809cc7e4-215b-4b39-a5f3-e60240f1723f",
-     "87ae26b5-bb60-4138-ab08-740e45455373",
-     "89005926-9960-49ed-b0f8-4bb202c7973c",
-     "8f6597c9-8271-49c7-b4f6-9265f5d95f99",
-     "96d09581-e8da-4169-82d1-14389b53c375",
-     "9abddd8c-626b-4896-b550-93f2e93d209e",
-     "a004dc79-3857-4663-930c-59b2240e84bc",
-     "a5d364f3-e3e7-46fb-8273-aabd56ded0c5",
-     "bb37a8f3-c730-4cf1-84b3-9f7efc28dd7f",
-     "c9c10b68-7ac5-4c0a-8fe5-f76da619a04b",
-     "cd33c0f5-5545-477a-9185-53c707983795",
-     "e58e681e-a069-4414-aafe-634c7987fd0d",
-     "be2b4177-e47c-4dde-9ead-31b7602065ec",
-     "c8777821-c142-4793-9942-c3a081316e76",
-     "e136f064-459a-49b1-a501-9b935db11e35",
-     "e95a352d-187f-4d8d-a6bb-4188da756b7c",
-     "ef51caf8-f9d9-48d7-9145-9dfc91054f70",
-     "f3a0ae49-8aca-44fe-abea-2cff92a6adbc",
-     "f7e12477-d59f-442b-a678-1be746d0b7be",
-     "e29b0dde-a76a-4546-8fe9-8c1cc7568b03",
-     "eadd0f51-703f-4235-af9a-74a1d8aeec50",
-     "ed55827d-1d72-4884-8a4f-fe7acbedab2c",
-     "d7a7b817-90a3-4cb4-bbea-316f98ff0402",
-     "d7a7b791-47c4-4274-80d6-8d8815cf8e37",
-     "f74afebc-452d-42bf-8cf4-9a7a8e91e315",
-     "80590c26-285e-4b7b-9ee5-62956dba4ad7",
-     "cc9ece2f-7eda-4fc5-a562-3e16e71560e9",
-     "19733c08-a007-46c8-af85-7c943f289ee8",
-     "50fc5b10-6215-48a9-8993-b61681f61186",
-     "61f917dc-2685-4ce9-9be0-1d69e467337d",
-     "99263917-25ca-4d54-b1f9-d6d316747088",
-     "c80d1df6-247d-4ceb-8493-226a2a4a8f75",
-     "8bd501ae-5814-4336-a45b-2b88cb85d29e",
-     "5220accc-2095-43d9-9114-7599c1cb8e41",
-     "be45567a-ca1d-4e3a-a630-ddf4fbd97bc6",
-     "b62e9c2c-62ed-46bf-9c1c-e4dc14e275c6",
-     "6ff9af62-1895-465a-b1f3-61f0d8318958",
-     "948cdb9d-adae-4161-a233-7f7d28b3e1a7",
-     "ab4f384f-36e0-4e6b-9307-d0b70f93419c",
-     "0f34ecf6-460c-4451-b26c-a1fced340c92",
-     "0e8e8743-de34-4d1c-b2ac-b8c334a34362",
-     "d8d4eaeb-6546-44d8-a96f-7270e23014d1",
-     "57253586-f81b-4f68-9237-8cb22c034f18",
-     "387cf22b-65a5-4653-b8cf-c729fd6835b7",
-     "42ecba4b-9624-428f-a8af-dd88139ab13c",
-     "be0bda98-e3f7-4a9e-b05d-5f8529e762ab",
-     "7d751566-7246-4580-9a12-0fd1d6c8b5e8",
-     "31b1ca46-d2fb-4772-8975-64836ce72f0a",
-     "7d839f21-68c7-47db-8407-ff3e2c3e13b4",
-     "3b701a88-6074-476f-b87c-9a6d5d22c414",
-     "b16321b6-3e28-424b-ac72-038cc4ed6458",
-     "b6bafa7b-62a4-477c-b2f5-6b9d26c6cbf4",
-     "0e7ff4dc-af63-4342-9a44-d059e62bd14c",
-     "06554274-78ee-4bfc-b203-b81cb4639427",
-     "6431a83f-715f-449d-a985-60b5cea68dac",
-     "375fd2cb-443b-4be4-ad60-6d1a8e74f510",
-     "7cdee412-3519-4626-80ca-e3e431a604f0",
-     "386ea9eb-abc1-4862-aa2d-8fb808d79490",
-     "255099be-c64e-4f6a-8463-4fc058d6908d",
-     "c6563536-2751-4b09-8e28-23438eb32533",
-     "ea68cf78-e200-4169-89f4-cdee3aa13592",
-     "b635680a-12ae-49f8-a3d7-7254cb0962ec",
-     "12401907-17c5-47cc-8e10-fa917a5f14ea",
-     "9bbec76c-c1e4-4c6d-ad24-078fe097f195",
-     "81c31217-7919-40fd-97e7-88431b7bd277",
-     "b4e9c870-23c0-413a-ae39-265f09da16d1",
-     "80f46b80-0728-49bf-9d54-801eaa10b9b2",
-     "9f083ec7-e589-4415-8c30-1c60cde2ce04",
-     "5287cab9-29f3-4516-b1f0-57ff6ebe889a",
-     "57c2632e-5181-43e4-8744-baafb8f7d213",
-     "20ef813e-2bec-431f-b010-995791285d0a",
-     "68ec2aed-7662-48ae-ab25-04f74ece1e41",
-     "a61f40cd-7641-4228-9239-8894d1d04851",
-     "f87cf997-14b5-4a2c-a7d1-34b7de6561a2",
-     "cd18a312-d5a4-456a-9bdc-9cd480c63c37",
-     "06d67c87-ae38-4b84-98da-818e451a727f",
-     "6a8ee402-a0f8-4724-8f74-aba5735876d7",
-     "4bc8dea8-a6af-4bba-affa-92aca36a8413",
-     "9443c31e-9f36-44ef-bc59-6d1d3a5499bb"
+     "5924c01f-2815-4e37-b700-3ba6cc81e0e4"
     ],
     "keys": [
-     "PLST|DSC-106",
-     "PTC|ml52",
-     "OLEP|45",
-     "PTC|et52",
-     "40K|190★",
-     "PTC|pp52",
-     "3ED|41",
-     "SLD|2663",
-     "DMR|275",
-     "PTC|mj52",
-     "SLD|364",
-     "SLD|1627★",
-     "PIP|701",
-     "SLD|1627",
-     "PTC|shr52",
-     "SLD|713",
-     "WHO|803",
-     "SLD|2167",
-     "SLD|1021",
-     "STA|73",
-     "SLD|2804",
-     "PTC|et52sb",
-     "CMR|627",
-     "PLST|C16-78",
-     "CMR|387",
-     "FBB|41",
-     "J13|1",
-     "F01|6",
-     "NCC|211",
-     "IMA|36",
-     "FRC|37",
-     "OLEP|44",
-     "PTC|bl52",
-     "PIP|173",
-     "PF25|12",
-     "PMEI|2026-4",
-     "SLP|20",
-     "SPG|54",
-     "STA|10",
-     "30A|337",
-     "2ED|41",
-     "30A|40",
-     "40K|190",
-     "4BB|52",
-     "4ED|52",
-     "A25|35",
-     "AFC|75",
-     "ATH|16",
-     "BBD|110",
-     "BLC|109",
-     "BRB|84",
-     "BRC|75",
-     "C16|78",
-     "C17|76",
-     "CED|41",
-     "CEI|41",
-     "CMM|841",
-     "CNS|84",
-     "CST|54",
-     "DDF|22",
-     "DMR|31",
-     "DRC|37",
-     "DSC|106",
-     "EMA|32",
-     "EOC|45",
-     "FIC|256",
-     "GN3|19",
-     "ICE|54",
-     "LCC|137",
-     "LEA|40",
-     "LEB|41",
-     "LTC|178",
-     "M3C|173",
-     "MB2|153",
-     "MIC|94",
-     "MKC|88",
-     "MOC|211",
-     "MSC|143",
-     "NEC|89",
-     "ONC|89",
-     "PLST|VOC-99",
-     "SCD|37",
-     "SLD|110",
-     "SOC|179",
-     "SUM|41",
-     "TDC|134",
-     "V13|2",
-     "VOC|99",
-     "WC97|jk54",
-     "WHO|212",
-     "WOC|78"
+     "ECC|1"
     ],
     "dates": [
      "2026-09-06T01:13:38.156Z"
     ],
     "facts": [
      [
-      603,
-      null,
-      null,
-      0
-     ],
-     [
-      691,
-      null,
-      null,
-      0
-     ],
-     [
-      null,
-      1504,
-      null,
-      0
-     ],
-     [
-      551,
-      null,
-      null,
-      0
-     ],
-     [
-      260,
-      null,
-      null,
-      0
-     ],
-     [
-      794,
-      896,
-      null,
-      0
-     ],
-     [
-      168,
-      1250,
-      null,
-      0
-     ],
-     [
-      435,
-      null,
-      null,
-      0
-     ],
-     [
-      null,
-      4653,
-      4653,
-      0
-     ],
-     [
-      null,
-      1588,
-      null,
-      0
-     ],
-     [
-      null,
-      1960,
-      null,
-      0
-     ],
-     [
-      1404,
-      null,
-      null,
-      0
-     ],
-     [
-      518,
-      null,
-      null,
-      0
-     ],
-     [
-      null,
-      1034,
-      null,
-      0
-     ],
-     [
-      1864,
-      2136,
-      null,
-      0
-     ],
-     [
-      2395,
-      2515,
-      null,
-      0
-     ],
-     [
-      2556,
-      2881,
-      2881,
-      0
-     ],
-     [
-      325,
-      442,
-      null,
-      0
-     ],
-     [
-      420,
-      936,
-      null,
-      0
-     ],
-     [
-      215,
-      null,
-      null,
-      0
-     ],
-     [
-      157,
-      null,
-      null,
-      0
-     ],
-     [
-      null,
-      6011,
-      null,
-      0
-     ],
-     [
-      null,
-      52876,
-      null,
-      0
-     ],
-     [
-      155,
-      null,
-      null,
-      0
-     ],
-     [
-      149,
-      418,
-      null,
-      0
-     ],
-     [
-      601,
-      null,
-      null,
-      0
-     ],
-     [
-      147,
-      681,
-      null,
-      0
-     ],
-     [
-      null,
-      52097,
-      null,
-      0
-     ],
-     [
-      null,
-      4146,
-      null,
-      0
-     ],
-     [
-      598,
-      4793,
-      null,
-      0
-     ],
-     [
-      1596,
-      7574,
-      null,
-      0
-     ],
-     [
-      468,
-      957,
-      1236,
-      0
-     ],
-     [
-      3548,
-      null,
-      null,
-      0
-     ],
-     [
-      188,
-      null,
-      null,
-      0
-     ],
-     [
-      235,
-      null,
-      null,
-      0
-     ],
-     [
-      145,
-      402,
-      null,
-      0
-     ],
-     [
-      156,
-      null,
-      null,
-      0
-     ],
-     [
-      214,
-      null,
-      null,
-      0
-     ],
-     [
-      151,
-      416,
-      null,
-      0
-     ],
-     [
-      167,
-      null,
-      null,
-      0
-     ],
-     [
-      341,
-      null,
-      null,
-      0
-     ],
-     [
-      161,
-      null,
-      null,
-      0
-     ],
-     [
-      164,
-      null,
-      null,
-      0
-     ],
-     [
-      9064,
-      null,
-      null,
-      0
-     ],
-     [
-      8618,
-      null,
-      null,
-      0
-     ],
-     [
-      177,
-      null,
-      null,
-      0
-     ],
-     [
-      521,
-      null,
-      null,
-      0
-     ],
-     [
-      143,
-      207,
-      null,
-      0
-     ],
-     [
-      147,
-      null,
-      null,
-      0
-     ],
-     [
-      166,
-      375,
-      null,
-      0
-     ],
-     [
-      142,
-      1248,
-      null,
-      0
-     ],
-     [
-      175,
-      null,
-      null,
-      0
-     ],
-     [
-      607,
-      null,
-      null,
-      0
-     ],
-     [
-      144,
-      null,
-      null,
-      0
-     ],
-     [
-      71337,
-      null,
-      null,
-      0
-     ],
-     [
-      143,
-      null,
-      null,
-      0
-     ],
-     [
-      150,
-      300,
-      null,
-      0
-     ],
-     [
-      149,
-      2682,
-      null,
-      0
-     ],
-     [
-      151,
-      null,
-      null,
-      0
-     ],
-     [
-      159,
-      null,
-      null,
-      0
-     ],
-     [
-      165,
-      309,
-      null,
-      0
-     ],
-     [
-      186,
-      null,
-      null,
-      0
-     ],
-     [
-      140,
-      null,
-      null,
-      0
-     ],
-     [
-      1114,
-      1308,
-      null,
-      0
-     ],
-     [
-      null,
-      721,
-      null,
-      0
-     ],
-     [
-      174,
-      null,
-      null,
-      0
-     ],
-     [
-      452,
-      null,
-      null,
-      0
-     ],
-     [
-      156,
-      312,
+      15,
+      15,
       null,
       0
      ]
@@ -1869,39 +676,39 @@ export const cardDetailsJson: unknown = {
    },
    "proxiedBy": []
   },
-  "48e6d3d8-2f27-4017-acdd-40bce8cdbc02": {
-   "oracleId": "48e6d3d8-2f27-4017-acdd-40bce8cdbc02",
-   "name": "Giada, Font of Hope",
-   "typeLine": "Legendary Creature — Angel",
-   "manaCost": "{1}{W}",
-   "cmc": 2,
-   "oracleText": "Flying, vigilance\nEach other Angel you control enters with an additional +1/+1 counter on it for each Angel you already control.\n{T}: Add {W}. Spend this mana only to cast an Angel spell.",
-   "keywords": [
-    "Flying",
-    "Vigilance"
-   ],
-   "rarity": "rare",
+  "d6585e30-4ca0-4701-b274-b24f3508dd97": {
+   "oracleId": "d6585e30-4ca0-4701-b274-b24f3508dd97",
+   "name": "Flamekin Harbinger",
+   "typeLine": "Creature — Elemental Shaman",
+   "manaCost": "{R}",
+   "cmc": 1,
+   "oracleText": "When this creature enters, you may search your library for an Elemental card, reveal it, then shuffle and put that card on top.",
+   "keywords": [],
+   "rarity": "uncommon",
    "colorIdentity": [
-    "W"
+    "R"
    ],
-   "imageUri": "https://cards.scryfall.io/normal/front/8/a/8ae6fc26-cfad-4da8-98d9-49c27c24d293.jpg?1783909085",
+   "facts": [
+    "tutor"
+   ],
+   "imageUri": "https://cards.scryfall.io/normal/front/f/3/f330c0f4-13d2-4432-9ced-f044bef98ec8.jpg?1783942876",
    "printedName": null,
    "layout": "normal",
    "backImageUri": null,
    "quantity": 1,
    "printings": [
     {
-     "setCode": "FDN",
-     "scryfallId": "8ae6fc26-cfad-4da8-98d9-49c27c24d293",
-     "setName": "Foundations",
-     "collectorNumber": "141",
-     "releasedAt": "2024-11-15",
+     "setCode": "LRW",
+     "scryfallId": "f330c0f4-13d2-4432-9ced-f044bef98ec8",
+     "setName": "Lorwyn",
+     "collectorNumber": "167",
+     "releasedAt": "2007-10-12",
      "quantity": 1,
      "finishes": {
       "nonfoil": 1
      },
-     "imageUri": "https://cards.scryfall.io/normal/front/8/a/8ae6fc26-cfad-4da8-98d9-49c27c24d293.jpg?1783909085",
-     "artCropUri": "https://cards.scryfall.io/art_crop/front/8/a/8ae6fc26-cfad-4da8-98d9-49c27c24d293.jpg?1783909085",
+     "imageUri": "https://cards.scryfall.io/normal/front/f/3/f330c0f4-13d2-4432-9ced-f044bef98ec8.jpg?1783942876",
+     "artCropUri": "https://cards.scryfall.io/art_crop/front/2/7/2796424c-f6c5-4851-87fb-145a58fe1f60.jpg?1783942323",
      "backImageUri": null,
      "hasOwnBack": false,
      "hasOwnArt": true,
@@ -1909,38 +716,38 @@ export const cardDetailsJson: unknown = {
     }
    ],
    "setCodes": [
-    "FDN"
+    "LRW"
    ],
-   "primarySetCode": "FDN",
+   "primarySetCode": "LRW",
    "preferredPrinting": null,
    "availability": {
     "owned": 1,
-    "hard": 0,
-    "soft": 1,
-    "free": 1,
+    "hard": 1,
+    "soft": 0,
+    "free": 0,
     "claims": [
      {
-      "id": "251a8f5c-6824-50e1-b6e4-5d330105edae",
-      "name": "Saltmarsh Reclamation",
-      "since": null,
+      "id": "3237a80d-7485-52dd-b69e-31acda7dd9ef",
+      "name": "Ashen Banner Parade",
+      "since": 1792459816309,
       "locked": false,
-      "mature": false,
-      "senior": false,
+      "mature": true,
+      "senior": true,
       "granted": 0,
-      "pending": false,
+      "pending": true,
       "draftCut": false,
       "quantity": 1,
-      "commander": true,
+      "commander": false,
       "grantedAt": null,
-      "versionNumber": null,
-      "commanderCopies": 1
+      "versionNumber": 1,
+      "commanderCopies": 0
      }
     ]
    },
    "prices": {
     "packed": 1,
-    "catalogIds": 13,
-    "catalogKeys": 13,
+    "catalogIds": 4,
+    "catalogKeys": 4,
     "ambiguousKeys": [],
     "newestAsOf": 0,
     "byId": [
@@ -1953,44 +760,12 @@ export const cardDetailsJson: unknown = {
       1
      ],
      [
-      3,
+      2,
       2
      ],
      [
-      4,
+      3,
       3
-     ],
-     [
-      5,
-      4
-     ],
-     [
-      6,
-      5
-     ],
-     [
-      7,
-      6
-     ],
-     [
-      8,
-      7
-     ],
-     [
-      9,
-      8
-     ],
-     [
-      10,
-      9
-     ],
-     [
-      11,
-      10
-     ],
-     [
-      12,
-      11
      ]
     ],
     "byKey": [
@@ -2003,155 +778,650 @@ export const cardDetailsJson: unknown = {
       1
      ],
      [
-      3,
+      2,
       2
      ],
      [
-      4,
+      3,
       3
-     ],
-     [
-      5,
-      4
-     ],
-     [
-      6,
-      5
-     ],
-     [
-      7,
-      6
-     ],
-     [
-      8,
-      7
-     ],
-     [
-      9,
-      8
-     ],
-     [
-      10,
-      9
-     ],
-     [
-      11,
-      10
-     ],
-     [
-      12,
-      11
      ]
     ],
     "ids": [
-     "0b235e9f-a8a6-45d7-b301-bc6db752dda8",
-     "1e1113c6-1fbf-4242-8908-cbf2d8585661",
-     "637ed447-aade-4fd8-8787-2330436c750f",
-     "80798911-6cb6-4b67-90b9-0fb83685ea92",
-     "9e779119-9cac-4e0d-8d3d-76be4a91a5fc",
-     "bae077bd-fc8d-44d7-8c75-8dc8699c168e",
-     "d0a98f22-b1ea-4ccb-8782-bf488bcd069b",
-     "c78b6d2e-29dd-4659-a162-3de5910ce948",
-     "8ae6fc26-cfad-4da8-98d9-49c27c24d293",
-     "724c26fb-6908-47e3-bc81-6c369b043d3c",
-     "8ced9f9b-2d20-41ed-90ff-5b37959a0b3b",
-     "06eda212-933c-484e-bbf6-611472a168ea",
-     "89e2d714-2070-434a-9a81-276e72594e06"
+     "2796424c-f6c5-4851-87fb-145a58fe1f60",
+     "f330c0f4-13d2-4432-9ced-f044bef98ec8",
+     "8251195e-159f-4fd1-a6b7-b01d2407f758",
+     "0420119f-a25b-44c7-b82f-51d05dfd94c5"
     ],
     "keys": [
-     "FDN|298",
-     "PSNC|14s",
-     "FDN|367",
-     "SNC|342",
-     "PFDN|141s",
-     "SNC|14",
-     "PLST|SNC-14",
-     "SNC|442",
-     "FDN|141",
-     "J25|60",
-     "PSNC|14p",
-     "PWCS|2023-2",
-     "SLD|1586"
+     "HOP|53",
+     "LRW|167",
+     "PLST|LRW-167",
+     "SLD|1255"
     ],
     "dates": [
      "2026-09-06T01:13:38.156Z"
     ],
     "facts": [
      [
-      320,
-      2123,
-      null,
-      0
-     ],
-     [
-      null,
-      182,
-      null,
-      0
-     ],
-     [
-      45,
-      208,
-      null,
-      0
-     ],
-     [
-      null,
-      371,
-      null,
-      0
-     ],
-     [
-      25,
-      51,
-      null,
-      0
-     ],
-     [
-      75,
+      627,
       null,
       null,
       0
      ],
      [
-      null,
-      707,
-      707,
-      0
-     ],
-     [
-      15,
-      26,
-      null,
-      0
-     ],
-     [
-      25,
-      null,
-      null,
-      0
-     ],
-     [
-      112,
-      176,
+      338,
+      1153,
       null,
       0
      ],
      [
       null,
-      832,
+      510,
       null,
       0
      ],
      [
-      3126,
-      3593,
+      1596,
+      1758,
       null,
       0
      ]
     ]
    },
    "proxiedBy": []
+  },
+  "d6b2c998-a226-426c-a40d-6e6007041bfe": {
+   "oracleId": "d6b2c998-a226-426c-a40d-6e6007041bfe",
+   "name": "Mask of Memory",
+   "typeLine": "Artifact — Equipment",
+   "manaCost": "{2}",
+   "cmc": 2,
+   "oracleText": "Whenever equipped creature deals combat damage to a player, you may draw two cards. If you do, discard a card.\nEquip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)",
+   "keywords": [
+    "Equip"
+   ],
+   "rarity": "uncommon",
+   "colorIdentity": [],
+   "imageUri": "https://cards.scryfall.io/normal/front/5/1/512f8021-aaf3-4b1c-b08c-fe667ce2d8e1.jpg?1783944513",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 1,
+   "printings": [
+    {
+     "setCode": "MRD",
+     "scryfallId": "512f8021-aaf3-4b1c-b08c-fe667ce2d8e1",
+     "setName": "Mirrodin",
+     "collectorNumber": "203",
+     "releasedAt": "2003-10-02",
+     "quantity": 1,
+     "finishes": {
+      "nonfoil": 1
+     },
+     "imageUri": "https://cards.scryfall.io/normal/front/5/1/512f8021-aaf3-4b1c-b08c-fe667ce2d8e1.jpg?1783944513",
+     "artCropUri": "https://cards.scryfall.io/art_crop/front/b/a/ba275c02-8581-46a0-9c7c-8baa0fdb4982.jpg?1783928754",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "hasOwnArt": true,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "MRD"
+   ],
+   "primarySetCode": "MRD",
+   "preferredPrinting": null,
+   "availability": {
+    "owned": 1,
+    "hard": 1,
+    "soft": 0,
+    "free": 0,
+    "claims": [
+     {
+      "id": "3237a80d-7485-52dd-b69e-31acda7dd9ef",
+      "name": "Ashen Banner Parade",
+      "since": 1792459816309,
+      "locked": false,
+      "mature": true,
+      "senior": true,
+      "granted": 0,
+      "pending": true,
+      "draftCut": false,
+      "quantity": 1,
+      "commander": false,
+      "grantedAt": null,
+      "versionNumber": 1,
+      "commanderCopies": 0
+     }
+    ]
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 10,
+    "catalogKeys": 10,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      5,
+      5
+     ],
+     [
+      6,
+      6
+     ],
+     [
+      7,
+      7
+     ],
+     [
+      8,
+      8
+     ],
+     [
+      9,
+      9
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      5,
+      5
+     ],
+     [
+      6,
+      6
+     ],
+     [
+      7,
+      7
+     ],
+     [
+      8,
+      8
+     ],
+     [
+      9,
+      9
+     ]
+    ],
+    "ids": [
+     "53bd3bf6-87fb-482f-9c07-4e9525ab0c82",
+     "30acbb34-3ff5-4d38-b349-f108351f94f8",
+     "56193a7e-013d-41d3-ac3b-5151e7457768",
+     "ba275c02-8581-46a0-9c7c-8baa0fdb4982",
+     "a9118fbe-f19c-4a65-a6ac-1c8a6308628d",
+     "644a88e3-2f5f-40ee-b94b-e550dd2bb3dc",
+     "512f8021-aaf3-4b1c-b08c-fe667ce2d8e1",
+     "c6c4dffd-0ae9-493d-afa4-d1eb8bdba582",
+     "55466ae8-b2a7-44a6-89d6-5f51ef1fcab1",
+     "b34a753d-f066-41be-b26b-98cafdbf0c99"
+    ],
+    "keys": [
+     "40K|243★",
+     "40K|243",
+     "C14|249",
+     "CMR|324",
+     "FIC|350",
+     "HOP|119",
+     "MRD|203",
+     "ONC|136",
+     "PLST|C14-249",
+     "SLD|2309"
+    ],
+    "dates": [
+     "2026-09-06T01:13:38.156Z"
+    ],
+    "facts": [
+     [
+      null,
+      389,
+      null,
+      0
+     ],
+     [
+      66,
+      null,
+      null,
+      0
+     ],
+     [
+      36,
+      null,
+      null,
+      0
+     ],
+     [
+      15,
+      40,
+      null,
+      0
+     ],
+     [
+      26,
+      922,
+      null,
+      0
+     ],
+     [
+      61,
+      null,
+      null,
+      0
+     ],
+     [
+      33,
+      448,
+      null,
+      0
+     ],
+     [
+      52,
+      null,
+      null,
+      0
+     ],
+     [
+      41,
+      null,
+      null,
+      0
+     ],
+     [
+      233,
+      427,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": []
+  },
+  "76678885-3674-443d-b9a2-2a460cf6aac0": {
+   "oracleId": "76678885-3674-443d-b9a2-2a460cf6aac0",
+   "name": "Panharmonicon",
+   "typeLine": "Artifact",
+   "manaCost": "{4}",
+   "cmc": 4,
+   "oracleText": "If an artifact or creature entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.",
+   "keywords": [],
+   "rarity": "rare",
+   "colorIdentity": [],
+   "imageUri": "https://cards.scryfall.io/normal/front/1/d/1d92b7dd-1f63-4f34-87ca-01a0eaa7b3a1.jpg?1783912343",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 1,
+   "printings": [
+    {
+     "setCode": "PIP",
+     "scryfallId": "1d92b7dd-1f63-4f34-87ca-01a0eaa7b3a1",
+     "setName": "Fallout",
+     "collectorNumber": "237",
+     "releasedAt": "2024-03-08",
+     "quantity": 1,
+     "finishes": {
+      "nonfoil": 1
+     },
+     "imageUri": "https://cards.scryfall.io/normal/front/1/d/1d92b7dd-1f63-4f34-87ca-01a0eaa7b3a1.jpg?1783912343",
+     "artCropUri": "https://cards.scryfall.io/art_crop/front/9/9/998d0cc8-ca2a-41c3-ab65-d05c26ab8278.jpg?1783921789",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "hasOwnArt": true,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "PIP"
+   ],
+   "primarySetCode": "PIP",
+   "preferredPrinting": null,
+   "availability": {
+    "owned": 1,
+    "hard": 1,
+    "soft": 0,
+    "free": 0,
+    "claims": [
+     {
+      "id": "3237a80d-7485-52dd-b69e-31acda7dd9ef",
+      "name": "Ashen Banner Parade",
+      "since": 1792459816309,
+      "locked": false,
+      "mature": true,
+      "senior": true,
+      "granted": 0,
+      "pending": true,
+      "draftCut": false,
+      "quantity": 1,
+      "commander": false,
+      "grantedAt": null,
+      "versionNumber": 1,
+      "commanderCopies": 0
+     }
+    ]
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 14,
+    "catalogKeys": 14,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      5,
+      5
+     ],
+     [
+      6,
+      6
+     ],
+     [
+      7,
+      7
+     ],
+     [
+      8,
+      8
+     ],
+     [
+      9,
+      9
+     ],
+     [
+      10,
+      10
+     ],
+     [
+      11,
+      11
+     ],
+     [
+      12,
+      12
+     ],
+     [
+      13,
+      13
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      5,
+      5
+     ],
+     [
+      6,
+      6
+     ],
+     [
+      7,
+      7
+     ],
+     [
+      8,
+      8
+     ],
+     [
+      9,
+      9
+     ],
+     [
+      10,
+      10
+     ],
+     [
+      11,
+      11
+     ],
+     [
+      12,
+      12
+     ],
+     [
+      13,
+      13
+     ]
+    ],
+    "ids": [
+     "823ea3ea-4ede-436d-a899-3e4a52dd56cd",
+     "4d68b906-8d37-4952-82e7-faba4effcf22",
+     "7721abe9-79a1-4831-87f4-95184e9223c8",
+     "c23c801e-b429-45d3-896e-289ec0497db0",
+     "e8eff48e-6a3d-4c30-ba14-c6ccbc765ce0",
+     "9d7903ff-359b-49f5-8782-c9dd789c2da6",
+     "eda8b16f-f72a-46d4-afc8-9cadb16e4d89",
+     "7e41465e-b702-4b69-8969-ca1da2ef07fa",
+     "998d0cc8-ca2a-41c3-ab65-d05c26ab8278",
+     "07d1335e-f83e-41f6-b125-a906cee67af8",
+     "15856326-d943-476a-9d31-898b9f990bb6",
+     "1d92b7dd-1f63-4f34-87ca-01a0eaa7b3a1",
+     "9e87c9d7-6494-4c66-b59e-b5a0416e1466",
+     "9c88ec62-c3c9-4bb8-99f6-04c7a9d65e45"
+    ],
+    "keys": [
+     "PIP|1013",
+     "2X2|562",
+     "PIP|765",
+     "2X2|395",
+     "PIP|485",
+     "DRC|135",
+     "PKLD|226s",
+     "SLD|605",
+     "2X2|310",
+     "J22|788",
+     "KLD|226",
+     "PIP|237",
+     "PLST|KLD-226",
+     "TSR|399"
+    ],
+    "dates": [
+     "2026-09-06T01:13:38.156Z"
+    ],
+    "facts": [
+     [
+      null,
+      845,
+      null,
+      0
+     ],
+     [
+      null,
+      2248,
+      2248,
+      0
+     ],
+     [
+      null,
+      1072,
+      null,
+      0
+     ],
+     [
+      1144,
+      1446,
+      null,
+      0
+     ],
+     [
+      717,
+      813,
+      null,
+      0
+     ],
+     [
+      483,
+      null,
+      null,
+      0
+     ],
+     [
+      null,
+      969,
+      null,
+      0
+     ],
+     [
+      null,
+      1576,
+      null,
+      0
+     ],
+     [
+      586,
+      729,
+      null,
+      0
+     ],
+     [
+      511,
+      null,
+      null,
+      0
+     ],
+     [
+      564,
+      1332,
+      null,
+      0
+     ],
+     [
+      464,
+      960,
+      null,
+      0
+     ],
+     [
+      787,
+      null,
+      null,
+      0
+     ],
+     [
+      577,
+      6230,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": [],
+   "cardCombos": {
+    "combos": [
+     {
+      "variantId": "2397-3542",
+      "others": [
+       {
+        "oracleId": "0023888e-7bec-43e0-8dee-d1a4eb94b372",
+        "name": "Palinchron",
+        "mustBeCommander": false,
+        "state": "notOwned",
+        "decks": [],
+        "where": {
+         "kind": "buy",
+         "cents": 2888,
+         "soldOut": false,
+         "qualifier": null
+        },
+        "imageUri": "https://cards.scryfall.io/normal/front/e/f/ef772879-44aa-428d-8c12-50d38f8bac80.jpg?1783939301",
+        "isCommander": false
+       }
+      ],
+      "produces": [
+       "Infinite creature ETB",
+       "Infinite creature LTB",
+       "Infinite mana lands you control can produce",
+       "Infinite storm count",
+       "Infinite untap of lands you control"
+      ],
+      "steps": "Activate six lands by tapping them, adding at least {4}{U}{U}.\nCast Palinchron by paying {5}{U}{U}.\nWhen Palinchron enters the battlefield, it triggers twice.\nResolve the first trigger, untapping up to seven lands you control.\nActivate six lands by tapping them, adding at least {4}{U}{U}.\nResolve the second Palinchron trigger, untapping up to seven lands you control.\nActivate Palinchron by paying {2}{U}{U}, returning it to your hand from the battlefield.\nRepeat.",
+      "manaNeeded": "{1}",
+      "manaValueNeeded": 1,
+      "notablePrerequisites": "You control at least six mana-producing lands, two of which can produce at least {U}.",
+      "usesCommander": false
+     }
+    ],
+    "inScope": false
+   }
   },
   "fbf9f8c5-849f-45d5-8129-5fc683c21a04": {
    "oracleId": "fbf9f8c5-849f-45d5-8129-5fc683c21a04",

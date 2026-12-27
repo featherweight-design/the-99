@@ -6,8 +6,6 @@
  * with `Undo swap` (H2) as its action. A refused undo says so under it (F4), and the receipt stays.
  */
 import { captureClientError } from "../../lib/sentry/capture-client";
-import { ROW_GAP } from "../ui/row-shell";
-import { TOUCH_HIT } from "../ui/touch-hit";
 import { useState } from "react";
 
 import { swapToolsCopy } from "../../lib/copy/swap-tools";
@@ -15,10 +13,7 @@ import { undoSwapAction } from "../../lib/swaps/actions";
 import { useSwapTools, type SwapReceipt } from "../../lib/swaps/context";
 import { MOTION, prefersReducedMotion } from "../../lib/ui/motion";
 import { reveal } from "../../lib/ui/reveal";
-import { MutationError } from "../ui/mutation-error";
-import { waiting } from "../ui/pending-mark";
-
-const copy = swapToolsCopy.row;
+import { SwapReceiptLine } from "./swap-receipt-line";
 
 /**
  * Put focus on a take's receipt, where Undo swap lives, and bring it into view (addendum §3). Both doors
@@ -93,17 +88,11 @@ export function landOnReceipt(swapId: string): () => void {
   return stop;
 }
 
-/** A card row is one 34px line at every width, and so is the receipt, so the rows under it do not move when it arrives or on Undo. */
 export function SwapReceiptRow({ receipt }: { receipt: SwapReceipt }) {
   const tools = useSwapTools();
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState(false);
   if (!tools) return null;
-
-  const text =
-    receipt.cutLeft > 0 ? copy.receiptOneCopy(receipt.add)
-    : receipt.free ? copy.receiptFree(receipt.cut, receipt.add)
-    : copy.receipt(receipt.cut, receipt.add);
 
   const undo = async () => {
     setBusy(true);
@@ -124,33 +113,5 @@ export function SwapReceiptRow({ receipt }: { receipt: SwapReceipt }) {
     }
   };
 
-  return (
-    <div data-testid="swap-receipt" data-swap-id={receipt.swapId}>
-      <div
-        className={`flex items-center ${ROW_GAP} min-h-[34px] px-[9px] py-[7px] rounded-[7px] border border-dashed border-[color:var(--border-strong)]`}
-        style={{ background: "var(--surface-sunken)" }}
-      >
-        <span aria-hidden="true" className="flex-none w-[8px] h-[8px]" />
-        {/* A label on a bare span is discarded, so the sentence is spoken in its place. */}
-        <span
-          aria-hidden="true"
-          className="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[11.5px]"
-          style={{ color: "var(--fg-locked)" }}
-        >
-          {text}
-        </span>
-        <span className="sr-only">{copy.receiptAria(receipt.cut, receipt.add)}</span>
-        <button
-          type="button"
-          onClick={busy ? undefined : () => void undo()}
-          {...waiting(busy)}
-          aria-label={copy.undoSwapAria(receipt.cut, receipt.add)}
-          className={`flex-none inline px-0 text-[12.5px] leading-[1.4] [border-bottom:1px_solid_var(--accent-shadow)] ${TOUCH_HIT} font-semibold bg-transparent border-0 cursor-pointer aria-disabled:cursor-default text-[color:var(--accent-text)]`}
-        >
-          {copy.undoSwap}
-        </button>
-      </div>
-      {refused ? <MutationError message={swapToolsCopy.sheet.undoRefused} /> : null}
-    </div>
-  );
+  return <SwapReceiptLine receipt={receipt} busy={busy} refused={refused} onUndo={() => void undo()} />;
 }

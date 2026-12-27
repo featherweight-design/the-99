@@ -54,8 +54,8 @@ vi.mock("../../lib/swaps/actions", () => ({ loadStandInsAction, takeStandInActio
 // readable here. Kept as full objects (JSON), not just oracle ids: the sibling list carries
 // each row's name and art (H23 carousel PR 1b), and a mock that reduced it to ids would still
 // pass if the sheet reverted to bare ids and dropped that plumbing entirely.
-vi.mock("../cards/card-detail-provider", async (actual) => ({
-  ...(await actual<typeof import("../cards/card-detail-provider")>()),
+vi.mock("../cards/card-detail-context", async (actual) => ({
+  ...(await actual<typeof import("../cards/card-detail-context")>()),
   CardDetailTrigger: (
     { siblings, children }: { siblings?: readonly (string | { oracleId: string; name?: string; imageUri?: string | null })[]; children: React.ReactNode },
   ) => (

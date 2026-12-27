@@ -40,8 +40,9 @@ export const CARD_CHUNK_BUDGETS: Record<DemoCardChunk, number> = {
   // Top off's first 5, Which deck's named cards): bytes, then gzipped.
   binder: 78_000, // 74,253, 17,571 (24 cards)
   played: 482_600, // 459,601, 117,019 (74 cards; the basic Mountain's printings are 62 KB of it)
-  over: 24_100, // 22,897, 4,673 (4 cards)
-  under: 84_000, // 79,987, 17,025 (19 cards)
+  // Measured 2026-12-27: a card Which deck no longer names is the over deck's alone, and the Buy step's sheet brought the under deck 15 cards.
+  over: 27_000, // 25,694, 5,423 (5 cards)
+  under: 136_000, // 129,352, 25,282 (34 cards)
   // Measured 2026-11-21 with the first Precon Upgrade run exported (14 swaps on Prismari Artistry; 148 cards in all), each figure plus about 5%.
   upgrade: 113_000, // 107,554, 23,294 (24 cards)
   // Measured 2026-12-23 with the Guided build step's example (75 cards of its own; three basics' printings are 190 KB of it), plus about 5%.
@@ -168,7 +169,7 @@ export function projectCardDetails(ids: readonly string[], read: ReadonlyMap<str
   return out;
 }
 
-type CardIdSteps = Pick<Projected, "collection" | "choose" | "decks" | "suggested" | "cuts" | "topOff" | "mana" | "fits"> & Partial<Pick<Projected, "upgrade">>;
+type CardIdSteps = Pick<Projected, "collection" | "choose" | "decks" | "suggested" | "cuts" | "topOff" | "mana" | "fits"> & Partial<Pick<Projected, "upgrade" | "buyWays">>;
 
 /** How many of Top off's ranked candidates the demo draws and opens (`top-off-openable.ts`, shared with the drawing). */
 export { TOP_OFF_OPENABLE };
@@ -183,6 +184,7 @@ export { TOP_OFF_OPENABLE };
  *   - the Precon Upgrade step (addendum A5, after Suggested changes): every swap's add and cut, and the commanders it offers (`upgradeCardIds`);
  *   - the cards a step's line names: Suggested changes' adds and cuts (6), Giada's named cuts, Top off's first
  *     `TOP_OFF_OPENABLE` candidates and Mana Balance's named cards (7), and Which deck's card and the cards its panel names (8);
+ *   - the Buy step: each over-limit card its sheet opens on, and the stand-ins it lists (`buyWayCardIds`);
  *   - the Guided build step: every card its example shows (`guidedCardIds`), passed as `guided` since the example is not in the file.
  */
 export function demoCardIds(steps: CardIdSteps, guided: readonly string[] = []): string[] {
@@ -205,6 +207,7 @@ export function demoCardIds(steps: CardIdSteps, guided: readonly string[] = []):
   ids.add(steps.fits.card.oracleId);
   for (const id of fitsPanelIds(steps.fits)) ids.add(id);
   for (const id of upgradeCardIds(steps.upgrade)) ids.add(id);
+  for (const id of buyWayCardIds(steps.buyWays)) ids.add(id);
   for (const id of guided) ids.add(id);
   return [...ids];
 }
@@ -219,6 +222,11 @@ function fitsPanelIds(fits: Projected["fits"]): string[] {
   return [...new Set([...Object.keys(panel.names), ...Object.values(panel.commanderIds).flat()])];
 }
 
+/** Every card the Buy step's sheet names: the cards it opens on and their stand-ins. */
+function buyWayCardIds(ways: Projected["buyWays"] | undefined): string[] {
+  return Object.entries(ways?.cards ?? {}).flatMap(([id, way]) => [id, ...way.group.rows.map((r) => r.oracleId)]);
+}
+
 /** The played deck's rows, every one, in decklist order (its siblings, less the commanders, which are not rows). */
 function playedRowIds(played: Projected["decks"]["played"]): string[] {
   const rows = new Set(played.cards.map((r) => r.oracleId));
@@ -229,7 +237,7 @@ function playedRowIds(played: Projected["decks"]["played"]): string[] {
  * The cards a press opens FROM a deck step, by the deck it opens them in (lane 21's host): a modal opened on a deck's page reads
  * its combos against that deck (`comboScopeIds`), so these are the cards `deckCombos` is read for. Each deck's commanders and the
  * shopping rows that bill them; the played deck's rows and Suggested changes' cards (steps 4 to 6); the over deck's named
- * cuts; the under deck's Top off candidates and Mana Balance cards (step 7). Collection, Help me choose and Which deck's card
+ * cuts; the under deck's Top off candidates and Mana Balance cards (step 7), and the Buy step's sheet. Collection, Help me choose and Which deck's card
  * open off any deck, so they are not here.
  */
 export function demoDeckCardIds(steps: CardIdSteps): Record<DeckRole, string[]> {
@@ -247,6 +255,7 @@ export function demoDeckCardIds(steps: CardIdSteps): Record<DeckRole, string[]> 
       ...own(steps.decks.under),
       ...steps.topOff.candidates.slice(0, TOP_OFF_OPENABLE).map((c) => c.oracleId),
       ...Object.values(steps.mana.ids),
+      ...buyWayCardIds(steps.buyWays),
     ]),
   };
 }

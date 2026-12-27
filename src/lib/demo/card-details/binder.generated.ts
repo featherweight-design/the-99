@@ -3643,205 +3643,56 @@ export const cardDetailsJson: unknown = {
    },
    "proxiedBy": []
   },
-  "13575cf9-65c1-4861-b21e-eb2155e07766": {
-   "oracleId": "13575cf9-65c1-4861-b21e-eb2155e07766",
-   "name": "Sensei's Divining Top",
-   "typeLine": "Artifact",
-   "cmc": 1,
-   "manaCost": "{1}",
-   "oracleText": "{1}: Look at the top three cards of your library, then put them back in any order.\n{T}: Draw a card, then put this artifact on top of its owner's library.",
+  "0bf299da-1854-4153-baea-3cee2eb01ee8": {
+   "oracleId": "0bf299da-1854-4153-baea-3cee2eb01ee8",
+   "name": "Lithoform Engine",
+   "typeLine": "Legendary Artifact",
+   "manaCost": "{4}",
+   "cmc": 4,
+   "oracleText": "{2}, {T}: Copy target activated or triggered ability you control. You may choose new targets for the copy.\n{3}, {T}: Copy target instant or sorcery spell you control. You may choose new targets for the copy.\n{4}, {T}: Copy target permanent spell you control. (The copy becomes a token.)",
    "keywords": [],
-   "rarity": "rare",
+   "rarity": "mythic",
    "colorIdentity": [],
-   "imageUri": "https://cards.scryfall.io/normal/front/e/5/e5142b7a-e580-4737-a4aa-2590f6610ceb.jpg?1783921788",
+   "imageUri": "https://cards.scryfall.io/normal/front/c/5/c579956f-900a-4574-a68b-3c1d92ea67b6.jpg?1783919664",
    "printedName": null,
    "layout": "normal",
    "backImageUri": null,
-   "quantity": 0,
+   "quantity": 1,
    "printings": [
     {
-     "setCode": "2X2",
-     "scryfallId": "e5142b7a-e580-4737-a4aa-2590f6610ceb",
-     "setName": "Double Masters 2022",
-     "collectorNumber": "314",
-     "releasedAt": "2022-07-08",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/e/5/e5142b7a-e580-4737-a4aa-2590f6610ceb.jpg?1783921788",
+     "setCode": "BRC",
+     "scryfallId": "c579956f-900a-4574-a68b-3c1d92ea67b6",
+     "setName": "The Brothers' War Commander",
+     "collectorNumber": "146",
+     "releasedAt": "2022-11-18",
+     "quantity": 1,
+     "finishes": {
+      "nonfoil": 1
+     },
+     "imageUri": "https://cards.scryfall.io/normal/front/c/5/c579956f-900a-4574-a68b-3c1d92ea67b6.jpg?1783919664",
+     "artCropUri": "https://cards.scryfall.io/art_crop/front/c/5/c579956f-900a-4574-a68b-3c1d92ea67b6.jpg?1783919664",
      "backImageUri": null,
      "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "2X2",
-     "scryfallId": "696792c7-245a-437e-b495-477b177773ba",
-     "setName": "Double Masters 2022",
-     "collectorNumber": "398",
-     "releasedAt": "2022-07-08",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/6/9/696792c7-245a-437e-b495-477b177773ba.jpg?1783921754",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "2X2",
-     "scryfallId": "cef87d80-5a31-4233-a6f2-7c26a9388107",
-     "setName": "Double Masters 2022",
-     "collectorNumber": "566",
-     "releasedAt": "2022-07-08",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/c/e/cef87d80-5a31-4233-a6f2-7c26a9388107.jpg?1783921687",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "CHK",
-     "scryfallId": "4a08ca06-58db-4ce6-b490-be4bea8956a1",
-     "setName": "Champions of Kamigawa",
-     "collectorNumber": "268",
-     "releasedAt": "2004-10-01",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/4/a/4a08ca06-58db-4ce6-b490-be4bea8956a1.jpg?1783944276",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "EMA",
-     "scryfallId": "83c01c91-ea01-46c7-b94c-97777b968459",
-     "setName": "Eternal Masters",
-     "collectorNumber": "232",
-     "releasedAt": "2016-06-10",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/8/3/83c01c91-ea01-46c7-b94c-97777b968459.jpg?1783937541",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "MB2",
-     "scryfallId": "f421a21a-763f-479b-bcc3-2abae29098d7",
-     "setName": "Mystery Booster 2",
-     "collectorNumber": "231",
-     "releasedAt": "2024-08-02",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/f/4/f421a21a-763f-479b-bcc3-2abae29098d7.jpg?1783910550",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "PLST",
-     "scryfallId": "72450f69-9f56-44da-8aed-0edccc6ab142",
-     "setName": "The List",
-     "collectorNumber": "EMA-232",
-     "releasedAt": "2020-09-26",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/7/2/72450f69-9f56-44da-8aed-0edccc6ab142.jpg?1783924023",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "SLZ",
-     "scryfallId": "dee8a5b3-402c-4eeb-a11f-09a1ecc43b51",
-     "setName": "The Zeta Set",
-     "collectorNumber": "112",
-     "releasedAt": "2026-09-02",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/d/e/dee8a5b3-402c-4eeb-a11f-09a1ecc43b51.jpg?1787832166",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "SLZ",
-     "scryfallId": "9e34da09-f572-4b9b-aca2-7fb09bb77f24",
-     "setName": "The Zeta Set",
-     "collectorNumber": "233",
-     "releasedAt": "2026-09-02",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/9/e/9e34da09-f572-4b9b-aca2-7fb09bb77f24.jpg?1787832153",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "SLZ",
-     "scryfallId": "a7a1265d-7cc9-4326-8f57-e1413eb4a99b",
-     "setName": "The Zeta Set",
-     "collectorNumber": "354",
-     "releasedAt": "2026-09-02",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/a/7/a7a1265d-7cc9-4326-8f57-e1413eb4a99b.jpg?1787832145",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "V09",
-     "scryfallId": "e16c9285-8963-4b09-93e6-e0209e22e52f",
-     "setName": "From the Vault: Exiled",
-     "collectorNumber": "10",
-     "releasedAt": "2009-08-28",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/e/1/e16c9285-8963-4b09-93e6-e0209e22e52f.jpg?1783942342",
-     "backImageUri": null,
-     "hasOwnBack": false,
+     "hasOwnArt": true,
      "flavorName": null
     }
    ],
    "setCodes": [
-    "2X2",
-    "CHK",
-    "EMA",
-    "MB2",
-    "PLST",
-    "SLZ",
-    "V09"
+    "BRC"
    ],
-   "primarySetCode": "2X2",
+   "primarySetCode": "BRC",
    "preferredPrinting": null,
-   "unownedAvailability": {
-    "owned": 0,
+   "availability": {
+    "owned": 1,
     "hard": 0,
-    "soft": 1,
-    "free": 0,
-    "claims": [
-     {
-      "id": "251a8f5c-6824-50e1-b6e4-5d330105edae",
-      "name": "Saltmarsh Reclamation",
-      "since": null,
-      "locked": false,
-      "mature": false,
-      "senior": false,
-      "granted": 0,
-      "pending": false,
-      "draftCut": false,
-      "quantity": 1,
-      "commander": false,
-      "grantedAt": null,
-      "versionNumber": null,
-      "commanderCopies": 0
-     }
-    ]
+    "soft": 0,
+    "free": 1,
+    "claims": []
    },
    "prices": {
     "packed": 1,
-    "catalogIds": 11,
-    "catalogKeys": 11,
+    "catalogIds": 5,
+    "catalogKeys": 5,
     "ambiguousKeys": [],
     "newestAsOf": 0,
     "byId": [
@@ -3864,18 +3715,6 @@ export const cardDetailsJson: unknown = {
      [
       4,
       4
-     ],
-     [
-      5,
-      5
-     ],
-     [
-      6,
-      6
-     ],
-     [
-      8,
-      7
      ]
     ],
     "byKey": [
@@ -3898,95 +3737,53 @@ export const cardDetailsJson: unknown = {
      [
       4,
       4
-     ],
-     [
-      5,
-      5
-     ],
-     [
-      6,
-      6
-     ],
-     [
-      8,
-      7
      ]
     ],
     "ids": [
-     "83c01c91-ea01-46c7-b94c-97777b968459",
-     "4a08ca06-58db-4ce6-b490-be4bea8956a1",
-     "f421a21a-763f-479b-bcc3-2abae29098d7",
-     "696792c7-245a-437e-b495-477b177773ba",
-     "cef87d80-5a31-4233-a6f2-7c26a9388107",
-     "e5142b7a-e580-4737-a4aa-2590f6610ceb",
-     "72450f69-9f56-44da-8aed-0edccc6ab142",
-     "dee8a5b3-402c-4eeb-a11f-09a1ecc43b51",
-     "e16c9285-8963-4b09-93e6-e0209e22e52f",
-     "9e34da09-f572-4b9b-aca2-7fb09bb77f24",
-     "a7a1265d-7cc9-4326-8f57-e1413eb4a99b"
+     "2eafb1cd-7ce5-4de9-9e1d-b4854804bf88",
+     "e3b02012-56b1-4386-936b-139480162e8f",
+     "c579956f-900a-4574-a68b-3c1d92ea67b6",
+     "1bfd1257-0ad4-45e7-a77a-d98cc18578c1",
+     "6683416a-5820-4cd0-b28a-60a53239e9ef"
     ],
     "keys": [
-     "EMA|232",
-     "CHK|268",
-     "MB2|231",
-     "2X2|398",
-     "2X2|566",
-     "2X2|314",
-     "PLST|EMA-232",
-     "SLZ|112",
-     "V09|10",
-     "SLZ|233",
-     "SLZ|354"
+     "PZNR|245s",
+     "ZNR|375",
+     "BRC|146",
+     "PZNR|245p",
+     "ZNR|245"
     ],
     "dates": [
-     "2026-09-06T01:13:38.156Z"
+     "2026-12-27T15:31:37.956Z"
     ],
     "facts": [
      [
-      3958,
-      5809,
+      null,
+      2111,
       null,
       0
      ],
      [
-      3425,
-      13538,
+      589,
+      922,
       null,
       0
      ],
      [
-      3535,
-      9003,
-      null,
-      0
-     ],
-     [
-      5521,
-      6104,
-      null,
-      0
-     ],
-     [
-      null,
-      9086,
-      9086,
-      0
-     ],
-     [
-      3949,
-      4569,
-      null,
-      0
-     ],
-     [
-      3552,
+      540,
       null,
       null,
       0
      ],
      [
+      623,
+      781,
       null,
-      6098,
+      0
+     ],
+     [
+      552,
+      702,
       null,
       0
      ]
@@ -3996,33 +3793,205 @@ export const cardDetailsJson: unknown = {
    "cardCombos": {
     "combos": [
      {
-      "variantId": "5078-5849",
+      "variantId": "3094-6286",
       "others": [
        {
-        "oracleId": "1b430f67-3686-4452-8594-b060f1a5a04e",
-        "name": "Fortune Teller's Talent",
+        "oracleId": "3f6f4c98-ed7e-4fb1-8bfe-4210a39f77f2",
+        "name": "Unstoppable Plan",
+        "mustBeCommander": false,
+        "state": "spare",
+        "decks": [],
+        "where": {
+         "kind": "spare"
+        },
+        "imageUri": "https://cards.scryfall.io/normal/front/9/a/9ac67464-5302-4940-86c7-e2da5f16a7b9.jpg?1783907657",
+        "isCommander": false
+       }
+      ],
+      "produces": [
+       "Infinite mana nonland permanents you control can produce",
+       "Infinite untap of nonland permanents you control"
+      ],
+      "steps": "At the beginning of your end step, Unstoppable Plan triggers.\nHolding priority, activate any number of other nonland permanents by tapping them, adding at least {3}.\nActivate Lithoform Engine's first ability by paying {2} and tapping it, copying Unstoppable Plan's trigger.\nResolve the copy of Unstoppable Plan's trigger, untapping all nonland permanents you control.\nRepeat from step 2.",
+      "manaNeeded": null,
+      "manaValueNeeded": 0,
+      "notablePrerequisites": "Nonland permanents you control can tap to produce at least {3}.",
+      "usesCommander": false
+     },
+     {
+      "variantId": "787-3094",
+      "others": [
+       {
+        "oracleId": "07d0b06b-80cb-4518-92c9-84ea87a7e08a",
+        "name": "Teferi, Temporal Archmage",
+        "mustBeCommander": false,
+        "state": "spare",
+        "decks": [],
+        "where": {
+         "kind": "spare"
+        },
+        "imageUri": "https://cards.scryfall.io/normal/front/8/0/80eec0bd-9eb4-4360-b97b-9c7985a63343.jpg?1783938870",
+        "isCommander": false
+       }
+      ],
+      "produces": [
+       "Infinite untap of permanents you control",
+       "Infinite mana permanents you control can produce"
+      ],
+      "steps": "Activate Teferi, Temporal Archmage's second ability by removing a loyalty counter from it.\nIn response, activate Lithoform Engine's first ability by paying {2} and tapping it, copying Teferi's activated ability.\nLet the copied ability resolve, untapping three lands and Lithoform Engine.\nActivate those lands by tapping them, adding at least {3}.\nRepeat from step 2.\nOnce you have infinite mana, you may untap any permanents in step 3.",
+      "manaNeeded": null,
+      "manaValueNeeded": 0,
+      "notablePrerequisites": null,
+      "usesCommander": false
+     },
+     {
+      "variantId": "3094-4821",
+      "others": [
+       {
+        "oracleId": "da46904c-8fb8-44c2-b2ab-775a1cc12ec3",
+        "name": "Dramatic Reversal",
+        "mustBeCommander": false,
+        "state": "spare",
+        "decks": [],
+        "where": {
+         "kind": "spare"
+        },
+        "imageUri": "https://cards.scryfall.io/normal/front/2/a/2ad14406-4504-4951-83f0-82c298964d6c.jpg?1783904806",
+        "isCommander": false
+       }
+      ],
+      "produces": [
+       "Infinite colored mana",
+       "Infinite colorless mana",
+       "Infinite untap of nonland permanents you control",
+       "Infinite mana nonland permanents you control can produce"
+      ],
+      "steps": "Cast Dramatic Reversal, holding priority.\nTap Lithoform Engine and spend {3} to activate the second ability of Lithoform Engine, copying Dramatic Reversal.\nAllow the Dramatic Reversal copy to resolve, untapping your nonland permanents.\nTap your nonland mana sources for at least {4}.\nRepeat steps 2-4 for an infinite loop.",
+      "manaNeeded": "{4}{U}",
+      "manaValueNeeded": 5,
+      "notablePrerequisites": "Nonland mana sources that can tap for at least {4} on the battlefield.",
+      "usesCommander": false
+     },
+     {
+      "variantId": "2696-3094",
+      "others": [
+       {
+        "oracleId": "98c389ed-b960-42e2-9c76-a062f77c9a78",
+        "name": "Teferi, Who Slows the Sunset",
         "mustBeCommander": false,
         "state": "notOwned",
         "decks": [],
         "where": {
          "kind": "buy",
-         "cents": 25,
+         "cents": 409,
          "soldOut": false,
          "qualifier": null
         },
-        "imageUri": "https://cards.scryfall.io/normal/front/a/1/a1d43877-20ab-4e84-a597-4b5e03a6bf90.jpg?1783910734",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/d/ad2e18d4-986c-4a44-8f26-1b8689339cfb.jpg?1783925552",
         "isCommander": false
        }
       ],
       "produces": [
-       "Infinite card draw",
-       "Infinite draw triggers",
-       "Near-infinite storm count"
+       "Infinite lifegain",
+       "Infinite lifegain triggers",
+       "Infinite mana creatures you control can produce",
+       "Infinite mana lands you control can produce",
+       "Infinite untap of creatures you control",
+       "Infinite untap of lands you control"
       ],
-      "steps": "Activate Sensei's Divining Top's second ability by tapping it, causing you to draw a card and put Sensei's Divining Top from the battlefield on top of your library.\nCast Sensei's Divining Top from the top of your library by paying {0} due to Fortune Teller's Talent.\nRepeat.",
+      "steps": "Activate Teferi's first ability by putting a loyalty counter on it.\nHolding priority, activate the creature and/or land by tapping it, adding at least {3}.\nActivate Lithoform Engine's first ability by paying {2} and tapping it, copying Teferi's ability.\nResolve the copy of Teferi's ability, untapping Lithoform Engine and the creature and/or land that can produce at least {3}, and causing you to gain two life.\nRepeat from step 2.",
       "manaNeeded": null,
       "manaValueNeeded": 0,
-      "notablePrerequisites": null,
+      "notablePrerequisites": "You control a creature and/or a land that can tap to produce {3}.",
+      "usesCommander": false
+     },
+     {
+      "variantId": "3094-3401",
+      "others": [
+       {
+        "oracleId": "8788f555-8c18-4842-9716-385afae2b9a4",
+        "name": "Blinkmoth Infusion",
+        "mustBeCommander": false,
+        "state": "notOwned",
+        "decks": [],
+        "where": {
+         "kind": "buy",
+         "cents": 138,
+         "soldOut": false,
+         "qualifier": null
+        },
+        "imageUri": "https://cards.scryfall.io/normal/front/c/c/ccb4d9a3-e7f6-41e2-9545-4682efd71f46.jpg?1783944405",
+        "isCommander": false
+       }
+      ],
+      "produces": [
+       "Infinite magecraft triggers",
+       "Infinite mana artifacts you control can produce",
+       "Infinite storm count",
+       "Infinite untap of artifacts you control"
+      ],
+      "steps": "Cast Blinkmoth Infusion by paying its mana cost reduced by the number of artifacts you control.\nHolding priority, activate all mana-producing artifacts you control by tapping them, adding at least {4}.\nActivate Lithoform Engine's second ability by paying {3} and tapping it, creating a copy of Blinkmoth Infusion.\nResolve the Blinkmoth Infusion copy, untapping all artifacts.\nRepeat from step 2.",
+      "manaNeeded": null,
+      "manaValueNeeded": 0,
+      "notablePrerequisites": "Artifacts you control can tap to produce at least {4}.\nYou are able to cast Blinkmoth Infusion.",
+      "usesCommander": false
+     },
+     {
+      "variantId": "3094-3737",
+      "others": [
+       {
+        "oracleId": "c8f69b48-a3b2-4324-852d-11fad19d6432",
+        "name": "Sands of Time",
+        "mustBeCommander": false,
+        "state": "notOwned",
+        "decks": [],
+        "where": {
+         "kind": "buy",
+         "cents": 230,
+         "soldOut": false,
+         "qualifier": null
+        },
+        "imageUri": "https://cards.scryfall.io/normal/front/a/7/a782ee95-bde4-41f4-a947-b073cc4c1e7c.jpg?1783946972",
+        "isCommander": false
+       }
+      ],
+      "produces": [
+       "Infinite untap of permanents you control",
+       "Infinite mana permanents you control can produce"
+      ],
+      "steps": "At the beginning of your upkeep, Sands of Time triggers.\nHolding priority, activate any number of permanents you control by tapping them, adding at least {3}.\nActivate Lithoform Engine by paying {2} and tapping it, copying Sands of Time's ability.\nResolve the copy of Sands of Time's ability, untapping all tapped artifacts, creatures and lands you control and tapping all untapped artifacts, creatures, and lands you control.\nRepeat from step 2.",
+      "manaNeeded": null,
+      "manaValueNeeded": 0,
+      "notablePrerequisites": "Permanents you control can tap to produce at least {3}.",
+      "usesCommander": false
+     },
+     {
+      "variantId": "2808-3094",
+      "others": [
+       {
+        "oracleId": "270a21c1-4c44-46ef-8c4f-e08484f360e1",
+        "name": "Enduring Scalelord",
+        "mustBeCommander": false,
+        "state": "notOwned",
+        "decks": [],
+        "where": {
+         "kind": "buy",
+         "cents": 15,
+         "soldOut": false,
+         "qualifier": null
+        },
+        "imageUri": "https://cards.scryfall.io/normal/front/c/0/c0ee001b-6ddb-478e-a407-58bcc2bf7c30.jpg?1783917130",
+        "isCommander": false
+       }
+      ],
+      "produces": [
+       "Infinite +1/+1 counters on a creature",
+       "Infinite +1/+1 counters on a creature token"
+      ],
+      "steps": "Cast Enduring Scalelord by paying {4}{G}{W}.\nHolding priority, activate Lithoform Engine's third ability by paying {4} and tapping it, copying the Enduring Scalelord spell.\nResolve both Enduring Scalelord spells.\nPut a +1/+1 counter on either Enduring Scalelord.\nThe Enduring Scalelord who didn't have the counter put on it triggers, putting a +1/+1 counter on itself.\nRepeat step 5.",
+      "manaNeeded": "{8}{G}{W}",
+      "manaValueNeeded": 10,
+      "notablePrerequisites": "You have a way to put a +1/+1 counter on Enduring Scalelord.",
       "usesCommander": false
      }
     ],
