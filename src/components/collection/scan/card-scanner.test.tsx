@@ -166,7 +166,7 @@ describe("CardScanner", () => {
     const tile = (await screen.findAllByRole("radio", {}, { timeout: 4000 }))[0];
     tile.focus();
     fireEvent.click(tile);
-    await screen.findByText(collectionEditCopy.scan.view.added("Sol Ring"));
+    await screen.findByText(collectionEditCopy.scan.again.stillOn(1));
     await waitFor(() => expect(document.activeElement?.hasAttribute("data-scan-close")).toBe(true));
   });
 

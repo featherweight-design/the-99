@@ -279,11 +279,12 @@ describe("useCardScan", () => {
         photo: "data:scan",
         guesses: [{ oracleId: SOL.oracleId, name: "Sol Ring", imageUri: "https://img/sol" }],
       }, undefined);
-      await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "added", name: "Sol Ring" } }));
+      await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "added", guess: { name: "Sol Ring" } } }));
       expect(hook.result.current.flipTo).toBe("https://img/sol");
-      // The card never left the frame: once the added panel goes it is a duplicate, and nothing more is added.
+      // The card never left the frame: its confirmation stays, the tray's flip ends, and nothing more is added.
       await act(async () => new Promise((r) => setTimeout(r, ADDED_MS + 150)));
-      expect(hook.result.current.screen).toMatchObject({ panel: { kind: "sure", again: { kind: "duplicate", count: 1 } } });
+      expect(hook.result.current.screen).toMatchObject({ panel: { kind: "added", count: 1 } });
+      expect(hook.result.current.flipTo).toBeNull();
       expect(onAdd).toHaveBeenCalledTimes(1);
     });
 
@@ -324,6 +325,39 @@ describe("useCardScan", () => {
       gap = 2;
       await act(async () => new Promise((r) => setTimeout(r, 400)));
       expect(onAdd).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps one confirmation up through missed frames, then gives way once another card answers", async () => {
+      const MIND = { ...SOL, oracleId: "33333333-3333-4333-8333-333333333333", name: "Mind Stone", imageUri: "https://img/mind" };
+      const other = new Float32Array(EMBED_DIM);
+      other[1] = 1;
+      let frame: FrameRead = { frame: { kind: "card", embedding: unit() }, cardInView: true, dark: false };
+      let gap = 0;
+      const seen: string[] = [];
+      const { hook, onAdd } = setup({
+        fetch: vi.fn()
+          .mockImplementationOnce(() => json({ index: "all", guesses: [SOL], margin: null }))
+          .mockImplementation(() => json({ index: "all", guesses: [MIND], margin: null })) as unknown as typeof globalThis.fetch,
+        readFrame: async () => {
+          await new Promise((r) => setTimeout(r, 5));
+          const sc = hook.result.current.screen;
+          if (sc.kind === "scanning" && onAdd.mock.calls.length > 0) seen.push(sc.panel.kind === "added" ? sc.panel.guess.name : sc.panel.kind);
+          if (gap > 0) {
+            gap--;
+            return { frame: { kind: "none" }, cardInView: false, dark: false };
+          }
+          return frame;
+        },
+      });
+      await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "added", guess: { name: "Sol Ring" } } }), { timeout: 4000 });
+      await act(async () => new Promise((r) => setTimeout(r, ADDED_MS + 100)));
+      seen.length = 0;
+      gap = 1;
+      await act(async () => new Promise((r) => setTimeout(r, 200)));
+      expect(new Set(seen)).toEqual(new Set(["Sol Ring"]));
+      frame = { frame: { kind: "card", embedding: other }, cardInView: true, dark: false };
+      await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "added", guess: { name: "Mind Stone" } } }), { timeout: 4000 });
+      expect(onAdd).toHaveBeenCalledTimes(2);
     });
 
     it("still waits for the frame to empty when the added card's line is removed while it stays in view", async () => {
@@ -369,7 +403,7 @@ describe("useCardScan", () => {
       const { hook, onAdd, onProblem } = setup({ readFrame: async () => { frames++; await new Promise((r) => setTimeout(r, 5)); return frame; } });
       let settle!: (kept: boolean) => void;
       onAdd.mockImplementation(async () => ({ settled: new Promise<boolean>((r) => { settle = r; }) }));
-      await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "added", name: "Sol Ring" } }), { timeout: 4000 });
+      await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "added", guess: { name: "Sol Ring" } } }), { timeout: 4000 });
       const at = frames;
       await act(async () => new Promise((r) => setTimeout(r, 300)));
       expect(frames).toBeGreaterThan(at + 3);
@@ -459,6 +493,50 @@ describe("useCardScan", () => {
       await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1), { timeout: 4000 });
       expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ oracleId: SOL.oracleId }), "normal", expect.anything(), { choices: only, printing: only[0] });
       expect(hook.result.current.screen).not.toMatchObject({ panel: { kind: "choose" } });
+    });
+
+    it("keeps the confirmation under a press that is down when its card leaves the frame", async () => {
+      let frame: FrameRead = { frame: { kind: "card", embedding: unit() }, cardInView: true, dark: false };
+      const { hook } = setup({ storage: normal, loadChoices: async () => CHOICES, readFrame: async () => { await new Promise((r) => setTimeout(r, 5)); return frame; } });
+      await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "choose", choices: CHOICES } }), { timeout: 4000 });
+      await act(async () => hook.result.current.choosePrinting(CHOICES[0]));
+      await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "added" } }));
+      act(() => hook.result.current.hold());
+      frame = { frame: { kind: "none" }, cardInView: false, dark: false };
+      // Past the panel's first moment, with the card gone: a new panel here would drop the press.
+      await act(async () => new Promise((r) => setTimeout(r, ADDED_MS + 200)));
+      expect(hook.result.current.screen).toMatchObject({ panel: { kind: "added", guess: { oracleId: SOL.oracleId } } });
+      act(() => hook.result.current.cancelHold());
+      expect(hook.result.current.screen).not.toMatchObject({ panel: { kind: "added" } });
+    });
+
+    it("another copy pressed once a second card has answered takes nothing from it, and that card is read next", async () => {
+      const MIND = { ...SOL, oracleId: "33333333-3333-4333-8333-333333333333", name: "Mind Stone", imageUri: "https://img/mind" };
+      const other = new Float32Array(EMBED_DIM);
+      other[1] = 1;
+      let frame: FrameRead = { frame: { kind: "card", embedding: unit() }, cardInView: true, dark: false };
+      let which = SOL;
+      const fetch = vi.fn(() => json({ index: "all", guesses: [which], margin: null }));
+      const { hook, onAdd } = setup({
+        storage: normal, loadChoices: async () => CHOICES, fetch: fetch as unknown as typeof globalThis.fetch,
+        readFrame: async () => { await new Promise((r) => setTimeout(r, 5)); return frame; },
+      });
+      await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "choose", guess: { oracleId: SOL.oracleId }, choices: CHOICES } }), { timeout: 4000 });
+      // The second card takes the first one's place while its printings are open, and is answered.
+      const asked = fetch.mock.calls.length;
+      which = MIND;
+      frame = { frame: { kind: "card", embedding: other }, cardInView: true, dark: false };
+      await waitFor(() => expect(fetch.mock.calls.length).toBeGreaterThan(asked), { timeout: 4000 });
+      await act(async () => new Promise((r) => setTimeout(r, 50)));
+      await act(async () => hook.result.current.choosePrinting(CHOICES[0]));
+      expect(hook.result.current.screen).toMatchObject({ panel: { kind: "added", guess: { oracleId: SOL.oracleId } } });
+      act(() => hook.result.current.hold());
+      act(() => hook.result.current.add());
+      await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "choose", guess: { oracleId: SOL.oracleId }, choices: CHOICES } }));
+      await act(async () => hook.result.current.choosePrinting(CHOICES[1]));
+      expect(onAdd).toHaveBeenCalledTimes(2);
+      expect((onAdd.mock.calls[1] as unknown[])[2]).toMatchObject({ guesses: [{ oracleId: SOL.oracleId }] });
+      await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "choose", guess: { oracleId: MIND.oracleId } } }), { timeout: 4000 });
     });
 
     it("adds nothing when the scanner closes before a lone printing's read lands", async () => {
@@ -553,9 +631,9 @@ describe("useCardScan", () => {
         printing: CHOICES[1],
       });
       expect(hook.result.current.screen).toMatchObject({ panel: { kind: "added" } });
-      // The card still in view is a duplicate: the step does not open again by itself.
+      // The card still in view keeps its confirmation: the step does not open again by itself.
       await act(async () => new Promise((r) => setTimeout(r, ADDED_MS + 150)));
-      expect(hook.result.current.screen).toMatchObject({ panel: { kind: "sure", again: { kind: "duplicate" } } });
+      expect(hook.result.current.screen).toMatchObject({ panel: { kind: "added", guess: { oracleId: SOL.oracleId } } });
       expect(loadChoices).toHaveBeenCalledTimes(1);
     });
 
@@ -590,7 +668,7 @@ describe("useCardScan", () => {
       act(() => hook.result.current.attachVideo(video));
       await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "choose", choices: CHOICES } }), { timeout: 4000 });
       await act(async () => hook.result.current.choosePrinting(CHOICES[0]));
-      await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "sure", again: { kind: "duplicate" } } }), { timeout: 4000 });
+      await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "added" } }), { timeout: 4000 });
       crop = first;
       await new Promise((r) => setTimeout(r, 30));
       act(() => hook.result.current.hold());
@@ -608,7 +686,7 @@ describe("useCardScan", () => {
       const { hook, onAdd } = setup({ storage: normal, loadChoices: async () => [C19, C18], fetch: fetch as unknown as typeof globalThis.fetch });
       await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "choose", choices: [C19, C18] } }), { timeout: 4000 });
       await act(async () => hook.result.current.choosePrinting(C19));
-      await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "sure", again: { kind: "duplicate" } } }), { timeout: 4000 });
+      await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "added" } }), { timeout: 4000 });
       expect(onAdd).toHaveBeenCalledTimes(1);
       act(() => hook.result.current.add());
       await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "choose", choices: [C19, C18] } }));
@@ -722,7 +800,7 @@ describe("useCardScan reads no frame while it waits on the server", () => {
     expect(reads).toBe(readsAtLookup);
     await act(async () => answer(new Response(JSON.stringify({ index: "all", guesses: [SOL], margin: null }), { status: 200, headers: { "Content-Type": "application/json" } })));
     await waitFor(() => expect(reads).toBeGreaterThan(readsAtLookup), { timeout: 4000 });
-    await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "sure" } }));
+    await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "added" } }));
   });
 
   it("while an add waits for the list", async () => {

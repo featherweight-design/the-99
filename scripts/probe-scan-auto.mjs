@@ -113,7 +113,8 @@ try {
     // The add, held: Added while the printings read is still in flight, and the tray already counts it.
     await panel.and(page.locator("[data-state=added]")).waitFor({ timeout: 90_000 });
     check("Added shows while the printings read is still in flight", actions.inFlight > 0);
-    check("the panel names the card", (await panel.textContent())?.includes(`${CARD.name} is on the list`));
+    check("the panel names the card", (await panel.textContent())?.includes(CARD.name));
+    check("the panel says it is on the list", (await panel.textContent())?.includes("On the list · ×1"));
     // The copies on the list: the phone's tray ("<n> on the list"), else the desktop list's summary line.
     const onList = () => page.evaluate(() => {
       for (const el of document.querySelectorAll("[role=dialog] *")) {

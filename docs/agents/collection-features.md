@@ -82,6 +82,10 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   take the line back off, and the scanner undoes the Added panel, the duplicate rule and the tray count and says
   `view.removed`, dismissing that answer while it stays in view. `scanPending` holds the save, the search and the
   printing step while a line is pending. Normal's pick and the photos path stay as they were (photos await `settled`).
+  **One confirmation per card held up**: the Added panel stays from the add until its card leaves the frame or another
+  answer lands, at least `ADDED_MS`, and says how to add another copy from its first frame. A missed read, a hand
+  passing or a lookup in flight does not swap it (`addedLeft` in `screen-state.ts`); `ADDED_UNSEEN_MS` unread with
+  something else in view lets it go. A token still goes back to its pick after `ADDED_MS`.
   **The read loop reads no frame while the scanner waits on the server** (speed lane, 2026-10-16): a lookup in flight,
   an add waiting for the list, or Normal's printings loading, and each read starts only after the previous frame is
   painted (`afterPaint`). A read is one long run of the models, and every step of a response (its headers, its body,

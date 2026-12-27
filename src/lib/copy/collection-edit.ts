@@ -710,7 +710,6 @@ export const collectionEditCopy = {
       darkTorch: "It’s dark, so cards read slowly. Turn on the light, top right.",
       darkNoTorch: "It’s dark, so cards read slowly. Move closer to a lamp.",
       light: "Light",
-      added: (name: string) => `${name} is on the list`,
       /** (new, for /copy-review) Auto: a card shown as added came back off the list, its printings unread (Hugh, 2026-10-16). */
       removed: (name: string) => `${name} came off the list: we couldn’t load its printings. Show it again to retry.`,
       next: "Next card.",
