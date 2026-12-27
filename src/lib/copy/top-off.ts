@@ -349,16 +349,6 @@ export const topOffCopy = {
     /** The guided build's line: what it swapped in, toward the strategy picked on its sheet. */
     guidedLine: (strategy: string, buy: string) => `swapped in by the guided build, toward ${strategy}. ${buy} to buy.`,
     guidedLineNoBuy: (strategy: string) => `swapped in by the guided build, toward ${strategy}.`,
-    /** The seed NAMES its reversal rather than growing a button for it: that
-     *  control is a rule and a row away in the toolbar, and duplicating it here
-     *  would put two destructive controls in one box.
-     *
-     *  It is named by the label it actually wears there. This said "the sweep
-     *  reverses it", and "sweep" is an internal word that appears nowhere on
-     *  the surface, so the one row that cannot be undone from here pointed at a
-     *  control the reader could not go and find. */
-    seedReversal: 'Clear all auto reverses it',
-
     passLine: (slotCountText: string, buy: string) =>
       `you chose them from the last ${slotCountText}, ${buy} to buy.`,
     passLineNoBuy: (slotCountText: string) => `you chose them from the last ${slotCountText}.`,
@@ -505,12 +495,6 @@ export const topOffCopy = {
 //
 // UNTOUCHED, and reused verbatim:
 //   recommendationsCopy.fill.provenanceShort ... the exhausted-list sentence
-//   autoCopy.clearAll ........ the sweep, unmoved
-//     .swept / .sweptUndo
-//   autoCopy.keptNote was retired: the toolbar no longer prints the deck's kept total.
-//   autoCopy.keep / .keepAll / .keptAnnounce ... the graduation acts, unmoved.
-//     R3 makes them load-bearing for this surface — keeping is how a player
-//     protects a card from a pass undo — without changing a word of them.
 //   addPanelCopy.tile.* and every buy tag ...... the row's atoms
 //   manaCopy.costAria .......................... the cost, spoken uncapped
 //   the count-only availability strings ........ the marker in the slot

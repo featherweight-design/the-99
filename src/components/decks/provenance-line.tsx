@@ -275,17 +275,6 @@ function LedgerLine({
         >
           {label}
         </span>
-        {/* The seed names its reversal instead of growing a button for it. On
-            the phone that goes here, opposite the label; on desktop it takes
-            the undo column below. */}
-        {isSeed && !gone && (
-          <span
-            className="md:hidden ml-auto font-mono text-[10px] whitespace-nowrap"
-            style={{ color: "var(--fg-locked)" }}
-          >
-            {ledger.seedReversal}
-          </span>
-        )}
       </div>
 
       <p
@@ -327,14 +316,7 @@ function LedgerLine({
         </button>
 
         <div className="ml-auto md:ml-0 md:w-[126px] md:flex-none md:flex md:justify-end">
-          {isSeed ? (
-            <span
-              className="hidden md:block font-mono text-[10px] text-right"
-              style={{ color: "var(--fg-locked)" }}
-            >
-              {ledger.seedReversal}
-            </span>
-          ) : (
+          {!isSeed && (
             <GhostButton
               onClick={() => { if (!pending) handleUndo(); }}
               {...waiting(pending)}

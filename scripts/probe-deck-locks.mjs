@@ -4,12 +4,9 @@
 // It PRESSES the path a player takes and reads every result back from `deck_locks` and `deck_cards`,
 // not only off the screen, because the toggle is optimistic: a row can draw a lock the server
 // refused, and only the database says whether it held.
-//   - Lock cards enters the mode: its label reads Done, the mode's line replaces the key line, and
-//     the `N auto` menu stays in place, disabled.
+//   - Lock cards enters the mode: its label reads Done and the mode's line replaces the key line.
 //   - A row's toggle locks its card (aria-pressed, then a live `deck_locks` row), including an auto
 //     card; Done leaves the mode and the locked row keeps its mark.
-//   - Clear all auto counts only the copies it can take, sweeps every auto card but the locked one,
-//     and its receipt says the locked card stayed.
 //   - A locked card's ✕ is refused: the card stays in the deck, locked (walkthrough 8.3; it was removable, with Undo
 //     returning it locked, until then).
 //   - The card view (4b): the mode is kept across List and Card, a tile's toggle locks its card,
@@ -25,9 +22,7 @@
 //     out from 1180 (T1, at 1300), two lines from 710 to 1179 (T1b, at 1280, 1024, 880, 825 and 824: tabs
 //     and reading cluster on line 1, the act cluster with the note on line 2). R2 (2026-12-04) moved the floor from 880 to
 //     710 (the handoff said 700; Hugh's 325px tab well needs about 706) and drew 654 to 709 (768 to 823 windows; the natural wrap edge measures between 701 and 709, so 710 is the asserted floor) as three lines (T1c, at 815, 814 and 768: the well, the reading cluster, then
-//     the act cluster with the note at its head, no hairline, 133px). While Keep all asks the note stands down under 700
-//     (T1c, the same two windows). The 1440 band is printed. The pinned bar fits at 1024 and 1300 (768 is printed, undrawn), the auto menu
-//     asks inside the menu without moving the toolbar, and the phone is untouched (390).
+//     the act cluster with the note at its head, no hairline, 133px). The 1440 band is printed. The pinned bar fits at 1024 and 1300 (768 is printed, undrawn), and the phone is untouched (390).
 //
 // Fixture, built per width under the signed-in account and deleted in a `finally` (cards, versions
 // and locks cascade): a committed copy of the template at version 10, twelve of its cards marked
@@ -296,23 +291,6 @@ async function run() {
           if (win >= 1024) report(`${tag2} · the switch sits beside the tabs`, fit.beside === true, JSON.stringify(fit));
           else console.log(`  note ${win}px · tab bar ${JSON.stringify(fit)}`);
         }
-        // Keep all's question opens inside the menu (R4 D3): the toolbar does not move and Lock cards stays in place.
-        await page.setViewportSize(viewport);
-        await page.waitForTimeout(250);
-        const autoTrigger = visible(onPageRole(page, "button", /^\d+ auto$/));
-        if (await autoTrigger.count()) {
-          const before = await measureBar(page);
-          await autoTrigger.click();
-          await visible(onPageRole(page, "button", /^Keep all/)).click();
-          await page.waitForTimeout(250);
-          const asked = await visible(onPageRole(page, "button", /^Keep them$/)).isVisible().catch(() => false);
-          const lockStays = await visible(onPageRole(page, "button", /^Lock cards$/)).isVisible().catch(() => false);
-          const after = await measureBar(page);
-          const still = before !== null && after !== null && Math.abs(after.tops.read - before.tops.read) <= 2 && after.maxRight <= after.right + 1;
-          report(`${tag} · Keep all asks inside the menu, Lock cards stays, the toolbar does not move`, asked && lockStays && still, `asked ${asked}, lock ${lockStays}, read top ${before?.tops.read} -> ${after?.tops.read}`);
-          await clickIfThere(page, /^Cancel$/);
-          await visible(onPageRole(page, "button", /^Lock cards$/)).waitFor({ timeout: 10000 }).catch(() => {});
-        }
         await page.setViewportSize(viewport);
       } else {
         // Phone untouched: every new class is md-scoped.
@@ -331,11 +309,6 @@ async function run() {
       report(`${tag} · Lock cards reads Done in the mode`, await done.isVisible().catch(() => false), "");
       const line = await onPage(page, "text=Locked cards are never suggested as cuts.").count();
       report(`${tag} · the mode's line is drawn`, line > 0, `${line}`);
-      const clearDisabled = await page.evaluate(() => [...document.querySelectorAll("main button")]
-        .filter((b) => /^\d+ auto/.test(b.innerText.trim()) && b.getBoundingClientRect().width > 0)
-        .every((b) => b.disabled));
-      report(`${tag} · the auto menu stays in place, disabled`, clearDisabled, "");
-
       // Lock an auto card and a plain one through their toggles.
       for (const card of [fx.autoLocked, fx.plain]) {
         const toggle = visible(onPage(page, `[aria-label="Lock ${card.name}"]`));
@@ -380,19 +353,6 @@ async function run() {
       // Hugh, staging walk 2026-09-25: a lock on a row pushed rows past the frame and the page scrolled
       // sideways. The document itself is the measure, since any row overflowing moves it.
       report(`${tag} · the decklist does not scroll sideways`, ...(await sideways(page)));
-
-      // Clear all auto: counts the copies it can take, sweeps all but the locked one.
-      await visible(onPageRole(page, "button", /^\d+ auto$/)).click();
-      const clear = visible(onPageRole(page, "button", /^Clear all \d+ untouched auto cards/));
-      const clearText = (await clear.innerText()).trim();
-      report(`${tag} · Clear counts only the clearable copies`, /· 11$/.test(clearText), clearText);
-      await clear.click();
-      const swept = await until(async () => !(await holds(fx.deckId, fx.autos[1])));
-      const stayed = await holds(fx.deckId, fx.autoLocked.oracleId);
-      report(`${tag} · the sweep leaves the locked auto card`, swept && stayed, `swept others ${swept}, locked stayed ${stayed}`);
-      const receipt = await onPage(page, "text=/1 locked card stayed/").count();
-      report(`${tag} · the receipt says the locked card stayed`, receipt > 0, `${receipt}`);
-      if (SHOTS) await page.screenshot({ path: `${SHOTS}/deck-locks-receipt-${label}.png` });
 
       // 8.3: a locked card has no ✕ to press (its lock stands there), so nothing can remove it and nothing says why.
       const noX = await onPage(page, `[aria-label="Remove ${fx.plain.name}"], [aria-label="More for ${fx.plain.name}"]`).count();

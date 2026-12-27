@@ -13,7 +13,7 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 /**
  * Writes a guided run's swaps to its deck, inside the outcome's own transaction (`finishGuided`), so the pairs a run keeps and the
  * list they change commit together. The adds land as auto rows and are recorded as one 'guided' fill pass for the run (guided
- * polish B2), so the ledger names them, Show these finds them, and Undo these (or Clear all auto) can take them back. Not Upgrade's `applyUpgradeOnDeck`: that one is gated on the deck still being a precon box and
+ * polish B2), so the ledger names them, Show these finds them, and Undo these can take them back. Not Upgrade's `applyUpgradeOnDeck`: that one is gated on the deck still being a precon box and
  * snapshots it for Undo, and a guided deck has no box. Like that Apply it commits NO version: the swaps land as ordinary changes
  * the player commits in Review. The deck row is locked first, as every deck writer does, so the list is read as the last writer
  * left it. A pair is skipped, never forced, when the deck has moved under the run: its cut is gone or locked ("never cut this"),
@@ -51,7 +51,7 @@ export async function applyGuidedPairsIn(tx: Tx, userId: string, deckId: string,
  * lands is `planDraftApply`'s answer for the deck as it stands under the deck row lock, against the deck as the run saw it at its
  * start (`start`): only the app's untouched cards are replaced, the player's edits during the wait stand. The adds land as auto
  * rows and are recorded as one 'guided' pass whose cuts are the replaced rows, so Undo these on the ledger line takes the deck
- * back to the fill. Clear all auto clears both alike: every cut is an app card, which the sweep never puts back. Commits no
+ * back to the fill. Commits no
  * version, as the swaps' apply. The commanders live on the deck row, so a draft that names one leaves it out. Null when the
  * deck is not the reader's.
  *

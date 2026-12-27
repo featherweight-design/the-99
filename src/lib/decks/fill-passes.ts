@@ -176,7 +176,7 @@ export async function recordFillPass(tx: Tx, args: {
   kind: FillPassKind;
   /** Who placed it (B1): the create's seed and residual are 'create', Choose the last N is 'player'; a guided pass has none. */
   origin: "create" | "player" | null;
-  /** A guided pass's strategy (B4) and the swaps it applied (B3), which its undo and Clear all auto put back. */
+  /** A guided pass's strategy (B4) and the swaps it applied (B3), which its undo puts back. */
   strategyLabel?: string | null;
   cuts?: GuidedCut[] | null;
   openSlots: number;

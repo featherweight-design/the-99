@@ -257,7 +257,6 @@ describe("the fact marks on the top-off row", () => {
           declaredBracket={null}
           noteCounts={NONE}
           onAnnounce={() => {}}
-          onInflight={() => {}}
           onCommitted={() => {}}
           onClose={() => {}}
           pinned={new Set()}

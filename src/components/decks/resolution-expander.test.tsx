@@ -114,7 +114,6 @@ function Harness({
           announceUndo: vi.fn(),
           reportRemoveFailure: vi.fn(),
           deleteRow: deck.deleteOptimisticRow,
-          keep: deck.keepOptimisticCard,
         }}
       >
         <p>{`built ${counts.built} total ${counts.total}`}</p>

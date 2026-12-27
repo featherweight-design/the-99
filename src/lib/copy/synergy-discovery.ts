@@ -5,7 +5,6 @@
 // stays straight; the one expressive moment is marked.
 //
 // Existing strings this block does NOT touch, and must not duplicate:
-//   recommendationsCopy.auto.*                the tag, the sweep, the receipt
 //   recommendationsCopy.fill.provenance*      the arrival lines
 //   recommendationsCopy.shopping.*            the to-buy list
 //   addPanelCopy.tile.*                       the suggestion tile

@@ -70,35 +70,9 @@ type UndoSpentSlot = {
   sent: Record<string, true>;
 };
 
-/**
- * Keeping a card the fill added. The server clears the row's `auto` flag, and
- * until that revalidation lands the deck-wide list still calls the card the
- * fill's — so "Clear all auto", which reads that flag, would offer to sweep a card
- * the player has just told us to keep, and would predict its removal.
- */
-type KeepOptimisticCard = (oracleId: string) => void;
-
-/**
- * "Clear all auto", which deletes whole rows rather than decrementing copies. A
- * loop of `remove` would take one copy off each row, leaving 36 of a fill's 37
- * basics on screen until revalidation — so the sweep is its own edit, matching
- * the server's delete-where-auto in a single dispatch.
- */
-type SweepOptimisticAuto = (keep?: ReadonlySet<string>) => void;
-
-/**
- * "Keep all auto". Its own edit rather than a loop of `keep` for the sweep's
- * reason: forty dispatches to say one thing, and each one a fresh scan of the
- * list. The server's write is a single statement, and so is this.
- */
-type KeepAllOptimisticAuto = () => void;
-
 type DeckEdit =
   | { kind: "add"; card: DeckDetailCard }
   | { kind: "remove"; oracleId: string }
-  | { kind: "keep"; oracleId: string }
-  | { kind: "keepAll" }
-  | { kind: "sweep"; keep: ReadonlySet<string> }
   | { kind: "setQuantity"; oracleId: string; quantity: number };
 
 /**
@@ -133,7 +107,6 @@ type DeckEdits = {
   announceUndo: AnnounceUndo;
   reportRemoveFailure: ReportRemoveFailure;
   deleteRow: DeleteOptimisticRow;
-  keep: KeepOptimisticCard;
   setQuantity?: SetOptimisticQuantity;
   undo?: UndoSpentSlot;
 };
@@ -163,26 +136,12 @@ export function useOptimisticDeckCards(
   const [cards, applyEdit] = useOptimistic(
     serverCards,
     (current, edit: DeckEdit) => {
-      // `keep` is the deck's LOCKED cards (Locked, L3): the server's sweep never cuts one, so the
-      // prediction must not either, or a locked card vanishes until the revalidation puts it back.
-      // Passed in rather than read off `c.locked`, because a lock pressed on this visit lives in
-      // the shell's override (`useCardLocks`), above this list.
-      if (edit.kind === "sweep") return current.filter((c) => !c.auto || edit.keep.has(c.oracleId));
       if (edit.kind === "setQuantity") {
         // Never below one: the stepper reaches 0 only through the ✕ at 1, which is a removal.
         const at = current.findIndex((c) => c.oracleId === edit.oracleId);
         if (at === -1 || edit.quantity < 1) return current;
         const next = [...current];
         next[at] = { ...atQuantity(next[at], edit.quantity), auto: false };
-        return next;
-      }
-      if (edit.kind === "keepAll")
-        return current.map((c) => (c.auto ? { ...c, auto: false } : c));
-      if (edit.kind === "keep") {
-        const at = current.findIndex((c) => c.oracleId === edit.oracleId);
-        if (at === -1) return current;
-        const next = [...current];
-        next[at] = { ...next[at], auto: false };
         return next;
       }
       if (edit.kind === "remove") {
@@ -219,12 +178,8 @@ export function useOptimisticDeckCards(
   const addOptimisticCard: AddOptimisticCard = (card) => applyEdit({ kind: "add", card });
   const removeOptimisticCard = (oracleId: string) => applyEdit({ kind: "remove", oracleId });
   const deleteOptimisticRow: DeleteOptimisticRow = (rowId) => dropRow(rowId);
-  const keepOptimisticCard: KeepOptimisticCard = (oracleId) =>
-    applyEdit({ kind: "keep", oracleId });
-  const keepAllOptimisticAuto: KeepAllOptimisticAuto = () => applyEdit({ kind: "keepAll" });
   const setOptimisticQuantity: SetOptimisticQuantity = (oracleId, quantity) =>
     applyEdit({ kind: "setQuantity", oracleId, quantity });
-  const sweepOptimisticAuto: SweepOptimisticAuto = (keep = NO_IDS) => applyEdit({ kind: "sweep", keep });
 
   return {
     cards,
@@ -233,9 +188,6 @@ export function useOptimisticDeckCards(
     addOptimisticCard,
     removeOptimisticCard,
     deleteOptimisticRow,
-    keepOptimisticCard,
-    keepAllOptimisticAuto,
-    sweepOptimisticAuto,
     setOptimisticQuantity,
   };
 }
@@ -275,10 +227,6 @@ export function useDeleteOptimisticRow(): DeleteOptimisticRow {
   return useContext(DeckEditContext)?.deleteRow ?? noop;
 }
 
-export function useKeepOptimisticCard(): KeepOptimisticCard {
-  return useContext(DeckEditContext)?.keep ?? noop;
-}
-
 /** A no-op outside a provider, like the add and the remove: the stepper still saves, with no deck-wide prediction. */
 export function useSetOptimisticQuantity(): SetOptimisticQuantity {
   return useContext(DeckEditContext)?.setQuantity ?? noop;
@@ -299,5 +247,3 @@ export function useUndoSpentSlot(): UndoSpentSlot | null {
 }
 
 function noop() {}
-
-const NO_IDS: ReadonlySet<string> = new Set();

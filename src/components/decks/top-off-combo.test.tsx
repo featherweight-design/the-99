@@ -49,7 +49,6 @@ function list(over: Partial<RowCandidate> = {}) {
         onTickedChange={() => {}}
         onDeclinedChange={() => {}}
         onAnnounce={() => {}}
-        onInflight={() => {}}
         onCommitted={() => {}}
         onClose={() => {}}
         pinned={new Set()}

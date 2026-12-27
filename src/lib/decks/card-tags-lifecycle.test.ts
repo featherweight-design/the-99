@@ -28,7 +28,6 @@ describe("the lock functions carry the tags", () => {
 
 describe("every Undo that re-inserts a card wakes its tags before the insert", () => {
   const SITES: Array<[path: string, fn: string, wake: string]> = [
-    ["src/app/decks/actions.ts", "restoreAutoCards", "reviveDormantTags(tx, deckId, [...byId.keys()])"],
     ["src/lib/tuning/cuts-verdicts.ts", "undoCutItem", "reviveDormantTags(tx, deckId, [oracleId])"],
     ["src/lib/swaps/draft-swap.ts", "restoreSwap", "reviveDormantTags(tx, deckId, [cutOracleId])"],
     ["src/lib/decks/pull-undo.ts", "undoPullInTx", "reviveDormantTags(tx, p.sourceDeckId, [p.oracleId])"],

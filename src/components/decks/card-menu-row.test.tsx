@@ -36,7 +36,7 @@ function handle(over: Partial<Handle> = {}): Handle {
 function edits(sent: Record<string, true> = {}) {
   return {
     add: vi.fn(), remove: vi.fn(), markSpent: vi.fn(() => 7), announceUndo: vi.fn(), reportRemoveFailure: vi.fn(),
-    deleteRow: vi.fn(), keep: vi.fn(),
+    deleteRow: vi.fn(),
     undo: { restore: vi.fn(), reportFailure: vi.fn(), failure: {}, removal: {}, sent },
   };
 }

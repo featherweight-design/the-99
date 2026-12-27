@@ -52,3 +52,34 @@ export function draftAnnouncer(): HTMLElement {
   document.body.appendChild(region);
   return region;
 }
+
+/**
+ * The deck's own name, where focus lands once the draft is gone.
+ *
+ * Everything the discard question draws — both answers, the surface holding them — is
+ * removed by the revalidation that follows a discard, and a reader standing on a
+ * removed button is dropped at the top of the document. The name is the one thing
+ * certain to still be there. A deck discarded before its first commit has no version
+ * line either, so the deck page lands here for `DISCARD_RECEIPT_HASH`.
+ *
+ * Reached through the DOM because it belongs to the spine, well above the
+ * question, and both widths render one: the hidden heading cannot take focus, so
+ * the visible one is picked where the browser can say which that is.
+ */
+export function focusDeckName(): void {
+  const headings = Array.from(document.querySelectorAll<HTMLElement>("h1"));
+  // Both widths render a name and one of them is `display: none`, so a browser
+  // without `checkVisibility` is asked the question layout can answer instead:
+  // a hidden ancestor leaves an element with no offset parent. Defaulting to
+  // `true` there would pick whichever heading comes first in the document and
+  // drop the reader on an invisible target.
+  const name = headings.find((h) => (
+    typeof h.checkVisibility === "function" ? h.checkVisibility() : h.offsetParent !== null
+  )) ?? headings[0];
+  if (!name) return;
+  // The name is deliberately not a control — renaming is the pencil beside it —
+  // so it is lent focusability for this one move rather than given a permanent
+  // tab stop nobody asked for.
+  if (!name.hasAttribute("tabindex")) name.setAttribute("tabindex", "-1");
+  name.focus({ preventScroll: true });
+}

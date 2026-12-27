@@ -168,25 +168,16 @@ async function readSnapshot(deckId: string, userId: string, priceBrew = false) {
     // ownership guard rather than after it, and authorization has to come before data access.
     const [owned] = await ownerCheck(tx, deckId, userId);
     const version = owned ? await newestVersion(deckId, tx) : null;
-    // `auto` rides with the draft rows: a commit retires it (`versions.ts`), so the review page
-    // says how many auto cards the commit keeps (review R1, 2026-12-19).
-    const readDraftRows = async () => {
-      const rows = await tx.select({
-        oracleId: deckCards.oracleId, quantity: deckCards.quantity, auto: deckCards.auto,
-      }).from(deckCards).where(eq(deckCards.deckId, deckId));
-      return {
-        draft: rows.map(({ oracleId, quantity }): CardQty => ({ oracleId, quantity })),
-        autoIds: new Set(rows.filter((r) => r.auto).map((r) => r.oracleId)),
-        autoCopies: rows.reduce((n, r) => n + (r.auto ? r.quantity : 0), 0),
-      };
-    };
+    const readDraftRows = async (): Promise<{ draft: CardQty[] }> => ({
+      draft: await tx.select({ oracleId: deckCards.oracleId, quantity: deckCards.quantity })
+        .from(deckCards).where(eq(deckCards.deckId, deckId)),
+    });
     if (!version) {
       // A brew is priced only for the `Commit as v1` sheet (`priceBrew`), against an empty
       // version: every card is an add. Every other reader keeps the brew's empty answer.
       if (owned && priceBrew) return { version, before: [] as CardQty[], ...(await readDraftRows()), live: null };
       return {
         version, before: [] as CardQty[], draft: [] as CardQty[], live: null,
-        autoIds: new Set<string>(), autoCopies: 0,
       };
     }
     // Sequential, not `Promise.all`: a transaction is one connection, and two
@@ -259,8 +250,6 @@ type DraftRead = {
   /** The cards this deck prints. Empty on a failed read, which is how every
    *  rendering surface read before proxies existed. */
   proxied: ReadonlySet<string>;
-  /** The draft's cards flagged `auto`, for the rows' auto tag. */
-  autoIds: ReadonlySet<string>;
 };
 
 /** What a caller can widen the read with. */
@@ -286,7 +275,7 @@ async function readDraft(
   wantDetail: boolean,
   options: DraftReadOptions = {},
 ): Promise<DraftRead> {
-  const { version, before, draft, live, autoIds, autoCopies } =
+  const { version, before, draft, live } =
     await readSnapshot(deckId, userId, options.priceBrew === true);
   // A priced brew is the summary path whatever the caller asked: it draws no rows.
   const detailed = wantDetail && version !== null;
@@ -296,13 +285,12 @@ async function readDraft(
     names: new Map(), costs: new Map(), prices: new Map(), pullFrom: new Map(),
     claimsKnown: true,
     buyCount: 0, unfreeCount: 0, pullableCount: 0, total: null,
-    pricedCopies: 0, newestAsOf: null, commander: null, autoCopies,
+    pricedCopies: 0, newestAsOf: null, commander: null,
   };
   const bare = (state: DraftState): DraftRead => ({
     state, availability: null, prices: null, names: new Map(), detail: new Map(),
     // A brew and a clean deck have no changes to draw, so nothing reads this.
     proxied: new Set<string>(),
-    autoIds,
   });
 
   // A brew has no version to differ from, so it has no draft state at all — not
@@ -462,11 +450,9 @@ async function readDraft(
       newestAsOf: prices?.newestAsOf ?? null,
       commander,
       commanderRows,
-      autoCopies,
     },
     availability,
     prices,
-    autoIds,
     names: new Map(facts.map((f) => [f.oracleId, f])),
     detail,
   };
@@ -550,7 +536,7 @@ export async function loadDraftShape(deckId: string): Promise<ShapeCard[]> {
 /** One changed card, as the review page draws it. `DeckDetailCard` shaped, so
  *  the row reuses the shipped ownership dot, availability marker, buy tag and
  *  cost pips without a second card type in the codebase. */
-export type DraftRow = DeckDetailCard & {
+export type DraftRow = Omit<DeckDetailCard, "auto"> & {
   /** Where the card is going. */
   direction: "in" | "out";
   /** The draft's count before and after, for `recountedItem`. Equal counts are
@@ -638,8 +624,6 @@ export async function loadDraftRows(
       // moved — so the flag rides beside it and the row decides what to draw.
       proxied: read.proxied?.has(change.oracleId) ?? false,
       quantity: Math.abs(to - from),
-      // The deck's own flag, on an incoming row only: an outgoing card is leaving the deck.
-      auto: add !== null && read.autoIds.has(change.oracleId),
       availability: read.availability?.get(change.oracleId) ?? null,
       price: read.prices?.prices.get(change.oracleId) ?? null,
       manaCost: name.manaCost,

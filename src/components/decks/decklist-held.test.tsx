@@ -22,7 +22,6 @@ vi.mock("../../app/decks/actions", () => ({
   getDeckSuggestions: vi.fn(async () => ({ suggestions: [], degraded: false })),
   addCardToDeck: vi.fn(),
   removeCardFromDeck: vi.fn(),
-  keepAutoCard: vi.fn(),
   deleteDeck: vi.fn(),
   renameDeck: vi.fn(),
 }));
@@ -62,7 +61,7 @@ const atraxa: DeckCommander = {
 
 const edits = {
   add: vi.fn(), remove: vi.fn(), markSpent: vi.fn(), announceUndo: vi.fn(), reportRemoveFailure: vi.fn(),
-  deleteRow: vi.fn(), keep: vi.fn(),
+  deleteRow: vi.fn(),
 };
 
 function tree(cards: DeckDetailCard[], filter: "all" | "shopping", commander?: DeckCommander) {

@@ -42,7 +42,7 @@ type Runner = Pick<Tx, "execute">;
  *
  *   select 1 from decks where id = $1 for update
  *
- * which is the lock `removeCardFromDeck` and `clearAutoCards` already take
+ * which is the lock `removeCardFromDeck` already takes
  * before they touch a list, so the two serialise on the same row and the
  * validate-insert pair cannot straddle a prune.
  *

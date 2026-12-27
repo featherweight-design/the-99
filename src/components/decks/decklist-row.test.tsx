@@ -34,10 +34,9 @@ import { spareCopy } from "../../lib/copy/social";
  *  literal drifts from the type the moment a field is added, which is how 120 of these broke. */
 const TEST_MIX = recommendedMix(null, false);
 
-const { addCardToDeck, removeCardFromDeck, keepAutoCard, discardDeckDraft } = vi.hoisted(() => ({
+const { addCardToDeck, removeCardFromDeck, discardDeckDraft } = vi.hoisted(() => ({
   addCardToDeck: vi.fn(),
   removeCardFromDeck: vi.fn(),
-  keepAutoCard: vi.fn(),
   discardDeckDraft: vi.fn(),
 }));
 // The Tuning tab's hub reads on open (tool discovery B2); this test presses the tab and needs no reading.
@@ -51,7 +50,6 @@ vi.mock("../../app/decks/actions", () => ({
   getDeckSuggestions: vi.fn(async () => ({ suggestions: [], degraded: false })),
   addCardToDeck,
   removeCardFromDeck,
-  keepAutoCard,
   discardDeckDraft,
   deleteDeck: vi.fn(),
   renameDeck: vi.fn(),
@@ -115,7 +113,6 @@ function clickRemove(name = addPanelCopy.row.removeAria("Sol Ring")) {
 beforeEach(() => {
   removeCardFromDeck.mockReset();
   addCardToDeck.mockReset();
-  keepAutoCard.mockReset();
   discardDeckDraft.mockReset();
   localStorage.clear();
 });
@@ -916,7 +913,7 @@ describe("undo row lifetime (#185)", () => {
     ).toBeInTheDocument();
   });
 
-  // A fresh add is never auto, so the card the undo puts back draws no auto tag while it waits.
+  // A fresh add is never auto, so the card the undo puts back carries no auto flag while it waits.
   it("puts an auto card back as the server will write it, not auto", async () => {
     removeCardFromDeck.mockResolvedValue(undefined);
     addCardToDeck.mockReturnValue(deferred<DeckMutationResult>().promise);
@@ -972,28 +969,12 @@ describe("undo row lifetime (#185)", () => {
   });
 });
 
-// #130 — the auto tag is the keep control.
-describe("DecklistRow auto tag (#130)", () => {
-  it("a row with auto=true renders the auto tag between the buy tag and the remove button", () => {
-    renderRow(<DecklistRow deckId="d1" card={{ ...card, auto: true }}  newestAsOf={null}/>);
-    // The tag renders as a button whose accessible name is the keep aria label
-    expect(
-      screen.getByRole("button", { name: /Keep Sol Ring in this deck/ }),
-    ).toBeInTheDocument();
-  });
-
-  it("a row with auto=false renders no auto tag", () => {
-    renderRow(<DecklistRow deckId="d1" card={{ ...card, auto: false }}  newestAsOf={null}/>);
-    expect(
-      screen.queryByRole("button", { name: /Keep Sol Ring in this deck/ }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("a multi-copy stack renders one auto tag, not one per copy", () => {
-    renderRow(<DecklistRow deckId="d1" card={{ ...card, auto: true, quantity: 4 }}  newestAsOf={null}/>);
-    expect(
-      screen.getAllByRole("button", { name: /Keep Sol Ring in this deck/ }),
-    ).toHaveLength(1);
+// The auto tag is gone (Hugh, 2026-12-27): a card the app placed draws as any other.
+describe("DecklistRow and a card the app placed", () => {
+  it("draws no tag and no keep control", () => {
+    renderRow(<DecklistRow deckId="d1" card={{ ...card, auto: true }} newestAsOf={null} />);
+    expect(screen.queryByRole("button", { name: /^Keep / })).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/\bauto\b/);
   });
 });
 
@@ -2129,14 +2110,6 @@ describe("DecklistRow, one line at every width", () => {
       expect(mins(document.querySelector("[class*='rounded-[7px]'][class*='min-h-']")!)).toEqual(live);
       cleanup();
     }
-  });
-
-  it("keeps the auto tag ahead of the pip track and the ✕, so it flows left of the fixed columns", () => {
-    renderRow(<DecklistRow deckId="d1" card={foiled({ auto: true })} newestAsOf={null} />);
-    const tag = row().querySelector<HTMLElement>("span.contents")!;
-    expect(tokens(tag)).not.toContain("order-1");
-    const remove = screen.getByRole("button", { name: addPanelCopy.row.removeAria(card.name) });
-    expect(tag.compareDocumentPosition(remove) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   // The +N's folded marks reach a phone through a tap (d9, 2026-10-16), and the tap opens the bubble, not card details.

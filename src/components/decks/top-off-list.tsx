@@ -84,7 +84,6 @@ export interface TopOffListProps {
   declaredBracket: Bracket | null;
   noteCounts: NoteCounts;
   onAnnounce: (message: string) => void;
-  onInflight: (inflight: boolean) => void;
   /** A pass has landed. The selection survives a cancel, and every refusal, but
       not this: what the strip holds is an uncommitted selection, and once it is
       committed there is nothing left to hold. */
@@ -118,7 +117,6 @@ export function TopOffList({
   declaredBracket,
   noteCounts,
   onAnnounce,
-  onInflight,
   onCommitted,
   onClose,
   returnFocusRef,
@@ -535,7 +533,6 @@ export function TopOffList({
   async function commit() {
     if (inflight || tickedCount === 0) return;
     setInflight(true);
-    onInflight(true);
     setError(null);
     try {
       const result = await commitTopOff(deckId, [...live]);
@@ -570,7 +567,6 @@ export function TopOffList({
       onAnnounce(topOffCopy.commit.refused);
     } finally {
       setInflight(false);
-      onInflight(false);
     }
   }
 

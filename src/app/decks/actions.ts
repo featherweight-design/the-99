@@ -13,7 +13,7 @@ import { after } from "next/server";
 import { db } from "../../db";
 import {
   cards, collectionItems, deckCards, deckGameAxes, deckGames, decks,
-  deckUnresolvedRows, deckVersions, fillPassCards, fillPasses, trackerGames, type GuidedCut,
+  deckUnresolvedRows, deckVersions, fillPassCards, fillPasses, trackerGames,
 } from "../../db/schema";
 import { requireUserId } from "../../lib/auth";
 import { requestFlags } from "../../lib/flags/request";
@@ -28,7 +28,7 @@ import { availabilityCopy } from "../../lib/copy/availability";
 import { loadAvailability } from "../../lib/decks/availability-query";
 import { pullSources } from "../../lib/decks/availability";
 import {
-  type CommitSnapshot, commitVersion, loadVersionDiff, newestVersion, restoreDraftFromVersion, versionCards,
+  type CommitSnapshot, commitVersion, emptyUncommittedDeck, loadVersionDiff, newestVersion, restoreDraftFromVersion, versionCards,
   versionLiveAt, type VersionDiffPayload,
 } from "../../lib/decks/versions";
 import {
@@ -101,9 +101,7 @@ export type TopOffResult =
     answers any crafted request, and the ids rode in on a URL — so each is
     re-checked here against the same legality pass `addCardToDeck` runs.
 
-    Unlike `restoreAutoCards`, an id that fails is **skipped, not thrown**: that
-    action's input is a receipt the server itself just issued, whereas this one
-    is a URL, and refusing the whole create would cost the player the commander
+    An id that fails is **skipped, not thrown**: the input is a URL, and refusing the whole create would cost the player the commander
     choice as well as the picks. */
 export async function createDeck(
   commanderOracleId: string,
@@ -218,7 +216,7 @@ export async function createDeck(
           // `requested`, so it is placed first and is never the row `capToBody` cuts.
           .then((rows) => rows.sort((a, b) => requested.indexOf(a.oracleId) - requested.indexOf(b.oracleId)))
       : [];
-    // `built: 0` asks about legality alone, exactly as restoreAutoCards does —
+    // `built: 0` asks about legality alone, as the pass commit does —
     // the cap is enforced by the loop inside the transaction below.
     const selected = candidates
       .filter((card) => !validateCardForDeck(card, {
@@ -699,43 +697,6 @@ export async function fillDeck(deckId: string): Promise<void> {
   revalidateClaims(deckId, userId);
 }
 
-/** Clears the fill's marker on one row. The card stays in the deck — the marker
-    is a claim about who put it there, and keeping it is the player saying "mine". */
-export async function keepAutoCard(deckId: string, oracleId: string): Promise<void> {
-  const userId = await requireUserId();
-  await requireDeck(deckId, userId);
-  await db.update(deckCards).set({ auto: false })
-    .where(and(eq(deckCards.deckId, deckId), eq(deckCards.oracleId, oracleId)));
-  revalidatePath(`/decks/${deckId}`);
-}
-
-/** The same claim as `keepAutoCard`, made once for every row the fill placed.
-    Returns how many cards it cleared, for the one spoken receipt.
-
-    One statement, like the sweep: forty rows must not be forty round trips, and
-    a partial pass would leave the toolbar counting one thing and the tags
-    another. No lock, for the sweep's reason — under Read Committed an UPDATE
-    that meets a row a concurrent DELETE holds waits for that transaction and
-    then finds no row, so a sweep landing mid-keep simply takes those cards and
-    this write reports what survived it.
-
-    Only the deck path is revalidated, not `revalidateClaims`. The marker says who
-    put a card here; an availability claim says who holds a copy. Those are
-    different facts, this writes only the first, and no card moves — so the
-    availability surfaces have nothing to re-read. `keepAutoCard` revalidates the
-    same one path for the same reason. */
-export async function keepAllAutoCards(deckId: string): Promise<number> {
-  const userId = await requireUserId();
-  await requireDeck(deckId, userId);
-  const kept = await db.update(deckCards).set({ auto: false })
-    .where(and(eq(deckCards.deckId, deckId), eq(deckCards.auto, true)))
-    .returning({ quantity: deckCards.quantity });
-  revalidatePath(`/decks/${deckId}`);
-  // Cards, not rows — a stacked basic is one row and several cards, and the
-  // count in the button's own label is summed the same way.
-  return kept.reduce((n, r) => n + r.quantity, 0);
-}
-
 export async function renameDeck(deckId: string, name: string): Promise<void> {
   const userId = await requireUserId();
   await requireDeck(deckId, userId);
@@ -753,203 +714,6 @@ export async function renameDeck(deckId: string, name: string): Promise<void> {
   // commander and again on each committed card. Left to `deckSurfaces` alone,
   // the reader's saved lists among them would go on showing the old name.
   revalidateClaims(deckId, userId);
-}
-
-/** One removed row, carried so Undo can restore a stacked basic at the exact
-    quantity it was swept at rather than guessing 1. */
-export type SweptRow = { oracleId: string; quantity: number };
-
-/** Every swap the deck's guided passes applied, oldest pass first. */
-async function guidedCutsOf(tx: Tx, deckId: string): Promise<GuidedCut[]> {
-  const passes = await tx.select({ cuts: fillPasses.cuts, createdAt: fillPasses.createdAt }).from(fillPasses)
-    .where(and(eq(fillPasses.deckId, deckId), eq(fillPasses.kind, "guided")));
-  return passes.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()).flatMap((p) => p.cuts ?? []);
-}
-
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
-
-/**
- * Guided polish B3, the sweep's Undo: the sweep put back the player's cards the guided adds replaced (`cutsToRestore`, the
- * chain followed), so re-adding those adds takes the same cards out again, newest swap first, but only while the deck is
- * over its body. A cut card the player had added back by hand before the sweep was never put back by it, and the deck is
- * then not over, so it stays. A row the sweep put back in part (capped at the room) matches at or under the stored copies.
- */
-async function recutGuided(tx: Tx, deckId: string, bodySize: number, landedIds: ReadonlySet<string>): Promise<void> {
-  const cuts = await guidedCutsOf(tx, deckId);
-  const candidates = cutsToRestore(cuts, landedIds, new Set(), Number.MAX_SAFE_INTEGER, false).reverse();
-  if (candidates.length === 0) return;
-  const rows = await tx.select({ oracleId: deckCards.oracleId, quantity: deckCards.quantity, auto: deckCards.auto })
-    .from(deckCards).where(eq(deckCards.deckId, deckId));
-  const byId = new Map(rows.map((r) => [r.oracleId, r]));
-  let over = rows.reduce((n, r) => n + r.quantity, 0) - bodySize;
-  const take: string[] = [];
-  for (const c of candidates) {
-    if (over <= 0) break;
-    const row = byId.get(c.oracleId);
-    if (!row || row.auto || row.quantity > c.quantity) continue;
-    take.push(c.oracleId);
-    over -= row.quantity;
-  }
-  if (take.length === 0) return;
-  await tx.delete(deckCards).where(and(
-    eq(deckCards.deckId, deckId),
-    eq(deckCards.auto, false),
-    inArray(deckCards.oracleId, take),
-    notLiveLocked(),
-  ));
-  await pruneOrphanProxies(tx, deckId);
-  await pruneOrphanLocks(tx, deckId);
-}
-
-/** The whole sweep in one statement — 58 rows must not be 58 round trips, and a
-    partial sweep would leave a receipt that lies about what it removed. Returns
-    the rows so Undo can put back exactly what went, and nothing the player kept.
-
-    No lock, deliberately: under Read Committed a DELETE that meets a row an
-    uncommitted UPDATE holds waits for that transaction, then re-evaluates its
-    own WHERE against the updated row. A keep that lands mid-sweep therefore
-    turns `auto` false before the delete re-reads it, and the sweep passes the
-    card by. Serialising these two by hand would buy nothing Postgres is not
-    already doing. */
-export async function clearAutoCards(deckId: string): Promise<SweptRow[]> {
-  const userId = await requireUserId();
-  const deck = await requireDeck(deckId, userId);
-  // The transaction is the stamp's, not the sweep's: the delete still takes no
-  // lock of its own and still relies on Postgres re-evaluating its WHERE after
-  // a concurrent keep, exactly as above. It buys one thing — the sweep and the
-  // stamp that describes it commit together.
-  const removed = await db.transaction(async (tx) => {
-    // The deck row first, for the ordering reason above. It does NOT change what
-    // the delete does: the statement still takes no lock of its own on the rows
-    // it sweeps, and still relies on Postgres re-evaluating its WHERE after a
-    // concurrent keep, so a card kept mid-sweep is still passed by.
-    await tx.execute(sql`select 1 from ${decks} where ${decks.id} = ${deckId} for update`);
-    // A LOCKED auto card stays (Locked, L3): the sweep never cuts it. Inside the delete, under the
-    // deck row lock above.
-    const rows = await tx.delete(deckCards)
-      .where(and(
-        eq(deckCards.deckId, deckId),
-        eq(deckCards.auto, true),
-        notLiveLocked(),
-      ))
-      .returning({ oracleId: deckCards.oracleId, quantity: deckCards.quantity });
-    if (rows.length > 0) {
-      // Guided polish B3: a guided run's adds are app cards, so the sweep takes them; the player's own cards they replaced
-      // come back (a chain of runs followed to the player's card), within the deck's body.
-      const cuts = await guidedCutsOf(tx, deckId);
-      if (cuts.length > 0) {
-        const left = await tx.select({ oracleId: deckCards.oracleId, quantity: deckCards.quantity }).from(deckCards).where(eq(deckCards.deckId, deckId));
-        const room = deckBodySize(deck.partnerOracleId !== null) - left.reduce((n, r) => n + r.quantity, 0);
-        const restore = cutsToRestore(cuts, new Set(rows.map((r) => r.oracleId)), new Set(left.map((r) => r.oracleId)), room, false);
-        if (restore.length > 0) {
-          // The cards come back with their tags, as the sweep's own Undo does: woken before the insert, whose trigger forgets dormant ones.
-          await reviveDormantTags(tx, deckId, restore.map((r) => r.oracleId));
-          await tx.insert(deckCards).values(restore.map((r) => ({ deckId, ...r }))).onConflictDoNothing();
-        }
-      }
-      await pruneOrphanProxies(tx, deckId);
-      await pruneOrphanLocks(tx, deckId);
-      await touchDeck(tx, deckId);
-    }
-    return rows;
-  });
-  revalidateClaims(deckId, userId);
-  return removed;
-}
-
-/** Re-inserts the swept rows with auto: true. Uses onConflictDoNothing so a
-    double-undo is harmless. The quantity comes from the delete's returning
-    clause rather than a fresh read, so a stacked basic comes back at the count
-    it was swept at even if the shelf changed in between.
-
-    The rows arrive from the client, and a server action answers any crafted
-    request that reaches it — so they are re-checked here rather than trusted.
-    A malformed oracle id would otherwise reach Postgres as a failed uuid cast,
-    a forged quantity would write a deck past the 99 the add path enforces, and
-    a substituted oracle id would put a card in the deck that the add path would
-    have refused as illegal, off-identity, or the commander itself.
-
-    Returns how many cards actually landed, which is not the receipt's total: a
-    card the player re-added by hand is skipped by the conflict clause, and the
-    announcement must not claim to have restored it. */
-export async function restoreAutoCards(deckId: string, rows: SweptRow[]): Promise<number> {
-  const userId = await requireUserId();
-  const deck = await requireDeck(deckId, userId);
-  if (rows.length === 0) {
-    revalidatePath(`/decks/${deckId}`);
-    return 0;
-  }
-  // A duplicated oracle id would make the insert's own values conflict, which
-  // onConflictDoNothing does not cover — Postgres rejects the statement whole.
-  const byId = new Map<string, number>();
-  for (const r of rows) {
-    if (!isUuid(r.oracleId)) throw new Error("invalid oracle id");
-    if (!Number.isInteger(r.quantity) || r.quantity < 1 || r.quantity > 99) {
-      throw new Error("invalid quantity");
-    }
-    byId.set(r.oracleId, r.quantity);
-  }
-
-  // Every id gets the same legality pass addCardToDeck runs. The cap lives with
-  // the write below, so `built: 0` here asks about legality alone.
-  const ids = [...byId.keys()];
-  const [identity, candidates] = await Promise.all([
-    deckValidationContext(deck),
-    db.select({ oracleId: cards.oracleId, commanderLegal: cards.commanderLegal, colorIdentity: cards.colorIdentity })
-      .from(cards).where(inArray(cards.oracleId, ids)),
-  ]);
-  const byOracleId = new Map(candidates.map((c) => [c.oracleId, c]));
-  for (const oracleId of ids) {
-    const card = byOracleId.get(oracleId);
-    if (!card) throw new Error("card not found");
-    const rejection = validateCardForDeck(card, { ...identity, built: 0 });
-    if (rejection) throw new Error(rejection);
-  }
-
-  // Locking the deck row keeps the read and the write atomic, the same way
-  // addCardToDeck does — the returned count is what the Undo toast reports, and
-  // a hand-add racing it would otherwise make that number a guess.
-  const restored = await db.transaction(async (tx) => {
-    await tx.execute(sql`select 1 from ${decks} where ${decks.id} = ${deckId} for update`);
-    // Only the ids being restored. The read exists to say which of them the
-    // insert's conflict clause will skip, and with the cap gone the rest of the
-    // deck is an unbounded scan answering nothing.
-    const present = await tx.select({ oracleId: deckCards.oracleId })
-      .from(deckCards)
-      .where(and(eq(deckCards.deckId, deckId), inArray(deckCards.oracleId, ids)));
-    // A card the player re-added by hand before clicking Undo is skipped by the
-    // conflict clause, so it is not part of what this restore put back.
-    const here = new Set(present.map((r) => r.oracleId));
-    const count = [...byId]
-      .filter(([oracleId]) => !here.has(oracleId))
-      .reduce((n, [, quantity]) => n + quantity, 0);
-    // The swept cards come back with their tags (per-deck card tags): woken before the insert, whose trigger forgets
-    // dormant ones.
-    await reviveDormantTags(tx, deckId, [...byId.keys()]);
-    const restoredRows = await tx.insert(deckCards)
-      .values([...byId].map(([oracleId, quantity]) => ({ deckId, oracleId, quantity, auto: true })))
-      .onConflictDoNothing()
-      .returning({ oracleId: deckCards.oracleId });
-    // The INSERT's own result, not `count`. `count` is what the read above
-    // predicted, and the two can still disagree: the writers that take the deck
-    // row's lock — the add, the removal, the sweep, the top-off, the list
-    // update, the restore — are serialised against each other by it, but
-    // `keepAutoCard` and `keepAllAutoCards` reach `deck_cards` without it, and
-    // the conflict clause is what decides each row either way. The toast keeps
-    // reporting `count`, which is the figure it has always reported; the stamp
-    // follows what was actually written.
-    if (restoredRows.length > 0) {
-      await recutGuided(tx, deckId, deckBodySize(deck.partnerOracleId !== null), new Set(restoredRows.map((r) => r.oracleId)));
-      await touchDeck(tx, deckId);
-    }
-    return count;
-  });
-  // AFTER the commit, never inside it. An invalidation from inside the callback
-  // drops the caches while the write is still uncommitted, and a render arriving
-  // in that window refills them from the rows as they were — leaving exactly the
-  // staleness the invalidation was for, until some later write.
-  revalidateClaims(deckId, userId);
-  return restored;
 }
 
 /** Places exactly the cards the player ticked, as one act.
@@ -1150,10 +914,10 @@ export async function undoFillPass(
     // comparison is written out rather than left to the `where` alone.
     const pass = passes.find((p) => p.id === passId);
     if (!pass || pass.deckId !== deckId) throw new Error("pass not found");
-    // The seed line grows no undo of its own — it names the sweep as its
-    // reversal, and `clearAutoCards` is the control that performs it. The guard
-    // exists so a hand-made call cannot do what the UI declines to offer.
-    if (pass.kind === "seed") throw new Error("a seed pass is reversed by the sweep");
+    // The seed line grows no undo of its own: before the first commit, Review's
+    // Discard empties the deck. The guard exists so a hand-made call cannot do
+    // what the UI declines to offer.
+    if (pass.kind === "seed") throw new Error("a seed pass has no undo");
 
     // Every pass and every deck row, because attribution is a question about
     // the whole set: what this pass still owns depends on what the newer ones
@@ -1202,7 +966,7 @@ export async function undoFillPass(
       else rowsToDelete.set(held, [oracleId]);
     };
     // Counted from what the writes took, not from what the read predicted.
-    // `keepAutoCard` clears the flag without this lock, so a keep landing
+    // A write that clears the flag without this lock and lands
     // between the read above and these writes turns one of them into a no-op —
     // and the announcement has to say one card when one came out.
     let removedCards = 0;
@@ -1273,7 +1037,7 @@ export async function undoFillPass(
     if (pass.kind === "guided" && removedIds.size > 0) {
       const inDeck = new Set(rows.filter((r) => !removedIds.has(r.oracleId)).map((r) => r.oracleId));
       const copies = rows.reduce((n, r) => n + r.quantity, 0) - removedCards;
-      const restore = cutsToRestore(pass.cuts ?? [], removedIds, inDeck, deckBodySize(deck.partnerOracleId !== null) - copies, true);
+      const restore = cutsToRestore(pass.cuts ?? [], removedIds, inDeck, deckBodySize(deck.partnerOracleId !== null) - copies);
       if (restore.length > 0) {
         await reviveDormantTags(tx, deckId, restore.map((r) => r.oracleId));
         await tx.insert(deckCards).values(restore.map((r) => ({ deckId, ...r }))).onConflictDoNothing();
@@ -1818,17 +1582,18 @@ export async function commitDeckVersion(
  *
  * `expectedVersionId` is the version the caller told the player they were
  * landing on. It is checked against the newest one under the restore's own
- * lock, so a commit from another tab — or a deck holding no version at all —
- * refuses this write rather than quietly landing somewhere the confirmation
- * never named. The refusal revalidates: whatever the player is looking at is
- * out of date either way.
+ * lock, so a commit from another tab refuses this write rather than quietly
+ * landing somewhere the confirmation never named. Null says the deck has never
+ * been committed: the discard then empties it to its commander, and refuses if
+ * a version exists by the time it holds the lock. The refusal revalidates:
+ * whatever the player is looking at is out of date either way.
  */
 export async function discardDeckDraft(
   deckId: string,
-  expectedVersionId: string,
+  expectedVersionId: string | null,
 ): Promise<DeckMutationResult> {
   const userId = await requireUserId();
-  if (!isUuid(deckId) || !isUuid(expectedVersionId)) {
+  if (!isUuid(deckId) || (expectedVersionId !== null && !isUuid(expectedVersionId))) {
     return { ok: false, message: deckRefusalCopy.deckNotFound };
   }
   await requireDeck(deckId, userId);
@@ -1836,7 +1601,10 @@ export async function discardDeckDraft(
   // tags return and their pages are refreshed with this one. Handed back by the restore from the
   // delete it ran under its own lock, so a pull landing just before it is never missed.
   let askers: string[] = [];
-  const outcome = await restoreDraftFromVersion(deckId, expectedVersionId, (ids) => { askers = ids; });
+  const onReleased = (ids: string[]) => { askers = ids; };
+  const outcome = expectedVersionId === null
+    ? await emptyUncommittedDeck(deckId, onReleased)
+    : await restoreDraftFromVersion(deckId, expectedVersionId, onReleased);
   revalidateClaims(deckId, userId);
   for (const id of askers) revalidateClaims(id, userId);
   if (outcome === "moved") {

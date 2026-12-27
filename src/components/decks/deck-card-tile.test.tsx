@@ -25,7 +25,6 @@ vi.mock("../../app/decks/actions", () => ({
   getDeckSuggestions: vi.fn(async () => ({ suggestions: [], degraded: false })),
   addCardToDeck,
   removeCardFromDeck,
-  keepAutoCard: vi.fn(),
   deleteDeck: vi.fn(),
   renameDeck: vi.fn(),
 }));

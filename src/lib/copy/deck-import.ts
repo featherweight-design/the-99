@@ -563,8 +563,6 @@ export const deckImportCopy = {
     },
 
     diff: {
-      /** The auto tag on a row the update added for you. */
-      auto: "auto",
       heading: "What this list changes",
       // Said above the preview's groups on a deck that has a version: what this
       // paste changes becomes a DRAFT, and nothing about the deck's claims moves

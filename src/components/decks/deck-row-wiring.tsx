@@ -1,6 +1,6 @@
 "use client";
 // What a deck surface calls to change or look up anything, handed down rather than imported: the row's writes (remove, the
-// basics stepper, undo), the two parts that write or read per-player data (the auto tag, the other-ways press), and the
+// basics stepper, undo), the part that reads per-player data (the other-ways press), and the
 // description box's `[[` card lookup (the Analysis empty state). The builder shell, which holds every one of these, mounts
 // `LIVE_ROW_WIRING` (`deck-row-wiring-live.ts`) around everything it draws, and a host that draws a writable row or the
 // description box without it gets dead controls, so any new such host mounts it too. A surface that draws them with no wiring
@@ -12,7 +12,6 @@ import { createContext, useContext, useEffect, type ReactNode } from "react";
 import type { addCardToDeck, pullCardFromDeck, removeCardFromDeck, setBasicQuantity } from "../../app/decks/actions";
 import type { OtherWaysPress } from "../social/spare-markers";
 import type { searchDescriptionCards } from "../cards/description-tag-search";
-import type { AutoTag } from "./auto-tag";
 
 export type DeckRowWiring = {
   removeCard: typeof removeCardFromDeck;
@@ -24,7 +23,6 @@ export type DeckRowWiring = {
   searchTuningNotesCards: (query: string) => ReturnType<typeof searchDescriptionCards>;
   /** The `[[` card lookup of a deck's description box (the Analysis empty state). */
   searchDescriptionCards: typeof searchDescriptionCards;
-  AutoTag: typeof AutoTag;
   OtherWaysPress: typeof OtherWaysPress;
 };
 
@@ -49,7 +47,6 @@ export const INERT_ROW_WIRING: DeckRowWiring = {
   pullCard: async () => ({ ok: false, message: "" }),
   searchDescriptionCards: async () => null,
   searchTuningNotesCards: async () => null,
-  AutoTag: () => <></>,
   OtherWaysPress: () => <></>,
 };
 

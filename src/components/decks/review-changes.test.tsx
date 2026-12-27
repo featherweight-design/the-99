@@ -83,7 +83,7 @@ type Row = Parameters<typeof ReviewChanges>[0]["rows"]["in"][number];
 
 const row = (over: Partial<Row> = {}): Row => ({
   oracleId: "o1", name: "Sol Ring", typeLine: "Artifact", cardTypeGroup: "Artifacts",
-  role: "ramp" as const, owned: true, quantity: 1, auto: false,
+  role: "ramp" as const, owned: true, quantity: 1,
   printedName: null, printedSetCode: null, printedCollectorNumber: null,
   cmc: 1, direction: "in" as const, from: 0, to: 1, bucket: "free" as const,
   shortfall: 0, ...over,
@@ -793,6 +793,29 @@ describe("ReviewChanges", () => {
     ).toBeTruthy();
     expect(screen.getByText(deckVersioningCopy.review.firstLede)).toBeTruthy();
     expect(screen.queryByText(deckVersioningCopy.review.heading(0, 1))).toBeNull();
+  });
+
+  // Discard before the first commit: the same control and question, in the commit sheet's bar and in the folded one.
+  it.each([true, false])("offers Discard on a deck with no version (commit sheet open: %s)", (commitOpen) => {
+    render(
+      <ReviewChanges mix={TEST_MIX}
+        deckId="d"
+        deckName="Korvold"
+        rows={{ in: [], out: [] }}
+        {...SHAPE}
+        state={BREW}
+        cardCount={CARD_COUNT}
+        commitOpen={commitOpen}
+      />,
+    );
+    act(() => {
+      screen.getByRole("button", { name: deckVersioningCopy.pending.discardCta }).click();
+    });
+    expect(screen.getByText(deckVersioningCopy.discard.brew.question(CARD_COUNT))).toBeTruthy();
+    act(() => {
+      screen.getByRole("button", { name: deckVersioningCopy.discard.cancel }).click();
+    });
+    expect(screen.getByRole("button", { name: deckVersioningCopy.pending.discardCta })).toBeTruthy();
   });
 
   // Nothing moved at all: not a state the route admits, and there is one

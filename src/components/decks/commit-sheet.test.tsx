@@ -77,7 +77,7 @@ type Row = Parameters<typeof CommitSheet>[0]["rows"]["in"][number];
 
 const row = (oracleId: string, name: string, over: Partial<Row> = {}): Row => ({
   oracleId, name, typeLine: "Artifact", cardTypeGroup: "Artifacts",
-  role: "ramp" as const, owned: false, quantity: 1, auto: false,
+  role: "ramp" as const, owned: false, quantity: 1,
   printedName: null, printedSetCode: null, printedCollectorNumber: null,
   cmc: 1, direction: "in" as const, from: 0, to: 1, bucket: "unowned" as const,
   shortfall: 1, ...over,
@@ -244,10 +244,22 @@ describe("CommitSheet", () => {
     expect(deckText).toContain("Jeweled Lotus");
   });
 
-  // Review R1: a commit retires `auto`, so the lede says it keeps them.
-  it("says the commit keeps the deck's auto cards", () => {
-    sheet({ autoCount: 14 });
-    expect(screen.getByText(copy.lede(3, 8, 2, 14))).toBeTruthy();
+  // Discard before the first commit: the host's control beside Cancel, and its question over the bar alone.
+  it("draws the host's Discard beside Cancel, and none without one", () => {
+    sheet({ discardTrigger: <button type="button">Throw it away</button> });
+    const row = screen.getByRole("button", { name: copy.cancel }).parentElement!;
+    expect(row.contains(screen.getByRole("button", { name: "Throw it away" }))).toBe(true);
+    cleanup();
+    sheet();
+    expect(screen.getByRole("button", { name: copy.cancel }).parentElement!.querySelectorAll("button")).toHaveLength(1);
+  });
+
+  it("gives the bar to the discard question and keeps the note field", () => {
+    sheet({ discardConfirm: <p>Really?</p> });
+    expect(screen.getByText("Really?")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: copy.cancel })).toBeNull();
+    expect(screen.queryByRole("button", { name: copy.cta(3) })).toBeNull();
+    expect(screen.getByRole("textbox", { name: copy.noteLabel })).toBeTruthy();
   });
 
   // Store choice, call 6: a whole-list link, so a store with no cart gets none, though the buy block still draws.

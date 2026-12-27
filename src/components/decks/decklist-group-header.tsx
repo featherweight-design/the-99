@@ -2,10 +2,7 @@
 // Server-pure (no "use client" directive).
 // §Decklist Group, §`Couldn't identify` group header (design table).
 
-// src/lib/copy/recommendations is imported here so the auto-count clause
-// ("9 · 9 auto") comes from the copy module rather than a bare inline string.
 import type { ReactNode } from "react";
-import { recommendationsCopy } from "../../lib/copy/recommendations";
 import { Chevron } from "../ui/chevron";
 
 interface DecklistGroupHeaderProps {
@@ -41,13 +38,6 @@ interface DecklistGroupHeaderProps {
    */
   gapClause?: string;
   /**
-   * How many cards in this group carry the `auto` flag. When > 0, the count
-   * span reads "{count} · {autoCount} auto" using recommendationsCopy.auto.groupCount.
-   * Zero means no auto clause — "9 · 0 auto" would be noise for groups where
-   * the player has already kept or removed everything.
-   */
-  autoCount?: number;
-  /**
    * A group the reader can fold: the heading becomes the control (`aria-expanded`, naming the panel it
    * hides), with the app's chevron after it, as the Stats cards draw theirs. 44px tall on a phone. Omit
    * for a group that never folds, which is every other.
@@ -77,7 +67,6 @@ export function DecklistGroupHeader({
   headingLevel = 3,
   focusable = false,
   gapClause,
-  autoCount = 0,
   toggle,
   diamond = false,
   menu,
@@ -146,9 +135,7 @@ export function DecklistGroupHeader({
             style={{ color: diamond ? "var(--accent-text)" : countColor }}
             aria-hidden={headingId ? true : undefined}
           >
-            {autoCount > 0
-              ? `${count} · ${recommendationsCopy.auto.groupCount(String(autoCount))}`
-              : count}
+            {count}
           </span>
         )}
         {after}

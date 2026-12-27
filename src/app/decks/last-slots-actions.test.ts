@@ -611,7 +611,7 @@ describe("undoFillPass", () => {
     expect(stamped()).toBe(false);
   });
 
-  // `keepAutoCard` clears the flag without taking the deck lock, so a keep can
+  // A write that clears the flag without the deck lock (a keep) can
   // land between the undo's read and its writes. Both predicates re-check
   // `auto = true` and match nothing; the count has to say so rather than
   // reporting what the read predicted.

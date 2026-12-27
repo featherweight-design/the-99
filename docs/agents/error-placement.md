@@ -20,7 +20,7 @@ This covers refusals and failures of presses and reads. Success receipts follow 
 **W3. On the page, the thing is in its place after the rollback: a line under it.**
 - Judge by where the thing is **after** the failure, not by what the press meant to do. A row that was removed, folded under Done, or swapped at the press and is back in its place gets its line under that row.
 - A chip, toggle or stepper inside a row that stays reports under the row.
-- A press on a whole list (Apply all, sweep, Keep all, Done) reports under the control that was pressed, if that control is still on screen. If it isn't, use W4.
+- A press on a whole list (Apply all, Done) reports under the control that was pressed, if that control is still on screen. If it isn't, use W4.
 - A failed read inside a surface (a list that didn't load, a sheet's data) stays in that surface with Try again.
 
 **W4. Nothing is left on screen to hold a line: the page's toast, naming the thing.**
@@ -77,9 +77,7 @@ Taken from a read-only sweep of `src/components` at d38567e. Lines are approxima
 | decks/token-row.tsx:124; rule-zero/table-live.tsx:128,153; commanders/hide-commander.tsx:94; admin/show-button.tsx; wishlist/wishlist-search.tsx:157,183 | Row presses | Toast, row stays | W3 |
 | decks/suggested-changes-run.tsx:707 | Pick in the add or cut column | One line under both columns | W3 under the row |
 | decks/provenance-line.tsx:198 | Undo on one ledger line | Line under the whole ledger | W3 under that line |
-| decks/auto-tag.tsx:88 | auto / keep chip | Line inside the chip's span | W3 under the row |
 | decks/tuning-panel.tsx:1479 | Limits chips and toggles | One line under the limits box | W3 under the box is acceptable (it is the pressed control's container); keep it |
-| decks/decklist.tsx:969,1282 | Sweep, keep all, undo from the auto banner | Grey line at the top of the list | W3 under the banner if it stays, else W4; R3 ink |
 
 Look fixes (R1/R3): the copies of the delete pane's old line (shelf-menu, spine-mobile, precon-link-dialogs, start-precon; partner-add-confirm and change-commander-sheet moved 2026-12-19), spine-desktop.tsx:669, guided-run-view.tsx:139,229, whats-new 12.5px lines, stand-in-limit.tsx:191, decklist.tsx:969, and copy-editor/tray.tsx:97 all move to MutationError or the confirm banner. The errors in revert-confirm.tsx:301, history-list, signature-picker, synopsis-overview and rule-zero change-deck are drawn in body ink and need the warning ink.
 

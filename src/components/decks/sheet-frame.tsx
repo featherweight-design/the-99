@@ -12,7 +12,7 @@ export const FOOT_BUTTON_BASE =
 
 /**
  * The pass sheet's frame (`Pass Sheet.dc.html` `.bs`/`.md`): `ModalChrome` with the `.hd2` head
- * (eyebrow, title, lead), the body as given, and the `.sf` foot (an optional Undo or note, then
+ * (eyebrow, title, lead), the body as given, and the `.sf` foot (an optional Undo, then
  * Done). Shared with the combos-one-piece-away list (`combos-close-sheet.tsx`), which adds the 900
  * modal and one held height.
  */
@@ -23,7 +23,6 @@ export function SheetFrame({
   closeLabel,
   onClose,
   undo,
-  note,
   width = 600,
   fit = false,
   hold = false,
@@ -41,9 +40,6 @@ export function SheetFrame({
   closeLabel: string;
   onClose: () => void;
   undo?: React.ReactNode;
-  /** A line of words in Undo's place when the sheet has no Undo: centred above Done at 390, at the left where Undo
-   *  stands from md. Not a press. */
-  note?: string;
   width?: 600 | 900;
   /** The phone sheet sizes to its rows (`ModalChrome`'s `fit`). */
   fit?: boolean;
@@ -81,13 +77,10 @@ export function SheetFrame({
       back={back}
       foot={back || !done ? undefined : (
         <div
-          className={`flex items-center gap-[8px] px-[14px] pt-[12px] pb-[26px] md:px-[16px] md:pb-[14px] [border-top:1px_solid_var(--border)] ${
-            note ? "flex-col md:flex-row" : "flex-wrap"
-          }`}
+          className="flex flex-wrap items-center gap-[8px] px-[14px] pt-[12px] pb-[26px] md:px-[16px] md:pb-[14px] [border-top:1px_solid_var(--border)]"
         >
           {undo}
-          {note ? <p className="m-0 text-center font-mono text-[11px] text-[color:var(--fg-faint)] md:text-left">{note}</p> : null}
-          <PrimaryButton onClick={onClose} className={`${note ? "w-full md:w-auto" : "flex-1 md:flex-none"} ${FOOT_BUTTON_BASE} md:ml-auto`}>
+          <PrimaryButton onClick={onClose} className={`flex-1 md:flex-none ${FOOT_BUTTON_BASE} md:ml-auto`}>
             {doneLabel}
           </PrimaryButton>
         </div>

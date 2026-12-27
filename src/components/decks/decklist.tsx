@@ -51,7 +51,7 @@ import { DeckStatsView } from "./deck-stats-view";
 import { DeckNotesPanel } from "./notes/deck-notes-panel";
 import { NO_NOTES, type DeckNotesView } from "../../lib/decks/notes-types";
 import { useDeckPanel } from "./deck-panel";
-import { DECK_VIEW_KEY, DeckBarPanel, GroupToggle, isDeckView, type AutoControls } from "./group-toggle";
+import { DECK_VIEW_KEY, DeckBarPanel, GroupToggle, isDeckView } from "./group-toggle";
 import { deckCardComparator } from "../../lib/decks/sort-cards";
 import {
   DECK_SORT_STORAGE_KEY,
@@ -73,8 +73,6 @@ import { useStoredView } from "../ui/use-stored-view";
 import { readRaw } from "../ui/local-store";
 import type { PendingChangeMove } from "./pending-change";
 import { UnresolvedGroup } from "./unresolved-group";
-import { SweepReceipt } from "./clear-auto";
-import type { SweptRow } from "../../app/decks/actions";
 import { KEY_BOX, MarkKey } from "./mark-key";
 import { ShoppingKey } from "./shopping-key";
 import { buildMarkKeyEntries } from "./mark-key-entries";
@@ -205,20 +203,6 @@ type DecklistProps = {
   onGroupingChange: (g: "type" | "role" | "tag" | "owned") => void;
   /** The phone unmounts the quick-add bar while a resolution expander is open. */
   onUnresolvedExpandedChange?: (expanded: boolean) => void;
-  /** Number of untouched auto cards — passed to the group toolbar. */
-  autoCount?: number;
-  /** Whether a sweep is in-flight. */
-  sweepPending?: boolean;
-  keepAllPending?: boolean;
-  /** The swept rows held for Undo. Null = no pending undo. */
-  sweptRows?: SweptRow[] | null;
-  /** Error string from a failed sweep, keep-all or undo. One line for the whole
-      auto lifecycle: the three are mutually exclusive on screen, and each
-      message names its own write. */
-  autoError?: string | null;
-  /** Forwarded whole to GroupToggle, which owns why the pair is one prop. */
-  autoControls?: AutoControls;
-  onRestoreAuto?: () => void;
   /**
    * EDHREC inclusion % for each unowned card in the deck, keyed by oracleId.
    * Cards with no figure are absent from the map — never stored as 0.
@@ -260,10 +244,6 @@ type DecklistProps = {
    *  handler is absent on a list that offers no locks, and so is every control it draws. */
   lockMode?: boolean;
   onLockModeChange?: (on: boolean) => void;
-  /** Auto copies whose card is locked (T3), for Clear's label. */
-  lockedAutoCount?: number;
-  /** Locked auto copies the last sweep left, for the receipt's second clause. */
-  sweptLockedCount?: number;
 };
 
 /** Module-scoped, so the default does not hand a fresh map to the provider on
@@ -305,13 +285,6 @@ export function Decklist({
   onLandTool,
   onGroupingChange,
   onUnresolvedExpandedChange,
-  autoCount = 0,
-  sweepPending = false,
-  keepAllPending = false,
-  sweptRows = null,
-  autoError = null,
-  autoControls,
-  onRestoreAuto,
   shoppingFigures = {},
   newestAsOf,
   provenance = null,
@@ -321,8 +294,6 @@ export function Decklist({
   mix,
   lockMode = false,
   onLockModeChange,
-  lockedAutoCount = 0,
-  sweptLockedCount = 0,
 }: DecklistProps) {
   // The view persists and does not touch the URL. It is a reading preference,
   // not a description of what is on screen — `/collection`'s `?view=` answers
@@ -499,7 +470,7 @@ export function Decklist({
     : proxyCopy.key.regionAria;
 
   // The key line holds EITHER the key OR the mode's line, never both (toolbar addendum F3): the
-  // same position, above the sweep receipt and the groups. The count is locked CARDS, one per
+  // same position, above the groups. The count is locked CARDS, one per
   // oracle id (T3), over the whole deck: the mode only runs under `All`, where that is the view.
   const lockedCardCount = cards.filter((c) => c.locked).length;
   // BOTH VIEWS since Locked 4b, and the mode is KEPT across List and Card (the addendum's rule):
@@ -541,7 +512,6 @@ export function Decklist({
   const lockProps = {
     lockMode,
     onLockModeChange,
-    lockedAutoCount,
   };
 
   // ONE SORT PER FILTER, both remembered together. `All` keeps its own order
@@ -661,10 +631,6 @@ export function Decklist({
   // list on screen. Recomputed with the rest of this render, so a ✕ moves the
   // basket and the total in one step.
   const shoppingList = billedRows(shoppingCards).map((c) => ({ name: c.name, quantity: c.quantity }));
-
-  // The receipt counts cards, not rows: a swept basic-land row carries its
-  // whole stack in `quantity`, and undo puts every copy back.
-  const sweptCount = (sweptRows ?? []).reduce((n, r) => n + r.quantity, 0);
 
   // Shopping hides the unresolved group outright. The rows are outside the
   // shopping count by definition, so listing them here would offer the player
@@ -1032,24 +998,6 @@ export function Decklist({
     // nonsense.
     const openSlots = Math.max(0, bodySize - built);
 
-    // The auto lifecycle's refusals — a sweep, a keep-all or an undo — and the
-    // sweep's receipt. Shared by both branches below: a sweep usually empties
-    // this tab (bought cards are the fill's), so leaving the receipt out of the
-    // empty state would strand Undo behind a tab switch at exactly the moment
-    // the player is most likely to want it.
-    const autoBanner = (
-      <>
-        {autoError && (
-          <p role="alert" className="font-mono text-[11px] mb-[10px] text-fg-locked">
-            {autoError}
-          </p>
-        )}
-        {sweptRows && sweptRows.length > 0 && onRestoreAuto && (
-          <SweepReceipt removed={sweptCount} stayed={sweptLockedCount} onUndo={onRestoreAuto} />
-        )}
-      </>
-    );
-
     // Empty shopping list — branch on whether the deck was ever filled.
     // The compliment ("Nothing to buy. Your collection covered it.") belongs only to
     // a deck the fill actually ran on. A deck the player built by hand that
@@ -1072,10 +1020,6 @@ export function Decklist({
             onGroupingChange={onGroupingChange}
             view={view}
             onViewChange={chooseView}
-            autoCount={autoCount}
-            sweepPending={sweepPending}
-            keepAllPending={keepAllPending}
-            autoControls={autoControls}
             priceSummary={priceSummary}
             provenance={provenance}
             shoppingCards={shoppingList}
@@ -1089,9 +1033,6 @@ export function Decklist({
           />
           <DeckBarPanel value={filter}>
           <div data-keys-head="" className={`${KEYS_HEAD} mx-[16px] md:mx-[26px] mt-[12px] md:mt-[14px]`}>{keyLine}</div>
-          <div className="px-[16px] pt-[12px] md:px-[26px] md:pt-[14px] empty:hidden">
-            {autoBanner}
-          </div>
           {/* Shopping with nothing on it (Hugh, 2026-12-20: every empty state carries a graphic): the Notes
               frame, the Shopping mark above the words on the phone and beside them from md. A filled deck
               keeps its win; an unfilled one says the plain fact with a heading of its own. */}
@@ -1167,10 +1108,6 @@ export function Decklist({
           onGroupingChange={onGroupingChange}
           view={view}
           onViewChange={chooseView}
-          autoCount={autoCount}
-          sweepPending={sweepPending}
-          keepAllPending={keepAllPending}
-          autoControls={autoControls}
           priceSummary={priceSummary}
           provenance={provenance}
           shoppingCards={shoppingList}
@@ -1192,7 +1129,6 @@ export function Decklist({
                 on the switch to Shopping, so the key line is the mark key. */}
             <ShoppingKey shoppingCount={shoppingCount} rowMarks={markKey}>{keyLine}</ShoppingKey>
           </div>
-          {autoBanner}
 
           {/* Intro line — sans (default family), 12.5px phone / 13.5px desktop,
               --fg-body per design §Shopping intro. font-mono was wrong. */}
@@ -1341,10 +1277,6 @@ export function Decklist({
         onGroupingChange={onGroupingChange}
         view={view}
         onViewChange={chooseView}
-        autoCount={autoCount}
-        sweepPending={sweepPending}
-        keepAllPending={keepAllPending}
-        autoControls={autoControls}
         priceSummary={priceSummary}
         provenance={provenance}
         shoppingCards={shoppingList}
@@ -1365,24 +1297,6 @@ export function Decklist({
       <HoverPreviewProvider className="px-[16px] py-[12px] md:px-[26px] md:py-[14px]">
         {/* The key opens the list, in its own box: met before the first row, on a page too long to scroll to a foot. */}
         <div data-keys-head="" className={`${KEYS_HEAD} mb-[14px]`}>{keyLine}</div>
-        {/* A refused sweep, keep-all or undo. Each message names its own write:
-            the sweep and the keep leave the deck as it was, an undo does not. */}
-        {autoError && (
-          <p
-            role="alert"
-            className="font-mono text-[11px] mb-[10px] text-fg-locked"
-          >
-            {autoError}
-          </p>
-        )}
-        {/* Sweep receipt — one strip above the first group. */}
-        {sweptRows && sweptRows.length > 0 && onRestoreAuto && (
-          <SweepReceipt
-            removed={sweptCount}
-            stayed={sweptLockedCount}
-            onUndo={onRestoreAuto}
-          />
-        )}
         {/* By tag with no tags yet: one line, then the whole list as the open No tag group. */}
         {grouping === "tag" && !anyTag && groups.length > 0 && (
           <p data-tags-empty className="m-0 mb-[4px] font-mono text-[11px] text-[color:var(--fg-faint)]">{deckCardTagsCopy.emptyLine}</p>
