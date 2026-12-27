@@ -248,14 +248,29 @@ describe("ScannerView", () => {
   });
 
   it("announces an added card (V5), and the count card turns to show it", () => {
-    draw({ panel: { kind: "added", name: "Sol Ring" }, count: 4, flipTo: "https://img/sol" });
+    draw({ panel: { kind: "added", guess: SOL, count: 1, settling: false }, count: 4, flipTo: "https://img/sol" });
     const card = screen.getByTestId("scan-count-card");
     expect(card.hasAttribute("data-flip")).toBe(true);
     expect(card.querySelector("img")?.getAttribute("src")).toBe("https://img/sol");
     expect(screen.getByTestId("scan-flight").getAttribute("aria-hidden")).toBe("true");
     expect(panel().closest("[aria-live=polite]")).toBeTruthy();
     expect(panel().textContent).toContain(copy.view.added("Sol Ring"));
-    expect(panel().textContent).toContain(copy.view.next);
+    // Auto says how to add another from the first frame, in the panel that stays.
+    expect(within(panel()).getByRole("status").textContent).toBe(copy.view.takeOut);
+  });
+
+  it("confirms with Add another copy in it in Normal, the count once there are two, and Next card for a token", () => {
+    const p = draw({ mode: "normal", panel: { kind: "added", guess: SOL, count: 1, settling: false } });
+    expect(panel().textContent).not.toContain("×");
+    fireEvent.click(screen.getByRole("button", { name: copy.again.addAnother }));
+    expect(p.onAdd).toHaveBeenCalledTimes(1);
+    cleanup();
+    draw({ mode: "normal", panel: { kind: "added", guess: SOL, count: 2, settling: false } });
+    expect(within(panel()).getByText("×2")).toBeTruthy();
+    cleanup();
+    draw({ mode: "normal", panel: { kind: "added", guess: { ...SOL, kind: "token" }, count: 1, settling: false } });
+    expect(within(panel()).queryByRole("button")).toBeNull();
+    expect(within(panel()).getByText(copy.view.next)).toBeTruthy();
   });
 
   it("offers the closest three when not sure, with the sleeve line and None of these (V6)", () => {

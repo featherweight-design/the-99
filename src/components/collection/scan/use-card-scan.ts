@@ -15,7 +15,7 @@ import { scanMark } from "../../../lib/scan/marks";
 import { scanThumb } from "./scan-view";
 import { readScanMode, writeScanMode } from "./mode-memory";
 import type { ScanGuess, ScanMode, ScanScreen } from "./scan-view";
-import { scanScreen, toScanGuess } from "./screen-state";
+import { addedLeft, scanScreen, toScanGuess } from "./screen-state";
 import type { ScanTimer } from "../../../lib/scan/timing";
 
 /** One read of the camera: the detector's and embedder's answer for the frame (2c's module, injected), whether it
@@ -57,10 +57,19 @@ export async function addKept(out: AddOutcome): Promise<boolean> {
 /** What the scanner saw when a card was taken: its closest cards and its photo. */
 /** `empties` is how many empty frames had been read when the card was taken: an add that lands after the frame
  * emptied is a card already out of view, so the next one in is a new copy (R2), not a duplicate (R1). */
-type Snap = { named: ScanGuess[]; crop: Float32Array | null; empties: number };
+type Snap = { named: ScanGuess[]; crop: Float32Array | null; empties: number; answer: object | null };
 
-/** How long the added panel and the tray's flip stay up (READINESS: "about 0.8s"). */
+/** The confirmation of the card just added. `mark` is its add's; `gone`: the frame emptied since, for good; `left`:
+ * another card answered in its place, taken back if this one answers again. */
+type Added = {
+  mark: object; guess: ScanGuess; answer: object | null; gone: boolean; left: boolean;
+  owned: { have: number; after: number } | null;
+};
+
+/** How long the tray's flip lasts, and the least the added panel stays up once its card is gone (READINESS: "about 0.8s"). */
 export const ADDED_MS = 800;
+/** How long the card just added may go unread, a hand or a blur in the way, before its confirmation lets go. */
+export const ADDED_UNSEEN_MS = 1500;
 /** How long frames must stay dark before the dark line shows. */
 export const DARK_HOLD_MS = 1000;
 /** The longest the read loop waits on the server before it reads a frame anyway. A lookup answers in about 100ms. */
@@ -148,7 +157,9 @@ export function useCardScan(
   const [server, setServer] = useState<ServerState>({ kind: "idle" });
   const [read, setRead] = useState<{ cardInView: boolean; dark: boolean }>({ cardInView: false, dark: false });
   const [held, setHeld] = useState<ScanGuess | null>(null);
-  const [added, setAdded] = useState<{ name: string; imageUri: string | null; owned?: { have: number; after: number } | null } | null>(null);
+  const [lastConfirmed, setAdded] = useState<Added | null>(null);
+  // The add whose first `ADDED_MS` are still running: its panel stands whatever the camera sees, and the tray flips.
+  const [fresh, setFresh] = useState<object | null>(null);
   // The list as the last render saw it, for an add's `after` (token scan pick A3), read before the add lands.
   const listedRef = useRef(listed);
   useEffect(() => {
@@ -247,9 +258,25 @@ export function useCardScan(
           depsRef.current.timer?.emptied();
           taken.current = null;
           setLastAdded((l) => (l && !l.emptiedSince ? { ...l, emptiedSince: true } : l));
+          setAdded((a) => (a && !a.gone ? { ...a, gone: true } : a));
         }
+        noteAdded(s);
       },
     );
+    const noteAdded = (s: ServerState) => setAdded((a) => {
+      const left = a && addedLeft({ oracleId: a.guess.oracleId, answer: a.answer }, s);
+      return a && left !== null && left !== a.left ? { ...a, left } : a;
+    });
+    // The frames' own word: the server's state for this frame, and how long the card it answered for has gone unseen
+    // with something else in view (a frame that empties ends the confirmation through the callback above).
+    let unseen: number | null = null;
+    const publish = (s: ServerState, at: number) => {
+      setServer(s);
+      noteAdded(s);
+      if (s.kind !== "idle") unseen = null;
+      else if (unseen === null) unseen = at;
+      else if (at - unseen >= ADDED_UNSEEN_MS) setAdded((a) => (a && !a.left ? { ...a, left: true } : a));
+    };
     (async () => {
       let failures = 0;
       while (!stop) {
@@ -265,7 +292,8 @@ export function useCardScan(
           failures++;
           if (failures === READ_FAILURES_TOLD) onProblemRef.current("noStart");
           setRead({ cardInView: false, dark: false });
-          setServer(scanner.frame({ kind: "none" }, now()));
+          const failedAt = now();
+          publish(scanner.frame({ kind: "none" }, failedAt), failedAt);
           await new Promise((res) => setTimeout(res, Math.min(4000, 250 * 2 ** Math.min(failures, 4))));
           continue;
         }
@@ -281,7 +309,7 @@ export function useCardScan(
         // its callback, so a press never adds the card that was in view before this one.
         // A frame of a camera with no picture yet runs no model, so it is not a read.
         if (videoEl.videoWidth > 0) depsRef.current.timer?.frame(t, at, r.frame.kind === "card");
-        setServer(scanner.frame(r.frame, now(), t));
+        publish(scanner.frame(r.frame, now(), t), at);
         // Always hand the browser a turn: a read that answers at once (the camera has no size yet, or no card)
         // would otherwise spin this loop on resolved promises and starve the very events that give the video its size.
         await afterPaint();
@@ -313,12 +341,16 @@ export function useCardScan(
     lastProblem.current = server.kind;
   }, [server, onProblem]);
 
-  // The added panel and the flip clear themselves.
   useEffect(() => {
-    if (!added) return;
-    const t = setTimeout(() => setAdded(null), ADDED_MS);
+    if (!fresh) return;
+    const t = setTimeout(() => setFresh(null), ADDED_MS);
     return () => clearTimeout(t);
-  }, [added]);
+  }, [fresh]);
+  // The confirmation stands for its first moment, then for as long as its card is the one in view and on the list. A
+  // token's gives way to the pick, whose tiles say how many are on (token scan pick P6).
+  const isFresh = lastConfirmed !== null && lastConfirmed.mark === fresh;
+  const stands = lastConfirmed !== null && !lastConfirmed.gone && !lastConfirmed.left && lastConfirmed.guess.kind !== "token" && (listed.get(lastConfirmed.guess.oracleId) ?? 0) > 0;
+  const added = isFresh || stands ? lastConfirmed : null;
 
   const inputs = { blocked, server, cardInView: read.cardInView, dark: read.dark, held, added, onList: listed, lastAdded, dismissed };
   // The screen as the camera reads it, before Normal's printing step takes the panel over.
@@ -342,7 +374,7 @@ export function useCardScan(
     depsRef.current.timer?.answered(now());
   }, [answerShown, answer, now]);
   const snapNow = useCallback(
-    (): Snap => ({ named: server.kind === "match" ? server.result.guesses.slice(0, 3).map(toScanGuess) : [], crop: lastCrop.current, empties: empties.current }),
+    (): Snap => ({ named: server.kind === "match" ? server.result.guesses.slice(0, 3).map(toScanGuess) : [], crop: lastCrop.current, empties: empties.current, answer: server.kind === "match" ? server.result : null }),
     [server],
   );
 
@@ -391,7 +423,7 @@ export function useCardScan(
       const mark = { oracleId: g.oracleId, emptiedSince: empties.current !== snap.empties };
       // A token the reader already holds says the count it lands at (token scan pick A3): this copy and any on the list.
       const have = g.kind === "token" ? (g.owned ?? 0) : 0;
-      const shown = { name: g.name, imageUri: g.imageUri, owned: have > 0 ? { have, after: have + onListBefore + 1 } : null };
+      const owned = have > 0 ? { have, after: have + onListBefore + 1 } : null;
       // The mark this add replaced: a take-back puts it back, so the copy added before it is still the duplicate
       // (R1) and the card in view is not taken again and again.
       let before: typeof lastAdded = null;
@@ -399,14 +431,15 @@ export function useCardScan(
         before = prev;
         return mark;
       });
-      setAdded(shown);
+      setAdded({ mark, guess: g, answer: snap.answer, gone: mark.emptiedSince, left: false, owned });
+      setFresh(mark);
       if (out !== true) {
         void out.settled.then((kept) => {
           if (kept) return;
           // Taken back: the panel, the flip and the duplicate rule let go of it, and the answer it came from is not
           // taken again while it stays in view (a failed take never was). The tray's count follows the list.
           takenBack.current.add(mark);
-          setAdded((a) => (a === shown ? null : a));
+          setAdded((a) => (a?.mark === mark ? null : a));
           // Two adds in flight can fail in either order: the mark this one replaced is put back only while it still
           // stands for a card on the list, and a newer card's mark is never touched.
           setLastAdded((l) => markAfterTakeBack(l, mark, before, takenBack.current));
@@ -537,7 +570,8 @@ export function useCardScan(
     writeScanMode(depsRef.current.storage === undefined ? safeLocalStorage() : depsRef.current.storage, m);
   }, [stopChoosing, now]);
 
-  const current = screen.kind === "scanning" && screen.panel.kind === "sure" ? screen.panel.guess : null;
+  // The confirmation's Add another copy is a press on the card it confirms.
+  const current = screen.kind === "scanning" && (screen.panel.kind === "sure" || screen.panel.kind === "added") ? screen.panel.guess : null;
   const notSure = screen.kind === "scanning" && (screen.panel.kind === "notSure" || screen.panel.kind === "pickToken") ? screen.panel.guesses : [];
 
   return {
@@ -545,7 +579,7 @@ export function useCardScan(
     mode,
     torch: { available: torch.handle?.available ?? false, on: torch.on },
     count: [...listed.values()].reduce((a, b) => a + b, 0),
-    flipTo: added?.imageUri ?? null,
+    flipTo: isFresh ? lastConfirmed.guess.imageUri : null,
     attachVideo: setVideoEl,
     setMode,
     toggleTorch: () => {
@@ -568,6 +602,7 @@ export function useCardScan(
         named: server.kind === "match" ? server.result.guesses.slice(0, 3).map(toScanGuess) : [],
         crop: lastCrop.current,
         empties: empties.current,
+        answer,
       };
       setHeld(current);
     },
@@ -591,7 +626,7 @@ export function useCardScan(
       if (!g) return;
       // Token scan pick P2: a token is one copy at a tap in either mode, with no printing step.
       if (mode === "fast" || g.kind === "token") return void commit(g);
-      choose(g, { named: notSure, crop: lastCrop.current, empties: empties.current }, answer);
+      choose(g, { named: notSure, crop: lastCrop.current, empties: empties.current, answer }, answer);
     },
     choosePrinting: (printing) => {
       const c = choosing;

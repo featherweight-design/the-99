@@ -296,7 +296,7 @@ function Panel(p: ScannerViewProps & { panel: ScanPanel }) {
   const phone = p.layout === "phone";
   const { panel } = p;
   const H = phone ? HEAD : HEAD_DESK;
-  const gap = panel.kind === "added" ? "gap-[6px]" : panel.kind === "notSure" || panel.kind === "pickToken" ? "gap-[12px]" : "gap-[14px]";
+  const gap = panel.kind === "notSure" || panel.kind === "pickToken" ? "gap-[12px]" : "gap-[14px]";
   const box = phone ? `${PANEL_PHONE} ${gap}` : PANEL_DESK;
   switch (panel.kind) {
     case "looking": {
@@ -348,7 +348,7 @@ function Panel(p: ScannerViewProps & { panel: ScanPanel }) {
       // says so from the answer's own frame, before the add has even been handed over. A card that never left the
       // frame since it was added is the one sure card Auto does not take, and says how to add another.
       if (p.mode === "fast" && !panel.held && panel.again?.kind !== "duplicate") {
-        return <AddedPanel name={panel.guess.name} owned={null} box={phone ? `${PANEL_PHONE} gap-[6px]` : PANEL_DESK} head={H} />;
+        return <AddedPanel {...p} panel={{ kind: "added", guess: panel.guess, count: (panel.again?.count ?? 0) + 1, settling: false }} box={box} />;
       }
       return <SurePanel {...p} panel={panel} box={box} />;
     case "choose":
@@ -375,7 +375,7 @@ function Panel(p: ScannerViewProps & { panel: ScanPanel }) {
         </div>
       );
     case "added":
-      return <AddedPanel name={panel.name} owned={panel.owned ?? null} box={box} head={H} />;
+      return <AddedPanel {...p} panel={panel} box={box} />;
     case "pickToken":
       // Token scan pick (Hugh, 2026-12-11): a token never goes on by itself, in Auto or Normal. The Not sure panel's
       // tiles and links, each tile tagged; a tap is one copy. A token already on the list says so on its tile.
@@ -522,36 +522,59 @@ export function Thumb({ guess, className }: { guess: ScanGuess; className: strin
   );
 }
 
-function AddedPanel({ name, owned, box, head }: { name: string; owned: { have: number; after: number } | null; box: string; head: string }) {
+/**
+ * The confirmation, one panel for as long as its card is held up (Hugh, 2026-12-27: it used to give way to a second panel
+ * after 0.8s, which read as a flicker). The sure panel's own shape: the card, its check and name, its count once there
+ * is more than one, and how to add another copy, there from the first frame.
+ */
+function AddedPanel(p: ScannerViewProps & { panel: Extract<ScanPanel, { kind: "added" }>; box: string }) {
+  const phone = p.layout === "phone";
+  const { guess, count, owned } = p.panel;
+  // A token's next copy is a tap on the pick, which comes back by itself.
+  const more = guess.kind === "token" ? <p className={BODY}>{copy.view.next}</p> : <AddPress {...p} quiet label={copy.again.addAnother} />;
   return (
-    <div data-testid="scan-panel" data-state="added" className={box}>
-      <p className={head}>
-        <span aria-hidden="true" className="text-[color:var(--success)]">✓ </span>
-        {copy.view.added(name)}
-      </p>
-      {/* (token scan pick A3) A token already held: the count it lands at, the Add cards line's own words. */}
-      {owned && <p className="m-0 font-mono text-[12px] text-[color:var(--fg-muted)]">{collectionEditCopy.add.owned(owned.have, owned.after)}</p>}
-      <p className={BODY}>{copy.view.next}</p>
+    <div data-testid="scan-panel" data-state="added" className={p.box}>
+      <div className="flex items-center gap-[14px]">
+        <Thumb guess={guess} className={`flex-none rounded-[6px] shadow-[0_6px_14px_rgba(0,0,0,.4)] ${phone ? "h-[89px] w-[64px]" : "h-[70px] w-[50px]"}`} />
+        <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
+          <p className="m-0 text-[16px] font-semibold text-[color:var(--fg)]">
+            <span aria-hidden="true" className="text-[color:var(--success)]">✓ </span>
+            {copy.view.added(guess.name)}
+          </p>
+          <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">{guess.typeLine}</span>
+          {/* (token scan pick A3) A token already held: the count it lands at, the Add cards line's own words. */}
+          {owned ? (
+            <span className="font-mono text-[12px] text-[color:var(--fg-muted)]">{collectionEditCopy.add.owned(owned.have, owned.after)}</span>
+          ) : (
+            count > 1 && <span className="whitespace-nowrap font-mono text-[12px] text-[color:var(--success)]">{`×${count.toLocaleString("en-US")}`}</span>
+          )}
+        </div>
+        {!phone && more}
+      </div>
+      {phone && more}
     </div>
   );
 }
 
-function SurePanel(p: ScannerViewProps & { panel: Extract<ScanPanel, { kind: "sure" }>; box: string }) {
+/**
+ * How a sure or added card takes its press. Auto has none (Hugh, 2026-10-16): a sure card goes on by itself, and one
+ * that never left the frame is not taken again, so it says how to add another.
+ */
+function AddPress(p: ScannerViewProps & { label: string; quiet: boolean; held?: boolean }) {
   const phone = p.layout === "phone";
-  const { guess, held, again } = p.panel;
-  const label = again?.kind === "duplicate" ? copy.again.addAnother : again?.kind === "second" ? copy.again.addSecond : copy.view.add;
   // This press is down: a release adds only the press it ends, never one that began elsewhere or slid off.
   const down = useRef(false);
-  // Auto has no press (Hugh, 2026-10-16): a sure card goes on by itself (the Panel draws it added), and one that never
-  // left the frame is not taken again, so the panel says how to add another.
-  const press = p.mode === "fast" ? (
-    <p role="status" className={`m-0 leading-[1.5] ${phone ? "text-[14px]" : "max-w-[220px] text-[13px]"} text-[color:var(--fg-body)]`}>
-      {copy.view.takeOut}
-    </p>
-  ) : (
+  if (p.mode === "fast") {
+    return (
+      <p role="status" className={`m-0 leading-[1.5] ${phone ? "text-[14px]" : "max-w-[220px] text-[13px]"} text-[color:var(--fg-body)]`}>
+        {copy.view.takeOut}
+      </p>
+    );
+  }
+  return (
     <button
       type="button"
-      data-held={held ? "" : undefined}
+      data-held={p.held ? "" : undefined}
       onPointerDown={(e) => {
         // Only the primary button holds and adds: a right-click opens the context menu and nothing else.
         if (e.button !== 0) return;
@@ -596,14 +619,21 @@ function SurePanel(p: ScannerViewProps & { panel: Extract<ScanPanel, { kind: "su
       className={
         !phone
           ? BIG_DESK
-          : again?.kind === "duplicate"
+          : p.quiet
             ? BIG_OUTLINE
-            : `${BIG} ${held ? "scale-[.985] bg-[color:var(--accent-strong)]" : ""}`
+            : `${BIG} ${p.held ? "scale-[.985] bg-[color:var(--accent-strong)]" : ""}`
       }
     >
-      {label}
+      {p.label}
     </button>
   );
+}
+
+function SurePanel(p: ScannerViewProps & { panel: Extract<ScanPanel, { kind: "sure" }>; box: string }) {
+  const phone = p.layout === "phone";
+  const { guess, held, again } = p.panel;
+  const label = again?.kind === "duplicate" ? copy.again.addAnother : again?.kind === "second" ? copy.again.addSecond : copy.view.add;
+  const press = <AddPress {...p} label={label} quiet={again?.kind === "duplicate"} held={held} />;
   return (
     <div data-testid="scan-panel" data-state="sure" className={p.box}>
       {held && phone && (

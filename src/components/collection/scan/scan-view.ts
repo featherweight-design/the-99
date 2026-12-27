@@ -27,8 +27,13 @@ export type ScanPanel =
   | { kind: "looking" }
   | { kind: "unsure"; agreeing: 0 | 1 | 2 }
   | { kind: "sure"; guess: ScanGuess; held: boolean; again: null | { kind: "duplicate" | "second"; count: number } }
-  /** `owned`: a token the reader already held, its count before and after this copy (token scan pick A3). */
-  | { kind: "added"; name: string; owned?: { have: number; after: number } | null }
+  /**
+   * The confirmation (Hugh, 2026-12-27): drawn from the add until the card leaves the frame or another answers, with
+   * how to add another copy in it from the start, so nothing swaps in under a card still being held up. `count` is its
+   * copies on the list. `settling`: another card may be coming in, so the outline is not yet this card's. `owned`: a
+   * token the reader already held, its count before and after this copy (token scan pick A3).
+   */
+  | { kind: "added"; guess: ScanGuess; count: number; settling: boolean; owned?: { have: number; after: number } | null }
   | { kind: "notSure"; guesses: ScanGuess[]; sleeves: boolean }
   /**
    * Normal mode's printing step, in the camera (Hugh, 2026-10-16): the card read, and its printings once they load
@@ -70,11 +75,11 @@ export function outlineLook(screen: ScanScreen, torchOn = false): "dash" | "lit"
   if (screen.kind !== "scanning") return "dash";
   const p = screen.panel;
   // The light on (V9) reads green, as a sure answer does.
-  if (p.kind === "sure" || p.kind === "choose" || torchOn) return "ok";
+  if (p.kind === "sure" || p.kind === "choose" || (p.kind === "added" && !p.settling) || torchOn) return "ok";
   // A dark frame is being read even before a card settles (V7, V8): the outline lights.
   if (screen.dark) return "lit";
   if (p.kind === "unsure") return p.agreeing === 0 ? "dash" : "lit";
-  if (p.kind === "notSure") return "lit";
+  if (p.kind === "notSure" || p.kind === "added") return "lit";
   return "dash";
 }
 
