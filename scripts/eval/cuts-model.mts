@@ -153,11 +153,11 @@ for (const t of truths) {
   for (const r of ROLE_ORDER) for (const c of profile.roles.cards[r] ?? []) rolesOf.set(c.oracleId, (rolesOf.get(c.oracleId) ?? new Set()).add(r));
   const paired = pairedSwaps(t.cut, t.added, rolesOf);
   // Bounded at the cuts the prompt names (v5: three more than needed), as the app's own call is.
-  const schemaForCall = cutsResponseSchema(pack.named);
+  const schemaForCall = cutsResponseSchema(pack.drafted);
   for (let trial = 0; trial < trials; trial++) {
     const customId = `${t.deckId.slice(0, 8)}-${trial}`;
     prepared.push({
-      customId, deck: t.name, trial, over: facts.over, named: pack.named, k: t.cut.length, cut: new Set(t.cut), paired,
+      customId, deck: t.name, trial, over: facts.over, named: pack.drafted, k: t.cut.length, cut: new Set(t.cut), paired,
       pool: profile.cards.filter((c) => !profile.commanderOracleIds.includes(c.oracleId)).length,
       pack,
       sent: { customId, params: buildParams({ model: MODEL, system, user, maxTokens: MAX_TOKENS, schema: schemaForCall }, { effort: EFFORT }) },

@@ -6,7 +6,7 @@ import { profile, row, support, deck } from "./cuts-fixture";
 import { buildCutsPack, type CutsPack } from "./cuts-evidence";
 import type { CutCite, CutsResponse } from "./cuts-schema";
 import { MAX_CUTS_PER_RUN } from "./cuts-ask";
-import { citeHolds, cutsToLookAt, validateCuts, withSecondLook } from "./cuts-validate";
+import { citeHolds, cutsToLookAt, cutsToShow, validateCuts, withSecondLook } from "./cuts-validate";
 
 // 102 cards, 2 over. bear1 is off the list, ramp0 is at 41 percent, one bear is a Game Changer.
 const mk = (intent: string | null = "Big fliers"): CutsPack =>
@@ -49,26 +49,26 @@ describe("validateCuts", () => {
     expect(r.dropped[0]).toMatchObject({ rule: "duplicate", position: 1 });
   });
 
-  // Two over: the deck needs 2 cuts and the run names 5 (prompt v5, three more to choose from).
-  const six = ["bear1", "bear3", "bear4", "bear5", "bear6", "bear7"].map((n) => c(n, [OFF]));
+  // Two over: the deck needs 2 cuts, the run shows 5 and asks for 7.
+  const eight = ["bear1", "bear3", "bear4", "bear5", "bear6", "bear7", "bear8", "bear9"].map((n) => c(n, [OFF]));
 
-  it("keeps a reply of three more than the deck needs whole, and says both counts", () => {
-    const r = run(six.slice(0, 5));
-    expect(r.kept.map((k) => k.oracleId)).toEqual(["bear1", "bear3", "bear4", "bear5", "bear6"]);
+  it("keeps the stand-ins for the second look, and says what the deck needs and the run shows", () => {
+    const r = run(eight.slice(0, 7));
+    expect(r.kept.map((k) => k.oracleId)).toEqual(["bear1", "bear3", "bear4", "bear5", "bear6", "bear7", "bear8"]);
     expect(r.dropped).toEqual([]);
-    expect(r.report).toMatchObject({ survivedCount: 5, keptCount: 5, over: 2, named: 5 });
+    expect(r.report).toMatchObject({ survivedCount: 7, keptCount: 7, over: 2, named: 5 });
   });
 
-  it("caps the count at the named count and names the extras", () => {
-    const r = run(six);
-    expect(r.kept).toHaveLength(5);
-    expect(r.dropped).toEqual([{ position: 5, rule: "tooMany", name: "bear7" }]);
-    expect(r.report).toMatchObject({ survivedCount: 6, keptCount: 5 });
+  it("caps the count at the cuts asked for and names the extras", () => {
+    const r = run(eight);
+    expect(r.kept).toHaveLength(7);
+    expect(r.dropped).toEqual([{ position: 7, rule: "tooMany", name: "bear9" }]);
+    expect(r.report).toMatchObject({ survivedCount: 8, keptCount: 7 });
   });
 
   it("reports every drop at the reply's own index, a tooMany one included", () => {
-    const r = run([c("nope", [OFF]), ...six]);
-    expect(r.dropped.map((d) => [d.rule, d.position])).toEqual([["notInDeck", 0], ["tooMany", 6]]);
+    const r = run([c("nope", [OFF]), ...eight]);
+    expect(r.dropped.map((d) => [d.rule, d.position])).toEqual([["notInDeck", 0], ["tooMany", 8]]);
   });
 
   describe("cite equality", () => {
@@ -343,17 +343,35 @@ describe("withSecondLook", () => {
     expect(next.dropped.map((d) => [d.rule, d.position])).toEqual([["notInDeck", 0], ["secondLook", 1]]);
   });
 
-  it("never leaves fewer cuts than the deck needs: past that a flagged cut stays, its reason withheld", () => {
-    // Two over and three named, so one may go.
-    const next = withSecondLook(checked, () => ({ fix: "drop" }), pack);
-    expect(next.kept.map((k) => [k.name, k.reason])).toEqual([["bear3", deckCutsCopy.unchecked], ["bear4", deckCutsCopy.unchecked]]);
-    expect(next.dropped.map((d) => d.name)).toEqual(["bear1"]);
+  it("takes off every cut the look faults, though fewer are left than the deck needs", () => {
+    const next = withSecondLook(checked, (cut) => (cut.name === "bear4" ? undefined : { fix: "drop" }), pack);
+    expect(next.kept.map((k) => [k.name, k.reason])).toEqual([["bear4", "Off the list."]]);
+    expect(next.dropped.map((d) => d.name)).toEqual(["bear1", "bear3"]);
   });
 
-  it("asks about a cut whose own reason was withheld by its card alone, and leaves its words", () => {
+  it("asks for a reason where the cut's own was withheld, and takes the one the look writes", () => {
     const withheld = { ...checked, kept: checked.kept.map((k) => (k.name === "bear1" ? { ...k, reason: deckCutsCopy.unchecked } : k)) };
     expect(cutsToLookAt(withheld.kept).map((k) => k.reason)).toEqual([null, "Off the list.", "Off the list."]);
     const next = withSecondLook(withheld, (cut) => (cut.name === "bear1" ? { fix: "reword", reason: "Slow." } : undefined), pack);
-    expect(next.kept[0].reason).toBe(deckCutsCopy.unchecked);
+    expect(next.kept[0].reason).toBe("Slow.");
+  });
+});
+
+describe("cutsToShow", () => {
+  const pack = mk();
+  const all = ["bear1", "bear3", "bear4", "bear5", "bear6", "bear7", "bear8"].map((n) => c(n, [OFF]));
+
+  it("shows the cuts the run names, in order, and none of the stand-ins past them", () => {
+    const shown = cutsToShow(run(all, pack), pack);
+    expect(shown.kept.map((k) => [k.position, k.name])).toEqual([[0, "bear1"], [1, "bear3"], [2, "bear4"], [3, "bear5"], [4, "bear6"]]);
+    expect(shown.report).toMatchObject({ keptCount: 5, drops: [{ position: 5, rule: "tooMany" }, { position: 6, rule: "tooMany" }] });
+  });
+
+  it("never shows a cut without a reason: a stand-in takes its place, or the list is shorter", () => {
+    const bad = c("bear1", [OFF], "Too strong for a bracket 2 deck.");
+    const shown = cutsToShow(run([bad, ...all.slice(1)], pack), pack);
+    expect(shown.kept.map((k) => k.name)).toEqual(["bear3", "bear4", "bear5", "bear6", "bear7"]);
+    expect(shown.dropped[0]).toEqual({ position: 0, rule: "noReason", name: "bear1" });
+    expect(cutsToShow(run([bad], pack), pack).kept).toEqual([]);
   });
 });

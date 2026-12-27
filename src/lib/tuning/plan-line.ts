@@ -22,7 +22,7 @@ export const WINS_LINE =
 
 /** Both cut steps (2026-12-27): 20 and 13 damage to every creature were named as board wipes that work against the plan, in a deck whose plan sends that damage on to players. */
 export const SWEEP_LINE =
-  "Before you call a card that hits every creature, permanent or player a sweeper, or say it works against the plan, check it against the deck's own cards: beside cards that pass on the damage a creature takes, or that pay off creatures dying, it is one of the ways the deck wins, even though it clears the table. Cut it then only for a better card of the same kind, and say so.";
+  "Before you call a card that hits every creature, permanent or player a sweeper, or say it works against the plan, check it against the deck's own cards: beside cards that pass on the damage a creature takes, or that pay off creatures dying, it is one of the ways the deck wins, even though it clears the table. Cut it then only for a better card of the same kind, and say so. In the same way, a card that limits, stops or taps what opponents can do is on plan beside a commander that punishes them for not doing it.";
 
 /** The plan as an Overview holds it, with the note it was written from. */
 export type WrittenPlan = WinPlan & { note: string | null };

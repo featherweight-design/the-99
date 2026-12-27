@@ -24,7 +24,8 @@ import type { CutsPack, CutsPackCard } from "./cuts-evidence";
  * 11 (2026-12-26): no wording change; the second look reads the plan's cards by their text.
  * 12 (2026-12-27): told to write American English, and the evidence spells it so: a reason read "Colourless 2-mana rock".
  * 13 (2026-12-27): "enters tapped" may be said of any card whose text says it, not only a land, and a card that hits every creature
- * is read against the deck's own payoffs before it is called a sweeper.
+ * is read against the deck's own payoffs before it is called a sweeper, as is one that limits what opponents do. Two stand-ins are asked
+ * for beyond the cuts shown, and the second look writes the reason of a cut whose own did not hold, so none is shown without one.
  */
 export const CUTS_PROMPT_VERSION = 13;
 
@@ -53,7 +54,7 @@ export function buildCutsPrompt(pack: CutsPack): { system: string; user: string 
   const { prompt, rules } = deckCutsCopy;
   const system = [
     prompt.task(pack.over),
-    prompt.count(pack.named, pack.ask, pack.over),
+    prompt.count(pack.drafted, pack.ask, pack.over),
     prompt.order(pack.plan !== null, pack.comboKept.length > 0, { written: !!pack.wins, said: !!pack.intent }),
     SWEEP_LINE,
     ...(pack.wins ? [WINS_LINE, ...(pack.wins.kept.length > 0 ? [prompt.keepPlan(keptPlanNames(pack.wins.plan, pack.wins.kept))] : [])] : []),

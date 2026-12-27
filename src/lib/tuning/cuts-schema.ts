@@ -7,7 +7,7 @@ import { fitText } from "./v2/short-reason";
 /**
  * The shape a Proposed cuts reply must have, handed to the client as the structured-output format.
  * SHAPE ONLY: whether the card is in the deck and the cited figure is true is `cuts-validate.ts`.
- * Built per call because the array bound is the cuts the run names (`CutsPack.named`), which differs per deck.
+ * Built per call because the array bound is the cuts the run asks for (`CutsPack.drafted`), which differs per deck.
  */
 export const citeSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("inclusion"), pct: z.number() }),

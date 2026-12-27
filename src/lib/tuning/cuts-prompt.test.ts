@@ -82,7 +82,7 @@ describe("buildCutsPrompt", () => {
 
   it("asks for three more cuts than the deck needs, says how many it needs, and carries the player-text rule and the cite rules", () => {
     const { system } = build();
-    expect(system).toContain("Propose exactly 5 cuts.");
+    expect(system).toContain("Propose exactly 7 cuts.");
     expect(system).toContain("The deck needs 2 cuts; name 3 more than that, so the player chooses which 2 to cut. List them strongest case first.");
     expect(system).toContain(PLAYER_TEXT_SYSTEM_RULE);
     expect(system).toMatch(/cites entry/);

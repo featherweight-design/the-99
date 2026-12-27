@@ -319,13 +319,13 @@ describe("runProposedCuts, a run that answers", () => {
     expect((calls.persisted[0][1] as { oracleId: string }[])[0].oracleId).toBe("bear1");
   });
 
-  it("bounds the reply's array at the cuts named: the deck's two over, plus three", async () => {
+  it("bounds the reply's array at the cuts asked for: the deck's two over, three to choose from and two stand-ins", async () => {
     await runProposedCuts(DECK);
     const schema = calls.modelCalls[0].schema as { safeParse: (v: unknown) => { success: boolean; data?: { cuts: unknown[] } } };
     const cut = { name: "bear1", reason: "x", cites: [{ kind: "offList" }] };
     const n = (k: number) => ({ cuts: Array.from({ length: k }, () => cut) });
-    expect(schema.safeParse(n(5)).success).toBe(true);
-    expect(schema.safeParse(n(6)).data?.cuts).toHaveLength(5);
+    expect(schema.safeParse(n(7)).success).toBe(true);
+    expect(schema.safeParse(n(8)).data?.cuts).toHaveLength(7);
   });
 
   it("does not throw when the run was superseded meanwhile", async () => {
@@ -388,13 +388,16 @@ describe("runProposedCuts, the second look", () => {
     expect(billed[1]).toEqual(LOOK_BILL);
   });
 
-  it("keeps the cuts a deck over 100 still needs, their reasons withheld, when the look faults them all", async () => {
+  it("shows a shorter list rather than a cut the look faulted, and refunds a run it faults whole", async () => {
     calls.lookFacts = true;
+    calls.modelQueue = [CUTS, flagged("bear1")];
+    await runProposedCuts(DECK);
+    expect((calls.persisted[0][1] as { oracleId: string }[]).map((k) => k.oracleId)).toEqual(["bear2"]);
+    calls.persisted.length = 0;
     calls.modelQueue = [CUTS, flagged("bear1", "bear2")];
     await runProposedCuts(DECK);
-    const [, kept, report] = calls.persisted[0] as [unknown, { oracleId: string; reason: string }[], { softened: { rule: string }[] }];
-    expect(kept.map((k) => [k.oracleId, k.reason])).toEqual([["bear1", deckCutsCopy.unchecked], ["bear2", deckCutsCopy.unchecked]]);
-    expect(report.softened.map((x) => x.rule)).toEqual(["secondLook", "secondLook"]);
+    expect(calls.persisted).toHaveLength(0);
+    expect(calls.finished[0][1]).toMatchObject({ status: "failed", errorClass: "ungrounded" });
   });
 });
 

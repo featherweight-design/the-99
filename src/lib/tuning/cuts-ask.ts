@@ -57,3 +57,14 @@ export const EXTRA_CUTS_NAMED = 3;
 export function cutsNamed(over: number): number {
   return over > 0 ? Math.min(over + EXTRA_CUTS_NAMED, MAX_CUTS_PER_RUN) : 0;
 }
+
+/**
+ * How many more cuts the model is asked for than the player is shown: stand-ins for the ones the checks take off (Hugh's
+ * Kratos run, 2026-12-27: three of eight went, and a fourth stayed only because the list had run out).
+ */
+export const STAND_IN_CUTS = 2;
+
+/** The cuts the model is asked for: those the run shows (`cutsNamed`) and the stand-ins, held to the same cap. */
+export function cutsDrafted(over: number): number {
+  return over > 0 ? Math.min(cutsNamed(over) + STAND_IN_CUTS, MAX_CUTS_PER_RUN) : 0;
+}

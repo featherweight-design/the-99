@@ -36,7 +36,7 @@ export const deckCutsCopy = {
   prompt: {
     task: (over: number) =>
       `You propose cuts for a Magic: The Gathering Commander deck that is ${over} ${over === 1 ? "card" : "cards"} over 100.`,
-    /** `named` the cuts to propose, `needed` the cuts the deck needs from this run (prompt v5: three more are named, and the player chooses). */
+    /** `named` the cuts to propose, `needed` the cuts the deck needs from this run (prompt v5: more are named than needed, and the player chooses; v13 adds stand-ins for what the checks take off). */
     count: (named: number, needed: number, over: number) =>
       `Propose exactly ${named} ${named === 1 ? "cut" : "cuts"}. Propose fewer only if the deck genuinely has fewer defensible cuts.${named > needed ? ` The deck needs ${needed} ${needed === 1 ? "cut" : "cuts"}; name ${named - needed} more than that, so the player chooses which ${needed} to cut. List them strongest case first.` : ""}${over > needed ? ` The deck is ${over} over, more than one answer holds: name the ${needed} that should come out first, and the player will run this again for the rest.` : ""}`,
     cites: "Cite with one of ten kinds: combo (state: assembled or oneShort as the card's own line says, or none for a card whose line names no combo; the read covers only the indexed bounded combos, so none is a statement about those and not about the deck's synergy), cost (the card's mana value), tapped (a card of any type whose own text says it enters tapped), colour (the color, and how many cards need it), inclusion (the card's percent), offList, role (role, have, target), curve (cmc, have), flag, intent.",
@@ -61,6 +61,7 @@ export const deckCutsCopy = {
     reasonLength: "Write each reason in one plain line, 200 characters at most.",
   },
   /** The reason a cut shows when what the model said of it could not be checked: the chips under it are the figures that were. */
+  /** Marks a cut with no reason that holds. Never saved since prompt v13 (`cutsToShow`); a run from before may still hold it. */
   unchecked: "We couldn\u2019t check the reasoning for this one, only the figures below.",
   /** Refusals from the run action. The in-flight, allowance and locked refusals reuse the Suggested
    *  changes copy, which says the same thing in the same words. */

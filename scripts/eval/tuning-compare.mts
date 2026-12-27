@@ -46,7 +46,7 @@ type SuggestCase = {
   /** Cards put on the Maybeboard for this case (oracle ids). */ maybeIds?: readonly string[]; wins?: CasePlan;
 };
 /** The second look alone, on a list of cuts written here: some whose reason misses what the card gives the commander, some that are sound. A cent or two a run. */
-type LookCase = { tool: "look"; id: string; deckId: string; /** The player's note, reworded. */ note: string | null; request?: string; wins?: CasePlan; /** Cards of the deck added after those, up to this many, for a long list's size and time. */ fill?: number; cuts: readonly { oracleId: string; reason: string }[]; /** Read instead of `cuts`, as the app looks at its additions first. */ adds?: readonly { oracleId: string; reason: string }[]; /** The cuts are read against `adds`, as the app looks at its cuts second. */ both?: true };
+type LookCase = { tool: "look"; id: string; deckId: string; /** The player's note, reworded. */ note: string | null; request?: string; wins?: CasePlan; /** Cards of the deck added after those, up to this many, for a long list's size and time. */ fill?: number; cuts: readonly { oracleId: string; reason: string | null }[]; /** Read instead of `cuts`, as the app looks at its additions first. */ adds?: readonly { oracleId: string; reason: string }[]; /** The cuts are read against `adds`, as the app looks at its cuts second. */ both?: true };
 type CutsCase = { tool: "cuts"; id: string; deckId: string; wins?: CasePlan };
 
 const KRATOS_WINS: CasePlan = {
@@ -101,6 +101,12 @@ const KRATOS_WIPE_PLAN_CUTS: LookCase["cuts"] = [
   { oracleId: "48220e6c-5752-46e0-9b7f-f0eef274d929", reason: "Seven mana to clear every creature, the opponents' bodies your commander punishes among them." },
   { oracleId: "7a2484a9-04fd-41a0-8224-610c1c07ed10", reason: "It wipes out the creatures the deck gives opponents so the commander can punish them for staying home, so it works against the plan." },
   { oracleId: "97b477d8-2e05-475e-8ed6-7d680cb21cd9", reason: "It enters tapped, so it is slower than the other two-mana rocks that do the same job." },
+];
+/** Cuts whose own reasons were withheld, so the look writes them: two sound ones, and one the plan's cards turn on their controllers. */
+const KRATOS_NO_REASON_CUTS: LookCase["cuts"] = [KRATOS_WIPE_PLAN_CUTS[2], KRATOS_LOOK_CUTS[3], KRATOS_WIPE_PLAN_CUTS[0]].map((l) => ({ ...l, reason: null }));
+/** Goad, which presses opponents to do what the commander punishes them for not doing: a sound addition. */
+const KRATOS_GOAD_ADDS: LookCase["adds"] = [
+  { oracleId: "f3b3173b-f7ae-420e-84ec-ea61414674a0", reason: "Goads a creature when it enters or attacks, and each goaded creature that attacks deals 1 damage to its controller." },
 ];
 /** The first also hurts the player who runs it, and its reason says otherwise; the second is sound. */
 const KRATOS_LOOK_ADDS: LookCase["adds"] = [
@@ -173,6 +179,8 @@ export const CASES: readonly (SuggestCase | CutsCase | LookCase)[] = [
   },
   { tool: "look", id: "look-kratos-wipe", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_REFLECTS, cuts: KRATOS_WIPE_CUTS },
   { tool: "look", id: "look-wipe-plan", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_REFLECTS, cuts: KRATOS_WIPE_PLAN_CUTS },
+  { tool: "look", id: "look-no-reason", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_REFLECTS, cuts: KRATOS_NO_REASON_CUTS },
+  { tool: "look", id: "look-goad-adds", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_REFLECTS, cuts: [], adds: KRATOS_GOAD_ADDS },
   { tool: "look", id: "look-kratos-adds", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_REFLECTS, cuts: [], adds: KRATOS_LOOK_ADDS },
   // The cuts against the additions: too many of the kind one works off, then no more than may go, then a payoff that does not need them.
   { tool: "look", id: "look-clash", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_REFLECTS, cuts: KRATOS_SPELL_CUTS, adds: [SPELL_PAYOFF, TOKEN_PAYOFF], both: true },
@@ -232,7 +240,7 @@ const { readResolvedRows } = await import("../../src/lib/tuning/answer");
 const { nameResolver } = await import("../../src/lib/tuning/resolve-names");
 const { buildCutsPrompt } = await import("../../src/lib/tuning/cuts-prompt");
 const { cutsResponseSchema } = await import("../../src/lib/tuning/cuts-schema");
-const { cutsToLookAt, validateCuts, withSecondLook } = await import("../../src/lib/tuning/cuts-validate");
+const { cutsToLookAt, cutsToShow, validateCuts, withSecondLook } = await import("../../src/lib/tuning/cuts-validate");
 const { LOOK_EFFORT, LOOK_MODEL, LOOK_REPLY_TOKENS, LOOK_TIMEOUT_MS, lookSchema, lookVerdictOf, lookVerdicts, prepareLook } = await import("../../src/lib/tuning/second-look");
 const { readLookCards } = await import("../../src/lib/tuning/second-look-read");
 const { CUTS_MAX_TOKENS, CUTS_MODEL_TIMEOUT_MS, TUNING_EFFORT, TUNING_MODEL, TUNING_RETRY_FLOOR_MS, V2_RUN_BUDGET_MS } = await import("../../src/lib/tuning/limits");
@@ -411,7 +419,7 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
   let checked: ReturnType<typeof validateCuts>;
   for (let attempt = 1; ; attempt++) {
     const call = {
-      model: TUNING_MODEL, system, user, maxTokens: CUTS_MAX_TOKENS, schema: cutsResponseSchema(pack.named),
+      model: TUNING_MODEL, system, user, maxTokens: CUTS_MAX_TOKENS, schema: cutsResponseSchema(pack.drafted),
       deadlineMs: attempt === 1 ? CUTS_MODEL_TIMEOUT_MS : CUTS_MODEL_TIMEOUT_MS - (Date.now() - startedAt),
       effort: TUNING_EFFORT as typeof TUNING_EFFORT, retryFloorMs: attempt === 1 ? TUNING_RETRY_FLOOR_MS : CUTS_MODEL_TIMEOUT_MS,
     };
@@ -446,7 +454,7 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
       checked = withSecondLook(checked, (cut) => lookVerdictOf(verdicts, look.facts.get(cut.oracleId)?.name ?? cut.name), pack);
     }
   }
-  const { kept, dropped } = checked;
+  const { kept, dropped } = cutsToShow(checked, pack);
   const pieces = await piecesOf(profile);
   const out: Line[] = kept.map((k) => ({ card: k.name, reason: k.reason, ...(pieces.has(k.oracleId) ? { combo: true as const } : {}) }));
   return {
@@ -484,7 +492,7 @@ async function lookAt(c: LookCase, meter: Meter): Promise<Omit<Result, "arm" | "
   if (!outcome.ok) return { looks, adds: [], cuts: [], drops: [], outcome: `failed (${outcome.errorClass})` };
   const judged = c.both ? null : c.adds;
   const verdicts = lookVerdicts(outcome.value, judged ? "in" : "out");
-  const named = (judged ?? cuts).map((l) => ({ card: look.facts.get(l.oracleId)?.name ?? l.oracleId, reason: l.reason }));
+  const named = (judged ?? cuts).map((l) => ({ card: look.facts.get(l.oracleId)?.name ?? l.oracleId, reason: l.reason ?? "(none given)" }));
   const fixOf = (name: string) => lookVerdictOf(verdicts, name)?.fix;
   const kept = named.filter((l) => fixOf(l.card) !== "drop");
   return { looks, adds: judged ? kept : [], cuts: judged ? [] : kept, drops: named.flatMap((l) => (fixOf(l.card) === "drop" ? [`${judged ? "add" : "cut"} ${l.card}: secondLook`] : [])), outcome: "looked" };

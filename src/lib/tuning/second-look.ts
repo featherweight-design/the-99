@@ -23,7 +23,7 @@ import { playerText, PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 
 /** One card as the look reads it: its real facts, on one line. */
 export type LookCard = { name: string; manaCost: string | null; typeLine: string; text: string | null };
-/** One suggested line: the card and the reason the player would read. `reason` null: the app withheld the model's own, so only the card is judged. */
+/** One suggested line: the card and the reason the player would read. `reason` null: the app withheld the model's own, so the look judges the card and writes one. */
 export type LookLine = { card: LookCard; reason: string | null };
 
 /** Haiku 5.5 was tried on 2026-12-25 (`scripts/eval/ai-cost-look.mts`, 50 past lists): a tenth of the price and as good at a planted wrong cost or
@@ -69,6 +69,9 @@ export const lookSchema = z.object({
 export type LookFlag = z.infer<typeof flag>;
 export type LookReply = z.infer<typeof lookSchema>;
 
+/** Stands where a reason was withheld: the look is the last to read the card, so it writes the reason the player gets (Hugh, 2026-12-27). */
+const NO_REASON_LINE = 'No reason given. When the card is a sound cut, flag it with the fix "reword", the weight "misleads" and a true reason to cut it, from its own text; else judge the change as any other';
+
 /** Asked only when cards are going out. */
 const WEIGH_LINES = [
   `Before the flags, weigh every card going out. First "wants", at most 40 words: what the commander's text rewards, needs or punishes, and what the player's own words and the plan add, each said as what has to happen at the table for it to pay off. When a payoff counts what players do NOT do, or what they are left with, say so in that form.`,
@@ -83,7 +86,7 @@ const systemOf = (rules: readonly string[], weighs: boolean, clashes: boolean) =
   PLAYER_TEXT_SYSTEM_RULE,
   "Flag a line only when a player who acts on it would be misled, and you can point to the words that prove it:",
   "- Its reason says something about a card that the card's listed text, cost or type contradicts: what it does, who it affects, when it works, what it costs.",
-  "- It misses that a card coming in works against this commander or the player's request.",
+  "- It misses that a card coming in works against this commander or the player's request. Pressing opponents to do something, as goad presses creatures to attack, is not against a commander that punishes them for not doing it: either way costs them, so never flag it for that.",
   "- A card coming in, used as its reason says, makes the commander's own text hurt or cost the player who runs it, and the reason does not say so. \"Each player\" and \"all creatures\" include them: a commander that punishes creatures that did not attack punishes its own player for a creature tapped for an ability instead. This one is \"misleads\" though the reason is only silent: reword it, keeping the case for the card and naming the cost in a few words.",
   "- It takes out a card that does what this commander rewards, or what the player asked for or asked to keep. Read the commander's text first and ask what each card going out gives it to work with.",
   "- It goes against another line: a cut takes out a card that an addition's reason depends on, or a card going out does the job asked for better than one coming in.",
@@ -118,7 +121,7 @@ export function buildLookPrompt(input: {
   gone?: readonly string[];
 }): { system: string; user: string } {
   const list = (heading: string, lines: readonly LookLine[]) =>
-    lines.length === 0 ? [] : ["", heading, ...lines.map((l) => `- ${cardFacts(l.card)}\n  ${l.reason === null ? "No reason given: judge only whether the change itself is wrong" : `Reason given: ${l.reason}`}`)];
+    lines.length === 0 ? [] : ["", heading, ...lines.map((l) => `- ${cardFacts(l.card)}\n  ${l.reason === null ? NO_REASON_LINE : `Reason given: ${l.reason}`}`)];
   const words = (heading: string, text: string | null, max: number) => (text && text.trim() !== "" ? ["", playerText(heading, text, max)] : []);
   return {
     system: systemOf([...(input.wins ? [WINS_LINE] : []), ...(input.intent?.trim() ? [PLAN_LINE] : [])], input.cuts.length > 0, input.cuts.length > 0 && mayClash(input.adds.map((l) => ({ card: l.card.name, words: l.card.text ?? "" })), input.cuts.map((l) => l.card.typeLine))),

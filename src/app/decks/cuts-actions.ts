@@ -26,7 +26,7 @@ import { finishCutsRun, persistCutsRun, startCutsRun } from "../../lib/tuning/cu
 import type { CutsPanel } from "../../lib/tuning/cuts-state";
 import { cutItem, setCutKept, undoCutItem, type CutOutcome } from "../../lib/tuning/cuts-verdicts";
 import { cutsResponseSchema } from "../../lib/tuning/cuts-schema";
-import { cutsToLookAt, validateCuts, withSecondLook, type CutsReport } from "../../lib/tuning/cuts-validate";
+import { cutsToLookAt, cutsToShow, validateCuts, withSecondLook, type CutsReport } from "../../lib/tuning/cuts-validate";
 import { CUTS_MAX_TOKENS, CUTS_MODEL_TIMEOUT_MS, TUNING_EFFORT, TUNING_MODEL, TUNING_RETRY_FLOOR_MS } from "../../lib/tuning/limits";
 import { retryable } from "../../lib/tuning/retry";
 import { LOOK_EFFORT, LOOK_MODEL, LOOK_REPLY_TOKENS, LOOK_TIMEOUT_MS, lookSchema, lookVerdictOf, lookVerdicts, prepareLook } from "../../lib/tuning/second-look";
@@ -139,7 +139,7 @@ export async function runProposedCuts(
       for (let attempt = 1; ; attempt++) {
         const outcome = (attempt === 1 ? await heldStubOutcome(env) : null) ?? await callModel({
           model: TUNING_MODEL, system, user, maxTokens: CUTS_MAX_TOKENS,
-          schema: cutsResponseSchema(pack.named), deadlineMs: attempt === 1 ? CUTS_MODEL_TIMEOUT_MS : CUTS_MODEL_TIMEOUT_MS - (Date.now() - startedAt),
+          schema: cutsResponseSchema(pack.drafted), deadlineMs: attempt === 1 ? CUTS_MODEL_TIMEOUT_MS : CUTS_MODEL_TIMEOUT_MS - (Date.now() - startedAt),
           effort: TUNING_EFFORT, retryFloorMs: attempt === 1 ? TUNING_RETRY_FLOOR_MS : CUTS_MODEL_TIMEOUT_MS,
         });
         if (outcome.usage) billed.push({ model: TUNING_MODEL, usage: outcome.usage, step: attempt === 1 ? "cuts" : "cuts_retry", effort: TUNING_EFFORT });
@@ -174,6 +174,7 @@ export async function runProposedCuts(
           checked = withSecondLook(checked, (cut) => lookVerdictOf(verdicts, look.facts.get(cut.oracleId)?.name ?? cut.name), pack);
         }
       }
+      checked = cutsToShow(checked, pack);
       const { kept } = checked;
       const report: CutsReport = { ...checked.report, chips: cutCounts(facts, (head.declaredBracket as 1 | 2 | 3 | 4 | 5 | null) ?? null, name).chips };
       // No card survived: refunded like every failure, and the report says why.

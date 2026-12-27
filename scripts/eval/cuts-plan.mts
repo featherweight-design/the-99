@@ -210,12 +210,12 @@ for (const d of want) {
   prepared.push({
     customId, deckName: d.name, over: facts.over, size: facts.total, added: addedN, pack,
     hughCut: new Map(names.map((n) => [n.id, n.name])),
-    sent: { customId, params: buildParams({ model: TUNING_MODEL, system, user, maxTokens: args["max-tokens"] ? Number(args["max-tokens"]) : CUTS_MAX_TOKENS, schema: cutsResponseSchema(pack.named) }, { effort: TUNING_EFFORT }) },
+    sent: { customId, params: buildParams({ model: TUNING_MODEL, system, user, maxTokens: args["max-tokens"] ? Number(args["max-tokens"]) : CUTS_MAX_TOKENS, schema: cutsResponseSchema(pack.drafted) }, { effort: TUNING_EFFORT }) },
   });
   console.error(`${d.name}: ${facts.total} cards, over by ${facts.over}, Hugh removed ${hughCutIds.length}; prompt v${CUTS_PROMPT_VERSION}${args.plan ? " + plan" : ""}`);
 }
 
-const schemaOf = new Map(prepared.map((p) => [p.customId, cutsResponseSchema(p.pack.named)]));
+const schemaOf = new Map(prepared.map((p) => [p.customId, cutsResponseSchema(p.pack.drafted)]));
 const attempts = new Map<string, Got[]>();
 let runId: string;
 
