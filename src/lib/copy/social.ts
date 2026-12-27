@@ -337,9 +337,9 @@ export const socialCopy = {
     typeFriend: (since: string) => `Friend · since ${since}`,
     // The card's text box (rules text), not a paragraph beside it. Handoff 20, call 1: the three rules and the empty
     // credit name the face as a signature card.
-    openRules: (name: ThirdPartyName) => personText`When you accept, you and ${name} become friends. Each of you sees the other’s name, signature card and wishlist. You can also open each other’s finished decks, except ones you hide.`,
+    openRules: (name: ThirdPartyName) => personText`When you accept, you and ${name} become friends. Each of you sees the other’s name, signature card, and wishlist. You can also open each other’s finished decks, except ones you hide.`,
     ownRules: "This is what a friend sees when they open your link: your name, your signature card, and an Accept.",
-    friendRules: (name: ThirdPartyName) => personText`You and ${name} are friends. Each of you sees the other’s name, signature card and wishlist. You can also open each other’s finished decks, except ones you hide.`,
+    friendRules: (name: ThirdPartyName) => personText`You and ${name} are friends. Each of you sees the other’s name, signature card, and wishlist. You can also open each other’s finished decks, except ones you hide.`,
     noSignature: "No signature card chosen",
     credit: (commander: string) => `Art · ${commander}`, // drawn uppercase by CSS
     noCommander: "No commander chosen",
@@ -352,7 +352,7 @@ export const socialCopy = {
     expiredTitle: "This friend link has expired",
     expiredBody: "Friend links last 7 days. Ask for a new one.",
     // Redeemed, declined, revoked and not found: one card, no name.
-    endedTitle: "This friend link no longer works",
+    endedTitle: "This friend link is no longer valid",
     endedBody: "A friend link works once, and only until it expires or is taken back. Ask for a new one.",
     selfTitle: "This is your own friend link",
     // C2: accepting spends a link, opening it does not.
