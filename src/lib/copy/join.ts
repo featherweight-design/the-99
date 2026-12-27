@@ -163,7 +163,7 @@ export const signInCopy = {
   cantUse: "This password can’t be used. Reset it to sign in.",
   resetPassword: "Reset password",
   /** G1: back from Google with nothing to sign in to. */
-  googleRefused: "That Google account doesn't work. Try your email or, if you're new, open the link in your invitation.",
+  googleRefused: "That Google account doesn’t work. Try your email or, if you’re new, open the link in your invitation.",
 } as const;
 
 /**
