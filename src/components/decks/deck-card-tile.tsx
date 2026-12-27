@@ -481,9 +481,9 @@ export function DeckCardTile({
                 label={card.owned && !proxied ? ownedStateCopy.owned : ownedStateCopy.notOwned}
               />
               {/* The foil glint, right after the dot (foil mark addendum R2): it reads with "you own this" and never
-                  among the fact marks, and `flex-none` keeps it when a long meta line drops those. Where the line still
+                  among the fact marks, and `flex-none` keeps it when a long meta line folds those. Where the line still
                   overflows (a locked tile with a worded chip at 360px), the shipped truncation order holds (audit F8):
-                  Design ruled the fact marks drop and the glint never does, and a glyph-only chip was tried and refused
+                  Design ruled the fact marks give way and the glint never does, and a glyph-only chip was tried and refused
                   because it hides the `short N` figure the deck key does not gloss. */}
               {tally && <FoilTally tally={tally} />}
               {/* THE SAME EXCLUSIVE DECISION THE LIST ROW MAKES, and the reason
@@ -547,7 +547,7 @@ export function DeckCardTile({
                   </span>
                 )
               )}
-              {/* The standing bracket facts, last on the line — after the occupants that
+              {/* The standing bracket facts, then the combo mark, last on the line — after the occupants that
                   describe THIS DECK'S SLOT (the dot, the chip, the count) because these
                   describe the CARD, and are true of it in any deck or none.
 

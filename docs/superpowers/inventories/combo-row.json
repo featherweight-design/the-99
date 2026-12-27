@@ -46,6 +46,16 @@
         { "hover": "[data-decklist-row]:has([data-testid=combo-glyph]):has(span.\\@min-\\[480px\\]\\:inline) span.\\@min-\\[480px\\]\\:inline", "settle": 900 }
       ],
       "widths": ["desktop"]
+    },
+    {
+      "id": "card-view-combo",
+      "label": "/decks/[id] Card view: a tile with an in-deck combo partner, the combo glyph last on its meta line and in the key",
+      "view": "src/components/decks/deck-card-tile.tsx",
+      "steps": [
+        { "goto": "/decks/${COMBO_DECK}", "wait": "[role=tablist]", "settle": 1500 },
+        { "clickRole": "button", "name": "Card view", "settle": 1200 },
+        { "scrollTo": "[data-testid=tile-fact-marks]:has([data-testid=combo-glyph])", "settle": 400 }
+      ]
     }
   ]
 }

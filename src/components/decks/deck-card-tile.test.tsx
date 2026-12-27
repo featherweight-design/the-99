@@ -578,7 +578,7 @@ describe("the bracket marks the tile draws", () => {
     );
   });
 
-  // Each width tier is exclusive, so a `+N` never stands beside a mark it counts, and never counts one.
+  // Which tier a width draws is `tile-marks.test.tsx`'s.
   it("folds the marks that do not fit into a +N of two or more", () => {
     renderTile(
       <DeckCardTile

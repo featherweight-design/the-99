@@ -424,8 +424,8 @@ async function run() {
         return { width: Math.round(m.width), inside: m.left >= line.left - 0.5 && m.right <= line.right + 0.5 };
       }, fx.tile.name);
       report(`${tag} · the tile keeps its lock on the meta line (F8)`, !!tileMark && tileMark.width > 0 && tileMark.inside, JSON.stringify(tileMark));
-      // F8 on the crowded line: the lock inside its line, and every fact mark either WHOLE inside the
-      // fact group or wholly outside it (dropped), never sliced.
+      // F8 on the crowded line: the lock inside its line, and every mark or `+N` drawn WHOLE inside the
+      // marks group, never sliced. At 390 this line can have no room for either, so only desktop must draw one.
       const crowd = await page.evaluate((name) => {
         // The tile is the nearest ancestor holding this card's own details button (a locked tile has no ✕, 8.3).
         const holder = (el) => {
@@ -455,7 +455,7 @@ async function run() {
           groupWidth: g ? Math.round(g.width) : null, glyphs: glyphs.length, shown, sliced,
         };
       }, fx.crowded.name);
-      report(`${tag} · the crowded line keeps its lock and slices no fact mark (F8)`, !!crowd && crowd.lockInside && crowd.sliced === 0 && crowd.glyphs > 0, JSON.stringify(crowd));
+      report(`${tag} · the crowded line keeps its lock and slices no fact mark (F8)`, !!crowd && crowd.lockInside && crowd.sliced === 0 && crowd.groupWidth !== null && (label === 390 || crowd.glyphs > 0), JSON.stringify(crowd));
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/deck-locks-card-rest-${label}.png` });
       const tileNoX = await onPage(page, `[aria-label="Remove ${fx.tile.name}"], [aria-label="More for ${fx.tile.name}"]`).count();
       const tileKept = await holds(fx.deckId, fx.tile.oracleId);

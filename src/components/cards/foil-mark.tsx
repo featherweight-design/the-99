@@ -5,8 +5,8 @@
 // and etched (R4: at 12px the silver glint was not told apart from the rainbow, and etched is a foil finish). The film
 // over a tile's art stays silver for etched; the tooltip and the spoken name still say "etched foil".
 //
-// 12px everywhere, `flex-none` and never dropped: where a deck tile's meta line overflows, the fact marks drop whole
-// first and the glint never does. It sits beside the ownership indicator, so it reads with "you own this" and never
+// 12px everywhere, `flex-none` and never dropped: where a deck tile's meta line overflows, the fact marks fold into
+// a `+N` first and the glint never does. It sits beside the ownership indicator, so it reads with "you own this" and never
 // among the Game Changer and tutor marks. Forced colours: `fill: CanvasText` (globals.css `.foil-glint`).
 //
 // The tooltip is `FactTooltip` wrapping this glyph on the surface that draws it, as it is for `CardFactMark`: pointer-fine,
