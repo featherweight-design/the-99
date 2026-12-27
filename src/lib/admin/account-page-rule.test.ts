@@ -141,7 +141,7 @@ describe("accountTiles (A4, A6, A7)", () => {
     expect(credits.figure).toBe("0 of 5 left");
     expect(credits.sub).toBe(`reset at ${utcClock(at)} UTC`);
     expect(utcClock(at)).toBe("9:05 PM");
-    // A weekly credit is back on another day, and waits (limit 0) while the welcome credits last.
+    // A weekly credit is back on another day, and its limit is 0 while it waits for the welcome credits.
     const weekly = (limit: number, reopensAt: Date | null) => accountTiles({ ...base, credits: { used: limit, limit, reopensAt, weekly: true } })[0]!.sub;
     expect(weekly(1, new Date("2027-02-04T21:05:00Z"))).toBe("next one Feb 4");
     expect(weekly(0, null)).toBe(adminCopy.accounts.afterWelcome);

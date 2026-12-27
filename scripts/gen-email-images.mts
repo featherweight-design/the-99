@@ -180,9 +180,9 @@ async function shoot(page: Page, name: string, height: number) {
 
 /**
  * The credits picture, DRAWN here rather than shot: the landing's value card in its dark-theme colours, sizes and faces (the
- * gift and sun tiles from the landing's own `Icon`), holding only the welcome row and a "+1 free credit every day" row, with
+ * gift and sun tiles from the landing's own `Icon`), holding only the welcome row and a "+3 free credits every week" row, with
  * room around them (30/34 padding, 20 gap, 390 wide). The words are the launch email's, which the shipped card does not
- * carry (its daily row reads "1 free credit a day"), so a capture could not draw them.
+ * carry (its free row reads "1 free credit a day"), so a capture could not draw them.
  */
 function creditsHtml(): string {
   const icon = (name: "gift" | "sun", size: number) => renderToStaticMarkup(createElement(Icon, { name, size }));

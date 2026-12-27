@@ -357,9 +357,12 @@ function expiresAt(row: LedgerRow, windowMs: number): number {
   return row.createdAt.getTime() + ttl;
 }
 
-/** When every counted credit is back, so the allowance is full again, or null when it is full now. */
+/**
+ * When every counted credit is back, so the allowance is full again, or null when it is full now. A run still going counts
+ * as spent: its reservation ends in minutes, but its credits are back a whole window after it started.
+ */
 export function refillAt(rows: readonly LedgerRow[], now: Date, windowMs: number): Date | null {
-  const ends = rows.filter((r) => counts(r, now, windowMs)).map((r) => expiresAt(r, windowMs));
+  const ends = rows.filter((r) => counts(r, now, windowMs)).map((r) => r.createdAt.getTime() + windowMs);
   return ends.length > 0 ? new Date(Math.max(...ends)) : null;
 }
 

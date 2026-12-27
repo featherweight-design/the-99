@@ -681,5 +681,16 @@ describe("the model-call switch (MODEL_CALLS_ENABLED)", () => {
       stubDb();
       expect((await readAllowance("user_a")).paused).toBeUndefined();
     });
+
+    it("with weekly credits, says when all of them are back", async () => {
+      stubDb();
+      switches.env = { REWARD_CREDITS_ENABLED: "true" };
+      const now = new Date("2027-02-10T12:00:00Z");
+      const spent = (at: string, units: number) => ({ status: "spent", units, createdAt: new Date(at) });
+      // The ledger is the first read; the lots and the rest stay empty.
+      const reads = [[spent("2027-02-05T12:00:00Z", 1), spent("2027-02-09T12:00:00Z", 1)]];
+      fake.select = () => ({ from: () => ({ where: () => Promise.resolve(reads.shift() ?? []) }) });
+      expect(await readAllowance("user_a", now)).toMatchObject({ weekly: true, used: 2, limit: 3, nextAt: new Date("2027-02-12T12:00:00Z"), refillAt: new Date("2027-02-16T12:00:00Z") });
+    });
   });
 });

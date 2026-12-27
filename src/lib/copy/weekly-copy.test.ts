@@ -17,7 +17,8 @@ it("every line that promises weekly free credits gives the number the rule gives
   const lines = [
     creditsPageCopy.bal.weekReady,
     creditsPageCopy.bal.weekWaits,
-    JSON.stringify(feature),
+    feature.alt,
+    feature.textBody,
     helpMeChooseIntroCopy.paid.weekly,
     launchNoteCopy.facts.weekly.head,
     REWARD_TERMS[0][1][0],
@@ -27,5 +28,8 @@ it("every line that promises weekly free credits gives the number the rule gives
     flagCopy.REWARD_CREDITS_ENABLED.description,
   ];
   for (const line of lines) expect(line).toMatch(new RegExp(`(^|[^0-9])${n} (free credits )?(a|every) week`));
+  // Once 2 or fewer welcome credits are left the weekly ones have started, so the line stops saying "after that".
+  const left = (n: number) => welcomeCreditsCopy.sheet.partly(n, 10, "", WEEKLY_FREE_CREDITS, true).rest;
+  expect([left(3).includes("After that, you get"), left(2).includes("You also get")]).toEqual([true, true]);
   expect([landingCopy.credits.weekly.figure, launchNoteCopy.facts.weekly.mark]).toEqual([n, n]);
 });

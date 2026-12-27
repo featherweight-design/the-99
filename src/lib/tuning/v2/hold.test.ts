@@ -32,7 +32,8 @@ describe("runHold", () => {
     expect(runHold(week({ used: 2, earned: 1 }))).toBe("split");
     expect(startHold(week(), 3)).toBeNull();
     expect(startHold(week({ used: 1 }), 3)).toBe("wait");
-    expect(startHold(week({ limit: 0, welcome: 1 }), 3)).toBe("more");
+    // One welcome credit left, as three builds leave it: the week's 3 have started and pay for the next.
+    expect(startHold(week({ welcome: 1 }), 3)).toBeNull();
     // The daily limit, with a lot that holds the run, stays the press's to refuse; so does a daily allowance's wait.
     expect(startHold(week({ used: 3, pack: 40, paidUsedToday: 20, paidLimit: 20 }), 3)).toBeNull();
     expect(startHold(a({ used: 4, limit: 5 }), 2)).toBeNull();

@@ -325,6 +325,8 @@ describe("the weekly free credit", () => {
     const spent = (days: number) => ({ status: "spent" as const, createdAt: new Date(now.getTime() - days * ALLOWANCE_WINDOW_MS), units: 1 });
     expect(refillAt([spent(5), spent(1), spent(8)], now, WEEKLY_WINDOW_MS)).toEqual(new Date("2027-02-16T12:00:00Z"));
     expect(refillAt([spent(8)], now, WEEKLY_WINDOW_MS)).toBeNull();
+    // A run still going counts as spent, never as back when its reservation ends.
+    expect(refillAt([spent(5), { status: "reserved", createdAt: now, units: 1 }], now, WEEKLY_WINDOW_MS)).toEqual(new Date("2027-02-17T12:00:00Z"));
   });
 
   it("waits while the welcome credits could pay for any run, where a daily rule does not", () => {
