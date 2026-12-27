@@ -8,8 +8,8 @@
  */
 export function quotesPlayerText(source: string | null, value: string): boolean {
   if (source === null) return false;
-  if (value.includes(source)) return true;
-  return isPartOf(source, value);
+  const [said, wrote] = [fold(value), fold(source)];
+  return said.includes(wrote) || isPartOf(wrote, said);
 }
 
 /**
@@ -23,6 +23,9 @@ export function isPartOf(source: string | null, value: string): boolean {
   if (!/[A-Za-z]{2,}/.test(part)) return false;
   return new RegExp(`(?<![\\w'])${escapeRegExp(part)}(?![\\w'])`).test(source);
 }
+
+/** Text with its case and apostrophe style evened out, length unchanged: "Don’t" quotes "don't". */
+export const fold = (text: string): string => text.replace(/[\u2018\u2019]/g, "'").toLowerCase();
 
 export function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

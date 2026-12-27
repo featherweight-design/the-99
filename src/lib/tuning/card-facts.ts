@@ -54,15 +54,18 @@ const KEYWORDS: { keyword: string; words: string; ambiguous?: true }[] = [
 
 const HAS = String.raw`(?:has|have|with|gains?|gives?|grants?)\s+`;
 /** A keyword before a plural noun names OTHER cards ("other lifelink creatures"). */
-const OTHERS = /^\s+(?:creatures?|permanents?|cards?|spells?|sources?|decks?)\b/i;
-/** "no"/"without" before a keyword denies it, and a denial states a fact rather than inventing one. */
-const DENIED = /\b(?:no|not|without|lacks?|lacking|never|isn't|doesn't|don't)\s+(?:\w+\s+)?$/i;
+const OTHERS = /^(?:\s+|-)(?:(?:and|or)\s+\w+\s+)?(?:creatures?|permanents?|cards?|spells?|sources?|decks?|blockers?|attackers?|tokens?|commanders?|threats?|bod(?:y|ies)|targets?)\b/i;
+/** Words before a keyword that put it on another card: "around hexproof", "to a flyer", "on a creature with trample". */
+const ELSEWHERE = /\b(?:around|past|against|to an?|on an? (?:\w+ )?(?:creature|commander|body) with|your (?:commander|creatures?) with)\s+$/i;
+/** "no"/"without" before a keyword denies it, to the end of its clause ("no flying or haste"), and a denial invents nothing. */
+const DENIED = /\b(?:no|not(?! only)|without|lacks?|lacking|never|isn['’]t|doesn['’]t|don['’]t|can['’]t)\b(?:(?!\bbut\b)[^.;])*$/i;
 
 /**
  * The first evergreen keyword `text` says the card has that the card's keywords and rules text do not hold, or null. A
  * keyword a card only GRANTS ("creatures you control have haste") is in its text, so it passes. A card with no facts
  * read (`keywords` and `oracleText` both absent) is never judged. `deck`: a keyword the commander gives creatures, or a deck
- * card `said` names gives, may be true of the card in this deck ("with Kratos's haste it taps at once"). `said` is the text itself, or the
+ * card `said` names gives, may be true of the card in this deck ("with Kratos's haste it taps at once"), and one a named deck card has itself
+ * may be about that card ("Kratos has double strike, so ..."). `said` is the text itself, or the
  * full reason beside a short one with no room for the name.
  */
 export function unsupportedKeyword(text: string, card: CardFacts, deck: readonly KeywordGiver[] = [], said: string = text): string | null {
@@ -75,7 +78,11 @@ export function unsupportedKeyword(text: string, card: CardFacts, deck: readonly
     if (deck.some((c) => gives(c, `${words}|${keyword}`, said))) continue;
     for (const m of text.matchAll(new RegExp(String.raw`${ambiguous ? HAS : ""}\b(?:${words})\b`, "gi"))) {
       if (OTHERS.test(text.slice(m.index + m[0].length))) continue;
-      if (DENIED.test(text.slice(0, m.index))) continue;
+      const before = text.slice(0, m.index);
+      if (DENIED.test(before) || ELSEWHERE.test(before)) continue;
+      // Named beside the keyword, or anywhere in the full reason a short one leans on.
+      const beside = said.includes(text) ? sentenceAt(text, m.index) : said;
+      if (deck.some((c) => names(c, beside) && new RegExp(String.raw`\b(?:${words}|${keyword})\b`, "i").test(c.text ?? ""))) continue;
       return keyword;
     }
   }
@@ -97,19 +104,31 @@ function gives(giver: KeywordGiver, words: string, said: string): boolean {
   if (!giver.text) return false;
   const granted = (subject: string) => new RegExp(String.raw`${subject}\s+(?:have|has|gains?|gets?)\b${GRANT_GAP}\b(?:${words})\b`, "i").test(giver.text!);
   if (giver.commander && granted(EVERY_CREATURE)) return true;
-  const names = [giver.name, giver.name.split(" // ")[0], giver.name.split(", ")[0]];
-  return granted(ANOTHER_CARD) && names.some((n) => new RegExp(String.raw`(?<!\w)${escapeRegExp(n)}(?!\w)`).test(said));
+  return granted(ANOTHER_CARD) && names(giver, said);
+}
+
+/** Whether `said` names a deck card, by its whole name, its front face or its short name, or as "your commander". */
+function names(card: KeywordGiver, said: string): boolean {
+  if (card.commander && /\b(?:your|the) commander\b/i.test(said)) return true;
+  return [card.name, card.name.split(" // ")[0], card.name.split(", ")[0]].some((n) => new RegExp(String.raw`(?<!\w)${escapeRegExp(n)}(?!\w)`).test(said));
+}
+
+/** The sentence of `text` that holds the character at `at`. */
+function sentenceAt(text: string, at: number): string {
+  const from = text.lastIndexOf(". ", at) + 1;
+  const end = text.indexOf(". ", at);
+  return text.slice(from, end < 0 ? undefined : end);
 }
 
 /** An effect that reaches whichever player it finds, the card's own controller included. Each is read inside one sentence. */
 const HITS_ANYONE = [
-  /\b(?:whenever|when) (?:a|any) player\b[^.]*?(?:\bdamage\b[^.]*\bto (?:them|that player)\b|\b(?:that player|they) loses? [\dX])/i,
-  /\bat the beginning of each player's\b[^.]*?(?:\bdamage\b[^.]*\bto (?:them|that player)\b|\b(?:that player|they) loses? [\dX])/i,
+  /\b(?:whenever|when) (?:a|any) player\b[^.]*?(?:\bdamage\b[^.]*\bto (?:them|that player|the player)\b|\b(?:that player|they) loses? (?:[\dX]|half|a third))/i,
+  /\bat the beginning of each player's\b[^.]*?(?:\bdamage\b[^.]*\bto (?:them|that player|the player)\b|\b(?:that player|they) loses? (?:[\dX]|half|a third))/i,
   /\bdamage\b[^.]*(?:\bto|\band) each player\b/i,
-  /\beach player loses [\dX]/i,
+  /\beach player loses (?:[\dX]|half|a third)/i,
 ];
-/** A condition that leaves the card's controller out ("a player other than you", "attacks you", "if they're an opponent"). */
-const SPARES_YOU = /\b(?:other than you|each other player|attacks? you|opponents?|players? you attacked)\b/i;
+/** A condition that leaves the card's controller out, or no damage at all ("prevent the next 3 damage") ("a player other than you", "attacks you", "if they're an opponent"). */
+const SPARES_YOU = /\b(?:prevent\w*|other than you|each other player|attacks? you|opponents?|players? you attacked)\b/i;
 /** Words that already tell the player it reaches them. */
 const SAYS_SO = /\b(?:you too|you (?:also|can also|both)|yourself|(?:each|every|any|all) players?|every(?:one|body)|any(?:one|body)|whoever|both sides|cuts both ways|symmetric\w*|you (?:can |will |still |also )*take|(?:includ\w+|hits?|hitting|hurts?|hurting|damages?|burns?|pings?|drains?|punish\w*) you)\b/i;
 export const HITS_YOU = "It can hit you too.";

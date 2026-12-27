@@ -4,8 +4,8 @@ import type { ModelErrorClass, ModelUsage } from "../../model/client";
 import type { EvidencePack } from "../evidence";
 import { buildPromptV2, type PromptV2Stage } from "../prompt";
 import { OWNED_OFF_INDEX_MAX, OWNED_SHORTLIST_MAX } from "../limits";
-import { lineSchemaV2, suggestedChangesV2ReplySchema } from "../response-schema";
-import { deckTakes, quotableOf, validateSuggestions, type Drop, type ResolvedCard, type ValidatedSuggestion } from "../validate";
+import { fitLineV2, lineSchemaV2, suggestedChangesV2ReplySchema } from "../response-schema";
+import { deckTakes, quotableOf, validateSuggestions, type Drop, type Mend, type ResolvedCard, type ValidatedSuggestion } from "../validate";
 import { asksFewerCombos, protectedCombo } from "../combo-guard";
 import { protectedPlan } from "../plan-line";
 import { unsupportedKeyword, withOwnHit } from "../card-facts";
@@ -19,7 +19,7 @@ import { askFor, cutPlanFor, replyCeilingFor } from "./count";
 import { escapeRegExp } from "../quote-match";
 import { reasonFor, refillShortfall } from "./refill";
 import { mendReason } from "./mend-reason";
-import { shortReasonFrom, withShortReason } from "./short-reason";
+import { shortReasonFrom } from "./short-reason";
 import { lineStream } from "./stream-lines";
 import { asksWhy, buildWhyPrompt, checkWhy, WHY_EFFORT, WHY_MODEL, WHY_REPLY_TOKENS, whySchema, type V2Why } from "./why";
 
@@ -157,6 +157,8 @@ export type V2Report = {
   strippedCites: number;
   /** Lines whose reason the second look corrected. */
   reworded: number;
+  /** Lines kept without a badly worded sentence. */
+  mended: Mend[];
   charge: Charge;
   /** Why these cards, checked against both final lists (`checkWhy`); null when none was asked or it failed. */
   why: V2Why | null;
@@ -292,6 +294,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
   let budgetReached = false;
   let strippedCites = 0;
   let reworded = 0;
+  const mended: Mend[] = [];
   // Kept lines waiting on their look, by oracle id: not saved, so not shown.
   const held: Record<V2Side, Set<string>> = { add: new Set(), cut: new Set() };
   let cutsFailed: V2Report["cutsFailed"] = null;
@@ -426,11 +429,11 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     const fitted = fitReason(reason, REASON_MAX);
     const card = args.resolveName(line.card);
     if (fitted === null || card === null) return null;
-    const claims = { allowStronger: side === "cut", cardText: card.oracleText };
+    const claims = { allowStronger: side === "cut", ofDeck: true, cardText: card.oracleText, cardName: line.card };
     const check = (t: string) => presentationFailures(t, quotableOf(pack), claims);
     const mended = mendReason(fitted, (t) => check(t).broken.some((rule) => rule !== "denominator" || /\bgames?\b/i.test(t)) || unsupportedKeyword(t, card, pack.cards, fitted) !== null);
     if (mended === null) return null;
-    const { text } = check(mended);
+    const { text } = check(mended.reason);
     return { ...line, rationale: side === "add" ? withOwnHit(text, card.oracleText, REASON_MAX) : text, rationaleShort: shortReasonFrom(text) };
   }
 
@@ -475,8 +478,8 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
   /** One line, the moment it completes: shape, the validator's rules (v2), duplicates across everything kept, the aim. */
   async function take(side: V2Side, raw: unknown, position: number, here: V2CallReport) {
     here.lines += 1;
-    // A degenerate short reason is rebuilt from the rationale, so the line keeps its card (`withShortReason`).
-    const parsed = lineSchemaV2.safeParse(withShortReason(raw));
+    // Text over a cap is fitted and a degenerate short reason rebuilt from the rationale, so the line keeps its card.
+    const parsed = lineSchemaV2.safeParse(fitLineV2(raw));
     if (!parsed.success) {
       here.malformed += 1;
       return;
@@ -494,6 +497,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
       v2: true,
     });
     strippedCites += r.strippedCites;
+    mended.push(...r.mended.map((m) => ({ ...m, position })));
     const drop = (d: Omit<Drop, "side" | "position">) => list.drops.push({ ...d, side, position, name: d.name ?? line.card });
     if (r.kept.length === 0) {
       for (const d of r.drops) drop(d);
@@ -731,7 +735,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     missCosts: args.missCosts && calls.length > 0,
   });
   const why = await whyCall();
-  return { additions, cuts, calls, callCount: calls.length, cutsFailed, budgetReached, strippedCites, reworded, charge, why };
+  return { additions, cuts, calls, callCount: calls.length, cutsFailed, budgetReached, strippedCites, reworded, mended, charge, why };
 
   /**
    * Why these cards: one small call once both lists are final, shown the kept rows (`v2/why.ts`). Its failure, or a reply

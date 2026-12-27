@@ -105,6 +105,9 @@ describe("validateSuggestions", () => {
     // The short reason alone, and a sentence that is all there is.
     expect(v2({ ...good, rationaleShort: "Mana hurt 3 games" }).kept[0]).toMatchObject({ rationaleShort: sound });
     expect(v2({ ...good, rationale: "It will win you games." }).drops[0]).toMatchObject({ rule: "noResultClaim" });
+    // What went is on record.
+    expect(out.mended).toEqual([{ side: "add", position: 0, name: good.card, rule: "noResultClaim", said: "It will win you games." }]);
+    expect(v2({ ...good, rationale: "It will win you games." }).drops[0]).toMatchObject({ said: "It will win you games." });
     // Every other caller is unchanged.
     expect(run({ ...good, rationale: `${sound} It will win you games.` }).drops[0]).toMatchObject({ rule: "noResultClaim" });
   });

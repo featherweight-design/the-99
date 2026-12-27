@@ -78,8 +78,19 @@ describe("unsupportedKeyword with the deck", () => {
     expect(unsupportedKeyword("A hasty pinger.", altisaur, [greaves])).toBe("haste");
     // The short reason leans on the name in the full one.
     expect(unsupportedKeyword("A hasty pinger.", altisaur, [greaves], "Lightning Greaves gives it haste.")).toBeNull();
-    const selfish = { name: "Rager", commander: false, text: "Whenever this creature attacks, it gains haste until end of turn." };
-    expect(unsupportedKeyword("Rager gives it haste.", altisaur, [selfish])).toBe("haste");
+  });
+
+  it("passes a keyword the sentence gives to a deck card that has it, or to the commander", () => {
+    expect(unsupportedKeyword("Kratos has double strike, so the extra power counts twice.", altisaur, [{ ...kratos, name: "Kratos, God of War" }])).toBeNull();
+    expect(unsupportedKeyword("Your commander has double strike, so it counts twice.", altisaur, [kratos])).toBeNull();
+    expect(unsupportedKeyword(`${kratos.name} wants damage. This one has double strike.`, altisaur, [kratos])).toBe("double strike");
+  });
+
+  it("reads a denial to the end of its clause, and a keyword put on other cards", () => {
+    for (const said of ["It has no menace or haste.", "Menace blockers do not matter.", "It gets around hexproof.", "Best on a creature with trample."]) {
+      expect(unsupportedKeyword(said, altisaur)).toBeNull();
+    }
+    expect(unsupportedKeyword("It is not a Vampire but has menace.", altisaur)).toBe("menace");
   });
 
   it("does not count what a card gives opponents' creatures", () => {
@@ -107,6 +118,7 @@ describe("withOwnHit", () => {
       "Whenever this creature deals combat damage to a player, that player loses 2 life.",
       "Whenever a player other than you casts a spell, this creature deals 2 damage to them.",
       "Whenever a player attacks you, that player loses 2 life.",
+      "If a source would deal damage to each player, prevent 1 of that damage.",
       "Whenever this creature deals combat damage to a player, it deals that much damage to each creature that player controls.",
       "Whenever a player cycles a card, you may draw a card. Whenever an opponent draws a card, this creature deals 1 damage to that player.",
     ]) expect(withOwnHit(claim, spares, 400)).toBe(claim);

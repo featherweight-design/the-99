@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { ASK_PER_LIST } from "./limits";
 import { askFor, MAX_COUNT, schemaCapFor } from "./v2/count";
-import { withShortReason } from "./v2/short-reason";
+import { withFittedLine } from "./v2/short-reason";
 
 /**
  * The shape a model reply must have. Handed to the client as the structured-output format, so
@@ -58,11 +58,12 @@ export const lineSchemaV2 = lineSchema.extend({ evidence: z.array(citationSchema
  * in the client's whole-reply parse as in the engine's line parse, so one bad phone summary neither drops its line nor
  * marks the whole reply malformed (6 of 22 first calls in the v14 eval). A preprocess is invisible to the JSON schema
  * sent, which still asks for `minLength: 1` (the SDK sends it as a description hint, never enforced), so the format and
- * the prompt-cache key are unchanged. A short reason over the cap still fails its line: no eval run has written one, and a
- * cut of the model's own summary is a different fix from a rebuild of a missing one.
+ * the prompt-cache key are unchanged. Text over a cap is fitted the same way (`withFittedLine`) rather than failing its line.
  */
+export const fitLineV2 = (raw: unknown): unknown => withFittedLine(raw, { rationale: 400, cite: 160, cites: 4 });
+
 // `n` comes FIRST: structured output writes properties in schema order, so the model commits to the number before the line.
-export const replyLineSchemaV2 = z.preprocess(withShortReason, z.object({ n: z.number().int() }).extend(lineSchemaV2.shape));
+export const replyLineSchemaV2 = z.preprocess(fitLineV2, z.object({ n: z.number().int() }).extend(lineSchemaV2.shape));
 
 /**
  * One list of a v2 reply, and the SAME schema for every call of a run: additions, cuts and both refills (§5.1). The

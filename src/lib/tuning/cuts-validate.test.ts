@@ -125,6 +125,13 @@ describe("validateCuts", () => {
       expect(r.report.softened).toEqual([{ position: 0, name: r.kept[0].name, rule: "citeMismatch", cite: "inclusion", failed: { kind: "inclusion", pct: 5 } }]);
     });
 
+    it("one false cite the reason never leaned on goes alone, and the reason stays", () => {
+      const said = "It does little once the game goes long.";
+      const r = run([c("bear1", [OFF, { kind: "inclusion", pct: 5 }], said)]);
+      expect(r.kept[0]).toMatchObject({ reason: said, cites: [OFF] });
+      expect(r.report.softened).toMatchObject([{ rule: "citeMismatch", cite: "inclusion" }]);
+    });
+
     it("a cut with no cite that held shows the card's own counts, never the claim", () => {
       const r = run([c("bear1", [{ kind: "inclusion", pct: 5 }])]);
       expect(r.kept).toHaveLength(1);
@@ -163,6 +170,10 @@ describe("validateCuts", () => {
     expect([a.dropped, a.kept[0].reason, a.kept[0].cites, a.report.softened?.[0].rule]).toEqual([[], deckCutsCopy.unchecked, [OFF], "noBracketClaim"]);
     const b = run([c("bear1", [OFF], "Cutting it will make the deck stronger.")]);
     expect([b.dropped, b.kept[0].reason, b.report.softened?.[0].rule]).toEqual([[], deckCutsCopy.unchecked, "noResultClaim"]);
+    // Only that sentence goes when the rest can stand, and a stronger card is no promise.
+    const rest = "It does little for the way this deck attacks.";
+    expect(run([c("bear1", [OFF], `${rest} It suits a bracket 2 table.`)]).kept[0].reason).toBe(rest);
+    expect(run([c("bear1", [OFF], "The slot could hold a stronger creature.")]).kept[0].reason).toBe("The slot could hold a stronger creature.");
   });
 });
 

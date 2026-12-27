@@ -137,6 +137,35 @@ describe("presentationFailures", () => {
     expect(fails("It frees the slot for a stronger draw spell.", [])).toContain("noResultClaim");
   });
 
+  // The Dec 27, 2026 review: true reasons these rules threw away.
+  it("on v2, holds counts of cards and claims of strength to their rule only when they are about the deck", () => {
+    const v2 = (text: string) => presentationFailures(text, [], { ofDeck: true }).broken;
+    for (const fine of ["It draws two cards a turn.", "Attacks two times.", "Frees the slot for a stronger draw spell.", "The deck has stronger ramp."]) expect(v2(fine)).toEqual([]);
+    for (const count of ["The deck has two cards like it.", "Two cards in the deck do this.", "It lost two games."]) expect(v2(count)).toContain("denominator");
+    for (const claim of ["It makes the deck stronger.", "The deck gets stronger with it.", "It makes for a stronger deck."]) expect(v2(claim)).toContain("noResultClaim");
+  });
+
+  it("reads a card's loss, a win more card and a card that ends the game as no promise", () => {
+    for (const fine of ["You would lose nothing.", "You would lose a land.", "It is a win more card."]) expect(fails(fine, [])).toEqual([]);
+    expect(fails("You would lose the game.", [])).toContain("noResultClaim");
+    expect(fails("You could win the game with it.", [])).toContain("noResultClaim");
+    expect(presentationFailures("You could win the game with it.", [], { cardText: "At the beginning of your upkeep, you win the game." }).broken).toEqual([]);
+  });
+
+  it("lets a reason give power, the card's own loyalty ability, name and words", () => {
+    const of = (text: string, cardText: string, cardName?: string) => presentationFailures(text, [], { cardText, cardName });
+    expect(fails("It gives +2 power and net life.", [])).toEqual([]);
+    expect(of("Her +1 draws.", "+1: Draw a card.").broken).toEqual([]);
+    expect(of("Her +2 draws.", "+1: Draw a card.").broken).toEqual(["noNet"]);
+    expect(of("Mana Clash is random.", "", "Mana Clash").broken).toEqual([]);
+    const quoted = 'Its "draw a card" comes late.';
+    expect(of(quoted, "When this creature enters, draw a card.")).toEqual({ broken: [], text: quoted });
+  });
+
+  it("knows the player's words in another case or apostrophe", () => {
+    expect(presentationFailures('You asked to "Don\u2019t rush".', [{ text: "please don't rush", date: null }])).toEqual({ broken: [], text: "You asked to Don\u2019t rush." });
+  });
+
   it("reads the player's own quoted words as theirs, not the model's claim", () => {
     const intent = [{ text: "I want to win late", date: null }];
     expect(fails("You said \u201cI want to win late\u201d.", intent)).toEqual([]);

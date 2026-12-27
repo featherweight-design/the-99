@@ -5,8 +5,10 @@ import type { CutsPack, CutsPackCard } from "./cuts-evidence";
 import type { CutCite, CutProposal, CutsResponse } from "./cuts-schema";
 import { frontText } from "../cards/facet";
 import { escapeRegExp } from "./quote-match";
-import { presentationFailures, type RuleKey } from "./presentation";
+import { NUMBER_WORDS, presentationFailures, type RuleKey } from "./presentation";
 import { fitReason, type LookVerdict } from "./second-look";
+import { mendReason, reportable } from "./v2/mend-reason";
+import { sentencesOf } from "./v2/short-reason";
 
 /**
  * What the model is NOT trusted about in a Proposed cuts reply. Pure and client-safe; the catalog
@@ -25,9 +27,9 @@ export type CutDrop = { position: number; rule: CutDropRule; name?: string; cite
 
 /**
  * A cut kept without something the model said of it: `cite` names the kind of cite that failed and
- * `failed` the cite itself, as the model wrote it; `rule` the text rule that did.
+ * `failed` the cite itself, as the model wrote it; `rule` the text rule that did. The reason stays, less what failed, when it can stand without it.
  */
-export type CutSoftened = { position: number; name: string; rule: "citeMismatch" | "secondLook" | Extract<CutDropRule, "noBracketClaim" | "noResultClaim" | "quotedNote">; cite?: CutCite["kind"]; failed?: CutCite };
+export type CutSoftened = { position: number; name: string; rule: "citeMismatch" | "secondLook" | Extract<CutDropRule, "noBracketClaim" | "noResultClaim" | "quotedNote">; cite?: CutCite["kind"]; failed?: CutCite; /** A sentence a text rule took out (`reportable`). */ said?: string };
 
 export type ValidatedCut = { oracleId: string; name: string; reason: string; cites: CutCite[]; position: number };
 
@@ -47,10 +49,13 @@ export type CutsReport = {
   chips?: ChipContext;
 };
 
+type TextRule = Extract<RuleKey, "noBracketClaim" | "noResultClaim" | "quotedNote">;
 const TEXT_RULES: ReadonlySet<string> = new Set(["noBracketClaim", "noResultClaim", "quotedNote"]);
 
-/** The pack marks tapped LANDS; a rock or a creature says it of itself in its own text (Fire Diamond's true reason was withheld, 2026-12-27). */
+/** The pack marks tapped LANDS; a rock or a creature says it of itself in its own text (Fire Diamond's true reason was withheld, 2026-12-27), and
+ *  a land that fetches brings in a tapped one (Evolving Wilds). */
 function entersItselfTapped(card: CutsPackCard): boolean {
+  if (/\bland\b/i.test(card.typeLine) && /\bonto the battlefield tapped\b/i.test(card.text ?? "")) return true;
   const names = [card.name.split(" // ")[0], card.name.split(", ")[0]].map(escapeRegExp);
   return new RegExp(String.raw`\b(?:this \w+|${names.join("|")}) enters(?: the battlefield)? tapped\b`, "i").test(frontText(card.text ?? ""));
 }
@@ -88,6 +93,40 @@ function ownCounts(card: CutsPackCard, pack: CutsPack): CutCite[] {
   return out;
 }
 
+/** The words that would restate a cite of each kind, so a reason without them can lose the cite and stand. */
+const CITE_WORDS: Record<CutCite["kind"], RegExp> = {
+  inclusion: /%|\b(?:percent|popular\w*|(?:un)?common\w*|inclusion|average|typical|lists?|decks|play(?:s|ed)|runs? it|staple|rare(?:ly)?|few)\b/i,
+  offList: /\b(?:popular\w*|(?:un)?common\w*|inclusion|average|typical|lists?|decks|play(?:s|ed)|runs? it|staple|rare(?:ly)?|few)\b/i,
+  role: /\b(?:target|too many|plenty|enough|over|surplus|extra|above|more than|crowded|already|redundant|full)\b/i,
+  curve: /\b(?:curve|slots?|crowded|drops?|too many|plenty|over|above|average|more than|mana value)\b/i,
+  flag: /\b(?:game changers?|land denial|extra turns?|combos?|two-card)\b/i,
+  intent: /\b(?:you (?:said|want\w*|asked|wrote|describe\w*)|your (?:plan|goal|description|note|words|aim|strategy))\b/i,
+  combo: /\b(?:combos?|pieces?|infinite|loops?|assembled|short)\b/i,
+  cost: /\b(?:mana|costs?|cheap\w*|expensive|pric\w+|slow\w*|efficien\w+|inefficient)\b/i,
+  tapped: /\b(?:tapped|slow\w*|tempo|turn)\b/i,
+  colour: /\b(?:colou?r\w*|white|blue|black|red|green|pips?|fix\w*|cast)\b/i,
+};
+const NUMBERS = NUMBER_WORDS.split("|");
+
+/** Whether the reason says what the cite does: its kind's own words, or a figure it carries. */
+function restates(cite: CutCite, reason: string): boolean {
+  if (CITE_WORDS[cite.kind].test(reason)) return true;
+  if (cite.kind === "role" && new RegExp(String.raw`\b${escapeRegExp(cite.role)}\b`, "i").test(reason)) return true;
+  const figures = Object.values(cite).filter((v): v is number => typeof v === "number");
+  return figures.some((n) => new RegExp(String.raw`\b(?:${n}${NUMBERS[n] ? `|${NUMBERS[n]}` : ""})\b`, "i").test(reason));
+}
+
+/** The reason less any sentence that breaks a text rule, or null when it cannot stand without it. Counts and signs are not held to a rule here. */
+function worded(reason: string, card: CutsPackCard, pack: CutsPack): { text: string; rule?: TextRule; removed: string[] } | { text: null; rule: TextRule; removed: string[] } {
+  const quotable = pack.intent ? [{ text: playerTextBody(pack.intent.raw), date: null }] : [];
+  const check = (t: string) => presentationFailures(t, quotable, { ofDeck: true, cardText: card.text, cardName: card.name });
+  const ruleOf = (t: string) => check(t).broken.find((r): r is TextRule => TEXT_RULES.has(r));
+  const rule = ruleOf(reason);
+  if (rule === undefined) return { text: check(reason).text, removed: [] };
+  const mended = mendReason(reason, (t) => ruleOf(t) !== undefined);
+  return mended === null ? { text: null, rule, removed: sentencesOf(reason).filter((t) => ruleOf(t) !== undefined) } : { text: check(mended.reason).text, rule, removed: mended.removed };
+}
+
 type Soft = Omit<CutSoftened, "position" | "name">;
 type Survivor = ValidatedCut & { at: number; soft?: Soft };
 
@@ -99,7 +138,6 @@ export function validateCuts(args: {
   const { reply, pack, resolveName } = args;
   const inDeck = new Map(pack.cards.map((c) => [c.oracleId, c]));
   const keyIds = new Set(pack.keyCardIds);
-  const quotable = pack.intent ? [{ text: playerTextBody(pack.intent.raw), date: null }] : [];
   const seen = new Set<string>();
   const survivors: Survivor[] = [];
   const dropped: CutDrop[] = [];
@@ -139,14 +177,16 @@ export function validateCuts(args: {
     // support is removed rather than costing the player the cut.
     const holding = cut.cites.filter((c) => citeHolds(c, card, pack));
     const failedCite = cut.cites.find((c) => !citeHolds(c, card, pack));
-    const { broken, text } = presentationFailures(cut.reason, quotable);
-    const textFail = broken.find((r) => TEXT_RULES.has(r)) as Extract<CutDropRule, "noBracketClaim" | "noResultClaim" | "quotedNote"> | undefined;
-    if (!failedCite && !textFail) return { oracleId: card.oracleId, name: card.name, reason: text, cites: cut.cites };
-    // The words may lean on the claim that failed, and there is no telling which: they go with it.
+    const { text, rule: textFail, removed } = worded(cut.reason, card, pack);
+    if (!failedCite && !textFail) return { oracleId: card.oracleId, name: card.name, reason: text ?? cut.reason, cites: cut.cites };
+    const said = removed.map((t) => reportable(t, [pack.intent?.raw])).find((t) => t !== null);
+    // The words go with a claim that failed only when they repeat it, or when nothing else holds them up (Hugh's Kratos run, 2026-12-27: one
+    // wrong side fact hid a true reason).
+    const stands = text !== null && (!failedCite || (holding.length > 0 && !cut.cites.some((c) => !holding.includes(c) && restates(c, text))));
     return {
-      oracleId: card.oracleId, name: card.name, reason: deckCutsCopy.unchecked,
+      oracleId: card.oracleId, name: card.name, reason: stands ? text : deckCutsCopy.unchecked,
       cites: holding.length > 0 ? holding : ownCounts(card, pack),
-      soft: failedCite ? { rule: "citeMismatch", cite: failedCite.kind, failed: failedCite } : { rule: textFail! },
+      soft: failedCite ? { rule: "citeMismatch", cite: failedCite.kind, failed: failedCite } : { rule: textFail!, ...(said ? { said } : {}) },
     };
   }
 }
@@ -181,8 +221,9 @@ export function withSecondLook(
     }
     const reason = verdict.fix === "reword" ? fitReason(verdict.reason, deckCutsCopy.reasonMaxLength) : null;
     if (reason !== null) {
-      const { broken, text } = presentationFailures(reason, pack.intent ? [{ text: playerTextBody(pack.intent.raw), date: null }] : []);
-      if (!broken.some((r) => TEXT_RULES.has(r))) {
+      const card = pack.cards.find((c) => c.oracleId === cut.oracleId);
+      const text = card ? worded(reason, card, pack).text : null;
+      if (text !== null) {
         reworded += 1;
         return [{ ...cut, reason: text }];
       }
