@@ -4,7 +4,7 @@
 // the device or sent. `PlaySurface` itself is not used, because it carries the server's saves and the reader's own held game.
 // Left out for the same reason: What's what and Back in the Menu, and Log this game on the result.
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import { DiceResult, DiceRoll, type Roll } from "../../tracker/dice-roll";
 import { rollFair, SIDES, type DieKind } from "../../tracker/dice";
@@ -48,6 +48,15 @@ export function StepPlay({ data }: { data: Projected }) {
   const commit = (a: Action) => setGame((g) => commitAction(g, a));
   const undo = () => setGame((g) => undoAction(g));
   const rollDie = (kind: DieKind) => setRoll((r) => ({ kind, values: [rollFair(SIDES[kind])], k: (r?.k ?? 0) + 1 }));
+  // Escape closes what is open over the table; only with nothing open does it reach the demo's own dialog, which it closes.
+  const onEscape = (e: KeyboardEvent) => {
+    if (e.key !== "Escape" || !(sheet || menu || pick || roll)) return;
+    e.stopPropagation();
+    setSheet(null);
+    setMenu(false);
+    setPick(null);
+    setRoll(null);
+  };
   const holder = (kind: "monarch" | "initiative") => ({
     held: state[kind] !== null,
     art: state[kind] === null ? null : (bySeat.get(state[kind])?.art ?? null),
@@ -72,7 +81,7 @@ export function StepPlay({ data }: { data: Projected }) {
 
   return (
     // The board keeps its own shape: as wide as the step, or as tall as the window leaves under the frame's bars, whichever is less.
-    <div data-testid="demo-play" className="relative mx-auto mt-[14px] overflow-clip rounded-[14px]" style={{ aspectRatio: `${layout.canvas.w} / ${layout.canvas.h}`, width: `min(100%, calc((100dvh - ${wide ? 150 : 170}px) * ${layout.canvas.w} / ${layout.canvas.h}))` }}>
+    <div data-testid="demo-play" onKeyDown={onEscape} className="relative mx-auto mt-[14px] overflow-clip rounded-[14px]" style={{ aspectRatio: `${layout.canvas.w} / ${layout.canvas.h}`, width: `min(100%, calc((100dvh - ${wide ? 150 : 170}px) * ${layout.canvas.w} / ${layout.canvas.h}))` }}>
       {layout.cells.map((cell, i) => {
         const seat = seats[i];
         const s = state.seats.find((x) => x.seat === seat.seat)!;

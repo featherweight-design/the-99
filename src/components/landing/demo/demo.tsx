@@ -1,7 +1,7 @@
 "use client";
 // Try it, the live dummy app (public landing, 5l; addendum A2 `A2-Demo-*`): the section keeps ONE card, the start card (with
 // Carry on from step N and Start over after a close), and Start opens the demo as a FULL-SCREEN DIALOG at every width. The
-// dialog is a pinned top bar (Step N of up to 10, the bar, Skip to the end, a bare close), then: below 1024px one column that scrolls
+// dialog is a pinned top bar (Step N of up to 12, the bar, Skip to the end, a bare close), then: below 1024px one column that scrolls
 // (the step's words and the app) between the bar and a pinned Back/Next bar, centred at 680px from 768; from 1024px two
 // columns, the words at the left (320px, 360px from 1200) with Back and Next directly under them and never scrolling, and
 // only the app side scrolling, its content capped at 1080px. ONE component at every width, laid out by CSS alone. The app is
@@ -63,7 +63,7 @@ const GUIDED_AT = 9;
 /** The same numbers for the ten steps that are always there, by id: a step's place in the dialog can move without renumbering its body. */
 const STEP_AT: Record<string, number> = { collection: 0, commanders: 1, choose: 2, deck: 3, analysis: 4, suggested: 5, "get-to-99": 7, buy: 8, which: 10, play: 11 };
 type PlacedStep = DemoStep & { /** The number the step modules know this step by. */ at: number };
-/** The steps the dialog walks: the eight always there, the Guided build after the free build and Precon Upgrade after Suggested changes, each when it is claimed and the fixture has its run. */
+/** The steps the dialog walks: the ten always there, the Guided build after the free build and Precon Upgrade after Suggested changes, each when it is claimed and the fixture has its run. */
 function stepsOf(upgrade: DemoUpgradeClaim, guided: boolean): readonly PlacedStep[] {
   const credits = (units: number) => [{ kind: "credit" as const, label: units === 1 ? landingCopy.credits.one : landingCopy.credits.many(units) }];
   return c.steps.flatMap((s, i): PlacedStep[] => [
@@ -157,7 +157,7 @@ function PendingSweep() {
 /**
  * The full-screen dialog: scroll-locked, focus-trapped, inert page behind it, closed by the bare close, Escape or the browser's
  * Back (`useDialogA11y`); focus lands on the step's heading and returns to the section's main button. The pinned top bar is
- * `--surface-raised` over `--border-strong`: the label (Step N of up to 10, or The end), the bar, Skip to the end (steps only) and the close.
+ * `--surface-raised` over `--border-strong`: the label (Step N of up to 12, or The end), the bar, Skip to the end (steps only) and the close.
  */
 function DemoDialog({ onClose, onBackStep, returnFocusRef, headingRef, label, lit, steps, onSkip, children }: {
   onClose: () => void;

@@ -51,17 +51,22 @@ describe("cardStepsFor", () => {
     expect(cardStepsFor(7, null)).toEqual(["over", "under"]);
   });
 
-  it("takes step 9's Shopping deck beside the binder for Which deck, and the binder alone with no shopping deck", () => {
-    expect(cardStepsFor(8, "played")).toEqual(["binder", "played"]);
-    expect(cardStepsFor(8, "under")).toEqual(["binder", "under"]);
-    expect(cardStepsFor(8, null)).toEqual(["binder"]);
+  it("takes only the Shopping deck for Buy only what's missing, and nothing with no shopping deck", () => {
+    expect(cardStepsFor(8, "played")).toEqual(["played"]);
+    expect(cardStepsFor(8, "under")).toEqual(["under"]);
+    expect(cardStepsFor(8, null)).toEqual([]);
+  });
+
+  it("takes the binder for Which deck needs it most?, index 10 though it is drawn before Get it to 99", () => {
+    expect(cardStepsFor(10, "under")).toEqual(["binder"]);
   });
 
   it("loads the example's chunk for the Guided build, index 9 though it is drawn fifth", () => {
     expect(cardStepsFor(9, "played")).toEqual(["guided"]);
   });
 
-  it("needs nothing for an index past the ten", () => {
-    expect(cardStepsFor(10, "played")).toEqual([]);
+  it("needs nothing for Game night, or for an index past the twelve", () => {
+    expect(cardStepsFor(11, "played")).toEqual([]);
+    expect(cardStepsFor(12, "played")).toEqual([]);
   });
 });

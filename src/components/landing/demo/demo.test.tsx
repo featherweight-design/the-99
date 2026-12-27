@@ -107,37 +107,37 @@ describe("Try it's frame", () => {
     render(<Demo art={art} publicPages upgrade={null} />);
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(c.title);
     expect(screen.getByText(c.eyebrow)).toBeInTheDocument();
-    expect(screen.getByText(c.lead("eight"))).toBeInTheDocument();
+    expect(screen.getByText(c.lead("ten"))).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent(c.startTitle("Chandra"));
-    expect(screen.getByText(c.startBody("Chandra", "eight"))).toBeInTheDocument();
+    expect(screen.getByText(c.startBody("Chandra", "ten"))).toBeInTheDocument();
     expect(screen.getByTestId("demo-fan").querySelectorAll("img")).toHaveLength(3);
     expect(screen.queryByTestId("demo-app")).toBeNull();
     await start();
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(c.title);
   });
 
-  it("walks nine steps when the Upgrade claim and the fixture have it: Precon Upgrade is step 7, built from the claim's units, and the steps after it keep their bodies", async () => {
+  it("walks eleven steps when the Upgrade claim and the fixture have it: Precon Upgrade is step 7, built from the claim's units, and the steps after it keep their bodies", async () => {
     render(<Demo art={art} publicPages upgrade={{ units: 2 }} />);
-    expect(screen.getByText(c.lead("nine"))).toBeInTheDocument();
+    expect(screen.getByText(c.lead("eleven"))).toBeInTheDocument();
     await start();
-    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(1, 9));
+    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(1, 11));
     for (let i = 0; i < 6; i++) next();
-    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(7, 9));
+    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(7, 11));
     expect(stepHeading()).toHaveTextContent(c.upgradeStep.title());
     expect(screen.getByTestId("body")).toHaveTextContent("body 7");
     expect(screen.getByText(landingCopy.credits.many(2))).toBeInTheDocument();
     next();
-    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(8, 9));
+    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(8, 11));
     expect(stepHeading()).toHaveTextContent(c.steps[6].title());
-    expect(screen.getByTestId("body")).toHaveTextContent("body 8");
+    expect(screen.getByTestId("body")).toHaveTextContent("body 11");
   });
 
-  it("walks ten steps with the Guided build too: it is step 5, another player's build, and Precon Upgrade moves to 8 with its own body", async () => {
+  it("walks twelve steps with the Guided build too: it is step 5, another player's build, and Precon Upgrade moves to 8 with its own body", async () => {
     render(<Demo art={art} publicPages upgrade={{ units: 2 }} guided={{ deckName: "Thranduil", budgetCents: 15000 }} />);
-    expect(screen.getByText(c.lead("ten"))).toBeInTheDocument();
+    expect(screen.getByText(c.lead("twelve"))).toBeInTheDocument();
     await start();
     for (let i = 0; i < 4; i++) next();
-    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(5, 10));
+    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(5, 12));
     expect(stepHeading()).toHaveTextContent(c.guidedStep.title());
     expect(screen.getByText(c.guidedStep.line("Chandra", "Thranduil", "$150"))).toBeInTheDocument();
     expect(screen.getByText(c.guidedStep.stage)).toBeInTheDocument();
@@ -149,7 +149,7 @@ describe("Try it's frame", () => {
     expect(screen.queryByText(c.guidedStep.stage)).toBeNull();
     next();
     next();
-    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(8, 10));
+    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(8, 12));
     expect(screen.getByTestId("body")).toHaveTextContent("body 7");
   });
 
@@ -159,21 +159,21 @@ describe("Try it's frame", () => {
     expect(fireEvent.click(link, { ctrlKey: true })).toBe(true);
     expect(screen.queryByTestId("demo-dialog")).toBeNull();
     expect(fireEvent.click(link)).toBe(false);
-    expect(await screen.findByTestId("demo-step")).toHaveTextContent(c.step(5, 10));
+    expect(await screen.findByTestId("demo-step")).toHaveTextContent(c.step(5, 12));
     expect(stepHeading()).toHaveTextContent(c.guidedStep.title());
   });
 
-  it("Start opens a full-screen dialog at step 1: Step N of 8, its heading and no Back, the app inside it and the section's card behind it", async () => {
+  it("Start opens a full-screen dialog at step 1: Step N of 10, its heading and no Back, the app inside it and the section's card behind it", async () => {
     render(<Demo art={art} publicPages upgrade={null} />);
     expect(screen.queryByTestId("demo-dialog")).toBeNull();
     await start();
     expect(screen.getByTestId("demo-dialog")).toHaveAttribute("aria-modal", "true");
-    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(1, 8));
+    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(1, 10));
     expect(screen.getByTestId("demo-step")).toHaveAttribute("aria-live", "polite");
     expect(stepHeading()).toHaveTextContent(c.steps[0].title("Chandra"));
     expect(screen.getByTestId("demo-dialog").contains(screen.getByTestId("demo-app"))).toBe(true);
     expect(screen.getByTestId("demo").contains(screen.getByTestId("demo-app"))).toBe(false);
-    expect(screen.getByText(c.startBody("Chandra", "eight"))).toBeInTheDocument();
+    expect(screen.getByText(c.startBody("Chandra", "ten"))).toBeInTheDocument();
     expect(screen.getByTestId("body")).toHaveTextContent("body 1");
     expect(screen.queryByRole("button", { name: c.back })).toBeNull();
     expect(screen.getByTestId("demo-app")).toBeInTheDocument();
@@ -184,7 +184,7 @@ describe("Try it's frame", () => {
     await start();
     expect(screen.getByText(/2,140 cards/)).toBeInTheDocument();
     next();
-    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(2, 8));
+    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(2, 10));
     next();
     expect(screen.getAllByTestId("demo-tag").map((t) => t.textContent)).toEqual(c.steps[2].tags.map((t) => t.label));
     next();
@@ -218,7 +218,7 @@ describe("Try it's frame", () => {
     await start();
     next();
     fireEvent.click(screen.getByRole("button", { name: c.back }));
-    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(1, 8));
+    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(1, 10));
     expect(screen.queryByRole("button", { name: c.back })).toBeNull();
   });
 
@@ -229,10 +229,10 @@ describe("Try it's frame", () => {
     next();
     next();
     fireEvent.click(screen.getByRole("button", { name: c.skip }));
-    expect(screen.getByTestId("demo-skipped")).toHaveTextContent(c.end.skipped(4, 8));
+    expect(screen.getByTestId("demo-skipped")).toHaveTextContent(c.end.skipped(4, 10));
     expect(screen.getByTestId("launch-panel")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: c.end.goBack(4) }));
-    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(4, 8));
+    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(4, 10));
   });
 
   it("draws no foot under the words: Skip to the end is pinned in the top bar and the end carries the launch panel", async () => {
@@ -255,11 +255,11 @@ describe("Try it's frame", () => {
     expect(screen.getByTestId("demo-start-over")).toHaveTextContent(c.end.startOver);
     await waitFor(() => expect(screen.getByTestId("demo-start")).toHaveFocus());
     fireEvent.click(screen.getByTestId("demo-start"));
-    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(3, 8));
+    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(3, 10));
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByTestId("demo-dialog")).toBeNull();
     fireEvent.click(screen.getByTestId("demo-start-over"));
-    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(1, 8));
+    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(1, 10));
   });
 
   it("holds the page behind it: the dialog is the only thing a reader can scroll, and it names itself", async () => {
@@ -292,18 +292,18 @@ describe("Try it's frame", () => {
     expect(screen.getByText(c.end.label)).toBeInTheDocument();
   });
 
-  it("step 8 says See the end and ends with no skipped line; Start over opens step 1 again, and Close returns the section to Start", async () => {
+  it("step 10 says See the end and ends with no skipped line; Start over opens step 1 again, and Close returns the section to Start", async () => {
     render(<Demo art={art} publicPages upgrade={null} />);
     await start();
-    for (let i = 0; i < 7; i++) next();
-    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(8, 8));
+    for (let i = 0; i < 9; i++) next();
+    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(10, 10));
     expect(screen.getByTestId("demo-next")).toHaveTextContent(c.seeEnd);
     next();
     expect(screen.queryByTestId("demo-skipped")).toBeNull();
     expect(stepHeading()).toHaveTextContent(c.end.title("Chandra"));
     fireEvent.click(screen.getByRole("button", { name: c.end.startOver }));
-    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(1, 8));
-    for (let i = 0; i < 7; i++) next();
+    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(1, 10));
+    for (let i = 0; i < 9; i++) next();
     next();
     fireEvent.click(screen.getByTestId("demo-end-close"));
     expect(screen.queryByTestId("demo-dialog")).toBeNull();
@@ -311,10 +311,10 @@ describe("Try it's frame", () => {
     expect(screen.queryByTestId("demo-start-over")).toBeNull();
   });
 
-  it("Skip from step 8 skips nothing", async () => {
+  it("Skip from the last step skips nothing", async () => {
     render(<Demo art={art} publicPages upgrade={null} />);
     await start();
-    for (let i = 0; i < 7; i++) next();
+    for (let i = 0; i < 9; i++) next();
     fireEvent.click(screen.getByRole("button", { name: c.skip }));
     expect(screen.queryByTestId("demo-skipped")).toBeNull();
   });
@@ -342,7 +342,7 @@ describe("Try it's frame", () => {
     expect(screen.getByTestId("demo-start")).not.toHaveAttribute("aria-busy");
     loaded.run = () => data;
     fireEvent.click(screen.getByTestId("demo-start"));
-    await waitFor(() => expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(1, 8)));
+    await waitFor(() => expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(1, 10)));
     expect(screen.queryByTestId("demo-load-failed")).toBeNull();
   });
 
@@ -354,7 +354,7 @@ describe("Try it's frame", () => {
     expect(screen.queryByTestId("demo-step")).toBeNull();
     loaded.stepsFail = false;
     fireEvent.click(screen.getByTestId("demo-start"));
-    await waitFor(() => expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(1, 8)));
+    await waitFor(() => expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(1, 10)));
     expect(screen.getByTestId("body")).toHaveTextContent("body 1");
   });
 
@@ -425,12 +425,12 @@ describe("Try it's step in the address", () => {
       fireEvent.click(screen.getByRole("button", { name: c.skip }));
       expect(screen.getByTestId("demo-skipped")).toBeInTheDocument();
       back();
-      expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(2, 8));
-      for (let i = 0; i < 7; i++) next();
+      expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(2, 10));
+      for (let i = 0; i < 9; i++) next();
       expect(screen.queryByTestId("demo-skipped")).toBeNull();
       expect(screen.getByTestId("demo-dialog")).toHaveTextContent(c.end.label);
       back();
-      expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(8, 8));
+      expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(10, 10));
     });
   });
 
@@ -440,16 +440,16 @@ describe("Try it's step in the address", () => {
     next();
     next();
     act(() => { expect(backHook.onBackStep?.()).toBe(true); });
-    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(2, 8));
+    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(2, 10));
     act(() => { expect(backHook.onBackStep?.()).toBe(true); });
-    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(1, 8));
+    expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(1, 10));
     act(() => { expect(backHook.onBackStep?.()).toBe(false); });
   });
 
   it("opens the dialog again at the step the address names (the Back from a page a row left to), and ignores a step that is not one", async () => {
     window.history.replaceState(null, "", "/?demo=step-2");
     render(<Demo art={art} publicPages upgrade={null} />);
-    expect(await screen.findByTestId("demo-step")).toHaveTextContent(c.step(3, 8));
+    expect(await screen.findByTestId("demo-step")).toHaveTextContent(c.step(3, 10));
     cleanup();
     window.history.replaceState(null, "", "/?demo=step-99");
     render(<Demo art={art} publicPages upgrade={null} />);

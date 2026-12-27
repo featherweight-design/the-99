@@ -166,3 +166,13 @@ describe("Spine Menu", () => {
     for (const spy of [box, tall, anchor]) spy.mockRestore();
   });
 });
+
+describe("Spine with nowhere to go back to (the landing demo)", () => {
+  it("draws no way back and no What's what in the Menu", () => {
+    render(<Spine rect={{ x: 0, y: 0, w: 56, h: 600 }} canvas={{ w: 390, h: 844 }} round={1} roundLabel="Round 1" monarch={holder} initiative={holder} day={null} pick={null} canUndo={false} menu turns onTurns={vi.fn()} back={null} onPick={vi.fn()} onDay={vi.fn()} onDice={vi.fn()} onUndo={vi.fn()} onMenu={vi.fn()} />);
+    expect(screen.queryByTestId("strip-menu-back")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByTestId("strip-menu-guide")).toBeNull();
+    expect(screen.getByTestId("strip-menu-turns")).toBeInTheDocument();
+  });
+});
