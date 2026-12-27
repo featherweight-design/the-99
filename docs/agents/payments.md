@@ -183,7 +183,7 @@ counted for the paid-limit read (`PAID_DAILY_LIMIT`, `allowance-rule.ts`). One r
 
 The launch's free credits (Hugh, 2026-12-24; screens approved 2026-12-25, `design/design_handoff_the99_reward_credits/`), in `src/lib/rewards/`. The switch is resolved per account and stays out of All features: it changes what free credits an account gets, and starts for everyone on launch day. Off, nothing below draws except the launch note, which opens by date.
 
-- **The free allowance is weekly** for a player on the app-wide default: one credit per rolling seven days (`freeRule`), held at 0 while the welcome lot has a credit (`afterWelcome`). A group's allowance (a shop's, friends') and the owner's stay daily.
+- **The free allowance is weekly** for a player on the app-wide default: three credits (`WEEKLY_FREE_CREDITS`; Hugh, 2026-12-26), each back seven rolling days after the run that used it (`freeRule`), held at 0 while the welcome lot has a credit (`afterWelcome`). They can pay for a run of 2 or 3 whole, never with a lot's credits. `startHold` is why a run of 2 or 3 can't start, said before the press. Public copy writes the number out, and `weekly-copy.test.ts` fails when a line and the constant part. A group's allowance (a shop's, friends') and the owner's stay daily.
 - **The welcome lot is 10**, and 15 for an account with a store code's claim (`flyer_claims`), which was promised it.
 - **Earned lots**: `credit_grants.source = 'earned'`, one unit, never expiring, not in `PAID_SOURCES`, spent after plan lots and before gifts. Six discoveries once per account (`DISCOVERIES`: a camera scan, a tracked game of 15 minutes or more, a trade both people confirmed, feedback of any kind, a friend with cards or a deck, three different smart tools) and one a week, Monday to Sunday UTC, for a logged game or a finished trade. `external_id` is `earned:<reward>:<account>`, so a reward lands once however often it is checked.
 - `grantRewards(userId)` reads what the player has already done and grants what is owed, so past actions count while their record stands (a tracked game's goes after a week; a scan has one only since the column shipped). The presses that can earn call it after their response (`later.ts`); a tool run, the other side of a new friendship and anything done before the switch are found by that player's next check.
@@ -200,7 +200,7 @@ The launch's free credits (Hugh, 2026-12-24; screens approved 2026-12-25, `desig
 2. Turn `REWARD_CREDITS_ENABLED` on app-wide.
 3. Clear the shop groups' own daily allowance (Admin, Groups). A group's allowance wins over the app-wide one, so without this the shop players keep one a day. Friends' groups that set their own keep theirs.
 4. The shop codes' join page and its admin facts still promise 15 credits and one a day, which was the trial's offer: end the codes or change those words the same day. The testers' note stops by date (`testerNoteDue`).
-5. Then send the launch email: its words say 10 welcome credits and a weekly free one, which is only true with the switch on.
+5. Then send the launch email: its words say 10 welcome credits and 3 free ones a week, which is only true with the switch on.
 
 ## The welcome lot (launch epic D1, ruling L5)
 

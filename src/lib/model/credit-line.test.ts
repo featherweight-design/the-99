@@ -171,12 +171,12 @@ describe("welcome credits on the line (D2, Line-and-Chip W1 to W6)", () => {
 
 describe("the weekly free credit (reward credits)", () => {
   const on = new Date("2027-02-04T19:00:00Z");
-  const week = (over: Partial<LineAllowance> = {}): LineAllowance => ({ used: 0, limit: 1, nextAt: null, reopensAt: null, weekly: true, ...over });
-  const out = (over: Partial<LineAllowance> = {}) => week({ used: 1, nextAt: on, reopensAt: on, ...over });
+  const week = (over: Partial<LineAllowance> = {}): LineAllowance => ({ used: 0, limit: 3, nextAt: null, reopensAt: null, weekly: true, ...over });
+  const out = (over: Partial<LineAllowance> = {}) => week({ used: 3, nextAt: on, reopensAt: on, ...over });
 
-  it("names this week's credit, then what is held", () => {
-    expect(creditFirst(week())).toBe("Uses a credit. 1 free this week.");
-    expect(creditFirst(week({ earned: 2 }))).toBe("Uses a credit. 1 free this week · 2 earned.");
+  it("names this week's credits, then what is held", () => {
+    expect(creditFirst(week())).toBe("Uses a credit. 3 free this week.");
+    expect(creditFirst(week({ earned: 2 }))).toBe("Uses a credit. 3 free this week · 2 earned.");
   });
 
   it("names the lot the next run takes, and the day the free one comes back, never a time", () => {
@@ -190,7 +190,21 @@ describe("the weekly free credit (reward credits)", () => {
     expect(creditSpent(a)).toContain("Today’s 20 credit runs are used. Banked: 7 welcome · 2 earned");
   });
 
+  it("a run of two says what it leaves of the week's, and why a lone free one stays unspent", () => {
+    expect(creditTwo(week(), runFunding(week(), 2))).toEqual({ lead: "Uses 2 free credits.", why: null, count: "3 free this week, 1 after this run." });
+    const one = week({ used: 1, nextAt: on, earned: 2 });
+    expect(creditTwo(one, runFunding(one, 2))!.count).toBe("2 free this week, 0 after this run · 2 earned.");
+    const last = week({ used: 2, nextAt: on, earned: 2 });
+    expect(creditTwo(last, runFunding(last, 2))).toEqual({ lead: "Uses 2 earned credits.", why: creditsCopy.weekly.noMix, count: "1 free this week · 2 earned." });
+  });
+
+  it("too few for a run of two names the day the next one comes back", () => {
+    expect(creditShortStanding(week({ used: 2, nextAt: on }))).toBe(`1 free this week · next free credit ${localDay(on)}`);
+    expect(creditShortStanding(out({ earned: 1 }))).toBe(`1 earned · next free credit ${localDay(on)}`);
+  });
+
   it("says two earned credits for a run of two", () => {
+    expect(creditTwo(out({ earned: 3 }), { source: "paid", units: 2 })?.why).toBeNull();
     expect(creditTwo(out({ earned: 3 }), { source: "paid", units: 2 })?.lead).toBe("Uses 2 earned credits.");
   });
 });

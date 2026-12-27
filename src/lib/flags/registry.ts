@@ -67,7 +67,7 @@ export const FLAGS = [
   // Set release (handoff G4, readiness C6): the release page, the `release` What's new kind, the takeover and the precon
   // buy links. A feature, so a staging tester can have it per account; the admin preview route works either way (R17).
   { name: "RELEASE_ENABLED", kind: "feature" },
-  // Reward credits: one free credit a week in place of one a day, and credits earned by trying features. A feature, so it can be
+  // Reward credits: 3 free credits a week in place of 1 a day, and credits earned by trying features. A feature, so it can be
   // tried per account before launch (All features leaves it out, `ALL_FEATURES_EXCLUDED`).
   { name: "REWARD_CREDITS_ENABLED", kind: "feature" },
   { name: "SCAN_LAB_ENABLED", kind: "plumbing" },

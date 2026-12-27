@@ -1,14 +1,21 @@
-import { freeCount, heldCredits, needsMoreCredits, runFunding } from "../model/allowance-rule";
+import { freeCount, heldCredits, runFunding } from "../model/allowance-rule";
+import { startHold, type RunHold } from "../tuning/v2/hold";
 import { GUIDED_UNITS, GUIDED_V2_UNITS } from "./constants";
 import type { GuidedOffer } from "./offer";
 
 /** The Guided row's standing on the new-deck screen (N-Choice, N-Credits): drawn ready, drawn off with its reason, or not drawn (null). */
 export type GuidedChoice = {
-  /** `none` (v1 only): no strategy has cards behind it. `short`: only more credits can fund a run (`needsMoreCredits`, decided in allowance-rule).
+  /** `none` (v1 only): no strategy has cards behind it. `short`: no credits can start one (`startHold`), for the reason in `hold`.
    *  `reading`: the picker's offer for the picked commander is still on its way (pending pattern K1); `guidedChoice` never returns it. */
   state: "ready" | "none" | "short" | "reading";
   /** The credits the reader holds, for the short line. */
   have: number;
+  /** Why it is short. */
+  hold?: RunHold;
+  /** With weekly free credits, when the next one comes back. */
+  nextFree?: Date | null;
+  /** The free credits are a week's, which can cover a build. */
+  weekly?: boolean;
   /** Whether Get more credits can be offered. */
   payments: boolean;
   /** Addendum-guided-wait N1: what the welcome lot holds, while the run would be paid from it (`runFunding`); 0 otherwise. */
@@ -30,8 +37,9 @@ export function guidedChoice(offer: GuidedOffer): GuidedChoice {
   const have = freeCount(a) + heldCredits(a);
   const units = offer.v2 ? GUIDED_V2_UNITS : GUIDED_UNITS;
   // Guided v2 reads the commander and can buy, so owned cards never decide whether it is offered; v1 sharpens owned cards, so it still asks.
-  const state = !offer.v2 && offer.strategies.length === 0 ? "none" : needsMoreCredits(a, units) ? "short" : "ready";
+  const hold = startHold(a, units);
+  const state = !offer.v2 && offer.strategies.length === 0 ? "none" : hold ? "short" : "ready";
   // Q1 (Hugh 2026-12-21): the welcome line shows whenever the welcome lot pays for the run. Said, never pre-picked.
   const welcomeLeft = state === "ready" && runFunding(a, units).source === "welcome" ? a.welcome ?? 0 : 0;
-  return { state, have, payments: a.payments, welcomeLeft, v2: offer.v2 === true };
+  return { state, have, payments: a.payments, welcomeLeft, v2: offer.v2 === true, ...(hold ? { hold } : {}), ...(a.weekly ? { weekly: true, nextFree: a.reopensAt ?? a.nextAt } : {}) };
 }

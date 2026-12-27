@@ -12,8 +12,8 @@ const expire = (creditCount: number) => (creditCount === 1 ? "expires" : "expire
  *  sentence is the one-credit form; a larger allowance is named, so the line is never false (copy-review 2026-10-21). */
 const freeFirst = (free: number) => (free === 1 ? "Your free credit each day is spent first." : `Your ${free} free credits each day are spent first.`);
 
-/** Reward credits: the free credit is weekly and waits for the welcome ones. */
-const thenWeekly = "After that, you get 1 free credit every week.";
+/** Reward credits: the free credits are weekly and wait for the welcome ones. */
+const thenWeekly = "After that, you get 3 free credits every week.";
 const after = (free: number, weekly: boolean) => (weekly ? thenWeekly : freeFirst(free));
 
 /**
@@ -65,7 +65,7 @@ export const welcomeCreditsCopy = {
     /** Used up, while payments are on and nothing was bought: to /credits. */
     more: "See packs and the monthly plan",
     /** Used up otherwise. */
-    freeBack: (free: number, weekly = false) => (weekly ? "You now get 1 free credit every week." : free === 1 ? "Your free credit comes back each day." : `Your ${free} free credits come back each day.`),
+    freeBack: (free: number, weekly = false) => (weekly ? "You now get 3 free credits every week." : free === 1 ? "Your free credit comes back each day." : `Your ${free} free credits come back each day.`),
     /** The bare ✕'s name, as every strip's ✕ in the app is named (copy-review 2026-10-21: the handoff's `Close`). */
     dismiss: "Dismiss",
   },

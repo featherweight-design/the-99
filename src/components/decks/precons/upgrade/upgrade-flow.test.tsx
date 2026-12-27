@@ -593,6 +593,13 @@ describe("UpgradeFlow: the credits path (addendum credits)", () => {
     expect(screen.getByText(/this run uses 2/)).toBeInTheDocument();
   });
 
+  it("weekly free credits: with 1 of 3 left the intro and the press line say 2 can't be spent, never that a free credit covers 1", () => {
+    open(panel({ allowance: { used: 2, limit: 3, reopensAt: null, nextAt: zero.nextAt, weekly: true, payments: true } }), { onConfirm: vi.fn() });
+    expect(screen.getByText(preconUpgradeCopy.intro.shortWeekly)).toBeInTheDocument();
+    toStrategy();
+    expect(screen.getByText(preconUpgradeCopy.strategy.shortWeekly)).toBeInTheDocument();
+  });
+
   it("G22: Get more credits keeps the picks, and the next open is at Strategy with them and the press on", () => {
     open(panel({ allowance: { ...one, payments: true } }), { onConfirm: vi.fn() });
     toStrategy();

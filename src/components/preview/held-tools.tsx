@@ -7,7 +7,9 @@ import type { ReadyCard } from "../../lib/guided/ready-v2";
 import { parseChooseParams } from "../../lib/intake/params";
 import type { TheReadState } from "../../lib/intake/run-store";
 import type { Standing } from "../../lib/intake/standing";
+import { creditsCopy } from "../../lib/copy/credits";
 import { howDeckWinsCopy } from "../../lib/copy/how-deck-wins";
+import { preconUpgradeCopy } from "../../lib/copy/precon-upgrade";
 import { strategyName } from "../../lib/copy/strategy-focus";
 import { SAMPLE_CARDS, type SampleCard } from "../../lib/preview/sample-cards";
 import { SAMPLE_NOTE, SAMPLE_PLAN } from "../../lib/preview/sample-wins";
@@ -15,16 +17,19 @@ import type { StateOf } from "../../lib/preview/screens";
 import { CardDetailProvider } from "../cards/card-detail-provider";
 import { AnalysisBanner } from "../decks/analysis-banner";
 import { AnalysisEmpty } from "../decks/analysis-empty";
+import { BuildChoice } from "../decks/build-choice";
 import { CutsFailedView } from "../decks/cuts-view";
 import { RefusedLine } from "../decks/guided/guided-run-line";
 import { GuidedRunPage } from "../decks/guided/guided-run-view";
 import { HowDeckWins } from "../decks/how-deck-wins";
+import { IntroStep } from "../decks/precons/upgrade/intro-step";
 import { FailedView, WaitView } from "../decks/precons/upgrade/wait-view";
 import { FillFailedRow } from "../decks/todo-card";
 import { Failure, failureCopy } from "../decks/tuning-panel";
 import { NarrowNote } from "../intake/narrow-note";
 import { ReadPanel, ReadScope } from "../intake/read-panel";
 import { SearchFailed } from "../intake/search-failed";
+import { CreditsText } from "../ui/credits-text";
 
 const nothing = () => {};
 const noCard = async () => null;
@@ -52,7 +57,7 @@ const RESULT: Partial<GuidedState> = {
     { role: "lands", cards: [ready("Forest", null, { quantity: 12 }), ready("Island", null, { quantity: 10 })] },
   ],
 };
-const GUIDED: Record<Exclude<StateOf<"guidedBuild">, "refused">, Partial<GuidedState>> = {
+const GUIDED: Record<Exclude<StateOf<"guidedBuild">, "refused" | "shortDays" | "shortKinds">, Partial<GuidedState>> = {
   starting: { stage: "pool" },
   reading: { stage: "reading", stageFacts: { candidates: 1240, spare: 310 } },
   drafting: { stage: "drafting", stageFacts: { candidates: 1240, spare: 310, themes: [LANDS, "Manifest"] } },
@@ -66,6 +71,10 @@ const GUIDED: Record<Exclude<StateOf<"guidedBuild">, "refused">, Partial<GuidedS
 
 export function HeldGuided({ state, nowMs }: { state: StateOf<"guidedBuild">; nowMs: number }) {
   if (state === "refused") return <RefusedLine />;
+  if (state === "shortDays" || state === "shortKinds") {
+    const why = state === "shortDays" ? { have: 1, hold: "wait" as const, nextFree: new Date(nowMs + 4 * 24 * 60 * 60 * 1000) } : { have: 3, hold: "split" as const };
+    return <Tab><BuildChoice commander={DECK} commanderHref={null} picks={[]} value="free" onChange={nothing} guided={{ state: "short", payments: true, welcomeLeft: 0, v2: true, weekly: true, ...why }} /></Tab>;
+  }
   const shown = run(nowMs, { ...GUIDED[state], ...(state === "slow" ? { createdAt: new Date(nowMs - 200_000) } : {}) });
   return (
     <CardDetailProvider fetchCard={noCard}>
@@ -108,6 +117,8 @@ export function HeldDeckTools({ state }: { state: StateOf<"deckTools"> }) {
 }
 
 export function HeldPreconUpgrade({ state, nowMs }: { state: StateOf<"preconUpgrade">; nowMs: number }) {
+  if (state === "short") return <Tab><IntroStep short={{ payments: true, weekly: true }} /></Tab>;
+  if (state === "shortPress") return <Tab><p className="m-0 font-mono text-[11px] text-[color:var(--fg-muted)]"><CreditsText text={creditsCopy.withMore(preconUpgradeCopy.strategy.shortWeekly, true)} /></p></Tab>;
   const picks = { lead: "Zimone, Mystery Unraveler", bracket: "3 · Clash", strategy: LANDS };
   return <Tab>{state === "waiting" ? <WaitView {...picks} startedAt={nowMs - 20_000} /> : <FailedView {...picks} />}</Tab>;
 }

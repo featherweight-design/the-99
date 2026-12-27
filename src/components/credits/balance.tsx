@@ -72,7 +72,7 @@ export function Balance({ total, cells, freeLimit, nextAtMs, weekly = false, add
   cells: readonly BalanceCell[];
   freeLimit: number;
   nextAtMs: number | null;
-  /** The free credit comes back weekly (reward credits): its line names a day, not a time. */
+  /** The free credits come back weekly (reward credits): their line names a day, not a time. */
   weekly?: boolean;
   /** Credits the return just added to the Packs cell, drawn as `+40` in `--success` (R2) only while
    *  the cell holds more than that: when the delta is the whole balance (a first purchase) the band already says it
@@ -106,7 +106,7 @@ export function Balance({ total, cells, freeLimit, nextAtMs, weekly = false, add
             <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">{LABEL[cell.key]}</span>
             <span className="flex items-baseline gap-[4px] font-mono text-[24px] font-semibold leading-[1.05] text-[color:var(--fg)] md:text-[30px]">
               {cell.value}
-              {cell.key === "free" && !weekly ? <small className="text-[12px] font-normal leading-[normal] text-[color:var(--fg-faint)]">{c.freeOf(freeLimit)}</small> : null}
+              {cell.key === "free" ? <small className="text-[12px] font-normal leading-[normal] text-[color:var(--fg-faint)]">{c.freeOf(freeLimit)}</small> : null}
               {cell.key === "pack" && added && cell.value > added ? <small className="text-[11px] font-semibold leading-[normal] text-[color:var(--success)]">{c.added(added)}</small> : null}
             </span>
             <span className="min-h-[14.7px] font-mono text-[10.5px] leading-[14.7px] text-[color:var(--fg-muted)]">

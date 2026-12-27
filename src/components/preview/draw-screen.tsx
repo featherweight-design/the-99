@@ -16,6 +16,7 @@ import { writtenForYou } from "../../lib/discovery/showcase";
 import { buildCreditsModel, type AllowanceFacts } from "../../lib/payments/page-model";
 import type { PlanSubscriptionFacts } from "../../lib/payments/plan-card-rule";
 import { welcomeSheet, type WelcomeFacts } from "../../lib/payments/welcome-sheet";
+import { WEEKLY_FREE_CREDITS } from "../../lib/model/allowance-rule";
 import type { NewsPostId } from "../../lib/copy/news-posts";
 import { ALL_POSTS, newsHref } from "../../lib/news/posts";
 import type { Yours } from "../../lib/news/yours";
@@ -107,7 +108,7 @@ const linkOut = (open: boolean, outOfInvites: boolean) => (
 
 const strip = (lot: WelcomeFacts["lot"], left: number, days: number, place: "dashboard" | "first-run", teaser = false, weekly = false) => {
   const sheet = welcomeSheet({ written: writtenForYou(true).rows, cards: 1840, decks: 4, groups: [] });
-  return <WelcomeStrip facts={{ lot, units: 10, left, days, expiresAtMs: inDays(days).getTime(), teaser, free: 1, weekly }} sheet={sheet} place={place} preview />;
+  return <WelcomeStrip facts={{ lot, units: 10, left, days, expiresAtMs: inDays(days).getTime(), teaser, free: weekly ? WEEKLY_FREE_CREDITS : 1, weekly }} sheet={sheet} place={place} preview />;
 };
 const welcome = (lot: WelcomeFacts["lot"], left: number, days: number, teaser = false, weekly = false) => <Column>{strip(lot, left, days, "dashboard", teaser, weekly)}</Column>;
 
@@ -306,7 +307,7 @@ function draw(moment: Exclude<Moment, `${AreaScreen}:${string}`>, open: boolean)
     case "credits:adding": return credits({ ret: { kind: "done", sessionId: TOKEN, initial: { kind: "processing", units: 40 } }, timing: STILL });
     case "credits:addingSlow": return credits({ ret: { kind: "done", sessionId: TOKEN, initial: { kind: "processing", units: 40 } }, timing: { ...STILL, slowAfterMs: 0 } });
     case "credits:planStarted": return credits({ allowance: { plan: 50 }, subscription: plan({ days: 30 }), ret: { kind: "done", sessionId: TOKEN, initial: { kind: "added", units: 50, plan: true } } });
-    case "credits:weekly": return credits({ allowance: { weekly: true, used: 1, nextAt: inDays(4), earned: 2, gift: 9 }, rewards: REWARDS.started });
+    case "credits:weekly": return credits({ allowance: { weekly: true, used: 1, limit: WEEKLY_FREE_CREDITS, nextAt: inDays(4), earned: 2, gift: 9 }, rewards: REWARDS.started });
     case "credits:weeklyWaits": return credits({ allowance: { weekly: true, limit: 0, welcome: 7, welcomeExpiresAt: inDays(19) }, rewards: REWARDS.started });
     case "credits:readFailed": return <CreditsReadFailed />;
 

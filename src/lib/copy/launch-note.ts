@@ -13,8 +13,8 @@ export const launchNoteCopy = {
   facts: {
     /** The bonus as it stands: `BONUS_BASE` plus one for each day the app was opened, up to the cap. It lands on launch day. */
     bonus: (creditCount: number, base: number, most: number) => ({ mark: String(creditCount), head: `${creditCount} bonus credits so far`, sub: `${base} from me, plus 1 for each day you’ve used the app, up to ${most}.` }),
-    /** Only for a reader whose own free credit becomes weekly. */
-    weekly: { mark: "1", head: "1 free credit a week", sub: "Until then, it’s still 1 a day." },
+    /** Only for a reader whose own free credits become weekly. */
+    weekly: { mark: "3", head: "3 free credits a week", sub: "Until then, it’s still 1 a day." },
     earn: { mark: "+1", head: "More you can earn", sub: "1 credit each for trying six features. What you’ve already done counts." },
   },
   signOff: "Cheers,",

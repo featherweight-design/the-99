@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { GuidedChoice } from "../../lib/guided/choice";
 import { exampleBuild } from "../../lib/guided/example";
 import { guidedBuildCopy } from "../../lib/copy/guided-build";
@@ -32,6 +32,15 @@ describe("See an example on the Guided build row", () => {
     draw(guided({ state: "short", have: 0 }));
     fireEvent.click(link()!);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("says why no credits can start a build: the day a weekly one comes back, or credits of two kinds", () => {
+    const nextFree = new Date(2027, 1, 4, 12);
+    draw(guided({ state: "short", have: 1, payments: false, hold: "wait", weekly: true, nextFree }));
+    expect(screen.getByText("You have 1 of 3 credits. Your next free one is Feb 4.")).toBeInTheDocument();
+    cleanup();
+    draw(guided({ state: "short", have: 3, payments: false, hold: "split", weekly: true }));
+    expect(screen.getByText(copy.choice.guided.v2.shortSplit)).toBeInTheDocument();
   });
 
   it("is on no v1 row, whose build is not a drafted one", () => {

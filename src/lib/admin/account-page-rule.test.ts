@@ -119,7 +119,7 @@ describe("roleLine (A4)", () => {
     expect(roleLine(false, 3, 5_000_000)).toBe("3 credits a day.");
     expect(roleLine(false, 1, 5_000_000)).toBe("1 credit a day.");
     // A weekly allowance reads 0 while it waits for the welcome credits.
-    expect(roleLine(false, 0, 5_000_000, true)).toBe("1 credit a week.");
+    expect(roleLine(false, 0, 5_000_000, true)).toBe("3 credits a week.");
   });
 });
 

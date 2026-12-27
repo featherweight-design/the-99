@@ -76,8 +76,11 @@ export function dailyLimit(input: { groupAllowances: readonly number[]; owner: b
 /** The free allowance a player is on: `limit` credits per rolling `windowMs`. */
 export type FreeRule = { limit: number; windowMs: number };
 
-/** The free credits a week, for a player on the app-wide default while `REWARD_CREDITS_ENABLED` is on for them. */
-export const WEEKLY_FREE_CREDITS = 1;
+/**
+ * The free credits a week, for a player on the app-wide default while `REWARD_CREDITS_ENABLED` is on for them (Hugh,
+ * 2026-12-26: 3, so a week's credits can pay for a run of 2 or 3). Public copy writes the number out: `weekly-copy.test.ts` pins it.
+ */
+export const WEEKLY_FREE_CREDITS = 3;
 
 /**
  * `dailyLimit` with its window. While reward credits are on for the player (`weekly`), the app-wide default becomes
@@ -89,7 +92,7 @@ export function freeRule(input: Parameters<typeof dailyLimit>[0] & { weekly: boo
   return { limit: dailyLimit(input), windowMs: ALLOWANCE_WINDOW_MS };
 }
 
-/** The weekly credit starts once the welcome credits are used or gone: until then its limit is 0. A daily rule never waits. */
+/** The weekly credits start once the welcome credits are used or gone: until then their limit is 0. A daily rule never waits. */
 export function afterWelcome(rule: FreeRule, welcomeLeft: number): FreeRule {
   return rule.windowMs === WEEKLY_WINDOW_MS && welcomeLeft > 0 ? { ...rule, limit: 0 } : rule;
 }
@@ -113,7 +116,7 @@ export function paidLimit(input: { groupLimits: readonly number[] }): number {
 }
 
 export const ALLOWANCE_WINDOW_MS = 24 * 60 * 60 * 1000;
-/** The weekly free credit's window: seven rolling days from the run that used it. */
+/** The weekly free credits' window: each comes back seven rolling days after the run that used it. */
 export const WEEKLY_WINDOW_MS = 7 * ALLOWANCE_WINDOW_MS;
 
 /**
@@ -182,7 +185,7 @@ export type Allowance = {
   /** True while the app-wide model-call switch is off (`MODEL_CALLS_ENABLED`): no press may start, whatever
    *  the credits. A panel treats it as it treats `ownerShare`, with `creditsCopy.paused`. OPTIONAL likewise. */
   paused?: boolean;
-  /** Reward credits: the free credit is a week's, not a day's, and `limit` is 0 while it waits for the welcome credits. OPTIONAL likewise. */
+  /** Reward credits: the free credits are a week's, not a day's, and `limit` is 0 while it waits for the welcome credits. OPTIONAL likewise. */
   weekly?: boolean;
   /** Credits left in lots (`credit-rule.ts`), spent only once `used` reaches `limit`, in `SOURCE_RANK`'s order:
    *  the welcome lot first, then plan, then earned, then gift, then pack credits. OPTIONAL like `ownerShare`, and absent while
@@ -236,6 +239,11 @@ export function freeCount(a: { used: number; limit: number }): number {
 
 /** Credits held in lots, of any source. */
 export type HeldLots = { welcome?: number | null; plan?: number | null; earned?: number | null; gift?: number | null; pack?: number | null };
+
+/** Whether one source of lots holds a run costing `units` whole. */
+export function lotHolds(a: HeldLots, units: number): boolean {
+  return [a.welcome, a.plan, a.earned, a.gift, a.pack].some((n) => (n ?? 0) >= units);
+}
 
 /** Credits held in lots (welcome, plan, earned, gift, pack): the one definition of "holds a lot", so no caller sums the sources itself. */
 export function heldCredits(a: HeldLots): number {
@@ -330,7 +338,7 @@ export function needsMoreCredits(
   const f = runFunding(a, units);
   if (f.source !== "short" && f.source !== "spent") return false;
   if (freeRoom({ used: 0, limit: a.limit }, units)) return false;
-  if ([a.welcome, a.plan, a.earned, a.gift, a.pack].some((n) => (n ?? 0) >= units)) return false;
+  if (lotHolds(a, units)) return false;
   // Asked of the counter whether or not a lot is held: a reader who spent every lot on today's paid runs is held by the limit too.
   return a.paidUsedToday == null || a.paidLimit == null || paidRoom({ paidUsed: a.paidUsedToday, paidLimit: a.paidLimit }, units);
 }

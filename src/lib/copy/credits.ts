@@ -197,10 +197,14 @@ export const creditsCopy = {
     out: "Get more credits",
   },
 
-  /** Reward credits: the free credit is weekly, so a line names a day (`localDay`), never a time, and earned credits have their own word. */
+  /** Reward credits: the free credits are weekly, so a line names a day (`localDay`), never a time, and earned credits have their own word. */
   weekly: {
-    /** One line's parts, in the order they are spent: `1 free this week · 2 earned`, `2 earned · next free credit Jan 12`. */
-    free: "1 free this week",
+    /** One line's parts, in the order they are spent: `3 free this week · 2 earned`, `2 earned · next free credit Jan 12`. */
+    free: (left: number) => `${left} free this week`,
+    /** What a run of 2 or 3 leaves: `3 free this week, 1 after this run`. */
+    freeAfter: (left: number, after: number) => `${left} free this week, ${after} after this run`,
+    /** Why a run of 2 or 3 leaves a free credit unspent and takes them all from a lot. */
+    noMix: "A run can’t mix free credits with others.",
     lots,
     nextFree: (next: Date) => `next free credit ${localDay(next)}`,
     /** Today's limit on runs paid from a lot is reached (L6). */

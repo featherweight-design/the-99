@@ -44,6 +44,7 @@ export const guidedBuildCopy = {
         back: "All 3 credits come back if it doesn’t come through.",
         shortMore: (have: number) => `You have ${have} of 3 credits.`,
         shortOff: (have: number) => `You have ${have} of 3 credits. Free credits alone can’t run one.`,
+        shortSplit: "A build uses 3 credits of one kind, and you don’t have 3 of any kind.",
       },
       /** Guided v2 (addendum-guided-wait N1): while the welcome lot can pay for a build. Not a pre-pick: the row only says so. */
       welcome: "Welcome credits cover it",
@@ -56,6 +57,10 @@ export const guidedBuildCopy = {
       /** Under the row when only more credits can fund it, in --warning. */
       shortMore: (have: number) => `You have ${have} of 2 credits.`,
       shortOff: (have: number) => `You have ${have} of 2 credits. Free credits alone can’t run one.`,
+      /** Enough credits are held, but of different kinds (one kind pays for a whole build). */
+      shortSplit: "A build uses 2 credits of one kind, and you don’t have 2 of any kind.",
+      /** After `shortMore`, with weekly free credits: the day the next one comes back. */
+      shortNext: (day: string) => ` Your next free one is ${day}.`,
     },
     empty: {
       name: "Just the commander",

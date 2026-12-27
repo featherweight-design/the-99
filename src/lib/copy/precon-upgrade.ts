@@ -64,6 +64,8 @@ export const preconUpgradeCopy = {
     // steps aside then, so the shortfall is said once on the intro.
     shortMore: "A free credit covers 1, so you’ll need more credits to run one.",
     shortOff: "A free credit covers 1, so an upgrade can’t run on free credits alone.",
+    /** Either of the two above, with weekly free credits, which can cover a run. */
+    shortWeekly: "You don’t have 2 to spend right now.",
   },
   commander: {
     q: "Who leads the deck?",
@@ -97,6 +99,8 @@ export const preconUpgradeCopy = {
     // bracket the tracker's, so this says only what the press costs and what is left (copy-review: TIGHTEN, rule 7).
     line: (balanceText: string) => `uses 2 · ${balanceText}`,
     freeOnly: "An upgrade uses 2 credits, and a free credit covers 1.",
+    /** The same with weekly free credits, which can cover a run. */
+    shortWeekly: "An upgrade uses 2 credits, and you don’t have 2 to spend right now.",
   },
   same: {
     body: (strategyName: string, commanderName: string, bracket: number, date: string) =>

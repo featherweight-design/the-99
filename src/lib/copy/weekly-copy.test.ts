@@ -1,0 +1,30 @@
+import { expect, it } from "vitest";
+
+import { WEEKLY_FREE_CREDITS } from "../model/allowance-rule";
+import { flagCopy } from "./admin";
+import { creditsPageCopy } from "./credits-page";
+import { launchEmailCopy } from "./emails";
+import { helpMeChooseIntroCopy } from "./help-me-choose-intro";
+import { landingCopy } from "./landing";
+import { launchNoteCopy } from "./launch-note";
+import { REWARD_TERMS } from "./legal/terms";
+import { welcomeCreditsCopy } from "./welcome-credits";
+
+// The weekly free credits are written out in public copy, so the copy editor can match each line. This holds every one to the rule.
+it("every line that promises weekly free credits gives the number the rule gives", () => {
+  const n = String(WEEKLY_FREE_CREDITS);
+  const feature = launchEmailCopy.features.find((f) => f.image === "feature-credits")!;
+  const lines = [
+    creditsPageCopy.bal.weekReady,
+    creditsPageCopy.bal.weekWaits,
+    JSON.stringify(feature),
+    helpMeChooseIntroCopy.paid.weekly,
+    launchNoteCopy.facts.weekly.head,
+    REWARD_TERMS[0][1][0],
+    welcomeCreditsCopy.strip.freeBack(WEEKLY_FREE_CREDITS, true),
+    welcomeCreditsCopy.sheet.held(10, "", WEEKLY_FREE_CREDITS, true).rest,
+    flagCopy.REWARD_CREDITS_ENABLED.description,
+  ];
+  for (const line of lines) expect(line).toMatch(new RegExp(`(^|[^0-9])${n} (free credits )?(a|every) week`));
+  expect([landingCopy.credits.weekly.figure, launchNoteCopy.facts.weekly.mark]).toEqual([n, n]);
+});

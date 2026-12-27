@@ -210,24 +210,32 @@ describe("reserveModelCall and the origins", () => {
       };
       return { got: await reserveModelCall(tx as never, "user_a", "tuning", "claude-sonnet-5", now, "player", units), inserted, wheres, updates };
     };
-    const spentDaysAgo = (n: number) => [{ status: "spent", createdAt: new Date(now.getTime() - n * day), units: 1 }];
+    const spentDaysAgo = (n: number, units = 3) => [{ status: "spent", createdAt: new Date(now.getTime() - n * day), units }];
 
     it("reads the free runs of the whole week", async () => {
       const { wheres } = await reserve([[], []]);
       expect(new PgDialect().sqlToQuery(wheres[1] as never).params).toContain(new Date(now.getTime() - 7 * day).toISOString());
     });
 
-    it("funds one free run a week: refused six days on, free again at seven", async () => {
-      expect((await reserve([[], spentDaysAgo(6)])).got).toEqual({ refused: "allowance" });
-      expect((await reserve([[], spentDaysAgo(7)])).inserted).toMatchObject({ creditGrantId: null });
+    it("funds three free credits a week: refused six days on, free again at seven", async () => {
+      expect((await reserve([[], spentDaysAgo(6, 3)])).got).toEqual({ refused: "allowance" });
+      expect((await reserve([[], spentDaysAgo(7, 3)])).inserted).toMatchObject({ creditGrantId: null });
     });
 
-    it("spends the welcome credits first, and starts the weekly one once they are gone", async () => {
+    it("funds a run of 3, or a run of 2 after a run of 1, and never part of a run", async () => {
+      expect((await reserve([[], []], undefined, 3)).inserted).toMatchObject({ creditGrantId: null, units: 3 });
+      expect((await reserve([[], spentDaysAgo(2, 1)], undefined, 2)).inserted).toMatchObject({ creditGrantId: null, units: 2 });
+      expect((await reserve([[], spentDaysAgo(2, 2)], undefined, 2)).got).toEqual({ refused: "allowance", costs: 2 });
+      // 1 free and 1 earned are not a run of 2.
+      expect((await reserve([[lot("earned", 1)], [], spentDaysAgo(2, 2)], undefined, 2)).got).toEqual({ refused: "allowance", costs: 2 });
+    });
+
+    it("spends the welcome credits first, and starts the weekly ones once they are gone", async () => {
       expect((await reserve([[lot("welcome", 10)], [], []])).inserted).toMatchObject({ creditGrantId: "lot-welcome" });
       expect((await reserve([[lot("welcome", 10)], [{ grantId: "lot-welcome", spent: "10", reserved: null }], []])).inserted).toMatchObject({ creditGrantId: null });
     });
 
-    it("spends the week's credit before an earned one, and an earned one once it is gone", async () => {
+    it("spends the week's credits before an earned one, and an earned one once they are gone", async () => {
       expect((await reserve([[lot("earned", 1)], [], []])).inserted).toMatchObject({ creditGrantId: null });
       expect((await reserve([[lot("earned", 1)], [], spentDaysAgo(2)])).inserted).toMatchObject({ creditGrantId: "lot-earned" });
     });

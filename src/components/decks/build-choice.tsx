@@ -9,7 +9,8 @@ import { guidedBuildCopy } from "../../lib/copy/guided-build";
 import { strategyIdeasCopy } from "../../lib/copy/strategy-ideas";
 import type { CreateBuildKind } from "../../lib/decks/build-kind";
 import { CreditsText } from "../ui/credits-text";
-import { creditsCopy } from "../../lib/copy/credits";
+import { creditsCopy, localDay } from "../../lib/copy/credits";
+import { useHydrated } from "../ui/hydrated-art";
 import type { GuidedChoice } from "../../lib/guided/choice";
 import { deckBodySize } from "../../lib/decks/deck-size";
 import type { SelectedPick } from "../../lib/decks/selected-picks";
@@ -124,11 +125,18 @@ export function BuildChoice({ value, onChange, commander, partner, picks, comman
   // New deck's Selected box, New deck's phone sheet).
   const uid = useId();
   const [example, setExample] = useState(false);
+  const hydrated = useHydrated();
+  /** Why no credits can start it. A day is the reader's own, so it waits for hydration. */
+  const shortLine = (c: GuidedChoice) => {
+    if (c.hold === "split") return gc.shortSplit;
+    if (!c.payments && !c.weekly) return gc.shortOff(c.have);
+    return `${gc.shortMore(c.have)}${hydrated && c.nextFree ? g.shortNext(localDay(c.nextFree)) : ""}`;
+  };
   const reading = guided !== null && guided.state === "reading";
   const guidedOff = guided !== null && guided.state !== "ready" && !reading;
   const guidedReason = guided === null ? null
     : guided.state === "none" ? g.none
-    : guided.state === "short" ? (guided.payments ? creditsCopy.withMore(gc.shortMore(guided.have), true) : gc.shortOff(guided.have))
+    : guided.state === "short" ? creditsCopy.withMore(shortLine(guided), guided.payments)
     : null;
   // N1: the welcome lot pays for it. Said on the row, never picked for the player: spending credits stays their press.
   const welcomeLine = guided !== null && guided.state === "ready" && guided.welcomeLeft > 0 ? guided.welcomeLeft : null;

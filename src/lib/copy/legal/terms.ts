@@ -106,7 +106,7 @@ export const OPEN_TERMS: Readonly<Record<string, string>> = {
 export const REWARD_TERMS: readonly (readonly [string, readonly string[]])[] = [
   ["New accounts get 15 welcome credits", [
     // Literals too; `facts.test.ts` pins them to `REWARD_WELCOME_UNITS`, `WELCOME_DAYS` and `WEEKLY_FREE_CREDITS`.
-    "New accounts get 10 welcome credits, which expire 30 days after the account is made. After that, accounts get 1 free credit a week, which doesn’t add up if it isn’t used. An offer you joined with, such as a card shop’s code, can give more.",
+    "New accounts get 10 welcome credits, which expire 30 days after the account is made. After that, accounts get 3 free credits a week, which don’t add up if they aren’t used. An offer you joined with, such as a card shop’s code, can give more.",
     "Some features give 1 credit the first time you use them. Earned credits don’t expire. We can take back credits earned by faking games, trades or accounts.",
   ]],
   ["Credits are spent in this order:", ["Credits are spent in this order: your free allowance, then welcome credits, then plan credits, then earned credits, then gift credits, then pack credits."]],

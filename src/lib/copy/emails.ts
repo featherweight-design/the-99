@@ -133,8 +133,8 @@ export const launchEmailCopy = {
       body: "Your 10 welcome credits let you try most of the writing tools before you pay anything.",
       /** The text twin has no image, so it says what the picture shows. */
       textBody:
-        "You start with 10 welcome credits, enough to try most of the writing tools before you pay anything. After that, you get 1 free credit every week, plus more you can earn.",
-      alt: "10 welcome credits when you join, plus 1 free credit every week",
+        "You start with 10 welcome credits, enough to try most of the writing tools before you pay anything. After that, you get 3 free credits every week, plus more you can earn.",
+      alt: "10 welcome credits when you join, plus 3 free credits every week",
     },
   ],
   /** Drawn twice: under the lead, and after the features with `buttonFine`. One action, one word, one link. */

@@ -313,7 +313,7 @@ describe("the weekly free credit", () => {
   const ago = (days: number) => new Date(now.getTime() - days * ALLOWANCE_WINDOW_MS);
 
   it("replaces the app-wide default alone: a group's allowance and the owner's stay a day's", () => {
-    expect(freeRule(base)).toEqual({ limit: 1, windowMs: WEEKLY_WINDOW_MS });
+    expect(freeRule(base)).toEqual({ limit: 3, windowMs: WEEKLY_WINDOW_MS });
     expect(freeRule({ ...base, weekly: false })).toEqual({ limit: 1, windowMs: ALLOWANCE_WINDOW_MS });
     expect(freeRule({ ...base, groupAllowances: [5] })).toEqual({ limit: 5, windowMs: ALLOWANCE_WINDOW_MS });
     expect(freeRule({ ...base, owner: true })).toEqual({ limit: MODEL_OWNER_DAILY_ALLOWANCE, windowMs: ALLOWANCE_WINDOW_MS });
@@ -321,15 +321,25 @@ describe("the weekly free credit", () => {
 
   it("waits for the welcome credits, where a daily rule does not", () => {
     expect(afterWelcome(freeRule(base), 3).limit).toBe(0);
-    expect(afterWelcome(freeRule(base), 0).limit).toBe(1);
+    expect(afterWelcome(freeRule(base), 0).limit).toBe(3);
     expect(afterWelcome(freeRule({ ...base, weekly: false }), 3).limit).toBe(1);
+  });
+
+  it("pays for a run of 2 or 3 whole, and never tops one up from a lot", () => {
+    const week = (used: number, over = {}) => ({ used, limit: 3, ...over });
+    expect(runFunding(week(0), 3)).toMatchObject({ source: "free", freeLeft: 3, freeAfter: 0 });
+    expect(runFunding(week(1), 2)).toMatchObject({ source: "free", freeAfter: 0 });
+    expect(runFunding(week(2, { earned: 1 }), 2)).toEqual({ source: "short", units: 2, freeHoldsOne: true });
+    expect(runFunding(week(2, { earned: 2 }), 2)).toEqual({ source: "paid", units: 2 });
   });
 
   it("comes back seven days after the run that used it, and never piles up", () => {
     const rule = freeRule(base);
     const a = allowanceFrom([{ status: "spent", createdAt: ago(6) }], now, rule.limit, rule.windowMs);
-    expect(a).toMatchObject({ used: 1, limit: 1, reopensAt: ago(-1) });
-    expect(allowanceFrom([{ status: "spent", createdAt: ago(30) }], now, rule.limit, rule.windowMs)).toMatchObject({ used: 0, limit: 1 });
+    expect(a).toMatchObject({ used: 1, limit: 3, reopensAt: null, nextAt: ago(-1) });
+    const all = allowanceFrom([6, 4, 2].map((d) => ({ status: "spent" as const, createdAt: ago(d) })), now, rule.limit, rule.windowMs);
+    expect(all).toMatchObject({ used: 3, limit: 3, reopensAt: ago(-1) });
+    expect(allowanceFrom([{ status: "spent", createdAt: ago(30) }], now, rule.limit, rule.windowMs)).toMatchObject({ used: 0, limit: 3 });
   });
 
   it("names no time while shut, even with a run still in the window", () => {
