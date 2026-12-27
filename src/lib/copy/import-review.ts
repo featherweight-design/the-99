@@ -42,7 +42,8 @@ export const importReviewCopy = {
     pasteLabel: "Paste your list",
     pasteAria: "Paste your card list",
     pastePlaceholder: "3 Sol Ring\n1 Cultivate\nRhystic Study",
-    recognized: (cardCount: number) => `${cards(cardCount)} recognized`,
+    /** Counted before any card is looked up, so it claims nothing about a match. */
+    listed: (cardCount: number) => `${cards(cardCount)} on your list`,
     back: "Back",
     previewing: "Previewing…",
     previewEmpty: "Preview list",

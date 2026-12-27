@@ -339,7 +339,7 @@ export const socialCopy = {
     // credit name the face as a signature card.
     openRules: (name: ThirdPartyName) => personText`When you accept, you and ${name} become friends. Each of you sees the other’s name, signature card and wishlist. You can also open each other’s finished decks, except ones you hide.`,
     ownRules: "This is what a friend sees when they open your link: your name, your signature card, and an Accept.",
-    friendRules: (name: ThirdPartyName) => personText`You and ${name} are friends. Each of you sees the other’s name and signature card.`,
+    friendRules: (name: ThirdPartyName) => personText`You and ${name} are friends. Each of you sees the other’s name, signature card and wishlist. You can also open each other’s finished decks, except ones you hide.`,
     noSignature: "No signature card chosen",
     credit: (commander: string) => `Art · ${commander}`, // drawn uppercase by CSS
     noCommander: "No commander chosen",

@@ -55,6 +55,8 @@ describe("NoResults", () => {
     render(<NoResults query="zzz" colors={[]} searchOnly totalCount={1418} onClearAll={vi.fn()} onKeepSearch={vi.fn()} />);
     expect(screen.getByText(collectionBrowseCopy.noResults.searchCaption)).toBeTruthy();
     expect(screen.queryByText(collectionBrowseCopy.noResults.caption)).toBeNull();
+    // Keep only search would change nothing here.
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([collectionBrowseCopy.noResults.cta]);
   });
 
   it("renders the caption verbatim once, at both breakpoints", () => {
