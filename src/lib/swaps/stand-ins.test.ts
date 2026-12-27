@@ -283,10 +283,23 @@ describe("which stand-ins are picks", () => {
     const orig = card("Pricey Loop", "Sorcery", "Return target creature card from your graveyard to the battlefield. Draw two cards.", 4);
     const alike = card("Cheap Loop", "Sorcery", "Return target creature card from your graveyard to the battlefield. Draw two cards.", 4);
     expect(rank(orig, [cand(alike)], price(orig, 1000, alike, 500)).picks).toHaveLength(1);
-    const over = rank(orig, [cand(alike)], price(orig, 1000, alike, 501));
-    expect(over.picks).toEqual([]);
-    expect(over.more.map((r) => r.card.name)).toEqual(["Cheap Loop"]);
+    const dear = card("Dear Loop", "Sorcery", alike.oracleText!, 4);
+    const over = rank(orig, [cand(alike), cand(dear)], { newestAsOf: NOW, prices: new Map([[orig.oracleId, fact(1000)], [alike.oracleId, fact(500)], [dear.oracleId, fact(501)]]) });
+    expect(over.picks.map((r) => r.card.name)).toEqual(["Cheap Loop"]);
+    expect(over.more.map((r) => r.card.name)).toEqual(["Dear Loop"]);
     expect(rank(orig, [cand(alike, { owned: 1, free: 1 })], price(orig, 1000, alike, 501)).picks).toHaveLength(1);
+  });
+
+  it("is a land at over half the price when none costs less, never `nothing cheaper comes close`", () => {
+    const land = card("Dear Dual", "Land", "{T}: Add {R} or {W}.");
+    expect(rank(PLATEAU, [cand(land)], price(PLATEAU, 90000, land, 46000)).picks).toHaveLength(1);
+  });
+
+  it("is never a land with a catch its lines don't name", () => {
+    const orchard = card("Gift Land", "Land", "{T}: Add one mana of any color.\nWhenever you tap this land for mana, target opponent creates a 1/1 colorless Spirit creature token.");
+    const g = rank(PLATEAU, [cand(orchard)], price(PLATEAU, 40000, orchard, 100));
+    expect(g.picks).toEqual([]);
+    expect(names(g)).toEqual(["Gift Land"]);
   });
 
   it("never loses a job the deck counts on", () => {

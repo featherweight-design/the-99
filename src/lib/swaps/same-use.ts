@@ -5,10 +5,15 @@
  */
 import { frontFaceOracle } from "../recs/faces";
 
-type Text = { typeLine: string; oracleText: string | null };
+type Text = { name?: string; typeLine: string; oracleText: string | null };
 
 const typeOf = (card: Text) => card.typeLine.split(" // ")[0].toLowerCase();
-const front = (card: Text) => frontFaceOracle(card.oracleText).toLowerCase().replace(/\([^)]*\)/g, "");
+/** The front face's text without its reminders, a card that names itself read as `this card`. */
+function front(card: Text): string {
+  const text = frontFaceOracle(card.oracleText).toLowerCase().replace(/\([^)]*\)/g, "");
+  const self = card.name?.split(" // ")[0].toLowerCase();
+  return self ? text.split(self).join("this card").split(self.split(",")[0]).join("this card") : text;
+}
 
 /** A color word, unless it only paints a token (`a 1/1 green Elf creature token`). */
 const COLOR_WORD = /\b(white|blue|black|red|green)\b(?!(?: and \w+)*(?: [\w-]+){0,4} tokens?\b)/g;
@@ -53,7 +58,7 @@ const triggersOf = (text: string) => text.match(/\b(?:whenever|at the beginning 
 const waitsOnOpponent = (trigger: string) => /opponent|enchanted player/.test(trigger) && !/you control|from you/.test(trigger);
 const MAKES_MANA = /treasure tokens?\b|\badds? (?:\{|x |an? |one |two |three )/;
 /** A trigger that can happen again, or an ability that can be paid for again: not one that uses the card up. */
-const REPEATS = /\bwhenever\b|\bat the beginning of\b|^(?!.*(?:sacrifice|exile) (?:this|~)[^:]*:).*:/;
+const REPEATS = /\bwhenever\b|\bat the beginning of\b|^(?!.*(?:sacrifice|exile) this[^:]*:).*:/;
 
 /** Whether the mana it makes keeps coming, or null when it makes none (Smothering Tithe does; Wily Goblin makes one). */
 function manaRepeats(text: string): boolean | null {

@@ -73,7 +73,7 @@ export function jobOf(card: CardRow): Job {
 
 /**
  * Does this card do the original's job? A land makes every color the original makes; a fetch finds
- * every type it finds; a spell shares at least one role at the same mana value or less (brief §3.0).
+ * every type it finds; a spell shares at least one role at up to `MANA_OVER` more mana.
  * Returns the roles shared, for a spell's facts line, or null when it does not.
  */
 export function sameJob(job: Job, card: CardRow): { shared: SpellRole[] } | null {
@@ -83,7 +83,7 @@ export function sameJob(job: Job, card: CardRow): { shared: SpellRole[] } | null
     case "land": {
       if (!isLandFace(card.typeLine)) return null;
       // A color the land makes only by sacrificing itself still answers the job, once: the addendum shows
-      // those lands on the ladder's last rung (`colorSource` reads that color as utility), named on the row.
+      // those lands on the ladder's last rung (`colorSource` reads that color as utility), so never as a pick.
       const colors = new Set([...landColors(card), ...landColorsOnce(card)]);
       return job.colors.every((c) => colors.has(c)) ? { shared: [] } : null;
     }
@@ -141,9 +141,9 @@ export type StandIn = {
   shared: JobKey[];
   /** The themes it shares with the original (`honestJobs`): a spell's second match, beside its roles (Q6). */
   sharedThemes: JobKey[];
-  /** A spell's jobs beyond the original's, roles then themes: the row's `also …` (addendum R1). */
+  /** A spell's jobs beyond the original's, roles then themes. Not drawn. */
   extra: JobKey[];
-  /** The original's jobs this spell does not do, roles then themes: the row's `gives up …` (R1). */
+  /** The original's jobs this spell does not do, roles then themes: a pick's `Loses the …`. */
   missing: JobKey[];
   /**
    * What the shared jobs are worth in the sort: their count, except that two kept only through a labelled
@@ -154,7 +154,7 @@ export type StandIn = {
   advisory: number;
   /** The permanent answers the original removes by that this stand-in does not (Q3): drawn among `loses`. */
   lostMethods: Method[];
-  /** The job's colors this land makes only once, by sacrificing itself; its row names them. */
+  /** The job's colors this land makes only once, by sacrificing itself. Not drawn: such a land is never a pick. */
   once: Color[];
   /** A land's rung on the ladder (`landRung`); null for a spell. Orders the sheet, never drawn in B. */
   rung: 1 | 2 | 3 | 4 | null;
@@ -229,7 +229,7 @@ const byPrice = (a: StandIn, b: StandIn) =>
   (a.free ? 0 : a.cents ?? Infinity) - (b.free ? 0 : b.cents ?? Infinity) || byName(a, b);
 /** The land this commander's decks play most first, then the ones the index does not list, by how widely each is played. */
 const byInclusion = (a: StandIn, b: StandIn) => (b.inclusion ?? -1) - (a.inclusion ?? -1) || b.fit - a.fit || byPrice(a, b);
-/** 0 for a card no deck plays, up to 1 for the most played: each step down the ranking counts for less than the last. */
+/** 0 for a card no deck plays, about 0.7 for the most played: each step down the ranking counts for less than the last. */
 const popularity = (rank: number | null | undefined) =>
   Math.max(0, 1 - Math.log((rank ?? UNRANKED) + 20) / Math.log(UNRANKED + 20));
 const UNRANKED = 40_000;
@@ -259,8 +259,16 @@ const NEEDED = new Set<JobKey>([
  * ladder's last rung (it makes the colors at a cost, or stays tapped) never is.
  */
 export function isPick(row: StandIn, original: CardRow, originalCents: number | null): boolean {
-  if (!row.free && !(row.cents !== null && originalCents !== null && row.cents * 2 <= originalCents)) return false;
-  if (row.rung !== null) return row.rung < 4;
+  return isHalfPrice(row, originalCents) && isClose(row, original);
+}
+
+/** Free, or half the original's price or less. */
+const isHalfPrice = (row: Pick<StandIn, "free" | "cents">, originalCents: number | null): boolean =>
+  row.free || (row.cents !== null && originalCents !== null && row.cents * 2 <= originalCents);
+
+/** `isPick` without the price. A land with a catch its lines don't name (`landCatch`) is not close either. */
+function isClose(row: StandIn, original: CardRow): boolean {
+  if (row.rung !== null) return row.rung < 4 && landCatch(row.card) === null;
   const kept = row.shared.length + row.sharedThemes.length;
   return row.likeness >= CLOSE_LIKENESS && kept >= row.missing.length && !row.missing.some((j) => NEEDED.has(j))
     && sameUse(original, row.card);
@@ -288,7 +296,7 @@ function textSharing(
 
 /**
  * The labelled comparison's half of a row (the run plan's Task 5), or null when the stand-in keeps none of
- * the original's jobs for this deck, or costs more than it.
+ * the original's jobs for this deck, or costs over `MANA_OVER` more mana.
  */
 function labelRow(
   original: readonly LabelJob[], candidate: readonly LabelJob[], card: CardRow, job: Job, deck: DeckLens | null,
@@ -407,7 +415,10 @@ export function rankStandIns(
   }
 
   rows.sort(isLand ? byLadder : byFit);
-  read.picks = rows.filter((row) => isPick(row, original, read.originalCents)).slice(0, STAND_IN_PICKS);
+  const picks = rows.filter((row) => isPick(row, original, read.originalCents));
+  // No land at half the price: a close one that still costs less leads, rather than `Nothing cheaper comes close`.
+  // Lands only, whose match is exact: for a spell it led Treachery with Palinchron.
+  read.picks = (picks.length > 0 || !isLand ? picks : rows.filter((row) => isClose(row, original))).slice(0, STAND_IN_PICKS);
   read.more = rows.filter((row) => !read.picks.includes(row)).slice(0, STAND_INS_MORE);
   return read;
 }

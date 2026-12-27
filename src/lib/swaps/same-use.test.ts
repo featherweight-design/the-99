@@ -68,6 +68,8 @@ describe("sameUse", () => {
     expect(sameUse(engine, once)).toBe(false);
     expect(sameUse(engine, spell("{2}, {T}: Create a Treasure token.", "Creature"))).toBe(true);
     expect(sameUse(spell("{T}: Add {C}{C}.", "Artifact"), spell("Sacrifice this artifact: Add {C}{C}{C}.", "Artifact"))).toBe(false);
+    // It names itself rather than saying `this artifact`.
+    expect(sameUse(spell("{T}: Add {C}{C}.", "Artifact"), { name: "Old Petal", ...spell("Sacrifice Old Petal: Add {C}{C}{C}.", "Artifact") })).toBe(false);
     expect(sameUse(once, engine)).toBe(true);
   });
 });

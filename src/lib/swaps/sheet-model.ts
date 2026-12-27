@@ -73,7 +73,7 @@ export type StandInMore = StandInRow & { note: string | null };
 export type SheetModel = {
   picks: StandInPick[];
   more: StandInMore[];
-  /** The heading over the picks and its note; the note is dropped where there is no price to halve. */
+  /** The heading over the picks and its note; the note is dropped where a pick costs over half, or there is no price to halve. */
   heading: string;
   headingNote: string;
   /** Said above a sold-out original's list. */
@@ -176,12 +176,16 @@ function landLines(job: Extract<Job, { kind: "land" | "fetch" }>, s: StandIn): P
   /** `colored mana` when it is every color the original makes, or the colors by name. */
   const manaOf = (some: readonly Color[]) =>
     some.length === 0 || colors.every((c) => some.includes(c)) ? copy.costs.coloredMana : colorsText(some);
-  const cost = (d: Drawback): string => {
+  const cost = (d: Drawback): string | null => {
     switch (d.kind) {
       case "entersTapped": return copy.costs.entersTapped;
       case "entersTappedUnless": return copy.costs.entersTappedUnless(conditionText(d.condition));
       case "damage":
-      case "life": return copy.costs.life(d.amount, manaOf(colors.filter((c) => d.colors.includes(c))));
+      case "life": {
+        const paid = colors.filter((c) => d.colors.includes(c));
+        // Paid only for a color the original never made: no cost against it (Murmuring Bosk for Gaea's Cradle).
+        return colors.length > 0 && d.colors.length > 0 && paid.length === 0 ? null : copy.costs.life(d.amount, manaOf(paid));
+      }
       case "lifeFetch": return copy.costs.lifeFetch(d.amount);
       case "basicOnly": return copy.costs.basicOnly;
     }
@@ -200,7 +204,7 @@ function landLines(job: Extract<Job, { kind: "land" | "fetch" }>, s: StandIn): P
     ],
     costs: [
       // `Finds only a basic` leads: it is what the fetch IS, and its costs follow.
-      ...[...s.drawbacks].sort((a, b) => Number(b.kind === "basicOnly") - Number(a.kind === "basicOnly")).map(cost),
+      ...[...s.drawbacks].sort((a, b) => Number(b.kind === "basicOnly") - Number(a.kind === "basicOnly")).map(cost).filter((line) => line !== null),
       ...(asks.length && asked.length ? [copy.costs.needs(listWords(asks, "and"), manaOf(asked))] : []),
       ...(s.staysTapped ? [copy.costs.staysTapped] : []),
       ...abilitiesLost(s.givesUp),
@@ -241,7 +245,7 @@ export function sheetModel(read: StandInsRead): SheetModel {
     picks,
     more,
     heading: copy.closestTo(shortName(original.name)),
-    headingNote: soldOut ? "" : copy.halfPrice,
+    headingNote: !soldOut && read.picks.every((s) => s.free || (s.cents ?? 0) * 2 <= (read.originalCents ?? 0)) ? copy.halfPrice : "",
     lead: soldOut ? copy.leadSoldOut : null,
     seeMore: more.length === 0 ? null : none ? copy.seePart(more.length) : copy.seeMore(more.length),
     // Sold out, there is no price to beat, so the lead says what the list is and no box calls the card worth keeping.

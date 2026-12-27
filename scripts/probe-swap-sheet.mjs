@@ -247,7 +247,7 @@ try {
         read.picks.length <= PICKS && read.noneClose === (read.picks.length === 0) && read.foot,
         `${read.picks.length} picks under ${read.headings.join(" / ")}`);
       report(`${tag} ${kind}: only the first pick is the closest match, and each says what it keeps`,
-        read.picks.every((p, i) => p.text.includes("Closest match") === (i === 0) && p.keeps > 0),
+        read.picks.every((p, i) => /closest match/i.test(p.text) === (i === 0) && p.keeps > 0),
         read.picks.map((p) => p.text.slice(0, 40)).join(" | "));
       report(`${tag} ${kind}: the rest waits behind the press`, read.rows === 0, `${read.rows} rows drawn`);
       report(`${tag} ${kind}: the head's tag is the row's`, read.headTag !== null && read.headTag === rowTag,

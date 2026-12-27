@@ -21,7 +21,7 @@ export function SheetGroupHeading({ label, note, as: Tag = "h4" }: { label: stri
 /**
  * The toggle under a group's first screen: `label` while folded, `fewer` while expanded. The caller
  * decides whether the group is long enough to draw one. `className` sets the left indent, which
- * lines the label up with its rows' name column (43px on the swap sheet).
+ * lines the label up with its rows' name column.
  */
 export function SheetGroupToggle({ all, onToggle, label, fewer, className, busy = false, rule = true, ariaLabel, controls }: {
   all: boolean;
@@ -29,7 +29,7 @@ export function SheetGroupToggle({ all, onToggle, label, fewer, className, busy 
   label: string;
   fewer: string;
   className?: string;
-  /** The press is fetching the rest of a capped group (the swap sheet's Show all): busy, and not pressable. */
+  /** The press is fetching the rest of a capped group: busy, and not pressable. */
   busy?: boolean;
   /** Draw the bottom rule. A group inside a block that draws its own edge (the Announced sets) drops it. */
   rule?: boolean;

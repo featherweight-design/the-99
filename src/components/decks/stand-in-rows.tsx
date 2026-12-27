@@ -3,7 +3,7 @@
 /**
  * The stand-ins sheet's rows (three-picks round, Dec 27, 2026): the card being replaced, a pick, a one-line row, and
  * the row a take leaves. Each takes its data and its Take press as props and reads no session, action or per-user
- * module, so the landing demo draws the same rows from sample data (`check:public-reads`).
+ * module, so a public page can draw the same rows from sample data (`check:public-reads`).
  */
 import type { ReactNode, Ref } from "react";
 

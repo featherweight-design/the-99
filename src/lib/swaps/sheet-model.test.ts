@@ -40,6 +40,8 @@ describe("the stand-ins sheet's model", () => {
     }));
     expect(m.heading).toBe(copy.closestTo("Anguished Unmaking"));
     expect(m.headingNote).toBe(copy.halfPrice);
+    // A pick over half the price drops the note that says otherwise.
+    expect(sheetModel(read({ picks: [standIn("Path", { cents: 800 })] })).headingNote).toBe("");
     // A free copy saves the whole price and says `free` instead.
     expect(m.picks.map((p) => [p.name, p.saves])).toEqual([["Path", copy.saves("$12.50")], ["Swords", null]]);
     expect(m.more.map((r) => r.name)).toEqual(["Chaos Warp", "Terminate"]);
@@ -125,6 +127,8 @@ describe("what a land keeps and costs", () => {
     const costs = (colors: ("W" | "U" | "B" | "R" | "G")[]) => pick(WR, land("A", { drawbacks: [{ kind: "damage", amount: 1, colors }] })).costs;
     expect(costs(["R", "W"])).toEqual([copy.costs.life(1, copy.costs.coloredMana)]);
     expect(costs(["R"])).toEqual([copy.costs.life(1, "red")]);
+    // Murmuring Bosk for Gaea's Cradle: only the colors the original never made cost life.
+    expect(costs(["B"])).toEqual([]);
   });
 
   it("says what a color waits for: every color, or the one", () => {
