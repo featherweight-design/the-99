@@ -298,7 +298,7 @@ describe("beginGuidedV2 themes beyond the offer", () => {
     expect(finish.mock.calls[0][1]).toMatchObject({ facts: { strategyOut: { o2: "price" } } });
   });
 
-  it("builds a strategy that needs Unlimited like High-Power, and stores whether it got there", async () => {
+  it("builds a strategy that needs Unlimited like High-Power, and says what took it past", async () => {
     const wipe = { id: "deck", kind: "build" as const, name: "Rocks", pitch: "p.", wins: "w.", turns: "", early: "", catch: "", hingeOracleId: null, cards: [{ oracleId: "o1", job: "j" }] };
     const build = async (pool: DraftPoolCard[]) => {
       finish.mockClear();
@@ -314,10 +314,10 @@ describe("beginGuidedV2 themes beyond the offer", () => {
     expect(poolLoad.mock.calls[0][3]).toMatchObject({ bracket: 4, strategyBracket: 5 });
     expect(past.user).toContain("BRACKET 4 (High-Power)");
     expect(past.user).toContain("go past this bracket on purpose");
-    expect(past.facts.reach).toMatchObject({ target: 5, reached: true, heldBy: null, plays: 5 });
-    // Without them it isn't Unlimited.
+    expect(past.facts.reach).toMatchObject({ target: 5, reached: true, heldBy: null, plays: 5, landDenial: ["Card 1"] });
+    // Without them it isn't Unlimited, and Ready says so.
     const short = await build([card(1), card(3)]);
-    expect(short.facts.reach).toMatchObject({ target: 5, reached: false, heldBy: null, plays: 2 });
+    expect(short.facts.reach).toMatchObject({ target: 5, reached: false, heldBy: "cap", plays: 2, landDenial: [] });
   });
 
   it("starts on the commander's own theme no card count offered, by our label, and still asks for it when the read fails", async () => {

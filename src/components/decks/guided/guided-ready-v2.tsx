@@ -82,13 +82,14 @@ function bracketRow(facts: GuidedFacts, picked: 2 | 3 | 4 | 5) {
   const combos = r?.comboCards ?? [];
   // The reach read counts commanders; facts.gameChangers holds the 99 only, so runs stored before it fall back to that.
   const gcs = r?.gameChangers ?? facts.gameChangers;
-  const gcRoute = plays === 3 ? gcs.length > 0 : plays === 4 && gcs.length > 3;
+  const gcRoute = plays === 3 ? gcs.length > 0 : plays >= 4 && gcs.length > 3;
   const gc = w.bracketLine(gcs, plays === picked || plays === 5 ? facts.gcMax : GAME_CHANGER_LIMIT[plays], plays, facts.combos && combos.length === 0);
   const name = w.named(plays, BRACKET_NAMES[plays]);
-  // A deck its strategy takes past High-Power is there through that strategy's own cards, which none of these routes names.
-  if (!r?.reached || plays < 3 || plays === 5) return { head: w.bracket(name), line: gc, mark };
-  const high = plays === 4;
+  if (!r?.reached || plays < 3) return { head: w.bracket(name), line: gc, mark };
+  const high = plays >= 4;
+  const lands = r.landDenial ?? [];
   const routes = [
+    ...(lands.length > 0 ? [{ name: w.routes.landDenial, line: lands.length === 1 ? w.landDenialOneLine(lands[0]!) : w.landDenialLine(lands) }] : []),
     ...(high && combos.length > 0 ? [{ name: combos.length === 1 ? w.routes.comboOne : w.routes.combos, line: combosLine(combos) }] : []),
     ...(high && xt.length > 1 ? [{ name: w.routes.extraTurns, line: w.extraTurnsLine(xt) }] : []),
     ...(high && fast.length > 0 ? [{ name: w.routes.fastMana, line: fast.length === 1 ? w.fastManaOneLine(fast[0]!) : w.fastManaLine(fast) }] : []),

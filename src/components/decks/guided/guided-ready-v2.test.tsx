@@ -144,11 +144,11 @@ describe("Guided v2 Ready (addendum-ready-trust R2 to R4)", () => {
     expect(screen.getByTestId("guided-weighed").textContent).toContain("Urza, Lord High Artificer");
   });
 
-  it("shows Unlimited with no route named", () => {
+  it("names the mass land denial that takes a deck past High-Power", () => {
     const w = copy.weighed;
-    render(<Weighed facts={{ ...facts, reach: { target: 5, reached: true, heldBy: null, plays: 5, extraTurns: ["Time Warp", "Temporal Mastery"] } }} commanderName={null} bracket={5} money="$1" />);
-    expect(screen.getByText(w.named(5, "Unlimited"))).toBeTruthy();
-    expect(screen.queryByText(w.extraTurnsLine(["Time Warp", "Temporal Mastery"]))).toBeNull();
+    render(<Weighed facts={{ ...facts, reach: { target: 5, reached: true, heldBy: null, plays: 5, landDenial: ["Armageddon"] } }} commanderName={null} bracket={5} money="$1" />);
+    expect(screen.getByText(w.bracketThroughOne(w.named(5, "Unlimited"), w.routes.landDenial))).toBeTruthy();
+    expect(screen.getByText(w.landDenialOneLine("Armageddon"))).toBeTruthy();
   });
 
   it("calls out a miss with the player's limit", () => {

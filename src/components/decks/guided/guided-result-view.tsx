@@ -177,6 +177,7 @@ export function ResultView({ run, deckName, example = false }: { run: GuidedStat
   const plays = reach && !reach.reached && reach.plays !== undefined ? reach.plays : p.bracket;
   // Only short of it: a deck past its bracket is code's doing, never the player's limit.
   const missedWhy = plays >= p.bracket || !reach?.heldBy ? null
+    : p.bracket === 5 ? w.missedWhy.beyond
     : reach.heldBy === "owned" ? (p.bracket === 4 ? w.missedWhy.ownedHigh : w.missedWhy.ownedClash)
     : reach.heldBy === "cap" ? w.missedWhy.cap(p.bracket, dollars(CARD_CAP_CENTS))
     : reach.heldBy === "budget" ? (p.bracket === 4 ? w.missedWhy.budgetHigh : w.missedWhy.budgetClash)(dollars(run.budgetCents ?? 0))

@@ -304,7 +304,9 @@ export const guidedBuildCopy = {
         /** `first` is every route but the last, comma-joined. */
         bracketThroughOne: (name: string, route: string) => `${name}, through ${route}`,
         bracketThrough: (name: string, first: string, last: string) => `${name}, through ${first} and ${last}`,
-        routes: { gameChangers: "Game Changers", extraTurns: "extra turns", comboOne: "a two-card combo", combos: "two-card combos", fastMana: "fast mana" },
+        routes: { gameChangers: "Game Changers", extraTurns: "extra turns", comboOne: "a two-card combo", combos: "two-card combos", fastMana: "fast mana", landDenial: "mass land denial" },
+        landDenialOneLine: (name: string) => `1 mass land denial card: ${name}.`,
+        landDenialLine: (names: readonly string[]) => `${names.length} mass land denial cards: ${names.join(", ")}.`,
         extraTurnsLine: (names: readonly string[]) => `${names.length} extra-turn cards: ${names.join(", ")}.`,
         /** A combo is its cards joined with " + "; `shown` is up to two combos joined with "; ". */
         comboOneLine: (combo: string) => `Two-card combo: ${combo}.`,
@@ -323,6 +325,8 @@ export const guidedBuildCopy = {
           cap: (bracket: number, cap: string) => `Making it a ${bracket} takes cards over ${cap}, the most Buy some spends on one card.`,
           budgetClash: (budget: string) => `The Game Changers that would make it a 3 don’t fit in your ${budget} budget.`,
           budgetHigh: (budget: string) => `The Game Changers, extra turns or combos that would make it a 4 don’t fit in your ${budget} budget.`,
+          /** A strategy takes a deck past High-Power, and none of the cards that do it are in. */
+          beyond: "The strategy’s cards that would take it further aren’t in the deck.",
           words: (bracket: number) => `What you wrote rules out the cards that would make it a ${bracket}.`,
         },
         bracketLine: (gc: readonly string[], max: number, bracket: number, combos: boolean) => {

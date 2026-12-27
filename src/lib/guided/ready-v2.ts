@@ -51,6 +51,8 @@ export type ReadyReach = {
   extraTurns?: string[];
   fastMana?: string[];
   comboCards?: string[][];
+  /** Only on a build a strategy takes past High-Power. */
+  landDenial?: string[];
 };
 
 /**
