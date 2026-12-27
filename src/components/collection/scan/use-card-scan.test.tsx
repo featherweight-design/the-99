@@ -756,7 +756,7 @@ describe("useCardScan reads no frame while it waits on the server", () => {
     expect(reads).toBe(readsAtLookup);
     await act(async () => answer(new Response(JSON.stringify({ index: "all", guesses: [SOL], margin: null }), { status: 200, headers: { "Content-Type": "application/json" } })));
     await waitFor(() => expect(reads).toBeGreaterThan(readsAtLookup), { timeout: 4000 });
-    await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "sure" } }));
+    await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "added" } }));
   });
 
   it("while an add waits for the list", async () => {
