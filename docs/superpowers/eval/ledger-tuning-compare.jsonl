@@ -900,3 +900,9 @@
 {"at":"2026-12-27T03:14:23.111Z","runId":"weak2-cuts-mothman-1-1798341255374-0","source":"realtime:1","usd":0.04119,"requests":1,"settles":"weak2-cuts-mothman-1-1798341255374-0"}
 {"at":"2026-12-27T03:14:24.314Z","runId":"weak2-cuts-mothman-look-1798341264314-1","source":"pending","usd":0.185284,"requests":1,"pending":"weak2-cuts-mothman-look-1798341264314-1"}
 {"at":"2026-12-27T03:14:37.840Z","runId":"weak2-cuts-mothman-look-1798341264314-1","source":"realtime:1","usd":0.029708,"requests":1,"settles":"weak2-cuts-mothman-look-1798341264314-1"}
+{"at":"2026-12-27T03:19:37.648Z","runId":"weak3-look-uncast-look-1798341577648-0","source":"pending","usd":0.182204,"requests":1,"pending":"weak3-look-uncast-look-1798341577648-0"}
+{"at":"2026-12-27T03:19:41.366Z","runId":"weak3-look-uncast-look-1798341577648-0","source":"realtime:1","usd":0.014004,"requests":1,"settles":"weak3-look-uncast-look-1798341577648-0"}
+{"at":"2026-12-27T03:19:42.142Z","runId":"weak3-cuts-mothman-1-1798341582142-0","source":"pending","usd":0.263004,"requests":1,"pending":"weak3-cuts-mothman-1-1798341582142-0"}
+{"at":"2026-12-27T03:19:52.378Z","runId":"weak3-cuts-mothman-1-1798341582142-0","source":"realtime:1","usd":0.042262,"requests":1,"settles":"weak3-cuts-mothman-1-1798341582142-0"}
+{"at":"2026-12-27T03:19:52.579Z","runId":"weak3-cuts-mothman-look-1798341592579-1","source":"pending","usd":0.185304,"requests":1,"pending":"weak3-cuts-mothman-look-1798341592579-1"}
+{"at":"2026-12-27T03:19:58.071Z","runId":"weak3-cuts-mothman-look-1798341592579-1","source":"realtime:1","usd":0.018654,"requests":1,"settles":"weak3-cuts-mothman-look-1798341592579-1"}

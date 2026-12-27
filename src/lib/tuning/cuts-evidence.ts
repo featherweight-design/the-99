@@ -183,10 +183,14 @@ export function buildCutsPack(input: {
   const pieces = plan?.comboPieces ?? null;
   const fewerCombos = asksFewerCombos(intent);
   const planKept = protectedPlan({ plan: wins, pieces, fewerCombos });
-  // Never so many that the run has too little left to name.
-  const hits = revealHits((plan?.commanderText ?? []).join("\n"), facts.cards.map((c) => ({ oracleId: c.oracleId, typeLine: c.typeLine, mv: c.cmc })));
-  const hitsKept = facts.cards.length - hits.length >= cutsDrafted(facts.over) * FOCUS_KEEP_SPARE ? hits : [];
-  const spokenFor = new Set([...keyCardIds, ...planKept, ...hitsKept]);
+  const held = new Set([...keyCardIds, ...planKept]);
+  // On the focus rule's terms, so a run always has other cards to name (`protectedFocus`).
+  const hitsKept = protectedFocus({
+    carriers: new Set(revealHits((plan?.commanderText ?? []).join("\n"), facts.cards.map((c) => ({ oracleId: c.oracleId, typeLine: c.typeLine, mv: c.cmc })))),
+    candidates: facts.cards.filter((c) => !held.has(c.oracleId)),
+    needed: cutsDrafted(facts.over),
+  });
+  const spokenFor = new Set([...held, ...hitsKept]);
   const comboKept = protectedCombo({
     pieces,
     candidates: facts.cards.filter((c) => !spokenFor.has(c.oracleId)),
