@@ -179,7 +179,7 @@ export const signUpCopy = {
   cardRules: "Build Commander decks from the cards you already own.",
   cardCredit: "The 99",
   title: "Make your account",
-  body: (email: string): Parts => [{ em: email }, " has an invitation, and its link proved the email is yours. Add your first name and a password."],
+  body: (email: string): Parts => [{ em: email }, " was invited to The 99. Pick a name and password for your account or link through Google."],
   /** Q6: back from Google with something still missing. */
   googleBody: (email: string): Parts => ["Google confirmed ", { em: email }, ". Add what Google didn’t send."],
   nameLabel: "Your first name",
@@ -190,5 +190,5 @@ export const signUpCopy = {
   checking: "Checking your invitation…",
   googleHint: (email: string) => `Use the Google account for ${email}.`,
   refusedTitle: "This invitation link doesn’t work",
-  refusedBody: "It may have been used already, or it may have run out. If you made your account with it, sign in. If not, ask the friend who invited you to send a new one.",
+  refusedBody: "It may have been used already or it may have expired. If you've already created your account, you can sign in. Otherwise, ask the friend who invited you to send a new one.",
 } as const;
