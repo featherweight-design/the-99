@@ -11,6 +11,17 @@ import { commanderDisplayName } from "../cards/printed-name";
 
 export const OPEN_KEY = "the99:decks:open";
 
+/**
+ * The same entry as a cookie, for the server. A press that crosses a release ends in a full page load (Next loads the document
+ * when the answer comes from another build, and so does `skew-guard`), and the server cannot read sessionStorage: without this
+ * the new document's first paint drew the band with no art and no name over the one the reader was watching (Hugh, 2026-12-27).
+ * One deck's path and `OPEN_TTL_MS`, so it rides on that deck's own requests for a minute and is gone.
+ */
+export const OPEN_COOKIE = "the99_deck_open";
+
+/** Browsers refuse a cookie over 4,096 bytes; an entry near it (a long tagline) is left out, and the load draws as it did. */
+const OPEN_COOKIE_MAX = 3500;
+
 /** An entry older than this was left by a press that never landed; a later open must not inherit it. */
 export const OPEN_TTL_MS = 60 * 1000;
 
@@ -69,7 +80,8 @@ export function openFactsOf(d: DeckListItem): OpenFacts {
   };
 }
 
-export function parseOpenEntry(raw: string | null, now: number): OpenEntry | null {
+/** The entry in `raw`, or null. `now` null skips the age: the cookie's own Max-Age has already judged it, and the browser's clock is not the server's. */
+export function parseOpenEntry(raw: string | null, now: number | null): OpenEntry | null {
   if (!raw) return null;
   try {
     const v = JSON.parse(raw) as Partial<OpenEntry> | null;
@@ -82,7 +94,7 @@ export function parseOpenEntry(raw: string | null, now: number): OpenEntry | nul
     if (f.artIdentity !== undefined && (!Array.isArray(f.artIdentity) || !f.artIdentity.every((c) => typeof c === "string"))) delete f.artIdentity;
     if (f.partnerName !== undefined && f.partnerName !== null && typeof f.partnerName !== "string") delete f.partnerName;
     if (f.intent !== undefined && f.intent !== null && typeof f.intent !== "string") delete f.intent;
-    if (now - v.at > OPEN_TTL_MS || v.facts.id !== v.to) return null;
+    if ((now !== null && now - v.at > OPEN_TTL_MS) || v.facts.id !== v.to) return null;
     return v as OpenEntry;
   } catch {
     return null;
@@ -95,13 +107,31 @@ export function placeAfter(k: number, n: number, step: number): number {
 }
 
 export function writeOpenEntry(facts: OpenFacts, place: OpenPlace | null): void {
+  const raw = JSON.stringify({ to: facts.id, facts, place, at: Date.now() } satisfies OpenEntry);
   try {
-    window.sessionStorage.setItem(OPEN_KEY, JSON.stringify({ to: facts.id, facts, place, at: Date.now() } satisfies OpenEntry));
+    window.sessionStorage.setItem(OPEN_KEY, raw);
   } catch {
     // No storage: the skeleton draws its shapes alone.
   }
+  writeOpenCookie(facts.id, raw);
 }
 
+function writeOpenCookie(id: string, raw: string): void {
+  try {
+    const value = encodeURIComponent(raw);
+    const fits = value.length <= OPEN_COOKIE_MAX;
+    const secure = window.location.protocol === "https:" ? "; Secure" : "";
+    // One that does not fit clears the last press's instead, so the server never draws an older entry.
+    document.cookie = `${OPEN_COOKIE}=${fits ? value : ""}; Path=/decks/${id}; Max-Age=${fits ? OPEN_TTL_MS / 1000 : 0}; SameSite=Lax${secure}`;
+  } catch {
+    // silent-catch: expected: refusal: a browser with no cookie access. A full load draws its shapes until the page's own read.
+  }
+}
+
+/**
+ * Spends the press's entry. The cookie is left to its Max-Age: a release's reload can fire just AFTER the deck landed
+ * (`skew-guard` reloads on the route change), and that document needs it.
+ */
 export function clearOpenEntry(): void {
   try {
     window.sessionStorage.removeItem(OPEN_KEY);
@@ -117,4 +147,10 @@ export function readOpenRaw(): string | null {
   } catch {
     return null;
   }
+}
+
+/** `readOpenRaw`, or null once the entry is older than `OPEN_TTL_MS` at `now`. */
+export function readFreshOpenRaw(now: number): string | null {
+  const raw = readOpenRaw();
+  return parseOpenEntry(raw, now) ? raw : null;
 }

@@ -33,8 +33,9 @@ import { statusBarStyle } from "../../lib/decks/status-style";
 import { DeckHeaderArt, DECK_HEADER_LABEL_INSET } from "./deck-header-art";
 import { IdentityPips } from "../commanders/commander-art";
 import { StatusPillBadge } from "./status-pill";
-import { parseOpenEntry, readOpenRaw, type HeaderFacts, type LeanOpenFacts, type OpenPlace } from "../../lib/decks/open-entry";
+import { parseOpenEntry, readFreshOpenRaw, type HeaderFacts, type LeanOpenFacts, type OpenPlace } from "../../lib/decks/open-entry";
 import { GUIDED_BUILDING_VALUE, GUIDED_REFUSED_PARAM } from "../../lib/guided/address";
+import { OpenSeed } from "./deck-open-seed";
 import { pathOf } from "../../lib/shell/pending-routes";
 import { GuidedWaitLoading } from "./guided/guided-wait-loading";
 
@@ -359,7 +360,6 @@ function Header({ wide, facts, place, over }: { wide: boolean; facts: HeaderFact
 }
 
 const noopSubscribe = () => () => {};
-const serverNull = () => null;
 
 /**
  * `lean` is a direct load's header facts (`readDeckOpenFacts`), which the deck page passes once it has them: the name, tagline and
@@ -384,15 +384,18 @@ function DeckShapeLoading({ lean, to }: { lean?: LeanOpenFacts; to?: string }) {
   const params = to === undefined ? here : new URLSearchParams(to.split("#")[0]!.split("?")[1] ?? "");
   const id = (to === undefined ? herePath : pathOf(to)).split("/").filter(Boolean)[1];
   // A press wrote this deck's header facts (`open-entry`); a skeleton for any other deck, or for an entry older than a minute, draws its shapes alone.
-  // The server snapshot is absent, so the server and the first hydration draw shapes; a client navigation reads the entry at once.
-  const live = useSyncExternalStore(noopSubscribe, readOpenRaw, serverNull);
-  // The overlay holds what it first read: the landed page clears the entry while this one is still fading out over it.
-  const [held] = useState(() => (to === undefined ? null : readOpenRaw()));
-  const raw = to === undefined ? live : held;
+  // The server and the first hydration draw the request's cookie copy (`OpenSeed`), so a press that ends in a full page load
+  // (a release landed) keeps the art and the name from its first paint; a client navigation reads the entry at once.
+  const seed = useContext(OpenSeed);
   const [now] = useState(Date.now);
-  const parsed = parseOpenEntry(raw, now);
+  const live = useSyncExternalStore(noopSubscribe, () => readFreshOpenRaw(now), () => seed);
+  // The overlay holds what it first read: the landed page clears the entry while this one is still fading out over it.
+  const [held] = useState(() => (to === undefined ? null : readFreshOpenRaw(now)));
+  // Its age was judged where it was read: here by `now`, the cookie's by its Max-Age.
+  const parsed = parseOpenEntry(to === undefined ? live : held, null);
   const entry = parsed && parsed.to === id ? parsed : null;
-  const facts: HeaderFacts | null = entry?.facts ?? (lean ? { ...lean, status: null, built: null } : null);
+  // The page's own read is newer than the press where both know a field; only the press knows the two stats.
+  const facts: HeaderFacts | null = lean ? { status: null, built: null, ...entry?.facts, ...lean } : (entry?.facts ?? null);
   const place = entry?.place ?? null;
   // `?tab=consider` opens Tuning (tool discovery B2), so the skeleton reads the tab as the page will.
   const rawTab = params.get(TAB_PARAM);
