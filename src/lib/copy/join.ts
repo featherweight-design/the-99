@@ -14,7 +14,7 @@ export const joinCopy = {
   cardRules: (name: ThirdPartyName) => personText`Join The 99 as ${name}’s friend. Your decks and your collection stay yours.`,
   // "The" and "99" are held together by a no-break space, so the heading never breaks before the 99.
   title: (name: ThirdPartyName) => personText`${name} invited you to The\u00A099`,
-  body: "Type your own email. We’ll send it a code to check it’s yours, then you’ll make your account.",
+  body: "Enter your email and we’ll send you a verification code before you create your account.",
   emailLabel: "Your email",
   emailPlaceholder: "name@example.com",
   sendCode: "Send code",
@@ -22,7 +22,7 @@ export const joinCopy = {
   fine: (name: ThirdPartyName) => personText`${name} won’t see your email. This invite works once, and only for the next 15 minutes.`,
   notAnEmail: "Enter an email address, like name@example.com.",
   codeTitle: "Check your email",
-  codeBody: (email: string): Parts => ["We sent a 6-digit code to ", { em: email }, ". It works for 10 minutes."],
+  codeBody: (email: string): Parts => ["We sent a 6-digit code to ", { em: email }, ". It’s valid for 10 minutes."],
   codeAria: "6-digit code",
   confirm: "Confirm",
   confirming: "Confirming…",
@@ -31,7 +31,7 @@ export const joinCopy = {
   otherEmail: "Use a different email",
   codeWrong: "That code isn’t right. Check the email and try again.",
   codeExpired: "That code has expired. Send a new one.",
-  okTitle: "That’s your email",
+  okTitle: "Email address confirmed",
   okBody: (name: ThirdPartyName) => personText`Now make your account. You’ll join as ${name}’s friend.`,
   toSignUp: "Continue to sign-up",
   continuing: "Continuing…",
@@ -97,18 +97,18 @@ export const flyerJoinCopy = {
   cardMark: "XCIX",
   title: "Try The\u00A099 before it launches",
   fine: "You start with 15 welcome credits and 3 invites for your friends.",
-  okBody: "Now make your account. You’ll start with 15 welcome credits and 3 invites.",
+  okBody: "Continue to create your account and get a walkthrough of The 99. We start you off with 15 welcome credits to explore and 3 invites to share with your pod.",
   fullTitle: "This flyer’s spots are all taken",
   revokedTitle: "This flyer has ended",
-  listBody: "The 99 opens to everyone soon. Leave your email and we’ll tell you when it does.",
+  listBody: "The 99 will be launching for everyone soon. Leave your email and we’ll tell you when it’s ready.",
   listPress: "Tell me at launch",
   listPressBusy: "Sending…",
   listedTitle: "You’re on the list",
   listedBody: (email: string): Parts => ["We’ll email ", { em: email }, " the day The 99 opens to everyone."],
   /** Not drawn on the boards: a hand-over to an address that already has an account. The invite's names its sender; a flyer has none. */
   haveAccountBody: (email: string): Parts => [{ em: email }, " is already on The 99. Sign in instead."],
-  launchedTitle: "The 99 is open to everyone now",
-  launchedBody: "Flyer codes have retired. Make your account the usual way.",
+  launchedTitle: "The 99 is officially open",
+  launchedBody: "Start creating your account below.",
   launchedPress: "Make your account",
 } as const;
 
@@ -140,9 +140,9 @@ export const signInCopy = {
    * width (Hugh, 2026-11-11): the code option is the press right under it, Email me a code instead.
    */
   wrong: "That email or password isn’t right.",
-  codeBody: (email: string): Parts => ["If ", { em: email }, " has an account, we sent it a 6-digit code. It works for 10 minutes."],
+  codeBody: (email: string): Parts => ["If ", { em: email }, " has an account, we sent it a 6-digit code. It’s valid for 10 minutes."],
   /** N2 back from Google when Clerk does not say which email the sign-in is for. */
-  codeBodyNoEmail: "We sent a 6-digit code to your email. It works for 10 minutes.",
+  codeBodyNoEmail: "We sent a 6-digit code to your email. It’s valid for 10 minutes.",
   resetTitle: "Reset your password",
   resetBody: (email: string): Parts => ["If ", { em: email }, " has an account, we sent it a 6-digit code. Enter it, then choose a new password."],
   backToSignIn: "Back to sign in",
