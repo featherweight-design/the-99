@@ -1,7 +1,7 @@
 # Strategies for this commander
 
 Canvas: https://claude.ai/artifact/QUa9TXyoDoioXs9b7t41hC (approved by Hugh on 2026-12-26: "This LGTM"). It replaces the first round, "Less obvious ways to play" (2026-12-25).
-Boards: `Main.dc.html` (commander page and New deck, 1 to 4), `Guided.dc.html` (Guided build's steps, 5 to 7), `Build.dc.html` (from the pick to the finished deck, 8 to 10), `Decks.dc.html` (a deck the reader already has, 11 to 14), `Bracket.dc.html` (the bracket a strategy needs, 15 to 17; approved by Hugh on 2026-12-26, 7:31 PM Denver: "This LGTM.").
+Boards: `Main.dc.html` (commander page and New deck, 1 to 4), `Guided.dc.html` (Guided build's steps, 5 to 7), `Build.dc.html` (from the pick to the finished deck, 8 to 10), `Decks.dc.html` (a deck the reader already has, 11 to 14), `Bracket.dc.html` (the bracket a strategy needs, 15 to 18; 15 to 17 approved by Hugh on 2026-12-26, 7:31 PM Denver: "This LGTM.").
 Build plan: `docs/superpowers/plans/2026-12-26-commander-strategies.md`. After launch, behind a switch.
 
 Every commander shows its **Typical strategy** first. Some also have up to three **Less obvious strategies**, each a **whole deck** to build around or an **addition** beside the main strategy.
@@ -31,9 +31,9 @@ Every commander shows its **Typical strategy** first. Some also have up to three
 15. **See the swaps** opens Suggested changes aimed at the strategy, at its normal price. There is no count: each missing card gets one suggested swap, nothing extra, and the reader accepts or skips each. A line under the limits names the cards they rule out. The request box asks "Anything else we should know?"
 16. **Bracket in Suggested changes** has one line per choice, with or without a strategy.
 
-## The bracket a strategy needs (addendum, canvas sections 15 to 17)
+## The bracket a strategy needs (addendum, canvas sections 15 to 18)
 
 17. **On the strategy**, one line with the bracket's mark says which bracket it needs and why. It shows on the commander page, in Guided build and in Refine strategy, only when lower brackets leave out about a third or more of its cards, or the one card it leans on.
 18. **Guided build stays on for every strategy.** One that needs a bracket selects it and turns the others off, with the reason above them and Change strategy back to the Strategy step. Removing the strategy brings back the bracket the reader had. Unlimited appears only when a strategy needs it: built like High-Power, plus the cards that take it further.
 19. **Suggested changes** aimed at a strategy follows the same rule on its Bracket card. A deck already at that bracket or higher stays where it is.
-20. Not drawn: Ready. It shows the bracket the deck plays as, in the shipped row, with no new words.
+20. **The finished deck** (canvas section 18, approved by Hugh on 2026-12-26, 8:13 PM Denver: "This LGTM."). Ready's bracket row names mass land denial and lists those cards, as it names combos and extra turns. When none of the cards that take the deck past High-Power are in, the shipped "Short of" call-out says so.

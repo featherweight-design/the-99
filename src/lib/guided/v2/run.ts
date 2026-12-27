@@ -651,10 +651,10 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
             comboCards: lastCombos.map((c) => c.map((id) => nameOf.get(id) ?? "a card")),
           };
           if (beyond) {
-            // Only the strategy's own cards take it past High-Power: without them Ready shows the bracket it does play as, and the
-            // strategy's own list there says why each is out.
-            const past = ids.some((id) => byPoolId.get(id)?.landDenial) || violatesHighPower(final);
-            reach = { ...reach, target: 5, reached: past, heldBy: null, plays: past ? 5 : plays };
+            // Past High-Power is where the strategy takes it: only its own cards can, so a deck without them says a limit left them out.
+            const landDenial = ids.flatMap((id) => (byPoolId.get(id)?.landDenial ? [nameOf.get(id) ?? "a card"] : []));
+            const past = landDenial.length > 0 || violatesHighPower(final);
+            reach = { ...reach, target: 5, reached: past, heldBy: past ? null : picks.poolMode, plays: past ? 5 : plays, landDenial };
           }
           report.reach = reach;
         } catch (err) {

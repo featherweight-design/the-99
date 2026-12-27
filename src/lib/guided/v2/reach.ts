@@ -45,7 +45,7 @@ export type ReachKind = "gameChangers" | "fastMana" | "extraTurns" | "combo";
 export type ReachFacts = {
   target: 1 | 2 | 3 | 4 | 5; reached: boolean; heldBy: ReachHeldBy;
   /** For Ready (`ReadyReach`): the bracket the finished deck reads as, and what it holds that the rules count, by card name. */
-  plays?: 2 | 3 | 4 | 5; gameChangers?: string[]; extraTurns?: string[]; fastMana?: string[]; comboCards?: string[][];
+  plays?: 2 | 3 | 4 | 5; /** On a build a strategy takes past High-Power. */ landDenial?: string[]; gameChangers?: string[]; extraTurns?: string[]; fastMana?: string[]; comboCards?: string[][];
 };
 
 /** The bracket a deck reads as by the analysis's arithmetic, held to the three a guided build can be shown as. */
