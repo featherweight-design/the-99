@@ -334,6 +334,10 @@ export const PURE_MODULES = new Map([
   // The landing demo's deck steps (5l):
   ["src/lib/decks/sort-cards.ts", "the deck list's row comparator over cards it is handed; stated pure and free of UI imports in its header"],
   ["src/lib/decks/sort-memory.ts", "the deck list's sort keys, defaults and their string form; constants and parsing, no storage access"],
+  ["src/lib/decks/top-off-groups.ts", "Top off's groups by role over the candidates and figures it is handed; reads no table"],
+  ["src/lib/decks/shelf-cap.ts", "how many rows a shelf draws before it folds; numbers, reads no table"],
+  // The landing demo's life tracker (the Game night step):
+  ["src/lib/social/when.ts", "a date's words (since, closes, a game's day) over dates it is handed; imports copy alone, reads no table"],
 ]);
 
 /**
@@ -345,6 +349,7 @@ export const PURE_MODULES = new Map([
  */
 export const LAZY_IMPORTS = new Map([
   ["src/components/landing/demo/demo.tsx", { specs: ["../../../lib/demo/projected", "./demo-steps"], why: "Try it loads the committed fixture (~650 KB) and the steps that draw it (the signed-in tools and their copy) together when Start is pressed, so neither is in the landing's first load; the data module reads no table and no request, and the steps are walked like any file" }],
+  ["src/components/tracker/dice.ts", { specs: ["@3d-dice/dice-box-threejs"], why: "the life tracker's 3D dice library, loaded on the first roll; a package that draws the numbers it is handed, so there is no file of ours behind it to walk" }],
   ["src/lib/demo/card-details.ts", { specs: ["./card-details/binder.generated", "./card-details/played.generated", "./card-details/over.generated", "./card-details/under.generated", "./card-details/upgrade.generated", "./card-details/guided.generated", "./card-details/shared.generated"], why: "the landing demo's card details (about 2 MB in seven files) are split by step into their own chunks, fetched once the steps have landed and not with them; the loader (re-exported by the steps chunk) is the only client importer of the generated files, each a constant with no import, and the walk follows them like any file" }],
 ]);
 

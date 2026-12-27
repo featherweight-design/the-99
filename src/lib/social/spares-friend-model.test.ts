@@ -10,7 +10,7 @@ const m = vi.hoisted(() => ({
 vi.mock("../../db", () => {
   const GRANTORS = [{
     userId: "user_friend", publicId: "pub_friend", displayName: "Fran",
-    commanderOracleId: null, commanderName: null, commanderArt: null, pods: ["Game night"],
+    commanderOracleId: null, commanderName: null, commanderArt: null, pods: ["Garden club"],
   }];
   const chain = (): unknown => new Proxy(() => {}, {
     get: (_t, prop) => (prop === "then" ? (resolve: (v: unknown) => void) => resolve(GRANTORS) : () => chain()),

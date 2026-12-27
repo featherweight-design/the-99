@@ -1,5 +1,5 @@
 "use client";
-// Step 5 of ten, the Guided build: a finished run drawn by the shipped Ready screen (`ResultView`), as another player's (`example`). It is
+// Step 5 of twelve, the Guided build: a finished run drawn by the shipped Ready screen (`ResultView`), as another player's (`example`). It is
 // the one example every place shows (`guided/example.ts`), not the fixture's, so a new export of the demo leaves it alone.
 
 import { guidedBuildCopy } from "../../../lib/copy/guided-build";

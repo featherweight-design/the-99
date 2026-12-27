@@ -39,7 +39,6 @@ const ready = (over: Partial<{ fresh: boolean; versionNumber: number | null }> =
 beforeEach(() => onRequest.mockClear());
 
 describe("AnalysisPanel", () => {
-  // The landing demo's step 5: the verdict and the overview, and nothing after them.
   it("a reading draws the climb", () => {
     draw(ready(), { overview: <p>overview</p> });
     expect(screen.getByTestId("climb-cell")).toBeInTheDocument();

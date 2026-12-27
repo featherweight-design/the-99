@@ -114,6 +114,18 @@ export function Spine({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [menu, onMenu]);
+  // The dice menu closes on Esc too, and hands focus back to the dice button.
+  const diceButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!dice) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setDice(false);
+      diceButton.current?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [dice]);
   // A strip along the top edge of the table (tablet three along one side) opens its Menu below it, into the table.
   const below = !column && rect.y + rect.h / 2 < canvas.h / 2;
   // Down a column: the round (1.04 buttons, absent with turns off), six buttons and eight gaps of a quarter button make
@@ -182,6 +194,7 @@ export function Spine({
         </button>
         <span className="relative shrink-0">
           <button
+            ref={diceButton}
             type="button"
             onClick={() => {
               warmDice();

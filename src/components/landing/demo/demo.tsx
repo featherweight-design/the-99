@@ -51,9 +51,9 @@ import { SEGMENT } from "../../ui/segment";
 import { MutationError } from "../../ui/mutation-error";
 
 const c = landingCopy.demo;
-/** One step's copy as the dialog reads it (the eight always there, and Upgrade's built from the claim). */
+/** One step's copy as the dialog reads it (the ten always there, and Upgrade's built from the claim). */
 type DemoStep = { id: string; title: (p: string) => string; tags: readonly { kind: "free" | "credit"; label: string }[]; press?: string | null };
-/** The Upgrade claim (`LandingClaims["upgrade"]`) when the fixture holds the run too, else null: the step is left out and the demo counts eight. */
+/** The Upgrade claim (`LandingClaims["upgrade"]`) when the fixture holds the run too, else null: the step is left out and the demo counts one fewer. */
 type DemoUpgradeClaim = { units: number } | null;
 /** The example the Guided build step shows, as its line names it, while the build is offered; null leaves the step out. The run itself loads with the steps. */
 type DemoGuided = { deckName: string; budgetCents: number | null } | null;

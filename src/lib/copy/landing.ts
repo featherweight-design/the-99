@@ -224,7 +224,7 @@ export const landingCopy = {
       stage: "Example build",
       press: "Select a card",
     },
-    /** Step 8 of 10, Precon Upgrade (addendum A5b). Its chip is built from the claim's units (`credits.one`, `credits.many`), never typed; the step is left out when the fixture has no run or Upgrade is off. */
+    /** Step 8 of 12, Precon Upgrade (addendum A5b). Its chip is built from the claim's units (`credits.one`, `credits.many`), never typed; the step is left out when the fixture has no run or Upgrade is off. */
     upgradeStep: {
       id: "upgrade",
       title: () => "Upgrade this precon",
@@ -232,7 +232,7 @@ export const landingCopy = {
       press: "Select a card",
     },
     end: {
-      /** The frame's top row, in the place of "Step N of 8". */
+      /** The frame's top row, in the place of "Step N of 12". */
       label: "The end",
       title: (player: string) => `That was ${player}\u2019s collection. Yours works the same.`,
       lead: "Bring your cards in, and every commander and deck here is built from what you own.",
