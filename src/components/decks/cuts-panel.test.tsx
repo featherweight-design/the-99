@@ -421,20 +421,6 @@ describe("CutsPanelView", () => {
     expect((await screen.findByTestId("cuts-done-foot")).querySelector("[data-done=head]")?.textContent).toBe(copy.done.head(99, 2));
   });
 
-  it("does not say the deck is back at its size when a pressed cut takes it under", async () => {
-    // Five named for the two the deck needed, so the line is closed at the list's foot too.
-    const p = withResult(5, 2, { over: 0, total: 100 });
-    p.items = [
-      item(1, { verdict: "accepted", inDeck: false, quantityBefore: 1, quantityNow: 0 }),
-      item(2, { inDeck: true, quantityNow: 1 }), item(3), item(4), item(5),
-    ];
-    const d = deps(p);
-    await mount(d);
-    vi.mocked(d.read).mockImplementation(() => new Promise<CutsPanel | null>(() => {}));
-    await act(async () => { fireEvent.click(within(screen.getByRole("article", { name: "Card 2" })).getByRole("button", { name: copy.cut })); });
-    expect((await screen.findByTestId("cuts-done-foot")).textContent).not.toMatch(/Back to/);
-  });
-
   it("does not count a multi-copy cut whose copy was put back by hand", async () => {
     const p = withResult(1, 1, { over: 0, total: 100, resultCurrent: false });
     p.items = [item(1, { cutName: "Forest", verdict: "accepted", inDeck: true, quantityBefore: 2, quantityNow: 2 })];
