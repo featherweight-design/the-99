@@ -856,7 +856,7 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
         id: "note",
         region: "decks/notes/note",
         lead: "A note",
-        rest: " stays with the deck through every commit. No tool reads your notes.",
+        rest: " stays with the deck through every commit. No tool reads these notes. Suggested changes reads your deck’s description and game notes.",
         flag: "DECK_NOTES_ENABLED",
         since: 16,
         legacy: ["notes"],

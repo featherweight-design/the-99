@@ -69,6 +69,31 @@ describe("ReportForm", () => {
     await waitFor(() => expect(screen.getByTestId("report-sent")).toBeTruthy());
   });
 
+  it("asks before dropping a half-written report: Keep editing keeps the words, Discard closes", () => {
+    const onClose = vi.fn();
+    render(<ReportForm source="about" onClose={onClose} />);
+    type("report-doing", "Pressing Apply");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole("alertdialog", { name: copy.discardTitle })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: copy.keep }));
+    fireEvent.click(screen.getByRole("button", { name: copy.keep }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect((screen.getByTestId("report-doing") as HTMLTextAreaElement).value).toBe("Pressing Apply");
+    fireEvent.click(screen.getByRole("button", { name: copy.cancel }));
+    fireEvent.click(screen.getByRole("button", { name: copy.discard }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes at once with nothing typed", () => {
+    const onClose = vi.fn();
+    render(<ReportForm source="about" onClose={onClose} />);
+    type("report-what", "  ");
+    fireEvent.click(screen.getByRole("button", { name: copy.cancel }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
   it("a failed send is the toast with Try again, the typed text kept, and Try again sends it again", async () => {
     send.mockResolvedValueOnce({ ok: false, reason: "invalid" }).mockResolvedValueOnce({ ok: true });
     render(<ReportForm source="about" onClose={() => {}} />);

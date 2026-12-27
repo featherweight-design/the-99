@@ -27,11 +27,14 @@ const LINK = `${TOUCH_HIT_INLINE} inline-flex cursor-pointer items-center gap-[7
 const PRESS = "inline-flex min-h-[44px] items-center rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-transparent px-[14px] font-sans text-[13px] font-semibold text-[color:var(--fg)] no-underline transition-colors hover:border-[color:var(--accent)] hover:text-[color:var(--accent-hover)] md:min-h-[36px]";
 const CARD = "flex flex-col gap-[10px] rounded-[10px] border border-solid p-[12px] md:p-[14px]";
 const LOOK = {
-  page: "border-[color:var(--border)] bg-[color:var(--surface-sunken)]",
+  page: "@container border-[color:var(--border)] bg-[color:var(--surface-sunken)]",
   sheet: "border-[color:var(--border-strong)] bg-[color:var(--surface)]",
   picked: "border-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_10%,var(--surface))]",
 };
 
+/** The page's cards sit beside the text only where the card itself has room for both, whatever the window's width. */
+const PAGE_ROW = "flex flex-col gap-[10px] @[560px]:flex-row @[560px]:items-start @[560px]:justify-between @[560px]:gap-[20px]";
+const ROW = "flex flex-col gap-[10px] md:flex-row md:items-start md:justify-between md:gap-[20px]";
 /** A card's face beside a strategy's words. */
 const FACE = "h-[67px] w-[48px] md:h-[84px] md:w-[60px]";
 /** How many cards a closed strategy shows, and how many rows an open one starts with. */
@@ -130,14 +133,14 @@ function StrategyCard({ name, over, line, owns, cards, siblings, look = "page", 
   const spoken = name ?? copy.typical;
   return (
     <article className={`${CARD} ${LOOK[look]}`}>
-      <div className="flex flex-col gap-[10px] md:flex-row md:items-start md:justify-between md:gap-[20px]">
+      <div className={look === "page" ? PAGE_ROW : ROW}>
         <div className="flex min-w-0 flex-1 flex-col gap-[5px]">
           {over}
           {name !== null && <h4 className="m-0 font-sans text-[15px] font-semibold leading-[1.3] text-[color:var(--fg)]">{name}</h4>}
           {line !== null && <p className={TEXT}>{line}</p>}
         </div>
         {cards.length > 0 && (
-          <div className="flex flex-none flex-col gap-[7px] md:items-end">
+          <div className={`flex flex-none flex-col gap-[7px] ${look === "page" ? "@[560px]:items-end" : "md:items-end"}`}>
             <div className="flex gap-[5px]">
               {cards.slice(0, STRIP).map((c) => (
                 <Opens key={c.oracleId} card={c} siblings={siblings} className="flex-none rounded-[4px]">
@@ -361,12 +364,12 @@ export function StrategyShapes({ commander }: { commander: string }) {
           <Fragment key={n}>
             <LineShape w={n === 0 ? 150 : 200} h={12} line={n === 0 ? 20 : 28} />
             <div className={`${CARD} ${LOOK.page}`}>
-              <div className="flex flex-col gap-[10px] md:flex-row md:justify-between md:gap-[20px]">
+              <div className={PAGE_ROW}>
                 <div className="flex flex-1 flex-col gap-[5px]">
                   <LineShape w="55%" h={12} line={20} />
-                  <div>{["96%", "90%", "48%"].map((w, i) => <LineShape key={w} w={w} line={21} className={i === 2 ? "md:hidden" : undefined} />)}</div>
+                  <div>{["96%", "90%", "48%"].map((w, i) => <LineShape key={w} w={w} line={21} className={i === 2 ? "@[560px]:hidden" : undefined} />)}</div>
                 </div>
-                <div className="flex flex-col gap-[7px] md:items-end">
+                <div className="flex flex-col gap-[7px] @[560px]:items-end">
                   <div className="flex gap-[5px]">
                     {Array.from({ length: STRIP }, (_, i) => <span key={i} className="h-[67px] w-[48px] rounded-[4px] bg-[color:var(--border-strong)] md:h-[84px] md:w-[60px]" />)}
                   </div>

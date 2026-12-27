@@ -577,7 +577,7 @@ export function FilterBar({
           <div className="min-w-0 flex-1">
             <ResultLine
               line={resultLine}
-              hiddenSuffix={collectionChassisCopy.resultCompactNoun(shown)}
+              hiddenSuffix={filters.quick === "token" ? collectionChassisCopy.tokensCompactNoun(shown) : collectionChassisCopy.resultCompactNoun(shown)}
               announce={announcement}
               announceId={announceId}
               revision={revision}

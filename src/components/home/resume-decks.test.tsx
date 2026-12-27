@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ResumeDecks, resumeDecks } from "./resume-decks";
 import type { DeckListItem } from "../../lib/decks/read";
 import type { ShoppingRollup } from "../../lib/decks/shopping-rollup";
+import { refreshCopy } from "../../lib/copy/refresh";
 import { TO_BUY_STATUS } from "../../lib/decks/status";
 
 const deck = (o: Partial<DeckListItem> = {}): DeckListItem => ({
@@ -137,6 +138,14 @@ describe("ResumeDecks", () => {
 
     expect(screen.getByText(/Freya, Queen of the Valkyries/)).toBeTruthy();
     expect(screen.queryByText(/Iroas, God of Victory/)).toBeNull();
+  });
+
+  it("says just now, never 0 hours, for a deck touched inside the hour", () => {
+    const { container } = render(
+      <ResumeDecks decks={[deck({ lastEditedAt: new Date(NOW.getTime() - 5 * 60_000) })]} shopping={rollup()} total={1} now={NOW} />,
+    );
+    expect(container.textContent).toContain(refreshCopy.home.elapsed.justNow);
+    expect(container.textContent).not.toMatch(/\b0\s?h/);
   });
 
   it("gives the art its own column and starts type clear of it", () => {

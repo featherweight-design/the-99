@@ -52,6 +52,10 @@ export const collectionChassisCopy = {
    * always holds.
    */
   resultCompactNoun: (shown: number) => (shown === 1 ? " result" : " results"),
+  /** The Tokens quick filter's own line, in the desktop's words and the phone's: tokens are never counted as cards. */
+  tokens: (shown: number) => `Showing ${count(shown)}${shown === 1 ? " token" : " tokens"}`,
+  tokensCompact: (shown: number) => `${count(shown)}${shown === 1 ? " token" : " tokens"}`,
+  tokensCompactNoun: (shown: number) => (shown === 1 ? " token" : " tokens"),
   /**
    * The persistent search field, in its two forms.
    *

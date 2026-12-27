@@ -1347,6 +1347,19 @@ describe("the Maybeboard press (C8)", () => {
     expect(document.querySelector("[data-sc-maybe-checked]")).toBeNull();
   });
 
+  it("says an empty Maybeboard had nothing to pick from, only to a request that named it", () => {
+    const run = (request: string, report: ValidationReport | null) => {
+      cleanup();
+      setup({ lines: [...adds(3), ...cuts(3)], ask: { ...ask(), request }, report });
+      return document.querySelector("[data-sc-maybe-empty]")?.textContent ?? null;
+    };
+    expect(run("Use my maybeboard first", readReport([]))).toBe(sc.maybe.empty);
+    expect(run("More ramp", readReport([]))).toBeNull();
+    // Never read (an older run, or a failed read): it claims nothing.
+    expect(run("Use my maybeboard first", null)).toBeNull();
+    expect(run("Use my maybeboard first", readReport(["o-z"]))).toBeNull();
+  });
+
   it("reads Sent for a card sent from the results, which the run did not find there", () => {
     draw(["o-a1"], ["o-z"]);
     const line = screen.getByRole("article", { name: "Card a1" });

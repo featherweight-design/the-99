@@ -170,7 +170,11 @@ export const suggestedChangesV2Copy = {
   maybe: {
     from: "From your Maybeboard",
     checked: (cardCount: number) => `Your Maybeboard was checked too. ${cardCount === 1 ? "Its 1 card wasn’t" : `None of its ${cardCount} cards was`} a better fit this time.`,
+    /** The request named the Maybeboard and it held nothing. */
+    empty: "Your Maybeboard is empty, so there was nothing to pick from.",
   },
+  /** Over the picks a failed or empty run leaves on screen: they are an earlier run's. */
+  fromRun: (day: string) => `From your run on ${day}`,
   bar: {
     none: (pickLimit: number) => `Pick up to ${pickLimit} of each. The two counts must match, so the deck stays at 99.`,
     unequal: (addCount: number, cutCount: number, moreCount: number, side: string) => `${addCount} in, ${cutCount} out. Pick ${moreCount} more ${side} to apply, so the deck stays at 99.`,

@@ -439,7 +439,9 @@ export const addPanelCopy = {
   createPicker: {
     dockSummary: (commander: string, identity: string) =>
       `${commander} · ${identity}`,
-    dockSummaryEmpty: "Pick a commander to start",
+    /** Under Create deck while it is dim (Hugh, 2026-12-26): what it is waiting for. The phone's dock says it on its summary line. */
+    needsCommander: "Pick a commander first.",
+    needsName: "Name the deck first.",
 
     // EXTRACTED 2026-09-19. These shipped inline in `create-picker.tsx`, which
     // Design flagged while drawing the `new-deck` About entry: that entry's
@@ -681,6 +683,8 @@ export const createPreFilledCopy = {
   deckName: "Deck name",
   namePlaceholder: "My awesome deck",
   creating: "Creating…",
+  /** Under the dim press while the name is empty (Hugh, 2026-12-26). */
+  needsName: "Name the deck first.",
   changeCommander: "Change commander",
   note: "Cards outside your commander’s color identity won’t be suggested.",
   notePair: "Cards outside your commanders’ color identity won’t be suggested.",

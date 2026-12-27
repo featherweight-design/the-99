@@ -87,7 +87,7 @@ function touchedStamp(deck: DeckListItem, now: Date): string {
   const c = refreshCopy.home.elapsed;
   const figure =
     ago.unit === "yesterday" ? c.yesterday
-      : ago.unit === "hours" ? c.hours(ago.value)
+      : ago.unit === "hours" ? (ago.value === 0 ? c.justNow : c.hours(ago.value))
       : ago.unit === "days" ? c.days(ago.value)
       : ago.unit === "weeks" ? c.weeks(ago.value)
       : c.months(ago.value);

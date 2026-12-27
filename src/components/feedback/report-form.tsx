@@ -1,10 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { reportCopy as copy } from "../../lib/copy/report";
 import type { ReportSource } from "../../lib/feedback/report-rule";
 import { ModalChrome } from "../decks/receipt-modal";
 import { SocialToast } from "../social/social-toast";
-import { ReportBody, useReportDraft } from "./report-body";
+import { DiscardReport, ReportBody, useReportDraft } from "./report-body";
 
 // The Report a problem form inside the app (flyer trial PR 5; handoff Report-Phone R3 to R6, Report-Desktop D3 and D4):
 // `ModalChrome` at 520 on desktop, its sheet on the phone, around the one form body (`report-body.tsx`, which `/report`
@@ -25,9 +26,14 @@ export function ReportForm({
 }) {
   const draft = useReportDraft({ source, digest, eventId });
 
-  // Sending holds the dialog open: Escape, the scrim and the ✕ all come here.
+  const [discarding, setDiscarding] = useState(false);
+
+  // Escape, the scrim, a swipe, Cancel and the ✕ all come here. Sending holds the dialog open; something typed and not
+  // sent asks first.
   const close = () => {
-    if (draft.phase !== "sending") onClose();
+    if (draft.phase === "sending") return;
+    if (draft.dirty) setDiscarding(true);
+    else onClose();
   };
 
   return (
@@ -36,6 +42,7 @@ export function ReportForm({
         title={copy.title}
         closeLabel={copy.close}
         onClose={close}
+        mayStay={draft.dirty}
         width={520}
         fit
         tallest
@@ -43,6 +50,7 @@ export function ReportForm({
       >
         <ReportBody draft={draft} layout="modal" onClose={onClose} onCancel={close} />
       </ModalChrome>
+      {discarding ? <DiscardReport onDiscard={onClose} onKeep={() => setDiscarding(false)} /> : null}
       <SocialToast toast={draft.toast} onDone={draft.clearToast} />
     </>
   );

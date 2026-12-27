@@ -31,7 +31,7 @@ export const guidedBuildCopy = {
   /** The new-deck screen's choice of how the deck is built. */
   choice: {
     label: "How we build it",
-    free: { name: "Free build", cost: "free", line: "We fill the 99 from your cards, as far as your collection reaches." },
+    free: { name: "Free build", cost: "free", line: "We fill the 99 from your cards first, then add cards to buy where you run short." },
     guided: {
       name: "Guided build",
       cost: "2 credits",
@@ -66,7 +66,7 @@ export const guidedBuildCopy = {
     },
     /** With picks carried from the commander page (?select=): each row says what it does with them. */
     withPicks: {
-      free: (pickCount: number) => `We fill the rest of the 99 around your ${pickCount === 1 ? "pick" : `${pickCount} picks`}, as far as your collection reaches.`,
+      free: (pickCount: number) => `We fill the rest of the 99 around your ${pickCount === 1 ? "pick" : `${pickCount} picks`}, from your cards first, then add cards to buy where you run short.`,
       empty: (commanderName: string, pickCount: number) => `${commanderName}, your ${pickCount === 1 ? "pick" : `${pickCount} picks`} and ${99 - pickCount} empty slots. Build it your way.`,
       /** The same with a partner. */
       emptyPairOne: (commanderName: string, partnerName: string, slotCount: number) => `${commanderName} and ${partnerName}, your pick and ${slotCount} empty slots. Build it your way.`,
@@ -379,11 +379,11 @@ export const guidedBuildCopy = {
       playsLineExample: "The game plan this build aimed at.",
       /** Held copies L3 (H6): the run's buys that another deck holds, named. */
       heldIn: (cardCount: number, deck: string) => (cardCount === 1
-        ? `1 card to buy is in ${deck}. Pull it from the deck instead.`
-        : `${cardCount} cards to buy are in ${deck}. Pull them from the deck instead.`),
+        ? `1 card this deck needs is in ${deck}. Pull it, or buy a new copy.`
+        : `${cardCount} cards this deck needs are in ${deck}. Pull them, or buy new copies.`),
       heldAcross: (cardCount: number, deckCount: number) => (cardCount === 1
-        ? `1 card to buy is in ${deckCount} of your decks. Pull it from the deck instead.`
-        : `${cardCount} cards to buy are in ${deckCount} of your decks. Pull them from the deck instead.`),
+        ? `1 card this deck needs is in ${deckCount} of your decks. Pull it, or buy a new copy.`
+        : `${cardCount} cards this deck needs are in ${deckCount} of your decks. Pull them, or buy new copies.`),
     },
   },
   /** On the deck's page while the run is going, and after it came up short or failed (G6). */

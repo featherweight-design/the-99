@@ -67,6 +67,13 @@ describe("CollectionBrowser — clearing filters", () => {
     window.history.replaceState(null, "", "/collection");
   });
 
+  it("counts tokens, not cards, under the Tokens quick filter", () => {
+    window.history.replaceState(null, "", "/collection?quick=token");
+    const { container } = render(view([card(), card({ oracleId: "t1", name: "Treasure", kind: "token" }), card({ oracleId: "t2", name: "Clue", kind: "token" })]));
+    expect(container.textContent).toContain("2 tokens");
+    expect(container.textContent).not.toContain("0 results");
+  });
+
   it("sends collection_filter_used with the control only, never the value, and not on a clear", () => {
     render(view([card(), card({ oracleId: "o2", name: "Counterspell", colorIdentity: ["U"] })]));
     openFilters();

@@ -846,6 +846,8 @@ describe("TuningPanel with Suggested changes v2 on: the wait and the results (UI
     await act(async () => { fireEvent.click(send()); });
     expect(document.querySelector("[data-sc-run]")!.getAttribute("data-sc-run")).toBe("results");
     expect(screen.getByTestId("tuning-failure")).toBeTruthy();
+    // The picks under it are named as the earlier run's.
+    expect(document.querySelector("[data-sc-from-run]")!.textContent).toBe(sc.fromRun(localDay(finished.lastOkAt!)));
   });
 
   it("draws an open v10 run read-only once the switch is on (the cutover), with the intake for a new run", async () => {

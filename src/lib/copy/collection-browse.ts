@@ -32,6 +32,8 @@ export const collectionBrowseCopy = {
     // filter alone. Naming a search and a colour filter here would state as
     // fact something that is often not true of the filters actually set.
     caption: "Nothing in your collection clears every filter. Drop one of them.",
+    // With only a search on, there is no filter to drop.
+    searchCaption: "Check the spelling, or try part of the name.",
     cta: "Clear all filters",
     // With a query on, the one fix: drop every filter but the search.
     keepSearch: "Keep only search",

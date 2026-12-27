@@ -4,7 +4,7 @@
 // row's own changes are read when it opens.
 
 import { requireUserId } from "../../../../lib/auth";
-import { listHistory } from "../../../../lib/collection/history";
+import { collectionHistoryAgedOut, listHistory } from "../../../../lib/collection/history";
 import { historyShipDate } from "../../../../lib/collection/history-ship";
 import { historyReachesBack } from "../../../../lib/collection/history-view";
 import { resolveZone } from "../../../../lib/zone/server";
@@ -62,8 +62,9 @@ export default async function CollectionHistoryPage({ searchParams }: { searchPa
   // One clock for the whole render, so "Today" and the 90-day edge cannot disagree.
   const nowMs = await readClock();
   const env = await requestFlags(userId);
-  const [{ entries, nextBefore }, value] = await Promise.all([
+  const [{ entries, nextBefore }, agedOut, value] = await Promise.all([
     listHistory(userId),
+    collectionHistoryAgedOut(userId),
     readValue(userId, env, timeZone ?? "UTC", nowMs),
   ]);
   const ship = historyShipDate();
@@ -78,6 +79,7 @@ export default async function CollectionHistoryPage({ searchParams }: { searchPa
         nextBefore={nextBefore}
         nowMs={nowMs}
         reachesBack={reachesBack}
+        agedOut={agedOut}
         ship={ship}
         timeZone={timeZone}
         focusId={focusId}

@@ -82,6 +82,12 @@ describe("HistoryList", () => {
     expect(screen.getByText("+64 · −150 copies across 412 cards")).toBeTruthy();
     expect(screen.getByText("manabox-oct.csv", { exact: false })).toBeTruthy();
     expect(screen.getByText("2:02 PM")).toBeTruthy();
+    expect(screen.getByText(collectionEditCopy.history.foot(null))).toBeTruthy();
+    expect(screen.queryByText(/have aged out/)).toBeNull();
+  });
+
+  it("says changes have aged out only when the player has some past the edge", () => {
+    draw([entry({})], { agedOut: true });
     expect(screen.getByText(/Changes from before Oct 1 have aged out/)).toBeTruthy();
   });
 

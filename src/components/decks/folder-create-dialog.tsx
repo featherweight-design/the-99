@@ -52,8 +52,10 @@ export function FolderCreateDialog({
     onDismiss();
   };
 
-  // Only a search field takes focus on open; this name field waits for a press.
-  useDialogA11y(dialog, dismiss);
+  // The name is the dialog's whole job, so its field is ready to type in at open (Hugh, 2026-12-26): the one exception to
+  // "only a search field takes focus on its own".
+  const field = useRef<HTMLInputElement>(null);
+  useDialogA11y(dialog, dismiss, { initialFocusRef: field });
   const drag = useSheetDrag(true, dismiss, { leaves: !pending });
   const inertRef = useInertWhileOpen(true);
   // Its name field raises the keyboard: on the phone the frame is the visible window and the dialog centers in it (ui/visual-viewport.ts).
@@ -118,6 +120,7 @@ export function FolderCreateDialog({
           className="flex grow flex-col gap-[10px]"
         >
           <TextField
+            ref={field}
             value={value}
             onChange={(e) => {
               setValue(stripControlChars(e.target.value));

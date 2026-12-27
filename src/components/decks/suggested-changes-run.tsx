@@ -224,7 +224,10 @@ export function SuggestedChangesRun({
   // neither the tally nor Apply, so a sent card is never applied.
   const maybe = useDeckMaybe();
   // An addition the run found there was never sent from here: it stays a line to pick, marked with where it came from.
-  const maybeRead = (live ?? report?.v2)?.maybeIds ?? [];
+  const maybeIds = (live ?? report?.v2)?.maybeIds;
+  const maybeRead = maybeIds ?? [];
+  // Read and empty, never merely unread (`undefined`), and said only to a request that asked for it.
+  const emptyMaybe = maybeIds?.length === 0 && /\bmaybe[\s-]?board/i.test(ask?.request ?? "");
   const fromMaybe = (l: LineItem) => l.side === "add" && maybeRead.includes(l.cardOracleId);
   const isSent = (l: LineItem) => maybe !== null && !readOnly && l.verdict === "pending" && !fromMaybe(l) && maybe.holds(l.cardOracleId);
   const isPicked = (l: LineItem) => isOpen(l) && !isSent(l) && (overrides.get(l.id) ?? l.picked ?? false);
@@ -705,6 +708,12 @@ export function SuggestedChangesRun({
         <p data-sc-maybe-checked="" className="m-0 flex items-start gap-[7px] text-[12.5px] leading-[1.55]" style={{ color: "var(--fg-muted)" }}>
           <span aria-hidden className="flex h-[19px] flex-none items-center"><MaybeMark size={14} /></span>
           {sc.maybe.checked(maybeRead.length)}
+        </p>
+      ) : null}
+      {!waiting && emptyMaybe ? (
+        <p data-sc-maybe-empty="" className="m-0 flex items-start gap-[7px] text-[12.5px] leading-[1.55]" style={{ color: "var(--fg-muted)" }}>
+          <span aria-hidden className="flex h-[19px] flex-none items-center"><MaybeMark size={14} /></span>
+          {sc.maybe.empty}
         </p>
       ) : null}
       {past ? null : readFrom}

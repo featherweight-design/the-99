@@ -2218,7 +2218,7 @@ describe("SetGridView — the phone head carries less than the desktop one", () 
     const { container } = view(indexed(), []);
     expect(container.textContent).toMatch(/DSK · 2026/);
     const long = [...container.querySelectorAll("p")]
-      .find((el) => /released 2026-09-01/.test(el.textContent ?? ""));
+      .find((el) => /released Sep 1, 2026/.test(el.textContent ?? ""));
     expect(long).toBeDefined();
     expect(tokens(long as Element)).toContain("hidden");
   });
@@ -2293,7 +2293,7 @@ describe("SetGridView — the desktop head is untouched by finding 6", () => {
     const { container } = view(indexed(), ["1"]);
     const visible = textOf(container, "p, span", desktopOnlyHidden);
     expect(visible).toMatch(/1 \/ 2 · 50%/);
-    expect(visible).toMatch(/DSK · released 2026-09-01 · 2 in the checklist · 1 extra/);
+    expect(visible).toMatch(/DSK · released Sep 1, 2026 · 2 in the checklist · 1 extra/);
     expect(visible).toMatch(/checklist only · extras counted apart/);
   });
 

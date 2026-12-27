@@ -169,6 +169,7 @@ const SMALL_BOXES = [
   "collection/edit-toast-frame.tsx",
   "decks/folder-create-dialog.tsx",
   "decks/got-it-receipt.tsx",
+  "ui/discard-question.tsx",
 ];
 /** The same, asked of a shell with its `small` prop. */
 const SMALL_SHELLS = ["admin/flyer-revoke-modal.tsx", "decks/precons/precon-link-dialogs.tsx", "rule-zero/close-table.tsx"];
