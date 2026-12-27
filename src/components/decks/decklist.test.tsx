@@ -31,8 +31,8 @@ import { recommendedMix } from "../../lib/decks/mix";
 import { reveal } from "../../lib/ui/reveal";
 import { deckNotesCopy } from "../../lib/copy/deck-notes";
 import { DeckSwitchHarness } from "../../test-utils/deck-switch";
-import { cardCopies } from "../../lib/decks/grouping";
-import { commanderShoppingRows, isShoppingCard } from "../../lib/decks/shopping";
+import { commanderShoppingRows, shoppingCopies } from "../../lib/decks/shopping";
+import { manapoolAddDeckUrl } from "../../lib/manapool/links";
 
 /** The asserted baseline, through the real function rather than restated — a hand-built
  *  literal drifts from the type the moment a field is added, which is how 120 of these broke. */
@@ -119,6 +119,8 @@ function renderDecklist(
     filter?: "all" | "shopping";
     grouping?: "type" | "role";
     newestAsOf?: Date | null;
+    /** What dates the price strip; without it no strip draws. */
+    provenance?: { behind: boolean; when: string } | null;
     onAnnounce?: (message: string) => void;
     pendingChanges?: ReadonlyMap<string, { from: number; to: number }>;
     /** Swap receipts seeded into a `SwapToolsProvider` around the list. */
@@ -190,7 +192,7 @@ function renderDecklist(
           filter={opts.filter ?? "shopping"}
           onFilterChange={filterChange}
           allCount={cards.reduce((s, c) => s + c.quantity, 0)}
-          shoppingCount={cardCopies([...(opts.commander ? commanderShoppingRows(opts.commander, opts.partner ?? null, cards) : []), ...cards.filter(isShoppingCard)])}
+          shoppingCount={shoppingCopies([...(opts.commander ? commanderShoppingRows(opts.commander, opts.partner ?? null, cards) : []), ...cards])}
           notesCount={opts.notesData?.open.length ?? 0}
         >
         <Decklist mix={TEST_MIX}
@@ -212,6 +214,7 @@ function renderDecklist(
           pendingChanges={opts.pendingChanges}
           shoppingFigures={opts.shoppingFigures === undefined ? {} : opts.shoppingFigures}
           newestAsOf={opts.newestAsOf ?? null}
+          provenance={opts.provenance}
           onAnnounce={opts.onAnnounce}
           lockMode={opts.lockMode}
           statsData={opts.statsData}
@@ -858,6 +861,21 @@ describe("Shopping's predicate: unowned, or owned and over-committed", () => {
     expect(
       screen.getByText(recommendationsCopy.shopping.spokenForInClause("1", "Atraxa")),
     ).toBeInTheDocument();
+  });
+
+  it("counts only the missing copies of a stack the player owns some of, in the head and the buy link", () => {
+    // The strip that holds the link draws only with a date for its prices.
+    const asOf = new Date("2026-09-01T09:00:00Z");
+    const nazgul = makeCard({
+      oracleId: "nazgul", name: "Nazgûl", role: "other", quantity: 9, owned: true,
+      price: { cents: 100, foilCents: null, etchedCents: null, asOf },
+      availability: { owned: 5, hard: 0, soft: 0, free: -4, claims: [] },
+    });
+    renderDecklist([nazgul], { newestAsOf: asOf, provenance: { behind: false, when: "Tuesday" } });
+
+    expect(screen.getByText(recommendationsCopy.shopping.spokenForGroupClause("4"))).toBeInTheDocument();
+    const hrefs = [...document.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+    expect(hrefs).toContain(manapoolAddDeckUrl([{ name: "Nazgûl", quantity: 4 }]));
   });
 
   it("splits Spoken for by holding deck, most first, and puts cards several decks hold last (held copies L1)", () => {

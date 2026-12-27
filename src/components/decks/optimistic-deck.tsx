@@ -141,6 +141,15 @@ type DeckEdits = {
 const DeckEditContext = createContext<DeckEdits | null>(null);
 
 /**
+ * A row at a new count. `free` already has this deck's own ask taken out, so it moves with the count: without it, a ✕ on a
+ * partly owned stack would leave Shopping's count and total where they were until the server answered.
+ */
+function atQuantity(card: DeckDetailCard, quantity: number): DeckDetailCard {
+  const a = card.availability;
+  return { ...card, quantity, ...(a ? { availability: { ...a, free: a.free + card.quantity - quantity } } : {}) };
+}
+
+/**
  * Unresolved rows come through here rather than straight off the server props
  * so the builder has one card list and one unresolved count, from one place.
  * `total` is derived from both, and a count sourced separately from the list it
@@ -164,7 +173,7 @@ export function useOptimisticDeckCards(
         const at = current.findIndex((c) => c.oracleId === edit.oracleId);
         if (at === -1 || edit.quantity < 1) return current;
         const next = [...current];
-        next[at] = { ...next[at], quantity: edit.quantity, auto: false };
+        next[at] = { ...atQuantity(next[at], edit.quantity), auto: false };
         return next;
       }
       if (edit.kind === "keepAll")
@@ -184,7 +193,7 @@ export function useOptimisticDeckCards(
         if (at === -1) return current;
         if (current[at].quantity <= 1) return current.filter((_, i) => i !== at);
         const next = [...current];
-        next[at] = { ...next[at], quantity: next[at].quantity - 1 };
+        next[at] = atQuantity(next[at], next[at].quantity - 1);
         return next;
       }
       const { card } = edit;
@@ -196,7 +205,7 @@ export function useOptimisticDeckCards(
       if (!isBasicLand(card.typeLine)) return current;
       const next = [...current];
       // `auto: false` mirrors the server: the added copy claims the stack.
-      next[at] = { ...next[at], quantity: next[at].quantity + card.quantity, auto: false };
+      next[at] = { ...atQuantity(next[at], next[at].quantity + card.quantity), auto: false };
       return next;
     },
   );

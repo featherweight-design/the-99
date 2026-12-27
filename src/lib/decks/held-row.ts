@@ -11,6 +11,7 @@ import { availabilityState, hardDecks } from "../cards/availability";
 import { formatCents, summarisePrices } from "../cards/price-fact";
 import type { DraftState } from "./draft-shape";
 import type { DeckDetailCard } from "./grouping";
+import { gotItNeed } from "./shopping";
 
 /** Hugh's threshold (R2 Q1): one deck must hold this many of the list's spoken-for cards. */
 export const HELD_ROW_MIN = 3;
@@ -55,12 +56,15 @@ export function heldRow(
     if (!kept) g.pull.push(card.oracleId);
     by.set(claim.id, g);
   }
-  const cents = (g: { cards: Card[] }) => summarisePrices(g.cards, newestAsOf).totalCents;
+  // Second copies of what the deck is short, never of copies it already has (`gotItNeed`).
+  const price = (g: { cards: Card[] }) =>
+    summarisePrices(g.cards.map((c) => ({ ...c, quantity: gotItNeed({ ...c, owned: true }) })), newestAsOf);
+  const cents = (g: { cards: Card[] }) => price(g).totalCents;
   const top = [...by.values()]
     .filter((g) => g.cards.length >= HELD_ROW_MIN && g.pull.length > 0)
     .sort((x, y) => y.cards.length - x.cards.length || cents(y) - cents(x))[0];
   if (!top) return null;
-  const priced = summarisePrices(top.cards, newestAsOf);
+  const priced = price(top);
   const inRow = new Set(top.cards.map((c) => c.oracleId));
   let restCard: HeldRow["restCard"] = null;
   let rest = 0;

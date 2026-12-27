@@ -43,7 +43,7 @@ function Harness({ server, edits }: { server: DeckDetailCard[]; edits: Edit[] })
       }}
     >
       {/* A trailing * marks a row the fill still owns, so the keep edit is visible. */}
-      {cards.map((c) => `${c.name}:${c.quantity}${c.auto ? "*" : ""}`).join("|") || "empty"}
+      {cards.map((c) => `${c.name}:${c.quantity}${c.auto ? "*" : ""}${c.availability ? ` free ${c.availability.free}` : ""}`).join("|") || "empty"}
     </button>
   );
 }
@@ -107,6 +107,12 @@ describe("useOptimisticDeckCards", () => {
 
   // `removeCardFromDeck` decrements while more than one copy remains, so a
   // prediction that dropped the stack would read 90 cards until revalidation.
+  // Shopping reads the missing copies off `free`, so a ✕ must move it with the count.
+  it("moves a partly owned stack's free copies with its count", async () => {
+    const nazgul = { ...solRing, oracleId: "nazgul", name: "Nazgûl", owned: true, quantity: 9, availability: { owned: 5, hard: 0, soft: 0, free: -4, claims: [] } };
+    expect(await apply([nazgul], [{ remove: "nazgul" }])).toBe("Nazgûl:8 free -3");
+  });
+
   it("decrements a stack rather than dropping it", async () => {
     expect(await apply([{ ...forest, quantity: 9 }], [{ remove: "forest" }])).toBe("Forest:8");
   });

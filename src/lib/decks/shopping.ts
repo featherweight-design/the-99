@@ -66,6 +66,36 @@ export function suggestionNeedsBuy(args: {
   return state === "hard" || state === "over";
 }
 
+/**
+ * Copies this deck still has to buy, from the vantage its Shopping row draws (`selfExcluded`): an
+ * unowned card's whole count, or a spoken-for card's shortfall (A3: never the deck's ask), never
+ * more than the deck asks for.
+ */
+export function gotItNeed(card: Pick<DeckDetailCard, "owned" | "quantity" | "availability">): number {
+  if (!card.owned) return card.quantity;
+  const a = card.availability;
+  if (!a || availabilityState(a, { selfExcluded: true }) !== "over") return 0;
+  return Math.min(card.quantity, -a.free);
+}
+
+/**
+ * How many copies a Shopping row bills: `gotItNeed`'s need, the row's own `short N`, never the stack. The client twin of
+ * the deficit `loadDeckBuyRows` returns, so a deck wanting nine Nazgûl with five in the box bills four here as on its tile.
+ */
+export function copiesToBuy(c: DeckDetailCard): number {
+  return isShoppingCard(c) ? gotItNeed(c) : 0;
+}
+
+/** Shopping's count of a list: copies to buy, never the stacks they come from (`cardCopies` counts those). */
+export function shoppingCopies(cards: readonly DeckDetailCard[]): number {
+  return cards.reduce((n, c) => n + copiesToBuy(c), 0);
+}
+
+/** The rows a Shopping list bills, each at the copies to buy: what its total, its pill and its buy link are read from. */
+export function billedRows(cards: readonly DeckDetailCard[]): DeckDetailCard[] {
+  return cards.filter(isShoppingCard).map((c) => ({ ...c, quantity: copiesToBuy(c) }));
+}
+
 /** A card on the Shopping list that is there because it is spoken for. */
 export function isSpokenFor(c: DeckDetailCard): boolean {
   return c.owned && isShoppingCard(c);

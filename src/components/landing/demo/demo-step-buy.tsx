@@ -12,10 +12,10 @@ import { DecklistGroupHeader } from "../../decks/decklist-group-header";
 import { DecklistRow } from "../../decks/decklist-row";
 import { KEY_BOX, MarkKey } from "../../decks/mark-key";
 import { buildMarkKeyEntries } from "../../decks/mark-key-entries";
-import { cardCopies, groupByCardType } from "../../../lib/decks/grouping";
+import { groupByCardType } from "../../../lib/decks/grouping";
 import { deckCardComparator } from "../../../lib/decks/sort-cards";
 import { DEFAULT_DECK_SORT } from "../../../lib/decks/sort-memory";
-import { isShoppingCard } from "../../../lib/decks/shopping";
+import { isShoppingCard, shoppingCopies } from "../../../lib/decks/shopping";
 import { proxyCopy } from "../../../lib/copy/proxies";
 import { recommendationsCopy } from "../../../lib/copy/recommendations";
 import { landingCopy } from "../../../lib/copy/landing";
@@ -62,7 +62,7 @@ function DemoShopping({ deck }: { deck: DemoDeck }) {
       </div>
       {sections.map(({ label, cards }) => (
         <div key={label} className="mb-[16px] md:mb-[20px]">
-          <DecklistGroupHeader label={label} count={cardCopies(cards)} />
+          <DecklistGroupHeader label={label} count={shoppingCopies(cards)} />
           <div className="flex flex-col gap-[3px] md:grid md:gap-x-[20px] md:gap-y-[4px]" style={{ gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)" }}>
             {cards.map((card) => (
               <DecklistRow key={card.oracleId} deckId={deck.id} card={card} siblings={deck.siblings} newestAsOf={deck.newestAsOf} inShopping hideRemove />

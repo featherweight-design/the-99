@@ -47,18 +47,20 @@ type MoneyRow = Pick<DeckDetailCard, "oracleId" | "name" | "typeLine" | "quantit
 
 /**
  * `commanders` are the commander rows (`commanderAsRow`), `cards` the 99, and `shopping` the
- * basket the pill counts (commanders first, then the list rows): the same array the strip sums.
+ * basket the pill counts (commanders first, then the list rows), each at the copies to buy (`billedRows`): the same
+ * array the strip sums. A stack the player owns some of splits, its bought copies to buy and the rest owned.
  */
 export function moneyStats(
-  input: { cards: readonly MoneyRow[]; commanders: readonly MoneyRow[]; shopping: readonly Pick<MoneyRow, "oracleId">[] },
+  input: { cards: readonly MoneyRow[]; commanders: readonly MoneyRow[]; shopping: readonly Pick<MoneyRow, "oracleId" | "quantity">[] },
   newestAsOf: Date | null,
 ): MoneyStats | null {
-  const buying = new Set(input.shopping.map((c) => c.oracleId));
+  const buying = new Map(input.shopping.map((c) => [c.oracleId, c.quantity]));
+  const toBuyOf = (c: MoneyRow) => Math.min(c.quantity, buying.get(c.oracleId) ?? 0);
   const all = [...input.commanders, ...input.cards];
   const basics = all.filter((c) => isBasicLand(c.typeLine));
   const priceable = all.filter((c) => !isBasicLand(c.typeLine));
-  const buy = priceable.filter((c) => buying.has(c.oracleId));
-  const own = priceable.filter((c) => !buying.has(c.oracleId));
+  const buy = priceable.flatMap((c) => (buying.has(c.oracleId) ? [{ ...c, quantity: toBuyOf(c) }] : []));
+  const own = priceable.flatMap((c) => (c.quantity > toBuyOf(c) ? [{ ...c, quantity: c.quantity - toBuyOf(c) }] : []));
 
   const group = (rows: readonly MoneyRow[]): MoneyGroup => {
     const s = summarisePrices(rows as readonly PricedCard[], newestAsOf);

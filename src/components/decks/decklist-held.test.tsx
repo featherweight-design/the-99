@@ -12,8 +12,7 @@ import { proxyCopy } from "../../lib/copy/proxies";
 import { comboAwarenessCopy } from "../../lib/copy/combo-awareness";
 import { recommendedMix } from "../../lib/decks/mix";
 import { DeckSwitchHarness } from "../../test-utils/deck-switch";
-import { cardCopies } from "../../lib/decks/grouping";
-import { commanderShoppingRows, isShoppingCard } from "../../lib/decks/shopping";
+import { commanderShoppingRows, shoppingCopies } from "../../lib/decks/shopping";
 import { CardDetailProvider } from "../cards/card-detail-provider";
 // The modal is loaded on demand; loaded here, after the mocks, a press draws it in the same tick.
 await (await import("../cards/card-detail-provider")).warmCardModal();
@@ -75,7 +74,7 @@ function tree(cards: DeckDetailCard[], filter: "all" | "shopping", commander?: D
             filter={filter}
             onFilterChange={vi.fn()}
             allCount={cards.length}
-            shoppingCount={cardCopies([...(commander ? commanderShoppingRows(commander, null, cards) : []), ...cards.filter(isShoppingCard)])}
+            shoppingCount={shoppingCopies([...(commander ? commanderShoppingRows(commander, null, cards) : []), ...cards])}
             notesCount={0}
           >
           <Decklist

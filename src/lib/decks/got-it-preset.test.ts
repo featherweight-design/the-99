@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { PrintingChoice } from "../collection/catalog-read";
 import type { Finish } from "../collection/key";
-import { collapseTwins, finishFor, gotItNeed, gotItPreset, presetQuantity, rebaseStale } from "./got-it-preset";
+import { collapseTwins, finishFor, gotItPreset, presetQuantity, rebaseStale } from "./got-it-preset";
+import { gotItNeed } from "./shopping";
 import type { PriceFact } from "./price";
 
 const NEWEST = new Date("2026-10-10T09:00:00Z");

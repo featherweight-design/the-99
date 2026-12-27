@@ -3,8 +3,6 @@
 // Pure: the confirm and its tests read these as plain values.
 import type { PrintingChoice } from "../collection/catalog-read";
 import type { CollectionItemIdentity, Finish } from "../collection/key";
-import { availabilityState } from "./availability";
-import type { DeckDetailCard } from "./grouping";
 import { MARK_BOUGHT_MAX } from "./mark-bought";
 import { priceState, type PriceFact } from "./price";
 
@@ -47,18 +45,6 @@ export function gotItPreset(
     ? null
     : state === "priced" ? "nonfoil" : price!.foilCents !== null ? "foil" : "etched";
   return { scryfallId: chosen.scryfallId, finish: finishFor(chosen.finishes, wanted) };
-}
-
-/**
- * Copies this deck still has to buy, from the vantage its Shopping row draws (`selfExcluded`): an
- * unowned card's whole count, or a spoken-for card's shortfall (A3: never the deck's ask), never
- * more than the deck asks for.
- */
-export function gotItNeed(card: Pick<DeckDetailCard, "owned" | "quantity" | "availability">): number {
-  if (!card.owned) return card.quantity;
-  const a = card.availability;
-  if (!a || availabilityState(a, { selfExcluded: true }) !== "over") return 0;
-  return Math.min(card.quantity, -a.free);
 }
 
 /** The stepper's start: the need, at least one and at most the cap (call D). */

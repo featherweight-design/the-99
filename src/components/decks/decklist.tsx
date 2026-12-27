@@ -40,7 +40,7 @@ import { useLabelRows, useRoleCounter } from "./label-rows-context";
 import { FriendSparesProvider, SparesSheetHost } from "../social/spare-markers";
 import { TradeSheetHost } from "../social/trade-sheet-host";
 import { TradeFromList } from "../social/trade-from-list";
-import { commanderAsRow, commanderShoppingRows, isShoppingCard, isSpokenFor } from "../../lib/decks/shopping";
+import { billedRows, commanderAsRow, commanderShoppingRows, isShoppingCard, isSpokenFor, shoppingCopies } from "../../lib/decks/shopping";
 import type { DeckCommander } from "../../lib/decks/read";
 import { ShoppingMark } from "./shopping-mark";
 import { recommendationsCopy } from "../../lib/copy/recommendations";
@@ -472,7 +472,7 @@ export function Decklist({
       {
         cards,
         commanders: commander ? [commander, ...(partner ? [partner] : [])].map(commanderAsRow) : [],
-        shopping: [...(commander ? commanderShoppingRows(commander, partner, cards) : []), ...cards.filter(isShoppingCard)],
+        shopping: [...(commander ? commanderShoppingRows(commander, partner, cards) : []), ...billedRows(cards)],
       },
       newestAsOf,
     );
@@ -617,15 +617,15 @@ export function Decklist({
   // pill promising a card the list refuses to show sends the player looking
   // for something that is not there.
   //
-  // Every Shopping figure below counts copies through `cardCopies` for the same
+  // Every Shopping figure below counts copies to buy (`shoppingCopies`, `billedRows`) for the same
   // reason: they all describe one purchase, so they have to move together if the
   // multi-copy exception ever widens past basics.
-  const shoppingCount = cardCopies(shoppingCards);
+  const shoppingCount = shoppingCopies(shoppingCards);
 
   // Summed over the same list the pill counts, and by COPIES for the same
   // reason: the strip's denominator and the `Shopping N` pill are one fact
   // rendered twice on the same screen.
-  const priceSummary = summarisePrices(shoppingCards, newestAsOf);
+  const priceSummary = summarisePrices(billedRows(shoppingCards), newestAsOf);
 
   // The rows over the deck's Shopping limit (swap tools), for the limit line's `N over`. Rows, not
   // copies: the count names the rows the reader sees marked. Zero whenever the tools are off.
@@ -670,7 +670,7 @@ export function Decklist({
   // What the strip's buy link buys — the same rows, in the same order, as the
   // list on screen. Recomputed with the rest of this render, so a ✕ moves the
   // basket and the total in one step.
-  const shoppingList = shoppingCards.map((c) => ({ name: c.name, quantity: c.quantity }));
+  const shoppingList = billedRows(shoppingCards).map((c) => ({ name: c.name, quantity: c.quantity }));
 
   // The receipt counts cards, not rows: a swept basic-land row carries its
   // whole stack in `quantity`, and undo puts every copy back.
@@ -918,18 +918,18 @@ export function Decklist({
     );
 
     const n = shoppingCount;
-    const autoN = cardCopies(shoppingCards.filter((c) => c.auto));
+    const autoN = shoppingCopies(shoppingCards.filter((c) => c.auto));
     const allAuto = autoN === n;
     // Copies, like every other figure on this surface: they all describe one
     // purchase, so they move together.
     // The two halves of `n` include the commanders (H28), each on the side its row is on, so the
     // intro's and footer's split still sums to the pill. The spoken-for GROUP's own clause counts
     // its own rows, below, and a commander is never in that group.
-    const commanderSpokenForN = cardCopies(commanderShopping.filter(isSpokenFor));
-    const spokenForGroupN = cardCopies(spokenForCards.filter(notSpent));
+    const commanderSpokenForN = shoppingCopies(commanderShopping.filter(isSpokenFor));
+    const spokenForGroupN = shoppingCopies(spokenForCards.filter(notSpent));
     const spokenForN = spokenForGroupN + commanderSpokenForN;
-    const missingN = cardCopies(missingCards.filter(notSpent))
-      + cardCopies(commanderShopping) - commanderSpokenForN;
+    const missingN = shoppingCopies(missingCards.filter(notSpent))
+      + shoppingCopies(commanderShopping) - commanderSpokenForN;
 
     // A spent slot draws an UNDO RECEIPT rather than a row — `DecklistRow`
     // returns `UndoRow` before it reaches the buy tag — but H29's "no row
@@ -995,7 +995,7 @@ export function Decklist({
                 by.set(home.key, g);
               }
               const rank = (g: { home: ReturnType<typeof spokenForHome> }) => (g.home.deck !== null ? 0 : g.home.many === 0 ? 1 : 2);
-              const copies = (g: { cards: DeckDetailCard[] }) => cardCopies(g.cards.filter(notSpent));
+              const copies = (g: { cards: DeckDetailCard[] }) => shoppingCopies(g.cards.filter(notSpent));
               return [...by.values()]
                 .sort((a, b) => rank(a) - rank(b) || copies(b) - copies(a))
                 .map((g) => {
@@ -1250,7 +1250,7 @@ export function Decklist({
             <div key={key} className="mb-[16px] md:mb-[20px]">
               <DecklistGroupHeader
                 label={label}
-                count={cardCopies(groupCards.filter(notSpent))}
+                count={shoppingCopies(groupCards.filter(notSpent))}
                 gapClause={gapClause}
                 diamond
                 toggle={fold}

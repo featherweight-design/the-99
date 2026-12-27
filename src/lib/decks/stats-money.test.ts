@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { commanderAsRow, isShoppingCard } from "./shopping";
+import { billedRows, commanderAsRow, isShoppingCard } from "./shopping";
 import type { DeckDetailCard } from "./grouping";
 import type { PriceFact } from "./price";
 import { summarisePrices } from "./price";
@@ -27,7 +27,7 @@ const row = (name: string, over: Partial<DeckDetailCard> = {}): DeckDetailCard =
   ...over,
 });
 const stats = (cards: DeckDetailCard[], commanders: DeckDetailCard[] = []) =>
-  moneyStats({ cards, commanders, shopping: [...commanders.filter(isShoppingCard), ...cards.filter(isShoppingCard)] }, NEWEST);
+  moneyStats({ cards, commanders, shopping: [...commanders.filter(isShoppingCard), ...billedRows(cards)] }, NEWEST);
 
 describe("moneyStats", () => {
   it("splits the deck into owned, basics and to buy, and owned plus to buy is the value", () => {
@@ -73,6 +73,13 @@ describe("moneyStats", () => {
     expect(m.owned).toEqual({ copies: 1, cents: 200, pricedCopies: 1 });
   });
 
+  it("splits a stack the player owns some of: the missing copies to buy, the rest owned", () => {
+    const m = stats([row("Nazgûl", { quantity: 9, price: fact(100), availability: { owned: 5, free: -4, soft: 0 } as never })])!;
+    expect(m.toBuy).toEqual({ copies: 4, cents: 400, pricedCopies: 4 });
+    expect(m.owned).toEqual({ copies: 5, cents: 500, pricedCopies: 5 });
+    expect(m.total).toBe(9);
+  });
+
   it("treats a proxied card the player does not own as acquired", () => {
     const m = stats([row("Printed", { owned: false, proxied: true, price: fact(800) })])!;
     expect(m.toBuy.copies).toBe(0);
@@ -94,8 +101,9 @@ describe("moneyStats", () => {
   });
 
   it("bills the same figures as the price strip over the same basket", () => {
-    const cards = [row("A", { owned: false, price: fact(300) }), row("B", { owned: false, price: null, quantity: 2 }), row("C", { price: fact(50) })];
-    const strip = summarisePrices(cards.filter(isShoppingCard), NEWEST);
+    const cards = [row("A", { owned: false, price: fact(300) }), row("B", { owned: false, price: null, quantity: 2 }), row("C", { price: fact(50) }),
+      row("D", { quantity: 9, price: fact(100), availability: { owned: 5, free: -4, soft: 0 } as never })];
+    const strip = summarisePrices(billedRows(cards), NEWEST);
     const m = stats(cards)!;
     expect(m.toBuy).toEqual({ copies: strip.totalCopies, cents: strip.totalCents, pricedCopies: strip.pricedCopies });
   });
