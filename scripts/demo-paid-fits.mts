@@ -1,8 +1,8 @@
-// One-off (Hugh, 2026-12-27, "Allow this one job", up to 10 cents): "Find a deck for it" on three odd cards the landing demo's fictional
+// One-off (Hugh, 2026-12-27, "Through the Breach", one run under 5 cents): "Find a deck for it" on one card the landing demo's fictional
 // player owns, on the demo's scratch branch, through the app's own `pressFitsRead`. Every request's worst case is held against the cap
 // before it is sent. Never merged.
 import { sql } from "drizzle-orm";
-const CAP = 0.1;
+const CAP = 0.05;
 const RATE = { in: 0.1e-6, out: 0.5e-6 };
 let held = 0;
 let calls = 0;
@@ -25,11 +25,11 @@ const { resolveFlagsStrict } = await import("../src/lib/flags/snapshot");
 const { pressFitsRead } = await import("../src/lib/swaps/fits-read-run");
 const userId = "user_demoFixture0001";
 const env = await resolveFlagsStrict(userId);
-for (const name of ["Strionic Resonator", "Lithoform Engine", "Blade of Selves"]) {
+for (const name of ["Through the Breach"]) {
   const [{ id }] = (await db.execute(sql`select oracle_id::text as id from cards where name = ${name}`)).rows as { id: string }[];
   const r = await pressFitsRead(userId, id, undefined, env, "manapool");
   console.log(name, r.ok ? (r.panel?.view.stored?.outcome ?? "no stored read") : r.reason);
 }
-const rows = (await db.execute(sql`select cost_micro_usd as cost, status from model_calls where user_id = ${userId} and feature = 'fits_read'`)).rows;
+const rows = (await db.execute(sql`select cost_micro_usd as cost, status from model_calls where user_id = ${userId} and feature = 'fits_read' and created_at > now() - interval '10 minutes'`)).rows;
 console.log(JSON.stringify(rows), `${calls} requests, at most $${held.toFixed(4)}`);
 process.exit(0);

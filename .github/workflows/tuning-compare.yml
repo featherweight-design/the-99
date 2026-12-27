@@ -55,8 +55,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # One-off on this branch alone, never merged: Find a deck for it on three cards, on the demo's fictional decks.
-      - name: The demo's three reads, 10 cents at most
+      # One-off on this branch alone, never merged: Find a deck for it on one card, on the demo's fictional decks.
+      - name: The demo's one read, 5 cents at most
         timeout-minutes: 15
         env:
           SOURCE_URL: ${{ secrets.CATALOG_DATABASE_URL }}
