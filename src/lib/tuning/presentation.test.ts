@@ -73,6 +73,15 @@ describe("presentationFailures", () => {
     expect(fails("Swaps 2 of 99 cards.", notes)).toEqual([]);
   });
 
+  it("lets a reason repeat a count its own card prints, in words or digits, and no other", () => {
+    const cardText = "Exile the top two cards of your library. Until the end of your next turn, you may play those cards.";
+    const broken = (text: string) => presentationFailures(text, [], { cardText }).broken;
+    expect(broken("It only exiles the top two cards.")).toEqual([]);
+    expect(broken("Exiles 2 cards for a turn.")).toEqual([]);
+    expect(broken("The deck holds three cards like it.")).toContain("denominator");
+    expect(broken("You lost two games.")).toContain("denominator");
+  });
+
   it("catches a sign after punctuation, not only after a space", () => {
     expect(fails("delta=-2 across the log", notes)).toContain("noNet");
   });

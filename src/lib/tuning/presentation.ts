@@ -88,7 +88,8 @@ export function presentationFailures(
   text: string,
   quotable: readonly Quotable[],
   /** `allowStronger`: the v2 cut narrowing above. Absent for every other caller, whose rule is unchanged. */
-  claims: { allowStronger?: boolean } = {},
+  /** `cardText`: the suggested card's own rules text, whose card counts a reason may repeat. */
+  claims: { allowStronger?: boolean; cardText?: string | null } = {},
 ): { broken: RuleKey[]; text: string } {
   const broken: RuleKey[] = [];
 
@@ -266,7 +267,10 @@ export function presentationFailures(
   // `Dec 31, 2025 game`), which this scan would read as a count, so dates are blanked first.
   const scanned = repaired.replace(DATE_FORM, "DATE");
   const counted = new RegExp(`\\b(\\d+|${COUNT_WORDS})\\s+${COUNTED}\\b`, "gi");
+  const printed = printedCounts(claims.cardText);
   for (const m of scanned.matchAll(counted)) {
+    // "Exiles the top two cards" states the card, not a share of the deck: Kratos, 2026-12-27, lost all four of its first cuts to this.
+    if (/cards?$/i.test(m[0]) && printed.has(countOf(m[1]))) continue;
     const before = scanned.slice(0, m.index);
     if (!new RegExp(`(?:\\d+|${NUMBER_WORDS})\\s+of\\s+(?:your\\s+|the\\s+)?$`, "i").test(before)) {
       broken.push("denominator");
@@ -276,6 +280,15 @@ export function presentationFailures(
 
   return { broken, text: repaired };
 }
+
+const countOf = (count: string): string => {
+  const at = NUMBER_WORDS.split("|").indexOf(count.toLowerCase());
+  return at < 0 ? count : String(at);
+};
+
+/** Each number of cards a rules text names ("draw two cards"), as digits. */
+const printedCounts = (cardText: string | null | undefined): ReadonlySet<string> =>
+  new Set([...(cardText ?? "").matchAll(new RegExp(`\\b(\\d+|${COUNT_WORDS})\\s+cards?\\b`, "gi"))].map((m) => countOf(m[1])));
 
 /** A month-first date as a note is quoted: `Sep 6`, `September 6`, `Dec 31, 2025`. */
 const DATE_FORM = /\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d{1,2}(?:,? \d{4})?\b/g;

@@ -8,7 +8,7 @@ import { lineSchemaV2, suggestedChangesV2ReplySchema } from "../response-schema"
 import { deckTakes, quotableOf, validateSuggestions, type Drop, type ResolvedCard, type ValidatedSuggestion } from "../validate";
 import { asksFewerCombos, protectedCombo } from "../combo-guard";
 import { protectedPlan } from "../plan-line";
-import { unsupportedKeyword } from "../card-facts";
+import { unsupportedKeyword, withOwnHit } from "../card-facts";
 import { presentationFailures } from "../presentation";
 import {
   LOOK_EFFORT, LOOK_MODEL, LOOK_REPLY_TOKENS, LOOK_TIMEOUT_MS, fitReason, lookSchema, lookVerdictOf, lookVerdicts, prepareLook, type LookRead,
@@ -426,8 +426,8 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     const card = args.resolveName(line.card);
     if (fitted === null || card === null) return null;
     const { broken, text } = presentationFailures(fitted, quotableOf(pack), { allowStronger: side === "cut" });
-    if (broken.some((rule) => rule !== "denominator" || /\bgames?\b/i.test(text)) || unsupportedKeyword(text, card)) return null;
-    return { ...line, rationale: text, rationaleShort: shortReasonFrom(text) };
+    if (broken.some((rule) => rule !== "denominator" || /\bgames?\b/i.test(text)) || unsupportedKeyword(text, card, pack.cards)) return null;
+    return { ...line, rationale: side === "add" ? withOwnHit(text, card.oracleText, REASON_MAX) : text, rationaleShort: shortReasonFrom(text) };
   }
 
   /**
@@ -495,7 +495,8 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
       for (const d of r.drops) drop(d);
       return;
     }
-    const v = r.kept[0];
+    const own = side === "add" ? withOwnHit(r.kept[0].rationale, args.resolveName(line.card)?.oracleText, REASON_MAX) : r.kept[0].rationale;
+    const v = { ...r.kept[0], rationale: own };
     const id = (v.addOracleId ?? v.cutOracleId)!;
     if (used.has(id)) return drop({ rule: "duplicate" });
     const after = args.bracketAfter ? await args.bracketAfter(side, v) : null;

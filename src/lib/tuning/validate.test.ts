@@ -75,6 +75,19 @@ describe("validateSuggestions", () => {
     expect(run({ ...line("Adds pressure in this deck."), rationaleShort: "Hasty flyer" }).drops[0]).toMatchObject({ rule: "cardFact" });
   });
 
+  it("keeps a cut whose reason and citation repeat the count its card prints", () => {
+    const text = "Exile the top two cards of your library.";
+    const cut: TuningLine = {
+      ...goodCut, rationale: "It exiles the top two cards and leaves nothing behind. Mana hurt in 3 of 5 games.",
+      evidence: [...goodCut.evidence, { kind: "decklist", value: "Grizzly Bears: exile the top two cards of your library" }],
+    };
+    const withText = (oracleText?: string) => validateSuggestions({
+      response: { additions: [], cuts: [cut] }, pack, resolveName: (n) => { const c = resolveName(n); return c && { ...c, ...(oracleText ? { oracleText } : {}) }; },
+    });
+    expect(withText(text).kept).toHaveLength(1);
+    expect(withText().drops[0]).toMatchObject({ rule: "denominator" });
+  });
+
   it("keeps a grounded addition, with no cut", () => {
     const out = run(good);
     expect(out.droppedCount).toBe(0);

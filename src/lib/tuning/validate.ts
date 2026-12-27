@@ -432,13 +432,13 @@ export function validateSuggestions(args: {
       if (ungroundable(c.kind, side) || !citationHolds(c, s)) return { rule: "citation", cite: { kind: c.kind } };
     }
 
-    const claims = { allowStronger: args.v2 === true && side === "cut" };
+    const claims = { allowStronger: args.v2 === true && side === "cut", cardText: card.oracleText };
     const rationaleCheck = presentationFailures(s.rationale, quotable, claims);
     if (rationaleCheck.broken[0]) return { rule: rationaleCheck.broken[0] };
     const shortCheck = presentationFailures(s.rationaleShort, quotable, claims);
     if (shortCheck.broken[0]) return { rule: shortCheck.broken[0] };
     // The card's own keywords and text, read off the resolved row: a reason may not give a card an ability it lacks.
-    if (unsupportedKeyword(rationaleCheck.text, card) || unsupportedKeyword(shortCheck.text, card)) return { rule: "cardFact" };
+    if (unsupportedKeyword(rationaleCheck.text, card, pack.cards) || unsupportedKeyword(shortCheck.text, card, pack.cards)) return { rule: "cardFact" };
     const evidenceChecks = s.evidence.map((c) => ({ c, check: presentationFailures(c.value, quotable, claims) }));
     const failedEvidence = evidenceChecks.find((e) => e.check.broken[0]);
     if (failedEvidence) return { rule: failedEvidence.check.broken[0] };
