@@ -4,6 +4,7 @@ import { synopsisCopy } from "../copy/synopsis";
 import { refIndex } from "./claims";
 import { deckNameIndex, HAND_SIZE, normalizeName, type FactCard, type SynopsisFacts } from "./facts";
 import { isLandFace, playableAsLand } from "../cards/facet";
+import { withoutJsonTail } from "./json-tail";
 import { alternateBudget, CHAR_BUDGETS, EVIDENCE_MAX, SECTION_COUNTS, stagesLengthCeiling, TIP_MIN_CARDS } from "./limits";
 import { synopsisResponseSchemaV8Wire } from "./response-schema";
 import type { WinPlanReply } from "../how-deck-wins/plan";
@@ -500,7 +501,7 @@ export function dropUnreachableTurn(text: string, facts: Pick<SynopsisFacts, "ca
 
 /** The Backup line from a reply: the first of `plans.backups`, trimmed, with a leading "Backup:" dropped (the label comes from the slot, never the text). Empty when there is none. */
 export function backupText(reply: Pick<StagesReply, "plans">): string {
-  return (reply.plans.backups[0] ?? "").trim().replace(/^backup\s*[:\u2013\u2014-]\s*/i, "").trim();
+  return withoutJsonTail((reply.plans.backups[0] ?? "").trim().replace(/^backup\s*[:\u2013\u2014-]\s*/i, "").trim());
 }
 
 /** The Backup line is storable: within a stage line's budget as rendered, stating no turn, and marking at least one card (the card draws the lead card's image). A mark that names no deck card is left to `withLine`. */

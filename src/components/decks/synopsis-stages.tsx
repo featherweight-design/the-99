@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 
 import { synopsisCopy } from "../../lib/copy/synopsis";
 import { normalizeName } from "../../lib/synopsis/facts";
+import { withoutJsonTail } from "../../lib/synopsis/json-tail";
 import { landFigure, markedCards, splitSeverity, type SeverityWord } from "../../lib/synopsis/stages-view";
 import type { CheckedSynopsis } from "../../lib/synopsis/types";
 import { CardDetailTrigger } from "../cards/card-detail-context";
@@ -106,7 +107,8 @@ export function GamePlan({
   const { has, onFail } = useArtFailures(art);
   const labels = synopsisCopy.modal.plan.stages;
   const alternate = content.alternate;
-  const backup = content.backup;
+  // Three Overviews were stored with JSON after this line, before a reply was read without it.
+  const backup = content.backup && withoutJsonTail(content.backup);
   const backupLead = backup ? markedCards(backup, content.cards, 1)[0] : undefined;
   const backupImage = !!backupLead && has(backupLead.oracleId);
   return (

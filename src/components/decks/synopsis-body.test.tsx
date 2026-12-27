@@ -200,6 +200,12 @@ describe("the stages shape (contract 13)", () => {
     expect(screen.getAllByRole("heading", { name: synopsisCopy.modal.primer.strategy })).toHaveLength(2);
   });
 
+  it("draws a stored Backup line without the JSON left after it", () => {
+    drawStages(stage13({ backup: "[[Craterhoof Behemoth]] ends the game.}]}," }), 13);
+    const line = screen.getByTestId("synopsis-backup").querySelector("p");
+    expect(line?.textContent).toBe("Craterhoof Behemoth ends the game.");
+  });
+
   it("draws the alternate commander box only when the content carries one", () => {
     drawStages(stage13(), 13);
     expect(screen.queryByTestId("synopsis-alternate")).toBeNull();

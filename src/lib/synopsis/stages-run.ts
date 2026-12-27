@@ -1,4 +1,5 @@
 import { readEvidence, refIndex } from "./claims";
+import { withoutJsonTail } from "./json-tail";
 import { deckNameIndex, normalizeName, type SynopsisFacts } from "./facts";
 import { planColumns, readWinPlan, type WinAsk } from "../how-deck-wins/plan";
 import type { StagesOption } from "./prompt";
@@ -114,7 +115,7 @@ function withLine(content: CheckedSynopsis, line: { text: string; evidence: stri
   if (read.reason) return content;
   return {
     ...content,
-    [key]: line.text.trim(),
+    [key]: withoutJsonTail(line.text.trim()),
     cards: { ...content.cards, ...added },
     ...(content.evidence ? { evidence: { ...content.evidence, [key]: read.ids } } : {}),
   };
