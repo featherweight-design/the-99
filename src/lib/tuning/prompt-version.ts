@@ -41,6 +41,9 @@
 // version 10 reopens the gate.
 export const PROMPT_VERSION = 11;
 
+/** The first v2 prompt that asks for each list strongest first: a run from it on is drawn in its own order. */
+export const STRONGEST_FIRST_FROM = 26;
+
 // Suggested changes v2's OWN number (plan 2026-10-27, P1), stamped on a v2 run beside v10's unchanged `PROMPT_VERSION`, and
 // compared against a run of its own path. 11 (2026-10-27): the count and the two-call wording (additions, then cuts that make
 // room for what is coming in; additions asked ceil(1.5N), and since then the first cut call ceil(1.5·min(N, K1)) for the K1

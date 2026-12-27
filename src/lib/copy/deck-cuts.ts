@@ -7,17 +7,6 @@ import { numberWord } from "./deck-analysis";
 import { bodyWords } from "./number-words";
 import type { PickState } from "../tuning/pick-n";
 
-/** "sixth": the shortfall slot's ordinal, spelled up to twelfth and a numeral past it. */
-const ORDINAL_WORDS = [
-  "zeroth", "first", "second", "third", "fourth", "fifth", "sixth",
-  "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth",
-] as const;
-export function ordinalWord(n: number): string {
-  if (Number.isInteger(n) && n >= 1 && n < ORDINAL_WORDS.length) return ORDINAL_WORDS[n];
-  const rem100 = n % 100;
-  const suffix = rem100 >= 11 && rem100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";
-  return `${n}${suffix}`;
-}
 const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 
 export const deckCutsCopy = {
@@ -155,8 +144,6 @@ export const deckCutsCopy = {
         pastLead: (under: number, bodySize: number) => `${cap(numberWord(under))} under the ${bodyWords(bodySize)}.`,
         doneFoot: (cut: number, needed: number, others: number) => `${cut > needed ? `${cut} cut` : `${cut} of ${needed} cut`}${others > 0 ? ` \u00b7 ${others} more named` : ""}`,
       },
-      shortRow: (cutNumber: number) => `A ${ordinalWord(cutNumber)} wasn\u2019t named`,
-      shortWhy: "it cited a figure the count doesn\u2019t have \u00b7 left out, not replaced",
       refused: "The run didn\u2019t name a cut it could back with a count, so nothing is shown. Your credit is back.",
       refusedFoot: "your list is untouched \u00b7 the count below stands",
       failedTag: "Didn\u2019t finish",

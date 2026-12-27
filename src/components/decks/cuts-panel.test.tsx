@@ -197,13 +197,12 @@ describe("CutsPanelView", () => {
     expect(screen.getAllByText("Suggestion")).toHaveLength(6);
     expect(screen.getByText("Six to cut")).toBeTruthy();
     expect(screen.getAllByText("ramp 14 · rec 10")).toHaveLength(6);
-    expect(screen.queryAllByTestId("short-slot")).toHaveLength(0);
+    expect(screen.queryByTestId("cuts-more")).toBeNull();
   });
 
-  it("C4: a shortfall is a dashed slot, never padded", async () => {
+  it("a shortfall is one line under the list, never padded", async () => {
     await mount(deps(withResult(5, 6)));
-    expect(screen.getAllByTestId("short-slot")).toHaveLength(1);
-    expect(screen.getByText(`– ${copy.deeper.shortRow(6)}`)).toBeTruthy();
+    expect(screen.getByTestId("cuts-more").textContent).toBe(copy.deeper.resultMore(1));
     expect(screen.getAllByRole("article")).toHaveLength(5);
   });
 
@@ -683,7 +682,7 @@ describe("a result with more named than the deck needs (pick N)", () => {
     expect(screen.getByText("Six named; cut any three. Cut writes to the list straight away.", { exact: false })).toBeTruthy();
     expect(foot()).toMatch(/^6 named for 3 cuts · each figure checked against the count · /);
     expect(screen.getAllByRole("article")).toHaveLength(6);
-    expect(screen.queryAllByTestId("short-slot")).toHaveLength(0);
+    expect(screen.queryByTestId("cuts-more")).toBeNull();
   });
 
   it("enough cut: back at 99, the other three stay open with Cut, and no closing box", async () => {
@@ -735,12 +734,12 @@ describe("a result with more named than the deck needs (pick N)", () => {
     await act(async () => { answer({ ok: true }); });
   });
 
-  it("a run that came back with fewer than over + 3 but more than needed draws no slot for the extras", async () => {
+  it("a run that came back with fewer than over + 3 but more than needed says nothing of the extras", async () => {
     const p = pick();
     p.items = p.items.slice(0, 4);
     await mount(deps(p));
     expect(screen.getByText("Four to choose from")).toBeTruthy();
-    expect(screen.queryAllByTestId("short-slot")).toHaveLength(0);
+    expect(screen.queryByTestId("cuts-more")).toBeNull();
     expect(foot()).toMatch(/^4 named for 3 cuts · /);
   });
 

@@ -25,7 +25,7 @@ import type { V2WhyPart } from "../../lib/tuning/v2/why";
 import { askFor, MIN_COUNT } from "../../lib/tuning/v2/count";
 import { usualFor } from "../../lib/tuning/v2/intake";
 import {
-  bracketOutcome, cutAskOf, groupLines, groupsAt, isOpen, needsSetRead, pickCap, shortFacts, shortOfAsk, tally, whyAt,
+  bracketOutcome, cutAskOf, groupLines, groupsAt, inImpactOrder, isOpen, needsSetRead, pickCap, shortFacts, shortOfAsk, tally, whyAt,
   type BracketOutcome, type Grouping, type ShortFacts,
 } from "../../lib/tuning/v2/results";
 import type { SetMove } from "../../lib/tuning/v2/set-move";
@@ -36,6 +36,7 @@ import { SuggestedChangesConfirm } from "./suggested-changes-confirm";
 import { DriftLine, leadSentence, LINK, NOTICE_BOX, noticeStyle } from "./suggested-changes-intake";
 import { CardName } from "./synopsis-text";
 import { CardSet } from "../cards/card-detail-context";
+import { ImpactOrder } from "./impact-order";
 import { SuggestedChangesPickLine } from "./suggested-changes-pick-line";
 import { useDeckMaybe } from "./deck-maybe-handle";
 import { historyDay } from "./tuning-history-day";
@@ -91,14 +92,15 @@ export const SLOWER_NOTE_MS = 120_000;
  * One Suggested changes v2 run, being made or made (plan 2026-10-27, UI PR 6; README items 3 to 6). While `live` is set
  * it is the wait: the clock and its notes, each list filling in arrival order with a `new` mark for a beat, and Apply
  * held until both lists are in. Once made it is the results: one list per side (a phone switches halves), one Pick per
- * row capped at N a side, grouped from N = 4 under the deck page's own By type · By role, and the pinned bar with the
+ * row capped at N a side, most impactful first (a run from before that order groups from N = 4 under the deck page's own
+ * By type · By role), and the pinned bar with the
  * tally, the one Apply (through a confirmation) and the one Undo for the set. Picks are saved as they are made
  * (`pick`), so they survive leaving, a return and an Undo.
  */
 export function SuggestedChangesRun({
   runId, ask, lines: readLines, live, startedAt, report, permits, listKey = "", declared = null, newestPriceAsOf, figures, drift, finishedHere = false,
   readFrom, actions, onChanged, onAnnounce, onNewRun, readOnly = false, groupingInMemory = false, credits = null, past = null, deckId,
-  press = null, youAsked = true, demo = false,
+  press = null, youAsked = true, demo = false, strongestFirst = false,
 }: {
   runId: string;
   /** The run's deck, for the confirmation's Pull (Small items 4, item 2). */
@@ -144,9 +146,11 @@ export function SuggestedChangesRun({
   press?: SuggestedChangesPress | null;
   /** Draws the You asked box. Precon Upgrade leaves it out: the run's facts already say what it was for (call 11). */
   youAsked?: boolean;
-  /** The landing demo (A5b): no Apply place, the lead keeps only its count sentence, and the bar says a line only to warn.
-   *  "Nothing moves until you apply" would promise an Apply the demo never draws. */
+  /** The landing demo (A5b): no Apply place, the lead keeps only its first sentence, and the bar says a line only to warn. */
   demo?: boolean;
+  /** The run put each list in the order of what a card would do for the deck (`TuningState.itemsStrongestFirst`): the lists
+   *  say so and are drawn in it, with no grouping. */
+  strongestFirst?: boolean;
 }) {
   const n = ask?.requestedCount ?? MIN_COUNT;
   const waiting = live !== null;
@@ -392,13 +396,13 @@ export function SuggestedChangesRun({
 
   const sideIn = (side: "add" | "cut") => !waiting || (side === "add" ? live.in.add : live.in.cut);
   // A side groups once it is all in, never while it is arriving (Wait B), and only from N = 4.
-  const grouped = (side: "add" | "cut") => groupsAt(n) && sideIn(side);
+  const grouped = (side: "add" | "cut") => !strongestFirst && groupsAt(n) && sideIn(side);
   // The switch draws once the run is in, never while it streams (Wait A to E draw none).
-  const showGroupSwitch = groupsAt(n) && !waiting;
+  const showGroupSwitch = !strongestFirst && groupsAt(n) && !waiting;
   const chip = (side: "add" | "cut") => {
     const k = (side === "add" ? pickedAdds : pickedCuts).length;
     const applied = appliedSet ? appliedSet.filter((l) => l.side === side).length : 0;
-    return k === 0 && applied > 0 ? { text: sc.results.applied(applied), full: true } : { text: sc.results.chosen(k, cap), full: k > 0 && k >= cap };
+    return k === 0 && applied > 0 ? { text: sc.results.applied(applied), full: true } : { text: sc.results.chosen(k), full: k > 0 && k >= cap };
   };
   // What a side had applied, any set: a stale run's chip says it in quiet ink (History C, `2 applied`).
   const appliedOn = (side: "add" | "cut") => lines.filter((l) => l.side === side && l.verdict === "accepted").length;
@@ -443,13 +447,14 @@ export function SuggestedChangesRun({
         className={`${half === side ? "flex" : "hidden"} min-w-0 flex-col gap-[8px] md:flex`}
       >
         {/* Sticky as the board draws `.lch`; opaque on the panel's surface, as History's sticky head is, so rows never show through. */}
-        <div className="sticky top-0 z-[1] flex min-h-[32px] items-center gap-[10px]" style={{ background: "var(--surface-sunken)" }}>
+        <div className="sticky top-0 z-[1] flex min-h-[32px] flex-wrap items-center gap-x-[10px] gap-y-[2px]" style={{ background: "var(--surface-sunken)" }}>
           <h3 className="m-0 flex items-baseline gap-[7px] text-[14px] font-semibold" style={{ color: "var(--fg)" }}>
             {title}
             <span className="font-mono text-[11px] font-normal" style={{ color: "var(--fg-faint)" }}>
               {sideIn(side) ? rows.length : sc.run.soFar(rows.length)}
             </span>
           </h3>
+          {strongestFirst && sideIn(side) && inImpactOrder(side, rows, Boolean(ask?.toward)) ? <ImpactOrder /> : null}
           {readOnly ? (appliedOn(side) > 0 ? (
             <span
               data-sc-chip={side}
@@ -542,7 +547,8 @@ export function SuggestedChangesRun({
   const appliedBar = appliedSet !== null && t.adds === 0 && t.cuts === 0 && !waiting;
   const shown = appliedBar ? tally(appliedSet!) : t;
   let meta: ReactNode;
-  let sentence: string;
+  // Null on an equal set with nothing to warn of: the tally and the press say it.
+  let sentence: string | null;
   let warn = false;
   // A phone gives the bar one row (Hugh, 2026-12-23): the tally and a short line beside the press. `phone` is that line,
   // and the confirmation says a bracket warning in two short lines (`confirmWarn`). Upgrade's bar keeps the sentence,
@@ -559,8 +565,8 @@ export function SuggestedChangesRun({
     sentence = sc.bar.appliedLine;
   } else if (t.adds === 0 && t.cuts === 0) {
     meta = null;
-    sentence = sc.bar.none(cap);
-    phone = sc.bar.phoneNone(cap);
+    sentence = sc.bar.empty;
+    phone = sc.bar.phoneEmpty;
   } else if (overCap) {
     meta = null;
     sentence = sc.bar.none(cap);
@@ -611,7 +617,7 @@ export function SuggestedChangesRun({
         apply: still ? sc.confirm.applyStay(outcome.from) : undefined,
       };
     } else {
-      sentence = sc.bar.equal;
+      sentence = null;
     }
   }
   const h = sc.history;
@@ -634,7 +640,7 @@ export function SuggestedChangesRun({
       ? (oldRunParts
         ? oldRunParts.filter(Boolean).join(" ")
         : sc.run.appliedLead(appliedSet.length / 2, lines.filter(isOpen).length))
-      : cap < n ? sc.run.shortLead(adds.length, cuts.length, cap) : sc.results.lead(adds.length, cuts.length, n);
+      : cap === 0 ? null : sc.results.lead(cap);
   // History B on desktop names the version the rest stay pickable on (the phone keeps the shorter line).
   // Nothing left to pick: no clause at either width.
   const leadWide = !waiting && past && !past.stale && appliedSet && past.version != null && lines.some(isOpen)
@@ -764,13 +770,13 @@ export function SuggestedChangesRun({
                 </span>
               ) : name,
               // A stale run counts its rows (History C); a side with nothing picked and a set applied says so (History B,
-              // Results-3 D); otherwise `k of N`.
+              // Results-3 D); otherwise `k picked`.
               count: (() => {
                 const applied = appliedSet ? appliedSet.filter((l) => l.side === side).length : 0;
                 const full = readOnly ? false : k === 0 ? applied > 0 : k >= cap;
                 return (
                   <span className="font-mono text-[11px]" style={{ color: full ? "var(--success)" : "var(--fg-faint)" }}>
-                    {notYet ? sc.run.next : readOnly ? rows.length : k === 0 && applied > 0 ? sc.results.applied(applied) : sc.run.ofN(k, cap)}
+                    {notYet ? sc.run.next : readOnly ? rows.length : k === 0 && applied > 0 ? sc.results.applied(applied) : sc.results.chosen(k)}
                   </span>
                 );
               })(),
@@ -817,7 +823,7 @@ export function SuggestedChangesRun({
               <p data-sc-bar-phone="" className={`m-0 text-[11px] leading-[1.45] md:hidden ${warn ? "font-sans text-[12px]" : "font-mono"}`} style={{ color: warn ? "var(--warning)" : "var(--fg-faint)" }}>{phone}</p>
             ) : null}
             </div>
-            {demo && !warn ? null : (
+            {sentence === null || (demo && !warn) ? null : (
               <p className={`${slim ? "hidden md:block" : ""} m-0 text-[12px] leading-[1.5]`} style={{ color: warn ? "var(--warning)" : "var(--fg-muted)" }} data-sc-bar-line="">
                 {warn ? (
                   <>
@@ -1095,7 +1101,7 @@ function Undone({ text }: { text: string }) {
   );
 }
 
-/** `text` with its leading count bold (the side chip's `.cc b`: "**3** of 3 chosen"). */
+/** `text` with its leading count bold (the side chip's `.cc b`: "**3** picked"). */
 function LeadCount({ text, color }: { text: string; color: string }) {
   const m = /^\d+/.exec(text);
   if (!m) return <>{text}</>;

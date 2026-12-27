@@ -4,6 +4,7 @@ import { NotLegalMark } from "../cards/not-legal-mark";
 import { RulesLine } from "../cards/oracle-text";
 import type { HTMLAttributes, MouseEvent, ReactNode, Ref } from "react";
 
+import { ImpactOrder } from "./impact-order";
 import { cutsPickWords, deckCutsCopy } from "../../lib/copy/deck-cuts";
 import { creditsCopy } from "../../lib/copy/credits";
 import { deckTuningCopy } from "../../lib/copy/deck-tuning";
@@ -205,14 +206,16 @@ function ResultBlock({ panel, pick, words, standing, renderRow }: {
   // A run that hit the per-run cap leaves the rest of the overage for the next one.
   // A run from before prompt v5 (no `named` in its report) was capped at the old 15.
   const cap = panel.itemsReport?.named === undefined ? LEGACY_MAX_CUTS_PER_RUN : MAX_CUTS_PER_RUN;
-  const more = asked >= cap ? Math.max(0, panel.over - items.filter((i) => i.verdict !== "accepted").length) : 0;
-  // Only a run that named fewer than the deck needed leaves a slot: the three extra rows are a choice, not owed.
-  const slots = Array.from({ length: Math.max(0, asked - items.length) }, (_, i) => items.length + i + 1);
+  // So does a run whose checks left fewer cuts than the deck needed: the list is shorter, and one line says how many are still over (Hugh, 2026-12-27).
+  const more = (asked >= cap || items.length < asked) && items.some((i) => i.verdict === "pending") ? Math.max(0, panel.over - items.filter((i) => i.verdict !== "accepted").length) : 0;
+  // A run is asked for its strongest case first when it names more than the deck needs (`deckCutsCopy.prompt.count`).
+  const ordered = items.length > 1 && (panel.itemsReport?.named ?? 0) > (panel.itemsReport?.over ?? 0);
   return (
     <PickList
       state={pick}
       words={{ head: () => words.head, foot: () => words.foot }}
       read={d.resultRead}
+      order={ordered ? <ImpactOrder /> : undefined}
       footTail={standing}
       after={more > 0 ? (
         <p data-testid="cuts-more" className="mt-[10px] text-[12.5px]" style={{ color: "var(--fg-muted)" }}>{d.resultMore(more)}</p>
@@ -221,14 +224,6 @@ function ResultBlock({ panel, pick, words, standing, renderRow }: {
       <ArrivalOrder>{items.map((item) => (
         <li key={item.id}>{renderRow(item, items, pick.phase === "enough" || pick.phase === "past")}</li>
       ))}</ArrivalOrder>
-      {slots.map((n) => (
-        <li key={`short-${n}`} data-testid="short-slot"
-          className="flex flex-col gap-[3px] rounded-[9px] px-[12px] py-[10px] md:flex-row md:items-baseline md:justify-between"
-          style={{ border: "1px dashed var(--border-dashed)" }}>
-          <span className="text-[12.5px]" style={{ color: "var(--fg-muted)" }}>{`– ${d.shortRow(n)}`}</span>
-          <span className="font-mono text-[10.5px]" style={{ color: "var(--fg-faint)" }}>{d.shortWhy}</span>
-        </li>
-      ))}
     </PickList>
   );
 }
@@ -338,7 +333,8 @@ export function CutRowView({ item, verdict, sent = false, canSend = false, revie
           </button>
         </span>
       </div>
-      <p className="text-[12.5px] leading-[1.5] md:pl-[96px]" style={{ color: "var(--fg-body)" }}><RulesLine text={item.reason} /></p>
+      {/* A run from before prompt v13 may hold a cut with no reason: its figures stand alone. */}
+      {item.reason !== deckCutsCopy.unchecked ? <p className="text-[12.5px] leading-[1.5] md:pl-[96px]" style={{ color: "var(--fg-body)" }}><RulesLine text={item.reason} /></p> : null}
       <ul className="flex flex-wrap gap-[6px] md:pl-[96px] md:gap-[5px]">
         {chips.map((c) => (
           <li key={c.key} className="flex items-baseline gap-[5px] rounded-[5px] px-[7px] py-[3px] font-mono text-[9.5px]"

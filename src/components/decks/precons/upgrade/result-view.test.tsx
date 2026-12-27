@@ -91,7 +91,7 @@ describe("ResultView's lists (fresh start R2: Suggested changes' results, reused
     const cuts = screen.getByRole("region", { name: sc.results.cuts });
     expect(within(additions).getAllByRole("button", { name: /^✓ Picked/ })).toHaveLength(2);
     expect(within(cuts).getAllByRole("button", { name: /^✓ Picked/ })).toHaveLength(2);
-    expect(document.querySelector('[data-sc-chip="add"]')!.textContent).toBe(sc.results.chosen(2, 2));
+    expect(document.querySelector('[data-sc-chip="add"]')!.textContent).toBe(sc.results.chosen(2));
     expect(screen.queryByText(/You asked/i)).toBeNull();
   });
 
@@ -111,7 +111,7 @@ describe("ResultView's lists (fresh start R2: Suggested changes' results, reused
   it("opens with the run's stored picks", () => {
     render(<ResultView panel={panel} run={run({ unpicked: ["c-cut2"] })} press={press()} lineActions={quiet()} />);
     expect(within(screen.getByRole("article", { name: "Cut 2" })).getByRole("button", { name: /^Pick Cut 2/ })).toBeInTheDocument();
-    expect(document.querySelector('[data-sc-chip="cut"]')!.textContent).toBe(sc.results.chosen(1, 2));
+    expect(document.querySelector('[data-sc-chip="cut"]')!.textContent).toBe(sc.results.chosen(1));
   });
 
   it("stores a pick on the run, keeps an add and a cut apart, and hands the stored set back", async () => {
@@ -221,11 +221,14 @@ describe("ResultView's commander marks (A3 calls 7 to 11)", () => {
 });
 
 describe("ResultView in the landing demo (A5b)", () => {
-  it("draws no Apply place and no apply line where the same run outside the demo draws both, and a pick still flips on screen", async () => {
-    const { unmount } = render(<ResultView panel={panel} run={run()} lineActions={demoLineActions(run(), [3])} />);
+  it("draws no Apply place and no apply line where the same run outside the demo draws both when nothing is picked, and a pick still flips on screen", async () => {
+    const { unmount } = render(<ResultView panel={panel} run={run({ unpicked: ["a-add1", "a-add2", "c-cut1", "c-cut2"] })} lineActions={demoLineActions(run(), [3])} />);
     expect(apply()).not.toBeNull();
     expect(document.querySelector("[data-sc-bar-line]")).not.toBeNull();
     unmount();
+    const bare = render(<ResultView panel={panel} run={run({ unpicked: ["a-add1", "a-add2", "c-cut1", "c-cut2"] })} demo lineActions={demoLineActions(run(), [3])} />);
+    expect(document.querySelector("[data-sc-bar-line]")).toBeNull();
+    bare.unmount();
     render(<ResultView panel={panel} run={run()} demo lineActions={demoLineActions(run(), [3])} />);
     expect(apply()).toBeNull();
     expect(document.querySelector("[data-sc-bar-line]")).toBeNull();

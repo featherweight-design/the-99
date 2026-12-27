@@ -3,7 +3,7 @@ import type { z } from "zod";
 import type { ModelErrorClass, ModelUsage } from "../../model/client";
 import type { EvidencePack } from "../evidence";
 import { buildPromptV2, type PromptV2Stage } from "../prompt";
-import { OWNED_OFF_INDEX_MAX, OWNED_SHORTLIST_MAX } from "../limits";
+import { OFF_INDEX_POSITION_BASE, OWNED_OFF_INDEX_MAX, OWNED_SHORTLIST_MAX } from "../limits";
 import { fitLineV2, lineSchemaV2, suggestedChangesV2ReplySchema } from "../response-schema";
 import { deckTakes, quotableOf, validateSuggestions, type Drop, type Mend, type ResolvedCard, type ValidatedSuggestion } from "../validate";
 import { asksFewerCombos, protectedCombo } from "../combo-guard";
@@ -115,7 +115,7 @@ const REASON_MAX = lineSchemaV2.shape.rationale.maxLength!;
 
 /** Where an off-index addition's positions start: past any list's ask (`askFor(20)` is 30), so every index-tier line
  *  sorts first by `position`, the order every reader of a run's lines takes (`tuning-read.ts`, `apply-set.ts`). */
-export const OFF_INDEX_POSITION_BASE = 1000;
+export { OFF_INDEX_POSITION_BASE };
 
 /**
  * A kept line's `position` and its index in `kept`: an index-tier line counts the index-tier lines before it, an

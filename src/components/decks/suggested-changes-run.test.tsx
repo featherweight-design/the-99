@@ -214,9 +214,9 @@ describe("the wait", () => {
 describe("the results", () => {
   it("keeps Apply off on unequal counts and names the fix, and applies an equal set through the confirmation", async () => {
     const t = setup();
-    expect(bar().textContent).toContain(sc.bar.none(3));
+    expect(bar().textContent).toContain(sc.bar.empty);
     for (const id of ["a0", "a1", "a2", "c0", "c1"]) await press(pick(id));
-    expect(document.querySelector('[data-sc-chip="add"]')!.textContent).toBe(sc.results.chosen(3, 3));
+    expect(document.querySelector('[data-sc-chip="add"]')!.textContent).toBe(sc.results.chosen(3));
     expect(pick("a3").getAttribute("aria-disabled")).toBe("true");
     expect(bar().textContent).toContain(sc.bar.wouldGo(100));
     expect(bar().textContent).toContain(sc.bar.unequal(3, 2, 1, "cut"));
@@ -501,6 +501,28 @@ describe("the results", () => {
     expect(screen.queryByRole("radiogroup", { name: DECK_GROUPING_ARIA })).toBeNull();
   });
 
+  it("draws a run asked for the order in it, says so over each list, and offers no grouping", () => {
+    // Two types, the second list's own order kept: grouping by type would move the creature.
+    const mixed = adds(6, (i) => (i === 1 ? { typeGroup: "Creatures" } : {}));
+    setup({ ask: ask(4), lines: [...mixed, ...cuts(6)], strongestFirst: true });
+    expect(screen.queryByRole("radiogroup", { name: DECK_GROUPING_ARIA })).toBeNull();
+    expect(document.querySelector("[data-sc-group]")).toBeNull();
+    for (const side of ["add", "cut"]) expect(document.querySelector(`[data-sc-side="${side}"]`)!.textContent).toContain(sc.results.order);
+  });
+
+  it("claims no order for an older run, which it groups", () => {
+    setup({ ask: ask(4), lines: [...adds(6), ...cuts(6)] });
+    expect(document.body.textContent).not.toContain(sc.results.order);
+    expect(document.querySelector("[data-sc-group]")).not.toBeNull();
+  });
+
+  it("claims the order of a list only once it is all in", () => {
+    const both = [...adds(6), ...cuts(2)];
+    setup({ ask: ask(4), live: liveOf(both, { phase: "cuts", in: { add: true, cut: false } }), lines: both, startedAt: new Date(), strongestFirst: true });
+    expect(document.querySelector('[data-sc-side="add"]')!.textContent).toContain(sc.results.order);
+    expect(document.querySelector('[data-sc-side="cut"]')!.textContent).not.toContain(sc.results.order);
+  });
+
   it("groups by type with the deck's count, and By role writes the deck page's choice", async () => {
     setup({ ask: ask(4), lines: [...adds(6), ...cuts(6)] });
     const head = document.querySelector('[data-sc-side="add"] [data-sc-group="Instants"] h4') as HTMLElement;
@@ -579,8 +601,8 @@ describe("the results", () => {
     // Its unit charged 2 credits, and the receipt says so.
     expect(document.querySelector("[data-sc-short]")!.textContent).toContain(sc.short.capCredit(2));
     expect(document.querySelector("[data-sc-short]")!.textContent).not.toContain(sc.short.capCredit(1));
-    expect(document.querySelector("[data-sc-lead]")!.textContent).toBe(sc.run.shortLead(14, 21, 14));
-    expect(document.querySelector('[data-sc-chip="cut"]')!.textContent).toBe(sc.results.chosen(0, 14));
+    expect(document.querySelector("[data-sc-lead]")!.textContent).toBe(sc.results.lead(14));
+    expect(document.querySelector('[data-sc-chip="cut"]')!.textContent).toBe(sc.results.chosen(0));
     expect(document.querySelector("[data-sc-asked]")!.textContent).toContain(sc.run.askedCap("$2"));
   });
 
@@ -672,7 +694,7 @@ describe("the results", () => {
 
   it("gives the phone bar one short line where desktop has the sentence", async () => {
     setup();
-    expect(phoneLine()!.textContent).toBe(sc.bar.phoneNone(3));
+    expect(phoneLine()!.textContent).toBe(sc.bar.phoneEmpty);
     expect(document.querySelector("[data-sc-bar-line]")!.className).toContain("hidden md:block");
     await press(pick("a0"));
     expect(phoneLine()!.textContent).toBe(sc.bar.phoneUnequal(1, sc.barSide.cut(1)));
@@ -756,7 +778,7 @@ describe("the results", () => {
     t.actions.undo.mockResolvedValueOnce({ ok: true, itemIds: ["a0", "a1", "a2", "c0", "c1", "c2"] });
     await press(screen.getByRole("button", { name: sc.bar.undo(6) }));
     // `onChanged` resolved with nothing new: the rows still read accepted, applies false, from the panel.
-    expect(document.querySelector('[data-sc-chip="add"]')!.textContent).toBe(sc.results.chosen(3, 3));
+    expect(document.querySelector('[data-sc-chip="add"]')!.textContent).toBe(sc.results.chosen(3));
     expect(apply().getAttribute("aria-disabled")).toBeNull();
     expect(apply().textContent).toBe(sc.bar.apply(6));
   });

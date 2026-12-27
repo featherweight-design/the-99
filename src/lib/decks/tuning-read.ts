@@ -28,7 +28,7 @@ import type { Bracket, DeckProfile } from "../profile/types";
 import { bracketAfter } from "../tuning/bracket-shift";
 import { tuningFingerprint } from "../tuning/fingerprint";
 import { SUGGESTED_CHANGES_TOOL } from "../tuning/limits";
-import { PROMPT_VERSION, PROMPT_VERSION_V2 } from "../tuning/prompt-version";
+import { PROMPT_VERSION, PROMPT_VERSION_V2, STRONGEST_FIRST_FROM } from "../tuning/prompt-version";
 import { loadUniversalStaples } from "../staples/universal";
 import { readShownSynopsis } from "../synopsis/generate";
 import { pastReapCutoff, reapIn } from "../tuning/reap-runs";
@@ -345,6 +345,7 @@ export async function readTuningState(
     run,
     items,
     itemsValidationReport: lastOk?.validationReport ?? null,
+    ...(lastOk && askedStrongestFirst(lastOk) ? { itemsStrongestFirst: true } : {}),
     lastOkFingerprint: lastOk?.fingerprint ?? null,
     lastOkAt: lastOk?.createdAt ?? null,
     stale: lastOk ? lastOk.fingerprint !== fingerprint : false,
@@ -363,6 +364,11 @@ export async function readTuningState(
     live,
     itemsAsk: lastOk ? askOf(lastOk) ?? null : null,
   };
+}
+
+/** Whether a run was asked for each list strongest first: v2's only, from the prompt that asks. */
+export function askedStrongestFirst(run: { requestedCount: number | null; promptVersion: number }): boolean {
+  return run.requestedCount !== null && run.promptVersion >= STRONGEST_FIRST_FROM;
 }
 
 /** The prompt version a run is measured against: its own path's (plan P1). A run with a count is v2's. */

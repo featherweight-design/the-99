@@ -1370,6 +1370,8 @@ export function TuningPanel({
         live={live}
         startedAt={live ? state.run?.createdAt ?? null : null}
         report={live ? null : state.itemsValidationReport}
+        // A run being made was started by this build, whose prompt asks for the order.
+        strongestFirst={live !== null || state.itemsStrongestFirst === true}
         permits={permits}
         listKey={listKey}
         declared={facts.declared ?? null}

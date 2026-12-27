@@ -171,6 +171,8 @@ export const OWNED_SHORTLIST_MAX = 80;
  * which is what lets a v2 run call the pool spent.
  */
 export const OWNED_OFF_INDEX_MAX = 40;
+/** Where the positions of those cards start in a run's additions, so they sort after every other (`additionPosition`). */
+export const OFF_INDEX_POSITION_BASE = 1000;
 
 /**
  * Most names the third owned list sends: cards that do what the request, the focus or the deck's top strategies are about
