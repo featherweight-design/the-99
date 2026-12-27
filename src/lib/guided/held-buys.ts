@@ -1,6 +1,6 @@
 /**
  * Held copies L3 (H6): which of a finished guided run's buys are second copies of cards another of the reader's decks
- * holds, so the Ready screen can name that deck ("4 cards to buy are in Elves. Pull them from the deck instead."). Read
+ * holds, so the Ready screen can name that deck ("4 cards this deck needs are in Elves. Pull them, or buy new copies."). Read
  * when the run is read, never stored: the claim moves whenever a deck commits, and a stored figure would go stale.
  *
  * SERVER-ONLY. A failed read answers null, and the line is not drawn.

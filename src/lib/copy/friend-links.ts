@@ -62,7 +62,7 @@ export const friendLinkCopy = {
     typeWithdrawn: "Friend request · withdrawn",
     sentTitle: (name: Name) => personText`Request sent to ${name}`,
     sentBody: (name: Name) => personText`${name} sees it on Friends. You’re friends once they accept.`,
-    sentRules: (name: Name) => personText`When ${name} accepts, you each see the other’s name and signature card, and nothing else until one of you shares more.`,
+    sentRules: (name: Name) => personText`When ${name} accepts, you each see the other’s name, signature card and wishlist. You can also open each other’s finished decks, except ones you hide.`,
     sentAgain: (date: string) => `Sent ${date}. Opening the link again doesn’t send another.`,
     withdraw: "Withdraw request",
     withdrawing: "Withdrawing…",

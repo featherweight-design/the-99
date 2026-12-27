@@ -642,6 +642,9 @@ export function HistoryList({
     }
   }
 
+  // Only a list that holds a change past the edge says that changes have aged out.
+  const foot = c.foot(entries.some((e) => new Date(e.createdAt) < reachesBack) ? dayLabel(reachesBack, zone) : null);
+
   // Collection refresh R1: the pager and the 90-day line close the LAST day's box, as the deck History's month boxes do.
   const pagerFoot = (
     <>
@@ -658,7 +661,7 @@ export function HistoryList({
           {pager === "failed" ? <p role="alert" className="m-0 mt-[6px] text-[13px] text-[color:var(--fg-body)]">{c.loadFailed}</p> : null}
         </div>
       ) : null}
-      <p className="m-0 max-w-[560px] text-[12.5px] leading-[1.6] text-[color:var(--fg-faint)]">{c.foot(dayLabel(reachesBack, zone))}</p>
+      <p className="m-0 max-w-[560px] text-[12.5px] leading-[1.6] text-[color:var(--fg-faint)]">{foot}</p>
     </>
   );
 
@@ -675,7 +678,7 @@ export function HistoryList({
         // The app's one empty shape (ZeroState), in place of the hand-built dashed circle.
         <>
           <ZeroState mark={<PanelMark mark={(s) => <UploadMark size={s} />} />} heading={c.emptyTitle} body={c.emptyBody(dayLabel(ship, zone))} />
-          <p className="m-0 max-w-[560px] text-[12.5px] leading-[1.6] text-[color:var(--fg-faint)]">{c.foot(dayLabel(reachesBack, zone))}</p>
+          <p className="m-0 max-w-[560px] text-[12.5px] leading-[1.6] text-[color:var(--fg-faint)]">{foot}</p>
         </>
       ) : (
         <div className="mt-[18px] flex flex-col gap-[14px] md:mt-[22px]">

@@ -73,7 +73,7 @@ export function rowText(r: TradeListRow, now: Date, timeZone?: string): RowText 
     case "withdrawn":
       return { kind: k.withdrawn, ink: "faint", title: r.row.byYou ? t.row.withdrawnYou(f) : t.row.withdrawn(f), line: t.row.nothingElse, press: null, clear: true };
     case "rescinded":
-      return { kind: k.withdrawn, ink: "faint", title: r.row.byYou ? t.row.rescindedYou(f) : t.row.rescinded(f), line: t.row.nothingElse, press: null, clear: true };
+      return { kind: k.rescinded, ink: "faint", title: r.row.byYou ? t.row.rescindedYou(f) : t.row.rescinded(f), line: t.row.nothingElse, press: null, clear: true };
     case "expired":
       return {
         kind: k.expired, ink: "faint", title: r.row.byYou ? t.row.expiredYou(f) : t.row.expired(f),

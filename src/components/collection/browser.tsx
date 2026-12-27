@@ -606,6 +606,9 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
     (filters.availability ?? []).length > 0 ||
     filters.quick !== undefined;
 
+  const searchOnly = anyFilterActive && filters.colors.length === 0 && filters.types.length === 0
+    && filters.setCodes.length === 0 && (filters.availability ?? []).length === 0 && filters.quick === undefined;
+
   // The pressed quick chip. In no deck is the Availability menu's Free, so the two are one state and the chip shows
   // pressed whichever control set it; the strip then owns it, and it is never also an active-filter chip.
   const availSelection = filters.availability ?? [];
@@ -877,6 +880,7 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
         <NoResults
           query={filters.search}
           colors={filters.colors}
+          searchOnly={searchOnly}
           totalCount={totalQuantity}
           // The same `clearAllFilters` the chassis's Clear uses. This was a
           // second implementation of the same action that still reset the sort

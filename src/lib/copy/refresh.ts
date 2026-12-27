@@ -68,9 +68,7 @@ export const refreshCopy = {
       committed: (timeAgo: string) => `committed ${timeAgo}`,
       played: (timeAgo: string) => `played ${timeAgo}`,
     },
-    // Lower case. A deck's touched stamp has no "just now" (a stamp of 0 is not news, so under an hour reads `0h ago`);
-    // the feed and Waiting on you do (`justNow`, Design's prompt 13 carry-over, ratified in the friend-decks handoff):
-    // something that arrived in the last hour is the news.
+    // Lower case. Under an hour reads `justNow` everywhere: a deck's touched stamp, the feed and Waiting on you.
     elapsed: {
       justNow: 'just now',
       hours: (hours: number) => `${hours}h ago`,

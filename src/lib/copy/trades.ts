@@ -266,6 +266,7 @@ export const tradeCopy = {
       traded: "Traded",
       declined: "Declined",
       withdrawn: "Withdrawn",
+      rescinded: "Rescinded",
       expired: "No answer",
       look: "Needs a look",
     },

@@ -51,6 +51,12 @@ describe("NoResults", () => {
     expect(screen.getByRole("heading").textContent).toBe("Nothing matches those filters.");
   });
 
+  it("with only a search on, talks about the search and not about filters", () => {
+    render(<NoResults query="zzz" colors={[]} searchOnly totalCount={1418} onClearAll={vi.fn()} onKeepSearch={vi.fn()} />);
+    expect(screen.getByText(collectionBrowseCopy.noResults.searchCaption)).toBeTruthy();
+    expect(screen.queryByText(collectionBrowseCopy.noResults.caption)).toBeNull();
+  });
+
   it("renders the caption verbatim once, at both breakpoints", () => {
     renderNoResults("counterspell", ["R"]);
     expect(

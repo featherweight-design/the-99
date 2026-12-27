@@ -82,6 +82,12 @@ describe("HistoryList", () => {
     expect(screen.getByText("+64 · −150 copies across 412 cards")).toBeTruthy();
     expect(screen.getByText("manabox-oct.csv", { exact: false })).toBeTruthy();
     expect(screen.getByText("2:02 PM")).toBeTruthy();
+    expect(screen.getByText("History keeps 90 days.")).toBeTruthy();
+    expect(screen.queryByText(/have aged out/)).toBeNull();
+  });
+
+  it("says changes have aged out only when the list holds one from before the edge", () => {
+    draw([entry({}), entry({ id: "e2", createdAt: new Date("2026-09-20T21:10:00Z") })]);
     expect(screen.getByText(/Changes from before Oct 1 have aged out/)).toBeTruthy();
   });
 

@@ -105,8 +105,7 @@ export function byTouched(a: TouchableDeck, b: TouchableDeck): number {
  * Every relative date on Home measures against the one clock the page reads on
  * the server, which is why `now` is a parameter and never `new Date()` here.
  *
- * There is no "just now": a stamp of 0 is not news, so anything under an hour
- * reads `0h ago`. A future timestamp — a game the player logged with tomorrow's
+ * Anything under an hour is 0 hours, which every caller prints as "just now". A future timestamp — a game the player logged with tomorrow's
  * date — clamps to the same 0 rather than printing a negative figure.
  */
 export function elapsed(at: Date, now: Date): { unit: "hours" | "yesterday" | "days" | "weeks" | "months"; value: number } {

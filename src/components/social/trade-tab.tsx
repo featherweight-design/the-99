@@ -298,7 +298,7 @@ function band(state: BoxState, status: TradeStatus | undefined, friend: ThirdPar
     case "traded": return t.band.traded;
     case "look": case "lookYours": return t.band.look;
     // An ended trade's band is the Trades row's kicker for its end (no band of its own on the boards).
-    case "ended": return status === "declined" ? t.row.kind.declined : status === "expired" ? t.row.kind.expired : t.row.kind.withdrawn;
+    case "ended": return status === "declined" ? t.row.kind.declined : status === "expired" ? t.row.kind.expired : status === "rescinded" ? t.row.kind.rescinded : t.row.kind.withdrawn;
   }
 }
 

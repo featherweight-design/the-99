@@ -128,6 +128,7 @@ export function resolveDecks(ids: readonly string[], decks: readonly SetDeckFit[
 export const SET_DECK_FOLD_KEY = "the99.set-decks.folded";
 
 /** Deck ▾'s list panel over the phone sheet: Collection's set list, in deck words. */
+const RELEASED = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const DECK_LIST_COPY: SetListSheetCopy = setFilterCopy.decks.list;
 
 /**
@@ -1004,7 +1005,7 @@ export function SetGridView(props: SetGridViewProps) {
               >
                 {setPageCopy.head.meta(
                   code,
-                  releasedAt ? releasedAt.slice(0, 10) : "an unrecorded date",
+                  releasedAt ? RELEASED.format(new Date(`${releasedAt.slice(0, 10)}T00:00:00Z`)) : "an unrecorded date",
                   sections.baseTotal,
                   sections.extrasTotal,
                 )}

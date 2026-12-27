@@ -337,7 +337,7 @@ export const socialCopy = {
     typeFriend: (since: string) => `Friend · since ${since}`,
     // The card's text box (rules text), not a paragraph beside it. Handoff 20, call 1: the three rules and the empty
     // credit name the face as a signature card.
-    openRules: (name: ThirdPartyName) => personText`When you accept, you and ${name} become friends. Each of you sees the other’s name and signature card, and nothing else until one of you shares more.`,
+    openRules: (name: ThirdPartyName) => personText`When you accept, you and ${name} become friends. Each of you sees the other’s name, signature card and wishlist. You can also open each other’s finished decks, except ones you hide.`,
     ownRules: "This is what a friend sees when they open your link: your name, your signature card, and an Accept.",
     friendRules: (name: ThirdPartyName) => personText`You and ${name} are friends. Each of you sees the other’s name and signature card.`,
     noSignature: "No signature card chosen",

@@ -485,8 +485,11 @@ export const collectionEditCopy = {
     loadFailed: "We couldn’t load that. Nothing was changed.",
     loadRetry: "Try again",
     loading: "Loading…",
-    foot: (date: string) =>
-      `History keeps 90 days. Changes from before ${date} have aged out, but your cards haven’t. They’re all still in your collection.`,
+    /** `date` only when the list holds a change past the 90 days: with nothing aged out, there is nothing to explain. */
+    foot: (date: string | null) =>
+      date === null
+        ? "History keeps 90 days."
+        : `History keeps 90 days. Changes from before ${date} have aged out, but your cards haven’t. They’re all still in your collection.`,
     emptyTitle: "Nothing’s changed yet",
     emptyBody: (ship: string) =>
       `Uploads and edits since ${ship} show up here, ready to revert. Your collection from before that has no history to show.`,

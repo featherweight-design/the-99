@@ -14,11 +14,14 @@ import { collectionBrowseCopy, colorLabelFor } from "../../lib/copy/collection-b
 export function NoResults({
   query,
   colors,
+  searchOnly = false,
   onClearAll,
   onKeepSearch,
 }: {
   query: string;
   colors: string[];
+  /** The search is the only thing narrowing the list, so there is no filter to drop. */
+  searchOnly?: boolean;
   /** Retained for the caller's contract even though the v2 copy no longer
    *  renders the owned-card total — see the plan's Task 13 note. */
   totalCount: number;
@@ -30,7 +33,7 @@ export function NoResults({
   return (
     <ZeroState
       heading={copy.heading(query, colorLabelFor(colors))}
-      body={copy.caption}
+      body={q && searchOnly ? copy.searchCaption : copy.caption}
       primary={
         q ? (
           <PrimaryButton type="button" onClick={onKeepSearch} className={ZERO_PRIMARY}>
