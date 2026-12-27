@@ -1,14 +1,15 @@
 "use client";
 // Steps 5 and 6, on the played deck: the Analysis tab (the verdict, the climb, the findings, the benchmarks, with the Overview
-// beside the verdict) and Suggested changes' stored run. Both are the signed-in drawing halves handed the stored reading and the
+// beside the verdict, then how the deck wins and its game plan) and Suggested changes' stored run. Both are the signed-in drawing halves handed the stored reading and the
 // stored run from the committed projection. The paid presses (Analyze again, Write an overview, Apply, Undo, a pick) either do
 // not draw over a stored result or are held by `readOnly`; the ones that remain are handed callbacks that write nothing.
 
 import { AnalysisPanel } from "../../decks/analysis-panel";
 import type { DeclarationControl } from "../../decks/declaration";
+import { HowDeckWins } from "../../decks/how-deck-wins";
 import type { ProfileState } from "../../decks/deck-profile-state";
 import { SuggestedChangesRun, type SuggestionSetActions } from "../../decks/suggested-changes-run";
-import { SynopsisOverview } from "../../decks/synopsis-overview";
+import { SynopsisOverview, useNamedArt } from "../../decks/synopsis-overview";
 import { GamePlan } from "../../decks/synopsis-stages";
 import { SynopsisText } from "../../decks/synopsis-text";
 import { synopsisCopy } from "../../../lib/copy/synopsis";
@@ -45,6 +46,13 @@ function DemoGamePlan({ overview, art }: { overview: NonNullable<Projected["over
   );
 }
 
+/** "How this deck wins" as the app's full Overview draws it, without the note: the plan the Overview was written with. */
+function DemoWins({ overview, art }: { overview: NonNullable<Projected["overview"]>; art: FindingArt }) {
+  const plan = overview.state.synopsis?.content?.wins;
+  const named = useNamedArt(art, overview.state.art);
+  return plan ? <HowDeckWins plan={plan} art={named} note={null} readOnly /> : null;
+}
+
 export function StepAnalysis({ data }: { data: Projected }) {
   const played = data.decks.played;
   const reading = data.analysis.reading;
@@ -77,7 +85,9 @@ export function StepAnalysis({ data }: { data: Projected }) {
             onRetry={noop}
             onSeeWhich={noop}
             reanalyze={{ onPress: noop, disabled: true, note: null }}
+            wins={<DemoWins overview={overview} art={played.analysis.art} />}
           />
+          <div className="mt-[18px] empty:hidden md:mt-[20px]"><DemoWins overview={overview} art={played.analysis.art} /></div>
           <DemoGamePlan overview={overview} art={played.analysis.art} />
           </>
         ) : null}
