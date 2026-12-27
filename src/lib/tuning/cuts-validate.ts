@@ -95,8 +95,8 @@ function ownCounts(card: CutsPackCard, pack: CutsPack): CutCite[] {
 
 /** The words that would restate a cite of each kind, so a reason without them can lose the cite and stand. */
 const CITE_WORDS: Record<CutCite["kind"], RegExp> = {
-  inclusion: /%|\b(?:percent|popular\w*|(?:un)?common\w*|inclusion|average|typical|lists?|decks|play(?:s|ed)|runs? it|staple|rare(?:ly)?|few)\b/i,
-  offList: /\b(?:popular\w*|(?:un)?common\w*|inclusion|average|typical|lists?|decks|play(?:s|ed)|runs? it|staple|rare(?:ly)?|few)\b/i,
+  inclusion: /%|\b(?:percent|popular\w*|(?:un)?common\w*|inclusion|average|typical|lists?|decks|play(?:s|ed|ers?)|runs? it|staple|rare(?:ly)?|few|includ\w*|hardly|nobody|no one|anyone|most|many|skip\w*|fringe|niche|seldom)\b/i,
+  offList: /\b(?:popular\w*|(?:un)?common\w*|inclusion|average|typical|lists?|decks|play(?:s|ed|ers?)|runs? it|staple|rare(?:ly)?|few|includ\w*|hardly|nobody|no one|anyone|most|many|skip\w*|fringe|niche|seldom)\b/i,
   role: /\b(?:target|too many|plenty|enough|over|surplus|extra|above|more than|crowded|already|redundant|full)\b/i,
   curve: /\b(?:curve|slots?|crowded|drops?|too many|plenty|over|above|average|more than|mana value)\b/i,
   flag: /\b(?:game changers?|land denial|extra turns?|combos?|two-card)\b/i,
@@ -111,7 +111,7 @@ const NUMBERS = NUMBER_WORDS.split("|");
 /** Whether the reason says what the cite does: its kind's own words, or a figure it carries. */
 function restates(cite: CutCite, reason: string): boolean {
   if (CITE_WORDS[cite.kind].test(reason)) return true;
-  if (cite.kind === "role" && new RegExp(String.raw`\b${escapeRegExp(cite.role)}\b`, "i").test(reason)) return true;
+  if (cite.kind === "role" && new RegExp(String.raw`\b${escapeRegExp(cite.role)}s?\b`, "i").test(reason)) return true;
   const figures = Object.values(cite).filter((v): v is number => typeof v === "number");
   return figures.some((n) => new RegExp(String.raw`\b(?:${n}${NUMBERS[n] ? `|${NUMBERS[n]}` : ""})\b`, "i").test(reason));
 }

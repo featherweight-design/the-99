@@ -342,7 +342,10 @@ export function validateSuggestions(args: {
   // with no citation still drops.
   // Counted per prepared line, and only into `strippedCites` when that line is kept.
   const stripped = new Map<TuningLine, number>();
+  const mends = new Map<TuningLine, Pick<Mend, "rule" | "said">[]>();
   const strip = (from: TuningLine, to: TuningLine) => {
+    const lost = mends.get(from);
+    if (lost) mends.set(to, lost);
     stripped.set(to, (stripped.get(from) ?? 0) + from.evidence.length - to.evidence.length);
     return to;
   };
@@ -390,7 +393,6 @@ export function validateSuggestions(args: {
     mends.set(next, whole.removed.map((t) => ({ rule: ruleOf(t)!, ...said(t) })));
     return next;
   };
-  const mends = new Map<TuningLine, Pick<Mend, "rule" | "said">[]>();
   const said = (sentence: string | undefined): { said?: string } => {
     const kept = sentence === undefined ? null : reportable(sentence, [pack.intent, pack.notes, ...pack.play.games.map((g) => g.note)]);
     return kept === null ? {} : { said: kept };
@@ -435,9 +437,9 @@ export function validateSuggestions(args: {
     return { allowStronger: args.v2 === true && side === "cut", ofDeck: args.v2 === true, cardText: card.oracleText, cardName: name };
   }
 
-  function worded(check: ReturnType<typeof presentationFailures>, claims: ReturnType<typeof claimsOn>): { rule: Drop["rule"]; words?: string; said?: string } {
+  function worded(check: ReturnType<typeof presentationFailures>, claims: ReturnType<typeof claimsOn>, /** As the model wrote it, quote marks and all; absent for a citation, whose text is never kept. */ wrote?: string): { rule: Drop["rule"]; words?: string; said?: string } {
     const rule = check.broken[0];
-    const bad = args.v2 ? sentencesOf(check.text).find((t) => presentationFailures(t, quotable, claims).broken.includes(rule)) : undefined;
+    const bad = args.v2 && wrote !== undefined ? sentencesOf(wrote).find((t) => presentationFailures(t, quotable, claims).broken.includes(rule)) : undefined;
     return { rule, ...(rule === "denominator" && check.count ? { words: check.count } : {}), ...said(bad) };
   }
 
@@ -487,14 +489,14 @@ export function validateSuggestions(args: {
 
     const claims = claimsOn(side, card, s.card);
     const rationaleCheck = presentationFailures(s.rationale, quotable, claims);
-    if (rationaleCheck.broken[0]) return worded(rationaleCheck, claims);
+    if (rationaleCheck.broken[0]) return worded(rationaleCheck, claims, s.rationale);
     const shortCheck = presentationFailures(s.rationaleShort, quotable, claims);
-    if (shortCheck.broken[0]) return worded(shortCheck, claims);
+    if (shortCheck.broken[0]) return worded(shortCheck, claims, s.rationaleShort);
     // The card's own keywords and text, read off the resolved row: a reason may not give a card an ability it lacks.
     // The short one may lean on a card only the full one has room to name.
     const invented = unsupportedKeyword(rationaleCheck.text, card, pack.cards) ?? unsupportedKeyword(shortCheck.text, card, pack.cards, rationaleCheck.text);
     if (invented !== null) {
-      const bad = args.v2 ? sentencesOf(rationaleCheck.text).find((t) => unsupportedKeyword(t, card, pack.cards, rationaleCheck.text) !== null) : undefined;
+      const bad = args.v2 ? sentencesOf(s.rationale).find((t) => unsupportedKeyword(t, card, pack.cards, rationaleCheck.text) !== null) : undefined;
       return { rule: "cardFact", words: invented, ...said(bad) };
     }
     const evidenceChecks = s.evidence.map((c) => ({ c, check: presentationFailures(c.value, quotable, claims) }));

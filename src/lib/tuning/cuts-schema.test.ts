@@ -31,6 +31,8 @@ describe("cutsResponseSchema", () => {
   it("fits a reason to 200 characters rather than failing the reply, and needs a cite", () => {
     const s = cutsResponseSchema(1);
     expect(s.safeParse({ cuts: [{ ...cut, reason: `It is slow. ${"X".repeat(200)}` }] }).data?.cuts[0].reason).toBe("It is slow.");
+    // One unusable cut costs that cut, not the list.
+    expect(cutsResponseSchema(2).safeParse({ cuts: [{ ...cut, reason: "" }, cut] }).data?.cuts).toHaveLength(1);
     expect(s.safeParse({ cuts: [{ ...cut, cites: [] }] }).success).toBe(false);
   });
 

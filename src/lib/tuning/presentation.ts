@@ -38,8 +38,7 @@ const BRACKET_NAME = /\b(?:Exhibition|Battlecruiser|Clash(?! of\b)|High-Power|Un
  * logged ("won 1 of 5") is evidence, not a promise, and passes; so does ordinary prose about how
  * the deck plays ("a second way to win", "hard to beat"), which predicts nothing.
  */
-/** A game result foretold. "Would lose a land" loses no game, and "a win more card" is what players call one. */
-const GAME_CLAIM = String.raw`\b(?:will|would|should|could)\s+(?:win\b(?!\s+more\s+(?:cards?|pieces?|effects?|spells?)\b)|beat\b|lose\b(?!\s+(?:nothing|little|life|it|them|(?:an?|the|its|your|their|that|this|some|any|\d+|one|two|three)\s+(?!games?\b))))|\b(?:win|wins|winning)\s+more\b(?!\s+(?:cards?|pieces?|effects?|spells?)\b)|\blose\s+less\b`;
+const GAME_CLAIM = String.raw`\b(?:will|would|should|could)\s+(?:win|lose|beat)\b|\b(?:win|wins|winning)\s+more\b|\blose\s+less\b`;
 const RESULT_CLAIM = new RegExp(String.raw`${GAME_CLAIM}|\bstronger\b`, "i");
 /**
  * Suggested changes v2's narrowing on CUTS (Hugh, spec 2026-10-27 §6.2, Q9): on a cut, "stronger" nearly always compares
@@ -48,12 +47,16 @@ const RESULT_CLAIM = new RegExp(String.raw`${GAME_CLAIM}|\bstronger\b`, "i");
  */
 const RESULT_CLAIM_GAMES_ONLY = new RegExp(GAME_CLAIM, "i");
 /**
- * Everywhere else in Suggested changes v2 and Proposed cuts, "stronger" fails when it is the DECK that gets stronger and passes when it
- * compares cards ("a stronger draw spell", "the deck has stronger ramp").
+ * With `ofDeck` (Suggested changes v2 and Proposed cuts), a prediction must be about games: "would lose a land" loses none, and "a win more
+ * card" is what players call one. "Stronger" fails when it is the DECK that gets stronger and passes when it compares cards ("a stronger
+ * draw spell", "the deck has stronger ramp"); on a v2 cut it passes throughout.
  */
-const RESULT_CLAIM_OF_DECK = new RegExp(
-  String.raw`${GAME_CLAIM}|\bstronger\s+(?:deck|list)\b|\b(?:deck|list|you)\b[^.;,]*\bstronger\b(?=\s*(?:$|[.,;!?]|(?:with|without|and|overall|against|for|once|when|as)\b))`, "i",
-);
+const CARD_KIND = String.raw`(?!\s+(?:cards?|pieces?|effects?|spells?)\b)`;
+const LOSES_GAMES = String.raw`lose\b(?!\s+(?:nothing|little|life|it|them|an?|the|its|your|their|that|this|some|any|\d+|one|two|three)\b(?![^.;,]*\b(?:games?|match(?:es)?)\b))`;
+const OF_GAMES = String.raw`\b(?:will|would|should|could)\s+(?:win\b(?!\s+more\s+(?:cards?|pieces?|effects?|spells?)\b)|beat\b|${LOSES_GAMES})|\b(?:win|wins|winning)\s+more\b${CARD_KIND}|\blose\s+less\b`;
+const OF_DECK = String.raw`\bstronger(?:(?:,|\s+and)\s+\w+)?\s+(?:deck|list)\b|\b(?:deck|list|you)\b(?!['’]s)[^.;,]*\bstronger\b(?=\s*(?:$|[.,;!?]|(?:with|without|and|overall|against|for|once|when|as|in|by|at|through|because|since|if|early|late|later|here|now|too|than (?:before|it was|now))\b))`;
+const OF_GAMES_CLAIM = new RegExp(OF_GAMES, "i");
+const OF_DECK_CLAIM = new RegExp(`${OF_GAMES}|${OF_DECK}`, "i");
 
 /**
  * Something the player wrote that a suggestion may quote. A NOTE carries the date of its game,
@@ -196,8 +199,9 @@ export function presentationFailures(
       return { broken, text };
     }
     const span = segment.slice(marks[0] + 1, marks[1]).trim();
-    // The card's own words, quoted, are a true quotation and keep their marks.
-    if (/[A-Za-z]{2,}/.test(span) && fold(claims.cardText ?? "").replace(/\s+/g, " ").includes(fold(span).replace(/[.,]$/, ""))) {
+    // The card's own words, quoted, are a true quotation and keep their marks, unless the reason says the player wrote them.
+    const attributed = PLAYER_SAID.test(text.slice(0, gap.start + marks[0]));
+    if (!attributed && isGenuinePart(span.replace(/[.,]$/, ""), (claims.cardText ?? "").replace(/\s+/g, " "))) {
       partial.push({ start: gap.start + marks[0], end: gap.start + marks[1] + 1, span: null });
       continue;
     }
@@ -277,9 +281,11 @@ export function presentationFailures(
     broken.push("noBracketClaim");
   }
   // A card that says "you win the game" may be said to do it.
-  const endsGame = /\b(?:wins?|loses?) the game\b/i.test(claims.cardText ?? "");
-  const printedResult = (start: number, end: number) => named(start, end) || (endsGame && /^\s+the\s+game\b/i.test(repaired.slice(end)));
-  if (hasUnmaskedMatch(repaired, claims.allowStronger ? RESULT_CLAIM_GAMES_ONLY : claims.ofDeck ? RESULT_CLAIM_OF_DECK : RESULT_CLAIM, printedResult)) broken.push("noResultClaim");
+  const ends = { win: /\byou win the game\b/i.test(claims.cardText ?? ""), lose: /\b(?:player|opponent|they|you) loses? the game\b/i.test(claims.cardText ?? "") };
+  const printedResult = (start: number, end: number) => named(start, end)
+    || (/^\s+the\s+game\b(?!\s+(?:with (?:it|this)\s+)?(?:in|for)\s+(?:most|many|every|all)\b)/i.test(repaired.slice(end)) && (/win$/i.test(repaired.slice(start, end)) ? ends.win : ends.lose));
+  const resultClaim = claims.ofDeck ? (claims.allowStronger ? OF_GAMES_CLAIM : OF_DECK_CLAIM) : claims.allowStronger ? RESULT_CLAIM_GAMES_ONLY : RESULT_CLAIM;
+  if (hasUnmaskedMatch(repaired, resultClaim, printedResult)) broken.push("noResultClaim");
 
   // A counted noun must be preceded by `N of M`. `3 of 5 games` passes; `3 games` does not.
   // The numerator may be a word (`none of the 9 games`, `one of 11 cards`) and the denominator
@@ -296,10 +302,10 @@ export function presentationFailures(
   for (const m of scanned.matchAll(counted)) {
     // "Exiles the top two cards" states the card, not a share of the deck: Kratos, 2026-12-27, lost all four of its first cuts to this.
     const before = scanned.slice(0, m.index);
-    const ofDeck = DECK_COUNT.test(before) || IN_DECK.test(scanned.slice(m.index + m[0].length));
+    const ofDeck = DECK_COUNT.test(before) || (IN_DECK.test(scanned.slice(m.index + m[0].length)) && !CARD_DOES.test(before));
     if (/cards?$/i.test(m[0]) && (claims.ofDeck || printed.has(countOf(m[1]))) && !ofDeck) continue;
-    // "Attacks two times" counts no games.
-    if (claims.ofDeck && /times$/i.test(m[0])) continue;
+    // "Attacks two times" counts no games; "lost three times" does.
+    if (claims.ofDeck && /times$/i.test(m[0]) && !LOGGED.test(before)) continue;
     if (!new RegExp(`(?:\\d+|${NUMBER_WORDS})\\s+of\\s+(?:your\\s+|the\\s+)?$`, "i").test(before)) {
       broken.push("denominator");
       count = m[0];
@@ -311,9 +317,15 @@ export function presentationFailures(
 }
 
 /** The clause counts the deck, not what the card does: "the deck holds two cards like it". */
-const DECK_COUNT = /\b(?:(?:deck|list)\s+(?:\w+\s+)?(?:has|have|holds?|runs?|plays?|needs?|wants?|contains?)|you\s+(?:\w+\s+)?(?:run|hold|own))\b[^.;]*$/i;
+const DECK_COUNT = /\b(?:(?:deck|list)\s+(?:\w+\s+)?(?:has|have|holds?|runs?|plays?|needs?|wants?|contains?)|you\s+(?:\w+\s+)?(?:run|hold|own))\b(?:(?!\b(?:and|so|but|it|this|that)\b)[^.;,])*$/i;
 /** The same, with the deck named after the count: "two cards like it in the deck". */
-const IN_DECK = /^[^.;]*\bin\s+(?:the|your|this)\s+(?:deck|list|99)\b/i;
+const IN_DECK = /^(?:(?!\b(?:and|so|but)\b)[^.;,])*\bin\s+(?:the|your|this)\s+(?:deck|list|99)\b/i;
+/** The count is what the card does: "exiles the top two cards in your deck". */
+const CARD_DOES = /\b(?:draws?|exiles?|discards?|looks? at|mills?|reveals?|costs?|finds?|puts?)\s+(?:the\s+)?(?:top\s+|up to\s+)?$/i;
+/** A verb a logged game is told with. */
+const LOGGED = /\b(?:lost|lose|won|win|hurt|helped|worked|marked|paid off)\b[^.;,]*$/i;
+/** Words that say the player wrote what is quoted next. */
+const PLAYER_SAID = /\b(?:you\s+(?:\w+\s+)?(?:said|say|wrote|write|asked?|want(?:ed)?|noted?|describe[sd]?)|your\s+(?:\w+\s+)?(?:notes?|request|description|plan|words|intent|goal))\b[^.;]*$/i;
 
 const countOf = (count: string): string => {
   const at = NUMBER_WORDS.split("|").indexOf(count.toLowerCase());

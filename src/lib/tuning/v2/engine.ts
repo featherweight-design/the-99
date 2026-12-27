@@ -497,7 +497,6 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
       v2: true,
     });
     strippedCites += r.strippedCites;
-    mended.push(...r.mended.map((m) => ({ ...m, position })));
     const drop = (d: Omit<Drop, "side" | "position">) => list.drops.push({ ...d, side, position, name: d.name ?? line.card });
     if (r.kept.length === 0) {
       for (const d of r.drops) drop(d);
@@ -526,6 +525,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     }
     if (room !== null) leansOn.set(id, room);
     if (side === "add" && room !== null) roomTaken.add(room);
+    mended.push(...r.mended.map((m) => ({ ...m, position })));
     await keep(side, v, line.card, after, here);
   }
 

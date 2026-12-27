@@ -87,10 +87,13 @@ describe("unsupportedKeyword with the deck", () => {
   });
 
   it("reads a denial to the end of its clause, and a keyword put on other cards", () => {
-    for (const said of ["It has no menace or haste.", "Menace blockers do not matter.", "It gets around hexproof.", "Best on a creature with trample."]) {
+    for (const said of ["It has no menace or haste.", "Menace blockers do not matter.", "It gets around hexproof.", "Best on a creature with trample.", "Best on a creature with flash.", "Your menace dragons outclass it.", "Other six drops here bring menace or haste.", "You want menace or haste, and it has neither."]) {
       expect(unsupportedKeyword(said, altisaur)).toBeNull();
     }
-    expect(unsupportedKeyword("It is not a Vampire but has menace.", altisaur)).toBe("menace");
+    // A denial of one thing excuses no keyword named after it, and "a menace threat" is the card itself.
+    for (const said of ["It is not a Vampire but has menace.", "It never sits idle, since it has menace.", "It doesn't cost much and has menace.", "It is a menace threat."]) {
+      expect(unsupportedKeyword(said, altisaur)).toBe("menace");
+    }
   });
 
   it("does not count what a card gives opponents' creatures", () => {
@@ -119,6 +122,7 @@ describe("withOwnHit", () => {
       "Whenever a player other than you casts a spell, this creature deals 2 damage to them.",
       "Whenever a player attacks you, that player loses 2 life.",
       "If a source would deal damage to each player, prevent 1 of that damage.",
+      "This spell deals 5 damage to target creature and each player gains 1 life.",
       "Whenever this creature deals combat damage to a player, it deals that much damage to each creature that player controls.",
       "Whenever a player cycles a card, you may draw a card. Whenever an opponent draws a card, this creature deals 1 damage to that player.",
     ]) expect(withOwnHit(claim, spares, 400)).toBe(claim);
