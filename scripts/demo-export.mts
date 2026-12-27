@@ -663,6 +663,12 @@ const { readBulkPlans } = await import("../src/lib/decks/bulk-fill-plans");
 const underOpen = deckBodySize(under.detail.partner !== null) - under.detail.total;
 const bulkPlans = underOpen > 0 ? await readBulkPlans(userId, "manapool", under.deckId, underOpen, env) : null;
 if (!bulkPlans) throw new Error("demo:export: the under deck's bulk plans did not read (no open slots, or an unresolved commander); nothing written.");
+const { readTopOffCardRows, topOffRoles } = await import("../src/lib/decks/top-off-cards");
+const { runFiguresOf } = await import("../src/lib/decks/builder-figures");
+const underLabels = await loadJobRows(under.detail.cards, await loadStatsLabels(under.detail.cards));
+if (underLabels === null) failures.push("under deck labels: the read failed (the Top off groups would count by the classifier)");
+const underSettled = settleLabelRead([underLabels], under.detail.cards.map((c) => c.oracleId));
+const underMix = await loadDeckMix(under.deckId, userId, underSettled.classifierTargets ? "classifier" : "labels");
 const topOff = projectTopOff({
   cards: decks.under.cards,
   detail: under.detail,
@@ -674,6 +680,9 @@ const topOff = projectTopOff({
   candidateFacts: under.candidateFacts,
   completions: under.completions,
   bulk: bulkPlans,
+  // The groups' two reads, as the page makes them: each candidate's role, and the deck's have and target per role.
+  roles: topOffRoles(await soft("under deck Top off roles", readTopOffCardRows(under.candidateCards.map((c) => c.oracleId)))),
+  figures: runFiguresOf(decks.under.cards, underSettled.rows, underMix).roleFigures.map(({ role, have, target }) => ({ role, have, target })),
 });
 if (topOff.openSlots <= 0) throw new Error("demo:export: the under deck has no open slots, so Top off draws nothing; nothing written.");
 

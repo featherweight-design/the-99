@@ -77,6 +77,9 @@ function DemoShopping({ deck }: { deck: DemoDeck }) {
 function DemoWhich({ data, onOpenCard }: { data: Projected; onOpenCard: (oracleId: string, opener: HTMLElement | null) => void }) {
   const press = usePressedOpener(onOpenCard);
   const fits = data.fits;
+  // The read as it stood when it was made: the fixture's decks were edited after it, which the app would answer with Run again, a press the demo has not got.
+  const stored = fits.panel?.view.stored;
+  const view = fits.panel && stored ? { ...fits.panel.view, stored: { ...stored, changed: [], setChanged: false, current: true } } : fits.panel?.view;
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [foldOpen, setFoldOpen] = useState(false);
   const read = fits.list.read;
@@ -98,7 +101,7 @@ function DemoWhich({ data, onOpenCard }: { data: Projected; onOpenCard: (oracleI
         owned={fits.owned}
         freeNow={fits.freeNow}
         countsKnown={fits.countsKnown}
-        panel={fits.panel ? { ...fits.panel, planSources: {}, allowance: DEMO_ALLOWANCE } : null}
+        panel={fits.panel && view ? { ...fits.panel, view, planSources: {}, allowance: DEMO_ALLOWANCE } : null}
         list={list}
         running={null}
         now={0}

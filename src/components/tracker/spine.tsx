@@ -56,14 +56,15 @@ export function Spine({
   pick: "monarch" | "initiative" | null;
   canUndo: boolean;
   menu: boolean;
-  back: Back;
+  /** Where Back goes; null leaves the row out (the landing demo's table has no page behind it). */
+  back: Back | null;
   onPick: (kind: "monarch" | "initiative") => void;
   onDay: () => void;
   onDice: (kind: DieKind) => void;
   onUndo: () => void;
   onMenu: () => void;
-  /** The Menu's What's what row: the play surface closes the Menu and opens the guide. */
-  onGuide: () => void;
+  /** The Menu's What's what row: the play surface closes the Menu and opens the guide. Absent, there is no row. */
+  onGuide?: () => void;
 }) {
   const column = rect.h > rect.w;
   const [dice, setDice] = useState(false);
@@ -104,7 +105,7 @@ export function Spine({
   // Pressing the guide row closes the Menu, but focus belongs to the guide that opens, not back to the Menu button.
   const guiding = useRef(false);
   useEffect(() => {
-    if (menu) guideItem.current?.focus();
+    if (menu) (guideItem.current ?? moreMenu.current?.querySelector<HTMLElement>("[role^=menuitem]"))?.focus();
     else if (wasOpen.current && !guiding.current) moreButton.current?.focus();
     guiding.current = false;
     wasOpen.current = menu;
@@ -259,7 +260,7 @@ export function Spine({
                 style={{ marginLeft: moreShift.dx + pin.dx, ...(below ? { marginTop: pin.dy } : { marginBottom: -moreShift.dy - pin.dy }) }}
                 data-testid="strip-menu-pop"
               >
-                <button
+                {onGuide ? <button
                   ref={guideItem}
                   type="button"
                   role="menuitem"
@@ -277,14 +278,14 @@ export function Spine({
                     <span className="block text-[15px] leading-[1.3] font-semibold text-[color:var(--fg)]">{guideCopy.menuRow}</span>
                     <span className="mt-0.5 block text-[12.5px] leading-[1.4] text-[color:var(--fg-muted)]">{guideCopy.menuLine}</span>
                   </span>
-                </button>
+                </button> : null}
                 {onTurns ? (
                   <button
                     type="button"
                     role="menuitemcheckbox"
                     aria-checked={turns}
                     onClick={onTurns}
-                    className="mb-2 flex min-h-[64px] w-full items-center gap-3 rounded-[10px] bg-[color:var(--surface)] py-2 pl-2 pr-3.5 text-left outline-offset-2"
+                    className={(back ? "mb-2 " : "") + "flex min-h-[64px] w-full items-center gap-3 rounded-[10px] bg-[color:var(--surface)] py-2 pl-2 pr-3.5 text-left outline-offset-2"}
                     data-testid="strip-menu-turns"
                   >
                     <span aria-hidden className="grid size-[44px] shrink-0 place-items-center rounded-full bg-[color:var(--elevated)] text-[color:var(--fg-body)] shadow-[inset_0_0_0_1px_var(--border-strong)]">
@@ -300,7 +301,7 @@ export function Spine({
                     </span>
                   </button>
                 ) : null}
-                <Link
+                {back ? <Link
                   href={back.href}
                   role="menuitem"
                   onClick={back.onLeave}
@@ -314,7 +315,7 @@ export function Spine({
                     <span className="block text-[15px] leading-[1.3] font-semibold text-[color:var(--fg)]">{copy.back}</span>
                     <span className="mt-0.5 block text-[12.5px] leading-[1.4] text-[color:var(--fg-muted)]">{back.line}</span>
                   </span>
-                </Link>
+                </Link> : null}
               </div>
             </>
           ) : null}

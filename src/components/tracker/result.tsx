@@ -73,7 +73,8 @@ export function Result({
   saved: "saving" | "saved" | "failed" | null;
   /** The viewer's deck's Games tab for this table; null when there is nowhere to log from. */
   logHref: string | null;
-  backHref: string;
+  /** Where the close and Back go; null draws neither (the landing demo's table has no page behind it). */
+  backHref: string | null;
   tablet: boolean;
   /** The table closed by its host while the game ran (S4): who closed it ("you", their name, or null when unknown) and when. */
   closed: { by: Who | null; at: number } | null;
@@ -154,9 +155,9 @@ export function Result({
               </>
             )}
           </span>
-          <Link href={backHref} aria-label={copy.close} className="ml-auto grid size-11 place-items-center text-[22px] text-[color:var(--fg)]">
+          {backHref !== null ? <Link href={backHref} aria-label={copy.close} className="ml-auto grid size-11 place-items-center text-[22px] text-[color:var(--fg)]">
             ✕
-          </Link>
+          </Link> : null}
         </div>
 
         <div className={"relative overflow-hidden rounded-[14px] shadow-[inset_0_0_0_2px_var(--accent)] " + (six ? "h-[150px]" : tablet ? "h-[180px]" : "h-[210px]")} data-testid="result-hero">
@@ -255,9 +256,9 @@ export function Result({
               {copy.rematch}
             </button>
           )}
-          <Link href={backHref} className={ghost + " grid place-items-center"} data-testid="result-back">
+          {backHref !== null ? <Link href={backHref} className={ghost + " grid place-items-center"} data-testid="result-back">
             {backLabel ?? (closed || stopped ? trackerCopy.over.backFriends : trackerCopy.over.back)}
-          </Link>
+          </Link> : null}
         </div>
       </div>
     </div>
