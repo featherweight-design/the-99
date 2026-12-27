@@ -147,7 +147,8 @@ export function colorSource(card: LandText, color: Color): "free" | "conditional
 /**
  * A land's catch, read from the whole card rather than from its mana ability (v2 item 2): what the land
  * costs you to keep, beside what it costs to tap. `utility` is a land that leaves or does not come back
- * (Rainbow Vale goes to an opponent, Undiscovered Paradise returns to hand, Forsaken City does not untap);
+ * (Rainbow Vale goes to an opponent, Undiscovered Paradise returns to hand, Forsaken City does not untap,
+ * and Rootwater Depths stays tapped the turn after it makes a color);
  * `condition` is one that asks something to stay or to be played (Glimmervoid's artifact, Rith's Grove's
  * bounce, Forbidden Orchard's gift). The cost line of a fetch (`{T}, Sacrifice this land:`) is not a catch.
  */
@@ -155,7 +156,7 @@ export function landCatch(card: LandText): "condition" | "utility" | null {
   // The catalog's current Oracle says `this land`; older templating names the card, so the name reads the same.
   const self = card.name.split(" // ")[0].toLowerCase();
   const text = stripReminders(frontText(card)).toLowerCase().split(self).join("this land");
-  if (/opponent gains control of this land|return this land to its owner's hand|doesn't untap during your untap step/.test(text)) return "utility";
+  if (/opponent gains control of this land|return this land to its owner's hand|doesn't untap during your (?:next )?untap step/.test(text)) return "utility";
   // Lotus Vale's `sacrifice two untapped lands` is paid to put it into play, which is a catch too.
   if (/sacrifice (this land|it) unless|if you control no [^.]*, sacrifice this land|opponent creates|sacrifice (two|an?) untapped lands?/.test(text)) return "condition";
   return null;

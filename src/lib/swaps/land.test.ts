@@ -376,6 +376,7 @@ describe("colorSource and landCatch", () => {
     ["Rith's Grove", "When this land enters, sacrifice it unless you return a non-Lair land you control to its owner's hand.\n{T}: Add {R}, {G}, or {W}.", "condition"],
     ["Lotus Vale", "If this land would enter, sacrifice two untapped lands instead. If you do, put this land onto the battlefield. If you don't, put it into its owner's graveyard.\n{T}: Add three mana of any one color.", "condition"],
     ["Forbidden Orchard", "{T}: Add one mana of any color.\nWhenever you tap this land for mana, target opponent creates a 1/1 colorless Spirit creature token.", "condition"],
+    ["Rootwater Depths", "{T}: Add {C}.\n{T}: Add {U} or {B}. This land doesn't untap during your next untap step.", "utility"],
   ])("%s has a %s catch", (name, text, want) => expect(landCatch(L(name, "Land", text))).toBe(want));
   // Older templating names the card rather than saying `this land`; the catch reads the same.
   it.each([

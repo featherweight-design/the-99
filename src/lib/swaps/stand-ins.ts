@@ -201,7 +201,8 @@ function stocked(id: string, priced: Priced): { cents: number; foilOnly: boolean
  * Where a land sits on the quality ladder (v2 item 2, Hugh's Q1), read from the drawbacks the row
  * already parses and never from a name list: 1 untapped with no cost; 2 untapped with a condition or a
  * price in life (check, fast, slow, shock, pain, pay life); 3 enters tapped; 4 utility, a land that
- * makes the colors only by paying for them, only for a narrow use, or only once (`makesFreely`).
+ * makes the colors only by paying for them, only for a narrow use, or only once (`makesFreely`),
+ * or one that leaves or stays tapped after it does (`landCatch`).
  * `basicOnly` is a limit on what a fetch finds rather than a cost of playing it, so it moves nothing.
  */
 export function landRung(

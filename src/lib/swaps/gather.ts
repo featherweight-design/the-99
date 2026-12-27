@@ -2,7 +2,7 @@
  * The stand-ins for one card on one deck, read from the database and ranked by `rankStandIns`.
  *
  * GUARDS FIRST, IN SQL (brief §5): every candidate is legal in Commander, inside the commanders'
- * color identity, and not already in the draft. A basic is the exception: a deck runs many of one,
+ * color identity, a card that can be one of the 99 (no sticker sheet or Attraction), and not already in the draft. A basic is the exception: a deck runs many of one,
  * so a Forest already in the draft is still a Forest a take can add (and it is always free). What a candidate is FOR (its colors, the types it
  * finds, its roles) is decided in `stand-ins.ts` over its text, never here.
  *
@@ -30,6 +30,7 @@ import { heldCardTypes, labelPatterns } from "../labels/match";
 import { readLabels } from "../labels/read";
 import type { Job as LabelJob } from "../labels/types";
 import { isLandFace } from "../cards/facet";
+import { NON_GAME_TYPE_LINES } from "../cards/game-card";
 import { heldSubtypes } from "./honest";
 import { jobOf, rankStandIns, STAND_IN_GROUP_CAP, type Candidate, type CardRow, type SpellRole, type StandInGroups } from "./stand-ins";
 
@@ -309,9 +310,12 @@ export function spellPool(a: PoolArgs & {
   /** The store whose cheapest cards fill the unlisted slices. Mana Pool, the default, renders the statement as it was. */
   store?: Store;
 }) {
+  // Commander-legal on Scryfall, but never one of the 99: a sticker sheet and an Attraction live in decks of their own.
   const guards = (alias: string) => sql.raw(`
     ${alias}.commander_legal
     and ${alias}.type_line !~* '^[^/]*\\mland\\M'
+    and btrim(${alias}.type_line) not in (${[...NON_GAME_TYPE_LINES].map((t) => `'${t}'`).join(", ")})
+    and ${alias}.type_line !~* '\\mattraction\\M'
   `);
   // The store names the table, as `loadPrices` does: Mana Pool's fragments render the text this statement had before
   // stores, and another store reads its own rows against its own newest `as_of`, its sold-out printings left out.
