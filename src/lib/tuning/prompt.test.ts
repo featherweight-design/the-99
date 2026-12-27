@@ -9,6 +9,7 @@ import { PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 import { buildPlayGroup } from "../profile/play";
 import type { EvidencePack } from "./evidence";
 import { buildPrompt, buildPromptV2, type PromptV2Stage } from "./prompt";
+import { CLASH_CUTS_KEPT } from "./limits";
 import { PLAN_LINE, WINS_HEADING, WINS_LINE } from "./plan-line";
 
 const game = (id: string, over: Partial<DeckGame> = {}): DeckGame => ({
@@ -629,6 +630,21 @@ describe("buildPromptV2", () => {
     expect(user).toContain("Propose exactly 6 cards to cut");
     expect(user).toContain("The player is adding 2 cards, listed under \"Coming in\", and the deck must stay its size.");
     expect(user.endsWith("\nComing in (2): Cultivate; Kodama's Reach.")).toBe(true);
+  });
+
+  it("tells the cut stage what each card coming in is for, and nothing when no reason is known", () => {
+    const cuts = { ...stage, list: "cuts" as const, comingIn: ["Cultivate"] };
+    const { user } = buildPromptV2(pack, { ...cuts, comingInFor: [{ card: "Cultivate", why: "Two lands\nat once." }] });
+    expect(user).toContain("\nWhat each is for:\n- Cultivate: Two lands at once.\n");
+    expect(user).toContain(`at most ${CLASH_CUTS_KEPT} of them may be cards of that kind`);
+    expect(buildPromptV2(pack, cuts).user).not.toContain("What each is for");
+  });
+
+  it("asks a denominator of a count of games or of the deck, not of what a card does, and v10 keeps its rule", () => {
+    const { system } = buildPromptV2(pack, { ...stage, list: "additions" });
+    expect(system).toContain("What a card itself does needs none");
+    expect(system).not.toContain(deckTuningCopy.suggestionRules.denominator);
+    expect(buildPrompt(pack).system).toContain(deckTuningCopy.suggestionRules.denominator);
   });
 
   it("calls the run's words the request: the citation kind, its rule, and the words through playerText", () => {
