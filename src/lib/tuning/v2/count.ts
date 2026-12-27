@@ -4,8 +4,10 @@
  * picks N from a larger pool (Hugh: "give the player a choice"), and every valid line up to the ask is kept.
  */
 
-/** The count's range: 5 to 15 (Hugh, 2026-12-25; it was 1 to 20). A run from before keeps the count it was asked for. */
-export const MIN_COUNT = 5;
+/** The count's range: 1 to 15 (Hugh, 2026-12-26; it was 5 to 15, and 1 to 20 before that). A run from before keeps the count it was asked for. */
+export const MIN_COUNT = 1;
+/** From here up a run takes 2 credits; below it, 1 (`charge.ts`). */
+export const FULL_COUNT = 5;
 export const MAX_COUNT = 15;
 
 export function isCount(n: unknown): n is number {

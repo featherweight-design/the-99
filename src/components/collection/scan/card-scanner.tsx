@@ -6,21 +6,15 @@ import type { ScanGuess, ScanMode } from "./scan-view";
 import { loadPrintingChoices } from "../../../app/collection/edit-actions";
 import { ScannerView } from "./scanner-view";
 import { createOutlineStore } from "../../../lib/scan/outline";
-import { useFrameReader } from "./frame-reader";
+import { useFrameReader, type ScanReader } from "./frame-reader";
 import { PhotoList } from "./photo-list";
 import { usePhotoReader, type PhotoReaderDeps } from "./photo-reader";
 import { nextFrame, useCardScan, type AddOutcome, type CardScanDeps, type ScanCapture, type ScanPicked } from "./use-card-scan";
 import { scanTimer, type ScanTimer } from "../../../lib/scan/timing";
-import { resetScanMarks, scanMark, setScanMarkSink } from "../../../lib/scan/marks";
-import { fallbackReporter } from "../../../lib/scan/fallback-events";
-import { captureScanFallback } from "../../../lib/analytics/posthog";
-import { holdModelLoad, scanModelLoad } from "../../../lib/scan/model-progress";
+import { scanModelLoad } from "../../../lib/scan/model-progress";
 import { REOPEN_AFTER_MS, scanLoading } from "./screen-state";
 
 const copy = collectionEditCopy.scan;
-
-// Module scope, so a scanner reopened in the same page session does not send a kind again.
-const reportFallback = fallbackReporter(captureScanFallback);
 
 /** How long a transient problem stays over the feed. */
 export const NOTICE_MS = 3000;
@@ -33,6 +27,7 @@ export const NOTICE_MS = 3000;
  */
 export function CardScanner({
   layout,
+  reader,
   listed,
   deps,
   onAdd,
@@ -40,9 +35,11 @@ export function CardScanner({
   onNoneOfThese,
 }: {
   layout: "phone" | "desk";
+  /** The models, held by the sheet so they outlast this opening: one already loaded draws no loading state. */
+  reader: ScanReader;
   /** Copies on the sheet's list as the scanner opens. */
   listed: ReadonlyMap<string, number>;
-  /** Test seams; the detector and embedder are the scanner's own, loaded and released with it. */
+  /** Test seams. */
   deps?: Partial<CardScanDeps> & Pick<PhotoReaderDeps, "decode" | "thumb">;
   onAdd: (guess: ScanGuess, mode: ScanMode, scan: ScanCapture, picked?: ScanPicked) => AddOutcome | Promise<AddOutcome>;
   onClose: () => void;
@@ -61,37 +58,24 @@ export function CardScanner({
     // A refusal (signed out, switch off) and a failure read the same to a player: the card was not checked.
     setNotice(offline ? copy.offlineBody : copy.lookupFailed);
   }, []);
-  // The detector and embedder live and die with the scanner, so closing it releases the models' memory.
   const [outline] = useState(createOutlineStore);
   // The session's timing row: kept from open to close, and posted once the sheet's list is drawn behind it. Its clock
-  // starts as the scanner opens, which is also where the start-up marks begin (`marks.ts`).
+  // starts as the scanner opens.
   const [timer] = useState(() => scanTimer(layout, (deps?.now ?? (() => performance.now()))()));
-  // Declared before the frame reader, so its mount effect (which starts the load) runs after the marks are reset.
-  useEffect(() => {
-    resetScanMarks();
-    // One `scan_fallback` event per fallback kind per page session (`fallback-events.ts`); the scan lab sets no sink.
-    setScanMarkSink(reportFallback);
-    scanMark("scan:open");
-    return () => setScanMarkSink(null);
-  }, []);
   // The loading panel (loading addendum): until the models are loaded and warmed, the looking panel says how far the
   // shared load has got, read from the load itself so a scanner reopened mid-download shows its real progress.
-  const [ready, setReady] = useState(false);
+  const { ready } = reader;
   const [waited, setWaited] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setWaited(true), REOPEN_AFTER_MS);
     return () => clearTimeout(t);
   }, []);
-  // Held while open, so a load that finished stays in view (loading L2) through the warm-up; the store lets a finished
-  // load go once no scanner holds it, so the next open never draws the last one's.
-  useEffect(() => holdModelLoad(), []);
   const modelLoad = useSyncExternalStore(scanModelLoad.subscribe, scanModelLoad.get, () => null);
   const loading = scanLoading(modelLoad, ready, waited);
-  const onModelsReady = useCallback(() => {
-    setReady(true);
-    timer.loaded((deps?.now ?? (() => performance.now()))());
-  }, [timer, deps]);
-  const readFrame = useFrameReader(outline, onModelsReady);
+  useEffect(() => {
+    if (ready) timer.loaded((deps?.now ?? (() => performance.now()))());
+  }, [ready, timer, deps]);
+  const readFrame = useFrameReader(reader.read, outline);
   // One mount follows the 768px line (the sheet keeps it across a turn), so a session can span both layouts.
   useEffect(() => timer.relayout(layout), [timer, layout]);
   const reviewAt = useRef<number | null>(null);

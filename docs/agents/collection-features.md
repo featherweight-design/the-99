@@ -82,6 +82,10 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   take the line back off, and the scanner undoes the Added panel, the duplicate rule and the tray count and says
   `view.removed`, dismissing that answer while it stays in view. `scanPending` holds the save, the search and the
   printing step while a line is pending. Normal's pick and the photos path stay as they were (photos await `settled`).
+  **One confirmation per card held up**: the Added panel stays from the add until its card leaves the frame or another
+  answer lands, at least `ADDED_MS`, and says how to add another copy from its first frame. A missed read, a hand
+  passing or a lookup in flight does not swap it (`addedLeft` in `screen-state.ts`); `ADDED_UNSEEN_MS` unread with
+  something else in view lets it go. A token still goes back to its pick after `ADDED_MS`.
   **The read loop reads no frame while the scanner waits on the server** (speed lane, 2026-10-16): a lookup in flight,
   an add waiting for the list, or Normal's printings loading, and each read starts only after the previous frame is
   painted (`afterPaint`). A read is one long run of the models, and every step of a response (its headers, its body,
@@ -113,6 +117,9 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   detector pulls it in while the embedder still downloads (waiting for both models put the WASM after them, and cold
   read 11.0s). The cold open is bound by the download; the hash check costs about 30ms. A model download in flight is
   shared (`loadModelBytes`), so a scanner mounted twice never fetches the files twice side by side.
+  **The models outlast the scanner** (Hugh, 2026-12-27): the Add cards sheet holds them (`useScanReader`, `frame-reader.ts`)
+  from its first Scan press until it closes, so Review and back to scanning opens on loaded models with no loading
+  panel; only the camera stops while the list is read. The start-up marks belong to that load, not to each opening.
   **The embedder runs on WebGPU where the phone has it** (2026-11-14; `src/lib/scan/webgpu.ts`): the lab's two phones
   matched WASM to a cosine of at least 0.9999995 on all 770 frames, with the embedder at 29ms against 82 (iPhone) and
   85 against 236 (Android); the detector was slower on WebGPU on both, so it stays on WASM. Two runtimes: the WASM build

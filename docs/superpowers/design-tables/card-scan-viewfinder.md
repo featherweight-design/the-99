@@ -242,10 +242,10 @@ The rows below that say "guide" mean this outline in the same state; their box, 
 
 | Property | Mobile | Desktop |
 |---|---|---|
-| panel | `role="status"`, gap 6 | not drawn (line lands in the list below) |
-| heading | `✓` in `#6FA368` + "{name} is on the list" — NOT in the copy file | — |
-| body | "Next card." — NOT in the copy file | — |
-| then | back to Looking | — |
+| panel | the duplicate panel (R1), from the first frame | same, under the camera |
+| heading | card thumb, name, type line, `again.stillOn(x)` (one steady confirmation, 2026-12-26) | same |
+| body | Normal `again.addAnother`, Auto `view.takeOut`, token `view.next` | same |
+| then | stays until the card leaves or another answers; a token goes back to its pick after 0.8s | same |
 | toast | none | — |
 
 ### Again: duplicate (R1) and second copy (R2)
@@ -348,7 +348,7 @@ Display-state names are the scanner's (PR 2 hook / `steady.ts`) as described by 
 | V2 Unsure | card in frame, fewer than 3 agreeing frames | Unsure panel + dots, guide lit | `view.unsure` (+ unkeyed body line) |
 | V3 Sure | 3 agreeing frames, margin above gate | Sure guess + `.big`, guide ok | `view.add` |
 | V4 Held | pointerdown on Add press while V3 | Sure guess frozen + Held badge + `.big.down` | `view.held`, `view.add` |
-| V5 Added | press released on button | Added panel (role status) + flight + count-card flip; count n+1 | unkeyed "{name} is on the list", "Next card.", `view.onList(n)`, `view.review(n)` |
+| V5 Added | press released on button | Added panel (role status) + flight + count-card flip; count n+1 | `again.stillOn(x)`, `again.addAnother` / `view.takeOut` / `view.next`, `view.onList(n)`, `view.review(n)` |
 | V6 Not sure | 3 agreeing frames, margin below gate | Not-sure panel: pick3 + sleeve line (if sheen) + None of these, guide lit | `view.notSure`, `view.sleeves`, `view.noneOfThese` |
 | V7 Dark, torch | mean brightness < ~90 for ~1s, torch capability present, torch off | DarkLine + ringed light toggle; panel continues (e.g. Unsure) | `view.darkTorch`, `view.light` |
 | V8 Dark, no torch | dark as V7, no torch capability | DarkLine, no light control | `view.darkNoTorch` |
@@ -363,15 +363,15 @@ Display-state names are the scanner's (PR 2 hook / `steady.ts`) as described by 
 
 | State | Triggering condition | Component rendered | Copy keys |
 |---|---|---|---|
-| V3f Sure, Auto | as V3, mode Auto, not R1 | V5's Added panel from the answer's own frame, no press and no wait (Hugh, 2026-10-16: optimistic); the camera reads on | `view.added(name)`, `view.next` |
+| V3f Sure, Auto | as V3, mode Auto, not R1 | V5's Added panel from the answer's own frame, no press and no wait (Hugh, 2026-10-16: optimistic); the camera reads on | `again.stillOn(x)`, `view.takeOut` |
 | R1f Duplicate, Auto | as R1, mode Auto | Sure guess + `.okk` line, no press | `again.stillOn(x)`, `view.takeOut` |
-| R2f Second copy, Auto | as R2, mode Auto | added by itself, as V3f | `view.added(name)`, `view.next` |
+| R2f Second copy, Auto | as R2, mode Auto | added by itself, as V3f | `again.stillOn(x)`, `view.takeOut` |
 | V5r Taken back, Auto | an Auto add whose printings could not be read | the line comes back off the list, the tray's count drops, a toast says so; the card is not taken again while it stays in view | `view.removed(name)` |
 | N1 Printing step, Normal | as V3 or R2 in mode normal, a Not sure pick, or Add another copy (R1) | card name + the shipped `PrintingRegion` (`role="choose"`, `row` on the phone, `grid` on the desktop) + Not this card; a pick goes to V5 at that printing | `view.loadingPrintings` while they load, `add.choose.intro(k)` / `introPhone(k)`, `view.notThis` |
 
 ## Ambiguities found
 
-1. Copy not in the copy file: V2 body "The name shows once the card stays the same for a moment.", V5 "{name} is on the list" / "Next card.", D7 "Nothing on the list yet" (may reuse shipped add copy) and the bare "Review" at 0. Need keys via /copy-review.
+1. Copy not in the copy file: V2 body "The name shows once the card stays the same for a moment.", D7 "Nothing on the list yet" (may reuse shipped add copy) and the bare "Review" at 0. Need keys via /copy-review.
 2. Mode line bolds "Auto:"/"Normal:" but `mode.fastLine`/`normalLine` carry no prefix; `view.onList(n)` returns one string but the tray bolds the count.
 3. Light ring is accent pink in the JSX, `warning` in the handoff table; corner sizes 34/24 in JSX vs 28/22 in the table; desktop top-three 83 vs 86; desktop feed 250px tall vs "16:10".
 4. V8 "no control": drawn as `visibility:hidden` (space kept) vs the brief's "absent"; either satisfies "never greyed".

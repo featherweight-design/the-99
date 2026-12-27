@@ -156,7 +156,7 @@ export const deckCutsCopy = {
     },
     allLocked: (commander: string) =>
       `Every card but ${commander} is locked or key to how the deck wins, so naming the cuts has nothing it may name.`,
-    failed: { tag: "Couldn\u2019t count", heading: "We couldn\u2019t count this deck\u2019s cards", body: "The card catalog didn\u2019t answer. It is usually back within a minute." },
+    failed: { tag: "Couldn\u2019t count", heading: "We couldn\u2019t count this deck\u2019s cards", body: "The card catalog didn\u2019t answer. Try again in a moment." },
     refusals: {
       cutGone: "That card is no longer in the deck, so nothing was cut.",
       cutLocked: "That card is locked, so it wasn’t cut.",

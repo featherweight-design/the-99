@@ -108,6 +108,7 @@ Every `pnpm probe:*` script, its fixture discipline and what it proves lives in 
 - `list-cache.md` — the Home and `/decks` cache, its runbook ORDER, `list-stamp:triggers`.
 - `list-payloads.md` — `/discover` and `/collection` first-window payloads.
 - `measure.md` — `measure:load`, timing decks on production (the `Measure decks` workflow), the reverted Tuning tools split, the gap-line measure.
+- `model-updates.md` — when a new AI model comes out: the free weekly check, how a model is tested, and when a tool switches.
 - `moments.md` — moments.
 - `ops.md` — migrations and `MIGRATE_DATABASE_URL`, Vercel skips, staging sync, cost check, nav-stall, security headers, Costs page, Sentry, PostHog.
 - `payments.md` — credits ledger, Stripe webhook, refunds, the plan.

@@ -654,7 +654,7 @@ export const collectionEditCopy = {
       /** Loading L1: a model file downloading. */
       title: "Getting the scanner ready",
       /** Loading L1 and L2: under the bar. */
-      firstLine: "The first time on this device, the scanner downloads what it needs to read cards. After that it opens in a moment.",
+      firstLine: "The first time on this device, the scanner downloads what it needs to read cards. After that it opens without the download.",
       /** Loading L1 and L2: the figure under the bar, in bytes; the done figure bold. */
       size: (done: number, total: number): CopyPart[] => [{ text: mb(done), strong: true }, { text: ` of ${mb(total)} MB` }],
       /** Loading L2: every model byte in; the runtime and warm-up finishing. */
@@ -710,7 +710,6 @@ export const collectionEditCopy = {
       darkTorch: "It’s dark, so cards read slowly. Turn on the light, top right.",
       darkNoTorch: "It’s dark, so cards read slowly. Move closer to a lamp.",
       light: "Light",
-      added: (name: string) => `${name} is on the list`,
       /** (new, for /copy-review) Auto: a card shown as added came back off the list, its printings unread (Hugh, 2026-10-16). */
       removed: (name: string) => `${name} came off the list: we couldn’t load its printings. Show it again to retry.`,
       next: "Next card.",

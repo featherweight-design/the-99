@@ -61,7 +61,6 @@ export const checkInCopy = {
   podOptions: ["Yes", "Maybe", "Already have"],
   more: "Anything else?",
   morePlaceholder: "A wish, a gripe, a feature you love",
-  hint: "Takes about a minute",
   notNow: "Not now",
   send: "Send",
   /** Rated 3 to 5. */

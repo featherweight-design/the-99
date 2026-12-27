@@ -208,7 +208,7 @@ export function ReadPanel({
     : null;
   const exactly = params.match === "exactly" && params.colors.length > 0;
   const lead =
-    phase === "reading" ? (held ? copy.read.pendingLeadHeld : copy.read.pendingLead)
+    phase === "reading" ? (held ? null : copy.read.pendingLead) // From the form there are no results on screen to speak of.
     : phase === "stopped" ? copy.read.stoppedLead
     : phase === "failed" ? copy.read.failedLead
     : phase === "unread" ? (busy ? copy.read.busyLead : copy.read.unreadLead)

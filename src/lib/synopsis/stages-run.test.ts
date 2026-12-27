@@ -92,6 +92,10 @@ describe("the land line", () => {
     expect(c.evidence?.landKeep).toEqual(["f"]);
     expect(c.alternate).toBeUndefined();
   });
+  it("is stored without the reply's own JSON left after it", () => {
+    const r = reply((x) => { x.landKeep = landLine(`Keep ${LAND} lands: the curve is middling.}]}`); });
+    expect(applyStagesShape(checked(r), r, FACTS).landKeep).toBe(`Keep ${LAND} lands: the curve is middling.`);
+  });
 
   it("is replaced by the app's own sentence when it states another number, and the row still draws the figure", () => {
     const r = reply((x) => { x.landKeep = landLine(`Keep ${LAND + 1} lands: the curve is middling.`); });

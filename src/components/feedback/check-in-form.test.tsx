@@ -30,7 +30,6 @@ describe("CheckInForm", () => {
     for (const label of [...copy.ratingWords, ...copy.useOptions, ...copy.podOptions]) expect(screen.getByText(label)).toBeTruthy();
     expect(screen.getByRole("radio", { name: copy.ratingAria(4, "Good") })).toBeTruthy();
     expect(screen.getByText(copy.pickAny)).toBeTruthy();
-    expect(screen.getByText(copy.hint)).toBeTruthy();
     expect(screen.getByPlaceholderText(copy.morePlaceholder)).toBeTruthy();
     expect(sendButton().disabled).toBe(true);
   });

@@ -1,4 +1,7 @@
+import { cookies } from "next/headers";
 import { shellUserId } from "./shell-session";
+import { OpenSeedProvider } from "../decks/deck-open-seed";
+import { OPEN_COOKIE } from "../../lib/decks/open-entry";
 import { DeckToastStackHost } from "../decks/deck-toast-stack";
 import { CartToastStackHost } from "../decks/cart/cart-toast-stack";
 import { CollectionEditToast } from "../collection/edit-toast";
@@ -75,7 +78,7 @@ export default async function Shell({
 }: {
   children: React.ReactNode;
   // Resolved once in the root layout, which needs it for `<html data-theme>`
-  // anyway. Passing it down keeps the cookie read to one per request.
+  // anyway. Passing it down keeps the theme resolved once per request.
   theme: ThemeKey;
 }) {
   const userId = await shellUserId();
@@ -177,6 +180,8 @@ export default async function Shell({
   // An installed app carries the Home slot's count on its icon (push PR 5, G6), only with this reader's
   // PUSH_ENABLED on (`pushEnabled`, never `pushAvailable`: the key parsing stays off the pages' switch path, `flag.ts`).
   const pushOn = pushEnabled(env);
+  // The deck press this document answers, when a release turned it into a full load: the loading screen's first paint draws it.
+  const openSeed = (await cookies()).get(OPEN_COOKIE)?.value ?? null;
   // The stuck-loader diagnostic always watches (its switch retired): it changes nothing a reader sees.
   const stall = { deployment: process.env.VERCEL_DEPLOYMENT_ID ?? null };
 
@@ -229,9 +234,12 @@ export default async function Shell({
           {/* `min-h` makes the page at least one screen tall (the viewport less the phone header and the tab bar, or the
               window from `md`), so the notice always starts at or below the fold: present on every page, never in the
               way (R2). `--header-h` is the measured phone header, 0 on desktop where `md:` ignores it. */}
+          {/* Around <main>, whose own page-load fallback is the first thing that draws it. */}
+          <OpenSeedProvider raw={openSeed}>
           <ShellMain className="flex min-w-0 flex-1 flex-col min-h-[calc(100dvh-var(--header-h,79px)-var(--tabbar-h))] md:min-h-dvh">
             {children}
           </ShellMain>
+          </OpenSeedProvider>
           {/* The notice credits the reader's price store; a failed prefs read leaves Mana Pool. */}
           <FanContentNotice store={storeOf(prefs?.preferredStore)} />
         </div>

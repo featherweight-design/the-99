@@ -19,8 +19,8 @@ export type ScanInputs = {
   dark: boolean;
   /** The guess under the player's finger (V4), frozen while the press is down. */
   held: ScanGuess | null;
-  /** The card just added (V5), shown until the hook clears it. */
-  added: { name: string; owned?: { have: number; after: number } | null } | null;
+  /** The card just added (V5), shown until the hook lets it go (`addedLeft`, `ADDED_MS`). */
+  added: { guess: ScanGuess; owned?: { have: number; after: number } | null } | null;
   /** Copies of each card on the list, by oracle id. */
   onList: ReadonlyMap<string, number>;
   /** The card last added, and whether the frame has emptied since: unbroken view is a duplicate, not a new copy. */
@@ -34,8 +34,13 @@ export type ScanInputs = {
 export function scanScreen(i: ScanInputs): ScanScreen {
   if (i.blocked) return { kind: "blocked" };
   const scanning = (panel: Extract<ScanScreen, { kind: "scanning" }>["panel"]): ScanScreen => ({ kind: "scanning", panel, dark: i.dark });
-  if (i.added) return scanning({ kind: "added", name: i.added.name, owned: i.added.owned ?? null });
+  // Add another copy opens the step over the confirmation, which is there again if the step is turned down.
   if (i.choosing) return scanning({ kind: "choose", guess: i.choosing.guess, choices: i.choosing.choices });
+  if (i.added) {
+    // At least the copy just added: the list's own count may land a render after the add answers.
+    const count = Math.max(1, i.onList.get(i.added.guess.oracleId) ?? 0);
+    return scanning({ kind: "added", guess: i.added.guess, count, settling: i.server.kind === "looking" || i.server.kind === "retrying", owned: i.added.owned ?? null });
+  }
   if (i.held) return scanning({ kind: "sure", guess: i.held, held: true, again: againFor(i, i.held.oracleId) });
   const s = i.server;
   switch (s.kind) {
@@ -64,6 +69,35 @@ export function scanScreen(i: ScanInputs): ScanScreen {
     case "failed":
       return scanning({ kind: "looking" });
   }
+}
+
+/**
+ * Whether the scanner's newest state says the card just added is no longer the one in view, or null when it says
+ * nothing either way. A missed frame, a hand across the card and a lookup on its way say nothing, so the confirmation
+ * stands through them (Hugh, 2026-12-27: the panel flickered). The answer it was added from, or any sure answer naming
+ * it, is still that card; every other answer is another one. A lookup that struggles lets go, so a card put down in its
+ * place on a slow connection is seen being read. The frame emptying is not told here: the tracker says that itself.
+ */
+export function addedLeft(added: { oracleId: string; answer: object | null }, s: ServerState): boolean | null {
+  switch (s.kind) {
+    case "idle":
+    case "looking":
+      return null;
+    case "match":
+      return !(s.result === added.answer || (s.result.sure && s.result.guesses[0]?.oracleId === added.oracleId));
+    case "retrying":
+    case "refused":
+    case "failed":
+      return true;
+  }
+}
+
+/**
+ * Whether a frame's answer leaves the card just added unread: nothing answers, or the scanner is still working out
+ * what it sees with no lookup out. A lookup on its way is a wait, not a card gone.
+ */
+export function goesUnseen(s: ServerState, waiting: boolean): boolean {
+  return s.kind === "idle" || (s.kind === "looking" && !waiting);
 }
 
 function againFor(i: ScanInputs, oracleId: string): Extract<ScanPanel, { kind: "sure" }>["again"] {

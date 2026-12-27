@@ -5,7 +5,7 @@
 //
 // Download CSV is a Waits press (press registry): the file is the server's answer. The press draws the busy edge at once,
 // label kept, nothing dims and nothing is natively disabled; a second press while it waits is ignored. Past 2 s a line beside
-// it says a big collection takes a few seconds. On the answer the browser saves the file and the line names it. A refusal is a
+// it says it is still working on the file. On the answer the browser saves the file and the line names it. A refusal is a
 // `MutationError` line under the press (error placement W1: pressed in a modal, answered in it). Closing while it waits
 // aborts the fetch and draws nothing.
 

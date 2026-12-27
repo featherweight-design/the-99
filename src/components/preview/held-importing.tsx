@@ -57,7 +57,7 @@ const PANELS: Record<StateOf<"scanner">, ScanPanel | null> = {
   downloading: LOOKING, almostReady: LOOKING, reopening: LOOKING, looking: LOOKING, dark: LOOKING, darkNoLight: LOOKING,
   unsure: { kind: "unsure", agreeing: 1 },
   sure: { kind: "sure", guess: SOL_RING, held: false, again: null },
-  sameCard: { kind: "sure", guess: SOL_RING, held: false, again: { kind: "duplicate", count: 1 } },
+  sameCard: { kind: "added", guess: SOL_RING, count: 1, settling: false },
   secondCopy: { kind: "sure", guess: SOL_RING, held: false, again: { kind: "second", count: 1 } },
   notSure: { kind: "notSure", guesses: [SOL_RING, card("Mana Vault", "Artifact"), card("Thran Dynamo", "Artifact")], sleeves: true },
   token: { kind: "pickToken", guesses: [card("Goblin", "Token Creature — Goblin", { kind: "token", owned: 3 }), card("Treasure", "Token Artifact — Treasure", { kind: "token", owned: 0 })], listed: [0, 0] },
@@ -76,8 +76,8 @@ export function HeldScanner({ state }: { state: StateOf<"scanner"> }) {
       layout={layout}
       screen={panel === null ? { kind: "blocked" } : { kind: "scanning", panel, dark: state === "dark" || state === "darkNoLight" }}
       loading={LOADING[state] ?? null}
-      // Auto puts a second copy on the list without asking; Normal is where its own words show.
-      mode={state === "secondCopy" ? "normal" : "fast"}
+      // Auto puts a card on the list without asking; Normal is where the add presses' own words show.
+      mode={state === "secondCopy" || state === "sameCard" ? "normal" : "fast"}
       torch={{ available: state !== "darkNoLight", on: false }}
       count={state === "looking" ? 0 : 12}
       onMode={nothing} onTorch={nothing} onClose={nothing} onReview={nothing} onHold={nothing} onAdd={nothing} onCancelHold={nothing}

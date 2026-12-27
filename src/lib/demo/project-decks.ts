@@ -25,7 +25,7 @@ import type { PriceRead } from "../decks/price-query";
 import type { DeckDetail } from "../decks/read";
 import { commanderShoppingRows } from "../decks/shopping";
 import type { JobRowsByCard } from "../decks/job-tally";
-import type { RecommendedMix } from "../decks/mix";
+import type { MixRole, RecommendedMix } from "../decks/mix";
 import { deckCardComparator } from "../decks/sort-cards";
 import { DEFAULT_DECK_SORT } from "../decks/sort-memory";
 import type { FitsRead } from "../swaps/fits";
@@ -158,6 +158,9 @@ export function projectMana(data: ManaPanelData | null): DemoMana {
   return data;
 }
 
+/** One role's have and target, as the Top off groups read them. */
+export type TopOffFigure = { role: MixRole; have: number; target: number };
+
 /** Step 7, Zimone's deck: the Top off list's data props (`LastSlotsStrip` and `TopOffList`), as the builder derives them. */
 export type DemoTopOff = {
   /** The whole ranked pool in rank order, assembled as the page assembles it (`assembleTopOffCandidates`). */
@@ -170,6 +173,8 @@ export type DemoTopOff = {
   newestAsOf: Date | null;
   declaredBracket: Bracket | null;
   noteCounts: NoteCounts;
+  /** The deck's have and target per role (`runFiguresOf`), which the group heads say and order by. Absent in a file exported before the groups joined. */
+  figures?: readonly TopOffFigure[];
   /** The two plans the bulk pair's presses apply (`bulkFillOptions`'s answer for this deck), as the fixture's plans read them.
    *  Stored rather than recomputed: the plan needs the owned pool's oracle text and the commander's measured shape, which a
    *  browser has not got. The demo applies them to its own ticks and writes nothing. Absent in a file exported before the bulk
@@ -192,6 +197,8 @@ export function projectTopOff(input: {
   completions: ReadonlyMap<string, ComboPartner> | null;
   /** `readBulkPlans` over the deck, as `bulkFillOptions` reads it. */
   bulk: { collection: BulkPlan; best: BulkPlan };
+  /** The deck's have and target per role, as the page counts them. */
+  figures: TopOffFigure[];
   /** Each candidate's role (`topOffRoles`); absent, every row draws under Threats & synergy. */
   roles?: ReadonlyMap<string, import("../decks/top-off-groups").TopOffRole> | null;
 }): DemoTopOff {
@@ -206,7 +213,6 @@ export function projectTopOff(input: {
       availability: input.availability,
       candidateFacts: input.candidateFacts,
       completions: input.completions,
-      // The demo's export carries no role read yet: its rows draw under Threats & synergy.
       roles: input.roles ?? null,
     }),
     allNegative: poolEmptiedByNegativeCut({ ranked, inDeckOracleIds }),
@@ -216,6 +222,7 @@ export function projectTopOff(input: {
     newestAsOf: input.priced?.newestAsOf ?? null,
     declaredBracket: detail.declaredBracket,
     noteCounts: detail.noteCounts,
+    figures: input.figures,
     bulk: input.bulk,
   };
 }

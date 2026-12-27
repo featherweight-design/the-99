@@ -30,7 +30,7 @@ export type Projected = {
   /** Step 8: Which deck needs it most?, on the card the fixture shares between decks. */
   fits: DemoFits;
   /** The Precon Upgrade step (addendum A5): the precon's stored run on the fixture account. Absent on a format-2 file, or a format-3
-   *  one exported without the paid run: the step is then left out and the demo counts eight. */
+   *  one exported without the paid run: the step is then left out and the demo counts one fewer. */
   upgrade?: DemoUpgrade;
   // Step 5l-c's card details are not here: they are their own chunk (`card-details.ts`), fetched on the first press.
 };

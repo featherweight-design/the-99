@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { scanLoading, scanScreen, toScanGuess, type ScanInputs } from "./screen-state";
+import { addedLeft, goesUnseen, scanLoading, scanScreen, toScanGuess, type ScanInputs } from "./screen-state";
 import type { FileLoad, ModelLoad } from "../../../lib/scan/model-progress";
 import type { ServerState } from "../../../lib/scan/server-scan";
 
@@ -44,7 +44,23 @@ describe("scanScreen", () => {
 
   it("freezes a held guess over whatever the scanner now says, and shows an add until it clears", () => {
     expect(panel({ held: guess, server: { kind: "idle" } })).toEqual({ kind: "sure", guess, held: true, again: null });
-    expect(panel({ added: { name: "Sol Ring" }, held: guess })).toEqual({ kind: "added", name: "Sol Ring", owned: null });
+    expect(panel({ added: { guess }, held: guess })).toEqual({ kind: "added", guess, count: 1, settling: false, owned: null });
+    expect(panel({ added: { guess }, onList: new Map([[SOL.oracleId, 3]]), server: { kind: "looking" } })).toMatchObject({ kind: "added", count: 3, settling: true });
+  });
+
+  it("lets a confirmation go only for another answer or a lookup that struggles, never a missed frame or one on its way", () => {
+    const s = match(false);
+    const from = { oracleId: SOL.oracleId, answer: s.kind === "match" ? s.result : null };
+    expect(addedLeft(from, { kind: "idle" })).toBeNull();
+    expect(addedLeft(from, { kind: "looking" })).toBeNull();
+    // The unsure answer a card was picked from is still that card; another unsure answer is not, whatever it names.
+    expect(addedLeft(from, s)).toBe(false);
+    expect(addedLeft(from, match(false))).toBe(true);
+    // Read again, surely, it is the same card; another card's sure answer is not.
+    expect(addedLeft(from, match(true))).toBe(false);
+    expect(addedLeft({ ...from, oracleId: "other" }, match(true))).toBe(true);
+    expect(addedLeft(from, { kind: "retrying" })).toBe(true);
+    expect(addedLeft(from, { kind: "failed" })).toBe(true);
   });
 
   it("reads on past an answer turned down with None of these", () => {
@@ -141,5 +157,14 @@ describe("scanLoading (loading L1-L4)", () => {
     const checking = load({ from: "network", loaded: 3, total: 3, done: true }, { from: "cache" });
     expect(scanLoading(checking, false, true)).toMatchObject({ kind: "download" });
     expect(scanLoading(load({ from: "network", loaded: 3, total: 3, done: true }, { from: "cache", done: true }), false, true)).toMatchObject({ kind: "almost" });
+  });
+});
+
+describe("goesUnseen", () => {
+  it("counts a frame nothing answers, and a look with no lookup out, but never a wait or an answer", () => {
+    expect(goesUnseen({ kind: "idle" }, false)).toBe(true);
+    expect(goesUnseen({ kind: "looking" }, false)).toBe(true);
+    expect(goesUnseen({ kind: "looking" }, true)).toBe(false);
+    expect(goesUnseen(match(true), false)).toBe(false);
   });
 });

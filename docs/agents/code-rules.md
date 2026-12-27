@@ -172,3 +172,11 @@ Patterns to follow:
 - `src/components/settings/spares-section.tsx`: a `released` set drawn at the press for a list the reader edits in place.
 
 The probe, one per press: hold the Server Action reply for 2 s (`page.route` on the request carrying the `next-action` header) and press. An instant press asserts the lit state within one frame, with no loading state drawn, then forces a refusal and asserts the state rolls back and the refusal shows where `error-placement.md` puts it. A waits press asserts the acknowledged (pressed or busy) state within one frame. Each probe must fail with the fix reverted; run it at phone and desktop width. `scripts/probe-maybe-entry.mjs` is the reference.
+
+## The app never promises a time
+
+Hugh, 2026-12-26: "I think we generally shouldn't promise times in the app. Stuff like "usually under 20 seconds" isn't
+something we need to say and, if we don't meet it, it looks like we're under delivering." So no copy says how long a run, a
+download, a payment or a fix will take, or how quick something is for the player. A wait says what is happening and that the
+result is kept. Facts stay: when a code, an invite or a credit expires or comes back, how long to wait before trying again,
+and the deletion times the Privacy page commits to. `src/lib/copy/no-time-promises.test.ts` holds the app's copy files to it.

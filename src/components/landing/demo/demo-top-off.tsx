@@ -10,15 +10,17 @@ import { useId, useState } from "react";
 
 import { CardDetailTrigger } from "../../cards/card-detail-context";
 import { TopOffFrame } from "../../decks/top-off-frame";
-import { CandidateRowView, DeclinedRow } from "../../decks/top-off-rows";
+import { CandidateRowView, DeclinedRow, TopOffGroupHead, groupLabel } from "../../decks/top-off-rows";
 import { useIsDesktop } from "../../ui/use-is-desktop";
 import { topOffCopy } from "../../../lib/copy/top-off";
 import { formatCents, summarisePrices } from "../../../lib/decks/price";
 import { canSeed } from "../../../lib/decks/last-slots";
+import { groupTopOff } from "../../../lib/decks/top-off-groups";
 import type { DemoTopOff } from "../../../lib/demo/project-decks";
 import { declineRow, demoBulk, drawnPool, liveTicks, toggleTick } from "./demo-top-off-state";
 
 const noop = () => {};
+const NONE: ReadonlySet<string> = new Set();
 
 export function DemoTopOffList({ topOff }: { topOff: DemoTopOff }) {
   const listId = useId();
@@ -47,6 +49,41 @@ export function DemoTopOffList({ topOff }: { topOff: DemoTopOff }) {
         : ownedCount === 0
           ? topOffCopy.commit.nothingTickedUnowned(String(pool.length))
           : topOffCopy.commit.nothingTicked;
+
+  // The app's own groups, in its order; every group fits, so none has a Show all.
+  const groups = groupTopOff({ pool, maybeIds: NONE, figures: topOff.figures ?? [], pinned: NONE });
+  const byId = new Map(pool.map((c) => [c.oracleId, c]));
+  const drawRow = (c: (typeof pool)[number]) => {
+    if (declined.has(c.oracleId)) {
+      return <DeclinedRow key={c.oracleId} name={c.name} disabled={false} onRestore={() => setDeclined((d) => { const n = new Set(d); n.delete(c.oracleId); return n; })} />;
+    }
+    const isTicked = live.has(c.oracleId);
+    return (
+      <CandidateRowView
+        key={c.oracleId}
+        candidate={c}
+        ticked={isTicked}
+        inert={!isTicked && atCap}
+        inflight={false}
+        capLineId={capLineId}
+        newestAsOf={newestAsOf}
+        declaredBracket={declaredBracket}
+        noteCounts={noteCounts}
+        isDesktop={isDesktop}
+        nameTrigger={(className) => (
+          <CardDetailTrigger oracleId={c.oracleId} name={c.name} imageUri={c.imageUri} siblings={siblings} preview title={c.name} testId="top-off-name" className={className}>
+            {c.name}
+          </CardDetailTrigger>
+        )}
+        onToggle={() => setTicked(toggleTick(live, c.oracleId, openSlots))}
+        onDecline={() => {
+          const next = declineRow(live, declined, c.oracleId);
+          setTicked(next.ticked);
+          setDeclined(next.declined);
+        }}
+      />
+    );
+  };
 
   return (
     // A transformed box is the containing block of the commit bar's `fixed` phone position, so the bar pins to the foot of this
@@ -77,37 +114,12 @@ export function DemoTopOffList({ topOff }: { topOff: DemoTopOff }) {
         onCancel={noop}
         errorMessage={null}
       >
-        {pool.map((c) => {
-          if (declined.has(c.oracleId)) {
-            return <DeclinedRow key={c.oracleId} name={c.name} disabled={false} onRestore={() => setDeclined((d) => { const n = new Set(d); n.delete(c.oracleId); return n; })} />;
-          }
-          const isTicked = live.has(c.oracleId);
-          return (
-            <CandidateRowView
-              key={c.oracleId}
-              candidate={c}
-              ticked={isTicked}
-              inert={!isTicked && atCap}
-              inflight={false}
-              capLineId={capLineId}
-              newestAsOf={newestAsOf}
-              declaredBracket={declaredBracket}
-              noteCounts={noteCounts}
-              isDesktop={isDesktop}
-              nameTrigger={(className) => (
-                <CardDetailTrigger oracleId={c.oracleId} name={c.name} imageUri={c.imageUri} siblings={siblings} preview title={c.name} testId="top-off-name" className={className}>
-                  {c.name}
-                </CardDetailTrigger>
-              )}
-              onToggle={() => setTicked(toggleTick(live, c.oracleId, openSlots))}
-              onDecline={() => {
-                const next = declineRow(live, declined, c.oracleId);
-                setTicked(next.ticked);
-                setDeclined(next.declined);
-              }}
-            />
-          );
-        })}
+        {groups.map((g) => (
+          <div key={g.key} role="group" aria-label={groupLabel(g.key)} className="flex flex-col gap-[6px] md:gap-[5px]">
+            <TopOffGroupHead groupKey={g.key} label={groupLabel(g.key)} count={g.ids.length} coverage={g.coverage} isDesktop={isDesktop} showAll={null} />
+            {g.ids.map((id) => drawRow(byId.get(id)!))}
+          </div>
+        ))}
       </TopOffFrame>
     </div>
   );

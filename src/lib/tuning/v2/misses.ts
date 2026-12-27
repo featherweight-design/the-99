@@ -8,7 +8,7 @@ import { reportSurvived } from "../../sentry/survived";
 
 /**
  * Suggested changes runs that found nothing to apply ("misses"), per player over the last day (Hugh, 2026-12-26: "we want
- * to protect the system"). A miss gives both credits back and still costs us a run, so a player can repeat a poor request
+ * to protect the system"). A miss gives its credits back and still costs us a run, so a player can repeat a poor request
  * at our cost. Nobody is stopped: past `FREE_MISSES`, a miss keeps `FEW_UNITS`, which is about what it costs. A run that
  * finds swaps, and one that failed on our side, are never misses.
  */

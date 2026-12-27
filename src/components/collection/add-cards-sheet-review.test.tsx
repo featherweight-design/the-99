@@ -25,6 +25,8 @@ vi.mock("../../app/collection/edit-actions", () => ({
 vi.mock("../../app/decks/assignment-actions", () => ({ assignCopy: vi.fn() }));
 vi.mock("../shell/pending-push", () => ({ usePendingPush: () => ({ go: vi.fn() }) }));
 // The scanner is its own surface: here it hands the sheet a scanned card with what the scan saw, and its ways out.
+// The scanner's models never load here.
+vi.mock("./scan/frame-reader", () => ({ useScanReader: () => ({ read: async () => null, ready: false }) }));
 vi.mock("./scan/card-scanner", () => ({
   CardScanner: (p: {
     onAdd: (g: typeof SOL, m: "fast" | "normal", s: typeof CAPTURE) => Promise<boolean>;

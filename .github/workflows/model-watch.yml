@@ -1,0 +1,48 @@
+name: Weekly AI model check
+
+# FREE and REPORT ONLY. Reads Anthropic's model list (no message is sent, so no tokens are spent) and opens one issue,
+# assigned to Hugh, per new or retiring model that affects a tool. It never tests a model and never switches one: what
+# happens next is `docs/agents/model-updates.md`. An issue title is used once, open or closed, so nothing repeats weekly.
+on:
+  schedule:
+    # Mondays 14:41 UTC, off the hour where scheduled jobs contend.
+    - cron: '41 14 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: model-watch
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Compare the model list with the models in use
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # The models in use are read from the modules that call them, some of which open the pool on import. No query runs.
+          DATABASE_URL: postgres://stub:stub@localhost/stub
+        run: pnpm check:models --findings "$RUNNER_TEMP/findings.json"
+      - name: Open an issue for each new finding
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Posting labels[] does not create a missing label, so make it first (422 when it exists: fine).
+          gh api -X POST "repos/$GITHUB_REPOSITORY/labels" -f name=ai-models -f color=5319E7 -f description="Weekly AI model check" > /dev/null 2>&1 || true
+          gh api --paginate "repos/$GITHUB_REPOSITORY/issues?labels=ai-models&state=all&per_page=100" -q '.[].title' > "$RUNNER_TEMP/titles.txt"
+          jq -c '.[]' "$RUNNER_TEMP/findings.json" | while read -r finding; do
+            title=$(jq -r .title <<< "$finding")
+            if grep -Fxq -- "$title" "$RUNNER_TEMP/titles.txt"; then echo "already reported: $title"; continue; fi
+            jq '. + {labels: ["ai-models"], assignees: ["HartiganHM"]}' <<< "$finding" | gh api -X POST "repos/$GITHUB_REPOSITORY/issues" --input - -q .html_url
+          done

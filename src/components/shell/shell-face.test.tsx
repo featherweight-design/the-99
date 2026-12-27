@@ -3,7 +3,7 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }), headers: async () => new Headers() }));
 vi.mock("../../lib/shell/prefs", () => ({ readShellPrefs: async () => ({ spentMoments: [], installed: false }) }));
 vi.mock("../../lib/social/after-game", () => ({ friendsAfterGameDue: async () => false }));
 vi.mock("next/navigation", async (importOriginal) => ({

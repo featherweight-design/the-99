@@ -11,7 +11,7 @@ import { intentTooLong, SUGGESTED_CHANGES_TOOL, TUNING_MODEL } from "./limits";
 import { PROMPT_VERSION, PROMPT_VERSION_V2 } from "./prompt-version";
 import type { V2Side } from "./v2/engine";
 import type { BracketAim } from "./v2/bracket-aim";
-import { RUN_UNITS } from "./v2/charge";
+import { unitsFor } from "./v2/charge";
 import type { ValidatedSuggestion, ValidationReport } from "./validate";
 
 /**
@@ -115,7 +115,7 @@ export async function startRun(
     const handle = await db.transaction(async (tx): Promise<RunHandle> => {
       await assertSomeCardOpen(tx, deckId);
       const unit = opts.v2
-        ? await reserveModelCall(tx, userId, "suggested_changes_v2", TUNING_MODEL, now, "player", RUN_UNITS)
+        ? await reserveModelCall(tx, userId, "suggested_changes_v2", TUNING_MODEL, now, "player", unitsFor(opts.v2.requestedCount))
         : await reserveModelCall(tx, userId, "tuning", TUNING_MODEL, now);
       if ("refused" in unit) throw new AllowanceSpentError(unit.refused, unit.costs);
       const [row] = await tx.insert(deckSuggestionRuns).values({

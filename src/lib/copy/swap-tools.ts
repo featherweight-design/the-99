@@ -201,7 +201,7 @@ export const swapToolsCopy = {
     failed: {
       tag: "didn’t load",
       heading: "The stand-ins didn’t come back",
-      body: "We couldn’t read prices and your collection just now. It isn’t something you did, and it usually clears in a moment.",
+      body: "We couldn’t read prices and your collection just now. It isn’t something you did. Try again in a moment.",
       kept: (cut: string) => `${cut} is still in the deck, and nothing was changed.`,
     },
     retry: "Try again",
@@ -286,7 +286,7 @@ export const swapToolsCopy = {
     /** F4: the stand-ins sheet's failed shape and tag, its two sentences about decks instead of prices. */
     failed: {
       heading: "Your decks didn’t come back",
-      body: "We couldn’t read your decks just now. It isn’t something you did, and it usually clears in a moment.",
+      body: "We couldn’t read your decks just now. It isn’t something you did. Try again in a moment.",
     },
     /**
      * FIND A DECK, WITH A READ (handoff `design_handoff_the99_find_a_deck_read`, R2): the view inside

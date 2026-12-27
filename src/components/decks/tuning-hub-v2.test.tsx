@@ -32,7 +32,7 @@ const suggested = (v2: { at: number; over: number; onTopOff?: () => void }): Hub
 const cuts = (over: number): HubToolSpec => ({ tool: "cuts", panel: <h2 id="cuts-heading">Proposed cuts</h2>, over, total: 100 + over });
 
 describe("TuningHub, Suggested changes v2's tile", () => {
-  it("at 99: live, with v2's purpose line and v2's cost (2 credits a run)", async () => {
+  it("at 99: live, with v2's purpose line and v2's cost (1 or 2 credits a run)", async () => {
     render(<TuningHub deckId="d" drawn tools={[suggested({ at: 99, over: 0 }), cuts(0)]} />);
     await waitFor(() => expect(read).toHaveBeenCalled());
     expect(tileOf("suggested").tagName).toBe("BUTTON");
@@ -42,7 +42,7 @@ describe("TuningHub, Suggested changes v2's tile", () => {
   });
 
   it("no credits for a run: inert, says why, and links to credits and to Consider", async () => {
-    read.mockResolvedValue({ suggested_changes: null, proposed_cuts: null, allowance: { used: 0, limit: 1, reopensAt: null, nextAt: null, payments: true } });
+    read.mockResolvedValue({ suggested_changes: null, proposed_cuts: null, allowance: { used: 0, limit: 0, reopensAt: null, nextAt: null, payments: true } });
     render(<TuningHub deckId="d" drawn tools={[suggested({ at: 99, over: 0 }), { tool: "consider", panel: <p>consider panel</p> } as HubToolSpec, cuts(0)]} />);
     await waitFor(() => expect(tileOf("suggested").hasAttribute("data-inert")).toBe(true));
     const t = tileOf("suggested");

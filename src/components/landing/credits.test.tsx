@@ -85,7 +85,7 @@ describe("Credits", () => {
     expect(screen.getByTestId("landing-credits").textContent).not.toMatch(/\$\d/);
   });
 
-  it("states the cost of each paid tool, Suggested changes as 2 credits", () => {
+  it("states the cost of each paid tool, Suggested changes as 1 or 2 credits", () => {
     render(<Credits claims={ON} />);
     expect(screen.getByText(c.suggestedV2)).toBeInTheDocument();
     expect(screen.getAllByText(c.one)).toHaveLength(4);
@@ -118,6 +118,7 @@ describe("Credits", () => {
       const rows = screen.getAllByRole("listitem").map((li) => li.textContent ?? "").filter((t) => t.includes("credit"));
       const paid = listedTools({ units: 2 });
       expect(paid.map((t) => runCost(t, true, 2))).toEqual([3, 2, 2, 1, 1, 1, 1]);
+      expect(paid.slice(0, 3).map((t) => t.id)).toEqual(["guided", "upgrade", "suggested"]);
       expect(listedTools({ units: 2 }, "up").map((t) => runCost(t, true, 2))).toEqual([1, 1, 1, 1, 2, 2, 3]);
       paid.forEach((t, i) => expect(rows.at(i - paid.length)).toContain("row" in t ? t.row : t.name));
       const first = rows.at(-paid.length);
@@ -158,7 +159,8 @@ describe("Credits", () => {
     it("with welcome credits off draws no strip, and the row and its cost still show", () => {
       render(<Credits claims={{ ...UP, welcome: null }} />);
       expect(screen.queryByText(c.costStrip)).toBeNull();
-      expect(screen.getAllByText(landingCopy.credits.many(2))).toHaveLength(2);
+      expect(screen.getAllByText(landingCopy.credits.many(2))).toHaveLength(1);
+      expect(screen.getAllByText(landingCopy.credits.suggestedV2)).toHaveLength(1);
       expect(screen.getAllByText(landingCopy.credits.many(3))).toHaveLength(1);
     });
     it("off, the section is as shipped: the five paid rows, no strip, no Upgrade or Guided build", () => {

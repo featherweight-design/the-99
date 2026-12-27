@@ -21,7 +21,7 @@ import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
 const copy = deckAnalysisCopy.panel;
 const AT = new Date().toISOString();
 const onRequest = vi.fn();
-type Extra = Partial<Pick<React.ComponentProps<typeof AnalysisPanel>, "pressNote" | "hold" | "overviewReady" | "overview" | "declaration" | "compact" | "noteWaits">>;
+type Extra = Partial<Pick<React.ComponentProps<typeof AnalysisPanel>, "pressNote" | "hold" | "overviewReady" | "overview" | "declaration" | "noteWaits">>;
 const panel = (state: ProfileState, extra: Extra = {}) => (
   <CardDetailProvider fetchCard={async () => null}>
     <AnalysisPanel state={state} onRequest={onRequest} {...extra}>
@@ -39,17 +39,7 @@ const ready = (over: Partial<{ fresh: boolean; versionNumber: number | null }> =
 beforeEach(() => onRequest.mockClear());
 
 describe("AnalysisPanel", () => {
-  // The landing demo's step 5: the verdict and the overview, and nothing after them.
-  it("compact draws the verdict and the overview slot but no climb, findings or benchmarks", () => {
-    draw({ kind: "ready", ...reading(), benchmarks: benchmarksWire() } as ProfileState, { compact: true, overview: <p data-testid="ov">overview</p> });
-    expect(screen.getByTestId("verdict-cell")).toBeInTheDocument();
-    expect(screen.getByTestId("ov")).toBeInTheDocument();
-    expect(screen.queryByTestId("climb-cell")).toBeNull();
-    expect(screen.queryByTestId("findings-block")).toBeNull();
-    expect(screen.queryByText(deckBenchmarksCopy.heading)).toBeNull();
-  });
-
-  it("without compact the same reading draws the climb", () => {
+  it("a reading draws the climb", () => {
     draw(ready(), { overview: <p>overview</p> });
     expect(screen.getByTestId("climb-cell")).toBeInTheDocument();
   });

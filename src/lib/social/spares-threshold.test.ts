@@ -16,7 +16,7 @@ const m = vi.hoisted(() => ({
 vi.mock("../../db", () => {
   const GRANTS = ["user_fran", "user_gus"].map((userId) => ({
     userId, publicId: `pub_${userId}`, displayName: userId === "user_fran" ? "Fran" : "Gus",
-    commanderOracleId: null, commanderName: null, commanderArt: null, pods: ["Game night"],
+    commanderOracleId: null, commanderName: null, commanderArt: null, pods: ["Garden club"],
   }));
   const chain = (): unknown => new Proxy(() => {}, {
     get: (_t, prop) => (prop === "then" ? (resolve: (v: unknown) => void) => resolve(GRANTS) : () => chain()),

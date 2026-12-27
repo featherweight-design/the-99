@@ -33,7 +33,7 @@ export const pushSettingsCopy = {
   sheet: {
     title: "Add The 99 to your Home Screen",
     close: "Close",
-    line: "iPhone sends push only to apps on the Home Screen. It takes a moment, and your selections are kept.",
+    line: "iPhone sends push only to apps on the Home Screen. Your selections are kept.",
     steps: [
       { lead: "Tap", glyph: "share", strong: "", rest: " Share in Safari’s bar.", small: "" },
       { lead: "Choose", glyph: "add", strong: "Add to Home Screen", rest: ".", small: "Scroll the list if you don’t see it." },

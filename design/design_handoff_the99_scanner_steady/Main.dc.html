@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Today and proposed</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:952px;min-height:1480px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">Card scanner: one steady confirmation</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">After a scan, one panel stays up until you move on. The same few seconds, today and proposed, at real speed.</p>
+</div><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button type="button" onClick="{{ toggle }}" style="font:600 14px 'IBM Plex Sans',sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid #3A3F4D;background:#171A22;color:#E6E8F0;cursor:pointer">{{ playLabel }}</button><button type="button" onClick="{{ flip }}" style="font:600 14px 'IBM Plex Sans',sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid #3A3F4D;background:#171A22;color:#E6E8F0;cursor:pointer">{{ modeLabel }}</button><span style="font-size:14px;color:#B1B6C7">{{ note }}</span></div><div style="display:flex;gap:56px;align-items:flex-start;flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Today</h2><span style="font:500 13px 'IBM Plex Mono',monospace;color:#959AAD">{{ time }}</span></div>
+<div style="position:relative;width:390px;height:844px;border-radius:14px;overflow:hidden;border:1px solid #262A35">
+<sc-for list="{{ today }}" as="s" hint-placeholder-count="1"><img src="{{ s.src }}" alt="{{ s.alt }}" style="position:absolute;inset:0;width:390px;height:844px;opacity:{{ s.o }}"></sc-for>
+</div></div>
+<div style="display:flex;flex-direction:column;gap:12px;width:390px;flex:none">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Proposed</h2><span style="font:500 13px 'IBM Plex Mono',monospace;color:#959AAD">{{ time }}</span></div>
+<div style="position:relative;width:390px;height:844px;border-radius:14px;overflow:hidden;border:1px solid #262A35">
+<sc-for list="{{ proposed }}" as="s" hint-placeholder-count="1"><img src="{{ s.src }}" alt="{{ s.alt }}" style="position:absolute;inset:0;width:390px;height:844px;opacity:{{ s.o }}"></sc-for>
+</div></div></div><section style="flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:24px 26px;border:1px solid #262A35;border-radius:14px;background:#11131A">
+<h2 style="margin:0;font:600 18px 'IBM Plex Sans',sans-serif;color:#E6E8F0">How it works</h2>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">1</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>One panel.</b> The one you see today after 0.8 seconds now shows from the first moment. The short &ldquo;Next card.&rdquo; panel before it goes.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">2</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>It stays</b> while the card is held up, even if the camera loses focus or a hand passes.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">3</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>It goes</b> when the card leaves the frame or another card is read. Removing the card from the list clears it too.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">4</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>The outline stays green</b> while the panel is up. Today it goes back to dashes.</p>
+</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<span style="flex:none;min-width:30px;text-align:center;font:600 13px 'IBM Plex Mono',monospace;color:#0A0B0F;background:#E8A25C;border-radius:6px;padding:3px 7px">5</span>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#C9CDDA"><b>Tokens</b> get the same panel for a moment, with &ldquo;Next card.&rdquo; Then &ldquo;Which token is it?&rdquo; comes back, as you approved.</p>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":952,"height":1480}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { t: 0, play: false, mode: 'f' }; }
+componentDidMount() {
+this.mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+this.onMq = () => this.setState({ play: !this.mq.matches, t: this.mq.matches ? 3000 : this.state.t });
+this.mq.addEventListener('change', this.onMq); this.onMq();
+this.id = setInterval(() => { if (this.state.play) this.setState((s) => ({ t: (s.t + 100) % 6000 })); }, 100);
+}
+componentWillUnmount() { clearInterval(this.id); this.mq.removeEventListener('change', this.onMq); }
+renderVals() {
+const S = {"look-f-390": "art/look-f-390.webp", "base-a-f-390": "art/base-a-f-390.webp", "base-b-f-390": "art/base-b-f-390.webp", "base-c-f-390": "art/base-c-f-390.webp", "prop-a-f-390": "art/prop-a-f-390.webp", "prop-c-f-390": "art/prop-c-f-390.webp", "base-a-n-390": "art/base-a-n-390.webp", "base-b-n-390": "art/base-b-n-390.webp", "base-c-n-390": "art/base-c-n-390.webp", "prop-a-n-390": "art/prop-a-n-390.webp", "prop-c-n-390": "art/prop-c-n-390.webp"};
+const { t, play, mode: m } = this.state;
+const at = (list) => list.filter((x) => t >= x[0]).pop()[1];
+const today = at([[0, 'base-a'], [800, 'base-b'], [2200, 'base-c'], [2900, 'base-b'], [4000, 'base-c'], [4500, 'base-b']]);
+const prop = at([[0, 'prop-a'], [2200, 'prop-c'], [2900, 'prop-a'], [4000, 'prop-c'], [4500, 'prop-a']]);
+const stack = (t0, now) => ['a', 'b', 'c'].map((x) => t0 + '-' + x).filter((k) => S[k + '-' + m + '-390']).map((k) => ({ src: S[k + '-' + m + '-390'], alt: k === now ? 'Scanner frame' : '', o: k === now ? 1 : 0 }));
+const lost = (t >= 2200 && t < 2900) || (t >= 4000 && t < 4500);
+return { today: stack('base', today), proposed: stack('prop', prop), time: (t / 1000).toFixed(1) + 's',
+playLabel: play ? 'Pause' : 'Play', modeLabel: m === 'f' ? 'Show Normal' : 'Show Auto',
+toggle: () => this.setState({ play: !play }), flip: () => this.setState({ mode: m === 'f' ? 'n' : 'f', t: 0 }),
+note: lost ? 'The camera loses focus for a moment.' : t < 800 ? 'The card is added.' : 'The card is still held up.' };
+}
+}
+</script>
+</body>
+</html>
