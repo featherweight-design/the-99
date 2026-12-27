@@ -23,6 +23,11 @@ describe("parseOpenEntry", () => {
     expect(parseOpenEntry(entry(), 1000 + OPEN_TTL_MS + 1)).toBeNull();
   });
 
+  it("skips the age with no clock given, as the server reads the cookie copy", () => {
+    expect(parseOpenEntry(entry(), null)?.facts.name).toBe("Scrappy Survivors");
+    expect(parseOpenEntry(entry({ to: "d2" }), null)).toBeNull();
+  });
+
   it("drops a malformed partnerName and keeps an entry with a null or absent one", () => {
     const withPartner = (partnerName: unknown) => entry({ facts: { ...facts, partnerName } as unknown as OpenFacts });
     expect(parseOpenEntry(withPartner(7), 1001)?.facts.partnerName).toBeUndefined();
