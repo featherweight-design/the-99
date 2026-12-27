@@ -128,7 +128,7 @@ export function HeldDelete({ state }: { state: StateOf<"deleteAccount"> }) {
 
 export function HeldReport({ state }: { state: StateOf<"report"> }) {
   const draft: ReportDraft = {
-    what: "", setWhat: nothing, doing: "", setDoing: nothing, phase: state === "sent" ? "sent" : "form", ready: false, send: async () => {}, clearToast: nothing, toast: null,
+    what: "", setWhat: nothing, doing: "", setDoing: nothing, phase: state === "sent" ? "sent" : "form", ready: false, dirty: false, send: async () => {}, clearToast: nothing, toast: null,
   };
   return (
     <div className="mx-auto w-full max-w-[520px] px-[16px] py-[20px]">

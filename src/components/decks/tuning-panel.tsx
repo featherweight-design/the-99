@@ -1356,6 +1356,11 @@ export function TuningPanel({
       <>
       {/* A rerun that failed leaves the earlier set on screen: its failure is said above it, as a v10 set's is. */}
       {failure ? (refusal ? <AnalysisBanner variant="note" sentence={refusal} /> : <Failure failure={failure} />) : null}
+      {failure && !live && state.lastOkAt ? (
+        <h3 data-sc-from-run="" className="m-0 mt-[18px] font-display text-[15px] font-semibold" style={{ color: "var(--fg)" }}>
+          {v2Copy.fromRun(localDay(state.lastOkAt))}
+        </h3>
+      ) : null}
       <SuggestedChangesRun
         key={runId}
         runId={runId}

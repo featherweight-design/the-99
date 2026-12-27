@@ -104,7 +104,7 @@ describe("CreatePicker — phone bottom stack", () => {
     const { container } = render(<CreatePicker legalCommanders={commanders} />);
     const footer = screen.getByTestId("create-picker-dock");
 
-    expect(footer).toHaveTextContent(addPanelCopy.createPicker.dockSummaryEmpty);
+    expect(footer).toHaveTextContent(addPanelCopy.createPicker.needsCommander);
     // The name field is the thing that used to live here. It belongs to the
     // scrolling flow now — in the dock it would resize on selection.
     expect(footer.querySelector("#picker-deck-name-mobile")).toBeNull();
@@ -115,6 +115,19 @@ describe("CreatePicker — phone bottom stack", () => {
       addPanelCopy.createPicker.dockSummary("Greta, Sweettooth Scourge", "Golgari"),
     );
     expect(footer.querySelector("#picker-deck-name-mobile")).toBeNull();
+  });
+
+  it("says what a dim Create deck is waiting for, under the button and on the dock", () => {
+    const { container } = render(<CreatePicker legalCommanders={commanders} />);
+    const line = () => container.querySelector("#picker-missing");
+    const dock = screen.getByTestId("create-picker-dock");
+    expect(line()).toHaveTextContent(addPanelCopy.createPicker.needsCommander);
+    fireEvent.click(screen.getByRole("button", { name: /Greta/ }));
+    expect(line()).toHaveTextContent(addPanelCopy.createPicker.needsName);
+    expect(dock).toHaveTextContent(addPanelCopy.createPicker.needsName);
+    fireEvent.change(container.querySelector("#picker-deck-name") as HTMLElement, { target: { value: "Food Fight" } });
+    expect(line()).toBeNull();
+    expect(dock).not.toHaveTextContent(addPanelCopy.createPicker.needsName);
   });
 
   it("puts the relocated name field above the list, which scrolls without end", () => {

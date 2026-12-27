@@ -32,6 +32,11 @@ export const reportCopy = {
   // A signed-out visitor over the cap: the volume, not a fault, and it eases. No time promised, no machinery named. Copy-reviewed (report-d).
   failedLimited: "Lots of reports just now. Try again later.",
   retry: "Try again",
+  // Closing with something typed and not sent (Hugh, 2026-12-26), in the Edit copies sheet's words.
+  discardTitle: "Discard this report?",
+  discardBody: "It’s not sent yet. Close now and what you typed is gone.",
+  discard: "Discard",
+  keep: "Keep editing",
   // The error code line of the crash screen and of /report (small items 8, board 6: C1, R1, R4): drawn only when there is a code. Both strings are the board's, verbatim:
   // `codeLine` under the crash screen's notice (C1, C2), `sentWithCode` under the /report form (R1, R3, R4).
   codeLine: (digest: string) => `error ${digest}`,

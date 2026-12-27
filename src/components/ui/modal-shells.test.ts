@@ -74,6 +74,7 @@ export const SHELLS: Shell[] = [
   sheetOverride("DeckFilterSheet", "src/components/decks/deck-filter-sheet.tsx"),
   sheetOverride("IssueInspector (phone)", "src/components/collection/issue-inspector.tsx"),
   { name: "FolderCreateDialog", file: "src/components/decks/folder-create-dialog.tsx", box: 'role="dialog"', noBody: "a heading, one name field, an error line and two buttons: nothing in it grows" },
+  { name: "DiscardQuestion", file: "src/components/ui/discard-question.tsx", box: 'role="alertdialog"', noBody: "a title, one sentence and two buttons: nothing in it grows" },
   // App-wide by reach: one provider mounts each. The card modal is the desktop card dialog and, below md, the phone
   // card-details sheet (the same box, full height).
   { name: "Card modal / card-details sheet", file: "src/components/cards/card-modal.tsx", box: 'role="dialog"', bodyFiles: ["src/components/cards/card-modal-sheet.tsx"] },

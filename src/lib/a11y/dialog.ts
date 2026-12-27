@@ -868,7 +868,7 @@ export function useDialogA11y(
 
   // Focus initialFocusRef when provided (avoids a visible focus flash on the
   // first DOM-order focusable); otherwise fall back to the first visible child that is
-  // not a text-entry control. Only a search field may take focus on its own, and it
+  // not a text-entry control. Only a search field (and New folder's name) may take focus on its own, and it
   // names itself with `initialFocusRef`; the fallback never lands in a field.
   useEffect(() => {
     if (inert) return;

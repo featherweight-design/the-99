@@ -6,6 +6,7 @@ import { sendProblemReport } from "../../app/feedback-actions";
 import { reportCopy as copy } from "../../lib/copy/report";
 import { DOING_MAX, WHAT_MAX, type ReportSource } from "../../lib/feedback/report-rule";
 import type { SocialToastState } from "../social/social-toast";
+import { DiscardQuestion } from "../ui/discard-question";
 import { held, waiting } from "../ui/pending-mark";
 import { SteadyLabel } from "../ui/steady-label";
 import { captureEngagement } from "../../lib/analytics/posthog";
@@ -94,6 +95,8 @@ export function useReportDraft({ source, digest, eventId, page }: ReportDraftOpt
     doing,
     phase,
     ready,
+    /** Something is typed and not sent, so leaving asks first. */
+    dirty: phase === "form" && (what.trim().length > 0 || doing.trim().length > 0),
     toast,
     send,
     clearToast: () => setToast(null),
@@ -106,6 +109,13 @@ export function useReportDraft({ source, digest, eventId, page }: ReportDraftOpt
       setToast(null);
     },
   };
+}
+
+/** The question a half-written report asks before it is dropped, over the sheet and over `/report` alike. */
+export function DiscardReport({ onDiscard, onKeep }: { onDiscard: () => void; onKeep: () => void }) {
+  return (
+    <DiscardQuestion title={copy.discardTitle} body={copy.discardBody} discardLabel={copy.discard} keepLabel={copy.keep} onDiscard={onDiscard} onKeep={onKeep} />
+  );
 }
 
 export function ReportBody({

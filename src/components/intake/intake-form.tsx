@@ -12,7 +12,7 @@
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { SteadyLabel } from "../ui/steady-label";
 import { CHOOSE_WORDS_ID } from "./choose-intro";
-import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 
 import { PRIMARY } from "../ui/button";
 import { ColourControl } from "../commanders/rack/colour-control";
@@ -31,6 +31,7 @@ import { ThemeJoinControl } from "./theme-join";
 import { ThemePicker } from "./theme-picker";
 
 import { closedBy, formLine, type Standing } from "../../lib/intake/standing";
+import { useSearching, type ChooseSearch } from "./choose-form-page";
 import { submitChoose } from "../../app/decks/new/choose/actions";
 import { formReachData } from "../../app/decks/new/choose/form-reach-actions";
 import { formReachCaption, type FormReachData } from "../../lib/intake/form-reach";
@@ -86,6 +87,8 @@ export function IntakeForm({
   standing?: Standing | null;
 }) {
   const [submitting, startSubmit] = useTransition();
+  const showSearching = useSearching();
+  const askedRef = useRef<ChooseSearch | null>(null);
   // Synchronous, as commit-sheet's is: `submitting` is a transition update and is not visible to a
   // second press in the same tick, so a double click would begin two reads and land the second on
   // the unread results. This ref covers that window and nothing else.
@@ -222,6 +225,7 @@ export function IntakeForm({
     // The action redirects; it returns only when it refused a malformed or over-long ask, which
     // this form cannot send (its box is capped, and the address bound is far past the cap).
     // A return or a failure releases the press; a redirect leaves the page.
+    askedRef.current = { query, paid };
     startSubmit(async () => {
       try { await submitChoose(query); } finally { inFlightRef.current = false; setSent(null); }
     });
@@ -247,6 +251,12 @@ export function IntakeForm({
 
   // Paid or not as the press WAS when pressed, while its request is in flight.
   const pressPaid = submitting && sent ? sent.paid : paid;
+  // The page draws the results' loading shapes from the press until the transition settles (`ChooseFormPage`). Before
+  // paint, so no frame shows the form still standing, and off `submitting` rather than the action's own return: a redirect
+  // returns first and commits after, and the form must not flash back between them.
+  useLayoutEffect(() => {
+    showSearching?.(submitting ? askedRef.current : null);
+  }, [submitting, showSearching]);
   // THE PRESS ANSWERS AT ONCE. The submit is a Server Action that loads the pool before it
   // redirects, which takes seconds on a slow connection; `submitting` is the transition's pending
   // flag and flips with the press, before the round trip. The press then waits as the results

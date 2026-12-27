@@ -439,6 +439,11 @@ export function CreatePicker(props: CreatePickerProps) {
 
   const canCreate =
     selected !== null && deckName.trim().length > 0 && deckName.trim().length <= DECK_NAME_MAX;
+  // What a dim Create deck is waiting for. The field stops at the cap, so the name is only ever missing.
+  const missing =
+    selected === null ? addPanelCopy.createPicker.needsCommander
+      : deckName.trim().length === 0 ? addPanelCopy.createPicker.needsName
+        : null;
 
   function handleCreate() {
     // `isPending` only turns true on the re-render that follows `startTransition`,
@@ -937,6 +942,11 @@ export function CreatePicker(props: CreatePickerProps) {
           >
             <SteadyLabel hold={[copy.submit, addPanelCopy.createPicker.submitPending, guidedBuildCopy.press.free, guidedBuildCopy.press.guided]}><ArrowLabel>{buildLabel}</ArrowLabel></SteadyLabel>
           </PrimaryButton>
+          {missing && !isPending ? (
+            <p id="picker-missing" className="m-0 mt-[8px] text-center text-[12.5px] leading-[1.5]" style={{ color: "var(--fg-muted)" }}>
+              {missing}
+            </p>
+          ) : null}
         </div>
 
         {/* The route's dock (#177, table §2 B1). It sits one tab-bar height up:
@@ -963,6 +973,8 @@ export function CreatePicker(props: CreatePickerProps) {
             {/* Unchanged: the dock takes the pair through the same argument it
                 takes a single name through, and its identity is the union the
                 deck will actually be built against. */}
+            {/* A missing name is said first: the line truncates, and the reason is what a dim press owes. */}
+            {selected && missing ? `${missing} ` : null}
             {selected
               ? addPanelCopy.createPicker.dockSummary(
                   partnerRow
@@ -974,7 +986,7 @@ export function CreatePicker(props: CreatePickerProps) {
                       : selected.colorIdentity,
                   ),
                 )
-              : addPanelCopy.createPicker.dockSummaryEmpty}
+              : missing}
           </p>
 
           {error && (

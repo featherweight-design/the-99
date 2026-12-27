@@ -139,6 +139,14 @@ describe("ResumeDecks", () => {
     expect(screen.queryByText(/Iroas, God of Victory/)).toBeNull();
   });
 
+  it("says just now, never 0 hours, for a deck touched inside the hour", () => {
+    const { container } = render(
+      <ResumeDecks decks={[deck({ lastEditedAt: new Date(NOW.getTime() - 5 * 60_000) })]} shopping={rollup()} total={1} now={NOW} />,
+    );
+    expect(container.textContent).toContain("just now");
+    expect(container.textContent).not.toMatch(/\b0\s?h/);
+  });
+
   it("gives the art its own column and starts type clear of it", () => {
     const { container } = render(<ResumeDecks decks={[deck()]} shopping={rollup()} total={1} now={NOW} />);
     const row = container.querySelector("a");

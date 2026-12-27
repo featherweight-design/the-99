@@ -577,6 +577,10 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
   const filtered = useMemo(() => filterCards(cards, filters), [cards, filters]);
   const sorted = useMemo(() => sortCards(filtered, sort, sortDirection), [filtered, sort, sortDirection]);
   const shownCardRows = useMemo(() => sorted.filter((c) => c.kind !== "token").length, [sorted]);
+  // The Tokens filter leaves no card row, so its counts are tokens.
+  const tokensOnly = filters.quick === "token";
+  const shownRows = tokensOnly ? sorted.length : shownCardRows;
+  const tokenRows = useMemo(() => cards.filter((c) => c.kind === "token").length, [cards]);
   // The combos view: both sides arrive in one request when it first opens, held while `served` (the list as the
   // server sent it, not the art-patched copy) is the same one; the filters narrow the pairs here, so a keystroke costs no request.
   const { load: comboLoad, retry: retryCombos } = useCollectionCombos(combosSide !== null, served);
@@ -810,8 +814,8 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
       <FilterBar
         busy={filterBusy}
         colorOptions={colorOptions}
-        shown={combosSide ? (comboShown ?? 0) : shownCardRows}
-        total={cardRows}
+        shown={combosSide ? (comboShown ?? 0) : shownRows}
+        total={tokensOnly && !combosSide ? tokenRows : cardRows}
         chips={chassisChips}
         quickWide={quickDrawn ? quickStrip("wide") : null}
         quickPhone={quickDrawn ? quickStrip("phone") : null}
@@ -829,6 +833,10 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
             ? comboShown === null
               ? ""
               : quickFilterCopy.combos.result(comboShown, comboFloor)
+            : tokensOnly
+            ? chassisWide
+              ? collectionChassisCopy.tokens(shownRows)
+              : collectionChassisCopy.tokensCompact(shownRows)
             : chassisWide
             ? collectionChassisCopy.result(
                 shownCardRows,

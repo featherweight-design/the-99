@@ -2,9 +2,10 @@
 // 390x844 and 1300x900.
 //
 // A dialog or inline field that opens from a press must not put the keyboard in a text field: on a phone that raises
-// the keyboard over the sheet the reader just opened. Three presses, each read with `document.activeElement`:
+// the keyboard over the sheet the reader just opened. The exception is New folder, whose name is its
+// whole job. Three presses, each read with `document.activeElement`:
 //   (a) "Start with this precon" opens the start dialog; focus is not on the deck name field (it is on a control).
-//   (b) "New folder" on /decks opens the folder dialog; focus is not on the folder name field.
+//   (b) "New folder" on /decks opens the folder dialog; focus IS on the folder name field (Hugh, 2026-12-26).
 //   (c) a deck's Games tab, "Log a game", then the date button opens the date field; focus is not on it.
 // A fourth press reads the other half (part B): (d) the Add cards sheet's search field still takes focus. The seat "Add a
 // name" and stand-in limit fields open on their own press and keep their focus; they sit behind Rule 0 and a friends
@@ -139,7 +140,7 @@ try {
     await page.waitForTimeout(400);
     const b = await focused(page);
     check((await folderDialog.getByRole("textbox").count()) > 0, `${w.name}: the folder dialog draws its name field`, "drawn");
-    check(!b.text, `${w.name}: (b) New folder leaves focus off the name field`, b);
+    check(b.text, `${w.name}: (b) New folder opens with the name field focused`, b);
     await page.keyboard.press("Escape");
     await folderDialog.waitFor({ state: "detached" }).catch(() => {});
     await page.waitForTimeout(800);

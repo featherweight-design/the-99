@@ -17,6 +17,7 @@ import { Suspense } from "react";
 import { CardDetailProvider } from "../../../../components/cards/card-detail-provider";
 import { ChooseResults, HeldResults, ResultsSkeleton } from "../../../../components/intake/choose-results";
 import { ChooseHeader, RESULTS_COLUMN } from "../../../../components/intake/choose-header";
+import { ChooseFormPage } from "../../../../components/intake/choose-form-page";
 import { ChooseHistory } from "../../../../components/intake/choose-history";
 import { HistoryLink } from "../../../../components/intake/history-link";
 import { IntakeForm } from "../../../../components/intake/intake-form";
@@ -140,6 +141,7 @@ export default async function ChoosePage({ searchParams }: { searchParams: Searc
     // the moment is left unspent (R12-C5).
     const landing = asked && introSeen !== null ? { ...asked, target: null } : asked;
     return (
+      <ChooseFormPage>
       <div className="flex flex-col pb-[24px] md:px-[40px] md:pb-[48px]">
         <ToolLandingMount landing={landing} request={request} />
         <div className="md:mx-auto md:w-full md:max-w-[1100px] lg:flex lg:items-start lg:justify-center lg:gap-[40px]">
@@ -165,6 +167,7 @@ export default async function ChoosePage({ searchParams }: { searchParams: Searc
           ) : null}
         </div>
       </div>
+      </ChooseFormPage>
     );
   }
 

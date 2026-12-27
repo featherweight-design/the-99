@@ -141,6 +141,7 @@ export function ModalChrome({
   aside,
   closeLabel,
   closeHeld,
+  mayStay = false,
   onClose,
   width,
   backLabel = title,
@@ -192,6 +193,8 @@ export function ModalChrome({
   closeLabel: string;
   /** The ✕ is held while an action is in flight (Rule 0 close, C7): dimmed, aria-disabled, and its press does nothing. */
   closeHeld?: boolean;
+  /** `onClose` may keep the sheet open (a "Discard?" to answer), so a swipe comes back up rather than leaving. */
+  mayStay?: boolean;
   onClose: () => void;
   width: 480 | 520 | 560 | 600 | 640 | 700 | 760 | 900;
   /**
@@ -279,7 +282,7 @@ export function ModalChrome({
   // sheet (an action in flight) snaps back.
   const drag = useSheetDrag(true, () => {
     if (!closeHeld) onClose();
-  }, { leaves: !closeHeld });
+  }, { leaves: !closeHeld && !mayStay });
   // The footer is read through a ref, so a sheet whose state moves does not re-register itself (and
   // flicker the stacked card's way back) on every render.
   const footerRef = useRef(stackFooter);

@@ -30,6 +30,16 @@ describe("ReportPage", () => {
     expect((screen.getByTestId("report-send") as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("Back home asks before dropping a half-written report", () => {
+    render(<ReportPage source="report" signedOut digest={null} page={null} />);
+    type("report-what", "Blank page");
+    fireEvent.click(screen.getByRole("link", { name: /Back home/ }));
+    expect(screen.getByRole("alertdialog", { name: copy.discardTitle })).toBeTruthy();
+    expect(push).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: copy.discard }));
+    expect(push).toHaveBeenCalledWith("/");
+  });
+
   it("signed out, the 90-day line sits between the attachment line and Send, built from the sweep's constant; signed in it is absent", () => {
     const { container, unmount } = render(<ReportPage source="report" signedOut digest={null} page={null} />);
     const line = screen.getByText(copy.anonRetention);

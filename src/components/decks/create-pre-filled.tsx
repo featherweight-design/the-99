@@ -607,6 +607,12 @@ export function CreatePreFilled({
               </GhostButton>
             </div>
 
+            {deckName.trim().length === 0 && !isPending ? (
+              <p className="m-0 mt-[8px] text-[12.5px] leading-[1.5]" style={{ color: "var(--fg-muted)" }}>
+                {createPreFilledCopy.needsName}
+              </p>
+            ) : null}
+
             {/* §Helper text: mobile fs 12.5px lh 1.55; desktop fs 13px lh 1.6 border-top pt 16px */}
             <p
               className="mt-[20px] text-[12.5px] md:text-[13px] leading-[1.55] md:leading-[1.6] md:border-t md:border-[color:var(--border)] md:pt-[16px]"
