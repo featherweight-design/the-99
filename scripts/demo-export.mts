@@ -379,6 +379,20 @@ async function readUpgradeStep(upgradeRunId: string, upgradeFile: string) {
   return undefined;
 }
 
+/** The under deck's have and target per role (`runFiguresOf`), counted from the labels as the page settles them. */
+async function underRoleFigures(cards: Parameters<typeof import("../src/lib/decks/job-rows").loadJobRows>[0], drawn: Parameters<typeof import("../src/lib/decks/builder-figures").runFiguresOf>[0]) {
+  const { loadStatsLabels } = await import("../src/lib/decks/stats-labels");
+  const { loadJobRows } = await import("../src/lib/decks/job-rows");
+  const { settleLabelRead } = await import("../src/lib/decks/label-read-settle");
+  const { loadDeckMix } = await import("../src/lib/decks/deck-mix");
+  const { runFiguresOf } = await import("../src/lib/decks/builder-figures");
+  const labels = await loadJobRows(cards, await loadStatsLabels(cards));
+  if (labels === null) failures.push("under deck labels: the read failed (the Top off groups would count by the classifier)");
+  const settled = settleLabelRead([labels], cards.map((c) => c.oracleId));
+  const mix = await loadDeckMix(ABOUT_DECK_IDS.under, userId, settled.classifierTargets ? "classifier" : "labels");
+  return runFiguresOf(drawn, settled.rows, mix).roleFigures.map(({ role, have, target }) => ({ role, have, target }));
+}
+
 const MERGERS: Record<string, (committed: Committed) => Promise<{ values: Partial<Committed & DemoCardData>; lines: string[] }>> = {
   // Card details for the committed file's own card set. Before the reads, the fixture must be the file's: the same collection
   // window, and each deck the same commanders and rows (`cardSetDrift`). After them, what the details say must be what the file
@@ -480,6 +494,24 @@ const MERGERS: Record<string, (committed: Committed) => Promise<{ values: Partia
     return {
       values: { topOff: { ...committed.topOff, bulk: plans } },
       lines: [`merge bulk: collection ${plans.collection.oracleIds.length} ids, best ${plans.best.oracleIds.length} ids for ${committed.topOff.openSlots} open slots; ${strays.length} of ${new Set(planned).size} planned card(s) are past the drawn candidates`],
+    };
+  },
+  // Top off's groups: each drawn candidate's role, and the under deck's have and target per role, read as the page reads them.
+  // Free reads over the catalog's labels and the deck's own rows, so only the under deck must be the file's.
+  topOffGroups: async (committed) => {
+    const drift = (await fixtureDrift(committed)).filter((d) => d.startsWith("the under deck"));
+    if (drift.length > 0) throw new Error(`demo:export --merge=topOffGroups: ${drift.join("; ")}; run pnpm demo:align. Nothing written.`);
+    const { readTopOffCardRows, topOffRoles } = await import("../src/lib/decks/top-off-cards");
+    const { getDeckDetail } = await import("../src/lib/decks/read");
+    const detail = await getDeckDetail(ABOUT_DECK_IDS.under, userId, Promise.resolve(null));
+    if (!detail) throw new Error("demo:export --merge=topOffGroups: the under deck did not read; nothing written.");
+    const roles = topOffRoles(await readTopOffCardRows(committed.topOff.candidates.map((c) => c.oracleId)));
+    if (!roles) throw new Error("demo:export --merge=topOffGroups: the candidates' roles did not read; nothing written.");
+    const figures = await underRoleFigures(detail.cards, committed.decks.under.cards);
+    const candidates = committed.topOff.candidates.map((c) => ({ ...c, role: roles.get(c.oracleId) ?? null }));
+    return {
+      values: { topOff: { ...committed.topOff, candidates, figures } },
+      lines: [`merge topOffGroups: ${candidates.filter((c) => c.role).length} of ${candidates.length} candidates carry a role; ${figures.map((f) => `${f.role} ${f.have}/${f.target}`).join(", ")}`],
     };
   },
 };
@@ -664,11 +696,6 @@ const underOpen = deckBodySize(under.detail.partner !== null) - under.detail.tot
 const bulkPlans = underOpen > 0 ? await readBulkPlans(userId, "manapool", under.deckId, underOpen, env) : null;
 if (!bulkPlans) throw new Error("demo:export: the under deck's bulk plans did not read (no open slots, or an unresolved commander); nothing written.");
 const { readTopOffCardRows, topOffRoles } = await import("../src/lib/decks/top-off-cards");
-const { runFiguresOf } = await import("../src/lib/decks/builder-figures");
-const underLabels = await loadJobRows(under.detail.cards, await loadStatsLabels(under.detail.cards));
-if (underLabels === null) failures.push("under deck labels: the read failed (the Top off groups would count by the classifier)");
-const underSettled = settleLabelRead([underLabels], under.detail.cards.map((c) => c.oracleId));
-const underMix = await loadDeckMix(under.deckId, userId, underSettled.classifierTargets ? "classifier" : "labels");
 const topOff = projectTopOff({
   cards: decks.under.cards,
   detail: under.detail,
@@ -682,7 +709,7 @@ const topOff = projectTopOff({
   bulk: bulkPlans,
   // The groups' two reads, as the page makes them: each candidate's role, and the deck's have and target per role.
   roles: topOffRoles(await soft("under deck Top off roles", readTopOffCardRows(under.candidateCards.map((c) => c.oracleId)))),
-  figures: runFiguresOf(decks.under.cards, underSettled.rows, underMix).roleFigures.map(({ role, have, target }) => ({ role, have, target })),
+  figures: await underRoleFigures(under.detail.cards, decks.under.cards),
 });
 if (topOff.openSlots <= 0) throw new Error("demo:export: the under deck has no open slots, so Top off draws nothing; nothing written.");
 

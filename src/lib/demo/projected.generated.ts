@@ -16900,7 +16900,8 @@ export const projectedJson: unknown = {
      "tutor": false,
      "completesCombos": []
     },
-    "comboPartner": null
+    "comboPartner": null,
+    "role": "draw"
    },
    {
     "oracleId": "1fa20b05-cc06-4fb7-ae76-677a29e2185a",
@@ -16936,7 +16937,8 @@ export const projectedJson: unknown = {
      "tutor": false,
      "completesCombos": []
     },
-    "comboPartner": null
+    "comboPartner": null,
+    "role": "other"
    },
    {
     "oracleId": "c15c13d2-8db9-4801-a1f0-f087f2551c92",
@@ -16972,7 +16974,8 @@ export const projectedJson: unknown = {
      "tutor": false,
      "completesCombos": []
     },
-    "comboPartner": null
+    "comboPartner": null,
+    "role": "other"
    },
    {
     "oracleId": "6511f317-bd38-46d0-b800-7125a3f420da",
@@ -17008,7 +17011,8 @@ export const projectedJson: unknown = {
      "tutor": false,
      "completesCombos": []
     },
-    "comboPartner": null
+    "comboPartner": null,
+    "role": "draw"
    },
    {
     "oracleId": "8ec7c7ce-23a5-4ba7-8cfd-4caf8601a9c8",
@@ -17044,7 +17048,8 @@ export const projectedJson: unknown = {
      "tutor": false,
      "completesCombos": []
     },
-    "comboPartner": null
+    "comboPartner": null,
+    "role": "other"
    }
   ],
   "allNegative": false,
@@ -17169,7 +17174,34 @@ export const projectedJson: unknown = {
     ],
     "measuredTypes": false
    }
-  }
+  },
+  "figures": [
+   {
+    "role": "ramp",
+    "have": 23,
+    "target": 18
+   },
+   {
+    "role": "draw",
+    "have": 13,
+    "target": 8
+   },
+   {
+    "role": "removal",
+    "have": 8,
+    "target": 3
+   },
+   {
+    "role": "wipes",
+    "have": 1,
+    "target": 1
+   },
+   {
+    "role": "land",
+    "have": 31,
+    "target": 38
+   }
+  ]
  },
  "fits": {
   "card": {
