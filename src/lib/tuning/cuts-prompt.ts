@@ -3,6 +3,7 @@ import { deckCutsCopy } from "../copy/deck-cuts";
 import { PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 import { rulesText } from "./card-facts";
 import { comboLine } from "./combo-line";
+import { AMERICAN_LINE } from "./prompt";
 import { keptPlanNames, PLAN_LINE, planBlock, WINS_LINE } from "./plan-line";
 import type { CutsPack, CutsPackCard } from "./cuts-evidence";
 
@@ -21,8 +22,9 @@ import type { CutsPack, CutsPackCard } from "./cuts-evidence";
  * that plan names is discarded.
  * 10 (2026-12-25): no wording change; the second look faults a cut whose reason missed what the card gives the commander or the plan.
  * 11 (2026-12-26): no wording change; the second look reads the plan's cards by their text.
+ * 12 (2026-12-27): told to write American English, and the evidence spells it so: a reason read "Colourless 2-mana rock".
  */
-export const CUTS_PROMPT_VERSION = 11;
+export const CUTS_PROMPT_VERSION = 12;
 
 /** The last curve bucket holds that mana value and above, so it reads `7+`; a cite still uses 7. */
 const bucket = (cmc: number) => (cmc >= CURVE_MAX ? `${cmc}+` : `${cmc}`);
@@ -56,6 +58,7 @@ export function buildCutsPrompt(pack: CutsPack): { system: string; user: string 
     ...(pack.focus ? [prompt.focus(pack.focus.kept.length > 0)] : []),
     pack.plan !== null ? prompt.cites : prompt.citesNoPlan,
     prompt.reasonLength,
+    AMERICAN_LINE,
     ...Object.values(rules).map((r) => `- ${r}`),
     PLAYER_TEXT_SYSTEM_RULE,
   ].join("\n");
@@ -79,7 +82,7 @@ export function buildCutsPrompt(pack: CutsPack): { system: string; user: string 
       lines.push("Combos one card short:", ...plan.nearCombos.map((n) => `- has ${n.have}, lacks ${n.missing} -> ${n.produces.join(", ")}`));
     }
     if (plan.colourNeeds.length > 0) {
-      lines.push(`Nonland cards by the colour their cost needs: ${plan.colourNeeds.map((n) => `${n.colour} ${n.cards}`).join(", ")}.`);
+      lines.push(`Nonland cards by the color their cost needs: ${plan.colourNeeds.map((n) => `${n.colour} ${n.cards}`).join(", ")}.`);
     }
     if (plan.basics.length > 0) lines.push(`Basic lands: ${plan.basics.map((b) => `${b.type} ${b.count}`).join(", ")}.`);
   }
