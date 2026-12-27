@@ -4,7 +4,7 @@ import { synopsisCopy } from "../copy/synopsis";
 import { refIndex } from "./claims";
 import { deckNameIndex, HAND_SIZE, normalizeName, type FactCard, type SynopsisFacts } from "./facts";
 import { isLandFace, playableAsLand } from "../cards/facet";
-import { withoutJsonTail } from "./json-tail";
+import { withoutJsonTail } from "../json-tail";
 import { alternateBudget, CHAR_BUDGETS, EVIDENCE_MAX, SECTION_COUNTS, stagesLengthCeiling, TIP_MIN_CARDS } from "./limits";
 import { synopsisResponseSchemaV8Wire } from "./response-schema";
 import type { WinPlanReply } from "../how-deck-wins/plan";

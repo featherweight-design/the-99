@@ -1,5 +1,5 @@
 import { readEvidence, refIndex } from "./claims";
-import { withoutJsonTail } from "./json-tail";
+import { withoutJsonTail } from "../json-tail";
 import { deckNameIndex, normalizeName, type SynopsisFacts } from "./facts";
 import { planColumns, readWinPlan, type WinAsk } from "../how-deck-wins/plan";
 import type { StagesOption } from "./prompt";

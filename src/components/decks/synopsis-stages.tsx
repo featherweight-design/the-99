@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 
 import { synopsisCopy } from "../../lib/copy/synopsis";
 import { normalizeName } from "../../lib/synopsis/facts";
-import { withoutJsonTail } from "../../lib/synopsis/json-tail";
+import { withoutJsonTail } from "../../lib/json-tail";
 import { landFigure, markedCards, splitSeverity, type SeverityWord } from "../../lib/synopsis/stages-view";
 import type { CheckedSynopsis } from "../../lib/synopsis/types";
 import { CardDetailTrigger } from "../cards/card-detail-context";
