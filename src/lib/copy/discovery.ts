@@ -259,7 +259,7 @@ export const tourCopy = {
       /** The middle part is the shipped `Precons I own`, drawn in `--fg` 600. */
       precons: { lead: 'No file?', rest: 'adds every card in the boxes you have. Scan your cards or Add cards by hand to add your collection manually.' },
       /** The tour taken again with the nav unlocked (R3·2); a locked dashboard keeps `body`. /copy-review 2026-10-17. */
-      replayBody: 'Everything here is built from your collection, so drop in file to get started. You can upload a new file when it changes or use The 99 as your collection\'s new home.',
+      replayBody: 'Everything here is built from your collection, so drop in a file to get started. You can upload a new file when it changes or use The 99 as your collection’s new home.',
     },
     commanders: {
       place: 'Commanders',
@@ -272,7 +272,7 @@ export const tourCopy = {
     decks: {
       place: 'Decks',
       title: 'Build it, play it, tune it',
-      body: 'Import your existing decks or pick a commander to lead a new one. Build it for free using EDHREC and your collection, or The 99 can help you with a Guided Build. Then analyze it, fine-tune it, and log some games.',
+      body: 'Import your existing decks or pick a commander to lead a new one. Build it for free using EDHREC and your collection, or The 99 can help you with a Guided build. Then analyze it, fine-tune it, and log some games.',
       pictureAlt: 'A deck page, on a real deck',
     },
     buying: {
