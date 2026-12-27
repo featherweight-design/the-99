@@ -630,7 +630,7 @@ describe("ReviewChanges", () => {
       />,
     );
     expect(
-      screen.getByText(deckVersioningCopy.review.groupInBreakdown(0, 1, 0)),
+      screen.getByText(deckVersioningCopy.review.groupInBreakdown(1, 0, 0)),
     ).toBeTruthy();
   });
 
