@@ -110,7 +110,6 @@ export const preconUpgradeCopy = {
   },
   wait: {
     finding: (strategyName: string) => `Finding swaps toward ${strategyName}`,
-    usual: "usually about 6 seconds",
     leave: "Leave whenever you like: the upgrade keeps going and shows here when it’s done.",
     held: "Running · 2 credits held",
     picksLed: "Led by",

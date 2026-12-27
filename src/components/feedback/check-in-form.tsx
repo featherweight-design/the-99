@@ -212,7 +212,7 @@ export function CheckInForm({ onClose, preview = false, asked = false }: { onClo
             </label>
 
             <div className="flex items-center gap-[10px] pt-[2px]">
-              <small className="hidden flex-1 font-mono text-[11px] text-[color:var(--fg-faint)] md:block">{copy.hint}</small>
+              <span aria-hidden className="hidden flex-1 md:block" />
               <button
                 type="button"
                 onClick={() => leave("snooze")}

@@ -188,12 +188,6 @@ export function hasOverviewContent(content: Pick<CheckedSynopsis, "primer" | "ke
   return !!content && ((content.primer?.strategy.length ?? 0) > 0 || (content.keyCards?.length ?? 0) > 0 || !!content.wins);
 }
 
-/** The wait hint beside the credit line, by N: the shorter of its two hints up to 6, the longer above that. Both were measured
- *  before the 5 to 15 range, at 3 and 10; 6 is nearer 3. */
-export function usualFor(n: number): string {
-  return n <= 6 ? copy.usual[5] : copy.usual[10];
-}
-
 /**
  * The New in chip's facts (G1, G2): the set Consider's New in shelf is for, with its cards the deck does not hold (the
  * shelf's own order), while the shelf is live; else the newest set in its window with no cards (`· the set`); else none.

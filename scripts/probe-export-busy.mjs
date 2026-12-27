@@ -1,7 +1,7 @@
 // probe:export-busy: Download CSV in the Export collection dialog is a Waits press (press registry, "Export collection").
 // With the export reply held 2 s the pressed button draws the busy edge within two frames and keeps its label; nothing dims
 // (computed opacity 1 at rest and busy) and nothing is natively disabled; a second press sends no second request; past 2 s
-// "A big collection takes a few seconds." shows, then the saved line. A refusal (a 401 JSON, a 200 text/html sign-in page,
+// "Still working on your file." shows, then the saved line. A refusal (a 401 JSON, a 200 text/html sign-in page,
 // an aborted body) draws the one MutationError line under the press, no toast, no file; the next press clears it. Closing the
 // dialog while it waits aborts the request and draws nothing. The door is the head's Export at 1300 and the Cards toolbar's
 // ⋯ then Export collection at 390.
@@ -37,7 +37,7 @@ const VIEWPORTS = [
   { tag: "390", width: 390, height: 844, isMobile: true, hasTouch: true },
   { tag: "1300", width: 1300, height: 900 },
 ];
-const SLOW = "A big collection takes a few seconds.";
+const SLOW = "Still working on your file.";
 const REFUSED = "We couldn\u2019t make your file. Try again.";
 const SAVED = /Saved the-99-collection-\d{4}-\d{2}-\d{2}\.csv to your downloads\./;
 const DOWNLOAD = "[data-testid^=collection-export-download]:visible";

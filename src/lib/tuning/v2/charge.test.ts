@@ -1,18 +1,22 @@
 import { describe, expect, it } from "vitest";
 
-import { chargeFor, FEW_UNITS, RUN_UNITS, type ListOutcome } from "./charge";
+import { chargeFor, FEW_UNITS, RUN_UNITS, unitsFor, type ListOutcome } from "./charge";
 
 const full = (target: number): ListOutcome => ({ kept: target, target, drops: [] });
 const drops = (...rules: string[]) => rules.map((rule) => ({ rule })) as ListOutcome["drops"];
 const over = (n: number) => drops(...Array<string>(n).fill("overCap"));
 
-// Hugh, 2026-12-25: a run costs 2 credits, and the swaps the player is left with set what comes back.
+// Hugh, 2026-12-26: 1 credit for 1 to 4 swaps and 2 from 5; the swaps the player is left with set what comes back.
 describe("what a run costs, by the swaps it leaves", () => {
   it("reserves 2 and keeps both for every run that leaves 5 or more, however many were asked for", () => {
     expect([RUN_UNITS, FEW_UNITS]).toEqual([2, 1]);
     expect(chargeFor({ additions: full(10), cuts: full(10) })).toEqual({ outcome: "spent" });
     expect(chargeFor({ additions: { kept: 14, target: 15, drops: [] }, cuts: full(14) })).toEqual({ outcome: "spent", short: "run" });
     expect(chargeFor({ additions: { kept: 5, target: 15, drops: over(10) }, cuts: full(5) })).toEqual({ outcome: "spent" });
+  });
+
+  it("reserves 1 for 1 to 4 swaps asked for, and 2 from 5", () => {
+    expect([1, 4, 5, 15].map(unitsFor)).toEqual([1, 1, 2, 2]);
   });
 
   it("costs 1 when the shorter list leaves 1 to 4, whatever held it short", () => {

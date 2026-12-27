@@ -22,7 +22,7 @@ export const EMAIL_TOKEN = "{email}";
 export const AI_TOKEN = "{ai}";
 
 /** The Terms' day while The 99 is invite-only. A terms change moves it and owes a What's new note in About. */
-export const LEGAL_UPDATED = "December 26, 2026";
+export const LEGAL_UPDATED = "December 27, 2026";
 /** The privacy page's own day: the source links' cookie. */
 export const PRIVACY_UPDATED = "December 22, 2026";
 

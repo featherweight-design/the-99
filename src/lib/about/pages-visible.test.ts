@@ -129,8 +129,8 @@ describe("Suggested changes v2, its switch retired (2026-12-21)", () => {
     expect(label).toContain(V2);
     expect(label).toContain(OTHER_DECKS);
     expect(label).not.toContain(V1);
-    // A v2 run costs 2 credits at any count (Hugh 2026-12-25).
-    expect(label).toContain("Each run uses 2 credits.");
+    // 1 credit up to 4 cards, 2 above (Hugh 2026-12-26).
+    expect(label).toContain("A run uses 1 credit for 1 to 4 cards, and 2 for more.");
     const credits = textOf(on, "rule/credits")!;
     expect(credits).toContain(REFUND);
     expect(credits).toContain(TWO);

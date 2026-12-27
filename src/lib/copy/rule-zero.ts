@@ -128,9 +128,9 @@ export const ruleZeroCopy = {
     comparingMixed: (names: Said) => personText`Comparing ${names}: they sit within a bracket of each other.`,
     // `names` opens the sentence, so its first letter is capitalized (`upperFirst`), a name's included.
     readingMixed: (names: Said, name: Said) =>
-      personText`${upperFirst(names)} sit within a bracket of each other. ${name}’s joins in a second.`,
+      personText`${upperFirst(names)} sit within a bracket of each other. ${name}’s joins once it’s read.`,
     readingBody: (names: Said, both: boolean, reads: Said, name: Said) =>
-      personText`${upperFirst(names)} ${both ? "both" : "all"} read ${reads}. ${name}’s joins in a second.`,
+      personText`${upperFirst(names)} ${both ? "both" : "all"} read ${reads}. ${name}’s joins once it’s read.`,
     band: "TABLE", // the rail's dashed middle
     railLabel: "Each seat placed on the five brackets",
     keyLabel: "What the counts on each seat are",
@@ -180,7 +180,7 @@ export const ruleZeroCopy = {
     // Neutral on whether a reading exists: an over-100 deck may never have been read (the board's had one).
     overBody: "Any reading from before that change isn’t used. Back at 100, it joins the read.",
     readingNow: "Reading this deck.",
-    readingNowBody: "It’s at 100 and hasn’t been read before; this takes a second or two.",
+    readingNowBody: "It’s at 100 and hasn’t been read before.",
     waiting: (name: Said) => personText`${name} picks their own deck on their phone. Until then this seat is left out of the read.`,
     commanders: (commander: string, partner: string) => `${commander} + ${partner}`, // a partner pair, as whyCombo pairs cards
     picking: "Picking their deck", // T10: the deck line of a seat that waits

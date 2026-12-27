@@ -190,12 +190,12 @@ export const creditsPageCopy = {
   },
   ret: {
     procTitle: (creditCount: number) => `Adding your ${creditCount} credits`,
-    procSays: "Payment received. Credits usually land in a second or two.",
+    procSays: "Payment received. Your credits are on the way.",
     addedPack: (creditCount: number) => `${creditCount} pack credits added`,
     slowTitle: "Still adding your credits",
     /** Around the address, like `refunds`. */
     slowSays: {
-      before: "This can take a few minutes. You won’t be charged twice. If they haven’t landed in an hour, email ",
+      before: "Your payment went through, and you won’t be charged twice. If they haven’t landed in an hour, email ",
       after: ".",
     },
     cancelled: "Checkout closed. Nothing was charged.",

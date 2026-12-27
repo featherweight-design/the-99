@@ -20,9 +20,15 @@ export const suggestedChangesV2Copy = {
   /** For a player whose credits cannot start a run: the tile, and the panel in the form's place (`suggested-hold.tsx`). */
   hold: {
     line: {
-      more: "Each run uses 2 credits, and you don’t have enough for one.",
-      split: "Each run uses 2 credits of one kind, and you don’t have 2 of any kind.",
-      wait: "Each run uses 2 credits, and you don’t have 2 to spend right now.",
+      more: "A run uses at least 1 credit, and you don’t have one.",
+      split: "A run uses at least 1 credit, and you don’t have one to spend right now.",
+      wait: "A run uses at least 1 credit, and you don’t have one to spend right now.",
+    },
+    /** The same three for a run that takes 2: one aimed at a strategy with 5 cards or more to bring in. */
+    lineTwo: {
+      more: "This run uses 2 credits, and you don’t have enough for it.",
+      split: "This run uses 2 credits of one kind, and you don’t have 2 of any kind.",
+      wait: "This run uses 2 credits, and you don’t have 2 to spend right now.",
     },
     /** The free tool beside it. The panel only: the tile sits under Consider's own. */
     free: "Consider also finds cards that fit this deck, and it’s free.",
@@ -38,7 +44,9 @@ export const suggestedChangesV2Copy = {
       title: "How many cards?",
       sub: "cards in · the same number come out",
       line: (swapCount: number, pool: number) => `${swapCount} in, ${swapCount} out. You’ll pick from about ${pool} of each.`,
-      range: "5 to 15",
+      price: "1 to 4 uses 1 credit, 5 to 15 uses 2",
+      /** The credits held pay for a small run only, so the count stops there. */
+      capped: "Your credits cover up to 4 cards.",
       atMax: "15 at most",
       // PLACEHOLDER for /copy-review: the stepper's accessible names (the board draws only − and +).
       fewer: "Fewer cards",
@@ -102,19 +110,18 @@ export const suggestedChangesV2Copy = {
     /** Send's and Run it again's word from the press until the run is drawn (pending pattern K2). */
     sending: "Starting…",
     /** On the form once the next run that finds nothing keeps a credit (`v2/misses.ts`). */
-    misses: (missCount: number) =>
-      `${missCount} of your runs in the last day found nothing you could apply. If this one finds nothing either, it uses 1 credit and returns 1.`,
-    usual: { 5: "usually under 20 seconds", 10: "usually about 40 seconds" },
+    misses: (missCount: number, units: number) =>
+      `${missCount} of your runs in the last day found nothing you could apply. If this one finds nothing either, it ${units === 2 ? "uses 1 credit and returns 1" : "still uses its credit"}.`,
     reads: "Your words lead. The run also reads",
     reads2: ", in that order.",
     // PLACEHOLDER for /copy-review: the footer's first part (the deck's overview, when it has one; the other parts reuse
     // deckTuningCopy.manifest and deckDescriptionCopy.manifest) and its link to History (Intake board A).
     readsOverview: "the overview",
-    readsMaybe: (cardCount: number) => `your Maybeboard (${cardCount === 1 ? "1 card" : `${cardCount} cards`})`,
+    readsMaybe: (cardCount: number) => `your Maybeboard (${cardCount === 1 ? "1\u00a0card" : `${cardCount}\u00a0cards`})`,
     lastRun: (date: string) => `Last run ${date} · History ›`,
     same: {
-      body: (date: string) =>
-        `Same request as your ${date} run, on the same list. A new run uses 2 credits and will likely name many of the same cards.`,
+      body: (date: string, units: number) =>
+        `Same request as your ${date} run, on the same list. A new run uses ${units === 2 ? "2 credits" : "1 credit"} and will likely name many of the same cards.`,
       again: "Run it again",
       open: (date: string) => `Open ${date}’s run`,
       /** That run left nothing to apply, so the same request on the same deck is not run again. */
@@ -140,7 +147,7 @@ export const suggestedChangesV2Copy = {
     // About 45 seconds.
     slow: "This is taking a while. Some cards didn’t pass the checks, so it’s looking further. Keep picking, or leave: it keeps going and lands in History.",
     // About 2 minutes.
-    slower: "Still going, about 2 minutes in. Runs this size can take up to about two and a half. It won’t stop early, and your picks are kept.",
+    slower: "Still going. It won’t stop early, and your picks are kept.",
     finishedShort: (addCount: number, cutCount: number, side: string, shortCount: number, askedCount: number, reason: string) =>
       `Found ${addCount} to add and ${cutCount} to cut. ${side} came up ${shortCount} short of ${askedCount}: ${reason}.`,
   },
@@ -277,8 +284,6 @@ export const suggestedChangesV2Copy = {
     ownedExhaustedBody: (askedCount: number, pickLimit: number) => `You asked for ${askedCount}. That’s every card you own that fits, so you can apply up to ${pickLimit} of each.`,
     boundCredit: (units: number) => `${units === 2 ? "2 credits" : "1 credit"} used: your limits set the count`,
     /** Fewer than 5 swaps, whatever held it short (`FEW_UNITS`), so 1 of the run's 2 credits came back. */
-    /** On the form, when a strategy has fewer than 5 cards to bring in. */
-    fewAhead: "1 returned: fewer than 5 swaps",
     fewCredit: "1 credit used, 1 returned: fewer than 5 swaps",
     // Short on its own, no limit to blame, and charged by what it found: `refundHead` is the head.
     shortBody: (askedCount: number, pickLimit: number) => `You asked for ${askedCount}. The rest didn’t pass our checks, so you can apply up to ${pickLimit} of each.`,
@@ -312,15 +317,16 @@ export const suggestedChangesV2Copy = {
     sideCuts: "Cuts",
     // The bracket choice left no cut to make, so nothing can be applied: refunded whole.
     // `miss`: the player's runs had already found nothing `FREE_MISSES` times in a day, so this one kept a credit.
-    noCutsBound: "None of the cuts fit the bracket you chose, so nothing here can be applied and both credits are back. Your additions stay here to read.",
+    noCutsBound: (units: number) =>
+      `None of the cuts fit the bracket you chose, so nothing here can be applied and ${units === 2 ? "both credits are" : "the credit is"} back. Your additions stay here to read.`,
     // Plan P4: the cut call failed or kept nothing, so the run ended with its additions and no cuts, refunded.
     noCuts: (units: number) =>
       `The cuts didn’t come through this time, so nothing here can be applied and ${units === 2 ? "both credits are" : "the credit is"} back. Your additions stay here to read.`,
-    noCutsBoundMiss: "None of the cuts fit the bracket you chose, so nothing here can be applied. This run used 1 credit and returned 1, because your earlier runs in the last day found nothing either. Your additions stay here to read.",
-    noCutsMiss: "The cuts didn’t come through this time, so nothing here can be applied. This run used 1 credit and returned 1, because your earlier runs in the last day found nothing either. Your additions stay here to read.",
+    noCutsBoundMiss: (units: number) => `None of the cuts fit the bracket you chose, so nothing here can be applied. This run used ${units === 2 ? "1 credit and returned 1" : "its credit"}, because your earlier runs in the last day found nothing either. Your additions stay here to read.`,
+    noCutsMiss: (units: number) => `The cuts didn’t come through this time, so nothing here can be applied. This run used ${units === 2 ? "1 credit and returned 1" : "its credit"}, because your earlier runs in the last day found nothing either. Your additions stay here to read.`,
     /** A run that kept no addition. */
-    none: "This run found nothing you could apply, so both credits are back. Change the request, your limits or the deck, then try again.",
-    noneMiss: "This run found nothing you could apply. It used 1 credit and returned 1, because your earlier runs in the last day found nothing either. Change the request, your limits or the deck, then try again.",
+    none: (units: number) => `This run found nothing you could apply, so ${units === 2 ? "both credits are" : "the credit is"} back. Change the request, your limits or the deck, then try again.`,
+    noneMiss: (units: number) => `This run found nothing you could apply. It used ${units === 2 ? "1 credit and returned 1" : "its credit"}, because your earlier runs in the last day found nothing either. Change the request, your limits or the deck, then try again.`,
   },
   // Down's missed aim (the handoff words only Up's: "pick a flagged addition").
   barMissedDown: (askedBracket: number, name: string, fromBracket: number) =>

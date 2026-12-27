@@ -654,7 +654,7 @@ export const collectionEditCopy = {
       /** Loading L1: a model file downloading. */
       title: "Getting the scanner ready",
       /** Loading L1 and L2: under the bar. */
-      firstLine: "The first time on this device, the scanner downloads what it needs to read cards. After that it opens in a moment.",
+      firstLine: "The first time on this device, the scanner downloads what it needs to read cards. After that it opens without the download.",
       /** Loading L1 and L2: the figure under the bar, in bytes; the done figure bold. */
       size: (done: number, total: number): CopyPart[] => [{ text: mb(done), strong: true }, { text: ` of ${mb(total)} MB` }],
       /** Loading L2: every model byte in; the runtime and warm-up finishing. */

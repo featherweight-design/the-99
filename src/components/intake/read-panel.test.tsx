@@ -106,7 +106,7 @@ describe("7d: reading", () => {
         <ReadPanel readId={READ} served={{ kind: "pending", phase: "shortlist" }} standing={standing()} params={params} changeHref="/decks/new/choose" held deps={deps() as never} />
       </ReadScope>,
     );
-    expect(screen.getByTestId("read-lead").textContent).toBe(helpMeChooseCopy.read.pendingLeadHeld);
+    expect(screen.queryByTestId("read-lead")).toBeNull();
   });
 
   it("names no count before the results have said how many the answers allow", () => {

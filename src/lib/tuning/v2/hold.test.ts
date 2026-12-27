@@ -1,9 +1,21 @@
 import { describe, expect, it } from "vitest";
 
 import type { Allowance } from "../../model/allowance-rule";
-import { runHold, startHold } from "./hold";
+import { runHold as holdFor, startHold } from "./hold";
 
 const a = (over: Partial<Allowance> = {}): Allowance => ({ used: 0, limit: 1, reopensAt: null, nextAt: null, ...over });
+
+/** A run of 5 swaps or more, which needs 2. */
+const runHold = (allowance: Allowance) => holdFor(allowance, 2);
+
+describe("the smallest run", () => {
+  it("starts on 1 credit of any kind, and is held with none", () => {
+    expect(holdFor(a())).toBeNull();
+    expect(holdFor(a({ used: 1, pack: 1 }))).toBeNull();
+    expect(holdFor(a({ limit: 0 }))).toBe("more");
+    expect(holdFor(a({ used: 1 }))).toBe("wait");
+  });
+});
 
 describe("runHold", () => {
   it("is null whenever one source holds the run's 2 credits", () => {

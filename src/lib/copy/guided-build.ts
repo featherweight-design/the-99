@@ -198,15 +198,14 @@ export const guidedBuildCopy = {
     wrote: "You wrote",
     /** Guided v2's wait (addendum-guided-wait W1 to W6): the run's steps as it reaches them, each saying what it found. */
     staged: {
-      usual: "usually about a minute",
-      slow: "slower than usual, still going",
+      slow: "still going",
       held: "3 credits held until it’s done. All 3 come back if it doesn’t come through.",
       leave: (deckName: string) => `Leave whenever you like. The build runs on our side, not on this page: come back to ${deckName} from Decks and it picks up at the same step, or shows what was built.`,
       lost: "We can’t reach the build right now. It’s still running on our side, and we’ll keep checking.",
       steps: {
         pool: { now: "Gathering the cards that fit", why: "Every card your picks allow in its colors, your spare copies first." },
         reading: { now: (commanderName: string) => `Reading ${commanderName}`, why: "Working out what its text rewards, so the deck builds toward it." },
-        drafting: { now: "Drafting the 99", why: "The long step, about 40 seconds: each card is picked for a role and for the plan." },
+        drafting: { now: "Drafting the 99", why: "The long step: each card is picked for a role and for the plan." },
         checking: { now: "A second look", why: "Checking the draft against your bracket, your budget and your words, and swapping what’s off." },
         lands: { now: "Setting the mana base", why: "Lands from the deck’s curve and colors, then the deck is saved." },
       },
@@ -228,7 +227,6 @@ export const guidedBuildCopy = {
     },
     wait: {
       building: (strategyName: string) => `Sharpening toward ${strategyName}`,
-      usual: "usually about 8 seconds",
       leave: "Leave whenever you like: the deck is already in Decks with the free build, and the guided picks land in it when they’re done.",
       held: "Running · 2 credits held",
       sharpening: (strategyName: string) => `Sharpening 12 to 18 cards toward ${strategyName}`,

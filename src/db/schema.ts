@@ -3581,7 +3581,7 @@ export const deckSuggestionRuns = pgTable("deck_suggestion_runs", {
    *  as a status. */
   validationReport: jsonb("validation_report").$type<ValidationReport>(),
   // Suggested changes v2 (spec 2026-10-27 §8). Null on every v10 run and every Proposed cuts run: a run with a count is v2.
-  /** N, the cards in (and out) the player asked for, 5 to 15 (1 to 20 before 2026-12-25). */
+  /** N, the cards in (and out) the player asked for, 1 to 15 (5 to 15 on 2026-12-26 alone, 1 to 20 before that). */
   requestedCount: smallint("requested_count"),
   /** The player's typed request, the same text that went to the model (Hugh, §12 Q5). Purged with the account. */
   requestText: text("request_text"),

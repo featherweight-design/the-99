@@ -71,8 +71,8 @@ export type ToolCopy = {
 const NEEDS_A_DECK = 'Needs a deck, and you have none yet.';
 const NEEDS_A_FULL_DECK = 'Needs a full deck. None of yours is full yet.';
 /** What Suggested changes v2 does: the Written for you row's `what`, swapped in by `writtenForYou` (`showcase.ts`; its
- *  switch, SUGGESTED_CHANGES_V2_ENABLED, retired 2026-12-21). v2 asks how many, 5 to 15. The tool card's line is its own. */
-const SUGGESTED_V2_LINE = '5 to 15 swaps, as many as you ask for. Your words lead, then your games, their notes and the list.';
+ *  switch, SUGGESTED_CHANGES_V2_ENABLED, retired 2026-12-21). v2 asks how many, 1 to 15. The tool card's line is its own. */
+const SUGGESTED_V2_LINE = '1 to 15 swaps, as many as you ask for. Your words lead, then your games, their notes, and the list.';
 
 export const showcaseCopy = {
   /** A tool card's picture. */
@@ -132,13 +132,13 @@ export const writtenForYouCopy = {
     { id: 'guided', name: 'Guided build', where: 'New deck, or a commander’s page', what: 'Drafts the whole 99 toward the themes you pick, then checks it against your bracket and budget.', cost: '3 credits per build', short: '3 per build', tour: '3 per build', tourCost: '3 credits per build' },
   ],
   /** The `suggested` row's words for Suggested changes v2 (Hugh 2026-10-30; its switch retired 2026-12-21): v2 asks how many
-   *  cards to change, 5 to 15 (`MIN_COUNT`, `MAX_COUNT`), and costs 2 credits.
+   *  cards to change, 1 to 15 (`MIN_COUNT`, `MAX_COUNT`), and costs 1 credit below 5 and 2 from there.
    *  `writtenForYou` swaps them in. */
   suggestedV2: {
     what: SUGGESTED_V2_LINE,
     cost: suggestedChangesV2Cost,
-    short: '2 per run',
-    tour: '2 per run',
+    short: '1–2 per run',
+    tour: '1–2 per run',
     tourCost: suggestedChangesV2Cost,
   },
   free: 'Finding a deck’s bracket is free, and so is reopening a past Help me choose.',

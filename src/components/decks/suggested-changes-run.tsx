@@ -22,8 +22,8 @@ import { heldInOtherDecks } from "../../lib/tuning/limits";
 import type { LineItem, TuningLive, V2Ask } from "../../lib/tuning/state";
 import type { ValidationReport } from "../../lib/tuning/validate";
 import type { V2WhyPart } from "../../lib/tuning/v2/why";
-import { askFor, MIN_COUNT } from "../../lib/tuning/v2/count";
-import { usualFor } from "../../lib/tuning/v2/intake";
+import { unitsFor } from "../../lib/tuning/v2/charge";
+import { askFor, FULL_COUNT } from "../../lib/tuning/v2/count";
 import {
   bracketOutcome, cutAskOf, groupLines, groupsAt, inImpactOrder, isOpen, needsSetRead, pickCap, shortFacts, shortOfAsk, tally, whyAt,
   type BracketOutcome, type Grouping, type ShortFacts,
@@ -152,7 +152,7 @@ export function SuggestedChangesRun({
    *  say so and are drawn in it, with no grouping. */
   strongestFirst?: boolean;
 }) {
-  const n = ask?.requestedCount ?? MIN_COUNT;
+  const n = ask?.requestedCount ?? FULL_COUNT;
   const waiting = live !== null;
   const [overrides, setOverrides] = useState<ReadonlyMap<string, boolean>>(() => new Map());
   // Each row's latest pick save, by count: a mutable map kept for the component's life (read only in `toggle`).
@@ -691,7 +691,7 @@ export function SuggestedChangesRun({
       ) : ask && youAsked ? <YouAsked ask={ask} full={!waiting && short === null} /> : null}
       {/* Once in, the clock stays only for a run that came up short of the ask (Wait E); the Results boards draw none. */}
       {clockFrom && (waiting || ofAsk !== null) ? (
-        <Clock startedAt={clockFrom} adds={adds.length} cuts={cuts.length} n={n} done={!waiting} />
+        <Clock startedAt={clockFrom} adds={adds.length} cuts={cuts.length} done={!waiting} />
       ) : null}
       {short ? <ShortHead leftOut={(report?.drops ?? []).flatMap((d) => (d.side === "add" && d.rule === "bracketAim" && d.name ? [d.name] : []))} facts={short} n={n} ask={ask} credits={credits} onNewRun={onNewRun} /> : null}
       {ofAsk ? (
@@ -787,7 +787,7 @@ export function SuggestedChangesRun({
       <div className="grid grid-cols-1 items-start gap-[16px] md:grid-cols-2 md:gap-[18px]">
         {column("add")}
         {short?.kind === "noCuts" ? (
-          <p data-sc-no-cuts="" className={`${half === "cut" ? "block" : "hidden"} m-0 text-[12.5px] md:block`} style={{ color: "var(--fg-body)" }}>{ask?.miss ? sc.short.noCutsMiss : sc.short.noCuts(ask?.units ?? 1)}</p>
+          <p data-sc-no-cuts="" className={`${half === "cut" ? "block" : "hidden"} m-0 text-[12.5px] md:block`} style={{ color: "var(--fg-body)" }}>{ask?.miss ? sc.short.noCutsMiss(unitsFor(ask.requestedCount)) : sc.short.noCuts(ask?.units ?? 1)}</p>
         ) : column("cut")}
       </div>
       {pickError ? <MutationError message={pickError} /> : null}
@@ -1148,7 +1148,7 @@ function Counts({ text, adds, cuts }: { text: string; adds: number; cuts: number
  * the run is made in front of the reader it stays as Wait E draws it: stopped at the run's time, `· done`, the usual
  * time, and no notes or leave line.
  */
-function Clock({ startedAt, adds, cuts, n, done }: { startedAt: Date; adds: number; cuts: number; n: number; done: boolean }) {
+function Clock({ startedAt, adds, cuts, done }: { startedAt: Date; adds: number; cuts: number; done: boolean }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (done) return;
@@ -1172,7 +1172,6 @@ function Clock({ startedAt, adds, cuts, n, done }: { startedAt: Date; adds: numb
         <span className="text-[13px]" style={{ color: "var(--fg-body)" }} data-sc-clock-counts="">
           <Counts text={done ? sc.wait.done(adds, cuts) : sc.wait.soFar(adds, cuts)} adds={adds} cuts={cuts} />
         </span>
-        <span className="font-mono text-[10.5px] max-md:basis-full" style={{ color: "var(--fg-faint)" }}>{usualFor(n)}</span>
       </p>
       {note ? (
         <p data-sc-wait-note={elapsed >= SLOWER_NOTE_MS ? "slower" : "slow"} className="m-0 rounded-[9px] px-[12px] py-[10px] text-[12.5px] leading-[1.55]"
@@ -1205,7 +1204,7 @@ function ShortHead({ facts, n, ask, leftOut, credits, onNewRun }: {
   // What the run's own unit charged (or gave back): never the current price of its count.
   const units = ask?.units ?? 1;
   if (facts.kind === "noCuts") {
-    return <Notice edge="var(--warning)" data="no-cuts" text={ask?.miss ? (facts.bound ? s.noCutsBoundMiss : s.noCutsMiss) : facts.bound ? s.noCutsBound : s.noCuts(units)} />;
+    return <Notice edge="var(--warning)" data="no-cuts" text={ask?.miss ? (facts.bound ? s.noCutsBoundMiss : s.noCutsMiss)(unitsFor(ask.requestedCount)) : (facts.bound ? s.noCutsBound : s.noCuts)(units)} />;
   }
   const word = (facts.side === "add" ? s.additions : s.cuts)(facts.found);
   let head: string;

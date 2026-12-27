@@ -61,7 +61,10 @@ function CostStrip({ upgrade, suggestedTwo }: { upgrade: { units: number }; sugg
           return (
             <li key={tool.id} className="anim-gentle-in flex flex-col items-center gap-[7px] text-center" style={rise(i + 3)}>
               <span className="flex gap-[4px]">
-                {Array.from({ length: cost }, (_, d) => <i key={d} className="block h-[8px] w-[8px] rotate-45 bg-[color:var(--accent)]" />)}
+                {Array.from({ length: cost }, (_, d) => (
+                  // A run of 1 to 4 swaps takes one, so Suggested changes' second is only outlined.
+                  <i key={d} className={`block h-[8px] w-[8px] rotate-45 ${tool.id === "suggested" && d > 0 ? "border border-solid border-[color:var(--accent)]" : "bg-[color:var(--accent)]"}`} />
+                ))}
               </span>
               <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[9px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-inset)] text-[color:var(--fg-muted)]">
                 <Icon name={tool.icon} size={18} />

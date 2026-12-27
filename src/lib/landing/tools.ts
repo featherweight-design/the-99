@@ -18,6 +18,7 @@ export function runCost(tool: Tool, suggestedTwo: boolean, upgradeUnits: number)
  */
 export function listedTools(upgrade: { units: number } | null, order: "down" | "up" = "down"): readonly Tool[] {
   const tools: Tool[] = upgrade ? [...TOOLS, landingCopy.upgradeTool, landingCopy.guidedTool] : [...TOOLS];
-  const cost = (t: Tool) => runCost(t, true, upgrade?.units ?? 0);
+  // A small Suggested changes run takes 1, so it sits between the 1-credit tools and the ones that always take 2.
+  const cost = (t: Tool) => runCost(t, true, upgrade?.units ?? 0) - (t.id === "suggested" ? 0.5 : 0);
   return tools.sort((a, b) => (order === "up" ? cost(a) - cost(b) : cost(b) - cost(a)));
 }

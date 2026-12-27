@@ -1,13 +1,14 @@
 import type { Drop } from "../validate";
-import { MIN_COUNT } from "./count";
+import { FULL_COUNT } from "./count";
 
 /**
  * What a Suggested changes v2 run costs, by the swaps the player can apply (Hugh's questions of 2026-12-25). Pure. Credits
- * are whole, and a run reserves `RUN_UNITS` at any count.
+ * are whole. A run for `FULL_COUNT` swaps or more reserves `RUN_UNITS`, a smaller one `FEW_UNITS` (`unitsFor`), and it never
+ * charges more than it reserved, however many swaps it finds.
  *
  * A swap is one addition and one cut, so the shorter list counts:
- * - `MIN_COUNT` or more: all `RUN_UNITS`, however many were asked for. The player keeps every one.
- * - 1 to `MIN_COUNT` - 1: `FEW_UNITS`, and the rest comes back.
+ * - `FULL_COUNT` or more: all it reserved. The player keeps every one.
+ * - 1 to `FULL_COUNT` - 1: `FEW_UNITS`, and the rest comes back.
  * - None (no additions, or no cuts to go with them): refunded whole, as a failed cut call is. A player past the day's
  *   free misses (`misses.ts`) keeps only part of it back: `FEW_UNITS` is charged. A failed cut call is ours, never that.
  *
@@ -34,10 +35,13 @@ export type ListOutcome = {
   poolExhausted?: boolean;
 };
 
-/** The credits a v2 run costs, whatever its count. Reserved whole as `model_calls.units`; a refund returns all of it. */
+/** The credits a v2 run of `FULL_COUNT` swaps or more costs. Reserved whole as `model_calls.units`; a refund returns all of it. */
 export const RUN_UNITS = 2;
-/** What it costs when it leaves fewer than `MIN_COUNT` swaps to apply. */
+/** What a smaller run costs, and what a full one costs when it leaves fewer than `FULL_COUNT` swaps to apply. */
 export const FEW_UNITS = 1;
+
+/** What a run asking for `count` swaps reserves. */
+export const unitsFor = (count: number): typeof RUN_UNITS | typeof FEW_UNITS => (count < FULL_COUNT ? FEW_UNITS : RUN_UNITS);
 
 export type Charge =
   /** `units` only when it settled for less than the run reserved. */
@@ -62,5 +66,5 @@ export function chargeFor(run: { additions: ListOutcome; cuts: ListOutcome; cuts
   const short = gaps.length > 0 && (run.budgetReached || !gaps.every(limitsExplain)) ? { short: "run" as const } : {};
   const swaps = Math.min(run.additions.kept, run.cuts.kept);
   if (swaps === 0) return { ...miss, why: "noCuts", ...short };
-  return { outcome: "spent", ...(swaps < MIN_COUNT ? { units: FEW_UNITS } : {}), ...short };
+  return { outcome: "spent", ...(swaps < FULL_COUNT ? { units: FEW_UNITS } : {}), ...short };
 }

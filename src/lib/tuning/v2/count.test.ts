@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import { askFor, cutPlanFor, dropAcross, isCount, keepUpTo, MAX_COUNT, MIN_COUNT, replyCeilingFor, schemaCapFor } from "./count";
 
 describe("the v2 count", () => {
-  it("runs from 5 to 15 (Hugh, 2026-12-25)", () => {
-    expect([MIN_COUNT, MAX_COUNT]).toEqual([5, 15]);
+  it("runs from 1 to 15 (Hugh, 2026-12-26)", () => {
+    expect([MIN_COUNT, MAX_COUNT]).toEqual([1, 15]);
     expect(isCount(MIN_COUNT)).toBe(true);
     expect(isCount(MAX_COUNT)).toBe(true);
-    for (const bad of [0, 4, 16, 5.5, -1, Number.NaN, "5", null]) expect(isCount(bad)).toBe(false);
+    for (const bad of [0, 16, 5.5, -1, Number.NaN, "5", null]) expect(isCount(bad)).toBe(false);
   });
 
   it("asks ceil(1.5N) per list with a loose cap at twice the ask", () => {

@@ -45,7 +45,7 @@ export const deckTuningCopy = {
       `${gamesWord} games logged, and none is marked for what worked or hurt. We will read the results, your game notes, this list and what you own, and suggest up to five cards to add and five to cut. Mark what decided a game and suggestions can point at it.`,
     loadingHeading: "Shuffling through your deck\u2026",
     loadingLead:
-      "Reading your deck. This takes a few seconds, and the list below stays on screen when the suggestions arrive.",
+      "Reading your deck. The list below stays on screen when the suggestions arrive.",
     reading: "Reading\u2026",
     resultsLead: (swapCountWord: string) =>
       `${swapCountWord} swaps, each a card out and a card in. Nothing moves until you apply one.`,
@@ -129,7 +129,7 @@ export const deckTuningCopy = {
     unavailable: {
       tag: "unavailable",
       heading: "We couldn\u2019t reach the service",
-      body: "It isn’t something you did, and it’s usually back within a few minutes.",
+      body: "It isn’t something you did.",
       kept: "Your games, your notes and your list are untouched. Nothing was changed and no credit was used.",
       note: "or come back later: the button will be here",
     },
@@ -279,8 +279,8 @@ export const deckTuningCopy = {
     spent: "No credits left. The next one comes back within a day.",
     /** The same while the free credit is weekly (reward credits). */
     spentWeekly: "No credits left. Your next free one comes within a week.",
-    // A Suggested changes v2 run costs 2 credits, all from one source, and no source the player holds has 2 to spend.
-    costsTwo: "Each run uses 2 credits of one kind, and you don’t have 2 of any kind to spend right now.",
+    // A Suggested changes run for 5 swaps or more costs 2 credits, all from one source, and no source the player holds has 2 to spend.
+    costsTwo: "This run uses 2 credits of one kind, and you don’t have 2 of any kind to spend right now.",
   },
 
   // The game note and the Games tab's pointer live in `deck-tuning-games.ts`, which the game log and the

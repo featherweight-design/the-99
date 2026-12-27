@@ -11,7 +11,6 @@ import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
 import { tuningHubCopy } from "../../lib/copy/tuning-hub";
 import { noteDeckRoute, resetDeckVisitForTests, visitBaseline } from "../../lib/decks/visit";
 import type { TuningState } from "../../lib/tuning/state";
-import { usualFor } from "../../lib/tuning/v2/intake";
 import { v2Line } from "../../lib/tuning/v2/results-fixture";
 import type { Bracket } from "../../lib/profile/types";
 import { DeckMaybeCtx } from "./deck-maybe-handle";
@@ -112,7 +111,6 @@ describe("TuningPanel with Suggested changes v2 off", () => {
     expect(screen.getByLabelText(deckDescriptionCopy.notes.label)).toBeTruthy();
     expect(document.querySelector("[data-sc-intake]")).toBeNull();
     expect(screen.getByRole("button", { name: deckTuningCopy.panel.suggest })).toBeTruthy();
-    expect(document.querySelector("[data-sc-usual]")).toBeNull();
   });
 });
 
@@ -130,11 +128,20 @@ describe("Suggested changes v2's 2-credit cue (Small items 7, SC-Cost)", () => {
   const line = () => document.querySelector("[data-sc-credit-line]") as HTMLElement | null;
   const hold = () => document.querySelector("[data-sc-hold]") as HTMLElement | null;
 
-  it("only the free credit left: the hold stands in the form's place, with the way to more credits", async () => {
+  it("only one credit left: the form stands, and its count stops at 4 and says why", async () => {
     await draw(withAllowance({ used: 0, limit: 1, reopensAt: null, nextAt: null, payments: true }), v2At());
+    expect(hold()).toBeNull();
+    typeCount(12);
+    expect((screen.getByRole("textbox", { name: sc.intake.count.countLabel }) as HTMLInputElement).value).toBe("4");
+    expect(document.querySelector("[data-sc-intake]")!.textContent).toContain(sc.intake.count.capped);
+    expect(line()!.textContent).toContain("Uses a credit.");
+    expect(line()!.textContent).toContain("1 of 1 left");
+  });
+
+  it("no credit left: the hold stands in the form's place, with the way to more credits", async () => {
+    await draw(withAllowance({ used: 0, limit: 0, reopensAt: null, nextAt: null, payments: true }), v2At());
     expect(hold()!.dataset.scHold).toBe("more");
     expect(hold()!.textContent).toContain(sc.hold.line.more);
-    expect(hold()!.querySelector("[data-sc-hold-standing]")!.textContent).toBe("1 of 1 free");
     expect(hold()!.querySelector("[data-sc-hold-credits]")!.getAttribute("href")).toBe("/credits");
     expect(document.querySelector("[data-sc-intake]")).toBeNull();
     expect(screen.queryByRole("button", { name: sc.intake.send })).toBeNull();
@@ -147,14 +154,14 @@ describe("Suggested changes v2's 2-credit cue (Small items 7, SC-Cost)", () => {
     const d = deps();
     d.read = vi.fn(async () => ({ ...fresh, misses: 3 }));
     await draw(d, v2At());
-    expect(document.querySelector("[data-sc-misses]")!.textContent).toBe(sc.intake.misses(3));
+    expect(document.querySelector("[data-sc-misses]")!.textContent).toBe(sc.intake.misses(3, 1));
     expect(screen.getByRole("button", { name: sc.intake.send })).toBeTruthy();
   });
 
   it("says what a run that found nothing did with its credits", async () => {
     for (const [charge, words] of [
-      [{ outcome: "refunded", why: "ungrounded" }, sc.short.none],
-      [{ outcome: "spent", units: 1, why: "ungrounded" }, sc.short.noneMiss],
+      [{ outcome: "refunded", why: "ungrounded" }, sc.short.none(2)],
+      [{ outcome: "spent", units: 1, why: "ungrounded" }, sc.short.noneMiss(2)],
     ] as const) {
       const d = deps();
       const run = { ...okRun("r9").run!, status: "failed" as const, errorClass: "ungrounded", requestedCount: 5 };
@@ -177,23 +184,22 @@ describe("Suggested changes v2's 2-credit cue (Small items 7, SC-Cost)", () => {
     await draw(withAllowance({ used: 0, limit: 1, reopensAt: null, nextAt: null, welcome: 15 }), v2At());
     typeCount(12);
     expect(send().getAttribute("aria-disabled")).toBeNull();
-    expect(line()!.textContent).toContain("Uses 2 welcome credits. A free credit covers only 1. 1 of 1 free · 15 welcome.");
+    expect(line()!.textContent).toBe("Uses 2 welcome credits. A free credit covers only 1.1 of 1 free · 15 welcome");
   });
 
   it("E: the free allowance holds 2, and the line counts credits left after the run", async () => {
     await draw(deps(), v2At());
     typeCount(12);
-    expect(line()!.textContent).toContain("Uses 2 free credits. 5 of 5 left, 3 after this run.");
+    expect(line()!.textContent).toBe("Uses 2 free credits.5 of 5 left, 3 after this run");
   });
 });
 
 describe("TuningPanel with Suggested changes v2 on", () => {
-  it("draws the intake in place of Additional notes, Suggest changes, and the usual time by N", async () => {
+  it("draws the intake in place of Additional notes, and Suggest changes", async () => {
     await draw(deps(), v2At());
     expect(document.querySelector("[data-sc-intake]")).not.toBeNull();
     expect(screen.queryByLabelText(deckDescriptionCopy.notes.label)).toBeNull();
     expect(send().getAttribute("aria-disabled")).toBeNull();
-    expect(document.querySelector("[data-sc-usual]")!.textContent).toBe(` · ${usualFor(5)}`);
     // The Kept for this deck box is step 3.
     expect(document.querySelector('[data-sc-step="3"]')!.textContent).toContain(deckDescriptionCopy.limits.heading);
   });
@@ -208,7 +214,7 @@ describe("TuningPanel with Suggested changes v2 on", () => {
     expect(d.run).toHaveBeenCalledTimes(1);
     const [deckId, opts] = d.run.mock.calls[0];
     expect(deckId).toBe("d1");
-    expect(opts).toEqual({ requestedCount: 6, request: "Cut the clunky stuff.", bracket: { choice: "up", target: 3 }, runId: expect.any(String) });
+    expect(opts).toEqual({ requestedCount: 4, request: "Cut the clunky stuff.", bracket: { choice: "up", target: 3 }, runId: expect.any(String) });
     expect(opts.runId).toMatch(/^[0-9a-f-]{36}$/);
   });
 
@@ -255,14 +261,14 @@ describe("TuningPanel with Suggested changes v2 on", () => {
     const d = deps();
     await draw(d, v2At());
     await act(async () => { fireEvent.click(send()); });
-    expect(d.run.mock.calls[0][1]).toEqual({ requestedCount: 5, bracket: { choice: "keep", target: 2 }, runId: expect.any(String) });
+    expect(d.run.mock.calls[0][1]).toEqual({ requestedCount: 3, bracket: { choice: "keep", target: 2 }, runId: expect.any(String) });
   });
 
   it("sends Keep over a range with the range's bottom as `low`", async () => {
     const d = deps();
     await draw(d, v2At(), [1, 2]);
     await act(async () => { fireEvent.click(send()); });
-    expect(d.run.mock.calls[0][1]).toEqual({ requestedCount: 5, bracket: { choice: "keep", target: 2, low: 1 }, runId: expect.any(String) });
+    expect(d.run.mock.calls[0][1]).toEqual({ requestedCount: 3, bracket: { choice: "keep", target: 2, low: 1 }, runId: expect.any(String) });
   });
 
   it("reopens a refunded same-request run under History's refunded tier", async () => {
@@ -284,14 +290,14 @@ describe("TuningPanel with Suggested changes v2 on", () => {
     const date = localDay(at);
     const confirm = document.querySelector("[data-sc-same]") as HTMLElement;
     expect(confirm).not.toBeNull();
-    expect(confirm.textContent).toContain(sc.intake.same.body(date));
+    expect(confirm.textContent).toContain(sc.intake.same.body(date, 1));
     // The confirm stands in for the action row: nothing reserved, nothing reading.
     expect(screen.queryByRole("button", { name: sc.intake.send })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: sc.intake.same.open(date) }));
     expect(open).toHaveBeenCalledWith("suggested", same.runId, same.at, "credit");
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: sc.intake.same.again })); });
     expect(d.run).toHaveBeenCalledTimes(2);
-    expect(d.run.mock.calls[1][1]).toMatchObject({ requestedCount: 5, confirmed: true });
+    expect(d.run.mock.calls[1][1]).toMatchObject({ requestedCount: 3, confirmed: true });
     expect(d.run.mock.calls[1][1].runId).not.toBe(d.run.mock.calls[0][1].runId);
   });
 
@@ -348,7 +354,7 @@ describe("TuningPanel with Suggested changes v2 on", () => {
     fireEvent.click(screen.getByRole("button", { name: sc.tile.topOff }));
     expect(onTopOff).toHaveBeenCalledTimes(1);
     // Kept: the count, the request and the bracket choice.
-    expect((screen.getByRole("textbox", { name: sc.intake.count.countLabel }) as HTMLInputElement).value).toBe("6");
+    expect((screen.getByRole("textbox", { name: sc.intake.count.countLabel }) as HTMLInputElement).value).toBe("4");
     expect(box().value).toBe("More removal.");
     expect(screen.getByRole("button", { name: /Down to 1 · Exhibition/ }).getAttribute("aria-pressed")).toBe("true");
     // Over 99 the link is Proposed cuts.
@@ -364,7 +370,7 @@ describe("TuningPanel with Suggested changes v2 on", () => {
     });
     expect(document.querySelector("[data-sc-drift]")).toBeNull();
     await act(async () => { fireEvent.click(send()); });
-    expect(d.run.mock.calls[0][1]).toMatchObject({ requestedCount: 6, request: "More removal.", bracket: { choice: "down", target: 1 } });
+    expect(d.run.mock.calls[0][1]).toMatchObject({ requestedCount: 4, request: "More removal.", bracket: { choice: "down", target: 1 } });
   });
 
   it("says the run reads the Maybeboard, with its count, and nothing for an empty one", async () => {
@@ -526,7 +532,6 @@ describe("Suggested changes aimed at a strategy (handoff item 15)", () => {
     expect(line()!.textContent).toContain("Sagas");
     expect(line()!.textContent).toContain(aim.has(1, 3));
     expect(screen.queryByRole("textbox", { name: sc.intake.count.countLabel })).toBeNull();
-    expect(document.querySelector("[data-sc-usual]")!.textContent).toBe(` · ${sc.short.fewAhead} · ${usualFor(2)}`);
     await act(async () => { fireEvent.click(send()); });
     expect(d.run.mock.calls[0]![1]).toEqual({ toward: "i1", bracket: { choice: "keep", target: 2 }, runId: expect.any(String) });
   });
