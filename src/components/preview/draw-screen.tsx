@@ -284,6 +284,7 @@ function draw(moment: Exclude<Moment, `${AreaScreen}:${string}`>, open: boolean)
     case "welcome:usedUpBuy": return welcome("usedUp", 0, 14, true);
     case "welcome:heldWeekly": return welcome("held", 10, 21, false, true);
     case "welcome:partlyWeekly": return welcome("partly", 6, 14, false, true);
+    case "welcome:lastWeekly": return welcome("partly", 2, 14, false, true);
     case "welcome:expiringWeekly": return welcome("expiring", 4, 2, false, true);
     case "welcome:usedUpWeekly": return welcome("usedUp", 0, 14, false, true);
     case "signature:page": return <Column><SignatureStrip name="You" /></Column>;

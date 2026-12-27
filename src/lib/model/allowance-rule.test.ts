@@ -319,8 +319,9 @@ describe("the weekly free credit", () => {
     expect(freeRule({ ...base, owner: true })).toEqual({ limit: MODEL_OWNER_DAILY_ALLOWANCE, windowMs: ALLOWANCE_WINDOW_MS });
   });
 
-  it("waits for the welcome credits, where a daily rule does not", () => {
+  it("waits while the welcome credits could pay for any run, where a daily rule does not", () => {
     expect(afterWelcome(freeRule(base), 3).limit).toBe(0);
+    expect(afterWelcome(freeRule(base), 2).limit).toBe(3);
     expect(afterWelcome(freeRule(base), 0).limit).toBe(3);
     expect(afterWelcome(freeRule({ ...base, weekly: false }), 3).limit).toBe(1);
   });

@@ -31,7 +31,7 @@ export const DRAWN = {
   commandersNoMatch: { states: ["filters", "search", "discoverSearch", "belowFit", "freeOnly", "allHidden"] },
   collectionNoMatch: { states: ["search"] },
   shoppingByFriend: { states: ["withFriends", "noFriends", "failed"] },
-  welcome: { states: ["held", "partly", "expiring", "usedUp", "usedUpBuy", "heldWeekly", "partlyWeekly", "expiringWeekly", "usedUpWeekly"] },
+  welcome: { states: ["held", "partly", "expiring", "usedUp", "usedUpBuy", "heldWeekly", "partlyWeekly", "lastWeekly", "expiringWeekly", "usedUpWeekly"] },
   rewards: { states: ["started", "almost"] },
   rewardToast: { states: ["scan", "tools", "friend", "tracker", "trade", "feedback", "week", "many", "all"] },
   signature: { states: ["page"] },

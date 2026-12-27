@@ -231,6 +231,7 @@ export const previewScreensCopy = {
     weeklyWaits: "Weekly, with welcome credits",
     heldWeekly: "Weekly, unused",
     partlyWeekly: "Weekly, partly used",
+    lastWeekly: "Weekly, 2 left",
     expiringWeekly: "Weekly, expiring",
     usedUpWeekly: "Weekly, used up",
     started: "Two earned",

@@ -92,9 +92,15 @@ export function freeRule(input: Parameters<typeof dailyLimit>[0] & { weekly: boo
   return { limit: dailyLimit(input), windowMs: ALLOWANCE_WINDOW_MS };
 }
 
-/** The weekly credits start once the welcome credits are used or gone: until then their limit is 0. A daily rule never waits. */
+/**
+ * Whether the weekly credits still wait for the welcome ones: while those could pay for a run of any size. One run never
+ * mixes two kinds of credit, so waiting for the last 1 or 2 would leave a player unable to start a bigger run (Hugh, 2026-12-26).
+ */
+export const weeklyWaits = (welcomeLeft: number) => welcomeLeft >= WEEKLY_FREE_CREDITS;
+
+/** The weekly rule's limit is 0 while it waits for the welcome credits (`weeklyWaits`). A daily rule never waits. */
 export function afterWelcome(rule: FreeRule, welcomeLeft: number): FreeRule {
-  return rule.windowMs === WEEKLY_WINDOW_MS && welcomeLeft > 0 ? { ...rule, limit: 0 } : rule;
+  return rule.windowMs === WEEKLY_WINDOW_MS && weeklyWaits(welcomeLeft) ? { ...rule, limit: 0 } : rule;
 }
 
 /**

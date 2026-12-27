@@ -230,8 +230,10 @@ describe("reserveModelCall and the origins", () => {
       expect((await reserve([[lot("earned", 1)], [], spentDaysAgo(2, 2)], undefined, 2)).got).toEqual({ refused: "allowance", costs: 2 });
     });
 
-    it("spends the welcome credits first, and starts the weekly ones once they are gone", async () => {
+    it("spends the welcome credits first, and starts the weekly ones once fewer than 3 are left", async () => {
       expect((await reserve([[lot("welcome", 10)], [], []])).inserted).toMatchObject({ creditGrantId: "lot-welcome" });
+      // Three Guided builds leave 1 welcome credit, which can't pay for a fourth: the week's 3 can.
+      expect((await reserve([[lot("welcome", 10)], [{ grantId: "lot-welcome", spent: "9", reserved: null }], []], undefined, 3)).inserted).toMatchObject({ creditGrantId: null, units: 3 });
       expect((await reserve([[lot("welcome", 10)], [{ grantId: "lot-welcome", spent: "10", reserved: null }], []])).inserted).toMatchObject({ creditGrantId: null });
     });
 

@@ -23,6 +23,7 @@ it("every line that promises weekly free credits gives the number the rule gives
     REWARD_TERMS[0][1][0],
     welcomeCreditsCopy.strip.freeBack(WEEKLY_FREE_CREDITS, true),
     welcomeCreditsCopy.sheet.held(10, "", WEEKLY_FREE_CREDITS, true).rest,
+    welcomeCreditsCopy.sheet.partly(2, 10, "", WEEKLY_FREE_CREDITS, true).rest,
     flagCopy.REWARD_CREDITS_ENABLED.description,
   ];
   for (const line of lines) expect(line).toMatch(new RegExp(`(^|[^0-9])${n} (free credits )?(a|every) week`));
