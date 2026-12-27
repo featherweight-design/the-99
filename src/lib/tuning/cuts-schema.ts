@@ -44,7 +44,12 @@ export const cutSchema = z.preprocess(fitCut, z.object({
 
 export function cutsResponseSchema(named: number) {
   const most = Math.max(1, named);
-  return z.object({ cuts: z.preprocess((raw) => (Array.isArray(raw) ? orAll(raw, raw.filter((c) => cutSchema.safeParse(c).success)).slice(0, most) : raw), z.array(cutSchema).min(1).max(most)) });
+  return z.object({
+    /** Written before any card is named (`WANTS_LINE`): what pays the deck off, and the cards that feed it without looking like it. Not shown or stored. */
+    wants: z.string().optional(),
+    feeds: z.array(z.string()).optional(),
+    cuts: z.preprocess((raw) => (Array.isArray(raw) ? orAll(raw, raw.filter((c) => cutSchema.safeParse(c).success)).slice(0, most) : raw), z.array(cutSchema).min(1).max(most)),
+  });
 }
 
 export type CutsResponse = z.infer<ReturnType<typeof cutsResponseSchema>>;
