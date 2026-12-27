@@ -297,7 +297,7 @@ const { cutsResponseSchema } = await import("../../src/lib/tuning/cuts-schema");
 const { cutsToLookAt, cutsToShow, validateCuts, withSecondLook } = await import("../../src/lib/tuning/cuts-validate");
 const { LOOK_EFFORT, LOOK_MODEL, LOOK_REPLY_TOKENS, LOOK_TIMEOUT_MS, lookSchema, lookVerdictOf, lookVerdicts, prepareLook } = await import("../../src/lib/tuning/second-look");
 const { readLookCards } = await import("../../src/lib/tuning/second-look-read");
-const { CUTS_MAX_TOKENS, CUTS_MODEL_TIMEOUT_MS, TUNING_EFFORT, TUNING_MODEL, TUNING_RETRY_FLOOR_MS, V2_RUN_BUDGET_MS } = await import("../../src/lib/tuning/limits");
+const { CUTS_MAX_TOKENS, CUTS_MODEL, CUTS_MODEL_TIMEOUT_MS, TUNING_EFFORT, TUNING_MODEL, TUNING_RETRY_FLOOR_MS, V2_RUN_BUDGET_MS } = await import("../../src/lib/tuning/limits");
 
 // The app's own logs can carry a failed query with its parameters (card and account ids), so only a log's opening tag is kept.
 console.error = console.warn = (first: unknown) => { process.stderr.write(`${/^\[[\w.-]+\] \w+/.exec(String(first))?.[0] ?? "a shared read logged an error"}\n`); };
@@ -483,14 +483,14 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
   let checked: ReturnType<typeof validateCuts>;
   for (let attempt = 1; ; attempt++) {
     const call = {
-      model: TUNING_MODEL, system, user, maxTokens: CUTS_MAX_TOKENS, schema: cutsResponseSchema(pack.drafted),
+      model: CUTS_MODEL, system, user, maxTokens: CUTS_MAX_TOKENS, schema: cutsResponseSchema(pack.drafted),
       deadlineMs: attempt === 1 ? CUTS_MODEL_TIMEOUT_MS : CUTS_MODEL_TIMEOUT_MS - (Date.now() - startedAt),
       effort: TUNING_EFFORT as typeof TUNING_EFFORT, retryFloorMs: attempt === 1 ? TUNING_RETRY_FLOOR_MS : CUTS_MODEL_TIMEOUT_MS,
     };
     const place = reserve(`${c.id}-${attempt}`, call, meter);
     const outcome = await callModel(call, { log: place.log });
     place.settle(outcome.usage);
-    if (outcome.usage) billed.push({ model: TUNING_MODEL, usage: outcome.usage, step: attempt === 1 ? "cuts" : "cuts_retry", effort: TUNING_EFFORT });
+    if (outcome.usage) billed.push({ model: CUTS_MODEL, usage: outcome.usage, step: attempt === 1 ? "cuts" : "cuts_retry", effort: TUNING_EFFORT });
     if (!outcome.ok) return { looks: [], adds: [], cuts: [], drops: [], outcome: `failed (${outcome.errorClass})` };
     first = { wants: outcome.value.wants, feeds: outcome.value.feeds, crowded: outcome.value.crowded };
     checked = validateCuts({ reply: outcome.value, pack, resolveName: packNameResolver(pack) });

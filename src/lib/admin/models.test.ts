@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { READ_JUDGE_EFFORT, READ_JUDGE_MODEL, READ_SHORTLIST_EFFORT, READ_SHORTLIST_MODEL } from "../intake/limits";
 import { FITS_READ_EFFORT, FITS_READ_MODEL } from "../swaps/fits-read-limits";
 import { SYNOPSIS_EFFORT, SYNOPSIS_MODEL, SYNOPSIS_MODEL_V7 } from "../synopsis/model";
-import { TUNING_EFFORT, TUNING_MODEL } from "../tuning/limits";
+import { CUTS_MODEL, TUNING_EFFORT, TUNING_MODEL } from "../tuning/limits";
 import { adminCopy } from "../copy/admin";
 import type { FeatureRow } from "./costs-detail-rule";
 import { JOB_VARIABLES, MODEL_ROWS, rowSpend, SCRIPT_MODEL_FILES, type ModelRowKey } from "./models";
@@ -20,7 +20,7 @@ describe("the Models registry", () => {
     const expected: [ModelRowKey, string, string][] = [
       ["overview8", SYNOPSIS_MODEL, SYNOPSIS_EFFORT],
       ["tuning", TUNING_MODEL, TUNING_EFFORT],
-      ["cuts", TUNING_MODEL, TUNING_EFFORT],
+      ["cuts", CUTS_MODEL, TUNING_EFFORT],
       ["shortlist", READ_SHORTLIST_MODEL, READ_SHORTLIST_EFFORT],
       ["judgement", READ_JUDGE_MODEL, READ_JUDGE_EFFORT],
       ["fitsRead", FITS_READ_MODEL, FITS_READ_EFFORT],

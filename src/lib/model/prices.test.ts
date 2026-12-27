@@ -5,7 +5,7 @@ import { INTAKE_MODEL, READ_JUDGE_MAX_TOKENS, READ_JUDGE_MODEL, READ_SHORTLIST_I
 import { SYNOPSIS_MAX_TOKENS_V8 } from "../synopsis/limits";
 import { SYNOPSIS_MODEL } from "../synopsis/model";
 import { STUB_MODEL } from "../synopsis/stub";
-import { CUTS_MAX_TOKENS, TUNING_MAX_TOKENS, TUNING_MODEL } from "../tuning/limits";
+import { CUTS_MAX_TOKENS, CUTS_MODEL, TUNING_MAX_TOKENS, TUNING_MODEL } from "../tuning/limits";
 import { costMicroUsd, FEATURE_CALLS, featureWorstCaseMicroUsd, RATES, worstCaseMicroUsd, batchRates, batchCostMicroUsd } from "./prices";
 
 const usage = (inputTokens: number, outputTokens: number, cacheReadTokens = 0, cacheWriteTokens = 0) =>
@@ -37,7 +37,7 @@ describe("costMicroUsd", () => {
   });
 
   it("has a rate for every model a feature selects", () => {
-    for (const model of [TUNING_MODEL, SYNOPSIS_MODEL]) expect(RATES[model]).toBeDefined();
+    for (const model of [TUNING_MODEL, CUTS_MODEL, SYNOPSIS_MODEL]) expect(RATES[model]).toBeDefined();
   });
 });
 
@@ -58,7 +58,7 @@ describe("FEATURE_CALLS", () => {
     // Its own output ceiling since small items G2 (20 named cuts): the reserve prices the call it makes.
     // Two asks, and one second look over the finished cuts.
     const look = { model: TUNING_MODEL, inputCeilingTokens: 23_000, maxTokens: 8_000 };
-    const ask = { model: TUNING_MODEL, inputCeilingTokens: 24_000, maxTokens: CUTS_MAX_TOKENS };
+    const ask = { model: CUTS_MODEL, inputCeilingTokens: 24_000, maxTokens: CUTS_MAX_TOKENS };
     expect(FEATURE_CALLS.proposed_cuts).toEqual({ ...ask, callsPerWrite: 3, steps: [ask, ask, look] });
     expect(featureWorstCaseMicroUsd("proposed_cuts")).toBe(2 * 2 * (48_000 + 105_000) + 2 * (46_000 + 80_000));
     // Measured 63,360 input tokens at most on the eval (21 candidates), 4,257 output. Two attempts at

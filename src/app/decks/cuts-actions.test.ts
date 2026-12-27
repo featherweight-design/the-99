@@ -250,7 +250,7 @@ describe("runProposedCuts, a run that answers", () => {
     expect(handle).toEqual({ runId: "run_1", callId: "call_1" });
     expect(kept).toMatchObject([{ oracleId: "bear1", reason: "Off the commander's list.", position: 0 }]);
     expect(report).toMatchObject({ keptCount: 1, over: 2 });
-    expect((calls.persisted[0] as unknown[])[3]).toEqual([{ model: "claude-sonnet-5-5", usage: USAGE, step: "cuts", effort: "medium" }]);
+    expect((calls.persisted[0] as unknown[])[3]).toEqual([{ model: "claude-sonnet-5-6", usage: USAGE, step: "cuts", effort: "medium" }]);
     expect(billed).toBeDefined();
   });
 
@@ -421,7 +421,7 @@ describe("runProposedCuts, a run that fails refunds its unit", () => {
     expect(calls.finished).toEqual([[
       { runId: "run_1", callId: "call_1" },
       { status: "failed", errorClass: "malformed", droppedCount: undefined, report: undefined },
-      [{ model: "claude-sonnet-5-5", usage: USAGE, step: "cuts", effort: "medium" }],
+      [{ model: "claude-sonnet-5-6", usage: USAGE, step: "cuts", effort: "medium" }],
     ]]);
   });
 
@@ -441,7 +441,7 @@ describe("runProposedCuts, a run that fails refunds its unit", () => {
     { name: "Not In The Deck", reason: "Off the list.", cites: [{ kind: "offList" }] },
     { name: "Also Not In The Deck", reason: "Off the list.", cites: [{ kind: "offList" }] },
   ] }, usage: USAGE };
-  const ONE_BILL = { model: "claude-sonnet-5-5", usage: USAGE, effort: "medium" };
+  const ONE_BILL = { model: "claude-sonnet-5-6", usage: USAGE, effort: "medium" };
 
   it("asks once more when no card survived, and fails as ungrounded with both bills when the second also leaves none", async () => {
     calls.modelOutcome = NO_CARD;

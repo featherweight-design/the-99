@@ -87,8 +87,8 @@ export const CUTS_MAX_TOKENS = 10_500;
 export const CUTS_MODEL_TIMEOUT_MS = 170_000;
 
 /**
- * The model a run calls, recorded per run in `deck_suggestion_runs.model`, for BOTH tools (Suggested
- * changes and Proposed cuts).
+ * The model a run calls, recorded per run in `deck_suggestion_runs.model`, for Suggested
+ * changes; Proposed cuts names its cards on `CUTS_MODEL`.
  *
  * Sonnet 5.5 (Hugh, 2026-10-12, model tiering: `docs/superpowers/eval/model-tiering-2026-10-12.md`),
  * at the same $2 / $10 per MTok as the Sonnet 5 it replaced and the same effort. Measured on his
@@ -96,6 +96,14 @@ export const CUTS_MODEL_TIMEOUT_MS = 170_000;
  * and found as many of his cuts. Chosen for a structured-output task checked by strict validation.
  */
 export const TUNING_MODEL = "claude-sonnet-5-5";
+
+/**
+ * Proposed cuts' first step alone (2026-12-27): Sonnet 5.6, at the same rates. Compared on four staging decks against the model
+ * above at medium and high effort, with the cards grouped by label, and Opus 5.6: it named the fewest cards the deck wants, at
+ * about 8.6 cents a run against 6.1, because it writes more. Its low effort (7.6 cents) lost good cuts, and Opus (13.7) was no
+ * better. The second look over the finished cuts stays on `TUNING_MODEL`.
+ */
+export const CUTS_MODEL = "claude-sonnet-5-6";
 
 /**
  * The answer's own worst case, from the response schema's caps rather than guessed. One line at its

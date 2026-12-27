@@ -29,8 +29,9 @@ import type { CutsPack, CutsPackCard } from "./cuts-evidence";
  * not hold, so none is shown without one.
  * 14 (2026-12-27): the run names the weakest card of each crowded job before it cuts, counts what protects the commander as part of the
  * plan, judges a card that punishes opponents by what opponents run, and reads a card for what it does when it is revealed, not only cast.
+ * 15 (2026-12-27): no wording change; the first step moved to Sonnet 5.6 (`CUTS_MODEL`), so a deck with a run stored at 14 reopens the gate.
  */
-export const CUTS_PROMPT_VERSION = 14;
+export const CUTS_PROMPT_VERSION = 15;
 
 /** The last curve bucket holds that mana value and above, so it reads `7+`; a cite still uses 7. */
 const bucket = (cmc: number) => (cmc >= CURVE_MAX ? `${cmc}+` : `${cmc}`);
