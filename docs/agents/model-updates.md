@@ -7,12 +7,12 @@ A newer model is not a reason to switch. A tool changes model only after a test 
 `.github/workflows/model-watch.yml`, Mondays 14:41 UTC and on dispatch. It reads Anthropic's model list (`pnpm check:models`), compares it with the models the app calls (`MODELS_IN_USE` in `scripts/lib/model-watch.mts`) and opens an issue labelled `ai-models`, assigned to Hugh, for:
 
 - a newer model in a line we use (Haiku, Sonnet, Opus), with the tools still on an older one;
-- a new line we have never used, in its first 60 days, because it may be cheaper;
+- a new line of models, in its first 60 days, because it may be cheaper. Fable and Mythos are left out: they cost more than anything we use;
 - a model we use that is deprecated, gone from the list, or retires within 120 days.
 
-Each title is used once, open or closed, so a decided issue never returns. The run sends no message, so it spends no tokens. It goes red only when the list cannot be read.
+Each title is used once, open or closed, so a decided issue never returns. The run sends no message, so it spends no tokens. It goes red when the list cannot be read or an issue cannot be opened, never because of what it found.
 
-A tool that calls a new model must be in `MODELS_IN_USE`; `model-watch.test.mts` fails until it is.
+Add a new tool to `MODELS_IN_USE` by hand. `model-watch.test.mts` fails when the app names a model no entry covers, but not when a new tool shares a model with one already listed.
 
 ## 2. Choose what to test
 

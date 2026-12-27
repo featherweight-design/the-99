@@ -26,7 +26,8 @@ const ROW_NAMES: Record<(typeof MODEL_ROWS)[number]["key"], string> = {
   preconOverview: "Precon Overviews",
 };
 
-/** Every model the app calls today, read from the constant the call itself uses. `model-watch.test.mts` fails when one is missing. */
+/** Every model the app calls today, read from the constant the call itself uses. A new tool is
+ *  added here by hand; `model-watch.test.mts` fails when a model id the app or a job names is not covered. */
 export const MODELS_IN_USE: readonly Use[] = [
   ...MODEL_ROWS.map((r) => ({ tool: ROW_NAMES[r.key], model: r.model })),
   { tool: "Second look (Suggested changes and Proposed cuts)", model: LOOK_MODEL },
@@ -52,7 +53,7 @@ export type Listed = {
 
 export type Finding = { title: string; body: string };
 
-/** Lines we know the price tier of. A model in any other line is worth one look at its price. */
+/** Lines we know the price tier of (Fable and Mythos cost more than anything we use). Any other line is worth one look at its price. */
 const KNOWN_LINES = new Set(["haiku", "sonnet", "opus", "fable", "mythos"]);
 const DAY = 86_400_000;
 /** How far ahead a retirement is reported: time for a paid test, a decision and a release. */
@@ -91,7 +92,8 @@ export function findings(list: readonly Listed[], uses: readonly Use[], now: Dat
   }
 
   for (const m of list) {
-    if (!active(m) || (m.line && KNOWN_LINES.has(m.line))) continue;
+    if (!active(m) || (m.line && (KNOWN_LINES.has(m.line) || lines.includes(m.line)))) continue;
+    if (uses.some((u) => listedFor(u.model, list) === m)) continue;
     if (now.getTime() - Date.parse(m.created_at) > NEW_LINE_DAYS * DAY) continue;
     out.push({
       title: `New AI model: ${m.id}`,

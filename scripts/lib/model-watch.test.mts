@@ -25,6 +25,11 @@ describe("findings", () => {
   it("reports a line it has never seen, only while it is new", () => {
     expect(titles([NEW, m("x-1", "novel", "2026-12-30"), m("y-1", null, "2026-06-01")], [uses[1]])).toEqual(["New AI model: x-1"]);
   });
+  it("treats a line a tool has moved to as one of ours, and reports its next model once", () => {
+    const x1 = m("x-1", "novel", "2026-12-10"), x2 = m("x-2", "novel", "2026-12-30");
+    expect(titles([x1], [{ tool: "Alpha", model: "x-1" }])).toEqual([]);
+    expect(titles([x1, x2], [{ tool: "Alpha", model: "x-1" }])).toEqual(["New AI model: x-2"]);
+  });
   it("reports a model we use that is deprecated, gone, or retiring inside the notice", () => {
     expect(titles([{ ...NEW, lifecycle: "deprecated" }], [uses[1]])).toEqual(["AI model retiring: s-2"]);
     expect(titles([NEW], [{ tool: "Gone", model: "s-0" }])).toEqual(["AI model retiring: s-0"]);
@@ -41,11 +46,12 @@ describe("MODELS_IN_USE", () => {
   // What names a model no tool calls: the rate table, the labels' past models, and two retired constants.
   const NOT_CALLS = ["src/lib/model/prices.ts", "src/lib/labels/prompt.ts"];
   const RETIRED = /export const (INTAKE_MODEL|SYNOPSIS_MODEL_V7) = .*/g;
-  it("covers every model id a source file names", () => {
+  // The script jobs' own models, which no file under src/ is certain to name.
+  const JOBS = ["scripts/lib/judged-labels-build.ts", "scripts/generate-commander-prose.ts"];
+  it("covers every model id the app or a job names", () => {
     const used = new Set(MODELS_IN_USE.map((u) => u.model));
     const missing: string[] = [];
-    for (const f of readdirSync("src", { recursive: true, encoding: "utf8" })) {
-      const file = join("src", f);
+    for (const file of [...readdirSync("src", { recursive: true, encoding: "utf8" }).map((f) => join("src", f)), ...JOBS]) {
       if (!/\.tsx?$/.test(file) || /\.test\.|fixture/.test(file) || NOT_CALLS.includes(file)) continue;
       const text = readFileSync(file, "utf8").replace(RETIRED, "");
       for (const [, id] of text.matchAll(/"(claude-(?:haiku|sonnet|opus|fable|mythos)-[\d-]+)"/g)) if (!used.has(id)) missing.push(`${file}: ${id}`);
