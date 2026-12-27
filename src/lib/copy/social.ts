@@ -352,7 +352,7 @@ export const socialCopy = {
     expiredTitle: "This friend link has expired",
     expiredBody: "Friend links last 7 days. Ask for a new one.",
     // Redeemed, declined, revoked and not found: one card, no name.
-    endedTitle: "This friend link no longer works",
+    endedTitle: "This friend link is no longer valid",
     endedBody: "A friend link works once, and only until it expires or is taken back. Ask for a new one.",
     selfTitle: "This is your own friend link",
     // C2: accepting spends a link, opening it does not.
