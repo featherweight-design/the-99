@@ -44,6 +44,8 @@ export const RATES: Readonly<Record<string, Rate & { above?: Rate & { promptToke
   "claude-opus-5": { input: 5, output: 25 },
   // Guided build v2's model arms (plan phase 3, 2026-12-20; claude-api skill's model table, cached 2026-11-03).
   "claude-opus-5-5": { input: 4, output: 20 },
+  "claude-opus-5-6": { input: 4, output: 20 },
+  "claude-sonnet-5-6": { input: 2, output: 10 },
   "claude-fable-5-2": { input: 8, output: 40 },
   // The card-label job's model, called only through the Batch API (`batchRates`); no press uses it.
   "claude-sonnet-4-5": { input: 3, output: 15 },

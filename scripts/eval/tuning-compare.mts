@@ -30,6 +30,7 @@ import { costMicroUsd, FEATURE_CALLS, worstCaseMicroUsd } from "../../src/lib/mo
 import type { ModelUsage } from "../../src/lib/model/client";
 import type { ProposedCutsInputs } from "../../src/lib/decks/cuts-read";
 import type { Bracket } from "../../src/lib/profile/types";
+import type { CutsPack } from "../../src/lib/tuning/cuts-evidence";
 import type { CutsResponse } from "../../src/lib/tuning/cuts-schema";
 import type { WrittenPlan } from "../../src/lib/tuning/plan-line";
 import type { LookReply } from "../../src/lib/tuning/second-look";
@@ -292,6 +293,7 @@ const { retryable } = await import("../../src/lib/tuning/retry");
 const { readResolvedRows } = await import("../../src/lib/tuning/answer");
 const { nameResolver } = await import("../../src/lib/tuning/resolve-names");
 const { cutFacts } = await import("../../src/lib/tuning/cuts");
+const { readGroups } = await import("../../src/lib/how-deck-wins/groups");
 const { buildCutsPrompt } = await import("../../src/lib/tuning/cuts-prompt");
 const { cutsResponseSchema } = await import("../../src/lib/tuning/cuts-schema");
 const { cutsToLookAt, cutsToShow, validateCuts, withSecondLook } = await import("../../src/lib/tuning/cuts-validate");
@@ -465,6 +467,32 @@ async function relisted(read: ProposedCutsInputs, c: CutsCase, env: NodeJS.Proce
   return { ...read, head, facts: cutFacts({ profile, locked: new Set(read.locked), support, declaredBracket: (head.declaredBracket as Bracket | null) ?? null }) };
 }
 
+type Effort = "low" | "medium" | "high";
+/** The first step an arm runs, read off its name: `opus-low`, `sonnet-high`, `sonnet56-medium-jobs`. Any other name is the app's own. */
+function cutsArm(name: string): { model: string; effort: Effort; maxTokens: number; jobs: boolean } {
+  const [model, effort, jobs] = name.split("-");
+  const models: Record<string, string> = { sonnet: TUNING_MODEL, sonnet56: "claude-sonnet-5-6", opus: "claude-opus-5-6" };
+  if (!Object.hasOwn(models, model)) return { model: TUNING_MODEL, effort: TUNING_EFFORT, maxTokens: CUTS_MAX_TOKENS, jobs: false };
+  if (effort !== "low" && effort !== "medium" && effort !== "high") throw new Told(`eval: no effort in the arm ${name}`);
+  return { model: models[model], effort, maxTokens: effort === "high" ? 16_000 : CUTS_MAX_TOKENS, jobs: jobs === "jobs" };
+}
+
+/** The cards sorted by the job they share, off the card labels and roles, so the run only judges within a job. */
+async function withJobs(prompt: { system: string; user: string }, pack: CutsPack): Promise<{ system: string; user: string }> {
+  const byId = new Map(pack.cards.map((k) => [k.oracleId, k]));
+  const labelled = await readGroups({ commanders: [], cards: pack.cards.map((k) => ({ ...k, oracleText: k.text ?? null })) as never });
+  const byRole = new Map<string, string[]>();
+  for (const k of pack.cards) if (!/\bLand\b/.test(k.typeLine)) for (const role of k.roles) byRole.set(role, [...(byRole.get(role) ?? []), k.oracleId]);
+  const jobs = [...labelled.map((g) => [g.name, g.cards.map((k) => k.oracleId)] as const), ...byRole]
+    .map(([name, ids]) => ({ name, held: ids.flatMap((id) => byId.get(id) ?? []).filter((k) => !/\bLand\b/.test(k.typeLine)).sort((a, b) => a.mv - b.mv) }))
+    .filter((j) => j.held.length >= 3);
+  const lines = jobs.map((j) => `- ${j.name} (${j.held.length}): ${j.held.map((k) => `${k.name} ${k.mv}`).join(", ")}`);
+  return {
+    system: `${prompt.system}\nThe message ends with the deck's cards already sorted by the job they share, cheapest first, from labels checked for every card. Write "crowded" from those lists: pick the 5 where a card is most clearly outclassed, and compare every card in a list, not the ones that come to mind. A list is what cards share, not a verdict: a card in several lists does more than one in a single list.`,
+    user: `${prompt.user}\n\nCards by the job they share, each with its mana value:\n${lines.join("\n")}`,
+  };
+}
+
 async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id" | "rep" | "seconds" | keyof Meter>> {
   const userId = await ownerOf(c.deckId);
   const env = await resolveFlagsStrict(userId);
@@ -473,7 +501,9 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
   const inputs = read && c.wins ? { ...read, wins: await planOf(c.wins, read.isNote ? read.intent : null) } : read;
   if (!inputs || inputs.facts.over === 0) throw new Told(`eval: ${c.id} is not over 100 cards`);
   const { pack } = await readCutsPack(inputs, env);
-  const { system, user } = buildCutsPrompt(pack);
+  const arm = cutsArm(args.arm);
+  const built = buildCutsPrompt(pack);
+  const { system, user } = arm.jobs ? await withJobs(built, pack) : built;
   if (inputs.allLocked || pack.cards.every((k) => pack.keyCardIds.includes(k.oracleId) || pack.wins?.kept.includes(k.oracleId))) throw new Told(`eval: ${c.id} is a deck the app refuses`);
   if (Math.ceil((system.length + user.length) / 3) > FEATURE_CALLS.proposed_cuts.inputCeilingTokens) throw new Told(`eval: ${c.id} is over the app's input ceiling`);
   // One more ask when no card survived, on the app's own terms (`runProposedCuts`).
@@ -483,14 +513,14 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
   let checked: ReturnType<typeof validateCuts>;
   for (let attempt = 1; ; attempt++) {
     const call = {
-      model: TUNING_MODEL, system, user, maxTokens: CUTS_MAX_TOKENS, schema: cutsResponseSchema(pack.drafted),
+      model: arm.model, system, user, maxTokens: arm.maxTokens, schema: cutsResponseSchema(pack.drafted),
       deadlineMs: attempt === 1 ? CUTS_MODEL_TIMEOUT_MS : CUTS_MODEL_TIMEOUT_MS - (Date.now() - startedAt),
-      effort: TUNING_EFFORT as typeof TUNING_EFFORT, retryFloorMs: attempt === 1 ? TUNING_RETRY_FLOOR_MS : CUTS_MODEL_TIMEOUT_MS,
+      effort: arm.effort, retryFloorMs: attempt === 1 ? TUNING_RETRY_FLOOR_MS : CUTS_MODEL_TIMEOUT_MS,
     };
     const place = reserve(`${c.id}-${attempt}`, call, meter);
     const outcome = await callModel(call, { log: place.log });
     place.settle(outcome.usage);
-    if (outcome.usage) billed.push({ model: TUNING_MODEL, usage: outcome.usage, step: attempt === 1 ? "cuts" : "cuts_retry", effort: TUNING_EFFORT });
+    if (outcome.usage) billed.push({ model: arm.model, usage: outcome.usage, step: attempt === 1 ? "cuts" : "cuts_retry", effort: arm.effort });
     if (!outcome.ok) return { looks: [], adds: [], cuts: [], drops: [], outcome: `failed (${outcome.errorClass})` };
     first = { wants: outcome.value.wants, feeds: outcome.value.feeds, crowded: outcome.value.crowded };
     checked = validateCuts({ reply: outcome.value, pack, resolveName: packNameResolver(pack) });
@@ -564,8 +594,11 @@ async function lookAt(c: LookCase, meter: Meter): Promise<Omit<Result, "arm" | "
 }
 
 let failures = 0;
+// Several arms in one dispatch, so one local ledger holds them all to the cap.
+const arms = args.arm.split(",");
 for (let rep = 1; rep <= reps; rep++) {
-  for (const c of wanted) {
+  for (const [c, arm] of wanted.flatMap((k) => arms.map((a) => [k, a] as const))) {
+    args.arm = arm;
     const meter: Meter = { usd: 0, calls: 0, tokensIn: 0, tokensOut: 0 };
     const start = Date.now();
     try {
