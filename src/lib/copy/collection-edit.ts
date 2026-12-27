@@ -485,7 +485,7 @@ export const collectionEditCopy = {
     loadFailed: "We couldn’t load that. Nothing was changed.",
     loadRetry: "Try again",
     loading: "Loading…",
-    /** `date` only when the list holds a change past the 90 days: with nothing aged out, there is nothing to explain. */
+    /** `date` only when the player has a change past the 90 days: with nothing aged out, there is nothing to explain. */
     foot: (date: string | null) =>
       date === null
         ? "History keeps 90 days."

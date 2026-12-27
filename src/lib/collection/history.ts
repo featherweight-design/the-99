@@ -601,6 +601,17 @@ export async function lastUploadConfirmedAt(userId: string): Promise<Date | null
   return at ? new Date(at) : null;
 }
 
+/** Whether any of the player's changes are past the window. The retention sweep clears an entry's rows and keeps the entry, so it still counts. */
+export async function collectionHistoryAgedOut(userId: string): Promise<boolean> {
+  const r = await db.execute<{ yes: boolean }>(sql`
+    select exists (
+      select 1 from collection_history h
+      where h.user_id = ${userId} and h.created_at < now() - make_interval(days => ${HISTORY_RETENTION_DAYS})
+    ) as yes
+  `);
+  return r.rows[0]?.yes === true;
+}
+
 /**
  * Whether the player has any history inside the window: the History tab's gate on an empty
  * collection (an entry exists once anything was ever changed, even a removal back to nothing).

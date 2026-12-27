@@ -127,8 +127,8 @@ export function resolveDecks(ids: readonly string[], decks: readonly SetDeckFit[
 /** Deck boxes folded on this browser: a deck's id (Wishlist's `WISHLIST_FOLD_KEY` shape). */
 export const SET_DECK_FOLD_KEY = "the99.set-decks.folded";
 
-/** Deck ▾'s list panel over the phone sheet: Collection's set list, in deck words. */
 const RELEASED = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+/** Deck ▾'s list panel over the phone sheet: Collection's set list, in deck words. */
 const DECK_LIST_COPY: SetListSheetCopy = setFilterCopy.decks.list;
 
 /**

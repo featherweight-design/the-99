@@ -86,8 +86,8 @@ describe("HistoryList", () => {
     expect(screen.queryByText(/have aged out/)).toBeNull();
   });
 
-  it("says changes have aged out only when the list holds one from before the edge", () => {
-    draw([entry({}), entry({ id: "e2", createdAt: new Date("2026-09-20T21:10:00Z") })]);
+  it("says changes have aged out only when the player has some past the edge", () => {
+    draw([entry({})], { agedOut: true });
     expect(screen.getByText(/Changes from before Oct 1 have aged out/)).toBeTruthy();
   });
 

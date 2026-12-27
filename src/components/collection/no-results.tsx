@@ -20,7 +20,7 @@ export function NoResults({
 }: {
   query: string;
   colors: string[];
-  /** The search is the only thing narrowing the list, so there is no filter to drop. */
+  /** The search is the only thing narrowing the list, so the sentence names no filter. */
   searchOnly?: boolean;
   /** Retained for the caller's contract even though the v2 copy no longer
    *  renders the owned-card total — see the plan's Task 13 note. */

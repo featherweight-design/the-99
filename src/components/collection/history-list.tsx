@@ -539,6 +539,7 @@ export function HistoryList({
   nextBefore: initialNext,
   nowMs: serverNowMs,
   reachesBack,
+  agedOut = false,
   ship,
   timeZone,
   focusId,
@@ -548,6 +549,8 @@ export function HistoryList({
   nextBefore: number | null;
   nowMs: number;
   reachesBack: Date;
+  /** The player has changes older than the list can reach. */
+  agedOut?: boolean;
   /** The day the ledger shipped. */
   ship: Date;
   /** The reader's zone from their `the99_tz` cookie, null on a first visit (the browser's takes over once hydrated). */
@@ -642,8 +645,8 @@ export function HistoryList({
     }
   }
 
-  // Only a list that holds a change past the edge says that changes have aged out.
-  const foot = c.foot(entries.some((e) => new Date(e.createdAt) < reachesBack) ? dayLabel(reachesBack, zone) : null);
+  // A new account has nothing past the edge, so it is not told that changes have aged out.
+  const foot = c.foot(agedOut ? dayLabel(reachesBack, zone) : null);
 
   // Collection refresh R1: the pager and the 90-day line close the LAST day's box, as the deck History's month boxes do.
   const pagerFoot = (
