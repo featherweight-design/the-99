@@ -51,7 +51,7 @@ The bar's All lines button (`all-lines.tsx`, `lines.ts`) lists every editable li
 
 ## Whole pieces
 
-A feature post's `note` and `went` (`news-posts.ts`, `isProse` in `validate.ts`) are one row each, with a blank line between paragraphs. A press on any paragraph opens the whole piece in a writing box (`prose-field.tsx`), so paragraphs can be added, moved and taken away. `settled` keeps one blank line between them, `MAX_PROSE` is the cap, and a `note` alone may use an exclamation mark. Handoff: none; it is an admin-only field.
+A feature post's `note` and `went` (`news-posts.ts`, `isProse` in `validate.ts`) are one row each, with a blank line between paragraphs. A press on any paragraph opens the whole piece in a writing box (`prose-field.tsx`), so paragraphs can be added, moved and taken away. `settled` keeps one blank line between them, and `MAX_PROSE` is the cap. Handoff: none; it is an admin-only field.
 
 ## Preview screens
 

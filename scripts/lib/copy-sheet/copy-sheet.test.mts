@@ -163,9 +163,9 @@ describe("validate", () => {
     const { fills: _g, ...oldBranch } = branch;
     expect(problems(oldBranch as typeof branch, "{n} card")[0]).toMatch(/not a fill-in/);
   });
-  it("rejects em dash, exclamation mark and British spelling, and allows words the copy rules discourage", () => {
+  it("rejects em dash and British spelling, and allows exclamation marks and words the copy rules discourage", () => {
     expect(problems(row, "Seen {t} — now")[0]).toMatch(/em dash/);
-    expect(problems(row, "Seen {t}!")[0]).toMatch(/exclamation/);
+    expect(problems(row, "Seen {t}!")).toEqual([]);
     expect(problems(row, "Just seen {t}")).toEqual([]);
     expect(problems(row, "Whether you’re new or back {t}")).toEqual([]);
     expect(problems(row, "Seen {t} in colour")[0]).toMatch(/British/);

@@ -13,7 +13,6 @@ describe("deckAddRejectionMessage", () => {
     const messages = rejections.map(deckAddRejectionMessage);
     expect(new Set(messages).size).toBe(rejections.length);
     for (const message of messages) {
-      expect(message).not.toMatch(/[!]/);
       expect(message.length).toBeGreaterThan(20);
     }
   });
