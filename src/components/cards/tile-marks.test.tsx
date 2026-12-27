@@ -3,6 +3,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { CARD_FACTS } from "../../lib/copy/card-mark";
+import { comboAwarenessCopy } from "../../lib/copy/combo-awareness";
 import { ComboGlyph } from "./combo-glyph";
 import type { FoldMark } from "./folded-marks";
 import { TileMarks } from "./tile-marks";
@@ -15,7 +16,7 @@ const GAP = 6;
 
 const all: FoldMark[] = [
   ...CARD_FACTS.map((fact) => ({ kind: "fact" as const, fact })),
-  { kind: "combo", sentence: "Two-card combo", glyph: <ComboGlyph /> },
+  { kind: "combo", sentence: comboAwarenessCopy.keyWord, glyph: <ComboGlyph /> },
 ];
 
 /** jsdom lays nothing out, so a tier's container-query classes are read as the browser would at this group width. */
