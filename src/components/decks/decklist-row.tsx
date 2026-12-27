@@ -104,9 +104,8 @@ const SHOPPING_SLOTS: LineSlots = {
 
 // The marks' fold (FOLD, FOLD_FROM, `foldsFrom`) lives in `FoldedMarks` (cards/folded-marks.tsx), shared with the Upgrade result.
 /**
- * The availability marker's word drops to its glyph (and its count) at the middle tier, in All and Shopping alike (d9, 2026-10-16:
- * All kept it to the tight tier, and at 900 a row reading `1 in a draft` cut a 20-character name); the wide tier keeps it.
- * All folds it 50px later than Shopping, so the 432px rows of a 1024px window say `short`: no auto tag shares the line (2026-12-27).
+ * The availability marker's word drops to its glyph (and its count) as the row narrows. Shopping folds it at the middle tier
+ * (d9, 2026-10-16). All folds it 50px later, so the 432px rows of a 1024px window say `short` (2026-12-27).
  */
 const WORD_FOLD = { all: "@max-[430px]:hidden", shopping: "@max-[480px]:hidden" } as const;
 

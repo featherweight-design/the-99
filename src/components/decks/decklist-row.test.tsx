@@ -927,7 +927,6 @@ describe("undo row lifetime (#185)", () => {
     });
 
     expect(screen.getByRole("button", { name: addPanelCopy.row.removeAria("Sol Ring") })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Keep Sol Ring in this deck/ })).not.toBeInTheDocument();
   });
 
   // The removal pruned the proxy row, so the card the undo puts back is not a proxy while it waits.
@@ -1614,17 +1613,16 @@ describe("DecklistRow with I got it", () => {
   });
 });
 
-// A precon's list (its handoff's O2): a row the reader cannot edit. The same unowned auto card
-// draws a buy tag, an auto tag and a remove control in a deck, and none of them read-only.
+// A precon's list (its handoff's O2): a row the reader cannot edit. The same unowned card
+// draws a buy tag and a remove control in a deck, and neither of them read-only.
 describe("DecklistRow readOnly", () => {
   const precon = {
-    ...card, owned: false, auto: true, printedSetCode: "cmm", printedCollectorNumber: "712",
+    ...card, owned: false, printedSetCode: "cmm", printedCollectorNumber: "712",
   } as DeckDetailCard;
 
-  it("draws the printing in place of the buy tag, and no keep or remove control", () => {
+  it("draws the printing in place of the buy tag, and no remove control", () => {
     renderRow(<DecklistRow deckId="" card={precon} readOnly newestAsOf={null} />);
     expect(screen.getByText("CMM 712")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Keep Sol Ring in this deck/ })).toBeNull();
     expect(screen.queryByRole("button", { name: addPanelCopy.row.removeAria("Sol Ring") })).toBeNull();
     expect(document.body.textContent).not.toMatch(/buy/i);
   });
@@ -1644,10 +1642,9 @@ describe("DecklistRow readOnly", () => {
     expect(screen.queryByTestId("foil-mark")).toBeNull();
   });
 
-  it("is what removes them: the same card in a deck has all three", () => {
+  it("is what removes them: the same card in a deck has both", () => {
     renderRow(<DecklistRow deckId="d1" card={precon} newestAsOf={null} />);
     expect(screen.queryByText("CMM 712")).toBeNull();
-    expect(screen.getByRole("button", { name: /Keep Sol Ring in this deck/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: addPanelCopy.row.removeAria("Sol Ring") })).toBeInTheDocument();
     expect(document.body.textContent).toMatch(/buy/i);
   });
@@ -1807,11 +1804,11 @@ describe("DecklistRow, folding the marks", () => {
     expect(Array.from(document.querySelectorAll("[data-decklist-row] span")).filter((el) => el.childElementCount === 0 && el.textContent === "" && el.className.includes("inline-flex flex-none"))).toHaveLength(0);
   });
 
-  // From the middle tier in All too (d9, 2026-10-16), as in Shopping: at 900 a row reading `1 in a draft` cut a 20-character name.
-  it("folds an All row's marker word to its glyph at the middle tier, keeping a count and the spoken sentence", () => {
+  // All folds under 430px, so a 1024px window's 432px rows keep the word (2026-12-27); Shopping folds at 480px (d9, 2026-10-16).
+  it("folds an All row's marker word to its glyph under 430px, keeping a count and the spoken sentence", () => {
     const over = { ...(card as DeckDetailCard), availability: { owned: 1, hard: 1, soft: 0, free: -2, claims: [] } };
     renderRow(<DecklistRow deckId="d1" card={over} newestAsOf={null} />);
-    const folded = Array.from(document.querySelectorAll<HTMLElement>("[data-decklist-row] span")).filter((el) => tokens(el).includes("@max-[480px]:hidden"));
+    const folded = Array.from(document.querySelectorAll<HTMLElement>("[data-decklist-row] span")).filter((el) => tokens(el).includes("@max-[430px]:hidden"));
     expect(folded.length).toBeGreaterThan(0);
     // The count stays outside the folded span, and the sentence is read in full.
     expect(document.querySelector("[data-decklist-row]")!.textContent).toContain("2");

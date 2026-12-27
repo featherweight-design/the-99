@@ -140,8 +140,8 @@ export function ProvenanceLedger({
   // message wedged into a 34px row would shunt every line below it.
   const undoError = usePassUndoError(deckId, passes);
 
-  // The sweep's own test, unchanged, and it is read FIRST. Reading the empty
-  // pass list first would take a swept deck down the legacy branch and print a
+  // Read FIRST. Reading the empty
+  // pass list first would take an emptied deck down the legacy branch and print a
   // sentence about a record we keep on a deck with nothing to record.
   if (!cards.some((c) => c.auto)) return null;
 

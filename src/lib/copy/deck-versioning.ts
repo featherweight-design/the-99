@@ -175,11 +175,9 @@ export const deckVersioningCopy = {
     groupOut: (cardCount: number) => `Going out · ${cardCount}`,
     // Ruling 9: a breakdown that does not account for every row in its group
     // reads as a rendering fault, and the word is the row chip's own. The free,
-    // buy and proxied terms partition the column; the auto count leading them is
-    // a property of those same rows, not a fourth bucket (review R1, as approved).
+    // buy and proxied terms partition the column.
     // Review R1 (2026-12-19): a copy another deck holds is a buy (held-copy rule H1), so the
-    // column counts it with the buys, as the `to buy` chip above it already does. The auto count
-    // leads, absent at zero: committing keeps every auto card (`commit.lede`).
+    // column counts it with the buys, as the `to buy` chip above it already does.
     // A nought is never drawn, as the chips above never draw one; every row is free, a buy or
     // proxied, so a column with rows always prints a term.
     groupInBreakdown: (free: number, buyCount: number, proxied = 0) =>

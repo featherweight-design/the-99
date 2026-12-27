@@ -397,7 +397,7 @@ export function Decklist({
   const inCardView = filter === "all" && view === "card";
 
   // The curve is drawn from the list the page draws (the optimistic one) plus the commanders the
-  // server sent, so an add or a sweep moves it in the same frame as the rows.
+  // server sent, so an add or a removal moves it in the same frame as the rows.
   const countRoles = useRoleCounter();
   const labelRows = useLabelRows();
   const statsSlice = useMemo(() => {

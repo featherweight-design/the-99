@@ -286,4 +286,4 @@ export const recommendationsCopy = {
 //
 // Nothing in decks-builder.ts is deleted by this pass. addPanelCopy.undo.*
 // stays exactly as it is — the row-level receipt for a single removal is
-// unchanged, and auto.swept* is the list-level receipt beside it.
+// unchanged.

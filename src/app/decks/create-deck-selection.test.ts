@@ -241,7 +241,7 @@ beforeEach(() => {
 });
 
 describe("createDeck with a selection", () => {
-  it("writes every selected card as an auto row so the sweep undoes it", async () => {
+  it("writes every selected card as an auto row, as the fill does", async () => {
     stub.state.cards.push(commanderRow(), cardRow(VALID));
     await runCreate("My deck", [VALID]);
     const selected = insertedRows().find((r) => r.oracleId === VALID);

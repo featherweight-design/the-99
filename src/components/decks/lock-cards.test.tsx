@@ -1,6 +1,6 @@
-// Locked (never cut), PRs 4a and 4b: the mark, the rows' and the tiles' lock, the toolbar's Lock cards mode, and the
-// sweep that leaves a locked auto card where it is. The leaves are rendered alone where a rule is
-// theirs; the mode, the optimism and the sweep go through BuilderShell, because the seam under test
+// Locked (never cut), PRs 4a and 4b: the mark, the rows' and the tiles' lock, and the toolbar's
+// Lock cards mode. The leaves are rendered alone where a rule is
+// theirs; the mode and the optimism go through BuilderShell, because the seam under test
 // is the shell's own state feeding the toolbar, the key line and every row at once.
 import { act, cleanup, fireEvent, render, renderHook, screen, within } from "../../test-utils/render-with-row-wiring";
 import { afterEach, describe, expect, it, vi } from "vitest";

@@ -1,0 +1,334 @@
+diff -ru base/src/components/decks/commit-sheet.tsx prop/src/components/decks/commit-sheet.tsx
+--- base/src/components/decks/commit-sheet.tsx	2026-12-27 02:50:05.784217916 +0000
++++ prop/src/components/decks/commit-sheet.tsx	2026-12-27 03:18:15.447119241 +0000
+@@ -101,6 +101,10 @@
+   /** The auto cards this commit keeps (it retires the flag, `versions.ts`), for the lede.
+    *  Review R1, 2026-12-19. Absent is none. */
+   autoCount?: number;
++  /** Review's Discard, for a deck with no version: this sheet is that deck's whole page. */
++  discardTrigger?: React.ReactNode;
++  /** The open question, which takes the bar's body and leaves a typed note alone. */
++  discardConfirm?: React.ReactNode;
+ };
+ 
+ export function CommitSheet({
+@@ -113,6 +117,8 @@
+   onWriteState,
+   onCancel,
+   autoCount = 0,
++  discardTrigger,
++  discardConfirm,
+ }: CommitSheetProps) {
+   const store = useStoreInfo();
+   const router = useRouter();
+@@ -339,7 +345,7 @@
+           desktop puts the two controls first and the figures after them, which is
+           the only difference between the two — one element, ordered twice. */}
+       <div className="flex flex-col md:flex-row md:items-center md:flex-wrap gap-[8px] md:gap-[12px] px-[14px] pt-[11px] pb-[16px] md:p-0 md:pt-[16px] [border-top:1px_solid_var(--border-strong)]">
+-        <span className="order-first md:order-last">{footer}</span>
++        {discardConfirm ?? <><span className="order-first md:order-last">{footer}</span>
+         {/* A column holding the CTA and the refusal it belongs to, because the
+             design writes the message directly under the button at both widths —
+             a `w-full` message inside the bar itself landed after `Cancel` on the
+@@ -429,6 +435,7 @@
+         </div>
+         {/* The ghost, in the quieter ink the design gives a way out that changes
+             nothing. */}
++        <div className="flex gap-[8px] md:contents [&>button]:flex-1 max-md:[&>button]:px-0 md:[&>button]:flex-none">
+         <GhostButton
+           {...held(pending)}
+           onClick={() => {
+@@ -438,6 +445,7 @@
+         >
+           {copy.cancel}
+         </GhostButton>
++        {discardTrigger}</div></>}
+       </div>
+     </section>
+   );
+diff -ru base/src/components/decks/decklist-group-header.tsx prop/src/components/decks/decklist-group-header.tsx
+--- base/src/components/decks/decklist-group-header.tsx	2026-12-27 02:50:05.790229775 +0000
++++ prop/src/components/decks/decklist-group-header.tsx	2026-12-27 03:18:15.444954569 +0000
+@@ -146,9 +146,7 @@
+             style={{ color: diamond ? "var(--accent-text)" : countColor }}
+             aria-hidden={headingId ? true : undefined}
+           >
+-            {autoCount > 0
+-              ? `${count} · ${recommendationsCopy.auto.groupCount(String(autoCount))}`
+-              : count}
++            {count}
+           </span>
+         )}
+         {after}
+diff -ru base/src/components/decks/decklist-row.tsx prop/src/components/decks/decklist-row.tsx
+--- base/src/components/decks/decklist-row.tsx	2026-12-27 02:50:05.790581453 +0000
++++ prop/src/components/decks/decklist-row.tsx	2026-12-27 03:23:50.147492851 +0000
+@@ -107,7 +107,7 @@
+  * The availability marker's word drops to its glyph (and its count) at the middle tier, in All and Shopping alike (d9, 2026-10-16:
+  * All kept it to the tight tier, and at 900 a row reading `1 in a draft` cut a 20-character name); the wide tier keeps it.
+  */
+-const WORD_FOLD = { all: "@max-[480px]:hidden", shopping: "@max-[480px]:hidden" } as const;
++const WORD_FOLD = { all: "@max-[430px]:hidden", shopping: "@max-[480px]:hidden" } as const;
+ 
+ 
+ interface DecklistRowProps {
+@@ -913,7 +913,7 @@
+ 
+         {/* Auto tag — one per stack. Not in Shopping (Hugh, 2026-09-28): where a card came from is
+             nothing a buying trip needs, and that row is the busiest in the app. */}
+-        {card.auto && !inShopping && !readOnly && wiring && (
++        {false && wiring && (
+           // From md the row is wrapped by `order`, and an unordered item would jump ahead of the name: the tag takes the
+           // name's own order, after it in the DOM, so it sits between the name and the ✕ as it always did.
+           <span className="contents">
+diff -ru base/src/components/decks/discard-draft.tsx prop/src/components/decks/discard-draft.tsx
+--- base/src/components/decks/discard-draft.tsx	2026-12-27 02:50:05.792160206 +0000
++++ prop/src/components/decks/discard-draft.tsx	2026-12-27 03:18:15.446390013 +0000
+@@ -50,7 +50,7 @@
+  * reason, so `offered` is the rendering half of that refusal: no control at all,
+  * rather than one whose only outcome is a rejection.
+  */
+-export function useDiscardConfirm(state: DraftState) {
++export function useDiscardConfirm(state: DraftState, cardCount = 0) {
+   const [confirming, setConfirming] = useState(false);
+   const triggerRef = useRef<HTMLButtonElement>(null);
+   // The trigger unmounts while the question is up, so focus is carried by hand at
+@@ -66,7 +66,7 @@
+   const [seenChanged, setSeenChanged] = useState(changed);
+   if (changed !== seenChanged) {
+     setSeenChanged(changed);
+-    if (!changed) setConfirming(false);
++    if (!changed && state.version !== null) setConfirming(false);
+   }
+ 
+   useEffect(() => {
+@@ -80,7 +80,7 @@
+     /** Whether the question is up — and so whether the host draws its own body. */
+     confirming,
+     /** Whether there is a version behind the draft for a discard to land on. */
+-    offered: state.version !== null,
++    offered: state.version !== null || cardCount > 0,
+     triggerRef,
+     open: () => setConfirming(true),
+     cancel: () => {
+@@ -242,10 +242,9 @@
+ 
+   // The caller withholds the offer on a brew; this is the type narrowing for the
+   // same fact.
+-  if (state.version === null) return null;
+-  const version = state.version;
+-
+-  const n = changeCount(state);
++  const brew = state.version === null;
++  const version = state.version ?? { id: "", number: 0, committedAt: new Date(0) };
++  const n = brew ? versionCards : changeCount(state);
+ 
+   // The version clause is drawn in the reading ink at 600 while the rest of the
+   // sentence stays body copy — what you land on is the fact the decision turns
+@@ -254,7 +253,7 @@
+   // renders whole, which is a lost emphasis and never a mangled sentence.
+   const stamp = `v${version.number} as committed on ${formatDeckDate(version.committedAt, zone)}`;
+   // A commander-only draft moved no card, so the card clause has nothing to name (change commander).
+-  const sentence = state.commander && state.adds.length === 0 && state.removes.length === 0
++  const sentence = brew ? copy.brewConsequence(n) : state.commander && state.adds.length === 0 && state.removes.length === 0
+     ? changeCommanderCopy.discard.commanderOnly(version.number, formatDeckDate(version.committedAt, zone), versionCards)
+     : copy.consequence(
+       version.number,
+@@ -269,7 +268,7 @@
+ 
+   return (
+     <div className={`${CONFIRM_BOX} ${className}`} style={CONFIRM_BORDER}>
+-      <span className={QUESTION}>{copy.question(n)}</span>
++      <span className={QUESTION}>{brew ? copy.brewQuestion(n) : copy.question(n)}</span>
+       {/* The consequence, and not the question, is what both answers point at: the
+           question repeats the destructive button's own label word for word, and a
+           reader would hear it twice for nothing. */}
+@@ -391,7 +390,7 @@
+           }}
+           className={DANGER_CTA}
+         >
+-          <SteadyLabel hold={[copy.pending, copy.confirm(n)]}>{pending ? copy.pending : copy.confirm(n)}</SteadyLabel>
++          <SteadyLabel hold={[copy.pending, brew ? copy.brewConfirm(n) : copy.confirm(n)]}>{pending ? copy.pending : brew ? copy.brewConfirm(n) : copy.confirm(n)}</SteadyLabel>
+         </button>
+       </div>
+       {/* Under the answers, with the question still up: a refused discard changed
+diff -ru base/src/components/decks/group-toggle.tsx prop/src/components/decks/group-toggle.tsx
+--- base/src/components/decks/group-toggle.tsx	2026-12-27 02:50:05.794584125 +0000
++++ prop/src/components/decks/group-toggle.tsx	2026-12-27 03:18:15.446236816 +0000
+@@ -205,8 +205,8 @@
+   // grouping and sort. Built with `order` and a full-width break instead of incidental wrapping, so cluster 3
+   // is `contents` below `md:` and its parts order against the act cluster. From `md:` every `order` resets and
+   // the row reads as one line.
+-  const phoneActRow = autoCount > 0 || lockAvailable || filter === "all";
+-  const actCluster = lockAvailable || autoCount > 0;
++  const phoneActRow = lockAvailable || filter === "all";
++  const actCluster = lockAvailable;
+   // Addendum G1: with Stats or Notes open the toolbar row holds only the panel's provenance line (the switch lives in
+   // the tab bar), left-aligned at every width. With no line to show (Notes with no open notes) the row is not drawn
+   // at all, rather than an empty bordered strip under the tab bar.
+@@ -267,7 +267,7 @@
+                wrapper whose children all declined to render at this width. */
+             className="order-1 flex flex-none flex-wrap items-center gap-[8px] empty:hidden md:order-none"
+           >
+-        {autoControls && (
++        {false && autoControls && (
+           <AutoMenu
+             count={autoCount}
+             onClear={autoControls.onClear}
+diff -ru base/src/components/decks/review-changes.tsx prop/src/components/decks/review-changes.tsx
+--- base/src/components/decks/review-changes.tsx	2026-12-27 02:50:05.806476999 +0000
++++ prop/src/components/decks/review-changes.tsx	2026-12-27 03:18:15.447640952 +0000
+@@ -669,7 +669,7 @@
+   const writeBusy = writeState !== "idle";
+   // The discard question's one hook. The deck page no longer asks it (Commit and
+   // Discard live in Review alone), so this is its only door.
+-  const discard = useDiscardConfirm(state);
++  const discard = useDiscardConfirm(state, cardCount);
+ 
+   // The version's own size, for the consequence sentence — and `before` IS that
+   // version's card list, which is why this page takes no prop for the figure the
+@@ -945,6 +945,34 @@
+   // than set in the write, so it cannot disagree with the counts beside it.
+   const shownColumn = outCount === 0 ? "in" : inCount === 0 ? "out" : shown;
+ 
++  const discardQuestion = (
++                <DiscardConfirm
++                  deckId={deckId}
++                  state={state}
++                  versionCards={state.version === null ? liveCardCount : versionCards}
++                  // The question can already be open when a restore starts, and
++                  // the trigger's own guard cannot reach it: the trigger is
++                  // unmounted while the question is up.
++                  //
++                  // It reports its own write here too, and that is what keeps the
++                  // destructive answer shut after one throws: `pending` goes false
++                  // while the outcome is still unknown, and the answer would come
++                  // back live over a draft that may already be gone.
++                  disabled={writeBusy}
++                  onWriteState={reportWrite}
++                  onCancel={discard.cancel}
++                  // This page is a page about a draft, so once the draft is gone
++                  // there is nothing here to read: the route's own guard would
++                  // send the reader back on the next render, and going straight
++                  // there spares them a frame of two empty columns.
++                  // With the receipt hash: this navigation takes the confirm,
++                  // its answers and the whole page with it, and the deck page's
++                  // version line is where a reader who just discarded needs to
++                  // land. See `DISCARD_RECEIPT_HASH`.
++                  onDiscarded={() => router.push(`/decks/${deckId}${DISCARD_RECEIPT_HASH}`)}
++                />
++  );
++
+   return (
+     // The rows open the card modal, and the builder's provider does not reach
+     // this route — the review page is its own page, as the update diff is.
+@@ -1130,6 +1158,8 @@
+ 
+           {commitSheetOpen ? (
+             <CommitSheet
++              discardTrigger={state.version === null && discard.offered ? <DiscardTrigger onOpen={discard.open} triggerRef={discard.triggerRef} disabled={writeBusy} /> : undefined}
++              discardConfirm={state.version === null && discard.confirming ? discardQuestion : undefined}
+               deckId={deckId}
+               // Same race, one door further in: a sheet already open when a
+               // restore starts can commit the draft the row has left. And any
+@@ -1161,31 +1191,7 @@
+               {discard.confirming ? (
+                 // The question takes the bar's own body: the same two lines and the
+                 // same two answers `DiscardConfirm` has always drawn.
+-                <DiscardConfirm
+-                  deckId={deckId}
+-                  state={state}
+-                  versionCards={versionCards}
+-                  // The question can already be open when a restore starts, and
+-                  // the trigger's own guard cannot reach it: the trigger is
+-                  // unmounted while the question is up.
+-                  //
+-                  // It reports its own write here too, and that is what keeps the
+-                  // destructive answer shut after one throws: `pending` goes false
+-                  // while the outcome is still unknown, and the answer would come
+-                  // back live over a draft that may already be gone.
+-                  disabled={writeBusy}
+-                  onWriteState={reportWrite}
+-                  onCancel={discard.cancel}
+-                  // This page is a page about a draft, so once the draft is gone
+-                  // there is nothing here to read: the route's own guard would
+-                  // send the reader back on the next render, and going straight
+-                  // there spares them a frame of two empty columns.
+-                  // With the receipt hash: this navigation takes the confirm,
+-                  // its answers and the whole page with it, and the deck page's
+-                  // version line is where a reader who just discarded needs to
+-                  // land. See `DISCARD_RECEIPT_HASH`.
+-                  onDiscarded={() => router.push(`/decks/${deckId}${DISCARD_RECEIPT_HASH}`)}
+-                />
++                discardQuestion
+               ) : (
+                 <>
+                   {/* Both controls in one wrapper, which dissolves on desktop: at
+diff -ru base/src/components/decks/update-diff-row.tsx prop/src/components/decks/update-diff-row.tsx
+--- base/src/components/decks/update-diff-row.tsx	2026-12-27 02:50:05.816348687 +0000
++++ prop/src/components/decks/update-diff-row.tsx	2026-12-27 03:18:15.445468122 +0000
+@@ -177,7 +177,7 @@
+       className={[
+         "hidden md:inline font-mono text-[10px] rounded-full px-[8px] py-[3px] flex-none",
+         "text-[color:var(--fg-faint)] [border:1px_solid_var(--border)]",
+-        auto ? "" : "invisible",
++        "invisible",
+       ].join(" ")}
+     >
+       {copy.auto}
+diff -ru base/src/lib/copy/about-pages.ts prop/src/lib/copy/about-pages.ts
+--- base/src/lib/copy/about-pages.ts	2026-12-27 02:50:05.901309596 +0000
++++ prop/src/lib/copy/about-pages.ts	2026-12-27 03:18:15.446056232 +0000
+@@ -1283,7 +1283,6 @@
+         { part: "chips", chips: [
+           { text: "Suggested changes", never: true, flag: "TUNING_ENABLED" },
+           { text: "Proposed cuts", never: true, flag: "PROPOSED_CUTS_ENABLED" },
+-          { text: "Clear all auto", never: true },
+           { text: "Pull it", never: true },
+         ] },
+       ] }],
+diff -ru base/src/lib/copy/deck-versioning.ts prop/src/lib/copy/deck-versioning.ts
+--- base/src/lib/copy/deck-versioning.ts	2026-12-27 02:50:05.905371072 +0000
++++ prop/src/lib/copy/deck-versioning.ts	2026-12-27 03:18:15.445627108 +0000
+@@ -183,7 +183,7 @@
+     // A nought is never drawn, as the chips above never draw one; every row is free, a buy or
+     // proxied, so a column with rows always prints a term.
+     groupInBreakdown: (auto: number, free: number, buyCount: number, proxied = 0) =>
+-      [auto > 0 ? `${auto} auto` : null,
++      [
+        free > 0 ? `${free} free` : null,
+        buyCount > 0 ? `${buyCount} to buy` : null,
+        proxied > 0 ? `${proxied} proxied` : null]
+@@ -312,7 +312,7 @@
+     lede: (version: number, unfree: number, removed: number, auto = 0) => {
+       // Review R1: a commit retires `auto` (versions.ts), and nothing said so.
+       const head = `v${version} becomes the deck’s list immediately.` +
+-        (auto > 1 ? ` It keeps all ${auto} auto cards.` : auto === 1 ? " It keeps the 1 auto card." : "");
++        "";
+       // A first commit, an all-free draft and a basics-only draft each leave one of
+       // these figures at zero, and "The 0 cards short of spare copies" explains a
+       // consequence nobody is facing. Only the halves that moved are named, and a
+@@ -437,6 +437,11 @@
+       return `${back}${lost.charAt(0).toUpperCase()}${lost.slice(1)} ` +
+         `${single === 1 ? "is" : "are"} not stored anywhere, so this can’t be undone.`;
+     },
++    // A deck with no version (never committed) lands on its commander alone.
++    brewQuestion: (cardCount: number) => `Discard ${plural(cardCount, "card")}?`,
++    brewConsequence: (cardCount: number) =>
++      `The deck goes back to just its commander. The ${cardCount === 1 ? "1 card in it is" : `${cardCount} cards in it are`} not stored anywhere, so this can’t be undone.`,
++    brewConfirm: (cardCount: number) => `Discard ${plural(cardCount, "card")}`,
+     confirm: (changeCount: number) => `Discard ${plural(changeCount, "change")}`,
+     cancel: "Keep editing",
+     pending: "Discarding…",
+diff -ru base/src/lib/copy/top-off.ts prop/src/lib/copy/top-off.ts
+--- base/src/lib/copy/top-off.ts	2026-12-27 02:50:05.911242185 +0000
++++ prop/src/lib/copy/top-off.ts	2026-12-27 03:18:15.446951728 +0000
+@@ -357,7 +357,7 @@
+      *  reverses it", and "sweep" is an internal word that appears nowhere on
+      *  the surface, so the one row that cannot be undone from here pointed at a
+      *  control the reader could not go and find. */
+-    seedReversal: 'Clear all auto reverses it',
++    seedReversal: '',
+ 
+     passLine: (slotCountText: string, buy: string) =>
+       `you chose them from the last ${slotCountText}, ${buy} to buy.`,

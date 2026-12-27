@@ -198,7 +198,7 @@ describe("summariseFillPasses", () => {
     })).toMatchObject([{ id: "p1", live: 0, kept: 0, removed: 2 }]);
   });
 
-  it("leaves no pass live when Keep all clears the deck's auto flags", () => {
+  it("leaves no pass live when a commit clears the deck's auto flags", () => {
     expect(summariseFillPasses({
       passes: [pass({ id: "p1", createdAt: at(0) }), pass({ id: "p2", ordinal: 2, createdAt: at(5) })],
       members: [member("p1", "a"), member("p2", "b")],
@@ -299,7 +299,7 @@ describe("summariseFillPasses", () => {
       pass({ id: "p1", createdAt: at(10) }),
     ];
     const members = [member("seed", "s"), member("p1", "a")];
-    // The sweep deletes every auto row. Nothing is written to a pass; every line reads none still here.
+    // Every auto row is gone. Nothing is written to a pass; every line reads none still here.
     expect(summariseFillPasses({ passes, members, deckCards: [] }).every((l) => l.live === 0)).toBe(true);
   });
 });

@@ -662,7 +662,7 @@ describe("undoFillPass", () => {
     expect(stub.state.deleteCalls).toHaveLength(0);
   });
 
-  // The seed line names the sweep as its reversal and grows no undo of its own.
+  // The seed line grows no undo of its own.
   // The guard exists so a hand-made call cannot do what the UI declines to offer.
   it("refuses a seed pass", async () => {
     pass({ kind: "seed" });

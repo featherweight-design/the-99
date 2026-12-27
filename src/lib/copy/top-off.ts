@@ -354,7 +354,7 @@ export const topOffCopy = {
     passLineNoBuy: (slotCountText: string) => `you chose them from the last ${slotCountText}.`,
     /** A pass is a SET OF ROWS, not a transaction. While cards are left, its one figure counts down as
      *  they leave (R2, Hugh 2026-12-20). With none left, the quiet line names how it ended: 'now yours' is
-     *  an endorsement (the keep control cleared the auto flag), 'undone' a reversal. 'now yours' rather than
+     *  an endorsement (a commit cleared the auto flag), 'undone' a reversal. 'now yours' rather than
      *  'kept': 'kept' is the CONTROL's word and stays its own. */
     /** A pass with nothing still here, which keeps a quiet line: undone from its own control, or
      *  every card kept. */

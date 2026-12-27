@@ -207,16 +207,16 @@ async function main() {
       check("10 · and the locked add is still in the deck", await rowOf(d.id, W), "live");
     }
 
-    // 11. L3: the sweeps delete auto cards with `notLiveLocked()` in their own statement. A locked
-    //     auto card stays, an unlocked one goes, and a DORMANT row protects nothing.
+    // 11. L3: a delete carrying `notLiveLocked()` in its own statement, as the cutting writes do, leaves a
+    //     locked card and takes an unlocked one.
     {
-      const d = await freshDeck("sweep");
+      const d = await freshDeck("locked-delete");
       await fixture.execute(sql`update deck_cards set auto = true where deck_id = ${d.id}`);
       await lock(d.id, X);
       const swept = await fixture.delete(deckCards)
         .where(and(eq(deckCards.deckId, d.id), eq(deckCards.auto, true), notLiveLocked()))
         .returning({ oracleId: deckCards.oracleId });
-      check("11 · the sweep leaves the locked auto card", swept.map((r) => r.oracleId).includes(X), false);
+      check("11 · the delete leaves the locked card", swept.map((r) => r.oracleId).includes(X), false);
       check("11 · and takes the unlocked ones", swept.map((r) => r.oracleId).sort(), [Y, Z].sort());
     }
 
