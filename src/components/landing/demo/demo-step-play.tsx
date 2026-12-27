@@ -4,7 +4,7 @@
 // the device or sent. `PlaySurface` itself is not used, because it carries the server's saves and the reader's own held game.
 // Left out for the same reason: What's what and Back in the Menu, and Log this game on the result.
 
-import { useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import { DiceResult, DiceRoll, type Roll } from "../../tracker/dice-roll";
 import { rollFair, SIDES, type DieKind } from "../../tracker/dice";
@@ -34,6 +34,19 @@ export function StepPlay({ data }: { data: Projected }) {
   const [sheet, setSheet] = useState<SheetView | null>(null);
   const [pick, setPick] = useState<"monarch" | "initiative" | null>(null);
   const [roll, setRoll] = useState<Roll | null>(null);
+  // The table is laid out at a real device's size and drawn smaller to fit the step, as a picture of the device would be. Laid out at
+  // the step's own size, the buttons kept their size while the seats shrank: End turn filled its seat, or lost its words on a phone.
+  const frame = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+  useLayoutEffect(() => {
+    const el = frame.current;
+    if (!el) return;
+    const read = () => setScale(el.clientWidth / layout.canvas.w || 1);
+    read();
+    const watch = new ResizeObserver(read);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [layout.canvas.w]);
   const pendingFrom = useRef(new Map<number, () => number>());
 
   const state = useMemo(() => replay(game), [game]);
@@ -81,7 +94,8 @@ export function StepPlay({ data }: { data: Projected }) {
 
   return (
     // The board keeps its own shape: as wide as the step, or as tall as the window leaves under the frame's bars, whichever is less.
-    <div data-testid="demo-play" onKeyDown={onEscape} className="relative mx-auto mt-[14px] overflow-clip rounded-[14px]" style={{ aspectRatio: `${layout.canvas.w} / ${layout.canvas.h}`, width: `min(100%, calc((100dvh - ${wide ? 150 : 170}px) * ${layout.canvas.w} / ${layout.canvas.h}))` }}>
+    <div ref={frame} data-testid="demo-play" onKeyDown={onEscape} className="relative mx-auto mt-[14px] overflow-clip" style={{ borderRadius: 18 * scale, aspectRatio: `${layout.canvas.w} / ${layout.canvas.h}`, width: `min(100%, calc((100dvh - ${wide ? 150 : 170}px) * ${layout.canvas.w} / ${layout.canvas.h}))` }}>
+      <div className="absolute left-0 top-0 origin-top-left" style={{ width: layout.canvas.w, height: layout.canvas.h, transform: `scale(${scale})` }}>
       {layout.cells.map((cell, i) => {
         const seat = seats[i];
         const s = state.seats.find((x) => x.seat === seat.seat)!;
@@ -164,6 +178,7 @@ export function StepPlay({ data }: { data: Projected }) {
           onRematch={() => setGame(opening)}
         />
       ) : null}
+      </div>
     </div>
   );
 }
