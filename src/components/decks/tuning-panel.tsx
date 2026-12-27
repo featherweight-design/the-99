@@ -52,13 +52,13 @@ import { TowardLine } from "./suggested-changes-toward";
 import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
 import { localDay } from "../../lib/copy/credits";
 import { splitToward, type Toward } from "../../lib/commander-strategies/toward";
-import { appendSentence, bracketCard, noticedChips, pickIndex, usualFor, type BracketPick, type NoticedFacts } from "../../lib/tuning/v2/intake";
+import { appendSentence, bracketCard, noticedChips, pickIndex, type BracketPick, type NoticedFacts } from "../../lib/tuning/v2/intake";
 import { useVerdictOverrides, VerdictOverridesProvider } from "./use-optimistic-verdict";
 import { tuningHubCopy } from "../../lib/copy/tuning-hub";
 import { historyDay } from "./tuning-history";
 import { suggestedTier } from "../../lib/tuning/history";
-import { RUN_UNITS } from "../../lib/tuning/v2/charge";
-import { MIN_COUNT } from "../../lib/tuning/v2/count";
+import { RUN_UNITS, unitsFor } from "../../lib/tuning/v2/charge";
+import { FULL_COUNT, MAX_COUNT } from "../../lib/tuning/v2/count";
 import { MutationError } from "../ui/mutation-error";
 import { SuggestionCard, type CardActions } from "./suggestion-card";
 import { SuggestionLists } from "./suggestion-lists";
@@ -75,7 +75,7 @@ import { useTaggedField } from "../cards/use-tagged-field";
 import { CreditsText } from "../ui/credits-text";
 import { freeCount, runFunding } from "../../lib/model/allowance-rule";
 import { runHold } from "../../lib/tuning/v2/hold";
-import { SuggestedHold, useHubHold } from "./suggested-hold";
+import { HoldMore, SuggestedHold, useHubHold } from "./suggested-hold";
 import { creditAgain, creditFirst, creditSpent, creditTwo } from "../../lib/model/credit-line";
 import { CardSet } from "../cards/card-detail-context";
 import { ArrivalOrder } from "../ui/arrival-queue";
@@ -153,7 +153,8 @@ export type TuningV2 = {
 };
 
 /** The count a fresh intake opens on (Intake board A). */
-export const V2_DEFAULT_COUNT = MIN_COUNT;
+/** A 1-credit run, so nobody spends 2 without choosing to. */
+export const V2_DEFAULT_COUNT = 3;
 
 /** The intake's draft, kept in the deck VISIT's `sc-intake` slot (review rounds 3 and 4): the drift links (Top off on
  *  Your deck, Proposed cuts in place) unmount the panel, and the player's request, count and bracket choice must be there
@@ -962,10 +963,15 @@ export function TuningPanel({
   }
   // Spent is read off the allowance itself, never off `gateReason`: that answers "unchanged" first,
   // and a player with no credits left on an unchanged deck must still see the press disabled.
-  // Small items 7 (SC-Cost): a v2 run costs 2 credits, so the press asks whether THIS run can be funded, not
+  // Small items 7 (SC-Cost): a v2 run costs 1 credit or 2 (`unitsFor`), so the press asks whether THIS run can be funded, not
   // whether one credit is left. `short`: a 1-credit run would start, this one cannot, and the hold (`runHold`) stands in
   // the form's place. Every other press costs 1, and `spent` is exactly the shipped `!hasCredit`.
-  const funding = runFunding(state.allowance, v2 ? RUN_UNITS : 1);
+  // A player whose credits cover only a small run is offered no more than that.
+  const twoFunding = runFunding(state.allowance, RUN_UNITS).source;
+  const most = twoFunding === "short" || twoFunding === "spent" ? FULL_COUNT - 1 : MAX_COUNT;
+  const shownCount = Math.min(count, most);
+  const units = v2 ? unitsFor(aimed ? aimed.coming.length : shownCount) : 1;
+  const funding = runFunding(state.allowance, units);
   const spent = funding.source === "spent";
   const short = funding.source === "short" ? funding : null;
   // The owner's share disables the press exactly as a spent allowance does, and only the note
@@ -1063,7 +1069,7 @@ export function TuningPanel({
       const card = bracketCard(permitsRef.current, typed.toward?.needs?.bracket ?? null);
       const option = card ? card.options[pickIndex(card, typed.bracketPick)] : null;
       const opts: V2RunOpts = {
-        ...(aimed && typed.toward ? { toward: typed.toward.id } : { requestedCount: clampCount(typed.count) }),
+        ...(aimed && typed.toward ? { toward: typed.toward.id } : { requestedCount: Math.min(most, clampCount(typed.count)) }),
         ...(typed.request.trim() !== "" ? { request: typed.request } : {}),
         bracket: option ? { choice: option.choice, target: option.target, ...(option.low !== undefined ? { low: option.low } : {}) } : null,
         ...(confirmed ? { confirmed: true } : {}),
@@ -1100,7 +1106,7 @@ export function TuningPanel({
         // The player edited the intake while the press was out: the answer names a request no longer on screen.
         if (intakeRev.current !== rev) return;
         setSame({ runId: answer.runId, at: answer.at, refunded: answer.refunded === true, units: answer.units ?? 1, nothing: answer.nothing === true });
-        setAnnounced((answer.nothing ? v2Copy.intake.same.nothing : v2Copy.intake.same.body)(localDay(new Date(answer.at))));
+        setAnnounced(answer.nothing ? v2Copy.intake.same.nothing(localDay(new Date(answer.at))) : v2Copy.intake.same.body(localDay(new Date(answer.at)), units));
         return;
       }
       setSame(null);
@@ -1326,7 +1332,7 @@ export function TuningPanel({
   const refusal = !reading && !priorRun && state.run?.status === "failed" && state.run.errorClass === "ungrounded"
     ? state.run.requestedCount != null
       // A v2 run that kept nothing: what its credits did, which the validator's reasons never say.
-      ? state.run.validationReport?.v2?.charge?.outcome === "spent" ? v2Copy.short.noneMiss : v2Copy.short.none
+      ? (state.run.validationReport?.v2?.charge?.outcome === "spent" ? v2Copy.short.noneMiss : v2Copy.short.none)(unitsFor(state.run.requestedCount))
       : refusalBody(state.run.validationReport?.refusal ?? { reason: "nothingLeft" })
     : null;
   // A failed or stopped re-run (an old `cancelled` row, from before Stop was removed) leaves the
@@ -1539,7 +1545,7 @@ export function TuningPanel({
   // Suggested changes v2's wait and results stand in for the intake, its action row and its foot.
   const v2RunView = runView;
   // No run can start: the reason and the ways on stand in the form's place, so nobody fills in a form they cannot send.
-  const hold = v2 && !reading && !v2RunView ? runHold(state.allowance) : null;
+  const hold = v2 && !reading && !v2RunView ? runHold(state.allowance, units) : null;
   // A failure's own note rides in the action row beside Try again, ahead of the credit line.
   if (failure?.note) note = note ? `${failure.note} · ${note}` : failure.note;
 
@@ -1568,11 +1574,13 @@ export function TuningPanel({
   // SC-Cost B, D and E: a 2-credit run that can start names its source and why it is 2. Only where the credit line is
   // what the row says (never under the owner's share or every card locked); a state's own note still leads it.
   const two = lockedNote === null && !state.allowance.ownerShare && !state.allowance.paused ? creditTwo(state.allowance, funding, new Date(), primary.again === true) : null;
-  // Suggested changes v2: the wait hint by N follows the credit line while the press is live (Intake board A).
   const v2Drift = v2 !== null && v2.over !== 0;
-  // Its own span after the line, never part of it: `CreditsText` reads an expiry and `Get more credits` off the line's end.
-  const usual = v2 && !blocked && !v2Drift ? [...(aimed && aimed.coming.length > 0 && aimed.coming.length < MIN_COUNT ? [v2Copy.short.fewAhead] : []), usualFor(aimed ? aimed.coming.length : count)].join(" · ") : null;
   const noteLine = note ? `${note} · ${tail}` : tail;
+  // v2 stacks its credit line: what the run uses, then what the player holds, so no line is packed. A line
+  // with no `Uses a credit.` ahead of its count (nothing left, a pause, a note) stays whole, on the second.
+  const usesOne = creditsCopy.usesCredit("").split(" .")[0];
+  const v2Uses = !v2 || lockedParts ? null : two ? two.lead : noteLine.startsWith(`${usesOne} `) ? usesOne : null;
+  const v2Holds = two ? two.count : v2Uses ? noteLine.slice(usesOne.length + 1) : noteLine;
   // v2 retires the `unchanged` gate and Suggest again (spec §8): one press, always Suggest changes, held off while the
   // deck is not at 99 (README item 1).
   // Nor can one aimed at a strategy whose every missing card the limits leave out: the line under them says so.
@@ -1673,12 +1681,14 @@ export function TuningPanel({
 
       {/* Suggested changes v2 (UI PR 5): the intake's three steps in place of Additional notes, the Kept for this deck
           box as step 3. Hidden while reading, as the two it replaces are. */}
-      {hold ? <SuggestedHold allowance={state.allowance} /> : null}
+      {hold ? <SuggestedHold allowance={state.allowance} units={units} /> : null}
       {reading || !v2 || v2RunView || hold ? null : (
         <div className="mt-[14px] md:mt-[16px]">
           {aimLine}
           <SuggestedChangesIntake
-            count={count}
+            count={shownCount}
+            most={most}
+            more={<HoldMore allowance={state.allowance} />}
             onCount={(n) => changeIntake({ count: n })}
             request={request}
             onRequest={(next) => changeIntake({ request: next })}
@@ -1707,6 +1717,7 @@ export function TuningPanel({
           againOff={sendDim}
           pending={sending}
           nothing={same.nothing}
+          units={units}
           onOpen={openRun ? () => openRun("suggested", same.runId, same.at, suggestedTier({ units: same.units, status: same.refunded ? "refunded" : "spent" })) : null}
         />
       ) : (
@@ -1734,7 +1745,7 @@ export function TuningPanel({
         ) : (
           <>
             {v2 && state.misses ? (
-              <p data-sc-misses="" className="w-full text-[12.5px] leading-[1.55]" style={{ color: "var(--fg-body)", textWrap: "pretty" }}>{v2Copy.intake.misses(state.misses)}</p>
+              <p data-sc-misses="" className="w-full text-[12.5px] leading-[1.55]" style={{ color: "var(--fg-body)", textWrap: "pretty" }}>{v2Copy.intake.misses(state.misses, units)}</p>
             ) : null}
            <button
               type="button"
@@ -1745,34 +1756,45 @@ export function TuningPanel({
             >
               {v2 ? <SteadyLabel hold={[v2Copy.intake.send, v2Copy.intake.sending]}>{sending ? v2Copy.intake.sending : primaryLabel}</SteadyLabel> : primaryLabel}
             </button>
-            <span
-              data-sc-credit-line=""
-              className={`text-center font-mono text-[9.5px] leading-[1.55] md:text-left md:text-[11px] md:leading-[1.5] ${blocked ? "md:max-w-[380px]" : ""}`}
-              style={{ color: "var(--fg-faint)" }}
-            >
-              {two ? (
-                <>
-                  {note ? `${note} · ` : null}
-                  {two.lead}{" "}
-                  {two.why ? <><span style={{ color: "var(--fg-body)" }}>{two.why}</span>{" "}</> : null}
-                  <CreditsText text={two.count} />
-                </>
-              ) : lockedParts ? (
-                <>
-                  {note ? `${note} · ` : null}
-                  <CopyLines lines={lockedParts} />
-                </>
-              ) : (
-                <CreditsText text={noteLine} />
-              )}
-              {/* The 2-credit line is longer: its wait hint takes its own line on the phone (SC-Cost B, E). */}
-              {usual ? (
-                <span data-sc-usual="">
-                  {two ? <><br className="md:hidden" /><span className="hidden md:inline">{" · "}</span></> : " · "}
-                  {usual}
+            {v2 && !lockedParts ? (
+              <span
+                data-sc-credit-line=""
+                className={`mt-[5px] flex flex-col gap-[6px] text-center md:mt-0 md:gap-[3px] md:text-left ${blocked ? "md:max-w-[380px]" : ""}`}
+              >
+                {v2Uses || (two && note) ? (
+                  <span className="text-[13px] leading-[1.5]" style={{ color: "var(--fg-body)", textWrap: "pretty" }}>
+                    {two && note ? `${note} · ` : null}
+                    {v2Uses}
+                    {two?.why ? <>{" "}<span style={{ color: "var(--fg-muted)" }}>{two.why}</span></> : null}
+                  </span>
+                ) : null}
+                <span className="font-mono text-[11px] leading-[1.6]" style={{ color: "var(--fg-muted)" }}>
+                  <CreditsText text={v2Uses ? v2Holds.replace(/\.$/, "") : v2Holds} />
                 </span>
-              ) : null}
-            </span>
+              </span>
+            ) : (
+              <span
+                data-sc-credit-line=""
+                className={`text-center font-mono text-[9.5px] leading-[1.55] md:text-left md:text-[11px] md:leading-[1.5] ${blocked ? "md:max-w-[380px]" : ""}`}
+                style={{ color: "var(--fg-faint)" }}
+              >
+                {two ? (
+                  <>
+                    {note ? `${note} · ` : null}
+                    {two.lead}{" "}
+                    {two.why ? <><span style={{ color: "var(--fg-body)" }}>{two.why}</span>{" "}</> : null}
+                    <CreditsText text={two.count} />
+                  </>
+                ) : lockedParts ? (
+                  <>
+                    {note ? `${note} · ` : null}
+                    <CopyLines lines={lockedParts} />
+                  </>
+                ) : (
+                  <CreditsText text={noteLine} />
+                )}
+              </span>
+            )}
           </>
         )}
       </div>

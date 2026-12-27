@@ -44,7 +44,6 @@ export function WaitView({ lead, bracket, strategy, startedAt }: { lead: string;
         <p className="m-0 flex flex-wrap items-baseline gap-x-[10px] text-[13px] text-[color:var(--fg-body)]">
           <span className="font-mono text-[13px] font-semibold text-[color:var(--fg)]">{clock}</span>
           <span>{copy.wait.finding(strategy)}</span>
-          <span className="font-mono text-[12px] text-[color:var(--fg-muted)]">{copy.wait.usual}</span>
         </p>
         <p className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{copy.wait.leave}</p>
         <span aria-hidden className="mt-[4px] block h-[2px] w-[40%] rounded-full bg-[color:var(--accent)]" />

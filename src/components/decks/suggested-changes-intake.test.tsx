@@ -67,16 +67,16 @@ describe("SuggestedChangesIntake", () => {
     expect(chips.every((c) => chip(c.id).getAttribute("aria-pressed") === "false")).toBe(true);
   });
 
-  it("steps from 5 to 15 and no further, greying the end it reached", () => {
-    render(<Harness start={5} />);
+  it("steps from 1 to 15 and no further, greying the end it reached", () => {
+    render(<Harness start={1} />);
     const fewer = screen.getByRole("button", { name: copy.count.fewer });
     const more = screen.getByRole("button", { name: copy.count.more });
     expect(fewer.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(fewer);
-    expect((screen.getByRole("textbox", { name: copy.count.countLabel }) as HTMLInputElement).value).toBe("5");
+    expect((screen.getByRole("textbox", { name: copy.count.countLabel }) as HTMLInputElement).value).toBe("1");
     fireEvent.click(more);
-    expect(screen.getByText(copy.count.line(6, askFor(6)).slice(0, copy.count.line(6, askFor(6)).indexOf(". ") + 1))).toBeTruthy();
-    expect(screen.getByText(new RegExp(copy.count.range))).toBeTruthy();
+    expect(screen.getByText(copy.count.line(2, askFor(2)).slice(0, copy.count.line(2, askFor(2)).indexOf(". ") + 1))).toBeTruthy();
+    expect(screen.getByText(new RegExp(copy.count.price))).toBeTruthy();
     // A typed figure past the top lands on 15.
     const field = screen.getByRole("textbox", { name: copy.count.countLabel });
     fireEvent.change(field, { target: { value: "25" } });
@@ -88,8 +88,8 @@ describe("SuggestedChangesIntake", () => {
     expect((field as HTMLInputElement).value).toBe("15");
   });
 
-  it("clamps any count into 5 to 15", () => {
-    expect([0, 4, 7, 15, 16, Number.NaN].map(clampCount)).toEqual([5, 5, 7, 15, 15, 5]);
+  it("clamps any count into 1 to 15", () => {
+    expect([0, 4, 7, 15, 16, Number.NaN].map(clampCount)).toEqual([1, 4, 7, 15, 15, 1]);
   });
 
   it("appends a chip's sentence at the end, ticks it while its words are there, and gives it back when they leave", async () => {
@@ -142,9 +142,9 @@ describe("SuggestedChangesIntake", () => {
 });
 
 describe("SameRequestConfirm: what a new run costs", () => {
-  it("says 2 credits", () => {
-    const { container } = render(<SameRequestConfirm at="2026-10-26T15:00:00.000Z" onAgain={() => {}} onOpen={null} />);
-    expect(container.textContent).toContain("A new run uses 2 credits");
+  it.each([[2, "A new run uses 2 credits"], [1, "A new run uses 1 credit "]])("at %i", (units, words) => {
+    const { container } = render(<SameRequestConfirm at="2026-10-26T15:00:00.000Z" units={units} onAgain={() => {}} onOpen={null} />);
+    expect(container.textContent).toContain(words);
   });
 });
 

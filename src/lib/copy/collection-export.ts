@@ -33,7 +33,7 @@ export const collectionExportCopy = {
   typeNote: "Type says Card or Token on every row. An upload ignores it.",
   download: "Download CSV",
   /** Beside the press once it has waited 2 s. */
-  slow: "A big collection takes a few seconds.",
+  slow: "Still working on your file.",
   /** On the answer; names the file so it can be found in Downloads. */
   saved: (file: string) => `Saved ${file} to your downloads.`,
   /** After a save, when the file left some tokens out. */

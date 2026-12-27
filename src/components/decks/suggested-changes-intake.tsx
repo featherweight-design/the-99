@@ -2,7 +2,7 @@
 
 // Suggested changes v2's intake (handoff `design_handoff_the99_suggested_changes_v2`, Intake board; plan 2026-10-27, UI
 // PR 5): the lead and three numbered steps, every one in view, sent by the panel's one Suggest changes press. Step 1 is
-// the count, 5 to 15; step 2 the request box (never pre-filled), the "What we noticed" chips wrapped under it at both
+// the count, 1 to 15; step 2 the request box (never pre-filled), the "What we noticed" chips wrapped under it at both
 // widths and the Bracket card (beside the box on desktop, the box growing to its height; under the chips on a phone);
 // step 3 the shipped Kept for this deck box, unchanged. Controlled: the panel holds every value, so its press reads what
 // is on screen, and a drift off 99 keeps all of it.
@@ -41,6 +41,8 @@ export function clampCount(n: number): number {
 export function SuggestedChangesIntake({
   count,
   onCount,
+  most = MAX_COUNT,
+  more = null,
   request,
   onRequest,
   chips,
@@ -52,6 +54,10 @@ export function SuggestedChangesIntake({
 }: {
   count: number;
   onCount: (n: number) => void;
+  /** The most the player's credits cover: `MAX_COUNT`, or 4 when they hold no 2 to spend. */
+  most?: number;
+  /** Beside the count it stops at, the way to more credits. */
+  more?: ReactNode;
   /** The request's body (a tag as `[[id|Name]]`), as the box's own value. */
   request: string;
   onRequest: (next: string) => void;
@@ -88,7 +94,7 @@ export function SuggestedChangesIntake({
     setTail((t) => ({ length: chip.sentence.length, nonce: (t?.nonce ?? 0) + 1 }));
     setHot(chip.id);
   };
-  const atMax = count >= MAX_COUNT;
+  const atMax = count >= most;
   const chosen = bracket ? bracket.options[Math.min(bracketIndex, bracket.options.length - 1)] : null;
 
   return (
@@ -105,14 +111,15 @@ export function SuggestedChangesIntake({
                 fewerLabel={copy.count.fewer}
                 moreLabel={copy.count.more}
                 countLabel={copy.count.countLabel}
-                onStep={(d) => onCount(clampCount(count + d))}
-                onType={(n) => onCount(clampCount(n))}
+                onStep={(d) => onCount(Math.min(most, clampCount(count + d)))}
+                onType={(n) => onCount(Math.min(most, clampCount(n)))}
                 fewerOff={count <= MIN_COUNT}
                 moreOff={atMax}
               />
             </span>
             <p className="text-[12.5px] leading-[1.5] md:text-[13px]" style={{ color: "var(--fg-body)" }}>
-              <CountWords count={count} />
+              <CountWords count={count} capped={most < MAX_COUNT} />
+              {most < MAX_COUNT ? more : null}
             </p>
           </div>
         </Step>}
@@ -194,7 +201,7 @@ export function SuggestedChangesIntake({
 }
 
 /** The count's line, shared with the shape it draws while the tool loads. */
-export function CountWords({ count }: { count: number }) {
+export function CountWords({ count, capped = false }: { count: number; capped?: boolean }) {
   const line = copy.count.line(count, askFor(count));
   // The board sets the count's own sentence ("3 in, 3 out.") in the strong ink and the pool after it in the body's.
   const split = line.indexOf(". ");
@@ -203,7 +210,7 @@ export function CountWords({ count }: { count: number }) {
       <span className="font-semibold" style={{ color: "var(--fg)" }}>{split > 0 ? line.slice(0, split + 1) : line}</span>
       {split > 0 ? line.slice(split + 1) : null}
       <span className="font-mono text-[10.5px]" style={{ color: "var(--fg-faint)" }}>
-        {" · "}{count >= MAX_COUNT ? copy.count.atMax : copy.count.range}
+        <br />{capped ? copy.count.capped : copy.count.price}{count >= MAX_COUNT ? ` · ${copy.count.atMax}` : null}
       </span>
     </>
   );
@@ -267,18 +274,20 @@ export function DriftLine({ at, over, onTopOff, onProposedCuts }: { at: number; 
  * that asked. `Run it again` presses with `confirmed`; `Open Oct 26’s run` reopens that run read-only as History does,
  * and is drawn only where History is (the Tuning hub).
  */
-export function SameRequestConfirm({ at, onAgain, onOpen, againOff = false, pending = false, nothing = false }: {
+export function SameRequestConfirm({ at, onAgain, onOpen, againOff = false, pending = false, nothing = false, units = 2 }: {
   at: string; onAgain: () => void; onOpen: (() => void) | null;
   /** That run left nothing to apply, so it is not asked again: the way on is a change to the request. */
   nothing?: boolean;
   /** The deck is off 99: a run would be refused, so `Run it again` is held off with Send (the drift line says why). */
   againOff?: boolean;
+  /** What the new run would take. */
+  units?: number;
   /** The new run is being reserved: `Run it again` waits. */
   pending?: boolean;
 }) {
   const date = localDay(new Date(at));
   const same = copy.same;
-  const [lead, rest] = leadSentence((nothing ? same.nothing : same.body)(date), ", ");
+  const [lead, rest] = leadSentence(nothing ? same.nothing(date) : same.body(date, units), ", ");
   const head = lead.replace(/,$/, "");
   return (
     <div data-sc-same="" role="group" aria-label={head} className={`${NOTICE_BOX} gap-[10px] px-[14px] py-[12px]`} style={noticeStyle("var(--accent)")}>
@@ -355,8 +364,8 @@ export function IntakeReads({ parts, lastRun, onHistory }: { parts: readonly str
   return (
     <p
       data-sc-reads=""
-      className="mt-[16px] pt-[12px] font-mono text-[10.5px] leading-[1.6] md:mt-[18px]"
-      style={{ color: "var(--fg-faint)", borderTop: "1px solid var(--border)" }}
+      className="mt-[20px] pt-[16px] text-[12.5px] leading-[1.6]"
+      style={{ color: "var(--fg-muted)", borderTop: "1px solid var(--border)", textWrap: "pretty" }}
     >
       {parts.length > 0 ? (
         <>
@@ -364,7 +373,7 @@ export function IntakeReads({ parts, lastRun, onHistory }: { parts: readonly str
           {parts.map((part, i) => (
             <span key={part}>
               {i > 0 ? " · " : null}
-              <strong className="font-medium" style={{ color: "var(--fg-muted)" }}>{part}</strong>
+              <strong className="font-medium" style={{ color: "var(--fg-body)" }}>{part}</strong>
             </span>
           ))}
           {copy.reads2}

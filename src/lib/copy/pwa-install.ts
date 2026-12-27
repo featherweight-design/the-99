@@ -16,17 +16,17 @@ export const pwaInstallCopy = {
     browsers: {
       safari: {
         eyebrow: "Safari on iPhone",
-        sub: "Safari won’t do it for you. Here’s the 10-second version.",
+        sub: "Safari won’t do it for you. Here’s how.",
         share: { label: "Tap Share", detail: "The square with an arrow, down in Safari’s toolbar." },
       },
       chrome: {
         eyebrow: "Chrome on iPhone",
-        sub: "Chrome won’t do it for you. Here’s the 10-second version.",
+        sub: "Chrome won’t do it for you. Here’s how.",
         share: { label: "Tap Share", detail: "The square with an arrow, in Chrome’s address bar." },
       },
       firefox: {
         eyebrow: "Firefox on iPhone",
-        sub: "Firefox won’t do it for you. Here’s the 10-second version.",
+        sub: "Firefox won’t do it for you. Here’s how.",
         share: { label: "Open the menu, then tap Share", detail: "The ⋯ in Firefox’s bottom bar." },
       },
     },

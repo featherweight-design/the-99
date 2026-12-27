@@ -120,8 +120,8 @@ export const gameLogCopy = {
     // The sentence closes on the quote. Telling the reader the quote is worth
     // acting on explains a demonstration they have just read.
     bodyAfter: '.',
-    // The objection is friction, not value, so the cost is stated in seconds.
-    cost: 'Logging takes about fifteen seconds: did you win, how big was the pod, and the two or three things that decided it.',
+    // The objection is friction, not value, so the line says how little a log asks for. No time is promised (Hugh, 2026-12-26).
+    cost: 'A log is short: did you win, how big was the pod, and the two or three things that decided it.',
     cta: 'Log your first game',
   },
 

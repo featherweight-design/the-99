@@ -95,7 +95,6 @@ function WaitView({ run }: { run: GuidedState }) {
         <p className="m-0 flex flex-wrap items-baseline gap-x-[10px] text-[13px] text-[color:var(--fg-body)]">
           <span aria-hidden className="font-mono text-[13px] font-semibold text-[color:var(--fg)]">{clock}</span>
           <span>{copy.wait.building(s)}</span>
-          <span className="font-mono text-[12px] text-[color:var(--fg-muted)]">{copy.wait.usual}</span>
         </p>
         <p className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-body)]">{copy.wait.leave}</p>
         <span aria-hidden className="mt-[4px] block h-[2px] rounded-full bg-[color:var(--accent)]" style={{ width: "40%" }} />
@@ -185,7 +184,7 @@ function StagedWait({ run, deckName, lost }: { run: GuidedState; deckName: strin
       <div ref={sweepRef} className="ai-sweep flex flex-col gap-[10px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] p-[12px_14px]">
         <p className="m-0 flex flex-wrap items-baseline gap-x-[10px] text-[13px] text-[color:var(--fg-body)]">
           <span aria-hidden className="font-mono text-[13px] font-semibold text-[color:var(--fg)]">{clock}</span>
-          <span className="font-mono text-[12px] text-[color:var(--fg-muted)]">{slow ? s.slow : s.usual}</span>
+          {slow ? <span className="font-mono text-[12px] text-[color:var(--fg-muted)]">{s.slow}</span> : null}
         </p>
         {/* The bar: one segment per step at its usual share. Done segments fill; the one the run is on creeps and never fills. */}
         <span aria-hidden className="flex h-[4px] w-full gap-[3px]">

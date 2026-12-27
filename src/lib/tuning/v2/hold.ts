@@ -1,5 +1,5 @@
 import { freeCount, heldCredits, lotHolds, needsMoreCredits, runFunding, type Allowance } from "../../model/allowance-rule";
-import { RUN_UNITS } from "./charge";
+import { FEW_UNITS } from "./charge";
 
 /**
  * Why no credits can start a Suggested changes run now, or null when one could (Hugh, 2026-12-25: the form is never drawn
@@ -11,7 +11,8 @@ import { RUN_UNITS } from "./charge";
  */
 export type RunHold = "more" | "split" | "wait";
 
-export function runHold(a: Allowance, units = RUN_UNITS): RunHold | null {
+/** `units`: what the run would reserve. The smallest run by default, which is what the tool itself needs. */
+export function runHold(a: Allowance, units: number = FEW_UNITS): RunHold | null {
   if (a.ownerShare === true || a.paused === true) return null;
   const { source } = runFunding(a, units);
   if (source !== "short" && source !== "spent") return null;

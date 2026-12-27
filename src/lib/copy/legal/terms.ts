@@ -32,7 +32,7 @@ export const termsDoc: LegalDoc = {
       id: "credits",
       title: "Credits",
       blocks: [
-        { kind: "p", text: "Each run of a smart tool uses credits: 1 for the Overview, Proposed cuts and Help me choose, 2 for Suggested changes, and the number shown for the others. Every card, deck and Collection view stays free." },
+        { kind: "p", text: "Each run of a smart tool uses credits: 1 for the Overview, Proposed cuts, and Help me choose, 1 or 2 for Suggested changes, and the number shown for the others. Every card, deck and Collection view stays free." },
         {
           kind: "list",
           items: [

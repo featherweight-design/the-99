@@ -207,7 +207,7 @@ export const landingCopy = {
       { id: "choose", title: () => "Help me choose", tags: [{ kind: "credit", label: "1 credit" }], line: (playerName: string) => `Here ${playerName} describes a deck she\u2019s been thinking about building: “A lantern-lit artifact deck that builds a little army and wins slowly.”\n\nThe 99 takes that input and ranks commanders that would be a good fit, owned or not.`, press: "Select a commander" },
       { id: "deck", title: (playerName: string) => `${playerName}\u2019s decks`, tags: [{ kind: "free", label: "Free" }], line: (playerName: string) => `Each of ${playerName}\u2019s decks references her collection.\n\nMarkers can show ownership, if it needs to be bought, or if it\u2019s proxied, as well as when a card is a game changer, tutor, foil, etc.\n\nThe 99 labels everything consistently so she always knows the state of her collection and decks.`, press: "Hover a mark" },
       { id: "analysis", title: () => "Analysis and Overview", tags: [{ kind: "credit", label: "1 credit" }], line: (playerName: string) => `Once a deck list is complete, ${playerName} can run an Analysis to make sure it aligns with her plan and get some deeper insights.\n\nThrough Analysis she gets a high-level Overview of the entire deck, a bracket according to the latest rulings, as well as several other data points to help her win.`, press: "Select a finding" },
-      { id: "suggested", title: () => "Suggested changes", tags: [{ kind: "credit", label: "2 credits" }], line: (playerName: string) => `${playerName} lost pretty badly with her new deck. But she learned some things and knows she needs more interaction.\n\nThe 99 helps pick some potential additions and cuts, ordered by most impactful, and outlines its reasoning.`, press: "Select a card" },
+      { id: "suggested", title: () => "Suggested changes", tags: [{ kind: "credit", label: "1–2 credits" }], line: (playerName: string) => `${playerName} lost pretty badly with her new deck. But she learned some things and knows she needs more interaction.\n\nThe 99 helps pick some potential additions and cuts, ordered by most impactful, and outlines its reasoning.`, press: "Select a card" },
       { id: "which", title: () => "Which deck needs it most?", tags: [{ kind: "credit", label: "1 credit" }], line: (playerName: string) => `${playerName} opened a Swords to Plowshares and wants it where it will do the most good.\n\nThe 99 reads it against every deck she has, picks one, and names the card to take out for it.`, press: null },
       { id: "get-to-99", title: () => "Get it to 99", tags: [], line: (playerName: string) => `Every deck needs 99 additional cards to be legal (well, most of them). The 99 helps you get there in a few different ways:\n\n“Proposed cuts” names what a deck can stand to drop.\n\n“Top off” fills a deck under 99 from ${playerName}\u2019s collection.\n\n“Mana Balance” helps to fine-tune your rocks and lands, redistributing or cutting as needed.`, press: null },
       { id: "buy", title: () => "Buy only what\u2019s missing", tags: [{ kind: "free", label: "Free" }], line: (playerName: string) => `Not every card in the deck is in ${playerName}\u2019s collection yet.\n\nHer shopping list keeps only the ones she still needs, with what each one costs.`, press: null },
@@ -285,7 +285,7 @@ export const landingCopy = {
       chipOne: "1 per run",
     },
     one: "1 credit",
-    suggestedV2: "2 credits",
+    suggestedV2: "1–2 credits",
     many: (creditCount: number) => `${creditCount} credits`,
   },
   tools: [

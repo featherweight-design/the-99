@@ -57,7 +57,7 @@ export const strategyIdeasCopy = {
   refine: {
     name: "Refine strategy",
     purpose: "Every strategy for this commander, measured against this deck.",
-    cost: "free to read · swaps 2 credits",
+    cost: "free to read · swaps 1–2 credits",
     now: "How this deck wins",
     edit: "Edit in the full Overview →",
     pick: (commander: string) => `Strategies for ${commander}`,
@@ -72,7 +72,7 @@ export const strategyIdeasCopy = {
     undoAria: (name: string) => `Undo sending ${name} to the Maybeboard`,
     swaps: "See the swaps →",
     swapsAria: (name: string) => `See the swaps for ${name}`,
-    foot: "See the swaps opens Suggested changes, aimed at that strategy. A run costs 2 credits, and nothing changes until you accept a swap. The Maybeboard is free.",
+    foot: "See the swaps opens Suggested changes, aimed at that strategy. A run costs 1–2 credits, and nothing changes until you accept a swap. The Maybeboard is free.",
     loading: "Reading the strategies",
     failed: {
       tag: "Couldn’t load",

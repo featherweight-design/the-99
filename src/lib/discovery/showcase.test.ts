@@ -124,7 +124,7 @@ describe("showcaseGroups", () => {
     expect(w.rows.at(-1)).toMatchObject({ id: "guided", short: writtenForYouCopy.rows[6].short, cost: writtenForYouCopy.rows[6].cost });
   });
 
-  it("Suggested changes' chip says v2's cost (2 credits a run); every other chip is the registry's, verbatim", () => {
+  it("Suggested changes' chip says v2's cost (1 or 2 credits a run); every other chip is the registry's, verbatim", () => {
     const groups = showcaseGroups(input());
     expect(card(groups, "suggested-changes")!.credit).toBe(tuningHubCopy.tools.suggested.costV2);
     for (const t of TOOLS) if (t.id !== "suggested-changes") expect(card(groups, t.id)!.credit).toBe(t.credit);

@@ -116,8 +116,8 @@ describe("Suggested changes v2, its switch retired (2026-12-21)", () => {
   const V1 = "offers up to five cards to add and five to cut";
   const V2 = "asks how many cards to change and what you’re after";
   const OTHER_DECKS = "Include my other decks also offers cards your other decks hold";
-  const REFUND = "A Suggested changes run that finds you fewer than 5 swaps gives 1 back, and one that finds none gives both back, up to 3 times a day.";
-  const TWO = "A Suggested changes run uses 2.";
+  const REFUND = "Ask for 5 or more and get fewer than 5, and 1 credit comes back. A run that finds none gives back all it used, up to 3 times a day.";
+  const TWO = "A Suggested changes run uses 1 for 1 to 4 swaps, and 2 for 5 to 15.";
   const textOf = (e: Record<string, string>, key: string) =>
     units(visibleSections(env(e))).find((u) => u.key === key)?.text;
   // Suggested changes' own switch is retired, and so is the Analysis tab's, v2's parent until then: v2 needs nothing else.
@@ -129,8 +129,8 @@ describe("Suggested changes v2, its switch retired (2026-12-21)", () => {
     expect(label).toContain(V2);
     expect(label).toContain(OTHER_DECKS);
     expect(label).not.toContain(V1);
-    // A v2 run costs 2 credits at any count (Hugh 2026-12-25).
-    expect(label).toContain("Each run uses 2 credits.");
+    // 1 credit up to 4 cards, 2 above (Hugh 2026-12-26).
+    expect(label).toContain("A run uses 1 credit for 1 to 4 cards, and 2 for more.");
     const credits = textOf(on, "rule/credits")!;
     expect(credits).toContain(REFUND);
     expect(credits).toContain(TWO);

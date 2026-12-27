@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { suggestedChangesV2Copy } from "../../copy/suggested-changes-v2";
-import { appendSentence, bracketCard, removeSentence, GAME_NOTE_MAX, pickIndex, hasOverviewContent, newSetFacts, noticedChips, usualFor, type NoticedFacts, type NoticedRole } from "./intake";
+import { appendSentence, bracketCard, removeSentence, GAME_NOTE_MAX, pickIndex, hasOverviewContent, newSetFacts, noticedChips, type NoticedFacts, type NoticedRole } from "./intake";
 
 const copy = suggestedChangesV2Copy.intake;
 
@@ -178,13 +178,6 @@ describe("hasOverviewContent", () => {
     expect(hasOverviewContent({ primer: primer(["Go wide."]), keyCards: null })).toBe(true);
     expect(hasOverviewContent({ primer: null, keyCards: [{} as never] })).toBe(true);
     expect(hasOverviewContent({ primer: null, keyCards: null, wins: { text: "Swing.", parts: [] } })).toBe(true);
-  });
-});
-
-describe("usualFor", () => {
-  it("gives the shorter hint up to 6, and the longer above that", () => {
-    expect([5, 6].map(usualFor)).toEqual([copy.usual[5], copy.usual[5]]);
-    expect([7, 15].map(usualFor)).toEqual([copy.usual[10], copy.usual[10]]);
   });
 });
 
