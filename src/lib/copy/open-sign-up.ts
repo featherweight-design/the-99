@@ -29,7 +29,7 @@ export const openSignUpCopy = {
     title: "Make your free account",
     body: "Bring your collection and start building.",
     /** After `body`, while welcome credits are on. */
-    welcome: (units: number) => `${units} welcome credits are waiting.`,
+    welcome: (units: number) => `Explore the app with ${units} welcome credits!`,
     press: "Sign up",
     fine: "Free to join. No card details.",
     have: "Already a member?",
