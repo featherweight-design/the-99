@@ -531,7 +531,10 @@ function AddedPanel(p: ScannerViewProps & { panel: Extract<ScanPanel, { kind: "a
   const phone = p.layout === "phone";
   const { guess, count, owned } = p.panel;
   // A token's next copy is a tap on the pick, which comes back by itself.
-  const more = guess.kind === "token" ? <p className={BODY}>{copy.view.next}</p> : <AddPress {...p} quiet label={copy.again.addAnother} />;
+  const token = guess.kind === "token";
+  // Words sit under the card at every width, where the name keeps its line; only a button sits beside it on desktop.
+  const beside = !phone && !token && p.mode !== "fast";
+  const more = token ? <p className={BODY}>{copy.view.next}</p> : <AddPress {...p} quiet wide={!beside} label={copy.again.addAnother} />;
   return (
     <div data-testid="scan-panel" data-state="added" className={p.box}>
       <div className="flex items-center gap-[14px]">
@@ -549,9 +552,9 @@ function AddedPanel(p: ScannerViewProps & { panel: Extract<ScanPanel, { kind: "a
             count > 1 && <span className="whitespace-nowrap font-mono text-[12px] text-[color:var(--success)]">{`×${count.toLocaleString("en-US")}`}</span>
           )}
         </div>
-        {!phone && more}
+        {beside && more}
       </div>
-      {phone && more}
+      {!beside && more}
     </div>
   );
 }
@@ -560,13 +563,13 @@ function AddedPanel(p: ScannerViewProps & { panel: Extract<ScanPanel, { kind: "a
  * How a sure or added card takes its press. Auto has none (Hugh, 2026-10-16): a sure card goes on by itself, and one
  * that never left the frame is not taken again, so it says how to add another.
  */
-function AddPress(p: ScannerViewProps & { label: string; quiet: boolean; held?: boolean }) {
+function AddPress(p: ScannerViewProps & { label: string; quiet: boolean; held?: boolean; wide?: boolean }) {
   const phone = p.layout === "phone";
   // This press is down: a release adds only the press it ends, never one that began elsewhere or slid off.
   const down = useRef(false);
   if (p.mode === "fast") {
     return (
-      <p role="status" className={`m-0 leading-[1.5] ${phone ? "text-[14px]" : "max-w-[220px] text-[13px]"} text-[color:var(--fg-body)]`}>
+      <p role="status" className={`m-0 leading-[1.5] ${phone ? "text-[14px]" : p.wide ? "text-[13px]" : "max-w-[220px] text-[13px]"} text-[color:var(--fg-body)]`}>
         {copy.view.takeOut}
       </p>
     );
