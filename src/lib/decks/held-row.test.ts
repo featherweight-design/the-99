@@ -30,6 +30,11 @@ describe("heldRow", () => {
     expect(r).toMatchObject({ deck: { id: "elves", name: "Elves" }, count: 3, pull: ["a", "b", "c"], buy: "$4.00", rest: 0 });
   });
 
+  it("prices only the copies the deck is short, not the whole stack", () => {
+    const stack = { ...elves("a", {}, 100), quantity: 5, availability: { ...elves("a").availability, owned: 3, free: -2 } };
+    expect(heldRow([stack, elves("b"), elves("c")], brew, AS_OF)?.buy).toBe("$4.00");
+  });
+
   it("counts a locked card or that deck's commander, but never asks to pull it", () => {
     const r = heldRow([elves("a"), elves("b", { locked: true }), elves("c", { commander: true })], brew, AS_OF);
     expect(r).toMatchObject({ count: 3, pull: ["a"] });

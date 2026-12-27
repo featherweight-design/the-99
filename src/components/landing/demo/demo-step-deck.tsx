@@ -16,7 +16,7 @@ import { deckCardComparator } from "../../../lib/decks/sort-cards";
 import { DEFAULT_DECK_SORT } from "../../../lib/decks/sort-memory";
 import { availabilityState } from "../../../lib/cards/availability";
 import { deckRowTag } from "../../../lib/decks/row-tag";
-import { isShoppingCard } from "../../../lib/decks/shopping";
+import { shoppingCopies } from "../../../lib/decks/shopping";
 import { landingCopy } from "../../../lib/copy/landing";
 import { proxyCopy } from "../../../lib/copy/proxies";
 import { DEMO_PLAYER } from "../../../lib/demo/player";
@@ -69,8 +69,8 @@ export function DeckGroups({ deck, cards }: { deck: DemoDeck; cards: DeckDetailC
  */
 function deckFigure(deck: DemoDeck): string {
   const built = cardCopies(deck.cards);
-  const listBuy = cardCopies(deck.cards.filter(isShoppingCard));
-  return landingCopy.demo.deckFigure(built, built - listBuy, listBuy + cardCopies(deck.commanderShopping));
+  const listBuy = shoppingCopies(deck.cards);
+  return landingCopy.demo.deckFigure(built, built - listBuy, listBuy + shoppingCopies(deck.commanderShopping));
 }
 
 /** The first row that is short because another deck holds the player's one copy: the card the note names. Null when none is. */

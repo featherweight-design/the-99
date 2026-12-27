@@ -20,7 +20,7 @@ import { deckBodySize } from "../../lib/decks/deck-size";
 import type { DeckDetail } from "../../lib/decks/read";
 import { countStatus, statusPill } from "../../lib/decks/status";
 import { availabilityState, hardDecks } from "../../lib/decks/availability";
-import { commanderShoppingRows, isShoppingCard } from "../../lib/decks/shopping";
+import { commanderShoppingRows, shoppingCopies } from "../../lib/decks/shopping";
 import type { DeckSuggestionWithFacts } from "../../lib/decks/suggest";
 import { BuilderSpine } from "./builder-spine";
 import type { DeckShelf } from "./deck-shelf-move";
@@ -154,7 +154,7 @@ import { PendingChangeProvider } from "./pending-change";
 import { LockCardsProvider, useCardLocks } from "./lock-cards";
 // `draft-shape`, not `draft-state`: the latter holds the reads and imports `db`.
 import { changeCount, hasChanges, type DraftState } from "../../lib/decks/draft-shape";
-import { cardCopies, deckCounts, unresolvedCardCount, type DeckDetailCard } from "../../lib/decks/grouping";
+import { deckCounts, unresolvedCardCount, type DeckDetailCard } from "../../lib/decks/grouping";
 import type { MixRole, RecommendedMix } from "../../lib/decks/mix";
 import type { JobRowsByCard } from "../../lib/decks/job-tally";
 import { roleCounterFor, roleNamedFor } from "../../lib/decks/label-role-counts";
@@ -1089,7 +1089,7 @@ export function BuilderShell({
   const { built } = counts;
   // R4 D1: the All · Shopping · Stats · Notes switch lives in the tab bar on the deck tab, always.
   const pinnedShoppingCount = useMemo(
-    () => cardCopies([...commanderShoppingRows(deck.commander, deck.partner, cards), ...cards.filter(isShoppingCard)]),
+    () => shoppingCopies([...commanderShoppingRows(deck.commander, deck.partner, cards), ...cards]),
     [deck.commander, deck.partner, cards],
   );
   const pinnedWell =
@@ -1172,9 +1172,9 @@ export function BuilderShell({
     //
     // The commanders count too (H28): `loadDeckBuyRows` bills an unowned or spoken-for commander,
     // and the Shopping list draws it, so this pill counts it as the list's own pill does.
-    unfundedCount: cardCopies([
+    unfundedCount: shoppingCopies([
       ...commanderShoppingRows(deck.commander, deck.partner, deck.cards),
-      ...deck.cards.filter(isShoppingCard),
+      ...deck.cards,
     ]),
     bodySize,
   });

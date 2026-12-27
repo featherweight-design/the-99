@@ -66,6 +66,27 @@ export function suggestionNeedsBuy(args: {
   return state === "hard" || state === "over";
 }
 
+/**
+ * How many copies of a Shopping card the deck has to buy: the whole stack when none is owned, otherwise only the copies
+ * it is short, the row's own `short N`. The client twin of the deficit `loadDeckBuyRows` returns, so a deck wanting nine
+ * Nazgûl with five in the box bills four here as it does on the deck's tile. Capped at the stack: `free` also counts
+ * what other decks are short, and their shortfall is theirs to buy.
+ */
+export function copiesToBuy(c: DeckDetailCard): number {
+  if (!isShoppingCard(c)) return 0;
+  return c.owned && c.availability ? Math.min(c.quantity, -c.availability.free) : c.quantity;
+}
+
+/** Shopping's count of a list: copies to buy, never the stacks they come from (`cardCopies` counts those). */
+export function shoppingCopies(cards: readonly DeckDetailCard[]): number {
+  return cards.reduce((n, c) => n + copiesToBuy(c), 0);
+}
+
+/** The rows a Shopping list bills, each at the copies to buy: what its total, its pill and its buy link are read from. */
+export function billedRows(cards: readonly DeckDetailCard[]): DeckDetailCard[] {
+  return cards.filter(isShoppingCard).map((c) => ({ ...c, quantity: copiesToBuy(c) }));
+}
+
 /** A card on the Shopping list that is there because it is spoken for. */
 export function isSpokenFor(c: DeckDetailCard): boolean {
   return c.owned && isShoppingCard(c);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commanderAsRow, commanderShoppingRows, isShoppingCard, isSpokenFor } from "./shopping";
+import { billedRows, commanderAsRow, commanderShoppingRows, copiesToBuy, isShoppingCard, isSpokenFor, shoppingCopies } from "./shopping";
 import type { DeckDetailCard } from "./grouping";
 import type { DeckCommander } from "./read";
 
@@ -47,6 +47,33 @@ describe("isShoppingCard", () => {
   // always has: the contested rows are simply absent and the list is today's.
   it("leaves an owned card whose availability could not be read", () => {
     expect(isShoppingCard(card({ owned: true, availability: null }))).toBe(false);
+  });
+});
+
+describe("copiesToBuy", () => {
+  const nazgul = { name: "Nazgûl", typeLine: "Creature — Wraith Knight", quantity: 9 };
+
+  it("is the whole stack when none is owned", () => {
+    expect(copiesToBuy(card({ ...nazgul, owned: false }))).toBe(9);
+  });
+
+  it("is only the copies short when some are owned", () => {
+    expect(copiesToBuy(card({ ...nazgul, owned: true, availability: { ...spokenFor, owned: 5, hard: 0, free: -4 } }))).toBe(4);
+  });
+
+  it("never passes the stack, however short other decks are", () => {
+    expect(copiesToBuy(card({ owned: true, availability: { ...spokenFor, free: -3 } }))).toBe(1);
+  });
+
+  it("is nothing for a card Shopping does not list", () => {
+    expect(copiesToBuy(card({ owned: true, availability: yours }))).toBe(0);
+    expect(copiesToBuy(card({ owned: false, proxied: true }))).toBe(0);
+  });
+
+  it("is what the count and the billed rows read", () => {
+    const list = [card({ ...nazgul, owned: true, availability: { ...spokenFor, owned: 5, hard: 0, free: -4 } }), card({}), card({ owned: true, availability: yours })];
+    expect(shoppingCopies(list)).toBe(5);
+    expect(billedRows(list).map((c) => c.quantity)).toEqual([4, 1]);
   });
 });
 

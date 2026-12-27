@@ -74,7 +74,7 @@ describe("priceFor (the deck printings price rule)", () => {
       oracleId: CARD, name: "Card", quantity: 2, typeLine: "Artifact", owned: false, price,
     });
     const stats = (price: PriceFact | null) =>
-      moneyStats({ cards: [card(price)] as never, commanders: [], shopping: [{ oracleId: CARD }] }, NEWEST)!;
+      moneyStats({ cards: [card(price)] as never, commanders: [], shopping: [{ oracleId: CARD, quantity: 2 }] }, NEWEST)!;
     // Two copies to buy: 2 × the pick's $1.10, where today's figure would be 2 × $0.70.
     expect(stats(prices.get(CARD) ?? null).toBuy.cents).toBe(220);
     expect(stats(fact(70)).toBuy.cents).toBe(140);

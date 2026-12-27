@@ -55,12 +55,15 @@ export function heldRow(
     if (!kept) g.pull.push(card.oracleId);
     by.set(claim.id, g);
   }
-  const cents = (g: { cards: Card[] }) => summarisePrices(g.cards, newestAsOf).totalCents;
+  // Second copies of what the deck is short, never of copies it already has (`copiesToBuy`'s deficit).
+  const price = (g: { cards: Card[] }) =>
+    summarisePrices(g.cards.map((c) => ({ ...c, quantity: Math.min(c.quantity, -(c.availability?.free ?? -c.quantity)) })), newestAsOf);
+  const cents = (g: { cards: Card[] }) => price(g).totalCents;
   const top = [...by.values()]
     .filter((g) => g.cards.length >= HELD_ROW_MIN && g.pull.length > 0)
     .sort((x, y) => y.cards.length - x.cards.length || cents(y) - cents(x))[0];
   if (!top) return null;
-  const priced = summarisePrices(top.cards, newestAsOf);
+  const priced = price(top);
   const inRow = new Set(top.cards.map((c) => c.oracleId));
   let restCard: HeldRow["restCard"] = null;
   let rest = 0;
