@@ -55,8 +55,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # One-off on this branch alone, never merged: the landing demo's plan and Suggested changes, on the demo's fictional deck.
-      - name: The demo's Suggested changes run, 46 cents at most
+      # One-off on this branch alone, never merged: Find a deck for it on three cards, on the demo's fictional decks.
+      - name: The demo's three reads, 10 cents at most
         timeout-minutes: 15
         env:
           SOURCE_URL: ${{ secrets.CATALOG_DATABASE_URL }}
@@ -64,10 +64,9 @@ jobs:
         run: |
           set -euo pipefail
           # The demo's temporary database was cut from staging, so it takes the same login: only the host differs.
-          DATABASE_URL=$(node -e 'const u=new URL(process.env.SOURCE_URL);u.hostname="ep-bitter-night-a6tzrjy7-pooler.us-west-2.aws.neon.tech";process.stdout.write(u.href)')
+          DATABASE_URL=$(node -e 'const u=new URL(process.env.SOURCE_URL);u.hostname="ep-aged-block-a6s3yq9n-pooler.us-west-2.aws.neon.tech";process.stdout.write(u.href)')
           echo "::add-mask::$DATABASE_URL"
           unset SOURCE_URL
           export DATABASE_URL
-          # The plan ran in the first job, for $0.0307; this is what is left of the 50 cents.
-          export CAP_USD=0.46
-          NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx scripts/demo-paid-suggest.mts
+          export FITS_READ_LIVE=1
+          NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx scripts/demo-paid-fits.mts
