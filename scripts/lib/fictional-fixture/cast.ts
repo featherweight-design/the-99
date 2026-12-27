@@ -30,7 +30,7 @@ export const FREE_CARDS = [
   "Jace, Multiverse Architect",
   "Y'shtola, Night's Blessed",
   "Tam, the Possibility",
-  "Lithoform Engine", // the shared card: colorless, so every deck could run it, and held by none
+  "Through the Breach", // the shared card: red, so Ashling and The Fifteenth Doctor could run it, and held by none
   "Swords to Plowshares",
   "Tatyova, Benthic Druid",
   "Retreat to Coralhelm",
@@ -79,7 +79,7 @@ export const OVERCOMMITTED: readonly { card: string; roles: readonly DeckRole[] 
   { card: "Arcane Signet", roles: ["played", "fresh"] },
 ];
 /** The card "Which deck needs it most?" is pressed on. */
-export const SHARED = "Lithoform Engine";
+export const SHARED = "Through the Breach";
 
 /**
  * Decks built with no non-land mana source: a Forest-heavy lands deck whose Green and Blue counts then come from its lands

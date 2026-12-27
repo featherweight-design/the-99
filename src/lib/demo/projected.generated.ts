@@ -17548,19 +17548,23 @@ export const projectedJson: unknown = {
  },
  "fits": {
   "card": {
-   "oracleId": "0bf299da-1854-4153-baea-3cee2eb01ee8",
-   "colorIdentity": []
+   "oracleId": "c207aaee-0b67-4520-ad02-2c289228be2a",
+   "colorIdentity": [
+    "R"
+   ]
   },
-  "name": "Lithoform Engine",
+  "name": "Through the Breach",
   "owned": 1,
   "freeNow": 1,
   "countsKnown": true,
   "panel": {
    "fits": {
     "card": {
-     "oracleId": "0bf299da-1854-4153-baea-3cee2eb01ee8",
-     "name": "Lithoform Engine",
-     "colorIdentity": [],
+     "oracleId": "c207aaee-0b67-4520-ad02-2c289228be2a",
+     "name": "Through the Breach",
+     "colorIdentity": [
+      "R"
+     ],
      "commanderLegal": true,
      "role": "other"
     },
@@ -17575,7 +17579,11 @@ export const projectedJson: unknown = {
        "Ashling, the Limitless"
       ],
       "need": null,
-      "reason": null
+      "reason": {
+       "kind": "theme",
+       "theme": "haste",
+       "n": 4
+      }
      },
      {
       "id": "278a4021-bdd2-521f-a659-d9f17ab6b34a",
@@ -17584,16 +17592,24 @@ export const projectedJson: unknown = {
        "The Fifteenth Doctor"
       ],
       "need": null,
-      "reason": null
-     },
+      "reason": {
+       "kind": "theme",
+       "theme": "haste",
+       "n": 1
+      }
+     }
+    ],
+    "holds": [],
+    "excluded": [
      {
       "id": "3365a387-a06a-5632-8318-3b59ac200034",
       "name": "Lanternlight Tinkers",
       "commanders": [
        "Zimone, Mystery Unraveler"
       ],
-      "need": null,
-      "reason": null
+      "outside": [
+       "R"
+      ]
      },
      {
       "id": "251a8f5c-6824-50e1-b6e4-5d330105edae",
@@ -17601,8 +17617,9 @@ export const projectedJson: unknown = {
       "commanders": [
        "Giada, Font of Hope"
       ],
-      "need": null,
-      "reason": null
+      "outside": [
+       "R"
+      ]
      },
      {
       "id": "26c50a39-4b44-5802-ba34-3a6a0fc2fcc6",
@@ -17610,46 +17627,52 @@ export const projectedJson: unknown = {
       "commanders": [
        "T'Chaka, Venerable King"
       ],
-      "need": null,
-      "reason": null
+      "outside": [
+       "R"
+      ]
      }
-    ],
-    "holds": [],
-    "excluded": []
+    ]
    },
    "view": {
     "pending": null,
     "stored": {
-     "readId": "b739343c-af7d-446e-8845-84bbc229770d",
+     "readId": "c9598522-5763-4fea-b210-fb0789df58dc",
      "outcome": "picks",
      "picks": [
       {
-       "cut": "d6b2c998-a226-426c-a40d-6e6007041bfe",
+       "cut": "ddf461b9-a205-4dc7-a9c3-c047b1ff709f",
        "cites": [
         {
-         "job": "tutor",
+         "job": "haste",
+         "oracleId": "c207aaee-0b67-4520-ad02-2c289228be2a"
+        },
+        {
+         "job": "tribal",
          "oracleId": "d6585e30-4ca0-4701-b274-b24f3508dd97"
         },
         {
-         "job": "doublers",
-         "oracleId": "76678885-3674-443d-b9a2-2a460cf6aac0"
+         "job": "clones",
+         "oracleId": "77a9e7cf-76e9-4323-8504-a5b831de00be"
         }
        ],
        "parts": [
         {
-         "text": "Copying "
+         "card": "c207aaee-0b67-4520-ad02-2c289228be2a"
+        },
+        {
+         "text": " puts Elemental "
         },
         {
          "card": "d6585e30-4ca0-4701-b274-b24f3508dd97"
         },
         {
-         "text": " as a token with "
+         "text": " onto the battlefield with haste, and its end-step sacrifice lets "
         },
         {
-         "card": "76678885-3674-443d-b9a2-2a460cf6aac0"
+         "card": "77a9e7cf-76e9-4323-8504-a5b831de00be"
         },
         {
-         "text": " doubling its enter trigger fetches a second Elemental without sacrificing the original."
+         "text": " make a hasty copy, matching the plan to turn sacrifices into hasty copies."
         }
        ],
        "deckId": "3237a80d-7485-52dd-b69e-31acda7dd9ef",
@@ -17657,27 +17680,15 @@ export const projectedJson: unknown = {
       }
      ],
      "refunded": false,
-     "at": "2026-12-27T17:24:06.945Z",
-     "candidates": 5,
+     "at": "2026-12-27T23:18:22.253Z",
+     "candidates": 2,
      "changed": [
-      {
-       "deckId": "251a8f5c-6824-50e1-b6e4-5d330105edae",
-       "reason": "deck"
-      },
-      {
-       "deckId": "26c50a39-4b44-5802-ba34-3a6a0fc2fcc6",
-       "reason": "deck"
-      },
       {
        "deckId": "278a4021-bdd2-521f-a659-d9f17ab6b34a",
        "reason": "deck"
       },
       {
        "deckId": "3237a80d-7485-52dd-b69e-31acda7dd9ef",
-       "reason": "deck"
-      },
-      {
-       "deckId": "3365a387-a06a-5632-8318-3b59ac200034",
        "reason": "deck"
       }
      ],
@@ -17687,18 +17698,18 @@ export const projectedJson: unknown = {
     },
     "failed": null
    },
-   "candidates": 5,
+   "candidates": 2,
    "names": {
+    "c207aaee-0b67-4520-ad02-2c289228be2a": "Through the Breach",
     "77a9e7cf-76e9-4323-8504-a5b831de00be": "Ashling, the Limitless",
-    "d6585e30-4ca0-4701-b274-b24f3508dd97": "Flamekin Harbinger",
-    "d6b2c998-a226-426c-a40d-6e6007041bfe": "Mask of Memory",
-    "76678885-3674-443d-b9a2-2a460cf6aac0": "Panharmonicon"
+    "ddf461b9-a205-4dc7-a9c3-c047b1ff709f": "Aang's Journey",
+    "d6585e30-4ca0-4701-b274-b24f3508dd97": "Flamekin Harbinger"
    },
    "images": {
-    "76678885-3674-443d-b9a2-2a460cf6aac0": "https://cards.scryfall.io/normal/front/1/d/1d92b7dd-1f63-4f34-87ca-01a0eaa7b3a1.jpg?1783912343",
     "77a9e7cf-76e9-4323-8504-a5b831de00be": "https://cards.scryfall.io/normal/front/5/9/5924c01f-2815-4e37-b700-3ba6cc81e0e4.jpg?1783904607",
+    "c207aaee-0b67-4520-ad02-2c289228be2a": "https://cards.scryfall.io/normal/front/6/d/6da09e6a-2965-4855-bd41-41b41ba188fb.jpg?1797747378",
     "d6585e30-4ca0-4701-b274-b24f3508dd97": "https://cards.scryfall.io/normal/front/8/2/8251195e-159f-4fd1-a6b7-b01d2407f758.jpg?1783931257",
-    "d6b2c998-a226-426c-a40d-6e6007041bfe": "https://cards.scryfall.io/normal/front/3/0/30acbb34-3ff5-4d38-b349-f108351f94f8.jpg?1783920748"
+    "ddf461b9-a205-4dc7-a9c3-c047b1ff709f": "https://cards.scryfall.io/normal/front/5/e/5e51f727-5a9b-4bc7-83a9-dbcf1c933e15.jpg?1783905008"
    },
    "commanderIds": {
     "3237a80d-7485-52dd-b69e-31acda7dd9ef": [
@@ -17709,9 +17720,11 @@ export const projectedJson: unknown = {
   "list": {
    "read": {
     "card": {
-     "oracleId": "0bf299da-1854-4153-baea-3cee2eb01ee8",
-     "name": "Lithoform Engine",
-     "colorIdentity": [],
+     "oracleId": "c207aaee-0b67-4520-ad02-2c289228be2a",
+     "name": "Through the Breach",
+     "colorIdentity": [
+      "R"
+     ],
      "commanderLegal": true,
      "role": "other"
     },
@@ -17726,7 +17739,11 @@ export const projectedJson: unknown = {
        "Ashling, the Limitless"
       ],
       "need": null,
-      "reason": null
+      "reason": {
+       "kind": "theme",
+       "theme": "haste",
+       "n": 4
+      }
      },
      {
       "id": "278a4021-bdd2-521f-a659-d9f17ab6b34a",
@@ -17735,16 +17752,24 @@ export const projectedJson: unknown = {
        "The Fifteenth Doctor"
       ],
       "need": null,
-      "reason": null
-     },
+      "reason": {
+       "kind": "theme",
+       "theme": "haste",
+       "n": 1
+      }
+     }
+    ],
+    "holds": [],
+    "excluded": [
      {
       "id": "3365a387-a06a-5632-8318-3b59ac200034",
       "name": "Lanternlight Tinkers",
       "commanders": [
        "Zimone, Mystery Unraveler"
       ],
-      "need": null,
-      "reason": null
+      "outside": [
+       "R"
+      ]
      },
      {
       "id": "251a8f5c-6824-50e1-b6e4-5d330105edae",
@@ -17752,8 +17777,9 @@ export const projectedJson: unknown = {
       "commanders": [
        "Giada, Font of Hope"
       ],
-      "need": null,
-      "reason": null
+      "outside": [
+       "R"
+      ]
      },
      {
       "id": "26c50a39-4b44-5802-ba34-3a6a0fc2fcc6",
@@ -17761,20 +17787,19 @@ export const projectedJson: unknown = {
       "commanders": [
        "T'Chaka, Venerable King"
       ],
-      "need": null,
-      "reason": null
+      "outside": [
+       "R"
+      ]
      }
-    ],
-    "holds": [],
-    "excluded": []
+    ]
    }
   },
   "shown": {
-   "imageUri": "https://cards.scryfall.io/normal/front/c/5/c579956f-900a-4574-a68b-3c1d92ea67b6.jpg?1783919664",
+   "imageUri": "https://cards.scryfall.io/normal/front/6/d/6da09e6a-2965-4855-bd41-41b41ba188fb.jpg?1797747378",
    "price": {
     "fact": {
-     "cents": 540,
-     "foilCents": null,
+     "cents": 66,
+     "foilCents": 2036,
      "etchedCents": null,
      "asOf": {
       "$date": "2026-12-27T15:31:37.956Z"

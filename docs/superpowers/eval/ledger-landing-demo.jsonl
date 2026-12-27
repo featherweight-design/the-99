@@ -52,4 +52,5 @@
 {"at":"2026-11-21T00:23:17.544Z","runId":"landing-demo-upgrade","source":"realtime:1","usd":0.062154,"requests":1,"settles":"1795220234941-upgrade","note":"upgrade precon_upgrade: run stored (14 swaps); the script timed out on the dialog name at results"}
 {"at":"2026-12-27T05:40:00.000Z","runId":"landing-demo-wins","source":"realtime:2","usd":0.0307,"requests":2,"note":"How this deck wins, on the played deck (write-win-plans, one-off workflow run 52063956729)"}
 {"at":"2026-12-27T05:47:00.000Z","runId":"landing-demo-suggested-2","source":"realtime:4","usd":0.087169,"requests":4,"note":"suggested-changes 'More interaction' (one-off workflow run 52064323944)"}
-{"at":"2026-12-27T17:24:18.000Z","runId":"landing-demo-fits-2","source":"realtime:3","usd":0.00678,"requests":3,"note":"Which deck needs it most? on Strionic Resonator, Lithoform Engine (kept) and Blade of Selves (one-off workflow run 52144448542)"}
+{"at":"2026-12-27T17:24:18.000Z","runId":"landing-demo-fits-2","source":"realtime:3","usd":0.00678,"requests":3,"note":"Which deck needs it most? on Strionic Resonator, Lithoform Engine and Blade of Selves (one-off workflow run 52144448542)"}
+{"at":"2026-12-27T23:18:24.000Z","runId":"landing-demo-fits-3","source":"realtime:1","usd":0.001271,"requests":1,"note":"Which deck needs it most? on Through the Breach (one-off workflow run 52186932823)"}

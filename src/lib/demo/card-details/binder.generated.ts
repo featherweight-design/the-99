@@ -3643,34 +3643,38 @@ export const cardDetailsJson: unknown = {
    },
    "proxiedBy": []
   },
-  "0bf299da-1854-4153-baea-3cee2eb01ee8": {
-   "oracleId": "0bf299da-1854-4153-baea-3cee2eb01ee8",
-   "name": "Lithoform Engine",
-   "typeLine": "Legendary Artifact",
-   "manaCost": "{4}",
-   "cmc": 4,
-   "oracleText": "{2}, {T}: Copy target activated or triggered ability you control. You may choose new targets for the copy.\n{3}, {T}: Copy target instant or sorcery spell you control. You may choose new targets for the copy.\n{4}, {T}: Copy target permanent spell you control. (The copy becomes a token.)",
-   "keywords": [],
+  "c207aaee-0b67-4520-ad02-2c289228be2a": {
+   "oracleId": "c207aaee-0b67-4520-ad02-2c289228be2a",
+   "name": "Through the Breach",
+   "typeLine": "Instant — Arcane",
+   "manaCost": "{4}{R}",
+   "cmc": 5,
+   "oracleText": "You may put a creature card from your hand onto the battlefield. That creature gains haste. Sacrifice that creature at the beginning of the next end step.\nSplice onto Arcane {2}{R}{R} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)",
+   "keywords": [
+    "Splice"
+   ],
    "rarity": "mythic",
-   "colorIdentity": [],
-   "imageUri": "https://cards.scryfall.io/normal/front/c/5/c579956f-900a-4574-a68b-3c1d92ea67b6.jpg?1783919664",
+   "colorIdentity": [
+    "R"
+   ],
+   "imageUri": "https://cards.scryfall.io/normal/front/6/d/6da09e6a-2965-4855-bd41-41b41ba188fb.jpg?1797747378",
    "printedName": null,
    "layout": "normal",
    "backImageUri": null,
    "quantity": 1,
    "printings": [
     {
-     "setCode": "BRC",
-     "scryfallId": "c579956f-900a-4574-a68b-3c1d92ea67b6",
-     "setName": "The Brothers' War Commander",
-     "collectorNumber": "146",
-     "releasedAt": "2022-11-18",
+     "setCode": "CHK",
+     "scryfallId": "6da09e6a-2965-4855-bd41-41b41ba188fb",
+     "setName": "Champions of Kamigawa",
+     "collectorNumber": "193",
+     "releasedAt": "2004-10-01",
      "quantity": 1,
      "finishes": {
       "nonfoil": 1
      },
-     "imageUri": "https://cards.scryfall.io/normal/front/c/5/c579956f-900a-4574-a68b-3c1d92ea67b6.jpg?1783919664",
-     "artCropUri": "https://cards.scryfall.io/art_crop/front/c/5/c579956f-900a-4574-a68b-3c1d92ea67b6.jpg?1783919664",
+     "imageUri": "https://cards.scryfall.io/normal/front/6/d/6da09e6a-2965-4855-bd41-41b41ba188fb.jpg?1797747378",
+     "artCropUri": "https://cards.scryfall.io/art_crop/front/6/d/6da09e6a-2965-4855-bd41-41b41ba188fb.jpg?1797747378",
      "backImageUri": null,
      "hasOwnBack": false,
      "hasOwnArt": true,
@@ -3678,9 +3682,9 @@ export const cardDetailsJson: unknown = {
     }
    ],
    "setCodes": [
-    "BRC"
+    "CHK"
    ],
-   "primarySetCode": "BRC",
+   "primarySetCode": "CHK",
    "preferredPrinting": null,
    "availability": {
     "owned": 1,
@@ -3691,8 +3695,8 @@ export const cardDetailsJson: unknown = {
    },
    "prices": {
     "packed": 1,
-    "catalogIds": 5,
-    "catalogKeys": 5,
+    "catalogIds": 7,
+    "catalogKeys": 7,
     "ambiguousKeys": [],
     "newestAsOf": 0,
     "byId": [
@@ -3715,6 +3719,14 @@ export const cardDetailsJson: unknown = {
      [
       4,
       4
+     ],
+     [
+      5,
+      5
+     ],
+     [
+      6,
+      6
      ]
     ],
     "byKey": [
@@ -3737,266 +3749,83 @@ export const cardDetailsJson: unknown = {
      [
       4,
       4
+     ],
+     [
+      5,
+      5
+     ],
+     [
+      6,
+      6
      ]
     ],
     "ids": [
-     "2eafb1cd-7ce5-4de9-9e1d-b4854804bf88",
-     "e3b02012-56b1-4386-936b-139480162e8f",
-     "c579956f-900a-4574-a68b-3c1d92ea67b6",
-     "1bfd1257-0ad4-45e7-a77a-d98cc18578c1",
-     "6683416a-5820-4cd0-b28a-60a53239e9ef"
+     "353d4e98-56ef-4f83-98e6-6e63b35edcdc",
+     "c41bf79b-563e-4254-86e9-0917c8fb9586",
+     "6da09e6a-2965-4855-bd41-41b41ba188fb",
+     "c90a3430-f6d9-4432-84d3-9952d2b82003",
+     "789196df-143d-4a60-a8e4-5bdcfdfd7ba8",
+     "611e7909-6b74-4b8b-beb3-ec9e94804d5f",
+     "088dab4a-0090-4509-a851-25d916b30236"
     ],
     "keys": [
-     "PZNR|245s",
-     "ZNR|375",
-     "BRC|146",
-     "PZNR|245p",
-     "ZNR|245"
+     "INR|404",
+     "INR|487",
+     "CHK|193",
+     "INR|175",
+     "MP2|49",
+     "PUMA|U15",
+     "UMA|152"
     ],
     "dates": [
      "2026-12-27T15:31:37.956Z"
     ],
     "facts": [
      [
-      null,
-      2111,
-      null,
-      0
-     ],
-     [
-      589,
-      922,
+      25,
+      68,
       null,
       0
      ],
      [
-      540,
-      null,
-      null,
-      0
-     ],
-     [
-      623,
-      781,
+      120,
+      250,
       null,
       0
      ],
      [
-      552,
-      702,
+      66,
+      2036,
+      null,
+      0
+     ],
+     [
+      15,
+      34,
+      null,
+      0
+     ],
+     [
+      null,
+      2142,
+      null,
+      0
+     ],
+     [
+      null,
+      465,
+      null,
+      0
+     ],
+     [
+      35,
+      61,
       null,
       0
      ]
     ]
    },
-   "proxiedBy": [],
-   "cardCombos": {
-    "combos": [
-     {
-      "variantId": "3094-6286",
-      "others": [
-       {
-        "oracleId": "3f6f4c98-ed7e-4fb1-8bfe-4210a39f77f2",
-        "name": "Unstoppable Plan",
-        "mustBeCommander": false,
-        "state": "spare",
-        "decks": [],
-        "where": {
-         "kind": "spare"
-        },
-        "imageUri": "https://cards.scryfall.io/normal/front/9/a/9ac67464-5302-4940-86c7-e2da5f16a7b9.jpg?1783907657",
-        "isCommander": false
-       }
-      ],
-      "produces": [
-       "Infinite mana nonland permanents you control can produce",
-       "Infinite untap of nonland permanents you control"
-      ],
-      "steps": "At the beginning of your end step, Unstoppable Plan triggers.\nHolding priority, activate any number of other nonland permanents by tapping them, adding at least {3}.\nActivate Lithoform Engine's first ability by paying {2} and tapping it, copying Unstoppable Plan's trigger.\nResolve the copy of Unstoppable Plan's trigger, untapping all nonland permanents you control.\nRepeat from step 2.",
-      "manaNeeded": null,
-      "manaValueNeeded": 0,
-      "notablePrerequisites": "Nonland permanents you control can tap to produce at least {3}.",
-      "usesCommander": false
-     },
-     {
-      "variantId": "787-3094",
-      "others": [
-       {
-        "oracleId": "07d0b06b-80cb-4518-92c9-84ea87a7e08a",
-        "name": "Teferi, Temporal Archmage",
-        "mustBeCommander": false,
-        "state": "spare",
-        "decks": [],
-        "where": {
-         "kind": "spare"
-        },
-        "imageUri": "https://cards.scryfall.io/normal/front/8/0/80eec0bd-9eb4-4360-b97b-9c7985a63343.jpg?1783938870",
-        "isCommander": false
-       }
-      ],
-      "produces": [
-       "Infinite untap of permanents you control",
-       "Infinite mana permanents you control can produce"
-      ],
-      "steps": "Activate Teferi, Temporal Archmage's second ability by removing a loyalty counter from it.\nIn response, activate Lithoform Engine's first ability by paying {2} and tapping it, copying Teferi's activated ability.\nLet the copied ability resolve, untapping three lands and Lithoform Engine.\nActivate those lands by tapping them, adding at least {3}.\nRepeat from step 2.\nOnce you have infinite mana, you may untap any permanents in step 3.",
-      "manaNeeded": null,
-      "manaValueNeeded": 0,
-      "notablePrerequisites": null,
-      "usesCommander": false
-     },
-     {
-      "variantId": "3094-4821",
-      "others": [
-       {
-        "oracleId": "da46904c-8fb8-44c2-b2ab-775a1cc12ec3",
-        "name": "Dramatic Reversal",
-        "mustBeCommander": false,
-        "state": "spare",
-        "decks": [],
-        "where": {
-         "kind": "spare"
-        },
-        "imageUri": "https://cards.scryfall.io/normal/front/2/a/2ad14406-4504-4951-83f0-82c298964d6c.jpg?1783904806",
-        "isCommander": false
-       }
-      ],
-      "produces": [
-       "Infinite colored mana",
-       "Infinite colorless mana",
-       "Infinite untap of nonland permanents you control",
-       "Infinite mana nonland permanents you control can produce"
-      ],
-      "steps": "Cast Dramatic Reversal, holding priority.\nTap Lithoform Engine and spend {3} to activate the second ability of Lithoform Engine, copying Dramatic Reversal.\nAllow the Dramatic Reversal copy to resolve, untapping your nonland permanents.\nTap your nonland mana sources for at least {4}.\nRepeat steps 2-4 for an infinite loop.",
-      "manaNeeded": "{4}{U}",
-      "manaValueNeeded": 5,
-      "notablePrerequisites": "Nonland mana sources that can tap for at least {4} on the battlefield.",
-      "usesCommander": false
-     },
-     {
-      "variantId": "2696-3094",
-      "others": [
-       {
-        "oracleId": "98c389ed-b960-42e2-9c76-a062f77c9a78",
-        "name": "Teferi, Who Slows the Sunset",
-        "mustBeCommander": false,
-        "state": "notOwned",
-        "decks": [],
-        "where": {
-         "kind": "buy",
-         "cents": 409,
-         "soldOut": false,
-         "qualifier": null
-        },
-        "imageUri": "https://cards.scryfall.io/normal/front/a/d/ad2e18d4-986c-4a44-8f26-1b8689339cfb.jpg?1783925552",
-        "isCommander": false
-       }
-      ],
-      "produces": [
-       "Infinite lifegain",
-       "Infinite lifegain triggers",
-       "Infinite mana creatures you control can produce",
-       "Infinite mana lands you control can produce",
-       "Infinite untap of creatures you control",
-       "Infinite untap of lands you control"
-      ],
-      "steps": "Activate Teferi's first ability by putting a loyalty counter on it.\nHolding priority, activate the creature and/or land by tapping it, adding at least {3}.\nActivate Lithoform Engine's first ability by paying {2} and tapping it, copying Teferi's ability.\nResolve the copy of Teferi's ability, untapping Lithoform Engine and the creature and/or land that can produce at least {3}, and causing you to gain two life.\nRepeat from step 2.",
-      "manaNeeded": null,
-      "manaValueNeeded": 0,
-      "notablePrerequisites": "You control a creature and/or a land that can tap to produce {3}.",
-      "usesCommander": false
-     },
-     {
-      "variantId": "3094-3401",
-      "others": [
-       {
-        "oracleId": "8788f555-8c18-4842-9716-385afae2b9a4",
-        "name": "Blinkmoth Infusion",
-        "mustBeCommander": false,
-        "state": "notOwned",
-        "decks": [],
-        "where": {
-         "kind": "buy",
-         "cents": 138,
-         "soldOut": false,
-         "qualifier": null
-        },
-        "imageUri": "https://cards.scryfall.io/normal/front/c/c/ccb4d9a3-e7f6-41e2-9545-4682efd71f46.jpg?1783944405",
-        "isCommander": false
-       }
-      ],
-      "produces": [
-       "Infinite magecraft triggers",
-       "Infinite mana artifacts you control can produce",
-       "Infinite storm count",
-       "Infinite untap of artifacts you control"
-      ],
-      "steps": "Cast Blinkmoth Infusion by paying its mana cost reduced by the number of artifacts you control.\nHolding priority, activate all mana-producing artifacts you control by tapping them, adding at least {4}.\nActivate Lithoform Engine's second ability by paying {3} and tapping it, creating a copy of Blinkmoth Infusion.\nResolve the Blinkmoth Infusion copy, untapping all artifacts.\nRepeat from step 2.",
-      "manaNeeded": null,
-      "manaValueNeeded": 0,
-      "notablePrerequisites": "Artifacts you control can tap to produce at least {4}.\nYou are able to cast Blinkmoth Infusion.",
-      "usesCommander": false
-     },
-     {
-      "variantId": "3094-3737",
-      "others": [
-       {
-        "oracleId": "c8f69b48-a3b2-4324-852d-11fad19d6432",
-        "name": "Sands of Time",
-        "mustBeCommander": false,
-        "state": "notOwned",
-        "decks": [],
-        "where": {
-         "kind": "buy",
-         "cents": 230,
-         "soldOut": false,
-         "qualifier": null
-        },
-        "imageUri": "https://cards.scryfall.io/normal/front/a/7/a782ee95-bde4-41f4-a947-b073cc4c1e7c.jpg?1783946972",
-        "isCommander": false
-       }
-      ],
-      "produces": [
-       "Infinite untap of permanents you control",
-       "Infinite mana permanents you control can produce"
-      ],
-      "steps": "At the beginning of your upkeep, Sands of Time triggers.\nHolding priority, activate any number of permanents you control by tapping them, adding at least {3}.\nActivate Lithoform Engine by paying {2} and tapping it, copying Sands of Time's ability.\nResolve the copy of Sands of Time's ability, untapping all tapped artifacts, creatures and lands you control and tapping all untapped artifacts, creatures, and lands you control.\nRepeat from step 2.",
-      "manaNeeded": null,
-      "manaValueNeeded": 0,
-      "notablePrerequisites": "Permanents you control can tap to produce at least {3}.",
-      "usesCommander": false
-     },
-     {
-      "variantId": "2808-3094",
-      "others": [
-       {
-        "oracleId": "270a21c1-4c44-46ef-8c4f-e08484f360e1",
-        "name": "Enduring Scalelord",
-        "mustBeCommander": false,
-        "state": "notOwned",
-        "decks": [],
-        "where": {
-         "kind": "buy",
-         "cents": 15,
-         "soldOut": false,
-         "qualifier": null
-        },
-        "imageUri": "https://cards.scryfall.io/normal/front/c/0/c0ee001b-6ddb-478e-a407-58bcc2bf7c30.jpg?1783917130",
-        "isCommander": false
-       }
-      ],
-      "produces": [
-       "Infinite +1/+1 counters on a creature",
-       "Infinite +1/+1 counters on a creature token"
-      ],
-      "steps": "Cast Enduring Scalelord by paying {4}{G}{W}.\nHolding priority, activate Lithoform Engine's third ability by paying {4} and tapping it, copying the Enduring Scalelord spell.\nResolve both Enduring Scalelord spells.\nPut a +1/+1 counter on either Enduring Scalelord.\nThe Enduring Scalelord who didn't have the counter put on it triggers, putting a +1/+1 counter on itself.\nRepeat step 5.",
-      "manaNeeded": "{8}{G}{W}",
-      "manaValueNeeded": 10,
-      "notablePrerequisites": "You have a way to put a +1/+1 counter on Enduring Scalelord.",
-      "usesCommander": false
-     }
-    ],
-    "inScope": false
-   }
+   "proxiedBy": []
   }
  },
  "deckCombos": {
