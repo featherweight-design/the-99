@@ -25,7 +25,8 @@ export function detailFor(data: DemoCardData, oracleId: string, role: DemoDeckRo
  *   - step 7 (Precon Upgrade): the upgrade chunk (every add, every cut and both commanders of the stored run);
  *   - step 8 (Get it to 99): the over deck's (Look deeper) and the under deck's (Top off, Mana Balance). The tab is the step's own
  *     state, so both are loaded together: whichever tab is open, a press finds its card;
- *   - step 9 (Buy only what's missing): Which deck's card (the binder) and the Shopping list's deck.
+ *   - step 9 (Buy only what's missing): the Shopping list's deck;
+ *   - Which deck needs it most? (index 10, drawn after the Upgrade): its card (the binder).
  *   - the Guided build step (index 9, drawn fifth): the example run's cards.
  * Any other index needs none.
  */
@@ -44,9 +45,11 @@ export function cardStepsFor(index: number, shopping: DemoCardStep | null): Demo
     case 7:
       return ["over", "under"];
     case 8:
-      return shopping === null ? ["binder"] : ["binder", shopping];
+      return shopping === null ? [] : [shopping];
     case 9:
       return ["guided"];
+    case 10:
+      return ["binder"];
     default:
       return [];
   }

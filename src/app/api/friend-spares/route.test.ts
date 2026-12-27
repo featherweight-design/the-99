@@ -18,7 +18,7 @@ const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
 const SPARE = {
   oracleId: A, spare: 2,
-  friend: { publicId: "33333333-3333-4333-8333-333333333333", displayName: "Bob", commander: null, pods: ["Game night"] },
+  friend: { publicId: "33333333-3333-4333-8333-333333333333", displayName: "Bob", commander: null, pods: ["Garden club"] },
 };
 const get = (qs: string) => GET(new NextRequest(`http://localhost/api/friend-spares?${qs}`));
 

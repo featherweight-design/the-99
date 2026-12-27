@@ -4657,6 +4657,483 @@ export const cardDetailsJson: unknown = {
    },
    "proxiedBy": []
   },
+  "24d0f5e7-0d9e-4b76-900e-a7274e80312d": {
+   "oracleId": "24d0f5e7-0d9e-4b76-900e-a7274e80312d",
+   "name": "Mulldrifter",
+   "typeLine": "Creature — Elemental",
+   "manaCost": "{4}{U}",
+   "cmc": 5,
+   "oracleText": "Flying\nWhen this creature enters, draw two cards.\nEvoke {2}{U} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)",
+   "keywords": [
+    "Flying",
+    "Evoke"
+   ],
+   "rarity": "uncommon",
+   "colorIdentity": [
+    "U"
+   ],
+   "imageUri": "https://cards.scryfall.io/normal/front/3/4/345fd005-5052-4500-a260-3649500e21f4.jpg?1783928323",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 1,
+   "printings": [
+    {
+     "setCode": "KHC",
+     "scryfallId": "345fd005-5052-4500-a260-3649500e21f4",
+     "setName": "Kaldheim Commander",
+     "collectorNumber": "42",
+     "releasedAt": "2021-02-05",
+     "quantity": 1,
+     "finishes": {
+      "nonfoil": 1
+     },
+     "imageUri": "https://cards.scryfall.io/normal/front/3/4/345fd005-5052-4500-a260-3649500e21f4.jpg?1783928323",
+     "artCropUri": "https://cards.scryfall.io/art_crop/front/3/d/3de308cc-14ac-407e-99e7-568572ecd0e7.jpg?1783904564",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "hasOwnArt": true,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "KHC"
+   ],
+   "primarySetCode": "KHC",
+   "preferredPrinting": null,
+   "availability": {
+    "owned": 1,
+    "hard": 0,
+    "soft": 0,
+    "free": 1,
+    "claims": []
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 29,
+    "catalogKeys": 29,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      3,
+      2
+     ],
+     [
+      4,
+      3
+     ],
+     [
+      5,
+      4
+     ],
+     [
+      6,
+      5
+     ],
+     [
+      7,
+      6
+     ],
+     [
+      8,
+      7
+     ],
+     [
+      10,
+      8
+     ],
+     [
+      11,
+      3
+     ],
+     [
+      12,
+      9
+     ],
+     [
+      13,
+      10
+     ],
+     [
+      14,
+      11
+     ],
+     [
+      15,
+      12
+     ],
+     [
+      16,
+      13
+     ],
+     [
+      17,
+      14
+     ],
+     [
+      18,
+      15
+     ],
+     [
+      19,
+      16
+     ],
+     [
+      20,
+      17
+     ],
+     [
+      21,
+      3
+     ],
+     [
+      22,
+      18
+     ],
+     [
+      23,
+      17
+     ],
+     [
+      24,
+      19
+     ],
+     [
+      25,
+      20
+     ],
+     [
+      26,
+      21
+     ],
+     [
+      27,
+      22
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      3,
+      2
+     ],
+     [
+      4,
+      3
+     ],
+     [
+      5,
+      4
+     ],
+     [
+      6,
+      5
+     ],
+     [
+      7,
+      6
+     ],
+     [
+      8,
+      7
+     ],
+     [
+      10,
+      8
+     ],
+     [
+      11,
+      3
+     ],
+     [
+      12,
+      9
+     ],
+     [
+      13,
+      10
+     ],
+     [
+      14,
+      11
+     ],
+     [
+      15,
+      12
+     ],
+     [
+      16,
+      13
+     ],
+     [
+      17,
+      14
+     ],
+     [
+      18,
+      15
+     ],
+     [
+      19,
+      16
+     ],
+     [
+      20,
+      17
+     ],
+     [
+      21,
+      3
+     ],
+     [
+      22,
+      18
+     ],
+     [
+      23,
+      17
+     ],
+     [
+      24,
+      19
+     ],
+     [
+      25,
+      20
+     ],
+     [
+      26,
+      21
+     ],
+     [
+      27,
+      22
+     ]
+    ],
+    "ids": [
+     "0f0e6ff7-eed1-4965-813f-00d92fb48a1e",
+     "6c547ab2-920a-4849-87ce-e2c8905b0400",
+     "3bdcae2f-fcf3-4dfd-8818-606d16a03beb",
+     "5d9acfe6-e1af-427b-86e1-05c35ce569a3",
+     "2fb5330d-5c1b-4caa-8d30-3ca8303ff611",
+     "95cc00e8-a40f-40d7-a747-d36d0ece6319",
+     "eb6d8d1c-8d23-4273-9c9b-f3b71eb0e105",
+     "4f3deefe-28bc-4e45-a0a0-ab03167e2e81",
+     "a5ad7ebb-4994-49f1-a211-90bdccb6a91b",
+     "1626d3f9-cb89-4716-ac68-86baf1550365",
+     "99074b05-f252-4626-a96a-6bc286e8d03a",
+     "d9fb2f2b-ed82-4461-9013-490e8bca89f8",
+     "3de308cc-14ac-407e-99e7-568572ecd0e7",
+     "48cbc1ad-23ad-4666-b178-060ee602fc6d",
+     "6a9f464a-6a5f-46ad-a0f7-478107a1bd40",
+     "8e06fc13-6a58-40f8-a3e6-5558a7a0d18f",
+     "d8e4b31d-2efa-4c5c-a84b-6aac3ec475f6",
+     "ff990293-3e73-4c01-9b79-707339c8b28b",
+     "e0fed1e5-fcbd-4597-91b5-ba809571573b",
+     "c76448bc-47a1-472c-936b-bad433892343",
+     "6757e07f-fb3e-42a2-9684-d4f53030255d",
+     "6f5a5da9-f328-423c-8724-f3fcdddb9f16",
+     "909c8cc3-4adf-4c14-8fac-673558fe1f7f",
+     "345fd005-5052-4500-a260-3649500e21f4",
+     "a97cfefa-ade7-49f6-b2aa-1118b9db4935",
+     "d7e282a2-d258-4c23-852c-6b0f10ae1962",
+     "f18233ee-3d90-4a28-8d93-918983bc9d11",
+     "ea86b5bf-c38f-4168-a4dd-96859948423c",
+     "d2f40d1c-0c8d-4b86-9554-bb6699e8c170"
+    ],
+    "keys": [
+     "CMR|639",
+     "SLZ|267",
+     "SLD|374",
+     "SLD|1887",
+     "AFC|87",
+     "PLST|CM2-47",
+     "MKC|111",
+     "C14|118",
+     "SLD|373",
+     "SLZ|25",
+     "2X2|349",
+     "C20|117",
+     "ECC|67",
+     "F09|6",
+     "CM2|47",
+     "CMR|400",
+     "CMD|52",
+     "SLD|168",
+     "2X2|60",
+     "C15|97",
+     "C18|94",
+     "DD2|12",
+     "JVC|12",
+     "KHC|42",
+     "LRW|76",
+     "MM2|51",
+     "MMA|54",
+     "TSR|311",
+     "SLZ|146"
+    ],
+    "dates": [
+     "2026-09-06T01:13:38.156Z"
+    ],
+    "facts": [
+     [
+      57,
+      37,
+      null,
+      0
+     ],
+     [
+      293,
+      289,
+      null,
+      0
+     ],
+     [
+      null,
+      302,
+      null,
+      0
+     ],
+     [
+      25,
+      null,
+      null,
+      0
+     ],
+     [
+      34,
+      null,
+      null,
+      0
+     ],
+     [
+      22,
+      null,
+      null,
+      0
+     ],
+     [
+      30,
+      null,
+      null,
+      0
+     ],
+     [
+      207,
+      285,
+      null,
+      0
+     ],
+     [
+      90,
+      125,
+      null,
+      0
+     ],
+     [
+      21,
+      null,
+      null,
+      0
+     ],
+     [
+      null,
+      939,
+      null,
+      0
+     ],
+     [
+      32,
+      null,
+      null,
+      0
+     ],
+     [
+      26,
+      null,
+      null,
+      0
+     ],
+     [
+      27,
+      null,
+      null,
+      0
+     ],
+     [
+      331,
+      336,
+      null,
+      0
+     ],
+     [
+      26,
+      40,
+      null,
+      0
+     ],
+     [
+      29,
+      null,
+      null,
+      0
+     ],
+     [
+      23,
+      null,
+      null,
+      0
+     ],
+     [
+      69,
+      null,
+      null,
+      0
+     ],
+     [
+      20,
+      988,
+      null,
+      0
+     ],
+     [
+      29,
+      56,
+      null,
+      0
+     ],
+     [
+      28,
+      51,
+      null,
+      0
+     ],
+     [
+      70,
+      1301,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": []
+  },
   "163baf58-b35d-4f2b-aa53-8384b8b5800a": {
    "oracleId": "163baf58-b35d-4f2b-aa53-8384b8b5800a",
    "name": "Replication Technique",

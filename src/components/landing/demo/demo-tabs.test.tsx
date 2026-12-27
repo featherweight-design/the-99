@@ -16,10 +16,11 @@ describe("DemoTabs cost chips", () => {
     expect(within(screen.getByTestId("demo-tab-topOff")).getByText("Free")).toBeInTheDocument();
   });
 
-  it("keeps steps 7 and 8 free of chips above the heading, and step 5 says only the Overview's credit", () => {
+  it("keeps Get it to 99 free of chips above the heading (its tabs carry their own), and each other step says its own cost", () => {
     const steps = landingCopy.demo.steps;
     expect(steps.find((s) => s.id === "get-to-99")!.tags).toEqual([]);
-    expect(steps.find((s) => s.id === "buy")!.tags).toEqual([]);
+    expect(steps.find((s) => s.id === "which")!.tags.map((t) => t.kind)).toEqual(["credit"]);
+    expect(steps.find((s) => s.id === "buy")!.tags.map((t) => t.kind)).toEqual(["free"]);
     const analysis = steps.find((s) => s.id === "analysis")!.tags;
     expect(analysis).toHaveLength(1);
     expect(analysis[0].kind).toBe("credit");

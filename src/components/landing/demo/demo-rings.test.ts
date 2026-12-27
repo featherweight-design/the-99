@@ -19,13 +19,19 @@ describe("ringTarget", () => {
 
   it("keeps the rings that never promise a card regardless of the flag", () => {
     for (const index of [1, 3, 4]) expect(ringTarget(index, false)).not.toBeNull();
-    // Steps 8 and 9 (the nine-step index 7 and 8) draw no ring: their tabs are no press the step teaches. Step 7, Upgrade, rings a card only when a press opens one.
+    // Get it to 99 and the shopping list (indexes 7 and 8) draw no ring: their tabs are no press the step teaches. Step 7, Upgrade, rings a card only when a press opens one.
     for (const index of [7, 8]) expect(ringTarget(index, true)).toBeNull();
     expect(ringTarget(6)).toBeNull();
     expect(ringTarget(6, true)).not.toBeNull();
     // A step with no ring has no label either, and a step with a ring has one.
     const { steps, upgradeStep } = landingCopy.demo;
-    [...steps.slice(0, 6), upgradeStep, ...steps.slice(6)].forEach((step, index) => expect(step.press === null).toBe(ringTarget(index, true) === null));
+    // By the step modules' own numbers: Which deck needs it most? is 10 and Game night 11, wherever the dialog draws them.
+    const byId = (id: string) => steps.find((s) => s.id === id)!;
+    [...steps.slice(0, 6), upgradeStep, byId("get-to-99"), byId("buy")].forEach((step, index) => expect(step.press === null).toBe(ringTarget(index, true) === null));
+    for (const [id, index] of [["which", 10], ["play", 11]] as const) {
+      expect(byId(id).press).toBeNull();
+      expect(ringTarget(index, true)).toBeNull();
+    }
     // The Guided build (index 9) rings its first win condition, open or not: a press before the details land opens the card on arrival.
     expect(landingCopy.demo.guidedStep.press).not.toBeNull();
     expect(ringTarget(9)).toBe("[data-testid='guided-win-conditions'] button[aria-label]");

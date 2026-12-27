@@ -23,7 +23,7 @@ import { CardImage } from "./synopsis-stages";
  * the Overview was written with, over its groups of cards. The player never edits the paragraph. "Did we miss something?" opens a note in place:
  * saving is free and writes nothing here, both Tuning tools read it at once, and the banner above offers Re-analyze until the Overview has read it.
  */
-export function HowDeckWins({ plan, art, note, themes = [], onSave, draft = null, onDraft, onRefusedAway, opensOnNote = false }: {
+export function HowDeckWins({ plan, art, note, themes = [], onSave, draft = null, onDraft, onRefusedAway, opensOnNote = false, readOnly = false }: {
   /** Null leaves the note alone in the section: the Overview was written without a plan, and the note still steers both tools. */
   plan: WinPlan | null;
   art: FindingArt;
@@ -31,7 +31,8 @@ export function HowDeckWins({ plan, art, note, themes = [], onSave, draft = null
   note: string | null;
   /** What the player picked in Guided build, lead first; empty for any other deck. */
   themes?: readonly string[];
-  onSave: (value: string) => Promise<DeckMutationResult>;
+  /** Absent only where `readOnly` is set. */
+  onSave?: (value: string) => Promise<DeckMutationResult>;
   /** Words typed and not saved when the full Overview was last closed: the note opens on them again. */
   draft?: string | null;
   /** The words the note is left with when the full Overview closes over it, or null once they are saved. */
@@ -40,6 +41,8 @@ export function HowDeckWins({ plan, art, note, themes = [], onSave, draft = null
   onRefusedAway?: (message: string) => void;
   /** The preview screens' open note. */
   opensOnNote?: boolean;
+  /** The plan alone, with the line on what reads it: no note and no way to write one (the landing demo). */
+  readOnly?: boolean;
 }) {
   const id = useId();
   const [editing, setEditing] = useState(opensOnNote || draft !== null);
@@ -69,8 +72,8 @@ export function HowDeckWins({ plan, art, note, themes = [], onSave, draft = null
               <div key={part.label} className="flex min-w-0 flex-col gap-[8px] rounded-[10px] border border-[color:var(--border)] bg-[var(--surface-sunken)] p-[8px] md:gap-[10px] md:p-[12px]">
                 <span className="truncate font-mono text-[10px] font-medium uppercase leading-[1.35] tracking-[0.1em] text-[color:var(--fg-body)] max-md:tracking-[0.06em]">{part.label}</span>
                 <CardSet cards={part.cards.map((c) => ({ ...c, imageUri: art.get(c.oracleId)?.imageUri ?? null }))}>
-                  <div className="flex gap-[6px]">
-                    {part.cards.map((c) => <CardImage key={c.oracleId} oracleId={c.oracleId} name={c.name} art={art} className="h-[67px] w-[48px] max-[389px]:h-[56px] max-[389px]:w-[40px] max-[341px]:h-[48px] max-[341px]:w-[34px] md:h-[100px] md:w-[72px]" />)}
+                  <div className="@container flex gap-[6px]">
+                    {part.cards.map((c) => <CardImage key={c.oracleId} oracleId={c.oracleId} name={c.name} art={art} className={THUMB} />)}
                   </div>
                 </CardSet>
               </div>
@@ -79,7 +82,9 @@ export function HowDeckWins({ plan, art, note, themes = [], onSave, draft = null
         </div>
       ) : null}
       <div>
-        {editing ? (
+        {readOnly ? (
+          <p className={SAYS}>{copy.box.usesPlan}</p>
+        ) : editing && onSave ? (
           <NoteEditor
             note={shown}
             draft={draft}
@@ -119,6 +124,9 @@ export function DeckWinsBox({ art, otherArt, ...box }: Omit<Parameters<typeof Ho
 const LINK = "w-fit min-h-[44px] cursor-pointer font-mono text-[11.5px] text-[color:var(--accent-text)] transition-colors hover:text-[color:var(--accent-hover)] md:min-h-0";
 const SAYS = "m-0 min-[360px]:whitespace-nowrap text-[12px] leading-[1.5] text-[color:var(--fg-muted)] md:text-[12.5px]";
 const BUTTON = "inline-flex min-h-[44px] flex-1 items-center justify-center rounded-[8px] px-[16px] text-[13px] md:min-h-[36px] md:flex-none";
+
+/** A group's card: 48px wide on a phone and 72px from `md`, and smaller where three of them would not fit the box (the landing demo's column, a narrow phone). */
+const THUMB = "aspect-[48/67] w-[min(48px,calc((100cqw-12px)/3))] md:aspect-[72/100] md:w-[min(72px,calc((100cqw-12px)/3))]";
 
 function BuiltAround({ themes }: { themes: readonly string[] }) {
   const { lead, comma, and, end } = copy.box.builtAround;
