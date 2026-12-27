@@ -14,15 +14,15 @@ export const joinCopy = {
   cardRules: (name: ThirdPartyName) => personText`Join The 99 as ${name}’s friend. Your decks and your collection stay yours.`,
   // "The" and "99" are held together by a no-break space, so the heading never breaks before the 99.
   title: (name: ThirdPartyName) => personText`${name} invited you to The\u00A099`,
-  body: "Type your own email. We’ll send it a code to check it’s yours, then you’ll make your account.",
+  body: "Enter your email and we’ll send you a verification code before you create your account.",
   emailLabel: "Your email",
   emailPlaceholder: "name@example.com",
   sendCode: "Send code",
   sendingCode: "Sending code…",
-  fine: (name: ThirdPartyName) => personText`${name} won’t see your email. This invite works once, and only for the next 15 minutes.`,
+  fine: (name: ThirdPartyName) => personText`${name} won’t see your email. This invite works once and only for the next 15 minutes.`,
   notAnEmail: "Enter an email address, like name@example.com.",
   codeTitle: "Check your email",
-  codeBody: (email: string): Parts => ["We sent a 6-digit code to ", { em: email }, ". It works for 10 minutes."],
+  codeBody: (email: string): Parts => ["We sent a 6-digit code to ", { em: email }, ". It’s valid for 10 minutes."],
   codeAria: "6-digit code",
   confirm: "Confirm",
   confirming: "Confirming…",
@@ -31,20 +31,20 @@ export const joinCopy = {
   otherEmail: "Use a different email",
   codeWrong: "That code isn’t right. Check the email and try again.",
   codeExpired: "That code has expired. Send a new one.",
-  okTitle: "That’s your email",
-  okBody: (name: ThirdPartyName) => personText`Now make your account. You’ll join as ${name}’s friend.`,
+  okTitle: "Email address confirmed",
+  okBody: (name: ThirdPartyName) => personText`Once you make your account, you’ll join as ${name}’s friend!`,
   toSignUp: "Continue to sign-up",
   continuing: "Continuing…",
   haveAccountTitle: "You already have an account",
   haveAccountBody: (email: string, name: ThirdPartyName): Parts => [{ em: email }, ...personText` is already on The 99. Sign in, then ask ${name} for a friend link.`],
   signIn: "Sign in",
   expiredTitle: "This invite QR has run out",
-  expiredBody: "An invite QR lasts 15 minutes. Ask whoever showed it to make a new one.",
+  expiredBody: "An invite QR lasts 15 minutes. Ask whoever showed it to you to make a new one.",
   endedTitle: "This invite QR no longer works",
-  endedBody: "Each invite QR works once. Ask whoever showed it to make a new one.",
+  endedBody: "Each invite QR works once. Ask whoever showed it to you to make a new one.",
   haveOne: "Already on The 99?",
   /** Error line on the email step: our recipient limit refused it, so no code went. `wait` is waitPhrase(). (new, for /copy-review) */
-  limited: (wait: string) => `No code was sent: too many emails to that address. Try again in ${wait}.`,
+  limited: (wait: string) => `There have been too many emails to that address, so no code was sent. Try again in ${wait}.`,
   /** Error line on the email step: the day's send cap is spent, so no code went. (new, for /copy-review) */
   capped: "No code was sent. Sending is paused for today. Try again tomorrow.",
   /** R14: a transport failure on Send code, Confirm or Continue to sign-up. The field keeps its text. */
@@ -55,8 +55,8 @@ export const joinCopy = {
 export const inviteOnlyCopy = {
   kicker: "The Ninety-Nine",
   backWord: "BY INVITATION",
-  title: "The 99 is invite-only",
-  body: ["You join when someone already playing invites you. Ask a friend who plays: they’ll find ", { em: "Invite someone new" }, " under Add a friend."] as Parts,
+  title: "The 99 is invite-only during beta testing",
+  body: ["If you know someone who has access, you can ask them to send you an invite. They’ll find ", { em: "Invite someone new" }, " on the Friends page."] as Parts,
   signIn: "Sign in",
   fine: "Have an invitation email? Open its link to make your account.",
 } as const;
@@ -97,18 +97,18 @@ export const flyerJoinCopy = {
   cardMark: "XCIX",
   title: "Try The\u00A099 before it launches",
   fine: "You start with 15 welcome credits and 3 invites for your friends.",
-  okBody: "Now make your account. You’ll start with 15 welcome credits and 3 invites.",
+  okBody: "Continue to create your account and get a walkthrough of The 99. We start you off with 15 welcome credits to explore and 3 invites to share with your pod.",
   fullTitle: "This flyer’s spots are all taken",
   revokedTitle: "This flyer has ended",
-  listBody: "The 99 opens to everyone soon. Leave your email and we’ll tell you when it does.",
+  listBody: "The 99 will be launching for everyone soon. Leave your email and we’ll tell you when it’s ready.",
   listPress: "Tell me at launch",
   listPressBusy: "Sending…",
   listedTitle: "You’re on the list",
   listedBody: (email: string): Parts => ["We’ll email ", { em: email }, " the day The 99 opens to everyone."],
   /** Not drawn on the boards: a hand-over to an address that already has an account. The invite's names its sender; a flyer has none. */
   haveAccountBody: (email: string): Parts => [{ em: email }, " is already on The 99. Sign in instead."],
-  launchedTitle: "The 99 is open to everyone now",
-  launchedBody: "Flyer codes have retired. Make your account the usual way.",
+  launchedTitle: "The 99 is officially open",
+  launchedBody: "Start creating your account below.",
   launchedPress: "Make your account",
 } as const;
 
@@ -140,9 +140,9 @@ export const signInCopy = {
    * width (Hugh, 2026-11-11): the code option is the press right under it, Email me a code instead.
    */
   wrong: "That email or password isn’t right.",
-  codeBody: (email: string): Parts => ["If ", { em: email }, " has an account, we sent it a 6-digit code. It works for 10 minutes."],
+  codeBody: (email: string): Parts => ["If ", { em: email }, " has an account, we sent it a 6-digit code. It’s valid for 10 minutes."],
   /** N2 back from Google when Clerk does not say which email the sign-in is for. */
-  codeBodyNoEmail: "We sent a 6-digit code to your email. It works for 10 minutes.",
+  codeBodyNoEmail: "We sent a 6-digit code to your email. It’s valid for 10 minutes.",
   resetTitle: "Reset your password",
   resetBody: (email: string): Parts => ["If ", { em: email }, " has an account, we sent it a 6-digit code. Enter it, then choose a new password."],
   backToSignIn: "Back to sign in",
@@ -179,7 +179,7 @@ export const signUpCopy = {
   cardRules: "Build Commander decks from the cards you already own.",
   cardCredit: "The 99",
   title: "Make your account",
-  body: (email: string): Parts => [{ em: email }, " has an invitation, and its link proved the email is yours. Add your first name and a password."],
+  body: (email: string): Parts => [{ em: email }, " was invited to The 99. Pick a name and password for your account or link through Google."],
   /** Q6: back from Google with something still missing. */
   googleBody: (email: string): Parts => ["Google confirmed ", { em: email }, ". Add what Google didn’t send."],
   nameLabel: "Your first name",
@@ -190,5 +190,5 @@ export const signUpCopy = {
   checking: "Checking your invitation…",
   googleHint: (email: string) => `Use the Google account for ${email}.`,
   refusedTitle: "This invitation link doesn’t work",
-  refusedBody: "It may have been used already, or it may have run out. If you made your account with it, sign in. If not, ask the friend who invited you to send a new one.",
+  refusedBody: "It may have been used already or it may have expired. If you’ve already created your account, you can sign in. Otherwise, ask the friend who invited you to send a new one.",
 } as const;

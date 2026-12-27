@@ -13,12 +13,12 @@ export const openSignUpCopy = {
   legal: ["You need to be 18 or older. By making an account, you agree to the ", ". ", " covers what we keep."],
   codeTitle: "Check your email",
   /** True for a new email and for one that already has an account, so the page never says which it was. */
-  codeBody: (email: string): Parts => ["We sent an email to ", { em: email }, ". If you’re new, it has a 6-digit code that works for 10 minutes. If you already have an account, it tells you so."],
+  codeBody: (email: string): Parts => ["We sent an email to ", { em: email }, ". If you’re new, it has a 6-digit code that’s valid for 10 minutes. If you already have an account, it tells you so."],
   nameTitle: "Finish your account",
   nameBody: (email: string): Parts => [{ em: email }, " is confirmed. Add your first name and a password."],
   /** A dead invitation link, once anyone can join. */
   deadTitle: "This invitation link doesn’t work",
-  deadBody: "It may have been used already, or it may have run out. You don’t need it: anyone can make a free account.",
+  deadBody: "It may have been used already or it may have expired. You don’t need it: anyone can make a free account.",
   make: "Make your account",
   /** An invite QR that ran out or was used: its own title over this. */
   qrBody: "You don’t need it to join: anyone can make a free account. Afterward, ask your friend for their friend link.",
@@ -29,7 +29,7 @@ export const openSignUpCopy = {
     title: "Make your free account",
     body: "Bring your collection and start building.",
     /** After `body`, while welcome credits are on. */
-    welcome: (units: number) => `${units} welcome credits are waiting.`,
+    welcome: (units: number) => `Explore the app with ${units} welcome credits!`,
     press: "Sign up",
     fine: "Free to join. No card details.",
     have: "Already a member?",

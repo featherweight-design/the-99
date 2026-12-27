@@ -111,8 +111,9 @@ describe("a whole piece", () => {
     expect(check(row("src/lib/copy/a.ts#x", "Zork"), "Plinth one.\n\nPlinth two.").problems).toHaveLength(1);
   });
 
-  it("may exclaim in a note, which is Hugh speaking, and not in the rest", () => {
+  it("may exclaim, in a piece or any other line", () => {
     expect(check(note, "Plinth!").problems).toEqual([]);
-    expect(check(went, "Plinth!").problems).toHaveLength(1);
+    expect(check(went, "Plinth!").problems).toEqual([]);
+    expect(check(row("src/lib/copy/a.ts#x", "Zork"), "Plinth!").problems).toEqual([]);
   });
 });

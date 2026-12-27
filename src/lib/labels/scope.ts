@@ -8,7 +8,7 @@
  * rather than being left out for good.
  *
  * It is a TRADE, not a free saving. The swaps stand-in pool (`spellPool` in `src/lib/swaps/gather.ts`)
- * also offers any priced, unlisted Commander-legal card, and almost every card is priced, so an `in-use`
+ * also offers any priced, unlisted Commander-legal card that can be one of the 99, and almost every card is priced, so an `in-use`
  * card set leaves those candidates unlabelled. Such a pair is compared by TEXT, since the labels path
  * needs both cards labelled: it degrades rather than breaks.
  *
