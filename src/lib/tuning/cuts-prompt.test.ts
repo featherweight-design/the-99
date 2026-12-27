@@ -8,6 +8,7 @@ import { buildCutsPack } from "./cuts-evidence";
 import { MAX_CUTS_PER_RUN } from "./cuts-ask";
 import { PLAN_LINE, WINS_HEADING, WINS_LINE } from "./plan-line";
 import { buildCutsPrompt, CUTS_PROMPT_VERSION } from "./cuts-prompt";
+import { AMERICAN_LINE } from "./prompt";
 
 const build = (intent: string | null = null, sup = true) =>
   buildCutsPrompt(buildCutsPack({
@@ -37,6 +38,8 @@ describe("buildCutsPrompt", () => {
   });
 
   it("has its own version", () => expect(CUTS_PROMPT_VERSION).toBe(12));
+
+  it("asks for American English", () => expect(build().system).toContain(AMERICAN_LINE));
 
   const wins = { note: null as string | null, text: "Fill the board, then swing.", parts: [{ label: "Fill the board", cards: [{ oracleId: "bear1", name: "bear1" }] }, { label: "Swing", cards: [{ oracleId: "gone", name: "Gone" }] }] };
   const winning = (intent: string | null, intentIsNote = false) => buildCutsPrompt(buildCutsPack({
