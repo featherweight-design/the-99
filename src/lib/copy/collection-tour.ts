@@ -16,7 +16,7 @@ export const collectionTourCopy = {
     cards: {
       place: 'Cards',
       title: 'Everything you own',
-      body: 'The Quick filters show cards that aren’t in a deck, two-card combos, and other categories like game changers, tutors, and extra turns.',
+      body: 'Sort, filter and search over everything. Quick filters also show cards that aren’t in a deck, two-card combos, and other categories like game changers, tutors, and extra turns.',
     },
     sets: {
       place: 'Sets',
