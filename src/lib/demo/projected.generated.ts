@@ -17548,69 +17548,59 @@ export const projectedJson: unknown = {
  },
  "fits": {
   "card": {
-   "oracleId": "b1544f21-7e98-461b-aed5-e748b0168c52",
+   "oracleId": "c207aaee-0b67-4520-ad02-2c289228be2a",
    "colorIdentity": [
-    "W"
+    "R"
    ]
   },
-  "name": "Swords to Plowshares",
+  "name": "Through the Breach",
   "owned": 1,
   "freeNow": 1,
   "countsKnown": true,
   "panel": {
    "fits": {
     "card": {
-     "oracleId": "b1544f21-7e98-461b-aed5-e748b0168c52",
-     "name": "Swords to Plowshares",
+     "oracleId": "c207aaee-0b67-4520-ad02-2c289228be2a",
+     "name": "Through the Breach",
      "colorIdentity": [
-      "W"
+      "R"
      ],
      "commanderLegal": true,
-     "role": "removal"
+     "role": "other"
     },
     "staple": false,
     "owned": 1,
     "free": 1,
     "fits": [
      {
-      "id": "251a8f5c-6824-50e1-b6e4-5d330105edae",
-      "name": "Saltmarsh Reclamation",
-      "commanders": [
-       "Giada, Font of Hope"
-      ],
-      "need": {
-       "role": "removal",
-       "have": 2,
-       "target": 4
-      },
-      "reason": null
-     },
-     {
       "id": "3237a80d-7485-52dd-b69e-31acda7dd9ef",
       "name": "Ashen Banner Parade",
       "commanders": [
        "Ashling, the Limitless"
       ],
-      "need": {
-       "role": "removal",
-       "have": 8,
-       "target": 7
-      },
-      "reason": null
-     }
-    ],
-    "holds": [],
-    "excluded": [
+      "need": null,
+      "reason": {
+       "kind": "theme",
+       "theme": "haste",
+       "n": 4
+      }
+     },
      {
       "id": "278a4021-bdd2-521f-a659-d9f17ab6b34a",
       "name": "Hollow Oak Hours",
       "commanders": [
-       "Brawn, Amadeus Cho"
+       "The Fifteenth Doctor"
       ],
-      "outside": [
-       "W"
-      ]
-     },
+      "need": null,
+      "reason": {
+       "kind": "theme",
+       "theme": "haste",
+       "n": 1
+      }
+     }
+    ],
+    "holds": [],
+    "excluded": [
      {
       "id": "3365a387-a06a-5632-8318-3b59ac200034",
       "name": "Lanternlight Tinkers",
@@ -17618,17 +17608,27 @@ export const projectedJson: unknown = {
        "Zimone, Mystery Unraveler"
       ],
       "outside": [
-       "W"
+       "R"
+      ]
+     },
+     {
+      "id": "251a8f5c-6824-50e1-b6e4-5d330105edae",
+      "name": "Saltmarsh Reclamation",
+      "commanders": [
+       "Giada, Font of Hope"
+      ],
+      "outside": [
+       "R"
       ]
      },
      {
       "id": "26c50a39-4b44-5802-ba34-3a6a0fc2fcc6",
       "name": "Tidewrack Library",
       "commanders": [
-       "Pako, Arcane Retriever"
+       "T'Chaka, Venerable King"
       ],
       "outside": [
-       "W"
+       "R"
       ]
      }
     ]
@@ -17636,42 +17636,55 @@ export const projectedJson: unknown = {
    "view": {
     "pending": null,
     "stored": {
-     "readId": "0be41cd9-268d-4068-9390-209899121639",
+     "readId": "c9598522-5763-4fea-b210-fb0789df58dc",
      "outcome": "picks",
      "picks": [
       {
-       "cut": "13575cf9-65c1-4861-b21e-eb2155e07766",
+       "cut": "ddf461b9-a205-4dc7-a9c3-c047b1ff709f",
        "cites": [
         {
-         "job": "evasion",
-         "oracleId": "48e6d3d8-2f27-4017-acdd-40bce8cdbc02"
+         "job": "haste",
+         "oracleId": "c207aaee-0b67-4520-ad02-2c289228be2a"
         },
         {
-         "job": "removal",
-         "oracleId": "b1544f21-7e98-461b-aed5-e748b0168c52"
+         "job": "tribal",
+         "oracleId": "d6585e30-4ca0-4701-b274-b24f3508dd97"
+        },
+        {
+         "job": "clones",
+         "oracleId": "77a9e7cf-76e9-4323-8504-a5b831de00be"
         }
        ],
        "parts": [
         {
-         "text": "Gives this Angel deck a cheap answer to blockers and threats, so "
+         "card": "c207aaee-0b67-4520-ad02-2c289228be2a"
         },
         {
-         "card": "48e6d3d8-2f27-4017-acdd-40bce8cdbc02"
+         "text": " puts Elemental "
         },
         {
-         "text": "'s flying attackers keep pressing through."
+         "card": "d6585e30-4ca0-4701-b274-b24f3508dd97"
+        },
+        {
+         "text": " onto the battlefield with haste, and its end-step sacrifice lets "
+        },
+        {
+         "card": "77a9e7cf-76e9-4323-8504-a5b831de00be"
+        },
+        {
+         "text": " make a hasty copy, matching the plan to turn sacrifices into hasty copies."
         }
        ],
-       "deckId": "251a8f5c-6824-50e1-b6e4-5d330105edae",
-       "planSource": "none"
+       "deckId": "3237a80d-7485-52dd-b69e-31acda7dd9ef",
+       "planSource": "v2"
       }
      ],
      "refunded": false,
-     "at": "2026-11-11T07:37:02.228Z",
+     "at": "2026-12-27T23:18:22.253Z",
      "candidates": 2,
      "changed": [
       {
-       "deckId": "251a8f5c-6824-50e1-b6e4-5d330105edae",
+       "deckId": "278a4021-bdd2-521f-a659-d9f17ab6b34a",
        "reason": "deck"
       },
       {
@@ -17687,73 +17700,67 @@ export const projectedJson: unknown = {
    },
    "candidates": 2,
    "names": {
-    "48e6d3d8-2f27-4017-acdd-40bce8cdbc02": "Giada, Font of Hope",
-    "13575cf9-65c1-4861-b21e-eb2155e07766": "Sensei's Divining Top"
+    "c207aaee-0b67-4520-ad02-2c289228be2a": "Through the Breach",
+    "77a9e7cf-76e9-4323-8504-a5b831de00be": "Ashling, the Limitless",
+    "ddf461b9-a205-4dc7-a9c3-c047b1ff709f": "Aang's Journey",
+    "d6585e30-4ca0-4701-b274-b24f3508dd97": "Flamekin Harbinger"
    },
    "images": {
-    "13575cf9-65c1-4861-b21e-eb2155e07766": "https://cards.scryfall.io/normal/front/e/5/e5142b7a-e580-4737-a4aa-2590f6610ceb.jpg?1783921788",
-    "48e6d3d8-2f27-4017-acdd-40bce8cdbc02": "https://cards.scryfall.io/normal/front/8/a/8ae6fc26-cfad-4da8-98d9-49c27c24d293.jpg?1783909085"
+    "77a9e7cf-76e9-4323-8504-a5b831de00be": "https://cards.scryfall.io/normal/front/5/9/5924c01f-2815-4e37-b700-3ba6cc81e0e4.jpg?1783904607",
+    "c207aaee-0b67-4520-ad02-2c289228be2a": "https://cards.scryfall.io/normal/front/6/d/6da09e6a-2965-4855-bd41-41b41ba188fb.jpg?1797747378",
+    "d6585e30-4ca0-4701-b274-b24f3508dd97": "https://cards.scryfall.io/normal/front/8/2/8251195e-159f-4fd1-a6b7-b01d2407f758.jpg?1783931257",
+    "ddf461b9-a205-4dc7-a9c3-c047b1ff709f": "https://cards.scryfall.io/normal/front/5/e/5e51f727-5a9b-4bc7-83a9-dbcf1c933e15.jpg?1783905008"
    },
    "commanderIds": {
-    "251a8f5c-6824-50e1-b6e4-5d330105edae": [
-     "48e6d3d8-2f27-4017-acdd-40bce8cdbc02"
+    "3237a80d-7485-52dd-b69e-31acda7dd9ef": [
+     "77a9e7cf-76e9-4323-8504-a5b831de00be"
     ]
    }
   },
   "list": {
    "read": {
     "card": {
-     "oracleId": "b1544f21-7e98-461b-aed5-e748b0168c52",
-     "name": "Swords to Plowshares",
+     "oracleId": "c207aaee-0b67-4520-ad02-2c289228be2a",
+     "name": "Through the Breach",
      "colorIdentity": [
-      "W"
+      "R"
      ],
      "commanderLegal": true,
-     "role": "removal"
+     "role": "other"
     },
     "staple": false,
     "owned": 1,
     "free": 1,
     "fits": [
      {
-      "id": "251a8f5c-6824-50e1-b6e4-5d330105edae",
-      "name": "Saltmarsh Reclamation",
-      "commanders": [
-       "Giada, Font of Hope"
-      ],
-      "need": {
-       "role": "removal",
-       "have": 2,
-       "target": 4
-      },
-      "reason": null
-     },
-     {
       "id": "3237a80d-7485-52dd-b69e-31acda7dd9ef",
       "name": "Ashen Banner Parade",
       "commanders": [
        "Ashling, the Limitless"
       ],
-      "need": {
-       "role": "removal",
-       "have": 8,
-       "target": 7
-      },
-      "reason": null
-     }
-    ],
-    "holds": [],
-    "excluded": [
+      "need": null,
+      "reason": {
+       "kind": "theme",
+       "theme": "haste",
+       "n": 4
+      }
+     },
      {
       "id": "278a4021-bdd2-521f-a659-d9f17ab6b34a",
       "name": "Hollow Oak Hours",
       "commanders": [
-       "Brawn, Amadeus Cho"
+       "The Fifteenth Doctor"
       ],
-      "outside": [
-       "W"
-      ]
-     },
+      "need": null,
+      "reason": {
+       "kind": "theme",
+       "theme": "haste",
+       "n": 1
+      }
+     }
+    ],
+    "holds": [],
+    "excluded": [
      {
       "id": "3365a387-a06a-5632-8318-3b59ac200034",
       "name": "Lanternlight Tinkers",
@@ -17761,20 +17768,46 @@ export const projectedJson: unknown = {
        "Zimone, Mystery Unraveler"
       ],
       "outside": [
-       "W"
+       "R"
+      ]
+     },
+     {
+      "id": "251a8f5c-6824-50e1-b6e4-5d330105edae",
+      "name": "Saltmarsh Reclamation",
+      "commanders": [
+       "Giada, Font of Hope"
+      ],
+      "outside": [
+       "R"
       ]
      },
      {
       "id": "26c50a39-4b44-5802-ba34-3a6a0fc2fcc6",
       "name": "Tidewrack Library",
       "commanders": [
-       "Pako, Arcane Retriever"
+       "T'Chaka, Venerable King"
       ],
       "outside": [
-       "W"
+       "R"
       ]
      }
     ]
+   }
+  },
+  "shown": {
+   "imageUri": "https://cards.scryfall.io/normal/front/6/d/6da09e6a-2965-4855-bd41-41b41ba188fb.jpg?1797747378",
+   "price": {
+    "fact": {
+     "cents": 66,
+     "foilCents": 2036,
+     "etchedCents": null,
+     "asOf": {
+      "$date": "2026-12-27T15:31:37.956Z"
+     }
+    },
+    "newestAsOf": {
+     "$date": "2026-12-27T15:31:37.956Z"
+    }
    }
   }
  },

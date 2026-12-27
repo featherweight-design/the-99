@@ -40,7 +40,7 @@ export const CARD_CHUNK_BUDGETS: Record<DemoCardChunk, number> = {
   // Top off's first 5, Which deck's named cards): bytes, then gzipped.
   binder: 78_000, // 74,253, 17,571 (24 cards)
   played: 482_600, // 459,601, 117,019 (74 cards; the basic Mountain's printings are 62 KB of it)
-  over: 24_100, // 22,897, 4,673 (4 cards)
+  over: 27_000, // 25,694, 5,423 (5 cards)
   under: 84_000, // 79,987, 17,025 (19 cards)
   // Measured 2026-11-21 with the first Precon Upgrade run exported (14 swaps on Prismari Artistry; 148 cards in all), each figure plus about 5%.
   upgrade: 113_000, // 107,554, 23,294 (24 cards)

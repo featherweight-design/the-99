@@ -227,7 +227,7 @@ export function pickShared(
   free: ReadonlyMap<string, number>,
   decks: readonly DeckPlan[],
   support: ReadonlyMap<string, ReadonlyMap<string, number>>,
-  /** The card the demo is built to press (Swords to Plowshares): used when it is free and fits two or more decks. */
+  /** The card the demo is built to press (Through the Breach): used when it is free and fits two or more decks. */
   preferred?: string,
 ): { oracleId: string; fits: DeckRole[] } {
   let best: { oracleId: string; fits: DeckRole[]; weight: number } | null = null;

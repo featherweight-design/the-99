@@ -61,7 +61,7 @@ const CARD_OUT = (chunk: string) => fileURLToPath(new URL(`../src/lib/demo/card-
 const COLLECTION_WINDOW = 12;
 const COMMANDER_WINDOW = 3;
 
-const args = parseArgs({ options: { write: { type: "boolean", default: false }, run: { type: "string" }, merge: { type: "string" }, upgrade: { type: "string" }, suggested: { type: "string" } } }).values;
+const args = parseArgs({ options: { write: { type: "boolean", default: false }, run: { type: "string" }, merge: { type: "string" }, upgrade: { type: "string" }, suggested: { type: "string" }, fits: { type: "string" } } }).values;
 
 // `--run scripts/out/demo-generate-<timestamp>.json`: the paid run's summary, which names the stored row each model tool
 // wrote (`steps[].stored`). Steps 3 (Help me choose), 5's Overview, 6 (Suggested changes), 7's Proposed cuts and 8 (Which
@@ -70,7 +70,7 @@ type RunSummary = { steps: { step: string; status: string; stored: Record<string
 const run: RunSummary | null = args.run ? (JSON.parse(readFileSync(args.run, "utf8")) as RunSummary) : null;
 // `--merge=<key>[,<key>]`: free reads only, into the COMMITTED file (`MERGERS`, below). It takes no `--run`: a merge reads no
 // stored model row, so it can run on a fresh fixture after the paid run's branch is gone. The mergers that read a
-// stored run, `upgrade` and `suggested`, take its id as `--upgrade <id>` or `--suggested <id>` (a read of the stored row, never a press).
+// stored run, `upgrade`, `suggested` and `fits`, take its id as `--upgrade <id>`, `--suggested <id>` or `--fits <id>` (a read of the stored row, never a press).
 const mergeKeys = args.merge !== undefined ? [...new Set(args.merge.split(",").map((k) => k.trim()).filter((k) => k.length > 0))] : null;
 if (mergeKeys && run) throw new Error("demo:export: --merge and --run are exclusive; a merge reads no stored model row.");
 if (mergeKeys?.length === 0) throw new Error("demo:export: --merge names no key.");
@@ -193,7 +193,7 @@ async function readCardDetails(openable: readonly string[]): Promise<DemoCardDet
  * state, `inScope` and the Add foot. The read is `loadCardDetail`'s own combo read with that deck's scope (`card-detail.ts`),
  * called directly so a failure throws into `failures` instead of reading as a card with no combos.
  */
-async function readDeckCombos(steps: Pick<Committed, "collection" | "choose" | "decks" | "suggested" | "cuts" | "topOff" | "mana" | "fits">, details: DemoCardDetails) {
+async function readDeckCombos(steps: Pick<Committed, "collection" | "choose" | "decks" | "suggested" | "cuts" | "topOff" | "mana" | "fits">, details: DemoCardDetails, only?: ReadonlySet<string>) {
   const { loadCardCombos, CARD_COMBOS_SHORTLIST } = await import("../src/lib/combos/near-combos");
   const { comboScopeIds } = await import("../src/lib/decks/combo-scope");
   const byRole = demoDeckCardIds(steps);
@@ -201,7 +201,7 @@ async function readDeckCombos(steps: Pick<Committed, "collection" | "choose" | "
   for (const role of ["played", "over", "under"] as const) {
     const deck = steps.decks[role];
     const scope = { oracleIds: comboScopeIds(deck), commanderOracleIds: [deck.commander.oracleId, ...(deck.partner ? [deck.partner.oracleId] : [])] };
-    const ids = byRole[role];
+    const ids = only ? byRole[role].filter((id) => only.has(id)) : byRole[role];
     for (const [id, r] of await inPairs(ids, (oracleId) => loadCardCombos({ userId, oracleId, maxPieces: 2, cap: CARD_COMBOS_SHORTLIST, deck: scope, store: "manapool" }))) {
       if (r.status === "rejected") failures.push(`deck combos: the ${role} deck's read failed for ${id}`);
       // As `withCardCombos` lays it on: the block only where there is a combo.
@@ -406,6 +406,49 @@ async function underRoleFigures(cards: Parameters<typeof import("../src/lib/deck
   return runFiguresOf(drawn, settled.rows, mix).roleFigures.map(({ role, have, target }) => ({ role, have, target }));
 }
 
+/** Which deck needs it most?, on the fixture's shared card (`SHARED`): the two reads the view makes when it opens (`loadFitsAction`,
+ *  `readFitsReadAction`), called with the owner. Never the press (`pressFitsReadAction`): that starts a paid model read.
+ *  `readFitsRead` WRITES (it reaps; see the header). `readId` is the stored read it must hold. */
+async function readFitsStep(readId: string | null) {
+  const { loadFits } = await import("../src/lib/swaps/fits");
+  const { readFitsRead } = await import("../src/lib/swaps/fits-read-run");
+  const { projectFits } = await import("../src/lib/demo/project-decks");
+  const shared = cards.find((c) => c.name === SHARED);
+  if (!shared) throw new Error(`demo:export: the collection holds no ${SHARED}, the card step 8 opens; nothing written.`);
+  const [read, panel] = await Promise.all([loadFits(userId, shared.oracleId, "manapool"), readFitsRead(userId, shared.oracleId, undefined, env, "manapool")]);
+  if (readId && panel?.view.stored?.readId !== readId) failures.push(`Which deck: the stored read is not the run's ${readId}`);
+  if (!panel?.view.stored) failures.push("Which deck: the panel holds no stored read");
+  if (!read) failures.push("Which deck: the free list did not read");
+  // The card beside the read: its details' own picture and its printing's price, as the card details draw them.
+  const { priceFor } = await import("../src/lib/cards/price-lookup");
+  const { resolvedPrinting } = await import("../src/lib/collection/browse");
+  const { loadCardDetail } = await import("../src/lib/collection/card-detail");
+  const detail = await loadCardDetail(userId, shared.oracleId, undefined, env);
+  if (!detail?.imageUri) failures.push(`Which deck: no picture read for ${SHARED}`);
+  const priced = detail ? priceFor(detail.prices, resolvedPrinting(detail)) : null;
+  const shown = { imageUri: detail?.imageUri ?? null, price: priced ? { fact: priced.fact, newestAsOf: detail?.prices?.newestAsOf ?? null } : null };
+  return projectFits({ card: { ...shared, availability: availability?.get(shared.oracleId) ?? null }, panel, read, shown });
+}
+
+/** The committed file with `values` laid over it, and the card details that brings in. A card already in the file keeps the detail its
+ *  step was checked against, and one only the replaced step opened leaves with it. */
+async function withCardDetails(committed: Committed, values: Partial<Committed>) {
+  const steps = { ...committed, ...values };
+  const openable = demoCardIds(steps, GUIDED_IDS);
+  const { cardDetails: kept = {}, deckCombos: combos } = committed as Committed & Partial<DemoCardData>;
+  const fresh = await readCardDetails(openable.filter((id) => !kept[id]));
+  const known = new Set([...Object.values(ABOUT_DECK_IDS), ...deckIdsIn(committed)]);
+  const unknownDecks = [...deckIdsIn(fresh)].filter((id) => !known.has(id));
+  if (unknownDecks.length > 0) failures.push(`card details: ${unknownDecks.length} deck id(s) the committed file does not name`);
+  const open = new Set(openable);
+  const cardDetails: DemoCardDetails = { ...Object.fromEntries(Object.entries(kept).filter(([id]) => open.has(id))), ...fresh };
+  const dropped = Object.keys(kept).filter((id) => !open.has(id)).length;
+  // The new cards' combos as their deck reads them, beside the ones already written.
+  const added = await readDeckCombos(steps, cardDetails, new Set(Object.keys(fresh)));
+  const deckCombos = { played: { ...combos?.played, ...added.played }, over: { ...combos?.over, ...added.over }, under: { ...combos?.under, ...added.under } };
+  return { values: { ...values, cardDetails, deckCombos }, line: `${Object.keys(fresh).length} cards' details read, ${dropped} dropped` };
+}
+
 const MERGERS: Record<string, (committed: Committed) => Promise<{ values: Partial<Committed & DemoCardData>; lines: string[] }>> = {
   // Card details for the committed file's own card set. Before the reads, the fixture must be the file's: the same collection
   // window, and each deck the same commanders and rows (`cardSetDrift`). After them, what the details say must be what the file
@@ -550,18 +593,18 @@ const MERGERS: Record<string, (committed: Committed) => Promise<{ values: Partia
     if (drift.length > 0) throw new Error(`demo:export --merge=suggested: ${drift.join("; ")}; run pnpm demo:align. Nothing written.`);
     if (!args.suggested) throw new Error("demo:export --merge=suggested: pass --suggested <the stored deck_suggestion_runs id>.");
     const suggested = await readSuggestedStep(args.suggested);
-    const openable = demoCardIds({ ...committed, suggested }, GUIDED_IDS);
-    const kept = (committed as Committed & Partial<DemoCardData>).cardDetails ?? {};
-    const fresh = await readCardDetails(openable.filter((id) => !kept[id]));
-    const known = new Set([...Object.values(ABOUT_DECK_IDS), ...deckIdsIn(committed)]);
-    const unknownDecks = [...deckIdsIn(fresh)].filter((id) => !known.has(id));
-    if (unknownDecks.length > 0) failures.push(`card details: ${unknownDecks.length} deck id(s) the committed file does not name`);
-    const open = new Set(openable);
-    const cardDetails: DemoCardDetails = { ...Object.fromEntries(Object.entries(kept).filter(([id]) => open.has(id))), ...fresh };
-    return {
-      values: { suggested, cardDetails },
-      lines: [`merge suggested: ${suggested.state.items.length} lines, asked "${suggested.state.itemsAsk?.request ?? ""}"; ${Object.keys(fresh).length} cards' details read, ${Object.keys(kept).filter((id) => !open.has(id)).length} dropped`],
-    };
+    const out = await withCardDetails(committed, { suggested });
+    return { values: out.values, lines: [`merge suggested: ${suggested.state.items.length} lines, asked "${suggested.state.itemsAsk?.request ?? ""}"; ${out.line}`] };
+  },
+  // Which deck needs it most? from a read already stored on this fixture (`--fits <fits_reads id>`), with the details of the cards it
+  // names. The decks must be the file's: the read picks one of them.
+  fits: async (committed) => {
+    const drift = (await fixtureDrift(committed)).filter((d) => !d.startsWith("the collection window"));
+    if (drift.length > 0) throw new Error(`demo:export --merge=fits: ${drift.join("; ")}; run pnpm demo:align. Nothing written.`);
+    if (!args.fits) throw new Error("demo:export --merge=fits: pass --fits <the stored fits_reads id>.");
+    const fits = await readFitsStep(args.fits);
+    const out = await withCardDetails(committed, { fits });
+    return { values: out.values, lines: [`merge fits: ${fits.name}, ${fits.panel?.view.stored?.picks.length ?? 0} pick(s) of ${fits.panel?.candidates ?? 0} decks; ${out.line}`] };
   },
 };
 
@@ -755,26 +798,11 @@ const topOff = projectTopOff({
 });
 if (topOff.openSlots <= 0) throw new Error("demo:export: the under deck has no open slots, so Top off draws nothing; nothing written.");
 
-// --- Step 8: Which deck needs it most?, on the card the fixture shares (`SHARED`, Swords to Plowshares). ------------------
-// The two reads the view makes when it opens (`loadFitsAction`, `readFitsReadAction`), called with the owner. Never the
-// press (`pressFitsReadAction`): that starts a paid model read. `readFitsRead` WRITES (it reaps; see the header).
-const { loadFits } = await import("../src/lib/swaps/fits");
-const { readFitsRead } = await import("../src/lib/swaps/fits-read-run");
-const { projectFits } = await import("../src/lib/demo/project-decks");
-const shared = cards.find((c) => c.name === SHARED);
-if (!shared) throw new Error(`demo:export: the collection holds no ${SHARED}, the card step 8 opens; nothing written.`);
-const [fitsList, fitsPanel] = await Promise.all([loadFits(userId, shared.oracleId, "manapool"), readFitsRead(userId, shared.oracleId, undefined, env, "manapool")]);
-// The stored read is the paid run's (`demo:generate`'s which-deck step), found by its `fits_reads` id.
+// --- Step 8: Which deck needs it most?, on the card the fixture shares (`SHARED`), from the paid run's stored read. --------
 const fitsReadId = storedId("which-deck", "fits_reads");
 if (!fitsReadId) skipped.push("which-deck (needs --run)");
-else if (fitsPanel?.view.stored?.readId !== fitsReadId) failures.push(`Which deck: the stored read is not the run's ${fitsReadId}`);
-if (!fitsPanel?.view.stored) failures.push("Which deck: the panel holds no stored read");
-if (!fitsList) failures.push("Which deck: the free list did not read");
-const fits = projectFits({
-  card: { ...shared, availability: availability?.get(shared.oracleId) ?? null },
-  panel: fitsPanel,
-  read: fitsList,
-});
+const fits = await readFitsStep(fitsReadId ?? null);
+
 
 // --- The Precon Upgrade step (addendum A5): the paid run's stored result on the fixture account. ----------------------------------
 // The step as `readUpgradeStep` reads it, from the run `demo:generate`'s upgrade step stored, found by its `precon_upgrades` id.
