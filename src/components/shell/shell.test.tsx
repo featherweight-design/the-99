@@ -7,7 +7,7 @@ import { fanContentNotice, passageTwoFor } from "../../lib/copy/fan-content-noti
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 let requestHeaders = new Headers();
-vi.mock("next/headers", () => ({ headers: async () => requestHeaders }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }), headers: async () => requestHeaders }));
 const prefs = vi.hoisted(() => ({
   readShellPrefs: vi.fn(async () => ({ spentMoments: [] as string[], installed: false, preferredStore: null as string | null })),
 }));

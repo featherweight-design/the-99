@@ -1,6 +1,6 @@
 // The hand-off from the press that opens a deck to the deck page's loading skeleton (handoff
 // `design_handoff_the99_deck_flip_skeleton`, A). `loading.tsx` takes no props, so a press writes the destination's header
-// facts here, sessionStorage like the flip trail, and the skeleton reads them (after mount on a first paint, so the server never draws them). One entry at a time, for one
+// facts here, sessionStorage like the flip trail, and the skeleton reads them (after mount on a first paint, which the server cannot read; it draws the cookie copy, `OPEN_COOKIE`). One entry at a time, for one
 // deck: it is ignored when it names another deck or is older than a moment, and the landed page clears it. Storage is a
 // convenience: with none, or with an entry that does not fit, the skeleton draws its shapes alone (B).
 

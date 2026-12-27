@@ -78,7 +78,7 @@ export default async function Shell({
 }: {
   children: React.ReactNode;
   // Resolved once in the root layout, which needs it for `<html data-theme>`
-  // anyway. Passing it down keeps the cookie read to one per request.
+  // anyway. Passing it down keeps the theme resolved once per request.
   theme: ThemeKey;
 }) {
   const userId = await shellUserId();
