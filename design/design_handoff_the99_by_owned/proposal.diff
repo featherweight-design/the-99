@@ -1,0 +1,361 @@
+diff -ru base/src/components/decks/decklist-group.tsx prop/src/components/decks/decklist-group.tsx
+--- base/src/components/decks/decklist-group.tsx	2026-12-27 02:36:32.391097059 +0000
++++ prop/src/components/decks/decklist-group.tsx	2026-12-27 02:37:05.617702246 +0000
+@@ -61,6 +61,8 @@
+   fold?: { open: boolean; onToggle: () => void; panelId: string };
+   /** A ⋮ at the head's end (a tag group: Rename tag, Delete tag). */
+   headMenu?: ReactNode;
++  /** By owned's Spoken for groups: the count with the deck that holds them, as Shopping draws it. */
++  gapClause?: string;
+ }
+ 
+ /** Marks a group of the deck's cards: the Add a card dock shows only once the first one is in view (builder-shell). */
+@@ -83,6 +85,7 @@
+   cardTail = null,
+   fold,
+   headMenu,
++  gapClause,
+ }: DecklistGroupProps) {
+   // The count does not wait for the undo: a spent slot is a receipt, not a
+   // pending state, and a group that held its figure would be lying about its
+@@ -112,6 +115,7 @@
+         toggle={fold}
+         headingId={fold ? `${fold.panelId}-head` : undefined}
+         menu={headMenu}
++        gapClause={gapClause}
+       />
+       {fold && !fold.open ? null : (<div id={fold?.panelId}>
+ 
+diff -ru base/src/components/decks/decklist-row.tsx prop/src/components/decks/decklist-row.tsx
+--- base/src/components/decks/decklist-row.tsx	2026-12-27 02:36:32.391428346 +0000
++++ prop/src/components/decks/decklist-row.tsx	2026-12-27 02:47:44.509335185 +0000
+@@ -643,7 +643,7 @@
+       type="button"
+       onClick={isPending ? undefined : handleRemove}
+       {...waiting(isPending)}
+-      className={`flex-none flex items-center justify-center ${stepperOn ? "w-[22px] h-[20px] pointer-coarse:w-[44px]" : "w-[26px] self-stretch"} ${TOUCH_HIT}${withAt("remove")}${endCol}
++      className={`flex-none flex items-center justify-center ${stepperOn ? "w-[22px] h-[20px] pointer-coarse:w-[36px]" : "w-[26px] self-stretch"} ${TOUCH_HIT}${withAt("remove")}${endCol}
+         rounded-[6px] bg-transparent border-none text-[13px] leading-none text-[color:var(--border-dashed)]
+         active:text-[color:var(--fg-body)] pointer-coarse:active:bg-[color:var(--elevated)]
+         group-hover:text-[color:var(--fg-body)] cursor-pointer aria-disabled:cursor-default transition-colors`}
+@@ -661,7 +661,7 @@
+   // control. No message: the lock says it. Outside Lock cards mode, whose toggle owns the slot.
+   const lockedSlot = (
+     <span
+-      className={`flex-none flex items-center justify-center ${stepperOn ? "w-[22px] h-[20px] pointer-coarse:w-[44px]" : "w-[26px] self-stretch"}${withAt("remove")}${endCol}`}
++      className={`flex-none flex items-center justify-center ${stepperOn ? "w-[22px] h-[20px] pointer-coarse:w-[36px]" : "w-[26px] self-stretch"}${withAt("remove")}${endCol}`}
+       data-testid="row-lock-mark"
+     >
+       <LockMark title={lockedCardsCopy.mark.title} />
+diff -ru base/src/components/decks/decklist.tsx prop/src/components/decks/decklist.tsx
+--- base/src/components/decks/decklist.tsx	2026-12-27 02:36:32.391685259 +0000
++++ prop/src/components/decks/decklist.tsx	2026-12-27 02:48:26.593578680 +0000
+@@ -40,7 +40,7 @@
+ import { FriendSparesProvider, SparesSheetHost } from "../social/spare-markers";
+ import { TradeSheetHost } from "../social/trade-sheet-host";
+ import { TradeFromList } from "../social/trade-from-list";
+-import { commanderAsRow, commanderShoppingRows, isShoppingCard, isSpokenFor } from "../../lib/decks/shopping";
++import { commanderAsRow, commanderShoppingRows, isShoppingCard, isSpokenFor, ownedHome } from "../../lib/decks/shopping";
+ import type { DeckCommander } from "../../lib/decks/read";
+ import { ShoppingMark } from "./shopping-mark";
+ import { recommendationsCopy } from "../../lib/copy/recommendations";
+@@ -134,9 +134,54 @@
+   return { key: "spoken-for", deck: null, many: 0 };
+ }
+ 
++/** By owned's sections of the All list, in reading order; an empty one is not drawn. */
++/** By owned splits a stack the player owns some of: the copies this deck can use, those another deck holds, and those not owned, each its own row. */
++export function splitOwned(c: DeckDetailCard): DeckDetailCard[] {
++  const a = c.availability;
++  if (!a || c.quantity < 2 || !isSpokenFor(c)) return [c];
++  const usable = Math.max(0, a.free + c.quantity);
++  const held = Math.min(c.quantity - usable, Math.max(0, a.owned - usable));
++  const missing = c.quantity - usable - held;
++  return [
++    ...(usable > 0 ? [{ ...c, quantity: usable, availability: null }] : []),
++    ...(held > 0 ? [{ ...c, quantity: held, availability: { ...a, free: -held } }] : []),
++    ...(missing > 0 ? [{ ...c, quantity: missing, owned: false, availability: null }] : []),
++  ];
++}
++
++export function groupByOwned(stacks: DeckDetailCard[], compare: (a: DeckDetailCard, b: DeckDetailCard) => number, shopping = false) {
++  // Shopping lists a stack once, by what its strip bills.
++  const cards = shopping ? stacks : stacks.flatMap(splitOwned);
++  const words = recommendationsCopy.shopping;
++  type Section = { key: string; label: string; cards: DeckDetailCard[]; clause?: (n: number) => string };
++  const at = (home: ReturnType<typeof ownedHome>) => cards.filter((c) => ownedHome(c) === home).sort(compare);
++  const held = new Map<string, { home: ReturnType<typeof spokenForHome>; cards: DeckDetailCard[]; decks: Set<string> }>();
++  for (const c of at("spoken-for")) {
++    const home = spokenForHome(c);
++    const g = held.get(home.key) ?? { home, cards: [], decks: new Set<string>() };
++    g.cards.push(c);
++    if (c.availability) for (const d of hardDecks(c.availability)) g.decks.add(d.id);
++    held.set(home.key, g);
++  }
++  const rank = (h: ReturnType<typeof spokenForHome>) => (h.deck !== null ? 0 : h.many === 0 ? 1 : 2);
++  const sections: Section[] = [
++    { key: "owned", label: words.ownedGroups.owned, cards: at("owned") },
++    ...[...held.values()]
++      .sort((a, b) => rank(a.home) - rank(b.home) || cardCopies(b.cards) - cardCopies(a.cards))
++      .map((g): Section => ({
++        key: g.home.key, label: words.spokenForGroupLabel, cards: g.cards,
++        clause: (n) => g.home.deck !== null ? words.spokenForInClause(String(n), g.home.deck)
++          : g.home.many > 0 ? words.spokenForAcrossClause(String(n), g.decks.size) : words.spokenForGroupClause(String(n)),
++      })),
++    { key: "missing", label: words.ownedGroups.missing, cards: at("missing") },
++    { key: "proxy", label: words.ownedGroups.proxy, cards: at("proxy") },
++  ];
++  return sections.filter((s) => s.cards.length > 0);
++}
++
+ export function receiptHome(
+   card: DeckDetailCard,
+-  grouping: "role" | "type" | "tag",
++  grouping: "role" | "type" | "tag" | "owned",
+   tagsOf: (oracleId: string) => readonly string[] = () => [],
+ ): { key: string; label: string } {
+   if (grouping === "type") return { key: card.cardTypeGroup, label: card.cardTypeGroup };
+@@ -145,6 +190,7 @@
+     const first = [...tagsOf(card.oracleId)].sort((a, b) => a.localeCompare(b))[0];
+     return first ? { key: tagSectionKey(first), label: first } : { key: UNTAGGED_GROUP, label: deckCardTagsCopy.untagged };
+   }
++  if (grouping === "owned" && !card.owned) return { key: "missing", label: recommendationsCopy.shopping.ownedGroups.missing };
+   if (isSpokenFor(card)) return { key: spokenForHome(card).key, label: recommendationsCopy.shopping.spokenForGroupLabel };
+   const role = SHOPPING_ROLE_ORDER.find((r) => r === card.role);
+   return role ? { key: role, label: SHOPPING_ROLE_LABELS[role] } : { key: "other", label: roleLabels.other };
+@@ -210,9 +256,9 @@
+    *  stand-ins, the first over row's ⇄. */
+   onLandTool?: (id: ToolId) => void;
+   filter: "all" | "shopping";
+-  grouping: "type" | "role" | "tag";
++  grouping: "type" | "role" | "tag" | "owned";
+   onFilterChange: (f: "all" | "shopping") => void;
+-  onGroupingChange: (g: "type" | "role" | "tag") => void;
++  onGroupingChange: (g: "type" | "role" | "tag" | "owned") => void;
+   /** The phone unmounts the quick-add bar while a resolution expander is open. */
+   onUnresolvedExpandedChange?: (expanded: boolean) => void;
+   /** Number of untouched auto cards — passed to the group toolbar. */
+@@ -740,8 +786,12 @@
+   const anyTag = (deckTags?.groupAll.length ?? 0) > 0;
+   // `No tag` folds once any tag exists, the Stats cards' head fold: open by default only while it is the whole list.
+   const [untaggedOpen, setUntaggedOpen] = useState(false);
+-  const groups =
+-    grouping === "type"
++  // By owned: what to pull from the collection first, then what each other deck holds (H6), then what is not owned.
++  const ownedSections = grouping === "owned" ? groupByOwned(listedCards, compareCards, filter === "shopping") : null;
++  const clauseOf = new Map(ownedSections?.map((s) => [s.key, s] as const));
++  const groups: [string, DeckDetailCard[]][] =
++    ownedSections ? ownedSections.map((s) => [s.key, s.cards])
++    : grouping === "type"
+       ? groupByCardType(listedCards, compareCards)
+       : grouping === "tag"
+         ? groupByTag(listedCards, tagsOf, compareCards)
+@@ -978,8 +1028,8 @@
+             cards: groupCards,
+           }))
+         : [
+-            ...shoppingRoleGroups,
+-            ...(otherShoppingCards.length > 0
++            ...(grouping === "owned" ? (missingCards.length > 0 ? [{ key: "missing", label: recommendationsCopy.shopping.ownedGroups.missing, cards: missingCards }] : []) : shoppingRoleGroups),
++            ...(grouping !== "owned" && otherShoppingCards.length > 0
+               ? [{ key: "other", label: roleLabels.other, cards: otherShoppingCards }]
+               : []),
+             // Held copies L1 (H6): one Spoken for group per deck holding its cards, most first; the plain group (no
+@@ -1434,7 +1484,8 @@
+               fold={untagged && anyTag ? { open: untaggedOpen, onToggle: () => setUntaggedOpen((o) => !o), panelId: "deck-untagged" } : undefined}
+               headMenu={grouping === "tag" && !untagged ? <TagGroupMenu tag={label} /> : undefined}
+               deckId={deckId}
+-              label={untagged ? deckCardTagsCopy.untagged : label}
++              label={untagged ? deckCardTagsCopy.untagged : (clauseOf.get(label)?.label ?? label)}
++              gapClause={clauseOf.get(label)?.clause?.(cardCopies(groupCards.filter((c) => !isSpentCard(c))))}
+               cards={groupCards}
+               view={view}
+               spentOracleIds={spentOracleIds}
+diff -ru base/src/components/decks/group-toggle.tsx prop/src/components/decks/group-toggle.tsx
+--- base/src/components/decks/group-toggle.tsx	2026-12-27 02:36:32.396973525 +0000
++++ prop/src/components/decks/group-toggle.tsx	2026-12-27 02:38:30.516112979 +0000
+@@ -19,7 +19,8 @@
+   type DeckSortKey,
+   DECK_GROUPING_ARIA,
+   DECK_GROUPING_LABELS,
+-  DECK_GROUPING_SHORT,
++  deckGroupingCopy,
++  type DeckGrouping,
+ } from "../../lib/copy/deck-sort";
+ import { PriceStrip, stripDate } from "./price-strip";
+ import { useDeckTokens } from "./deck-tokens-context";
+@@ -78,8 +79,8 @@
+ type GroupToggleProps = {
+   shoppingCount: number;
+   filter: "all" | "shopping";
+-  grouping: "type" | "role" | "tag";
+-  onGroupingChange: (g: "type" | "role" | "tag") => void;
++  grouping: "type" | "role" | "tag" | "owned";
++  onGroupingChange: (g: "type" | "role" | "tag" | "owned") => void;
+   /** Both required, not optional: the well is part of the toolbar from here on, and
+    *  an optional pair would let a caller drop the control with no signal. */
+   view: DeckView;
+@@ -194,6 +195,7 @@
+   const deckTokens = useDeckTokens();
+   // By tag is offered only where the deck has tags to read: the reader's own deck (per-deck card tags T5).
+   const tagsHere = useDeckCardTags() !== null;
++  const groupings: DeckGrouping[] = tagsHere ? ["type", "role", "tag", "owned"] : ["type", "role", "owned"];
+   const joinedTokens = tokenShopping(deckTokens?.read);
+   // Absent under Shopping rather than disabled, for the view well's reason: a shopping list is a
+   // list of things to buy, and there is nothing on it to lock from here. A locked row keeps its
+@@ -315,21 +317,35 @@
+         <div className="order-4 flex items-center gap-[7px] md:order-none md:gap-[10px]">
+         {/* The grouping (segmented-switch plan, PR 1): the bar's own well in the quieter neutral tone, a
+             radiogroup since it changes how the list is arranged rather than which panel shows. No counts. */}
++        {/* Four groupings and the sort need 1024px for one line: below it the grouping is a menu, as Sort beside it is. */}
++        <span className="hidden lg:contents">
+         <SegmentedSwitch
+           kind="radio"
+           ariaLabel={DECK_GROUPING_ARIA}
+           value={grouping}
+           onChange={onGroupingChange}
+-          segments={[
+-            // Three segments and the sort fit a 360 phone only without "By" (per-deck tags R1, T6): under 400px the
+-            // segments read Type · Role · Tag, and each keeps its full name for a screen reader.
+-            ...(tagsHere ? (["type", "role", "tag"] as const) : (["type", "role"] as const)).map((g) => ({
+-              value: g,
+-              ariaLabel: DECK_GROUPING_LABELS[g],
+-              label: (<><span className="min-[400px]:hidden">{DECK_GROUPING_SHORT[g]}</span><span className="hidden min-[400px]:inline">{DECK_GROUPING_LABELS[g]}</span></>),
+-            })),
+-          ]}
++          segments={groupings.map((g) => ({ value: g, label: DECK_GROUPING_LABELS[g] }))}
+         />
++        </span>
++        <span className="contents lg:hidden">
++        <FilterPanel
++          key={`deck-group-${wide ? "wide" : "compact"}`}
++          compact={!wide}
++          desktopRowMinPx={44}
++          copy={deckGroupingCopy}
++          options={groupings.map((g) => ({ code: g, label: DECK_GROUPING_LABELS[g], count: 0, disabled: false }))}
++          selected={[grouping]}
++          selectionMode="single"
++          selectionOrnament={false}
++          showCounts={false}
++          searchable={false}
++          widthPx={200}
++          footerStatus={false}
++          onToggle={(code) => onGroupingChange(code as DeckGrouping)}
++          onClear={() => {}}
++          onAnnounce={() => {}}
++        />
++        </span>
+ 
+         {/* The order the rows inside those sections take. One mount of the
+             panel `/collection`'s own Sort is, in single-select: `By type` names
+diff -ru base/src/components/ui/count-stepper.tsx prop/src/components/ui/count-stepper.tsx
+--- base/src/components/ui/count-stepper.tsx	2026-12-27 02:36:32.476105887 +0000
++++ prop/src/components/ui/count-stepper.tsx	2026-12-27 02:47:44.508454162 +0000
+@@ -54,7 +54,7 @@
+     ? "absolute inset-x-0 bottom-0 z-20 flex h-[44px] items-center justify-between md:h-[32px] bg-[color:color-mix(in_oklab,var(--bg)_70%,transparent)]"
+     : cell
+       ? "inline-flex flex-none items-stretch overflow-hidden rounded-[9px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)]"
+-      : "flex-none flex items-center";
++      : "flex-none flex items-center justify-end min-w-[108px] pointer-coarse:min-w-[107px]";
+   const button = cell
+     ? "flex h-[44px] w-[44px] md:h-[40px] md:w-[40px] items-center justify-center font-mono text-[16px] md:text-[15px] leading-none text-[color:var(--fg-body)] hover:text-[color:var(--fg)]"
+     : band
+@@ -62,7 +62,7 @@
+     // A row is one 34px line at every width, so the row's buttons are the ✕'s 22x20 and a coarse pointer's 44px hit is
+     // drawn past them (TOUCH_HIT), as on the ✕ that takes the − slot at 1. On a coarse pointer the button is itself the
+     // 44px-wide slot (the hit adds height only), so its hit never reaches the figure's.
+-    : `flex h-[20px] w-[22px] items-center justify-center font-mono text-[13px] leading-none text-[color:var(--border-dashed)] active:text-[color:var(--fg-body)] group-hover:text-[color:var(--fg-body)] group-focus-within:text-[color:var(--fg-body)] pointer-coarse:w-[44px] ${TOUCH_HIT}`;
++    : `flex h-[20px] w-[22px] items-center justify-center font-mono text-[13px] leading-none text-[color:var(--border-dashed)] active:text-[color:var(--fg-body)] group-hover:text-[color:var(--fg-body)] group-focus-within:text-[color:var(--fg-body)] pointer-coarse:w-[36px] ${TOUCH_HIT}`;
+   const ring =
+     "cursor-pointer bg-transparent border-0 p-0 rounded-[6px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--accent)]";
+   return (
+@@ -90,7 +90,7 @@
+  *  label's press focuses it), so a tap on the count opens the field instead of stepping it, and the focus underline stays
+  *  under the digits. */
+ const ROW_FIGURE_SLOT = "pointer-coarse:-my-[12px] pointer-coarse:py-[12px]";
+-const ROW_FIGURE_COARSE = "pointer-coarse:min-w-[44px]!";
++const ROW_FIGURE_COARSE = "pointer-coarse:min-w-[35px]!";
+ /** The `cell` group's figure: at least 44px wide, ruled off from the buttons either side (the board's `.stpr b`). */
+ const CELL_FIGURE = "min-w-[44px] px-[4px] items-center border-x border-solid border-[color:var(--border)]";
+ 
+diff -ru base/src/lib/copy/deck-sort.ts prop/src/lib/copy/deck-sort.ts
+--- base/src/lib/copy/deck-sort.ts	2026-12-27 02:36:32.527649685 +0000
++++ prop/src/lib/copy/deck-sort.ts	2026-12-27 02:38:30.509045470 +0000
+@@ -245,9 +245,9 @@
+  * files is how a figure goes stale on a rename while every test passes, which
+  * is exactly what the sort labels below were moved out of.
+  */
+-export const DECK_GROUPING_LABELS = { type: "By type", role: "By role", tag: "By tag" } as const;
++export const DECK_GROUPING_LABELS = { type: "By type", role: "By role", tag: "By tag", owned: "By owned" } as const;
+ /** Under 400px, where three segments and the sort share one line (per-deck tags R1). */
+-export const DECK_GROUPING_SHORT = { type: "Type", role: "Role", tag: "Tag" } as const;
++export const DECK_GROUPING_SHORT = { type: "Type", role: "Role", tag: "Tag", owned: "Owned" } as const;
+ 
+ /** The grouping switch's accessible name (a radiogroup's label; segmented-switch plan, PR 1). */
+ export const DECK_GROUPING_ARIA = "Group the list";
+@@ -255,10 +255,10 @@
+ /** Where the reader's last grouping is kept: one key for every deck, as `the99:deck-view` is. */
+ export const DECK_GROUPING_KEY = "the99:deck-grouping";
+ 
+-export type DeckGrouping = "type" | "role" | "tag";
++export type DeckGrouping = "type" | "role" | "tag" | "owned";
+ 
+ export function isDeckGrouping(value: string): value is DeckGrouping {
+-  return value === "type" || value === "role" || value === "tag";
++  return value === "type" || value === "role" || value === "tag" || value === "owned";
+ }
+ 
+ /**
+@@ -266,6 +266,16 @@
+  * By tag (its lines are cards the deck may not hold, which carry no tags). A stored "tag" fails this check and the run
+  * reads By type, its default; choosing there writes type or role back, as it always has.
+  */
+-export function isRunGrouping(value: string): value is Exclude<DeckGrouping, "tag"> {
++export function isRunGrouping(value: string): value is Exclude<DeckGrouping, "tag" | "owned"> {
+   return value === "type" || value === "role";
+ }
++
++/** The grouping as a menu, below `lg:` where four segments and the sort do not fit one line. The Sort panel's shape. */
++export const deckGroupingCopy: FilterPanelCopy = {
++  ...deckSortCopy,
++  triggerLabel: "Group",
++  triggerAriaCollapsed: "Group the list, collapsed",
++  triggerAriaWithSelection: () => "Group the list, collapsed",
++  panelAriaLabel: DECK_GROUPING_ARIA,
++  sheetTitle: "Group by",
++};
+diff -ru base/src/lib/copy/recommendations.ts prop/src/lib/copy/recommendations.ts
+--- base/src/lib/copy/recommendations.ts	2026-12-27 02:36:32.532747590 +0000
++++ prop/src/lib/copy/recommendations.ts	2026-12-27 02:37:05.617524027 +0000
+@@ -270,6 +270,8 @@
+     // arithmetic: the card is already inside the role's own baseline, so buying
+     // a second copy closes nothing.
+     spokenForGroupLabel: 'Spoken for',
++    /** By owned's other groups. */
++    ownedGroups: { owned: 'Owned', missing: 'Not owned', proxy: 'Proxies' },
+     // The group an unowned or spoken-for commander heads the list in (H28), above every role or
+     // type section. It carries no clause: a commander closes no role's gap.
+     commanderGroupLabel: (commanderCount: number) => (commanderCount > 1 ? 'Commanders' : 'Commander'),
+diff -ru base/src/lib/decks/shopping.ts prop/src/lib/decks/shopping.ts
+--- base/src/lib/decks/shopping.ts	2026-12-27 02:36:32.552018530 +0000
++++ prop/src/lib/decks/shopping.ts	2026-12-27 02:37:05.617379129 +0000
+@@ -129,3 +129,19 @@
+   if (body.length === 0) return [];
+   return [commander, ...(partner ? [partner] : [])].map(commanderAsRow).filter(isShoppingCard);
+ }
++
++/** Where By owned puts a card: a copy this deck can use, a copy another deck holds, a proxy, or none. */
++export type OwnedHome = "owned" | "spoken-for" | "proxy" | "missing";
++
++/**
++ * By owned (2026-12-27). `owned` is anything the player can pull for this deck now: every copy, or some of them
++ * (the row's own `short N` says how many are missing). `free` already has this deck's ask taken out, so what is
++ * left for it is `free + quantity`. Basics are never bought, so they are always here.
++ */
++export function ownedHome(c: DeckDetailCard): OwnedHome {
++  if (isBasicLand(c.typeLine)) return "owned";
++  if (c.proxied) return "proxy";
++  if (!c.owned) return "missing";
++  if (!isSpokenFor(c)) return "owned";
++  return (c.availability?.free ?? 0) + c.quantity > 0 ? "owned" : "spoken-for";
++}
