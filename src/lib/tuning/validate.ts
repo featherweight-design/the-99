@@ -4,6 +4,8 @@ import type { EvidencePack } from "./evidence";
 import { playerTextBody } from "../model/player-text";
 import { mentionsDate, noteDate } from "./note-date";
 import { unsupportedKeyword } from "./card-facts";
+import { mendReason, reportable } from "./v2/mend-reason";
+import { sentencesOf, shortReasonFrom } from "./v2/short-reason";
 import { NUMBER_WORDS, presentationFailures, type Quotable, type RuleKey } from "./presentation";
 import { axisLabel } from "./prompt";
 import { escapeRegExp, quotesPlayerText } from "./quote-match";
@@ -99,7 +101,15 @@ export type Drop = {
    *  read back without the model's reply (which is not stored). Never its text: an `intent` or `notes`
    *  citation quotes the player's words, and the run's notes are never saved. */
   cite?: { kind: string };
+  /** For a `denominator` or `cardFact` drop: the count or the keyword that failed ("two cards", "haste"), the model's own words only, so a
+   *  check that drops good cards can be found from the stored runs. */
+  words?: string;
+  /** For a wording rule: the sentence that broke it (`reportable`: never one that repeats the player's words). */
+  said?: string;
 };
+
+/** A line kept without a sentence that broke a wording rule (`mendReason`): what went, for the same reading back. */
+export type Mend = { side: "add" | "cut"; position: number; name: string; rule: Drop["rule"]; said?: string };
 
 /**
  * What a run measured about its own answer (H35, PR 4a) — persisted so a drop rate can be read
@@ -179,6 +189,8 @@ export type V2RunReport = {
   maybeIds?: readonly string[];
   /** Lines whose reason the second look corrected before they were saved. Absent when none were. */
   reworded?: number;
+  /** Lines that lost a badly worded sentence and were kept. Absent when none were. */
+  mended?: readonly Mend[];
   budgetReached?: boolean;
   /** `short: "run"`: a list came back short and the player's limits do not explain it (`v2/charge.ts`). */
   charge?: { outcome: "spent"; units?: number; short?: "run"; why?: string } | { outcome: "refunded"; why: string; short?: "run" };
@@ -284,7 +296,7 @@ export function validateSuggestions(args: {
   /** Suggested changes v2 (spec 2026-10-27): the run's words are cited as `request`, and a CUT's reason may say the deck
    *  gets "stronger" (`noResultClaim` narrowed on cuts, §6.2). Absent for v10 and every other caller, unchanged. */
   v2?: boolean;
-}): { kept: ValidatedSuggestion[]; droppedCount: number; drops: Drop[]; /** Citations removed from a line that kept others: ungroundable ones (`stripUngroundable`), and on v2 any that failed (`salvage`). */ strippedCites: number } {
+}): { kept: ValidatedSuggestion[]; droppedCount: number; drops: Drop[]; /** Citations removed from a line that kept others: ungroundable ones (`stripUngroundable`), and on v2 any that failed (`salvage`). */ strippedCites: number; /** Kept lines that lost a sentence. */ mended: Mend[] } {
   const { response, pack, resolveName } = args;
   const requestKind = args.v2 ? "request" : "notes";
   const inDeck = new Map(pack.cards.map((c) => [c.oracleId, c]));
@@ -330,7 +342,10 @@ export function validateSuggestions(args: {
   // with no citation still drops.
   // Counted per prepared line, and only into `strippedCites` when that line is kept.
   const stripped = new Map<TuningLine, number>();
+  const mends = new Map<TuningLine, Pick<Mend, "rule" | "said">[]>();
   const strip = (from: TuningLine, to: TuningLine) => {
+    const lost = mends.get(from);
+    if (lost) mends.set(to, lost);
     stripped.set(to, (stripped.get(from) ?? 0) + from.evidence.length - to.evidence.length);
     return to;
   };
@@ -354,8 +369,37 @@ export function validateSuggestions(args: {
     if (failed.length === 0 || !checked || failed.some((c) => restates(c, line))) return line;
     return strip(line, { ...line, evidence: holding });
   };
-  const prepare = (l: TuningLine, side: "add" | "cut") => salvage(stripUngroundable(relabel(l), side), side);
+  // Suggested changes v2: a reason that breaks a wording rule loses that sentence, not its card (`mendReason`). A short reason that breaks one is made
+  // again from the full one, and a citation whose words do goes when a checked one stays. A line with nothing left to say drops as before.
+  const mend = (line: TuningLine, side: "add" | "cut"): TuningLine => {
+    const card = args.v2 ? resolveName(line.card) : null;
+    if (card === null) return line;
+    const claims = claimsOn(side, card, line.card);
+    const misworded = (text: string) => presentationFailures(text, quotable, claims).broken.length > 0;
+    const ruleOf = (t: string): Drop["rule"] | null =>
+      presentationFailures(t, quotable, claims).broken[0] ?? (unsupportedKeyword(t, card, pack.cards, line.rationale) !== null ? "cardFact" : null);
+    const whole = mendReason(line.rationale, (t) => ruleOf(t) !== null);
+    if (whole === null) return line;
+    const rationale = whole.reason;
+    const shortBreaks = (t: string) => misworded(t) || unsupportedKeyword(t, card, pack.cards, rationale) !== null;
+    const rationaleShort = shortBreaks(line.rationaleShort) ? shortReasonFrom(rationale) : line.rationaleShort;
+    if (shortBreaks(rationaleShort)) return line;
+    const worded = line.evidence.filter((c) => !misworded(c.value));
+    // A checked citation must not go and leave only an unchecked one to carry the line.
+    const unchecked = (c: (typeof worded)[number]) => c.kind === "decklist" && !STAPLE_FIGURE.test(c.value.toLowerCase());
+    const evidence = worded.length > 0 && (worded.some((c) => !unchecked(c)) || line.evidence.every(unchecked)) ? worded : line.evidence;
+    if (rationale === line.rationale && rationaleShort === line.rationaleShort && evidence.length === line.evidence.length) return line;
+    const next = strip(line, { ...line, rationale, rationaleShort, evidence });
+    mends.set(next, whole.removed.map((t) => ({ rule: ruleOf(t)!, ...said(t) })));
+    return next;
+  };
+  const said = (sentence: string | undefined): { said?: string } => {
+    const kept = sentence === undefined ? null : reportable(sentence, [pack.intent, pack.notes, ...pack.play.games.map((g) => g.note)]);
+    return kept === null ? {} : { said: kept };
+  };
+  const prepare = (l: TuningLine, side: "add" | "cut") => salvage(mend(stripUngroundable(relabel(l), side), side), side);
   let strippedCites = 0;
+  const mended: Mend[] = [];
   const sides = [
     ["add", response.additions.map((l) => prepare(l, "add"))],
     ["cut", response.cuts.map((l) => prepare(l, "cut"))],
@@ -370,6 +414,7 @@ export function validateSuggestions(args: {
       const card = resolveName(line.card)!;
       used.add(`${side}:${card.oracleId}`);
       strippedCites += stripped.get(line) ?? 0;
+      mended.push(...(mends.get(line) ?? []).map((m) => ({ side, position, name: line.card, ...m })));
       const fixed = repairs.get(line);
       kept.push({
         addOracleId: side === "add" ? card.oracleId : null,
@@ -386,9 +431,19 @@ export function validateSuggestions(args: {
   // A `neverCut` drop is NOT counted (Locked, F4): the lead's "we dropped N" describes suggestions
   // the model got wrong, and a cut of a card the player locked is the player's rule working, not a
   // failed suggestion. Still listed in `drops`, so a run whose every drop is one can say so (F10).
-  return { kept, droppedCount: drops.filter((d) => d.rule !== "neverCut").length, drops, strippedCites };
+  return { kept, droppedCount: drops.filter((d) => d.rule !== "neverCut").length, drops, strippedCites, mended };
 
-  function firstFailure(side: "add" | "cut", s: TuningLine): { rule: Drop["rule"]; name?: string; cite?: Drop["cite"] } | null {
+  function claimsOn(side: "add" | "cut", card: ResolvedCard, name: string) {
+    return { allowStronger: args.v2 === true && side === "cut", ofDeck: args.v2 === true, cardText: card.oracleText, cardName: name };
+  }
+
+  function worded(check: ReturnType<typeof presentationFailures>, claims: ReturnType<typeof claimsOn>, /** As the model wrote it, quote marks and all; absent for a citation, whose text is never kept. */ wrote?: string): { rule: Drop["rule"]; words?: string; said?: string } {
+    const rule = check.broken[0];
+    const bad = args.v2 && wrote !== undefined ? sentencesOf(wrote).find((t) => presentationFailures(t, quotable, claims).broken.includes(rule)) : undefined;
+    return { rule, ...(rule === "denominator" && check.count ? { words: check.count } : {}), ...said(bad) };
+  }
+
+  function firstFailure(side: "add" | "cut", s: TuningLine): { rule: Drop["rule"]; name?: string; cite?: Drop["cite"]; words?: string; said?: string } | null {
     const card = resolveName(s.card);
     if (!card) return { rule: "cardExists" };
     // Two lines naming the same card in one list cannot both be applied.
@@ -432,16 +487,21 @@ export function validateSuggestions(args: {
       if (ungroundable(c.kind, side) || !citationHolds(c, s)) return { rule: "citation", cite: { kind: c.kind } };
     }
 
-    const claims = { allowStronger: args.v2 === true && side === "cut" };
+    const claims = claimsOn(side, card, s.card);
     const rationaleCheck = presentationFailures(s.rationale, quotable, claims);
-    if (rationaleCheck.broken[0]) return { rule: rationaleCheck.broken[0] };
+    if (rationaleCheck.broken[0]) return worded(rationaleCheck, claims, s.rationale);
     const shortCheck = presentationFailures(s.rationaleShort, quotable, claims);
-    if (shortCheck.broken[0]) return { rule: shortCheck.broken[0] };
+    if (shortCheck.broken[0]) return worded(shortCheck, claims, s.rationaleShort);
     // The card's own keywords and text, read off the resolved row: a reason may not give a card an ability it lacks.
-    if (unsupportedKeyword(rationaleCheck.text, card) || unsupportedKeyword(shortCheck.text, card)) return { rule: "cardFact" };
+    // The short one may lean on a card only the full one has room to name.
+    const invented = unsupportedKeyword(rationaleCheck.text, card, pack.cards) ?? unsupportedKeyword(shortCheck.text, card, pack.cards, rationaleCheck.text);
+    if (invented !== null) {
+      const bad = args.v2 ? sentencesOf(s.rationale).find((t) => unsupportedKeyword(t, card, pack.cards, rationaleCheck.text) !== null) : undefined;
+      return { rule: "cardFact", words: invented, ...said(bad) };
+    }
     const evidenceChecks = s.evidence.map((c) => ({ c, check: presentationFailures(c.value, quotable, claims) }));
     const failedEvidence = evidenceChecks.find((e) => e.check.broken[0]);
-    if (failedEvidence) return { rule: failedEvidence.check.broken[0] };
+    if (failedEvidence) return worded(failedEvidence.check, claims);
 
     // Citations are RECHECKED against the REPAIRED suggestion, on top of the check above against
     // the original — a quote repair can invalidate a citation that held against the still-quoted
@@ -546,7 +606,7 @@ export function validateSuggestions(args: {
       case "mix": {
         // A target and its figure, as the targets list writes it: `draw 4 of 10`. The cell the
         // citation names must carry exactly that have and target.
-        const figure = oneFigure(text, "cards?");
+        const figure = oneFigure(text.replace(/\b(\d+)\s*\/\s*(\d+)\b/g, "$1 of $2"), "cards?");
         return figure !== null && pack.targets.roles.some((cell) =>
           cell.have === figure.n && cell.target === figure.m && text.includes(cell.role.replace(/s$/, "")));
       }

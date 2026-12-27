@@ -75,6 +75,43 @@ describe("validateSuggestions", () => {
     expect(run({ ...line("Adds pressure in this deck."), rationaleShort: "Hasty flyer" }).drops[0]).toMatchObject({ rule: "cardFact" });
   });
 
+  it("keeps a cut whose reason and citation repeat the count its card prints", () => {
+    const text = "Exile the top two cards of your library.";
+    const cut: TuningLine = {
+      ...goodCut, rationale: "It exiles the top two cards and leaves nothing behind. Mana hurt in 3 of 5 games.",
+      evidence: [...goodCut.evidence, { kind: "decklist", value: "Grizzly Bears: exile the top two cards of your library" }],
+    };
+    const withText = (oracleText?: string) => validateSuggestions({
+      response: { additions: [], cuts: [cut] }, pack, resolveName: (n) => { const c = resolveName(n); return c && { ...c, ...(oracleText ? { oracleText } : {}) }; },
+    });
+    expect(withText(text).kept).toHaveLength(1);
+    expect(withText().drops[0]).toMatchObject({ rule: "denominator" });
+  });
+
+  it("lets a commander's gift to every creature stand in a reason", () => {
+    const hasty: TuningLine = { ...good, card: "Vengeful Ancestor", rationale: "With haste it goads the turn it lands. Mana hurt in 3 of 5 games." };
+    const under = (text: string) => validateSuggestions({
+      response: { additions: [hasty], cuts: [] }, pack: { ...pack, cards: pack.cards.map((c) => (c.commander ? { ...c, text } : c)) }, resolveName,
+    });
+    expect(under("All creatures have haste.").kept).toHaveLength(1);
+    expect(under("Double strike").drops[0]).toMatchObject({ rule: "cardFact", words: "haste" });
+  });
+
+  it("on v2 takes out the sentence that breaks a wording rule and keeps the card", () => {
+    const v2 = (line: TuningLine) => validateSuggestions({ response: { additions: [line], cuts: [] }, pack, resolveName, v2: true });
+    const sound = "Mana was marked as hurting in 3 of 5 games.";
+    const out = v2({ ...good, rationale: `${sound} It will win you games.`, rationaleShort: "Will win games" });
+    expect(out.kept[0]).toMatchObject({ rationale: sound, rationaleShort: sound });
+    // The short reason alone, and a sentence that is all there is.
+    expect(v2({ ...good, rationaleShort: "Mana hurt 3 games" }).kept[0]).toMatchObject({ rationaleShort: sound });
+    expect(v2({ ...good, rationale: "It will win you games." }).drops[0]).toMatchObject({ rule: "noResultClaim" });
+    // What went is on record.
+    expect(out.mended).toEqual([{ side: "add", position: 0, name: good.card, rule: "noResultClaim", said: "It will win you games." }]);
+    expect(v2({ ...good, rationale: "It will win you games." }).drops[0]).toMatchObject({ said: "It will win you games." });
+    // Every other caller is unchanged.
+    expect(run({ ...good, rationale: `${sound} It will win you games.` }).drops[0]).toMatchObject({ rule: "noResultClaim" });
+  });
+
   it("keeps a grounded addition, with no cut", () => {
     const out = run(good);
     expect(out.droppedCount).toBe(0);
@@ -395,7 +432,7 @@ describe("validateSuggestions", () => {
 
   it("drops a suggestion that breaks a presentation rule, naming the rule", () => {
     expect(run({ ...good, rationale: "Mana hurt in 60% of games." }).drops).toEqual([{ side: "add", position: 0, rule: "noPercentage" }]);
-    expect(run({ ...good, rationaleShort: "Mana hurt 3 games" }).drops).toEqual([{ side: "add", position: 0, rule: "denominator" }]);
+    expect(run({ ...good, rationaleShort: "Mana hurt 3 games" }).drops).toEqual([{ side: "add", position: 0, rule: "denominator", words: "3 games" }]);
   });
 
   it("drops a second line adding the same card", () => {

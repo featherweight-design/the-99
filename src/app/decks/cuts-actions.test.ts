@@ -321,11 +321,11 @@ describe("runProposedCuts, a run that answers", () => {
 
   it("bounds the reply's array at the cuts named: the deck's two over, plus three", async () => {
     await runProposedCuts(DECK);
-    const schema = calls.modelCalls[0].schema as { safeParse: (v: unknown) => { success: boolean } };
+    const schema = calls.modelCalls[0].schema as { safeParse: (v: unknown) => { success: boolean; data?: { cuts: unknown[] } } };
     const cut = { name: "bear1", reason: "x", cites: [{ kind: "offList" }] };
     const n = (k: number) => ({ cuts: Array.from({ length: k }, () => cut) });
     expect(schema.safeParse(n(5)).success).toBe(true);
-    expect(schema.safeParse(n(6)).success).toBe(false);
+    expect(schema.safeParse(n(6)).data?.cuts).toHaveLength(5);
   });
 
   it("does not throw when the run was superseded meanwhile", async () => {

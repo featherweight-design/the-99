@@ -11,26 +11,28 @@ describe("cutsResponseSchema", () => {
     expect(s.safeParse({ cuts: [cut] }).success).toBe(true);
     expect(s.safeParse({ cuts: [cut, cut] }).success).toBe(true);
     expect(s.safeParse({ cuts: [] }).success).toBe(false);
-    expect(s.safeParse({ cuts: [cut, cut, cut] }).success).toBe(false);
+    expect(s.safeParse({ cuts: [cut, cut, cut] }).data?.cuts).toHaveLength(2);
   });
 
-  it("bounds a reply by the cuts named, not the cuts needed: three over takes six, refuses seven", () => {
+  it("bounds a reply by the cuts named, not the cuts needed: three over takes six, and the first six of seven", () => {
     const s = cutsResponseSchema(cutsNamed(3));
     const n = (k: number) => ({ cuts: Array.from({ length: k }, () => cut) });
     expect(cutsAsk(3)).toBe(3);
     expect(s.safeParse(n(6)).success).toBe(true);
-    expect(s.safeParse(n(7)).success).toBe(false);
+    expect(s.safeParse(n(7)).data?.cuts).toHaveLength(6);
   });
 
   it("bounds a far-over deck at the per-run cap of 20", () => {
     const s = cutsResponseSchema(cutsNamed(40));
     expect(s.safeParse({ cuts: Array.from({ length: 20 }, () => cut) }).success).toBe(true);
-    expect(s.safeParse({ cuts: Array.from({ length: 21 }, () => cut) }).success).toBe(false);
+    expect(s.safeParse({ cuts: Array.from({ length: 21 }, () => cut) }).data?.cuts).toHaveLength(20);
   });
 
-  it("holds a reason to 200 characters and needs a cite", () => {
+  it("fits a reason to 200 characters rather than failing the reply, and needs a cite", () => {
     const s = cutsResponseSchema(1);
-    expect(s.safeParse({ cuts: [{ ...cut, reason: "x".repeat(201) }] }).success).toBe(false);
+    expect(s.safeParse({ cuts: [{ ...cut, reason: `It is slow. ${"X".repeat(200)}` }] }).data?.cuts[0].reason).toBe("It is slow.");
+    // One unusable cut costs that cut, not the list.
+    expect(cutsResponseSchema(2).safeParse({ cuts: [{ ...cut, reason: "" }, cut] }).data?.cuts).toHaveLength(1);
     expect(s.safeParse({ cuts: [{ ...cut, cites: [] }] }).success).toBe(false);
   });
 

@@ -1,6 +1,6 @@
 import type { deckTuningCopy } from "../copy/deck-tuning";
 import { mentionsDate } from "./note-date";
-import { escapeRegExp } from "./quote-match";
+import { escapeRegExp, fold } from "./quote-match";
 
 /**
  * The text checks among the nine `suggestionRules`: the ones a string alone can fail. Pure.
@@ -38,13 +38,25 @@ const BRACKET_NAME = /\b(?:Exhibition|Battlecruiser|Clash(?! of\b)|High-Power|Un
  * logged ("won 1 of 5") is evidence, not a promise, and passes; so does ordinary prose about how
  * the deck plays ("a second way to win", "hard to beat"), which predicts nothing.
  */
-const RESULT_CLAIM = /\b(?:will|would|should|could)\s+(?:win|lose|beat)\b|\b(?:win|wins|winning)\s+more\b|\blose\s+less\b|\bstronger\b/i;
+const GAME_CLAIM = String.raw`\b(?:will|would|should|could)\s+(?:win|lose|beat)\b|\b(?:win|wins|winning)\s+more\b|\blose\s+less\b`;
+const RESULT_CLAIM = new RegExp(String.raw`${GAME_CLAIM}|\bstronger\b`, "i");
 /**
  * Suggested changes v2's narrowing on CUTS (Hugh, spec 2026-10-27 §6.2, Q9): on a cut, "stronger" nearly always compares
  * cards ("frees the slot for a stronger draw spell"), so it passes, as does "more focused" (which RESULT_CLAIM never
  * named). Every game-result prediction still fails.
  */
-const RESULT_CLAIM_GAMES_ONLY = /\b(?:will|would|should|could)\s+(?:win|lose|beat)\b|\b(?:win|wins|winning)\s+more\b|\blose\s+less\b/i;
+const RESULT_CLAIM_GAMES_ONLY = new RegExp(GAME_CLAIM, "i");
+/**
+ * With `ofDeck` (Suggested changes v2 and Proposed cuts), a prediction must be about games: "would lose a land" loses none, and "a win more
+ * card" is what players call one. "Stronger" fails when it is the DECK that gets stronger and passes when it compares cards ("a stronger
+ * draw spell", "the deck has stronger ramp"); on a v2 cut it passes throughout.
+ */
+const CARD_KIND = String.raw`(?!\s+(?:cards?|pieces?|effects?|spells?)\b)`;
+const LOSES_GAMES = String.raw`lose\b(?!\s+(?:nothing|little|life|it|them|an?|the|its|your|their|that|this|some|any|\d+|one|two|three)\b(?![^.;,]*\b(?:games?|match(?:es)?)\b))`;
+const OF_GAMES = String.raw`\b(?:will|would|should|could)\s+(?:win\b(?!\s+more\s+(?:cards?|pieces?|effects?|spells?)\b)|beat\b|${LOSES_GAMES})|\b(?:win|wins|winning)\s+more\b${CARD_KIND}|\blose\s+less\b`;
+const OF_DECK = String.raw`\bstronger(?:(?:,|\s+and)\s+\w+)?\s+(?:deck|list)\b|\b(?:deck|list|you)\b(?!['’]s)[^.;,]*\bstronger\b(?=\s*(?:$|[.,;!?]|(?:with|without|and|overall|against|for|once|when|as|in|by|at|through|because|since|if|early|late|later|here|now|too|than (?:before|it was|now))\b))`;
+const OF_GAMES_CLAIM = new RegExp(OF_GAMES, "i");
+const OF_DECK_CLAIM = new RegExp(`${OF_GAMES}|${OF_DECK}`, "i");
 
 /**
  * Something the player wrote that a suggestion may quote. A NOTE carries the date of its game,
@@ -88,8 +100,11 @@ export function presentationFailures(
   text: string,
   quotable: readonly Quotable[],
   /** `allowStronger`: the v2 cut narrowing above. Absent for every other caller, whose rule is unchanged. */
-  claims: { allowStronger?: boolean } = {},
-): { broken: RuleKey[]; text: string } {
+  /** `cardText`: the suggested card's own rules text, whose card counts a reason may repeat. */
+  /** `cardName`: its name, which may hold a word a rule bans ("Mana Clash"). `ofDeck`: Suggested changes v2 and Proposed cuts, where a count of
+   *  cards needs its denominator, and "stronger" fails, only when the deck is what is counted or gets stronger. */
+  claims: { allowStronger?: boolean; ofDeck?: boolean; cardText?: string | null; cardName?: string } = {},
+): { broken: RuleKey[]; text: string; /** The count that stood without its denominator. */ count?: string } {
   const broken: RuleKey[] = [];
 
   // Every literal occurrence of every quotable's own full text, wrapped in any of the FOUR
@@ -170,7 +185,7 @@ export function presentationFailures(
   const isOpener = (ch: string) => ch === "\"" || ch === "“";
   const isCloser = (ch: string) => ch === "\"" || ch === "”";
 
-  const partial: (Range & { span: string })[] = [];
+  const partial: (Range & { span: string | null })[] = [];
   for (const gap of gaps) {
     const segment = text.slice(gap.start, gap.end);
     const marks: number[] = [];
@@ -184,6 +199,12 @@ export function presentationFailures(
       return { broken, text };
     }
     const span = segment.slice(marks[0] + 1, marks[1]).trim();
+    // The card's own words, quoted, are a true quotation and keep their marks, unless the reason says the player wrote them.
+    const attributed = PLAYER_SAID.test(text.slice(0, gap.start + marks[0]));
+    if (!attributed && isGenuinePart(span.replace(/[.,]$/, ""), (claims.cardText ?? "").replace(/\s+/g, " "))) {
+      partial.push({ start: gap.start + marks[0], end: gap.start + marks[1] + 1, span: null });
+      continue;
+    }
     const isPart = span.length > 0 && quotable.some((q) => q.date === null && isGenuinePart(span, q.text));
     if (!isPart) {
       broken.push("quotedNote");
@@ -199,7 +220,7 @@ export function presentationFailures(
   // the line correctly shifts the positions of everything after it.
   const masks = [
     ...wholeRanges.map((r) => ({ ...r, replacement: null as string | null })),
-    ...partial.map((r) => ({ ...r, replacement: r.span as string | null })),
+    ...partial.map((r) => ({ ...r, replacement: r.span })),
   ].sort((a, b) => a.start - b.start);
   let repaired = "";
   const maskedNew: Range[] = [];
@@ -239,7 +260,10 @@ export function presentationFailures(
   // Magic's own counter notation (`+1/+1`, `-1/-1`, `+2/+0`) is a card's words, not a figure.
   // A sign counts after anything but a word character or another sign — so `=-2`, `(+3` and a
   // line-leading `-1` are caught, while `two-mana` and a range like `1-2` are not.
-  if (/\bnet\b/i.test(repaired) || /(^|[^\w+\-−/])[+\-−]\d+(?![\d/])/.test(repaired)) broken.push("noNet");
+  // So are "+2 power", a loyalty ability the card prints ("her +1"), and "net life".
+  const loyalty = new Set([...(claims.cardText ?? "").matchAll(/(?:^|[\n/[]\s*)([+\-−]\d+)\]?:/g)].map((m) => m[1].replace("−", "-")));
+  const signed = [...repaired.matchAll(/(?<![\w+\-−/])([+\-−]\d+)(?![\d/])(?!\s+(?:power|toughness)\b)/gi)];
+  if (/\bnet\b(?!\s+life\b)/i.test(repaired) || signed.some((m) => !loyalty.has(m[1].replace("−", "-")))) broken.push("noNet");
 
   // A bracket/result claim is exempted only when the ENTIRE matched span is the player's own
   // words — fully inside a masked range — never when a claim merely OVERLAPS one: masking just
@@ -251,10 +275,17 @@ export function presentationFailures(
   // and a plain global scan only ever sees whichever one starts first, silently hiding the
   // other.
   const fullyMasked = (start: number, end: number) => maskedNew.some((r) => r.start <= start && r.end >= end);
-  if (hasUnmaskedMatch(repaired, BRACKET_WORD, fullyMasked) || hasUnmaskedMatch(repaired, BRACKET_NAME, fullyMasked)) {
+  const nameAt = claims.cardName ? [...repaired.matchAll(new RegExp(escapeRegExp(claims.cardName), "g"))].map((m) => ({ start: m.index, end: m.index + m[0].length })) : [];
+  const named = (start: number, end: number) => fullyMasked(start, end) || nameAt.some((r) => r.start <= start && r.end >= end);
+  if (hasUnmaskedMatch(repaired, BRACKET_WORD, named) || hasUnmaskedMatch(repaired, BRACKET_NAME, named)) {
     broken.push("noBracketClaim");
   }
-  if (hasUnmaskedMatch(repaired, claims.allowStronger ? RESULT_CLAIM_GAMES_ONLY : RESULT_CLAIM, fullyMasked)) broken.push("noResultClaim");
+  // A card that says "you win the game" may be said to do it.
+  const ends = { win: /\byou win the game\b/i.test(claims.cardText ?? ""), lose: /\b(?:player|opponent|they|you) loses? the game\b/i.test(claims.cardText ?? "") };
+  const printedResult = (start: number, end: number) => named(start, end)
+    || (/^\s+the\s+game\b(?!\s+(?:with (?:it|this)\s+)?(?:in|for)\s+(?:most|many|every|all)\b)/i.test(repaired.slice(end)) && (/win$/i.test(repaired.slice(start, end)) ? ends.win : ends.lose));
+  const resultClaim = claims.ofDeck ? (claims.allowStronger ? OF_GAMES_CLAIM : OF_DECK_CLAIM) : claims.allowStronger ? RESULT_CLAIM_GAMES_ONLY : RESULT_CLAIM;
+  if (hasUnmaskedMatch(repaired, resultClaim, printedResult)) broken.push("noResultClaim");
 
   // A counted noun must be preceded by `N of M`. `3 of 5 games` passes; `3 games` does not.
   // The numerator may be a word (`none of the 9 games`, `one of 11 cards`) and the denominator
@@ -266,16 +297,44 @@ export function presentationFailures(
   // `Dec 31, 2025 game`), which this scan would read as a count, so dates are blanked first.
   const scanned = repaired.replace(DATE_FORM, "DATE");
   const counted = new RegExp(`\\b(\\d+|${COUNT_WORDS})\\s+${COUNTED}\\b`, "gi");
+  let count: string | undefined;
+  const printed = printedCounts(claims.cardText);
   for (const m of scanned.matchAll(counted)) {
+    // "Exiles the top two cards" states the card, not a share of the deck: Kratos, 2026-12-27, lost all four of its first cuts to this.
     const before = scanned.slice(0, m.index);
+    const ofDeck = DECK_COUNT.test(before) || (IN_DECK.test(scanned.slice(m.index + m[0].length)) && !CARD_DOES.test(before));
+    if (/cards?$/i.test(m[0]) && (claims.ofDeck || printed.has(countOf(m[1]))) && !ofDeck) continue;
+    // "Attacks two times" counts no games; "lost three times" does.
+    if (claims.ofDeck && /times$/i.test(m[0]) && !LOGGED.test(before)) continue;
     if (!new RegExp(`(?:\\d+|${NUMBER_WORDS})\\s+of\\s+(?:your\\s+|the\\s+)?$`, "i").test(before)) {
       broken.push("denominator");
+      count = m[0];
       break;
     }
   }
 
-  return { broken, text: repaired };
+  return { broken, text: repaired, ...(count === undefined ? {} : { count }) };
 }
+
+/** The clause counts the deck, not what the card does: "the deck holds two cards like it". */
+const DECK_COUNT = /\b(?:(?:deck|list)\s+(?:\w+\s+)?(?:has|have|holds?|runs?|plays?|needs?|wants?|contains?)|you\s+(?:\w+\s+)?(?:run|hold|own))\b(?:(?!\b(?:and|so|but|it|this|that)\b)[^.;,])*$/i;
+/** The same, with the deck named after the count: "two cards like it in the deck". */
+const IN_DECK = /^(?:(?!\b(?:and|so|but)\b)[^.;,])*\bin\s+(?:the|your|this)\s+(?:deck|list|99)\b/i;
+/** The count is what the card does: "exiles the top two cards in your deck". */
+const CARD_DOES = /\b(?:draws?|exiles?|discards?|looks? at|mills?|reveals?|costs?|finds?|puts?)\s+(?:the\s+)?(?:top\s+|up to\s+)?$/i;
+/** A verb a logged game is told with. */
+const LOGGED = /\b(?:lost|lose|won|win|hurt|helped|worked|marked|paid off)\b[^.;,]*$/i;
+/** Words that say the player wrote what is quoted next. */
+const PLAYER_SAID = /\b(?:you\s+(?:\w+\s+)?(?:said|say|wrote|write|asked?|want(?:ed)?|noted?|describe[sd]?)|your\s+(?:\w+\s+)?(?:notes?|request|description|plan|words|intent|goal))\b[^.;]*$/i;
+
+const countOf = (count: string): string => {
+  const at = NUMBER_WORDS.split("|").indexOf(count.toLowerCase());
+  return at < 0 ? count : String(at);
+};
+
+/** Each number of cards a rules text names ("draw two cards"), as digits. */
+const printedCounts = (cardText: string | null | undefined): ReadonlySet<string> =>
+  new Set([...(cardText ?? "").matchAll(new RegExp(`\\b(\\d+|${COUNT_WORDS})\\s+cards?\\b`, "gi"))].map((m) => countOf(m[1])));
 
 /** A month-first date as a note is quoted: `Sep 6`, `September 6`, `Dec 31, 2025`. */
 const DATE_FORM = /\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d{1,2}(?:,? \d{4})?\b/g;
@@ -285,7 +344,7 @@ const DATE_FORM = /\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.
  *  anything else) is not the same claim and must never pass here. */
 function isGenuinePart(span: string, source: string): boolean {
   if (!/[A-Za-z]{2,}/.test(span)) return false;
-  return new RegExp(`(?<![\\w'])${escapeRegExp(span)}(?![\\w'])`).test(source);
+  return new RegExp(`(?<![\\w'])${escapeRegExp(fold(span))}(?![\\w'])`).test(fold(source));
 }
 
 /** Whether `pattern` matches anywhere in `text` whose match span is NOT fully covered by

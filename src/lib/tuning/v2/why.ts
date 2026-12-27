@@ -135,7 +135,7 @@ function writesCount(text: string): boolean {
 
 /** Text the player will read, or null when it fails: empty, British spelling, an em-dash (the copy rule), or a
  *  rationale's checks. */
-function checkText(raw: unknown, quotable: readonly Quotable[], claims: { allowStronger?: boolean }): string | null {
+function checkText(raw: unknown, quotable: readonly Quotable[], claims: { allowStronger?: boolean; ofDeck?: boolean }): string | null {
   const text = clean(raw);
   if (text === "" || britishSpelling(text) || text.includes("\u2014")) return null;
   const r = presentationFailures(text, quotable, claims);
@@ -143,7 +143,7 @@ function checkText(raw: unknown, quotable: readonly Quotable[], claims: { allowS
 }
 
 /** A phrase as the player will read it, or null: also fails a count of its own. */
-export function checkPhrase(raw: unknown, quotable: readonly Quotable[], claims: { allowStronger?: boolean } = {}): string | null {
+export function checkPhrase(raw: unknown, quotable: readonly Quotable[], claims: { allowStronger?: boolean; ofDeck?: boolean } = {}): string | null {
   const phrase = clean(raw).replace(/[.;,:]+$/, "");
   if (OPENS_ON_COUNT.test(phrase) || writesCount(phrase)) return null;
   return checkText(phrase, quotable, claims);
@@ -155,7 +155,7 @@ function sideLine(
   kept: readonly V2Line[],
   idOf: (l: V2Line) => string | null,
   quotable: readonly Quotable[],
-  claims: { allowStronger?: boolean },
+  claims: { allowStronger?: boolean; ofDeck?: boolean },
 ): V2WhyPart[] | null {
   if (!Array.isArray(raw)) return null;
   const byName = new Map(kept.map((l) => [key(l.card), l]));
@@ -215,11 +215,11 @@ export function checkWhy(
 ): V2Why | null {
   const parsed = whySchema.safeParse(raw);
   if (!parsed.success) return null;
-  const lead = checkText(parsed.data.lead, quotable, {});
+  const lead = checkText(parsed.data.lead, quotable, { ofDeck: true });
   if (lead === null || lead.length > WHY_LEAD_MAX || writesCount(lead)) return null;
   return {
     lead,
-    add: sideLine(parsed.data.add, keptAdds, (l) => l.addOracleId, quotable, {}),
-    cut: sideLine(parsed.data.cut, keptCuts, (l) => l.cutOracleId, quotable, { allowStronger: true }),
+    add: sideLine(parsed.data.add, keptAdds, (l) => l.addOracleId, quotable, { ofDeck: true }),
+    cut: sideLine(parsed.data.cut, keptCuts, (l) => l.cutOracleId, quotable, { allowStronger: true, ofDeck: true }),
   };
 }

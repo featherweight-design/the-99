@@ -38,16 +38,27 @@ export function shortReasonFrom(rationale: string): string {
   return closedQuotes(cutAtWord(sentence, SHORT_REASON_MAX));
 }
 
-/** Titles a card name opens with ("Dr. Julius Jumblemorph", "Mr. Orfeo, the Boulder"): their stop ends no sentence. */
-const ABBREVIATION = /(?:^|\s)(?:Dr|Mr|Mrs|Ms|St|Jr|Sr|vs)\.$/;
+/** Titles a card name opens with ("Dr. Julius Jumblemorph", "Mr. Orfeo, the Boulder") and initials ("J. Jonah Jameson"; never "deals X."): their
+ *  stop ends no sentence. */
+const ABBREVIATION = /(?:^|\s)(?:Dr|Mr|Mrs|Ms|St|Jr|Sr|vs|[A-WYZ])\.$/;
 
 /** The text up to its first stop that closes a word (as `about/caption.ts` reads a first sentence), past a title's stop. */
 function firstSentence(text: string): string {
+  return sentencesOf(text)[0] ?? text;
+}
+
+/** The text's sentences, in order: each ends at a stop that closes a word, past a title's stop and one a lowercase word follows ("Fire! deals 2"). */
+export function sentencesOf(text: string): string[] {
+  const out: string[] = [];
+  let from = 0;
   for (const m of text.matchAll(/\S[.?!](?=\s|$)/g)) {
     const end = m.index + m[0].length;
-    if (!ABBREVIATION.test(text.slice(0, end))) return text.slice(0, end);
+    if (ABBREVIATION.test(text.slice(from, end)) || /^\s+\p{Ll}/u.test(text.slice(end))) continue;
+    out.push(text.slice(from, end).trim());
+    from = end;
   }
-  return text;
+  const rest = text.slice(from).trim();
+  return rest === "" ? out : [...out, rest];
 }
 
 /** A cut that leaves a quote open ends before that quote instead: the line check (`presentationFailures`) drops a line
@@ -72,4 +83,35 @@ export function withShortReason(raw: unknown): unknown {
   // A rationale too thin to summarize ("It.") rebuilds nothing usable: the line is judged as it came.
   if (isDegenerateShortReason(rebuilt)) return raw;
   return { ...line, rationaleShort: rebuilt };
+}
+
+/** Text inside a cap: whole, else its first whole sentences that fit, else cut at a word. */
+export function fitText(text: string, max: number): string {
+  if (text.length <= max) return text;
+  let fits = "";
+  for (const sentence of sentencesOf(text)) {
+    const next = fits === "" ? sentence : `${fits} ${sentence}`;
+    if (next.length > max) break;
+    fits = next;
+  }
+  return fits === "" ? closedQuotes(cutAtWord(text, max)) : fits;
+}
+
+/** The caps a line is parsed against (`lineSchema`). */
+export type LineCaps = { rationale: number; cite: number; cites: number };
+
+/**
+ * A raw line brought inside its caps, then given a short reason (`withShortReason`): the API never enforces a length, so a reason one character
+ * over lost a sound card in silence. A citation over its cap goes when another stays; it is quoted against the facts, so it is never cut.
+ */
+export function withFittedLine(raw: unknown, caps: LineCaps): unknown {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return raw;
+  const line = { ...(raw as Record<string, unknown>) };
+  if (typeof line.rationale === "string") line.rationale = fitText(line.rationale, caps.rationale);
+  if (typeof line.rationaleShort === "string" && line.rationaleShort.length > SHORT_REASON_MAX) line.rationaleShort = shortReasonFrom(line.rationaleShort);
+  if (Array.isArray(line.evidence)) {
+    const short = line.evidence.filter((c) => !(typeof c?.value === "string" && c.value.length > caps.cite));
+    line.evidence = (short.length > 0 ? short : line.evidence).slice(0, caps.cites);
+  }
+  return withShortReason(line);
 }

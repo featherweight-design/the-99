@@ -73,6 +73,16 @@ describe("presentationFailures", () => {
     expect(fails("Swaps 2 of 99 cards.", notes)).toEqual([]);
   });
 
+  it("lets a reason repeat a count its own card prints, in words or digits, and never a count of the deck", () => {
+    const cardText = "Exile the top two cards of your library. Until the end of your next turn, you may play those cards.";
+    const broken = (text: string) => presentationFailures(text, [], { cardText }).broken;
+    expect(broken("It only exiles the top two cards.")).toEqual([]);
+    expect(broken("Exiles 2 cards for a turn.")).toEqual([]);
+    expect(broken("Exiles three cards.")).toContain("denominator");
+    expect(broken("The deck holds two cards like it.")).toContain("denominator");
+    expect(broken("You lost two games.")).toContain("denominator");
+  });
+
   it("catches a sign after punctuation, not only after a space", () => {
     expect(fails("delta=-2 across the log", notes)).toContain("noNet");
   });
@@ -125,6 +135,43 @@ describe("presentationFailures", () => {
     }
     // Every other caller is unchanged: "stronger" still fails without the option.
     expect(fails("It frees the slot for a stronger draw spell.", [])).toContain("noResultClaim");
+  });
+
+  // The Dec 27, 2026 review: true reasons these rules threw away.
+  it("on v2, holds counts of cards and claims of strength to their rule only when they are about the deck", () => {
+    const v2 = (text: string) => presentationFailures(text, [], { ofDeck: true }).broken;
+    for (const fine of ["It draws two cards a turn.", "Attacks two times.", "Frees the slot for a stronger draw spell.", "The deck has stronger ramp.", "Your deck needs steady draw, and this draws two cards.", "The deck wants a spell that draws two cards."]) expect(v2(fine)).toEqual([]);
+    for (const count of ["The deck has two cards like it.", "Two cards in the deck do this.", "It lost two games.", "You lost three times with it."]) expect(v2(count)).toContain("denominator");
+    for (const claim of ["It makes the deck stronger.", "The deck gets stronger with it.", "It makes for a stronger, faster deck.", "Your deck is a lot stronger in long games."]) expect(v2(claim)).toContain("noResultClaim");
+  });
+
+  it("reads a card's loss, a win more card and a card that ends the game as no promise", () => {
+    for (const fine of ["You would lose nothing.", "You would lose a land.", "It is a win more card."]) {
+      expect(presentationFailures(fine, [], { ofDeck: true }).broken).toEqual([]);
+      // Every other caller is unchanged.
+      expect(fails(fine, [])).toContain("noResultClaim");
+    }
+    for (const loss of ["You would lose the game.", "You would lose the next game.", "You would lose the match."]) {
+      expect(presentationFailures(loss, [], { ofDeck: true }).broken).toContain("noResultClaim");
+    }
+    expect(fails("You could win the game with it.", [])).toContain("noResultClaim");
+    expect(presentationFailures("You could win the game with it.", [], { cardText: "At the beginning of your upkeep, you win the game." }).broken).toEqual([]);
+  });
+
+  it("lets a reason give power, the card's own loyalty ability, name and words", () => {
+    const of = (text: string, cardText: string, cardName?: string) => presentationFailures(text, [], { cardText, cardName });
+    expect(fails("It gives +2 power and net life.", [])).toEqual([]);
+    expect(of("Her +1 draws.", "+1: Draw a card.").broken).toEqual([]);
+    expect(of("Her +2 draws.", "+1: Draw a card.").broken).toEqual(["noNet"]);
+    expect(of("Mana Clash is random.", "", "Mana Clash").broken).toEqual([]);
+    const quoted = 'Its "draw a card" comes late.';
+    expect(of(quoted, "When this creature enters, draw a card.")).toEqual({ broken: [], text: quoted });
+    // Never as the player's.
+    expect(of('You wrote "draw a card" in your notes.', "When this creature enters, draw a card.").broken).toEqual(["quotedNote"]);
+  });
+
+  it("knows the player's words in another case or apostrophe", () => {
+    expect(presentationFailures('You asked to "Don\u2019t rush".', [{ text: "please don't rush", date: null }])).toEqual({ broken: [], text: "You asked to Don\u2019t rush." });
   });
 
   it("reads the player's own quoted words as theirs, not the model's claim", () => {

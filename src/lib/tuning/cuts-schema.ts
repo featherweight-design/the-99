@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { deckCutsCopy } from "../copy/deck-cuts";
 import { ROLE_ORDER } from "../decks/mix";
+import { fitText } from "./v2/short-reason";
 
 /**
  * The shape a Proposed cuts reply must have, handed to the client as the structured-output format.
@@ -21,14 +22,29 @@ export const citeSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("colour"), colour: z.enum(["W", "U", "B", "R", "G"]), cards: z.number() }),
 ]);
 
-export const cutSchema = z.object({
+/** What parsed, or everything when nothing did, so a reply with no sound part still fails. */
+const orAll = (all: unknown[], sound: unknown[]) => (sound.length > 0 ? sound : all);
+
+/** The API never enforces a length or a count, and one reason a character over its cap failed the whole reply (a paid retry, then no list). */
+const fitCut = (raw: unknown): unknown => {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return raw;
+  const cut = raw as Record<string, unknown>;
+  return {
+    ...cut,
+    ...(typeof cut.reason === "string" ? { reason: fitText(cut.reason, deckCutsCopy.reasonMaxLength) } : {}),
+    ...(Array.isArray(cut.cites) ? { cites: orAll(cut.cites, cut.cites.filter((c) => citeSchema.safeParse(c).success)).slice(0, 4) } : {}),
+  };
+};
+
+export const cutSchema = z.preprocess(fitCut, z.object({
   name: z.string().min(1).max(200),
   reason: z.string().min(1).max(deckCutsCopy.reasonMaxLength),
   cites: z.array(citeSchema).min(1).max(4),
-});
+}));
 
 export function cutsResponseSchema(named: number) {
-  return z.object({ cuts: z.array(cutSchema).min(1).max(Math.max(1, named)) });
+  const most = Math.max(1, named);
+  return z.object({ cuts: z.preprocess((raw) => (Array.isArray(raw) ? orAll(raw, raw.filter((c) => cutSchema.safeParse(c).success)).slice(0, most) : raw), z.array(cutSchema).min(1).max(most)) });
 }
 
 export type CutsResponse = z.infer<ReturnType<typeof cutsResponseSchema>>;
