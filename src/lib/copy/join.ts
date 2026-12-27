@@ -56,7 +56,7 @@ export const inviteOnlyCopy = {
   kicker: "The Ninety-Nine",
   backWord: "BY INVITATION",
   title: "The 99 is invite-only during beta testing",
-  body: ["If you know someone who has access, you can ask them to send you an invite. They’ll find ", { em: "Invite someone new" }, " in the Friends page."] as Parts,
+  body: ["If you know someone who has access, you can ask them to send you an invite. They’ll find ", { em: "Invite someone new" }, " on the Friends page."] as Parts,
   signIn: "Sign in",
   fine: "Have an invitation email? Open its link to make your account.",
 } as const;
