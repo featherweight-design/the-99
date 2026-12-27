@@ -13,7 +13,7 @@ export const openSignUpCopy = {
   legal: ["You need to be 18 or older. By making an account, you agree to the ", ". ", " covers what we keep."],
   codeTitle: "Check your email",
   /** True for a new email and for one that already has an account, so the page never says which it was. */
-  codeBody: (email: string): Parts => ["We sent an email to ", { em: email }, ". If you’re new, it has a 6-digit code that works for 10 minutes. If you already have an account, it tells you so."],
+  codeBody: (email: string): Parts => ["We sent an email to ", { em: email }, ". If you’re new, it has a 6-digit code that’s valid for 10 minutes. If you already have an account, it tells you so."],
   nameTitle: "Finish your account",
   nameBody: (email: string): Parts => [{ em: email }, " is confirmed. Add your first name and a password."],
   /** A dead invitation link, once anyone can join. */

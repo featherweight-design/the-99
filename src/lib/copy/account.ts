@@ -95,9 +95,9 @@ export const accountCopy = {
     /** D2, re-verify (Clerk's reverification), a screen of the same modal with ‹. */
     verifyTitle: "Confirm it’s you",
     verifyPassword: (email: string): Parts => ["Enter the password for ", { em: email }, "."],
-    verifyCode: (email: string): Parts => ["We sent a 6-digit code to ", { em: email }, ". It's valid for 10 minutes."],
+    verifyCode: (email: string): Parts => ["We sent a 6-digit code to ", { em: email }, ". It’s valid for 10 minutes."],
     /** A Google account re-verifies by a code to its Google email (Clerk's reverification has no Google step). */
-    verifyGoogle: (email: string): Parts => ["You sign in with Google, so we sent a 6-digit code to ", { em: email }, ". It works for 10 minutes."],
+    verifyGoogle: (email: string): Parts => ["You sign in with Google, so we sent a 6-digit code to ", { em: email }, ". It’s valid for 10 minutes."],
     confirm: "Confirm and delete",
     /** Back on D1 after ‹ on D2. */
     notDeleted: "Nothing was deleted.",
