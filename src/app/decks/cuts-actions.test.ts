@@ -494,17 +494,16 @@ describe("runProposedCuts, a run that fails refunds its unit", () => {
     expect(calls.finished[0]).toMatchObject([{ runId: "run_1" }, { errorClass: "upstream_busy" }, [{ usage: USAGE }]]);
   });
 
-  it("keeps a cut whose cite is not true of the card, with the cites that held, and refunds nothing", async () => {
-    calls.modelOutcome = { ok: true, value: { cuts: [{ name: "ramp0", reason: "In no combo.", cites: [{ kind: "offList" }] }] }, usage: USAGE };
+  it("refunds a run whose only cut is left with no reason, after one ask, and says why in the report", async () => {
+    calls.modelOutcome = { ok: true, value: { wants: "w", feeds: [], cuts: [{ name: "ramp0", reason: "In no combo.", cites: [{ kind: "offList" }] }] }, usage: USAGE };
     expect(await runProposedCuts(DECK)).toEqual({ ok: true });
+    // The cut itself held, so nothing is asked again.
     expect(calls.modelCalls).toHaveLength(1);
-    expect(calls.finished).toHaveLength(0);
-    const [, kept, report] = calls.persisted[0] as [unknown, { oracleId: string; reason: string; cites: { kind: string }[] }[], { softened?: { rule: string; cite?: string }[]; drops: unknown[] }];
-    expect(kept.map((k) => k.oracleId)).toEqual(["ramp0"]);
-    expect(kept[0].reason).not.toBe("In no combo.");
-    expect(kept[0].cites.some((c) => c.kind === "offList")).toBe(false);
-    expect(report.softened).toMatchObject([{ rule: "citeMismatch", cite: "offList" }]);
-    expect(report.drops).toEqual([]);
+    expect(calls.persisted).toHaveLength(0);
+    const [, set] = calls.finished[0] as [unknown, { report: { softened?: unknown[]; drops: { rule: string }[] } }];
+    expect(set).toMatchObject({ status: "failed", errorClass: "ungrounded" });
+    expect(set.report.softened).toMatchObject([{ rule: "citeMismatch", cite: "offList" }]);
+    expect(set.report.drops.map((d) => d.rule)).toEqual(["noReason"]);
   });
 
   it("refunds and logs, never throws, when something throws after the reservation", async () => {
