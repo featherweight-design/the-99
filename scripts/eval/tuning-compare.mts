@@ -46,7 +46,7 @@ type SuggestCase = {
   /** Cards put on the Maybeboard for this case (oracle ids). */ maybeIds?: readonly string[]; wins?: CasePlan;
 };
 /** The second look alone, on a list of cuts written here: some whose reason misses what the card gives the commander, some that are sound. A cent or two a run. */
-type LookCase = { tool: "look"; id: string; deckId: string; /** The player's note, reworded. */ note: string | null; request?: string; wins?: CasePlan; /** Cards of the deck added after those, up to this many, for a long list's size and time. */ fill?: number; cuts: readonly { oracleId: string; reason: string }[]; /** Read instead of `cuts`, as the app looks at its additions first. */ adds?: readonly { oracleId: string; reason: string }[] };
+type LookCase = { tool: "look"; id: string; deckId: string; /** The player's note, reworded. */ note: string | null; request?: string; wins?: CasePlan; /** Cards of the deck added after those, up to this many, for a long list's size and time. */ fill?: number; cuts: readonly { oracleId: string; reason: string }[]; /** Read instead of `cuts`, as the app looks at its additions first. */ adds?: readonly { oracleId: string; reason: string }[]; /** The cuts are read against `adds`, as the app looks at its cuts second. */ both?: true };
 type CutsCase = { tool: "cuts"; id: string; deckId: string; wins?: CasePlan };
 
 const KRATOS_WINS: CasePlan = {
@@ -102,6 +102,28 @@ const KRATOS_LOOK_ADDS: LookCase["adds"] = [
   { oracleId: "65385311-1158-4e94-892a-683997706ca8", reason: "Deals 1 damage to each opponent for each land you play, and the damage boosters raise every ping." },
 ];
 
+const cutsOf = (rows: readonly (readonly [string, string])[]): LookCase["cuts"] => rows.map(([oracleId, reason]) => ({ oracleId, reason }));
+/** Eight cuts of instants and sorceries, sound one by one, beside an addition that pays off nothing else (the shape of run 91a84985, reasons reworded). */
+const KRATOS_SPELL_CUTS = cutsOf([
+  ["584cf0fd-112a-4ca6-9c0e-1f3228a7d325", "Two cards for two mana, but only until your next turn ends. The deck has steadier card draw."],
+  ["9f36dd20-350c-4046-b57f-e6b5cc9aa999", "It asks you to discard lands to use it again, which this deck cannot spare."],
+  ["f586ecb8-310c-4f40-a766-6a7ca46a254d", "It copies a spell, and few spells here are worth copying."],
+  ["64bf8929-f5f2-4d50-8667-13b1d007bcfc", "One burst of mana. The mana rocks help on every turn."],
+  ["c20a96f7-aa5a-4c15-b8b1-806685c99b27", "It only changes a target, so it often waits in hand."],
+  ["3d6fa57a-aa53-4b5c-b8af-a7612c823117", "It swaps cards without leaving you with more of them."],
+  ["f9db72dc-9a5b-48a4-a86e-7464d9a2166a", "A plain answer to one small creature or artifact, in a deck with plenty of removal."],
+  ["1cb0610b-a731-42c2-b93f-0a29f63cebf4", "It costs a discard to draw, so you come out only one card ahead of where you were."],
+]);
+const SPELL_PAYOFF = { oracleId: "c6bdaf76-6a03-4695-9c4b-f040e73435af", reason: "This deck runs many instants and sorceries, and each one you cast deals 2 damage to every opponent." };
+const TOKEN_PAYOFF = { oracleId: "9242cd3e-1a71-4700-8182-9c1005616033", reason: "Each creature you bring in deals 1 damage to every opponent, and the damage boosters raise it." };
+/** The first three deal their damage by tapping, so the commander hurts their own player for them, and only the third's reason says so. The fourth is sound. */
+const KRATOS_TAP_ADDS: LookCase["adds"] = [
+  { oracleId: "6de64e59-0a47-46c4-90bf-c56e63266f19", reason: "It taps to deal 2 damage to every opponent each turn, and the damage boosters raise it." },
+  { oracleId: "bca4d45d-cae4-46f3-b5ac-22fbac59fe56", reason: "It taps to hit every opponent for 1, and each noncreature spell you cast untaps it to do it again." },
+  { oracleId: "29b3cb3e-aeb1-43eb-8095-9f7881aa34bd", reason: "It taps for 1 damage to any target, though your commander then deals you 1 for a creature that stayed home." },
+  TOKEN_PAYOFF,
+];
+
 /** Shaped like past production runs (count, bracket, focus, limits), by the deck's clone on staging. */
 export const CASES: readonly (SuggestCase | CutsCase | LookCase)[] = [
   {
@@ -145,6 +167,11 @@ export const CASES: readonly (SuggestCase | CutsCase | LookCase)[] = [
   },
   { tool: "look", id: "look-kratos-wipe", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_REFLECTS, cuts: KRATOS_WIPE_CUTS },
   { tool: "look", id: "look-kratos-adds", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_REFLECTS, cuts: [], adds: KRATOS_LOOK_ADDS },
+  // The cuts against the additions: too many of the kind one works off, then no more than may go, then a payoff that does not need them.
+  { tool: "look", id: "look-clash", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_REFLECTS, cuts: KRATOS_SPELL_CUTS, adds: [SPELL_PAYOFF, TOKEN_PAYOFF], both: true },
+  { tool: "look", id: "look-clash-few", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_REFLECTS, cuts: [...KRATOS_SPELL_CUTS.slice(0, 3), KRATOS_LOOK_CUTS[2]], adds: [SPELL_PAYOFF, TOKEN_PAYOFF], both: true },
+  { tool: "look", id: "look-clash-none", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_REFLECTS, cuts: KRATOS_SPELL_CUTS, adds: [TOKEN_PAYOFF], both: true },
+  { tool: "look", id: "look-tap-adds", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_REFLECTS, cuts: [], adds: KRATOS_TAP_ADDS },
   { tool: "look", id: "look-long", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_WRITTEN, fill: 30, cuts: KRATOS_LOOK_CUTS },
   { tool: "cuts", id: "cuts-kratos-wins", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", wins: KRATOS_WINS },
   { tool: "cuts", id: "cuts-zombies-wins", deckId: "3119268e-f824-48ce-8e27-6b8cabe4cb61", wins: ZOMBIES_WINS },
@@ -433,7 +460,7 @@ async function lookAt(c: LookCase, meter: Meter): Promise<Omit<Result, "arm" | "
   const cuts = [...c.cuts, ...more.filter((r) => !listed.has(r.id) && r.id !== inputs.head.commanderOracleId).map((r) => ({ oracleId: r.id, reason: "It does the least of the cards here for the deck's plan." }))].slice(0, c.fill ?? c.cuts.length);
   const look = await prepareLook({
     read: readLookCards, commanderIds: [inputs.head.commanderOracleId, inputs.head.partnerOracleId].filter((id): id is string => id !== null), deck: [],
-    request: c.request ?? null, intent: c.note, wins: c.wins ? await planOf(c.wins, c.note) : null, adds: c.adds ?? [], cuts, reasonMax: deckCutsCopy.reasonMaxLength,
+    request: c.request ?? null, intent: c.note, wins: c.wins ? await planOf(c.wins, c.note) : null, adds: c.adds ?? [], cuts, reasonMax: deckCutsCopy.reasonMaxLength, addsChecked: c.both,
   });
   if (!look) throw new Told(`eval: ${c.id} has no look`);
   const call = {
@@ -447,11 +474,12 @@ async function lookAt(c: LookCase, meter: Meter): Promise<Omit<Result, "arm" | "
   place.settle(outcome.usage);
   looked(c.id, looks, outcome.ok ? outcome.value : null, began);
   if (!outcome.ok) return { looks, adds: [], cuts: [], drops: [], outcome: `failed (${outcome.errorClass})` };
-  const verdicts = lookVerdicts(outcome.value, c.adds ? "in" : "out");
-  const named = (c.adds ?? cuts).map((l) => ({ card: look.facts.get(l.oracleId)?.name ?? l.oracleId, reason: l.reason }));
+  const judged = c.both ? null : c.adds;
+  const verdicts = lookVerdicts(outcome.value, judged ? "in" : "out");
+  const named = (judged ?? cuts).map((l) => ({ card: look.facts.get(l.oracleId)?.name ?? l.oracleId, reason: l.reason }));
   const fixOf = (name: string) => lookVerdictOf(verdicts, name)?.fix;
   const kept = named.filter((l) => fixOf(l.card) !== "drop");
-  return { looks, adds: c.adds ? kept : [], cuts: c.adds ? [] : kept, drops: named.flatMap((l) => (fixOf(l.card) === "drop" ? [`${c.adds ? "add" : "cut"} ${l.card}: secondLook`] : [])), outcome: "looked" };
+  return { looks, adds: judged ? kept : [], cuts: judged ? [] : kept, drops: named.flatMap((l) => (fixOf(l.card) === "drop" ? [`${judged ? "add" : "cut"} ${l.card}: secondLook`] : [])), outcome: "looked" };
 }
 
 let failures = 0;
