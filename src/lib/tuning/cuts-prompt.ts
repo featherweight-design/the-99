@@ -4,7 +4,7 @@ import { PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 import { rulesText } from "./card-facts";
 import { comboLine } from "./combo-line";
 import { AMERICAN_LINE } from "./prompt";
-import { keptPlanNames, PLAN_LINE, planBlock, GUARD_LINE, RIVAL_CARDS_LINE, RIVALS_LINE, SWEEP_LINE, WANTS_LINE, WINS_LINE } from "./plan-line";
+import { keptPlanNames, PLAN_LINE, planBlock, GUARD_LINE, RIVAL_CARDS_LINE, RIVALS_LINE, SWEEP_LINE, UNCAST_LINE, WANTS_LINE, WINS_LINE } from "./plan-line";
 import type { CutsPack, CutsPackCard } from "./cuts-evidence";
 
 /**
@@ -28,7 +28,7 @@ import type { CutsPack, CutsPackCard } from "./cuts-evidence";
  * before it names a cut. Two stand-ins are asked for beyond the cuts shown, and the second look writes the reason of a cut whose own did
  * not hold, so none is shown without one.
  * 14 (2026-12-27): the run names the weakest card of each crowded job before it cuts, counts what protects the commander as part of the
- * plan, and judges a card that punishes opponents by what opponents run.
+ * plan, judges a card that punishes opponents by what opponents run, and reads a card for what it does when it is revealed, not only cast.
  */
 export const CUTS_PROMPT_VERSION = 14;
 
@@ -63,6 +63,7 @@ export function buildCutsPrompt(pack: CutsPack): { system: string; user: string 
     RIVAL_CARDS_LINE,
     GUARD_LINE,
     RIVALS_LINE,
+    UNCAST_LINE,
     SWEEP_LINE,
     ...(pack.wins ? [WINS_LINE, ...(pack.wins.kept.length > 0 ? [prompt.keepPlan(keptPlanNames(pack.wins.plan, pack.wins.kept))] : [])] : []),
     ...(pack.intent ? [PLAN_LINE] : []),

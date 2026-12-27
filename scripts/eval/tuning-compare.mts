@@ -30,6 +30,7 @@ import { costMicroUsd, FEATURE_CALLS, worstCaseMicroUsd } from "../../src/lib/mo
 import type { ModelUsage } from "../../src/lib/model/client";
 import type { ProposedCutsInputs } from "../../src/lib/decks/cuts-read";
 import type { Bracket } from "../../src/lib/profile/types";
+import type { CutsResponse } from "../../src/lib/tuning/cuts-schema";
 import type { WrittenPlan } from "../../src/lib/tuning/plan-line";
 import type { LookReply } from "../../src/lib/tuning/second-look";
 import type { BracketAim } from "../../src/lib/tuning/v2/bracket-aim";
@@ -161,6 +162,24 @@ const KRATOS_NONBASIC_CUTS = cutsOf([
   ["97b477d8-2e05-475e-8ed6-7d680cb21cd9", "It enters tapped, so it is slower than the other two-mana rocks that do the same job."],
 ]);
 
+const YURIKO = "15592575-a0c8-4df9-a4c7-2dfdc502abc7";
+/** A deck whose commander turns a revealed card's mana value into damage, as its Overview wrote it: no part names the expensive cards. */
+const YURIKO_WINS: CasePlan = {
+  text: "The commander slips unblockable creatures past blockers, then swaps in ninjas. Each ninja hit reveals a card for your hand, and every opponent loses life equal to its mana value. Extra turns add more hits.",
+  parts: [
+    { label: "Connect unblocked", cards: ["5a55641b-0818-4418-a2e5-44157056353c", "71a60247-17e5-44bd-9fed-f7d550b09ef3", "a61ef0cc-1da9-49f9-b0dc-01cf9f6205be"] },
+    { label: "Swap in ninjas", cards: ["60ec735d-c9be-4776-beb7-f603ae22edbf", "1f3c2b00-0000-4ae1-9650-9553accac52e", "ed1d21ba-ddfe-4f82-9e37-93f9e2c7ba33"] },
+    { label: "Stack the top card", cards: ["36cd2364-d113-47d1-b2c4-b088d9eb88dd", "02090581-61aa-4348-ad57-451be8ee91c2", "ad3e705f-da57-4eff-84d7-2072522de988"] },
+    { label: "Take extra turns", cards: ["dbd6a94b-62ff-4a10-9d52-bdd90b26e425", "6b6ac99a-7548-4cad-9fe5-ea611618ab9e", "72e56963-a9dd-44dc-a4d3-992b4d89dd28"] },
+  ],
+};
+/** The first two are there to be revealed; the third is a sound cut. */
+const YURIKO_LOOK_CUTS = cutsOf([
+  ["8788f555-8c18-4842-9716-385afae2b9a4", "Fourteen mana, and the deck has no artifacts for it to untap, so it does not serve the ninja plan."],
+  ["45378874-aa51-4bb6-a161-be336c164778", "A 15-mana creature that needs a low life total to be cheap. It does not help ninjas connect."],
+  ["6d7be242-a072-40ce-b540-95880506cccd", "It counters only instants, narrower than the other one-mana counterspells here."],
+]);
+
 /** Shaped like past production runs (count, bracket, focus, limits), by the deck's clone on staging. */
 export const CASES: readonly (SuggestCase | CutsCase | LookCase)[] = [
   {
@@ -217,6 +236,8 @@ export const CASES: readonly (SuggestCase | CutsCase | LookCase)[] = [
   { tool: "cuts", id: "cuts-kratos-reflects", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", wins: KRATOS_REFLECTS },
   { tool: "look", id: "look-guard", deckId: MOTHMAN, note: null, wins: MOTHMAN_WINS, cuts: MOTHMAN_LOOK_CUTS },
   { tool: "look", id: "look-nonbasic", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75", note: null, wins: KRATOS_REFLECTS, cuts: KRATOS_NONBASIC_CUTS },
+  { tool: "look", id: "look-uncast", deckId: YURIKO, note: null, wins: YURIKO_WINS, cuts: YURIKO_LOOK_CUTS },
+  { tool: "cuts", id: "cuts-yuriko", deckId: YURIKO, wins: YURIKO_WINS, on: ["45bf09bb-4141-4166-bdae-6dac39e7f316", "72e56963-a9dd-44dc-a4d3-992b4d89dd28"] },
   {
     tool: "cuts", id: "cuts-mothman", deckId: MOTHMAN, wins: MOTHMAN_WINS,
     off: ["fc7cda6f-7e5e-4a56-8d67-ffdea7edf269", "cc187110-1148-4090-bbb8-e205694a39f5", "0826cf7d-7ccc-459b-a92f-29dc169628f8", "8ddfc283-c9b4-41a5-af88-cf0068e986cc", "4b508087-99da-4eb1-8b12-29162f2ec85d", "81c70ae7-3c18-4c9b-8505-e4db9e0e6518"],
@@ -326,7 +347,7 @@ async function planOf(plan: CasePlan, note: string | null): Promise<WrittenPlan>
 type Line = { card: string; reason: string; combo?: true };
 /** What each second look weighed and flagged, kept or not, and how long it took. */
 type Look = LookReply & { seconds: number };
-type Result = { looks: Look[]; arm: string; id: string; rep: number; adds: Line[]; cuts: Line[]; drops: string[]; outcome: string; seconds: number } & Meter;
+type Result = { looks: Look[]; /** What a Proposed cuts run wrote before its cuts. */ first?: Pick<CutsResponse, "wants" | "feeds" | "crowded">; arm: string; id: string; rep: number; adds: Line[]; cuts: Line[]; drops: string[]; outcome: string; seconds: number } & Meter;
 
 /** The held pieces of the combos the deck assembles, read here so both arms are judged on the same facts. */
 async function piecesOf(profile: Awaited<ReturnType<typeof profileOfHead>>): Promise<ReadonlySet<string>> {
@@ -458,6 +479,7 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
   // One more ask when no card survived, on the app's own terms (`runProposedCuts`).
   const billed: Parameters<typeof retryable>[0][number][] = [];
   const startedAt = Date.now();
+  let first: Result["first"];
   let checked: ReturnType<typeof validateCuts>;
   for (let attempt = 1; ; attempt++) {
     const call = {
@@ -470,6 +492,7 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
     place.settle(outcome.usage);
     if (outcome.usage) billed.push({ model: TUNING_MODEL, usage: outcome.usage, step: attempt === 1 ? "cuts" : "cuts_retry", effort: TUNING_EFFORT });
     if (!outcome.ok) return { looks: [], adds: [], cuts: [], drops: [], outcome: `failed (${outcome.errorClass})` };
+    first = { wants: outcome.value.wants, feeds: outcome.value.feeds, crowded: outcome.value.crowded };
     checked = validateCuts({ reply: outcome.value, pack, resolveName: packNameResolver(pack) });
     if (checked.kept.length > 0 || attempt === 2) break;
     if (!retryable(billed, checked.dropped, Date.now() - startedAt, { feature: "proposed_cuts", lockedRule: "keyCard", deadlineMs: CUTS_MODEL_TIMEOUT_MS })) break;
@@ -501,7 +524,7 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
   const out: Line[] = kept.map((k) => ({ card: k.name, reason: k.reason, ...(pieces.has(k.oracleId) ? { combo: true as const } : {}) }));
   return {
     adds: [], cuts: out,
-    looks,
+    looks, first,
     drops: dropped.map((d) => `cut ${d.name}: ${d.rule}`),
     outcome: `${kept.length} of ${pack.named} named`,
   };

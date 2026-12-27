@@ -876,3 +876,11 @@
 {"at":"2026-12-27T02:40:15.525Z","runId":"new-cuts-kratos-reflects-1-1798339206299-0","source":"realtime:1","usd":0.037366,"requests":1,"settles":"new-cuts-kratos-reflects-1-1798339206299-0"}
 {"at":"2026-12-27T02:40:16.415Z","runId":"new-cuts-kratos-reflects-look-1798339216415-1","source":"pending","usd":0.180284,"requests":1,"pending":"new-cuts-kratos-reflects-look-1798339216415-1"}
 {"at":"2026-12-27T02:40:22.696Z","runId":"new-cuts-kratos-reflects-look-1798339216415-1","source":"realtime:1","usd":0.016186,"requests":1,"settles":"new-cuts-kratos-reflects-look-1798339216415-1"}
+{"at":"2026-12-27T03:06:02.040Z","runId":"weak1-look-guard-look-1798340762040-0","source":"pending","usd":0.181424,"requests":1,"pending":"weak1-look-guard-look-1798340762040-0"}
+{"at":"2026-12-27T03:06:06.580Z","runId":"weak1-look-guard-look-1798340762040-0","source":"realtime:1","usd":0.014624,"requests":1,"settles":"weak1-look-guard-look-1798340762040-0"}
+{"at":"2026-12-27T03:06:07.186Z","runId":"weak1-look-nonbasic-look-1798340767186-0","source":"pending","usd":0.17906,"requests":1,"pending":"weak1-look-nonbasic-look-1798340767186-0"}
+{"at":"2026-12-27T03:06:09.113Z","runId":"weak1-look-nonbasic-look-1798340767186-0","source":"realtime:1","usd":0.00976,"requests":1,"settles":"weak1-look-nonbasic-look-1798340767186-0"}
+{"at":"2026-12-27T03:06:14.858Z","runId":"weak1-cuts-mothman-1-1798340774858-0","source":"pending","usd":0.261692,"requests":1,"pending":"weak1-cuts-mothman-1-1798340774858-0"}
+{"at":"2026-12-27T03:06:24.119Z","runId":"weak1-cuts-mothman-1-1798340774858-0","source":"realtime:1","usd":0.041332,"requests":1,"settles":"weak1-cuts-mothman-1-1798340774858-0"}
+{"at":"2026-12-27T03:06:25.007Z","runId":"weak1-cuts-mothman-look-1798340785007-1","source":"pending","usd":0.184124,"requests":1,"pending":"weak1-cuts-mothman-look-1798340785007-1"}
+{"at":"2026-12-27T03:06:29.877Z","runId":"weak1-cuts-mothman-look-1798340785007-1","source":"realtime:1","usd":0.016712,"requests":1,"settles":"weak1-cuts-mothman-look-1798340785007-1"}
