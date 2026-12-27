@@ -75,6 +75,16 @@ describe("spellPool's label slice (the run plan's Task 5)", () => {
     expect(tcg.params).toContain("tcgplayer");
   });
 
+  // Unfinity's sticker sheets and Attractions are Commander-legal on Scryfall, and never one of the 99.
+  it("leaves sticker sheets and Attractions out of every slice and of the pool itself", () => {
+    const q = compile(["removal"], [JSON.stringify([{ space: "role", kind: "removal" }])]);
+    for (const alias of ["u", "c"]) {
+      const slices = alias === "u" ? 2 : 1;
+      expect(q.sql.split(`btrim(${alias}.type_line) not in ('Card', 'Card // Card', 'Stickers')`)).toHaveLength(slices + 1);
+      expect(q.sql.split(`${alias}.type_line !~* '\\mattraction\\M'`)).toHaveLength(slices + 1);
+    }
+  });
+
   it("reads no label when it is given none, so an unlabelled original leaves the text pool alone", () => {
     expect(compile(["removal"], []).sql).not.toMatch(/card_labels|labelled/);
   });

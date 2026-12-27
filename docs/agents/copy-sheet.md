@@ -25,7 +25,9 @@ Columns: `key` (`src/lib/copy/<file>#path.to.leaf`), `file`, `kind` (`text`, `br
 
 ## What the import refuses (every bad row at once, with its row number; nothing is applied)
 
-A fill-in the row does not have (dropping one is allowed), a brace outside a fill-in, an em dash (a bare `—` meaning no value is allowed), an exclamation mark (allowed in a feature post's `note`), a short list of British spellings, a length cap where the key names the kind of string (label/cta/button/chip 3 words, eyebrow 5, title/head 8; a hole counts as one word), a read-only row, a key that is not in the files, and a **stale sheet** (the row's current text no longer matches the code: export again).
+A fill-in the row does not have (dropping one is allowed), a brace outside a fill-in, an em dash (a bare `—` meaning no value is allowed), a short list of British spellings, a length cap where the key names the kind of string (label/cta/button/chip 3 words, eyebrow 5, title/head 8; a hole counts as one word), a read-only row, a key that is not in the files, and a **stale sheet** (the row's current text no longer matches the code: export again).
+
+Exclamation marks are allowed anywhere (Hugh, 2026-12-27): one in an edit is placed on purpose, so a copy review keeps it.
 
 ## Guards
 
