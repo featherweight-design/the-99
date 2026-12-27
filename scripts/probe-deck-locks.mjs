@@ -446,7 +446,8 @@ async function run() {
         const lineBox = line.getBoundingClientRect();
         const group = line.querySelector("[data-testid='tile-fact-marks']");
         const g = group?.getBoundingClientRect();
-        const glyphs = group ? [...group.children].slice(1).map((el) => el.getBoundingClientRect()) : [];
+        // The marks and the +N tiers; one folded away has no box.
+        const glyphs = group ? [...group.children].map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0) : [];
         const sliced = glyphs.filter((r) => r.top < g.bottom && r.bottom > g.top && r.left < g.right && r.right > g.right + 0.5).length;
         const shown = glyphs.filter((r) => r.top < g.bottom && r.right <= g.right + 0.5).length;
         return {

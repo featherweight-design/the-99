@@ -482,8 +482,8 @@ describe("DeckCardTile's lock", () => {
 
   // F8: the fullest meta line (dot, a claimed chip, a count and three fact marks) keeps the lock.
   // jsdom lays nothing out, so this asserts the TRUNCATION ORDER the layout follows: the lock is
-  // rigid, and the facts are the one group on the line that shrinks, dropping whole marks into a
-  // clipped second line. The probe measures it at 390.
+  // rigid, and the facts are the one group on the line that shrinks, folding whole marks into a
+  // `+N`. The probe measures it at 390.
   it("keeps the lock on the fullest meta line, where only the facts give way (F8)", () => {
     const availability: Availability = { owned: 1, hard: 0, soft: 0, free: -1, claims: [] };
     renderRow(
@@ -502,13 +502,11 @@ describe("DeckCardTile's lock", () => {
     const mark = screen.getByTestId("tile-lock-mark");
     expect(mark.className.split(" ")).toContain("flex-none");
     const facts = screen.getByTestId("tile-fact-marks");
-    // A zero-width lead, then the three marks, each whole and rigid.
-    const [lead, ...marks] = [...facts.children];
-    expect(lead.getAttribute("data-testid")).toBe("tile-fact-lead");
-    expect(lead.className.split(" ")).toEqual(expect.arrayContaining(["w-0", "flex-none"]));
-    expect(marks).toHaveLength(3);
-    for (const m of marks) expect(m.className.split(" ")).toContain("flex-none");
-    for (const c of ["min-w-0", "flex-wrap", "overflow-hidden", "h-[16px]"]) expect(facts.className.split(" ")).toContain(c);
+    // The three marks and the two `+N` tiers, each whole and rigid: the group folds them by the room it is left.
+    expect(facts.querySelectorAll("[data-mark]")).toHaveLength(3);
+    expect([...facts.querySelectorAll("[data-fold]")].map((el) => el.textContent)).toEqual(["+3", "+2"]);
+    for (const el of facts.children) expect(el.className.split(" ")).toContain("flex-none");
+    for (const c of ["@container", "min-w-0", "flex-1", "h-[16px]"]) expect(facts.className.split(" ")).toContain(c);
     // Every other in-flow item on the line is rigid, so the facts absorb the whole deficit.
     const line = mark.parentElement!;
     const rigid = [...line.children].filter(

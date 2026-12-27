@@ -102,9 +102,8 @@ export function buildMarkKeyEntries({
       entries.push({ id: "foil", sample: <FoilMark finish="foil" silent />, word: foilMarkCopy.key });
     }
     // THE COMBO MARK (single-line row PR 2), after the facts as on /collection's key, and by the
-    // same closed-set rule: present only when a row in view names an in-deck partner. List rows
-    // draw it; the Card view tile does not, so neither does that view's key.
-    entries.push(...factComboEntries(shown, { combo: !inCardView && shown.some((c) => c.comboPartner) }));
+    // same closed-set rule: present only when a row or tile in view names an in-deck partner.
+    entries.push(...factComboEntries(shown, { combo: shown.some((c) => c.comboPartner) }));
     // NOT LEGAL IN COMMANDER (banned mark handoff, C2), by the same closed-set rule: present only when a card in view draws
     // the `!`, here or in the Maybeboard under the list (outside Shopping, which draws no box). LAST, as on /collection's
     // key (Hugh, 2026-12-18): a key's order is its own, and the row still draws the `!` ahead of the facts.

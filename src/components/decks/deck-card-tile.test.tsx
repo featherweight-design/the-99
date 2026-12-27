@@ -5,6 +5,7 @@ import { addPanelCopy, ownedStateCopy } from "../../lib/copy/decks-builder";
 import { availabilityCopy } from "../../lib/copy/availability";
 import { cardTileCopy, manaCopy, spokenManaCost } from "../../lib/copy/card-surfaces";
 import { cardMarkCopy } from "../../lib/copy/card-mark";
+import { comboAwarenessCopy } from "../../lib/copy/combo-awareness";
 import type { Availability } from "../../lib/decks/availability";
 import type { DeckDetailCard } from "../../lib/decks/grouping";
 import { CardDetailProvider, cardDetailCopy } from "../cards/card-detail-provider";
@@ -561,6 +562,37 @@ describe("the bracket marks the tile draws", () => {
     );
     expect(screen.getByTestId("card-fact-gameChanger")).toBeTruthy();
     expect(screen.getByTestId("card-fact-extraTurns")).toBeTruthy();
+  });
+
+  it("draws the combo mark after the facts, and speaks its partner in the trigger's description", () => {
+    renderTile(
+      <DeckCardTile
+        deckId="d1"
+        card={{ ...card, facts: ["gameChanger"], comboPartner: { oracleId: "o-2", name: "Isochron Scepter" } } as DeckDetailCard}
+      />,
+    );
+    const drawn = [...screen.getByTestId("tile-fact-marks").querySelectorAll("[data-mark]")];
+    expect(drawn.map((el) => el.getAttribute("data-mark"))).toEqual(["gameChanger", "combo"]);
+    expect(screen.getByRole("button", { name: new RegExp(cardMarkCopy.gameChanger, "i") })).toHaveAccessibleDescription(
+      comboAwarenessCopy.deckTooltip.inDeck("Isochron Scepter"),
+    );
+  });
+
+  // Each width tier is exclusive, so a `+N` never stands beside a mark it counts, and never counts one.
+  it("folds the marks that do not fit into a +N of two or more", () => {
+    renderTile(
+      <DeckCardTile
+        deckId="d1"
+        card={{ ...card, facts: ["gameChanger", "extraTurns", "tutor"], comboPartner: { oracleId: "o-2", name: "Isochron Scepter" } } as DeckDetailCard}
+      />,
+    );
+    const folds = [...screen.getByTestId("tile-fact-marks").querySelectorAll("[data-fold]")];
+    expect(folds.map((el) => el.textContent)).toEqual(["+4", "+3", "+2"]);
+  });
+
+  it("draws no marks group for a card with no facts and no combo", () => {
+    renderTile(<DeckCardTile deckId="d1" card={card} />);
+    expect(screen.queryByTestId("tile-fact-marks")).toBeNull();
   });
 
   it("keeps the provider's own name, and draws no glyph, for a card with no facts", () => {

@@ -35,8 +35,10 @@ import { DECK_REMOVE_FALLBACK_MESSAGE } from "../../lib/decks/mutation-result";
 import { AvailabilityMarker } from "../ui/availability-marker";
 import { CardTileCaption, TILE_ART_CLIP_SCALED, TILE_ART_RATIO, TILE_FIELD, TILE_SHELL, TILE_SHELL_SCALED } from "../ui/card-tile-caption";
 import { cardFactName, cardMarkCopy } from "../../lib/copy/card-mark";
-import { CardFactMark } from "../cards/card-fact-mark";
-import { FactTooltip } from "../cards/fact-tooltip";
+import { comboAwarenessCopy } from "../../lib/copy/combo-awareness";
+import { ComboMark } from "../cards/combo-mark";
+import type { FoldMark } from "../cards/folded-marks";
+import { TileMarks } from "../cards/tile-marks";
 import { FoilTally } from "../cards/foil-mark";
 import { foilTallyOf } from "../../lib/collection/foil-tally";
 import { foilSpoken } from "../../lib/copy/foil-mark";
@@ -194,11 +196,25 @@ export function DeckCardTile({
         ? deckVersioningCopy.pending.addMarkRecountedA11y(fromMarker, basic.count)
         : deckVersioningCopy.pending.cutMarkRecountedA11y(fromMarker, basic.count)
       : null;
-  // Both ids in reading order, as the row does: that the card is locked, then what the draft did.
+  // The card's marks, last on the meta line: the bracket facts, then its two-card combo partner in this deck, as on the row.
+  const combo = card.comboPartner ?? null;
+  const comboSentence = combo
+    ? card.comboOtherPartners
+      ? comboAwarenessCopy.deckTooltip.inDeckMore(combo.name, card.comboOtherPartners)
+      : comboAwarenessCopy.deckTooltip.inDeck(combo.name)
+    : null;
+  const comboDescriptionId = useId();
+  const marks: FoldMark[] = [
+    ...(card.facts ?? []).map((fact) => ({ kind: "fact" as const, fact })),
+    ...(comboSentence
+      ? [{ kind: "combo" as const, sentence: comboSentence, glyph: <ComboMark partnerName={combo!.name} otherPartners={card.comboOtherPartners} scope="deck" /> }]
+      : []),
+  ];
+  // The ids in reading order, as the row does: the combo, that the card is locked, then what the draft did.
   // Said in the mode too, where the drawn mark gives way to the toggle but the card is no less
   // locked.
   const describedBy =
-    [locked ? lockDescriptionId : null, pendingMove && !stepperSpeaks ? draftDescriptionId : null, fromSpoken ? fromDescriptionId : null]
+    [comboSentence ? comboDescriptionId : null, locked ? lockDescriptionId : null, pendingMove && !stepperSpeaks ? draftDescriptionId : null, fromSpoken ? fromDescriptionId : null]
       .filter(Boolean)
       .join(" ") ||
     undefined;
@@ -547,18 +563,11 @@ export function DeckCardTile({
                   (STATES, card tile). Hidden in the mode, where the ✕ column is the toggle and
                   says the same thing in accent.
 
-                  THE TRUNCATION ORDER (audit F8). The meta line has no overflow rule of its own
-                  and at 390 it has about 120px, which a dot, a chip, a count and two fact marks
-                  already reach. Everything before the facts is `flex-none`, the lock included, so
-                  the facts are the one thing on the line that gives way. They sit in a group that
-                  WRAPS inside a one-glyph box and clips, so a mark that does not fit drops whole
-                  rather than being cut through. The group's first line opens with a zero-width
-                  item, because a wrapping line always keeps its first item: without it the first
-                  mark would stay on line 1 and be sliced when less than a glyph is left. The
-                  spacing rides each later mark rather than a gap, so the zero-width item moves
-                  nothing on a roomy line. The lock, the only place a tile says it is
-                  locked, never drops. A dropped fact is still spoken: the trigger's label carries
-                  every one. */}
+                  THE TRUNCATION ORDER (audit F8). At 390 the meta line has about 120px, which a
+                  dot, a chip, a count and two marks already reach. Everything before the marks is
+                  `flex-none`, the lock included, so the marks are the one thing that gives way:
+                  they fold into a `+N` by the room left (`TileMarks`). A folded mark is still
+                  spoken: the trigger's name carries every fact and its description the combo. */}
               {locked && !lockMode && (
                 <span className="flex flex-none items-center" data-testid="tile-lock-mark">
                   <LockMark title={lockedCardsCopy.mark.title} />
@@ -566,21 +575,12 @@ export function DeckCardTile({
               )}
               {/* Not legal in Commander (banned mark handoff, C2), ahead of the facts; spoken by `markClause`. */}
               {card.notLegal ? <NotLegalMark ground="--surface" /> : null}
-              {card.facts?.length ? (
-                <span
-                  className="flex min-w-0 flex-wrap items-center h-[16px] overflow-hidden"
-                  data-testid="tile-fact-marks"
-                >
-                  <span aria-hidden="true" className="w-0 flex-none" data-testid="tile-fact-lead" />
-                  {card.facts.map((fact, i) => (
-                    <span key={fact} className={`flex flex-none${i > 0 ? " pl-[6px]" : ""}`}>
-                      <FactTooltip fact={fact}>
-                        <CardFactMark fact={fact} silent />
-                      </FactTooltip>
-                    </span>
-                  ))}
+              <TileMarks marks={marks} />
+              {comboSentence && (
+                <span id={comboDescriptionId} className="sr-only">
+                  {comboSentence}
                 </span>
-              ) : null}
+              )}
               {/* Rendered on `pendingMove`, NOT on `draftFigure`. A proxied tile
                   draws no figure and the draft still touched it, so a
                   description nested in the figure's branch would vanish exactly
