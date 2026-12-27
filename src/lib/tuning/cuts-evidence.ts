@@ -185,7 +185,7 @@ export function buildCutsPack(input: {
   const comboKept = protectedCombo({
     pieces,
     candidates: facts.cards.filter((c) => !spokenFor.has(c.oracleId)),
-    needed: cutsNamed(facts.over),
+    needed: cutsDrafted(facts.over),
     fewerCombos,
   });
   const focus = input.focus ?? [];
@@ -204,7 +204,7 @@ export function buildCutsPack(input: {
       kept: protectedFocus({
         carriers: new Set(focus.flatMap((f) => f.oracleIds)),
         candidates: facts.cards.filter((c) => !spokenFor.has(c.oracleId) && !comboKept.includes(c.oracleId)),
-        needed: cutsNamed(facts.over),
+        needed: cutsDrafted(facts.over),
       }),
     } }),
     intent: intent === null ? null : {

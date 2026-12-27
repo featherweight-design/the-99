@@ -741,8 +741,8 @@ describe("buildPromptV2", () => {
     const v2 = p.system.split("\n");
     const changed = v10.filter((l) => !v2.includes(l));
     // The size, aim and result-claim lines move to the step; the two citation lines are reworded for the request, and
-    // the color identity rule is spelled the American way.
-    expect(changed).toHaveLength(6);
+    // the color identity rule is spelled the American way, and a count is held to its denominator only where it counts games or the deck.
+    expect(changed).toHaveLength(7);
     expect(v2.filter((l) => v10.includes(l))).toEqual(v10.filter((l) => v2.includes(l)));
     expect(p.user).toContain(`- ${deckTuningCopy.suggestionRules.noResultClaim}`);
     expect(buildPrompt(pack).system).toContain("Propose up to 6 cards to add and up to 6 cards to cut");

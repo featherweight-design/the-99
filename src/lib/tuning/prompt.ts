@@ -5,8 +5,8 @@ import { deckDescriptionCopy } from "../copy/deck-description";
 import { WIN_NOTE_MAX } from "../how-deck-wins/words";
 import { playerText, PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 import type { EvidencePack } from "./evidence";
-import { ASK_PER_LIST, CLASH_CUTS_KEPT } from "./limits";
-import { kindsWorkedOff } from "./clash";
+import { ASK_PER_LIST } from "./limits";
+import { clashCap, kindsWorkedOff } from "./clash";
 import { comboLine } from "./combo-line";
 import { keptPlanNames, PLAN_LINE, planBlock, SWEEP_LINE, WINS_LINE } from "./plan-line";
 import { noteDate } from "./note-date";
@@ -235,7 +235,7 @@ function comingInBlockV2(adds: readonly string[], gameChangers?: ReadonlySet<str
 /** Prompt v26: the kinds of card the additions work off, so the cuts do not take them out (`clash.ts`). */
 function clashLines(stage: PromptV2Stage): string[] {
   return kindsWorkedOff(stage.comingInFor ?? []).map(({ kind, cards }) =>
-    `${cards.join(", ")} ${cards.length === 1 ? "works" : "work"} off ${kind}: at most ${CLASH_CUTS_KEPT} of your cuts may be ${kind}.`);
+    `${cards.join(", ")} ${cards.length === 1 ? "works" : "work"} off ${kind}: at most ${clashCap(stage.ask + (stage.refill?.kept.length ?? 0))} of your cuts may be ${kind}${stage.refill ? ", the cuts kept below among them" : ""}.`);
 }
 
 /** The refill's question (spec §5.1, arm C): what stands, what fell and why, and exactly the shortfall. */

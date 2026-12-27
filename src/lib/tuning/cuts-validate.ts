@@ -37,12 +37,12 @@ export type CutsReport = {
   askedCount: number; survivedCount: number; keptCount: number;
   /** The cuts the deck NEEDED from the run (up to MAX_CUTS_PER_RUN). Before prompt v5 a run named exactly this many. */
   over: number;
-  /** The cuts the run was asked to NAME (`cutsNamed`). Absent on a run from before v5, which named `over`. */
+  /** The most cuts the run SHOWS (`cutsNamed`); the model is asked for two more (`cutsDrafted`). Absent on a run from before v5, which named `over`. */
   named?: number;
   drops: CutDrop[];
   /** Cuts kept with their reason or a cite removed. Absent on a run from before cuts were kept this way. */
   softened?: CutSoftened[];
-  /** Cuts whose reason the second look corrected before they were saved. Absent when none were. */
+  /** Cuts whose reason the second look corrected, or wrote where it was withheld, before they were saved. Absent when none were. */
   reworded?: number;
   /** The figures the chips quote, as they stood when the validator checked the cites. Stored with the
    *  run so a cut made from the result does not change the evidence of the lines still open. */
@@ -131,7 +131,7 @@ type Soft = Omit<CutSoftened, "position" | "name">;
 type Survivor = ValidatedCut & { at: number; soft?: Soft };
 
 export function validateCuts(args: {
-  reply: CutsResponse;
+  reply: Pick<CutsResponse, "cuts">;
   pack: CutsPack;
   resolveName: (name: string) => { oracleId: string } | null;
 }): { kept: ValidatedCut[]; dropped: CutDrop[]; report: CutsReport; replyAt: ReadonlyMap<string, number> } {

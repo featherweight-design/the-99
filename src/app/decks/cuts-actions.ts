@@ -133,7 +133,8 @@ export async function runProposedCuts(
       // One more ask when no card survived (a reply of hallucinated or repeated cards, or a degenerate one). The
       // reservation is two attempts of one call: the second ask is made only when the first cost no more than one
       // attempt's worth, and gets no retry of its own inside `callModel`, so the two stay inside what was set aside.
-      // The credit is given back only when the second ask also leaves no card to cut.
+      // The credit is given back when no card is left to cut: after the second ask, or after the second look and `cutsToShow`, which
+      // ask for no more.
       const startedAt = Date.now();
       let checked: ReturnType<typeof validateCuts>;
       for (let attempt = 1; ; attempt++) {
@@ -155,7 +156,7 @@ export async function runProposedCuts(
         if (!retryable(billed, checked.dropped, Date.now() - startedAt, { feature: "proposed_cuts", lockedRule: "keyCard", deadlineMs: CUTS_MODEL_TIMEOUT_MS })) break;
       }
       // The second look, before anything shows (`second-look.ts`): a cut that works against the deck goes, a wrong reason is
-      // corrected. It waits only inside the run's own deadline, and when it fails the checked cuts stand as they are.
+      // corrected. It waits only inside the run's own deadline, and when it fails the checked cuts stand, less any whose reason was withheld.
       const left = () => CUTS_MODEL_TIMEOUT_MS - (Date.now() - startedAt);
       const look = left() < LOOK_FLOOR_MS || !(await runIsPending(run.runId).catch(() => false)) ? null : await prepareLook({
         read: readLookCards, commanderIds: [head.commanderOracleId, head.partnerOracleId].filter((id): id is string => id !== null), deck: pack.cards,

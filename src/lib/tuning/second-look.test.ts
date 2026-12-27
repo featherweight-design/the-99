@@ -44,6 +44,9 @@ describe("lookVerdicts", () => {
     expect([...clash(["Spell 5", "Spell 1"])]).toEqual([["spell 5", { fix: "drop", missed: true }], ["spell 1", { fix: "drop", missed: true }]]);
     // Five cuts of the kind leave room to put back two, however many the reply names.
     expect([...clash(["Other", ...cuts]).keys()]).toEqual(["spell 1", "spell 2"]);
+    // Two additions that work off the same kind put back no more than one would.
+    const twice = [["Spell 1", "Spell 2"], ["Spell 4", "Spell 5"]].map((put_back) => ({ card: "Payoff", needs: "spells", cuts, put_back }));
+    expect(lookVerdicts({ flags: [], clashes: twice }, "out").size).toBe(2);
     expect(lookVerdicts({ flags: [], clashes: [{ card: "Payoff", needs: "spells", cuts: cuts.slice(0, 3), put_back: ["Spell 1"] }] }, "out").size).toBe(0);
     expect(lookVerdicts({ flags: [], clashes: [{ card: "Payoff", needs: "spells", cuts, put_back: cuts }] }, "in").size).toBe(0);
   });

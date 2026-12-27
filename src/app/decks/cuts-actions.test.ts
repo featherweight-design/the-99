@@ -323,7 +323,7 @@ describe("runProposedCuts, a run that answers", () => {
     await runProposedCuts(DECK);
     const schema = calls.modelCalls[0].schema as { safeParse: (v: unknown) => { success: boolean; data?: { cuts: unknown[] } } };
     const cut = { name: "bear1", reason: "x", cites: [{ kind: "offList" }] };
-    const n = (k: number) => ({ cuts: Array.from({ length: k }, () => cut) });
+    const n = (k: number) => ({ wants: "w", feeds: [], cuts: Array.from({ length: k }, () => cut) });
     expect(schema.safeParse(n(7)).success).toBe(true);
     expect(schema.safeParse(n(8)).data?.cuts).toHaveLength(7);
   });
@@ -386,6 +386,16 @@ describe("runProposedCuts, the second look", () => {
     const [, kept, , billed] = calls.persisted[0] as [unknown, unknown[], unknown, unknown[]];
     expect(kept).toHaveLength(2);
     expect(billed[1]).toEqual(LOOK_BILL);
+  });
+
+  it("saves no cut without a reason, and none of the stand-ins past the cuts a run shows", async () => {
+    calls.lookFacts = true;
+    const bad = { ...cut("bear1"), reason: "Too strong for a bracket 2 deck." };
+    calls.modelQueue = [{ ...CUTS, value: { cuts: [bad, ...["bear2", "bear3", "bear4", "bear5", "bear6", "bear7"].map(cut)] } }, flagged()];
+    await runProposedCuts(DECK);
+    const [, kept, report] = calls.persisted[0] as [unknown, { oracleId: string }[], { drops: { rule: string }[] }];
+    expect(kept.map((k) => k.oracleId)).toEqual(["bear2", "bear3", "bear4", "bear5", "bear6"]);
+    expect(report.drops.map((d) => d.rule)).toEqual(["noReason", "tooMany"]);
   });
 
   it("shows a shorter list rather than a cut the look faulted, and refunds a run it faults whole", async () => {

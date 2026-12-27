@@ -60,8 +60,7 @@ export const deckCutsCopy = {
       : "Prefer to cut a card that is not marked: cut a marked one only when it does its job worse than the other marked cards, and say how."}`,
     reasonLength: "Write each reason in one plain line, 200 characters at most.",
   },
-  /** The reason a cut shows when what the model said of it could not be checked: the chips under it are the figures that were. */
-  /** Marks a cut with no reason that holds. Never saved since prompt v13 (`cutsToShow`); a run from before may still hold it. */
+  /** Marks a cut with no reason that holds: the chips under it are the figures that did. Never saved since prompt v13 (`cutsToShow`); a run from before may still hold it. */
   unchecked: "We couldn\u2019t check the reasoning for this one, only the figures below.",
   /** Refusals from the run action. The in-flight, allowance and locked refusals reuse the Suggested
    *  changes copy, which says the same thing in the same words. */

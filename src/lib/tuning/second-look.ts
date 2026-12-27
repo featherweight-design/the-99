@@ -16,8 +16,8 @@ import { z } from "zod";
 import { deckDescriptionCopy } from "../copy/deck-description";
 import { WIN_NOTE_MAX } from "../how-deck-wins/words";
 import type { WinPlan } from "../how-deck-wins/plan";
-import { mayClash } from "./clash";
-import { CLASH_CUTS_KEPT, TUNING_MODEL } from "./limits";
+import { clashCap, mayClash } from "./clash";
+import { TUNING_MODEL } from "./limits";
 import { PLAN_LINE, planBlock, WINS_LINE } from "./plan-line";
 import { playerText, PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 
@@ -79,9 +79,9 @@ const WEIGH_LINES = [
 ];
 
 /** Asked only when too many cuts are of a kind an addition works off (`mayClash`): each cut can be sound alone while together they take out what an addition works off (run 91a84985, 2026-12-26). */
-const CLASH_LINE = `Then "clashes": read the cards going out as a set against each card coming in. When a card coming in pays off, or its reason counts on, the deck having many of one kind of card, such as instants and sorceries, artifacts, tokens or creatures of one type, and more than ${CLASH_CUTS_KEPT} of the cards going out are that kind, add one entry: "card" is the card coming in, "needs" the kind in a few words, "cuts" every card going out of that kind, and "put_back" the ones of those to keep in the deck, the best for this deck first, until only ${CLASH_CUTS_KEPT} are left to cut. Go by each card's type line and text. A kind that most of the deck already is, such as creatures in a creature deck, is no clash, and neither is a card coming in that works without the kind. Leave "clashes" empty when there is none, and never also flag a card for this.`;
+const clashLine = (cap: number) => `Then "clashes": read the cards going out as a set against each card coming in. When a card coming in pays off, or its reason counts on, the deck having many of one kind of card, such as instants and sorceries, artifacts, tokens or creatures of one type, and more than ${cap} of the cards going out are that kind, add one entry: "card" is the card coming in, "needs" the kind in a few words, "cuts" every card going out of that kind, and "put_back" the ones of those to keep in the deck, the best for this deck first, until only ${cap} are left to cut. Go by each card's type line and text. A kind that most of the deck already is, such as creatures in a creature deck, is no clash, and neither is a card coming in that works without the kind. Leave "clashes" empty when there is none, and never also flag a card for this.`;
 
-const systemOf = (rules: readonly string[], weighs: boolean, clashes: boolean) => [
+const systemOf = (rules: readonly string[], weighs: boolean, clashCuts: number | null) => [
   "You check a finished set of suggested deck changes for a Magic: The Gathering Commander player before they see it. The cards are already chosen. You are given each card's real rules text, and you look only for mistakes.",
   PLAYER_TEXT_SYSTEM_RULE,
   "Flag a line only when a player who acts on it would be misled, and you can point to the words that prove it:",
@@ -92,8 +92,8 @@ const systemOf = (rules: readonly string[], weighs: boolean, clashes: boolean) =
   "- It goes against another line: a cut takes out a card that an addition's reason depends on, or a card going out does the job asked for better than one coming in.",
   ...rules,
   ...(weighs ? WEIGH_LINES : []),
-  ...(clashes ? [CLASH_LINE] : []),
-  "Otherwise do not flag a reason that is true but leaves something out, loose wording a player would read rightly, matters of taste, a claim about the rest of the deck that you were not given the cards to check, a combo it names (those come from a combo database), or a line you merely would not have chosen. Most sets have no mistake, and an empty list is the usual answer.",
+  ...(clashCuts === null ? [] : [clashLine(clashCuts)]),
+  "A line with no reason given is flagged as it says. Otherwise do not flag a reason that is true but leaves something out, loose wording a player would read rightly, matters of taste, a claim about the rest of the deck that you were not given the cards to check, a combo it names (those come from a combo database), or a line you merely would not have chosen. Most sets have no mistake, and an empty list is the usual answer.",
   'fix: "reword" when the card is still a sound suggestion and only its reason is wrong, with the corrected reason in "reason": one or two short sentences, plain words, American English, no em-dashes, no percentages, no signed figures, no counts of games, never a promise of winning, never a bracket. Keep a quotation of the words the player typed when it is still true. The corrected reason stands alone and argues for the change: why to add a card coming in, why to cut a card going out. "drop" when the true reason would argue against the change, or no good reason is left.',
   'argues: for a card coming in, with a corrected reason only. Read it back as the player will: "for" when it gives them grounds to add it, "against" when it tells them the card works against the deck or the plan, or gives them no reason to want it. Stating its mana cost, or a smaller drawback beside a real reason, is still "for".',
   "problem: at most 20 words, quoting the card's text.",
@@ -124,7 +124,7 @@ export function buildLookPrompt(input: {
     lines.length === 0 ? [] : ["", heading, ...lines.map((l) => `- ${cardFacts(l.card)}\n  ${l.reason === null ? NO_REASON_LINE : `Reason given: ${l.reason}`}`)];
   const words = (heading: string, text: string | null, max: number) => (text && text.trim() !== "" ? ["", playerText(heading, text, max)] : []);
   return {
-    system: systemOf([...(input.wins ? [WINS_LINE] : []), ...(input.intent?.trim() ? [PLAN_LINE] : [])], input.cuts.length > 0, input.cuts.length > 0 && mayClash(input.adds.map((l) => ({ card: l.card.name, words: l.card.text ?? "" })), input.cuts.map((l) => l.card.typeLine))),
+    system: systemOf([...(input.wins ? [WINS_LINE] : []), ...(input.intent?.trim() ? [PLAN_LINE] : [])], input.cuts.length > 0, mayClash(input.adds.map((l) => ({ card: l.card.name, words: l.card.text ?? "" })), input.cuts.map((l) => l.card.typeLine)) ? clashCap(input.cuts.length) : null),
     user: [
       "Commander:", ...input.commanders.map((c) => `- ${cardFacts(c)}`),
       ...(input.wins ? ["", ...planBlock(input.wins)] : []),
@@ -191,9 +191,9 @@ export function lookVerdicts(reply: LookReply, list: LookFlag["list"]): Map<stri
   if (list === "out") for (const w of reply.out ?? []) if (w.reason === "missed") out.set(nameKey(w.card), { fix: "drop", missed: true });
   if (list === "out") {
     for (const c of reply.clashes ?? []) {
-      // Held to the count, not to the reply's own sums: that many of the kind still go.
-      const cuts = new Set(c.cuts.map(nameKey));
-      for (const name of c.put_back.filter((n) => cuts.has(nameKey(n))).slice(0, Math.max(0, cuts.size - CLASH_CUTS_KEPT))) out.set(nameKey(name), { fix: "drop", missed: true });
+      // Held to the count, not to the reply's own sums: that many of the kind still go, less any already taken off.
+      const cuts = new Set(c.cuts.map(nameKey).filter((key) => !out.has(key)));
+      for (const name of c.put_back.filter((n) => cuts.has(nameKey(n))).slice(0, Math.max(0, cuts.size - clashCap(reply.out?.length ?? 0)))) out.set(nameKey(name), { fix: "drop", missed: true });
     }
   }
   for (const f of reply.flags) {
