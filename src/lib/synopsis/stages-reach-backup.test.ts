@@ -69,6 +69,14 @@ describe("the Backup line", () => {
     expect(backupText(plans(["Backup: [[Shock]] wins instead.", "second"]))).toBe("[[Shock]] wins instead.");
     expect(backupText(plans([]))).toBe("");
   });
+  it("drops the reply's own JSON left after the sentence", () => {
+    for (const tail of ["}]},", "]", '"]}', '"], ', "}"]) expect(backupText(plans([`[[Shock]] drains the table.${tail}`]))).toBe("[[Shock]] drains the table.");
+    expect(backupText(plans(["Win with [[Ach! Hans, Run!]]}]}"]))).toBe("Win with [[Ach! Hans, Run!]]");
+    expect(backupText(plans(['[[Shock]] says "go."}]},']))).toBe('[[Shock]] says "go."');
+  });
+  it("leaves card marks, mana symbols and closing quotes alone", () => {
+    for (const line of ["Win with [[Ach! Hans, Run!]]", "Win with [[Ach! Hans, Run!]].", "[[Shock]] costs {R}.", "[[Shock]] wins (at last.)", '[[Shock]] says "go."', "[[Shock]] wins for {2}{R}"]) expect(backupText(plans([line]))).toBe(line);
+  });
   it("is storable only within a stage line's budget and with no turn", () => {
     expect(checkBackupLine("[[Shock]] wins instead.")).toBe(true);
     expect(checkBackupLine("[[Shock]] wins by turn 5.")).toBe(false);
