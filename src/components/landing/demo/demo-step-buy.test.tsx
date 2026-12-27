@@ -3,11 +3,12 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { cardZoomCopy } from "../../../lib/copy/card-surfaces";
 import { spareCopy } from "../../../lib/copy/social";
 import { swapToolsCopy } from "../../../lib/copy/swap-tools";
 import { projected } from "../../../lib/demo/projected";
 import { DemoProviders } from "./demo-providers";
-import { StepBuy } from "./demo-step-buy";
+import { StepBuy, StepWhich } from "./demo-step-buy";
 
 const fetchMock = vi.fn();
 beforeEach(() => vi.stubGlobal("fetch", fetchMock));
@@ -61,5 +62,16 @@ describe("StepBuy", () => {
     expect(opal).toHaveAttribute("aria-expanded", "true");
     expect(within(sheet()).getByRole("heading", { name: swapToolsCopy.sheet.title })).toBeInTheDocument();
     expect(within(sheet()).queryByTestId("friend-spares")).toBeNull();
+  });
+});
+
+describe("StepWhich", () => {
+  it("draws the card the read is about, with its price, and a press opens it", () => {
+    const onOpen = vi.fn();
+    render(<DemoProviders onOpen={() => {}} onClose={() => {}} openOracleId={null}><StepWhich data={data} onOpenCard={onOpen} /></DemoProviders>);
+    const card = within(screen.getByTestId("demo-fits-card")).getByRole("button", { name: cardZoomCopy.zoomAria(data.fits.name) });
+    expect(data.fits.shown.imageUri).toBeTruthy();
+    fireEvent.click(card);
+    expect(onOpen).toHaveBeenCalledWith(data.fits.card.oracleId, card);
   });
 });

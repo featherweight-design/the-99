@@ -419,7 +419,15 @@ async function readFitsStep(readId: string | null) {
   if (readId && panel?.view.stored?.readId !== readId) failures.push(`Which deck: the stored read is not the run's ${readId}`);
   if (!panel?.view.stored) failures.push("Which deck: the panel holds no stored read");
   if (!read) failures.push("Which deck: the free list did not read");
-  return projectFits({ card: { ...shared, availability: availability?.get(shared.oracleId) ?? null }, panel, read });
+  // The card beside the read: its details' own picture and its printing's price, as the card details draw them.
+  const { priceFor } = await import("../src/lib/cards/price-lookup");
+  const { resolvedPrinting } = await import("../src/lib/collection/browse");
+  const { loadCardDetail } = await import("../src/lib/collection/card-detail");
+  const detail = await loadCardDetail(userId, shared.oracleId, undefined, env);
+  if (!detail?.imageUri) failures.push(`Which deck: no picture read for ${SHARED}`);
+  const priced = detail ? priceFor(detail.prices, resolvedPrinting(detail)) : null;
+  const shown = { imageUri: detail?.imageUri ?? null, price: priced ? { fact: priced.fact, newestAsOf: detail?.prices?.newestAsOf ?? null } : null };
+  return projectFits({ card: { ...shared, availability: availability?.get(shared.oracleId) ?? null }, panel, read, shown });
 }
 
 /** The Buy step's cheaper cards: the stand-ins sheet's own read for each Shopping row the under deck marks over the default limit. */

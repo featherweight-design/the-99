@@ -17768,6 +17768,22 @@ export const projectedJson: unknown = {
     "holds": [],
     "excluded": []
    }
+  },
+  "shown": {
+   "imageUri": "https://cards.scryfall.io/normal/front/c/5/c579956f-900a-4574-a68b-3c1d92ea67b6.jpg?1783919664",
+   "price": {
+    "fact": {
+     "cents": 540,
+     "foilCents": null,
+     "etchedCents": null,
+     "asOf": {
+      "$date": "2026-12-27T15:31:37.956Z"
+     }
+    },
+    "newestAsOf": {
+     "$date": "2026-12-27T15:31:37.956Z"
+    }
+   }
   }
  },
  "upgrade": {

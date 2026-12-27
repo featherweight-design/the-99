@@ -1,8 +1,8 @@
 "use client";
 // Two steps. Buy only what's missing is a deck's own Shopping rows (`DecklistRow` in its Shopping form, dearest first, the
 // commanders in a group of their own) under the same key the deck page draws, with "Before you buy" standing open under the rows
-// (`demo-buy-ways.tsx`): a friend's spare and cheaper cards for the row pressed, live and in memory. Which deck needs it most? is the card view's
-// drawing half, on the card the fixture shares between decks, from its stored read and its free list. The read's own press is not
+// (`demo-buy-ways.tsx`): a friend's spare and cheaper cards for the row pressed, live and in memory. Which deck needs it most? is the card
+// itself (`demo-fits-card.tsx`) beside the card view's drawing half, on the card the fixture shares between decks, from its stored read and its free list. The read's own press is not
 // here: nothing is asked of a model, and every row's Add and Swap in is held (disabled) as in a read-only view.
 
 import { Fragment, createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ComponentProps } from "react";
@@ -36,6 +36,7 @@ import type { DemoDeck } from "../../../lib/demo/project-decks";
 import type { Projected } from "../../../lib/demo/projected";
 import { DemoBuySheet } from "./demo-buy-ways";
 import type { DemoDeckRole } from "./demo-detail";
+import { DemoFitsCard } from "./demo-fits-card";
 import { DemoDeckScope, usePressedOpener } from "./demo-providers";
 import { DemoHead } from "./demo-tabs";
 
@@ -205,7 +206,10 @@ export function StepWhich({ data, onOpenCard }: { data: Projected; onOpenCard: (
     noteFor: () => null,
   };
   return (
-    <div data-testid="demo-which" onClickCapture={press.capture} className="overflow-hidden rounded-[10px] border border-solid border-[color:var(--border)]">
+    <div data-testid="demo-which" onClickCapture={press.capture} className="@container overflow-hidden rounded-[10px] border border-solid border-[color:var(--border)]">
+      <div className="flex flex-col @min-[640px]:flex-row">
+      <DemoFitsCard name={fits.name} shown={fits.shown} onOpen={() => press.open(fits.card.oracleId)} />
+      <div className="min-w-0 flex-1">
       <FitsViewDrawing
         card={fits.card}
         name={fits.name}
@@ -239,9 +243,12 @@ export function StepWhich({ data, onOpenCard }: { data: Projected; onOpenCard: (
         onSwap={noop}
         onAddRead={noop}
         onAddFree={noop}
+        onMaybe={noop}
         // A deck's name is the visitor's to open only when it is theirs: here it is text.
         inert
       />
+      </div>
+      </div>
     </div>
   );
 }
