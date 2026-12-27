@@ -18,7 +18,7 @@ export const openSignUpCopy = {
   nameBody: (email: string): Parts => [{ em: email }, " is confirmed. Add your first name and a password."],
   /** A dead invitation link, once anyone can join. */
   deadTitle: "This invitation link doesn’t work",
-  deadBody: "It may have been used already, or it may have run out. You don’t need it: anyone can make a free account.",
+  deadBody: "It may have been used already or it may have expired. You don’t need it: anyone can make a free account.",
   make: "Make your account",
   /** An invite QR that ran out or was used: its own title over this. */
   qrBody: "You don’t need it to join: anyone can make a free account. Afterward, ask your friend for their friend link.",
