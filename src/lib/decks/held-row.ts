@@ -9,9 +9,9 @@
  */
 import { availabilityState, hardDecks } from "../cards/availability";
 import { formatCents, summarisePrices } from "../cards/price-fact";
-import { gotItNeed } from "./got-it-preset";
 import type { DraftState } from "./draft-shape";
 import type { DeckDetailCard } from "./grouping";
+import { gotItNeed } from "./shopping";
 
 /** Hugh's threshold (R2 Q1): one deck must hold this many of the list's spoken-for cards. */
 export const HELD_ROW_MIN = 3;

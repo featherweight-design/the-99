@@ -119,6 +119,8 @@ function renderDecklist(
     filter?: "all" | "shopping";
     grouping?: "type" | "role";
     newestAsOf?: Date | null;
+    /** What dates the price strip; without it no strip draws. */
+    provenance?: { behind: boolean; when: string } | null;
     onAnnounce?: (message: string) => void;
     pendingChanges?: ReadonlyMap<string, { from: number; to: number }>;
     /** Swap receipts seeded into a `SwapToolsProvider` around the list. */
@@ -212,6 +214,7 @@ function renderDecklist(
           pendingChanges={opts.pendingChanges}
           shoppingFigures={opts.shoppingFigures === undefined ? {} : opts.shoppingFigures}
           newestAsOf={opts.newestAsOf ?? null}
+          provenance={opts.provenance}
           onAnnounce={opts.onAnnounce}
           lockMode={opts.lockMode}
           statsData={opts.statsData}
@@ -861,11 +864,14 @@ describe("Shopping's predicate: unowned, or owned and over-committed", () => {
   });
 
   it("counts only the missing copies of a stack the player owns some of, in the head and the buy link", () => {
+    // The strip that holds the link draws only with a date for its prices.
+    const asOf = new Date("2026-09-01T09:00:00Z");
     const nazgul = makeCard({
       oracleId: "nazgul", name: "Nazgûl", role: "other", quantity: 9, owned: true,
+      price: { cents: 100, foilCents: null, etchedCents: null, asOf },
       availability: { owned: 5, hard: 0, soft: 0, free: -4, claims: [] },
     });
-    renderDecklist([nazgul]);
+    renderDecklist([nazgul], { newestAsOf: asOf, provenance: { behind: false, when: "Tuesday" } });
 
     expect(screen.getByText(recommendationsCopy.shopping.spokenForGroupClause("4"))).toBeInTheDocument();
     const hrefs = [...document.querySelectorAll("a")].map((a) => a.getAttribute("href"));

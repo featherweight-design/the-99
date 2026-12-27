@@ -8,7 +8,6 @@
 // the filter puts front and centre, so the export link bought a basket the
 // player never saw. One predicate is what makes the two doors one promise.
 
-import { gotItNeed } from "./got-it-preset";
 import type { DeckDetailCard } from "./grouping";
 import { cardTypeGroup, isBasicLand } from "./grouping";
 import { availabilityState, type Availability } from "./availability";
@@ -65,6 +64,18 @@ export function suggestionNeedsBuy(args: {
   if (!args.availability) return false;
   const state = availabilityState(args.availability, { selfExcluded: args.selfExcluded });
   return state === "hard" || state === "over";
+}
+
+/**
+ * Copies this deck still has to buy, from the vantage its Shopping row draws (`selfExcluded`): an
+ * unowned card's whole count, or a spoken-for card's shortfall (A3: never the deck's ask), never
+ * more than the deck asks for.
+ */
+export function gotItNeed(card: Pick<DeckDetailCard, "owned" | "quantity" | "availability">): number {
+  if (!card.owned) return card.quantity;
+  const a = card.availability;
+  if (!a || availabilityState(a, { selfExcluded: true }) !== "over") return 0;
+  return Math.min(card.quantity, -a.free);
 }
 
 /**
