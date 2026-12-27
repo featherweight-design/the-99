@@ -45,7 +45,7 @@ export type ReadyReach = {
   reached: boolean;
   heldBy: "owned" | "cap" | "budget" | "words" | null;
   /** The bracket the finished deck reads as on a miss, by the analysis's arithmetic. Absent on a run stored before it, which draws no note. */
-  plays?: 2 | 3 | 4;
+  plays?: 2 | 3 | 4 | 5;
   /** What the deck holds that the bracket rules count, by card name (commanders included); a combo by its cards. */
   gameChangers?: string[];
   extraTurns?: string[];

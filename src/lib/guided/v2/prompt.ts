@@ -28,6 +28,8 @@ export type DraftInput = {
   /** The commander's other strategies: co-themes the deck may carry where they serve the chosen one. */
   otherThemes: readonly string[];
   bracket: 1 | 2 | 3 | 4 | 5;
+  /** The strategy's own cards go past `bracket`, and nothing else may. */
+  beyond?: boolean;
   mode: PoolMode;
   budgetCents: number | null;
   /** The read's chips the player left on (`liveChips`). Hard chips are already in the pool; soft ones are asks. */
@@ -172,7 +174,7 @@ ${commanders}
 
 CHOSEN STRATEGY: ${i.strategy.label}. ${i.strategy.blurb}${strategyCardsLine(i.pool, i.strategy.cards)}${others}${beside}${readBlock(i.read) ? `\n\n${readBlock(i.read)}` : ""}
 
-CHOSEN BRACKET: ${BRACKET_RULE[i.bracket]}${combosBlock(i)}
+CHOSEN BRACKET: ${BRACKET_RULE[i.bracket]}${i.beyond ? " The strategy's cards marked KEEP go past this bracket on purpose, mass land denial included: build around them, and hold every other card to it." : ""}${combosBlock(i)}
 
 COST: ${MODE_RULE(i)}${asks ? `\n\nTHE PLAYER'S ASKS\n${asks}` : ""}${words}
 

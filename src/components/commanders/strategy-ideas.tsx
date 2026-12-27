@@ -5,13 +5,15 @@
 import Link from "next/link";
 import { Fragment, useId, useState, type ReactNode } from "react";
 import { TYPICAL } from "../../lib/commander-strategies/toward";
-import type { CommanderStrategiesView, DeckHolding, IdeaView, StrategyCardView, TypicalView } from "../../lib/commander-strategies/types";
+import type { CommanderStrategiesView, DeckHolding, IdeaView, StrategyCardView, StrategyNeeds, TypicalView } from "../../lib/commander-strategies/types";
 import { strategyIdeasCopy as copy } from "../../lib/copy/strategy-ideas";
+import { BRACKET_NAMES } from "../../lib/copy/deck-analysis";
 import { priceCopy } from "../../lib/copy/price";
 import { tabQuery } from "../../lib/decks/builder-view";
 import { drawsMarker } from "../../lib/decks/availability";
 import { formatPriceFigure, priceState } from "../../lib/decks/price";
 import { CardDetailTrigger, toSibling, type Sibling } from "../cards/card-detail-context";
+import { BracketMark } from "../decks/bracket-mark";
 import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../decks/deck-box";
 import { AiLabel } from "../ui/ai-label";
 import { AvailabilityMarker } from "../ui/availability-marker";
@@ -124,8 +126,8 @@ function KeyCards<C extends StrategyCardView>({ cards, siblings, newestAsOf, inD
 }
 
 /** What both kinds of card share: the words beside the cards, how many the reader owns, and the rest behind How it works. */
-function StrategyCard({ name, over, line, owns, cards, siblings, look = "page", press, foot, children }: {
-  name: string | null; over?: ReactNode; line: string | null; owns: ReactNode;
+function StrategyCard({ name, over, line, needs = null, owns, cards, siblings, look = "page", press, foot, children }: {
+  name: string | null; over?: ReactNode; line: string | null; needs?: StrategyNeeds | null; owns: ReactNode;
   cards: readonly StrategyCardView[]; siblings: readonly Sibling[] | null; look?: keyof typeof LOOK; press: ReactNode; foot?: ReactNode; children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -138,6 +140,12 @@ function StrategyCard({ name, over, line, owns, cards, siblings, look = "page", 
           {over}
           {name !== null && <h4 className="m-0 font-sans text-[15px] font-semibold leading-[1.3] text-[color:var(--fg)]">{name}</h4>}
           {line !== null && <p className={TEXT}>{line}</p>}
+          {needs && (
+            <p className="m-0 mt-[4px] flex items-start gap-[8px] text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)] [text-wrap:pretty]">
+              <BracketMark bracket={needs.bracket} px={22} />
+              <span className="min-w-0"><strong className="font-semibold text-[color:var(--fg)]">{copy.needs.name(BRACKET_NAMES[needs.bracket])}</strong> {copy.needs.why(needs)}</span>
+            </p>
+          )}
         </div>
         {cards.length > 0 && (
           <div className={`flex flex-none flex-col gap-[7px] ${look === "page" ? "@[560px]:items-end" : "md:items-end"}`}>
@@ -267,7 +275,7 @@ export function IdeaCard({ idea, newestAsOf, ...way }: { idea: IdeaView; newestA
   const siblings = pick ? null : idea.cards.map(toSibling);
   return (
     <StrategyCard
-      name={idea.name} line={idea.pitch} owns={has ? <InDeck cards={idea.cards} has={has} /> : copy.own(pick ? pick.free : ownedOf(idea.cards), idea.cards.length)} cards={idea.cards} siblings={siblings}
+      name={idea.name} line={idea.pitch} needs={idea.needs ?? null} owns={has ? <InDeck cards={idea.cards} has={has} /> : copy.own(pick ? pick.free : ownedOf(idea.cards), idea.cards.length)} cards={idea.cards} siblings={siblings}
       look={pick === null ? "page" : pick.on ? "picked" : "sheet"}
       press={"pick" in way
         ? <button type="button" aria-label={copy.guided.pressAria(way.pick.on ? "remove" : idea.kind, idea.name)} onClick={way.pick.press} className={`${PRESS} cursor-pointer`}>{copy.guided.press[way.pick.on ? "remove" : idea.kind]}</button>

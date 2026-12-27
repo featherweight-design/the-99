@@ -144,6 +144,13 @@ describe("Guided v2 Ready (addendum-ready-trust R2 to R4)", () => {
     expect(screen.getByTestId("guided-weighed").textContent).toContain("Urza, Lord High Artificer");
   });
 
+  it("shows Unlimited with no route named", () => {
+    const w = copy.weighed;
+    render(<Weighed facts={{ ...facts, reach: { target: 5, reached: true, heldBy: null, plays: 5, extraTurns: ["Time Warp", "Temporal Mastery"] } }} commanderName={null} bracket={5} money="$1" />);
+    expect(screen.getByText(w.named(5, "Unlimited"))).toBeTruthy();
+    expect(screen.queryByText(w.extraTurnsLine(["Time Warp", "Temporal Mastery"]))).toBeNull();
+  });
+
   it("calls out a miss with the player's limit", () => {
     const w = copy.weighed;
     render(<MissedBracket picked={4} plays={3} why={w.missedWhy.ownedHigh} />);

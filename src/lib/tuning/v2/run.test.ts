@@ -369,6 +369,13 @@ describe("a run aimed at a strategy (handoff item 15)", () => {
     });
   });
 
+  it("raises a bracket below the one the strategy needs", async () => {
+    const strategies = given(card("New A"));
+    s.strategies = { ...strategies, strategies: { ...strategies.strategies, ideas: strategies.strategies.ideas.map((i) => ({ ...i, needs: { bracket: 5, out: 1, past: 1, of: 1, why: "lands" } })) } } as typeof s.strategies;
+    await press({ wire: aim({ bracket: { choice: "keep", target: 3 } }) });
+    expect(s.started[0]![4]).toMatchObject({ v2: { bracket: { choice: "up", target: 5 } } });
+  });
+
   it("gives the credits back, and counts no miss, when the bracket leaves out every card before the model is asked", async () => {
     s.strategies = given(card("gc"));
     s.returned = 9;

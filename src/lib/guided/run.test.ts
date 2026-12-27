@@ -57,7 +57,8 @@ vi.mock("./v2/run", () => ({ beginGuidedV2: (...a: unknown[]) => v2.begin(...a) 
 vi.mock("./intro-seen", () => ({ markGuidedIntroSeen: (...a: unknown[]) => v2.introMark(...a) }));
 
 const strategiesFor = vi.hoisted(() => vi.fn());
-vi.mock("../commander-strategies/build", () => ({ strategiesForRun: (...a: unknown[]) => strategiesFor(...a) }));
+const bracketFor = vi.hoisted(() => vi.fn(async (): Promise<number | null> => null));
+vi.mock("../commander-strategies/build", () => ({ strategiesForRun: (...a: unknown[]) => strategiesFor(...a), bracketForRun: bracketFor }));
 
 import { withoutRemoved, beginGuided, beginV2, type GuidedPicks } from "./run";
 import { strategiesCopy } from "../copy/strategies";
@@ -364,6 +365,19 @@ describe("beginV2 with words checks the pick before the read", () => {
     // The plan's key with no whole deck behind it is no pick at all.
     expect(await beginV2("u1", "d1", picks("plan"), "more lands", env, new Date())).toMatchObject({ ok: false });
     expect(v2.begin).not.toHaveBeenCalled();
+  });
+
+  it("builds at the bracket a strategy needs whatever was sent, and refuses Unlimited no strategy needs", async () => {
+    strategiesFor.mockResolvedValue([{ id: "deck", kind: "build" }]);
+    bracketFor.mockResolvedValueOnce(5);
+    await beginV2("u1", "d1", { ...picks("plan"), bracket: 3, strategies: ["deck"] }, "", env, new Date());
+    expect(v2.begin).toHaveBeenLastCalledWith("u1", "d1", expect.objectContaining({ bracket: 5 }), [], env, expect.anything());
+    v2.begin.mockClear();
+    // A strategy was picked, and it needs no bracket.
+    expect(await beginV2("u1", "d1", { ...picks("lands-matter"), bracket: 5, strategies: ["deck"] }, "", env, new Date())).toEqual({ ok: false, reason: "notOffered" });
+    expect(await beginV2("u1", "d1", { ...picks("lands-matter"), bracket: 5 }, "", env, new Date())).toEqual({ ok: false, reason: "notOffered" });
+    expect(v2.begin).not.toHaveBeenCalled();
+    strategiesFor.mockReset();
   });
 
   it("hands the selected decks on, kept to well-formed ids (Take cards from your decks?)", async () => {

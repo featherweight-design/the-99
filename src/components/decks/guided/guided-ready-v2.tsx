@@ -51,7 +51,7 @@ export function ThemesFact({ themes, fallbackKey }: { themes: readonly ReadyThem
 }
 
 /** A limit the player set kept the deck short of its bracket: a call-out in the warning ink under the facts, the bracket picked, then the one it plays as and why. */
-export function MissedBracket({ picked, plays, why }: { picked: 2 | 3 | 4; plays: 2 | 3 | 4; why: string }) {
+export function MissedBracket({ picked, plays, why }: { picked: 2 | 3 | 4 | 5; plays: 2 | 3 | 4 | 5; why: string }) {
   const w = copy.weighed;
   return (
     <div data-testid="guided-missed-bracket" className="flex items-start gap-[10px] rounded-[10px] border border-solid border-[color:color-mix(in_oklab,var(--warning)_40%,var(--border))] bg-[color:color-mix(in_oklab,var(--warning)_8%,var(--surface-sunken))] p-[12px_14px]">
@@ -72,7 +72,7 @@ function combosLine(combos: readonly (readonly string[])[]) {
 }
 
 /** How the deck got to its bracket: what put it there leads, then the Game Changer count. On a miss, the bracket it plays as with no route named. */
-function bracketRow(facts: GuidedFacts, picked: 2 | 3 | 4) {
+function bracketRow(facts: GuidedFacts, picked: 2 | 3 | 4 | 5) {
   const w = copy.weighed;
   const r = facts.reach;
   const plays = r && !r.reached ? (r.plays ?? picked) : picked;
@@ -83,9 +83,10 @@ function bracketRow(facts: GuidedFacts, picked: 2 | 3 | 4) {
   // The reach read counts commanders; facts.gameChangers holds the 99 only, so runs stored before it fall back to that.
   const gcs = r?.gameChangers ?? facts.gameChangers;
   const gcRoute = plays === 3 ? gcs.length > 0 : plays === 4 && gcs.length > 3;
-  const gc = w.bracketLine(gcs, plays === picked ? facts.gcMax : GAME_CHANGER_LIMIT[plays], plays, facts.combos && combos.length === 0);
+  const gc = w.bracketLine(gcs, plays === picked || plays === 5 ? facts.gcMax : GAME_CHANGER_LIMIT[plays], plays, facts.combos && combos.length === 0);
   const name = w.named(plays, BRACKET_NAMES[plays]);
-  if (!r?.reached || plays < 3) return { head: w.bracket(name), line: gc, mark };
+  // A deck its strategy takes past High-Power is there through that strategy's own cards, which none of these routes names.
+  if (!r?.reached || plays < 3 || plays === 5) return { head: w.bracket(name), line: gc, mark };
   const high = plays === 4;
   const routes = [
     ...(high && combos.length > 0 ? [{ name: combos.length === 1 ? w.routes.comboOne : w.routes.combos, line: combosLine(combos) }] : []),
@@ -106,7 +107,7 @@ export function Weighed({ facts, commanderName, bracket, money, moneyLine, winsS
   winsShown?: boolean;
   /** Null when the run did not store it: the read row then has no honest head and is left out. */
   commanderName: string | null;
-  bracket: 2 | 3 | 4;
+  bracket: 2 | 3 | 4 | 5;
   /** The money row's head, as the pool mode words it. */
   money: string;
   /** New deck's example: the spare copies are another player's. */

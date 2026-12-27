@@ -9,7 +9,9 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 
+import type { Bracket } from "../../lib/bracket/types";
 import { localDay } from "../../lib/copy/credits";
+import { BRACKET_NAMES } from "../../lib/copy/deck-analysis";
 import { deckDescriptionCopy } from "../../lib/copy/deck-description";
 import { strategyFocusCopy, strategyName } from "../../lib/copy/strategy-focus";
 import type { StrategyKey } from "../../lib/strategy/score";
@@ -24,6 +26,7 @@ import { BracketMark } from "./bracket-mark";
 import { HIGHLIGHT_MS, TuningNotesField, type HighlightTail } from "./tuning-notes-field";
 import { BUSY_HOST, waiting } from "../ui/pending-mark";
 import { SteadyLabel } from "../ui/steady-label";
+import { UNAVAILABLE_OUTLINED } from "../ui/button";
 import { ArrowLabel } from "../ui/chevron";
 
 const copy = suggestedChangesV2Copy.intake;
@@ -60,7 +63,7 @@ export function SuggestedChangesIntake({
   /** Step 3's body: the shipped Kept for this deck box, mounted by the panel that saves it. */
   restrictions: ReactNode;
   /** Aimed at a strategy: its missing cards set the count, so that step goes, and the limits say which of them they leave out. */
-  toward?: { missing: number; out: readonly string[] } | null;
+  toward?: { missing: number; out: readonly string[]; needs?: { name: string; bracket: Bracket } | null } | null;
 }) {
   const [tail, setTail] = useState<HighlightTail | null>(null);
   // The chip just tapped wears the accent ring for the same beat its words stay highlighted in the box.
@@ -157,9 +160,10 @@ export function SuggestedChangesIntake({
                         key={`${o.choice}:${o.target}`}
                         type="button"
                         aria-pressed={on}
+                        disabled={o.off}
                         data-sc-bracket-choice={`${o.choice}:${o.target}`}
                         onClick={() => onBracket(i)}
-                        className={`flex min-h-[44px] items-center gap-[7px] rounded-[8px] border border-solid py-[4px] pr-[10px] pl-[6px] text-left text-[12.5px] leading-[1.3] ${
+                        className={`${UNAVAILABLE_OUTLINED} disabled:cursor-default flex min-h-[44px] items-center gap-[7px] rounded-[8px] border border-solid py-[4px] pr-[10px] pl-[6px] text-left text-[12.5px] leading-[1.3] ${
                           on
                             ? "border-[color:var(--accent)] bg-[color:var(--elevated)] font-semibold text-[color:var(--fg)]"
                             : "border-[color:var(--border)] bg-[color:var(--surface-sunken)] font-normal text-[color:var(--fg-muted)] hover:text-[color:var(--fg-body)]"
@@ -171,7 +175,7 @@ export function SuggestedChangesIntake({
                     );
                   })}
                 </div>
-                <p data-sc-bracket-note="" className="text-[12px] leading-[1.5]" style={{ color: "var(--fg-muted)" }}>{chosen.note}</p>
+                <p data-sc-bracket-note="" className="text-[12px] leading-[1.5]" style={{ color: "var(--fg-muted)" }}>{toward?.needs ? aim.bracketSet(toward.needs.name, BRACKET_NAMES[toward.needs.bracket]) : chosen.note}</p>
               </div>
             ) : null}
           </div>

@@ -57,6 +57,15 @@ describe("StrategyIdeas", () => {
     expect(within(screen.getByText("job of Card 1").closest("li")!).getByText("owned")).toBeInTheDocument();
   });
 
+  it("says the bracket a strategy needs, and why", () => {
+    const [walkers] = view().ideas;
+    const { unmount } = draw(view({ ideas: [{ ...walkers!, needs: { bracket: 5, out: 5, past: 5, of: 13, why: "lands" } }] }));
+    expect(screen.getByText("Needs Unlimited.").parentElement!.textContent).toBe("Needs Unlimited. 5 of its 13 cards are mass land denial, and lower brackets leave them out.");
+    unmount();
+    draw(view({ ideas: [{ ...walkers!, needs: { bracket: 4, out: 1, past: 1, of: 9, why: "turns" } }] }));
+    expect(screen.getByText("Needs High-Power.").parentElement!.textContent).toBe("Needs High-Power. 1 of its 9 cards takes an extra turn, and lower brackets leave it out.");
+  });
+
   it("builds with the strategy it is on, and the typical one carries none", () => {
     draw();
     expect(screen.getByRole("link", { name: "Build with Reanimator and graveyard" })).toHaveAttribute("href", "/decks?commander=boss");

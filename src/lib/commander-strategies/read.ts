@@ -1,12 +1,13 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { db } from "../../db";
-import { cards, collectionItems, commanderStrategies, commanderSupport, commanderSupportCards } from "../../db/schema";
+import { cardBracketFlags, cards, collectionItems, commanderStrategies, commanderSupport, commanderSupportCards } from "../../db/schema";
 import type { Availability } from "../decks/availability";
 import type { PriceFact } from "../cards/price-fact";
+import { strategyNeeds, type BracketMarks } from "./kept";
 import { typicalName, typicalThemes, TYPICAL_CARDS } from "./typical";
 import type { CommanderStrategiesView, StrategyCardView, StrategyToBuild } from "./types";
 
-type CardFact = Pick<StrategyCardView, "name" | "imageUri" | "owned">;
+type CardFact = Pick<StrategyCardView, "name" | "imageUri" | "owned"> & { marks?: BracketMarks };
 /** What the database holds of a commander's strategies, before the page's own art, claims and prices are laid over the cards. */
 export type StoredStrategies = {
   support: { decks: number; tags: (typeof commanderSupport.$inferSelect)["tags"]; line: string | null } | null;
@@ -30,7 +31,7 @@ export async function readCommanderStrategies(userId: string, commanderOracleId:
       .orderBy(asc(commanderStrategies.position)),
   ]);
   const ids = [...new Set([...keyCards.map((c) => c.oracleId), ...ideas.flatMap((i) => i.cards.map((c) => c.oracleId))])];
-  const facts = ids.length === 0 ? [] : await strategyCardsQuery(userId, ids);
+  const facts = ids.length === 0 ? [] : await readStrategyCards(userId, ids);
   return {
     support: support?.decks ? { ...support, decks: support.decks } : null,
     keyCards,
@@ -53,7 +54,20 @@ export function strategyToBuildQuery(commanderOracleId: string, id: string) {
     .limit(1);
 }
 
-/** The cards' names and art, and whether the reader owns each. Exported so a test can read its SQL. */
+/** What a catalog row says of a card's bracket, with `cardBracketFlags` joined. */
+export const MARK_COLUMNS = {
+  gameChanger: cards.gameChanger, category: cards.gameChangerCategory, landDenial: cardBracketFlags.massLandDenial, extraTurn: cardBracketFlags.extraTurn,
+};
+export const marksOf = (m: { gameChanger: boolean | null; category: string | null; landDenial: boolean | null; extraTurn: boolean | null }): BracketMarks => ({
+  gameChanger: m.gameChanger === true, fastMana: m.gameChanger === true && m.category === "fastmana", landDenial: m.landDenial === true, extraTurn: m.extraTurn === true,
+});
+
+/** The strategies' cards as `strategiesView` lays them out. */
+export async function readStrategyCards(userId: string, ids: string[]) {
+  return (await strategyCardsQuery(userId, ids)).map(({ gameChanger, category, landDenial, extraTurn, ...card }) => ({ ...card, marks: marksOf({ gameChanger, category, landDenial, extraTurn }) }));
+}
+
+/** The cards' names and art, their bracket marks, and whether the reader owns each. Exported so a test can read its SQL. */
 export function strategyCardsQuery(userId: string, ids: string[]) {
   return db.select({
     oracleId: cards.oracleId,
@@ -61,7 +75,8 @@ export function strategyCardsQuery(userId: string, ids: string[]) {
     imageUri: cards.imageUri,
     // Aliased and qualified: Drizzle drops the table from a column inside a single-table select's projection.
     owned: sql<boolean>`exists (select 1 from ${collectionItems} ci where ci.user_id = ${userId} and ci.oracle_id = ${cards}.oracle_id and ci.quantity > 0)`,
-  }).from(cards).where(inArray(cards.oracleId, ids));
+    ...MARK_COLUMNS,
+  }).from(cards).leftJoin(cardBracketFlags, eq(cardBracketFlags.oracleId, cards.oracleId)).where(inArray(cards.oracleId, ids));
 }
 
 /** Every card the strategies name, for the page's one art, claim and price read. */
@@ -80,7 +95,7 @@ export function strategiesView(
   const view = (oracleId: string): StrategyCardView[] => {
     const fact = stored.cards.get(oracleId);
     return fact ? [{
-      oracleId, ...fact, imageUri: over.art.get(oracleId) ?? fact.imageUri,
+      oracleId, name: fact.name, owned: fact.owned, imageUri: over.art.get(oracleId) ?? fact.imageUri,
       availability: over.availability.get(oracleId) ?? null, price: over.prices.get(oracleId) ?? null,
     }] : [];
   };
@@ -97,6 +112,7 @@ export function strategiesView(
       id: i.id, kind: i.kind, role: i.role, name: i.name, pitch: i.pitch, why: i.why, early: i.early, catch: i.catch,
       hingeOracleId: i.hingeOracleId,
       hinge: i.hingeOracleId ? (stored.cards.get(i.hingeOracleId)?.name ?? null) : null,
+      needs: strategyNeeds(i, (id) => stored.cards.get(id)?.marks),
       cards: i.cards.flatMap((c) => view(c.oracleId).map((v) => ({ ...v, job: c.job }))),
     })),
   };

@@ -136,4 +136,38 @@ describe("GuidedSheet strategies", () => {
     fireEvent.click(within(box()).getByRole("button", { name: copy.read.removeAria(deck.name) }));
     expect(document.activeElement?.textContent).toBe(strategyIdeasCopy.less);
   });
+
+  describe("a strategy that needs a bracket", () => {
+    const wipes: IdeaView = { ...idea("wipes", "build", [card("w"), card("x")]), needs: { bracket: 5, out: 1, past: 1, of: 2, why: "lands" } };
+    const turns: IdeaView = { ...idea("turns", "add", [card("t")]), needs: { bracket: 4, out: 1, past: 1, of: 1, why: "turns" } };
+    const withNeeds = read({ offered: offer([wipes, turns, side]) });
+    const rows = () => within(screen.getByRole("radiogroup", { name: copy.bracket.q })).getAllByRole("radio") as HTMLButtonElement[];
+
+    it("sets it, turns the others off, the highest of two", () => {
+      let sent: GuidedPicks | null = null;
+      sheet(withNeeds, { onConfirm: (p) => { sent = p; } });
+      press("add", turns);
+      press("build", wipes);
+      fireEvent.click(next());
+      expect(rows().map((r) => [r.getAttribute("aria-checked"), r.disabled])).toEqual([["false", true], ["false", true], ["false", true], ["true", false]]);
+      expect(screen.getByText(ideasCopy.bracketSet(wipes.name, "Unlimited"))).toBeTruthy();
+      expect(screen.getByText(ideasCopy.unlimited(1, wipes.name))).toBeTruthy();
+      fireEvent.click(rows()[1]!);
+      fireEvent.click(screen.getByRole("button", { name: copy.next.cards }));
+      fireEvent.click(screen.getByRole("button", { name: ideasCopy.confirm }));
+      expect(sent).toMatchObject({ bracket: 5, strategies: ["wipes", "turns"] });
+    });
+
+    it("goes back to the strategies from the bracket, and gives the player's own back when it goes", () => {
+      sheet(withNeeds);
+      press("add", turns);
+      fireEvent.click(next());
+      // High-Power is one of the three it always offers, so no fourth row.
+      expect(rows().map((r) => r.getAttribute("aria-checked"))).toEqual(["false", "false", "true"]);
+      fireEvent.click(screen.getByRole("button", { name: ideasCopy.change }));
+      press("remove", turns);
+      fireEvent.click(next());
+      expect(rows().map((r) => [r.getAttribute("aria-checked"), r.disabled])).toEqual([["false", false], ["true", false], ["false", false]]);
+    });
+  });
 });

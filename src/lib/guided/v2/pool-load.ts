@@ -58,6 +58,8 @@ async function readOwnedCards(userId: string, commanderIds: readonly string[], h
  */
 export async function loadDraftPool(userId: string, deckId: string, deck: GuidedDeck, opts: {
   bracket: 1 | 2 | 3 | 4 | 5;
+  /** What the strategies' own cards are held to, when they take the deck past `bracket`. */
+  strategyBracket?: 1 | 2 | 3 | 4 | 5;
   mode: PoolMode;
   chips: readonly WordsChip[];
   themeTypes: readonly string[];
@@ -143,7 +145,7 @@ export async function loadDraftPool(userId: string, deckId: string, deck: Guided
   const first = [...opts.pinned, ...opts.chips.flatMap((c) => (c.rule.kind === "keep" ? [c.rule.oracleId] : []))];
   const judged = judgeStrategyCards(
     (opts.strategies ?? []).map((s) => ({ ...s, cards: s.cards.filter((c) => !deck.commanderIds.includes(c.oracleId)) })),
-    { mode: opts.mode, bracket: opts.bracket, budgetCents: opts.budgetCents ?? null, first }, (id) => rowOf.get(id)?.spare === true, (id) => {
+    { mode: opts.mode, bracket: opts.strategyBracket ?? opts.bracket, budgetCents: opts.budgetCents ?? null, first }, (id) => rowOf.get(id)?.spare === true, (id) => {
       const r = rowOf.get(id);
       return r && (first.includes(id) || !outside(r)) ? { cents: r.cents, gameChanger: r.gameChanger, fastMana: r.fastMana, landDenial: r.landDenial === true, extraTurn: r.extraTurn === true } : undefined;
     });

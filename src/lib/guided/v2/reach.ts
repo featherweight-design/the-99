@@ -33,6 +33,9 @@ export function lands(target: 3 | 4, counts: ReachCounts): boolean {
   return reaches(target, counts) && !(target === 3 ? v.violatesB3 : v.violatesB4);
 }
 
+/** Past High-Power on what the counts hold; mass land denial, which they leave out, is past it too. */
+export const violatesHighPower = (counts: ReachCounts): boolean => violationsFor({ ...counts, massLandDenial: 0, loops: 0 }).violatesB4;
+
 /** Why a deck that missed its bracket missed it: something the player set (only their cards, Buy some's per-card cap, the budget,
  *  their words), or nothing (code's miss, which the run logs). */
 export type ReachHeldBy = "owned" | "cap" | "budget" | "words" | null;
@@ -42,7 +45,7 @@ export type ReachKind = "gameChangers" | "fastMana" | "extraTurns" | "combo";
 export type ReachFacts = {
   target: 1 | 2 | 3 | 4 | 5; reached: boolean; heldBy: ReachHeldBy;
   /** For Ready (`ReadyReach`): the bracket the finished deck reads as, and what it holds that the rules count, by card name. */
-  plays?: 2 | 3 | 4; gameChangers?: string[]; extraTurns?: string[]; fastMana?: string[]; comboCards?: string[][];
+  plays?: 2 | 3 | 4 | 5; gameChangers?: string[]; extraTurns?: string[]; fastMana?: string[]; comboCards?: string[][];
 };
 
 /** The bracket a deck reads as by the analysis's arithmetic, held to the three a guided build can be shown as. */

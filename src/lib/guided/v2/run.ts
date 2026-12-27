@@ -25,7 +25,7 @@ import { planManaBase, type Basic } from "./mana";
 import { budgetCardCap, PROTECT_SHOWN_MAX_CENTS, type DraftPoolCard } from "./pool";
 import { loadDraftPool, loadReachFlags, type ReachFlags } from "./pool-load";
 import { buildDraftPrompt, draftReplySchema, type DraftReply } from "./prompt";
-import { lands, playsAs, reachCounts, reaches, reachRoutes, type ReachFacts, type ReachHeldBy, type ReachRoute } from "./reach";
+import { lands, playsAs, violatesHighPower, reachCounts, reaches, reachRoutes, type ReachFacts, type ReachHeldBy, type ReachRoute } from "./reach";
 import { checkDraft, isWinCon, type DraftChecked } from "./validate";
 import { draftFacts, RUN_THEMES_MAX, runThemes } from "./facts";
 import { cachedCommanderRead, type ReadCacheDeps } from "./read-cache";
@@ -293,6 +293,9 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
   const models = deps.models ?? V2_DEFAULT_MODELS;
   const now = deps.now?.() ?? new Date();
   if (!POOL_MODES.includes(picks.poolMode) || ![1, 2, 3, 4, 5].includes(picks.bracket)) return { ok: false, reason: "notOffered" };
+  // A strategy that needs Unlimited is built like High-Power, plus its own cards that go beyond it (Hugh, 2026-12-26).
+  const beyond = picks.bracket === 5 && (picks.strategies ?? []).length > 0;
+  const within = beyond ? 4 : picks.bracket;
   const budgetCents = picks.poolMode === "budget" ? picks.budgetCents : null;
   if (picks.poolMode === "budget" && (!Number.isInteger(budgetCents) || budgetCents! < BUDGET_MIN_CENTS || budgetCents! > BUDGET_MAX_CENTS)) return { ok: false, reason: "notOffered" };
   await reapGuided(userId, deckId, now);
@@ -335,7 +338,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
   const promptFor = (read: CommanderRead | null, combos: readonly (readonly string[])[] = []) => buildDraftPrompt({
     commanders, read, strategy: { label: pick.label, blurb: pick.blurb, cards: planned?.cards }, otherThemes: planned ? [] : strategies.filter((s) => s.key !== pick.key).map((s) => s.label),
     beside: beside && { label: beside.name, blurb: strategyBlurb(beside), cards: beside.cards },
-    bracket: picks.bracket, mode: picks.poolMode, budgetCents, chips, words: resolved?.text.trim() || null, pool, nonlandTarget: body - 34, reasonWords: models.trim?.reasonWords, keySentences: models.trim?.keySentences,
+    bracket: within, beyond, mode: picks.poolMode, budgetCents, chips, words: resolved?.text.trim() || null, pool, nonlandTarget: body - 34, reasonWords: models.trim?.reasonWords, keySentences: models.trim?.keySentences,
     combos,
   });
 
@@ -365,7 +368,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       return report;
     };
     try {
-      pool = await loadDraftPool(userId, deckId, deck, { bracket: picks.bracket, mode: picks.poolMode, chips, themeTypes, store, pinned, strategies: picks.strategies, onStrategyOut: (out) => { strategyOut = out; }, budgetCents, poolMax: models.trim?.poolMax, pullDecks: picks.pullDeckIds ?? [], ...(budgetCents !== null ? { cardCapCents: budgetCardCap(budgetCents) } : {}) });
+      pool = await loadDraftPool(userId, deckId, deck, { bracket: within, strategyBracket: picks.bracket, mode: picks.poolMode, chips, themeTypes, store, pinned, strategies: picks.strategies, onStrategyOut: (out) => { strategyOut = out; }, budgetCents, poolMax: models.trim?.poolMax, pullDecks: picks.pullDeckIds ?? [], ...(budgetCents !== null ? { cardCapCents: budgetCardCap(budgetCents) } : {}) });
       report.poolSize = pool.length;
       // Nothing to draft from: failed before any call, so nothing is billed and the run's credits come back (a failed run is
       // refunded, `finishGuided`), so a retry on the same picks costs nothing. The pool reads the EDHREC index and the player's
@@ -399,7 +402,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       // At High-Power a two-card combo is one way into the bracket: the draft sees the ones the pool can build, so it names one
       // code can check. A failed read leaves the other routes.
       let poolCombos: string[][] = [];
-      if (picks.bracket === 4) {
+      if (within === 4) {
         try {
           poolCombos = (await combosOf(pool.filter((c) => !c.land).map((c) => c.oracleId), deck.commanderIds)).map((c) => [...c]);
         } catch (err) {
@@ -413,7 +416,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       const draftOut = await (deps.draftCall ?? liveDraftCall(models.draft, models.trim?.draftEffort))(promptFor(read, poolCombos.filter((c) => !c.some((id) => routeOnly.has(id)))));
       if (draftOut.usage) billed.push({ model: models.draft, usage: draftOut.usage, step: "draft", effort: models.trim?.draftEffort ?? null });
       if (!draftOut.ok) return await fail(draftOut.errorClass);
-      const checkOpts = { body, bracket: picks.bracket, mode: picks.poolMode, budgetCents, landReserveCents: 0, chips, uncast: read?.uncast === true, freeKinds: read?.freeKinds ?? [] };
+      const checkOpts = { body, bracket: within, mode: picks.poolMode, budgetCents, landReserveCents: 0, chips, uncast: read?.uncast === true, freeKinds: read?.freeKinds ?? [] };
       let checked = checkDraft(draftOut.value, pool, checkOpts);
       let calls: 1 | 2 = 1;
       await stage(handle, "checking", { cards: checked.picks.filter((p) => !p.land).length });
@@ -453,7 +456,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       const banned = new Set<string>();
       // The combos the check broke up, for the wait (one piece taken out can break several).
       let combosBroken = 0;
-      if (picks.bracket < 4) {
+      if (within < 4) {
         try {
           for (let round = 0; round < COMBO_ROUNDS; round++) {
             const combos = await combosOf(checked.picks.map((p) => p.oracleId), deck.commanderIds);
@@ -490,8 +493,8 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
         lastCombos = await combosOf(ids, deck.commanderIds);
         return reachCounts([...deck.commanderIds, ...ids].flatMap((id) => byPoolId.get(id) ?? flagsOf.get(id) ?? []), lastCombos.length);
       };
-      if (picks.bracket === 3 || picks.bracket === 4) {
-        const target = picks.bracket;
+      if (within === 3 || within === 4) {
+        const target = within;
         try {
           flagsOf = await reachFlags(deck.commanderIds);
           let counts = await countsOf(checked.picks.map((p) => p.oracleId));
@@ -562,7 +565,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       }
       report.reach = reach;
       report.checked = checked;
-      await stage(handle, "lands", { swaps: report.applied.length, ...(picks.bracket < 4 ? { combosBroken } : {}), ...(led ? { strategyHeld: ledIn(checked.picks) } : {}) });
+      await stage(handle, "lands", { swaps: report.applied.length, ...(within < 4 ? { combosBroken } : {}), ...(led ? { strategyHeld: ledIn(checked.picks) } : {}) });
 
       // The mana base is code over a catalog read; if that read fails, the draft goes in without it and the fill's own lands
       // stay (a short draft leaves the fill's cards it does not replace, `draft.ts`), rather than losing the paid draft.
@@ -600,7 +603,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       let draft = manaBuilt ? topUpFree(drafted, body, pool, startDeck.filter((r) => pinned.has(r.oracleId)), banned, stillShort.length ? fillsShort : undefined, stillShort.reduce((n, t) => n + Math.max(0, t.target - t.have), 0)) : drafted;
       // Code's own adds (the mana base's nonbasics, the free top-up) were never in the combo check: one more look, and a combo
       // they complete loses the piece code added, a land's slot going to a basic.
-      if (picks.bracket < 4 && manaBuilt) {
+      if (within < 4 && manaBuilt) {
         try {
           const picked = new Set(checked.picks.map((p) => p.oracleId));
           const combos = await combosOf(draft.map((d) => d.oracleId), deck.commanderIds);
@@ -615,7 +618,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
       await stage(handle, "saving", manaBuilt ? { lands: draft.filter((d) => d.land).reduce((n, d) => n + d.quantity, 0) } : {});
       // At bracket 4 a combo may stay, and Ready says when the deck holds one: one more read, a help like the rest.
       let combos = false;
-      if (picks.bracket >= 4) {
+      if (within >= 4) {
         try {
           combos = (await combosOf(draft.map((d) => d.oracleId), deck.commanderIds)).length > 0;
         } catch (err) {
@@ -647,6 +650,12 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
             gameChangers: marked((f) => f.gameChanger), extraTurns: marked((f) => f.extraTurn === true), fastMana: marked((f) => f.fastMana),
             comboCards: lastCombos.map((c) => c.map((id) => nameOf.get(id) ?? "a card")),
           };
+          if (beyond) {
+            // Only the strategy's own cards take it past High-Power: without them Ready shows the bracket it does play as, and the
+            // strategy's own list there says why each is out.
+            const past = ids.some((id) => byPoolId.get(id)?.landDenial) || violatesHighPower(final);
+            reach = { ...reach, target: 5, reached: past, heldBy: null, plays: past ? 5 : plays };
+          }
           report.reach = reach;
         } catch (err) {
           reportSurvived("guided.final-bracket", err);
@@ -659,7 +668,7 @@ export async function beginGuidedV2(userId: string, deckId: string, picks: V2Pic
         const why = strategyOut.get(id) ?? (banned.has(id) ? "bracket" : null);
         return why ? [[id, why] as const] : [];
       }));
-      const facts = !manaBuilt ? null : draftFacts({ checked, draft, pool, basicIds, read, bracket: picks.bracket, chips, criticSwaps: report.applied.length, combos, reach, pullDecks: picks.pullDeckIds ?? [], strategyOut: missing });
+      const facts = !manaBuilt ? null : draftFacts({ checked, draft, pool, basicIds, read, bracket: within, chips, criticSwaps: report.applied.length, combos, reach, pullDecks: picks.pullDeckIds ?? [], strategyOut: missing });
       const written = await finishGuided(handle, {
         status: "done", pairs: [], drops: [], buyTotalCents: checked.spentCents + mana.spentCents, bracketBefore: null, bracketAfter: null,
         calls, refunded: false, plan: checked.plan, draft, facts, themes,

@@ -298,6 +298,28 @@ describe("beginGuidedV2 themes beyond the offer", () => {
     expect(finish.mock.calls[0][1]).toMatchObject({ facts: { strategyOut: { o2: "price" } } });
   });
 
+  it("builds a strategy that needs Unlimited like High-Power, and stores whether it got there", async () => {
+    const wipe = { id: "deck", kind: "build" as const, name: "Rocks", pitch: "p.", wins: "w.", turns: "", early: "", catch: "", hingeOracleId: null, cards: [{ oracleId: "o1", job: "j" }] };
+    const build = async (pool: DraftPoolCard[]) => {
+      finish.mockClear();
+      poolLoad.mockResolvedValue(pool);
+      const { users, draftCall } = drafting();
+      const begun = await beginGuidedV2("u", "d", { ...picks, bracket: 5, strategyKey: "plan", strategies: [wipe] }, [], {} as NodeJS.ProcessEnv, { draftCall, readCall, combosOf: noCombos, reachFlags: noFlags, models });
+      if (!begun.ok) throw new Error(begun.reason);
+      await begun.run();
+      return { user: users[0]!, facts: (finish.mock.calls[0][1] as { facts: { reach: Record<string, unknown> } }).facts };
+    };
+    const past = await build([card(1, { keep: true, strategy: true, landDenial: true }), card(3)]);
+    expect(start.mock.calls[0][2]).toMatchObject({ bracketTarget: 5 });
+    expect(poolLoad.mock.calls[0][3]).toMatchObject({ bracket: 4, strategyBracket: 5 });
+    expect(past.user).toContain("BRACKET 4 (High-Power)");
+    expect(past.user).toContain("go past this bracket on purpose");
+    expect(past.facts.reach).toMatchObject({ target: 5, reached: true, heldBy: null, plays: 5 });
+    // Without them it isn't Unlimited.
+    const short = await build([card(1), card(3)]);
+    expect(short.facts.reach).toMatchObject({ target: 5, reached: false, heldBy: null, plays: 2 });
+  });
+
   it("starts on the commander's own theme no card count offered, by our label, and still asks for it when the read fails", async () => {
     const { users, draftCall } = drafting();
     const begun = await beginGuidedV2("u", "d", lands, [], env, { draftCall, readCall: async () => ({ ok: false, errorClass: "timeout" }), combosOf: noCombos, models });

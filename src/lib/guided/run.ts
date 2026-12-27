@@ -26,7 +26,7 @@ import { finishGuided, guidedStartBlocked, reapGuided, startGuided, type GuidedH
 import type { ReadyTheme } from "./ready-v2";
 import { guidedV2Enabled } from "./v2/flag";
 import { markGuidedIntroSeen } from "./intro-seen";
-import { strategiesForRun } from "../commander-strategies/build";
+import { bracketForRun, strategiesForRun } from "../commander-strategies/build";
 import { PLAN_KEY } from "../commander-strategies/plan";
 import type { RunStrategy } from "../commander-strategies/types";
 import { reportSurvived } from "../sentry/survived";
@@ -242,7 +242,8 @@ export type GuidedV2Start = (userId: string, deckId: string, picks: GuidedPicks,
  * Past the read's own gate or daily count the words still go to the draft as text.
  */
 export const beginV2: GuidedV2Start = async (userId, deckId, picks, words, env, now) => {
-  if (!isBracketTarget(picks.bracket) || !isPoolMode(picks.poolMode)) return { ok: false, reason: "notOffered" };
+  // Unlimited is only ever a picked strategy's, checked once they are found below.
+  if (!(isBracketTarget(picks.bracket) || (picks.bracket === 5 && picks.strategies)) || !isPoolMode(picks.poolMode)) return { ok: false, reason: "notOffered" };
   if (picks.poolMode === "budget" && (!Number.isInteger(picks.budgetCents) || picks.budgetCents! < BUDGET_MIN_CENTS || picks.budgetCents! > BUDGET_MAX_CENTS)) return { ok: false, reason: "notOffered" };
   // A dead pending run is reaped first, or it reads as in flight (`guidedStartBlocked`).
   await reapGuided(userId, deckId, now);
@@ -256,6 +257,10 @@ export const beginV2: GuidedV2Start = async (userId, deckId, picks, words, env, 
     if (found === null) return { ok: false, reason: "notOffered" };
     strategies = found;
   }
+  // A strategy that needs a bracket sets it (Hugh, 2026-12-26), whatever was sent.
+  const set = await bracketForRun(strategies);
+  const bracket = set ?? picks.bracket;
+  if (set === null && !isBracketTarget(bracket)) return { ok: false, reason: "notOffered" };
   if (words.trim() !== "") {
     if (!deck) return { ok: false, reason: "notFound" };
     // A plain theme of the commander read (`label:`) is checked against the cached read at the start (`beginGuidedV2`).
@@ -273,7 +278,7 @@ export const beginV2: GuidedV2Start = async (userId, deckId, picks, words, env, 
   // Loaded on use: the v2 run carries its own model calls and catalog reads, which a v1 run never needs.
   const { beginGuidedV2 } = await import("./v2/run");
   const begun = await beginGuidedV2(userId, deckId, {
-    strategyKey: picks.strategyKey, bracket: picks.bracket, poolMode: picks.poolMode,
+    strategyKey: picks.strategyKey, bracket: bracket as 2 | 3 | 4 | 5, poolMode: picks.poolMode,
     budgetCents: picks.poolMode === "budget" ? picks.budgetCents : null, kept: picks.kept, direction: words.trim() === "" ? null : words, themes: picks.themes,
     pullDeckIds: pullDeckIds(picks.pullDeckIds), strategies,
   }, chips, env, { now: () => now });

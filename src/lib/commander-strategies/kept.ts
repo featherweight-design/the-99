@@ -1,10 +1,12 @@
 import { FAST_MANA_LIMIT, GAME_CHANGER_LIMIT } from "../bracket/rules";
 import { CARD_CAP_CENTS } from "../precons/upgrade/constants";
 import type { PoolMode } from "../guided/constants";
-import type { StrategyKind } from "./types";
+import type { StrategyKind, StrategyNeeds } from "./types";
 
 /** What decides whether a build can keep a strategy's card. `cents`: what a new copy costs now (`cheapestNow`); null when nobody sells one. */
-export type StrategyCardFacts = { cents: number | null; gameChanger: boolean; fastMana: boolean; landDenial: boolean; extraTurn: boolean };
+export type StrategyCardFacts = { cents: number | null } & BracketMarks;
+/** What the bracket rules read of a card. */
+export type BracketMarks = { gameChanger: boolean; fastMana: boolean; landDenial: boolean; extraTurn: boolean };
 export type KeepLimits = { mode: PoolMode; bracket: 1 | 2 | 3 | 4 | 5; budgetCents: number | null;
   /** Cards the build keeps whatever the strategies say (the player's own and Keep cards): they use the limits up first. */
   first?: readonly string[] };
@@ -45,4 +47,44 @@ export function judgeStrategyCards(strategies: readonly Strategy[], limits: Keep
 /** The cards `judgeStrategyCards` keeps. */
 export function keptStrategyCards(...args: Parameters<typeof judgeStrategyCards>): Set<string> {
   return new Set([...judgeStrategyCards(...args)].flatMap(([id, out]) => (out === null ? [id] : [])));
+}
+
+/** Leaving out this share of a strategy's cards takes it apart: of the first 213 strategies, 7 lose as much at Clash or below High-Power. */
+const TAKEN_APART = 0.3;
+
+/**
+ * The bracket a strategy can't do without, or null when Battlecruiser already keeps it whole enough. Judged by the build's own rule
+ * (`judgeStrategyCards`) on the brackets alone: a bracket takes a strategy apart when it leaves out the card it leans on, or about a third of its cards.
+ */
+export function strategyNeeds(strategy: Strategy, marksOf: (id: string) => BracketMarks | undefined): StrategyNeeds | null {
+  const known = new Set(strategy.cards.map((c) => c.oracleId).filter((id) => marksOf(id) !== undefined));
+  const outAt = (bracket: 2 | 3 | 4) => {
+    const judged = judgeStrategyCards([strategy], { mode: "cap", bracket, budgetCents: null }, () => true, (id) => {
+      const marks = marksOf(id);
+      return marks && { cents: 0, ...marks };
+    });
+    return [...known].filter((id) => judged.get(id) === "bracket");
+  };
+  const IS = {
+    lands: (id: string) => marksOf(id)!.landDenial,
+    turns: (id: string) => marksOf(id)!.extraTurn,
+    changers: (id: string) => marksOf(id)!.gameChanger,
+  };
+  let needs: StrategyNeeds | null = null;
+  for (const bracket of [2, 3, 4] as const) {
+    const out = outAt(bracket);
+    if (out.length < known.size * TAKEN_APART && !out.includes(strategy.hingeOracleId ?? "")) break;
+    if (out.length === 0) break;
+    const why = (["lands", "turns", "changers"] as const).reduce((a, b) => (out.filter(IS[b]).length > out.filter(IS[a]).length ? b : a));
+    needs = { bracket: (bracket + 1) as 3 | 4 | 5, out: [...known].filter(IS[why]).length, past: out.length, of: known.size, why };
+  }
+  return needs;
+}
+
+/** The bracket the picked strategies set: the highest any of them needs, or null when the player's own pick stands. */
+export function bracketSetBy(strategies: readonly Strategy[], marksOf: (id: string) => BracketMarks | undefined): StrategyNeeds["bracket"] | null {
+  return strategies.reduce<StrategyNeeds["bracket"] | null>((top, s) => {
+    const own = strategyNeeds(s, marksOf)?.bracket ?? null;
+    return own !== null && own > (top ?? 0) ? own : top;
+  }, null);
 }

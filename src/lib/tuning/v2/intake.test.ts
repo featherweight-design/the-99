@@ -188,6 +188,18 @@ describe("usualFor", () => {
   });
 });
 
+describe("a bracket the run's strategy needs", () => {
+  const set = (...on: Parameters<typeof bracketCard>) => { const c = bracketCard(...on)!; return { on: c.options[pickIndex(c, { choice: "down", target: 1 })]!, open: c.options.filter((o) => !o.off).length }; };
+  it("is the one choice, past High-Power too, whatever was picked before", () => {
+    expect(set([3], 5)).toMatchObject({ on: { choice: "up", target: 5 }, open: 1 });
+    expect(set([1, 2], 4)).toMatchObject({ on: { choice: "up", target: 4 }, open: 1 });
+  });
+  it("leaves a deck already there where it is", () => {
+    expect(set([4, 5], 5)).toMatchObject({ on: { choice: "keep", target: 5, low: 4 }, open: 1 });
+    expect(set([5], 4)).toMatchObject({ on: { choice: "keep", target: 5 }, open: 1 });
+  });
+});
+
 describe("pickIndex", () => {
   it("holds a choice by identity across readings, and falls back to Keep when it is gone", () => {
     const at2 = bracketCard([2])!;

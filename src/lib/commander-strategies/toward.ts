@@ -1,7 +1,7 @@
 import { priceOf, priceState } from "../cards/price-fact";
 import { strategyIdeasCopy } from "../copy/strategy-ideas";
 import type { DeckStrategies } from "./deck";
-import type { StrategyCardView, StrategyKind } from "./types";
+import type { StrategyCardView, StrategyKind, StrategyNeeds } from "./types";
 
 /** Suggested changes aimed at a strategy (handoff item 15): which cards come in. PURE, and the one rule for the form's own words and the run. */
 
@@ -16,6 +16,7 @@ export type Toward = {
   line: string | null; cards: readonly TowardCard[]; newestAsOf: Date | null;
   /** The commanders it is a strategy for. */
   leads: readonly string[];
+  needs?: StrategyNeeds | null;
 };
 /** Kept for this deck, as the form holds it and the run reads it. */
 export type TowardLimits = { capCents: number | null; sets: readonly string[]; ownedOnly: boolean; otherDecks?: boolean };
@@ -25,7 +26,7 @@ export function towardOf({ strategies: { typical, ideas }, newestAsOf, sets, lea
   const card = (c: StrategyCardView, why: string): TowardCard => ({ ...c, sets: sets[c.oracleId] ?? [], why });
   const idea = ideas.find((i) => i.id === id);
   const toward: Toward | null = idea
-    ? { id, name: idea.name, kind: idea.kind, line: idea.pitch, cards: idea.cards.map((c) => card(c, c.job)), newestAsOf, leads }
+    ? { id, name: idea.name, kind: idea.kind, line: idea.pitch, cards: idea.cards.map((c) => card(c, c.job)), newestAsOf, leads, needs: idea.needs }
     : id === TYPICAL && typical
       ? {
         id, name: typical.name ?? strategyIdeasCopy.typical, kind: null, line: typical.line,

@@ -44,7 +44,7 @@ export function YouWrote({ text, clamp, className = "", label = copy.wrote }: { 
 export function runPicks(run: GuidedState) {
   return {
     strategy: run.strategyLabel,
-    bracket: run.bracketTarget as 2 | 3 | 4,
+    bracket: run.bracketTarget as 2 | 3 | 4 | 5,
     pool: copy.pool[run.poolMode],
   };
 }
