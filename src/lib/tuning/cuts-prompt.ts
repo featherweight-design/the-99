@@ -23,7 +23,8 @@ import type { CutsPack, CutsPackCard } from "./cuts-evidence";
  * 10 (2026-12-25): no wording change; the second look faults a cut whose reason missed what the card gives the commander or the plan.
  * 11 (2026-12-26): no wording change; the second look reads the plan's cards by their text.
  * 12 (2026-12-27): told to write American English, and the evidence spells it so: a reason read "Colourless 2-mana rock".
- * 13 (2026-12-27): "enters tapped" may be said of any card whose text says it, not only a land.
+ * 13 (2026-12-27): "enters tapped" may be said of any card whose text says it, not only a land, and a card that hits every creature
+ * is read against the deck's own payoffs before it is called a sweeper.
  */
 export const CUTS_PROMPT_VERSION = 13;
 

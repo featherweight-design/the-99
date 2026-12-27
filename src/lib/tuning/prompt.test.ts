@@ -632,12 +632,11 @@ describe("buildPromptV2", () => {
     expect(user.endsWith("\nComing in (2): Cultivate; Kodama's Reach.")).toBe(true);
   });
 
-  it("tells the cut stage what each card coming in is for, and nothing when no reason is known", () => {
-    const cuts = { ...stage, list: "cuts" as const, comingIn: ["Cultivate"] };
-    const { user } = buildPromptV2(pack, { ...cuts, comingInFor: [{ card: "Cultivate", why: "Two lands\nat once." }] });
-    expect(user).toContain("\nWhat each is for:\n- Cultivate: Two lands at once.\n");
-    expect(user).toContain(`at most ${CLASH_CUTS_KEPT} of them may be cards of that kind`);
-    expect(buildPromptV2(pack, cuts).user).not.toContain("What each is for");
+  it("tells the cut stage to keep the kind of card an addition works off, and nothing when none does", () => {
+    const cuts = { ...stage, list: "cuts" as const, comingIn: ["Payoff"] };
+    const { user } = buildPromptV2(pack, { ...cuts, comingInFor: [{ card: "Payoff", words: "Each sorcery you cast deals 2 damage." }] });
+    expect(user).toContain(`Payoff works off instants and sorceries: at most ${CLASH_CUTS_KEPT} of your cuts may be instants and sorceries.`);
+    expect(buildPromptV2(pack, { ...cuts, comingInFor: [{ card: "Body", words: "A cheap creature." }] }).user).not.toContain("of your cuts may be");
   });
 
   it("asks a denominator of a count of games or of the deck, not of what a card does, and v10 keeps its rule", () => {

@@ -16,6 +16,7 @@ import { z } from "zod";
 import { deckDescriptionCopy } from "../copy/deck-description";
 import { WIN_NOTE_MAX } from "../how-deck-wins/words";
 import type { WinPlan } from "../how-deck-wins/plan";
+import { mayClash } from "./clash";
 import { CLASH_CUTS_KEPT, TUNING_MODEL } from "./limits";
 import { PLAN_LINE, planBlock, WINS_LINE } from "./plan-line";
 import { playerText, PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
@@ -61,7 +62,7 @@ export const lookSchema = z.object({
   /** What the commander's text and the player's words want to happen, before any card is judged. Absent with nothing going out. */
   wants: z.string().optional(),
   out: z.array(weighed).optional(),
-  /** Absent unless cards are coming in and going out. */
+  /** Absent unless asked for (`CLASH_LINE`). */
   clashes: z.array(clash).optional(),
   flags: z.array(flag),
 });
@@ -74,10 +75,10 @@ const WEIGH_LINES = [
   `Then "out", one entry for each card going out, in order: "gives", at most 15 words, is what that card's text does toward any of those, read as if no reason had been given and worked out from what it causes at the table, not from whether it deals damage, draws or matches a theme itself; write "nothing" when it does nothing toward them. A card that limits, stops, taps or restricts what others do gives a payoff that punishes others for not doing it exactly what it needs, and a partial limit counts: one that closes off only some of their choices, such as attacks on you alone, still leaves more of them undone. Read each card against the cards listed as staying in the deck too: one that sets several of them off at once, or one of them many times over, gives them exactly what they need. Damage to every creature does that beside a card that passes on the damage a creature takes: it is the deck's finisher there, never only a board wipe, even though the creatures die, so a reason that calls it a wipe that works against the plan has "missed" it. A small effect on a single target that sets one off once is still only removal. Then "reason": "nothing_to_miss" when gives is nothing, or is only what any card of its kind gives any deck (removal, mana, a body, card draw), or only that it is one more artifact, creature, legendary card or member of the deck's type, which most of the deck already is; "admits_it" when the reason given owns up to that and argues it is still the weaker card; "missed" when the reason leaves it out or denies it, so a player who acts on it would lose part of the plan without being told. A line with no reason given is "missed" only when that is a main part of the plan, and a card the player asked to take out, by name or by kind, is never "missed". Never also flag a card marked "missed".`,
 ];
 
-/** Asked only when cards are coming in too: each cut can be sound alone while together they take out what an addition works off (run 91a84985, 2026-12-26). */
+/** Asked only when too many cuts are of a kind an addition works off (`mayClash`): each cut can be sound alone while together they take out what an addition works off (run 91a84985, 2026-12-26). */
 const CLASH_LINE = `Then "clashes": read the cards going out as a set against each card coming in. When a card coming in pays off, or its reason counts on, the deck having many of one kind of card, such as instants and sorceries, artifacts, tokens or creatures of one type, and more than ${CLASH_CUTS_KEPT} of the cards going out are that kind, add one entry: "card" is the card coming in, "needs" the kind in a few words, "cuts" every card going out of that kind, and "put_back" the ones of those to keep in the deck, the best for this deck first, until only ${CLASH_CUTS_KEPT} are left to cut. Go by each card's type line and text. A kind that most of the deck already is, such as creatures in a creature deck, is no clash, and neither is a card coming in that works without the kind. Leave "clashes" empty when there is none, and never also flag a card for this.`;
 
-const systemOf = (rules: readonly string[], weighs: boolean, both: boolean) => [
+const systemOf = (rules: readonly string[], weighs: boolean, clashes: boolean) => [
   "You check a finished set of suggested deck changes for a Magic: The Gathering Commander player before they see it. The cards are already chosen. You are given each card's real rules text, and you look only for mistakes.",
   PLAYER_TEXT_SYSTEM_RULE,
   "Flag a line only when a player who acts on it would be misled, and you can point to the words that prove it:",
@@ -88,7 +89,7 @@ const systemOf = (rules: readonly string[], weighs: boolean, both: boolean) => [
   "- It goes against another line: a cut takes out a card that an addition's reason depends on, or a card going out does the job asked for better than one coming in.",
   ...rules,
   ...(weighs ? WEIGH_LINES : []),
-  ...(both ? [CLASH_LINE] : []),
+  ...(clashes ? [CLASH_LINE] : []),
   "Otherwise do not flag a reason that is true but leaves something out, loose wording a player would read rightly, matters of taste, a claim about the rest of the deck that you were not given the cards to check, a combo it names (those come from a combo database), or a line you merely would not have chosen. Most sets have no mistake, and an empty list is the usual answer.",
   'fix: "reword" when the card is still a sound suggestion and only its reason is wrong, with the corrected reason in "reason": one or two short sentences, plain words, American English, no em-dashes, no percentages, no signed figures, no counts of games, never a promise of winning, never a bracket. Keep a quotation of the words the player typed when it is still true. The corrected reason stands alone and argues for the change: why to add a card coming in, why to cut a card going out. "drop" when the true reason would argue against the change, or no good reason is left.',
   'argues: for a card coming in, with a corrected reason only. Read it back as the player will: "for" when it gives them grounds to add it, "against" when it tells them the card works against the deck or the plan, or gives them no reason to want it. Stating its mana cost, or a smaller drawback beside a real reason, is still "for".',
@@ -120,7 +121,7 @@ export function buildLookPrompt(input: {
     lines.length === 0 ? [] : ["", heading, ...lines.map((l) => `- ${cardFacts(l.card)}\n  ${l.reason === null ? "No reason given: judge only whether the change itself is wrong" : `Reason given: ${l.reason}`}`)];
   const words = (heading: string, text: string | null, max: number) => (text && text.trim() !== "" ? ["", playerText(heading, text, max)] : []);
   return {
-    system: systemOf([...(input.wins ? [WINS_LINE] : []), ...(input.intent?.trim() ? [PLAN_LINE] : [])], input.cuts.length > 0, input.cuts.length > 0 && input.adds.length > 0),
+    system: systemOf([...(input.wins ? [WINS_LINE] : []), ...(input.intent?.trim() ? [PLAN_LINE] : [])], input.cuts.length > 0, input.cuts.length > 0 && mayClash(input.adds.map((l) => ({ card: l.card.name, words: l.card.text ?? "" })), input.cuts.map((l) => l.card.typeLine))),
     user: [
       "Commander:", ...input.commanders.map((c) => `- ${cardFacts(c)}`),
       ...(input.wins ? ["", ...planBlock(input.wins)] : []),

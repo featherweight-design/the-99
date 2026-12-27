@@ -6,6 +6,7 @@ import { WIN_NOTE_MAX } from "../how-deck-wins/words";
 import { playerText, PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 import type { EvidencePack } from "./evidence";
 import { ASK_PER_LIST, CLASH_CUTS_KEPT } from "./limits";
+import { kindsWorkedOff } from "./clash";
 import { comboLine } from "./combo-line";
 import { keptPlanNames, PLAN_LINE, planBlock, SWEEP_LINE, WINS_LINE } from "./plan-line";
 import { noteDate } from "./note-date";
@@ -77,8 +78,8 @@ export type PromptV2Stage = {
   aim: BracketAim | null;
   /** The cut stage only: the additions coming in, by name (H2: what call 1 kept). */
   comingIn?: readonly string[];
-  /** Each addition's short reason: what the cut stage must leave the cards for. */
-  comingInFor?: readonly { card: string; why: string }[];
+  /** Each addition's reason, read for the kind of card it works off. */
+  comingInFor?: readonly { card: string; words: string }[];
   /** Which of `comingIn` are Game Changers, tagged where they are listed. */
   comingInGameChangers?: ReadonlySet<string>;
   /** A refill: what this list kept so far, and each rejected card with the reason in its rule's own words (`reasonFor`). */
@@ -136,7 +137,7 @@ export function buildPromptV2(pack: EvidencePack, stage: PromptV2Stage): PromptV
   ].join("\n");
   const user = [
     step,
-    ...(stage.list === "cuts" ? [comingInBlockV2(stage.comingIn ?? [], stage.comingInGameChangers), ...comingInForBlock(stage)] : []),
+    ...(stage.list === "cuts" ? [comingInBlockV2(stage.comingIn ?? [], stage.comingInGameChangers), ...clashLines(stage)] : []),
     ...(stage.refill ? [refillBlockV2(stage)] : []),
   ].join("\n");
   return { system, cachedUser: shared.user, user };
@@ -231,14 +232,10 @@ function comingInBlockV2(adds: readonly string[], gameChangers?: ReadonlySet<str
   return ["", `Coming in (${adds.length}): ${adds.map((a) => (gameChangers?.has(a) ? `${a} [${GAME_CHANGER_TAG}]` : a)).join("; ")}.`].join("\n");
 }
 
-/** Prompt v26: what each card coming in is for, so the cuts do not take out what it works off. */
-function comingInForBlock(stage: PromptV2Stage): string[] {
-  const lines = (stage.comingInFor ?? []).filter((l) => l.why.trim() !== "");
-  if (lines.length === 0) return [];
-  return [
-    "", "What each is for:", ...lines.map((l) => `- ${l.card}: ${oneLine(l.why)}`),
-    `Before you choose, note which of these work off a kind of card the deck runs, such as instants and sorceries, artifacts, sacrifice fodder or creatures of one type. Then read your cuts as a set: at most ${CLASH_CUTS_KEPT} of them may be cards of that kind, so the deck keeps what the new card needs. Make the rest of the cuts elsewhere.`,
-  ];
+/** Prompt v26: the kinds of card the additions work off, so the cuts do not take them out (`clash.ts`). */
+function clashLines(stage: PromptV2Stage): string[] {
+  return kindsWorkedOff(stage.comingInFor ?? []).map(({ kind, cards }) =>
+    `${cards.join(", ")} ${cards.length === 1 ? "works" : "work"} off ${kind}: at most ${CLASH_CUTS_KEPT} of your cuts may be ${kind}.`);
 }
 
 /** The refill's question (spec §5.1, arm C): what stands, what fell and why, and exactly the shortfall. */

@@ -93,10 +93,15 @@ describe("prepareLook", () => {
     expect((await prepareLook({ ...input, cuts: [] }))!.system).not.toContain('"missed"');
   });
 
-  it("reads the cuts as a set only when cards are coming in too", async () => {
-    expect((await prepareLook(input))!.system).toContain('Then "clashes"');
-    expect((await prepareLook({ ...input, adds: [] }))!.system).not.toContain('Then "clashes"');
-    expect((await prepareLook({ ...input, cuts: [] }))!.system).not.toContain('Then "clashes"');
+  it("asks about clashes only when more cuts than may go are of a kind an addition works off", async () => {
+    const cards = (text: string, type: string): typeof read => async (ids) => new Map(ids.map((id) => [id, { ...facts(id), text: id === "In" ? text : "", typeLine: type }]));
+    const cuts = ["Out", "Out 2", "Out 3", "Out 4"].map((oracleId) => ({ oracleId, reason: "Slow." }));
+    const asked = async (text: string, type: string, n = 4) => (await prepareLook({ ...input, read: cards(text, type), cuts: cuts.slice(0, n) }))!.system.includes('Then "clashes"');
+    const payoff = "Whenever you cast an instant or sorcery spell, draw a card.";
+    expect(await asked(payoff, "Instant")).toBe(true);
+    expect(await asked(payoff, "Instant", 3)).toBe(false);
+    expect(await asked(payoff, "Creature")).toBe(false);
+    expect(await asked("Destroy target artifact.", "Artifact")).toBe(false);
   });
 
   it("sends the player's words as player text", async () => {

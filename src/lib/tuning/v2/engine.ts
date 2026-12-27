@@ -632,8 +632,8 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     await run("additionsRefill", "add", { list: "additions", n, ask: short, aim: args.aim, refill: { kept: names(additions), rejected: rejected(additions) } });
   }
 
-  /** What the additions of these names are for, in their own short reasons. */
-  const whyOf = (cards: readonly string[]) => additions.kept.filter((l) => cards.includes(l.card)).map((l) => ({ card: l.card, why: l.rationaleShort }));
+  /** What the additions of these names are for, in their own reasons. */
+  const whyOf = (cards: readonly string[]) => additions.kept.filter((l) => cards.includes(l.card)).map((l) => ({ card: l.card, words: l.rationale }));
 
   /** The cut call, asked `ask`, shown `comingIn`; true when it ended well. */
   async function cutCall(ask: number, comingIn: string[]): Promise<boolean> {
