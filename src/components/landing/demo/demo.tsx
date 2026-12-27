@@ -538,7 +538,7 @@ export function Demo({ art, publicPages, upgrade, guided = null }: { art: readon
     const cardsOpen = stepOpensCards(data, cardData, at);
     const orig = c.steps[at > UPGRADE_AT && at < GUIDED_AT ? at - 1 : at] ?? c.steps[0];
     const run = data.upgrade?.panel.runs.find((r) => r.id === data.upgrade?.runId);
-    const line = at === GUIDED_AT ? c.guidedStep.line(guided?.deckName ?? "", guided?.budgetCents ? dollars(guided.budgetCents) : null) : at === UPGRADE_AT ? c.upgradeStep.line(DEMO_PLAYER, run?.pairs.length ?? 0) : index === 0 ? orig.line(DEMO_PLAYER, `${data.collection.totalCards.toLocaleString("en-US")} cards`, cardsOpen, data.collection.cards.length) : orig.line(DEMO_PLAYER, "");
+    const line = at === GUIDED_AT ? c.guidedStep.line(DEMO_PLAYER, guided?.deckName ?? "", guided?.budgetCents ? dollars(guided.budgetCents) : null) : at === UPGRADE_AT ? c.upgradeStep.line(DEMO_PLAYER, run?.pairs.length ?? 0) : index === 0 ? orig.line(DEMO_PLAYER, `${data.collection.totalCards.toLocaleString("en-US")} cards`, cardsOpen, data.collection.cards.length) : orig.line(DEMO_PLAYER, "");
     const last = index === total - 1;
     // Skip to the end from the last step skips nothing, so the end says nothing was skipped.
     const toEnd = () => go({ kind: "end", skippedFrom: last ? null : index });

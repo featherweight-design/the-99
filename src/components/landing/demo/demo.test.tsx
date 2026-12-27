@@ -139,7 +139,7 @@ describe("Try it's frame", () => {
     for (let i = 0; i < 4; i++) next();
     expect(screen.getByTestId("demo-step")).toHaveTextContent(c.step(5, 10));
     expect(stepHeading()).toHaveTextContent(c.guidedStep.title());
-    expect(screen.getByText(c.guidedStep.line("Thranduil", "$150"))).toBeInTheDocument();
+    expect(screen.getByText(c.guidedStep.line("Chandra", "Thranduil", "$150"))).toBeInTheDocument();
     expect(screen.getByText(c.guidedStep.stage)).toBeInTheDocument();
     expect(screen.getByText(landingCopy.credits.many(3))).toBeInTheDocument();
     expect(screen.getByTestId("body")).toHaveTextContent("body 10");
