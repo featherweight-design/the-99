@@ -1163,7 +1163,7 @@ describe("runTuning's v2 branch (plan 2026-10-27, P1 and PR 3)", () => {
   });
 
   it.each([
-    ["a count of 4", { requestedCount: 4 }],
+    ["a count of 0", { requestedCount: 0 }],
     ["a count of 16", { requestedCount: 16 }],
     ["a count that is text", { requestedCount: "5" }],
     ["a strategy beside a count", { requestedCount: 5, toward: "boss-1" }],

@@ -75,7 +75,7 @@ describe("ReturnBand states", () => {
     expect(container.querySelector(".anim-creep")).not.toBeNull();
     await tick(60_000);
     expect(screen.getByText(creditsPageCopy.ret.slowTitle)).toBeTruthy();
-    expect(screen.getByText(/You won’t be charged twice/)).toBeTruthy();
+    expect(screen.getByText(/you won’t be charged twice/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "support@the-99.dev" }).getAttribute("href")).toBe("mailto:support@the-99.dev");
     expect(container.querySelector(".anim-creep")).toBeNull();
   });

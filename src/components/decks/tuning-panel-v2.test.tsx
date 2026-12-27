@@ -173,10 +173,10 @@ describe("Suggested changes v2's 2-credit cue (Small items 7, SC-Cost)", () => {
   });
 
   it("no credits link while there is no way to get them, and earning is offered with weekly credits", async () => {
-    const { unmount } = await draw(withAllowance({ used: 1, limit: 1, reopensAt: null, nextAt: null, pack: 1 }), v2At());
+    const { unmount } = await draw(withAllowance({ used: 1, limit: 1, reopensAt: null, nextAt: null }), v2At());
     expect(hold()!.querySelector("[data-sc-hold-credits]")).toBeNull();
     unmount();
-    await draw(withAllowance({ used: 0, limit: 1, reopensAt: null, nextAt: null, weekly: true }), v2At());
+    await draw(withAllowance({ used: 1, limit: 1, reopensAt: null, nextAt: null, weekly: true }), v2At());
     expect(hold()!.querySelector("[data-sc-hold-credits]")!.textContent).toBe(sc.hold.earn);
   });
 
