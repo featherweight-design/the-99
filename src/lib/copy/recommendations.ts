@@ -270,6 +270,8 @@ export const recommendationsCopy = {
     // arithmetic: the card is already inside the role's own baseline, so buying
     // a second copy closes nothing.
     spokenForGroupLabel: 'Spoken for',
+    /** By owned's other groups. */
+    ownedGroups: { owned: 'Owned', missing: 'Not owned', proxy: 'Proxies' },
     // The group an unowned or spoken-for commander heads the list in (H28), above every role or
     // type section. It carries no clause: a commander closes no role's gap.
     commanderGroupLabel: (commanderCount: number) => (commanderCount > 1 ? 'Commanders' : 'Commander'),

@@ -5,11 +5,16 @@ import { CountStepper } from "./count-stepper";
 const props = { count: 3, fewerLabel: "Fewer", moreLabel: "More", countLabel: "Count", onStep: vi.fn(), onType: vi.fn() };
 
 describe("CountStepper on a coarse pointer", () => {
-  it("makes the row's three parts 44px slots: both buttons and the figure", () => {
+  it("makes the row's three parts slots 107px wide together, each hit no wider than its slot", () => {
     render(<CountStepper layout="row" {...props} />);
-    for (const name of ["Fewer", "More"]) expect(screen.getByRole("button", { name }).className).toContain("pointer-coarse:w-[44px]");
+    for (const name of ["Fewer", "More"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button.className).toContain("pointer-coarse:w-[36px]");
+      // A 44px-wide hit would reach into the count beside it, and a tap on the figure would step it.
+      expect(button.className).toContain("pointer-coarse:after:w-full!");
+    }
     const figure = screen.getByRole("textbox", { name: "Count" });
-    expect(figure.className).toContain("pointer-coarse:min-w-[44px]!");
+    expect(figure.className).toContain("pointer-coarse:min-w-[35px]!");
     expect(figure.closest("label")?.className).toContain("pointer-coarse:py-[12px]");
   });
 

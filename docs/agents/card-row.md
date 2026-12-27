@@ -17,8 +17,8 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   row, tile and cart line print its front face beside the `//` mark (`frontFaceName`), never the whole `A // B` and the mark; the whole name stays the
   press's accessible name and the Mana Pool line's. The auto tag, the lock
   mark and the ownership slot never fold. **The glint takes a filled dot's place at every width** (centred on its 8px slot, and the dot is not drawn; a dashed or
-  proxied row, and a stepper row, keep the dot and draw no glint there). The card preview on hover stays a fine pointer's. A basic land's stepper row and a read-only
-  precon row stay as they were. `over $N` folds into the buy tag's outline at every width, with its words in the tag's description and the key's item.
+  proxied row, and a stepper row, keep the dot and draw no glint there). The card preview on hover stays a fine pointer's. A basic land's stepper is as wide as the
+  pip track and ✕ column together (108px; 107px of 36px slots on a coarse pointer), so its auto tag ends where every other row's does; a read-only precon row stays as it was. `over $N` folds into the buy tag's outline at every width, with its words in the tag's description and the key's item.
   `ShoppingKey` is one grid (`cheaper stand-ins`, the friend-spare item's position, `press to add`, the outlined `over $N`). The deck's mark key names `foil` in every view when a
   row or tile in view draws the glint (a foil basic land is a tile only). `docs/superpowers/inventories/foil-row.json` holds the rows, at 390, 800, 900 and 1300, and `phone-one-line.json` the phone rows at 360, 390 and 430.
   The combo mark (PR 2 of the addendum) is the row's last mark, after the facts, folding with them: a card's two-card combo partner in this

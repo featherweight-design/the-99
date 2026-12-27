@@ -54,15 +54,16 @@ export function CountStepper({
     ? "absolute inset-x-0 bottom-0 z-20 flex h-[44px] items-center justify-between md:h-[32px] bg-[color:color-mix(in_oklab,var(--bg)_70%,transparent)]"
     : cell
       ? "inline-flex flex-none items-stretch overflow-hidden rounded-[9px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)]"
-      : "flex-none flex items-center";
+      : "flex-none flex items-center justify-end min-w-[108px] pointer-coarse:min-w-[107px]";
   const button = cell
     ? "flex h-[44px] w-[44px] md:h-[40px] md:w-[40px] items-center justify-center font-mono text-[16px] md:text-[15px] leading-none text-[color:var(--fg-body)] hover:text-[color:var(--fg)]"
     : band
     ? "flex h-[44px] w-[44px] md:h-[32px] md:w-[32px] items-center justify-center font-mono text-[15px] md:text-[13px] leading-none text-[color:var(--fg-body)] md:text-[color:var(--fg-faint)] md:group-hover:text-[color:var(--fg)] md:group-focus-within:text-[color:var(--fg)]"
     // A row is one 34px line at every width, so the row's buttons are the ✕'s 22x20 and a coarse pointer's 44px hit is
     // drawn past them (TOUCH_HIT), as on the ✕ that takes the − slot at 1. On a coarse pointer the button is itself the
-    // 44px-wide slot (the hit adds height only), so its hit never reaches the figure's.
-    : `flex h-[20px] w-[22px] items-center justify-center font-mono text-[13px] leading-none text-[color:var(--border-dashed)] active:text-[color:var(--fg-body)] group-hover:text-[color:var(--fg-body)] group-focus-within:text-[color:var(--fg-body)] pointer-coarse:w-[44px] ${TOUCH_HIT}`;
+    // 36px-wide slot (the hit adds height only), so its hit never reaches the figure's, and the three slots are as wide as the
+    // pip track and ✕ column of every other row, where the auto tag ends.
+    : `flex h-[20px] w-[22px] items-center justify-center font-mono text-[13px] leading-none text-[color:var(--border-dashed)] active:text-[color:var(--fg-body)] group-hover:text-[color:var(--fg-body)] group-focus-within:text-[color:var(--fg-body)] pointer-coarse:w-[36px] ${TOUCH_HIT} pointer-coarse:after:w-full!`;
   const ring =
     "cursor-pointer bg-transparent border-0 p-0 rounded-[6px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--accent)]";
   return (
@@ -85,12 +86,12 @@ export function CountStepper({
 /** A bounded count's end (`fewerOff`, `moreOff`): greyed over every rest and hover ink the layouts give. */
 const OFF = "cursor-default text-[color:var(--fg-disabled)]! group-hover:text-[color:var(--fg-disabled)]!";
 
-/** A coarse pointer's row figure is its own 44px slot between the − and + slots: 44px wide and tall, the extra height drawn past
+/** A coarse pointer's row figure is its own slot between the − and + slots: 35px wide and 44px tall, the extra height drawn past
  *  the 34px line by negative margins on a `<label>` around the input (an input has no pseudo-element to carry a hit, and a
  *  label's press focuses it), so a tap on the count opens the field instead of stepping it, and the focus underline stays
  *  under the digits. */
 const ROW_FIGURE_SLOT = "pointer-coarse:-my-[12px] pointer-coarse:py-[12px]";
-const ROW_FIGURE_COARSE = "pointer-coarse:min-w-[44px]!";
+const ROW_FIGURE_COARSE = "pointer-coarse:min-w-[35px]!";
 /** The `cell` group's figure: at least 44px wide, ruled off from the buttons either side (the board's `.stpr b`). */
 const CELL_FIGURE = "min-w-[44px] px-[4px] items-center border-x border-solid border-[color:var(--border)]";
 

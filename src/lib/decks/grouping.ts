@@ -57,6 +57,8 @@ export type DeckDetailCard = {
    */
   locked?: boolean;
   quantity: number;
+  /** By owned draws a partly owned stack as several rows: `quantity` is the row's copies, this the deck's. Absent on a whole row. */
+  stack?: number;
   auto: boolean;
   /**
    * Optional because six sites build this literal (optimistic reducers, tests,

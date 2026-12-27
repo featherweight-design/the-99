@@ -79,7 +79,7 @@ The new deck pays one of two prices: the cost of a second copy, or taking the ca
 | Mana staples (Mana Balance) | Hand-picked; spare copies first (`rankStaples`), price shown | Follows H1, H5, H8. H6: holding deck not named |
 | Bracket buy (`bracketBuys`; no screen offers it since 2026-12-22, an old tab may still send it) | May include a held copy over $12 in the set it buys | Follows H8 |
 | Precon upgrade results (`panelFor`, `readUpgrade`) | A held add draws the buy tag at a new copy's price and counts in `To buy`, never in `Already yours` | Follows H1 (the two figures counted it as owned until 2026-12-23) |
-| Shopping list | By role splits Spoken for by holding deck ("12 · in Elves", several decks last); By type / By tag name it in the row marker's tooltip | Follows H6 |
+| Shopping list | By role and By owned split Spoken for by holding deck ("12 · in Elves", several decks last); By type / By tag name it in the row marker's tooltip | Follows H6 |
 | Commander page, Role coverage + EDHREC synergy | Hand-picked; held copies show the count-only chip, never selected; synergy + adds a pick, nothing priced as a second copy | Follows H8; H6 count-only exception (C1) |
 | New deck pick tiles | Owned pick draws its capacity chip (`loadSelectedPicks` reads availability) | H6 count-only exception (C4) |
 | A new deck's partner sheet, from New deck, a commander's page or Help me choose (`loadPartnerChoices`) | Hand-picked; an owned partner with no free copy keeps its place under Yours and draws the count-only chip, in the row and in the slot | Follows H8; H6 count-only exception (the row and the 220px slot have no room for a name) |

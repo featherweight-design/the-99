@@ -26,6 +26,7 @@ import type { RecommendedMix } from "../../lib/decks/mix";
 import type { DeckDetailCard, DeckUnresolvedRow } from "../../lib/decks/grouping";
 import { cardCopies, groupByCardType, groupByRole, groupByTag, UNTAGGED_GROUP } from "../../lib/decks/grouping";
 import { hardDecks } from "../../lib/decks/availability";
+import { groupByOwned, spokenForHome } from "../../lib/decks/group-by-owned";
 import { useDeckCardTags } from "./deck-card-tags-handle";
 import { deckCardTagsCopy } from "../../lib/copy/deck-card-tags";
 import { TagGroupMenu } from "./tag-group-menu";
@@ -122,21 +123,9 @@ export function LockModeLine({ count }: { count: number }) {
 /** A By tag Shopping section's key: never one of the fixed keys ("commander", "spoken-for"), whatever the tag. */
 const tagSectionKey = (tag: string) => `tag:${tag}`;
 
-/**
- * Held copies L1 (H6): which Spoken for group a card goes in under By role. One per deck holding it, keyed by that
- * deck; a card more than one deck holds goes in the last group, counted; a card whose holders came back unnamed stays in
- * the plain group, whose clause names no deck.
- */
-export function spokenForHome(card: DeckDetailCard): { key: string; deck: string | null; many: number } {
-  const named = card.availability ? hardDecks(card.availability) : [];
-  if (named.length === 1) return { key: `spoken-for:${named[0].id}`, deck: named[0].name, many: 0 };
-  if (named.length > 1) return { key: "spoken-for:many", deck: null, many: named.length };
-  return { key: "spoken-for", deck: null, many: 0 };
-}
-
 export function receiptHome(
   card: DeckDetailCard,
-  grouping: "role" | "type" | "tag",
+  grouping: "role" | "type" | "tag" | "owned",
   tagsOf: (oracleId: string) => readonly string[] = () => [],
 ): { key: string; label: string } {
   if (grouping === "type") return { key: card.cardTypeGroup, label: card.cardTypeGroup };
@@ -145,6 +134,7 @@ export function receiptHome(
     const first = [...tagsOf(card.oracleId)].sort((a, b) => a.localeCompare(b))[0];
     return first ? { key: tagSectionKey(first), label: first } : { key: UNTAGGED_GROUP, label: deckCardTagsCopy.untagged };
   }
+  if (grouping === "owned" && !card.owned) return { key: "missing", label: recommendationsCopy.shopping.ownedGroups.missing };
   if (isSpokenFor(card)) return { key: spokenForHome(card).key, label: recommendationsCopy.shopping.spokenForGroupLabel };
   const role = SHOPPING_ROLE_ORDER.find((r) => r === card.role);
   return role ? { key: role, label: SHOPPING_ROLE_LABELS[role] } : { key: "other", label: roleLabels.other };
@@ -210,9 +200,9 @@ type DecklistProps = {
    *  stand-ins, the first over row's ⇄. */
   onLandTool?: (id: ToolId) => void;
   filter: "all" | "shopping";
-  grouping: "type" | "role" | "tag";
+  grouping: "type" | "role" | "tag" | "owned";
   onFilterChange: (f: "all" | "shopping") => void;
-  onGroupingChange: (g: "type" | "role" | "tag") => void;
+  onGroupingChange: (g: "type" | "role" | "tag" | "owned") => void;
   /** The phone unmounts the quick-add bar while a resolution expander is open. */
   onUnresolvedExpandedChange?: (expanded: boolean) => void;
   /** Number of untouched auto cards — passed to the group toolbar. */
@@ -740,8 +730,12 @@ export function Decklist({
   const anyTag = (deckTags?.groupAll.length ?? 0) > 0;
   // `No tag` folds once any tag exists, the Stats cards' head fold: open by default only while it is the whole list.
   const [untaggedOpen, setUntaggedOpen] = useState(false);
-  const groups =
-    grouping === "type"
+  // By owned: what to pull from the collection first, then what each other deck holds (H6), then what is not owned.
+  const ownedSections = grouping === "owned" ? groupByOwned(listedCards, compareCards) : null;
+  const clauseOf = new Map(ownedSections?.map((s) => [s.key, s] as const));
+  const groups: [string, DeckDetailCard[]][] =
+    ownedSections ? ownedSections.map((s) => [s.key, s.cards])
+    : grouping === "type"
       ? groupByCardType(listedCards, compareCards)
       : grouping === "tag"
         ? groupByTag(listedCards, tagsOf, compareCards)
@@ -978,8 +972,14 @@ export function Decklist({
             cards: groupCards,
           }))
         : [
-            ...shoppingRoleGroups,
-            ...(otherShoppingCards.length > 0
+            // By owned: the cards with no copy owned in one group, then Spoken for by deck as under By role. A stack
+            // owned in part stays whole in Spoken for here: its row already prices only the missing copies.
+            ...(grouping !== "owned"
+              ? shoppingRoleGroups
+              : missingCards.length > 0
+                ? [{ key: "missing", label: recommendationsCopy.shopping.ownedGroups.missing, cards: missingCards }]
+                : []),
+            ...(grouping !== "owned" && otherShoppingCards.length > 0
               ? [{ key: "other", label: roleLabels.other, cards: otherShoppingCards }]
               : []),
             // Held copies L1 (H6): one Spoken for group per deck holding its cards, most first; the plain group (no
@@ -1278,7 +1278,7 @@ export function Decklist({
                       shoppingFigure={figureFor(card.oracleId)}
                       inShopping
                       // Held copies L2 (H6): with no Spoken for groups to name the deck, the marker's tooltip does.
-                      nameHolder={grouping !== "role"}
+                      nameHolder={grouping !== "role" && grouping !== "owned"}
                       newestAsOf={newestAsOf}
                     />
                   );
@@ -1434,7 +1434,8 @@ export function Decklist({
               fold={untagged && anyTag ? { open: untaggedOpen, onToggle: () => setUntaggedOpen((o) => !o), panelId: "deck-untagged" } : undefined}
               headMenu={grouping === "tag" && !untagged ? <TagGroupMenu tag={label} /> : undefined}
               deckId={deckId}
-              label={untagged ? deckCardTagsCopy.untagged : label}
+              label={untagged ? deckCardTagsCopy.untagged : (clauseOf.get(label)?.label ?? label)}
+              gapClause={clauseOf.get(label)?.clause?.(cardCopies(groupCards.filter((c) => !isSpentCard(c))))}
               cards={groupCards}
               view={view}
               spentOracleIds={spentOracleIds}

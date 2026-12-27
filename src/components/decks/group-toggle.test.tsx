@@ -10,7 +10,7 @@ import { summarisePrices } from "../../lib/decks/price";
 import { deckStatsCopy } from "../../lib/copy/deck-stats";
 import { deckNotesCopy } from "../../lib/copy/deck-notes";
 import { cardCopies } from "../../lib/decks/grouping";
-import { DECK_GROUPING_ARIA } from "../../lib/copy/deck-sort";
+import { DECK_GROUPING_ARIA, DECK_GROUPING_LABELS } from "../../lib/copy/deck-sort";
 
 const provenance: ProvenanceForm = { behind: false, when: "Monday" };
 const summary: PriceSummary = { totalCents: 1240, pricedCopies: 6, totalCopies: 8 };
@@ -165,7 +165,7 @@ describe("GroupToggle view well (#349)", () => {
 // gap — in a toolbar whose wrapping this round is otherwise careful about.
 describe("GroupToggle's auto cluster at zero", () => {
   const row = () =>
-    screen.getByRole("radiogroup", { name: DECK_GROUPING_ARIA }).parentElement!.parentElement!;
+    screen.getByRole("radiogroup", { name: DECK_GROUPING_ARIA }).closest("div.order-4")!.parentElement!;
 
   const emptyChildren = () =>
     [...row().children].filter(
@@ -264,5 +264,23 @@ describe("GroupToggle's one-line toolbar (R4 D2)", () => {
       <GroupToggle {...props} filter="all" autoCount={3} autoControls={{ onClear: () => {}, onKeepAll: () => {} }} onLockModeChange={() => {}} />,
     );
     expect(container.innerHTML).not.toMatch(/@max-\[|@min-\[/);
+  });
+});
+
+describe("GroupToggle grouping", () => {
+  it("offers By owned on the switch, and hands the press on", () => {
+    const onGroupingChange = vi.fn();
+    render(<GroupToggle {...props} filter="all" onGroupingChange={onGroupingChange} />);
+    fireEvent.click(screen.getByRole("radio", { name: DECK_GROUPING_LABELS.owned }));
+    expect(onGroupingChange).toHaveBeenCalledWith("owned");
+  });
+
+  // Four segments and the sort need 1024px for one line: below it the same choice is a menu.
+  it("draws the switch from 1024px and a menu naming the current grouping below it", () => {
+    render(<GroupToggle {...props} grouping="owned" filter="all" />);
+    const menu = screen.getByRole("button", { name: `${DECK_GROUPING_ARIA}, ${DECK_GROUPING_LABELS.owned}, collapsed` });
+    expect(menu).toHaveTextContent(DECK_GROUPING_LABELS.owned);
+    expect(menu.closest("span.contents")).toHaveClass("lg:hidden");
+    expect(screen.getByRole("radiogroup", { name: DECK_GROUPING_ARIA }).closest("span")).toHaveClass("hidden", "lg:contents");
   });
 });

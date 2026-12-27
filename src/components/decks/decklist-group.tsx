@@ -61,6 +61,8 @@ interface DecklistGroupProps {
   fold?: { open: boolean; onToggle: () => void; panelId: string };
   /** A ⋮ at the head's end (a tag group: Rename tag, Delete tag). */
   headMenu?: ReactNode;
+  /** By owned's Spoken for groups: the count with the deck that holds them, as Shopping draws it. */
+  gapClause?: string;
 }
 
 /** Marks a group of the deck's cards: the Add a card dock shows only once the first one is in view (builder-shell). */
@@ -83,6 +85,7 @@ export function DecklistGroup({
   cardTail = null,
   fold,
   headMenu,
+  gapClause,
 }: DecklistGroupProps) {
   // The count does not wait for the undo: a spent slot is a receipt, not a
   // pending state, and a group that held its figure would be lying about its
@@ -112,6 +115,7 @@ export function DecklistGroup({
         toggle={fold}
         headingId={fold ? `${fold.panelId}-head` : undefined}
         menu={headMenu}
+        gapClause={gapClause}
       />
       {fold && !fold.open ? null : (<div id={fold?.panelId}>
 
