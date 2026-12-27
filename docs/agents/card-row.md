@@ -23,7 +23,8 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   row or tile in view draws the glint (a foil basic land is a tile only). `docs/superpowers/inventories/foil-row.json` holds the rows, at 390, 800, 900 and 1300, and `phone-one-line.json` the phone rows at 360, 390 and 430.
   The combo mark (PR 2 of the addendum) is the row's last mark, after the facts, folding with them: a card's two-card combo partner in this
   deck, commanders counted (`loadInDeckPartners`, the bracket's three §4.3b rules), spoken in the row's description and glossed `Two-card combo`
-  in the mark key when a list row in view draws it. `docs/superpowers/inventories/combo-row.json` holds its rows.
+  in the mark key when a row or tile in view draws it. `docs/superpowers/inventories/combo-row.json` holds its rows.
+  The Card view tile draws it too, last on the meta line (Hugh, 2026-12-26), and folds its marks into a `+N` by the room the line has left (`TileMarks`).
 
 ## From AGENTS.md (moved 2026-10-28)
 

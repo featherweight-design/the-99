@@ -66,8 +66,8 @@ export type DeckDetailCard = {
    */
   availability?: Availability | null;
   /**
-   * This card's two-card combo partner IN THIS DECK (the commanders count), for the row's combo
-   * mark; the most popular when there are several. Optional for the reason `availability` is,
+   * This card's two-card combo partner IN THIS DECK (the commanders count), for the row's and
+   * tile's combo mark; the most popular when there are several. Optional for the reason `availability` is,
    * and absent means no mark: a failed read draws what a card with no combo draws.
    */
   comboPartner?: { oracleId: string; name: string } | null;

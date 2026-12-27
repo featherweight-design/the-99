@@ -156,9 +156,9 @@ describe("the key's combo entry", () => {
     expect(ids(entries)).toContain("combo");
   });
 
-  it("draws no combo entry in Card view, whose tiles draw no combo mark", () => {
+  it("draws the combo entry in Card view, whose tiles draw the combo mark", () => {
     const entries = buildMarkKeyEntries({ cards: [partnered], filter: "all", inCardView: true });
-    expect(ids(entries)).not.toContain("combo");
+    expect(ids(entries)).toContain("combo");
   });
 });
 

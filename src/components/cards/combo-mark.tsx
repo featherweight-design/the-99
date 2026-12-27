@@ -5,7 +5,7 @@ import { ComboGlyph } from "./combo-glyph";
 import { FactTooltip } from "./fact-tooltip";
 
 /**
- * The combo mark, for the BROWSE hosts — `/collection`'s row and tile — and, with `scope="deck"`, the deck row, where it
+ * The combo mark, for the BROWSE hosts — `/collection`'s row and tile — and, with `scope="deck"`, the deck tile and the deck row, where it
  * joins the bracket marks as the last mark and folds with them (card rows addendum L1, PR 2).
  *
  * ONE GLYPH, NO SENTENCE. The revised handoff splits the feature by what a host is for:
@@ -25,7 +25,7 @@ export function ComboMark({
   otherPartners = 0,
   /**
    * What the partner is to this card: `collection`, both owned (the browse hosts); `deck`, both
-   * in the deck the row belongs to (the deck row), where owning is not the claim.
+   * in the deck the row or tile belongs to, where owning is not the claim.
    */
   scope = "collection",
 }: {

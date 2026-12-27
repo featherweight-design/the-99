@@ -84,7 +84,7 @@ export const comboAwarenessCopy = {
   },
 
   /**
-   * The deck row's combo mark (single-line row PR 2): the partner is IN THIS DECK, the commanders
+   * The deck row's and tile's combo mark (single-line row PR 2): the partner is IN THIS DECK, the commanders
    * counted, owned or not, so `You own both` would be false there. Settled by /copy-review,
    * 2026-10-15; the lead is the shipped noun, and the second sentence is the deck scope.
    */
