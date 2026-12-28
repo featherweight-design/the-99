@@ -96,6 +96,29 @@ describe("usedFills", () => {
   });
 });
 
+describe("a line with a blank line in it", () => {
+  const two = row("src/lib/copy/a.ts#line", "Here {who} zorks.\n\nZork two.\n\nZork three.", { placeholders: ["who"], fills: ["who"] });
+  const to = (typed: string) => settled(two, typed);
+  it("takes an edit that keeps, joins or drops its paragraphs", () => {
+    for (const next of ["Here  zorks.\n\nZork two.\n\nZork three.", "{who} zorks.\n\nZork two.\n\nZork three.", "Here {who} zorks. Zork two."]) {
+      expect(to(next)).toBe(next);
+      expect(check(two, to(next)).problems).toEqual([]);
+    }
+  });
+  it("writes what a taken-out paragraph or one Backspace leaves as one blank line", () => {
+    expect(to("Zork one.\n\n\n\nZork three.")).toBe("Zork one.\n\nZork three.");
+    expect(to("Zork one.\nZork two.")).toBe("Zork one.\n\nZork two.");
+    expect(to("\n\nZork two.")).toBe("Zork two.");
+  });
+  it("keeps single breaks single, and refuses a break the line does not use", () => {
+    const list = row("src/lib/copy/a.ts#list", "3 Zork\n1 Plinth");
+    expect(settled(list, "3 Zork\n2 Plinth")).toBe("3 Zork\n2 Plinth");
+    expect(check(list, "3 Zork\n2 Plinth").problems).toEqual([]);
+    expect(check(list, "3 Zork\n\n2 Plinth").problems).toEqual(["a line break in the text"]);
+    expect(check(row("src/lib/copy/a.ts#x", "Zork"), "Zork\none").problems).toEqual(["a line break in the text"]);
+  });
+});
+
 describe("a whole piece", () => {
   const note = row("src/lib/copy/news-posts.ts#newsPostsCopy.fixture.note", "Zork one.\n\nZork two.");
   const went = row("src/lib/copy/news-posts.ts#newsPostsCopy.fixture.went", "Zork one.\n\nZork two.");

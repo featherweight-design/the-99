@@ -9,13 +9,37 @@ export type Match = { row: EditorRow; how: "exact" | "pattern" };
 /** A pattern needs this many fixed LETTERS, or `{n}` and `{name}` would match every line on the page. */
 const MIN_LITERAL = 3;
 
-/** Longer text is matched exactly only: a pattern with several holes backtracks badly on a long line it does not fit. */
-const MAX_PATTERN_TEXT = 240;
+/** Text longer than this fits a pattern only when the pattern's own words are most of it: "{n} cards in {where}" must not claim a paragraph. */
+const LONG_TEXT = 240;
 
 const squash = (s: string) => s.replace(/\s+/g, " ").trim();
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const letters = (s: string) => (s.match(/\p{L}/gu) ?? []).length;
 
-type Pattern = { row: EditorRow; re: RegExp; literal: number };
+/** The fixed text around a template's fill-ins: "Add {n} cards" is ["Add ", " cards"]. */
+const piecesOf = (text: string) => text.split(/\{[^{}]+\}/);
+
+/**
+ * What each fill-in reads when the text is this template, or null when it is not: every fixed piece in order, at least one
+ * character between two, the first and last at the ends. One pass with no backtracking, so a paragraph costs no more than a label.
+ */
+function capture(pieces: readonly string[], text: string): string[] | null {
+  const last = pieces.length - 1;
+  if (!text.startsWith(pieces[0]) || !text.endsWith(pieces[last])) return null;
+  const end = text.length - pieces[last].length;
+  const out: string[] = [];
+  let at = pieces[0].length;
+  for (let i = 1; i < last; i++) {
+    const found = text.indexOf(pieces[i], at + 1);
+    if (found === -1) return null;
+    out.push(text.slice(at, found));
+    at = found + pieces[i].length;
+  }
+  if (end <= at) return null;
+  out.push(text.slice(at, end));
+  return out;
+}
+
+type Pattern = { row: EditorRow; pieces: string[]; literal: number };
 
 export type RowIndex = { exact: Map<string, EditorRow[]>; patterns: Pattern[] };
 
@@ -35,10 +59,10 @@ export function indexRows(rows: readonly EditorRow[]): RowIndex {
       continue;
     }
     // Letters, not characters: fixed text of only punctuation and spaces (". ", " · ", " of ") carries no words, so its pattern would fit almost any line.
-    const literal = (text.replace(/\{[^{}]+\}/g, "").match(/\p{L}/gu) ?? []).length;
+    const pieces = piecesOf(text);
+    const literal = letters(pieces.join(""));
     if (literal < MIN_LITERAL) continue;
-    const source = text.split(/\{[^{}]+\}/).map(escape).join("(.+?)");
-    patterns.push({ row, re: new RegExp(`^${source}$`), literal });
+    patterns.push({ row, pieces, literal });
   }
   return { exact, patterns };
 }
@@ -70,8 +94,8 @@ function matchWhole(index: RowIndex, visible: string): Match[] {
   const text = squash(visible);
   if (!text) return [];
   const exact = (index.exact.get(text) ?? []).map((row) => ({ row, how: "exact" as const }));
-  if (text.length > MAX_PATTERN_TEXT) return exact;
-  const hits = index.patterns.filter((p) => p.re.test(text));
+  const need = text.length > LONG_TEXT ? letters(text) / 2 : 0;
+  const hits = index.patterns.filter((p) => p.literal >= need && capture(p.pieces, text) !== null);
   const best = Math.max(0, ...hits.map((p) => p.literal));
   return [...exact, ...hits.filter((p) => p.literal === best).map((p) => ({ row: p.row, how: "pattern" as const }))];
 }
@@ -86,14 +110,13 @@ export function fillValues(row: EditorRow, visible: string | undefined): Record<
   if (!visible || !/\{[^{}]+\}/.test(text)) return {};
   const names = [...text.matchAll(/\{([^{}]+)\}/g)].map((m) => m[1]);
   const seen = squash(visible);
-  if (seen.length > MAX_PATTERN_TEXT) return {};
-  const re = new RegExp(`^${text.split(/\{[^{}]+\}/).map(escape).join("(.+?)")}$`);
+  const pieces = piecesOf(text);
   // As `matchText`: the text as drawn, then without the marks beside it.
-  const m = re.exec(seen) ?? re.exec(seen.replace(MARKS, ""));
+  const m = capture(pieces, seen) ?? capture(pieces, seen.replace(MARKS, ""));
   if (!m) return {};
   const out: Record<string, string> = {};
   names.forEach((n, i) => {
-    if (!Object.hasOwn(out, n)) out[n] = m[i + 1];
+    if (!Object.hasOwn(out, n)) out[n] = m[i];
   });
   return out;
 }

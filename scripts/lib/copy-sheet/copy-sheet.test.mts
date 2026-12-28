@@ -273,6 +273,15 @@ describe("the real copy folder", () => {
   });
 });
 
+describe("a line with a blank line in it", () => {
+  it("is written back with its fill-in and its break", () => {
+    const LINE = "export const demo = {\n  line: (who: string) => `Here ${who} zorks.\\n\\nZork two.`,\n};\n";
+    const root = tree({ "demo.ts": LINE });
+    const { files } = applySheet(sheet(root, { "demo.line": "{who} zorks.\n\nPlinth two." }), root);
+    expect(files.get("src/lib/copy/demo.ts")).toBe(LINE.replace("Here ${who} zorks.\\n\\nZork two.", "${who} zorks.\\n\\nPlinth two."));
+  });
+});
+
 describe("a whole piece", () => {
   const POSTS = 'export const newsPostsCopy = {\n  fixture: { note: "Zork one.\\n\\nZork two." },\n};\n';
 

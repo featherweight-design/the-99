@@ -1,7 +1,7 @@
 // The copy editor's edits: what an admin has changed in this browser and not yet submitted, the variations a line
 // edits together, and the rule check an edit must pass. The rules are the copy sheet's own (`problems()`), never a
 // second set: the same function the import runs on the server.
-import { fillsOf, isProse, keepEdges, paragraphsOf, problems, wordCap, wordCount } from "./validate";
+import { fillsOf, isProse, keepBreaks, keepEdges, paragraphsOf, problems, wordCap, wordCount } from "./validate";
 import type { EditorRow } from "./rows";
 
 export { EDITS_STORAGE_KEY, readEdits, writeEdits, type Edit } from "./edits-store";
@@ -57,9 +57,10 @@ export type Check = { problems: string[]; words: number; cap: number | undefined
 
 /**
  * What a typed text is checked and saved as: with today's edge spaces, which the field does not show (`keepEdges`). In a piece
- * every break typed, however many lines it left, is one blank line between paragraphs.
+ * every break typed, however many lines it left, is one blank line between paragraphs; in any other line it is a break the line
+ * already has (`keepBreaks`).
  */
-export const settled = (row: EditorRow, typed: string) => keepEdges(row.text, isProse(row.key) ? paragraphsOf(typed).join("\n\n") : typed);
+export const settled = (row: EditorRow, typed: string) => keepEdges(row.text, isProse(row.key) ? paragraphsOf(typed).join("\n\n") : keepBreaks(row, typed));
 
 /**
  * The copy sheet's refusals for a new text, and its word count with fill-ins counted as one. Today's own words are never
@@ -67,7 +68,7 @@ export const settled = (row: EditorRow, typed: string) => keepEdges(row.text, is
  */
 export function check(row: EditorRow, next: string): Check {
   if (next === row.text && !row.readOnly) return { problems: [], words: wordCount(next), cap: wordCap(row.key).cap };
-  // `problems` reads only `key`, `placeholders`, `fills` and `readOnly`; the source span fields belong to the build step.
+  // `problems` reads only `key`, `text`, `placeholders`, `fills` and `readOnly`; the source span fields belong to the build step.
   return { problems: problems(row as unknown as Parameters<typeof problems>[0], next), words: wordCount(next), cap: wordCap(row.key).cap };
 }
 

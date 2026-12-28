@@ -1,12 +1,10 @@
 // Finds the copy on the page. Walks the DOM once for text the editor knows (`matchText` against the rows), keeps a
 // live Range per hit, and measures each Range on demand. Nothing is written to the page: no attribute, no class.
+import { MAX_TEXT } from "../../lib/copy-editor/submission";
 import { matchText, type Match, type RowIndex } from "../../lib/copy-editor/match";
 
 /** The overlay's own nodes carry this attribute and are never scanned, targeted or clicked through. */
 export const OVERLAY_ATTR = "data-copy-editor";
-
-/** Longer text than this is not one copy line; a container is not tried as a whole. */
-const MAX_LINE = 300;
 
 const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA", "INPUT", "SELECT", "OPTION", "TEMPLATE", "TITLE"]);
 
@@ -106,8 +104,9 @@ export function scanPage(index: RowIndex, root: Element = document.body): Entry[
     const nodes = [...el.childNodes];
     const direct = nodes.filter((n) => n.nodeType === Node.TEXT_NODE && squash((n as Text).data) !== "");
     if (direct.length > 0) {
+      // Longer than the longest line that can be edited is a container, not a line, and is not tried as a whole.
       const whole = squash(el.textContent ?? "");
-      if (whole.length <= MAX_LINE) {
+      if (whole.length <= MAX_TEXT) {
         const matches = find(whole);
         if (matches.length > 0) {
           const range = document.createRange();

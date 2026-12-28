@@ -83,13 +83,31 @@ export const isProse = (key: string): boolean => /^src\/lib\/copy\/news-posts\.t
 /** A piece's paragraphs, in order. */
 export const paragraphsOf = (text: string): string[] => text.split(/\s*\n\s*/).map((p) => p.trim()).filter(Boolean);
 
+/** The breaks a row's text may hold: a blank line in a piece, and in any other line only the kinds today's text already has. */
+const breaksOf = (row: Pick<CopyRow, "key" | "text">): string[] => (isProse(row.key) ? ["\n\n"] : [...new Set(row.text.match(/\n+/g) ?? [])].sort((a, b) => a.length - b.length));
+
+/**
+ * A typed line's breaks, each written as one today's text has: taking out a whole paragraph leaves two blank lines, and one
+ * Backspace at a blank line leaves half of it. A line with no break today is returned as typed.
+ */
+export function keepBreaks(row: Pick<CopyRow, "key" | "text">, next: string): string {
+  const kinds = breaksOf(row);
+  if (kinds.length === 0 || next === row.text) return next;
+  return next.replace(/\s*\n\s*/g, (gap) => {
+    const typed = gap.split("\n").length - 1;
+    return kinds.find((k) => k.length >= typed) ?? kinds[kinds.length - 1];
+  });
+}
+
 /** Why a new text cannot replace the row's, or [] when it can. */
 export function problems(row: CopyRow, next: string): string[] {
   const out: string[] = [];
   if (row.readOnly) return [`this row is read-only (${row.readOnly})`];
   if (next === "") out.push("no text (a line cannot be emptied)");
-  // In a piece, one blank line between paragraphs is the only break; `settled` writes every typed one that way.
-  if (/[\r\n]/.test(isProse(row.key) ? next.replace(/([^\s])\n\n(?=\S)/g, "$1 ") : next)) out.push("a line break in the text");
+  // A break the line does not already use is refused, and in a piece a space beside one; `settled` writes every typed one right.
+  const kinds = breaksOf(row);
+  const loose = isProse(row.key) && /[^\S\n]\n|\n[^\S\n]/.test(next);
+  if (loose || next.includes("\r") || (next.match(/\n+/g) ?? []).some((b) => !kinds.includes(b))) out.push("a line break in the text");
   if (next !== keepEdges(row.text, next)) out.push("a different space at the start or end");
   // Any fill-in the line's code passes may be used, moved, repeated or dropped; a name it does not pass is refused, which is
   // also how an edit made under a name since renamed is refused.
