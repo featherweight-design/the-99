@@ -27,7 +27,8 @@ import type { TheReadResult } from "./the-read";
  *  - only a read that produced a pick spends the unit. A failure and a read with nothing to show
  *    (F4) refund it.
  * A read always runs to its end: there is no Stop (2026-10-12), and leaving the page never cancels
- * it. A `cancelled` row is one a Stop settled before then, still drawn as stopped.
+ * it. A `cancelled` row is one a Stop settled before then, which reads as failed (its
+ * credit came back too); production holds none.
  * A LATE answer, one that arrives after the reaper, writes nothing to the read and
  * nothing to the credit. Its bill still lands on the ledger by the unit id the start handed back,
  * because the upstream call billed all the same.
@@ -66,7 +67,6 @@ export type TheReadState =
   | { kind: "done"; result: TheReadResult }
   | { kind: "nothing"; result: TheReadResult | null }
   | { kind: "failed" }
-  | { kind: "stopped" }
   | { kind: "none" };
 
 export async function loadTheRead(readId: string, userId: string, now: Date = new Date()): Promise<TheReadState> {
@@ -91,7 +91,6 @@ export async function loadTheRead(readId: string, userId: string, now: Date = ne
   // charged, but has nothing this panel can draw. It reads as no read at all, never as failed.
   if (!result && row.chips) return { kind: "none" };
   if (row.status === "failed" && row.errorClass === "nothing_valid") return { kind: "nothing", result };
-  if (row.status === "cancelled") return { kind: "stopped" };
   return { kind: "failed" };
 }
 

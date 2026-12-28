@@ -278,7 +278,6 @@ export const previewScreensCopy = {
     weighing: "Weighing",
     read: "Finished",
     nothingFits: "Nothing fits",
-    stopped: "Stopped",
     anotherRunning: "Another is running",
     fewFit: "Few fit",
     noneFit: "None fit",

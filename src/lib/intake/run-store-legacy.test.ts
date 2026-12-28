@@ -53,6 +53,13 @@ describe("a Look deeper row from the retired one-call engine", () => {
   });
 });
 
+describe("a row a Stop cancelled before Stop was removed", () => {
+  it("reads as a read that didn't finish", async () => {
+    stub.rows = [{ ...legacy("cancelled", null), chips: null }];
+    expect(await loadTheRead(READ, "user_1")).toEqual({ kind: "failed" });
+  });
+});
+
 describe("a new press whose ask matches a retired one-call row", () => {
   it("starts a new read instead of answering from the row's missing result", async () => {
     stub.rows = [{ id: "old", ...legacy("ok", null) }];

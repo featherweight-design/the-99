@@ -68,18 +68,6 @@
       ]
     },
     {
-      "id": "read-7e-stopped",
-      "label": "results: 7e, stopped, with Try again",
-      "view": "src/components/intake/read-panel.tsx",
-      "steps": [
-        {
-          "goto": "/decks/new/choose?v=results&w=a+horrors+deck+that%27s+scary+and+a+little+nasty&r=c0ffee00-0000-4000-8000-000000000005",
-          "wait": "[data-testid=read-panel]",
-          "settle": 2500
-        }
-      ]
-    },
-    {
       "id": "read-7f-failed",
       "label": "results: 7f, failed, with Try again",
       "view": "src/components/intake/read-panel.tsx",

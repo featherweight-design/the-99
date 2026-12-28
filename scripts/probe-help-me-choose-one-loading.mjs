@@ -116,7 +116,7 @@ const SLOW_4G = { offline: false, latency: 562.5, downloadThroughput: 180_000, u
  * been measured.
  */
 const PRESS_ACK_MS = 250;
-const SETTLED = new Set(["done", "nothing", "failed", "stopped"]);
+const SETTLED = new Set(["done", "nothing", "failed"]);
 
 /** Skeleton samples after the list has drawn: the flash the one-loading fix removed. */
 const skeletonBack = (timeline) => {

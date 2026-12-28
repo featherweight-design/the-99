@@ -133,7 +133,6 @@ const SERVED: Record<Exclude<StateOf<"helpMeChoose">, "searchFailed" | "fewFit" 
   read: { kind: "done", result: FOUND },
   nothingFits: { kind: "nothing", result: FOUND },
   failed: { kind: "failed" },
-  stopped: { kind: "stopped" },
 };
 const narrow = (label: string, reason: string | null, count: string) => ({ label, reason, count, params: asked });
 
