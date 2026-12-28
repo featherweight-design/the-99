@@ -51,7 +51,7 @@ describe("LaunchPanel states", () => {
     draw();
     expect(screen.getByLabelText(c.emailLabel)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: c.press })).toBeEnabled();
-    expect(screen.getByText(c.fine)).toBeInTheDocument();
+    expect(screen.getByText(c.fine, { normalizer: (text) => text })).toBeInTheDocument();
   });
 
   it("invitationLine off (/sign-up): the field and the press stay, the fine print goes", () => {

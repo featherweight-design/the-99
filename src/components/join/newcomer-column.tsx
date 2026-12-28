@@ -90,7 +90,7 @@ export function NewcomerColumn({
         </p>
       )}
       <div className={`flex w-full flex-col ${land}`}>{actions}</div>
-      {fine && <p className={`m-0 font-mono text-[color:var(--fg-faint)] ${FINE[variant]} ${land} ${balance ? "[text-wrap:pretty]" : ""}`}><PersonText text={fine} /></p>}
+      {fine && <p className={`m-0 whitespace-pre-line font-mono text-[color:var(--fg-faint)] ${FINE[variant]} ${land} ${balance ? "[text-wrap:pretty]" : ""}`}><PersonText text={fine} /></p>}
     </section>
   );
 }

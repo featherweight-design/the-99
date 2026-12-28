@@ -82,6 +82,13 @@ describe("WaitingOnYou", () => {
     expect(link.parentElement!.nextElementSibling?.hasAttribute("data-feed-dismiss")).toBe(true);
   });
 
+  it("says the friend shares with you when the share is direct, with no pod to name", () => {
+    render(<WaitingOnYou rows={[{ ...ROW, pods: [] }]} now={NOW} />);
+    const line = plain(w.tradeDetail("Colin", []));
+    expect(line).not.toMatch(/ \.$/);
+    expect(screen.getByText(line)).toBeTruthy();
+  });
+
   it("names the link Ask {friend} when the landing opens the card's sheet with Ask (spare requests on)", () => {
     render(<WaitingOnYou rows={[{ ...ROW, askable: true }]} now={NOW} />);
     const row = screen.getByTestId("waiting-row");

@@ -49,7 +49,7 @@ export const landingCopy = {
     /** Ships as written: invite-only until launch, and the list is told the day it opens. */
     body: "The 99 is invite-only until launch. Leave your email and we’ll tell you the day it opens to everyone.",
     /** The sign-up page's line (`joinCopy.fine`), said plainly: where the link is. */
-    fine: "Have an invitation? Open the link in the email we sent you.",
+    fine: "Saw our flyer? Scan its QR code to join.\nHave an invitation? Open the link in the email we sent you.",
     /** Shipped (`joinCopy`). */
     emailLabel: "Your email",
     emailPlaceholder: "name@example.com",
@@ -236,6 +236,8 @@ export const landingCopy = {
       label: "The end",
       title: (player: string) => `Ready to join ${player} in The 99?`,
       lead: "Create your free account, upload your collection, and take it for a spin!",
+      /** In `lead`'s place while The 99 is invite-only: nobody can make an account from here yet. */
+      leadInviteOnly: "Upload your collection and take it for a spin the day we launch!",
       skipped: (from: number, endStep: number) => `You skipped steps ${from} to ${endStep}.`,
       goBack: (stepNumber: number) => `Go back to step ${stepNumber}`,
       startOver: "Start over",

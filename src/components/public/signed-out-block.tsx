@@ -51,7 +51,7 @@ export function SignedOutBlock({ launchAction, open = null }: { launchAction: La
         {launchAction ? <FootLink href={LANDING_PATH} label={c.tour} arrow /> : null}
         <FootLink href={SIGN_IN_PATH} label={c.signIn} />
       </div>
-      <p className="m-0 font-mono text-[11px] leading-[1.5] text-[color:var(--fg-faint)]">{open ? openSignUpCopy.panel.fine : c.fine}</p>
+      <p className="m-0 whitespace-pre-line font-mono text-[11px] leading-[1.5] text-[color:var(--fg-faint)]">{open ? openSignUpCopy.panel.fine : c.fine}</p>
     </section>
   );
 }

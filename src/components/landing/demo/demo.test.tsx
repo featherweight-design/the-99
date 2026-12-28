@@ -66,7 +66,8 @@ vi.mock("./demo-steps", () => ({
   },
 }));
 vi.mock("./demo-rings", () => ({ ringTarget: () => null, ringPlace: () => "top", stepOpensCards: (_data: unknown, cards: unknown) => loaded.opens && cards !== null }));
-vi.mock("../launch-panel", () => ({ LaunchPanel: () => <p data-testid="launch-panel">launch form</p> }));
+const signUp = vi.hoisted(() => ({ open: false }));
+vi.mock("../launch-panel", () => ({ LaunchPanel: () => <p data-testid="launch-panel">launch form</p>, useOpenSignUp: () => signUp.open }));
 
 const { Demo } = await import("./demo");
 const c = landingCopy.demo;
@@ -291,6 +292,18 @@ describe("Try it's frame", () => {
     expect(stepHeading()).toHaveTextContent(c.end.title("Chandra"));
     expect(dialog().getByTestId("demo-fan").querySelectorAll("img")).toHaveLength(3);
     expect(screen.getByText(c.end.label)).toBeInTheDocument();
+  });
+
+  it.each([[true, c.end.lead], [false, c.end.leadInviteOnly]])("the end's lead with sign-up open: %s", async (open, lead) => {
+    signUp.open = open;
+    try {
+      render(<Demo art={art} publicPages upgrade={null} />);
+      await start();
+      fireEvent.click(screen.getByRole("button", { name: c.skip }));
+      expect(screen.getByText(lead)).toBeInTheDocument();
+    } finally {
+      signUp.open = false;
+    }
   });
 
   it("step 10 says See the end and ends with no skipped line; Start over opens step 1 again, and Close returns the section to Start", async () => {

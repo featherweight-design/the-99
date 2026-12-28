@@ -29,7 +29,7 @@ export const publicPagesCopy = {
     /** Shipped. While sign-up is invite-only the block never says "Sign up"; once it is open, `openSignUpCopy.panel` draws that press above this. */
     signIn: "Sign in",
     /** The sign-up page's line (`joinCopy.fine`), said plainly: where the link is. */
-    fine: "Have an invitation? Open the link in the email we sent you.",
+    fine: "Saw our flyer? Scan its QR code to join.\nHave an invitation? Open the link in the email we sent you.",
   },
   card: {
     /** Alignment R1 S2: the head's kicker, as the commander page's and the deck link's. */
