@@ -135,7 +135,7 @@ describe("the choose page", () => {
 
     it("draws the list once the form's read is no longer pending", async () => {
       stub.themes.mockResolvedValue([]);
-      for (const settled of [{ kind: "failed" }, { kind: "stopped" }, { kind: "nothing", result: null }, { kind: "done", result: { picks: [], pool: 3, weighed: 3 } }]) {
+      for (const settled of [{ kind: "failed" }, { kind: "nothing", result: null }, { kind: "done", result: { picks: [], pool: 3, weighed: 3 } }]) {
         stub.read.mockResolvedValue(settled);
         const page = await ChoosePage({ searchParams: Promise.resolve({ v: "results", w: "scary", r: R, rf: "1" }) });
         expect(held(page), settled.kind).toBe(false);
@@ -218,7 +218,7 @@ describe("the choose page", () => {
     });
 
     it("says the run will not open when it is gone, another player's, failed or unreadable", async () => {
-      for (const past of [null, { state: { kind: "none" }, at: "x" }, { state: { kind: "failed" }, at: "x" }, { state: { kind: "stopped" }, at: "x" }]) {
+      for (const past of [null, { state: { kind: "none" }, at: "x" }, { state: { kind: "failed" }, at: "x" }]) {
         stub.past.mockResolvedValue(past);
         expect(find(await open(), PastWontOpen)!.props).toMatchObject({ historyHref: "/commanders/choose?v=history" });
       }

@@ -1,8 +1,7 @@
 "use client";
 // The read's panel on the results (the read addendum R1, STATES 7d to 7n). It replaces the retired
 // Look deeper panel and NEVER OFFERS: the read starts at the form's submit (F8), and this reports on
-// it. The one press it draws is *Try again*, after a read that did not finish (or, before Stop was
-// removed on 2026-10-12, one that was stopped), which
+// it. The one press it draws is *Try again*, after a read that did not finish, which
 // submits the same answers and words again (a new read, under a new id). F10: no *Read it* and no
 // `0 left` pill anywhere on the results.
 //
@@ -72,7 +71,7 @@ const ReadContext = createContext<Scope>({ phase: null, setPhase: () => {}, pool
 
 /**
  * Holds what the panel and the results share: the read's phase (the server's, then the panel's as
- * it polls or stops) and the pool count the results report. It is NOT keyed: a refresh that finds
+ * it polls) and the pool count the results report. It is NOT keyed: a refresh that finds
  * the read settled hands it a new `initial`, which it adopts in place, so the results' Suspense
  * stays mounted and no loading skeleton shows a second time.
  */
@@ -202,12 +201,10 @@ export function ReadPanel({
   const tag =
     phase === "done" ? { text: copy.read.doneTag, tone: "accent" as const }
     : phase === "failed" ? { text: copy.read.failTag, tone: "warning" as const }
-    : phase === "stopped" ? { text: copy.read.stoppedTag, tone: "muted" as const }
     : null;
   const exactly = params.match === "exactly" && params.colors.length > 0;
   const lead =
-    phase === "stopped" ? copy.read.stoppedLead
-    : phase === "failed" ? copy.read.failedLead
+    phase === "failed" ? copy.read.failedLead
     : phase === "unread" ? (busy ? copy.read.busyLead : copy.read.unreadLead)
     : phase === "done" && result ? [
       copy.read.doneLead(fmt(result.pool), result.weighed),
@@ -232,9 +229,9 @@ export function ReadPanel({
     : phase === "nothing" ? copy.read.emptyLine(bareStanding(standing))
     // Unread: the lead says why, so the bare count; the owner's share and a pause say their own (7n).
     : phase === "unread" ? (closed === "ownerShare" ? standingLine(standing) : bareStanding(standing))
-    // Stopped, failed: what *Try again* would do with a credit.
+    // Failed: what *Try again* would do with a credit.
     : standingLine(standing);
-  const retried = phase === "stopped" || phase === "failed";
+  const retried = phase === "failed";
   // The pill names what the press costs, only when a credit is known to be free: with nothing left,
   // or a standing that could not be read, the press is drawn plain, as the form's is.
   const pill = standing !== null && closed === null;
@@ -247,7 +244,6 @@ export function ReadPanel({
   const tagTone = {
     accent: "text-[color:var(--accent-text)] bg-[color:color-mix(in_oklab,var(--accent)_12%,transparent)]",
     warning: "text-[color:var(--warning)] bg-[color:color-mix(in_oklab,var(--warning)_12%,transparent)]",
-    muted: "text-[color:var(--fg-muted)] bg-[color:color-mix(in_oklab,var(--fg-muted)_12%,transparent)]",
   };
 
   return (

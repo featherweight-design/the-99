@@ -50,7 +50,7 @@ export const DRAWN = {
   importFile: { states: ["noNames", "noCounts", "notText", "noCards", "noMatch", "noMatchList", "uploadFailed", "reading"] },
   importDeck: { states: ["noCommander", "wrongFile", "noneMatched", "noCards", "badLine", "failed", "notAdded", "maybeAdded"] },
   scanner: { states: ["cameraBlocked", "noWebcam", "downloading", "almostReady", "reopening", "looking", "dark", "darkNoLight", "unsure", "sure", "sameCard", "secondCopy", "notSure", "token"] },
-  helpMeChoose: { states: ["reading", "weighing", "read", "nothingFits", "failed", "stopped", "anotherRunning", "fewFit", "noneFit", "searchFailed"] },
+  helpMeChoose: { states: ["reading", "weighing", "read", "nothingFits", "failed", "anotherRunning", "fewFit", "noneFit", "searchFailed"] },
   guidedBuild: { states: ["starting", "reading", "drafting", "checking", "slow", "lostTouch", "ready", "missedBracket", "failed", "refused", "shortDays", "shortKinds"] },
   preconUpgrade: { states: ["waiting", "failed", "short", "shortPress"] },
   suggestedChanges: { states: ["unavailable", "tooLong", "badAnswer", "nothingHeld", "allLocked", "interrupted"] },

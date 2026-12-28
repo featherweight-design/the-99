@@ -159,15 +159,15 @@ describe("the results under a read (the read addendum R1)", () => {
     }
   });
 
-  it("says an unread, stopped or failed read is not in the owned order, and keeps a fit order's own sub", () => {
-    for (const phase of ["unread", "stopped", "failed", "nothing"] as const) {
+  it("says an unread or failed read is not in the owned order, and keeps a fit order's own sub", () => {
+    for (const phase of ["unread", "failed", "nothing"] as const) {
       draw(page(4, { order: "owned" }), phase, []);
       expect(screen.getByTestId("order-line").textContent).toBe(helpMeChooseCopy.results.byOwned);
       expect(document.body.textContent).toContain("Commanders your answers allow, owned or not");
       expect(document.querySelector("ol[data-dim]")).toBeNull();
       cleanup();
     }
-    draw(page(4), "stopped");
+    draw(page(4), "failed");
     expect(document.body.textContent).toContain("Each figure is the share of that commander’s decks on EDHREC tagged Dinosaurs.");
     expect(document.body.textContent).not.toContain("What you wrote");
   });

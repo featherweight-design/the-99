@@ -159,9 +159,6 @@ export const helpMeChooseCopy = {
     noDecks: "You have no decks yet, so these recommendations are based solely on your constraints and what you wrote.",
     doneLine: (standing: string) => `1 credit used · ${standing}`,
     repeatLine: "No credit used · you asked this already",
-    // A read a Stop settled before Stop was removed (2026-10-12) can still be opened by its URL.
-    stoppedTag: "stopped",
-    stoppedLead: "Nothing was read, and no credit was used. These are the results for your answers alone.",
     failTag: "didn’t finish",
     failedLead: "The more detailed analysis with “Anything else?” didn’t finish, so your credit has been refunded. These are the results for your constraints alone.",
     failed: "The run didn’t finish, so your credit came back.", // announced

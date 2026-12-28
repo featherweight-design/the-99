@@ -248,7 +248,7 @@ export default async function ChoosePage({ searchParams }: { searchParams: Searc
   const changeHref = `${chooseAt}${serializeChooseParams({ ...p, notUsed: [], readId: null, results: false })}`;
   // The form's own submit started this read: the free list was never on screen, and an inaccurate
   // list replaced moments later reads as a bug. While the read is pending the results' loading
-  // state stands in for it; a settled read (or a stopped or failed one) draws the list as ever.
+  // state stands in for it; a settled read (or a failed one) draws the list as ever.
   const holdList = !!words && !isPast && sp.get(FORM_PARAM) === "1" && served?.kind === "pending";
   const panel = words && !isPast ? (
     <ReadPanel

@@ -150,20 +150,7 @@ describe("7d: reading", () => {
   });
 });
 
-describe("7e, 7f: stopped and failed", () => {
-  it("still draws a read a Stop settled before Stop was removed: tagged muted, no credit used, Try again with its cost", () => {
-    draw({ kind: "stopped" });
-    expect(text()).toContain(helpMeChooseCopy.read.triedTitle);
-    const tag = screen.getByTestId("read-tag");
-    expect(tag.textContent).toBe("stopped");
-    expect(tag.className).toContain("text-[color:var(--fg-muted)]");
-    expect(tag.className).toContain("var(--fg-muted)_12%");
-    expect(text()).toContain(helpMeChooseCopy.read.stoppedLead);
-    const retry = screen.getByRole("button", { name: "1 credit. Try again." });
-    expect(retry.textContent).toBe("1 creditTry again");
-    noReadIt();
-  });
-
+describe("7f: failed", () => {
   it("tags a failed read in the warning ink and says the credit came back", () => {
     draw({ kind: "failed" });
     const tag = screen.getByTestId("read-tag");
@@ -213,7 +200,7 @@ describe("7e, 7f: stopped and failed", () => {
   });
 
   it("draws Try again with no pill when no credit is left", () => {
-    draw({ kind: "stopped" }, { over: { used: 10 } });
+    draw({ kind: "failed" }, { over: { used: 10 } });
     const retry = screen.getByRole("button", { name: helpMeChooseCopy.read.retry });
     expect(retry.textContent).toBe(helpMeChooseCopy.read.retry);
     noReadIt();
