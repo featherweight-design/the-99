@@ -81,9 +81,8 @@ describe("FirstRunChecklist", () => {
 
   it("says what each locked step is waiting for", () => {
     render(<FirstRunChecklist />);
-    // Both steps say the same thing, so the line is there twice.
-    expect(refreshCopy.firstRun.step3Locked).toBe(refreshCopy.firstRun.step2Locked);
-    expect(screen.getAllByText(refreshCopy.firstRun.step2Locked)).toHaveLength(2);
+    expect(screen.getByText(refreshCopy.firstRun.step2Locked)).toBeInTheDocument();
+    expect(screen.getByText(refreshCopy.firstRun.step3Locked)).toBeInTheDocument();
   });
 
   it("names each locked step in the accessibility tree, not just on a div", () => {
@@ -95,7 +94,7 @@ describe("FirstRunChecklist", () => {
       screen.getByRole("group", { name: "Pick a commander or import a deck Unlocked once you have a collection" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("group", { name: "Build the 99 Unlocked once you have a collection" }),
+      screen.getByRole("group", { name: "Build the 99 Unlocked once you pick a commander" }),
     ).toBeInTheDocument();
   });
 
