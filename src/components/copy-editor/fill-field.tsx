@@ -55,9 +55,22 @@ export function serialize(host: HTMLElement): string {
   let out = "";
   host.childNodes.forEach((n) => {
     if (n.nodeType === Node.TEXT_NODE) out += (n as Text).data;
+    // Some browsers type a line break as an element.
+    else if (n instanceof HTMLBRElement) out += "\n";
     else if (n instanceof HTMLElement && n.hasAttribute(CHIP)) out += `{${n.getAttribute(CHIP)}}`;
   });
   return out.replace(/ /g, " ");
+}
+
+/** Types text at the caret, each run of line breaks as `enter`, or as a space where the line takes no break. Undo takes it back. */
+function typeText(text: string, enter: string) {
+  text.split(/[\r\n]+/).forEach((part, i) => {
+    if (i > 0) {
+      if (enter) for (let n = 0; n < enter.length; n++) document.execCommand("insertLineBreak");
+      else document.execCommand("insertText", false, " ");
+    }
+    if (part) document.execCommand("insertText", false, part);
+  });
 }
 
 /** The chip right before (Backspace) or after (Delete) a collapsed caret in the field, or null. */
@@ -102,6 +115,7 @@ export function FillField({
   removeLabel,
   handle,
   onFillChange,
+  enter = "",
 }: {
   value: string;
   onChange: (next: string) => void;
@@ -111,6 +125,8 @@ export function FillField({
   handle?: Ref<FillFieldHandle>;
   /** A fill-in left or entered the field, for the editor's polite announcement. */
   onFillChange?: (name: string, how: "removed" | "inserted") => void;
+  /** The line break Enter types (`enterBreak`); empty where the line takes none. */
+  enter?: string;
 }) {
   const host = useRef<HTMLDivElement>(null);
   // Where the caret last sat in the field, so an insert button reached by Tab still puts the chip there.
@@ -189,7 +205,7 @@ export function FillField({
     <div
       ref={host}
       role="textbox"
-      aria-multiline="false"
+      aria-multiline={enter !== ""}
       aria-label={label}
       aria-invalid={invalid}
       contentEditable
@@ -197,6 +213,11 @@ export function FillField({
       spellCheck
       onInput={commit}
       onKeyDown={(e) => {
+        if (e.key === "Enter" && !e.nativeEvent.isComposing && e.target === e.currentTarget) {
+          e.preventDefault();
+          if (enter) typeText("\n", enter);
+          return;
+        }
         if (e.key !== "Backspace" && e.key !== "Delete") return;
         const c = host.current && chipAtCaret(host.current, e.key === "Backspace" ? "back" : "forward");
         if (!c) return;
@@ -219,7 +240,7 @@ export function FillField({
       }}
       onPaste={(e) => {
         e.preventDefault();
-        document.execCommand("insertText", false, e.clipboardData.getData("text/plain").replace(/[\r\n]+/g, " "));
+        typeText(e.clipboardData.getData("text/plain"), enter);
       }}
       className={`min-h-[44px] w-full whitespace-pre-wrap break-words rounded-[10px] border bg-[color:var(--surface)] px-3 py-[10px] text-[15px] leading-[1.45] text-[color:var(--fg)] outline-none focus:ring-2 ${
         invalid ? "border-[color:var(--danger)] focus:ring-[color:var(--danger)]" : "border-[color:var(--border-strong)] focus:ring-[color:var(--accent)]"

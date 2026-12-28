@@ -22,7 +22,7 @@ Leg 3 is an allowlist, never "not production": staging's own deployment reports 
 - **Edge spaces.** A clause the code joins to the one before it starts with a space the field does not show. The editor puts today's edge spaces back on save (`settled`), and `problems()` refuses only a changed one. Today's own words are never refused, so one variation that breaks a newer rule does not block the others.
 - A mark drawn beside a label (`+ Add`, `More ›`) is dropped when the text as drawn has no row (`MARKS`, `match.ts`).
 - Data text (card names, theme names) is not copy and gets no marker. A field's placeholder is targetable (an empty field is outlined as a whole, and the editor shows the placeholder as the visible text); the other hidden text (aria-label, title, alt, a button's value) is not targetable on the page: All lines reaches it.
-- Edits live in `localStorage` (`the99.copyEdits`); the submission record in `the99.copySubmitted` so a reload keeps following the PR.
+- Edits live in `localStorage` (`the99.copyEdits`); words typed and not yet added live in `the99.copyDrafts` as they are typed, so ✕, Escape, a press outside or a reload never loses them and the line reopens on them (Add, Remove edit and Cancel let them go; a draft is not submitted); the submission record in `the99.copySubmitted` so a reload keeps following the PR.
 
 ## Fill-ins
 
@@ -53,7 +53,7 @@ The bar's All lines button (`all-lines.tsx`, `lines.ts`) lists every editable li
 
 A feature post's `note` and `went` (`news-posts.ts`, `isProse` in `validate.ts`) are one row each, with a blank line between paragraphs. A press on any paragraph opens the whole piece in a writing box (`prose-field.tsx`), so paragraphs can be added, moved and taken away. `settled` keeps one blank line between them, and `MAX_PROSE` is the cap. Handoff: none; it is an admin-only field.
 
-Any other line that holds a blank line (the landing demo's steps) stays in the ordinary field: its breaks can be kept or taken out, and a new kind cannot be added (`keepBreaks`, `problems`).
+Any other line that holds a blank line (the landing demo's steps) stays in the ordinary field: Enter (and a pasted break) types the kind of break the line already has (`enterBreak`), its breaks can be taken out, and a new kind cannot be added (`keepBreaks`, `problems`). The demo's step lines are drawn as paragraphs, so one with a single paragraph may gain another (`takesParagraphs`). In any other line Enter does nothing.
 
 ## Every line in reach
 

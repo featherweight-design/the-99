@@ -1,10 +1,10 @@
 // The copy editor's edits: what an admin has changed in this browser and not yet submitted, the variations a line
 // edits together, and the rule check an edit must pass. The rules are the copy sheet's own (`problems()`), never a
 // second set: the same function the import runs on the server.
-import { fillsOf, isProse, keepBreaks, keepEdges, paragraphsOf, problems, wordCap, wordCount } from "./validate";
+import { breaksOf, fillsOf, isProse, keepBreaks, keepEdges, paragraphsOf, problems, wordCap, wordCount } from "./validate";
 import type { EditorRow } from "./rows";
 
-export { EDITS_STORAGE_KEY, readEdits, writeEdits, type Edit } from "./edits-store";
+export { EDITS_STORAGE_KEY, readDrafts, readEdits, writeDrafts, writeEdits, type Edit } from "./edits-store";
 
 /** A function leaf holding several texts has `#t<n>` appended to its key; those rows are one line's variations. */
 export const baseKey = (key: string) => key.replace(/#t\d+$/, "");
@@ -54,6 +54,9 @@ export function variationLabel(context: string, index: number, t: LabelWords): s
 }
 
 export type Check = { problems: string[]; words: number; cap: number | undefined };
+
+/** What Enter types in this line's field: the widest break the line takes, or none where a break would be refused. */
+export const enterBreak = (row: EditorRow): string => breaksOf(row).at(-1) ?? "";
 
 /**
  * What a typed text is checked and saved as: with today's edge spaces, which the field does not show (`keepEdges`). In a piece
