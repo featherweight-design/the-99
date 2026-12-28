@@ -12,9 +12,6 @@ export const SET_THEMES: Partial<Record<ThemeKey, string>> = { nauctis: "nau" };
 /** The ten every reader has, in the sheet's order. */
 export const EVERYDAY_THEMES: readonly Theme[] = THEMES.filter((t) => !(t.key in SET_THEMES));
 
-/** How many the landing's switch shows: today's six, on one line on a phone. */
-const LANDING_THEMES = 6;
-
 /** A list that leaves out the theme being worn gives it the last place, so the one in force is always there, checked. */
 function withWorn(list: readonly Theme[], worn: ThemeKey | null): readonly Theme[] {
   if (worn === null || list.some((t) => t.key === worn)) return list;
@@ -34,5 +31,5 @@ export function themesInSheet(today: string, worn: ThemeKey): readonly Theme[] {
 /** The first-run tour: the everyday ten. A set's theme is found in the account menu. */
 export const themesInTour = (worn: ThemeKey): readonly Theme[] => withWorn(EVERYDAY_THEMES, worn);
 
-/** The public landing's switch. */
-export const themesOnLanding = (worn: ThemeKey | null): readonly Theme[] => withWorn(EVERYDAY_THEMES.slice(0, LANDING_THEMES), worn);
+/** The public landing's switch: the everyday ten, as the tour offers. */
+export const themesOnLanding = (worn: ThemeKey | null): readonly Theme[] => withWorn(EVERYDAY_THEMES, worn);

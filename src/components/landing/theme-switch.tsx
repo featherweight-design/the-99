@@ -1,10 +1,11 @@
 "use client";
 
-// The landing's theme switch (public landing PR 4a, call 2): `See it in` and six round swatches, the chosen one ringed and
-// named: the first six themes, and a visitor already wearing another finds it in the sixth place (new themes T8). It sets the shipped `the99_theme` cookie with the account menu's own writer (`lib/theme/apply.ts`, a client-side
-// `document.cookie` write: a public page reads no cookie on the server) and re-themes the page by `data-theme` on the
-// document, so a visitor who signs in keeps what they picked. Each swatch re-binds the tokens inside itself to its own
-// theme (`data-theme`, as the picker's miniature does), so no color is typed here.
+// The landing's theme switch (public landing PR 4a, call 2): `See it in` with the chosen theme's name beside it, over ten
+// round swatches, the chosen one ringed: the everyday ten, in one row, or two of five on a phone. A visitor already wearing a
+// set's theme finds it in the tenth place (new themes T8). It sets the shipped `the99_theme` cookie with the account menu's
+// own writer (`lib/theme/apply.ts`, a client-side `document.cookie` write: a public page reads no cookie on the server) and
+// re-themes the page by `data-theme` on the document, so a visitor who signs in keeps what they picked. Each swatch re-binds
+// the tokens inside itself to its own theme (`data-theme`, as the picker's miniature does), so no color is typed here.
 //
 // What is in force is read from the document, not from the server, and followed with a MutationObserver: the server answer
 // cannot know the cookie, and the account menu or another tab's write moves the same attribute.
@@ -26,7 +27,7 @@ const onServer = (): ThemeKey | null => null;
 
 export function ThemeSwitch() {
   const current = useSyncExternalStore<ThemeKey | null>(subscribeToTheme, inForce, onServer);
-  // The other theme the visitor arrived in, kept once seen, so trying one of the six does not take their own away.
+  // The other theme the visitor arrived in, kept once seen, so trying one of the ten does not take their own away.
   const [extra, setExtra] = useState<ThemeKey | null>(null);
   if (current !== null && current !== extra && !themesOnLanding(extra).some((t) => t.key === current)) {
     setExtra(themesOnLanding(null).some((t) => t.key === current) ? null : current);
@@ -45,11 +46,12 @@ export function ThemeSwitch() {
   }
 
   return (
-    <div data-testid="landing-theme-switch" className="mt-[22px] flex flex-wrap items-center justify-center gap-[10px] md:mt-[20px] md:justify-start">
-      <span className="w-full text-center font-mono text-[10.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)] md:mr-[4px] md:w-auto md:text-left">
-        {landingCopy.theme.label}
+    <div data-testid="landing-theme-switch" className="mt-[22px] flex flex-col items-center gap-[6px] md:mt-[20px] md:items-start">
+      <span className="flex min-h-[20px] items-baseline gap-[8px]">
+        <span className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-[color:var(--fg-faint)]">{landingCopy.theme.label}</span>
+        <span role="status" className="text-[13px] text-[color:var(--fg-body)]">{name}</span>
       </span>
-      <div role="radiogroup" aria-label={themeCopy.groupLabel} className="flex items-center">
+      <div role="radiogroup" aria-label={themeCopy.groupLabel} className="grid grid-cols-5 md:-ml-[9px] md:grid-cols-10">
         {offered.map(({ key, name: themeName, plane }, i) => {
           const on = key === current;
           return (
@@ -78,7 +80,6 @@ export function ThemeSwitch() {
           );
         })}
       </div>
-      <span role="status" className="text-[13px] text-[color:var(--fg-body)]">{name}</span>
     </div>
   );
 }
