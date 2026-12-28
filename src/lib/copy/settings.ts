@@ -19,7 +19,7 @@ export const settingsCopy = {
     fewer: "Fewer",
     more: "More",
     keptHead: (spareCount: number) => (spareCount > 0 ? `Kept back · ${spareCount}` : "Kept back"),
-    keptExplain: "Never offered, no matter many spares you have.",
+    keptExplain: "Never offered, no matter how many spares you have.",
     search: "Keep a card back…",
     searchLabel: "Keep a card back: search your spare cards",
     noMatch: "None of your spare cards match.",
@@ -41,7 +41,7 @@ export const settingsCopy = {
   // Cart on your wishlist (call 1): after Spares. The switch, the From row's deck picker (`wishlistDecksPanelCopy`) and the foot.
   wishlist: {
     head: "Wishlist",
-    explain: "Friends see your wishlist, their spares are matched against it.",
+    explain: "Friends see your wishlist. Their spares are matched against it.",
     sync: {
       name: "Keep my shopping on my wishlist",
       line: "Cards in Shopping for all decks go on your wishlist and automatically follow updates to the deck.",

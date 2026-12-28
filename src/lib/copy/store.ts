@@ -11,7 +11,7 @@ export const storeCopy = {
     explain: "Prices and buy links across the app come from the store you pick.",
     /** One line per store under its name: what its prices are. */
     rows: {
-      manapool: "Price listings and bulk buy links.",
+      manapool: "Listing prices and bulk buy links.",
       tcgplayer: "Market prices, so a listing can cost more or less.",
       cardkingdom: "Listing prices, no bulk buy links.",
     } satisfies Record<Store, string>,
