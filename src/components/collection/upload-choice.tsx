@@ -19,6 +19,7 @@ import { GhostButton, PrimaryButton } from "../ui/button";
 import { ArrowLabel } from "../ui/chevron";
 import { FLOW_TITLE, STEP_BODY, STEP_BODY_ARIA, STEP_FOOT, STEP_FRAME } from "./review-parts";
 import { Bar, failTitle, ProgressEdge, ReadFailedBox, type ReadingState } from "./upload-reading";
+import { WarningMark } from "../ui/warning-mark";
 
 export type ReplaceFacts = {
   editsSinceUpload: number;
@@ -73,9 +74,7 @@ function Warning({ facts }: { facts: ReplaceFacts }) {
   if (!text) return null;
   return (
     <div className="mt-[6px] flex items-start gap-[10px] rounded-[10px] max-md:-ml-[34px] border border-[color:var(--border-strong)] border-l-[3px] border-l-[color:var(--warning)] bg-[color:var(--elevated-hover)] p-[12px_14px]">
-      <span aria-hidden className="text-[15px] leading-[1.3] text-[color:var(--warning)]">
-        ⚠
-      </span>
+      <WarningMark className="text-[13.5px] leading-[1.55]" />
       <span className="text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">{text}</span>
     </div>
   );
@@ -199,9 +198,7 @@ function StaleBanner({ stale, since }: { stale: NonNullable<SyncChoice["stale"]>
     stale.kind === "older" ? (stale.missing > 0 ? c.staleOlderBody(stale.missing) : null) : c.staleSameBody(stale.tokens ?? 0);
   return (
     <div role="note" className="mb-[14px] flex items-start gap-[10px] rounded-[10px] border border-[color:var(--border-strong)] border-l-[3px] border-l-[color:var(--warning)] bg-[color:var(--elevated-hover)] p-[12px_14px] md:mb-[18px]">
-      <span aria-hidden className="text-[15px] leading-[1.3] text-[color:var(--warning)]">
-        ⚠
-      </span>
+      <WarningMark className="text-[13.5px] leading-[1.55]" />
       <span className="text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">
         <strong className="font-semibold text-[color:var(--fg)]">{title}</strong>
         {body ? ` ${body}` : null}

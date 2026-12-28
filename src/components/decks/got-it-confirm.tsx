@@ -32,11 +32,12 @@ import { BUSY_HOST, BusyEdge } from "../ui/pending-mark";
 import { LineShape, LoadingShapes } from "../ui/loading-shapes";
 import { GRAB_AREA, SheetGrabber } from "../ui/sheet-grabber";
 import { useSheetDrag } from "../ui/sheet-drag";
+import { WarningMark } from "../ui/warning-mark";
 
 const c = gotItCopy.confirm;
 const MONO_LABEL = "font-mono text-[9.5px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]";
 const BANNER =
-  "flex gap-[10px] rounded-[8px] border border-solid border-[color:var(--border-strong)] [border-left:3px_solid_var(--warning)] bg-[color:var(--elevated-hover)] px-[12px] py-[10px] text-[12.5px] leading-[1.5] text-[color:var(--fg-body)] outline-none";
+  "flex items-start gap-[10px] rounded-[8px] border border-solid border-[color:var(--border-strong)] [border-left:3px_solid_var(--warning)] bg-[color:var(--elevated-hover)] px-[12px] py-[10px] text-[12.5px] leading-[1.5] text-[color:var(--fg-body)] outline-none";
 
 // `staleRemoved`: the holding fell elsewhere. The banner's sentence names an addition, so only
 // its title is drawn; the need line under the stepper carries the new need.
@@ -458,7 +459,7 @@ export function GotItConfirmForm<F>({
           {/* Error placement W1: a form's answer is one banner, right above its buttons, whichever it says. */}
           {notice === "stale" || notice === "staleRemoved" ? (
             <div ref={bannerRef} role="status" tabIndex={-1} className={BANNER}>
-              <span aria-hidden style={{ color: "var(--warning)" }}>⚠</span>
+              <WarningMark className="text-[12.5px] leading-[1.5]" />
               <span>
                 <b className="font-semibold text-[color:var(--fg)]">{c.staleTitle}</b>{" "}
                 {notice === "staleRemoved"
@@ -469,7 +470,7 @@ export function GotItConfirmForm<F>({
           ) : null}
           {notice === "failed" || loadFailed ? (
             <div role="alert" className={BANNER}>
-              <span aria-hidden style={{ color: "var(--warning)" }}>⚠</span>
+              <WarningMark className="text-[12.5px] leading-[1.5]" />
               <span>
                 <b className="font-semibold text-[color:var(--fg)]">{loadFailed ? c.loadFailedTitle : c.failedTitle}</b> {loadFailed ? c.loadFailedBody : c.failedBody}
               </span>

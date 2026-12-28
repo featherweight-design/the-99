@@ -25,8 +25,9 @@ export const importReviewCopy = {
     line: (line: number, setCode: string | null | undefined) => `Line ${line}${setCode ? ` · ${setCode}` : ""}`,
     importLine: (importCount: number, skipped: number) =>
       `Importing ${cards(importCount)} and skipping ${skipped}.`,
-    replaceLine: (importCount: number, skipped: number, current: number) =>
-      `Importing ${cards(importCount)} and skipping ${skipped}. This replaces your current ${cards(current)}.`,
+    /** A replace's second sentence, after `importLine`. */
+    replaceLine: (current: number) =>
+      `This replaces your current ${cards(current)}.`,
     importing: "Importing…",
     continueImport: "Continue to import →",
     continueReplace: "Continue to replace →",
@@ -46,7 +47,7 @@ export const importReviewCopy = {
     previewOne: "Preview 1 card",
     previewMany: (cardCount: number) => `Preview ${cardCount} cards`,
     uploadAria: "Upload collection CSV",
-    formats: "Moxfield · Archidekt · Deckbox · ManaBox · plain CSV",
+    formats: "Moxfield · Archidekt · Deckbox · ManaBox · CSV",
     uploading: "Uploading…",
     helper: "We only need a Name and Quantity column: most exports already include them.",
   },

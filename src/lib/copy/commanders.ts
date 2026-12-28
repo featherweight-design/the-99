@@ -20,7 +20,7 @@ export const commandersCopy = {
   emptyRanks: {
     title: "No commanders in the ranks, yet",
     body: (cardsRead: string) =>
-      `We scanned all ${cardsRead} cards and none can helm a legal 99 on their own. Add a legendary creature, or a planeswalker that can command, and they’ll appear here, ranked.`,
+      `We scanned all ${cardsRead} cards and none can helm a legal 99 on their own. Add a legal commander and they’ll appear here.`,
     addCards: "Add more cards",
     viewCollection: "View collection",
     retry: "Retry",

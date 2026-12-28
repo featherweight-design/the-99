@@ -95,8 +95,8 @@ export function FirstRunStepOne({ fan }: { fan: React.ReactNode }) {
         </div>
         {/* While a review is open the phone's gives way to the REVIEWING line. */}
         <p className={`m-0 text-[13.5px] leading-[1.6] text-[color:var(--fg-muted)] sm:text-[13px] ${reviewing ? "hidden md:block" : ""}`}>
-          {/* The short body leaves Add cards by hand to the ways group, which names it. */}
-          {c.step1Body}
+          <span className="block">{c.step1Body}</span>
+          <span className="block">{c.step1BodyReads}</span>
         </p>
         {/* ReplaceFlow rather than UploadEntry: preview and confirm are its
             steps to own, and first run reaches them by the same route the

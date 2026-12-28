@@ -401,7 +401,11 @@ export function ReviewScreen({
           ) : isInitialImport ? (
             importReviewCopy.review.importLine(importCount, skipped)
           ) : (
-            importReviewCopy.review.replaceLine(importCount, skipped, preview.currentCollectionCount)
+            // One sentence a line on a phone; the wide bar holds both on one.
+            <>
+              <span className="block md:inline">{importReviewCopy.review.importLine(importCount, skipped)}</span>{" "}
+              <span className="block md:inline">{importReviewCopy.review.replaceLine(preview.currentCollectionCount)}</span>
+            </>
           )}
         </p>}
 

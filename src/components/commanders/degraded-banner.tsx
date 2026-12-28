@@ -1,13 +1,14 @@
 // Global Degraded Banner (§Global Degraded Banner).
 // Amber left-border banner shown when degraded===true.
-// Desktop: flex row with icon ring, text block, Retry button.
-// Mobile: flex row (no ring), warning icon inline, text column, no separate button slot.
+// Desktop: flex row with the warning mark, text block, Retry button.
+// Mobile: flex row with the warning mark, text column, no separate button slot.
 // Retry action: <form action={retryRecs}> secondary button.
 
 import { retryRecs } from "../../app/commanders/actions";
 import { availabilityCopy } from "../../lib/copy/availability";
 import { commandersCopy } from "../../lib/copy/commanders";
 import { RetryGhost, RetryLink } from "./retry-submit";
+import { WarningMark } from "../ui/warning-mark";
 
 /**
  * `synergy` is EDHREC down, `availability` the deck read, `both` the pair.
@@ -66,23 +67,17 @@ export function DegradedBanner({
     <>
       {/* ── Mobile ── */}
       <div
-        className="sm:hidden flex gap-[10px] rounded-[10px] p-[11px_13px]"
+        className="sm:hidden flex items-start gap-[10px] rounded-[10px] p-[11px_13px]"
         style={{
           background: "var(--elevated-hover)",
           border: "1px solid var(--border-strong)",
           borderLeft: "3px solid var(--warning)",
         }}
       >
-        {/* Warning icon inline */}
-        <span
-          aria-hidden="true"
-          style={{ color: "var(--warning)", fontSize: 14, lineHeight: 1.3, flexShrink: 0 }}
-        >
-          ⚠
-        </span>
+        <WarningMark className="text-[12.5px] leading-[1.5]" />
 
         <div className="flex-1 min-w-0">
-          <p className="m-0" style={{ fontSize: 12.5, color: "var(--fg)", fontWeight: 500 }}>
+          <p className="m-0" style={{ fontSize: 12.5, lineHeight: 1.5, color: "var(--fg)", fontWeight: 500 }}>
             {heading}
           </p>
           <div
@@ -99,7 +94,7 @@ export function DegradedBanner({
 
       {/* ── Desktop ── */}
       <div
-        className="hidden sm:flex items-center gap-[16px] rounded-[12px] p-[16px_20px]"
+        className="hidden sm:flex items-start gap-[12px] rounded-[12px] p-[16px_20px]"
         style={{
           margin: "20px 34px 0",
           background: "var(--elevated-hover)",
@@ -107,25 +102,11 @@ export function DegradedBanner({
           borderLeft: "3px solid var(--warning)",
         }}
       >
-        {/* Warning icon ring */}
-        <div
-          className="flex-none flex items-center justify-center rounded-full"
-          style={{
-            width: 40,
-            height: 40,
-            background: "color-mix(in oklab, var(--warning) 13%, transparent)",
-            border: "1px solid color-mix(in srgb, var(--accent) 30%, var(--bg))",
-            color: "var(--warning)",
-            fontSize: 18,
-          }}
-          aria-hidden="true"
-        >
-          ⚠
-        </div>
+        <WarningMark className="text-[15px] leading-[1.5]" />
 
         {/* Text block */}
         <div className="flex-1 min-w-0">
-          <p className="m-0" style={{ fontSize: 15, color: "var(--fg)", fontWeight: 600 }}>
+          <p className="m-0" style={{ fontSize: 15, lineHeight: 1.5, color: "var(--fg)", fontWeight: 600 }}>
             {heading}
           </p>
           <p

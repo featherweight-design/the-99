@@ -83,7 +83,7 @@ export const collectionEditCopy = {
     // The choice (§A1). Strings are the handoff's; the lines marked (new) have no key there and go to
     // /copy-review.
     step: (stepNumber: number, stepTotal: number) => `STEP ${stepNumber} OF ${stepTotal}`,
-    choiceTitle: "Replace your collection, or add to it?",
+    choiceTitle: "Replace your collection or add to it?",
     choiceLede: "Nothing changes until you confirm on the next screen.",
     replaceTitle: "Replace my collection",
     replaceBody: "Your collection becomes exactly this file. Anything not in it leaves.",
@@ -504,7 +504,7 @@ export const collectionEditCopy = {
     searchAria: "Search any card by name",
     resultsAria: "Cards matching your search",
     emptyBody:
-      "Search every card, not just ones you own. Pick one and it goes on the list below. Set its printing, foil and how many, then keep going.",
+      "Search through every card. Pick one and it goes on the list below. Set its printing, foil, and how many, then keep going.",
     emptyNote: "Nothing is saved until you press Save.",
     nothingYet: "Nothing on the list yet",
     uploadLead: "Have a file?",

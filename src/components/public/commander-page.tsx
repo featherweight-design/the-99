@@ -15,6 +15,7 @@ import { StoryBox } from "./card-page";
 import type { CardStory } from "../../lib/public/card-story";
 import { ManaCost } from "../cards/mana-pips";
 import { preconDate } from "../../lib/copy/precons";
+import { WarningMark } from "../ui/warning-mark";
 
 const c = publicPagesCopy.commander;
 
@@ -148,7 +149,7 @@ function AbsentNote({ short }: { short: string }) {
       data-testid="public-commander-absent"
       className="box-content flex max-w-[640px] gap-[10px] rounded-[8px] border border-[color:var(--border-strong)] border-l-2 border-l-[color:var(--fg-faint)] bg-[color:var(--elevated-hover)] px-[16px] py-[13px]"
     >
-      <span aria-hidden="true" className="text-[13px] leading-[1.6] text-[color:var(--fg-faint)]">⚠</span>
+      <WarningMark tone="faint" className="text-[13.5px] leading-[1.6]" />
       <p className="m-0 text-[13.5px] leading-[1.6] text-[color:var(--fg-muted)]">
         <b className="font-semibold text-[color:var(--fg-body)]">{c.absentTitle(short)}</b>
         {c.absentBody}

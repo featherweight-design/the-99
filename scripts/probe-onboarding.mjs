@@ -470,10 +470,11 @@ async function calmReplace(browser, vp) {
         border,
         left: cs.borderLeftWidth,
         text: el.textContent,
+        mark: el.querySelector("[data-warning-mark]") !== null,
       };
     });
     report(
-      noteInk.left === "1px" && noteInk.leftColor === noteInk.border && noteInk.topColor === noteInk.border && !/⚠/.test(noteInk.text),
+      noteInk.left === "1px" && noteInk.leftColor === noteInk.border && noteInk.topColor === noteInk.border && !noteInk.mark,
       "D10 a plain note: a 1px --border all round, no amber rule, no icon",
       `left ${noteInk.left} ${noteInk.leftColor}, --border ${noteInk.border}`,
     );

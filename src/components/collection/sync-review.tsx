@@ -17,6 +17,7 @@ import { BandText } from "../decks/deck-box";
 import { ShortDeckWarning } from "./short-deck-warning";
 import { noteAppScroll } from "../../lib/ui/reveal";
 import { held } from "../ui/pending-mark";
+import { WarningMark } from "../ui/warning-mark";
 
 const c = collectionEditCopy.upload;
 const s = c.syncReview;
@@ -149,7 +150,7 @@ export function SyncReviewDetail({
     <div className="mt-[16px] flex flex-col gap-[16px] md:mt-[24px] md:gap-[22px]">
       {head ? (
         <div className="flex items-start gap-[10px] rounded-[10px] border border-[color:var(--border-strong)] border-l-[3px] border-l-[color:var(--warning)] bg-[color:var(--elevated-hover)] p-[12px_14px]">
-          <span aria-hidden className="text-[15px] leading-[1.3] text-[color:var(--warning)]">⚠</span>
+          <WarningMark className="text-[13.5px] leading-[1.55]" />
           <p className="m-0 flex-1 text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">
             {head}
             {controls.onChangePick ? (

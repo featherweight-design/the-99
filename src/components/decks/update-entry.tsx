@@ -34,6 +34,7 @@ import { SegmentedSwitch } from "../ui/segmented-switch";
 import { UpdateDiff } from "./update-diff";
 import { usePendingPush } from "../shell/pending-push";
 import { captureEngagement } from "../../lib/analytics/posthog";
+import { WarningMark } from "../ui/warning-mark";
 
 type UpdateMode = Extract<DeckImportSource, "paste" | "file">;
 
@@ -553,12 +554,7 @@ function FailureBanner({ failure, onAction }: { failure: Failure; onAction: () =
       role="alert"
       className="flex items-start gap-[10px] md:gap-[12px] rounded-lg md:rounded-[10px] p-[12px_14px] md:p-[16px_18px] mt-[12px] md:mt-[14px] bg-[color:var(--elevated-hover)] border border-solid border-[color:var(--border-strong)] [border-left:3px_solid_var(--warning)]"
     >
-      <span
-        aria-hidden
-        className="text-[15px] md:text-[17px] leading-[1.3] md:leading-[1.2] text-[color:var(--warning)]"
-      >
-        ⚠
-      </span>
+      <WarningMark className="text-[14px] leading-[1.4] md:text-[15px]" />
       <div>
         <p className="text-[14px] md:text-[15px] font-semibold leading-[1.4] text-[color:var(--fg)]">
           {heading}

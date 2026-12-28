@@ -33,7 +33,7 @@ describe("UploadChoice with the Sync switch off", () => {
   it("draws Replace and Add exactly as shipped: their words, their order and the two-column grid", () => {
     render(<UploadChoice {...base} picked={null} onPick={noop} />);
     expect(words()).toEqual([
-      "Replace my collectionYour collection becomes exactly this file. Anything not in it leaves.4,616 → 4,345 cards⚠4 changes you made in the app since your Oct 2 upload will be overwritten.",
+      "Replace my collectionYour collection becomes exactly this file. Anything not in it leaves.4,616 → 4,345 cards4 changes you made in the app since your Oct 2 upload will be overwritten.",
       "Add these cardsThe file’s quantities are added to yours. Nothing is removed, and your art picks stay.4,616 → 8,961 cardsⓘYou already own 99% of these cards. Adding the file raises those counts.",
     ]);
     expect(screen.getByRole("heading").textContent).toBe(collectionEditCopy.upload.choiceTitle);
@@ -237,7 +237,7 @@ describe("UploadChoice · the stale file", () => {
 
   it("draws the no-newer banner with no token sentence when no token changes", () => {
     render(<UploadChoice {...base} sync={sync({ stale: { kind: "noNewer", tokens: null } })} picked={null} onPick={noop} />);
-    expect(screen.getByRole("note").textContent).toBe("⚠This file looks no newer than your Oct 2 upload. Its cards match that upload exactly.");
+    expect(screen.getByRole("note").textContent).toBe("This file looks no newer than your Oct 2 upload. Its cards match that upload exactly.");
   });
 
   it("draws the no-newer banner with the tokens the sync changes, in neutral words", () => {
@@ -295,7 +295,7 @@ describe("UploadChoice, S14: a first file over a collection built in the app (no
 
   it("names what Replace takes and where it came from, in place of the overwrite count", () => {
     render(<UploadChoice {...base} facts={{ ...never, built: { copies: 212, precons: 3, byHand: true } }} sync={sync({ unavailable: "neverUploaded", anchorAt: null })} picked={null} onPick={noop} />);
-    expect(replaceWarning()).toContain("⚠212 cards you added from 3 precons and by hand aren’t in this file and would leave. Revert can bring them back.");
+    expect(replaceWarning()).toContain("212 cards you added from 3 precons and by hand aren’t in this file and would leave. Revert can bring them back.");
     expect(replaceWarning()).not.toContain("will be overwritten");
   });
 

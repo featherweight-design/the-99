@@ -32,6 +32,7 @@ import { BAND_GROUND, BAND_HEIGHT, BAND_RULE, DeckBox, DeckBoxFoot } from "./dec
 import { TOUCH_HIT } from "../ui/touch-hit";
 import { tuningHubCopy } from "../../lib/copy/tuning-hub";
 import { newInDaysLeft } from "../../lib/decks/new-in-days";
+import { WarningMark } from "../ui/warning-mark";
 
 // Named once, in its own module, so the cap, the `Show all N` count, the server's
 // unowned append and the tests cannot drift apart (#391).
@@ -614,12 +615,7 @@ export function ConsiderPanel({
         <div
           className="flex items-start gap-[11px] mb-[16px] rounded-[9px] px-[15px] py-[11px] bg-[color:var(--surface-sunken)] border border-[color:var(--border)] border-l-[3px] border-l-[color:var(--warning)]"
         >
-          <span
-            aria-hidden
-            className="text-[13px] leading-[1.3] text-[color:var(--warning)]"
-          >
-            ⚠
-          </span>
+          <WarningMark className="text-[12.5px] leading-[1.55]" />
           <p className="text-[12.5px] leading-[1.55] text-[color:var(--fg-body)]">
             <span className="font-semibold text-[color:var(--fg)]">
               {addPanelCopy.degraded.heading}
