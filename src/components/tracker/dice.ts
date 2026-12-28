@@ -71,6 +71,8 @@ const MAX_TRIES = 60;
 const DIE_RADIUS = 55;
 /** Centre-to-centre distance two settled dice keep, in die radii (touching is 2). */
 const GAP_RADII = 2.27;
+/** The least side, in px, of an element dice are thrown over: two dice across. Any less and its walls stand closer together than a die. */
+const MIN_HOST = 4 * DIE_RADIUS;
 /** Throw speed per pixel from the thrower to its aim, its spread of angle and its jitter (measured on the library's physics). */
 const SPEED = 3;
 const SPEED_JITTER = 0.12;
@@ -92,7 +94,7 @@ function hasWebGL(): boolean {
 
 /**
  * The one dice scene, made on first use and kept: the library has no teardown and adds a resize listener per instance,
- * so it lives in a fixed layer on `document.body` that is shown only while a roll is on screen. Null when it cannot run.
+ * so it lives in a fixed layer on `document.body`, lent to a host for its roll (`placeLayer`), that is shown only while a roll is on screen. Null when it cannot run.
  */
 function getScene(): Promise<Scene | null> {
   if (reducedMotion() || !hasWebGL()) return Promise.resolve(null);
@@ -136,10 +138,12 @@ function getScene(): Promise<Scene | null> {
 
 /**
  * Lays the layer over the whole window, or over `host` alone (the landing demo's table, a part of its page). The walls stand at the
- * layer's own edges, so the dice stay inside whatever it covers. A host that has left the page is passed over.
+ * layer's own edges, so the dice stay inside whatever it covers. A host that has left the page, or is too small to throw a die in, is
+ * passed over for the window.
  */
 function placeLayer({ el, box }: Scene, host: HTMLElement | null) {
-  const home = host?.isConnected ? host : document.body;
+  const roomy = host?.isConnected && Math.min(host.clientWidth, host.clientHeight) >= MIN_HOST;
+  const home = roomy ? host : document.body;
   if (el.parentElement !== home) {
     el.style.position = home === document.body ? "fixed" : "absolute";
     home.append(el);
@@ -308,7 +312,7 @@ export function warmDice() {
  * Throws dice that land on `results` (one die each) and resolves true once they settle, or false at once when the scene
  * cannot run, so the caller shows the plain result straight away. With `aim` (one per die) each die is thrown from its
  * own start toward its own point and the settled dice are kept apart (`installAimedThrow`). With `host` (a positioned
- * element) they are thrown over that element and never leave it.
+ * element) they are thrown over that element and stay inside it, unless it is too small to throw in (`placeLayer`).
  */
 export async function throwDice(kind: DieKind, results: readonly number[], aim?: readonly Aim[], host: HTMLElement | null = null): Promise<boolean> {
   const s = await getScene();

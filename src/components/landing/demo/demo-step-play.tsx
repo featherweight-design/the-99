@@ -200,7 +200,7 @@ export function StepPlay({ data }: { data: Projected }) {
       {roll ? (
         <DiceRoll roll={roll} label={again} onAgain={() => rollDie(roll.kind)} onClose={() => setRoll(null)} tablet={wide && table.h * scale >= BIG_COIN_FROM} within={frame}>
           <DiceResult value={roll.kind === "coin" ? (roll.values[0] === 1 ? copy.dice.heads : copy.dice.tails) : String(roll.values[0])} />
-          <button type="button" onClick={() => rollDie(roll.kind)} className="min-h-[48px] rounded-full bg-[color:var(--elevated)] px-5 text-[15px] font-semibold text-[color:var(--fg)]" data-testid="dice-again">
+          <button type="button" onClick={() => rollDie(roll.kind)} className="min-h-[48px] whitespace-nowrap rounded-full bg-[color:var(--elevated)] px-5 text-[15px] font-semibold text-[color:var(--fg)]" data-testid="dice-again">
             {again}
           </button>
         </DiceRoll>
