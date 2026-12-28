@@ -27,7 +27,7 @@ export const hiddenListCopy = {
     /** The sentence draws the glyph it names; `glyph` is its accessible text. DRAFT. */
     before: "Press ",
     glyph: "Hide",
-    after: " on any commanders you don't want suggested across For You, Discover, and Help me choose. You can bring them back into rotation from this page.",
+    after: " on any commanders you don’t want suggested across For you, Discover, and Help me choose. You can bring them back into rotation from this page.",
   },
   undoRow: {
     /** What the Undo row says after the name (*{name} back in For you*), which the row keeps whole on one line: a long
