@@ -2297,6 +2297,13 @@
       "when": 1798355181439,
       "tag": "0330_free_credit_alert",
       "breakpoints": true
+    },
+    {
+      "idx": 331,
+      "version": "7",
+      "when": 1798419764181,
+      "tag": "0331_card_stand_ins",
+      "breakpoints": true
     }
   ]
 }

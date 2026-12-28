@@ -223,7 +223,8 @@ export function sheetModel(read: StandInsRead): SheetModel {
     picks: [], more: [], heading: "", headingNote: "", lead: null, seeMore: null, noneClose: null, sentence: null, foot: false,
   };
   // E1: a spell whose every job is limited to cards this deck doesn't play has no job here.
-  if (job.kind === "spell" && read.jobRoles.length === 0) return { ...nothing, sentence: copy.noJobHere(original.name) };
+  // A saved list needs no job named: it says itself whether anything comes close.
+  if (job.kind === "spell" && read.jobRoles.length === 0 && !read.judged) return { ...nothing, sentence: copy.noJobHere(original.name) };
   if (job.kind === "none") {
     // The front face decides, as `jobOf` does: a spell with a land back face is a spell here.
     return { ...nothing, sentence: isLandFace(original.typeLine) ? copy.noRoleLand(original.name) : copy.noRole(original.name) };

@@ -4142,6 +4142,22 @@ export const judgedLabels = pgTable("judged_labels", {
 });
 
 /**
+ * The cheaper cards a model found for an expensive one, best first and in every color (docs/agents/stand-ins-read.md).
+ * Read once per card on staging, copied to production, and filtered per deck when the sheet opens (`src/lib/swaps/saved.ts`).
+ * `picks` is empty for a card with no real replacement, which is an answer, not a gap. `input_hash` is `savedInputHash`: the
+ * card's own text and nothing else, so a new prompt or model leaves a stored list standing and only the card's own text
+ * stales it.
+ */
+export const cardStandIns = pgTable("card_stand_ins", {
+  oracleId: uuid("oracle_id").primaryKey().references(() => cards.oracleId, { onDelete: "cascade" }),
+  picks: jsonb("picks").$type<{ id: string; fit: "close" | "fair" }[]>().notNull(),
+  model: text("model").notNull(),
+  promptVersion: text("prompt_version").notNull(),
+  inputHash: text("input_hash").notNull(),
+  readAt: timestamp("read_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
  * One counter per reader that moves whenever a table Home or `/decks` reads changes for them.
  * Those two pages cache their whole payload keyed on it (`src/lib/cache/user-data-stamp.ts`),
  * so a write invalidates them by construction rather than by remembering to call something.

@@ -39,6 +39,7 @@ export const BUILDERS = [
   { file: "src/lib/how-deck-wins/alone.ts", fns: ["buildPlanAlonePrompt", "buildSecondPlanPrompt"] },
   { file: "src/lib/labels/prompt.ts", fns: ["buildRequest"] },
   { file: "src/lib/labels/judged.ts", fns: ["buildJudgedRequest", "renderJudgedBody"] },
+  { file: "src/lib/swaps/read-prompt.ts", fns: ["readUser"] },
   { file: "src/lib/prose/prompt.ts", fns: ["buildProsePrompt", "buildProseRetryPrompt"] },
   { file: "src/lib/prose/check.ts", fns: ["buildProseCheckPrompt"] },
   // The eval harness's prompt variants, which append to a shipped builder's system and user. A non-callable export
@@ -78,6 +79,8 @@ export const CALLERS = {
   "scripts/build-card-labels.ts": { builders: ["src/lib/labels/prompt.ts"] },
   "scripts/build-judged-labels.ts": { builders: ["src/lib/labels/judged.ts"] },
   "scripts/lib/judged-labels-build.ts": { builders: ["src/lib/labels/judged.ts"], note: "sends through the client its caller hands it" },
+  "scripts/build-stand-ins.ts": { builders: ["src/lib/swaps/read-prompt.ts"], note: "catalog text only: no deck, no player" },
+  "scripts/lib/stand-ins-read.ts": { builders: ["src/lib/swaps/read-prompt.ts"], note: "sends through the client its caller hands it" },
   "scripts/label-cards-run.mts": { builders: ["src/lib/labels/prompt.ts"] },
   "scripts/lib/card-labels-build.ts": { builders: ["src/lib/labels/prompt.ts"], note: "sends through the client its caller hands it" },
   "scripts/label-cards-collect.mts": { note: "collects batch results; sends no prompt" },

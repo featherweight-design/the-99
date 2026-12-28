@@ -10,6 +10,7 @@ import { LOOK_MODEL } from "../../src/lib/tuning/second-look";
 import { WHY_MODEL } from "../../src/lib/tuning/v2/why";
 import { WORDS_MODEL } from "../../src/lib/words/prompt";
 import { UPGRADE_MODEL } from "../../src/lib/precons/upgrade/constants";
+import { READ_MODEL as STAND_INS_MODEL } from "../../src/lib/swaps/read-prompt";
 import { DEFAULT_JUDGED_MODEL } from "./judged-labels-build";
 
 export type Use = { tool: string; model: string };
@@ -39,6 +40,7 @@ export const MODELS_IN_USE: readonly Use[] = [
   { tool: "Guided build, player's note", model: NOTE_MODEL },
   { tool: "Find a deck", model: WORDS_MODEL },
   { tool: "Judged labels", model: DEFAULT_JUDGED_MODEL },
+  { tool: "Cheaper stand-ins, the saved lists", model: STAND_INS_MODEL },
 ];
 
 /** One entry of `GET /v1/models`, the fields the rules read. */
