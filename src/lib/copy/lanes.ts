@@ -216,7 +216,7 @@ export const commandersCopy = {
     sleevedAside: (hidden: number) =>
       hidden === 1
         ? "1 more is sleeved into a deck you’ve built"
-        : `${n(hidden)} more are sleeved into decks you’ve built`,
+        : `${n(hidden)} more are sleeved into decks you’ve built.`,
   },
 
   result: {
