@@ -20,6 +20,7 @@ on:
           - shortlist
           - look
           - fix
+          - stand-ins
       arm:
         description: "Arm name for the report"
         required: true
@@ -92,13 +93,15 @@ jobs:
           FULL: ${{ github.event.inputs.full }}
         run: |
           mkdir -p eval-out
-          ledger=eval-out/ledger-ai-cost.jsonl
+          # Stand-ins has a cap of its own; the other tasks share one.
+          name=ledger-ai-cost.jsonl; [ "$TASK" = stand-ins ] && name=ledger-stand-ins.jsonl
+          ledger=eval-out/$name
           # Main's ledger, whatever ref is dispatched, so every arm counts against one cap.
           git fetch --depth=1 origin main
-          git show FETCH_HEAD:docs/superpowers/eval/ledger-ai-cost.jsonl > "$ledger" 2>/dev/null || : > "$ledger"
+          git show "FETCH_HEAD:docs/superpowers/eval/$name" > "$ledger" 2>/dev/null || : > "$ledger"
           if [ -n "$UNSETTLED" ]; then printf '%s' "$UNSETTLED" | base64 -d >> "$ledger"; echo >> "$ledger"; fi
           wc -l < "$ledger" > eval-out/before
           NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx "scripts/eval/ai-cost-$TASK.mts" --spend --arm "$ARM" --n "$N" --send "$SEND" --seal "$SEAL" --ledger "$ledger" $([ "$FULL" = true ] && echo --full)
       - name: Print the new ledger lines
         if: always()
-        run: tail -n +"$(($(cat eval-out/before 2>/dev/null || echo 0) + 1))" eval-out/ledger-ai-cost.jsonl 2>/dev/null || true
+        run: tail -n +"$(($(cat eval-out/before 2>/dev/null || echo 0) + 1))" eval-out/ledger-*.jsonl 2>/dev/null || true

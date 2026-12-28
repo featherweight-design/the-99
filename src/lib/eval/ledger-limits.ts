@@ -52,6 +52,8 @@ export const LEDGER_LIMITS = {
   "ledger-tuning-compare.jsonl": { hardCapUsd: 12.3, askAtUsd: null },
   /** Lowering model cost without losing quality (`ai-cost-*.mts`, 2026-12-25): the Overview's first drafts, Help me choose's lists and the second look share one hard $8, plus $1.50 over the $7.31 spent for whole Overviews (Hugh, 2026-12-26, decision card) and $0.60 over $8.68 for the brief correction (the same day, another card), no ask line. */
   "ledger-ai-cost.jsonl": { hardCapUsd: 9.28, askAtUsd: null },
+  /** Can a model choose better cheaper stand-ins, read once per expensive card (`ai-cost-stand-ins.mts`; Hugh, 2026-12-28, $2): a hard cap, no ask line. */
+  "ledger-stand-ins.jsonl": { hardCapUsd: 2, askAtUsd: null },
 } as const satisfies Record<string, LedgerLimits>;
 
 export type LedgerFileName = keyof typeof LEDGER_LIMITS;

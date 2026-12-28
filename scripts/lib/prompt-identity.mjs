@@ -95,6 +95,7 @@ export const CALLERS = {
   "scripts/eval/ai-cost-fix.mts": { builders: ["src/lib/synopsis/fix.ts"], note: "corrects precon Overviews broken on purpose: public lists, no player" },
   "scripts/eval/ai-cost-shortlist.mts": { builders: ["src/lib/intake/the-read.ts"] },
   "scripts/eval/ai-cost-look.mts": { builders: ["src/lib/tuning/second-look.ts"] },
+  "scripts/eval/ai-cost-stand-ins.mts": { builders: ["scripts/eval/ai-cost-stand-ins.mts"], note: "public card text only: no deck, player or commander" },
   "scripts/eval/tuning.mts": { builders: ["src/lib/tuning/prompt.ts"] },
   "scripts/eval/tuning-lists.mts": { builders: ["src/lib/tuning/prompt.ts"] },
   "scripts/eval/tuning-focus.mts": { builders: ["src/lib/tuning/prompt.ts"] },
