@@ -670,7 +670,7 @@ export const collectionEditCopy = {
       photosLine: "Or choose photos you’ve already taken, one card in each.",
       choosePhotos: "Choose photos",
       noWebcamTitle: "No camera we can use",
-      noWebcamBody: "This computer has no webcam or your browser is blocking it for this site. Uploading photos work as well, one card per photo.",
+      noWebcamBody: "This computer has no webcam or your browser is blocking it for this site. Uploading photos works as well, one card per photo.",
       webcam: "Webcam",
       stop: "Stop",
     },
@@ -680,7 +680,7 @@ export const collectionEditCopy = {
       fast: "Auto",
       normal: "Normal",
       /** (reworded, for /copy-review) Auto adds with no press (Hugh, 2026-10-16), at the matched printing (#2146). */
-      fastLine: "each card goes on the list as soon as it's recognized for the printing we matched. Cards can be changed before adding them to your collection.",
+      fastLine: "each card goes on the list as soon as it’s recognized, at the printing we matched. Cards can be changed before adding them to your collection.",
       /** (reworded, for /copy-review) Normal picks the printing in the camera (Hugh, 2026-10-16). */
       normalLine: "you choose each card’s printing here, as you scan it.",
     },
@@ -689,7 +689,7 @@ export const collectionEditCopy = {
       unsure: "Hold it still",
       /** A card is seen but fills too little of the picture to match: said in place of `unsure`. */
       closer: "Move closer",
-      unsureBody: "Cards are identified once it stays the same for a moment.",
+      unsureBody: "A card is identified once it stays the same for a moment.",
       add: "Add to the list",
       held: "Held",
       notSure: "Not sure. Which is it?",
@@ -708,7 +708,7 @@ export const collectionEditCopy = {
       /** (new, for /copy-review) Auto: a card just added that never left the frame; a second copy needs it out first. */
       takeOut: "To add another copy, take this one out of the frame first.",
       darkTorch: "It’s dark, so cards may read slowly. Turn on your light in the top right.",
-      darkNoTorch: "It’s dark, so cards read slowly. Move closer to better lighting.",
+      darkNoTorch: "It’s dark, so cards may read slowly. Move closer to better lighting.",
       light: "Light",
       /** (new, for /copy-review) Auto: a card shown as added came back off the list, its printings unread (Hugh, 2026-10-16). */
       removed: (name: string) => `${name} came off the list: we couldn’t load its printings. Show it again to retry.`,
