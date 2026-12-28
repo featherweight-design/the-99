@@ -12,8 +12,8 @@ import type { ReadCard } from "../../src/lib/swaps/read-prompt";
  * read. A card is on the list for its wording (`likeness`) or for its label jobs, whichever finds it, so Smuggler's Share is
  * found for Smothering Tithe though the two share few words. Half the price or less, as the sheet's own picks are.
  */
-type ListedCard = ReadCard & { layout: string; cents: number };
-type Row = { oracle_id: string; name: string; mana_cost: string | null; type_line: string; oracle_text: string | null; layout: string; rank: number | null; cents: number };
+type ListedCard = ReadCard & { cents: number };
+type Row = { oracle_id: string; name: string; mana_cost: string | null; type_line: string; oracle_text: string | null; rank: number | null; cents: number };
 
 /** The most cards each way of finding them puts on the list. */
 const BY_WORDS = 40;
@@ -21,7 +21,7 @@ const BY_JOBS = 50;
 
 const toCard = (r: Row): ListedCard => ({
   oracleId: r.oracle_id, name: r.name, manaCost: r.mana_cost, typeLine: r.type_line, oracleText: r.oracle_text,
-  layout: r.layout, cents: Number(r.cents),
+  cents: Number(r.cents),
 });
 
 export async function loadCatalog() {
@@ -31,7 +31,7 @@ export async function loadCatalog() {
       from printing_prices pp join printings pr using (scryfall_id)
       where pp.as_of = (select max(as_of) from printing_prices) group by 1
     )
-    select c.oracle_id, c.name, c.mana_cost, c.type_line, c.oracle_text, c.layout, c.edhrec_rank as rank, p.cents
+    select c.oracle_id, c.name, c.mana_cost, c.type_line, c.oracle_text, c.edhrec_rank as rank, p.cents
     from cards c join p on p.oracle_id = c.oracle_id
     where c.commander_legal and p.cents is not null and c.type_line !~* '^[^/]*\\mland\\M'
       and btrim(c.type_line) not in ('Card', 'Card // Card', 'Stickers') and c.type_line !~* '\\mattraction\\M'

@@ -20,9 +20,9 @@ Only nonland cards at $10 or more (`READ_FROM_CENTS`) are read. Lands, cheaper c
 
 `Stand-ins read` (`.github/workflows/stand-ins.yml`), always the code staging has deployed:
 
-- `dry-run` prices the full read. Writes nothing, calls nothing.
+- `dry-run` prices the full read: its likely cost in all, and the first wave at its worst. Writes nothing, calls nothing.
 - `build` runs the full read on staging, in waves. Check it there first.
 - `copy` installs staging's lists on production. Never calls a model.
-- Wednesdays, by itself: new cards and cards risen to $10, then the copy. It does nothing until 400 lists are stored, so it can never become the full read.
+- Wednesdays, by itself: new cards and cards risen to $10, then the copy. It reads nothing until 400 lists are stored, so it can never become the full read, and copies nothing until production holds the first hand-made copy.
 
 **Hard caps, in code** (`src/lib/swaps/read-plan.ts`): $10 for the full read over every dispatch, $1 a week for the check. Each wave's worst case must fit in what is left. The ledger is `card_label_batches`, `prompt_version` `s1`, run ids `standins-*`, so the Costs page shows it. A card whose request fails is asked once more, then left to the rules. A request with no batch id (a run that died while sending) stops the next run until someone looks.

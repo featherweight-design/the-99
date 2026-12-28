@@ -9,13 +9,13 @@
 //
 // THE REPOSITORY IS PUBLIC and so are its Actions logs: this logs counts and dollars only.
 import type Anthropic from "@anthropic-ai/sdk";
-import { and, count, eq, inArray, like } from "drizzle-orm";
+import { count, eq, inArray, like } from "drizzle-orm";
 
 import { db } from "../../src/db";
 import { cardLabelBatches, cardStandIns } from "../../src/db/schema";
 import { OPEN_STATUSES } from "../../src/lib/labels/reserve";
 import { batchRates } from "../../src/lib/model/prices";
-import { cardsToAsk, capOf, FULL_READ_FLOOR, isWeeklyRun, spentUsd, waveOf, worstUsd } from "../../src/lib/swaps/read-plan";
+import { cardsToAsk, capOf, FULL_READ_FLOOR, isWeeklyRun, likelyUsd, spentUsd, waveOf, worstUsd } from "../../src/lib/swaps/read-plan";
 import {
   picksOf, READ_MAX_TOKENS, READ_MODEL, READ_PROMPT_VERSION, READ_SCHEMA, READ_SYSTEM, readUser, type ReadCard,
 } from "../../src/lib/swaps/read-prompt";
@@ -40,8 +40,9 @@ export type ReadOptions = {
 
 /** The numbered list a request sent, kept on its intent: prices move while a batch is out, and the reply answers by number. */
 const LIST = "list";
-const hashOf = (c: ReadCard & { layout: string }) =>
-  savedInputHash({ oracleId: c.oracleId, name: c.name, mana_cost: c.manaCost, type_line: c.typeLine, oracle_text: c.oracleText, layout: c.layout });
+const hashOf = (c: ReadCard) =>
+  savedInputHash({ oracleId: c.oracleId, name: c.name, mana_cost: c.manaCost, type_line: c.typeLine, oracle_text: c.oracleText });
+const usd = (n: number) => `$${n.toFixed(2)}`;
 
 /** Stores every ended batch's answers. An answer that cannot be read fails its request, which was billed all the same. */
 async function collect(client: Client, open: readonly Intent[]): Promise<{ stored: number; failed: number; pending: number }> {
@@ -68,7 +69,7 @@ async function collect(client: Client, open: readonly Intent[]): Promise<{ store
         if (reply.ok) {
           const row = {
             picks: picksOf(reply.value.keep, (intent.askedHashes?.[LIST] ?? "").split(" ").filter(Boolean)),
-            model: intent.model, promptVersion: READ_PROMPT_VERSION, inputHash: intent.askedHashes?.[oracleId] ?? "", readAt: new Date(),
+            model: intent.model, promptVersion: intent.promptVersion ?? READ_PROMPT_VERSION, inputHash: intent.askedHashes?.[oracleId] ?? "", readAt: new Date(),
           };
           await tx.insert(cardStandIns).values({ oracleId, ...row }).onConflictDoUpdate({ target: cardStandIns.oracleId, set: row });
           out.stored++;
@@ -89,8 +90,13 @@ export async function runStandInsRead(opts: ReadOptions): Promise<number> {
   const cap = capOf(opts.runId);
   if (cap === null) { log(`run id "${opts.runId}" is not one of this job's`); return EXIT_STOP; }
   const rates = batchRates(READ_MODEL);
-  const ours = () => db.select().from(cardLabelBatches).where(and(eq(cardLabelBatches.promptVersion, READ_PROMPT_VERSION), like(cardLabelBatches.runId, "standins-%")));
+  // Every prompt version's rows: a new prompt is not a new budget, and an attempt's number is never used twice.
+  const ours = () => db.select().from(cardLabelBatches).where(like(cardLabelBatches.runId, "standins-%"));
   const isOpen = (i: Intent) => OPEN_STATUSES.includes(i.status);
+  if (isWeeklyRun(opts.runId) && await storedCount() < FULL_READ_FLOOR) {
+    log("The first full read has not run, so there is nothing to top up");
+    return EXIT_DONE;
+  }
 
   if (opts.spend) {
     const open = (await ours()).filter(isOpen);
@@ -105,10 +111,6 @@ export async function runStandInsRead(opts: ReadOptions): Promise<number> {
   }
 
   const stored = new Map((await db.select({ id: cardStandIns.oracleId, hash: cardStandIns.inputHash }).from(cardStandIns)).map((r) => [r.id, r.hash]));
-  if (isWeeklyRun(opts.runId) && stored.size < FULL_READ_FLOOR) {
-    log(`${stored.size} cards stored: the first full read has not run, so there is nothing to top up`);
-    return EXIT_DONE;
-  }
   const ledger = await ours();
   const asked = ledger.map((i) => ({ oracleId: i.asked[0], open: isOpen(i), failed: i.status === "failed" || i.status === "expired" }));
   const catalog = await loadCatalog();
@@ -116,12 +118,13 @@ export async function runStandInsRead(opts: ReadOptions): Promise<number> {
   const requests = cardsToAsk(dear, stored, hashOf, asked).flatMap((card) => {
     const list = catalog.shortlist(card.oracleId) ?? [];
     const user = readUser(card, list);
-    return [{ card, list, user, worst: worstUsd(READ_SYSTEM.length + user.length, rates) }];
+    const chars = READ_SYSTEM.length + user.length;
+    return [{ card, list, user, worst: worstUsd(chars, rates), likely: likelyUsd(chars, rates) }];
   });
   const spent = spentUsd(ledger.map((i) => ({ ...i, askedCards: 1 })), opts.runId, rates, worstUsd(120_000, rates));
   const wave = waveOf(requests, cap - spent);
-  log(`${opts.spend ? "SPEND" : "DRY RUN"} ${opts.runId}, ${READ_MODEL}: ${dear.length} cards at $${READ_FROM_CENTS / 100} or more, ${requests.length} to read`);
-  log(`  spent $${spent.toFixed(2)} of $${cap.toFixed(2)}; this wave ${wave.length}, at most $${wave.reduce((n, r) => n + r.worst, 0).toFixed(2)}`);
+  log(`${opts.spend ? "SPEND" : "DRY RUN"} ${opts.runId}, ${READ_MODEL}: ${dear.length} cards at $${READ_FROM_CENTS / 100} or more, ${requests.length} to read, about ${usd(requests.reduce((n, r) => n + r.likely, 0))} in all`);
+  log(`  spent ${usd(spent)} of the ${usd(cap)} cap; this wave ${wave.length}, at most ${usd(wave.reduce((n, r) => n + r.worst, 0))}`);
   if (requests.length === 0) return EXIT_DONE;
   if (!opts.spend) return EXIT_DONE;
   if (wave.length === 0) { log(`STOPPED at the cap: ${requests.length} cards are left to the rules`); return isWeeklyRun(opts.runId) ? EXIT_DONE : EXIT_STOP; }

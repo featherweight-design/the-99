@@ -4,7 +4,8 @@ name: Stand-ins read
 #
 # STAGING ONLY for the read, then a COPY to production that calls no model: pay once (Hugh, 2026-09-26).
 # The first full read is dispatched by hand (`build`), checked on staging, then copied by hand (`copy`).
-# The schedule is the check for new cards and cards risen to $10: it does nothing until the full read has run,
+# The schedule is the check for new cards and cards risen to $10: it does nothing until the full read has run
+# and been copied by hand,
 # and stops at $1 a week. Both caps are in code (src/lib/swaps/read-plan.ts); nothing here can raise them.
 on:
   schedule:
@@ -109,6 +110,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Copy the lists to production
+        env:
+          TOP_UP: ${{ github.event_name == 'schedule' && '--top-up' || '' }}
         run: |
           echo "### Stand-ins copy: staging to \`catalog-production\`" >> "$GITHUB_STEP_SUMMARY"
-          pnpm --silent db:copy:stand-ins 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          pnpm --silent db:copy:stand-ins $TOP_UP 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

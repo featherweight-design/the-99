@@ -4145,7 +4145,7 @@ export const judgedLabels = pgTable("judged_labels", {
  * The cheaper cards a model found for an expensive one, best first and in every color (docs/agents/stand-ins-read.md).
  * Read once per card on staging, copied to production, and filtered per deck when the sheet opens (`src/lib/swaps/saved.ts`).
  * `picks` is empty for a card with no real replacement, which is an answer, not a gap. `input_hash` is `savedInputHash`: the
- * card as rendered and nothing else, so a new prompt or model leaves a stored list standing and only the card's own text
+ * card's own text and nothing else, so a new prompt or model leaves a stored list standing and only the card's own text
  * stales it.
  */
 export const cardStandIns = pgTable("card_stand_ins", {

@@ -25,7 +25,10 @@ export const capOf = (runId: string): number | null => (runId === FULL_RUN_ID ? 
  */
 export const worstUsd = (promptChars: number, rates: Rates): number => ((promptChars / 2) * rates.in + READ_MAX_TOKENS * rates.out) / 1e6;
 
-/** What a run has spent, a request whose answer expired unread booked at the most one can cost. */
+/** What one is likely to cost, as the 30-card test measured: about 3.4 characters a token, and a 600-token reply. */
+export const likelyUsd = (promptChars: number, rates: Rates): number => ((promptChars / 3.4) * rates.in + 600 * rates.out) / 1e6;
+
+/** What a run has spent under every prompt version, a request whose answer expired unread booked at the most one can cost. */
 export const spentUsd = (rows: readonly SpendRow[], runId: string, rates: Rates, reserveUsd: number): number =>
   familySpend(rows.filter((r) => r.runId === runId), runId, READ_PROMPT_VERSION, rates, reserveUsd).totalUsd;
 

@@ -32,8 +32,9 @@ describe("spentUsd", () => {
     inTokens: 1_000_000, outTokens: 0, cacheWriteTokens: 0, cacheReadTokens: 0, ...over,
   });
   it("counts this run alone, a billed failure included, and an expired request at its reserve", () => {
-    const rows = [row({}), row({ status: "failed" }), row({ status: "expired", inTokens: null, outTokens: null }), row({ runId: "standins-weekly-2027-W01" })];
-    expect(spentUsd(rows, FULL_RUN_ID, RATES, 0.5)).toBeCloseTo(2.5);
+    const rows = [row({}), row({ status: "failed" }), row({ status: "expired", inTokens: null, outTokens: null }), row({ runId: "standins-weekly-2027-W01" }), row({ promptVersion: "s0" })];
+    // A new prompt is not a new budget.
+    expect(spentUsd(rows, FULL_RUN_ID, RATES, 0.5)).toBeCloseTo(3.5);
   });
 });
 

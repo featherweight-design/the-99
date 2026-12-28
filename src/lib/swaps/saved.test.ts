@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../../db", () => ({ db: {} }));
 
+import { swapToolsCopy } from "../copy/swap-tools";
 import type { PriceFact } from "../decks/price";
 import { freshPicks, savedInputHash, type SavedPick } from "./saved";
 import { sheetModel } from "./sheet-model";
@@ -9,7 +10,7 @@ import type { StandInsRead } from "./gather";
 import { rankStandIns, type Candidate, type CardRow } from "./stand-ins";
 
 const NOW = new Date("2026-12-28T09:00:00Z");
-const TEXT = { oracle_id: "a", name: "Card A", mana_cost: "{W}", type_line: "Instant", oracle_text: "Draw a card.", layout: "normal" };
+const TEXT = { oracle_id: "a", name: "Card A", mana_cost: "{W}", type_line: "Instant", oracle_text: "Draw a card." };
 
 describe("freshPicks", () => {
   const row = { ...TEXT, picks: [{ id: "x", fit: "close" }] as unknown, input_hash: savedInputHash({ ...TEXT, oracleId: "a" }) };
@@ -49,8 +50,8 @@ describe("rankStandIns with a saved list", () => {
     expect(read.picks[0].missing).toEqual([]);
   });
   it("keeps a card over half the price for the press", () => {
-    const read = rank(MURDER, [{ id: "Dear Hex", fit: "close" }, { id: "Twin Murder", fit: "fair" }]);
-    expect(names(read.picks)).toEqual(["Twin Murder"]);
+    const read = rank(MURDER, [{ id: "Dear Hex", fit: "close" }, { id: "Odd Hex", fit: "fair" }]);
+    expect(names(read.picks)).toEqual(["Odd Hex"]);
     expect(names(read.more)[0]).toBe("Dear Hex");
   });
   it("lets the list say nothing comes close, where the rules had a pick", () => {
@@ -67,5 +68,13 @@ describe("rankStandIns with a saved list", () => {
     const model = sheetModel({ ...read, original: top, commanders: ["Cmd"], newestAsOf: NOW } as StandInsRead);
     expect(model.sentence).toBeNull();
     expect(model.picks.map((p) => p.name)).toEqual(["Odd Hex"]);
+  });
+  it("says nothing comes close when a card with no named job has none this deck can run", () => {
+    const top = card("Odd Top", "Look at the top three cards of your library, then put them back in any order.", 1, "Artifact");
+    for (const saved of [[], [{ id: "Off Color", fit: "close" as const }]]) {
+      const model = sheetModel({ ...rank(top, saved), original: top, commanders: ["Cmd"], newestAsOf: NOW } as StandInsRead);
+      expect(model.sentence).toBeNull();
+      expect(model.noneClose).toBe(swapToolsCopy.sheet.noneClose.body("Odd Top"));
+    }
   });
 });

@@ -177,6 +177,8 @@ export type StandIns = {
   picks: StandIn[];
   /** The next `STAND_INS_MORE` in order: cards that do part of the job, or a fourth pick and on. */
   more: StandIn[];
+  /** A saved list decided the picks, so an empty sheet means nothing comes close, not that the card has no job. */
+  judged?: true;
   /** The original's jobs as a stand-in must keep them (`honestJobs`, ramp by kind); empty for a land. */
   jobRoles: JobKey[];
 };
@@ -363,7 +365,7 @@ export function rankStandIns(
   // A labelled spell whose text names no job is a spell job from its label: only a labelled stand-in can match it.
   // So is one with a saved list.
   const job: Job = textJob.kind === "none" && !isLandFace(original.typeLine)
-    && (place.size > 0 || (originalLabels && hasLabelledJob(originalLabels, deck, isCreatureType)))
+    && (saved !== null || (originalLabels && hasLabelledJob(originalLabels, deck, isCreatureType)))
     ? { kind: "spell", roles: [], mv: original.cmc }
     : textJob;
   // E1: a spell is matched on what it does for THIS deck, ramp read as its kind (`honestJobs`).
@@ -437,6 +439,7 @@ export function rankStandIns(
 
   rows.sort(isLand ? byLadder : byFit);
   if (saved && !isLand) {
+    read.judged = true;
     const onList = rows.filter((row) => place.has(row.card.oracleId)).sort((a, b) => place.get(a.card.oracleId)! - place.get(b.card.oracleId)!);
     read.picks = onList.filter((row) => isHalfPrice(row, read.originalCents)).slice(0, STAND_IN_PICKS);
     read.more = [...new Set([...onList, ...rows])].filter((row) => !read.picks.includes(row)).slice(0, STAND_INS_MORE);

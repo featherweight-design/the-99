@@ -199,7 +199,7 @@ export async function loadStandIns(
     : [];
   // A labelled spell whose text names no job still gets a spell pool, from its label slice alone;
   // whether its label does a job for this deck is `rankStandIns`'s call. So does one with a saved list.
-  const spell = job.kind === "spell" || (job.kind === "none" && (patterns.length > 0 || (saved ?? []).length > 0));
+  const spell = job.kind === "spell" || (job.kind === "none" && (patterns.length > 0 || saved !== null));
   const [candidates, [creatureTypes, noncreatureSubtypes]] = await Promise.all([
     !spell && job.kind === "none" ? [] : db.execute<Row>(
       spell
