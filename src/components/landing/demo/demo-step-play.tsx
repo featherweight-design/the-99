@@ -25,6 +25,8 @@ const copy = trackerCopy;
 /** The size a phone's table is laid out at: the window a phone's browser leaves the tracker. End turn is its arrow alone there, as a
  *  seat that short has no room for the words (`END_TURN_LABEL`); a tablet's is the layout's own canvas, words and all. */
 const PHONE_TABLE = { w: 307, h: 664 };
+/** The drawn height from which the table holds the tablet's coin with its result under it; a shorter one takes the phone's coin. */
+const BIG_COIN_FROM = 460;
 /** What the strip and the seats hold open in their own state: the dice menu, a seat's +N card and its quick stepper. */
 const HELD_BY_PARTS = "[data-testid=dice-menu], [data-testid=panel-peek], [data-testid=panel-quick-step]";
 
@@ -115,7 +117,8 @@ export function StepPlay({ data }: { data: Projected }) {
 
   return (
     // The board keeps its own shape: as wide as the step, or as tall as the window leaves under the frame's bars, whichever is less.
-    <div ref={frame} data-testid="demo-play" className="relative mx-auto mt-[14px] overflow-clip" style={{ borderRadius: 18 * scale, aspectRatio: `${layout.canvas.w} / ${layout.canvas.h}`, width: `min(100%, calc((100dvh - ${wide ? 150 : 170}px) * ${layout.canvas.w} / ${layout.canvas.h}))` }}>
+    <div ref={frame} data-testid="demo-play" className="relative mx-auto mt-[14px]" style={{ aspectRatio: `${layout.canvas.w} / ${layout.canvas.h}`, width: `min(100%, calc((100dvh - ${wide ? 150 : 170}px) * ${layout.canvas.w} / ${layout.canvas.h}))` }}>
+      <div className="absolute inset-0 overflow-clip" style={{ borderRadius: 18 * scale }}>
       <div className="absolute left-0 top-0 origin-top-left" style={{ width: table.w, height: table.h, transform: `scale(${scale})` }}>
       {layout.cells.map((cell, i) => {
         const seat = seats[i];
@@ -192,9 +195,10 @@ export function StepPlay({ data }: { data: Projected }) {
         />
       ) : null}
       </div>
-      {/* Outside the scaled table: the dice are thrown over the whole window, and the button on a landed die is placed in the window's own pixels. */}
+      </div>
+      {/* Outside the scaled table, so the button on a landed die is placed in the page's own pixels, and outside its clip, so a short table never cuts the result. The dice are thrown over the table alone (`within`). */}
       {roll ? (
-        <DiceRoll roll={roll} label={again} onAgain={() => rollDie(roll.kind)} onClose={() => setRoll(null)} tablet={wide}>
+        <DiceRoll roll={roll} label={again} onAgain={() => rollDie(roll.kind)} onClose={() => setRoll(null)} tablet={wide && table.h * scale >= BIG_COIN_FROM} within={frame}>
           <DiceResult value={roll.kind === "coin" ? (roll.values[0] === 1 ? copy.dice.heads : copy.dice.tails) : String(roll.values[0])} />
           <button type="button" onClick={() => rollDie(roll.kind)} className="min-h-[48px] rounded-full bg-[color:var(--elevated)] px-5 text-[15px] font-semibold text-[color:var(--fg)]" data-testid="dice-again">
             {again}

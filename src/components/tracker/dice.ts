@@ -47,6 +47,8 @@ type Box = {
   getNotationVectors: (notation: string, ...args: unknown[]) => { vectors: Vector[] };
   box_body: Record<"topWall" | "bottomWall" | "leftWall" | "rightWall", { position: { x: number; y: number } }>;
   display: { currentWidth: number; currentHeight: number; aspect: number };
+  /** Sizes the camera, the canvas and the walls to the container; the library calls it itself only on a window resize. */
+  setDimensions: (size: Point) => void;
 };
 type Scene = { el: HTMLDivElement; box: Box };
 
@@ -130,6 +132,20 @@ function getScene(): Promise<Scene | null> {
       return null;
     });
   return scene;
+}
+
+/**
+ * Lays the layer over the whole window, or over `host` alone (the landing demo's table, a part of its page). The walls stand at the
+ * layer's own edges, so the dice stay inside whatever it covers. A host that has left the page is passed over.
+ */
+function placeLayer({ el, box }: Scene, host: HTMLElement | null) {
+  const home = host?.isConnected ? host : document.body;
+  if (el.parentElement !== home) {
+    el.style.position = home === document.body ? "fixed" : "absolute";
+    home.append(el);
+  }
+  const { clientWidth: x, clientHeight: y } = el;
+  if (box.display.currentWidth * 2 !== x || box.display.currentHeight * 2 !== y) box.setDimensions({ x, y });
 }
 
 /** Draws each die's start and velocity from its aim: a throw from the thrower's seat toward a point in front of it. */
@@ -291,13 +307,15 @@ export function warmDice() {
 /**
  * Throws dice that land on `results` (one die each) and resolves true once they settle, or false at once when the scene
  * cannot run, so the caller shows the plain result straight away. With `aim` (one per die) each die is thrown from its
- * own start toward its own point and the settled dice are kept apart (`installAimedThrow`).
+ * own start toward its own point and the settled dice are kept apart (`installAimedThrow`). With `host` (a positioned
+ * element) they are thrown over that element and never leave it.
  */
-export async function throwDice(kind: DieKind, results: readonly number[], aim?: readonly Aim[]): Promise<boolean> {
+export async function throwDice(kind: DieKind, results: readonly number[], aim?: readonly Aim[], host: HTMLElement | null = null): Promise<boolean> {
   const s = await getScene();
   if (!s) return false;
   try {
     s.box.clearDice();
+    placeLayer(s, host);
     [POINTS_ATTR, TRIES_ATTR, RADIUS_ATTR].forEach((a) => s.el.removeAttribute(a));
     s.el.style.visibility = "visible";
     aims = aim ?? null;
@@ -313,18 +331,19 @@ export async function throwDice(kind: DieKind, results: readonly number[], aim?:
   }
 }
 
-/** Clears the dice and hides the layer: the roll's overlay closing. */
+/** Clears the dice, hides the layer and takes it back out of any host, which may be leaving the page: the roll's overlay closing. */
 export function hideDice() {
   void scene?.then((s) => {
     if (!s) return;
     s.box.clearDice();
     s.el.style.visibility = "hidden";
+    placeLayer(s, null);
   });
 }
 
 /**
  * Where each thrown die came to rest, in viewport pixels: its centre projected through the scene's camera onto the
- * fixed full-screen layer. Empty with no scene. Read once the throw settles, so a tap on a die can roll again (bug 9).
+ * layer. Empty with no scene. Read once the throw settles, so a tap on a die can roll again (bug 9).
  */
 export async function diePoints(): Promise<{ x: number; y: number }[]> {
   const s = await scene;

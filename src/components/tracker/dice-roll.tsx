@@ -21,10 +21,12 @@ const READOUT_GAP = 8;
 /**
  * `label` names the throw for a screen reader and the tap that repeats it ("Rolled a 4. Tap to roll again"); `onAgain`
  * throws again. A tap on a landed die or on the coin rolls again (bug 9); only a tap off them, on the veil, closes.
+ * `within` keeps the roll to one positioned element, the landing demo's table, in place of the window: the dice, the coin and the
+ * result are thrown and centred over it, and stay on it as the page scrolls.
  */
-export function DiceRoll({ roll, label, onAgain, onClose, tablet = false, children }: { roll: Roll; label: string; onAgain: () => void; onClose: () => void; tablet?: boolean; children: React.ReactNode }) {
+export function DiceRoll({ roll, label, onAgain, onClose, tablet = false, within, children }: { roll: Roll; label: string; onAgain: () => void; onClose: () => void; tablet?: boolean; within?: React.RefObject<HTMLElement | null>; children: React.ReactNode }) {
   const [landed, setLanded] = useState<number | null>(null);
-  // Where the thrown dice came to rest, for the buttons laid over them. Empty with no 3D scene.
+  // Where the thrown dice came to rest, for the buttons laid over them, from the corner of what the roll covers. Empty with no 3D scene.
   const [points, setPoints] = useState<{ k: number; at: { x: number; y: number }[] }>({ k: 0, at: [] });
   // The coin's tilt as it lands (P1 `--rz`, -40 to 40 degrees), varied per flip from its key.
   const tilt = ((roll.k * 37) % 81) - 40;
@@ -36,18 +38,20 @@ export function DiceRoll({ roll, label, onAgain, onClose, tablet = false, childr
       const t = window.setTimeout(() => setLanded(roll.k), reducedMotion() ? 0 : COIN_MS);
       return () => window.clearTimeout(t);
     }
-    void throwDice(roll.kind, roll.values).then(async (thrown) => {
+    void throwDice(roll.kind, roll.values, undefined, within?.current).then(async (thrown) => {
       const at = thrown ? await diePoints() : [];
       if (!live) return;
-      setPoints({ k: roll.k, at });
+      const corner = within?.current?.getBoundingClientRect() ?? { left: 0, top: 0 };
+      setPoints({ k: roll.k, at: at.map((p) => ({ x: p.x - corner.left, y: p.y - corner.top })) });
       setLanded(roll.k);
     });
     return () => {
       live = false;
     };
-  }, [roll]);
+  }, [roll, within]);
   useEffect(() => hideDice, []);
   const done = landed === roll.k;
+  const pinned = within ? "absolute" : "fixed";
   const coinPx = tablet ? COIN_PX.tablet : COIN_PX.phone;
 
   return (
@@ -58,7 +62,7 @@ export function DiceRoll({ roll, label, onAgain, onClose, tablet = false, childr
         // The coin toss (tablet addendum, K1 to K9): a coin with an edge, thrown up off the table and caught by it. It rises
         // toward you (scale) as it turns end over end about its width (rotateX), falls back, rattles flat and a ring lands
         // under it, matching the dice's throw, settle and land. Its shadow stays on the table and shrinks while it is up.
-        <div className="pointer-events-none fixed left-1/2 top-[38%] z-[60] -translate-x-1/2 -translate-y-1/2 [perspective:900px]" style={{ width: coinPx, height: coinPx }}>
+        <div className={`pointer-events-none ${pinned} left-1/2 top-[38%] z-[60] -translate-x-1/2 -translate-y-1/2 [perspective:900px]`} style={{ width: coinPx, height: coinPx }}>
           <span key={`shadow-${roll.k}`} aria-hidden className="coin-shadow motion-safe:animate-[coin-shadow_.9s_linear_both]" />
           <span key={`land-${roll.k}`} aria-hidden className="absolute left-1/2 top-1/2 size-[166%] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-0 shadow-[0_0_0_2px_var(--accent)] motion-safe:animate-[coin-land_.5s_ease-out_.9s_forwards]" />
           <span key={`arc-${roll.k}`} className="absolute inset-0 [transform-style:preserve-3d] motion-safe:animate-[coin-arc_.9s_linear_both]">
@@ -86,17 +90,17 @@ export function DiceRoll({ roll, label, onAgain, onClose, tablet = false, childr
             type="button"
             aria-label={label}
             onClick={onAgain}
-            className="fixed z-[75] size-[96px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+            className={`${pinned} z-[75] size-[96px] -translate-x-1/2 -translate-y-1/2 rounded-full`}
             style={{ left: p.x, top: p.y }}
             data-testid="dice-die"
           />
         ))
       ) : null}
       {done ? (
-        // Centred on the screen, whichever way the device lies: it never sits at one player's edge. Under the coin it sits
+        // Centred on the screen (or on `within`), whichever way the device lies: it never sits at one player's edge. Under the coin it sits
         // below the coin and the ring that lands under it (the coin is thrown at 38%).
         <div
-          className={`pointer-events-none fixed inset-x-0 z-[70] flex flex-col items-center gap-3 px-4 ${roll.kind === "coin" ? "" : "top-1/2 -translate-y-1/2"}`}
+          className={`pointer-events-none ${pinned} inset-x-0 z-[70] flex flex-col items-center gap-3 px-4 ${roll.kind === "coin" ? "" : "top-1/2 -translate-y-1/2"}`}
           style={roll.kind === "coin" ? { top: `calc(38% + ${coinPx + READOUT_GAP}px)` } : undefined}
         >
           <div key={roll.k} className="pointer-events-auto flex flex-col items-center gap-3 motion-safe:animate-[sheet-in_.25s_ease-out]">{children}</div>

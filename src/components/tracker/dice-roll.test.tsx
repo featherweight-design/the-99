@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { throwDice } from "./dice";
 import { DiceRoll, type Roll } from "./dice-roll";
 
 vi.mock("./dice", () => ({
@@ -42,6 +43,20 @@ describe("DiceRoll", () => {
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the roll to the element it is given: the dice are thrown over it and everything is placed from its corner", async () => {
+    const table = document.createElement("div");
+    table.getBoundingClientRect = () => new DOMRect(100, 50, 600, 400);
+    const props = { label: "Again", onAgain: vi.fn(), onClose: vi.fn(), within: { current: table } };
+    const { rerender } = render(<DiceRoll {...props} roll={{ kind: "d6", values: [1], k: 1 }}><span data-testid="dice-value">1</span></DiceRoll>);
+    const die = await screen.findByTestId("dice-die");
+    expect(vi.mocked(throwDice).mock.lastCall?.[3]).toBe(table);
+    expect([die.style.left, die.style.top]).toEqual(["20px", "250px"]);
+    const card = screen.getByTestId("dice-value").parentElement!.parentElement!;
+    for (const el of [die, card]) expect(el).toHaveClass("absolute");
+    rerender(<DiceRoll {...props} roll={{ kind: "coin", values: [1], k: 2 }}>{null}</DiceRoll>);
+    expect(screen.getByTestId("dice-coin").parentElement!.parentElement).toHaveClass("absolute");
   });
 
   it("draws the coin flipping onto the face it landed on, and a tap on it flips again", () => {

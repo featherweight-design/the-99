@@ -23,6 +23,7 @@ declare module "@3d-dice/dice-box-threejs" {
     getNotationVectors(notation: string, ...args: unknown[]): { vectors: { pos: { x: number; y: number; z: number }; velocity: { x: number; y: number; z: number } }[] };
     box_body: Record<"topWall" | "bottomWall" | "leftWall" | "rightWall", { position: { x: number; y: number } }>;
     display: { currentWidth: number; currentHeight: number; aspect: number };
+    setDimensions(size: { x: number; y: number }): void;
     notationVectors: { vectors: { pos: { x: number; y: number; z: number }; velocity: { x: number; y: number; z: number } }[] };
   }
 }
