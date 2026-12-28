@@ -69,7 +69,7 @@ export function rolesByLabelElseText(
 }
 
 /** The classifier's single role for a card: the first of `classifyRoles`, or `other`. The deck page's
- *  `card.role`, and the fallback the strip and the profile share for a card with no fresh label. */
+ *  `card.role` (read off the front face, `castFaceText`), and the fallback the strip and the profile share for a card with no fresh label. */
 export function primaryRole(input: RoleInput): Role | "other" {
   return classifyRoles(input)[0] ?? "other";
 }

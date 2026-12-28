@@ -25,6 +25,7 @@ import { readPairSupport, resolvePairEdhrecData } from "../edhrec/pair-read";
 import { type PoolCard } from "../recs/score";
 import { deckBodySize } from "./deck-size";
 import { cardTypeGroup, primaryRole, requireDeck } from "./read";
+import { castFaceText } from "../cards/facet";
 import { BASIC_NAMES, isBasicLand } from "./grouping";
 import { recommendedMix, type RecommendedMix } from "./mix";
 import { loadSkeletonForCommanders } from "../profile/load";
@@ -366,7 +367,7 @@ export async function loadDeckSuggestions(
         owned: true,
         typeLine: c.typeLine,
         cardTypeGroup: cardTypeGroup(c.typeLine),
-        role: primaryRole(c),
+        role: primaryRole({ ...c, oracleText: castFaceText(c.oracleText, c.layout) }),
         imageUri: ownedArt.get(s.oracleId)?.imageUri ?? c.imageUri,
         manaCost: c.manaCost,
         manaValue: c.manaValue,
@@ -405,7 +406,7 @@ export async function loadDeckSuggestions(
           owned: false,
           typeLine: c.typeLine,
           cardTypeGroup: cardTypeGroup(c.typeLine),
-          role: primaryRole(c),
+          role: primaryRole({ ...c, oracleText: castFaceText(c.oracleText, c.layout) }),
           imageUri: c.imageUri,
           manaCost: c.manaCost,
           manaValue: c.manaValue,
@@ -490,7 +491,7 @@ async function newInPayload(
           owned,
           typeLine: c.typeLine,
           cardTypeGroup: cardTypeGroup(c.typeLine),
-          role: primaryRole(c),
+          role: primaryRole({ ...c, oracleText: castFaceText(c.oracleText, c.layout) }),
           imageUri: (owned ? ownedArt.get(id)?.imageUri : undefined) ?? c.imageUri,
           manaCost: c.manaCost,
           manaValue: c.manaValue,

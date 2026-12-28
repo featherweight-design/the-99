@@ -36,7 +36,7 @@ export { buildMarkKeyEntries };
 
 import { printedNameOf } from "../../lib/collection/browse";
 import { commanderDisplayName } from "../../lib/cards/printed-name";
-import { labelRolesOf } from "../../lib/decks/label-role-counts";
+import { roleGroupOf } from "../../lib/decks/label-role-counts";
 import { useLabelRows, useRoleCounter } from "./label-rows-context";
 import { FriendSparesProvider, SparesSheetHost } from "../social/spare-markers";
 import { TradeSheetHost } from "../social/trade-sheet-host";
@@ -705,7 +705,7 @@ export function Decklist({
       ? groupByCardType(listedCards, compareCards)
       : grouping === "tag"
         ? groupByTag(listedCards, tagsOf, compareCards)
-        : groupByRole(listedCards, compareCards);
+        : groupByRole(listedCards, compareCards, labelRows);
 
   // Flattened in render order, so Prev/Next walks the list the way the eye does — across
   // group boundaries rather than restarting inside each one. Carries each card's own art
@@ -838,28 +838,17 @@ export function Decklist({
     // the card types instead. The gap clause is role arithmetic ("closes 7→10"
     // is a statement about a role's target), so a type section carries none.
     const shoppingRoleGroups = SHOPPING_ROLE_ORDER.flatMap((role) => {
-      const roleCards = missingCards.filter((c) => c.role === role);
+      const roleCards = missingCards.filter((c) => roleGroupOf(c, labelRows) === role);
       if (roleCards.length === 0) return [];
       const from = roleCounts[role];
-      const listed = cardCopies(roleCards.filter(moveable));
       // Where the deck lands if the player buys this group, not the baseline.
       // For a group the fill built they are the same number — the fill buys a
       // role up to its target and no further, so from + n is the target. They
       // part company once the player adds unowned cards of their own, and there
       // the baseline would draw arithmetic the list cannot honour: "5 · closes
       // 9→10", or, past a role already covered, the backwards "3 · closes 12→10".
-      // By label, the cards that move the count are the ones whose label names this role, which can
-      // be fewer than the group's size (the group is the classifier's), so `to` stays the figure the
-      // strip will read after the purchase.
-      const moves = countRoles.byLabel
-        ? cardCopies(roleCards.filter(moveable).filter((c) => {
-            // An unlabeled card is the classifier's call, and the group is already its role.
-            const rows = labelRows?.[c.oracleId];
-            return rows ? labelRolesOf(rows).includes(role) : true;
-          }))
-        : listed;
-      // `n` is what moves the count, so from + n = to holds on either basis.
-      const n = moves;
+      // The group's cards are the ones the strip counts under this role (`roleGroupOf`), so all of them move it.
+      const n = cardCopies(roleCards.filter(moveable));
       const to = from + n;
       const gapClause = recommendationsCopy.shopping.groupGap(
         String(n),
@@ -874,7 +863,7 @@ export function Decklist({
     // here (shoppingCards filters them), but a fetchland the player does not own
     // is something they can go and buy, so it belongs in the list.
     const otherShoppingCards = missingCards.filter(
-      (c) => !SHOPPING_ROLE_ORDER.includes(c.role as "ramp" | "draw" | "removal" | "wipes"),
+      (c) => !SHOPPING_ROLE_ORDER.includes(roleGroupOf(c, labelRows) as "ramp" | "draw" | "removal" | "wipes"),
     );
 
     const n = shoppingCount;

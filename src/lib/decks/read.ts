@@ -18,6 +18,7 @@ import {
   decks,
 } from "../../db/schema";
 import { ownedCardsWhere } from "../collection/owned-cards";
+import { castFaceText } from "../cards/facet";
 import { commanderDisplayName } from "../cards/printed-name";
 import { resolveOwnedPrintings } from "../collection/owned-printings";
 import {
@@ -600,7 +601,7 @@ export async function getDeckDetail(
     name: row.name,
     typeLine: row.typeLine,
     cardTypeGroup: cardTypeGroup(row.typeLine),
-    role: primaryRole({ typeLine: row.typeLine, oracleText: row.oracleText, keywords: row.keywords }),
+    role: primaryRole({ typeLine: row.typeLine, oracleText: castFaceText(row.oracleText, row.layout ?? "normal"), keywords: row.keywords }),
     cmc: row.cmc,
     owned: row.owned,
     facts: factsFor(row.gameChanger, flags.get(row.oracleId)),
