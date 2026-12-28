@@ -1004,7 +1004,10 @@ describe("DecksView remembers the order", () => {
   ];
 
 
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    document.cookie = "decks_sort=; Path=/; Max-Age=0";
+  });
 
   it("keeps the chosen order for the next visit", () => {
     const { unmount } = renderWide(view([deckOf()]));

@@ -68,13 +68,13 @@ export function useStoredView<T extends string>(
   );
 
   // A reader who chose before the mirror existed holds the choice in storage and no cookie, so
-  // the server cannot see it yet. Writing it once here makes their NEXT visit draw it. Keyed on
-  // the stored value and the cookie's, so it writes only when the two disagree.
+  // the server cannot see it yet. Writing it here makes their NEXT visit draw it. Written on every
+  // visit, agreeing or not: Safari drops a script-written cookie after 7 days, whatever its Max-Age.
   useEffect(() => {
     if (!cookie || memory) return;
     const raw = readRaw(key);
-    if (raw !== null && isValid(raw) && raw !== serverValue) writeViewCookie(cookie, raw);
-  }, [cookie, key, isValid, serverValue, memory]);
+    if (raw !== null && isValid(raw)) writeViewCookie(cookie, raw);
+  }, [cookie, key, isValid, memory]);
 
   const choose = useCallback(
     (next: T) => {

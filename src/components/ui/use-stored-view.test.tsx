@@ -119,6 +119,13 @@ describe("useStoredView's cookie mirror", () => {
     expect(cookieValue()).toBe("card");
   });
 
+  // Safari drops a script-written cookie after 7 days whatever its Max-Age, so a visit renews one that already agrees.
+  it("renews the cookie on a visit where it already agrees with storage", () => {
+    localStorage.setItem(KEY, "card");
+    renderHook(() => useStoredView(KEY, isSegment, { cookie: COOKIE, serverValue: "card" }));
+    expect(cookieValue()).toBe("card");
+  });
+
   it("keeps the cookie's answer when storage is empty, so nothing flips after hydration", () => {
     const { result } = renderHook(() => useStoredView(KEY, isSegment, { cookie: COOKIE, serverValue: "card" }));
     expect(result.current[0]).toBe("card");
