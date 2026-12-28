@@ -401,7 +401,7 @@ export const collectionEditCopy = {
   // /copy-review. Dates and times are the reader's wall clock, spelled by the caller (`history-view.ts`).
   history: {
     heading: "Changes to your collection",
-    lede: "Every upload and edit from the last 90 days is listed here. A revert takes a change back as of today.",
+    lede: "Every upload and edit from the last 90 days is listed here. Reverting a change affects history for today.",
     kinds: {
       uploadReplace: "Replace upload",
       uploadAdd: "Add upload",
