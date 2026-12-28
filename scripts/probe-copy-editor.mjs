@@ -359,7 +359,7 @@ async function runStates(browser) {
           document.body.appendChild(el);
         };
         mk("probe-fixture-ro", "Craterhoof Behemoth", 130, "color:#fff");
-        mk("probe-fixture-clip", "Say as much or as little as you like. Every answer is optional, and the more you give, the closer the fit.", 180, "width:120px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block;color:#fff");
+        mk("probe-fixture-clip", "Say as much or as little as you like. Every answer is optional. The more details you provide, the closer the match.", 180, "width:120px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block;color:#fff");
       });
       await page.waitForTimeout(900);
       if (!roDone) {

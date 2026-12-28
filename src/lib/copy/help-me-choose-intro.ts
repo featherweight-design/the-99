@@ -33,6 +33,6 @@ export const helpMeChooseIntroCopy = {
   },
   hide: "Hide",
   folded: "How Help me choose works",
-  foldedTail: "Free · 1 credit with \"Anything else?\"",
+  foldedTail: "Free · 1 credit with “Anything else?”",
   foldedAria: "Show how Help me choose works",
 } as const;
