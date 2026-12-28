@@ -496,7 +496,7 @@ describe("FirstRunTour taken again on a dashboard (R3·2)", () => {
   it("takes the replay's bodies with the shell's nav unlocked, and the pictures carry no caption", async () => {
     render(<Dashboard locked={false} />);
     await arrive();
-    expect(card()).toHaveTextContent("Drop in a new file whenever it changes.");
+    expect(card()).toHaveTextContent(tourCopy.steps.collection.replayBody);
     next();
     expect(card()).toHaveTextContent(tourCopy.steps.commanders.replayBody);
     expect(card()).not.toHaveTextContent("Unlocked once you import your collection.");
@@ -511,7 +511,7 @@ describe("FirstRunTour taken again on a dashboard (R3·2)", () => {
   it("keeps the lock sentence while the shell's nav is locked (decks, no cards)", async () => {
     render(<Dashboard locked />);
     await arrive();
-    expect(card()).toHaveTextContent("Drop in a file from ManaBox");
+    expect(card()).toHaveTextContent(tourCopy.steps.collection.body);
     next();
     expect(card()).toHaveTextContent(tourCopy.steps.commanders.body);
     expect(card()).toHaveTextContent("Unlocked once you import your collection.");

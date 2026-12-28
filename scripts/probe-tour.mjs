@@ -532,7 +532,7 @@ async function replayDashboard(page, vp, userId, { locked, via }) {
   report("the shell draws the nav as expected", (await page.locator("[data-locked-slot]").filter({ visible: true }).count() > 0) === locked);
   const LOCK = "Unlocked once you import your collection.";
   const captions = locked
-    ? { collection: "Drop in a file from ManaBox", commanders: LOCK, decks: "Import your existing decks" }
+    ? { collection: "drop in a file from ManaBox", commanders: LOCK, decks: "Import your existing decks" }
     : { collection: "Drop in a new file whenever it changes.", commanders: "ranked by how much of the 99 you already own.", decks: "Import your existing decks" };
   for (const key of ["collection", "commanders", "decks", "buying", "look", "whatsNew"]) {
     await page.waitForFunction((k) => document.querySelector(`[data-tour-card="${k}"]`), key, { timeout: 5_000 });
