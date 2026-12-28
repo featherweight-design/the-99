@@ -25,6 +25,8 @@ column on the dashboard, and drew a 0 state where none can happen (nothing runs 
 | `R2-States.dc.html` | Every state, on the Home it can happen on. |
 | `R2-Themes.dc.html` | Low Sun and First Frost. |
 
+> **Superseded (2026-12-27, approved by Hugh, https://claude.ai/artifact/XyuKZaaJ555NP3xQUtRvY4):** the strip has no ✕ until every welcome credit is used, whether the free credits are daily or weekly, and it reads `15 welcome credits to use by Nov 20.`, `9 of 15 welcome credits left, until Nov 20.` or `4 welcome credits expire in 2 days.` for both.
+
 - **The strip.** One line on Home in the About line's family: the lot's mark, `15 welcome credits to try the tools,
   until Nov 20.`, the link `Where they work`, and a bare ✕ (closes for good, per account). First-run Home: under the
   About line. Dashboard: heads the main column, over Ready to build; the right column is Friends alone, as shipped. Above
