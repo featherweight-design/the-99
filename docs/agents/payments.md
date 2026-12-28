@@ -255,7 +255,7 @@ The launch's free credits (Hugh, 2026-12-24; screens approved 2026-12-25, `desig
   maps it, with `now`, the dismissal, `everBought` (the chip's `boughtFrom`, never restated) and `PAYMENTS_ENABLED`, to
   held, partly, expiring (3 days, `EXPIRY_WARNING_MS`), usedUp, none (expired or no row) or dismissed; `readWelcomeState`
   reads it per request, outside every cached payload. `user_prefs.welcome_strip_dismissed_at` (0159) is the strip's ✕,
-  per account, written only while null (the stamp trigger fires on any update) by `dismissWelcomeStripAction`, which
+  drawn only once every welcome credit is used, daily or weekly (Hugh, 2026-12-27), per account, written only while null (the stamp trigger fires on any update) by `dismissWelcomeStripAction`, which
   checks no switch (the strip draws whatever the switches say) and revalidates nothing.
   The `Allowance` carries `welcomeExpiresAt`. The credit line counts welcome in its own segment (`paid` is held less
   welcome), and its expiring tail and the chip's welcome line are dated in the reader's own day (`localDay`), drawn only

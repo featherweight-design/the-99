@@ -1,7 +1,7 @@
 "use client";
 // Home's welcome-credits strip (welcome credits R2, boards `R2-Placement` and `R2-States`): one line in the About line's
-// family. The lot's mark carrying what is left, the state's line, `Where they work` opening the sheet, and a bare ✕
-// that closes it for good, per account (`dismissWelcomeStripAction`). In the page, never over it: no motion, no focus
+// family. The lot's mark carrying what is left, the state's line, `Where they work` opening the sheet, and, once every
+// credit is used, a bare ✕ that closes it for good, per account (`dismissWelcomeStripAction`). In the page, never over it: no motion, no focus
 // grab, no live region. First-run Home: under the About line. Dashboard: heading the main column, over Ready to build.
 //
 // Expiring turns the border, the mark and the count `--warning`, never `--danger`. Used up says so, with the teaser as its
@@ -43,12 +43,7 @@ const LINK =
 /** The state's sentence, its bold lead first. Used up has no lead. */
 export function stripLine(facts: WelcomeFacts, day: string): LeadLine | string {
   if (facts.lot === "usedUp") return c.usedUp(facts.units);
-  if (facts.weekly) {
-    if (facts.lot === "expiring") return c.weekly.expiring(facts.left, facts.days);
-    if (facts.lot === "held") return c.weekly.held(facts.left, day);
-    return c.weekly.partly(facts.left, facts.units, day);
-  }
-  if (facts.lot === "expiring") return c.expiring(facts.left, facts.days, day);
+  if (facts.lot === "expiring") return c.expiring(facts.left, facts.days);
   if (facts.lot === "held") return c.held(facts.left, day);
   return c.partly(facts.left, facts.units, day);
 }
@@ -110,10 +105,9 @@ export function WelcomeStrip({
 
   const warn = facts.lot === "expiring";
   const usedUp = facts.lot === "usedUp";
-  // Only a used-up lot closes once the free credit is weekly: while credits are left the line stays, and its words take the ✕'s room.
-  const closes = usedUp || !facts.weekly;
+  // Only a used-up lot closes (Hugh, 2026-12-27): while credits are left the line is a reminder and stays, and its words take the ✕'s room.
   // The date never splits across two lines.
-  const line = stripLine(facts, facts.weekly ? day.text.replaceAll(" ", "\u00a0") : day.text);
+  const line = stripLine(facts, day.text.replaceAll(" ", "\u00a0"));
 
   const close = () => {
     closedHere = true;
@@ -135,7 +129,7 @@ export function WelcomeStrip({
       aria-label={welcomeCreditsCopy.region}
       ref={tourTarget}
       data-welcome-strip={facts.lot}
-      className={`${margin} flex min-h-[52px] items-center gap-[12px] py-[7px] pl-[12px] ${closes ? "pr-[4px]" : "pr-[12px]"} text-[13.5px] leading-[1.45] text-[color:var(--fg-body)] ${
+      className={`${margin} flex min-h-[52px] items-center gap-[12px] py-[7px] pl-[12px] ${usedUp ? "pr-[4px]" : "pr-[12px]"} text-[13.5px] leading-[1.45] text-[color:var(--fg-body)] ${
         // As the search panel's foot (G15) it has no edge and no fill of its own: the panel's is the one around it.
         place === "panel"
           ? ""
@@ -189,7 +183,7 @@ export function WelcomeStrip({
         ) : null}
         {credits.status}
       </p>
-      {closes && (
+      {usedUp && (
         <button
           type="button"
           aria-label={c.dismiss}

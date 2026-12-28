@@ -3767,7 +3767,8 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   dashboard (under the page head); `Where they work` opens `Where credits work` in the shipped SocialModal, before a
   collection with the lock line once, no Try it, five rows and the teaser, and with cards and no deck with Help me choose
   first carrying Try it and the reason line once; Escape closes it; the /credits Welcome cell reads `expire <date>` once
-  hydrated and opens the same sheet with no teaser; ✕ hides the strip, writes `user_prefs.welcome_strip_dismissed_at`
+  hydrated and opens the same sheet with no teaser; the strip has no ✕ while credits are left, and once
+  they are used up (the lot's `revoked_units`, put back after) ✕ hides it, writes `user_prefs.welcome_strip_dismissed_at`
   (polled) and a reload draws none. FIXTURES: a fresh Clerk test user on the DEVELOPMENT instance (`sk_test_` refused
   otherwise), a welcome lot inserted for it (15, expiring in 30 days) and twelve collection rows for the dashboard; no
   other account is read or written, and the user and every row it holds are removed in its `finally`.
