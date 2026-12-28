@@ -11,9 +11,9 @@ export const storeCopy = {
     explain: "Prices and buy links across the app come from the store you pick.",
     /** One line per store under its name: what its prices are. */
     rows: {
-      manapool: "Listing prices, and one link that fills a cart with a whole list.",
-      tcgplayer: "Market prices, an average of recent sales, so a listing can cost more or less.",
-      cardkingdom: "Card Kingdom’s own prices. Buy links open one card at a time.",
+      manapool: "Listing prices and bulk buy links.",
+      tcgplayer: "Market prices, so a listing can cost more or less.",
+      cardkingdom: "Listing prices, no bulk buy links.",
     } satisfies Record<Store, string>,
     /** The one place the app says Mana Pool is the default (call 5). */
     foot: "Mana Pool is the default. Changing store changes every price, buy link and price-drop alert.",

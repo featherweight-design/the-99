@@ -4182,945 +4182,99 @@ export const cardDetailsJson: unknown = {
     "inScope": false
    }
   },
-  "867f0cdf-cf75-40f0-bf1e-ccb92e55e9a3": {
-   "oracleId": "867f0cdf-cf75-40f0-bf1e-ccb92e55e9a3",
-   "name": "Sol Talisman",
-   "typeLine": "Artifact",
-   "cmc": 0,
-   "manaCost": null,
-   "oracleText": "Suspend 3—{1} (Rather than cast this card from your hand, pay {1} and exile it with three time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)\n{T}: Add {C}{C}.",
-   "keywords": [
-    "Suspend"
-   ],
-   "rarity": "rare",
-   "colorIdentity": [],
-   "imageUri": "https://cards.scryfall.io/normal/front/a/5/a51fb64d-cc0c-400d-971f-78c28d42043b.jpg?1783926801",
-   "printedName": null,
-   "layout": "normal",
-   "backImageUri": null,
-   "quantity": 0,
-   "printings": [
-    {
-     "setCode": "MH2",
-     "scryfallId": "a51fb64d-cc0c-400d-971f-78c28d42043b",
-     "setName": "Modern Horizons 2",
-     "collectorNumber": "236",
-     "releasedAt": "2021-06-18",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/a/5/a51fb64d-cc0c-400d-971f-78c28d42043b.jpg?1783926801",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "MH2",
-     "scryfallId": "49f81658-4008-45a1-9a3d-a39369b6c96f",
-     "setName": "Modern Horizons 2",
-     "collectorNumber": "432",
-     "releasedAt": "2021-06-18",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/4/9/49f81658-4008-45a1-9a3d-a39369b6c96f.jpg?1783926721",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "MH2",
-     "scryfallId": "18052761-39c3-4342-b6e6-38dc5b7b05dd",
-     "setName": "Modern Horizons 2",
-     "collectorNumber": "472",
-     "releasedAt": "2021-06-18",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/1/8/18052761-39c3-4342-b6e6-38dc5b7b05dd.jpg?1783926704",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "PMH2",
-     "scryfallId": "5bdc104e-9a89-402b-82bc-95672d0b753b",
-     "setName": "Modern Horizons 2 Promos",
-     "collectorNumber": "236s",
-     "releasedAt": "2021-06-18",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/5/b/5bdc104e-9a89-402b-82bc-95672d0b753b.jpg?1783926936",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    }
-   ],
-   "setCodes": [
-    "MH2",
-    "PMH2"
-   ],
-   "primarySetCode": "MH2",
-   "preferredPrinting": null,
-   "unownedAvailability": {
-    "owned": 0,
-    "hard": 0,
-    "soft": 0,
-    "free": 0,
-    "claims": []
-   },
-   "prices": {
-    "packed": 1,
-    "catalogIds": 4,
-    "catalogKeys": 4,
-    "ambiguousKeys": [],
-    "newestAsOf": 0,
-    "byId": [
-     [
-      0,
-      0
-     ],
-     [
-      1,
-      1
-     ],
-     [
-      2,
-      2
-     ],
-     [
-      3,
-      3
-     ]
-    ],
-    "byKey": [
-     [
-      0,
-      0
-     ],
-     [
-      1,
-      1
-     ],
-     [
-      2,
-      2
-     ],
-     [
-      3,
-      3
-     ]
-    ],
-    "ids": [
-     "18052761-39c3-4342-b6e6-38dc5b7b05dd",
-     "49f81658-4008-45a1-9a3d-a39369b6c96f",
-     "a51fb64d-cc0c-400d-971f-78c28d42043b",
-     "5bdc104e-9a89-402b-82bc-95672d0b753b"
-    ],
-    "keys": [
-     "MH2|472",
-     "MH2|432",
-     "MH2|236",
-     "PMH2|236s"
-    ],
-    "dates": [
-     "2026-12-27T15:31:37.956Z"
-    ],
-    "facts": [
-     [
-      88,
-      181,
-      null,
-      0
-     ],
-     [
-      113,
-      78,
-      78,
-      0
-     ],
-     [
-      62,
-      150,
-      null,
-      0
-     ],
-     [
-      null,
-      253,
-      null,
-      0
-     ]
-    ]
-   },
-   "proxiedBy": []
-  },
-  "ec3d4466-547c-4e02-b1b5-a156ec4637e9": {
-   "oracleId": "ec3d4466-547c-4e02-b1b5-a156ec4637e9",
-   "name": "Chrome Mox",
-   "typeLine": "Artifact",
+  "d5fca77c-377f-41b4-a9e9-e91a89d351cc": {
+   "oracleId": "d5fca77c-377f-41b4-a9e9-e91a89d351cc",
+   "name": "Mox Jasper",
+   "typeLine": "Legendary Artifact",
    "cmc": 0,
    "manaCost": "{0}",
-   "oracleText": "Imprint — When this artifact enters, you may exile a nonartifact, nonland card from your hand.\n{T}: Add one mana of any of the exiled card's colors.",
-   "keywords": [
-    "Imprint"
-   ],
+   "oracleText": "{T}: Add one mana of any color. Activate only if you control a Dragon.",
+   "keywords": [],
    "rarity": "mythic",
    "colorIdentity": [],
-   "imageUri": "https://cards.scryfall.io/normal/front/f/3/f340cbf7-5bbe-45b9-a4bf-d1caa500ff93.jpg?1783930116",
+   "imageUri": "https://cards.scryfall.io/normal/front/a/8/a851d2d3-7e93-4887-bee5-4d6c9aaf9419.jpg?1783907282",
    "printedName": null,
    "layout": "normal",
    "backImageUri": null,
    "quantity": 0,
    "printings": [
     {
-     "setCode": "2XM",
-     "scryfallId": "f340cbf7-5bbe-45b9-a4bf-d1caa500ff93",
-     "setName": "Double Masters",
-     "collectorNumber": "240",
-     "releasedAt": "2020-08-07",
+     "setCode": "TDM",
+     "scryfallId": "a851d2d3-7e93-4887-bee5-4d6c9aaf9419",
+     "setName": "Tarkir: Dragonstorm",
+     "collectorNumber": "246",
+     "releasedAt": "2025-04-11",
      "quantity": 0,
      "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/f/3/f340cbf7-5bbe-45b9-a4bf-d1caa500ff93.jpg?1783930116",
+     "imageUri": "https://cards.scryfall.io/normal/front/a/8/a851d2d3-7e93-4887-bee5-4d6c9aaf9419.jpg?1783907282",
      "backImageUri": null,
      "hasOwnBack": false,
      "flavorName": null
     },
     {
-     "setCode": "2XM",
-     "scryfallId": "0e94d334-e043-42f2-ba5c-be497d82f2c8",
-     "setName": "Double Masters",
-     "collectorNumber": "358",
-     "releasedAt": "2020-08-07",
+     "setCode": "PTDM",
+     "scryfallId": "94a5615d-61ca-4541-9f84-4b59010274ec",
+     "setName": "Tarkir: Dragonstorm Promos",
+     "collectorNumber": "246p",
+     "releasedAt": "2025-04-11",
      "quantity": 0,
      "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/0/e/0e94d334-e043-42f2-ba5c-be497d82f2c8.jpg?1783930069",
+     "imageUri": "https://cards.scryfall.io/normal/front/9/4/94a5615d-61ca-4541-9f84-4b59010274ec.jpg?1783906818",
      "backImageUri": null,
      "hasOwnBack": false,
      "flavorName": null
     },
     {
-     "setCode": "EMA",
-     "scryfallId": "e59f7138-60e0-444e-aaa3-8769072da916",
-     "setName": "Eternal Masters",
-     "collectorNumber": "219",
-     "releasedAt": "2016-06-10",
+     "setCode": "PTDM",
+     "scryfallId": "782bba2b-fc3b-4d8a-8fae-814ecbd25394",
+     "setName": "Tarkir: Dragonstorm Promos",
+     "collectorNumber": "246s",
+     "releasedAt": "2025-04-11",
      "quantity": 0,
      "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/e/5/e59f7138-60e0-444e-aaa3-8769072da916.jpg?1783937546",
+     "imageUri": "https://cards.scryfall.io/normal/front/7/8/782bba2b-fc3b-4d8a-8fae-814ecbd25394.jpg?1783906818",
      "backImageUri": null,
      "hasOwnBack": false,
      "flavorName": null
     },
     {
-     "setCode": "MPS",
-     "scryfallId": "90bbc0fa-4810-490d-bda7-a8fd4aaa01c4",
-     "setName": "Kaladesh Inventions",
-     "collectorNumber": "9",
-     "releasedAt": "2016-09-30",
+     "setCode": "TDM",
+     "scryfallId": "2c0372d8-362d-486e-96c0-5738427a1087",
+     "setName": "Tarkir: Dragonstorm",
+     "collectorNumber": "325",
+     "releasedAt": "2025-04-11",
      "quantity": 0,
      "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/9/0/90bbc0fa-4810-490d-bda7-a8fd4aaa01c4.jpg?1783937253",
+     "imageUri": "https://cards.scryfall.io/normal/front/2/c/2c0372d8-362d-486e-96c0-5738427a1087.jpg?1783907239",
      "backImageUri": null,
      "hasOwnBack": false,
      "flavorName": null
     },
     {
-     "setCode": "MRD",
-     "scryfallId": "6a058e68-70af-4a64-859c-c881e5578368",
-     "setName": "Mirrodin",
-     "collectorNumber": "152",
-     "releasedAt": "2003-10-02",
+     "setCode": "TDM",
+     "scryfallId": "ec33ea23-c8e8-4066-91b9-5e0ad191bcdb",
+     "setName": "Tarkir: Dragonstorm",
+     "collectorNumber": "419",
+     "releasedAt": "2025-04-11",
      "quantity": 0,
      "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/6/a/6a058e68-70af-4a64-859c-c881e5578368.jpg?1783944526",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "PGPX",
-     "scryfallId": "6de7be0f-6f8a-4e34-a659-70b0eb2be6c0",
-     "setName": "Grand Prix Promos",
-     "collectorNumber": "2009",
-     "releasedAt": "2007-02-24",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/6/d/6de7be0f-6f8a-4e34-a659-70b0eb2be6c0.jpg?1783942495",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "SLC",
-     "scryfallId": "e0d88029-2569-461b-a57d-1af10673f4cf",
-     "setName": "Secret Lair Countdown",
-     "collectorNumber": "2003",
-     "releasedAt": "2022-11-01",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/e/0/e0d88029-2569-461b-a57d-1af10673f4cf.jpg?1783920231",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "SLZ",
-     "scryfallId": "e805bbad-a54e-4c13-9ce2-d9852a632f8c",
-     "setName": "The Zeta Set",
-     "collectorNumber": "98",
-     "releasedAt": "2026-09-02",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/e/8/e805bbad-a54e-4c13-9ce2-d9852a632f8c.jpg?1787661677",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "SLZ",
-     "scryfallId": "5825a879-750a-4b1e-8066-20605a468eb0",
-     "setName": "The Zeta Set",
-     "collectorNumber": "219",
-     "releasedAt": "2026-09-02",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/5/8/5825a879-750a-4b1e-8066-20605a468eb0.jpg?1787661674",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "SLZ",
-     "scryfallId": "85daec42-c0a4-451b-9072-cdc50488657c",
-     "setName": "The Zeta Set",
-     "collectorNumber": "340",
-     "releasedAt": "2026-09-02",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/8/5/85daec42-c0a4-451b-9072-cdc50488657c.jpg?1787661669",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "SPG",
-     "scryfallId": "da3b705c-a5c9-4e65-9a5e-31b7dc734623",
-     "setName": "Special Guests",
-     "collectorNumber": "92",
-     "releasedAt": "2023-11-17",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/d/a/da3b705c-a5c9-4e65-9a5e-31b7dc734623.jpg?1783907685",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "SPG",
-     "scryfallId": "e8cbf26a-ee33-4272-a71b-61def9c342aa",
-     "setName": "Special Guests",
-     "collectorNumber": "102",
-     "releasedAt": "2023-11-17",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/e/8/e8cbf26a-ee33-4272-a71b-61def9c342aa.jpg?1783907680",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "WC04",
-     "scryfallId": "b9031942-0ae2-43b8-8bfe-7bf8d9a79ec3",
-     "setName": "World Championship Decks 2004",
-     "collectorNumber": "ap152",
-     "releasedAt": "2004-09-01",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/b/9/b9031942-0ae2-43b8-8bfe-7bf8d9a79ec3.jpg?1783944353",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "WC04",
-     "scryfallId": "d5cc5d73-5e02-4c4d-8787-e7512b3e07ba",
-     "setName": "World Championship Decks 2004",
-     "collectorNumber": "mb152",
-     "releasedAt": "2004-09-01",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/d/5/d5cc5d73-5e02-4c4d-8787-e7512b3e07ba.jpg?1783944353",
+     "imageUri": "https://cards.scryfall.io/normal/front/e/c/ec33ea23-c8e8-4066-91b9-5e0ad191bcdb.jpg?1783907191",
      "backImageUri": null,
      "hasOwnBack": false,
      "flavorName": null
     }
    ],
    "setCodes": [
-    "2XM",
-    "EMA",
-    "MPS",
-    "MRD",
-    "PGPX",
-    "SLC",
-    "SLZ",
-    "SPG",
-    "WC04"
+    "PTDM",
+    "TDM"
    ],
-   "primarySetCode": "2XM",
+   "primarySetCode": "TDM",
    "preferredPrinting": null,
-   "facts": [
-    "gameChanger"
-   ],
    "unownedAvailability": {
     "owned": 0,
     "hard": 0,
     "soft": 0,
     "free": 0,
-    "claims": []
-   },
-   "prices": {
-    "packed": 1,
-    "catalogIds": 14,
-    "catalogKeys": 14,
-    "ambiguousKeys": [],
-    "newestAsOf": 0,
-    "byId": [
-     [
-      0,
-      0
-     ],
-     [
-      1,
-      1
-     ],
-     [
-      2,
-      2
-     ],
-     [
-      3,
-      3
-     ],
-     [
-      4,
-      4
-     ],
-     [
-      5,
-      5
-     ],
-     [
-      6,
-      6
-     ],
-     [
-      7,
-      7
-     ],
-     [
-      8,
-      8
-     ],
-     [
-      9,
-      9
-     ],
-     [
-      10,
-      10
-     ],
-     [
-      11,
-      11
-     ],
-     [
-      12,
-      12
-     ],
-     [
-      13,
-      13
-     ]
-    ],
-    "byKey": [
-     [
-      0,
-      0
-     ],
-     [
-      1,
-      1
-     ],
-     [
-      2,
-      2
-     ],
-     [
-      3,
-      3
-     ],
-     [
-      4,
-      4
-     ],
-     [
-      5,
-      5
-     ],
-     [
-      6,
-      6
-     ],
-     [
-      7,
-      7
-     ],
-     [
-      8,
-      8
-     ],
-     [
-      9,
-      9
-     ],
-     [
-      10,
-      10
-     ],
-     [
-      11,
-      11
-     ],
-     [
-      12,
-      12
-     ],
-     [
-      13,
-      13
-     ]
-    ],
-    "ids": [
-     "0e94d334-e043-42f2-ba5c-be497d82f2c8",
-     "5825a879-750a-4b1e-8066-20605a468eb0",
-     "85daec42-c0a4-451b-9072-cdc50488657c",
-     "d5cc5d73-5e02-4c4d-8787-e7512b3e07ba",
-     "e8cbf26a-ee33-4272-a71b-61def9c342aa",
-     "f340cbf7-5bbe-45b9-a4bf-d1caa500ff93",
-     "e59f7138-60e0-444e-aaa3-8769072da916",
-     "90bbc0fa-4810-490d-bda7-a8fd4aaa01c4",
-     "6a058e68-70af-4a64-859c-c881e5578368",
-     "6de7be0f-6f8a-4e34-a659-70b0eb2be6c0",
-     "e0d88029-2569-461b-a57d-1af10673f4cf",
-     "e805bbad-a54e-4c13-9ce2-d9852a632f8c",
-     "da3b705c-a5c9-4e65-9a5e-31b7dc734623",
-     "b9031942-0ae2-43b8-8bfe-7bf8d9a79ec3"
-    ],
-    "keys": [
-     "2XM|358",
-     "SLZ|219",
-     "SLZ|340",
-     "WC04|mb152",
-     "SPG|102",
-     "2XM|240",
-     "EMA|219",
-     "MPS|9",
-     "MRD|152",
-     "PGPX|2009",
-     "SLC|2003",
-     "SLZ|98",
-     "SPG|92",
-     "WC04|ap152"
-    ],
-    "dates": [
-     "2026-12-27T15:31:37.956Z",
-     "2026-12-19T14:31:51.474Z"
-    ],
-    "facts": [
-     [
-      17257,
-      22658,
-      null,
-      0
-     ],
-     [
-      29567,
-      null,
-      null,
-      0
-     ],
-     [
-      70022,
-      null,
-      null,
-      0
-     ],
-     [
-      9356,
-      null,
-      null,
-      0
-     ],
-     [
-      null,
-      51995,
-      null,
-      0
-     ],
-     [
-      16234,
-      22689,
-      null,
-      0
-     ],
-     [
-      15838,
-      23563,
-      null,
-      0
-     ],
-     [
-      null,
-      83360,
-      null,
-      0
-     ],
-     [
-      15525,
-      41678,
-      null,
-      0
-     ],
-     [
-      null,
-      38623,
-      null,
-      0
-     ],
-     [
-      17947,
-      35566,
-      null,
-      0
-     ],
-     [
-      19798,
-      null,
-      null,
-      0
-     ],
-     [
-      18275,
-      23229,
-      null,
-      0
-     ],
-     [
-      5733,
-      null,
-      null,
-      1
-     ]
-    ]
-   },
-   "proxiedBy": []
-  },
-  "1bc42024-52da-4d93-8b47-544f0a4a72a1": {
-   "oracleId": "1bc42024-52da-4d93-8b47-544f0a4a72a1",
-   "name": "Astral Cornucopia",
-   "typeLine": "Artifact",
-   "manaCost": "{X}{X}{X}",
-   "cmc": 0,
-   "oracleText": "This artifact enters with X charge counters on it.\n{T}: Choose a color. Add one mana of that color for each charge counter on this artifact.",
-   "keywords": [],
-   "rarity": "rare",
-   "colorIdentity": [],
-   "imageUri": "https://cards.scryfall.io/normal/front/1/8/182864e2-81ef-41bc-94cd-b0ea67f60bda.jpg?1783934714",
-   "printedName": null,
-   "layout": "normal",
-   "backImageUri": null,
-   "quantity": 1,
-   "printings": [
-    {
-     "setCode": "CM2",
-     "scryfallId": "182864e2-81ef-41bc-94cd-b0ea67f60bda",
-     "setName": "Commander Anthology Volume II",
-     "collectorNumber": "172",
-     "releasedAt": "2018-06-08",
-     "quantity": 1,
-     "finishes": {
-      "nonfoil": 1
-     },
-     "imageUri": "https://cards.scryfall.io/normal/front/1/8/182864e2-81ef-41bc-94cd-b0ea67f60bda.jpg?1783934714",
-     "artCropUri": "https://cards.scryfall.io/art_crop/front/1/8/182864e2-81ef-41bc-94cd-b0ea67f60bda.jpg?1783934714",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "hasOwnArt": true,
-     "flavorName": null
-    }
-   ],
-   "setCodes": [
-    "CM2"
-   ],
-   "primarySetCode": "CM2",
-   "preferredPrinting": null,
-   "availability": {
-    "owned": 1,
-    "hard": 0,
-    "soft": 0,
-    "free": 1,
-    "claims": []
-   },
-   "prices": {
-    "packed": 1,
-    "catalogIds": 10,
-    "catalogKeys": 10,
-    "ambiguousKeys": [],
-    "newestAsOf": 0,
-    "byId": [
-     [
-      0,
-      0
-     ],
-     [
-      1,
-      1
-     ],
-     [
-      2,
-      2
-     ],
-     [
-      3,
-      3
-     ],
-     [
-      4,
-      4
-     ],
-     [
-      5,
-      5
-     ],
-     [
-      6,
-      6
-     ],
-     [
-      7,
-      2
-     ],
-     [
-      8,
-      2
-     ],
-     [
-      9,
-      7
-     ]
-    ],
-    "byKey": [
-     [
-      0,
-      0
-     ],
-     [
-      1,
-      1
-     ],
-     [
-      2,
-      2
-     ],
-     [
-      3,
-      3
-     ],
-     [
-      4,
-      4
-     ],
-     [
-      5,
-      5
-     ],
-     [
-      6,
-      6
-     ],
-     [
-      7,
-      2
-     ],
-     [
-      8,
-      2
-     ],
-     [
-      9,
-      7
-     ]
-    ],
-    "ids": [
-     "4a5c8600-af33-4f71-9d2f-a75ee4b3eaeb",
-     "a77963fd-844f-4347-94fc-ffcf69b87601",
-     "3d975e1e-fd93-4fd7-8083-4f54d9d39df9",
-     "a72b8011-c712-418f-869e-42fda3dc0830",
-     "4ea24f0f-7bda-459c-a962-bde22065d7cf",
-     "1c136440-ca0b-4537-bcd0-b650ee7518fe",
-     "182864e2-81ef-41bc-94cd-b0ea67f60bda",
-     "b0d56d62-498c-4dcd-9345-14f6c02e0e7f",
-     "15175742-11ae-4819-a5bd-412084b0b686",
-     "31f19637-c75e-4bcf-b7b7-5da3284d240d"
-    ],
-    "keys": [
-     "BRR|68z",
-     "BRR|68",
-     "TRC|338",
-     "BNG|157",
-     "BRR|5",
-     "C16|243",
-     "CM2|172",
-     "EOC|131",
-     "SOC|342",
-     "TRC|486"
-    ],
-    "dates": [
-     "2026-12-27T15:31:37.956Z",
-     "2026-10-05T17:40:41.855Z"
-    ],
-    "facts": [
-     [
-      null,
-      52100,
-      null,
-      1
-     ],
-     [
-      15,
-      83,
-      null,
-      0
-     ],
-     [
-      15,
-      null,
-      null,
-      0
-     ],
-     [
-      15,
-      199,
-      null,
-      0
-     ],
-     [
-      20,
-      76,
-      null,
-      0
-     ],
-     [
-      20,
-      null,
-      null,
-      0
-     ],
-     [
-      43,
-      null,
-      null,
-      0
-     ],
-     [
-      15,
-      26,
-      null,
-      0
-     ]
-    ]
-   },
-   "proxiedBy": [],
-   "cardCombos": {
-    "combos": [
-     {
-      "variantId": "2544-2593",
-      "others": [
-       {
-        "oracleId": "d6e78c6a-7555-4818-8054-1cdc0fca92e6",
-        "name": "Filigree Sages",
-        "mustBeCommander": false,
-        "state": "notOwned",
-        "decks": [],
-        "where": {
-         "kind": "buy",
-         "cents": 15,
-         "soldOut": false,
-         "qualifier": null
-        },
-        "imageUri": "https://cards.scryfall.io/normal/front/0/8/08790aaf-0142-4b20-89cf-cdaffeea4582.jpg?1783942574",
-        "isCommander": false
-       }
-      ],
-      "produces": [
-       "Infinite colored mana",
-       "Infinite mana artifacts you control can produce",
-       "Infinite untap of artifacts you control"
-      ],
-      "steps": "Activate Astral Cornucopia by tapping it, adding at least {U}{U}{U}{U}\nActivate Filigree Sages by paying {2}{U}, untapping Astral Cornucopia.\nRepeat.",
-      "manaNeeded": null,
-      "manaValueNeeded": 0,
-      "notablePrerequisites": null,
-      "usesCommander": false
-     }
-    ],
-    "inScope": false
-   }
-  },
-  "c1121b83-1ba2-473d-89c9-e3bbd4529072": {
-   "oracleId": "c1121b83-1ba2-473d-89c9-e3bbd4529072",
-   "name": "Paradise Mantle",
-   "typeLine": "Artifact — Equipment",
-   "manaCost": "{0}",
-   "cmc": 0,
-   "oracleText": "Equipped creature has \"{T}: Add one mana of any color.\"\nEquip {1}",
-   "keywords": [
-    "Equip"
-   ],
-   "rarity": "uncommon",
-   "colorIdentity": [],
-   "imageUri": "https://cards.scryfall.io/normal/front/1/2/1252e9e2-2dd5-4bd6-aa56-f0a0ba056a77.jpg?1783944376",
-   "printedName": null,
-   "layout": "normal",
-   "backImageUri": null,
-   "quantity": 1,
-   "printings": [
-    {
-     "setCode": "5DN",
-     "scryfallId": "1252e9e2-2dd5-4bd6-aa56-f0a0ba056a77",
-     "setName": "Fifth Dawn",
-     "collectorNumber": "142",
-     "releasedAt": "2004-06-04",
-     "quantity": 1,
-     "finishes": {
-      "nonfoil": 1
-     },
-     "imageUri": "https://cards.scryfall.io/normal/front/1/2/1252e9e2-2dd5-4bd6-aa56-f0a0ba056a77.jpg?1783944376",
-     "artCropUri": "https://cards.scryfall.io/art_crop/front/1/2/1252e9e2-2dd5-4bd6-aa56-f0a0ba056a77.jpg?1783944376",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "hasOwnArt": true,
-     "flavorName": null
-    }
-   ],
-   "setCodes": [
-    "5DN"
-   ],
-   "primarySetCode": "5DN",
-   "preferredPrinting": null,
-   "availability": {
-    "owned": 1,
-    "hard": 0,
-    "soft": 0,
-    "free": 1,
     "claims": []
    },
    "prices": {
@@ -5174,50 +4328,50 @@ export const cardDetailsJson: unknown = {
      ]
     ],
     "ids": [
-     "ccfffc0b-601f-4e21-90d6-72afbebf2579",
-     "1252e9e2-2dd5-4bd6-aa56-f0a0ba056a77",
-     "19cd6bcc-ca47-47cc-9fe4-c29e9c176485",
-     "a3bb5de4-7838-465a-8ed9-0b217593703c",
-     "9cbaf50b-5491-474b-8501-8814e2629fe4"
+     "2c0372d8-362d-486e-96c0-5738427a1087",
+     "782bba2b-fc3b-4d8a-8fae-814ecbd25394",
+     "ec33ea23-c8e8-4066-91b9-5e0ad191bcdb",
+     "94a5615d-61ca-4541-9f84-4b59010274ec",
+     "a851d2d3-7e93-4887-bee5-4d6c9aaf9419"
     ],
     "keys": [
-     "SLD|2825",
-     "5DN|142",
-     "MMA|211",
-     "PLST|MMA-211",
-     "SLD|1236"
+     "TDM|325",
+     "PTDM|246s",
+     "TDM|419",
+     "PTDM|246p",
+     "TDM|246"
     ],
     "dates": [
      "2026-12-27T15:31:37.956Z"
     ],
     "facts": [
      [
-      833,
-      1039,
+      2082,
+      4015,
       null,
       0
      ],
      [
-      677,
-      4992,
+      null,
+      3037,
       null,
       0
      ],
      [
-      665,
-      3191,
+      null,
+      291760,
       null,
       0
      ],
      [
-      750,
-      null,
+      1193,
+      1483,
       null,
       0
      ],
      [
-      3087,
-      3750,
+      1221,
+      1342,
       null,
       0
      ]
@@ -5225,109 +4379,911 @@ export const cardDetailsJson: unknown = {
    },
    "proxiedBy": []
   },
-  "e2ad4b4d-d5fe-4a64-9b40-296c8fc8bcce": {
-   "oracleId": "e2ad4b4d-d5fe-4a64-9b40-296c8fc8bcce",
-   "name": "Jeweled Amulet",
-   "typeLine": "Artifact",
-   "cmc": 0,
-   "manaCost": "{0}",
-   "oracleText": "{1}, {T}: Put a charge counter on this artifact. Note the type of mana spent to pay this activation cost. Activate only if there are no charge counters on this artifact.\n{T}, Remove a charge counter from this artifact: Add one mana of this artifact's last noted type.",
-   "keywords": [],
-   "rarity": "uncommon",
-   "colorIdentity": [],
-   "imageUri": "https://cards.scryfall.io/normal/front/d/3/d3656079-0b27-4169-a792-2629eff8ea56.jpg?1785759368",
+  "d3a0b660-358c-41bd-9cd2-41fbf3491b1a": {
+   "oracleId": "d3a0b660-358c-41bd-9cd2-41fbf3491b1a",
+   "name": "Birds of Paradise",
+   "typeLine": "Creature — Bird",
+   "manaCost": "{G}",
+   "cmc": 1,
+   "oracleText": "Flying\n{T}: Add one mana of any color.",
+   "keywords": [
+    "Flying"
+   ],
+   "rarity": "rare",
+   "colorIdentity": [
+    "G"
+   ],
+   "imageUri": "https://cards.scryfall.io/normal/front/2/e/2eb0de65-969f-494a-9cf5-bfa59a7acdb4.jpg?1783945004",
    "printedName": null,
    "layout": "normal",
    "backImageUri": null,
-   "quantity": 0,
+   "quantity": 3,
    "printings": [
     {
-     "setCode": "MBC",
-     "scryfallId": "d3656079-0b27-4169-a792-2629eff8ea56",
-     "setName": "Mystery Booster Commander Edition",
-     "collectorNumber": "75",
-     "releasedAt": "2026-10-19",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/d/3/d3656079-0b27-4169-a792-2629eff8ea56.jpg?1785759368",
+     "setCode": "WC02",
+     "scryfallId": "2eb0de65-969f-494a-9cf5-bfa59a7acdb4",
+     "setName": "World Championship Decks 2002",
+     "collectorNumber": "bk231",
+     "releasedAt": "2002-12-01",
+     "quantity": 3,
+     "finishes": {
+      "nonfoil": 3
+     },
+     "imageUri": "https://cards.scryfall.io/normal/front/2/e/2eb0de65-969f-494a-9cf5-bfa59a7acdb4.jpg?1783945004",
+     "artCropUri": "https://cards.scryfall.io/art_crop/front/2/e/2eb0de65-969f-494a-9cf5-bfa59a7acdb4.jpg?1783945004",
      "backImageUri": null,
      "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "ICE",
-     "scryfallId": "34f7bad2-d28f-42d2-9246-fe3545ef49a7",
-     "setName": "Ice Age",
-     "collectorNumber": "326",
-     "releasedAt": "1995-06-03",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/3/4/34f7bad2-d28f-42d2-9246-fe3545ef49a7.jpg?1783947458",
-     "backImageUri": null,
-     "hasOwnBack": false,
+     "hasOwnArt": true,
      "flavorName": null
     }
    ],
    "setCodes": [
-    "ICE",
-    "MBC"
+    "WC02"
    ],
-   "primarySetCode": "MBC",
+   "primarySetCode": "WC02",
    "preferredPrinting": null,
-   "unownedAvailability": {
-    "owned": 0,
-    "hard": 0,
+   "availability": {
+    "owned": 3,
+    "hard": 1,
     "soft": 0,
-    "free": 0,
-    "claims": []
+    "free": 2,
+    "claims": [
+     {
+      "id": "26c50a39-4b44-5802-ba34-3a6a0fc2fcc6",
+      "name": "Tidewrack Library",
+      "since": 1793207779884,
+      "locked": false,
+      "mature": true,
+      "senior": true,
+      "granted": 0,
+      "pending": false,
+      "draftCut": false,
+      "quantity": 1,
+      "commander": false,
+      "grantedAt": null,
+      "versionNumber": 3,
+      "commanderCopies": 0
+     }
+    ]
    },
    "prices": {
     "packed": 1,
-    "catalogIds": 2,
-    "catalogKeys": 2,
+    "catalogIds": 57,
+    "catalogKeys": 57,
     "ambiguousKeys": [],
     "newestAsOf": 0,
     "byId": [
      [
-      0,
+      1,
       0
      ],
      [
-      1,
+      2,
       1
+     ],
+     [
+      3,
+      2
+     ],
+     [
+      4,
+      3
+     ],
+     [
+      6,
+      4
+     ],
+     [
+      7,
+      5
+     ],
+     [
+      8,
+      6
+     ],
+     [
+      9,
+      7
+     ],
+     [
+      10,
+      8
+     ],
+     [
+      11,
+      9
+     ],
+     [
+      12,
+      10
+     ],
+     [
+      13,
+      11
+     ],
+     [
+      14,
+      12
+     ],
+     [
+      15,
+      13
+     ],
+     [
+      16,
+      14
+     ],
+     [
+      17,
+      15
+     ],
+     [
+      19,
+      16
+     ],
+     [
+      20,
+      17
+     ],
+     [
+      21,
+      18
+     ],
+     [
+      22,
+      19
+     ],
+     [
+      23,
+      20
+     ],
+     [
+      24,
+      6
+     ],
+     [
+      25,
+      21
+     ],
+     [
+      26,
+      22
+     ],
+     [
+      27,
+      23
+     ],
+     [
+      28,
+      24
+     ],
+     [
+      29,
+      25
+     ],
+     [
+      30,
+      26
+     ],
+     [
+      31,
+      27
+     ],
+     [
+      32,
+      28
+     ],
+     [
+      33,
+      29
+     ],
+     [
+      35,
+      30
+     ],
+     [
+      36,
+      31
+     ],
+     [
+      37,
+      32
+     ],
+     [
+      39,
+      33
+     ],
+     [
+      40,
+      34
+     ],
+     [
+      41,
+      35
+     ],
+     [
+      42,
+      36
+     ],
+     [
+      43,
+      37
+     ],
+     [
+      44,
+      38
+     ],
+     [
+      45,
+      39
+     ],
+     [
+      46,
+      40
+     ],
+     [
+      47,
+      41
+     ],
+     [
+      48,
+      42
+     ],
+     [
+      49,
+      43
+     ],
+     [
+      50,
+      44
+     ],
+     [
+      51,
+      45
+     ],
+     [
+      53,
+      46
+     ],
+     [
+      54,
+      47
+     ],
+     [
+      55,
+      48
+     ],
+     [
+      56,
+      49
      ]
     ],
     "byKey": [
      [
-      0,
+      1,
       0
      ],
      [
-      1,
+      2,
       1
+     ],
+     [
+      3,
+      2
+     ],
+     [
+      4,
+      3
+     ],
+     [
+      6,
+      4
+     ],
+     [
+      7,
+      5
+     ],
+     [
+      8,
+      6
+     ],
+     [
+      9,
+      7
+     ],
+     [
+      10,
+      8
+     ],
+     [
+      11,
+      9
+     ],
+     [
+      12,
+      10
+     ],
+     [
+      13,
+      11
+     ],
+     [
+      14,
+      12
+     ],
+     [
+      15,
+      13
+     ],
+     [
+      16,
+      14
+     ],
+     [
+      17,
+      15
+     ],
+     [
+      19,
+      16
+     ],
+     [
+      20,
+      17
+     ],
+     [
+      21,
+      18
+     ],
+     [
+      22,
+      19
+     ],
+     [
+      23,
+      20
+     ],
+     [
+      24,
+      6
+     ],
+     [
+      25,
+      21
+     ],
+     [
+      26,
+      22
+     ],
+     [
+      27,
+      23
+     ],
+     [
+      28,
+      24
+     ],
+     [
+      29,
+      25
+     ],
+     [
+      30,
+      26
+     ],
+     [
+      31,
+      27
+     ],
+     [
+      32,
+      28
+     ],
+     [
+      33,
+      29
+     ],
+     [
+      35,
+      30
+     ],
+     [
+      36,
+      31
+     ],
+     [
+      37,
+      32
+     ],
+     [
+      39,
+      33
+     ],
+     [
+      40,
+      34
+     ],
+     [
+      41,
+      35
+     ],
+     [
+      42,
+      36
+     ],
+     [
+      43,
+      37
+     ],
+     [
+      44,
+      38
+     ],
+     [
+      45,
+      39
+     ],
+     [
+      46,
+      40
+     ],
+     [
+      47,
+      41
+     ],
+     [
+      48,
+      42
+     ],
+     [
+      49,
+      43
+     ],
+     [
+      50,
+      44
+     ],
+     [
+      51,
+      45
+     ],
+     [
+      53,
+      46
+     ],
+     [
+      54,
+      47
+     ],
+     [
+      55,
+      48
+     ],
+     [
+      56,
+      49
      ]
     ],
     "ids": [
-     "34f7bad2-d28f-42d2-9246-fe3545ef49a7",
-     "d3656079-0b27-4169-a792-2629eff8ea56"
+     "71d25361-a0ce-4a3b-ac07-aea9ab42cb88",
+     "0003aa31-d42e-4972-9fb9-086aefe29a2c",
+     "06ee339e-a912-4f7c-b091-eba71ab68bbc",
+     "33a931b6-607c-4cbb-ad1e-14e2cad14947",
+     "4910cd53-87dc-4365-9a42-80dd1f77881f",
+     "68996f6d-0f19-4ec1-9616-be8af06ae86b",
+     "82ef6d6c-db50-4d24-8ebd-311613ddef06",
+     "870b2fa1-9f0c-44cc-9d4a-692ffe7d603c",
+     "8b1af0df-e1fa-46f0-9da9-c1ac3a7d0245",
+     "9ca8c7a0-d7c5-414f-8ca9-80e3daf49a5e",
+     "a635c33c-651c-4271-aa5d-39c587338c52",
+     "a6b02ce2-39ba-4116-aefa-dd4d8e51bf6a",
+     "a97a0e2b-1ff1-494a-8bc9-9741d6bb5590",
+     "ab84ff2c-0fcc-4ab6-9a48-8f2af5c5d360",
+     "d2d8bf03-42f3-4200-96a7-03e822b102e9",
+     "d816162c-bb87-4d45-ae14-1433b19f50c5",
+     "dae8751c-4c72-4034-a192-a1e166f20246",
+     "e6bc963e-042f-4cdc-be38-de8e386c00b3",
+     "ef7106d8-ec4f-4bc2-aa39-9a605b04cf88",
+     "44060205-8a5c-4f6d-8190-e65d5250935a",
+     "4e50454c-3927-4e7e-b4f6-7f5d5fd9b913",
+     "6fb762b1-95df-472f-84a9-5ec223e98c08",
+     "01e7b0bc-1c6c-48f4-8b72-1a809f536c6c",
+     "3df4e7f8-1f40-4e97-8737-be5e2ce0d39d",
+     "b8852e36-204c-4b3a-a4f8-33a98548fa7b",
+     "f79357f4-ddd1-4b29-9e5f-813c799513ee",
+     "0ad85d15-e700-455d-96f4-dfd6661f9722",
+     "a2985857-fee5-42a6-9b5d-e157ada52a03",
+     "715eea77-a7d7-4731-b706-3ea17bded7fd",
+     "4c72e177-d95d-41df-91b3-4e489175b6aa",
+     "61016115-d66c-49bb-ae05-1bd855890fe7",
+     "38e33386-a868-478d-91f1-56899c652c09",
+     "feefe9f0-24a6-461c-9ef1-86c5a6f33b83",
+     "496849a5-4b24-4eae-8bfb-d46f645d85ea",
+     "8a3ea83c-2978-4a2a-a109-915b9a738a13",
+     "6672f025-525d-41ca-bd81-d4029e04f5f2",
+     "9f8b95bd-c709-4259-b3fe-92119b92acae",
+     "5a8b5ae4-e683-4ee5-8a41-10daddc2561f",
+     "55fe6449-1f23-43dc-adee-d144cd505b5c",
+     "852d7a68-8682-4073-a44b-f10f5613879c",
+     "45835349-99c3-4071-95d1-7191110bfd9f",
+     "4f94309b-1049-4ab4-b7f0-745938c87b3f",
+     "31c9d029-c568-4728-bf74-9d02b6772f48",
+     "307d4236-1e54-43e3-83f1-063d49d16dda",
+     "492c2f9a-51e7-4e0f-9899-23bf43ea988b",
+     "3ffe931c-9f19-4ea5-bc24-041eb00a5862",
+     "df87b2e4-033c-447f-9b52-b67de3e6fe41",
+     "c81ba510-634c-42aa-9797-769526114821",
+     "90a4396a-0f22-482b-ad1d-4d9b68a1ed96",
+     "3d69a3e0-6a2e-475a-964e-0affed1c017d",
+     "fdfeeb64-0f86-45e9-97e3-dcec72683164",
+     "d3827fdd-89a9-4ec3-92f7-69a5c1cbc622",
+     "f98a2785-cb74-4ef9-abd0-d7a8125d73ca",
+     "5d718a96-b124-405d-891e-7e58565a17d5",
+     "75a4cad2-4367-4084-8fe5-f85e49ca828d",
+     "2eb0de65-969f-494a-9cf5-bfa59a7acdb4",
+     "a9183b86-199d-4b7f-a4cc-433dc6726de0"
     ],
     "keys": [
-     "ICE|326",
-     "MBC|75"
+     "30A|479",
+     "SLD|176",
+     "WC00|nl217",
+     "SLD|1148",
+     "RVR|344",
+     "10E|252★",
+     "DMR|336",
+     "8ED|233★",
+     "MSC|377",
+     "RVR|432",
+     "SLZ|313",
+     "WC02|shh231",
+     "DMR|439",
+     "SLZ|192",
+     "SLD|1147",
+     "RVR|344z",
+     "SLD|1675",
+     "PLST|CN2-176",
+     "7ED|231★",
+     "10E|252",
+     "2ED|187",
+     "30A|182",
+     "3ED|187",
+     "4BB|234",
+     "4ED|234",
+     "5ED|280",
+     "6ED|217",
+     "7ED|231",
+     "8ED|233",
+     "BLC|81",
+     "CED|187",
+     "CEI|187",
+     "CN2|176",
+     "DMR|151",
+     "FBB|187",
+     "FDC|191",
+     "FIC|483",
+     "GK2|82",
+     "LEA|186",
+     "LEB|187",
+     "LTC|235",
+     "M10|168",
+     "M11|165",
+     "M12|165",
+     "MSC|170",
+     "PLST|GK2-82",
+     "PM11|165★",
+     "PTC|et234",
+     "RAV|153",
+     "RVR|133",
+     "SLD|92",
+     "SLZ|71",
+     "SUM|187",
+     "WC00|jk217",
+     "WC01|jt231",
+     "WC02|bk231",
+     "WC98|bs280"
     ],
     "dates": [
-     "2026-12-27T15:31:37.956Z"
+     "2026-12-27T15:31:37.956Z",
+     "2026-11-17T17:30:41.697Z"
     ],
     "facts": [
      [
-      380,
+      1210,
+      1415,
+      null,
+      0
+     ],
+     [
+      528,
       null,
       null,
       0
      ],
      [
-      519,
-      28058,
+      3277,
+      null,
+      null,
+      0
+     ],
+     [
+      1160,
+      2130,
+      null,
+      0
+     ],
+     [
+      1167,
+      2802,
+      null,
+      0
+     ],
+     [
+      null,
+      9169,
+      null,
+      0
+     ],
+     [
+      1015,
+      null,
+      null,
+      0
+     ],
+     [
+      1324,
+      3068,
+      null,
+      0
+     ],
+     [
+      17714,
+      null,
+      null,
+      0
+     ],
+     [
+      562,
+      null,
+      null,
+      0
+     ],
+     [
+      1018,
+      1457,
+      null,
+      0
+     ],
+     [
+      5208,
+      null,
+      null,
+      0
+     ],
+     [
+      1716,
+      1714,
+      null,
+      0
+     ],
+     [
+      null,
+      406380,
+      null,
+      0
+     ],
+     [
+      4748,
+      5310,
+      null,
+      0
+     ],
+     [
+      1088,
+      null,
+      null,
+      0
+     ],
+     [
+      1046,
+      null,
+      null,
+      0
+     ],
+     [
+      112905,
+      null,
+      null,
+      0
+     ],
+     [
+      3647,
+      null,
+      null,
+      0
+     ],
+     [
+      1064,
+      null,
+      null,
+      0
+     ],
+     [
+      16619,
+      null,
+      null,
+      1
+     ],
+     [
+      1271,
+      null,
+      null,
+      0
+     ],
+     [
+      1317,
+      null,
+      null,
+      0
+     ],
+     [
+      1377,
+      null,
+      null,
+      0
+     ],
+     [
+      896,
+      null,
+      null,
+      0
+     ],
+     [
+      1474,
+      2046,
+      null,
+      0
+     ],
+     [
+      14503,
+      null,
+      null,
+      0
+     ],
+     [
+      15863,
+      null,
+      null,
+      0
+     ],
+     [
+      1030,
+      2029,
+      null,
+      0
+     ],
+     [
+      1006,
+      1129,
+      null,
+      0
+     ],
+     [
+      895,
+      null,
+      null,
+      0
+     ],
+     [
+      null,
+      1690,
+      null,
+      0
+     ],
+     [
+      910,
+      null,
+      null,
+      0
+     ],
+     [
+      284361,
+      null,
+      null,
+      0
+     ],
+     [
+      982,
+      null,
+      null,
+      0
+     ],
+     [
+      975,
+      1611,
+      null,
+      0
+     ],
+     [
+      1009,
+      1133,
+      null,
+      0
+     ],
+     [
+      1037,
+      1293,
+      null,
+      0
+     ],
+     [
+      941,
+      998,
+      null,
+      0
+     ],
+     [
+      999,
+      null,
+      null,
+      0
+     ],
+     [
+      null,
+      3230,
+      null,
+      0
+     ],
+     [
+      702,
+      null,
+      null,
+      0
+     ],
+     [
+      937,
+      2047,
+      null,
+      0
+     ],
+     [
+      1125,
+      1341,
+      null,
+      0
+     ],
+     [
+      1255,
+      null,
+      null,
+      0
+     ],
+     [
+      2499,
+      null,
+      null,
+      0
+     ],
+     [
+      375,
+      null,
+      null,
+      0
+     ],
+     [
+      807,
+      null,
+      null,
+      0
+     ],
+     [
+      969,
+      null,
+      null,
+      0
+     ],
+     [
+      661,
+      null,
       null,
       0
      ]
@@ -5612,349 +5568,96 @@ export const cardDetailsJson: unknown = {
    },
    "proxiedBy": []
   },
-  "63bfb9ca-d9d5-4c17-be39-82eb115bc20c": {
-   "oracleId": "63bfb9ca-d9d5-4c17-be39-82eb115bc20c",
-   "name": "Lavaspur Boots",
+  "ca4d3d27-ea3a-44ac-96e9-b52b563129f8": {
+   "oracleId": "ca4d3d27-ea3a-44ac-96e9-b52b563129f8",
+   "name": "Lotus Ring",
    "typeLine": "Artifact — Equipment",
-   "manaCost": "{1}",
-   "cmc": 1,
-   "oracleText": "Equipped creature gets +1/+0 and has haste and ward {1}. (Whenever it becomes the target of a spell or ability an opponent controls, counter it unless that player pays {1}.)\nEquip {1}",
-   "keywords": [
-    "Equip"
-   ],
-   "rarity": "uncommon",
-   "colorIdentity": [],
-   "imageUri": "https://cards.scryfall.io/normal/front/e/5/e50709de-e6ef-4dbc-af1e-290fed279f34.jpg?1783911781",
-   "printedName": null,
-   "layout": "normal",
-   "backImageUri": null,
-   "quantity": 1,
-   "printings": [
-    {
-     "setCode": "OTJ",
-     "scryfallId": "e50709de-e6ef-4dbc-af1e-290fed279f34",
-     "setName": "Outlaws of Thunder Junction",
-     "collectorNumber": "243",
-     "releasedAt": "2024-04-19",
-     "quantity": 1,
-     "finishes": {
-      "foil": 1
-     },
-     "imageUri": "https://cards.scryfall.io/normal/front/e/5/e50709de-e6ef-4dbc-af1e-290fed279f34.jpg?1783911781",
-     "artCropUri": "https://cards.scryfall.io/art_crop/front/e/5/e50709de-e6ef-4dbc-af1e-290fed279f34.jpg?1783911781",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "hasOwnArt": true,
-     "flavorName": null
-    }
-   ],
-   "setCodes": [
-    "OTJ"
-   ],
-   "primarySetCode": "OTJ",
-   "preferredPrinting": null,
-   "foil": "foil",
-   "availability": {
-    "owned": 1,
-    "hard": 0,
-    "soft": 0,
-    "free": 1,
-    "claims": []
-   },
-   "prices": {
-    "packed": 1,
-    "catalogIds": 1,
-    "catalogKeys": 1,
-    "ambiguousKeys": [],
-    "newestAsOf": 0,
-    "byId": [
-     [
-      0,
-      0
-     ]
-    ],
-    "byKey": [
-     [
-      0,
-      0
-     ]
-    ],
-    "ids": [
-     "e50709de-e6ef-4dbc-af1e-290fed279f34"
-    ],
-    "keys": [
-     "OTJ|243"
-    ],
-    "dates": [
-     "2026-12-27T15:31:37.956Z"
-    ],
-    "facts": [
-     [
-      126,
-      186,
-      null,
-      0
-     ]
-    ]
-   },
-   "proxiedBy": []
-  },
-  "3b7ea3ac-ac0a-40aa-b743-d153e1c47d8c": {
-   "oracleId": "3b7ea3ac-ac0a-40aa-b743-d153e1c47d8c",
-   "name": "Darksteel Axe",
-   "typeLine": "Artifact — Equipment",
-   "cmc": 1,
-   "manaCost": "{1}",
-   "oracleText": "Indestructible (Effects that say \"destroy\" don't destroy this Equipment.)\nEquipped creature gets +2/+0.\nEquip {2}",
+   "cmc": 3,
+   "manaCost": "{3}",
+   "oracleText": "Indestructible\nEquipped creature gets +3/+3 and has vigilance and \"{T}, Sacrifice this creature: Add three mana of any one color.\"\nEquip {3}",
    "keywords": [
     "Indestructible",
     "Equip"
    ],
-   "rarity": "common",
+   "rarity": "mythic",
    "colorIdentity": [],
-   "imageUri": "https://cards.scryfall.io/normal/front/4/d/4d6bfe57-872d-4f69-bff5-a3f2584d6e0a.jpg?1783930114",
+   "imageUri": "https://cards.scryfall.io/normal/front/0/2/02267717-66e0-41f7-8009-75586a4aa4be.jpg?1783911995",
    "printedName": null,
    "layout": "normal",
    "backImageUri": null,
    "quantity": 0,
    "printings": [
     {
-     "setCode": "2XM",
-     "scryfallId": "4d6bfe57-872d-4f69-bff5-a3f2584d6e0a",
-     "setName": "Double Masters",
-     "collectorNumber": "247",
-     "releasedAt": "2020-08-07",
+     "setCode": "BIG",
+     "scryfallId": "02267717-66e0-41f7-8009-75586a4aa4be",
+     "setName": "The Big Score",
+     "collectorNumber": "24",
+     "releasedAt": "2024-04-19",
      "quantity": 0,
      "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/4/d/4d6bfe57-872d-4f69-bff5-a3f2584d6e0a.jpg?1783930114",
+     "imageUri": "https://cards.scryfall.io/normal/front/0/2/02267717-66e0-41f7-8009-75586a4aa4be.jpg?1783911995",
      "backImageUri": null,
      "hasOwnBack": false,
      "flavorName": null
     },
     {
-     "setCode": "IMA",
-     "scryfallId": "091da355-a253-443b-ad97-1908bd1a40ab",
-     "setName": "Iconic Masters",
-     "collectorNumber": "214",
-     "releasedAt": "2017-11-17",
+     "setCode": "BIG",
+     "scryfallId": "d0fb925a-5845-4d73-8122-6e7a36a9bd0d",
+     "setName": "The Big Score",
+     "collectorNumber": "54",
+     "releasedAt": "2024-04-19",
      "quantity": 0,
      "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/0/9/091da355-a253-443b-ad97-1908bd1a40ab.jpg?1783935508",
+     "imageUri": "https://cards.scryfall.io/normal/front/d/0/d0fb925a-5845-4d73-8122-6e7a36a9bd0d.jpg?1783911986",
      "backImageUri": null,
      "hasOwnBack": false,
      "flavorName": null
     },
     {
-     "setCode": "MM2",
-     "scryfallId": "60beab79-8992-4f87-89b4-9eab03509f38",
-     "setName": "Modern Masters 2015",
-     "collectorNumber": "208",
-     "releasedAt": "2015-05-22",
+     "setCode": "BIG",
+     "scryfallId": "aa77cff4-0f0a-430a-b0c8-aab82299c570",
+     "setName": "The Big Score",
+     "collectorNumber": "63",
+     "releasedAt": "2024-04-19",
      "quantity": 0,
      "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/6/0/60beab79-8992-4f87-89b4-9eab03509f38.jpg?1783938385",
+     "imageUri": "https://cards.scryfall.io/normal/front/a/a/aa77cff4-0f0a-430a-b0c8-aab82299c570.jpg?1783911985",
      "backImageUri": null,
      "hasOwnBack": false,
      "flavorName": null
     },
     {
-     "setCode": "SOM",
-     "scryfallId": "b997c3e6-4b0e-4f4a-9f66-3fc1d8395494",
-     "setName": "Scars of Mirrodin",
-     "collectorNumber": "149",
-     "releasedAt": "2010-10-01",
+     "setCode": "BIG",
+     "scryfallId": "23d0c7a2-9614-4e72-a18f-7187de102dc3",
+     "setName": "The Big Score",
+     "collectorNumber": "89",
+     "releasedAt": "2024-04-19",
      "quantity": 0,
      "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/b/9/b997c3e6-4b0e-4f4a-9f66-3fc1d8395494.jpg?1783941712",
+     "imageUri": "https://cards.scryfall.io/normal/front/2/3/23d0c7a2-9614-4e72-a18f-7187de102dc3.jpg?1783911976",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    },
+    {
+     "setCode": "PBIG",
+     "scryfallId": "0a378317-92de-4117-b3b5-70773fc17a6c",
+     "setName": "The Big Score Promos",
+     "collectorNumber": "24p",
+     "releasedAt": "2025-08-01",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/0/a/0a378317-92de-4117-b3b5-70773fc17a6c.jpg?1783905803",
      "backImageUri": null,
      "hasOwnBack": false,
      "flavorName": null
     }
    ],
    "setCodes": [
-    "2XM",
-    "IMA",
-    "MM2",
-    "SOM"
+    "BIG",
+    "PBIG"
    ],
-   "primarySetCode": "2XM",
-   "preferredPrinting": null,
-   "unownedAvailability": {
-    "owned": 0,
-    "hard": 0,
-    "soft": 0,
-    "free": 0,
-    "claims": []
-   },
-   "prices": {
-    "packed": 1,
-    "catalogIds": 4,
-    "catalogKeys": 4,
-    "ambiguousKeys": [],
-    "newestAsOf": 0,
-    "byId": [
-     [
-      0,
-      0
-     ],
-     [
-      1,
-      1
-     ],
-     [
-      2,
-      0
-     ],
-     [
-      3,
-      2
-     ]
-    ],
-    "byKey": [
-     [
-      0,
-      0
-     ],
-     [
-      1,
-      1
-     ],
-     [
-      2,
-      0
-     ],
-     [
-      3,
-      2
-     ]
-    ],
-    "ids": [
-     "4d6bfe57-872d-4f69-bff5-a3f2584d6e0a",
-     "091da355-a253-443b-ad97-1908bd1a40ab",
-     "60beab79-8992-4f87-89b4-9eab03509f38",
-     "b997c3e6-4b0e-4f4a-9f66-3fc1d8395494"
-    ],
-    "keys": [
-     "2XM|247",
-     "IMA|214",
-     "MM2|208",
-     "SOM|149"
-    ],
-    "dates": [
-     "2026-12-27T15:31:37.956Z"
-    ],
-    "facts": [
-     [
-      15,
-      15,
-      null,
-      0
-     ],
-     [
-      15,
-      19,
-      null,
-      0
-     ],
-     [
-      15,
-      28,
-      null,
-      0
-     ]
-    ]
-   },
-   "proxiedBy": []
-  },
-  "b6f8cc3b-b8f1-4b1a-8768-eddcb0631d80": {
-   "oracleId": "b6f8cc3b-b8f1-4b1a-8768-eddcb0631d80",
-   "name": "Eater of Virtue",
-   "typeLine": "Legendary Artifact — Equipment",
-   "cmc": 1,
-   "manaCost": "{1}",
-   "oracleText": "Whenever equipped creature dies, exile it.\nEquipped creature gets +2/+0.\nAs long as a card exiled with Eater of Virtue has flying, equipped creature has flying. The same is true for first strike, double strike, deathtouch, haste, hexproof, indestructible, lifelink, menace, protection, reach, trample, and vigilance.\nEquip {1}",
-   "keywords": [
-    "Equip"
-   ],
-   "rarity": "rare",
-   "colorIdentity": [],
-   "imageUri": "https://cards.scryfall.io/normal/front/3/4/34d92077-d7b2-4996-848f-fd4917e2fb42.jpg?1783923827",
-   "printedName": null,
-   "layout": "normal",
-   "backImageUri": null,
-   "quantity": 0,
-   "printings": [
-    {
-     "setCode": "NEO",
-     "scryfallId": "34d92077-d7b2-4996-848f-fd4917e2fb42",
-     "setName": "Kamigawa: Neon Dynasty",
-     "collectorNumber": "245",
-     "releasedAt": "2022-02-18",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/3/4/34d92077-d7b2-4996-848f-fd4917e2fb42.jpg?1783923827",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "NEO",
-     "scryfallId": "f103cb00-29f7-41ad-8368-ed2cf1a408ea",
-     "setName": "Kamigawa: Neon Dynasty",
-     "collectorNumber": "401",
-     "releasedAt": "2022-02-18",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/f/1/f103cb00-29f7-41ad-8368-ed2cf1a408ea.jpg?1783923764",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "NEO",
-     "scryfallId": "87a86f45-ba70-48b4-a2e9-8269ec22b991",
-     "setName": "Kamigawa: Neon Dynasty",
-     "collectorNumber": "496",
-     "releasedAt": "2022-02-18",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/8/7/87a86f45-ba70-48b4-a2e9-8269ec22b991.jpg?1783923728",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "PNEO",
-     "scryfallId": "e8d1c676-658c-4f2c-bc20-09878ecddaf2",
-     "setName": "Kamigawa: Neon Dynasty Promos",
-     "collectorNumber": "245p",
-     "releasedAt": "2022-02-18",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/e/8/e8d1c676-658c-4f2c-bc20-09878ecddaf2.jpg?1783923636",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "PNEO",
-     "scryfallId": "1aea79de-164e-4ea7-9e6a-aac2974a5efe",
-     "setName": "Kamigawa: Neon Dynasty Promos",
-     "collectorNumber": "245s",
-     "releasedAt": "2022-02-18",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/1/a/1aea79de-164e-4ea7-9e6a-aac2974a5efe.jpg?1783923636",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    }
-   ],
-   "setCodes": [
-    "NEO",
-    "PNEO"
-   ],
-   "primarySetCode": "NEO",
+   "primarySetCode": "BIG",
    "preferredPrinting": null,
    "unownedAvailability": {
     "owned": 0,
@@ -6014,50 +5717,50 @@ export const cardDetailsJson: unknown = {
      ]
     ],
     "ids": [
-     "1aea79de-164e-4ea7-9e6a-aac2974a5efe",
-     "87a86f45-ba70-48b4-a2e9-8269ec22b991",
-     "f103cb00-29f7-41ad-8368-ed2cf1a408ea",
-     "34d92077-d7b2-4996-848f-fd4917e2fb42",
-     "e8d1c676-658c-4f2c-bc20-09878ecddaf2"
+     "23d0c7a2-9614-4e72-a18f-7187de102dc3",
+     "aa77cff4-0f0a-430a-b0c8-aab82299c570",
+     "d0fb925a-5845-4d73-8122-6e7a36a9bd0d",
+     "02267717-66e0-41f7-8009-75586a4aa4be",
+     "0a378317-92de-4117-b3b5-70773fc17a6c"
     ],
     "keys": [
-     "PNEO|245s",
-     "NEO|496",
-     "NEO|401",
-     "NEO|245",
-     "PNEO|245p"
+     "BIG|89",
+     "BIG|63",
+     "BIG|54",
+     "BIG|24",
+     "PBIG|24p"
     ],
     "dates": [
      "2026-12-27T15:31:37.956Z"
     ],
     "facts": [
      [
-      null,
-      82,
-      null,
-      0
-     ],
-     [
-      27,
-      36,
+      478,
+      666,
       null,
       0
      ],
      [
-      22,
-      57,
+      null,
+      2209,
       null,
       0
      ],
      [
-      15,
-      15,
+      526,
+      532,
       null,
       0
      ],
      [
-      82,
-      155,
+      116,
+      163,
+      null,
+      0
+     ],
+     [
+      130,
+      180,
       null,
       0
      ]
@@ -6065,165 +5768,55 @@ export const cardDetailsJson: unknown = {
    },
    "proxiedBy": []
   },
-  "be0b86fc-8450-41d4-9836-6de11cecb857": {
-   "oracleId": "be0b86fc-8450-41d4-9836-6de11cecb857",
-   "name": "Vibranium Energy Daggers",
+  "2bc0821a-5a8f-465d-8532-3fb5c5d11d8f": {
+   "oracleId": "2bc0821a-5a8f-465d-8532-3fb5c5d11d8f",
+   "name": "Unstable Molecule Suit",
    "typeLine": "Artifact — Equipment",
-   "cmc": 1,
-   "manaCost": "{1}",
-   "oracleText": "Indestructible (Effects that say \"destroy\" don't destroy this Equipment.)\nEquipped creature gets +2/+2.\nEquip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)",
-   "keywords": [
-    "Indestructible",
-    "Equip"
-   ],
-   "rarity": "common",
-   "colorIdentity": [],
-   "imageUri": "https://cards.scryfall.io/normal/front/4/f/4fe5952d-f50f-443a-b960-657fc4bc1965.jpg?1783902888",
-   "printedName": null,
-   "layout": "normal",
-   "backImageUri": null,
-   "quantity": 0,
-   "printings": [
-    {
-     "setCode": "MSH",
-     "scryfallId": "4fe5952d-f50f-443a-b960-657fc4bc1965",
-     "setName": "Marvel Super Heroes",
-     "collectorNumber": "254",
-     "releasedAt": "2026-06-26",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/4/f/4fe5952d-f50f-443a-b960-657fc4bc1965.jpg?1783902888",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    }
-   ],
-   "setCodes": [
-    "MSH"
-   ],
-   "primarySetCode": "MSH",
-   "preferredPrinting": null,
-   "unownedAvailability": {
-    "owned": 0,
-    "hard": 0,
-    "soft": 0,
-    "free": 0,
-    "claims": []
-   },
-   "prices": {
-    "packed": 1,
-    "catalogIds": 1,
-    "catalogKeys": 1,
-    "ambiguousKeys": [],
-    "newestAsOf": 0,
-    "byId": [
-     [
-      0,
-      0
-     ]
-    ],
-    "byKey": [
-     [
-      0,
-      0
-     ]
-    ],
-    "ids": [
-     "4fe5952d-f50f-443a-b960-657fc4bc1965"
-    ],
-    "keys": [
-     "MSH|254"
-    ],
-    "dates": [
-     "2026-12-27T15:31:37.956Z"
-    ],
-    "facts": [
-     [
-      15,
-      15,
-      null,
-      0
-     ]
-    ]
-   },
-   "proxiedBy": []
-  },
-  "e809b847-b712-4558-95ea-9bb7356cde91": {
-   "oracleId": "e809b847-b712-4558-95ea-9bb7356cde91",
-   "name": "Dragonfire Blade",
-   "typeLine": "Artifact — Equipment",
-   "cmc": 1,
-   "manaCost": "{1}",
-   "oracleText": "Equipped creature gets +2/+2 and has hexproof from monocolored.\nEquip {4}. This ability costs {1} less to activate for each color of the creature it targets.",
+   "cmc": 3,
+   "manaCost": "{3}",
+   "oracleText": "Equipped creature gets +2/+2 and has indestructible.\nEquip commander {2}\nEquip {4}",
    "keywords": [
     "Equip"
    ],
    "rarity": "rare",
    "colorIdentity": [],
-   "imageUri": "https://cards.scryfall.io/normal/front/0/3/031afea3-fbfb-4663-a8cc-9b7eb7b16020.jpg?1783907290",
+   "imageUri": "https://cards.scryfall.io/normal/front/5/e/5e24bfd5-1bc1-4c4b-9268-8e3b9829784d.jpg?1783903254",
    "printedName": null,
    "layout": "normal",
    "backImageUri": null,
    "quantity": 0,
    "printings": [
     {
-     "setCode": "TDM",
-     "scryfallId": "031afea3-fbfb-4663-a8cc-9b7eb7b16020",
-     "setName": "Tarkir: Dragonstorm",
-     "collectorNumber": "240",
-     "releasedAt": "2025-04-11",
+     "setCode": "MSC",
+     "scryfallId": "5e24bfd5-1bc1-4c4b-9268-8e3b9829784d",
+     "setName": "Marvel Super Heroes Commander",
+     "collectorNumber": "116",
+     "releasedAt": "2026-06-26",
      "quantity": 0,
      "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/0/3/031afea3-fbfb-4663-a8cc-9b7eb7b16020.jpg?1783907290",
+     "imageUri": "https://cards.scryfall.io/normal/front/5/e/5e24bfd5-1bc1-4c4b-9268-8e3b9829784d.jpg?1783903254",
      "backImageUri": null,
      "hasOwnBack": false,
      "flavorName": null
     },
     {
-     "setCode": "PTDM",
-     "scryfallId": "f6126a8f-5370-40ef-ae31-569ec907526d",
-     "setName": "Tarkir: Dragonstorm Promos",
-     "collectorNumber": "240p",
-     "releasedAt": "2025-04-11",
+     "setCode": "MSC",
+     "scryfallId": "1e41af36-00da-4dc6-a5e7-4aed74489f1d",
+     "setName": "Marvel Super Heroes Commander",
+     "collectorNumber": "457",
+     "releasedAt": "2026-06-26",
      "quantity": 0,
      "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/f/6/f6126a8f-5370-40ef-ae31-569ec907526d.jpg?1783906822",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "PTDM",
-     "scryfallId": "941c5888-d706-40c8-b491-587861786fc5",
-     "setName": "Tarkir: Dragonstorm Promos",
-     "collectorNumber": "240s",
-     "releasedAt": "2025-04-11",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/9/4/941c5888-d706-40c8-b491-587861786fc5.jpg?1783906819",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "TDM",
-     "scryfallId": "45f039ce-cbfd-46d7-a575-5e6c049f83ff",
-     "setName": "Tarkir: Dragonstorm",
-     "collectorNumber": "324",
-     "releasedAt": "2025-04-11",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/4/5/45f039ce-cbfd-46d7-a575-5e6c049f83ff.jpg?1783907244",
+     "imageUri": "https://cards.scryfall.io/normal/front/1/e/1e41af36-00da-4dc6-a5e7-4aed74489f1d.jpg?1783903126",
      "backImageUri": null,
      "hasOwnBack": false,
      "flavorName": null
     }
    ],
    "setCodes": [
-    "PTDM",
-    "TDM"
+    "MSC"
    ],
-   "primarySetCode": "TDM",
+   "primarySetCode": "MSC",
    "preferredPrinting": null,
    "unownedAvailability": {
     "owned": 0,
@@ -6234,8 +5827,8 @@ export const cardDetailsJson: unknown = {
    },
    "prices": {
     "packed": 1,
-    "catalogIds": 4,
-    "catalogKeys": 4,
+    "catalogIds": 2,
+    "catalogKeys": 2,
     "ambiguousKeys": [],
     "newestAsOf": 0,
     "byId": [
@@ -6246,14 +5839,6 @@ export const cardDetailsJson: unknown = {
      [
       1,
       1
-     ],
-     [
-      2,
-      2
-     ],
-     [
-      3,
-      3
      ]
     ],
     "byKey": [
@@ -6264,53 +5849,29 @@ export const cardDetailsJson: unknown = {
      [
       1,
       1
-     ],
-     [
-      2,
-      2
-     ],
-     [
-      3,
-      3
      ]
     ],
     "ids": [
-     "45f039ce-cbfd-46d7-a575-5e6c049f83ff",
-     "941c5888-d706-40c8-b491-587861786fc5",
-     "f6126a8f-5370-40ef-ae31-569ec907526d",
-     "031afea3-fbfb-4663-a8cc-9b7eb7b16020"
+     "1e41af36-00da-4dc6-a5e7-4aed74489f1d",
+     "5e24bfd5-1bc1-4c4b-9268-8e3b9829784d"
     ],
     "keys": [
-     "TDM|324",
-     "PTDM|240s",
-     "PTDM|240p",
-     "TDM|240"
+     "MSC|457",
+     "MSC|116"
     ],
     "dates": [
      "2026-12-27T15:31:37.956Z"
     ],
     "facts": [
      [
-      208,
-      195,
+      303,
+      null,
       null,
       0
      ],
      [
-      null,
-      385,
-      null,
-      0
-     ],
-     [
-      179,
-      311,
-      null,
-      0
-     ],
-     [
-      167,
-      201,
+      64,
+      123,
       null,
       0
      ]
@@ -6778,6 +6339,168 @@ export const cardDetailsJson: unknown = {
      [
       null,
       10583,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": []
+  },
+  "70bb2690-653b-4787-bdd1-d1739a8ae545": {
+   "oracleId": "70bb2690-653b-4787-bdd1-d1739a8ae545",
+   "name": "Quirion Sentinel",
+   "typeLine": "Creature — Elf Druid",
+   "cmc": 2,
+   "manaCost": "{1}{G}",
+   "oracleText": "When this creature enters, add one mana of any color.",
+   "keywords": [],
+   "rarity": "common",
+   "colorIdentity": [
+    "G"
+   ],
+   "imageUri": "https://cards.scryfall.io/normal/front/2/f/2fc639ea-a925-4f1e-879f-b8fcb12bf257.jpg?1783945671",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 0,
+   "printings": [
+    {
+     "setCode": "INV",
+     "scryfallId": "2fc639ea-a925-4f1e-879f-b8fcb12bf257",
+     "setName": "Invasion",
+     "collectorNumber": "204",
+     "releasedAt": "2000-10-02",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/2/f/2fc639ea-a925-4f1e-879f-b8fcb12bf257.jpg?1783945671",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "INV"
+   ],
+   "primarySetCode": "INV",
+   "preferredPrinting": null,
+   "unownedAvailability": {
+    "owned": 0,
+    "hard": 0,
+    "soft": 0,
+    "free": 0,
+    "claims": []
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 1,
+    "catalogKeys": 1,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ]
+    ],
+    "ids": [
+     "2fc639ea-a925-4f1e-879f-b8fcb12bf257"
+    ],
+    "keys": [
+     "INV|204"
+    ],
+    "dates": [
+     "2026-12-27T15:31:37.956Z"
+    ],
+    "facts": [
+     [
+      15,
+      71,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": []
+  },
+  "74558981-4226-4961-be33-0af867d0bdf2": {
+   "oracleId": "74558981-4226-4961-be33-0af867d0bdf2",
+   "name": "Implements of Sacrifice",
+   "typeLine": "Artifact",
+   "cmc": 2,
+   "manaCost": "{2}",
+   "oracleText": "{1}, {T}, Sacrifice this artifact: Add two mana of any one color.",
+   "keywords": [],
+   "rarity": "rare",
+   "colorIdentity": [],
+   "imageUri": "https://cards.scryfall.io/normal/front/a/a/aa5deb95-79a6-4398-b82a-c1df169550d9.jpg?1783947881",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 0,
+   "printings": [
+    {
+     "setCode": "FEM",
+     "scryfallId": "aa5deb95-79a6-4398-b82a-c1df169550d9",
+     "setName": "Fallen Empires",
+     "collectorNumber": "88",
+     "releasedAt": "1994-11-01",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/a/a/aa5deb95-79a6-4398-b82a-c1df169550d9.jpg?1783947881",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "FEM"
+   ],
+   "primarySetCode": "FEM",
+   "preferredPrinting": null,
+   "unownedAvailability": {
+    "owned": 0,
+    "hard": 0,
+    "soft": 0,
+    "free": 0,
+    "claims": []
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 1,
+    "catalogKeys": 1,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ]
+    ],
+    "ids": [
+     "aa5deb95-79a6-4398-b82a-c1df169550d9"
+    ],
+    "keys": [
+     "FEM|88"
+    ],
+    "dates": [
+     "2026-12-27T15:31:37.956Z"
+    ],
+    "facts": [
+     [
+      27,
+      null,
       null,
       0
      ]
@@ -7285,40 +7008,44 @@ export const cardDetailsJson: unknown = {
     "inScope": false
    }
   },
-  "171a3ac4-0c9c-46ac-b273-089d566cca05": {
-   "oracleId": "171a3ac4-0c9c-46ac-b273-089d566cca05",
-   "name": "Altar of the Lost",
-   "typeLine": "Artifact",
-   "cmc": 3,
-   "manaCost": "{3}",
-   "oracleText": "This artifact enters tapped.\n{T}: Add two mana in any combination of colors. Spend this mana only to cast spells with flashback from a graveyard.",
-   "keywords": [],
-   "rarity": "uncommon",
-   "colorIdentity": [],
-   "imageUri": "https://cards.scryfall.io/normal/front/7/7/774e5322-1b41-488d-94b1-7742fbd983d4.jpg?1783940793",
+  "01cb56d7-f859-46fd-b6c9-40d2c4965b69": {
+   "oracleId": "01cb56d7-f859-46fd-b6c9-40d2c4965b69",
+   "name": "Dictate of Karametra",
+   "typeLine": "Enchantment",
+   "cmc": 5,
+   "manaCost": "{3}{G}{G}",
+   "oracleText": "Flash\nWhenever a player taps a land for mana, that player adds one mana of any type that land produced.",
+   "keywords": [
+    "Flash"
+   ],
+   "rarity": "rare",
+   "colorIdentity": [
+    "G"
+   ],
+   "imageUri": "https://cards.scryfall.io/normal/front/d/5/d5114607-df8f-4e44-8ef5-b6af89964bbc.jpg?1783939415",
    "printedName": null,
    "layout": "normal",
    "backImageUri": null,
    "quantity": 0,
    "printings": [
     {
-     "setCode": "DKA",
-     "scryfallId": "774e5322-1b41-488d-94b1-7742fbd983d4",
-     "setName": "Dark Ascension",
-     "collectorNumber": "144",
-     "releasedAt": "2012-02-03",
+     "setCode": "JOU",
+     "scryfallId": "d5114607-df8f-4e44-8ef5-b6af89964bbc",
+     "setName": "Journey into Nyx",
+     "collectorNumber": "121",
+     "releasedAt": "2014-05-02",
      "quantity": 0,
      "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/7/7/774e5322-1b41-488d-94b1-7742fbd983d4.jpg?1783940793",
+     "imageUri": "https://cards.scryfall.io/normal/front/d/5/d5114607-df8f-4e44-8ef5-b6af89964bbc.jpg?1783939415",
      "backImageUri": null,
      "hasOwnBack": false,
      "flavorName": null
     }
    ],
    "setCodes": [
-    "DKA"
+    "JOU"
    ],
-   "primarySetCode": "DKA",
+   "primarySetCode": "JOU",
    "preferredPrinting": null,
    "unownedAvailability": {
     "owned": 0,
@@ -7346,18 +7073,137 @@ export const cardDetailsJson: unknown = {
      ]
     ],
     "ids": [
-     "774e5322-1b41-488d-94b1-7742fbd983d4"
+     "d5114607-df8f-4e44-8ef5-b6af89964bbc"
     ],
     "keys": [
-     "DKA|144"
+     "JOU|121"
     ],
     "dates": [
      "2026-12-27T15:31:37.956Z"
     ],
     "facts": [
      [
-      15,
-      21,
+      44,
+      164,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": [],
+   "cardCombos": {
+    "combos": [
+     {
+      "variantId": "1682-3542",
+      "others": [
+       {
+        "oracleId": "0023888e-7bec-43e0-8dee-d1a4eb94b372",
+        "name": "Palinchron",
+        "mustBeCommander": false,
+        "state": "notOwned",
+        "decks": [],
+        "where": {
+         "kind": "buy",
+         "cents": 2560,
+         "soldOut": false,
+         "qualifier": null
+        },
+        "imageUri": "https://cards.scryfall.io/normal/front/5/6/5621db3f-a9e7-4350-9c6a-0ba04a628947.jpg?1783946246",
+        "isCommander": false
+       }
+      ],
+      "produces": [
+       "Infinite creature ETB",
+       "Infinite creature LTB",
+       "Infinite mana lands you control can produce",
+       "Infinite storm count",
+       "Infinite untap of lands you control"
+      ],
+      "steps": "Activate six lands by tapping them, adding at least {4}{U}{U}.\nDictate of Karametra triggers six times, adding {4}{U}{U}.\nCast Palinchron by paying {5}{U}{U}.\nWhen Palinchron enters the battlefield, it triggers, untapping up to seven lands you control.\nActivate Palinchron by paying {2}{U}{U}, returning it to your hand from the battlefield.\nRepeat.",
+      "manaNeeded": null,
+      "manaValueNeeded": 0,
+      "notablePrerequisites": "You control at least six mana-producing lands, two of which can produce at least {U}.",
+      "usesCommander": false
+     }
+    ],
+    "inScope": false
+   }
+  },
+  "a30241b4-5e92-44cd-b19b-7d6d59e95ada": {
+   "oracleId": "a30241b4-5e92-44cd-b19b-7d6d59e95ada",
+   "name": "Keeper of Progenitus",
+   "typeLine": "Creature — Elf Druid",
+   "cmc": 4,
+   "manaCost": "{3}{G}",
+   "oracleText": "Whenever a player taps a Mountain, Forest, or Plains for mana, that player adds one mana of any type that land produced.",
+   "keywords": [],
+   "rarity": "rare",
+   "colorIdentity": [
+    "G"
+   ],
+   "imageUri": "https://cards.scryfall.io/normal/front/b/c/bcb023a2-e929-47e9-bd58-cbc6f241e7a4.jpg?1783942553",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 0,
+   "printings": [
+    {
+     "setCode": "ALA",
+     "scryfallId": "bcb023a2-e929-47e9-bd58-cbc6f241e7a4",
+     "setName": "Shards of Alara",
+     "collectorNumber": "135",
+     "releasedAt": "2008-10-03",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/b/c/bcb023a2-e929-47e9-bd58-cbc6f241e7a4.jpg?1783942553",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "ALA"
+   ],
+   "primarySetCode": "ALA",
+   "preferredPrinting": null,
+   "unownedAvailability": {
+    "owned": 0,
+    "hard": 0,
+    "soft": 0,
+    "free": 0,
+    "claims": []
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 1,
+    "catalogKeys": 1,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ]
+    ],
+    "ids": [
+     "bcb023a2-e929-47e9-bd58-cbc6f241e7a4"
+    ],
+    "keys": [
+     "ALA|135"
+    ],
+    "dates": [
+     "2026-12-27T15:31:37.956Z"
+    ],
+    "facts": [
+     [
+      38,
+      206,
       null,
       0
      ]

@@ -14,7 +14,7 @@ const JACE = friend("Jace", "Talrand, Sky Summoner", "1be3ed47-072e-481a-b3d9-dc
 const LILIANA = friend("Liliana", "Meren of Clan Nel Toth", "508b1442-bf2c-4ad6-9bcf-bd894e081ab6");
 
 /** Who has a spare, by the card's name; the step looks each up on its own list. */
-const SPARES: Readonly<Record<string, readonly SpareFriend[]>> = { "Commander's Plate": [JACE], "Lotus Petal": [LILIANA] };
+const SPARES: Readonly<Record<string, readonly SpareFriend[]>> = { "Lotus Petal": [LILIANA], "Extraplanar Lens": [JACE] };
 
 export function demoSparesOf(cards: readonly { oracleId: string; name: string }[]): Map<string, FriendSpare[]> {
   return new Map(cards.flatMap(({ oracleId, name }) => (SPARES[name] ? [[oracleId, SPARES[name].map((f) => ({ oracleId, friend: f, spare: 1 }))] as const] : [])));

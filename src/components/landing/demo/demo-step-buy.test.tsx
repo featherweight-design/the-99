@@ -3,12 +3,11 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { cardZoomCopy } from "../../../lib/copy/card-surfaces";
 import { spareCopy } from "../../../lib/copy/social";
 import { swapToolsCopy } from "../../../lib/copy/swap-tools";
 import { projected } from "../../../lib/demo/projected";
 import { DemoProviders } from "./demo-providers";
-import { StepBuy, StepWhich } from "./demo-step-buy";
+import { StepBuy } from "./demo-step-buy";
 
 const fetchMock = vi.fn();
 beforeEach(() => vi.stubGlobal("fetch", fetchMock));
@@ -23,12 +22,12 @@ const draw = () => render(<DemoProviders onOpen={() => {}} onClose={() => {}} op
 const sheet = () => screen.getByTestId("demo-buy-sheet");
 
 describe("StepBuy", () => {
-  it("opens on Commander's Plate, with a friend's spare over the cheaper cards", () => {
+  it("opens on Extraplanar Lens, with a friend's spare over the cheaper cards", () => {
     draw();
     expect(within(sheet()).getByRole("heading", { name: spareCopy.modalTitleBoth })).toBeInTheDocument();
     expect(within(sheet()).getByText("Jace")).toBeInTheDocument();
-    const plate = data.decks.under.cards.find((c) => c.name === "Commander's Plate")!;
-    expect(within(sheet()).getAllByTestId("stand-in-row")).toHaveLength(data.buyWays.cards[plate.oracleId].group.rows.length);
+    const lens = data.decks.under.cards.find((c) => c.name === "Extraplanar Lens")!;
+    expect(within(sheet()).getAllByTestId("stand-in-pick")).toHaveLength(data.buyWays.cards[lens.oracleId].picks.length);
   });
 
   it("marks every over-limit row with cheaper cards, and no other", () => {
@@ -62,16 +61,5 @@ describe("StepBuy", () => {
     expect(opal).toHaveAttribute("aria-expanded", "true");
     expect(within(sheet()).getByRole("heading", { name: swapToolsCopy.sheet.title })).toBeInTheDocument();
     expect(within(sheet()).queryByTestId("friend-spares")).toBeNull();
-  });
-});
-
-describe("StepWhich", () => {
-  it("draws the card the read is about, with its price, and a press opens it", () => {
-    const onOpen = vi.fn();
-    render(<DemoProviders onOpen={() => {}} onClose={() => {}} openOracleId={null}><StepWhich data={data} onOpenCard={onOpen} /></DemoProviders>);
-    const card = within(screen.getByTestId("demo-fits-card")).getByRole("button", { name: cardZoomCopy.zoomAria(data.fits.name) });
-    expect(data.fits.shown.imageUri).toBeTruthy();
-    fireEvent.click(card);
-    expect(onOpen).toHaveBeenCalledWith(data.fits.card.oracleId, card);
   });
 });

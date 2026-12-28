@@ -70,7 +70,7 @@ export const feedCopy = {
     /** Each kind's checkbox: its name, bold, and the line under it. In `FEED_KINDS` order. */
     kinds: {
       // Set release (R10): first, on by default. Drafts for `/copy-review`.
-      release: { name: "Releases", line: "When a set with Commander decks comes out: its page, what fits your decks, one push." },
+      release: { name: "Releases", line: "When a set with Commander decks comes out. One push for its page and what fits your decks." },
       "new-set": { name: "New sets", line: "When a set comes out." },
       "new-precon": { name: "New precons", line: "When a Commander precon comes out." },
       // Wizards' announcements (announcements handoff, call 7): drafts for `/copy-review`. Default on, so `defaultOn` follows each line.
@@ -81,7 +81,7 @@ export const feedCopy = {
       lore: { name: "Card of the week", line: "Every Monday morning: a card, its artist and the story behind it." },
       "price-drop": { name: "Price drops on your wishlist", line: "A card you want gets cheaper." },
       "trade-match": { name: "Trade matches", line: "A friend has a spare of a card on your wishlist." },
-      "spare-request": { name: "Friends asking for your spares", line: "A friend asks for a card you have spare." },
+      "spare-request": { name: "Friends asking for your spares", line: "A friend asks for one of your spares." },
       "spare-share": friendShareCopy.feed.settings,
       trade: tradeCopy.feed.settings,
       combo: { name: "Combos you can make", line: "You now own both halves of a two-card combo." },
@@ -92,7 +92,7 @@ export const feedCopy = {
      * The mono foot, after a bold `inApp`: `home`, then the push clause while the Push column stands
      * (`pushSettingsCopy.foot`).
      */
-    foot: { home: ": a count on Home and the list." },
+    foot: { home: ": a count on Home and an update to the news list." },
     failed: "We couldn’t save that. Try again.", // toast, role alert
   },
   /**

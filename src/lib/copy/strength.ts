@@ -8,7 +8,7 @@ export const strengthCopy = {
   guides: {
     length: `${MIN_PASSWORD} or more characters`,
     mix: "A number or symbol",
-    common: "Not a common word, name or date",
+    common: "Not a common word, name, or date",
   },
   /** The meter's word, once there are 8 characters. */
   word: { weak: "Weak", good: "Good", strong: "Strong" },

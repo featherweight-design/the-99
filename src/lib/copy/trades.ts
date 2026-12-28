@@ -376,7 +376,7 @@ export const tradeCopy = {
   },
   feed: {
     /** Settings' News row. */
-    settings: { name: "Trades", line: "A friend offers, counters, accepts or declines a trade with you." },
+    settings: { name: "Trades", line: "A friend offers, counters, accepts, or declines a trade with you." },
     kicker: "Trade",
     /** The offer line's and Settings' mid-sentence forms. */
     tease: "a friend offers you a trade",

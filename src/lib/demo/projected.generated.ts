@@ -19611,329 +19611,224 @@ export const projectedJson: unknown = {
   },
   "cards": {
    "de2440de-e948-4811-903c-0bbe376ff64d": {
-    "job": [
-     "artifact · mana value 0 · taps for mana"
-    ],
-    "lead": [
-     "Every card here keeps at least one of Mox Opal’s jobs (taps for mana).",
-     "In each group, cards that do more of Mox Opal’s work come first, then the cheapest."
-    ],
-    "group": {
-     "heading": "same type · artifacts",
-     "order": "most in common first",
-     "noun": "artifacts",
-     "rows": [
-      {
-       "oracleId": "867f0cdf-cf75-40f0-bf1e-ccb92e55e9a3",
-       "name": "Sol Talisman",
-       "imageUri": "https://cards.scryfall.io/normal/front/a/5/a51fb64d-cc0c-400d-971f-78c28d42043b.jpg?1783926801",
-       "free": false,
-       "soft": 0,
-       "cents": 62,
-       "foilOnly": false,
-       "body": [],
-       "muted": [],
-       "compare": {
-        "type": null,
-        "keeps": [
-         "taps for mana"
-        ],
-        "gains": [],
-        "loses": []
-       }
-      },
-      {
-       "oracleId": "ec3d4466-547c-4e02-b1b5-a156ec4637e9",
-       "name": "Chrome Mox",
-       "imageUri": "https://cards.scryfall.io/normal/front/f/3/f340cbf7-5bbe-45b9-a4bf-d1caa500ff93.jpg?1783930116",
-       "free": false,
-       "soft": 0,
-       "cents": 9356,
-       "foilOnly": false,
-       "body": [],
-       "muted": [],
-       "compare": {
-        "type": null,
-        "keeps": [
-         "taps for mana"
-        ],
-        "gains": [],
-        "loses": []
-       }
-      },
-      {
-       "oracleId": "1bc42024-52da-4d93-8b47-544f0a4a72a1",
-       "name": "Astral Cornucopia",
-       "imageUri": "https://cards.scryfall.io/normal/front/1/8/182864e2-81ef-41bc-94cd-b0ea67f60bda.jpg?1783934714",
-       "free": true,
-       "soft": 0,
-       "cents": 15,
-       "foilOnly": false,
-       "body": [],
-       "muted": [],
-       "compare": {
-        "type": null,
-        "keeps": [
-         "taps for mana"
-        ],
-        "gains": [],
-        "loses": []
-       }
-      },
-      {
-       "oracleId": "c1121b83-1ba2-473d-89c9-e3bbd4529072",
-       "name": "Paradise Mantle",
-       "imageUri": "https://cards.scryfall.io/normal/front/1/2/1252e9e2-2dd5-4bd6-aa56-f0a0ba056a77.jpg?1783944376",
-       "free": true,
-       "soft": 0,
-       "cents": 665,
-       "foilOnly": false,
-       "body": [],
-       "muted": [],
-       "compare": {
-        "type": null,
-        "keeps": [
-         "taps for mana"
-        ],
-        "gains": [],
-        "loses": []
-       }
-      },
-      {
-       "oracleId": "e2ad4b4d-d5fe-4a64-9b40-296c8fc8bcce",
-       "name": "Jeweled Amulet",
-       "imageUri": "https://cards.scryfall.io/normal/front/d/3/d3656079-0b27-4169-a792-2629eff8ea56.jpg?1785759368",
-       "free": false,
-       "soft": 0,
-       "cents": 380,
-       "foilOnly": false,
-       "body": [],
-       "muted": [],
-       "compare": {
-        "type": null,
-        "keeps": [
-         "taps for mana"
-        ],
-        "gains": [],
-        "loses": []
-       }
-      }
-     ],
-     "total": 5
-    }
+    "rules": "Metalcraft — {T}: Add one mana of any color. Activate only if you control three or more artifacts.",
+    "heading": "closest to Mox Opal",
+    "headingNote": "half the price or less",
+    "picks": [
+     {
+      "oracleId": "d5fca77c-377f-41b4-a9e9-e91a89d351cc",
+      "name": "Mox Jasper",
+      "imageUri": "https://cards.scryfall.io/normal/front/a/8/a851d2d3-7e93-4887-bee5-4d6c9aaf9419.jpg?1783907282",
+      "free": false,
+      "soft": 0,
+      "cents": 1193,
+      "foilOnly": false,
+      "rules": "{T}: Add one mana of any color. Activate only if you control a Dragon.",
+      "saves": "saves $140.87",
+      "keeps": [
+       "Keeps the mana"
+      ],
+      "costs": [],
+      "played": null
+     },
+     {
+      "oracleId": "d3a0b660-358c-41bd-9cd2-41fbf3491b1a",
+      "name": "Birds of Paradise",
+      "imageUri": "https://cards.scryfall.io/normal/front/2/e/2eb0de65-969f-494a-9cf5-bfa59a7acdb4.jpg?1783945004",
+      "free": true,
+      "soft": 0,
+      "cents": 375,
+      "foilOnly": false,
+      "rules": "Flying. {T}: Add one mana of any color.",
+      "saves": null,
+      "keeps": [
+       "Keeps the mana"
+      ],
+      "costs": [
+       "Costs 1 more mana"
+      ],
+      "played": null
+     },
+     {
+      "oracleId": "3a940dfa-a026-4969-8981-ef90cdfbe9ef",
+      "name": "Ornithopter of Paradise",
+      "imageUri": "https://cards.scryfall.io/normal/front/3/5/35e7c881-23a9-4703-b29f-a9e7a600e9e4.jpg?1783908822",
+      "free": false,
+      "soft": 0,
+      "cents": 31,
+      "foilOnly": false,
+      "rules": "Flying. {T}: Add one mana of any color.",
+      "saves": "saves $152.49",
+      "keeps": [
+       "Keeps the mana"
+      ],
+      "costs": [
+       "Costs 2 more mana"
+      ],
+      "played": null
+     }
+    ]
    },
    "cae166de-e681-40a0-83a8-3c17cf40e2fc": {
-    "job": [
-     "artifact · mana value 1 · pumps and protection"
-    ],
-    "lead": [
-     "Every card here keeps at least one of Commander's Plate’s jobs (pumps or protection).",
-     "In each group, cards that do more of Commander's Plate’s work come first, then the cheapest."
-    ],
-    "group": {
-     "heading": "same type · artifacts",
-     "order": "most in common first",
-     "noun": "artifacts",
-     "rows": [
-      {
-       "oracleId": "63bfb9ca-d9d5-4c17-be39-82eb115bc20c",
-       "name": "Lavaspur Boots",
-       "imageUri": "https://cards.scryfall.io/normal/front/e/5/e50709de-e6ef-4dbc-af1e-290fed279f34.jpg?1783911781",
-       "free": true,
-       "soft": 0,
-       "cents": 126,
-       "foilOnly": false,
-       "body": [],
-       "muted": [],
-       "compare": {
-        "type": null,
-        "keeps": [
-         "pumps",
-         "protection"
-        ],
-        "gains": [
-         "haste"
-        ],
-        "loses": []
-       }
-      },
-      {
-       "oracleId": "3b7ea3ac-ac0a-40aa-b743-d153e1c47d8c",
-       "name": "Darksteel Axe",
-       "imageUri": "https://cards.scryfall.io/normal/front/4/d/4d6bfe57-872d-4f69-bff5-a3f2584d6e0a.jpg?1783930114",
-       "free": false,
-       "soft": 0,
-       "cents": 15,
-       "foilOnly": false,
-       "body": [],
-       "muted": [],
-       "compare": {
-        "type": null,
-        "keeps": [
-         "pumps",
-         "protection"
-        ],
-        "gains": [],
-        "loses": []
-       }
-      },
-      {
-       "oracleId": "b6f8cc3b-b8f1-4b1a-8768-eddcb0631d80",
-       "name": "Eater of Virtue",
-       "imageUri": "https://cards.scryfall.io/normal/front/3/4/34d92077-d7b2-4996-848f-fd4917e2fb42.jpg?1783923827",
-       "free": false,
-       "soft": 0,
-       "cents": 15,
-       "foilOnly": false,
-       "body": [],
-       "muted": [],
-       "compare": {
-        "type": null,
-        "keeps": [
-         "pumps",
-         "protection"
-        ],
-        "gains": [
-         "death triggers",
-         "evasion"
-        ],
-        "loses": []
-       }
-      },
-      {
-       "oracleId": "be0b86fc-8450-41d4-9836-6de11cecb857",
-       "name": "Vibranium Energy Daggers",
-       "imageUri": "https://cards.scryfall.io/normal/front/4/f/4fe5952d-f50f-443a-b960-657fc4bc1965.jpg?1783902888",
-       "free": false,
-       "soft": 0,
-       "cents": 15,
-       "foilOnly": false,
-       "body": [],
-       "muted": [],
-       "compare": {
-        "type": null,
-        "keeps": [
-         "pumps",
-         "protection"
-        ],
-        "gains": [],
-        "loses": []
-       }
-      },
-      {
-       "oracleId": "e809b847-b712-4558-95ea-9bb7356cde91",
-       "name": "Dragonfire Blade",
-       "imageUri": "https://cards.scryfall.io/normal/front/0/3/031afea3-fbfb-4663-a8cc-9b7eb7b16020.jpg?1783907290",
-       "free": false,
-       "soft": 0,
-       "cents": 167,
-       "foilOnly": false,
-       "body": [],
-       "muted": [],
-       "compare": {
-        "type": null,
-        "keeps": [
-         "pumps",
-         "protection"
-        ],
-        "gains": [],
-        "loses": []
-       }
-      }
-     ],
-     "total": 5
-    }
+    "rules": "Equipped creature gets +3/+3 and has protection from each color that's not in your commander's color identity. Equip commander {3}. Equip {5}.",
+    "heading": "closest to Commander's Plate",
+    "headingNote": "half the price or less",
+    "picks": [
+     {
+      "oracleId": "ca4d3d27-ea3a-44ac-96e9-b52b563129f8",
+      "name": "Lotus Ring",
+      "imageUri": "https://cards.scryfall.io/normal/front/0/2/02267717-66e0-41f7-8009-75586a4aa4be.jpg?1783911995",
+      "free": false,
+      "soft": 0,
+      "cents": 116,
+      "foilOnly": false,
+      "rules": "Indestructible. Equipped creature gets +3/+3 and has vigilance and \"{T}, Sacrifice this creature: Add three mana of any one color.\" Equip {3}.",
+      "saves": "saves $40.49",
+      "keeps": [
+       "Keeps the pump and protection"
+      ],
+      "costs": [
+       "Costs 2 more mana"
+      ],
+      "played": null
+     },
+     {
+      "oracleId": "2bc0821a-5a8f-465d-8532-3fb5c5d11d8f",
+      "name": "Unstable Molecule Suit",
+      "imageUri": "https://cards.scryfall.io/normal/front/5/e/5e24bfd5-1bc1-4c4b-9268-8e3b9829784d.jpg?1783903254",
+      "free": false,
+      "soft": 0,
+      "cents": 64,
+      "foilOnly": false,
+      "rules": "Equipped creature gets +2/+2 and has indestructible. Equip commander {2}. Equip {4}.",
+      "saves": "saves $41.01",
+      "keeps": [
+       "Keeps the pump and protection"
+      ],
+      "costs": [
+       "Costs 2 more mana"
+      ],
+      "played": null
+     }
+    ]
    },
    "32e5339e-9e4f-46f8-b305-f9d6d3ba8bb5": {
-    "job": [
-     "artifact · mana value 0 · one-shot mana"
-    ],
-    "lead": [
-     "Every card here keeps at least one of Lotus Petal’s jobs (one-shot mana).",
-     "In each group, cards that do more of Lotus Petal’s work come first, then the cheapest."
-    ],
-    "group": {
-     "heading": "same type · artifacts",
-     "order": "most in common first",
-     "noun": "artifacts",
-     "rows": [
-      {
-       "oracleId": "04cf02dc-f053-414e-87d8-1537f25bcbf4",
-       "name": "Lotus Bloom",
-       "imageUri": "https://cards.scryfall.io/normal/front/d/b/db89ae4d-1cc2-41d8-a4de-a54b958c4429.jpg?1783927754",
-       "free": false,
-       "soft": 0,
-       "cents": 260,
-       "foilOnly": false,
-       "body": [],
-       "muted": [],
-       "compare": {
-        "type": null,
-        "keeps": [
-         "one-shot mana"
-        ],
-        "gains": [],
-        "loses": []
-       }
-      }
-     ],
-     "total": 1
-    }
+    "rules": "{T}, Sacrifice this artifact: Add one mana of any color.",
+    "heading": "closest to Lotus Petal",
+    "headingNote": "half the price or less",
+    "picks": [
+     {
+      "oracleId": "70bb2690-653b-4787-bdd1-d1739a8ae545",
+      "name": "Quirion Sentinel",
+      "imageUri": "https://cards.scryfall.io/normal/front/2/f/2fc639ea-a925-4f1e-879f-b8fcb12bf257.jpg?1783945671",
+      "free": false,
+      "soft": 0,
+      "cents": 15,
+      "foilOnly": false,
+      "rules": "When this creature enters, add one mana of any color.",
+      "saves": "saves $29.02",
+      "keeps": [
+       "Keeps the burst of mana"
+      ],
+      "costs": [
+       "Costs 2 more mana"
+      ],
+      "played": null
+     },
+     {
+      "oracleId": "74558981-4226-4961-be33-0af867d0bdf2",
+      "name": "Implements of Sacrifice",
+      "imageUri": "https://cards.scryfall.io/normal/front/a/a/aa5deb95-79a6-4398-b82a-c1df169550d9.jpg?1783947881",
+      "free": false,
+      "soft": 0,
+      "cents": 27,
+      "foilOnly": false,
+      "rules": "{1}, {T}, Sacrifice this artifact: Add two mana of any one color.",
+      "saves": "saves $28.90",
+      "keeps": [
+       "Keeps the burst of mana"
+      ],
+      "costs": [
+       "Costs 2 more mana"
+      ],
+      "played": null
+     },
+     {
+      "oracleId": "04cf02dc-f053-414e-87d8-1537f25bcbf4",
+      "name": "Lotus Bloom",
+      "imageUri": "https://cards.scryfall.io/normal/front/d/b/db89ae4d-1cc2-41d8-a4de-a54b958c4429.jpg?1783927754",
+      "free": false,
+      "soft": 0,
+      "cents": 260,
+      "foilOnly": false,
+      "rules": "Suspend 3—{0}. {T}, Sacrifice this artifact: Add three mana of any one color.",
+      "saves": "saves $26.57",
+      "keeps": [
+       "Keeps the burst of mana"
+      ],
+      "costs": [],
+      "played": null
+     }
+    ]
    },
    "e48f9fc7-72cf-4c3a-b3b3-d237edc01310": {
-    "job": [
-     "artifact · mana value 3 · taps for mana and more mana"
-    ],
-    "lead": [
-     "Every card here keeps at least one of Extraplanar Lens’s jobs (taps for mana or more mana).",
-     "In each group, cards that do more of Extraplanar Lens’s work come first, then the cheapest."
-    ],
-    "group": {
-     "heading": "same type · artifacts",
-     "order": "most in common first",
-     "noun": "artifacts",
-     "rows": [
-      {
-       "oracleId": "171a3ac4-0c9c-46ac-b273-089d566cca05",
-       "name": "Altar of the Lost",
-       "imageUri": "https://cards.scryfall.io/normal/front/7/7/774e5322-1b41-488d-94b1-7742fbd983d4.jpg?1783940793",
-       "free": false,
-       "soft": 0,
-       "cents": 15,
-       "foilOnly": false,
-       "body": [],
-       "muted": [],
-       "compare": {
-        "type": null,
-        "keeps": [
-         "taps for mana"
-        ],
-        "gains": [],
-        "loses": []
-       }
-      },
-      {
-       "oracleId": "511b1174-8ef7-4d17-93de-01b9b81bda6a",
-       "name": "Spectral Searchlight",
-       "imageUri": "https://cards.scryfall.io/normal/front/5/4/542eed4a-8a15-4829-8bc3-5637574e1398.jpg?1783915590",
-       "free": false,
-       "soft": 0,
-       "cents": 15,
-       "foilOnly": false,
-       "body": [],
-       "muted": [],
-       "compare": {
-        "type": null,
-        "keeps": [
-         "taps for mana"
-        ],
-        "gains": [],
-        "loses": []
-       }
-      }
-     ],
-     "total": 2
-    }
+    "rules": "Imprint — When this artifact enters, you may exile target land you control. Whenever a land with the same name as the exiled card is tapped for mana, its controller adds one mana of any type that land produced.",
+    "heading": "closest to Extraplanar Lens",
+    "headingNote": "half the price or less",
+    "picks": [
+     {
+      "oracleId": "01cb56d7-f859-46fd-b6c9-40d2c4965b69",
+      "name": "Dictate of Karametra",
+      "imageUri": "https://cards.scryfall.io/normal/front/d/5/d5114607-df8f-4e44-8ef5-b6af89964bbc.jpg?1783939415",
+      "free": false,
+      "soft": 0,
+      "cents": 44,
+      "foilOnly": false,
+      "rules": "Flash. Whenever a player taps a land for mana, that player adds one mana of any type that land produced.",
+      "saves": "saves $11.39",
+      "keeps": [
+       "Keeps the extra mana"
+      ],
+      "costs": [
+       "Costs 2 more mana"
+      ],
+      "played": null
+     },
+     {
+      "oracleId": "a30241b4-5e92-44cd-b19b-7d6d59e95ada",
+      "name": "Keeper of Progenitus",
+      "imageUri": "https://cards.scryfall.io/normal/front/b/c/bcb023a2-e929-47e9-bd58-cbc6f241e7a4.jpg?1783942553",
+      "free": false,
+      "soft": 0,
+      "cents": 38,
+      "foilOnly": false,
+      "rules": "Whenever a player taps a Mountain, Forest, or Plains for mana, that player adds one mana of any type that land produced.",
+      "saves": "saves $11.45",
+      "keeps": [
+       "Keeps the extra mana"
+      ],
+      "costs": [
+       "Costs 1 more mana"
+      ],
+      "played": null
+     },
+     {
+      "oracleId": "511b1174-8ef7-4d17-93de-01b9b81bda6a",
+      "name": "Spectral Searchlight",
+      "imageUri": "https://cards.scryfall.io/normal/front/5/4/542eed4a-8a15-4829-8bc3-5637574e1398.jpg?1783915590",
+      "free": false,
+      "soft": 0,
+      "cents": 15,
+      "foilOnly": false,
+      "rules": "{T}: Choose a player. That player adds one mana of any color they choose.",
+      "saves": "saves $11.68",
+      "keeps": [
+       "Keeps the mana"
+      ],
+      "costs": [],
+      "played": null
+     }
+    ]
    }
   }
  }

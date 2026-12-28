@@ -1,11 +1,16 @@
-// The Buy step's other ways to get a card: for each card on the under deck's Shopping list over the $10 limit, the cheaper cards of
-// its own type that do its job, as the stand-ins sheet lists them (`sheetModel`). The first rows alone, and that group alone, so the
-// demo ships what it draws and no press to show more.
+// The Buy step's other ways to get a card: for each card on the under deck's Shopping list over the $10 limit, the picks the
+// stand-ins sheet leads with (`sheetModel`). The picks alone, not the rows behind See more, so the demo ships what it draws. A card
+// nothing cheaper comes close to is left out: its row has no press.
 import type { StandInsRead } from "../swaps/gather";
-import { sheetModel, type SheetGroup } from "../swaps/sheet-model";
-import { STAND_IN_GROUP_SHOWN } from "../swaps/stand-in-shown";
+import { rulesText, sheetModel, type StandInPick } from "../swaps/sheet-model";
 
-export type DemoBuyWay = { job: readonly string[]; lead: readonly string[] | null; group: SheetGroup };
+export type DemoBuyWay = {
+  /** The rules text of the card replaced, as the sheet prints it. */
+  rules: string;
+  heading: string;
+  headingNote: string;
+  picks: StandInPick[];
+};
 export type DemoBuyWays = {
   /** The newest price run the sheet's prices are read against. */
   newestAsOf: Date | null;
@@ -13,15 +18,12 @@ export type DemoBuyWays = {
   cards: Record<string, DemoBuyWay>;
 };
 
-export function projectBuyWays(reads: readonly StandInsRead[]): DemoBuyWays {
+/** `shownCents` is the price the demo's row draws, kept from its own export: each pick's savings are counted from that figure. */
+export function projectBuyWays(reads: readonly { read: StandInsRead; shownCents: number }[]): DemoBuyWays {
   const cards: Record<string, DemoBuyWay> = {};
-  for (const read of reads) {
-    const same = read.groups.filter((g) => g.same).map((g) => ({ ...g, rows: g.rows.slice(0, STAND_IN_GROUP_SHOWN), total: Math.min(g.total, STAND_IN_GROUP_SHOWN) }));
-    // The lead is written over the group that is drawn, so it never speaks of one that is not.
-    const model = sheetModel({ ...read, groups: same });
-    const [group] = model.groups;
-    if (!group) throw new Error(`projectBuyWays: ${read.original.name} has no cheaper card of its own type`);
-    cards[read.original.oracleId] = { job: model.job, lead: model.lead, group };
+  for (const { read, shownCents } of reads) {
+    const { heading, headingNote, picks } = sheetModel({ ...read, originalCents: shownCents });
+    if (picks.length > 0) cards[read.original.oracleId] = { rules: rulesText(read.original), heading, headingNote, picks };
   }
-  return { newestAsOf: reads[0]?.newestAsOf ?? null, cards };
+  return { newestAsOf: reads[0]?.read.newestAsOf ?? null, cards };
 }

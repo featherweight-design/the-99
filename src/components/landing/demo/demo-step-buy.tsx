@@ -125,9 +125,9 @@ function ShoppingList({ deck, ways }: { deck: DemoDeck; ways: DemoBuyWays }) {
     // The receipt holds its row's place, so a section keeps its cards in the order it opened with.
     ...groupByCardType(listed, compare).map(([label, cards]) => ({ label, cards })),
   ];
-  // The sheet stands open from the start on the first row with both a friend's spare and cheaper cards, so neither waits for a press.
+  // The sheet stands open from the start on the row nearest it with both a friend's spare and cheaper cards, so neither waits for a press.
   const openable = Object.keys(ways.cards).filter((id) => listed.some((c) => c.oracleId === id));
-  const openId = tools.standIns?.oracleId ?? openable.find((id) => spares.byCard.has(id)) ?? openable[0];
+  const openId = tools.standIns?.oracleId ?? openable.findLast((id) => spares.byCard.has(id)) ?? openable[0];
   const open = listed.find((c) => c.oracleId === openId);
   /** In the section the open card is in, the last row the sheet can open on. */
   const lastWithWays = (cards: readonly DeckDetailCard[]) => (open && cards.includes(open) ? cards.findLast((c) => Object.hasOwn(ways.cards, c.oracleId)) : undefined);
@@ -169,7 +169,7 @@ function ShoppingList({ deck, ways }: { deck: DemoDeck; ways: DemoBuyWays }) {
                           requests={spares.requests!}
                           newestAsOf={deck.newestAsOf}
                           listAsOf={ways.newestAsOf}
-                          taken={ways.cards[open.oracleId].group.rows.find((r) => r.name === taken.get(open.oracleId)?.add)?.oracleId ?? null}
+                          taken={ways.cards[open.oracleId].picks.find((r) => r.name === taken.get(open.oracleId)?.add)?.oracleId ?? null}
                           onTake={(row) => tools.addReceipt({ swapId: `demo-${open.oracleId}`, deckId: deck.id, cutOracleId: open.oracleId, cut: open.name, add: row.name, cutCard: open, free: row.free, cutLeft: 0 })}
                           onUndo={() => tools.dropReceipt(`demo-${open.oracleId}`)}
                         />

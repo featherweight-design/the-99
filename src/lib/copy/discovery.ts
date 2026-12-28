@@ -255,7 +255,7 @@ export const tourCopy = {
     collection: {
       place: 'Collection',
       title: 'Start with what you own',
-      body: 'Everything here is built from your collection. Drop in a file from ManaBox, Moxfield, Archidekt or Deckbox.',
+      body: 'Everything here is built from your collection, so drop in a file from ManaBox, Moxfield, Archidekt, or Deckbox to get started. You can upload a new file when it changes or use The 99 as your collection’s new home.',
       /** The middle part is the shipped `Precons I own`, drawn in `--fg` 600. */
       precons: { lead: 'No file?', rest: 'adds every card in the boxes you have. Scan your cards or Add cards by hand to add your collection manually.' },
       /** The tour taken again with the nav unlocked (R3·2); a locked dashboard keeps `body`. /copy-review 2026-10-17. */
@@ -272,13 +272,13 @@ export const tourCopy = {
     decks: {
       place: 'Decks',
       title: 'Build it, play it, tune it',
-      body: 'Import your existing decks or pick a commander to lead a new one. Build it for free from your cards, or take a Guided build for 3 credits and we draft all 99 toward your plan. Then analyze it, fine-tune it, and log some games.',
+      body: 'Import your existing decks or pick a commander to lead a new one. Build it for free using EDHREC and your collection, or The 99 can help you with a Guided build. Then analyze it, fine-tune it, and log some games.',
       pictureAlt: 'A deck page, on a real deck',
     },
     buying: {
       place: 'Buying',
       title: 'When something’s missing',
-      body: 'Each deck’s Shopping lists the cards you still need and what they cost, with one link to buy them.',
+      body: 'Each deck’s Shopping list shows the cards you still need and what they cost, with one link to buy them.',
       pictureAlt: 'A deck’s Shopping, on a real deck',
     },
     /**
@@ -300,7 +300,7 @@ export const tourCopy = {
       place: 'What’s new',
       title: 'News lands here',
       /** Dropped when Home draws no line to light (R3 gap 6). */
-      body: 'As updates are released or you have a notification, we’ll let you know on the Home page. This one opens the About page, which tells you more about every part of The 99.',
+      body: 'As updates are released or when you have a notification, we’ll let you know on the Home page. This one opens the About page, which tells you more about every part of The 99.',
       noteLead: 'There are a lot of Magic: The Gathering apps out there and a lot of them do really great things…',
       notePress: 'Read the note ›',
     },

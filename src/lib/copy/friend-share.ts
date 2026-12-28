@@ -80,7 +80,7 @@ export const friendShareCopy = {
     asked: (ago: string) => `Asked to see them · ${ago}`,
     showAll: (n: number) => `Show all ${n}`,
     showFewer: "Show fewer",
-    foot: "You choose on each pod, and on each friend’s page.",
+    foot: "You choose who to share with on each pod and on each friend’s page.",
     friends: "Friends",
     friendsAria: "Choose who sees your spares in Friends",
     noneTitle: "Nobody sees your spares yet.",
@@ -88,7 +88,7 @@ export const friendShareCopy = {
   },
   feed: {
     /** Settings' News row: one checkbox for the ask and the asker told (the handoff's A6). */
-    settings: { name: "Friends asking to see your spares", line: "A friend asks to see your spares, or shares theirs after you ask." },
+    settings: { name: "Friends asking to see your spares", line: "A friend asks to see your spares or shares theirs after you ask." },
     kicker: "Spares ask",
     /** The offer line's and Settings' mid-sentence forms. */
     tease: "a friend asks to see your spares",

@@ -9,20 +9,19 @@
  * THE SPELL POOL IS BOUNDED, and that is a cost decision rather than a rule. Roughly 19,000 legal
  * spells at mana value 4 or less mention a role's words, and reading them all is ~3 MB of oracle
  * text per open. What the sheet can show is smaller: the commander's own support list (ordered by
- * its figure), the player's own copies (free ones lead), and the cheapest unlisted cards. So the
- * pool is exactly those three, with the unlisted half cut to the `UNLISTED_POOL` cheapest live
- * cards whose text carries a role's words; `rankStandIns` then keeps the ones that share a role.
+ * its figure), the player's own copies, and the unlisted cards most Commander decks play. So the
+ * pool is exactly those three, with the unlisted half cut to the `UNLISTED_POOL` most played
+ * (`edhrec_rank`) cards whose text carries a role's words; `rankStandIns` then keeps the ones that share a role.
  * With the original labelled, the unlisted half gains a second slice of the same size, chosen by
  * the original's labelled jobs (the run plan's Task 5).
- * The cheapest-first order is only used to choose that pool; every figure the sheet draws comes
- * from `loadPrices`, the same read the buy tag uses.
+ * Every price the sheet draws comes from `loadPrices`, the same read the buy tag uses.
  */
 import { sql } from "drizzle-orm";
 import { chainArt } from "../cards/chain-art";
 
 import { db } from "../../db";
 import { loadAvailability } from "../decks/availability-query";
-import { loadPrices, storeRows } from "../decks/price-query";
+import { loadPrices } from "../decks/price-query";
 import type { Store } from "../stores/rows";
 import { keyCreatureType } from "../recs/themes";
 import { loadUniversalStaples } from "../staples/universal";
@@ -32,9 +31,9 @@ import type { Job as LabelJob } from "../labels/types";
 import { isLandFace } from "../cards/facet";
 import { NON_GAME_TYPE_LINES } from "../cards/game-card";
 import { heldSubtypes } from "./honest";
-import { jobOf, rankStandIns, STAND_IN_GROUP_CAP, type Candidate, type CardRow, type SpellRole, type StandInGroups } from "./stand-ins";
+import { jobOf, MANA_OVER, rankStandIns, type Candidate, type CardRow, type SpellRole, type StandIns } from "./stand-ins";
 
-/** How many of the cheapest unlisted spells are read before roles are checked. */
+/** How many of the most played unlisted spells are read before roles are checked. */
 export const UNLISTED_POOL = 600;
 
 /**
@@ -66,6 +65,7 @@ type Row = {
   image_uri: string | null;
   inclusion: number | null;
   synergy: number | null;
+  rank?: number | null;
   owned: number | null;
 };
 
@@ -74,7 +74,7 @@ const toCard = (r: Row): CardRow => ({
   keywords: r.keywords ?? [], cmc: Number(r.cmc), imageUri: r.image_uri,
 });
 
-export type StandInsRead = StandInGroups & {
+export type StandInsRead = StandIns & {
   original: CardRow;
   /** The commander names the figure belongs to: one, or a pair in the deck's own order. */
   commanders: string[];
@@ -137,10 +137,9 @@ async function readNoncreatureSubtypes(): Promise<Set<string>> {
 }
 
 /** Null when the deck is not this reader's, or the card is not in the catalog. */
-/** `full` reads every stand-in of every group, for `Show all` on a group the first read capped. */
 export async function loadStandIns(
-  deckId: string, userId: string, cutOracleId: string, full: boolean,
-  /** The reader's store: the cheapest slice is that store's, and every stand-in's figure. */
+  deckId: string, userId: string, cutOracleId: string,
+  /** The reader's store: every stand-in's price is that store's. */
   store: Store = "manapool",
 ): Promise<StandInsRead | null> {
   const deckRows = await db.execute<{ commander: string; partner: string | null }>(sql`
@@ -152,7 +151,7 @@ export async function loadStandIns(
   const commanderIds = deck.partner ? [deck.commander, deck.partner] : [deck.commander];
 
   // Read first, because the spell pool admits every staple by id (H4): one the commander's list
-  // does not carry, and the price slice does not reach, would otherwise never be ranked at all.
+  // does not carry, and the most-played slice does not reach, would otherwise never be ranked at all.
   const [cmdrRows, draftRows, originalRows, staples] = await Promise.all([
     db.execute<{ oracle_id: string; name: string; color_identity: string[]; type_line: string; oracle_text: string | null }>(sql`
       select oracle_id, name, color_identity, type_line, oracle_text from cards where oracle_id = any(${sql.param(commanderIds)}::uuid[])
@@ -204,7 +203,7 @@ export async function loadStandIns(
       spell
         ? spellPool({
           deck, userId, identity, draft, mv: original.cmc, roles: job.kind === "spell" ? job.roles : [],
-          labels: patterns, cut: cutOracleId, staples: sql.param([...staples]), store,
+          labels: patterns, cut: cutOracleId, staples: sql.param([...staples]),
         })
         : landPool({ deck, userId, identity, draft, cut: cutOracleId }),
     ).then((r) => r.rows),
@@ -233,7 +232,7 @@ export async function loadStandIns(
       ...draw(toCard(r)),
       inclusion: r.inclusion === null ? null : Number(r.inclusion),
       synergy: r.synergy === null ? null : Number(r.synergy),
-      isUniversal: staples.has(r.oracle_id),
+      rank: r.rank == null ? null : Number(r.rank),
       owned: Number(r.owned ?? 0),
       free: a ? a.free : null,
       soft: a ? a.soft : 0,
@@ -241,7 +240,7 @@ export async function loadStandIns(
   });
 
   return {
-    ...rankStandIns(drawnOriginal, pool, priced, (w) => creatureTypes.has(w), full ? null : STAND_IN_GROUP_CAP,
+    ...rankStandIns(drawnOriginal, pool, priced, (w) => creatureTypes.has(w),
       lens(creatureTypes, noncreatureSubtypes), labels),
     original: drawnOriginal,
     commanders,
@@ -279,7 +278,7 @@ function ownedJoin(userId: string) {
 }
 
 const COLUMNS = sql`c.oracle_id, c.name, c.type_line, c.oracle_text, c.keywords, c.cmc, c.image_uri,
-  s.inclusion, s.synergy, o.owned`;
+  s.inclusion, s.synergy, c.edhrec_rank as rank, o.owned`;
 
 /** Every legal land inside the identity: 1,112 in the whole catalog, so no bound is needed. */
 function landPool(a: PoolArgs) {
@@ -297,7 +296,7 @@ function landPool(a: PoolArgs) {
 }
 
 /**
- * The commander's list, the player's own copies, the cheapest unlisted cards (header), and every universal staple.
+ * The commander's list, the player's own copies, the most played unlisted cards (header), and every universal staple.
  * With `labels` (the original labelled), a second unlisted slice by those labels beside the
  * text's. A label-only original has no role words, so its text slice is empty rather than everything.
  */
@@ -307,8 +306,6 @@ export function spellPool(a: PoolArgs & {
   roles: SpellRole[] | "any";
   labels: readonly string[];
   staples: ReturnType<typeof sql.param>;
-  /** The store whose cheapest cards fill the unlisted slices. Mana Pool, the default, renders the statement as it was. */
-  store?: Store;
 }) {
   // Commander-legal on Scryfall, but never one of the 99: a sticker sheet and an Attraction live in decks of their own.
   const guards = (alias: string) => sql.raw(`
@@ -317,51 +314,33 @@ export function spellPool(a: PoolArgs & {
     and btrim(${alias}.type_line) not in (${[...NON_GAME_TYPE_LINES].map((t) => `'${t}'`).join(", ")})
     and ${alias}.type_line !~* '\\mattraction\\M'
   `);
-  // The store names the table, as `loadPrices` does: Mana Pool's fragments render the text this statement had before
-  // stores, and another store reads its own rows against its own newest `as_of`, its sold-out printings left out.
-  const other = a.store && a.store !== "manapool" ? a.store : null;
-  const source = other ? storeRows(other) : sql`printing_prices`;
-  const newestFrom = other ? sql`printing_store_prices where store = ${other}` : sql`printing_prices`;
-  const inStock = other ? sql`
-        and not pp.sold_out` : sql``;
   return sql`
-    with newest as (select max(as_of) as as_of from ${newestFrom}),
-    unlisted as (
-      select p.oracle_id
-      from ${source} pp
-      join printings p on p.scryfall_id = pp.scryfall_id
-      join cards u on u.oracle_id = p.oracle_id
-      where pp.as_of = (select as_of from newest)${inStock}
-        and ${guards("u")}
+    with unlisted as (
+      select u.oracle_id
+      from cards u
+      where ${guards("u")}
         and u.color_identity <@ ${a.identity}::text[]
-        and u.cmc <= ${a.mv}
+        and u.cmc <= ${a.mv + MANA_OVER}
         and u.oracle_id <> all(${a.draft}::uuid[])
         -- The FRONT face's text, as the role reader reads it: a spell whose back face is a land
         -- would otherwise spend a place on words only its back face carries.
         and ${a.roles === "any" ? sql`true`
           : a.roles.length > 0 ? sql`split_part(u.oracle_text, E'\\n//\\n', 1) ~* ${roleWords(a.roles)}` : sql`false`}
-      group by p.oracle_id
-      -- Ties broken by NAME, the order the sheet draws within a price, so the pool is the first
-      -- rows the sheet would show rather than a uuid-ordered slice of a large tie at the floor.
-      order by min(coalesce(pp.price_cents, pp.price_cents_foil, pp.price_cents_etched)) asc, min(u.name)
+      order by u.edhrec_rank asc nulls last, u.name
       limit ${UNLISTED_POOL}
     )${a.labels.length > 0 ? sql`,
-    -- The label slice (the run plan's Task 5): its own cheapest slice, by the original's labelled
+    -- The label slice (the run plan's Task 5): its own most-played slice, by the original's labelled
     -- jobs, so a stand-in no role word finds can still reach the sheet. One containment per key.
     labelled as (
-      select p.oracle_id
-      from ${source} pp
-      join printings p on p.scryfall_id = pp.scryfall_id
-      join cards u on u.oracle_id = p.oracle_id
+      select u.oracle_id
+      from cards u
       join card_labels cl on cl.oracle_id = u.oracle_id
-      where pp.as_of = (select as_of from newest)${inStock}
-        and ${guards("u")}
+      where ${guards("u")}
         and u.color_identity <@ ${a.identity}::text[]
-        and u.cmc <= ${a.mv}
+        and u.cmc <= ${a.mv + MANA_OVER}
         and u.oracle_id <> all(${a.draft}::uuid[])
         and (${sql.join(a.labels.map((pattern) => sql`cl.labels @> ${pattern}::jsonb`), sql` or `)})
-      group by p.oracle_id
-      order by min(coalesce(pp.price_cents, pp.price_cents_foil, pp.price_cents_etched)) asc, min(u.name)
+      order by u.edhrec_rank asc nulls last, u.name
       limit ${UNLISTED_POOL}
     )` : sql``}
     select ${COLUMNS}
@@ -370,11 +349,11 @@ export function spellPool(a: PoolArgs & {
     ${ownedJoin(a.userId)}
     where ${guards("c")}
       and c.color_identity <@ ${a.identity}::text[]
-      and c.cmc <= ${a.mv}
+      and c.cmc <= ${a.mv + MANA_OVER}
       and (c.oracle_id <> all(${a.draft}::uuid[]) or c.type_line ~* '\\mbasic\\M')
       and c.oracle_id <> ${a.cut}::uuid
-      -- Every universal staple is admitted by id, under the same guards: it is the one card the
-      -- sheet names as a staple, so leaving it to the price slice would drop it silently (H4).
+      -- Every universal staple is admitted by id, under the same guards: a card this
+      -- widely played is a stand-in most readers know, so no slice's cut may drop it silently (H4).
       and (s.oracle_id is not null or coalesce(o.owned, 0) > 0 or c.oracle_id in (select oracle_id from unlisted)
         ${a.labels.length > 0 ? sql`or c.oracle_id in (select oracle_id from labelled)` : sql``}
         or c.oracle_id = any(${a.staples}::uuid[]))
@@ -389,14 +368,13 @@ export function spellPool(a: PoolArgs & {
  * It is built by the same `spellPool` `loadStandIns` reads, for every mana value a spell in the
  * deck has, as a union of two kinds of slice:
  *
- *   - ROLE-FREE: the cheapest unlisted spells with the role-word filter dropped. That filter runs
+ *   - ROLE-FREE: the most played unlisted spells with the role-word filter dropped. That filter runs
  *     before `jobOf` or `sameJob` see a card, so a pool chosen by it leaves out exactly the
  *     text-mismatched cards labels could newly admit, which are the cards the trial exists to judge.
  *   - ONE PER ROLE: each single role's own role-filtered slice, which is what the text path's sheet
- *     can show. The role-free slice alone is not enough: at a wide mana value the cheapest spells
- *     tie at the floor price and break by name, so a removal card inside the 600 cheapest removal
- *     cards can sit outside the 600 cheapest spells. A cut's slice filters on the UNION of its roles,
- *     and a card in the cheapest 600 of a union is in the cheapest 600 of each of its roles alone
+ *     can show. The role-free slice alone is not enough: a removal card inside the 600 most played
+ *     removal cards can sit outside the 600 most played spells. A cut's slice filters on the UNION of its roles,
+ *     and a card in the top 600 of a union is in the top 600 of each of its roles alone
  *     (fewer cards match one role), so the single-role slices cover every cut's.
  *
  * The commander's list, the player's own copies and the universal staples come with every slice.

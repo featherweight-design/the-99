@@ -1036,6 +1036,199 @@ export const cardDetailsJson: unknown = {
     }
    ]
   },
+  "3a940dfa-a026-4969-8981-ef90cdfbe9ef": {
+   "oracleId": "3a940dfa-a026-4969-8981-ef90cdfbe9ef",
+   "name": "Ornithopter of Paradise",
+   "typeLine": "Artifact Creature — Thopter",
+   "manaCost": "{2}",
+   "cmc": 2,
+   "oracleText": "Flying\n{T}: Add one mana of any color.",
+   "keywords": [
+    "Flying"
+   ],
+   "rarity": "common",
+   "colorIdentity": [],
+   "imageUri": "https://cards.scryfall.io/normal/front/3/5/35e7c881-23a9-4703-b29f-a9e7a600e9e4.jpg?1783908822",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 1,
+   "printings": [
+    {
+     "setCode": "J25",
+     "scryfallId": "35e7c881-23a9-4703-b29f-a9e7a600e9e4",
+     "setName": "Foundations Jumpstart",
+     "collectorNumber": "153",
+     "releasedAt": "2024-11-15",
+     "quantity": 1,
+     "finishes": {
+      "nonfoil": 1
+     },
+     "imageUri": "https://cards.scryfall.io/normal/front/3/5/35e7c881-23a9-4703-b29f-a9e7a600e9e4.jpg?1783908822",
+     "artCropUri": "https://cards.scryfall.io/art_crop/front/1/8/18bbdc6c-b6c9-4f89-8f0a-6266e53c1fb9.jpg?1783915400",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "hasOwnArt": true,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "J25"
+   ],
+   "primarySetCode": "J25",
+   "preferredPrinting": null,
+   "availability": {
+    "owned": 1,
+    "hard": 1,
+    "soft": 0,
+    "free": 0,
+    "claims": [
+     {
+      "id": "3237a80d-7485-52dd-b69e-31acda7dd9ef",
+      "name": "Ashen Banner Parade",
+      "since": 1792459816309,
+      "locked": false,
+      "mature": true,
+      "senior": true,
+      "granted": 0,
+      "pending": true,
+      "draftCut": false,
+      "quantity": 1,
+      "commander": false,
+      "grantedAt": null,
+      "versionNumber": 1,
+      "commanderCopies": 0
+     }
+    ]
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 7,
+    "catalogKeys": 7,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      5,
+      2
+     ],
+     [
+      6,
+      5
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      3
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      5,
+      2
+     ],
+     [
+      6,
+      5
+     ]
+    ],
+    "ids": [
+     "23ac45cf-4dc8-47b9-8ca8-e72464f745d6",
+     "3eafd20b-30a7-4e37-b4e9-1d8a61f44ee7",
+     "e49592e0-4dcf-4b95-9fcc-a9e1c5d5bb6f",
+     "18bbdc6c-b6c9-4f89-8f0a-6266e53c1fb9",
+     "47c976ee-7eb3-42bb-8bfb-5eda12417e97",
+     "35e7c881-23a9-4703-b29f-a9e7a600e9e4",
+     "025b0f0f-daf6-4071-82e7-39c015447ce4"
+    ],
+    "keys": [
+     "MH2|430",
+     "BLC|281",
+     "PLST|MH2-232",
+     "CMM|966",
+     "DRC|133",
+     "J25|153",
+     "MH2|232"
+    ],
+    "dates": [
+     "2026-09-06T01:13:38.156Z"
+    ],
+    "facts": [
+     [
+      48,
+      103,
+      103,
+      0
+     ],
+     [
+      36,
+      null,
+      null,
+      0
+     ],
+     [
+      41,
+      null,
+      null,
+      0
+     ],
+     [
+      78,
+      null,
+      null,
+      0
+     ],
+     [
+      43,
+      null,
+      null,
+      0
+     ],
+     [
+      30,
+      67,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": []
+  },
   "4457ed35-7c10-48c8-9776-456485fdf070": {
    "oracleId": "4457ed35-7c10-48c8-9776-456485fdf070",
    "name": "Lightning Bolt",

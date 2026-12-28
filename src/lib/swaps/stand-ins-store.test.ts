@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
 import type { SQL } from "drizzle-orm";
 
-// Store choice (design #3200): the stand-ins sheet's pool and every figure on it are the reader's store's, so the
-// foot's "from {store}" names the store the figures came from. These pin the two hops `loadStandIns` makes with it.
+// Store choice (design #3200): every figure on the stand-ins sheet is the reader's store's, so the
+// foot's "from {store}" names the store the figures came from. The pool itself is chosen without a price.
 
 const state = vi.hoisted(() => ({
   original: null as Record<string, unknown> | null,
@@ -47,24 +47,17 @@ beforeEach(() => {
 });
 
 describe("loadStandIns: the reader's store", () => {
-  it("chooses a spell's unlisted pool from the store's own rows, and prices every stand-in there", async () => {
+  it("prices a spell's stand-ins in the reader's store, and chooses them without a price", async () => {
     state.original = card("Sorcery", "Draw two cards.");
-    await loadStandIns(DECK, "user_1", CUT, false, "tcgplayer");
-    expect(state.pools.some((q) => q.includes("printing_store_prices"))).toBe(true);
-    expect(state.priceReads.map((a) => a[3])).toEqual(["tcgplayer"]);
-  });
-
-  it("keeps Mana Pool's statement for a Mana Pool reader", async () => {
-    state.original = card("Sorcery", "Draw two cards.");
-    await loadStandIns(DECK, "user_1", CUT, false, "manapool");
+    await loadStandIns(DECK, "user_1", CUT, "tcgplayer");
     expect(state.pools.length).toBeGreaterThan(0);
-    expect(state.pools.some((q) => q.includes("printing_store_prices"))).toBe(false);
-    expect(state.priceReads.map((a) => a[3])).toEqual(["manapool"]);
+    expect(state.pools.some((q) => /printing_(?:store_)?prices/.test(q))).toBe(false);
+    expect(state.priceReads.map((a) => a[3])).toEqual(["tcgplayer"]);
   });
 
   it("prices a land's stand-ins in the store too", async () => {
     state.original = card("Land", "{T}: Add {G}.");
-    await loadStandIns(DECK, "user_1", CUT, false, "cardkingdom");
+    await loadStandIns(DECK, "user_1", CUT, "cardkingdom");
     expect(state.priceReads.map((a) => a[3])).toEqual(["cardkingdom"]);
   });
 });

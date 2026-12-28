@@ -6,16 +6,14 @@
  *   - the ⇄ is 22x20 on desktop and 44x44 on the phone, on an over row only; an under row keeps an
  *     empty 22px slot on desktop, and gives it back to the name on the phone;
  *   - the sheet is 640px wide and centred on desktop, and a sheet from 52px on the phone;
- *   - each kind reads as its kind: a land's lead names colors, a fetch's names the types it finds,
- *     a spell's names its role and the commander's decks, and every list ends in the price foot;
+ *   - it leads with at most three picks, or says nothing cheaper comes close, and every list ends in the price foot;
  *   - the list comes from the real gather (`loadStandIns`), so a row the engine returns draws.
  *
  * FIXTURE. A brew led by Kenrith (all five colors, so no fixture card is off-identity) holding, for
  * each kind, the first card from a named list this account does NOT own: a dual land, a fetch and
  * two removal spells, all above $10 at the newest price run, plus one card under $10. Mana Vault is
- * the staple case (H4): its stand-ins include Sol Ring, a universal staple, whose row names it as
- * one, and sorts last in its type group (v2 D1). Each group shows five rows; every `Show all` is
- * PRESSED and read back for the count it names, `aria-expanded` and its height. An unowned
+ * a mana rock, whose picks must make mana too. `See N more` is PRESSED and read back for the count it
+ * names, `aria-expanded` and its height. An unowned
  * card is a Shopping row. The deck is deleted in a `finally`, and the account's About row is put back as the run found it.
  * Point it at `local-dev`, never production.
  */
@@ -44,31 +42,13 @@ const KINDS = {
   land: ["Plateau", "Taiga", "Badlands", "Scrubland", "Tundra", "Volcanic Island", "Bayou", "Savannah"],
   fetch: ["Wooded Foothills", "Arid Mesa", "Misty Rainforest", "Scalding Tarn", "Verdant Catacombs", "Marsh Flats"],
   spell: ["Deadly Rollick", "Cyclonic Rift"],
-  // A utility land whose stand-ins all give up the same thing: said once in the lead (Hugh, 2026-09-24).
+  // A utility land: a pick names what the original did that it does not.
   utility: ["Cavern of Souls"],
-  // H4 (PR 6): Sol Ring is a universal staple and a ramp stand-in for Mana Vault, so its row says
-  // `staple` in its comparison's type slot (addendum 3a) where a spell's row once quoted the commander's figure.
-  staple: ["Mana Vault"],
+  rock: ["Mana Vault"],
 };
-/** How each kind's lead opens, from the copy module's own templates. */
-const LEAD = {
-  land: /^Every land here makes /,
-  fetch: /^Every land here finds a /,
-  // Addendum 3a: the lead names the original's honest jobs, and a land's drawback reads `loses`.
-  spell: /^Every card here keeps at least one of .+’s jobs /,
-  utility: /^Every land here makes .*and each loses /,
-  staple: /^Every card here keeps at least one of .+’s jobs \(taps for mana/,
-};
-/** Addendum 3a: a staple's comparison opens with the mono word `staple` in the type slot. */
-const STAPLE_WORD = "staple";
-/** v2 D1 (addendum §1b): type groups only, and a land is offered only lands. */
-const SAME_TYPE = /^same type · [a-z]+$/;
-const LAND_GROUP = "same type · lands";
-const SHOWN = 5;
-/** The engine's first-read cap (`STAND_IN_GROUP_CAP`): Show all has to reach past it (close-out ruling 1). */
-const CAP = 30;
-/** The one-shot land's clause (`swapToolsCopy.sheet.mana.once`): rung 4, all ranked past the cap on Plateau. */
-const ONCE = / once, by sacrificing it/;
+/** Three-picks round (Dec 27, 2026): the sheet leads with at most three picks, then keeps up to ten behind a press. */
+const PICKS = 3;
+const MORE = 10;
 
 const WIDTHS = [
   { label: 1300, viewport: { width: 1300, height: 900 } },
@@ -243,29 +223,17 @@ try {
           width: Math.round(r.width), left: Math.round(r.left), top: Math.round(r.top),
           failed: Boolean(sheet.querySelector('[role="alert"]')),
           headings: [...sheet.querySelectorAll("h4")].map((h) => h.textContent.trim()),
-          rows: sheet.querySelectorAll("li").length,
-          lead: paras[0] ?? "",
+          noneClose: Boolean(sheet.querySelector('[data-testid="stand-ins-none-close"]')),
+          rows: sheet.querySelectorAll('[data-testid="stand-in-row"]').length,
+          picks: [...sheet.querySelectorAll('[data-testid="stand-in-pick"]')].map((row) => ({
+            text: row.textContent.replace(/\s+/g, " ").trim(),
+            keeps: row.querySelectorAll('[data-fact="keeps"]').length,
+            bare: !row.querySelector('button span[style*="url("], button [style*="url("], button img'),
+          })),
           foot: paras.some((p) => p.startsWith("Cheapest printing of each")),
           overflow: el.scrollWidth - el.clientWidth,
           headTag: [...sheet.querySelector("section").querySelectorAll("span")]
             .find((s) => s.textContent.trim().startsWith("buy"))?.textContent.replace(/\s+/g, " ").trim() ?? null,
-          // Every row's thumb is painted from the card's art, not left as its empty frame.
-          // A row with nothing under its name draws no second line: its left cell is its name line.
-          // Each row's name and its fact line, for the staple reading (H4).
-          lines: [...sheet.querySelectorAll("li")].map((li) => li.textContent.replace(/\s+/g, " ").trim()),
-          emptyRows: [...sheet.querySelectorAll("li")].filter((li) => !li.querySelector("p")).length,
-          blankLines: [...sheet.querySelectorAll("li")].filter((li) => {
-            if (li.querySelector("p")) return false;
-            // The name line is the thumb's parent, and the left cell is the name line's parent, however deep
-            // the row wraps them (4b puts a grid between the <li> and the cell).
-            const line = li.querySelector('span[aria-hidden="true"]')?.parentElement;
-            const cell = line?.parentElement;
-            return cell && line && cell.getBoundingClientRect().height > line.getBoundingClientRect().height + 1;
-          }).length,
-          bareThumbs: [...sheet.querySelectorAll("li")].filter((li) => {
-            const thumb = li.querySelector('span[aria-hidden="true"]');
-            return !getComputedStyle(thumb).backgroundImage.includes("url(");
-          }).length,
         };
       });
       if (w.label === 1300) {
@@ -275,107 +243,30 @@ try {
         report(`${tag} ${kind}: a sheet from 52px`, read.width === 390 && read.top === 52, `${read.width}px at top ${read.top}`);
       }
       report(`${tag} ${kind}: read, not failed`, !read.failed, read.failed ? "failed state" : "ok");
-      report(`${tag} ${kind}: the lead reads as a ${kind}`, LEAD[kind].test(read.lead), read.lead.slice(0, 70));
-      report(`${tag} ${kind}: rows in groups, and the foot`, read.rows > 0 && read.headings.length > 0 && read.foot,
-        `${read.rows} rows under ${read.headings.join(" / ")}`);
+      report(`${tag} ${kind}: at most ${PICKS} picks, or the none-close box, and the foot`,
+        read.picks.length <= PICKS && read.noneClose === (read.picks.length === 0) && read.foot,
+        `${read.picks.length} picks under ${read.headings.join(" / ")}`);
+      report(`${tag} ${kind}: only the first pick is the closest match, and each says what it keeps`,
+        read.picks.every((p, i) => /closest match/i.test(p.text) === (i === 0) && p.keeps > 0),
+        read.picks.map((p) => p.text.slice(0, 40)).join(" | "));
+      report(`${tag} ${kind}: the rest waits behind the press`, read.rows === 0, `${read.rows} rows drawn`);
       report(`${tag} ${kind}: the head's tag is the row's`, read.headTag !== null && read.headTag === rowTag,
         `head ${read.headTag}, row ${rowTag}`);
-      report(`${tag} ${kind}: every row's thumb carries its art`, read.bareThumbs === 0, `${read.bareThumbs} bare of ${read.rows}`);
-      if (kind === "utility") {
-        // D2: every land row says what it makes (addendum §1a), and none repeats the give-up the lead says once.
-        const second = read.lines.map((l) => l.replace(/^.*?(makes )/, "$1"));
-        report(`${tag} utility: each row's mana line, and no row repeats the lead's give-up`,
-          read.lines.length > 0 && second.every((l) => l.startsWith("makes ") && !l.includes("gives up")) && read.blankLines === 0,
-          second.slice(0, 3).map((l) => l.slice(0, 50)).join(" | "));
-      }
-      if (kind === "land") {
-        // D2: the mana line leads every land row, in --fg-body, and its cost follows in --fg-muted.
-        const inks = await dialog.locator("li p").evaluateAll((ps) => ps.slice(0, 8).map((p) => ({
-          first: p.firstElementChild ? getComputedStyle(p.firstElementChild).color : null,
-          line: getComputedStyle(p).color,
-          text: p.textContent.trim(),
-        })));
-        const body = await page.evaluate(() => {
-          const probe = document.createElement("span");
-          probe.style.color = "var(--fg-body)";
-          document.body.append(probe);
-          const c = getComputedStyle(probe).color;
-          probe.remove();
-          return c;
-        });
-        report(`${tag} land: the mana line leads each row in --fg-body`,
-          inks.length > 0 && inks.every((i) => i.text.startsWith("makes ") && i.first === body && i.line !== body),
-          inks.slice(0, 3).map((i) => i.text.slice(0, 48)).join(" | "));
-      }
-      // D1: the groups are types. A land or fetch draws the one lands group; a spell draws its own type
-      // first and `other types` second, when it draws both.
-      const landish = kind === "land" || kind === "fetch" || kind === "utility";
-      report(`${tag} ${kind}: type groups, its own type first`,
-        // The whole shape, not the first heading: one same-type group at most and first, then one `other
-        // types` at most. A collapse into one group, or a second same-type group, fails here.
-        landish ? read.headings.length === 1 && read.headings[0] === LAND_GROUP
-          : (read.headings.length === 1 && (SAME_TYPE.test(read.headings[0]) || read.headings[0] === "other types"))
-            || (read.headings.length === 2 && SAME_TYPE.test(read.headings[0]) && read.headings[1] === "other types"),
-        read.headings.join(" / "));
-      // D1 with Hugh's Q3: five rows, then a text button that expands the group in place. PRESSED, on every
-      // group long enough to carry one, and read back: the count it names, aria-expanded, its height.
-      const toggles = await dialog.locator("section").evaluateAll((secs) => secs.map((sec) => ({
-        rows: sec.querySelectorAll("li").length,
-        label: sec.querySelector("button[aria-expanded]")?.textContent.replace(/[▾▴]/g, "").trim() ?? null,
-      })));
-      const long = toggles.filter((t) => t.label);
-      report(`${tag} ${kind}: a group shows ${SHOWN}, and only a longer one carries Show all`,
-        toggles.every((t) => (t.label ? t.rows === SHOWN : t.rows <= SHOWN)), toggles.map((t) => `${t.rows}${t.label ? `+${t.label}` : ""}`).join(", "));
-      for (const [i, t] of toggles.entries()) {
-        if (!t.label) continue;
-        const section = dialog.locator("section").nth(i);
-        const button = section.locator("button[aria-expanded]");
-        const n = Number(/Show all (\d+)/.exec(t.label)?.[1]);
-        const height = await button.evaluate((b) => b.getBoundingClientRect().height);
-        await button.click();
-        // A capped first read fetches the rest on the press, so the rows arrive after it.
-        await section.evaluate((sec, want) => new Promise((done) => {
-          const ready = () => sec.querySelectorAll("li").length >= want
-            && sec.querySelector("button[aria-expanded]")?.getAttribute("aria-expanded") === "true";
-          if (ready()) return done();
-          const watch = new MutationObserver(() => { if (ready()) { watch.disconnect(); done(); } });
-          watch.observe(sec, { subtree: true, childList: true, attributes: true });
-          setTimeout(() => { watch.disconnect(); done(); }, 30_000);
-        }), n);
-        const opened = await section.evaluate((sec, source) => ({
-          rows: sec.querySelectorAll("li").length,
-          expanded: sec.querySelector("button[aria-expanded]").getAttribute("aria-expanded"),
-          once: [...sec.querySelectorAll("li")].filter((li) => new RegExp(source).test(li.textContent)).length,
-        }), ONCE.source);
-        report(`${tag} ${kind}: Show all draws the ${n} it names, in place, ${w.label === 390 ? 44 : 34}px tall`,
-          opened.rows === n && opened.expanded === "true" && Math.round(height) === (w.label === 390 ? 44 : 34),
-          `${opened.rows} rows, expanded ${opened.expanded}, ${height}px`);
-        if (kind === "land" && fx.picks.land === "Plateau") {
-          // Close-out ruling 1: the count is the WHOLE group, never the capped read's 30, and the one-shot
-          // lands (rung 4, all ranked past row 30 on Plateau) are on the page once it opens.
-          report(`${tag} land: Show all counts Plateau's whole group, past the ${CAP} the first read carries`, n > CAP, `Show all ${n}`);
-          report(`${tag} land: a one-shot land is reachable ("… once, by sacrificing it")`, opened.once > 0,
-            `${opened.once} of ${opened.rows} rows`);
-        }
-      }
-      if (kind === "land" && fx.picks.land !== "Plateau") {
-        report(`${tag} land: the Show all reading ran on Plateau`, false, `the account owns Plateau, so the fixture is ${fx.picks.land}`);
-      }
-      if (long.length === 0 && kind === "land") report(`${tag} land: a group long enough to carry Show all`, false, "none drawn");
-      if (kind === "staple") {
-        // Every group is open now, so a staple ranked past the first five is on the page. Staples sort last.
-        // A row is a staple when its comparison's type slot, the one span with no tag, reads `staple`.
-        const lines = await dialog.locator("section").evaluateAll((secs, word) => secs.map((sec) =>
-          [...sec.querySelectorAll("li")].map((li) => ({
-            text: li.textContent.replace(/\s+/g, " ").trim(),
-            staple: [...li.querySelectorAll("[data-compare] > span")].some((s) => s.textContent === word),
-          }))), STAPLE_WORD);
-        const sol = lines.flat().find((l) => l.text.startsWith("Sol Ring"));
-        report(`${tag} staple: Sol Ring reads as a staple`, Boolean(sol?.staple) && !sol.text.includes("%"),
-          sol?.text.slice(0, 90) ?? "no Sol Ring row");
-        report(`${tag} staple: staples sort last in their group`,
-          lines.every((g) => g.every((l, j) => j === 0 || !g[j - 1].staple || l.staple)),
-          lines.map((g) => g.slice(-3).map((l) => l.text.slice(0, 18)).join(" / ")).join(" | "));
+      report(`${tag} ${kind}: every pick carries its art`, read.picks.every((p) => !p.bare), `${read.picks.filter((p) => p.bare).length} bare`);
+      // PRESSED, and read back: the count it names, aria-expanded, its height, and that it folds again.
+      const more = dialog.locator('[data-testid="stand-ins-sheet"] button[aria-expanded]');
+      if (await more.count()) {
+        const n = Number(/^See (\d+) /.exec((await more.textContent()).trim())?.[1]);
+        const height = await more.evaluate((b) => Math.round(b.getBoundingClientRect().height));
+        await more.click();
+        const drawn = await dialog.locator('[data-testid="stand-in-row"]').count();
+        report(`${tag} ${kind}: See more draws the ${n} it names, in place`,
+          drawn === n && n <= MORE && height >= (w.label === 390 ? 44 : 32) && (await more.getAttribute("aria-expanded")) === "true",
+          `${drawn} rows, ${height}px tall`);
+        await more.click();
+        const folded = await dialog.locator('[data-testid="stand-in-row"]').count();
+        report(`${tag} ${kind}: and folds them again`, folded === 0, `${folded} rows`);
+        await more.click();
       }
       report(`${tag} ${kind}: nothing wider than the sheet`, read.overflow <= 0, `${read.overflow}px`);
       // v2, item 5: a stand-in row previews its card, desktop only by design, and the box draws ABOVE the
@@ -385,7 +276,7 @@ try {
         const rowEl = dialog.locator('[data-testid="stand-in-row"]').first();
         // A sheet with no row drawn (or none visible) records the check as failed rather than throwing,
         // so the run still reaches its cleanup and its report.
-        // Show all was pressed above, which scrolls the sheet to its foot: bring the first row back first.
+        // See more was pressed above, which scrolls the sheet to its foot: bring the first row back first.
         await rowEl.scrollIntoViewIfNeeded().catch(() => {});
         const rb = await rowEl.boundingBox().catch(() => null);
         if (rb) {
@@ -422,37 +313,31 @@ try {
     }
 
     // Close-out ruling 3: the sheet opens under a RESTING pointer and previews nothing until it moves.
-    // d8's repro first: the ⇄ pressed with the pointer, which then rests where it pressed. Where that is
-    // not over a row at this layout, the pointer is parked over where a row draws (read off one opening)
-    // and the sheet opened from the keyboard, so it has not moved since the sheet appeared either way.
+    // See more is pressed from the keyboard with the pointer parked where its rows draw, so it has not moved
+    // since they appeared.
     if (w.label === 1300) {
       const landName = fx.picks.land;
       const dialog = page.getByRole("dialog", { name: "Cheaper stand-ins" });
       const rowAt = (x, y) => page.evaluate(([px, py]) =>
         Boolean(document.elementFromPoint(px, py)?.closest('[data-testid="stand-in-row"]')), [x, y]);
-      const swapBox = await swapButton(page, landName).boundingBox();
-      let at = { x: swapBox.x + swapBox.width / 2, y: swapBox.y + swapBox.height / 2 };
-      await page.mouse.click(at.x, at.y);
-      await dialog.locator('[data-testid="stand-in-row"]').first().waitFor({ timeout: 30_000 });
-      let how = "pressed with the pointer";
-      if (!(await rowAt(at.x, at.y))) {
-        const row = await dialog.locator('[data-testid="stand-in-row"]').nth(1).boundingBox();
-        await page.keyboard.press("Escape");
-        await dialog.waitFor({ state: "detached", timeout: 5_000 });
-        at = { x: row.x + row.width / 2, y: row.y + row.height / 2 };
-        await page.mouse.move(at.x, at.y);
-        await page.waitForTimeout(600);
-        await swapButton(page, landName).focus();
-        await page.keyboard.press("Enter");
-        await dialog.locator('[data-testid="stand-in-row"]').first().waitFor({ timeout: 30_000 });
-        how = "opened from the keyboard over a parked pointer";
-      }
+      await swapButton(page, landName).click();
+      const more = dialog.locator('[data-testid="stand-ins-sheet"] button[aria-expanded]');
+      await more.waitFor({ timeout: 30_000 });
+      await more.scrollIntoViewIfNeeded();
+      // The rows open where the press was, under their heading: park the pointer there, then press from the keyboard.
+      const from = await more.boundingBox();
+      const at = { x: from.x + 160, y: from.y + 60 };
+      await page.mouse.move(at.x, at.y);
+      await page.waitForTimeout(600);
+      await more.focus();
+      await page.keyboard.press("Enter");
+      await dialog.locator('[data-testid="stand-in-row"]').first().waitFor({ timeout: 5_000 });
       const resting = await rowAt(at.x, at.y);
       await page.waitForTimeout(1200);
       const box = page.locator('[data-testid="hover-preview"]');
       const early = await box.count();
       report(`${tag} resting pointer: a row drawn under it previews nothing`, resting && early === 0,
-        resting ? `${early} preview(s) after 1.2s, ${how}` : "the pointer is not over a row, so this measured nothing");
+        resting ? `${early} preview(s) after 1.2s` : "the pointer is not over a row, so this measured nothing");
       await page.mouse.move(at.x + 12, at.y, { steps: 4 });
       const moved = await box.waitFor({ state: "visible", timeout: 3000 }).then(() => true, () => false);
       report(`${tag} resting pointer: a move previews the row`, moved, moved ? "previewed" : "no preview after the move");
@@ -465,7 +350,7 @@ try {
     const cut = fx.picks.spell;
     const openSheet = async () => {
       await swapButton(page, cut).click();
-      await page.waitForFunction(() => document.querySelector('[data-testid="stand-ins-sheet"] h4'), null, { timeout: 30_000 });
+      await page.waitForFunction(() => document.querySelector('[data-testid="stand-ins-sheet"] li'), null, { timeout: 30_000 });
       return page.getByRole("dialog", { name: "Cheaper stand-ins" });
     };
     // The label of the Shopping section an element sits in: the section wrapper's first label.
@@ -475,8 +360,10 @@ try {
     let sheet = await openSheet();
 
     // A stand-in's name opens its card stacked, with the Take footer, and the sheet stays under it.
-    const firstName = await sheet.locator("li button").first().textContent();
-    await sheet.locator("li button").first().click();
+    // A pick's first button is its picture; the name is the first with words.
+    const firstCard = sheet.locator("li button").filter({ hasText: /\S/ }).first();
+    const firstName = await firstCard.textContent();
+    await firstCard.click();
     const card = page.locator('[role="dialog"][aria-labelledby="card-modal-title"]');
     await card.waitFor({ timeout: 15_000 });
     const footer = await card.locator('[data-testid="stand-in-footer"]').filter({ visible: true }).count();
@@ -486,38 +373,27 @@ try {
     const position = async () =>
       (await card.getByRole("button", { name: "Next card" }).locator("xpath=preceding-sibling::span[1]").textContent())?.trim() ?? "";
     if (w.label === 1300) {
-      // Close-out ruling 8: Prev/Next walks the rows the sheet SHOWS: five a collapsed group, all of an
-      // open one. Read against the rows drawn, collapsed now and again with every group opened.
+      // Close-out ruling 8: Prev/Next walks the rows the sheet SHOWS: the picks, and the rest too once they
+      // are open. Read against the rows drawn, folded now and again opened.
       const drawn = await sheet.locator("li").count();
       const pos = await position();
-      report(`${tag} stacked: Prev/Next pages the ${drawn} rows the sheet shows, collapsed`, pos === `1 of ${drawn}`, `position ${pos}`);
+      report(`${tag} stacked: Prev/Next pages the ${drawn} rows the sheet shows, folded`, pos === `1 of ${drawn}`, `position ${pos}`);
       await card.getByRole("button", { name: "Next card" }).click();
       await page.waitForTimeout(800);
       const next = await card.locator('[data-testid="stand-in-footer"]').filter({ visible: true }).count();
       report(`${tag} stacked: the next stand-in keeps its footer`, next === 1, `${next} footer(s)`);
       await page.keyboard.press("Escape");
       await card.waitFor({ state: "detached", timeout: 5_000 });
-      // Every group opened, then the first row's card again: the pager now walks all of them.
-      const toggles = sheet.locator('button[aria-expanded="false"]');
-      const had = await toggles.count();
-      for (let i = 0; i < had; i++) {
-        await toggles.first().click();
-        await page.waitForTimeout(1500);
-      }
-      // Show all FETCHES the whole group (A1), and 700 rows can outrun any fixed wait: poll until the
-      // drawn count has grown past the collapsed one and then stopped moving, up to 15s.
-      let all = await sheet.locator("li").count();
-      for (let t = 0; t < 30; t++) {
-        await page.waitForTimeout(500);
-        const now = await sheet.locator("li").count();
-        if (now === all && now > drawn) break;
-        all = now;
-      }
-      await sheet.locator("li button").first().click();
+      // The rest opened, then the first card again: the pager now walks all of them.
+      const toggle = sheet.locator('button[aria-expanded="false"]');
+      const had = await toggle.count();
+      if (had > 0) await toggle.click();
+      const all = await sheet.locator("li").count();
+      await firstCard.click();
       await card.waitFor({ timeout: 15_000 });
       const open = await position();
-      report(`${tag} stacked: Prev/Next pages all ${all} rows once every group is open`, had > 0 && all > drawn && open === `1 of ${all}`,
-        `position ${open}, ${had} group(s) opened`);
+      report(`${tag} stacked: Prev/Next pages all ${all} rows once the rest are open`, had > 0 && all > drawn && open === `1 of ${all}`,
+        `position ${open}, ${had} press(es)`);
     }
     await page.keyboard.press("Escape");
     await card.waitFor({ state: "detached", timeout: 5_000 });
@@ -526,7 +402,7 @@ try {
     const takes = sheet.getByRole("button", { name: /^Take .* in place of / });
     const before = await takes.count();
     const toBuy = sheet.locator("li").filter({ has: page.locator("text=/^buy/") }).first();
-    const addName = (await toBuy.locator("button").first().textContent())?.trim();
+    const addName = (await toBuy.locator("button").filter({ hasText: /\S/ }).first().textContent())?.trim();
     await toBuy.getByRole("button", { name: /^Take / }).click();
     const landed = await sheet.locator('[data-testid="stand-in-taken"]').waitFor({ timeout: 20_000 }).then(() => null, async () =>
       (await sheet.locator('[role="alert"], [data-testid="stand-in-refused"]').allTextContents()).join(" | ") || "nothing drawn");

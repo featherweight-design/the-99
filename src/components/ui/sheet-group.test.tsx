@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SheetGroupHeading, SheetGroupToggle } from "./sheet-group";
 
-// The markup the swap sheet's `StandInGroup` draws (addendum §1b). Both sheets read it from here, so a
+// The Change commander sheet and the stand-ins sheet both read their headings from here, so a
 // change to it is a change to both, and this pins what that is.
 describe("SheetGroupHeading", () => {
   it("draws the heading as mono 9.5px caps over a `--border` rule, the note at the right", () => {

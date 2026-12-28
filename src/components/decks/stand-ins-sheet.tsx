@@ -8,15 +8,14 @@
  * per card and most rows are never pressed. The head draws at once from the row the reader tapped,
  * and the list arrives under it.
  *
- * Take is PR 4b's: a press that swaps needs its receipt, its refusal and its undo, and a Take drawn
- * without them would be a control that does nothing. The row's grid keeps its first two columns.
+ * It leads with at most three picks and keeps the rest behind a press (Hugh, 2026-12-27: "we give too many options
+ * and what is actually a good stand-in is unclear"). The rows themselves are `stand-in-rows.tsx`.
  */
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { printedFaceName } from "../../lib/collection/browse";
 import { swapToolsCopy } from "../../lib/copy/swap-tools";
-import { CopyLines } from "../copy-lines";
 import { useStoreInfo } from "../stores/store-provider";
 import type { DeckDetailCard } from "../../lib/decks/grouping";
 import { provenanceForm } from "../../lib/decks/price";
@@ -25,22 +24,22 @@ import { useSwapTools } from "../../lib/swaps/context";
 import type { StandInsRead } from "../../lib/swaps/gather";
 import { dropReads, keptRead, readAgain } from "../../lib/session/session-reads";
 import { formatLimit, isOverLimit } from "../../lib/swaps/limit";
-import { loadingStatus, sheetModel, type SheetGroup, type SheetRow } from "../../lib/swaps/sheet-model";
-import { CardDetailTrigger, useCardDetailActions, type SheetFooter } from "../cards/card-detail-provider";
+import { loadingStatus, rulesText, sheetModel, type StandInRow } from "../../lib/swaps/sheet-model";
+import { captureToolEvent } from "../../lib/analytics/posthog";
+import { STAND_IN_COUNT } from "../../lib/analytics/tool-events";
+import { SheetGroupHeading } from "../ui/sheet-group";
+import { useCardDetailActions, type SheetFooter } from "../cards/card-detail-provider";
 import { Crown } from "../ui/crown";
 import { SheetLoading } from "../ui/sheet-loading";
 import { HoverPreviewProvider } from "./hover-preview";
 import { BuyTag } from "./buy-tag";
 import { ModalChrome } from "./receipt-modal";
-import { APPLY, PricePlate, ReplacingLine, StandInGroup, StandInRow, TakenRow, Thumb, groupTotal, shownRows, type RowTake } from "./stand-in-rows";
 import { FriendSpareSection, useCardSpares } from "../social/friend-spares";
 import { spareCopy } from "../../lib/copy/social";
+import { APPLY, PricePlate, ReplacedCard, StandInMoreRow, StandInPickRow, TakenRow, type RowTake } from "./stand-in-rows";
 import { landOnReceipt } from "./swap-receipt";
 import { ArrivalOrder } from "../ui/arrival-queue";
 import { cardSheetCopy } from "../../lib/copy/card-carousel";
-
-// The rows are drawn in `stand-in-rows.tsx`; re-exported so existing imports keep working.
-export { ReplacingLine, StandInGroup, StandInRow, PricePlate, Thumb, shownRows, type RowTake };
 
 const copy = swapToolsCopy.sheet;
 
@@ -74,45 +73,16 @@ export function StandInsSheet({
   // Friends' spares of this card (Social R2 PR 8a), read beside the stand-ins.
   const spareRead = useCardSpares(card.oracleId);
 
-  // Whether the list in hand is every stand-in (`Show all` asked for it) or the capped first read. A ref
-  // so a re-read after a refusal reads back the same size of list the reader was looking at.
-  const full = useRef(false);
   const fetchList = useCallback(() => {
     if (!deckId) return;
-    const read = () => loadStandInsAction(deckId, card.oracleId, full.current);
-    // Only the capped first read is kept: the whole list is asked for by its own press.
-    (full.current ? read() : readAgain(key, read))
+    readAgain(key, () => loadStandInsAction(deckId, card.oracleId))
       // An answer with no list (the card left the deck) replaces a kept one; only a read that never answered leaves it standing.
       .then((r) => setLoad(r ? { state: "ready", read: r } : { state: "failed" }))
       .catch((e) => { captureClientError("standins.load", e); setLoad((now) => (now.state === "ready" ? now : { state: "failed" })); });
   }, [deckId, card.oracleId, key]);
 
-  // Expanded groups, by heading. Held here rather than in each group, because the stacked card's
-  // Prev/Next pages the rows the sheet is showing and has to know which groups are open.
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
-  const [fetchingAll, setFetchingAll] = useState(false);
-  const toggleGroup = (group: SheetGroup) => {
-    const open = (on: boolean) => setExpanded((prev) => {
-      const next = new Set(prev);
-      if (on) next.add(group.heading); else next.delete(group.heading);
-      return next;
-    });
-    if (expanded.has(group.heading)) return open(false);
-    if (group.rows.length >= groupTotal(group)) return open(true);
-    // The first read was capped: fetch the whole list, then open. A failed fetch leaves the group
-    // collapsed under its true count rather than opening it on a silent partial list.
-    if (!deckId) return;
-    setFetchingAll(true);
-    loadStandInsAction(deckId, card.oracleId, true)
-      .then((r) => {
-        if (!r) return;
-        full.current = true;
-        setLoad({ state: "ready", read: r });
-        open(true);
-      })
-      .catch((e) => { captureClientError("standins.load-all", e); })
-      .finally(() => setFetchingAll(false));
-  };
+  // Whether `more` is open. Held here because the stacked card's Prev/Next pages the rows the sheet is showing.
+  const [open, setOpen] = useState(false);
 
   // The sheet opens loading, so the first read needs no state change of its own.
   useEffect(fetchList, [fetchList]);
@@ -173,6 +143,15 @@ export function StandInsSheet({
     if (takenSwap.current) landOnReceipt(takenSwap.current);
   }, []);
 
+  // Counted once an opening, when the list has been read (a kept list counts too).
+  const counted = useRef(false);
+  const pickCount = load.state === "ready" ? load.read.picks.length : null;
+  useEffect(() => {
+    if (counted.current || pickCount === null) return;
+    counted.current = true;
+    captureToolEvent("stand_ins_shown", { picks: STAND_IN_COUNT[pickCount] });
+  }, [pickCount]);
+
   if (!tools) return null;
   const model = load.state === "ready" ? sheetModel(load.read) : null;
   const spares = spareRead === "loading" ? [] : spareRead;
@@ -185,13 +164,13 @@ export function StandInsSheet({
   // and then has the other land above or beside it.
   const shown = settled ? model : null;
   const title = !settled ? ""
-    : hasSpares ? (model && model.groups.length > 0 ? spareCopy.modalTitleBoth : spareCopy.modalTitleSpares)
+    : hasSpares ? (model && model.foot ? spareCopy.modalTitleBoth : spareCopy.modalTitleSpares)
     : copy.title;
   const over = isOverLimit(card.price, newestAsOf, tools.limitCents);
   const status = loadingStatus(card.role);
   const name = printedFaceName(card);
 
-  const take = async (row: SheetRow) => {
+  const take = async (row: StandInRow) => {
     if (inFlight.current) return;
     inFlight.current = true;
     setTaking(row.oracleId);
@@ -202,6 +181,8 @@ export function StandInsSheet({
       if (result.ok) {
         // The deck changed: every list read for it is read afresh.
         dropReads(standInsKey(tools.deckId, ""));
+        const at = model?.picks.findIndex((r) => r.oracleId === row.oracleId) ?? -1;
+        captureToolEvent("stand_in_taken", { from: at === 0 ? "first_pick" : at > 0 ? "later_pick" : "more" });
         setTaken({ addId: row.oracleId, add: row.name, swapId: result.swapId });
         tools.addReceipt({
           swapId: result.swapId, deckId: tools.deckId, cutOracleId: card.oracleId, cut: name, add: row.name,
@@ -246,7 +227,7 @@ export function StandInsSheet({
     }
   };
 
-  const rowTake = (row: SheetRow): RowTake => ({
+  const rowTake = (row: StandInRow): RowTake => ({
     onTake: taken ? null : () => void take(row),
     taking: taking === row.oracleId,
     busy: taking !== null,
@@ -263,13 +244,18 @@ export function StandInsSheet({
         }
       : null,
   });
-  // The stacked card pages the rows the sheet is SHOWING, in its order across its groups: five of a
-  // collapsed group, all of an expanded one (ruling 8). `rows` stays the whole list, for the stack's lookup.
-  const keep = taken?.addId ?? null;
-  const rows = model?.groups.flatMap((g) => g.rows) ?? [];
-  const shownBy = new Map(model?.groups.map((g) => [g.heading, shownRows(g, expanded.has(g.heading), keep)]) ?? []);
-  const siblings = [...shownBy.values()].flat().map((r) => ({ oracleId: r.oracleId, name: r.name, imageUri: r.imageUri }));
+  // The stacked card pages the rows the sheet is SHOWING, in its order: the picks, then the rest once they are open (a
+  // taken row stays wherever it is). `rows` is the whole list, for the stack's lookup.
+  const rows: StandInRow[] = model ? [...model.picks, ...model.more] : [];
+  const moreShown = model?.more.filter((r) => open || r.oracleId === taken?.addId) ?? [];
+  const siblings = [...(model?.picks ?? []), ...moreShown].map((r) => ({ oracleId: r.oracleId, name: r.name, imageUri: r.imageUri }));
+  const original = load.state === "ready" ? load.read.original : null;
   const listAsOf = load.state === "ready" ? load.read.newestAsOf : null;
+
+  const takenRow = (row: StandInRow) =>
+    taken?.addId === row.oracleId ? (
+      <TakenRow key={row.oracleId} rowRef={takenRowRef} cut={name} add={row.name} busy={undoing} error={undoFailed ? copy.undoRefused : null} onUndo={() => void undo()} />
+    ) : null;
 
   // A stand-in's card, stacked over the sheet, takes it from where the reader is (§7.3). Nothing for
   // a card that is not one of the list's, and nothing once a take has landed.
@@ -364,35 +350,21 @@ export function StandInsSheet({
       overCard={fromCard ? { name, backAria: copy.backToCardAria(name) } : undefined}
     >
       <div ref={sheetBodyRef} data-testid="stand-ins-sheet" className="flex flex-col gap-[12px] md:gap-[14px] px-[16px] pt-[14px] pb-[24px] md:px-[18px] md:pt-[16px] md:pb-[18px]">
-        <section
-          className="flex flex-col gap-[6px] px-[13px] pt-[11px] pb-[12px] rounded-[10px] border border-[color:var(--border)]"
-          style={{ background: "var(--bg)" }}
-        >
-          <span className="font-mono text-[9.5px] tracking-[0.12em] uppercase" style={{ color: "var(--fg-faint)" }}>
-            {copy.replacing(tools.deckName)}
-          </span>
-          <ReplacingLine imageUri={card.imageUri ?? (load.state === "ready" ? load.read.original.imageUri : null)}>
-            <Thumb imageUri={card.imageUri ?? (load.state === "ready" ? load.read.original.imageUri : null)} side="head" />
-            <span aria-hidden="true" className="flex-none w-[7px] h-[7px] rounded-full" style={{ border: "1px dashed var(--fg-faint)" }} />
-            <CardDetailTrigger
-              oracleId={card.oracleId}
-              name={name}
-              className="text-left text-[14px] font-semibold bg-transparent border-0 p-0 cursor-pointer"
-              style={{ color: "var(--fg)", borderBottom: "1px dotted var(--accent)" }}
-            >
-              {name}
-            </CardDetailTrigger>
-            <BuyTag variant="row" price={card.price ?? null} newestAsOf={newestAsOf} />
-            {over ? (
-              <span className="font-mono text-[10px] whitespace-nowrap" style={{ color: "var(--warning)" }}>
-                {swapToolsCopy.row.over(formatLimit(tools.limitCents))}
-              </span>
-            ) : null}
-          </ReplacingLine>
-          {model ? (
-            <p className="m-0 font-mono text-[10.5px] leading-[1.5]" style={{ color: "var(--fg-muted)" }}><CopyLines lines={model.job} sep=" · " /></p>
-          ) : null}
-        </section>
+        <ReplacedCard
+          card={{ oracleId: card.oracleId, name, imageUri: card.imageUri ?? original?.imageUri ?? null }}
+          label={copy.replacing(tools.deckName)}
+          rules={original ? rulesText(original) : load.state === "failed" ? "" : null}
+          price={
+            <>
+              <BuyTag variant="row" price={card.price ?? null} newestAsOf={newestAsOf} />
+              {over ? (
+                <span className="font-mono text-[10px] whitespace-nowrap" style={{ color: "var(--warning)" }}>
+                  {swapToolsCopy.row.over(formatLimit(tools.limitCents))}
+                </span>
+              ) : null}
+            </>
+          }
+        />
 
         {/* Friends first (O1): the copy a friend could hand over comes before any card to buy instead. */}
         {settled && hasSpares ? <FriendSpareSection spares={spares} card={card} /> : null}
@@ -428,45 +400,72 @@ export function StandInsSheet({
           </div>
         ) : null}
 
-        {/* The taken state drops the lead and says why the others are put away. */}
+        {/* The taken state says why the others are put away. */}
         {taken ? (
           <p className="m-0 text-[12.5px] leading-[1.55] [text-wrap:pretty]" style={{ color: "var(--fg-muted)" }}>{copy.takenNote(name)}</p>
-        ) : null}
-        {shown?.lead && !taken ? (
-          <p className="m-0 text-[12.5px] leading-[1.55] [text-wrap:pretty]" style={{ color: "var(--fg-body)" }}><CopyLines lines={shown.lead} /></p>
+        ) : shown?.lead ? (
+          <p className="m-0 text-[12.5px] leading-[1.55] [text-wrap:pretty]" style={{ color: "var(--fg-body)" }}>{shown.lead}</p>
         ) : null}
 
-        {/* O2: with a friend's spare in hand, the sentence saying nothing cheaper exists is not drawn. */}
+        {/* O2: with a friend's spare in hand, nothing here says there is nothing cheaper. */}
         {shown?.sentence && !hasSpares ? (
           <p className="m-0 pt-[12px] border-t border-[color:var(--border)] text-[13px] leading-[1.6] [text-wrap:pretty]" style={{ color: "var(--fg-body)" }}>
             {shown.sentence}
           </p>
         ) : null}
-
-        <ArrivalOrder>{shown?.groups.map((group) => (
-          <StandInGroup
-            key={group.heading}
-            group={group}
-            keep={keep}
-            expanded={expanded.has(group.heading)}
-            fetching={fetchingAll}
-            onToggle={() => toggleGroup(group)}
+        {shown?.noneClose && !hasSpares ? (
+          <div
+            data-testid="stand-ins-none-close"
+            className="flex flex-col items-center text-center px-[20px] pt-[26px] pb-[22px] rounded-[10px] border border-[color:var(--border)]"
+            style={{ background: "var(--surface)" }}
           >
-            {(row) => (
-              taken?.addId === row.oracleId ? (
-                <TakenRow key={row.oracleId} rowRef={takenRowRef} cut={name} add={row.name} busy={undoing} error={undoFailed ? copy.undoRefused : null} onUndo={() => void undo()} />
-              ) : (
-                <StandInRow
-                  key={row.oracleId}
-                  row={row}
-                  newestAsOf={load.state === "ready" ? load.read.newestAsOf : null}
-                  take={rowTake(row)}
-                  siblings={siblings}
-                />
-              )
-            )}
-          </StandInGroup>
-        ))}</ArrivalOrder>
+            <Crown tone="quiet" />
+            <h3 className="m-0 mt-[14px] font-display font-bold text-[18px] leading-[1.25] [text-wrap:balance]" style={{ color: "var(--fg)" }}>
+              {copy.noneClose.heading}
+            </h3>
+            <p className="m-0 mt-[8px] max-w-[420px] text-[13px] leading-[1.55] [text-wrap:pretty]" style={{ color: "var(--fg-body)" }}>
+              {shown.noneClose}
+            </p>
+          </div>
+        ) : null}
+
+        <ArrivalOrder>
+          {shown && shown.picks.length > 0 ? (
+            <section aria-label={shown.heading}>
+              <SheetGroupHeading label={shown.heading} note={shown.headingNote} />
+              <ul className="m-0 p-0 list-none">
+                {shown.picks.map((row, i) => (
+                  takenRow(row) ?? (
+                    <StandInPickRow key={row.oracleId} row={row} best={i === 0} newestAsOf={listAsOf} take={rowTake(row)} siblings={siblings} />
+                  )
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {shown?.seeMore ? (
+            <section className="flex flex-col" aria-label={copy.alsoLook}>
+              {open ? <SheetGroupHeading label={copy.alsoLook} note="" /> : null}
+              {moreShown.length > 0 ? (
+                <ul className="m-0 p-0 list-none">
+                  {moreShown.map((row) => (
+                    takenRow(row) ?? <StandInMoreRow key={row.oracleId} row={row} newestAsOf={listAsOf} take={rowTake(row)} siblings={siblings} />
+                  ))}
+                </ul>
+              ) : null}
+              <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => {
+                  if (!open) captureToolEvent("stand_ins_more", { picks: STAND_IN_COUNT[shown.picks.length] });
+                  setOpen(!open);
+                }}
+                className="self-start min-h-[44px] md:min-h-[32px] bg-transparent border-0 p-0 text-[13px] font-medium cursor-pointer text-[color:var(--accent-text)] hover:text-[color:var(--accent-hover)] transition-colors"
+              >
+                {open ? copy.showFewer : shown.seeMore}
+              </button>
+            </section>
+          ) : null}
+        </ArrivalOrder>
 
         {shown?.foot && provenance ? (
           <p className="m-0 font-mono text-[9.5px] leading-[1.5]" style={{ color: "var(--fg-locked)" }}>{copy.foot(store, provenance.when)}</p>

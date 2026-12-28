@@ -57,22 +57,11 @@ describe("spellPool's label slice (the run plan's Task 5)", () => {
   };
   const compile = (roles: SpellRole[] | "any", labels: string[]) => dialect.sqlToQuery(spellPool({ ...args, roles, labels }));
 
-  // Store choice: Mana Pool renders the statement it had before stores; another store reads its own rows, its own
-  // newest snapshot, and leaves its sold-out printings out.
-  it("reads Mana Pool's table by default, and another store's own rows when given one", () => {
-    const patterns = [JSON.stringify([{ space: "role", kind: "removal" }])];
-    const base = dialect.sqlToQuery(spellPool({ ...args, roles: ["removal"], labels: patterns }));
-    const manapool = dialect.sqlToQuery(spellPool({ ...args, roles: ["removal"], labels: patterns, store: "manapool" }));
-    expect({ sql: manapool.sql, params: manapool.params }).toEqual({ sql: base.sql, params: base.params });
-    expect(base.sql).toMatch(/select max\(as_of\) as as_of from printing_prices\)/);
-    expect(base.sql.match(/from printing_prices pp/g)).toHaveLength(2);
-    expect(base.sql).not.toMatch(/printing_store_prices|sold_out/);
-
-    const tcg = dialect.sqlToQuery(spellPool({ ...args, roles: ["removal"], labels: patterns, store: "tcgplayer" }));
-    expect(tcg.sql).not.toMatch(/from printing_prices pp/);
-    expect(tcg.sql).toMatch(/from printing_store_prices where store = \$\d+\)/);
-    expect(tcg.sql.match(/and not pp\.sold_out/g)).toHaveLength(2);
-    expect(tcg.params).toContain("tcgplayer");
+  // The slices take the cards most decks play, whatever they cost: the price is read after, in the reader's store.
+  it("fills each slice by how widely a card is played, and reads no price", () => {
+    const q = compile(["removal"], [JSON.stringify([{ space: "role", kind: "removal" }])]);
+    expect(q.sql.match(/order by u\.edhrec_rank asc nulls last, u\.name/g)).toHaveLength(2);
+    expect(q.sql).not.toMatch(/printing_prices|printing_store_prices/);
   });
 
   // Unfinity's sticker sheets and Attractions are Commander-legal on Scryfall, and never one of the 99.

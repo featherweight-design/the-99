@@ -87,7 +87,7 @@
           "settle": 400
         },
         {
-          "wait": "[data-testid='stand-ins-sheet'] h4",
+          "wait": "[data-testid='stand-ins-sheet'] :is(li, [data-testid='stand-ins-none-close'])",
           "settle": 1500
         }
       ]
@@ -113,7 +113,7 @@
           "settle": 400
         },
         {
-          "wait": "[data-testid='stand-ins-sheet'] h4",
+          "wait": "[data-testid='stand-ins-sheet'] :is(li, [data-testid='stand-ins-none-close'])",
           "settle": 1500
         }
       ]
@@ -139,7 +139,7 @@
           "settle": 400
         },
         {
-          "wait": "[data-testid='stand-ins-sheet'] h4",
+          "wait": "[data-testid='stand-ins-sheet'] :is(li, [data-testid='stand-ins-none-close'])",
           "settle": 1500
         }
       ]
@@ -200,7 +200,7 @@
           "settle": 400
         },
         {
-          "wait": "[data-testid='stand-ins-sheet'] h4",
+          "wait": "[data-testid='stand-ins-sheet'] :is(li, [data-testid='stand-ins-none-close'])",
           "settle": 1500
         }
       ]

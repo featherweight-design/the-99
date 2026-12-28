@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { heldSubtypes, honestJobs, offTypeLine, rampKinds, type DeckLens } from "./honest";
-import { rankStandIns, STAND_IN_GROUP_CAP, type Candidate, type CardRow } from "./stand-ins";
+import { rankStandIns, type Candidate, type CardRow } from "./stand-ins";
 
 // The catalog's oracle text, verbatim, for the fixtures E1 names (reminders included, as stored).
 const RUNADI = {
@@ -41,7 +41,7 @@ let n = 0;
 const row = (c: typeof RUNADI): CardRow => ({
   oracleId: `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`, keywords: [], imageUri: null, ...c,
 });
-const cand = (c: CardRow): Candidate => ({ ...c, inclusion: null, synergy: null, isUniversal: false, owned: 1, free: 1, soft: 0 });
+const cand = (c: CardRow): Candidate => ({ ...c, inclusion: null, synergy: null, owned: 1, free: 1, soft: 0 });
 
 describe("honestJobs (E1)", () => {
   it("reads Runadi as tapping for mana, with counters and haste", () => {
@@ -125,8 +125,8 @@ describe("honestJobs (E1)", () => {
 describe("rankStandIns over honest jobs (E1)", () => {
   const original = row(RUNADI);
   const offer = (...cs: (typeof RUNADI)[]) => {
-    const read = rankStandIns(original, cs.map((c) => cand(row(c))), { newestAsOf: new Date(), prices: new Map() }, isType, STAND_IN_GROUP_CAP, lens("Dinosaur"));
-    return read.groups.flatMap((g) => g.rows);
+    const read = rankStandIns(original, cs.map((c) => cand(row(c))), { newestAsOf: new Date(), prices: new Map() }, isType, lens("Dinosaur"));
+    return [...read.picks, ...read.more];
   };
 
   it("drops a stand-in that keeps nothing: Warg is off Runadi's sheet (ruling d)", () => {
@@ -151,7 +151,7 @@ describe("rankStandIns over honest jobs (E1)", () => {
     expect(druid.missing).toContain("counters");
   });
 
-  it("ranks on the honest shares: the druid that keeps counters above the one that does not", () => {
-    expect(offer(WOLF_DRUID, INCUBATION).map((s) => s.card.name)).toEqual(["Incubation Druid", "Wolfkin Druid"]);
+  it("credits the honest shares: more to the druid that keeps counters than to the one that does not", () => {
+    expect(offer(INCUBATION)[0].credit).toBeGreaterThan(offer(WOLF_DRUID)[0].credit);
   });
 });
