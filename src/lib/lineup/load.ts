@@ -15,7 +15,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { db } from "../../db";
 import { cards, deckCards, deckGames, decks as decksTable } from "../../db/schema";
 import { recordSoftFailure } from "../cache/soft-failure";
-import { isLandFace } from "../cards/facet";
+import { castFaceText, isLandFace } from "../cards/facet";
 import { isBasicLand } from "../decks/grouping";
 import { jobRowsOf, jobTally, type JobRowsByCard } from "../decks/job-tally";
 import { averageManaValue } from "../decks/mana-value";
@@ -35,15 +35,15 @@ import { shortCommanderName } from "../copy/decks-builder";
 import { readCollection } from "./collection-read";
 import type { LineupBuild, LineupCollection, LineupData, LineupGame, LineupShared } from "./types";
 
-type BuildCard = { deckId: string; oracleId: string; name: string; typeLine: string; cmc: number; quantity: number; oracleText: string | null; keywords: string[]; imageUri: string | null };
+type BuildCard = { deckId: string; oracleId: string; name: string; typeLine: string; cmc: number; quantity: number; oracleText: string | null; keywords: string[]; layout: string; imageUri: string | null };
 
 /** The decks' 99s and their commanders, each one statement over every deck. */
-async function readLists(ids: string[]): Promise<{ list: BuildCard[]; commanders: Omit<BuildCard, "oracleText" | "keywords">[] }> {
+async function readLists(ids: string[]): Promise<{ list: BuildCard[]; commanders: Omit<BuildCard, "oracleText" | "keywords" | "layout">[] }> {
   const partner = alias(cards, "partner_card");
   const [list, heads] = await Promise.all([
     db.select({
       deckId: deckCards.deckId, oracleId: deckCards.oracleId, quantity: deckCards.quantity,
-      name: cards.name, typeLine: cards.typeLine, cmc: cards.cmc, oracleText: cards.oracleText, keywords: cards.keywords, imageUri: cards.imageUri,
+      name: cards.name, typeLine: cards.typeLine, cmc: cards.cmc, oracleText: cards.oracleText, keywords: cards.keywords, layout: cards.layout, imageUri: cards.imageUri,
     }).from(deckCards).innerJoin(cards, eq(cards.oracleId, deckCards.oracleId)).where(inArray(deckCards.deckId, ids)),
     db.select({
       deckId: decksTable.id,
@@ -149,7 +149,7 @@ async function readBuilds(userId: string, ids: string[], brews: ReadonlySet<stri
     const list = byDeck.get(id) ?? [];
     const priced = (c: { oracleId: string; name: string; typeLine: string; quantity: number }) => ({ ...c, price: priceFor(prices, id, c.oracleId) });
     const tally = jobTally(
-      list.filter((c) => !isLandFace(c.typeLine)).map((c) => ({ oracleId: c.oracleId, name: c.name, copies: c.quantity, role: primaryRole(c) })),
+      list.filter((c) => !isLandFace(c.typeLine)).map((c) => ({ oracleId: c.oracleId, name: c.name, copies: c.quantity, role: primaryRole({ ...c, oracleText: castFaceText(c.oracleText, c.layout) }) })),
       jobs,
     );
     const copies = (key: string) => tally.rows.find((r) => r.key === key)?.copies ?? 0;

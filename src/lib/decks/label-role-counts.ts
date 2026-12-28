@@ -8,8 +8,7 @@
 //     inside `jobRowsFor` (the Jobs card's tally uses it too), and nothing is said about it; a labeled
 //     card doing none counts toward no role. The fill, the fit score, Discover, the suggestions, the
 //     tuning candidates (`rolesByLabelElseText`) and the profile read the same single role, off the
-//     card's FRONT face, which is the one place they can differ from the strip: `card.role` reads the
-//     whole text, and differs only on an unlabeled two-faced card (one rule, 2026-11-08);
+//     card's FRONT face, and `card.role` does too (issue 3899);
 //   - lands still count by `card.role === "land"`, which is `isLandFace`, and never reach the tally.
 
 import { jobRowsFor, type JobRowsByCard } from "./job-tally";
@@ -65,6 +64,19 @@ export function roleNamedFor(
   if (!byCard || card.role === "land" || !queried?.has(card.oracleId)) return card.role;
   const rows = byCard[card.oracleId];
   return rows ? labelRolesOf(rows)[0] : card.role;
+}
+
+/**
+ * The one By role group a card is listed in: the first role its label names, so the group is always a role the strip
+ * counts it under, and `other` for a labeled card that names none. A land, or a card with no fresh label, is the
+ * classifier's `card.role` (issue 3899: a land-backed modal card sat under Ramp while the strip counted its label).
+ */
+export function roleGroupOf<R extends string>(
+  card: { oracleId: string; role: R },
+  byCard: JobRowsByCard | null | undefined,
+): R | Exclude<MixRole, "land"> | "other" {
+  const rows = card.role === "land" ? undefined : byCard?.[card.oracleId];
+  return rows ? labelRolesOf(rows)[0] ?? "other" : card.role;
 }
 
 export type RoleCounter = {

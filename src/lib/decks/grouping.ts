@@ -7,6 +7,8 @@ import { addPanelCopy } from "../copy/decks-builder";
 import type { Availability } from "./availability";
 import type { PriceFact } from "./price";
 import type { FoilFinish } from "../collection/browse";
+import type { JobRowsByCard } from "./job-tally";
+import { roleGroupOf } from "./label-role-counts";
 
 export type CardTypeGroup =
   | "Creatures" | "Instants" | "Sorceries"
@@ -331,15 +333,18 @@ export function roleGroupLabel(role: DeckDetailCard["role"]): string {
 }
 
 /** Same `compare` contract as `groupByCardType`; generic as it is, so the review page's rows
- *  group by role too (review R1, 2026-12-19). */
-export function groupByRole<T extends Pick<DeckDetailCard, "role" | "name">>(
+ *  group by role too (review R1, 2026-12-19). `byCard` is the page's label rows: a card's label decides its group
+ *  (`roleGroupOf`); absent, or when the read failed, `card.role` does. */
+export function groupByRole<T extends Pick<DeckDetailCard, "oracleId" | "role" | "name">>(
   cards: T[],
   compare?: (a: T, b: T) => number,
+  byCard?: JobRowsByCard | null,
 ): [string, T[]][] {
   const map = new Map<string, T[]>();
   for (const r of ROLE_GROUP_ORDER) map.set(r, []);
   for (const c of cards) {
-    const key = c.role in ROLE_GROUP_LABELS ? c.role : "other";
+    const role = roleGroupOf(c, byCard);
+    const key = role in ROLE_GROUP_LABELS ? role : "other";
     map.get(key)!.push(c);
   }
   const result: [string, T[]][] = [];

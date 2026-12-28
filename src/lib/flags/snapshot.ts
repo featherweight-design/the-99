@@ -65,6 +65,9 @@ export const SNAPSHOT_SQL = `select
     'userId', m.user_id, 'groupId', m.group_id
   )) from flag_group_members m), '[]'::json) as members`;
 
+/** How long the first attempt waits; a suspended database wakes well inside it. */
+const CONNECT_WAIT_MS = 4_000;
+
 let http: ReturnType<typeof neon> | null = null;
 
 /**
@@ -83,8 +86,22 @@ async function queryRows(): Promise<SnapshotRows> {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");
   http ??= neon(url);
-  const [row] = (await http.query(SNAPSHOT_SQL)) as SnapshotRows[];
+  const sqlHttp = http;
+  // A connection that never opened is asked for once more: with the database awake, one attempt can still fail to
+  // connect (three times in production, Dec 25-28), and the fallbacks would close every store's flyer page for it.
+  // The first attempt gives up after CONNECT_WAIT_MS rather than fetch's own 10 seconds. Only this statement, a read.
+  const ask = (signal?: AbortSignal) => sqlHttp.query(SNAPSHOT_SQL, [], signal ? { fetchOptions: { signal } } : {});
+  const [row] = (await ask(AbortSignal.timeout(CONNECT_WAIT_MS)).catch((error: unknown) => {
+    // not a fallback: it rethrows, or the second ask answers with the real rows (or throws in its turn).
+    if (!neverConnected(error)) throw error;
+    return ask();
+  })) as SnapshotRows[];
   return row;
+}
+
+/** The driver's words for a request that got no answer at all, a timeout included; a refused query reads otherwise. */
+function neverConnected(error: unknown): boolean {
+  return error instanceof Error && error.message.startsWith("Error connecting to database");
 }
 
 function toSnapshot(rows: SnapshotRows): SwitchSnapshot {

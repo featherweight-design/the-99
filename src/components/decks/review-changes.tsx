@@ -30,6 +30,7 @@ import type { JobRowsByCard } from "../../lib/decks/job-tally";
 import type { SourceDeckFigure } from "../../lib/decks/read";
 import type { ReleaseSource } from "../../lib/decks/pull-release";
 import { groupByCardType, groupByRole, roleGroupLabel } from "../../lib/decks/grouping";
+import { roleGroupOf } from "../../lib/decks/label-role-counts";
 import { useStoredView } from "../ui/use-stored-view";
 import { DECK_GROUPING_ARIA, DECK_GROUPING_KEY, DECK_GROUPING_LABELS, isRunGrouping } from "../../lib/copy/deck-sort";
 import { suggestedChangesV2Copy } from "../../lib/copy/suggested-changes-v2";
@@ -177,13 +178,13 @@ type ReviewGrouping = "type" | "role";
 
 /** A column's groups, by the chosen grouping. Prev/Next and the restore's focus both read the
  *  same groups the column draws, so they come from here. */
-function groupRows(rows: DraftRow[], grouping: ReviewGrouping): TypeGroup[] {
-  return grouping === "role" ? groupByRole(rows) : groupByCardType(rows);
+function groupRows(rows: DraftRow[], grouping: ReviewGrouping, labelRows: JobRowsByCard | null | undefined): TypeGroup[] {
+  return grouping === "role" ? groupByRole(rows, undefined, labelRows) : groupByCardType(rows);
 }
 
 /** The group a row is drawn under, by the same key `groupRows` returns. */
-function rowGroup(row: DraftRow, grouping: ReviewGrouping): string {
-  return grouping === "role" ? roleGroupLabel(row.role) : row.cardTypeGroup;
+function rowGroup(row: DraftRow, grouping: ReviewGrouping, labelRows: JobRowsByCard | null | undefined): string {
+  return grouping === "role" ? roleGroupLabel(roleGroupOf(row, labelRows)) : row.cardTypeGroup;
 }
 
 /**
@@ -193,8 +194,8 @@ function rowGroup(row: DraftRow, grouping: ReviewGrouping): string {
  * modal's Prev/Next walks the list the eye does, and the payload's own order is
  * not that list once the rows are grouped (by type or by role).
  */
-function orderedIds(rows: DraftRow[], grouping: ReviewGrouping): Sibling[] {
-  return groupRows(rows, grouping)
+function orderedIds(rows: DraftRow[], grouping: ReviewGrouping, labelRows: JobRowsByCard | null | undefined): Sibling[] {
+  return groupRows(rows, grouping, labelRows)
     .flatMap(([, groupRows]) => groupRows.map((r) => ({ oracleId: r.oracleId, name: r.name, imageUri: r.imageUri })));
 }
 
@@ -227,9 +228,12 @@ export function Column({
   sourceFigures,
   releaseSources,
   grouping = "type",
+  labelRows,
 }: {
   /** By type unless the reader chose By role; `/about`'s specimen passes nothing. */
   grouping?: ReviewGrouping;
+  /** The page's label rows, which decide a card's By role group (`roleGroupOf`). */
+  labelRows?: JobRowsByCard | null;
   deckId: string;
   heading: string;
   /** `--success` coming in, `--warning` going out. The direction is the one fact
@@ -504,7 +508,7 @@ export function Column({
           than chosen for it — a column whose group rhythm was 16px almost
           everywhere and 22px at the boundaries that happened to have been
           folded. One value, and it is the one the column already mostly had. */}
-      <div>{groupRows(rows, grouping).map(renderGroup)}</div>
+      <div>{groupRows(rows, grouping, labelRows).map(renderGroup)}</div>
     </section>
   );
 }
@@ -696,7 +700,7 @@ export function ReviewChanges({
   // stepping to a row three groups down is a list the reader cannot follow.
   // `outRows`, not `rows.out`: a row that has optimistically left the column is
   // not somewhere Prev/Next should be able to page back to.
-  const siblings = [...orderedIds(rows.in, grouping), ...orderedIds(outRows, grouping)];
+  const siblings = [...orderedIds(rows.in, grouping, labelRows), ...orderedIds(outRows, grouping, labelRows)];
 
   // Counted off the state's own buckets rather than off `rows.in`, because the
   // state is what every other surface's figure is counted off: the banner, this
@@ -775,7 +779,7 @@ export function ReviewChanges({
       const restoredRow = rows.out.find((row) => row.oracleId === card.oracleId);
       // Read when the write lands, from the grouping then in force: the switch is Instant and
       // can be pressed while the restore runs.
-      const groupOfRow = () => restoredRow && rowGroup(restoredRow, groupingRef.current);
+      const groupOfRow = () => restoredRow && rowGroup(restoredRow, groupingRef.current, labelRows);
       startRestore(async () => {
         addRestoredId(card.oracleId);
         let result: Awaited<ReturnType<typeof addCardToDeck>>;
@@ -1119,6 +1123,7 @@ export function ReviewChanges({
               restoreErrors={EMPTY_ERRORS}
               columnKey="in"
               grouping={grouping}
+              labelRows={labelRows}
               // Every figure on this page is the server's — the breakdown beside
               // the heading, the buy count, the row's own tag — so a pull that
               // moved a copy is read again rather than patched in place.
@@ -1143,6 +1148,7 @@ export function ReviewChanges({
               restoreErrors={restoreErrors}
               columnKey="out"
               grouping={grouping}
+              labelRows={labelRows}
               siblings={siblings}
               descriptionId={descriptionId}
               hiddenOnPhone={segmented && shownColumn !== "out"}
