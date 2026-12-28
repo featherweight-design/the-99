@@ -110,7 +110,7 @@ export const importReviewCopy = {
       title: (column: "Name" | "Quantity") => `This file has no ${column} column`,
       before: "The 99 needs a Name and a Quantity column in the first row. Most apps’ CSV exports have both. ",
       link: "How to export",
-      after: ", or paste the list instead.",
+      after: "or paste the list instead.",
     },
     /** A failed file whose header names the app it came from (`detectSource`): that app's guide, opened. */
     fromApp: {

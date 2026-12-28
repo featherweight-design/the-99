@@ -69,7 +69,7 @@ export const collectionSources = {
   another: { name: "Another app", sub: "Any CSV with a Name and a Quantity column" },
   list: { name: "A list", sub: "Paste it as it is, one card per line" },
   /** The row's toggle, said on every app row (the mock's "How to export" with a chevron). */
-  toggle: "How to export",
+  toggle: "See How to export",
   /** Moxfield's guide only: the callout's bold lead and its sentences (the mock, Collection.dc.html). */
   moxfieldNote: {
     lead: "Moxfield deck links don’t import yet.",
