@@ -12,7 +12,8 @@ vi.mock("../../app/welcome-actions", () => ({ dismissWelcomeStripAction: dismiss
 const { WelcomeStrip, resetWelcomeStripClosed, stripSpends } = await import("./welcome-strip");
 
 const AT = new Date("2026-11-20T18:00:00Z");
-const DAY = stripDay(AT);
+// The date never splits across two lines.
+const DAY = stripDay(AT).replaceAll(" ", "\u00a0");
 const facts = (over: Partial<WelcomeFacts> = {}): WelcomeFacts => ({
   lot: "held", units: 15, left: 15, expiresAtMs: AT.getTime(), days: 30, teaser: true, free: 1, ...over,
 });
@@ -34,18 +35,17 @@ beforeEach(() => {
 });
 
 describe("WelcomeStrip, by state", () => {
-  it("held: the count, the date in the reader's own day, Where they work and ✕", () => {
+  it("held: the count, the date in the reader's own day, Where they work and no ✕", () => {
     render(<main><WelcomeStrip facts={facts()} sheet={SHEET} place="first-run" /></main>);
     const s = strip()!;
-    expect(s.textContent).toContain(`15 welcome credits to try the tools, until ${DAY}.`);
+    expect(s.textContent).toContain(`15 welcome credits to use by ${DAY}.`);
     expect(within(s).getByRole("button", { name: welcomeCreditsCopy.strip.where })).toBeTruthy();
-    expect(within(s).getByRole("button", { name: "Dismiss" })).toBeTruthy();
+    expect(within(s).queryByRole("button", { name: "Dismiss" })).toBeNull();
     expect(s.getAttribute("data-welcome-strip")).toBe("held");
     expect(s.className).toContain("var(--accent-dim)");
   });
 
-  it("reward credits: shorter lines, no ✕ while any are left, and the weekly credit once they are used", () => {
-    const day = DAY.replaceAll(" ", "\u00a0");
+  it("reward credits: the same lines, no ✕ while any are left, and the weekly credit once they are used", () => {
     const text = (over: Partial<WelcomeFacts>) => {
       const { unmount } = render(<WelcomeStrip facts={facts({ units: 10, weekly: true, ...over })} sheet={SHEET} place="dashboard" />);
       const s = strip()!;
@@ -54,24 +54,36 @@ describe("WelcomeStrip, by state", () => {
       return seen;
     };
     const held = text({ left: 10 });
-    expect(held[0]).toContain(`10 welcome credits to use by ${day}.`);
+    expect(held[0]).toContain(`10 welcome credits to use by ${DAY}.`);
     expect(held[1]).toBe(false);
-    expect(text({ lot: "partly", left: 6 })[0]).toContain(`6 of 10 welcome credits left, until ${day}.`);
+    expect(text({ lot: "partly", left: 6 })[0]).toContain(`6 of 10 welcome credits left, until ${DAY}.`);
     expect(text({ lot: "expiring", left: 4, days: 2 })[0]).toContain("4 welcome credits expire in 2 days.");
     const used = text({ lot: "usedUp", left: 0, teaser: false });
     expect(used[0]).toContain(welcomeCreditsCopy.strip.freeBack(1, true));
     expect(used[1]).toBe(true);
   });
 
+  it("a daily lot closes only once it is used up, as a weekly one does", () => {
+    const closes = (over: Partial<WelcomeFacts>) => {
+      const { unmount } = render(<WelcomeStrip facts={facts(over)} sheet={SHEET} place="dashboard" />);
+      const seen = within(strip()!).queryByRole("button", { name: "Dismiss" }) !== null;
+      unmount();
+      return seen;
+    };
+    expect(closes({ lot: "partly", left: 9 })).toBe(false);
+    expect(closes({ lot: "expiring", left: 9, days: 3 })).toBe(false);
+    expect(closes({ lot: "usedUp", left: 0 })).toBe(true);
+  });
+
   it("partly spent says what is left", () => {
     render(<WelcomeStrip facts={facts({ lot: "partly", left: 9 })} sheet={SHEET} place="dashboard" />);
-    expect(strip()!.textContent).toContain(`9 of your 15 welcome credits are left, until ${DAY}.`);
+    expect(strip()!.textContent).toContain(`9 of 15 welcome credits left, until ${DAY}.`);
   });
 
   it("expiring: border, mark and count in --warning, never --danger", () => {
     render(<WelcomeStrip facts={facts({ lot: "expiring", left: 9, days: 3 })} sheet={SHEET} place="dashboard" />);
     const s = strip()!;
-    expect(s.textContent).toContain(`9 welcome credits expire in 3 days, on ${DAY}.`);
+    expect(s.textContent).toContain("9 welcome credits expire in 3 days.");
     expect(s.className).toContain("var(--warning)");
     expect(s.innerHTML).not.toContain("--danger");
     expect(within(s).getByText("9 welcome credits").className).toContain("var(--warning)");
@@ -113,7 +125,7 @@ describe("WelcomeStrip, by state", () => {
 
 describe("WelcomeStrip, presses", () => {
   it("✕ calls the dismissal and hides the strip", async () => {
-    render(<WelcomeStrip facts={facts()} sheet={SHEET} place="first-run" />);
+    render(<WelcomeStrip facts={facts({ lot: "usedUp", left: 0 })} sheet={SHEET} place="first-run" />);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     });
@@ -122,12 +134,12 @@ describe("WelcomeStrip, presses", () => {
   });
 
   it("a re-mount in the same document stays closed", async () => {
-    const first = render(<WelcomeStrip facts={facts()} sheet={SHEET} place="first-run" />);
+    const first = render(<WelcomeStrip facts={facts({ lot: "usedUp", left: 0 })} sheet={SHEET} place="first-run" />);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     });
     first.unmount();
-    render(<WelcomeStrip facts={facts()} sheet={SHEET} place="first-run" />);
+    render(<WelcomeStrip facts={facts({ lot: "usedUp", left: 0 })} sheet={SHEET} place="first-run" />);
     expect(strip()).toBeNull();
   });
 

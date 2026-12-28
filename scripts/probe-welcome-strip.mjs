@@ -7,7 +7,7 @@
 //   - `Where they work` opens the sheet in the shipped SocialModal, by deck state: before a collection the lock line and
 //     no Try it; cards and no deck, Help me choose first with Try it and the reason line once. The teaser draws from Home.
 //   - The /credits Welcome cell names the date and opens the same sheet WITHOUT the teaser.
-//   - ✕ hides the strip, writes `user_prefs.welcome_strip_dismissed_at`, and a reload draws none. That the cell still
+//   - No ✕ while credits are left. Once they are used up, ✕ hides the strip, writes `user_prefs.welcome_strip_dismissed_at`, and a reload draws none. That the cell still
 //     opens the sheet after a dismissal is not pressed here: `Balance` takes no dismissal at all, so nothing it
 //     draws can depend on one.
 //
@@ -151,7 +151,7 @@ async function firstRun(browser, w, email) {
     if (!memoWaited) { memoWaited = true; await waitOutSwitchMemo(page, BASE); }
     const strip = await homeStrip(page, w, "first-run Home");
     const text = (await strip.textContent()) ?? "";
-    check(text.includes("15 welcome credits to try the tools, until"), `${w.name} first-run: the held line`, text.slice(0, 80));
+    check(/15 welcome credits to use by [A-Z][a-z]{2}\u00a0\d/.test(text), `${w.name} first-run: the held line`, text.slice(0, 80));
     const dialog = await openSheetFrom(page, strip, "first-run");
     check((await dialog.getAttribute("aria-labelledby")) !== null && (await dialog.textContent()).includes("Where credits work"), `${w.name} first-run: Where they work opens the sheet`, "dialog");
     check(await dialog.locator("[data-credits-line=lock]").count() === 1, `${w.name} first-run: the lock line once`, `${await dialog.locator("[data-credits-line]").count()} line(s)`);
@@ -203,8 +203,11 @@ async function dashboard(browser, w, email) {
     await fromCell.waitFor({ state: "detached", timeout: 5_000 });
     await page.waitForTimeout(800);
 
-    // ✕: hidden on the press, written, and gone after a reload.
-    const again = await homeStrip(page, w, "dashboard, before ✕");
+    // No ✕ while credits are left. Used up (the whole lot taken back, put right by the caller), ✕ is hidden on the press,
+    // written, and gone after a reload.
+    check(await (await homeStrip(page, w, "dashboard, credits left")).getByRole("button", { name: "Dismiss" }).count() === 0, `${w.name} no ✕ while credits are left`, "none");
+    await sql`update credit_grants set revoked_units = units where user_id = ${await userIdOf(email)} and source = 'welcome'`;
+    const again = await homeStrip(page, w, "dashboard, used up");
     await again.getByRole("button", { name: "Dismiss" }).click();
     await onPage(page, STRIP).waitFor({ state: "detached", timeout: 5_000 });
     check(true, `${w.name} ✕ hides the strip`, "hidden");
@@ -292,7 +295,8 @@ try {
               limit 12`;
     for (const w of WIDTHS) {
       await dashboard(browser, w, email);
-      // Back to undismissed for the next width (and for a kept account's contact sheet).
+      // Back to undismissed, with its credits, for the next width (and for a kept account's contact sheet).
+      await sql`update credit_grants set revoked_units = 0 where user_id = ${userId} and source = 'welcome'`;
       await sql`update user_prefs set welcome_strip_dismissed_at = null where user_id = ${userId}`;
     }
     // A deck in: every row can open.
