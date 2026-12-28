@@ -53,6 +53,10 @@ export function parsePreconsAnnouncedCookie(raw: string | undefined | null): "op
   return raw === "open" || raw === "closed" ? raw : null;
 }
 
+/** The order the reader last chose on `/decks`, mirrored from localStorage (`DECK_SORT_KEY`), so a full page load (the
+ *  first visit after a release always is one) is drawn in that order rather than in the default first. Parsed with `deckSortFromParams`. */
+export const DECKS_SORT_COOKIE = "decks_sort";
+
 /** A year: the preference outlives a session, and a stale one costs only a flip. */
 const MAX_AGE_S = 60 * 60 * 24 * 365;
 

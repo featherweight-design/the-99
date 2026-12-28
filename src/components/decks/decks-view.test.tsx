@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 
 const routerStub = vi.hoisted(() => ({ refresh: vi.fn() }));
 // Hoisted so a test can make the move refuse: the create-from-move path reads
@@ -1056,6 +1057,28 @@ describe("DecksView remembers the order", () => {
     localStorage.setItem("the99:decks:sort", "name");
     renderWide(view(threeDecks()));
     expect(namesInOrder()).toEqual(["Atraxa", "Míriel", "Zur"]);
+  });
+
+  // A full page load, which the first visit after a release always is: the server cannot read storage, so without the
+  // cookie its HTML held the default order and the reader watched it change (Hugh, 2026-12-28).
+  it("draws the stored order in the server's HTML, under the URL's", () => {
+    const order = (html: string) =>
+      ["Atraxa", "Míriel", "Zur"].sort((a, b) => html.indexOf(`>${a}<`) - html.indexOf(`>${b}<`));
+    const stored = <DecksView decks={threeDecks()} folders={[]} shopping={SHOPPING} buildable={9} cards={1284} now={NOW} storedSort="name" />;
+    expect(order(renderToString(stored))).toEqual(["Atraxa", "Míriel", "Zur"]);
+    expect(order(renderToString(view(threeDecks())))).toEqual(["Zur", "Atraxa", "Míriel"]);
+
+    window.history.replaceState(null, "", "/decks?sort=newest");
+    expect(order(renderToString(stored))).toEqual(["Zur", "Míriel", "Atraxa"]);
+  });
+
+  it("mirrors the stored order and every new choice into the cookie the server reads", () => {
+    localStorage.setItem("the99:decks:sort", "name");
+    renderWide(view(threeDecks()));
+    expect(document.cookie).toContain("decks_sort=name");
+    fireEvent.click(sortTrigger());
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Newest" }));
+    expect(document.cookie).toContain("decks_sort=newest");
   });
 
   it("keeps an explicit `lastPlayed` on the URL through a filter click", () => {

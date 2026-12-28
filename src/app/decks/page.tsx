@@ -1,6 +1,7 @@
 // /decks — the deck list. This authenticates and loads; `DecksView` owns the
 // filters, the order and the URL that carries both.
 import { perfRoute } from "../../lib/perf/timing";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireUserId } from "../../lib/auth";
 import { readPreconSummary } from "../../lib/precons/summary";
@@ -10,7 +11,8 @@ import { guidedTried } from "../../lib/guided/tried";
 import { listFolders } from "../../lib/decks/folders";
 import { loadShoppingRollup } from "../../lib/decks/shopping-rollup";
 import { selectParamSuffix } from "../../lib/decks/selection-param";
-import { DEFAULT_DECK_SORT } from "../../lib/decks/sort";
+import { DEFAULT_DECK_SORT, deckSortFromParams } from "../../lib/decks/sort";
+import { DECKS_SORT_COOKIE } from "../../components/ui/view-cookie";
 import { getCollectionStats } from "../../lib/home/summary";
 import { cachePageForUser } from "../../lib/cache/page-cache";
 import { getRankedList } from "../../lib/recs/ranked-list";
@@ -56,6 +58,9 @@ export default async function DecksPage({
   }
 
   const userId = await requireUserId();
+  // The order this browser stored, a hint only (anything that is not an order reads as absent). Outside the cached payload:
+  // the server draws the same decks in the reader's order.
+  const storedSort = deckSortFromParams((await cookies()).get(DECKS_SORT_COOKIE)?.value);
   // The reader's resolved switches, once for the whole render: every switch below, the cached
   // payload's key and its load all decide from this one env.
   const env = await requestFlags(userId);
@@ -195,6 +200,7 @@ export default async function DecksPage({
         guidedMoment={decks.length > 0 && data.triedGuided === false}
         buildable={data.buildable}
         cards={data.cards}
+        storedSort={storedSort}
         // One clock for the whole page, read on the server. Every relative date
         // below agrees because they are all measured against this instant.
         now={now.toISOString()}

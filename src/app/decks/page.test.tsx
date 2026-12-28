@@ -29,6 +29,10 @@ const lineup = vi.hoisted(() => ({ read: vi.fn(async (): Promise<unknown> => nul
 vi.mock("../../lib/lineup/cached", () => ({ readLineupCached: lineup.read }));
 const history = vi.hoisted(() => ({ load: vi.fn(async (..._a: unknown[]): Promise<unknown> => null) }));
 vi.mock("../../lib/games/history", () => ({ loadGameHistory: history.load }));
+const jar = vi.hoisted(() => ({ sort: undefined as string | undefined }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: (name: string) => (name === "decks_sort" && jar.sort !== undefined ? { name, value: jar.sort } : undefined) }),
+}));
 vi.mock("../../lib/zone/server", () => ({ resolveZone: async () => "America/Denver" }));
 
 const { default: DecksPage } = await import("./page");
@@ -39,11 +43,12 @@ const visit = async (searchParams: Record<string, string> = {}) => {
   const children = ((await DecksPage({ searchParams: Promise.resolve(searchParams) })) as ReactElement<{ children: ReactElement[] }>).props.children;
   // The view sits inside the page's ZoneProvider (the fragment's last child), then its StoreProvider.
   const provider = children[children.length - 1] as ReactElement<{ children: ReactElement }>;
-  return (provider.props.children as ReactElement<{ children: ReactElement }>).props.children as ReactElement<{ lineup?: { data: unknown; view: string } | null; games?: { data: { games: unknown[]; next: string | null; aggregates: Record<string, unknown>; filter?: unknown } | null; failed: boolean } | null }>;
+  return (provider.props.children as ReactElement<{ children: ReactElement }>).props.children as ReactElement<{ storedSort?: string | null; lineup?: { data: unknown; view: string } | null; games?: { data: { games: unknown[]; next: string | null; aggregates: Record<string, unknown>; filter?: unknown } | null; failed: boolean } | null }>;
 };
 
 beforeEach(() => {
   stub.env = {};
+  jar.sort = undefined;
   lineup.read.mockClear();
   rollup.load.mockClear();
   reader.store.mockReset();
@@ -57,6 +62,16 @@ describe("/decks' commander address", () => {
     const lands = (sp: Record<string, string>) => visit(sp).then(() => null, (e: { digest?: string }) => e.digest);
     expect(await lands({ commander: "c1", strategy: "boss-1" })).toContain("/decks/new?commander=c1&strategy=boss-1;");
     expect(await lands({ commander: "c1", strategy: "" })).toContain("/decks/new?commander=c1;");
+  });
+});
+
+describe("/decks' stored order", () => {
+  it("hands the view the cookie's order, and none for a missing or unknown one", async () => {
+    expect((await visit()).props.storedSort).toBeNull();
+    jar.sort = "bracketAsc";
+    expect((await visit()).props.storedSort).toBe("bracketAsc");
+    jar.sort = "popularity";
+    expect((await visit()).props.storedSort).toBeNull();
   });
 });
 
