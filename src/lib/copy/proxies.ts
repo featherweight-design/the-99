@@ -272,7 +272,7 @@ export const proxyCopy = {
     // Has decks, proxies none of them.
     heading: "You’re not printing anything",
     body:
-      "When a card in a deck is too expensive to buy, or two decks want the one copy you have, mark one of them as a proxy from the card’s sheet. It lands here.",
+      "When a card in a deck is too expensive to buy or two decks want the one copy, mark one of them as a proxy on the card’s sheet from within the deck.",
     action: "Go to your decks",
     // No decks at all. The only branch with a filled button, because here there genuinely
     // is one next act.
