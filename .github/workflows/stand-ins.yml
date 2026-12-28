@@ -1,0 +1,114 @@
+name: Stand-ins read
+
+# Reads each expensive card once with a model and stores its cheaper stand-ins (docs/agents/stand-ins-read.md).
+#
+# STAGING ONLY for the read, then a COPY to production that calls no model: pay once (Hugh, 2026-09-26).
+# The first full read is dispatched by hand (`build`), checked on staging, then copied by hand (`copy`).
+# The schedule is the check for new cards and cards risen to $10: it does nothing until the full read has run,
+# and stops at $1 a week. Both caps are in code (src/lib/swaps/read-plan.ts); nothing here can raise them.
+on:
+  schedule:
+    # Wednesdays at 21:43 UTC, the day after `Card labels`, so a new set's cards have their labels when they are shortlisted.
+    - cron: '43 21 * * 3'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'dry-run prices the full read and writes nothing. build sends and collects it (spends, up to the $10 cap in code). copy installs staging lists on production (spends nothing).'
+        required: true
+        type: choice
+        options: [dry-run, build, copy]
+        default: dry-run
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: ${{ github.event_name == 'schedule' || github.event.inputs.action != 'copy' }}
+    runs-on: ubuntu-latest
+    concurrency:
+      # One at a time, and never canceled: an abort between sending a batch and recording it is the one window that costs twice.
+      group: stand-ins-read
+      cancel-in-progress: false
+    # A run that times out leaves its batch recorded: dispatch again to collect it.
+    timeout-minutes: 340
+    environment: catalog-staging
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The commit staging has deployed and migrated, never code ahead of staging's database (docs/agents/ops.md).
+          ref: staging-deployed
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Read the cards
+        env:
+          DATABASE_URL: ${{ secrets.CATALOG_DATABASE_URL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ACTION: ${{ github.event.inputs.action || 'weekly' }}
+          # The staging branch, asserted by `neon.branch_id`: the script refuses any other database.
+          STAGING_BRANCH: br-polished-pond-a6e63y0b
+        run: |
+          run_id="standins-full"
+          [ "$ACTION" = "weekly" ] && run_id="standins-weekly-$(date -u +%G-W%V)"
+          args=("--branch=$STAGING_BRANCH" "--run=$run_id")
+          [ "$ACTION" != "dry-run" ] && args+=("--spend")
+          echo "### Stand-ins read: \`$run_id\`, $ACTION" >> "$GITHUB_STEP_SUMMARY"
+          # 0 is done, 75 is more to do (a batch is out, or another wave is owed), anything else stops for a look.
+          for attempt in $(seq 1 150); do
+            set +e
+            pnpm --silent db:build:stand-ins "${args[@]}" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+            code=${PIPESTATUS[0]}
+            set -e
+            [ "$code" -eq 75 ] || exit "$code"
+            sleep 120
+          done
+          echo "Still processing. Nothing is sent twice: dispatch again to collect." | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 1
+
+  copy:
+    needs: build
+    # By hand it runs alone; on the schedule it follows the check.
+    if: ${{ !cancelled() && ((github.event_name == 'schedule' && needs.build.result == 'success') || github.event.inputs.action == 'copy') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: catalog-production
+    concurrency:
+      group: stand-ins-copy
+      cancel-in-progress: false
+    defaults:
+      run:
+        shell: bash
+    env:
+      CATALOG_COPY_SOURCE_URL: ${{ secrets.CATALOG_COPY_SOURCE_URL }}
+      CATALOG_COPY_TARGET_URL: ${{ secrets.CATALOG_DATABASE_URL }}
+      # Production's Neon branch. A guard, not a credential: the target must report exactly this.
+      CATALOG_COPY_TARGET_BRANCH: br-noisy-violet-a6vw4ess
+      # `src/db` throws at load without this; nothing queries through it.
+      DATABASE_URL: ${{ secrets.CATALOG_DATABASE_URL }}
+    steps:
+      - name: Fail loudly without the copy secret
+        run: |
+          if [ -z "$CATALOG_COPY_SOURCE_URL" ]; then
+            echo "::error::CATALOG_COPY_SOURCE_URL is not set in the catalog-production environment."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          ref: staging-deployed
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Copy the lists to production
+        run: |
+          echo "### Stand-ins copy: staging to \`catalog-production\`" >> "$GITHUB_STEP_SUMMARY"
+          pnpm --silent db:copy:stand-ins 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
