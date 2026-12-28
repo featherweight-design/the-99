@@ -19,7 +19,7 @@ export const settingsCopy = {
     fewer: "Fewer",
     more: "More",
     keptHead: (spareCount: number) => (spareCount > 0 ? `Kept back · ${spareCount}` : "Kept back"),
-    keptExplain: "Never offered, however many spares you have.",
+    keptExplain: "Never offered, no matter many spares you have.",
     search: "Keep a card back…",
     searchLabel: "Keep a card back: search your spare cards",
     noMatch: "None of your spare cards match.",
@@ -33,7 +33,7 @@ export const settingsCopy = {
   decks: {
     head: "Your decks",
     explain: "What friends see on your Decks tab.",
-    see: { name: "Friends can see my decks", line: "Each deck’s name, commander, and whole list." },
+    see: { name: "Friends can see my decks", line: "Each deck’s name, commander, and card list." },
     unfinished: { name: "Include drafts and decks I’m building", line: "Off: a deck shows once its list is full and committed." },
     foot: "To keep one deck to yourself, select “Hidden from friends” in its ⋯ menu.",
     failed: "We couldn’t save that. Try again.", // toast, role alert
@@ -41,7 +41,7 @@ export const settingsCopy = {
   // Cart on your wishlist (call 1): after Spares. The switch, the From row's deck picker (`wishlistDecksPanelCopy`) and the foot.
   wishlist: {
     head: "Wishlist",
-    explain: "Friends see your wishlist, and their spares are matched against it.",
+    explain: "Friends see your wishlist, their spares are matched against it.",
     sync: {
       name: "Keep my shopping on my wishlist",
       line: "Cards in Shopping for all decks go on your wishlist and automatically follow updates to the deck.",

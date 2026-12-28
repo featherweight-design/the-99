@@ -61,7 +61,7 @@ export const accountCopy = {
 
   del: {
     label: "Delete account",
-    line: "Erases your Collection, decks and everything else, at once. It can’t be undone.",
+    line: "Erases your Collection, decks, and everything else, at once. This cannot be undone.",
     open: "Delete account…",
 
     /** D1, the modal's first screen. */
