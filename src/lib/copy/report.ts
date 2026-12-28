@@ -49,7 +49,7 @@ export const reportCopy = {
 // The sheet's Close, Try again, Sending… and the "optional" tag are `reportCopy`'s.
 export const checkInCopy = {
   title: "How’s it going?",
-  intro: "You’ve been with The 99 for a couple of weeks. Three quick questions, and your answers steer what we improve next.",
+  intro: "You’ve been with The 99 for a couple of weeks and we want your feedback! Three quick questions, and your answers will help guide what we do next.",
   rating: "How’s it working for you?",
   /** One word per card of the hand, by index; the stored rating stays 1 to 5. */
   ratingWords: ["Rough", "Meh", "Okay", "Good", "Love it"],
