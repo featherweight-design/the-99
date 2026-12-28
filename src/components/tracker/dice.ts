@@ -47,6 +47,8 @@ type Box = {
   getNotationVectors: (notation: string, ...args: unknown[]) => { vectors: Vector[] };
   box_body: Record<"topWall" | "bottomWall" | "leftWall" | "rightWall", { position: { x: number; y: number } }>;
   display: { currentWidth: number; currentHeight: number; aspect: number };
+  /** Sizes the camera, the canvas and the walls to the container; the library calls it itself only on a window resize. */
+  setDimensions: (size: Point) => void;
 };
 type Scene = { el: HTMLDivElement; box: Box };
 
@@ -69,6 +71,8 @@ const MAX_TRIES = 60;
 const DIE_RADIUS = 55;
 /** Centre-to-centre distance two settled dice keep, in die radii (touching is 2). */
 const GAP_RADII = 2.27;
+/** The least side, in px, of an element dice are thrown over: two dice across. Any less and its walls stand closer together than a die. */
+const MIN_HOST = 4 * DIE_RADIUS;
 /** Throw speed per pixel from the thrower to its aim, its spread of angle and its jitter (measured on the library's physics). */
 const SPEED = 3;
 const SPEED_JITTER = 0.12;
@@ -90,7 +94,7 @@ function hasWebGL(): boolean {
 
 /**
  * The one dice scene, made on first use and kept: the library has no teardown and adds a resize listener per instance,
- * so it lives in a fixed layer on `document.body` that is shown only while a roll is on screen. Null when it cannot run.
+ * so it lives in a fixed layer on `document.body`, lent to a host for its roll (`placeLayer`), that is shown only while a roll is on screen. Null when it cannot run.
  */
 function getScene(): Promise<Scene | null> {
   if (reducedMotion() || !hasWebGL()) return Promise.resolve(null);
@@ -130,6 +134,22 @@ function getScene(): Promise<Scene | null> {
       return null;
     });
   return scene;
+}
+
+/**
+ * Lays the layer over the whole window, or over `host` alone (the landing demo's table, a part of its page). The walls stand at the
+ * layer's own edges, so the dice stay inside whatever it covers. A host that has left the page, or is too small to throw a die in, is
+ * passed over for the window.
+ */
+function placeLayer({ el, box }: Scene, host: HTMLElement | null) {
+  const roomy = host?.isConnected && Math.min(host.clientWidth, host.clientHeight) >= MIN_HOST;
+  const home = roomy ? host : document.body;
+  if (el.parentElement !== home) {
+    el.style.position = home === document.body ? "fixed" : "absolute";
+    home.append(el);
+  }
+  const { clientWidth: x, clientHeight: y } = el;
+  if (box.display.currentWidth * 2 !== x || box.display.currentHeight * 2 !== y) box.setDimensions({ x, y });
 }
 
 /** Draws each die's start and velocity from its aim: a throw from the thrower's seat toward a point in front of it. */
@@ -291,13 +311,15 @@ export function warmDice() {
 /**
  * Throws dice that land on `results` (one die each) and resolves true once they settle, or false at once when the scene
  * cannot run, so the caller shows the plain result straight away. With `aim` (one per die) each die is thrown from its
- * own start toward its own point and the settled dice are kept apart (`installAimedThrow`).
+ * own start toward its own point and the settled dice are kept apart (`installAimedThrow`). With `host` (a positioned
+ * element) they are thrown over that element and stay inside it, unless it is too small to throw in (`placeLayer`).
  */
-export async function throwDice(kind: DieKind, results: readonly number[], aim?: readonly Aim[]): Promise<boolean> {
+export async function throwDice(kind: DieKind, results: readonly number[], aim?: readonly Aim[], host: HTMLElement | null = null): Promise<boolean> {
   const s = await getScene();
   if (!s) return false;
   try {
     s.box.clearDice();
+    placeLayer(s, host);
     [POINTS_ATTR, TRIES_ATTR, RADIUS_ATTR].forEach((a) => s.el.removeAttribute(a));
     s.el.style.visibility = "visible";
     aims = aim ?? null;
@@ -313,18 +335,19 @@ export async function throwDice(kind: DieKind, results: readonly number[], aim?:
   }
 }
 
-/** Clears the dice and hides the layer: the roll's overlay closing. */
+/** Clears the dice, hides the layer and takes it back out of any host, which may be leaving the page: the roll's overlay closing. */
 export function hideDice() {
   void scene?.then((s) => {
     if (!s) return;
     s.box.clearDice();
     s.el.style.visibility = "hidden";
+    placeLayer(s, null);
   });
 }
 
 /**
  * Where each thrown die came to rest, in viewport pixels: its centre projected through the scene's camera onto the
- * fixed full-screen layer. Empty with no scene. Read once the throw settles, so a tap on a die can roll again (bug 9).
+ * layer. Empty with no scene. Read once the throw settles, so a tap on a die can roll again (bug 9).
  */
 export async function diePoints(): Promise<{ x: number; y: number }[]> {
   const s = await scene;

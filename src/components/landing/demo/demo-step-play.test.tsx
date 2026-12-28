@@ -56,4 +56,14 @@ describe("StepPlay", () => {
     expect(screen.getByTestId("dice-roll").closest("[style*='scale(']")).toBeNull();
     expect(screen.getAllByTestId("tracker-panel")[0].closest("[style*='scale(']")).not.toBeNull();
   });
+
+  it("keeps a roll to the table: its result is placed on the table, not on the window", async () => {
+    render(<StepPlay data={data} />);
+    fireEvent.click(screen.getByTestId("strip-dice"));
+    fireEvent.click(screen.getByRole("menuitem", { name: trackerCopy.dice.d20Aria }));
+    const result = (await screen.findByTestId("dice-value")).parentElement!.parentElement!;
+    expect(result).toHaveClass("absolute");
+    expect(result).not.toHaveClass("fixed");
+    expect(screen.getByTestId("demo-play")).toContainElement(result);
+  });
 });
