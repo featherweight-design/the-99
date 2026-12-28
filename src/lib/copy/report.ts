@@ -10,11 +10,11 @@ export const reportCopy = {
   aboutLine: "Tell us what happened and we’ll look.",
   aboutPress: "Report a problem",
   title: "Report a problem",
-  intro: "Tell us what you saw. We’ll fix what we can.",
+  intro: "Tell us what you saw and we’ll triage for a fix if necessary.",
   what: "What happened?",
   whatPlaceholder: "What went wrong, in a sentence or two",
   doing: "What were you doing?",
-  doingPlaceholder: "Which deck or page, and what you pressed",
+  doingPlaceholder: "Which deck or page, and what actions you were taking",
   optional: "optional",
   attach: "We add the page you were on, your device, and the error code if there was one.",
   // Signed out only, between the attachment line and Send (small items 9, A2; copy-reviewed). The number is the sweep's own constant.
