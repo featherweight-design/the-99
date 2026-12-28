@@ -53,6 +53,12 @@ The bar's All lines button (`all-lines.tsx`, `lines.ts`) lists every editable li
 
 A feature post's `note` and `went` (`news-posts.ts`, `isProse` in `validate.ts`) are one row each, with a blank line between paragraphs. A press on any paragraph opens the whole piece in a writing box (`prose-field.tsx`), so paragraphs can be added, moved and taken away. `settled` keeps one blank line between them, and `MAX_PROSE` is the cap. Handoff: none; it is an admin-only field.
 
+Any other line that holds a blank line (the landing demo's steps) stays in the ordinary field: its breaks can be kept or taken out, and a new kind cannot be added (`keepBreaks`, `problems`).
+
+## Every line in reach
+
+New copy must be editable on the page (Hugh, 2026-12-28). `pnpm check:copy-sheet-roundtrip` (CI) draws every line of 20 letters or more with its fill-ins filled and fails when `matchText` does not find it, or when `problems` would refuse any edit to it (`scripts/lib/copy-sheet/reach.mts`). It cannot see how a component splits a line up; a shorter line that loses to another template is reached from All lines.
+
 ## Preview screens
 
 `/preview/screens` (admin only, linked from Admin › Today) opens the screens a writer cannot reach on their own account: signed out, empty, shown once, broken, and both sides of open sign-up. `src/lib/preview/screens.ts` lists each screen and its states; `src/components/preview/draw-screen.tsx` draws the app's own component for each from sample data, so the editor's rows are the ones players read. `PreviewStage` stops presses, submits, drops and keys before the component sees them (never `inert`, which the editor skips), so nothing is saved or sent. A screen whose component draws every state is one line in that file's `AREAS`; the rest are cases in its `switch`. The app's own emails (invite, code, launch, problem report) are drawn from their real builders in `draw-emails.tsx`, with the inbox lines, the plain-text version's own words and the picture alts around them; Clerk's emails are set in Clerk, and words inside the launch email's feature pictures are pixels. Delete account, the push steps, the install sheet and the check-in are dialogs, which keep their presses: Delete account's `preview` returns before every Clerk call and never holds the real action. The four sign-in and join flows take a `preview` prop naming the moment they open on, and ask Clerk nothing while they hold one.

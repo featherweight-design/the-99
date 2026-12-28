@@ -82,8 +82,23 @@ describe("matchText", () => {
     expect(matchText(i, "Back to start").map((m) => `${m.row.key}:${m.how}`)).toEqual(["x#2:exact", "x#1:pattern"]);
   });
 
-  it("does not run patterns on a long line", () => {
+  it("does not let a short template claim a long text", () => {
     expect(keys(`Last active ${"x".repeat(300)}`)).toEqual([]);
+  });
+
+  it("finds a long line that holds fill-ins, and reads them", () => {
+    const words = "Zork plinth frobozz quendor ".repeat(12);
+    const long = row("a#long", `{who} ${words}\n\nThen {n} ${words}`, ["who", "n"]);
+    const drawn = `Wren ${words}\n\nThen 12 ${words}`;
+    expect(matchText(indexRows([long, row("a#any", "{a} plinth {b}", ["a", "b"])]), drawn).map((m) => m.row.key)).toEqual(["a#long"]);
+    expect(fillValues(long, drawn)).toEqual({ who: "Wren", n: "12" });
+  });
+
+  it("wants something in every fill-in, and the fixed words in order", () => {
+    const i = indexRows([row("a#mid", "Fixture {a} holds {b} picks", ["a", "b"])]);
+    expect(matchText(i, "Fixture x holds holds 2 picks")).toHaveLength(1);
+    expect(matchText(i, "Fixture  holds 2 picks")).toEqual([]);
+    expect(matchText(i, "Fixture x holds picks")).toEqual([]);
   });
 
   it("matches nothing for empty text", () => {

@@ -32,6 +32,13 @@ describe("scanPage", () => {
     expect(scanPage(i).map((e) => e.matches[0].row.key).sort()).toEqual(["a#add", "a#card"]);
   });
 
+  it("finds a paragraph longer than 300 characters that holds a fill-in, in pieces of text side by side", () => {
+    const words = "zork plinth frobozz quendor ".repeat(14).trim();
+    const i = indexRows([{ ...row("a#long", `{who} ${words}`), placeholders: ["who"] }]);
+    document.body.innerHTML = `<p><b>Wren</b> ${words}</p>`;
+    expect(scanPage(i).map((e) => e.matches[0].row.key)).toEqual(["a#long"]);
+  });
+
   it("marks a read-only row", () => {
     document.body.innerHTML = `<p>Fixed words</p>`;
     expect(scanPage(index)[0].readOnly).toBe("edit in code: built by x");
