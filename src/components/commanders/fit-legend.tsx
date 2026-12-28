@@ -6,7 +6,7 @@
 // row (margin-left:auto) while the panel sits below it, and both read the same open boolean.
 // Two instances render at once — one per width — and each holds its own state.
 
-import { useId, useState } from "react";
+import { Fragment, useId, useState } from "react";
 import { explainedCopy } from "../../lib/copy/commander-explained";
 // Pool's paragraph quotes the threshold at which the segment fills. It comes from the
 // scoring module rather than the copy so the sentence cannot outlive the arithmetic.
@@ -180,22 +180,38 @@ export function FitLegend({ segments, score, width, defaultOpen = false }: FitLe
               </div>
             );
           })}
-          <p
-            className={`font-mono m-0 ${isPhone ? "" : "col-span-full"}`}
-            style={{
-              marginTop: isPhone ? 0 : 14,
-              fontSize: isPhone ? 10.5 : 11,
-              color: "var(--fg-faint)",
-              lineHeight: 1.5,
-            }}
-          >
-            {explainedCopy.key.sum(
-              segments.map((s) => s.points),
-              score,
-            )}
-          </p>
+          <ScoreSum segments={segments} score={score} />
         </div>
       )}
     </>
+  );
+}
+
+/** The key's closing line: the points above, added up. Each figure keeps its segment's swatch, and the total takes the
+    headline score's face, so the sum reads as the number at the top of the box. Spoken as one sentence. */
+function ScoreSum({ segments, score }: { segments: FitLegendSegment[]; score: number }) {
+  return (
+    <div className="col-span-full flex items-center rounded-[8px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)] px-[14px] py-[12px]">
+      <p className="sr-only">{explainedCopy.key.sum(segments.map((s) => s.points), score)}</p>
+      <div
+        aria-hidden
+        className="flex items-baseline gap-[9px] font-mono text-[17px] font-medium leading-none text-[color:var(--fg)] md:gap-[12px]"
+      >
+        {segments.map((seg, i) => (
+          <Fragment key={seg.key}>
+            {i > 0 && <span className="text-[color:var(--fg-muted)]">+</span>}
+            <span className="flex items-center gap-[6px]">
+              <span
+                className="block size-[10px] shrink-0 rounded-[3px]"
+                style={{ background: SEGMENT_COLORS[seg.key] }}
+              />
+              {seg.points}
+            </span>
+          </Fragment>
+        ))}
+        <span className="text-[color:var(--fg-muted)]">=</span>
+        <span className="text-[26px] font-semibold">{score}</span>
+      </div>
+    </div>
   );
 }
