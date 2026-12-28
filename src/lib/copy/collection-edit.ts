@@ -58,7 +58,7 @@ export const collectionEditCopy = {
   ways: {
     kicker: "No file? Start another way",
     precons: "Precons I own",
-    preconsSub: "Pick the boxes. We know every card in them.",
+    preconsSub: "Pick the decks you own and add them as your collection.",
     preconsSubShort: "Pick the boxes you own.",
     /** Public landing PR 7b, step 1 only: the first-timer lead over the rows (bold opening, then the rest). */
     lead: { b: "No collection app?", rest: " Pick the precons you own, then add the rest: scan them with your phone’s camera, or search for them by name." },

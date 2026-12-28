@@ -25,7 +25,7 @@ export const storeCopy = {
   /** Its switch's group label is `settings.groupLabel`; its segments are the store names. */
   firstRun: {
     title: "Where do you buy cards?",
-    line: "Prices and buy links come from this store. Change it any time in Settings.",
+    line: "Prices and buy links will come from your chosen store. Change it any time in Settings.",
   },
 
   // ── Buy a precon (Set release R14): the store's sealed search, an ExternalLink. Drafts for `/copy-review`. ─
