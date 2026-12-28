@@ -1,4 +1,4 @@
-// probe:help-me-choose-gap: the space under Help me choose's "Anything else?" box, at 1300x900 and 390x844,
+// probe:help-me-choose-gap: the space under Help me choose's "Describe the deck" box, at 1300x900 and 390x844,
 // against the Read round's board (B2). Facts about a laid-out page, which jsdom does not produce:
 //
 // 1. PHONE: the panel ends 18px under the box's caption and the form adds nothing under it (the dock's height is

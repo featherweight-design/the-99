@@ -14,7 +14,7 @@ export type CarryIn = {
   poolMode: PoolMode | null;
   budgetCents: number | null;
   kept: string[];
-  /** D8: *Anything else?*'s words, as typed (tags kept); null when the player wrote none. */
+  /** D8: *Describe the deck*'s words, as typed (tags kept); null when the player wrote none. */
   direction: string | null;
 };
 
@@ -25,7 +25,7 @@ export type CarryAnswers = {
   card: { oracleId: string } | null;
   budgetDollars: number | null;
   bracket: number | null;
-  /** D8: the words the player wrote in *Anything else?*, if any. */
+  /** D8: the words the player wrote in *Describe the deck*, if any. */
   words?: string;
 };
 

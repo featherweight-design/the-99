@@ -8,7 +8,7 @@
 //      reached: the Refunds line alone proves the shared `SupportLink`.)
 //   2  HELP ME CHOOSE DOCK (PR #2126, item 10): for a reader whose free allowance is SPENT with payments on, at 390 the
 //      dock (`choose-dock`) is 92px (was 138), holds no `Get more credits` link, and that link draws under the
-//      `Anything else?` box's caption `Kept here for when a credit comes back.`, 44px tall, on the field's left edge; the
+//      `Describe the deck` box's caption `Kept here for when a credit comes back.`, 44px tall, on the field's left edge; the
 //      dock covers none of the Sets field when it is scrolled to just above it. At 1300 the credit line beside the
 //      press carries the link and the phone-only copy is not displayed.
 //   3  FIND A DECK LANDING (PR #2127, item 12): `/collection?avail=free&tool=find-a-deck` at 390 opens the first card

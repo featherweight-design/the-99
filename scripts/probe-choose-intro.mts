@@ -2,7 +2,7 @@
 // `design_handoff_the99_help_me_choose/addendum-intro`), in a real browser against a real database. At 390, 1300,
 // 1180x820 and 820x1180, with the reader's `user_prefs.choose_intro_seen_at` reset to null first:
 //   1. /commanders/choose draws the intro open, above the form, with its title and both tiles;
-//   2. the paid tile's "Go to Anything else?" moves focus to the form's box;
+//   2. the paid tile's Go to “Describe the deck” moves focus to the form's box;
 //   3. Hide folds it to one line and writes the mark; a reload draws it folded;
 //   4. pressing the folded line opens it again and leaves the mark set;
 //   5. no horizontal overflow. Shots per width.
@@ -94,7 +94,7 @@ async function main() {
       const open = onPage(page, '[data-choose-intro="open"]').first();
       await open.waitFor({ state: "visible", timeout: 45_000 });
       check(`${vp.label} no mark: the intro draws open`, await open.isVisible());
-      check(`${vp.label} the title draws`, (await open.getByRole("heading", { name: "Describe the deck. See which commanders fit it." }).count()) === 1);
+      check(`${vp.label} the title draws`, (await open.getByRole("heading", { name: "Describe the deck and see which commanders fit." }).count()) === 1);
       const box = onPage(page, "#choose-words").first();
       const above = await page.evaluate(() => {
         const a = document.querySelector('main [data-choose-intro]')?.getBoundingClientRect();
@@ -118,7 +118,7 @@ async function main() {
       await jump.click();
       await page.waitForTimeout(400);
       const focused = await page.evaluate(() => document.activeElement?.id ?? "");
-      check(`${vp.label} the jump focuses Anything else?`, focused === "choose-words", focused);
+      check(`${vp.label} the jump focuses Describe the deck`, focused === "choose-words", focused);
       const inView = await box.evaluate((el: Element) => {
         const r = el.getBoundingClientRect();
         return r.top >= 0 && r.bottom <= window.innerHeight;

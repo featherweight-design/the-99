@@ -2,7 +2,7 @@
 // and 390x844 (touch). Hugh, 2026-10-20: the press "scrolls the page down, often taking the field out of view".
 //
 // For each box that draws the button (deck Notes, the deck's description box on Analysis, Help me choose's
-// "Anything else?"), the probe brings the box into view, presses the button the way the reader does (a tap on a
+// "Describe the deck"), the probe brings the box into view, presses the button the way the reader does (a tap on a
 // phone, a click on a desktop), twice (caret already in the box, and from outside it), waits out the picker's
 // reveal, and checks two facts on a laid-out page:
 //
@@ -221,7 +221,7 @@ try {
       await probeBox(page, `${w.label} deck description`, desc, descButton, w.touch);
     }
 
-    // Help me choose's "Anything else?".
+    // Help me choose's "Describe the deck".
     await page.goto(`${BASE}/decks/new/choose`, { waitUntil: "domcontentloaded" });
     const extraButton = onPageRole(page, "button", "Insert a card tag").first();
     if (await extraButton.waitFor({ timeout: 30_000 }).then(() => true, () => false)) {

@@ -35,7 +35,7 @@ import { reportSurvived } from "../sentry/survived";
  * Guided build's run: Upgrade this precon's engine over the new deck's free fill (READINESS G2). SERVER-ONLY. The actions
  * (`actions.ts`, `createDeck`) re-apply the switch and the session, then call `beginGuided`. The credits are reserved with the
  * pending row before any model call (`startGuided`); the run itself is `handle.run()`, which the caller runs in `after()`, so the
- * response is not held for the model. The one player-typed field is the optional `direction` (the "anything else?" words): it is
+ * response is not held for the model. The one player-typed field is the optional `direction` (the "In your own words" box): it is
  * length- and tag-checked here, resolved to catalog names, and reaches the prompt only through `playerText` (`prompt.ts`). Every
  * other field is a catalog name or a bounded number.
  */

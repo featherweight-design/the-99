@@ -73,7 +73,7 @@ const CAP_USD = LEDGER_LIMITS["ledger-landing-demo.jsonl"].hardCapUsd;
 const OTHER_STEPS_CREDITS = 6;
 const PORT = Number(process.env.DEMO_PORT ?? 3391);
 const BASE = `http://localhost:${PORT}`;
-/** Help me choose's "Anything else?" wish: fixed, so a rerun asks the same thing. Fictional, names no one. */
+/** Help me choose's "Describe the deck" wish: fixed, so a rerun asks the same thing. Fictional, names no one. */
 const WISH = "A lantern-lit artifact deck that builds a little army and wins slowly.";
 /** "Which deck needs it most?" is pressed on this owned card (the fixture's shared card: free, fits Ashling). */
 const SHARED_CARD = "Through the Breach";

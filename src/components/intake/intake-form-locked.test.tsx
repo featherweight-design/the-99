@@ -46,7 +46,7 @@ describe("the form locks while it reads (small items 3, item 5)", () => {
     expect(form().getAttribute("aria-busy")).toBe("true");
     expect(form().hasAttribute("data-intake-locked")).toBe(true);
     expect(fields()).toHaveLength(7);
-    for (const label of ["Colors", "Theme", "Sets", helpMeChooseCopy.intake.pool, "Budget", "Bracket", /Anything else\?/]) {
+    for (const label of ["Colors", "Theme", "Sets", helpMeChooseCopy.intake.pool, "Budget", "Bracket", /Describe the deck/]) {
       expect(screen.getAllByText(label)[0].closest("[inert]")).not.toBeNull();
     }
     // The press itself stays outside the lock, so it keeps focus.
@@ -59,7 +59,7 @@ describe("the form locks while it reads (small items 3, item 5)", () => {
     const settle = slow();
     mount();
     const budget = form().querySelector<HTMLElement>('input[inputmode="decimal"], input[type="number"], input[name*="budget" i]');
-    const field = budget ?? screen.getByLabelText(/Anything else\?/);
+    const field = budget ?? screen.getByLabelText(/Describe the deck/);
     field.focus();
     expect(document.activeElement).toBe(field);
     await act(async () => { fireEvent.submit(form()); });
@@ -77,7 +77,7 @@ describe("the form locks while it reads (small items 3, item 5)", () => {
     push.mockClear();
     const settle = slow();
     mount();
-    const box = screen.getByLabelText(/Anything else\?/) as HTMLTextAreaElement;
+    const box = screen.getByLabelText(/Describe the deck/) as HTMLTextAreaElement;
     box.focus();
     await act(async () => { fireEvent.change(box, { target: { value: "scary [[So", selectionStart: 10 } }); });
     await waitFor(() => expect(box.getAttribute("aria-expanded")).toBe("true"));
@@ -120,6 +120,6 @@ describe("the form locks while it reads (small items 3, item 5)", () => {
     await waitFor(() => expect(fields()).toHaveLength(0));
     expect(form().hasAttribute("aria-busy")).toBe(false);
     expect(form().hasAttribute("data-intake-locked")).toBe(false);
-    expect((screen.getByLabelText(/Anything else\?/) as HTMLTextAreaElement).value).toBe("scary");
+    expect((screen.getByLabelText(/Describe the deck/) as HTMLTextAreaElement).value).toBe("scary");
   });
 });

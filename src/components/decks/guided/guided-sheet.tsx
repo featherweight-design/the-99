@@ -95,7 +95,7 @@ function Source() {
 const noSearch = async (): Promise<NoteCardHit[] | null> => null;
 
 /**
- * D8: the direction in the player's own words, under the strategies. Help me choose's *Anything else?* field as shipped: the label
+ * D8: the direction in the player's own words, under the strategies. Help me choose's *Describe the deck* field as shipped: the label
  * row with `optional` and the card-tag tip, the sunken TaggedBox with the `[[ ]]` key, its words and the `n / 800` counter, and the
  * caption under it. Optional: an empty box steers nothing. The box refuses a keystroke or paste that would pass the cap, as there.
  */

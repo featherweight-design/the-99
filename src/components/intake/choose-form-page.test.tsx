@@ -33,7 +33,7 @@ describe("ChooseFormPage", () => {
     await waitFor(() => expect(screen.queryByTestId("choose-pressed")).toBeNull());
     expect(form.isConnected).toBe(true);
     expect(form.closest(".hidden")).toBeNull();
-    expect((screen.getByLabelText(/Anything else\?/) as HTMLTextAreaElement).value).toBe("scary");
+    expect((screen.getByLabelText(/Describe the deck/) as HTMLTextAreaElement).value).toBe("scary");
     expect(document.activeElement?.getAttribute("type")).toBe("submit");
   });
 });

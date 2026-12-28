@@ -21,7 +21,7 @@ export const helpMeChooseHistoryCopy = {
   loading: "Loading your past runs",
   empty: {
     head: "No runs yet",
-    body: "When you describe a deck in “Anything else?”, its answer is kept here.",
+    body: "When you use “Describe the deck”, its answer is kept here.",
   },
   foot: "Referencing historical runs never uses credits.",
   more: "Show 20 more",

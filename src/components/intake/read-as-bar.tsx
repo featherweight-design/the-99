@@ -33,7 +33,7 @@ export function ReadAsBar({
   chips: readonly AnswerChip[];
   /** The build-around card's facts; its chip is the one in `chips` of kind `card`. */
   card: CardChip | null;
-  /** What the player wrote in *Anything else?*, quoted whole when there is any. */
+  /** What the player wrote in *Describe the deck*, quoted whole when there is any. */
   words?: string;
   changeHref: string;
   startOverHref: string;

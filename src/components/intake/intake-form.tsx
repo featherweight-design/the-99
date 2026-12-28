@@ -1,6 +1,6 @@
 "use client";
 // Help me choose's form (HANDOFF §2, screens 2a and 2b; the read addendum R1, states 7a to 7c and
-// 7n). Optional answers, then the one paid field, *Anything else?*, and one submit.
+// 7n). Optional answers, then the one paid field, *Describe the deck*, and one submit.
 // NOTHING IS INTERPRETED HERE: no matching while typing, no commander. The box's text is never
 // turned into answers (rework ruling 2). With text in it and a credit free, the press says it uses
 // one; the submit is a Server Action that starts the read and lands on the results (F8).

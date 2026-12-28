@@ -58,7 +58,7 @@ describe("the Help me choose intro", () => {
     await waitFor(() => expect(hide).toHaveBeenCalledTimes(1));
   });
 
-  it("the jump link moves focus to the Anything else? box", () => {
+  it("the jump link moves focus to the Describe the deck box", () => {
     render(
       <>
         <ChooseIntro initiallyOpen art={null} daily={1} />
@@ -68,7 +68,7 @@ describe("the Help me choose intro", () => {
     const box = document.getElementById(CHOOSE_WORDS_ID)!;
     const scroll = vi.fn();
     box.scrollIntoView = scroll;
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(copy.paid.jump.replace("?", "\\?")) }));
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(copy.paid.jump) }));
     expect(scroll).toHaveBeenCalledWith({ block: "center" });
     expect(document.activeElement).toBe(box);
   });

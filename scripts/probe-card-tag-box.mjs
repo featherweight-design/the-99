@@ -1,4 +1,4 @@
-// probe:card-tag-box — the `[[` card tag in Help me choose's "Anything else?" box (card-tags PR 1), at
+// probe:card-tag-box — the `[[` card tag in Help me choose's "Describe the deck" box (card-tags PR 1), at
 // 1300x900 and 390x844. Three facts about a laid-out page, which jsdom does not produce:
 //
 // 1. THE LIST OPENS FROM THE BOX. Typing `[[Rhys` shows the picker's listbox with a card to pick.
