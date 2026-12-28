@@ -4,7 +4,7 @@ import type { LegalDoc } from "./shared";
 
 export const aiUseDoc: LegalDoc = {
   title: "How we use AI",
-  updated: "January 1, 2027",
+  updated: "December 28, 2026",
   intro: [{ kind: "p", text: "Some of the writing on The 99 is AI, and so are the tools that read your deck. Here is where we use it, why, and where we don’t." }],
   sections: [
     { id: "where", title: "Where we use it", blocks: [
