@@ -816,7 +816,7 @@ function ChoosePrintings({ guess, choices, phone, onChoose }: { guess: ScanGuess
           layout={phone ? "row" : "grid"}
           id={`scan-printings-${guess.oracleId}`}
           printings={thumbs}
-          intro={phone ? chooseCopy.introPhone(choices.length) : chooseCopy.intro(choices.length)}
+          intro={chooseCopy.intro(choices.length)}
           cardName={guess.name}
           colorIdentity={[]}
           onPick={(c) => (scored ? setSelected(c.scryfallId) : onChoose(choices.find((x) => x.scryfallId === c.scryfallId) ?? c))}

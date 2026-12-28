@@ -26,6 +26,7 @@ import type { ProfileRoleTargets } from "../../lib/profile/types";
 import { HoverPreviewProvider } from "../decks/hover-preview";
 import { roleAnchorId, ROLE_ANCHOR_SCROLL_MARGIN } from "./role-anchor";
 import { wholeTarget, type RoleCard, type RoleName } from "../../lib/recs/score";
+import { WarningMark } from "../ui/warning-mark";
 
 type RoleOrder = readonly RoleName[];
 const ROLE_ORDER: RoleOrder = ["ramp", "draw", "removal", "wipes"] as const;
@@ -574,18 +575,14 @@ export function CoverageSection({
             maxWidth: isDesktop ? 640 : undefined,
           }}
         >
-          <span aria-hidden style={{ fontSize: isDesktop ? 13 : 12, color: "var(--fg-faint)" }}>
-            ⚠
-          </span>
-          <div>
-            <strong className="font-sans" style={{ fontSize: 13, color: "var(--fg-body)", fontWeight: 600 }}>
+          <WarningMark tone="faint" className="text-[13px] leading-[1.45]" />
+          <div style={{ fontSize: 13, lineHeight: 1.45 }}>
+            <strong className="font-sans" style={{ color: "var(--fg-body)", fontWeight: 600 }}>
               {recommendationsCopy.coverage.absentHeading}
             </strong>
             <span style={{ fontSize: isDesktop ? 12.5 : 12, color: "var(--fg-muted)", lineHeight: 1.45 }}>
-              {" — "}
-              {isDesktop
-                ? recommendationsCopy.coverage.absentBody
-                : recommendationsCopy.coverage.absentBodyMobile}
+              {" "}
+              {recommendationsCopy.coverage.absentBody}
             </span>
           </div>
         </div>
@@ -613,7 +610,7 @@ export function CoverageSection({
                   {recommendationsCopy.coverage.degradedHeading}
                 </strong>
                 <span style={{ fontSize: 12.5, color: "var(--fg-muted)", lineHeight: 1.45 }}>
-                  {" — "}
+                  {" "}
                   {recommendationsCopy.coverage.degradedBody}
                 </span>
               </div>
@@ -642,7 +639,7 @@ export function CoverageSection({
                   {recommendationsCopy.coverage.degradedHeading}
                 </strong>
                 <span style={{ fontSize: 12.5, color: "var(--fg-muted)", lineHeight: 1.45 }}>
-                  {" — "}
+                  {" "}
                   {recommendationsCopy.coverage.degradedBody}
                 </span>
               </div>

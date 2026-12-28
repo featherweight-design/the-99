@@ -303,31 +303,27 @@ export function spellOut(v: number): string {
 // coverage-section.tsx:411. FitHero has no Retry and does not gain one here.
 //
 // So the two states differ in their CLAUSE and nothing else. Each note keeps its shipped
-// geometry and its first clause; each gains one clause naming the denominator.
+// geometry and its first clause. Degraded gains one clause naming the denominator; absent gained one too until
+// Hugh cut it as too wordy (2026-12-28).
 //
 // The clause goes in the NOTE and not beside the figure on purpose: the hero's score row stays
 // a figure, and the explanation lives where the page already explains this state.
 //
-// Absent's clause is flat. Degraded's ends "until it returns" — one word carrying the whole
+// Degraded's ends "until it returns" — one word carrying the whole
 // difference between a ceiling that moved and a ceiling that is missing. Recovery is Role
 // Coverage's: a successful retry there re-renders the hero at /100.
 
 export const heroNoteEdits = {
   absent: {
-    heading: "No synergy data",
+    heading: "No synergy data.",
     /** WAS: "\u2014 EDHREC doesn't track this commander, so fit comes from pool and roles alone." */
-    body: (max: number) =>
-      `\u2014 EDHREC doesn’t track this commander, so fit comes from your cards and roles alone. ${n(max)} is the whole score available here, and every commander in this state is measured the same way.`,
-    bodyMobile: (max: number) =>
-      `\u2014 EDHREC doesn’t track this commander, so fit is your cards and roles alone. ${n(max)} is the whole score here.`,
+    body: "EDHREC doesn’t track this commander, so fit comes from your cards and roles alone.",
   },
   degraded: {
-    heading: "Synergy data unavailable",
+    heading: "Synergy data unavailable.",
     /** WAS: "\u2014 we couldn't reach EDHREC, so receipts are hidden for now." */
     body: (max: number) =>
-      `\u2014 we couldn’t reach EDHREC, so receipts are hidden for now. This score is out of ${n(max)} until it returns, and it is not comparable to a commander scored out of 100.`,
-    bodyMobile: (max: number) =>
-      `\u2014 we couldn’t reach EDHREC. This score is out of ${n(max)} until it returns.`,
+      `We couldn’t reach EDHREC, so receipts are hidden for now. This score is out of ${n(max)} until it returns, and it is not comparable to a commander scored out of 100.`,
   },
 } as const;
 

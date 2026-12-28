@@ -37,6 +37,7 @@ import { addPanelCopy } from "../../lib/copy/decks-builder";
 import { DeckBox, DeckBoxBand } from "../decks/deck-box";
 import { ArtLayer } from "../ui/art-layer";
 import { BandKicker, CommanderHideProvider, HeroRankClause, HiddenNote, HideLine } from "./hide-commander";
+import { WarningMark } from "../ui/warning-mark";
 
 // ─── Fit Hero (right column top section) ─────────────────────────────────────
 
@@ -154,7 +155,7 @@ function FitHero({ commander: c, rank, isBestFit, avail, width }: FitHeroProps) 
           — EDHREC does not index the commander — so it must not read as an outage. */}
       {c.synergyState !== "ok" && (
         <div
-          className="flex items-center gap-[9px] rounded-[8px] mt-[16px]"
+          className="flex items-start gap-[10px] rounded-[8px] mt-[16px]"
           style={{
             background: "var(--elevated-hover)",
             border: "1px solid var(--border-strong)",
@@ -162,21 +163,16 @@ function FitHero({ commander: c, rank, isBestFit, avail, width }: FitHeroProps) 
             padding: "9px 13px",
           }}
         >
-          <span style={{ color: "var(--fg-faint)", fontSize: 13 }}>⚠</span>
+          <WarningMark tone="faint" className="text-[12.5px] leading-[1.45]" />
           <span style={{ fontSize: 12.5, color: "var(--fg-muted)", lineHeight: 1.45 }}>
             {(() => {
-              const note =
-                c.synergyState === "degraded"
-                  ? heroNoteEdits.degraded
-                  : heroNoteEdits.absent;
+              const degraded = c.synergyState === "degraded";
               return (
                 <>
                   <strong style={{ color: "var(--fg-body)", fontWeight: 600 }}>
-                    {note.heading}
+                    {degraded ? heroNoteEdits.degraded.heading : heroNoteEdits.absent.heading}
                   </strong>{" "}
-                  {isPhone
-                    ? note.bodyMobile(c.measurableTotal)
-                    : note.body(c.measurableTotal)}
+                  {degraded ? heroNoteEdits.degraded.body(c.measurableTotal) : heroNoteEdits.absent.body}
                 </>
               );
             })()}

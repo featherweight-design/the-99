@@ -305,7 +305,7 @@ describe("CommanderDetail synergy panel", () => {
       <CommanderDetail hidden={false} commander={commander()} rank={1} isBestFit synergyCards={synergyCards} newestAsOf={null}  avail="all"/>,
     );
     expect(screen.getAllByText(synergyCopy.panel.subcaption("2"))).toHaveLength(1);
-    expect(screen.getAllByText(synergyCopy.panel.subcaptionMobile("2"))).toHaveLength(1);
+    expect(screen.getAllByText(synergyCopy.panel.subcaption("2"))).toHaveLength(1);
   });
 
   it("toggles a row through the provider, the bridge and the panel together", () => {

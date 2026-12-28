@@ -299,16 +299,14 @@ export function UploadEntry({
           <div>
             {/* Upload title — §Upload Title: 15/17px 600 --fg */}
             <div className="text-[15px] md:text-[17px] font-semibold" style={{ color: "var(--fg)" }}>
-              <span className="md:hidden">{collectionChassisCopy.upload.dropCompact}</span>
-              <span className="hidden md:inline">{collectionChassisCopy.upload.dropWide}</span>
+              {collectionChassisCopy.upload.drop}
             </div>
             {/* Formats — §Upload Subtitle: mono 10/11px --fg-faint, letter-spacing 0.06em, margin-top 6px */}
             <div
               className="mt-[6px] font-mono text-[10px] md:text-[11px] tracking-[0.06em]"
               style={{ color: "var(--fg-faint)" }}
             >
-              <span className="md:hidden">{importReviewCopy.entry.formatsPhone}</span>
-              <span className="hidden md:inline">{importReviewCopy.entry.formatsWide}</span>
+              {importReviewCopy.entry.formats}
             </div>
             {/* Browse files button — §"Browse files" Button.
                 Deviation vs handoff (#30): (a) desktop mt/mb 14px added — the flat design put the button flush against format meta above and helper text below; needs breathing room. (b) Background moved from an inline style to a Tailwind utility so the hover-state class actually applies (inline styles outrank hover utilities and were shadowing the color swap). (c) Disabled + label swap while the upload transition is pending so the user gets feedback instead of a silent submit. */}
@@ -324,14 +322,12 @@ export function UploadEntry({
               className="mt-[14px] md:mt-0 text-[12px] md:text-[13px] leading-[1.55] md:leading-[1.5]"
               style={{ color: "var(--fg-faint)" }}
             >
+              {importReviewCopy.entry.helper}
               <span className="md:hidden">
-                {importReviewCopy.entry.helperPhone}{" "}
+                {" "}
                 <button type="button" onClick={(e) => { e.preventDefault(); setMode("paste"); }} className={`${TOUCH_HIT_INLINE} text-[color:var(--accent-text)]`}>
                   {collectionChassisCopy.upload.paste}
                 </button>
-              </span>
-              <span className="hidden md:inline">
-                {importReviewCopy.entry.helperWide}
               </span>
             </p>
           </div>

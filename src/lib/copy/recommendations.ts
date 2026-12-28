@@ -91,13 +91,12 @@ export const recommendationsCopy = {
     // Said once at the top of the section, never per chip. Two strings, because
     // FitHero's distinction is load-bearing: absent is permanent, degraded is
     // an outage with a retry.
-    absentHeading: 'No EDHREC figures for this commander',
+    absentHeading: 'No EDHREC figures for this commander.',
     absentBody:
-      'the roles below are your collection’s, counted the same way. We just can’t say how often other decks run them.',
-    absentBodyMobile: 'roles still count, we just can’t rank them.',
-    degradedHeading: 'EDHREC figures unavailable',
+      'The roles below are based on your collection, counted the same way.',
+    degradedHeading: 'EDHREC figures unavailable.',
     degradedBody:
-      'we couldn’t reach EDHREC, so the percentages are hidden for now.',
+      'We couldn’t reach EDHREC, so the percentages are hidden for now.',
     degradedRetry: 'Try again',
     degradedRetryAria: 'Try loading EDHREC figures again',
   },

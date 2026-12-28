@@ -8,8 +8,7 @@ import { cards, rows } from "./collection-edit";
 export const importReviewCopy = {
   /** The review screen's own words (titles, the matched figure, the sticky bar's summary and Continue labels). */
   review: {
-    titlePhone: "Review import",
-    titleDesktop: "Review before you replace",
+    title: "Review before you replace",
     /** A first upload has nothing to replace: the title echoes the page's own `Add your collection`. */
     titleFirst: "Review your collection",
     /** A first upload's step line: the upload, then this review, which confirms itself. */
@@ -19,18 +18,16 @@ export const importReviewCopy = {
     /** The status line while the server reads the file, from the pick. Then the shipped `Comparing with your collection…`. */
     reading: "Reading your file…",
     cardWord: (cardCount: number) => (cardCount === 1 ? "card" : "cards"),
-    readyPhone: (cardCount: number) => `${cardCount === 1 ? "card" : "cards"} matched & ready`,
-    readyDesktop: "matched to the Oracle database: ready to import",
+    matchedReady: (cardCount: number) => `${cardCount === 1 ? "card" : "cards"} matched & ready`,
+    ready: "matched to the Oracle database: ready to import",
     willBeSkipped: (count: number) => `${rows(count)} will be skipped`,
     rowsRead: (rowCount: number) => (rowCount === 1 ? "row read" : "rows read"),
     line: (line: number, setCode: string | null | undefined) => `Line ${line}${setCode ? ` · ${setCode}` : ""}`,
-    importShort: (importCount: number, skipped: number) => `Imports ${cards(importCount)} · skips ${rows(skipped)}`,
-    importLong: (importCount: number, skipped: number) =>
+    importLine: (importCount: number, skipped: number) =>
       `Importing ${cards(importCount)} and skipping ${skipped}.`,
-    replaceShort: (skipped: number, current: number, importCount: number) =>
-      `Skips ${rows(skipped)} · replaces your ${cards(current)} with ${importCount.toLocaleString()}`,
-    replaceLong: (importCount: number, skipped: number, current: number) =>
-      `Importing ${cards(importCount)} and skipping ${skipped}. This replaces your current ${cards(current)}.`,
+    /** A replace's second sentence, after `importLine`. */
+    replaceLine: (current: number) =>
+      `This replaces your current ${cards(current)}.`,
     importing: "Importing…",
     continueImport: "Continue to import →",
     continueReplace: "Continue to replace →",
@@ -50,11 +47,9 @@ export const importReviewCopy = {
     previewOne: "Preview 1 card",
     previewMany: (cardCount: number) => `Preview ${cardCount} cards`,
     uploadAria: "Upload collection CSV",
-    formatsPhone: "Moxfield · Archidekt · Deckbox · ManaBox · CSV",
-    formatsWide: "Moxfield · Archidekt · Deckbox · ManaBox · plain CSV",
+    formats: "Moxfield · Archidekt · Deckbox · ManaBox · CSV",
     uploading: "Uploading…",
-    helperPhone: "Only a Name and Quantity column are required.",
-    helperWide: "We only need a Name and Quantity column: most exports already include them.",
+    helper: "We only need a Name and Quantity column: most exports already include them.",
   },
   stats: {
     /** Desktop issue summary: the count beside it names what it counts. */

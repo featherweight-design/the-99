@@ -292,7 +292,7 @@ export function AddLine(props: AddLineProps) {
           layout={phone ? "row" : "grid"}
           id={`add-printings-${line.id}`}
           printings={line.choices}
-          intro={props.intro ?? (phone ? collectionEditCopy.add.choose.introPhone(line.choices.length) : collectionEditCopy.add.choose.intro(line.choices.length))}
+          intro={props.intro ?? collectionEditCopy.add.choose.intro(line.choices.length)}
           cardName={line.name}
           colorIdentity={[]}
           onPick={props.onChoose}
