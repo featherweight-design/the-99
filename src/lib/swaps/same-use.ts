@@ -5,7 +5,7 @@
  */
 import { frontFaceOracle } from "../recs/faces";
 
-type Text = { name?: string; typeLine: string; oracleText: string | null };
+type Text = { name?: string; typeLine: string; oracleText: string | null; cmc?: number };
 
 const typeOf = (card: Text) => card.typeLine.split(" // ")[0].toLowerCase();
 const front = (card: Text) => frontFaceOracle(card.oracleText).toLowerCase().replace(/\([^)]*\)/g, "");
@@ -68,6 +68,21 @@ function manaRepeats(text: string): boolean | null {
   return makes.length === 0 ? null : makes.some((line) => REPEATS.test(line));
 }
 
+const GUARDS = /\b(?:hexproof|indestructible|shroud|ward|protection from)\b/;
+/** Its text names a guard at all, on itself or another card. */
+export const guards = (card: Text): boolean => GUARDS.test(front(card));
+/**
+ * It guards itself and nothing else: its guard is a bare keyword line (`Indestructible`, `Flying, hexproof`), never
+ * given to another card. Lotus Ring is indestructible, and the creature wearing it is not.
+ */
+export function guardsOnlyItself(card: Text): boolean {
+  const lines = front(card).split("\n").filter((line) => GUARDS.test(line));
+  return lines.length > 0 && lines.every((line) => !/[.:"]/.test(line) && !/\b(?:you|have|has|gains?|creatures?|equipped|enchanted|target)\b/.test(line.replace(/protection from [^,]*/g, "")));
+}
+
+/** What it asks you to control before it works at all: `a dragon`, `three or more artifacts`. */
+const conditionsOf = (text: string) => [...text.matchAll(/\bonly if you control ([^.]*)/g)].map((m) => m[1]);
+
 export function sameUse(original: Text, card: Text): boolean {
   const a = front(original);
   const b = front(card);
@@ -81,6 +96,12 @@ export function sameUse(original: Text, card: Text): boolean {
     if (!finds || finds.to !== wants.to) return false;
     if (!finds.any && (wants.any || wants.kinds.length === 0 !== (finds.kinds.length === 0) || !wants.kinds.every((k) => finds.kinds.includes(k)))) return false;
   }
+  // It works only beside a card the original never asks for: Mox Jasper wants a Dragon, Mox Opal does not.
+  const asks = conditionsOf(a);
+  if (conditionsOf(b).some((condition) => !asks.includes(condition))) return false;
+  // It can only be suspended, so it arrives turns later: Lotus Bloom for Lotus Petal.
+  const onlySuspends = (text: string, cmc: number | undefined) => cmc === 0 && /^suspend\b/m.test(text);
+  if (onlySuspends(b, card.cmc) && !onlySuspends(a, original.cmc)) return false;
   if (onlyFiltersMana(b) && !onlyFiltersMana(a)) return false;
   // It pays off when an opponent does something, and the other waits on you: Sailor of Means for Smothering Tithe.
   const waits = triggersOf(a);

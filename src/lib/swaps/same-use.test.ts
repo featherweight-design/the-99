@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { sameUse, searchOf } from "./same-use";
+import { guardsOnlyItself, sameUse, searchOf } from "./same-use";
 
 const spell = (oracleText: string, typeLine = "Sorcery") => ({ typeLine, oracleText });
 const ANY = spell("Search your library for a card, put that card into your hand, then shuffle.");
@@ -71,5 +71,34 @@ describe("sameUse", () => {
     // It names itself rather than saying `this artifact`.
     expect(sameUse(spell("{T}: Add {C}{C}.", "Artifact"), { name: "Old Petal", ...spell("Sacrifice Old Petal: Add {C}{C}{C}.", "Artifact") })).toBe(false);
     expect(sameUse(once, engine)).toBe(true);
+  });
+
+  // Three wrong picks the landing demo's own deck turned up (Dec 27, 2026).
+  it("rejects a card that works only beside something the original never asks for", () => {
+    const opal = spell("Metalcraft — {T}: Add one mana of any color. Activate only if you control three or more artifacts.", "Legendary Artifact");
+    const jasper = spell("{T}: Add one mana of any color. Activate only if you control a Dragon.", "Legendary Artifact");
+    expect(sameUse(opal, jasper)).toBe(false);
+    expect(sameUse(jasper, jasper)).toBe(true);
+    expect(sameUse(jasper, spell("{T}: Add one mana of any color.", "Artifact"))).toBe(true);
+  });
+
+  it("rejects a card that can only be suspended for one cast at once", () => {
+    const petal = { ...spell("{T}, Sacrifice this artifact: Add one mana of any color.", "Artifact"), cmc: 0 };
+    const bloom = { ...spell("Suspend 3—{0}\n{T}, Sacrifice this artifact: Add three mana of any one color.", "Artifact"), cmc: 0 };
+    expect(sameUse(petal, bloom)).toBe(false);
+    expect(sameUse(bloom, petal)).toBe(true);
+    // It can be cast from hand too.
+    expect(sameUse(petal, { ...bloom, cmc: 5 })).toBe(true);
+  });
+});
+
+describe("guardsOnlyItself", () => {
+  it("is a bare keyword on the card, never a guard it gives away", () => {
+    const only = (text: string) => guardsOnlyItself(spell(text, "Artifact"));
+    expect(only("Indestructible\nEquipped creature gets +3/+3 and has vigilance.\nEquip {3}")).toBe(true);
+    expect(only("Flying, protection from red")).toBe(true);
+    expect(only("Equipped creature has hexproof and haste.\nEquip {1}")).toBe(false);
+    expect(only("Indestructible\nEquipped creature has indestructible.\nEquip {2}")).toBe(false);
+    expect(only("Draw a card.")).toBe(false);
   });
 });
