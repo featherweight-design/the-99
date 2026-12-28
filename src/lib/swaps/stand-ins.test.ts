@@ -309,6 +309,15 @@ describe("which stand-ins are picks", () => {
     expect(g.more[0].missing).toContain("draw");
   });
 
+  it("does not count a card's own indestructible as the protection it gives", () => {
+    const gives = card("Pricey Shield", "Artifact", "Draw a card.\nCreatures you control have indestructible.", 3);
+    const own = card("Tough Lump", "Artifact", "Indestructible\nDraw a card.", 3);
+    const g = rank(gives, [cand(own)], price(gives, 3000, own, 50));
+    expect(g.picks).toEqual([]);
+    expect(g.more[0].sharedThemes).not.toContain("protection");
+    expect(g.more[0].missing).toContain("protection");
+  });
+
   it("is not a card whose text is nothing like the original's", () => {
     const far = card("Far Off", "Creature", "Flying\nWhenever this creature deals combat damage to a player, draw a card.", 3);
     const orig = card("Pricey Draw", "Sorcery", "Draw two cards and you lose 2 life.", 3);

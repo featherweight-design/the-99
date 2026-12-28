@@ -15,7 +15,7 @@ import { type Theme } from "../recs/themes";
 import { hasLabelledJob, labelledKeys, matchLabels, type JobRef } from "../labels/match";
 import type { Job as LabelJob, LabelKey, Method } from "../labels/types";
 import { likeness, rulesTerms } from "./likeness";
-import { sameUse } from "./same-use";
+import { guards, guardsOnlyItself, sameUse } from "./same-use";
 import { honestJobs, type DeckLens, type SwapRole } from "./honest";
 import {
   colorSource, drawbacks, fetchFinds, givesUp, landCatch, landColors, landColorsOnce, type BasicType, type Color, type Drawback, type Finds, type GivenUp,
@@ -248,14 +248,17 @@ const byFit = (a: StandIn, b: StandIn) => b.fit - a.fit || byPrice(a, b);
 /** Lands on the ladder (item 2): the rung first, then what this commander's decks play, then price. */
 const byLadder = (a: StandIn, b: StandIn) => (a.rung ?? 1) - (b.rung ?? 1) || byInclusion(a, b);
 
-/** The jobs a deck counts on: a stand-in without one of these leaves a hole, however alike the rest reads. */
+/**
+ * The jobs a deck counts on: a stand-in without one of these leaves a hole, however alike the rest reads. One exception:
+ * a protection only the label named, which the original's own text never does (`isClose`).
+ */
 const NEEDED = new Set<JobKey>([
   "removal", "draw", "wipes", "counterspell", "tutor", "protection", "tapsForMana", "fetchesLand", "makesTreasure", "burstMana",
 ]);
 /**
  * Whether a stand-in is close enough to lead the sheet: free, or half the original's price or less; and for a spell,
- * alike in its rules text, used the same way (`sameUse`), and keeping every job the deck counts on and at least
- * half of all the original's. A land on the
+ * alike in its rules text, used the same way (`sameUse`), and keeping every job the deck counts on (`NEEDED`) and at
+ * least half of all the original's. A land on the
  * ladder's last rung (it makes the colors at a cost, or stays tapped) never is.
  */
 export function isPick(row: StandIn, original: CardRow, originalCents: number | null): boolean {
@@ -270,7 +273,10 @@ const isHalfPrice = (row: Pick<StandIn, "free" | "cents">, originalCents: number
 function isClose(row: StandIn, original: CardRow): boolean {
   if (row.rung !== null) return row.rung < 4 && landCatch(row.card) === null;
   const kept = row.shared.length + row.sharedThemes.length;
-  return row.likeness >= CLOSE_LIKENESS && kept >= row.missing.length && !row.missing.some((j) => NEEDED.has(j))
+  // Delighted Halfling keeps spells from being countered, so Sylvan Caryatid's own hexproof is no loss of a guard: it says
+  // it loses the protection, and still makes the mana.
+  const spare = guardsOnlyItself(row.card) && !guards(original);
+  return row.likeness >= CLOSE_LIKENESS && kept >= row.missing.length && !row.missing.some((j) => NEEDED.has(j) && !(j === "protection" && spare))
     && sameUse(original, row.card);
 }
 
@@ -371,12 +377,15 @@ export function rankStandIns(
 
   const isLand = job.kind !== "spell";
   const originalTerms = isLand ? null : rulesTerms(original);
+  // A card that guards only itself does not keep the protection of one that guards your others.
+  const guardsOthers = !isLand && !guardsOnlyItself(original);
+  const selfish = (card: CardRow) => guardsOthers && guardsOnlyItself(card);
   const rows: StandIn[] = [];
   for (const c of candidates) {
     if (c.oracleId === original.oracleId) continue;
     const candLabels = isLand ? undefined : labels.get(c.oracleId);
     const labelled = originalLabels && candLabels
-      ? labelRow(originalLabels, candLabels, c, job, deck, isCreatureType)
+      ? labelRow(originalLabels, selfish(c) ? candLabels.filter((j) => j.kind !== "protection") : candLabels, c, job, deck, isCreatureType)
       : null;
     if (originalLabels && candLabels && !labelled) continue;
     if (!labelled && !sameJob(job, c)) continue;
@@ -389,7 +398,7 @@ export function rankStandIns(
     const free = freeAfterTake(c, c.owned, c.free);
     if (!free && !(price && originalPrice && price.cents < originalPrice.cents)) continue;
     const roles = jobs.roles;
-    const themes = jobs.themes;
+    const themes = selfish(c) ? jobs.themes.filter((t) => t !== "protection") : jobs.themes;
     const alike = originalTerms ? likeness(originalTerms, rulesTerms(c)) : 0;
     const row: StandIn = {
       card: c,

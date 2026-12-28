@@ -14,3 +14,4 @@
 4. A pick's picture and name preview the card on hover. Its rules text does not, so it can be read.
 5. A free copy says "free" and no saving. A sold-out original has no price to beat, so it lists free copies only and names no saving.
 6. "Kaalia decks often play it" is said from 20% up. No figure is drawn on a stand-in.
+7. The Game Changer line is drawn only over picks: not when nothing comes close, after one is taken, or on a sold-out card, whose own line stands there.
