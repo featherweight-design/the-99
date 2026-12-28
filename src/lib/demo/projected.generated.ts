@@ -19607,7 +19607,7 @@ export const projectedJson: unknown = {
  },
  "buyWays": {
   "newestAsOf": {
-   "$date": "2026-12-27T15:31:37.956Z"
+   "$date": "2026-12-28T19:02:51.824Z"
   },
   "cards": {
    "de2440de-e948-4811-903c-0bbe376ff64d": {
@@ -19615,6 +19615,24 @@ export const projectedJson: unknown = {
     "heading": "closest to Mox Opal",
     "headingNote": "half the price or less",
     "picks": [
+     {
+      "oracleId": "3a940dfa-a026-4969-8981-ef90cdfbe9ef",
+      "name": "Ornithopter of Paradise",
+      "imageUri": "https://cards.scryfall.io/normal/front/3/5/35e7c881-23a9-4703-b29f-a9e7a600e9e4.jpg?1783908822",
+      "free": false,
+      "soft": 0,
+      "cents": 32,
+      "foilOnly": false,
+      "rules": "Flying. {T}: Add one mana of any color.",
+      "saves": "saves $152.48",
+      "keeps": [
+       "Keeps the mana"
+      ],
+      "costs": [
+       "Costs 2 more mana"
+      ],
+      "played": null
+     },
      {
       "oracleId": "d3a0b660-358c-41bd-9cd2-41fbf3491b1a",
       "name": "Birds of Paradise",
@@ -19632,42 +19650,6 @@ export const projectedJson: unknown = {
        "Costs 1 more mana"
       ],
       "played": null
-     },
-     {
-      "oracleId": "3a940dfa-a026-4969-8981-ef90cdfbe9ef",
-      "name": "Ornithopter of Paradise",
-      "imageUri": "https://cards.scryfall.io/normal/front/3/5/35e7c881-23a9-4703-b29f-a9e7a600e9e4.jpg?1783908822",
-      "free": false,
-      "soft": 0,
-      "cents": 31,
-      "foilOnly": false,
-      "rules": "Flying. {T}: Add one mana of any color.",
-      "saves": "saves $152.49",
-      "keeps": [
-       "Keeps the mana"
-      ],
-      "costs": [
-       "Costs 2 more mana"
-      ],
-      "played": null
-     },
-     {
-      "oracleId": "5cb6ebf7-6a75-4464-9e39-e171fcb52de3",
-      "name": "Great Forest Druid",
-      "imageUri": "https://cards.scryfall.io/normal/front/8/7/8793a19e-6743-4031-86d9-2ff55f384549.jpg?1783904428",
-      "free": false,
-      "soft": 0,
-      "cents": 15,
-      "foilOnly": false,
-      "rules": "{T}: Add one mana of any color.",
-      "saves": "saves $152.65",
-      "keeps": [
-       "Keeps the mana"
-      ],
-      "costs": [
-       "Costs 2 more mana"
-      ],
-      "played": null
      }
     ]
    },
@@ -19677,15 +19659,49 @@ export const projectedJson: unknown = {
     "headingNote": "half the price or less",
     "picks": [
      {
-      "oracleId": "2bc0821a-5a8f-465d-8532-3fb5c5d11d8f",
-      "name": "Unstable Molecule Suit",
-      "imageUri": "https://cards.scryfall.io/normal/front/5/e/5e24bfd5-1bc1-4c4b-9268-8e3b9829784d.jpg?1783903254",
+      "oracleId": "e809b847-b712-4558-95ea-9bb7356cde91",
+      "name": "Dragonfire Blade",
+      "imageUri": "https://cards.scryfall.io/normal/front/0/3/031afea3-fbfb-4663-a8cc-9b7eb7b16020.jpg?1783907290",
       "free": false,
       "soft": 0,
-      "cents": 64,
+      "cents": 167,
       "foilOnly": false,
-      "rules": "Equipped creature gets +2/+2 and has indestructible. Equip commander {2}. Equip {4}.",
-      "saves": "saves $41.01",
+      "rules": "Equipped creature gets +2/+2 and has hexproof from monocolored. Equip {4}. This ability costs {1} less to activate for each color of the creature it targets.",
+      "saves": "saves $39.98",
+      "keeps": [
+       "Keeps the pump and protection"
+      ],
+      "costs": [],
+      "played": null
+     },
+     {
+      "oracleId": "b10ad415-0aae-4d70-82e6-a4055a40cbe4",
+      "name": "Sword of War and Peace",
+      "imageUri": "https://cards.scryfall.io/normal/front/4/6/46e6f50b-4b18-4aab-a7b0-869f25bc4c40.jpg?1783930091",
+      "free": false,
+      "soft": 0,
+      "cents": 746,
+      "foilOnly": false,
+      "rules": "Equipped creature gets +2/+2 and has protection from red and from white. Whenever equipped creature deals combat damage to a player, this Equipment deals damage to that player equal to the number of cards in their hand and you gain 1 life for each card in your hand. Equip {2}.",
+      "saves": "saves $34.19",
+      "keeps": [
+       "Keeps the pump and protection"
+      ],
+      "costs": [
+       "Costs 2 more mana"
+      ],
+      "played": null
+     },
+     {
+      "oracleId": "ccab4509-f189-4610-9597-547e7f6b0775",
+      "name": "Sword of Sinew and Steel",
+      "imageUri": "https://cards.scryfall.io/normal/front/c/0/c081e5cf-81e2-4afb-a912-8267de29e88d.jpg?1783933073",
+      "free": false,
+      "soft": 0,
+      "cents": 169,
+      "foilOnly": false,
+      "rules": "Equipped creature gets +2/+2 and has protection from black and from red. Whenever equipped creature deals combat damage to a player, destroy up to one target planeswalker and up to one target artifact. Equip {2}.",
+      "saves": "saves $39.96",
       "keeps": [
        "Keeps the pump and protection"
       ],
@@ -19702,50 +19718,46 @@ export const projectedJson: unknown = {
     "headingNote": "half the price or less",
     "picks": [
      {
-      "oracleId": "70bb2690-653b-4787-bdd1-d1739a8ae545",
-      "name": "Quirion Sentinel",
-      "imageUri": "https://cards.scryfall.io/normal/front/2/f/2fc639ea-a925-4f1e-879f-b8fcb12bf257.jpg?1783945671",
-      "free": false,
+      "oracleId": "6b0e23cf-7d68-4329-86db-7adc26abd86b",
+      "name": "Elvish Spirit Guide",
+      "imageUri": "https://cards.scryfall.io/normal/front/5/0/50aded92-f934-441f-8e48-d68d471e70d8.jpg?1783918445",
+      "free": true,
       "soft": 0,
-      "cents": 15,
+      "cents": 194,
       "foilOnly": false,
-      "rules": "When this creature enters, add one mana of any color.",
-      "saves": "saves $29.02",
-      "keeps": [
-       "Keeps the burst of mana"
-      ],
+      "rules": "Exile this card from your hand: Add {G}.",
+      "saves": null,
+      "keeps": [],
       "costs": [
-       "Costs 2 more mana"
+       "Costs 3 more mana"
       ],
       "played": null
      },
      {
-      "oracleId": "74558981-4226-4961-be33-0af867d0bdf2",
-      "name": "Implements of Sacrifice",
-      "imageUri": "https://cards.scryfall.io/normal/front/a/a/aa5deb95-79a6-4398-b82a-c1df169550d9.jpg?1783947881",
+      "oracleId": "04cf02dc-f053-414e-87d8-1537f25bcbf4",
+      "name": "Lotus Bloom",
+      "imageUri": "https://cards.scryfall.io/normal/front/d/b/db89ae4d-1cc2-41d8-a4de-a54b958c4429.jpg?1783927754",
       "free": false,
       "soft": 0,
-      "cents": 27,
+      "cents": 260,
       "foilOnly": false,
-      "rules": "{1}, {T}, Sacrifice this artifact: Add two mana of any one color.",
-      "saves": "saves $28.90",
+      "rules": "Suspend 3—{0}. {T}, Sacrifice this artifact: Add three mana of any one color.",
+      "saves": "saves $26.57",
       "keeps": [
        "Keeps the burst of mana"
       ],
-      "costs": [
-       "Costs 2 more mana"
-      ],
+      "costs": [],
       "played": null
      },
      {
-      "oracleId": "72e8d67a-41e6-4074-bcbd-b54ead995237",
-      "name": "Pentad Prism",
-      "imageUri": "https://cards.scryfall.io/normal/front/e/4/e4beb84e-9eb9-48a2-932a-91fbbf218b5b.jpg?1783906050",
+      "oracleId": "7ea9bb3b-76e9-4150-9e4f-1cd3abfe8ad7",
+      "name": "Diamond Lion",
+      "imageUri": "https://cards.scryfall.io/normal/front/3/1/317a8ed5-1ec2-4a5d-a606-8c6ba781c8a3.jpg?1783926805",
       "free": false,
       "soft": 0,
       "cents": 15,
       "foilOnly": false,
-      "rules": "Sunburst. Remove a charge counter from this artifact: Add one mana of any color.",
+      "rules": "{T}, Discard your hand, Sacrifice this creature: Add three mana of any one color. Activate only as an instant.",
       "saves": "saves $29.02",
       "keeps": [
        "Keeps the burst of mana"
@@ -19763,17 +19775,17 @@ export const projectedJson: unknown = {
     "headingNote": "half the price or less",
     "picks": [
      {
-      "oracleId": "01cb56d7-f859-46fd-b6c9-40d2c4965b69",
-      "name": "Dictate of Karametra",
-      "imageUri": "https://cards.scryfall.io/normal/front/d/5/d5114607-df8f-4e44-8ef5-b6af89964bbc.jpg?1783939415",
-      "free": false,
+      "oracleId": "1182591d-8660-4a2e-8d77-2fc544b02b66",
+      "name": "Gauntlet of Power",
+      "imageUri": "https://cards.scryfall.io/normal/front/5/c/5c3ac941-2af2-4652-9b3d-c62d04c8af60.jpg?1783937252",
+      "free": true,
       "soft": 0,
-      "cents": 44,
+      "cents": 237,
       "foilOnly": false,
-      "rules": "Flash. Whenever a player taps a land for mana, that player adds one mana of any type that land produced.",
-      "saves": "saves $11.39",
+      "rules": "As this artifact enters, choose a color. Creatures of the chosen color get +1/+1. Whenever a basic land is tapped for mana of the chosen color, its controller adds an additional one mana of that color.",
+      "saves": null,
       "keeps": [
-       "Keeps the extra mana"
+       "Keeps the mana"
       ],
       "costs": [
        "Costs 2 more mana"
@@ -19781,37 +19793,37 @@ export const projectedJson: unknown = {
       "played": null
      },
      {
-      "oracleId": "a30241b4-5e92-44cd-b19b-7d6d59e95ada",
-      "name": "Keeper of Progenitus",
-      "imageUri": "https://cards.scryfall.io/normal/front/b/c/bcb023a2-e929-47e9-bd58-cbc6f241e7a4.jpg?1783942553",
+      "oracleId": "09b895ff-e729-48d1-bfc1-ea5fd7adda6a",
+      "name": "Caged Sun",
+      "imageUri": "https://cards.scryfall.io/normal/front/d/f/dfe6f9ec-3b7f-4c11-acd1-440e14217e5d.jpg?1783934714",
       "free": false,
       "soft": 0,
-      "cents": 38,
+      "cents": 242,
       "foilOnly": false,
-      "rules": "Whenever a player taps a Mountain, Forest, or Plains for mana, that player adds one mana of any type that land produced.",
-      "saves": "saves $11.45",
+      "rules": "As this artifact enters, choose a color. Creatures you control of the chosen color get +1/+1. Whenever a land's ability causes you to add one or more mana of the chosen color, add an additional one mana of that color.",
+      "saves": "saves $9.41",
       "keeps": [
-       "Keeps the extra mana"
+       "Keeps the mana"
       ],
       "costs": [
-       "Costs 1 more mana"
+       "Costs 3 more mana"
       ],
       "played": null
      },
      {
-      "oracleId": "511b1174-8ef7-4d17-93de-01b9b81bda6a",
-      "name": "Spectral Searchlight",
-      "imageUri": "https://cards.scryfall.io/normal/front/5/4/542eed4a-8a15-4829-8bc3-5637574e1398.jpg?1783915590",
-      "free": false,
+      "oracleId": "a3a8a044-283d-443e-bc40-c2f826d70c22",
+      "name": "Mana Reflection",
+      "imageUri": "https://cards.scryfall.io/normal/front/1/f/1fcf02eb-2aaa-4c22-a3b3-f57019664118.jpg?1783942742",
+      "free": true,
       "soft": 0,
-      "cents": 15,
+      "cents": 207,
       "foilOnly": false,
-      "rules": "{T}: Choose a player. That player adds one mana of any color they choose.",
-      "saves": "saves $11.68",
-      "keeps": [
-       "Keeps the mana"
+      "rules": "If you tap a permanent for mana, it produces twice as much of that mana instead.",
+      "saves": null,
+      "keeps": [],
+      "costs": [
+       "Costs 3 more mana"
       ],
-      "costs": [],
       "played": null
      }
     ]

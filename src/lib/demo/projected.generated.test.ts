@@ -77,6 +77,8 @@ describe("the committed projected data", () => {
       expect(way.picks.length).toBeGreaterThan(0);
       const price = data!.decks.under.cards.find((c) => c.oracleId === id)!.price!;
       const shown = priceOf(price, priceState(price, data!.decks.under.newestAsOf))!;
+      // The rule the app serves by, at the price the row draws: a pick is free, or half that price or less.
+      for (const pick of way.picks) expect(pick.free || pick.cents! * 2 <= shown, pick.name).toBe(true);
       for (const pick of way.picks) if (!pick.free) expect(pick.saves, pick.name).toBe(swapToolsCopy.sheet.saves(formatCents(shown - pick.cents!)));
     }
   });
