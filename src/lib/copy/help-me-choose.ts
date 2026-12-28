@@ -37,7 +37,7 @@ export const helpMeChooseCopy = {
   intake: {
     title: "Help me choose",
     back: "‹ New deck", // canvas
-    sub: "Say as much or as little as you like. Every answer is optional, and the more you give, the closer the fit.",
+    sub: "Say as much or as little as you like. Every answer is optional. The more details you provide, the closer the match.",
     subPhone: "Every answer is optional.",
     // The free-text box, last in the form (the read addendum R1, `the read · copy strings.ts`).
     // Its text is never turned into answers: with a credit free it is read by the model on submit.
@@ -45,7 +45,7 @@ export const helpMeChooseCopy = {
       label: "Anything else?",
       optional: "optional",
       placeholder: "e.g. something scary and a little nasty, or a Landfall deck unlike the ones I’ve built",
-      caption: "Describe the deck in your own words: how it should feel, or how it should differ from decks you’ve built. Leave it empty and the answers above search on their own, for free.",
+      caption: "1 credit · Use this to describe the deck in your own words for better results: What’s the play style? Should it be different from your existing decks? etc.",
       captionFilled: "Read against every commander your answers allow, and your decks’ commanders and themes. It uses a credit when you press Find commanders.",
       captionSpent: "Kept here for when a credit comes back.",
       spentLine: (standing: string) => `Won’t be read: ${standing}.`,
@@ -67,7 +67,7 @@ export const helpMeChooseCopy = {
     colorsExactly: (colorNames: string) => `Exactly ${colorNames}, nothing more.`,
     colorsJoin: (names: readonly string[]) => names.join(" and "), // HANDOFF §2
     theme: "Theme", // canvas
-    themeCaption: "EDHREC’s themes. Pick more than one if you like.",
+    themeCaption: "EDHREC’s themes. Pick one or many.",
     themePlaceholder: "Add a theme…",
     themeAnother: "Add another…", // canvas
     themeCount: (commanderCount: number) => plural(commanderCount, "commander", "commanders"), // canvas
@@ -76,14 +76,14 @@ export const helpMeChooseCopy = {
     pool: "Cards for the 99",
     poolAny: "Any cards",
     poolOwn: "Only cards I own",
-    poolCaptionAny: "Owned or not. The budget caps what you’d buy.",
+    poolCaptionAny: "Owned or not. The budget will cap what you’d buy.",
     poolCaptionOwn: "The 99 comes from your collection. The commander can still be one you’d buy, and it’s priced on its own.",
     // Audit 8: a card asked for that the fill buys (unowned, or every copy held) is priced with the
     // commander, so the addendum's "commander only" names it.
     budgetCaptionOwn: "With the 99 from your cards, this caps the commander and any card you ask for that you’d have to buy. It never ranks.",
     // Three-answers addendum §2: the Sets answer.
     sets: "Sets",
-    setsCaption: "Only commanders printed in one of these. Leave it empty for every set.",
+    setsCaption: "Only search commanders printed in one of the selected sets.",
     removeSet: (name: string) => `Remove ${name}`, // eng: the chip's ✕, spoken
     // Three-answers addendum §1: how two or more themes join.
     themeJoin: {
@@ -95,7 +95,7 @@ export const helpMeChooseCopy = {
     },
     budget: "Budget", // canvas
     budgetPlaceholder: "No cap",
-    budgetCaption: "The most you would spend on cards you don’t own. It caps the fill and never ranks.",
+    budgetCaption: "The most you would spend in total on cards you don’t own.",
     bracket: "Bracket", // canvas
     bracketAny: "Any", // canvas
     bracketNone: "No preference: every bracket.",
@@ -142,39 +142,40 @@ export const helpMeChooseCopy = {
     cost: "1 credit",
     pressAria: "1 credit. Find commanders and read what you wrote.",
     pendingTitle: "Reading what you wrote…",
-    pendingLead: "These results stay until it’s done.",
     stepScan: (commanderCountText: string) => `Scanning the ${commanderCountText} commanders your answers allow`,
     /** eng: step 1 before the results below have said how many commanders the answers allow. */
-    stepScanAll: "Scanning the commanders your answers allow",
-    stepWeigh: "Weighing the closest few in full",
+    stepScanAll: "Scanning commanders your answers allow",
+    stepWeigh: "Weighing the closest few",
     stepNow: "now",
     stepNext: "next",
     actionPending: "Reading…",
-    title: "Read what you wrote",
+    /** Done. A run that didn’t finish keeps `triedTitle`: it has no final results. */
+    title: "Results finalized",
+    triedTitle: "Read what you wrote",
     doneTag: "done",
     doneLead: (pool: string, short: number) =>
-      `It read the ${pool} commanders your answers allow and weighed the closest ${short} in full.`,
+      `We read the ${pool} commanders your constraints would allow and weighed the ${short} that matched most closely.`,
     heldColors: (colorNames: string) => `Your colors held: nothing outside ${colorNames} was read.`,
-    noDecks: "You have no decks yet, so the lines speak to what you wrote alone.",
+    noDecks: "You have no decks yet, so these recommendations are based solely on your constraints and what you wrote.",
     doneLine: (standing: string) => `1 credit used · ${standing}`,
     repeatLine: "No credit used · you asked this already",
     // A read a Stop settled before Stop was removed (2026-10-12) can still be opened by its URL.
     stoppedTag: "stopped",
     stoppedLead: "Nothing was read, and no credit was used. These are the results for your answers alone.",
     failTag: "didn’t finish",
-    failedLead: "The run didn’t finish, so your credit came back. These are the results for your answers alone.",
+    failedLead: "The more detailed analysis with “Anything else?” didn’t finish, so your credit has been refunded. These are the results for your constraints alone.",
     failed: "The run didn’t finish, so your credit came back.", // announced
     retry: "Try again",
     emptyTitle: "Nothing fits what you wrote",
     emptyLead: (pool: string) =>
-      `It read all ${pool} commanders your answers allow, and none of them makes the deck you described. Your answers hold, so it didn’t look outside them.`,
-    emptyWiden: "to let it look wider, for instance with more colors.", // after a "Change answers" link
+      `We reviewed all ${pool} commanders your constraints would allow, and none of them would work for the deck you described.`,
+    emptyWiden: "to widen the pool of possible commanders (more colors, fewer themes, outside your collection, etc.).", // after a "Change answers" link
     emptyLine: (standing: string) => `No credit used · ${standing}`,
     unreadTitle: "What you wrote wasn’t read",
     // Claims no cause: the line under it gives one (no credit left, the owner's share).
     unreadLead: "These results use your answers alone. Your words are kept for another try.",
     // copy-reviewed: Recovery; names the cause, which the standing line under it cannot.
-    busyLead: "Another run of yours was still running, so this one didn’t start. These results use your answers alone.",
+    busyLead: "Another run of yours was still running, so this one didn’t start. These results use your constraints alone without “Anything else?”. To try again with “Anything else?”, wait until your other run is complete.",
     doneAnnounce: "The run is done, and its picks now lead your results.", // eng: announced
   },
   results: {
@@ -255,11 +256,11 @@ export const helpMeChooseCopy = {
     moreFailed: "Couldn’t load more commanders. Try again.",
   },
   narrow: {
-    few: (commanderCount: number) => (commanderCount === 1 ? "Only one commander fits all of that" : `Only ${commanderCount} commanders fit all of that`),
+    few: (commanderCount: number) => (commanderCount === 1 ? "Only one commander fits your constraints" : `Only ${commanderCount} commanders fit your constraints`),
     /** Diverges from R1's "Loosen one answer": an offer can drop two answers or keep only one (audit 9). */
-    fewLead: "Loosen your answers to see more:",
-    none: "No commander fits all of that",
-    noneLead: "Each of these would bring some back. Pick one and we’ll search again.",
+    fewLead: "Loosen your answers to see more suggestions.",
+    none: "No commander fits your constraints",
+    noneLead: "Any of these would have results. Pick one and we’ll search again.",
     count: (commanderCount: number) => plural(commanderCount, "commander", "commanders"),
     /** One answer, or several at once when no single one brings a commander back. */
     drop: (answers: readonly string[]) => `Drop ${nameList(answers)}`,
@@ -274,8 +275,8 @@ export const helpMeChooseCopy = {
     /** The any-of group, named as its chip names it. */
     anyOfName: (names: readonly string[]) => `any of ${orList(names)}`,
     gameChanger: (card: string, bracket: number) => `${card} is a Game Changer, and bracket ${bracket} allows none.`,
-    yourself: "Or change your answers yourself.",
-    yourselfLink: "change your answers", // canvas
+    yourself: "Or change your constraints yourself.",
+    yourselfLink: "change your constraints", // canvas
   },
   /** The create page, reached from a result (HANDOFF §6): `CreatePreFilled` with the answers. */
   handOff: {
@@ -333,8 +334,8 @@ export const helpMeChooseCopy = {
     },
   },
   searchFailed: {
-    head: "We couldn’t find commanders just now",
-    body: "Something went wrong on our side. Your answers are kept, and no credit was used.",
+    head: "We couldn’t search through any commanders just now",
+    body: "Something went wrong on our side. Your answers are preserved and no credit was used.",
     retry: "Try again",
     change: "Change answers",
   },

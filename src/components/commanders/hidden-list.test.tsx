@@ -90,7 +90,7 @@ describe("the Hidden list", () => {
     render(<HiddenList rows={[]} />);
     expect(screen.getByRole("heading", { name: hiddenListCopy.empty.heading })).toBeInTheDocument();
     expect(document.body.textContent).toContain(
-      "Press Hide on a commander in For you or Discover, or on its page, and it waits here until you bring it back.",
+      "Press Hide on any commanders you don’t want suggested across For you, Discover, and Help me choose. You can bring them back into rotation from this page.",
     );
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByTestId("hidden-count")).toBeNull();
