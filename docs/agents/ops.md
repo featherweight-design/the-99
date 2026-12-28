@@ -251,6 +251,10 @@ The rule-form bullets `AGENTS.md` carried for this area until 2026-10-28, verbat
 
 `.github/workflows/release-alert.yml` runs on Vercel's `deployment_status` events for `Production – the-99`. A failed release opens one issue, "Production releases are failing", labelled `release` and assigned to the owner, because GitHub emails an assignee. Later failures add a line to that issue, and the next release that succeeds comments and closes it. A build cancelled in Vercel posts `inactive` and starts no run. It exists because on 2026-12-18 twelve production builds failed over three hours while the site stayed up on the older version, so nothing else noticed. The workflow runs from the default branch, so a change to it takes effect only once merged. It does not see a build Vercel never started.
 
+## Daily Sentry check (2026-12-28)
+
+`.github/workflows/sentry-check.yml` calls fwd-stack's reusable check daily at 13:23 UTC. It reads the unresolved `production` errors of the last 24 hours and keeps one issue labelled `sentry:daily`, assigned to the owner because GitHub emails an assignee: rewritten each day, commented on only when an error was not on the last list, closed after a day with none. This repo is public, so the issue holds Sentry ids, classes, counts and links, never error text. If Sentry cannot be read the run fails and the issue is left alone. It needs the Actions secret `SENTRY_READ_TOKEN` (Hugh): a Sentry internal integration token with Project: Read and Issue & Event: Read, not `SENTRY_AUTH_TOKEN`.
+
 ## Cron heartbeats
 
 Each Vercel cron pings an uptime-monitor heartbeat after its handler succeeds (`src/lib/cron/heartbeat.ts`; never on an error, never when paused on staging). The URL sits in `BETTERSTACK_HEARTBEAT_ACCOUNT_SWEEP`, `_INVITE_SWEEP`, `_PUSH_FLUSH` or `_ANNOUNCEMENTS` (Production scope, Sensitive); an unset variable is a no-op. The app pool in `src/db/index.ts` is capped at 5 per instance and relies on the `-pooler` host in `DATABASE_URL`.
