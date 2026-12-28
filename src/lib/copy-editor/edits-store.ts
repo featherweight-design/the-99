@@ -24,3 +24,27 @@ export function writeEdits(edits: readonly Edit[]): void {
     // Storage blocked or full: the edits live for this page only.
   }
 }
+
+export const DRAFTS_STORAGE_KEY = "the99.copyDrafts";
+
+/** Words typed in the editor and not yet added to the edits, by row key, so closing the editor never loses them. Never throws. */
+export function readDrafts(): Record<string, string> {
+  try {
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(DRAFTS_STORAGE_KEY) ?? "{}");
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    return Object.fromEntries(Object.entries(parsed).filter((d): d is [string, string] => typeof d[1] === "string"));
+  } catch {
+    return {};
+  }
+}
+
+/** Keeps each key's words, or forgets them where the value is null. */
+export function writeDrafts(changes: Record<string, string | null>): void {
+  try {
+    const kept = Object.entries({ ...readDrafts(), ...changes }).filter((d) => d[1] !== null);
+    if (kept.length === 0) window.localStorage.removeItem(DRAFTS_STORAGE_KEY);
+    else window.localStorage.setItem(DRAFTS_STORAGE_KEY, JSON.stringify(Object.fromEntries(kept)));
+  } catch {
+    // Storage blocked or full: the words live while the editor is open.
+  }
+}

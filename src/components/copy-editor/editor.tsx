@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { copyEditorCopy } from "../../lib/copy/copy-editor";
 import { primaryButton } from "./buttons";
-import { baseKey, check, settled, unusedFills, usedFills, variationLabel, variationsOf, type Edit } from "../../lib/copy-editor/edits";
+import { baseKey, check, enterBreak, readDrafts, settled, unusedFills, usedFills, variationLabel, variationsOf, writeDrafts, type Edit } from "../../lib/copy-editor/edits";
 import { keyLabel } from "../../lib/copy-editor/key-label";
 import { fillValues, type Match } from "../../lib/copy-editor/match";
 import type { EditorRow } from "../../lib/copy-editor/rows";
@@ -179,7 +179,17 @@ function Body({
       fields.current[key] = h;
     });
   const made = (key: string) => edits.find((e) => e.key === key);
-  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(set.map((r) => [r.key, made(r.key)?.to ?? r.text])));
+  const [values, setValues] = useState<Record<string, string>>(() => {
+    const drafts = readDrafts();
+    return Object.fromEntries(set.map((r) => [r.key, drafts[r.key] ?? made(r.key)?.to ?? r.text]));
+  });
+  // Every change is kept as it is typed, so ✕, Escape, a press outside or a reload never loses it: the line reopens on it.
+  // Adding, removing and Cancel are the presses that let it go.
+  const type = (r: EditorRow, next: string) => {
+    setValues((v) => ({ ...v, [r.key]: next }));
+    writeDrafts({ [r.key]: settled(r, next) === (made(r.key)?.to ?? r.text) ? null : next });
+  };
+  const forget = useCallback(() => writeDrafts(Object.fromEntries(set.map((r) => [r.key, null]))), [set]);
   const [copied, setCopied] = useState(false);
   const next = (r: EditorRow) => settled(r, values[r.key]);
   const checks = set.map((r) => check(r, next(r)));
@@ -190,10 +200,11 @@ function Body({
   const save = useCallback(() => {
     const upsert = set.filter((r) => next(r) !== r.text).map((r) => ({ key: r.key, from: r.text, to: next(r) }));
     const drop = set.filter((r) => next(r) === r.text && made(r.key)).map((r) => r.key);
+    forget();
     onSave(upsert, drop);
     // `made` and `next` read the edits prop and `values`; saving is a click, so the latest render's closure is the one used.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [set, values, onSave]);
+  }, [set, values, onSave, forget]);
 
   if (row.readOnly) {
     return (
@@ -243,7 +254,7 @@ function Body({
               </>
             )}
             {isProse(r.key) ? (
-              <ProseField label={t.fieldLabel} value={values[r.key]} invalid={c.problems.length > 0} onChange={(next) => setValues((v) => ({ ...v, [r.key]: next }))} />
+              <ProseField label={t.fieldLabel} value={values[r.key]} invalid={c.problems.length > 0} onChange={(next) => type(r, next)} />
             ) : (
               <FillField
                 label={t.fieldLabel}
@@ -252,7 +263,8 @@ function Body({
                 invalid={c.problems.length > 0}
                 handle={handleFor(r.key)}
                 onFillChange={announce}
-                onChange={(next) => setValues((v) => ({ ...v, [r.key]: next }))}
+                enter={enterBreak(r)}
+                onChange={(next) => type(r, next)}
               />
             )}
             <InsertRow names={unusedFills(r, values[r.key])} values={shown[r.key]} onInsert={(name) => fields.current[r.key]?.insertFill(name)} />
@@ -279,11 +291,25 @@ function Body({
       </div>
       <div className="flex items-center justify-end gap-2 max-md:mt-auto max-md:pt-4 md:mt-4">
         {reopened && (
-          <button type="button" onClick={() => onSave([], set.filter((r) => made(r.key)).map((r) => r.key))} className="mr-auto text-[13px] text-[color:var(--danger)] underline">
+          <button
+            type="button"
+            onClick={() => {
+              forget();
+              onSave([], set.filter((r) => made(r.key)).map((r) => r.key));
+            }}
+            className="mr-auto text-[13px] text-[color:var(--danger)] underline"
+          >
             {t.remove}
           </button>
         )}
-        <button type="button" onClick={onClose} className="rounded-full border border-[color:var(--border-strong)] px-4 py-[6px] text-[13px] text-[color:var(--fg)]">
+        <button
+          type="button"
+          onClick={() => {
+            forget();
+            onClose();
+          }}
+          className="rounded-full border border-[color:var(--border-strong)] px-4 py-[6px] text-[13px] text-[color:var(--fg)]"
+        >
           {t.cancel}
         </button>
         <button

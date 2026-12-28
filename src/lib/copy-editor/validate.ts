@@ -83,12 +83,15 @@ export const isProse = (key: string): boolean => /^src\/lib\/copy\/news-posts\.t
 /** A piece's paragraphs, in order. */
 export const paragraphsOf = (text: string): string[] => text.split(/\s*\n\s*/).map((p) => p.trim()).filter(Boolean);
 
-/** The breaks a row's text may hold: a blank line in a piece, and in any other line only the kinds today's text already has. */
-const breaksOf = (row: Pick<CopyRow, "key" | "text">): string[] => (isProse(row.key) ? ["\n\n"] : [...new Set(row.text.match(/\n+/g) ?? [])].sort((a, b) => a.length - b.length));
+/** The landing demo's step lines, which the page draws as paragraphs, so one with a single paragraph today may gain another. */
+const takesParagraphs = (key: string): boolean => /^src\/lib\/copy\/landing\.ts#landingCopy\.demo\.(steps\[\d+\]|\w+Step)\.line$/.test(key);
+
+/** The breaks a row's text may hold, shortest first: a blank line in a piece or a demo step, and in any other line only the kinds today's text already has. */
+export const breaksOf = (row: Pick<CopyRow, "key" | "text">): string[] => (isProse(row.key) || takesParagraphs(row.key) ? ["\n\n"] : [...new Set(row.text.match(/\n+/g) ?? [])].sort((a, b) => a.length - b.length));
 
 /**
  * A typed line's breaks, each written as one today's text has: taking out a whole paragraph leaves two blank lines, and one
- * Backspace at a blank line leaves half of it. A line with no break today is returned as typed.
+ * Backspace at a blank line leaves half of it. A line that takes no break is returned as typed.
  */
 export function keepBreaks(row: Pick<CopyRow, "key" | "text">, next: string): string {
   const kinds = breaksOf(row);

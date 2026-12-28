@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { copyEditorCopy } from "../copy/copy-editor";
-import { baseKey, check, settled, unusedFills, usedFills, variationLabel, variationsOf } from "./edits";
+import { baseKey, check, enterBreak, settled, unusedFills, usedFills, variationLabel, variationsOf } from "./edits";
 import type { EditorRow } from "./rows";
 
 const row = (key: string, text: string, over: Partial<EditorRow> = {}): EditorRow => ({ key, kind: "text", text, placeholders: [], context: "", readOnly: "", ...over });
@@ -116,6 +116,23 @@ describe("a line with a blank line in it", () => {
     expect(check(list, "3 Zork\n2 Plinth").problems).toEqual([]);
     expect(check(list, "3 Zork\n\n2 Plinth").problems).toEqual(["a line break in the text"]);
     expect(check(row("src/lib/copy/a.ts#x", "Zork"), "Zork\none").problems).toEqual(["a line break in the text"]);
+  });
+});
+
+describe("enterBreak", () => {
+  const LINE = "src/lib/copy/landing.ts#landingCopy.demo";
+  it("types the break the line has, and none where one would be refused", () => {
+    expect(enterBreak(row("src/lib/copy/a.ts#line", "Zork one.\n\nZork two."))).toBe("\n\n");
+    expect(enterBreak(row("src/lib/copy/a.ts#list", "3 Zork\n1 Plinth"))).toBe("\n");
+    expect(enterBreak(row("src/lib/copy/a.ts#x", "Zork"))).toBe("");
+  });
+  it("lets a demo step with one paragraph gain another, and no other landing line", () => {
+    for (const key of [`${LINE}.steps[1].line`, `${LINE}.guidedStep.line`]) {
+      const step = row(key, "Zork");
+      expect(enterBreak(step)).toBe("\n\n");
+      expect(check(step, settled(step, "Zork.\nPlinth.")).problems).toEqual([]);
+    }
+    expect(enterBreak(row(`${LINE}.steps[1].title`, "Zork"))).toBe("");
   });
 });
 
