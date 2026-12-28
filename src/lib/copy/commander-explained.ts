@@ -125,12 +125,12 @@ export const explainedCopy = {
         ? `${spellOut(owned)} owned against the ${spellOut(target)} its decks run`
         : `${spellOut(owned)} owned against a ${spellOut(target)}-source baseline`,
 
-    /** Sentence 3's two fragments are joined by " \u2014 " and the paragraph's terminal period is
+    /** Sentence 3's two fragments are joined by ": " and the paragraph's terminal period is
         added by the renderer, not by either fragment. Stated as a key so the punctuation belongs
         to someone: R2 left the joiner and the full stop unowned, and gap()/gapFigures() both
         return unpunctuated text because gapFigures is the anchor's link text and must not carry
         a period inside the <a>. */
-    gapJoin: " \u2014 ",
+    gapJoin: ": ",
     sentenceEnd: ".",
 
     /** Screen-reader name for the gap link. The visible clause is already the destination,
@@ -203,7 +203,7 @@ export const explainedCopy = {
     /** Trigger. Same label at both widths; the geometry differs, the sentence does not. */
     open: "What these categories mean",
     close: "Hide",
-    openAria: "What Pool, Roles and Synergy mean",
+    openAria: "What Pool, Roles, and Synergy mean",
 
     pool: {
       label: "Pool",
@@ -215,22 +215,16 @@ export const explainedCopy = {
          outlive the constant it describes. */
       body: (fullAt: number) =>
         `How much of your collection is legal for the commander. A full ranking occurs when you have at least ${n(fullAt)} possible cards, so a deeper collection usually gets a higher score.`,
-      bodyMobile: (fullAt: number) =>
-        `Cards in your collection legal in this identity. Full marks at ${n(fullAt)}. Breadth, not quality.`,
     },
     roles: {
       label: "Roles",
       body:
         "Whether you own enough ramp, draw, removal, and board wipes to field a well-rounded deck. Measured against what this commander’s decks usually run on EDHREC. A per-role baseline is used when that data isn’t available.",
-      bodyMobile:
-        "Enough ramp, draw, removal and wipes to field a deck. Against what its decks run, where we know.",
     },
     synergy: {
       label: "Synergy",
       body:
         "How much of EDHREC’s most-played list for this commander you already own. This is the largest weight because it’s the only part that focuses on the commander specifically rather than what’s in your collection.",
-      bodyMobile:
-        "How much of EDHREC’s most-played list for this commander you own. The only part about the commander, not your collection.",
     },
 
     /** The last line of the key. The points above it stand in one column, each over its weight, and this line adds

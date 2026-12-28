@@ -604,7 +604,7 @@ export const deckRefusalCopy = {
   deckNotFound: "We couldn’t find that deck.",
   noteNotSaved: "We couldn’t save that. Your note is unchanged.",
   firstVersionWhole: (expected: number, body: number) =>
-    `A first version has to be a whole deck — ${expected} cards. This one has ${body}.`,
+    `A first version has to be a whole deck: ${expected} cards. This one has ${body}.`,
   unresolvedLines: "Some lines in this deck never matched a card. Resolve them before cutting v1.",
   discardFailed: "We couldn’t discard those. The draft is unchanged.",
   cardNotFound: "We couldn’t find that card.",

@@ -120,8 +120,8 @@ export function FitLegend({ segments, score, width, defaultOpen = false }: FitLe
               isPhone={isPhone}
             >
               {seg.key === "pool"
-                ? explainedCopy.key.pool[isPhone ? "bodyMobile" : "body"](POOL_FULL_AT)
-                : explainedCopy.key[seg.key][isPhone ? "bodyMobile" : "body"]}
+                ? explainedCopy.key.pool.body(POOL_FULL_AT)
+                : explainedCopy.key[seg.key].body}
             </KeyRow>
           ))}
           <KeyRow
