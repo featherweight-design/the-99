@@ -63,6 +63,8 @@ export const swapToolsCopy = {
     replacing: (deck: string) => `replacing, in ${deck}`,
     /** F5: a sold-out original lists free copies only. */
     leadSoldOut: "This card is sold out everywhere we check, so only the copies you already own are listed here.",
+    /** Over the picks for a Game Changer (Hugh, 2026-12-27). */
+    leadGameChanger: (card: string) => `${card} is a Game Changer, so even the closest match is a step down.`,
     // Three picks (Hugh, 2026-12-27): the few cards that come close, then the rest behind one press.
     closestTo: (card: string) => `closest to ${card}`,
     halfPrice: "half the price or less",
