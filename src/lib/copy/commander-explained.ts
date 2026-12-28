@@ -125,12 +125,12 @@ export const explainedCopy = {
         ? `${spellOut(owned)} owned against the ${spellOut(target)} its decks run`
         : `${spellOut(owned)} owned against a ${spellOut(target)}-source baseline`,
 
-    /** Sentence 3's two fragments are joined by " \u2014 " and the paragraph's terminal period is
+    /** Sentence 3's two fragments are joined by ": " and the paragraph's terminal period is
         added by the renderer, not by either fragment. Stated as a key so the punctuation belongs
         to someone: R2 left the joiner and the full stop unowned, and gap()/gapFigures() both
         return unpunctuated text because gapFigures is the anchor's link text and must not carry
         a period inside the <a>. */
-    gapJoin: " \u2014 ",
+    gapJoin: ": ",
     sentenceEnd: ".",
 
     /** Screen-reader name for the gap link. The visible clause is already the destination,
