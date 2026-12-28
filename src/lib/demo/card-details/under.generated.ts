@@ -4182,203 +4182,6 @@ export const cardDetailsJson: unknown = {
     "inScope": false
    }
   },
-  "d5fca77c-377f-41b4-a9e9-e91a89d351cc": {
-   "oracleId": "d5fca77c-377f-41b4-a9e9-e91a89d351cc",
-   "name": "Mox Jasper",
-   "typeLine": "Legendary Artifact",
-   "cmc": 0,
-   "manaCost": "{0}",
-   "oracleText": "{T}: Add one mana of any color. Activate only if you control a Dragon.",
-   "keywords": [],
-   "rarity": "mythic",
-   "colorIdentity": [],
-   "imageUri": "https://cards.scryfall.io/normal/front/a/8/a851d2d3-7e93-4887-bee5-4d6c9aaf9419.jpg?1783907282",
-   "printedName": null,
-   "layout": "normal",
-   "backImageUri": null,
-   "quantity": 0,
-   "printings": [
-    {
-     "setCode": "TDM",
-     "scryfallId": "a851d2d3-7e93-4887-bee5-4d6c9aaf9419",
-     "setName": "Tarkir: Dragonstorm",
-     "collectorNumber": "246",
-     "releasedAt": "2025-04-11",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/a/8/a851d2d3-7e93-4887-bee5-4d6c9aaf9419.jpg?1783907282",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "PTDM",
-     "scryfallId": "94a5615d-61ca-4541-9f84-4b59010274ec",
-     "setName": "Tarkir: Dragonstorm Promos",
-     "collectorNumber": "246p",
-     "releasedAt": "2025-04-11",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/9/4/94a5615d-61ca-4541-9f84-4b59010274ec.jpg?1783906818",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "PTDM",
-     "scryfallId": "782bba2b-fc3b-4d8a-8fae-814ecbd25394",
-     "setName": "Tarkir: Dragonstorm Promos",
-     "collectorNumber": "246s",
-     "releasedAt": "2025-04-11",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/7/8/782bba2b-fc3b-4d8a-8fae-814ecbd25394.jpg?1783906818",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "TDM",
-     "scryfallId": "2c0372d8-362d-486e-96c0-5738427a1087",
-     "setName": "Tarkir: Dragonstorm",
-     "collectorNumber": "325",
-     "releasedAt": "2025-04-11",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/2/c/2c0372d8-362d-486e-96c0-5738427a1087.jpg?1783907239",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "TDM",
-     "scryfallId": "ec33ea23-c8e8-4066-91b9-5e0ad191bcdb",
-     "setName": "Tarkir: Dragonstorm",
-     "collectorNumber": "419",
-     "releasedAt": "2025-04-11",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/e/c/ec33ea23-c8e8-4066-91b9-5e0ad191bcdb.jpg?1783907191",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    }
-   ],
-   "setCodes": [
-    "PTDM",
-    "TDM"
-   ],
-   "primarySetCode": "TDM",
-   "preferredPrinting": null,
-   "unownedAvailability": {
-    "owned": 0,
-    "hard": 0,
-    "soft": 0,
-    "free": 0,
-    "claims": []
-   },
-   "prices": {
-    "packed": 1,
-    "catalogIds": 5,
-    "catalogKeys": 5,
-    "ambiguousKeys": [],
-    "newestAsOf": 0,
-    "byId": [
-     [
-      0,
-      0
-     ],
-     [
-      1,
-      1
-     ],
-     [
-      2,
-      2
-     ],
-     [
-      3,
-      3
-     ],
-     [
-      4,
-      4
-     ]
-    ],
-    "byKey": [
-     [
-      0,
-      0
-     ],
-     [
-      1,
-      1
-     ],
-     [
-      2,
-      2
-     ],
-     [
-      3,
-      3
-     ],
-     [
-      4,
-      4
-     ]
-    ],
-    "ids": [
-     "2c0372d8-362d-486e-96c0-5738427a1087",
-     "782bba2b-fc3b-4d8a-8fae-814ecbd25394",
-     "ec33ea23-c8e8-4066-91b9-5e0ad191bcdb",
-     "94a5615d-61ca-4541-9f84-4b59010274ec",
-     "a851d2d3-7e93-4887-bee5-4d6c9aaf9419"
-    ],
-    "keys": [
-     "TDM|325",
-     "PTDM|246s",
-     "TDM|419",
-     "PTDM|246p",
-     "TDM|246"
-    ],
-    "dates": [
-     "2026-12-27T15:31:37.956Z"
-    ],
-    "facts": [
-     [
-      2082,
-      4015,
-      null,
-      0
-     ],
-     [
-      null,
-      3037,
-      null,
-      0
-     ],
-     [
-      null,
-      291760,
-      null,
-      0
-     ],
-     [
-      1193,
-      1483,
-      null,
-      0
-     ],
-     [
-      1221,
-      1342,
-      null,
-      0
-     ]
-    ]
-   },
-   "proxiedBy": []
-  },
   "d3a0b660-358c-41bd-9cd2-41fbf3491b1a": {
    "oracleId": "d3a0b660-358c-41bd-9cd2-41fbf3491b1a",
    "name": "Birds of Paradise",
@@ -5291,6 +5094,88 @@ export const cardDetailsJson: unknown = {
    },
    "proxiedBy": []
   },
+  "5cb6ebf7-6a75-4464-9e39-e171fcb52de3": {
+   "oracleId": "5cb6ebf7-6a75-4464-9e39-e171fcb52de3",
+   "name": "Great Forest Druid",
+   "typeLine": "Creature — Treefolk Druid",
+   "cmc": 2,
+   "manaCost": "{1}{G}",
+   "oracleText": "{T}: Add one mana of any color.",
+   "keywords": [],
+   "rarity": "common",
+   "colorIdentity": [
+    "G"
+   ],
+   "imageUri": "https://cards.scryfall.io/normal/front/8/7/8793a19e-6743-4031-86d9-2ff55f384549.jpg?1783904428",
+   "printedName": null,
+   "layout": "normal",
+   "backImageUri": null,
+   "quantity": 0,
+   "printings": [
+    {
+     "setCode": "ECL",
+     "scryfallId": "8793a19e-6743-4031-86d9-2ff55f384549",
+     "setName": "Lorwyn Eclipsed",
+     "collectorNumber": "178",
+     "releasedAt": "2026-01-23",
+     "quantity": 0,
+     "finishes": {},
+     "imageUri": "https://cards.scryfall.io/normal/front/8/7/8793a19e-6743-4031-86d9-2ff55f384549.jpg?1783904428",
+     "backImageUri": null,
+     "hasOwnBack": false,
+     "flavorName": null
+    }
+   ],
+   "setCodes": [
+    "ECL"
+   ],
+   "primarySetCode": "ECL",
+   "preferredPrinting": null,
+   "unownedAvailability": {
+    "owned": 0,
+    "hard": 0,
+    "soft": 0,
+    "free": 0,
+    "claims": []
+   },
+   "prices": {
+    "packed": 1,
+    "catalogIds": 1,
+    "catalogKeys": 1,
+    "ambiguousKeys": [],
+    "newestAsOf": 0,
+    "byId": [
+     [
+      0,
+      0
+     ]
+    ],
+    "byKey": [
+     [
+      0,
+      0
+     ]
+    ],
+    "ids": [
+     "8793a19e-6743-4031-86d9-2ff55f384549"
+    ],
+    "keys": [
+     "ECL|178"
+    ],
+    "dates": [
+     "2026-12-27T15:31:37.956Z"
+    ],
+    "facts": [
+     [
+      15,
+      15,
+      null,
+      0
+     ]
+    ]
+   },
+   "proxiedBy": []
+  },
   "cae166de-e681-40a0-83a8-3c17cf40e2fc": {
    "oracleId": "cae166de-e681-40a0-83a8-3c17cf40e2fc",
    "name": "Commander's Plate",
@@ -5561,206 +5446,6 @@ export const cardDetailsJson: unknown = {
      [
       null,
       3438,
-      null,
-      0
-     ]
-    ]
-   },
-   "proxiedBy": []
-  },
-  "ca4d3d27-ea3a-44ac-96e9-b52b563129f8": {
-   "oracleId": "ca4d3d27-ea3a-44ac-96e9-b52b563129f8",
-   "name": "Lotus Ring",
-   "typeLine": "Artifact — Equipment",
-   "cmc": 3,
-   "manaCost": "{3}",
-   "oracleText": "Indestructible\nEquipped creature gets +3/+3 and has vigilance and \"{T}, Sacrifice this creature: Add three mana of any one color.\"\nEquip {3}",
-   "keywords": [
-    "Indestructible",
-    "Equip"
-   ],
-   "rarity": "mythic",
-   "colorIdentity": [],
-   "imageUri": "https://cards.scryfall.io/normal/front/0/2/02267717-66e0-41f7-8009-75586a4aa4be.jpg?1783911995",
-   "printedName": null,
-   "layout": "normal",
-   "backImageUri": null,
-   "quantity": 0,
-   "printings": [
-    {
-     "setCode": "BIG",
-     "scryfallId": "02267717-66e0-41f7-8009-75586a4aa4be",
-     "setName": "The Big Score",
-     "collectorNumber": "24",
-     "releasedAt": "2024-04-19",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/0/2/02267717-66e0-41f7-8009-75586a4aa4be.jpg?1783911995",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "BIG",
-     "scryfallId": "d0fb925a-5845-4d73-8122-6e7a36a9bd0d",
-     "setName": "The Big Score",
-     "collectorNumber": "54",
-     "releasedAt": "2024-04-19",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/d/0/d0fb925a-5845-4d73-8122-6e7a36a9bd0d.jpg?1783911986",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "BIG",
-     "scryfallId": "aa77cff4-0f0a-430a-b0c8-aab82299c570",
-     "setName": "The Big Score",
-     "collectorNumber": "63",
-     "releasedAt": "2024-04-19",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/a/a/aa77cff4-0f0a-430a-b0c8-aab82299c570.jpg?1783911985",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "BIG",
-     "scryfallId": "23d0c7a2-9614-4e72-a18f-7187de102dc3",
-     "setName": "The Big Score",
-     "collectorNumber": "89",
-     "releasedAt": "2024-04-19",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/2/3/23d0c7a2-9614-4e72-a18f-7187de102dc3.jpg?1783911976",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "PBIG",
-     "scryfallId": "0a378317-92de-4117-b3b5-70773fc17a6c",
-     "setName": "The Big Score Promos",
-     "collectorNumber": "24p",
-     "releasedAt": "2025-08-01",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/0/a/0a378317-92de-4117-b3b5-70773fc17a6c.jpg?1783905803",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    }
-   ],
-   "setCodes": [
-    "BIG",
-    "PBIG"
-   ],
-   "primarySetCode": "BIG",
-   "preferredPrinting": null,
-   "unownedAvailability": {
-    "owned": 0,
-    "hard": 0,
-    "soft": 0,
-    "free": 0,
-    "claims": []
-   },
-   "prices": {
-    "packed": 1,
-    "catalogIds": 5,
-    "catalogKeys": 5,
-    "ambiguousKeys": [],
-    "newestAsOf": 0,
-    "byId": [
-     [
-      0,
-      0
-     ],
-     [
-      1,
-      1
-     ],
-     [
-      2,
-      2
-     ],
-     [
-      3,
-      3
-     ],
-     [
-      4,
-      4
-     ]
-    ],
-    "byKey": [
-     [
-      0,
-      0
-     ],
-     [
-      1,
-      1
-     ],
-     [
-      2,
-      2
-     ],
-     [
-      3,
-      3
-     ],
-     [
-      4,
-      4
-     ]
-    ],
-    "ids": [
-     "23d0c7a2-9614-4e72-a18f-7187de102dc3",
-     "aa77cff4-0f0a-430a-b0c8-aab82299c570",
-     "d0fb925a-5845-4d73-8122-6e7a36a9bd0d",
-     "02267717-66e0-41f7-8009-75586a4aa4be",
-     "0a378317-92de-4117-b3b5-70773fc17a6c"
-    ],
-    "keys": [
-     "BIG|89",
-     "BIG|63",
-     "BIG|54",
-     "BIG|24",
-     "PBIG|24p"
-    ],
-    "dates": [
-     "2026-12-27T15:31:37.956Z"
-    ],
-    "facts": [
-     [
-      478,
-      666,
-      null,
-      0
-     ],
-     [
-      null,
-      2209,
-      null,
-      0
-     ],
-     [
-      526,
-      532,
-      null,
-      0
-     ],
-     [
-      116,
-      163,
-      null,
-      0
-     ],
-     [
-      130,
-      180,
       null,
       0
      ]
@@ -6508,111 +6193,98 @@ export const cardDetailsJson: unknown = {
    },
    "proxiedBy": []
   },
-  "04cf02dc-f053-414e-87d8-1537f25bcbf4": {
-   "oracleId": "04cf02dc-f053-414e-87d8-1537f25bcbf4",
-   "name": "Lotus Bloom",
+  "72e8d67a-41e6-4074-bcbd-b54ead995237": {
+   "oracleId": "72e8d67a-41e6-4074-bcbd-b54ead995237",
+   "name": "Pentad Prism",
    "typeLine": "Artifact",
-   "cmc": 0,
-   "manaCost": null,
-   "oracleText": "Suspend 3—{0} (Rather than cast this card from your hand, pay {0} and exile it with three time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)\n{T}, Sacrifice this artifact: Add three mana of any one color.",
+   "cmc": 2,
+   "manaCost": "{2}",
+   "oracleText": "Sunburst (This artifact enters with a charge counter on it for each color of mana spent to cast it.)\nRemove a charge counter from this artifact: Add one mana of any color.",
    "keywords": [
-    "Suspend"
+    "Sunburst"
    ],
-   "rarity": "rare",
+   "rarity": "uncommon",
    "colorIdentity": [],
-   "imageUri": "https://cards.scryfall.io/normal/front/d/b/db89ae4d-1cc2-41d8-a4de-a54b958c4429.jpg?1783927754",
+   "imageUri": "https://cards.scryfall.io/normal/front/e/4/e4beb84e-9eb9-48a2-932a-91fbbf218b5b.jpg?1783906050",
    "printedName": null,
    "layout": "normal",
    "backImageUri": null,
    "quantity": 0,
    "printings": [
     {
-     "setCode": "TSR",
-     "scryfallId": "db89ae4d-1cc2-41d8-a4de-a54b958c4429",
-     "setName": "Time Spiral Remastered",
-     "collectorNumber": "270",
-     "releasedAt": "2021-03-19",
+     "setCode": "EOC",
+     "scryfallId": "e4beb84e-9eb9-48a2-932a-91fbbf218b5b",
+     "setName": "Edge of Eternities Commander",
+     "collectorNumber": "56",
+     "releasedAt": "2025-08-01",
      "quantity": 0,
      "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/d/b/db89ae4d-1cc2-41d8-a4de-a54b958c4429.jpg?1783927754",
+     "imageUri": "https://cards.scryfall.io/normal/front/e/4/e4beb84e-9eb9-48a2-932a-91fbbf218b5b.jpg?1783906050",
      "backImageUri": null,
      "hasOwnBack": false,
      "flavorName": null
     },
     {
-     "setCode": "MMA",
-     "scryfallId": "035c3112-222d-4362-9109-c8b872a59a2b",
-     "setName": "Modern Masters",
-     "collectorNumber": "208",
-     "releasedAt": "2013-06-07",
+     "setCode": "2XM",
+     "scryfallId": "2a2862c5-afa8-4e38-a312-483300f8b194",
+     "setName": "Double Masters",
+     "collectorNumber": "281",
+     "releasedAt": "2020-08-07",
      "quantity": 0,
      "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/0/3/035c3112-222d-4362-9109-c8b872a59a2b.jpg?1783939960",
+     "imageUri": "https://cards.scryfall.io/normal/front/2/a/2a2862c5-afa8-4e38-a312-483300f8b194.jpg?1783930099",
      "backImageUri": null,
      "hasOwnBack": false,
      "flavorName": null
     },
     {
-     "setCode": "PLST",
-     "scryfallId": "030b7ddc-dcf0-433a-b09e-27f117430e7b",
-     "setName": "The List",
-     "collectorNumber": "TSP-259",
-     "releasedAt": "2020-09-26",
+     "setCode": "5DN",
+     "scryfallId": "672b9b16-daef-44e6-9a3a-cfd9f3c78bc7",
+     "setName": "Fifth Dawn",
+     "collectorNumber": "143",
+     "releasedAt": "2004-06-04",
      "quantity": 0,
      "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/0/3/030b7ddc-dcf0-433a-b09e-27f117430e7b.jpg?1783929618",
+     "imageUri": "https://cards.scryfall.io/normal/front/6/7/672b9b16-daef-44e6-9a3a-cfd9f3c78bc7.jpg?1783944376",
      "backImageUri": null,
      "hasOwnBack": false,
      "flavorName": null
     },
     {
-     "setCode": "PTSP",
-     "scryfallId": "38869586-2d79-4b64-b5a9-a431665e1af2",
-     "setName": "Time Spiral Promos",
-     "collectorNumber": "259★",
-     "releasedAt": "2006-10-06",
+     "setCode": "HOP",
+     "scryfallId": "8d6a94a8-33cc-4f9b-bdd2-5fb6ddb1f4ad",
+     "setName": "Planechase",
+     "collectorNumber": "122",
+     "releasedAt": "2009-09-04",
      "quantity": 0,
      "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/3/8/38869586-2d79-4b64-b5a9-a431665e1af2.jpg?1783943285",
+     "imageUri": "https://cards.scryfall.io/normal/front/8/d/8d6a94a8-33cc-4f9b-bdd2-5fb6ddb1f4ad.jpg?1783942305",
      "backImageUri": null,
      "hasOwnBack": false,
      "flavorName": null
     },
     {
-     "setCode": "TSP",
-     "scryfallId": "73127ee0-9a0c-48fa-9c60-b4c600ace8f7",
-     "setName": "Time Spiral",
-     "collectorNumber": "259",
-     "releasedAt": "2006-10-06",
+     "setCode": "WC04",
+     "scryfallId": "177dd028-e612-49bd-9ff3-1ad2a5bba8e5",
+     "setName": "World Championship Decks 2004",
+     "collectorNumber": "mb143",
+     "releasedAt": "2004-09-01",
      "quantity": 0,
      "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/7/3/73127ee0-9a0c-48fa-9c60-b4c600ace8f7.jpg?1783943197",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "TSR",
-     "scryfallId": "7466be25-5d41-408d-90eb-6de47ea11484",
-     "setName": "Time Spiral Remastered",
-     "collectorNumber": "411",
-     "releasedAt": "2021-03-19",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/7/4/7466be25-5d41-408d-90eb-6de47ea11484.jpg?1783927701",
+     "imageUri": "https://cards.scryfall.io/normal/front/1/7/177dd028-e612-49bd-9ff3-1ad2a5bba8e5.jpg?1783944354",
      "backImageUri": null,
      "hasOwnBack": false,
      "flavorName": null
     }
    ],
    "setCodes": [
-    "MMA",
-    "PLST",
-    "PTSP",
-    "TSP",
-    "TSR"
+    "2XM",
+    "5DN",
+    "EOC",
+    "HOP",
+    "WC04"
    ],
-   "primarySetCode": "TSR",
+   "primarySetCode": "EOC",
    "preferredPrinting": null,
    "unownedAvailability": {
     "owned": 0,
@@ -6623,8 +6295,8 @@ export const cardDetailsJson: unknown = {
    },
    "prices": {
     "packed": 1,
-    "catalogIds": 6,
-    "catalogKeys": 6,
+    "catalogIds": 5,
+    "catalogKeys": 5,
     "ambiguousKeys": [],
     "newestAsOf": 0,
     "byId": [
@@ -6642,15 +6314,11 @@ export const cardDetailsJson: unknown = {
      ],
      [
       3,
-      3
+      2
      ],
      [
       4,
-      4
-     ],
-     [
-      5,
-      5
+      3
      ]
     ],
     "byKey": [
@@ -6668,70 +6336,52 @@ export const cardDetailsJson: unknown = {
      ],
      [
       3,
-      3
+      2
      ],
      [
       4,
-      4
-     ],
-     [
-      5,
-      5
+      3
      ]
     ],
     "ids": [
-     "7466be25-5d41-408d-90eb-6de47ea11484",
-     "035c3112-222d-4362-9109-c8b872a59a2b",
-     "030b7ddc-dcf0-433a-b09e-27f117430e7b",
-     "38869586-2d79-4b64-b5a9-a431665e1af2",
-     "73127ee0-9a0c-48fa-9c60-b4c600ace8f7",
-     "db89ae4d-1cc2-41d8-a4de-a54b958c4429"
+     "2a2862c5-afa8-4e38-a312-483300f8b194",
+     "672b9b16-daef-44e6-9a3a-cfd9f3c78bc7",
+     "e4beb84e-9eb9-48a2-932a-91fbbf218b5b",
+     "8d6a94a8-33cc-4f9b-bdd2-5fb6ddb1f4ad",
+     "177dd028-e612-49bd-9ff3-1ad2a5bba8e5"
     ],
     "keys": [
-     "TSR|411",
-     "MMA|208",
-     "PLST|TSP-259",
-     "PTSP|259★",
-     "TSP|259",
-     "TSR|270"
+     "2XM|281",
+     "5DN|143",
+     "EOC|56",
+     "HOP|122",
+     "WC04|mb143"
     ],
     "dates": [
      "2026-12-27T15:31:37.956Z"
     ],
     "facts": [
      [
-      null,
-      337,
-      null,
-      0
-     ],
-     [
-      361,
-      863,
+      15,
+      38,
       null,
       0
      ],
      [
-      431,
+      15,
+      497,
+      null,
+      0
+     ],
+     [
+      15,
       null,
       null,
       0
      ],
      [
+      30,
       null,
-      458,
-      null,
-      0
-     ],
-     [
-      260,
-      670,
-      null,
-      0
-     ],
-     [
-      270,
-      539,
       null,
       0
      ]

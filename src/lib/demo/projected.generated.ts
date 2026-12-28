@@ -19616,22 +19616,6 @@ export const projectedJson: unknown = {
     "headingNote": "half the price or less",
     "picks": [
      {
-      "oracleId": "d5fca77c-377f-41b4-a9e9-e91a89d351cc",
-      "name": "Mox Jasper",
-      "imageUri": "https://cards.scryfall.io/normal/front/a/8/a851d2d3-7e93-4887-bee5-4d6c9aaf9419.jpg?1783907282",
-      "free": false,
-      "soft": 0,
-      "cents": 1193,
-      "foilOnly": false,
-      "rules": "{T}: Add one mana of any color. Activate only if you control a Dragon.",
-      "saves": "saves $140.87",
-      "keeps": [
-       "Keeps the mana"
-      ],
-      "costs": [],
-      "played": null
-     },
-     {
       "oracleId": "d3a0b660-358c-41bd-9cd2-41fbf3491b1a",
       "name": "Birds of Paradise",
       "imageUri": "https://cards.scryfall.io/normal/front/2/e/2eb0de65-969f-494a-9cf5-bfa59a7acdb4.jpg?1783945004",
@@ -19666,6 +19650,24 @@ export const projectedJson: unknown = {
        "Costs 2 more mana"
       ],
       "played": null
+     },
+     {
+      "oracleId": "5cb6ebf7-6a75-4464-9e39-e171fcb52de3",
+      "name": "Great Forest Druid",
+      "imageUri": "https://cards.scryfall.io/normal/front/8/7/8793a19e-6743-4031-86d9-2ff55f384549.jpg?1783904428",
+      "free": false,
+      "soft": 0,
+      "cents": 15,
+      "foilOnly": false,
+      "rules": "{T}: Add one mana of any color.",
+      "saves": "saves $152.65",
+      "keeps": [
+       "Keeps the mana"
+      ],
+      "costs": [
+       "Costs 2 more mana"
+      ],
+      "played": null
      }
     ]
    },
@@ -19674,24 +19676,6 @@ export const projectedJson: unknown = {
     "heading": "closest to Commander's Plate",
     "headingNote": "half the price or less",
     "picks": [
-     {
-      "oracleId": "ca4d3d27-ea3a-44ac-96e9-b52b563129f8",
-      "name": "Lotus Ring",
-      "imageUri": "https://cards.scryfall.io/normal/front/0/2/02267717-66e0-41f7-8009-75586a4aa4be.jpg?1783911995",
-      "free": false,
-      "soft": 0,
-      "cents": 116,
-      "foilOnly": false,
-      "rules": "Indestructible. Equipped creature gets +3/+3 and has vigilance and \"{T}, Sacrifice this creature: Add three mana of any one color.\" Equip {3}.",
-      "saves": "saves $40.49",
-      "keeps": [
-       "Keeps the pump and protection"
-      ],
-      "costs": [
-       "Costs 2 more mana"
-      ],
-      "played": null
-     },
      {
       "oracleId": "2bc0821a-5a8f-465d-8532-3fb5c5d11d8f",
       "name": "Unstable Molecule Suit",
@@ -19754,19 +19738,21 @@ export const projectedJson: unknown = {
       "played": null
      },
      {
-      "oracleId": "04cf02dc-f053-414e-87d8-1537f25bcbf4",
-      "name": "Lotus Bloom",
-      "imageUri": "https://cards.scryfall.io/normal/front/d/b/db89ae4d-1cc2-41d8-a4de-a54b958c4429.jpg?1783927754",
+      "oracleId": "72e8d67a-41e6-4074-bcbd-b54ead995237",
+      "name": "Pentad Prism",
+      "imageUri": "https://cards.scryfall.io/normal/front/e/4/e4beb84e-9eb9-48a2-932a-91fbbf218b5b.jpg?1783906050",
       "free": false,
       "soft": 0,
-      "cents": 260,
+      "cents": 15,
       "foilOnly": false,
-      "rules": "Suspend 3—{0}. {T}, Sacrifice this artifact: Add three mana of any one color.",
-      "saves": "saves $26.57",
+      "rules": "Sunburst. Remove a charge counter from this artifact: Add one mana of any color.",
+      "saves": "saves $29.02",
       "keeps": [
        "Keeps the burst of mana"
       ],
-      "costs": [],
+      "costs": [
+       "Costs 2 more mana"
+      ],
       "played": null
      }
     ]
