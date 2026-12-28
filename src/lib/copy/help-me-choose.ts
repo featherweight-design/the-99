@@ -42,7 +42,7 @@ export const helpMeChooseCopy = {
     // The free-text box, last in the form (the read addendum R1, `the read · copy strings.ts`).
     // Its text is never turned into answers: with a credit free it is read by the model on submit.
     extra: {
-      label: "Anything else?",
+      label: "Describe the deck",
       optional: "optional",
       placeholder: "e.g. something scary and a little nasty, or a Landfall deck unlike the ones I’ve built",
       caption: "1 credit · Use this to describe the deck in your own words for better results: What’s the play style? Should it be different from your existing decks? etc.",
@@ -160,7 +160,7 @@ export const helpMeChooseCopy = {
     doneLine: (standing: string) => `1 credit used · ${standing}`,
     repeatLine: "No credit used · you asked this already",
     failTag: "didn’t finish",
-    failedLead: "The more detailed analysis with “Anything else?” didn’t finish, so your credit has been refunded. These are the results for your constraints alone.",
+    failedLead: "The more detailed analysis with “Describe the deck” didn’t finish, so your credit has been refunded. These are the results for your constraints alone.",
     failed: "The run didn’t finish, so your credit came back.", // announced
     retry: "Try again",
     emptyTitle: "Nothing fits what you wrote",
@@ -172,7 +172,7 @@ export const helpMeChooseCopy = {
     // Claims no cause: the line under it gives one (no credit left, the owner's share).
     unreadLead: "These results use your answers alone. Your words are kept for another try.",
     // copy-reviewed: Recovery; names the cause, which the standing line under it cannot.
-    busyLead: "Another run of yours was still running, so this one didn’t start. These results use your constraints alone without “Anything else?”. To try again with “Anything else?”, wait until your other run is complete.",
+    busyLead: "Another run of yours was still running, so this one didn’t start. These results use your constraints alone without “Describe the deck”. To try again with “Describe the deck”, wait until your other run is complete.",
     doneAnnounce: "The run is done, and its picks now lead your results.", // eng: announced
   },
   results: {

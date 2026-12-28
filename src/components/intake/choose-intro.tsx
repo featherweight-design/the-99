@@ -15,7 +15,7 @@ import { useTarget } from "../discovery/targets-provider";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
 import { FadingImg } from "../ui/hydrated-art";
 
-/** The form's *Anything else?* box. A fixed id, not `useId`, so the intro's jump link can name it. */
+/** The form's *Describe the deck* box. A fixed id, not `useId`, so the intro's jump link can name it. */
 export const CHOOSE_WORDS_ID = "choose-words";
 
 /** The panel's look is Home's search panel's (READINESS, Look). */

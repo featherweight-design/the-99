@@ -9,7 +9,7 @@ import { reportSurvived } from "../../lib/sentry/survived";
  * The boxes that can name a card. None is behind a switch any more (the reader still has to be signed in): `tuning` is
  * Suggested changes' boxes, on the Tuning tab, whose switch and Suggested changes' are retired (always on). `intake`
  * is Help me choose's box, its switch retired too. `description` is a deck's description box, and `gameNote` is the
- * log-a-game form's note. `guided` is the guided build's "anything else?" words box on its Strategy step.
+ * log-a-game form's note. `guided` is the guided build's "In your own words" box on its Strategy step.
  */
 export type TagSurface = "intake" | "tuning" | "description" | "gameNote" | "guided";
 

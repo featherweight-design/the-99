@@ -22,9 +22,9 @@ export const helpMeChooseIntroCopy = {
   ],
   free: { title: "Free", line: "Searching commanders against your constraints based on EDHREC data, ranking recommended results, and reviewing past runs in your History." },
   paid: {
-    title: "Anything else?",
+    title: "Describe the deck",
     line: "Optional · Describe a deck in your own words and The 99 uses it to get more accurate results against the Free pool of recommendations.",
-    jump: "Go to Anything else?",
+    jump: "Go to “Describe the deck”",
     /** The jump link's trailing arrow, set off by a non-breaking space. */
     jumpArrow: "\u00a0\u2193",
     /** The reader's own daily limit. Omitted while credits are off. */
@@ -33,6 +33,6 @@ export const helpMeChooseIntroCopy = {
   },
   hide: "Hide",
   folded: "How Help me choose works",
-  foldedTail: "Free · 1 credit with “Anything else?”",
+  foldedTail: "Free · 1 credit with “Describe the deck”",
   foldedAria: "Show how Help me choose works",
 } as const;

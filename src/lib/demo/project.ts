@@ -70,7 +70,7 @@ export function projectCommanders(input: { rankings: CommanderRankings; window: 
 
 /** Step 3, Help me choose: a settled read's results, drawn read-only (`ChooseResultsView`). */
 export type DemoChoose = {
-  /** The wish the read answered ("Anything else?", shown read-only). */
+  /** The wish the read answered ("Describe the deck", shown read-only). */
   words: string;
   /** The results page the read ordered: the rows with their reasons, the order, the counts. */
   page: ResultsPage;

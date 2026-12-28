@@ -43,11 +43,11 @@ describe("the intake form", () => {
   });
 });
 
-describe("Anything else? box, board fixes", () => {
+describe("Describe the deck box, board fixes", () => {
   it("draws the key, the words and a 0 counter in the foot, hides none of it on lock, and takes the accent edge when read", () => {
     const standing = { used: 1, limit: 10, nextAt: "2026-10-12T02:01:00.000Z", reopensAt: null, ownerShare: false, now: "2026-10-11T12:00:00.000Z" };
     const { unmount } = render(<IntakeForm themes={[]} initial={emptyParams()} standing={standing} />);
-    const box = screen.getByLabelText(/Anything else\?/);
+    const box = screen.getByLabelText(/Describe the deck/);
     const frame = box.closest("[data-framed-box]")!;
     const foot = screen.getByText("0 / 800").parentElement!;
     // Locked, the whole foot stays drawn and the key draws disabled (Small items 6, e).
@@ -60,7 +60,7 @@ describe("Anything else? box, board fixes", () => {
     expect(frame.className.split(/\s+/)).not.toContain("border-[color:var(--accent)]");
     unmount();
     render(<IntakeForm themes={[]} initial={{ ...emptyParams(), words: "scary" }} standing={standing} />);
-    expect(screen.getByLabelText(/Anything else\?/).closest("[data-framed-box]")!.className).toContain("border-[color:var(--accent)]");
+    expect(screen.getByLabelText(/Describe the deck/).closest("[data-framed-box]")!.className).toContain("border-[color:var(--accent)]");
   });
 
   it("re-measures the box on a resize of the textarea, and disconnects", () => {
@@ -68,7 +68,7 @@ describe("Anything else? box, board fixes", () => {
     const disconnect = vi.fn();
     globalThis.ResizeObserver = class { observe(el: Element) { observed.push(el); } unobserve() {} disconnect = disconnect; } as unknown as typeof ResizeObserver;
     const { unmount } = render(<IntakeForm themes={[]} initial={emptyParams()} />);
-    expect(observed).toContain(screen.getByLabelText(/Anything else\?/));
+    expect(observed).toContain(screen.getByLabelText(/Describe the deck/));
     unmount();
     expect(disconnect).toHaveBeenCalled();
   });
@@ -113,10 +113,10 @@ describe("the own-only pool and the budget caption", () => {
   });
 });
 
-describe("Anything else? (the read addendum, 7a to 7c and 7n)", () => {
+describe("Describe the deck (the read addendum, 7a to 7c and 7n)", () => {
   const now = "2026-10-11T12:00:00.000Z";
   const credit = { used: 1, limit: 10, nextAt: "2026-10-12T02:01:00.000Z", reopensAt: null, ownerShare: false, now };
-  const box = () => screen.getByLabelText(/Anything else\?/);
+  const box = () => screen.getByLabelText(/Describe the deck/);
   const presses = () => screen.getAllByRole("button", { name: /Find commanders|1 credit/ });
 
   it("is the form's last field, marked optional", () => {
@@ -283,7 +283,7 @@ describe("Anything else? (the read addendum, 7a to 7c and 7n)", () => {
   });
 
   describe("a tagged card in the box", () => {
-    const type = (text: string) => fireEvent.change(screen.getByLabelText(/Anything else\?/), { target: { value: text } });
+    const type = (text: string) => fireEvent.change(screen.getByLabelText(/Describe the deck/), { target: { value: text } });
 
     it("opens the picker on [[, looks the card up as the intake surface, and submits the stored tag", async () => {
       push.mockClear();
@@ -293,7 +293,7 @@ describe("Anything else? (the read addendum, 7a to 7c and 7n)", () => {
       const option = await screen.findByRole("option", { name: /Rhystic Study/ });
       expect(searchTag).toHaveBeenCalledWith("intake", "Rhy");
       fireEvent.mouseDown(option);
-      expect((screen.getByLabelText(/Anything else\?/) as HTMLTextAreaElement).value).toContain("Rhystic Study");
+      expect((screen.getByLabelText(/Describe the deck/) as HTMLTextAreaElement).value).toContain("Rhystic Study");
       fireEvent.click(screen.getAllByRole("button", { name: /Find commanders|1 credit/ })[0]);
       const sent = new URLSearchParams(String(push.mock.calls[0][0]).slice(1));
       expect(sent.get("w")).toBe("a deck with [[3f1c2b7e-0a4d-4c55-9a67-1b2c3d4e5f60|Rhystic Study]]");
@@ -308,9 +308,9 @@ describe("Anything else? (the read addendum, 7a to 7c and 7n)", () => {
 
     it("lets Tab leave the box at the three-tag limit instead of holding it for a pick that does nothing", async () => {
       render(<IntakeForm themes={[]} initial={{ ...emptyParams(), words: [1, 2, 3].map((n) => `[[c0ffee00-0000-4000-8000-00000000000${n}|Card ${n}]]`).join(" ") }} />);
-      type(`${(screen.getByLabelText(/Anything else\?/) as HTMLTextAreaElement).value} [[Rhy`);
+      type(`${(screen.getByLabelText(/Describe the deck/) as HTMLTextAreaElement).value} [[Rhy`);
       await screen.findByRole("option", { name: /Rhystic Study/ });
-      const notPrevented = fireEvent.keyDown(screen.getByLabelText(/Anything else\?/), { key: "Tab" });
+      const notPrevented = fireEvent.keyDown(screen.getByLabelText(/Describe the deck/), { key: "Tab" });
       expect(notPrevented).toBe(true);
       expect(screen.queryByRole("option")).toBeNull();
     });
@@ -318,7 +318,7 @@ describe("Anything else? (the read addendum, 7a to 7c and 7n)", () => {
     it("refuses a paste that would put a fourth tag in the box, since a copied tag keeps its mark", () => {
       const three = [1, 2, 3].map((n) => `[[c0ffee00-0000-4000-8000-00000000000${n}|Card ${n}]]`).join(" ");
       render(<IntakeForm themes={[]} initial={{ ...emptyParams(), words: three }} />);
-      const box = screen.getByLabelText(/Anything else\?/) as HTMLTextAreaElement;
+      const box = screen.getByLabelText(/Describe the deck/) as HTMLTextAreaElement;
       const before = box.value;
       // The paste carries the marked form of a tag the box already holds.
       type(`${before} [[\u2060Card 1]]`);
@@ -338,8 +338,8 @@ describe("Anything else? (the read addendum, 7a to 7c and 7n)", () => {
 
     it("shows a stored tag as its name when the form is filled from the address", () => {
       render(<IntakeForm themes={[]} initial={{ ...emptyParams(), words: "a deck with [[3f1c2b7e-0a4d-4c55-9a67-1b2c3d4e5f60|Rhystic Study]]" }} />);
-      expect((screen.getByLabelText(/Anything else\?/) as HTMLTextAreaElement).value).toContain("Rhystic Study");
-      expect((screen.getByLabelText(/Anything else\?/) as HTMLTextAreaElement).value).not.toContain("3f1c2b7e-0a4d-4c55-9a67-1b2c3d4e5f60");
+      expect((screen.getByLabelText(/Describe the deck/) as HTMLTextAreaElement).value).toContain("Rhystic Study");
+      expect((screen.getByLabelText(/Describe the deck/) as HTMLTextAreaElement).value).not.toContain("3f1c2b7e-0a4d-4c55-9a67-1b2c3d4e5f60");
     });
   });
 });

@@ -58,7 +58,7 @@ describe("the Help me choose intro", () => {
     await waitFor(() => expect(hide).toHaveBeenCalledTimes(1));
   });
 
-  it("the jump link moves focus to the Anything else? box", () => {
+  it("the jump link moves focus to the Describe the deck box", () => {
     render(
       <>
         <ChooseIntro initiallyOpen art={null} daily={1} />
