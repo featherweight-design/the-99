@@ -7,8 +7,8 @@
 
 export const helpMeChooseIntroCopy = {
   kicker: "How it works",
-  title: "Describe the deck. See which commanders fit it.",
-  lead: "Every commander is ranked by how many of its decks match your answers, owned or not, and each one says why in a line you can check.",
+  title: "Describe the deck and see which commanders fit.",
+  lead: "Every commander is ranked by how many of its possible decks match your answers. The 99 gives you its reasoning for each suggestion.",
   exampleAsk: "Example · Dinosaurs · under $150",
   exampleName: "Ghalta, Primal Hunger",
   /** The example's fit line: the figure, then the rest of the line. */
@@ -16,14 +16,14 @@ export const helpMeChooseIntroCopy = {
   exampleFit: "of its decks are Dinosaurs",
   exampleOwn: "you own 79 of its 99 · about $135 to buy",
   steps: [
-    { title: "Answer what you like", line: "Colors, themes, sets, budget, bracket. Every answer is optional." },
-    { title: "See who fits", line: "The closest fits lead, each with the figure that ranks it." },
-    { title: "Build it", line: "Pick one and a deck starts from your cards, the rest priced." },
+    { title: "Set your constraints", line: "Colors, themes, sets, budget, bracket. Every answer is optional." },
+    { title: "See who fits", line: "The closest fits lead, each with a figure showing how it ranks." },
+    { title: "Build it", line: "Pick a commander to start a deck with one of The 99’s building tools." },
   ],
-  free: { title: "Free, every time", line: "Your answers, the ranked results and every past run in History. Run it as often as you like." },
+  free: { title: "Free", line: "Searching commanders against your constraints based on EDHREC data, ranking recommended results, and reviewing past runs in your History." },
   paid: {
     title: "Anything else?",
-    line: "Write the deck in your own words, and it reads them against every commander your answers allow. Leave it empty and nothing is spent.",
+    line: "Optional · Describe a deck in your own words and The 99 uses it to get more accurate results against the Free pool of recommendations.",
     jump: "Go to Anything else?",
     /** The jump link's trailing arrow, set off by a non-breaking space. */
     jumpArrow: "\u00a0\u2193",
