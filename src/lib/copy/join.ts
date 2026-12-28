@@ -189,6 +189,6 @@ export const signUpCopy = {
   /** R2, and the landing while the ticket is checked. */
   checking: "Checking your invitation…",
   googleHint: (email: string) => `Use the Google account for ${email}.`,
-  refusedTitle: "This invitation link doesn’t work",
+  refusedTitle: "This link doesn’t work",
   refusedBody: "It may have been used already or it may have expired. If you’ve already created your account, you can sign in. Otherwise, scan the flyer again or ask the friend who invited you to send a new one.",
 } as const;
