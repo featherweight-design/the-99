@@ -248,14 +248,17 @@ const byFit = (a: StandIn, b: StandIn) => b.fit - a.fit || byPrice(a, b);
 /** Lands on the ladder (item 2): the rung first, then what this commander's decks play, then price. */
 const byLadder = (a: StandIn, b: StandIn) => (a.rung ?? 1) - (b.rung ?? 1) || byInclusion(a, b);
 
-/** The jobs a deck counts on: a stand-in without one of these leaves a hole, however alike the rest reads. */
+/**
+ * The jobs a deck counts on: a stand-in without one of these leaves a hole, however alike the rest reads. One exception:
+ * a protection only the label named, which the original's own text never does (`isClose`).
+ */
 const NEEDED = new Set<JobKey>([
   "removal", "draw", "wipes", "counterspell", "tutor", "protection", "tapsForMana", "fetchesLand", "makesTreasure", "burstMana",
 ]);
 /**
  * Whether a stand-in is close enough to lead the sheet: free, or half the original's price or less; and for a spell,
- * alike in its rules text, used the same way (`sameUse`), and keeping every job the deck counts on and at least
- * half of all the original's. A land on the
+ * alike in its rules text, used the same way (`sameUse`), and keeping every job the deck counts on (`NEEDED`) and at
+ * least half of all the original's. A land on the
  * ladder's last rung (it makes the colors at a cost, or stays tapped) never is.
  */
 export function isPick(row: StandIn, original: CardRow, originalCents: number | null): boolean {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { guardsOnlyItself, sameUse, searchOf } from "./same-use";
+import { guards, guardsOnlyItself, sameUse, searchOf } from "./same-use";
 
 const spell = (oracleText: string, typeLine = "Sorcery") => ({ typeLine, oracleText });
 const ANY = spell("Search your library for a card, put that card into your hand, then shuffle.");
@@ -99,6 +99,17 @@ describe("guardsOnlyItself", () => {
     expect(only("Flying, protection from red")).toBe(true);
     expect(only("Equipped creature has hexproof and haste.\nEquip {1}")).toBe(false);
     expect(only("Indestructible\nEquipped creature has indestructible.\nEquip {2}")).toBe(false);
+    expect(only("Flying\nWard—Pay 2 life.")).toBe(true);
+    expect(only("Menace, ward—Discard a card.")).toBe(true);
     expect(only("Draw a card.")).toBe(false);
+  });
+
+  it("counts every guard the protection label does", () => {
+    const only = (text: string) => guardsOnlyItself(spell(text, "Artifact"));
+    expect(only("Indestructible\n{T}: Regenerate target creature.")).toBe(false);
+    expect(only("Hexproof\n{2}: Target creature you control phases out.")).toBe(false);
+    expect(only("Enchant creature\nUmbra armor")).toBe(false);
+    expect(guards(spell("Regenerate target creature. Draw a card."))).toBe(true);
+    expect(guards(spell("Destroy all creatures. They can't be regenerated."))).toBe(false);
   });
 });

@@ -68,7 +68,8 @@ function manaRepeats(text: string): boolean | null {
   return makes.length === 0 ? null : makes.some((line) => REPEATS.test(line));
 }
 
-const GUARDS = /\b(?:hexproof|indestructible|shroud|ward|protection from)\b/;
+/** The words the `protection` label covers (labels/prompt.ts). `regenerate`, not Damnation's "can't be regenerated". */
+const GUARDS = /\b(?:hexproof|indestructible|shroud|ward|protection from|regenerate|phases? out|(?:totem|umbra) armor)\b/;
 /** Its text names a guard at all, on itself or another card. */
 export const guards = (card: Text): boolean => GUARDS.test(front(card));
 /**
@@ -77,7 +78,10 @@ export const guards = (card: Text): boolean => GUARDS.test(front(card));
  */
 export function guardsOnlyItself(card: Text): boolean {
   const lines = front(card).split("\n").filter((line) => GUARDS.test(line));
-  return lines.length > 0 && lines.every((line) => !/[.:"]/.test(line) && !/\b(?:you|have|has|gains?|creatures?|equipped|enchanted|target)\b/.test(line.replace(/protection from [^,]*/g, "")));
+  // A ward's own cost is a sentence (`Ward—Pay 2 life.`), and a protection names what it stops: neither gives a guard away.
+  const bare = (line: string) => line.replace(/\bward—.*$/, "ward").replace(/protection from [^,]*/g, "");
+  return lines.length > 0 && lines.every((line) => !/[.:"]/.test(bare(line))
+    && !/\b(?:you|have|has|gains?|creatures?|equipped|enchanted|target|armor)\b/.test(bare(line)));
 }
 
 /** What it asks you to control before it works at all: `a dragon`, `three or more artifacts`. */
