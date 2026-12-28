@@ -85,24 +85,24 @@ export type FitsReadRow = {
 };
 
 /**
- * The current hashes to judge one stored row against. A row written with the prompt version INSIDE its hash is
- * judged on the part that never held it: where its stored half still equals the legacy form of today's deck,
+ * The current hashes to judge one stored row against. A row written under an older form of the hash (`olderHashes`) is
+ * judged on that form: where its stored half still equals an older form of today's deck,
  * the deck has not moved, so today's hash is taken as the stored half (a bumped prompt alone stales nothing);
  * the plan half is today's, so a new Overview still reads as one.
  */
 function againstRow(
   row: FitsReadRow,
   current: Readonly<Record<string, string>>,
-  legacyCurrent: ((promptVersion: number) => Readonly<Record<string, string>>) | undefined,
+  olderCurrent: ((promptVersion: number) => readonly Readonly<Record<string, string>>[]) | undefined,
 ): Readonly<Record<string, string>> {
-  const legacy = legacyCurrent?.(row.promptVersion);
-  if (!legacy) return current;
+  const older = olderCurrent?.(row.promptVersion) ?? [];
+  if (older.length === 0) return current;
   const out: Record<string, string> = { ...current };
   for (const [id, was] of Object.entries(row.candidateHashes)) {
-    if (!(id in current) || !(id in legacy)) continue;
+    if (!(id in current)) continue;
     const [planNow] = current[id].split(".");
     const restWas = was.split(".")[1];
-    if (restWas === legacy[id].split(".")[1]) out[id] = `${planNow}.${restWas}`;
+    if (older.some((o) => restWas === o[id]?.split(".")[1])) out[id] = `${planNow}.${restWas}`;
   }
   return out;
 }
@@ -113,15 +113,15 @@ export function fitsReadView(
   current: Readonly<Record<string, string>>,
   /** The decks that hold the card now (`loadFits`' `holds`). */
   holding: ReadonlySet<string> = new Set(),
-  /** The older hash form (prompt version inside) for a given version, to recognise rows written before it left. */
-  legacyCurrent?: (promptVersion: number) => Readonly<Record<string, string>>,
+  /** The older forms of the hash for a row's own prompt version (`olderHashes`). */
+  olderCurrent?: (promptVersion: number) => readonly Readonly<Record<string, string>>[],
 ): FitsReadView {
   const pendingRow = rows.find((r) => r.status === "pending") ?? null;
   const doneRow = rows.find((r) => r.status === "done") ?? null;
   const newestSettled = rows.find((r) => r.status !== "pending") ?? null;
   let stored: StoredFitsRead | null = null;
   if (doneRow) {
-    const { changed, setChanged, resolved } = staleness(doneRow.candidateHashes, againstRow(doneRow, current, legacyCurrent), holding);
+    const { changed, setChanged, resolved } = staleness(doneRow.candidateHashes, againstRow(doneRow, current, olderCurrent), holding);
     stored = {
       readId: doneRow.id,
       outcome: doneRow.outcome === "noFit" ? "noFit" : "picks",

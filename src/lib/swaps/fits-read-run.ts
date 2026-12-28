@@ -11,9 +11,10 @@ import { callModel, type ModelOutcome } from "../model/client";
 import type { FitsRead } from "./fits";
 import { buildFitsReadPrompt, fitsReadSchema, validFitsRead, type FitsReadReply, type PlanSource } from "./fits-read";
 import { FITS_READ_DEADLINE_MS, FITS_READ_EFFORT, FITS_READ_INPUT_CEILING, FITS_READ_MAX_TOKENS, FITS_READ_MODEL } from "./fits-read-limits";
+import { readFitsCut, type FitsCut, type FitsCutAsk } from "./fits-cut";
 import { loadFitsReadInputs, type FitsReadLoad } from "./fits-read-load";
 import { fitsReadView, readRefunds, type FitsReadView } from "./fits-read-state";
-import { candidateHashes, finishFitsRead, reapFitsReads, readFitsReadRows, startFitsRead } from "./fits-read-store";
+import { candidateHashes, finishFitsRead, olderHashes, reapFitsReads, readFitsReadRows, startFitsRead } from "./fits-read-store";
 import { fitsReadLive, fitsStubDelayMs, fitsStubMode, STUB_MODEL, stubFitsReply } from "./fits-read-stub";
 import { reportSurvived } from "../sentry/survived";
 
@@ -51,6 +52,8 @@ type Deps = {
   load: (userId: string, oracleId: string, store: Store | Promise<Store>) => Promise<FitsReadLoad | null>;
   model: () => string;
   call: (req: { inputs: FitsReadLoad["inputs"]; prompt: ReturnType<typeof buildFitsReadPrompt>; model: string }) => Promise<ModelOutcome<FitsReadReply>>;
+  /** One listed deck's cut, Proposed cuts' way (`fits-cut.ts`). */
+  cut: (req: FitsCutAsk & { userId: string; env: NodeJS.ProcessEnv; model: string; left: () => number }) => Promise<FitsCut>;
   now: () => Date;
 };
 
@@ -70,6 +73,7 @@ export const LIVE_DEPS: Deps = {
       maxTokens: FITS_READ_MAX_TOKENS, schema: fitsReadSchema, deadlineMs: FITS_READ_DEADLINE_MS, effort: FITS_READ_EFFORT,
     });
   },
+  cut: readFitsCut,
   now: () => new Date(),
 };
 
@@ -91,7 +95,7 @@ async function panelFor(userId: string, oracleId: string, load: FitsReadLoad, mo
   const [rows, allowance] = await Promise.all([readFitsReadRows(userId, oracleId), readAllowance(userId, now, "fits_read").then((a) => withPayments(a, env))]);
   const planSources = Object.fromEntries(load.inputs.candidates.map((c) => [c.deckId, load.planOf.get(c.deckId)?.source ?? "none"]));
   const holding = new Set(load.fits.holds.map((h) => h.id));
-  const view = fitsReadView(rows, candidateHashes(load.inputs, model), holding, (v) => candidateHashes(load.inputs, model, v));
+  const view = fitsReadView(rows, candidateHashes(load.inputs, model), holding, (v) => olderHashes(load.inputs, model, v));
   const { names, images, commanderIds } = await pickCards(userId, view, load, store);
   return { fits: load.fits, view, candidates: load.inputs.candidates.length, planSources, names, images, commanderIds, allowance };
 }
@@ -158,8 +162,9 @@ async function pickCards(userId: string, view: FitsReadView, load: FitsReadLoad,
  * A press. Refused, costing nothing, when the card has no candidate (lock 8), when its prompt would
  * pass the input ceiling, and when the stored read is still current (handoff §6: the same inputs
  * would say the same thing, a no fit included). A run in flight is returned as it stands, never
- * charged twice (lock 5). Otherwise one unit is reserved, the model is asked once, and the outcome
- * settles it: spent for a read that held up, refunded for a failure, a no fit or a thin read.
+ * charged twice (lock 5). Otherwise one unit is reserved, the model is asked which decks and then, for each
+ * one listed, what it cuts, and the outcome settles it: spent for a read that held up, refunded for a failure, a no fit or a
+ * thin read. A deck whose cut failed is listed without one; a read whose every cut failed is a failed read.
  */
 export async function pressFitsRead(
   userId: string, oracleId: string, deps: Deps = LIVE_DEPS, env: NodeJS.ProcessEnv, store: Store | Promise<Store>,
@@ -173,7 +178,7 @@ export async function pressFitsRead(
   const model = deps.model();
   const hashes = candidateHashes(inputs, model);
   const before = fitsReadView(
-    await readFitsReadRows(userId, oracleId), hashes, new Set(load.fits.holds.map((h) => h.id)), (v) => candidateHashes(inputs, model, v),
+    await readFitsReadRows(userId, oracleId), hashes, new Set(load.fits.holds.map((h) => h.id)), (v) => olderHashes(inputs, model, v),
   );
   if (before.pending) return { ok: true, panel: await panelFor(userId, oracleId, load, model, now, env, store) };
   if (before.stored?.current) return { ok: false, reason: "current" };
@@ -186,28 +191,44 @@ export async function pressFitsRead(
   if (started.kind === "current") return { ok: false, reason: "current" };
   if (started.kind !== "started") return { ok: false, reason: started.kind };
 
-  let billed: Billed | undefined;
+  const billed: Billed[] = [];
+  const bill = () => (billed.length > 0 ? billed : undefined);
   try {
     const outcome = await deps.call({ inputs, prompt, model });
-    if (outcome.usage) billed = { model, usage: outcome.usage, step: "read", effort: model === STUB_MODEL ? null : FITS_READ_EFFORT };
+    if (outcome.usage) billed.push({ model, usage: outcome.usage, step: "read", effort: model === STUB_MODEL ? null : FITS_READ_EFFORT });
     if (!outcome.ok) {
       const errorClass = outcome.errorClass === "upstream_rejected" ? "upstream_busy" : outcome.errorClass;
-      await finishFitsRead(started, { status: "failed", errorClass }, billed, deps.now());
+      await finishFitsRead(started, { status: "failed", errorClass }, bill(), deps.now());
     } else {
       const v = validFitsRead({ reply: outcome.value, prompt, inputs });
       const returned = outcome.value.picks.length;
       if (v.outcome === "failed") {
-        await finishFitsRead(started, { status: "failed", errorClass: "ungrounded", returned, drops: v.drops }, billed, deps.now());
+        await finishFitsRead(started, { status: "failed", errorClass: "ungrounded", returned, drops: v.drops }, bill(), deps.now());
       } else {
-        await finishFitsRead(started, {
-          status: "done", outcome: v.outcome, returned, drops: v.drops,
-          picks: v.picks.map((p) => ({ ...p, planSource: load.planOf.get(p.deckId)?.source ?? "none" })),
-          refunded: readRefunds(v.outcome, v.picks.length, returned),
-        }, billed, deps.now());
+        const spareOf = new Map(inputs.candidates.map((c) => [c.deckId, c.basicCuts ?? []]));
+        const left = () => FITS_READ_DEADLINE_MS - (deps.now().getTime() - now.getTime());
+        const cuts = await Promise.all(v.picks.map((p) =>
+          deps.cut({ deckId: p.deckId, card: inputs.card, spareBasics: spareOf.get(p.deckId) ?? [], userId, env, model, left }).catch((error): FitsCut => {
+            reportSurvived("fits-read.cut", error);
+            return { cut: null, error: "upstream_busy" };
+          })));
+        billed.push(...cuts.flatMap((c) => c.billed ?? []));
+        const uncut = cuts.filter((c) => c.cut === null).length;
+        const drops = uncut > 0 ? { ...v.drops, noCut: uncut } : v.drops;
+        const errors = cuts.flatMap((c) => c.error ?? []);
+        if (errors.length > 0 && errors.length === cuts.length) {
+          await finishFitsRead(started, { status: "failed", errorClass: errors[0] === "upstream_rejected" ? "upstream_busy" : errors[0], returned, drops }, bill(), deps.now());
+        } else {
+          await finishFitsRead(started, {
+            status: "done", outcome: v.outcome, returned, drops,
+            picks: v.picks.map((p, i) => ({ ...p, cut: cuts[i].cut, planSource: load.planOf.get(p.deckId)?.source ?? "none" })),
+            refunded: readRefunds(v.outcome, v.picks.length, returned),
+          }, bill(), deps.now());
+        }
       }
     }
   } catch (err) {
-    await finishFitsRead(started, { status: "failed", errorClass: "upstream_busy" }, billed, deps.now());
+    await finishFitsRead(started, { status: "failed", errorClass: "upstream_busy" }, bill(), deps.now());
     throw err;
   }
   // Re-read: a call can run for most of two minutes, and a deck edited meanwhile must show the

@@ -5,9 +5,7 @@ import { ROLES, THEMES } from "../labels/types";
 import { keywordClaims } from "../synopsis/claims";
 import { normalizeName, type FactCard } from "../synopsis/facts";
 import { isPartOf } from "../tuning/quote-match";
-import { validateCuts } from "../tuning/cuts-validate";
-import type { CutsPack, CutsPackCard } from "../tuning/cuts-evidence";
-import type { CutsResponse } from "../tuning/cuts-schema";
+import { FITS_READ_TOP } from "./fits-read-limits";
 import type { FitDeck, FitsRead } from "./fits";
 
 export * from "./fits-read-limits";
@@ -15,7 +13,8 @@ export * from "./fits-read-limits";
 /**
  * FIND A DECK, WITH A READ (brief `docs/superpowers/design-briefs/2026-10-11-find-a-deck-read.md`).
  * Pure: who the candidates are, the prompt in both layouts, the reply's shape, and the validator.
- * The loader is `fits-read-load.ts`. No server action, switch or migration yet (PR A).
+ * The loader is `fits-read-load.ts`. The card each listed deck gives up is NOT chosen here: a second step asks for it with
+ * Proposed cuts' evidence, prompt and checks (`fits-cut.ts`; Hugh, 2026-12-28).
  *
  * CANDIDATES are `loadFits`' own `open` set (its `fits`: no copy held, not led by the card, inside
  * the deck's colors) and nothing else, refused outright when the card is not commander-legal
@@ -30,10 +29,8 @@ export * from "./fits-read-limits";
  * counted by its reason (`FitsDropReason`); the rest move up.
  */
 
-/** Folded into any future cache key, so a prompt change never answers from an older prompt's result. */
-export const FITS_READ_PROMPT_VERSION = 3;
-/** The most decks a read lists (default 4: three to five). */
-export const FITS_READ_TOP = 5;
+/** Stored on each row (`prompt_version`). 4 (2026-12-28): the cut left this call for its own step (`fits-cut.ts`), which reads the player's words, focus and bracket. */
+export const FITS_READ_PROMPT_VERSION = 4;
 /** A sentence's drawn length, card tokens drawn as names. Refused over it, never cut. */
 export const FITS_READ_SENTENCE_MAX_CHARS = 240;
 /** The prompt asks for less than the validator allows, as Help me choose's does: replies run long. */
@@ -65,7 +62,7 @@ export type ReadCardFacts = {
   oracleText?: string | null;
   keywords?: readonly string[];
 };
-export type ReadTextCard = ReadCardFacts & { oracleText: string };
+export type ReadTextCard = ReadCardFacts & { oracleText: string; /** Mana value, for the cut step. */ mv?: number };
 
 /** Where a deck's plan text came from: a v2 Overview (contracts 11, 12, 13), an older one, or none. */
 export type PlanSource = "v2" | "older" | "none";
@@ -82,8 +79,11 @@ export type FitsDeckBlock = {
   list: readonly ReadCardFacts[];
   /** The Overview's Key cards, resolved to this list (never cut). */
   keyCardIds: readonly string[];
-  /** The deck's never-cut cards (`liveLockedIds`). */
+  /** The deck's never-cut cards (`liveLockedIds`). For the cut step, never in this prompt. */
   lockedIds: readonly string[];
+  /** What the cut step reads beyond the rest of this block (the player's words, the focus, the declared bracket), only for the read's
+   *  staleness (`candidateHashes`). Never in a prompt from here. */
+  cutInputs?: string;
 };
 
 /** What a candidate deck carries about THIS card: its need in the card's role and the inclusion. */
@@ -109,7 +109,6 @@ export const fitsReadSchema = z.object({
   picks: z.array(z.object({
     deck: z.string(),
     sentence: z.string(),
-    cut: z.string().nullable(),
     cites: z.array(z.object({ key: z.string(), job: z.enum(FITS_READ_JOBS) })),
   })),
 });
@@ -123,7 +122,6 @@ export const FITS_READ_RULES = [
   "A sentence must name at least one card from that deck or its commander by key, or quote the deck's written plan word for word inside double quotes. A sentence doing neither is thrown away.",
   "Quote only the plan text shown for that same deck, exactly as written. Never invent a quote.",
   `A sentence is at most ${SENTENCE_ASK_CHARS} characters with the card names drawn in. It never contains a digit, a percentage, a score, a rank, or words like best, great, strong or perfect. That includes rules notation: never write "+1/+1" or "3 damage"; write "a +1/+1 counter" as "a counter" and "3 damage" as "damage".`,
-  "For each deck you list, suggest one card to cut from that deck's list, by key, in `cut`: never its commander, never the card being asked about, never a Key card, never a card marked never cut, and never a basic land unless that deck's candidate line names it as one it can spare. The app has already checked those against the deck's land count and that basic's color; cutting any other basic leaves the deck's mana short. Use null only if no card can be cut.",
   "In `cites`, give every card your sentence names, and the card being asked about, each with the one job it does in your sentence. The job must be one of the labels shown beside that card; a card shown with no labels cannot be cited.",
   `List at most ${FITS_READ_TOP} decks, the deck it helps most first. Leave out every deck where the card is not a real fit: a deck it would merely sit in is not a fit. If none fits, return no picks.`,
   "Do not rank by how much of a theme a deck already has. Judge whether this card's own text does something that deck's plan wants.",
@@ -157,8 +155,6 @@ export function deckBlock(deckKey: string, d: FitsDeckBlock, keyOf: ReadonlyMap<
   else lines.push(`Plan: none written. Leading themes among its cards: ${d.themes.map((t) => `${t.kind} (${t.n})`).join(", ") || "none"}.`);
   const keyCards = d.keyCardIds.map(k);
   if (keyCards.length > 0) lines.push(`Key cards: ${keyCards.join(", ")}.`);
-  const locked = d.lockedIds.map(k);
-  if (locked.length > 0) lines.push(`Never cut: ${locked.join(", ")}.`);
   lines.push("List:");
   for (const c of d.list) lines.push(`${k(c.oracleId)} ${c.name} (${c.typeLine})${kindsOf(c.kinds)}`);
   return lines.join("\n");
@@ -168,12 +164,10 @@ function cardBlock(card: ReadTextCard, keyOf: ReadonlyMap<string, string>): stri
   return `The card: ${keyOf.get(card.oracleId)} ${card.name} (${card.typeLine})${kindsOf(card.kinds)}: ${oneLine(card.oracleText)}`;
 }
 
-function candidateLine(deckKey: string, c: CandidateFacts, keyOf: ReadonlyMap<string, string>): string {
+function candidateLine(deckKey: string, c: CandidateFacts): string {
   const need = c.need ? `has ${c.need.have} ${c.need.role} cards against a target of ${c.need.target}` : "no measured need in the card's role";
   const inc = c.inclusion === null ? "no inclusion figure is recorded for the card with this commander" : `the card is run by ${Math.round(c.inclusion)}% of decks with this commander`;
-  const basics = (c.basicCuts ?? []).flatMap((id) => keyOf.get(id) ?? []);
-  const spare = basics.length > 0 ? `basic lands it can spare: ${basics.join(", ")}` : "no basic land to spare";
-  return `${deckKey}: ${need}; ${inc}; ${spare}.`;
+  return `${deckKey}: ${need}; ${inc}.`;
 }
 
 export type FitsReadPrompt = {
@@ -201,7 +195,7 @@ export function buildFitsReadPrompt(inputs: FitsReadInputs, layout: FitsReadLayo
   const deckKeyOf = new Map(shown.map((d, i) => [d.deckId, `D${i + 1}`]));
   const blocks = shown.map((d) => deckBlock(deckKeyOf.get(d.deckId)!, d, keyOf));
   const candidates = inputs.candidates.filter((c) => deckKeyOf.has(c.deckId));
-  const candidateLines = candidates.map((c) => candidateLine(deckKeyOf.get(c.deckId)!, c, keyOf));
+  const candidateLines = candidates.map((c) => candidateLine(deckKeyOf.get(c.deckId)!, c));
   const card = cardBlock(inputs.card, keyOf);
   const system = layout === "cached-decks"
     ? `${FITS_READ_RULES}\n\nThe player's decks:\n\n${blocks.join("\n\n")}`
@@ -223,11 +217,8 @@ export function buildFitsReadPrompt(inputs: FitsReadInputs, layout: FitsReadLayo
 export type FitsDropReason =
   /** 1. The deck key was never shown, or names a deck that is not a candidate, or repeats one. */
   | "unknownDeck" | "notCandidate" | "duplicateDeck"
-  /** 2. A card key (sentence, cut or cite) that is not that deck's, its commander's or the card's. */
+  /** 2. A card key (sentence or cite) that is not that deck's, its commander's or the card's. */
   | "cardOutsideDeck"
-  /** 3. The cut is the commander, the card itself, a Key card, a never-cut card, a basic land the deck
-   *  cannot spare (`CandidateFacts.basicCuts`), or not in the 99. */
-  | "cutCommander" | "cutSelf" | "cutKeyCard" | "cutLocked" | "cutNotInDeck" | "cutBasicLand"
   /** 4. A quoted phrase that is not in the deck's stored plan. */
   | "falseQuote"
   /** 5. Neither a deck card by key nor a plan quote. */
@@ -237,7 +228,7 @@ export type FitsDropReason =
   /** 7. A cite's job the card's labels do not carry, or a keyword credited to a card whose text and
    *  keywords lack it (lock 2, the Overview's `keyword_not_on_card` rule). */
   | "jobMismatch" | "keywordClaim"
-  /** 8. No cut, though the deck holds a card that may be cut (brief default 4: every row carries one). */
+  /** A listed deck the cut step found no card for (`fits-cut.ts`). The deck is kept, not dropped. Before prompt 4, a pick without one was. */
   | "noCut"
   | "tooMany";
 
@@ -245,6 +236,7 @@ export type FitsSentencePart = { text: string } | { card: string } | { quote: st
 export type FitsPick = {
   deckId: string;
   parts: FitsSentencePart[];
+  /** The card that makes room, from the cut step; null until it runs, and when it finds none. */
   cut: string | null;
   cites: { oracleId: string; job: string }[];
 };
@@ -259,35 +251,6 @@ export type FitsReadValidated = { outcome: FitsReadOutcome; picks: FitsPick[]; d
 const CARD_TOKEN = /\{(C\d+)\}/g;
 /** A phrase in straight or curly double quotes. */
 const QUOTE = /["“]([^"“”]+)["”]/g;
-
-/**
- * The cut rules, Proposed cuts' own (`validateCuts`): a card absent from the cuttable list is
- * `notInDeck`, a Key card is `keyCard`. The commander, the card itself and a never-cut card are
- * checked first so each is counted by its own reason.
- */
-function cutFailure(cutId: string, deck: FitsDeckBlock, subjectId: string, nameOf: ReadonlyMap<string, string>, spareBasics: ReadonlySet<string>): FitsDropReason | null {
-  if (deck.commanders.some((c) => c.oracleId === cutId)) return "cutCommander";
-  if (cutId === subjectId) return "cutSelf";
-  if (deck.lockedIds.includes(cutId)) return "cutLocked";
-  // A basic land is the cut only where the deck can spare it (Hugh, 2026-10-12: `basicCutFair`, read
-  // by the loader into `basicCuts`); any other basic changes the mana, not the plan.
-  if (!spareBasics.has(cutId) && deck.list.some((c) => c.oracleId === cutId && /\bBasic\b/.test(c.typeLine) && /\bLand\b/.test(c.typeLine))) return "cutBasicLand";
-  const locked = new Set(deck.lockedIds);
-  // The cuttable list, as Proposed cuts builds it: a commander or locked card is absent from it.
-  const cards = deck.list.filter((c) => !locked.has(c.oracleId)).map((c): CutsPackCard =>
-    ({ oracleId: c.oracleId, name: c.name, quantity: 1, typeLine: c.typeLine, mv: 0, roles: [] }));
-  const pack: CutsPack = {
-    over: 1, ask: 1, named: 1, drafted: 1, commander: deck.commanders[0]?.name ?? "", keyCards: [], keyCardIds: [...deck.keyCardIds],
-    intent: null, missing: [], support: null, roles: [], curve: null, brackets: [], cards, comboKept: [], plan: null,
-  };
-  const name = nameOf.get(cutId) ?? cutId;
-  const reply = { cuts: [{ name, reason: "cut", cites: [] }] } as unknown as CutsResponse;
-  const { dropped } = validateCuts({ reply, pack, resolveName: () => ({ oracleId: cutId }) });
-  const rule = dropped[0]?.rule;
-  if (rule === "keyCard") return "cutKeyCard";
-  if (rule) return "cutNotInDeck";
-  return null;
-}
 
 /** Whole-word, case-sensitive: whether `text` names `name` outright rather than by key. */
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -337,7 +300,6 @@ export function validFitsRead(args: {
 }): FitsReadValidated {
   const { reply, prompt, inputs } = args;
   const candidates = new Set(inputs.candidates.map((c) => c.deckId));
-  const spareOf = new Map(inputs.candidates.map((c) => [c.deckId, new Set(c.basicCuts ?? [])]));
   const byId = new Map(inputs.decks.map((d) => [d.deckId, d]));
   const subject = inputs.card;
   // Every card shown: its name and labels, for drawing a token and checking a cite's job.
@@ -380,7 +342,6 @@ export function validFitsRead(args: {
     if (seen.has(deckId)) return "duplicateDeck";
     const deck = byId.get(deckId);
     if (!deck) return "unknownDeck";
-    const spare = spareOf.get(deckId) ?? new Set<string>();
     const allowed = new Set([...deck.list.map((c) => c.oracleId), ...deck.commanders.map((c) => c.oracleId), subject.oracleId]);
     const ownDeck = new Set([...deck.list.map((c) => c.oracleId), ...deck.commanders.map((c) => c.oracleId)]);
     const resolve = (key: string) => prompt.cardOf.get(key.trim().replace(/^\{|\}$/g, ""));
@@ -410,19 +371,12 @@ export function validFitsRead(args: {
     if (/[{}"“”]/.test(own)) return "malformed";
     // 2, by name: a card shown in the prompt written outright must still be this deck's.
     for (const s of shownNames) if (!allowed.has(s.id) && namesOutright(own, s.name)) return "cardOutsideDeck";
-    // The cut and the cites resolve inside the deck too (2).
-    const cutId = p.cut === null || p.cut.trim() === "" ? null : resolve(p.cut);
-    if (p.cut !== null && p.cut.trim() !== "" && (!cutId || !allowed.has(cutId))) return "cardOutsideDeck";
+    // The cites resolve inside the deck too (2).
     const cites: FitsPick["cites"] = [];
     for (const c of p.cites) {
       const id = resolve(c.key);
       if (!id || !allowed.has(id)) return "cardOutsideDeck";
       cites.push({ oracleId: id, job: c.job });
-    }
-    // 3. The cut.
-    if (cutId) {
-      const r = cutFailure(cutId, deck, subject.oracleId, nameOf, spare);
-      if (r) return r;
     }
     // 4. Every quote is a true quote of this deck's stored plan.
     const quotes = parts.flatMap((x) => ("quote" in x ? [x.quote] : []));
@@ -437,11 +391,9 @@ export function validFitsRead(args: {
     // 7. A keyword the line credits to a card is on that card (`keywordClaims`, the Overview's rule).
     const marked = parts.map((x) => ("card" in x ? `[[${x.card}]]` : "quote" in x ? `"${x.quote}"` : x.text)).join("");
     if (keywordClaims(marked, factsOf).length > 0) return "keywordClaim";
-    // 8. A cut, whenever the deck holds a card that may be one.
-    if (!cutId && deck.list.some((c) => c.oracleId !== subject.oracleId && cutFailure(c.oracleId, deck, subject.oracleId, nameOf, spare) === null)) return "noCut";
     // 7. Each cite's job is a label kind that card carries.
     for (const c of cites) if (!(facts.get(c.oracleId)?.kinds ?? []).includes(c.job)) return "jobMismatch";
-    return { deckId, parts, cut: cutId ?? null, cites };
+    return { deckId, parts, cut: null, cites };
   }
 }
 

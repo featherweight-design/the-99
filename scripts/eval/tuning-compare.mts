@@ -1,6 +1,6 @@
 /**
  * `pnpm eval:tuning-compare [--spend] [--arm name] [--cases a,b] [--reps 1] [--ledger file] [--seal key]`: reruns
- * requests like past Suggested changes and Proposed cuts ones through the app's own evidence, prompt, engine and checks, on
+ * requests like past Suggested changes and Proposed cuts ones, and Find a deck for it's cuts, through the app's own evidence, prompt, engine and checks, on
  * whatever code is checked out. Run it once on main and once on a branch (`Tuning compare` workflow, `ref` = the arm), and read the two
  * reports side by side. Hugh, 2026-12-24: a change to either tool is compared on past requests before it goes live.
  *
@@ -51,6 +51,9 @@ type SuggestCase = {
 /** The second look alone, on a list of cuts written here: some whose reason misses what the card gives the commander, some that are sound. A cent or two a run. */
 type LookCase = { tool: "look"; id: string; deckId: string; /** The player's note, reworded. */ note: string | null; request?: string; wins?: CasePlan; /** Cards of the deck added after those, up to this many, for a long list's size and time. */ fill?: number; cuts: readonly { oracleId: string; reason: string | null }[]; /** Read instead of `cuts`, as the app looks at its additions first. */ adds?: readonly { oracleId: string; reason: string }[]; /** The cuts are read against `adds`, as the app looks at its cuts second. */ both?: true };
 type CutsCase = { tool: "cuts"; id: string; deckId: string; wins?: CasePlan; /** Cards taken off and put on staging's copy, to match the list a run was made on. */ off?: readonly string[]; on?: readonly string[] };
+/** One card coming in (`card`, an oracle id): the cut Find a deck for it takes (`swaps/fits-cut.ts`), beside the cuts Proposed cuts names once the card is in
+ *  the deck (Hugh, 2026-12-28). `off` brings the deck to 100, commander included, so both are asked for one. About 9 cents a run, all but 1 of it Proposed cuts'. */
+type SwapCase = { tool: "swap"; id: string; deckId: string; card: string; wins?: CasePlan; off?: readonly string[] };
 
 const KRATOS_WINS: CasePlan = {
   text: "The commander hurts players for every creature that does not attack. The deck gives opponents creatures, keeps them from attacking, and ends the game with burst damage.",
@@ -181,7 +184,7 @@ const YURIKO_LOOK_CUTS = cutsOf([
 ]);
 
 /** Shaped like past production runs (count, bracket, focus, limits), by the deck's clone on staging. */
-export const CASES: readonly (SuggestCase | CutsCase | LookCase)[] = [
+export const CASES: readonly (SuggestCase | CutsCase | LookCase | SwapCase)[] = [
   {
     tool: "suggest", id: "kratos-owned", deckId: "7497dd95-4d25-4696-8234-b4f6970e32b3", overviewDeckId: "2bd462de-5f94-47e5-bd29-eabea5921c75",
     n: 3, aim: { choice: "keep", target: 5, low: 4 }, focus: "drain", ownedOnly: true,
@@ -278,6 +281,19 @@ export const CASES: readonly (SuggestCase | CutsCase | LookCase)[] = [
   { tool: "cuts", id: "cuts-kratos", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75" },
   { tool: "cuts", id: "cuts-zombies", deckId: "3119268e-f824-48ce-8e27-6b8cabe4cb61" },
   { tool: "cuts", id: "cuts-thorin", deckId: "bc4f48f5-af6b-424a-9f1f-6cd9b44f9809" },
+  // Find a deck for it: Impact Tremors, Beast Whisperer, Goblin Trashmaster, Baleful Strix, Mesmeric Orb and Undead Warchief coming in.
+  { tool: "swap", id: "swap-kratos", deckId: "7497dd95-4d25-4696-8234-b4f6970e32b3", card: "9242cd3e-1a71-4700-8182-9c1005616033", wins: KRATOS_REFLECTS },
+  { tool: "swap", id: "swap-gishath", deckId: "7ad8f2e9-0d94-4da0-98f9-4c26ea3b7d09", card: "5da7eea8-bb9e-47ce-a554-8a1ee058bd7a" },
+  { tool: "swap", id: "swap-goblins", deckId: "49ac5f28-00cd-41cd-b1ec-8612b611b8b2", card: "0283bf5e-ddf2-4a4a-a7cf-d3e27eed7e7d" },
+  { tool: "swap", id: "swap-yuriko", deckId: YURIKO, card: "37688720-03de-4eca-a82d-a0afe8d58adc", wins: YURIKO_WINS },
+  { tool: "swap", id: "swap-mothman", deckId: MOTHMAN, card: "03efb4f3-b8e2-4441-824f-886dc40712c4", wins: MOTHMAN_WINS, off: ["fc7cda6f-7e5e-4a56-8d67-ffdea7edf269"] },
+  {
+    tool: "swap", id: "swap-zombies", deckId: "3119268e-f824-48ce-8e27-6b8cabe4cb61", card: "e6af56bf-bd78-4801-8f6e-033cdd68de3d", wins: ZOMBIES_WINS,
+    off: [
+      "53f7c868-b03e-4fc2-8dcf-a75bbfa3272b", "5b5bf1fa-6502-4790-b66b-f0f8504ebc7c", "274d89b8-1e59-4992-9299-dc793b7f6752", "deb499bd-71d4-4430-8a58-a31f5ab1b239", "02a95ea7-cfb9-497c-a004-3e783856d79c",
+      "cde3e29c-31fd-4dce-a008-283bbe90bfc6", "414f1c42-6b0e-49ce-8b44-17a75b996b68", "7fb88a5d-9b72-4da9-ade4-d09cadd7e1cb", "ea14c26b-bf2f-48b4-b879-6e63069ded1f", "43975c07-103c-4664-b7e6-55bb29d85183",
+    ],
+  },
 ];
 
 const { values: args } = parseArgs({
@@ -314,6 +330,9 @@ const { resolveFlagsStrict } = await import("../../src/lib/flags/snapshot");
 const { profileOfHead, tuningInputs, readTuningContext, withBracketAfter } = await import("../../src/lib/decks/tuning-read");
 const { readCutSupport, readProposedCuts } = await import("../../src/lib/decks/cuts-read");
 const { packNameResolver, readCutsPack } = await import("../../src/lib/decks/cuts-pack-read");
+const { chosenCut, fitsCutPrompt } = await import("../../src/lib/swaps/fits-cut");
+const { loadBasicCuts } = await import("../../src/lib/swaps/fits-read-basics");
+const { FITS_CUT_DEADLINE_MS, FITS_CUT_FLOOR_MS, FITS_READ_EFFORT, FITS_READ_MODEL } = await import("../../src/lib/swaps/fits-read-limits");
 const { loadComboFacts } = await import("../../src/lib/synopsis/combo-facts");
 const { parseFocus } = await import("../../src/lib/strategy/focus");
 const { deckTotal, readV2Evidence, V2_DECK_TOTAL } = await import("../../src/lib/tuning/v2/run");
@@ -380,7 +399,7 @@ async function planOf(plan: CasePlan, note: string | null): Promise<WrittenPlan>
 type Line = { card: string; reason: string; combo?: true };
 /** What each second look weighed and flagged, kept or not, and how long it took. */
 type Look = LookReply & { seconds: number };
-type Result = { looks: Look[]; /** What a Proposed cuts run wrote before its cuts. */ first?: Pick<CutsResponse, "wants" | "feeds" | "crowded">; arm: string; id: string; rep: number; adds: Line[]; cuts: Line[]; drops: string[]; outcome: string; seconds: number } & Meter;
+type Result = { looks: Look[]; /** What a Proposed cuts run wrote before its cuts. */ first?: Pick<CutsResponse, "wants" | "feeds" | "crowded">; /** A swap case: the card Find a deck takes, and every cut its step wrote, in order. */ swap?: { cut: string | null; wrote: Line[]; usd: number; seconds: number }; arm: string; id: string; rep: number; adds: Line[]; cuts: Line[]; drops: string[]; outcome: string; seconds: number } & Meter;
 
 /** The held pieces of the combos the deck assembles, read here so both arms are judged on the same facts. */
 async function piecesOf(profile: Awaited<ReturnType<typeof profileOfHead>>): Promise<ReadonlySet<string>> {
@@ -491,11 +510,44 @@ async function suggest(c: SuggestCase, meter: Meter): Promise<Omit<Result, "arm"
 }
 
 /** The inputs of a deck with the case's cards swapped in, its facts read again as `readProposedCuts` reads them. */
-async function relisted(read: ProposedCutsInputs, c: CutsCase, env: NodeJS.ProcessEnv): Promise<ProposedCutsInputs> {
+async function relisted(read: ProposedCutsInputs, c: Pick<CutsCase, "on" | "off">, env: NodeJS.ProcessEnv, swap?: true): Promise<ProposedCutsInputs> {
   const off = new Set(c.off);
   const head = { ...read.head, cards: [...read.head.cards.filter((k) => !off.has(k.oracleId)), ...(c.on ?? []).map((oracleId) => ({ oracleId, quantity: 1 }))] };
   const [profile, support] = await Promise.all([profileOfHead(head, env), readCutSupport(head.commanderOracleId, head.partnerOracleId)]);
-  return { ...read, head, facts: cutFacts({ profile, locked: new Set(read.locked), support, declaredBracket: (head.declaredBracket as Bracket | null) ?? null }) };
+  return { ...read, head, facts: cutFacts({ profile, locked: new Set(read.locked), support, declaredBracket: (head.declaredBracket as Bracket | null) ?? null, ...(swap ? { swap } : {}) }) };
+}
+
+/** Find a deck's cut step on the deck as it stands, then Proposed cuts on the same deck with the card in it. */
+async function swapIn(c: SwapCase, meter: Meter): Promise<Omit<Result, "arm" | "id" | "rep" | "seconds" | keyof Meter>> {
+  const userId = await ownerOf(c.deckId);
+  const env = await resolveFlagsStrict(userId);
+  const [card] = (await db.execute(sql`select name, type_line, oracle_text, cmc from cards where oracle_id = ${c.card}`)).rows as { name: string; type_line: string; oracle_text: string | null; cmc: number }[];
+  const [deck] = (await db.execute(sql`select id, commander_oracle_id, partner_oracle_id from decks where id = ${c.deckId}`)).rows as Parameters<typeof loadBasicCuts>[0][number][];
+  if (!card || !deck) throw new Told(`eval: ${c.id} is not readable`);
+  const spareBasics = (await loadBasicCuts([deck], card.type_line)).get(c.deckId) ?? [];
+  const read = await readProposedCuts(c.deckId, userId, env, { spareBasics });
+  if (!read) throw new Told(`eval: ${c.id} is not readable`);
+  const listed = c.off ? await relisted(read, c, env, true) : read;
+  const inputs = c.wins ? { ...listed, wins: await planOf(c.wins, listed.isNote ? listed.intent : null) } : listed;
+  const step = await fitsCutPrompt(inputs, { name: card.name, typeLine: card.type_line, oracleText: card.oracle_text ?? "", mv: Number(card.cmc) }, env);
+  if (!step) throw new Told(`eval: ${c.id} is a deck the cut step sends nothing for`);
+  const call = {
+    model: FITS_READ_MODEL, system: step.system, user: step.user, maxTokens: CUTS_MAX_TOKENS, schema: cutsResponseSchema(step.pack.drafted), deadlineMs: FITS_CUT_DEADLINE_MS,
+    effort: FITS_READ_EFFORT, retryFloorMs: FITS_CUT_FLOOR_MS,
+  };
+  const place = reserve(`${c.id}-swap`, call, meter);
+  const began = Date.now();
+  const outcome = await callModel(call, { log: place.log });
+  place.settle(outcome.usage);
+  if (!outcome.ok) return { looks: [], adds: [], cuts: [], drops: [], outcome: `cut step failed (${outcome.errorClass})` };
+  const cutId = chosenCut(outcome.value, step.pack);
+  const swap = {
+    cut: step.pack.cards.find((k) => k.oracleId === cutId)?.name ?? null, wrote: outcome.value.cuts.map((k): Line => ({ card: k.name, reason: k.reason })),
+    usd: meter.usd, seconds: Math.round((Date.now() - began) / 1000),
+  };
+  const proposed = await cuts({ tool: "cuts", id: c.id, deckId: c.deckId, wins: c.wins, off: c.off, on: [c.card] }, meter);
+  const names = proposed.cuts.map((l) => l.card).filter((n) => n !== card.name);
+  return { ...proposed, swap, outcome: `${proposed.outcome}; the cut step's card is ${swap.cut === null ? "none" : names[0] === swap.cut ? "their first" : names.includes(swap.cut) ? "among them" : "not among them"}` };
 }
 
 async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id" | "rep" | "seconds" | keyof Meter>> {
@@ -602,7 +654,7 @@ for (let rep = 1; rep <= reps; rep++) {
     const meter: Meter = { usd: 0, calls: 0, tokensIn: 0, tokensOut: 0 };
     const start = Date.now();
     try {
-      const got = c.tool === "suggest" ? await suggest(c, meter) : c.tool === "look" ? await lookAt(c, meter) : await cuts(c, meter);
+      const got = c.tool === "suggest" ? await suggest(c, meter) : c.tool === "look" ? await lookAt(c, meter) : c.tool === "swap" ? await swapIn(c, meter) : await cuts(c, meter);
       const row: Result = { arm: args.arm, id: c.id, rep, ...got, ...meter, seconds: Math.round((Date.now() - start) / 1000) };
       log(`${args.arm} · ${c.id} · rep ${rep}: ${row.outcome}, ${row.calls} calls, ${row.seconds}s, $${row.usd.toFixed(3)}, ${row.tokensIn} in, ${row.tokensOut} out, ${row.adds.length} adds, ${row.cuts.length} cuts, ${row.cuts.filter((l) => l.combo).length} of them combo pieces, ${row.drops.length} dropped`);
       // Printed as each case ends, so a run cut short keeps what it paid for.

@@ -56,11 +56,22 @@ export function candidateHashes(inputs: FitsReadInputs, model: string, legacyPro
         commanders: d.commanders.map(facts),
         list: d.list.map(facts).sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
         lockedIds: sorted(d.lockedIds),
+        ...(d.cutInputs === undefined ? {} : { cutInputs: d.cutInputs }),
       },
     ]);
     out[c.deckId] = `${plan}.${rest}`;
   }
   return out;
+}
+
+/**
+ * The forms today's inputs would have hashed to for a row read under `promptVersion`, so what a later version added stales nothing on
+ * its own: before 4, without what only the cut step reads, and with or without the version inside. None for a row of today's form.
+ */
+export function olderHashes(inputs: FitsReadInputs, model: string, promptVersion: number): Record<string, string>[] {
+  if (promptVersion >= 4) return [];
+  const bare = { ...inputs, decks: inputs.decks.map((d) => ({ ...d, cutInputs: undefined })) };
+  return [candidateHashes(bare, model, promptVersion), candidateHashes(bare, model)];
 }
 
 export type StartedFitsRead =
@@ -116,7 +127,7 @@ export type FitsReadOutcomeWrite =
  * The outcome and the unit in one transaction: spent for a read that held up, refunded otherwise.
  * False when the row was no longer pending (reaped), in which case only the usage is recorded.
  */
-export async function finishFitsRead(handle: FitsReadHandle, write: FitsReadOutcomeWrite, billed?: Billed, now = new Date()): Promise<boolean> {
+export async function finishFitsRead(handle: FitsReadHandle, write: FitsReadOutcomeWrite, billed?: Billed | readonly Billed[], now = new Date()): Promise<boolean> {
   const refunded = write.status === "failed" ? true : write.refunded;
   try {
     await db.transaction(async (tx) => {

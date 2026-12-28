@@ -68,6 +68,7 @@ export const CALLERS = {
   "src/lib/guided/run.ts": { builders: ["src/lib/precons/upgrade/prompt.ts"], note: "guided build: builds the prompt once to check the input ceiling and sends what runUpgrade built through callModel; the deck name is the commanders' names" },
   "scripts/eval/guided/app.mts": { builders: ["src/lib/precons/upgrade/prompt.ts", "src/lib/guided/note-prompt.ts"], note: "guided eval: wraps the shipped callModel to meter usage and hands it to beginGuided; builds no prompt of its own" },
   "src/lib/tuning/v2/run.ts": { builders: ["src/lib/tuning/prompt.ts"], note: "streams what runV2 built through streamModel" },
+  "src/lib/swaps/fits-cut.ts": { builders: ["src/lib/tuning/cuts-prompt.ts"], note: "Find a deck's cut step: the prompt Proposed cuts sends, plus the catalog lines of the card coming in" },
   "src/lib/swaps/fits-read-run.ts": { builders: ["src/lib/swaps/fits-read.ts"] },
   "src/lib/intake/the-read-run.ts": { builders: ["src/lib/intake/the-read.ts", "src/lib/intake/the-read-run.ts"] },
   "src/lib/synopsis/generate.ts": { builders: ["src/lib/synopsis/prompt.ts", "src/lib/synopsis/generate.ts", "src/lib/synopsis/fix.ts", "src/lib/how-deck-wins/alone.ts"] },

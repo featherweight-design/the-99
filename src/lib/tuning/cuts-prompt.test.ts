@@ -7,7 +7,7 @@ import { deck, profile, support } from "./cuts-fixture";
 import { buildCutsPack } from "./cuts-evidence";
 import { MAX_CUTS_PER_RUN } from "./cuts-ask";
 import { GUARD_LINE, PLAN_LINE, RIVAL_CARDS_LINE, RIVALS_LINE, UNCAST_LINE, WINS_HEADING, WINS_LINE } from "./plan-line";
-import { buildCutsPrompt, CUTS_PROMPT_VERSION } from "./cuts-prompt";
+import { buildCutsPrompt, CUTS_PROMPT_VERSION, INCOMING_LINE } from "./cuts-prompt";
 import { AMERICAN_LINE } from "./prompt";
 
 const build = (intent: string | null = null, sup = true) =>
@@ -35,6 +35,19 @@ describe("buildCutsPrompt", () => {
     expect(at(["bear0"]).system).toContain(deckCutsCopy.prompt.focus(true));
     expect(at([]).system).toContain(deckCutsCopy.prompt.focus(false));
     expect(build().system + build().user).not.toMatch(/focus/);
+  });
+
+  it("names the card a swap makes room for, and reads byte for byte as before without one", () => {
+    const pack = buildCutsPack({
+      facts: cutFacts({ profile: profile(), locked: new Set(), support: null, declaredBracket: null, swap: true }),
+      commanderName: "Gishath", keyCards: [], intent: null,
+    });
+    const card = { name: "Rampant Growth", typeLine: "Sorcery", mv: 2, text: "Search your library for a basic land card." };
+    const swap = buildCutsPrompt(pack, card);
+    const plain = buildCutsPrompt(pack);
+    expect(swap.user).toContain("Cards over 100: 1\nComing in: Rampant Growth | Sorcery, mv 2 | text: Search your library for a basic land card.");
+    expect(swap.system.replace(`${INCOMING_LINE}\n`, "")).toBe(plain.system);
+    expect(plain.system + plain.user).not.toContain("Coming in");
   });
 
   it("has its own version", () => expect(CUTS_PROMPT_VERSION).toBe(15));

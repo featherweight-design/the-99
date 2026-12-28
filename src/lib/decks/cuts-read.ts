@@ -35,6 +35,7 @@ import type { CutsReport } from "../tuning/cuts-validate";
 import { PROPOSED_CUTS_TOOL } from "../tuning/limits";
 import { reapCutoff } from "../tuning/reaper";
 import { readerStoreForPage } from "../stores/preference";
+import { isBasicLand } from "./grouping";
 import { liveLockedIds } from "./locks";
 import { profileOfHead } from "./tuning-read";
 
@@ -123,8 +124,11 @@ export type ProposedCutsInputs = {
  * it with the locks after it. The profile is built from exactly that head (`profileOfHead`), and
  * the declared bracket comes from the same head, so a flag is a fact only against the bracket the
  * list was read under.
+ *
+ * `swap` reads the deck for the one card that makes room for a card coming in (Find a deck for it, `swaps/fits-cut.ts`):
+ * one over whatever its size, and every basic land held as a locked card is, but the ones it can spare.
  */
-export async function readProposedCuts(deckId: string, userId: string, env: NodeJS.ProcessEnv): Promise<ProposedCutsInputs | null> {
+export async function readProposedCuts(deckId: string, userId: string, env: NodeJS.ProcessEnv, swap?: { spareBasics: readonly string[] }): Promise<ProposedCutsInputs | null> {
   const snapshot = await db.transaction(async (tx) => {
     const head = await readProfileHead(tx, deckId, userId);
     if (!head) return null;
@@ -134,16 +138,19 @@ export async function readProposedCuts(deckId: string, userId: string, env: Node
     return { head, readVersion: v?.n ?? null, locked, ...(await readCutsWords(tx, deckId, userId)) };
   }, { isolationLevel: "repeatable read" });
   if (!snapshot) return null;
-  const { head, readVersion, locked, intent, isNote, focus } = snapshot;
+  const { head, readVersion, intent, isNote, focus } = snapshot;
   const [profile, support] = await Promise.all([
     profileOfHead(head, env),
     readCutSupport(head.commanderOracleId, head.partnerOracleId),
   ]);
+  const heldBasics = swap ? profile.cards.filter((c) => isBasicLand(c.typeLine) && !swap.spareBasics.includes(c.oracleId)).map((c) => c.oracleId) : [];
+  const locked = [...new Set([...snapshot.locked, ...heldBasics])];
   const facts = cutFacts({
     profile,
     locked: new Set(locked),
     support,
     declaredBracket: (head.declaredBracket as Bracket | null) ?? null,
+    ...(swap ? { swap: true as const } : {}),
   });
   const lockedSet = new Set(locked);
   const body = head.cards.filter((c) => c.oracleId !== head.commanderOracleId && c.oracleId !== head.partnerOracleId);

@@ -18,7 +18,18 @@ export const FITS_READ_EFFORT = "medium" as const;
  * is never priced on the higher one; a press whose prompt would pass it is refused before any credit.
  */
 export const FITS_READ_INPUT_CEILING = 100_000;
-/** One deadline over both attempts. The eval's slowest Haiku press took 21 s. */
+/** One deadline over both attempts, shared with the cut step after it. The eval's slowest Haiku press took 21 s. */
 export const FITS_READ_DEADLINE_MS = 110_000;
+/** The most decks a read lists (default 4: three to five). */
+export const FITS_READ_TOP = 5;
+/**
+ * THE CUT STEP (`fits-cut.ts`): one call per listed deck, on the read's own model and effort, with Proposed cuts' prompt and its
+ * reply ceiling (`CUTS_MAX_TOKENS`). The input ceiling is Proposed cuts' too: a deck past it is listed with no cut.
+ */
+export const FITS_CUT_INPUT_CEILING = 24_000;
+/** One cut call's deadline over both attempts, and never past the run's (`FITS_READ_DEADLINE_MS`, which the read and the cuts share). */
+export const FITS_CUT_DEADLINE_MS = 60_000;
+/** With less than this left a cut call is not worth starting, and a failed one is not worth asking again. */
+export const FITS_CUT_FLOOR_MS = 20_000;
 /** A pending read older than this was abandoned (the deadline plus margin), and is failed and refunded. */
 export const FITS_READ_REAP_MS = 5 * 60 * 1000;

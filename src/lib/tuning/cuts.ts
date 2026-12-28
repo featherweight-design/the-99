@@ -93,10 +93,12 @@ export function cutFacts(input: {
   support: CutSupport | null;
   /** The bracket the player declared for the deck, null if none. Decides which flags are facts. */
   declaredBracket: Bracket | null;
+  /** One card is coming in and one must make room for it (Find a deck for it): read as one over, whatever the deck's size. */
+  swap?: true;
 }): CutFacts {
   const { profile, locked, support, declaredBracket } = input;
   const total = profile.counts.total;
-  const over = Math.max(0, total - DECK_SIZE);
+  const over = input.swap ? 1 : Math.max(0, total - DECK_SIZE);
 
   const mix = recommendedMix(profile.skeleton, profile.commanderOracleIds.length > 1, profile.skeleton.roleBasis ?? "classifier");
   const curve = fitSkeleton(profile).curve;

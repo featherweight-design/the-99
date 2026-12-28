@@ -3,7 +3,7 @@ import { ENV_VIEW } from "@/test/env-view";
 
 import type { FitsReadReply } from "./fits-read";
 import { inputs } from "./fits-read.fixture";
-import { FITS_READ_EFFORT } from "./fits-read-limits";
+import { FITS_READ_DEADLINE_MS, FITS_READ_EFFORT } from "./fits-read-limits";
 import { STUB_MODEL } from "./fits-read-stub";
 import type { FitsReadLoad } from "./fits-read-load";
 import type { FitsReadRow } from "./fits-read-state";
@@ -28,6 +28,7 @@ vi.mock("./fits-read-load", async (orig) => ({
   ...(await orig<typeof import("./fits-read-load")>()),
   loadFitsReadInputs: live.inputs,
 }));
+vi.mock("./fits-cut", () => ({ readFitsCut: vi.fn() }));
 vi.mock("../model/allowance", () => ({
   readAllowance: vi.fn(async () => ({ used: 0, limit: 3, reopensAt: null, nextAt: null })),
 }));
@@ -35,10 +36,12 @@ vi.mock("../model/allowance", () => ({
 const { LIVE_DEPS, pressFitsRead, readFitsRead } = await import("./fits-read-run");
 const { candidateHashes } = await import("./fits-read-store");
 const { staleness } = await import("./fits-read-state");
-const { startFitsRead } = await import("./fits-read-store");
+const { olderHashes, startFitsRead } = await import("./fits-read-store");
 
 const NOW = new Date(Date.UTC(2026, 9, 12, 7));
 const MODEL = "claude-haiku-5-5";
+type Deps = typeof LIVE_DEPS;
+const CUT_BILL = { model: MODEL, usage: { inputTokens: 7, outputTokens: 3, cacheReadTokens: 0, cacheWriteTokens: 0 }, step: "cut", effort: FITS_READ_EFFORT };
 
 function deps(reply: FitsReadReply | { fail: "upstream_busy" | "timeout" | "upstream_rejected" } | "throw", inp = inputs()) {
   const call = vi.fn(async () => {
@@ -46,18 +49,21 @@ function deps(reply: FitsReadReply | { fail: "upstream_busy" | "timeout" | "upst
     if ("fail" in reply) return { ok: false as const, errorClass: reply.fail };
     return { ok: true as const, value: reply, usage: { inputTokens: 10, outputTokens: 5, cacheReadTokens: 0, cacheWriteTokens: 0 } };
   });
+  const cut = vi.fn<Deps["cut"]>(async ({ deckId }) => ({ cut: `cut-of-${deckId}`, billed: CUT_BILL }));
   return {
     call,
+    cut,
     d: {
       load: async () => ({ fits: { holds: [] } as unknown as FitsReadLoad["fits"], inputs: inp, planOf: new Map() }) as FitsReadLoad,
       model: () => MODEL,
       call,
+      cut,
       now: () => NOW,
     },
   };
 }
 
-const good = (deck: string, cut = "C2") => ({ deck, sentence: "Every loyalty turn adds a body for {C1} to double.", cut, cites: [] });
+const good = (deck: string, commander = "C1") => ({ deck, sentence: `Every loyalty turn adds a body for {${commander}} to double.`, cites: [] });
 
 beforeEach(() => {
   store.rows = [];
@@ -152,7 +158,7 @@ describe("pressFitsRead: refusals that cost nothing", () => {
 
 describe("pressFitsRead: outcomes and the unit (lock 4)", () => {
   it("spends a read that held up, stored with its picks and the plan source each was read from", async () => {
-    const { d } = deps({ picks: [good("D1"), good("D2", "C7")] });
+    const { d } = deps({ picks: [good("D1"), good("D9")] });
     d.load = async () => ({ fits: { holds: [] } as unknown as FitsReadLoad["fits"], inputs: inputs(), planOf: new Map([["deck-goblins", { source: "older" as const, staleNames: [] }]]) }) as FitsReadLoad;
     expect((await pressFitsRead("u", "card", d, ENV_VIEW, "manapool")).ok).toBe(true);
     expect(store.finished).toEqual([expect.objectContaining({ status: "done", outcome: "picks", refunded: false, returned: 2 })]);
@@ -160,19 +166,19 @@ describe("pressFitsRead: outcomes and the unit (lock 4)", () => {
     expect(picks.map((p) => [p.deckId, p.planSource])).toEqual([["deck-goblins", "older"]]);
   });
 
-  it("bills the live call as one `read` part at the read's effort, and a stub's at none", async () => {
+  it("bills the live run as a `read` part and a `cut` part per listed deck, and a stub's read at no effort", async () => {
     const usage = { inputTokens: 10, outputTokens: 5, cacheReadTokens: 0, cacheWriteTokens: 0 };
     const live = deps({ picks: [good("D1")] });
     await pressFitsRead("u", "card", live.d, ENV_VIEW, "manapool");
-    expect(store.bills).toEqual([{ model: MODEL, usage, step: "read", effort: FITS_READ_EFFORT }]);
+    expect(store.bills).toEqual([[{ model: MODEL, usage, step: "read", effort: FITS_READ_EFFORT }, CUT_BILL]]);
     store.bills = [];
     const stub = deps({ picks: [good("D1")] });
-    await pressFitsRead("u", "card", { ...stub.d, model: () => STUB_MODEL }, ENV_VIEW, "manapool");
-    expect(store.bills).toEqual([{ model: STUB_MODEL, usage, step: "read", effort: null }]);
+    await pressFitsRead("u", "card", { ...stub.d, model: () => STUB_MODEL, cut: async () => ({ cut: "x" }) }, ENV_VIEW, "manapool");
+    expect(store.bills).toEqual([[{ model: STUB_MODEL, usage, step: "read", effort: null }]]);
   });
 
   it("refunds a thin read: under a third of the decks named held up", async () => {
-    const bad = { deck: "D9", sentence: "Nothing.", cut: null, cites: [] };
+    const bad = { deck: "D9", sentence: "Nothing.", cites: [] };
     const { d } = deps({ picks: [good("D1"), bad, bad, bad] });
     await pressFitsRead("u", "card", d, ENV_VIEW, "manapool");
     expect(store.finished).toEqual([expect.objectContaining({ status: "done", outcome: "picks", refunded: true, returned: 4 })]);
@@ -202,7 +208,7 @@ describe("pressFitsRead: outcomes and the unit (lock 4)", () => {
   });
 
   it("fails, never stores as a no fit, a read whose every deck failed validation (F5)", async () => {
-    const { d } = deps({ picks: [{ deck: "D9", sentence: "Nothing.", cut: null, cites: [] }] });
+    const { d } = deps({ picks: [{ deck: "D9", sentence: "Nothing.", cites: [] }] });
     await pressFitsRead("u", "card", d, ENV_VIEW, "manapool");
     expect(store.finished).toEqual([expect.objectContaining({ status: "failed", errorClass: "ungrounded", returned: 1 })]);
   });
@@ -228,6 +234,54 @@ describe("pressFitsRead: outcomes and the unit (lock 4)", () => {
   });
 });
 
+describe("pressFitsRead: the cut step", () => {
+  const two = { picks: [good("D1"), good("D2", "C6")] };
+  const written = () => store.finished[0] as { status: string; errorClass?: string; refunded?: boolean; drops: Record<string, number>; picks: { deckId: string; cut: string | null }[] };
+
+  it("asks each listed deck once, with the card coming in, the basics it can spare and the time left", async () => {
+    const inp = inputs();
+    const { d, cut } = deps(two, { ...inp, candidates: inp.candidates.map((c, i) => (i === 0 ? { ...c, basicCuts: ["forest"] } : c)) });
+    await pressFitsRead("u", "card", d, ENV_VIEW, "manapool");
+    expect(cut.mock.calls.map(([r]) => [r.deckId, r.card.name, r.spareBasics, r.userId, r.model])).toEqual([
+      ["deck-goblins", "Ajani Unrelenting", ["forest"], "u", MODEL], ["deck-kratos", "Ajani Unrelenting", [], "u", MODEL],
+    ]);
+    expect(cut.mock.calls[0][0].left()).toBe(FITS_READ_DEADLINE_MS);
+    expect(written().picks.map((p) => [p.deckId, p.cut])).toEqual([["deck-goblins", "cut-of-deck-goblins"], ["deck-kratos", "cut-of-deck-kratos"]]);
+  });
+
+  it("asks for none when no deck is listed", async () => {
+    const { d, cut } = deps({ picks: [] });
+    await pressFitsRead("u", "card", d, ENV_VIEW, "manapool");
+    expect(cut).not.toHaveBeenCalled();
+  });
+
+  it("keeps a deck whose cut failed, or threw, listed without one", async () => {
+    for (const bad of [async () => ({ cut: null, error: "timeout" as const }), async () => { throw new Error("read failed"); }]) {
+      store.finished = [];
+      const { d, cut } = deps(two);
+      cut.mockImplementationOnce(bad);
+      await pressFitsRead("u", "card", d, ENV_VIEW, "manapool");
+      expect(written()).toMatchObject({ status: "done", refunded: false, drops: { noCut: 1 } });
+      expect(written().picks.map((p) => p.cut)).toEqual([null, "cut-of-deck-kratos"]);
+    }
+  });
+
+  it("fails and refunds a read whose every cut failed, and still bills what was asked", async () => {
+    const { d, cut } = deps(two);
+    cut.mockResolvedValue({ cut: null, error: "upstream_rejected", billed: CUT_BILL });
+    await pressFitsRead("u", "card", d, ENV_VIEW, "manapool");
+    expect(written()).toMatchObject({ status: "failed", errorClass: "upstream_busy", drops: { noCut: 2 } });
+    expect(store.bills[0]).toHaveLength(3);
+  });
+
+  it("keeps a read whose decks hold no card that may go", async () => {
+    const { d, cut } = deps(two);
+    cut.mockResolvedValue({ cut: null });
+    await pressFitsRead("u", "card", d, ENV_VIEW, "manapool");
+    expect(written()).toMatchObject({ status: "done", refunded: false, drops: { noCut: 2 } });
+  });
+});
+
 describe("the live loader", () => {
   it("reads the card's inputs through loadFitsReadInputs", async () => {
     await LIVE_DEPS.load("u", "card", "manapool");
@@ -246,6 +300,13 @@ describe("candidateHashes", () => {
     // The plan half is the same in every form: a version never moves it.
     expect(v3[deck].split(".")[0]).toBe(now[deck].split(".")[0]);
     expect(candidateHashes(inputs(), MODEL)).toEqual(now);
+  });
+
+  it("moves for what the cut step reads, and stales no row read before that step (prompt 4)", () => {
+    const withWords = (cutInputs: string) => { const inp = inputs(); return { ...inp, decks: inp.decks.map((x) => ({ ...x, cutInputs })) }; };
+    expect(candidateHashes(withWords("a"), MODEL)).not.toEqual(candidateHashes(withWords("b"), MODEL));
+    expect(olderHashes(withWords("a"), MODEL, 3)).toEqual([candidateHashes(inputs(), MODEL, 3), candidateHashes(inputs(), MODEL)]);
+    expect(olderHashes(withWords("a"), MODEL, 4)).toEqual([]);
   });
 
   it("moves only for the deck whose inputs moved", () => {
