@@ -157,10 +157,12 @@ function KeyRow({ label, color, points, weight, isPhone, children }: {
       } ${isPhone || isTotal ? "grid-cols-[1fr_auto]" : "grid-cols-[92px_1fr_64px]"}`}
     >
       <span className="flex items-baseline gap-[7px] font-sans text-[13.5px] font-semibold text-[color:var(--fg)]">
+        {/* The name and its points are one spoken fact, ahead of the explanation. */}
+        <span className="sr-only">{explainedCopy.legend.segmentAria(label, points, weight)}</span>
         {color && (
           <span aria-hidden className="block size-[10px] shrink-0 rounded-[3px]" style={{ background: color }} />
         )}
-        {label}
+        <span aria-hidden>{label}</span>
       </span>
       {children && (
         <p
@@ -171,12 +173,9 @@ function KeyRow({ label, color, points, weight, isPhone, children }: {
           {children}
         </p>
       )}
-      <span className="text-right font-mono text-[13.5px] font-semibold text-[color:var(--fg)]">
-        <span className="sr-only">{explainedCopy.legend.segmentAria(label, points, weight)}</span>
-        <span aria-hidden>
-          {points}
-          <span className="font-normal text-[color:var(--fg-faint)]">/{weight}</span>
-        </span>
+      <span aria-hidden className="text-right font-mono text-[13.5px] font-semibold text-[color:var(--fg)]">
+        {points}
+        <span className="font-normal text-[color:var(--fg-faint)]">/{weight}</span>
       </span>
     </div>
   );

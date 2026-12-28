@@ -277,41 +277,41 @@ The stored sentence 1 on the home page hero commander card. No new copy string o
 
 The only new *element* in the handoff, built from disclosure furniture already on the page.
 
+Redrawn as rows on 2026-12-28 (approved by Hugh, round 2): the points sit beside what they measure and add up to a total
+row. This replaces the three columns and the closing sum line.
+
 ### Panel container
 
 | Property | Mobile | Desktop |
 |---|---|---|
-| Placement | inside the hero, below the legend | inside the hero, below the legend |
-| Separator above | `1px solid var(--border)` rule at 14px | `1px solid var(--border)` rule at 14px |
-| display | stacked | three equal columns |
-| gap | 14px | 18px |
-| Column count, synergy absent/degraded | stacked (two definitions) | **two** columns (two definitions) |
-| Added height at 375px | ~300px | n/a |
-| Empty state | — (cannot be empty; a hero always has at least Pool and Roles) | — |
-| transition / animation | — | — |
+| Placement | inside the hero, 14px below the legend | same |
+| display | stacked rows, one per measured segment, then the total | same |
+| Row grid | `1fr auto`, explanation under the name | `92px 1fr 64px`, explanation between name and points |
+| Row column gap / row gap | 16px / 6px | 16px / 6px |
+| Row padding | 12px top and bottom (total: none below) | same |
+| Rule above each row | `1px solid var(--border)`; total `var(--border-strong)` | same |
+| Rows, synergy absent/degraded | two, and the total | same |
 
-### Definition — swatch + name row
-
-| Property | Mobile | Desktop |
-|---|---|---|
-| Swatch | same swatch as the legend entry | same |
-| Name font-size | 13.5px | 13.5px |
-| Name font-weight | 600 | 600 |
-| Name color | `var(--fg)` | `var(--fg)` |
-| Copy keys | `key.pool.label` / `key.roles.label` / `key.synergy.label` | same |
-
-### Definition — weight
+### Row — swatch + name
 
 | Property | Mobile | Desktop |
 |---|---|---|
-| font-family | mono | mono |
-| font-size | 10.5px | 10.5px |
-| color | `var(--fg-faint)` | `var(--fg-faint)` |
+| Swatch | same swatch as the legend entry; the total has none | same |
+| Name font-size / weight / color | 13.5px / 600 / `var(--fg)` | same |
+| Copy keys | `key.pool.label` / `key.roles.label` / `key.synergy.label` / `key.total` | same |
+
+### Row — points
+
+| Property | Mobile | Desktop |
+|---|---|---|
+| font-family / size | mono / 13.5px | same |
+| Points | 600, `var(--fg)` | same |
+| Weight | 400, `var(--fg-faint)` | same |
 | Alignment | right | right |
-| Copy key | `key.{segment}.weight(w)` → `"{w} pts"` | same |
-| Weight source | named constants `POOL_WEIGHT` / `ROLES_WEIGHT` / `SYNERGY_WEIGHT` (15 / 25 / 60), returned by `fitSegments` | same |
+| Spoken as | `legend.segmentAria(label, points, weight)`, with the name | same |
+| Weight source | `POOL_WEIGHT` / `ROLES_WEIGHT` / `SYNERGY_WEIGHT` (15 / 25 / 60); the total's is their sum | same |
 
-### Definition — body
+### Row — body
 
 | Property | Mobile | Desktop |
 |---|---|---|
@@ -319,17 +319,6 @@ The only new *element* in the handoff, built from disclosure furniture already o
 | line-height | 1.55 | 1.55 |
 | color | `var(--fg-muted)` | `var(--fg-muted)` |
 | Copy key | `key.{segment}.bodyMobile` | `key.{segment}.body` |
-
-### Closing sum line
-
-| Property | Mobile | Desktop |
-|---|---|---|
-| font-family | mono | mono |
-| font-size | 10.5px | 11px |
-| color | `var(--fg-faint)` | `var(--fg-faint)` |
-| Copy key | `key.sum(parts, total)` / `key.sumWithGloss(parts, total)` | same |
-| Term count, synergy absent/degraded | two terms | two terms |
-| Correctness precondition | the printed integers must sum to the printed score | same |
 
 ---
 

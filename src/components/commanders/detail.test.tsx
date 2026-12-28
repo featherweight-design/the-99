@@ -21,7 +21,7 @@ import { synergyCopy } from "../../lib/copy/synergy-discovery";
 import type { CommanderDetailScore } from "../../lib/recs/recommend";
 import type { SynergyState } from "../../lib/recs/synergy-state";
 import { CommanderDetail } from "./detail";
-import { hideCommanderCopy } from "../../lib/copy/commander-explained";
+import { explainedCopy, hideCommanderCopy } from "../../lib/copy/commander-explained";
 import type { SynergyCard } from "../../lib/commanders/synergy-cards";
 import { changeCommanderCopy } from "../../lib/copy/change-commander";
 
@@ -240,7 +240,8 @@ describe("CommanderDetail fit hero", () => {
     fireEvent.click(screen.getAllByRole("button", { name: /What Pool, Roles and Synergy mean/i })[0]);
     expect(screen.getAllByText(/Breadth, not quality/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/most-played list/)).toBeNull();
-    expect(screen.getAllByText("Total, 20 of 40 points").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(explainedCopy.legend.segmentAria(explainedCopy.key.pool.label, 12, 15)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(explainedCopy.legend.segmentAria(explainedCopy.key.total, 20, 40)).length).toBeGreaterThan(0);
   });
 
   // An aria-controls pointing at an id no element carries is a broken relationship,
@@ -262,9 +263,9 @@ describe("CommanderDetail fit hero", () => {
     render(<CommanderDetail hidden={false} commander={commander()} rank={1} isBestFit synergyCards={noSynergyCards} newestAsOf={null}  avail="all"/>);
     const trigger = screen.getAllByRole("button", { name: /What Pool, Roles and Synergy mean/i })[0];
     fireEvent.click(trigger);
-    expect(screen.getAllByText("Total, 44 of 100 points").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(explainedCopy.legend.segmentAria(explainedCopy.key.total, 44, 100)).length).toBeGreaterThan(0);
     fireEvent.click(screen.getAllByRole("button", { name: "Hide" })[0]);
-    expect(screen.queryByText("Total, 44 of 100 points")).toBeNull();
+    expect(screen.queryByText(explainedCopy.legend.segmentAria(explainedCopy.key.total, 44, 100))).toBeNull();
   });
 });
 
