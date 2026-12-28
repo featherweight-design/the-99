@@ -200,9 +200,9 @@ function ScoreSum({ segments, score }: { segments: FitLegendSegment[]; score: nu
         {segments.map((seg, i) => (
           <Fragment key={seg.key}>
             {i > 0 && <span className="text-[color:var(--fg-muted)]">+</span>}
-            <span className="flex items-center gap-[6px]">
+            <span className="flex items-baseline gap-[6px]">
               <span
-                className="block size-[10px] shrink-0 rounded-[3px]"
+                className="block size-[10px] shrink-0 -translate-y-px rounded-[3px]"
                 style={{ background: SEGMENT_COLORS[seg.key] }}
               />
               {seg.points}
