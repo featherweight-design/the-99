@@ -654,7 +654,7 @@ export const collectionEditCopy = {
       /** Loading L1: a model file downloading. */
       title: "Getting the scanner ready",
       /** Loading L1 and L2: under the bar. */
-      firstLine: "The first time on this device, the scanner downloads what it needs to read cards. After that it opens without the download.",
+      firstLine: "This download occurs the first time you use the scanner on a device. After that it opens without the download.",
       /** Loading L1 and L2: the figure under the bar, in bytes; the done figure bold. */
       size: (done: number, total: number): CopyPart[] => [{ text: mb(done), strong: true }, { text: ` of ${mb(total)} MB` }],
       /** Loading L2: every model byte in; the runtime and warm-up finishing. */
@@ -670,7 +670,7 @@ export const collectionEditCopy = {
       photosLine: "Or choose photos you’ve already taken, one card in each.",
       choosePhotos: "Choose photos",
       noWebcamTitle: "No camera we can use",
-      noWebcamBody: "This computer has no webcam, or your browser is blocking it for this site. Photos work just as well: one card in each.",
+      noWebcamBody: "This computer has no webcam or your browser is blocking it for this site. Uploading photos works as well, one card per photo.",
       webcam: "Webcam",
       stop: "Stop",
     },
@@ -680,7 +680,7 @@ export const collectionEditCopy = {
       fast: "Auto",
       normal: "Normal",
       /** (reworded, for /copy-review) Auto adds with no press (Hugh, 2026-10-16), at the matched printing (#2146). */
-      fastLine: "each card goes on the list as soon as it reads, at the printing we matched. You can change any of them on the list.",
+      fastLine: "each card goes on the list as soon as it’s recognized, at the printing we matched. Cards can be changed before adding them to your collection.",
       /** (reworded, for /copy-review) Normal picks the printing in the camera (Hugh, 2026-10-16). */
       normalLine: "you choose each card’s printing here, as you scan it.",
     },
@@ -689,7 +689,7 @@ export const collectionEditCopy = {
       unsure: "Hold it still",
       /** A card is seen but fills too little of the picture to match: said in place of `unsure`. */
       closer: "Move closer",
-      unsureBody: "The name shows once the card stays the same for a moment.",
+      unsureBody: "A card is identified once it stays the same for a moment.",
       add: "Add to the list",
       held: "Held",
       notSure: "Not sure. Which is it?",
@@ -707,8 +707,8 @@ export const collectionEditCopy = {
       loadingPrintings: "Loading its printings…",
       /** (new, for /copy-review) Auto: a card just added that never left the frame; a second copy needs it out first. */
       takeOut: "To add another copy, take this one out of the frame first.",
-      darkTorch: "It’s dark, so cards read slowly. Turn on the light, top right.",
-      darkNoTorch: "It’s dark, so cards read slowly. Move closer to a lamp.",
+      darkTorch: "It’s dark, so cards may read slowly. Turn on your light in the top right.",
+      darkNoTorch: "It’s dark, so cards may read slowly. Move closer to better lighting.",
       light: "Light",
       /** (new, for /copy-review) Auto: a card shown as added came back off the list, its printings unread (Hugh, 2026-10-16). */
       removed: (name: string) => `${name} came off the list: we couldn’t load its printings. Show it again to retry.`,
