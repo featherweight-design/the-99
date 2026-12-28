@@ -219,8 +219,8 @@ export const setsIndexCopy = {
   // named only the first case.
   subtitle: (setCount: number) =>
     setCount === 1
-      ? "1 set you hold cards in. Completion counts the checklist."
-      : `${setCount} sets you hold cards in, newest first. Completion counts the checklist.`,
+      ? "You hold cards in 1 set."
+      : `All sets are sorted newest first. You hold cards across ${setCount} sets.`,
 
   search: {
     placeholder: "Find any set",

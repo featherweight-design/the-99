@@ -6,11 +6,11 @@ import { setFilterCopy, setPageCopy, setsIndexCopy } from "./set-collections";
 
 describe("setsIndexCopy", () => {
   it("uses the singular for one held set", () => {
-    expect(setsIndexCopy.subtitle(1)).toContain("1 set you hold cards in");
+    expect(setsIndexCopy.subtitle(1)).toContain("You hold cards in 1 set.");
   });
 
   it("uses the plural and says newest first otherwise", () => {
-    expect(setsIndexCopy.subtitle(34)).toContain("34 sets you hold cards in, newest first");
+    expect(setsIndexCopy.subtitle(34)).toContain("sorted newest first. You hold cards across 34 sets");
   });
 
   it("omits the new-to-you clause when every match is already held", () => {
