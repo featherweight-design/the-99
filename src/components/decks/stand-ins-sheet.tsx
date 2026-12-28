@@ -14,6 +14,7 @@
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { shortName } from "../../lib/cards/short-name";
 import { printedFaceName } from "../../lib/collection/browse";
 import { swapToolsCopy } from "../../lib/copy/swap-tools";
 import { useStoreInfo } from "../stores/store-provider";
@@ -28,6 +29,7 @@ import { loadingStatus, rulesText, sheetModel, type StandInRow } from "../../lib
 import { captureToolEvent } from "../../lib/analytics/posthog";
 import { STAND_IN_COUNT } from "../../lib/analytics/tool-events";
 import { SheetGroupHeading } from "../ui/sheet-group";
+import { CardFactMark } from "../cards/card-fact-mark";
 import { useCardDetailActions, type SheetFooter } from "../cards/card-detail-provider";
 import { Crown } from "../ui/crown";
 import { SheetLoading } from "../ui/sheet-loading";
@@ -405,6 +407,11 @@ export function StandInsSheet({
           <p className="m-0 text-[12.5px] leading-[1.55] [text-wrap:pretty]" style={{ color: "var(--fg-muted)" }}>{copy.takenNote(name)}</p>
         ) : shown?.lead ? (
           <p className="m-0 text-[12.5px] leading-[1.55] [text-wrap:pretty]" style={{ color: "var(--fg-body)" }}>{shown.lead}</p>
+        ) : shown && shown.picks.length > 0 && card.facts?.includes("gameChanger") ? (
+          <p data-testid="stand-ins-game-changer" className="m-0 flex gap-[8px] text-[12.5px] leading-[1.55]" style={{ color: "var(--fg-body)" }}>
+            <span aria-hidden="true" className="flex h-[1.55em] flex-none items-center"><CardFactMark fact="gameChanger" silent /></span>
+            <span className="min-w-0 [text-wrap:pretty]">{copy.leadGameChanger(shortName(name))}</span>
+          </p>
         ) : null}
 
         {/* O2: with a friend's spare in hand, nothing here says there is nothing cheaper. */}

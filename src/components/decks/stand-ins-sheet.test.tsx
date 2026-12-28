@@ -85,12 +85,12 @@ function Receipts() {
 const T = swapToolsCopy.sheet;
 const takeButton = (add: string) => screen.getByRole("button", { name: T.takeAria(add, "Anguished Unmaking") });
 
-async function open() {
+async function open(card = original) {
   await act(async () => {
     render(
       <CardDetailProvider fetchCard={vi.fn().mockResolvedValue(null)}>
         <SwapToolsProvider deckId="d1" deckName="HD Gishath" storedLimitCents={null}>
-          <StandInsSheet card={original} newestAsOf={asOf} onClose={() => {}} />
+          <StandInsSheet card={card} newestAsOf={asOf} onClose={() => {}} />
           <Receipts />
         </SwapToolsProvider>
       </CardDetailProvider>,
@@ -124,6 +124,20 @@ describe("StandInsSheet", () => {
     } finally {
       noteReader(null);
     }
+  });
+
+  it("says a Game Changer's closest match is a step down, over its picks only", async () => {
+    const changer = { ...original, facts: ["gameChanger"] } as unknown as DeckDetailCard;
+    loadStandInsAction.mockResolvedValue(READ);
+    await open(changer);
+    expect(screen.getByTestId("stand-ins-game-changer")).toHaveTextContent(T.leadGameChanger("Anguished Unmaking"));
+    cleanup();
+    await open();
+    expect(screen.queryByTestId("stand-ins-game-changer")).toBeNull();
+    cleanup();
+    loadStandInsAction.mockResolvedValue({ ...READ, picks: [] });
+    await open(changer);
+    expect(screen.queryByTestId("stand-ins-game-changer")).toBeNull();
   });
 
   it("leads with the picks: rules text, price, what it saves, what it keeps and costs, and the first marked closest", async () => {
