@@ -5,7 +5,7 @@ const n = (v: number) => v.toLocaleString("en-US");
 const cards = (v: number) => `${n(v)} ${v === 1 ? "card" : "cards"}`;
 const tokens = (v: number) => `${n(v)} ${v === 1 ? "token" : "tokens"}`;
 /** "2,431 cards and 46 tokens", "12 cards", "3 tokens". */
-export const holdings = (c: number, t: number) => (c > 0 && t > 0 ? `We read the 412 commanders your constraints would allow and weighed the 40 that matched most closely. You have no deck yet, so these recommendations are based solely on your constraints.` : c > 0 ? cards(c) : tokens(t));
+export const holdings = (c: number, t: number) => (c > 0 && t > 0 ? `${cards(c)} and ${tokens(t)}` : c > 0 ? cards(c) : tokens(t));
 
 export const collectionExportCopy = {
   /** The desktop head's buttons: the deck header's Update · Export, "collection" dropped for room. */

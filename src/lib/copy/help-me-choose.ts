@@ -142,7 +142,6 @@ export const helpMeChooseCopy = {
     cost: "1 credit",
     pressAria: "1 credit. Find commanders and read what you wrote.",
     pendingTitle: "Reading what you wrote…",
-    pendingLead: "Remove this line of copy, it isn't necessary.",
     stepScan: (commanderCountText: string) => `Scanning the ${commanderCountText} commanders your answers allow`,
     /** eng: step 1 before the results below have said how many commanders the answers allow. */
     stepScanAll: "Scanning commanders your answers allow",
@@ -150,31 +149,33 @@ export const helpMeChooseCopy = {
     stepNow: "now",
     stepNext: "next",
     actionPending: "Reading…",
+    /** Done. A run that didn’t finish keeps `triedTitle`: it has no final results. */
     title: "Results finalized",
+    triedTitle: "Read what you wrote",
     doneTag: "done",
     doneLead: (pool: string, short: number) =>
-      `It read the ${pool} commanders your answers allow and weighed the closest ${short} in full.`,
+      `We read the ${pool} commanders your constraints would allow and weighed the ${short} that matched most closely.`,
     heldColors: (colorNames: string) => `Your colors held: nothing outside ${colorNames} was read.`,
-    noDecks: "You have no decks yet, so the lines speak to what you wrote alone.",
+    noDecks: "You have no decks yet, so these recommendations are based solely on your constraints and what you wrote.",
     doneLine: (standing: string) => `1 credit used · ${standing}`,
     repeatLine: "No credit used · you asked this already",
     // A read a Stop settled before Stop was removed (2026-10-12) can still be opened by its URL.
     stoppedTag: "stopped",
     stoppedLead: "Nothing was read, and no credit was used. These are the results for your answers alone.",
     failTag: "didn’t finish",
-    failedLead: "The more detailed analysis with \"Anything else?\" didn’t finish, so your credit has been refunded. These are the results for your constraints alone.",
+    failedLead: "The more detailed analysis with “Anything else?” didn’t finish, so your credit has been refunded. These are the results for your constraints alone.",
     failed: "The run didn’t finish, so your credit came back.", // announced
     retry: "Try again",
     emptyTitle: "Nothing fits what you wrote",
     emptyLead: (pool: string) =>
-      `We reviewed all ${pool} commanders your constraints would allow and none of them would work for the deck you described.`,
+      `We reviewed all ${pool} commanders your constraints would allow, and none of them would work for the deck you described.`,
     emptyWiden: "to widen the pool of possible commanders (more colors, fewer themes, outside your collection, etc.).", // after a "Change answers" link
     emptyLine: (standing: string) => `No credit used · ${standing}`,
     unreadTitle: "What you wrote wasn’t read",
     // Claims no cause: the line under it gives one (no credit left, the owner's share).
     unreadLead: "These results use your answers alone. Your words are kept for another try.",
     // copy-reviewed: Recovery; names the cause, which the standing line under it cannot.
-    busyLead: "Another run of yours was still running, so this one didn’t start. These results use your constraints alone without \"Anything else?\". To try again with \"Anything else?\", wait until your other run is complete.",
+    busyLead: "Another run of yours was still running, so this one didn’t start. These results use your constraints alone without “Anything else?”. To try again with “Anything else?”, wait until your other run is complete.",
     doneAnnounce: "The run is done, and its picks now lead your results.", // eng: announced
   },
   results: {
@@ -259,7 +260,7 @@ export const helpMeChooseCopy = {
     /** Diverges from R1's "Loosen one answer": an offer can drop two answers or keep only one (audit 9). */
     fewLead: "Loosen your answers to see more suggestions.",
     none: "No commander fits your constraints",
-    noneLead: "Either of these would have results. Pick one and we’ll search again.",
+    noneLead: "Any of these would have results. Pick one and we’ll search again.",
     count: (commanderCount: number) => plural(commanderCount, "commander", "commanders"),
     /** One answer, or several at once when no single one brings a commander back. */
     drop: (answers: readonly string[]) => `Drop ${nameList(answers)}`,
@@ -275,7 +276,7 @@ export const helpMeChooseCopy = {
     anyOfName: (names: readonly string[]) => `any of ${orList(names)}`,
     gameChanger: (card: string, bracket: number) => `${card} is a Game Changer, and bracket ${bracket} allows none.`,
     yourself: "Or change your constraints yourself.",
-    yourselfLink: "change your answers", // canvas
+    yourselfLink: "change your constraints", // canvas
   },
   /** The create page, reached from a result (HANDOFF §6): `CreatePreFilled` with the answers. */
   handOff: {
