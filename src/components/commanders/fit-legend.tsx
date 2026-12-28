@@ -6,7 +6,7 @@
 // row (margin-left:auto) while the panel sits below it, and both read the same open boolean.
 // Two instances render at once — one per width — and each holds its own state.
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { explainedCopy } from "../../lib/copy/commander-explained";
 // Pool's paragraph quotes the threshold at which the segment fills. It comes from the
 // scoring module rather than the copy so the sentence cannot outlive the arithmetic.
@@ -109,93 +109,74 @@ export function FitLegend({ segments, score, width, defaultOpen = false }: FitLe
       {isPhone && trigger}
 
       {open && (
-        <div
-          id={panelId}
-          className={isPhone ? "flex flex-col" : "grid"}
-          style={
-            isPhone
-              ? {
-                  marginTop: 14,
-                  borderTop: "1px solid var(--border)",
-                  paddingTop: 14,
-                  gap: 14,
-                }
-              : {
-                  marginTop: 14,
-                  borderTop: "1px solid var(--border)",
-                  paddingTop: 16,
-                  gridTemplateColumns: `repeat(${segments.length}, 1fr)`,
-                  gap: 18,
-                }
-          }
-        >
-          {segments.map((seg) => {
-            const def = explainedCopy.key[seg.key];
-            return (
-              <div key={seg.key}>
-                <div
-                  className="flex items-center"
-                  style={{ gap: 7, marginBottom: 7 }}
-                >
-                  <span
-                    aria-hidden
-                    className="block shrink-0"
-                    style={{
-                      width: 10,
-                      height: 10,
-                      borderRadius: 3,
-                      background: SEGMENT_COLORS[seg.key],
-                    }}
-                  />
-                  <span
-                    className="font-sans font-[600]"
-                    style={{ fontSize: 13.5, color: "var(--fg)" }}
-                  >
-                    {def.label}
-                  </span>
-                  <span
-                    className="font-mono"
-                    style={{
-                      fontSize: 10.5,
-                      color: "var(--fg-faint)",
-                      marginLeft: "auto",
-                    }}
-                  >
-                    {def.weight(seg.weight)}
-                  </span>
-                </div>
-                <p
-                  className="m-0"
-                  style={{
-                    fontSize: 12.5,
-                    lineHeight: 1.55,
-                    color: "var(--fg-muted)",
-                    textWrap: "pretty",
-                  }}
-                >
-                  {seg.key === "pool"
-                    ? explainedCopy.key.pool[isPhone ? "bodyMobile" : "body"](POOL_FULL_AT)
-                    : explainedCopy.key[seg.key][isPhone ? "bodyMobile" : "body"]}
-                </p>
-              </div>
-            );
-          })}
-          <p
-            className={`font-mono m-0 ${isPhone ? "" : "col-span-full"}`}
-            style={{
-              marginTop: isPhone ? 0 : 14,
-              fontSize: isPhone ? 10.5 : 11,
-              color: "var(--fg-faint)",
-              lineHeight: 1.5,
-            }}
-          >
-            {explainedCopy.key.sum(
-              segments.map((s) => s.points),
-              score,
-            )}
-          </p>
+        <div id={panelId} className="mt-[14px]">
+          {segments.map((seg) => (
+            <KeyRow
+              key={seg.key}
+              label={explainedCopy.key[seg.key].label}
+              color={SEGMENT_COLORS[seg.key]}
+              points={seg.points}
+              weight={seg.weight}
+              isPhone={isPhone}
+            >
+              {seg.key === "pool"
+                ? explainedCopy.key.pool[isPhone ? "bodyMobile" : "body"](POOL_FULL_AT)
+                : explainedCopy.key[seg.key][isPhone ? "bodyMobile" : "body"]}
+            </KeyRow>
+          ))}
+          <KeyRow
+            label={explainedCopy.key.total}
+            points={score}
+            weight={segments.reduce((sum, seg) => sum + seg.weight, 0)}
+            isPhone={isPhone}
+          />
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * One line of the key: what a segment is, then its points, in one right-hand column the last line totals. The points
+ * and their weights both add up, so the key shows its sum without printing it as a sentence. The total has no swatch
+ * and no explanation, and takes a stronger rule above it.
+ */
+function KeyRow({ label, color, points, weight, isPhone, children }: {
+  label: string;
+  color?: string;
+  points: number;
+  weight: number;
+  isPhone: boolean;
+  children?: ReactNode;
+}) {
+  const isTotal = color === undefined;
+  return (
+    <div
+      className={`grid items-baseline gap-x-[16px] gap-y-[6px] border-0 border-t border-solid py-[12px] ${
+        isTotal ? "border-t-[color:var(--border-strong)] pb-0" : "border-t-[color:var(--border)]"
+      } ${isPhone || isTotal ? "grid-cols-[1fr_auto]" : "grid-cols-[92px_1fr_64px]"}`}
+    >
+      <span className="flex items-baseline gap-[7px] font-sans text-[13.5px] font-semibold text-[color:var(--fg)]">
+        {/* The name and its points are one spoken fact, ahead of the explanation. */}
+        <span className="sr-only">{explainedCopy.legend.segmentAria(label, points, weight)}</span>
+        {color && (
+          <span aria-hidden className="block size-[10px] shrink-0 rounded-[3px]" style={{ background: color }} />
+        )}
+        <span aria-hidden>{label}</span>
+      </span>
+      {children && (
+        <p
+          className={`m-0 text-pretty text-[12.5px] leading-[1.55] text-[color:var(--fg-muted)] ${
+            isPhone ? "order-last col-span-full" : ""
+          }`}
+        >
+          {children}
+        </p>
+      )}
+      <span aria-hidden className="text-right font-mono text-[13.5px] font-semibold text-[color:var(--fg)]">
+        {points}
+        <span className="font-normal text-[color:var(--fg-faint)]">/{weight}</span>
+      </span>
+    </div>
   );
 }
