@@ -211,7 +211,7 @@ export const socialCopy = {
     unseen: "new",
     tradeTitle: (friend: string | ThirdPartyName, card: string) => personText`${friend} has a spare ${card}`,
     tradeDetail: (friend: string | ThirdPartyName, pods: readonly ThirdPartyName[]) =>
-      // No pod when the friend shares directly with the reader (`friend_spare_shares`).
+      // No pod when the friend shares directly with the reader.
       pods.length === 0
         ? personText`It’s on your wishlist. ${friend} shares spares with you.`
         : personText`It’s on your wishlist. ${friend} shares spares with ${joinNames(pods)}.`,
