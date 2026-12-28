@@ -4,7 +4,7 @@ import type { LegalDoc } from "./shared";
 
 export const aiUseDoc: LegalDoc = {
   title: "How we use AI",
-  updated: "December 22, 2026",
+  updated: "December 28, 2026",
   intro: [{ kind: "p", text: "Some of the writing on The 99 is AI, and so are the tools that read your deck. Here is where we use it, why, and where we don’t." }],
   sections: [
     { id: "where", title: "Where we use it", blocks: [
@@ -12,6 +12,7 @@ export const aiUseDoc: LegalDoc = {
         { lead: "Commander write-ups:", text: "the sentence that says how a commander’s decks tend to play." },
         { lead: "Overviews:", text: "the write-ups of precons and of your own decks." },
         { lead: "The smart tools:", text: "suggesting changes and cuts, helping you choose a commander or a deck, and drafting or upgrading a deck." },
+        { lead: "Cheaper stand-ins:", text: "finding cards that can replace an expensive one." },
         { lead: "Sorting cards:", text: "some of the labels that say what a card does in a deck." },
         { lead: "Card scanning:", text: "image matching that works out which card your camera sees. Your photos stay on your phone." },
       ] },
