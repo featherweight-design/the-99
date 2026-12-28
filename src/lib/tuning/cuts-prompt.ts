@@ -39,6 +39,10 @@ const flagLabel = (f: keyof typeof deckCutsCopy.flags) => deckCutsCopy.flags[f];
 
 function cardLine(c: CutsPackCard): string {
   const parts = [c.quantity > 1 ? `${c.name} x${c.quantity}` : c.name, `${c.typeLine}, mv ${c.mv}`];
+  if (c.brief) {
+    if (c.comboState) parts.push(c.comboState === "assembled" ? "piece of an assembled combo" : "piece of a combo one card short");
+    return `- ${parts.join(" | ")}`;
+  }
   const text = rulesText(c.text);
   if (text) parts.push(`text: ${text}`);
   parts.push(`roles: ${c.roles.length > 0 ? c.roles.join(", ") : "none"}`);
@@ -52,6 +56,9 @@ function cardLine(c: CutsPackCard): string {
   if (c.flags) parts.push(`flags: ${c.flags.map(flagLabel).join(", ")}`);
   return `- ${parts.join(" | ")}`;
 }
+
+export const BRIEF_LINE =
+  "Some cards below are given with their type and cost only, to keep the list short. Read them as part of the deck. Cut one only when you are certain what it does and it is clearly weaker than every card given with its text; its only cites are cost and intent.";
 
 /** The card a deck is making room for (Find a deck for it). Catalog data: no player can type it. */
 export type IncomingCard = { name: string; typeLine: string; mv: number; text: string };
@@ -69,6 +76,7 @@ export function buildCutsPrompt(pack: CutsPack, incoming?: IncomingCard): { syst
     prompt.task(pack.over),
     prompt.count(pack.drafted, pack.ask, pack.over),
     ...(incoming ? [INCOMING_LINE] : []),
+    ...(pack.cards.some((c) => c.brief) ? [BRIEF_LINE] : []),
     prompt.order(pack.plan !== null, pack.comboKept.length > 0, { written: !!pack.wins, said: !!pack.intent }),
     WANTS_LINE,
     RIVAL_CARDS_LINE,

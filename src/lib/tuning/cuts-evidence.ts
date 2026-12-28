@@ -67,6 +67,8 @@ export type CutsPackCard = {
   needs?: string[];
   /** The strategies of the player's focus the card counts toward. */
   focus?: string[];
+  /** Named with its type and cost alone (`BRIEF_LINE`). Only the eval's short-list arm sets it. */
+  brief?: true;
 };
 
 export type CutsPack = {
