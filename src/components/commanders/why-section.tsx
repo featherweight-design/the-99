@@ -8,7 +8,7 @@
 import { AiLabel } from "../ui/ai-label";
 import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../decks/deck-box";
 import type { JSX, ReactNode } from "react";
-import { explainedCopy, ROLE_SUBJECTS, spellOut } from "../../lib/copy/commander-explained";
+import { explainedCopy, ROLE_SUBJECTS, sentenceStart, spellOut } from "../../lib/copy/commander-explained";
 import type { RoleName } from "../../lib/recs/score";
 import { weakestRole } from "../../lib/recs/weakest-role";
 import type { ProfileRoleTargets } from "../../lib/profile/types";
@@ -115,9 +115,9 @@ export function WhySection({
             {withFigures(standing, [
               edhrecOwnedCount!.toLocaleString("en-US"),
               edhrecTotal!.toLocaleString("en-US"),
-              // The deck clause's count is spelled out in the sentence, so the
+              // The deck sentence opens with its count spelled out, so the
               // figure run has to be matched in the same form the copy emitted.
-              ...(namedDeck !== null ? [spellOut(committedSupport.count)] : []),
+              ...(namedDeck !== null ? [sentenceStart(spellOut(committedSupport.count))] : []),
             ])}{" "}
           </>
         )}

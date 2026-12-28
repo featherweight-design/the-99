@@ -116,7 +116,7 @@ describe("WhySection", () => {
 describe("WhySection committed-deck clause", () => {
   it("names the deck and spells out how many of the cards are in it", () => {
     renderSection({ committedSupport: { count: 12, topDeck: "Kess Storm" } });
-    expect(screen.getByText(/of those are already in Kess Storm\./)).toBeInTheDocument();
+    expect(screen.getByText(/of those are already in your Kess Storm deck\./)).toBeInTheDocument();
     expect(screen.getByText("12")).toBeInTheDocument();
   });
 
@@ -124,7 +124,7 @@ describe("WhySection committed-deck clause", () => {
   // the same form the sentence used or it draws at body weight.
   it("draws the spelled-out count at figure strength", () => {
     renderSection({ committedSupport: { count: 3, topDeck: "Kess Storm" } });
-    const figure = screen.getByText("three");
+    const figure = screen.getByText("Three");
     expect(figure.tagName).toBe("STRONG");
   });
 
