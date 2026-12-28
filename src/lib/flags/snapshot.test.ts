@@ -7,6 +7,8 @@ const reads = vi.hoisted(() => ({
   n: 0, fail: false, rows: [] as unknown[], members: [] as unknown[], texts: [] as string[],
   // When set, the next read waits for `release()` instead of answering at once.
   gate: null as Promise<void> | null,
+  // How many of the next reads never connect.
+  drops: 0,
 }));
 // `after()` outside a request throws; here it records what it was asked to keep alive.
 const kept = vi.hoisted(() => ({ calls: [] as (() => unknown)[], throws: false }));
@@ -48,6 +50,10 @@ vi.mock("@neondatabase/serverless", () => ({
       const fail = reads.fail;
       const answer = [{ overrides: reads.rows, members: reads.members }];
       if (reads.gate) await reads.gate;
+      if (reads.drops > 0) {
+        reads.drops--;
+        throw new Error("Error connecting to database: TypeError: fetch failed");
+      }
       if (fail) throw new Error("down");
       return answer;
     },
@@ -63,7 +69,7 @@ const {
 describe("switchSnapshot", () => {
   beforeEach(() => {
     clearSwitchSnapshot();
-    Object.assign(reads, { n: 0, fail: false, rows: [], members: [], texts: [], gate: null });
+    Object.assign(reads, { n: 0, fail: false, rows: [], members: [], texts: [], gate: null, drops: 0 });
     Object.assign(kept, { calls: [], throws: false });
     Object.assign(cache, { lookups: 0, unavailable: false, retired: [], threw: [] });
   });
@@ -216,6 +222,17 @@ describe("switchSnapshot", () => {
     await switchSnapshot(1_000);
     clearSwitchSnapshot();
     await switchSnapshot(1_001);
+    expect(reads.n).toBe(2);
+  });
+
+  it("asks once more when the connection never opened, and only once", async () => {
+    reads.rows = [row("on")];
+    reads.drops = 1;
+    expect((await switchSnapshot())?.overrides).toHaveLength(1);
+    expect(reads.n).toBe(2);
+    clearSwitchSnapshot();
+    Object.assign(reads, { n: 0, drops: 2 });
+    expect(await switchSnapshot()).toBeNull();
     expect(reads.n).toBe(2);
   });
 
