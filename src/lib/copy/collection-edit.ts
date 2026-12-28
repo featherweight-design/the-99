@@ -175,7 +175,7 @@ export const collectionEditCopy = {
     unconfirmed: "We couldn’t confirm whether that went through. Check your collection, then try again if it didn’t.",
     prepareFailed: "We couldn’t read how this file compares to your collection. Nothing was changed.",
     /** (new) The upload entry's note once the file can be added instead: the count sits between the two. */
-    entryNote: { before: "Your file can replace your current ", after: " or be added to them. You’ll see every match before anything changes." },
+    entryNote: { before: "An uploaded file can replace your current ", after: " or be added to them. You’ll see every match before anything changes." },
     reviewAdd: "Review before you add",
     listAdded: (cardCount: number) => `What gets added · ${n(cardCount)}`,
     /** (new) The Add review's matched banner: the number, then its label. */
