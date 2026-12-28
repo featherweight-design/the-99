@@ -204,7 +204,6 @@ export const explainedCopy = {
 
     pool: {
       label: "Pool",
-      weight: (points: number) => `${points} pts`,
       /* POOL NAMES ITS THRESHOLD. Without it this is the one segment a reader can read as a
          percentage: full marks mean "at least `POOL_FULL_AT` legal cards", and a collection of
          any depth clears that for most commanders, so a permanent 15/15 reads as "100% covered"
@@ -218,7 +217,6 @@ export const explainedCopy = {
     },
     roles: {
       label: "Roles",
-      weight: (points: number) => `${points} pts`,
       body:
         "Whether you own enough ramp, draw, removal and board wipes to field a deck at all. Measured against what this commander’s decks run, or a per-role baseline where we have no figures for it.",
       bodyMobile:
@@ -226,21 +224,15 @@ export const explainedCopy = {
     },
     synergy: {
       label: "Synergy",
-      weight: (points: number) => `${points} pts`,
       body:
         "How much of EDHREC’s most-played list for this commander you already own. The largest weight, because it is the only part that is about the commander rather than about your collection.",
       bodyMobile:
         "How much of EDHREC’s most-played list for this commander you own. The only part about the commander, not your collection.",
     },
 
-    /** The key's actual job, in one line. Rendered from the same points the legend prints, so
-        it cannot disagree with them. Two terms when synergy was not measured.
-
-        NO GLOSS. The desktop variant used to append "The three add up to the number above \u2014
-        that is the whole claim, and nothing else on this page adds up to it", which restated the
-        equation the reader had just been shown. The arithmetic is the explanation; a sentence
-        explaining the arithmetic is a second copy of it. */
-    sum: (parts: number[], total: number) => `${parts.join(" + ")} = ${total}.`,
+    /** The last line of the key. The points above it stand in one column, each over its weight, and this line adds
+        them: the arithmetic is the explanation, so no sentence restates it. */
+    total: "Total",
   },
 
   // ── §5.2 / #347 The Role Coverage sort ────────────────────────────────
