@@ -124,6 +124,7 @@ export function ReplacedCard({ card, label, rules, price, children }: {
   price: ReactNode;
   children?: ReactNode;
 }) {
+  const preview = usePreviewRow(card.imageUri);
   return (
     <section
       data-testid="stand-ins-replacing"
@@ -134,9 +135,12 @@ export function ReplacedCard({ card, label, rules, price, children }: {
       <div className="flex min-w-0 flex-1 flex-col gap-[6px]">
         <span className="truncate font-mono text-[9.5px] tracking-[0.12em] uppercase" style={{ color: "var(--fg-faint)" }}>{label}</span>
         <span className="flex items-start justify-between gap-[10px]">
-          <CardDetailTrigger oracleId={card.oracleId} name={card.name} imageUri={card.imageUri} preview className={`${NAME} text-[14.5px]`} style={{ color: "var(--fg)" }}>
-            {card.name}
-          </CardDetailTrigger>
+          {/* A press puts the preview away: the card it opens stacks under it, and a pointer held still fires no leave. */}
+          <span className="flex min-w-0" {...preview} onPointerDown={preview.onMouseLeave}>
+            <CardDetailTrigger oracleId={card.oracleId} name={card.name} imageUri={card.imageUri} className={`${NAME} text-[14.5px]`} style={{ color: "var(--fg)" }}>
+              {card.name}
+            </CardDetailTrigger>
+          </span>
           <span className="flex flex-none flex-col items-end gap-[3px]">{price}</span>
         </span>
         {rules === null ? (
