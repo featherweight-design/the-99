@@ -39,7 +39,7 @@
     },
     {
       "id": "phone-mid",
-      "label": "Phone, Proposed cuts pressed: the tip in the flow, “Describe the deck” and Which deck pushed down",
+      "label": "Phone, Proposed cuts pressed: the tip in the flow, Describe the deck and Which deck pushed down",
       "view": "src/components/landing/credit-tips.tsx",
       "widths": [
         "phone"
