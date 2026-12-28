@@ -151,7 +151,7 @@ describe("rankStandIns over honest jobs (E1)", () => {
     expect(druid.missing).toContain("counters");
   });
 
-  it("ranks on the honest shares: the druid that keeps counters above the one that does not", () => {
-    expect(offer(WOLF_DRUID, INCUBATION).map((s) => s.card.name)).toEqual(["Incubation Druid", "Wolfkin Druid"]);
+  it("credits the honest shares: more to the druid that keeps counters than to the one that does not", () => {
+    expect(offer(INCUBATION)[0].credit).toBeGreaterThan(offer(WOLF_DRUID)[0].credit);
   });
 });

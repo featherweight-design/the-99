@@ -56,21 +56,17 @@ vi.mock("../../lib/swaps/actions", () => ({ loadStandInsAction, takeStandInActio
 // readable here. Kept as full objects (JSON), not just oracle ids: the sibling list carries
 // each row's name and art (H23 carousel PR 1b), and a mock that reduced it to ids would still
 // pass if the sheet reverted to bare ids and dropped that plumbing entirely.
-vi.mock("../cards/card-detail-provider", async (actual) => ({
-  ...(await actual<typeof import("../cards/card-detail-provider")>()),
-  CardDetailTrigger: (
-    { siblings, children }: { siblings?: readonly (string | { oracleId: string; name?: string; imageUri?: string | null })[]; children: React.ReactNode },
-  ) => (
-    <button
-      type="button"
-      data-siblings={JSON.stringify(
-        siblings?.map((s) => (typeof s === "string" ? { oracleId: s } : s)) ?? [],
-      )}
-    >
-      {children}
-    </button>
-  ),
-}));
+vi.mock("../cards/card-detail-context", async (load) => {
+  const actual = await load<typeof import("../cards/card-detail-context")>();
+  return {
+    ...actual,
+    CardDetailTrigger: (props: React.ComponentProps<typeof actual.CardDetailTrigger>) => (
+      <span data-siblings={JSON.stringify(props.siblings?.map((s) => (typeof s === "string" ? { oracleId: s } : s)) ?? [])}>
+        <actual.CardDetailTrigger {...props} />
+      </span>
+    ),
+  };
+});
 
 const { CardDetailProvider } = await import("../cards/card-detail-provider");
 const { SwapToolsProvider, useSwapTools } = await import("../../lib/swaps/context");
@@ -211,7 +207,7 @@ describe("StandInsSheet", () => {
     loadStandInsAction.mockReset().mockResolvedValue({ ...READ, more: TEN });
     await open();
     const sheet = screen.getByTestId("stand-ins-sheet");
-    const paged = () => JSON.parse(within(sheet).getByText("Chaos Warp").closest("button")!.getAttribute("data-siblings")!);
+    const paged = () => JSON.parse(within(sheet).getByText("Chaos Warp").closest("[data-siblings]")!.getAttribute("data-siblings")!);
     const sibling = (r: ReturnType<typeof standIn>) => ({ oracleId: r.card.oracleId, name: r.card.name, imageUri: r.card.imageUri });
     // Each carries its own name and art (H23 carousel PR 1b), not just its id.
     expect(paged()).toEqual(READ.picks.map((r) => ({ oracleId: r.card.oracleId, name: r.card.name, imageUri: r.card.imageUri })));
@@ -491,7 +487,7 @@ describe("StandInsSheet row preview", () => {
     await open();
     vi.useFakeTimers();
     try {
-      const line = screen.getByTestId("stand-ins-replacing");
+      const line = within(screen.getByTestId("stand-ins-replacing")).getByText("Anguished Unmaking").closest("button")!;
       fireEvent.mouseEnter(line, { clientX: 200, clientY: 120 });
       fireEvent.mouseMove(line, { clientX: 206, clientY: 120 });
       act(() => void vi.advanceTimersByTime(240));

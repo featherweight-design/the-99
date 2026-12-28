@@ -8,11 +8,13 @@ import { frontFaceOracle } from "../recs/faces";
 type Text = { name?: string; typeLine: string; oracleText: string | null };
 
 const typeOf = (card: Text) => card.typeLine.split(" // ")[0].toLowerCase();
-/** The front face's text without its reminders, a card that names itself read as `this card`. */
-function front(card: Text): string {
-  const text = frontFaceOracle(card.oracleText).toLowerCase().replace(/\([^)]*\)/g, "");
+const front = (card: Text) => frontFaceOracle(card.oracleText).toLowerCase().replace(/\([^)]*\)/g, "");
+/** `front`, with a card that sacrifices or exiles itself by name read as `this card`. */
+function selfNamed(card: Text): string {
   const self = card.name?.split(" // ")[0].toLowerCase();
-  return self ? text.split(self).join("this card").split(self.split(",")[0]).join("this card") : text;
+  if (!self) return front(card);
+  return [self, self.split(",")[0]].reduce(
+    (text, name) => text.replaceAll(`sacrifice ${name}:`, "sacrifice this card:").replaceAll(`exile ${name}:`, "exile this card:"), front(card));
 }
 
 /** A color word, unless it only paints a token (`a 1/1 green Elf creature token`). */
@@ -83,7 +85,7 @@ export function sameUse(original: Text, card: Text): boolean {
   // It pays off when an opponent does something, and the other waits on you: Sailor of Means for Smothering Tithe.
   const waits = triggersOf(a);
   if (waits.length > 0 && waits.every(waitsOnOpponent) && !triggersOf(b).some(waitsOnOpponent)) return false;
-  if (manaRepeats(a) && manaRepeats(b) === false) return false;
+  if (manaRepeats(a) && manaRepeats(selfNamed(card)) === false) return false;
   // One use is not a permanent that stays: Mire in Misery for Dictate of Erebos.
   const stays = /\b(artifact|enchantment|planeswalker)\b/.test(typeOf(original)) && !/\bcreature\b/.test(typeOf(original));
   return !(stays && /\b(instant|sorcery)\b/.test(typeOf(card)));

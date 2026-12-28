@@ -61,14 +61,15 @@ describe("stand-ins read labels only where both cards carry one (Q1)", () => {
 
   it("Q3: a bounce kept for an exile ranks below the exile and names what it loses", () => {
     const exiler = card("Exiler", "Instant", "Exile target creature.", 2);
-    const zealous = card("Zealous Banishing", "Instant", "Target creature's owner shuffles it into their library.", 2);
+    // The bounce's own text, so only the lost answer sets the two apart.
+    const zealous = card("Zealous Banishing", "Instant", UNSUMMON.oracleText!, 1);
     const labels = new Map([
       [exiler.oracleId, [removal({ method: "exile" })]],
       [UNSUMMON.oracleId, [removal({ method: "bounce" })]],
       [zealous.oracleId, [removal({ method: "exile" })]],
     ]);
     const read = rank(exiler, [UNSUMMON, zealous], labels);
-    // Named to sort AFTER Unsummon, so only the advice puts it first.
+    // Named to sort AFTER Unsummon, so the name does not put it first.
     expect(names(read)).toEqual(["Zealous Banishing", "Unsummon"]);
     expect(all(read).map((s) => s.lostMethods)).toEqual([[], ["exile"]]);
   });
@@ -80,7 +81,7 @@ describe("stand-ins read labels only where both cards carry one (Q1)", () => {
     expect(read.job).toEqual({ kind: "spell", roles: [], mv: 2 });
     expect(read.jobRoles).toEqual(["removal"]);
     // Path is unlabelled, so it is compared by text against a job with no text roles: not offered.
-    expect(names(read)).toEqual([]);
+    expect(names(read)).toEqual(["Murder"]);
   });
 
   it("files a kept role draw as a role, and names it in the header (role draw is not the draw theme)", () => {

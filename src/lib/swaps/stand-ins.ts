@@ -236,12 +236,12 @@ const UNRANKED = 40_000;
 /**
  * How good a spell stand-in is, for ordering only: how alike its rules text is to the original's first, then how
  * widely it is played, the share of the original's jobs it keeps, whether this commander's decks play it, and a
- * little off for each mana it costs over the original. Weighed on 400 graded swaps (Dec 27, 2026).
+ * little off for each mana it costs over the original and each answer it does not give (Q3). Weighed on 400 graded swaps (Dec 27, 2026).
  */
-function fitOf(row: Pick<StandIn, "credit" | "missing" | "shared" | "sharedThemes" | "inclusion" | "synergy">, alike: number, rank: number | null | undefined, over: number): number {
+function fitOf(row: Pick<StandIn, "lostMethods" | "credit" | "missing" | "shared" | "sharedThemes" | "inclusion" | "synergy">, alike: number, rank: number | null | undefined, over: number): number {
   const jobs = row.shared.length + row.sharedThemes.length + row.missing.length;
   return alike + 0.25 * popularity(rank) + 0.08 * (jobs > 0 ? row.credit / jobs : 0)
-    + (row.inclusion !== null ? 0.05 : 0) + 0.1 * Math.max(0, row.synergy ?? 0) - 0.03 * Math.max(0, over);
+    + (row.inclusion !== null ? 0.05 : 0) + 0.1 * Math.max(0, row.synergy ?? 0) - 0.03 * Math.max(0, over) - 0.05 * row.lostMethods.length;
 }
 /** Spells: the best fit first, then the cheapest. */
 const byFit = (a: StandIn, b: StandIn) => b.fit - a.fit || byPrice(a, b);

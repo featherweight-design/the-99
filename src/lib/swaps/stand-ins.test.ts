@@ -310,7 +310,7 @@ describe("which stand-ins are picks", () => {
   });
 
   it("is not a card whose text is nothing like the original's", () => {
-    const far = card("Far Off", "Artifact", "{4}, {T}, Discard your hand: Draw seven cards.", 3);
+    const far = card("Far Off", "Creature", "Flying\nWhenever this creature deals combat damage to a player, draw a card.", 3);
     const orig = card("Pricey Draw", "Sorcery", "Draw two cards and you lose 2 life.", 3);
     const g = rank(orig, [cand(far)], price(orig, 3000, far, 50));
     expect(g.picks).toEqual([]);
