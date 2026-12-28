@@ -15,11 +15,11 @@ const asOf = new Date("2026-09-20T00:00:00Z");
 const cardRow = (name: string) => ({ oracleId: `id-${name}`, name, typeLine: "Instant", oracleText: "", keywords: [], cmc: 2, imageUri: null });
 const standIn = (name: string, free: boolean) => ({
   card: cardRow(name), free, soft: 0, owned: free ? 1 : 0, cents: free ? null : 300, foilOnly: false,
-  inclusion: null, synergy: null, isUniversal: false, shared: ["removal"], sharedThemes: [], extra: [], missing: [], once: [], rung: null, drawbacks: [], givesUp: [], credit: 1, advisory: 0, lostMethods: [],
+  inclusion: null, synergy: null, shared: ["removal"], sharedThemes: [], extra: [], missing: [], once: [], rung: null, drawbacks: [], givesUp: [], credit: 1, advisory: 0, lostMethods: [], staysTapped: false, likeness: 0.5, fit: 0.5,
 });
 const READ = {
   job: { kind: "spell", roles: ["removal"], mv: 2 }, originalCents: 1500, jobRoles: ["removal"],
-  groups: [{ same: true, type: "instant", rows: [{ ...standIn("Swords to Plowshares", true), soft: 1 }, standIn("Chaos Warp", false)], total: 2 }],
+  picks: [{ ...standIn("Swords to Plowshares", true), soft: 1 }, standIn("Chaos Warp", false)], more: [],
   original: cardRow("Anguished Unmaking"), commanders: ["Gishath"], newestAsOf: asOf,
 } as unknown as StandInsRead;
 
@@ -154,7 +154,7 @@ const original = {
   oracleId: "id-Anguished Unmaking", name: "Anguished Unmaking", role: "removal", owned: false, quantity: 1, cardTypeGroup: "Instants",
   price: { cents: 1500, foilCents: null, etchedCents: null, asOf },
 } as unknown as DeckDetailCard;
-const NOTHING = { ...READ, groups: [] } as unknown as StandInsRead;
+const NOTHING = { ...READ, picks: [] } as unknown as StandInsRead;
 
 const friend = (name: string, pods: string[]) => ({ publicId: `p-${name}`, displayName: name, commander: null, pods });
 const SPARES = [

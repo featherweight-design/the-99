@@ -48,7 +48,18 @@ export const ASK_TOOL_IDS = [
 const everyToolId: Exclude<ToolId, (typeof ASK_TOOL_IDS)[number]> extends never ? true : never = true;
 void everyToolId;
 
+/** How many cards the Cheaper stand-ins sheet led with: never which card, or its price. */
+export const STAND_IN_COUNT = ["0", "1", "2", "3"] as const;
+/** Which list a stand-in was taken from: the picks, first or later, or the rest behind See more. */
+export const STAND_IN_TAKEN_FROM = ["first_pick", "later_pick", "more"] as const;
+
 export type ToolEvents = {
+  /** The stand-ins sheet drew its answer, once an opening. */
+  stand_ins_shown: { picks: (typeof STAND_IN_COUNT)[number] };
+  /** See more was opened. */
+  stand_ins_more: { picks: (typeof STAND_IN_COUNT)[number] };
+  /** A take landed. */
+  stand_in_taken: { from: (typeof STAND_IN_TAKEN_FROM)[number] };
   find_a_deck_opened: { from: FindADeckFrom };
   welcome_where_opened: { from: WelcomeWhereFrom };
   /** The Show all sheet opens (What's new, G20). */
@@ -68,6 +79,9 @@ export type ToolEvents = {
 
 /** Each event's closed sets, property by property: what the guard test checks a built event against. */
 export const TOOL_EVENT_VALUES: { [E in keyof ToolEvents]: { [P in keyof ToolEvents[E]]: readonly ToolEvents[E][P][] } } = {
+  stand_ins_shown: { picks: STAND_IN_COUNT },
+  stand_ins_more: { picks: STAND_IN_COUNT },
+  stand_in_taken: { from: STAND_IN_TAKEN_FROM },
   find_a_deck_opened: { from: FIND_A_DECK_FROM },
   welcome_where_opened: { from: WELCOME_WHERE_FROM },
   feed_show_all: { count: FEED_COUNT_BUCKET },

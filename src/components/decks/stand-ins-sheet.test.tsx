@@ -11,11 +11,11 @@ const asOf = new Date("2026-09-20T00:00:00Z");
 const cardRow = (name: string) => ({ oracleId: `id-${name}`, name, typeLine: "Instant", oracleText: "", keywords: [], cmc: 2, imageUri: null });
 const standIn = (name: string, free: boolean) => ({
   card: cardRow(name), free, soft: 0, owned: free ? 1 : 0, cents: free ? null : 300, foilOnly: false,
-  inclusion: null, synergy: null, isUniversal: false, shared: ["removal"], sharedThemes: [], extra: [], missing: [], once: [], rung: null, drawbacks: [], givesUp: [], credit: 1, advisory: 0, lostMethods: [],
+  inclusion: null, synergy: null, shared: ["removal"], sharedThemes: [], extra: [], missing: [], once: [], rung: null, drawbacks: [], givesUp: [], credit: 1, advisory: 0, lostMethods: [], staysTapped: false, likeness: 0.5, fit: 0.5,
 });
 const READ = {
   job: { kind: "spell", roles: ["removal"], mv: 2 }, originalCents: 1500, jobRoles: ["removal"],
-  groups: [{ same: true, type: "instant", rows: [{ ...standIn("Swords to Plowshares", true), soft: 1 }, standIn("Chaos Warp", false)], total: 2 }],
+  picks: [{ ...standIn("Swords to Plowshares", true), soft: 1 }, standIn("Chaos Warp", false)], more: [],
   original: cardRow("Anguished Unmaking"), commanders: ["Gishath"], newestAsOf: asOf,
 } as unknown as StandInsRead;
 
@@ -48,31 +48,29 @@ afterEach(() => {
   vi.unstubAllGlobals();
   for (const stop of holds.stops.splice(0)) stop();
 });
+const { captureToolEvent } = vi.hoisted(() => ({ captureToolEvent: vi.fn() }));
+vi.mock("../../lib/analytics/posthog", async (actual) => ({ ...(await actual<typeof import("../../lib/analytics/posthog")>()), captureToolEvent }));
 vi.mock("../../lib/swaps/actions", () => ({ loadStandInsAction, takeStandInAction, undoSwapAction }));
 
 // The trigger reports the list its stacked card would page, so the sheet's Prev/Next set is
 // readable here. Kept as full objects (JSON), not just oracle ids: the sibling list carries
 // each row's name and art (H23 carousel PR 1b), and a mock that reduced it to ids would still
 // pass if the sheet reverted to bare ids and dropped that plumbing entirely.
-vi.mock("../cards/card-detail-provider", async (actual) => ({
-  ...(await actual<typeof import("../cards/card-detail-provider")>()),
-  CardDetailTrigger: (
-    { siblings, children }: { siblings?: readonly (string | { oracleId: string; name?: string; imageUri?: string | null })[]; children: React.ReactNode },
-  ) => (
-    <button
-      type="button"
-      data-siblings={JSON.stringify(
-        siblings?.map((s) => (typeof s === "string" ? { oracleId: s } : s)) ?? [],
-      )}
-    >
-      {children}
-    </button>
-  ),
-}));
+vi.mock("../cards/card-detail-context", async (load) => {
+  const actual = await load<typeof import("../cards/card-detail-context")>();
+  return {
+    ...actual,
+    CardDetailTrigger: (props: React.ComponentProps<typeof actual.CardDetailTrigger>) => (
+      <span data-siblings={JSON.stringify(props.siblings?.map((s) => (typeof s === "string" ? { oracleId: s } : s)) ?? [])}>
+        <actual.CardDetailTrigger {...props} />
+      </span>
+    ),
+  };
+});
 
 const { CardDetailProvider } = await import("../cards/card-detail-provider");
 const { SwapToolsProvider, useSwapTools } = await import("../../lib/swaps/context");
-const { StandInsSheet, StandInGroup, shownRows } = await import("./stand-ins-sheet");
+const { StandInsSheet } = await import("./stand-ins-sheet");
 
 const original = {
   oracleId: "id-Anguished Unmaking", name: "Anguished Unmaking", role: "removal", owned: false, quantity: 1, cardTypeGroup: "Instants",
@@ -128,137 +126,114 @@ describe("StandInsSheet", () => {
     }
   });
 
-  // Stand-in row addendum 3a: the comparison's tags are for the eye; a screen reader hears the same word.
-  it("draws a spell row's comparison with hidden-for-sighted labels and aria-hidden tags", async () => {
-    loadStandInsAction.mockResolvedValue(READ);
+  it("leads with the picks: rules text, price, what it saves, what it keeps and costs, and the first marked closest", async () => {
+    loadStandInsAction.mockResolvedValue({ ...READ, picks: [
+      { ...standIn("Swords to Plowshares", true), soft: 1 },
+      { ...standIn("Chaos Warp", false), card: { ...cardRow("Chaos Warp"), oracleText: "Shuffle target permanent away.", cmc: 3 } },
+    ] });
     await open();
     const sheet = screen.getByTestId("stand-ins-sheet");
-    const row = within(sheet).getByText("Swords to Plowshares").closest("li")!;
-    const compare = row.querySelector("[data-compare]")!;
-    expect(compare).not.toBeNull();
-    const tag = compare.querySelector('[aria-hidden="true"]')!;
-    expect(tag.textContent).toBe(swapToolsCopy.sheet.compare.keeps);
-    expect(compare.querySelector(".sr-only")!.textContent).toBe(`${swapToolsCopy.sheet.compare.keeps} `);
-    expect(compare.textContent).toContain(swapToolsCopy.sheet.job.removal);
-    // No mana value on the row: the fixture's rows share the original's.
-    expect(compare.textContent).not.toMatch(/MV|mana value/);
-  });
-
-  it("draws the list in its type group once read, ownership on the row, with the foot", async () => {
-    loadStandInsAction.mockResolvedValue(READ);
-    await open();
-    const sheet = screen.getByTestId("stand-ins-sheet");
-    const headings = within(sheet).getAllByRole("heading", { level: 4 }).map((h) => h.textContent);
-    expect(headings).toEqual([swapToolsCopy.sheet.groupSameType("instants")]);
-    expect(within(sheet).getByText(swapToolsCopy.sheet.orderMostShared)).toBeInTheDocument();
-    // Two rows, under the five a group shows: no toggle.
-    expect(within(sheet).queryByRole("button", { name: /Show all/ })).toBeNull();
-    expect(within(sheet).getByText(swapToolsCopy.sheet.free)).toBeInTheDocument();
+    expect(within(sheet).getAllByRole("heading", { level: 4 }).map((h) => h.textContent)).toEqual([T.closestTo("Anguished Unmaking")]);
+    const [swords, warp] = within(sheet).getAllByTestId("stand-in-pick");
+    expect(swords).toHaveTextContent(T.closestMatch);
+    expect(swords).toHaveTextContent(T.free);
     // The free copy a draft holds carries the shipped marker; the row to buy carries none.
-    const swords = within(sheet).getByText("Swords to Plowshares").closest("li")!;
     expect(swords.textContent).toMatch(/1 in a draft/);
-    expect(within(sheet).getByText("Chaos Warp").closest("li")!.textContent).not.toMatch(/in a draft/);
-    const lead = [swapToolsCopy.sheet.leadSpellsJob("Anguished Unmaking", "removal"), swapToolsCopy.sheet.leadSpellsOrderUnlisted("Anguished Unmaking")].join(" ");
-    expect(within(sheet).getByText((_c, el) => el?.tagName === "P" && el.textContent === lead)).toBeInTheDocument();
+    expect(warp).not.toHaveTextContent(T.closestMatch);
+    expect(warp.textContent).not.toMatch(/in a draft/);
+    expect(warp).toHaveTextContent("Shuffle target permanent away.");
+    expect(warp).toHaveTextContent(T.saves("$12.00"));
+    expect(warp.querySelector('[data-fact="keeps"]')).toHaveTextContent(T.keeps.jobs(T.job.removal));
+    expect(warp.querySelector('[data-fact="costs"]')).toHaveTextContent(T.costs.moreMana(1));
     expect(within(sheet).getByText(/Cheapest printing of each, from Mana Pool/)).toBeInTheDocument();
     expect(screen.queryByRole("status")).toBeNull();
+    // Nothing behind a press, so no press.
+    expect(within(sheet).queryByRole("button", { name: /^See / })).toBeNull();
   });
 
-  // Addendum §1b with Hugh's Q3: five rows, then a text button that expands the group in place.
-  it("shows five rows of a longer group, and Show all expands it in place and back", async () => {
-    const seven = Array.from({ length: 7 }, (_, i) => standIn(`Removal ${i + 1}`, false));
-    loadStandInsAction.mockResolvedValue({ ...READ, groups: [{ same: true, type: "instant", rows: seven, total: 7 }] });
+  it("holds the replaced card's lines open while the list is read, then prints its text", async () => {
+    let land!: (r: unknown) => void;
+    loadStandInsAction.mockReturnValue(new Promise((r) => { land = r; }));
+    await open();
+    expect(screen.getByTestId("replacing-rules-loading")).toBeInTheDocument();
+    await act(async () => land({ ...READ, original: { ...cardRow("Anguished Unmaking"), oracleText: "Exile target nonland permanent." } }));
+    expect(screen.queryByTestId("replacing-rules-loading")).toBeNull();
+    expect(screen.getByTestId("stand-ins-replacing")).toHaveTextContent("Exile target nonland permanent.");
+  });
+
+  const TEN = Array.from({ length: 10 }, (_, i) => standIn(`Removal ${i + 1}`, false));
+
+  it("keeps the rest behind See more, opens them in place and folds them again", async () => {
+    loadStandInsAction.mockReset().mockResolvedValue({ ...READ, more: TEN });
     await open();
     const sheet = screen.getByTestId("stand-ins-sheet");
-    expect(within(sheet).getAllByTestId("stand-in-row")).toHaveLength(5);
-    const toggle = within(sheet).getByRole("button", { name: swapToolsCopy.sheet.showAll(7, "instants") });
+    expect(within(sheet).queryAllByTestId("stand-in-row")).toHaveLength(0);
+    const toggle = within(sheet).getByRole("button", { name: T.seeMore(10) });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(toggle);
-    expect(within(sheet).getAllByTestId("stand-in-row")).toHaveLength(7);
+    expect(within(sheet).getAllByTestId("stand-in-row")).toHaveLength(10);
+    expect(within(sheet).getByRole("heading", { level: 4, name: T.alsoLook })).toBeInTheDocument();
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(toggle).toHaveTextContent(swapToolsCopy.sheet.showFewer);
+    expect(toggle).toHaveTextContent(T.showFewer);
     fireEvent.click(toggle);
-    expect(within(sheet).getAllByTestId("stand-in-row")).toHaveLength(5);
+    expect(within(sheet).queryAllByTestId("stand-in-row")).toHaveLength(0);
+    // One read: the press asks the server for nothing.
+    expect(loadStandInsAction).toHaveBeenCalledTimes(1);
   });
 
-  // A taken row is drawn wherever it ranks: collapsing the group keeps it, with its Undo swap.
-  it("keeps a taken row ranked past five when the group collapses", async () => {
-    const seven = Array.from({ length: 7 }, (_, i) => standIn(`Removal ${i + 1}`, false));
-    loadStandInsAction.mockReset().mockResolvedValue({ ...READ, groups: [{ same: true, type: "instant", rows: seven, total: 7 }] });
+  it("says nothing cheaper comes close when there is no pick, over the cards that do part of the job", async () => {
+    loadStandInsAction.mockReset().mockResolvedValue({ ...READ, picks: [], more: TEN });
+    await open();
+    expect(screen.getByRole("heading", { name: T.noneClose.heading })).toBeInTheDocument();
+    expect(screen.getByTestId("stand-ins-none-close")).toHaveTextContent(T.noneClose.body("Anguished Unmaking"));
+    fireEvent.click(screen.getByRole("button", { name: T.seePart(10) }));
+    expect(screen.getAllByTestId("stand-in-row")).toHaveLength(10);
+  });
+
+  // A taken row is drawn wherever it is: folding the rest keeps it, with its Undo swap.
+  it("keeps a row taken from the rest when they are folded", async () => {
+    loadStandInsAction.mockReset().mockResolvedValue({ ...READ, more: TEN });
     takeStandInAction.mockResolvedValue({ ok: true, swapId: "s7", addWasFree: false, cutLeft: 0 });
     await open();
-    const sheet = screen.getByTestId("stand-ins-sheet");
-    fireEvent.click(within(sheet).getByRole("button", { name: swapToolsCopy.sheet.showAll(7, "instants") }));
+    fireEvent.click(screen.getByRole("button", { name: T.seeMore(10) }));
     await act(async () => takeButton("Removal 7").click());
-    fireEvent.click(within(sheet).getByRole("button", { name: swapToolsCopy.sheet.showFewer }));
-    expect(within(sheet).getByTestId("stand-in-taken")).toHaveTextContent("Removal 7");
-    expect(within(sheet).getAllByTestId("stand-in-row")).toHaveLength(5);
+    fireEvent.click(screen.getByRole("button", { name: T.showFewer }));
+    expect(screen.getByTestId("stand-in-taken")).toHaveTextContent("Removal 7");
+    expect(screen.queryAllByTestId("stand-in-row")).toHaveLength(0);
   });
 
   // Close-out ruling 8: the stacked card pages only the rows the sheet is showing.
-  it("pages the stacked card over the five shown rows, and over all seven once expanded", async () => {
-    const seven = Array.from({ length: 7 }, (_, i) => standIn(`Removal ${i + 1}`, false));
-    loadStandInsAction.mockResolvedValue({ ...READ, groups: [{ same: true, type: "instant", rows: seven, total: 7 }] });
+  it("pages the stacked card over the picks, and over the rest too once they are open", async () => {
+    loadStandInsAction.mockReset().mockResolvedValue({ ...READ, more: TEN });
     await open();
     const sheet = screen.getByTestId("stand-ins-sheet");
-    const pagedSiblings = () =>
-      JSON.parse(within(sheet).getByText("Removal 1").closest("button")!.getAttribute("data-siblings")!) as
-        { oracleId: string; name?: string; imageUri?: string | null }[];
-    const paged = () => pagedSiblings().map((s) => s.oracleId);
-    expect(paged()).toEqual(seven.slice(0, 5).map((r) => r.card.oracleId));
-    // Carries each row's own name and art (H23 carousel PR 1b), not just its id — a mutation
-    // that reduced the sibling list back to bare ids would still pass the id-only assertions
-    // above.
-    expect(pagedSiblings()).toEqual(
-      seven.slice(0, 5).map((r) => ({ oracleId: r.card.oracleId, name: r.card.name, imageUri: r.card.imageUri })),
-    );
-    fireEvent.click(within(sheet).getByRole("button", { name: swapToolsCopy.sheet.showAll(7, "instants") }));
-    expect(paged()).toEqual(seven.map((r) => r.card.oracleId));
-    expect(pagedSiblings()).toEqual(
-      seven.map((r) => ({ oracleId: r.card.oracleId, name: r.card.name, imageUri: r.card.imageUri })),
-    );
+    const paged = () => JSON.parse(within(sheet).getByText("Chaos Warp").closest("[data-siblings]")!.getAttribute("data-siblings")!);
+    const sibling = (r: ReturnType<typeof standIn>) => ({ oracleId: r.card.oracleId, name: r.card.name, imageUri: r.card.imageUri });
+    // Each carries its own name and art (H23 carousel PR 1b), not just its id.
+    expect(paged()).toEqual(READ.picks.map((r) => ({ oracleId: r.card.oracleId, name: r.card.name, imageUri: r.card.imageUri })));
+    fireEvent.click(screen.getByRole("button", { name: T.seeMore(10) }));
+    expect(paged().slice(2)).toEqual(TEN.map(sibling));
   });
 
-  // Close-out ruling 1: the first read is capped for payload size, so `Show all` counts the group's true
-  // size and fetches the rest on the press. A rung-4 land past row 30 was unreachable before this.
-  it("counts a capped group's true size, and fetches the whole group on Show all", async () => {
-    const rows = (n: number) => Array.from({ length: n }, (_, i) => standIn(`Removal ${i + 1}`, false));
-    loadStandInsAction.mockReset()
-      .mockResolvedValueOnce({ ...READ, groups: [{ same: true, type: "instant", rows: rows(7), total: 12 }] })
-      .mockResolvedValueOnce({ ...READ, groups: [{ same: true, type: "instant", rows: rows(12), total: 12 }] });
+  it("counts an opening, See more and a take, never the card", async () => {
+    captureToolEvent.mockClear();
+    loadStandInsAction.mockReset().mockResolvedValue({ ...READ, more: TEN });
+    takeStandInAction.mockResolvedValue({ ok: true, swapId: "s1", addWasFree: false, cutLeft: 0 });
     await open();
-    const sheet = screen.getByTestId("stand-ins-sheet");
-    const toggle = within(sheet).getByRole("button", { name: swapToolsCopy.sheet.showAll(12, "instants") });
-    expect(loadStandInsAction).toHaveBeenLastCalledWith("d1", "id-Anguished Unmaking", false);
-    await act(async () => fireEvent.click(toggle));
-    expect(loadStandInsAction).toHaveBeenLastCalledWith("d1", "id-Anguished Unmaking", true);
-    expect(within(sheet).getAllByTestId("stand-in-row")).toHaveLength(12);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(screen.getByRole("button", { name: T.seeMore(10) }));
+    await act(async () => takeButton("Chaos Warp").click());
+    expect(captureToolEvent.mock.calls).toEqual([
+      ["stand_ins_shown", { picks: "2" }], ["stand_ins_more", { picks: "2" }], ["stand_in_taken", { from: "later_pick" }],
+    ]);
   });
 
-  it("leaves a capped group collapsed under its true count when the whole read fails", async () => {
-    const seven = Array.from({ length: 7 }, (_, i) => standIn(`Removal ${i + 1}`, false));
-    loadStandInsAction.mockReset()
-      .mockResolvedValueOnce({ ...READ, groups: [{ same: true, type: "instant", rows: seven, total: 12 }] })
-      .mockResolvedValueOnce(null);
-    await open();
-    const sheet = screen.getByTestId("stand-ins-sheet");
-    const toggle = within(sheet).getByRole("button", { name: swapToolsCopy.sheet.showAll(12, "instants") });
-    await act(async () => fireEvent.click(toggle));
-    expect(within(sheet).getAllByTestId("stand-in-row")).toHaveLength(5);
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(toggle).not.toBeDisabled();
-  });
-
-  // Close-out ruling 7: each thumb hatches as its design-table row says, the head's and a row's apart.
-  it("hatches the head's thumb and each row's with their own tokens when there is no art", async () => {
+  // Close-out ruling 7: a card with no art hatches, the head's and a pick's apart.
+  it("hatches the head's picture and each pick's with their own tokens when there is no art", async () => {
     loadStandInsAction.mockReset().mockResolvedValue(READ);
     await open();
-    const sheet = screen.getByTestId("stand-ins-sheet");
-    const hatch = (el: Element) => el.querySelector('span[aria-hidden="true"]')!.getAttribute("style");
-    expect(hatch(within(sheet).getByText("Chaos Warp").closest('[data-testid="stand-in-row"]')!))
-      .toContain("repeating-linear-gradient(135deg, var(--elevated) 0 3px, var(--border) 3px 6px)");
-    expect(hatch(sheet)).toContain("repeating-linear-gradient(135deg, var(--border) 0 3px, var(--surface-raised) 3px 6px)");
+    const face = (el: Element) => el.querySelector(".aspect-\\[63\\/88\\]")!.getAttribute("style");
+    expect(face(screen.getAllByTestId("stand-in-pick")[1])).toContain("repeating-linear-gradient(135deg, var(--elevated) 0 3px, var(--border) 3px 6px)");
+    expect(face(screen.getByTestId("stand-ins-replacing"))).toContain("repeating-linear-gradient(135deg, var(--border) 0 3px, var(--surface-raised) 3px 6px)");
   });
 
   it("offers another try when the read fails, and reads again on it", async () => {
@@ -454,28 +429,14 @@ describe("StandInsSheet", () => {
   });
 });
 
-// Swap tools v2, item 5: a stand-in row previews its card on hover, as a decklist row does, and a
-// press puts the box away so it cannot sit over the card the press stacks.
-// Close-out ruling 8: the stacked card's Prev/Next walks these rows, and only these.
-describe("shownRows", () => {
-  const row = (i: number) => ({ oracleId: `r${i}` }) as never;
-  const group = (n: number, total = n) => ({ heading: "h", order: "", noun: "", rows: Array.from({ length: n }, (_, i) => row(i)), total });
-  const ids = (rs: { oracleId: string }[]) => rs.map((r) => r.oracleId);
-  it("is the first five of a collapsed group, the taken row kept wherever it ranks", () => {
-    expect(ids(shownRows(group(8), false, null))).toEqual(["r0", "r1", "r2", "r3", "r4"]);
-    expect(ids(shownRows(group(8), false, "r7"))).toEqual(["r0", "r1", "r2", "r3", "r4", "r7"]);
-  });
-  it("is every row of an expanded group, and of one no longer than five", () => {
-    expect(shownRows(group(8), true, null)).toHaveLength(8);
-    expect(shownRows(group(4), false, null)).toHaveLength(4);
-  });
-});
-
+// Swap tools v2, item 5: a stand-in previews its card on hover, as a decklist row does, and a press puts the box
+// away so it cannot sit over the card the press stacks. A pick, which prints its rules text, previews from its
+// picture and name only.
 describe("StandInsSheet row preview", () => {
   const ART = "https://cards.example/chaos-warp.jpg";
   const withArt = {
     ...READ,
-    groups: [{ same: true, type: "instant", rows: [{ ...standIn("Chaos Warp", false), card: { ...cardRow("Chaos Warp"), imageUri: ART } }], total: 1 }],
+    picks: [], more: [{ ...standIn("Chaos Warp", false), card: { ...cardRow("Chaos Warp"), imageUri: ART } }],
   } as unknown as StandInsRead;
 
   it("opens the card's preview once the pointer moves, after the hover delay, and a press closes it", async () => {
@@ -489,6 +450,7 @@ describe("StandInsSheet row preview", () => {
     });
     loadStandInsAction.mockResolvedValue(withArt);
     await open();
+    fireEvent.click(screen.getByRole("button", { name: T.seePart(1) }));
     vi.useFakeTimers();
     try {
       const row = within(screen.getByTestId("stand-ins-sheet")).getByText("Chaos Warp").closest('[data-testid="stand-in-row"]')!;
@@ -525,7 +487,7 @@ describe("StandInsSheet row preview", () => {
     await open();
     vi.useFakeTimers();
     try {
-      const line = screen.getByTestId("stand-ins-replacing");
+      const line = within(screen.getByTestId("stand-ins-replacing")).getByText("Anguished Unmaking").closest("button")!;
       fireEvent.mouseEnter(line, { clientX: 200, clientY: 120 });
       fireEvent.mouseMove(line, { clientX: 206, clientY: 120 });
       act(() => void vi.advanceTimersByTime(240));
@@ -536,51 +498,5 @@ describe("StandInsSheet row preview", () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-});
-
-// E3 (About launch entries): the group and its rows are exported so the About figure can draw one
-// without the sheet's read. That is only honest while a standalone mount draws what the sheet draws.
-describe("StandInGroup and StandInRow, mounted alone", () => {
-  it("draw the same markup as the sheet's own group", async () => {
-    const { StandInGroup, StandInRow } = await import("./stand-ins-sheet");
-    const { sheetModel } = await import("../../lib/swaps/sheet-model");
-    loadStandInsAction.mockResolvedValue(READ);
-    await open();
-    const group = sheetModel(READ).groups[0];
-    const inSheet = screen.getByRole("region", { name: group.heading }).outerHTML;
-    document.body.innerHTML = "";
-    const siblings = group.rows.map((r) => ({ oracleId: r.oracleId, name: r.name, imageUri: r.imageUri }));
-    const take = { onTake: () => {}, taking: false, busy: false, refused: null, error: null, cut: "Anguished Unmaking" };
-    const alone = render(
-      <CardDetailProvider fetchCard={vi.fn().mockResolvedValue(null)}>
-        <StandInGroup group={group} keep={null}>
-          {(row) => <StandInRow key={row.oracleId} row={row} newestAsOf={asOf} take={take} siblings={siblings} />}
-        </StandInGroup>
-      </CardDetailProvider>,
-    );
-    expect(alone.getByRole("region", { name: group.heading }).outerHTML).toBe(inSheet);
-  });
-});
-
-// The group reads its heading and toggle from ui/sheet-group.tsx, shared with the Change commander sheet.
-// Pinned before the move and held across it: folded, open, and busy while Show all fetches the rest.
-describe("StandInGroup's markup", () => {
-  const rows = Array.from({ length: 7 }, (_, i) => ({
-    oracleId: `r${i}`, name: `Row ${i}`, imageUri: null, free: false, soft: 0, cents: 100, foilOnly: false, body: [], muted: [],
-  }));
-  const group = { heading: "same type · instants", order: swapToolsCopy.sheet.orderMostShared, noun: "instants", rows, total: 12 };
-  const draw = (props: { expanded?: boolean; fetching?: boolean }) =>
-    render(
-      <StandInGroup group={group} {...props} onToggle={() => {}}>
-        {(row) => <li key={row.oracleId}>{row.name}</li>}
-      </StandInGroup>,
-    ).container.innerHTML;
-  it.each([
-    ["folded", {}],
-    ["open", { expanded: true }],
-    ["busy", { fetching: true }],
-  ])("is unchanged %s", (_, props) => {
-    expect(draw(props)).toMatchSnapshot();
   });
 });

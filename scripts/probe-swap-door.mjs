@@ -39,7 +39,6 @@ const KINDS = {
   land: ["Plateau", "Taiga", "Badlands", "Scrubland", "Tundra", "Volcanic Island", "Bayou", "Savannah"],
   fetch: ["Wooded Foothills", "Arid Mesa", "Misty Rainforest", "Scalding Tarn", "Verdant Catacombs", "Marsh Flats"],
   spell: ["Deadly Rollick", "Cyclonic Rift"],
-  // A utility land whose stand-ins all give up the same thing: said once in the lead (Hugh, 2026-09-24).
   utility: ["Cavern of Souls"],
 };
 
@@ -254,7 +253,7 @@ try {
     await link.click();
     const sheet = sheetDialog(page);
     await sheet.waitFor({ timeout: 10_000 });
-    await page.waitForFunction(() => document.querySelector('[data-testid="stand-ins-sheet"] h4'), null, { timeout: 30_000 });
+    await page.waitForFunction(() => document.querySelector('[data-testid="stand-ins-sheet"] li'), null, { timeout: 30_000 });
     const held = await page.evaluate(() => {
       const el = document.querySelector('[data-probe-held="1"]');
       return { mounted: el !== null, inert: el?.closest("[inert]") !== null };
@@ -272,8 +271,10 @@ try {
     }
 
     // Sheet → stand-in: a third layer.
-    const standInName = (await sheet.locator("li button").first().textContent())?.trim();
-    await sheet.locator("li button").first().click();
+    // A pick's first button is its picture; the name is the first with words.
+    const nameButton = sheet.locator("li button").filter({ hasText: /\S/ }).first();
+    const standInName = (await nameButton.textContent())?.trim();
+    await nameButton.click();
     await page.waitForFunction(() => document.querySelectorAll('[role="dialog"][aria-labelledby^="card-modal-title"]').length === 2, null, { timeout: 15_000 });
     const topY = await topOf(cardDialogs(page).nth(1));
     // The phone's stepped depths (52 / 96 / 140) were retired by stacked sheets R1; the
@@ -322,9 +323,9 @@ try {
     // Take from the sheet opened over the card: the door then says what came in.
     await link.click();
     await sheet.waitFor({ timeout: 10_000 });
-    await page.waitForFunction(() => document.querySelector('[data-testid="stand-ins-sheet"] h4'), null, { timeout: 30_000 });
+    await page.waitForFunction(() => document.querySelector('[data-testid="stand-ins-sheet"] li'), null, { timeout: 30_000 });
     const toBuy = sheet.locator("li").filter({ has: page.getByRole("button", { name: /^Take / }) }).first();
-    const addName = (await toBuy.locator("button").first().textContent())?.trim();
+    const addName = (await toBuy.locator("button").filter({ hasText: /\S/ }).first().textContent())?.trim();
     await toBuy.getByRole("button", { name: /^Take / }).click();
     await sheet.locator('[data-testid="stand-in-taken"]').waitFor({ timeout: 20_000 });
     await page.keyboard.press("Escape");

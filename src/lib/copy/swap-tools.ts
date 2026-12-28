@@ -61,119 +61,95 @@ export const swapToolsCopy = {
     /** The stacked card's way back. */
     backLabel: "Cheaper stand-ins",
     replacing: (deck: string) => `replacing, in ${deck}`,
-    // The job line under the original.
-    jobColors: (colorNames: string) => `makes ${colorNames}`,
-    /** `types` carries its own article: `an Island`, `a Mountain or Forest`. */
-    jobFinds: (landTypes: string) => `finds ${landTypes} card`,
-    /** Stand-in row addendum (E2): a spell's job line, its type and mana value, then its jobs for this deck. Owed to /copy-review. */
-    jobSpell: (type: string, manaValue: number, jobList: string) => `${type} · mana value ${manaValue} · ${jobList}`,
-    jobNoRole: "no role we can name",
-    /** E1: every job the card does is limited to cards this deck does not play. Owed to /copy-review. */
-    jobNotHere: "no job this deck uses",
-    givesUpNothing: "loses nothing",
-    // v2 D1 (ranking-rebuild addendum): ownership is on the row, so no lead says free copies come first; a
-    // free copy wins only a tie (the addendum audit's ruling 2). Every lead below is owed to /copy-review.
-    leadLands: (colorNames: string) =>
-      `Every land here makes ${colorNames}. Untapped lands come first, then tapped ones, then utility lands, and each says what it loses.`,
-    /** Hugh, 2026-09-24: every stand-in gives up the same thing, so the lead says it once. */
-    leadLandsGivesUp: (colorNames: string, ability: string) =>
-      `Every land here makes ${colorNames}. Untapped lands come first, then tapped ones, then utility lands, and each loses ${ability}.`,
-    leadFetchGivesUp: (landTypes: string, ability: string) =>
-      `Every land here finds ${landTypes}. Untapped lands come first, then tapped ones, then utility lands, and each loses ${ability}.`,
-    leadFetch: (landTypes: string) =>
-      `Every land here finds ${landTypes}. Untapped lands come first, then tapped ones, then utility lands, and each says what it loses.`,
-    /** The spells lead is three sentences, joined: what every card does, then the groups, then their order. */
-    /**
-     * E2: the jobs are the original's for this deck (ramp by its kind), `or`-joined: a row keeps at least one.
-     * /copy-review, ratified by d9 (2026-09-26): the addendum's `, and each row says what it keeps, gains and
-     * loses against it` is cut, since the row's own tags say exactly that.
-     */
-    leadSpellsJob: (card: string, jobList: string) => `Every card here keeps at least one of ${card}’s jobs (${jobList}).`,
-    /** Drawn only when both groups are. */
-    leadSpellsTypes: (plural: string) => `${plural[0].toUpperCase()}${plural.slice(1)} come first, then other types.`,
-    leadSpellsOrder: (card: string, commander: string) =>
-      `In each group, cards that do more of ${card}’s work come first, then the ones ${commander} decks favor most over other decks of their colors.`,
-    /** F14: the index lists nothing for this commander or pair, so the order names no commander. */
-    leadSpellsOrderUnlisted: (card: string) => `In each group, cards that do more of ${card}’s work come first, then the cheapest.`,
-    /** Drawn when a staple is in the list: it sorts last in its group (addendum §1b). */
-    leadSpellsStaples: "Staples every commander plays come last.",
-    /** F5: a sold-out original lists free copies only. Owed to /copy-review. */
+    /** F5: a sold-out original lists free copies only. */
     leadSoldOut: "This card is sold out everywhere we check, so only the copies you already own are listed here.",
-    /** Addendum §1b: the type groups, each with its order note on the right. */
-    groupSameType: (plural: string) => `same type · ${plural}`,
-    groupOtherTypes: "other types",
-    /** Close-out ruling 6: all five colors, wherever the sheet lists colors. Owed to /copy-review. */
-    everyColor: "every color",
-    /** …and the rest of them, after a mana line that named one or more. Owed to /copy-review. */
-    everyOtherColor: "every other color",
-    orderBestMana: "best mana first",
-    orderMostShared: "most in common first",
-    /** Addendum §1b: the toggle under a group longer than it shows. */
-    showAll: (cardCount: number, noun: string) => `Show all ${cardCount} ${noun}`,
+    // Three picks (Hugh, 2026-12-27): the few cards that come close, then the rest behind one press.
+    closestTo: (card: string) => `closest to ${card}`,
+    halfPrice: "half the price or less",
+    closestMatch: "closest match",
+    saves: (figure: string) => `saves ${figure}`,
+    /** Said when this commander's decks play the card often: no figure on a stand-in. */
+    oftenPlayed: (commander: string) => `${commander} decks often play it`,
+    alsoLook: "also worth a look",
+    seeMore: (cardCount: number) => `See ${cardCount} more`,
+    /** The same press where no card came close enough to lead. */
+    seePart: (cardCount: number) => (cardCount === 1 ? "See 1 card that does part of its job" : `See ${cardCount} cards that do part of its job`),
+    noneClose: {
+      heading: "Nothing cheaper comes close",
+      body: (card: string) => `We didn’t find a cheaper card in your colors that does what ${card} does. It’s worth keeping if you can.`,
+    },
     showFewer: "Show fewer",
     free: "free",
-    // v2 D2 (addendum §1a): a land row's mana line, in --fg-body, then its costs in --fg-muted.
-    mana: {
-      line: (colorNames: string, state: string) => `makes ${colorNames}, ${state}`,
-      untapped: "untapped",
-      tapped: "tapped",
-      /** A condition that is a price (a shock's 2 life) is the condition: no separate cost segment. */
-      untappedIf: (condition: string) => `untapped if ${condition}`,
-      untappedWith: (what: string) => `untapped with ${what}`,
-      /** Close-out ruling 6: "it's your first, second, or third turn of the game", said short. Owed to /copy-review. */
-      untappedEarly: "untapped on your first three turns",
-      /** The reveal lands' condition: `with a Soldier in hand or play`. Owed to /copy-review. */
-      inHandOrPlay: (type: string) => `a ${type} in hand or play`,
-      /** A color the land makes only by sacrificing itself. */
-      once: (color: string) => `${color} once, by sacrificing it`,
-      colorless: "colorless",
+    /** What a pick keeps of the card it replaces: one line each, after a check mark. */
+    keeps: {
+      jobs: (jobList: string) => `Keeps the ${jobList}`,
+      findsAny: "Still finds any card",
+      /** `what` carries its own article: `an instant or sorcery card`. */
+      finds: (what: string) => `Still finds ${what}`,
+      oneColor: (color: string) => `Makes ${color}`,
+      bothColors: "Makes both of its colors",
+      allColors: "Makes all of its colors",
     },
-    /**
-     * Stand-in row addendum 3a (E2): a spell row's comparison. The tags draw these uppercase, and each group
-     * carries the same word, visually hidden, for a screen reader. Owed to /copy-review.
-     */
-    compare: { keeps: "keeps", gains: "gains", loses: "loses", staple: "staple" },
-    /** E2: a lower mana value, written as the last gain so the budget drops it first. */
-    mvGain: (manaValue: number) => `mana value ${manaValue}`,
-    /** Each theme and role as a row names it. Owed to /copy-review with the rest of D2. */
+    /** What a pick costs or loses against it: one line each, after a dash. */
+    costs: {
+      moreMana: (mana: number) => `Costs ${mana} more mana`,
+      goesTo: (place: string, usual: string) => `Goes ${place}, not ${usual}`,
+      /** `cost` is the card's own words: `sacrifice a creature`. */
+      alsoHaveTo: (cost: string) => `You also have to ${cost}`,
+      loses: (jobList: string) => `Loses the ${jobList}`,
+      entersTapped: "Enters tapped",
+      entersTappedUnless: (condition: string) => `Enters tapped unless ${condition}`,
+      /** `what` is the mana it is paid for: `coloredMana`, or the colors by name when it is only some. */
+      life: (lifeAmount: number, what: string) => `Costs ${lifeAmount} life for ${what}`,
+      lifeFetch: (lifeAmount: number) => `Costs ${lifeAmount} life to use`,
+      needs: (landType: string, what: string) => `Needs ${landType} for ${what}`,
+      coloredMana: "colored mana",
+      /** A condition read the short way: the lands that enter untapped only in the first turns of a game. */
+      early: "it’s one of your first three turns",
+      /** …and the ones that ask you to reveal or control a kind of creature. */
+      revealed: (creatureType: string) => `you reveal or control a ${creatureType}`,
+      basicOnly: "Finds only a basic land",
+      staysTapped: "Stays tapped on your next turn",
+      losesAbilities: (abilityList: string) => `Loses ${abilityList}`,
+    },
+    /** Where a search puts the card, for `costs.goesTo`. */
+    place: {
+      hand: "to your hand",
+      top: "to the top of your library",
+      battlefield: "onto the battlefield",
+      graveyard: "to your graveyard",
+    },
+    usual: {
+      hand: "your hand",
+      top: "the top of your library",
+      battlefield: "the battlefield",
+      graveyard: "your graveyard",
+    },
+    /** The keyword an evasive card grants, when both cards' text names it: `Keeps the trample`. */
+    evasionWord: { trample: "trample", flying: "flying", menace: "menace" },
+    /** Each job as a pick names it, after "Keeps the" or "Loses the". */
     job: {
-      ramp: "ramp", draw: "draw", removal: "removal", wipes: "wipes",
-      // E1 ruling b: a row names ramp by its kind, since a stand-in keeps ramp only in a kind it shares.
-      tapsForMana: "taps for mana", fetchesLand: "fetches a land", makesTreasure: "makes Treasure", burstMana: "one-shot mana",
-      counters: "+1/+1 counters", pump: "pumps", haste: "haste", evasion: "evasion", etbDraw: "draws on entering",
+      ramp: "ramp", draw: "card draw", removal: "removal", wipes: "board wipe",
+      // E1 ruling b: ramp is named by its kind, since a stand-in keeps ramp only in a kind it shares.
+      tapsForMana: "mana", fetchesLand: "land search", makesTreasure: "Treasure", burstMana: "burst of mana",
+      counters: "+1/+1 counters", pump: "pump", haste: "haste", evasion: "evasion", etbDraw: "card draw",
       tokens: "tokens", treasure: "Treasure", protection: "protection", recursion: "recursion", blink: "blink",
-      finisher: "a finisher", castFree: "free casts", mill: "mill", sacOutlet: "a sacrifice outlet",
-      deathTrigger: "death triggers", lifegain: "life gain", drain: "drain", spellslinger: "spells matter",
-      landfall: "landfall", tribal: "tribal",
-      // Label-only kinds (the vocabulary plan's Task 3): only a labelled card can name one. Through /copy-review 2026-10-02.
-      tutor: "a tutor", counterspell: "a counterspell",
-      costReduction: "cheaper spells", extraLandDrop: "extra land drops", multiplies: "more mana",
-      graveyardHate: "graveyard hate", discard: "discard", stax: "stax", clones: "clones", theft: "theft",
-      poison: "poison", goad: "goad", doublers: "doublers", fog: "a fog",
+      finisher: "finishing power", castFree: "free casts", mill: "mill", sacOutlet: "sacrifice outlet",
+      deathTrigger: "death triggers", lifegain: "life gain", drain: "drain", spellslinger: "spell payoffs",
+      landfall: "landfall", tribal: "creature type support",
+      tutor: "card search", counterspell: "counterspell",
+      costReduction: "cheaper spells", extraLandDrop: "extra land drops", multiplies: "extra mana",
+      graveyardHate: "graveyard hate", discard: "discard", stax: "stax", clones: "cloning", theft: "theft",
+      poison: "poison", goad: "goad", doublers: "doubling", fog: "fog",
     } satisfies Record<JobKey | "ramp", string>,
-    /**
-     * Q3 (the run plan's Task 5, rule 6): the permanent answer a labelled stand-in does not keep, among a
-     * row's `loses` ("keeps removal  loses exile"). Through /copy-review 2026-10-02.
-     */
-    method: { destroy: "destroy", exile: "exile", bounce: "bounce", shrink: "shrink", sacrifice: "sacrifice", bottom: "tuck" },
-    /**
-     * H3: what a stand-in for a utility land gives up, the ability named or counted. E2 (d9, 2026-09-26): it reads
-     * `loses`, the spell rows' word, so both kinds of row share one vocabulary. Owed to /copy-review.
-     */
-    givesUp: (ability: string) => `loses ${ability}`,
-    /** Close-out ruling 6: a row never quotes; the abilities no pattern names are counted instead. Owed to /copy-review. */
+    /** The kind of answer a removal pick does not give, where the original did. */
+    method: {
+      destroy: "Doesn’t destroy it", exile: "Doesn’t exile it", bounce: "Doesn’t return it to hand",
+      shrink: "Doesn’t shrink it", sacrifice: "Doesn’t make them sacrifice", bottom: "Doesn’t tuck it",
+    },
+    /** Close-out ruling 6: the abilities no pattern names are counted, never quoted. */
     otherAbilities: (abilityCount: number, afterNamed: boolean) =>
       afterNamed ? (abilityCount === 1 ? "one more" : `${abilityCount} more`) : abilityCount === 1 ? "an ability" : `${abilityCount} abilities`,
-    drawback: {
-      entersTapped: "it enters tapped",
-      entersTappedUnless: (cond: string) => `enters tapped unless ${cond}`,
-      damage: (damageAmount: number, colorNames: string) => `deals ${damageAmount} damage to you for ${colorNames}`,
-      life: (lifeAmount: number, colorNames: string) => `costs ${lifeAmount} life for ${colorNames}`,
-      lifeFetch: (lifeAmount: number) => `costs ${lifeAmount} life`,
-      /** Close-out ruling 6: damage paid for every color the row's mana line names, which it need not repeat. */
-      damageAny: (damageAmount: number) => `deals ${damageAmount} damage to you`,
-      basicOnly: "finds only a basic",
-    },
     take: "Take",
     takeAria: (add: string, cut: string) => `Take ${add} in place of ${cut}`,
     taken: "taken",
@@ -214,12 +190,7 @@ export const swapToolsCopy = {
       `${name} does no job we can name in this deck, so there are no stand-ins for it. We won’t guess at one.`,
     noRoleLand: (name: string) =>
       `${name}’s job is its own text, not a color it makes or a land it finds, so there are no stand-ins for it. We won’t guess at one.`,
-    /** E1: `jobs` are the original's jobs as a stand-in must keep them (ramp by its kind), `or`-joined. Owed to /copy-review. */
-    nothingCheaper: (jobList: string, manaValue: number, commander: string, price: string) =>
-      `Nothing cheaper does this job (${jobList}) at mana value ${manaValue} or less in ${commander}’s colors. Every card that does costs more than ${price}, and you have no free copy of one.`,
-    nothingCheaperLand: (colorNames: string, price: string) =>
-      `Nothing cheaper makes ${colorNames}. Every land that does costs more than ${price}, and you have no free copy of one.`,
-    /** F5: a sold-out original with no free stand-in. The nothingCheaper sentences cite a price it has not got. Owed to /copy-review. */
+    /** F5: a sold-out original with no free stand-in. */
     soldOutNone: (name: string) =>
       `${name} is sold out everywhere we check, and you have no free copy of anything that does its job.`,
   },

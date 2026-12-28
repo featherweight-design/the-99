@@ -7,6 +7,7 @@ vi.mock("../../db", () => ({ db: { execute } }));
 vi.mock("../staples/universal", () => ({ loadUniversalStaples: async () => new Set<string>() }));
 
 import { labelTrialPool, ROLE_WORDS } from "./gather";
+import { MANA_OVER } from "./stand-ins";
 
 const dialect = new PgDialect();
 const DECK = "00000000-0000-4000-8000-0000000000d1";
@@ -54,13 +55,13 @@ describe("labelTrialPool (vocabulary plan, Task 6b)", () => {
 
   it("reads the role-free slice and each single role's, at every spell mana value and no land's", async () => {
     await labelTrialPool(DECK);
-    const want = [2, 4].flatMap((mv) => ["any", ...Object.keys(ROLE_WORDS)].map((roles) => `${roles}@${mv}`)).sort();
+    const want = [2 + MANA_OVER, 4 + MANA_OVER].flatMap((mv) => ["any", ...Object.keys(ROLE_WORDS)].map((roles) => `${roles}@${mv}`)).sort();
     expect(pools.map((p) => `${p.roles}@${p.mv}`).sort()).toEqual(want);
   });
 
   it("is the deduplicated union of every slice, the deck's spells (not its lands) and its commander", async () => {
     const ids = await labelTrialPool(DECK);
-    const slices = [2, 4].flatMap((mv) => ["any", ...Object.keys(ROLE_WORDS)].map((roles) => `${roles}@${mv}`));
+    const slices = [2 + MANA_OVER, 4 + MANA_OVER].flatMap((mv) => ["any", ...Object.keys(ROLE_WORDS)].map((roles) => `${roles}@${mv}`));
     expect(ids).toEqual([...slices, "shared", "deck-spell-2", "deck-spell-4", CMDR].sort());
   });
 });

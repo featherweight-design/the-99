@@ -39,7 +39,7 @@ const FEEDERS: Record<string, string> = {
   "components/decks/suggestion-card.tsx": "lib/decks/tuning-read.ts",
   "components/decks/suggestion-line.tsx": "lib/decks/tuning-read.ts",
   "components/decks/mana-improve-door.tsx": "app/decks/mana-actions.ts",
-  "components/decks/stand-ins-sheet.tsx": "lib/swaps/gather.ts",
+  "components/decks/stand-in-rows.tsx": "lib/swaps/gather.ts",
   "components/decks/top-off-list.tsx": "app/decks/[id]/page.tsx",
   "components/decks/update-diff-row.tsx": "lib/decks/draft-state.ts",
   "components/decks/notes/note-tags.tsx": "lib/decks/notes-read.ts",
@@ -287,10 +287,12 @@ const DEFINES_PRESS = new Set([
  */
 const COMPOSED_ROWS: Record<string, string[]> = {
   "components/collection/browser.tsx": ["components/collection/rows-view.tsx"],
+  // The stand-ins sheet opens the stacked card and mounts the provider; its picks and rows draw the preview.
+  "components/decks/stand-ins-sheet.tsx": ["components/decks/stand-in-rows.tsx"],
   // The spares-only modal's Replacing line is the stand-ins modal's own `ReplacingLine`, which previews the card.
-  "components/social/spare-markers.tsx": ["components/decks/stand-ins-sheet.tsx"],
+  "components/social/spare-markers.tsx": ["components/decks/stand-in-rows.tsx"],
   // The You have it sheet's Replacing-style head line is the same `ReplacingLine`, under the sheet's own provider.
-  "components/social/friend-wishlist-have.tsx": ["components/decks/stand-ins-sheet.tsx"],
+  "components/social/friend-wishlist-have.tsx": ["components/decks/stand-in-rows.tsx"],
 };
 
 /**
@@ -402,7 +404,7 @@ const WHOLE_ROW_OK: Record<string, string> = {
   "components/decks/update-diff-row.tsx": "a draft diff row: name, tag and figures on one or two lines",
   "components/decks/version-diff.tsx": "a version diff row: one line, name and cost",
   "components/decks/benchmark-ledger.tsx": "a ledger line: name, one truncated clause and a figure; the row is the one button",
-  "components/decks/stand-ins-sheet.tsx": "a stand-in row and its replacing line: name, price and availability",
+  "components/decks/stand-in-rows.tsx": "a one-line stand-in and a spares sheet's replacing line: name, price and availability; a pick, which prints its rules text, previews from its picture and name only",
   "components/decks/token-makers.tsx": "a maker line: a name and nothing else",
   "components/public/deck-list.tsx": "the public deck's row: the decklist row's line (name, cost, ×N), read-only",
 };

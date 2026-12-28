@@ -180,7 +180,7 @@ describe("the swap tools' reads and writes", () => {
 
   it("loadStandInsAction hands the stand-ins read its arguments and the reader's store", async () => {
     vi.mocked(loadStandIns).mockResolvedValueOnce(null);
-    await loadStandInsAction(DECK, CUT, true);
-    expect(vi.mocked(loadStandIns).mock.calls[0]).toEqual([DECK, "user_1", CUT, true, "tcgplayer"]);
+    await loadStandInsAction(DECK, CUT);
+    expect(vi.mocked(loadStandIns).mock.calls[0]).toEqual([DECK, "user_1", CUT, "tcgplayer"]);
   });
 });

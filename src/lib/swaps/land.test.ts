@@ -184,8 +184,8 @@ describe("nameAbility: one case per pattern", () => {
     ["{t}: add {c}{c}. this land deals 2 damage to you.", "its extra mana"],
     ["{t}, sacrifice this land: destroy target land.", "land destruction"],
     ["{3}, {t}: exile target creature.", "removal"],
-    ["{2}{u}, {t}: counter target spell.", swapToolsCopy.sheet.job.counterspell],
-    ["{1}, {t}, sacrifice this land: draw a card.", "card draw"],
+    ["{2}{u}, {t}: counter target spell.", "a counterspell"],
+    ["{1}, {t}, sacrifice this land: draw a card.", swapToolsCopy.sheet.job.draw],
     ["{3}, {t}: create a 1/1 white spirit creature token.", "making tokens"],
     ["{t}: return target creature card from your graveyard to your hand.", "recursion"],
     ["{4}, {t}: search your library for a card.", "a library search"],
@@ -274,7 +274,7 @@ describe("givesUp (H3)", () => {
     expect(givesUp(PLATEAU, FOUNDRY)).toEqual([]);
     expect(givesUp(PLATEAU, CANYON)).toEqual([]);
     // Canyon's card draw is Canyon's, so a stand-in for it gives it up.
-    expect(givesUp(CANYON, PLATEAU)).toEqual([{ kind: "named", label: "card draw" }]);
+    expect(givesUp(CANYON, PLATEAU)).toEqual([{ kind: "named", label: swapToolsCopy.sheet.job.draw }]);
   });
 
   it("keeps an ability the stand-in shares", () => {

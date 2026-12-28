@@ -61,10 +61,10 @@ export async function setShoppingLimitAction(deckId: string, cents: number | nul
  * nothing. Null covers every refusal alike (a bad id, a deck that is not the reader's),
  * because the sheet draws one `failed` state for all of them.
  */
-export async function loadStandInsAction(deckId: string, cutOracleId: string, full = false): Promise<StandInsRead | null> {
+export async function loadStandInsAction(deckId: string, cutOracleId: string): Promise<StandInsRead | null> {
   const userId = await requireUserId();
   if (!isUuid(deckId) || !isUuid(cutOracleId)) return null;
-  return loadStandIns(deckId, userId, cutOracleId, full === true, await readerStoreForAction(userId));
+  return loadStandIns(deckId, userId, cutOracleId, await readerStoreForAction(userId));
 }
 
 /**
