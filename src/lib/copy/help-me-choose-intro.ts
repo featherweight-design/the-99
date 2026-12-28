@@ -8,7 +8,7 @@
 export const helpMeChooseIntroCopy = {
   kicker: "How it works",
   title: "Describe the deck and see which commanders fit.",
-  lead: "Every commander is ranked by how many of its possible decks match your answers. The 99 gives you a reasoning for each suggestion.",
+  lead: "Every commander is ranked by how many of its possible decks match your answers. The 99 gives you its reasoning for each suggestion.",
   exampleAsk: "Example · Dinosaurs · under $150",
   exampleName: "Ghalta, Primal Hunger",
   /** The example's fit line: the figure, then the rest of the line. */
@@ -17,8 +17,8 @@ export const helpMeChooseIntroCopy = {
   exampleOwn: "you own 79 of its 99 · about $135 to buy",
   steps: [
     { title: "Set your constraints", line: "Colors, themes, sets, budget, bracket. Every answer is optional." },
-    { title: "See who fits", line: "The closest fits lead, each with a Commander score ranking them." },
-    { title: "Build it", line: "Pick a commander to start a deck with one of The 99's building tools." },
+    { title: "See who fits", line: "The closest fits lead, each with a figure showing how it ranks." },
+    { title: "Build it", line: "Pick a commander to start a deck with one of The 99’s building tools." },
   ],
   free: { title: "Free", line: "Searching commanders against your constraints based on EDHREC data, ranking recommended results, and reviewing past runs in your History." },
   paid: {
