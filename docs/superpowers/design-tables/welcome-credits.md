@@ -70,10 +70,10 @@ Board-local token aliasing (R2 stylesheet line 527-528): `--accent-dim: var(--ac
 | Layout | link `u` position | `relative` | |
 | Dimensions | link hit area `u::after` | `content:''; position:absolute; left:-6px; right:-6px; top:-12px; bottom:-12px` | |
 | String | structure (held) | `<b>{count} welcome credits</b>` + until-date sentence + `<u>Where they work</u>` (opens the sheet) | |
-| String | structure (partly spent) | `<b>{left} of your {granted} welcome credits</b>` + left-until-date sentence + `<u>Where they work</u>` | |
+| String | structure (partly spent) | `<b>{left} of {granted} welcome credits</b>` + left-until-date sentence + `<u>Where they work</u>` | |
 | String | named spends (addendum-guided-wait N2, ships with guided v2) | With a runnable Guided build (3 left or more) or Upgrade this precon (2 or more) on the sheet: `<u>Build a deck</u>, <u>Upgrade a precon</u>, and <u>more</u>`, where `more` opens the sheet in place of `Where they work`; each spend only while the lot covers one run (`stripSpends`) | |
 
-### 1d · Close `.wsx` (`aria-label="Close"`, glyph `✕`)
+### 1d · Close `.wsx` (`aria-label="Close"`, glyph `✕`), used-up strip only (Hugh, 2026-12-27)
 
 | Category | Property | Mobile | Desktop |
 |---|---|---|---|
@@ -335,19 +335,19 @@ Fixtures: 15 credits granted Oct 21, expiring Nov 20; free 1 a day; reset 2:01 A
 
 | State | Trigger | Home drawn on | Strip renders | Sheet | Chip | Welcome cell | Key props / must not |
 |---|---|---|---|---|---|---|---|
-| Held, unused | lot, not expired, welcome = 15 | first-run (or dashboard) | `.ws`, mark `15`, held lead + date + `Where they work`, ✕ | whole; first-run: lock line, no Try it | `16 credits` | `15` · date, then `Where they work` on its own line | never "unlock"; no view behind a credit |
-| Expiring | welcome > 0, within 3 days | either (reachable at 0 cards, all 15 left) | `.ws.warn`: border, mark, count and lead `b.w` in `--warning`; expire-in-3-days sentence + `Where they work` | grant line `p.gl.warn` | warning chip, `… expire Nov 20` | `.su.warn`, `expire in 3 days, Nov 20` | never `--danger`; never arrives over an open surface |
+| Held, unused | lot, not expired, welcome = 15 | first-run (or dashboard) | `.ws`, mark `15`, held lead + date + `Where they work`, no ✕ | whole; first-run: lock line, no Try it | `16 credits` | `15` · date, then `Where they work` on its own line | never "unlock"; no view behind a credit |
+| Expiring | welcome > 0, within 3 days | either (reachable at 0 cards, all 15 left) | `.ws.warn`: border, mark, count and lead `b.w` in `--warning`; expire-in-3-days sentence (no date) + `Where they work` | grant line `p.gl.warn` | warning chip, `… expire Nov 20` | `.su.warn`, `expire in 3 days, Nov 20` | never `--danger`; never arrives over an open surface |
 | Expiring, partly spent | welcome > 0 and < 15, within 3 days | dashboard | as expiring, with the left count (`9`) | grant line warn | warning chip | warn | as expiring |
 | Expired | expiresAt <= now | either | absent (Home as shipped) | unreachable | never-bought | absent | no last line |
 | No lot | no welcome row | either | absent | unreachable | as shipped | absent | invent no grant |
 | Switch off, lot held | `welcomeCreditsEnabled` false | either | as held | as held | as held | kept | hide no true facts |
 | Payments off, lot held | `paymentsEnabled` false | either | as held | no teaser (absent) | no `Get more credits` | kept; page reduced | no disabled buy control |
-| Partly spent | 0 < welcome < 15 (cards in) | dashboard only | mark `9`, `<b>9 of your 15 welcome credits</b>` + left-until + `Where they work` | Try it per deck state | `9 credits` | `9` | no colour change |
+| Partly spent | 0 < welcome < 15 (cards in) | dashboard only | mark `9`, `<b>9 of 15 welcome credits</b>` + left-until + `Where they work` | Try it per deck state | `9 credits` | `9` | no colour change |
 | Used up | welcome = 0, not expired (cards in) | dashboard only | `.wsm.dim` mark `0`; used-all sentence + `<u>` teaser link (payments on, nothing bought) or free-credit-comes-back sentence with no link; no `Where they work` | not linked | never-bought | absent | promise no more welcome credits; leaves on the date or ✕ |
 | Used up, payments off | welcome = 0, `paymentsEnabled` false | dashboard | as used up, no link | not linked | | absent | |
 | Paid limit | `paidAtLimit` (needs a purchase) | dashboard only | as partly spent; the press and line carry the limit (Line-and-Chip W6) | no teaser | count | kept | never `--danger` |
 | Also bought | `everBought` | dashboard | as held | no teaser | total | beside Packs | promise no leftover conversion; used up after a purchase reads like payments off |
-| Dismissed | ✕ pressed (per account) | either | absent for good | still reachable from the Welcome cell | as the lot | as the lot | never returns on another device |
+| Dismissed | ✕ pressed once used up (per account) | either | absent for good | still reachable from the Welcome cell | as the lot | as the lot | never returns on another device |
 
 Sheet by collection state (R2-Sheet):
 
