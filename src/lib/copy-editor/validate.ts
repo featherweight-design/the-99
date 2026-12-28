@@ -104,9 +104,10 @@ export function problems(row: CopyRow, next: string): string[] {
   const out: string[] = [];
   if (row.readOnly) return [`this row is read-only (${row.readOnly})`];
   if (next === "") out.push("no text (a line cannot be emptied)");
-  // A break the line does not already use is refused; `settled` writes every typed one as one it does.
+  // A break the line does not already use is refused, and in a piece a space beside one; `settled` writes every typed one right.
   const kinds = breaksOf(row);
-  if (next.includes("\r") || (next.match(/\n+/g) ?? []).some((b) => !kinds.includes(b))) out.push("a line break in the text");
+  const loose = isProse(row.key) && /[^\S\n]\n|\n[^\S\n]/.test(next);
+  if (loose || next.includes("\r") || (next.match(/\n+/g) ?? []).some((b) => !kinds.includes(b))) out.push("a line break in the text");
   if (next !== keepEdges(row.text, next)) out.push("a different space at the start or end");
   // Any fill-in the line's code passes may be used, moved, repeated or dropped; a name it does not pass is refused, which is
   // also how an edit made under a name since renamed is refused.

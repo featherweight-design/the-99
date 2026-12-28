@@ -13,6 +13,9 @@ describe("outOfReach", () => {
     const holes = Array.from({ length: 60 }, (_, i) => `{h${i}}`).join(" ");
     expect(outOfReach([row("holes", `zork plinth frobozz quendor ${holes}`, [])])).toEqual(["src/lib/copy/demo.ts#demo.holes: not found on the page"]);
   });
+  it("names a line longer than a submission takes", () => {
+    expect(outOfReach([row("huge", "zork plinth ".repeat(140))])).toEqual([expect.stringContaining("too long to submit")]);
+  });
   it("names a line that refuses every edit", () => {
     expect(outOfReach([row("cr", "zork plinth frobozz\rquendor grue")])).toEqual([expect.stringContaining("refuses every edit (a line break in the text)")]);
   });

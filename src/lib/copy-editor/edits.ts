@@ -68,7 +68,7 @@ export const settled = (row: EditorRow, typed: string) => keepEdges(row.text, is
  */
 export function check(row: EditorRow, next: string): Check {
   if (next === row.text && !row.readOnly) return { problems: [], words: wordCount(next), cap: wordCap(row.key).cap };
-  // `problems` reads only `key`, `placeholders`, `fills` and `readOnly`; the source span fields belong to the build step.
+  // `problems` reads only `key`, `text`, `placeholders`, `fills` and `readOnly`; the source span fields belong to the build step.
   return { problems: problems(row as unknown as Parameters<typeof problems>[0], next), words: wordCount(next), cap: wordCap(row.key).cap };
 }
 

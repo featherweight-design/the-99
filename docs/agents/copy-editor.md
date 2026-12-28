@@ -57,7 +57,7 @@ Any other line that holds a blank line (the landing demo's steps) stays in the o
 
 ## Every line in reach
 
-New copy must be editable on the page (Hugh, 2026-12-28). `pnpm check:copy-sheet-roundtrip` (CI) draws every line of 20 letters or more with its fill-ins filled and fails when `matchText` does not find it, or when `problems` would refuse any edit to it (`scripts/lib/copy-sheet/reach.mts`). It cannot see how a component splits a line up; a shorter line that loses to another template is reached from All lines.
+New copy must be editable on the page (Hugh, 2026-12-28). `pnpm check:copy-sheet-roundtrip` (CI) draws every line of 20 letters or more with its fill-ins filled and fails when `matchText` does not find it, when the breaks or edge spaces it already has would refuse every edit, or when it is longer than a submission takes (`scripts/lib/copy-sheet/reach.mts`). It cannot see how a component splits a line up; a shorter line that loses to another template is reached from All lines.
 
 ## Preview screens
 
