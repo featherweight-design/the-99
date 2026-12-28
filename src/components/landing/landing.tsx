@@ -71,7 +71,10 @@ function Hero({ commanders }: { commanders: readonly LandingCommander[] }) {
       <div className="relative md:col-start-1 md:row-start-1 md:self-end md:max-lg:max-w-[500px]">
         <HeroSideCards commanders={commanders} />
         <p className="anim-gentle-in m-0 font-sans text-[15px] italic text-[color:var(--accent-text)] md:text-[17px]" style={rise(0)}>{c.hero.kicker}</p>
-        <h1 id="landing-title" className="anim-gentle-in m-0 mt-[12px] flex min-h-[5lh] max-w-[262px] flex-col justify-end md:min-h-[4lh] text-balance font-display text-[31px] font-extrabold leading-[1.15] text-[color:var(--fg)] md:max-w-none md:text-[46px] md:leading-[1.1]" style={rise(1)}>
+        {/* The same four lines in every theme's face, so the page neither jumps on a theme change nor holds an empty line above a
+            narrow face's headline. The width is in `em` so one figure serves both sizes; Oil Haze's face is far wider, so it takes
+            its own, and a smaller size on phones to stay clear of the side cards. */}
+        <h1 id="landing-title" className="anim-gentle-in m-0 mt-[12px] flex min-h-[143px] max-w-[8.06em] flex-col justify-center md:min-h-[4lh] text-balance font-display text-[31px] font-extrabold leading-[1.15] text-[color:var(--fg)] [[data-theme=phyrexia]_&]:max-w-[10.8em] max-md:[[data-theme=phyrexia]_&]:text-[22px] max-md:[[data-theme=phyrexia]_&]:leading-[1.35] md:text-[46px] md:leading-[1.1]" style={rise(1)}>
           {c.hero.title}
         </h1>
         <p className="anim-gentle-in m-0 mt-[14px] text-pretty text-[15.5px] leading-[1.6] text-[color:var(--fg-body)] md:text-[17px]" style={rise(2)}>{c.hero.line}</p>
