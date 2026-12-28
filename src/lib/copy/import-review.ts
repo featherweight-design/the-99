@@ -88,7 +88,7 @@ export const importReviewCopy = {
     /** A file with no card row at all: empty, or every line unreadable. */
     noCards: {
       title: "No cards in this file",
-      body: "Every row was empty or unreadable. Export your collection again.",
+      body: "Every row was empty or unreadable. Please try to export your collection again.",
     },
     /** Every row was read and no name is in the card catalog: another language's names, or the wrong column headed Name. */
     noMatch: {
