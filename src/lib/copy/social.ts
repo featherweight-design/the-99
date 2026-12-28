@@ -295,7 +295,7 @@ export const socialCopy = {
     printingsFailed: "We couldn’t load its printings.",
     failed: "We couldn’t save your signature card. Try again.", // the picker's line under the press (W1)
     // Asked once (calls 4, 5): Home's first-run row and its strip. The row's title and the strip's link are `choose`.
-    rowSub: "Flaunt your favorite card with your Friends. Any card, any printing.",
+    rowSub: "Flaunt your favorite card with your friends. Any card, any printing.",
     /** The row once picked: the title is `title`, the line names the card. */
     doneLine: (card: string) => `${card}. Change it any time on Friends.`,
     doneAria: (card: string) => `Your signature card: ${card}. Change it any time on Friends`,

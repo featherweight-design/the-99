@@ -261,8 +261,8 @@ export const refreshCopy = {
     setupKicker: 'Make it yours · optional',
     step1Title: 'Add your collection',
     step1Body:
-      'Drop a CSV export from Moxfield, Archidekt, Deckbox or ManaBox. We read counts, sets and finishes.',
-    step1BodyShort: 'Drop a CSV export from Moxfield, Archidekt, Deckbox or ManaBox.',
+      'Drop a CSV export from Moxfield, Archidekt, Deckbox, or ManaBox. We read counts, sets, and finishes.',
+    step1BodyShort: 'Drop a CSV export from Moxfield, Archidekt, Deckbox, or ManaBox.',
     // While the embedded review is open, on the phone (first-run redesign D11, 5a). Drawn in mono
     // uppercase; the count is pinned to en-US like every figure here.
     // `rows` is null while the file is still being read: the line names the file alone until the count lands.
@@ -279,9 +279,9 @@ export const refreshCopy = {
     // import foot gone this card is the only place a first-run player learns import exists.
     step2Title: 'Pick a commander or import a deck',
     // Locked steps state what unlocks them. Not "coming soon", not blank.
-    step2Locked: 'Unlocked once you have a Collection',
+    step2Locked: 'Unlocked once you have a collection',
     step3Title: 'Build the 99',
-    step3Locked: 'Unlocked once you have a Collection',
+    step3Locked: 'Unlocked once you have a collection',
     // A locked rail or tab slot is a button that opens its note; the name says
     // it is locked and the note, its description, says why. The name does not
     // repeat the note (onboarding audit, correction 1).
@@ -299,10 +299,10 @@ export const refreshCopy = {
       goToStep1: 'Go to step 1',
       // Desktop only, under the first-run H1; the phone's bracket carries it. Collection is open at zero cards
       // (no-collection entry, call 6), so the page line names the three slots still locked.
-      pageLineOpen: 'Commanders, Discover and Decks open once your cards are in.',
+      pageLineOpen: 'Commanders, Discover, and Decks unlock once you’ve uploaded your collection.',
       // With the Commanders place on, Discover is not in the bar, so the line names only the slots the lock holds
       // there (menu and Home audit, erratum 1): only Commanders and Decks.
-      pageLineOpenPlace: 'Commanders and Decks unlocked once you\'ve uploaded your collection.',
+      pageLineOpenPlace: 'Commanders and Decks unlock once you’ve uploaded your collection.',
       // Outside first run there is no step 1, so the note's button names where the cards go (to /collection).
       addYourCards: 'Add your cards',
       // Appended to the note's sentence when the account has a deck: Decks is locked, Home's resume row is not.
