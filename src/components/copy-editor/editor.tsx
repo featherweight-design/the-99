@@ -199,7 +199,7 @@ function Body({
     return (
       <>
         <Head row={row} kind={`🔒 ${copyEditorCopy.readOnly.kind}`} onClose={onClose} />
-        <p className="mb-3 text-[14px] text-[color:var(--fg-muted)]">{row.text}</p>
+        <p className="mb-3 whitespace-pre-line text-[14px] text-[color:var(--fg-muted)]">{row.text}</p>
         <p className="mb-4 rounded-[10px] border border-[color:var(--border-strong)] px-3 py-2 text-[13px] text-[color:var(--fg-muted)]">{sentence(row.readOnly)}</p>
         <div className="flex justify-end gap-2 max-md:mt-auto">
           <button
@@ -230,7 +230,7 @@ function Body({
         return (
           <div key={r.key} className="mb-3">
             {label && (
-              <div className="mb-1 text-[12px] text-[color:var(--fg-muted)]">
+              <div className="mb-1 whitespace-pre-line text-[12px] text-[color:var(--fg-muted)]">
                 {label} · {t.nowIs(r.text)}
               </div>
             )}
@@ -238,7 +238,7 @@ function Body({
             {!multi && !isProse(r.key) && (
               <>
                 <div className="font-[family-name:var(--font-mono)] text-[10.5px] uppercase text-[color:var(--fg-faint)]">{t.now}</div>
-                <p className="mb-2 text-[14px] text-[color:var(--fg-muted)]">{r.text}</p>
+                <p className="mb-2 whitespace-pre-line text-[14px] text-[color:var(--fg-muted)]">{r.text}</p>
                 <div className="font-[family-name:var(--font-mono)] text-[10.5px] uppercase text-[color:var(--fg-faint)]">{t.new}</div>
               </>
             )}
@@ -269,7 +269,7 @@ function Body({
                 </div>
               ))}
               {isProse(r.key) && <div className="text-[color:var(--fg-muted)]">{t.paragraphs}</div>}
-              {!isProse(r.key) && next(r) !== r.text && c.problems.length === 0 && <div className="text-[color:var(--fg-muted)]">{t.preview(values[r.key])}</div>}
+              {!isProse(r.key) && next(r) !== r.text && c.problems.length === 0 && <div className="whitespace-pre-line text-[color:var(--fg-muted)]">{t.preview(next(r))}</div>}
             </div>
           </div>
         );
