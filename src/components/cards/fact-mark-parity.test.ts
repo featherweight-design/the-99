@@ -26,6 +26,7 @@ const EXEMPT = new Map([
   ["src/components/collection/quick-filter-strip.tsx", "every chip prints its fact's word and count beside the glyph, so a hover would repeat the label"],
   ["src/components/cards/card-detail-blocks.tsx", "the modal's Bracket facts block spells all three facts out in prose"],
   ["src/components/public/card-page.tsx", "the public card page's Bracket facts spell each fact out beside its glyph, as card details does"],
+  ["src/components/decks/stand-ins-sheet.tsx", "the line beside the glyph says the card is a Game Changer, and what that means here"],
   [
     "src/components/decks/finding-mark.tsx",
     "every mount names the fact in the next element — a climb figure, a finding, a receipt "
