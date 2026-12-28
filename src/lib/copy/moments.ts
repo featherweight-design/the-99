@@ -18,41 +18,41 @@ export const momentsCopy = {
 
   topOff: (open: number): MomentCopy => ({
     tool: "Top off",
-    line: `ranks cards for the last ${open} slots and selects the ones you own. Nothing is added until you say so.`,
+    line: `ranks cards for the last ${open} slots, prioritizing the ones you own. Nothing is added until you say so.`,
   }),
   suggestedChanges: {
     tool: "Suggested changes",
-    line: "is in Tuning now the deck is full. It reads your games and their notes, then offers swaps to choose from.",
+    line: "is in Tuning. It reads your games and their notes, then offers swaps to choose from.",
   },
   proposedCuts: (over: number): MomentCopy => ({
     tool: "Proposed cuts",
-    line: `counts where this deck runs long, free. Name the cuts to see the ${numberWord(over)}.`,
+    line: `helps you decide what to remove. Use it to see which ${numberWord(over)} should be cut.`,
   }),
   sampleHand: {
     tool: "Sample hand",
-    line: "deals 7 from this deck: mulligan, draw a few turns, and see how often it finds its lands. Free.",
+    line: "deals 7 from this deck: mulligan, draw a few turns, and see how often it finds its lands.",
   },
   manaBalance: {
     tool: "Mana Balance",
-    line: "counts every source of each color against what your spells ask for. Free.",
+    line: "counts every source of each color against the mana costs of your cards.",
   },
   standIns: (limit: string): MomentCopy => ({
     tool: "Cheaper stand-ins",
-    line: `for a card over your ${limit} limit. Press ⇄ to see what does the same job for less.`,
+    line: `for a card over your ${limit} limit. Press ⇄ to see what cards can do a similar job for less.`,
   }),
-  friendSpares: { tool: "A friend has a spare", line: "of this card. Press to see who, before you buy." },
+  friendSpares: { tool: "A friend has a spare", line: "of this card. Press to see who before you buy." },
   cardAssignments: {
     tool: "Short",
     line: "means another deck holds a copy this one needs. You pick which keeps it when you commit.",
   },
   findADeck: {
     tool: "Find a deck",
-    line: "reads your decks for the one this card fits best. You own it and no deck uses it yet.",
+    line: "reads your decks to see where this card would be the best fit.",
   },
-  wishlist: { tool: "Wishlist", line: "keeps cards you want outside any deck. A card leaves the list once you own it." },
+  wishlist: { tool: "Wishlist", line: "keeps a running list of your chase cards. Once you add one to your collection, it leaves the list." },
   matchups: {
     tool: "Matchups",
-    line: "splits your games by the commander, colors or friend across the table. Counts, never a rate.",
+    line: "splits your games by the commander, colors, or opponents.",
   },
   // M11: the bubble sits on the Friends slot in the bar itself, so it names no menu.
   friendsAfterGameBar: {
@@ -72,9 +72,9 @@ export const momentsCopy = {
     tool: "Stats",
     line: "puts every deck side by side: when each was last played, its bracket and colors, and the cards they share.",
   },
-  precons: { tool: "Own a precon?", line: "Start from it. Every precon shows how many of its cards you already own." },
+  precons: { tool: "Own a precon?", line: "Start a deck with it. Every precon shows how many of its cards you already own." },
   collectionSync: {
     tool: "Sync",
-    line: "merges this file with what you changed here, card by card, and asks only where both moved.",
+    line: "merges this file with what you changed in The 99, card by card, and only calls out the differences.",
   },
 } as const;
