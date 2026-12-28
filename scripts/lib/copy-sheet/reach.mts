@@ -23,7 +23,8 @@ export function outOfReach(rows: readonly CopyRow[]): string[] {
     if (r.readOnly || own(r.text) < MIN_LETTERS) continue;
     // A piece is drawn a paragraph at a time; any one of them opens it.
     const drawn = isProse(r.key) ? r.text.split("\n\n")[0] : r.text.replace(/\{[^{}]+\}/g, SAMPLE);
-    if (!matchText(index, drawn).some((m) => m.row.key === r.key)) out.push(`${r.key}: not found on the page`);
+    // A piece of a longer line opens with that line, and is matched alone only when no whole line fits.
+    if (!r.part && !matchText(index, drawn).some((m) => m.row.key === r.key)) out.push(`${r.key}: not found on the page`);
     if (r.text.length > (isProse(r.key) ? MAX_PROSE : MAX_TEXT)) out.push(`${r.key}: too long to submit an edit to`);
     // One letter doubled. A wording rule (a cap, a spelling) may refuse it and pass a better edit; a break or an edge space the
     // line already has would refuse them all.
