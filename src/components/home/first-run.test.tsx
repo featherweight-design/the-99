@@ -81,21 +81,21 @@ describe("FirstRunChecklist", () => {
 
   it("says what each locked step is waiting for", () => {
     render(<FirstRunChecklist />);
-    expect(screen.getByText(refreshCopy.firstRun.step2Locked)).toBeInTheDocument();
-    expect(screen.getByText(refreshCopy.firstRun.step3Locked)).toBeInTheDocument();
+    // Both steps say the same thing, so the line is there twice.
+    expect(refreshCopy.firstRun.step3Locked).toBe(refreshCopy.firstRun.step2Locked);
+    expect(screen.getAllByText(refreshCopy.firstRun.step2Locked)).toHaveLength(2);
   });
 
   it("names each locked step in the accessibility tree, not just on a div", () => {
     render(<FirstRunChecklist />);
     // A role, because a name on a generic names nothing: without it a
     // screen-reader user hears the step's title and never that it is locked.
-    // Each step's name is its own reason — step 3 waits on a commander, not on
-    // the collection.
+    // Each step's name carries its own reason.
     expect(
-      screen.getByRole("group", { name: "Pick a commander or import a deck Opens once your cards are in" }),
+      screen.getByRole("group", { name: "Pick a commander or import a deck Unlocked once you have a collection" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("group", { name: "Build the 99 Opens once you pick a commander" }),
+      screen.getByRole("group", { name: "Build the 99 Unlocked once you have a collection" }),
     ).toBeInTheDocument();
   });
 
@@ -272,7 +272,7 @@ describe("FirstRunChecklist · Choose your news (menu and Home PR 6)", () => {
     expect(document.querySelector("[data-first-run-news]")).toBeNull();
     unmount();
     render(<FirstRunChecklist news />);
-    const row = screen.getByRole("link", { name: /Choose your news/ });
+    const row = screen.getByRole("link", { name: /Choose your notifications/ });
     expect(row).toHaveAttribute("href", NEWS_SETTINGS_HREF);
     expect(row.parentElement?.lastElementChild).toBe(row);
   });
@@ -281,7 +281,7 @@ describe("FirstRunChecklist · Choose your news (menu and Home PR 6)", () => {
     saveKinds.mockClear();
     nav.refresh.mockClear();
     render(<FirstRunChecklist news newsOffer={["new-set", "price-drop"]} />);
-    expect(screen.queryByRole("link", { name: /Choose your news/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Choose your notifications/ })).toBeNull();
     const row = document.querySelector("[data-first-run-news]")!;
     expect(row.getAttribute("data-news-pick")).toBe("closed");
     expect(row.parentElement?.lastElementChild).toBe(row);
@@ -301,7 +301,7 @@ describe("FirstRunChecklist · Choose your news (menu and Home PR 6)", () => {
 
   it("stays the link to Settings once the reader has chosen (no offer)", () => {
     render(<FirstRunChecklist news newsOffer={null} />);
-    expect(screen.getByRole("link", { name: /Choose your news/ })).toHaveAttribute("href", NEWS_SETTINGS_HREF);
+    expect(screen.getByRole("link", { name: /Choose your notifications/ })).toHaveAttribute("href", NEWS_SETTINGS_HREF);
     expect(screen.queryByRole("button", { name: feedCopy.home.offer.pick })).toBeNull();
   });
 
