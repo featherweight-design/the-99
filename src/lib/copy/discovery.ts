@@ -255,11 +255,11 @@ export const tourCopy = {
     collection: {
       place: 'Collection',
       title: 'Start with what you own',
-      body: 'Everything here is built from your collection. Drop in a file from ManaBox, Moxfield, Archidekt or Deckbox.',
+      body: 'Everything here is built from your collection, so drop in a file from ManaBox, Moxfield, Archidekt, or Deckbox to get started. You can upload a new file when it changes or use The 99 as your collection’s new home.',
       /** The middle part is the shipped `Precons I own`, drawn in `--fg` 600. */
       precons: { lead: 'No file?', rest: 'adds every card in the boxes you have. Scan your cards or Add cards by hand to add your collection manually.' },
       /** The tour taken again with the nav unlocked (R3·2); a locked dashboard keeps `body`. /copy-review 2026-10-17. */
-      replayBody: 'Everything here is built from your collection, so drop in a file to get started. You can upload a new file when it changes or use The 99 as your collection’s new home.',
+      replayBody: 'Everything here is built from your collection. Drop in a new file whenever it changes.',
     },
     commanders: {
       place: 'Commanders',
