@@ -211,7 +211,10 @@ export const socialCopy = {
     unseen: "new",
     tradeTitle: (friend: string | ThirdPartyName, card: string) => personText`${friend} has a spare ${card}`,
     tradeDetail: (friend: string | ThirdPartyName, pods: readonly ThirdPartyName[]) =>
-      personText`It’s on your wishlist. ${friend} shares spares with ${joinNames(pods)}.`,
+      // No pod when the friend shares directly with the reader.
+      pods.length === 0
+        ? personText`It’s on your wishlist. ${friend} shares spares with you.`
+        : personText`It’s on your wishlist. ${friend} shares spares with ${joinNames(pods)}.`,
     /** The link to the friend's Spares tab; the board's trailing `›` is drawn apart, hidden from a screen reader. */
     seeSpares: (friend: string | ThirdPartyName) => personText`See ${friend}’s spares`,
     /** With spare requests on, the link opens that card's spares sheet with Ask (signature card call 9). */

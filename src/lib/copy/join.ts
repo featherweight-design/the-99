@@ -58,7 +58,7 @@ export const inviteOnlyCopy = {
   title: "The 99 is invite-only during beta testing",
   body: ["If you know someone who has access, you can ask them to send you an invite. They’ll find ", { em: "Invite someone new" }, " on the Friends page."] as Parts,
   signIn: "Sign in",
-  fine: "Have an invitation email? Open its link to make your account.",
+  fine: "Saw our flyer? Scan its QR code to join.\nHave an invitation email? Open its link to create your account.",
 } as const;
 
 /**
@@ -189,6 +189,6 @@ export const signUpCopy = {
   /** R2, and the landing while the ticket is checked. */
   checking: "Checking your invitation…",
   googleHint: (email: string) => `Use the Google account for ${email}.`,
-  refusedTitle: "This invitation link doesn’t work",
-  refusedBody: "It may have been used already or it may have expired. If you’ve already created your account, you can sign in. Otherwise, ask the friend who invited you to send a new one.",
+  refusedTitle: "This link doesn’t work",
+  refusedBody: "It may have been used already or it may have expired. If you’ve already created your account, you can sign in. Otherwise, scan the flyer again or ask the friend who invited you to send a new one.",
 } as const;

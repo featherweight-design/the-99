@@ -39,7 +39,7 @@ import type { DemoCardHost as DemoCardHostComponent, StepBody as StepBodyCompone
 import type { DemoOpened } from "./demo-card-host";
 import type { DemoDeckRole } from "./demo-detail";
 import { FadingImg } from "../../ui/hydrated-art";
-import { LaunchPanel } from "../launch-panel";
+import { LaunchPanel, useOpenSignUp } from "../launch-panel";
 import { Lead, Section } from "../section";
 import { GUIDED_V2_UNITS } from "../../../lib/guided/constants";
 import { useMinWidth } from "../../ui/use-min-width";
@@ -205,6 +205,7 @@ export function Demo({ art, publicPages, upgrade, guided = null }: { art: readon
   const total = steps.length;
   /** The number the step modules know a dialog step by. */
   const canon = useCallback((index: number) => steps[index]?.at ?? index, [steps]);
+  const openSignUp = useOpenSignUp();
   const [phase, setPhase] = useState<Phase>({ kind: "start" });
   // The fixture and the steps' component, set together once both chunks have landed (`Start`); a step is drawn only with both.
   const [loadedApp, setLoadedApp] = useState<LoadedApp | null>(null);
@@ -508,7 +509,7 @@ export function Demo({ art, publicPages, upgrade, guided = null }: { art: readon
             <Fan images={fanOf(art, "end")} />
             <div className="flex min-w-0 flex-1 flex-col items-stretch gap-[12px] self-stretch lg:self-auto">
               <h3 ref={heading} tabIndex={-1} className={`${HEADING} text-[21px]`}>{c.end.title(DEMO_PLAYER)}</h3>
-              <p className="m-0 text-[14.5px] leading-[1.6] text-[color:var(--fg-body)]">{c.end.lead}</p>
+              <p className="m-0 text-[14.5px] leading-[1.6] text-[color:var(--fg-body)]">{openSignUp ? c.end.lead : c.end.leadInviteOnly}</p>
               {skipped !== null ? (
                 <p className="m-0 text-[13px] text-[color:var(--fg-muted)]" data-testid="demo-skipped">
                   {c.end.skipped(skipped + 1, total)}{" "}

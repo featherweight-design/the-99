@@ -73,8 +73,8 @@ try {
       if ((await email.inputValue()) !== "synthetic-probe@example.invalid") throw new Error("the email field did not take input");
       // Never pressed: the Send code button stays unclicked.
     } else {
-      // The refusal card names no one: today "This invite QR no longer works", and "This invitation link doesn’t work" for an invite token.
-      await page.getByText(/This invite QR no longer works|This invitation link doesn’t work/).first().waitFor({ state: "visible", timeout: STEP_TIMEOUT });
+      // The refusal card names no one: today "This invite QR no longer works", and "This link doesn’t work" for an invite token.
+      await page.getByText(/This invite QR no longer works|This (invitation )?link doesn’t work/).first().waitFor({ state: "visible", timeout: STEP_TIMEOUT });
     }
   });
 } catch (error) {

@@ -145,7 +145,7 @@ describe("/sign-up", () => {
     render(await SignUpPage(NONE));
     expect(screen.getByRole("heading", { name: inviteOnlyCopy.title })).toBeTruthy();
     expect(screen.getByRole("button", { name: inviteOnlyCopy.signIn })).toBeTruthy();
-    expect(screen.getByText(inviteOnlyCopy.fine)).toBeTruthy();
+    expect(screen.getByText(inviteOnlyCopy.fine, { normalizer: (text) => text })).toBeTruthy();
   });
 
   it("draws the three-back fan, the front back carrying the word, aria-hidden", async () => {

@@ -67,6 +67,11 @@ export function useListed(): string | null {
   return shared.listed;
 }
 
+/** Whether anyone can make an account, as the page around the panel was told. */
+export function useOpenSignUp(): boolean {
+  return !!useContext(Launch)?.open;
+}
+
 /** The list's answer: the check, `You’re on the list` and the address. The caller owns the frame and its `role="status"`. */
 export function LaunchSent({ email }: { email: string }) {
   return (
@@ -226,7 +231,7 @@ export function LaunchPanel({ invitationLine = true, column = false }: { invitat
         <LaunchForm column={column} />
       </div>
       {invitationLine ? (
-        <p className="m-0 mt-[10px] font-mono text-[11.5px] leading-[1.55] text-[color:var(--fg-faint)]">{c.fine}</p>
+        <p className="m-0 mt-[10px] whitespace-pre-line font-mono text-[11.5px] leading-[1.55] text-[color:var(--fg-faint)]">{c.fine}</p>
       ) : null}
     </section>
   );
