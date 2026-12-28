@@ -37,7 +37,7 @@ export const helpMeChooseCopy = {
   intake: {
     title: "Help me choose",
     back: "‹ New deck", // canvas
-    sub: "Say as much or as little as you like. Every answer is optional, and the more you give, the closer the fit.",
+    sub: "Say as much or as little as you like. Every answer is optional. The more details you provide, the closer the match.",
     subPhone: "Every answer is optional.",
     // The free-text box, last in the form (the read addendum R1, `the read · copy strings.ts`).
     // Its text is never turned into answers: with a credit free it is read by the model on submit.
@@ -45,7 +45,7 @@ export const helpMeChooseCopy = {
       label: "Anything else?",
       optional: "optional",
       placeholder: "e.g. something scary and a little nasty, or a Landfall deck unlike the ones I’ve built",
-      caption: "Describe the deck in your own words: how it should feel, or how it should differ from decks you’ve built. Leave it empty and the answers above search on their own, for free.",
+      caption: "1 credit · Use this to describe the deck in your own words for better results: What’s the play style? Should it be different from your existing decks? etc.",
       captionFilled: "Read against every commander your answers allow, and your decks’ commanders and themes. It uses a credit when you press Find commanders.",
       captionSpent: "Kept here for when a credit comes back.",
       spentLine: (standing: string) => `Won’t be read: ${standing}.`,
@@ -67,7 +67,7 @@ export const helpMeChooseCopy = {
     colorsExactly: (colorNames: string) => `Exactly ${colorNames}, nothing more.`,
     colorsJoin: (names: readonly string[]) => names.join(" and "), // HANDOFF §2
     theme: "Theme", // canvas
-    themeCaption: "EDHREC’s themes. Pick more than one if you like.",
+    themeCaption: "EDHREC’s themes. Pick one or many.",
     themePlaceholder: "Add a theme…",
     themeAnother: "Add another…", // canvas
     themeCount: (commanderCount: number) => plural(commanderCount, "commander", "commanders"), // canvas
@@ -76,14 +76,14 @@ export const helpMeChooseCopy = {
     pool: "Cards for the 99",
     poolAny: "Any cards",
     poolOwn: "Only cards I own",
-    poolCaptionAny: "Owned or not. The budget caps what you’d buy.",
+    poolCaptionAny: "Owned or not. The budget will cap what you’d buy.",
     poolCaptionOwn: "The 99 comes from your collection. The commander can still be one you’d buy, and it’s priced on its own.",
     // Audit 8: a card asked for that the fill buys (unowned, or every copy held) is priced with the
     // commander, so the addendum's "commander only" names it.
     budgetCaptionOwn: "With the 99 from your cards, this caps the commander and any card you ask for that you’d have to buy. It never ranks.",
     // Three-answers addendum §2: the Sets answer.
     sets: "Sets",
-    setsCaption: "Only commanders printed in one of these. Leave it empty for every set.",
+    setsCaption: "Only search commanders printed in one of the selected sets.",
     removeSet: (name: string) => `Remove ${name}`, // eng: the chip's ✕, spoken
     // Three-answers addendum §1: how two or more themes join.
     themeJoin: {
@@ -95,7 +95,7 @@ export const helpMeChooseCopy = {
     },
     budget: "Budget", // canvas
     budgetPlaceholder: "No cap",
-    budgetCaption: "The most you would spend on cards you don’t own. It caps the fill and never ranks.",
+    budgetCaption: "The most you would spend in total on cards you don’t own.",
     bracket: "Bracket", // canvas
     bracketAny: "Any", // canvas
     bracketNone: "No preference: every bracket.",

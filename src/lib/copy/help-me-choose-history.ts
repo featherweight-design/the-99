@@ -23,7 +23,7 @@ export const helpMeChooseHistoryCopy = {
     head: "No runs yet",
     body: "When you describe a deck in “Anything else?”, its answer is kept here.",
   },
-  foot: "Kept on your account. Opening a run uses no credit.",
+  foot: "Referencing historical runs never uses credits.",
   more: "Show 20 more",
   moreFailed: "Couldn’t load more runs. Try again.",
   loadFailed: { tag: "Couldn’t load", body: "Your past runs didn’t load. They’re kept; only the list failed to arrive." },
