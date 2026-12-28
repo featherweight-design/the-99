@@ -741,7 +741,7 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
         id: "mana",
         region: "decks/analysis/mana",
         lead: "Mana Balance",
-        rest: " counts every source of each color against what your spells ask for. It’s free to run.",
+        rest: " counts every source of each color against the mana costs of your cards. It’s free to run.",
         flag: "MANA_BALANCE_ENABLED",
         since: 16,
         legacy: ["mana-balance"],

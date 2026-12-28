@@ -46,7 +46,7 @@ export const tuningHubCopy = {
     },
     mana: {
       name: "Mana Balance",
-      purpose: "Counts every source of each color against what your spells ask for.",
+      purpose: "Counts every source of each color against the mana costs of your cards.",
       /** Mana Balance has no Look deeper (tier 2 is a later sub-project), so the pill says free. */
       cost: "free",
     },

@@ -34,7 +34,7 @@ export const momentsCopy = {
   },
   manaBalance: {
     tool: "Mana Balance",
-    line: "counts every source of each color against the CMC of your cards.",
+    line: "counts every source of each color against the mana costs of your cards.",
   },
   standIns: (limit: string): MomentCopy => ({
     tool: "Cheaper stand-ins",
@@ -47,9 +47,9 @@ export const momentsCopy = {
   },
   findADeck: {
     tool: "Find a deck",
-    line: "reads your decks to see where this one would be the best fit.",
+    line: "reads your decks to see where this card would be the best fit.",
   },
-  wishlist: { tool: "Wishlist", line: "keeps a running list of your chase cards. Once you add it to your collection, it leaves the list." },
+  wishlist: { tool: "Wishlist", line: "keeps a running list of your chase cards. Once you add one to your collection, it leaves the list." },
   matchups: {
     tool: "Matchups",
     line: "splits your games by the commander, colors, or opponents.",
