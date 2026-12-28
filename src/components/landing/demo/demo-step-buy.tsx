@@ -26,10 +26,12 @@ import { isShoppingCard, shoppingCopies } from "../../../lib/decks/shopping";
 import { recommendationsCopy } from "../../../lib/copy/recommendations";
 import type { Allowance } from "../../../lib/model/allowance-rule";
 import { spareCopy } from "../../../lib/copy/social";
+import { swapToolsCopy } from "../../../lib/copy/swap-tools";
 import { SPARE_REQUEST_DAYS } from "../../../lib/social/spare-request-rules";
 import { demoSparesOf } from "../../../lib/social/demo-friends";
 import type { AskStateLine } from "../../../lib/social/spare-requests";
-import { SwapToolsProvider, useSwapTools } from "../../../lib/swaps/context";
+import { SwapToolsProvider, useSwapTools, type SwapReceipt } from "../../../lib/swaps/context";
+import type { StandInRow } from "../../../lib/swaps/sheet-model";
 import { reveal } from "../../../lib/ui/reveal";
 import type { DemoBuyWays } from "../../../lib/demo/project-buy-ways";
 import type { DemoDeck } from "../../../lib/demo/project-decks";
@@ -55,7 +57,6 @@ const NO_IDS: ReadonlySet<string> = new Set();
 /** The row's press, as the app draws it (`OtherWaysFace`), over the demo's own sheet: only a card the sheet can open on has one. */
 function DemoOtherWays({ card, openStandIns, standInAria, limitFigure, className = "", oneLine }: ComponentProps<DeckRowWiring["OtherWaysPress"]>) {
   const ctx = usePageSpares();
-  const tools = useSwapTools();
   const sheet = useContext(SheetContext);
   if (!sheet?.ways.has(card.oracleId) || !openStandIns) return null;
   const spare = ctx?.byCard.has(card.oracleId) ?? false;
@@ -66,9 +67,13 @@ function DemoOtherWays({ card, openStandIns, standInAria, limitFigure, className
       type="button"
       data-testid="other-ways"
       aria-label={why ? spareCopy.request.markAria(base, why) : base}
-      aria-expanded={tools?.standIns?.oracleId === card.oracleId}
+      data-oracle-id={card.oracleId}
+      aria-expanded={sheet.openId === card.oracleId}
       aria-controls={sheet.id}
-      onClick={openStandIns}
+      onClick={() => {
+        openStandIns();
+        sheet.onPress();
+      }}
       className={`flex flex-none cursor-pointer items-center justify-center border-0 bg-transparent p-0 ${TOUCH_HIT} ${className}`}
     >
       <OtherWaysFace swap spare={spare} mark={cardMark(ctx?.requests?.asksFor(card.oracleId) ?? [])} oneLine={oneLine} />
@@ -76,8 +81,8 @@ function DemoOtherWays({ card, openStandIns, standInAria, limitFigure, className
   );
 }
 
-/** The cards the sheet can open on, and the sheet's element. */
-const SheetContext = createContext<{ ways: ReadonlySet<string>; id: string } | null>(null);
+/** The cards the sheet can open on, the one it stands open on, its element, and a press on a row. */
+const SheetContext = createContext<{ ways: ReadonlySet<string>; openId: string | undefined; id: string; onPress: () => void } | null>(null);
 /** The app's rows with the demo's one live press: every write stays inert (`INERT_ROW_WIRING`). */
 const BUY_WIRING: DeckRowWiring = { ...INERT_ROW_WIRING, OtherWaysPress: DemoOtherWays };
 
@@ -131,15 +136,38 @@ function ShoppingList({ deck, ways }: { deck: DemoDeck; ways: DemoBuyWays }) {
   const open = listed.find((c) => c.oracleId === openId);
   /** In the section the open card is in, the last row the sheet can open on. */
   const lastWithWays = (cards: readonly DeckDetailCard[]) => (open && cards.includes(open) ? cards.findLast((c) => Object.hasOwn(ways.cards, c.oracleId)) : undefined);
-  const pressed = tools.standIns;
-  // A press on a row brings its sheet into view; standing open on arrival, it moves nothing.
+  // A press on a row brings its sheet into view, a second press on the same row too; standing open on arrival, it moves nothing.
+  const [presses, setPresses] = useState(0);
   useEffect(() => {
-    if (pressed && sheetRef.current) return reveal(sheetRef.current, "nearest");
-  }, [pressed]);
-  const sheets = useMemo(() => ({ ways: new Set(Object.keys(ways.cards)), id: sheetId }), [ways, sheetId]);
+    if (presses > 0 && sheetRef.current) return reveal(sheetRef.current, "nearest");
+  }, [presses]);
+  const sheets = useMemo(() => ({ ways: new Set(Object.keys(ways.cards)), openId, id: sheetId, onPress: () => setPresses((n) => n + 1) }), [ways, openId, sheetId]);
+  // Take and Undo swap each take away the button pressed, so focus lands on what replaced it, as the app's sheet lands it.
+  const listRef = useRef<HTMLDivElement>(null);
+  const landOn = useRef<(() => HTMLElement | null | undefined) | null>(null);
+  useEffect(() => {
+    const target = landOn.current;
+    landOn.current = null;
+    const active = document.activeElement;
+    if (!target || (active && active !== document.body && active.isConnected)) return;
+    target()?.focus({ preventScroll: true });
+  }, [tools.receipts]);
+  const take = (card: DeckDetailCard, row: StandInRow) => {
+    landOn.current = () => sheetRef.current?.querySelector<HTMLElement>("[data-testid=stand-in-taken]");
+    tools.addReceipt({ swapId: `demo-${card.oracleId}`, deckId: deck.id, cutOracleId: card.oracleId, cut: card.name, add: row.name, cutCard: card, free: row.free, cutLeft: 0 });
+    tools.announce(swapToolsCopy.announce.taken(card.name, row.name));
+  };
+  const undo = (receipt: SwapReceipt, from: "sheet" | "list") => {
+    landOn.current = () =>
+      from === "list"
+        ? listRef.current?.querySelector<HTMLElement>(`[data-testid=other-ways][data-oracle-id="${receipt.cutOracleId}"]`)
+        : [...(sheetRef.current?.querySelectorAll<HTMLElement>("button") ?? [])].find((b) => b.getAttribute("aria-label") === swapToolsCopy.sheet.takeAria(receipt.add, receipt.cut));
+    tools.dropReceipt(receipt.swapId);
+    tools.announce(swapToolsCopy.announce.undone(receipt.cut, receipt.add));
+  };
   return (
     <SheetContext.Provider value={sheets}>
-      <div data-testid="demo-shopping">
+      <div ref={listRef} data-testid="demo-shopping">
         <DemoHead deckName={deck.deckName} />
         <div className={`${KEY_BOX} mb-[14px]`}>
           <ShoppingKey shoppingCount={shoppingCopies(buying)} rowMarks={key} />
@@ -153,7 +181,7 @@ function ShoppingList({ deck, ways }: { deck: DemoDeck; ways: DemoBuyWays }) {
                 return (
                   <Fragment key={card.oracleId}>
                     {receipt ? (
-                      <SwapReceiptLine receipt={receipt} onUndo={() => tools.dropReceipt(receipt.swapId)} />
+                      <SwapReceiptLine receipt={receipt} onUndo={() => undo(receipt, "list")} />
                     ) : (
                       <DecklistRow deckId={deck.id} card={card} siblings={deck.siblings} newestAsOf={deck.newestAsOf} inShopping hideRemove />
                     )}
@@ -170,8 +198,8 @@ function ShoppingList({ deck, ways }: { deck: DemoDeck; ways: DemoBuyWays }) {
                           newestAsOf={deck.newestAsOf}
                           listAsOf={ways.newestAsOf}
                           taken={ways.cards[open.oracleId].picks.find((r) => r.name === taken.get(open.oracleId)?.add)?.oracleId ?? null}
-                          onTake={(row) => tools.addReceipt({ swapId: `demo-${open.oracleId}`, deckId: deck.id, cutOracleId: open.oracleId, cut: open.name, add: row.name, cutCard: open, free: row.free, cutLeft: 0 })}
-                          onUndo={() => tools.dropReceipt(`demo-${open.oracleId}`)}
+                          onTake={(row) => take(open, row)}
+                          onUndo={() => undo(taken.get(open.oracleId)!, "sheet")}
                         />
                       </div>
                     ) : null}

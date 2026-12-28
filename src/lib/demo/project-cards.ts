@@ -39,7 +39,7 @@ export const CARD_CHUNK_BUDGETS: Record<DemoCardChunk, number> = {
   // Measured 2026-11-11 on the fixture after the A2 trims and the stages-shape Overview regenerated (lane 02's export, 124 cards:
   // Top off's first 5, Which deck's named cards): bytes, then gzipped.
   binder: 78_000, // 74,253, 17,571 (24 cards)
-  played: 482_600, // 459,601, 117,019 (74 cards; the basic Mountain's printings are 62 KB of it)
+  played: 423_000, // 402,779, 98,545 (64 cards, 2026-12-28; the basic Mountain's printings are 62 KB of it)
   over: 27_000, // 25,694, 5,423 (5 cards)
   under: 121_000, // 115,175, 23,618 (30 cards, 11 of them the Buy step's: the cards its sheet opens on and their picks)
   // Measured 2026-11-21 with the first Precon Upgrade run exported (14 swaps on Prismari Artistry; 148 cards in all), each figure plus about 5%.
@@ -47,7 +47,7 @@ export const CARD_CHUNK_BUDGETS: Record<DemoCardChunk, number> = {
   // Measured 2026-12-23 with the Guided build step's example (75 cards of its own; three basics' printings are 190 KB of it), plus about 5%.
   guided: 604_000, // 575,245, 147,040 (75 cards)
   // Measured 2026-12-27 with the "More interaction" Suggested changes run, which moved a collection card into it, and again with Through the Breach, plus about 5%.
-  shared: 78_200, // 74,434, 26,368 (14 cards: the cards Which deck's panel names, and those the upgrade's, Suggested changes' and the Guided build example's cards share with other steps, Sol Ring's printings the largest)
+  shared: 80_400, // 76,535, 26,786 (15 cards: the cards Which deck's panel names, and those the upgrade's, Suggested changes' and the Guided build example's cards share with other steps, Sol Ring's printings the largest)
 };
 
 /**
