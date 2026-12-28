@@ -290,7 +290,7 @@ describe("7j: nothing fits", () => {
     );
     const link = screen.getByRole("link", { name: helpMeChooseCopy.readAs.change });
     expect(link.getAttribute("href")).toBe("/decks/new/choose?w=something+scary");
-    expect(screen.getByTestId("read-widen").textContent).toBe("Change answers to let it look wider, for instance with more colors.");
+    expect(screen.getByTestId("read-widen").textContent).toBe(`Change answers ${helpMeChooseCopy.read.emptyWiden}`);
     expect(screen.getByTestId("read-line").textContent).toBe("No credit used · 8 of 10 left");
     expect(screen.queryByRole("button")).toBeNull();
     noReadIt();
