@@ -225,6 +225,24 @@ describe("groupByRole", () => {
     expect(result[0][1][0].name).toBe("Bear");
   });
 
+  it("lists a labeled card under the first role its label names, whatever its text reads as (issue 3899)", () => {
+    // A land-backed modal card: the classifier read ramp off the back, the label says removal.
+    const cards = [
+      makeCard({ oracleId: "sink", name: "Sink Fixture // Springs Fixture", typeLine: "Instant // Land", cardTypeGroup: "Instants", role: "ramp" }),
+      makeCard({ oracleId: "idle", name: "Idle Fixture", typeLine: "Creature", cardTypeGroup: "Creatures", role: "draw" }),
+      makeCard({ oracleId: "bare", name: "Bare Fixture", typeLine: "Artifact", cardTypeGroup: "Artifacts", role: "ramp" }),
+      makeCard({ oracleId: "land", name: "Land Fixture", typeLine: "Land", cardTypeGroup: "Lands", role: "land" }),
+    ];
+    const groups = groupByRole(cards, undefined, { sink: ["removal"], idle: ["protection"], land: ["ramp"] });
+    expect(groups.map(([label, group]) => [label, group.map((c) => c.oracleId)])).toEqual([
+      ["Ramp", ["bare"]],
+      ["Removal", ["sink"]],
+      ["Land", ["land"]],
+      [addPanelCopy.shelf.labels.other, ["idle"]],
+    ]);
+    expect(groupByRole(cards.slice(0, 1), undefined, null)[0][0]).toBe("Ramp");
+  });
+
   it("within a group cards are sorted by name ASC", () => {
     const cards = [
       makeCard({ name: "Zenith", typeLine: "Sorcery", cardTypeGroup: "Sorceries", role: "ramp" }),

@@ -25,6 +25,7 @@ import { loadPrices, pricesForDeck, type PriceRead } from "./price-query";
 import type { Store } from "../stores/rows";
 import { formatCents, formatPriceFigure, priceState, summarisePrices } from "./price";
 import { newestVersion, versionCards } from "./versions";
+import { castFaceText } from "../cards/facet";
 import { isBasicLand, type DeckDetailCard } from "./grouping";
 import { cardTypeGroup, primaryRole } from "./read";
 import { commanderMoved } from "../commander-change/pending";
@@ -498,12 +499,13 @@ export async function loadVersionShape(versionId: string): Promise<ShapeCard[]> 
     cmc: cards.cmc,
     oracleText: cards.oracleText,
     keywords: cards.keywords,
+    layout: cards.layout,
   }).from(deckVersionCards)
     .innerJoin(cards, eq(cards.oracleId, deckVersionCards.oracleId))
     .where(eq(deckVersionCards.versionId, versionId));
   return rows.map((r) => ({
     oracleId: r.oracleId, name: r.name,
-    role: primaryRole(r), quantity: r.quantity, typeLine: r.typeLine, cmc: r.cmc,
+    role: primaryRole({ ...r, oracleText: castFaceText(r.oracleText, r.layout) }), quantity: r.quantity, typeLine: r.typeLine, cmc: r.cmc,
   }));
 }
 
@@ -524,12 +526,13 @@ export async function loadDraftShape(deckId: string): Promise<ShapeCard[]> {
     cmc: cards.cmc,
     oracleText: cards.oracleText,
     keywords: cards.keywords,
+    layout: cards.layout,
   }).from(deckCards)
     .innerJoin(cards, eq(cards.oracleId, deckCards.oracleId))
     .where(eq(deckCards.deckId, deckId));
   return rows.map((r) => ({
     oracleId: r.oracleId, name: r.name,
-    role: primaryRole(r), quantity: r.quantity, typeLine: r.typeLine, cmc: r.cmc,
+    role: primaryRole({ ...r, oracleText: castFaceText(r.oracleText, r.layout) }), quantity: r.quantity, typeLine: r.typeLine, cmc: r.cmc,
   }));
 }
 
@@ -608,7 +611,7 @@ export async function loadDraftRows(
       name: name.name,
       typeLine: name.typeLine,
       cardTypeGroup: cardTypeGroup(name.typeLine),
-      role: primaryRole({ ...detail, typeLine: name.typeLine }),
+      role: primaryRole({ ...detail, oracleText: castFaceText(detail.oracleText, detail.layout), typeLine: name.typeLine }),
       cmc: name.cmc,
       // A basic land is owned, whatever the collection says. The column is the
       // one thing standing between a basic row and a buy tag —

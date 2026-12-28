@@ -13,6 +13,7 @@ import { isGameCardWhere } from "../../../lib/cards/game-card-where";
 import { withinColorIdentity } from "../../../lib/cards/identity-where";
 import type { Availability } from "../../../lib/decks/availability";
 import { loadAvailability } from "../../../lib/decks/availability-query";
+import { castFaceText } from "../../../lib/cards/facet";
 import type { DeckDetailCard } from "../../../lib/decks/grouping";
 import { cardTypeGroup, primaryRole } from "../../../lib/decks/read";
 import { reportSurvived } from "../../../lib/sentry/survived";
@@ -124,7 +125,7 @@ export async function searchCards(
       .select({
         oracleId: cards.oracleId, name: cards.name, typeLine: cards.typeLine,
         ownedQty: ownedQtySql,
-        oracleText: cards.oracleText, keywords: cards.keywords,
+        oracleText: cards.oracleText, keywords: cards.keywords, layout: cards.layout,
         imageUri: cards.imageUri, manaCost: cards.manaCost, cmc: cards.cmc,
         flavorName: flavorHits.flavorName,
         gameChanger: cards.gameChanger,
@@ -187,7 +188,7 @@ export async function searchCards(
     // unowned card opens on). Fail-soft inside `chainArt`.
     storeRead.then((store) => chainArt(userId, deckId ?? null, rows.map((r) => r.oracleId), store)),
   ]);
-  return rows.map(({ oracleText, keywords, gameChanger, gameChangerCategory, massLandDenial, extraTurn, ...row }) => ({
+  return rows.map(({ oracleText, keywords, layout, gameChanger, gameChangerCategory, massLandDenial, extraTurn, ...row }) => ({
     ...row,
     imageUri: ownedArt.get(row.oracleId) ?? row.imageUri,
     facts: noteFacts({
@@ -200,7 +201,7 @@ export async function searchCards(
     flavorName: match.shownFlavor(row.name, row.flavorName),
     owned: row.ownedQty > 0,
     cardTypeGroup: cardTypeGroup(row.typeLine),
-    role: primaryRole({ typeLine: row.typeLine, oracleText, keywords }),
+    role: primaryRole({ typeLine: row.typeLine, oracleText: castFaceText(oracleText, layout), keywords }),
     availability: availability?.get(row.oracleId) ?? null,
     ...(notLegalIds.has(row.oracleId) ? { notLegal: true } : {}),
   }));
