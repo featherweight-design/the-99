@@ -1,0 +1,1319 @@
+diff --git a/src/app/about/rules/page.tsx b/src/app/about/rules/page.tsx
+new file mode 100644
+index 00000000..bfe10ace
+--- /dev/null
++++ b/src/app/about/rules/page.tsx
+@@ -0,0 +1,9 @@
++// /about/rules: the Commander rules page (rules history R1). Reached from About's index row, Home's banner line when the
++// rules move, and the deck notices' Bracket rules group. Signed in like the rest of About.
++import { requireUserId } from "../../../lib/auth";
++import { RulesPage } from "../../../components/about/rules/rules-page";
++
++export default async function AboutRulesRoute() {
++  await requireUserId();
++  return <RulesPage />;
++}
+diff --git a/src/components/about/pages/about-index.tsx b/src/components/about/pages/about-index.tsx
+index 11c8a5d4..3d78bdea 100644
+--- a/src/components/about/pages/about-index.tsx
++++ b/src/components/about/pages/about-index.tsx
+@@ -16,6 +16,7 @@ import { TOUCH_HIT } from "../../ui/touch-hit";
+ import { ReportRow } from "../../feedback/report-row";
+ import { ArrowLabel } from "../../ui/chevron";
+ import { NoteRow } from "../reference/note-row";
++import { RulesRow } from "../rules/rules-page";
+ 
+ /** A tile's picture: a capture and its pixel size. */
+ export type IndexShot = { src: string; w: number; h: number };
+@@ -77,6 +78,7 @@ export function AboutIndex({ tiles, reportable = false }: { tiles: readonly Inde
+           </p>
+         </header>
+         <NoteRow />
++        <RulesRow />
+         <ul
+           data-about-index
+           className="m-0 grid list-none grid-cols-2 gap-[12px] p-[16px] md:grid-cols-3 md:gap-[18px] md:px-0 md:pb-0 md:pt-[22px]"
+diff --git a/src/components/about/rules/rules-page.tsx b/src/components/about/rules/rules-page.tsx
+new file mode 100644
+index 00000000..0de0f974
+--- /dev/null
++++ b/src/components/about/rules/rules-page.tsx
+@@ -0,0 +1,273 @@
++// /about/rules: the Commander rules page (rules history R1). What The 99 checks a deck against today, then every Wizards
++// post that moved it, newest first, each with what Wizards changed beside what the app now does. Drawn in the deck tabs'
++// one box (`DeckBox`) under About's head, so it reads as part of About and as the same kind of box the brackets live in.
++
++import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../../decks/deck-box";
++import { LinkOutLabel } from "../../ui/link-out-icon";
++import { aboutMenuCopy } from "../../../lib/copy/about";
++import { formatDeckDate } from "../../../lib/decks/format";
++import { BracketMark } from "../../decks/bracket-mark";
++import { FindingMark } from "../../decks/finding-mark";
++import { RULES_CHANGES_LOG, RULES_IN_USE, SCALE_NOW, rulesPageCopy as copy, type RulesChange } from "../../../lib/rules-history/entries";
++
++type B = 1 | 2 | 3 | 4 | 5;
++/** A deck whose reading moved under the newest brackets change: its art, name, and the range before and after. */
++export type RulesDeckMove = { id: string; name: string; art: string | null; from: B[]; to: B[] };
++
++const day = (ymd: string) => formatDeckDate(new Date(`${ymd}T12:00:00Z`), "UTC");
++const LABEL = "m-0 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-[color:var(--fg-faint)]";
++const OUT = "text-[13px] font-semibold text-[color:var(--accent-text)] no-underline hover:underline";
++
++function Bullets({ items }: { items: readonly string[] }) {
++  return (
++    <ul className="m-0 flex list-none flex-col gap-[6px] p-0">
++      {items.map((t) => (
++        <li key={t} className="relative pl-[14px] text-[14px] leading-[1.5] text-[color:var(--fg-body)] [text-wrap:pretty]">
++          <span aria-hidden className="absolute left-0 top-[8px] h-[5px] w-[5px] rotate-45 bg-[color:var(--accent)] opacity-70" />
++          {t}
++        </li>
++      ))}
++    </ul>
++  );
++}
++
++function Range({ r, px = 22 }: { r: B[]; px?: number }) {
++  return (
++    <span className="inline-flex items-center gap-[4px]">
++      {r.map((b, i) => (
++        <span key={b} className="inline-flex items-center gap-[4px]">
++          {i > 0 && <span aria-hidden className="text-[11px] text-[color:var(--fg-faint)]">/</span>}
++          <BracketMark bracket={b} px={px} />
++        </span>
++      ))}
++    </span>
++  );
++}
++
++const ARROW = <span aria-hidden className="font-mono text-[12px] text-[color:var(--fg-faint)]">→</span>;
++const OLD = "text-[13px] text-[color:var(--fg-muted)] line-through decoration-[color:var(--fg-faint)]";
++const NEW = "text-[13px] font-semibold text-[color:var(--fg)]";
++
++function Moved({ m }: { m: NonNullable<RulesChange["moved"]> }) {
++  return (
++    <div className="flex flex-col gap-[14px] px-[14px] pt-[14px] md:px-[16px]">
++      {m.renames && (
++        <div className="flex flex-col gap-[8px]">
++          <h4 className={LABEL}>{copy.renames}</h4>
++          <ul className="m-0 grid list-none grid-cols-1 gap-[6px] p-0 sm:grid-cols-2">
++            {m.renames.map((r) => (
++              <li key={r.bracket} className="flex items-center gap-[8px] rounded-[9px] border border-solid border-[color:var(--border)] bg-[color:var(--bg)] px-[10px] py-[8px]">
++                <BracketMark bracket={r.bracket} px={26} />
++                <span className={OLD}>{r.from}</span>
++                {ARROW}
++                <span className={NEW}>{r.to}</span>
++              </li>
++            ))}
++          </ul>
++        </div>
++      )}
++      {m.limits && (
++        <div className="flex flex-col gap-[8px]">
++          <h4 className={LABEL}>{copy.limits}</h4>
++          <ul className="m-0 grid list-none grid-cols-1 gap-x-[20px] p-0 md:grid-cols-2">
++            {m.limits.map((l) => (
++              <li key={l.bracket + l.what} className="flex items-center gap-[10px] py-[7px] [border-bottom:1px_solid_var(--border)]">
++                <BracketMark bracket={l.bracket} px={22} />
++                <span className="flex-1 text-[13px] text-[color:var(--fg-body)]">{l.what}</span>
++                <span className="font-mono text-[12px] text-[color:var(--fg-muted)] line-through decoration-[color:var(--fg-faint)]">{l.from}</span>
++                {ARROW}
++                <span className="min-w-[36px] font-mono text-[12.5px] font-semibold text-[color:var(--fg)]">{l.to}</span>
++              </li>
++            ))}
++          </ul>
++        </div>
++      )}
++      {m.cards?.map((g) => (
++        <div key={g.list} className="flex flex-col gap-[8px]">
++          <h4 className={LABEL}>{copy.lists[g.list]} · {g.names.length}</h4>
++          <ul className="m-0 flex list-none flex-wrap gap-[6px] p-0">
++            {g.names.map((n) => (
++              <li
++                key={n}
++                className={
++                  "inline-flex items-center gap-[6px] rounded-full border border-solid px-[10px] py-[4px] text-[12.5px] "
++                  + (g.list === "left" || g.list === "stayBanned"
++                    ? "border-[color:var(--border)] text-[color:var(--fg-muted)]"
++                    : "border-[color:var(--border-strong)] bg-[color:var(--surface-raised,var(--surface))] text-[color:var(--fg)]")
++                }
++              >
++                {(g.list === "joined" || g.list === "left") && <FindingMark id="gameChangers" />}
++                {n}
++              </li>
++            ))}
++          </ul>
++        </div>
++      ))}
++    </div>
++  );
++}
++
++function YourDecks({ moves }: { moves: readonly RulesDeckMove[] }) {
++  return (
++    <div className="mx-[14px] mt-[14px] flex flex-col gap-[8px] rounded-[10px] border border-solid border-[color:var(--accent-border,var(--border-strong))] px-[12px] py-[12px] md:mx-[16px]"
++      style={{ background: "color-mix(in srgb, var(--accent) 7%, transparent)" }}>
++      <h4 className={LABEL + " !text-[color:var(--accent-text)]"}>{moves.length ? copy.yourDecks(moves.length) : copy.yourDecksNone}</h4>
++      <ul className="m-0 flex list-none flex-col p-0">
++        {moves.map((d) => (
++          <li key={d.id} className="flex items-center gap-[10px] py-[7px] [border-top:1px_solid_var(--border)] first:[border-top:0]">
++            {d.art ? <img src={d.art} alt="" className="h-[30px] w-[42px] flex-none rounded-[5px] object-cover" /> : null}
++            <a href={`/decks/${d.id}`} className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-[color:var(--fg)] no-underline hover:underline">{d.name}</a>
++            <Range r={d.from} px={20} />
++            {ARROW}
++            <Range r={d.to} px={20} />
++          </li>
++        ))}
++      </ul>
++      <span className="text-[12px] text-[color:var(--fg-muted)]">{copy.allDecks}</span>
++    </div>
++  );
++}
++
++function Checks({ items }: { items: readonly string[] }) {
++  return (
++    <ul className="m-0 flex list-none flex-col gap-[6px] p-0">
++      {items.map((t) => (
++        <li key={t} className="relative pl-[20px] text-[14px] leading-[1.5] text-[color:var(--fg-body)] [text-wrap:pretty]">
++          <span aria-hidden className="absolute left-0 top-[1px] font-mono text-[12px] font-semibold text-[color:var(--accent-text)]">✓</span>
++          {t}
++        </li>
++      ))}
++    </ul>
++  );
++}
++
++function Change({ c, moves }: { c: RulesChange; moves?: readonly RulesDeckMove[] }) {
++  const split = c.app.length > 0 && c.wizards.length > 0;
++  return (
++    <DeckBox id={c.date} data-rules-change={c.date}>
++      <DeckBoxBand
++        as="h3"
++        title={c.kind}
++        aside={<span className="flex-none font-mono text-[11px] tracking-[.06em] text-[color:var(--fg-muted)] md:hidden">{day(c.date)}</span>}
++      />
++      {moves && <YourDecks moves={moves} />}
++      {c.moved && <Moved m={c.moved} />}
++      <div className={`grid gap-[16px] px-[14px] py-[14px] md:px-[16px] ${split ? "md:grid-cols-2 md:gap-[28px]" : ""}`}>
++        {c.wizards.length > 0 && (
++          <div className="flex flex-col gap-[8px]">
++            <h4 className={LABEL}>{copy.wizards}</h4>
++            <Bullets items={c.wizards} />
++          </div>
++        )}
++        {c.app.length > 0 && (
++          <div className={`flex flex-col gap-[8px] ${split ? "md:border-l md:border-solid md:border-[color:var(--border)] md:pl-[28px]" : ""}`}>
++            <h4 className={LABEL}>{copy.app}</h4>
++            <Checks items={c.app} />
++          </div>
++        )}
++      </div>
++      <DeckBoxFoot className="!flex-row flex-wrap items-center justify-between">
++        {c.posts.map((p) => (
++          <a key={p.url} href={p.url} target="_blank" rel="noreferrer" className={OUT}>
++            <LinkOutLabel>{copy.readPost}</LinkOutLabel>
++          </a>
++        ))}
++        <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">{c.since ? copy.since(day(c.since)) : copy.before}</span>
++      </DeckBoxFoot>
++    </DeckBox>
++  );
++}
++
++/** One step on the timeline: the date node on the spine, the change box beside it. */
++function Step({ c, moves, last }: { c: RulesChange; moves?: readonly RulesDeckMove[]; last: boolean }) {
++  return (
++    <li className="relative grid grid-cols-1 md:grid-cols-[112px_1fr] md:gap-x-[20px]">
++      <div className="relative hidden flex-col items-end md:flex">
++        {!last && <span aria-hidden className="absolute bottom-[-50px] right-[6px] top-[62px] w-px bg-[color:var(--border-strong)]" />}
++        <span className="block whitespace-nowrap pt-[48px] pr-[22px] text-right font-mono text-[11px] leading-[1.3] tracking-[.04em] text-[color:var(--fg-muted)] md:block">{day(c.date)}</span>
++        <span aria-hidden className={`absolute top-[50px] right-[1px] h-[11px] w-[11px] rotate-45 border border-solid border-[color:var(--accent)] ${c.since ? "bg-[color:var(--accent)]" : "bg-[color:var(--bg)]"}`} />
++      </div>
++      <div className="min-w-0 pb-[14px]"><Change c={c} moves={moves} /></div>
++    </li>
++  );
++}
++
++function Scale() {
++  return (
++    <DeckBox data-rules-scale>
++      <DeckBoxBand title={copy.scale} aside={<a href={RULES_IN_USE[0].url ?? "#"} target="_blank" rel="noreferrer" className="font-mono text-[11px] text-[color:var(--accent-text)] no-underline hover:underline"><LinkOutLabel>Dec 14, 2026</LinkOutLabel></a>} />
++      <ol className="m-0 grid list-none grid-cols-1 gap-[8px] p-[14px] sm:grid-cols-5 md:p-[16px]">
++        {SCALE_NOW.map((s) => (
++          <li key={s.bracket} className="flex items-center gap-[12px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--bg)] px-[12px] py-[10px] sm:flex-col sm:items-start sm:py-[12px] sm:gap-[8px]">
++            <BracketMark bracket={s.bracket} px={36} />
++            <span className="flex min-w-0 flex-col gap-[4px]">
++              <b className="text-[14px] font-semibold text-[color:var(--fg)]">{s.name}</b>
++              <span className="text-[12px] leading-[1.4] text-[color:var(--fg-body)] sm:hidden">{s.lines.join(" · ")}</span>
++              {s.lines.map((l) => <span key={l} className="hidden text-[12px] leading-[1.35] text-[color:var(--fg-body)] sm:block">{l}</span>)}
++            </span>
++          </li>
++        ))}
++      </ol>
++      <DeckBoxFoot className="!flex-row flex-wrap gap-x-[18px] gap-y-[6px]">
++        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">{copy.sources}</span>
++        {RULES_IN_USE.map((r) => (
++          <span key={r.what} className="text-[12px] text-[color:var(--fg-muted)]">
++            <b className="font-semibold text-[color:var(--fg-body)]">{r.what}</b> · {r.url ? <a href={r.url} target="_blank" rel="noreferrer" className="text-[color:var(--accent-text)] no-underline hover:underline">{r.source}</a> : r.source} · {r.when}
++          </span>
++        ))}
++      </DeckBoxFoot>
++    </DeckBox>
++  );
++}
++
++export function RulesPage({ moves }: { moves?: readonly RulesDeckMove[] } = {}) {
++  const followed = RULES_CHANGES_LOG.filter((c) => c.since !== null);
++  const before = RULES_CHANGES_LOG.filter((c) => c.since === null);
++  return (
++    <div className="flex flex-col pb-[32px] md:px-[30px]">
++      <div className="w-full max-w-[920px]">
++        <header className="flex flex-col gap-[6px] px-[16px] pt-[18px] md:px-0 md:pt-[30px]">
++          <span className={LABEL}>{copy.kicker}</span>
++          <h1 className="m-0 font-display text-[27px] font-semibold text-[color:var(--fg)] md:text-[34px] md:tracking-[0.01em]">{copy.title}</h1>
++          <p className="m-0 text-[14.5px] leading-[1.5] text-[color:var(--fg-body)]">{copy.line}</p>
++        </header>
++        <div className="flex flex-col gap-[14px] px-[16px] pt-[18px] md:px-0 md:pt-[24px]">
++          <Scale />
++          <h2 className={`${LABEL} mt-[10px]`}>{copy.changes}</h2>
++          <ol className="m-0 list-none p-0">
++            {followed.map((c, i) => <Step key={c.date + c.kind} c={c} moves={i === 0 ? moves : undefined} last={false} />)}
++          </ol>
++          <h2 className={`${LABEL} mt-[2px] md:pl-[132px]`}>{copy.before}</h2>
++          <ol className="m-0 list-none p-0">
++            {before.map((c, i) => <Step key={c.date + c.kind} c={c} last={i === before.length - 1} />)}
++          </ol>
++        </div>
++      </div>
++    </div>
++  );
++}
++
++/** About index's row for this page, in the creator note row's shape: the diamond mark, the title over its line, the press. */
++export function RulesRow() {
++  return (
++    <div
++      data-about-rules
++      className="mx-[16px] mt-[10px] flex items-center gap-[12px] rounded-[12px] border border-solid border-[color:var(--border)] bg-[color:var(--surface)] py-[12px] pl-[14px] pr-[6px] md:mx-0 md:max-w-[560px]"
++    >
++      <span
++        aria-hidden="true"
++        className="box-border flex h-[40px] w-[40px] flex-none items-center justify-center rounded-[10px]"
++        style={{ background: "color-mix(in srgb, var(--accent) 12%, transparent)", border: "1px solid color-mix(in srgb, var(--accent) 40%, transparent)" }}
++      >
++        <span className="h-[10px] w-[10px] rotate-45 bg-[color:var(--accent)]" />
++      </span>
++      <span className="flex-1 text-[13.5px] leading-[1.45] text-[color:var(--fg-body)] [text-wrap:pretty]">
++        <b className="block font-semibold text-[color:var(--fg)]">{copy.row.title}</b>
++        {copy.row.line}
++      </span>
++      <a href="/about/rules" className="flex min-h-[44px] items-center whitespace-nowrap px-[10px] text-[13.5px] font-semibold text-[color:var(--accent-text)] no-underline hover:underline">
++        {copy.row.press}
++      </a>
++    </div>
++  );
++}
+diff --git a/src/components/decks/all-brackets-sheet.tsx b/src/components/decks/all-brackets-sheet.tsx
+index e0ccd93e..2e7c5726 100644
+--- a/src/components/decks/all-brackets-sheet.tsx
++++ b/src/components/decks/all-brackets-sheet.tsx
+@@ -13,7 +13,8 @@ import type { ReactNode } from "react";
+ 
+ import {
+   COMBO_POLICY,
+-  EXTRA_TURN_LIMIT_BRACKET_1,
++  EXTRA_TURN_LIMIT,
++  FAST_MANA_LIMIT,
+   GAME_CHANGER_LIMIT,
+   MASS_LAND_DENIAL_LIMIT,
+ } from "../../lib/bracket/rules";
+@@ -35,16 +36,17 @@ const climbCopy = deckAnalysisCopy.climb;
+ const provenance = deckAnalysisCopy.provenance;
+ 
+ const BRACKETS: Bracket[] = [1, 2, 3, 4, 5];
+-type Rule = "gameChangers" | "massLandDenial" | "extraTurns" | "twoCardCombos";
+-const RULES: Rule[] = ["gameChangers", "massLandDenial", "extraTurns", "twoCardCombos"];
++type Rule = "gameChangers" | "fastMana" | "massLandDenial" | "extraTurns" | "twoCardCombos";
++const RULES: Rule[] = ["gameChangers", "fastMana", "massLandDenial", "extraTurns", "twoCardCombos"];
+ 
+ /** A bracket's allowance for a rule: a count, or null for no cap. Read off `rules.ts` alone. */
+ export function allowance(rule: Rule, bracket: Bracket): number | null {
+-  if (rule === "gameChangers") return bracket <= 3 ? GAME_CHANGER_LIMIT[bracket as 1 | 2 | 3] : null;
+-  if (rule === "massLandDenial") return bracket <= 3 ? MASS_LAND_DENIAL_LIMIT : null;
+-  // Counted at bracket 1 only: at 2 and 3 the rule is about chaining, which a list cannot show.
+-  if (rule === "extraTurns") return bracket === 1 ? EXTRA_TURN_LIMIT_BRACKET_1 : null;
+-  // Forbidden is none allowed; `earlyGameOnly` is a timing rule no list can check, so no cap.
++  if (bracket === 5) return null;
++  if (rule === "gameChangers") return GAME_CHANGER_LIMIT[bracket as 1 | 2 | 3 | 4];
++  // Below Clash no Game Changer is allowed at all, so no fast mana one either.
++  if (rule === "fastMana") return bracket <= 2 ? 0 : FAST_MANA_LIMIT[bracket as 3 | 4];
++  if (rule === "massLandDenial") return MASS_LAND_DENIAL_LIMIT;
++  if (rule === "extraTurns") return bracket <= 3 ? EXTRA_TURN_LIMIT : null;
+   return bracket <= 3 && COMBO_POLICY[bracket as 1 | 2 | 3] === "forbidden" ? 0 : null;
+ }
+ 
+@@ -88,7 +90,7 @@ function WideTable() {
+       {RULES.map((rule) => (
+         <div key={rule} role="row" className="grid grid-cols-[168px_repeat(5,minmax(0,1fr))] border-t border-[color:var(--border)]">
+           <span role="rowheader" className="flex items-center gap-[8px] py-[11px] pl-[12px] pr-[10px]">
+-            <FindingMark id={rule} />
++            <FindingMark id={rule === "fastMana" ? "gameChangers" : rule} />
+             <span className="whitespace-nowrap text-[12.5px] font-semibold leading-[1.3] text-[color:var(--fg)]">{climbCopy.ruleNames[rule]}</span>
+           </span>
+           {BRACKETS.map((b) => (
+@@ -105,19 +107,19 @@ function NarrowTable() {
+   return (
+     <div role="table" aria-label={deckAnalysisCopy.bracketsSheet.tableAria} data-testid="brackets-sheet-table-narrow"
+       className="flex flex-none flex-col overflow-hidden rounded-[10px] border border-[color:var(--border)] md:hidden">
+-      <div role="row" className="grid grid-cols-[116px_repeat(4,minmax(0,1fr))]">
++      <div role="row" className="grid grid-cols-[118px_repeat(5,minmax(0,1fr))]">
+         <span role="columnheader" className="self-end py-[10px] pl-[11px] pr-[6px] font-mono text-[8.5px] uppercase tracking-[0.1em] text-[color:var(--fg-faint)]">
+           {copy.corner}
+         </span>
+         {RULES.map((rule) => (
+           <span key={rule} role="columnheader" className="flex flex-col items-start gap-[6px] px-[4px] py-[10px]">
+-            <FindingMark id={rule} />
+-            <span className="font-mono text-[8.5px] uppercase leading-[1.3] tracking-[0.04em] text-[color:var(--fg-body)]">{climbCopy.ruleNames[rule]}</span>
++            <FindingMark id={rule === "fastMana" ? "gameChangers" : rule} />
++            <span className="font-mono text-[8.5px] uppercase leading-[1.3] tracking-normal text-[color:var(--fg-body)]">{climbCopy.ruleNames[rule]}</span>
+           </span>
+         ))}
+       </div>
+       {BRACKETS.map((b) => (
+-        <div key={b} role="row" className="grid grid-cols-[116px_repeat(4,minmax(0,1fr))] border-t border-[color:var(--border)]">
++        <div key={b} role="row" className="grid grid-cols-[118px_repeat(5,minmax(0,1fr))] border-t border-[color:var(--border)]">
+           <span role="rowheader" className="flex items-center gap-[7px] py-[9px] pl-[11px] pr-[6px]">
+             <BracketMark bracket={b} px={22} />
+             <span className="whitespace-nowrap text-[11.5px] font-semibold text-[color:var(--fg-body)]">{BRACKET_NAMES[b]}</span>
+@@ -138,7 +140,7 @@ function Note({
+   name: string;
+   chip?: boolean;
+   reading: string | null;
+-  quote: { text: string; source: "intro" | "oct25" };
++  quote: { text: string; source: "intro" | "oct25" | "dec26" } | null;
+ }) {
+   return (
+     <div data-testid="brackets-sheet-note" className="grid grid-cols-[40px_1fr] gap-[8px] border-t border-[color:var(--border)] py-[12px] first:border-t-0 md:grid-cols-[48px_1fr] md:gap-[10px]">
+@@ -154,12 +156,12 @@ function Note({
+           ) : null}
+         </span>
+         {reading ? <p className="m-0 text-pretty text-[12px] leading-[1.55] text-[color:var(--fg-muted)]">{reading}</p> : null}
+-        <p data-testid="brackets-sheet-quote" className="m-0 text-pretty text-[11.5px] italic leading-[1.5] text-[color:var(--fg-body)] md:text-[12px]">
++        {quote ? <p data-testid="brackets-sheet-quote" className="m-0 text-pretty text-[11.5px] italic leading-[1.5] text-[color:var(--fg-body)] md:text-[12px]">
+           {`“${quote.text}”`}
+           <span className="ml-[8px] whitespace-nowrap font-mono text-[9px] not-italic tracking-[0.04em] text-[color:var(--fg-faint)] md:text-[9.5px]">
+             {copy.quoteTag[quote.source]}
+           </span>
+-        </p>
++        </p> : null}
+       </div>
+     </div>
+   );
+@@ -183,11 +185,11 @@ export function AllBracketsSheet({ onClose }: { onClose: () => void }) {
+         <NarrowTable />
+         <div className="flex flex-none flex-col">
+           {RULES.map((rule) => (
+-            <Note key={rule} marks={<FindingMark id={rule} />} name={climbCopy.ruleNames[rule]}
++            <Note key={rule} marks={<FindingMark id={rule === "fastMana" ? "gameChangers" : rule} />} name={climbCopy.ruleNames[rule]}
+               reading={copy.readings[rule]} quote={copy.quotes[rule]} />
+           ))}
+           <Note marks={<FindingMark id="tutors" />} name={copy.tutors.label} chip reading={copy.tutors.reading} quote={copy.quotes.tutors} />
+-          <Note marks={<><BracketMark bracket={4} px={20} /><BracketMark bracket={5} px={20} /></>}
++          <Note marks={<BracketMark bracket={5} px={20} />}
+             name={copy.high.name} reading={copy.high.reading} quote={copy.quotes.high} />
+         </div>
+         <div className="flex flex-none flex-col gap-[4px] border-t border-[color:var(--border)] pt-[12px]">
+diff --git a/src/components/decks/bracket-climb.tsx b/src/components/decks/bracket-climb.tsx
+index 92b82664..1feec0b8 100644
+--- a/src/components/decks/bracket-climb.tsx
++++ b/src/components/decks/bracket-climb.tsx
+@@ -317,7 +317,7 @@ function RungBody({
+     // above 4, so the rung below is 1, 2 or 3 and `upgradePath`'s target type is satisfied. The
+     // check is here rather than a `as` because the day `permitsFor` gains a shape this reads as
+     // a missing sentence rather than as a runtime throw inside a pure function.
+-    if (bracket !== 1 && bracket !== 2 && bracket !== 3) return null;
++    if (bracket !== 1 && bracket !== 2 && bracket !== 3 && bracket !== 4) return null;
+     // THE SHIPPED RULE, not a second copy of it. `upgradePath` is Tier A's and already knows
+     // which combos a target forbids, which cards sit in the command zone and cannot be cut, and
+     // that bracket 1 is the only target counting extra turns.
+@@ -353,20 +353,21 @@ function RungBody({
+  */
+ function Allowances({ bracket, verdict }: { bracket: Bracket; verdict: BracketVerdict }) {
+   const copy = deckAnalysisCopy.climb;
+-  const report = bracket <= 3 ? verdict.limits[`bracket${bracket}` as "bracket1"] : null;
++  const report = bracket <= 4 ? verdict.limits[`bracket${bracket}` as "bracket1"] : null;
+   const rows: { rule: RuleId; have: number; allowance: string }[] = [];
+   const push = (rule: RuleId, have: number, allowance: string) => {
+     if (have > 0) rows.push({ rule, have, allowance });
+   };
+   if (report) {
+     push("gameChangers", report.gameChangers.have, copy.allowed(report.gameChangers.limit));
++    if (report.fastMana) push("fastMana", report.fastMana.have, copy.allowed(report.fastMana.limit));
+     push("massLandDenial", report.massLandDenial.have, copy.allowed(0));
+     push(
+       "extraTurns",
+       report.extraTurns.have,
+       // `counted: false` is why an extra-turn figure at 2 or 3 prints `no cap` rather than an
+       // allowance: those brackets REPORT the count and attach no verdict to it.
+-      report.extraTurns.counted ? copy.allowed(0) : copy.noCap,
++      report.extraTurns.counted ? copy.allowed(1) : copy.noCap,
+     );
+     push(
+       "twoCardCombos",
+@@ -375,7 +376,8 @@ function Allowances({ bracket, verdict }: { bracket: Bracket; verdict: BracketVe
+     );
+   } else {
+     const b = verdict;
+-    push("gameChangers", b.limits.bracket3.gameChangers.have, copy.noCap);
++    push("gameChangers", b.limits.bracket4.gameChangers.have, copy.noCap);
++    push("fastMana", b.limits.bracket4.fastMana?.have ?? 0, copy.noCap);
+     push("massLandDenial", b.limits.bracket3.massLandDenial.have, copy.noCap);
+     push("extraTurns", b.limits.bracket3.extraTurns.have, copy.noCap);
+     push("twoCardCombos", b.limits.bracket3.twoCardCombos.have, copy.noCap);
+@@ -397,7 +399,7 @@ function Allowances({ bracket, verdict }: { bracket: Bracket; verdict: BracketVe
+             different mark depending on which list a player was looking at. The canvas draws 12
+             here; that ruling supersedes it.
+           */}
+-          <FindingMark id={row.rule} />
++          <FindingMark id={row.rule === "fastMana" ? "gameChangers" : row.rule} />
+           <span className="font-mono text-[10.5px] text-[color:var(--fg)]">
+             {copy.ruleNames[row.rule]}
+           </span>
+@@ -431,7 +433,7 @@ function dropSentence(
+   const clauses = path.items.map((item) => {
+     if (item.rule === "twoCardCombos") {
+       const n = item.combos.length;
+-      return copy.dropParts.count(n, n === 1 ? "two-card infinite" : "two-card infinites", name);
++      return copy.dropParts.count(n, n === 1 ? "two-card combo" : "two-card combos", name);
+     }
+     const noun = deckAnalysisCopy.verdict.ruleNouns[item.rule];
+     const word = item.removeCount === 1 ? noun[0] : noun[1];
+@@ -444,7 +446,9 @@ function dropSentence(
+     //
+     // Game changers is the only rule with room at any of the three targets; mass land denial and
+     // extra turns cap at zero wherever they are counted at all, and a forbidden combo at zero.
+-    const limit = item.rule === "gameChangers" ? report.gameChangers.limit : 0;
++    const limit = item.rule === "gameChangers" ? report.gameChangers.limit
++      : item.rule === "fastMana" ? report.fastMana?.limit ?? 0
++      : item.rule === "extraTurns" ? 1 : 0;
+     if (item.candidates.length <= 2 && limit === 0) {
+       return copy.dropParts.named(nameList(item.candidates.map((c) => c.name)), name);
+     }
+diff --git a/src/components/decks/findings-block.tsx b/src/components/decks/findings-block.tsx
+index bf440cde..020094bb 100644
+--- a/src/components/decks/findings-block.tsx
++++ b/src/components/decks/findings-block.tsx
+@@ -10,6 +10,7 @@ import { FindingMark } from "./finding-mark";
+ import { ProvenanceOpener } from "./provenance-panel";
+ import { ReceiptModal, type FindingArt } from "./receipt-modal";
+ import { ARROW_CLASS } from "../ui/chevron";
++import { FAST_MANA_NAMES } from "../../lib/bracket/rules";
+ 
+ const copy = deckAnalysisCopy.findings;
+ 
+@@ -70,6 +71,9 @@ function FindingItem({
+   const empty = finding.state === "empty";
+   const label = copy.labels[finding.id];
+   const names = namesOf(finding, art);
++  // FAST MANA RIDES THE GAME CHANGERS TILE (Dec 2026 rules). Wizards' Permanent Fast Mana is a
++  // category inside the Game Changers list, so it is read off this tile's own cards, never a sixth tile.
++  const fast = finding.id === "gameChangers" ? finding.cards.filter((c) => FAST_MANA_NAMES.has(c.name)).length : 0;
+ 
+   return (
+     <li
+@@ -133,6 +137,15 @@ function FindingItem({
+             <span className="md:hidden">{names.phone}</span>
+             <span className="hidden md:inline">{names.desktop}</span>
+           </span>
++          {fast > 0 ? (
++            <span
++              data-testid="finding-fast-mana"
++              className="mt-[2px] pl-[26px] text-[11.5px] font-medium leading-[1.5] md:mt-0 md:pl-0 md:text-[10.5px] md:leading-normal"
++              style={{ color: "var(--fg-body)" }}
++            >
++              {copy.fastOf(fast)}
++            </span>
++          ) : null}
+           <span className="flex justify-end md:justify-start">
+             <button
+               type="button"
+diff --git a/src/components/decks/notices-body.tsx b/src/components/decks/notices-body.tsx
+index 2416c64e..4aa705e5 100644
+--- a/src/components/decks/notices-body.tsx
++++ b/src/components/decks/notices-body.tsx
+@@ -14,6 +14,7 @@
+  * banner, since the banner's Re-analyze reads both. A deck never analyzed has no foot; its legality
+  * groups carry their own.
+  */
++import { rulesPageCopy } from "../../lib/rules-history/entries";
+ import { useId } from "react";
+ 
+ import { CardDetailTrigger } from "../cards/card-detail-provider";
+@@ -101,6 +102,11 @@ export function NoticesBody({
+                 ),
+               )}
+             </ul>
++            {g.group === "rules" && (
++              <a data-notice-rules-link href="/about/rules" className="mt-[2px] self-start text-[13px] font-semibold text-[color:var(--accent-text)] no-underline hover:underline">
++                {rulesPageCopy.noticeLink} →
++              </a>
++            )}
+             {/* Under the LAST legality group, whatever follows it (NS:123,126; CV:174). */}
+             {g.group === lastLegal && (
+               <p data-notice-legal-foot className="m-0 mt-[2px] font-mono text-[10.5px] leading-[1.5]" style={{ color: "var(--fg-faint)" }}>
+diff --git a/src/lib/bracket/rules.ts b/src/lib/bracket/rules.ts
+index 4780062d..3101a400 100644
+--- a/src/lib/bracket/rules.ts
++++ b/src/lib/bracket/rules.ts
+@@ -11,12 +11,28 @@ import type { Bracket } from "./types";
+  */
+ 
+ /** The Game Changer allowance per bracket. Brackets 4 and 5 have none. */
+-export const GAME_CHANGER_LIMIT: Record<1 | 2 | 3, number> = {
++export const GAME_CHANGER_LIMIT: Record<1 | 2 | 3 | 4, number> = {
+   1: 0,
+   2: 0,
+   3: 3,
++  4: 6,
+ };
+ 
++/**
++ * Permanent Fast Mana, the one Game Changer category with its own limit (Dec 14, 2026): none at Clash, up to three at
++ * High-Power. Exhibition and Battlecruiser allow no Game Changers at all, so the figure never decides them.
++ */
++export const FAST_MANA_LIMIT: Record<3 | 4, number> = { 3: 0, 4: 3 };
++
++/**
++ * The Permanent Fast Mana Game Changers, by name (Dec 14, 2026 post). Ours to keep: Scryfall's `game_changer` carries
++ * no category. The build keys this on oracle ids with a contract check; the design proposal reads names.
++ */
++export const FAST_MANA_NAMES: ReadonlySet<string> = new Set([
++  "Ancient Tomb", "Chrome Mox", "Gaea's Cradle", "Gemstone Caverns", "Grim Monolith", "Lion's Eye Diamond",
++  "Mana Vault", "Mishra's Workshop", "Mox Amber", "Mox Diamond", "Mox Opal", "Serra's Sanctum",
++]);
++
+ /**
+  * Mass land denial is out at 1, 2 and 3 alike — there is no allowance to exceed, so the
+  * limit is 0 at every bracket that has one.
+@@ -31,7 +47,9 @@ export const MASS_LAND_DENIAL_LIMIT = 0;
+  * that violates B3 is a measured LOOP — an assembled combo Spellbook records as producing
+  * infinite turns.
+  */
+-export const EXTRA_TURN_LIMIT_BRACKET_1 = 0;
++export const EXTRA_TURN_LIMIT_BRACKET_1 = 1;
++/** One extra-turn card at Exhibition, Battlecruiser and Clash alike (Dec 14, 2026: "0–1 intentional extra turns"). */
++export const EXTRA_TURN_LIMIT = 1;
+ 
+ /**
+  * Two-card infinite combos are forbidden at 1 and 2, and at 3 are permitted only in the
+@@ -45,7 +63,7 @@ export const EXTRA_TURN_LIMIT_BRACKET_1 = 0;
+  * a single infinite as a 4. A later one widened the range to [3, 4]; that shipped, and was
+  * overruled 2026-09-20 — see `permitsFor`.
+  */
+-export const COMBO_POLICY = { 1: "forbidden", 2: "forbidden", 3: "earlyGameOnly" } as const;
++export const COMBO_POLICY = { 1: "forbidden", 2: "forbidden", 3: "forbidden" } as const;
+ 
+ /**
+  * §6.5 provenance, re-exported so verdict consumers import one module. The definitions live
+@@ -102,13 +120,17 @@ export function violationsFor(counts: {
+   extraTurns: number;
+   combos: number;
+   loops: number;
+-}): { violatesB1: boolean; violatesB2: boolean; violatesB3: boolean } {
+-  const { gameChangers, massLandDenial, extraTurns, combos, loops } = counts;
++  fastMana?: number;
++}): { violatesB1: boolean; violatesB2: boolean; violatesB3: boolean; violatesB4: boolean } {
++  const { gameChangers, massLandDenial, extraTurns, combos } = counts;
++  const fastMana = counts.fastMana ?? 0;
++  const low = (b: 1 | 2 | 3) => gameChangers > GAME_CHANGER_LIMIT[b] || massLandDenial > MASS_LAND_DENIAL_LIMIT
++    || extraTurns > EXTRA_TURN_LIMIT || combos > 0;
+   return {
+-    violatesB1: gameChangers > GAME_CHANGER_LIMIT[1] || massLandDenial > MASS_LAND_DENIAL_LIMIT
+-      || extraTurns > EXTRA_TURN_LIMIT_BRACKET_1 || combos > 0,
+-    violatesB2: gameChangers > GAME_CHANGER_LIMIT[2] || massLandDenial > MASS_LAND_DENIAL_LIMIT || combos > 0,
+-    violatesB3: gameChangers > GAME_CHANGER_LIMIT[3] || massLandDenial > MASS_LAND_DENIAL_LIMIT || loops > 0,
++    violatesB1: low(1),
++    violatesB2: low(2),
++    violatesB3: low(3) || fastMana > FAST_MANA_LIMIT[3],
++    violatesB4: gameChangers > GAME_CHANGER_LIMIT[4] || fastMana > FAST_MANA_LIMIT[4] || massLandDenial > MASS_LAND_DENIAL_LIMIT,
+   };
+ }
+ 
+@@ -116,13 +138,15 @@ export function permitsFor(input: {
+   violatesB1: boolean;
+   violatesB2: boolean;
+   violatesB3: boolean;
+-  /** `comboLandsEarly` — the deck's tutors can assemble a whole combo. */
+-  assemblesCombo: boolean;
++  violatesB4?: boolean;
++  /** Retired by the Dec 14, 2026 rules: a two-card combo is out of Clash whether or not it can be assembled. */
++  assemblesCombo?: boolean;
+ }): Bracket[] {
+   if (!input.violatesB1) return [1, 2];
+   if (!input.violatesB2) return [2];
+-  if (!input.violatesB3) return input.assemblesCombo ? [4] : [3];
+-  return [4, 5];
++  if (!input.violatesB3) return [3];
++  if (!input.violatesB4) return [4, 5];
++  return [5];
+ }
+ 
+ /**
+diff --git a/src/lib/bracket/slot.ts b/src/lib/bracket/slot.ts
+index 724f50c2..8c07c1b2 100644
+--- a/src/lib/bracket/slot.ts
++++ b/src/lib/bracket/slot.ts
+@@ -2,6 +2,9 @@ import type { DeckProfile } from "../profile/types";
+ import { producesInfiniteTurns } from "../spellbook/combo-features";
+ import {
+   COMBO_POLICY,
++  EXTRA_TURN_LIMIT,
++  FAST_MANA_LIMIT,
++  FAST_MANA_NAMES,
+   GAME_CHANGER_LIMIT,
+   MASS_LAND_DENIAL_LIMIT,
+   comboLandsEarly,
+@@ -55,9 +58,10 @@ export function slotDeck(
+   // extra-turns clause that violates above bracket 1, and the combo is the receipt.
+   const loops = combos.filter((c) => producesInfiniteTurns(c.produces));
+ 
+-  const { violatesB1, violatesB2, violatesB3 } = violationsFor({
++  const fast = gc.filter((c) => FAST_MANA_NAMES.has(c.name));
++  const { violatesB1, violatesB2, violatesB3, violatesB4 } = violationsFor({
+     gameChangers: gc.length, massLandDenial: mld.length, extraTurns: turns.length,
+-    combos: combos.length, loops: loops.length,
++    combos: combos.length, loops: loops.length, fastMana: fast.length,
+   });
+ 
+   // The 3-vs-4 boundary resolves on whether the deck can ASSEMBLE a combo rather than draw
+@@ -69,7 +73,7 @@ export function slotDeck(
+     profile.commanderOracleIds,
+   );
+ 
+-  const permits = permitsFor({ violatesB1, violatesB2, violatesB3, assemblesCombo });
++  const permits = permitsFor({ violatesB1, violatesB2, violatesB3, violatesB4, assemblesCombo });
+ 
+   const comboCards = (list: ComboRef[]): CardRef[] =>
+     [...new Map(list.flatMap((c) => c.cards).map((c) => [c.oracleId, c])).values()];
+@@ -79,74 +83,37 @@ export function slotDeck(
+     if (v.have > v.limit) violations.push(v);
+   };
+ 
+-  for (const bracket of [1, 2, 3] as const) {
+-    const limit = GAME_CHANGER_LIMIT[bracket];
+-    add({ rule: "gameChangers", bracket, cards: gc, have: gc.length, limit });
+-    add({
+-      rule: "massLandDenial",
+-      bracket,
+-      cards: mld,
+-      have: mld.length,
+-      limit: MASS_LAND_DENIAL_LIMIT,
+-    });
+-    if (COMBO_POLICY[bracket] === "forbidden") {
+-      add({
+-        rule: "twoCardCombos",
+-        bracket,
+-        cards: comboCards(combos),
+-        combos,
+-        have: combos.length,
+-        limit: 0,
+-      });
+-    }
+-    if (bracket === 1) {
+-      add({ rule: "extraTurns", bracket, cards: turns, have: turns.length, limit: 0 });
+-    } else if (loops.length > 0) {
+-      // The loop clause. Reported at 2 as well as 3 even though B2's combo rule has already
+-      // caught the same deck, because deleting the redundant half is how the B3 half — the
+-      // one that bites — gets deleted with it.
+-      add({
+-        rule: "extraTurns",
+-        bracket,
+-        cards: comboCards(loops),
+-        combos: loops,
+-        have: loops.length,
+-        limit: 0,
+-      });
++  for (const bracket of [1, 2, 3, 4] as const) {
++    add({ rule: "gameChangers", bracket, cards: gc, have: gc.length, limit: GAME_CHANGER_LIMIT[bracket] });
++    if (bracket >= 3) add({ rule: "fastMana", bracket, cards: fast, have: fast.length, limit: FAST_MANA_LIMIT[bracket as 3 | 4] });
++    add({ rule: "massLandDenial", bracket, cards: mld, have: mld.length, limit: MASS_LAND_DENIAL_LIMIT });
++    if (bracket <= 3) {
++      add({ rule: "twoCardCombos", bracket, cards: comboCards(combos), combos, have: combos.length, limit: 0 });
++      add({ rule: "extraTurns", bracket, cards: turns, have: turns.length, limit: EXTRA_TURN_LIMIT });
+     }
+   }
+ 
+-  const limitsFor = (bracket: 1 | 2 | 3): BracketLimitReport => ({
++  const limitsFor = (bracket: 1 | 2 | 3 | 4): BracketLimitReport => ({
+     bracket,
+-    gameChangers: {
+-      have: gc.length,
+-      limit: GAME_CHANGER_LIMIT[bracket],
+-      violated: gc.length > GAME_CHANGER_LIMIT[bracket],
+-      cards: gc,
+-    },
++    gameChangers: { have: gc.length, limit: GAME_CHANGER_LIMIT[bracket], violated: gc.length > GAME_CHANGER_LIMIT[bracket], cards: gc },
++    fastMana: bracket >= 3
++      ? { have: fast.length, limit: FAST_MANA_LIMIT[bracket as 3 | 4], violated: fast.length > FAST_MANA_LIMIT[bracket as 3 | 4], cards: fast }
++      : null,
+     massLandDenial: { have: mld.length, violated: mld.length > 0, cards: mld },
+-    extraTurns:
+-      bracket === 1
+-        ? { counted: true, have: turns.length, violated: turns.length > 0, cards: turns }
+-        : {
+-            counted: false,
+-            have: turns.length,
+-            cards: turns,
+-            loopCombos: loops,
+-            violated: loops.length > 0,
+-          },
+-    twoCardCombos:
+-      COMBO_POLICY[bracket] === "forbidden"
+-        ? { policy: "forbidden", have: combos.length, violated: combos.length > 0, combos }
+-        : { policy: "earlyGameOnly", have: combos.length, combos },
++    extraTurns: bracket <= 3
++      ? { counted: true, have: turns.length, violated: turns.length > EXTRA_TURN_LIMIT, cards: turns }
++      : { counted: false, have: turns.length, cards: turns, loopCombos: [], violated: false },
++    twoCardCombos: bracket <= 3
++      ? { policy: "forbidden", have: combos.length, violated: combos.length > 0, combos }
++      : { policy: "allowed", have: combos.length, combos },
+   });
+ 
+   return {
+     permits,
+     declared,
+     declaredOutsidePermits: declared !== null && !permits.includes(declared),
+-    lean: leanFor(profile, permits, combos),
+-    limits: { bracket1: limitsFor(1), bracket2: limitsFor(2), bracket3: limitsFor(3) },
++    lean: null,
++    limits: { bracket1: limitsFor(1), bracket2: limitsFor(2), bracket3: limitsFor(3), bracket4: limitsFor(4) },
+     violations,
+     // Reported and refused a score: extra turns above bracket 1 are about CHAINING, which a
+     // decklist cannot answer.
+diff --git a/src/lib/bracket/sources.ts b/src/lib/bracket/sources.ts
+index 199abf50..08c38885 100644
+--- a/src/lib/bracket/sources.ts
++++ b/src/lib/bracket/sources.ts
+@@ -13,10 +13,10 @@
+  */
+ export const BRACKET_RULES_SOURCE = {
+   name: "Wizards of the Coast",
+-  title: "Commander Brackets beta update, February 9, 2026",
+-  url: "https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-february-9-2026",
+-  published: "2026-02-09",
+-  lastChecked: "2026-09-22",
++  title: "Commander Brackets beta update, December 14, 2026",
++  url: "https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-december-14-2026",
++  published: "2026-12-14",
++  lastChecked: "2026-12-18",
+ } as const;
+ 
+ /**
+diff --git a/src/lib/bracket/types.ts b/src/lib/bracket/types.ts
+index 30f4e8d0..678c2235 100644
+--- a/src/lib/bracket/types.ts
++++ b/src/lib/bracket/types.ts
+@@ -6,11 +6,11 @@ export type { Bracket, CardRef, ComboRef, DetectionCoverage, FlaggedCardRef };
+  * The four things the bracket system quantifies. Tutors are deliberately NOT here: the
+  * profile reports them as a fact and no bracket rule counts them.
+  */
+-export type RuleId = "gameChangers" | "massLandDenial" | "extraTurns" | "twoCardCombos";
++export type RuleId = "gameChangers" | "fastMana" | "massLandDenial" | "extraTurns" | "twoCardCombos";
+ 
+ export type Violation = {
+   rule: RuleId;
+-  bracket: 1 | 2 | 3;
++  bracket: 1 | 2 | 3 | 4;
+   /** Receipts, never a count alone — a figure the reader cannot check is an assertion. */
+   cards: CardRef[];
+   /** When the RECEIPT is a combo: the twoCardCombos rule, and the B3 looping-extra-turns
+@@ -22,8 +22,11 @@ export type Violation = {
+ };
+ 
+ export type BracketLimitReport = {
+-  bracket: 1 | 2 | 3;
++  bracket: 1 | 2 | 3 | 4;
+   gameChangers: { have: number; limit: number; violated: boolean; cards: CardRef[] };
++  /** The Permanent Fast Mana Game Changers among them (Dec 14, 2026): 0 at Clash, up to 3 at High-Power. Null below
++   *  Clash, where no Game Changer is allowed at all. */
++  fastMana: { have: number; limit: number; violated: boolean; cards: CardRef[] } | null;
+   massLandDenial: { have: number; violated: boolean; cards: FlaggedCardRef[] };
+   extraTurns:
+     | { counted: true; have: number; violated: boolean; cards: FlaggedCardRef[] }
+@@ -43,7 +46,9 @@ export type BracketLimitReport = {
+     | { policy: "forbidden"; have: number; violated: boolean; combos: ComboRef[] }
+     /** B3 permits an early-game combo and not a late one, and LATENESS IS NOT COMPUTABLE
+      *  from anything stored. So this widens the permitted range and never violates. */
+-    | { policy: "earlyGameOnly"; have: number; combos: ComboRef[] };
++    | { policy: "earlyGameOnly"; have: number; combos: ComboRef[] }
++    /** High-Power allows them (Dec 14, 2026). */
++    | { policy: "allowed"; have: number; combos: ComboRef[] };
+ };
+ 
+ export type BracketLean = {
+@@ -86,7 +91,7 @@ export type BracketVerdict = {
+    *  countable rules did not already decide the bracket — the one verdict here that moved on
+    *  a judgement rather than a count, which is why §2.2 demands its cards. */
+   lean: BracketLean | null;
+-  limits: Record<"bracket1" | "bracket2" | "bracket3", BracketLimitReport>;
++  limits: Record<"bracket1" | "bracket2" | "bracket3" | "bracket4", BracketLimitReport>;
+   violations: Violation[];
+   unquantified: UnquantifiedFacts;
+   detection: DetectionCoverage;
+diff --git a/src/lib/bracket/upgrade.ts b/src/lib/bracket/upgrade.ts
+index 04d263e6..90baae7e 100644
+--- a/src/lib/bracket/upgrade.ts
++++ b/src/lib/bracket/upgrade.ts
+@@ -1,6 +1,6 @@
+ import type { DeckProfile } from "../profile/types";
+ import { producesInfiniteTurns } from "../spellbook/combo-features";
+-import { comboLandsEarly, COMBO_POLICY, GAME_CHANGER_LIMIT } from "./rules";
++import { COMBO_POLICY, EXTRA_TURN_LIMIT, FAST_MANA_LIMIT, FAST_MANA_NAMES, GAME_CHANGER_LIMIT } from "./rules";
+ import type { CardRef, ComboRef } from "./types";
+ 
+ /**
+@@ -43,14 +43,14 @@ export type UpgradeItem =
+     };
+ 
+ export type UpgradePath = {
+-  target: 1 | 2 | 3;
++  target: 1 | 2 | 3 | 4;
+   /** Empty means the deck already satisfies the target. */
+   items: UpgradeItem[];
+   /** Some violation cannot be cleared by removals alone. */
+   blocked: boolean;
+ };
+ 
+-export function upgradePath(profile: DeckProfile, target: 1 | 2 | 3): UpgradePath {
++export function upgradePath(profile: DeckProfile, target: 1 | 2 | 3 | 4): UpgradePath {
+   const b = profile.brackets;
+   const commanders = new Set(profile.commanderOracleIds);
+   const cuttable = <T extends CardRef>(cards: readonly T[]) =>
+@@ -60,7 +60,7 @@ export function upgradePath(profile: DeckProfile, target: 1 | 2 | 3): UpgradePat
+   let blocked = false;
+ 
+   const countRule = (
+-    rule: "gameChangers" | "massLandDenial" | "extraTurns",
++    rule: "gameChangers" | "fastMana" | "massLandDenial" | "extraTurns",
+     held: readonly CardRef[],
+     limit: number,
+   ) => {
+@@ -74,39 +74,18 @@ export function upgradePath(profile: DeckProfile, target: 1 | 2 | 3): UpgradePat
+     items.push({ rule, removeCount, candidates });
+   };
+ 
++  const fast = b.gameChangers.filter((c) => FAST_MANA_NAMES.has(c.name));
++  if (target >= 3) countRule("fastMana", fast, FAST_MANA_LIMIT[target as 3 | 4]);
+   countRule("gameChangers", b.gameChangers, GAME_CHANGER_LIMIT[target]);
+   countRule("massLandDenial", b.massLandDenial, 0);
+-  // Bracket 1 is the only bracket where the COUNT of extra turns is an item. Above it the
+-  // rule is about chaining them, which no removal list can answer.
+-  if (target === 1) countRule("extraTurns", b.extraTurns, 0);
+-
+-  // At 1 and 2 every combo has to be broken. At 3, two kinds do: a LOOP, which violates B3's
+-  // extra-turn clause outright, and a combo the deck's TUTORS CAN ASSEMBLE, which is what
+-  // resolves the 3-vs-4 boundary since the range was overturned (2026-09-20).
+-  //
+-  // Before that ruling a generic infinite merely widened the range at 3, so listing it would
+-  // have told a player to cut a card for a rule the target did not state. Now it decides the
+-  // bracket, and omitting it was worse than noise: a deck sitting at 4 BECAUSE its tutors
+-  // assemble a combo asked for the path to 3 and was told it had nothing to cut.
+-  const assembled = (c: ComboRef) =>
+-    comboLandsEarly([c], b.comboReach.reaches, profile.commanderOracleIds);
+-  const combosToBreak =
+-    COMBO_POLICY[target] === "forbidden"
+-      ? b.twoCardCombos
+-      : b.twoCardCombos.filter((c) => producesInfiniteTurns(c.produces) || assembled(c));
++  if (target <= 3) countRule("extraTurns", b.extraTurns, EXTRA_TURN_LIMIT);
+ 
++  const combosToBreak = target <= 3 && COMBO_POLICY[target as 1 | 2 | 3] === "forbidden" ? b.twoCardCombos : [];
+   if (combosToBreak.length > 0) {
+     const combos = combosToBreak.map((combo) => {
+       const candidates = cuttable(combo.cards);
+-      // Every piece in the command zone: the combo cannot be broken by removing a card.
+       if (candidates.length === 0) blocked = true;
+-      const reason: "forbidden" | "loop" | "assembled" =
+-        COMBO_POLICY[target] === "forbidden"
+-          ? "forbidden"
+-          : producesInfiniteTurns(combo.produces)
+-            ? "loop"
+-            : "assembled";
+-      return { combo, candidates, reason };
++      return { combo, candidates, reason: "forbidden" as const };
+     });
+     items.push({ rule: "twoCardCombos", combos });
+   }
+diff --git a/src/lib/bracket/verdict-head.ts b/src/lib/bracket/verdict-head.ts
+index 460f6240..032e89e7 100644
+--- a/src/lib/bracket/verdict-head.ts
++++ b/src/lib/bracket/verdict-head.ts
+@@ -39,7 +39,7 @@ export type VerdictHead = {
+  * because it looks like an answer, and this function is the runtime boundary for hand-built
+  * data.
+  */
+-const REACHABLE = new Set(["1,2", "2", "3", "4", "4,5"]);
++const REACHABLE = new Set(["1,2", "2", "3", "4,5", "5"]);
+ 
+ /**
+  * Whether a range is one `permitsFor` can return, the only shapes `verdictHead` reads.
+diff --git a/src/lib/copy/card-note.ts b/src/lib/copy/card-note.ts
+index e562f6c2..f210547b 100644
+--- a/src/lib/copy/card-note.ts
++++ b/src/lib/copy/card-note.ts
+@@ -76,7 +76,7 @@ export const cardNote = {
+      * and takes more words than the current form. A game changer's consequence depends on the
+      * COUNT, which is exactly the verdict the ruling removed.
+      */
+-    plain: "We read this as mass land denial. Nothing below Optimized allows it.",
++    plain: "We read this as mass land denial. Only Unlimited allows it.",
+     /**
+      * With a declaration, their own bracket is the more useful half of that sentence, so it
+      * replaces the general rule rather than being appended to it. At a declared 4 or 5 the
+diff --git a/src/lib/copy/deck-analysis.ts b/src/lib/copy/deck-analysis.ts
+index 407de4b8..1b9f5a9a 100644
+--- a/src/lib/copy/deck-analysis.ts
++++ b/src/lib/copy/deck-analysis.ts
+@@ -29,10 +29,10 @@ import { ruleZeroCopy } from "./rule-zero";
+  */
+ export const BRACKET_NAMES: Record<Bracket, string> = {
+   1: "Exhibition",
+-  2: "Core",
+-  3: "Upgraded",
+-  4: "Optimized",
+-  5: "cEDH",
++  2: "Battlecruiser",
++  3: "Clash",
++  4: "High-Power",
++  5: "Unlimited",
+ } as const;
+ 
+ /**
+@@ -41,8 +41,9 @@ export const BRACKET_NAMES: Record<Bracket, string> = {
+  * count COMBOS that loop turns (`slotDeck`'s loop clause), so `below` decides it. One home, so the
+  * verdict's sub-line and Rule 0's seat say the same thing the same way.
+  */
+-export function ruleNounFor(rule: keyof typeof deckAnalysisCopy.verdict.ruleNouns, below: Bracket): readonly [string, string] {
+-  return rule === "extraTurns" && below > 1 ? ruleZeroCopy.seat.loopNouns : deckAnalysisCopy.verdict.ruleNouns[rule];
++export function ruleNounFor(rule: keyof typeof deckAnalysisCopy.verdict.ruleNouns, _below: Bracket): readonly [string, string] {
++  // Dec 14, 2026: extra turns are counted as cards at Exhibition, Battlecruiser and Clash alike.
++  return deckAnalysisCopy.verdict.ruleNouns[rule];
+ }
+ 
+ /** `Optimized`, or `Optimized or cEDH` — the permitted side, spoken. */
+@@ -195,15 +196,14 @@ export const deckAnalysisCopy = {
+      * generalises.
+      */
+     intentLow:
+-      "Nothing in the 99 pushes past Core. Which of the two this is, is yours to say: an "
++      "Nothing in the 99 pushes past Battlecruiser. Which of the two this is, is yours to say: an "
+       + "exhibition deck is a promise about how you play it, not a fact about the cards.",
+     intentHigh:
+-      "Bracket 3 only permits up to three game changers. Four and five have no card limits "
+-      + "between them, so which one this is, is how you play it.",
++      "This deck is inside High-Power’s limits, and Unlimited has none, so which one this is, "
++      + "is how you play it.",
+     /** 390 only. The second clause survives; the middle one is what the narrow column drops. */
+     intentHighShort:
+-      "Bracket 3 only permits up to three game changers. Which of the two this is, is how you "
+-      + "play it.",
++      "Inside High-Power’s limits. Which of the two this is, is how you play it.",
+ 
+     /**
+      * The single-bracket sub-line: what ruled the one below out, then the closing clause.
+@@ -240,9 +240,10 @@ export const deckAnalysisCopy = {
+      */
+     ruleNouns: {
+       gameChangers: ["game changer", "game changers"],
++      fastMana: ["fast mana card", "fast mana cards"],
+       massLandDenial: ["mass land denial card", "mass land denial cards"],
+       extraTurns: ["extra-turn card", "extra-turn cards"],
+-      twoCardCombos: ["two-card infinite", "two-card infinites"],
++      twoCardCombos: ["two-card combo", "two-card combos"],
+     },
+   },
+ 
+@@ -323,7 +324,7 @@ export const deckAnalysisCopy = {
+      * No em dash: this repo's shipping strings carry none, and the clause joins on a colon.
+      */
+     declare:
+-      "Nothing to change. Four and five share their card limits: the difference is how you play "
++      "Nothing to change. Unlimited has no limits past High-Power’s: the difference is how you play "
+       + "it, and the answer is in the block above.",
+ 
+     /** Beside the figure, in `--fg-faint`. Short on purpose - the rung already names the
+@@ -335,9 +336,10 @@ export const deckAnalysisCopy = {
+     /** The labels beside each figure on the rung that holds. */
+     ruleNames: {
+       gameChangers: "Game changers",
++      fastMana: "Fast mana",
+       massLandDenial: "Mass land denial",
+       extraTurns: "Extra turns",
+-      twoCardCombos: "Two-card infinites",
++      twoCardCombos: "Two-card combos",
+     },
+   },
+ 
+@@ -390,14 +392,17 @@ export const deckAnalysisCopy = {
+     heading: "What is in this deck",
+     labels: {
+       gameChangers: "Game changers",
++      fastMana: "Fast mana",
+       massLandDenial: "Mass land denial",
+       extraTurns: "Extra turns",
+-      twoCardCombos: "Two-card infinites",
++      twoCardCombos: "Two-card combos",
+       tutors: "Tutors",
+     },
+     empty: "nothing in the list",
+     /** Tutors only. No bracket limits them, and the chip says so where the figure is. */
+     noLimit: "no limit",
++    /** Under the Game Changers names: how many of them are Wizards' Permanent Fast Mana. */
++    fastOf: (n: number) => (n === 1 ? "1 is fast mana" : `${n} are fast mana`),
+     /** Never a bare `+3`: the names come first, and the tail says how many are not shown. */
+     names: (shown: string[], rest: number) =>
+       rest > 0 ? `${shown.join(" · ")} · +${rest}` : shown.join(" · "),
+@@ -639,22 +644,27 @@ export const deckAnalysisCopy = {
+     corner: "cards allowed",
+     readings: {
+       gameChangers: "Counted card by card against Wizards’ published Game Changer list.",
+-      massLandDenial: null,
++      fastMana:
++        "The Game Changers Wizards files under Permanent Fast Mana, such as Mana Vault and Mox Diamond. They count as " +
++        "Game Changers too, and Clash allows none of them.",
++      massLandDenial: "None below Unlimited. Since Dec 2026 High-Power allows none either.",
+       extraTurns:
+-        "At Core and Upgraded the rule is about chaining extra turns, and a decklist cannot show that. We count " +
+-        "them and give no verdict. Only a two-card combo that loops turns puts a deck past Upgraded.",
++        "Counted card by card. Up to Clash a deck may hold one, the way Wizards suggests reading “one extra turn”.",
+       twoCardCombos:
+-        "Upgraded allows them late in a game. A list cannot show when a combo lands, so we ask whether this deck " +
+-        "can find both halves rather than draw into them. If it can, that is Optimized.",
++        "None at Clash or below, whether the deck can find both halves or has to draw them. We count the combos " +
++        "Commander Spellbook records as a loop or a win; we don’t detect locks yet.",
+     },
+     quotes: {
+       gameChangers: { text: "Up to three cards from the Game Changers list.", source: "intro" },
+-      massLandDenial: { text: "\u2026you should not expect to see these cards anywhere in Brackets 1\u20133.", source: "intro" },
++      fastMana: null,
++      // Feb 2025 line said Brackets 1–3; Dec 2026 reaches 4. Re-quote verbatim from the Dec 14 post before shipping.
++      massLandDenial: null,
+       extraTurns: {
+         text: "Extra-turn cards should only appear in low quantities and are not intended to be chained in succession or looped.",
+         source: "intro",
+       },
+-      twoCardCombos: { text: "No intentional early-game two-card infinite combos.", source: "intro" },
++      // "early-game" retired Dec 2026. Re-quote verbatim from the Dec 14 post before shipping.
++      twoCardCombos: null,
+       tutors: { text: "\u2026remove the tutor restrictions from Commander Brackets entirely.", source: "oct25" },
+       high: { text: "There are no restrictions (other than the banned list).", source: "intro" },
+     },
+@@ -669,9 +679,9 @@ export const deckAnalysisCopy = {
+         "otherwise they only tell us whether a combo can be found rather than drawn.",
+     },
+     high: {
+-      name: "Optimized and cEDH",
++      name: "Unlimited",
+       reading:
+-        "No card limits on any of the four. Only the banned list applies, and which of the two a deck is, is how you play it.",
++        "No card limits. Only the banned list applies. cEDH decks sit here, and so does any deck past High-Power’s limits.",
+     },
+   },
+ } as const;
+diff --git a/src/lib/lineup/figures.ts b/src/lib/lineup/figures.ts
+index 8a2ba08b..fd2ab0a6 100644
+--- a/src/lib/lineup/figures.ts
++++ b/src/lib/lineup/figures.ts
+@@ -118,8 +118,8 @@ const SLOTS: readonly { label: string; brackets: [Bracket] | [Bracket, Bracket]
+   { label: "1–2", brackets: [1, 2] },
+   { label: "2", brackets: [2] },
+   { label: "3", brackets: [3] },
+-  { label: "4", brackets: [4] },
+   { label: "4–5", brackets: [4, 5] },
++  { label: "5", brackets: [5] },
+ ];
+ export const SLOT_LABELS = SLOTS.map((s) => s.label);
+ 
+diff --git a/src/lib/rules-history/entries.ts b/src/lib/rules-history/entries.ts
+new file mode 100644
+index 00000000..b6fd0260
+--- /dev/null
++++ b/src/lib/rules-history/entries.ts
+@@ -0,0 +1,166 @@
++// The Commander rules page's record (`/about/rules`): every Wizards post that moved what The 99 checks a deck against,
++// newest first, and what the app did about each. Hand-written, like `RULES_CHANGES`: a post is read against the code,
++// and its entry lands in the same PR that makes the app follow it. Client-safe: no imports beyond the sources.
++
++import { BRACKETS_INTRO_SOURCE, BRACKETS_OCT25_SOURCE } from "../bracket/sources";
++
++export type RulesPost = { title: string; url: string };
++
++export type RulesChange = {
++  /** The post's own date, `YYYY-MM-DD`: the entry's anchor (`/about/rules#2026-12-14`). */
++  date: string;
++  /** What kind of rule moved, as the band names it. */
++  kind: "Brackets" | "Banned list" | "Game Changers";
++  posts: RulesPost[];
++  /** What Wizards changed, one plain sentence each. */
++  wizards: string[];
++  /** What The 99 does now because of it. Empty for a post from before the app read brackets. */
++  app: string[];
++  /** The day the app began following it, `YYYY-MM-DD`; null for a post from before the app read brackets. */
++  since: string | null;
++  /** What moved, drawn rather than told (R2). Every field optional: a post draws only what it moved. */
++  moved?: {
++    /** Bracket renames, by number. */
++    renames?: { bracket: 1 | 2 | 3 | 4 | 5; from: string; to: string }[];
++    /** A limit that moved: where, what, old value, new value. */
++    limits?: { bracket: 1 | 2 | 3 | 4 | 5; what: string; from: string; to: string }[];
++    /** Cards that moved, by the list they moved on. */
++    cards?: { list: "joined" | "left" | "unbanned" | "stayBanned"; names: string[] }[];
++  };
++};
++
++export const DEC14_BRACKETS: RulesPost = {
++  title: "Commander Brackets beta update, December 14, 2026",
++  url: "https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-december-14-2026",
++};
++export const DEC14_BANNED: RulesPost = {
++  title: "Commander banned and restricted, December 14, 2026",
++  url: "https://magic.wizards.com/en/news/announcements/commander-banned-and-restricted-december-14-2026",
++};
++const FEB26: RulesPost = {
++  title: "Commander Brackets beta update, February 9, 2026",
++  url: "https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-february-9-2026",
++};
++
++export const RULES_CHANGES_LOG: readonly RulesChange[] = [
++  {
++    date: "2026-12-14",
++    kind: "Brackets",
++    posts: [DEC14_BRACKETS],
++    wizards: ["Unlimited takes in the old brackets 4 and 5. cEDH sits inside it."],
++    app: [
++      "Every deck was read again under the new rules. A deck whose bracket moved shows a notice.",
++      "Fast mana is counted on its own, beside Game Changers.",
++      "A two-card combo now puts a deck at High-Power, whether or not its tutors can find it.",
++      "The new names are used everywhere, Rule 0 included.",
++    ],
++    since: "2026-12-18",
++    moved: {
++      renames: [
++        { bracket: 2, from: "Core", to: "Battlecruiser" },
++        { bracket: 3, from: "Upgraded", to: "Clash" },
++        { bracket: 4, from: "Optimized", to: "High-Power" },
++        { bracket: 5, from: "cEDH", to: "Unlimited" },
++      ],
++      limits: [
++        { bracket: 4, what: "Game Changers", from: "no cap", to: "6" },
++        { bracket: 4, what: "Fast mana", from: "no cap", to: "3" },
++        { bracket: 4, what: "Mass land denial", from: "allowed", to: "none" },
++        { bracket: 3, what: "Fast mana", from: "allowed", to: "none" },
++        { bracket: 3, what: "Two-card combos", from: "late game only", to: "none" },
++        { bracket: 1, what: "Extra-turn cards", from: "none", to: "1" },
++      ],
++      cards: [
++        { list: "joined", names: ["Entomb", "Demonic Consultation", "Tainted Pact", "Displacer Kitten", "Mana Drain", "Mox Opal", "Mox Amber", "Gemstone Caverns", "Griselbrand", "Sylvan Primordial"] },
++        { list: "left", names: ["Biorhythm", "Coalition Victory", "Consecrated Sphinx", "Panoptic Mirror"] },
++      ],
++    },
++  },
++  {
++    date: "2026-12-14",
++    kind: "Banned list",
++    posts: [DEC14_BANNED],
++    wizards: [],
++    app: [
++      "Both cards can go in a deck again, and count as Game Changers.",
++      "A deck holding either one lost its Not legal notice.",
++    ],
++    since: "2026-12-15",
++    moved: { cards: [{ list: "unbanned", names: ["Griselbrand", "Sylvan Primordial"] }, { list: "stayBanned", names: ["Iona, Shield of Emeria", "Sundering Titan", "Jeweled Lotus"] }] },
++  },
++  {
++    date: "2026-02-09",
++    kind: "Game Changers",
++    posts: [FEB26],
++    wizards: ["The brackets themselves did not change."],
++    app: ["The rules The 99 first read its brackets from."],
++    since: "2026-09-22",
++    moved: { cards: [{ list: "joined", names: ["Farewell", "Biorhythm"] }] },
++  },
++  {
++    date: "2025-10-21",
++    kind: "Brackets",
++    posts: [BRACKETS_OCT25_SOURCE],
++    wizards: [
++      "The limit on tutors in brackets 1 to 3 was removed.",
++      "Each bracket gained a turn count. Ten cards left the Game Changers list.",
++    ],
++    app: [],
++    since: null,
++  },
++  {
++    date: "2025-02-11",
++    kind: "Brackets",
++    posts: [BRACKETS_INTRO_SOURCE],
++    wizards: ["Wizards introduced Commander Brackets and the Game Changers list."],
++    app: [],
++    since: null,
++  },
++];
++
++/** The scale as The 99 reads it today, the page's first picture: one column per bracket, its limits in short lines. */
++export const SCALE_NOW: readonly { bracket: 1 | 2 | 3 | 4 | 5; name: string; lines: string[] }[] = [
++  { bracket: 1, name: "Exhibition", lines: ["No Game Changers", "1 extra-turn card", "No combos"] },
++  { bracket: 2, name: "Battlecruiser", lines: ["No Game Changers", "1 extra-turn card", "No combos"] },
++  { bracket: 3, name: "Clash", lines: ["Up to 3 Game Changers", "No fast mana", "1 extra-turn card", "No combos"] },
++  { bracket: 4, name: "High-Power", lines: ["Up to 6 Game Changers", "Up to 3 fast mana", "No mass land denial"] },
++  { bracket: 5, name: "Unlimited", lines: ["No limits", "Banned list only"] },
++];
++
++/** What a deck is checked against today, the page's first box. */
++export const RULES_IN_USE: readonly { what: string; source: string; url: string | null; when: string }[] = [
++  { what: "Brackets", source: "Wizards, Dec 14, 2026 update", url: DEC14_BRACKETS.url, when: "checked Dec 18" },
++  { what: "Game Changers", source: "Wizards’ list, through Scryfall", url: null, when: "refreshed daily" },
++  { what: "Banned list", source: "Scryfall", url: null, when: "refreshed daily" },
++  { what: "Combos", source: "Commander Spellbook", url: "https://commanderspellbook.com", when: "refreshed daily" },
++];
++
++export const rulesPageCopy = {
++  kicker: "About The 99",
++  title: "Commander rules",
++  line: "What The 99 checks your decks against, and every time that changed.",
++  inUse: "In use now",
++  changes: "Changes",
++  wizards: "Wizards changed",
++  app: "The 99 now",
++  since: (d: string) => `In The 99 since ${d}`,
++  before: "Before The 99 read brackets",
++  readPost: "Read the post",
++  scale: "The brackets today",
++  sources: "Read from",
++  renames: "Renamed",
++  limits: "Limits that moved",
++  lists: { joined: "Joined Game Changers", left: "Left Game Changers", unbanned: "Unbanned", stayBanned: "Still banned" },
++  yourDecks: (n: number) => (n === 1 ? "1 of your decks moved" : `${n} of your decks moved`),
++  yourDecksNone: "None of your decks moved.",
++  allDecks: "Every deck was read again on the day.",
++  /** About index's row, in the creator note row's shape. */
++  row: { title: "Commander rules", line: "Updated Dec 14: new bracket names and limits, and two cards unbanned.", press: "See them" },
++  /** Home's banner line: a launch with the diamond mark. */
++  banner: {
++    lead: "Commander rules changed:",
++    text: "Wizards updated the brackets and the banned list on Dec 14. The 99 now reads them, and your decks were read again.",
++  },
++  /** The deck notices' Bracket rules group: the foot link. */
++  noticeLink: "What changed",
++} as const;
+diff --git a/src/lib/tuning/presentation.ts b/src/lib/tuning/presentation.ts
+index d33f02cc..b3c92924 100644
+--- a/src/lib/tuning/presentation.ts
++++ b/src/lib/tuning/presentation.ts
+@@ -27,7 +27,7 @@ const COUNT_WORDS = "two|three|four|five|six|seven|eight|nine|ten";
+  * prose, capitalized as names are. `Core` is left out: "the core of the deck" is a sentence.
+  */
+ const BRACKET_WORD = /\bbrackets?\b/i;
+-const BRACKET_NAME = /\b(?:Exhibition|Upgraded|Optimized|cEDH)\b/;
++const BRACKET_NAME = /\b(?:Exhibition|Battlecruiser|Clash|High-Power|Unlimited|Core|Upgraded|Optimized|cEDH)\b/;
+ 
+ /**
+  * Nor promise a result (`suggestionRules.noResultClaim`). The list is written down rather than

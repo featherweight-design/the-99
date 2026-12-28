@@ -1,0 +1,152 @@
+[
+ {
+  "id": "v-fast3-760",
+  "w": 760,
+  "h": 700,
+  "jsx": "v",
+  "fix": {
+   "view": "verdict",
+   "deck": "fast3",
+   "findings": true
+  },
+  "full": true
+ },
+ {
+  "id": "v-fast4-760",
+  "w": 760,
+  "h": 700,
+  "jsx": "v",
+  "fix": {
+   "view": "verdict",
+   "deck": "fast4",
+   "findings": true
+  },
+  "full": true
+ },
+ {
+  "id": "v-gc7-760",
+  "w": 760,
+  "h": 700,
+  "jsx": "v",
+  "fix": {
+   "view": "verdict",
+   "deck": "gc7",
+   "findings": true
+  },
+  "full": true
+ },
+ {
+  "id": "v-combo-760",
+  "w": 760,
+  "h": 700,
+  "jsx": "v",
+  "fix": {
+   "view": "verdict",
+   "deck": "combo",
+   "findings": true
+  },
+  "full": true
+ },
+ {
+  "id": "v-turn1-760",
+  "w": 760,
+  "h": 700,
+  "jsx": "v",
+  "fix": {
+   "view": "verdict",
+   "deck": "turn1",
+   "findings": true
+  },
+  "full": true
+ },
+ {
+  "id": "v-fast3-390",
+  "w": 390,
+  "h": 800,
+  "jsx": "v",
+  "fix": {
+   "view": "verdict",
+   "deck": "fast3",
+   "findings": true
+  },
+  "full": true
+ },
+ {
+  "id": "sheet-1300",
+  "w": 1300,
+  "h": 1000,
+  "jsx": "v",
+  "fix": {
+   "view": "sheet"
+  }
+ },
+ {
+  "id": "sheet-390",
+  "w": 390,
+  "h": 844,
+  "jsx": "v",
+  "fix": {
+   "view": "sheet"
+  }
+ },
+ {
+  "id": "v-fast3-1100",
+  "w": 1100,
+  "h": 700,
+  "jsx": "v",
+  "fix": {
+   "view": "verdict",
+   "deck": "fast3",
+   "findings": true
+  },
+  "full": true
+ },
+ {
+  "id": "v-fast4-1100",
+  "w": 1100,
+  "h": 700,
+  "jsx": "v",
+  "fix": {
+   "view": "verdict",
+   "deck": "fast4",
+   "findings": true
+  },
+  "full": true
+ },
+ {
+  "id": "v-gc7-1100",
+  "w": 1100,
+  "h": 700,
+  "jsx": "v",
+  "fix": {
+   "view": "verdict",
+   "deck": "gc7",
+   "findings": true
+  },
+  "full": true
+ },
+ {
+  "id": "v-combo-1100",
+  "w": 1100,
+  "h": 700,
+  "jsx": "v",
+  "fix": {
+   "view": "verdict",
+   "deck": "combo",
+   "findings": true
+  },
+  "full": true
+ },
+ {
+  "id": "v-turn1-1100",
+  "w": 1100,
+  "h": 700,
+  "jsx": "v",
+  "fix": {
+   "view": "verdict",
+   "deck": "turn1",
+   "findings": true
+  },
+  "full": true
+ }
+]

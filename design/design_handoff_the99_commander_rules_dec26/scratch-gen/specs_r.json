@@ -1,0 +1,9 @@
+[
+ {"id":"home-1300","w":1300,"h":620,"jsx":"r","fix":{"path":"/","view":"home","banner":true}},
+ {"id":"home-390","w":390,"h":760,"jsx":"r","fix":{"path":"/","view":"home","banner":true}},
+ {"id":"about-1300","w":1300,"h":900,"jsx":"r","fix":{"path":"/about","view":"about"}},
+ {"id":"about-390","w":390,"h":844,"jsx":"r","fix":{"path":"/about","view":"about"}},
+ {"id":"rules-1300","w":1300,"h":900,"jsx":"r","fix":{"path":"/about/rules","view":"rules"},"full":true},
+ {"id":"rules-390","w":390,"h":844,"jsx":"r","fix":{"path":"/about/rules","view":"rules"},"full":true},
+ {"id":"notices-640","w":640,"h":760,"jsx":"r","fix":{"path":"/decks/1","view":"notices","bare":true},"full":true}
+]
