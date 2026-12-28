@@ -10,7 +10,7 @@ export const reportCopy = {
   aboutLine: "Tell us what happened and we’ll look.",
   aboutPress: "Report a problem",
   title: "Report a problem",
-  intro: "Tell us what you saw and we'll triage for a fix if necessary.",
+  intro: "Tell us what you saw and we’ll triage for a fix if necessary.",
   what: "What happened?",
   whatPlaceholder: "What went wrong, in a sentence or two",
   doing: "What were you doing?",
