@@ -21,5 +21,7 @@ jobs:
     with:
       org: fw-design
       projects: the-99
+      # GitHub emails an assignee; nobody watches this repo.
+      assignee: HartiganHM
     secrets:
       sentry-token: ${{ secrets.SENTRY_READ_TOKEN }}

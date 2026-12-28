@@ -253,7 +253,7 @@ The rule-form bullets `AGENTS.md` carried for this area until 2026-10-28, verbat
 
 ## Daily Sentry check (2026-12-28)
 
-`.github/workflows/sentry-check.yml` calls fwd-stack's reusable check daily at 13:23 UTC. It reads the unresolved `production` errors of the last 24 hours and keeps one issue labelled `sentry:daily`: rewritten each day, commented on only when an error was not on the last list, closed after a day with none. This repo is public, so the issue holds Sentry ids, classes, counts and links, never error text. If Sentry cannot be read the run fails and the issue is left alone. It needs the Actions secret `SENTRY_READ_TOKEN` (Hugh): a Sentry internal integration token with Project: Read and Issue & Event: Read, not `SENTRY_AUTH_TOKEN`.
+`.github/workflows/sentry-check.yml` calls fwd-stack's reusable check daily at 13:23 UTC. It reads the unresolved `production` errors of the last 24 hours and keeps one issue labelled `sentry:daily`, assigned to the owner because GitHub emails an assignee: rewritten each day, commented on only when an error was not on the last list, closed after a day with none. This repo is public, so the issue holds Sentry ids, classes, counts and links, never error text. If Sentry cannot be read the run fails and the issue is left alone. It needs the Actions secret `SENTRY_READ_TOKEN` (Hugh): a Sentry internal integration token with Project: Read and Issue & Event: Read, not `SENTRY_AUTH_TOKEN`.
 
 ## Cron heartbeats
 
