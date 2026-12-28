@@ -1,0 +1,598 @@
+diff --git a/src/components/decks/card-menu.tsx b/src/components/decks/card-menu.tsx
+new file mode 100644
+index 00000000..ec247681
+--- /dev/null
++++ b/src/components/decks/card-menu.tsx
+@@ -0,0 +1,97 @@
++"use client";
++
++// A card's ⋮ menu (Move to Maybeboard R2): the deck tile ⋯ menu's panel and sheet, for one card. On a deck list row
++// and a deck card tile it holds Send to Maybeboard and Remove from deck; on a Maybeboard row and tile, Add to deck and
++// Remove from Maybeboard. On a row it sits beside the ✕; on a tile it takes the ✕'s caption column (the ✕ is its last row). Desktop: the anchored panel (`ANCHORED_PANEL_CLASS`, the deck menu's 38px `ITEM` rows).
++// Below 768px: `DeckMenuSheet`, headed by the card's name and type line in the deck's name and commander slots.
++
++import { useEffect, useId, useState } from "react";
++import { ANCHORED_PANEL_CLASS, useAnchoredPanel } from "../ui/anchored-panel";
++import { useIsDesktop } from "../ui/use-is-desktop";
++import { TOUCH_HIT } from "../ui/touch-hit";
++import { ITEM } from "./deck-card-overflow";
++import { DeckMenuSheet, SHEET_ROW } from "./deck-menu-sheet";
++import { cardMenuCopy } from "../../lib/copy/maybe";
++
++export type CardMenuItem = { key: string; label: string; onPress: () => void; danger?: boolean };
++
++const WIDTH = 206;
++
++/** The ⋮ glyph: three dots on the vertical, in the ✕'s ink. */
++function Dots() {
++  return (
++    <svg aria-hidden width="14" height="14" viewBox="0 0 14 14" fill="currentColor" className="flex-none">
++      <circle cx="7" cy="2.6" r="1.35" />
++      <circle cx="7" cy="7" r="1.35" />
++      <circle cx="7" cy="11.4" r="1.35" />
++    </svg>
++  );
++}
++
++export function CardMenu({ name, typeLine, items, place, className = "" }: { name: string; typeLine: string | null; items: CardMenuItem[]; place: "row" | "caption"; /** The row's column order, so the ⋮ sits beside the ✕. */ className?: string }) {
++  const [open, setOpen] = useState(false);
++  const isDesktop = useIsDesktop();
++  const panelId = useId();
++  const headId = useId();
++  const { at, triggerRef, panelRef } = useAnchoredPanel({ open: open && isDesktop, width: WIDTH });
++  useEffect(() => {
++    if (!open || !isDesktop) return;
++    const away = (e: PointerEvent) => {
++      const t = e.target as Node;
++      if (!panelRef.current?.contains(t) && !triggerRef.current?.contains(t)) setOpen(false);
++    };
++    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
++    document.addEventListener("pointerdown", away);
++    document.addEventListener("keydown", esc);
++    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
++  }, [open, isDesktop, panelRef, triggerRef]);
++  const pick = (item: CardMenuItem) => { setOpen(false); item.onPress(); };
++  const rows = (sheet: boolean) =>
++    items.map((item) => (
++      <button
++        key={item.key}
++        type="button"
++        data-card-menu-row={item.key}
++        onClick={() => pick(item)}
++        className={`${sheet ? `${SHEET_ROW} cursor-pointer bg-transparent` : `${ITEM} first:border-t-0 cursor-pointer bg-transparent`} ${item.danger ? "text-[color:var(--danger)]" : "text-[color:var(--fg)]"}`}
++      >
++        <span className="truncate">{item.label}</span>
++      </button>
++    ));
++
++  return (
++    <div className={`relative flex flex-none self-stretch ${className}`}>
++      <button
++        ref={triggerRef}
++        type="button"
++        data-card-menu
++        onClick={() => setOpen((o) => !o)}
++        aria-label={cardMenuCopy.trigger(name)}
++        aria-expanded={open}
++        aria-controls={open ? panelId : undefined}
++        // A row: a 26px column beside the ✕, in its ink. A tile's caption: the ✕'s own column (44px phone, 32px desktop).
++        className={`flex flex-none cursor-pointer items-center justify-center self-stretch rounded-[6px] border-none bg-transparent p-0 ${
++          place === "caption" ? "w-[44px] md:w-[32px]" : `w-[26px] ${TOUCH_HIT}`}
++          text-[color:var(--border-dashed)] group-hover:text-[color:var(--fg-body)] ${open ? "bg-[color:var(--elevated)] text-[color:var(--fg)]" : ""}`}
++      >
++        <Dots />
++      </button>
++      {open && isDesktop && (
++        <div
++          id={panelId}
++          ref={panelRef}
++          style={{ width: WIDTH, ...(at ? { position: "fixed", top: at.top, left: at.left, marginTop: 0, maxHeight: at.maxHeight } : {}) }}
++          className={`absolute right-0 top-full mt-[6px] sm:mt-[4px] flex flex-col ${ANCHORED_PANEL_CLASS}`}
++        >
++          <div className="min-h-0 overflow-y-auto">{rows(false)}</div>
++        </div>
++      )}
++      {open && !isDesktop && (
++        <DeckMenuSheet panelId={panelId} headId={headId} deckName={name} commanderName={typeLine} step={null} busy={false}
++          onClose={() => setOpen(false)} onBackStep={() => false} returnFocusRef={triggerRef} mode="menu">
++          {rows(true)}
++        </DeckMenuSheet>
++      )}
++    </div>
++  );
++}
+diff --git a/src/components/decks/deck-card-overflow.tsx b/src/components/decks/deck-card-overflow.tsx
+index bd175a25..0af64703 100644
+--- a/src/components/decks/deck-card-overflow.tsx
++++ b/src/components/decks/deck-card-overflow.tsx
+@@ -42,7 +42,7 @@ import { decksStatsCopy } from "../../lib/copy/decks-stats";
+ 
+ /** One menu row. The same geometry `DeckSortMenu` draws, which is the only
+  *  menu the Decks frames specify. */
+-const ITEM =
++export const ITEM =
+   "flex h-[38px] pointer-coarse:h-auto pointer-coarse:min-h-[44px] pointer-coarse:text-[14px] w-full items-center border-x-0 border-b-0 border-t border-solid border-t-[color:var(--elevated)] px-[13px] text-left font-sans text-[13px] transition-colors hover:bg-[color:var(--elevated)]";
+ 
+ interface DeckCardOverflowProps {
+diff --git a/src/components/decks/deck-card-tile.tsx b/src/components/decks/deck-card-tile.tsx
+index c886d9e1..e4648ee5 100644
+--- a/src/components/decks/deck-card-tile.tsx
++++ b/src/components/decks/deck-card-tile.tsx
+@@ -56,6 +56,9 @@ import { useDeckMutation } from "./use-deck-mutation";
+ import { useBasicCount } from "./use-basic-count";
+ import { CountStepper } from "../ui/count-stepper";
+ import { isBasicLand } from "../../lib/decks/grouping";
++import { useDeckMaybe } from "./deck-maybe-handle";
++import { CardMenu } from "./card-menu";
++import { cardMenuCopy } from "../../lib/copy/maybe";
+ import { setBasicQuantity } from "../../app/decks/actions";
+ import { ProxyTag } from "./proxy-tag";
+ import { lockedCardsCopy } from "../../lib/copy/locked-cards";
+@@ -85,6 +88,7 @@ export function DeckCardTile({
+   const { isPending, error, run } = useDeckMutation(false, DECK_REMOVE_FALLBACK_MESSAGE);
+   const removeOptimisticCard = useRemoveOptimisticCard();
+   const markSlotSpent = useMarkSlotSpent();
++  const maybe = useDeckMaybe();
+   const reportRemoveFailure = useReportRemoveFailure();
+   const shellReportsFailure = reportRemoveFailure !== null && card.quantity <= 1;
+ 
+@@ -239,6 +243,22 @@ export function DeckCardTile({
+     );
+   }
+ 
++  // ⋮ Send to Maybeboard, as the row's: the ✕'s spent slot, with the box as where the card went.
++  function handleSend() {
++    if (maybe === null || locked) return;
++    const generation = markSlotSpent(card);
++    // Outside `run` as the slot is: the box's anticipated state is what makes the slot read "on the Maybeboard", and
++    // inside the transition it would land only once the server answered.
++    const answer = maybe.out({ oracleId: card.oracleId, name: card.name }, "list");
++    run(
++      async () => {
++        const ok = await answer;
++        if (!ok && shellReportsFailure) reportRemoveFailure(card.oracleId, card.name, generation);
++      },
++      () => removeOptimisticCard(card),
++    );
++  }
++
+   if (spent) return <UndoTile deckId={deckId} card={card} />;
+ 
+   return (
+@@ -607,6 +627,18 @@ export function DeckCardTile({
+             /* A locked card has no ✕ (8.3): its lock is the meta line's, so the column stays as wide and empty, and
+                nothing here is pressable or says a word. */
+             <span aria-hidden="true" className="flex-none self-stretch w-[44px] md:w-[32px]" data-testid="tile-remove-slot" />
++            ) : maybe !== null ? (
++            /* The ⋮ in the ✕'s column (Move to Maybeboard R2): a tile caption has room for one column, so the ✕
++               becomes the menu's last row. Drawn at rest, not on hover: a press nobody can see is one nobody finds. */
++            <CardMenu
++              name={displayName}
++              typeLine={card.typeLine}
++              place="caption"
++              items={[
++                { key: "send", label: cardMenuCopy.send, onPress: handleSend },
++                { key: "remove", label: cardMenuCopy.removeFromDeck, onPress: handleRemove, danger: true },
++              ]}
++            />
+             ) : (
+             /* A full-height column rather than an item on the name line: this
+                is the only way to remove a card in card view, so it takes the
+diff --git a/src/components/decks/deck-card-undo-tile.tsx b/src/components/decks/deck-card-undo-tile.tsx
+index 87e064b4..e0f1f0c5 100644
+--- a/src/components/decks/deck-card-undo-tile.tsx
++++ b/src/components/decks/deck-card-undo-tile.tsx
+@@ -19,11 +19,16 @@ import type { DeckDetailCard } from "../../lib/decks/grouping";
+ import { MutationError } from "./mutation-error";
+ import { CARD_TILE_CAPTION_H, TILE_ART_RATIO, TILE_FIELD, TILE_SHELL_SCALED } from "../ui/card-tile-caption";
+ import { useSpentSlotUndo } from "./spent-slot-undo";
++import { useDeckMaybe } from "./deck-maybe-handle";
++import { maybeCopy } from "../../lib/copy/maybe";
+ import { waiting } from "../ui/pending-mark";
+ 
+ export function UndoTile({ deckId, card }: { deckId: string; card: DeckDetailCard }) {
+   // Optimistic, and its refusal held by the shell: see `useSpentSlotUndo`.
+-  const { isPending, error, undo: handleUndo } = useSpentSlotUndo(deckId, card);
++  const maybe = useDeckMaybe();
++  // Sent by the ⋮: the box holds it, and Undo takes it back off the box (as `UndoRow`).
++  const sent = maybe !== null && maybe.holds(card.oracleId);
++  const { isPending, error, undo: handleUndo } = useSpentSlotUndo(deckId, card, sent && maybe ? () => maybe.undo(card.oracleId) : undefined);
+ 
+   return (
+     <li className={`flex flex-col ${TILE_FIELD}`}>
+@@ -39,7 +44,7 @@ export function UndoTile({ deckId, card }: { deckId: string; card: DeckDetailCar
+           style={{ aspectRatio: TILE_ART_RATIO }}
+         >
+           <span className="font-mono text-[11px] leading-[1.4] text-fg-locked">
+-            {addPanelCopy.undo.removed(deckRowName(card))}
++            {sent ? maybeCopy.undo.sent(deckRowName(card)) : addPanelCopy.undo.removed(deckRowName(card))}
+           </span>
+         </div>
+         {/* Same caption slot as the live tile, so the Undo lands where the ✕ it
+diff --git a/src/components/decks/deck-maybe-context.tsx b/src/components/decks/deck-maybe-context.tsx
+index 35fe24ed..81b6f823 100644
+--- a/src/components/decks/deck-maybe-context.tsx
++++ b/src/components/decks/deck-maybe-context.tsx
+@@ -156,9 +156,21 @@ function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readon
+   const unpark = useCallback((card: Named) => press(card, false, () => unparkCard(deckId, card.oracleId)), [press, deckId]);
+   const restore = useCallback((card: Named) => press(card, false, () => promoteMaybeCard(deckId, card.oracleId)), [press, deckId]);
+   const park = useCallback(
+-    (card: Named, source: "search" | "details") => press(card, true, () => parkCard(deckId, card.oracleId, source)),
++    (card: Named, source: "search" | "details" | "list") => press(card, true, () => parkCard(deckId, card.oracleId, source)),
+     [press, deckId],
+   );
++  // A deck card's ⋮ Send to Maybeboard: the row's own spent slot is the answer, so this hands the row the answer to
++  // await, and keeps the move so the slot's Undo reverses the whole of it (out of the box, back in the 99).
++  const out = useCallback((card: Named, source: "list") => {
++    moves.current.delete(card.oracleId);
++    setAnticipated((m) => new Map(m).set(card.oracleId, { to: true, from: heldNow(card.oracleId) }));
++    const p = run(() => sendCardOut(deckId, card.oracleId, source), "maybe.move").then((r) => {
++      if (!r) forget(card.oracleId);
++      return r;
++    });
++    moves.current.set(card.oracleId, p);
++    return p.then((r) => r !== null);
++  }, [run, forget, heldNow, deckId]);
+   const send = useCallback(
+     (card: Named, side: "add" | "cut") =>
+       press(card, true, () => (side === "add" ? parkCard(deckId, card.oracleId, "suggested") : sendCardOut(deckId, card.oracleId, "suggested"))),
+@@ -173,8 +185,8 @@ function MaybeScope({ deckId, cards, children }: { deckId: string; cards: readon
+     return a && held.has(oracleId) === a.from ? a.to : held.has(oracleId);
+   }, [anticipated, held]);
+   const value = useMemo(
+-    () => ({ deckId, cards, spent, add, remove, unpark, restore, undo, park, send, holds }),
+-    [deckId, cards, spent, add, remove, unpark, restore, undo, park, send, holds],
++    () => ({ deckId, cards, spent, add, remove, unpark, restore, undo, park, out, send, holds }),
++    [deckId, cards, spent, add, remove, unpark, restore, undo, park, out, send, holds],
+   );
+   return (
+     <DeckMaybeCtx.Provider value={value}>
+diff --git a/src/components/decks/deck-maybe-handle.ts b/src/components/decks/deck-maybe-handle.ts
+index c611f9d8..d99cf46d 100644
+--- a/src/components/decks/deck-maybe-handle.ts
++++ b/src/components/decks/deck-maybe-handle.ts
+@@ -31,7 +31,9 @@ export type DeckMaybeValue = {
+   /** The row's ✕: the card leaves the box and its slot reads Undo. */
+   remove: (card: MaybeCard) => void;
+   /** Send a card that is not in the deck to the box (the quick-add row's cell). The lit cell is the answer. */
+-  park: (card: { oracleId: string; name: string }, source: "search" | "details") => void;
++  park: (card: { oracleId: string; name: string }, source: "search" | "details" | "list") => void;
++  /** A deck card's ⋮ Send to Maybeboard: out of the 99 onto the box. The row's spent slot is the answer; false is a refusal (already said). `undo` reverses it. */
++  out: (card: { oracleId: string; name: string }, source: "list") => Promise<boolean>;
+   /** A Suggested changes line's press: an addition goes to the box, never the deck; a cut leaves the 99 for it. The line's own Sent + Undo is the answer. */
+   send: (card: { oracleId: string; name: string }, side: "add" | "cut") => void;
+   /** Whether the box holds this card now, as the press has already drawn it: a pressed card reads its anticipated state until the deck answers. */
+diff --git a/src/components/decks/decklist-row.tsx b/src/components/decks/decklist-row.tsx
+index 509c9253..d051be31 100644
+--- a/src/components/decks/decklist-row.tsx
++++ b/src/components/decks/decklist-row.tsx
+@@ -50,6 +50,9 @@ import { deckVersioningCopy } from "../../lib/copy/deck-versioning";
+ import { useDeckMutation } from "./use-deck-mutation";
+ import { reportMissingWiring, useDeckRowWiring, useReportMissingWiring } from "./deck-row-wiring";
+ import { useSpentSlotUndo } from "./spent-slot-undo";
++import { useDeckMaybe } from "./deck-maybe-handle";
++import { CardMenu } from "./card-menu";
++import { cardMenuCopy, maybeCopy } from "../../lib/copy/maybe";
+ import { ProxyTag } from "./proxy-tag";
+ import { deckRowTag } from "../../lib/decks/row-tag";
+ import { swapToolsCopy } from "../../lib/copy/swap-tools";
+@@ -378,6 +381,7 @@ export function DecklistRow({
+     : displayName;
+   const { isPending, error, run } = useDeckMutation(false, DECK_REMOVE_FALLBACK_MESSAGE);
+   const removeOptimisticCard = useRemoveOptimisticCard();
++  const maybe = useDeckMaybe();
+   const markSlotSpent = useMarkSlotSpent();
+   const reportRemoveFailure = useReportRemoveFailure();
+   // A last-copy failure is the shell's to report: the row survives it now (the
+@@ -517,6 +521,24 @@ export function DecklistRow({
+     );
+   }
+ 
++  // ⋮ Send to Maybeboard: the ✕'s own removal (spent slot, optimistic row), with the box as where the card went. The
++  // slot then reads "{card} on the Maybeboard · Undo", and its Undo reverses the whole move.
++  function handleSend() {
++    if (maybe === null || locked) return;
++    const generation = markSlotSpent(card);
++    // Outside `run` as the slot is: the box's anticipated state is what makes the slot read "on the Maybeboard", and
++    // inside the transition it would land only once the server answered.
++    const answer = maybe.out({ oracleId: card.oracleId, name: card.name }, "list");
++    run(
++      async () => {
++        const ok = await answer;
++        // Refused: the box already said why; the row comes back as a failed removal does.
++        if (!ok && shellReportsFailure) reportRemoveFailure(card.oracleId, displayName, generation);
++      },
++      () => removeOptimisticCard(card),
++    );
++  }
++
+   // The decklist's spent slot is the sole trigger for the receipt, and the
+   // decklist's optimistic removal is what makes the row disappear. Reading this
+   // row's own mutation state as well would key the receipt to something that
+@@ -631,6 +653,23 @@ export function DecklistRow({
+     </span>
+   );
+   const removeSlot = locked ? lockedSlot : removeButton;
++  // The ⋮ (Move to Maybeboard R2/R3) in the ✕'s own column: the ✕ is the menu's last row, so a row has one end
++  // control. A locked card keeps its lock there instead (8.3), as it did the ✕; in Lock cards mode the column is the
++  // lock toggle, as before. Not on a basic land's stepper row, the commander, a read-only list, or Shopping (✕ stays).
++  const cardMenu = maybe !== null && !stepperOn && !inShopping ? (
++    locked ? lockedSlot : (
++      <CardMenu
++        name={displayName}
++        typeLine={card.typeLine}
++        place="row"
++        className={`${withAt("remove")}${endCol}`.trim()}
++        items={[
++          { key: "send", label: cardMenuCopy.send, onPress: handleSend },
++          { key: "remove", label: cardMenuCopy.removeFromDeck, onPress: handleRemove, danger: true },
++        ]}
++      />
++    )
++  ) : null;
+ 
+   return (
+     // Wrapper keeps the row and any error message as a single grid item. A row an undo brought
+@@ -939,7 +978,7 @@ export function DecklistRow({
+           atOne={removeSlot}
+         />
+         ) : (
+-        removeSlot
++        cardMenu ?? removeSlot
+         )}
+       </div>
+       {basic.error && <MutationError message={basic.error} />}
+@@ -1002,7 +1041,10 @@ function UndoRow({
+   card: DeckDetailCard;
+   rowShell: string;
+ }) {
+-  const { isPending, error, undo: handleUndo } = useSpentSlotUndo(deckId, card);
++  const maybe = useDeckMaybe();
++  // Sent by the ⋮ rather than removed by the ✕: the box holds it now, and Undo takes it back off the box.
++  const sent = maybe !== null && maybe.holds(card.oracleId);
++  const { isPending, error, undo: handleUndo } = useSpentSlotUndo(deckId, card, sent && maybe ? () => maybe.undo(card.oracleId) : undefined);
+ 
+   return (
+     <UndoShell
+@@ -1017,7 +1059,7 @@ function UndoRow({
+       // receipt replaces does — and as the list's own order does. A
+       // receipt calling a renamed printing by its oracle name sits in the
+       // list by one name and announces itself by another.
+-      label={addPanelCopy.undo.removed(deckRowName(card))}
++      label={sent ? maybeCopy.undo.sent(deckRowName(card)) : addPanelCopy.undo.removed(deckRowName(card))}
+       action={addPanelCopy.undo.action}
+       actionAria={addPanelCopy.undo.actionAria(deckRowName(card))}
+       onUndo={handleUndo}
+diff --git a/src/components/decks/maybe-box.test.tsx b/src/components/decks/maybe-box.test.tsx
+index 12fadf8a..c89d95a9 100644
+--- a/src/components/decks/maybe-box.test.tsx
++++ b/src/components/decks/maybe-box.test.tsx
+@@ -23,7 +23,7 @@ import { DECK_VIEW_KEY } from "./group-toggle";
+ 
+ const DECK = "00000000-0000-4000-8000-0000000000d1";
+ const card = (n: number, over: Partial<MaybeCard> = {}): MaybeCard => ({
+-  oracleId: `c${n}`, name: `Card ${n}`, manaCost: "{1}{G}", owned: n % 2 === 0, imageUri: null, ...over,
++  oracleId: `c${n}`, name: `Card ${n}`, manaCost: "{1}{G}", typeLine: null, owned: n % 2 === 0, imageUri: null, ...over,
+ });
+ const draw = (cards: MaybeCard[]) => render(<DeckMaybeProvider deckId={DECK} cards={cards}><MaybeBox /></DeckMaybeProvider>);
+ const undoToken: MaybeUndo = { op: "unpark", oracleId: "c1", source: "search", addedAt: null };
+diff --git a/src/components/decks/maybe-box.tsx b/src/components/decks/maybe-box.tsx
+index a262bc10..d9372386 100644
+--- a/src/components/decks/maybe-box.tsx
++++ b/src/components/decks/maybe-box.tsx
+@@ -10,7 +10,8 @@
+ // the tile's foot as a token tile's Shopping press.
+ 
+ import { useEffect, useRef, useState, type MouseEvent } from "react";
+-import { maybeCopy } from "../../lib/copy/maybe";
++import { cardMenuCopy, maybeCopy } from "../../lib/copy/maybe";
++import { CardMenu, type CardMenuItem } from "./card-menu";
+ import type { MaybeCard } from "../../lib/decks/maybe-read";
+ import { useCardDetailIfAny, useCardIntentIfAny, type SiblingCard } from "../cards/card-detail-provider";
+ import { ArrivalOrder } from "../ui/arrival-queue";
+@@ -21,7 +22,6 @@ import { FadingImg } from "../ui/hydrated-art";
+ import { OwnershipDot } from "../ui/ownership-dot";
+ import { PreviewButton } from "../ui/preview-button";
+ import { ROW_SHELL } from "../ui/row-shell";
+-import { TOUCH_HIT } from "../ui/touch-hit";
+ import { UndoShell } from "../ui/undo-row";
+ import { MaybeMark } from "./maybe-mark";
+ import { useStoredView } from "../ui/use-stored-view";
+@@ -143,7 +143,13 @@ type PartProps = {
+   onRemove: () => void;
+ };
+ 
+-/** One maybe: the one-line card row with Add to deck and the ✕ in the ✕'s fixed column. */
++/** A maybe's ⋮: Add to deck, then Remove from Maybeboard (the ✕'s press, said in words). */
++const boxItems = (onAdd: () => void, onRemove: () => void): CardMenuItem[] => [
++  { key: "add", label: cardMenuCopy.add, onPress: onAdd },
++  { key: "remove", label: cardMenuCopy.removeFromBoard, onPress: onRemove, danger: true },
++];
++
++/** One maybe: the one-line card row with the ⋮ in the ✕'s fixed column. */
+ export function MaybeRow({ card, siblings, onAdd, onRemove }: PartProps) {
+   const detail = useCardDetailIfAny();
+   const intent = useCardIntentIfAny(card.oracleId);
+@@ -173,24 +179,8 @@ export function MaybeRow({ card, siblings, onAdd, onRemove }: PartProps) {
+         ) : (
+           <span aria-hidden className="block w-[72px] flex-none" />
+         )}
+-        <button
+-          type="button"
+-          onClick={onAdd}
+-          aria-label={copy.row.addAria(card.name)}
+-          className={`-my-[1px] h-[22px] flex-none cursor-pointer whitespace-nowrap rounded-[6px] border border-solid border-[color:var(--accent-dim)] bg-transparent px-[9px] text-[11.5px] font-medium text-[color:var(--accent-text)] hover:bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)] ${TOUCH_HIT}`}
+-        >
+-          {/* A phone row is a tight one: the press says Add, and its name says the rest. */}
+-          <span className="md:hidden">{copy.row.addShort}</span>
+-          <span className="hidden md:inline">{copy.row.add}</span>
+-        </button>
+-        <button
+-          type="button"
+-          onClick={onRemove}
+-          aria-label={copy.row.removeAria(card.name)}
+-          className={`flex w-[26px] flex-none cursor-pointer items-center justify-center self-stretch rounded-[6px] border-none bg-transparent text-[13px] leading-none text-[color:var(--border-dashed)] group-hover:text-[color:var(--fg-body)] ${TOUCH_HIT}`}
+-        >
+-          ✕
+-        </button>
++        {/* The ⋮ in the ✕'s column (Move to Maybeboard R3): the deck row's own menu; Add to deck and the ✕ are its rows. */}
++        <CardMenu name={card.name} typeLine={card.typeLine} place="row" items={boxItems(onAdd, onRemove)} />
+       </div>
+     </li>
+   );
+@@ -262,7 +252,7 @@ function MaybeUndoTile({ spent, onUndo }: { spent: MaybeSpent; onUndo: () => Pro
+   );
+ }
+ 
+-/** One maybe in Card view: the deck tile's shell, art and caption (the dot, the name, the ✕ column), then Add to deck. */
++/** One maybe in Card view: the deck tile's shell, art and caption (the dot, the name, the ⋮ in the ✕'s column). */
+ export function MaybeTile({ card, siblings, onAdd, onRemove }: PartProps) {
+   const detail = useCardDetailIfAny();
+   const intent = useCardIntentIfAny(card.oracleId);
+@@ -287,27 +277,9 @@ export function MaybeTile({ card, siblings, onAdd, onRemove }: PartProps) {
+         <CardTileCaption
+           meta={<OwnershipDot owned={card.owned} className="h-[8px] w-[8px] flex-none" />}
+           name={card.name}
+-          trailing={
+-            <button
+-              type="button"
+-              onClick={onRemove}
+-              aria-label={copy.row.removeAria(card.name)}
+-              className="flex w-[44px] flex-none cursor-pointer items-center justify-center self-stretch rounded-[6px] border-none bg-transparent text-[13px] leading-none text-[color:var(--border-dashed)] md:w-[32px] md:opacity-0 md:focus-visible:opacity-100 md:group-hover:text-[color:var(--fg-body)] md:group-hover:opacity-100"
+-            >
+-              ✕
+-            </button>
+-          }
++          // The ⋮ in the ✕'s column, as the deck tile's: Add to deck, then Remove from Maybeboard.
++          trailing={<CardMenu name={card.name} typeLine={card.typeLine} place="caption" items={boxItems(onAdd, onRemove)} />}
+         />
+-        <div className="mt-auto border-x-0 border-b-0 border-t-[1px] border-solid border-t-[color:var(--border)] p-[6px_8px] md:p-[3px_8px]">
+-          <button
+-            type="button"
+-            onClick={onAdd}
+-            aria-label={copy.row.addAria(card.name)}
+-            className="relative h-[32px] w-full cursor-pointer rounded-[6px] border border-solid border-[color:var(--accent-dim)] bg-transparent text-[12px] font-medium text-[color:var(--accent-text)] hover:bg-[color:color-mix(in_oklab,var(--accent)_10%,transparent)] max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-[6px] max-md:after:content-[''] md:h-[24px]"
+-          >
+-            {copy.row.add}
+-          </button>
+-        </div>
+       </div>
+     </li>
+   );
+diff --git a/src/components/decks/quick-add-bar.test.tsx b/src/components/decks/quick-add-bar.test.tsx
+index 7e3fa036..6f118315 100644
+--- a/src/components/decks/quick-add-bar.test.tsx
++++ b/src/components/decks/quick-add-bar.test.tsx
+@@ -1547,7 +1547,7 @@ describe("QuickAddBar — a search that never answers", () => {
+ describe("QuickAddBar — the Maybeboard cell (C11)", () => {
+   function mountOwner(boxed: string[] = []) {
+     return render(
+-      <DeckMaybeProvider deckId="deck-1" cards={boxed.map((id) => ({ oracleId: id, name: id, manaCost: null, owned: false, imageUri: null }))}>
++      <DeckMaybeProvider deckId="deck-1" cards={boxed.map((id) => ({ oracleId: id, name: id, manaCost: null, typeLine: null, owned: false, imageUri: null }))}>
+         <QuickAddBar
+           deckId="deck-1" commanderIdentity={["U"]} deckOracleIds={[]} commanderShortName="Korvold"
+           commanderOracleId="cmd-korvold" declaredBracket={null} noteCounts={EMPTY_NOTE_COUNTS}
+diff --git a/src/components/decks/spent-slot-undo.ts b/src/components/decks/spent-slot-undo.ts
+index a8de6642..fb1137be 100644
+--- a/src/components/decks/spent-slot-undo.ts
++++ b/src/components/decks/spent-slot-undo.ts
+@@ -16,7 +16,7 @@ import { useDeckMutation } from "./use-deck-mutation";
+  * `relock` (Locked L1, D2): a card that left locked comes back locked. It revives a dormant lock
+  * if the removal left one and does nothing otherwise, so it is passed on every undo.
+  */
+-export function useSpentSlotUndo(deckId: string, card: DeckDetailCard) {
++export function useSpentSlotUndo(deckId: string, card: DeckDetailCard, back?: () => Promise<boolean>) {
+   const { isPending, error: ownError, run } = useDeckMutation(false, addPanelCopy.undo.failed);
+   const announceUndo = useAnnounceUndo();
+   const shell = useUndoSpentSlot();
+@@ -30,13 +30,20 @@ export function useSpentSlotUndo(deckId: string, card: DeckDetailCard) {
+     announceUndo(card);
+     const removal = shell?.removal[card.oracleId] ?? 0;
+     if (!shell) {
+-      run(() => wiring.addCard(deckId, card.oracleId, { relock: true }));
++      run(async () => (back ? ((await back()) ? { ok: true as const } : { ok: false as const, message: addPanelCopy.undo.failed })
++        : wiring.addCard(deckId, card.oracleId, { relock: true })));
+       return;
+     }
+     run(
+       async () => {
+         let result;
+         try {
++          // A card sent to the Maybeboard (⋮ Send) comes back by the move's own undo, which also takes it off the box.
++          if (back) {
++            const ok = await back();
++            if (!ok) shell.reportFailure(card.oracleId, addPanelCopy.undo.failed, removal);
++            return ok ? { ok: true as const } : { ok: false as const, message: addPanelCopy.undo.failed };
++          }
+           result = await wiring.addCard(deckId, card.oracleId, { relock: true });
+         } catch (cause) {
+           shell.reportFailure(card.oracleId, addPanelCopy.undo.failed, removal);
+diff --git a/src/lib/copy/maybe.ts b/src/lib/copy/maybe.ts
+index 7d4f71d3..0c396cae 100644
+--- a/src/lib/copy/maybe.ts
++++ b/src/lib/copy/maybe.ts
+@@ -42,6 +42,8 @@ export const maybeCopy = {
+   /** The box's spent slot: the deck list's in-place undo, in its words. No Maybeboard move leaves a toast. */
+   undo: {
+     removed: (name: string) => `${name} removed`,
++    /** A deck row or tile spent slot once its ⋮ sent the card to the Maybeboard. */
++    sent: (name: string) => `${name} on the Maybeboard`,
+     added: (name: string) => `${name} added`,
+     action: "Undo",
+     actionAria: (name: string) => `Undo moving ${name}`,
+@@ -58,3 +60,12 @@ export const maybeCopy = {
+     fallback: "We couldn’t move that card. Give it another try in a moment.",
+   },
+ };
++
++/** A card's ⋮ menu (Move to Maybeboard R2): deck rows and tiles, Maybeboard rows and tiles. */
++export const cardMenuCopy = {
++  trigger: (name: string) => `More for ${name}`,
++  send: "Send to Maybeboard",
++  removeFromDeck: "Remove from deck",
++  add: "Add to deck",
++  removeFromBoard: "Remove from Maybeboard",
++};
+diff --git a/src/lib/decks/maybe-read.ts b/src/lib/decks/maybe-read.ts
+index e9a6e58f..a1260821 100644
+--- a/src/lib/decks/maybe-read.ts
++++ b/src/lib/decks/maybe-read.ts
+@@ -8,7 +8,7 @@ import { cards } from "../../db/schema";
+ import { readMaybe } from "./maybe";
+ import { readOwnedOracleIds } from "./tuning-read";
+ 
+-export type MaybeCard = { oracleId: string; name: string; manaCost: string | null; owned: boolean; imageUri: string | null };
++export type MaybeCard = { oracleId: string; name: string; manaCost: string | null; typeLine: string | null; owned: boolean; imageUri: string | null };
+ 
+ /** The deck's box, newest first, for its owner. A failed read is the caller's to catch: the box then draws nothing. */
+ export async function loadMaybeCards(userId: string, deckId: string): Promise<MaybeCard[]> {
+@@ -16,7 +16,7 @@ export async function loadMaybeCards(userId: string, deckId: string): Promise<Ma
+   if (rows.length === 0) return [];
+   const ids = rows.map((r) => r.oracleId);
+   const [meta, owned] = await Promise.all([
+-    db.select({ oracleId: cards.oracleId, name: cards.name, manaCost: cards.manaCost, imageUri: cards.imageUri })
++    db.select({ oracleId: cards.oracleId, name: cards.name, manaCost: cards.manaCost, typeLine: cards.typeLine, imageUri: cards.imageUri })
+       .from(cards)
+       .where(inArray(cards.oracleId, ids)),
+     readOwnedOracleIds(userId, ids),
+@@ -24,6 +24,6 @@ export async function loadMaybeCards(userId: string, deckId: string): Promise<Ma
+   const byId = new Map(meta.map((m) => [m.oracleId, m]));
+   return rows.flatMap((r) => {
+     const m = byId.get(r.oracleId);
+-    return m ? [{ oracleId: r.oracleId, name: m.name, manaCost: m.manaCost, imageUri: m.imageUri, owned: owned.has(r.oracleId) }] : [];
++    return m ? [{ oracleId: r.oracleId, name: m.name, manaCost: m.manaCost, typeLine: m.typeLine, imageUri: m.imageUri, owned: owned.has(r.oracleId) }] : [];
+   });
+ }
+diff --git a/src/lib/decks/maybe.ts b/src/lib/decks/maybe.ts
+index 6f525915..70209890 100644
+--- a/src/lib/decks/maybe.ts
++++ b/src/lib/decks/maybe.ts
+@@ -28,7 +28,7 @@ import { requireDeck } from "./read";
+ /** Rows one deck's box holds: a signed-in owner cannot grow the table or the deck payload without bound. */
+ export const MAYBE_LIMIT = 200;
+ 
+-export const MAYBE_SOURCES = ["search", "details", "cuts", "suggested"] as const;
++export const MAYBE_SOURCES = ["search", "details", "cuts", "suggested", "list"] as const;
+ export type MaybeSource = (typeof MAYBE_SOURCES)[number];
+ 
+ /** The reverse of a move, held by the client for the receipt's Undo. `addedAt` is an ISO instant (park and sendOut). */
