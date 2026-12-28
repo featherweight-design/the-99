@@ -53,6 +53,7 @@ export const MODEL_TEXT: Record<Exclude<keyof Projected | keyof DemoCardData, "f
   cuts: ["cuts.items", "cuts.itemsReport"],
   mana: [],
   topOff: [],
+  buyWays: [],
   // Which deck's stored read: its sentences (`parts[].text`, `parts[].quote`).
   fits: ["fits.panel.view"],
   // Precon Upgrade's stored run: each swap's reason and cut reason (`runs[].pairs[]`), and the offered strategies, whose labels and

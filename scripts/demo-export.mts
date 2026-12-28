@@ -3,8 +3,8 @@
 // drawing halves take as props into `src/lib/demo/projected.generated.ts`, a committed file the demo reads instead of any
 // table. Steps here: 1 collection, 2 commanders, 3 Help me choose (the stored read), 4 the three decks (Ashling, Giada,
 // Zimone), 5 Analysis (the stored reading) and the Overview (the stored synopsis), 6 Suggested changes (the stored v2 run),
-// 7 Giada's Proposed cuts and Zimone's Mana Balance and Top off, 8 Which deck needs it most?, and the Precon Upgrade step (the
-// stored run on Prismari Artistry, format 3; addendum A5). Shopping is still to come.
+// 7 Giada's Proposed cuts and Zimone's Mana Balance and Top off, 8 Which deck needs it most?, the Buy step's cheaper cards, and the Precon Upgrade step (the
+// stored run on Prismari Artistry, format 3; addendum A5).
 // Steps 3, the Overview, 6, 7's cuts, 8 and the Precon Upgrade run read or check the rows the paid run (`demo:generate`) stored, found by the ids its
 // summary JSON names, so they need `--run`. The name scan also holds every deck name the source database has (`withSourceDeckNames`).
 //
@@ -194,7 +194,7 @@ async function readCardDetails(openable: readonly string[]): Promise<DemoCardDet
  * state, `inScope` and the Add foot. The read is `loadCardDetail`'s own combo read with that deck's scope (`card-detail.ts`),
  * called directly so a failure throws into `failures` instead of reading as a card with no combos.
  */
-async function readDeckCombos(steps: Pick<Committed, "collection" | "choose" | "decks" | "suggested" | "cuts" | "topOff" | "mana" | "fits">, details: DemoCardDetails, only?: Record<DemoDeckRole, string[]>) {
+async function readDeckCombos(steps: Pick<Committed, "collection" | "choose" | "decks" | "suggested" | "cuts" | "topOff" | "mana" | "fits"> & Partial<Pick<Committed, "buyWays">>, details: DemoCardDetails, only?: Record<DemoDeckRole, string[]>) {
   const { loadCardCombos, CARD_COMBOS_SHORTLIST } = await import("../src/lib/combos/near-combos");
   const { comboScopeIds } = await import("../src/lib/decks/combo-scope");
   const byRole = demoDeckCardIds(steps);
@@ -431,6 +431,19 @@ async function readFitsStep(readId: string | null) {
   return projectFits({ card: { ...shared, availability: availability?.get(shared.oracleId) ?? null }, panel, read, shown });
 }
 
+/** The Buy step's cheaper cards: the stand-ins sheet's own read for each Shopping row the under deck marks over the default limit. */
+async function readBuyWaysStep(under: Committed["decks"]["under"]) {
+  const { loadStandIns } = await import("../src/lib/swaps/gather");
+  const { projectBuyWays } = await import("../src/lib/demo/project-buy-ways");
+  const { isShoppingCard } = await import("../src/lib/decks/shopping");
+  const { DEFAULT_LIMIT_CENTS, isOverLimit } = await import("../src/lib/swaps/limit");
+  const { priceOf, priceState } = await import("../src/lib/decks/price");
+  const centsOf = (c: (typeof under.cards)[number]) => (c.price ? (priceOf(c.price, priceState(c.price, under.newestAsOf)) ?? 0) : 0);
+  const over = under.cards.filter((c) => isShoppingCard(c) && isOverLimit(c.price, under.newestAsOf, DEFAULT_LIMIT_CENTS)).sort((a, b) => centsOf(b) - centsOf(a));
+  const reads = await Promise.all(over.map((c) => loadStandIns(ABOUT_DECK_IDS.under, userId, c.oracleId, "manapool")));
+  return projectBuyWays(reads.flatMap((r, i) => (r ? [{ read: r, shownCents: centsOf(over[i]) }] : (failures.push(`Buy: no stand-ins read for ${over[i].name}`), []))));
+}
+
 /** The committed file with `values` laid over it, and the card details that brings in. A card already in the file keeps the detail its
  *  step was checked against, and one only the replaced step opened leaves with it. */
 async function withCardDetails(committed: Committed, values: Partial<Committed>) {
@@ -610,6 +623,14 @@ const MERGERS: Record<string, (committed: Committed) => Promise<{ values: Partia
     const fits = await readFitsStep(args.fits);
     const out = await withCardDetails(committed, { fits });
     return { values: out.values, lines: [`merge fits: ${fits.name}, ${fits.panel?.view.stored?.picks.length ?? 0} pick(s) of ${fits.panel?.candidates ?? 0} decks; ${out.line}`] };
+  },
+  // The Buy step's cheaper cards: free reads over the under deck's Shopping list as the file holds it.
+  buyWays: async (committed) => {
+    const drift = (await fixtureDrift(committed)).filter((d) => d.startsWith("the under deck"));
+    if (drift.length > 0) throw new Error(`demo:export --merge=buyWays: ${drift.join("; ")}; run pnpm demo:align. Nothing written.`);
+    const buyWays = await readBuyWaysStep(committed.decks.under);
+    const out = await withCardDetails(committed, { buyWays });
+    return { values: out.values, lines: [`merge buyWays: ${Object.values(buyWays.cards).map((w) => w.picks.length).join(", ")} picks; ${out.line}`] };
   },
 };
 
@@ -808,6 +829,8 @@ const fitsReadId = storedId("which-deck", "fits_reads");
 if (!fitsReadId) skipped.push("which-deck (needs --run)");
 const fits = await readFitsStep(fitsReadId ?? null);
 
+// --- The Buy step: the cheaper cards for the under deck's over-limit buys. ------------------------------------------------
+const buyWays = await readBuyWaysStep(decks.under);
 
 // --- The Precon Upgrade step (addendum A5): the paid run's stored result on the fixture account. ----------------------------------
 // The step as `readUpgradeStep` reads it, from the run `demo:generate`'s upgrade step stored, found by its `precon_upgrades` id.
@@ -830,6 +853,7 @@ const steps = {
   mana,
   topOff,
   fits,
+  buyWays,
   ...(upgrade ? { upgrade } : {}),
 };
 

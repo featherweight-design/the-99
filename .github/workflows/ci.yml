@@ -257,10 +257,8 @@ jobs:
       # a lookalike. Every inventory is passed; one with no `shares` block is a no-op.
       - name: Shared components
         if: ${{ steps.docs.outputs.docs_only != 'true' }}
-        run: |
-          for inventory in docs/superpowers/inventories/*.json; do
-            pnpm -s check:shared "$inventory" || exit 1
-          done
+        # Four at a time, one per runner core: one after another took up to 4.5 of this job's 15 minutes. xargs fails if any one does.
+        run: printf '%s\0' docs/superpowers/inventories/*.json | xargs -0 -n 1 -P 4 pnpm -s check:shared
 
       - name: Build
         if: ${{ steps.docs.outputs.docs_only != 'true' }}

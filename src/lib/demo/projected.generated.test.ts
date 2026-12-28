@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { demoScanRules } from "../../../scripts/lib/demo-scan-rules";
+import { swapToolsCopy } from "../copy/swap-tools";
+import { formatCents, priceOf, priceState } from "../decks/price";
 import { scanNames } from "./name-scan";
 import { CARD_CHUNKS, CARD_CHUNK_BUDGETS, chunkCardIds, demoCardIds, demoDeckCardIds, failedReads, utf8Bytes } from "./project-cards";
 import { committedProjected, projected } from "./projected";
@@ -67,6 +69,16 @@ describe("the committed projected data", () => {
     // Step 8 opens the card the fixture shares between decks: its free list must have landed, about that card.
     expect(data!.fits.list.read?.card.oracleId).toBe(data!.fits.card.oracleId);
     expect(data!.fits.countsKnown).toBe(true);
+    // The Buy step opens on cards of its own Shopping list, each with a pick, and a pick's savings are counted from the price its row draws.
+    const buying = new Set(data!.decks.under.cards.map((c) => c.oracleId));
+    expect(Object.keys(data!.buyWays.cards).length).toBeGreaterThan(0);
+    for (const [id, way] of Object.entries(data!.buyWays.cards)) {
+      expect(buying).toContain(id);
+      expect(way.picks.length).toBeGreaterThan(0);
+      const price = data!.decks.under.cards.find((c) => c.oracleId === id)!.price!;
+      const shown = priceOf(price, priceState(price, data!.decks.under.newestAsOf))!;
+      for (const pick of way.picks) if (!pick.free) expect(pick.saves, pick.name).toBe(swapToolsCopy.sheet.saves(formatCents(shown - pick.cents!)));
+    }
   });
 
   const guidedIds = guidedCardIds(exampleBuild.run);

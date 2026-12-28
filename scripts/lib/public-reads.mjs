@@ -336,6 +336,10 @@ export const PURE_MODULES = new Map([
   ["src/lib/decks/sort-memory.ts", "the deck list's sort keys, defaults and their string form; constants and parsing, no storage access"],
   ["src/lib/decks/top-off-groups.ts", "Top off's groups by role over the candidates and figures it is handed; reads no table"],
   ["src/lib/decks/shelf-cap.ts", "how many rows a shelf draws before it folds; numbers, reads no table"],
+  // The landing demo's Before you buy:
+  ["src/lib/social/demo-friends.ts", "the demo's two made-up friends and their spares; constants, a type import and the name's mint, reads no table"],
+  ["src/lib/social/spare-request-rules.ts", "a spare request's fixed days and state rules over values it is handed; reads no table"],
+  ["src/lib/social/trade-from.ts", "a trade link's address and way back from values it is handed; reads no table"],
   // The landing demo's life tracker (the Game night step):
   ["src/lib/social/when.ts", "a date's words (since, closes, a game's day) over dates it is handed; imports copy alone, reads no table"],
 ]);

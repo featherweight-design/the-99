@@ -4,7 +4,7 @@
 // story so the two answer the same way. On ok the caller turns the ask into its receipt for the visit (client state
 // only; the next visit draws neither); on a refusal or a failure the shared toast says so (G5) and nothing moves.
 //
-// FOCUS AFTER A PRESS (the `friend-spares.tsx` pattern): the pressed control leaves the document when the row becomes
+// FOCUS AFTER A PRESS (the `friend-spare-rows.tsx` pattern): the pressed control leaves the document when the row becomes
 // its receipt, or when a ✕ takes the row away, so focus would fall to <body>. `useLandFocus` puts it on the element
 // that replaced the press (focusable, `tabIndex={-1}`), unless the reader has already moved on.
 
