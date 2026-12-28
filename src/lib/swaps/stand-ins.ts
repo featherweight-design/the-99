@@ -269,7 +269,7 @@ export function isPick(row: StandIn, original: CardRow, originalCents: number | 
 }
 
 /** Free, or half the original's price or less. */
-const isHalfPrice = (row: Pick<StandIn, "free" | "cents">, originalCents: number | null): boolean =>
+export const isHalfPrice = (row: Pick<StandIn, "free" | "cents">, originalCents: number | null): boolean =>
   row.free || (row.cents !== null && originalCents !== null && row.cents * 2 <= originalCents);
 
 /** `isPick` without the price. A land with a catch its lines don't name (`landCatch`) is not close either. */

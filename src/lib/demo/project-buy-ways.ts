@@ -3,6 +3,7 @@
 // nothing cheaper comes close to is left out: its row has no press.
 import type { StandInsRead } from "../swaps/gather";
 import { rulesText, sheetModel, type StandInPick } from "../swaps/sheet-model";
+import { isHalfPrice } from "../swaps/stand-ins";
 
 export type DemoBuyWay = {
   /** The rules text of the card replaced, as the sheet prints it. */
@@ -18,11 +19,15 @@ export type DemoBuyWays = {
   cards: Record<string, DemoBuyWay>;
 };
 
-/** `shownCents` is the price the demo's row draws, kept from its own export: each pick's savings are counted from that figure. */
+/**
+ * `shownCents` is the price the demo's row draws, kept from its own export: each pick's savings are counted from that figure. A saved
+ * list's picks were cut at half of TODAY's price, so one over half of the price drawn is dropped, and no other takes its place.
+ */
 export function projectBuyWays(reads: readonly { read: StandInsRead; shownCents: number }[]): DemoBuyWays {
   const cards: Record<string, DemoBuyWay> = {};
   for (const { read, shownCents } of reads) {
-    const { heading, headingNote, picks } = sheetModel({ ...read, originalCents: shownCents });
+    const kept = read.judged ? read.picks.filter((s) => isHalfPrice(s, shownCents)) : read.picks;
+    const { heading, headingNote, picks } = sheetModel({ ...read, picks: kept, originalCents: shownCents });
     if (picks.length > 0) cards[read.original.oracleId] = { rules: rulesText(read.original), heading, headingNote, picks };
   }
   return { newestAsOf: reads[0]?.read.newestAsOf ?? null, cards };
