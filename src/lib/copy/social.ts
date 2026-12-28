@@ -54,7 +54,7 @@ export const socialCopy = {
   // under step 3, never numbered. Shipped strings reused: home.links(1), invites.left(ms), invites.show, page.accepted.
   checklist: {
     title: "Add your friends",
-    body: "Any time, cards or not. A friend joins from a link you send.",
+    body: "Invite friends with your unique invite link.",
     /** C2: the row's press is Show. `left` is `invites.left(ms)`, lower-cased here because it sits mid-sentence. */
     rowAria: (left: string) => `Add your friends. Friend link open, ${left.charAt(0).toLowerCase()}${left.slice(1)}. Show the link`,
     doneTitle: "Friends",
@@ -295,7 +295,7 @@ export const socialCopy = {
     printingsFailed: "We couldn’t load its printings.",
     failed: "We couldn’t save your signature card. Try again.", // the picker's line under the press (W1)
     // Asked once (calls 4, 5): Home's first-run row and its strip. The row's title and the strip's link are `choose`.
-    rowSub: "Any card, any printing. Friends see its art beside your name.",
+    rowSub: "Flaunt your favorite card with your friends. Any card, any printing.",
     /** The row once picked: the title is `title`, the line names the card. */
     doneLine: (card: string) => `${card}. Change it any time on Friends.`,
     doneAria: (card: string) => `Your signature card: ${card}. Change it any time on Friends`,

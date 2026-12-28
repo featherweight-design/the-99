@@ -61,7 +61,7 @@ export function NarrowNote({
   );
 }
 
-/** *Or change your answers yourself.*, with its middle words the link. */
+/** *Or change your constraints yourself.*, with its middle words the link. */
 function YourselfLine({ changeHref }: { changeHref: string }) {
   const whole = copy.narrow.yourself;
   const link = copy.narrow.yourselfLink;

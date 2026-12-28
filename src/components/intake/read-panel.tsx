@@ -123,7 +123,6 @@ export function ReadPanel({
   changeHref,
   repeat = false,
   busy = false,
-  held = false,
   hasDecks = null,
   deps = DEPS,
 }: {
@@ -139,8 +138,6 @@ export function ReadPanel({
   repeat?: boolean;
   /** Unread because another of the player's reads was still running. */
   busy?: boolean;
-  /** The results' loading state stands below in place of a list (the player came from the form). */
-  held?: boolean;
   /** Whether the player has any deck (7k); `null` when that read failed, so nothing is claimed. */
   hasDecks?: boolean | null;
   deps?: ReadPanelDeps;
@@ -199,15 +196,15 @@ export function ReadPanel({
     phase === "reading" ? copy.read.pendingTitle
     : phase === "nothing" ? copy.read.emptyTitle
     : phase === "unread" ? copy.read.unreadTitle
-    : copy.read.title;
+    : phase === "done" ? copy.read.title
+    : copy.read.triedTitle;
   const tag =
     phase === "done" ? { text: copy.read.doneTag, tone: "accent" as const }
     : phase === "failed" ? { text: copy.read.failTag, tone: "warning" as const }
     : null;
   const exactly = params.match === "exactly" && params.colors.length > 0;
   const lead =
-    phase === "reading" ? (held ? null : copy.read.pendingLead) // From the form there are no results on screen to speak of.
-    : phase === "failed" ? copy.read.failedLead
+    phase === "failed" ? copy.read.failedLead
     : phase === "unread" ? (busy ? copy.read.busyLead : copy.read.unreadLead)
     : phase === "done" && result ? [
       copy.read.doneLead(fmt(result.pool), result.weighed),
@@ -269,8 +266,7 @@ export function ReadPanel({
           )}
         </h3>
         {lead && (
-          // The settled lead runs to two lines below lg; the short held one keeps that room, so the results stay put.
-          <p data-testid="read-lead" className={`m-0 max-w-[520px] ${phase === "reading" ? "max-lg:min-h-[3.1em]" : ""} text-[12.5px] md:text-[13px] leading-[1.55] [text-wrap:pretty] text-[color:var(--fg-body)]`}>{lead}</p>
+          <p data-testid="read-lead" className={`m-0 max-w-[520px] text-[12.5px] md:text-[13px] leading-[1.55] [text-wrap:pretty] text-[color:var(--fg-body)]`}>{lead}</p>
         )}
         {phase === "nothing" && (
           <p data-testid="read-widen" className="m-0 max-w-[520px] text-[12.5px] leading-[1.5] [text-wrap:pretty] text-[color:var(--fg-muted)]">

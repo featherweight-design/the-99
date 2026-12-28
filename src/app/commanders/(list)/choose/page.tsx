@@ -260,7 +260,6 @@ export default async function ChoosePage({ searchParams }: { searchParams: Searc
       changeHref={changeHref}
       repeat={sp.get(REPEAT_PARAM) === "1"}
       busy={sp.get(BUSY_PARAM) === "1"}
-      held={holdList}
       hasDecks={decks === null ? null : decks.length > 0}
     />
   ) : null;

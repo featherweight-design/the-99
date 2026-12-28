@@ -86,11 +86,11 @@ describe("7d: reading", () => {
     draw({ kind: "pending", phase: "shortlist" }, { pool: 3445 });
     expect(panel().dataset.phase).toBe("reading");
     expect(text()).toContain(helpMeChooseCopy.read.pendingTitle);
-    expect(text()).toContain(helpMeChooseCopy.read.pendingLead);
+    expect(screen.queryByTestId("read-lead")).toBeNull();
     const steps = screen.getByTestId("read-steps").querySelectorAll("li");
     expect([...steps].map((s) => [s.dataset.step, s.textContent])).toEqual([
       ["now", "Scanning the 3,445 commanders your answers allownow"],
-      ["next", "Weighing the closest few in fullnext"],
+      ["next", "Weighing the closest fewnext"],
     ]);
     // Nothing to press while it reads (Hugh, 2026-12-22): a read always runs to its end.
     expect(screen.queryByRole("button")).toBeNull();
@@ -100,18 +100,9 @@ describe("7d: reading", () => {
     noReadIt();
   });
 
-  it("speaks of no results while the loading state stands in for them (from the form)", () => {
-    render(
-      <ReadScope initial="reading">
-        <ReadPanel readId={READ} served={{ kind: "pending", phase: "shortlist" }} standing={standing()} params={params} changeHref="/decks/new/choose" held deps={deps() as never} />
-      </ReadScope>,
-    );
-    expect(screen.queryByTestId("read-lead")).toBeNull();
-  });
-
   it("names no count before the results have said how many the answers allow", () => {
     draw({ kind: "pending", phase: null });
-    expect(screen.getByTestId("read-steps").querySelector("li")!.textContent).toBe("Scanning the commanders your answers allownow");
+    expect(screen.getByTestId("read-steps").querySelector("li")!.textContent).toBe("Scanning commanders your answers allownow");
   });
 
   it("starts on step 2 when the server says the judgement is running", () => {
@@ -165,7 +156,8 @@ describe("7f: failed", () => {
     const tag = screen.getByTestId("read-tag");
     expect(tag.textContent).toBe(helpMeChooseCopy.read.failTag);
     expect(tag.className).toContain("text-[color:var(--warning)]");
-    expect(text()).toContain(helpMeChooseCopy.read.failed);
+    expect(text()).toContain(helpMeChooseCopy.read.triedTitle);
+    expect(text()).toContain(helpMeChooseCopy.read.failedLead);
     expect(screen.getByRole("button", { name: "1 credit. Try again." })).toBeTruthy();
     noReadIt();
   });
@@ -238,7 +230,7 @@ describe("7g to 7k, 7m: done", () => {
     draw(done());
     expect(screen.getByTestId("read-tag").textContent).toBe("done");
     expect(screen.getByTestId("read-lead").textContent).toBe(
-      "It read the 3,445 commanders your answers allow and weighed the closest 36 in full.",
+      "We read the 3,445 commanders your constraints would allow and weighed the 36 that matched most closely.",
     );
     expect(screen.getByTestId("read-line").textContent).toBe("1 credit used · 8 of 10 left");
     expect(screen.queryByRole("button")).toBeNull();
@@ -247,7 +239,7 @@ describe("7g to 7k, 7m: done", () => {
 
   it("says the colors held under an exact identity (7i)", () => {
     draw(done(268, 34), { p: { ...params, colors: ["b"], match: "exactly" } });
-    expect(screen.getByTestId("read-lead").textContent).toContain("weighed the closest 34 in full.");
+    expect(screen.getByTestId("read-lead").textContent).toContain("weighed the 34 that matched most closely.");
     expect(screen.getByTestId("read-lead").textContent).toMatch(/Your colors held: nothing outside Black was read\.$/);
   });
 
@@ -258,7 +250,7 @@ describe("7g to 7k, 7m: done", () => {
 
   it("says the lines speak to the words alone with no decks (7k), and claims nothing when that is unknown", () => {
     draw(done(3467, 37), { hasDecks: false });
-    expect(screen.getByTestId("read-lead").textContent).toMatch(/You have no decks yet, so the lines speak to what you wrote alone\.$/);
+    expect(screen.getByTestId("read-lead").textContent).toMatch(/You have no decks yet, so these recommendations are based solely on your constraints and what you wrote\.$/);
     cleanup();
     draw(done(), { hasDecks: null });
     expect(text()).not.toContain(helpMeChooseCopy.read.noDecks);
@@ -281,11 +273,11 @@ describe("7j: nothing fits", () => {
     expect(text()).toContain(helpMeChooseCopy.read.emptyTitle);
     expect(screen.queryByTestId("read-tag")).toBeNull();
     expect(screen.getByTestId("read-lead").textContent).toBe(
-      "It read all 112 commanders your answers allow, and none of them makes the deck you described. Your answers hold, so it didn’t look outside them.",
+      "We reviewed all 112 commanders your constraints would allow, and none of them would work for the deck you described.",
     );
     const link = screen.getByRole("link", { name: helpMeChooseCopy.readAs.change });
     expect(link.getAttribute("href")).toBe("/decks/new/choose?w=something+scary");
-    expect(screen.getByTestId("read-widen").textContent).toBe("Change answers to let it look wider, for instance with more colors.");
+    expect(screen.getByTestId("read-widen").textContent).toBe(`Change answers ${helpMeChooseCopy.read.emptyWiden}`);
     expect(screen.getByTestId("read-line").textContent).toBe("No credit used · 8 of 10 left");
     expect(screen.queryByRole("button")).toBeNull();
     noReadIt();
