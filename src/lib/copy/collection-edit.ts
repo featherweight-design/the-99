@@ -84,7 +84,6 @@ export const collectionEditCopy = {
     // /copy-review.
     step: (stepNumber: number, stepTotal: number) => `STEP ${stepNumber} OF ${stepTotal}`,
     choiceTitle: "Replace your collection, or add to it?",
-    choiceTitlePhone: "Replace or add?",
     choiceLede: "Nothing changes until you confirm on the next screen.",
     replaceTitle: "Replace my collection",
     replaceBody: "Your collection becomes exactly this file. Anything not in it leaves.",
@@ -223,8 +222,7 @@ export const collectionEditCopy = {
       title: "Review before you sync",
       /** The A5 failure's title on a Sync (copy-review ruling on G6); the body is the shipped `failedBody`. */
       failedTitleSync: "We couldn’t sync that",
-      titlePhone: "Review sync",
-      /** (new) The matched banner's desktop label on a Sync, as the Review board draws it. */
+      /** (new) The matched banner's label on a Sync, as the Review board draws it. */
       matchedLabel: "matched to the Oracle database: ready to sync",
       tiles: { decide: "to decide", file: "from the file", kept: "kept from The 99", nothing: "nothing to do" },
       /** (reworded, for /copy-review) `t` is the tokens this pick changes by count, either way: never "records". */
@@ -507,8 +505,6 @@ export const collectionEditCopy = {
     resultsAria: "Cards matching your search",
     emptyBody:
       "Search every card, not just ones you own. Pick one and it goes on the list below. Set its printing, foil and how many, then keep going.",
-    emptyBodyPhone:
-      "Search every card, not just ones you own. Pick one and it goes on the list. Nothing is saved until you press Save.",
     emptyNote: "Nothing is saved until you press Save.",
     nothingYet: "Nothing on the list yet",
     uploadLead: "Have a file?",
@@ -564,7 +560,6 @@ export const collectionEditCopy = {
     /** The required printing step (B4a/B4m). */
     choose: {
       intro: (printingCount: number) => `Which printing are you adding? ${n(printingCount)} printings.`,
-      introPhone: (printingCount: number) => `Which printing? ${n(printingCount)} printings.`,
       regionLabel: "Printings",
       searchPlaceholder: "Set, code or number",
       searchAria: "Search this card’s printings by set, code or number",

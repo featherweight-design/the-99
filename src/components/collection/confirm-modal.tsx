@@ -64,7 +64,6 @@ export function ConfirmModal({
     ? {
         title: replaceCopy.importConfirm.title,
         body: replaceCopy.importConfirm.body(preview.matchedCardCount, preview.filename),
-        bodyShort: replaceCopy.importConfirm.bodyShort(preview.matchedCardCount, preview.filename),
         keep: replaceCopy.importConfirm.keep,
         confirm: replaceCopy.importConfirm.confirm(preview.matchedCardCount),
       }
@@ -72,7 +71,6 @@ export function ConfirmModal({
         title: c.title,
         // Collection editing on (`history`): History can revert the replace, so say that.
         body: history ? c.bodyHistory : c.body,
-        bodyShort: history ? c.bodyShortHistory : c.bodyShort,
         keep: c.keep,
         confirm: c.replace(preview.matchedCardCount),
       };
@@ -173,8 +171,7 @@ export function ConfirmModal({
 
         {/* §1.10 Body — names how to go back */}
         <p className="m-0 mt-[16px] md:mt-[18px] text-[13.5px] md:text-[15px] leading-[1.6] md:leading-[1.65] text-pretty [overflow-wrap:anywhere] text-[color:var(--fg-body)]">
-          <span className="md:hidden">{words.bodyShort}</span>
-          <span className="hidden md:inline">{words.body}</span>
+          {words.body}
         </p>
 
         {/* §1.11 The one colour on the dialog, and only on a failed confirm (correction 7): the shared line, R1/R3 */}

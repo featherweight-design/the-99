@@ -384,7 +384,7 @@ async function calmReplace(browser, vp) {
       report(fan === 0, "D11 5a the fan steps aside while reviewing", `${fan}px`);
       const align = await card.evaluate((el) => getComputedStyle(el).alignItems);
       report(align === "flex-start", "D11 5a the card goes left-aligned", align);
-      report(!(await onPage(page, "text=Review import").isVisible().catch(() => false)), "D11 5a the embedded review draws no header of its own");
+      report(!(await onPage(page, "text=Review your collection").isVisible().catch(() => false)), "D11 5a the embedded review draws no header of its own");
       // 5a draws the kicker alone above the card: no page heading, the kicker 10px down, and the
       // card 8px under it (calm-replace §3.2, §3.3). The heading lives in the server file and the
       // review state in the step card, so a build that forgets the link keeps the heading.
@@ -489,7 +489,7 @@ async function calmReplace(browser, vp) {
     await pasteToReview(page, "3 Sol Ring");
     if (vp.phone) {
       report(!(await onPageRole(page, "button", "Back to upload").count()), "D11 5b the ‹ is gone");
-      report(await onPage(page, "text=Review import").first().isVisible(), "D11 5b the header reads Review import");
+      report(await onPage(page, "text=Review your collection").first().isVisible(), "D11 5b the header reads Review your collection");
       report(!(await onPageRole(page, "heading", "Replace collection").isVisible().catch(() => false)), "D11 5b no page header above the review");
     }
     const bar = await barOf(page);

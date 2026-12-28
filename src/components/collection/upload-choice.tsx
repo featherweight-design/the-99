@@ -399,10 +399,7 @@ export function UploadChoice({
             // G10: with Sync drawn, one title at both widths.
             c.choiceTitleSync
           ) : (
-            <>
-              <span className="md:hidden">{c.choiceTitlePhone}</span>
-              <span className="hidden md:inline">{c.choiceTitle}</span>
-            </>
+            c.choiceTitle
           )}
         </h1>
         {failed ? null : (

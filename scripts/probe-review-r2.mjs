@@ -111,7 +111,8 @@ const readReview = () => {
   const cells = summary ? [...summary.querySelectorAll(":scope > ul > li")] : [];
   const exact = (text) => [...main.querySelectorAll("*")].filter((el) => visible(el) && el.children.length === 0 && el.textContent.trim() === text);
   const h1 = [...main.querySelectorAll("h1")].find(visible);
-  const head = exact("Review import")[0];
+  // The phone's header bar; on desktop the h1 holds the title.
+  const head = ["Review before you replace", "Review before you add"].flatMap(exact).find((el) => el.tagName !== "H1");
   const bar = head?.parentElement;
   const view = [...main.querySelectorAll("button")].find((b) => visible(b) && /^View 1 issue$/.test(b.textContent.trim()));
   const issueBox = view?.closest("section");

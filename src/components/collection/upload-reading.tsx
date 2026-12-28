@@ -17,7 +17,7 @@ import { ArrowLabel } from "../ui/chevron";
 import { TOUCH_HIT_INLINE } from "../ui/touch-hit";
 import { DeckBox, DeckBoxBand } from "../decks/deck-box";
 import { ExportGuides } from "./export-guides";
-import { FLOW_HEAD, FLOW_HEAD_ASIDE, FLOW_HEAD_TITLE, FLOW_TITLE, STEP_BODY, STEP_BODY_ARIA, STEP_FOOT, STEP_FRAME } from "./review-parts";
+import { FLOW_HEAD_WITH_FILE, FLOW_HEAD_ASIDE, FLOW_HEAD_TITLE, FLOW_TITLE, STEP_BODY, STEP_BODY_ARIA, STEP_FOOT, STEP_FRAME } from "./review-parts";
 
 /** Why a file could not be read. `upload` is the upload itself failing; the rest are what the file's own text says. */
 export type ReadFailure =
@@ -132,8 +132,8 @@ export function FirstReviewReading({ filename, state, embedded, onCancel }: { fi
   return (
     <section className={embedded ? "flex flex-col" : STEP_FRAME}>
       {embedded ? null : (
-        <div className={FLOW_HEAD}>
-          <span className={FLOW_HEAD_TITLE}>{r.titlePhone}</span>
+        <div className={FLOW_HEAD_WITH_FILE}>
+          <span className={FLOW_HEAD_TITLE}>{failure ? failTitle(failure.failure) : r.titleFirst}</span>
           <span className={FLOW_HEAD_ASIDE}>{filename}</span>
         </div>
       )}

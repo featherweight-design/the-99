@@ -9,7 +9,7 @@ import { IssueInspector } from "./issue-inspector";
 import { issueInspectorCopy } from "../../lib/copy/issue-inspector";
 import { importReviewCopy } from "../../lib/copy/import-review";
 import { GhostButton, PrimaryButton } from "../ui/button";
-import { FLOW_HEAD, FLOW_HEAD_ASIDE, FLOW_HEAD_TITLE, FLOW_TITLE, STEP_BODY, STEP_BODY_ARIA, STEP_FOOT, STEP_FRAME } from "./review-parts";
+import { FLOW_HEAD_WITH_FILE, FLOW_HEAD_ASIDE, FLOW_HEAD_TITLE, FLOW_TITLE, STEP_BODY, STEP_BODY_ARIA, STEP_FOOT, STEP_FRAME } from "./review-parts";
 import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../decks/deck-box";
 import { replaceCopy } from "../../lib/copy/replace";
 import { collectionEditCopy, rows } from "../../lib/copy/collection-edit";
@@ -106,16 +106,17 @@ export function ReviewScreen({
   const recordedTokens = syncData ? preview.recordedTokenRowCount ?? 0 : 0;
   const skippedRows = skippedTotal - recordedTokens;
 
+  const title = mode === "add" ? e.reviewAdd : syncData ? sr.title : first ? importReviewCopy.review.titleFirst : importReviewCopy.review.title;
   return (
     // Wrapping section splits into scrollable content + sticky confirm bar
     <section className={embedded ? "flex flex-col" : STEP_FRAME}>
-      {/* Mobile page header — "Review import" and the filename (first-run redesign D11, 5b).
+      {/* Mobile page header — the title and the filename (first-run redesign D11, 5b).
           The ‹ is gone: Cancel in the confirm bar is the phone's exit now. Embedded in first
           run's step-1 card (5a) there is no header at all; the card's own title and its
           REVIEWING line say where the reader is. */}
       {!embedded && (
-        <div className={FLOW_HEAD}>
-          <span className={FLOW_HEAD_TITLE}>{syncData ? sr.titlePhone : importReviewCopy.review.titlePhone}</span>
+        <div className={FLOW_HEAD_WITH_FILE}>
+          <span className={FLOW_HEAD_TITLE}>{title}</span>
           <span className={FLOW_HEAD_ASIDE}>{preview.filename}</span>
         </div>
       )}
@@ -133,7 +134,7 @@ export function ReviewScreen({
           {stepLine} · {preview.filename} · {rows(preview.rowCount)}
         </p>
         <h1 className={`hidden md:block mt-[10px]! ${FLOW_TITLE}`}>
-          {mode === "add" ? e.reviewAdd : syncData ? sr.title : first ? importReviewCopy.review.titleFirst : importReviewCopy.review.titleDesktop}
+          {title}
         </h1>
 
         {failed ? (
@@ -199,8 +200,7 @@ export function ReviewScreen({
                     e.addedLabel(addDetail.copiesAfter - addDetail.copiesBefore, addDetail.distinctCards)
                   ) : (
                     <>
-                      <span className="md:hidden">{importReviewCopy.review.readyPhone(importCount)}</span>
-                      <span className="hidden md:inline">{importReviewCopy.review.cardWord(importCount)} {syncData ? sr.matchedLabel : importReviewCopy.review.readyDesktop}</span>
+                      {importReviewCopy.review.cardWord(importCount)} {syncData ? sr.matchedLabel : importReviewCopy.review.ready}
                     </>
                   )}
                 </div>
@@ -399,23 +399,9 @@ export function ReviewScreen({
           ) : change ? (
             e.barReplace(change.data.detail.copiesBefore, change.data.detail.copiesAfter, new Set(change.decks.map((d) => d.deckId)).size)
           ) : isInitialImport ? (
-            <>
-              <span className="md:hidden">
-                {importReviewCopy.review.importShort(importCount, skipped)}
-              </span>
-              <span className="hidden md:inline">
-                {importReviewCopy.review.importLong(importCount, skipped)}
-              </span>
-            </>
+            importReviewCopy.review.importLine(importCount, skipped)
           ) : (
-            <>
-              <span className="md:hidden">
-                {importReviewCopy.review.replaceShort(skipped, preview.currentCollectionCount, importCount)}
-              </span>
-              <span className="hidden md:inline">
-                {importReviewCopy.review.replaceLong(importCount, skipped, preview.currentCollectionCount)}
-              </span>
-            </>
+            importReviewCopy.review.replaceLine(importCount, skipped, preview.currentCollectionCount)
           )}
         </p>}
 
@@ -565,13 +551,13 @@ function ReplaceSummary({ before, after, d, matched, rowCount, skippedTotal }: {
     [d.unchanged, t.unchanged, "var(--fg-muted)"],
   ];
   return (
-    <section aria-label={importReviewCopy.review.titleDesktop} className="mt-[16px] overflow-hidden rounded-[12px] border border-[color:var(--border)] bg-[color:var(--surface)] md:mt-[24px]">
+    <section aria-label={importReviewCopy.review.title} className="mt-[16px] overflow-hidden rounded-[12px] border border-[color:var(--border)] bg-[color:var(--surface)] md:mt-[24px]">
       <div className="p-[14px_14px_12px] md:flex md:items-baseline md:gap-[18px] md:p-[18px_20px_16px]">
         <p className="m-0 font-mono text-[22px] font-semibold leading-[1.15] text-[color:var(--fg)] md:text-[28px]">
           {collectionEditCopy.upload.after(before, after)}
         </p>
         <p className="m-0 mt-[6px] font-mono text-[11px] leading-[1.5] text-[color:var(--fg-faint)] md:mt-0 md:text-[12px]">
-          {matched.toLocaleString("en-US")} {importReviewCopy.review.readyPhone(matched)} · {rowCount.toLocaleString("en-US")} {importReviewCopy.review.rowsRead(rowCount)}
+          {matched.toLocaleString("en-US")} {importReviewCopy.review.matchedReady(matched)} · {rowCount.toLocaleString("en-US")} {importReviewCopy.review.rowsRead(rowCount)}
           {skippedTotal > 0 ? <><span className="hidden md:inline"> · </span><span className="block text-[color:var(--warning)] md:inline">{importReviewCopy.review.willBeSkipped(skippedTotal)}</span></> : null}
         </p>
       </div>

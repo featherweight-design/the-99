@@ -236,9 +236,7 @@ export function SynergyPanel({
           marginBottom: 0,
         }}
       >
-        {isPhone
-          ? synergyCopy.panel.subcaptionMobile(String(cards.length))
-          : synergyCopy.panel.subcaption(String(cards.length))}
+        {synergyCopy.panel.subcaption(String(cards.length))}
       </p>
 
       {/* Facet strip — block margin: 18px top, 10px bottom (design table §FacetStrip) */}

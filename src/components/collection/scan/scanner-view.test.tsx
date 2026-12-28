@@ -212,7 +212,7 @@ describe("ScannerView", () => {
     cleanup();
     const choices = [choice("1"), choice("2")];
     draw({ mode: "normal", panel: { kind: "choose", guess: SOL, choices }, onChoosePrinting, onNotThis });
-    expect(within(panel()).getByText(collectionEditCopy.add.choose.introPhone(2))).toBeTruthy();
+    expect(within(panel()).getByText(collectionEditCopy.add.choose.intro(2))).toBeTruthy();
     expect(screen.getByTestId("scan-printings").className).not.toContain("overflow-y-auto");
     const tiles = within(panel()).getAllByRole("radio");
     fireEvent.click(tiles[1]);

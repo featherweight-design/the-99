@@ -20,7 +20,6 @@ export const synergyCopy = {
     // REPLACES at the bottom.
     subcaption: (cardCountText: string) =>
       `${cardCountText} cards EDHREC associates with this commander, ranked by synergy`,
-    subcaptionMobile: (cardCountText: string) => `${cardCountText} cards, ranked by synergy`,
 
     // The percentage headline is LOCKED by ruling 1 and keeps its shipped
     // strings ('{n} of top {m}', '{p}% owned'). No key here.

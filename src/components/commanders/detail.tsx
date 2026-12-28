@@ -174,9 +174,7 @@ function FitHero({ commander: c, rank, isBestFit, avail, width }: FitHeroProps) 
                   <strong style={{ color: "var(--fg-body)", fontWeight: 600 }}>
                     {note.heading}
                   </strong>{" "}
-                  {isPhone
-                    ? note.bodyMobile(c.measurableTotal)
-                    : note.body(c.measurableTotal)}
+                  {note.body(c.measurableTotal)}
                 </>
               );
             })()}

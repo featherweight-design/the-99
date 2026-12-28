@@ -28,7 +28,6 @@ describe("ReviewScreen counts", () => {
     const t = text(preview({}));
     expect(t).not.toMatch(/\b1\s*(rows|cards|unreadable lines|token and emblem rows)/);
     expect(t).toMatch(/ · 1 row/);
-    expect(t).toMatch(/1\s*card matched & ready/);
     expect(t).toMatch(/card matched to the Oracle database/);
     expect(t).not.toMatch(/cards matched/);
     expect(t).toMatch(/1\s*unreadable line(?!s)/);
@@ -36,7 +35,7 @@ describe("ReviewScreen counts", () => {
     expect(t).not.toMatch(/\b1\s*names not in/);
     expect(t).toMatch(/1\s*token and emblem row skipped/);
     expect(t).toMatch(/1\s*row read/);
-    expect(t).toMatch(/replaces your 1 card with/);
+    expect(t).toMatch(/replaces your current 1 card\./);
   });
 
   const oneSkipped = { skippedByDesignCount: 0, parseErrors: [] };
@@ -44,13 +43,13 @@ describe("ReviewScreen counts", () => {
   it("says 1 row will be skipped, and skips 1 row, on a replace", () => {
     const t = text(preview({ ...oneSkipped, currentCollectionCount: 7 }));
     expect(t).toMatch(/1 row will be skipped/);
-    expect(t).toMatch(/Skips 1 row · replaces your 7 cards/);
+    expect(t).toMatch(/Importing 1 card and skipping 1\. This replaces your current 7 cards/);
     expect(t).not.toMatch(/\b1\s*rows/);
   });
 
-  it("says imports 1 card and skips 1 row on a first import", () => {
+  it("says importing 1 card and skipping 1 on a first import", () => {
     const t = text(preview({ ...oneSkipped, currentCollectionCount: 0 }));
-    expect(t).toMatch(/Imports 1 card · skips 1 row/);
+    expect(t).toMatch(/Importing 1 card and skipping 1\./);
     expect(t).not.toMatch(/\b1\s*(rows|cards)/);
   });
 

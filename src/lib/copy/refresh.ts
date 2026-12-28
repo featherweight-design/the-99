@@ -262,7 +262,6 @@ export const refreshCopy = {
     step1Title: 'Add your collection',
     step1Body:
       'Drop a CSV export from Moxfield, Archidekt, Deckbox, or ManaBox. We read counts, sets, and finishes.',
-    step1BodyShort: 'Drop a CSV export from Moxfield, Archidekt, Deckbox, or ManaBox.',
     // While the embedded review is open, on the phone (first-run redesign D11, 5a). Drawn in mono
     // uppercase; the count is pinned to en-US like every figure here.
     // `rows` is null while the file is still being read: the line names the file alone until the count lands.

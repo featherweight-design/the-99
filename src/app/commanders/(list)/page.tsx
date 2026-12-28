@@ -141,12 +141,7 @@ export default async function CommandersPage({
               maxWidth: 480,
             }}
           >
-            <span className="sm:hidden">
-              {commandersCopy.emptyRanks.bodyMobile(uniqueCardsRead.toLocaleString())}
-            </span>
-            <span className="hidden sm:inline">
-              {commandersCopy.emptyRanks.bodyDesktop(uniqueCardsRead.toLocaleString())}
-            </span>
+            {commandersCopy.emptyRanks.body(uniqueCardsRead.toLocaleString())}
           </p>
 
           {/* Button row: column on mobile (gap 10px, mt 24px, full-width), row on desktop (gap 12px, mt 26px) */}

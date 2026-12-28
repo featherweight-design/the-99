@@ -80,8 +80,7 @@ export const collectionChassisCopy = {
    * failure this page cannot afford, so both sides read these now.
    */
   upload: {
-    dropWide: "Drop your new collection CSV here",
-    dropCompact: "Drop your new CSV",
+    drop: "Drop your new collection CSV here",
     browse: "Browse files",
     paste: "Paste a list instead",
   },

@@ -14,8 +14,10 @@ import { NotLegalMark } from "../cards/not-legal-mark";
  */
 export const FLOW_HEAD = "md:hidden flex flex-none items-center gap-[10px] min-h-[56px] px-[16px] py-[5px] [border-bottom:1px_solid_var(--border)]";
 export const FLOW_HEAD_TITLE = "m-0 min-w-0 truncate font-display text-[19px] font-semibold leading-[1.2] text-[color:var(--fg)]";
-/** What sits at the bar's far end (the file under review): mono 11px, faint. */
-export const FLOW_HEAD_ASIDE = "ml-auto min-w-0 truncate font-mono text-[11px] text-[color:var(--fg-faint)]";
+/** The bar with the file under review in it: at the far end while both fit, under the title when they don't. */
+export const FLOW_HEAD_WITH_FILE = `${FLOW_HEAD} flex-wrap content-center justify-between gap-y-[2px]`;
+/** The file under review: mono 11px, faint. */
+export const FLOW_HEAD_ASIDE = "min-w-0 max-w-full truncate font-mono text-[11px] text-[color:var(--fg-faint)]";
 /** The flow's page titles at the swept scale (Settings' title): 22px, 28px from `md`. */
 export { FLOW_TITLE } from "./flow-classes";
 /** A bare section head over tiles (no box): the deck box band's type, without its ground. */

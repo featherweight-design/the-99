@@ -94,7 +94,6 @@ export const recommendationsCopy = {
     absentHeading: 'No EDHREC figures for this commander',
     absentBody:
       'the roles below are your collection’s, counted the same way. We just can’t say how often other decks run them.',
-    absentBodyMobile: 'roles still count, we just can’t rank them.',
     degradedHeading: 'EDHREC figures unavailable',
     degradedBody:
       'we couldn’t reach EDHREC, so the percentages are hidden for now.',

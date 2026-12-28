@@ -33,10 +33,8 @@ export const replaceCopy = {
     nowCaptionShort: (cardCount: number) => (cardCount === 1 ? "card" : "cards"),
     afterCaptionShort: (file: string) => `from ${file}`,
     body: "Your deck lists stay as they are; recommendations and availability update from the new collection. To go back, replace it again with your previous list.",
-    bodyShort: "Deck lists stay as they are. To go back, replace it again with your previous list.",
     /** With collection editing on, History keeps the change and can undo it, so the way back is a revert. */
     bodyHistory: "Your deck lists stay as they are; recommendations and availability update from the new collection. To go back, revert this from History.",
-    bodyShortHistory: "Deck lists stay as they are. To go back, revert this from History.",
     keep: "Keep current",
     /** N is what the player GETS, the matched count; the old button counted what they lost. */
     replace: (matched: number) => `Replace with ${cards(matched)}`,
@@ -54,7 +52,6 @@ export const replaceCopy = {
      *  back to, so the replace body's way back would be false here. */
     body: (matched: number, file: string) =>
       `This imports the ${cards(matched)} in ${file} as your collection. Decks and commander recommendations build from it.`,
-    bodyShort: (matched: number, file: string) => `This imports the ${cards(matched)} in ${file} as your collection.`,
     confirm: (matched: number) => `Import ${cards(matched)}`,
     importing: "Importing…",
   },

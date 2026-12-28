@@ -583,9 +583,7 @@ export function CoverageSection({
             </strong>
             <span style={{ fontSize: isDesktop ? 12.5 : 12, color: "var(--fg-muted)", lineHeight: 1.45 }}>
               {" — "}
-              {isDesktop
-                ? recommendationsCopy.coverage.absentBody
-                : recommendationsCopy.coverage.absentBodyMobile}
+              {recommendationsCopy.coverage.absentBody}
             </span>
           </div>
         </div>

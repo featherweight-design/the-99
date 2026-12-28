@@ -318,16 +318,12 @@ export const heroNoteEdits = {
     /** WAS: "\u2014 EDHREC doesn't track this commander, so fit comes from pool and roles alone." */
     body: (max: number) =>
       `\u2014 EDHREC doesn’t track this commander, so fit comes from your cards and roles alone. ${n(max)} is the whole score available here, and every commander in this state is measured the same way.`,
-    bodyMobile: (max: number) =>
-      `\u2014 EDHREC doesn’t track this commander, so fit is your cards and roles alone. ${n(max)} is the whole score here.`,
   },
   degraded: {
     heading: "Synergy data unavailable",
     /** WAS: "\u2014 we couldn't reach EDHREC, so receipts are hidden for now." */
     body: (max: number) =>
       `\u2014 we couldn’t reach EDHREC, so receipts are hidden for now. This score is out of ${n(max)} until it returns, and it is not comparable to a commander scored out of 100.`,
-    bodyMobile: (max: number) =>
-      `\u2014 we couldn’t reach EDHREC. This score is out of ${n(max)} until it returns.`,
   },
 } as const;
 

@@ -179,7 +179,8 @@ describe("FirstRunChecklist", () => {
 
     expect(await screen.findByText("Reviewing · pasted list · 1,313 rows")).toBeInTheDocument();
     expect(intoView).toHaveBeenCalledWith({ block: "start" });
-    expect(screen.queryByText(importReviewCopy.review.titlePhone)).toBeNull();
+    // The desktop heading alone: embedded, the phone draws no header of its own.
+    expect(screen.getAllByText(importReviewCopy.review.titleFirst)).toHaveLength(1);
     const card = container.querySelector("[data-reviewing]");
     expect(card?.className.split(/\s+/)).toContain("items-start");
 
