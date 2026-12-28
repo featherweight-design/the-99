@@ -22,6 +22,7 @@ import type { CommanderDetailScore } from "../../lib/recs/recommend";
 import type { SynergyState } from "../../lib/recs/synergy-state";
 import { CommanderDetail } from "./detail";
 import { explainedCopy, hideCommanderCopy } from "../../lib/copy/commander-explained";
+import { POOL_FULL_AT } from "../../lib/recs/score";
 import type { SynergyCard } from "../../lib/commanders/synergy-cards";
 import { changeCommanderCopy } from "../../lib/copy/change-commander";
 
@@ -237,8 +238,8 @@ describe("CommanderDetail fit hero", () => {
         synergyCards={noSynergyCards} newestAsOf={null}
        avail="all"/>,
     );
-    fireEvent.click(screen.getAllByRole("button", { name: /What Pool, Roles and Synergy mean/i })[0]);
-    expect(screen.getAllByText(/Breadth, not quality/).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getAllByRole("button", { name: /What Pool, Roles, and Synergy mean/i })[0]);
+    expect(screen.getAllByText(explainedCopy.key.pool.body(POOL_FULL_AT)).length).toBeGreaterThan(0);
     expect(screen.queryByText(/most-played list/)).toBeNull();
     expect(screen.getAllByText(explainedCopy.legend.segmentAria(explainedCopy.key.pool.label, 12, 15)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(explainedCopy.legend.segmentAria(explainedCopy.key.total, 20, 40)).length).toBeGreaterThan(0);
@@ -248,7 +249,7 @@ describe("CommanderDetail fit hero", () => {
   // and the panel only exists while the key is open.
   it("names the panel it controls only while that panel exists", () => {
     render(<CommanderDetail hidden={false} commander={commander()} rank={1} isBestFit synergyCards={noSynergyCards} newestAsOf={null}  avail="all"/>);
-    const trigger = screen.getAllByRole("button", { name: /What Pool, Roles and Synergy mean/i })[0];
+    const trigger = screen.getAllByRole("button", { name: /What Pool, Roles, and Synergy mean/i })[0];
     expect(trigger).not.toHaveAttribute("aria-controls");
 
     fireEvent.click(trigger);
@@ -261,7 +262,7 @@ describe("CommanderDetail fit hero", () => {
 
   it("closes the key again", () => {
     render(<CommanderDetail hidden={false} commander={commander()} rank={1} isBestFit synergyCards={noSynergyCards} newestAsOf={null}  avail="all"/>);
-    const trigger = screen.getAllByRole("button", { name: /What Pool, Roles and Synergy mean/i })[0];
+    const trigger = screen.getAllByRole("button", { name: /What Pool, Roles, and Synergy mean/i })[0];
     fireEvent.click(trigger);
     expect(screen.getAllByText(explainedCopy.legend.segmentAria(explainedCopy.key.total, 44, 100)).length).toBeGreaterThan(0);
     fireEvent.click(screen.getAllByRole("button", { name: "Hide" })[0]);
