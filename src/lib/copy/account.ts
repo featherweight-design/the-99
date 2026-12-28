@@ -69,12 +69,12 @@ export const accountCopy = {
     intro: "This erases everything The 99 keeps for you, right away:",
     erased: [
       "Your Collection and wishlist",
-      "Every deck, with its versions, games and notes",
-      "Your friends, pods and friend links",
-      "Tool results, credits and settings",
+      "Every deck, with its versions, games, and notes",
+      "Your friends, pods, and friend links",
+      "Tool results, credits, and settings",
     ],
-    pods: "A pod you own passes to its longest-standing member. Friends aren’t told; you leave their lists.",
-    final: "It can’t be undone.",
+    pods: "A pod you own passes to its longest-standing member. Friends aren’t told, but you leave their friends list.",
+    final: "This cannot be undone.",
     /** Under the shipped split (`creditsPageCopy.del.title`): what the delete does to the paid credits. */
     heldSays: (plan: number, pack: number) =>
       plan > 0 && pack > 0
@@ -83,7 +83,7 @@ export const accountCopy = {
     /** A live plan, with or without held credits: deleting the Stripe customer cancels it at once. */
     plan: "Your plan ends now and won’t renew.",
     /** The shipped refund line, widened to a plan's first month, which is refunded within 14 days too. */
-    refundBefore: "Bought a pack or started your plan in the last 14 days and not used it? Email ",
+    refundBefore: "Bought a pack or started your plan in the last 14 days and haven't used it? Email ",
     refundAfter: " for a refund before you delete.",
     /** The confirm gesture: the word, typed. Case and spaces at either end don't matter. */
     typeLabel: "Type delete to confirm",
