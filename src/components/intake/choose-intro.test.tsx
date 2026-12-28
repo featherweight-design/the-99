@@ -68,7 +68,7 @@ describe("the Help me choose intro", () => {
     const box = document.getElementById(CHOOSE_WORDS_ID)!;
     const scroll = vi.fn();
     box.scrollIntoView = scroll;
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(copy.paid.jump.replace("?", "\\?")) }));
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(copy.paid.jump) }));
     expect(scroll).toHaveBeenCalledWith({ block: "center" });
     expect(document.activeElement).toBe(box);
   });

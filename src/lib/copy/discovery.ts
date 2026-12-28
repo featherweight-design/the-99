@@ -120,7 +120,7 @@ export const writtenForYouCopy = {
   rows: [
     { id: 'overview', name: 'Overview', where: 'A deck’s Analysis tab', what: 'Reads the whole list and says what the deck does and how it wins.', cost: '1 credit each', short: 'each', tour: '1 per deck', tourCost: '1 credit per deck' },
     { id: 'look-deeper', name: 'Proposed cuts', where: 'A deck’s Tuning tab', what: 'Names the cards to cut, not just where the deck runs long.', cost: '1 credit per run', short: 'per run', tour: '1 per run', tourCost: '1 credit per run' },
-    { id: 'help-me-choose', name: 'Help me choose, with “Describe the deck”', where: 'New deck', what: 'Reads what you type and ranks commanders against it.', cost: '1 credit per search', short: 'per search', tour: '1 per run', tourCost: '1 credit per run' },
+    { id: 'help-me-choose', name: 'Help me choose: Describe the deck', where: 'New deck', what: 'Reads what you type and ranks commanders against it.', cost: '1 credit per search', short: 'per search', tour: '1 per run', tourCost: '1 credit per run' },
     { id: 'find-a-deck-read', name: 'Which deck needs it most?', where: 'A card in no deck', what: 'Takes a card through each deck’s plan and names the ones it really helps.', cost: '1 credit per read', short: 'per read', tour: '1 per run', tourCost: '1 credit per run' },
     { id: 'suggested', name: 'Suggested changes', where: 'A deck’s Tuning tab', what: 'Up to five swaps, read from your games, their notes and the list.', cost: '1 credit per run', short: 'per run', tour: '1 per run', tourCost: '1 credit per run' },
     // A 2-credit tool (the Guided build below is 3): the number leads its pill, as the Suggested changes v2 row's `2 per run`
