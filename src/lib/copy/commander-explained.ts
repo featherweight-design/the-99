@@ -65,6 +65,9 @@ const ROLE_COPULA: Record<RoleKey, string> = {
     element that holds them ellipses if it must. */
 type Deck = { name: string };
 
+/** `twelve` opening a sentence: `Twelve`. A figure is unchanged. */
+export const sentenceStart = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
+
 export const explainedCopy = {
   // ── §4.2 The paragraph section ────────────────────────────────────────
   // Heading and the two templated sentences. Sentence 1 is stored, not here.
@@ -86,7 +89,7 @@ export const explainedCopy = {
     standing: (owned: number, total: number) =>
       `You own ${n(owned)} of the ${n(total)} cards most played with this commander.`,
 
-    /** With a deck: one sentence, not two, so the clause cannot be orphaned by a wrap.
+    /** With a deck: two sentences, the second naming it (Hugh, 2026-12-28).
         `deck` is the deck holding the most of this commander's owned support and `committed` is
         how many that deck holds \u2014 NOT the total across every deck, which is what this sentence
         used to attribute to one named list. Naming one deck while counting over all of them
@@ -102,7 +105,7 @@ export const explainedCopy = {
       committed: number,
       deck: Deck,
     ) =>
-      `You own ${n(owned)} of the ${n(total)} cards most played with this commander, and ${spellOut(committed)} of those are already in ${deck.name}.`,
+      `You own ${n(owned)} of the ${n(total)} cards most played with this commander. ${sentenceStart(spellOut(committed))} of those ${committed === 1 ? "is" : "are"} already in your ${deck.name} deck.`,
 
     /** Sentence 3 — the single largest gap, naming the weakest role AND NOTHING ELSE.
         No price, no card names, no buy prompt (must-not 4). Omitted entirely when no role is
@@ -198,7 +201,7 @@ export const explainedCopy = {
 
   key: {
     /** Trigger. Same label at both widths; the geometry differs, the sentence does not. */
-    open: "What these mean",
+    open: "What these categories mean",
     close: "Hide",
     openAria: "What Pool, Roles and Synergy mean",
 
@@ -212,7 +215,7 @@ export const explainedCopy = {
          the ceiling visible, and it is interpolated rather than typed so the prose cannot
          outlive the constant it describes. */
       body: (fullAt: number) =>
-        `How much of your collection is even legal here: cards inside this commander’s color identity that could go in the 99. Full marks at ${n(fullAt)}, so a deep collection sits at the top of this one for most commanders. Breadth, not quality.`,
+        `How much of your collection is legal for the commander. A full ranking occurs when you have at least ${n(fullAt)} possible cards, so a deeper collection usually gets a higher score.`,
       bodyMobile: (fullAt: number) =>
         `Cards in your collection legal in this identity. Full marks at ${n(fullAt)}. Breadth, not quality.`,
     },
@@ -220,7 +223,7 @@ export const explainedCopy = {
       label: "Roles",
       weight: (points: number) => `${points} pts`,
       body:
-        "Whether you own enough ramp, draw, removal and board wipes to field a deck at all. Measured against what this commander’s decks run, or a per-role baseline where we have no figures for it.",
+        "Whether you own enough ramp, draw, removal, and board wipes to field a well-rounded deck. Measured against what this commander’s decks usually run on EDHREC. A per-role baseline is used when that data isn’t available.",
       bodyMobile:
         "Enough ramp, draw, removal and wipes to field a deck. Against what its decks run, where we know.",
     },
@@ -228,7 +231,7 @@ export const explainedCopy = {
       label: "Synergy",
       weight: (points: number) => `${points} pts`,
       body:
-        "How much of EDHREC’s most-played list for this commander you already own. The largest weight, because it is the only part that is about the commander rather than about your collection.",
+        "How much of EDHREC’s most-played list for this commander you already own. This is the largest weight because it’s the only part that focuses on the commander specifically rather than what’s in your collection.",
       bodyMobile:
         "How much of EDHREC’s most-played list for this commander you own. The only part about the commander, not your collection.",
     },
