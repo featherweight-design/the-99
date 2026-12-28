@@ -92,6 +92,7 @@ async function queryRows(): Promise<SnapshotRows> {
   // The first attempt gives up after CONNECT_WAIT_MS rather than fetch's own 10 seconds. Only this statement, a read.
   const ask = (signal?: AbortSignal) => sqlHttp.query(SNAPSHOT_SQL, [], signal ? { fetchOptions: { signal } } : {});
   const [row] = (await ask(AbortSignal.timeout(CONNECT_WAIT_MS)).catch((error: unknown) => {
+    // not a fallback: it rethrows, or the second ask answers with the real rows (or throws in its turn).
     if (!neverConnected(error)) throw error;
     return ask();
   })) as SnapshotRows[];
