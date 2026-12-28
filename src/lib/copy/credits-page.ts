@@ -126,7 +126,7 @@ export const creditsPageCopy = {
     fine: [
       "Unused plan credits roll over, with no cap, while you stay subscribed.",
       "Renews every month until you cancel. Cancel any time, in one tap, here.",
-      "If you cancel, plan credits last until the end of the month you paid for, then expire.",
+      "If you cancel, plan credits last until the end of the month for which you paid, then expire.",
       "Paid credits are forfeited if you delete your account.",
     ],
     subscribe: (price: string) => `Subscribe · ${price} a month`,
