@@ -17,6 +17,7 @@ import type { Job as LabelJob, LabelKey, Method } from "../labels/types";
 import { likeness, rulesTerms } from "./likeness";
 import { guards, guardsOnlyItself, sameUse } from "./same-use";
 import { honestJobs, type DeckLens, type SwapRole } from "./honest";
+import type { SavedPick } from "./saved";
 import {
   colorSource, drawbacks, fetchFinds, givesUp, landCatch, landColors, landColorsOnce, type BasicType, type Color, type Drawback, type Finds, type GivenUp,
 } from "./land";
@@ -176,6 +177,8 @@ export type StandIns = {
   picks: StandIn[];
   /** The next `STAND_INS_MORE` in order: cards that do part of the job, or a fourth pick and on. */
   more: StandIn[];
+  /** A saved list decided the picks, so an empty sheet means nothing comes close, not that the card has no job. */
+  judged?: true;
   /** The original's jobs as a stand-in must keep them (`honestJobs`, ramp by kind); empty for a land. */
   jobRoles: JobKey[];
 };
@@ -349,12 +352,20 @@ export function rankStandIns(
    * carry one (Q1); every other pair by text.
    */
   labels: ReadonlyMap<string, readonly LabelJob[]> = NO_LABELS,
+  /**
+   * The original's saved list (`saved.ts`), best first, or null when no model has read it. Read, it alone decides the picks:
+   * the cards on it that this deck can run at half the price or less, in its order. None left means nothing comes close,
+   * and the rules' own rows wait behind the press.
+   */
+  saved: readonly SavedPick[] | null = null,
 ): StandIns {
+  const place = new Map(saved?.map((p, i) => [p.id, i]));
   const originalLabels = labels.get(original.oracleId);
   const textJob = jobOf(original);
   // A labelled spell whose text names no job is a spell job from its label: only a labelled stand-in can match it.
-  const job: Job = textJob.kind === "none" && originalLabels && !isLandFace(original.typeLine)
-    && hasLabelledJob(originalLabels, deck, isCreatureType)
+  // So is one with a saved list.
+  const job: Job = textJob.kind === "none" && !isLandFace(original.typeLine)
+    && (saved !== null || (originalLabels && hasLabelledJob(originalLabels, deck, isCreatureType)))
     ? { kind: "spell", roles: [], mv: original.cmc }
     : textJob;
   // E1: a spell is matched on what it does for THIS deck, ramp read as its kind (`honestJobs`).
@@ -387,13 +398,14 @@ export function rankStandIns(
     const labelled = originalLabels && candLabels
       ? labelRow(originalLabels, selfish(c) ? candLabels.filter((j) => j.kind !== "protection") : candLabels, c, job, deck, isCreatureType)
       : null;
-    if (originalLabels && candLabels && !labelled) continue;
-    if (!labelled && !sameJob(job, c)) continue;
+    const kept = place.has(c.oracleId);
+    if (!kept && originalLabels && candLabels && !labelled) continue;
+    if (!kept && !labelled && !sameJob(job, c)) continue;
     const jobs = isLand ? { roles: [], themes: [] } : honestJobs(c, isCreatureType, deck);
     // Sharing a coarse role is not enough: a stand-in keeps a job only when it does it for this deck,
     // and a ramp only in the same kind. One that keeps no role is not offered (E1 ruling d: Warg).
     const shared: JobKey[] = labelled ? labelled.shared : isLand ? [] : jobs.roles.filter((r) => originalRoles.includes(r));
-    if (!isLand && !labelled && shared.length === 0) continue;
+    if (!kept && !isLand && !labelled && shared.length === 0) continue;
     const price = stocked(c.oracleId, priced);
     const free = freeAfterTake(c, c.owned, c.free);
     if (!free && !(price && originalPrice && price.cents < originalPrice.cents)) continue;
@@ -419,11 +431,20 @@ export function rankStandIns(
       likeness: alike,
       fit: 0,
     };
+    // The labels and the wording see no shared job, and the model that read both cards does: they cannot say what is lost.
+    if (kept && row.shared.length + row.sharedThemes.length === 0) row.missing = [];
     row.fit = isLand ? popularity(c.rank) : fitOf(row, alike, c.rank, c.cmc - original.cmc);
     rows.push(row);
   }
 
   rows.sort(isLand ? byLadder : byFit);
+  if (saved && !isLand) {
+    read.judged = true;
+    const onList = rows.filter((row) => place.has(row.card.oracleId)).sort((a, b) => place.get(a.card.oracleId)! - place.get(b.card.oracleId)!);
+    read.picks = onList.filter((row) => isHalfPrice(row, read.originalCents)).slice(0, STAND_IN_PICKS);
+    read.more = [...new Set([...onList, ...rows])].filter((row) => !read.picks.includes(row)).slice(0, STAND_INS_MORE);
+    return read;
+  }
   const picks = rows.filter((row) => isPick(row, original, read.originalCents));
   // No land at half the price: a close one that still costs less leads, rather than `Nothing cheaper comes close`.
   // Lands only, whose match is exact: for a spell it led Treachery with Palinchron.

@@ -14,6 +14,7 @@
  * (`edhrec_rank`) cards whose text carries a role's words; `rankStandIns` then keeps the ones that share a role.
  * With the original labelled, the unlisted half gains a second slice of the same size, chosen by
  * the original's labelled jobs (the run plan's Task 5).
+ * An expensive spell a model has read (`saved.ts`) adds the cards on its saved list by id, under the same guards but for mana.
  * Every price the sheet draws comes from `loadPrices`, the same read the buy tag uses.
  */
 import { sql } from "drizzle-orm";
@@ -31,6 +32,7 @@ import type { Job as LabelJob } from "../labels/types";
 import { isLandFace } from "../cards/facet";
 import { NON_GAME_TYPE_LINES } from "../cards/game-card";
 import { heldSubtypes } from "./honest";
+import { readSavedPicks } from "./saved";
 import { jobOf, MANA_OVER, rankStandIns, type Candidate, type CardRow, type SpellRole, type StandIns } from "./stand-ins";
 
 /** How many of the most played unlisted spells are read before roles are checked. */
@@ -176,9 +178,9 @@ export async function loadStandIns(
   const identity = sql.param([...new Set(cmdrRows.rows.flatMap((r) => r.color_identity))]);
   const draft = sql.param([...new Set([...draftRows.rows.map((r) => r.oracle_id), ...commanderIds])]);
 
-  const originalLabels: readonly LabelJob[] | undefined = !isLandFace(original.typeLine)
-    ? (await readLabels([cutOracleId])).get(cutOracleId)
-    : undefined;
+  const [originalLabels, saved]: [readonly LabelJob[] | undefined, Awaited<ReturnType<typeof readSavedPicks>>] = isLandFace(original.typeLine)
+    ? [undefined, null]
+    : await Promise.all([readLabels([cutOracleId]).then((m) => m.get(cutOracleId)), readSavedPicks(cutOracleId)]);
   const job = jobOf(original);
   // Only a spell is matched on themes, so only a spell needs the type lists. A labelled original reads them
   // BEFORE the pool: its label slice is chosen from the jobs that count for this deck, as matching reads.
@@ -196,14 +198,14 @@ export async function loadStandIns(
     ? labelPatterns(originalLabels, lens(early[0], early[1]), (w) => early[0].has(w))
     : [];
   // A labelled spell whose text names no job still gets a spell pool, from its label slice alone;
-  // whether its label does a job for this deck is `rankStandIns`'s call.
-  const spell = job.kind === "spell" || (job.kind === "none" && patterns.length > 0);
+  // whether its label does a job for this deck is `rankStandIns`'s call. So does one with a saved list.
+  const spell = job.kind === "spell" || (job.kind === "none" && (patterns.length > 0 || saved !== null));
   const [candidates, [creatureTypes, noncreatureSubtypes]] = await Promise.all([
     !spell && job.kind === "none" ? [] : db.execute<Row>(
       spell
         ? spellPool({
           deck, userId, identity, draft, mv: original.cmc, roles: job.kind === "spell" ? job.roles : [],
-          labels: patterns, cut: cutOracleId, staples: sql.param([...staples]),
+          labels: patterns, cut: cutOracleId, staples: sql.param([...staples]), saved: (saved ?? []).map((p) => p.id),
         })
         : landPool({ deck, userId, identity, draft, cut: cutOracleId }),
     ).then((r) => r.rows),
@@ -241,7 +243,7 @@ export async function loadStandIns(
 
   return {
     ...rankStandIns(drawnOriginal, pool, priced, (w) => creatureTypes.has(w),
-      lens(creatureTypes, noncreatureSubtypes), labels),
+      lens(creatureTypes, noncreatureSubtypes), labels, saved),
     original: drawnOriginal,
     commanders,
     newestAsOf: priced.newestAsOf,
@@ -306,7 +308,10 @@ export function spellPool(a: PoolArgs & {
   roles: SpellRole[] | "any";
   labels: readonly string[];
   staples: ReturnType<typeof sql.param>;
+  /** The cards on the original's saved list. A model already judged their mana, so `MANA_OVER` does not hold for them. */
+  saved?: readonly string[];
 }) {
+  const saved = sql`c.oracle_id = any(${sql.param([...a.saved ?? []])}::uuid[])`;
   // Commander-legal on Scryfall, but never one of the 99: a sticker sheet and an Attraction live in decks of their own.
   const guards = (alias: string) => sql.raw(`
     ${alias}.commander_legal
@@ -349,14 +354,14 @@ export function spellPool(a: PoolArgs & {
     ${ownedJoin(a.userId)}
     where ${guards("c")}
       and c.color_identity <@ ${a.identity}::text[]
-      and c.cmc <= ${a.mv + MANA_OVER}
+      and (c.cmc <= ${a.mv + MANA_OVER} or ${saved})
       and (c.oracle_id <> all(${a.draft}::uuid[]) or c.type_line ~* '\\mbasic\\M')
       and c.oracle_id <> ${a.cut}::uuid
       -- Every universal staple is admitted by id, under the same guards: a card this
       -- widely played is a stand-in most readers know, so no slice's cut may drop it silently (H4).
       and (s.oracle_id is not null or coalesce(o.owned, 0) > 0 or c.oracle_id in (select oracle_id from unlisted)
         ${a.labels.length > 0 ? sql`or c.oracle_id in (select oracle_id from labelled)` : sql``}
-        or c.oracle_id = any(${a.staples}::uuid[]))
+        or c.oracle_id = any(${a.staples}::uuid[]) or ${saved})
   `;
 }
 
