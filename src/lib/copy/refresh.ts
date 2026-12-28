@@ -281,7 +281,7 @@ export const refreshCopy = {
     // Locked steps state what unlocks them. Not "coming soon", not blank.
     step2Locked: 'Unlocked once you have a collection',
     step3Title: 'Build the 99',
-    step3Locked: 'Unlocked once you have a collection',
+    step3Locked: 'Unlocked once you pick a commander',
     // A locked rail or tab slot is a button that opens its note; the name says
     // it is locked and the note, its description, says why. The name does not
     // repeat the note (onboarding audit, correction 1).
