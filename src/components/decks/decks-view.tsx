@@ -104,7 +104,7 @@ import { DecksMarkKey } from "./decks-mark-key";
 import type { FriendDeckPrefs } from "../../lib/social/deck-visibility-rule";
 import { mirrorUrl, pushUrl } from "../../lib/url/mirror";
 import type { LineupData } from "../../lib/lineup/types";
-import { type DecksView as DecksViewName } from "../ui/view-cookie";
+import { DECKS_SORT_COOKIE, type DecksView as DecksViewName } from "../ui/view-cookie";
 import { readLineupStats } from "../../app/decks/lineup-actions";
 import { readGameHistory } from "../../app/decks/game-history-actions";
 import { GAMES_FILTER_PARAMS, gamesFilterToParams } from "../../lib/games/history-filter";
@@ -152,6 +152,8 @@ export type DecksViewProps = {
    * `This month` predicate — wants the server's instant, not the browser's.
    */
   now: string;
+  /** The order the page read from `DECKS_SORT_COOKIE`, so the server draws the reader's own. Null with none. */
+  storedSort?: DeckSort | null;
   /**
    * Stats on /decks, read on the server; null (a surface that mounts the list without Stats, as the tests do) draws no
    * `Tiles · Stats` switch and makes no Stats read. `data` is the Stats payload, read only when
@@ -243,6 +245,7 @@ export function DecksView({
   buildable,
   cards,
   now: nowIso,
+  storedSort: cookieSort = null,
   lineup = null,
   games = null,
 }: DecksViewProps) {
@@ -274,11 +277,13 @@ export function DecksView({
   // because that press IS a choice made here and it is what makes the list
   // shareable. Two different acts; only one touches the URL.
   //
-  // The server snapshot is null, so the first paint is the URL's order or the
-  // default and the stored one lands on the pass after. That is a visible flip
-  // for a reader whose preference is not the default, and it is the honest one:
-  // the server cannot know what this browser stores.
-  const [storedSort, chooseSort] = useStoredView(DECK_SORT_KEY, isDeckSort);
+  // Mirrored into a cookie, because the server cannot read this browser's storage:
+  // without it every full page load drew the default and then flipped, which a
+  // reader met after each release (Hugh, 2026-12-28).
+  const [storedSort, chooseSort] = useStoredView(DECK_SORT_KEY, isDeckSort, {
+    cookie: DECKS_SORT_COOKIE,
+    serverValue: cookieSort,
+  });
 
   /**
    * THE URL IS RE-READ WHEN IT CHANGES, through the repo's own observer.
@@ -763,8 +768,8 @@ export function DecksView({
     state.shelf === ALL_DECKS ? folderCopy.shelves.all : state.shelf === UNFILED ? folderCopy.shelves.unfiled : (serverFolders.find((f) => f.id === state.shelf)?.name ?? folderCopy.shelves.all);
   // A phone prefetches the first two tiles it shows, and at most two prefetches are out at a time:
   // each is a full deck render on the server. The budget is spent when a prefetch STARTS, not when
-  // a tile is drawn, because the first draw is not the reader's order: a stored sort lands on the
-  // pass after hydration, and the default order's tiles are cancelled before they ever fire. Once
+  // a tile is drawn, because the first draw is not always the reader's order: a stored sort with no
+  // cookie yet lands on the pass after hydration, and the default order's tiles are cancelled before they ever fire. Once
   // two have started, a sort, filter or shelf change promotes no more, and a deck already spent
   // never opts in again: a tile that unmounts and returns would otherwise start a third render.
   //
