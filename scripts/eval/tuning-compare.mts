@@ -530,7 +530,7 @@ async function swapIn(c: SwapCase, meter: Meter): Promise<Omit<Result, "arm" | "
   const listed = c.off ? await relisted(read, c, env, true) : read;
   const inputs = c.wins ? { ...listed, wins: await planOf(c.wins, listed.isNote ? listed.intent : null) } : listed;
   const step = await fitsCutPrompt(inputs, { name: card.name, typeLine: card.type_line, oracleText: card.oracle_text ?? "", mv: Number(card.cmc) }, env);
-  if (!step) throw new Told(`eval: ${c.id} is a deck the cut step sends nothing for`);
+  if (step === null || step === "tooBig") throw new Told(`eval: ${c.id} is a deck the cut step sends nothing for`);
   const call = {
     model: FITS_READ_MODEL, system: step.system, user: step.user, maxTokens: CUTS_MAX_TOKENS, schema: cutsResponseSchema(step.pack.drafted), deadlineMs: FITS_CUT_DEADLINE_MS,
     effort: FITS_READ_EFFORT, retryFloorMs: FITS_CUT_FLOOR_MS,

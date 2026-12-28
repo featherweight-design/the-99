@@ -238,15 +238,24 @@ describe("pressFitsRead: the cut step", () => {
   const two = { picks: [good("D1"), good("D2", "C6")] };
   const written = () => store.finished[0] as { status: string; errorClass?: string; refunded?: boolean; drops: Record<string, number>; picks: { deckId: string; cut: string | null }[] };
 
-  it("asks each listed deck once, with the card coming in, the basics it can spare and the time left", async () => {
+  it("asks each listed deck once, with the card coming in and the basics it can spare", async () => {
     const inp = inputs();
     const { d, cut } = deps(two, { ...inp, candidates: inp.candidates.map((c, i) => (i === 0 ? { ...c, basicCuts: ["forest"] } : c)) });
     await pressFitsRead("u", "card", d, ENV_VIEW, "manapool");
     expect(cut.mock.calls.map(([r]) => [r.deckId, r.card.name, r.spareBasics, r.userId, r.model])).toEqual([
       ["deck-goblins", "Ajani Unrelenting", ["forest"], "u", MODEL], ["deck-kratos", "Ajani Unrelenting", [], "u", MODEL],
     ]);
-    expect(cut.mock.calls[0][0].left()).toBe(FITS_READ_DEADLINE_MS);
     expect(written().picks.map((p) => [p.deckId, p.cut])).toEqual([["deck-goblins", "cut-of-deck-goblins"], ["deck-kratos", "cut-of-deck-kratos"]]);
+  });
+
+  it("gives the cuts what the first call left of the run's time", async () => {
+    const { d, cut } = deps(two);
+    let at = NOW.getTime();
+    d.now = () => new Date(at);
+    const answer = d.call.getMockImplementation()!;
+    d.call.mockImplementation(async () => { at += 30_000; return answer(); });
+    await pressFitsRead("u", "card", d, ENV_VIEW, "manapool");
+    expect(cut.mock.calls[0][0].left()).toBe(FITS_READ_DEADLINE_MS - 30_000);
   });
 
   it("asks for none when no deck is listed", async () => {
@@ -303,7 +312,9 @@ describe("candidateHashes", () => {
   });
 
   it("moves for what the cut step reads, and stales no row read before that step (prompt 4)", () => {
-    const withWords = (cutInputs: string) => { const inp = inputs(); return { ...inp, decks: inp.decks.map((x) => ({ ...x, cutInputs })) }; };
+    const withWords = (cutInputs: string, cutPlan = "plan") => { const inp = inputs(); return { ...inp, decks: inp.decks.map((x) => ({ ...x, cutInputs, cutPlan })) }; };
+    // A plan written since reads as a new Overview, not a deck change.
+    expect(staleness(candidateHashes(withWords("a"), MODEL), candidateHashes(withWords("a", "new"), MODEL)).changed.map((c) => c.reason)).toEqual(["overview", "overview"]);
     expect(candidateHashes(withWords("a"), MODEL)).not.toEqual(candidateHashes(withWords("b"), MODEL));
     expect(olderHashes(withWords("a"), MODEL, 3)).toEqual([candidateHashes(inputs(), MODEL, 3), candidateHashes(inputs(), MODEL)]);
     expect(olderHashes(withWords("a"), MODEL, 4)).toEqual([]);

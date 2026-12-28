@@ -86,7 +86,7 @@ export function stillOpen<C extends { id: string }>(
 
 type DeckRow = { id: string; commander_oracle_id: string; partner_oracle_id: string | null; intent: string | null; win_note: string | null; strategy_focus: string | null; declared_bracket: number | null };
 type CardRow = { oracle_id: string; cmc: number; name: string; type_line: string; oracle_text: string | null; keywords: string[] | null; color_identity: string[] | null };
-type ListRow = { deck_id: string; oracle_id: string; name: string; type_line: string; oracle_text: string | null; keywords: string[] | null };
+type ListRow = { deck_id: string; oracle_id: string; quantity: number; name: string; type_line: string; oracle_text: string | null; keywords: string[] | null };
 
 export async function loadFitsReadInputs(
   userId: string,
@@ -110,7 +110,7 @@ export async function loadFitsReadInputs(
       select oracle_id, name, type_line, oracle_text, keywords, color_identity, cmc from cards
       where oracle_id = any(${sql.param([oracleId, ...commanderIds])}::uuid[])`).then((r) => r.rows),
     deckIds.length === 0 ? [] as ListRow[] : db.execute<ListRow>(sql`
-      select dc.deck_id, dc.oracle_id, c.name, c.type_line, c.oracle_text, c.keywords
+      select dc.deck_id, dc.oracle_id, dc.quantity, c.name, c.type_line, c.oracle_text, c.keywords
       from deck_cards dc join cards c on c.oracle_id = dc.oracle_id
       where dc.deck_id = any(${sql.param(deckIds)}::uuid[])
       order by dc.deck_id, c.name`).then((r) => r.rows),
@@ -134,6 +134,8 @@ export async function loadFitsReadInputs(
     // One row per card: a deck may hold a card on two rows (a printing each), which the prompt
     // lists once.
     const seen = new Set<string>();
+    const copies = new Map<string, number>();
+    for (const r of listRows) if (r.deck_id === d.id) copies.set(r.oracle_id, (copies.get(r.oracle_id) ?? 0) + r.quantity);
     const list: ReadCardFacts[] = listRows.filter((r) => r.deck_id === d.id && !seen.has(r.oracle_id) && seen.add(r.oracle_id))
       .map((r) => ({ oracleId: r.oracle_id, name: r.name, typeLine: r.type_line, kinds: kinds(labels.get(r.oracle_id)), oracleText: r.oracle_text, keywords: r.keywords ?? undefined }));
     const commanders = (d.partner_oracle_id ? [d.commander_oracle_id, d.partner_oracle_id] : [d.commander_oracle_id]).flatMap((id) => {
@@ -163,7 +165,8 @@ export async function loadFitsReadInputs(
       keyCardIds,
       // Sorted: the statement has no order, and the cached layout's prefix must be byte-stable.
       lockedIds: [...(locks.get(d.id) ?? [])].filter((id) => runs.has(id)).sort(),
-      cutInputs: JSON.stringify([playerWords({ winNote: d.win_note, intent: d.intent })?.trim() || null, d.strategy_focus, d.declared_bracket]),
+      cutInputs: JSON.stringify([playerWords({ winNote: d.win_note, intent: d.intent })?.trim() || null, d.strategy_focus, d.declared_bracket, [...copies].sort(([a], [b]) => (a < b ? -1 : 1))]),
+      ...(shown?.content.wins ? { cutPlan: JSON.stringify(shown.content.wins) } : {}),
     };
   });
 

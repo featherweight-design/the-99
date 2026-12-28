@@ -86,9 +86,8 @@ export type FitsReadRow = {
 
 /**
  * The current hashes to judge one stored row against. A row written under an older form of the hash (`olderHashes`) is
- * judged on that form: where its stored half still equals an older form of today's deck,
- * the deck has not moved, so today's hash is taken as the stored half (a bumped prompt alone stales nothing);
- * the plan half is today's, so a new Overview still reads as one.
+ * judged on that form, both halves of it: where its rest half still equals an older form of today's deck, the deck has not
+ * moved (a bumped prompt alone stales nothing), and the plan half still tells a new Overview.
  */
 function againstRow(
   row: FitsReadRow,
@@ -100,9 +99,8 @@ function againstRow(
   const out: Record<string, string> = { ...current };
   for (const [id, was] of Object.entries(row.candidateHashes)) {
     if (!(id in current)) continue;
-    const [planNow] = current[id].split(".");
-    const restWas = was.split(".")[1];
-    if (older.some((o) => restWas === o[id]?.split(".")[1])) out[id] = `${planNow}.${restWas}`;
+    const same = older.find((o) => o[id]?.split(".")[1] === was.split(".")[1]);
+    if (same) out[id] = same[id];
   }
   return out;
 }

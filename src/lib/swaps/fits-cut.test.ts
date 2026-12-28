@@ -54,13 +54,13 @@ describe("readFitsCut", () => {
     expect(req.user).toContain("Coming in: Rampant Growth");
   });
 
-  it("asks nothing for a deck that is gone, holds no card that may go, or is over the input ceiling", async () => {
+  it("asks nothing for a deck that is gone, holds no card that may go, or, a failure, is over the input ceiling", async () => {
     reads.cuts.mockResolvedValueOnce(null);
     expect(await ask()).toEqual({ cut: null });
     reads.pack.mockResolvedValueOnce({ pack: { ...pack, keyCardIds: pack.cards.map((c) => c.oracleId) } });
     expect(await ask()).toEqual({ cut: null });
     reads.pack.mockResolvedValueOnce({ pack: { ...pack, commander: "x".repeat(80_000) } });
-    expect(await ask()).toEqual({ cut: null });
+    expect(await ask()).toEqual({ cut: null, error: "ungrounded" });
     expect(reads.call).not.toHaveBeenCalled();
   });
 

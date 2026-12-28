@@ -20,6 +20,8 @@ export const FITS_READ_EFFORT = "medium" as const;
 export const FITS_READ_INPUT_CEILING = 100_000;
 /** One deadline over both attempts, shared with the cut step after it. The eval's slowest Haiku press took 21 s. */
 export const FITS_READ_DEADLINE_MS = 110_000;
+/** The first call's share of it, so a slow one still leaves the cut step time to answer. */
+export const FITS_READ_CALL_DEADLINE_MS = 75_000;
 /** The most decks a read lists (default 4: three to five). */
 export const FITS_READ_TOP = 5;
 /**

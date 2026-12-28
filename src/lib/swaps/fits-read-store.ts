@@ -49,7 +49,7 @@ export function candidateHashes(inputs: FitsReadInputs, model: string, legacyPro
     // The plan's half holds everything the deck's PLAN is read from: the Overview and its Key cards,
     // or, with none, the leading themes that stand in for it. So a deck's first Overview moves this
     // half alone, and reads as a new Overview (P3g), never as a deck change.
-    const plan = sha([d?.plan ?? null, sorted(d?.keyCardIds ?? []), d?.themes ?? []]);
+    const plan = sha([d?.plan ?? null, sorted(d?.keyCardIds ?? []), d?.themes ?? [], ...(d?.cutPlan === undefined ? [] : [d.cutPlan])]);
     const rest = sha([
       ...(legacyPromptVersion === undefined ? [] : [legacyPromptVersion]), model, card, c.need, c.inclusion, sorted(c.basicCuts ?? []),
       d && {
@@ -70,7 +70,7 @@ export function candidateHashes(inputs: FitsReadInputs, model: string, legacyPro
  */
 export function olderHashes(inputs: FitsReadInputs, model: string, promptVersion: number): Record<string, string>[] {
   if (promptVersion >= 4) return [];
-  const bare = { ...inputs, decks: inputs.decks.map((d) => ({ ...d, cutInputs: undefined })) };
+  const bare = { ...inputs, decks: inputs.decks.map((d) => ({ ...d, cutInputs: undefined, cutPlan: undefined })) };
   return [candidateHashes(bare, model, promptVersion), candidateHashes(bare, model)];
 }
 

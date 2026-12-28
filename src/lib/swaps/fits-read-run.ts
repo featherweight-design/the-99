@@ -10,7 +10,7 @@ import type { Allowance } from "../model/allowance-rule";
 import { callModel, type ModelOutcome } from "../model/client";
 import type { FitsRead } from "./fits";
 import { buildFitsReadPrompt, fitsReadSchema, validFitsRead, type FitsReadReply, type PlanSource } from "./fits-read";
-import { FITS_READ_DEADLINE_MS, FITS_READ_EFFORT, FITS_READ_INPUT_CEILING, FITS_READ_MAX_TOKENS, FITS_READ_MODEL } from "./fits-read-limits";
+import { FITS_READ_CALL_DEADLINE_MS, FITS_READ_DEADLINE_MS, FITS_READ_EFFORT, FITS_READ_INPUT_CEILING, FITS_READ_MAX_TOKENS, FITS_READ_MODEL } from "./fits-read-limits";
 import { readFitsCut, type FitsCut, type FitsCutAsk } from "./fits-cut";
 import { loadFitsReadInputs, type FitsReadLoad } from "./fits-read-load";
 import { fitsReadView, readRefunds, type FitsReadView } from "./fits-read-state";
@@ -70,7 +70,7 @@ export const LIVE_DEPS: Deps = {
     }
     return callModel({
       model, system: prompt.system, user: prompt.user, cacheSystem: prompt.cacheSystem,
-      maxTokens: FITS_READ_MAX_TOKENS, schema: fitsReadSchema, deadlineMs: FITS_READ_DEADLINE_MS, effort: FITS_READ_EFFORT,
+      maxTokens: FITS_READ_MAX_TOKENS, schema: fitsReadSchema, deadlineMs: FITS_READ_CALL_DEADLINE_MS, effort: FITS_READ_EFFORT,
     });
   },
   cut: readFitsCut,

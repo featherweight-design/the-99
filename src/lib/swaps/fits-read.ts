@@ -81,9 +81,10 @@ export type FitsDeckBlock = {
   keyCardIds: readonly string[];
   /** The deck's never-cut cards (`liveLockedIds`). For the cut step, never in this prompt. */
   lockedIds: readonly string[];
-  /** What the cut step reads beyond the rest of this block (the player's words, the focus, the declared bracket), only for the read's
-   *  staleness (`candidateHashes`). Never in a prompt from here. */
+  /** What the cut step reads beyond the rest of this block, only for the read's staleness (`candidateHashes`): the player's words, the
+   *  focus, the declared bracket and the copies held, and how the Overview says the deck wins. Never in a prompt from here. */
   cutInputs?: string;
+  cutPlan?: string;
 };
 
 /** What a candidate deck carries about THIS card: its need in the card's role and the inclusion. */

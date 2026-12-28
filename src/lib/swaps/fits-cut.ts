@@ -25,7 +25,7 @@ import { STUB_MODEL } from "./fits-read-stub";
  */
 
 export type FitsCutAsk = { deckId: string; card: Pick<ReadTextCard, "name" | "typeLine" | "oracleText" | "mv">; spareBasics: readonly string[] };
-/** `error` when the step failed; without it, a null cut means the deck holds no card that may go. */
+/** `error` when the step failed, a deck too big to send among them; without it, a null cut means the deck holds no card that may go. */
 export type FitsCut = { cut: string | null; error?: ModelErrorClass | "ungrounded"; billed?: Billed };
 
 /** The cards the checks could keep as a cut: the rules of `validateCuts`, before the model is asked. Pure. */
@@ -40,12 +40,12 @@ export function chosenCut(reply: Pick<CutsResponse, "cuts">, pack: CutsPack): st
   return (kept.find((c) => c.reason !== deckCutsCopy.unchecked) ?? kept[0])?.oracleId ?? null;
 }
 
-/** What one deck's step sends, or null when it holds no card that may go or its prompt is over the ceiling. Reads only; the eval shares it. */
-export async function fitsCutPrompt(inputs: ProposedCutsInputs, card: FitsCutAsk["card"], env: NodeJS.ProcessEnv): Promise<{ pack: CutsPack; system: string; user: string } | null> {
+/** What one deck's step sends, null when it holds no card that may go, or `tooBig` when its prompt is over the ceiling. Reads only; the eval shares it. */
+export async function fitsCutPrompt(inputs: ProposedCutsInputs, card: FitsCutAsk["card"], env: NodeJS.ProcessEnv): Promise<{ pack: CutsPack; system: string; user: string } | "tooBig" | null> {
   const { pack } = await readCutsPack(inputs, env);
   if (cuttable(pack).length === 0) return null;
   const { system, user } = buildCutsPrompt(pack, { name: card.name, typeLine: card.typeLine, mv: card.mv ?? 0, text: card.oracleText });
-  if (Math.ceil((system.length + user.length) / 3) > FITS_CUT_INPUT_CEILING) return null;
+  if (Math.ceil((system.length + user.length) / 3) > FITS_CUT_INPUT_CEILING) return "tooBig";
   return { pack, system, user };
 }
 
@@ -53,8 +53,10 @@ export async function fitsCutPrompt(inputs: ProposedCutsInputs, card: FitsCutAsk
 export async function readFitsCut(ask: FitsCutAsk & { userId: string; env: NodeJS.ProcessEnv; model: string; left: () => number }): Promise<FitsCut> {
   const { userId, env, model, left } = ask;
   const inputs = await readProposedCuts(ask.deckId, userId, env, { spareBasics: ask.spareBasics });
-  const step = inputs && await fitsCutPrompt(inputs, ask.card, env);
-  if (!step) return { cut: null };
+  // A deck deleted since the read picked it has no cut to look for.
+  const step = inputs ? await fitsCutPrompt(inputs, ask.card, env) : null;
+  if (step === null) return { cut: null };
+  if (step === "tooBig") return { cut: null, error: "ungrounded" };
   // The stand-in cuts the first card that may go, a nonbasic before a basic, as the read's own stand-in calls no model.
   if (model === STUB_MODEL) {
     const may = cuttable(step.pack);
