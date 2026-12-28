@@ -75,8 +75,8 @@ const PORT = Number(process.env.DEMO_PORT ?? 3391);
 const BASE = `http://localhost:${PORT}`;
 /** Help me choose's "Anything else?" wish: fixed, so a rerun asks the same thing. Fictional, names no one. */
 const WISH = "A lantern-lit artifact deck that builds a little army and wins slowly.";
-/** "Which deck needs it most?" is pressed on this owned card (the fixture's shared card: free, fits Giada). */
-const SHARED_CARD = "Swords to Plowshares";
+/** "Which deck needs it most?" is pressed on this owned card (the fixture's shared card: free, fits Ashling). */
+const SHARED_CARD = "Through the Breach";
 /** Suggested changes v2's count. */
 const V2_COUNT = 5;
 /** The Precon Upgrade step's picks (addendum A5, C2): the Upgrade handoff's own fixture. The precon is found by NAME in the catalog (its file name is not typed here). */

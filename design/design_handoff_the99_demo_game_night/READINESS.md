@@ -15,6 +15,7 @@ The handoff can be built from shipped parts: the Analysis tab, the Suggested cha
 3. **Narrow groups.** A plan group's three cards shrink together where the box cannot hold them, so none is cut.
 4. **Press class.** Every press on the table is Instant: local state, no server call.
 5. **Data.** `pnpm demo:export` gains three free merges (`topOffGroups`, `wins`, `suggested`) that read stored rows and never press a tool.
+6. **Second round (D10).** The card beside the answer is a demo part over the exported picture and price; the answer is the app’s own drawing. One more free merge (`fits`).
 
 ## Design round-trip needed
 

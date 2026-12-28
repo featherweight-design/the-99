@@ -21,6 +21,7 @@ import type { Allowance } from "../../../lib/model/allowance-rule";
 import type { DemoDeck } from "../../../lib/demo/project-decks";
 import type { Projected } from "../../../lib/demo/projected";
 import type { DemoDeckRole } from "./demo-detail";
+import { DemoFitsCard } from "./demo-fits-card";
 import { DemoDeckScope, usePressedOpener } from "./demo-providers";
 import { DemoHead } from "./demo-tabs";
 
@@ -85,7 +86,10 @@ export function StepWhich({ data, onOpenCard }: { data: Projected; onOpenCard: (
     noteFor: () => null,
   };
   return (
-    <div data-testid="demo-which" onClickCapture={press.capture} className="overflow-hidden rounded-[10px] border border-solid border-[color:var(--border)]">
+    <div data-testid="demo-which" onClickCapture={press.capture} className="@container overflow-hidden rounded-[10px] border border-solid border-[color:var(--border)]">
+      <div className="flex flex-col @min-[640px]:flex-row">
+      <DemoFitsCard name={fits.name} shown={fits.shown} onOpen={() => press.open(fits.card.oracleId)} />
+      <div className="min-w-0 flex-1">
       <FitsViewDrawing
         card={fits.card}
         name={fits.name}
@@ -119,9 +123,12 @@ export function StepWhich({ data, onOpenCard }: { data: Projected; onOpenCard: (
         onSwap={noop}
         onAddRead={noop}
         onAddFree={noop}
+        onMaybe={noop}
         // A deck's name is the visitor's to open only when it is theirs: here it is text.
         inert
       />
+      </div>
+      </div>
     </div>
   );
 }

@@ -192,37 +192,40 @@ describe("projectFits", () => {
     allowance: { used: 1, limit: 3, reopensAt: null, nextAt: null, welcome: 4 }, planSources: { d1: "stored" },
   } as unknown as FitsReadPanel;
 
+  const shown = { imageUri: "img-Swords", price: { fact: fact(120), newestAsOf: ASOF } };
+
   it("holds the drawing's data and nothing of its UI state", () => {
-    const out = projectFits({ card, panel, read });
-    expect(Object.keys(out).sort()).toEqual(["card", "countsKnown", "freeNow", "list", "name", "owned", "panel"]);
+    const out = projectFits({ shown, card, panel, read });
+    expect(Object.keys(out).sort()).toEqual(["card", "countsKnown", "freeNow", "list", "name", "owned", "panel", "shown"]);
     expect(out.card).toEqual({ oracleId: "o-Swords", colorIdentity: ["W"] });
     expect(out.name).toBe("Swords to Plowshares");
     expect(out.panel).toEqual({ fits: read, view: panel.view, candidates: 2, names: panel.names, images: {}, commanderIds: {} });
     expect(out.list).toEqual({ read });
+    expect(out.shown).toEqual(shown);
   });
 
   it("drops the owner's live state from the read panel: their allowance and the per-deck plan sources", () => {
-    const out = projectFits({ card, panel, read });
+    const out = projectFits({ shown, card, panel, read });
     expect(out.panel).not.toHaveProperty("allowance");
     expect(out.panel).not.toHaveProperty("planSources");
   });
 
   it("counts from the list's read when it landed, never fewer than none free", () => {
-    expect(projectFits({ card, panel, read })).toMatchObject({ owned: 2, freeNow: 0, countsKnown: true });
+    expect(projectFits({ shown, card, panel, read })).toMatchObject({ owned: 2, freeNow: 0, countsKnown: true });
   });
 
   it("without a read, counts from the card, known only when its availability read worked", () => {
-    expect(projectFits({ card, panel: null, read: null })).toMatchObject({ owned: 1, freeNow: 1, countsKnown: true });
-    expect(projectFits({ card: { ...card, availability: null }, panel: null, read: null })).toMatchObject({ owned: 1, freeNow: 0, countsKnown: false });
+    expect(projectFits({ shown, card, panel: null, read: null })).toMatchObject({ owned: 1, freeNow: 1, countsKnown: true });
+    expect(projectFits({ shown, card: { ...card, availability: null }, panel: null, read: null })).toMatchObject({ owned: 1, freeNow: 0, countsKnown: false });
   });
 
   it("heads with the printed name when the opened copy has one", () => {
-    expect(projectFits({ card: { ...card, printedName: "Flavor Swords" }, panel: null, read: null }).name).toBe("Flavor Swords");
+    expect(projectFits({ shown, card: { ...card, printedName: "Flavor Swords" }, panel: null, read: null }).name).toBe("Flavor Swords");
   });
 
   it("refuses a read about another card", () => {
     const other = { ...read, card: { ...read.card, oracleId: "o-Other" } } as FitsRead;
-    expect(() => projectFits({ card, panel: null, read: other })).toThrow(/another card/);
-    expect(() => projectFits({ card, panel: { ...panel, fits: other }, read })).toThrow(/another card/);
+    expect(() => projectFits({ shown, card, panel: null, read: other })).toThrow(/another card/);
+    expect(() => projectFits({ shown, card, panel: { ...panel, fits: other }, read })).toThrow(/another card/);
   });
 });

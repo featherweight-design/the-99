@@ -3643,205 +3643,60 @@ export const cardDetailsJson: unknown = {
    },
    "proxiedBy": []
   },
-  "13575cf9-65c1-4861-b21e-eb2155e07766": {
-   "oracleId": "13575cf9-65c1-4861-b21e-eb2155e07766",
-   "name": "Sensei's Divining Top",
-   "typeLine": "Artifact",
-   "cmc": 1,
-   "manaCost": "{1}",
-   "oracleText": "{1}: Look at the top three cards of your library, then put them back in any order.\n{T}: Draw a card, then put this artifact on top of its owner's library.",
-   "keywords": [],
-   "rarity": "rare",
-   "colorIdentity": [],
-   "imageUri": "https://cards.scryfall.io/normal/front/e/5/e5142b7a-e580-4737-a4aa-2590f6610ceb.jpg?1783921788",
+  "c207aaee-0b67-4520-ad02-2c289228be2a": {
+   "oracleId": "c207aaee-0b67-4520-ad02-2c289228be2a",
+   "name": "Through the Breach",
+   "typeLine": "Instant — Arcane",
+   "manaCost": "{4}{R}",
+   "cmc": 5,
+   "oracleText": "You may put a creature card from your hand onto the battlefield. That creature gains haste. Sacrifice that creature at the beginning of the next end step.\nSplice onto Arcane {2}{R}{R} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)",
+   "keywords": [
+    "Splice"
+   ],
+   "rarity": "mythic",
+   "colorIdentity": [
+    "R"
+   ],
+   "imageUri": "https://cards.scryfall.io/normal/front/6/d/6da09e6a-2965-4855-bd41-41b41ba188fb.jpg?1797747378",
    "printedName": null,
    "layout": "normal",
    "backImageUri": null,
-   "quantity": 0,
+   "quantity": 1,
    "printings": [
     {
-     "setCode": "2X2",
-     "scryfallId": "e5142b7a-e580-4737-a4aa-2590f6610ceb",
-     "setName": "Double Masters 2022",
-     "collectorNumber": "314",
-     "releasedAt": "2022-07-08",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/e/5/e5142b7a-e580-4737-a4aa-2590f6610ceb.jpg?1783921788",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "2X2",
-     "scryfallId": "696792c7-245a-437e-b495-477b177773ba",
-     "setName": "Double Masters 2022",
-     "collectorNumber": "398",
-     "releasedAt": "2022-07-08",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/6/9/696792c7-245a-437e-b495-477b177773ba.jpg?1783921754",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "2X2",
-     "scryfallId": "cef87d80-5a31-4233-a6f2-7c26a9388107",
-     "setName": "Double Masters 2022",
-     "collectorNumber": "566",
-     "releasedAt": "2022-07-08",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/c/e/cef87d80-5a31-4233-a6f2-7c26a9388107.jpg?1783921687",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
      "setCode": "CHK",
-     "scryfallId": "4a08ca06-58db-4ce6-b490-be4bea8956a1",
+     "scryfallId": "6da09e6a-2965-4855-bd41-41b41ba188fb",
      "setName": "Champions of Kamigawa",
-     "collectorNumber": "268",
+     "collectorNumber": "193",
      "releasedAt": "2004-10-01",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/4/a/4a08ca06-58db-4ce6-b490-be4bea8956a1.jpg?1783944276",
+     "quantity": 1,
+     "finishes": {
+      "nonfoil": 1
+     },
+     "imageUri": "https://cards.scryfall.io/normal/front/6/d/6da09e6a-2965-4855-bd41-41b41ba188fb.jpg?1797747378",
+     "artCropUri": "https://cards.scryfall.io/art_crop/front/6/d/6da09e6a-2965-4855-bd41-41b41ba188fb.jpg?1797747378",
      "backImageUri": null,
      "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "EMA",
-     "scryfallId": "83c01c91-ea01-46c7-b94c-97777b968459",
-     "setName": "Eternal Masters",
-     "collectorNumber": "232",
-     "releasedAt": "2016-06-10",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/8/3/83c01c91-ea01-46c7-b94c-97777b968459.jpg?1783937541",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "MB2",
-     "scryfallId": "f421a21a-763f-479b-bcc3-2abae29098d7",
-     "setName": "Mystery Booster 2",
-     "collectorNumber": "231",
-     "releasedAt": "2024-08-02",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/f/4/f421a21a-763f-479b-bcc3-2abae29098d7.jpg?1783910550",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "PLST",
-     "scryfallId": "72450f69-9f56-44da-8aed-0edccc6ab142",
-     "setName": "The List",
-     "collectorNumber": "EMA-232",
-     "releasedAt": "2020-09-26",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/7/2/72450f69-9f56-44da-8aed-0edccc6ab142.jpg?1783924023",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "SLZ",
-     "scryfallId": "dee8a5b3-402c-4eeb-a11f-09a1ecc43b51",
-     "setName": "The Zeta Set",
-     "collectorNumber": "112",
-     "releasedAt": "2026-09-02",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/d/e/dee8a5b3-402c-4eeb-a11f-09a1ecc43b51.jpg?1787832166",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "SLZ",
-     "scryfallId": "9e34da09-f572-4b9b-aca2-7fb09bb77f24",
-     "setName": "The Zeta Set",
-     "collectorNumber": "233",
-     "releasedAt": "2026-09-02",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/9/e/9e34da09-f572-4b9b-aca2-7fb09bb77f24.jpg?1787832153",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "SLZ",
-     "scryfallId": "a7a1265d-7cc9-4326-8f57-e1413eb4a99b",
-     "setName": "The Zeta Set",
-     "collectorNumber": "354",
-     "releasedAt": "2026-09-02",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/a/7/a7a1265d-7cc9-4326-8f57-e1413eb4a99b.jpg?1787832145",
-     "backImageUri": null,
-     "hasOwnBack": false,
-     "flavorName": null
-    },
-    {
-     "setCode": "V09",
-     "scryfallId": "e16c9285-8963-4b09-93e6-e0209e22e52f",
-     "setName": "From the Vault: Exiled",
-     "collectorNumber": "10",
-     "releasedAt": "2009-08-28",
-     "quantity": 0,
-     "finishes": {},
-     "imageUri": "https://cards.scryfall.io/normal/front/e/1/e16c9285-8963-4b09-93e6-e0209e22e52f.jpg?1783942342",
-     "backImageUri": null,
-     "hasOwnBack": false,
+     "hasOwnArt": true,
      "flavorName": null
     }
    ],
    "setCodes": [
-    "2X2",
-    "CHK",
-    "EMA",
-    "MB2",
-    "PLST",
-    "SLZ",
-    "V09"
+    "CHK"
    ],
-   "primarySetCode": "2X2",
+   "primarySetCode": "CHK",
    "preferredPrinting": null,
-   "unownedAvailability": {
-    "owned": 0,
+   "availability": {
+    "owned": 1,
     "hard": 0,
-    "soft": 1,
-    "free": 0,
-    "claims": [
-     {
-      "id": "251a8f5c-6824-50e1-b6e4-5d330105edae",
-      "name": "Saltmarsh Reclamation",
-      "since": null,
-      "locked": false,
-      "mature": false,
-      "senior": false,
-      "granted": 0,
-      "pending": false,
-      "draftCut": false,
-      "quantity": 1,
-      "commander": false,
-      "grantedAt": null,
-      "versionNumber": null,
-      "commanderCopies": 0
-     }
-    ]
+    "soft": 0,
+    "free": 1,
+    "claims": []
    },
    "prices": {
     "packed": 1,
-    "catalogIds": 11,
-    "catalogKeys": 11,
+    "catalogIds": 7,
+    "catalogKeys": 7,
     "ambiguousKeys": [],
     "newestAsOf": 0,
     "byId": [
@@ -3872,10 +3727,6 @@ export const cardDetailsJson: unknown = {
      [
       6,
       6
-     ],
-     [
-      8,
-      7
      ]
     ],
     "byKey": [
@@ -3906,128 +3757,75 @@ export const cardDetailsJson: unknown = {
      [
       6,
       6
-     ],
-     [
-      8,
-      7
      ]
     ],
     "ids": [
-     "83c01c91-ea01-46c7-b94c-97777b968459",
-     "4a08ca06-58db-4ce6-b490-be4bea8956a1",
-     "f421a21a-763f-479b-bcc3-2abae29098d7",
-     "696792c7-245a-437e-b495-477b177773ba",
-     "cef87d80-5a31-4233-a6f2-7c26a9388107",
-     "e5142b7a-e580-4737-a4aa-2590f6610ceb",
-     "72450f69-9f56-44da-8aed-0edccc6ab142",
-     "dee8a5b3-402c-4eeb-a11f-09a1ecc43b51",
-     "e16c9285-8963-4b09-93e6-e0209e22e52f",
-     "9e34da09-f572-4b9b-aca2-7fb09bb77f24",
-     "a7a1265d-7cc9-4326-8f57-e1413eb4a99b"
+     "353d4e98-56ef-4f83-98e6-6e63b35edcdc",
+     "c41bf79b-563e-4254-86e9-0917c8fb9586",
+     "6da09e6a-2965-4855-bd41-41b41ba188fb",
+     "c90a3430-f6d9-4432-84d3-9952d2b82003",
+     "789196df-143d-4a60-a8e4-5bdcfdfd7ba8",
+     "611e7909-6b74-4b8b-beb3-ec9e94804d5f",
+     "088dab4a-0090-4509-a851-25d916b30236"
     ],
     "keys": [
-     "EMA|232",
-     "CHK|268",
-     "MB2|231",
-     "2X2|398",
-     "2X2|566",
-     "2X2|314",
-     "PLST|EMA-232",
-     "SLZ|112",
-     "V09|10",
-     "SLZ|233",
-     "SLZ|354"
+     "INR|404",
+     "INR|487",
+     "CHK|193",
+     "INR|175",
+     "MP2|49",
+     "PUMA|U15",
+     "UMA|152"
     ],
     "dates": [
-     "2026-09-06T01:13:38.156Z"
+     "2026-12-27T15:31:37.956Z"
     ],
     "facts": [
      [
-      3958,
-      5809,
+      25,
+      68,
       null,
       0
      ],
      [
-      3425,
-      13538,
+      120,
+      250,
       null,
       0
      ],
      [
-      3535,
-      9003,
+      66,
+      2036,
       null,
       0
      ],
      [
-      5521,
-      6104,
-      null,
-      0
-     ],
-     [
-      null,
-      9086,
-      9086,
-      0
-     ],
-     [
-      3949,
-      4569,
-      null,
-      0
-     ],
-     [
-      3552,
-      null,
+      15,
+      34,
       null,
       0
      ],
      [
       null,
-      6098,
+      2142,
+      null,
+      0
+     ],
+     [
+      null,
+      465,
+      null,
+      0
+     ],
+     [
+      35,
+      61,
       null,
       0
      ]
     ]
    },
-   "proxiedBy": [],
-   "cardCombos": {
-    "combos": [
-     {
-      "variantId": "5078-5849",
-      "others": [
-       {
-        "oracleId": "1b430f67-3686-4452-8594-b060f1a5a04e",
-        "name": "Fortune Teller's Talent",
-        "mustBeCommander": false,
-        "state": "notOwned",
-        "decks": [],
-        "where": {
-         "kind": "buy",
-         "cents": 25,
-         "soldOut": false,
-         "qualifier": null
-        },
-        "imageUri": "https://cards.scryfall.io/normal/front/a/1/a1d43877-20ab-4e84-a597-4b5e03a6bf90.jpg?1783910734",
-        "isCommander": false
-       }
-      ],
-      "produces": [
-       "Infinite card draw",
-       "Infinite draw triggers",
-       "Near-infinite storm count"
-      ],
-      "steps": "Activate Sensei's Divining Top's second ability by tapping it, causing you to draw a card and put Sensei's Divining Top from the battlefield on top of your library.\nCast Sensei's Divining Top from the top of your library by paying {0} due to Fortune Teller's Talent.\nRepeat.",
-      "manaNeeded": null,
-      "manaValueNeeded": 0,
-      "notablePrerequisites": null,
-      "usesCommander": false
-     }
-    ],
-    "inScope": false
-   }
+   "proxiedBy": []
   }
  },
  "deckCombos": {

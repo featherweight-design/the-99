@@ -21,6 +21,7 @@ import type { BulkPlan } from "../decks/bulk-concession";
 import { deckBodySize } from "../decks/deck-size";
 import { deckCounts, groupByCardType, unresolvedCardCount, type DeckDetailCard } from "../decks/grouping";
 import { poolEmptiedByNegativeCut, type TopOffCandidateWithFacts } from "../decks/last-slots";
+import type { PriceFact } from "../decks/price";
 import type { PriceRead } from "../decks/price-query";
 import type { DeckDetail } from "../decks/read";
 import { commanderShoppingRows } from "../decks/shopping";
@@ -238,6 +239,8 @@ export type DemoFits = Pick<FitsViewDrawingProps, "card" | "name" | "owned" | "f
   panel: DemoFitsPanel | null;
   /** `loadFitsAction`'s read: the free list of decks. The rest of `FitsViewList` is the view's state. */
   list: Pick<FitsViewList, "read">;
+  /** The card drawn beside the read, as the app's card details stand beside this view: its picture and its printing's price. */
+  shown: { imageUri: string | null; price: { fact: PriceFact | null; newestAsOf: Date | null } | null };
 };
 
 export function projectFits(input: {
@@ -245,8 +248,9 @@ export function projectFits(input: {
   card: { oracleId: string; name: string; printedName: string | null; colorIdentity: string[]; quantity: number; availability: Pick<Availability, "free"> | null };
   panel: FitsReadPanel | null;
   read: FitsRead | null;
+  shown: DemoFits["shown"];
 }): DemoFits {
-  const { card, panel, read } = input;
+  const { card, panel, read, shown } = input;
   if (read && read.card.oracleId !== card.oracleId) throw new Error("projectFits: the free list is about another card");
   if (panel && panel.fits.card.oracleId !== card.oracleId) throw new Error("projectFits: the read panel is about another card");
   // The name and counts by the picker's own rule (`fitsCounts`), as the view opens: nothing added or written yet.
@@ -263,5 +267,6 @@ export function projectFits(input: {
     countsKnown,
     panel: kept,
     list: { read },
+    shown: { imageUri: shown.imageUri, price: shown.price ? { fact: shown.price.fact, newestAsOf: shown.price.newestAsOf } : null },
   };
 }
