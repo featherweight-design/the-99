@@ -97,5 +97,5 @@ export const STRONGEST_FIRST_FROM = 26;
 // run, and reads a card for what it does when it is revealed, not only cast; the cut stage never takes an expensive card a
 // commander like Yuriko reveals for its mana value.
 // 28 (2026-12-28): no wording change here; the second look judges a card in hand, in play and in the graveyard, and a life cost by what this
-// deck pays (`AGAIN_LINE`): Reanimate was cut from a deck of cheap Ninjas.
+// deck pays (`AGAIN_LINE`), and keeps close abilities apart (`ABILITY_LINE`): Reanimate was cut from a deck of cheap Ninjas.
 export const PROMPT_VERSION_V2 = 28;

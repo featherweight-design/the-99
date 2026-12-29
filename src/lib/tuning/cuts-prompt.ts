@@ -4,7 +4,7 @@ import { PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 import { rulesText } from "./card-facts";
 import { comboLine } from "./combo-line";
 import { AMERICAN_LINE } from "./prompt";
-import { AGAIN_LINE, keptPlanNames, PLAN_LINE, planBlock, GUARD_LINE, RIVAL_CARDS_LINE, RIVALS_LINE, SWEEP_LINE, UNCAST_LINE, WANTS_LINE, WINS_LINE } from "./plan-line";
+import { ABILITY_LINE, AGAIN_LINE, keptPlanNames, PLAN_LINE, planBlock, GUARD_LINE, RIVAL_CARDS_LINE, RIVALS_LINE, SWEEP_LINE, UNCAST_LINE, WANTS_LINE, WINS_LINE } from "./plan-line";
 import type { CutsPack, CutsPackCard } from "./cuts-evidence";
 
 /**
@@ -30,7 +30,7 @@ import type { CutsPack, CutsPackCard } from "./cuts-evidence";
  * 14 (2026-12-27): the run names the weakest card of each crowded job before it cuts, counts what protects the commander as part of the
  * plan, judges a card that punishes opponents by what opponents run, and reads a card for what it does when it is revealed, not only cast.
  * 15 (2026-12-27): no wording change; the first step moved to Sonnet 5.6 (`CUTS_MODEL`), so a deck with a run stored at 14 reopens the gate.
- * 16 (2026-12-29): a card is judged by what it does with the deck's own cards in hand, in play and in the graveyard (`AGAIN_LINE`), here and in the second look.
+ * 16 (2026-12-29): a card is judged by what it does with the deck's own cards in hand, in play and in the graveyard (`AGAIN_LINE`), and close abilities are kept apart (`ABILITY_LINE`), here and in the second look.
  */
 export const CUTS_PROMPT_VERSION = 16;
 
@@ -85,6 +85,7 @@ export function buildCutsPrompt(pack: CutsPack, incoming?: IncomingCard): { syst
     RIVALS_LINE,
     UNCAST_LINE,
     AGAIN_LINE,
+    ABILITY_LINE,
     ...(pack.hitsKept ? [prompt.keepHits(pack.cards.filter((c) => pack.hitsKept!.includes(c.oracleId)).map((c) => c.name))] : []),
     SWEEP_LINE,
     ...(pack.wins ? [WINS_LINE, ...(pack.wins.kept.length > 0 ? [prompt.keepPlan(keptPlanNames(pack.wins.plan, pack.wins.kept))] : [])] : []),

@@ -3,6 +3,8 @@ import { z } from "zod";
 import { FIGURES, RANKS, SCORE_WORDS } from "../intake/the-read";
 import { ROLES, THEMES } from "../labels/types";
 import { keywordClaims } from "../synopsis/claims";
+import { ABILITY_LINE } from "../tuning/plan-line";
+import { mendAbility } from "./close-abilities";
 import { normalizeName, type FactCard } from "../synopsis/facts";
 import { isPartOf } from "../tuning/quote-match";
 import { FITS_READ_INPUT_CEILING, FITS_READ_TOP } from "./fits-read-limits";
@@ -125,6 +127,7 @@ export const FITS_READ_RULES = [
   "Say what is true at the level it is true. When the reason holds for the whole deck, its commander or a kind of card it runs many of, say that and name no card: \"Your Ninjas enter without being cast, so this tax falls on everyone else.\" Name a card only when that card does something here the deck's others do not. Test it: if the sentence would hold as well with another card of the deck in that place, leave the name out.",
   "Name a card in a sentence only as its key in braces, for instance {C12}, and only a card from that deck's list, its commander, or the card being asked about. Never write a card's name yourself, and never write a deck's name.",
   "The commander is given with its text, and so are the Key cards where it is shown, the rest of the list with type and labels only. Take what a card does from its text. Of a card without text, say only what its type line and labels show, and leave its name out when you are not certain. Check the type line before you say a mechanic works on a card: a mechanic that belongs to one creature type says nothing about a creature of another.",
+  `${ABILITY_LINE} A card of the list shows the abilities it has after "has". Of a kind of card, name the ability those cards have; when the commander's own ability is what the card helps, say so of the commander.`,
   "Quote only the plan text shown for that same deck, exactly as written. Never invent a quote.",
   `A sentence is at most ${SENTENCE_ASK_CHARS} characters with the card names drawn in. It never contains a digit, a percentage, a score, a rank, or words like best, great, strong or perfect. That includes rules notation: never write "+1/+1" or "3 damage"; write "a +1/+1 counter" as "a counter" and "3 damage" as "damage".`,
   "In `cites`, give every card your sentence names, and the card being asked about, each with the one job it does in your sentence. The job must be one of the labels shown beside that card; a card shown with no labels cannot be cited.",
@@ -164,7 +167,7 @@ export function deckBlock(deckKey: string, d: FitsDeckBlock, keyOf: ReadonlyMap<
   if (d.keyCardIds.length > 0) lines.push(`Key cards: ${d.keyCardIds.map(k).join(", ")}.`);
   for (const id of withText) lines.push(`${k(id)} text: ${oneLine(textOf(id)!)}`);
   lines.push("List:");
-  for (const c of d.list) lines.push(`${k(c.oracleId)} ${c.name} (${c.typeLine})${kindsOf(c.kinds)}`);
+  for (const c of d.list) lines.push(`${k(c.oracleId)} ${c.name} (${c.typeLine})${kindsOf(c.kinds)}${keyTexts && c.keywords?.length ? ` has ${c.keywords.join(", ")}` : ""}`);
   return lines.join("\n");
 }
 
@@ -195,7 +198,7 @@ export type FitsReadPrompt = {
  * cacheable system prompt, and the card with the candidates' keys in the user message.
  */
 export function buildFitsReadPrompt(inputs: FitsReadInputs, layout: FitsReadLayout): FitsReadPrompt {
-  // A reader with many decks is read without the Key cards' text rather than refused.
+  // A reader with many decks is read without the Key cards' text and the list's abilities rather than refused.
   const whole = promptWith(inputs, layout, true);
   return fitsReadTokens(whole) > FITS_READ_INPUT_CEILING ? promptWith(inputs, layout, false) : whole;
 }
@@ -379,6 +382,12 @@ export function validFitsRead(args: {
     // A card of this deck's (or the card itself) written outright is drawn as the card.
     parts.splice(0, parts.length, ...tokenizeNames(parts, shownNames.filter((s) => allowed.has(s.id))));
 
+    // An ability said of cards that have only its near namesake is set right, or the sentence goes.
+    const named = parts.flatMap((x) => ("card" in x ? [facts.get(x.card) ?? {}] : []));
+    const said = parts.flatMap((x) => ("text" in x ? [x.text] : [])).join(" ");
+    const mended = mendAbility(said, named, [...deck.commanders, ...deck.list]);
+    if (mended === null) return "keywordClaim";
+    if (mended !== said) parts.splice(0, parts.length, ...parts.map((x) => ("text" in x ? { text: mendAbility(x.text, [], [...deck.commanders, ...deck.list]) ?? x.text } : x)));
     const own = parts.flatMap((x) => ("text" in x ? [x.text] : [])).join(" ");
     // 6. A stray brace is a token the parse did not take; a figure or score word reads as a rank. A
     // stray quote mark is a quote the parse did not take (unclosed, or spanning a card token), which

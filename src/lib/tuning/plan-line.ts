@@ -36,6 +36,10 @@ export const RIVALS_LINE =
 export const UNCAST_LINE =
   "A card can serve the plan without ever being cast. When the commander or the plan pays off a card that is revealed, milled, discarded, exiled or put into play another way, judge each card by what it does then. Where the payoff counts mana value, such as damage equal to the mana value of a revealed card, the most expensive cards are the deck's strongest hits: a high mana value is their job there, never a reason to cut them, and never call one uncastable or off plan. A card that also has a cheaper way to be cast is better still.";
 
+/** Abilities and acts whose names are close (Hugh, 2026-12-28: a discerning player tells them apart). Find a deck's sentences, the cuts and the second look read it. */
+export const ABILITY_LINE =
+  "Name an ability as the card that has it prints it, and only for cards that have it. A longer name is another ability: commander ninjutsu, which brings a commander in from the command zone without casting it or paying its tax, is not the ninjutsu of the deck's Ninjas, partner with a named card is not partner, hexproof from a color is not hexproof, and manifest dread is not manifest. Keep acts that look alike apart too: casting a card and putting it onto the battlefield, copying a spell and creating a token, destroying a creature and making its player sacrifice one, dying and leaving the battlefield, returning a card to hand and blinking it.";
+
 /** Cuts and the second look (2026-12-29): a one-mana spell that returns a creature was cut three times from a deck of cheap attackers whose abilities pay off again
  *  on each return, for "serving no part of the plan" and for a life cost that is small there. Cards were judged only by the plan's first step. */
 export const AGAIN_LINE =
