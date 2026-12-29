@@ -164,6 +164,9 @@ describe("validFitsRead", () => {
     expect(run([pick({ sentence: 'The plan says "goes wide with {C1} and more".' })]).drops).toEqual({ malformed: 1 });
     const long = `Feeds {C1} ${"and keeps feeding ".repeat(20)}`.slice(0, FITS_READ_SENTENCE_MAX_CHARS + 10);
     expect(run([pick({ sentence: long })]).drops).toEqual({ tooLong: 1 });
+    // A few words over what the prompt asks for is still a pick: refused, it failed a run it was the only deck of (2026-12-29).
+    const over = `Feeds {C1} ${"and keeps feeding ".repeat(20)}`.slice(0, 260).trim();
+    expect(run([pick({ sentence: over })]).drops).toEqual({});
   });
 
   it("7: drops a cite whose job the card's labels lack", () => {

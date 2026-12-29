@@ -36,10 +36,13 @@ export * from "./fits-read-limits";
  * ninjutsu was said to put an unblockable Rogue into play. What a sentence rests on goes in `basis`, which is checked and never drawn.
  */
 export const FITS_READ_PROMPT_VERSION = 5;
-/** A sentence's drawn length, card tokens drawn as names. Refused over it, never cut. */
-export const FITS_READ_SENTENCE_MAX_CHARS = 240;
-/** The prompt asks for less than the validator allows, as Help me choose's does: replies run long. */
-const SENTENCE_ASK_CHARS = FITS_READ_SENTENCE_MAX_CHARS - 40;
+/**
+ * A sentence's drawn length, card tokens drawn as names. Refused over it, never cut. It was 240, and a true sentence a few words over that
+ * failed a whole run when it was the only deck named (2026-12-29): the row wraps, so a longer line costs a line, not the reader's run.
+ */
+export const FITS_READ_SENTENCE_MAX_CHARS = 320;
+/** What the prompt asks for. Well under what the validator allows, since replies run long. */
+const SENTENCE_ASK_CHARS = 200;
 
 /** The closed list a cite's job comes from: every label kind, role and theme space alike. */
 export const FITS_READ_JOBS = [...new Set<string>([...ROLES, ...THEMES])] as [string, ...string[]];
