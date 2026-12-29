@@ -169,7 +169,7 @@ export function validateCuts(args: {
     const card = inDeck.get(resolved.oracleId);
     if (!card) return { rule: "notInDeck" };
     if (keyIds.has(card.oracleId)) return { rule: "keyCard" };
-    if (pack.wins?.kept.includes(card.oracleId) || pack.hitsKept?.includes(card.oracleId) || pack.returnsKept?.includes(card.oracleId)) return { rule: "planCard" };
+    if (pack.wins?.kept.includes(card.oracleId) || pack.hitsKept?.includes(card.oracleId) || pack.prizedKept?.includes(card.oracleId)) return { rule: "planCard" };
     if (pack.comboKept.includes(card.oracleId)) return { rule: "comboPiece" };
     if (pack.focus?.kept.includes(card.oracleId)) return { rule: "focusCard" };
     if (seen.has(card.oracleId)) return { rule: "duplicate" };

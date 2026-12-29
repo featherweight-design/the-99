@@ -5,7 +5,7 @@ import type { MixRole } from "../decks/mix";
 import { cutsAsk, cutsDrafted, cutsNamed } from "./cuts-ask";
 import type { BracketFlag, CardCutFacts, CutFacts, MissingSignal, RoleFact } from "./cuts";
 import { asksFewerCombos, protectedCombo } from "./combo-guard";
-import { cheapReturns, heldPlan, protectedPlan, revealHits, wordsWithPlan, type HeldPlan, type WrittenPlan } from "./plan-line";
+import { heldPlan, protectedPlan, revealHits, wordsWithPlan, type HeldPlan, type WrittenPlan } from "./plan-line";
 import { frontText } from "../cards/facet";
 import type { ComboFact, ComboPieceState, NearComboFact } from "../synopsis/facts-extra";
 
@@ -99,8 +99,8 @@ export type CutsPack = {
   comboKept: string[];
   /** The expensive cards held to be revealed for their mana value, which no cut may take (`revealHits`). Absent with none. */
   hitsKept?: string[];
-  /** The few cheap spells that bring a creature back in a creature deck, which no cut may take (`cheapReturns`). Absent with none. */
-  returnsKept?: string[];
+  /** The low-cost spells that do something significant, which no cut may take (`prizedSpells`). Absent with none. */
+  prizedKept?: string[];
   /** The player's focus: its strategies, and the cards that carry them which no cut may take (`protectedFocus`). Absent with none. */
   focus?: { names: string[]; kept: string[] };
   /** The deck's plan; absent when the caller supplied none. */
@@ -170,6 +170,8 @@ export function buildCutsPack(input: {
   inDeck?: ReadonlySet<string>;
   /** Oracle text by oracle id, for the cards that should carry it. */
   texts?: ReadonlyMap<string, string>;
+  /** The deck's prized spells (`readPrizedSpells`), by oracle id. */
+  prized?: readonly string[];
   /** The deck's plan (prompt v2). */
   plan?: CutsPlan;
   /** The player's focus: each strategy with the cards that count toward it. */
@@ -194,12 +196,12 @@ export function buildCutsPack(input: {
     candidates: facts.cards.filter((c) => !held.has(c.oracleId)),
     needed: cutsDrafted(facts.over),
   });
-  const returnsKept = protectedFocus({
-    carriers: new Set(cheapReturns(facts.cards.map((c) => ({ oracleId: c.oracleId, typeLine: c.typeLine, mv: c.cmc, text: texts?.get(c.oracleId) })))),
+  const prizedKept = protectedFocus({
+    carriers: new Set(input.prized ?? []),
     candidates: facts.cards.filter((c) => !held.has(c.oracleId) && !hitsKept.includes(c.oracleId)),
     needed: cutsDrafted(facts.over),
   });
-  const spokenFor = new Set([...held, ...hitsKept, ...returnsKept]);
+  const spokenFor = new Set([...held, ...hitsKept, ...prizedKept]);
   const comboKept = protectedCombo({
     pieces,
     candidates: facts.cards.filter((c) => !spokenFor.has(c.oracleId)),
@@ -217,7 +219,7 @@ export function buildCutsPack(input: {
     keyCardIds,
     comboKept,
     ...(hitsKept.length > 0 ? { hitsKept } : {}),
-    ...(returnsKept.length > 0 ? { returnsKept } : {}),
+    ...(prizedKept.length > 0 ? { prizedKept } : {}),
     ...(wins ? { wins: { plan: wins, kept: planKept } } : {}),
     ...(focus.length === 0 ? {} : { focus: {
       names: focus.map((f) => f.name),

@@ -1190,3 +1190,15 @@
 {"at":"2026-12-29T05:03:31.511Z","runId":"find-deck-abilities-read-4-1798520601018-0","source":"realtime:1","usd":0.004545,"requests":1,"settles":"find-deck-abilities-read-4-1798520601018-0"}
 {"at":"2026-12-29T05:03:33.379Z","runId":"find-deck-abilities-read-6-1798520613379-0","source":"pending","usd":0.01654,"requests":1,"pending":"find-deck-abilities-read-6-1798520613379-0"}
 {"at":"2026-12-29T05:03:38.925Z","runId":"find-deck-abilities-read-6-1798520613379-0","source":"realtime:1","usd":0.00636,"requests":1,"settles":"find-deck-abilities-read-6-1798520613379-0"}
+{"at":"2026-12-29T05:15:20.012Z","runId":"find-deck-old-reads-read-1-1798521320012-0","source":"pending","usd":0.013593,"requests":1,"pending":"find-deck-old-reads-read-1-1798521320012-0"}
+{"at":"2026-12-29T05:15:25.020Z","runId":"find-deck-old-reads-read-1-1798521320012-0","source":"realtime:1","usd":0.004377,"requests":1,"settles":"find-deck-old-reads-read-1-1798521320012-0"}
+{"at":"2026-12-29T05:15:30.842Z","runId":"find-deck-old-reads-read-2-1798521330842-0","source":"pending","usd":0.095182,"requests":1,"pending":"find-deck-old-reads-read-2-1798521330842-0"}
+{"at":"2026-12-29T05:15:37.689Z","runId":"find-deck-old-reads-read-2-1798521330842-0","source":"realtime:1","usd":0.008715,"requests":1,"settles":"find-deck-old-reads-read-2-1798521330842-0"}
+{"at":"2026-12-29T05:15:42.627Z","runId":"find-deck-old-reads-read-3-1798521342627-0","source":"pending","usd":0.013589,"requests":1,"pending":"find-deck-old-reads-read-3-1798521342627-0"}
+{"at":"2026-12-29T05:15:44.663Z","runId":"find-deck-old-reads-read-3-1798521342627-0","source":"realtime:1","usd":0.004116,"requests":1,"settles":"find-deck-old-reads-read-3-1798521342627-0"}
+{"at":"2026-12-29T05:15:47.224Z","runId":"find-deck-old-reads-read-4-1798521347223-0","source":"pending","usd":0.012168,"requests":1,"pending":"find-deck-old-reads-read-4-1798521347223-0"}
+{"at":"2026-12-29T05:15:56.106Z","runId":"find-deck-old-reads-read-4-1798521347223-0","source":"realtime:1","usd":0.003887,"requests":1,"settles":"find-deck-old-reads-read-4-1798521347223-0"}
+{"at":"2026-12-29T05:16:01.402Z","runId":"find-deck-old-reads-read-5-1798521361402-0","source":"pending","usd":0.099922,"requests":1,"pending":"find-deck-old-reads-read-5-1798521361402-0"}
+{"at":"2026-12-29T05:16:04.297Z","runId":"find-deck-old-reads-read-5-1798521361402-0","source":"realtime:1","usd":0.008975,"requests":1,"settles":"find-deck-old-reads-read-5-1798521361402-0"}
+{"at":"2026-12-29T05:16:07.267Z","runId":"find-deck-old-reads-read-6-1798521367267-0","source":"pending","usd":0.014827,"requests":1,"pending":"find-deck-old-reads-read-6-1798521367267-0"}
+{"at":"2026-12-29T05:16:14.264Z","runId":"find-deck-old-reads-read-6-1798521367267-0","source":"realtime:1","usd":0.005644,"requests":1,"settles":"find-deck-old-reads-read-6-1798521367267-0"}

@@ -58,23 +58,6 @@ export function revealHits(commanderText: string, cards: readonly { oracleId: st
   return cards.filter((c) => c.mv >= REVEAL_HIT_MV && !/\bland\b/i.test(c.typeLine.split(" // ")[0])).map((c) => c.oracleId);
 }
 
-/** At most this mana for a spell that brings a creature back, and at least this many creatures to bring: under them it is a card like any other. */
-const RETURN_MV = 2;
-const RETURN_CREATURES = 15;
-/** This many of them and they are a job many cards share, which the crowded jobs judge. */
-const RETURNS_CROWDED = 4;
-const RETURNS_CREATURE = /^(?:put|return) target creature card from (?:a|your) graveyard (?:onto|to) the battlefield|^enchant creature card in a graveyard/i;
-
-/**
- * The few cheap spells that bring back any creature of a creature deck, by oracle id (2026-12-28). Told to weigh them, the model still cut
- * Reanimate from a deck of Ninjas in one run of two, for serving no part of its plan, so no cut may take one.
- */
-export function cheapReturns(cards: readonly { oracleId: string; typeLine: string; mv: number; text?: string | null }[]): string[] {
-  if (cards.filter((c) => /\bcreature\b/i.test(c.typeLine.split(" // ")[0])).length < RETURN_CREATURES) return [];
-  const found = cards.filter((c) => c.mv <= RETURN_MV && /\b(?:instant|sorcery|aura)\b/i.test(c.typeLine.split(" // ")[0]) && RETURNS_CREATURE.test(c.text ?? ""));
-  return found.length < RETURNS_CROWDED ? found.map((c) => c.oracleId) : [];
-}
-
 /** Proposed cuts (2026-12-27): nine cards did one job, the weakest of them went unnamed, and cards with no rival in the deck were cut instead. */
 export const RIVAL_CARDS_LINE =
   "Then \"crowded\": up to 5 jobs that three or more of the cards you may cut share, the most crowded first, taking a job as what the cards do at the table (proliferate, ramp, counter a spell, draw, mill, double counters, protect the commander), whatever their roles say. For each: \"job\" in a few words, \"cards\" up to 10 of the cards that do it, cheapest first, each with its mana value, such as \"Ponder 1\", then \"weakest\" the one card doing it worst for its mana (compare what each costs first, unless the deck pays off a high mana value, then what else each does; storm, X and copy lines count for what they do on a normal turn, a single copy), and \"why\" in at most 15 words against the others: it costs more, works once where they repeat, does only this where they do more, or needs more to go right. A card in \"weakest\" is a stronger cut than a card on plan that has no rival, even though its job is part of the plan, so weigh these first, right after the cards that serve no part of the plan.";
