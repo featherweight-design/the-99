@@ -46,7 +46,7 @@ describe("buildCutsPrompt", () => {
     const swap = buildCutsPrompt(pack, card);
     const plain = buildCutsPrompt(pack);
     expect(swap.user).toContain("Cards over 100: 1\nComing in: Rampant Growth | Sorcery, mv 2 | text: Search your library for a basic land card.");
-    expect(swap.system.replace(`${INCOMING_LINE}\n`, "")).toBe(plain.system);
+    expect(swap.system.replace(`${INCOMING_LINE}\n`, "").replace(WANTS_SHORT, WANTS_LINE).replace(RIVAL_CARDS_SHORT, RIVAL_CARDS_LINE)).toBe(plain.system);
     expect(plain.system + plain.user).not.toContain("Coming in");
     // One cut needs fewer notes, and Proposed cuts keeps its own.
     for (const line of [WANTS_SHORT, RIVAL_CARDS_SHORT]) { expect(swap.system).toContain(line); expect(plain.system).not.toContain(line); }
