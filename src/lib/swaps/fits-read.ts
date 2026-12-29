@@ -61,7 +61,7 @@ export function fitsReadCandidates(read: Pick<FitsRead, "card" | "fits">): FitDe
 /** A card as the prompt shows it. `kinds` are its fresh label kinds (`card_labels`), maybe none. */
 export type ReadCardFacts = {
   oracleId: string; name: string; typeLine: string; kinds: readonly string[];
-  /** The validator's facts for a keyword claim (lock 2), never printed in the prompt. Absent, the
+  /** The validator's facts for a keyword claim (lock 2), and the text a Key card is printed with. Absent, the
    *  keyword rule decides nothing for the card (`claims.ts` `cardHas`). */
   oracleText?: string | null;
   keywords?: readonly string[];
@@ -124,7 +124,7 @@ export const FITS_READ_RULES = [
   "Before each sentence, fill `basis`: the keys of one to four cards of that deck, its commander included, that show the sentence is true. The player never sees them. A deck where you can name none is not a fit.",
   "Say what is true at the level it is true. When the reason holds for the whole deck, its commander or a kind of card it runs many of, say that and name no card: \"Your Ninjas enter without being cast, so this tax falls on everyone else.\" Name a card only when that card does something here the deck's others do not. Test it: if the sentence would hold as well with another card of the deck in that place, leave the name out.",
   "Name a card in a sentence only as its key in braces, for instance {C12}, and only a card from that deck's list, its commander, or the card being asked about. Never write a card's name yourself, and never write a deck's name.",
-  "The commander and the Key cards are given with their text, the rest of the list with type and labels only. Take what a card does from its text. Of a card without text, say only what its type line and labels show, and leave its name out when you are not certain. Check the type line before you say a mechanic works on a card: a mechanic that belongs to one creature type says nothing about a creature of another.",
+  "The commander is given with its text, and so are the Key cards where it is shown, the rest of the list with type and labels only. Take what a card does from its text. Of a card without text, say only what its type line and labels show, and leave its name out when you are not certain. Check the type line before you say a mechanic works on a card: a mechanic that belongs to one creature type says nothing about a creature of another.",
   "Quote only the plan text shown for that same deck, exactly as written. Never invent a quote.",
   `A sentence is at most ${SENTENCE_ASK_CHARS} characters with the card names drawn in. It never contains a digit, a percentage, a score, a rank, or words like best, great, strong or perfect. That includes rules notation: never write "+1/+1" or "3 damage"; write "a +1/+1 counter" as "a counter" and "3 damage" as "damage".`,
   "In `cites`, give every card your sentence names, and the card being asked about, each with the one job it does in your sentence. The job must be one of the labels shown beside that card; a card shown with no labels cannot be cited.",

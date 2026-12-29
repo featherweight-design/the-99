@@ -8,7 +8,7 @@
  * credit, so it is read again here at 0 credits.
  *
  * With no --write it counts and sends nothing. The call is made before anything is stored, and only a read that would keep its credit is
- * stored, so a failure leaves what the reader has. A card read again is on prompt 4 and is passed by after; one that failed or found nothing
+ * stored, so a failure leaves what the reader has. A card read again is on today's prompt and is passed by after; one that failed or found nothing
  * better is asked, and paid for, again by another run. A call that is not stored is recorded as `system` spend.
  *
  * FAILS CLOSED: the target is never defaulted, and the database must report the branch the caller named. The app-wide model-call
@@ -40,7 +40,7 @@ const { sql } = await import("drizzle-orm");
 const { db } = await import("../src/db");
 const { costMicroUsd, worstCaseMicroUsd } = await import("../src/lib/model/prices");
 const { resolveFlagsStrict } = await import("../src/lib/flags/snapshot");
-const { buildFitsReadPrompt, validFitsRead } = await import("../src/lib/swaps/fits-read");
+const { buildFitsReadPrompt, fitsReadTokens, validFitsRead } = await import("../src/lib/swaps/fits-read");
 const { FITS_READ_INPUT_CEILING, FITS_READ_MAX_TOKENS } = await import("../src/lib/swaps/fits-read-limits");
 const { LIVE_DEPS, pressFitsRead } = await import("../src/lib/swaps/fits-read-run");
 const { candidateHashes, readFitsReadRows } = await import("../src/lib/swaps/fits-read-store");
@@ -78,7 +78,7 @@ for (const { user_id: userId, oracle_id: oracleId } of reads) {
     n.moved += 1;
     if (!args.write) continue;
     const prompt = buildFitsReadPrompt(inputs, "per-press");
-    const tokens = Math.ceil((prompt.system.length + prompt.user.length) / 3);
+    const tokens = fitsReadTokens(prompt);
     const worst = worstCaseMicroUsd(model, tokens, FITS_READ_MAX_TOKENS) / 1e6;
     if (tokens > FITS_READ_INPUT_CEILING || usd + worst > capUsd) { n.overCap += 1; continue; }
     const outcome = await LIVE_DEPS.call({ inputs, prompt, model });

@@ -52,10 +52,10 @@ type SuggestCase = {
 /** The second look alone, on a list of cuts written here: some whose reason misses what the card gives the commander, some that are sound. A cent or two a run. */
 type LookCase = { tool: "look"; id: string; deckId: string; /** The player's note, reworded. */ note: string | null; request?: string; wins?: CasePlan; /** Cards of the deck added after those, up to this many, for a long list's size and time. */ fill?: number; cuts: readonly { oracleId: string; reason: string | null }[]; /** Read instead of `cuts`, as the app looks at its additions first. */ adds?: readonly { oracleId: string; reason: string }[]; /** The cuts are read against `adds`, as the app looks at its cuts second. */ both?: true };
 type CutsCase = { tool: "cuts"; id: string; deckId: string; wins?: CasePlan; /** Cards taken off and put on staging's copy, to match the list a run was made on. */ off?: readonly string[]; on?: readonly string[] };
-/** One card coming in (`card`, an oracle id): the included cut Find a deck for it finds (`swaps/fits-cut.ts`), beside the cuts Proposed cuts names once the card is
- *  in the deck (Hugh, 2026-12-28). `off` brings the deck to 100, commander included, so both are asked for one. About 13 cents a run, 5.3 of it the included cut's. */
+/** One card coming in (`card`, an oracle id): the included cut Find a deck for it finds (`swaps/fits-cut.ts`) (Hugh, 2026-12-28).
+ *  Without `alone`, beside the cuts Proposed cuts names once the card is in the deck, about 13 cents. `off` brings the deck to 100, commander included. */
 type SwapCase = { tool: "swap"; id: string; deckId: string; card: string; wins?: CasePlan; off?: readonly string[]; /** The included cut alone, about 5 cents. */ alone?: true };
-/** Find a deck for it's read of one card over every deck Hugh's account on staging could put it in: which decks, and the sentence each gets. Half a cent. */
+/** Find a deck for it's read of one card over every deck Hugh's account on staging could put it in: which decks, and the sentence each gets. Up to a cent. */
 type ReadCase = { tool: "read"; id: string; card: string };
 const READER = "user_3GkZrrTwOJBdqUpq6GambP0BC8w";
 const READ_CARDS = ["0fe602b7-9f88-4d3d-af24-7790df867ed5", "63fd2a57-7a47-4e07-947c-f4e9da7ee538", "93a0e938-b916-47ec-9803-369e885e253c", "74c0164c-130f-4572-9066-626c77f6e2ff", "c4ea0931-43e0-4214-9e0b-213eee3a7e69", "5d96170f-14dd-496e-a485-bd3b9eedfe02"];
