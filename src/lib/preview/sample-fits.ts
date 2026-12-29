@@ -14,7 +14,7 @@ export const KRATOS = "fb97e2a1-0e86-4c12-8d31-6ff7b825ca10";
 export const ASMOR = "d99a9a7d-d9ca-4c11-80ab-e39d5943a315";
 
 export const DECKS: FitsRead["fits"] = [
-  { id: "d1", name: "Kratos", commanders: ["Kratos, God of War"], need: null, reason: { kind: "theme", theme: "finisher", n: 6 }, art: img("art_crop", KRATOS), size: 100 },
+  { id: "d1", name: "Kratos", commanders: ["Kratos, God of War"], need: null, reason: { kind: "combo", with: { oracleId: REPERCUSSION, name: "Repercussion", imageUri: img("normal", REPERCUSSION) } }, art: img("art_crop", KRATOS), size: 100 },
   { id: "d2", name: "Food Fight", commanders: ["Asmoranomardicadaistinaculdacar"], need: { role: "removal", have: 5, target: 8 }, reason: null, art: img("art_crop", ASMOR), size: 100 },
   { id: "d3", name: "Zada’s Copies", commanders: ["Zada, Hedron Grinder"], need: null, reason: { kind: "theme", theme: "spellslinger", n: 22 }, art: img("art_crop", "d582b933-adbe-4706-a3c9-c19b6c52fd72"), size: 100 },
   { id: "d4", name: "Goblin Rush", commanders: ["Krenko, Mob Boss"], need: { role: "removal", have: 4, target: 8 }, reason: null, art: img("art_crop", "824b2d73-2151-4e5e-9f05-8f63e2bdcaa9"), size: 100 },
