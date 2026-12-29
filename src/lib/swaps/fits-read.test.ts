@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  buildFitsReadPrompt, fitsReadCandidates, FITS_READ_SENTENCE_MAX_CHARS, FITS_READ_TOP, validFitsRead,
+  buildFitsReadPrompt, fitsReadCandidates, FITS_READ_SENTENCE_MAX_CHARS, FITS_READ_TOP, sharedAbilities, validFitsRead,
   type FitsReadInputs, type FitsReadReply,
 } from "./fits-read";
 import { leadingThemes, planText } from "./fits-read-load";
@@ -44,6 +44,15 @@ describe("buildFitsReadPrompt", () => {
     expect(p.user).toContain("Key cards: C4.");
     // The cut is asked for apart (`fits-cut.ts`), so nothing here speaks of one.
     expect(`${p.system}\n${p.user}`).not.toMatch(/\bcut\b/i);
+  });
+  it("counts the abilities four or more of a deck's cards share, most shared first", () => {
+    const has = (n: number, keywords: string[]) => Array.from({ length: n }, () => ({ keywords }));
+    expect(sharedAbilities([...has(4, ["Ninjutsu"]), ...has(5, ["Flying"]), ...has(3, ["Menace"]), {}])).toEqual([{ keyword: "flying", n: 5 }, { keyword: "ninjutsu", n: 4 }]);
+    const base = inputs();
+    const ninjas = Array.from({ length: 4 }, (_, i) => ({ ...base.decks[0].list[0], oracleId: `ninja-${i}`, keywords: ["Ninjutsu"] }));
+    const p = buildFitsReadPrompt({ ...base, decks: base.decks.map((d, i) => (i === 0 ? { ...d, list: [...d.list, ...ninjas] } : d)) }, "per-press");
+    expect(p.user).toContain("Abilities its cards share: ninjutsu (4 cards).");
+    expect(buildFitsReadPrompt(base, "per-press").user).not.toContain("Abilities its cards share");
   });
   it("gives the Key cards their text, and leaves it out rather than pass the ceiling", () => {
     const base = inputs();

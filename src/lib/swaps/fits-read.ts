@@ -34,8 +34,9 @@ export * from "./fits-read-limits";
  * Stored on each row (`prompt_version`). 4 (2026-12-28): the cut left this call for its own (`fits-cut.ts`).
  * 5 (2026-12-29): a sentence no longer has to name a card. Made to, it hung what is true of the whole deck on one card of it, and wrongly:
  * ninjutsu was said to put an unblockable Rogue into play. What a sentence rests on goes in `basis`, which is checked and never drawn.
+ * 6 (2026-12-29): a deck's block counts the abilities several of its cards share (`sharedAbilities`).
  */
-export const FITS_READ_PROMPT_VERSION = 5;
+export const FITS_READ_PROMPT_VERSION = 6;
 /** A sentence's drawn length, card tokens drawn as names. Refused over it, never cut. */
 export const FITS_READ_SENTENCE_MAX_CHARS = 240;
 /** The prompt asks for less than the validator allows, as Help me choose's does: replies run long. */
@@ -125,7 +126,7 @@ export const FITS_READ_RULES = [
   "Before each sentence, fill `basis`: the keys of one to four cards of that deck, its commander included, that show the sentence is true. The player never sees them. A deck where you can name none is not a fit.",
   "Say what is true at the level it is true. When the reason holds for the whole deck, its commander or a kind of card it runs many of, say that and name no card: \"You gain life on most turns, so this pays you without any setup.\" Name a card only when that card does something here the deck's others do not. Test it: if the sentence would hold as well with another card of the deck in that place, leave the name out.",
   "Name a card in a sentence only as its key in braces, for instance {C12}, and only a card from that deck's list, its commander, or the card being asked about. Never write a card's name yourself, and never write a deck's name.",
-  "The commander is given with its text, and so are the Key cards where it is shown, the rest of the list with type and labels only. Take what a card does from its text. Of a card without text, say only what its type line and labels show, and leave its name out when you are not certain. Check the type line before you say a mechanic works on a card: a mechanic that belongs to one creature type says nothing about a creature of another.",
+  "The commander is given with its text, and so are the Key cards where it is shown, the rest of the list with type and labels only, after the abilities several of its cards share. Take what a card does from its text. Of a card without text, say only what its type line and labels show, and leave its name out when you are not certain. Check the type line before you say a mechanic works on a card: a mechanic that belongs to one creature type says nothing about a creature of another.",
   "An ability belongs to the cards that print it: say the commander's own of the commander alone, and of the other cards only what they have.",
   "Quote only the plan text shown for that same deck, exactly as written. Never invent a quote.",
   `A sentence is at most ${SENTENCE_ASK_CHARS} characters with the card names drawn in. It never contains a digit, a percentage, a score, a rank, or words like best, great, strong or perfect. That includes rules notation: never write "+1/+1" or "3 damage"; write "a +1/+1 counter" as "a counter" and "3 damage" as "damage".`,
@@ -153,6 +154,16 @@ export function assignCardKeys(card: { oracleId: string }, decks: readonly FitsD
 
 const kindsOf = (k: readonly string[]) => (k.length > 0 ? ` [${k.join(", ")}]` : " [no labels]");
 
+/** Cards of one deck that share a keyword before the deck's block says so. */
+const SHARED_ABILITY_MIN = 4;
+
+/** The keywords several of the deck's cards have, most shared first. The list carries no text, so the ability a deck is built on (its Ninjas' ninjutsu) was never shown (2026-12-29). */
+export function sharedAbilities(list: readonly Pick<ReadCardFacts, "keywords">[]): { keyword: string; n: number }[] {
+  const count = new Map<string, number>();
+  for (const c of list) for (const k of new Set((c.keywords ?? []).map((x) => x.toLowerCase()))) count.set(k, (count.get(k) ?? 0) + 1);
+  return [...count].filter(([, n]) => n >= SHARED_ABILITY_MIN).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([keyword, n]) => ({ keyword, n }));
+}
+
 /** A deck as the model reads it: independent of the card asked about. `keyTexts`: its Key cards with their rules text, so a sentence that leans on one has it to read. */
 export function deckBlock(deckKey: string, d: FitsDeckBlock, keyOf: ReadonlyMap<string, string>, keyTexts = true): string {
   const k = (id: string) => keyOf.get(id) ?? "?";
@@ -160,6 +171,8 @@ export function deckBlock(deckKey: string, d: FitsDeckBlock, keyOf: ReadonlyMap<
   for (const c of d.commanders) lines.push(`Commander ${k(c.oracleId)} ${c.name} (${c.typeLine})${kindsOf(c.kinds)}: ${oneLine(c.oracleText)}`);
   if (d.plan) lines.push(`Plan (the deck's written Overview): ${d.plan.text}`);
   else lines.push(`Plan: none written. Leading themes among its cards: ${d.themes.map((t) => `${t.kind} (${t.n})`).join(", ") || "none"}.`);
+  const shared = sharedAbilities(d.list);
+  if (shared.length > 0) lines.push(`Abilities its cards share: ${shared.map((x) => `${x.keyword} (${x.n} cards)`).join(", ")}.`);
   const factsOf = new Map(d.list.map((c) => [c.oracleId, c]));
   const textOf = (id: string) => (keyTexts ? factsOf.get(id)?.oracleText : null);
   const withText = d.keyCardIds.filter((id) => textOf(id));
