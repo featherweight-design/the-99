@@ -41,6 +41,9 @@ type Held = {
   staple?: FitsRead["card"]["role"];
   notes?: Record<string, string>;
   listRefused?: string;
+  /** The free list's Maybeboard: the deck the card is parked on, and the one that refused it. */
+  parked?: string;
+  maybeRefused?: { deckId: string; message: string };
 };
 
 const ONE = DECKS.slice(0, 1);
@@ -62,7 +65,6 @@ const HELD: Record<Exclude<State, "fitsDoor" | "fitsListFailed">, Held> = {
   fitsChoose: {},
   fitsOneDeck: { fits: ONE, stored: { picks: PICKS.slice(0, 1) } },
   fitsThin: { stored: { refunded: true, picks: PICKS.slice(0, 1) } },
-  fitsThinTwo: { stored: { refunded: true } },
   fitsNoFit: { stored: noFit },
   fitsNoFitOne: { fits: ONE, stored: noFit },
   fitsFinding: { cut: { deckId: "d1", state: "finding", step: "reading" } },
@@ -86,11 +88,13 @@ const HELD: Record<Exclude<State, "fitsDoor" | "fitsListFailed">, Held> = {
   fitsStaleOverview: stale("overview", "d1"),
   fitsStaleSet: { later: true, stored: { current: false, setChanged: true } },
   fitsNoFitStale: { later: true, stored: { ...noFit, current: false, changed: [{ deckId: "d1", reason: "deck" }] } },
+  fitsRunAgain: { ...stale("deck", "d1"), running: true },
   fitsStalePaid: { ...stale("deck", "d1"), allowance: { ...spentFree, pack: 7 } },
   fitsStaleWelcome: { ...stale("deck", "d1"), allowance: { ...spentFree, welcome: 7 } },
   fitsStaleEarned: { ...stale("deck", "d1"), allowance: { ...spentFree, earned: 7 } },
   // Each of the three notes an Add can leave, one to a deck.
-  fitsListAdded: { read: false, notes: { d1: copy.addedFree, d2: copy.addedUsedLast, d3: copy.addedToBuy } },
+  fitsListAdded: { read: false, free: 0, notes: { d1: copy.addedFree, d2: copy.addedUsedLast, d3: copy.addedToBuy } },
+  fitsListMaybe: { read: false, parked: "d1", maybeRefused: { deckId: "d2", message: maybeCopy.error.fallback } },
   fitsListRefused: { read: false, listRefused: "d1" },
   fitsHolds: { read: false, holds: HOLDS },
   fitsAllHold: { read: false, fits: [], holds: HOLDS },
@@ -137,7 +141,7 @@ export function HeldFindDeck({ state }: { state: State }) {
           actFor={(id) => (id === "d1" ? h.act ?? null : null)} cutFailedFor={h.cut?.state === "failed" ? "d1" : null}
           announced="" bodyReady restored leaving={false} headingRef={headingRef}
           onBack={nothing} onOpenCard={nothing} onPress={nothing} onToggleFold={() => setFoldOpen((o) => !o)} onRetryList={nothing}
-          onSwap={nothing} onFindCut={nothing} onAddRead={nothing} onAddFree={nothing} onMaybe={nothing} maybeFor={() => false}
+          onSwap={nothing} onFindCut={nothing} onAddRead={nothing} onAddFree={nothing} onMaybe={nothing} maybeFor={(id) => id === h.parked} maybeRefused={h.maybeRefused ?? null}
         />
       </div>
     </CardDetailProvider>
