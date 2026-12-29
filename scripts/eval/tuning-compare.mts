@@ -57,6 +57,7 @@ type CutsCase = { tool: "cuts"; id: string; deckId: string; wins?: CasePlan; /**
 type SwapCase = { tool: "swap"; id: string; deckId: string; card: string; wins?: CasePlan; off?: readonly string[]; /** The included cut alone, about 5 cents. */ alone?: true };
 /** Find a deck for it's read of one card over every deck Hugh's account on staging could put it in: which decks, and the sentence each gets. Up to a cent. */
 type ReadCase = { tool: "read"; id: string; card: string };
+// Its copy of a deck can be older than the player's own: its Yuriko list is 81 cards with no Overview (2026-12-29), so a read that leaves a deck out here says nothing of production.
 const READER = "user_3GkZrrTwOJBdqUpq6GambP0BC8w";
 const READ_CARDS = ["0fe602b7-9f88-4d3d-af24-7790df867ed5", "63fd2a57-7a47-4e07-947c-f4e9da7ee538", "93a0e938-b916-47ec-9803-369e885e253c", "74c0164c-130f-4572-9066-626c77f6e2ff", "c4ea0931-43e0-4214-9e0b-213eee3a7e69", "5d96170f-14dd-496e-a485-bd3b9eedfe02"];
 

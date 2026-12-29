@@ -1244,3 +1244,9 @@
 {"at":"2026-12-29T06:06:15.229Z","runId":"find-deck-owned-line-read-5-1798524371251-0","source":"realtime:1","usd":0.01005,"requests":1,"settles":"find-deck-owned-line-read-5-1798524371251-0"}
 {"at":"2026-12-29T06:06:17.272Z","runId":"find-deck-owned-line-read-6-1798524377272-0","source":"pending","usd":0.01588,"requests":1,"pending":"find-deck-owned-line-read-6-1798524377272-0"}
 {"at":"2026-12-29T06:06:23.155Z","runId":"find-deck-owned-line-read-6-1798524377272-0","source":"realtime:1","usd":0.006005,"requests":1,"settles":"find-deck-owned-line-read-6-1798524377272-0"}
+{"at":"2026-12-29T15:11:20.178Z","runId":"find-deck-shared-read-1-1798557080178-0","source":"pending","usd":0.014474,"requests":1,"pending":"find-deck-shared-read-1-1798557080178-0"}
+{"at":"2026-12-29T15:11:24.610Z","runId":"find-deck-shared-read-1-1798557080178-0","source":"realtime:1","usd":0.00476,"requests":1,"settles":"find-deck-shared-read-1-1798557080178-0"}
+{"at":"2026-12-29T15:11:25.983Z","runId":"find-deck-shared-read-1-1798557085983-0","source":"pending","usd":0.014474,"requests":1,"pending":"find-deck-shared-read-1-1798557085983-0"}
+{"at":"2026-12-29T15:11:29.757Z","runId":"find-deck-shared-read-1-1798557085983-0","source":"realtime:1","usd":0.004765,"requests":1,"settles":"find-deck-shared-read-1-1798557085983-0"}
+{"at":"2026-12-29T15:11:31.289Z","runId":"find-deck-shared-read-1-1798557091289-0","source":"pending","usd":0.014474,"requests":1,"pending":"find-deck-shared-read-1-1798557091289-0"}
+{"at":"2026-12-29T15:11:38.052Z","runId":"find-deck-shared-read-1-1798557091289-0","source":"realtime:1","usd":0.005056,"requests":1,"settles":"find-deck-shared-read-1-1798557091289-0"}
