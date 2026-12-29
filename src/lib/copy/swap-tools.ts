@@ -317,6 +317,12 @@ export const swapToolsCopy = {
       finding: "Finding…",
       /** Read out as it starts, over the shapes. */
       findingCut: (deck: string) => `Finding a card to cut from ${deck}`,
+      /** What finding the cut is doing, one line at a time, over its bar. */
+      cutSteps: {
+        reading: (deck: string) => `Reading how ${deck} plays`,
+        weighing: (deck: string) => `Comparing the weakest cards in ${deck}`,
+        checking: () => "Checking the pick against its rules text",
+      },
       findCutFailed: "We couldn’t find a cut just now. Your included cut is saved, so you can try again now or come back later.",
       announceCut: (cut: string, deck: string) => `${cut} is the cut to make in ${deck}.`,
       /** Under each card of the swap. */

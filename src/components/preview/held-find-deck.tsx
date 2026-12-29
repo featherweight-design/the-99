@@ -17,7 +17,8 @@ const noCard = async () => null;
 
 type State = StateOf<"findADeck">;
 const CUT: Partial<Record<State, FitsCutView>> = {
-  fitsFinding: { deckId: "d1", state: "finding" }, fitsFound: FOUND, fitsSwapped: FOUND, fitsToBuy: FOUND, fitsCutFailed: { deckId: "d1", state: "failed" },
+  fitsFinding: { deckId: "d1", state: "finding", step: "reading" }, fitsWeighing: { deckId: "d1", state: "finding", step: "weighing" }, fitsChecking: { deckId: "d1", state: "finding", step: "checking" },
+  fitsFound: FOUND, fitsSwapped: FOUND, fitsToBuy: FOUND, fitsCutFailed: { deckId: "d1", state: "failed" },
 };
 const ACT: Partial<Record<State, RowAct>> = { fitsSwapped: { kind: "swapped", swapId: "preview" }, fitsAdded: { kind: "added", toBuy: false } };
 const NOT_READ: readonly State[] = ["fitsOffer", "fitsOfferOne", "fitsRunning", "fitsRunFailed", "fitsTooMany"];

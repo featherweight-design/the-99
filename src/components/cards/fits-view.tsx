@@ -60,6 +60,8 @@ export type FitsViewMemory = {
 
 /** How often a read in flight is asked after while the view waits on it (lock 5: one run, polled). */
 const POLL_MS = 3000;
+/** How often a waited-on cut is asked for: its steps are seconds long, and the cut shows at the first answer after it lands. */
+const CUT_POLL_MS = 1000;
 
 export function FitsView({
   card, onBack, onOpenCard, memory, setMemory, onReading, leaving = false,
@@ -385,7 +387,13 @@ export function FitsView({
   const deckName = (deckId: string) => [...(list.read?.fits ?? []), ...(panel?.fits.fits ?? [])].find((d) => d.id === deckId)?.name ?? "";
   const tookCut = (readId: string, { cut: next, card: found }: FitsCutAnswer) => {
     // No answer yet for a press still on its way: the finding row stands.
-    if (!next || next.state === "finding") return;
+    if (!next) return;
+    if (next.state === "finding") {
+      // The step it has got to, on the row that waits: never over one that has landed.
+      setPanel((p) => (p?.view.stored?.readId === readId && p.view.stored.cut?.state === "finding" && p.view.stored.cut.step !== next.step
+        ? { ...p, view: { ...p.view, stored: { ...p.view.stored, cut: next } } } : p));
+      return;
+    }
     askedCut.current = null;
     putCut(readId, next, found);
     setAnnounced(next.state === "found" && found ? read.announceCut(found.name, deckName(next.deckId)) : read.findCutFailed);
@@ -395,7 +403,7 @@ export function FitsView({
     setRefused(null);
     askedCut.current = storedId;
     setMemory((m) => ({ ...m, cutAsked: `${storedId}:${deckId}` }));
-    putCut(storedId, { deckId, state: "finding" });
+    putCut(storedId, { deckId, state: "finding", step: "reading" });
     setAnnounced(read.findingCut(deckName(deckId)));
     try {
       const r = await findFitsCutAction(storedId, deckId);
@@ -419,7 +427,7 @@ export function FitsView({
     if (!findingFor) return;
     const t = setInterval(() => {
       readFitsCutAction(findingFor).then((r) => { if (r) tookCut(findingFor, r); }).catch((e) => captureClientError("cards.fits-cut-poll", e));
-    }, POLL_MS);
+    }, CUT_POLL_MS);
     return () => clearInterval(t);
     // `tookCut` reads only setters and the decks' names.
     // eslint-disable-next-line react-hooks/exhaustive-deps

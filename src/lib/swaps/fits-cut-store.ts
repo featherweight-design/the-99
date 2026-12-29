@@ -5,7 +5,7 @@ import { fitsReads } from "../../db/schema";
 import { AllowanceSpentError, reserveModelCall, settleModelCall, type Billed } from "../model/allowance";
 import { recordLate, RunSupersededError } from "../tuning/run-store";
 import { FITS_CUT_REST_MS, FITS_CUT_TRIES } from "./fits-read-limits";
-import { cutAbandoned, type IncludedCut } from "./fits-read-state";
+import { cutAbandoned, type CutStep, type IncludedCut } from "./fits-read-state";
 
 /**
  * The included cut's writes and reads, on its read's own row (`fits_reads.included_cut`). SERVER-ONLY.
@@ -52,6 +52,13 @@ export async function claimFitsCut(userId: string, readId: string, deckId: strin
     if (err instanceof AllowanceSpentError) return { kind: "closed" };
     throw err;
   }
+}
+
+/** Marks where a pending try has got to, for the view that waits on it. Only the try's own row, and only while it is pending. */
+export async function markCutStep(handle: FitsCutHandle, step: CutStep): Promise<void> {
+  await db.update(fitsReads)
+    .set({ includedCut: sql`${fitsReads.includedCut} || ${JSON.stringify({ step })}::jsonb` })
+    .where(and(eq(fitsReads.id, handle.readId), sql`${fitsReads.includedCut}->>'callId' = ${handle.callId}`, sql`${fitsReads.includedCut}->>'status' = 'pending'`));
 }
 
 /** The outcome and its ledger row in one transaction. False when the try was no longer the pending one, and only its usage is recorded. */

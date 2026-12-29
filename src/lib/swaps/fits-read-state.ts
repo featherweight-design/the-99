@@ -16,18 +16,24 @@ export type IncludedCut = {
   callId: string;
   startedAt: string;
   tries: number;
+  /** Where a pending try has got to (`CutStep`), as the run writes it. */
+  step?: CutStep;
   oracleId?: string;
   reason?: string;
 };
 
+/** The steps of finding a cut, in order: the deck's evidence is read, the cards are weighed, and the pick is checked against its text. */
+export const CUT_STEPS = ["reading", "weighing", "checking"] as const;
+export type CutStep = (typeof CUT_STEPS)[number];
+
 /** The included cut as the view draws it. */
-export type FitsCutView = { deckId: string; state: "finding" } | { deckId: string; state: "failed" } | { deckId: string; state: "found"; oracleId: string; reason: string };
+export type FitsCutView = { deckId: string; state: "finding"; step: CutStep } | { deckId: string; state: "failed" } | { deckId: string; state: "found"; oracleId: string; reason: string };
 
 /** A pending try older than the reaper's age belongs to a process that is gone, so it reads as failed. */
 export function fitsCutView(cut: IncludedCut | null | undefined, now: Date): FitsCutView | null {
   if (!cut) return null;
   if (cut.status === "done" && cut.oracleId) return { deckId: cut.deckId, state: "found", oracleId: cut.oracleId, reason: cut.reason ?? "" };
-  return { deckId: cut.deckId, state: cut.status === "pending" && !cutAbandoned(cut, now) ? "finding" : "failed" };
+  return cut.status === "pending" && !cutAbandoned(cut, now) ? { deckId: cut.deckId, state: "finding", step: cut.step ?? "reading" } : { deckId: cut.deckId, state: "failed" };
 }
 
 export const cutAbandoned = (cut: Pick<IncludedCut, "startedAt">, now: Date): boolean => now.getTime() - Date.parse(cut.startedAt) > FITS_READ_REAP_MS;

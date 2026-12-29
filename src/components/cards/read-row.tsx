@@ -4,18 +4,21 @@
 // its commander's art, the read's one sentence with the deck's own cards as marks, and the row's actions. The read includes one
 // cut, for the deck the player picks: Find a cut puts both cards of the swap over the art, and Swap in takes its place. Swap in
 // and Add only are select/unselect, never a tick: pressing one turns the other off on that row, and pressing it again undoes it.
+import { useState } from "react";
 import Link from "next/link";
 
 import { swapToolsCopy } from "../../lib/copy/swap-tools";
 import type { FitsSentencePart } from "../../lib/swaps/fits-read";
+import { CUT_STEPS, type CutStep } from "../../lib/swaps/fits-read-state";
 import { MutationError } from "../ui/mutation-error";
 import { held, waiting } from "../ui/pending-mark";
 import { PreviewButton } from "../ui/preview-button";
 import { ArtLayer } from "../ui/art-layer";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
-import { LineShape, LoadingShapes } from "../ui/loading-shapes";
+import { LineShape } from "../ui/loading-shapes";
 import { maybeCopy } from "../../lib/copy/maybe";
 import { MaybeMark } from "../decks/maybe-mark";
+import { useClock } from "../decks/precons/upgrade/wait-view";
 
 const copy = swapToolsCopy.fits.read;
 
@@ -23,7 +26,7 @@ const copy = swapToolsCopy.fits.read;
 export type RowAct = { kind: "swapped"; swapId: string } | { kind: "added"; toBuy: boolean } | { kind: "maybe" } | null;
 
 /** The included cut on this row. `none`: used on another deck, or the deck has room for the card. */
-export type RowCut = { state: "none" | "offer" | "finding" | "failed" } | { state: "found"; oracleId: string; reason: string };
+export type RowCut = { state: "none" | "offer" | "failed" } | { state: "finding"; step: CutStep } | { state: "found"; oracleId: string; reason: string };
 
 const markClass =
   "inline bg-transparent border-0 p-0 cursor-pointer text-left font-[inherit] text-[length:inherit] leading-[inherit] text-[color:var(--fg)] [border-bottom:1px_dotted_var(--accent)]";
@@ -41,6 +44,39 @@ export function Mark({ id, name, imageUri, onOpenCard, className = markClass }: 
     <PreviewButton type="button" imageUri={imageUri} onClick={() => onOpenCard(id)} className={className}>
       {name}
     </PreviewButton>
+  );
+}
+
+/** The usual share of the wait each step takes, and how long its own part of the bar takes to slow down. */
+const STEP_SHARE: Record<CutStep, { flex: number; seconds: number }> = {
+  reading: { flex: 2, seconds: 5 }, weighing: { flex: 6, seconds: 24 }, checking: { flex: 3, seconds: 12 },
+};
+
+/**
+ * What finding a cut is doing now (Hugh, 2026-12-29: a still wait read as a broken one): the step in words, a clock, and a bar with a part
+ * for each step, as a guided build draws its own. The run writes each step as it begins; the part it is on creeps and never fills. It stands
+ * where the cut and its reason land, at their height.
+ */
+function CutProgress({ step, deckName }: { step: CutStep; deckName: string }) {
+  const [startedAt] = useState(() => Date.now());
+  const clock = useClock(startedAt);
+  const at = CUT_STEPS.indexOf(step);
+  return (
+    <div data-testid="read-row-progress" className="flex flex-col">
+      <span aria-hidden className="flex items-center gap-[8px]">
+        <span className="font-mono text-[9.5px] tracking-[0.12em] uppercase text-[color:var(--fg-locked)]">{copy.cutLabel}</span>
+        <span className="anim-skeleton"><LineShape w={96} line={22} /></span>
+        <span className="ml-auto font-mono text-[11px] text-[color:var(--fg-muted)]">{clock}</span>
+      </span>
+      <p role="status" className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg)] [text-wrap:balance]">{copy.cutSteps[step](deckName)}</p>
+      <span aria-hidden className="mt-[10px] flex h-[3px] w-full gap-[3px]">
+        {CUT_STEPS.map((k, i) => (
+          <span key={k} className="h-full overflow-hidden rounded-full bg-[color:var(--border-strong)]" style={{ flex: `${STEP_SHARE[k].flex} 1 0` }}>
+            {i <= at ? <span className={`block h-full rounded-full bg-[color:var(--accent)] ${i === at ? "anim-creep" : ""}`} style={i === at ? { animationDuration: `${STEP_SHARE[k].seconds}s` } : undefined} /> : null}
+          </span>
+        ))}
+      </span>
+    </div>
   );
 }
 
@@ -199,14 +235,7 @@ export function ReadRow({
       {staged ? (
         <div className="min-h-[74px] border-t border-solid border-[color:var(--border)] pt-[9px]">
           {!found ? (
-            <LoadingShapes label={copy.findingCut(deckName)} className="flex flex-col gap-[2px]">
-              <span className="flex items-center gap-[8px]">
-                <span className="font-mono text-[9.5px] tracking-[0.12em] uppercase text-[color:var(--fg-locked)]">{copy.cutLabel}</span>
-                <LineShape w={96} line={22} />
-              </span>
-              <LineShape w="94%" h={8} line={19} />
-              <LineShape w="58%" h={8} line={19} />
-            </LoadingShapes>
+            <CutProgress step={cut.state === "finding" ? cut.step : "reading"} deckName={deckName} />
           ) : (
             <div className="flex flex-wrap items-baseline gap-x-[8px] gap-y-[2px]">
               <span className="font-mono text-[9.5px] tracking-[0.12em] uppercase text-[color:var(--fg-locked)]">{copy.cutLabel}</span>
