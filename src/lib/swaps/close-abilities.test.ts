@@ -15,6 +15,11 @@ describe("mendAbility", () => {
     const spoken = "Your commander's commander ninjutsu is not casting.";
     expect(mendAbility(spoken, [], [yuriko, ninja])).toBe(spoken);
   });
+  it("is null when the commander's own ability is said to move other creatures", () => {
+    expect(mendAbility("Commander ninjutsu on  puts Ninjas onto the battlefield uncast.", [yuriko], [yuriko, ninja])).toBeNull();
+    const own = "Commander ninjutsu puts your commander in uncast, and ninjutsu does the same for your Ninjas.";
+    expect(mendAbility(own, [yuriko], [yuriko, ninja])).toBe(own);
+  });
   it("is null when no card of the deck has either, and leaves any other sentence alone", () => {
     expect(mendAbility("Your creatures enter by commander ninjutsu.", [], [{ keywords: ["Flying"] }])).toBeNull();
     expect(mendAbility("Your creatures enter by commander ninjutsu.", [], [yuriko])).toBeNull();

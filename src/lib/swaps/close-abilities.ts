@@ -8,6 +8,9 @@ const CLOSE: readonly { longer: string; shorter: string }[] = [
   { longer: "basic landcycling", shorter: "landcycling" },
 ];
 
+/** Commander ninjutsu moves the commander alone: "commander ninjutsu on Yuriko puts Ninjas onto the battlefield" names the right card and is still wrong. */
+const MOVES_OTHERS = /\bcommander ninjutsu\b[^.;]*?\b(?:puts?|lets?|brings?|gets?|sneaks?|drops?|returns?)\s+(?:[\w’']+\s+){0,2}(?:ninjas|creatures|attackers)\b/i;
+
 type Abilities = { keywords?: readonly string[]; oracleText?: string | null };
 /** Whether the card has the ability itself: "commander ninjutsu" is not ninjutsu. */
 const has = (card: Abilities, { longer, shorter }: (typeof CLOSE)[number], which: "longer" | "shorter"): boolean => {
@@ -17,9 +20,11 @@ const has = (card: Abilities, { longer, shorter }: (typeof CLOSE)[number], which
 
 /**
  * The model's own words with a close ability set right: the longer name, in a sentence that names neither a card that has it nor the commander,
- * is said of cards that have the shorter one. Null when nothing in the deck has that either, so the sentence is wrong and not mended.
+ * is said of cards that have the shorter one. Null when nothing in the deck has that either, or the sentence has the
+ * commander's ability move other creatures, so it is wrong and not mended.
  */
 export function mendAbility(own: string, named: readonly Abilities[], deck: readonly Abilities[]): string | null {
+  if (MOVES_OTHERS.test(own)) return null;
   let out = own;
   for (const pair of CLOSE) {
     const longer = new RegExp(`\\b${pair.longer}\\b`, "gi");

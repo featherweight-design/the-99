@@ -38,7 +38,7 @@ export const UNCAST_LINE =
 
 /** Abilities and acts whose names are close (Hugh, 2026-12-28: a discerning player tells them apart). Find a deck's sentences, the cuts and the second look read it. */
 export const ABILITY_LINE =
-  "Name an ability as the card that has it prints it, and only for cards that have it: commander ninjutsu belongs to the commander that prints it and is not the ninjutsu of the other Ninjas, partner with is not partner, and casting a card is not putting it onto the battlefield.";
+  "Name an ability as the card that has it prints it, and only for cards that have it: commander ninjutsu puts only the commander itself onto the battlefield, and the other Ninjas each use their own ninjutsu; partner with is not partner, and casting a card is not putting it onto the battlefield.";
 
 /** Cuts and the second look (2026-12-29): a one-mana spell that returns a creature was cut three times from a deck of cheap attackers whose abilities pay off again
  *  on each return, for "serving no part of the plan" and for a life cost that is small there. Cards were judged only by the plan's first step. */
