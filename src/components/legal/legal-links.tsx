@@ -4,7 +4,7 @@ import { TOUCH_HIT } from "../ui/touch-hit";
 import { aiUseCopy } from "../../lib/copy/ai-use";
 import { legalCopy } from "../../lib/copy/legal/shared";
 
-/** Terms, Privacy and How we use AI, as quiet links under a surface that takes a reader's money or their sign-in. */
+/** Terms, Privacy and the AI policy, as quiet links under a surface that takes a reader's money or their sign-in. */
 export function LegalLinks({ className = "" }: { className?: string }) {
   // A coarse pointer gets TOUCH_HIT's 44px past the 17px line, dropped 4px so its 9.5px reach upward stays clear of
   // the line above at the tightest mount (/credits' history, 10px under the refund line and its support link).

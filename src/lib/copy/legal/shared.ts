@@ -5,7 +5,9 @@
 /** One paragraph, or a bulleted list. A `lead` is the bold run-in label before the text. `{email}` draws the support address as a mailto link. */
 export type LegalBlock =
   | { kind: "p"; text: string; lead?: string }
-  | { kind: "list"; items: readonly { text: string; lead?: string }[] };
+  | { kind: "list"; items: readonly { text: string; lead?: string }[] }
+  /** A box that carries the section: its own line in the display face, then marked items (AI policy). */
+  | { kind: "stand"; line: string; items: readonly { text: string; lead: string }[] };
 
 export type LegalSection = { id: string; title: string; blocks: readonly LegalBlock[] };
 

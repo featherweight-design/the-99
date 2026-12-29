@@ -21,7 +21,7 @@ import { OPEN_TERMS, REWARD_TERMS, openTerms, rewardTerms, termsDoc } from "./te
 
 const flat = (doc: LegalDoc) =>
   [...doc.intro, ...doc.sections.flatMap((s) => [...s.blocks])]
-    .flatMap((b: LegalBlock) => (b.kind === "p" ? [`${b.lead ?? ""} ${b.text}`] : b.items.map((i) => `${i.lead ?? ""} ${i.text}`)))
+    .flatMap((b: LegalBlock) => (b.kind === "p" ? [`${b.lead ?? ""} ${b.text}`] : [...(b.kind === "stand" ? [b.line] : []), ...b.items.map((i) => `${i.lead ?? ""} ${i.text}`)]))
     .join("\n");
 const privacy = flat(privacyDoc);
 const terms = flat(termsDoc);
