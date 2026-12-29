@@ -6,7 +6,7 @@ import type { LegalDoc } from "./shared";
 export const aiUseDoc: LegalDoc = {
   title: "AI policy",
   updated: "December 29, 2026",
-  intro: [{ kind: "p", text: "We don’t use AI for anything Magic already answers. We do use it for some of the writing here, and for the tools that read your deck. This page shows where the line is." }],
+  intro: [{ kind: "p", text: "We don’t use AI for anything Magic already answers. We do use it for some of the writing here and for the tools that read your deck. This page shows where the line is." }],
   sections: [
     { id: "never", title: "Where we don’t use it", blocks: [
       { kind: "stand", line: "No AI where Magic already has the answers", items: [
