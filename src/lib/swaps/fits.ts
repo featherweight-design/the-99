@@ -48,7 +48,7 @@ export type FitDeck = {
   onMaybe?: boolean;
   /** The commander's art as the deck's tile draws it: the copy the reader holds, else the catalog's. */
   art?: string | null;
-  /** Cards in the deck, its commanders included: one with room for the card has nothing to cut (`DECK_FULL`). */
+  /** Cards in the deck, its commanders included: one with room for the card has nothing to cut (`DECK_TOTAL`). */
   size?: number;
 };
 

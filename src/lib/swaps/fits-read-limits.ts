@@ -37,5 +37,3 @@ export const FITS_CUT_TRIES = 3;
 export const FITS_CUT_REST_MS = 60 * 60 * 1000;
 /** The most decks a read lists (default 4: three to five). */
 export const FITS_READ_TOP = 5;
-/** A full deck, commanders included: one under it has room for the card, so it has no cut to find. */
-export const DECK_FULL = 100;

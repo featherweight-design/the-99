@@ -4,6 +4,7 @@ import { after } from "next/server";
 import { db } from "../../db";
 import { cards } from "../../db/schema";
 import { chainArt } from "../cards/chain-art";
+import { DECK_TOTAL } from "../decks/deck-size";
 import type { Billed } from "../model/allowance";
 import type { IncomingCard } from "../tuning/cuts-prompt";
 import { CUTS_MODEL } from "../tuning/limits";
@@ -13,7 +14,6 @@ import { readFitsCut, stubFitsCut, type FitsCut } from "./fits-cut";
 import { claimFitsCut, readIncludedCut, settleFitsCut } from "./fits-cut-store";
 import { loadBasicCuts } from "./fits-read-basics";
 import { deckSizeSql } from "./fits";
-import { DECK_FULL } from "./fits-read-limits";
 import { fitsCutView, type FitsCutView } from "./fits-read-state";
 import { fitsReadLive, fitsStubDelayMs, fitsStubMode, STUB_MODEL } from "./fits-read-stub";
 
@@ -36,7 +36,7 @@ export async function deckForCut(userId: string, deckId: string, oracleId: strin
       (d.commander_oracle_id = ${oracleId}::uuid or d.partner_oracle_id is not distinct from ${oracleId}::uuid
         or exists (select 1 from deck_cards dc where dc.deck_id = d.id and dc.oracle_id = ${oracleId}::uuid)) as holds
     from decks d where d.id = ${deckId}::uuid and d.user_id = ${userId}`);
-  return d && !d.holds && Number(d.size) >= DECK_FULL ? { id: d.id, commander_oracle_id: d.commander_oracle_id, partner_oracle_id: d.partner_oracle_id } : null;
+  return d && !d.holds && Number(d.size) >= DECK_TOTAL ? { id: d.id, commander_oracle_id: d.commander_oracle_id, partner_oracle_id: d.partner_oracle_id } : null;
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

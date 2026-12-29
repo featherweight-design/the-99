@@ -13,7 +13,7 @@ import { colorWords } from "../../lib/copy/color-labels";
 import { creditsCopy } from "../../lib/copy/credits";
 import { swapToolsCopy } from "../../lib/copy/swap-tools";
 import type { FitDeck, FitsRead } from "../../lib/swaps/fits";
-import { DECK_FULL } from "../../lib/swaps/fits-read-limits";
+import { DECK_TOTAL } from "../../lib/decks/deck-size";
 import type { FitsReadPanel } from "../../lib/swaps/fits-read-run";
 import { HoverPreviewProvider } from "../decks/hover-preview";
 import { colorsOf, FitsHolds, FitsRows, FitsStapleNote } from "./fits-rows";
@@ -196,7 +196,7 @@ export function FitsViewDrawing({
       if (theCut.deckId !== deckId || (theCut.state === "found" && !named(theCut.oracleId))) return { state: "none" };
       return theCut.state === "found" ? { state: "found", oracleId: theCut.oracleId, reason: theCut.reason } : { state: "finding" };
     }
-    if ((deckRow(deckId)?.size ?? DECK_FULL) < DECK_FULL) return { state: "none" };
+    if ((deckRow(deckId)?.size ?? DECK_TOTAL) < DECK_TOTAL) return { state: "none" };
     return { state: theCut?.deckId === deckId && cutFailedFor === deckId ? "failed" : "offer" };
   };
   const choosing = !stale && rowsShown.filter((p) => !result?.resolved.includes(p.deckId) && ["offer", "failed"].includes(cutOn(p.deckId).state)).length > 1;
