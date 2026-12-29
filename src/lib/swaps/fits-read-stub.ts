@@ -47,8 +47,8 @@ export function stubFitsReply(inputs: FitsReadInputs, prompt: Pick<FitsReadPromp
     const deck = keyOfDeck.get(c.deckId);
     const commander = d?.commanders[0] && keyOfCard.get(d.commanders[0].oracleId);
     if (!d || !deck || !subject || !commander) return [];
-    if (mode === "failed") return [{ deck, sentence: `{${subject}} works on its own.`, cites: [] }];
-    return [{ deck, sentence: `{${subject}} works beside {${commander}}.`, cites: [] }];
+    if (mode === "failed") return [{ deck, basis: [], sentence: `{${subject}} works on its own.`, cites: [] }];
+    return [{ deck, basis: [commander], sentence: `{${subject}} works beside {${commander}}.`, cites: [] }];
   });
   return { ok: true, value: { picks }, usage: USAGE };
 }

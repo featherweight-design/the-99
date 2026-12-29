@@ -57,7 +57,7 @@ function deps(reply: FitsReadReply | { fail: "upstream_busy" | "timeout" | "upst
   };
 }
 
-const good = (deck: string, cut = "C2") => ({ deck, sentence: "Every loyalty turn adds a body for {C1} to double.", cut, cites: [] });
+const good = (deck: string, cut = "C2") => ({ deck, basis: ["C1"], sentence: "Every loyalty turn adds a body for {C1} to double.", cut, cites: [] });
 
 beforeEach(() => {
   store.rows = [];
@@ -180,7 +180,7 @@ describe("pressFitsRead: outcomes and the unit (lock 4)", () => {
   });
 
   it("refunds a thin read: under a third of the decks named held up", async () => {
-    const bad = { deck: "D9", sentence: "Nothing.", cites: [] };
+    const bad = { deck: "D9", basis: [], sentence: "Nothing.", cites: [] };
     const { d } = deps({ picks: [good("D1"), bad, bad, bad] });
     await pressFitsRead("u", "card", d, ENV_VIEW, "manapool");
     expect(store.finished).toEqual([expect.objectContaining({ status: "done", outcome: "picks", refunded: true, returned: 4 })]);
@@ -210,7 +210,7 @@ describe("pressFitsRead: outcomes and the unit (lock 4)", () => {
   });
 
   it("fails, never stores as a no fit, a read whose every deck failed validation (F5)", async () => {
-    const { d } = deps({ picks: [{ deck: "D9", sentence: "Nothing.", cites: [] }] });
+    const { d } = deps({ picks: [{ deck: "D9", basis: [], sentence: "Nothing.", cites: [] }] });
     await pressFitsRead("u", "card", d, ENV_VIEW, "manapool");
     expect(store.finished).toEqual([expect.objectContaining({ status: "failed", errorClass: "ungrounded", returned: 1 })]);
   });
