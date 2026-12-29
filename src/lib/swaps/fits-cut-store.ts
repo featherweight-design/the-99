@@ -5,7 +5,8 @@ import { fitsReads } from "../../db/schema";
 import { AllowanceSpentError, reserveModelCall, settleModelCall, type Billed } from "../model/allowance";
 import { recordLate, RunSupersededError } from "../tuning/run-store";
 import { FITS_CUT_REST_MS, FITS_CUT_TRIES } from "./fits-read-limits";
-import { cutAbandoned, type CutStep, type IncludedCut } from "./fits-read-state";
+import type { CutStep } from "./cut-steps";
+import { cutAbandoned, type IncludedCut } from "./fits-read-state";
 
 /**
  * The included cut's writes and reads, on its read's own row (`fits_reads.included_cut`). SERVER-ONLY.

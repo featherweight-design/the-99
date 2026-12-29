@@ -14,7 +14,8 @@ import { readFitsCut, stubFitsCut, type FitsCut } from "./fits-cut";
 import { claimFitsCut, markCutStep, readIncludedCut, settleFitsCut } from "./fits-cut-store";
 import { loadBasicCuts } from "./fits-read-basics";
 import { deckSizeSql } from "./fits";
-import { CUT_STEPS, fitsCutView, type CutStep, type FitsCutView } from "./fits-read-state";
+import { CUT_STEPS, type CutStep } from "./cut-steps";
+import { fitsCutView, type FitsCutView } from "./fits-read-state";
 import { fitsReadLive, fitsStubDelayMs, fitsStubMode, STUB_MODEL } from "./fits-read-stub";
 
 /**

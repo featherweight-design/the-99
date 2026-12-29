@@ -9,7 +9,7 @@ import Link from "next/link";
 
 import { swapToolsCopy } from "../../lib/copy/swap-tools";
 import type { FitsSentencePart } from "../../lib/swaps/fits-read";
-import { CUT_STEPS, type CutStep } from "../../lib/swaps/fits-read-state";
+import { CUT_STEPS, type CutStep } from "../../lib/swaps/cut-steps";
 import { MutationError } from "../ui/mutation-error";
 import { held, waiting } from "../ui/pending-mark";
 import { PreviewButton } from "../ui/preview-button";

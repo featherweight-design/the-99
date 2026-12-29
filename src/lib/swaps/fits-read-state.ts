@@ -1,3 +1,4 @@
+import type { CutStep } from "./cut-steps";
 import { REFUND_BELOW_SHARE } from "../tuning/refund";
 import type { FitsPick, PlanSource } from "./fits-read";
 import { FITS_READ_REAP_MS } from "./fits-read-limits";
@@ -21,10 +22,6 @@ export type IncludedCut = {
   oracleId?: string;
   reason?: string;
 };
-
-/** The steps of finding a cut, in order: the deck's evidence is read, the cards are weighed, and the pick is checked against its text. */
-export const CUT_STEPS = ["reading", "weighing", "checking"] as const;
-export type CutStep = (typeof CUT_STEPS)[number];
 
 /** The included cut as the view draws it. */
 export type FitsCutView = { deckId: string; state: "finding"; step: CutStep; /** How long it has been out, by the server's clock. */ waitedMs?: number } | { deckId: string; state: "failed" } | { deckId: string; state: "found"; oracleId: string; reason: string };

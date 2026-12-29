@@ -12,7 +12,7 @@ import { CUTS_MAX_TOKENS, CUTS_MODEL, TUNING_EFFORT, TUNING_RETRY_FLOOR_MS } fro
 import { retryable } from "../tuning/retry";
 import { LOOK_EFFORT, LOOK_MODEL, LOOK_REPLY_TOKENS, LOOK_TIMEOUT_MS, lookSchema, lookVerdictOf, lookVerdicts, prepareLook } from "../tuning/second-look";
 import { readLookCards } from "../tuning/second-look-read";
-import type { CutStep } from "./fits-read-state";
+import type { CutStep } from "./cut-steps";
 import { FITS_CUT_DEADLINE_MS, FITS_CUT_IN_FULL, FITS_CUT_INPUT_CEILING } from "./fits-read-limits";
 
 /**
