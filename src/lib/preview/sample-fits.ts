@@ -20,6 +20,8 @@ export const DECKS: FitsRead["fits"] = [
   { id: "d4", name: "Goblin Rush", commanders: ["Krenko, Mob Boss"], need: { role: "removal", have: 4, target: 8 }, reason: null, art: img("art_crop", "824b2d73-2151-4e5e-9f05-8f63e2bdcaa9"), size: 100 },
   { id: "d5", name: "Dragon Hoard", commanders: ["The Ur-Dragon"], need: null, reason: null, art: img("art_crop", "10d42b35-844f-4a64-9981-c6118d45e826"), size: 100 },
 ];
+/** A deck that has the card already. */
+export const HOLDS: FitsRead["holds"] = [{ id: "h1", name: "Burn Book", commanders: ["Torbran, Thane of Red Fell"], quantity: 1 }];
 export const PICKS: StoredFitsPick[] = [
   {
     deckId: "d1", planSource: "v2", cut: null, cites: [], parts: [

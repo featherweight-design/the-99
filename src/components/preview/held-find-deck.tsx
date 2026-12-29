@@ -9,7 +9,7 @@ import type { FitsCutView, StoredFitsRead } from "../../lib/swaps/fits-read-stat
 import { maybeCopy } from "../../lib/copy/maybe";
 import { swapToolsCopy } from "../../lib/copy/swap-tools";
 import type { Allowance } from "../../lib/model/allowance-rule";
-import { ASMOR, CARD, CARD_ID, DECKS, FOUND, IMAGES, img, KRATOS, NAMES, PICKS } from "../../lib/preview/sample-fits";
+import { ASMOR, CARD, CARD_ID, DECKS, FOUND, HOLDS, IMAGES, img, KRATOS, NAMES, PICKS } from "../../lib/preview/sample-fits";
 import type { StateOf } from "../../lib/preview/screens";
 import { CardDetailProvider } from "../cards/card-detail-provider";
 import { FitsDoor } from "../cards/fits-door";
@@ -47,7 +47,6 @@ type Held = {
 };
 
 const ONE = DECKS.slice(0, 1);
-const HOLDS: FitsRead["holds"] = [{ id: "h1", name: "Burn Book", commanders: ["Torbran, Thane of Red Fell"], quantity: 1 }];
 const spentFree = { used: 25, nextAt: new Date("2026-12-29T03:48:00Z") };
 const stale = (reason: "deck" | "overview", ...decks: string[]): Held => ({ later: true, stored: { current: false, changed: decks.map((deckId) => ({ deckId, reason })) } });
 const noFit: Partial<StoredFitsRead> = { outcome: "noFit", refunded: true, picks: [] };
