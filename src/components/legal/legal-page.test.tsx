@@ -59,6 +59,16 @@ describe("/ai", () => {
     expect(screen.queryByRole("button")).toBeNull();
     expect(document.body.textContent).not.toMatch(/\{\w+\}/);
   });
+
+  it("leads with where AI is not used, each item in the box", () => {
+    render(<LegalPage doc={aiUseDoc} />);
+    expect(aiUseDoc.sections[0].id).toBe("never");
+    const box = document.querySelector<HTMLElement>("[data-legal-stand]")!;
+    const block = aiUseDoc.sections[0].blocks[0];
+    if (block.kind !== "stand") throw new Error("the first section has lost its box");
+    expect(within(box).getByText(block.line)).toBeTruthy();
+    expect(within(box).getAllByRole("listitem").map((li) => li.textContent)).toEqual(block.items.map((item) => `${item.lead}${item.text}`));
+  });
 });
 
 describe("LegalToc: the section in view", () => {

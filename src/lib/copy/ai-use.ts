@@ -8,6 +8,6 @@ export const aiUseCopy = {
   line: "Written with AI, may be inaccurate",
   /** On Where credits work: the tools do more than write. */
   tools: "Uses AI, may be inaccurate",
-  link: "How we use AI",
+  link: "AI policy",
   href: "/ai",
 } as const;
