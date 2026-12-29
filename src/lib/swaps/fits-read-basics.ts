@@ -15,7 +15,7 @@ import { reportSurvived } from "../sentry/survived";
 /**
  * WHICH BASIC LANDS A FIND A DECK READ MAY CUT (Hugh, 2026-10-12). A basic is the cut only when the
  * deck runs more lands than its land target AND the basic's color is not left short: Improve my mana's
- * rule, `basicCutFair`, called here rather than restated. Every other basic is refused (`cutBasicLand`).
+ * rule, `basicCutFair`, called here rather than restated. Every other basic is held as a locked card is (`readProposedCuts`' `swap`).
  *
  * The figures are Mana Balance's: the land count and each color's sources, read again with one copy of
  * the basic gone, against the panel's Needed. The land target is Mix's land cell. The card coming in is

@@ -12,7 +12,7 @@ import type { Bracket, DeckProfile } from "../profile/types";
  * 2026-10-09). For a deck over 100 cards: the counted facts about it and about each card that could
  * come out. Pure and client-safe: no database, no model call, and NO RANKING. The tier-1 ranking was
  * scored against the cuts Hugh actually made and found 17% of them, 1.1x chance, so the order lives
- * only in `scripts/eval/lib/cuts-ranking.mts`, where the eval reproduces that baseline.
+ * apart (`cuts-ranking.ts`), and is never drawn as a cut.
  *
  * What these facts are for: the hub draws the deck-level ones (roles over target, curve crowding,
  * bracket flags, what is missing) and the model is told all of them, so a cut it proposes can cite a
@@ -93,10 +93,12 @@ export function cutFacts(input: {
   support: CutSupport | null;
   /** The bracket the player declared for the deck, null if none. Decides which flags are facts. */
   declaredBracket: Bracket | null;
+  /** One card is coming in and one must make room for it (Find a deck for it): read as one over, whatever the deck's size. */
+  swap?: true;
 }): CutFacts {
   const { profile, locked, support, declaredBracket } = input;
   const total = profile.counts.total;
-  const over = Math.max(0, total - DECK_SIZE);
+  const over = input.swap ? 1 : Math.max(0, total - DECK_SIZE);
 
   const mix = recommendedMix(profile.skeleton, profile.commanderOracleIds.length > 1, profile.skeleton.roleBasis ?? "classifier");
   const curve = fitSkeleton(profile).curve;

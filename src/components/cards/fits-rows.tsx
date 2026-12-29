@@ -13,6 +13,7 @@ import { MutationError } from "../ui/mutation-error";
 import { held, waiting } from "../ui/pending-mark";
 import { PreviewButton } from "../ui/preview-button";
 import { ArtLayer } from "../ui/art-layer";
+import { ART_CROP_TRIM } from "../ui/art-crop-trim";
 import { CardDetailTrigger } from "./card-detail-context";
 import { ArrowLabel } from "../ui/chevron";
 import { maybeCopy } from "../../lib/copy/maybe";
@@ -200,6 +201,11 @@ export function FitsRows({
         return (
           <div key={deck.id} data-testid="fits-row" className="flex flex-col gap-[5px] py-[10px] border-b border-b-[color:var(--border)] border-[color:var(--border)]">
             <div className="flex items-center gap-[10px] min-w-0">
+              {deck.art ? (
+                <span aria-hidden className={`relative h-[44px] w-[60px] flex-none overflow-hidden rounded-[5px] bg-[color:var(--elevated)] ${ART_CROP_TRIM.box}`}>
+                  <ArtLayer src={deck.art} style={{ backgroundPosition: "50% 25%", ...ART_CROP_TRIM.layer }} />
+                </span>
+              ) : null}
               <DeckName id={deck.id} name={deck.name} inert={inert} className="text-[13.5px] text-[color:var(--fg-body)]" />
               {square}
               {note ? (

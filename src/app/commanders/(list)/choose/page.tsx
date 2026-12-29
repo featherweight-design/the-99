@@ -58,8 +58,8 @@ import { ToolLandingMount } from "../../../../components/discovery/tool-landing-
 import { reportSurvived } from "../../../../lib/sentry/survived";
 
 // *Show 12 more* and an open tab's older figures action post here. The figures themselves have their own route and limit
-// (`/api/choose-figures`).
-export const maxDuration = 120;
+// (`/api/choose-figures`). Card details opens here too, and Find a cut's work runs on past its answer (`FITS_CUT_DEADLINE_MS`, 150 s).
+export const maxDuration = 300;
 
 /** The title's id on a past run, which `PastRunMeta` moves focus to when the run opens. */
 const PAST_TITLE_ID = "past-run-title";

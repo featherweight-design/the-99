@@ -153,6 +153,12 @@ export type FeatureStep = { model: string; inputCeilingTokens: number; maxTokens
 /** The second look over a tuning tool's finished list. */
 const LOOK_STEP: FeatureStep = { model: LOOK_MODEL, inputCeilingTokens: LOOK_INPUT_TOKENS, maxTokens: LOOK_REPLY_TOKENS };
 
+/** Proposed cuts' asks and its second look, which a Find a deck read's included cut makes too. */
+const CUT_STEPS: readonly FeatureStep[] = [
+  ...Array.from({ length: 2 }, () => ({ model: CUTS_MODEL, inputCeilingTokens: 24_000, maxTokens: CUTS_MAX_TOKENS })),
+  LOOK_STEP,
+];
+
 /**
  * Each feature's call, as a reservation prices it before it is made. ONE definition each.
  *
@@ -210,15 +216,17 @@ export const FEATURE_CALLS: Readonly<Record<ModelFeature, {
   // Then one second look over the finished cuts (`second-look.ts`).
   proposed_cuts: {
     model: CUTS_MODEL, inputCeilingTokens: 24_000, maxTokens: CUTS_MAX_TOKENS, callsPerWrite: 3,
-    steps: [
-      ...Array.from({ length: 2 }, () => ({ model: CUTS_MODEL, inputCeilingTokens: 24_000, maxTokens: CUTS_MAX_TOKENS })),
-      LOOK_STEP,
-    ],
+    steps: CUT_STEPS,
   },
   // Find a deck read (eval 2026-10-12, `docs/superpowers/eval/metrics-find-a-deck-read.md`): one
   // call. MEASURED 63,360 input tokens at most on the eval (21 candidates) and 4,257 output; the
   // press refuses a prompt over `FITS_READ_INPUT_CEILING`, so this prices the worst it can settle at.
-  fits_read: { model: FITS_READ_MODEL, inputCeilingTokens: FITS_READ_INPUT_CEILING, maxTokens: FITS_READ_MAX_TOKENS, callsPerWrite: 1 },
+  // Then its included cut (`swaps/fits-cut.ts`), only when the player asks for it: a ledger row of its own at 0 credits under this same
+  // feature. A reservation is priced by feature, so each of the two rows holds the whole press's worst case while it runs.
+  fits_read: {
+    model: FITS_READ_MODEL, inputCeilingTokens: FITS_READ_INPUT_CEILING, maxTokens: FITS_READ_MAX_TOKENS, callsPerWrite: 4,
+    steps: [{ model: FITS_READ_MODEL, inputCeilingTokens: FITS_READ_INPUT_CEILING, maxTokens: FITS_READ_MAX_TOKENS }, ...CUT_STEPS],
+  },
   // Suggested changes v2 (plan 2026-10-27, P1): its own key, so v10's `tuning` row above is untouched. A run is at most FOUR
   // streamed calls (additions, cuts, and one refill each; `runV2`), each priced at N=15's ceiling: ask 23, reply 17,800
   // tokens (`replyCeilingFor`). INPUT: `buildPromptV2` on the two fixture decks (`scripts/fixtures/tuning-pack.json`, 82

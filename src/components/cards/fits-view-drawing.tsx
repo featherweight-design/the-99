@@ -13,13 +13,14 @@ import { colorWords } from "../../lib/copy/color-labels";
 import { creditsCopy } from "../../lib/copy/credits";
 import { swapToolsCopy } from "../../lib/copy/swap-tools";
 import type { FitDeck, FitsRead } from "../../lib/swaps/fits";
+import { DECK_TOTAL } from "../../lib/decks/deck-size";
 import type { FitsReadPanel } from "../../lib/swaps/fits-read-run";
 import { HoverPreviewProvider } from "../decks/hover-preview";
 import { colorsOf, FitsHolds, FitsRows, FitsStapleNote } from "./fits-rows";
 import { CreditButton } from "../ui/credit-button";
 import { CreditsText } from "../ui/credits-text";
 import { FailedBand, NoFitBox, OfferBand, RefusedBand, RunningBand } from "./read-band";
-import { ReadRow, type RowAct } from "./read-row";
+import { ReadRow, type RowAct, type RowCut } from "./read-row";
 import { hasCredit } from "../../lib/model/allowance-rule";
 import { creditCount, creditFirst, creditLineKind, creditSpent, creditStanding, nextLot } from "../../lib/model/credit-line";
 
@@ -116,18 +117,25 @@ export type FitsViewDrawingProps = {
   maybeRefused?: { deckId: string; message: string } | null;
   /** The landing demo: a deck's name is drawn as text, not a link out of the page. */
   inert?: boolean;
+  /** The card's own face, for the swap's incoming side. */
+  cardImage?: string | null;
+  /** The deck whose cut came back empty this visit: its row says so. Any other visit, a failed cut is on offer again. */
+  cutFailedFor?: string | null;
+  /** Find a cut: the read's included one, for this deck. */
+  onFindCut: (deckId: string) => void;
 };
 
 export function FitsViewDrawing({
   card, name, owned, freeNow, countsKnown, panel, list, running, now, runCount, pressFailed, tooBigFor, fresh, foldOpen,
   busy, writing, refused, actFor, announced, bodyReady, restored, leaving, headingRef,
-  onBack, onOpenCard, onPress, onToggleFold, onRetryList, onSwap, onAddRead, onAddFree, onMaybe, maybeFor, maybeRefused = null, inert = false,
+  onBack, onOpenCard, onPress, onToggleFold, onRetryList, onSwap, onAddRead, onAddFree, onMaybe, maybeFor, maybeRefused = null, inert = false, cardImage = null, cutFailedFor = null, onFindCut,
 }: FitsViewDrawingProps) {
+  const deckRow = (deckId: string) => list.read?.fits.find((d) => d.id === deckId) ?? panel?.fits.fits.find((d) => d.id === deckId);
   const deckOf = (deckId: string) => {
-    const row = list.read?.fits.find((d) => d.id === deckId) ?? panel?.fits.fits.find((d) => d.id === deckId);
-    if (row) return { name: row.name, commanders: row.commanders };
+    const row = deckRow(deckId);
+    if (row) return { name: row.name, commanders: row.commanders, art: row.art ?? null };
     const held = list.read?.holds.find((h) => h.id === deckId) ?? panel?.fits.holds.find((h) => h.id === deckId);
-    return { name: held?.name ?? "", commanders: held?.commanders ?? [] };
+    return { name: held?.name ?? "", commanders: held?.commanders ?? [], art: held?.art ?? null };
   };
 
   // ── What the band draws ────────────────────────────────────────────
@@ -178,8 +186,20 @@ export function FitsViewDrawing({
   // under another card's name, which would open the wrong card.
   const named = (id: string) => id === card.oracleId || id in (panel?.names ?? {});
   const nameable = (p: NonNullable<typeof result>["picks"][number]) =>
-    (p.cut === null || named(p.cut)) && p.parts.every((part) => !("card" in part) || named(part.card));
+    p.parts.every((part) => !("card" in part) || named(part.card));
   const rowsShown = result?.picks.filter((p) => nameable(p) && (keptIds.has(p.deckId) || result.resolved.includes(p.deckId) || !!actFor(p.deckId))) ?? [];
+  // The included cut, row by row: on offer until one is found, then drawn on its own deck alone. A deck with room for the card has
+  // nothing to give up, so it is offered none.
+  const theCut = result?.cut ?? null;
+  const cutOn = (deckId: string): RowCut => {
+    if (theCut && theCut.state !== "failed") {
+      if (theCut.deckId !== deckId || (theCut.state === "found" && !named(theCut.oracleId))) return { state: "none" };
+      return theCut.state === "found" ? { state: "found", oracleId: theCut.oracleId, reason: theCut.reason } : { state: "finding" };
+    }
+    if ((deckRow(deckId)?.size ?? DECK_TOTAL) < DECK_TOTAL) return { state: "none" };
+    return { state: theCut?.deckId === deckId && cutFailedFor === deckId ? "failed" : "offer" };
+  };
+  const choosing = !stale && rowsShown.filter((p) => !result?.resolved.includes(p.deckId) && ["offer", "failed"].includes(cutOn(p.deckId).state)).length > 1;
   const staleText = !stale ? null
     : stale.setChanged ? read.staleSet(when(stale.at))
     : stale.changed.length > 1 ? read.staleMany(stale.changed.length, when(stale.at))
@@ -213,6 +233,7 @@ export function FitsViewDrawing({
   const isFresh = (s: { readId: string }) => s.readId === fresh;
 
 
+  const arts = (list.read ?? panel?.fits)?.fits.flatMap((d) => d.art ?? []) ?? [];
   let band = null;
   const noFitBox = noFit ? <NoFitBox
     body={isFresh(noFit) ? (oneDeck ? read.noFitBodyOne(oneDeck, name) : read.noFitBody(noFit.candidates, name)) : read.noFitBodyStored(noFit.candidates, name)}
@@ -221,7 +242,7 @@ export function FitsViewDrawing({
   if (showsBand) {
     if (running !== null) {
       band = <>
-        <RunningBand title={read.running(panel?.view.pending?.candidates ?? runCount ?? candidates, name)} elapsed={clock(now - running)} still={!result && !noFit} />
+        <RunningBand title={read.running(panel?.view.pending?.candidates ?? runCount ?? candidates, name)} arts={arts} elapsed={clock(now - running)} still={!result && !noFit} />
         {noFitBox ? <div className="opacity-[0.72]">{noFitBox}</div> : null}
       </>;
     } else if (tooBig && !failed) band = <RefusedBand head={read.tooBigHead} body={read.tooBigBody} standing={footStanding} />;
@@ -233,6 +254,7 @@ export function FitsViewDrawing({
       band = staleNote;
     } else if (!result) {
       band = <OfferBand
+        arts={arts}
         lead={oneDeck ? read.offerLeadOne(oneDeck, name) : read.offerLead(candidates, name)}
         cardName={name}
         blocked={blocked}
@@ -331,17 +353,18 @@ export function FitsViewDrawing({
                     : read.resultSubStored(when(result.at), result.picks.length, result.candidates)}
               </span>
             </div>
+            {choosing ? <p data-testid="read-cut-line" className="m-0 -mt-[4px] text-[12.5px] leading-[1.5] text-[color:var(--fg-body)] [text-wrap:pretty]">{read.cutOffer}</p> : null}
             {rowsShown.map((p) => {
               const deck = deckOf(p.deckId);
+              const cut = cutOn(p.deckId);
               return (
                 <ReadRow
                   key={p.deckId}
                   deckId={p.deckId}
                   deckName={deck.name}
                   commanders={deck.commanders}
-                  planSource={p.planSource}
                   parts={p.parts}
-                  cut={p.cut}
+                  cut={cut}
                   names={panel?.names ?? {}}
                   images={panel?.images ?? {}}
                   commanderIds={panel?.commanderIds?.[p.deckId] ?? []}
@@ -356,11 +379,14 @@ export function FitsViewDrawing({
                   busy={rowsLocked}
                   refused={refused?.deckId === p.deckId ? refused.kind : null}
                   refusedMessage={refused?.deckId === p.deckId ? refused.message ?? null : null}
-                  onSwap={() => p.cut && onSwap(p.deckId, p.cut, panel?.names[p.cut] ?? "")}
+                  onSwap={() => cut.state === "found" && onSwap(p.deckId, cut.oracleId, panel?.names[cut.oracleId] ?? "")}
                   onAdd={() => onAddRead(p.deckId, deck.name)}
                   onMaybe={onMaybe ? () => onMaybe(p.deckId, "read") : undefined}
                   onOpenCard={onOpenCard}
                   inert={inert}
+                  art={deck.art}
+                  cardImage={cardImage}
+                  onFindCut={() => onFindCut(p.deckId)}
                 />
               );
             })}

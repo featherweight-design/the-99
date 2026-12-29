@@ -19,6 +19,15 @@ describe("cutFacts", () => {
     expect(f.roles.length).toBe(5);
   });
 
+  it("reads a deck of any size as one over for a card coming in", () => {
+    for (const bears of [40, 48, 60]) {
+      const f = facts({ profile: profile({}, deck(bears)), swap: true });
+      expect(f.over).toBe(1);
+      expect(f.total).toBe(52 + bears);
+      expect(f.cards.length).toBeGreaterThan(0);
+    }
+  });
+
   it("counts the commander toward the total (ruling 4)", () => {
     expect(facts()).toMatchObject({ total: 102, over: 2 });
   });

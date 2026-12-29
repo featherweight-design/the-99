@@ -123,7 +123,7 @@ try {
   const pressed = await pressFitsRead(FIXTURE, pick.oracle_id, undefined, FLAGS, "manapool");
   if (!pressed.ok) throw new Error(`press refused: ${pressed.reason}`);
   check("a press on real decks stores the read as current", [pressed.panel.view.stored?.outcome, pressed.panel.view.stored?.current], ["picks", true]);
-  check("with the stub's picks, each with a cut", pressed.panel.view.stored?.picks.every((p) => p.cut !== null), true);
+  check("with the stub's picks, and no cut until one is asked for", [(pressed.panel.view.stored?.picks.length ?? 0) > 0, pressed.panel.view.stored?.picks.every((p) => p.cut === null), pressed.panel.view.stored?.cut], [true, true, null]);
   check("a second press is refused as current, reserving nothing", await pressFitsRead(FIXTURE, pick.oracle_id, undefined, FLAGS, "manapool"), { ok: false, reason: "current" });
 } finally {
   if (e2e) {

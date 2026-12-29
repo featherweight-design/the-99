@@ -225,7 +225,6 @@ for (const name of wanted) {
           plan: plan?.source ?? "none",
           staleOverview: plan?.staleNames ?? [],
           sentence: p.parts.map((x) => ("card" in x ? `[[${cardName.get(x.card) ?? x.card}]]` : "quote" in x ? `"${x.quote}"` : x.text)).join(""),
-          cut: p.cut ? cardName.get(p.cut) ?? p.cut : null,
           cites: p.cites.map((c) => ({ card: cardName.get(c.oracleId) ?? c.oracleId, job: c.job })),
         };
       });

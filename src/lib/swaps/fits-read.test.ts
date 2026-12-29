@@ -10,7 +10,7 @@ import type { Job } from "../labels/types";
 import { id, SUBJECT, KRENKO, card, deck, goblins, kratos, omnath, subject, inputs } from "./fits-read.fixture";
 
 const pick = (over: Partial<FitsReadReply["picks"][number]> = {}): FitsReadReply["picks"][number] => ({
-  deck: "D1", sentence: "Every loyalty turn adds a body for {C1} to double.", cut: "C3", cites: [{ key: "C1", job: "tokens" }], ...over,
+  deck: "D1", sentence: "Every loyalty turn adds a body for {C1} to double.", cites: [{ key: "C1", job: "tokens" }], ...over,
 });
 
 function run(picks: FitsReadReply["picks"], layout: "per-press" | "cached-decks" = "per-press", inp = inputs()) {
@@ -42,7 +42,8 @@ describe("buildFitsReadPrompt", () => {
     expect(p.user).not.toContain("Omnath");
     expect([...p.deckOf]).toEqual([["D1", "deck-goblins"], ["D2", "deck-kratos"]]);
     expect(p.user).toContain("Key cards: C4.");
-    expect(p.user).toContain("Never cut: C5.");
+    // The cut is asked for apart (`fits-cut.ts`), so nothing here speaks of one.
+    expect(`${p.system}\n${p.user}`).not.toMatch(/\bcut\b/i);
   });
   it("cached-decks: every deck in a byte-stable system prompt, the candidates by key in the user message", () => {
     const a = buildFitsReadPrompt(inputs(), "cached-decks");
@@ -57,13 +58,13 @@ describe("buildFitsReadPrompt", () => {
 });
 
 describe("validFitsRead", () => {
-  it("keeps a pick citing a deck card by key, with the cut and cites resolved", () => {
+  it("keeps a pick citing a deck card by key, with its cites resolved and its cut left to the cut step", () => {
     const r = run([pick()]);
     expect(r.drops).toEqual({});
     expect(r.picks).toEqual([{
       deckId: "deck-goblins",
       parts: [{ text: "Every loyalty turn adds a body for " }, { card: KRENKO }, { text: " to double." }],
-      cut: id(12),
+      cut: null,
       cites: [{ oracleId: KRENKO, job: "tokens" }],
     }]);
   });
@@ -77,14 +78,13 @@ describe("validFitsRead", () => {
   it("1: drops a deck key never shown, a shown non-candidate, and a repeat", () => {
     expect(run([pick({ deck: "D9" })]).drops).toEqual({ unknownDeck: 1 });
     // Cached layout shows Omnath (D3) but it is not a candidate.
-    expect(run([pick({ deck: "D3", sentence: "Lands {C9} love it.", cut: null, cites: [] })], "cached-decks").drops).toEqual({ notCandidate: 1 });
+    expect(run([pick({ deck: "D3", sentence: "Lands {C9} love it.", cites: [] })], "cached-decks").drops).toEqual({ notCandidate: 1 });
     expect(run([pick(), pick()]).drops).toEqual({ duplicateDeck: 1 });
   });
 
-  it("2: drops a card key from another deck, in the sentence, the cut or a cite, or by name", () => {
+  it("2: drops a card key from another deck, in the sentence or a cite, or by name", () => {
     // C6 is Kratos, D2's commander.
     expect(run([pick({ sentence: "Pairs with {C6}." })]).drops).toEqual({ cardOutsideDeck: 1 });
-    expect(run([pick({ cut: "C7" })]).drops).toEqual({ cardOutsideDeck: 1 });
     expect(run([pick({ cites: [{ key: "C7", job: "spellslinger" }] })]).drops).toEqual({ cardOutsideDeck: 1 });
     expect(run([pick({ sentence: "With {C1} and Guttersnipe it drains." })]).drops).toEqual({ cardOutsideDeck: 1 });
     // The card itself may be named by key.
@@ -101,22 +101,6 @@ describe("validFitsRead", () => {
     expect(run([pick({ sentence: "With {C1} and Guttersnipe's drain." })]).drops).toEqual({ cardOutsideDeck: 1 });
   });
 
-  it("3: drops a cut that is the commander, the card, a Key card, a never-cut card", () => {
-    expect(run([pick({ cut: "C1" })]).drops).toEqual({ cutCommander: 1 });
-    expect(run([pick({ cut: "C9" })]).drops).toEqual({ cutSelf: 1 });
-    expect(run([pick({ cut: "C4" })]).drops).toEqual({ cutKeyCard: 1 });
-    expect(run([pick({ cut: "C5" })]).drops).toEqual({ cutLocked: 1 });
-  });
-
-  it("8: drops a missing cut when the deck holds a card that may be cut, and keeps one when none may", () => {
-    expect(run([pick({ cut: null })]).drops).toEqual({ noCut: 1 });
-    expect(run([pick({ cut: " " })]).drops).toEqual({ noCut: 1 });
-    // Goblins' list without Goblin Instigator and Skirk Prospector: a Key card and a locked Mountain.
-    const base = inputs();
-    const only = { ...base, decks: [{ ...base.decks[0], list: base.decks[0].list.filter((c) => c.oracleId !== id(11) && c.oracleId !== id(12)) }, ...base.decks.slice(1)] };
-    expect(run([pick({ sentence: "Every loyalty turn adds a body for {C1} to double.", cut: null, cites: [] })], "per-press", only).drops).toEqual({});
-  });
-
   it("7: drops a keyword credited to a card whose text and keywords lack it, and keeps a true one", () => {
     const base = inputs();
     const flyer = { ...base.decks[0].list[0], oracleText: "Flying. When this enters, create a Goblin.", keywords: ["Flying"] };
@@ -131,43 +115,6 @@ describe("validFitsRead", () => {
     const twin = { ...flyer, oracleId: id(99) };
     const shared = { ...withFirst(ground), decks: [...withFirst(ground).decks.slice(0, 1), { ...kratos, list: [twin, ...kratos.list] }, omnath] };
     expect(run([line], "per-press", shared).drops).toEqual({ keywordClaim: 1 });
-  });
-
-  it("3: drops a basic land as the cut, which changes the mana rather than the plan", () => {
-    const base = inputs();
-    const forest = { oracleId: id(15), name: "Forest", typeLine: "Basic Land — Forest", kinds: [] };
-    const inp = { ...base, decks: [{ ...base.decks[0], list: [...base.decks[0].list, forest] }, ...base.decks.slice(1)] };
-    // C-keys follow the blocks: find the Forest's key from the prompt itself.
-    const prompt = buildFitsReadPrompt(inp, "per-press");
-    const key = [...prompt.cardOf.entries()].find(([, v]) => v === id(15))![0];
-    expect(validFitsRead({ reply: { picks: [pick({ cut: key })] }, prompt, inputs: inp }).drops).toEqual({ cutBasicLand: 1 });
-  });
-
-  it("3: keeps a basic as the cut where the deck can spare it, and only in that deck (Hugh, 2026-10-12)", () => {
-    const base = inputs();
-    const forest = { oracleId: id(15), name: "Forest", typeLine: "Basic Land — Forest", kinds: [] };
-    const decks = [{ ...base.decks[0], list: [...base.decks[0].list, forest] }, { ...base.decks[1], list: [...base.decks[1].list, forest] }, ...base.decks.slice(2)];
-    const spared = { ...base, decks, candidates: [{ ...base.candidates[0], basicCuts: [id(15)] }, base.candidates[1]] };
-    const prompt = buildFitsReadPrompt(spared, "per-press");
-    const key = [...prompt.cardOf.entries()].find(([, v]) => v === id(15))![0];
-    // The rule is stated, and each candidate's line says which basics, if any, it can spare.
-    expect(prompt.system).toContain("never a basic land unless that deck's candidate line names it");
-    expect(prompt.user).toContain(`D1: has 2 draw cards against a target of 5; no inclusion figure is recorded for the card with this commander; basic lands it can spare: ${key}.`);
-    expect(prompt.user).toContain("D2: has 2 draw cards against a target of 5; no inclusion figure is recorded for the card with this commander; no basic land to spare.");
-    expect(validFitsRead({ reply: { picks: [pick({ cut: key })] }, prompt, inputs: spared })).toMatchObject({ drops: {}, picks: [{ cut: id(15) }] });
-    // The same basic, in the deck that cannot spare it, is refused as before.
-    expect(validFitsRead({ reply: { picks: [pick({ deck: "D2", sentence: "{C8} pairs with {C7}.", cut: key, cites: [] })] }, prompt, inputs: spared }).drops).toEqual({ cutBasicLand: 1 });
-  });
-
-  it("8: a spare basic counts as a card that may be cut, so a pick without a cut is refused", () => {
-    const base = inputs(["deck-omnath"]);
-    const forest = { oracleId: id(15), name: "Forest", typeLine: "Basic Land — Forest", kinds: [] };
-    const only = { ...base.decks[2], list: [forest], plan: { source: "v2" as const, text: "Lands matter." } };
-    const at = (basicCuts?: string[]) => ({ ...base, decks: [base.decks[0], base.decks[1], only], candidates: [{ ...base.candidates[0], ...(basicCuts ? { basicCuts } : {}) }] });
-    const line = { deck: "D1", sentence: "{C1} grows with each land.", cut: null, cites: [] };
-    const read = (inp: ReturnType<typeof at>) => validFitsRead({ reply: { picks: [line] }, prompt: buildFitsReadPrompt(inp, "per-press"), inputs: inp });
-    expect(read(at()).drops).toEqual({});
-    expect(read(at([id(15)])).drops).toEqual({ noCut: 1 });
   });
 
   it("4: drops a quote the deck's plan does not hold", () => {
@@ -213,7 +160,7 @@ describe("validFitsRead", () => {
     const decks = Array.from({ length: FITS_READ_TOP + 1 }, (_, i) => deck(`d${i}`, `Cmd ${i}`, id(100 + i), [card(200 + i, `Card ${i}`)]));
     const inp: FitsReadInputs = { card: subject, decks, candidates: decks.map((d) => ({ deckId: d.deckId, need: null, inclusion: null })) };
     const prompt = buildFitsReadPrompt(inp, "per-press");
-    const picks = decks.map((_, i) => pick({ deck: `D${i + 1}`, sentence: `Feeds {C${2 * i + 1}}.`, cut: `C${2 * i + 2}`, cites: [] }));
+    const picks = decks.map((_, i) => pick({ deck: `D${i + 1}`, sentence: `Feeds {C${2 * i + 1}}.`, cites: [] }));
     const r = validFitsRead({ reply: { picks }, prompt, inputs: inp });
     expect(r.picks).toHaveLength(FITS_READ_TOP);
     expect(r.drops).toEqual({ tooMany: 1 });

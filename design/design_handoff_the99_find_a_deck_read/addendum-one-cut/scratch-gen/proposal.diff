@@ -1,0 +1,505 @@
+diff -ru base/src/components/cards/fits-rows.tsx prop/src/components/cards/fits-rows.tsx
+--- base/src/components/cards/fits-rows.tsx	2026-12-28 22:13:38.000000000 +0000
++++ prop/src/components/cards/fits-rows.tsx	2026-12-29 00:01:37.640073355 +0000
+@@ -4,6 +4,7 @@
+ // the decks that already hold the card, and the staple note. Split out of `fits-picker.tsx` so the demo draws them without
+ // the picker's read or its server actions; the picker and Find a deck's view both draw these, so they cannot drift.
+ // `fits-picker.tsx` and `fits-view-drawing.tsx` import them from here.
++import { ART_CROP_TRIM } from "../ui/art-crop-trim";
+ import Link from "next/link";
+ 
+ import { colorWords } from "../../lib/copy/color-labels";
+@@ -143,8 +144,10 @@
+ 
+ /** The decks that could take the card, in the order the read gave them, each with its Add. */
+ export function FitsRows({
+-  rows, staple, cardName, freeNow, busy, refused, noteFor, onAdd, maybeFor, onMaybe, maybeRefused = null, onOpenCard, inert = false,
++  rows, staple, cardName, freeNow, busy, refused, noteFor, onAdd, maybeFor, onMaybe, maybeRefused = null, onOpenCard, inert = false, artFor,
+ }: {
++  /** Proposal: the deck's commander art. */
++  artFor?: (deckId: string) => string | null;
+   rows: FitDeck[];
+   staple: boolean;
+   cardName: string;
+@@ -200,6 +203,11 @@
+         return (
+           <div key={deck.id} data-testid="fits-row" className="flex flex-col gap-[5px] py-[10px] border-b border-b-[color:var(--border)] border-[color:var(--border)]">
+             <div className="flex items-center gap-[10px] min-w-0">
++              {artFor ? (
++                <span aria-hidden className={`relative h-[44px] w-[60px] flex-none overflow-hidden rounded-[5px] bg-[color:var(--elevated)] ${ART_CROP_TRIM.box}`}>
++                  {artFor(deck.id) ? <ArtLayer src={artFor(deck.id)!} style={{ backgroundPosition: "50% 25%", ...ART_CROP_TRIM.layer }} /> : null}
++                </span>
++              ) : null}
+               <DeckName id={deck.id} name={deck.name} inert={inert} className="text-[13.5px] text-[color:var(--fg-body)]" />
+               {square}
+               {note ? (
+diff -ru base/src/components/cards/fits-view-drawing.tsx prop/src/components/cards/fits-view-drawing.tsx
+--- base/src/components/cards/fits-view-drawing.tsx	2026-12-28 22:13:38.000000000 +0000
++++ prop/src/components/cards/fits-view-drawing.tsx	2026-12-29 00:18:42.975887557 +0000
+@@ -116,12 +116,19 @@
+   maybeRefused?: { deckId: string; message: string } | null;
+   /** The landing demo: a deck's name is drawn as text, not a link out of the page. */
+   inert?: boolean;
++  /** Proposal: the included cut. */
++  cutFor?: (deckId: string) => { state: "offer" | "finding" | "failed" | "found" | "none"; reason?: string };
++  /** The deck the included cut went to, by name; null while it is unused. */
++  cutUsedOn?: string | null;
++  artFor?: (deckId: string) => string | null;
++  cardImage?: string | null;
++  onFindCut?: (deckId: string) => void;
+ };
+ 
+ export function FitsViewDrawing({
+   card, name, owned, freeNow, countsKnown, panel, list, running, now, runCount, pressFailed, tooBigFor, fresh, foldOpen,
+   busy, writing, refused, actFor, announced, bodyReady, restored, leaving, headingRef,
+-  onBack, onOpenCard, onPress, onToggleFold, onRetryList, onSwap, onAddRead, onAddFree, onMaybe, maybeFor, maybeRefused = null, inert = false,
++  onBack, onOpenCard, onPress, onToggleFold, onRetryList, onSwap, onAddRead, onAddFree, onMaybe, maybeFor, maybeRefused = null, inert = false, cutFor, cutUsedOn = null, artFor, cardImage = null, onFindCut,
+ }: FitsViewDrawingProps) {
+   const deckOf = (deckId: string) => {
+     const row = list.read?.fits.find((d) => d.id === deckId) ?? panel?.fits.fits.find((d) => d.id === deckId);
+@@ -213,6 +220,7 @@
+   const isFresh = (s: { readId: string }) => s.readId === fresh;
+ 
+ 
++  const arts = artFor ? (list.read ?? panel?.fits)?.fits.flatMap((d) => artFor(d.id) ?? []) ?? [] : [];
+   let band = null;
+   const noFitBox = noFit ? <NoFitBox
+     body={isFresh(noFit) ? (oneDeck ? read.noFitBodyOne(oneDeck, name) : read.noFitBody(noFit.candidates, name)) : read.noFitBodyStored(noFit.candidates, name)}
+@@ -221,7 +229,7 @@
+   if (showsBand) {
+     if (running !== null) {
+       band = <>
+-        <RunningBand title={read.running(panel?.view.pending?.candidates ?? runCount ?? candidates, name)} elapsed={clock(now - running)} still={!result && !noFit} />
++        <RunningBand title={read.running(panel?.view.pending?.candidates ?? runCount ?? candidates, name)} arts={arts} elapsed={clock(now - running)} still={!result && !noFit} />
+         {noFitBox ? <div className="opacity-[0.72]">{noFitBox}</div> : null}
+       </>;
+     } else if (tooBig && !failed) band = <RefusedBand head={read.tooBigHead} body={read.tooBigBody} standing={footStanding} />;
+@@ -233,6 +241,7 @@
+       band = staleNote;
+     } else if (!result) {
+       band = <OfferBand
++        arts={arts}
+         lead={oneDeck ? read.offerLeadOne(oneDeck, name) : read.offerLead(candidates, name)}
+         cardName={name}
+         blocked={blocked}
+@@ -277,6 +286,7 @@
+       maybeRefused={maybeRefused}
+       onOpenCard={onOpenCard}
+       inert={inert}
++      artFor={artFor}
+     />
+   ) : null;
+ 
+@@ -331,6 +341,7 @@
+                     : read.resultSubStored(when(result.at), result.picks.length, result.candidates)}
+               </span>
+             </div>
++            {cutFor && !cutUsedOn ? <p data-testid="read-cut-line" className="m-0 -mt-[4px] text-[12.5px] leading-[1.5] text-[color:var(--fg-body)] [text-wrap:pretty]">{read.cutOffer}</p> : null}
+             {rowsShown.map((p) => {
+               const deck = deckOf(p.deckId);
+               return (
+@@ -361,6 +372,11 @@
+                   onMaybe={onMaybe ? () => onMaybe(p.deckId, "read") : undefined}
+                   onOpenCard={onOpenCard}
+                   inert={inert}
++                  art={artFor?.(p.deckId) ?? null}
++                  cardImage={cardImage}
++                  cutState={cutFor?.(p.deckId).state ?? "none"}
++                  cutReason={cutFor?.(p.deckId).reason ?? null}
++                  onFindCut={() => onFindCut?.(p.deckId)}
+                 />
+               );
+             })}
+diff -ru base/src/components/cards/read-band.tsx prop/src/components/cards/read-band.tsx
+--- base/src/components/cards/read-band.tsx	2026-12-28 22:13:38.000000000 +0000
++++ prop/src/components/cards/read-band.tsx	2026-12-29 00:02:06.455864408 +0000
+@@ -8,10 +8,27 @@
+ import { swapToolsCopy } from "../../lib/copy/swap-tools";
+ import { CreditButton, FailMark } from "../ui/credit-button";
+ import { CreditsText } from "../ui/credits-text";
++import { ArtLayer } from "../ui/art-layer";
++import { ART_CROP_TRIM } from "../ui/art-crop-trim";
+ import { useAiSweepRef } from "../ui/use-ai-sweep";
+ 
+ const copy = swapToolsCopy.fits.read;
+ 
++/** Proposal: the commanders of the decks the card could go in, as one strip of art. */
++export function DeckArtStrip({ arts, breathing = false }: { arts: readonly string[]; breathing?: boolean }) {
++  if (arts.length === 0) return null;
++  const shown = arts.slice(0, 5);
++  return (
++    <div aria-hidden className={`flex h-[72px] gap-[4px] overflow-hidden rounded-[7px] md:h-[84px] ${breathing ? "anim-skeleton" : ""}`}>
++      {shown.map((src, i) => (
++        <span key={i} className={`relative min-w-0 flex-1 overflow-hidden rounded-[4px] bg-[color:var(--elevated)] ${ART_CROP_TRIM.box}`}>
++          <ArtLayer src={src} style={{ backgroundPosition: "50% 25%", ...ART_CROP_TRIM.layer }} />
++        </span>
++      ))}
++    </div>
++  );
++}
++
+ function Band({ children, accent = false, testId }: { children: ReactNode; accent?: boolean; testId: string }) {
+   const sweepRef = useAiSweepRef();
+   return (
+@@ -31,7 +48,8 @@
+ );
+ 
+ /** P1, P1a, P1c, P8: the offer. Spent or the owner's share used, the press is off and its segment goes. */
+-export function OfferBand({ lead, cardName, blocked, spent, closed = false, standing, onPress }: {
++export function OfferBand({ lead, cardName, blocked, spent, closed = false, standing, onPress, arts = [] }: {
++  arts?: readonly string[];
+   lead: string; cardName: string; blocked: boolean; spent: boolean;
+   /** The owner's share used: the press is off and its segment goes, as when spent. */
+   closed?: boolean;
+@@ -39,6 +57,7 @@
+ }) {
+   return (
+     <Band testId="read-band-offer">
++      <DeckArtStrip arts={arts} />
+       <p className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-body)] [text-wrap:pretty]">{lead}</p>
+       <div className="flex">
+         <CreditButton
+@@ -57,7 +76,8 @@
+ }
+ 
+ /** P2: running. Still rows hold the read's place; no Stop (the run outlives the view, lock 5). */
+-export function RunningBand({ title, elapsed, still = true }: {
++export function RunningBand({ title, elapsed, still = true, arts = [] }: {
++  arts?: readonly string[];
+   title: string; elapsed: string;
+   /** Still rows hold the read's place on a first read; a Read again keeps the old read drawn instead. */
+   still?: boolean;
+@@ -65,6 +85,7 @@
+   return (
+     <>
+       <Band testId="read-band-running" accent>
++        <DeckArtStrip arts={arts} />
+         <p className="m-0 flex items-center gap-[8px] text-[13.5px] font-semibold text-[color:var(--fg)]">
+           <span aria-hidden className="w-[7px] h-[7px] flex-none rounded-full bg-[color:var(--accent)]" />
+           {title}
+@@ -74,7 +95,8 @@
+       </Band>
+       {still ? <div aria-hidden data-testid="read-skeleton" className="anim-skeleton flex flex-col gap-[10px]">
+         {[0, 1, 2].map((i) => (
+-          <div key={i} className="flex flex-col gap-[8px] rounded-[9px] p-[12px] border border-solid border-[color:var(--border)]" style={{ background: "var(--surface-sunken)" }}>
++          <div key={i} className="flex flex-col gap-[8px] overflow-hidden rounded-[9px] p-[12px] border border-solid border-[color:var(--border)]" style={{ background: "var(--surface-sunken)" }}>
++            <span className="-mx-[12px] -mt-[12px] h-[96px]" style={{ background: "var(--elevated)" }} />
+             <span className="h-[10px] w-[42%] rounded-[3px]" style={{ background: "var(--elevated)" }} />
+             <span className="h-[8px] w-[88%] rounded-[3px]" style={{ background: "var(--surface-raised)" }} />
+             <span className="h-[8px] w-[70%] rounded-[3px]" style={{ background: "var(--surface-raised)" }} />
+diff -ru base/src/components/cards/read-row.tsx prop/src/components/cards/read-row.tsx
+--- base/src/components/cards/read-row.tsx	2026-12-28 22:13:38.000000000 +0000
++++ prop/src/components/cards/read-row.tsx	2026-12-29 00:18:52.080351403 +0000
+@@ -14,7 +14,9 @@
+ import { PendingReporter } from "../shell/pending-reporter";
+ import { held } from "../ui/pending-mark";
+ import { PreviewButton } from "../ui/preview-button";
+-import { ArrowLabel } from "../ui/chevron";
++import { ArtLayer } from "../ui/art-layer";
++import { ART_CROP_TRIM } from "../ui/art-crop-trim";
++import { LineShape, LoadingShapes } from "../ui/loading-shapes";
+ import { maybeCopy } from "../../lib/copy/maybe";
+ import { MaybeMark } from "../decks/maybe-mark";
+ 
+@@ -43,8 +45,14 @@
+ }
+ 
+ export function ReadRow({
+-  deckId, deckName, commanders, commanderIds = [], planSource, parts, cut, names, images = {}, readCard = null, cardName, freeNow, act, settled = false, changed = null, busy, refused, refusedMessage = null, onSwap, onAdd, onMaybe, onOpenCard, inert = false,
++  deckId, deckName, commanders, commanderIds = [], planSource, parts, cut, names, images = {}, readCard = null, cardName, freeNow, act, settled = false, changed = null, busy, refused, refusedMessage = null, onSwap, onAdd, onMaybe, onOpenCard, inert = false, art = null, cardImage = null, cutState = "none", cutReason = null, onFindCut,
+ }: {
++  art?: string | null;
++  /** The incoming card's face. */
++  cardImage?: string | null;
++  cutState?: "offer" | "finding" | "failed" | "found" | "none";
++  cutReason?: string | null;
++  onFindCut?: () => void;
+   deckId: string;
+   deckName: string;
+   commanders: string[];
+@@ -87,7 +95,6 @@
+   const cutName = cut ? names[cut] ?? null : null;
+   const toBuy = freeNow === 0;
+   const artOf = (id: string) => (id === readCard ? null : images[id] ?? null);
+-  const plan = copy.planFrom[planSource];
+   const named = commanderIds.length === commanders.length && commanders.length > 0;
+   const commanderLine = named ? (
+     <>
+@@ -97,11 +104,10 @@
+           <Mark id={commanderIds[i]} name={c} imageUri={artOf(commanderIds[i])} onOpenCard={onOpenCard} className="inline bg-transparent border-0 p-0 cursor-pointer text-left font-[inherit] text-[length:inherit] leading-[inherit] text-[color:inherit] [border-bottom:1px_dotted_var(--border-strong)]" />
+         </span>
+       ))}
+-      {plan ? ` · ${plan}` : null}
+     </>
+-  ) : [commanders.join(" & "), plan].filter(Boolean).join(" · ");
++  ) : commanders.join(" & ");
+   const actionBase =
+-    "inline-flex items-center justify-center h-[44px] rounded-[8px] px-[12px] text-[13px] leading-none whitespace-nowrap cursor-pointer border border-solid disabled:cursor-default aria-disabled:cursor-default md:h-[32px] md:rounded-[7px] md:text-[12.5px]";
++    "inline-flex items-center justify-center h-[44px] rounded-[8px] px-[12px] text-[13px] leading-none whitespace-nowrap cursor-pointer border border-solid disabled:cursor-default aria-disabled:cursor-default md:h-[32px] md:rounded-[7px] md:px-[10px] md:text-[12.5px]";
+   const swapOff = added || parked || !cut || settled || changed !== null;
+   const addOff = swapped || parked || settled || changed !== null;
+   const detail = useCardDetailActionsIfAny();
+@@ -124,126 +130,140 @@
+       ? "bg-transparent border-[color:var(--border-strong)] text-[color:var(--fg-locked)] opacity-50 font-medium"
+       : "bg-transparent border-[color:var(--border-strong)] text-[color:var(--fg-body)] font-medium";
+ 
++  const staged = cutState === "finding" || (cutState === "found" && !!cutName);
++  const slot = "relative block w-[116px] md:w-[136px] aspect-[63/88] flex-none overflow-hidden rounded-[7px]";
++  const face = (id: string, label: string, src: string | null, extra: string) => (
++    <button type="button" onClick={() => onOpenCard(id)} aria-label={label} className={`${slot} cursor-pointer border-0 bg-[color:var(--elevated)] p-0 shadow-[0_8px_22px_rgba(0,0,0,.55)] ${extra}`}>
++      {src ? <ArtLayer src={src} /> : null}
++    </button>
++  );
++  const tag = "font-mono text-[9.5px] uppercase tracking-[0.12em] text-[color:var(--fg)]";
++  const primary = "col-span-2 md:col-span-1";
+   return (
+     <article
+       data-testid="read-row"
+-      className={`flex flex-col gap-[9px] rounded-[9px] p-[12px] md:px-[14px] ${changed ? "opacity-[0.72]" : ""}`}
++      className={`flex flex-col overflow-hidden rounded-[10px] ${changed ? "opacity-[0.72]" : ""}`}
+       style={{ background: "var(--surface-sunken)", border: `1px solid ${swapped ? "var(--accent)" : "var(--border)"}` }}
+     >
+-      {changed ? (
+-        <span data-testid="read-row-changed" className="self-start rounded-full px-[8px] py-[2px] font-mono text-[9.5px] uppercase tracking-[0.1em] text-[color:var(--fg-muted)] border border-dashed border-[color:var(--border-dashed)]">
+-          {changed === "overview" ? copy.changedTagOverview : copy.changedTag}
++      {/* The deck's commander, and over it the two cards of the swap once a cut is asked for. */}
++      <div className="relative flex flex-col justify-end">
++        <span aria-hidden className={`absolute inset-0 overflow-hidden bg-[color:var(--elevated)] ${ART_CROP_TRIM.box}`}>
++          {art ? <ArtLayer src={art} style={{ backgroundPosition: "50% 3%", ...ART_CROP_TRIM.layer }} /> : null}
+         </span>
+-      ) : null}
+-      <div className="flex flex-col gap-[3px] min-w-0">
+-        {inert ? (
+-          <span className="self-start max-w-full truncate text-[13.5px] font-semibold text-[color:var(--fg)]">{deckName}</span>
+-        ) : (
+-          <Link
+-            href={`/decks/${deckId}`}
+-            aria-label={swapToolsCopy.fits.deckLinkAria(deckName)}
+-            className="self-start max-w-full truncate text-[13.5px] font-semibold text-[color:var(--fg)] underline underline-offset-2 decoration-[color:var(--border-strong)]"
+-          >
+-            {deckName}
+-          </Link>
+-        )}
+-        <span data-testid="read-row-source" className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">{commanderLine}</span>
++        <span aria-hidden className="absolute inset-0" style={{ background: staged
++          ? "linear-gradient(to bottom, color-mix(in srgb, var(--surface-sunken) 38%, transparent), color-mix(in srgb, var(--surface-sunken) 62%, transparent) 62%, var(--surface-sunken) 97%)"
++          : "linear-gradient(to bottom, transparent 12%, color-mix(in srgb, var(--surface-sunken) 72%, transparent) 58%, var(--surface-sunken) 98%)" }} />
++        {staged ? (
++          <div data-testid="read-row-swap" className="relative flex items-center justify-center gap-[14px] pt-[16px] pb-[4px] md:gap-[20px]">
++            <span className="flex flex-col items-center gap-[7px]">
++              {cutState === "finding" ? (
++                <span className={`${slot} border border-solid border-[color:var(--border-strong)] bg-[color:var(--elevated)]`}>
++                  <span aria-hidden className="anim-skeleton absolute inset-[7px] flex flex-col gap-[6px]">
++                    <span className="h-[9%] rounded-[3px] bg-[color:var(--border-strong)]" />
++                    <span className="h-[46%] rounded-[3px] bg-[color:var(--border-strong)]" />
++                    <span className="h-[7%] w-[70%] rounded-[3px] bg-[color:var(--border-strong)]" />
++                    <span className="flex-1 rounded-[3px] bg-[color:var(--border-strong)]" />
++                  </span>
++                </span>
++              ) : face(cut!, cutName!, artOf(cut!), swapped ? "grayscale outline-dashed outline-1 outline-[color:var(--border-dashed)]" : "")}
++              <span className={tag}>{copy.goesOut}</span>
++            </span>
++            <span aria-hidden className="mb-[20px] flex size-[34px] flex-none items-center justify-center rounded-full border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-sunken)] font-mono text-[15px] text-[color:var(--fg)]">{"→"}</span>
++            <span className="flex flex-col items-center gap-[7px]">
++              {face(readCard ?? "", cardName, cardImage, swapped ? "outline-solid outline-2 outline-[color:var(--accent)]" : "")}
++              <span className={tag}>{copy.comesIn}</span>
++            </span>
++          </div>
++        ) : <span aria-hidden className="block h-[78px] md:h-[84px]" />}
++        <div className="relative flex min-w-0 flex-col gap-[3px] px-[12px] pt-[6px] pb-[8px] md:px-[14px]">
++          {changed ? (
++            <span data-testid="read-row-changed" className="self-start rounded-full px-[8px] py-[2px] font-mono text-[9.5px] uppercase tracking-[0.1em] text-[color:var(--fg-muted)] border border-dashed border-[color:var(--border-dashed)]">
++              {changed === "overview" ? copy.changedTagOverview : copy.changedTag}
++            </span>
++          ) : null}
++          {inert ? (
++            <span className="self-start max-w-full truncate text-[15px] font-semibold text-[color:var(--fg)]">{deckName}</span>
++          ) : (
++            <Link href={`/decks/${deckId}`} aria-label={swapToolsCopy.fits.deckLinkAria(deckName)} className="self-start max-w-full truncate text-[15px] font-semibold text-[color:var(--fg)] underline underline-offset-2 decoration-[color:var(--border-strong)]">
++              {deckName}
++            </Link>
++          )}
++          <span data-testid="read-row-source" className="font-mono text-[10.5px] text-[color:var(--fg-muted)]">{commanderLine}</span>
++        </div>
+       </div>
+ 
++      <div className="flex flex-col gap-[10px] px-[12px] pb-[12px] md:px-[14px] md:pb-[14px]">
+       <p data-testid="read-row-sentence" className="m-0 text-[13px] leading-[1.6] text-[color:var(--fg-body)] [text-wrap:pretty]">
+         {parts.map((p, i) =>
+           "card" in p
+             ? <Mark key={i} id={p.card} name={names[p.card] ?? cardName} imageUri={artOf(p.card)} onOpenCard={onOpenCard} />
+             : "quote" in p
+-              ? <span key={i}>{`“${p.quote}”`}</span>
++              ? <span key={i}>{`\u201c${p.quote}\u201d`}</span>
+               : <span key={i}>{p.text}</span>,
+         )}
+       </p>
+ 
+-      {cut && cutName ? (
+-        <div className="flex flex-wrap items-baseline gap-x-[8px] gap-y-[2px] pt-[8px] border-t border-solid border-[color:var(--border)]">
+-          <span className="font-mono text-[9.5px] tracking-[0.12em] uppercase text-[color:var(--fg-locked)]">{copy.cutLabel}</span>
+-          <span className={swapped ? "line-through decoration-[color:var(--fg-muted)]" : ""}>
+-            <Mark
+-              id={cut}
+-              name={cutName}
+-              imageUri={artOf(cut)}
+-              onOpenCard={onOpenCard}
+-              className="inline bg-transparent border-0 p-0 cursor-pointer text-left text-[12.5px] font-semibold text-[color:var(--fg)] [border-bottom:1px_dotted_var(--accent)]"
+-            />
+-          </span>
+-          <span className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">
+-            {parked ? null : swapped ? copy.cutNoteSwapped : added ? copy.cutNoteAdded : changed === "deck" ? copy.cutNoteChanged : settled ? null : copy.cutNote}
+-          </span>
+-        </div>
+-      ) : null}
+-
+-      {sourceNote ? (
+-        <p data-testid="read-row-source-note" className="m-0 flex flex-wrap gap-x-[8px] gap-y-[4px] text-[12px] leading-[1.5] text-[color:var(--fg-muted)]">
+-          <span>{sourceNote.note}</span>
+-          {/* Points, never runs (addendum): the Overview is its own credit, on the deck's Analysis tab.
+-              The dialog closes first, so the deck page is what the reader lands on. */}
+-          {inert ? null : (
+-            <Link
+-              href={analysisHref}
+-              onClick={() => detail?.close()}
+-              className="whitespace-nowrap text-[color:var(--accent-text)] [border-bottom:1px_solid_var(--accent-shadow)]"
+-            >
+-              <ArrowLabel>{sourceNote.link}</ArrowLabel>
+-              <PendingReporter href={analysisHref} />
+-            </Link>
++      {staged ? (
++        <div className="min-h-[74px] border-t border-solid border-[color:var(--border)] pt-[9px]">
++          {cutState === "finding" ? (
++            <LoadingShapes label={copy.findingCut(deckName)} className="flex flex-col gap-[2px]">
++              <span className="flex items-center gap-[8px]">
++                <span className="font-mono text-[9.5px] tracking-[0.12em] uppercase text-[color:var(--fg-locked)]">{copy.cutLabel}</span>
++                <LineShape w={96} line={22} />
++              </span>
++              <LineShape w="94%" h={8} line={19} />
++              <LineShape w="58%" h={8} line={19} />
++            </LoadingShapes>
++          ) : (
++            <div className="flex flex-wrap items-baseline gap-x-[8px] gap-y-[2px]">
++              <span className="font-mono text-[9.5px] tracking-[0.12em] uppercase text-[color:var(--fg-locked)]">{copy.cutLabel}</span>
++              <span className={swapped ? "line-through decoration-[color:var(--fg-muted)]" : ""}>
++                <Mark id={cut!} name={cutName!} imageUri={artOf(cut!)} onOpenCard={onOpenCard} className="inline bg-transparent border-0 p-0 cursor-pointer text-left text-[13px] font-semibold text-[color:var(--fg)] [border-bottom:1px_dotted_var(--accent)]" />
++              </span>
++              {swapped ? <span className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">{copy.cutNoteSwapped}</span> : null}
++              {cutReason && !swapped ? <p data-testid="read-row-cut-reason" className="m-0 basis-full text-[12.5px] leading-[1.5] text-[color:var(--fg-body)] [text-wrap:pretty]">{cutReason}</p> : null}
++            </div>
+           )}
+-        </p>
++        </div>
+       ) : null}
+ 
+-      <div className="grid grid-cols-2 gap-[8px] md:flex md:flex-wrap md:items-center">
+-        <button
+-          type="button"
+-          onClick={() => (busy ? undefined : onSwap())}
+-          disabled={swapOff && !swapped}
+-          {...held(busy)}
+-          aria-pressed={swapped}
+-          aria-label={cutName ? (swapped ? copy.swappedAria(cardName, deckName, cutName) : copy.swapInAria(cardName, deckName, cutName)) : undefined}
+-          className={`${actionBase} ${swapClass}`}
+-        >
+-          {swapped ? copy.swapped : toBuy ? copy.swapInToBuy : copy.swapIn}
+-        </button>
+-        <button
+-          type="button"
+-          onClick={() => (busy ? undefined : onAdd())}
+-          disabled={addOff && !added}
+-          {...held(busy)}
+-          aria-pressed={added}
+-          aria-label={added ? copy.addedAria(cardName, deckName) : copy.addOnlyAria(cardName, deckName)}
+-          className={`${actionBase} ${addClass}`}
+-        >
++      <div className="grid grid-cols-[auto_1fr] gap-[8px] md:flex md:flex-wrap md:items-center">
++        {cutState === "offer" || cutState === "failed" ? (
++          <button type="button" onClick={onFindCut} disabled={added || parked || settled || changed !== null}
++            className={`${primary} flex h-[44px] items-stretch overflow-hidden rounded-[8px] border border-solid border-[color:var(--accent)] bg-transparent p-0 text-[13px] font-semibold text-[color:var(--accent-text)] cursor-pointer md:h-[32px] md:rounded-[7px] md:text-[12.5px] disabled:opacity-50`}>
++            <span className="flex flex-1 items-center justify-center px-[14px] md:px-[11px]">{copy.findCut}</span>
++            <span className="flex items-center border-0 border-l border-solid border-[color:var(--accent)] px-[11px] font-mono text-[10.5px] font-medium md:px-[8px]">{copy.included}</span>
++          </button>
++        ) : cutState === "finding" ? (
++          <button type="button" aria-busy aria-disabled className={`${primary} ${actionBase} border-[color:var(--accent)] bg-transparent font-semibold text-[color:var(--accent-text)] md:min-w-[146px]`}>{copy.finding}</button>
++        ) : cutState === "found" ? (
++          <button type="button" onClick={() => (busy ? undefined : onSwap())} disabled={swapOff && !swapped} {...held(busy)} aria-pressed={swapped}
++            aria-label={cutName ? (swapped ? copy.swappedAria(cardName, deckName, cutName) : copy.swapInAria(cardName, deckName, cutName)) : undefined}
++            className={`${primary} ${actionBase} md:min-w-[146px] ${swapClass}`}>
++            {swapped ? copy.swapped : toBuy ? copy.swapInToBuy : copy.swapIn}
++          </button>
++        ) : null}
++        <button type="button" onClick={() => (busy ? undefined : onAdd())} disabled={addOff && !added} {...held(busy)} aria-pressed={added}
++          aria-label={added ? copy.addedAria(cardName, deckName) : copy.addOnlyAria(cardName, deckName)} className={`${actionBase} ${addClass}`}>
+           {act?.kind === "added" ? (act.toBuy ? copy.addedToBuy : copy.added) : toBuy ? copy.addOnlyToBuy : copy.addOnly}
+         </button>
+         {onMaybe ? (
+-          <button
+-            type="button"
+-            data-read-maybe
+-            onClick={() => (busy ? undefined : onMaybe())}
+-            disabled={(swapped || added || settled || changed !== null) && !parked}
+-            {...held(busy)}
+-            aria-pressed={parked}
++          <button type="button" data-read-maybe onClick={() => (busy ? undefined : onMaybe())} disabled={(swapped || added || settled || changed !== null) && !parked} {...held(busy)} aria-pressed={parked}
+             aria-label={parked ? maybeCopy.onDeckBoardAria(cardName, deckName) : maybeCopy.sendToDeckAria(cardName, deckName)}
+-            className={`${actionBase} col-span-2 gap-[8px] ${parked
++            className={`${actionBase} gap-[8px] ${parked
+               ? "bg-[color-mix(in_oklab,var(--accent)_18%,transparent)] border-[color:var(--accent)] text-[color:var(--accent-text)] font-semibold"
+               : swapped || added || settled || changed !== null
+                 ? "bg-transparent border-[color:var(--border)] text-[color:var(--fg-locked)] opacity-50 font-medium"
+-                : "bg-transparent border-[color:var(--border)] text-[color:var(--fg-muted)] font-medium"}`}
+-          >
++                : "bg-transparent border-[color:var(--border)] text-[color:var(--fg-muted)] font-medium"}`}>
+             <MaybeMark size={15} />
+             <span>{parked ? maybeCopy.onBoard : maybeCopy.send}</span>
+           </button>
+         ) : null}
+-        {added ? (
+-          <p className="col-span-2 m-0 text-[12px] leading-[1.45] text-[color:var(--fg-muted)] md:flex-1 md:min-w-[200px]">{copy.addedNote(deckName)}</p>
+-        ) : null}
++        {added ? <p className="col-span-2 m-0 text-[12px] leading-[1.45] text-[color:var(--fg-muted)] md:basis-full">{copy.addedNote(deckName)}</p> : null}
+       </div>
+-
++      {cutState === "failed" ? <MutationError message={copy.findCutFailed} /> : null}
+       {refused ? <MutationError message={refused === "maybe" ? refusedMessage ?? maybeCopy.error.fallback : refused === "swap" ? copy.swapRefused : refused === "add" ? swapToolsCopy.fits.addRefused : copy.undoRefused} /> : null}
++      </div>
+     </article>
+   );
+ }
+diff -ru base/src/lib/copy/swap-tools.ts prop/src/lib/copy/swap-tools.ts
+--- base/src/lib/copy/swap-tools.ts	2026-12-28 22:13:38.000000000 +0000
++++ prop/src/lib/copy/swap-tools.ts	2026-12-29 00:18:42.974771481 +0000
+@@ -275,7 +275,7 @@
+       /** The press's segment, after the drawn ◆. */
+       credit: "1 credit",
+       offerLead: (deckCount: number, card: string) =>
+-        `A closer read of the ${deckCount} decks that can take ${card}: the few it really helps, how it helps each one in that deck’s own cards, and what it would replace.`,
++        `A closer read of the ${deckCount} decks that can take ${card}: the few it really helps, how it helps each one in that deck’s own cards, and one cut, for the deck you choose.`,
+       offerLeadOne: (deck: string, card: string) =>
+         `A closer read of ${deck}, the one deck that can take ${card}: how it would help, in that deck’s own cards, and what it would replace.`,
+       running: (deckCount: number, card: string) => (deckCount === 1 ? `Reading one deck for ${card}` : `Reading ${deckCount} decks for ${card}`),
+@@ -294,8 +294,6 @@
+       resultFootSpent: "Used a credit",
+       resultFootStored: "Free to reopen while your decks stay as they are.",
+       onlyOne: (deck: string, card: string) => `${deck} is the only deck that can take ${card}`,
+-      /** The plan source, last in the commander line. */
+-      planFrom: { v2: "from its overview", older: "from an older overview", none: "from commander and themes" },
+       swapIn: "Swap in",
+       swapInToBuy: "Swap in to buy",
+       swapped: "Swapped in",
+@@ -309,6 +307,14 @@
+       addedAria: (card: string, deck: string) => `${card} is in the ${deck} draft, with nothing cut. Press to take it out.`,
+       addedNote: (deck: string) => `In the draft with nothing cut. Pick a card to cut from ${deck} when you’re ready.`,
+       cutLabel: "cut",
++      findCut: "Find a cut",
++      included: "included",
++      finding: "Finding…",
++      findingCut: (deck: string) => `Finding a card to cut from ${deck}`,
++      findCutFailed: "We couldn’t find a cut just now. Your included cut is saved, so you can try again now or come back later.",
++      cutOffer: "Choose the deck where you think it would fit best.",
++      goesOut: "out",
++      comesIn: "in",
+       cutNote: "goes out when you swap it in",
+       cutNoteSwapped: "out of the draft · press Swapped in to put it back",
+       cutNoteAdded: "still in · cut it or anything else",

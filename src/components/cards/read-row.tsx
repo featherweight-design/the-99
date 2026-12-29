@@ -1,20 +1,19 @@
 "use client";
 
-// FIND A DECK READ'S RESULT ROW (handoff R2 §4, P3 to P3i): the deck, its commander and where its plan
-// came from, the read's one sentence with the deck's own cards as marks, the cut on its own line, and
-// the row's two actions. Swap in and Add only are select/unselect, never a tick: pressing one turns
-// the other off on that row, and pressing it again undoes it.
+// FIND A DECK READ'S RESULT ROW (handoff R2 §4, P3 to P3i; the art and the included cut, addendum-one-cut): the deck over
+// its commander's art, the read's one sentence with the deck's own cards as marks, and the row's actions. The read includes one
+// cut, for the deck the player picks: Find a cut puts both cards of the swap over the art, and Swap in takes its place. Swap in
+// and Add only are select/unselect, never a tick: pressing one turns the other off on that row, and pressing it again undoes it.
 import Link from "next/link";
 
 import { swapToolsCopy } from "../../lib/copy/swap-tools";
-import type { PlanSource } from "../../lib/swaps/fits-read";
 import type { FitsSentencePart } from "../../lib/swaps/fits-read";
 import { MutationError } from "../ui/mutation-error";
-import { useCardDetailActionsIfAny } from "./card-detail-context";
-import { PendingReporter } from "../shell/pending-reporter";
-import { held } from "../ui/pending-mark";
+import { held, waiting } from "../ui/pending-mark";
 import { PreviewButton } from "../ui/preview-button";
-import { ArrowLabel } from "../ui/chevron";
+import { ArtLayer } from "../ui/art-layer";
+import { ART_CROP_TRIM } from "../ui/art-crop-trim";
+import { LineShape, LoadingShapes } from "../ui/loading-shapes";
 import { maybeCopy } from "../../lib/copy/maybe";
 import { MaybeMark } from "../decks/maybe-mark";
 
@@ -22,6 +21,9 @@ const copy = swapToolsCopy.fits.read;
 
 /** What the reader did on this row, this visit. */
 export type RowAct = { kind: "swapped"; swapId: string } | { kind: "added"; toBuy: boolean } | { kind: "maybe" } | null;
+
+/** The included cut on this row. `none`: used on another deck, or the deck has room for the card. */
+export type RowCut = { state: "none" | "offer" | "finding" | "failed" } | { state: "found"; oracleId: string; reason: string };
 
 const markClass =
   "inline bg-transparent border-0 p-0 cursor-pointer text-left font-[inherit] text-[length:inherit] leading-[inherit] text-[color:var(--fg)] [border-bottom:1px_dotted_var(--accent)]";
@@ -43,16 +45,19 @@ export function Mark({ id, name, imageUri, onOpenCard, className = markClass }: 
 }
 
 export function ReadRow({
-  deckId, deckName, commanders, commanderIds = [], planSource, parts, cut, names, images = {}, readCard = null, cardName, freeNow, act, settled = false, changed = null, busy, refused, refusedMessage = null, onSwap, onAdd, onMaybe, onOpenCard, inert = false,
+  deckId, deckName, commanders, commanderIds = [], parts, cut, names, images = {}, readCard = null, cardName, freeNow, act, settled = false, changed = null, busy, refused, refusedMessage = null, onSwap, onAdd, onMaybe, onOpenCard, onFindCut, inert = false, art = null, cardImage = null,
 }: {
+  /** The deck's commander, as an art crop. */
+  art?: string | null;
+  /** The incoming card's face. */
+  cardImage?: string | null;
   deckId: string;
   deckName: string;
   commanders: string[];
   /** The commanders' oracle ids, in `commanders`' order: present, the line names them as cards. */
   commanderIds?: string[];
-  planSource: PlanSource;
   parts: FitsSentencePart[];
-  cut: string | null;
+  cut: RowCut;
   names: Record<string, string>;
   /** Each named card's hover art (`FitsReadPanel.images`). */
   images?: Record<string, string | null>;
@@ -77,17 +82,18 @@ export function ReadRow({
   onAdd: () => void;
   /** Send to Maybeboard (or its undo): parks the card on this deck's Maybeboard, claims no copy. */
   onMaybe?: () => void;
+  onFindCut: () => void;
   onOpenCard: (oracleId: string) => void;
-  /** The landing demo: the deck's name is text and the deck-page pointer is not drawn, so nothing leaves the page. */
+  /** The landing demo: the deck's name is text, so nothing leaves the page. */
   inert?: boolean;
 }) {
   const swapped = act?.kind === "swapped";
   const added = act?.kind === "added";
   const parked = act?.kind === "maybe";
-  const cutName = cut ? names[cut] ?? null : null;
+  const found = cut.state === "found" ? { ...cut, name: names[cut.oracleId] ?? "" } : null;
+  const finding = cut.state === "finding";
   const toBuy = freeNow === 0;
   const artOf = (id: string) => (id === readCard ? null : images[id] ?? null);
-  const plan = copy.planFrom[planSource];
   const named = commanderIds.length === commanders.length && commanders.length > 0;
   const commanderLine = named ? (
     <>
@@ -97,20 +103,12 @@ export function ReadRow({
           <Mark id={commanderIds[i]} name={c} imageUri={artOf(commanderIds[i])} onOpenCard={onOpenCard} className="inline bg-transparent border-0 p-0 cursor-pointer text-left font-[inherit] text-[length:inherit] leading-[inherit] text-[color:inherit] [border-bottom:1px_dotted_var(--border-strong)]" />
         </span>
       ))}
-      {plan ? ` · ${plan}` : null}
     </>
-  ) : [commanders.join(" & "), plan].filter(Boolean).join(" · ");
+  ) : commanders.join(" & ");
   const actionBase =
-    "inline-flex items-center justify-center h-[44px] rounded-[8px] px-[12px] text-[13px] leading-none whitespace-nowrap cursor-pointer border border-solid disabled:cursor-default aria-disabled:cursor-default md:h-[32px] md:rounded-[7px] md:text-[12.5px]";
-  const swapOff = added || parked || !cut || settled || changed !== null;
+    "inline-flex items-center justify-center h-[44px] rounded-[8px] px-[12px] text-[13px] leading-none whitespace-nowrap cursor-pointer border border-solid disabled:cursor-default aria-disabled:cursor-default md:h-[32px] md:rounded-[7px] md:px-[10px] md:text-[12.5px]";
+  const swapOff = added || parked || settled || changed !== null;
   const addOff = swapped || parked || settled || changed !== null;
-  const detail = useCardDetailActionsIfAny();
-  // P3f: an older or missing Overview says so, and points at the deck page; a new Overview's tag says it instead.
-  const sourceNote = changed === "overview" ? null
-    : planSource === "older" ? { note: copy.srcNoteOlder, link: copy.srcLinkOlder }
-    : planSource === "none" ? { note: copy.srcNoteNone(commanders.join(" & ")), link: copy.srcLinkNone }
-    : null;
-  const analysisHref = `/decks/${deckId}?tab=analysis`;
   const swapClass = swapped
     ? "bg-[color:var(--accent)] border-[color:var(--accent)] text-[color:var(--bg)] font-semibold"
     : swapOff
@@ -124,32 +122,70 @@ export function ReadRow({
       ? "bg-transparent border-[color:var(--border-strong)] text-[color:var(--fg-locked)] opacity-50 font-medium"
       : "bg-transparent border-[color:var(--border-strong)] text-[color:var(--fg-body)] font-medium";
 
+  const staged = finding || found !== null;
+  const findOff = added || parked || settled || changed !== null;
+  const slot = "relative block w-[116px] max-[340px]:w-[104px] md:w-[136px] aspect-[63/88] flex-none overflow-hidden rounded-[7px]";
+  const face = (id: string, label: string, src: string | null, extra: string) => (
+    <button type="button" onClick={() => onOpenCard(id)} aria-label={label} className={`${slot} cursor-pointer border-0 bg-[color:var(--elevated)] p-0 shadow-[0_8px_22px_rgba(0,0,0,.55)] ${extra}`}>
+      {src ? <ArtLayer src={src} /> : null}
+    </button>
+  );
+  const tag = "font-mono text-[9.5px] uppercase tracking-[0.12em] text-[color:var(--fg)]";
+  const primary = "col-span-2 md:col-span-1";
   return (
     <article
       data-testid="read-row"
-      className={`flex flex-col gap-[9px] rounded-[9px] p-[12px] md:px-[14px] ${changed ? "opacity-[0.72]" : ""}`}
+      className={`flex flex-col overflow-hidden rounded-[10px] ${changed ? "opacity-[0.72]" : ""}`}
       style={{ background: "var(--surface-sunken)", border: `1px solid ${swapped ? "var(--accent)" : "var(--border)"}` }}
     >
-      {changed ? (
-        <span data-testid="read-row-changed" className="self-start rounded-full px-[8px] py-[2px] font-mono text-[9.5px] uppercase tracking-[0.1em] text-[color:var(--fg-muted)] border border-dashed border-[color:var(--border-dashed)]">
-          {changed === "overview" ? copy.changedTagOverview : copy.changedTag}
+      {/* The deck's commander, and over it the two cards of the swap once a cut is asked for. */}
+      <div className="relative flex flex-col justify-end">
+        <span aria-hidden className={`absolute inset-0 overflow-hidden bg-[color:var(--elevated)] ${ART_CROP_TRIM.box}`}>
+          {art ? <ArtLayer src={art} style={{ backgroundPosition: "50% 3%", ...ART_CROP_TRIM.layer }} /> : null}
         </span>
-      ) : null}
-      <div className="flex flex-col gap-[3px] min-w-0">
-        {inert ? (
-          <span className="self-start max-w-full truncate text-[13.5px] font-semibold text-[color:var(--fg)]">{deckName}</span>
-        ) : (
-          <Link
-            href={`/decks/${deckId}`}
-            aria-label={swapToolsCopy.fits.deckLinkAria(deckName)}
-            className="self-start max-w-full truncate text-[13.5px] font-semibold text-[color:var(--fg)] underline underline-offset-2 decoration-[color:var(--border-strong)]"
-          >
-            {deckName}
-          </Link>
-        )}
-        <span data-testid="read-row-source" className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">{commanderLine}</span>
+        <span aria-hidden className="absolute inset-0" style={{ background: staged
+          ? "linear-gradient(to bottom, color-mix(in srgb, var(--surface-sunken) 38%, transparent), color-mix(in srgb, var(--surface-sunken) 62%, transparent) 62%, var(--surface-sunken) 97%)"
+          : "linear-gradient(to bottom, transparent 12%, color-mix(in srgb, var(--surface-sunken) 72%, transparent) 58%, var(--surface-sunken) 98%)" }} />
+        {staged ? (
+          <div data-testid="read-row-swap" className="relative flex items-center justify-center gap-[14px] pt-[16px] pb-[4px] md:gap-[20px]">
+            <span className="flex flex-col items-center gap-[7px]">
+              {!found ? (
+                <span className={`${slot} border border-solid border-[color:var(--border-strong)] bg-[color:var(--elevated)]`}>
+                  <span aria-hidden className="anim-skeleton absolute inset-[7px] flex flex-col gap-[6px]">
+                    <span className="h-[9%] rounded-[3px] bg-[color:var(--border-strong)]" />
+                    <span className="h-[46%] rounded-[3px] bg-[color:var(--border-strong)]" />
+                    <span className="h-[7%] w-[70%] rounded-[3px] bg-[color:var(--border-strong)]" />
+                    <span className="flex-1 rounded-[3px] bg-[color:var(--border-strong)]" />
+                  </span>
+                </span>
+              ) : face(found.oracleId, `${copy.goesOut}: ${found.name}`, artOf(found.oracleId), swapped ? "grayscale outline-dashed outline-1 outline-[color:var(--border-dashed)]" : "")}
+              <span className={tag}>{copy.goesOut}</span>
+            </span>
+            <span aria-hidden className="mb-[20px] flex size-[34px] flex-none items-center justify-center rounded-full border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-sunken)] font-mono text-[15px] text-[color:var(--fg)]">{"→"}</span>
+            <span className="flex flex-col items-center gap-[7px]">
+              {face(readCard ?? "", `${copy.comesIn}: ${cardName}`, cardImage, swapped ? "outline-solid outline-2 outline-[color:var(--accent)]" : "")}
+              <span className={tag}>{copy.comesIn}</span>
+            </span>
+          </div>
+        ) : <span aria-hidden className="block h-[78px] md:h-[84px]" />}
+        <div className="relative flex min-w-0 flex-col gap-[3px] px-[12px] pt-[6px] pb-[8px] md:px-[14px]">
+          {changed ? (
+            <span data-testid="read-row-changed" className="self-start rounded-full px-[8px] py-[2px] font-mono text-[9.5px] uppercase tracking-[0.1em] text-[color:var(--fg-muted)] border border-dashed border-[color:var(--border-dashed)]">
+              {changed === "overview" ? copy.changedTagOverview : copy.changedTag}
+            </span>
+          ) : null}
+          {inert ? (
+            <span className="self-start max-w-full truncate text-[15px] font-semibold text-[color:var(--fg)]">{deckName}</span>
+          ) : (
+            <Link href={`/decks/${deckId}`} aria-label={swapToolsCopy.fits.deckLinkAria(deckName)} className="self-start max-w-full truncate text-[15px] font-semibold text-[color:var(--fg)] underline underline-offset-2 decoration-[color:var(--border-strong)]">
+              {deckName}
+            </Link>
+          )}
+          <span data-testid="read-row-source" className="font-mono text-[10.5px] text-[color:var(--fg-muted)]">{commanderLine}</span>
+        </div>
       </div>
 
+      <div className="flex flex-col gap-[10px] px-[12px] pb-[12px] md:px-[14px] md:pb-[14px]">
       <p data-testid="read-row-sentence" className="m-0 text-[13px] leading-[1.6] text-[color:var(--fg-body)] [text-wrap:pretty]">
         {parts.map((p, i) =>
           "card" in p
@@ -160,90 +196,76 @@ export function ReadRow({
         )}
       </p>
 
-      {cut && cutName ? (
-        <div className="flex flex-wrap items-baseline gap-x-[8px] gap-y-[2px] pt-[8px] border-t border-solid border-[color:var(--border)]">
-          <span className="font-mono text-[9.5px] tracking-[0.12em] uppercase text-[color:var(--fg-locked)]">{copy.cutLabel}</span>
-          <span className={swapped ? "line-through decoration-[color:var(--fg-muted)]" : ""}>
-            <Mark
-              id={cut}
-              name={cutName}
-              imageUri={artOf(cut)}
-              onOpenCard={onOpenCard}
-              className="inline bg-transparent border-0 p-0 cursor-pointer text-left text-[12.5px] font-semibold text-[color:var(--fg)] [border-bottom:1px_dotted_var(--accent)]"
-            />
-          </span>
-          <span className="font-mono text-[10.5px] text-[color:var(--fg-faint)]">
-            {parked ? null : swapped ? copy.cutNoteSwapped : added ? copy.cutNoteAdded : changed === "deck" ? copy.cutNoteChanged : settled ? null : copy.cutNote}
-          </span>
+      {staged ? (
+        <div className="min-h-[74px] border-t border-solid border-[color:var(--border)] pt-[9px]">
+          {!found ? (
+            <LoadingShapes label={copy.findingCut(deckName)} className="flex flex-col gap-[2px]">
+              <span className="flex items-center gap-[8px]">
+                <span className="font-mono text-[9.5px] tracking-[0.12em] uppercase text-[color:var(--fg-locked)]">{copy.cutLabel}</span>
+                <LineShape w={96} line={22} />
+              </span>
+              <LineShape w="94%" h={8} line={19} />
+              <LineShape w="58%" h={8} line={19} />
+            </LoadingShapes>
+          ) : (
+            <div className="flex flex-wrap items-baseline gap-x-[8px] gap-y-[2px]">
+              <span className="font-mono text-[9.5px] tracking-[0.12em] uppercase text-[color:var(--fg-locked)]">{copy.cutLabel}</span>
+              <span className={swapped ? "line-through decoration-[color:var(--fg-muted)]" : ""}>
+                <Mark id={found.oracleId} name={found.name} imageUri={artOf(found.oracleId)} onOpenCard={onOpenCard} className="inline bg-transparent border-0 p-0 cursor-pointer text-left text-[13px] font-semibold text-[color:var(--fg)] [border-bottom:1px_dotted_var(--accent)]" />
+              </span>
+              {swapped ? <span className="font-mono text-[10.5px] text-[color:var(--fg-faint)] [text-wrap:balance]">{copy.cutNoteSwapped}</span> : null}
+              {found.reason && !swapped ? <p data-testid="read-row-cut-reason" className="m-0 basis-full text-[12.5px] leading-[1.5] text-[color:var(--fg-body)] [text-wrap:pretty]">{found.reason}</p> : null}
+            </div>
+          )}
         </div>
       ) : null}
 
-      {sourceNote ? (
-        <p data-testid="read-row-source-note" className="m-0 flex flex-wrap gap-x-[8px] gap-y-[4px] text-[12px] leading-[1.5] text-[color:var(--fg-muted)]">
-          <span>{sourceNote.note}</span>
-          {/* Points, never runs (addendum): the Overview is its own credit, on the deck's Analysis tab.
-              The dialog closes first, so the deck page is what the reader lands on. */}
-          {inert ? null : (
-            <Link
-              href={analysisHref}
-              onClick={() => detail?.close()}
-              className="whitespace-nowrap text-[color:var(--accent-text)] [border-bottom:1px_solid_var(--accent-shadow)]"
-            >
-              <ArrowLabel>{sourceNote.link}</ArrowLabel>
-              <PendingReporter href={analysisHref} />
-            </Link>
-          )}
-        </p>
-      ) : null}
-
-      <div className="grid grid-cols-2 gap-[8px] md:flex md:flex-wrap md:items-center">
-        <button
-          type="button"
-          onClick={() => (busy ? undefined : onSwap())}
-          disabled={swapOff && !swapped}
-          {...held(busy)}
-          aria-pressed={swapped}
-          aria-label={cutName ? (swapped ? copy.swappedAria(cardName, deckName, cutName) : copy.swapInAria(cardName, deckName, cutName)) : undefined}
-          className={`${actionBase} ${swapClass}`}
-        >
-          {swapped ? copy.swapped : toBuy ? copy.swapInToBuy : copy.swapIn}
-        </button>
-        <button
-          type="button"
-          onClick={() => (busy ? undefined : onAdd())}
-          disabled={addOff && !added}
-          {...held(busy)}
-          aria-pressed={added}
-          aria-label={added ? copy.addedAria(cardName, deckName) : copy.addOnlyAria(cardName, deckName)}
-          className={`${actionBase} ${addClass}`}
-        >
+      <div className="grid grid-cols-[auto_1fr] gap-[8px] md:flex md:flex-wrap md:items-center">
+        {/* One button through Find a cut, Finding… and Swap in, so focus stays on it. */}
+        {cut.state === "none" ? null : (
+          <button
+            type="button"
+            data-read-primary
+            onClick={() => (finding || busy ? undefined : found ? onSwap() : onFindCut())}
+            disabled={found ? swapOff && !swapped : !finding && findOff}
+            {...(finding ? waiting(true) : held(busy))}
+            aria-pressed={found ? swapped : undefined}
+            aria-label={found ? (swapped ? copy.swappedAria(cardName, deckName, found.name) : copy.swapInAria(cardName, deckName, found.name)) : finding ? undefined : copy.findCutAria(cardName, deckName)}
+            className={found || finding
+              ? `${primary} ${actionBase} relative md:min-w-[146px] ${finding ? "border-[color:var(--accent)] bg-transparent font-semibold text-[color:var(--accent-text)]" : swapClass}`
+              : `${primary} relative flex h-[44px] items-stretch rounded-[8px] border border-solid bg-transparent p-0 text-[13px] font-semibold cursor-pointer disabled:cursor-default aria-disabled:cursor-default md:h-[32px] md:rounded-[7px] md:text-[12.5px] ${findOff
+                ? "border-[color:var(--border-strong)] text-[color:var(--fg-locked)] opacity-50"
+                : "border-[color:var(--accent)] text-[color:var(--accent-text)]"}`}
+          >
+            {found ? (swapped ? copy.swapped : toBuy ? copy.swapInToBuy : copy.swapIn) : finding ? copy.finding : (
+              <>
+                <span className="flex flex-1 items-center justify-center px-[14px] md:px-[11px]">{copy.findCut}</span>
+                <span className="flex items-center border-0 border-l border-solid border-current px-[11px] font-mono text-[10.5px] font-medium md:px-[8px]">{copy.included}</span>
+              </>
+            )}
+          </button>
+        )}
+        <button type="button" onClick={() => (busy ? undefined : onAdd())} disabled={addOff && !added} {...held(busy)} aria-pressed={added}
+          aria-label={added ? copy.addedAria(cardName, deckName) : copy.addOnlyAria(cardName, deckName)} className={`${actionBase} ${addClass}`}>
           {act?.kind === "added" ? (act.toBuy ? copy.addedToBuy : copy.added) : toBuy ? copy.addOnlyToBuy : copy.addOnly}
         </button>
         {onMaybe ? (
-          <button
-            type="button"
-            data-read-maybe
-            onClick={() => (busy ? undefined : onMaybe())}
-            disabled={(swapped || added || settled || changed !== null) && !parked}
-            {...held(busy)}
-            aria-pressed={parked}
+          <button type="button" data-read-maybe onClick={() => (busy ? undefined : onMaybe())} disabled={(swapped || added || settled || changed !== null) && !parked} {...held(busy)} aria-pressed={parked}
             aria-label={parked ? maybeCopy.onDeckBoardAria(cardName, deckName) : maybeCopy.sendToDeckAria(cardName, deckName)}
-            className={`${actionBase} col-span-2 gap-[8px] ${parked
+            className={`${actionBase} gap-[8px] ${parked
               ? "bg-[color-mix(in_oklab,var(--accent)_18%,transparent)] border-[color:var(--accent)] text-[color:var(--accent-text)] font-semibold"
               : swapped || added || settled || changed !== null
                 ? "bg-transparent border-[color:var(--border)] text-[color:var(--fg-locked)] opacity-50 font-medium"
-                : "bg-transparent border-[color:var(--border)] text-[color:var(--fg-muted)] font-medium"}`}
-          >
+                : "bg-transparent border-[color:var(--border)] text-[color:var(--fg-muted)] font-medium"}`}>
             <MaybeMark size={15} />
             <span>{parked ? maybeCopy.onBoard : maybeCopy.send}</span>
           </button>
         ) : null}
-        {added ? (
-          <p className="col-span-2 m-0 text-[12px] leading-[1.45] text-[color:var(--fg-muted)] md:flex-1 md:min-w-[200px]">{copy.addedNote(deckName)}</p>
-        ) : null}
+        {added ? <p className="col-span-2 m-0 text-[12px] leading-[1.45] text-[color:var(--fg-muted)] [text-wrap:pretty] md:basis-full">{copy.addedNote(deckName)}</p> : null}
       </div>
-
+      {cut.state === "failed" ? <MutationError message={copy.findCutFailed} /> : null}
       {refused ? <MutationError message={refused === "maybe" ? refusedMessage ?? maybeCopy.error.fallback : refused === "swap" ? copy.swapRefused : refused === "add" ? swapToolsCopy.fits.addRefused : copy.undoRefused} /> : null}
+      </div>
     </article>
   );
 }

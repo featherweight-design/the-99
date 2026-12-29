@@ -417,6 +417,8 @@ const NOT_A_ROW = new Set<string>([
   // Opens a notification's card on landing and draws nothing: no row, so nothing to hover.
   "components/push/push-landing.tsx",
   "components/commanders/detail.tsx",
+  // Its cards do open: the press is `onOpenCard`, handed down from card details, which this row is drawn in. Held below.
+  "components/cards/read-row.tsx",
   "components/cards/change-copy-door.tsx",
   "components/decks/change-commander-door.tsx",
   // Registers a box inside card details; it closes the card and opens the sheet, and draws no card row.
@@ -670,6 +672,8 @@ describe("Find a deck's inline card names", () => {
     expect(marks.length).toBeGreaterThanOrEqual(3);
     expect(marks.every(Boolean)).toBe(true);
     expect(elementsOf(row, "PreviewButton", "imageUri")).toContain(true);
+    expect(elementsOf(row, "Mark", "onOpenCard").every(Boolean)).toBe(true);
+    expect(elementsOf(view, "ReadRow", "onOpenCard")).toEqual([true]);
   });
 
   it("previews under the view's own provider", () => {

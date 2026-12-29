@@ -8,9 +8,26 @@ import type { ReactNode } from "react";
 import { swapToolsCopy } from "../../lib/copy/swap-tools";
 import { CreditButton, FailMark } from "../ui/credit-button";
 import { CreditsText } from "../ui/credits-text";
+import { ArtLayer } from "../ui/art-layer";
+import { ART_CROP_TRIM } from "../ui/art-crop-trim";
 import { useAiSweepRef } from "../ui/use-ai-sweep";
 
 const copy = swapToolsCopy.fits.read;
+
+/** The commanders of the decks the card could go in, as one strip of art. */
+export function DeckArtStrip({ arts }: { arts: readonly string[] }) {
+  if (arts.length === 0) return null;
+  const shown = arts.slice(0, 5);
+  return (
+    <div aria-hidden data-deck-art className="flex h-[72px] gap-[4px] overflow-hidden rounded-[7px] md:h-[84px]">
+      {shown.map((src, i) => (
+        <span key={i} className={`relative min-w-0 flex-1 overflow-hidden rounded-[4px] bg-[color:var(--elevated)] ${ART_CROP_TRIM.box}`}>
+          <ArtLayer src={src} style={{ backgroundPosition: shown.length === 1 ? "50% 3%" : "50% 25%", ...ART_CROP_TRIM.layer }} />
+        </span>
+      ))}
+    </div>
+  );
+}
 
 function Band({ children, accent = false, testId }: { children: ReactNode; accent?: boolean; testId: string }) {
   const sweepRef = useAiSweepRef();
@@ -31,7 +48,8 @@ const Standing = ({ line }: { line: string }) => (
 );
 
 /** P1, P1a, P1c, P8: the offer. Spent or the owner's share used, the press is off and its segment goes. */
-export function OfferBand({ lead, cardName, blocked, spent, closed = false, standing, onPress }: {
+export function OfferBand({ lead, cardName, blocked, spent, closed = false, standing, onPress, arts = [] }: {
+  arts?: readonly string[];
   lead: string; cardName: string; blocked: boolean; spent: boolean;
   /** The owner's share used: the press is off and its segment goes, as when spent. */
   closed?: boolean;
@@ -39,6 +57,7 @@ export function OfferBand({ lead, cardName, blocked, spent, closed = false, stan
 }) {
   return (
     <Band testId="read-band-offer">
+      <DeckArtStrip arts={arts} />
       <p className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-body)] [text-wrap:pretty]">{lead}</p>
       <div className="flex">
         <CreditButton
@@ -57,7 +76,8 @@ export function OfferBand({ lead, cardName, blocked, spent, closed = false, stan
 }
 
 /** P2: running. Still rows hold the read's place; no Stop (the run outlives the view, lock 5). */
-export function RunningBand({ title, elapsed, still = true }: {
+export function RunningBand({ title, elapsed, still = true, arts = [] }: {
+  arts?: readonly string[];
   title: string; elapsed: string;
   /** Still rows hold the read's place on a first read; a Read again keeps the old read drawn instead. */
   still?: boolean;
@@ -65,6 +85,7 @@ export function RunningBand({ title, elapsed, still = true }: {
   return (
     <>
       <Band testId="read-band-running" accent>
+        <DeckArtStrip arts={arts} />
         <p className="m-0 flex items-center gap-[8px] text-[13.5px] font-semibold text-[color:var(--fg)]">
           <span aria-hidden className="w-[7px] h-[7px] flex-none rounded-full bg-[color:var(--accent)]" />
           {title}
@@ -74,7 +95,8 @@ export function RunningBand({ title, elapsed, still = true }: {
       </Band>
       {still ? <div aria-hidden data-testid="read-skeleton" className="anim-skeleton flex flex-col gap-[10px]">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="flex flex-col gap-[8px] rounded-[9px] p-[12px] border border-solid border-[color:var(--border)]" style={{ background: "var(--surface-sunken)" }}>
+          <div key={i} className="flex flex-col gap-[8px] overflow-hidden rounded-[9px] p-[12px] border border-solid border-[color:var(--border)]" style={{ background: "var(--surface-sunken)" }}>
+            <span className="-mx-[12px] -mt-[12px] h-[96px]" style={{ background: "var(--elevated)" }} />
             <span className="h-[10px] w-[42%] rounded-[3px]" style={{ background: "var(--elevated)" }} />
             <span className="h-[8px] w-[88%] rounded-[3px]" style={{ background: "var(--surface-raised)" }} />
             <span className="h-[8px] w-[70%] rounded-[3px]" style={{ background: "var(--surface-raised)" }} />

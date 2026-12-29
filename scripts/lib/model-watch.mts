@@ -22,6 +22,7 @@ const ROW_NAMES: Record<(typeof MODEL_ROWS)[number]["key"], string> = {
   shortlist: "Help me choose, shortlist",
   judgement: "Help me choose, judgment",
   fitsRead: "Fits check",
+  fitsCut: "Find a deck, included cut",
   labels: "Card labels",
   prose: "Commander write-ups",
   preconOverview: "Precon Overviews",

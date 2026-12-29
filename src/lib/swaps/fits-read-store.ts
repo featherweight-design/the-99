@@ -164,7 +164,7 @@ export async function readFitsReadRows(userId: string, oracleId: string): Promis
   const cols = {
     id: fitsReads.id, status: fitsReads.status, outcome: fitsReads.outcome, errorClass: fitsReads.errorClass,
     refunded: fitsReads.refunded, createdAt: fitsReads.createdAt, finishedAt: fitsReads.finishedAt,
-    candidateHashes: fitsReads.candidateHashes, picks: fitsReads.picks, promptVersion: fitsReads.promptVersion,
+    candidateHashes: fitsReads.candidateHashes, picks: fitsReads.picks, includedCut: fitsReads.includedCut, promptVersion: fitsReads.promptVersion,
   };
   const mine = and(eq(fitsReads.userId, userId), eq(fitsReads.oracleId, oracleId));
   const newest = (where: SQL | undefined) =>

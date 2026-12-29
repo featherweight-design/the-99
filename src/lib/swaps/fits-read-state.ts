@@ -1,9 +1,36 @@
 import { REFUND_BELOW_SHARE } from "../tuning/refund";
 import type { FitsPick, PlanSource } from "./fits-read";
+import { FITS_READ_REAP_MS } from "./fits-read-limits";
 
-/** A pick as stored: with the plan source its sentence was written from, which a reopened read
- *  shows until Read again, whatever the deck's source is now (handoff P3g-v2). */
+/** A pick as stored: with the plan source its sentence was written from, kept for a look at old reads. No screen draws it. */
 export type StoredFitsPick = FitsPick & { planSource: PlanSource };
+
+/**
+ * The one cut a read includes (Hugh, 2026-12-28), for the deck the player picks. Null until they ask. A failed one is not used up:
+ * they may ask again, for this deck or another. `tries` counts the failed ones since the read, or since they last rested.
+ */
+export type IncludedCut = {
+  deckId: string;
+  status: "pending" | "done" | "failed";
+  /** The ledger row of the try: the guard every write of its outcome carries. */
+  callId: string;
+  startedAt: string;
+  tries: number;
+  oracleId?: string;
+  reason?: string;
+};
+
+/** The included cut as the view draws it. */
+export type FitsCutView = { deckId: string; state: "finding" } | { deckId: string; state: "failed" } | { deckId: string; state: "found"; oracleId: string; reason: string };
+
+/** A pending try older than the reaper's age belongs to a process that is gone, so it reads as failed. */
+export function fitsCutView(cut: IncludedCut | null | undefined, now: Date): FitsCutView | null {
+  if (!cut) return null;
+  if (cut.status === "done" && cut.oracleId) return { deckId: cut.deckId, state: "found", oracleId: cut.oracleId, reason: cut.reason ?? "" };
+  return { deckId: cut.deckId, state: cut.status === "pending" && !cutAbandoned(cut, now) ? "finding" : "failed" };
+}
+
+export const cutAbandoned = (cut: Pick<IncludedCut, "startedAt">, now: Date): boolean => now.getTime() - Date.parse(cut.startedAt) > FITS_READ_REAP_MS;
 
 /**
  * Find a deck read's stored state, pure and client-safe: what the view draws from the reader's
@@ -15,6 +42,8 @@ export type StoredFitsRead = {
   readId: string;
   outcome: "picks" | "noFit";
   picks: StoredFitsPick[];
+  /** The included cut: null while the player has not asked for it. */
+  cut: FitsCutView | null;
   refunded: boolean;
   at: string;
   /** Every candidate deck it was run over. */
@@ -80,6 +109,7 @@ export type FitsReadRow = {
   finishedAt: Date | null;
   candidateHashes: Record<string, string>;
   picks: StoredFitsPick[];
+  includedCut?: IncludedCut | null;
   /** The prompt version the row was read under: rows from before it left the hash carry it inside. */
   promptVersion: number;
 };
@@ -115,6 +145,7 @@ export function fitsReadView(
   holding: ReadonlySet<string> = new Set(),
   /** The older hash form (prompt version inside) for a given version, to recognise rows written before it left. */
   legacyCurrent?: (promptVersion: number) => Readonly<Record<string, string>>,
+  now: Date = new Date(),
 ): FitsReadView {
   const pendingRow = rows.find((r) => r.status === "pending") ?? null;
   const doneRow = rows.find((r) => r.status === "done") ?? null;
@@ -125,7 +156,9 @@ export function fitsReadView(
     stored = {
       readId: doneRow.id,
       outcome: doneRow.outcome === "noFit" ? "noFit" : "picks",
-      picks: doneRow.picks,
+      // A cut stored on a pick is from before the included one, chosen by a call that no longer runs.
+      picks: doneRow.picks.map((p) => ({ ...p, cut: null })),
+      cut: fitsCutView(doneRow.includedCut, now),
       refunded: doneRow.refunded,
       at: (doneRow.finishedAt ?? doneRow.createdAt).toISOString(),
       candidates: Object.keys(doneRow.candidateHashes).length,

@@ -30,6 +30,13 @@ describe("shapeFits", () => {
     expect(r.fits.find((d) => d.id === "k")).not.toHaveProperty("onMaybe");
   });
 
+  it("carries each deck's art and size, and its art onto a deck that holds the card", () => {
+    const rows = [deck({ id: "g", name: "Gishath", art: "g.jpg", size: 100 }), deck({ id: "t", name: "Tymna", holds: 1, art: "t.jpg", size: 99 })];
+    const r = shapeFits(birds, rows, new Map(), mixesFor(rows), { owned: 1, free: 1 });
+    expect(r.fits[0]).toMatchObject({ art: "g.jpg", size: 100 });
+    expect(r.holds[0]).toMatchObject({ art: "t.jpg" });
+  });
+
 
   it("sorts the decks into fit, holds and ruled out by colors; with no synergy figure, each by name", () => {
     const rows = [

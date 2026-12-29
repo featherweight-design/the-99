@@ -141,7 +141,7 @@ export const WEEKLY_WINDOW_MS = 7 * ALLOWANCE_WINDOW_MS;
 export const RESERVATION_TTL_MS = 10 * 60 * 1000;
 
 /**
- * One `model_calls` row as the counters read it. `units` is what the run costs (`model_calls.units`, 0 to 3; 0 is an upgraded precon deck's Overview; a
+ * One `model_calls` row as the counters read it. `units` is what the run costs (`model_calls.units`, 0 to 3; 0 is Find a deck's included cut, and an upgraded precon deck's Overview until 2026-11-21; a
  * Suggested changes v2 run, an Upgrade this precon run and a guided v1 run cost 2; a guided v2 run costs 3). Absent reads as 1, so a fixture written before units
  * still counts as it did; every database reader selects the column.
  */

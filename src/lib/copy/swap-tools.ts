@@ -275,9 +275,9 @@ export const swapToolsCopy = {
       /** The press's segment, after the drawn ◆. */
       credit: "1 credit",
       offerLead: (deckCount: number, card: string) =>
-        `A closer read of the ${deckCount} decks that can take ${card}: the few it really helps, how it helps each one in that deck’s own cards, and what it would replace.`,
+        `A closer read of the ${deckCount} decks that can take ${card}: the few it really helps, how it helps each one in that deck’s own cards, and one cut, for the deck you choose.`,
       offerLeadOne: (deck: string, card: string) =>
-        `A closer read of ${deck}, the one deck that can take ${card}: how it would help, in that deck’s own cards, and what it would replace.`,
+        `A closer read of ${deck}, the one deck that can take ${card}: how it would help, in that deck’s own cards, and one cut.`,
       running: (deckCount: number, card: string) => (deckCount === 1 ? `Reading one deck for ${card}` : `Reading ${deckCount} decks for ${card}`),
       /** Followed by ` · {elapsed}`. */
       runningSub: "each deck’s plan and list, against the card’s text",
@@ -294,8 +294,6 @@ export const swapToolsCopy = {
       resultFootSpent: "Used a credit",
       resultFootStored: "Free to reopen while your decks stay as they are.",
       onlyOne: (deck: string, card: string) => `${deck} is the only deck that can take ${card}`,
-      /** The plan source, last in the commander line. */
-      planFrom: { v2: "from its overview", older: "from an older overview", none: "from commander and themes" },
       swapIn: "Swap in",
       swapInToBuy: "Swap in to buy",
       swapped: "Swapped in",
@@ -309,9 +307,22 @@ export const swapToolsCopy = {
       addedAria: (card: string, deck: string) => `${card} is in the ${deck} draft, with nothing cut. Press to take it out.`,
       addedNote: (deck: string) => `In the draft with nothing cut. Pick a card to cut from ${deck} when you’re ready.`,
       cutLabel: "cut",
-      cutNote: "goes out when you swap it in",
+      // ── The read's one included cut (addendum-one-cut) ──────────────────
+      /** Under the head, while the cut is unused and the read lists more than one deck to choose from. It stands through an Add only, which can be taken back. */
+      cutOffer: "Choose the deck where you think it would fit best.",
+      findCut: "Find a cut",
+      /** The press's segment, where a paid press says `1 credit`. */
+      included: "included",
+      findCutAria: (card: string, deck: string) => `Find a cut in ${deck} for ${card}. Included with this run.`,
+      finding: "Finding…",
+      /** Read out as it starts, over the shapes. */
+      findingCut: (deck: string) => `Finding a card to cut from ${deck}`,
+      findCutFailed: "We couldn’t find a cut just now. Your included cut is saved, so you can try again now or come back later.",
+      announceCut: (cut: string, deck: string) => `${cut} is the cut to make in ${deck}.`,
+      /** Under each card of the swap. */
+      goesOut: "out",
+      comesIn: "in",
       cutNoteSwapped: "out of the draft · press Swapped in to put it back",
-      cutNoteAdded: "still in · cut it or anything else",
       swapRefused: "We couldn’t make that swap. The deck is unchanged.",
       undoRefused: "We couldn’t undo that. The deck is unchanged.",
       announceReady: (deckCount: number) => (deckCount === 1 ? "The run found one deck." : `The run found ${deckCount} decks.`),
@@ -351,7 +362,6 @@ export const swapToolsCopy = {
       noFitChanged: (deck: string, when: string) => `${deck} has changed since this read on ${when}, so it’s worth asking again.`,
       changedTag: "changed since",
       changedTagOverview: "new overview",
-      cutNoteChanged: "this deck has changed, so the cut may not hold",
       readAgain: "Run again",
       /** Beside Run again, in place of creditsCopy.again (which names suggestions). */
       again: (standing: string) => `Replaces this run and uses a credit. ${standing}.`,
@@ -361,11 +371,6 @@ export const swapToolsCopy = {
       againWelcome: (standing: string) => `Replaces this run and uses a welcome credit. ${standing}.`,
       /** `againPaid` when an earned credit funds the run (reward credits). */
       againEarned: (standing: string) => `Replaces this run and uses an earned credit. ${standing}.`,
-      // ── Where a row's plan came from (addendum, P3f) ──────────────────
-      srcNoteOlder: "Read from an overview written the older way.",
-      srcLinkOlder: "Update it on the deck page →",
-      srcNoteNone: (commander: string) => `No overview yet, so this read went on ${commander} and the deck’s top themes.`,
-      srcLinkNone: "Write one on the deck page →",
       fold: "Every deck that could take it",
       foldAria: (deckCount: number, open: boolean) => `${open ? "Hide" : "Show"} every deck that could take it, ${deckCount}`,
     },

@@ -15,7 +15,7 @@ import type { ToolCountSummary } from "../lib/tuning/history";
 import type { ValidationReport } from "../lib/tuning/validate";
 import type { CutCite } from "../lib/tuning/cuts-schema";
 import type { FitsDropReason } from "../lib/swaps/fits-read";
-import type { StoredFitsPick } from "../lib/swaps/fits-read-state";
+import type { IncludedCut, StoredFitsPick } from "../lib/swaps/fits-read-state";
 import type { StoredPair, UpgradeDrop } from "../lib/precons/upgrade/validate";
 import type { DraftApplied, DraftCard, StartRow } from "../lib/guided/draft";
 import type { StageFacts } from "../lib/guided/stages";
@@ -4349,6 +4349,8 @@ export const fitsReads = pgTable("fits_reads", {
   /** How many decks the model named, and each drop by reason. */
   returned: integer("returned"),
   drops: jsonb("drops").$type<Partial<Record<FitsDropReason, number>>>(),
+  /** The one cut the read includes, for the deck the player picked (`swaps/fits-cut-store.ts`); null until they ask for it. */
+  includedCut: jsonb("included_cut").$type<IncludedCut>(),
 }, (t) => [
   check("fits_reads_status_check", sql`${t.status} in ('pending', 'done', 'failed')`),
   check("fits_reads_outcome_check", sql`${t.outcome} is null or ${t.outcome} in ('picks', 'noFit')`),

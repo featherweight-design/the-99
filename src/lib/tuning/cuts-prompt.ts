@@ -39,6 +39,10 @@ const flagLabel = (f: keyof typeof deckCutsCopy.flags) => deckCutsCopy.flags[f];
 
 function cardLine(c: CutsPackCard): string {
   const parts = [c.quantity > 1 ? `${c.name} x${c.quantity}` : c.name, `${c.typeLine}, mv ${c.mv}`];
+  if (c.brief) {
+    if (c.comboState) parts.push(c.comboState === "assembled" ? "piece of an assembled combo" : "piece of a combo one card short");
+    return `- ${parts.join(" | ")}`;
+  }
   const text = rulesText(c.text);
   if (text) parts.push(`text: ${text}`);
   parts.push(`roles: ${c.roles.length > 0 ? c.roles.join(", ") : "none"}`);
@@ -53,12 +57,26 @@ function cardLine(c: CutsPackCard): string {
   return `- ${parts.join(" | ")}`;
 }
 
-/** The pack as the two messages a cuts run sends. No ownership, no price, no ranking, no score. */
-export function buildCutsPrompt(pack: CutsPack): { system: string; user: string } {
+export const BRIEF_LINE =
+  "Some cards below are given with their type and cost only, to keep the list short. Read them as part of the deck. Cut one only when you are certain what it does and it is clearly weaker than every card given with its text; its only cites are cost and intent.";
+
+/** The card a deck is making room for (Find a deck for it). Catalog data: no player can type it. */
+export type IncomingCard = { name: string; typeLine: string; mv: number; text: string };
+
+export const INCOMING_LINE =
+  "The deck is one over because a card is coming into it, named under \"Coming in\", and the cut makes room for that card. Judge the deck as it plays with that card in it, and never name that card as a cut. A card here that does the same job as the one coming in, and does it worse, is a strong cut. A card that the one coming in feeds, or that feeds it, is on plan.";
+
+/**
+ * The pack as the two messages a cuts run sends. No ownership, no price, no ranking, no score. `incoming` is the card a swap makes
+ * room for; without one the messages are Proposed cuts' own, byte for byte.
+ */
+export function buildCutsPrompt(pack: CutsPack, incoming?: IncomingCard): { system: string; user: string } {
   const { prompt, rules } = deckCutsCopy;
   const system = [
     prompt.task(pack.over),
     prompt.count(pack.drafted, pack.ask, pack.over),
+    ...(incoming ? [INCOMING_LINE] : []),
+    ...(pack.cards.some((c) => c.brief) ? [BRIEF_LINE] : []),
     prompt.order(pack.plan !== null, pack.comboKept.length > 0, { written: !!pack.wins, said: !!pack.intent }),
     WANTS_LINE,
     RIVAL_CARDS_LINE,
@@ -78,6 +96,7 @@ export function buildCutsPrompt(pack: CutsPack): { system: string; user: string 
   ].join("\n");
 
   const lines = [`Commander: ${pack.commander}`, `Cards over 100: ${pack.over}`];
+  if (incoming) lines.push(`Coming in: ${[incoming.name, `${incoming.typeLine}, mv ${incoming.mv}`, ...(rulesText(incoming.text) ? [`text: ${rulesText(incoming.text)}`] : [])].join(" | ")}`);
   if (pack.support) {
     lines.push(`EDHREC list: ${pack.support.listed} cards${pack.support.deckCount === null ? "" : `, from ${pack.support.deckCount} decks`}. Inclusion is the percent of those decks running the card.`);
   }
