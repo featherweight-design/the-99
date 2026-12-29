@@ -26,7 +26,7 @@ const copy = swapToolsCopy.fits.read;
 export type RowAct = { kind: "swapped"; swapId: string } | { kind: "added"; toBuy: boolean } | { kind: "maybe" } | null;
 
 /** The included cut on this row. `none`: used on another deck, or the deck has room for the card. */
-export type RowCut = { state: "none" | "offer" | "failed" } | { state: "finding"; step: CutStep } | { state: "found"; oracleId: string; reason: string };
+export type RowCut = { state: "none" | "offer" | "failed" } | { state: "finding"; step: CutStep; waitedMs?: number } | { state: "found"; oracleId: string; reason: string };
 
 const markClass =
   "inline bg-transparent border-0 p-0 cursor-pointer text-left font-[inherit] text-[length:inherit] leading-[inherit] text-[color:var(--fg)] [border-bottom:1px_dotted_var(--accent)]";
@@ -49,16 +49,17 @@ export function Mark({ id, name, imageUri, onOpenCard, className = markClass }: 
 
 /** The usual share of the wait each step takes, and how long its own part of the bar takes to slow down. */
 const STEP_SHARE: Record<CutStep, { flex: number; seconds: number }> = {
-  reading: { flex: 2, seconds: 5 }, weighing: { flex: 6, seconds: 24 }, checking: { flex: 3, seconds: 12 },
+  reading: { flex: 2, seconds: 12 }, weighing: { flex: 6, seconds: 60 }, checking: { flex: 3, seconds: 30 },
 };
 
 /**
  * What finding a cut is doing now (Hugh, 2026-12-29: a still wait read as a broken one): the step in words, a clock, and a bar with a part
  * for each step, as a guided build draws its own. The run writes each step as it begins; the part it is on creeps and never fills. It stands
- * where the cut and its reason land, at their height.
+ * where the cut and its reason land, at their height, so a long deck name is cut short rather than wrapped.
  */
-function CutProgress({ step, deckName }: { step: CutStep; deckName: string }) {
-  const [startedAt] = useState(() => Date.now());
+function CutProgress({ step, waitedMs, deckName }: { step: CutStep; waitedMs: number; deckName: string }) {
+  // A view opened mid-way joins the clock where it is.
+  const [startedAt] = useState(() => Date.now() - waitedMs);
   const clock = useClock(startedAt);
   const at = CUT_STEPS.indexOf(step);
   return (
@@ -68,7 +69,7 @@ function CutProgress({ step, deckName }: { step: CutStep; deckName: string }) {
         <span className="anim-skeleton"><LineShape w={96} line={22} /></span>
         <span className="ml-auto font-mono text-[11px] text-[color:var(--fg-muted)]">{clock}</span>
       </span>
-      <p role="status" className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg)] [text-wrap:balance]">{copy.cutSteps[step](deckName)}</p>
+      <p role="status" className="m-0 truncate text-[12.5px] leading-[1.5] text-[color:var(--fg)]">{copy.cutSteps[step](deckName)}</p>
       <span aria-hidden className="mt-[10px] flex h-[3px] w-full gap-[3px]">
         {CUT_STEPS.map((k, i) => (
           <span key={k} className="h-full overflow-hidden rounded-full bg-[color:var(--border-strong)]" style={{ flex: `${STEP_SHARE[k].flex} 1 0` }}>
@@ -235,7 +236,7 @@ export function ReadRow({
       {staged ? (
         <div className="min-h-[74px] border-t border-solid border-[color:var(--border)] pt-[9px]">
           {!found ? (
-            <CutProgress step={cut.state === "finding" ? cut.step : "reading"} deckName={deckName} />
+            <CutProgress step={cut.state === "finding" ? cut.step : "reading"} waitedMs={(cut.state === "finding" && cut.waitedMs) || 0} deckName={deckName} />
           ) : (
             <div className="flex flex-wrap items-baseline gap-x-[8px] gap-y-[2px]">
               <span className="font-mono text-[9.5px] tracking-[0.12em] uppercase text-[color:var(--fg-locked)]">{copy.cutLabel}</span>

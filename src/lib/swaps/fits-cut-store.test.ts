@@ -6,7 +6,7 @@ import type { IncludedCut } from "./fits-read-state";
 
 // One cut to a read, against a recording transaction: who may ask, what a second press gets, and what each outcome costs (0 credits).
 const rec = vi.hoisted(() => ({
-  row: null as Record<string, unknown> | null, newest: "read", updates: [] as unknown[], written: [{ id: "read" }] as { id: string }[],
+  row: null as Record<string, unknown> | null, newest: "read", updates: [] as unknown[], wheres: [] as unknown[], written: [{ id: "read" }] as { id: string }[],
   reserved: [] as unknown[][], settled: [] as unknown[][], late: [] as unknown[][], refuse: null as string | null,
 }));
 vi.mock("../../db", () => {
@@ -15,7 +15,7 @@ vi.mock("../../db", () => {
       for: async () => (rec.row ? [rec.row] : []),
       orderBy: () => ({ limit: async () => [{ id: rec.newest }] }),
     }) }) }),
-    update: () => ({ set: (v: unknown) => ({ where: () => { rec.updates.push(v); return { returning: async () => rec.written, then: (r: (v: unknown) => void) => r(undefined) }; } }) }),
+    update: () => ({ set: (v: unknown) => ({ where: (w: unknown) => { rec.updates.push(v); rec.wheres.push(w); return { returning: async () => rec.written, then: (r: (v: unknown) => void) => r(undefined) }; } }) }),
   };
   return { db: { update: tx.update, transaction: async (fn: (t: typeof tx) => unknown) => fn(tx) } };
 });
@@ -34,16 +34,19 @@ const cut = (over: Partial<IncludedCut>): IncludedCut => ({ deckId: "d", status:
 const claim = () => claimFitsCut("u", "read", "d", "m", NOW);
 
 beforeEach(() => {
-  Object.assign(rec, { row: { oracleId: "o", status: "done", picks: [{ deckId: "d" }], cut: null }, newest: "read", updates: [], written: [{ id: "read" }], reserved: [], settled: [], late: [], refuse: null });
+  Object.assign(rec, { row: { oracleId: "o", status: "done", picks: [{ deckId: "d" }], cut: null }, newest: "read", updates: [], wheres: [], written: [{ id: "read" }], reserved: [], settled: [], late: [], refuse: null });
 });
 
 describe("markCutStep", () => {
-  it("writes the step alone, onto the cut that is there", async () => {
+  it("writes the step alone, onto the try that is still pending", async () => {
     await markCutStep({ readId: "read", callId: "call" }, "weighing");
     const [{ includedCut }] = rec.updates as { includedCut: SQL }[];
     const { sql, params } = new PgDialect().sqlToQuery(includedCut);
     expect(sql).toContain("||");
     expect(params).toEqual([JSON.stringify({ step: "weighing" })]);
+    const where = new PgDialect().sqlToQuery(rec.wheres[0] as SQL);
+    expect(where.params).toEqual(["read", "call"]);
+    expect(where.sql).toContain("'status' = 'pending'");
     expect(rec.settled).toHaveLength(0);
   });
 });

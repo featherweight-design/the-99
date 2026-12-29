@@ -107,7 +107,8 @@ describe("the included cut", () => {
 
   it("is none until asked for, then finding, then found or failed", () => {
     expect(fitsCutView(null, at(0))).toBeNull();
-    expect(fitsCutView(cut, at(1))).toEqual({ deckId: "a", state: "finding", step: "reading" });
+    expect(fitsCutView(cut, at(1))).toEqual({ deckId: "a", state: "finding", step: "reading", waitedMs: at(1).getTime() - at(0).getTime() });
+    expect(fitsCutView({ ...cut, step: "checking" }, at(1))).toMatchObject({ state: "finding", step: "checking" });
     expect(fitsCutView({ ...cut, status: "done", oracleId: "o", reason: "Slow." }, at(1))).toEqual({ deckId: "a", state: "found", oracleId: "o", reason: "Slow." });
     expect(fitsCutView({ ...cut, status: "failed" }, at(1))).toEqual({ deckId: "a", state: "failed" });
   });
@@ -119,7 +120,7 @@ describe("the included cut", () => {
   it("rides the stored read, and a cut an older read named on a pick is left out", () => {
     const pick = { deckId: "a", parts: [], cut: "old", cites: [], planSource: "v2" as const };
     const stored = fitsReadView([row({ picks: [pick], includedCut: cut })], { a: "p.1", b: "p.2" }, new Set(), undefined, at(1)).stored!;
-    expect(stored.cut).toEqual({ deckId: "a", state: "finding", step: "reading" });
+    expect(stored.cut).toMatchObject({ deckId: "a", state: "finding", step: "reading" });
     expect(stored.picks[0].cut).toBeNull();
   });
 });

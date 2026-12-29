@@ -24,9 +24,11 @@ const cut = (name: string, reason = "It does the least here."): CutsResponse["cu
 const usage = { inputTokens: 10, outputTokens: 5, cacheReadTokens: 0, cacheWriteTokens: 0 };
 const ok = (...names: string[]) => ({ ok: true, value: { cuts: names.map((n) => cut(n)) }, usage });
 const card = { name: "Rampant Growth", typeLine: "Sorcery", text: "Search your library.", mv: 2 };
-const ask = () => readFitsCut({ deckId: "d", userId: "u", env: ENV_VIEW, spareBasics: ["forest"], card });
+const onStep = vi.fn();
+const ask = () => readFitsCut({ deckId: "d", userId: "u", env: ENV_VIEW, spareBasics: ["forest"], card, onStep });
 
 beforeEach(() => {
+  onStep.mockReset();
   reads.cuts.mockReset().mockResolvedValue(inputs);
   reads.pack.mockReset().mockResolvedValue({ pack, name: "Gishath" });
   reads.call.mockReset().mockResolvedValue(ok("bear5"));
@@ -67,6 +69,7 @@ describe("readFitsCut", () => {
     const found = await ask();
     expect(found.billed.map((b) => b.step)).toEqual(["cut", "look"]);
     expect(found.cut?.oracleId).toBe("bear6");
+    expect(onStep.mock.calls).toEqual([["weighing"], ["checking"]]);
   });
 
   it("asks nothing for a deck that is gone", async () => {

@@ -425,8 +425,12 @@ export function FitsView({
   const findingFor = cut?.state === "finding" ? storedId : null;
   useEffect(() => {
     if (!findingFor) return;
+    // One at a time: actions queue in the browser, and a slow answer must not pile them up ahead of a press.
+    let out = false;
     const t = setInterval(() => {
-      readFitsCutAction(findingFor).then((r) => { if (r) tookCut(findingFor, r); }).catch((e) => captureClientError("cards.fits-cut-poll", e));
+      if (out) return;
+      out = true;
+      readFitsCutAction(findingFor).then((r) => { if (r) tookCut(findingFor, r); }).catch((e) => captureClientError("cards.fits-cut-poll", e)).finally(() => { out = false; });
     }, CUT_POLL_MS);
     return () => clearInterval(t);
     // `tookCut` reads only setters and the decks' names.
