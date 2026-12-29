@@ -9,7 +9,7 @@ import { withPayments } from "../payments/flag";
 import type { Allowance } from "../model/allowance-rule";
 import { callModel, type ModelOutcome } from "../model/client";
 import type { FitsRead } from "./fits";
-import { buildFitsReadPrompt, fitsReadSchema, fitsReadTokens, validFitsRead, type FitsReadReply } from "./fits-read";
+import { buildFitsReadPrompt, fitsReadSchema, validFitsRead, type FitsReadReply } from "./fits-read";
 import { FITS_READ_DEADLINE_MS, FITS_READ_EFFORT, FITS_READ_INPUT_CEILING, FITS_READ_MAX_TOKENS, FITS_READ_MODEL } from "./fits-read-limits";
 import { loadFitsReadInputs, type FitsReadLoad } from "./fits-read-load";
 import { fitsReadView, readRefunds, type FitsReadView } from "./fits-read-state";
@@ -178,7 +178,7 @@ export async function pressFitsRead(
   if (before.stored?.current) return { ok: false, reason: "current" };
 
   const prompt = buildFitsReadPrompt(inputs, "per-press");
-  if (fitsReadTokens(prompt) > FITS_READ_INPUT_CEILING) return { ok: false, reason: "tooBig" };
+  if (Math.ceil((prompt.system.length + prompt.user.length) / 3) > FITS_READ_INPUT_CEILING) return { ok: false, reason: "tooBig" };
 
   const started = await startFitsRead(userId, oracleId, hashes, model, now, deps.units);
   if (started.kind === "in_flight") return { ok: true, panel: await panelFor(userId, oracleId, load, model, now, env, store) };
