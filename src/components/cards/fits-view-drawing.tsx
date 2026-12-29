@@ -194,7 +194,7 @@ export function FitsViewDrawing({
   const cutOn = (deckId: string): RowCut => {
     if (theCut && theCut.state !== "failed") {
       if (theCut.deckId !== deckId || (theCut.state === "found" && !named(theCut.oracleId))) return { state: "none" };
-      return theCut.state === "found" ? { state: "found", oracleId: theCut.oracleId, reason: theCut.reason } : { state: "finding" };
+      return theCut.state === "found" ? { state: "found", oracleId: theCut.oracleId, reason: theCut.reason } : { state: "finding", step: theCut.step, waitedMs: theCut.waitedMs };
     }
     if ((deckRow(deckId)?.size ?? DECK_TOTAL) < DECK_TOTAL) return { state: "none" };
     return { state: theCut?.deckId === deckId && cutFailedFor === deckId ? "failed" : "offer" };

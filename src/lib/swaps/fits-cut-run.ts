@@ -11,9 +11,10 @@ import { CUTS_MODEL } from "../tuning/limits";
 import { reportSurvived } from "../sentry/survived";
 import type { Store } from "../stores/rows";
 import { readFitsCut, stubFitsCut, type FitsCut } from "./fits-cut";
-import { claimFitsCut, readIncludedCut, settleFitsCut } from "./fits-cut-store";
+import { claimFitsCut, markCutStep, readIncludedCut, settleFitsCut } from "./fits-cut-store";
 import { loadBasicCuts } from "./fits-read-basics";
 import { deckSizeSql } from "./fits";
+import { CUT_STEPS, type CutStep } from "./cut-steps";
 import { fitsCutView, type FitsCutView } from "./fits-read-state";
 import { fitsReadLive, fitsStubDelayMs, fitsStubMode, STUB_MODEL } from "./fits-read-stub";
 
@@ -41,14 +42,17 @@ export async function deckForCut(userId: string, deckId: string, oracleId: strin
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function findCut(ask: { deck: NonNullable<Awaited<ReturnType<typeof deckForCut>>>; userId: string; oracleId: string; env: NodeJS.ProcessEnv; live: boolean; billed: Billed[] }): Promise<FitsCut> {
-  const { deck, userId, oracleId, env, live, billed } = ask;
+async function findCut(ask: { deck: NonNullable<Awaited<ReturnType<typeof deckForCut>>>; userId: string; oracleId: string; env: NodeJS.ProcessEnv; live: boolean; billed: Billed[]; onStep: (step: CutStep) => void }): Promise<FitsCut> {
+  const { deck, userId, oracleId, env, live, billed, onStep } = ask;
   const [c] = await db.select({ name: cards.name, typeLine: cards.typeLine, text: cards.oracleText, mv: cards.cmc }).from(cards).where(eq(cards.oracleId, oracleId));
   if (!c) return { cut: null, error: "noneMayGo", billed };
   const card: IncomingCard = { name: c.name, typeLine: c.typeLine, mv: Number(c.mv), text: c.text ?? "" };
   const spareBasics = (await loadBasicCuts([deck], card.typeLine)).get(deck.id) ?? [];
-  if (live) return readFitsCut({ deckId: deck.id, userId, env, card, spareBasics, billed });
-  await sleep(fitsStubDelayMs());
+  if (live) return readFitsCut({ deckId: deck.id, userId, env, card, spareBasics, billed, onStep });
+  for (const step of CUT_STEPS.slice(1)) {
+    await sleep(fitsStubDelayMs() / 2);
+    onStep(step);
+  }
   return fitsStubMode() === "cutFailed" ? { cut: null, error: "upstream_busy", billed } : stubFitsCut({ deckId: deck.id, userId, env, card, spareBasics });
 }
 
@@ -65,8 +69,10 @@ export async function pressFitsCut(userId: string, readId: string, deckId: strin
   if (claimed.kind === "as_is") return answer(userId, claimed.cut.status === "failed" ? { deckId, state: "failed" } : fitsCutView(claimed.cut, now), store);
   after(async () => {
     const billed: Billed[] = [];
+    // A step that could not be written costs the view its place in the wait, and the cut nothing.
+    const onStep = (step: CutStep) => void markCutStep(claimed, step).catch((error) => reportSurvived("fits-cut.step", error));
     try {
-      const { cut, error } = await findCut({ deck, userId, oracleId: read.oracleId, env, live, billed });
+      const { cut, error } = await findCut({ deck, userId, oracleId: read.oracleId, env, live, billed, onStep });
       if (!cut) console.warn(`[fits-cut] ${readId} found none: ${error ?? "unknown"}`);
       await settleFitsCut(claimed, cut, billed);
     } catch (err) {
@@ -74,7 +80,7 @@ export async function pressFitsCut(userId: string, readId: string, deckId: strin
       await settleFitsCut(claimed, null, billed).catch((error) => reportSurvived("fits-cut.settle", error));
     }
   });
-  return { cut: { deckId, state: "finding" }, card: null };
+  return { cut: { deckId, state: "finding", step: "reading" }, card: null };
 }
 
 /** Where the read's included cut stands. Free, never a call. */

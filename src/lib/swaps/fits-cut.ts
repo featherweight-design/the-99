@@ -12,6 +12,7 @@ import { CUTS_MAX_TOKENS, CUTS_MODEL, TUNING_EFFORT, TUNING_RETRY_FLOOR_MS } fro
 import { retryable } from "../tuning/retry";
 import { LOOK_EFFORT, LOOK_MODEL, LOOK_REPLY_TOKENS, LOOK_TIMEOUT_MS, lookSchema, lookVerdictOf, lookVerdicts, prepareLook } from "../tuning/second-look";
 import { readLookCards } from "../tuning/second-look-read";
+import type { CutStep } from "./cut-steps";
 import { FITS_CUT_DEADLINE_MS, FITS_CUT_IN_FULL, FITS_CUT_INPUT_CEILING } from "./fits-read-limits";
 
 /**
@@ -56,8 +57,10 @@ export async function readFitsCut(ask: {
   deckId: string; userId: string; env: NodeJS.ProcessEnv; card: IncomingCard; spareBasics: readonly string[];
   /** Filled as each call answers, so a throw between two calls still bills the first. */
   billed?: Billed[];
+  /** Told as each step begins. Never waited on. */
+  onStep?: (step: CutStep) => void;
 }): Promise<FitsCut> {
-  const { userId, env, billed = [] } = ask;
+  const { userId, env, billed = [], onStep } = ask;
   const startedAt = Date.now();
   const left = () => FITS_CUT_DEADLINE_MS - (Date.now() - startedAt);
   const inputs = await readProposedCuts(ask.deckId, userId, env, { spareBasics: ask.spareBasics });
@@ -66,6 +69,7 @@ export async function readFitsCut(ask: {
   if (step === "tooBig") return { cut: null, error: "tooBig", billed };
   const { pack, system, user } = step;
 
+  onStep?.("weighing");
   // As Proposed cuts asks (`runProposedCuts`): once more, when no card survived the checks and the time and the cost allow it.
   let checked: ReturnType<typeof validateCuts>;
   for (let attempt = 1; ; attempt++) {
@@ -88,6 +92,7 @@ export async function readFitsCut(ask: {
   });
   const lookMs = Math.min(LOOK_TIMEOUT_MS, left());
   if (look && lookMs >= LOOK_FLOOR_MS) {
+    onStep?.("checking");
     const outcome = await callModel({
       model: LOOK_MODEL, system: look.system, user: look.user, maxTokens: LOOK_REPLY_TOKENS, schema: lookSchema, deadlineMs: lookMs,
       effort: LOOK_EFFORT, retryFloorMs: LOOK_TIMEOUT_MS,

@@ -19,6 +19,7 @@ import { swapToolsCopy } from "../../lib/copy/swap-tools";
 import { addFromFits, swapFromReadAction, undoReadAddAction, undoReadSwapAction } from "../../lib/swaps/actions";
 import { findFitsCutAction, pressFitsReadAction, readFitsCutAction, readFitsReadAction } from "../../lib/swaps/fits-read-actions";
 import type { FitsCutAnswer } from "../../lib/swaps/fits-cut-run";
+import { CUT_STEPS } from "../../lib/swaps/cut-steps";
 import type { FitsCutView } from "../../lib/swaps/fits-read-state";
 import type { FitsReadPanel } from "../../lib/swaps/fits-read-run";
 import { fitsCandidateKey, fitsCandidates, FitsViewDrawing } from "./fits-view-drawing";
@@ -60,6 +61,8 @@ export type FitsViewMemory = {
 
 /** How often a read in flight is asked after while the view waits on it (lock 5: one run, polled). */
 const POLL_MS = 3000;
+/** How often a waited-on cut is asked for: its steps are seconds long, and the cut shows at the first answer after it lands. */
+const CUT_POLL_MS = 1000;
 
 export function FitsView({
   card, onBack, onOpenCard, memory, setMemory, onReading, leaving = false,
@@ -385,7 +388,13 @@ export function FitsView({
   const deckName = (deckId: string) => [...(list.read?.fits ?? []), ...(panel?.fits.fits ?? [])].find((d) => d.id === deckId)?.name ?? "";
   const tookCut = (readId: string, { cut: next, card: found }: FitsCutAnswer) => {
     // No answer yet for a press still on its way: the finding row stands.
-    if (!next || next.state === "finding") return;
+    if (!next) return;
+    if (next.state === "finding") {
+      // The step it has got to, on the row that waits: never over one that has landed, and never back a step, as a slow answer would have it.
+      setPanel((p) => (p?.view.stored?.readId === readId && p.view.stored.cut?.state === "finding" && CUT_STEPS.indexOf(next.step) > CUT_STEPS.indexOf(p.view.stored.cut.step)
+        ? { ...p, view: { ...p.view, stored: { ...p.view.stored, cut: next } } } : p));
+      return;
+    }
     askedCut.current = null;
     putCut(readId, next, found);
     setAnnounced(next.state === "found" && found ? read.announceCut(found.name, deckName(next.deckId)) : read.findCutFailed);
@@ -395,7 +404,7 @@ export function FitsView({
     setRefused(null);
     askedCut.current = storedId;
     setMemory((m) => ({ ...m, cutAsked: `${storedId}:${deckId}` }));
-    putCut(storedId, { deckId, state: "finding" });
+    putCut(storedId, { deckId, state: "finding", step: "reading" });
     setAnnounced(read.findingCut(deckName(deckId)));
     try {
       const r = await findFitsCutAction(storedId, deckId);
@@ -417,9 +426,13 @@ export function FitsView({
   const findingFor = cut?.state === "finding" ? storedId : null;
   useEffect(() => {
     if (!findingFor) return;
+    // One at a time: actions queue in the browser, and a slow answer must not pile them up ahead of a press.
+    let out = false;
     const t = setInterval(() => {
-      readFitsCutAction(findingFor).then((r) => { if (r) tookCut(findingFor, r); }).catch((e) => captureClientError("cards.fits-cut-poll", e));
-    }, POLL_MS);
+      if (out) return;
+      out = true;
+      readFitsCutAction(findingFor).then((r) => { if (r) tookCut(findingFor, r); }).catch((e) => captureClientError("cards.fits-cut-poll", e)).finally(() => { out = false; });
+    }, CUT_POLL_MS);
     return () => clearInterval(t);
     // `tookCut` reads only setters and the decks' names.
     // eslint-disable-next-line react-hooks/exhaustive-deps

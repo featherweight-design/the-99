@@ -270,6 +270,7 @@ export const PURE_MODULES = new Map([
   ["src/lib/collection/copy-price.ts", "a one-line re-export of `src/lib/cards/copy-price.ts`, which is pure"],
   ["src/lib/decks/availability.ts", "a one-line re-export of `src/lib/cards/availability.ts`, which is pure"],
   ["src/lib/decks/price.ts", "a one-line re-export of `src/lib/cards/price-fact.ts`, which is pure"],
+  ["src/lib/swaps/cut-steps.ts", "the names of the three steps of finding a cut; no imports, reads no table"],
   ["src/lib/decks/format.ts", "number and label formatting over values it is handed; reads no table"],
   ["src/lib/decks/notes-field.ts", "a note's field and body conversion; pure text rules"],
   ["src/lib/synopsis/based-on.ts", "the Overview's based-on line from a snapshot it is handed; pure"],

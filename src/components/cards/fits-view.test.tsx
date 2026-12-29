@@ -837,13 +837,21 @@ describe("the included cut", () => {
   it("is followed until it lands, a view opened while it is being found included", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     try {
-      readActions.readFitsCutAction.mockResolvedValueOnce({ cut: { deckId: "d-gob", state: "finding" }, card: null }).mockResolvedValue(found);
-      await draw(none({ cut: { deckId: "d-gob", state: "finding" } }));
+      readActions.readFitsCutAction.mockResolvedValueOnce({ cut: { deckId: "d-gob", state: "finding", step: "weighing" }, card: null })
+        // A slow answer from an earlier step.
+        .mockResolvedValueOnce({ cut: { deckId: "d-gob", state: "finding", step: "reading" }, card: null }).mockResolvedValue(found);
+      await draw(none({ cut: { deckId: "d-gob", state: "finding", step: "reading" } }));
       expect(within(rows()[0]).getByRole("button", { name: r.finding })).toBeInTheDocument();
-      await act(async () => { vi.advanceTimersByTime(3000); });
+      expect(rows()[0]).toHaveTextContent(r.cutSteps.reading("Goblins"));
+      await act(async () => { vi.advanceTimersByTime(1000); });
       await settle();
       expect(within(rows()[0]).getByRole("button", { name: r.finding })).toBeInTheDocument();
-      await act(async () => { vi.advanceTimersByTime(3000); });
+      // The step it has got to, as the run marks it.
+      expect(rows()[0]).toHaveTextContent(r.cutSteps.weighing("Goblins"));
+      await act(async () => { vi.advanceTimersByTime(1000); });
+      await settle();
+      expect(rows()[0]).toHaveTextContent(r.cutSteps.weighing("Goblins"));
+      await act(async () => { vi.advanceTimersByTime(1000); });
       await settle();
       expect(readActions.readFitsCutAction).toHaveBeenCalledWith("r1");
       expect(within(rows()[0]).getByRole("button", { name: r.swapInAria(card.name, "Goblins", "Goblin Instigator") })).toBeEnabled();

@@ -55,7 +55,7 @@ export const DRAWN = {
   preconUpgrade: { states: ["waiting", "failed", "short", "shortPress"] },
   suggestedChanges: { states: ["unavailable", "tooLong", "badAnswer", "nothingHeld", "allLocked", "interrupted"] },
   deckTools: { states: ["analysisFailed", "analysisAgainFailed", "analysisOld", "cutsFailed", "fillFailed", "winsAsk", "winsPlan", "winsGuided", "winsNote", "winsSaved", "winsAgain", "winsAgainCleared", "winsAgainPlan", "winsAgainFailed"] },
-  findADeck: { states: ["fitsOffer", "fitsOfferOne", "fitsRunning", "fitsChoose", "fitsFinding", "fitsFound", "fitsSwapped", "fitsToBuy", "fitsAdded", "fitsCutFailed", "fitsThin", "fitsRunFailed", "fitsNoFit", "fitsTooMany"] },
+  findADeck: { states: ["fitsOffer", "fitsOfferOne", "fitsRunning", "fitsChoose", "fitsFinding", "fitsWeighing", "fitsChecking", "fitsFound", "fitsSwapped", "fitsToBuy", "fitsAdded", "fitsCutFailed", "fitsThin", "fitsRunFailed", "fitsNoFit", "fitsTooMany"] },
   friendSpares: { states: ["notShared", "asked", "noSpares"] },
   trades: { states: ["everyState", "noRequests", "noHistory"] },
   inviteSomeone: { states: ["ready", "noInvites"] },
