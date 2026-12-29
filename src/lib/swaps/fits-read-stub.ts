@@ -8,14 +8,14 @@ import type { FitsReadInputs, FitsReadPrompt, FitsReadReply } from "./fits-read"
  * no flag. A stored read records its model as `"stub"`, which the ledger prices at nothing.
  *
  * The reply passes the validator: up to three candidates, each with a sentence naming the card and
- * the deck's commander by key. The cut step has its own stand-in (`fits-cut.ts`). Each other
+ * the deck's commander by key. The included cut has its own stand-in (`fits-cut.ts`). Each other
  * outcome the view draws is one switch away (`FITS_READ_STUB`): `noFit`, `failed` (every deck
- * named fails validation, citing nothing of the deck's), `busy` and `timeout`. `FITS_READ_STUB_DELAY_MS` holds every reply.
+ * named fails validation, citing nothing of the deck's), `busy`, `timeout`, and `cutFailed` (picks, whose included cut finds none). `FITS_READ_STUB_DELAY_MS` holds every reply.
  */
 
 export { STUB_MODEL } from "../synopsis/stub";
 
-export type FitsStubMode = "picks" | "noFit" | "failed" | "busy" | "timeout";
+export type FitsStubMode = "picks" | "cutFailed" | "noFit" | "failed" | "busy" | "timeout";
 
 export function fitsReadLive(env: Record<string, string | undefined> = process.env): boolean {
   return env.NODE_ENV === "production" || env.FITS_READ_LIVE === "1";
@@ -23,7 +23,7 @@ export function fitsReadLive(env: Record<string, string | undefined> = process.e
 
 export function fitsStubMode(env: Record<string, string | undefined> = process.env): FitsStubMode {
   const m = env.FITS_READ_STUB;
-  return m === "noFit" || m === "failed" || m === "busy" || m === "timeout" ? m : "picks";
+  return m === "cutFailed" || m === "noFit" || m === "failed" || m === "busy" || m === "timeout" ? m : "picks";
 }
 
 export function fitsStubDelayMs(env: Record<string, string | undefined> = process.env): number {

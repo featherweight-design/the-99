@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fitsReadView, readRefunds, staleness, type FitsReadRow } from "./fits-read-state";
+import { fitsCutView, fitsReadView, readRefunds, staleness, type FitsReadRow } from "./fits-read-state";
 
 const at = (min: number) => new Date(Date.UTC(2026, 9, 12, 6, min));
 const row = (over: Partial<FitsReadRow>): FitsReadRow => ({
@@ -79,11 +79,11 @@ describe("fitsReadView", () => {
 });
 
 // Hugh, 2026-10-13: a prompt-version change must not stale a read whose deck has not moved. Rows written before the
-// version left the hash carry it inside; `olderHashes` rebuilds that form from the row's own version.
+// version left the hash carry it inside; `legacyCurrent` rebuilds that form from the row's own version.
 describe("fitsReadView, a row written with the prompt version inside its hash", () => {
   const legacyRow = row({ candidateHashes: { a: "p.L1" }, promptVersion: 3 });
   const view = (current: Record<string, string>, legacy: Record<string, string>) =>
-    fitsReadView([legacyRow], current, new Set(), (v) => (v === 3 ? [{ a: "p.other" }, legacy] : [])).stored!;
+    fitsReadView([legacyRow], current, new Set(), (v) => (v === 3 ? legacy : {})).stored!;
 
   it("is current when the deck has not moved, though today's hash has a different shape", () => {
     expect(view({ a: "p.N1" }, { a: "p.L1" })).toMatchObject({ current: true, changed: [], setChanged: false });
@@ -94,10 +94,32 @@ describe("fitsReadView, a row written with the prompt version inside its hash", 
   });
   it("judges a row of the new form on today's hash alone", () => {
     const fresh = row({ candidateHashes: { a: "p.N1" }, promptVersion: 4 });
-    expect(fitsReadView([fresh], { a: "p.N1" }, new Set(), () => []).stored).toMatchObject({ current: true });
-    expect(fitsReadView([fresh], { a: "p.N2" }, new Set(), () => []).stored).toMatchObject({ current: false });
+    expect(fitsReadView([fresh], { a: "p.N1" }, new Set(), () => ({ a: "p.L1" })).stored).toMatchObject({ current: true });
+    expect(fitsReadView([fresh], { a: "p.N2" }, new Set(), () => ({ a: "p.L1" })).stored).toMatchObject({ current: false });
   });
   it("without the legacy form it is judged as before", () => {
     expect(fitsReadView([legacyRow], { a: "p.N1" }).stored).toMatchObject({ current: false });
+  });
+});
+
+describe("the included cut", () => {
+  const cut = { deckId: "a", status: "pending" as const, callId: "c", startedAt: at(0).toISOString(), tries: 0 };
+
+  it("is none until asked for, then finding, then found or failed", () => {
+    expect(fitsCutView(null, at(0))).toBeNull();
+    expect(fitsCutView(cut, at(1))).toEqual({ deckId: "a", state: "finding" });
+    expect(fitsCutView({ ...cut, status: "done", oracleId: "o", reason: "Slow." }, at(1))).toEqual({ deckId: "a", state: "found", oracleId: "o", reason: "Slow." });
+    expect(fitsCutView({ ...cut, status: "failed" }, at(1))).toEqual({ deckId: "a", state: "failed" });
+  });
+
+  it("left pending by a process that is gone, reads as failed, so it can be asked again", () => {
+    expect(fitsCutView(cut, at(60))).toEqual({ deckId: "a", state: "failed" });
+  });
+
+  it("rides the stored read, and a cut an older read named on a pick is left out", () => {
+    const pick = { deckId: "a", parts: [], cut: "old", cites: [], planSource: "v2" as const };
+    const stored = fitsReadView([row({ picks: [pick], includedCut: cut })], { a: "p.1", b: "p.2" }, new Set(), undefined, at(1)).stored!;
+    expect(stored.cut).toEqual({ deckId: "a", state: "finding" });
+    expect(stored.picks[0].cut).toBeNull();
   });
 });

@@ -13,8 +13,8 @@ export * from "./fits-read-limits";
 /**
  * FIND A DECK, WITH A READ (brief `docs/superpowers/design-briefs/2026-10-11-find-a-deck-read.md`).
  * Pure: who the candidates are, the prompt in both layouts, the reply's shape, and the validator.
- * The loader is `fits-read-load.ts`. The card each listed deck gives up is NOT chosen here: a second step asks for it with
- * Proposed cuts' evidence, prompt and checks (`fits-cut.ts`; Hugh, 2026-12-28).
+ * The loader is `fits-read-load.ts`. What a deck gives up is NOT chosen here: the player picks one
+ * of the decks and its cut is found with Proposed cuts' evidence, prompt and checks (`fits-cut.ts`; Hugh, 2026-12-28).
  *
  * CANDIDATES are `loadFits`' own `open` set (its `fits`: no copy held, not led by the card, inside
  * the deck's colors) and nothing else, refused outright when the card is not commander-legal
@@ -29,7 +29,7 @@ export * from "./fits-read-limits";
  * counted by its reason (`FitsDropReason`); the rest move up.
  */
 
-/** Stored on each row (`prompt_version`). 4 (2026-12-28): the cut left this call for its own step (`fits-cut.ts`), which reads the player's words, focus and bracket. */
+/** Stored on each row (`prompt_version`). 4 (2026-12-28): the cut left this call for its own (`fits-cut.ts`). */
 export const FITS_READ_PROMPT_VERSION = 4;
 /** A sentence's drawn length, card tokens drawn as names. Refused over it, never cut. */
 export const FITS_READ_SENTENCE_MAX_CHARS = 240;
@@ -62,7 +62,7 @@ export type ReadCardFacts = {
   oracleText?: string | null;
   keywords?: readonly string[];
 };
-export type ReadTextCard = ReadCardFacts & { oracleText: string; /** Mana value, for the cut step. */ mv?: number };
+export type ReadTextCard = ReadCardFacts & { oracleText: string };
 
 /** Where a deck's plan text came from: a v2 Overview (contracts 11, 12, 13), an older one, or none. */
 export type PlanSource = "v2" | "older" | "none";
@@ -79,12 +79,8 @@ export type FitsDeckBlock = {
   list: readonly ReadCardFacts[];
   /** The Overview's Key cards, resolved to this list (never cut). */
   keyCardIds: readonly string[];
-  /** The deck's never-cut cards (`liveLockedIds`). For the cut step, never in this prompt. */
+  /** The deck's never-cut cards (`liveLockedIds`), for the read's staleness (`candidateHashes`). Never in this prompt. */
   lockedIds: readonly string[];
-  /** What the cut step reads beyond the rest of this block, only for the read's staleness (`candidateHashes`): the player's words, the
-   *  focus, the declared bracket and the copies held, and how the Overview says the deck wins. Never in a prompt from here. */
-  cutInputs?: string;
-  cutPlan?: string;
 };
 
 /** What a candidate deck carries about THIS card: its need in the card's role and the inclusion. */
@@ -229,15 +225,13 @@ export type FitsDropReason =
   /** 7. A cite's job the card's labels do not carry, or a keyword credited to a card whose text and
    *  keywords lack it (lock 2, the Overview's `keyword_not_on_card` rule). */
   | "jobMismatch" | "keywordClaim"
-  /** A listed deck the cut step found no card for (`fits-cut.ts`). The deck is kept, not dropped. Before prompt 4, a pick without one was. */
-  | "noCut"
   | "tooMany";
 
 export type FitsSentencePart = { text: string } | { card: string } | { quote: string };
 export type FitsPick = {
   deckId: string;
   parts: FitsSentencePart[];
-  /** The card that makes room, from the cut step; null until it runs, and when it finds none. */
+  /** The card that made room, on a read from before prompt 4. Null since: the read's one cut is on its row (`IncludedCut`). */
   cut: string | null;
   cites: { oracleId: string; job: string }[];
 };

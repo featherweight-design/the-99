@@ -219,7 +219,10 @@ export function StepWhich({ data, onOpenCard }: { data: Projected; onOpenCard: (
   const fits = data.fits;
   // The read as it stood when it was made: the fixture's decks were edited after it, which the app would answer with Run again, a press the demo has not got.
   const stored = fits.panel?.view.stored;
-  const view = fits.panel && stored ? { ...fits.panel.view, stored: { ...stored, changed: [], setChanged: false, current: true } } : fits.panel?.view;
+  // A read made before a read had one cut (`IncludedCut`) named one on each deck: the first is drawn as the cut found, with no reason, since none was written.
+  const old = stored?.picks.find((p) => p.cut);
+  const cut = stored?.cut ?? (old?.cut ? { deckId: old.deckId, state: "found" as const, oracleId: old.cut, reason: "" } : null);
+  const view = fits.panel && stored ? { ...fits.panel.view, stored: { ...stored, cut, changed: [], setChanged: false, current: true } } : fits.panel?.view;
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [foldOpen, setFoldOpen] = useState(false);
   const read = fits.list.read;
@@ -269,6 +272,8 @@ export function StepWhich({ data, onOpenCard }: { data: Projected; onOpenCard: (
         onToggleFold={() => setFoldOpen((o) => !o)}
         onRetryList={noop}
         onSwap={noop}
+        onFindCut={noop}
+        cardImage={fits.shown.imageUri}
         onAddRead={noop}
         onAddFree={noop}
         onMaybe={noop}

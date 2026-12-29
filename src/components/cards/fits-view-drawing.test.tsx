@@ -37,9 +37,9 @@ const fitsRead = (over: Partial<FitsRead> = {}): FitsRead => ({
 });
 const stored = (over: Partial<StoredFitsRead> = {}): StoredFitsRead => ({
   readId: "r1", outcome: "picks", refunded: false, at: "2026-10-12T20:00:00Z", candidates: 2,
-  changed: [], setChanged: false, resolved: [], current: true,
+  changed: [], setChanged: false, resolved: [], current: true, cut: { deckId: "d-gob", state: "found", oracleId: "o-cut", reason: "" },
   picks: [{
-    deckId: "d-gob", planSource: "v2", cut: "o-cut",
+    deckId: "d-gob", planSource: "v2", cut: null,
     parts: [{ card: "o-ajani" }, { text: " makes a body for " }, { card: "o-krenko" }, { text: " to double." }],
     cites: [],
   }],
@@ -55,7 +55,7 @@ const panelOf = (view: Partial<FitsReadPanel["view"]> = {}): FitsReadPanel => ({
 
 const fns = () => ({
   onBack: vi.fn(), onOpenCard: vi.fn(), onPress: vi.fn(), onToggleFold: vi.fn(), onRetryList: vi.fn(),
-  onSwap: vi.fn(), onAddRead: vi.fn(), onAddFree: vi.fn(),
+  onSwap: vi.fn(), onFindCut: vi.fn(), onAddRead: vi.fn(), onAddFree: vi.fn(),
 });
 const props = (over: Partial<FitsViewDrawingProps> = {}): FitsViewDrawingProps => {
   const read = fitsRead();
@@ -157,7 +157,6 @@ describe("FitsViewDrawing: Send to Maybeboard (Maybeboard addendum-fits)", () =>
     expect(lit).not.toBeDisabled();
     expect(within(row).getByRole("button", { name: r.swapInAria("Ajani Unrelenting", "Goblins", "Goblin Instigator") })).toBeDisabled();
     expect(within(row).getByRole("button", { name: r.addOnlyAria("Ajani Unrelenting", "Goblins") })).toBeDisabled();
-    expect(row).not.toHaveTextContent(r.cutNote);
     fireEvent.click(lit);
     expect(onMaybe).toHaveBeenCalledWith("d-gob", "read");
   });
@@ -182,5 +181,46 @@ describe("FitsViewDrawing: Send to Maybeboard (Maybeboard addendum-fits)", () =>
     const lit = within(kra).getByRole("button", { name: maybeCopy.onDeckBoardAria("Ajani Unrelenting", "Kratos") });
     expect(lit).toHaveAttribute("aria-pressed", "true");
     expect(within(kra).getByRole("button", { name: copy.addUsesFreeAria("Ajani Unrelenting", "Kratos") })).toBeDisabled();
+  });
+});
+
+describe("FitsViewDrawing: the included cut (addendum-one-cut)", () => {
+  const at = (cut: StoredFitsRead["cut"], over: Partial<FitsViewDrawingProps> = {}) => {
+    const p = props({ panel: panelOf({ stored: stored({ cut }) }), ...over });
+    render(<FitsViewDrawing {...p} />);
+    return { p, row: screen.getByTestId("read-row") };
+  };
+  const findName = r.findCutAria("Ajani Unrelenting", "Goblins");
+
+  it("on offer, the press hands its deck, and a changed deck's is unavailable", () => {
+    const { p, row } = at(null);
+    fireEvent.click(within(row).getByRole("button", { name: findName }));
+    expect(p.onFindCut).toHaveBeenCalledWith("d-gob");
+    cleanup();
+    render(<FitsViewDrawing {...props({ panel: panelOf({ stored: stored({ cut: null, current: false, changed: [{ deckId: "d-gob", reason: "deck" }] }) }) })} />);
+    expect(screen.getByRole("button", { name: findName })).toBeDisabled();
+  });
+
+  it("found, both cards stand side by side and open on a press", () => {
+    const { p, row } = at({ deckId: "d-gob", state: "found", oracleId: "o-cut", reason: "It only makes one body." });
+    const swap = within(row).getByTestId("read-row-swap");
+    fireEvent.click(within(swap).getByRole("button", { name: `${r.goesOut}: Goblin Instigator` }));
+    expect(p.onOpenCard).toHaveBeenCalledWith("o-cut");
+    fireEvent.click(within(swap).getByRole("button", { name: `${r.comesIn}: Ajani Unrelenting` }));
+    expect(p.onOpenCard).toHaveBeenCalledWith("o-ajani");
+  });
+
+  it("used on another deck, leaves this one Add only and no cut", () => {
+    const { row } = at({ deckId: "d-kra", state: "found", oracleId: "o-cut", reason: "" });
+    expect(within(row).queryByTestId("read-row-swap")).toBeNull();
+    expect(within(row).queryByRole("button", { name: findName })).toBeNull();
+    expect(within(row).getByRole("button", { name: r.addOnlyAria("Ajani Unrelenting", "Goblins") })).toBeEnabled();
+  });
+
+  it("draws a strip of the decks' commanders over the offer, and each free row's own", () => {
+    const read = fitsRead();
+    const withArt = fitsRead({ fits: read.fits.map((d) => ({ ...d, art: `https://img/${d.id}.jpg` })) });
+    render(<FitsViewDrawing {...props({ list: { ...props().list, read: withArt, shown: withArt.fits } })} />);
+    expect(screen.getByTestId("read-band-offer").querySelectorAll("[data-deck-art] > span")).toHaveLength(2);
   });
 });

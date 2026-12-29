@@ -17575,6 +17575,7 @@ export const projectedJson: unknown = {
      {
       "id": "3237a80d-7485-52dd-b69e-31acda7dd9ef",
       "name": "Ashen Banner Parade",
+      "art": "https://cards.scryfall.io/art_crop/front/5/9/5924c01f-2815-4e37-b700-3ba6cc81e0e4.jpg?1783904607",
       "commanders": [
        "Ashling, the Limitless"
       ],
@@ -17588,6 +17589,7 @@ export const projectedJson: unknown = {
      {
       "id": "278a4021-bdd2-521f-a659-d9f17ab6b34a",
       "name": "Hollow Oak Hours",
+      "art": "https://cards.scryfall.io/art_crop/front/5/3/530a26f1-cf7a-4e56-886b-6799b057c739.jpg?1783913390",
       "commanders": [
        "The Fifteenth Doctor"
       ],
@@ -17735,6 +17737,7 @@ export const projectedJson: unknown = {
      {
       "id": "3237a80d-7485-52dd-b69e-31acda7dd9ef",
       "name": "Ashen Banner Parade",
+      "art": "https://cards.scryfall.io/art_crop/front/5/9/5924c01f-2815-4e37-b700-3ba6cc81e0e4.jpg?1783904607",
       "commanders": [
        "Ashling, the Limitless"
       ],
@@ -17748,6 +17751,7 @@ export const projectedJson: unknown = {
      {
       "id": "278a4021-bdd2-521f-a659-d9f17ab6b34a",
       "name": "Hollow Oak Hours",
+      "art": "https://cards.scryfall.io/art_crop/front/5/3/530a26f1-cf7a-4e56-886b-6799b057c739.jpg?1783913390",
       "commanders": [
        "The Fifteenth Doctor"
       ],

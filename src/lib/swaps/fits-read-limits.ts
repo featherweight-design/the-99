@@ -18,20 +18,24 @@ export const FITS_READ_EFFORT = "medium" as const;
  * is never priced on the higher one; a press whose prompt would pass it is refused before any credit.
  */
 export const FITS_READ_INPUT_CEILING = 100_000;
-/** One deadline over both attempts, shared with the cut step after it. The eval's slowest Haiku press took 21 s. */
+/** One deadline over both attempts. The eval's slowest Haiku press took 21 s. */
 export const FITS_READ_DEADLINE_MS = 110_000;
-/** The first call's share of it, so a slow one still leaves the cut step time to answer. */
-export const FITS_READ_CALL_DEADLINE_MS = 75_000;
-/** The most decks a read lists (default 4: three to five). */
-export const FITS_READ_TOP = 5;
-/**
- * THE CUT STEP (`fits-cut.ts`): one call per listed deck, on the read's own model and effort, with Proposed cuts' prompt and its
- * reply ceiling (`CUTS_MAX_TOKENS`). The input ceiling is Proposed cuts' too: a deck past it is listed with no cut.
- */
-export const FITS_CUT_INPUT_CEILING = 24_000;
-/** One cut call's deadline over both attempts, and never past the run's (`FITS_READ_DEADLINE_MS`, which the read and the cuts share). */
-export const FITS_CUT_DEADLINE_MS = 60_000;
-/** With less than this left a cut call is not worth starting, and a failed one is not worth asking again. */
-export const FITS_CUT_FLOOR_MS = 20_000;
 /** A pending read older than this was abandoned (the deadline plus margin), and is failed and refunded. */
 export const FITS_READ_REAP_MS = 5 * 60 * 1000;
+
+/**
+ * THE INCLUDED CUT (`fits-cut.ts`): Proposed cuts' model, effort and second look, asked for one card. MEASURED on six decks
+ * (2026-12-28): 5.3 cents and 22 seconds. How many cards it reads in full; the rest are named with their type and cost.
+ */
+export const FITS_CUT_IN_FULL = 25;
+/** The prompt's input ceiling, in tokens: Proposed cuts' own. A deck past it finds no cut, and nothing is asked. */
+export const FITS_CUT_INPUT_CEILING = 24_000;
+/** One deadline over the cut, its one more ask and the second look. A pending cut is reaped as a read is (`FITS_READ_REAP_MS`). */
+export const FITS_CUT_DEADLINE_MS = 150_000;
+/** Failed tries on one read inside `FITS_CUT_REST_MS` before another press answers without asking the model: a try is free to the player. */
+export const FITS_CUT_TRIES = 3;
+export const FITS_CUT_REST_MS = 60 * 60 * 1000;
+/** The most decks a read lists (default 4: three to five). */
+export const FITS_READ_TOP = 5;
+/** A full deck, commanders included: one under it has room for the card, so it has no cut to find. */
+export const DECK_FULL = 100;

@@ -63,14 +63,13 @@ describe("FEATURE_CALLS", () => {
     expect(featureWorstCaseMicroUsd("proposed_cuts")).toBe(2 * 2 * (48_000 + 105_000) + 2 * (46_000 + 80_000));
     // Measured 63,360 input tokens at most on the eval (21 candidates), 4,257 output. Two attempts at
     // the ceiling sum past 100,000, so the higher card: 2 x (100,000 x $0.50 + 8,000 x $2.50) per million.
-    // Then up to five cut steps, each two attempts under the 100,000 line: 5 x 2 x (24,000 x $0.10 + 10,500 x $0.50) per million.
+    // Then the included cut, Proposed cuts' own calls.
     const read = { model: "claude-haiku-5-5", inputCeilingTokens: 100_000, maxTokens: 8_000 };
-    const cut = { model: "claude-haiku-5-5", inputCeilingTokens: 24_000, maxTokens: 10_500 };
-    expect(FEATURE_CALLS.fits_read).toEqual({ ...read, callsPerWrite: 6, steps: [read, cut, cut, cut, cut, cut] });
-    expect(featureWorstCaseMicroUsd("fits_read")).toBe(140_000 + 76_500);
+    expect(FEATURE_CALLS.fits_read).toEqual({ ...read, callsPerWrite: 4, steps: [read, ask, ask, look] });
+    expect(featureWorstCaseMicroUsd("fits_read")).toBe(140_000 + featureWorstCaseMicroUsd("proposed_cuts"));
     // A retried read at the ceiling settles within it.
     const retried = costMicroUsd("claude-haiku-5-5", { inputTokens: 200_000, outputTokens: 16_000, cacheReadTokens: 0, cacheWriteTokens: 0 });
-    expect(retried).toBeLessThanOrEqual(featureWorstCaseMicroUsd("fits_read"));
+    expect(retried).toBeLessThanOrEqual(140_000);
     const write = { model: SYNOPSIS_MODEL, inputCeilingTokens: 24_000, maxTokens: SYNOPSIS_MAX_TOKENS_V8 };
     expect(FEATURE_CALLS.synopsis).toEqual({ ...write, callsPerWrite: 3, steps: [write, write, { ...write, maxTokens: 8_000 }] });
     // $0.208 at today's Sonnet 5 and an 8,000-token ceiling; $1.088 for the synopsis, whose one

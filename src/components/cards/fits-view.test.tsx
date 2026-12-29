@@ -20,7 +20,7 @@ const actions = vi.hoisted(() => ({
   undoReadSwapAction: vi.fn(),
   undoReadAddAction: vi.fn(),
 }));
-const readActions = vi.hoisted(() => ({ readFitsReadAction: vi.fn(), pressFitsReadAction: vi.fn() }));
+const readActions = vi.hoisted(() => ({ readFitsReadAction: vi.fn(), pressFitsReadAction: vi.fn(), findFitsCutAction: vi.fn(), readFitsCutAction: vi.fn() }));
 vi.mock("../../lib/swaps/actions", () => actions);
 vi.mock("../../lib/swaps/fits-read-actions", () => readActions);
 const maybeActions = vi.hoisted(() => ({ parkCard: vi.fn(), unparkCard: vi.fn() }));
@@ -34,12 +34,6 @@ vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
   useLinkStatus: () => ({ pending: false }),
 }));
-
-// The card details the view sits in: only its close is read here (the P3f link closes it first).
-const detail = vi.hoisted(() => ({ close: vi.fn() }));
-vi.mock("./card-detail-provider", async (orig) => (await import("../../test/card-detail-mock")).withSplitHooks({ ...(await orig<object>()), useCardDetailIfAny: () => detail }));
-// `read-row.tsx` reads the context module (landing demo split 5k), so the same stand-in sits on that path too.
-vi.mock("./card-detail-context", async (orig) => (await import("../../test/card-detail-mock")).withSplitHooks({ ...(await orig<object>()), useCardDetailIfAny: () => detail }));
 
 const { FitsView } = await import("./fits-view");
 
@@ -68,8 +62,10 @@ const allowance = { used: 1, limit: 5, nextAt: null, reopensAt: null } as unknow
 const stored = (over: Partial<StoredFitsRead> = {}): StoredFitsRead => ({
   readId: "r1", outcome: "picks", refunded: false, at: "2026-10-12T20:00:00Z", candidates: 2,
   changed: [], setChanged: false, resolved: [], current: true,
+  // Its included cut already found, for the row the picks draw: `the included cut` below starts from none.
+  cut: { deckId: "d-gob", state: "found", oracleId: "o-cut", reason: "It only makes one body." },
   picks: [{
-    deckId: "d-gob", planSource: "v2", cut: "o-cut",
+    deckId: "d-gob", planSource: "v2", cut: null,
     parts: [{ card: "o-ajani" }, { text: " makes a body for " }, { card: "o-krenko" }, { text: " to double." }],
     cites: [],
   }],
@@ -140,9 +136,9 @@ describe("FitsView (Find a deck read, R2)", () => {
     await act(async () => resolve({ ok: true, panel: panel({}, { stored: stored() }) }));
     await settle();
     const row = screen.getByTestId("read-row");
-    expect(within(row).getByTestId("read-row-source")).toHaveTextContent("Krenko, Mob Boss · from its overview");
+    expect(within(row).getByTestId("read-row-source")).toHaveTextContent(/^Krenko, Mob Boss$/);
     expect(within(row).getByTestId("read-row-sentence")).toHaveTextContent("Ajani Unrelenting makes a body for Krenko, Mob Boss to double.");
-    expect(row).toHaveTextContent(r.cutNote);
+    expect(within(row).getByTestId("read-row-cut-reason")).toHaveTextContent("It only makes one body.");
     expect(screen.getByText(r.resultSubNow(1, 2))).toBeInTheDocument();
     // The list folds to one row, with its count, and opens on a press.
     expect(screen.queryAllByTestId("fits-row")).toHaveLength(0);
@@ -246,7 +242,6 @@ describe("FitsView (Find a deck read, R2)", () => {
     await settle();
     expect(actions.addFromFits).toHaveBeenCalledWith("d-gob", "o-ajani");
     expect(row).toHaveTextContent(r.addedNote("Goblins"));
-    expect(row).toHaveTextContent(r.cutNoteAdded);
     expect(within(row).getByRole("button", { name: r.swapInAria(card.name, "Goblins", "Goblin Instigator") })).toBeDisabled();
     fireEvent.click(within(row).getByRole("button", { name: r.addedAria(card.name, "Goblins") }));
     await settle();
@@ -318,7 +313,6 @@ describe("FitsView (Find a deck read, R2)", () => {
     expect(screen.getByText(/· out of date$/)).toBeInTheDocument();
     const row = screen.getByTestId("read-row");
     expect(within(row).getByTestId("read-row-changed")).toHaveTextContent(r.changedTag);
-    expect(row).toHaveTextContent(r.cutNoteChanged);
     expect(within(row).getByRole("button", { name: r.swapInAria(card.name, "Goblins", "Goblin Instigator") })).toBeDisabled();
     // Read again presses the read.
     readActions.pressFitsReadAction.mockResolvedValue({ ok: true, panel: panel({}, { stored: stored({ readId: "r2" }) }) });
@@ -335,14 +329,11 @@ describe("FitsView (Find a deck read, R2)", () => {
     expect(press).toBeDisabled();
   });
 
-  it("a new overview tags the row and drops its source note (P3g); several or a set change say so (P10a)", async () => {
+  it("a new overview tags the row (P3g); several or a set change say so (P10a)", async () => {
     const at = new Date(stored().at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-    // An older overview would draw a source note; a new one since the read drops it for the tag.
-    const pick = { ...stored().picks[0], planSource: "older" as const };
-    await draw(panel({}, { stored: stored({ current: false, picks: [pick], changed: [{ deckId: "d-gob", reason: "overview" }] }) }));
+    await draw(panel({}, { stored: stored({ current: false, changed: [{ deckId: "d-gob", reason: "overview" }] }) }));
     expect(screen.getByTestId("read-stale")).toHaveTextContent(r.staleOverview("Goblins", at));
     expect(screen.getByTestId("read-row-changed")).toHaveTextContent(r.changedTagOverview);
-    expect(screen.queryByTestId("read-row-source-note")).toBeNull();
     cleanupAll();
     // Two decks changed: the note counts them rather than naming the first.
     const two = [stored().picks[0], { ...stored().picks[0], deckId: "d-kra" }];
@@ -371,22 +362,6 @@ describe("FitsView (Find a deck read, R2)", () => {
     await settle();
     expect(screen.getByTestId("read-row")).toBeInTheDocument();
     expect(within(screen.getByTestId("read-row")).getByRole("button", { name: r.swappedAria(card.name, "Goblins", "Goblin Instigator") })).toBeEnabled();
-  });
-
-  it("a row read from an older overview, or none, says so and points at the deck page (P3f)", async () => {
-    const pick = stored().picks[0];
-    await draw(panel({}, { stored: stored({ picks: [{ ...pick, planSource: "older" }] }) }));
-    const older = screen.getByTestId("read-row-source-note");
-    expect(older).toHaveTextContent(r.srcNoteOlder);
-    expect(within(older).getByRole("link", { name: r.srcLinkOlder })).toHaveAttribute("href", "/decks/d-gob?tab=analysis");
-    // The link closes the dialog first, so the deck page is what the reader lands on.
-    fireEvent.click(within(older).getByRole("link", { name: r.srcLinkOlder }));
-    expect(detail.close).toHaveBeenCalledTimes(1);
-    cleanupAll();
-    await draw(panel({}, { stored: stored({ picks: [{ ...pick, planSource: "none" }] }) }));
-    const note = screen.getByTestId("read-row-source-note");
-    expect(note).toHaveTextContent(r.srcNoteNone("Krenko, Mob Boss"));
-    expect(within(note).getByRole("link", { name: r.srcLinkNone })).toHaveAttribute("href", "/decks/d-gob?tab=analysis");
   });
 
   it("a kept no fit whose decks changed fades under a note that offers the read again (P6c)", async () => {
@@ -823,5 +798,79 @@ describe("FitsView (Find a deck read, R2)", () => {
     await settle();
     expect(maybeActions.unparkCard).toHaveBeenCalledWith("d-gob", "o-ajani");
     expect(within(row).getByRole("button", { name: maybeCopy.sendToDeckAria(card.name, "Goblins") })).toHaveAttribute("aria-pressed", "false");
+  });
+});
+
+// One cut to a read (Hugh, 2026-12-28): on offer for every listed deck until the player picks one.
+describe("the included cut", () => {
+  const two = [stored().picks[0], { ...stored().picks[0], deckId: "d-kra" }];
+  const none = (over: Partial<StoredFitsRead> = {}) => panel({ names: { "o-ajani": card.name, "o-krenko": "Krenko, Mob Boss" } }, { stored: stored({ picks: two, cut: null, ...over }) });
+  const rows = () => screen.getAllByTestId("read-row");
+  const find = (deck: string) => screen.queryByRole("button", { name: r.findCutAria(card.name, deck) });
+  const found = { cut: { deckId: "d-gob", state: "found", oracleId: "o-cut", reason: "It only makes one body." }, card: { name: "Goblin Instigator", imageUri: null } };
+
+  it("is offered on every deck, draws as finding at the press, and lands as the cut, the other decks left with Add only", async () => {
+    await draw(none());
+    expect(screen.getByTestId("read-cut-line")).toHaveTextContent(r.cutOffer);
+    expect(find("Kratos")).toBeEnabled();
+    let answer!: (v: unknown) => void;
+    readActions.findFitsCutAction.mockReturnValue(new Promise((res) => { answer = res; }));
+    const press = find("Goblins")!;
+    press.focus();
+    fireEvent.click(press);
+    expect(readActions.findFitsCutAction).toHaveBeenCalledWith("r1", "d-gob");
+    const waits = within(rows()[0]).getByRole("button", { name: r.finding });
+    expect(waits).toHaveAttribute("aria-busy", "true");
+    // The same button through every state, so focus stays on it.
+    expect(document.activeElement).toBe(waits);
+    expect(find("Kratos")).toBeNull();
+    expect(screen.queryByTestId("read-cut-line")).toBeNull();
+    fireEvent.click(waits);
+    expect(readActions.findFitsCutAction).toHaveBeenCalledTimes(1);
+    await act(async () => answer(found));
+    await settle();
+    expect(within(rows()[0]).getByRole("button", { name: r.swapInAria(card.name, "Goblins", "Goblin Instigator") })).toBe(waits);
+    expect(within(rows()[0]).getByTestId("read-row-cut-reason")).toHaveTextContent("It only makes one body.");
+    expect(within(rows()[1]).getByRole("button", { name: r.addOnlyAria(card.name, "Kratos") })).toBeEnabled();
+  });
+
+  it("is followed until it lands, a view opened while it is being found included", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      readActions.readFitsCutAction.mockResolvedValueOnce({ cut: { deckId: "d-gob", state: "finding" }, card: null }).mockResolvedValue(found);
+      await draw(none({ cut: { deckId: "d-gob", state: "finding" } }));
+      expect(within(rows()[0]).getByRole("button", { name: r.finding })).toBeInTheDocument();
+      await act(async () => { vi.advanceTimersByTime(3000); });
+      await settle();
+      expect(within(rows()[0]).getByRole("button", { name: r.finding })).toBeInTheDocument();
+      await act(async () => { vi.advanceTimersByTime(3000); });
+      await settle();
+      expect(readActions.readFitsCutAction).toHaveBeenCalledWith("r1");
+      expect(within(rows()[0]).getByRole("button", { name: r.swapInAria(card.name, "Goblins", "Goblin Instigator") })).toBeEnabled();
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("failed, says the cut is still theirs and offers it again on every deck", async () => {
+    await draw(none());
+    readActions.findFitsCutAction.mockResolvedValue({ cut: { deckId: "d-gob", state: "failed" }, card: null });
+    fireEvent.click(find("Goblins")!);
+    await settle();
+    expect(rows()[0]).toHaveTextContent(r.findCutFailed);
+    expect(rows()[1]).not.toHaveTextContent(r.findCutFailed);
+    expect(find("Goblins")).toBeEnabled();
+    expect(find("Kratos")).toBeEnabled();
+  });
+
+  it("failed on an earlier visit, is simply on offer again", async () => {
+    await draw(none({ cut: { deckId: "d-gob", state: "failed" } }));
+    expect(rows()[0]).not.toHaveTextContent(r.findCutFailed);
+    expect(find("Goblins")).toBeEnabled();
+  });
+
+  it("is not offered to a deck with room for the card", async () => {
+    const fits = [{ ...list().fits[0], size: 98 }, { ...list().fits[1], size: 100 }];
+    await draw(none(), list({ fits }));
+    expect(find("Goblins")).toBeNull();
+    expect(find("Kratos")).toBeEnabled();
   });
 });

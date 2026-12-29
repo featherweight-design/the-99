@@ -5,7 +5,7 @@
 // stays on desktop, and `← {card}` in the ✕'s slot is the one way back (Escape too, one layer). The
 // band offers the paid read first; the free list sits under it, folded once a read lands.
 //
-// The read's rows act on the reader's decks: Swap in is the stand-ins take with the read's cut, and
+// The read's rows act on the reader's decks: Swap in is the stand-ins take with the read's included cut (`onFindCut`), and
 // Add only is the free list's add with nothing cut. What the reader did on each row is held by the
 // provider (`memory`), so a card opened from the view and closed again comes back to the same rows.
 //
@@ -17,7 +17,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { BrowseCard } from "../../lib/collection/browse";
 import { swapToolsCopy } from "../../lib/copy/swap-tools";
 import { addFromFits, swapFromReadAction, undoReadAddAction, undoReadSwapAction } from "../../lib/swaps/actions";
-import { pressFitsReadAction, readFitsReadAction } from "../../lib/swaps/fits-read-actions";
+import { findFitsCutAction, pressFitsReadAction, readFitsCutAction, readFitsReadAction } from "../../lib/swaps/fits-read-actions";
+import type { FitsCutAnswer } from "../../lib/swaps/fits-cut-run";
+import type { FitsCutView } from "../../lib/swaps/fits-read-state";
 import type { FitsReadPanel } from "../../lib/swaps/fits-read-run";
 import { fitsCandidateKey, fitsCandidates, FitsViewDrawing } from "./fits-view-drawing";
 import { useFitsList, type FitsListSnapshot } from "./fits-picker";
@@ -49,6 +51,8 @@ export type FitsViewMemory = {
   /** The panel as it stood when this visit pressed: a read that still shows exactly that (no pending row
    *  yet, the same stored read, the same failure) predates the press and confirms nothing about it. */
   runFrom?: { stored: string | null; failedAt: string | null } | null;
+  /** The deck this visit asked the included cut from, by read (`readId:deckId`): only then does a failed one say so. */
+  cutAsked?: string | null;
   /** What the view last drew: a return (a card opened over it, then Back) draws this at once, with no
    *  entrance, and reads both again behind it, keeping it on screen until the new reads land. */
   snapshot?: { panel: FitsReadPanel; list: FitsListSnapshot | null; fresh: string | null; foldOpen: boolean };
@@ -358,6 +362,56 @@ export function FitsView({
       setBusy(false);
     }
   }
+  // THE INCLUDED CUT. Asked for once, from the deck the player picked: drawn as finding at the press, then followed until it lands.
+  // Leaving loses nothing: the work runs on the server, and the read carries its cut when the view comes back.
+  const storedId = panel?.view.stored?.readId ?? null;
+  const cut = panel?.view.stored?.cut ?? null;
+  const putCut = (readId: string, next: FitsCutView | null, found: FitsCutAnswer["card"] = null) => setPanel((p) => {
+    if (p?.view.stored?.readId !== readId) return p;
+    const id = next?.state === "found" ? next.oracleId : null;
+    return {
+      ...p, view: { ...p.view, stored: { ...p.view.stored, cut: next } },
+      ...(id && found ? { names: { ...p.names, [id]: found.name }, images: { ...p.images, [id]: found.imageUri } } : {}),
+    };
+  });
+  const deckName = (deckId: string) => [...(list.read?.fits ?? []), ...(panel?.fits.fits ?? [])].find((d) => d.id === deckId)?.name ?? "";
+  const tookCut = (readId: string, { cut: next, card: found }: FitsCutAnswer) => {
+    // No answer yet for a press still on its way: the finding row stands.
+    if (!next || next.state === "finding") return;
+    putCut(readId, next, found);
+    setAnnounced(next.state === "found" && found ? read.announceCut(found.name, deckName(next.deckId)) : read.findCutFailed);
+  };
+  async function onFindCut(deckId: string) {
+    if (!storedId || cut?.state === "finding" || cut?.state === "found") return;
+    setRefused(null);
+    setMemory((m) => ({ ...m, cutAsked: `${storedId}:${deckId}` }));
+    putCut(storedId, { deckId, state: "finding" });
+    setAnnounced(read.findingCut(deckName(deckId)));
+    try {
+      const r = await findFitsCutAction(storedId, deckId);
+      if (r !== "refused") return tookCut(storedId, r);
+      // The read or the deck moved under the press: what stands now says why.
+      putCut(storedId, null);
+      const again = await readFitsReadAction(card.oracleId);
+      if (again && mounted.current) adopt(again);
+      void list.refresh();
+    } catch (e) {
+      captureClientError("cards.fits-cut", e);
+      putCut(storedId, { deckId, state: "failed" });
+      setAnnounced(read.findCutFailed);
+    }
+  }
+  const findingFor = cut?.state === "finding" ? storedId : null;
+  useEffect(() => {
+    if (!findingFor) return;
+    const t = setInterval(() => {
+      readFitsCutAction(findingFor).then((r) => { if (r) tookCut(findingFor, r); }).catch((e) => captureClientError("cards.fits-cut-poll", e));
+    }, POLL_MS);
+    return () => clearInterval(t);
+    // `tookCut` reads only setters and the decks' names.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [findingFor]);
+
   // The decks a press would send to be read, as the list stands: the view's candidates and the refusal's key.
   const candidates = fitsCandidates(panel, list.read);
   const candidateKey = fitsCandidateKey(panel, list.read);
@@ -402,7 +456,10 @@ export function FitsView({
       onToggleFold={() => setFoldOpen((o) => !o)}
       onRetryList={list.retry}
       onSwap={(deckId, cut, cutName) => void onSwap(deckId, cut, cutName)}
-      onAddRead={(deckId, deckName) => void onAdd(deckId, deckName)}
+      onFindCut={(deckId) => void onFindCut(deckId)}
+      cutFailedFor={storedId && memory.cutAsked?.startsWith(`${storedId}:`) ? memory.cutAsked.slice(storedId.length + 1) : null}
+      cardImage={card.imageUri ?? null}
+      onAddRead={(deckId, name) => void onAdd(deckId, name)}
       onAddFree={(deck) => void addFree(deck)}
       onMaybe={pressMaybe}
       maybeFor={maybe.on}

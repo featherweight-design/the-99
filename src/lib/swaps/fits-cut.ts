@@ -4,29 +4,32 @@ import { readProposedCuts, type ProposedCutsInputs } from "../decks/cuts-read";
 import type { Billed } from "../model/allowance";
 import { callModel, type ModelErrorClass } from "../model/client";
 import type { CutsPack } from "../tuning/cuts-evidence";
-import { buildCutsPrompt } from "../tuning/cuts-prompt";
-import { cutsResponseSchema, type CutsResponse } from "../tuning/cuts-schema";
-import { validateCuts } from "../tuning/cuts-validate";
-import { CUTS_MAX_TOKENS } from "../tuning/limits";
-import type { ReadTextCard } from "./fits-read";
-import { FITS_CUT_DEADLINE_MS, FITS_CUT_FLOOR_MS, FITS_CUT_INPUT_CEILING, FITS_READ_EFFORT } from "./fits-read-limits";
-import { STUB_MODEL } from "./fits-read-stub";
+import { buildCutsPrompt, type IncomingCard } from "../tuning/cuts-prompt";
+import { rankCuts } from "../tuning/cuts-ranking";
+import { cutsResponseSchema } from "../tuning/cuts-schema";
+import { cutsToLookAt, cutsToShow, validateCuts, withSecondLook } from "../tuning/cuts-validate";
+import { CUTS_MAX_TOKENS, CUTS_MODEL, TUNING_EFFORT, TUNING_RETRY_FLOOR_MS } from "../tuning/limits";
+import { retryable } from "../tuning/retry";
+import { LOOK_EFFORT, LOOK_MODEL, LOOK_REPLY_TOKENS, LOOK_TIMEOUT_MS, lookSchema, lookVerdictOf, lookVerdicts, prepareLook } from "../tuning/second-look";
+import { readLookCards } from "../tuning/second-look-read";
+import { FITS_CUT_DEADLINE_MS, FITS_CUT_IN_FULL, FITS_CUT_INPUT_CEILING } from "./fits-read-limits";
 
 /**
- * THE CARD A LISTED DECK GIVES UP (Hugh, 2026-12-28: Find a deck for it and Proposed cuts should choose alike). SERVER-ONLY.
+ * THE CARD THE PICKED DECK GIVES UP (Hugh, 2026-12-28: Find a deck for it and Proposed cuts should choose alike). SERVER-ONLY.
  *
- * Proposed cuts' own evidence (`readCutsPack`), prompt (`buildCutsPrompt`) and checks (`validateCuts`), for a deck read as one card
- * over because the card is coming in: how the deck wins, the player's words, the focus, assembled combos and the cards held to be
- * revealed are kept as they are there. What differs: the model is the read's own (`FITS_READ_MODEL`), a basic land goes only where the
- * deck can spare it (`fits-read-basics.ts`), and there is no second look, whose cost a one-credit read of five decks cannot carry.
- *
- * Like Proposed cuts it asks for several (`cutsDrafted(1)`), strongest first, and takes the first that passes: naming one card alone
- * would leave no stand-in when the checks take it off.
+ * Proposed cuts' own evidence (`readCutsPack`), prompt (`buildCutsPrompt`), model, checks (`validateCuts`) and second look, for a deck
+ * read as one card over because the card is coming in. What differs, to hold one cut near five cents:
+ *   - it asks for one card and a spare for what the checks take off, where a press of Proposed cuts names several;
+ *   - only the likeliest cuts by the counted facts are sent with their text (`FITS_CUT_IN_FULL`), the rest with their type and cost;
+ *   - a basic land goes only where the deck can spare it (`fits-read-basics.ts`).
  */
 
-export type FitsCutAsk = { deckId: string; card: Pick<ReadTextCard, "name" | "typeLine" | "oracleText" | "mv">; spareBasics: readonly string[] };
-/** `error` when the step failed, a deck too big to send among them; without it, a null cut means the deck holds no card that may go. */
-export type FitsCut = { cut: string | null; error?: ModelErrorClass | "ungrounded"; billed?: Billed };
+export type FitsCutFound = { oracleId: string; reason: string };
+/** `cut` null: none was found, and `error` says why. Everything asked is billed either way. */
+export type FitsCut = { cut: FitsCutFound | null; error?: ModelErrorClass | "ungrounded" | "tooBig" | "noneMayGo"; billed: Billed[] };
+
+/** Less of the deadline left than this and the second look is not made: it could not answer. */
+const LOOK_FLOOR_MS = 5_000;
 
 /** The cards the checks could keep as a cut: the rules of `validateCuts`, before the model is asked. Pure. */
 export function cuttable(pack: CutsPack): CutsPack["cards"] {
@@ -34,42 +37,77 @@ export function cuttable(pack: CutsPack): CutsPack["cards"] {
   return pack.cards.filter((c) => !kept.has(c.oracleId));
 }
 
-/** The strongest cut that passes the checks, one whose reason holds before one whose reason was withheld. Pure. */
-export function chosenCut(reply: Pick<CutsResponse, "cuts">, pack: CutsPack): string | null {
-  const { kept } = validateCuts({ reply, pack, resolveName: packNameResolver(pack) });
-  return (kept.find((c) => c.reason !== deckCutsCopy.unchecked) ?? kept[0])?.oracleId ?? null;
-}
-
-/** What one deck's step sends, null when it holds no card that may go, or `tooBig` when its prompt is over the ceiling. Reads only; the eval shares it. */
-export async function fitsCutPrompt(inputs: ProposedCutsInputs, card: FitsCutAsk["card"], env: NodeJS.ProcessEnv): Promise<{ pack: CutsPack; system: string; user: string } | "tooBig" | null> {
-  const { pack } = await readCutsPack(inputs, env);
-  if (cuttable(pack).length === 0) return null;
-  const { system, user } = buildCutsPrompt(pack, { name: card.name, typeLine: card.typeLine, mv: card.mv ?? 0, text: card.oracleText });
+/** What the cut sends: null when the deck holds no card that may go, `tooBig` when its prompt is over the ceiling. Reads only; the eval shares it. */
+export async function fitsCutPrompt(inputs: ProposedCutsInputs, card: IncomingCard, env: NodeJS.ProcessEnv): Promise<{ pack: CutsPack; system: string; user: string } | "tooBig" | null> {
+  const { pack: whole } = await readCutsPack(inputs, env);
+  const pack = { ...whole, named: 1, drafted: 2 };
+  const may = new Set(cuttable(pack).map((c) => c.oracleId));
+  if (may.size === 0) return null;
+  const inFull = new Set(rankCuts(inputs.facts).candidates.filter((c) => may.has(c.oracleId)).slice(0, FITS_CUT_IN_FULL).map((c) => c.oracleId));
+  // A deck whose facts rank nothing is read whole.
+  const sent = inFull.size === 0 ? pack : { ...pack, cards: pack.cards.map((c) => (inFull.has(c.oracleId) ? c : { ...c, brief: true as const })) };
+  const { system, user } = buildCutsPrompt(sent, card);
   if (Math.ceil((system.length + user.length) / 3) > FITS_CUT_INPUT_CEILING) return "tooBig";
   return { pack, system, user };
 }
 
-/** One deck's cut. `left` is what remains of the run's time, read after this step's own reads. */
-export async function readFitsCut(ask: FitsCutAsk & { userId: string; env: NodeJS.ProcessEnv; model: string; left: () => number }): Promise<FitsCut> {
-  const { userId, env, model, left } = ask;
+/** The deck's cut. A throw is the caller's to settle, with what `billed` holds by then. */
+export async function readFitsCut(ask: {
+  deckId: string; userId: string; env: NodeJS.ProcessEnv; card: IncomingCard; spareBasics: readonly string[];
+  /** Filled as each call answers, so a throw between two calls still bills the first. */
+  billed?: Billed[];
+}): Promise<FitsCut> {
+  const { userId, env, billed = [] } = ask;
+  const startedAt = Date.now();
+  const left = () => FITS_CUT_DEADLINE_MS - (Date.now() - startedAt);
   const inputs = await readProposedCuts(ask.deckId, userId, env, { spareBasics: ask.spareBasics });
-  // A deck deleted since the read picked it has no cut to look for.
   const step = inputs ? await fitsCutPrompt(inputs, ask.card, env) : null;
-  if (step === null) return { cut: null };
-  if (step === "tooBig") return { cut: null, error: "ungrounded" };
-  // The stand-in cuts the first card that may go, a nonbasic before a basic, as the read's own stand-in calls no model.
-  if (model === STUB_MODEL) {
-    const may = cuttable(step.pack);
-    return { cut: (may.find((c) => !/\bBasic\b/.test(c.typeLine)) ?? may[0]).oracleId };
+  if (!inputs || step === null) return { cut: null, error: "noneMayGo", billed };
+  if (step === "tooBig") return { cut: null, error: "tooBig", billed };
+  const { pack, system, user } = step;
+
+  // As Proposed cuts asks (`runProposedCuts`): once more, when no card survived the checks and the time and the cost allow it.
+  let checked: ReturnType<typeof validateCuts>;
+  for (let attempt = 1; ; attempt++) {
+    const outcome = await callModel({
+      model: CUTS_MODEL, system, user, maxTokens: CUTS_MAX_TOKENS, schema: cutsResponseSchema(pack.drafted), deadlineMs: left(),
+      effort: TUNING_EFFORT, retryFloorMs: attempt === 1 ? TUNING_RETRY_FLOOR_MS : FITS_CUT_DEADLINE_MS,
+    });
+    if (outcome.usage) billed.push({ model: CUTS_MODEL, usage: outcome.usage, step: attempt === 1 ? "cut" : "cut_retry", effort: TUNING_EFFORT });
+    if (!outcome.ok) return { cut: null, error: outcome.errorClass, billed };
+    checked = validateCuts({ reply: outcome.value, pack, resolveName: packNameResolver(pack) });
+    if (checked.kept.length > 0 || attempt === 2) break;
+    if (!retryable(billed, checked.dropped, Date.now() - startedAt, { feature: "proposed_cuts", lockedRule: "keyCard", deadlineMs: FITS_CUT_DEADLINE_MS })) break;
   }
-  const deadlineMs = Math.min(FITS_CUT_DEADLINE_MS, left());
-  if (deadlineMs < FITS_CUT_FLOOR_MS) return { cut: null, error: "timeout" };
-  const outcome = await callModel({
-    model, system: step.system, user: step.user, maxTokens: CUTS_MAX_TOKENS, schema: cutsResponseSchema(step.pack.drafted), deadlineMs,
-    effort: FITS_READ_EFFORT, retryFloorMs: FITS_CUT_FLOOR_MS,
+
+  // The second look, before anything shows. When it fails, the checked cuts stand, less any whose reason was withheld.
+  const { head } = inputs;
+  const look = await prepareLook({
+    read: readLookCards, commanderIds: [head.commanderOracleId, head.partnerOracleId].filter((id): id is string => id !== null), deck: pack.cards,
+    request: null, intent: pack.intent?.raw ?? null, wins: pack.wins?.plan, adds: [], cuts: cutsToLookAt(checked.kept), reasonMax: deckCutsCopy.reasonMaxLength,
   });
-  const billed: Pick<FitsCut, "billed"> = outcome.usage ? { billed: { model, usage: outcome.usage, step: "cut", effort: FITS_READ_EFFORT } } : {};
-  if (!outcome.ok) return { cut: null, error: outcome.errorClass, ...billed };
-  const cut = chosenCut(outcome.value, step.pack);
-  return cut === null ? { cut, error: "ungrounded", ...billed } : { cut, ...billed };
+  const lookMs = Math.min(LOOK_TIMEOUT_MS, left());
+  if (look && lookMs >= LOOK_FLOOR_MS) {
+    const outcome = await callModel({
+      model: LOOK_MODEL, system: look.system, user: look.user, maxTokens: LOOK_REPLY_TOKENS, schema: lookSchema, deadlineMs: lookMs,
+      effort: LOOK_EFFORT, retryFloorMs: LOOK_TIMEOUT_MS,
+    });
+    if (outcome.usage) billed.push({ model: LOOK_MODEL, usage: outcome.usage, step: "look", effort: LOOK_EFFORT });
+    if (outcome.ok) {
+      const verdicts = lookVerdicts(outcome.value, "out");
+      checked = withSecondLook(checked, (cut) => lookVerdictOf(verdicts, look.facts.get(cut.oracleId)?.name ?? cut.name), pack);
+    }
+  }
+  const [cut] = cutsToShow(checked, pack).kept;
+  return cut ? { cut: { oracleId: cut.oracleId, reason: cut.reason }, billed } : { cut: null, error: "ungrounded", billed };
+}
+
+/** The stand-in cut every non-production read uses (`fits-read-stub.ts`): the first card that may go, a nonbasic before a basic. Calls no model. */
+export async function stubFitsCut(ask: { deckId: string; userId: string; env: NodeJS.ProcessEnv; card: IncomingCard; spareBasics: readonly string[] }): Promise<FitsCut> {
+  const inputs = await readProposedCuts(ask.deckId, ask.userId, ask.env, { spareBasics: ask.spareBasics });
+  const step = inputs ? await fitsCutPrompt(inputs, ask.card, ask.env) : null;
+  if (step === null || step === "tooBig") return { cut: null, error: "noneMayGo", billed: [] };
+  const may = cuttable(step.pack);
+  const card = may.find((c) => !/\bBasic\b/.test(c.typeLine)) ?? may[0];
+  return { cut: { oracleId: card.oracleId, reason: `The stand-in read: ${card.name} is the first card that may go.` }, billed: [] };
 }

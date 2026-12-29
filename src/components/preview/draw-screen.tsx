@@ -68,6 +68,7 @@ import { CodeEmail, InviteEmail, LaunchEmail, ReportEmail } from "./draw-emails"
 import { HeldInvite, HeldSetup, HeldResult, HeldShares, HeldTrades } from "./held-friends";
 import { HeldImportDeck, HeldImportFile, HeldScanner } from "./held-importing";
 import { HeldCreditLines, HeldCreditRefusals, HeldDelete, HeldPushSteps, HeldReport, HeldRewardToast, HeldTips } from "./held-notices";
+import { HeldFindDeck } from "./held-find-deck";
 import { HeldChoose, HeldDeckTools, HeldGuided, HeldPreconUpgrade, HeldSuggested } from "./held-tools";
 import { PreviewStage } from "./preview-stage";
 
@@ -148,6 +149,7 @@ const AREAS = {
   preconUpgrade: (p: AreaProps<"preconUpgrade">) => <HeldPreconUpgrade {...p} />,
   suggestedChanges: ({ state }: AreaProps<"suggestedChanges">) => <HeldSuggested state={state} />,
   deckTools: ({ state }: AreaProps<"deckTools">) => <HeldDeckTools state={state} />,
+  findADeck: ({ state }: AreaProps<"findADeck">) => <HeldFindDeck state={state} />,
   friendSpares: (p: AreaProps<"friendSpares">) => <HeldShares {...p} friend={PREVIEW_FRIEND} />,
   trades: (p: AreaProps<"trades">) => <HeldTrades {...p} rows={previewTrades(p.nowMs)} />,
   inviteSomeone: ({ state }: AreaProps<"inviteSomeone">) => <HeldInvite state={state} />,

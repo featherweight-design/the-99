@@ -1,0 +1,1 @@
+ALTER TABLE "fits_reads" ADD COLUMN "included_cut" jsonb;

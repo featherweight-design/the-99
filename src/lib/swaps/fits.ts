@@ -19,6 +19,7 @@ import { chainArt } from "../cards/chain-art";
 import { loadAvailability } from "../decks/availability-query";
 import { loadMixesForCommanders, mixKey } from "../decks/deck-mix";
 import type { RecommendedMix } from "../decks/mix";
+import { resolveCommanderPrintingsByDeck } from "../decks/printings";
 import { primaryRole } from "../decks/read";
 import { loadCompletionPartners } from "../combos/near-miss";
 import { cardThemes, creatureSubtypes, keyCreatureType, THEME_ORDER, type Theme } from "../recs/themes";
@@ -45,7 +46,17 @@ export type FitDeck = {
   reason: FitReason | null;
   /** The card is on this deck's Maybeboard now (Maybeboard addendum-fits M5): its Maybeboard press opens lit. */
   onMaybe?: boolean;
+  /** The commander's art as the deck's tile draws it: the copy the reader holds, else the catalog's. */
+  art?: string | null;
+  /** Cards in the deck, its commanders included: one with room for the card has nothing to cut (`DECK_FULL`). */
+  size?: number;
 };
+
+/** A deck's cards with its commanders, for a query over `decks d`. */
+export const deckSizeSql = () => sql`(
+  coalesce((select sum(dc.quantity) from deck_cards dc where dc.deck_id = d.id
+    and dc.oracle_id <> d.commander_oracle_id and dc.oracle_id is distinct from d.partner_oracle_id), 0)
+  + case when d.partner_oracle_id is null then 1 else 2 end)::int`;
 
 export type FitReason =
   | { kind: "combo"; with: { oracleId: string; name: string; imageUri: string | null } }
@@ -63,7 +74,7 @@ export type FitsRead = {
   free: number | null;
   fits: FitDeck[];
   /** `commanders` as `FitDeck`'s, for a read's row about a deck that has since taken the card. */
-  holds: { id: string; name: string; quantity: number; commanders: string[] }[];
+  holds: { id: string; name: string; quantity: number; commanders: string[]; art?: string | null }[];
   /** Decks whose colors rule the card out, each with the card's colors outside the deck's. */
   excluded: { id: string; name: string; commanders: string[]; outside: string[] }[];
 };
@@ -80,6 +91,8 @@ export type DeckRow = {
   leads: boolean;
   /** The card is on this deck's Maybeboard (Maybeboard addendum-fits M5). Optional: rows read before it carry none. */
   on_maybe?: boolean;
+  size?: number;
+  art?: string | null;
   /** The deck's commander (or pair) synergy for the card: the order of the picker, never drawn (Q2). */
   synergy: number | string | null;
 };
@@ -108,7 +121,7 @@ export function shapeFits(
   for (const r of rows) {
     const outside = card.colorIdentity.filter((c) => !r.identity.includes(c));
     if (r.holds > 0 || r.leads) {
-      holds.push({ id: r.id, name: r.name, quantity: Math.max(r.holds, r.leads ? 1 : 0), commanders: r.commander_names });
+      holds.push({ id: r.id, name: r.name, quantity: Math.max(r.holds, r.leads ? 1 : 0), commanders: r.commander_names, ...(r.art === undefined ? {} : { art: r.art }) });
       continue;
     }
     if (outside.length > 0) {
@@ -128,6 +141,8 @@ export function shapeFits(
         : null,
       reason: reasons.get(r.id) ?? null,
       ...(r.on_maybe ? { onMaybe: true } : {}),
+      ...(r.art === undefined ? {} : { art: r.art }),
+      ...(r.size === undefined ? {} : { size: Number(r.size) }),
     });
   }
   return {
@@ -172,6 +187,7 @@ export async function loadFits(userId: string, oracleId: string, store: Store | 
         coalesce((select sum(dc.quantity) from deck_cards dc where dc.deck_id = d.id and dc.oracle_id = ${oracleId}::uuid), 0)::int as holds,
         (d.commander_oracle_id = ${oracleId}::uuid or d.partner_oracle_id is not distinct from ${oracleId}::uuid) as leads,
         exists (select 1 from deck_maybe_cards m where m.deck_id = d.id and m.oracle_id = ${oracleId}::uuid) as on_maybe,
+        cc.art_crop_uri as art, ${deckSizeSql()} as size,
         case when d.partner_oracle_id is null then
           (select s.synergy from commander_support_cards s
             where s.commander_oracle_id = d.commander_oracle_id and s.oracle_id = ${oracleId}::uuid)
@@ -200,7 +216,7 @@ export async function loadFits(userId: string, oracleId: string, store: Store | 
   // draws no need, so its cards and its mix would be read for nothing.
   const open = rows.filter((r) => r.holds === 0 && !r.leads && card.colorIdentity.every((x) => r.identity.includes(x)));
 
-  const [deckCards, pieces, creatureTypes, mixes, availability, staples] = await Promise.all([
+  const [deckCards, pieces, creatureTypes, mixes, availability, staples, deckArt] = await Promise.all([
     // Read once for the role count and the theme count, and only for the decks that can take the card.
     open.length === 0 ? [] as DeckCard[] : readDeckCards(open.map((r) => r.id)),
     // Which cards share a Spellbook variant with this one: a superset of every partner, so the full-rule
@@ -219,7 +235,10 @@ export async function loadFits(userId: string, oracleId: string, store: Store | 
     // the read could not classify would draw a percentage as this commander's, which is false, so a
     // failure fails the read and the picker shows its failed state.
     loadUniversalStaples(),
+    // Fail-soft inside: a commander the reader does not hold keeps the catalog's art.
+    resolveCommanderPrintingsByDeck(userId, rows.map((r) => ({ deckId: r.id, commanderOracleId: r.commander_oracle_id }))),
   ]);
+  for (const r of rows) r.art = deckArt.get(r.id)?.artCropUri ?? r.art;
   const roleCounts = card.role === "other" ? new Map<string, number>() : countRole(deckCards, card.role);
 
   // Why each open deck (addendum §1c): a combo the card completes, else the theme it joins most. The
