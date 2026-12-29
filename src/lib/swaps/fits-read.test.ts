@@ -10,7 +10,7 @@ import type { Job } from "../labels/types";
 import { id, SUBJECT, KRENKO, card, deck, goblins, kratos, omnath, subject, inputs } from "./fits-read.fixture";
 
 const pick = (over: Partial<FitsReadReply["picks"][number]> = {}): FitsReadReply["picks"][number] => ({
-  deck: "D1", sentence: "Every loyalty turn adds a body for {C1} to double.", cites: [{ key: "C1", job: "tokens" }], ...over,
+  deck: "D1", basis: [], sentence: "Every loyalty turn adds a body for {C1} to double.", cites: [{ key: "C1", job: "tokens" }], ...over,
 });
 
 function run(picks: FitsReadReply["picks"], layout: "per-press" | "cached-decks" = "per-press", inp = inputs()) {
@@ -44,6 +44,14 @@ describe("buildFitsReadPrompt", () => {
     expect(p.user).toContain("Key cards: C4.");
     // The cut is asked for apart (`fits-cut.ts`), so nothing here speaks of one.
     expect(`${p.system}\n${p.user}`).not.toMatch(/\bcut\b/i);
+  });
+  it("gives the Key cards their text, and leaves it out rather than pass the ceiling", () => {
+    const base = inputs();
+    const withKey = (oracleText: string) => ({ ...base, decks: base.decks.map((d) => ({ ...d, list: d.list.map((c) => (d.keyCardIds.includes(c.oracleId) ? { ...c, oracleText } : { ...c, oracleText: "Only a list card." })) })) });
+    const p = buildFitsReadPrompt(withKey("When this enters,\ndraw a card."), "per-press");
+    expect(p.user).toContain("Key cards: C4.\nC4 text: When this enters, / draw a card.\nList:");
+    expect(p.user).not.toContain("Only a list card.");
+    expect(buildFitsReadPrompt(withKey("x".repeat(400_000)), "per-press").user).not.toContain("C4 text:");
   });
   it("cached-decks: every deck in a byte-stable system prompt, the candidates by key in the user message", () => {
     const a = buildFitsReadPrompt(inputs(), "cached-decks");
@@ -131,7 +139,16 @@ describe("validFitsRead", () => {
     expect(run([pick({ sentence: "It helps the deck \"Go wide with goblins\"." })], "per-press", inp).drops).toEqual({ falseQuote: 1 });
   });
 
-  it("5: drops a sentence citing neither a deck card nor the plan", () => {
+  it("5: keeps a sentence that names no card when cards of the deck stand behind it, and never draws them", () => {
+    const r = run([pick({ basis: ["C1", "C2"], sentence: "It makes a body every turn, and this deck pays off each one.", cites: [] })]);
+    expect(r.drops).toEqual({});
+    expect(r.picks[0].parts).toEqual([{ text: "It makes a body every turn, and this deck pays off each one." }]);
+    // The card asked about is not the deck's, and another deck's card is refused.
+    expect(run([pick({ basis: ["C9"], sentence: "It makes a body every turn.", cites: [] })]).drops).toEqual({ noCitation: 1 });
+    expect(run([pick({ basis: ["C6"], sentence: "It makes a body every turn.", cites: [] })]).drops).toEqual({ cardOutsideDeck: 1 });
+  });
+
+  it("5: drops a sentence with nothing of the deck behind it", () => {
     expect(run([pick({ sentence: "It makes tokens every turn." })]).drops).toEqual({ noCitation: 1 });
     // The card itself alone is not a citation of the deck.
     expect(run([pick({ sentence: "{C9} makes tokens every turn." })]).drops).toEqual({ noCitation: 1 });

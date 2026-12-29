@@ -54,7 +54,11 @@ type LookCase = { tool: "look"; id: string; deckId: string; /** The player's not
 type CutsCase = { tool: "cuts"; id: string; deckId: string; wins?: CasePlan; /** Cards taken off and put on staging's copy, to match the list a run was made on. */ off?: readonly string[]; on?: readonly string[] };
 /** One card coming in (`card`, an oracle id): the included cut Find a deck for it finds (`swaps/fits-cut.ts`), beside the cuts Proposed cuts names once the card is
  *  in the deck (Hugh, 2026-12-28). `off` brings the deck to 100, commander included, so both are asked for one. About 13 cents a run, 5.3 of it the included cut's. */
-type SwapCase = { tool: "swap"; id: string; deckId: string; card: string; wins?: CasePlan; off?: readonly string[] };
+type SwapCase = { tool: "swap"; id: string; deckId: string; card: string; wins?: CasePlan; off?: readonly string[]; /** The included cut alone, about 5 cents. */ alone?: true };
+/** Find a deck for it's read of one card over every deck Hugh's account on staging could put it in: which decks, and the sentence each gets. Half a cent. */
+type ReadCase = { tool: "read"; id: string; card: string };
+const READER = "user_3GkZrrTwOJBdqUpq6GambP0BC8w";
+const READ_CARDS = ["0fe602b7-9f88-4d3d-af24-7790df867ed5", "63fd2a57-7a47-4e07-947c-f4e9da7ee538", "93a0e938-b916-47ec-9803-369e885e253c", "74c0164c-130f-4572-9066-626c77f6e2ff", "c4ea0931-43e0-4214-9e0b-213eee3a7e69", "5d96170f-14dd-496e-a485-bd3b9eedfe02"];
 
 const KRATOS_WINS: CasePlan = {
   text: "The commander hurts players for every creature that does not attack. The deck gives opponents creatures, keeps them from attacking, and ends the game with burst damage.",
@@ -185,7 +189,7 @@ const YURIKO_LOOK_CUTS = cutsOf([
 ]);
 
 /** Shaped like past production runs (count, bracket, focus, limits), by the deck's clone on staging. */
-export const CASES: readonly (SuggestCase | CutsCase | LookCase | SwapCase)[] = [
+export const CASES: readonly (SuggestCase | CutsCase | LookCase | SwapCase | ReadCase)[] = [
   {
     tool: "suggest", id: "kratos-owned", deckId: "7497dd95-4d25-4696-8234-b4f6970e32b3", overviewDeckId: "2bd462de-5f94-47e5-bd29-eabea5921c75",
     n: 3, aim: { choice: "keep", target: 5, low: 4 }, focus: "drain", ownedOnly: true,
@@ -287,6 +291,8 @@ export const CASES: readonly (SuggestCase | CutsCase | LookCase | SwapCase)[] = 
   { tool: "swap", id: "swap-gishath", deckId: "7ad8f2e9-0d94-4da0-98f9-4c26ea3b7d09", card: "5da7eea8-bb9e-47ce-a554-8a1ee058bd7a" },
   { tool: "swap", id: "swap-goblins", deckId: "49ac5f28-00cd-41cd-b1ec-8612b611b8b2", card: "0283bf5e-ddf2-4a4a-a7cf-d3e27eed7e7d" },
   { tool: "swap", id: "swap-yuriko", deckId: YURIKO, card: "37688720-03de-4eca-a82d-a0afe8d58adc", wins: YURIKO_WINS },
+  { tool: "swap", id: "swap-yuriko-tax", deckId: YURIKO, card: "0fe602b7-9f88-4d3d-af24-7790df867ed5", wins: YURIKO_WINS, alone: true },
+  ...READ_CARDS.map((card, i): ReadCase => ({ tool: "read", id: `read-${i + 1}`, card })),
   { tool: "swap", id: "swap-mothman", deckId: MOTHMAN, card: "03efb4f3-b8e2-4441-824f-886dc40712c4", wins: MOTHMAN_WINS, off: ["fc7cda6f-7e5e-4a56-8d67-ffdea7edf269"] },
   {
     tool: "swap", id: "swap-zombies", deckId: "3119268e-f824-48ce-8e27-6b8cabe4cb61", card: "e6af56bf-bd78-4801-8f6e-033cdd68de3d", wins: ZOMBIES_WINS,
@@ -332,6 +338,8 @@ const { profileOfHead, tuningInputs, readTuningContext, withBracketAfter } = awa
 const { readCutSupport, readProposedCuts } = await import("../../src/lib/decks/cuts-read");
 const { packNameResolver, readCutsPack } = await import("../../src/lib/decks/cuts-pack-read");
 const { fitsCutPrompt } = await import("../../src/lib/swaps/fits-cut");
+const { loadFitsReadInputs } = await import("../../src/lib/swaps/fits-read-load");
+const { buildFitsReadPrompt, fitsReadSchema, validFitsRead, FITS_READ_DEADLINE_MS, FITS_READ_EFFORT, FITS_READ_MAX_TOKENS, FITS_READ_MODEL } = await import("../../src/lib/swaps/fits-read");
 const { loadBasicCuts } = await import("../../src/lib/swaps/fits-read-basics");
 const { loadComboFacts } = await import("../../src/lib/synopsis/combo-facts");
 const { parseFocus } = await import("../../src/lib/strategy/focus");
@@ -534,6 +542,7 @@ async function swapIn(c: SwapCase, meter: Meter): Promise<Omit<Result, "arm" | "
   const began = Date.now();
   const got = await nameCuts(c.id, inputs, step.pack, step, env, meter);
   const swap = { cut: got.cuts[0]?.card ?? null, wrote: got.cuts, usd: meter.usd, seconds: Math.round((Date.now() - began) / 1000) };
+  if (c.alone) return { looks: got.looks, adds: [], cuts: [], drops: got.drops, swap, outcome: swap.cut === null ? "no included cut" : "an included cut" };
   const proposed = await cuts({ tool: "cuts", id: c.id, deckId: c.deckId, wins: c.wins, off: c.off, on: [c.card] }, meter);
   const names = proposed.cuts.map((l) => l.card).filter((n) => n !== card.name);
   return { ...proposed, swap, outcome: `${proposed.outcome}; the included cut is ${swap.cut === null ? "none" : names[0] === swap.cut ? "their first" : names.includes(swap.cut) ? "among them" : "not among them"}` };
@@ -642,13 +651,33 @@ async function lookAt(c: LookCase, meter: Meter): Promise<Omit<Result, "arm" | "
   return { looks, adds: judged ? kept : [], cuts: judged ? [] : kept, drops: named.flatMap((l) => (fixOf(l.card) === "drop" ? [`${judged ? "add" : "cut"} ${l.card}: secondLook`] : [])), outcome: "looked" };
 }
 
+/** The read alone: each deck it kept with its sentence, as `adds` lines, and what the checks dropped. */
+async function readFits(c: ReadCase, meter: Meter): Promise<Omit<Result, "arm" | "id" | "rep" | "seconds" | keyof Meter>> {
+  const l = await loadFitsReadInputs(READER, c.card, "manapool");
+  if (!l || l.inputs.candidates.length === 0) throw new Told(`eval: ${c.id} has no deck to read`);
+  const prompt = buildFitsReadPrompt(l.inputs, "per-press");
+  const call = {
+    model: FITS_READ_MODEL, system: prompt.system, user: prompt.user, maxTokens: FITS_READ_MAX_TOKENS, schema: fitsReadSchema,
+    deadlineMs: FITS_READ_DEADLINE_MS, effort: FITS_READ_EFFORT, retryFloorMs: FITS_READ_DEADLINE_MS,
+  };
+  const place = reserve(c.id, call, meter);
+  const outcome = await callModel(call, { log: place.log });
+  place.settle(outcome.usage);
+  if (!outcome.ok) return { looks: [], adds: [], cuts: [], drops: [], outcome: `failed (${outcome.errorClass})` };
+  const v = validFitsRead({ reply: outcome.value, prompt, inputs: l.inputs });
+  const nameOf = new Map([l.inputs.card, ...l.inputs.decks.flatMap((d) => [...d.commanders, ...d.list])].map((k) => [k.oracleId, k.name]));
+  const leads = new Map(l.inputs.decks.map((d) => [d.deckId, d.commanders.map((k) => k.name).join(" & ")]));
+  const kept = v.picks.map((p) => ({ card: `${l.inputs.card.name} into ${leads.get(p.deckId)}`, reason: p.parts.map((x) => ("card" in x ? `[[${nameOf.get(x.card)}]]` : "quote" in x ? `"${x.quote}"` : x.text)).join("") }));
+  return { looks: [], adds: kept, cuts: [], drops: Object.entries(v.drops).map(([why, n]) => `${why}: ${n}`), outcome: `${v.outcome}, ${kept.length} of ${l.inputs.candidates.length} decks` };
+}
+
 let failures = 0;
 for (let rep = 1; rep <= reps; rep++) {
   for (const c of wanted) {
     const meter: Meter = { usd: 0, calls: 0, tokensIn: 0, tokensOut: 0 };
     const start = Date.now();
     try {
-      const got = c.tool === "suggest" ? await suggest(c, meter) : c.tool === "look" ? await lookAt(c, meter) : c.tool === "swap" ? await swapIn(c, meter) : await cuts(c, meter);
+      const got = c.tool === "suggest" ? await suggest(c, meter) : c.tool === "look" ? await lookAt(c, meter) : c.tool === "swap" ? await swapIn(c, meter) : c.tool === "read" ? await readFits(c, meter) : await cuts(c, meter);
       const row: Result = { arm: args.arm, id: c.id, rep, ...got, ...meter, seconds: Math.round((Date.now() - start) / 1000) };
       log(`${args.arm} · ${c.id} · rep ${rep}: ${row.outcome}, ${row.calls} calls, ${row.seconds}s, $${row.usd.toFixed(3)}, ${row.tokensIn} in, ${row.tokensOut} out, ${row.adds.length} adds, ${row.cuts.length} cuts, ${row.cuts.filter((l) => l.combo).length} of them combo pieces, ${row.drops.length} dropped`);
       // Printed as each case ends, so a run cut short keeps what it paid for.
