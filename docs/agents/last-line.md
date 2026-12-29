@@ -15,7 +15,7 @@ is a UI rule for the app."
 1. `[text-wrap:pretty]` on a sentence or paragraph, `[text-wrap:balance]` on a heading or a label of up to about four lines.
 2. These are requests to the browser, not promises, and an older browser ignores them. So also look at the drawn lines.
 3. Where a fixed ending still drops alone, keep its last two words together with a no-break space, or wrap the phrase in
-   `whitespace-nowrap` so it moves down whole (a deck row's `· from its overview` still needs this at 360). A no-break space in a copy file must survive the copy editor.
+   `whitespace-nowrap` so it moves down whole. A no-break space in a copy file must survive the copy editor.
 4. Otherwise change the words.
 
 Check mocks before they are shared and the built screen before its PR opens. Reading a screenshot misses these; a script that
