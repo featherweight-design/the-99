@@ -2311,6 +2311,13 @@
       "when": 1798504218016,
       "tag": "0332_previous_red_hulk",
       "breakpoints": true
+    },
+    {
+      "idx": 333,
+      "version": "7",
+      "when": 1798509965357,
+      "tag": "0333_sealed_prices",
+      "breakpoints": true
     }
   ]
 }

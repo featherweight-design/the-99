@@ -77,6 +77,15 @@ Hugh, 2026-12-17 (feature-gap plan: collection value over time, price trends). `
 - **Before the migration.** A database without the table (staging migrates at its daily deploy) skips the history with a log line and still writes the prices (`priceHistoryTableExists`).
 - **Readers.** Collection value over time (below) reads it. Price trends will.
 
+## Sealed prices
+
+Hugh, 2026-12-28: save Mana Pool's sealed prices daily now, ahead of price drop alerts for precons, because a past day can never be fetched again. No screen reads them.
+
+- **Source.** `https://manapool.com/api/v1/prices/sealed` (public, no key; redirects to a dated file). Prices are whole cents: `low_price`, and `price_market`, often null. It lists only what is for sale.
+- **Tables** (`src/lib/manapool/sealed.ts`). `manapool_sealed_products` holds each product's identity as last listed; `manapool_sealed_prices` holds one row per product, language and day, keyed on the feed's own UTC day. Every Magic sealed product is kept, not only Commander decks. Not change-only: a product with no row on a day others have one had no usable price in that day's feed (not listed, or listed without a price).
+- **Running it.** `pnpm db:seed:sealed-prices`, run by the `Sealed prices` workflow daily at 09:40 UTC on both databases. It is apart from `Catalog refresh` so that a failed catalog fetch never loses a day, and a Mana Pool outage never stops the jobs chained on the refresh. A second run on one day updates the products it lists; a feed older than the newest saved writes nothing; a changed shape throws. A database without the migration is skipped with a message.
+- **Not confirmed.** Whether `product_id` is MTGJSON's sealed product uuid. Check it against a deck's `sealedProductUuids` before joining to `precons`.
+
 ## Collection value over time
 
 Hugh, 2026-12-17 (handoff `design_handoff_the99_collection_value`, Q1: save a daily total per account per store, so the line reaches back past the collection ledger's 90 days and the read is one row per day).
