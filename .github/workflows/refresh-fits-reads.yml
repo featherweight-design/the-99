@@ -2,7 +2,7 @@ name: Refresh Find a deck reads
 
 # Dispatch only: reads again, at no credit, the Find a deck reads made before a read included a cut (`pnpm db:refresh-fits-reads`, whose
 # header says which). Dispatch it with write off first (the default): it counts and sends nothing. About half a cent a read, under the cap.
-# Safe to run again: a card read again is current, so it is left alone.
+# A card read again is passed by on the next run; one that failed or found nothing better is paid for again.
 #
 # Secrets: `CATALOG_DATABASE_URL` in the target's `catalog-*` environment, and `ANTHROPIC_API_KEY`. The logs are public: counts only.
 on:
