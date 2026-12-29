@@ -19,7 +19,7 @@ import { swapToolsCopy } from "../../lib/copy/swap-tools";
 import { addFromFits, swapFromReadAction, undoReadAddAction, undoReadSwapAction } from "../../lib/swaps/actions";
 import { findFitsCutAction, pressFitsReadAction, readFitsCutAction, readFitsReadAction } from "../../lib/swaps/fits-read-actions";
 import type { FitsCutAnswer } from "../../lib/swaps/fits-cut-run";
-import type { FitsCutView } from "../../lib/swaps/fits-read-state";
+import { CUT_STEPS, type FitsCutView } from "../../lib/swaps/fits-read-state";
 import type { FitsReadPanel } from "../../lib/swaps/fits-read-run";
 import { fitsCandidateKey, fitsCandidates, FitsViewDrawing } from "./fits-view-drawing";
 import { useFitsList, type FitsListSnapshot } from "./fits-picker";
@@ -389,8 +389,8 @@ export function FitsView({
     // No answer yet for a press still on its way: the finding row stands.
     if (!next) return;
     if (next.state === "finding") {
-      // The step it has got to, on the row that waits: never over one that has landed.
-      setPanel((p) => (p?.view.stored?.readId === readId && p.view.stored.cut?.state === "finding" && p.view.stored.cut.step !== next.step
+      // The step it has got to, on the row that waits: never over one that has landed, and never back a step, as a slow answer would have it.
+      setPanel((p) => (p?.view.stored?.readId === readId && p.view.stored.cut?.state === "finding" && CUT_STEPS.indexOf(next.step) > CUT_STEPS.indexOf(p.view.stored.cut.step)
         ? { ...p, view: { ...p.view, stored: { ...p.view.stored, cut: next } } } : p));
       return;
     }
