@@ -1,0 +1,56 @@
+name: Sealed prices
+
+# Saves Mana Pool's sealed product prices once a day (docs/agents/catalog-prices-precons.md, "Sealed prices"). Its own
+# workflow, not a `Catalog refresh` step: it needs nothing from that artifact, a failed catalog fetch must not lose a day
+# that can never be fetched again, and a Mana Pool outage must not stop the jobs that chain on the refresh's success.
+on:
+  schedule:
+    - cron: '40 9 * * *'
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Which database to save to
+        type: choice
+        options: [staging, production]
+        default: staging
+
+permissions:
+  contents: read
+
+jobs:
+  save:
+    # The catalog's kill switch covers the schedule; a manual dispatch always runs.
+    if: vars.CATALOG_REFRESH_ENABLED == 'true' || github.event_name == 'workflow_dispatch'
+    strategy:
+      matrix:
+        target: ${{ github.event_name == 'workflow_dispatch' && fromJSON(format('["{0}"]', inputs.target)) || fromJSON('["staging","production"]') }}
+      # Two independent databases: one failing must not cancel the other.
+      fail-fast: false
+    runs-on: ubuntu-latest
+    concurrency:
+      group: sealed-prices-${{ matrix.target }}
+      cancel-in-progress: false
+    timeout-minutes: 15
+    environment: catalog-${{ matrix.target }}
+    defaults:
+      run:
+        # `bash -eo pipefail`, so a failed save is not hidden by `tee`'s exit status.
+        shell: bash
+    env:
+      DATABASE_URL: ${{ secrets.CATALOG_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # A staging leg runs the commit staging has deployed and migrated, never code ahead of its database
+          # (docs/agents/ops.md).
+          ref: ${{ matrix.target == 'staging' && 'staging-deployed' || '' }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Save sealed prices
+        # `--if-present`: staging's deployed commit can be older than this script.
+        run: pnpm --silent run --if-present db:seed:sealed-prices | tee -a "$GITHUB_STEP_SUMMARY"

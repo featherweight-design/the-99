@@ -381,6 +381,35 @@ export const priceHistory = pgTable("price_history", {
 ]);
 
 /**
+ * Mana Pool's sealed products (precons, booster boxes), as its price feed names them (`src/lib/manapool/sealed.ts`).
+ * `product_id` is Mana Pool's own; its catalog is built from MTGJSON, but that the ids match is not confirmed, so
+ * nothing joins them to `precons` yet. `as_of` is the feed that last listed the product.
+ */
+export const manapoolSealedProducts = pgTable("manapool_sealed_products", {
+  productId: uuid("product_id").notNull(),
+  languageId: text("language_id").notNull(),
+  name: text("name").notNull(),
+  setCode: text("set_code"),
+  tcgplayerProductId: integer("tcgplayer_product_id"),
+  url: text("url"),
+  asOf: timestamp("as_of", { withTimezone: true }).notNull(),
+}, (t) => [primaryKey({ columns: [t.productId, t.languageId] })]);
+
+/**
+ * Each sealed product's price at Mana Pool, one row per day it was listed (Hugh, 2026-12-28: save them ahead of price
+ * drop alerts, because a past day can never be fetched again). Not change-only, unlike `price_history`: the feed is
+ * small, and a missing row on a day other products have one means the feed gave no usable price for it that day.
+ */
+export const manapoolSealedPrices = pgTable("manapool_sealed_prices", {
+  productId: uuid("product_id").notNull(),
+  languageId: text("language_id").notNull(),
+  day: date("day", { mode: "string" }).notNull(),
+  lowPriceCents: integer("low_price_cents"),
+  marketPriceCents: integer("market_price_cents"),
+  availableQuantity: integer("available_quantity").notNull(),
+}, (t) => [primaryKey({ columns: [t.productId, t.languageId, t.day] })]);
+
+/**
  * Each account's collection value, one row per store and day (collection value over time, design handoff
  * `design_handoff_the99_collection_value`, Q1: Hugh 2026-12-17). Written by every price run AFTER its own transaction
  * commits (`recordCollectionValues`, `src/lib/collection/value.ts`), for the day that run's history wrote, so the

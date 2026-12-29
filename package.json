@@ -24,6 +24,7 @@
     "db:seed:collection": "tsx scripts/seed-collection.ts",
     "db:seed:prices": "tsx scripts/seed-prices.ts",
     "db:seed:store-prices": "tsx scripts/seed-store-prices.ts",
+    "db:seed:sealed-prices": "tsx scripts/seed-sealed-prices.ts",
     "db:seed:precons": "tsx scripts/seed-precons.ts",
     "db:seed:scan-index": "tsx scripts/seed-scan-index.ts",
     "db:seed:games": "tsx scripts/seed-games.ts",
