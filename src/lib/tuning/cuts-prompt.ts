@@ -4,7 +4,7 @@ import { PLAYER_TEXT_SYSTEM_RULE } from "../model/player-text";
 import { rulesText } from "./card-facts";
 import { comboLine } from "./combo-line";
 import { AMERICAN_LINE } from "./prompt";
-import { AGAIN_LINE, keptPlanNames, PLAN_LINE, planBlock, GUARD_LINE, RIVAL_CARDS_LINE, RIVALS_LINE, SWEEP_LINE, UNCAST_LINE, WANTS_LINE, WINS_LINE } from "./plan-line";
+import { AGAIN_LINE, keptPlanNames, PLAN_LINE, planBlock, GUARD_LINE, RIVAL_CARDS_LINE, RIVAL_CARDS_SHORT, RIVALS_LINE, SWEEP_LINE, UNCAST_LINE, WANTS_LINE, WANTS_SHORT, WINS_LINE } from "./plan-line";
 import type { CutsPack, CutsPackCard } from "./cuts-evidence";
 
 /**
@@ -79,8 +79,8 @@ export function buildCutsPrompt(pack: CutsPack, incoming?: IncomingCard): { syst
     ...(incoming ? [INCOMING_LINE] : []),
     ...(pack.cards.some((c) => c.brief) ? [BRIEF_LINE] : []),
     prompt.order(pack.plan !== null, pack.comboKept.length > 0, { written: !!pack.wins, said: !!pack.intent }),
-    WANTS_LINE,
-    RIVAL_CARDS_LINE,
+    incoming ? WANTS_SHORT : WANTS_LINE,
+    incoming ? RIVAL_CARDS_SHORT : RIVAL_CARDS_LINE,
     GUARD_LINE,
     RIVALS_LINE,
     UNCAST_LINE,

@@ -6,7 +6,7 @@ import { cutFacts } from "./cuts";
 import { deck, profile, support } from "./cuts-fixture";
 import { buildCutsPack } from "./cuts-evidence";
 import { MAX_CUTS_PER_RUN } from "./cuts-ask";
-import { AGAIN_LINE, GUARD_LINE, PLAN_LINE, RIVAL_CARDS_LINE, RIVALS_LINE, UNCAST_LINE, WINS_HEADING, WINS_LINE } from "./plan-line";
+import { AGAIN_LINE, GUARD_LINE, PLAN_LINE, RIVAL_CARDS_LINE, RIVAL_CARDS_SHORT, RIVALS_LINE, UNCAST_LINE, WANTS_LINE, WANTS_SHORT, WINS_HEADING, WINS_LINE } from "./plan-line";
 import { buildCutsPrompt, CUTS_PROMPT_VERSION, INCOMING_LINE } from "./cuts-prompt";
 import { AMERICAN_LINE } from "./prompt";
 
@@ -48,6 +48,9 @@ describe("buildCutsPrompt", () => {
     expect(swap.user).toContain("Cards over 100: 1\nComing in: Rampant Growth | Sorcery, mv 2 | text: Search your library for a basic land card.");
     expect(swap.system.replace(`${INCOMING_LINE}\n`, "")).toBe(plain.system);
     expect(plain.system + plain.user).not.toContain("Coming in");
+    // One cut needs fewer notes, and Proposed cuts keeps its own.
+    for (const line of [WANTS_SHORT, RIVAL_CARDS_SHORT]) { expect(swap.system).toContain(line); expect(plain.system).not.toContain(line); }
+    for (const line of [WANTS_LINE, RIVAL_CARDS_LINE]) { expect(plain.system).toContain(line); expect(swap.system).not.toContain(line); }
   });
 
   it("has its own version", () => expect(CUTS_PROMPT_VERSION).toBe(16));
