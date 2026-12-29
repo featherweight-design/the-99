@@ -1214,3 +1214,9 @@
 {"at":"2026-12-29T05:56:31.216Z","runId":"find-deck-shortline-read-1-1798523785452-0","source":"realtime:1","usd":0.004915,"requests":1,"settles":"find-deck-shortline-read-1-1798523785452-0"}
 {"at":"2026-12-29T05:56:36.657Z","runId":"find-deck-shortline-read-2-1798523796657-0","source":"pending","usd":0.104816,"requests":1,"pending":"find-deck-shortline-read-2-1798523796657-0"}
 {"at":"2026-12-29T05:56:45.088Z","runId":"find-deck-shortline-read-2-1798523796657-0","source":"realtime:1","usd":0.009841,"requests":1,"settles":"find-deck-shortline-read-2-1798523796657-0"}
+{"at":"2026-12-29T06:00:24.020Z","runId":"find-deck-ninjutsu-read-1-1798524024020-0","source":"pending","usd":0.014425,"requests":1,"pending":"find-deck-ninjutsu-read-1-1798524024020-0"}
+{"at":"2026-12-29T06:00:31.765Z","runId":"find-deck-ninjutsu-read-1-1798524024020-0","source":"realtime:1","usd":0.005065,"requests":1,"settles":"find-deck-ninjutsu-read-1-1798524024020-0"}
+{"at":"2026-12-29T06:00:34.135Z","runId":"find-deck-ninjutsu-read-1-1798524034135-0","source":"pending","usd":0.014425,"requests":1,"pending":"find-deck-ninjutsu-read-1-1798524034135-0"}
+{"at":"2026-12-29T06:00:41.289Z","runId":"find-deck-ninjutsu-read-1-1798524034135-0","source":"realtime:1","usd":0.005041,"requests":1,"settles":"find-deck-ninjutsu-read-1-1798524034135-0"}
+{"at":"2026-12-29T06:00:43.396Z","runId":"find-deck-ninjutsu-read-1-1798524043396-0","source":"pending","usd":0.014425,"requests":1,"pending":"find-deck-ninjutsu-read-1-1798524043396-0"}
+{"at":"2026-12-29T06:00:51.230Z","runId":"find-deck-ninjutsu-read-1-1798524043396-0","source":"realtime:1","usd":0.005045,"requests":1,"settles":"find-deck-ninjutsu-read-1-1798524043396-0"}

@@ -36,7 +36,7 @@ export const RIVALS_LINE =
 export const UNCAST_LINE =
   "A card can serve the plan without ever being cast. When the commander or the plan pays off a card that is revealed, milled, discarded, exiled or put into play another way, judge each card by what it does then. Where the payoff counts mana value, such as damage equal to the mana value of a revealed card, the most expensive cards are the deck's strongest hits: a high mana value is their job there, never a reason to cut them, and never call one uncastable or off plan. A card that also has a cheaper way to be cast is better still.";
 
-/** Abilities and acts whose names are close (Hugh, 2026-12-28: a discerning player tells them apart). Find a deck's sentences, the cuts and the second look read it. */
+/** Abilities and acts whose names are close (Hugh, 2026-12-28: a discerning player tells them apart). The cuts and the second look read it; Find a deck's sentences have a shorter line, since this one cost them picks, and `close-abilities.ts` checks them. */
 export const ABILITY_LINE =
   "Name an ability as the card that has it prints it, and only for cards that have it: commander ninjutsu puts only the commander itself onto the battlefield, and the other Ninjas each use their own ninjutsu; partner with is not partner, and casting a card is not putting it onto the battlefield.";
 
