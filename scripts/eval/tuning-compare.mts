@@ -287,15 +287,15 @@ export const CASES: readonly (SuggestCase | CutsCase | LookCase | SwapCase | Rea
   { tool: "cuts", id: "cuts-zombies", deckId: "3119268e-f824-48ce-8e27-6b8cabe4cb61" },
   { tool: "cuts", id: "cuts-thorin", deckId: "bc4f48f5-af6b-424a-9f1f-6cd9b44f9809" },
   // Find a deck for it: Impact Tremors, Beast Whisperer, Goblin Trashmaster, Baleful Strix, Mesmeric Orb and Undead Warchief coming in.
-  { tool: "swap", id: "swap-kratos", deckId: "7497dd95-4d25-4696-8234-b4f6970e32b3", card: "9242cd3e-1a71-4700-8182-9c1005616033", wins: KRATOS_REFLECTS },
-  { tool: "swap", id: "swap-gishath", deckId: "7ad8f2e9-0d94-4da0-98f9-4c26ea3b7d09", card: "5da7eea8-bb9e-47ce-a554-8a1ee058bd7a" },
-  { tool: "swap", id: "swap-goblins", deckId: "49ac5f28-00cd-41cd-b1ec-8612b611b8b2", card: "0283bf5e-ddf2-4a4a-a7cf-d3e27eed7e7d" },
-  { tool: "swap", id: "swap-yuriko", deckId: YURIKO, card: "37688720-03de-4eca-a82d-a0afe8d58adc", wins: YURIKO_WINS },
+  { tool: "swap", id: "swap-kratos", alone: true, deckId: "7497dd95-4d25-4696-8234-b4f6970e32b3", card: "9242cd3e-1a71-4700-8182-9c1005616033", wins: KRATOS_REFLECTS },
+  { tool: "swap", id: "swap-gishath", alone: true, deckId: "7ad8f2e9-0d94-4da0-98f9-4c26ea3b7d09", card: "5da7eea8-bb9e-47ce-a554-8a1ee058bd7a" },
+  { tool: "swap", id: "swap-goblins", alone: true, deckId: "49ac5f28-00cd-41cd-b1ec-8612b611b8b2", card: "0283bf5e-ddf2-4a4a-a7cf-d3e27eed7e7d" },
+  { tool: "swap", id: "swap-yuriko", alone: true, deckId: YURIKO, card: "37688720-03de-4eca-a82d-a0afe8d58adc", wins: YURIKO_WINS },
   { tool: "swap", id: "swap-yuriko-tax", deckId: YURIKO, card: "0fe602b7-9f88-4d3d-af24-7790df867ed5", wins: YURIKO_WINS, alone: true },
   ...READ_CARDS.map((card, i): ReadCase => ({ tool: "read", id: `read-${i + 1}`, card })),
-  { tool: "swap", id: "swap-mothman", deckId: MOTHMAN, card: "03efb4f3-b8e2-4441-824f-886dc40712c4", wins: MOTHMAN_WINS, off: ["fc7cda6f-7e5e-4a56-8d67-ffdea7edf269"] },
+  { tool: "swap", id: "swap-mothman", alone: true, deckId: MOTHMAN, card: "03efb4f3-b8e2-4441-824f-886dc40712c4", wins: MOTHMAN_WINS, off: ["fc7cda6f-7e5e-4a56-8d67-ffdea7edf269"] },
   {
-    tool: "swap", id: "swap-zombies", deckId: "3119268e-f824-48ce-8e27-6b8cabe4cb61", card: "e6af56bf-bd78-4801-8f6e-033cdd68de3d", wins: ZOMBIES_WINS,
+    tool: "swap", id: "swap-zombies", alone: true, deckId: "3119268e-f824-48ce-8e27-6b8cabe4cb61", card: "e6af56bf-bd78-4801-8f6e-033cdd68de3d", wins: ZOMBIES_WINS,
     off: [
       "53f7c868-b03e-4fc2-8dcf-a75bbfa3272b", "5b5bf1fa-6502-4790-b66b-f0f8504ebc7c", "274d89b8-1e59-4992-9299-dc793b7f6752", "deb499bd-71d4-4430-8a58-a31f5ab1b239", "02a95ea7-cfb9-497c-a004-3e783856d79c",
       "cde3e29c-31fd-4dce-a008-283bbe90bfc6", "414f1c42-6b0e-49ce-8b44-17a75b996b68", "7fb88a5d-9b72-4da9-ade4-d09cadd7e1cb", "ea14c26b-bf2f-48b4-b879-6e63069ded1f", "43975c07-103c-4664-b7e6-55bb29d85183",
