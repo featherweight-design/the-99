@@ -1,0 +1,62 @@
+name: Refresh Find a deck reads
+
+# Dispatch only: reads again, at no credit, the Find a deck reads made before a read included a cut (`pnpm db:refresh-fits-reads`, whose
+# header says which). Dispatch it with write off first (the default): it counts and sends nothing. About half a cent a read, under the cap.
+# Safe to run again: a card read again is current, so it is left alone.
+#
+# Secrets: `CATALOG_DATABASE_URL` in the target's `catalog-*` environment, and `ANTHROPIC_API_KEY`. The logs are public: counts only.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Which database
+        type: choice
+        options: [staging, production]
+        default: staging
+      cap:
+        description: The most dollars this run may spend, up to 2
+        default: "1"
+      write:
+        description: Send the calls and store the reads (off, it only counts)
+        type: boolean
+        default: false
+
+concurrency:
+  group: refresh-fits-reads
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # From main only: a branch dispatch would run that branch's code with these secrets.
+    if: github.ref == 'refs/heads/main'
+    environment: catalog-${{ github.event.inputs.target }}
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
+    env:
+      BACKFILL_TARGET_URL: ${{ secrets.CATALOG_DATABASE_URL }}
+      # `PRODUCTION_BRANCH` and `STAGING_BRANCH` (scripts/lib/scratch-branch.mjs): the script checks the database is the one named.
+      BACKFILL_TARGET_BRANCH: ${{ github.event.inputs.target == 'production' && 'br-noisy-violet-a6vw4ess' || 'br-polished-pond-a6e63y0b' }}
+      CAP: ${{ github.event.inputs.cap }}
+      WRITE: ${{ github.event.inputs.write }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Read them again
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          # Fails closed: only an explicit true writes.
+          flags=()
+          if [ "$WRITE" = "true" ]; then flags+=(--write); fi
+          pnpm --silent db:refresh-fits-reads --cap "$CAP" "${flags[@]}" | tee -a "$GITHUB_STEP_SUMMARY"

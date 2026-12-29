@@ -143,6 +143,14 @@ describe("pressFitsRead: refusals that cost nothing", () => {
     expect(call).not.toHaveBeenCalled();
   });
 
+  it("costs a credit, or none when the app makes the read again itself", async () => {
+    store.started = { kind: "current" };
+    const { d } = deps({ picks: [] });
+    await pressFitsRead("u", "card", d, ENV_VIEW, "manapool");
+    await pressFitsRead("u", "card", { ...d, units: 0 }, ENV_VIEW, "manapool");
+    expect(vi.mocked(startFitsRead).mock.calls.map((c) => c[5])).toEqual([undefined, 0]);
+  });
+
   it("passes the allowance refusal through", async () => {
     store.started = { kind: "allowance" };
     const { d } = deps({ picks: [] });
