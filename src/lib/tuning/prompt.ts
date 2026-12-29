@@ -455,6 +455,7 @@ function planRules(pack: EvidencePack): string[] {
   const names = pack.wins && pack.planKept ? keptPlanNames(pack.wins, pack.planKept) : [];
   return [
     ...(names.length > 0 ? [`- Never cut these cards, which carry how the deck wins: ${names.join("; ")}.`] : []),
+    ...(pack.returnsKept ? [`- Never cut these cards, the few cheap ways this creature deck has to bring a creature back: ${pack.returnsKept.join("; ")}.`] : []),
     ...(pack.hitsKept ? [`- Never cut these cards, which the deck holds to be revealed for their mana value: ${pack.hitsKept.join("; ")}.`] : []),
   ];
 }

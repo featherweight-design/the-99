@@ -34,7 +34,7 @@ const LOOK_FLOOR_MS = 5_000;
 
 /** The cards the checks could keep as a cut: the rules of `validateCuts`, before the model is asked. Pure. */
 export function cuttable(pack: CutsPack): CutsPack["cards"] {
-  const kept = new Set([...pack.keyCardIds, ...pack.comboKept, ...(pack.wins?.kept ?? []), ...(pack.hitsKept ?? []), ...(pack.focus?.kept ?? [])]);
+  const kept = new Set([...pack.keyCardIds, ...pack.comboKept, ...(pack.wins?.kept ?? []), ...(pack.hitsKept ?? []), ...(pack.returnsKept ?? []), ...(pack.focus?.kept ?? [])]);
   return pack.cards.filter((c) => !kept.has(c.oracleId));
 }
 

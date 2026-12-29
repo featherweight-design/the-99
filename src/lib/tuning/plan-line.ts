@@ -38,7 +38,7 @@ export const UNCAST_LINE =
 
 /** Abilities and acts whose names are close (Hugh, 2026-12-28: a discerning player tells them apart). Find a deck's sentences, the cuts and the second look read it. */
 export const ABILITY_LINE =
-  "Name an ability as the card that has it prints it, and only for cards that have it. A longer name is another ability: commander ninjutsu, which brings a commander in from the command zone without casting it or paying its tax, is not the ninjutsu of the deck's Ninjas, partner with a named card is not partner, hexproof from a color is not hexproof, and manifest dread is not manifest. Keep acts that look alike apart too: casting a card and putting it onto the battlefield, copying a spell and creating a token, destroying a creature and making its player sacrifice one, dying and leaving the battlefield, returning a card to hand and blinking it.";
+  "Name an ability as the card that has it prints it, and only for cards that have it: commander ninjutsu belongs to the commander that prints it and is not the ninjutsu of the other Ninjas, partner with is not partner, and casting a card is not putting it onto the battlefield.";
 
 /** Cuts and the second look (2026-12-29): a one-mana spell that returns a creature was cut three times from a deck of cheap attackers whose abilities pay off again
  *  on each return, for "serving no part of the plan" and for a life cost that is small there. Cards were judged only by the plan's first step. */
@@ -56,6 +56,23 @@ export function revealHits(commanderText: string, cards: readonly { oracleId: st
   const text = commanderText.replace(/\([^)]*\)/g, "");
   if (!TOP_CARD.test(text) || !HITS_FOR_MANA_VALUE.test(text)) return [];
   return cards.filter((c) => c.mv >= REVEAL_HIT_MV && !/\bland\b/i.test(c.typeLine.split(" // ")[0])).map((c) => c.oracleId);
+}
+
+/** At most this mana for a spell that brings a creature back, and at least this many creatures to bring: under them it is a card like any other. */
+const RETURN_MV = 2;
+const RETURN_CREATURES = 15;
+/** This many of them and they are a job many cards share, which the crowded jobs judge. */
+const RETURNS_CROWDED = 4;
+const RETURNS_CREATURE = /^(?:put|return) target creature card from (?:a|your) graveyard (?:onto|to) the battlefield|^enchant creature card in a graveyard/i;
+
+/**
+ * The few cheap spells that bring back any creature of a creature deck, by oracle id (2026-12-28). Told to weigh them, the model still cut
+ * Reanimate from a deck of Ninjas in one run of two, for serving no part of its plan, so no cut may take one.
+ */
+export function cheapReturns(cards: readonly { oracleId: string; typeLine: string; mv: number; text?: string | null }[]): string[] {
+  if (cards.filter((c) => /\bcreature\b/i.test(c.typeLine.split(" // ")[0])).length < RETURN_CREATURES) return [];
+  const found = cards.filter((c) => c.mv <= RETURN_MV && /\b(?:instant|sorcery|aura)\b/i.test(c.typeLine.split(" // ")[0]) && RETURNS_CREATURE.test(c.text ?? ""));
+  return found.length < RETURNS_CROWDED ? found.map((c) => c.oracleId) : [];
 }
 
 /** Proposed cuts (2026-12-27): nine cards did one job, the weakest of them went unnamed, and cards with no rival in the deck were cut instead. */

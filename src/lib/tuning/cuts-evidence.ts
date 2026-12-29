@@ -5,7 +5,7 @@ import type { MixRole } from "../decks/mix";
 import { cutsAsk, cutsDrafted, cutsNamed } from "./cuts-ask";
 import type { BracketFlag, CardCutFacts, CutFacts, MissingSignal, RoleFact } from "./cuts";
 import { asksFewerCombos, protectedCombo } from "./combo-guard";
-import { heldPlan, protectedPlan, revealHits, wordsWithPlan, type HeldPlan, type WrittenPlan } from "./plan-line";
+import { cheapReturns, heldPlan, protectedPlan, revealHits, wordsWithPlan, type HeldPlan, type WrittenPlan } from "./plan-line";
 import { frontText } from "../cards/facet";
 import type { ComboFact, ComboPieceState, NearComboFact } from "../synopsis/facts-extra";
 
@@ -99,6 +99,8 @@ export type CutsPack = {
   comboKept: string[];
   /** The expensive cards held to be revealed for their mana value, which no cut may take (`revealHits`). Absent with none. */
   hitsKept?: string[];
+  /** The few cheap spells that bring a creature back in a creature deck, which no cut may take (`cheapReturns`). Absent with none. */
+  returnsKept?: string[];
   /** The player's focus: its strategies, and the cards that carry them which no cut may take (`protectedFocus`). Absent with none. */
   focus?: { names: string[]; kept: string[] };
   /** The deck's plan; absent when the caller supplied none. */
@@ -192,7 +194,12 @@ export function buildCutsPack(input: {
     candidates: facts.cards.filter((c) => !held.has(c.oracleId)),
     needed: cutsDrafted(facts.over),
   });
-  const spokenFor = new Set([...held, ...hitsKept]);
+  const returnsKept = protectedFocus({
+    carriers: new Set(cheapReturns(facts.cards.map((c) => ({ oracleId: c.oracleId, typeLine: c.typeLine, mv: c.cmc, text: texts?.get(c.oracleId) })))),
+    candidates: facts.cards.filter((c) => !held.has(c.oracleId) && !hitsKept.includes(c.oracleId)),
+    needed: cutsDrafted(facts.over),
+  });
+  const spokenFor = new Set([...held, ...hitsKept, ...returnsKept]);
   const comboKept = protectedCombo({
     pieces,
     candidates: facts.cards.filter((c) => !spokenFor.has(c.oracleId)),
@@ -210,6 +217,7 @@ export function buildCutsPack(input: {
     keyCardIds,
     comboKept,
     ...(hitsKept.length > 0 ? { hitsKept } : {}),
+    ...(returnsKept.length > 0 ? { returnsKept } : {}),
     ...(wins ? { wins: { plan: wins, kept: planKept } } : {}),
     ...(focus.length === 0 ? {} : { focus: {
       names: focus.map((f) => f.name),
