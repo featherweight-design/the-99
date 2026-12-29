@@ -17,7 +17,7 @@ export async function readPrizedSpells(oracleIds: readonly string[]): Promise<st
       .select({ oracleId: cards.oracleId, typeLine: cards.typeLine, mv: cards.cmc, rank: cards.edhrecRank })
       .from(cards)
       .where(and(inArray(cards.oracleId, [...oracleIds]), lte(cards.cmc, PRIZED_MV)));
-    const prices = await loadPrices(cheap.map((c) => c.oracleId));
+    const prices = await loadPrices(cheap.map((c) => c.oracleId), "manapool");
     return prizedSpells(cheap.map((c) => ({ ...c, cents: prices.get(c.oracleId)?.liveCents ?? null })));
   } catch (error) {
     reportSurvived("cuts.prized-read", error);
