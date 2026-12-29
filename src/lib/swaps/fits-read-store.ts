@@ -78,7 +78,7 @@ class InFlightError extends Error {}
  * The partial unique index stays as the floor under the lock.
  */
 export async function startFitsRead(
-  userId: string, oracleId: string, hashes: Record<string, string>, model: string, now = new Date(),
+  userId: string, oracleId: string, hashes: Record<string, string>, model: string, now = new Date(), units = 1,
 ): Promise<StartedFitsRead> {
   try {
     const handle = await db.transaction(async (tx): Promise<FitsReadHandle> => {
@@ -91,7 +91,7 @@ export async function startFitsRead(
         limit 1`);
       if (newest?.status === "pending") throw new InFlightError();
       if (newest?.current) throw new AlreadyCurrentError();
-      const unit = await reserveModelCall(tx, userId, "fits_read", model, now);
+      const unit = await reserveModelCall(tx, userId, "fits_read", model, now, "player", units);
       if ("refused" in unit) throw new AllowanceSpentError(unit.refused);
       const [row] = await tx.insert(fitsReads).values({
         userId, oracleId, status: "pending", modelCallId: unit.id, model,

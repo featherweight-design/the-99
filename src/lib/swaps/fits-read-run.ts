@@ -50,6 +50,8 @@ type Deps = {
   model: () => string;
   call: (req: { inputs: FitsReadLoad["inputs"]; prompt: ReturnType<typeof buildFitsReadPrompt>; model: string }) => Promise<ModelOutcome<FitsReadReply>>;
   now: () => Date;
+  /** The credits the read costs: 1, and 0 for one the app makes again itself (`scripts/refresh-fits-reads.mts`). */
+  units?: number;
 };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -178,7 +180,7 @@ export async function pressFitsRead(
   const prompt = buildFitsReadPrompt(inputs, "per-press");
   if (Math.ceil((prompt.system.length + prompt.user.length) / 3) > FITS_READ_INPUT_CEILING) return { ok: false, reason: "tooBig" };
 
-  const started = await startFitsRead(userId, oracleId, hashes, model, now);
+  const started = await startFitsRead(userId, oracleId, hashes, model, now, deps.units);
   if (started.kind === "in_flight") return { ok: true, panel: await panelFor(userId, oracleId, load, model, now, env, store) };
   if (started.kind === "current") return { ok: false, reason: "current" };
   if (started.kind !== "started") return { ok: false, reason: started.kind };

@@ -359,7 +359,8 @@ export async function reserveModelCall(
    * (`RUN_UNITS`). ONE SOURCE FUNDS THE WHOLE RUN (Hugh, 2026-10-30): the free allowance
    * when all of it fits there, else the first lot in spend order holding all of it, never a split. The paid limit
    * counts it whole. Still one row: settle, refund and the reapers move the row, so a refund returns every unit.
-   * 0 is Find a deck's included cut (`fits-cut-store.ts`), which its read's credit paid for, and was the Overview an upgraded precon deck
+   * 0 is Find a deck's included cut (`fits-cut-store.ts`), which its read's credit paid for, and a read the app made again itself
+   * (`scripts/refresh-fits-reads.mts`), and was the Overview an upgraded precon deck
    * started with (migration 0234). It checks the
    * switch and the owner's month but never the allowance, and takes no lot.
    */
