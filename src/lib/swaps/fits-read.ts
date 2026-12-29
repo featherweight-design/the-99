@@ -3,9 +3,10 @@ import { z } from "zod";
 import { FIGURES, RANKS, SCORE_WORDS } from "../intake/the-read";
 import { ROLES, THEMES } from "../labels/types";
 import { keywordClaims } from "../synopsis/claims";
+import { mendAbility } from "./close-abilities";
 import { normalizeName, type FactCard } from "../synopsis/facts";
 import { isPartOf } from "../tuning/quote-match";
-import { FITS_READ_TOP } from "./fits-read-limits";
+import { FITS_READ_INPUT_CEILING, FITS_READ_TOP } from "./fits-read-limits";
 import type { FitDeck, FitsRead } from "./fits";
 
 export * from "./fits-read-limits";
@@ -29,8 +30,12 @@ export * from "./fits-read-limits";
  * counted by its reason (`FitsDropReason`); the rest move up.
  */
 
-/** Stored on each row (`prompt_version`). 4 (2026-12-28): the cut left this call for its own (`fits-cut.ts`). */
-export const FITS_READ_PROMPT_VERSION = 4;
+/**
+ * Stored on each row (`prompt_version`). 4 (2026-12-28): the cut left this call for its own (`fits-cut.ts`).
+ * 5 (2026-12-29): a sentence no longer has to name a card. Made to, it hung what is true of the whole deck on one card of it, and wrongly:
+ * ninjutsu was said to put an unblockable Rogue into play. What a sentence rests on goes in `basis`, which is checked and never drawn.
+ */
+export const FITS_READ_PROMPT_VERSION = 5;
 /** A sentence's drawn length, card tokens drawn as names. Refused over it, never cut. */
 export const FITS_READ_SENTENCE_MAX_CHARS = 240;
 /** The prompt asks for less than the validator allows, as Help me choose's does: replies run long. */
@@ -57,7 +62,7 @@ export function fitsReadCandidates(read: Pick<FitsRead, "card" | "fits">): FitDe
 /** A card as the prompt shows it. `kinds` are its fresh label kinds (`card_labels`), maybe none. */
 export type ReadCardFacts = {
   oracleId: string; name: string; typeLine: string; kinds: readonly string[];
-  /** The validator's facts for a keyword claim (lock 2), never printed in the prompt. Absent, the
+  /** The validator's facts for a keyword claim (lock 2), and the text a Key card is printed with. Absent, the
    *  keyword rule decides nothing for the card (`claims.ts` `cardHas`). */
   oracleText?: string | null;
   keywords?: readonly string[];
@@ -105,6 +110,8 @@ export const fitsReadSchema = z.object({
   // Unbounded, as Help me choose's: a sixth pick or a long sentence must not fail the whole reply.
   picks: z.array(z.object({
     deck: z.string(),
+    /** The deck's cards that show the sentence true, by key: checked to be that deck's, never drawn. Asked for first, so the sentence follows from them. */
+    basis: z.array(z.string()),
     sentence: z.string(),
     cites: z.array(z.object({ key: z.string(), job: z.enum(FITS_READ_JOBS) })),
   })),
@@ -115,8 +122,11 @@ export const FITS_READ_RULES = [
   "You help a Magic: The Gathering Commander player see which of their decks a card actually serves, and how.",
   "Decks are named only by key (D1, D2...). Cards are named only by key (C1, C2...): every card shown has one, and the same card has the same key in every deck.",
   "You are given one card, and candidate decks that could legally run it. For each candidate where the card does a real job for that deck's plan, write ONE sentence on specifically how it serves that plan: what it does together with that deck's own cards or commander, or which part of the deck's written plan it advances.",
+  "Before each sentence, fill `basis`: the keys of one to four cards of that deck, its commander included, that show the sentence is true. The player never sees them. A deck where you can name none is not a fit.",
+  "Say what is true at the level it is true. When the reason holds for the whole deck, its commander or a kind of card it runs many of, say that and name no card: \"You gain life on most turns, so this pays you without any setup.\" Name a card only when that card does something here the deck's others do not. Test it: if the sentence would hold as well with another card of the deck in that place, leave the name out.",
   "Name a card in a sentence only as its key in braces, for instance {C12}, and only a card from that deck's list, its commander, or the card being asked about. Never write a card's name yourself, and never write a deck's name.",
-  "A sentence must name at least one card from that deck or its commander by key, or quote the deck's written plan word for word inside double quotes. A sentence doing neither is thrown away.",
+  "The commander is given with its text, and so are the Key cards where it is shown, the rest of the list with type and labels only. Take what a card does from its text. Of a card without text, say only what its type line and labels show, and leave its name out when you are not certain. Check the type line before you say a mechanic works on a card: a mechanic that belongs to one creature type says nothing about a creature of another.",
+  "An ability belongs to the cards that print it: say the commander's own of the commander alone, and of the other cards only what they have.",
   "Quote only the plan text shown for that same deck, exactly as written. Never invent a quote.",
   `A sentence is at most ${SENTENCE_ASK_CHARS} characters with the card names drawn in. It never contains a digit, a percentage, a score, a rank, or words like best, great, strong or perfect. That includes rules notation: never write "+1/+1" or "3 damage"; write "a +1/+1 counter" as "a counter" and "3 damage" as "damage".`,
   "In `cites`, give every card your sentence names, and the card being asked about, each with the one job it does in your sentence. The job must be one of the labels shown beside that card; a card shown with no labels cannot be cited.",
@@ -143,15 +153,18 @@ export function assignCardKeys(card: { oracleId: string }, decks: readonly FitsD
 
 const kindsOf = (k: readonly string[]) => (k.length > 0 ? ` [${k.join(", ")}]` : " [no labels]");
 
-/** A deck as the model reads it: independent of the card asked about. */
-export function deckBlock(deckKey: string, d: FitsDeckBlock, keyOf: ReadonlyMap<string, string>): string {
+/** A deck as the model reads it: independent of the card asked about. `keyTexts`: its Key cards with their rules text, so a sentence that leans on one has it to read. */
+export function deckBlock(deckKey: string, d: FitsDeckBlock, keyOf: ReadonlyMap<string, string>, keyTexts = true): string {
   const k = (id: string) => keyOf.get(id) ?? "?";
   const lines = [`${deckKey}`];
   for (const c of d.commanders) lines.push(`Commander ${k(c.oracleId)} ${c.name} (${c.typeLine})${kindsOf(c.kinds)}: ${oneLine(c.oracleText)}`);
   if (d.plan) lines.push(`Plan (the deck's written Overview): ${d.plan.text}`);
   else lines.push(`Plan: none written. Leading themes among its cards: ${d.themes.map((t) => `${t.kind} (${t.n})`).join(", ") || "none"}.`);
-  const keyCards = d.keyCardIds.map(k);
-  if (keyCards.length > 0) lines.push(`Key cards: ${keyCards.join(", ")}.`);
+  const factsOf = new Map(d.list.map((c) => [c.oracleId, c]));
+  const textOf = (id: string) => (keyTexts ? factsOf.get(id)?.oracleText : null);
+  const withText = d.keyCardIds.filter((id) => textOf(id));
+  if (d.keyCardIds.length > 0) lines.push(`Key cards: ${d.keyCardIds.map(k).join(", ")}.`);
+  for (const id of withText) lines.push(`${k(id)} text: ${oneLine(textOf(id)!)}`);
   lines.push("List:");
   for (const c of d.list) lines.push(`${k(c.oracleId)} ${c.name} (${c.typeLine})${kindsOf(c.kinds)}`);
   return lines.join("\n");
@@ -184,13 +197,22 @@ export type FitsReadPrompt = {
  * cacheable system prompt, and the card with the candidates' keys in the user message.
  */
 export function buildFitsReadPrompt(inputs: FitsReadInputs, layout: FitsReadLayout): FitsReadPrompt {
+  // A reader with many decks is read without the Key cards' text rather than refused.
+  const whole = promptWith(inputs, layout, true);
+  return fitsReadTokens(whole) > FITS_READ_INPUT_CEILING ? promptWith(inputs, layout, false) : whole;
+}
+
+/** A prompt's size as the ceiling counts it: over what it comes to. */
+export const fitsReadTokens = (p: Pick<FitsReadPrompt, "system" | "user">) => Math.ceil((p.system.length + p.user.length) / 3);
+
+function promptWith(inputs: FitsReadInputs, layout: FitsReadLayout, keyTexts: boolean): FitsReadPrompt {
   const byId = new Map(inputs.decks.map((d) => [d.deckId, d]));
   const shown = layout === "cached-decks"
     ? inputs.decks
     : inputs.candidates.flatMap((c) => byId.get(c.deckId) ?? []);
   const keyOf = assignCardKeys(inputs.card, shown);
   const deckKeyOf = new Map(shown.map((d, i) => [d.deckId, `D${i + 1}`]));
-  const blocks = shown.map((d) => deckBlock(deckKeyOf.get(d.deckId)!, d, keyOf));
+  const blocks = shown.map((d) => deckBlock(deckKeyOf.get(d.deckId)!, d, keyOf, keyTexts));
   const candidates = inputs.candidates.filter((c) => deckKeyOf.has(c.deckId));
   const candidateLines = candidates.map((c) => candidateLine(deckKeyOf.get(c.deckId)!, c));
   const card = cardBlock(inputs.card, keyOf);
@@ -218,7 +240,7 @@ export type FitsDropReason =
   | "cardOutsideDeck"
   /** 4. A quoted phrase that is not in the deck's stored plan. */
   | "falseQuote"
-  /** 5. Neither a deck card by key nor a plan quote. */
+  /** 5. Nothing of the deck's behind it: no card by key, no plan quote and no card in `basis`. */
   | "noCitation"
   /** 6. Over length, a figure or score word, or a stray brace. */
   | "tooLong" | "figureOrScore" | "malformed"
@@ -359,6 +381,12 @@ export function validFitsRead(args: {
     // A card of this deck's (or the card itself) written outright is drawn as the card.
     parts.splice(0, parts.length, ...tokenizeNames(parts, shownNames.filter((s) => allowed.has(s.id))));
 
+    // An ability said of cards that have only its near namesake is set right, or the sentence goes.
+    const named = parts.flatMap((x) => ("card" in x ? [facts.get(x.card) ?? {}] : []));
+    const said = parts.flatMap((x) => ("text" in x ? [x.text] : [])).join(" ");
+    const mended = mendAbility(said, named, [...deck.commanders, ...deck.list]);
+    if (mended === null) return "keywordClaim";
+    if (mended !== said) parts.splice(0, parts.length, ...parts.map((x) => ("text" in x ? { text: mendAbility(x.text, [], [...deck.commanders, ...deck.list]) ?? x.text } : x)));
     const own = parts.flatMap((x) => ("text" in x ? [x.text] : [])).join(" ");
     // 6. A stray brace is a token the parse did not take; a figure or score word reads as a rank. A
     // stray quote mark is a quote the parse did not take (unclosed, or spanning a card token), which
@@ -373,11 +401,13 @@ export function validFitsRead(args: {
       if (!id || !allowed.has(id)) return "cardOutsideDeck";
       cites.push({ oracleId: id, job: c.job });
     }
+    const basis = p.basis.map(resolve);
+    if (basis.some((id) => !id || !allowed.has(id))) return "cardOutsideDeck";
     // 4. Every quote is a true quote of this deck's stored plan.
     const quotes = parts.flatMap((x) => ("quote" in x ? [x.quote] : []));
     for (const q of quotes) if (!isPartOf(deck.plan?.text ?? null, q)) return "falseQuote";
-    // 5. At least one of this deck's cards (its commander included) by key, or a plan quote.
-    const citesDeck = parts.some((x) => "card" in x && ownDeck.has(x.card));
+    // 5. At least one of this deck's cards (its commander included) behind it, named or in `basis`, or a plan quote.
+    const citesDeck = parts.some((x) => "card" in x && ownDeck.has(x.card)) || basis.some((id) => id !== undefined && ownDeck.has(id));
     if (!citesDeck && quotes.length === 0) return "noCitation";
     // 6. No figure, score word or rank in the model's own words; a true quote may hold a figure.
     if (FIGURES.test(own) || SCORE_WORDS.test(own) || RANKS.test(own)) return "figureOrScore";

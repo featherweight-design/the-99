@@ -6,7 +6,7 @@ import { cutFacts } from "./cuts";
 import { deck, profile, support } from "./cuts-fixture";
 import { buildCutsPack } from "./cuts-evidence";
 import { MAX_CUTS_PER_RUN } from "./cuts-ask";
-import { GUARD_LINE, PLAN_LINE, RIVAL_CARDS_LINE, RIVALS_LINE, UNCAST_LINE, WINS_HEADING, WINS_LINE } from "./plan-line";
+import { ABILITY_LINE, AGAIN_LINE, GUARD_LINE, PLAN_LINE, RIVAL_CARDS_LINE, RIVALS_LINE, UNCAST_LINE, WINS_HEADING, WINS_LINE } from "./plan-line";
 import { buildCutsPrompt, CUTS_PROMPT_VERSION, INCOMING_LINE } from "./cuts-prompt";
 import { AMERICAN_LINE } from "./prompt";
 
@@ -50,7 +50,7 @@ describe("buildCutsPrompt", () => {
     expect(plain.system + plain.user).not.toContain("Coming in");
   });
 
-  it("has its own version", () => expect(CUTS_PROMPT_VERSION).toBe(15));
+  it("has its own version", () => expect(CUTS_PROMPT_VERSION).toBe(16));
 
   it("asks for American English", () => expect(build().system).toContain(AMERICAN_LINE));
 
@@ -97,7 +97,7 @@ describe("buildCutsPrompt", () => {
     const { system } = build();
     expect(system).toContain("Propose exactly 7 cuts.");
     expect(system).toContain('Before any cut, write "wants"');
-    for (const line of [RIVAL_CARDS_LINE, GUARD_LINE, RIVALS_LINE, UNCAST_LINE]) expect(system).toContain(line);
+    for (const line of [RIVAL_CARDS_LINE, GUARD_LINE, RIVALS_LINE, UNCAST_LINE, AGAIN_LINE, ABILITY_LINE]) expect(system).toContain(line);
     expect(system).toContain("The deck needs 2 cuts; name 5 more than that, so the player chooses which 2 to cut. List them strongest case first.");
     expect(system).toContain(PLAYER_TEXT_SYSTEM_RULE);
     expect(system).toMatch(/cites entry/);

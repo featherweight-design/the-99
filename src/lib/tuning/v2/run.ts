@@ -27,6 +27,7 @@ import { OWNED_OFF_INDEX_MAX, OWNED_SHORTLIST_MAX, TUNING_EFFORT, TUNING_MODEL, 
 import { readOwnedByJob, requestedStrategies } from "../owned-by-job";
 import { readMaybeEvidence } from "../maybe-evidence";
 import { readMaybe } from "../../decks/maybe";
+import { readPrizedSpells } from "../../decks/prized-spells-read";
 import { readLookCards } from "../second-look-read";
 import { readOwnedCandidates, readOwnedOffIndex } from "../owned-candidates";
 import { reapReaderRuns } from "../reap-runs";
@@ -257,11 +258,12 @@ export async function readV2Evidence(args: {
   const storeRead = readerStoreForPage(userId);
   const profile = await profileOfHead(head, env);
   const inDeckIds = new Set(profile.cards.map((c) => c.oracleId));
-  const [owned, context, combos] = await Promise.all([
+  const [owned, context, combos, prized] = await Promise.all([
     readOwnedOracleIds(userId, [...profile.cards.map((c) => c.oracleId), ...profile.skeleton.staples.map((s) => s.oracleId)]),
     readTuningContext(head),
     // Null when the read fails, which it reports itself: the run goes on with no word about combos.
     readDeckCombos(profile),
+    readPrizedSpells([...inDeckIds]),
   ]);
   const focusRun = focus ? await loadRunStrategy(head, focus) : null;
   const store = await storeRead;
@@ -314,6 +316,7 @@ export async function readV2Evidence(args: {
     ownedOffIndexComplete: offIndexRead?.complete ?? false,
   });
   pack.combos = combos;
+  if (prized.length > 0) pack.prized = prized;
   if (byJobRead && byJobRead.cards.length > 0) pack.ownedByJob = byJobRead.cards;
   if (byJobRead && !byJobRead.complete) pack.ownedByJobCut = true;
   if (focusRun && focusPlan) pack.focus = focusPack(focusRun, focusPlan.candidates);

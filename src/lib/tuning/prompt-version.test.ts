@@ -11,6 +11,6 @@ describe("PROMPT_VERSION", () => {
 
 describe("PROMPT_VERSION_V2", () => {
   it("is 27: the second look counts what protects the commander", () => {
-    expect(PROMPT_VERSION_V2).toBe(27);
+    expect(PROMPT_VERSION_V2).toBe(28);
   });
 });

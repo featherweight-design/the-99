@@ -36,6 +36,15 @@ export const RIVALS_LINE =
 export const UNCAST_LINE =
   "A card can serve the plan without ever being cast. When the commander or the plan pays off a card that is revealed, milled, discarded, exiled or put into play another way, judge each card by what it does then. Where the payoff counts mana value, such as damage equal to the mana value of a revealed card, the most expensive cards are the deck's strongest hits: a high mana value is their job there, never a reason to cut them, and never call one uncastable or off plan. A card that also has a cheaper way to be cast is better still.";
 
+/** Abilities and acts whose names are close (Hugh, 2026-12-28: a discerning player tells them apart). The cuts and the second look read it; Find a deck's sentences have a shorter line, since this one cost them picks, and `close-abilities.ts` checks them. */
+export const ABILITY_LINE =
+  "Name an ability as the card that has it prints it, and only for cards that have it: commander ninjutsu puts only the commander itself onto the battlefield, and the other Ninjas each use their own ninjutsu; partner with is not partner, and casting a card is not putting it onto the battlefield.";
+
+/** Cuts and the second look (2026-12-29): a one-mana spell that returns a creature was cut three times from a deck of cheap attackers whose abilities pay off again
+ *  on each return, for "serving no part of the plan" and for a life cost that is small there. Cards were judged only by the plan's first step. */
+export const AGAIN_LINE =
+  "Judge a card by what it does with the commander and the deck's own best cards at every point of a game, not only by whether it helps the plan's first step: with one still in hand, one already in play, and one that has died. A card that returns, repeats, copies, untaps, protects or gets through one of the creatures the plan runs on serves the plan, though no part of the plan names it. So does one whose own payoff is fed by what the commander or the rest of the deck does. Judge a cost by what this deck would pay: life equal to a mana value is little where most creatures are cheap, and a cost in life alone is never a reason to cut a card that costs less mana than the others doing its job.";
+
 /** A commander that uses its player's top card and hurts opponents for that card's mana value (Yuriko): a payoff on a spell that was cast, or that hurts its own player, is not one. */
 const TOP_CARD = /\btop (?:\w+ )?cards? of your library\b/i;
 const HITS_FOR_MANA_VALUE = /\b(?:opponents? loses? life|deals? damage) equal to (?:its|that card's|the (?:exiled|revealed|milled) card's) mana value/i;

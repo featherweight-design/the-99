@@ -103,6 +103,9 @@ export type EvidencePack = {
   planKept?: readonly string[];
   /** The names of the expensive cards among them that the commander reveals for their mana value (`revealHits`), for the rule the cut stage is told. */
   hitsKept?: readonly string[];
+  /** The deck's low-cost spells that do something significant (`prizedSpells`), by oracle id, as read; `prizedKept` names those this run holds. */
+  prized?: readonly string[];
+  prizedKept?: readonly string[];
   /** Every universal staple (`src/lib/staples/universal.ts`), one per oracle card, sorted by name
    *  as round 4 of the eval named them. None is cut just to fix a role count. Absent is none. */
   universal?: { oracleId: string; name: string }[];

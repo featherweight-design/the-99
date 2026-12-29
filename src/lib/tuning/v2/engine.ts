@@ -274,7 +274,11 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     carriers: new Set(revealHits(args.pack.cards.filter((c) => c.commander).map((c) => c.text ?? "").join("\n"), loose.map((c) => ({ ...c, mv: c.mv ?? 0 }))).filter((id) => !askedOut.has(id))),
     candidates: loose, needed: askFor(n),
   });
-  const planKept = [...new Set([...hits, ...protectedPlan({ plan: args.pack.wins, pieces, fewerCombos, exempt: askedOut }), ...strategyKept.map((c) => c.oracleId)])];
+  const prized = protectedFocus({
+    carriers: new Set((args.pack.prized ?? []).filter((id) => !askedOut.has(id))),
+    candidates: loose.filter((c) => !hits.includes(c.oracleId)), needed: askFor(n),
+  });
+  const planKept = [...new Set([...hits, ...prized, ...protectedPlan({ plan: args.pack.wins, pieces, fewerCombos, exempt: askedOut }), ...strategyKept.map((c) => c.oracleId)])];
   const keptIds = new Set([...keyCards.map((k) => k.oracleId), ...planKept]);
   const pack: EvidencePack = {
     ...args.pack,
@@ -282,6 +286,7 @@ export async function runV2(args: RunV2Args): Promise<V2Report> {
     strategy,
     ...(planKept.length > 0 ? { planKept } : {}),
     ...(hits.length > 0 ? { hitsKept: args.pack.cards.filter((c) => hits.includes(c.oracleId)).map((c) => c.name) } : {}),
+    ...(prized.length > 0 ? { prizedKept: args.pack.cards.filter((c) => prized.includes(c.oracleId)).map((c) => c.name) } : {}),
     ...(args.toward ? { toward: { name: args.toward.name, line: args.toward.line, kept: strategyKept.map((c) => c.name) } } : {}),
     comboKept: protectedCombo({
       pieces,
