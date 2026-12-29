@@ -189,7 +189,7 @@ describe("projectFits", () => {
   const read = { card: { oracleId: "o-Swords", name: "Swords to Plowshares", colorIdentity: ["W"] }, owned: 2, free: -1, fits: [], holds: [], excluded: [] } as unknown as FitsRead;
   const panel = {
     fits: read, view: { pending: null, stored: null, failed: null }, candidates: 2, names: { "o-Swords": "Swords to Plowshares" }, images: {}, commanderIds: {},
-    allowance: { used: 1, limit: 3, reopensAt: null, nextAt: null, welcome: 4 }, planSources: { d1: "stored" },
+    allowance: { used: 1, limit: 3, reopensAt: null, nextAt: null, welcome: 4 },
   } as unknown as FitsReadPanel;
 
   const shown = { imageUri: "img-Swords", price: { fact: fact(120), newestAsOf: ASOF } };
@@ -204,10 +204,9 @@ describe("projectFits", () => {
     expect(out.shown).toEqual(shown);
   });
 
-  it("drops the owner's live state from the read panel: their allowance and the per-deck plan sources", () => {
+  it("drops the owner's live state from the read panel: their allowance", () => {
     const out = projectFits({ shown, card, panel, read });
     expect(out.panel).not.toHaveProperty("allowance");
-    expect(out.panel).not.toHaveProperty("planSources");
   });
 
   it("counts from the list's read when it landed, never fewer than none free", () => {

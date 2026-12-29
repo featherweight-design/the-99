@@ -70,7 +70,7 @@ export function HeldFindDeck({ state }: { state: State }) {
     picks: state === "fitsNoFit" ? [] : state === "fitsThin" ? PICKS.slice(0, 1) : PICKS,
   };
   const panel: FitsReadPanel = {
-    fits: read, candidates: fits.length, planSources: {}, names: NAMES, images: IMAGES, commanderIds: { d1: [KRATOS], d2: [ASMOR] },
+    fits: read, candidates: fits.length, names: NAMES, images: IMAGES, commanderIds: { d1: [KRATOS], d2: [ASMOR] },
     allowance: { used: 3, limit: 25, nextAt: null, reopensAt: null },
     view: { pending: null, stored, failed: null },
   };

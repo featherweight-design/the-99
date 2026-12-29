@@ -124,7 +124,7 @@ export function ReadRow({
 
   const staged = finding || found !== null;
   const findOff = added || parked || settled || changed !== null;
-  const slot = "relative block w-[116px] md:w-[136px] aspect-[63/88] flex-none overflow-hidden rounded-[7px]";
+  const slot = "relative block w-[116px] max-[340px]:w-[104px] md:w-[136px] aspect-[63/88] flex-none overflow-hidden rounded-[7px]";
   const face = (id: string, label: string, src: string | null, extra: string) => (
     <button type="button" onClick={() => onOpenCard(id)} aria-label={label} className={`${slot} cursor-pointer border-0 bg-[color:var(--elevated)] p-0 shadow-[0_8px_22px_rgba(0,0,0,.55)] ${extra}`}>
       {src ? <ArtLayer src={src} /> : null}

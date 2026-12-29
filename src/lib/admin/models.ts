@@ -2,6 +2,7 @@ import { READ_JUDGE_EFFORT, READ_JUDGE_MODEL, READ_SHORTLIST_EFFORT, READ_SHORTL
 import { FITS_READ_EFFORT, FITS_READ_MODEL } from "../swaps/fits-read-limits";
 import { SYNOPSIS_EFFORT, SYNOPSIS_MODEL } from "../synopsis/model";
 import { CUTS_MODEL, TUNING_EFFORT, TUNING_MODEL } from "../tuning/limits";
+import { LOOK_MODEL } from "../tuning/second-look";
 import type { CostDetail, Origin } from "./costs-detail-rule";
 
 /**
@@ -33,6 +34,7 @@ export type ModelRowKey =
   | "shortlist"
   | "judgement"
   | "fitsRead"
+  | "fitsCut"
   | "labels"
   | "prose"
   | "preconOverview";
@@ -78,7 +80,13 @@ export const MODEL_ROWS: readonly ModelRowDef[] = [
   {
     key: "fitsRead", origin: "player", model: FITS_READ_MODEL, effort: FITS_READ_EFFORT,
     at: "src/lib/swaps/fits-read-limits.ts",
-    spend: { feature: "fits_read", origin: "player" },
+    spend: { feature: "fits_read", origin: "player", models: [FITS_READ_MODEL] },
+  },
+  {
+    // The read's one included cut: Proposed cuts' model and its second look, on the read's own feature.
+    key: "fitsCut", origin: "player", model: CUTS_MODEL, effort: TUNING_EFFORT,
+    at: "src/lib/swaps/fits-cut.ts",
+    spend: { feature: "fits_read", origin: "player", models: [...new Set([CUTS_MODEL, LOOK_MODEL])] },
   },
   {
     key: "labels", origin: "system", model: CARD_LABELS_MODEL, batch: true, effort: null,

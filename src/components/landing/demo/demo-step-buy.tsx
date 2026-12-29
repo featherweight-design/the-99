@@ -247,7 +247,7 @@ export function StepWhich({ data, onOpenCard }: { data: Projected; onOpenCard: (
         owned={fits.owned}
         freeNow={fits.freeNow}
         countsKnown={fits.countsKnown}
-        panel={fits.panel && view ? { ...fits.panel, view, planSources: {}, allowance: DEMO_ALLOWANCE } : null}
+        panel={fits.panel && view ? { ...fits.panel, view, allowance: DEMO_ALLOWANCE } : null}
         list={list}
         running={null}
         now={0}

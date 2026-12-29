@@ -199,7 +199,7 @@ export function FitsViewDrawing({
     if ((deckRow(deckId)?.size ?? DECK_FULL) < DECK_FULL) return { state: "none" };
     return { state: theCut?.deckId === deckId && cutFailedFor === deckId ? "failed" : "offer" };
   };
-  const choosing = !stale && rowsShown.filter((p) => ["offer", "failed"].includes(cutOn(p.deckId).state)).length > 1;
+  const choosing = !stale && rowsShown.filter((p) => !result?.resolved.includes(p.deckId) && ["offer", "failed"].includes(cutOn(p.deckId).state)).length > 1;
   const staleText = !stale ? null
     : stale.setChanged ? read.staleSet(when(stale.at))
     : stale.changed.length > 1 ? read.staleMany(stale.changed.length, when(stale.at))

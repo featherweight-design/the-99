@@ -142,11 +142,19 @@ export function FitsView({
       && (p.view.stored?.readId ?? null) === from.stored && (p.view.failed?.at ?? null) === from.failedAt;
   };
 
+  /** The read whose included cut this visit has asked for, until its answer lands: a panel read before the press reached the server does
+   *  not know of it, and must not take the finding row away. */
+  const askedCut = useRef<string | null>(null);
+  const draw = useCallback((p: FitsReadPanel | null) => setPanel((was) => {
+    const kept = was?.view.stored, next = p?.view.stored;
+    if (!p || !next || !kept?.cut || kept.readId !== next.readId || askedCut.current !== next.readId || next.cut?.state === "found") return p;
+    return { ...p, view: { ...p.view, stored: { ...next, cut: kept.cut } } };
+  }), []);
   const adopt = useCallback((p: FitsReadPanel | null) => {
-    setPanel(p);
+    draw(p);
     const pending = p?.view.pending ?? null;
     setRunning(pending ? Date.parse(pending.startedAt) : null);
-  }, []);
+  }, [draw]);
 
   useEffect(() => {
     let live = true;
@@ -155,13 +163,13 @@ export function FitsView({
       // A panel from before this visit's own press, still in flight, is drawn but does not end the run.
       .then((p) => {
         if (!live || !p) return;
-        if (predatesPress(p)) setPanel(p);
+        if (predatesPress(p)) draw(p);
         else adopt(p);
       })
       .catch((e) => { if (live) captureClientError("cards.fits-panel", e); })
       .finally(() => { if (live) setPanelRead(true); });
     return () => { live = false; };
-  }, [card.oracleId, adopt]);
+  }, [card.oracleId, adopt, draw]);
 
   // A run in flight (this visit's, or one reopened mid-run, P2a): the clock ticks, and the view asks
   // after it until it settles.
@@ -378,25 +386,30 @@ export function FitsView({
   const tookCut = (readId: string, { cut: next, card: found }: FitsCutAnswer) => {
     // No answer yet for a press still on its way: the finding row stands.
     if (!next || next.state === "finding") return;
+    askedCut.current = null;
     putCut(readId, next, found);
     setAnnounced(next.state === "found" && found ? read.announceCut(found.name, deckName(next.deckId)) : read.findCutFailed);
   };
   async function onFindCut(deckId: string) {
     if (!storedId || cut?.state === "finding" || cut?.state === "found") return;
     setRefused(null);
+    askedCut.current = storedId;
     setMemory((m) => ({ ...m, cutAsked: `${storedId}:${deckId}` }));
     putCut(storedId, { deckId, state: "finding" });
     setAnnounced(read.findingCut(deckName(deckId)));
     try {
       const r = await findFitsCutAction(storedId, deckId);
       if (r !== "refused") return tookCut(storedId, r);
-      // The read or the deck moved under the press: what stands now says why.
-      putCut(storedId, null);
+      // The read or the deck moved under the press: the row says no cut was found, and what stands now is drawn under it.
+      askedCut.current = null;
       const again = await readFitsReadAction(card.oracleId);
       if (again && mounted.current) adopt(again);
+      if (!again?.view.stored?.cut) putCut(storedId, { deckId, state: "failed" });
+      setAnnounced(read.findCutFailed);
       void list.refresh();
     } catch (e) {
       captureClientError("cards.fits-cut", e);
+      askedCut.current = null;
       putCut(storedId, { deckId, state: "failed" });
       setAnnounced(read.findCutFailed);
     }

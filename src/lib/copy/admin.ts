@@ -718,6 +718,7 @@ export const adminCopy = {
       shortlist: "Help me choose, shortlist",
       judgement: "Help me choose, judgement",
       fitsRead: "Find a deck read",
+      fitsCut: "Find a deck, included cut",
       labels: "Card labels",
       prose: "Commander prose",
       preconOverview: "Precon Overviews",

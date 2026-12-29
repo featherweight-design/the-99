@@ -308,7 +308,7 @@ export const swapToolsCopy = {
       addedNote: (deck: string) => `In the draft with nothing cut. Pick a card to cut from ${deck} when you’re ready.`,
       cutLabel: "cut",
       // ── The read's one included cut (addendum-one-cut) ──────────────────
-      /** Under the head, while the cut is unused and more than one deck could have it. */
+      /** Under the head, while the cut is unused and the read lists more than one deck to choose from. It stands through an Add only, which can be taken back. */
       cutOffer: "Choose the deck where you think it would fit best.",
       findCut: "Find a cut",
       /** The press's segment, where a paid press says `1 credit`. */

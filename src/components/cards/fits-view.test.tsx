@@ -72,7 +72,7 @@ const stored = (over: Partial<StoredFitsRead> = {}): StoredFitsRead => ({
   ...over,
 });
 const panel = (over: Partial<FitsReadPanel> = {}, view: Partial<FitsReadPanel["view"]> = {}): FitsReadPanel => ({
-  fits: list(), candidates: 2, planSources: { "d-gob": "v2", "d-kra": "none" },
+  fits: list(), candidates: 2,
   names: { "o-ajani": "Ajani Unrelenting", "o-krenko": "Krenko, Mob Boss", "o-cut": "Goblin Instigator" },
   images: { "o-ajani": "https://img/ajani.jpg", "o-krenko": "https://img/krenko.jpg", "o-cut": "https://img/cut.jpg" },
   commanderIds: { "d-gob": ["o-krenko"] },
@@ -859,6 +859,31 @@ describe("the included cut", () => {
     expect(rows()[1]).not.toHaveTextContent(r.findCutFailed);
     expect(find("Goblins")).toBeEnabled();
     expect(find("Kratos")).toBeEnabled();
+  });
+
+  it("refused, reads what stands now and says no cut was found", async () => {
+    await draw(none());
+    readActions.findFitsCutAction.mockResolvedValue("refused");
+    const reads = readActions.readFitsReadAction.mock.calls.length;
+    fireEvent.click(find("Goblins")!);
+    await settle();
+    expect(readActions.readFitsReadAction.mock.calls.length).toBe(reads + 1);
+    expect(rows()[0]).toHaveTextContent(r.findCutFailed);
+    expect(find("Goblins")).toBeEnabled();
+  });
+
+  it("keeps finding when a read of the panel from before the press lands under it", async () => {
+    await draw(none());
+    readActions.findFitsCutAction.mockReturnValue(new Promise(() => {}));
+    fireEvent.click(find("Goblins")!);
+    // A quick add reads the panel again, and that read does not know of the cut yet.
+    actions.addFromFits.mockResolvedValue({ ok: true });
+    const reads = readActions.readFitsReadAction.mock.calls.length;
+    fireEvent.click(screen.getByTestId("fits-fold"));
+    fireEvent.click(within(screen.getAllByTestId("fits-row")[1]).getAllByRole("button").find((b) => b.textContent)!);
+    await settle();
+    expect(readActions.readFitsReadAction.mock.calls.length).toBeGreaterThan(reads);
+    expect(within(rows()[0]).getByRole("button", { name: r.finding })).toBeInTheDocument();
   });
 
   it("failed on an earlier visit, is simply on offer again", async () => {

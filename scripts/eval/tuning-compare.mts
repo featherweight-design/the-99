@@ -399,7 +399,7 @@ async function planOf(plan: CasePlan, note: string | null): Promise<WrittenPlan>
 type Line = { card: string; reason: string; combo?: true };
 /** What each second look weighed and flagged, kept or not, and how long it took. */
 type Look = LookReply & { seconds: number };
-type Result = { looks: Look[]; /** What a Proposed cuts run wrote before its cuts. */ first?: Pick<CutsResponse, "wants" | "feeds" | "crowded">; /** A swap case: the card Find a deck takes, and every cut it kept, in order. */ swap?: { cut: string | null; wrote: Line[]; usd: number; seconds: number }; arm: string; id: string; rep: number; adds: Line[]; cuts: Line[]; drops: string[]; outcome: string; seconds: number } & Meter;
+type Result = { looks: Look[]; /** What a Proposed cuts run wrote before its cuts. */ first?: Pick<CutsResponse, "wants" | "feeds" | "crowded">; /** A swap case: the card Find a deck takes, and the line it was kept with. */ swap?: { cut: string | null; wrote: Line[]; usd: number; seconds: number }; arm: string; id: string; rep: number; adds: Line[]; cuts: Line[]; drops: string[]; outcome: string; seconds: number } & Meter;
 
 /** The held pieces of the combos the deck assembles, read here so both arms are judged on the same facts. */
 async function piecesOf(profile: Awaited<ReturnType<typeof profileOfHead>>): Promise<ReadonlySet<string>> {

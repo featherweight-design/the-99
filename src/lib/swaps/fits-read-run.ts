@@ -9,7 +9,7 @@ import { withPayments } from "../payments/flag";
 import type { Allowance } from "../model/allowance-rule";
 import { callModel, type ModelOutcome } from "../model/client";
 import type { FitsRead } from "./fits";
-import { buildFitsReadPrompt, fitsReadSchema, validFitsRead, type FitsReadReply, type PlanSource } from "./fits-read";
+import { buildFitsReadPrompt, fitsReadSchema, validFitsRead, type FitsReadReply } from "./fits-read";
 import { FITS_READ_DEADLINE_MS, FITS_READ_EFFORT, FITS_READ_INPUT_CEILING, FITS_READ_MAX_TOKENS, FITS_READ_MODEL } from "./fits-read-limits";
 import { loadFitsReadInputs, type FitsReadLoad } from "./fits-read-load";
 import { fitsReadView, readRefunds, type FitsReadView } from "./fits-read-state";
@@ -28,8 +28,6 @@ export type FitsReadPanel = {
   view: FitsReadView;
   /** How many candidate decks the card has now. Zero draws no press (lock 8). */
   candidates: number;
-  /** Where each candidate's plan came from, for the row's source line (handoff addendum, G12). */
-  planSources: Record<string, PlanSource>;
   /** The name of every card the stored read's sentences and included cut name, by oracle id: the view draws
    *  the names, never the model (lock 1). */
   names: Record<string, string>;
@@ -89,11 +87,10 @@ export async function readFitsRead(
 
 async function panelFor(userId: string, oracleId: string, load: FitsReadLoad, model: string, now: Date, env: NodeJS.ProcessEnv, store: Store | Promise<Store>): Promise<FitsReadPanel> {
   const [rows, allowance] = await Promise.all([readFitsReadRows(userId, oracleId), readAllowance(userId, now, "fits_read").then((a) => withPayments(a, env))]);
-  const planSources = Object.fromEntries(load.inputs.candidates.map((c) => [c.deckId, load.planOf.get(c.deckId)?.source ?? "none"]));
   const holding = new Set(load.fits.holds.map((h) => h.id));
   const view = fitsReadView(rows, candidateHashes(load.inputs, model), holding, (v) => candidateHashes(load.inputs, model, v), now);
   const { names, images, commanderIds } = await pickCards(userId, view, load, store);
-  return { fits: load.fits, view, candidates: load.inputs.candidates.length, planSources, names, images, commanderIds, allowance };
+  return { fits: load.fits, view, candidates: load.inputs.candidates.length, names, images, commanderIds, allowance };
 }
 
 /** Names for the stored picks' cards: from the inputs where the deck still runs the card, else the

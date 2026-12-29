@@ -2,8 +2,7 @@ import { REFUND_BELOW_SHARE } from "../tuning/refund";
 import type { FitsPick, PlanSource } from "./fits-read";
 import { FITS_READ_REAP_MS } from "./fits-read-limits";
 
-/** A pick as stored: with the plan source its sentence was written from, which a reopened read
- *  shows until Read again, whatever the deck's source is now (handoff P3g-v2). */
+/** A pick as stored: with the plan source its sentence was written from, kept for a look at old reads. No screen draws it. */
 export type StoredFitsPick = FitsPick & { planSource: PlanSource };
 
 /**

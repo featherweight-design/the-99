@@ -47,7 +47,7 @@ const stored = (over: Partial<StoredFitsRead> = {}): StoredFitsRead => ({
 });
 const allowance = { used: 1, limit: 5, nextAt: null, reopensAt: null } as unknown as FitsReadPanel["allowance"];
 const panelOf = (view: Partial<FitsReadPanel["view"]> = {}): FitsReadPanel => ({
-  fits: fitsRead(), candidates: 2, planSources: { "d-gob": "v2", "d-kra": "none" },
+  fits: fitsRead(), candidates: 2,
   names: { "o-ajani": "Ajani Unrelenting", "o-krenko": "Krenko, Mob Boss", "o-cut": "Goblin Instigator" },
   images: {}, commanderIds: { "d-gob": ["o-krenko"] },
   allowance, view: { pending: null, stored: null, failed: null, ...view },
