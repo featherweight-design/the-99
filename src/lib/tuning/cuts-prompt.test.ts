@@ -50,7 +50,7 @@ describe("buildCutsPrompt", () => {
     expect(plain.system + plain.user).not.toContain("Coming in");
   });
 
-  it("has its own version", () => expect(CUTS_PROMPT_VERSION).toBe(16));
+  it("has its own version", () => expect(CUTS_PROMPT_VERSION).toBe(17));
 
   it("asks for American English", () => expect(build().system).toContain(AMERICAN_LINE));
 

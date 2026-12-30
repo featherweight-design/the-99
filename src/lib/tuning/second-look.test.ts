@@ -94,6 +94,7 @@ describe("prepareLook", () => {
   it("asks what each card going out gives the deck, and asks nothing of a list with none", async () => {
     expect((await prepareLook(input))!.system).toContain('"missed"');
     expect((await prepareLook(input))!.system).toContain("a card that protects it");
+    expect((await prepareLook(input))!.system).toContain("their texts do not bear it out");
     expect((await prepareLook({ ...input, cuts: [] }))!.system).not.toContain('"missed"');
   });
 

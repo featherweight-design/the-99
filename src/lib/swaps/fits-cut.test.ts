@@ -23,7 +23,7 @@ const pack = { ...buildCutsPack({ facts, commanderName: "Gishath", keyCards: ["r
 const cut = (name: string, reason = "It does the least here."): CutsResponse["cuts"][number] => ({ name, reason, cites: [{ kind: "cost", mv: name.startsWith("ramp") ? 2 : 3 }] });
 const usage = { inputTokens: 10, outputTokens: 5, cacheReadTokens: 0, cacheWriteTokens: 0 };
 const ok = (...names: string[]) => ({ ok: true, value: { cuts: names.map((n) => cut(n)) }, usage });
-const card = { name: "Rampant Growth", typeLine: "Sorcery", text: "Search your library.", mv: 2 };
+const card = { oracleId: "incoming", name: "Rampant Growth", typeLine: "Sorcery", text: "Search your library.", mv: 2 };
 const onStep = vi.fn();
 const ask = () => readFitsCut({ deckId: "d", userId: "u", env: ENV_VIEW, spareBasics: ["forest"], card, onStep });
 
@@ -69,6 +69,8 @@ describe("readFitsCut", () => {
     const found = await ask();
     expect(found.billed.map((b) => b.step)).toEqual(["cut", "look"]);
     expect(found.cut?.oracleId).toBe("bear6");
+    // The card coming in is there to be read, for a reason that measures the cut against it.
+    expect(reads.look.mock.calls[0][0].deck).toContainEqual(card);
     expect(onStep.mock.calls).toEqual([["weighing"], ["checking"]]);
   });
 

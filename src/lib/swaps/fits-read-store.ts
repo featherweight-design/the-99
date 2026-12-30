@@ -47,7 +47,7 @@ export function candidateHashes(inputs: FitsReadInputs, model: string, legacyPro
   for (const c of inputs.candidates) {
     const d = blocks.get(c.deckId);
     // The plan's half holds everything the deck's PLAN is read from: the Overview and its Key cards,
-    // or, with none, the leading themes that stand in for it. So a deck's first Overview moves this
+    // or, with none, the leading themes that stood in for it before prompt 6 (kept so stored hashes still match). So a deck's first Overview moves this
     // half alone, and reads as a new Overview (P3g), never as a deck change.
     const plan = sha([d?.plan ?? null, sorted(d?.keyCardIds ?? []), d?.themes ?? []]);
     const rest = sha([

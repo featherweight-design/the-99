@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  buildFitsReadPrompt, fitsReadCandidates, FITS_READ_SENTENCE_MAX_CHARS, FITS_READ_TOP, validFitsRead,
+  buildFitsReadPrompt, fitsReadCandidates, jobCounts, FITS_READ_SENTENCE_MAX_CHARS, FITS_READ_TOP, validFitsRead,
   type FitsReadInputs, type FitsReadReply,
 } from "./fits-read";
 import { leadingThemes, planText } from "./fits-read-load";
@@ -58,7 +58,7 @@ describe("buildFitsReadPrompt", () => {
     const b = buildFitsReadPrompt(inputs(["deck-kratos"]), "cached-decks");
     expect(a.cacheSystem).toBe(true);
     expect(a.system).toContain("Omnath");
-    expect(a.system).toContain("Plan: none written. Leading themes among its cards: landfall (9).");
+    expect(a.system).toContain("Plan: none written.\nCards by job: ramp 1, tokens 1.");
     expect(a.system).toBe(b.system);
     expect(a.user).toContain("Candidate decks: D1, D2.");
     expect(b.user).toContain("Candidate decks: D2.");
@@ -187,7 +187,25 @@ describe("validFitsRead", () => {
   });
 });
 
-describe("planText and leadingThemes", () => {
+describe("a deck the reply weighed as no real fit", () => {
+  const weigh = (fits: Record<string, "several" | "anywhere">, picks: FitsReadReply["picks"]) => {
+    const prompt = buildFitsReadPrompt(inputs(), "per-press");
+    return validFitsRead({ reply: { weighed: Object.entries(fits).map(([deck, fit]) => ({ deck, here: "h", fit })), picks }, prompt, inputs: inputs() });
+  };
+  it("is left out, and a read that named no other found no fit rather than failed", () => {
+    expect(weigh({ D1: "several" }, [pick()]).outcome).toBe("picks");
+    expect(weigh({ D1: "anywhere" }, [pick()])).toEqual({ outcome: "noFit", picks: [], returned: 0, drops: { weakFit: 1 } });
+  });
+  it("is left out when it was never weighed, and a deck never shown is still an invention", () => {
+    expect(weigh({ D2: "several" }, [pick()]).drops).toEqual({ weakFit: 1 });
+    expect(weigh({ D1: "several" }, [pick({ deck: "D9" })])).toMatchObject({ outcome: "failed", drops: { unknownDeck: 1 } });
+  });
+  it("does not count toward a thin read, which would refund a sound one", () => {
+    expect(weigh({ D1: "several", D2: "anywhere" }, [pick(), pick({ deck: "D2" })])).toMatchObject({ returned: 1, drops: { weakFit: 1 } });
+  });
+});
+
+describe("planText, leadingThemes and jobCounts", () => {
   it("draws marks as names and appends the strategy", () => {
     expect(planText({ overview: "Go wide with [[Krenko, Mob Boss]].", primer: { strategy: ["Cast [[Sol Ring]]."], mulligan: { keep: [], sendBack: [] }, tips: [] } }))
       .toBe("Go wide with Krenko, Mob Boss. Strategy: Cast Sol Ring.");
@@ -200,5 +218,12 @@ describe("planText and leadingThemes", () => {
       ["b", [job("theme", "tokens"), job("theme", "haste")]],
     ]);
     expect(leadingThemes([{ oracleId: "a" }, { oracleId: "b" }], labels)).toEqual([{ kind: "tokens", n: 2 }, { kind: "haste", n: 1 }]);
+  });
+  it("counts every job over the deck and its commander, most first, a card once a job and lands left out", () => {
+    const d = deck("d", "Lead", id(40), [card(41, "A", ["tokens", "draw", "draw"]), card(42, "B", ["draw"]), card(43, "C", ["land"])]);
+    expect(jobCounts(d)).toEqual([{ kind: "draw", n: 2 }, { kind: "tokens", n: 2 }]);
+  });
+  it("gives the counts beside a written plan too", () => {
+    expect(buildFitsReadPrompt(inputs(), "per-press").user).toContain("Plan (the deck's written Overview): Go wide with goblins, then swing with haste.\nCards by job: ");
   });
 });

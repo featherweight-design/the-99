@@ -34,8 +34,10 @@ export * from "./fits-read-limits";
  * Stored on each row (`prompt_version`). 4 (2026-12-28): the cut left this call for its own (`fits-cut.ts`).
  * 5 (2026-12-29): a sentence no longer has to name a card. Made to, it hung what is true of the whole deck on one card of it, and wrongly:
  * ninjutsu was said to put an unblockable Rogue into play. What a sentence rests on goes in `basis`, which is checked and never drawn.
+ * 6 (2026-12-30): says what the card wants from a deck, then weighs every candidate, and only a real fit is listed (`REAL_FITS`). Each deck comes with
+ * how many of its cards do each job by our labels. On ten cards run on real decks, 5 seldom said no and passed over decks that fed the card.
  */
-export const FITS_READ_PROMPT_VERSION = 5;
+export const FITS_READ_PROMPT_VERSION = 6;
 /**
  * A sentence's drawn length, card tokens drawn as names. Refused over it, never cut. It was 240, and a true sentence a few words over that
  * failed a whole run when it was the only deck named (2026-12-29): the row wraps, so a longer line costs a line, not the reader's run.
@@ -81,7 +83,8 @@ export type FitsDeckBlock = {
   commanders: readonly ReadTextCard[];
   /** The newest passing Overview's prose and strategy, marks drawn as names; null with none. */
   plan: { source: Exclude<PlanSource, "none">; text: string } | null;
-  /** The deck's leading themes from its own cards' labels, shown when there is no plan. */
+  /** The leading themes of a deck with no plan. Not in the prompt since 6, which counts every deck's cards by job; kept because the stored
+   *  hashes hold them (`candidateHashes`), and without them every such deck's reads would show as out of date. */
   themes: readonly { kind: string; n: number }[];
   /** The 99, one row per card, commanders not included. */
   list: readonly ReadCardFacts[];
@@ -109,7 +112,15 @@ export type FitsReadInputs = {
 
 // ---- the prompt --------------------------------------------------------------------------------
 
+/** What a card would be in one deck. The first three are fits, and the app lists no other (`REAL_FITS`). */
+const FITS = ["commander", "several", "better", "anywhere", "little"] as const;
+const REAL_FITS: ReadonlySet<string> = new Set(["commander", "several", "better"] satisfies (typeof FITS)[number][]);
+
 export const fitsReadSchema = z.object({
+  /** What a deck has to have for the card to do more than usual, written before any deck is judged by it. */
+  wants: z.string(),
+  /** Every candidate, weighed before any is picked: asked for the picks alone, the model passed over decks and argued for weak ones. */
+  weighed: z.array(z.object({ deck: z.string(), here: z.string(), fit: z.enum(FITS) })),
   // Unbounded, as Help me choose's: a sixth pick or a long sentence must not fail the whole reply.
   picks: z.array(z.object({
     deck: z.string(),
@@ -119,7 +130,9 @@ export const fitsReadSchema = z.object({
     cites: z.array(z.object({ key: z.string(), job: z.enum(FITS_READ_JOBS) })),
   })),
 });
-export type FitsReadReply = z.infer<typeof fitsReadSchema>;
+type AskedReply = z.infer<typeof fitsReadSchema>;
+/** The reply as the validator takes it. The model must weigh the decks; the stand-in read and the tests, which call no model, need not. */
+export type FitsReadReply = Pick<AskedReply, "picks"> & Partial<AskedReply>;
 
 export const FITS_READ_RULES = [
   "You help a Magic: The Gathering Commander player see which of their decks a card actually serves, and how.",
@@ -133,8 +146,10 @@ export const FITS_READ_RULES = [
   "Quote only the plan text shown for that same deck, exactly as written. Never invent a quote.",
   `A sentence is at most ${SENTENCE_ASK_CHARS} characters with the card names drawn in. It never contains a digit, a percentage, a score, a rank, or words like best, great, strong or perfect. That includes rules notation: never write "+1/+1" or "3 damage"; write "a +1/+1 counter" as "a counter" and "3 damage" as "damage".`,
   "In `cites`, give every card your sentence names, and the card being asked about, each with the one job it does in your sentence. The job must be one of the labels shown beside that card; a card shown with no labels cannot be cited.",
-  `List at most ${FITS_READ_TOP} decks, the deck it helps most first. Leave out every deck where the card is not a real fit: a deck it would merely sit in is not a fit. If none fits, return no picks.`,
-  "Do not rank by how much of a theme a deck already has. Judge whether this card's own text does something that deck's plan wants.",
+  "First write `wants`, at most 50 words: from the card's own text alone, what a deck has to have for this card to do more than usual. Take each part of the text in turn: what feeds it or turns it on, every way a deck could do that, and what pays off what it does. For a card that works from the graveyard, that is every way to put it there: mill, discard and sacrifice.",
+  "Then fill `weighed`, one entry for every candidate, in order. `here`, at most 15 words: which of the things in `wants` that deck has, on its commander, in its counts or in its list. A deck need not name the card's theme in its plan to have them: look for the cards. \"Cards by job\" says how many of that deck's cards do each job, so it shows what the deck runs many of when its plan does not say. Look for the decks that feed what this card needs, and for those that pay off what it does. A count is only a sign: the card's own text has to do something with those cards.",
+  "Then `fit`, by the first of these that is true. \"commander\": it feeds what the commander's own text does, or the commander makes it do more than it would in most decks. \"several\": it does more there because of a whole group of the deck's cards, not one or two of them. \"better\": it does a job the deck needs clearly better than the cards the deck already has for it, never said of a deck that has only a few of the things in `wants`. \"anywhere\": it would do about the same in most decks, such as removal, damage, mana, cards or a body, or its only tie is one that any card of its type or cost would have, such as a trigger that every spell sets off. \"little\": less than that. Only the first three are fits. When you would have to add that it is slow, small or replaceable there, it is \"anywhere\".",
+  `List at most ${FITS_READ_TOP} decks, the deck it helps most first, from those three kinds of fit alone. Most cards fit one to three decks and many fit none: then return no picks, which is a good answer.`,
 ].join("\n");
 
 /** Rules text on one line, as the prompts carry it. */
@@ -156,13 +171,21 @@ export function assignCardKeys(card: { oracleId: string }, decks: readonly FitsD
 
 const kindsOf = (k: readonly string[]) => (k.length > 0 ? ` [${k.join(", ")}]` : " [no labels]");
 
+/** How many of a deck's cards, commander included, our labels give each job, the most first. A card with a job twice counts once. */
+export function jobCounts(d: Pick<FitsDeckBlock, "commanders" | "list">): { kind: string; n: number }[] {
+  const n = new Map<string, number>();
+  for (const c of [...d.commanders, ...d.list]) for (const k of new Set(c.kinds)) if (k !== "land") n.set(k, (n.get(k) ?? 0) + 1);
+  return [...n].map(([kind, count]) => ({ kind, n: count })).sort((a, b) => b.n - a.n || a.kind.localeCompare(b.kind));
+}
+
 /** A deck as the model reads it: independent of the card asked about. `keyTexts`: its Key cards with their rules text, so a sentence that leans on one has it to read. */
 export function deckBlock(deckKey: string, d: FitsDeckBlock, keyOf: ReadonlyMap<string, string>, keyTexts = true): string {
   const k = (id: string) => keyOf.get(id) ?? "?";
   const lines = [`${deckKey}`];
   for (const c of d.commanders) lines.push(`Commander ${k(c.oracleId)} ${c.name} (${c.typeLine})${kindsOf(c.kinds)}: ${oneLine(c.oracleText)}`);
   if (d.plan) lines.push(`Plan (the deck's written Overview): ${d.plan.text}`);
-  else lines.push(`Plan: none written. Leading themes among its cards: ${d.themes.map((t) => `${t.kind} (${t.n})`).join(", ") || "none"}.`);
+  else lines.push("Plan: none written.");
+  lines.push(`Cards by job: ${jobCounts(d).map((t) => `${t.kind} ${t.n}`).join(", ") || "none labeled"}.`);
   const factsOf = new Map(d.list.map((c) => [c.oracleId, c]));
   const textOf = (id: string) => (keyTexts ? factsOf.get(id)?.oracleText : null);
   const withText = d.keyCardIds.filter((id) => textOf(id));
@@ -250,7 +273,9 @@ export type FitsDropReason =
   /** 7. A cite's job the card's labels do not carry, or a keyword credited to a card whose text and
    *  keywords lack it (lock 2, the Overview's `keyword_not_on_card` rule). */
   | "jobMismatch" | "keywordClaim"
-  | "tooMany";
+  | "tooMany"
+  /** The reply weighed its decks, and not this one as a real fit. Left out as if never named, so it is not in `returned` either. */
+  | "weakFit";
 
 export type FitsSentencePart = { text: string } | { card: string } | { quote: string };
 export type FitsPick = {
@@ -262,11 +287,12 @@ export type FitsPick = {
 };
 /**
  * `outcome` (handoff audit F5): `picks` when at least one deck survived; `noFit` when the model named
- * no deck, a real answer that may be stored; `failed` when it named decks and every one failed
+ * no deck, or only ones it weighed as no real fit, a real answer that may be stored; `failed` when it named decks and every one failed
  * validation, which is a failed read (refunded, never stored as a no-fit).
  */
 export type FitsReadOutcome = "picks" | "noFit" | "failed";
-export type FitsReadValidated = { outcome: FitsReadOutcome; picks: FitsPick[]; drops: Partial<Record<FitsDropReason, number>> };
+/** `returned`: how many decks the reply put forward as real fits, what a thin read is measured against (`readRefunds`). */
+export type FitsReadValidated = { outcome: FitsReadOutcome; picks: FitsPick[]; returned: number; drops: Partial<Record<FitsDropReason, number>> };
 
 const CARD_TOKEN = /\{(C\d+)\}/g;
 /** A phrase in straight or curly double quotes. */
@@ -344,15 +370,19 @@ export function validFitsRead(args: {
   const seen = new Set<string>();
   const picks: FitsPick[] = [];
 
-  for (const p of reply.picks) {
+  const real = reply.weighed && new Set(reply.weighed.filter((w) => REAL_FITS.has(w.fit)).map((w) => w.deck.trim()));
+  // A key that was never shown is left to `check`, which counts it as the invention it is.
+  const offered = reply.picks.filter((p) => !real || real.has(p.deck.trim()) || !prompt.deckOf.has(p.deck.trim()));
+  for (let i = offered.length; i < reply.picks.length; i++) drop("weakFit");
+  for (const p of offered) {
     const fail = check(p);
     if (typeof fail === "string") { drop(fail); continue; }
     if (picks.length === FITS_READ_TOP) { drop("tooMany"); continue; }
     seen.add(fail.deckId);
     picks.push(fail);
   }
-  const outcome: FitsReadOutcome = picks.length > 0 ? "picks" : reply.picks.length === 0 ? "noFit" : "failed";
-  return { outcome, picks, drops };
+  const outcome: FitsReadOutcome = picks.length > 0 ? "picks" : offered.length === 0 ? "noFit" : "failed";
+  return { outcome, picks, returned: offered.length, drops };
 
   function check(p: FitsReadReply["picks"][number]): FitsPick | FitsDropReason {
     // 1. A deck the call was shown, a candidate, once.

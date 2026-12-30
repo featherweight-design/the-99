@@ -2,7 +2,7 @@ name: Tuning compare
 
 # Reruns requests like past Suggested changes and Proposed cuts ones (`scripts/eval/tuning-compare.mts`) on the dispatched ref, so a
 # change to either tool is compared with main before it goes live: dispatch once from main, once from the branch. Manual
-# only, since every run is paid model calls (about $0.40 for all cases once). Staging is read, read-only; nothing is
+# only, since every run is paid model calls (about $0.40 for all cases once). Staging, or a scratch branch of it, is read, read-only; nothing is
 # written to any database. The hard cap is the ledger's (`src/lib/eval/ledger-limits.ts`): commit the printed ledger lines
 # back to main before the next dispatch, so the cap counts every run.
 # THIS REPOSITORY IS PUBLIC, and so are its Actions logs and artifacts. The log carries counts only; the report, which names
@@ -15,13 +15,17 @@ on:
         required: true
         default: main
       cases:
-        description: "Comma-separated case ids, blank for all"
+        description: "Comma-separated case ids, blank for all but the pressed- ones, which need a scratch branch"
         required: false
         default: ""
       reps:
         description: "Runs per case, 1 to 3"
         required: false
         default: "1"
+      scratch:
+        description: "A scratch branch of staging to read instead, as endpoint id/branch id; blank for staging"
+        required: false
+        default: ""
       seal:
         description: "RSA public key (PEM, base64) the report is encrypted to; blank keeps counts only"
         required: false
@@ -65,6 +69,7 @@ jobs:
           ARM: ${{ github.event.inputs.arm }}
           CASES: ${{ github.event.inputs.cases }}
           REPS: ${{ github.event.inputs.reps }}
+          SCRATCH: ${{ github.event.inputs.scratch }}
           SEAL: ${{ github.event.inputs.seal }}
         run: |
           mkdir -p eval-out
@@ -73,7 +78,7 @@ jobs:
           git fetch --depth=1 origin main
           git show FETCH_HEAD:docs/superpowers/eval/ledger-tuning-compare.jsonl > "$ledger" 2>/dev/null || rm -f "$ledger"
           wc -l < "$ledger" > eval-out/before 2>/dev/null || echo 0 > eval-out/before
-          NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx scripts/eval/tuning-compare.mts --spend --arm "$ARM" --cases "$CASES" --reps "$REPS" --seal "$SEAL" --ledger "$ledger"
+          NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx scripts/eval/tuning-compare.mts --spend --arm "$ARM" --cases "$CASES" --reps "$REPS" --scratch "$SCRATCH" --seal "$SEAL" --ledger "$ledger"
       - name: Print the new ledger lines
         if: always()
         run: tail -n +"$(($(cat eval-out/before 2>/dev/null || echo 0) + 1))" eval-out/ledger-tuning-compare.jsonl 2>/dev/null || true

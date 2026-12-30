@@ -31,8 +31,10 @@ import type { CutsPack, CutsPackCard } from "./cuts-evidence";
  * plan, judges a card that punishes opponents by what opponents run, and reads a card for what it does when it is revealed, not only cast.
  * 15 (2026-12-27): no wording change; the first step moved to Sonnet 5.6 (`CUTS_MODEL`), so a deck with a run stored at 14 reopens the gate.
  * 16 (2026-12-29): a card is judged by what it does with the deck's own cards in hand, in play and in the graveyard (`AGAIN_LINE`), and close abilities are kept apart (`ABILITY_LINE`), here and in the second look. Low-cost spells that do something significant are held (`prizedSpells`).
+ * 17 (2026-12-30): no wording change; the second look sets each comparison a reason makes beside both cards' text. A sweeper was cut for killing the
+ * deck's own creatures next to one that kills them too, and for a printed cost its own text brings down.
  */
-export const CUTS_PROMPT_VERSION = 16;
+export const CUTS_PROMPT_VERSION = 17;
 
 /** The last curve bucket holds that mana value and above, so it reads `7+`; a cite still uses 7. */
 const bucket = (cmc: number) => (cmc >= CURVE_MAX ? `${cmc}+` : `${cmc}`);

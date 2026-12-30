@@ -52,9 +52,12 @@ export async function fitsCutPrompt(inputs: ProposedCutsInputs, card: IncomingCa
   return { pack, system, user };
 }
 
+/** The card coming in, with the id the second look reads its text by. */
+export type SwapCard = IncomingCard & { oracleId: string };
+
 /** The deck's cut. A throw is the caller's to settle, with what `billed` holds by then. */
 export async function readFitsCut(ask: {
-  deckId: string; userId: string; env: NodeJS.ProcessEnv; card: IncomingCard; spareBasics: readonly string[];
+  deckId: string; userId: string; env: NodeJS.ProcessEnv; card: SwapCard; spareBasics: readonly string[];
   /** Filled as each call answers, so a throw between two calls still bills the first. */
   billed?: Billed[];
   /** Told as each step begins. Never waited on. */
@@ -85,9 +88,10 @@ export async function readFitsCut(ask: {
   }
 
   // The second look, before anything shows. When it fails, the checked cuts stand, less any whose reason was withheld.
+  // It is shown the card coming in as one of the deck's, so a reason that measures the cut against it is checked too.
   const { head } = inputs;
   const look = await prepareLook({
-    read: readLookCards, commanderIds: [head.commanderOracleId, head.partnerOracleId].filter((id): id is string => id !== null), deck: pack.cards,
+    read: readLookCards, commanderIds: [head.commanderOracleId, head.partnerOracleId].filter((id): id is string => id !== null), deck: [...pack.cards, ask.card],
     request: null, intent: pack.intent?.raw ?? null, wins: pack.wins?.plan, adds: [], cuts: cutsToLookAt(checked.kept), reasonMax: deckCutsCopy.reasonMaxLength,
   });
   const lookMs = Math.min(LOOK_TIMEOUT_MS, left());

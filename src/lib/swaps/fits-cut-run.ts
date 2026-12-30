@@ -6,11 +6,10 @@ import { cards } from "../../db/schema";
 import { chainArt } from "../cards/chain-art";
 import { DECK_TOTAL } from "../decks/deck-size";
 import type { Billed } from "../model/allowance";
-import type { IncomingCard } from "../tuning/cuts-prompt";
 import { CUTS_MODEL } from "../tuning/limits";
 import { reportSurvived } from "../sentry/survived";
 import type { Store } from "../stores/rows";
-import { readFitsCut, stubFitsCut, type FitsCut } from "./fits-cut";
+import { readFitsCut, stubFitsCut, type FitsCut, type SwapCard } from "./fits-cut";
 import { claimFitsCut, markCutStep, readIncludedCut, settleFitsCut } from "./fits-cut-store";
 import { loadBasicCuts } from "./fits-read-basics";
 import { deckSizeSql } from "./fits";
@@ -46,7 +45,7 @@ async function findCut(ask: { deck: NonNullable<Awaited<ReturnType<typeof deckFo
   const { deck, userId, oracleId, env, live, billed, onStep } = ask;
   const [c] = await db.select({ name: cards.name, typeLine: cards.typeLine, text: cards.oracleText, mv: cards.cmc }).from(cards).where(eq(cards.oracleId, oracleId));
   if (!c) return { cut: null, error: "noneMayGo", billed };
-  const card: IncomingCard = { name: c.name, typeLine: c.typeLine, mv: Number(c.mv), text: c.text ?? "" };
+  const card: SwapCard = { oracleId, name: c.name, typeLine: c.typeLine, mv: Number(c.mv), text: c.text ?? "" };
   const spareBasics = (await loadBasicCuts([deck], card.typeLine)).get(deck.id) ?? [];
   if (live) return readFitsCut({ deckId: deck.id, userId, env, card, spareBasics, billed, onStep });
   for (const step of CUT_STEPS.slice(1)) {
