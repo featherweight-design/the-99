@@ -2748,3 +2748,7 @@ html[data-launch] .launch-loader { display: block; }
 @keyframes rwtShine{0%{opacity:0;transform:translateX(-60%)}30%,70%{opacity:.5}100%{opacity:0;transform:translateX(60%)}}
 @keyframes rwtPip{from{background:transparent;box-shadow:inset 0 0 0 1.5px var(--fg-faint)}}
 @media (prefers-reduced-motion:reduce){[data-toast-kind="reward"],[data-toast-kind="reward"]::before,.rwt :is(.glow,.gem,.shine),.rwt-words,.rwt-pip[data-new]{animation:none}}
+
+/* Turn order (rules/turn-order.tsx): the ring coming back to the first player, and the tick for a pass. */
+@keyframes turn-ring-in { from { opacity: 0; transform: scale(1.3); } }
+@keyframes turn-tick { from { opacity: 0; transform: scale(.3); } }

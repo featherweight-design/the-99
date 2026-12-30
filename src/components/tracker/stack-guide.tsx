@@ -9,10 +9,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ANSWERS, stackGuideCopy as copy, type Answer } from "../../lib/copy/stack-guide";
 import { RULES_URL } from "../../lib/rules/keywords";
-import { newStack, picksOrder, replay, RULE, splitSecond, triggerOrder, type Event, type Kind, type NewItem, type StackItem, type StackState } from "../../lib/rules/stack";
+import { from, frames, newStack, picksOrder, replay, RULE, splitSecond, triggerOrder, type Event, type Kind, type NewItem, type StackItem, type StackState } from "../../lib/rules/stack";
 import type { PlaySeat } from "../../lib/tracker/seat";
 import type { Cell } from "../../lib/tracker/layouts";
 import { EXAMPLE_ACTIVE, EXAMPLE_SEATS, EXAMPLE_STEPS } from "../../lib/rules/example";
+import { TurnOrder } from "../rules/turn-order";
 import { HowStackWorks } from "../rules/how-stack-works";
 import { Keywords } from "../rules/keywords-box";
 import { PanelMark } from "../ui/empty-marks";
@@ -155,7 +156,7 @@ function Seats({ seats, value, onPick, who }: { seats: readonly PlaySeat[]; valu
   );
 }
 
-function Main({ state, seats, who, add, onAdd, onOver, onHow, onExample, coach }: { state: StackState; seats: readonly PlaySeat[]; who: WhoOf; add: (...e: Event[]) => void; onAdd: (seat: number, kind: Kind) => void; onOver: () => void; onHow?: () => void; onExample?: () => void; /** The example: this stands where the buttons do, and nothing above it can be pressed. */ coach?: ReactNode }) {
+function Main({ state, seats, who, add, onAdd, onOver, onHow, onExample, coach, allPassed }: { state: StackState; seats: readonly PlaySeat[]; who: WhoOf; add: (...e: Event[]) => void; onAdd: (seat: number, kind: Kind) => void; onOver: () => void; onHow?: () => void; onExample?: () => void; /** The example: this stands where the buttons do, and nothing above it can be pressed. */ coach?: ReactNode; /** The example, for the moment between the last pass and the top one happening. */ allPassed?: boolean }) {
   const [open, setOpen] = useState<number | null>(null);
   const holder = who(state.priority);
   const w = state.why;
@@ -169,24 +170,13 @@ function Main({ state, seats, who, add, onAdd, onOver, onHow, onExample, coach }
   return (
     <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto] @[700px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] @[700px]:grid-rows-[minmax(0,1fr)_auto]">
       <div inert={!!coach} className="flex flex-col px-4 pt-3.5 @[700px]:col-start-2 @[700px]:row-start-1 @[700px]:overflow-y-auto @[700px]:px-6">
-        <p className="m-0 font-display text-[25px] font-bold leading-[1.15]" aria-live="polite" data-testid="stack-holder">{copy.has(holder)}</p>
-        <p className="m-0 mt-1.5 text-[14.5px] leading-[1.5] text-[color:var(--fg-body)] [text-wrap:pretty]">{line}</p>
-        <p className="m-0 mt-1"><Rule n={w.k === "turn" && state.active !== state.priority ? "800.4j" : RULE[w.k]} /></p>
-        <ul aria-label={copy.seats} className="m-0 mt-3 flex list-none gap-1.5 p-0">
-          {state.order.map((n) => {
-            const on = n === state.priority, done = state.passed.includes(n);
-            return (
-              <li key={n} className="flex min-w-0 flex-1 flex-col items-center gap-1 text-center">
-                <span className={"relative rounded-full " + (on ? "shadow-[0_0_0_2px_var(--surface-raised),0_0_0_4px_var(--accent)]" : "")}>
-                  <Face seat={seats.find((x) => x.seat === n)!} size="size-10" />
-                  {done ? <span className="absolute -bottom-0.5 -right-0.5 grid size-[18px] place-items-center rounded-full bg-[color:var(--fg)] text-[color:var(--bg)] shadow-[0_0_0_2px_var(--surface-raised)]"><Check /></span> : null}
-                </span>
-                <span className="mt-0.5 max-w-full truncate text-[12.5px] font-semibold">{who(n).you ? "You" : who(n).name}</span>
-                <span className={"h-[14px] font-mono text-[10.5px] leading-[14px] " + (on ? "text-[color:var(--accent-text)]" : "text-[color:var(--fg-muted)]")}>{on ? copy.acts : done ? copy.passed : null}</span>
-              </li>
-            );
-          })}
-        </ul>
+        <p className="m-0 font-display text-[25px] font-bold leading-[1.15]" aria-live="polite" data-testid="stack-holder">{allPassed ? copy.allPassed.title : copy.has(holder)}</p>
+        <p className={"m-0 mt-1.5 text-[14.5px] leading-[1.5] text-[color:var(--fg-body)] [text-wrap:pretty]" + (coach ? " min-h-[3em]" : "")}>{allPassed ? copy.allPassed.line : line}</p>
+        <p className="m-0 mt-1"><Rule n={allPassed ? RULE.stepEnds : w.k === "turn" && state.active !== state.priority ? "800.4j" : RULE[w.k]} /></p>
+        <div className="mt-2">
+          <TurnOrder size={40} aria={copy.seats} label={copy.turnOrder(who(state.active))} note={{ acts: copy.acts, passed: copy.passed }} acts={allPassed ? null : state.priority} passed={state.passed}
+            seats={from(state.order, state.active).map((n) => ({ id: n, name: who(n).you ? "You" : who(n).name, face: <Face seat={seats.find((x) => x.seat === n)!} size="size-10" /> }))} />
+        </div>
       </div>
       <div inert={!!coach} className="flex min-h-0 flex-col overflow-y-auto px-4 pb-3 pt-3 @[700px]:col-start-1 @[700px]:row-span-2 @[700px]:row-start-1 @[700px]:[border-right:1px_solid_var(--border)] @[700px]:px-6 @[700px]:pt-4">
         {state.resolved ? (
@@ -263,24 +253,44 @@ function Main({ state, seats, who, add, onAdd, onOver, onHow, onExample, coach }
   );
 }
 
-/** The example: one short game on the guide's own screen, a press at a time. It never touches the table's own stack. */
-export function StackExample({ onDone, start = 0 }: { onDone?: () => void; start?: number }) {
+/** How long each moment stays before the next: long enough to read whose turn it is to act. */
+const BEAT = { first: 500, each: 1050 };
+
+/** The example: one short game on the guide's own screen, a press at a time. Each press plays the passes in it one by one,
+ * then rests on what happened. It never touches the table's own stack. */
+export function StackExample({ onDone, start = 0, frame }: { onDone?: () => void; start?: number; /** Hold on one moment of the step, for a picture of it. */ frame?: number }) {
   const [at, setAt] = useState(start);
   const t = copy.example;
   const last = at === t.steps.length - 1;
-  const state = useMemo(() => replay(newStack([0, 1, 2, 3], EXAMPLE_ACTIVE), EXAMPLE_STEPS.slice(0, at + 1).flat()), [at]);
+  // What the step starts from, then every moment in it.
+  const film = useMemo(() => { const before = replay(newStack([0, 1, 2, 3], EXAMPLE_ACTIVE), EXAMPLE_STEPS.slice(0, at).flat()); return at === 0 ? frames(before, EXAMPLE_STEPS[0]) : [{ state: before }, ...frames(before, EXAMPLE_STEPS[at])]; }, [at]);
+  const plays = film.length > 2;
+  const [now, setNow] = useState(frame ?? film.length - 1);
+  const shown = film[Math.min(now, film.length - 1)];
+  useEffect(() => {
+    if (frame !== undefined || now >= film.length - 1) return;
+    const id = setTimeout(() => setNow(now + 1), now === 0 ? BEAT.first : BEAT.each);
+    return () => clearTimeout(id);
+  }, [now, film, frame]);
+  /** Forward plays the step, Back shows how it ended. */
+  const go = (n: number) => { setAt(n); setNow(n > at && EXAMPLE_STEPS[n].some((e) => e.t === "pass" || e.t === "everyone") ? 0 : 99); };
   const who = (n: number) => { const x = EXAMPLE_SEATS[n]; return { name: String(x.name), you: x.you }; };
   return (
-    <Main state={state} seats={EXAMPLE_SEATS} who={who} add={() => {}} onAdd={() => {}} onOver={() => {}} coach={
+    <Main state={shown.state} allPassed={shown.allPassed} seats={EXAMPLE_SEATS} who={who} add={() => {}} onAdd={() => {}} onOver={() => {}} coach={
       <div className="flex flex-col gap-3">
-        <div aria-live="polite" className="min-h-[112px]">
-          <p className="m-0 font-mono text-[11px] uppercase tracking-[.08em] text-[color:var(--accent-text)]">{t.kicker(at + 1, t.steps.length)}</p>
-          <p className="m-0 mt-1 text-[16.5px] font-semibold leading-[1.35]">{t.steps[at].title}</p>
-          <p className="m-0 mt-1 text-[14.5px] leading-[1.5] text-[color:var(--fg-body)] [text-wrap:pretty]">{t.steps[at].text}</p>
+        <div className="min-h-[112px] @[700px]:min-h-[92px]">
+          <div className="flex h-[17px] items-center justify-between">
+            <p className="m-0 font-mono text-[11px] uppercase tracking-[.08em] text-[color:var(--accent-text)]">{t.kicker(at + 1, t.steps.length)}</p>
+            {plays ? <button type="button" className={TEXT + " !text-[13px]"} onClick={() => setNow(0)} data-testid="example-replay">{t.replay}</button> : null}
+          </div>
+          <div aria-live="polite">
+            <p className="m-0 mt-1 text-[16.5px] font-semibold leading-[1.35]">{t.steps[at].title}</p>
+            <p className="m-0 mt-1 text-[14.5px] leading-[1.5] text-[color:var(--fg-body)] [text-wrap:pretty]">{t.steps[at].text}</p>
+          </div>
         </div>
         <div className="flex gap-2">
-          <button type="button" className={SIDE + " !h-[52px] !flex-none !px-6"} disabled={at === 0} onClick={() => setAt(at - 1)}>{t.back}</button>
-          <button type="button" className={MAIN} onClick={() => (last ? (onDone ? onDone() : setAt(0)) : setAt(at + 1))} data-testid="example-next">{last ? (onDone ? t.done : t.again) : t.next}</button>
+          <button type="button" className={SIDE + " !h-[52px] !flex-none !px-6"} disabled={at === 0} onClick={() => go(at - 1)}>{t.back}</button>
+          <button type="button" className={MAIN} onClick={() => (last ? (onDone ? onDone() : go(0)) : go(at + 1))} data-testid="example-next">{last ? (onDone ? t.done : t.again) : t.next}</button>
         </div>
       </div>
     } />
@@ -291,7 +301,7 @@ export function StackExample({ onDone, start = 0 }: { onDone?: () => void; start
 export function StackExampleBox() {
   return (
     <div data-stack-example className="@container w-full">
-      <div className="flex h-[682px] w-full max-w-[420px] flex-col overflow-hidden rounded-[12px] bg-[color:var(--surface-raised)] text-[color:var(--fg)] [border:1px_solid_var(--border-strong)] @[700px]:h-[424px] @[700px]:max-w-none"><StackExample /></div>
+      <div className="flex h-[690px] w-full max-w-[420px] flex-col overflow-hidden rounded-[12px] bg-[color:var(--surface-raised)] text-[color:var(--fg)] [border:1px_solid_var(--border-strong)] @[700px]:h-[464px] @[700px]:max-w-none"><StackExample /></div>
     </div>
   );
 }

@@ -24,6 +24,10 @@ export const stackGuideCopy = {
   },
   clear: { title: "The stack is empty", body: (w: Who) => `${w.you ? "You act" : `${w.name} acts`} first. If everyone passes now, the game moves to the next step.`, over: "Start over" },
   has: (w: Who) => `${has(w)} priority`,
+  /** On the line that goes from the last player back to the first. */
+  turnOrder: (w: Who) => `Turn order, starting with ${w.you ? "you" : w.name}`,
+  /** The example, between the last pass and what it leads to. */
+  allPassed: { title: "Everyone passed", line: "Nobody added anything, so the top one happens." },
   why: {
     turn: (w: Who) => (w.you ? "It’s your turn, so you act first." : `It’s ${w.name}’s turn, so ${w.name} acts first.`),
     turnOut: (w: Who) => `The player whose turn it is has left, so ${can(w)} ${w.you ? "act" : "acts"} next.`,
@@ -89,8 +93,9 @@ export const stackGuideCopy = {
   how: {
     title: "How the stack works",
     you: "You",
+    turnOrder: "Turn order",
     waits: { title: "Spells wait on the stack", text: "Casting a spell doesn’t make it happen yet. It waits so players can respond. Abilities and triggers wait too." },
-    priority: { title: "Priority is your chance to act", text: "It starts with whoever just acted, then goes around the table in turn order. You do something or you pass." },
+    priority: { title: "Priority is your chance to act", text: "It starts with whoever just acted. If they pass, the next player in turn order gets a chance, all the way around the table." },
     top: { title: "Responses go on top", text: "Each new one goes above the rest. Then everyone gets another chance to act." },
     passes: { title: "Everyone passes, so the top one happens", text: "Only the top one. Then the player whose turn it is gets the first chance to act." },
     order: { title: "Last on, first to happen", text: "Swan Song stops Counterspell, so Craterhoof Behemoth still gets through.", marks: ["First", "Countered", "Last"] },
@@ -104,6 +109,7 @@ export const stackGuideCopy = {
     next: "Next",
     done: "Done",
     again: "Start again",
+    replay: "Play again",
     steps: [
       { title: "Ana casts Craterhoof Behemoth", text: "It goes on the stack and waits. Ana acted last, so Ana can do more before anyone else." },
       { title: "You respond with Counterspell", text: "Ana, Ben, and Cal pass, so it’s your chance to act. Counterspell goes on top." },

@@ -141,5 +141,22 @@ export function step(s: StackState, e: Event): StackState {
   }
 }
 
+/**
+ * Every moment in a list of steps, for playing them back: "everyone" becomes one pass after another round the table, then
+ * the moment when all of them have passed, then what it leads to.
+ */
+export function frames(start: StackState, events: readonly Event[]): { state: StackState; allPassed?: boolean }[] {
+  const out: { state: StackState; allPassed?: boolean }[] = [];
+  let s = start;
+  for (const e of events) {
+    if (e.t === "everyone") {
+      while (s.order.some((x) => x !== s.priority && !s.passed.includes(x))) out.push({ state: (s = step(s, { t: "pass" })) });
+      out.push({ state: { ...s, passed: s.order }, allPassed: true });
+    }
+    out.push({ state: (s = step(s, e)) });
+  }
+  return out;
+}
+
 /** The guide keeps its own list of steps, so its Undo never touches the tracker's life totals. */
 export const replay = (start: StackState, events: readonly Event[]): StackState => events.reduce(step, start);
