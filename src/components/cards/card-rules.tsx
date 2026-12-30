@@ -7,6 +7,7 @@ import Link from "next/link";
 import { rulesCopy } from "../../lib/copy/rules";
 import { keywordsOnCard, RULES_URL, type Keyword } from "../../lib/rules/keywords";
 import { Chevron } from "../ui/chevron";
+import { reveal } from "../../lib/ui/reveal";
 import { ExternalLink } from "../ui/external-link";
 import { LinkOutLabel } from "../ui/link-out-icon";
 import { PendingReporter } from "../shell/pending-reporter";
@@ -34,7 +35,7 @@ export function CardKeywords({ keywords, oracleText, cardName }: { keywords: rea
   const id = useId();
   // On a desktop the box scrolls, and a definition can open below its edge.
   const region = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (open) region.current?.scrollIntoView?.({ block: "nearest" }); }, [open]);
+  useEffect(() => reveal(open ? region.current : null, "nearest"), [open]);
   if (known.length === 0) return null;
   const shown = known.find((x) => x.name === open);
   return (
@@ -73,7 +74,7 @@ export function CardRulings({ name, rulings }: { name: string; rulings: readonly
   const id = useId();
   // The first ruling, not the whole list, which can be taller than the box.
   const first = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (open) first.current?.querySelector("li")?.scrollIntoView?.({ block: "nearest" }); }, [open]);
+  useEffect(() => reveal(open ? first.current?.querySelector("li") : null, "nearest"), [open]);
   const front = name.split(" // ")[0];
   const days = [...new Set(rulings.map((r) => r.date))].sort().reverse();
   const reddit = `https://www.reddit.com/search/?q=${encodeURIComponent(`"${front}" (subreddit:mtgrules OR subreddit:EDH)`)}`;
