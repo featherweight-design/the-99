@@ -12,7 +12,9 @@ is a UI rule for the app."
 
 ## How
 
-1. `[text-wrap:pretty]` on a sentence or paragraph, `[text-wrap:balance]` on a heading or a label of up to about four lines.
+1. `globals.css` sets this for the whole app in the base layer: `text-wrap-style: pretty` on `body`, `balance` on `h1` to `h4`. New
+   copy usually needs nothing more, and a component's own `[text-wrap:pretty]` or `[text-wrap:balance]` still works. In the base
+   rule itself, keep the style half alone: the `text-wrap` shorthand there turns wrapping back on inside a `whitespace-nowrap`.
 2. These are requests to the browser, not promises, and an older browser ignores them. So also look at the drawn lines.
 3. Where a fixed ending still drops alone, keep its last two words together with a no-break space, or wrap the phrase in
    `whitespace-nowrap` so it moves down whole. A no-break space in a copy file must survive the copy editor.
@@ -21,7 +23,9 @@ is a UI rule for the app."
 Check mocks before they are shared and the built screen before its PR opens. Reading a screenshot misses these; a script that
 groups each word's `Range.getClientRects()` by line and lists every block whose last line holds one word does not.
 
-## Not yet swept
+## Swept
 
-Screens built before this rule have not been checked. Fix what you find on a screen you are changing; that is still a UI
-change Hugh sees before it merges.
+Dec 29, 2026, signed out (7 pages at 360, 390, 768 and 1300): 54 lone words before the rule in `globals.css`, 4 after, each fixed
+by hand. Signed in on staging, 15 pages at 390 with the rule tried in the browser: 45 before, 10 after. The rule can't reach short
+labels in narrow columns, such as the keys on Collection and Shopping. Fix those when you find them; that is still a UI change
+Hugh sees before it merges.

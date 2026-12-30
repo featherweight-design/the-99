@@ -73,7 +73,7 @@ describe("the numbers", () => {
     expect(ANON_REPORT_RETENTION_DAYS).toBe(90);
     expect(privacy).toContain(`A report sent without an account has no account ID, and we delete it after ${ANON_REPORT_RETENTION_DAYS} days`);
     expect(privacy).toContain("(its path only, never a link token)");
-    expect(privacy).toContain("Only the person running The 99 reads reports and check-ins");
+    expect(privacy).toContain("Only the person running The 99 reads reports and\u00a0check-ins");
   });
 
   it("states the welcome grant and the pack as the ledger grants them", () => {

@@ -457,7 +457,7 @@ export function Demo({ art, publicPages, upgrade, guided = null }: { art: readon
   const card = (
     <Section {...header}>
       <div className={FRAME}>
-        <div className="flex flex-col items-start gap-[14px] px-[20px] py-[26px] md:flex-row md:items-center md:gap-[34px] md:p-[30px]">
+        <div className="flex flex-col items-start gap-[14px] px-[20px] py-[26px] lg:flex-row lg:items-center lg:gap-[34px] md:p-[30px]">
           <Fan images={fanOf(art, "start")} />
           <div className="flex flex-col items-start gap-[12px]">
             <h3 className={`${HEADING} text-[21px]`}>{c.startTitle(DEMO_PLAYER)}</h3>
