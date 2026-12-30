@@ -23,7 +23,7 @@ export const newsPostsCopy = {
   rules: {
     title: "Rules at your table",
     hook: "Work out who has priority, see what you can respond to, and look up any keyword, all without leaving your game.",
-    line: "Settle the stack, see if you can respond, and look up keywords.",
+    line: "See who can act, what you can respond to, and what keywords mean.",
     press: "Open Rules",
     note: "The stack and priority have always confused my friends and me. We’re fine until two people respond at once. Then everyone has a different answer.\n\nWe’d end up searching Reddit for someone who had the same argument with the same cards and got a straight answer.\n\nI didn’t want a judge. I wanted something that asks the right questions: whose turn is it, what was played, and in what order? Once you’ve said that much out loud, the rules do the rest.\n\nI didn’t want AI anywhere near it, either. Magic already has the answers. We just needed them faster.",
     steps: [
