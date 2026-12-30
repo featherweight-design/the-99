@@ -18,7 +18,7 @@ export const AREAS: Record<AreaId, readonly string[]> = {
   shopping: ["all-decks-cart", "i-got-it", "price", "recommendations", "store", "wishlist"],
   sets: ["precons", "precon-upgrade", "release", "set-collections"],
   friends: ["social", "friend-links", "friend-page-tour", "friend-share", "friends-tour", "trades"],
-  games: ["game-history", "game-log", "game-matchups", "game-seats", "rule-zero", "tracker", "tracker-seatings"],
+  games: ["game-history", "game-log", "game-matchups", "game-seats", "rule-zero", "stack-guide", "tracker", "tracker-seatings"],
   messages: ["emails", "push", "push-settings", "notices", "invites"],
   signedOut: ["landing", "join", "open-sign-up", "public-deck", "public-pages", "tester-note", "launch-note", "arrivals"],
   account: ["account", "credits", "credits-page", "rewards", "declaration", "settings", "theme", "themes", "welcome-credits"],

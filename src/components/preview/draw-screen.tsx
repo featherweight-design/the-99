@@ -70,6 +70,7 @@ import { HeldImportDeck, HeldImportFile, HeldScanner } from "./held-importing";
 import { HeldCreditLines, HeldCreditRefusals, HeldDelete, HeldPushSteps, HeldReport, HeldRewardToast, HeldTips } from "./held-notices";
 import { HeldFindDeck } from "./held-find-deck";
 import { HeldChoose, HeldDeckTools, HeldGuided, HeldPreconUpgrade, HeldSuggested } from "./held-tools";
+import { HeldStackGuide } from "./held-stack-guide";
 import { PreviewStage } from "./preview-stage";
 
 const EMAIL = "you@example.com";
@@ -129,7 +130,7 @@ const REWARDS: Record<StateOf<"rewards">, RewardsState> = {
 
 const NEWEST = ALL_POSTS[0];
 const POST_OF: Record<StateOf<"newPosts">, NewsPostId> = {
-  postStrategies: "strategies", postYours: "strategies", postLore: "lore", postWins: "wins", postGuided: "guided",
+  postRules: "rules", postStrategies: "strategies", postYours: "strategies", postLore: "lore", postWins: "wins", postGuided: "guided",
   postTrades: "trades", postTracker: "tracker", postChanges: "changes", postScan: "scan",
 };
 const SAMPLE_YOURS: Yours = { deckId: TOKEN, deck: PREVIEW_DECK, commander: "Muldrotha, the Gravetide", art: NEWEST.art, count: 3, href: "/commanders" };
@@ -158,6 +159,7 @@ const AREAS = {
   homeGameNight: ({ state, nowMs }: AreaProps<"homeGameNight">) => (
     <Column>{state === "gamesToLog" ? <HomeLogCard games={previewGamesToLog(nowMs)} now={new Date(nowMs)} /> : <HomeTableCard table={previewOpenTable(state, nowMs)} now={new Date(nowMs)} />}</Column>
   ),
+  stackGuide: (p: AreaProps<"stackGuide">) => <HeldStackGuide {...p} />,
   gameOver: (p: AreaProps<"gameOver">) => <HeldResult {...p} friend={PREVIEW_FRIEND} />,
   tips: () => <HeldTips />,
   pushSteps: ({ state }: AreaProps<"pushSteps">) => <HeldPushSteps state={state} />,

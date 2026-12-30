@@ -196,6 +196,7 @@ const NO_MINIMUM: Record<string, string> = {
   "tour/tour-card.tsx": "a callout beside what it names",
   "tracker/result.tsx": "full screen",
   "tracker/sheet.tsx": "full screen on a phone, half on a tablet and never under 380",
+  "tracker/stack-guide.tsx": "full screen on a phone, over half on a tablet and never under 470",
   "tracker/whats-what.tsx": "an overlay on the table",
   "ui/set-list-sheet.tsx": "its own set height",
 };

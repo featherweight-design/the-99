@@ -14,6 +14,7 @@ import { DeckBox, DeckBoxBand } from "../decks/deck-box";
 import { NavIcon } from "../shell/nav-icons";
 import { PendingReporter } from "../shell/pending-reporter";
 import { PrimaryButton } from "../ui/button";
+import { StackExampleBox } from "../tracker/stack-guide";
 import { Fan, FanGlow } from "./fan";
 import { Plate } from "./plate";
 
@@ -159,12 +160,12 @@ export function NewsPostPage({ post, yours = [] }: { post: NewsPost; yours?: rea
               {post.steps.map((step, i) => {
                 const words = copy.steps[i];
                 return (
-                  <li key={step.shot} className="flex flex-col gap-[14px]">
+                  <li key={"example" in step ? "example" : step.shot} className="flex flex-col gap-[14px]">
                     <div className="flex max-w-[680px] flex-col gap-[4px]">
                       <h3 className="m-0 text-[17px] font-semibold leading-[1.35] text-[color:var(--fg)]">{words.title}</h3>
                       <p className={BODY}>{words.text}</p>
                     </div>
-                    <Shot id={step.shot} alt={words.title} fade={step.fade} />
+                    {"example" in step ? <StackExampleBox /> : <Shot id={step.shot} alt={words.title} fade={step.fade} />}
                   </li>
                 );
               })}

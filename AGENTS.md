@@ -107,6 +107,7 @@ Every `pnpm probe:*` script, its fixture discipline and what it proves lives in 
 - `held-copies.md` — a card another deck holds: the rule for every deck builder (H1–H8), the $12 ceiling, and the surfaces not yet following it.
 - `guards.md` — the cross-cutting `check:*` guards (copy drift, tokens, border collision, shared paths, db-pool, list cache, public reads, mock factories), prompt identity, the Fan Content notice, public loaders. A feature's own guard lives in its feature doc (`check:flag-reads` in feature-flags.md, `check:social-reads` in social.md, `check:payments-reads` in payments.md, `check:shared` in contact-sheet.md, the upstream contract checks in ci.md and catalog-prices-precons.md).
 - `judged-labels.md` — the four judgement themes' delta labeller, its `--spend` guard, cap and pass bar.
+- `stack-guide.md` — the stack guide in the life tracker and on `/rules`: its engine, its switch, what to do on the day it is on for everyone.
 - `stand-ins-read.md` — the saved lists behind Cheaper stand-ins: one model read per expensive card, its caps, the weekly check and the copy.
 - `last-line.md` — no word alone on a last line: what it covers, how to fix it, how to check it.
 - `list-cache.md` — the Home and `/decks` cache, its runbook ORDER, `list-stamp:triggers`.

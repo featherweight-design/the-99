@@ -22,6 +22,7 @@ import { SocialToast, type SocialToastState } from "../social/social-toast";
 import { PersonName, type ThirdPartyName } from "../../lib/person-name";
 import { isOver, placements, replay, type Game, type GameConfig, type GameState } from "../../lib/tracker/engine";
 import { landLife } from "../../lib/tracker/result";
+import { syncStack, type StackSession } from "../../lib/rules/stack";
 import { guideSeen, markGuideSeen } from "../../lib/tracker/storage";
 import { drawnLayout, layoutById, layoutsFor, type Device, type Turn } from "../../lib/tracker/layouts";
 import { rollFair, SIDES, type DieKind } from "./dice";
@@ -34,6 +35,7 @@ import { Panel, type SeatPick } from "./panel";
 import { Result } from "./result";
 import { Setup } from "./setup";
 import { Sheet, type SheetView } from "./sheet";
+import { StackGuide, type StackSearch } from "./stack-guide";
 import { WhatsWhat } from "./whats-what";
 import { Spine } from "./spine";
 import { useGame } from "./use-game";
@@ -92,6 +94,7 @@ export function PlaySurface({
   closed = null,
   undoNow = false,
   again = false,
+  stackSearch,
   quick,
 }: {
   tableId: string;
@@ -110,6 +113,8 @@ export function PlaySurface({
   closed?: { by: string | ThirdPartyName | null; at: number } | null;
   /** Opened from the Last game card's Undo (U5): the finished game this device holds is undone on arrival. */
   undoNow?: boolean;
+  /** Card search for the stack guide, which puts Rules in the Menu. Absent while `STACK_GUIDE_ENABLED` is off for the reader. */
+  stackSearch?: StackSearch;
   /**
    * A game with no Rule 0 table (entry addendum, /play): seated from Who's playing, so setup draws the Players row and
    * its Change reopens the sheet. With only guests, nothing is saved to the server: the result is this device's alone,
@@ -127,6 +132,10 @@ export function PlaySurface({
   /** A rematch opens setup on the finished game's table and life, and keeps its players for a table that has closed. */
   const [rematch, setRematch] = useState<{ layout: string; life: number; players: readonly PlaySeat[] } | null>(null);
   const [menu, setMenu] = useState(false);
+  // Rules (the stack guide): its stack, kept for the game while the guide is closed, and which side it faces.
+  const [rules, setRules] = useState(false);
+  const [stack, setStack] = useState<StackSession | null>(null);
+  const [rulesRot, setRulesRot] = useState<0 | 90 | 180 | -90>(0);
   const [sheet, setSheet] = useState<SheetView | null>(null);
   const [saved, setSaved] = useState<"saving" | "saved" | "failed" | null>(null);
   const [pick, setPick] = useState<"monarch" | "initiative" | null>(null);
@@ -175,7 +184,7 @@ export function PlaySurface({
   // The first open: 600 ms after play appears (Start, and the first-player roll once it has landed), and only while no
   // sheet, die, pick or Menu is open. The flag is spent when the guide shows; storage that cannot be read shows it each visit.
   useEffect(() => {
-    if (!guideDue || !game || over || firstRoll || guide || sheet || roll || pick || menu) return;
+    if (!guideDue || !game || over || firstRoll || guide || rules || sheet || roll || pick || menu) return;
     let t: ReturnType<typeof setTimeout>;
     // The Dice pop keeps its state inside the Spine, so an open one is read from the page and waited out.
     const fire = () => {
@@ -195,7 +204,7 @@ export function PlaySurface({
     };
     t = setTimeout(fire, 600);
     return () => clearTimeout(t);
-  }, [guideDue, game, over, firstRoll, guide, sheet, roll, pick, menu]);
+  }, [guideDue, game, over, firstRoll, guide, rules, sheet, roll, pick, menu]);
   // Focus goes back where it came from once the guide has gone and the board is live again.
   const hadGuide = useRef(false);
   useEffect(() => {
@@ -206,6 +215,11 @@ export function PlaySurface({
       else board.current?.focus();
     }
   }, [guide]);
+  const hadRules = useRef(false);
+  useEffect(() => {
+    if (hadRules.current && !rules) document.querySelector<HTMLElement>('[data-testid="strip-menu"]')?.focus();
+    hadRules.current = rules;
+  }, [rules]);
   const saved_layout = game ? layoutById(game.config.layout) : undefined;
   // The game's own table, from its Start. A saved game without one, or one that does not fit its layout, is not resumed.
   const snapshot = game?.config.snapshot;
@@ -239,6 +253,8 @@ export function PlaySurface({
   if (over && pick) setPick(null);
   if (over && menu) setMenu(false);
   if (over && guide) setGuide(null);
+  if (over && rules) setRules(false);
+  if (over && stack) setStack(null);
 
   // PostHog's tracker_finish: once per game finished in this mount. A held game that is already over when it loads
   // was counted when it ended, so only a game seen live here counts; an undo that reopens it counts its next finish.
@@ -496,7 +512,7 @@ export function PlaySurface({
     <div ref={board} tabIndex={-1} className="relative flex outline-none w-full flex-1 items-center justify-center overflow-clip" data-testid="tracker-play" data-game-on="">
       <div
         ref={canvas}
-        inert={guide !== null}
+        inert={guide !== null || rules}
         className="relative"
         style={{ aspectRatio: `${layout.canvas.w} / ${layout.canvas.h}`, width: `min(100%, calc(100dvh * ${layout.canvas.w} / ${layout.canvas.h}))` }}
       >
@@ -569,6 +585,11 @@ export function PlaySurface({
             guideFrom.current = "menu";
             setGuide("menu");
           }}
+          onRules={stackSearch ? () => {
+            setMenu(false);
+            setStack(syncStack(stack, state.seats.map((x) => x.seat), state.seats.flatMap((x) => (x.out === null ? [] : [x.seat])), state.active));
+            setRules(true);
+          } : undefined}
         />
 
         {firstRoll ? <FirstRoll rolls={firstRoll} layout={layout} seats={seatsInPlay} onSettled={() => setRollSettled(true)} onDone={() => setFirstRoll(null)} /> : null}
@@ -587,7 +608,21 @@ export function PlaySurface({
         ) : null}
       </div>
 
-      {guide && !over ? <WhatsWhat canvas={canvas} device={device} onClose={() => setGuide(null)} /> : null}
+      {guide && !over ? <WhatsWhat canvas={canvas} device={device} rules={!!stackSearch} onClose={() => setGuide(null)} /> : null}
+
+      {rules && stack && stackSearch && !over ? (
+        <StackGuide
+          seats={seatsInPlay}
+          session={stack}
+          onEvents={(events) => setStack({ ...stack, events })}
+          tracked={state.turns}
+          rot={rulesRot}
+          tablet={device === "tablet"}
+          onTurn={() => setRulesRot((r) => (r === 0 ? 90 : r === 90 ? 180 : r === 180 ? -90 : 0))}
+          onClose={() => setRules(false)}
+          search={stackSearch}
+        />
+      ) : null}
 
       {sheet && !over ? (
         <Sheet

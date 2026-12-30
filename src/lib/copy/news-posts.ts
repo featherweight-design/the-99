@@ -20,6 +20,25 @@ export type NewsPostCopy = {
 };
 
 export const newsPostsCopy = {
+  rules: {
+    title: "Rules at your table",
+    hook: "Work out who has priority, see what you can respond to, and look up any keyword, all without leaving your game.",
+    line: "Settle the stack, see if you can respond, and look up keywords.",
+    press: "Open Rules",
+    note: "The stack and priority have always confused my friends and me. We’re fine until two people respond at once. Then everyone has a different answer.\n\nWe’d end up searching Reddit for someone who had the same argument with the same cards and got a straight answer.\n\nI didn’t want a judge. I wanted something that asks the right questions: whose turn is it, what was played, and in what order? Once you’ve said that much out loud, the rules do the rest.\n\nI didn’t want AI anywhere near it, either. Magic already has the answers. We just needed them faster.",
+    steps: [
+      { title: "Follow the stack", text: "In the life tracker, open the Menu and choose Rules. Add what was played in order. It says who can act, what happens next, and which rule says so. Try it here with a game that’s already going." },
+      { title: "Learn how it works", text: "Six small pictures explain the stack and priority. They’re on the Rules page and in the tracker when you need them." },
+      { title: "See if you can respond", text: "Someone sacrificed a creature or tapped a land. Can you do anything about it? The usual arguments, each answered with the reason and the rule." },
+      { title: "Look up a card", text: "Open any card to see what its keywords mean and what Wizards has said about how it works." },
+    ],
+    went: "We read what players argue about online and picked 30 real situations. Then we checked our answer to each one against Wizards’ official rules. 29 held up. The other was about triggers that set off more triggers, so the guide now asks about those.\n\nThe definitions are the reminder text printed on the cards. The rulings are Wizards’ own.\n\nThere’s no AI in this one. The guide follows the rules one step at a time, from what you tell it was played. Some cards change the rules and it can’t know that. When one does, check the card’s rulings.",
+    where: [
+      { title: "In the life tracker", text: "Open the Menu and choose Rules.", press: "Home" },
+      { title: "On the Rules page", text: "From Home or your account menu.", press: "Rules" },
+      { title: "In a card’s details", text: "See its keywords and rulings.", press: "Your collection" },
+    ],
+  },
   lore: {
     title: "Lore",
     hook: "One card every Monday: who it is, who painted it, and the story behind it. We start under the sea, with Nauctis.",

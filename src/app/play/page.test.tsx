@@ -6,6 +6,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const DECK = vi.hoisted(() => "11111111-1111-4111-8111-111111111111");
 const ownHeaderFace = vi.hoisted(() => vi.fn(async () => ({ name: "Hugh", art: "sig-art", commander: null })));
 vi.mock("../../lib/auth", () => ({ requireUserId: async () => "u1" }));
+const flags = vi.hoisted(() => ({ on: {} as Record<string, string> }));
+vi.mock("../../lib/flags/request", () => ({ requestFlags: async () => flags.on }));
+vi.mock("./stack-actions", () => ({ searchStackCards: async () => [] }));
 vi.mock("../../lib/social/friends", () => ({ ownHeaderFace }));
 vi.mock("../../lib/social/play-pods", () => ({ playPods: async () => [] }));
 vi.mock("../../lib/social/rule-zero", () => ({ friendsSetup: async () => [] }));
@@ -33,6 +36,13 @@ describe("/play", () => {
     expect(p.start).toBe(DECK);
     expect(p.closeHref).toBe(`/decks/${DECK}?tab=games`);
     expect(p.from).toBe("deck");
+  });
+
+  it("hands the tracker the stack guide's search only while its switch is on", async () => {
+    expect((await props({})).stackSearch).toBeUndefined();
+    flags.on = { STACK_GUIDE_ENABLED: "true" };
+    expect((await props({})).stackSearch).toBeTypeOf("function");
+    flags.on = {};
   });
 
   it("starts on no deck from Home and closes to Home", async () => {

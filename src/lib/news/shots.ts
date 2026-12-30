@@ -1,5 +1,8 @@
 /** Each picture's own size at both widths (`public/news/<id>-p.webp`, `-d.webp`), and the widest a small desktop one is drawn, so it is never blown up. */
 export const SHOTS = {
+  "r2": { p: [780, 1600], d: [1950, 1440] },
+  "r3": { p: [780, 1688], d: [2360, 952] },
+  "r4": { p: [780, 1688], d: [2600, 1800] },
   "l1": { p: [780, 1008], d: [2304, 764] },
   "l2": { p: [780, 1700], d: [2400, 1450] },
   "l3": { p: [780, 1688], d: [2600, 1680] },

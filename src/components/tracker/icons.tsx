@@ -23,6 +23,13 @@ export const SheetChevronIcon = (props: IconProps) => (
   </Icon>
 );
 
+/** Rules in the Menu (stack guide R1): cards piled flat. */
+export const StackIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"/>
+  </Icon>
+);
+
 /** The panel's tax badge (F14 `.bd`): an arrow up, the cost going up. */
 export const TaxUpIcon = (props: IconProps) => (
   <Icon strokeWidth={2.1} {...props}>

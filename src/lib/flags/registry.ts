@@ -71,6 +71,9 @@ export const FLAGS = [
   // tried per account before launch (All features leaves it out, `ALL_FEATURES_EXCLUDED`).
   { name: "REWARD_CREDITS_ENABLED", kind: "feature" },
   { name: "SCAN_LAB_ENABLED", kind: "plumbing" },
+  // The stack guide: Rules in the life tracker's Menu, The stack on the Rules page, and its page at /new. A feature, so a tester group
+  // can have it before everyone (All features leaves it out, `ALL_FEATURES_EXCLUDED`).
+  { name: "STACK_GUIDE_ENABLED", kind: "feature" },
   // Strategies for this commander: the commander page's section, the strategies in New deck and Guided build, Refine strategy and
   // Suggested changes aimed at one. A feature, so Hugh has it on his account first (All features leaves it out, `ALL_FEATURES_EXCLUDED`).
   { name: "STRATEGY_IDEAS_ENABLED", kind: "feature" },
@@ -165,6 +168,8 @@ export const ALL_FEATURES_EXCLUDED: Readonly<Partial<Record<SwitchName, string>>
   HOW_DECK_WINS_ENABLED: "Hugh is testing it on his own account before anyone else sees it",
   // Reward credits joined 2026-12-25: a launch-day change (about January 28), turned on app-wide that day.
   REWARD_CREDITS_ENABLED: "changes the account's free credits from daily to weekly, which starts for everyone on launch day",
+  // The stack guide joined 2026-12-30 (Hugh: "significant testing before it releases", a tester group after launch).
+  STACK_GUIDE_ENABLED: "is being tested on chosen accounts before anyone else sees it",
   // Strategies for this commander joined 2026-12-26: it lands in pieces, each merged with the switch off, and Hugh tries the whole first.
   STRATEGY_IDEAS_ENABLED: "is still being built, and Hugh is testing it on his own account before anyone else sees it",
   // SUGGESTED_CHANGES_V2_ENABLED left on 2026-10-29 (Hugh: switches are on by default for his account), once
