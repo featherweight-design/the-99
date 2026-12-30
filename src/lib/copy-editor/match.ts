@@ -68,7 +68,7 @@ export function indexRows(rows: readonly EditorRow[]): RowIndex {
 }
 
 /**
- * Every row the text can be: the rows with these exact words, then the templates they fit. Among patterns only the ones with the most fixed text
+ * Every row the text can be: the rows with these exact words, then the templates they fit (beside a whole line word for word, only one holding half of it). Among patterns only the ones with the most fixed text
  * survive, so "Last active {ago}" beats "{who} {what}". More than one result is the which-key question: the same words
  * live under two keys (the editor asks which one this is).
  */
@@ -97,7 +97,9 @@ function matchWhole(index: RowIndex, visible: string): Match[] {
   const need = text.length > LONG_TEXT ? letters(text) / 2 : 0;
   const hits = index.patterns.filter((p) => p.literal >= need && capture(p.pieces, text) !== null);
   const best = Math.max(0, ...hits.map((p) => p.literal));
-  return [...exact, ...hits.filter((p) => p.literal === best).map((p) => ({ row: p.row, how: "pattern" as const }))];
+  // Beside a whole line with these exact words, a template must hold half of them too: "{a} and {b}" fits any sentence with an "and" in it.
+  const least = exact.some((m) => !m.row.part) ? letters(text) / 2 : 0;
+  return [...exact, ...hits.filter((p) => p.literal === best && p.literal >= least).map((p) => ({ row: p.row, how: "pattern" as const }))];
 }
 
 /**
