@@ -481,7 +481,7 @@ export function CardModalSheet({
             }}
           >
             <OracleText text={card.oracleText} keywords={card.keywords} />
-            {rules && !isToken ? <CardKeywords keywords={card.keywords} oracleText={card.oracleText} /> : null}
+            {rules && !isToken ? <CardKeywords keywords={card.keywords} oracleText={card.oracleText} cardName={card.name} /> : null}
           </div>
         )}
         {rules && !isToken && card.rulings ? <CardRulings name={card.name} rulings={card.rulings} /> : null}

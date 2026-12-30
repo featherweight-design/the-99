@@ -6,7 +6,7 @@ const text = (keywords: string[], oracle: string) => keywordsOnCard(keywords, or
 
 describe("keywordsOnCard", () => {
   it("lists them in the order they stand on the card, and never an ability word", () => {
-    expect(names(["Reach", "Flash", "Landfall", "Trample"], "Flash\nTrample\nLandfall — Whenever a land enters, draw.\nReach")).toEqual(["Flash", "Trample", "Reach"]);
+    expect(names(["Cycling", "Flash", "Landfall", "Trample"], "Flash\nTrample\nLandfall — Whenever a land enters, draw.\nCycling {2}")).toEqual(["Flash", "Trample", "Cycling"]);
   });
 
   it("reads Flash apart from Flashback", () => {
@@ -16,10 +16,6 @@ describe("keywordsOnCard", () => {
   it("takes the card's own reminder text over the one we hold", () => {
     expect(text(["Ward"], "Ward {4} (Whenever this creature becomes the target, counter it unless that player pays {4}.)")).toBe("Whenever this creature becomes the target, counter it unless that player pays {4}.");
     expect(text(["Ward"], "Ward—Pay 3 life. (Own words.)")).toBe("Own words.");
-  });
-
-  it("leaves out a cost or number that is another card's", () => {
-    expect(names(["Ward", "Flying"], "Flying\nWard {4}")).toEqual(["Flying"]);
   });
 
   it("never takes the reminder text of the next keyword or the next line", () => {

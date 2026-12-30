@@ -28,7 +28,7 @@ export function RuleNumber({ k }: { k: Keyword }) {
   );
 }
 
-export function CardKeywords({ keywords, oracleText }: { keywords: readonly string[]; oracleText: string }) {
+export function CardKeywords({ keywords, oracleText, cardName }: { keywords: readonly string[]; oracleText: string; cardName: string }) {
   const known = keywordsOnCard(keywords, oracleText);
   const [open, setOpen] = useState<string | null>(null);
   const id = useId();
@@ -54,6 +54,7 @@ export function CardKeywords({ keywords, oracleText }: { keywords: readonly stri
       {shown ? (
         <div id={id} role="region" aria-label={shown.name} className="mt-[12px]">
           <p className="m-0 text-[13.5px] leading-[1.6] text-[color:var(--fg)] [text-wrap:pretty] md:text-[14.5px]"><RulesLine text={shown.text} /></p>
+          {shown.card && shown.card !== cardName ? <p className="m-0 mt-[3px] text-[12.5px] text-[color:var(--fg-muted)]">{rulesCopy.page.printed(shown.card)}</p> : null}
           <div className="-mb-[10px] flex flex-wrap items-center gap-x-[18px] md:mb-0 md:mt-[8px]">
             <RuleNumber k={shown} />
             <Link href="/rules" className="inline-flex min-h-[44px] items-center text-[13px] font-semibold text-[color:var(--accent-text)] no-underline hover:underline md:min-h-0">{copy.all}<PendingReporter href="/rules" /></Link>

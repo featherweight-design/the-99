@@ -51,19 +51,17 @@ const BY = new Map(KEYWORDS.map((x) => [x.name.toLowerCase(), x]));
 /**
  * The keywords a card has that we hold a definition for, in the order they stand on the card. The card's own printed
  * reminder text wins, because it carries this card's cost or number. An ability word (Landfall) has no definition in the
- * rules, so it is never one of these. A definition that carries another card's cost or number (Ward {2}) is left out unless
- * this card prints its own, so a Ward {4} card never reads as costing 2.
+ * rules, so it is never one of these.
  */
 export function keywordsOnCard(names: readonly string[], oracleText: string): Keyword[] {
   return names
     .flatMap((n) => BY.get(n.toLowerCase()) ?? [])
-    .flatMap((x) => {
+    .map((x) => {
       const word = x.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       const at = oracleText.search(new RegExp(`\\b${word}\\b`, "i"));
       // "Ward {3} (…)" and "Ward—Pay 3 life. (…)"; never across a comma, where the text belongs to the next keyword.
       const own = new RegExp(`\\b${word}\\b[^,.\\n(]*\\.?\\s?\\(([^)]+)\\)`, "i").exec(oracleText)?.[1];
-      if (!own && x.card) return [];
-      return [{ at: at < 0 ? Infinity : at, k: own ? { name: x.name, rule: x.rule, text: own } : x }];
+      return { at: at < 0 ? Infinity : at, k: own ? { name: x.name, rule: x.rule, text: own } : x };
     })
     .sort((a, b) => (a.at === b.at ? 0 : a.at - b.at))
     .map((x) => x.k);

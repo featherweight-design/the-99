@@ -7,7 +7,7 @@ const copy = rulesCopy.card;
 
 describe("CardKeywords", () => {
   it("opens one definition at a time, with its number and the way to all of them", () => {
-    render(<CardKeywords keywords={["Flying", "Haste"]} oracleText="Flying, haste" />);
+    render(<CardKeywords keywords={["Flying", "Haste"]} oracleText="Flying, haste" cardName="Fixture" />);
     fireEvent.click(screen.getByRole("button", { name: "Flying" }));
     expect(screen.getByRole("region", { name: "Flying" })).toBeTruthy();
     expect(screen.getByRole("link", { name: copy.all }).getAttribute("href")).toBe("/rules");
@@ -17,8 +17,14 @@ describe("CardKeywords", () => {
     expect(screen.queryByRole("region")).toBeNull();
   });
 
+  it("names the card a cost is from when this one doesn't print its own", () => {
+    render(<CardKeywords keywords={["Ward"]} oracleText="Ward {4}" cardName="Fixture" />);
+    fireEvent.click(screen.getByRole("button", { name: "Ward" }));
+    expect(screen.getByText(rulesCopy.page.printed("Adrix and Nev, Twincasters"))).toBeTruthy();
+  });
+
   it("draws nothing on a card with no keyword we define", () => {
-    const { container } = render(<CardKeywords keywords={["Landfall"]} oracleText="Landfall — Draw." />);
+    const { container } = render(<CardKeywords keywords={["Landfall"]} oracleText="Landfall — Draw." cardName="Fixture" />);
     expect(container.innerHTML).toBe("");
   });
 });
