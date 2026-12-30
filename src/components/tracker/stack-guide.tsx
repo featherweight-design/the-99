@@ -195,7 +195,6 @@ function Main({ state, seats, who, add, onAdd, onOver, onHow, onExample, coach, 
         {state.resolved ? (
           <div className="mb-3 rounded-[12px] border border-solid p-3" style={WASH} data-testid="stack-resolved">
             <p className="m-0 text-[15px] font-semibold"><PersonText text={copy.resolved.title(label(state.resolved, who))} /></p>
-            <p className="m-0 mt-0.5 text-[13.5px] leading-[1.5] text-[color:var(--fg-body)]">{copy.resolved.line}</p>
             {state.askCountered && !coach ? (
               <>
                 <p className={LABEL + " mt-2.5"}>{copy.resolved.ask}</p>

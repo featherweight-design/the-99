@@ -18,6 +18,12 @@ across chrome and data UI; words carry personality even where visuals stay quiet
 Locked in `design/design_handoff_the99_richness/README.md` under "Locked — do not
 re-open". Do not flatten it, and do not re-open it.
 
+## Hugh's copy rules
+
+`docs/agents/copy-rules.md` holds them, with before and after examples, and wins where this skill's generic rules
+differ. In particular, an exclamation mark Hugh placed stays (2026-12-27), so rule 9's "exclamation points in system
+copy" is not a finding on it.
+
 ## Locked vocabulary (rule 10)
 
 **No vocabulary table exists yet.** Rule 10's fallback governs: if a term is not already in

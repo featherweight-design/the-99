@@ -72,6 +72,7 @@ Every `pnpm probe:*` script, its fixture discipline and what it proves lives in 
 - **No loading state is words alone, and every full empty state has a graphic** (Hugh, 2026-12-22): what is loading draws the shapes of the rows, tiles or card it becomes, breathing, at their own heights (`LoadingShapes` + `LineShape`, `ui/loading-shapes.tsx`); a list that already stands stays, with the busy edge on what is working. `docs/agents/pending-pattern.md`.
 - **A sheet whose content can change holds one height** (Hugh, 2026-12-21): steps, tabs, a search, folds or a loading list open at the held height and keep it until the sheet closes (`ModalChrome`'s `hold`, or `HELD_WIDE` / `HELD_NARROW` from `ui/held-height.ts`); content that cannot change fits. Spare room goes above the pinned buttons, and the width holds too. `docs/agents/sheet-height.md`.
 - **What takes another screen's place opens at its top** (Hugh, 2026-12-22): a new step, tab, result or list resets its scroll box (or the window) through `ui/scroll-reset.ts`; Back returns to where the reader was. `docs/agents/open-at-top.md`.
+- **Copy follows `docs/agents/copy-rules.md`** (Hugh, 2026-12-30): first ask whether the line needs saying at all, then whether a person would say it. Read it before writing or changing any copy.
 - **No copy leaves one word alone on its last line** (Hugh, 2026-12-28): any copy that wraps ends with two words or more, at 360, 390 and desktop, in every state. `text-wrap: pretty` or `balance` first, then check the drawn lines. `docs/agents/last-line.md`.
 - **Every phone sheet has a working handle and closes on a swipe down from the top** (Hugh, 2026-12-22): spread `useSheetDrag`'s `handle` on a `SheetGrabber`, or draw it in `Sheet`, `ModalChrome` or `SocialModal`. Pass `leaves: false` while the close may be refused. `docs/agents/sheet-swipe.md`.
 - **A pointer press draws no focus ring** (Hugh, 2026-12-11): only `:focus-visible` rings, never `active:` or a bare `focus:` (`ui/focus-rule.test.ts`); text fields are the one exception. The ring is 2px `--accent`, 2px off what is DRAWN (the words, the pill, the tile, a 32px square on a glyph), never the hit area, and never on bone or art. `docs/agents/focus-rule.md`.
@@ -95,6 +96,7 @@ Every `pnpm probe:*` script, its fixture discipline and what it proves lives in 
 - `commanders-place.md` — the Commanders place and its paths.
 - `contact-sheet.md` — contact sheets, `check:shared`, `surface.mjs`.
 - `signed-in-probe.md` — `pnpm probe:routes`: look at signed-in routes at phone and desktop; a signed-in UI PR cites its sheet.
+- `copy-rules.md` — Hugh's rules for every word a player reads, with examples: read it before writing or changing any copy.
 - `copy-sheet.md` — the copy sheet: export the copy files to CSV, import the edited rows as a PR, the round-trip guard.
 - `copy-editor.md` — the on-page copy editor: admin and staging gate, rows build, submit route and tokens, status and tray.
 - `design-pipeline.md` — handoffs, READINESS, About labels, `design/`.
