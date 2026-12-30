@@ -64,6 +64,7 @@ import { SignedOutLanding, signUpIsOpen, landingMetadata } from "./landing-entry
 import { CheckInPrompt } from "../components/feedback/check-in-prompt";
 import { FEEDBACK_PARAM } from "../lib/feedback/ask-link";
 import { feedbackEnabled } from "../lib/feedback/flag";
+import { INVITE_PARAM } from "../components/public/links";
 import { DeletedToast } from "../components/landing/deleted-toast";
 import { landingCopy } from "../lib/copy/landing";
 import { openSignUpCopy } from "../lib/copy/open-sign-up";
@@ -125,7 +126,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
   if (!userId) {
     // The landing, when its switch is on; otherwise the short sign-in page below. Either one says "Your account is
     // deleted." after a delete (`DeletedToast`, account settings call 10).
-    const landing = await SignedOutLanding();
+    const landing = await SignedOutLanding((await searchParams)?.[INVITE_PARAM]);
     const open = landing === null && (await signUpIsOpen());
     if (landing) return (
       <>

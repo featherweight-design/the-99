@@ -120,7 +120,7 @@ function Close() {
       aria-labelledby="landing-close"
       className="border-y border-solid border-y-[color:var(--border-strong)] bg-[color:var(--surface-sunken)] px-[16px] pb-[40px] pt-[44px] text-center md:px-[90px] md:pb-[64px] md:pt-[70px]"
     >
-      <h2 id="landing-close" className="m-0 mx-auto max-w-[560px] font-display text-[24px] font-bold leading-[1.2] text-[color:var(--fg)] md:text-[32px]">{c.close.title}</h2>
+      <h2 id="landing-close" className="m-0 mx-auto max-w-[560px] text-balance font-display text-[24px] font-bold leading-[1.2] text-[color:var(--fg)] md:text-[32px]">{c.close.title}</h2>
       <div className="mx-auto max-w-[560px]">
         <LaunchPanel />
       </div>

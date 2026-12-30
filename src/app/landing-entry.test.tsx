@@ -6,7 +6,11 @@ const m = vi.hoisted(() => ({
   hit: vi.fn(async (_h: unknown) => {}),
   stats: vi.fn(),
   commanders: vi.fn(),
+  join: vi.fn(),
+  survived: vi.fn(),
 }));
+vi.mock("../lib/flyer/join-read", () => ({ readFlyerJoin: m.join }));
+vi.mock("../lib/sentry/survived", () => ({ reportSurvived: m.survived }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-real-ip": "203.0.113.9" }) }));
 vi.mock("../lib/flags/snapshot", () => ({ resolveFlags: m.env }));
 vi.mock("../lib/rate/anon", () => ({ observeAnonymousHit: m.hit }));
@@ -59,6 +63,38 @@ describe("SignedOutLanding once anyone can make an account", () => {
     m.env.mockResolvedValue({ PUBLIC_LANDING_ENABLED: "true", OPEN_SIGN_UP_ENABLED: "true" });
     const [, page] = ((await SignedOutLanding()) as ReactElement<{ children: ReactElement<Record<string, unknown>>[] }>).props.children;
     expect(page.props.open).toMatchObject({ welcome: null });
+  });
+});
+
+describe("SignedOutLanding for a visitor who came from an invite page", () => {
+  const openFor = async (invite?: string | string[]) => {
+    const [, page] = ((await SignedOutLanding(invite)) as ReactElement<{ children: ReactElement<Record<string, unknown>>[] }>).props.children;
+    return page.props.open;
+  };
+  beforeEach(() => m.env.mockResolvedValue({ PUBLIC_LANDING_ENABLED: "true", WELCOME_CREDITS_ENABLED: "true", PAYMENTS_ENABLED: "true" }));
+
+  it("opens the panels while the code takes people, and leads back to its page", async () => {
+    m.join.mockResolvedValue({ kind: "email" });
+    expect(await openFor("max4qk")).toEqual({ welcome: 15, to: "/join/MAX4QK" });
+    expect(m.join).toHaveBeenCalledWith("MAX4QK", null);
+  });
+
+  it("draws the ordinary landing for a full, ended or retired code", async () => {
+    for (const view of [{ kind: "closed", closed: "full" }, { kind: "closed", closed: "revoked" }, { kind: "launched" }]) {
+      m.join.mockResolvedValue(view);
+      expect(await openFor("MAX4QK")).toBeNull();
+    }
+  });
+
+  it("reads nothing for a value that is not a code", async () => {
+    for (const raw of [undefined, "", "//evil.example", "a".repeat(43), ["MAX4QK", "MAX4QK"]]) expect(await openFor(raw)).toBeNull();
+    expect(m.join).not.toHaveBeenCalled();
+  });
+
+  it("still draws the page when the code cannot be read", async () => {
+    m.join.mockRejectedValue(new Error("down"));
+    expect(await openFor("MAX4QK")).toBeNull();
+    expect(m.survived).toHaveBeenCalled();
   });
 });
 

@@ -35,7 +35,7 @@ export type LaunchAction = (email: string) => Promise<{ ok: true } | { ok: false
 /** What the open sign-up says on a public page: the welcome credits a new account gets, or null while they are off. */
 export type OpenOffer = {
   welcome: number | null;
-  /** The admin preview's own steps, in place of `/sign-up`. */
+  /** In place of `/sign-up`: the page of the code a visitor came from, or the admin preview's own steps. */
   to?: string;
 };
 
@@ -192,7 +192,7 @@ function OpenPanel({ offer }: { offer: OpenOffer }) {
         <i aria-hidden="true" className="block h-[8px] w-[8px] flex-none rotate-45 bg-[color:var(--accent)]" />
         {o.title}
       </h2>
-      <p className="m-0 mt-[6px] text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">{offerLine(offer)}</p>
+      <p className="m-0 mt-[6px] text-pretty text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">{offerLine(offer)}</p>
       <div className="mt-[14px]">
         <SignUpPress to={offer.to} />
       </div>

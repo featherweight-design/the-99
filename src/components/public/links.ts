@@ -44,5 +44,11 @@ export const SIGN_UP_PATH = "/sign-up";
 
 /** The landing page, for a stranger who wants to see more. */
 export const LANDING_PATH = "/";
+/** The landing's parameter for the shop or community code a visitor came from (`/?invite=<CODE>`). The route checks the code before the page uses it. */
+export const INVITE_PARAM = "invite";
+/** The landing for a visitor holding a shop or community code: its Sign up leads back to that code's page. */
+export const invitedLandingPath = (code: string) => `${LANDING_PATH}?${INVITE_PARAM}=${encodeURIComponent(code)}`;
+/** A shop or community code's own page. */
+export const joinPagePath = (code: string) => `/join/${code}`;
 /** The signed-out block's id: where the top bar's `Join` jumps. */
 export const JOIN_ANCHOR = "join";

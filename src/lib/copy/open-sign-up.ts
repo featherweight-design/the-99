@@ -26,7 +26,7 @@ export const openSignUpCopy = {
   codeFullBody: "You can still join: anyone can make a free account.",
   /** The home page's panel, in place of the launch list's, and the public pages' box. */
   panel: {
-    title: "Make your free account",
+    title: "Create your free account",
     body: "Bring your collection and start building.",
     /** After `body`, while welcome credits are on. */
     welcome: (units: number) => `Explore the app with ${units} welcome credits!`,

@@ -12,6 +12,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { InviteSender } from "../../lib/social/friends";
 import { flyerJoinCopy as flyerCopy, joinCopy as copy } from "../../lib/copy/join";
 import { openSignUpCopy } from "../../lib/copy/open-sign-up";
+import { publicPagesCopy } from "../../lib/copy/public-pages";
 import { CODE_LENGTH, isEmailShape, parseCode } from "../../lib/invites/rules";
 import { waitPhrase } from "../../lib/copy/wait-phrase";
 import type { FlyerJoinView } from "../../lib/flyer/join-read";
@@ -21,6 +22,7 @@ import { confirmFlyerCodeAction, handOverFlyerAction, saveLaunchListAction, star
 import { FriendCard, type CardFace } from "../social/friend-card";
 import { FORM, NewcomerColumn } from "./newcomer-column";
 import { OpenDoor } from "../sign-up/open-door";
+import { invitedLandingPath } from "../public/links";
 import { SignUpLink } from "../sign-up/sign-up-link";
 import { CodeBoxes, ERR, LINKS, PRESS_QUIET, QUIET, QUIET_LINK, field, link, mmss, press, useTicking } from "./join-parts";
 import type { SocialToastState } from "../social/social-toast";
@@ -281,6 +283,12 @@ export function JoinFlow({ token, open = false, preview, ...props }: JoinFlowPro
             {line && <p id="join-line" role="alert" className={ERR}>{line}</p>}
             <button type="submit" disabled={waiting && !busy} {...busyProps(busy)} className={press()}><SteadyLabel hold={[copy.sendingCode, copy.sendCode, copy.resendIn("0:00")]}>{busy ? copy.sendingCode : waiting ? copy.resendIn(mmss(waitUntil - now)) : copy.sendCode}</SteadyLabel></button>
             {banner}
+            {/* A plain link, as the public pages' own: the landing for this visitor, which leads back here. A friend's QR is left out, since it runs out in minutes. */}
+            {flyer && (
+              <div className={LINKS}>
+                <a href={invitedLandingPath(token)} className={link(false)}>{publicPagesCopy.signedOut.tour}</a>
+              </div>
+            )}
           </form>
         }
       />
