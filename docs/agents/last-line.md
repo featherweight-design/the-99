@@ -13,8 +13,8 @@ is a UI rule for the app."
 ## How
 
 1. `globals.css` sets this for the whole app in the base layer: `text-wrap-style: pretty` on `body`, `balance` on `h1` to `h4`. New
-   copy needs nothing. It is the style half alone, never the `text-wrap` shorthand, which would turn wrapping back on inside a
-   `whitespace-nowrap`. A label that is not a heading may still ask for `[text-wrap:balance]`, up to about four lines.
+   copy usually needs nothing more, and a component's own `[text-wrap:pretty]` or `[text-wrap:balance]` still works. In the base
+   rule itself, keep the style half alone: the `text-wrap` shorthand there turns wrapping back on inside a `whitespace-nowrap`.
 2. These are requests to the browser, not promises, and an older browser ignores them. So also look at the drawn lines.
 3. Where a fixed ending still drops alone, keep its last two words together with a no-break space, or wrap the phrase in
    `whitespace-nowrap` so it moves down whole. A no-break space in a copy file must survive the copy editor.
