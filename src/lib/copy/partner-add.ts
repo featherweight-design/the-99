@@ -72,7 +72,7 @@ export const partnerAddCopy = {
     anotherPlaceholder: "Search the 99",
     anotherNone: (query: string) => `No card in the 99 matches “${query}”.`,
     lands: "This is a pending change until you commit. Discard undoes it.",
-    brew: "This deck has no version yet. The Undo that follows is the only way back, since a pair can’t go back to one commander.",
+    brew: "This deck has no version yet, so Undo is your only chance to go back to one commander.",
     announced: (partner: string, commander: string) => `${partner} joins ${commander}.`,
   },
 } as const;

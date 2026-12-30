@@ -228,7 +228,7 @@ describe("ChangeCommanderSheet, a single becoming a pair", () => {
     readChangeCandidates.mockResolvedValue(data({ yours: [pairOf(kept, atreus, 12)], toBuy: [] }));
     mount(false, false);
     fireEvent.click(await screen.findByRole("button", { name: /^Choose Kratos/ }));
-    expect(screen.getByText(/a pair can’t go back to one commander/)).toBeTruthy();
+    expect(screen.getByText(/A pair can’t go back to one commander/)).toBeTruthy();
   });
 });
 

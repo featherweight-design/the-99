@@ -68,7 +68,7 @@ describe("the hand-off's Bracket row, read", () => {
 
   it("reached: names the owned Game Changer, which opens like any card, and Create is live", async () => {
     await settle({ target: 3, permits: [3], placed: [{ ...chip("rift", "Cyclonic Rift", true), gameChanger: true }], buy: null });
-    expect(rowText("Bracket")).toBe("Bracket3 · ClashThe fill places Cyclonic Rift, a Game Changer you own, so the deck is bracket 3.");
+    expect(rowText("Bracket")).toBe("Bracket3 · ClashWe’re adding Cyclonic Rift, a Game Changer you own, so the deck is bracket 3.");
     expect(screen.getByTestId("hand-off-reach-card").tagName).toBe("BUTTON");
     nameIt();
     expect(createButton().hasAttribute("disabled")).toBe(false);
@@ -99,7 +99,7 @@ describe("the hand-off's Bracket row, read", () => {
     cleanup();
     await settle(SHORT, handOff({ pool: "own" }));
     expect(rowText("Bracket")).toBe("Bracket3 · ClashFrom your cards, the free build is bracket 1-2.");
-    expect(rowText("Budget")).toBe("Budget$150The fill buys nothing for the 99.");
+    expect(rowText("Budget")).toBe("Budget$150We won’t buy anything for the 99.");
   });
 
   it("hands the ?select= picks to the read, as the create gets them (round 3)", async () => {
@@ -111,7 +111,7 @@ describe("the hand-off's Bracket row, read", () => {
   it("nothing reaches: a statement with the target's reason, and Create is live", async () => {
     await settle({ target: 3, permits: [1, 2], placed: [], buy: null });
     nameIt();
-    expect(rowText("Bracket")).toBe("Bracket3 · ClashNo Game Changer the fill can place fits this commander, so the deck is bracket 1-2.");
+    expect(rowText("Bracket")).toBe("Bracket3 · ClashNone of the Game Changers we can use fit this commander, so the deck is bracket 1-2.");
     expect(bracketRadios()).toHaveLength(0);
     expect(createButton().hasAttribute("disabled")).toBe(false);
   });

@@ -225,8 +225,9 @@ export const discoveryCopy = {
     // When Printed in emptied the list rather than the colors (decision 9). The set filter
     // matches printings the reader does not own, so this lane can be emptied by it outright.
     filteredSetsHeading: "No commander printed there",
-    filteredSetsBody: (setNames: string, candidates: number) =>
-      `${setNames} leaves nothing in the ${n(candidates)} you don’t own.`,
+    // The sets by code, as the chip names them; from three up, the chip's count.
+    filteredSetsBody: (codes: readonly string[], candidates: number) =>
+      `None of the ${n(candidates)} commanders you don’t own are in ${codes.length > 2 ? `those ${codes.length} sets` : codes.map((c) => c.toUpperCase()).join(" or ")}.`,
     filteredSetsCta: "Clear the printed-in filter",
     // Both lit: the COMBINATION left nothing, so neither is named as the cause on its own.
     filteredTogetherHeading: "No commander fits both",
@@ -239,12 +240,11 @@ export const discoveryCopy = {
     // every theme the reader picked: it loosens how they combine instead of dropping one.
     filteredThemesAllHeading: "No commander plays all of those",
     filteredThemesAllBody: (themeNames: string, candidates: number) =>
-      `${themeNames} together leave nothing in the ${n(candidates)} you don’t own.`,
+      `None of the ${n(candidates)} commanders you don’t own play all of these: ${themeNames}.`,
     filteredThemesAllCta: "Match any theme",
     // Any (or one theme): every commander with it is one the reader owns already.
     filteredThemesHeading: "No commander for that theme here",
-    filteredThemesBody: (themeNames: string, candidates: number) =>
-      `${themeNames} leaves nothing in the ${n(candidates)} you don’t own. The ones you own are on your commanders.`,
+    filteredThemesBody: (themeNames: string) => `You already own every commander we have for ${themeNames}.`,
     filteredThemesCta: "Clear the theme filter",
     // Themes with colors, a set, or both: the shipped `filteredTogetherHeading` ("No commander fits
     // both"), and with all three lit `filteredAllHeading`. Colors then set then themes, so it reads

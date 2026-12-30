@@ -255,7 +255,7 @@ export const swapToolsCopy = {
     stapleNote: (card: string) =>
       `Nearly every Commander deck runs ${card}, so we don’t show how often each commander does.`,
     stapleNoteNoRole: (card: string) =>
-      `${card} is on the shared staples list: nearly every Commander deck runs it, whatever the commander. It has no role we count, so there’s no need figure either. What’s left is which decks can take it.`,
+      `Nearly every Commander deck runs ${card}, so we only show which of your decks can take it.`,
     /** F4: the stand-ins sheet's failed shape and tag, its two sentences about decks instead of prices. */
     failed: {
       heading: "Your decks didn’t come back",

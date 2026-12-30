@@ -106,7 +106,7 @@ export const changeCommanderCopy = {
     landsHalfTrade: "This is a pending change until you commit. Discard undoes it.",
     brew: "This deck has no version yet, so the only way to undo this is to change the commander again.",
     // A single becoming a pair on a deck with no version: a pair never becomes a single again.
-    brewGrow: "This deck has no version yet, so there is nothing to discard back to, and a pair can’t go back to one commander.",
+    brewGrow: "This deck has no version yet, so you can’t undo this. A pair can’t go back to one commander.",
     cta: (short: string) => `Make ${short} commander`,
     ctaPair: (newCommanderA: string, newCommanderB: string) => `Make ${newCommanderA} and ${newCommanderB} commanders`,
     pending: "Changing…",

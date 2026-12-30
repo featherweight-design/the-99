@@ -1570,7 +1570,7 @@ export const ABOUT_RULES: Readonly<Record<AboutRuleId, AboutRule>> = {
         { part: "row", name: "colin@example.com", tag: { text: "Invitation sent", tone: "success" } },
         { part: "row", name: "someone-already-here@…", tag: { text: "Invitation sent", tone: "success" } },
       ] }],
-      foot: [{ part: "caption", text: "3 invites left · given, never bought" }],
+      foot: [{ part: "caption", text: "3 invites left" }],
     },
   },
 };

@@ -11,7 +11,7 @@ afterEach(cleanup);
 
 describe("the count line", () => {
   it.each<[Partial<InviteCount>, boolean, string]>([
-    [{}, false, "3 invites left"],
+    [{}, false, inviteCopy.count.left(3)],
     [{ left: 1 }, false, "1 invite left"],
     [{ left: 2, waiting: 1 }, false, "2 invites left · 1 waiting"],
     [{ left: 1, waiting: 2 }, false, "1 invite left · 2 waiting"],
