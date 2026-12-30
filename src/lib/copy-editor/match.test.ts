@@ -82,6 +82,13 @@ describe("matchText", () => {
     expect(matchText(i, "Back to start").map((m) => `${m.row.key}:${m.how}`)).toEqual(["x#2:exact", "x#1:pattern"]);
   });
 
+  it("does not ask about a list template when a row holds the line word for word", () => {
+    const line = "What a zork means and what changed in plinths and quendors.";
+    const i = indexRows([row("r#line", line), row("d#list", "{a} and {b}", ["a", "b"])]);
+    expect(matchText(i, line).map((m) => m.row.key)).toEqual(["r#line"]);
+    expect(matchText(i, "Plinths and quendors").map((m) => m.row.key)).toEqual(["d#list"]);
+  });
+
   it("does not let a short template claim a long text", () => {
     expect(keys(`Last active ${"x".repeat(300)}`)).toEqual([]);
   });
