@@ -123,7 +123,7 @@ describe("auditMigrationLive", () => {
   it("holds a removal until the commit it names has been on main for the whole window", async () => {
     const noted = `-- needs-live: 5a0feb69\n${drop}`;
     expect(await audit(noted, null)).toEqual([expect.stringContaining("is not on main")]);
-    expect(await audit(noted, 0.9)).toEqual([expect.stringContaining("0.9 days ago")]);
-    expect(await audit(noted, 1)).toEqual([]);
+    expect(await audit(noted, 2.9)).toEqual([expect.stringContaining("2.9 days ago")]);
+    expect(await audit(noted, 3)).toEqual([]);
   });
 });

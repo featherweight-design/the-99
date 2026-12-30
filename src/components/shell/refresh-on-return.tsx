@@ -2,32 +2,23 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { overPageCount } from "../../lib/moments/hold";
-import { deploymentsDiffer, skewCovered } from "../../lib/skew/skew";
+import { somethingOver } from "../../lib/moments/hold";
+import { stillServed } from "../../lib/skew/live";
 
 /** Two returns closer together than this are one: a return fires both `visibilitychange` and `focus`. */
 export const RETURN_REFRESH_GAP_MS = 10_000;
 /** How long the server has to answer before the page is left as it is. */
 const REACH_TIMEOUT_MS = 5_000;
 
-/** Whether something is open over the page: a redraw could take it away (a note already marked read, a tour's stop). */
-function covered(): boolean {
-  const { locks, holds } = overPageCount();
-  return locks > 0 || holds > 0 || document.querySelector('[aria-modal="true"], [role="dialog"], [role="menu"]') !== null;
-}
-
 /**
  * Whether a refresh would redraw the page rather than load it again. Next loads the whole page when it cannot fetch the
- * refresh (offline, that is the offline screen) and when another build answers it, which it can once Skew Protection no
- * longer serves this tab its own. Reloading for a new build is `SkewGuard`'s, which waits for typed text.
+ * refresh (offline, that is the offline screen) and when another build answers it, which happens once Vercel no longer
+ * serves this tab its own. Such a tab keeps the page it has: the next move to another page loads the new version.
  */
 async function wouldRedraw(deploymentId: string | null): Promise<boolean> {
   if (!navigator.onLine) return false;
   try {
-    const res = await fetch("/api/live", { cache: "no-store", signal: AbortSignal.timeout(REACH_TIMEOUT_MS) });
-    if (!res.ok) return false;
-    const live = (await res.json()) as { deploymentId?: string | null };
-    return skewCovered(performance.timeOrigin, Date.now()) || !deploymentsDiffer(deploymentId, live.deploymentId);
+    return await stillServed(deploymentId, AbortSignal.timeout(REACH_TIMEOUT_MS));
   } catch {
     // silent-catch: expected: offline. A phone waking on a weak signal: the page stays, and the next return asks again.
     return false;
@@ -55,7 +46,7 @@ export function RefreshOnReturn({ deploymentId = null, awayMs = 0, plainOnly = f
   const fetched = useRef(drawnSearch);
   useEffect(() => {
     let mounted = true;
-    const held = () => covered() || (plainOnly && new URLSearchParams(window.location.search).has("view"));
+    const held = () => somethingOver() || (plainOnly && new URLSearchParams(window.location.search).has("view"));
     const onLeave = () => {
       leftAt.current ??= Date.now();
     };

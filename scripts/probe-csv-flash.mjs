@@ -122,8 +122,8 @@ async function walk(browser, vp, csvPath) {
     let loads = 0;
     page.on("load", () => (loads += 1));
     if (process.env.PROBE_SKEW) {
-      // A deploy landed while the tab sat open: /api/live now answers another id, and the tab is past the check gap and past Skew Protection's window (12h), where a mismatch reloads at detection.
-      await page.route("**/api/live", (route) => route.fulfill({ json: { status: "ok", deploymentId: "dpl_probe_b" } }));
+      // A deploy landed while the tab sat open: /api/live now answers a hotfix, and the tab is past the check gap, where a hotfix reloads at detection.
+      await page.route("**/api/live", (route) => route.fulfill({ json: { status: "ok", deploymentId: "dpl_probe_b", hotfix: 1_000_000 } }));
       await page.evaluate(() => {
         const real = Date.now.bind(Date);
         window.__off = 12 * 60 * 60_000;
@@ -203,7 +203,7 @@ async function walkImport(browser, vp, csvPath) {
     await page.goto(`${BASE}/decks/import`, { waitUntil: "networkidle" });
     let loads = 0;
     page.on("load", () => (loads += 1));
-    await page.route("**/api/live", (route) => route.fulfill({ json: { status: "ok", deploymentId: "dpl_probe_b" } }));
+    await page.route("**/api/live", (route) => route.fulfill({ json: { status: "ok", deploymentId: "dpl_probe_b", hotfix: 1_000_000 } }));
     await page.evaluate(() => {
       const real = Date.now.bind(Date);
       Date.now = () => real() + 12 * 60 * 60_000;

@@ -1,28 +1,23 @@
 /**
  * Build skew, seen from the browser: a tab that loaded one deployment while the server now runs another.
  *
- * Vercel's Skew Protection pins a tab's asset and Server Action requests to its own deployment for
- * `skewProtectionMaxAge` (12 hours here, set on the Vercel project), and Next hard-navigates on a deployment
- * mismatch when the tab navigates. While that covers the tab, a mismatch alone is no reason to reload it: a reload
- * resets what the page holds in React state (a deck's filter, tab and open sheets). What the protection does not
- * close is a tab left past its window, or a lazy chunk or Server Action that fails anyway; the guard reloads such
- * a tab at a moment that loses nothing.
+ * A tab stays on the version it loaded for the whole visit (Hugh, 2026-12-29): a release alone never reloads it, and
+ * the next version arrives when the app is opened fresh, because a document load always gets the latest. Vercel's Skew
+ * Protection makes that work by answering the tab's page, asset and Server Action requests from its own deployment
+ * until that deployment is older than `skewProtectionMaxAge` (docs/agents/ops.md), counted from when it was CREATED.
+ * Past it, the next move to another page is answered by the live build and Next itself loads that page as a document.
+ *
+ * Two things reload an open tab: a hotfix (`hotfix.ts`), and a lazy chunk or Server Action that has already failed.
  * This file holds the decisions, with no DOM in them, so each can be pinned by a unit test.
  */
 
 /** sessionStorage key holding the time of this tab's last skew reload (ms since epoch). */
 export const SKEW_RELOAD_KEY = "the99:skew-reload-at";
 
-/**
- * How long after load the tab counts as covered by Skew Protection. The project's window is 12 hours; one hour
- * less, so a tab near the edge is never left to a window that closed under it.
- */
-export const SKEW_COVERED_MS = 11 * 60 * 60_000;
-
 /** A tab reloads for skew at most once in this long, so a mismatch that a reload does not clear cannot loop. */
 export const SKEW_RELOAD_GAP_MS = 60_000;
 
-/** The deployment check runs at most once in this long per tab (`/api/live`, which reads no database). */
+/** The hotfix check runs at most once in this long per tab (`/api/live`, which reads no database). */
 export const SKEW_CHECK_GAP_MS = 5 * 60_000;
 
 /** Whether an error is the browser's or Next's report that this tab's code no longer matches the server's. */
@@ -52,26 +47,25 @@ export function mayReload(read: () => string | null, now: number): boolean {
   return Number.isNaN(at) || now - at >= SKEW_RELOAD_GAP_MS;
 }
 
-/** Whether Skew Protection still serves this tab its own deployment. `loadedAt` and `now` are ms since epoch. */
-export function skewCovered(loadedAt: number, now: number): boolean {
-  return now - loadedAt < SKEW_COVERED_MS;
+/** Whether the live build carries a hotfix this tab's build does not. A build from before levels, or a failed read, has none. */
+export function hotfixDue(mine: number, live: unknown): boolean {
+  return typeof live === "number" && live > mine;
 }
 
-/** What made the reload pending: the server runs another deployment, or a chunk or Server Action of ours already failed. */
-export type SkewCause = "mismatch" | "error";
+/** What made the reload pending: the live build carries a hotfix, or a chunk or Server Action of ours already failed. */
+export type SkewCause = "hotfix" | "error";
 
-/** What the tab is doing that a reload would lose. */
-export type Busy = { editing: boolean; dirtyForm: boolean; held: boolean };
+/** What the tab is doing that a reload would lose. `over`: a sheet, dialog or menu is open over the page. */
+export type Busy = { editing: boolean; dirtyForm: boolean; held: boolean; over: boolean };
 
 /**
- * When a pending skew reload may fire. A route change leaves the page anyway, so it always may. A blur or the
- * moment of detection may only when nothing typed would be lost: no focused field holds text and no field on the
- * page does, and no pick or upload is in flight (`held`). A bare mismatch while Skew Protection covers the tab
- * waits for the route change alone: the tab still works, and a reload would reset the page. A failure that has
- * already happened (`error`) is the safety net and does not wait on coverage.
+ * When a pending skew reload may fire. A route change leaves the page anyway, so it always may. A blur, or the moment
+ * of detection, may only when nothing typed would be lost: no focused field holds text and no field on the page does,
+ * and no pick or upload is in flight (`held`). A hotfix also waits for whatever is open over the page to close; a
+ * failure that has already happened does not, because what is open may be what failed.
  */
-export function mayReloadNow(busy: Busy, trigger: "detected" | "blur" | "route", cause: SkewCause, covered: boolean): boolean {
+export function mayReloadNow(busy: Busy, trigger: "detected" | "blur" | "route", cause: SkewCause): boolean {
   if (trigger === "route") return true;
-  if (cause === "mismatch" && covered) return false;
+  if (cause === "hotfix" && busy.over) return false;
   return !busy.editing && !busy.dirtyForm && !busy.held;
 }

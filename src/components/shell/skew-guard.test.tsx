@@ -1,7 +1,13 @@
+import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { noteNavTarget } from "../../lib/skew/nav-target";
-import { reloadForSkew, retargetReload } from "./skew-guard";
+import { HOTFIX_LEVEL } from "../../lib/skew/hotfix";
+import { SKEW_CHECK_GAP_MS } from "../../lib/skew/skew";
+import { SkewGuard, reloadForSkew, retargetReload } from "./skew-guard";
+
+let path = "/friends";
+vi.mock("next/navigation", () => ({ usePathname: () => path }));
 
 const assign = vi.fn();
 const reload = vi.fn();
@@ -139,5 +145,71 @@ describe("retargetReload", () => {
       stop.mockRestore();
       vi.useRealTimers();
     }
+  });
+});
+
+describe("SkewGuard", () => {
+  const live = vi.fn();
+  const answers = (deploymentId: string, hotfix?: number) => live.mockResolvedValue({ ok: true, json: async () => ({ deploymentId, hotfix }) });
+  const comeBack = async () => {
+    vi.setSystemTime(Date.now() + SKEW_CHECK_GAP_MS);
+    await act(async () => void document.dispatchEvent(new Event("visibilitychange")));
+  };
+  const moveTo = async (ui: ReturnType<typeof render>, to: string) => {
+    vi.setSystemTime(Date.now() + SKEW_CHECK_GAP_MS);
+    path = to;
+    await act(async () => ui.rerender(<SkewGuard deploymentId="d1" />));
+  };
+
+  beforeEach(() => {
+    // A day past the other tests' clock: the last one's reload in flight is long let go.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-10T10:00:00Z") });
+    vi.spyOn(window, "stop").mockImplementation(() => {});
+    retargetReload();
+    path = "/friends";
+    live.mockReset();
+    vi.stubGlobal("fetch", live);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    document.body.innerHTML = "";
+  });
+
+  it("never reloads for a release alone, on a return or a move to another page", async () => {
+    answers("d2", HOTFIX_LEVEL);
+    const ui = render(<SkewGuard deploymentId="d1" />);
+    await comeBack();
+    await moveTo(ui, "/decks");
+    await comeBack();
+    expect(live).toHaveBeenCalledTimes(3);
+    expect(reload).not.toHaveBeenCalled();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("reloads once for a hotfix when the reader comes back", async () => {
+    answers("d2", HOTFIX_LEVEL + 1);
+    render(<SkewGuard deploymentId="d1" />);
+    await comeBack();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("finds a hotfix on a move to another page", async () => {
+    answers("d2", HOTFIX_LEVEL + 1);
+    const ui = render(<SkewGuard deploymentId="d1" />);
+    await moveTo(ui, "/decks");
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("holds a hotfix under an open sheet, and takes it on the next return", async () => {
+    answers("d2", HOTFIX_LEVEL + 1);
+    const sheet = document.body.appendChild(document.createElement("div"));
+    sheet.setAttribute("role", "dialog");
+    render(<SkewGuard deploymentId="d1" />);
+    await comeBack();
+    expect(reload).not.toHaveBeenCalled();
+    sheet.remove();
+    await comeBack();
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 });

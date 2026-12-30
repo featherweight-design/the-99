@@ -1,6 +1,5 @@
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SKEW_COVERED_MS } from "../../lib/skew/skew";
 import { RETURN_REFRESH_GAP_MS, RefreshOnReturn } from "./refresh-on-return";
 
 const refresh = vi.fn();
@@ -97,11 +96,11 @@ describe("RefreshOnReturn", () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
-  it("leaves a reload for a new build to SkewGuard once Skew Protection no longer covers the tab", async () => {
+  it("asks for its own build, and leaves the page alone once another one answers", async () => {
     render(<RefreshOnReturn deploymentId="d1" />);
     live.mockResolvedValue(answers("d2"));
-    vi.setSystemTime(performance.timeOrigin + SKEW_COVERED_MS + 1);
     await comeBack();
+    expect(live).toHaveBeenCalledWith("/api/live", expect.objectContaining({ headers: { "x-deployment-id": "d1" } }));
     expect(refresh).not.toHaveBeenCalled();
     live.mockResolvedValue(answers("d1"));
     await comeBack();
