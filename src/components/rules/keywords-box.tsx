@@ -7,7 +7,7 @@ import { RulesLine } from "../cards/oracle-text";
 import { RuleNumber } from "../cards/card-rules";
 import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../decks/deck-box";
 import { PageMark, LoreMark } from "../ui/empty-marks";
-import { SearchIcon } from "../ui/search-icon";
+import { SearchField } from "../ui/text-field";
 
 const copy = rulesCopy.page;
 
@@ -19,11 +19,8 @@ export function Keywords() {
     <DeckBox className="!mt-0">
       <DeckBoxBand title={copy.tabs.keywords} count={rows.length} />
       <div className="px-[14px] pt-[14px] md:px-[16px]">
-        <label className="flex h-[44px] items-center gap-[10px] rounded-[10px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--bg)] px-[13px] text-[color:var(--fg-muted)]">
-          <SearchIcon />
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={copy.search} aria-label={copy.search}
-            className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[16px] text-[color:var(--fg)] outline-none placeholder:text-[color:var(--fg-muted)] md:text-[14.5px]" />
-        </label>
+        <SearchField containerClassName="h-[44px] gap-[10px] rounded-[10px] bg-[color:var(--bg)] px-[13px]" className="text-[16px] placeholder:text-[color:var(--fg-muted)] [@media(pointer:fine)]:md:text-[14.5px]"
+          value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ("")} placeholder={copy.search} aria-label={copy.search} />
       </div>
       {rows.length > 0 ? (
         <dl className="m-0 px-[14px] pb-[4px] pt-[6px] md:px-[16px]">
