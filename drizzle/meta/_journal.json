@@ -2325,6 +2325,13 @@
       "when": 1798602100273,
       "tag": "0334_card_rulings",
       "breakpoints": true
+    },
+    {
+      "idx": 335,
+      "version": "7",
+      "when": 1798611668282,
+      "tag": "0335_stack_guide_flag",
+      "breakpoints": true
     }
   ]
 }

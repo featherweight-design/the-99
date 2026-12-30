@@ -24,13 +24,14 @@ describe("the feature posts", () => {
 
   it("has a file for every picture at both widths, and no size for one no post draws", () => {
     for (const id of Object.keys(SHOTS)) for (const w of ["p", "d"]) expect(existsSync(`public/news/${id}-${w}.webp`), `${id}-${w}`).toBe(true);
-    expect(Object.keys(SHOTS).sort()).toEqual(ALL_POSTS.flatMap((p) => p.steps.map((s) => s.shot)).sort());
+    expect(Object.keys(SHOTS).sort()).toEqual(ALL_POSTS.flatMap((p) => p.steps.flatMap((s) => ("shot" in s ? [s.shot] : []))).sort());
   });
 
   it("leaves out a post whose feature is off, and draws one with no switch either way", () => {
     const off = livePosts(env({})).map((p) => p.id);
     expect(off).not.toContain("strategies");
     expect(off).not.toContain("lore");
+    expect(off).not.toContain("rules");
     expect(off).toContain("scan");
     expect(livePosts(env({ STRATEGY_IDEAS_ENABLED: "true" }))[0].id).toBe("strategies");
   });

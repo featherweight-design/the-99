@@ -17,12 +17,16 @@ import type { PlaySeat } from "../../../../../lib/tracker/seat";
 import { tableRoster } from "../../../../../lib/social/rule-zero-result";
 import { loadClosedTableWith, loadTableWith } from "../../../../../lib/social/rule-zero-table";
 import { logGameHref } from "../../../../../lib/rule-zero/table-view";
+import { requestFlags } from "../../../../../lib/flags/request";
+import { stackGuideEnabled } from "../../../../../lib/rules/stack-flag";
+import { searchStackCards } from "../../../../play/stack-actions";
 import { PlaySurface } from "../../../../../components/tracker/play-surface";
 import { TablePlay } from "../../../../../components/tracker/table-play";
 
 export default async function PlayPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const userId = await requireUserId();
   const { id } = await params;
+  const stackSearch = stackGuideEnabled(await requestFlags(userId)) ? searchStackCards : undefined;
   // The Last game card's Undo (U5) opens the play surface to undo the game this device holds.
   const undoNow = (await searchParams).undo === "1";
   const again = (await searchParams).again === "1";
@@ -51,6 +55,7 @@ export default async function PlayPage({ params, searchParams }: { params: Promi
           podName={closed.podName}
           closed={{ by: how.byYou ? "you" : how.by, at: how.at.getTime() }}
           undoNow={undoNow}
+          stackSearch={stackSearch}
         />
       </div>
     );
@@ -78,7 +83,7 @@ export default async function PlayPage({ params, searchParams }: { params: Promi
   return (
     <div data-full-screen="" className="flex w-full flex-1 flex-col">
       {/* A table with no pod was set from Home (D10 G3), so coming back from play keeps its Home back row. */}
-      <TablePlay tableId={id} roster={night.roster} expiresAt={table.closesAt.getTime()} seats={fits ? seats : null} again={again} undoNow={undoNow} backHref={`/friends/table/${id}${table.podName ? "" : "?from=home"}`} logHref={logGameHref(table)} podName={table.podName} />
+      <TablePlay tableId={id} roster={night.roster} expiresAt={table.closesAt.getTime()} seats={fits ? seats : null} again={again} undoNow={undoNow} stackSearch={stackSearch} backHref={`/friends/table/${id}${table.podName ? "" : "?from=home"}`} logHref={logGameHref(table)} podName={table.podName} />
     </div>
   );
 }

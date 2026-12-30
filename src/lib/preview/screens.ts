@@ -78,7 +78,9 @@ export const DRAWN = {
   dataDown: { states: ["synergy", "availability", "allDown", "precons"] },
   report: { states: ["form", "sent", "failed"] },
   // Every one is drawn whatever is switched on, so its words can be rewritten before its feature is out.
-  newPosts: { states: ["postStrategies", "postYours", "postLore", "postWins", "postGuided", "postTrades", "postTracker", "postChanges", "postScan"] },
+  newPosts: { states: ["postRules", "postStrategies", "postYours", "postLore", "postWins", "postGuided", "postTrades", "postTracker", "postChanges", "postScan"] },
+  // Its row in the tracker's Menu is edited on the tracker. A press does nothing on this page, so every choice is drawn at once.
+  stackGuide: { states: ["stackEmpty", "stackPlayed", "stackPassed", "stackTriggers", "stackSplit", "stackResolved", "stackSpecial", "stackLeft", "stackCleared", "stackAdd", "stackAddMore", "stackOrder", "stackRespond", "stackKeywords", "stackHow", "stackExample", "stackTab"] },
   newAround: { states: ["postList", "postHome", "postAbout"] },
   deleteAccount: { states: ["confirm", "failed", "password", "wrongPassword", "code", "wrongCode", "google", "deleted"] },
 } as const satisfies Partial<Record<ScreenName, Drawn>>;
@@ -100,7 +102,7 @@ const LINKED = {
 } as const satisfies Partial<Record<ScreenName, readonly (readonly [StateName, string])[]>>;
 
 export const GROUPS: readonly { name: GroupName; screens: readonly (DrawnScreen | keyof typeof LINKED)[] }[] = [
-  { name: "flagged", screens: ["newPosts", "newAround", "openSignUp", "openHome", "release"] },
+  { name: "flagged", screens: ["newPosts", "newAround", "stackGuide", "openSignUp", "openHome", "release"] },
   { name: "signedOut", screens: ["signIn", "joinFriend", "joinStore", "signUpInvite", "inviteOnly", "friendLinkOut", "friendLinkIn", "publicBox"] },
   { name: "empty", screens: ["homeNew", "homeNoDecks", "collectionEmpty", "commandersEmpty", "decksEmpty", "setsEmpty", "historyEmpty", "wishlistEmpty", "shoppingEmpty", "friendsEmpty"] },
   { name: "emails", screens: ["inviteEmail", "codeEmail", "launchEmail", "reportEmail"] },

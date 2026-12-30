@@ -6,13 +6,14 @@
 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { stackGuideCopy } from "../../lib/copy/stack-guide";
 import { trackerCopy } from "../../lib/copy/tracker";
 import { personAttrs, type PersonParts } from "../../lib/person-name";
 import type { Rect } from "../../lib/tracker/layouts";
 import type { DayNight } from "../../lib/tracker/engine";
 import { FadingImg } from "../ui/hydrated-art";
 import { type DieKind, warmDice } from "./dice";
-import { CoinIcon, D20Icon, D6Icon, DoorIcon, EndTurnIcon, HelpIcon, InitiativeIcon, MonarchIcon, MoonIcon, MoreIcon, SunIcon, UndoIcon } from "./icons";
+import { CoinIcon, D20Icon, D6Icon, DoorIcon, EndTurnIcon, HelpIcon, InitiativeIcon, MonarchIcon, MoonIcon, MoreIcon, StackIcon, SunIcon, UndoIcon } from "./icons";
 
 const copy = trackerCopy.strip;
 const diceCopy = trackerCopy.dice;
@@ -42,6 +43,7 @@ export function Spine({
   onUndo,
   onMenu,
   onGuide,
+  onRules,
 }: {
   rect: Rect;
   canvas: { w: number; h: number };
@@ -65,6 +67,8 @@ export function Spine({
   onMenu: () => void;
   /** The Menu's What's what row: the play surface closes the Menu and opens the guide. Absent, there is no row. */
   onGuide?: () => void;
+  /** The Menu's Rules row (the stack guide). Absent while its switch is off, and there is no row. */
+  onRules?: () => void;
 }) {
   const column = rect.h > rect.w;
   const [dice, setDice] = useState(false);
@@ -100,12 +104,13 @@ export function Spine({
     setPin((p) => (p.dx === dx && p.dy === dy ? p : { dx, dy }));
   }, [menu, turns]);
   const guideItem = useRef<HTMLButtonElement>(null);
+  const rulesItem = useRef<HTMLButtonElement>(null);
   // The Menu takes focus to its row on open, hands it back to Menu on close, and closes on Esc.
   const wasOpen = useRef(false);
   // Pressing the guide row closes the Menu, but focus belongs to the guide that opens, not back to the Menu button.
   const guiding = useRef(false);
   useEffect(() => {
-    if (menu) (guideItem.current ?? moreMenu.current?.querySelector<HTMLElement>("[role^=menuitem]"))?.focus();
+    if (menu) (rulesItem.current ?? guideItem.current ?? moreMenu.current?.querySelector<HTMLElement>("[role^=menuitem]"))?.focus();
     else if (wasOpen.current && !guiding.current) moreButton.current?.focus();
     guiding.current = false;
     wasOpen.current = menu;
@@ -273,6 +278,25 @@ export function Spine({
                 style={{ marginLeft: moreShift.dx + pin.dx, ...(below ? { marginTop: pin.dy } : { marginBottom: -moreShift.dy - pin.dy }) }}
                 data-testid="strip-menu-pop"
               >
+                {onRules ? <button
+                  ref={rulesItem}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    guiding.current = true;
+                    onRules();
+                  }}
+                  className="mb-2 flex min-h-[64px] w-full items-center gap-3 rounded-[10px] bg-[color:var(--surface)] py-2 pl-2 pr-3.5 text-left outline-offset-2 motion-safe:transition-transform motion-safe:duration-75 motion-safe:active:scale-[.98]"
+                  data-testid="strip-menu-rules"
+                >
+                  <span aria-hidden className="grid size-[44px] shrink-0 place-items-center rounded-full bg-[color:var(--elevated)] text-[color:var(--fg-body)] shadow-[inset_0_0_0_1px_var(--border-strong)]">
+                    <StackIcon size={22} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[15px] leading-[1.3] font-semibold text-[color:var(--fg)]">{stackGuideCopy.menuRow}</span>
+                    <span className="mt-0.5 block text-[12.5px] leading-[1.4] text-[color:var(--fg-muted)]">{stackGuideCopy.menuLine}</span>
+                  </span>
+                </button> : null}
                 {onGuide ? <button
                   ref={guideItem}
                   type="button"

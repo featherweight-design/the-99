@@ -3,7 +3,9 @@ export const rulesCopy = {
   page: {
     title: "Rules",
     line: "What a keyword means and what changed in brackets and bans.",
-    tabs: { keywords: "Keywords", changes: "Brackets and bans" },
+    /** Once the stack guide is on (`STACK_GUIDE_ENABLED`), with its tab. */
+    lineStack: "What a keyword means, how the stack works, and what changed in brackets and bans.",
+    tabs: { keywords: "Keywords", stack: "The stack", changes: "Brackets and bans" },
     tabsAria: "Rules",
     /** The ⓘ beside the title (Hugh, 2026-12-29: a tip people open, never a banner). */
     ai: {
@@ -12,6 +14,9 @@ export const rulesCopy = {
       text: "Keywords and rulings are Magic’s own words. Brackets come from Wizards’ rules, checked against the cards in your deck.",
       link: "AI policy",
     },
+    /** The stack's tab (the stack guide). */
+    stack: { example: "See an example", line: "One turn at a table of four. Press Next to see who can act and what happens first.", how: "How the stack works" },
+    guide: { lead: "In the middle of a game?", text: "Open Rules in the life tracker’s Menu. It keeps the stack and says who can act.", press: "Life tracker ›" },
     search: "Search keywords",
     source: "Definitions are the reminder text printed on Magic cards. A cost or number is the one from the card named beside it.",
     rulings: "Looking for a card’s rulings? They’re in its details.",

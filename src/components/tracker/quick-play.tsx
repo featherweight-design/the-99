@@ -30,6 +30,7 @@ import { discardGame, heldGame, playTableId } from "../../lib/tracker/storage";
 import { writeTableGuests } from "../../lib/tracker/table-guests";
 import { mirrorUrl } from "../../lib/url/mirror";
 import { PlaySurface } from "./play-surface";
+import type { StackSearch } from "./stack-guide";
 import { local } from "./use-game";
 import { WhoSheet, type DoneOutcome, type SeatPick, type SheetDeck, type SheetFriend } from "./who-sheet";
 
@@ -52,6 +53,7 @@ export function QuickPlay({
   pods = NO_PODS,
   undoNow = false,
   from = "direct",
+  stackSearch,
 }: {
   /** The account's one-way marker (`playMarker`): the held game's key on this device. */
   marker: string;
@@ -68,6 +70,8 @@ export function QuickPlay({
   undoNow?: boolean;
   /** Where the reader came from, from /play's `?from=`: only the engagement registry's closed values reach an event. */
   from?: (typeof TRACKER_START_FROM)[number];
+  /** Card search for the stack guide; absent while its switch is off. */
+  stackSearch?: StackSearch;
 }) {
   const router = useRouter();
   const tableId = playTableId(marker);
@@ -185,6 +189,7 @@ export function QuickPlay({
         logHref={null}
         podName=""
         undoNow={undoNow}
+        stackSearch={stackSearch}
         quick={{ from, onPlayers: () => setAsking(true), onNewGame: startOver, table: opened.server?.table, logHref: playLogHref }}
       />
       </div>

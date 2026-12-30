@@ -323,7 +323,7 @@ function measure(root: HTMLElement, canvas: HTMLElement, tablet: boolean): Plan 
   return { cards, pins, labels, targets, leaders };
 }
 
-export function WhatsWhat({ canvas, device, onClose }: { canvas: React.RefObject<HTMLElement | null>; device: Device; onClose: () => void }) {
+export function WhatsWhat({ canvas, device, rules = false, onClose }: { canvas: React.RefObject<HTMLElement | null>; device: Device; /** Rules (the stack guide) is in the Menu, so its line says so. */ rules?: boolean; onClose: () => void }) {
   const tablet = device === "tablet";
   const root = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -387,7 +387,8 @@ export function WhatsWhat({ canvas, device, onClose }: { canvas: React.RefObject
   const nameSize = tablet ? "text-[16px]" : "text-[15px]";
   const lineSize = tablet ? "text-[14px] leading-[1.35]" : "text-[13px] leading-[1.35]";
   const surface = "absolute rounded-[10px] bg-[color:var(--elevated)] shadow-[0_12px_30px_rgba(0,0,0,.45),inset_0_0_0_1px_var(--border-strong)]";
-  const pick = (id: Id) => copy[id][tablet ? 1 : 2];
+  const words = (id: Id) => (rules && id === "menu" ? copy.menuRules : copy[id]);
+  const pick = (id: Id) => words(id)[tablet ? 1 : 2];
   const pinCls = (tablet ? "size-[26px] text-[14px]" : "size-[22px] text-[12px]") + " grid shrink-0 place-items-center rounded-full bg-[color:var(--accent)] font-mono font-semibold text-[color:var(--bg)] shadow-[0_0_0_2px_var(--elevated)]";
 
   const K = card(tablet);
@@ -419,7 +420,7 @@ export function WhatsWhat({ canvas, device, onClose }: { canvas: React.RefObject
         <span aria-hidden className={pinCls}>
           {n}
         </span>
-        <span className={"font-semibold text-[color:var(--fg)] " + nameSize}>{copy[id][0]}</span>
+        <span className={"font-semibold text-[color:var(--fg)] " + nameSize}>{words(id)[0]}</span>
       </span>
       <span className={"mt-1 block text-[color:var(--fg-body)] " + lineSize}>{pick(id)}</span>
     </>
@@ -430,7 +431,7 @@ export function WhatsWhat({ canvas, device, onClose }: { canvas: React.RefObject
       <span aria-hidden className={pinCls + " float-left mr-2 mt-px"}>
         {n}
       </span>
-      <span className="font-semibold text-[color:var(--fg)]">{copy[id][0]}</span> {pick(id)}
+      <span className="font-semibold text-[color:var(--fg)]">{words(id)[0]}</span> {pick(id)}
     </span>
   );
   const introBlock = (
@@ -529,7 +530,7 @@ export function WhatsWhat({ canvas, device, onClose }: { canvas: React.RefObject
             className={surface + " px-3 py-2"}
             style={box ? { left: box.x, top: box.y, width: box.w } : { visibility: "hidden", left: 0, top: 0, width: tablet ? 210 : 150 }}
           >
-            <span className={"block font-semibold text-[color:var(--fg)] " + nameSize}>{copy[id][0]}</span>
+            <span className={"block font-semibold text-[color:var(--fg)] " + nameSize}>{words(id)[0]}</span>
             <span className={"mt-0.5 block text-[color:var(--fg-body)] " + lineSize}>{pick(id)}</span>
           </div>
         );

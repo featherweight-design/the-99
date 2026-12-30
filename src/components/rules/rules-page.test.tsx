@@ -29,6 +29,18 @@ describe("RulesPage", () => {
     expect(window.location.search).toBe("?tab=changes");
   });
 
+  it("has the stack's tab only while its switch is on, at its own address", () => {
+    const { rerender } = render(<RulesPage changes={<p>changes</p>} />);
+    expect(screen.queryByRole("tab", { name: copy.tabs.stack })).toBeNull();
+    expect(screen.getByText(copy.line)).toBeTruthy();
+    rerender(<RulesPage stack changes={<p>changes</p>} />);
+    expect(screen.getByText(copy.lineStack)).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: copy.tabs.stack }));
+    expect(window.location.search).toBe("?tab=stack");
+    expect(screen.getByTestId("example-next")).toBeTruthy();
+    expect(screen.getByText(copy.guide.lead).closest("a")!.getAttribute("href")).toBe("/play");
+  });
+
   it("says where AI isn't used only when someone opens the tip, with the way to the AI policy", () => {
     render(<RulesPage changes={<p>changes</p>} />);
     expect(screen.queryByText(copy.ai.lead)).toBeNull();
