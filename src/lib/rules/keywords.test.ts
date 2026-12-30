@@ -45,6 +45,23 @@ describe("keywordsOnCard", () => {
     expect(text(["Kicker"], `Kicker—Sacrifice two lands. (${own})`)).toBe(own);
   });
 
+  it("finds an action in the form the card uses, and keeps its own text only when it is close", () => {
+    const held = (name: string) => KEYWORDS.find((k) => k.name === name)!.text;
+    const own = "Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.";
+    expect(text(["Scry"], `When this creature enters, scry 2. (${own})`)).toBe(own);
+    expect(names(["Fight", "Trample"], "Trample\nWhen this creature enters, it fights target creature.")).toEqual(["Trample", "Fight"]);
+    expect(names(["Goad", "Flying"], "Flying\nEach creature that is goaded gets +1/+0.")).toEqual(["Flying", "Goad"]);
+    // A Clue's text is not what Mill means.
+    expect(text(["Mill"], "Mill two cards, then investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")")).toBe(held("Mill"));
+  });
+
+  it("shows Partner with alone, not Partner beside it, and a partner whose name has a comma", () => {
+    const own = "When this creature enters, target player may put Okaun into their hand from their library, then shuffle.";
+    const shown = keywordsOnCard(["Partner", "Partner with"], `Partner with Okaun, Eye of Chaos (${own})`);
+    expect(shown.map((k) => [k.name, k.text])).toEqual([["Partner with", own]]);
+    expect(names(["Partner"], "Partner (You can have two commanders if both have partner.)")).toEqual(["Partner"]);
+  });
+
   it("holds each keyword once, with its number in the rules", () => {
     expect(new Set(KEYWORDS.map((k) => k.name)).size).toBe(KEYWORDS.length);
     for (const k of KEYWORDS) expect(k.rule).toMatch(/^70[12]\.\d+$/);
