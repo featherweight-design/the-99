@@ -28,4 +28,12 @@ describe("RulesPage", () => {
     fireEvent.click(screen.getByRole("tab", { name: copy.tabs.changes }));
     expect(window.location.search).toBe("?tab=changes");
   });
+
+  it("says where AI isn't used only when someone opens the tip, with the way to the AI policy", () => {
+    render(<RulesPage changes={<p>changes</p>} />);
+    expect(screen.queryByText(copy.ai.lead)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: copy.ai.aria }));
+    expect(screen.getByText(copy.ai.lead)).toBeTruthy();
+    expect(screen.getByText(copy.ai.link).closest("a")!.getAttribute("href")).toBe("/ai");
+  });
 });

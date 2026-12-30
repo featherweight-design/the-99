@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { aiUseCopy as c } from "../../lib/copy/ai-use";
-import { AiLabel } from "./ai-label";
+import { AiLabel, InfoLinkTip } from "./ai-label";
 
 afterEach(cleanup);
 // By its words, not its role: jsdom has no `showPopover`, and its stylesheet hides a `popover` that was never shown. The panel is
@@ -76,5 +76,18 @@ describe("AiLabel", () => {
     fireEvent.click(button);
     fireEvent.pointerDown(away);
     expect(link()).toBeNull();
+  });
+});
+
+describe("InfoLinkTip", () => {
+  it("shows nothing until it's pressed, then its words and its link", () => {
+    render(<InfoLinkTip name="why-name" words="tip-words" href="/somewhere" link="tip-link" />);
+    const button = screen.getByRole("button", { name: "why-name" });
+    expect(screen.queryByText(/tip-words/)).toBeNull();
+    fireEvent.click(button);
+    expect(screen.getByText(/tip-words/)).toBeTruthy();
+    expect(screen.getByText("tip-link").closest("a")!.getAttribute("href")).toBe("/somewhere");
+    fireEvent.click(button);
+    expect(screen.queryByText(/tip-words/)).toBeNull();
   });
 });
