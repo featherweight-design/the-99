@@ -687,7 +687,7 @@ async function readFits(c: ReadCase, meter: Meter): Promise<Omit<Result, "arm" |
   const nameOf = new Map([l.inputs.card, ...l.inputs.decks.flatMap((d) => [...d.commanders, ...d.list])].map((k) => [k.oracleId, k.name]));
   const leads = new Map(l.inputs.decks.map((d) => [d.deckId, d.commanders.map((k) => k.name).join(" & ")]));
   const kept = v.picks.map((p) => ({ card: `${l.inputs.card.name} into ${leads.get(p.deckId)}`, reason: p.parts.map((x) => ("card" in x ? `[[${nameOf.get(x.card)}]]` : "quote" in x ? `"${x.quote}"` : x.text)).join("") }));
-  return { looks: [], adds: kept, cuts: [], drops: Object.entries(v.drops).map(([why, n]) => `${why}: ${n}`), weighed: (outcome.value.weighed ?? []).map((w) => `${leads.get(prompt.deckOf.get(w.deck) ?? "")} [${w.fit}] ${w.here}`), outcome: `${v.outcome}, ${kept.length} of ${l.inputs.candidates.length} decks` };
+  return { looks: [], adds: kept, cuts: [], drops: Object.entries(v.drops).map(([why, n]) => `${why}: ${n}`), weighed: [`wants: ${outcome.value.wants}`, ...(outcome.value.weighed ?? []).map((w) => `${leads.get(prompt.deckOf.get(w.deck) ?? "")} [${w.fit}] ${w.here}`)], outcome: `${v.outcome}, ${kept.length} of ${l.inputs.candidates.length} decks` };
 }
 
 let failures = 0;
