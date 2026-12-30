@@ -118,9 +118,9 @@ const REAL_FITS: ReadonlySet<string> = new Set(["commander", "several", "better"
 
 export const fitsReadSchema = z.object({
   /** What a deck has to have for the card to do more than usual, written before any deck is judged by it. */
-  wants: z.string().optional(),
+  wants: z.string(),
   /** Every candidate, weighed before any is picked: asked for the picks alone, the model passed over decks and argued for weak ones. */
-  weighed: z.array(z.object({ deck: z.string(), here: z.string(), fit: z.enum(FITS) })).optional(),
+  weighed: z.array(z.object({ deck: z.string(), here: z.string(), fit: z.enum(FITS) })),
   // Unbounded, as Help me choose's: a sixth pick or a long sentence must not fail the whole reply.
   picks: z.array(z.object({
     deck: z.string(),
@@ -130,7 +130,9 @@ export const fitsReadSchema = z.object({
     cites: z.array(z.object({ key: z.string(), job: z.enum(FITS_READ_JOBS) })),
   })),
 });
-export type FitsReadReply = z.infer<typeof fitsReadSchema>;
+type AskedReply = z.infer<typeof fitsReadSchema>;
+/** The reply as the validator takes it. The model must weigh the decks; the stand-in read and the tests, which call no model, need not. */
+export type FitsReadReply = Pick<AskedReply, "picks"> & Partial<AskedReply>;
 
 export const FITS_READ_RULES = [
   "You help a Magic: The Gathering Commander player see which of their decks a card actually serves, and how.",
@@ -272,7 +274,7 @@ export type FitsDropReason =
    *  keywords lack it (lock 2, the Overview's `keyword_not_on_card` rule). */
   | "jobMismatch" | "keywordClaim"
   | "tooMany"
-  /** The reply's own weighing says the deck is no real fit. Left out as if never named. */
+  /** The reply weighed its decks, and not this one as a real fit. Left out as if never named, so it is not in `returned` either. */
   | "weakFit";
 
 export type FitsSentencePart = { text: string } | { card: string } | { quote: string };
@@ -289,7 +291,8 @@ export type FitsPick = {
  * validation, which is a failed read (refunded, never stored as a no-fit).
  */
 export type FitsReadOutcome = "picks" | "noFit" | "failed";
-export type FitsReadValidated = { outcome: FitsReadOutcome; picks: FitsPick[]; drops: Partial<Record<FitsDropReason, number>> };
+/** `returned`: how many decks the reply put forward as real fits, what a thin read is measured against (`readRefunds`). */
+export type FitsReadValidated = { outcome: FitsReadOutcome; picks: FitsPick[]; returned: number; drops: Partial<Record<FitsDropReason, number>> };
 
 const CARD_TOKEN = /\{(C\d+)\}/g;
 /** A phrase in straight or curly double quotes. */
@@ -367,8 +370,9 @@ export function validFitsRead(args: {
   const seen = new Set<string>();
   const picks: FitsPick[] = [];
 
-  const weak = new Set((reply.weighed ?? []).filter((w) => !REAL_FITS.has(w.fit)).map((w) => w.deck.trim()));
-  const offered = reply.picks.filter((p) => !weak.has(p.deck.trim()));
+  const real = reply.weighed && new Set(reply.weighed.filter((w) => REAL_FITS.has(w.fit)).map((w) => w.deck.trim()));
+  // A key that was never shown is left to `check`, which counts it as the invention it is.
+  const offered = reply.picks.filter((p) => !real || real.has(p.deck.trim()) || !prompt.deckOf.has(p.deck.trim()));
   for (let i = offered.length; i < reply.picks.length; i++) drop("weakFit");
   for (const p of offered) {
     const fail = check(p);
@@ -378,7 +382,7 @@ export function validFitsRead(args: {
     picks.push(fail);
   }
   const outcome: FitsReadOutcome = picks.length > 0 ? "picks" : offered.length === 0 ? "noFit" : "failed";
-  return { outcome, picks, drops };
+  return { outcome, picks, returned: offered.length, drops };
 
   function check(p: FitsReadReply["picks"][number]): FitsPick | FitsDropReason {
     // 1. A deck the call was shown, a candidate, once.

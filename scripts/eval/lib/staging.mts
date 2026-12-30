@@ -2,14 +2,14 @@ import { requireEnv } from "../../lib/env.mjs";
 import { assertScratchBranch } from "../../lib/scratch-branch.mjs";
 
 /**
- * The harness's one database: STAGING, READ-ONLY (AGENTS.md: measure on staging, mutate on
+ * The harness's one database: STAGING, or a named scratch branch of it, READ-ONLY (AGENTS.md: measure on staging, mutate on
  * local-dev; this lane writes to no database at all).
  *
  * Read-only is enforced twice, and neither half trusts the URL:
  *  - every pooled connection runs `set default_transaction_read_only = on` before it is handed
  *    out, so a write anywhere in the imported app code fails instead of landing;
  *  - before anything else runs, the database is asked which Neon branch it is and whether the
- *    setting took, and the harness refuses to start unless it is staging and read-only.
+ *    setting took, and the harness refuses to start unless it is the one asked for and read-only.
  *
  * `env.mjs` overrides DATABASE_URL from `.env` (local-dev), so the staging URL is assigned AFTER
  * it loads, and `src/db` — which reads DATABASE_URL at module scope — is imported dynamically

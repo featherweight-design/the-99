@@ -194,7 +194,7 @@ export async function pressFitsRead(
       await finishFitsRead(started, { status: "failed", errorClass }, billed, deps.now());
     } else {
       const v = validFitsRead({ reply: outcome.value, prompt, inputs });
-      const returned = outcome.value.picks.length;
+      const { returned } = v;
       if (v.outcome === "failed") {
         await finishFitsRead(started, { status: "failed", errorClass: "ungrounded", returned, drops: v.drops }, billed, deps.now());
       } else {

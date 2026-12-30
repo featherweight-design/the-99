@@ -194,7 +194,14 @@ describe("a deck the reply weighed as no real fit", () => {
   };
   it("is left out, and a read that named no other found no fit rather than failed", () => {
     expect(weigh({ D1: "several" }, [pick()]).outcome).toBe("picks");
-    expect(weigh({ D1: "anywhere" }, [pick()])).toEqual({ outcome: "noFit", picks: [], drops: { weakFit: 1 } });
+    expect(weigh({ D1: "anywhere" }, [pick()])).toEqual({ outcome: "noFit", picks: [], returned: 0, drops: { weakFit: 1 } });
+  });
+  it("is left out when it was never weighed, and a deck never shown is still an invention", () => {
+    expect(weigh({ D2: "several" }, [pick()]).drops).toEqual({ weakFit: 1 });
+    expect(weigh({ D1: "several" }, [pick({ deck: "D9" })])).toMatchObject({ outcome: "failed", drops: { unknownDeck: 1 } });
+  });
+  it("does not count toward a thin read, which would refund a sound one", () => {
+    expect(weigh({ D1: "several", D2: "anywhere" }, [pick(), pick({ deck: "D2" })])).toMatchObject({ returned: 1, drops: { weakFit: 1 } });
   });
 });
 

@@ -4,7 +4,7 @@
  * whatever code is checked out. Run it once on main and once on a branch (`Tuning compare` workflow, `ref` = the arm), and read the two
  * reports side by side. Hugh, 2026-12-24: a change to either tool is compared on past requests before it goes live.
  *
- * READS staging only, through `connectStaging` (read-only, refused anywhere else). The Suggested changes decks are the
+ * READS staging, or a scratch branch of it named with `--scratch`, through `connectStaging` (read-only, refused anywhere else). The Suggested changes decks are the
  * guided eval's clones (`guided/clone.mts`), with each request's focus, limits and bracket set in memory, and the overview
  * and description of the older "HD" copy of the same deck standing in for the ones the clone has none of. Nothing is
  * written to any database.
