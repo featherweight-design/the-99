@@ -38,6 +38,8 @@ const REQUIRED: Record<BulkType, readonly string[]> = {
     // is required here; its keys are checked below, because an object that lost `usd` still passes `in`.
     "prices",
   ],
+  // Card details draw these word for word, and only Wizards' own (`source`).
+  rulings: ["oracle_id", "source", "published_at", "comment"],
 };
 
 /** The price keys the TCGplayer store pass reads. Each may be null on a healthy entry; only the key must exist. */
@@ -102,7 +104,7 @@ async function run(type: BulkType): Promise<string[]> {
 }
 
 async function main(): Promise<void> {
-  // Both types are checked even when the first fails, so one alert reports the whole picture.
+  // Every type is checked even when one fails, so one alert reports the whole picture.
   const results = await Promise.all((Object.keys(REQUIRED) as BulkType[]).map(check));
   const failures = results.flat();
 

@@ -6,7 +6,7 @@ import { createGunzip } from "node:zlib";
 import { fetchDir, fetchedPath, readFetchedJson } from "../catalog/fetch-dir";
 import { SCRYFALL_HEADERS } from "./http";
 
-export type BulkType = "oracle_cards" | "default_cards";
+export type BulkType = "oracle_cards" | "default_cards" | "rulings";
 
 export type BulkIndex = {
   jsonlDownloadUri: string;
