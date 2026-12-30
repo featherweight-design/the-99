@@ -193,8 +193,8 @@ describe("CheckInForm", () => {
     fireEvent.click(screen.getByTestId("check-in-rating-3"));
     fireEvent.click(sendButton());
     await waitFor(() => expect(screen.getByTestId("check-in-sent")).toBeTruthy());
-    const heading = screen.getByRole("heading", { name: copy.sentTitle });
-    expect(document.activeElement).toBe(heading);
+    // The heading takes focus in an effect, which can run just after the panel is on screen.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: copy.sentTitle })));
     expect(document.querySelectorAll("[data-check-in-burst]")).toHaveLength(6);
     // Face up on the next frame, then one image named as The 99's card, not by its type line.
     await waitFor(() => expect(screen.getByRole("img", { name: copy.card.aria })).toBeTruthy());
