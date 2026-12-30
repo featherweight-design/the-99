@@ -12,6 +12,7 @@ describe("the target registry", () => {
       "tour:commanders",
       "tour:decks",
       "tour:account",
+      "tour:rules",
       "tour:banner",
       "tour:welcome",
       "tour:friends",

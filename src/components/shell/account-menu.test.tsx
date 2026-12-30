@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { rulesCopy } from "../../lib/copy/rules";
 import { AccountMenu } from "./account-menu";
 import { Report } from "./pending-report";
 import type { ChipState } from "../../lib/payments/chip-rule";
@@ -181,7 +182,7 @@ describe("AccountMenu trigger", () => {
 });
 
 describe("AccountMenu popover", () => {
-  it("renders the identity header and all four items", () => {
+  it("renders the identity header and all five items", () => {
     render(<AccountMenu panel="popover" theme="amonkhet" />);
     fireEvent.click(trigger());
     expect(screen.getByText("Ana Ruiz")).toBeTruthy();
@@ -189,6 +190,7 @@ describe("AccountMenu popover", () => {
     const items = within(screen.getByRole("menu")).getAllByRole("menuitem");
     expect(items.map((i) => i.textContent)).toEqual([
       aboutMenuCopy.label,
+      rulesCopy.ways.menu,
       tourAgainCopy.menu,
       "Settings",
       shellCopy.accountMenu.signOut,
@@ -366,9 +368,11 @@ describe("AccountMenu items", () => {
   it("roves with the arrow keys and wraps in both directions", () => {
     render(<AccountMenu panel="popover" theme="amonkhet" />);
     fireEvent.click(trigger());
-    const [about, tour, settings, signOutItem] = screen.getAllByRole("menuitem");
+    const [about, rules, tour, settings, signOutItem] = screen.getAllByRole("menuitem");
 
     fireEvent.keyDown(about, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(rules);
+    fireEvent.keyDown(rules, { key: "ArrowDown" });
     expect(document.activeElement).toBe(tour);
 
     fireEvent.keyDown(tour, { key: "ArrowDown" });
@@ -500,25 +504,27 @@ describe("AccountMenu admin door (admin STATES D1, D2)", () => {
     render(<AccountMenu panel="popover" theme="amonkhet" />);
     fireEvent.click(trigger());
     expect(screen.queryByRole("menuitem", { name: "Admin" })).toBeNull();
-    expect(screen.getAllByRole("menuitem")).toHaveLength(4);
+    expect(screen.getAllByRole("menuitem")).toHaveLength(5);
   });
 
   it.each(["popover", "sheet"] as const)("puts Admin after Settings and before Sign out in the %s", (panel) => {
     render(<AccountMenu panel={panel} theme="amonkhet" adminDoor adminEnv="production" />);
     fireEvent.click(trigger());
     const items = screen.getAllByRole("menuitem");
-    expect(items.map((i) => i.getAttribute("href") ?? i.textContent)).toEqual(["/about", "/?tour=1", "/settings", "/admin", shellCopy.accountMenu.signOut]);
+    expect(items.map((i) => i.getAttribute("href") ?? i.textContent)).toEqual(["/about", "/rules", "/?tour=1", "/settings", "/admin", shellCopy.accountMenu.signOut]);
     // The environment rides at the row's end, hidden from its name: the page head says it.
     const admin = screen.getByRole("menuitem", { name: "Admin" });
     const env = within(admin).getByText("production");
     expect(env).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("roves through five rows and wraps", () => {
+  it("roves through six rows and wraps", () => {
     render(<AccountMenu panel="popover" theme="amonkhet" adminDoor adminEnv="staging" />);
     fireEvent.click(trigger());
-    const [about, tour, settings, admin, signOutItem] = screen.getAllByRole("menuitem");
+    const [about, rules, tour, settings, admin, signOutItem] = screen.getAllByRole("menuitem");
     fireEvent.keyDown(about, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(rules);
+    fireEvent.keyDown(rules, { key: "ArrowDown" });
     expect(document.activeElement).toBe(tour);
     fireEvent.keyDown(tour, { key: "ArrowDown" });
     expect(document.activeElement).toBe(settings);
@@ -555,7 +561,7 @@ describe("AccountMenu Settings row (menu and Home)", () => {
     render(<AccountMenu panel={panel} theme="amonkhet" adminDoor adminEnv="production" />);
     fireEvent.click(trigger());
     const items = screen.getAllByRole("menuitem");
-    expect(items.map((i) => i.getAttribute("href") ?? i.textContent)).toEqual(["/about", "/?tour=1", "/settings", "/admin", shellCopy.accountMenu.signOut]);
+    expect(items.map((i) => i.getAttribute("href") ?? i.textContent)).toEqual(["/about", "/rules", "/?tour=1", "/settings", "/admin", shellCopy.accountMenu.signOut]);
     expect(screen.getByRole("menuitem", { name: "Settings" })).toHaveAttribute("href", "/settings");
     expect(screen.queryByRole("menuitem", { name: "Friends" })).toBeNull();
   });
@@ -565,7 +571,7 @@ describe("AccountMenu Settings row (menu and Home)", () => {
       const { unmount } = render(<AccountMenu panel="popover" theme="amonkhet" adminDoor={admin} adminEnv="staging" />);
       fireEvent.click(trigger());
       const items = screen.getAllByRole("menuitem");
-      expect(items).toHaveLength(admin ? 5 : 4);
+      expect(items).toHaveLength(admin ? 6 : 5);
       for (let i = 0; i < items.length; i++) {
         fireEvent.keyDown(items[i], { key: "ArrowDown" });
         expect(document.activeElement).toBe(items[(i + 1) % items.length]);
@@ -656,12 +662,12 @@ describe("AccountMenu credit chip (M1b)", () => {
 });
 
 describe("AccountMenu Take the tour row (discovery R3·2)", () => {
-  it.each(["popover", "sheet"] as const)("puts Take the tour directly under About in the %s, drawn as that row is", (panel) => {
+  it.each(["popover", "sheet"] as const)("puts Take the tour under About and Rules in the %s, drawn as that row is", (panel) => {
     render(<AccountMenu panel={panel} theme="amonkhet" adminDoor adminEnv="production" />);
     fireEvent.click(trigger());
     const items = screen.getAllByRole("menuitem");
-    expect(items.map((i) => i.getAttribute("href") ?? i.textContent)).toEqual(["/about", "/?tour=1", "/settings", "/admin", shellCopy.accountMenu.signOut]);
-    const [about, tour] = items;
+    expect(items.map((i) => i.getAttribute("href") ?? i.textContent)).toEqual(["/about", "/rules", "/?tour=1", "/settings", "/admin", shellCopy.accountMenu.signOut]);
+    const [about, , tour] = items;
     expect(tour.tagName).toBe(about.tagName);
     expect(tour.getAttribute("class")?.replace(/border-t.*?\]/, "")).toBe(about.getAttribute("class")?.replace(/border-t.*?\]/, ""));
   });

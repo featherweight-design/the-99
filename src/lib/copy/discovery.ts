@@ -250,6 +250,7 @@ export const tourCopy = {
     banner: 'the line on Home',
     welcome: 'your welcome credits',
     install: 'the Install button',
+    rules: 'Rules',
   },
   steps: {
     collection: {
@@ -290,6 +291,12 @@ export const tourCopy = {
       place: 'Credits',
       title: 'Where your credits go',
       body: creditsCopy.viewsFree,
+    },
+    /** Rules' card on Home (rules R3), and the menu row that is on every page. */
+    rules: {
+      place: 'Rules',
+      title: 'Settle it at the table',
+      body: 'Look up what a keyword means and see every bracket change. Open Rules from here or from your account menu on any page.',
     },
     look: {
       place: 'Your look',

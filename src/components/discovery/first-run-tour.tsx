@@ -278,11 +278,15 @@ function TourRun({ precons, credits, mode, onEnd }: { precons: boolean; credits:
   // the fixed tab bar.
   useLayoutEffect(() => {
     const r =
-      step.target === "tour:step-one" || (!desktop && step.target === "tour:welcome") ? targets?.targetRect(step.target) : null;
+      step.target === "tour:step-one" || step.target === "tour:rules" || (!desktop && step.target === "tour:welcome") ? targets?.targetRect(step.target) : null;
     const offset = step.target === "tour:step-one" ? 22 : 14;
+    const top = r ? window.scrollY + r.top : 0;
+    // Rules' card is far down a first-run page: it comes up only as far as the tour card needs to stand under it, so the
+    // page stays full behind both.
+    const under = r ? top + r.height + 23 + (cardH ?? 0) + 14 + (desktop ? 0 : dock) - window.innerHeight : 0;
     noteAppScroll();
-    window.scrollTo({ top: r ? window.scrollY + r.top - offset : 0, behavior: "instant" });
-  }, [desktop, step.key, step.target, targets, cardH]);
+    window.scrollTo({ top: !r ? 0 : step.target === "tour:rules" ? Math.max(0, under) : top - offset, behavior: "instant" });
+  }, [desktop, step.key, step.target, targets, cardH, dock]);
 
   // Step 6 with no line on Home to light (R3 gap 6): the card stands centred and drops the line's sentence. The Install
   // stop's slot dismissed mid-stop (its ✕ is under the scrim, but the slot may still go) keeps the card docked.

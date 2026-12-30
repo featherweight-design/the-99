@@ -63,6 +63,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/admin/switches/:path*", destination: "/admin/flags/:path*", permanent: true },
+      // Commander rules became the Rules page's second tab (2026-12-30). A browser carries a change's #anchor across by itself.
+      { source: "/about/rules", destination: "/rules?tab=changes", permanent: false },
       { source: "/sign-in/new", destination: "/sign-in", permanent: false },
       { source: "/sign-up/new", destination: "/sign-up", permanent: false },
     ];

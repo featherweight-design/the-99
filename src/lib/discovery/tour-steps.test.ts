@@ -8,25 +8,25 @@ const card = { w: CARD_W, h: 260 };
 
 describe("the tour's stops", () => {
   it("runs six steps in the drawn order, Buying lighting Decks", () => {
-    expect(STEPS.map((s) => s.key)).toEqual(["collection", "commanders", "decks", "buying", "look", "whatsNew"]);
-    expect(STEPS.map((s) => s.target)).toEqual(["tour:step-one", "tour:commanders", "tour:decks", "tour:decks", "tour:account", "tour:banner"]);
+    expect(STEPS.map((s) => s.key)).toEqual(["collection", "commanders", "decks", "buying", "rules", "look", "whatsNew"]);
+    expect(STEPS.map((s) => s.target)).toEqual(["tour:step-one", "tour:commanders", "tour:decks", "tour:decks", "tour:rules", "tour:account", "tour:banner"]);
     expect(STEPS.filter((s) => s.picture).map((s) => s.picture)).toEqual(["tour-commanders", "tour-decks", "tour-shopping"]);
   });
 
   it("the Credits stop sits after Buying and before Your look, lighting the welcome strip, in both modes", () => {
     for (const mode of ["first-run", "dashboard"] as const) {
       const keys = stepsFor(mode, true, false).map((s) => s.key);
-      expect(keys).toEqual(["collection", "commanders", "decks", "buying", "credits", "look", "whatsNew"]);
+      expect(keys).toEqual(["collection", "commanders", "decks", "buying", "credits", "rules", "look", "whatsNew"]);
       const credits = stepsFor(mode, true, false).find((s) => s.key === "credits")!;
       expect(credits).toMatchObject({ target: "tour:welcome", kind: "banner", place: "below-start", lit: "welcome", picture: null });
-      expect(stepsFor(mode, false, false).map((s) => s.key)).toEqual(["collection", "commanders", "decks", "buying", "look", "whatsNew"]);
+      expect(stepsFor(mode, false, false).map((s) => s.key)).toEqual(["collection", "commanders", "decks", "buying", "rules", "look", "whatsNew"]);
     }
   });
 
   it("the Install stop comes last, after What's new, lighting the header slot, with or without Credits, in both modes", () => {
     for (const mode of ["first-run", "dashboard"] as const) {
-      expect(stepsFor(mode, false, true).map((s) => s.key)).toEqual(["collection", "commanders", "decks", "buying", "look", "whatsNew", "install"]);
-      expect(stepsFor(mode, true, true).map((s) => s.key)).toEqual(["collection", "commanders", "decks", "buying", "credits", "look", "whatsNew", "install"]);
+      expect(stepsFor(mode, false, true).map((s) => s.key)).toEqual(["collection", "commanders", "decks", "buying", "rules", "look", "whatsNew", "install"]);
+      expect(stepsFor(mode, true, true).map((s) => s.key)).toEqual(["collection", "commanders", "decks", "buying", "credits", "rules", "look", "whatsNew", "install"]);
       expect(stepsFor(mode, true, true).at(-1)).toMatchObject({ target: "tour:install", kind: "slot", lit: "install", picture: null });
     }
   });

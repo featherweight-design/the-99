@@ -430,8 +430,12 @@ export const loadCardDetail = cache(async function loadCardDetail(
   // The Wishlist section (always on: its switch is retired): a failed read is no section. Started with the rest and caught here,
   // so a rejection that lands before anyone awaits it is never an unhandled one.
   const wishlist: Promise<BrowseCard["wishlist"]> = loadWishlistLine(userId, oracleId).then((line) => ({ want: line?.want ?? null, printingId: line?.printingId ?? null }), () => null);
+  const rulings: Promise<BrowseCard["rulings"]> = import("../cards/rulings-read").then(({ loadRulings }) => loadRulings(oracleId)).catch((error) => {
+    reportSurvived("card-detail.rulings", error);
+    return null;
+  });
   const assemble = async (base: BrowseCard) => {
-    const faced = await withBracketFacts({ ...base, wishlist: await wishlist }, () => unsettle(flags));
+    const faced = await withBracketFacts({ ...base, wishlist: await wishlist, rulings: await rulings }, () => unsettle(flags));
     return withCardCombos(faced, () => unsettle(combos));
   };
 

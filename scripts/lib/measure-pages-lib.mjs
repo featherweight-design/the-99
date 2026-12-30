@@ -27,7 +27,7 @@ export const PAGES = [
   ["Settings", "/settings"],
   ["What's new", "/announcements"],
   ["About", "/about"],
-  ["About: Brackets and rules", "/about/rules"],
+  ["Rules: brackets and bans", "/rules?tab=changes"],
   ["Lore", "/lore"],
   ["Report a problem", "/report"],
   ["Public card page", "/card/sol-ring-6ad8011d3471"],

@@ -1435,7 +1435,7 @@ export function CardModal({
             twice; the phone-only rows inside are `md:hidden`. A drag writes `--sheet-drag-top`
             over the snap until the release, and the top transitions to whichever snap it chose. */}
         <CardModalSheet
-          card={card} preview={preview} resolved={resolved} titleId={titleId} caption={caption} ownedPrintings={ownedPrintings}
+          rules card={card} preview={preview} resolved={resolved} titleId={titleId} caption={caption} ownedPrintings={ownedPrintings}
           onlyPrinting={onlyPrinting} strip={strip} printingsButton={printingsButton} printingsPanel={printingsPanel}
           hasPicker={hasPicker} isToken={isToken} tokenNoSet={tokenNoSet} pick={pick} deckScope={deckScope} total={total} position={position}
           deckPage={deckPage} deckName={deckName} buyUrl={buyUrl} buyLabel={buyLabel}

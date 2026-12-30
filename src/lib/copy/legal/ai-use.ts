@@ -10,6 +10,7 @@ export const aiUseDoc: LegalDoc = {
   sections: [
     { id: "never", title: "Where we don’t use it", blocks: [
       { kind: "stand", line: "No AI where Magic already has the answers", items: [
+        { lead: "Rules and rulings", text: "Keyword definitions and card rulings are Wizards’ own words." },
         { lead: "Brackets", text: "Your deck’s bracket comes from Wizards’ rules, checked against the cards in it. AI never rates how strong your deck is." },
         { lead: "Artwork", text: "We never use AI-generated art. The art you see is from the cards, by the artists who made it." },
         { lead: "Prices, legality, and combos", text: "These are looked up in card data, never guessed." },

@@ -27,6 +27,7 @@ import { ExternalLink } from "../ui/external-link";
 import { SHEET, type SheetSnap } from "./card-sheet-gesture";
 import type { SheetFooterLayout } from "./card-detail-context";
 import { Chevron } from "../ui/chevron";
+import { CardKeywords, CardRulings } from "./card-rules";
 import { OracleText } from "./oracle-text";
 import { FoilTally } from "./foil-mark";
 import { foilTallyOfHeld, type FoilTally as FoilTallyShape } from "../../lib/collection/foil-tally";
@@ -127,10 +128,12 @@ export type CardModalSheetProps = {
   registerCloseRef: (el: HTMLButtonElement | null) => void;
   registerBackRef: (el: HTMLButtonElement | null) => void;
   onClose: () => void;
+  /** Keyword definitions and rulings (rules R4): signed in only, since both lead to /rules. The landing demo leaves it off. */
+  rules?: boolean;
 };
 
 export function CardModalSheet({
-  card, preview, resolved, titleId, caption, ownedPrintings, onlyPrinting, hasPicker, isToken, tokenNoSet, pick, deckScope, total, position,
+  rules = false, card, preview, resolved, titleId, caption, ownedPrintings, onlyPrinting, hasPicker, isToken, tokenNoSet, pick, deckScope, total, position,
   deckPage, deckName, buyUrl, buyLabel, min, full, zoomed, viewOpen, cramped, gentle, sheetFull, teaserHeight, closeReserve, back, backKind,
   onSheetPointerDown, setSnap, priceTag, fromLine, doorStrip, strip, printingsButton, printingsPanel, footer, figured, printingRegion, wishlistBox, proxyBox, maybeBox, tokenDeckBox,
   openCombo, onOpenCombo, onSelectCard, expanded, triggerAria, onToggleExpanded, fitsDoor,
@@ -470,7 +473,7 @@ export function CardModalSheet({
         {/* Oracle text block — §Oracle Text Block: bg --bg, border 1px --border, radius 10px, padding 14px 16px / 18px 20px, margin-top 16/22px, 13.5/15px, --fg-body, line-height 1.6/1.65 */}
         {card.oracleText && (
           <div
-            className="rounded-[10px] mt-[16px] md:mt-[22px] p-[14px_16px] md:p-[18px_20px] text-[13.5px] md:text-[15px] leading-[1.6] md:leading-[1.65]"
+            className="rounded-[10px] mt-[16px] md:mt-[22px] p-[14px_16px] md:p-[18px_20px] text-[13.5px] md:text-[15px] leading-[1.6] md:leading-[1.65] [text-wrap:pretty]"
             style={{
               background: "var(--bg)",
               border: "1px solid var(--border)",
@@ -478,8 +481,10 @@ export function CardModalSheet({
             }}
           >
             <OracleText text={card.oracleText} keywords={card.keywords} />
+            {rules && !isToken ? <CardKeywords keywords={card.keywords} oracleText={card.oracleText} /> : null}
           </div>
         )}
+        {rules && !isToken && card.rulings ? <CardRulings name={card.name} rulings={card.rulings} /> : null}
 
         <BracketFactsDetail card={card} />
         {commanderBox}

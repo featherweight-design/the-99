@@ -1,5 +1,6 @@
 // Home's life tracker card (entry addendum C2 to C4): live while this device holds an unfinished game, idle otherwise,
 // hidden under an open Rule 0 table, and drawing nothing until the device read lands.
+import { renderToString } from "react-dom/server";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Game } from "../../lib/tracker/engine";
@@ -44,6 +45,13 @@ describe("HomeTrackerCard", () => {
     await act(async () => { cleanup(); });
     await mount("idle");
     expect(screen.getByTestId("home-tracker-idle")).toBeTruthy();
+  });
+
+  it("holds the idle card's place until the device is read, and not under an open table", () => {
+    const html = (hideIdle: boolean) => renderToString(<HomeTrackerCard marker={marker} show="idle" hideIdle={hideIdle} />);
+    expect(html(false)).toContain("data-tracker-slot");
+    expect(html(false)).not.toContain(trackerCopy.entry.homeTitle);
+    expect(html(true)).toBe("");
   });
 
   it("hides the idle card under an open Rule 0 table (C4)", async () => {

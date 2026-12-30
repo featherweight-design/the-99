@@ -21,6 +21,7 @@ vi.mock("../cards/prices", () => ({
   loadPrintingPrices: (...args: unknown[]) => loadPrintingPrices(...args),
 }));
 // The Wishlist section is always read now its switch is retired; stood in so no test opens a connection.
+vi.mock("../cards/rulings-read", () => ({ loadRulings: async () => null }));
 vi.mock("../wishlist/wishlist", () => ({ loadWishlistLine: async () => null }));
 // The reader's store (store preference): Mana Pool unless a test sets another.
 const readerStoreForPage = vi.fn(async (): Promise<string> => "manapool");

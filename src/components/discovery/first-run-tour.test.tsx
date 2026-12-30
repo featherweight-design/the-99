@@ -113,6 +113,7 @@ function Home({
         <Lit id="tour:step-one" label="Upload" />
         <Lit id="tour:commanders" label="Commanders" />
         <Lit id="tour:decks" label="Decks" />
+        <Lit id="tour:rules" label="Rules" />
         <Lit id="tour:account" label="Account" />
         {banner && <Lit id="tour:banner" label="About" />}
         {credits && <Lit id="tour:welcome" label="Fixture credits label" />}
@@ -229,7 +230,7 @@ describe("FirstRunTour", () => {
     const live = () => document.querySelector("[data-tour-announce]")!;
     expect(live().textContent).toBe("");
     next();
-    expect(live().textContent).toBe("2 of 6 · Commanders. See what you could build");
+    expect(live().textContent).toBe("2 of 7 · Commanders. See what you could build");
   });
 
   it("opens each step at the card's top, however far the last one was scrolled", async () => {
@@ -268,7 +269,7 @@ describe("FirstRunTour", () => {
     expect(within(card()).getByRole("button", { name: tourCopy.skip })).toBeInTheDocument();
     expect(within(card()).queryByText(tourCopy.skip)).toBeNull();
     for (let i = 0; i < 4; i++) next();
-    expect(within(card()).getByText("5 of 7 · Credits")).toBeInTheDocument();
+    expect(within(card()).getByText("5 of 8 · Credits")).toBeInTheDocument();
     expect(card().getAttribute("data-tour-card")).toBe("credits");
     expect(within(card()).getByText(tourCopy.steps.credits.title)).toBeInTheDocument();
     const rows = within(card()).getAllByRole("listitem");
@@ -276,10 +277,12 @@ describe("FirstRunTour", () => {
     // The card ends at its rows: no foot under them (Hugh's walkthrough, 2026-11-29).
     expect(within(card()).queryByText(/Where they work/)).toBeNull();
     next();
-    expect(within(card()).getByText("6 of 7 · Your look")).toBeInTheDocument();
+    expect(within(card()).getByText("6 of 8 · Rules")).toBeInTheDocument();
+    next();
+    expect(within(card()).getByText("7 of 8 · Your look")).toBeInTheDocument();
   });
 
-  it("without rows it keeps the shipped six, with no foot line (discovery r4)", async () => {
+  it("without rows it keeps the shipped seven, with no foot line (discovery r4)", async () => {
     render(<Home />);
     await arrive();
     expect(within(card()).getByRole("button", { name: tourCopy.skip })).toBeInTheDocument();
@@ -288,17 +291,17 @@ describe("FirstRunTour", () => {
     expect(screen.queryByText(tourCopy.steps.credits.title)).toBeNull();
   });
 
-  it("walks six steps, Back and Next, and Finish ends it", async () => {
+  it("walks seven steps, Back and Next, and Finish ends it", async () => {
     render(<Home />);
     await arrive();
     const kickers = [];
-    for (let i = 0; i < 6; i++) {
-      kickers.push(within(card()).getByText(/^\d of 6 · [^.]+$/).textContent);
-      if (i < 5) next();
+    for (let i = 0; i < 7; i++) {
+      kickers.push(within(card()).getByText(/^\d of 7 · [^.]+$/).textContent);
+      if (i < 6) next();
     }
-    expect(kickers).toEqual(["1 of 6 · Collection", "2 of 6 · Commanders", "3 of 6 · Decks", "4 of 6 · Buying", "5 of 6 · Your look", "6 of 6 · What’s new"]);
+    expect(kickers).toEqual(["1 of 7 · Collection", "2 of 7 · Commanders", "3 of 7 · Decks", "4 of 7 · Buying", "5 of 7 · Rules", "6 of 7 · Your look", "7 of 7 · What’s new"]);
     fireEvent.click(within(card()).getByRole("button", { name: "Back" }));
-    expect(within(card()).getAllByText("5 of 6 · Your look")).toHaveLength(1);
+    expect(within(card()).getAllByText("6 of 7 · Your look")).toHaveLength(1);
     next();
     expect(within(card()).getByRole("button", { name: "Finish" })).toBeInTheDocument();
     next();
@@ -331,26 +334,26 @@ describe("FirstRunTour", () => {
     expect(card()).not.toHaveTextContent(collectionEditCopy.ways.precons);
   });
 
-  it("draws the shipped theme picker on step 5", async () => {
+  it("draws the shipped theme picker on step 6", async () => {
     render(<Home />);
     await arrive();
-    for (let i = 0; i < 4; i++) next();
+    for (let i = 0; i < 5; i++) next();
     expect(within(card()).getByRole("radiogroup")).toBeInTheDocument();
     expect(within(card()).getAllByRole("radio")).toHaveLength(10);
     expect(within(card()).getByRole("status")).toHaveTextContent(/applied\.$/);
   });
 
-  it("lights the banner on step 6, and without one stands the card centred and drops the line's sentence (R3 gap 6)", async () => {
+  it("lights the banner on step 7, and without one stands the card centred and drops the line's sentence (R3 gap 6)", async () => {
     const { unmount } = render(<Home />);
     await arrive();
-    for (let i = 0; i < 5; i++) next();
+    for (let i = 0; i < 6; i++) next();
     expect(card()).toHaveTextContent(tourCopy.steps.whatsNew.body);
     expect(document.querySelector("[data-tour-ring]")).not.toBeNull();
     unmount();
     sessionStorage.clear();
     render(<Home banner={false} />);
     await arrive();
-    for (let i = 0; i < 5; i++) next();
+    for (let i = 0; i < 6; i++) next();
     expect(card()).not.toHaveTextContent(tourCopy.steps.whatsNew.body);
     expect(card()).toHaveTextContent(tourCopy.steps.whatsNew.notePress);
     expect(document.querySelector("[data-tour-ring]")).toBeNull();
@@ -359,7 +362,7 @@ describe("FirstRunTour", () => {
   it("ends and opens the creator's note from step 6", async () => {
     render(<Home />);
     await arrive();
-    for (let i = 0; i < 5; i++) next();
+    for (let i = 0; i < 6; i++) next();
     fireEvent.click(within(card()).getByRole("button", { name: tourCopy.steps.whatsNew.notePress }));
     const note = screen.getByRole("dialog");
     expect(note).toHaveAccessibleName(creatorNoteCopy.title);
@@ -471,6 +474,7 @@ function Dashboard({ locked, collection = true }: { locked: boolean; collection?
         {collection && <Lit id="tour:collection" label="Collection" />}
         <Lit id="tour:commanders" label="Commanders" />
         <Lit id="tour:decks" label="Decks" />
+        <Lit id="tour:rules" label="Rules" />
         <Lit id="tour:account" label="Account" />
         <Lit id="tour:banner" label="About" />
       </div>
@@ -519,12 +523,12 @@ describe("FirstRunTour taken again on a dashboard (R3·2)", () => {
     expect(card()).toHaveTextContent(tourCopy.steps.decks.body);
   });
 
-  it("is the same six stops, spent through the same action (which writes only while the stamp is null)", async () => {
+  it("is the same seven stops, spent through the same action (which writes only while the stamp is null)", async () => {
     render(<Dashboard locked={false} />);
     await arrive();
     expect(spend).toHaveBeenCalledTimes(1);
-    for (let i = 0; i < 5; i++) next();
-    expect(within(card()).getByText("6 of 6 · What’s new")).toBeInTheDocument();
+    for (let i = 0; i < 6; i++) next();
+    expect(within(card()).getByText("7 of 7 · What’s new")).toBeInTheDocument();
     expect(document.querySelector("[data-tour-ring]")).not.toBeNull();
   });
 });
@@ -535,8 +539,8 @@ describe("FirstRunTour's Install stop (install onboarding)", () => {
     await arrive();
     expect(within(card()).getByRole("button", { name: tourCopy.skip })).toBeInTheDocument();
     expect(within(card()).queryByText(tourCopy.skip)).toBeNull();
-    for (let i = 0; i < 6; i++) next();
-    expect(within(card()).getByText("7 of 7 · Install")).toBeInTheDocument();
+    for (let i = 0; i < 7; i++) next();
+    expect(within(card()).getByText("8 of 8 · Install")).toBeInTheDocument();
     expect(within(card()).getByText(tourCopy.steps.install.title)).toBeInTheDocument();
     expect(within(card()).getByText(tourCopy.steps.install.body)).toBeInTheDocument();
     expect(within(card()).queryByText(/up top now/)).toBeNull();
@@ -551,21 +555,21 @@ describe("FirstRunTour's Install stop (install onboarding)", () => {
     expect(installPress).not.toHaveBeenCalled();
   });
 
-  it("counts eight with the Credits stop too, and ends on the Install body", async () => {
+  it("counts nine with the Credits stop too, and ends on the Install body", async () => {
     const credits: TourCredits = [{ id: "overview", name: "Overview", short: "each", cost: "Fixture cost" }];
     render(<Home credits={credits} install="android" />);
     await arrive();
     expect(within(card()).getByRole("button", { name: tourCopy.skip })).toBeInTheDocument();
     expect(within(card()).queryByText(tourCopy.skip)).toBeNull();
-    for (let i = 0; i < 7; i++) next();
-    expect(within(card()).getByText("8 of 8 · Install")).toBeInTheDocument();
+    for (let i = 0; i < 8; i++) next();
+    expect(within(card()).getByText("9 of 9 · Install")).toBeInTheDocument();
     expect(within(card()).getByText(tourCopy.steps.install.body)).toBeInTheDocument();
   });
 
   it("lets the lit button be pressed from inside the card: the tour ends, then the slot's own press runs", async () => {
     render(<Home install="chrome" />);
     await arrive();
-    for (let i = 0; i < 6; i++) next();
+    for (let i = 0; i < 7; i++) next();
     const press = within(card()).getByRole("button", { name: pwaInstallCopy.slotAria });
     fireEvent.click(press);
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -590,13 +594,13 @@ describe("FirstRunTour's Install stop (install onboarding)", () => {
   it("keeps the card docked when the slot goes mid-stop, and drops only the ring and the pass-through", async () => {
     const { rerender } = render(<Home install="safari" />);
     await arrive();
-    for (let i = 0; i < 6; i++) next();
+    for (let i = 0; i < 7; i++) next();
     expect(within(card()).getByRole("button", { name: pwaInstallCopy.slotAria })).toBeInTheDocument();
     rerender(<Home />);
     await act(async () => {
       vi.advanceTimersByTime(20);
     });
-    expect(within(card()).getByText("7 of 7 · Install")).toBeInTheDocument();
+    expect(within(card()).getByText("8 of 8 · Install")).toBeInTheDocument();
     // Not the centred What's new fallback: the lit sentence and the body stay.
     expect(within(card()).getByText("Pointing at the Install button.")).toBeInTheDocument();
     expect(within(card()).getByText(tourCopy.steps.install.body)).toBeInTheDocument();
@@ -607,11 +611,11 @@ describe("FirstRunTour's Install stop (install onboarding)", () => {
   it("lets the slot's ✕ be pressed mid-stop: the slot's own dismiss runs, focus lands on Finish, and Finish ends the tour", async () => {
     render(<Home install="safari" />);
     await arrive();
-    for (let i = 0; i < 6; i++) next();
+    for (let i = 0; i < 7; i++) next();
     fireEvent.click(within(card()).getByRole("button", { name: pwaInstallCopy.dismissAria }));
     expect(installDismiss).toHaveBeenCalledTimes(1);
     expect(installPress).not.toHaveBeenCalled();
-    expect(within(card()).getByText("7 of 7 · Install")).toBeInTheDocument();
+    expect(within(card()).getByText("8 of 8 · Install")).toBeInTheDocument();
     expect(document.activeElement).toBe(within(card()).getByRole("button", { name: "Finish" }));
     // The slot is gone: both pass-throughs and the ring drop, the card stays docked.
     await act(async () => {
@@ -620,7 +624,7 @@ describe("FirstRunTour's Install stop (install onboarding)", () => {
     expect(document.querySelector("[data-tour-install-dismiss]")).toBeNull();
     expect(document.querySelector("[data-tour-install-press]")).toBeNull();
     expect(document.querySelector("[data-tour-ring]")).toBeNull();
-    expect(within(card()).getByText("7 of 7 · Install")).toBeInTheDocument();
+    expect(within(card()).getByText("8 of 8 · Install")).toBeInTheDocument();
     next();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -628,8 +632,8 @@ describe("FirstRunTour's Install stop (install onboarding)", () => {
   it("has no Install stop when the slot is not drawn as the run opens, even with its ask offered (the desktop header)", async () => {
     render(<Home install="safari" installHidden />);
     await arrive();
-    for (let i = 0; i < 5; i++) next();
-    expect(within(card()).getByText("6 of 6 · What’s new")).toBeInTheDocument();
+    for (let i = 0; i < 6; i++) next();
+    expect(within(card()).getByText("7 of 7 · What’s new")).toBeInTheDocument();
     expect(localStorage.getItem(INSTALL_ROW_KEY)).toBeNull();
   });
 });

@@ -66,9 +66,9 @@ const KEEP = [
  * `commanderLegal`, `hasDecks` and `fitsRead` open Find a deck, whose read is a paid model call: absent reads as closed
  * (`BrowseCard`), so the demo draws no door to it. `otherPrintings` is card search's alternate printings: the demo has no search. `priceStore` is the
  * reader's store: the demo has no reader, so it prices in Mana Pool, which is what absent reads as. `unnamedFoil` is a token's
- * foil copies on no printing, read only by a signed-in token's details.
+ * foil copies on no printing, read only by a signed-in token's details. `rulings` lead to /rules, which is signed in.
  */
-const DROP = ["added", "since", "wishlist", "draftWants", "commanderLegal", "unreleased", "outOn", "hasDecks", "fitsRead", "otherPrintings", "priceStore", "unnamedFoil"] as const satisfies readonly (keyof BrowseCard)[];
+const DROP = ["added", "since", "wishlist", "draftWants", "commanderLegal", "unreleased", "outOn", "hasDecks", "fitsRead", "otherPrintings", "priceStore", "unnamedFoil", "rulings"] as const satisfies readonly (keyof BrowseCard)[];
 type DroppedField = (typeof DROP)[number];
 
 // Every field of `BrowseCard` is in exactly one list: a new field fails to compile here until it is classified.

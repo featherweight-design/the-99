@@ -22,7 +22,7 @@ export const AREAS: Record<AreaId, readonly string[]> = {
   messages: ["emails", "push", "push-settings", "notices", "invites"],
   signedOut: ["landing", "join", "open-sign-up", "public-deck", "public-pages", "tester-note", "launch-note", "arrivals"],
   account: ["account", "credits", "credits-page", "rewards", "declaration", "settings", "theme", "themes", "welcome-credits"],
-  about: ["about", "about-pages", "rules-history", "lore", "lore-arcs", "news", "news-posts", "fan-content-notice"],
+  about: ["about", "about-pages", "rules", "rules-history", "lore", "lore-arcs", "news", "news-posts", "fan-content-notice"],
   legal: ["legal/privacy", "legal/shared", "legal/terms", "legal/ai-use", "ai-use"],
   shared: ["shell", "labels", "color-labels", "dollars", "filter-chassis", "number-words", "pwa", "pwa-install", "report", "search-field"],
   admin: ["admin", "admin-lore", "copy-editor", "free-credit-alert", "preview-screens"],
