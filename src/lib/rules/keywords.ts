@@ -81,8 +81,10 @@ function said(text: string, k: Keyword): number {
   const words = telling(text);
   return held.filter((w) => words.has(w)).length / held.length;
 }
+/** Section 701, the verbs (Scry, Fight): their printed text hardly varies, so a match has to be closer. */
+const isAction = (k: Keyword) => k.rule.startsWith("701.");
 /** Whether that text explains this keyword alone, and not a mana symbol or (also) another keyword the card has. */
-const explains = (text: string, k: Keyword, all: readonly Keyword[]) => said(text, k) >= 0.25 && !all.some((o) => o !== k && said(text, o) >= 0.75);
+const explains = (text: string, k: Keyword, all: readonly Keyword[]) => said(text, k) >= (isAction(k) ? 0.5 : 0.25) && !all.some((o) => o !== k && said(text, o) >= 0.75);
 
 /**
  * The keywords a card has that we hold a definition for, in the order they stand on the card. The card's own printed
@@ -90,13 +92,18 @@ const explains = (text: string, k: Keyword, all: readonly Keyword[]) => said(tex
  * rules, so it is never one of these.
  */
 export function keywordsOnCard(names: readonly string[], oracleText: string): Keyword[] {
-  const all = names.flatMap((n) => BY.get(n.toLowerCase()) ?? []);
+  // "Partner with Merry" is not "Partner": the card data lists both, and only the pair may lead together.
+  const named = names.some((n) => n.toLowerCase() === "partner with") ? names.filter((n) => n.toLowerCase() !== "partner") : names;
+  const all = named.flatMap((n) => BY.get(n.toLowerCase()) ?? []);
   return all
     .map((x) => {
-      const word = x.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      // An action is a verb: a card says "it fights" or "is goaded".
+      const word = x.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + (isAction(x) ? "(?:e?s|e?d)?" : "");
       const at = oracleText.search(new RegExp(`\\b${word}\\b`, "i"));
       // "Ward {3} (…)" and "Ward—Pay 3 life. (…)"; never across a comma or a semicolon, where the text belongs to the next keyword.
-      const own = [...oracleText.matchAll(new RegExp(`\\b${word}\\b[^,;.\\n(]*\\.?\\s?\\(([^)]+)\\)`, "gi"))].map((m) => m[1]).find((t) => explains(t, x, all));
+      // A partner's name can hold a comma ("Partner with Okaun, Eye of Chaos").
+      const stop = x.name === "Partner with" ? ";.\\n(" : ",;.\\n(";
+      const own = [...oracleText.matchAll(new RegExp(`\\b${word}\\b[^${stop}]*\\.?\\s?\\(([^)]+)\\)`, "gi"))].map((m) => m[1]).find((t) => explains(t, x, all));
       return { at: at < 0 ? Infinity : at, k: own ? { name: x.name, rule: x.rule, text: own } : x };
     })
     .sort((a, b) => (a.at === b.at ? 0 : a.at - b.at))
