@@ -29,7 +29,7 @@ import { fitsReadCandidates, type CandidateFacts, type FitsDeckBlock, type FitsR
 /** The v2 Overview contracts. */
 export const V2_CONTRACTS: readonly number[] = [SYNOPSIS_CONTRACT_VERSION_V2, SYNOPSIS_CONTRACT_VERSION_V2_BENCHMARKS, SYNOPSIS_CONTRACT_VERSION_STAGES];
 
-/** How many leading themes a deck with no plan is shown with. */
+/** How many leading themes a deck with no plan is hashed with (`FitsDeckBlock.themes`). */
 const DECK_THEMES = 6;
 
 export type FitsReadLoad = {

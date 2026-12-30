@@ -34,8 +34,10 @@ export * from "./fits-read-limits";
  * Stored on each row (`prompt_version`). 4 (2026-12-28): the cut left this call for its own (`fits-cut.ts`).
  * 5 (2026-12-29): a sentence no longer has to name a card. Made to, it hung what is true of the whole deck on one card of it, and wrongly:
  * ninjutsu was said to put an unblockable Rogue into play. What a sentence rests on goes in `basis`, which is checked and never drawn.
+ * 6 (2026-12-30): a fit has to work with the commander or several cards, or clearly beat what the deck runs, and each deck comes with how many
+ * of its cards do each job by our labels. On ten of Hugh's cards 5 seldom said no (a plain burn spell got three decks) and passed over decks.
  */
-export const FITS_READ_PROMPT_VERSION = 5;
+export const FITS_READ_PROMPT_VERSION = 6;
 /**
  * A sentence's drawn length, card tokens drawn as names. Refused over it, never cut. It was 240, and a true sentence a few words over that
  * failed a whole run when it was the only deck named (2026-12-29): the row wraps, so a longer line costs a line, not the reader's run.
@@ -81,7 +83,8 @@ export type FitsDeckBlock = {
   commanders: readonly ReadTextCard[];
   /** The newest passing Overview's prose and strategy, marks drawn as names; null with none. */
   plan: { source: Exclude<PlanSource, "none">; text: string } | null;
-  /** The deck's leading themes from its own cards' labels, shown when there is no plan. */
+  /** The leading themes of a deck with no plan. Not in the prompt since 6, which counts every deck's cards by job; kept because the stored
+   *  hashes hold them (`candidateHashes`), and without them every such deck's reads would show as out of date. */
   themes: readonly { kind: string; n: number }[];
   /** The 99, one row per card, commanders not included. */
   list: readonly ReadCardFacts[];
@@ -133,8 +136,9 @@ export const FITS_READ_RULES = [
   "Quote only the plan text shown for that same deck, exactly as written. Never invent a quote.",
   `A sentence is at most ${SENTENCE_ASK_CHARS} characters with the card names drawn in. It never contains a digit, a percentage, a score, a rank, or words like best, great, strong or perfect. That includes rules notation: never write "+1/+1" or "3 damage"; write "a +1/+1 counter" as "a counter" and "3 damage" as "damage".`,
   "In `cites`, give every card your sentence names, and the card being asked about, each with the one job it does in your sentence. The job must be one of the labels shown beside that card; a card shown with no labels cannot be cited.",
-  `List at most ${FITS_READ_TOP} decks, the deck it helps most first. Leave out every deck where the card is not a real fit: a deck it would merely sit in is not a fit. If none fits, return no picks.`,
-  "Do not rank by how much of a theme a deck already has. Judge whether this card's own text does something that deck's plan wants.",
+  "Read every candidate before you choose, its commander's text and its counts first. \"Cards by job\" says how many of that deck's cards do each job, so it shows what the deck runs many of when its plan does not say. Look for the decks that feed what this card needs, and for those that pay off what it does. A count is only a sign: the card's own text has to do something with those cards.",
+  "A real fit does one of two things. It works with the commander's own text or with several of that deck's cards, so that it does more there than it would in most decks. Or it does a job the deck needs clearly better than the cards the deck already has for it. What a card gives any deck (removal, damage, mana, cards, a body) is not a fit by itself, and neither is one card it happens to go well with, a theme it only shares a word with, or a trigger any cheap spell would set off. Where you would have to add that it is slow, small or replaceable there, it is not a fit.",
+  `List at most ${FITS_READ_TOP} decks, the deck it helps most first. Most cards fit one to three decks and many fit none: when none passes, return no picks, which is a good answer.`,
 ].join("\n");
 
 /** Rules text on one line, as the prompts carry it. */
@@ -156,13 +160,21 @@ export function assignCardKeys(card: { oracleId: string }, decks: readonly FitsD
 
 const kindsOf = (k: readonly string[]) => (k.length > 0 ? ` [${k.join(", ")}]` : " [no labels]");
 
+/** How many of a deck's cards, commander included, our labels give each job, the most first. A card with a job twice counts once. */
+export function jobCounts(d: Pick<FitsDeckBlock, "commanders" | "list">): { kind: string; n: number }[] {
+  const n = new Map<string, number>();
+  for (const c of [...d.commanders, ...d.list]) for (const k of new Set(c.kinds)) if (k !== "land") n.set(k, (n.get(k) ?? 0) + 1);
+  return [...n].map(([kind, count]) => ({ kind, n: count })).sort((a, b) => b.n - a.n || a.kind.localeCompare(b.kind));
+}
+
 /** A deck as the model reads it: independent of the card asked about. `keyTexts`: its Key cards with their rules text, so a sentence that leans on one has it to read. */
 export function deckBlock(deckKey: string, d: FitsDeckBlock, keyOf: ReadonlyMap<string, string>, keyTexts = true): string {
   const k = (id: string) => keyOf.get(id) ?? "?";
   const lines = [`${deckKey}`];
   for (const c of d.commanders) lines.push(`Commander ${k(c.oracleId)} ${c.name} (${c.typeLine})${kindsOf(c.kinds)}: ${oneLine(c.oracleText)}`);
   if (d.plan) lines.push(`Plan (the deck's written Overview): ${d.plan.text}`);
-  else lines.push(`Plan: none written. Leading themes among its cards: ${d.themes.map((t) => `${t.kind} (${t.n})`).join(", ") || "none"}.`);
+  else lines.push("Plan: none written.");
+  lines.push(`Cards by job: ${jobCounts(d).map((t) => `${t.kind} ${t.n}`).join(", ") || "none labeled"}.`);
   const factsOf = new Map(d.list.map((c) => [c.oracleId, c]));
   const textOf = (id: string) => (keyTexts ? factsOf.get(id)?.oracleText : null);
   const withText = d.keyCardIds.filter((id) => textOf(id));

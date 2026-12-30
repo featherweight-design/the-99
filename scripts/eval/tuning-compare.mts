@@ -1,5 +1,5 @@
 /**
- * `pnpm eval:tuning-compare [--spend] [--arm name] [--cases a,b] [--reps 1] [--ledger file] [--seal key]`: reruns
+ * `pnpm eval:tuning-compare [--spend] [--arm name] [--cases a,b] [--reps 1] [--ledger file] [--scratch endpoint/branch] [--seal key]`: reruns
  * requests like past Suggested changes and Proposed cuts ones, and Find a deck for it's cuts, through the app's own evidence, prompt, engine and checks, on
  * whatever code is checked out. Run it once on main and once on a branch (`Tuning compare` workflow, `ref` = the arm), and read the two
  * reports side by side. Hugh, 2026-12-24: a change to either tool is compared on past requests before it goes live.
@@ -59,6 +59,20 @@ type SwapCase = { tool: "swap"; id: string; deckId: string; card: string; wins?:
 type ReadCase = { tool: "read"; id: string; card: string };
 // Its copy of a deck can be older than the player's own: its Yuriko list is 81 cards with no Overview (2026-12-29), so a read that leaves a deck out here says nothing of production.
 const READER = "user_3GkZrrTwOJBdqUpq6GambP0BC8w";
+/** The ten cards Hugh pressed on his own decks (2026-12-29), each with the deck he had a cut found for. Run on a scratch branch holding a fresh copy
+ *  of those decks (`--scratch`): staging's own copy of them is older. */
+const PRESSED: readonly { card: string; deckId: string }[] = [
+  { card: "c3fdfb94-2d10-4743-864c-a59fdd57d8b7", deckId: "31b9b17c-b664-43e4-9d09-a1d4c5af4777" },
+  { card: "a984db23-40ea-428d-829f-e944267280f8", deckId: "a8acbb53-3905-4fba-9d5f-cb0e9b743ef0" },
+  { card: "65756e6d-9825-4ed6-91c4-79f1e3bd4ae5", deckId: "cbfb48c5-b085-4e60-889a-a861e9b39bd6" },
+  { card: "eaabd151-2160-4bff-82c0-3fa88659be98", deckId: "c8b95d73-f5c7-4049-99a6-b7063bfb8522" },
+  { card: "322f44f0-e6da-4ee0-b474-e7d5e9a461c5", deckId: "cbfb48c5-b085-4e60-889a-a861e9b39bd6" },
+  { card: "0be907b2-54f9-4c8c-b6af-7c0093892e42", deckId: "2829cf41-1e07-4ec7-8353-8b0d9dfd678b" },
+  { card: "00876e98-d062-4a12-85e6-86a2b20cf867", deckId: "659c1ad2-acef-4fb0-9554-ade8fab72c30" },
+  { card: "64824ae5-efab-4b55-9d3c-b9c690bad857", deckId: "f7380a97-3f58-41a1-8d4e-7342ec01b054" },
+  { card: "d9abda7e-6ca2-42ea-ab24-c542e57014f1", deckId: "c8b95d73-f5c7-4049-99a6-b7063bfb8522" },
+  { card: "a9d288b8-cdc1-4e55-a0c9-d6edfc95e65d", deckId: "2bd462de-5f94-47e5-bd29-eabea5921c75" },
+];
 const READ_CARDS = ["0fe602b7-9f88-4d3d-af24-7790df867ed5", "63fd2a57-7a47-4e07-947c-f4e9da7ee538", "93a0e938-b916-47ec-9803-369e885e253c", "74c0164c-130f-4572-9066-626c77f6e2ff", "c4ea0931-43e0-4214-9e0b-213eee3a7e69", "5d96170f-14dd-496e-a485-bd3b9eedfe02"];
 
 const KRATOS_WINS: CasePlan = {
@@ -294,6 +308,10 @@ export const CASES: readonly (SuggestCase | CutsCase | LookCase | SwapCase | Rea
   { tool: "swap", id: "swap-yuriko", alone: true, deckId: YURIKO, card: "37688720-03de-4eca-a82d-a0afe8d58adc", wins: YURIKO_WINS },
   { tool: "swap", id: "swap-yuriko-tax", deckId: YURIKO, card: "0fe602b7-9f88-4d3d-af24-7790df867ed5", wins: YURIKO_WINS, alone: true },
   ...READ_CARDS.map((card, i): ReadCase => ({ tool: "read", id: `read-${i + 1}`, card })),
+  ...PRESSED.flatMap(({ card, deckId }, i): (ReadCase | SwapCase)[] => [
+    { tool: "read", id: `pressed-${i + 1}`, card },
+    { tool: "swap", id: `pressed-cut-${i + 1}`, card, deckId, alone: true },
+  ]),
   { tool: "swap", id: "swap-mothman", alone: true, deckId: MOTHMAN, card: "03efb4f3-b8e2-4441-824f-886dc40712c4", wins: MOTHMAN_WINS, off: ["fc7cda6f-7e5e-4a56-8d67-ffdea7edf269"] },
   {
     tool: "swap", id: "swap-zombies", alone: true, deckId: "3119268e-f824-48ce-8e27-6b8cabe4cb61", card: "e6af56bf-bd78-4801-8f6e-033cdd68de3d", wins: ZOMBIES_WINS,
@@ -307,13 +325,13 @@ export const CASES: readonly (SuggestCase | CutsCase | LookCase | SwapCase | Rea
 const { values: args } = parseArgs({
   options: {
     ...SPEND_OPTIONS, arm: { type: "string", default: "main" }, cases: { type: "string", default: "" }, reps: { type: "string", default: "1" },
-    seal: { type: "string", default: "" }, ledger: { type: "string", default: "docs/superpowers/eval/ledger-tuning-compare.jsonl" },
+    scratch: { type: "string", default: "" }, seal: { type: "string", default: "" }, ledger: { type: "string", default: "docs/superpowers/eval/ledger-tuning-compare.jsonl" },
   },
 });
 const named = args.cases.split(",").map((id) => id.trim()).filter((id) => id !== "");
 const unknown = named.filter((id) => !CASES.some((c) => c.id === id));
 if (unknown.length > 0) throw new Error(`eval:tuning-compare: --cases names no case ${unknown.join(", ")}`);
-const wanted = named.length === 0 ? CASES : CASES.filter((c) => named.includes(c.id));
+const wanted = named.length === 0 ? CASES.filter((c) => !c.id.startsWith("pressed-")) : CASES.filter((c) => named.includes(c.id));
 const reps = Number(args.reps);
 if (!Number.isInteger(reps) || reps < 1 || reps > 3) throw new Error("eval:tuning-compare: --reps is not 1 to 3");
 const log = (line: string) => console.log(line);
@@ -331,7 +349,7 @@ acquireRunLock(args.ledger);
 // could miss a later statement, or stay behind for another client. So this connects to the direct host.
 process.env.THE_99_NEON_STAGING_DIRECT = process.env.THE_99_NEON_STAGING_DIRECT?.replace("-pooler.", ".");
 const { connectStaging } = await import("./lib/staging.mjs");
-const db = await connectStaging();
+const db = await connectStaging({ scratch: args.scratch });
 const { sql } = await import("drizzle-orm");
 const { callModel, streamModel } = await import("../../src/lib/model/client");
 const { resolveFlagsStrict } = await import("../../src/lib/flags/snapshot");
