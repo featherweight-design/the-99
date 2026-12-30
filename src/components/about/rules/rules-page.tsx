@@ -11,8 +11,7 @@ import { PendingReporter } from "../../shell/pending-reporter";
 import { formatDeckDate } from "../../../lib/decks/format";
 import { BracketMark } from "../../decks/bracket-mark";
 import { FindingMark } from "../../decks/finding-mark";
-import { CardDetailTrigger, toSibling } from "../../cards/card-detail-context";
-import { HoverPreviewProvider } from "../../decks/hover-preview";
+import { CardDetailTrigger } from "../../cards/card-detail-context";
 import type { RulesCards } from "../../../lib/rules-history/cards";
 import { RULES_CHANGES_LOG, RULES_IN_USE, rulesKindLabels, SCALE_NOW, rulesPageCopy as copy, type RulesChange } from "../../../lib/copy/rules-history";
 
@@ -61,11 +60,10 @@ const NEW = "text-[13px] font-semibold text-[color:var(--fg)]";
 
 const PILL = "inline-flex items-center gap-[6px] rounded-full border border-solid px-[10px] py-[4px] text-[12.5px] ";
 /** The pill as a press: the same pill, with a finger's reach to halfway across the 6px gap around it. */
-const PILL_PRESS = "relative text-left [font-family:inherit] [letter-spacing:inherit] [line-height:inherit] transition-colors hover:border-[color:var(--accent)] after:absolute after:-inset-[4px] after:content-[''] ";
+const PILL_PRESS = "relative text-left [font-family:inherit] [letter-spacing:inherit] [line-height:inherit] after:absolute after:-inset-[4px] after:content-[''] ";
 
-/** One list of cards that moved. Each opens its card details, paging this list; a name the catalog lacks stays text. */
+/** One list of cards that moved. Each opens its card details; a name the catalog lacks stays text. */
 function MovedCards({ g, cards }: { g: NonNullable<NonNullable<RulesChange["moved"]>["cards"]>[number]; cards: RulesCards }) {
-  const siblings = g.names.flatMap((n) => (cards[n] ? [toSibling(cards[n])] : []));
   const look = g.list === "left" || g.list === "stayBanned"
     ? "border-[color:var(--border)] text-[color:var(--fg-muted)]"
     : "border-[color:var(--border-strong)] bg-[color:var(--surface-raised,var(--surface))] text-[color:var(--fg)]";
@@ -76,7 +74,7 @@ function MovedCards({ g, cards }: { g: NonNullable<NonNullable<RulesChange["move
         const inner = <>{(g.list === "joined" || g.list === "left") && <FindingMark id="gameChangers" />}{n}</>;
         return card ? (
           <li key={n} className="flex">
-            <CardDetailTrigger oracleId={card.oracleId} name={n} siblings={siblings} imageUri={card.imageUri} preview className={PILL + PILL_PRESS + look} style={{ padding: "4px 10px" }}>
+            <CardDetailTrigger oracleId={card.oracleId} name={n} imageUri={card.imageUri} className={PILL + PILL_PRESS + look} style={{ padding: "4px 10px" }}>
               {inner}
             </CardDetailTrigger>
           </li>
@@ -256,7 +254,7 @@ export function RulesChanges({ moves, cards = NO_CARDS }: { moves?: readonly Rul
   const followed = RULES_CHANGES_LOG.filter((c) => c.since !== null);
   const before = RULES_CHANGES_LOG.filter((c) => c.since === null);
   return (
-    <HoverPreviewProvider className="flex flex-col gap-[14px]">
+    <div className="flex flex-col gap-[14px]">
       <p className="m-0 text-[14.5px] leading-[1.5] text-[color:var(--fg-body)] [text-wrap:balance]">{copy.line}</p>
       <Scale />
       <h2 className={`${LABEL} mt-[10px]`}>{copy.changes}</h2>
@@ -267,7 +265,7 @@ export function RulesChanges({ moves, cards = NO_CARDS }: { moves?: readonly Rul
       <ol className="m-0 list-none p-0">
         {before.map((c, i) => <Step key={c.date + c.kind} c={c} cards={cards} last={i === before.length - 1} />)}
       </ol>
-    </HoverPreviewProvider>
+    </div>
   );
 }
 
