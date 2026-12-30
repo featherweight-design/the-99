@@ -57,10 +57,10 @@ describe("AddSurfaceMarkKey", () => {
     expect(screen.getByText(comboAwarenessCopy.keyWord)).toBeInTheDocument();
   });
 
-  it("sits on three columns on a phone, the shared grid (keys addendum K4)", () => {
+  it("sits on two columns on a phone, the shared grid", () => {
     render(<AddSurfaceMarkKey />);
     const group = screen.getByRole("group", { name: cardMarkCopy.keyRegionAria });
-    expect(group.className).toContain("grid-cols-3");
+    expect(group.className).toContain("grid-cols-2");
     expect(group.className).toContain("md:flex");
   });
 

@@ -100,7 +100,7 @@ function DotKey({
   return (
     <div className={KEY_BOX}>
       <MarkKey
-        phoneColumns={3}
+        phoneColumns={2}
         regionAria={recommendationsCopy.coverage.keyAria}
         marks={[
           { id: "dot", sample: <OwnershipDot owned size={6} className="block" />, word: markerOnPage ? recommendationsCopy.coverage.keyOwned : recommendationsCopy.coverage.keyFree },

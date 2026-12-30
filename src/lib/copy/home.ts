@@ -7,5 +7,6 @@ export const homeHeroCopy = {
 } as const;
 
 export const homeSearchCopy = {
-  title: "Looking for something?",
+  /** The last two words stay together, so a phone never leaves "something?" alone (docs/agents/last-line.md). */
+  title: "Looking for\u00a0something?",
 } as const;

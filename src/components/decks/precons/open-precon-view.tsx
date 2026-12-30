@@ -346,7 +346,7 @@ export function OpenPreconView({ precon, fromNew, edition: initialEdition = "reg
         <div className="px-[16px] pt-[10px] md:px-[26px]">
           <div className={KEY_BOX}>
             <MarkKey
-              phoneColumns={3}
+              phoneColumns={2}
               marks={[
                 { id: "owned", sample: <OwnershipDot owned committed={false} size={9} />, word: socialCopy.friendDeck.keyOwned },
                 { id: "not-owned", sample: <OwnershipDot owned={false} committed={false} size={9} />, word: socialCopy.friendDeck.keyNotOwned },

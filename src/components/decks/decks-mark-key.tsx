@@ -48,7 +48,7 @@ export function DecksMarkKey({ decks, friends = false, publicLinks = false }: {
   if (marks.length === 0) return null;
   return (
     <li data-decks-mark-key className={`col-span-full flex-none ${KEY_BOX}`}>
-      <MarkKey marks={marks} regionAria={copy.regionAria} phoneColumns={3} />
+      <MarkKey marks={marks} regionAria={copy.regionAria} phoneColumns={2} />
     </li>
   );
 }

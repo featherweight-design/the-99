@@ -75,7 +75,7 @@ export function AmongBody({ decks, chosen, onChoose }: { decks: readonly LineupD
       {/* The house key box on Collection's grid (keys addendum, remaining surfaces A7): the strip's three marks. */}
       <div className={KEY_BOX}>
         <MarkKey
-          phoneColumns={3}
+          phoneColumns={2}
           regionAria={copy.keyAria}
           marks={[
             { id: "chosen", sample: <span className="block h-[10px] w-[10px] rounded-full bg-[var(--accent)]" />, word: chosen.name },

@@ -36,7 +36,7 @@ describe("the Welcome cell's line", () => {
     expect(line.textContent).toBe(`expire ${stripDay(AT)}`);
     expect(line.getAttribute("data-welcome-expires")).toBe("held");
     expect(cell().querySelector("br")).not.toBeNull();
-    fireEvent.click(within(cell()).getByRole("button", { name: welcomeCreditsCopy.strip.where }));
+    fireEvent.click(within(cell()).getByRole("button", { name: welcomeCreditsCopy.cell.where }));
     const dialog = await screen.findByRole("dialog", { name: welcomeCreditsCopy.sheet.title });
     // Opened from /credits, Get more credits is absent: the reader is already there.
     expect(within(dialog).queryByRole("link", { name: new RegExp(creditsCopy.getMore) })).toBeNull();

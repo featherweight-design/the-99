@@ -1,7 +1,7 @@
 // Keys on the house style, the remaining surfaces (Wishlist keys PR 4): the open precon view, a friend's deck, a friend's
 // wishlist have-key, Rule Zero's read and the landing demo each draw their key in the hairline key box (1px border, 12px
-// corners) on Collection's grid: three columns on a phone and one wrapping line from md, except Rule Zero, which keeps two
-// columns at both widths. Measures the real screen at 390 and 1300; reads only, apart from this browser's storage.
+// corners) on Collection's grid: two columns on a phone and one wrapping line from md, except Rule Zero, which keeps the
+// two at both widths. Measures the real screen at 390 and 1300; reads only, apart from this browser's storage.
 // Needs a scratch-branch server with a signed-in account that has a friend, a friend deck, a precon and a Rule Zero table
 // (`scripts/seed-rule-zero-fixture.mts` plus a friend with a deck and a wishlist), named on the command line:
 //   PROBE_BASE=http://localhost:3000 PROBE_USER_EMAIL=... PROBE_FRIEND=<public id> PROBE_FRIEND_DECK=<deck id> \
@@ -99,9 +99,9 @@ try {
   const page = await context.newPage();
   await signIn(page);
   const SURFACES = [
-    { label: "open precon", url: `/decks/precons/${PRECON}`, words: ["you own it", "you don’t"], rule: { phoneCols: 3, deskCols: 0 } },
-    { label: "friend deck", url: `/friends/${FRIEND}/decks/${FDECK}`, words: ["you own it", "you don’t"], rule: { phoneCols: 3, deskCols: 0 } },
-    { label: "friend wishlist have-key", url: `/friends/${FRIEND}/wishlist`, words: [], within: '[data-testid="have-key"]', rule: { phoneCols: 3, deskCols: 0 } },
+    { label: "open precon", url: `/decks/precons/${PRECON}`, words: ["you own it", "you don’t"], rule: { phoneCols: 2, deskCols: 0 } },
+    { label: "friend deck", url: `/friends/${FRIEND}/decks/${FDECK}`, words: ["you own it", "you don’t"], rule: { phoneCols: 2, deskCols: 0 } },
+    { label: "friend wishlist have-key", url: `/friends/${FRIEND}/wishlist`, words: [], within: '[data-testid="have-key"]', rule: { phoneCols: 2, deskCols: 0 } },
     { label: "rule zero read", url: `/friends/table/${TABLE}`, words: ["Game changers"], rule: { phoneCols: 2, deskCols: 2 } },
   ];
   for (const s of SURFACES) {
@@ -132,7 +132,7 @@ try {
       const m = await measure(lp, [], '[data-testid="demo-dialog"]');
       if (m) {
         seen++;
-        verdict(`landing demo step ${step}`, m, { phoneCols: 3, deskCols: 0 }, vp.width);
+        verdict(`landing demo step ${step}`, m, { phoneCols: 2, deskCols: 0 }, vp.width);
         await shot(lp, `landing-demo-step-${step}`, vp.width, '[data-testid="demo-dialog"]');
       }
       if (!(await lp.getByTestId("demo-next").click({ timeout: 3_000 }).then(() => true, () => false))) break;

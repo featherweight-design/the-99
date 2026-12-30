@@ -257,7 +257,7 @@ function WishlistKey({ searching }: { searching: boolean }) {
   if (entries.length === 0) return null;
   return (
     <div className={`${searching ? "hidden md:block" : ""} px-[14px] pt-[12px] md:px-[34px] md:pt-[14px]`} data-testid="wishlist-key">
-      <MarkKey marks={entries} regionAria={spareCopy.keyRegionAria} phoneColumns={3} boxed />
+      <MarkKey marks={entries} regionAria={spareCopy.keyRegionAria} phoneColumns={2} boxed />
     </div>
   );
 }

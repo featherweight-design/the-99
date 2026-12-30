@@ -164,7 +164,7 @@ export function HaveCallout({ haves, total, filter, onFilter, trade }: {
             MarkKey entries, full width under the filter so its columns line up with every other key. */}
         <div data-testid="have-key" className={`${KEY_BOX} self-stretch`}>
           <MarkKey
-            phoneColumns={3}
+            phoneColumns={2}
             regionAria={spareCopy.keyRegionAria}
             marks={key.map((k) => ({
               id: k.label,

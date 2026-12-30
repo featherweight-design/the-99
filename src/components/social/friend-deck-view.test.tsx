@@ -82,7 +82,7 @@ describe("FriendDeckView", () => {
     const key = screen.getByRole("group", { name: socialCopy.friendDeck.keyAria });
     expect(key.textContent).toBe("you own ityou don’t");
     // The house key box on Collection's grid, with no lead.
-    expect(key.className).toMatch(/grid-cols-3/);
+    expect(key.className).toMatch(/grid-cols-2/);
     expect(key.parentElement!.className).toMatch(/border/);
   });
 

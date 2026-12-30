@@ -48,10 +48,10 @@ describe("the Shopping head's key", () => {
     ]);
   });
 
-  it("is the mark key's grid: three columns on the phone, one wrapping row from md", () => {
+  it("is the mark key's grid: two columns on the phone, one wrapping row from md", () => {
     render(<GotItProvider deckId={DECK}>{head()}</GotItProvider>);
     const group = within(screen.getByTestId("shopping-key")).getByRole("group", { name: gotItCopy.row.keyRegionAria });
-    expect(group.className).toContain("grid-cols-3");
+    expect(group.className).toContain("grid-cols-2");
     expect(group.className).toContain("md:flex");
     expect(group.className).not.toContain("lg:flex");
   });

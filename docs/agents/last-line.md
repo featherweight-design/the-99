@@ -27,5 +27,6 @@ groups each word's `Range.getClientRects()` by line and lists every block whose 
 
 Dec 29, 2026, signed out (7 pages at 360, 390, 768 and 1300): 54 lone words before the rule in `globals.css`, 4 after, each fixed
 by hand. Signed in on staging, 15 pages at 390 with the rule tried in the browser: 45 before, 10 after. The rule can't reach short
-labels in narrow columns, such as the keys on Collection and Shopping. Fix those when you find them; that is still a UI change
-Hugh sees before it merges.
+labels in narrow columns. The keys were the largest group, so every `MarkKey` with phone columns takes two, never three (Hugh,
+2026-12-30), and a key label too long for its half at 360 holds its last two words together with a no-break space.
+Fix others when you find them; that is still a UI change Hugh sees before it merges.

@@ -1,4 +1,4 @@
-// The deck page keys sit in one shared box (hairline, 12px corners), three columns on the phone, and Lock cards moves nothing.
+// The deck page keys sit in one shared box (hairline, 12px corners), two columns on the phone, and Lock cards moves nothing.
 // READ-ONLY. PROBE_BASE picks the server; PROBE_USER_EMAIL an account with decks (default: the audit user).
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { chromium } from "playwright";
@@ -101,7 +101,7 @@ try {
       tested++;
       for (const k of keys) {
         check(`${href.slice(-6)} @${w.width} "${k.label}": box 1px / 12px`, k.border === "1px" && k.radius === "12px", JSON.stringify(k));
-        if (w.width === 390) check(`${href.slice(-6)} @390 "${k.label}": three columns`, k.cols === 3, JSON.stringify(k));
+        if (w.width === 390) check(`${href.slice(-6)} @390 "${k.label}": two columns`, k.cols === 2, JSON.stringify(k));
       }
       // Lock toggle moves nothing.
       const lock = page.getByRole("button", { name: "Lock cards", exact: true }).locator("visible=true").first();

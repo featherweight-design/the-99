@@ -60,12 +60,12 @@ describe("the mark key", () => {
   });
 
   it("draws the shared key box only when asked, and never on an empty key", () => {
-    const { container, rerender } = render(<MarkKey marks={[proxy, buy]} phoneColumns={3} boxed />);
+    const { container, rerender } = render(<MarkKey marks={[proxy, buy]} phoneColumns={2} boxed />);
     const box = screen.getByRole("group", { name: proxyCopy.key.regionAria }).parentElement as HTMLElement;
     expect(box.className).toBe(KEY_BOX);
     expect(box.className).toContain("rounded-[12px]");
     expect(box.className).toContain("px-[14px]");
-    rerender(<MarkKey marks={[proxy, buy]} phoneColumns={3} />);
+    rerender(<MarkKey marks={[proxy, buy]} phoneColumns={2} />);
     expect(screen.getByRole("group", { name: proxyCopy.key.regionAria }).parentElement).toBe(container);
     rerender(<MarkKey marks={[]} boxed />);
     expect(container.firstChild).toBeNull();

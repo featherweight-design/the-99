@@ -100,7 +100,7 @@ export function StepDeck({ data }: { data: Projected }) {
       <CommanderLine deck={deck} />
       <p data-testid="demo-deck-figure" className="m-0 mb-[12px] font-mono text-[12px] text-[color:var(--fg-muted)]">{deckFigure(deck)}</p>
       <div className={`${KEY_BOX} mb-[14px]`}>
-        <MarkKey marks={key} regionAria={proxyCopy.key.regionAria} phoneColumns={3} />
+        <MarkKey marks={key} regionAria={proxyCopy.key.regionAria} phoneColumns={2} />
       </div>
       {all ? null : (
         <p data-testid="demo-deck-marked" className="m-0 mb-[10px] font-mono text-[12px] text-[color:var(--fg-muted)]">

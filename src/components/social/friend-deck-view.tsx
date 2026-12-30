@@ -170,7 +170,7 @@ export function FriendDeckView({
           <div className="px-[16px] pt-[10px] md:px-[26px]">
             <div className={KEY_BOX}>
             <MarkKey
-              phoneColumns={3}
+              phoneColumns={2}
               regionAria={copy.keyAria}
               marks={[
                 { id: "owned", sample: <OwnershipDot owned committed={false} size={9} />, word: copy.keyOwned },

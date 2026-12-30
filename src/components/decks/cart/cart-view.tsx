@@ -981,7 +981,7 @@ function CartKey({
   if (entries.length === 0) return null;
   return (
     <div data-testid="cart-key">
-      <MarkKey marks={entries} regionAria={gotItCopy.row.keyRegionAria} phoneColumns={3} boxed />
+      <MarkKey marks={entries} regionAria={gotItCopy.row.keyRegionAria} phoneColumns={2} boxed />
     </div>
   );
 }

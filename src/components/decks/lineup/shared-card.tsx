@@ -100,7 +100,7 @@ export function SharedBody({ shared, decks }: { shared: readonly LineupShared[];
       {/* The house key box on Collection's grid (keys addendum, remaining surfaces A7): the squares the rows draw, at their size. */}
       <div className={KEY_BOX}>
         <MarkKey
-          phoneColumns={3}
+          phoneColumns={2}
           regionAria={copy.keyAria}
           marks={[
             { id: "held", sample: <span className={`${SQUARE} block bg-[var(--fg-muted)]`} />, word: copy.legendHeld },

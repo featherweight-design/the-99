@@ -54,8 +54,9 @@ export function MarkKey({
    * 2026-10-02). Wrapped, the collection's key broke wherever its words happened to
    * end, so its entries sat at a different place on every line. Opt-in, so every
    * other key is unchanged; from `md` it wraps as before (unless `keepColumnsFromMd`).
+   * Two, never three (Hugh, 2026-12-30): in three, labels such as "Game changers" broke and left one word alone.
    */
-  phoneColumns?: 2 | 3;
+  phoneColumns?: 2;
   /**
    * Keep `phoneColumns` from `md` too, for a key in a column that stays narrow on desktop (Rule 0's read, a 392px column,
    * small items: Rule 0 revisions item 1). Without `phoneColumns` it does nothing; every other key wraps from `md` as before.
@@ -78,11 +79,9 @@ export function MarkKey({
       // Wraps rather than scrolls: it grows by one pair per mark, and a
       // horizontally scrolling legend on a phone is a control nobody presses.
       className={[
-        phoneColumns === 3
-          ? keepColumnsFromMd ? "grid grid-cols-3" : "grid grid-cols-3 md:flex md:flex-wrap"
-          : phoneColumns === 2
-            ? keepColumnsFromMd ? "grid grid-cols-2" : "grid grid-cols-2 md:flex md:flex-wrap"
-            : "flex flex-wrap",
+        phoneColumns === 2
+          ? keepColumnsFromMd ? "grid grid-cols-2" : "grid grid-cols-2 md:flex md:flex-wrap"
+          : "flex flex-wrap",
         "items-center gap-x-[12px] gap-y-[6px] font-mono text-[10px] md:text-[10.5px]",
       ].join(" ")}
       style={{ color: "var(--fg-faint)" }}
