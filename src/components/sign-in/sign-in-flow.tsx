@@ -399,7 +399,7 @@ export function SignInFlow({ landing = HOME, googleRefused = false, googleCode =
       {open ? openSignUpCopy.newHere : copy.newHere}{" "}
       {open
         ? <SignUpLink landing={destination} className={QUIET_LINK}>{openSignUpCopy.makeOne}</SignUpLink>
-        : <Link href="/sign-up" className={QUIET_LINK}>{copy.howToJoin}<PendingReporter href="/sign-up" /></Link>}
+        : <Link href="/sign-up" className={`${QUIET_LINK} whitespace-nowrap`}>{copy.howToJoin}<PendingReporter href="/sign-up" /></Link>}
     </p>
   );
 

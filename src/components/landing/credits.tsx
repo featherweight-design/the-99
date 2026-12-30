@@ -135,7 +135,7 @@ function ValueBlock({ claims }: { claims: LandingClaims }) {
         </span>
       </div>
       {(sentence.length > 0 || buying) && (
-        <p className="m-0 text-[14.5px] leading-[1.6] text-[color:var(--fg-body)]">
+        <p className="m-0 md:col-span-3 lg:col-span-1 text-[14.5px] leading-[1.6] text-[color:var(--fg-body)]">
           <CopyLines lines={sentence} />
           {buying && <> <CostSheet buying={buying} /></>}
         </p>

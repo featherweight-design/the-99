@@ -1003,6 +1003,15 @@ html { --modal-shadow: 0 40px 100px rgba(0, 0, 0, 0.7); }
     cursor: pointer;
   }
 
+  /* No copy leaves one word alone on its last line (docs/agents/last-line.md). The style half alone, never the `text-wrap`
+     shorthand: that also turns wrapping back on inside a `whitespace-nowrap`. A component's own utility still wins. */
+  body {
+    text-wrap-style: pretty;
+  }
+  h1, h2, h3, h4 {
+    text-wrap-style: balance;
+  }
+
   /* Metamorphous ships a single static weight, as do Rozha One (Updraft) and Federo (Undertow). `font-synthesis-weight` defaults
      to `auto`, so the display sites carrying `font-bold` do not simply fall back
      to 400 — the browser fakes bold by dilating every stroke uniformly, which is
