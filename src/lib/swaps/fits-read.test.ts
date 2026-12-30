@@ -187,6 +187,17 @@ describe("validFitsRead", () => {
   });
 });
 
+describe("a deck the reply weighed as no real fit", () => {
+  const weigh = (fits: Record<string, "several" | "anywhere">, picks: FitsReadReply["picks"]) => {
+    const prompt = buildFitsReadPrompt(inputs(), "per-press");
+    return validFitsRead({ reply: { weighed: Object.entries(fits).map(([deck, fit]) => ({ deck, here: "h", fit })), picks }, prompt, inputs: inputs() });
+  };
+  it("is left out, and a read that named no other found no fit rather than failed", () => {
+    expect(weigh({ D1: "several" }, [pick()]).outcome).toBe("picks");
+    expect(weigh({ D1: "anywhere" }, [pick()])).toEqual({ outcome: "noFit", picks: [], drops: { weakFit: 1 } });
+  });
+});
+
 describe("planText, leadingThemes and jobCounts", () => {
   it("draws marks as names and appends the strategy", () => {
     expect(planText({ overview: "Go wide with [[Krenko, Mob Boss]].", primer: { strategy: ["Cast [[Sol Ring]]."], mulligan: { keep: [], sendBack: [] }, tips: [] } }))

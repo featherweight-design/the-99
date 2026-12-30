@@ -112,7 +112,13 @@ export type FitsReadInputs = {
 
 // ---- the prompt --------------------------------------------------------------------------------
 
+/** What a card would be in one deck. The first three are fits, and the app lists no other (`REAL_FITS`). */
+const FITS = ["commander", "several", "better", "anywhere", "little"] as const;
+const REAL_FITS: ReadonlySet<string> = new Set(["commander", "several", "better"] satisfies (typeof FITS)[number][]);
+
 export const fitsReadSchema = z.object({
+  /** Every candidate, weighed before any is picked: asked for the picks alone, the model passed over decks and argued for weak ones. */
+  weighed: z.array(z.object({ deck: z.string(), here: z.string(), fit: z.enum(FITS) })).optional(),
   // Unbounded, as Help me choose's: a sixth pick or a long sentence must not fail the whole reply.
   picks: z.array(z.object({
     deck: z.string(),
@@ -136,9 +142,9 @@ export const FITS_READ_RULES = [
   "Quote only the plan text shown for that same deck, exactly as written. Never invent a quote.",
   `A sentence is at most ${SENTENCE_ASK_CHARS} characters with the card names drawn in. It never contains a digit, a percentage, a score, a rank, or words like best, great, strong or perfect. That includes rules notation: never write "+1/+1" or "3 damage"; write "a +1/+1 counter" as "a counter" and "3 damage" as "damage".`,
   "In `cites`, give every card your sentence names, and the card being asked about, each with the one job it does in your sentence. The job must be one of the labels shown beside that card; a card shown with no labels cannot be cited.",
-  "Read every candidate before you choose, its commander's text and its counts first. \"Cards by job\" says how many of that deck's cards do each job, so it shows what the deck runs many of when its plan does not say. Look for the decks that feed what this card needs, and for those that pay off what it does. A count is only a sign: the card's own text has to do something with those cards.",
-  "A real fit does one of two things. It works with the commander's own text or with several of that deck's cards, so that it does more there than it would in most decks. Or it does a job the deck needs clearly better than the cards the deck already has for it. What a card gives any deck (removal, damage, mana, cards, a body) is not a fit by itself, and neither is one card it happens to go well with, a theme it only shares a word with, or a trigger any cheap spell would set off. Where you would have to add that it is slow, small or replaceable there, it is not a fit.",
-  `List at most ${FITS_READ_TOP} decks, the deck it helps most first. Most cards fit one to three decks and many fit none: when none passes, return no picks, which is a good answer.`,
+  "First fill `weighed`, one entry for every candidate, in order. `here`, at most 15 words: the most this card would do with that deck's commander or its cards, read from the commander's text, the plan and the counts. \"Cards by job\" says how many of that deck's cards do each job, so it shows what the deck runs many of when its plan does not say. Look for the decks that feed what this card needs, and for those that pay off what it does. A count is only a sign: the card's own text has to do something with those cards.",
+  "Then `fit`, by the first of these that is true. \"commander\": it feeds what the commander's own text does, or the commander makes it do more than it would in most decks. \"several\": it does more there because of a whole group of the deck's cards, not one or two of them. \"better\": it does a job the deck needs clearly better than the cards the deck already has for it. \"anywhere\": it would do about the same in most decks, such as removal, damage, mana, cards or a body, or its only tie is one that any card of its type or cost would have, such as a trigger that every spell sets off. \"little\": less than that. Only the first three are fits. When you would have to add that it is slow, small or replaceable there, it is \"anywhere\".",
+  `List at most ${FITS_READ_TOP} decks, the deck it helps most first, from those three kinds of fit alone. Most cards fit one to three decks and many fit none: then return no picks, which is a good answer.`,
 ].join("\n");
 
 /** Rules text on one line, as the prompts carry it. */
@@ -262,7 +268,9 @@ export type FitsDropReason =
   /** 7. A cite's job the card's labels do not carry, or a keyword credited to a card whose text and
    *  keywords lack it (lock 2, the Overview's `keyword_not_on_card` rule). */
   | "jobMismatch" | "keywordClaim"
-  | "tooMany";
+  | "tooMany"
+  /** The reply's own weighing says the deck is no real fit. Left out as if never named. */
+  | "weakFit";
 
 export type FitsSentencePart = { text: string } | { card: string } | { quote: string };
 export type FitsPick = {
@@ -274,7 +282,7 @@ export type FitsPick = {
 };
 /**
  * `outcome` (handoff audit F5): `picks` when at least one deck survived; `noFit` when the model named
- * no deck, a real answer that may be stored; `failed` when it named decks and every one failed
+ * no deck, or only ones it weighed as no real fit, a real answer that may be stored; `failed` when it named decks and every one failed
  * validation, which is a failed read (refunded, never stored as a no-fit).
  */
 export type FitsReadOutcome = "picks" | "noFit" | "failed";
@@ -356,14 +364,17 @@ export function validFitsRead(args: {
   const seen = new Set<string>();
   const picks: FitsPick[] = [];
 
-  for (const p of reply.picks) {
+  const weak = new Set((reply.weighed ?? []).filter((w) => !REAL_FITS.has(w.fit)).map((w) => w.deck.trim()));
+  const offered = reply.picks.filter((p) => !weak.has(p.deck.trim()));
+  for (let i = offered.length; i < reply.picks.length; i++) drop("weakFit");
+  for (const p of offered) {
     const fail = check(p);
     if (typeof fail === "string") { drop(fail); continue; }
     if (picks.length === FITS_READ_TOP) { drop("tooMany"); continue; }
     seen.add(fail.deckId);
     picks.push(fail);
   }
-  const outcome: FitsReadOutcome = picks.length > 0 ? "picks" : reply.picks.length === 0 ? "noFit" : "failed";
+  const outcome: FitsReadOutcome = picks.length > 0 ? "picks" : offered.length === 0 ? "noFit" : "failed";
   return { outcome, picks, drops };
 
   function check(p: FitsReadReply["picks"][number]): FitsPick | FitsDropReason {

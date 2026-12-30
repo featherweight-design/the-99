@@ -426,7 +426,7 @@ async function planOf(plan: CasePlan, note: string | null): Promise<WrittenPlan>
 type Line = { card: string; reason: string; combo?: true };
 /** What each second look weighed and flagged, kept or not, and how long it took. */
 type Look = LookReply & { seconds: number };
-type Result = { looks: Look[]; /** What a Proposed cuts run wrote before its cuts. */ first?: Pick<CutsResponse, "wants" | "feeds" | "crowded">; /** A swap case: the card Find a deck takes, and the line it was kept with. */ swap?: { cut: string | null; wrote: Line[]; usd: number; seconds: number }; arm: string; id: string; rep: number; adds: Line[]; cuts: Line[]; drops: string[]; outcome: string; seconds: number } & Meter;
+type Result = { looks: Look[]; /** A read case: each deck as the reply weighed it. */ weighed?: string[]; /** What a Proposed cuts run wrote before its cuts. */ first?: Pick<CutsResponse, "wants" | "feeds" | "crowded">; /** A swap case: the card Find a deck takes, and the line it was kept with. */ swap?: { cut: string | null; wrote: Line[]; usd: number; seconds: number }; arm: string; id: string; rep: number; adds: Line[]; cuts: Line[]; drops: string[]; outcome: string; seconds: number } & Meter;
 
 /** The held pieces of the combos the deck assembles, read here so both arms are judged on the same facts. */
 async function piecesOf(profile: Awaited<ReturnType<typeof profileOfHead>>): Promise<ReadonlySet<string>> {
@@ -687,7 +687,7 @@ async function readFits(c: ReadCase, meter: Meter): Promise<Omit<Result, "arm" |
   const nameOf = new Map([l.inputs.card, ...l.inputs.decks.flatMap((d) => [...d.commanders, ...d.list])].map((k) => [k.oracleId, k.name]));
   const leads = new Map(l.inputs.decks.map((d) => [d.deckId, d.commanders.map((k) => k.name).join(" & ")]));
   const kept = v.picks.map((p) => ({ card: `${l.inputs.card.name} into ${leads.get(p.deckId)}`, reason: p.parts.map((x) => ("card" in x ? `[[${nameOf.get(x.card)}]]` : "quote" in x ? `"${x.quote}"` : x.text)).join("") }));
-  return { looks: [], adds: kept, cuts: [], drops: Object.entries(v.drops).map(([why, n]) => `${why}: ${n}`), outcome: `${v.outcome}, ${kept.length} of ${l.inputs.candidates.length} decks` };
+  return { looks: [], adds: kept, cuts: [], drops: Object.entries(v.drops).map(([why, n]) => `${why}: ${n}`), weighed: (outcome.value.weighed ?? []).map((w) => `${leads.get(prompt.deckOf.get(w.deck) ?? "")} [${w.fit}] ${w.here}`), outcome: `${v.outcome}, ${kept.length} of ${l.inputs.candidates.length} decks` };
 }
 
 let failures = 0;
