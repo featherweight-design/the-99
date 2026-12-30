@@ -1,7 +1,9 @@
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import { RULES_CHANGES_LOG, SCALE_NOW, rulesPageCopy } from "../../../lib/copy/rules-history";
+import { cardDetailCopy } from "../../cards/card-detail-context";
+import { CardDetailProvider } from "../../cards/card-detail-provider";
 import { RulesChanges, RulesRow } from "./rules-page";
 
 describe("RulesChanges", () => {
@@ -38,6 +40,31 @@ describe("RulesChanges", () => {
     const ids = [...container.querySelectorAll("[data-rules-change]")].map((e) => e.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toContain("2026-12-14");
+  });
+});
+
+describe("the cards that moved", () => {
+  const cards = Object.fromEntries(
+    RULES_CHANGES_LOG.flatMap((c) => c.moved?.cards ?? []).flatMap((g) => g.names)
+      .map((name) => [name, { oracleId: `id-${name}`, name, imageUri: null }]),
+  );
+  const press = (name: string) => screen.getAllByRole("button", { name: cardDetailCopy.triggerAria(name) });
+
+  it("opens every card's details, wherever it is named", async () => {
+    const fetchCard = vi.fn(async () => null);
+    render(<CardDetailProvider fetchCard={fetchCard}><RulesChanges cards={cards} /></CardDetailProvider>);
+    const drawn = RULES_CHANGES_LOG.flatMap((c) => c.moved?.cards ?? []).flatMap((g) => g.names);
+    expect(screen.getAllByRole("button")).toHaveLength(drawn.length);
+    expect(press("Griselbrand")).toHaveLength(2);
+    await act(async () => { fireEvent.click(press("Jeweled Lotus")[0]); });
+    expect(fetchCard.mock.calls[0]).toContain("id-Jeweled Lotus");
+  });
+
+  it("leaves a card the catalog does not hold as text", () => {
+    const { Entomb: _gone, ...rest } = cards;
+    render(<CardDetailProvider fetchCard={async () => null}><RulesChanges cards={rest} /></CardDetailProvider>);
+    expect(screen.queryByRole("button", { name: cardDetailCopy.triggerAria("Entomb") })).toBeNull();
+    expect(screen.getByText("Entomb")).toBeTruthy();
   });
 });
 
