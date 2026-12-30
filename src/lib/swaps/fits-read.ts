@@ -34,8 +34,8 @@ export * from "./fits-read-limits";
  * Stored on each row (`prompt_version`). 4 (2026-12-28): the cut left this call for its own (`fits-cut.ts`).
  * 5 (2026-12-29): a sentence no longer has to name a card. Made to, it hung what is true of the whole deck on one card of it, and wrongly:
  * ninjutsu was said to put an unblockable Rogue into play. What a sentence rests on goes in `basis`, which is checked and never drawn.
- * 6 (2026-12-30): a fit has to work with the commander or several cards, or clearly beat what the deck runs, and each deck comes with how many
- * of its cards do each job by our labels. On ten of Hugh's cards 5 seldom said no (a plain burn spell got three decks) and passed over decks.
+ * 6 (2026-12-30): says what the card wants from a deck, then weighs every candidate, and only a real fit is listed (`REAL_FITS`). Each deck comes with
+ * how many of its cards do each job by our labels. On ten cards run on real decks, 5 seldom said no and passed over decks that fed the card.
  */
 export const FITS_READ_PROMPT_VERSION = 6;
 /**
