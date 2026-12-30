@@ -70,7 +70,7 @@ describe("the chooser", () => {
     expect(card(new RegExp(ch.onTitle)).getAttribute("aria-disabled")).toBeNull();
     const two = card(new RegExp(ch.newTitle));
     expect(two.getAttribute("aria-disabled")).toBeNull();
-    expect(two.textContent).toContain("3 invites left");
+    expect(two.textContent).toContain(inviteCopy.count.left(3));
     expect(two.querySelector("[data-fan]")?.getAttribute("data-fan")).toBe("3");
   });
 

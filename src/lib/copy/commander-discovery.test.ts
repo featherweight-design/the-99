@@ -55,3 +55,12 @@ describe("discoveryCopy", () => {
     expect(all.toLowerCase()).not.toMatch(/\bbuy\b/);
   });
 });
+
+describe("the set filter's empty line", () => {
+  it("names the sets, and counts them from three up", () => {
+    const body = discoveryCopy.empty.filteredSetsBody;
+    expect(body(["khm"], 900)).toBe("None of the 900 commanders you don’t own are in KHM.");
+    expect(body(["khm", "cmm"], 900)).toBe("None of the 900 commanders you don’t own are in KHM or CMM.");
+    expect(body(["khm", "cmm", "znr"], 900)).toBe("None of the 900 commanders you don’t own are in those 3 sets.");
+  });
+});

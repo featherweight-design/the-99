@@ -908,9 +908,9 @@ export function DiscoveryView({
                     : themeCodes.length > 0
                       ? filteredFix === "match"
                         ? emptyCopy.filteredThemesAllBody(pickedWords, items.length)
-                        : emptyCopy.filteredThemesBody(pickedWords, items.length)
+                        : emptyCopy.filteredThemesBody(pickedWords)
                       : setCodes.length > 0
-                        ? emptyCopy.filteredSetsBody(printedInLabel(setCodes), items.length)
+                        ? emptyCopy.filteredSetsBody(setCodes, items.length)
                         : emptyCopy.filteredBody(colorWords(colors), items.length)}
                 {builtClause ? (
                   <>

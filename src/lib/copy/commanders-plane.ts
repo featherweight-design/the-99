@@ -322,7 +322,7 @@ export const planeCopy = {
   //
   // `freeCards` is the size of the FREE POOL, not the collection.
   floorPool: {
-    heading: "Nothing clears the bar for “new” against free cards",
+    heading: "Nothing new to suggest from your free cards yet",
     // THE POPULATIONS SUM TO THE POOL. "3,301 of the 3,326 fall below it" leaves 25 unaccounted
     // for, which reads as 25 rows that cleared, in a state whose whole premise is that none did.
     // Below-floor plus unmeasurable equals the candidate count exactly.

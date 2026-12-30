@@ -290,11 +290,11 @@ export const helpMeChooseCopy = {
     placed: "Placed in the deck because you asked for it.",
     cardFig: (percent: number) => `${percent}% of its decks run it.`, // canvas
     budgetFirst: (card: string, price: string) => `${card} takes ${price} of it. We spend the rest on other cards, then finish with basics.`,
-    budgetUnknown: (card: string) => `${card} has no price on record, so the budget can’t count it. The fill caps the rest as usual.`,
+    budgetUnknown: (card: string) => `We don’t have a price for ${card}, so it isn’t counted in your budget.`,
     /** No card to pay for first, or one with a copy free: the budget caps the fill alone. Eng: undrawn. */
     budgetAlone: "We buy cards until the budget runs out, then finish with basics.",
     /** Own-only: the pool row says where the 99 comes from, so this says only that nothing is bought for it. */
-    budgetOwn: "The fill buys nothing for the 99.",
+    budgetOwn: "We won’t buy anything for the 99.",
     /** Own-only with a build-around card the fill buys (unowned, or every copy held): the budget
      *  charges it (audit 8), and it is the one buy. */
     budgetOwnCard: (card: string, price: string | null) =>
@@ -316,7 +316,7 @@ export const helpMeChooseCopy = {
       /** While the fill is read. Eng: the row's pending line. */
       pending: "Reading the bracket this deck lands in…",
       /** One Game Changer the player owns gets the deck there. */
-      reachedOne: (card: string, bracket: number) => `The fill places ${card}, a Game Changer you own, so the deck is bracket ${bracket}.`,
+      reachedOne: (card: string, bracket: number) => `We’re adding ${card}, a Game Changer you own, so the deck is bracket ${bracket}.`,
       /** A combo, or several cards: named, never called a Game Changer. */
       reachedMany: (cards: readonly string[], bracket: number) => `The fill places ${nameList(cards)} from your cards, so the deck is bracket ${bracket}.`,
       /** Short of the answer: a statement, no choice (Hugh, 2026-12-21). Buying toward a bracket is Guided's. */
@@ -326,7 +326,7 @@ export const helpMeChooseCopy = {
         // Dec 14, 2026: Clash is reached by a Game Changer that is not fast mana; High-Power by a fourth Game Changer, a
         // fast mana card or a two-card combo (`bracketReach`).
         bracketNumber === 3
-          ? `No Game Changer the fill can place fits this commander, so the deck is bracket ${deckBracket}.`
+          ? `None of the Game Changers we can use fit this commander, so the deck is bracket ${deckBracket}.`
           : `The fill can’t place four Game Changers, a fast mana card or a two-card combo for this commander, so the deck is bracket ${deckBracket}.`,
     },
   },

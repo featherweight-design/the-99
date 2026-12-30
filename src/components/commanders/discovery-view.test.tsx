@@ -1257,7 +1257,7 @@ describe("DiscoveryView Printed in", () => {
     window.history.replaceState(null, "", "/discover?p=zzz");
     render(<DiscoveryView basis="classifier" encoded={list({ items, candidateCount: 3 })} printedIn={printedIn} />);
     expect(screen.getByText(discoveryCopy.empty.filteredSetsHeading)).toBeInTheDocument();
-    expect(screen.getByText(discoveryCopy.empty.filteredSetsBody("Printed in ZZZ", 3))).toBeInTheDocument();
+    expect(screen.getByText(discoveryCopy.empty.filteredSetsBody(["zzz"], 3))).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: discoveryCopy.empty.filteredSetsCta }));
     expect(shown()).toEqual(["Alpha", "Beta", "Gamma"]);
   });

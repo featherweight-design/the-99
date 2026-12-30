@@ -89,7 +89,7 @@ export const deckNoticesCopy = {
     foot: {
       holds: "Your bracket won’t change until you re-analyze.",
       dirty:
-        "Your bracket holds until you re-analyze. Your own edits are waiting too: the Re-analyze on the Analysis tab reads both.",
+        "Your bracket won’t change until you re-analyze. That will include your own edits too.",
       /** Every notice is a rules change the reading already follows: re-analyzing only clears the notice. */
       applied: "Your bracket already follows these rules. Re-analyze to clear this notice.",
       appliedDirty:
