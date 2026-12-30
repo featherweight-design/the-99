@@ -71,10 +71,7 @@ export const partnerAddCopy = {
     another: "Cut another card",
     anotherPlaceholder: "Search the 99",
     anotherNone: (query: string) => `No card in the 99 matches “${query}”.`,
-    lands: (cut: string, commander: string) =>
-      `Lands in your pending changes, not yet a version. Discard puts ${cut} back, and ${commander} leads alone again.`,
-    landsRoom: (partner: string, commander: string) =>
-      `Lands in your pending changes, not yet a version. Discard takes ${partner} out, and ${commander} leads alone again.`,
+    lands: "This is a pending change until you commit. Discard undoes it.",
     brew: "This deck has no version yet. The Undo that follows is the only way back, since a pair can’t go back to one commander.",
     announced: (partner: string, commander: string) => `${partner} joins ${commander}.`,
   },

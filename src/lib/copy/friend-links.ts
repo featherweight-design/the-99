@@ -47,7 +47,7 @@ export const friendLinkCopy = {
     sent: (name: Name) => personText`Request sent to ${name}`,
     sentDetail: (name: Name) => personText`${name} will see it on their Friends page. You’re friends once they accept.`,
     accepted: (name: Name) => personText`You and ${name} are friends`,
-    acceptedDetail: (name: Name) => personText`${name} had already asked you, so this answered it.`,
+    acceptedDetail: (name: Name) => personText`${name} had already sent you a request.`,
     already: (name: Name) => personText`You and ${name} are already friends`,
     alreadyDetail: "Nothing to send.",
     wrong: "No player has that code. Check it with them: a code stops working once it’s reset.",

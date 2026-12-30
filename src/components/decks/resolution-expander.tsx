@@ -315,8 +315,7 @@ export function ResolutionExpander({
                 className="font-mono text-[10px] md:text-[10.5px] leading-[1.5] mt-[5px] md:mt-[6px]"
                 style={{ color: "var(--fg-locked)" }}
               >
-                <span className="md:hidden">{copy.filterCaptionMobile}</span>
-                <span className="hidden md:inline">{copy.filterCaption}</span>
+                {copy.filterCaption}
               </p>
             </>
           )}

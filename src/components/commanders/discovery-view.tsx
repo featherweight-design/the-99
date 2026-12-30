@@ -811,7 +811,6 @@ export function DiscoveryView({
           <FloorEmpty
             floorPct={FLOOR_PCT}
             candidateCount={discovery.candidateCount}
-            cardsRead={discovery.cardsRead}
             bestPct={discovery.bestPct as number}
             onRankByFit={() => update({ ...params, order: "bestfit" })}
           />

@@ -370,7 +370,7 @@ export const collectionEditCopy = {
     // Direction-neutral: a revert can move copies either way, so the lede names what moved without
     // claiming a direction. The Then and Now rows say what changes.
     lede: (when: string, copyCount: number) => `From ${when}. Reverting this changes ${copyCount === 1 ? "1 copy" : `${n(copyCount)} copies`}.`,
-    differs: "This does less than the original. Some of these cards have changed since, and a revert never takes you below zero.",
+    differs: "Some of these cards have changed since, so this can’t undo all of it.",
     then: "Then",
     now: "Now",
     confirm: "Revert",

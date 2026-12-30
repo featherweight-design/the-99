@@ -1414,7 +1414,7 @@ describe("SetGridView — the name search", () => {
       search = "q=plains&c=U";
       view([p("1", { name: "Plains", colorIdentity: ["W"] })], []);
       expect(screen.queryByText(/Nothing in Duskmourn matches/)).toBeNull();
-      expect(screen.queryByText(/spelling rather than a gap/)).toBeNull();
+      expect(screen.queryByText(/Check the spelling/)).toBeNull();
       expect(screen.getByText(/No cards matching “plains” in this set/)).toBeInTheDocument();
     });
 

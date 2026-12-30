@@ -26,7 +26,7 @@ export const helpMeChooseHistoryCopy = {
   foot: "Referencing historical runs never uses credits.",
   more: "Show 20 more",
   moreFailed: "Couldn’t load more runs. Try again.",
-  loadFailed: { tag: "Couldn’t load", body: "Your past runs didn’t load. They’re kept; only the list failed to arrive." },
+  loadFailed: { tag: "Couldn’t load", body: "Your past runs didn’t load, but they’re still saved." },
   retry: "Try again",
   /** The New deck door's link, once the player has a run to list. */
   doorLink: "Your past runs ›",

@@ -84,10 +84,10 @@ describe("each sentence follows its own switch", () => {
     // with nothing on, and their names set off hide none.
     ["a game log with Suggested changes, its switch retired", {}, "decks/games/log", "Suggested changes reads your games", undefined],
     ["credits with Suggested changes, its switches retired", { ANALYSIS_TAB_ENABLED: "off", TUNING_ENABLED: "off" }, "rule/credits", creditRow(1), undefined],
-    ["credits with Proposed cuts, its switches retired", { ANALYSIS_TAB_ENABLED: "off", PROPOSED_CUTS_ENABLED: "off" }, "rule/credits", "So does each Proposed cuts run.", undefined],
+    ["credits with Proposed cuts, its switches retired", { ANALYSIS_TAB_ENABLED: "off", PROPOSED_CUTS_ENABLED: "off" }, "rule/credits", "An Overview or a Proposed cuts run uses 1 credit.", undefined],
     ["credits with the bracket and the Overview, the tab's switch retired", { ANALYSIS_TAB_ENABLED: "off" }, "rule/credits", "Reading a bracket is free. Anything written just for you", undefined],
     ["credits with payments", { PAYMENTS_ENABLED: "true" }, "rule/credits", "Pack and gift credits never expire", undefined],
-    ["credits with nothing on", {}, "rule/credits", "An Overview uses one.", PACK_SENTENCE],
+    ["credits with nothing on", {}, "rule/credits", "An Overview or a Proposed cuts run uses 1 credit.", PACK_SENTENCE],
     ["a proxy keeps its retired tokens sentence with nothing on", {}, "rule/proxy", PROXY_TOKEN_SENTENCE, undefined],
     ["a fill with Help me choose, its switch retired", {}, "rule/autofill", "any cards will do", undefined],
     ["a fill keeps Help me choose with its retired name off", { HELP_ME_CHOOSE_ENABLED: "off" }, "rule/autofill", "any cards will do", undefined],

@@ -323,7 +323,7 @@ export const heroNoteEdits = {
     heading: "Synergy data unavailable.",
     /** WAS: "\u2014 we couldn't reach EDHREC, so receipts are hidden for now." */
     body: (max: number) =>
-      `We couldn’t reach EDHREC, so receipts are hidden for now. This score is out of ${n(max)} until it returns, and it is not comparable to a commander scored out of 100.`,
+      `We couldn’t reach EDHREC, so this score is out of ${n(max)} for now. Don’t compare it with scores out of 100.`,
   },
 } as const;
 

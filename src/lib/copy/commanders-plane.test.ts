@@ -52,7 +52,7 @@ describe("planeCopy", () => {
     expect(planeCopy.floorPool.body(30, 12, 3, 20, 1190, 4)).toContain("30%");
     expect(planeCopy.floorPool.emphasis(30)).toContain("30%");
     // The seventh site is the collection-variant FloorEmpty, which lives in `discoveryCopy`.
-    expect(discoveryCopy.empty.floorBody(30, 20, 2805, 29)).toContain("30%");
+    expect(discoveryCopy.empty.floorBody(30, 29)).toContain("30%");
   });
 
   // The mark has to be a substring of the sentence it marks, or the emphasis renders as a

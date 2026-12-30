@@ -119,7 +119,7 @@ describe("CopyLine", () => {
     thorin.focus();
     fireEvent.click(thorin);
     // The refusal is drawn, in the chooser the press left focus in.
-    const refusal = cardAssignmentsCopy.contested.refusedNoSupply("HD - Brago", 1, "HD -Thorin");
+    const refusal = cardAssignmentsCopy.contested.refusedNoSupply("HD - Brago", "HD -Thorin");
     await waitFor(() => expect(screen.getAllByText(refusal).some((el) => el.tagName === "P")).toBe(true));
     expect(screen.getByRole("radiogroup").contains(document.activeElement)).toBe(true);
     expect(change.textContent).toBe(copy.done);
@@ -157,7 +157,7 @@ describe("CopyLine", () => {
     const change = screen.getByRole("button", { name: copy.changeAria("Sol Ring") });
     fireEvent.click(change);
     fireEvent.click(screen.getByText("HD -Thorin"));
-    const refusal = cardAssignmentsCopy.contested.refusedNoSupply("HD - Brago", 1, "HD -Thorin");
+    const refusal = cardAssignmentsCopy.contested.refusedNoSupply("HD - Brago", "HD -Thorin");
     await waitFor(() => expect(screen.getAllByText(refusal).some((el) => el.tagName === "P")).toBe(true));
     change.focus();
     fireEvent.click(change);

@@ -266,7 +266,7 @@ describe("ArrivalsSummary after a Sync (collection sync call 7, ruling 3)", () =
 
   it("is not tokens-only when a Sync changed a card row that moved no copy count (a printing, a finish, a condition)", () => {
     render(synced(summary({ arrived: 0, left: 0, totalAfter: 100 }), sync({ kept: 0, decided: 0, tokens: 2, cards: 3 })));
-    expect(screen.queryByText(/Your cards are as you left them/)).toBeNull();
+    expect(screen.queryByText(/Your cards didn’t change/)).toBeNull();
     expect(screen.getByText(copy.summary.ledeNothingToReportSync({ kept: 0, decided: 0, tokens: 2 }))).toBeTruthy();
   });
 
@@ -281,7 +281,7 @@ describe("ArrivalsSummary after a Sync (collection sync call 7, ruling 3)", () =
   it("is not tokens-only when a Sync that changed no card row decided a conflict or kept a card", () => {
     for (const [kept, decided] of [[0, 3], [5, 0]] as const) {
       const { unmount } = render(synced(summary({ arrived: 0, left: 0, totalAfter: 100 }), sync({ kept, decided, tokens: 2, cards: 0 })));
-      expect(screen.queryByText(/Your cards are as you left them/)).toBeNull();
+      expect(screen.queryByText(/Your cards didn’t change/)).toBeNull();
       expect(screen.getByText(copy.summary.ledeNothingToReportSync({ kept, decided, tokens: 2 }))).toBeTruthy();
       unmount();
     }
@@ -309,7 +309,7 @@ describe("ArrivalsSummary after a Sync (collection sync call 7, ruling 3)", () =
     render(synced(summary({ arrived: 0, left: 0, totalAfter: 100 }), sync({ kept: 0, decided: 0, tokens: 114 })));
     expect(screen.getByText(copy.summary.ledeTokensOnly(114))).toBeTruthy();
     expect(copy.summary.ledeTokensOnly(114)).toBe(
-      "Nothing your decks care about moved. Your cards are as you left them, and 114 tokens changed.",
+      "Your cards didn’t change. 114 tokens did.",
     );
     expect(screen.queryByText(copy.summary.ledeNothingToReport)).toBeNull();
     // No `0 cards differ from the old list` beside the stamp.
@@ -332,7 +332,7 @@ describe("ArrivalsSummary after a Sync (collection sync call 7, ruling 3)", () =
     const lede = copy.summary.ledeNothingToReportSync({ kept: 7, decided: 1 });
     expect(screen.getByText(lede)).toBeTruthy();
     expect(lede).toContain("The 7 cards you changed in the app stayed as you had them. You decided 1.");
-    expect(lede).not.toContain("new file");
+    expect(lede).not.toContain("the file");
   });
 
   it("a lost Sync receipt says synced, not replaced", () => {
@@ -345,7 +345,7 @@ describe("ArrivalsSummary after a Sync (collection sync call 7, ruling 3)", () =
     const lede = copy.summary.ledeNoReceiptSync({ kept: 2, decided: 1, tokens: 3 });
     expect(screen.getByText(lede)).toBeTruthy();
     expect(lede).toContain("The 2 cards you changed in the app stayed as you had them. You decided 1. 3 tokens changed.");
-    expect(document.body.textContent).not.toMatch(/buy list|contested|Nothing your decks care about moved/);
+    expect(document.body.textContent).not.toMatch(/buy list|contested|None of your decks were affected/);
   });
 
   it("a lost Replace receipt claims no deck outcome", () => {
@@ -485,7 +485,7 @@ describe("ArrivalsSummary for an Add", () => {
     render(added(summary()));
     expect(screen.getByText(copy.summary.ledeNothingToReportAdd)).toBeTruthy();
     expect(screen.queryByText(copy.summary.ledeNothingToReport)).toBeNull();
-    expect(copy.summary.ledeNothingToReportAdd).not.toMatch(/new file/);
+    expect(copy.summary.ledeNothingToReportAdd).not.toMatch(/the file/);
     // The sentences it shares with a Replace's are the same ones.
     expect(copy.summary.ledeNothingToReport.startsWith(copy.summary.ledeNothingToReportAdd)).toBe(true);
   });

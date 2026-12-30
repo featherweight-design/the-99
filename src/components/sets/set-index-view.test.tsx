@@ -192,12 +192,12 @@ describe("SetIndexView — S3 and S4 search", () => {
     ).toBeInTheDocument());
   });
 
-  it("reads an empty result as a spelling rather than a gap in your collection", async () => {
+  it("says the search covers every set, and to check the spelling", async () => {
     const onSearch = vi.fn().mockResolvedValue([]);
     render(<SetIndexView sets={[set({})]} cardCount={1} onSearch={onSearch} />);
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzzz" } });
     await waitFor(() => expect(screen.getByText("No collectible set matches zzzz")).toBeInTheDocument());
-    expect(screen.getByText(/a spelling rather than a gap/)).toBeInTheDocument();
+    expect(screen.getByText(/Check the spelling/)).toBeInTheDocument();
   });
 
   it("returns to your own sets when the search is cleared", async () => {

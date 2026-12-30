@@ -534,13 +534,13 @@ export const spareCopy = {
       noAria: (friend: string | ThirdPartyName, card: string) => personText`No, pass on ${card} from ${friend}`,
       receiptKind: { yes: "Spare offer · accepted", no: "Spare offer · declined" },
       accepted: (card: string, friend: string | ThirdPartyName) => personText`You said yes to ${card} from ${friend}`,
-      acceptedDetail: (friend: string | ThirdPartyName) => personText`${friend}’s been told. The handover is between you.`,
+      acceptedDetail: (friend: string | ThirdPartyName) => personText`${friend}’s been told. You two arrange the handover.`,
       declined: (card: string, friend: string | ThirdPartyName) => personText`You passed on ${card} from ${friend}`,
       declinedDetail: (friend: string | ThirdPartyName) => personText`${friend}’s been told. Nothing else changes.`,
       /** The offerer's side: the friend's answer to the reader's offer, as a Home item (the push says the same). */
       answered: {
         yes: (friend: string | ThirdPartyName, card: string) => personText`${friend} said yes to ${card}`,
-        yesLine: "The handover is between you.",
+        yesLine: "You two arrange the handover.",
         no: (friend: string | ThirdPartyName, card: string) => personText`${friend} passed on ${card}`,
         noLine: "Nothing else changes.",
       },
@@ -564,9 +564,9 @@ export const spareCopy = {
       /** "For Thopter Works · 12 days left"; the days alone with no deck. */
       openDetail: (deck: string | null, daysLeftText: string) => (deck ? `For ${deck} · ${daysLeftText}` : daysLeftText),
       canSpare: answerCanSpare,
-      acceptedDetail: "The handover is between you. Once it’s yours, press buy on it in Shopping or add it to your collection.",
+      acceptedDetail: "You two arrange the handover. Once it’s yours, press buy on it in Shopping or add it to your collection.",
       /** `acceptedDetail` for a standalone ask, whose card may be on no deck's list: the collection takes it by hand. */
-      acceptedDetailNoBuy: "The handover is between you. Once it’s yours, add it to your collection.",
+      acceptedDetailNoBuy: "You two arrange the handover. Once it’s yours, add it to your collection.",
       keeping: answerKeeping,
       nobodyElse: "Nobody else you know has a spare of it.",
       /** After a No, when other friends offer the card: the first by spares, and how many more. */

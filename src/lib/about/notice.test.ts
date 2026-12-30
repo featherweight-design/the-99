@@ -230,7 +230,7 @@ describe("aboutDismissal, a switch turned on between the render and the ✕", ()
   it("a base unit drawn before PAYMENTS_ENABLED turned on does not take its new sentence's key", () => {
     const line = aboutLine(reader, visibleSections(PAY_OFF));
     const drawn = line?.kind === "launches" ? line.launches.find((l) => l.key === UNIT) : undefined;
-    expect(drawn?.ack).toEqual([UNIT, ...ALWAYS]);
+    expect([...drawn!.ack].sort()).toEqual([UNIT, ...ALWAYS].sort());
     const now = visibleSections(PAY_ON);
     const write = aboutDismissal(drawn!.ack, reader, now)!;
     expect(write.ids).toContain(UNIT);

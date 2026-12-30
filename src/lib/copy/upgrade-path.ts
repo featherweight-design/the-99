@@ -67,9 +67,9 @@ export const upgradePathCopy = {
 
   /** Said once, in the foot. Cheaper than de-duplicating items, which would hide a rule. */
   overlap: (cardCount: number) =>
-    `${capitalize(numberWord(cardCount))} of these ${cardCount === 1 ? "is" : "are"} also the combo, so cutting `
-    + `one can answer both lines at once.`,
-  yours: "Which cards go is yours. This is what the bracket asks for, not a recommendation.",
+    `${capitalize(numberWord(cardCount))} of these ${cardCount === 1 ? "is" : "are"} also part of the combo, so cutting `
+    + `one can fix both.`,
+  yours: "You choose what to cut. We’re only showing what the bracket allows.",
 
   /** `items: []`. Hands the reader to the declaration, the only thing left that can answer it. */
   satisfied: (bracket: Bracket, range: string) =>

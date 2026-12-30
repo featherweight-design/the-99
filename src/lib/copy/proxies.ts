@@ -270,7 +270,7 @@ export const proxyCopy = {
   // Neither mentions the collection, which is the rule this whole route is built on.
   empty: {
     // Has decks, proxies none of them.
-    heading: "You’re not printing anything",
+    heading: "No proxies yet",
     body:
       "When a card in a deck is too expensive to buy or two decks want the one copy, mark one of them as a proxy on the card’s sheet from within the deck.",
     action: "Go to your decks",
@@ -278,7 +278,7 @@ export const proxyCopy = {
     // is one next act.
     noDecksHeading: "Proxies start in a deck",
     noDecksBody:
-      "A proxy is one deck’s answer about one slot, so there has to be a deck first. Build one and this page fills itself in.",
+      "A proxy fills a slot in a deck, so you’ll need a deck first.",
     noDecksAction: "Build a deck",
   },
 

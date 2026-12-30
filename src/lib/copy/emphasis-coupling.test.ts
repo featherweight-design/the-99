@@ -14,12 +14,12 @@ describe("an emphasis clause is a substring of the body it marks", () => {
   it("discovery: the floor rule, inside the floor body", () => {
     // Arguments are arbitrary: the clause interpolates only `floorPct`, so any
     // consistent value proves the containment the component depends on.
-    expect(discoveryCopy.empty.floorBody(30, 120, 4000, 22)).toContain(
+    expect(discoveryCopy.empty.floorBody(30, 22)).toContain(
       discoveryCopy.empty.floorEmphasis(30),
     );
   });
 
-  it("discovery: the day-one clause, inside the no-decks body", () => {
+  it("discovery: the best-fit clause, inside the no-decks body", () => {
     expect(discoveryCopy.empty.noDecksBody).toContain(discoveryCopy.empty.noDecksEmphasis);
   });
 

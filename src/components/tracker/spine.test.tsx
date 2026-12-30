@@ -31,7 +31,7 @@ function Strip({ canUndo = false, rect = { x: 0, y: 0, w: 56, h: 600 }, canvas =
       pick={null}
       canUndo={canUndo}
       menu={menu}
-      back={{ href: "/friends/table/t1", line: "The game stays on this phone. Back to the game picks it up.", onLeave }}
+      back={{ href: "/friends/table/t1", line: "Your game is saved on this phone.", onLeave }}
       onPick={vi.fn()}
       onDay={() => setDay((d) => (d === "day" ? "night" : "day"))}
       onDice={vi.fn()}
@@ -106,7 +106,7 @@ describe("Spine Menu", () => {
     expect(menu.contains(back)).toBe(true);
     expect(back.getAttribute("href")).toBe("/friends/table/t1");
     expect(back.textContent).toContain(trackerCopy.strip.back);
-    expect(back.textContent).toContain("The game stays on this phone. Back to the game picks it up.");
+    expect(back.textContent).toContain("Your game is saved on this phone.");
     expect(document.activeElement).toBe(items[0]);
   });
 

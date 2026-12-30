@@ -80,8 +80,8 @@ export const deckBenchmarksCopy = {
       combat: (routes: number) => (routes === 0 ? ['', 'No way', ' to win outside combat'] : ['Only ', String(routes), ` ${routes === 1 ? 'way' : 'ways'} to win outside combat`]),
     },
     rowAria: (row: string, strength: string) => `${row}, ${strength} dependency`,
-    noneHead: 'No single thing this deck leans on reaches our list.',
-    noneLine: "That isn’t protection. Board wipes and other answers still hit whatever is on the battlefield; nothing here is concentrated enough to name.",
+    noneHead: 'This deck doesn’t rely too much on one thing.',
+    noneLine: "Board wipes and removal can still hurt it.",
     checked: 'Checked: graveyard · artifacts · enchantments · creatures · activated abilities · combat',
   },
 
@@ -101,7 +101,7 @@ export const deckBenchmarksCopy = {
     spellbook: 'Commander Spellbook',
     onceNote: 'A card is listed once, under its first group.',
     landsLeftOut: (landNames: string) => `Lands that use the graveyard aren’t counted: ${landNames}.`,
-    reachNote: "A one-time burn spell is reach, not a route, so it isn’t listed.",
+    reachNote: "One-time burn spells aren’t listed.",
     groups: {
       usesGraveyard: 'Uses the graveyard',
       paysOffArtifacts: 'Pays off on artifacts',

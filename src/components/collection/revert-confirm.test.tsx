@@ -167,7 +167,7 @@ describe("RevertConfirm", () => {
   it("when today differs it says so, hides no row and offers Revert what's left", async () => {
     preview.mockResolvedValue({ ...matches, differs: true, rows: [row("Sol Ring", 5, 1)] });
     open();
-    expect(await screen.findByText(/This does less than the original/)).toBeTruthy();
+    expect(await screen.findByText(collectionEditCopy.revert.differs)).toBeTruthy();
     expect(screen.getByText(collectionEditCopy.revert.reasonBack)).toBeTruthy();
     expect(screen.getByText(collectionEditCopy.revert.reasonSince)).toBeTruthy();
     expect(screen.getByRole("button", { name: collectionEditCopy.revert.confirmPartial })).toBeTruthy();

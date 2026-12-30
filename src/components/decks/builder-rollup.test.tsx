@@ -111,7 +111,7 @@ describe("BuilderShell — commitments roll-up derivation", () => {
   it("speaks for a mid-build deck whose cards are wanted elsewhere", async () => {
     await mount(makeDeck(3, [SOFT, SOFT, undefined]));
     expect(screen.getByRole("button", { name: availabilityCopy.deckRollup.softFoot(2) })).toBeTruthy();
-    expect(screen.queryByText(/spoken for twice/)).toBeNull();
+    expect(screen.queryByText(/You’re short on/)).toBeNull();
   });
 
   // Row 12.15, and the reason it is not just arithmetic: `soft` counts claims by

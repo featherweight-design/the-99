@@ -42,20 +42,20 @@ export const pushSettingsCopy = {
     foot: "Needs iOS 16.4 or later.",
     /**
      * Other iPhone browsers add to the Home Screen from their own Share menus (webkit.org/blog/13878), but push from an app
-     * added that way is unconfirmed, so the foot says Safari is the sure way and promises nothing. Step 1 replaces Safari's.
+     * added that way is unconfirmed, so the foot says Safari is the safest choice and promises nothing. Step 1 replaces Safari's.
      */
     browsers: {
       chrome: {
         step1: { lead: "Tap", glyph: "share", strong: "", rest: " Share in Chrome’s address bar.", small: "" },
-        foot: "Push from an app added outside Safari isn’t confirmed. Safari is the sure way. Needs iOS 16.4 or later.",
+        foot: "Push might not work if you add the app from this browser. Safari is the safest choice. Needs iOS 16.4 or later.",
       },
       firefox: {
         step1: { lead: "Tap ⋯ in the bottom bar, then", glyph: "share", strong: "Share", rest: ".", small: "" },
-        foot: "Push from an app added outside Safari isn’t confirmed. Safari is the sure way. Needs iOS 16.4 or later.",
+        foot: "Push might not work if you add the app from this browser. Safari is the safest choice. Needs iOS 16.4 or later.",
       },
       other: {
         step1: { lead: "Open your browser’s Share menu.", glyph: null, strong: "", rest: "", small: "" },
-        foot: "Push from an app added outside Safari isn’t confirmed. Safari is the sure way. Needs iOS 16.4 or later.",
+        foot: "Push might not work if you add the app from this browser. Safari is the safest choice. Needs iOS 16.4 or later.",
       },
     },
     /** Inside another app's web view there is no Add to Home Screen, so the one step is to leave it. */

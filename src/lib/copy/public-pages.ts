@@ -23,7 +23,7 @@ export const publicPagesCopy = {
     /** While the launch list is open: under the body, over the field (the field, the press and the answer are `landingCopy.launch`). */
     untilLaunch: "It’s invite-only until launch. Leave your email and we’ll tell you the day it opens to everyone.",
     /** While there is no launch list (`PUBLIC_LANDING_ENABLED` off): the way in is a friend. */
-    inviteOnly: "It’s invite-only, so the way in is a friend who already plays.",
+    inviteOnly: "It’s invite-only for now. Ask a friend who’s on it for an invite.",
     /** To the landing page, which has the walk-through on a made-up collection. */
     tour: "See how it works",
     /** Shipped. While sign-up is invite-only the block never says "Sign up"; once it is open, `openSignUpCopy.panel` draws that press above this. */

@@ -58,11 +58,11 @@ describe("FloorEmpty", () => {
     onRankByFit: () => {},
   };
 
-  it("states the floor, the pool it was applied to, and the nearest miss", () => {
+  it("states the floor and the nearest miss", () => {
     render(<FloorEmpty {...props} />);
     expect(screen.getByText(copy.floorHeading)).toBeTruthy();
     expect(
-      screen.getByText((_, el) => el?.tagName === "P" && el.textContent === copy.floorBody(30, 3334, 2805, 18)),
+      screen.getByText((_, el) => el?.tagName === "P" && el.textContent === copy.floorBody(30, 18)),
     ).toBeTruthy();
   });
 

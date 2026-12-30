@@ -105,13 +105,11 @@ function surfaceWords(fromImport: boolean) {
         supply: copy.contested.supply,
         heading: copy.contested.heading,
         group: copy.contested.a11yGroup,
-        refusedNoSupply: copy.contested.refusedNoSupply,
       }
     : {
         supply: copy.contested.supplyOwned,
         heading: copy.contested.headingOwned,
         group: copy.contested.a11yGroupOwned,
-        refusedNoSupply: copy.contested.refusedNoSupplyOwned,
       };
 }
 
@@ -136,7 +134,7 @@ function refusalSentence(cause: RowRefusal, card: ContestedCard, deckName: strin
     case "no-supply-left":
       // Reachable on the review page too — a race, or a pick made while another tab took the
       // last copy — and nothing arrived there at all.
-      return surfaceWords(card.fromImport).refusedNoSupply(holder, card.owned, deckName);
+      return copy.contested.refusedNoSupply(holder, deckName);
     case "target-is-commander":
       return copy.contested.refusedIsCommander(card.cardName, deckName);
     // `not-your-deck` has no sentence by design: a player cannot reach it from their own decks,

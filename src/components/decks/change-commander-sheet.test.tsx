@@ -159,7 +159,7 @@ describe("ChangeCommanderSheet", () => {
     mount();
     fireEvent.click(await screen.findByRole("button", { name: "Choose Prosper" }));
     expect(screen.getByText("Prosper takes the command zone. Korvold leaves the deck, and the 99 stay exactly as they are.")).toBeTruthy();
-    expect(screen.getByText("Lands in your pending changes, not yet a version. Discard puts Korvold back.")).toBeTruthy();
+    expect(screen.getByText(changeCommanderCopy.confirm.lands)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Make Prosper commander" }));
     await waitFor(() => expect(changeCommander).toHaveBeenCalledWith("d1", { commanderOracleId: "prosper", partnerOracleId: null }));
     // No client refresh: the action revalidates, so its reply already carries the new page.

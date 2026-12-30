@@ -136,18 +136,15 @@ describe("the sub-line", () => {
     expect(screen.queryByText("?")).toBeNull();
   });
 
-  // Both forms are in the DOM and exactly one is displayed; `display:none` is not announced, so
-  // a screen reader hears one sentence rather than two.
-  it("carries a narrower sentence for the phone on the high range", () => {
+  it("says the same sentence at every width on the high range", () => {
     draw("4,5");
     expect(screen.getByText(deckAnalysisCopy.verdict.intentHigh)).toBeTruthy();
-    expect(screen.getByText(deckAnalysisCopy.verdict.intentHighShort)).toBeTruthy();
   });
 
   it("says what ruled the bracket below out, and counts it in words", () => {
     draw("5");
     expect(
-      screen.getByText(sentence("One mass land denial card, and High-Power allows none at all. Nothing else in the 99 reaches further.")),
+      screen.getByText(sentence("One mass land denial card, and High-Power allows none at all. Nothing else pushes it higher.")),
     ).toBeTruthy();
   });
 
@@ -163,7 +160,7 @@ describe("the sub-line", () => {
   it("reads a one-rule deck as its count in words", () => {
     draw("3");
     expect(
-      screen.getByText(sentence("Two game changers, and Battlecruiser allows none at all. Nothing else in the 99 reaches further.")),
+      screen.getByText(sentence("Two game changers, and Battlecruiser allows none at all. Nothing else pushes it higher.")),
     ).toBeTruthy();
   });
 
@@ -172,7 +169,7 @@ describe("the sub-line", () => {
     draw("5-two-limits", "5");
     expect(
       screen.getByText(sentence("Seven game changers, and High-Power allows only six. Four fast mana cards, and High-Power "
-        + "allows only three. Nothing else in the 99 reaches further.")),
+        + "allows only three. Nothing else pushes it higher.")),
     ).toBeTruthy();
   });
 

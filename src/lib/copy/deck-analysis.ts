@@ -105,7 +105,7 @@ export const deckAnalysisCopy = {
       body:
         "One pass over your list against the Commander Format Panel’s rules, and we’ll tell you "
         + "which brackets your cards permit, and which cards put it there.",
-      bodyPersist: "The reading is kept with the deck. Edit the list and it waits for you to ask again.",
+      bodyPersist: "We save the analysis with the deck. If you change the list, run it again.",
       /** No cost line: the handoff cut "about two seconds" with the rest of Round 4's t1. */
       cta: "Analyze",
     },
@@ -194,14 +194,9 @@ export const deckAnalysisCopy = {
      * generalises.
      */
     intentLow:
-      "Nothing in the 99 pushes past Battlecruiser. Which of the two this is, is yours to say: an "
-      + "exhibition deck is a promise about how you play it, not a fact about the cards.",
+      "Your cards fit both Exhibition and Battlecruiser, so pick the one that matches how you play it.",
     intentHigh:
-      "This deck is inside High-Power’s limits, and Unlimited has none, so which one this is, "
-      + "is how you play it.",
-    /** 390 only. The second clause survives; the middle one is what the narrow column drops. */
-    intentHighShort:
-      "Inside High-Power’s limits. Which of the two this is, is how you play it.",
+      "Your cards fit both High-Power and Unlimited, so pick the one that matches how you play it.",
 
     /**
      * The single-bracket sub-line: what ruled the one below out, then the closing clause.
@@ -227,10 +222,9 @@ export const deckAnalysisCopy = {
      * what ruled it out is that the deck can ASSEMBLE its combo rather than draw into it.
      */
     ruledOutAssembled: (bracket: string) =>
-      `This deck can assemble a two-card infinite rather than draw into it, which is past `
-      + `${bracket}`,
+      `This deck can put together a two-card infinite, which ${bracket} doesn’t allow`,
     /** The closing clause, on every single-bracket reading. */
-    nothingFurther: "Nothing else in the 99 reaches further.",
+    nothingFurther: "Nothing else pushes it higher.",
 
     /**
      * The nouns the sub-line counts. Singular and plural, because "One game changers" is the
@@ -314,7 +308,7 @@ export const deckAnalysisCopy = {
       `Nothing in the 99 can be cut to reach ${bracket}: what puts this deck past it is in the `
       + `command zone.`,
 
-    aboveAllowed: "Nothing rules it out. It permits more than this deck uses.",
+    aboveAllowed: "Your cards are allowed here too.",
     /**
      * The 4-5 rung. It points at the answer rather than asking: Round 3 moved the ask into the
      * verdict block and retired the ringed `?` that sat here, so there is one ask per surface.
@@ -322,8 +316,7 @@ export const deckAnalysisCopy = {
      * No em dash: this repo's shipping strings carry none, and the clause joins on a colon.
      */
     declare:
-      "Nothing to change. Unlimited has no limits past High-Power’s: the difference is how you play "
-      + "it, and the answer is in the block above.",
+      "Nothing to change. Unlimited has no limits, so the difference is how you play it.",
 
     /** Beside the figure, in `--fg-faint`. Short on purpose - the rung already names the
      *  bracket, so `3 allowed` cannot mean anything else. */
@@ -472,12 +465,11 @@ export const deckAnalysisCopy = {
     // named in the reasoning; this sentence says what is found, which is true of either kind.
     // `oneHalf` below already said it this way.
     reachable: (firstCardName: string, secondCardName: string) =>
-      `This deck can find both halves of ${firstCardName} + ${secondCardName}, so the pair is part of the plan rather `
-      + `than a draw away. That is what puts this past ${BRACKET_NAMES[3]}.`,
+      `This deck can search for both halves of ${firstCardName} + ${secondCardName}. That puts it past ${BRACKET_NAMES[3]}.`,
     /** The same sentence in parts, so the two names can be pressed. Joined, it is `reachable`. */
     reachableParts: (firstCardName: string, secondCardName: string) =>
-      ["This deck can find both halves of ", firstCardName, " + ", secondCardName,
-        `, so the pair is part of the plan rather than a draw away. That is what puts this past ${BRACKET_NAMES[3]}.`],
+      ["This deck can search for both halves of ", firstCardName, " + ", secondCardName,
+        `. That puts it past ${BRACKET_NAMES[3]}.`],
     drawOnly: (firstCardName: string, secondCardName: string) =>
       `This deck holds ${firstCardName} + ${secondCardName}, and nothing in it searches for either half. The pair is a `
       + `draw away, and that is what keeps this at ${BRACKET_NAMES[3]}.`,
@@ -489,11 +481,10 @@ export const deckAnalysisCopy = {
      * both halves would be false. Written here, like the next two; `/copy-review` owns them.
      */
     reachableCommander: (firstCardName: string, secondCardName: string) =>
-      `Your commander is one half of ${firstCardName} + ${secondCardName}, and this deck can find the other, so the pair `
-      + `is part of the plan rather than a draw away. That is what puts this past ${BRACKET_NAMES[3]}.`,
+      `Your commander is one half of ${firstCardName} + ${secondCardName}, and this deck can search for the other. That puts it past ${BRACKET_NAMES[3]}.`,
     reachableCommanderParts: (firstCardName: string, secondCardName: string) =>
       ["Your commander is one half of ", firstCardName, " + ", secondCardName,
-        `, and this deck can find the other, so the pair is part of the plan rather than a draw away. That is what puts this past ${BRACKET_NAMES[3]}.`],
+        `, and this deck can search for the other. That puts it past ${BRACKET_NAMES[3]}.`],
     /** Both halves are commanders — a partner pair — so no tutor is involved at all. */
     reachableZone: (firstCardName: string, secondCardName: string) =>
       `Both halves of ${firstCardName} + ${secondCardName} are in your command zone, so the pair is there every game. `
@@ -537,8 +528,7 @@ export const deckAnalysisCopy = {
     foundByNone: "nothing in this deck searches for it",
     foundByCommandZone: "the command zone, every game",
     tutorsAreNotALimit:
-      "The threshold is this combo’s own two halves. How many tutors a deck runs is a fact and "
-      + "never a limit. The count is in the findings, with the rest of what is in this deck.",
+      "Tutors don’t set your bracket on their own. What matters is whether the deck can find both halves of this combo.",
   },
 
   /**
@@ -641,8 +631,7 @@ export const deckAnalysisCopy = {
       figures: ["all 22 cards", `${TUTOR_DETECTION.tutors} cards`],
     },
     why:
-      "If someone at the table disagrees with your bracket, the argument is usually about one " +
-      "of these five. Knowing which one we are least sure of is how you settle it.",
+      "If someone disagrees with your bracket, it’s usually about one of these five. Here’s how we check each one.",
   },
 
   /**

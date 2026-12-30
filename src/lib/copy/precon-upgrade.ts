@@ -53,7 +53,7 @@ export const preconUpgradeCopy = {
       { icon: "price", head: "No card we add costs over $12.", body: "Cuts come from the deck’s other themes, so the plan you pick gets stronger." },
       { icon: "picks", head: "You choose who leads, the bracket and the strategy,", body: "in that order: each one changes what fits the next." },
       { icon: "credit", head: "2 credits a run.", body: "If it doesn’t come through, or finds fewer than 12, both come back." },
-      { icon: "versions", head: "Nothing changes until you start a deck from it.", body: "That makes a new draft; the box stays its v0." },
+      { icon: "versions", head: "Nothing changes until you start a deck from it.", body: "That makes a new draft. You can always compare it with the original precon." },
     ],
     standing: (balanceText: string) => `${balanceText} · this run uses 2`,
     /** Addendum-guided-wait N3: under `2 credits a run.` while the welcome lot can pay for a run. */
@@ -69,7 +69,7 @@ export const preconUpgradeCopy = {
   },
   commander: {
     q: "Who leads the deck?",
-    sub: "Both come in the box. Each one leads toward different strategies, so this comes first.",
+    sub: "Both come in the box. Each one opens different strategies.",
     manaValue: (manaValue: number) => `mana value ${manaValue}`,
     backing: (cardCount: number) => `${cardCount} of its cards back it`,
     directions: (list: string) => `directions: ${list}`,

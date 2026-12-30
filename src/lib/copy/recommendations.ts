@@ -126,7 +126,7 @@ export const recommendationsCopy = {
   // ── Surface B · Shopping filled by the fill ───────────────────────────
   shopping: {
     intro: (cardCountText: string) =>
-      `${cardCountText} cards we reached past your collection for, to get each role to its baseline.`,
+      `${cardCountText} cards to buy to bring each role up to its baseline.`,
     // This surface was drawn for a list the fill produced, and the intro above
     // says so. A deck built by hand, or one the player has added unowned cards
     // to on top of the fill, holds rows nobody reached past the collection for

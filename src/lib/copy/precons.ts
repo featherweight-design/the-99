@@ -309,7 +309,7 @@ export const preconsCopy = {
       entry: "Unlink",
       entryLong: "Unlink from this precon",
       title: (deck: string, precon: string) => `Unlink ${deck} from ${precon}?`,
-      lead: "v0, the precon’s list, leaves this deck’s history. v1 goes back to having nothing before it.",
+      lead: "This removes the precon’s list (v0) from the deck’s history.",
       factLabels: { history: "History" },
       facts: { history: "v0 leaves · v1 is first again" },
       cancel: "Cancel",

@@ -89,7 +89,7 @@ export const changeCommanderCopy = {
     trade: (newCommander: string, oldCommander: string, body: number) =>
       `The two trade places. ${newCommander} leaves the ${body} for the command zone, and ${oldCommander} takes its slot. The deck stays at ${body}.`,
     buy: (short: string) => `You don’t own ${short} yet. It joins this draft’s buy list:`,
-    lands: (oldShort: string) => `Lands in your pending changes, not yet a version. Discard puts ${oldShort} back.`,
+    lands: "This is a pending change until you commit. Discard undoes it.",
     // A single becoming a pair (Hugh, 2026-10-26): the deck stays at 100, now led by two.
     pairTrade: (newCommanderA: string, newCommanderB: string, oldCommander: string) =>
       `${newCommanderA} and ${newCommanderB} leave the 99 for the command zone, and ${oldCommander} takes one of their slots. The deck stays at 100 cards.`,
@@ -98,13 +98,13 @@ export const changeCommanderCopy = {
     pairUpKeep: (arrive: string, kept: string) =>
       `${arrive} leaves the 99 to lead beside ${kept}. The deck stays at 100 cards.`,
     stays: "Stays in the command zone",
-    landsTrade: "Lands in your pending changes, not yet a version. Discard puts both back where they were.",
+    landsTrade: "This is a pending change until you commit. Discard undoes it.",
     // arrive: the half leaving the body; joins: the other new half; stays / released: the old halves.
     halfTrade: (arrive: string, joins: string, stays: string, released: string, body: number) =>
       `${arrive} leaves the ${body} for the command zone, and ${joins} joins it there. ${stays} takes ${arrive}’s slot, and ${released} leaves the deck. The deck stays at ${body}.`,
     // Hugh's tightening at /copy-review (2026-09-25).
-    landsHalfTrade: "Lands in your pending changes, not yet a version. Discard undoes the whole swap.",
-    brew: "This deck has no version yet, so there is nothing to discard back to. Changing commander again is the only way back.",
+    landsHalfTrade: "This is a pending change until you commit. Discard undoes it.",
+    brew: "This deck has no version yet, so the only way to undo this is to change the commander again.",
     // A single becoming a pair on a deck with no version: a pair never becomes a single again.
     brewGrow: "This deck has no version yet, so there is nothing to discard back to, and a pair can’t go back to one commander.",
     cta: (short: string) => `Make ${short} commander`,

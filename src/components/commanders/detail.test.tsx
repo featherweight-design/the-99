@@ -278,21 +278,21 @@ describe("CommanderDetail hidden-receipts note", () => {
     render(
       <CommanderDetail hidden={false} commander={noSynergy("absent")} rank={1} isBestFit={false} synergyCards={noSynergyCards} newestAsOf={null}  avail="all"/>,
     );
-    expect(screen.queryByText(/EDHREC data unavailable/i)).toBeNull();
+    expect(screen.queryByText(/hidden while EDHREC is down/i)).toBeNull();
   });
 
   it("keeps the outage note off a commander whose rows are all excluded", () => {
     render(
       <CommanderDetail hidden={false} commander={commander()} rank={1} isBestFit synergyCards={noSynergyCards} newestAsOf={null}  avail="all"/>,
     );
-    expect(screen.queryByText(/EDHREC data unavailable/i)).toBeNull();
+    expect(screen.queryByText(/hidden while EDHREC is down/i)).toBeNull();
   });
 
   it("still shows the outage note when EDHREC is unreachable", () => {
     render(
       <CommanderDetail hidden={false} commander={noSynergy("degraded")} rank={1} isBestFit={false} synergyCards={noSynergyCards} newestAsOf={null}  avail="all"/>,
     );
-    expect(screen.getAllByText(/EDHREC data unavailable/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/hidden while EDHREC is down/i).length).toBeGreaterThan(0);
   });
 });
 

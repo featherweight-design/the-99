@@ -472,13 +472,11 @@ function ParsingBlock() {
   return <Dots heading={copy.parsing.heading} live={copy.parsing.live} />;
 }
 
-/** State 17. Its own sentence rather than the parser's: what is happening is a
- *  write, and the transaction is the promise that sentence makes. */
+/** State 17. Its own heading rather than the parser's: what is happening is a write. */
 function ApplyingBlock() {
   return (
     <Dots
       heading={copy.update.applying.heading}
-      body={copy.update.applying.body}
       live={copy.update.applying.live}
     />
   );

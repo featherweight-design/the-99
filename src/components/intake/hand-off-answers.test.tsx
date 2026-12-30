@@ -26,8 +26,8 @@ describe("the answers block on the hand-off", () => {
     expect(rows).toEqual([
       "ThemeDinosaurs91% of its decks are Dinosaurs.",
       expect.stringMatching(/^Built aroundRegisaur Alpha.*Placed in the deck because you asked for it\. 64% of its decks run it\.$/),
-      "Budget$150Regisaur Alpha takes $1.10 of it first. The fill buys the rest in its own order while the price fits, and finishes with basics.",
-      "Bracket2 · BattlecruiserThe fill keeps every card it chooses inside bracket 2’s limits.",
+      "Budget$150Regisaur Alpha takes $1.10 of it. We spend the rest on other cards, then finish with basics.",
+      "Bracket2 · BattlecruiserEvery card we choose stays within bracket 2’s limits.",
     ]);
     expect(within(screen.getByTestId("hand-off-answers")).getByRole("link", { name: helpMeChooseCopy.handOff.changeAria }).getAttribute("href"))
       .toBe("/decks/new/choose?t=dinosaurs");
@@ -58,7 +58,7 @@ describe("the answers block on the hand-off", () => {
   it("draws own-only as a row, and says the budget buys nothing for the 99", () => {
     render(<HandOffAnswersBlock answers={{ ...all, card: null, themes: [], bracket: null, pool: "own" }} changeHref="/x" />);
     expect(screen.getAllByTestId("hand-off-row").map((r) => r.textContent)).toEqual([
-      "The 99From cards you ownIt takes only cards with a copy free, and finishes with basics.",
+      "The 99From cards you ownWe use only your free copies, then finish with basics.",
       "Budget$150The fill buys nothing for the 99.",
     ]);
   });
@@ -69,7 +69,7 @@ describe("the answers block on the hand-off", () => {
   });
 
   it("says what the budget does by the card it pays for first", () => {
-    expect(budgetLine(card())).toMatch(/^Regisaur Alpha takes \$1\.10 of it first\./);
+    expect(budgetLine(card())).toMatch(/^Regisaur Alpha takes \$1\.10 of it\. We spend the rest/);
     expect(budgetLine(card({ price: { kind: "absent" } }))).toMatch(/^Regisaur Alpha has no price on record/);
     // An owned card costs the budget nothing, and no card at all leaves the budget to the fill alone.
     expect(budgetLine(card({ owned: true }))).toBe(helpMeChooseCopy.handOff.budgetAlone);
@@ -78,7 +78,7 @@ describe("the answers block on the hand-off", () => {
     expect(budgetLine(null, true)).toBeNull();
     // Owned with every copy held: the fill buys it, so the budget pays for it first.
     const held = card({ owned: true, held: { deck: "Atraxa" } });
-    expect(budgetLine(held)).toMatch(/^Regisaur Alpha takes \$1\.10 of it first\./);
+    expect(budgetLine(held)).toMatch(/^Regisaur Alpha takes \$1\.10 of it\. We spend the rest/);
     expect(budgetLine(held, false, true)).toBe("Regisaur Alpha takes $1.10 of it. The fill buys nothing else for the 99.");
     // Own-only: nothing is bought for the 99, unless the card is the one buy.
     expect(budgetLine(null, false, true)).toBe(helpMeChooseCopy.handOff.budgetOwn);

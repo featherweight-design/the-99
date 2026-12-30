@@ -100,7 +100,7 @@ export function PartnerAddConfirm({
     : copy.confirm.sentenceRoom(partnerShort, commanderShort, add.bodyTotal + 2);
   const note = !hasVersion
     ? copy.confirm.brew
-    : needsCut && picked ? copy.confirm.lands(shortName(picked.name), commanderShort) : copy.confirm.landsRoom(partnerShort, commanderShort);
+    : copy.confirm.lands;
 
   const make = async () => {
     if (writing || (needsCut && !picked)) return;

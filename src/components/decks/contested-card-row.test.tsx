@@ -631,9 +631,7 @@ describe("ContestedCardRow — the chooser", () => {
     assign.mockResolvedValue({
       ok: false,
       cause: "no-supply-left",
-      // `fromImport: false`, as `loadContestedCard` really returns it: the live read has no
-      // import behind it. The ROW does, so the sentence must still be the arrival one — which
-      // it is only because the refusal reads the merged card rather than this object.
+      // `fromImport: false`, as `loadContestedCard` really returns it.
       card: card({ cardName: "Brushland", fromImport: false }),
     });
     render(<ContestedCardRow card={card()} />);
@@ -642,7 +640,7 @@ describe("ContestedCardRow — the chooser", () => {
     // rather than as a summary of it.
     await waitFor(() => {
       expect(screen.getAllByText(
-        copy.contested.refusedNoSupply("HD Avatar Aang", 1, "Elemental Dragons"),
+        copy.contested.refusedNoSupply("HD Avatar Aang", "Elemental Dragons"),
       )).toHaveLength(2);
     });
     // The optimistic pick is taken back: the refusal means it never happened.
@@ -667,7 +665,7 @@ describe("ContestedCardRow — the chooser", () => {
     expect(screen.queryByText(copy.contested.supplyOwned(1, 2))).toBeNull();
   });
 
-  it("does not say a copy arrived when the refusal comes from the review page", async () => {
+  it("draws the same refusal on the review page, which names no arrival", async () => {
     assign.mockResolvedValue({
       ok: false,
       cause: "no-supply-left",
@@ -675,15 +673,9 @@ describe("ContestedCardRow — the chooser", () => {
     });
     render(<ContestedCardRow card={card({ fromImport: false })} />);
     fireEvent.click(screen.getByRole("radio", { name: /Elemental Dragons/ }));
-    await waitFor(() => {
-      expect(screen.getAllByText(
-        copy.contested.refusedNoSupplyOwned("HD Avatar Aang", 1, "Elemental Dragons"),
-      )).toHaveLength(2);
-    });
-    // The arrival wording belongs to the receipt, and nothing arrived here.
-    expect(screen.queryByText(
-      copy.contested.refusedNoSupply("HD Avatar Aang", 1, "Elemental Dragons"),
-    )).toBeNull();
+    const refusal = copy.contested.refusedNoSupply("HD Avatar Aang", "Elemental Dragons");
+    await waitFor(() => expect(screen.getAllByText(refusal)).toHaveLength(2));
+    expect(refusal).not.toMatch(/arrived/);
   });
 
   it("names the group without an arrival when no import is behind the row", () => {

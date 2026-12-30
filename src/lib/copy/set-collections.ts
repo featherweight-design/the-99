@@ -302,7 +302,7 @@ export const setsIndexCopy = {
     // so "no set called war" is wrong about both the query and the result.
     heading: (query: string) => `No collectible set matches ${query}`,
     body:
-      "Search covers every collectible set, not only yours, so this is a spelling rather than a gap in your collection.",
+      "This searches every set, not only yours. Check the spelling.",
     action: "Clear the search",
   },
 
@@ -426,10 +426,10 @@ export const setPageCopy = {
     // "Checklist" (2026-10-05): true whether this section is a published numbered run or,
     // on a set with none, every printing we have indexed. "Base run" named only the first.
     base: "Checklist",
-    baseNote: (first: string, last: string) => `${first}–${last} · this is the run the figure counts`,
+    baseNote: (first: string, last: string) => `${first}–${last} · counted in your progress`,
     extras: "Extras",
     extrasNote: (first: string, last: string) =>
-      `${first}–${last} · showcase, borderless and promos. Not in the headline figure.`,
+      `${first}–${last} · showcase, borderless, and promos. Not counted in your progress.`,
     jump: "extras ↓",
   },
 

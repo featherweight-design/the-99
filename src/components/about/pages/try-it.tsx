@@ -70,12 +70,11 @@ export function TryIt({ sectionId, cards }: { sectionId: string; cards: readonly
       data-try-it={sectionId}
       className={`${first ? "flex" : "hidden md:flex"} -mx-[4px] flex-col gap-[14px] rounded-[16px] border border-solid border-[color:color-mix(in_oklab,var(--accent)_34%,var(--border))] bg-[color:color-mix(in_oklab,var(--accent)_7%,var(--bg))] px-[14px] pb-[16px] pt-[14px]`}
     >
-      <div className="grid grid-cols-[22px_1fr] items-center gap-x-[10px] gap-y-[2px]">
+      <div className="grid grid-cols-[22px_1fr] items-center gap-x-[10px]">
         <SparkPlate />
         <h3 id={headingId} className="m-0 font-display text-[18px] font-semibold tracking-[0.01em] text-[color:var(--fg)]">
           {ABOUT_PAGE_STRINGS.tryIt}
         </h3>
-        <span className="col-start-2 text-[13px] text-[color:var(--fg-muted)]">{ABOUT_PAGE_STRINGS.tryItSub}</span>
       </div>
       {/* Folded, the cards behind the first peek out under it as two edges (`.stack`, `.peek`), however many wait. */}
       <div className={`relative isolate md:hidden ${!open && rest.length > 0 ? "pb-[12px]" : ""}`}>

@@ -180,19 +180,7 @@ function SubLine({ reading }: { reading: ReturnType<typeof verdictSubLine> }) {
       // NO RINGED `?`. Round 3 retired it: the question a range poses is asked by the
       // declaration's own chips below, and one ask per surface is the rule.
       <p className="mt-[12px] text-[12.5px] leading-[1.55] text-[color:var(--fg-muted)] [text-wrap:pretty] md:mt-[14px] md:text-[13px] md:leading-[1.6]">
-        {/*
-          THE SHORT FORM BELOW 768px, and only the `[4,5]` line has one. `display:none` is not
-          announced, so exactly one of the two reaches a screen reader — this is a narrower
-          sentence at a narrower width rather than two mounts of the same block.
-        */}
-        {low === 1 ? (
-          copy.intentLow
-        ) : (
-          <>
-            <span className="md:hidden">{copy.intentHighShort}</span>
-            <span className="hidden md:inline">{copy.intentHigh}</span>
-          </>
-        )}
+        {low === 1 ? copy.intentLow : copy.intentHigh}
       </p>
     );
   }

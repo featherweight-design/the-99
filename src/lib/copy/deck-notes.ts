@@ -95,7 +95,7 @@ export const deckNotesCopy = {
   },
   confirm: {
     heading: "Delete this note?",
-    body: "It goes for good. The deck and its cards are unchanged.",
+    body: "You can’t undo this.",
     yes: "Delete",
     no: "Keep it",
     deleting: "Deleting…",

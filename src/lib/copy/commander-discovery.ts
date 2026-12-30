@@ -86,7 +86,7 @@ export const discoveryCopy = {
     fit: "Best fit",
     new: "Something new",
     fitKey: "most of the cards popular with it already owned",
-    newKey: "farthest from the themes you have built",
+    newKey: "least like the decks you’ve built",
     triggerAria: (current: string) => `Sort: ${current}. Choose how these are ranked`,
     fitAria: "Rank by how much of each commander’s popular cards you already own",
     newAria: "Rank by distance from the themes the decks you have built play",
@@ -178,29 +178,24 @@ export const discoveryCopy = {
   empty: {
     // 1 · No decks built. The list beneath is FULL; this is a disabled control
     // with a stated reason, not an empty list. Expressive heading, marked.
-    noDecksHeading: "Something new needs something old first",
+    noDecksHeading: "Build a deck to use this",
     // No card count: the page header directly above this banner already ends
     // "read against N cards", and the figure is the same one.
     noDecksBody:
-      "We rank “new” by how far a commander sits from the themes the decks you have built already play, and you have not built one yet. Best fit works from day one: it only needs your collection.",
+      "“Something new” finds commanders unlike the decks you’ve built, so it needs at least one deck. “Best fit” only needs your collection.",
     /** The one clause the banner marks. A substring of `noDecksBody` rather than
         a fragment the component splices in, so the sentence has one author. */
-    noDecksEmphasis: "Best fit works from day one",
+    noDecksEmphasis: "“Best fit” only needs your collection",
 
     // 2 · The floor excludes everything. Names the floor, names the nearest miss
     // so 30% is not arbitrary, and offers THE OTHER SORT — never a looser floor.
-    // "the collection is just early" is the second expressive moment.
-    floorHeading: "Nothing clears the bar for “new” yet",
-    floorBody: (floorPct: number, candidates: number, cards: number, bestPct: number) =>
-      `Something new only shows commanders you could actually build: at least ${floorPct}% of the cards decks with them play already in your collection. None of the ${n(
-        candidates,
-      )} clears that against ${n(
-        cards,
-      )} cards, and the closest sits at ${bestPct}%. Nothing is broken; the collection is just early.`,
+    floorHeading: "Nothing new to suggest yet",
+    floorBody: (floorPct: number, bestPct: number) =>
+      `“Something new” shows a commander once you own at least ${floorPct}% of the cards its decks play. Your closest is at ${bestPct}%.`,
     /** Likewise a substring of `floorBody` — the floor clause only, so the mark
         lands on the rule being explained and not on the misses it caused. */
     floorEmphasis: (floorPct: number) =>
-      `at least ${floorPct}% of the cards decks with them play already in your collection`,
+      `at least ${floorPct}% of the cards its decks play`,
     floorCta: "Rank by best fit instead",
     floorCtaNote: (candidates: number) => `${n(candidates)} commanders, no floor`,
 
@@ -213,7 +208,7 @@ export const discoveryCopy = {
     // is looking at.
     filteredHeading: "No commander in those colors",
     filteredBody: (colorNames: string, candidates: number) =>
-      `${colorNames} together leave nothing in the ${n(candidates)} you don’t own.`,
+      `None of the ${n(candidates)} commanders you don’t own are ${colorNames}.`,
     // "cover", not "are": the count behind this clause comes from the list's own
     // `selected ⊆ colorIdentity` test, so an Esper deck is counted under an
     // Orzhov filter. The drawn line claimed those decks ARE Orzhov, which is

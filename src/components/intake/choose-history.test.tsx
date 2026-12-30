@@ -96,7 +96,7 @@ describe("ChooseHistory", () => {
   it("offers a retry when the runs failed to read, and lists them once the retry lands", async () => {
     page.fn.mockResolvedValue(firstPage([A]));
     render(<ChooseHistory layout="view" initial={null} />);
-    expect(screen.getByText(/didn’t load\. They’re kept/)).toBeTruthy();
+    expect(screen.getByText(/didn’t load, but they’re still saved/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: helpMeChooseHistoryCopy.retry }));
     await waitFor(() => expect(screen.getByRole("link", { name: /words a/ })).toBeTruthy());
     expect(page.fn).toHaveBeenCalledWith(null);
