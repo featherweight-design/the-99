@@ -13,7 +13,7 @@ import { shellCopy } from "../../lib/copy/shell";
 import { reportCopy } from "../../lib/copy/report";
 import { useReportable } from "../feedback/feedback-provider";
 import { ReportForm } from "../feedback/report-form";
-import { isSkewError } from "../../lib/skew/skew";
+import { isActionGone, isSkewError } from "../../lib/skew/skew";
 import { reloadForSkew } from "./skew-guard";
 
 const copy = shellCopy.errorBoundary;
@@ -48,7 +48,7 @@ export function ErrorNotice({
     // A stale chunk or Server Action id is the tab being a deployment behind, not a bug: one reload (under the
     // loop guard) puts it on the current build. If the guard refuses, the notice below is drawn as usual.
     // Once per error: Strict Mode runs this twice, and the second run must not read the first's stamp as a refusal.
-    if (isSkewError(error)) {
+    if (isSkewError(error) || isActionGone(error)) {
       if (skewTried.current.has(error)) return;
       skewTried.current.add(error);
       if (reloadForSkew()) return;

@@ -1,30 +1,32 @@
 "use client";
 
-// Reloads a tab whose code is a deployment behind the server (`lib/skew/skew.ts` holds the decisions).
-// Skew Protection covers 12 hours and a navigation; this covers the tab left open longer, and the failure that
-// happens anyway (a chunk or Server Action of ours that no longer exists). It draws nothing.
+// Reloads an open tab for a hotfix, or after a chunk or Server Action of ours has already failed. A release by itself
+// reloads nothing: the tab stays on the version it loaded until the app is opened fresh (`lib/skew/skew.ts` has the
+// decisions, `lib/skew/hotfix.ts` how a release says it is a hotfix). It draws nothing.
 //
-// When a tab becomes visible it asks `/api/live` (no database read) which deployment answers. On a mismatch it holds a
-// pending reload. While Skew Protection still covers the tab (`skewCovered`) the reload fires on a route change
-// only, so a deck's filter and open sheets are never reset mid-page. Past that window, or after a failed chunk or
-// Server Action, it fires at the first moment that loses nothing: a route change, or a blur with no field holding
-// typed text. Typed text in any field on the page keeps the tab where it is.
+// When a tab becomes visible, and when it moves to another page, it asks `/api/live` (no database read) for the live
+// build's hotfix level. A pending reload fires at the first moment that loses nothing: a route change, or a return or a
+// blur with no field holding typed text and, for a hotfix, nothing open over the page.
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 import {
+  CAUGHT_ERROR_EVENT,
   SKEW_CHECK_GAP_MS,
   SKEW_RELOAD_KEY,
-  deploymentsDiffer,
+  hotfixDue,
+  isActionGone,
   isSkewError,
   mayReload,
   mayReloadNow,
-  skewCovered,
   type Busy,
   type SkewCause,
 } from "../../lib/skew/skew";
+import { somethingOver } from "../../lib/moments/hold";
 import { skewReloadHeld } from "../../lib/skew/hold";
+import { HOTFIX_LEVEL } from "../../lib/skew/hotfix";
+import { liveHotfix, stillServed } from "../../lib/skew/live";
 import { skewReloadTarget } from "../../lib/skew/nav-target";
 
 /**
@@ -110,56 +112,63 @@ function anyTypedText(): boolean {
 }
 
 function busy(): Busy {
-  return { editing: isMidInput(document.activeElement), dirtyForm: anyTypedText(), held: skewReloadHeld() };
+  return { editing: isMidInput(document.activeElement), dirtyForm: anyTypedText(), held: skewReloadHeld(), over: somethingOver() };
 }
 
 export function SkewGuard({ deploymentId }: { deploymentId: string | null }) {
   const pathname = usePathname();
   const pending = useRef<SkewCause | null>(null);
-  // When the guard mounted (just after this document loaded): Skew Protection counts from here, the 1h margin absorbs the gap.
-  const loadedAt = useRef(0);
   // A freshly loaded document is current, so the first check waits out the gap rather than running on mount.
   const lastCheck = useRef(0);
   const firstPath = useRef(pathname);
+  const checkNow = useRef<(() => Promise<void>) | null>(null);
 
-  // A route change leaves the page anyway, so a pending reload may fire.
+  // A route change leaves the page anyway, so a pending reload may fire. With none pending it is a moment to ask.
   useEffect(() => {
     if (pathname === firstPath.current) return;
     firstPath.current = pathname;
     if (retargetReload()) return;
-    if (pending.current && mayReloadNow(busy(), "route", pending.current, skewCovered(loadedAt.current, Date.now()))) reloadForSkew();
+    if (pending.current && navigator.onLine && mayReloadNow(busy(), "route", pending.current)) reloadForSkew();
+    else void checkNow.current?.();
   }, [pathname]);
 
   useEffect(() => {
     if (!deploymentId) return;
     lastCheck.current = Date.now();
-    if (!loadedAt.current) loadedAt.current = lastCheck.current;
     const settle = (trigger: "detected" | "blur") => {
       const cause = pending.current;
-      if (!cause || !mayReloadNow(busy(), trigger, cause, skewCovered(loadedAt.current, Date.now()))) return;
+      // Offline, a reload would put the offline screen over a page that still reads.
+      if (!cause || !navigator.onLine || !mayReloadNow(busy(), trigger, cause)) return;
       // Refused by the loop guard: drop the verdict, so the next check re-reads the server instead of
-      // reloading on every blur for a mismatch a reload did not clear.
+      // reloading on every blur for a level a reload did not clear.
       if (!reloadForSkew()) pending.current = null;
     };
+    let asking = false;
     const check = async () => {
-      if (document.visibilityState !== "visible" || pending.current) return;
+      if (document.visibilityState !== "visible" || asking) return;
+      // Already due, and held back by typed text or an open sheet: the return is another moment to try.
+      if (pending.current) return settle("detected");
       const now = Date.now();
       if (now - lastCheck.current < SKEW_CHECK_GAP_MS) return;
+      asking = true;
       try {
-        const res = await fetch("/api/live", { cache: "no-store" });
-        // A gateway page mid-rollover is not JSON and not a failure to report: no verdict, the next visible tab asks again.
-        if (!res.ok) return;
-        const body = (await res.json()) as { deploymentId?: string | null };
+        const live = await liveHotfix();
+        // A gateway page mid-rollover is not JSON and not a failure to report: no verdict, the next check asks again.
+        if (!live) return;
         lastCheck.current = now;
-        if (deploymentsDiffer(deploymentId, body.deploymentId)) {
-          pending.current = "mismatch";
+        if (hotfixDue(HOTFIX_LEVEL, live.level)) {
+          // A failure reported meanwhile stays the cause: it does not wait for an open sheet.
+          pending.current ??= "hotfix";
           settle("detected");
         }
       } catch (e) {
         captureClientError("shell.skew-live", e);
-        // Offline or a failed read: no verdict and no stamp, so the next time the tab is visible it asks again.
+        // Offline or a failed read: no verdict and no stamp, so the next return or page move asks again.
+      } finally {
+        asking = false;
       }
     };
+    checkNow.current = check;
     let blurTimer: ReturnType<typeof setTimeout> | undefined;
     const onFocusOut = () => {
       // After the browser has moved focus, so a jump between two fields is not a blur.
@@ -167,14 +176,24 @@ export function SkewGuard({ deploymentId }: { deploymentId: string | null }) {
       blurTimer = setTimeout(() => settle("blur"), 0);
     };
     // A failed chunk or action is skew only while online (offline it is the network), and it waits for typed text
-    // the same way a version mismatch does.
-    const onSkewError = (error: unknown) => {
-      if (!navigator.onLine || !isSkewError(error)) return;
+    // the same way a hotfix does.
+    const onSkewError = async (error: unknown) => {
+      if (!navigator.onLine) return;
+      if (isActionGone(error)) {
+        // Only on a tab Vercel no longer serves: on a served one the same error is Next's own, and a reload mends nothing.
+        const served = await stillServed(deploymentId).catch(() => {
+          // silent-catch: expected: offline. No verdict; the next failed press asks again.
+          return true;
+        });
+        if (served) return;
+      } else if (!isSkewError(error)) return;
       pending.current = "error";
       settle("detected");
     };
-    const onError = (e: ErrorEvent) => onSkewError(e.error ?? e.message);
-    const onRejection = (e: PromiseRejectionEvent) => onSkewError(e.reason);
+    const onError = (e: ErrorEvent) => void onSkewError(e.error ?? e.message);
+    const onRejection = (e: PromiseRejectionEvent) => void onSkewError(e.reason);
+    // The errors components catch themselves (`captureClientError`), which never reach the two above.
+    const onCaught = (e: Event) => void onSkewError((e as CustomEvent<unknown>).detail);
     // Any address change, not only a new pathname: opening a card or a filter writes the search or hash, which a load
     // already aimed at the old address would undo. The Navigation API sees every one (history writes, back, forward).
     const nav = (window as unknown as { navigation?: EventTarget }).navigation;
@@ -184,13 +203,16 @@ export function SkewGuard({ deploymentId }: { deploymentId: string | null }) {
     document.addEventListener("focusout", onFocusOut);
     window.addEventListener("error", onError);
     window.addEventListener("unhandledrejection", onRejection);
+    window.addEventListener(CAUGHT_ERROR_EVENT, onCaught);
     return () => {
+      checkNow.current = null;
       clearTimeout(blurTimer);
       nav?.removeEventListener("currententrychange", onAddress);
       document.removeEventListener("visibilitychange", check);
       document.removeEventListener("focusout", onFocusOut);
       window.removeEventListener("error", onError);
       window.removeEventListener("unhandledrejection", onRejection);
+      window.removeEventListener(CAUGHT_ERROR_EVENT, onCaught);
     };
   }, [deploymentId]);
 

@@ -23,7 +23,7 @@ import { SIGN_IN_PATH, SIGN_UP_PATH } from "./components/public/links";
 // does not become public by accident.
 //
 // /api/live is public for the same reason: the uptime monitor polls it without a session. It answers
-// {"status":"ok"} and touches no database (it is the poll target so Neon can suspend; /api/health is the readiness check).
+// its status, build id and hotfix level, and touches no database (it is the poll target so Neon can suspend; /api/health is the readiness check).
 //
 // /api/clerk-webhook is public because Clerk calls it with no session; its route verifies the Svix
 // signature before doing anything. Exact forms again, for the same reason.

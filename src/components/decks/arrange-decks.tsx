@@ -25,6 +25,7 @@ import { PRIMARY } from "../ui/button";
 import { held, waiting } from "../ui/pending-mark";
 import { statusPillLabel } from "./status-pill";
 import { SteadyLabel } from "../ui/steady-label";
+import { holdWhileUnsaved } from "../../lib/skew/hold";
 
 const EDGE_PX = 80;
 const SCROLL_STEP = 14;
@@ -93,9 +94,11 @@ export function ArrangeDecks({
       e.stopPropagation();
       setLeaving({ href: a.pathname + a.search + a.hash });
     };
+    const release = holdWhileUnsaved();
     window.addEventListener("beforeunload", beforeUnload);
     document.addEventListener("click", onClick, true);
     return () => {
+      release();
       window.removeEventListener("beforeunload", beforeUnload);
       document.removeEventListener("click", onClick, true);
     };

@@ -1,7 +1,6 @@
-// Proves the build-skew guard (`src/components/shell/skew-guard.tsx`): a tab whose build differs from the one `/api/live`
-// reports does NOT reload mid-page while Skew Protection still covers the tab (11h from load), reloads on the next route
-// change, reloads at detection once the tab is past that window, does not loop, holds off while a form holds an edit, and
-// reloads on a stale-chunk error at any age.
+// Proves the build-skew guard (`src/components/shell/skew-guard.tsx`): a release alone never reloads an open tab, on a return
+// or on a move to another page; a hotfix (`src/lib/skew/hotfix.ts`) reloads it once on the return, does not loop, and holds
+// off while a form holds an edit; and a stale-chunk error reloads it.
 // `/api/live` is STUBBED in the browser, so nothing is written and no account is needed: /sign-in is signed out. The dev server
 // must be started with a deployment id, which is what arms the guard (a local server has none, so it never fires):
 //
@@ -36,9 +35,10 @@ async function comeBack(page, minutes = 10) {
     document.dispatchEvent(new Event("visibilitychange"));
   }, minutes);
 }
-const PAST_COVERAGE = 12 * 60;
+/** A level above any this repo's build carries. */
+const HOTFIX = 1_000_000;
 
-async function open(width, healthId, delayMs = 0) {
+async function open(width, healthId, delayMs = 0, hotfix = 0) {
   const context = await browser.newContext({ viewport: { width, height: width < 600 ? 844 : 800 } });
   const page = await context.newPage();
   const loads = { n: 0 };
@@ -46,7 +46,7 @@ async function open(width, healthId, delayMs = 0) {
   page.on("domcontentloaded", () => loads.n++);
   await page.route("**/api/live", async (route) => {
     if (delayMs) await wait(delayMs);
-    await route.fulfill({ json: { status: "ok", deploymentId: healthId } });
+    await route.fulfill({ json: { status: "ok", deploymentId: healthId, hotfix } });
   });
   await page.goto(`${BASE}/sign-in`, { waitUntil: "domcontentloaded" });
   return { context, page, loads };
@@ -55,27 +55,28 @@ async function open(width, healthId, delayMs = 0) {
 for (const width of [390, 1300]) {
   const tag = `${width}px`;
 
-  // 1a. A different deployment while Skew Protection still covers the tab: no reload mid-page, then one on a route change.
+  // 1a. A release alone: no reload on the return, and none on a route change.
   {
     const { context, page, loads } = await open(width, "dpl_probeB");
     await comeBack(page);
     await wait(3000);
-    check(`${tag} covered mismatch: no reload mid-page`, loads.n === 1, `${loads.n} document loads`);
+    check(`${tag} release: no reload on return`, loads.n === 1, `${loads.n} document loads`);
     await page.evaluate(() => window.next.router.push("/sign-up"));
-    for (let i = 0; i < 60 && loads.n < 2; i++) await wait(250);
-    check(`${tag} covered mismatch: reloads on the route change`, loads.n === 2, `${loads.n} document loads`);
+    await page.waitForURL(/sign-up/, { timeout: 30_000 });
+    await wait(3000);
+    check(`${tag} release: no reload on a route change`, loads.n === 1, `${loads.n} document loads`);
     await context.close();
   }
 
-  // 1b. A different deployment on a tab past the window: exactly one reload, then the loop guard holds it.
+  // 1b. A hotfix: exactly one reload, then the loop guard holds it.
   {
-    const { context, page, loads } = await open(width, "dpl_probeB");
-    await comeBack(page, PAST_COVERAGE);
+    const { context, page, loads } = await open(width, "dpl_probeB", 0, HOTFIX);
+    await comeBack(page);
     for (let i = 0; i < 60 && loads.n < 2; i++) await wait(250);
-    // Back again on the reloaded document, the mismatch still showing: the loop guard must hold it.
-    await comeBack(page, PAST_COVERAGE);
+    // Back again on the reloaded document, the hotfix still showing: the loop guard must hold it.
+    await comeBack(page);
     await wait(3000);
-    check(`${tag} uncovered mismatch: reloads once and then stops`, loads.n === 2, `${loads.n} document loads`);
+    check(`${tag} hotfix: reloads once and then stops`, loads.n === 2, `${loads.n} document loads`);
     await context.close();
   }
 
@@ -88,9 +89,9 @@ for (const width of [390, 1300]) {
     await context.close();
   }
 
-  // 3. A mismatch while a field is focused and edited: no reload until the edit is gone and focus leaves.
+  // 3. A hotfix while a field is focused and edited: no reload until the edit is gone and focus leaves.
   {
-    const { context, page, loads } = await open(width, "dpl_probeB", 1500);
+    const { context, page, loads } = await open(width, "dpl_probeB", 1500, HOTFIX);
     await page.evaluate(() => {
       const form = document.createElement("form");
       form.innerHTML = '<input id="probe-field" value="" />';
@@ -100,7 +101,7 @@ for (const width of [390, 1300]) {
       input.focus();
       input.value = "half-typed";
     });
-    await comeBack(page, PAST_COVERAGE);
+    await comeBack(page);
     await wait(3000);
     check(`${tag} dirty focused form: no reload`, loads.n === 1, `${loads.n} document loads`);
     await page.evaluate(() => document.getElementById("probe-field").blur());

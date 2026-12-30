@@ -87,7 +87,7 @@ export default async function RootLayout({
           <ZoneCookie />
           <FieldInView />
           <Analytics />
-          {/* Reloads a tab left a deployment behind (`skew-guard.tsx`); the id is this document's own build. */}
+          {/* Reloads an open tab for a hotfix or a failed chunk (`skew-guard.tsx`); the id is this document's own build. */}
           <SkewGuard deploymentId={process.env.VERCEL_DEPLOYMENT_ID ?? null} />
         </body>
       </html>

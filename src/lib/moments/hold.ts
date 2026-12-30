@@ -24,6 +24,12 @@ export function overPageCount(): { locks: number; holds: number; toasts: number 
   return { locks: scrollLockCount(), holds, toasts };
 }
 
+/** Whether something is open over the page: a redraw or a reload could take it away (a note already marked read, a tour's stop). */
+export function somethingOver(): boolean {
+  const { locks, holds: held } = overPageCount();
+  return locks > 0 || held > 0 || document.querySelector('[aria-modal="true"], [role="dialog"], [role="menu"]') !== null;
+}
+
 export function subscribeOverPage(listener: () => void): () => void {
   listeners.add(listener);
   const off = subscribeScrollLock(listener);

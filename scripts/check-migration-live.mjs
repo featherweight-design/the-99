@@ -35,7 +35,7 @@ if (problems.length === 0) {
 for (const p of problems) console.error(p);
 console.error(
   `\n${problems.length} problem(s). Migrations run before their code is live, and an open tab can stay on an old version for ` +
-    `hours. Ship the code that stops using the old shape first, then name its commit in the migration ${LIVE_WINDOW_DAYS} day later:\n` +
+    `two days. Ship the code that stops using the old shape first, then name its commit in the migration ${LIVE_WINDOW_DAYS} days later:\n` +
     `    -- needs-live: <commit sha on main>\nor, when the live version keeps working anyway, say why:\n` +
     `    -- live-safe: <reason>\nHow to choose: docs/agents/ops.md, "A migration meets the live version first".`,
 );

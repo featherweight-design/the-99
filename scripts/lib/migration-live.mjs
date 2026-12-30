@@ -13,8 +13,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-/** How long an old deployment can go on serving: Skew Protection's 12 hours (`src/lib/skew/skew.ts`), with room for the build. */
-export const LIVE_WINDOW_DAYS = 1;
+/** How long an old deployment can go on serving: Skew Protection's 48 hours (`skewProtectionMaxAge` on the Vercel project), with room for the build. Raise it before raising that. */
+export const LIVE_WINDOW_DAYS = 3;
 
 /** The last migration written before this check. Everything up to it has already run on production. */
 export const LIVE_BASELINE = 317;
@@ -317,7 +317,7 @@ export async function auditMigrationLive(dir, { baseline = LIVE_BASELINE, commit
       const age = await commitAge(note.needs);
       if (age === null) problems.push(`${file}: needs-live ${note.needs} is not on main, so its code is not live`);
       else if (age < LIVE_WINDOW_DAYS) {
-        problems.push(`${file}: needs-live ${note.needs} reached main ${age.toFixed(1)} days ago. A tab can stay on the version before it for hours, so this waits until ${LIVE_WINDOW_DAYS} day has passed`);
+        problems.push(`${file}: needs-live ${note.needs} reached main ${age.toFixed(1)} days ago. A tab can stay on the version before it for two days, so this waits until ${LIVE_WINDOW_DAYS} days have passed`);
       }
       continue;
     }

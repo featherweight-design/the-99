@@ -1,13 +1,12 @@
 import { holdSkewReload, skewReloadHeld, SKEW_HOLD_MAX_MS } from "./hold";
 import { describe, expect, it } from "vitest";
 import {
-  SKEW_COVERED_MS,
   SKEW_RELOAD_GAP_MS,
   deploymentsDiffer,
+  hotfixDue,
   isSkewError,
   mayReload,
   mayReloadNow,
-  skewCovered,
 } from "./skew";
 
 describe("isSkewError", () => {
@@ -50,30 +49,36 @@ describe("mayReload", () => {
   });
 });
 
-describe("skewCovered", () => {
-  it("covers a tab until eleven hours after load", () => {
-    expect(skewCovered(0, SKEW_COVERED_MS - 1)).toBe(true);
-    expect(skewCovered(0, SKEW_COVERED_MS)).toBe(false);
+describe("hotfixDue", () => {
+  it("is due only when the live level is above this build's", () => {
+    expect(hotfixDue(3, 4)).toBe(true);
+    expect(hotfixDue(3, 9)).toBe(true);
+    expect(hotfixDue(3, 3)).toBe(false);
+    expect(hotfixDue(3, 2)).toBe(false);
+  });
+  it("is never due on an answer with no level", () => {
+    expect(hotfixDue(0, undefined)).toBe(false);
+    expect(hotfixDue(0, null)).toBe(false);
+    expect(hotfixDue(0, "7")).toBe(false);
   });
 });
 
 describe("mayReloadNow", () => {
-  const idle = { editing: false, dirtyForm: false, held: false };
+  const idle = { editing: false, dirtyForm: false, held: false, over: false };
   it("always lets a route change through", () => {
-    expect(mayReloadNow({ editing: true, dirtyForm: true, held: true }, "route", "mismatch", true)).toBe(true);
+    expect(mayReloadNow({ editing: true, dirtyForm: true, held: true, over: true }, "route", "hotfix")).toBe(true);
   });
-  it("holds a blur or detection while input is typed or a form is dirty", () => {
-    expect(mayReloadNow(idle, "blur", "error", false)).toBe(true);
-    expect(mayReloadNow(idle, "detected", "mismatch", false)).toBe(true);
-    expect(mayReloadNow({ editing: true, dirtyForm: false, held: false }, "blur", "error", false)).toBe(false);
-    expect(mayReloadNow({ editing: false, dirtyForm: true, held: false }, "detected", "error", false)).toBe(false);
-    expect(mayReloadNow({ ...idle, held: true }, "blur", "mismatch", false)).toBe(false);
-    expect(mayReloadNow({ ...idle, held: true }, "detected", "error", false)).toBe(false);
+  it.each(["hotfix", "error"] as const)("fires a %s on an idle page, and holds it while input is typed or a pick is in flight", (cause) => {
+    for (const trigger of ["blur", "detected"] as const) {
+      expect(mayReloadNow(idle, trigger, cause)).toBe(true);
+      expect(mayReloadNow({ ...idle, editing: true }, trigger, cause)).toBe(false);
+      expect(mayReloadNow({ ...idle, dirtyForm: true }, trigger, cause)).toBe(false);
+      expect(mayReloadNow({ ...idle, held: true }, trigger, cause)).toBe(false);
+    }
   });
-  it("leaves a covered tab alone on a bare mismatch, but reloads at once after a failed chunk", () => {
-    expect(mayReloadNow(idle, "detected", "mismatch", true)).toBe(false);
-    expect(mayReloadNow(idle, "blur", "mismatch", true)).toBe(false);
-    expect(mayReloadNow(idle, "detected", "error", true)).toBe(true);
+  it("holds a hotfix under an open sheet, but not a failure", () => {
+    expect(mayReloadNow({ ...idle, over: true }, "detected", "hotfix")).toBe(false);
+    expect(mayReloadNow({ ...idle, over: true }, "detected", "error")).toBe(true);
   });
 });
 

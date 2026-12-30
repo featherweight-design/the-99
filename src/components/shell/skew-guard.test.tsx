@@ -1,7 +1,15 @@
+import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { captureClientError } from "../../lib/sentry/capture-client";
+import { holdWhileUnsaved } from "../../lib/skew/hold";
 import { noteNavTarget } from "../../lib/skew/nav-target";
-import { reloadForSkew, retargetReload } from "./skew-guard";
+import { HOTFIX_LEVEL } from "../../lib/skew/hotfix";
+import { SKEW_CHECK_GAP_MS } from "../../lib/skew/skew";
+import { SkewGuard, reloadForSkew, retargetReload } from "./skew-guard";
+
+let path = "/friends";
+vi.mock("next/navigation", () => ({ usePathname: () => path }));
 
 const assign = vi.fn();
 const reload = vi.fn();
@@ -139,5 +147,110 @@ describe("retargetReload", () => {
       stop.mockRestore();
       vi.useRealTimers();
     }
+  });
+});
+
+describe("SkewGuard", () => {
+  let day = 0;
+  const live = vi.fn();
+  const answers = (deploymentId: string, hotfix?: number) => live.mockResolvedValue({ ok: true, json: async () => ({ deploymentId, hotfix }) });
+  const comeBack = async () => {
+    vi.setSystemTime(Date.now() + SKEW_CHECK_GAP_MS);
+    await act(async () => void document.dispatchEvent(new Event("visibilitychange")));
+  };
+  const moveTo = async (ui: ReturnType<typeof render>, to: string) => {
+    vi.setSystemTime(Date.now() + SKEW_CHECK_GAP_MS);
+    path = to;
+    await act(async () => ui.rerender(<SkewGuard deploymentId="d1" />));
+  };
+
+  beforeEach(() => {
+    // Each test starts a day after the one before, so a reload it left in flight is long let go.
+    day += 1;
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(Date.UTC(2027, 0, day, 10)) });
+    vi.spyOn(window, "stop").mockImplementation(() => {});
+    retargetReload();
+    path = "/friends";
+    live.mockReset();
+    vi.stubGlobal("fetch", live);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    document.body.innerHTML = "";
+  });
+
+  it("never reloads for a release alone, on a return or a move to another page", async () => {
+    answers("d2", HOTFIX_LEVEL);
+    const ui = render(<SkewGuard deploymentId="d1" />);
+    await comeBack();
+    await moveTo(ui, "/decks");
+    await comeBack();
+    expect(live).toHaveBeenCalledTimes(3);
+    expect(reload).not.toHaveBeenCalled();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("reloads once for a hotfix when the reader comes back", async () => {
+    answers("d2", HOTFIX_LEVEL + 1);
+    render(<SkewGuard deploymentId="d1" />);
+    await comeBack();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("finds a hotfix on a move to another page", async () => {
+    answers("d2", HOTFIX_LEVEL + 1);
+    const ui = render(<SkewGuard deploymentId="d1" />);
+    await moveTo(ui, "/decks");
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("holds a hotfix under an open sheet, and takes it on the next return", async () => {
+    answers("d2", HOTFIX_LEVEL + 1);
+    const sheet = document.body.appendChild(document.createElement("div"));
+    sheet.setAttribute("role", "dialog");
+    render(<SkewGuard deploymentId="d1" />);
+    await comeBack();
+    expect(reload).not.toHaveBeenCalled();
+    sheet.remove();
+    await comeBack();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+  it("takes a held hotfix on the move to another page", async () => {
+    answers("d2", HOTFIX_LEVEL + 1);
+    const field = document.body.appendChild(document.createElement("input"));
+    field.value = "half-typed";
+    const ui = render(<SkewGuard deploymentId="d1" />);
+    await comeBack();
+    expect(reload).not.toHaveBeenCalled();
+    await moveTo(ui, "/decks");
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the page while offline, and while a page holds unsaved changes", async () => {
+    answers("d2", HOTFIX_LEVEL + 1);
+    const release = holdWhileUnsaved();
+    render(<SkewGuard deploymentId="d1" />);
+    await comeBack();
+    expect(reload).not.toHaveBeenCalled();
+    release();
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    await comeBack();
+    expect(reload).not.toHaveBeenCalled();
+    online.mockReturnValue(true);
+    await comeBack();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("reloads after a caught press the live build no longer knows, only once the tab's own build is gone", async () => {
+    const gone = Object.assign(new Error("Server Action was not found on the server."), { name: "UnrecognizedActionError" });
+    render(<SkewGuard deploymentId="d1" />);
+    answers("d1", HOTFIX_LEVEL);
+    await act(async () => captureClientError("probe.press", gone));
+    expect(live).toHaveBeenCalledWith("/api/live", expect.objectContaining({ headers: { "x-deployment-id": "d1" } }));
+    expect(reload).not.toHaveBeenCalled();
+    answers("d2", HOTFIX_LEVEL);
+    await act(async () => captureClientError("probe.press", gone));
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 });
