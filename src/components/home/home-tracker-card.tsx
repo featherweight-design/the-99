@@ -82,8 +82,7 @@ function Start({ signedIn }: { signedIn: boolean }) {
       data-testid="home-tracker-start"
       className="flex h-[44px] flex-none items-center justify-center rounded-[10px] px-[16px] text-[14px] xl:h-[40px]"
     >
-      <span className="xl:hidden">{copy.startShort}</span>
-      <span className="hidden xl:inline">{copy.start}</span>
+      {copy.startShort}
     </GhostButton>
   );
 }
@@ -133,14 +132,16 @@ export function HomeTrackerCard({ marker, show, signedIn = true, hideIdle = fals
     <section
       aria-label={copy.homeKicker}
       data-testid="home-tracker-idle"
-      className="relative flex min-h-[86px] xl:min-h-[82px] flex-row items-center gap-[14px] rounded-[14px] p-[14px] [border:1px_solid_var(--border)] xl:gap-[22px] xl:p-[16px_18px]"
+      className="relative flex min-h-[86px] xl:min-h-[82px] flex-row items-center gap-[10px] rounded-[14px] px-[12px] py-[14px] [border:1px_solid_var(--border)] xl:gap-[16px] xl:p-[16px_18px]"
     >
       <TableGlyph players={4} />
       <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
         <span className={KICKER}>{copy.homeKicker}</span>
         <h3 className={TITLE}>{copy.homeTitle}</h3>
       </div>
-      <Start signedIn={signedIn} />
+      {/* Two thirds of a phone has no room for the press beside the name, so there the whole card is it. */}
+      <Link href={signedIn ? "/play?from=home" : "/play"} aria-label={copy.homeTitle} className="absolute inset-0 rounded-[inherit] xl:hidden" />
+      <span className="hidden xl:contents"><Start signedIn={signedIn} /></span>
     </section>
   );
 }

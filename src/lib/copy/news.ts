@@ -14,7 +14,7 @@ export const newsCopy = {
   strategies: (n: number) => (n === 1 ? "1 strategy" : `${n} strategies`),
   /** The button on the strategies page, for a reader with a deck whose commander has some. */
   seeYours: (commander: string) => `See ${commander}’s strategies`,
-  ai: "How we use AI",
+  ai: "AI policy",
   every: "Everything we’ve announced",
   read: "Read more",
   home: { press: "See what’s new" },

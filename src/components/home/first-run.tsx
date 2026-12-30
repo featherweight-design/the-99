@@ -10,6 +10,7 @@
 // wins, which is why the locked cards are --surface-rail on --border and the
 // step-1 card is --surface-inset.
 
+import { HomeRulesCard } from "./home-rules-card";
 import { InstallRow } from "../pwa/install-row";
 import { ArrivalsBanner } from "./arrivals-banner";
 import { HOME_HEADING_ID } from "./home-heading";
@@ -245,7 +246,10 @@ export function FirstRunChecklist({
             named by step 2 instead, and reached from Home once the collection is read. */}
       </div>
 
-      {tracker ? <div className="empty:hidden p-[0_16px_20px] sm:max-w-[392px] sm:p-[0_28px_26px] xl:max-w-none">{tracker}</div> : null}
+      <div className="group/tools flex flex-row gap-[10px] p-[0_16px_20px] sm:max-w-[448px] sm:p-[0_28px_26px] xl:max-w-none xl:gap-[12px]">
+        {tracker ? <div className="min-w-0 flex-[2] empty:hidden">{tracker}</div> : null}
+        <div className="min-w-0 flex-1"><HomeRulesCard /></div>
+      </div>
     </div>
   );
 }

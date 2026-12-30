@@ -34,6 +34,7 @@ import { Panel, type SeatPick } from "./panel";
 import { Result } from "./result";
 import { Setup } from "./setup";
 import { Sheet, type SheetView } from "./sheet";
+import { StackGuide, type FoundCard } from "./stack-guide";
 import { WhatsWhat } from "./whats-what";
 import { Spine } from "./spine";
 import { useGame } from "./use-game";
@@ -58,6 +59,8 @@ const subscribe = (cb: () => void) => {
 };
 const readScreen = () =>
   `${Math.min(screen.width, screen.height) >= 600 ? "tablet" : "phone"}|${window.matchMedia("(orientation: landscape)").matches ? 1 : 0}|${screen.orientation?.angle ?? 0}`;
+/** Card search for the guide: the app's own search, with what the card's text says about countering and split second. */
+const searchStack = async (q: string): Promise<FoundCard[]> => ((globalThis as unknown as { __cards?: (q: string) => FoundCard[] }).__cards?.(q) ?? []);
 const mod4 = (n: number) => (((n % 4) + 4) % 4) as Turn;
 
 /**
@@ -127,6 +130,9 @@ export function PlaySurface({
   /** A rematch opens setup on the finished game's table and life, and keeps its players for a table that has closed. */
   const [rematch, setRematch] = useState<{ layout: string; life: number; players: readonly PlaySeat[] } | null>(null);
   const [menu, setMenu] = useState(false);
+  // Rules (stack guide R1): open, and which side it faces. It opens the way up the Menu was read; Turn moves it on a side.
+  const [rules, setRules] = useState(false);
+  const [rulesRot, setRulesRot] = useState<0 | 90 | 180 | -90>(0);
   const [sheet, setSheet] = useState<SheetView | null>(null);
   const [saved, setSaved] = useState<"saving" | "saved" | "failed" | null>(null);
   const [pick, setPick] = useState<"monarch" | "initiative" | null>(null);
@@ -453,6 +459,7 @@ export function PlaySurface({
     );
   }
 
+  const stillIn = state.seats.filter((x) => x.out === null).map((x) => x.seat);
   const layout = drawnLayout(saved_layout!, device, turn);
   const seatsInPlay = players;
   const bySeat = new Map(seatsInPlay.map((s) => [s.seat, s]));
@@ -569,6 +576,10 @@ export function PlaySurface({
             guideFrom.current = "menu";
             setGuide("menu");
           }}
+          onRules={() => {
+            setMenu(false);
+            setRules(true);
+          }}
         />
 
         {firstRoll ? <FirstRoll rolls={firstRoll} layout={layout} seats={seatsInPlay} onSettled={() => setRollSettled(true)} onDone={() => setFirstRoll(null)} /> : null}
@@ -588,6 +599,21 @@ export function PlaySurface({
       </div>
 
       {guide && !over ? <WhatsWhat canvas={canvas} device={device} onClose={() => setGuide(null)} /> : null}
+
+      {rules && !over ? (
+        <StackGuide
+          seats={seatsInPlay}
+          order={stillIn}
+          active={state.active}
+          tracked={state.turns}
+          rot={rulesRot}
+          tablet={device === "tablet"}
+          onTurn={() => setRulesRot((r) => (r === 0 ? 90 : r === 90 ? 180 : r === 180 ? -90 : 0))}
+          onClose={() => setRules(false)}
+          search={searchStack}
+          {...((globalThis as unknown as { __stack?: object }).__stack ?? {})}
+        />
+      ) : null}
 
       {sheet && !over ? (
         <Sheet

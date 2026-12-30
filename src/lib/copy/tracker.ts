@@ -165,7 +165,7 @@ export const trackerCopy = {
     dayNight: ["Day and night", "Off until a card starts it. Tap for day, tap again to flip.", "Tap for day, again to flip."],
     dice: ["Dice", "Roll a d6 or a d20, or flip a coin.", "A d6, a d20 or a coin."],
     undo: ["Undo", "Takes back the last change, one at a time.", "Takes back the last change."],
-    menu: ["Menu", "This guide, and back to the table.", "This guide, and back to the table."],
+    menu: ["Menu", "Rules for the stack and keywords, this guide, and back to the table.", "Rules, this guide, and the way back."],
     endTurn: ["End turn", "Only on the player whose turn it is. Their edge is lit.", "Passes play on."],
     sheet: ["Your sheet", "Damage, counters, tax, mana, history.", "Damage, counters and more."],
     badges: ["What’s on you", "Damage and counters you carry. Tap one to open it.", "Damage and counters you carry. Tap one to open it."],

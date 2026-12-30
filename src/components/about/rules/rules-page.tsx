@@ -134,7 +134,7 @@ function YourDecks({ moves }: { moves: readonly RulesDeckMove[] }) {
           </li>
         ))}
       </ul>
-      <span className="text-[12px] text-[color:var(--fg-muted)]">{copy.allDecks}</span>
+      <span className="text-[12px] text-[color:var(--fg-muted)] [text-wrap:balance]">{copy.allDecks}</span>
     </div>
   );
 }
@@ -213,7 +213,7 @@ function Scale() {
             <BracketMark bracket={s.bracket} px={36} />
             <span className="flex min-w-0 flex-col gap-[4px]">
               <b className="text-[14px] font-semibold text-[color:var(--fg)]">{s.name}</b>
-              <span className="text-[12px] leading-[1.4] text-[color:var(--fg-body)] sm:hidden">{s.lines.join(" · ")}</span>
+              <span className="text-[12px] leading-[1.4] text-[color:var(--fg-body)] [text-wrap:balance] sm:hidden">{s.lines.join("\u00a0· ")}</span>
               {s.lines.map((l) => <span key={l} className="hidden text-[12px] leading-[1.35] text-[color:var(--fg-body)] sm:block">{l}</span>)}
             </span>
           </li>
@@ -222,7 +222,7 @@ function Scale() {
       <DeckBoxFoot className="!flex-row flex-wrap gap-x-[18px] gap-y-[6px]">
         <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[color:var(--fg-faint)]">{copy.sources}</span>
         {RULES_IN_USE.map((r) => (
-          <span key={r.what} className="text-[12px] text-[color:var(--fg-muted)]">
+          <span key={r.what} className="text-[12px] text-[color:var(--fg-muted)] [text-wrap:balance]">
             <b className="font-semibold text-[color:var(--fg-body)]">{r.what}</b> · {r.url ? <a href={r.url} target="_blank" rel="noreferrer" className="text-[color:var(--accent-text)] no-underline hover:underline">{r.source}</a> : r.source} · {r.when}
           </span>
         ))}
@@ -231,29 +231,22 @@ function Scale() {
   );
 }
 
-export function RulesPage({ moves }: { moves?: readonly RulesDeckMove[] } = {}) {
+/** Every bracket and ban change (was the whole of `/about/rules`), now a tab of the Rules page. */
+export function RulesChanges({ moves }: { moves?: readonly RulesDeckMove[] } = {}) {
   const followed = RULES_CHANGES_LOG.filter((c) => c.since !== null);
   const before = RULES_CHANGES_LOG.filter((c) => c.since === null);
   return (
-    <div className="flex flex-col pb-[32px] md:px-[30px]">
-      <div className="w-full max-w-[920px]">
-        <header className="flex flex-col gap-[6px] px-[16px] pt-[18px] md:px-0 md:pt-[30px]">
-          <span className={LABEL}>{copy.kicker}</span>
-          <h1 className="m-0 font-display text-[27px] font-semibold text-[color:var(--fg)] md:text-[34px] md:tracking-[0.01em]">{copy.title}</h1>
-          <p className="m-0 text-[14.5px] leading-[1.5] text-[color:var(--fg-body)]">{copy.line}</p>
-        </header>
-        <div className="flex flex-col gap-[14px] px-[16px] pt-[18px] md:px-0 md:pt-[24px]">
-          <Scale />
-          <h2 className={`${LABEL} mt-[10px]`}>{copy.changes}</h2>
-          <ol className="m-0 list-none p-0">
-            {followed.map((c, i) => <Step key={c.date + c.kind} c={c} moves={i === 0 ? moves : undefined} last={false} />)}
-          </ol>
-          <h2 className={`${LABEL} mt-[2px] md:pl-[132px]`}>{copy.before}</h2>
-          <ol className="m-0 list-none p-0">
-            {before.map((c, i) => <Step key={c.date + c.kind} c={c} last={i === before.length - 1} />)}
-          </ol>
-        </div>
-      </div>
+    <div className="flex flex-col gap-[14px]">
+      <p className="m-0 text-[14.5px] leading-[1.5] text-[color:var(--fg-body)] [text-wrap:balance]">{copy.line}</p>
+      <Scale />
+      <h2 className={`${LABEL} mt-[10px]`}>{copy.changes}</h2>
+      <ol className="m-0 list-none p-0">
+        {followed.map((c, i) => <Step key={c.date + c.kind} c={c} moves={i === 0 ? moves : undefined} last={false} />)}
+      </ol>
+      <h2 className={`${LABEL} mt-[2px] md:pl-[132px]`}>{copy.before}</h2>
+      <ol className="m-0 list-none p-0">
+        {before.map((c, i) => <Step key={c.date + c.kind} c={c} last={i === before.length - 1} />)}
+      </ol>
     </div>
   );
 }
@@ -276,9 +269,9 @@ export function RulesRow() {
         <b className="block font-semibold text-[color:var(--fg)]">{copy.row.title}</b>
         {copy.row.line}
       </span>
-      <Link href="/about/rules" className="flex min-h-[44px] items-center whitespace-nowrap px-[10px] text-[13.5px] font-semibold text-[color:var(--accent-text)] no-underline hover:underline">
+      <Link href="/rules" className="flex min-h-[44px] items-center whitespace-nowrap px-[10px] text-[13.5px] font-semibold text-[color:var(--accent-text)] no-underline hover:underline">
         {copy.row.press}
-        <PendingReporter href="/about/rules" />
+        <PendingReporter href="/rules" />
       </Link>
     </div>
   );

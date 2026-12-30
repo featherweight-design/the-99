@@ -1,0 +1,145 @@
+// The stack guide's engine (stack guide R1): what a table says was played, in; whose turn it is to act and why, out. Pure
+// and small on purpose, so every rule it follows can be read and tested here. It knows only what was entered: no card
+// text is interpreted, and nothing is guessed. Rule numbers are the official rules of Nov 6, 2026.
+
+export type Kind = "spell" | "ability" | "trigger";
+export type StackItem = {
+  id: number;
+  /** What the table called it, or null: "Ben's spell" is enough to work out an order. */
+  name: string | null;
+  seat: number;
+  kind: Kind;
+  /** The card's art when it was picked from card search. */
+  art?: string | null;
+  /** While it's on the stack, only triggers can join it (702.61a). */
+  splitSecond?: boolean;
+  /** Its text says it counters something, or null when it was typed and nobody knows. Decides one question. */
+  counters?: boolean | null;
+  /** Set off by another ability triggering: goes on after the rest (603.3b). */
+  chained?: boolean;
+};
+export type NewItem = Omit<StackItem, "id">;
+
+export type Event =
+  | { t: "turn"; seat: number }
+  | { t: "play"; item: NewItem }
+  | { t: "triggers"; items: readonly NewItem[] }
+  | { t: "pass" }
+  | { t: "everyone" }
+  /** Something that never uses the stack but is still doing something: tapping for mana, turning a card face up (405.6). */
+  | { t: "special" }
+  | { t: "remove"; id: number }
+  /** The question after a counterspell resolves, answered: what it stopped, or null for nothing. */
+  | { t: "countered"; id: number | null }
+  | { t: "split"; id: number; on: boolean }
+  | { t: "out"; seat: number };
+
+export type Why =
+  | { k: "turn" }
+  | { k: "played"; seat: number; item: StackItem }
+  | { k: "triggers" }
+  | { k: "passed"; seat: number }
+  | { k: "resolved" }
+  | { k: "special"; seat: number }
+  | { k: "left"; seat: number }
+  | { k: "stepEnds" };
+
+export type StackState = {
+  /** Players still in, in turn order. */
+  order: readonly number[];
+  active: number;
+  /** Bottom first: the last one resolves next. */
+  stack: readonly StackItem[];
+  priority: number;
+  /** Who has passed since anyone last did something. */
+  passed: readonly number[];
+  why: Why;
+  /** The item that just resolved, until something else happens. */
+  resolved: StackItem | null;
+  /** Ask what it stopped: it resolved with something under it, and it counters or nobody knows. */
+  askCountered: boolean;
+  /** How many went on together in the last batch of triggers, for the line that explains their order. */
+  batch: readonly number[];
+  nextId: number;
+};
+
+export const RULE: Record<Why["k"], string> = {
+  turn: "117.3a", played: "117.3c", triggers: "117.5", passed: "117.3d", resolved: "117.3b", special: "117.3c", left: "800.4a", stepEnds: "117.4",
+};
+
+export const newStack = (order: readonly number[], active: number): StackState => ({
+  order, active, stack: [], priority: active, passed: [], why: { k: "turn" }, resolved: null, askCountered: false, batch: [], nextId: 1,
+});
+
+/** The players from one seat round the table, that seat first. A seat that is out starts from the next one still in (800.4j). */
+export function from(order: readonly number[], seat: number): number[] {
+  const at = order.indexOf(seat);
+  if (at >= 0) return [...order.slice(at), ...order.slice(0, at)];
+  const after = order.filter((s) => s > seat);
+  return [...after, ...order.filter((s) => s < seat)];
+}
+const first = (s: Pick<StackState, "order" | "active">) => from(s.order, s.active)[0];
+const after = (order: readonly number[], seat: number) => from(order, seat)[1] ?? seat;
+
+/**
+ * Triggers in the order they go on (603.3b): the active player's first, then round the table, each player's own in the
+ * order given. Those set off by another ability triggering go on after, in the same order.
+ */
+export function triggerOrder<T extends NewItem>(s: Pick<StackState, "order" | "active">, items: readonly T[]): T[] {
+  const round = from(s.order, s.active);
+  const part = (list: readonly T[]) => round.flatMap((seat) => list.filter((i) => i.seat === seat));
+  return [...part(items.filter((i) => !i.chained)), ...part(items.filter((i) => i.chained))];
+}
+/** The players who get to pick an order: anyone with two or more triggers going on in the same part. */
+export const picksOrder = (items: readonly NewItem[]): number[] =>
+  [...new Set(items.map((i) => i.seat))].filter((seat) => [false, true].some((c) => items.filter((i) => i.seat === seat && !!i.chained === c).length > 1));
+
+export const splitSecond = (s: Pick<StackState, "stack">): StackItem | undefined => s.stack.find((i) => i.splitSecond);
+
+function resolveTop(s: StackState): StackState {
+  if (s.stack.length === 0) return { ...s, passed: [], priority: first(s), why: { k: "stepEnds" }, resolved: null, askCountered: false, batch: [] };
+  const top = s.stack[s.stack.length - 1];
+  const stack = s.stack.slice(0, -1);
+  return { ...s, stack, passed: [], priority: first(s), why: { k: "resolved" }, resolved: top, askCountered: stack.length > 0 && top.counters !== false, batch: [] };
+}
+
+export function step(s: StackState, e: Event): StackState {
+  const quiet = { resolved: null, askCountered: false, batch: [] as number[] };
+  switch (e.t) {
+    case "turn":
+      return { ...s, ...quiet, active: e.seat, priority: from(s.order, e.seat)[0], passed: [], why: { k: "turn" } };
+    case "play": {
+      const item = { ...e.item, id: s.nextId };
+      return { ...s, ...quiet, stack: [...s.stack, item], priority: item.seat, passed: [], why: { k: "played", seat: item.seat, item }, nextId: s.nextId + 1 };
+    }
+    case "triggers": {
+      // Triggers go on before whoever was about to act does (117.5), so who that is doesn't change.
+      const on = triggerOrder(s, e.items).map((i, n) => ({ ...i, id: s.nextId + n }));
+      return { ...s, ...quiet, stack: [...s.stack, ...on], passed: [], why: { k: "triggers" }, batch: on.map((i) => i.id), nextId: s.nextId + on.length };
+    }
+    case "pass": {
+      const passed = [...s.passed, s.priority];
+      if (s.order.every((x) => passed.includes(x))) return resolveTop(s);
+      return { ...s, ...quiet, passed, priority: after(s.order, s.priority), why: { k: "passed", seat: s.priority } };
+    }
+    case "everyone":
+      return resolveTop(s);
+    case "special":
+      return { ...s, ...quiet, passed: [], why: { k: "special", seat: s.priority } };
+    case "remove":
+      return { ...s, stack: s.stack.filter((i) => i.id !== e.id) };
+    case "countered":
+      return { ...s, stack: s.stack.filter((i) => i.id !== e.id), askCountered: false };
+    case "split":
+      return { ...s, stack: s.stack.map((i) => (i.id === e.id ? { ...i, splitSecond: e.on } : i)) };
+    case "out": {
+      // What they control leaves with them (800.4a). If they were about to act, the next player is.
+      const order = s.order.filter((x) => x !== e.seat);
+      const priority = s.priority === e.seat ? after(s.order, e.seat) : s.priority;
+      return { ...s, ...quiet, order, stack: s.stack.filter((i) => i.seat !== e.seat), priority, passed: s.passed.filter((x) => x !== e.seat), why: { k: "left", seat: e.seat } };
+    }
+  }
+}
+
+/** The guide keeps its own list of steps, so its Undo never touches the tracker's life totals. */
+export const replay = (start: StackState, events: readonly Event[]): StackState => events.reduce(step, start);

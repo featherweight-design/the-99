@@ -20,6 +20,25 @@ export type NewsPostCopy = {
 };
 
 export const newsPostsCopy = {
+  rules: {
+    title: "Rules at your table",
+    hook: "Work out who has priority, see what you can respond to, and look up any keyword, all without leaving your game.",
+    line: "Settle the stack, see if you can respond, and look up keywords.",
+    press: "Open Rules",
+    note: "The stack and priority have always confused my friends and me. We’re fine until two people respond at once. Then everyone has a different answer.\n\nWe’d end up searching Reddit for someone who had the same argument with the same cards and got a straight answer.\n\nI didn’t want a judge. I wanted something that asks the right questions: whose turn is it, what was played, and in what order? Once you’ve said that much out loud, the rules do the rest.\n\nI didn’t want AI anywhere near it, either. Magic already has the answers. We just needed them faster.",
+    steps: [
+      { title: "Follow the stack", text: "In the life tracker, open the Menu and choose Rules. Add what was played in order. It says who can act, what happens next, and which rule says so. Try it here with a game that’s already going." },
+      { title: "Learn how it works", text: "Six small pictures explain the stack and priority. They’re on the Rules page and in the tracker when you need them." },
+      { title: "See if you can respond", text: "Someone sacrificed a creature or tapped a land. Can you do anything about it? The usual arguments, each answered with the reason and the rule." },
+      { title: "Look up a card", text: "Open any card to see what its keywords mean and what Wizards has said about how it works." },
+    ],
+    went: "We read what players argue about online and picked 30 real situations. Then we checked our answer to each one against Wizards’ official rules. 29 held up. The other was about triggers that set off more triggers, so the guide now asks about those.\n\nThe definitions are the reminder text printed on the cards. The rulings are Wizards’ own.\n\nThere’s no AI in this one. The guide follows the rules one step at a time, from what you tell it was played. Some cards change the rules and it can’t know that. When one does, check the card’s rulings.",
+    where: [
+      { title: "In the life tracker", text: "Open the Menu and choose Rules.", press: "Home" },
+      { title: "On the Rules page", text: "From Home or your account menu.", press: "Rules" },
+      { title: "In a card’s details", text: "See its keywords and rulings.", press: "Your collection" },
+    ],
+  },
   lore: {
     title: "Lore",
     hook: "One card every Monday: who it is, who painted it, and the story behind it. We start under the sea, with Nauctis.",
@@ -114,7 +133,7 @@ export const newsPostsCopy = {
     note: "There are plenty of life trackers. I built one anyway, because I kept finishing a game, closing the tracker, and forgetting everything that happened.\n\nI wanted the game to go somewhere. Who won, how long it took, and what I was playing, all saved to the deck, so I can tell whether my changes are doing anything.\n\nThen we took it to a real table and learned some things. The buttons were too small for people reaching across snacks. Giving everybody rad counters from The Wise Mothman took far too many taps. And you couldn’t always tell if a tap had counted.\n\nAll of that is fixed. That’s the good thing about testing with friends: nobody is polite about it.",
     steps: [
       { title: "Seat the table", text: "Pick your friends, or type a name for anyone who isn’t on The 99. It seats two to six." },
-      { title: "Play", text: "Tap to change life and hold to go faster. Commander damage, poison, rad, the monarch, the initiative, dice and turns are all there when you need them." },
+      { title: "Play", text: "Tap to change life and hold to go faster. Commander damage, poison, rad, the monarch, the initiative, dice and turns are all there when you need them. If the table can’t agree on what happens first, open Rules in the Menu." },
       { title: "Log it", text: "When the game ends, the result is already filled in. Save it to your deck and it counts toward your stats." },
     ],
     went: "We drew every table shape from two players to six, so each number faces the person it belongs to.\n\nAfter the first playtest, the main buttons got bigger, taps got a visible flash, and rad and poison got one press that gives them to everyone.\n\nTurn tracking is optional. Some tables love it, and some just want the numbers.\n\nThe game stays on the phone it started on. If you close the app halfway through, Home has it right where you left it.",

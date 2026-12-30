@@ -147,7 +147,7 @@ export const RULES_IN_USE: readonly { what: string; source: string; url: string 
 export const rulesPageCopy = {
   kicker: "About The 99",
   title: "Commander rules",
-  line: "What The 99 checks your decks against, and every time that changed.",
+  line: "What The 99 checks your decks against and every time that changed.",
   inUse: "In use now",
   changes: "Changes",
   wizards: "Wizards changed",
@@ -166,10 +166,10 @@ export const rulesPageCopy = {
   yourDecksNone: "None of your decks moved.",
   allDecks: "Decks unchanged since their last analysis were read again.",
   /** About index's row, in the creator note row's shape. */
-  row: { title: "Commander rules", line: "Updated Dec 14: new bracket names and limits, and two cards unbanned.", press: "See them" },
+  row: { title: "Rules", line: "What each keyword means and every bracket change.", press: "Open" },
   /** Home's banner line: a launch with the diamond mark. */
   banner: {
-    lead: "Commander rules changed:",
+    lead: "Brackets and bans changed:",
     text: "Wizards updated the brackets and the banned list on Dec 14. The 99 now reads every deck by them.",
   },
   /** The deck notices' Bracket rules group: the foot link. */

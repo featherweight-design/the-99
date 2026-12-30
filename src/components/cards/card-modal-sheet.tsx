@@ -4,6 +4,7 @@
 // handed in. What writes (the wishlist box, the proxy box, the token deck box) or builds a printing region crosses as a
 // node or render function built in CardModal, in the same place and under the same gate.
 
+import { CardKeywords, CardRulings, type Ruling } from "./card-rules";
 import React, { type ReactNode, type RefObject } from "react";
 import type { BrowseCard, BrowsePrinting, PreferredPrinting } from "../../lib/collection/browse";
 import { printedNameOf, WUBRG_COLOR } from "../../lib/collection/browse";
@@ -129,6 +130,7 @@ export type CardModalSheetProps = {
   onClose: () => void;
 };
 
+type RulesCard = { rulings?: Ruling[]; openKeyword?: string; openRulings?: boolean };
 export function CardModalSheet({
   card, preview, resolved, titleId, caption, ownedPrintings, onlyPrinting, hasPicker, isToken, tokenNoSet, pick, deckScope, total, position,
   deckPage, deckName, buyUrl, buyLabel, min, full, zoomed, viewOpen, cramped, gentle, sheetFull, teaserHeight, closeReserve, back, backKind,
@@ -470,7 +472,7 @@ export function CardModalSheet({
         {/* Oracle text block — §Oracle Text Block: bg --bg, border 1px --border, radius 10px, padding 14px 16px / 18px 20px, margin-top 16/22px, 13.5/15px, --fg-body, line-height 1.6/1.65 */}
         {card.oracleText && (
           <div
-            className="rounded-[10px] mt-[16px] md:mt-[22px] p-[14px_16px] md:p-[18px_20px] text-[13.5px] md:text-[15px] leading-[1.6] md:leading-[1.65]"
+            className="rounded-[10px] mt-[16px] md:mt-[22px] p-[14px_16px] md:p-[18px_20px] text-[13.5px] md:text-[15px] leading-[1.6] md:leading-[1.65] [text-wrap:pretty]"
             style={{
               background: "var(--bg)",
               border: "1px solid var(--border)",
@@ -478,8 +480,10 @@ export function CardModalSheet({
             }}
           >
             <OracleText text={card.oracleText} keywords={card.keywords} />
+            {isToken ? null : <CardKeywords keywords={card.keywords} startOpen={(card as RulesCard).openKeyword} />}
           </div>
         )}
+        {isToken ? null : <CardRulings name={card.name} rulings={(card as RulesCard).rulings ?? []} startOpen={(card as RulesCard).openRulings} />}
 
         <BracketFactsDetail card={card} />
         {commanderBox}

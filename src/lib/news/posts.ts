@@ -23,7 +23,7 @@ export type NewsPostSpec = {
   href: string;
   /** The feature uses AI: the page links to /ai. */
   ai?: true;
-  steps: readonly { shot: ShotId; /** The picture goes on past its edge, so its foot fades. */ fade?: true }[];
+  steps: readonly { shot: ShotId; /** The stack guide's example, playable on the page, stands where the picture would. */ example?: true; /** The picture goes on past its edge, so its foot fades. */ fade?: true }[];
   where: readonly { icon: NewsIcon; href: string }[];
   /** The middle card's art, blurred behind the head and drawn as the thumbnail in the list. */
   art: string;
@@ -33,6 +33,20 @@ export type NewsPostSpec = {
 export type NewsIcon = "/" | "/collection" | "/commanders" | "/discover" | "/decks" | "/friends";
 
 export const NEWS_POSTS: Readonly<Record<NewsPostId, NewsPostSpec>> = {
+  rules: {
+    slug: "rules-at-your-table",
+    // A placeholder until the day it turns on for everyone.
+    day: "2027-03-15",
+    href: "/rules",
+    steps: [{ shot: "r1", example: true }, { shot: "r2" }, { shot: "r3" }, { shot: "r4" }],
+    where: [{ icon: "/", href: "/" }, { icon: "/discover", href: "/rules" }, { icon: "/collection", href: "/collection" }],
+    art: "https://cards.scryfall.io/art_crop/front/4/f/4f616706-ec97-4923-bb1e-11a69fbaa1f8.jpg?1783909630",
+    cards: [
+      "https://cards.scryfall.io/normal/front/2/7/276f5cee-a501-4658-bd4d-7a044bf1ccbc.jpg?1783907345", // Craterhoof Behemoth
+      "https://cards.scryfall.io/normal/front/4/f/4f616706-ec97-4923-bb1e-11a69fbaa1f8.jpg?1783909630", // Counterspell
+      "https://cards.scryfall.io/normal/front/8/3/83d0b761-d694-4232-9f40-5bd8c82a05f1.jpg?1783906053", // Swan Song
+    ],
+  },
   strategies: {
     slug: "strategies-for-your-commander",
     // A placeholder until the day it turns on for everyone.

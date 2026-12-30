@@ -27,10 +27,29 @@ const BODY = "text-[15px] leading-[1.65] text-[color:var(--fg-body)]";
 function Block({ block }: { block: LegalBlock }) {
   if (block.kind === "p") {
     return (
-      <p className={`m-0 ${BODY}`}>
+      <p className={`m-0 [text-wrap:pretty] ${BODY}`}>
         {block.lead && <strong className="font-semibold text-[color:var(--fg)]">{block.lead} </strong>}
         <Text text={block.text} />
       </p>
+    );
+  }
+  if (block.kind === "stand") {
+    return (
+      <div data-legal-stand className="rounded-[12px] border border-solid px-[16px] pb-[6px] pt-[16px] md:px-[22px] md:pb-[8px] md:pt-[20px]"
+        style={{ borderColor: "color-mix(in srgb, var(--accent) 40%, transparent)", background: "color-mix(in srgb, var(--accent) 8%, transparent)" }}>
+        <p className="m-0 pb-[14px] font-display text-[19px] font-semibold leading-[1.3] text-[color:var(--fg)] [text-wrap:balance] md:text-[23px]">{block.line}</p>
+        <ul className="m-0 flex list-none flex-col p-0">
+          {block.items.map((item) => (
+            <li key={item.lead} className="flex items-start gap-[12px] border-t border-solid py-[13px]" style={{ borderColor: "color-mix(in srgb, var(--accent) 22%, transparent)" }}>
+              <span aria-hidden className="mt-[8px] h-[8px] w-[8px] flex-none rotate-45 bg-[color:var(--accent)]" />
+              <div className="min-w-0">
+                <p className="m-0 text-[16px] font-semibold leading-[1.45] text-[color:var(--fg)]">{item.lead}</p>
+                <p className={`m-0 mt-[2px] [text-wrap:pretty] ${BODY}`}><Text text={item.text} /></p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
     );
   }
   return (
