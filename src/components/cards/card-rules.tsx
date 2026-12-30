@@ -71,6 +71,9 @@ export function CardKeywords({ keywords, oracleText, cardName }: { keywords: rea
 export function CardRulings({ name, rulings }: { name: string; rulings: readonly Ruling[] }) {
   const [open, setOpen] = useState(false);
   const id = useId();
+  // The first ruling, not the whole list, which can be taller than the box.
+  const first = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (open) first.current?.querySelector("li")?.scrollIntoView?.({ block: "nearest" }); }, [open]);
   const front = name.split(" // ")[0];
   const days = [...new Set(rulings.map((r) => r.date))].sort().reverse();
   const reddit = `https://www.reddit.com/search/?q=${encodeURIComponent(`"${front}" (subreddit:mtgrules OR subreddit:EDH)`)}`;
@@ -93,7 +96,7 @@ export function CardRulings({ name, rulings }: { name: string; rulings: readonly
         </div>
       )}
       {open ? (
-        <div id={id} className="px-[16px] pb-[14px] pt-[2px] md:px-[20px] md:pb-[18px]">
+        <div ref={first} id={id} className="px-[16px] pb-[14px] pt-[2px] md:px-[20px] md:pb-[18px]">
           {days.map((d) => (
             <div key={d} className="mb-[14px]">
               {days.length > 1 ? <h4 className={`${LABEL} mb-[8px]`}>{day(d)}</h4> : null}

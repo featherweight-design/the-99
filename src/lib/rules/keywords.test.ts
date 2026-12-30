@@ -49,10 +49,10 @@ describe("keywordsOnCard", () => {
     const held = (name: string) => KEYWORDS.find((k) => k.name === name)!.text;
     const own = "Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.";
     expect(text(["Scry"], `When this creature enters, scry 2. (${own})`)).toBe(own);
-    expect(names(["Fight", "Trample"], "Trample\nWhen this creature enters, it fights target creature.")).toEqual(["Trample", "Fight"]);
-    expect(names(["Goad", "Flying"], "Flying\nEach creature that is goaded gets +1/+0.")).toEqual(["Flying", "Goad"]);
-    // A Clue's text is not what Mill means.
-    expect(text(["Mill"], "Mill two cards, then investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")")).toBe(held("Mill"));
+    expect(names(["Trample", "Fight"], "When this creature enters, it fights target creature.\nTrample")).toEqual(["Fight", "Trample"]);
+    expect(names(["Flying", "Goad"], "Each creature that is goaded gets +1/+0.\nFlying")).toEqual(["Goad", "Flying"]);
+    // Shares four of Mill's nine telling words, which would pass for a keyword that is no action.
+    expect(text(["Mill"], "Each player mills four cards. (Each player returns a land card from their graveyard.)")).toBe(held("Mill"));
   });
 
   it("shows Partner with alone, not Partner beside it, and a partner whose name has a comma", () => {
