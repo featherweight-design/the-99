@@ -60,6 +60,14 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   `mana-sprite.test.ts` fails when the committed sprite is not the build of the committed files, or
   holds a cell for anything but the manifest's slugs; the build and the reader share one sorted order.
 
+## Rulings
+
+Each card's rulings in Wizards' own words, for card details (the Rules feature; Hugh, 2026-12-29).
+
+- **Source.** Scryfall's `rulings` bulk (about 5.5 MB compressed). Entries whose `source` is not `wotc` are Scryfall's own notes and are left out, because the app credits these to Wizards.
+- **Table** (`src/lib/scryfall/rulings.ts`). `card_rulings`, one row per card, the whole list as jsonb, newest day first. A card with none has no row, so a reader may only say "none published" while the table holds rows; an empty table means not loaded yet.
+- **Running it.** `pnpm db:seed:rulings`, run by the `Rulings` workflow daily at 10:10 UTC on both databases, apart from `Catalog refresh`. Only changed cards are written; cards the file no longer lists are removed. It refuses, writing nothing, when an entry's shape has moved, when the file names under 5,000 cards, or when it names under 80% of the cards saved. A database without the migration is skipped with a message.
+
 ## From AGENTS.md (moved 2026-10-28)
 
 The rule-form bullets `AGENTS.md` carried for this area until 2026-10-28, verbatim. Where they and the text above differ in wording, both are current.

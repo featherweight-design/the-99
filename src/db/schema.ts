@@ -381,6 +381,16 @@ export const priceHistory = pgTable("price_history", {
 ]);
 
 /**
+ * A card's rulings from Wizards, newest day first (`src/lib/scryfall/rulings.ts`), made to match Scryfall's `rulings`
+ * bulk daily. A card with none has no row, so "none published" is only true while the table holds rows at all. No foreign
+ * key to `cards`: the two files are read at different hours, and a new card's rulings can land before it.
+ */
+export const cardRulings = pgTable("card_rulings", {
+  oracleId: uuid("oracle_id").primaryKey(),
+  rulings: jsonb("rulings").$type<{ date: string; text: string }[]>().notNull(),
+});
+
+/**
  * Mana Pool's sealed products (precons, booster boxes), as its price feed names them (`src/lib/manapool/sealed.ts`).
  * `product_id` is Mana Pool's own; its catalog is built from MTGJSON, but that the ids match is not confirmed, so
  * nothing joins them to `precons` yet. `as_of` is the feed that last listed the product.
