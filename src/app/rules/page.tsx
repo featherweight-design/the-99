@@ -9,6 +9,7 @@ import { requestFlags } from "../../lib/flags/request";
 import { stackGuideEnabled } from "../../lib/rules/stack-flag";
 import { readRulesCards, type RulesCards } from "../../lib/rules-history/cards";
 import { readRulesMoves } from "../../lib/rules-history/moves";
+import { readerStoreForPage } from "../../lib/stores/preference";
 import { reportSurvived } from "../../lib/sentry/survived";
 
 export default async function RulesRoute({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -23,7 +24,7 @@ export default async function RulesRoute({ searchParams }: { searchParams: Promi
     return undefined;
   });
   // The cards the changes name, so each opens its card details. Unreadable, their names stay as text.
-  const cardsRead = readRulesCards().catch((error: unknown): RulesCards | undefined => {
+  const cardsRead = readRulesCards(userId, readerStoreForPage(userId)).catch((error: unknown): RulesCards | undefined => {
     reportSurvived("rules.cards", error);
     console.error("rules: the cards could not be read", error instanceof Error ? error.message : "");
     return undefined;

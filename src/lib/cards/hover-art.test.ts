@@ -30,6 +30,8 @@ export const RESOLVERS = new Set([
 
 /** Components that draw a hover preview, mapped to the module whose read supplies the art they hand it. */
 const FEEDERS: Record<string, string> = {
+  // The Rules page's cards that moved, on the printing card details opens for the reader (`readRulesCards`).
+  "components/about/rules/rules-page.tsx": "lib/rules-history/cards.ts",
   "components/decks/decklist-row.tsx": "lib/decks/read.ts",
   "components/decks/cuts-panel.tsx": "lib/decks/cuts-read.ts",
   // The shared name trigger itself draws the box; each CALLER that passes `preview` is a surface of its own:

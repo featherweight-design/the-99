@@ -4,6 +4,8 @@
 import { inArray } from "drizzle-orm";
 import { db } from "../../db";
 import { cards } from "../../db/schema";
+import { chainArt, withChainArt } from "../cards/chain-art";
+import type { Store } from "../stores/rows";
 import { RULES_CHANGES_LOG } from "../copy/rules-history";
 
 export type RulesCard = { oracleId: string; name: string; imageUri: string | null };
@@ -22,10 +24,12 @@ export function byName(rows: readonly RulesCard[]): RulesCards {
   return out;
 }
 
-/** One indexed read. A failed read throws; the page then draws the names without their press. */
-export async function readRulesCards(): Promise<RulesCards> {
-  return byName(await db
+/** Each on the printing card details opens for this reader (`chainArt`), so the hover preview and the press show one card.
+ *  A failed catalog read throws; the page then draws the names without their press. */
+export async function readRulesCards(userId: string, store: Promise<Store>): Promise<RulesCards> {
+  const rows = Object.values(byName(await db
     .select({ oracleId: cards.oracleId, name: cards.name, imageUri: cards.imageUri })
     .from(cards)
-    .where(inArray(cards.name, [...RULES_CARD_NAMES])));
+    .where(inArray(cards.name, [...RULES_CARD_NAMES]))));
+  return byName(withChainArt(rows, await chainArt(userId, null, rows.map((r) => r.oracleId), store)));
 }
