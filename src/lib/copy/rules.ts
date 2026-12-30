@@ -5,12 +5,6 @@ export const rulesCopy = {
     line: "What a keyword means and what changed in brackets and bans.",
     tabs: { keywords: "Keywords", changes: "Brackets and bans" },
     tabsAria: "Rules",
-    /** The promise, drawn on the page's first box (Hugh, 2026-12-28). */
-    promise: {
-      lead: "No AI where Magic already has the answers",
-      text: "Keywords and rulings are Magic’s own words. Brackets come from Wizards’ rules, checked against the cards in your deck.",
-      press: "AI policy",
-    },
     search: "Search keywords",
     source: "Definitions are the reminder text printed on Magic cards. A cost or number is the one from the card named beside it.",
     rulings: "Looking for a card’s rulings? They’re in its details.",
