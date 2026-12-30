@@ -34,8 +34,8 @@
 // §3's over-committed line: the to-do card's spoken-for-twice row (deck messages A6).
 const spokenForTwice = (n: number) =>
   n === 1
-    ? "1 card here is spoken for twice"
-    : `${n} cards here are spoken for twice`;
+    ? "You’re short on 1 card here"
+    : `You’re short on ${n} cards here`;
 
 /**
  * `short N`, the figure always drawn (Hugh, 2026-09-28). `bareOne` is the deck page's own list alone:
@@ -179,8 +179,8 @@ export const availabilityCopy = {
     // It describes LISTS. Never "in a box", "on a shelf", "sleeved up right now".
     expandedFor: (cardCount: number) =>
       cardCount === 1
-        ? "This one is sleeved into a deck you’ve committed. You can still build with it. You’d be taking it out of something."
-        : `These ${cardCount} are sleeved into decks you’ve committed. You can still build with them. You’d be taking them out of something.`,
+        ? "This one is sleeved into a deck you’ve committed. You can still use it, but it would come out of that deck."
+        : `These ${cardCount} are sleeved into decks you’ve committed. You can still use them, but they would come out of those decks.`,
     sectionInUse: (cardCount: number) => `In use: ${cardCount}`,
     sectionFree: (cardCount: number) => `Free to build with: ${cardCount}`,
     filteredHeading: (cardCount: number) => `Showing the ${cardCount} in use`,
@@ -201,7 +201,7 @@ export const availabilityCopy = {
   deckSummary: {
     heading: spokenForTwice,
     /** One card, named when a claiming deck is (copy-review row 16). */
-    headingOne: (cardName: string) => `${cardName} is spoken for twice`,
+    headingOne: (cardName: string) => `You’re short on ${cardName}`,
     // The title names the card, so the body opens on `It` (row 17). The reassurance tail is gone
     // (H21, Hugh's walk 2026-10-02): refresh.ts's voice rule forbids explaining that a state is fine.
     bodyOne: (deckCount: number, ownedQty: number) =>
@@ -213,7 +213,7 @@ export const availabilityCopy = {
     pressAria: (cardCount: number) => (cardCount === 1 ? "See it in Shopping" : "See them in Shopping"),
     /** Held copies P1 (R2): the rest of the spoken-for cards, under the one pull row. Never "1 more cards". */
     headingMore: (cardCount: number) =>
-      cardCount === 1 ? "1 more card is spoken for twice" : `${cardCount} more cards are spoken for twice`,
+      cardCount === 1 ? "You’re short on 1 more card" : `You’re short on ${cardCount} more cards`,
     /** Held copies P1–P3 (R2): the one deck holding 3 or more of this list's spoken-for cards, and its Pull these. */
     heldIn: {
       title: (cardCount: number, deck: string) => `${cardCount} cards are in ${deck}`,
@@ -384,7 +384,7 @@ export const availabilityCopy = {
     // finished", which asserts a collection of exactly two and was drawn under a
     // ×17. Nothing here may imply a count the block has not printed.
     detailHardNote:
-      "You can still build with it. You’d be taking it out of something.",
+      "You can still use it, but it would come out of another deck.",
     // Count-aware because the number of
     // brewing claimants is the one figure this sentence turns on, and a single
     // form has to lie about one of the two cases.
@@ -433,6 +433,6 @@ export const availabilityCopy = {
     sheetEyebrow: "In other drafts too",
     sheetCloseAria: "Close In other drafts too",
     softBody:
-      "Nothing to sort out yet. None of those is past a draft either. Whichever you sleeve first gets them.",
+      "These are all drafts. The first one you commit gets the cards.",
   },
 } as const;

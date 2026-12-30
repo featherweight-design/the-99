@@ -84,7 +84,7 @@ async function commitments(page) {
     const visible = (n) => n.getClientRects().length > 0;
     const ink = (n) => getComputedStyle(n).color;
     const row = [...document.querySelectorAll("main p")].find(
-      (p) => visible(p) && /spoken for twice$/.test((p.textContent ?? "").trim()),
+      (p) => visible(p) && /^You’re short on /.test((p.textContent ?? "").trim()),
     );
     const body = row?.nextElementSibling;
     const soft = [...document.querySelectorAll("[data-todo-foot] button")].find(

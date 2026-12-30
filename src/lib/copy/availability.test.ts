@@ -149,12 +149,12 @@ describe("availabilityCopy", () => {
   });
 
   it("titles the spoken-for-twice row by count, or by the one card's name", () => {
-    expect(availabilityCopy.deckSummary.headingOne("Sol Ring")).toBe("Sol Ring is spoken for twice");
+    expect(availabilityCopy.deckSummary.headingOne("Sol Ring")).toBe("You’re short on Sol Ring");
     expect(availabilityCopy.deckSummary.heading(1)).toBe(
-      "1 card here is spoken for twice",
+      "You’re short on 1 card here",
     );
     expect(availabilityCopy.deckSummary.heading(4)).toBe(
-      "4 cards here are spoken for twice",
+      "You’re short on 4 cards here",
     );
   });
 

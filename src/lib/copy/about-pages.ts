@@ -1071,11 +1071,10 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
         // discovery B3 did), so no reader is told it as New again.
         region: "friends/friends/friend",
         lead: "A friend’s page",
-        rest: " shows what they share. It lists the decks they let you open. It shows their spares. It also shows their wishlist.",
+        rest: " shows what they share. You’ll see their spares, their wishlist, and the decks they let you open.",
         flag: "SOCIAL_FRIENDS_ENABLED",
         sentences: {
-          " It lists the decks they let you open.": "FRIEND_DECKS_ENABLED",
-          " It also shows their wishlist.": "SOCIAL_WISHLIST_ENABLED",
+          " You’ll see their spares, their wishlist, and the decks they let you open.": ["FRIEND_DECKS_ENABLED", "SOCIAL_WISHLIST_ENABLED"],
         },
         since: 16,
         legacy: ["friends", "friend-decks", "wishlist"],
@@ -1159,7 +1158,7 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
         id: "end-turn",
         region: "play/table/end-turn",
         lead: "End turn",
-        rest: " sits on the player whose turn it is and passes play on.",
+        rest: " shows for the player whose turn it is. Tap it to go to the next player.",
         flag: null,
         since: 17,
         legacy: [],
@@ -1346,15 +1345,14 @@ export const ABOUT_RULES: Readonly<Record<AboutRuleId, AboutRule>> = {
     },
   },
   credits: {
-    text: "Reading a bracket is free. Anything written just for you uses a credit, and a run that comes back empty-handed gives it back. An Overview uses one. So does each Suggested changes run. So does each Proposed cuts run. A Suggested changes run uses 1 for 1 to 4 swaps, and 2 for 5 to 15. A Guided build uses 3, and all 3 come back if it doesn’t come through. Ask for 5 or more and get fewer than 5, and 1 credit comes back. A run that finds none gives back all it used, up to 3 times a day. Pack and gift credits never expire. Plan credits end with the period after you cancel.",
+    text: "Reading a bracket is free. Anything written just for you uses a credit, and a run that comes back empty-handed gives it back. An Overview or a Proposed cuts run uses 1 credit. So does each Suggested changes run. A Suggested changes run uses 1 for 1 to 4 swaps, and 2 for 5 to 15. A Guided build uses 3, and all 3 come back if it doesn’t come through. Ask for 5 or more and get fewer than 5, and 1 credit comes back. A run that finds none gives back all it used, up to 3 times a day. Pack and gift credits never expire. Plan credits end with the period after you cancel.",
     flag: null,
     sentences: {
       "Reading a bracket is free. ": "ANALYSIS_TAB_ENABLED",
-      " An Overview uses one.": "ANALYSIS_TAB_ENABLED",
+      " An Overview or a Proposed cuts run uses 1 credit.": ["ANALYSIS_TAB_ENABLED", "PROPOSED_CUTS_ENABLED"],
       " Ask for 5 or more and get fewer than 5, and 1 credit comes back. A run that finds none gives back all it used, up to 3 times a day.": "SUGGESTED_CHANGES_V2_ENABLED",
       // v1 costs 1 credit; v2 costs 2. Exactly one of the two sentences (and table rows) draws.
       " So does each Suggested changes run.": ["TUNING_ENABLED", "!SUGGESTED_CHANGES_V2_ENABLED"],
-      " So does each Proposed cuts run.": "PROPOSED_CUTS_ENABLED",
       " A Suggested changes run uses 1 for 1 to 4 swaps, and 2 for 5 to 15.": "SUGGESTED_CHANGES_V2_ENABLED",
       // About refresh R2, G5: the Guided build rides Upgrade this precon's switch.
       " A Guided build uses 3, and all 3 come back if it doesn’t come through.": "PRECON_UPGRADE_ENABLED",
@@ -1549,7 +1547,7 @@ export const ABOUT_RULES: Readonly<Record<AboutRuleId, AboutRule>> = {
     },
   },
   "this-device": {
-    text: "A game lives on the phone or tablet it started on. Leave it and Back to the game picks it up; a game you haven’t logged waits on Home under Game to log.",
+    text: "A game is saved on the phone or tablet it started on. If you leave, pick it up again from Home.",
     flag: null,
     since: 17,
     legacy: [],
@@ -1562,7 +1560,7 @@ export const ABOUT_RULES: Readonly<Record<AboutRuleId, AboutRule>> = {
     },
   },
   invites: {
-    text: "Invites are given out by The 99, never bought. Whatever email you type, you’re told “Invitation sent”, so nobody can use an invite to find out who’s on The 99.",
+    text: "You can’t buy invites. The 99 gives them out. You’ll see “Invitation sent” for any email, so nobody can use an invite to find out who’s on The 99.",
     flag: "SOCIAL_INVITES_ENABLED",
     since: 16,
     legacy: ["invites"],
@@ -1582,7 +1580,6 @@ export const ABOUT_PAGE_STRINGS = {
   goodToKnow: "Good to know",
   goodToKnowSub: "What the screen can’t show",
   tryIt: "Try it",
-  tryItSub: "Each button opens the tool for real",
   /** A phone's Try it shows its first card; the rest wait under this button (Addendum R4 board 4). */
   moreTools: (toolCount: number) => (toolCount === 1 ? "1 more tool" : `${toolCount} more tools`),
   /** A section's kicker: its place on the page among the sections this reader is drawn (R4 board 4). One section

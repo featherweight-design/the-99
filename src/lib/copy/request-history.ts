@@ -35,7 +35,7 @@ export const historyCopy = {
     offered: (date: string) => `Offered ${date}`,
     theirs: (friendName: ThirdPartyName, cardName: string, copyCount: number) => (copyCount > 1 ? personText`${friendName} offered you ${copyCount} ${cardName}` : personText`${friendName} offered you ${cardName}`),
   },
-  theirsYes: "You said yes. The handover is between you.",
+  theirsYes: "You said yes. You two arrange the handover.",
   theirsNo: "You said no.",
   theirsExpired: "It ran out after 14 days without an answer.",
   older: "Show older requests",

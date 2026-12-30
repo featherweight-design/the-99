@@ -190,7 +190,7 @@ export const trackerCopy = {
     menuClose: "Close the menu",
     turnsRow: "Track turns",
     turnsLine: "End turn and rounds.",
-    backLine: (device: "phone" | "tablet") => `The game stays on this ${device}. Back to the game picks it up.`,
+    backLine: (device: "phone" | "tablet") => `Your game is saved on this ${device}.`,
   },
   pick: {
     monarchNow: "Monarch now",

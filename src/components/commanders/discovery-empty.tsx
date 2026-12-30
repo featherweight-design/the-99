@@ -116,20 +116,18 @@ export function NoDecksBanner() {
 export function FloorEmpty({
   floorPct,
   candidateCount,
-  cardsRead,
   bestPct,
   onRankByFit,
 }: {
   floorPct: number;
   candidateCount: number;
-  cardsRead: number;
   bestPct: number;
   onRankByFit: () => void;
 }) {
   return (
     <FloorState
       heading={copy.floorHeading}
-      body={copy.floorBody(floorPct, candidateCount, cardsRead, bestPct)}
+      body={copy.floorBody(floorPct, bestPct)}
       emphasis={copy.floorEmphasis(floorPct)}
       cta={copy.floorCta}
       note={copy.floorCtaNote(candidateCount)}

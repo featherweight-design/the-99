@@ -56,12 +56,12 @@ export const pushCopy = {
     spareOffer: { title: (friend: string, card: string) => `${friend} is offering you ${card}`, body: "Answer in Friends." },
     /** The wanter's answer to the reader's offer. */
     spareOfferAnswer: {
-      yes: { title: (friend: string, card: string) => `${friend} said yes to ${card}`, body: "The handover is between you." },
+      yes: { title: (friend: string, card: string) => `${friend} said yes to ${card}`, body: "You two arrange the handover." },
       no: { title: (friend: string, card: string) => `${friend} passed on ${card}`, body: "Nothing else changes." },
     },
     /** A friend's answer to the reader's own spare request: Your requests' title, and where it is listed. */
     spareAnswer: {
-      yes: { title: spareCopy.request.mine.canSpare, body: "The handover is between you." },
+      yes: { title: spareCopy.request.mine.canSpare, body: "You two arrange the handover." },
       no: { title: spareCopy.request.mine.keeping, body: "Your requests are in Friends." },
     },
     combo: { title: "You can make a combo", body: (firstCardName: string, secondCardName: string, added: string) => `${firstCardName} + ${secondCardName}. ${feedCopy.home.line.combo(added)}` },

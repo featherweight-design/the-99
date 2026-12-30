@@ -84,10 +84,10 @@ export const deckNoticesCopy = {
       notLegal: "Not legal in Commander.",
       outside: (cardColors: string, commander: string, identity: string) =>
         `${cardColors}, outside ${commander}’s colors (${identity}).`,
-      foot: "These stay until the cards leave the deck. Reading them does not clear them.",
+      foot: "These stay until you take the cards out of the deck.",
     },
     foot: {
-      holds: "Your bracket holds until you re-analyze. Nothing here moves it on its own.",
+      holds: "Your bracket won’t change until you re-analyze.",
       dirty:
         "Your bracket holds until you re-analyze. Your own edits are waiting too: the Re-analyze on the Analysis tab reads both.",
       /** Every notice is a rules change the reading already follows: re-analyzing only clears the notice. */

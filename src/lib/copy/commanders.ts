@@ -53,7 +53,7 @@ export const commandersCopy = {
     heading: "EDHREC synergy",
     /** The box's mono count (K5). */
     count: (cardCount: number) => (cardCount === 1 ? "1 card" : `${cardCount} cards`),
-    hidden: "Synergy receipts hidden: EDHREC data unavailable",
+    hidden: "Synergy details are hidden while EDHREC is down",
     fitBarNone: "Synergy —",
     owned: (owned: number, total: number) => `${owned} / ${total} owned`,
     pctOwned: (ownedPercent: number) => `${ownedPercent}% owned`,

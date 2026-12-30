@@ -189,9 +189,9 @@ export const swapToolsCopy = {
     /** Neither its text nor, with the stand-ins' labels on, its card label names a job this deck can use:
      *  true of a card with no readable job, and of a labelled one whose jobs this deck cannot use. */
     noRole: (name: string) =>
-      `${name} does no job we can name in this deck, so there are no stand-ins for it. We won’t guess at one.`,
+      `We can’t tell what ${name} does for this deck, so we have no stand-ins to suggest.`,
     noRoleLand: (name: string) =>
-      `${name}’s job is its own text, not a color it makes or a land it finds, so there are no stand-ins for it. We won’t guess at one.`,
+      `${name} does something other lands don’t, so we have no stand-ins to suggest.`,
     /** F5: a sold-out original with no free stand-in. */
     soldOutNone: (name: string) =>
       `${name} is sold out everywhere we check, and you have no free copy of anything that does its job.`,
@@ -253,7 +253,7 @@ export const swapToolsCopy = {
       `None of your decks can play ${card}. It’s ${color}, and none of your commanders is.`,
     stapleLabel: "staple",
     stapleNote: (card: string) =>
-      `${card} is on the shared staples list: nearly every Commander deck runs it, whatever the commander. So no deck here shows how often its commander runs it. That figure would only say “staple”.`,
+      `Nearly every Commander deck runs ${card}, so we don’t show how often each commander does.`,
     stapleNoteNoRole: (card: string) =>
       `${card} is on the shared staples list: nearly every Commander deck runs it, whatever the commander. It has no role we count, so there’s no need figure either. What’s left is which decks can take it.`,
     /** F4: the stand-ins sheet's failed shape and tag, its two sentences about decks instead of prices. */

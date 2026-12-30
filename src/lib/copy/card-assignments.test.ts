@@ -8,7 +8,7 @@ describe("the receipt's buy-list copy", () => {
 
   it("says what stops when the cards arrive", () => {
     expect(c.sectionClearedNote).toBe(
-      "These arrived, so the decks that counted them as cards to buy stop counting them.",
+      "You own these now, so they’re off your decks’ buy lists.",
     );
   });
 

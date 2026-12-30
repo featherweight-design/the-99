@@ -93,7 +93,7 @@ export const deckVersioningCopy = {
     // Said once above the list instead of once per row. `changed`, not `added`:
     // the same rule marks a row the draft cut copies from.
     changeListCaption: (rowCount: number) =>
-      `the brass rule marks the ${plural(rowCount, "row")} you have changed`,
+      `a line marks the ${plural(rowCount, "row")} you’ve changed`,
     // On the group heading, so grouping by type also maps where the draft happened.
     groupChangeNote: (changedCount: number) => `${changedCount} changed, not yet committed`,
     // The list toolbar's right slot while a draft exists.
@@ -142,9 +142,7 @@ export const deckVersioningCopy = {
      * rather than here. A sentence that covers two of three decisions is worse than one that
      * covers none.
      */
-    lede: (version: number) =>
-      "The deck page already shows this list: this is what it costs to lock in as " +
-      `v${version}.`,
+    lede: (version: number) => `Here’s what changes when you commit v${version}.`,
 
     // A versionless deck reaches this page to cut v1, and neither line above can
     // describe it: there is no predecessor to count changes against, so the pair
@@ -224,7 +222,7 @@ export const deckVersioningCopy = {
       leaves: (cardCount: number) => `→ ${cardCount} cards`,
       newDraft: "new draft",
       joinsDraft: "joins its draft",
-      lockedReason: "locked there, so Pull it passes it by",
+      lockedReason: "locked in that deck",
       commanderReason: "its commander",
       // `count` is null when the figure read failed — the same degrade the visible text makes
       // (round-2 finding: a prior version filled a missing figure with the card's own `quantity`,
@@ -249,8 +247,7 @@ export const deckVersioningCopy = {
     // it. The handoff writes this in its plural head only — the singular arm is
     // kept, because "all 1 go back in the pool" is not a sentence.
     outNote: (cardCount: number) =>
-      `${cardCount === 1 ? "it goes" : `all ${cardCount} go`} back in the pool when you commit. ` +
-      "Put one back and it never left.",
+      `${cardCount === 1 ? "it goes" : `all ${cardCount} go`} back in the pool when you commit`,
 
     // The breakdown and the footer each carry a purchase figure, and a failed
     // claim read leaves every add's bucket null — so all three terms of the
@@ -383,7 +380,7 @@ export const deckVersioningCopy = {
     // the reply may have been what was lost. `refused` promises the draft is
     // intact, and this is the one path that cannot promise it, so it says what is
     // true and names the re-read that will settle it.
-    unresolved: "We lost the answer to that commit. Re-reading the deck to see whether it landed.",
+    unresolved: "We couldn’t confirm that commit. Checking the deck now.",
     announced: (version: number, cards: number, buy: number) =>
       `Committed v${version}. ${plural(cards, "card")}, ${buy} to buy.`,
     // The same line with the purchase clause taken out, for the commit whose claim
@@ -451,7 +448,7 @@ export const deckVersioningCopy = {
     // The same distinction the commit sheet draws, and it matters more here: the
     // restore may have committed before the reply was lost, so "nothing has
     // changed" could be the opposite of the truth about a list that is gone.
-    unresolved: "We lost the answer to that discard. Re-reading the deck to see whether it landed.",
+    unresolved: "We couldn’t confirm that discard. Checking the deck now.",
   },
 
   /* ---- §Surfaces 4 · versions (the fourth tab) and the diff ---- */

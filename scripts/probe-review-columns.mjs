@@ -1,7 +1,7 @@
 // probe:review-columns — the two columns on /decks/[id]/changes start their cards level.
 //
-// `Going out` carries a note beside its heading ("all 12 go back in the pool when you commit.
-// Put one back and it never left."), and from double digits that note wraps. The column header
+// `Going out` carries a note beside its heading ("all 12 go back in the pool when you commit"),
+// and from double digits that note wraps. The column header
 // used to be sized by its own note, so the wrapped one grew and pushed its whole column down
 // while `Coming in` beside it stayed put: the two columns' cards stopped sharing a line. The
 // columns are a subgrid now, so both headers take the taller one's height.

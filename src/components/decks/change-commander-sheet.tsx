@@ -793,7 +793,7 @@ function Confirm({
       : copy.confirm.sentence(nuShort, oldShort, body);
   const lands = !hasVersion
     ? pairTrade || pairUp ? copy.confirm.brewGrow : copy.confirm.brew
-    : halfTrade || pairUp ? copy.confirm.landsHalfTrade : trade || pairTrade ? copy.confirm.landsTrade : copy.confirm.lands(oldShort);
+    : halfTrade || pairUp ? copy.confirm.landsHalfTrade : trade || pairTrade ? copy.confirm.landsTrade : copy.confirm.lands;
   const mv = nus.reduce((n, h) => n + h.cmc, 0);
   const oldMv = olds.reduce((n, c) => n + c.cmc, 0);
 

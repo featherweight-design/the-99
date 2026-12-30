@@ -31,7 +31,7 @@ function refusalFor(r: Extract<PickOtherResult, { ok: false }>, deck: string, ca
     case "not-your-deck": return null;
     case "no-supply-left": {
       const holder = card?.claimants.find((x) => x.allocated > 0)?.deckName ?? "";
-      return contested.refusedNoSupplyOwned(holder, card?.owned ?? 0, deck);
+      return contested.refusedNoSupply(holder, deck);
     }
     case "target-is-commander": return contested.refusedIsCommander(cardName, deck);
     // Every copy that can move is picked already (several picks): the row's own all-picked line.

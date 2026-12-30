@@ -30,16 +30,9 @@ describe("discoveryCopy", () => {
   });
 
   it("leaves percentages unseparated", () => {
-    // `justify.floorNote` carried the two-percentage case and retired with the
-    // row. `empty.floorBody` still carries both kinds of number, which is what
-    // makes it the one place the two rules can be seen not to contradict.
-    const floor = discoveryCopy.empty.floorBody(30, 1234, 5678, 29);
+    const floor = discoveryCopy.empty.floorBody(30, 29);
     expect(floor).toContain("30%");
     expect(floor).toContain("29%");
-    // The same string carries both kinds of number, so it is the one place the two rules can be
-    // seen not to contradict: its counts separate, its percentages do not.
-    expect(floor).toContain("1,234");
-    expect(floor).toContain("5,678");
   });
 
   // `justify.overlap` pinned the denominator rule here and retired with the

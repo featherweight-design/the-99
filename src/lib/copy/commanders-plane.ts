@@ -126,8 +126,7 @@ export const planeCopy = {
     // looked at. No population figure and no emphasis: the number it would print is the
     // one thing this state does not know.
     unknownHeading: (query: string) => `Nothing on this list is named “${query}”`,
-    unknownBody:
-      "The rest went unchecked, so a commander a filter is holding back could still be named that.",
+    unknownBody: "A filter may be hiding it.",
     unknownCta: "Clear the search",
 
     // 2 · Every match is excluded. The FULL name, because `DiscoveryItem` carries only `name`.

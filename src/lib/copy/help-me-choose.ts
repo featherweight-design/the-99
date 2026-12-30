@@ -289,10 +289,10 @@ export const helpMeChooseCopy = {
     themeFig: (percent: number, themeName: string) => `${percent}% of its decks are ${themeName}.`, // canvas
     placed: "Placed in the deck because you asked for it.",
     cardFig: (percent: number) => `${percent}% of its decks run it.`, // canvas
-    budgetFirst: (card: string, price: string) => `${card} takes ${price} of it first. The fill buys the rest in its own order while the price fits, and finishes with basics.`,
+    budgetFirst: (card: string, price: string) => `${card} takes ${price} of it. We spend the rest on other cards, then finish with basics.`,
     budgetUnknown: (card: string) => `${card} has no price on record, so the budget can’t count it. The fill caps the rest as usual.`,
     /** No card to pay for first, or one with a copy free: the budget caps the fill alone. Eng: undrawn. */
-    budgetAlone: "The fill buys in its own order while the price fits, and finishes with basics.",
+    budgetAlone: "We buy cards until the budget runs out, then finish with basics.",
     /** Own-only: the pool row says where the 99 comes from, so this says only that nothing is bought for it. */
     budgetOwn: "The fill buys nothing for the 99.",
     /** Own-only with a build-around card the fill buys (unowned, or every copy held): the budget
@@ -302,9 +302,9 @@ export const helpMeChooseCopy = {
         ? `${card} has no price on record, so the budget can’t count it. The fill buys nothing else for the 99.`
         : `${card} takes ${price} of it. The fill buys nothing else for the 99.`,
     poolValue: "From cards you own",
-    poolLine: "It takes only cards with a copy free, and finishes with basics.",
+    poolLine: "We use only your free copies, then finish with basics.",
     bracketValue: (bracket: 1 | 2 | 3 | 4 | 5) => `${bracket} · ${BRACKET_NAMES[bracket]}`, // canvas
-    bracket: (bracket: number) => `The fill keeps every card it chooses inside bracket ${bracket}’s limits.`,
+    bracket: (bracket: number) => `Every card we choose stays within bracket ${bracket}’s limits.`,
     backToResults: "Back to results",
     /**
      * The Bracket row's reach (bracket reach R1b, board C), from bracket 3 up with the switch on.

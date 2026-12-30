@@ -306,7 +306,7 @@ export const allDecksCartCopy = {
     need: (copyCount: number, deckN: number) =>
       deckN > 1 && copyCount === deckN ? `The cart needs ${n(copyCount)}, one for each deck` : `The cart needs ${n(copyCount)}`,
     /** Lock 7, said once. */
-    readAgain: "Which decks these cover is worked out once they’re added.",
+    readAgain: "We’ll show which decks get these once you add them.",
     /** The stale banner on a cart line: `gotItCopy.confirm.staleBody`, said of the cart. */
     staleBody: (need: number) => `A copy was added somewhere else, so the cart needs ${n(need)} now. Nothing was added yet.`,
     staleBodyDone: "A copy was added somewhere else, so the cart needs no more. Add anyway if this is a spare.",

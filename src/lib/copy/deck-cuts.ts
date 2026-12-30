@@ -147,7 +147,7 @@ export const deckCutsCopy = {
         pastLead: (under: number, bodySize: number) => `${cap(numberWord(under))} under the ${bodyWords(bodySize)}.`,
         doneFoot: (cut: number, needed: number, others: number) => `${cut > needed ? `${cut} cut` : `${cut} of ${needed} cut`}${others > 0 ? ` \u00b7 ${others} more named` : ""}`,
       },
-      refused: "The run didn\u2019t name a cut it could back with a count, so nothing is shown. Your credit is back.",
+      refused: "We didn\u2019t find a cut we could stand behind. Your credit is back.",
       refusedFoot: "your list is untouched \u00b7 the count below stands",
       failedTag: "Didn\u2019t finish",
       failedHeading: "The run didn\u2019t finish",
@@ -156,7 +156,7 @@ export const deckCutsCopy = {
       untouched: "your list is untouched",
     },
     allLocked: (commander: string) =>
-      `Every card but ${commander} is locked or key to how the deck wins, so naming the cuts has nothing it may name.`,
+      `Every card but ${commander} is locked or key to how the deck wins, so there’s nothing to cut.`,
     failed: { tag: "Couldn\u2019t count", heading: "We couldn\u2019t count this deck\u2019s cards", body: "The card catalog didn\u2019t answer. Try again in a moment." },
     refusals: {
       cutGone: "That card is no longer in the deck, so nothing was cut.",

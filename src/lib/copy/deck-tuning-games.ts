@@ -36,7 +36,7 @@ export const deckTuningGamesCopy = {
     warnAt: 130,
     // AMENDS `gameLogCopy.form.optionalNote`, which said "marks are optional".
     // Three words longer, still one line.
-    optionalNote: "marks and the note are optional: a result on its own is a game",
+    optionalNote: "marks and the note are optional",
     // Never parsed for axis marks: the checkboxes are the structured answer
     // and inferring marks from prose would corrupt the aggregate the player
     // thinks they control.

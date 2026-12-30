@@ -89,7 +89,7 @@ export const manaBalanceCopy = {
         : `Cheap ramp is the ${ramp} mana ${ramp === 1 ? "source" : "sources"} at mana value 3 or less. Draw spells aren’t counted, so for a deck that draws a lot this figure runs high.`,
   },
   thin: {
-    colorless: "No card in this deck has a colored pip, so there’s no color to count and no color to help with. The lands and the colorless count below still stand.",
+    colorless: "No card in this deck has a colored pip, so there are no colors to balance.",
     noSources: "Pips and Needed figures still show, so the count is ready when lands go in.", // after deckStatsCopy.colors.noLands
     noteMark: "Note",
   },

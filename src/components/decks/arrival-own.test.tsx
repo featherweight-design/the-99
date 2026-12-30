@@ -37,7 +37,7 @@ describe("the ticked import's strip (S10)", () => {
     render(<ArrivalStrip onDismiss={noop} importedLineCount={100} unresolved added={{ entryId: "e1", copies: 97 }} />);
     expect(screen.queryByText(/came over clean/)).toBeNull();
     expect(screen.getByText("97 cards added to your collection.")).toBeTruthy();
-    expect(screen.getByText(/^The lines we couldn’t put a card to added nothing\./)).toBeTruthy();
+    expect(screen.getByText(/^We didn’t add the lines we couldn’t match\./)).toBeTruthy();
     expect(screen.getByRole("link", { name: "History" })).toBeTruthy();
   });
 

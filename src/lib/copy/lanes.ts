@@ -249,7 +249,7 @@ export const commandersCopy = {
       } and you get ${rows === 1 ? "one row" : `${rows} rows`} back.`,
     bodyMode: (query: string, control: string) =>
       `Two commanders match “${query}”, but ${control} rules both out.`,
-    bodyNoSingleFix: "No single filter is doing this. Several are overlapping.",
+    bodyNoSingleFix: "No commander matches all of these filters.",
     fixDrop: (control: string) => `Drop ${control}`,
     fixMode: "Switch to Any of these",
   },
@@ -304,7 +304,7 @@ export const discoverCopy = {
     bestFit: "Best fit",
     bestFitGloss: "most of the cards popular with it already owned",
     somethingNew: "Something new",
-    somethingNewGloss: "farthest from the themes you have built",
+    somethingNewGloss: "least like the decks you’ve built",
     popularity: "Popularity",
     popularityGloss: "most decks tracked first",
     name: "Name",

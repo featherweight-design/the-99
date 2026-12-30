@@ -120,7 +120,7 @@ describe("the hand-off's Bracket row, read", () => {
     readReach.mockRejectedValueOnce(new Error("down"));
     await act(async () => { render(<CreatePreFilled {...base} handOff={handOff()} />); });
     nameIt();
-    expect(rowText("Bracket")).toBe("Bracket3 · ClashThe fill keeps every card it chooses inside bracket 3’s limits.");
+    expect(rowText("Bracket")).toBe("Bracket3 · ClashEvery card we choose stays within bracket 3’s limits.");
     expect(createButton().hasAttribute("disabled")).toBe(false);
     await submit();
     expect(createDeck).toHaveBeenCalledWith(COMMANDER, "Sai’s Workshop", undefined, null, handOff().create, "free");
@@ -129,7 +129,7 @@ describe("the hand-off's Bracket row, read", () => {
   it("reads nothing without the flag: today's line, no call", async () => {
     render(<CreatePreFilled {...base} handOff={{ ...handOff(), readReach: false }} />);
     expect(readReach).not.toHaveBeenCalled();
-    expect(rowText("Bracket")).toBe("Bracket3 · ClashThe fill keeps every card it chooses inside bracket 3’s limits.");
+    expect(rowText("Bracket")).toBe("Bracket3 · ClashEvery card we choose stays within bracket 3’s limits.");
   });
 
   it("a same-route change of the inputs drops the result at once, until the new read lands (round 7)", async () => {

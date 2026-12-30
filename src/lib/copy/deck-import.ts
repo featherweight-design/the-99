@@ -87,9 +87,9 @@ export const deckImportCopy = {
   // is to wait on.
   parsing: {
     heading: "Reading the list",
-    body: (total: string) => `Putting a card to each of the ${total} lines.`,
+    body: (total: string) => `Matching ${total} lines to cards.`,
     bodyWithCommander: (total: string, commander: string) =>
-      `Putting a card to each of the ${total} lines. Found the commander: ${commander}.`,
+      `Matching ${total} lines to cards. Found the commander: ${commander}.`,
     progress: (done: string, total: string) => `${done} / ${total}`,
     live: "Reading the list.",
   },
@@ -395,7 +395,7 @@ export const deckImportCopy = {
       // The same head when lines named printings: the clauses join it, as they join the clean head.
       headUnresolvedWithPrintings: (copies: number, kept: number, notOwned: number) =>
         `${copies === 1 ? "1 card" : `${copies.toLocaleString("en-US")} cards`} added to your collection, ${printingClauses(kept, notOwned, "with the printing you own")}.`,
-      bodyUnresolved: "The lines we couldn’t put a card to added nothing.",
+      bodyUnresolved: "We didn’t add the lines we couldn’t match.",
       meta: "Imported from your list a moment ago",
       history: "History",
     },
@@ -428,7 +428,7 @@ export const deckImportCopy = {
     // The phone's footnote, held back until the rows are
     // actually tappable. Promising a gesture the surface does not yet offer is
     // worse than saying less.
-    footnoteMobileResolve: "Tap one to put a card to it.",
+    footnoteMobileResolve: "Tap one to choose its card.",
     // The handoff wrote this against its own two-line example and hardcoded
     // "Both lines", which reads false at every other count. Parameterised here;
     // the wording is otherwise Design's. Ratification owed.
@@ -455,9 +455,7 @@ export const deckImportCopy = {
     // The count and the caption are separate strings now: the count sits beside
     // the scoped owned toggle, the caption sits under both.
     resultsCount: (resultCount: number) => `${resultCount} result${resultCount === 1 ? "" : "s"}`,
-    filterCaptionMobile: "every card, owned or not: you’re naming a line, not shopping",
-    filterCaption:
-      "every card, owned or not, in every color: you’re naming a line that’s already in the deck, not shopping for a new one",
+    filterCaption: "every card, owned or not, in every color",
     ownedToggleLabel: "Owned only",
     keyboardHint: "↑↓ to move · ↵ to use the top match · Esc to collapse",
     // Right slot of the active row. The bar says '↵ add'; here it never adds.
@@ -675,16 +673,13 @@ export const deckImportCopy = {
     conflict: {
       heading: (listCommander: string) => `That list is a ${listCommander} deck`,
       body: (deckCommander: string) =>
-        `This deck is built around ${deckCommander}. Changing the commander re-decides the colors and the legality of all ninety-nine, so we will not swap it out from under you.`,
+        `This deck is built around ${deckCommander}. Import this list as a new deck to keep both.`,
       primary: "Import it as a new deck",
       cancel: "Cancel",
     },
 
     applying: {
       heading: "Updating the deck…",
-      // The promise, without the mechanism that makes it true — "one
-      // transaction" is our word for it, not the player's.
-      body: "The whole update lands or none of it does.",
       live: "Updating the deck.",
     },
     refused: {

@@ -108,16 +108,14 @@ export const ruleZeroCopy = {
     low: (whose: Said, deck: Said) => personText`${whose} ${deck} reads below the table.`,
     sitsAt: (middle: Said, deck: Said, reads: Said) => personText`The table sits at ${middle}; ${deck} reads ${reads}.`,
     oneBody: (middle: Said, deck: Said, reads: Said) => personText`The table sits at ${middle}; ${deck} reads ${reads}. Worth a word before you shuffle.`,
-    // T3: a low seat's sentence ends on why low is worth raising, where a high one's ends on the shuffle.
-    lowBody: (middle: Said, deck: Said, reads: Said) => personText`The table sits at ${middle}; ${deck} reads ${reads}. Low is worth the same word as high.`,
     // T7: a flagged seat whose declaration drifted says so in place of the closing line.
-    driftNote: (whose: Said, declared: string) => personText`${whose} declared ${declared} is from before its last reading, so it settles nothing.`,
+    driftNote: (whose: Said, declared: string) => personText`${whose} declared ${declared} is from before its last reading, so it may be out of date.`,
     // S1, S6: the viewer's own flagged seat with decks nearer the middle closes on them instead (after `sitsAt`).
     closer: (deckCount: number) => (deckCount === 1 ? "You have a deck that sits closer." : "You have decks that sit closer."),
     // S2: after the viewer's own swap this visit, in place of the read's sentence.
     youSwapped: (deck: Said) => personText`You swapped to ${deck}. The others see it on their next look.`,
-    two: "Two decks sit off the table, one each way.",
-    many: (deckCount: number) => `${deckCount} decks sit off the table.`,
+    two: "One deck reads above the table and one reads below.",
+    many: (deckCount: number) => `${deckCount} decks don’t match the table.`,
     // T4, T6: the middle, then each flagged seat. T5: each seat after `splitBody`. Parts join with `readsList`.
     middleIs: (middle: Said) => personText`The middle is ${middle}.`,
     seatReads: (whose: Said, deck: Said, reads: Said) => personText`${whose} ${deck} reads ${reads}`,

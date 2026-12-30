@@ -30,7 +30,7 @@ export const HeldFilters = () => <FilteredEmpty nearest={{ name: "Krenko, Mob Bo
 export const HeldSearch = () => <OwnedSearchEmpty query="krenko" total={212} onClearSearch={nothing} />;
 export const HeldFree = () => <FreeEmpty onShowAll={nothing} />;
 export const HeldDiscoverSearch = () => <DiscoveryEmpty query="krenko" total={340} onClearSearch={nothing} />;
-export const HeldFloor = () => <FloorEmpty floorPct={70} candidateCount={340} cardsRead={1840} bestPct={58} onRankByFit={nothing} />;
+export const HeldFloor = () => <FloorEmpty floorPct={70} candidateCount={340} bestPct={58} onRankByFit={nothing} />;
 export const HeldNoCards = () => <NoResults query="lightning" colors={["U"]} totalCount={1840} onClearAll={nothing} onKeepSearch={nothing} />;
 export const HeldByFriend = ({ kind }: { kind: "none" | "noFriends" | "failed" }) => <ByFriendEmpty kind={kind} lines={23} onRetry={nothing} />;
 export const HeldSets = () => <SetIndexView sets={[]} cardCount={0} onSearch={noSets} />;

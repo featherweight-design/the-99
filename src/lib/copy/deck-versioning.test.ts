@@ -26,15 +26,15 @@ describe("deckVersioningCopy", () => {
     // No promise about undoing: true of a pick and a put-back, false of a pull, which cuts
     // another deck a version and cannot be taken back.
     expect(copy.review.lede(2)).toBe(
-      "The deck page already shows this list: this is what it costs to lock in as v2.",
+      "Here’s what changes when you commit v2.",
     );
     expect(copy.review.outNote(3)).toBe(
-      "all 3 go back in the pool when you commit. Put one back and it never left.",
+      "all 3 go back in the pool when you commit",
     );
     // The singular arm survives the second sentence: the handoff writes the
     // replacement in its plural head only, and "all 1 go back" is not English.
     expect(copy.review.outNote(1)).toBe(
-      "it goes back in the pool when you commit. Put one back and it never left.",
+      "it goes back in the pool when you commit",
     );
     // H31 retired `diffNote`: the rows now carry today's figures, and this line says so.
     expect(copy.history.todayNote(3)).toBe("ownership and prices are today’s, not v3’s");

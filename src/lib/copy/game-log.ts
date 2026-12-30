@@ -243,7 +243,7 @@ export const gameLogCopy = {
     cancel: 'Cancel',
     // Says the quiet part out loud: two empty columns otherwise read as a
     // required field whose requirement you cannot see.
-    optionalNote: 'marks are optional: a result on its own is a game',
+    optionalNote: 'marks are optional',
     // Returned by logGame, rendered in the shipped MutationError. Defined here
     // rather than in REJECTION_MESSAGES, which holds the deck-add rejections.
     refused: 'We couldn\u2019t save that game. Nothing has been logged.',

@@ -123,7 +123,7 @@ export const tuningHubCopy = {
     },
     /** Engineering: a past run that returned no lines, and a free count's own body. */
     pastNothing: "This run returned nothing to change.",
-    loadFailed: { tag: "Couldn’t load", body: "This deck’s history didn’t load. The runs are kept; only the list failed to arrive." },
+    loadFailed: { tag: "Couldn’t load", body: "This deck’s history didn’t load, but the runs are still saved." },
     /** Engineering: the failed state's retry and a past run that will not open. */
     retry: "Try again",
     pastFailed: "This run didn’t load. Try again from History.",

@@ -383,9 +383,8 @@ async function walk(page, label, markPx, viewportWidth) {
 
   // ── The sub-line ────────────────────────────────────────────────────────────────────────
   const subLine =
-    /which of the two this is, is yours to say/i.test(foot)
-    || /which one this is, is how you play it/i.test(foot)
-    || /Nothing else in the 99 reaches further/.test(foot);
+    /so pick the one that matches how you play it/i.test(foot)
+    || /Nothing else pushes it higher/.test(foot);
   report(`${label}px · one sentence says why`, subLine,
     subLine ? "a reading is drawn" : "no sub-line matched any of the four readings");
 }

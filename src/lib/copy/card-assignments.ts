@@ -76,9 +76,7 @@ const syncTail = (sync?: SyncLede) =>
     tokensChanged(sync.tokens);
 
 /** The receipt's nothing-to-report sentences, without a Replace's ending. */
-const NOTHING_MOVED =
-  "Nothing your decks care about moved. No purchase cleared, nothing went back on the " +
-  "buy list, and no copy is contested.";
+const NOTHING_MOVED = "None of your decks were affected.";
 
 export const cardAssignmentsCopy = {
   summary: {
@@ -118,8 +116,7 @@ export const cardAssignmentsCopy = {
       `${ledeHead(was, arrived, left, sync)} Here’s what your decks still need after ` +
       "the update.",
     ledeNoContention: (was: number, arrived: number, left: number, sync?: SyncLede) =>
-      `${ledeHead(was, arrived, left, sync)} Every arrival a committed deck was ` +
-      "waiting for had a copy to spare, so there is nothing to decide.",
+      `${ledeHead(was, arrived, left, sync)} The new cards cover every deck that was waiting for them.`,
     /**
      * Rendered rather than redirecting: a collection replace deserves a sentence, and the
      * alternative makes the most destructive action in the app the only one with no receipt.
@@ -128,7 +125,7 @@ export const cardAssignmentsCopy = {
      * replace commits, so a failure in between leaves a confirmed upload with no payload. The
      * design anticipated that and it needs no second screen.
      */
-    ledeNothingToReport: `${NOTHING_MOVED} Your collection is the new file.`,
+    ledeNothingToReport: `${NOTHING_MOVED} Your collection now matches the file.`,
     /**
      * (new, for /copy-review) An Add that moved nothing the decks care about. The shipped ending (`Your
      * collection is the new file.`) is false after an Add, which kept every card already there; it takes none.
@@ -147,8 +144,7 @@ export const cardAssignmentsCopy = {
      * Sync's ending. Its collection is NOT the new file, so the shipped ending would be false.
      */
     ledeTokensOnly: (tokenCount: number) =>
-      "Nothing your decks care about moved. Your cards are as you left them" +
-      (tokenCount > 0 ? `, and ${tokens(tokenCount)} changed.` : "."),
+      "Your cards didn’t change." + (tokenCount > 0 ? ` ${tokens(tokenCount)} did.` : ""),
     /**
      * (new) A Sync that moved cards none of the decks care about. The shipped ending (`Your collection
      * is the new file.`) is false after a Sync, which kept the player's own changes; this says so.
@@ -164,8 +160,7 @@ export const cardAssignmentsCopy = {
       (sync.decided > 0 ? ` You decided ${fmt(sync.decided)}.` : "") +
       tokensChanged(sync.tokens),
     ledeNothingToReportSync: (sync: SyncLede) =>
-      "Nothing your decks care about moved. No purchase cleared, nothing went back on the buy list, " +
-      "and no copy is contested." +
+      NOTHING_MOVED +
       (sync.kept > 0 ? ` ${keptCards(sync.kept, "The")}.` : "") +
       (sync.decided > 0 ? ` You decided ${fmt(sync.decided)}.` : "") +
       tokensChanged(sync.tokens),
@@ -189,7 +184,7 @@ export const cardAssignmentsCopy = {
     fileDelta: (copyCount: number) => `${copyCount} ${copyCount === 1 ? "copy differs" : "copies differ"} from the old list`,
 
     sectionCleared: (cardCount: number) => `No longer to buy · ${cardCount}`,
-    sectionClearedNote: "These arrived, so the decks that counted them as cards to buy stop counting them.",
+    sectionClearedNote: "You own these now, so they’re off your decks’ buy lists.",
 
     /**
      * ONE SECTION FOR BOTH "STILL OWED" CLASSES. The diff classifies three ways — gone,
@@ -199,10 +194,7 @@ export const cardAssignmentsCopy = {
      * arithmetic showing through the interface.
      */
     sectionStill: (cardCount: number) => `Still to buy · ${cardCount}`,
-    sectionStillNote:
-      "Some of these only partly arrived; the rest aren’t in the new list at all. Either way " +
-      "these decks still have to buy them. Prices live on each deck’s Shopping list, where you " +
-      "can actually act on them.",
+    sectionStillNote: "Your decks still need these. See prices on each deck’s Shopping list.",
     reasonPartly: (arrived: number, wanted: number) => `${arrived} of ${wanted} arrived`,
     reasonGone: "not in the new list",
     /**
@@ -320,8 +312,7 @@ export const cardAssignmentsCopy = {
     /** Borrowed verbatim from the review page's own commander guard. */
     commanderTag: "commander",
     commanderNote: (deck: string) =>
-      "A commander’s copy can’t be moved, so there is nothing to choose. The row is here " +
-      `because the shortage is real and ${deck} is paying for it.`,
+      `A commander’s copy can’t be moved, so ${deck} goes short.`,
     commanderNoteFolded: (deck: string) =>
       `${deck}’s first copy is its commander and can’t be moved. The second one can.`,
 
@@ -353,20 +344,8 @@ export const cardAssignmentsCopy = {
      * Names a way forward, and it is NOT a retry: reservations resolve on
      * `(created_at, deck_id)`, so pressing again cannot win.
      */
-    refusedNoSupply: (holder: string, have: number, deck: string) =>
-      `There’s no copy left to give. ${holder} was already given the one that arrived, and your ` +
-      `collection has ${have === 1 ? "one" : String(have)}. Nothing moved, and the decks above ` +
-      `are what you actually have. Take it off ${holder} first if you want ${deck} to have it.`,
-    /**
-     * The same refusal on a surface with no import behind it. `refusedNoSupply` says the holder
-     * was given "the one that arrived", which is false on the deck's own review page — nothing
-     * arrived there, and the copy in question is one the player already owned.
-     */
-    refusedNoSupplyOwned: (holder: string, have: number, deck: string) =>
-      `There’s no copy left to give. ${holder} already has ` +
-      `${have === 1 ? "the only one" : "one"}, and your collection has ` +
-      `${have === 1 ? "one" : String(have)}. Nothing moved, and the decks above are what you ` +
-      `actually have. Take it off ${holder} first if you want ${deck} to have it.`,
+    refusedNoSupply: (holder: string, deck: string) =>
+      `There’s no copy left to give. To give it to ${deck}, take it off ${holder} first.`,
     /**
      * Said on the tap, with no write: a pick names who GETS a copy, and this deck already gets
      * its copy by seniority, so moving the one reservation onto it would change nothing (Hugh's

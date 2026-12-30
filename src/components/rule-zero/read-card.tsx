@@ -208,12 +208,12 @@ function speak(draw: TableDraw): Speech {
       const middle = draw.read.kind === "read" ? em(bracketPhrase(middleBrackets(draw.read.middle))) : [];
       const reads = em(readsPhrase(h.seat));
       const line = h.seat.rangeLine;
-      // T7: a drifted declaration replaces the closing line; T3: a low seat closes on its own line.
+      // T7: a drifted declaration replaces the closing line.
       const body = line?.kind === "drifted"
         ? joinSaid([r.sitsAt(middle, deck, reads), r.driftNote(who, BRACKET_NAMES[line.declared])])
         : h.seat.seat.you && draw.closer > 0
           ? joinSaid([r.sitsAt(middle, deck, reads), r.closer(draw.closer)])
-          : h.dir === "high" ? r.oneBody(middle, deck, reads) : r.lowBody(middle, deck, reads);
+          : r.oneBody(middle, deck, reads);
       out = h.dir === "high"
         ? { title: r.high(who, deck), ink: { phrase: copy.seat.above, kind: "high" }, body }
         : { title: r.low(who, deck), ink: { phrase: copy.seat.below, kind: "low" }, body };

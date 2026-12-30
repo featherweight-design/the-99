@@ -120,7 +120,7 @@ export const tradeCopy = {
   answerBy: (f: Name, n: number) => personText`${f} has ${n === 1 ? "1 day" : `${n} days`} to answer.`,
   askBackFoot: (f: Name, card: string) => personText`${f} has 14 days to answer. Your yes on ${card} stands either way.`,
   /** Make it a trade: why the yes card is on your side. */
-  askBackWhy: (f: Name, card: string) => personText`${card} is the yes you already gave ${f}. It sits here so the two read as one trade. Pick what you’d like back.`,
+  askBackWhy: (f: Name, card: string) => personText`You already said yes to giving ${f} ${card}. Pick what you’d like back.`,
   counterFoot: (f: Name) => personText`Your counter replaces ${f}’s offer. The days left stay as they are.`,
   /** Send waits on a card each side; the line says why, in place of a dead press (Hugh 2026-11-17). */
   needsBoth: (f: Name) => personText`Pick a card from ${f} and one of yours to send.`,
@@ -131,7 +131,7 @@ export const tradeCopy = {
   youMarked: (f: Name, updated: boolean) => (updated ? personText`You marked it traded. Your collection is updated. Waiting on ${f}.` : personText`You marked it traded. Your collection hasn’t changed yet.`),
   /** Traded foot (addendum-trade-confirm C10): the day, and whether the reader's collection has been updated yet. */
   tradedFoot: (day: string, updated: boolean) => (updated ? `Traded ${day}. Your collection is updated.` : `Traded ${day}. Your collection hasn’t changed yet.`),
-  lookLine: (card: string, f: Name) => personText`${card} is no longer available from ${f}, so Yes waits until the trade changes.`,
+  lookLine: (card: string, f: Name) => personText`${card} is no longer available from ${f}, so you can’t accept until the trade changes.`,
   lookLineYours: (card: string) => `${card} is no longer available on your side. Counter without it, or withdraw.`,
   /** The picker. */
   pick: {

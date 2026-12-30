@@ -31,7 +31,7 @@ export const collectionBrowseCopy = {
     // caption cannot, because the same surface is reached by a type or set
     // filter alone. Naming a search and a colour filter here would state as
     // fact something that is often not true of the filters actually set.
-    caption: "Nothing in your collection clears every filter. Drop one of them.",
+    caption: "No cards match all of your filters. Try removing one.",
     // With only a search on, there is no filter to drop.
     searchCaption: "Check the spelling, or try part of the name.",
     cta: "Clear all filters",

@@ -119,7 +119,7 @@ try {
     check("open: one row, back to the table", rowInfo.length === 1 && rowInfo[0].href === `/friends/table/${S4}`, JSON.stringify(rowInfo.map((r) => r.href)));
     // M1's `.mi`: at least 64px, taller when its line wraps (it does at 300px, as drawn).
     check("open: the row is at least 64px tall", rowInfo.length === 1 && rowInfo[0].min === "64px" && rowInfo[0].h >= 64, rowInfo[0] && `${rowInfo[0].min}, ${rowInfo[0].h}`);
-    check(`open: Back to the table, and its line names this ${device}`, rowInfo.length === 1 && rowInfo[0].text.includes("Back to the table") && rowInfo[0].text.includes(`The game stays on this ${device}. Back to the game picks it up.`), rowInfo[0]?.text);
+    check(`open: Back to the table, and its line names this ${device}`, rowInfo.length === 1 && rowInfo[0].text.includes("Back to the table") && rowInfo[0].text.includes(`Your game is saved on this ${device}.`), rowInfo[0]?.text);
     check("open: focus is on the row", await row.first().evaluate((el) => document.activeElement === el));
     check("open: no bottom-bar dialog", (await page.getByRole("dialog").count()) === 0);
     await shot(page, `menu-open-${device}`);
