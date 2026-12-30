@@ -305,6 +305,8 @@ describe("redactCapture", () => {
     expect(redactAnalyticsString("https://the-99.dev/discover?q=atraxa")).toBe("https://the-99.dev/discover");
     expect(redactAnalyticsString("https://the-99.dev/discover#q=O'Brien-private")).toBe("https://the-99.dev/discover");
     expect(redactAnalyticsString("/collection?q=sol+ring#top")).toBe("/collection");
+    // The landing opened from an invite page carries the code.
+    expect(redactAnalyticsString("https://the-99.dev/?invite=MAX4QK")).toBe("https://the-99.dev/");
     expect(redactAnalyticsString("Ready? and/or later?")).toBe("Ready? and/or later?");
     expect(
       redactElementsChain(`a:attr__href="/join/${TOKEN}"href="/discover?q=O'Brien-private"nth-child="1"text="O'Brien";div:nth-child="2"`),

@@ -13,7 +13,11 @@ import { readLandingCommanders } from "../lib/public/landing-commanders";
 import { readLandingPrecon } from "../lib/public/landing-precon";
 import { readLandingStats } from "../lib/public/landing-stats";
 import { openSignUpEnabled } from "../lib/sign-up/flag";
-import { openOffer } from "../lib/sign-up/offer";
+import { newAccountOffer, openOffer } from "../lib/sign-up/offer";
+import { joinPagePath } from "../components/public/links";
+import { readFlyerJoin } from "../lib/flyer/join-read";
+import { parseFlyerCode } from "../lib/flyer/rules";
+import { reportSurvived } from "../lib/sentry/survived";
 import { observeAnonymousHit } from "../lib/rate/anon";
 import { saveLandingLaunchEmailAction } from "./landing-actions";
 
@@ -29,17 +33,35 @@ import { saveLandingLaunchEmailAction } from "./landing-actions";
  * - Every promise that rides a switch (welcome credits, payments, the 2-credit rule, Upgrade this precon, public pages) is decided here from the same
  *   `resolveFlags(null)` and handed down as `claims` (`lib/landing/claims.ts`); a switch that is off leaves its line out.
  * - The launch action is handed to the page as a prop: the public surface (`src/components/landing`) may not import an action.
+ * - `invite` is the address's own `?invite=`, from "See how it works" on `/join/<CODE>`. While that code still takes people, every
+ *   panel is the sign-up panel and its press leads back to the code's page, so the invitation is not lost by looking first.
  */
-export async function SignedOutLanding(): Promise<ReactElement | null> {
+export async function SignedOutLanding(invite?: string | string[]): Promise<ReactElement | null> {
   const flags = await resolveFlags(null);
   if (!publicLandingEnabled(flags)) return null;
   await observeAnonymousHit(await headers());
+  const code = await openInviteCode(invite);
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: siteJsonLd() }} />
-      {await landingTree(flags, saveLandingLaunchEmailAction)}
+      {await landingTree(flags, saveLandingLaunchEmailAction, code ? { signUpAt: joinPagePath(code), invited: true } : {})}
     </>
   );
+}
+
+/**
+ * The code in `?invite=` while its page would still take an email, or null: a code that is mistyped, full, ended or retired draws the
+ * ordinary landing. A failed read does too, since the page is worth more than its panel.
+ */
+async function openInviteCode(raw: string | string[] | undefined): Promise<string | null> {
+  const code = typeof raw === "string" ? parseFlyerCode(raw) : null;
+  if (code === null) return null;
+  try {
+    return (await readFlyerJoin(code, null)).kind === "email" ? code : null;
+  } catch (error) {
+    reportSurvived("landing.invite", error);
+    return null;
+  }
 }
 
 /**
@@ -49,10 +71,10 @@ export async function SignedOutLanding(): Promise<ReactElement | null> {
 export async function landingTree(
   flags: Awaited<ReturnType<typeof resolveFlags>>,
   launchAction: ComponentProps<typeof Landing>["launchAction"],
-  /** The preview's: where the open panels' press leads. */
-  signUpAt?: string,
+  /** `signUpAt`: where the open panels' press leads. `invited`: this visitor holds a working code, so the panels are open whatever the sign-up switch says. */
+  { signUpAt, invited = false }: { signUpAt?: string; invited?: boolean } = {},
 ): Promise<ReactElement> {
-  const offer = openOffer(flags);
+  const offer = invited ? newAccountOffer(flags) : openOffer(flags);
   const [stats, commanders, precon] = await Promise.all([readLandingStats(), readLandingCommanders(), readLandingPrecon()]);
   const claims = landingClaims(flags, { units: WELCOME_UNITS, rewardUnits: REWARD_WELCOME_UNITS, days: WELCOME_DAYS }, { ...packPriceEnv(), ...planPriceEnv() });
   return <Landing stats={stats} commanders={commanders} launchAction={launchAction} precon={precon} claims={claims} open={offer && signUpAt ? { ...offer, to: signUpAt } : offer} />;

@@ -26,7 +26,7 @@ export default async function LandingPreviewPage({ searchParams }: { searchParam
   const asked = (await searchParams)?.["sign-up"] === "open";
   const flags = { ...(await resolveFlags(null)), ...(asked ? { OPEN_SIGN_UP_ENABLED: "true" } : {}) };
   const open = openSignUpEnabled(flags);
-  const landing = await landingTree(flags, previewLaunchEmailAction, "/preview/sign-up");
+  const landing = await landingTree(flags, previewLaunchEmailAction, { signUpAt: "/preview/sign-up" });
   return (
     <>
       <p className="border-b-[1px] border-b-[color:var(--border)] bg-[color:var(--surface)] px-4 py-2 text-center text-[13px] text-[color:var(--fg-muted)]">

@@ -13,7 +13,11 @@ export const OFFER_REWARD_WELCOME_UNITS = 10;
 
 /** What the public pages say about joining while anyone can make an account, or null while The 99 is invite-only. */
 export function openOffer(env: NodeJS.ProcessEnv): OpenOffer | null {
-  if (!openSignUpEnabled(env)) return null;
+  return openSignUpEnabled(env) ? newAccountOffer(env) : null;
+}
+
+/** What a new account gets, whoever may make one: the landing says it to a visitor holding a working invite code too. */
+export function newAccountOffer(env: NodeJS.ProcessEnv): OpenOffer {
   const units = rewardCreditsEnabled(env) ? OFFER_REWARD_WELCOME_UNITS : OFFER_WELCOME_UNITS;
   return { welcome: env.WELCOME_CREDITS_ENABLED === "true" && env.PAYMENTS_ENABLED === "true" ? units : null };
 }

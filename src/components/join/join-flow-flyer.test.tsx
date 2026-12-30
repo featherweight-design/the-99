@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flyerJoinCopy, joinCopy, type Parts } from "../../lib/copy/join";
+import { publicPagesCopy } from "../../lib/copy/public-pages";
 
 const m = vi.hoisted(() => ({ start: vi.fn(), confirm: vi.fn(), hand: vi.fn(), save: vi.fn() }));
 vi.mock("../../app/join/actions", () => ({ claimInviteAction: vi.fn(), confirmCodeAction: vi.fn(), handOverAction: vi.fn() }));
@@ -53,6 +54,16 @@ describe("JoinFlow for a flyer code", () => {
     fireEvent.click(screen.getByRole("button", { name: joinCopy.sendCode }));
     await screen.findByText(line(joinCopy.codeBody("sam@example.com")));
     expect(m.start).toHaveBeenCalledWith(CODE, "sam@example.com");
+  });
+
+  it("offers a look first on the email step alone, and the link carries the code", async () => {
+    draw({ kind: "email" });
+    expect(screen.getByRole("link", { name: publicPagesCopy.signedOut.tour }).getAttribute("href")).toBe(`/?invite=${CODE}`);
+    for (const view of [{ kind: "proven", email: "sam@example.com" }, { kind: "closed", closed: "full" }, { kind: "launched" }] as const) {
+      cleanup();
+      draw(view);
+      expect(screen.queryByRole("link", { name: publicPagesCopy.signedOut.tour })).toBeNull();
+    }
   });
 
   it("V3: the proven step names what they start with, not a sender", () => {
