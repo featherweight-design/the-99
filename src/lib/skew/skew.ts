@@ -17,7 +17,7 @@ export const SKEW_RELOAD_KEY = "the99:skew-reload-at";
 /** A tab reloads for skew at most once in this long, so a mismatch that a reload does not clear cannot loop. */
 export const SKEW_RELOAD_GAP_MS = 60_000;
 
-/** The hotfix check runs at most once in this long per tab (`/api/live`, which reads no database). */
+/** A hotfix check that got its answer is not repeated within this long per tab (`/api/live`, which reads no database). */
 export const SKEW_CHECK_GAP_MS = 5 * 60_000;
 
 /** Whether an error is the browser's or Next's report that this tab's code no longer matches the server's. */
@@ -28,6 +28,17 @@ export function isSkewError(error: unknown): boolean {
   // Next: a Server Action id from an older build; webpack and Turbopack: a chunk the new deploy no longer serves.
   return /Failed to find Server Action|Loading chunk [^\s]+ failed|Failed to load chunk|ChunkLoadError/i.test(message);
 }
+
+/**
+ * Next's client report that the build answering has no such Server Action. Not proof of skew by itself: Next has also
+ * raised it on a tab whose own build answered (2026-12-19), so the guard asks whether the tab is still served before reloading.
+ */
+export function isActionGone(error: unknown): boolean {
+  return (error as { name?: unknown } | null)?.name === "UnrecognizedActionError";
+}
+
+/** Fired on `window` by the client error reporter with an error a component caught, so the guard sees those too. */
+export const CAUGHT_ERROR_EVENT = "the99:caught-error";
 
 /** Both ids known and different. A local server or a failed read has no id, and no id is never skew. */
 export function deploymentsDiffer(local: string | null | undefined, remote: string | null | undefined): boolean {

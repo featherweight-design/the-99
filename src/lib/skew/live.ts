@@ -5,8 +5,8 @@ type Live = { deploymentId?: string | null; hotfix?: number };
 /**
  * Whether Vercel still answers this tab from its own deployment. Asked of the server rather than worked out from a
  * clock: the window counts from when the deployment was created, which the tab does not know. The header is the one
- * Next puts on its own requests, so this request is routed the way a refresh would be. Throws when the server cannot
- * be reached.
+ * Next puts on its own requests, so this request is routed the way a refresh would be. Throws when the server
+ * cannot be reached or answers with an error, which says nothing about which build serves the tab.
  */
 export async function stillServed(deploymentId: string | null, signal?: AbortSignal): Promise<boolean> {
   const res = await fetch("/api/live", {
@@ -14,7 +14,7 @@ export async function stillServed(deploymentId: string | null, signal?: AbortSig
     signal,
     headers: deploymentId ? { "x-deployment-id": deploymentId } : {},
   });
-  if (!res.ok) return false;
+  if (!res.ok) throw new Error(`/api/live answered ${res.status}`);
   return !deploymentsDiffer(deploymentId, ((await res.json()) as Live).deploymentId);
 }
 

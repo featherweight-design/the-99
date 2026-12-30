@@ -192,7 +192,7 @@ jobs:
         run: pnpm check:migrations
 
       # Migrations apply during the build, so the version already live meets them first, and an open tab can stay on
-      # an old version for hours. One that removes, renames, narrows or rewrites names the live commit that stopped
+      # an old version for two days. One that removes, renames, narrows or rewrites names the live commit that stopped
       # using the old shape, or says why it is safe (docs/agents/ops.md).
       - name: Migrations leave the live version working
         if: ${{ steps.docs.outputs.docs_only != 'true' }}

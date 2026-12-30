@@ -1,6 +1,7 @@
 // The browser's half of the handled-error reporter. It lives apart from capture.ts because that file reads SQLSTATE
 // from src/db, which no client component may reach (client-imports.test.ts).
 import * as Sentry from "@sentry/nextjs";
+import { CAUGHT_ERROR_EVENT, isActionGone } from "../skew/skew";
 
 const SEEN_TAGS = new Set<string>();
 const ERROR_NAME = /^[A-Za-z][A-Za-z0-9]{0,39}$/;
@@ -19,6 +20,8 @@ const FRAME = /^\s+at\s(?:(?:async|new)\s)?(?:[\w$.<>]+(?: \[as [\w$.]+\])?\s)?\
  * (a refusal, out of credits, an abort, offline): those stay silent, marked for `check:silent-catch`.
  */
 export function captureClientError(tag: string, error: unknown): void {
+  // A press whose Server Action the live build no longer has: the page is dead until it loads again (`skew-guard.tsx`).
+  if (typeof window !== "undefined" && isActionGone(error)) window.dispatchEvent(new CustomEvent(CAUGHT_ERROR_EVENT, { detail: error }));
   if (SEEN_TAGS.has(tag)) return;
   // Expected outcomes stay silent without each site checking: no connection, or a request the page itself aborted.
   if (typeof navigator !== "undefined" && navigator.onLine === false) return;

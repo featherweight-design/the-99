@@ -42,10 +42,13 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
 - **A hotfix does reload open apps**: add 1 to `HOTFIX_LEVEL` (`src/lib/skew/hotfix.ts`) in the pull request that fixes a
   serious bug or a security hole, and in no other. An open app compares its own level with the live build's (`/api/live`)
   when the reader comes back to it and when they move to another page, at most every five minutes, and reloads once if
-  it is behind. Typed text, an upload in flight or an open sheet holds the reload until it is gone. An app left on one
+  it is behind. On a return, typed text,
+  an open sheet, unsaved changes (`holdWhileUnsaved`), a pick or upload under a minute old, or no connection holds the
+  reload for a later return, blur or page move; a page move always takes it. An app left on one
   page, on screen and untouched, hears of it at its next return or move. A level rather than a mark on one release, so an
   app that slept through the hotfix still sees it from a later release. Two hotfixes open at once both write the same
-  number: the second to merge takes the next one. A chunk or Server Action that has already failed also reloads the tab.
+  number: the second to merge takes the next one. A chunk that has already failed also reloads the tab,
+  and so does a press whose Server Action is gone, once Vercel no longer serves the tab its own build.
   Decisions: `src/lib/skew/skew.ts`. Proof: `node scripts/probe-build-skew.mjs`.
 - **A skew reload never lands on a page the reader has left** (the fourth deploy-skew report, 2026-12-10). The guard's
   reload (`reloadForSkew` in `src/components/shell/skew-guard.tsx`) is aimed at the address of the moment it starts, and
@@ -215,7 +218,7 @@ Usage basics: pageviews (App Router navigations included, `capture_pageview: "hi
 
 **To see a change on staging sooner,** dispatch Staging sync, then confirm with `curl https://staging.the-99.dev/api/health`.
 
-**`GET /api/live` is the uptime monitor's poll target** (Better Stack, every 3 minutes): public in `src/proxy.ts`, answers `200 {"status":"ok"}`, and imports nothing, so it never reaches the database (`route.test.ts` pins that). Neon suspends after 5 idle minutes, so polling `/api/health` instead would keep production compute awake around the clock (about +$35 a month, 2026-11-08). `/api/health` stays the readiness check; poll it only on demand.
+**`GET /api/live` is the uptime monitor's poll target** (Better Stack, every 3 minutes): public in `src/proxy.ts`, answers `200` with `status`, `deploymentId` and `hotfix`, and imports one constant and nothing else, so it never reaches the database (`route.test.ts` pins that). Neon suspends after 5 idle minutes, so polling `/api/health` instead would keep production compute awake around the clock (about +$35 a month, 2026-11-08). `/api/health` stays the readiness check; poll it only on demand.
 
 **`GET /api/health` also reports `modelCalls: "on" | "off"`**, the app-wide `MODEL_CALLS_ENABLED` resolution (a strict read held 30 seconds per instance; "off" when the read fails, failing closed as `reserveModelCall` does, and never held). It never changes the status code, which stays the migration verdict. The background jobs that call a model read it through `scripts/lib/model-calls-gate.mjs`, always from production's health, since the switch is production's admin row: "off" skips green, an unconfirmed read exits non-zero (docs/agents/feature-flags.md).
 

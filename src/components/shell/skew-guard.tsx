@@ -12,9 +12,11 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 import {
+  CAUGHT_ERROR_EVENT,
   SKEW_CHECK_GAP_MS,
   SKEW_RELOAD_KEY,
   hotfixDue,
+  isActionGone,
   isSkewError,
   mayReload,
   mayReloadNow,
@@ -24,7 +26,7 @@ import {
 import { somethingOver } from "../../lib/moments/hold";
 import { skewReloadHeld } from "../../lib/skew/hold";
 import { HOTFIX_LEVEL } from "../../lib/skew/hotfix";
-import { liveHotfix } from "../../lib/skew/live";
+import { liveHotfix, stillServed } from "../../lib/skew/live";
 import { skewReloadTarget } from "../../lib/skew/nav-target";
 
 /**
@@ -126,7 +128,7 @@ export function SkewGuard({ deploymentId }: { deploymentId: string | null }) {
     if (pathname === firstPath.current) return;
     firstPath.current = pathname;
     if (retargetReload()) return;
-    if (pending.current && mayReloadNow(busy(), "route", pending.current)) reloadForSkew();
+    if (pending.current && navigator.onLine && mayReloadNow(busy(), "route", pending.current)) reloadForSkew();
     else void checkNow.current?.();
   }, [pathname]);
 
@@ -135,29 +137,35 @@ export function SkewGuard({ deploymentId }: { deploymentId: string | null }) {
     lastCheck.current = Date.now();
     const settle = (trigger: "detected" | "blur") => {
       const cause = pending.current;
-      if (!cause || !mayReloadNow(busy(), trigger, cause)) return;
+      // Offline, a reload would put the offline screen over a page that still reads.
+      if (!cause || !navigator.onLine || !mayReloadNow(busy(), trigger, cause)) return;
       // Refused by the loop guard: drop the verdict, so the next check re-reads the server instead of
       // reloading on every blur for a level a reload did not clear.
       if (!reloadForSkew()) pending.current = null;
     };
+    let asking = false;
     const check = async () => {
-      if (document.visibilityState !== "visible") return;
+      if (document.visibilityState !== "visible" || asking) return;
       // Already due, and held back by typed text or an open sheet: the return is another moment to try.
       if (pending.current) return settle("detected");
       const now = Date.now();
       if (now - lastCheck.current < SKEW_CHECK_GAP_MS) return;
+      asking = true;
       try {
         const live = await liveHotfix();
         // A gateway page mid-rollover is not JSON and not a failure to report: no verdict, the next check asks again.
         if (!live) return;
         lastCheck.current = now;
         if (hotfixDue(HOTFIX_LEVEL, live.level)) {
-          pending.current = "hotfix";
+          // A failure reported meanwhile stays the cause: it does not wait for an open sheet.
+          pending.current ??= "hotfix";
           settle("detected");
         }
       } catch (e) {
         captureClientError("shell.skew-live", e);
-        // Offline or a failed read: no verdict and no stamp, so the next time the tab is visible it asks again.
+        // Offline or a failed read: no verdict and no stamp, so the next return or page move asks again.
+      } finally {
+        asking = false;
       }
     };
     checkNow.current = check;
@@ -169,13 +177,23 @@ export function SkewGuard({ deploymentId }: { deploymentId: string | null }) {
     };
     // A failed chunk or action is skew only while online (offline it is the network), and it waits for typed text
     // the same way a hotfix does.
-    const onSkewError = (error: unknown) => {
-      if (!navigator.onLine || !isSkewError(error)) return;
+    const onSkewError = async (error: unknown) => {
+      if (!navigator.onLine) return;
+      if (isActionGone(error)) {
+        // Only on a tab Vercel no longer serves: on a served one the same error is Next's own, and a reload mends nothing.
+        const served = await stillServed(deploymentId).catch(() => {
+          // silent-catch: expected: offline. No verdict; the next failed press asks again.
+          return true;
+        });
+        if (served) return;
+      } else if (!isSkewError(error)) return;
       pending.current = "error";
       settle("detected");
     };
-    const onError = (e: ErrorEvent) => onSkewError(e.error ?? e.message);
-    const onRejection = (e: PromiseRejectionEvent) => onSkewError(e.reason);
+    const onError = (e: ErrorEvent) => void onSkewError(e.error ?? e.message);
+    const onRejection = (e: PromiseRejectionEvent) => void onSkewError(e.reason);
+    // The errors components catch themselves (`captureClientError`), which never reach the two above.
+    const onCaught = (e: Event) => void onSkewError((e as CustomEvent<unknown>).detail);
     // Any address change, not only a new pathname: opening a card or a filter writes the search or hash, which a load
     // already aimed at the old address would undo. The Navigation API sees every one (history writes, back, forward).
     const nav = (window as unknown as { navigation?: EventTarget }).navigation;
@@ -185,6 +203,7 @@ export function SkewGuard({ deploymentId }: { deploymentId: string | null }) {
     document.addEventListener("focusout", onFocusOut);
     window.addEventListener("error", onError);
     window.addEventListener("unhandledrejection", onRejection);
+    window.addEventListener(CAUGHT_ERROR_EVENT, onCaught);
     return () => {
       checkNow.current = null;
       clearTimeout(blurTimer);
@@ -193,6 +212,7 @@ export function SkewGuard({ deploymentId }: { deploymentId: string | null }) {
       document.removeEventListener("focusout", onFocusOut);
       window.removeEventListener("error", onError);
       window.removeEventListener("unhandledrejection", onRejection);
+      window.removeEventListener(CAUGHT_ERROR_EVENT, onCaught);
     };
   }, [deploymentId]);
 

@@ -15,8 +15,20 @@ export function holdSkewReload(now: number = Date.now()): () => void {
   };
 }
 
-/** True while any hold younger than the cap exists; expired holds are dropped. */
+let unsaved = 0;
+
+/** Holds the reload for as long as a page keeps changes it has not saved and no field shows (a rearranged list). No cap: release it when they are saved or dropped. */
+export function holdWhileUnsaved(): () => void {
+  unsaved += 1;
+  let released = false;
+  return () => {
+    if (!released) unsaved -= 1;
+    released = true;
+  };
+}
+
+/** True while something unsaved is held, or any hold younger than the cap exists; expired holds are dropped. */
 export function skewReloadHeld(now: number = Date.now()): boolean {
   for (const [key, since] of holds) if (now - since >= SKEW_HOLD_MAX_MS) holds.delete(key);
-  return holds.size > 0;
+  return unsaved > 0 || holds.size > 0;
 }

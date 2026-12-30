@@ -12,8 +12,8 @@ import { commanderDisplayName } from "../cards/printed-name";
 export const OPEN_KEY = "the99:decks:open";
 
 /**
- * The same entry as a cookie, for the server. A press that crosses a release ends in a full page load (Next loads the document
- * when the answer comes from another build, and so does `skew-guard`), and the server cannot read sessionStorage: without this
+ * The same entry as a cookie, for the server. A press can end in a full page load (Next loads the document
+ * when the answer comes from another build, and `skew-guard` does for a hotfix), and the server cannot read sessionStorage: without this
  * the new document's first paint drew the band with no art and no name over the one the reader was watching (Hugh, 2026-12-27).
  * One deck's path and `OPEN_TTL_MS`, so it rides on that deck's own requests for a minute and is gone.
  */
@@ -129,8 +129,8 @@ function writeOpenCookie(id: string, raw: string): void {
 }
 
 /**
- * Spends the press's entry. The cookie is left to its Max-Age: a release's reload can fire just AFTER the deck landed
- * (`skew-guard` reloads on the route change), and that document needs it.
+ * Spends the press's entry. The cookie is left to its Max-Age: a hotfix's reload can fire just AFTER the deck landed
+ * (`skew-guard` asks on the route change), and that document needs it.
  */
 export function clearOpenEntry(): void {
   try {
