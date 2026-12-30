@@ -559,7 +559,7 @@ async function swapIn(c: SwapCase, meter: Meter): Promise<Omit<Result, "arm" | "
   const step = await fitsCutPrompt(inputs, { name: card.name, typeLine: card.type_line, text: card.oracle_text ?? "", mv: Number(card.cmc) }, env);
   if (step === null || step === "tooBig") throw new Told(`eval: ${c.id} is a deck the included cut sends nothing for`);
   const began = Date.now();
-  const got = await nameCuts(c.id, inputs, step.pack, step, env, meter);
+  const got = await nameCuts(c.id, inputs, step.pack, step, env, meter, [{ oracleId: c.card, name: card.name }]);
   const swap = { cut: got.cuts[0]?.card ?? null, wrote: got.cuts, usd: meter.usd, seconds: Math.round((Date.now() - began) / 1000) };
   if (c.alone) return { looks: got.looks, adds: [], cuts: [], drops: got.drops, swap, outcome: swap.cut === null ? "no included cut" : "an included cut" };
   const proposed = await cuts({ tool: "cuts", id: c.id, deckId: c.deckId, wins: c.wins, off: c.off, on: [c.card] }, meter);
@@ -582,7 +582,7 @@ async function cuts(c: CutsCase, meter: Meter): Promise<Omit<Result, "arm" | "id
 }
 
 /** The press's two calls and their checks on a built prompt: the cuts named, then the second look. */
-async function nameCuts(id: string, inputs: ProposedCutsInputs, pack: CutsPack, { system, user }: { system: string; user: string }, env: NodeJS.ProcessEnv, meter: Meter): Promise<Omit<Result, "arm" | "id" | "rep" | "seconds" | keyof Meter>> {
+async function nameCuts(id: string, inputs: ProposedCutsInputs, pack: CutsPack, { system, user }: { system: string; user: string }, env: NodeJS.ProcessEnv, meter: Meter, incoming: readonly { oracleId: string; name: string }[] = []): Promise<Omit<Result, "arm" | "id" | "rep" | "seconds" | keyof Meter>> {
   // One more ask when no card survived, on the app's own terms (`runProposedCuts`).
   const billed: Parameters<typeof retryable>[0][number][] = [];
   const startedAt = Date.now();
@@ -608,7 +608,7 @@ async function nameCuts(id: string, inputs: ProposedCutsInputs, pack: CutsPack, 
   // The second look, as the press makes it (`runProposedCuts`).
   const looks: Look[] = [];
   const look = await prepareLook({
-    read: readLookCards, commanderIds: profile.commanderOracleIds, deck: pack.cards, request: null, intent: pack.intent?.raw ?? null, wins: pack.wins?.plan,
+    read: readLookCards, commanderIds: profile.commanderOracleIds, deck: [...pack.cards, ...incoming], request: null, intent: pack.intent?.raw ?? null, wins: pack.wins?.plan,
     adds: [], cuts: cutsToLookAt(checked.kept), reasonMax: deckCutsCopy.reasonMaxLength,
   });
   if (look) {
