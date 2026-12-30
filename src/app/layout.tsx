@@ -18,12 +18,17 @@ import { INSTALL_PROMPT_CAPTURE } from "../lib/pwa/install-detect";
 import { LAUNCH_DETECT } from "../lib/pwa/launch-detect";
 import { STARTUP_IMAGES } from "../lib/pwa/startup-images";
 import { shellCopy } from "../lib/copy/shell";
+import { linkPreview } from "../lib/og/link-preview";
+import { siteOrigin } from "../lib/public/site-origin";
 import { FONT_VARIABLES } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: shellCopy.brandName,
   description: shellCopy.appDescription,
+  // What a pasted link shows for every page that sets nothing of its own; the page's title is filled in.
+  metadataBase: siteOrigin(),
+  ...linkPreview(),
   // What iOS draws while the installed app launches (`lib/pwa/startup-images.ts`). Android draws its own from the manifest.
   appleWebApp: { startupImage: STARTUP_IMAGES },
 };

@@ -15,7 +15,7 @@ export const shellCopy = {
   /** The wordmark's name: the crash page's title, the mark's accessible name, the flyer's. */
   brandName: "The 99",
   /** The page description every tab and link preview carries. */
-  appDescription: "MTG Commander companion",
+  appDescription: "Analyze the commanders in your collection, build decks around them, trade with friends, and more",
   /** The Commanders mark's glyph and its accessible name. */
   sealNumeral: "XCIX",
   /** The library motif's accessible name. */

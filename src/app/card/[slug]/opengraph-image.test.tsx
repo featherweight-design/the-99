@@ -24,7 +24,7 @@ vi.mock("next/cache", () => ({
 
 import Image, { contentType, size } from "./opengraph-image";
 
-const PNG = [0x89, 0x50, 0x4e, 0x47];
+const JPEG = [0xff, 0xd8, 0xff];
 const image = (slug: string) => Image({ params: Promise.resolve({ slug }) });
 const sol = {
   name: "Sol Ring", faces: [{ name: "Sol Ring", typeLine: "Artifact" }], typeLine: "Artifact", manaCost: "{1}",
@@ -40,9 +40,9 @@ beforeEach(() => {
 });
 
 describe("the card's link-preview image (C2)", () => {
-  it("is a 1200x630 PNG", () => {
+  it("is a 1200x630 JPEG", () => {
     expect(size).toEqual({ width: 1200, height: 630 });
-    expect(contentType).toBe("image/png");
+    expect(contentType).toBe("image/jpeg");
   });
 
   it("answers a bare 404 while the switch is off, and reads nothing", async () => {
@@ -63,10 +63,10 @@ describe("the card's link-preview image (C2)", () => {
     read.mockResolvedValue({ kind: "ok", card: sol, canonicalSlug: "sol-ring-6ad8011d3471" });
     const first = await image("sol-ring-6ad8011d3471");
     expect(first.status).toBe(200);
-    expect(first.headers.get("content-type")).toBe("image/png");
+    expect(first.headers.get("content-type")).toBe("image/jpeg");
     expect(first.headers.get("cache-control")).toBe("public, max-age=3600");
     const bytes = new Uint8Array(await first.arrayBuffer());
-    expect([...bytes.slice(0, 4)]).toEqual(PNG);
+    expect([...bytes.slice(0, 3)]).toEqual(JPEG);
     await image("sol-rnig-6ad8011d3471");
     expect(keys.map((k) => k[0] + "|" + k[1] + "|" + k[3])).toEqual(["public-card-image|gen:1000|id:6ad8011d3471", "public-card-image|gen:1000|id:6ad8011d3471"]);
     expect(store.size).toBe(1);
@@ -80,7 +80,7 @@ describe("the card's link-preview image (C2)", () => {
     });
     const res = await image("sol-ring-6ad8011d3471");
     expect(res.status).toBe(200);
-    expect([...new Uint8Array(await res.arrayBuffer()).slice(0, 4)]).toEqual(PNG);
+    expect([...new Uint8Array(await res.arrayBuffer()).slice(0, 3)]).toEqual(JPEG);
     expect(store.size).toBe(0);
     // Not held by a browser or shared cache either: the next request tries the art again.
     expect(res.headers.get("cache-control")).toBe("no-store");

@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { openSignUpCopy } from "../../lib/copy/open-sign-up";
 import { flyerJoinCopy, inviteOnlyCopy, joinCopy } from "../../lib/copy/join";
+import { publicPagesCopy } from "../../lib/copy/public-pages";
 
 const m = vi.hoisted(() => ({
   auth: vi.fn(),
@@ -26,7 +27,7 @@ vi.mock("../../components/ui/art-layer", () => ({ ArtLayer: () => null }));
 // `/sign-up` draws the sign-up by invitation for an address with a ticket; these read only its invite-only page (R1).
 vi.mock("../../components/sign-up/sign-up-flow", () => ({ SignUpFlow: () => null }));
 
-import JoinPage from "./[token]/page";
+import JoinPage, { generateMetadata } from "./[token]/page";
 import SignUpPage from "../sign-up/page";
 
 afterEach(() => { cleanup(); flags.open = "false"; Object.values(m).forEach((f) => f.mockClear()); });
@@ -60,6 +61,20 @@ describe("/join/[token]", () => {
     expect(h1.className).toContain("mt-[28px]");
     expect(h1.className).toContain("text-[22px]");
     expect(h1.className).not.toContain("md:");
+  });
+});
+
+describe("what a pasted /join link shows", () => {
+  const preview = async (token: string) => (await generateMetadata({ params: Promise.resolve({ token }) })).openGraph as { title: string; images: { url: string }[] };
+
+  it("asks for testers for a code, invites one person for a personal link, and reads neither", async () => {
+    const code = await preview("ABC234");
+    expect(code.title).toBe(flyerJoinCopy.title);
+    expect(code.images[0].url).toBe("/link-preview/invite.jpg");
+    const personal = await preview("x".repeat(43));
+    expect(personal.title).toBe(publicPagesCopy.linkPreview.inviteTitle);
+    expect(personal.images[0].url).toBe("/link-preview/home.jpg");
+    expect(m.readJoin).not.toHaveBeenCalled();
   });
 });
 

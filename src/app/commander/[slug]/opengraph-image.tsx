@@ -1,6 +1,6 @@
 import { OgCommanderImage } from "../../../components/public/og-commander-image";
 import { catalogGeneration } from "../../../lib/cache/catalog-generation";
-import { inlineImage, servePreview } from "../../../lib/og/serve";
+import { inlineImage, OG_IMAGE_TYPE, servePreview } from "../../../lib/og/serve";
 import { publicCommanderImageKey, PUBLIC_COMMANDER_REVALIDATE_S, readPublicCommander } from "../../../lib/public/cached-commander";
 import { publicPagesEnabled } from "../../../lib/public/flag";
 import { parsePublicSlug } from "../../../lib/public/slug";
@@ -17,7 +17,7 @@ import { resolveFlags } from "../../../lib/flags/snapshot";
  */
 export const dynamic = "force-dynamic";
 export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
+export const contentType = OG_IMAGE_TYPE;
 
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const [{ slug }, env] = await Promise.all([params, resolveFlags(null)]);

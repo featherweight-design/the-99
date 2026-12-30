@@ -242,7 +242,7 @@ export function JoinFlow({ token, open = false, preview, ...props }: JoinFlowPro
   // An ended or expired invite names nobody (N11, N12): its card is the back alone, whoever it was.
   const named = step === "email" || step === "code" || step === "proven";
   const person = sender !== null || flyer;
-  // A flyer has no sender: its card is the 99's own, crowned in the art box and credited "From a flyer".
+  // A flyer has no sender: its card is the 99's own, crowned in the art box and credited "Early access".
   const face: CardFace | null = !named
     ? null
     : sender

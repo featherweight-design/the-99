@@ -1,6 +1,5 @@
 import { landingCopy } from "../copy/landing";
 import { openSignUpCopy } from "../copy/open-sign-up";
-import { publicPagesCopy } from "../copy/public-pages";
 import { UPGRADE_UNITS } from "../precons/upgrade/constants";
 import { listedTools } from "./tools";
 
@@ -18,8 +17,6 @@ export function llmsText(origin: string, upgrade: boolean, open = false): string
     "# The 99",
     "",
     `> ${meta.description}`,
-    "",
-    publicPagesCopy.signedOut.body,
     "",
     hero.line,
     "",

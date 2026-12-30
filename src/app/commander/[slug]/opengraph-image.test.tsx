@@ -26,7 +26,7 @@ vi.mock("next/cache", () => ({
 
 import Image, { contentType, size } from "./opengraph-image";
 
-const PNG = [0x89, 0x50, 0x4e, 0x47];
+const JPEG = [0xff, 0xd8, 0xff];
 const image = (slug: string) => Image({ params: Promise.resolve({ slug }) });
 const zimone = {
   name: "Zimone, Infinite Analyst", typeLine: "Legendary Creature — Human Wizard", colorIdentity: ["G", "U"], artCropUri: null,
@@ -43,9 +43,9 @@ beforeEach(() => {
 });
 
 describe("the commander's link-preview image (C2)", () => {
-  it("is a 1200x630 PNG", () => {
+  it("is a 1200x630 JPEG", () => {
     expect(size).toEqual({ width: 1200, height: 630 });
-    expect(contentType).toBe("image/png");
+    expect(contentType).toBe("image/jpeg");
   });
 
   it("answers a bare 404 while the switch is off, and reads nothing", async () => {
@@ -66,9 +66,9 @@ describe("the commander's link-preview image (C2)", () => {
     read.mockResolvedValue(ok());
     const first = await image("zimone-infinite-analyst-77a9e7cf76e9");
     expect(first.status).toBe(200);
-    expect(first.headers.get("content-type")).toBe("image/png");
+    expect(first.headers.get("content-type")).toBe("image/jpeg");
     expect(first.headers.get("cache-control")).toBe("public, max-age=3600");
-    expect([...new Uint8Array(await first.arrayBuffer()).slice(0, 4)]).toEqual(PNG);
+    expect([...new Uint8Array(await first.arrayBuffer()).slice(0, 3)]).toEqual(JPEG);
     await image("zimnoe-77a9e7cf76e9");
     expect(keys.map((k) => k[0] + "|" + k[1] + "|" + k[3])).toEqual([
       "public-commander-image|gen:1000|id:77a9e7cf76e9", "public-commander-image|gen:1000|id:77a9e7cf76e9",
@@ -81,7 +81,7 @@ describe("the commander's link-preview image (C2)", () => {
     read.mockResolvedValue(ok({ ...zimone, artCropUri: "http://127.0.0.1:9/zimone-art.jpg" }));
     const res = await image("zimone-infinite-analyst-77a9e7cf76e9");
     expect(res.status).toBe(200);
-    expect([...new Uint8Array(await res.arrayBuffer()).slice(0, 4)]).toEqual(PNG);
+    expect([...new Uint8Array(await res.arrayBuffer()).slice(0, 3)]).toEqual(JPEG);
     expect(store.size).toBe(0);
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("commander image 77a9e7cf76e9"), expect.anything());

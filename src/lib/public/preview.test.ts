@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cardDescription, cutAtWord, DESCRIPTION_MAX, frontCostSymbols, previewTypeLine } from "./preview";
+import { cardDescription, cutAtWord, DESCRIPTION_MAX, frontCostSymbols, previewTypeLine, symbolsAsText } from "./preview";
 
 const rootha = {
   faces: [{ name: "Rootha, Mastering the Moment", typeLine: "Legendary Creature — Orc Sorcerer" }],
@@ -23,7 +23,7 @@ describe("the card's link-preview description (C2)", () => {
 
   it("keeps a short card whole, with no ellipsis", () => {
     expect(cardDescription({ faces: [{ name: "Sol Ring", typeLine: "Artifact" }], typeLine: "Artifact", oracleText: "{T}: Add {C}{C}." })).toBe(
-      "Artifact. {T}: Add {C}{C}.",
+      "Artifact. Tap: Add CC.",
     );
   });
 
@@ -33,7 +33,12 @@ describe("the card's link-preview description (C2)", () => {
       typeLine: "Legendary Creature — God // Legendary Planeswalker — Tibalt",
       oracleText: "Each opponent reveals.\n{X}: Copy.\n//\n+2: Exile.",
     };
-    expect(cardDescription(valki)).toBe("Legendary Creature — God // Legendary Planeswalker — Tibalt. Each opponent reveals. {X}: Copy. // +2: Exile.");
+    expect(cardDescription(valki)).toBe("Legendary Creature — God // Legendary Planeswalker — Tibalt. Each opponent reveals. X: Copy. // +2: Exile.");
+  });
+
+  it("says a symbol in text, never its code", () => {
+    expect(symbolsAsText("{2}{U}, {T}: Draw a card.")).toBe("2U, Tap: Draw a card.");
+    expect(symbolsAsText("{W/U}{W/U}, {Q}: Scry 1.")).toBe("(W/U)(W/U), Untap: Scry 1.");
   });
 
   it("is the type line alone for a card with no text", () => {

@@ -12,6 +12,14 @@ export const DESCRIPTION_MAX = 155;
 /** The line the catalog joins two faces' rules text with (`card-page.tsx`'s `FACE_BREAK`). */
 const FACE_BREAK = "\n//\n";
 
+/** A symbol a sentence says better as a word; any other keeps its letters (`{2}{U}` to `2U`), a hybrid in brackets (`{W/U}` to `(W/U)`). */
+const SYMBOL_WORDS: Readonly<Record<string, string>> = { T: "Tap", Q: "Untap" };
+
+/** Rules text with its symbols as text: a chat draws a link's description as it stands, braces and all (Hugh, 2026-12-29). */
+export function symbolsAsText(text: string): string {
+  return text.replace(/\{([^}]+)\}/g, (_, symbol: string) => SYMBOL_WORDS[symbol] ?? (symbol.includes("/") ? `(${symbol})` : symbol));
+}
+
 /** Both faces' type lines, as the page draws them. */
 export function previewTypeLine(card: Pick<PublicCard, "faces" | "typeLine">): string {
   return card.faces.length > 0 ? card.faces.map((f) => f.typeLine).join(" // ") : card.typeLine;
@@ -36,7 +44,7 @@ export function cutAtWord(text: string, max: number = DESCRIPTION_MAX): string {
  */
 export function cardDescription(card: Pick<PublicCard, "faces" | "typeLine" | "oracleText">): string {
   const type = previewTypeLine(card);
-  const text = (card.oracleText ?? "").split(FACE_BREAK).map((part) => part.replace(/\s+/g, " ").trim()).filter(Boolean).join(" // ");
+  const text = symbolsAsText(card.oracleText ?? "").split(FACE_BREAK).map((part) => part.replace(/\s+/g, " ").trim()).filter(Boolean).join(" // ");
   return cutAtWord(text ? `${type}. ${text}` : type);
 }
 

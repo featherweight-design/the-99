@@ -11,6 +11,7 @@
 // `readFlyerJoin` (the reader has no account): off, every code reads as retired.
 
 import { auth } from "@clerk/nextjs/server";
+import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { readFlyerJoin } from "../../../lib/flyer/join-read";
@@ -19,13 +20,26 @@ import { parseFlyerCode } from "../../../lib/flyer/rules";
 import { readJoin } from "../../../lib/invites/join-read";
 import { resolveFlags } from "../../../lib/flags/snapshot";
 import { openSignUpEnabled } from "../../../lib/sign-up/flag";
+import { flyerJoinCopy } from "../../../lib/copy/join";
+import { publicPagesCopy } from "../../../lib/copy/public-pages";
+import { linkPreview } from "../../../lib/og/link-preview";
 import { JoinFlow } from "../../../components/join/join-flow";
 import { FLYER_MAIN, NEWCOMER_MAIN } from "../../../components/join/newcomer-column";
 
 // The claim cookie's name and path are the actions' (`app/join/actions.ts`): scoped to this page alone.
 const COOKIE = "invite_claim";
 
-export default async function JoinPage({ params }: { params: Promise<{ token: string }> }) {
+type Params = { params: Promise<{ token: string }> };
+
+/** What the pasted link shows: a community's or a shop's code asks for testers, a personal invite says so. Told apart by the address alone: no row is read, and nobody is named. */
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const { token } = await params;
+  return parseFlyerCode(token) === null
+    ? linkPreview({ title: publicPagesCopy.linkPreview.inviteTitle })
+    : linkPreview({ title: flyerJoinCopy.title, picture: "invite" });
+}
+
+export default async function JoinPage({ params }: Params) {
   const { token } = await params;
   const { userId } = await auth();
   if (userId) redirect("/");

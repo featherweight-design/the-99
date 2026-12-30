@@ -3,7 +3,7 @@
 // pages or data on the device, so there is no "cached OK" and no "Saved on your phone" list.
 export const pwaCopy = {
   /** What a phone shows about the app before it is installed. */
-  description: "MTG Commander companion",
+  description: "Analyze the commanders in your collection, build decks around them, trade with friends, and more",
   offline: {
     pill: "Offline",
     pillAria: "You’re offline. Pages load again when you’re back.",

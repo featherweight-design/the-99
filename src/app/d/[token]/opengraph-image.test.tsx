@@ -10,7 +10,7 @@ vi.mock("next/cache", () => ({ unstable_cache: stored }));
 
 import Image, { contentType, dynamic, size } from "./opengraph-image";
 
-const PNG = [0x89, 0x50, 0x4e, 0x47];
+const JPEG = [0xff, 0xd8, 0xff];
 const TOKEN = "Ab3_-Zz09xYq";
 const image = () => Image({ params: Promise.resolve({ token: TOKEN }) });
 const deck = {
@@ -24,9 +24,9 @@ beforeEach(() => {
 });
 
 describe("the public deck's link-preview image (L10)", () => {
-  it("is a 1200x630 PNG read on every request", () => {
+  it("is a 1200x630 JPEG read on every request", () => {
     expect(size).toEqual({ width: 1200, height: 630 });
-    expect(contentType).toBe("image/png");
+    expect(contentType).toBe("image/jpeg");
     expect(dynamic).toBe("force-dynamic");
   });
 
@@ -40,9 +40,9 @@ describe("the public deck's link-preview image (L10)", () => {
     load.mockResolvedValue(deck);
     const res = await image();
     expect(res.status).toBe(200);
-    expect(res.headers.get("content-type")).toBe("image/png");
+    expect(res.headers.get("content-type")).toBe("image/jpeg");
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect([...new Uint8Array(await res.arrayBuffer()).slice(0, 4)]).toEqual(PNG);
+    expect([...new Uint8Array(await res.arrayBuffer()).slice(0, 3)]).toEqual(JPEG);
     expect(stored).not.toHaveBeenCalled();
   }, 30_000);
 
