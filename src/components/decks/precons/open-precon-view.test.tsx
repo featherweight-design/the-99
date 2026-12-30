@@ -412,12 +412,12 @@ describe("OpenPreconView key", () => {
   const key = () => screen.getByRole("group", { name: cardMarkCopy.keyRegionAria });
   const foilWord = () => within(key()).queryByText(foilMarkCopy.key);
 
-  it("always names the owned dot's two states, in three columns on a phone", () => {
+  it("always names the owned dot's two states, in two columns on a phone", () => {
     window.localStorage.setItem("the99:precons:openView", "list");
     render(<OpenPreconView precon={precon()} fromNew={false} />);
     expect(within(key()).getByText(socialCopy.friendDeck.keyOwned)).toBeInTheDocument();
     expect(within(key()).getByText(socialCopy.friendDeck.keyNotOwned)).toBeInTheDocument();
-    expect(key().className).toMatch(/grid-cols-3/);
+    expect(key().className).toMatch(/grid-cols-2/);
     expect(key().parentElement!.className).toMatch(/border/);
     expect(foilWord()).toBeNull();
   });

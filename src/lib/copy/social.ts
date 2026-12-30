@@ -497,7 +497,7 @@ export const spareCopy = {
     failed: "We couldn’t send that. Try again.",
     /** The Shopping key's items, after `friend has a spare`, each only while a row draws it (call 4). The dot covers an
      *  open ask and a trade waiting on an answer (Shopping marks addendum R2, C3). */
-    keyRequested: "trade/request pending",
+    keyRequested: "trade/request\u00a0pending",
     keyAccepted: "accepted",
     /** The row press's name, with why the glyph is marked. */
     markAria: (base: string, mark: "requested" | "offered" | "accepted") => (mark === "offered" ? `${base}, trade offered` : `${base}, ${mark}`),

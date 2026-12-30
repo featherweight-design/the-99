@@ -42,8 +42,8 @@ export const deckNoticesCopy = {
     /** The /decks key; each entry drawn only when a shown tile draws that mark. */
     key: {
       regionAria: "Deck marks",
-      notLegal: "not legal in this deck",
-      unread: "notices since analyzed",
+      notLegal: "not legal in this\u00a0deck",
+      unread: "notices since\u00a0analyzed",
     },
   },
   /**
@@ -58,7 +58,7 @@ export const deckNoticesCopy = {
     /** The mark's tooltip (C1). */
     tooltip: "Not legal in Commander",
     /** A mark key's gloss (B4, C2). */
-    key: "not legal in Commander",
+    key: "not legal in\u00a0Commander",
     /** The clause a row's or tile's accessible name gains after the card's name; the glyph is aria-hidden. */
     spoken: "not legal in Commander",
   },

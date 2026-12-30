@@ -88,6 +88,7 @@ export const welcomeCreditsCopy = {
     /** Under the Welcome cell's count. `day` is `stripDay`'s. */
     expire: (creditCount: number, day: string) => `${expire(creditCount)} ${day}`,
     expiring: (creditCount: number, days: number, day: string) => `${expire(creditCount)} ${inDays(days)}, ${day}`,
-    where: "Where they work",
+    /** The last two words stay together: the box is narrow on a phone (docs/agents/last-line.md). */
+    where: "Where they\u00a0work",
   },
 } as const;

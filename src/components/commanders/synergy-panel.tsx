@@ -250,7 +250,7 @@ export function SynergyPanel({
           house key box on Collection's grid. The `— no figure` entry is desktop's, as the legend's clause was. */}
       <div className={KEY_BOX} style={{ marginBottom: isPhone ? 10 : 12 }}>
         <MarkKey
-          phoneColumns={3}
+          phoneColumns={2}
           regionAria={synergyCopy.panel.keyAria}
           marks={[
             { id: "pts", sample: <span style={{ color: "var(--accent-text)" }}>{synergyCopy.panel.legendToken}</span>, word: synergyCopy.panel.keyPts },

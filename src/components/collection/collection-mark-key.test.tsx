@@ -89,15 +89,11 @@ describe("the collection mark key", () => {
     );
   });
 
-  // Found by Copilot's round-1 review of #1225: nothing here pinned the phone column count,
-  // so reverting `phoneColumns={3}` back to `2` (the value this surface shipped with for one
-  // round) would leave the suite green. 3, matching the phone grid's own 3 columns — 2 left
-  // every entry sitting in the grid's left two-thirds, reading as the whole key shifted left
-  // of the card grid above and below it.
-  it("lays the key out in the phone grid's own 3 columns", () => {
+  // Two, as every key (Hugh, 2026-12-30): in three, a two-word label broke and left one word alone on its last line.
+  it("lays the key out in two columns on a phone", () => {
     render(<CollectionMarkKey />);
     const group = screen.getByRole("group");
-    expect(group.className).toMatch(/(^|\s)grid grid-cols-3/);
+    expect(group.className).toMatch(/(^|\s)grid grid-cols-2/);
   });
 });
 
@@ -109,7 +105,7 @@ describe("the collection mark key's foil entry", () => {
 });
 
 describe("the collection mark key's not legal entry (banned mark handoff, B4)", () => {
-  // Last (Hugh, 2026-12-18): first, it pushed the nine others a cell along the 3-column phone grid.
+  // Last (Hugh, 2026-12-18): first, it pushed the nine others a cell along the phone grid.
   it("glosses the ! unconditionally, as the last entry", () => {
     render(<CollectionMarkKey />);
     const words = [...screen.getByRole("group").children].map((entry) => entry.lastElementChild!.textContent);

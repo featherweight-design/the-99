@@ -142,7 +142,7 @@ export function GameMatchups({ matchups }: { matchups: Matchups }) {
           <div data-matchups-key className={`${KEY_BOX} mt-[10px]`}>
             {/* The house key box on Collection's grid (keys addendum, remaining surfaces B): the row's own square as the sample. */}
             <MarkKey
-              phoneColumns={3}
+              phoneColumns={2}
               regionAria={copy.keyAria}
               marks={[
                 keyEntry("W", copy.keyWon),

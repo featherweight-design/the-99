@@ -49,7 +49,7 @@ const ENTRIES = [
 export function AddSurfaceMarkKey({ className }: { className?: string }) {
   return (
     <div className={className}>
-      <MarkKey marks={ENTRIES} regionAria={cardMarkCopy.keyRegionAria} phoneColumns={3} />
+      <MarkKey marks={ENTRIES} regionAria={cardMarkCopy.keyRegionAria} phoneColumns={2} />
     </div>
   );
 }

@@ -68,9 +68,8 @@ export function ReadCard({ draw, updated }: { draw: TableDraw; /** `updated just
       ) : null}
       {draw.read.kind === "read" ? <Rail draw={draw} /> : null}
       {/* What the counts on each seat are: the shared key, two columns (three wrap "Two-card infinites" at the card's width), all five marks. */}
-      {/* The house key box (keys addendum, remaining surfaces A3). The one key that keeps two columns: the read sits in a
-          narrow column at every width (392px on desktop), and inside the box three columns wrap "Game changers",
-          "Mass land denial" and "Two-card infinites" onto two lines each. */}
+      {/* The house key box (keys addendum, remaining surfaces A3). The one key that keeps two columns from md too: the
+          read sits in a narrow column at every width (392px on desktop). */}
       <div className={KEY_BOX}>
         <MarkKey marks={COUNTS_KEY} regionAria={copy.read.keyLabel} phoneColumns={2} keepColumnsFromMd />
       </div>

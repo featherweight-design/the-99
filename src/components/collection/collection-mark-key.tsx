@@ -91,9 +91,8 @@ const ENTRIES = [
     word: availabilityCopy.collection.filterOver,
   },
   // The card's `!` (banned mark handoff, B4; moved last by Hugh, 2026-12-18): unconditional like the facts, since an
-  // entry that defines a glyph claims nothing about any row. LAST, after the nine the 3-column phone grid fills
-  // in three whole rows: first, it pushed every entry one cell along and split the three availability states across two
-  // rows. A row still draws the `!` ahead of the facts; a key's order is its own.
+  // entry that defines a glyph claims nothing about any row. LAST:
+  // first, it pushed every entry one cell along. A row still draws the `!` ahead of the facts; a key's order is its own.
   { id: "notLegal", sample: <NotLegalKeySample />, word: deckNoticesCopy.card.key },
 ];
 
@@ -107,10 +106,9 @@ export function CollectionMarkKey({ className, boxed = true }: { className?: str
     // Room above and below on the phone (H7): it sat tight against the head and the
     // first row, and read as part of either rather than as the key to both.
     <div className={["py-[10px] md:py-0", className].filter(Boolean).join(" ")}>
-      {/* 3, matching the phone grid's own 3 columns (Hugh, 2026-10-03): 2 left every entry
-          sitting in the grid's left two-thirds, reading as the whole key shifted left of the
-          card grid above and below it, rather than landing on the same three vertical lines. */}
-      <MarkKey marks={ENTRIES} regionAria={cardMarkCopy.keyRegionAria} phoneColumns={3} boxed={boxed} />
+      {/* Two equal columns on a phone, as every key (Hugh, 2026-12-30, replacing his 3 of 2026-10-03, which matched the
+          card grid's columns): in three, labels such as "Wanted by a draft" broke and left one word alone. */}
+      <MarkKey marks={ENTRIES} regionAria={cardMarkCopy.keyRegionAria} phoneColumns={2} boxed={boxed} />
     </div>
   );
 }

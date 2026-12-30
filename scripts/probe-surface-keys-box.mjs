@@ -1,4 +1,4 @@
-// Collection, /decks and the all-decks cart keys sit in the shared key box (1px hairline, 12px corners), three columns on the phone;
+// Collection, /decks and the all-decks cart keys sit in the shared key box (1px hairline, 12px corners), two columns on the phone;
 // the cart key is its own line outside the pinned controls (Wishlist keys PR 2).
 // READ-ONLY. PROBE_BASE picks the server; PROBE_USER_EMAIL an account with decks (default: the audit user).
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
@@ -83,7 +83,7 @@ try {
       console.log(`${path} @${w.width}: ${keys.length} key group(s)`);
       for (const k of keys) {
         check(`${path} @${w.width} "${k.label}": box 1px / 12px`, k.border === "1px" && k.radius === "12px", JSON.stringify(k));
-        if (w.width === 390) check(`${path} @390 "${k.label}": three columns`, k.cols === 3, JSON.stringify(k));
+        if (w.width === 390) check(`${path} @390 "${k.label}": two columns`, k.cols === 2, JSON.stringify(k));
         if (path === "/decks/shopping") check(`${path} @${w.width} "${k.label}": outside the pinned controls`, !k.inControls, JSON.stringify(k));
       }
       if (path !== "/decks") check(`${path} @${w.width}: the key is drawn`, keys.length > 0, "no key group");

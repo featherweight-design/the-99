@@ -370,7 +370,7 @@ async function main() {
       check(`${vp.label} · F19: and it sits ON TOP of the cover link`, [range.mark.onTop, data.mark.onTop, bare.mark.onTop], [true, true, true]);
       // The key (§3), at both widths, naming both marks this page draws.
       const keyWords = await page.locator("main [data-decks-mark-key]").evaluate((li) => li.textContent).catch(() => null);
-      check(`${vp.label} · the key names both marks`, keyWords && [/not legal in this deck/.test(keyWords), /notices since analyzed/.test(keyWords)], [true, true]);
+      check(`${vp.label} · the key names both marks`, keyWords && [/not legal in this\sdeck/.test(keyWords), /notices since\sanalyzed/.test(keyWords)], [true, true]);
       check(`${vp.label} · each link names its notice`, [
         /2? ?cards? not legal in this deck/.test(range.name),
         /1 notice since this deck was analyzed/.test(data.name),

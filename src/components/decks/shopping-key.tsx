@@ -3,7 +3,7 @@
 /**
  * The Shopping head's key (R2 review, A10; one grid since the foil addendum R3; one key per list since keys addendum A6):
  * `⇄ cheaper stand-ins` and `over $N` with the swap tools, the friend-spare items, and `[buy] press to add` with I got it
- * on, as `MarkKey` entries: three columns on the phone and one wrapping row from md, the mark key's grid, in the same box.
+ * on, as `MarkKey` entries: two columns on the phone and one wrapping row from md, the mark key's grid, in the same box.
  * With I got it off the buy item is the mark key's, and arrives in `rowMarks` (below). Its own host, because `StandInLimit` returns null without the swap
  * tools and the key draws then too.
  *
@@ -78,7 +78,7 @@ export function ShoppingKey({ shoppingCount, rowMarks = [], children = null }: {
   // A friend's spare names its glyph with I got it off too (Social R2 PR A): the press draws it either way.
   const spares = useSpareKeyEntries({});
   if ((!gotIt && !tools && spares.length === 0) || shoppingCount === 0) return <>{children}</>;
-  // Keys addendum K3: three columns below md and one wrapping line from md. The items keep the shipped order: stand-ins,
+  // Two columns below md (Hugh, 2026-12-30) and one wrapping line from md. The items keep the shipped order: stand-ins,
   // the spare items, buy, over, then the rows' marks in their own order (one key under Shopping, K2).
   const rowBuy = rowMarks.filter((m) => m.id === "buy");
   const entries: MarkKeyEntry[] = [];
@@ -90,7 +90,7 @@ export function ShoppingKey({ shoppingCount, rowMarks = [], children = null }: {
   entries.push(...rowMarks.filter((m) => m.id !== "buy"));
   return (
     <div data-testid="shopping-key">
-      <MarkKey marks={entries} regionAria={gotItCopy.row.keyRegionAria} phoneColumns={3} />
+      <MarkKey marks={entries} regionAria={gotItCopy.row.keyRegionAria} phoneColumns={2} />
     </div>
   );
 }
