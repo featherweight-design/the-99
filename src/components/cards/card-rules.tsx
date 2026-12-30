@@ -2,11 +2,12 @@
 // Rules in card details (rules R4). Under the card's own text, in the same box: a button for each keyword the card has, one
 // open at a time, showing the printed definition and its number in the official rules. Below: the card's rulings from
 // Wizards, folded, and a way out to Reddit marked as players talking. Nothing here is AI.
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { rulesCopy } from "../../lib/copy/rules";
 import { keywordsOnCard, RULES_URL, type Keyword } from "../../lib/rules/keywords";
 import { Chevron } from "../ui/chevron";
+import { reveal } from "../../lib/ui/reveal";
 import { ExternalLink } from "../ui/external-link";
 import { LinkOutLabel } from "../ui/link-out-icon";
 import { PendingReporter } from "../shell/pending-reporter";
@@ -32,6 +33,9 @@ export function CardKeywords({ keywords, oracleText, cardName }: { keywords: rea
   const known = keywordsOnCard(keywords, oracleText);
   const [open, setOpen] = useState<string | null>(null);
   const id = useId();
+  // On a desktop the box scrolls, and a definition can open below its edge.
+  const region = useRef<HTMLDivElement>(null);
+  useEffect(() => reveal(open ? region.current : null, "nearest"), [open]);
   if (known.length === 0) return null;
   const shown = known.find((x) => x.name === open);
   return (
@@ -52,7 +56,7 @@ export function CardKeywords({ keywords, oracleText, cardName }: { keywords: rea
         })}
       </div>
       {shown ? (
-        <div id={id} role="region" aria-label={shown.name} className="mt-[12px]">
+        <div ref={region} id={id} role="region" aria-label={shown.name} className="mt-[12px]">
           <p className="m-0 text-[13.5px] leading-[1.6] text-[color:var(--fg)] [text-wrap:pretty] md:text-[14.5px]"><RulesLine text={shown.text} /></p>
           {shown.card && shown.card !== cardName ? <p className="m-0 mt-[3px] text-[12.5px] text-[color:var(--fg-muted)]">{rulesCopy.page.printed(shown.card)}</p> : null}
           <div className="-mb-[10px] flex flex-wrap items-center gap-x-[18px] md:mb-0 md:mt-[8px]">
@@ -68,6 +72,9 @@ export function CardKeywords({ keywords, oracleText, cardName }: { keywords: rea
 export function CardRulings({ name, rulings }: { name: string; rulings: readonly Ruling[] }) {
   const [open, setOpen] = useState(false);
   const id = useId();
+  // The first ruling, not the whole list, which can be taller than the box.
+  const first = useRef<HTMLDivElement>(null);
+  useEffect(() => reveal(open ? first.current?.querySelector("li") : null, "nearest"), [open]);
   const front = name.split(" // ")[0];
   const days = [...new Set(rulings.map((r) => r.date))].sort().reverse();
   const reddit = `https://www.reddit.com/search/?q=${encodeURIComponent(`"${front}" (subreddit:mtgrules OR subreddit:EDH)`)}`;
@@ -90,7 +97,7 @@ export function CardRulings({ name, rulings }: { name: string; rulings: readonly
         </div>
       )}
       {open ? (
-        <div id={id} className="px-[16px] pb-[14px] pt-[2px] md:px-[20px] md:pb-[18px]">
+        <div ref={first} id={id} className="px-[16px] pb-[14px] pt-[2px] md:px-[20px] md:pb-[18px]">
           {days.map((d) => (
             <div key={d} className="mb-[14px]">
               {days.length > 1 ? <h4 className={`${LABEL} mb-[8px]`}>{day(d)}</h4> : null}
