@@ -120,7 +120,7 @@ async function run(page, touch, tag) {
     report(`${tag} mark on ${name}`, mark === want, `wants ${want}, draws ${mark}`);
   }
   const keyWord = (await page.locator(T("spare-key-requested")).first().textContent({ timeout: 5_000 }).catch(() => ""))?.trim();
-  report(`${tag} key dot item`, keyWord === "trade/request pending", `reads "${keyWord}"`);
+  report(`${tag} key dot item`, keyWord === "trade/request\u00a0pending", `reads "${keyWord}"`);
 
   // The offered card's sheet: Open the trade › on the trade friend's row, Ask on the other's; the press lands on the trade.
   await press(page, touch, glyphPress(page, env.N0_NAME));

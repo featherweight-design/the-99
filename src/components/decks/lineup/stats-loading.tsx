@@ -178,7 +178,7 @@ function AmongBody() {
         <span className="mt-[8px]"><Label /></span>{Array.from({ length: 2 }, (_, i) => <Strip key={i} />)}
         <span className="mt-[8px]"><Label /></span><Strip />
       </span>
-      <span className={`${SUNK} block h-[42px]`} />
+      <span className={`${SUNK} block h-[60px] md:h-[42px]`} />
     </>
   );
 }
