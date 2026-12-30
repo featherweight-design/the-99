@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
 import { ImageResponse } from "next/og";
 import type { ReactElement } from "react";
+import sharp from "sharp";
 
 import { databaseKey } from "../cache/database-key";
 import { SCRYFALL_HEADERS } from "../scryfall/http";
@@ -12,8 +13,18 @@ import { ogFonts } from "./fonts";
  */
 export const OG_IMAGE_SIZE = { width: 1200, height: 630 } as const;
 
-/** How long a browser or an unfurler may keep the PNG. Short, because the URL does not change when the catalog does. */
+/** How long a browser or an unfurler may keep the picture. Short, because the URL does not change when the catalog does. */
 const CACHE_CONTROL = "public, max-age=3600";
+
+/** What a page's link preview is sent as: `contentType` in each `opengraph-image.tsx`. */
+export const OG_IMAGE_TYPE = "image/jpeg";
+
+/**
+ * JPEG for a link preview: drawn over card art, a PNG is about 1.2 MB, and WhatsApp asks for under 600 KB (Hugh, 2026-12-29).
+ * PNG for the invite email's hand, whose address ends in `.png`.
+ */
+type ImageFormat = "jpeg" | "png";
+const JPEG_QUALITY = 86;
 
 /** How long one of Scryfall's images may take before the preview is drawn without it. */
 const ART_TIMEOUT_MS = 8000;
@@ -30,13 +41,15 @@ export async function inlineImage(url: string): Promise<string> {
   return `data:${type};base64,${Buffer.from(await res.arrayBuffer()).toString("base64")}`;
 }
 
-async function drawPng(element: ReactElement, size: { width: number; height: number }): Promise<string> {
+async function drawImage(element: ReactElement, size: { width: number; height: number }, format: ImageFormat): Promise<string> {
   const image = new ImageResponse(element, { ...size, fonts: await ogFonts() });
-  return Buffer.from(await image.arrayBuffer()).toString("base64");
+  const drawn = Buffer.from(await image.arrayBuffer());
+  const bytes = format === "png" ? drawn : await sharp(drawn).jpeg({ quality: JPEG_QUALITY }).toBuffer();
+  return bytes.toString("base64");
 }
 
-function png(base64: string, cacheControl: string = CACHE_CONTROL): Response {
-  return new Response(Buffer.from(base64, "base64"), { headers: { "content-type": "image/png", "cache-control": cacheControl } });
+function respond(base64: string, format: ImageFormat, cacheControl: string = CACHE_CONTROL): Response {
+  return new Response(Buffer.from(base64, "base64"), { headers: { "content-type": `image/${format}`, "cache-control": cacheControl } });
 }
 
 /**
@@ -45,7 +58,7 @@ function png(base64: string, cacheControl: string = CACHE_CONTROL): Response {
  * served but NOT stored, and sent `no-store` so no browser or shared cache holds it after Scryfall recovers: the next
  * request tries the art again.
  */
-export async function servePreview({ key, revalidate, label, draw, size = OG_IMAGE_SIZE, cacheControl = CACHE_CONTROL }: {
+export async function servePreview({ key, revalidate, label, draw, size = OG_IMAGE_SIZE, cacheControl = CACHE_CONTROL, format = "jpeg" }: {
   key: string[];
   revalidate: number;
   /** Names the preview in the fallback's warning, e.g. `card image 6ad8011d3471`. */
@@ -55,13 +68,14 @@ export async function servePreview({ key, revalidate, label, draw, size = OG_IMA
   size?: { width: number; height: number };
   /** How long a client may keep the stored picture; the artless fallback is always `no-store`. */
   cacheControl?: string;
+  format?: ImageFormat;
 }): Promise<Response> {
-  const stored = unstable_cache(async () => drawPng(await draw(true), size), [...key, databaseKey()], { revalidate });
+  const stored = unstable_cache(async () => drawImage(await draw(true), size, format), [...key, databaseKey()], { revalidate });
   try {
-    return png(await stored(), cacheControl);
+    return respond(await stored(), format, cacheControl);
   } catch (e) {
     console.warn(`[og] ${label} drawn without its art:`, e instanceof Error ? e.message : e);
-    return png(await drawPng(await draw(false), size), "no-store");
+    return respond(await drawImage(await draw(false), size, format), format, "no-store");
   }
 }
 
@@ -79,9 +93,9 @@ export async function serveLivePreview({ label, draw, size = OG_IMAGE_SIZE }: {
   size?: { width: number; height: number };
 }): Promise<Response> {
   try {
-    return png(await drawPng(await draw(true), size), LIVE_CACHE_CONTROL);
+    return respond(await drawImage(await draw(true), size, "jpeg"), "jpeg", LIVE_CACHE_CONTROL);
   } catch (e) {
     console.warn(`[og] ${label} drawn without its art:`, e instanceof Error ? e.message : e);
-    return png(await drawPng(await draw(false), size), "no-store");
+    return respond(await drawImage(await draw(false), size, "jpeg"), "jpeg", "no-store");
   }
 }

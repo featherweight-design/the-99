@@ -7,10 +7,10 @@
 import { creditsCopy } from "./credits";
 
 export const landingCopy = {
-  /** The link preview and search result for `/` while the landing draws. Caps: title 60, description 155. */
+  /** The link preview and search result for `/` while the landing draws. Caps: title 60, description 155. The description is the tag line (Hugh, 2026-12-29; `tag-line.test.ts` holds its places together). */
   meta: {
-    title: "The 99: Commander decks from the cards you own",
-    description: "See the commanders your cards can build, then build the deck from them. You buy only what’s missing.",
+    title: "The 99: You bring the cards. We find the commander.",
+    description: "Analyze the commanders in your collection, build decks around them, trade with friends, and more",
   },
   /** The admin-only preview route's banner (`/preview/landing`); never drawn on `/`. */
   preview: {

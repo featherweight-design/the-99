@@ -8,7 +8,7 @@
 // each commander id (`PROBE_COMMANDERS`, default the commander inventory's seven, `f3-commander-page.json`) it proves: the
 // bare id 308s to a canonical `/<kind>/<name>-<id>`; a wrong name part 308s to the same address; the canonical address
 // answers 200 with the page's marker and the link-preview tags (og:title ending as C2's tag table says, og:description,
-// og:image, twitter:card summary_large_image); the og image answers 200 image/png. An unknown id answers 404 with the public
+// og:image, twitter:card summary_large_image); the og image answers 200 image/jpeg. An unknown id answers 404 with the public
 // not-found (the 404 copy, never a drawn `View decks`), and so does its image. No response may carry `Set-Cookie`: the pages
 // are the same for every visitor.
 //
@@ -99,8 +99,8 @@ for (const { kind, ids: kindIds, testid, titleEnd } of KINDS) {
       const u = new URL(ogImage);
       const img = await get(`${u.pathname}${u.search}`);
       const bytes = new Uint8Array(await img.arrayBuffer());
-      const png = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
-      check(`${u.pathname}: 200 image/png`, img.status === 200 && img.headers.get("content-type") === "image/png" && png, `${img.status} ${img.headers.get("content-type")} ${bytes.length} bytes`);
+      const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+      check(`${u.pathname}: 200 image/jpeg`, img.status === 200 && img.headers.get("content-type") === "image/jpeg" && jpeg, `${img.status} ${img.headers.get("content-type")} ${bytes.length} bytes`);
     }
   }
 

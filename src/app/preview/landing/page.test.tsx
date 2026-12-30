@@ -91,7 +91,7 @@ describe("/preview/landing", () => {
     expect(m.stats).not.toHaveBeenCalled();
   });
 
-  it("is noindex, nofollow with no canonical or Open Graph for the admin, and carries nothing for a stranger", async () => {
+  it("is noindex, nofollow with no canonical or Open Graph of its own for the admin, and carries nothing for a stranger", async () => {
     const meta = await generateMetadata();
     expect(meta.robots).toEqual({ index: false, follow: false });
     expect(meta.title).toBe("The 99 landing preview");

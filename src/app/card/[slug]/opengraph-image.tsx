@@ -1,6 +1,6 @@
 import { OgCardImage } from "../../../components/public/og-card-image";
 import { catalogGeneration } from "../../../lib/cache/catalog-generation";
-import { inlineImage, servePreview } from "../../../lib/og/serve";
+import { inlineImage, OG_IMAGE_TYPE, servePreview } from "../../../lib/og/serve";
 import { publicCardImageKey, PUBLIC_CARD_REVALIDATE_S, readPublicCard } from "../../../lib/public/cached-card";
 import { publicPagesEnabled } from "../../../lib/public/flag";
 import { parsePublicSlug } from "../../../lib/public/slug";
@@ -10,7 +10,7 @@ import { resolveFlags } from "../../../lib/flags/snapshot";
  * The card page's link-preview image (C2, README call 8), Next's `opengraph-image` file convention: Next adds its
  * `og:image` (and the width, height and type below) to the page's tags itself.
  *
- * CACHED THE WAY THE PAGE'S READ IS: the PNG is stored in the data cache under the catalog generation, the deployment and
+ * CACHED THE WAY THE PAGE'S READ IS: the picture is stored in the data cache under the catalog generation, the deployment and
  * the card's id (`publicCardImageKey`), so a share preview renders once per card per catalog refresh, and a refresh or a new
  * build retires it with the card. The ROUTE itself is dynamic: a route-level cache (`revalidate`) would key on the path
  * alone, so it could not carry the generation, and it would hold the switch's answer past a flip. Each request costs the
@@ -23,7 +23,7 @@ import { resolveFlags } from "../../../lib/flags/snapshot";
 export const dynamic = "force-dynamic";
 // Literals, as Next reads them: `OG_IMAGE_SIZE` is the same pair, which the renderer draws at.
 export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
+export const contentType = OG_IMAGE_TYPE;
 
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const [{ slug }, env] = await Promise.all([params, resolveFlags(null)]);

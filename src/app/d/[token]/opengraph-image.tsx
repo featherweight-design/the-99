@@ -1,6 +1,6 @@
 import { OgDeckImage } from "../../../components/public/og-deck-image";
 import { publicDeckPreview } from "../../../components/public/deck-preview";
-import { inlineImage, serveLivePreview } from "../../../lib/og/serve";
+import { inlineImage, OG_IMAGE_TYPE, serveLivePreview } from "../../../lib/og/serve";
 import { loadPublicDeck } from "../../../lib/social/public-deck";
 
 /**
@@ -10,7 +10,7 @@ import { loadPublicDeck } from "../../../lib/social/public-deck";
  */
 export const dynamic = "force-dynamic";
 export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
+export const contentType = OG_IMAGE_TYPE;
 
 export default async function Image({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;

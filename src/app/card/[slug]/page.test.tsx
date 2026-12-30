@@ -102,7 +102,7 @@ describe("the public card route", () => {
       read.mockResolvedValue({ kind: "ok", card: sol, canonicalSlug: "sol-ring-6ad8011d3471" });
       const m = await meta("sol-rnig-6ad8011d3471");
       expect(m.title).toBe("Sol Ring · The 99");
-      expect(m.description).toBe("Artifact. {T}: Add {C}{C}.");
+      expect(m.description).toBe("Artifact. Tap: Add CC.");
       expect(m.alternates?.canonical).toBe("/card/sol-ring-6ad8011d3471");
       expect(m.openGraph).toMatchObject({ title: "Sol Ring · The 99", url: "/card/sol-ring-6ad8011d3471", type: "website", siteName: publicPagesCopy.shell.wordmarkPhone });
       expect(m.twitter).toMatchObject({ card: "summary_large_image", title: "Sol Ring · The 99" });

@@ -34,6 +34,7 @@ describe("GET /email/hand/<key>.png", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("image/png");
     expect(m.serve.mock.calls[0][0].key[0]).toBe("invite-hand-plain");
+    expect(m.serve.mock.calls[0][0].format).toBe("png");
     // A deliberate plain hand is cached longer than a live one (it never changes).
     expect(m.serve.mock.calls[0][0].cacheControl).toBe("public, max-age=86400");
   });
@@ -46,6 +47,7 @@ describe("GET /email/hand/<key>.png", () => {
     expect(opts.size).toEqual({ width: 560, height: 540 });
     expect(opts.cacheControl).toBe("public, max-age=3600");
     expect(opts.revalidate).toBe(86400);
+    expect(opts.format).toBe("png");
     const withArt = (await opts.draw(true)) as { face: { art: string; commanderName: string } };
     expect(withArt.face).toMatchObject({ art: "data:image/jpeg;base64,AA", commanderName: "Ghalta" });
     expect(m.inline).toHaveBeenCalledWith("https://cards.scryfall.io/x.jpg");

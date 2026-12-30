@@ -16,7 +16,7 @@ import { openSignUpEnabled } from "../../../lib/sign-up/flag";
 import { landingTree } from "../../landing-entry";
 import { previewLaunchEmailAction } from "./actions";
 
-// Gated like the render: a stranger's 404 carries the root's metadata alone. No canonical, no Open Graph.
+// Gated like the render: a stranger's 404 carries the root's metadata alone. No canonical and no Open Graph of its own (the layout's default stands).
 export const generateMetadata = (): Promise<Metadata> =>
   adminMetadata<Metadata>({ title: "The 99 landing preview", robots: { index: false, follow: false } });
 

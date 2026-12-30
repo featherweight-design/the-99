@@ -4,6 +4,7 @@ import type { ComponentProps, ReactElement } from "react";
 import { Landing } from "../components/landing/landing";
 import { landingCopy } from "../lib/copy/landing";
 import { resolveFlags } from "../lib/flags/snapshot";
+import { linkPreview } from "../lib/og/link-preview";
 import { landingClaims } from "../lib/landing/claims";
 import { packPriceEnv, planPriceEnv } from "../lib/payments/stripe";
 import { REWARD_WELCOME_UNITS, WELCOME_DAYS, WELCOME_UNITS } from "../lib/payments/welcome";
@@ -98,7 +99,7 @@ function siteJsonLd(): string {
 
 /**
  * The landing's page metadata, or null while its switch is off (the caller keeps `/`'s own). Decided from `resolveFlags(null)`
- * like the page, so it adds no auth or cookie read; `page.tsx` calls it only for a signed-out reader. Indexable since 2026-12-22 (Hugh), invite-only or not: the page says which, and takes an email or leads to sign-up. No image: no shipped asset is OG-shaped.
+ * like the page, so it adds no auth or cookie read; `page.tsx` calls it only for a signed-out reader. Indexable since 2026-12-22 (Hugh), invite-only or not: the page says which, and takes an email or leads to sign-up.
  */
 export async function landingMetadata(): Promise<Metadata | null> {
   if (!publicLandingEnabled(await resolveFlags(null))) return null;
@@ -108,7 +109,6 @@ export async function landingMetadata(): Promise<Metadata | null> {
     title,
     description,
     alternates: { canonical: "/" },
-    openGraph: { title, description, url: "/", type: "website", siteName: landingCopy.topBar.wordmarkPhone },
-    twitter: { card: "summary", title, description },
+    ...linkPreview({ title, url: "/" }),
   };
 }

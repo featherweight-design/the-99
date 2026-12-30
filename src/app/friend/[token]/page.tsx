@@ -5,6 +5,7 @@
 // `loading.tsx`, `route-loading.test.ts`), and a read that throws is the app's error boundary (E16).
 
 import { auth } from "@clerk/nextjs/server";
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { mailEnv } from "../../../lib/invites/mail";
 import { resolveFlags } from "../../../lib/flags/snapshot";
@@ -19,6 +20,7 @@ import { readInvite } from "../../../lib/social/friends";
 import { landingView } from "../../../lib/social/landing";
 import { invitePath, isInviteToken } from "../../../lib/social/client-rules";
 import { socialCopy } from "../../../lib/copy/social";
+import { linkPreview } from "../../../lib/og/link-preview";
 import { SpendFriendLink } from "../../../components/social/spend-friend-link";
 import { FriendCard } from "../../../components/social/friend-card";
 import { FriendLanding, LandingColumn } from "../../../components/social/friend-landing";
@@ -27,6 +29,9 @@ import { PRIMARY_BUTTON } from "../../../components/social/friend-landing-button
 const copy = socialCopy.landing;
 /** The signed-out landing's own ground and mark (R1 decision 8), with no shell. */
 const SIGNED_OUT_MAIN = "flex min-h-screen flex-col items-center justify-center gap-[16px] bg-[color:var(--bg)] bg-[radial-gradient(600px_360px_at_50%_22%,color-mix(in_oklab,var(--accent)_12%,transparent),transparent_70%)] px-[24px] md:flex-row md:gap-[56px] md:px-0 md:bg-[radial-gradient(1000px_520px_at_50%_8%,color-mix(in_oklab,var(--accent)_10%,transparent),transparent_70%)]";
+
+/** What the pasted link shows. It says the sender's own share line, and names nobody: the link is not read here. */
+export const metadata: Metadata = linkPreview({ title: socialCopy.dialog.shareText });
 
 export default async function FriendLinkPage({ params }: { params: Promise<{ token: string }> }) {
   const { userId } = await auth();

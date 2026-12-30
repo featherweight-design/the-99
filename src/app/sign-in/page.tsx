@@ -16,9 +16,12 @@ import { FLYER_MAIN } from "../../components/join/newcomer-column";
 import { SignInFlow } from "../../components/sign-in/sign-in-flow";
 import { requestHost, signInReturn } from "../../lib/auth/return-to";
 import { resolveFlags } from "../../lib/flags/snapshot";
+import { landingCopy } from "../../lib/copy/landing";
+import { linkPreview } from "../../lib/og/link-preview";
 import { openSignUpEnabled } from "../../lib/sign-up/flag";
 
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+// A page behind sign-in sends a link's unfurler here, so this is what such a link shows: the home page's preview.
+export const metadata: Metadata = { robots: { index: false, follow: false }, ...linkPreview({ title: landingCopy.meta.title }) };
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;

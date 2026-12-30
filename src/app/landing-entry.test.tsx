@@ -105,7 +105,7 @@ describe("landingMetadata", () => {
     expect(m.env).toHaveBeenCalledWith(null);
   });
 
-  it("carries title, description, canonical, a text-only Open Graph card and no robots override while on", async () => {
+  it("carries title, description, canonical, an Open Graph card with the picture and no robots override while on", async () => {
     m.env.mockResolvedValue({ PUBLIC_LANDING_ENABLED: "true" });
     vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "the99.example");
     const meta = (await landingMetadata())!;
@@ -122,9 +122,9 @@ describe("landingMetadata", () => {
       url: "/",
       type: "website",
       siteName: landingCopy.topBar.wordmarkPhone,
+      images: [expect.objectContaining({ url: "/link-preview/home.jpg", width: 1200, height: 630 })],
     });
-    expect(meta.openGraph).not.toHaveProperty("images");
-    expect(meta.twitter).toMatchObject({ card: "summary" });
+    expect(meta.twitter).toMatchObject({ card: "summary_large_image" });
     expect(meta).not.toHaveProperty("robots");
   });
 });

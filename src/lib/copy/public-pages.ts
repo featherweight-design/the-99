@@ -19,7 +19,7 @@ export const publicPagesCopy = {
     regionLabel: "About The 99",
     title: "This is The 99",
     body:
-      "A Commander companion: it reads the cards you own and builds decks from them.",
+      "Analyze the commanders in your collection, build decks around them, trade with friends, and more.",
     /** While the launch list is open: under the body, over the field (the field, the press and the answer are `landingCopy.launch`). */
     untilLaunch: "It’s invite-only until launch. Leave your email and we’ll tell you the day it opens to everyone.",
     /** While there is no launch list (`PUBLIC_LANDING_ENABLED` off): the way in is a friend. */
@@ -98,6 +98,11 @@ export const publicPagesCopy = {
   },
   /** Both pages' link previews (C2, README call 8). */
   linkPreview: {
+    /** A personal invite's link (`/join/<token>`), pasted in a chat. It never names the sender. */
+    inviteTitle: "You’re invited to The 99",
+    /** What the two fixed pictures show, for a reader who cannot see them (`lib/og/link-preview.ts`). */
+    homeAlt: "The 99 on a phone, listing commanders a collection could build. I got 99 problems, but a commander ain’t one.",
+    recruitAlt: "The 99 on a phone, listing commanders a collection could build. Commander players wanted for early testing.",
     cardTitle: (name: string) => `${name} · The 99`,
     commanderTitle: (name: string) => `${name} · Commander · The 99`,
     /** The commander's description with no prose sentence. The handoff's form, its themes part left off when there are none. */

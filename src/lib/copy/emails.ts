@@ -143,7 +143,7 @@ export const launchEmailCopy = {
   buttonFine: "Free to join. No card details needed.",
   reason: {
     landing: "You’re getting this because this address was left on The 99’s launch list at the-99.dev.",
-    flyer: "You’re getting this because this address was left on The 99’s launch list from a flyer.",
+    flyer: "You’re getting this because this address was left on The 99’s launch list.",
   },
   /** `link` is the word Unsubscribe, linked to the address's `/unsubscribe?t=` URL. */
   unsubscribe: { before: "This is the only email the launch list sends. ", link: "Unsubscribe", after: " and we’ll delete this address." },

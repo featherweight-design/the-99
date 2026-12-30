@@ -23,7 +23,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ file: s
   const { file } = await params;
   const secret = inviteSecret({ INVITE_CODE_SECRET: process.env.INVITE_CODE_SECRET });
   const plain = () => servePreview({
-    key: ["invite-hand-plain"], revalidate: 604800, label: "invite hand (plain)", size: HAND_SIZE, cacheControl: PLAIN_CACHE,
+    key: ["invite-hand-plain"], revalidate: 604800, label: "invite hand (plain)", size: HAND_SIZE, cacheControl: PLAIN_CACHE, format: "png",
     draw: async () => InviteHand({ face: null }),
   });
   if (!KEY_SHAPE.test(file)) return plain();
@@ -46,6 +46,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ file: s
     revalidate: 86400,
     label: "invite hand",
     size: HAND_SIZE,
+    format: "png",
     cacheControl: LIVE_CACHE,
     draw: async (withArt) => InviteHand({
       face: withArt ? { name, commanderName: commander.name, art: await inlineImage(commander.artCropUri) } : null,

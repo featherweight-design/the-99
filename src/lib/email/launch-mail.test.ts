@@ -29,7 +29,7 @@ describe("launchEmailParts", () => {
 
   it("says where the address came from", () => {
     expect(parts("landing").text).toContain("launch list at the-99.dev.");
-    expect(parts("flyer").text).toContain("launch list from a flyer.");
+    expect(parts("flyer").text).toContain("launch list.");
   });
 
   it("uses straight quotes in the text twin and the tagline in both", () => {
