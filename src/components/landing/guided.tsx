@@ -75,8 +75,39 @@ function Shot({ run, deckName }: { run: GuidedState; deckName: string }) {
   );
 }
 
+/** The tools for a deck that already stands, under the build: each one's name, cost, tip and example are the credits list's own. */
+function MoreTools({ suggestedTwo }: { suggestedTwo: boolean }) {
+  const tools = c.more.ids.flatMap((id) => landingCopy.tools.filter((t) => t.id === id));
+  return (
+    <div className="mt-[40px] md:mt-[52px]">
+      <h3 className="m-0 font-sans text-[18px] font-semibold text-[color:var(--fg)] md:text-[20px]">{c.more.title}</h3>
+      <ul className="m-0 mt-[16px] grid list-none gap-[14px] p-0 md:gap-[18px] lg:grid-cols-3">
+        {tools.map((tool, i) => (
+          <li key={tool.id} className="anim-gentle-in flex flex-col gap-[10px] lg:row-span-4 lg:grid lg:grid-rows-subgrid rounded-[14px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-inset)] p-[16px] md:p-[20px]" style={rise(i)}>
+            <span className="flex items-center gap-[10px] text-[color:var(--accent-text)]">
+              <Icon name={tool.icon} size={20} />
+              <h4 className="m-0 min-w-0 flex-1 font-sans text-[16px] font-semibold text-[color:var(--fg)]">{tool.name}</h4>
+            </span>
+            <p className="m-0 text-pretty text-[13.5px] leading-[1.55] text-[color:var(--fg-body)]">{tool.tip}</p>
+            <div className="flex flex-col gap-[6px] rounded-[10px] bg-[color:var(--surface-sunken)] p-[12px]">
+              {tool.example.ask && <span className="text-[12.5px] italic text-[color:var(--fg-muted)]">{tool.example.ask}</span>}
+              {tool.example.rows.map(([mark, name, why]) => (
+                <span key={name} className="flex items-baseline gap-[8px] text-[12.5px] leading-[1.45]">
+                  {mark && <b className={`w-[8px] flex-none font-mono font-semibold ${mark === "+" ? "text-[color:var(--success)]" : "text-[color:var(--fg-muted)]"}`}>{mark}</b>}
+                  <span className="min-w-0 text-pretty text-[color:var(--fg-muted)]"><b className="font-semibold text-[color:var(--fg)]">{name}</b> {why}</span>
+                </span>
+              ))}
+            </div>
+            <span className="flex"><CostChip cost={{ kind: "credit", label: tool.id === "suggested" && suggestedTwo ? landingCopy.credits.suggestedV2 : landingCopy.credits.one }} /></span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** Guided build, after How it works: what the reader chooses, what they get, and the top of a finished build beside it. */
-export function Guided({ run, deckName, welcome }: { run: GuidedState; deckName: string; welcome: LandingClaims["welcome"] }) {
+export function Guided({ run, deckName, welcome, suggestedTwo }: { run: GuidedState; deckName: string; welcome: LandingClaims["welcome"]; suggestedTwo: boolean }) {
   return (
     <Section id="landing-guided" eyebrow={c.eyebrow} title={c.title} testId="landing-guided" lead={<Lead>{c.lead}</Lead>}>
       <div className="mt-[24px] grid gap-[24px] lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:items-start lg:gap-[48px] xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
@@ -104,6 +135,7 @@ export function Guided({ run, deckName, welcome }: { run: GuidedState; deckName:
           <a href={`?demo=step-${DEMO_STEP}#landing-demo`} data-demo-step={DEMO_STEP} className="inline-flex min-h-[44px] items-center self-start text-[14px] text-[color:var(--fg)] underline decoration-[color:var(--fg-faint)] underline-offset-[3px]">{c.open}</a>
         </div>
       </div>
+      <MoreTools suggestedTwo={suggestedTwo} />
     </Section>
   );
 }
