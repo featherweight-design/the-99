@@ -87,6 +87,8 @@ describe("matchText", () => {
     const i = indexRows([row("r#line", line), row("d#list", "{a} and {b}", ["a", "b"])]);
     expect(matchText(i, line).map((m) => m.row.key)).toEqual(["r#line"]);
     expect(matchText(i, "Plinths and quendors").map((m) => m.row.key)).toEqual(["d#list"]);
+    // A piece of a line still gives way to the whole line that fits.
+    expect(matchText(indexRows([row("p#t2", "Zorks and plinths", [], { part: true }), row("d#list", "{a} and {b}", ["a", "b"])]), "Zorks and plinths").map((m) => m.row.key)).toEqual(["d#list"]);
   });
 
   it("does not let a short template claim a long text", () => {
