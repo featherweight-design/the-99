@@ -17,7 +17,7 @@ describe("rulesLaunch", () => {
     expect(rulesLaunch(behind, 2)).toEqual({
       key: "rules-home@2", ack: ["rules-home@2"],
       lead: rulesPageCopy.banner.lead, text: rulesPageCopy.banner.text,
-      href: "/about/rules", leavesAbout: true, icon: null,
+      href: "/rules?tab=changes", leavesAbout: true, icon: null,
     });
     expect(rulesLaunch({ ...behind, ids: [rulesLaunchKey(2)] }, 2)).toBeNull();
     expect(rulesLaunch({ ...behind, ids: [rulesLaunchKey(2)] }, 3)?.key).toBe("rules-home@3");

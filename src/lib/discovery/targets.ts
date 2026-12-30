@@ -16,6 +16,7 @@ export const TOUR_TARGETS = [
   "tour:commanders",
   "tour:decks",
   "tour:account",
+  "tour:rules",
   "tour:banner",
   "tour:welcome",
   "tour:friends",

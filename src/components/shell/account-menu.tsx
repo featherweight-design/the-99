@@ -24,6 +24,7 @@ import { TargetBox } from "../discovery/targets-provider";
 import Link from "next/link";
 import { shellCopy } from "../../lib/copy/shell";
 import { aboutMenuCopy } from "../../lib/copy/about";
+import { rulesCopy } from "../../lib/copy/rules";
 import { adminCopy } from "../../lib/copy/admin";
 import { tourAgainCopy } from "../../lib/copy/discovery";
 import { tourHrefFrom } from "../../lib/discovery/tour-route";
@@ -77,6 +78,8 @@ type MenuItemsProps = {
   /** Leaves for /about. Owned by `AccountMenu`, which outlives the panel: the press closes the
    *  panel and the link with it, and a link that is gone cannot report its navigation pending. */
   onAbout: () => void;
+  /** Leaves for /rules, as `onAbout` leaves for /about. */
+  onRules: () => void;
   /** The admin's environment when this reader holds the door (admin STATES D1), else null: no row. */
   admin: string | null;
   /** Leaves for /admin, as `onAbout` leaves for /about. */
@@ -100,12 +103,14 @@ type MenuItemsProps = {
  * (X11). Table ambiguity 3 — the handoff specs hover but no roving-focus
  * visual, so focus reuses the hover background rather than inventing one.
  */
-function MenuItems({ kind, busy, onSignOut, onClose, onAbout, admin, onAdmin, onSettings, tourHref, onTour }: MenuItemsProps) {
+function MenuItems({ kind, busy, onSignOut, onClose, onAbout, onRules, admin, onAdmin, onSettings, tourHref, onTour }: MenuItemsProps) {
   const popover = kind === "popover";
   const [active, setActive] = useState(0);
   // About first, then the tour, then Settings in the row Friends had before it moved into the bar, Admin after them where it applies.
   const links: { href: string; label: string; trailing: string | null; go: () => void }[] = [
     { href: "/about", label: aboutLabel, trailing: null, go: onAbout },
+    // Rules is a reference players reach for mid-game, so it is one press into the menu, not inside About (rules R2).
+    { href: "/rules", label: rulesCopy.ways.menu, trailing: null, go: onRules },
     // The tour taken again sits directly under About, drawn as that row is (plan decision 6).
     { href: tourHref, label: tourAgainCopy.menu, trailing: null, go: onTour },
     // Friends is in the bar, so Settings takes its row, in the same place, and the menu keeps its count of rows
@@ -529,6 +534,7 @@ export function AccountMenu({
     leave.go(href);
   }
   const onAbout = () => go("/about");
+  const onRules = () => go("/rules");
   const onAdmin = () => go("/admin");
   const onSettings = () => go("/settings");
   const onCredits = () => go("/credits");
@@ -666,6 +672,7 @@ export function AccountMenu({
             onClose={close}
             onSignOut={onSignOut}
             onAbout={onAbout}
+            onRules={onRules}
             admin={admin}
             onSettings={onSettings}
             tourHref={tourHref}
@@ -691,6 +698,7 @@ export function AccountMenu({
             onClose={close}
             onSignOut={onSignOut}
             onAbout={onAbout}
+            onRules={onRules}
             admin={admin}
             onSettings={onSettings}
             tourHref={tourHref}

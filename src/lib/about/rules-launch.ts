@@ -1,6 +1,6 @@
 // The Commander rules change on Home's banner (rules history H1; handoff `design_handoff_the99_commander_rules_dec26`):
 // one launch line per bracket-rules version, drawn with the diamond mark, "Commander rules changed:", one sentence and
-// Show me to `/about/rules`. Only an answer on Home ends it: the ✕, or the Show me press. A visit to the rules page from
+// Show me to the Rules page's changes. Only an answer on Home ends it: the ✕, or the Show me press. A visit to the rules page from
 // anywhere else (About's index row, a deck's notices) leaves it standing, so every reader meets the change on Home
 // (Hugh, 2026-12-18).
 //
@@ -24,7 +24,7 @@ import { isFirstRun, type SeenState } from "./visible";
 /** The id a reader's answer writes, one per rules version. */
 export const rulesLaunchKey = (version: number = BRACKET_RULES_VERSION): string => `rules-home@${version}`;
 
-export const RULES_PAGE_HREF = "/about/rules";
+export const RULES_PAGE_HREF = "/rules?tab=changes";
 
 /** The launch line, or null: before the first rules change, on a first run, or once answered. */
 export function rulesLaunch(seen: SeenState, version: number = BRACKET_RULES_VERSION): AboutLaunch | null {

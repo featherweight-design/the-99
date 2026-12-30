@@ -5,7 +5,7 @@
 import { capturedTheme } from "../about/captured-themes";
 import type { TargetId } from "./targets";
 
-export type StepKey = "collection" | "commanders" | "decks" | "buying" | "credits" | "look" | "whatsNew" | "install";
+export type StepKey = "collection" | "commanders" | "decks" | "buying" | "credits" | "rules" | "look" | "whatsNew" | "install";
 /** What the cutout is drawn around, which sets its room and its corner. */
 export type CutoutKind = "card" | "slot" | "account" | "banner";
 /** Where the card sits at desktop, relative to the lit control. */
@@ -49,7 +49,7 @@ export type Step = {
   kind: CutoutKind;
   place: Placement;
   picture: Picture | null;
-  lit: "collection" | "collectionSlot" | "commanders" | "decks" | "welcome" | "account" | "banner" | "install";
+  lit: "collection" | "collectionSlot" | "commanders" | "decks" | "welcome" | "account" | "banner" | "install" | "rules";
   /** This stop's own phone dock, in place of the run's `phoneDock` (`TourStop.dock`). */
   dock?: number;
 };
@@ -67,6 +67,8 @@ export const STEPS: readonly Step[] = [
   { key: "decks", target: "tour:decks", kind: "slot", place: "beside", picture: "tour-decks", lit: "decks" },
   // Buying has no slot of its own: it lives inside Decks.
   { key: "buying", target: "tour:decks", kind: "slot", place: "beside", picture: "tour-shopping", lit: "decks" },
+  // Rules' card on Home (rules R3), which the run scrolls to.
+  { key: "rules", target: "tour:rules", kind: "slot", place: "under", picture: null, lit: "rules" },
   { key: "look", target: "tour:account", kind: "account", place: "beside-foot", picture: null, lit: "account" },
   { key: "whatsNew", target: "tour:banner", kind: "banner", place: "below-start", picture: null, lit: "banner" },
 ];

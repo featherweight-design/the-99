@@ -10,6 +10,8 @@
 import Link from "next/link";
 import { useLiveQuery } from "../../../lib/commanders/live-query";
 import { FROM_PARAM } from "../../../lib/discovery/page-tools";
+import { rulesCopy } from "../../../lib/copy/rules";
+import { ArrowLabel } from "../../ui/chevron";
 import { ABOUT_PAGE_STRINGS } from "../../../lib/copy/about-pages";
 import { mirrorUrl } from "../../../lib/url/mirror";
 import { PendingReporter } from "../../shell/pending-reporter";
@@ -37,6 +39,11 @@ export function BackBar({ from, screen }: { from: string; screen: string }) {
       >
         <span data-about-back-label className="min-w-0 truncate">{label}</span>
         <PendingReporter href={from} />
+      </Link>
+      {/* The ? answers for the app; the game's own rules are one press on (rules R2). */}
+      <Link href="/rules" className={`${TOUCH_HIT} ml-auto flex-none whitespace-nowrap text-[13.5px] font-semibold text-[color:var(--accent-text)] no-underline hover:underline`}>
+        <ArrowLabel>{rulesCopy.ways.bar}</ArrowLabel>
+        <PendingReporter href="/rules" />
       </Link>
     </div>
   );

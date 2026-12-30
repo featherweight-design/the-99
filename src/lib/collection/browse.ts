@@ -336,6 +336,11 @@ export type BrowseCard = {
    */
   wishlist?: { want: number | null; printingId?: string | null } | null;
   /**
+   * Wizards' rulings, newest day first, from card details only. Empty: Wizards has published none. Null: not known (the read
+   * failed, or the rulings have not been saved to this database), which draws no section rather than claim there are none.
+   */
+  rulings?: readonly { date: string; text: string }[] | null;
+  /**
    * The gate on the modal's `Find a deck for it →` door (swap tools, audit F3): the card can be
    * played in Commander, and the reader has at least one deck with a commander to play it in. Only
    * `loadCardDetail` sets them; absent reads as closed, so a specimen or a failed read draws no door.

@@ -32,6 +32,7 @@ import { HomeTableCard } from "../rule-zero/home-table-card";
 import { HomeRewards } from "../rewards/home-rewards";
 import type { RewardsState } from "../../lib/rewards/rule";
 import { HomeTrackerCard } from "./home-tracker-card";
+import { HomeRulesCard } from "./home-rules-card";
 import { HomeLogCard } from "../rule-zero/home-log-card";
 import type { HomeLogEntry } from "../../lib/social/rule-zero-log-home";
 import type { OpenTable } from "../../lib/social/rule-zero";
@@ -143,11 +144,18 @@ export function Dashboard(props: DashboardProps) {
   // Direction B, or null for Home as shipped. The lead leaves the list it heads (`splitLead`).
   const feed = props.feed ?? null;
   const lead = feed?.chosen ? feed.lead : null;
-  const idleTracker = props.trackerMarker ? (
-    <div className={`${lead ? "order-1 " : ""}empty:hidden min-[1180px]:order-none sm:max-w-[392px] xl:max-w-none`}>
-      <HomeTrackerCard marker={props.trackerMarker} show="idle" hideIdle={tables.length > 0} />
+  // The table's two tools: the idle tracker and Rules (rules R3), one row, two thirds and one third. The tracker's part goes
+  // when a game or a table is open; Rules stays, as one slim line.
+  const tools = (
+    <div className={`${lead ? "order-1 " : ""}group/tools flex flex-row gap-[10px] min-[1180px]:order-none sm:max-w-[392px] xl:max-w-none xl:gap-[11px]`}>
+      {props.trackerMarker ? (
+        <div className="min-w-0 flex-[2] empty:hidden">
+          <HomeTrackerCard marker={props.trackerMarker} show="idle" hideIdle={tables.length > 0} />
+        </div>
+      ) : null}
+      <div className="min-w-0 flex-1"><HomeRulesCard /></div>
     </div>
-  ) : null;
+  );
   // A quieter Home: fewer than two cards head the main column (an open table, a game to log, the lead story). What's new
   // then sits in the main column after the resume block (Pick up where you left off), in its wide rows, and the rail keeps Commitments and Friends. Two or more,
   // and the main column is long enough on its own: What's new tops the rail (tool-discovery R8). Decided when Home loads, so
@@ -292,7 +300,7 @@ export function Dashboard(props: DashboardProps) {
           )}
           {/* Rule 0's cards, then the credits and the signature ask, then the lead (Q10 A): things that run out come first. */}
           {/* The idle card never runs out, so it follows the lead story; with no story it is the top of the column (C2b). */}
-          {props.trackerMarker && !lead ? idleTracker : null}
+          {!lead ? tools : null}
           {props.searchUserId && !props.noCards ? <HomeSearchPanel userId={props.searchUserId} foot={props.welcome} /> : props.welcome}
           {props.signature}
           {/* Direction B: the lead story where Ready to build stood, which leaves Home. */}
@@ -302,7 +310,7 @@ export function Dashboard(props: DashboardProps) {
             // At zero cards it ranks nothing and leaves on its own (S12: absent, not empty).
             props.ready && <ReadyToBuild ready={props.ready} inUse={props.inUse} />
           )}
-          {props.trackerMarker && lead ? idleTracker : null}
+          {lead ? tools : null}
           {/* Sliced here rather than inside the section, so the section draws
               what it is handed and the ordering stays testable without a DOM.
               `decks.length` rides alongside as the footer's total — the figure

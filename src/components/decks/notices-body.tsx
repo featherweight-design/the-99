@@ -122,9 +122,9 @@ export function NoticesBody({
               )}
             </ul>
             {g.group === "rules" && (
-              <Link data-notice-rules-link href="/about/rules" className="mt-[2px] self-start text-[13px] font-semibold text-[color:var(--accent-text)] no-underline hover:underline">
+              <Link data-notice-rules-link href="/rules?tab=changes" className="mt-[2px] self-start text-[13px] font-semibold text-[color:var(--accent-text)] no-underline hover:underline">
                 {rulesPageCopy.noticeLink} →
-                <PendingReporter href="/about/rules" />
+                <PendingReporter href="/rules?tab=changes" />
               </Link>
             )}
             {/* Under the LAST legality group, whatever follows it (NS:123,126; CV:174). */}

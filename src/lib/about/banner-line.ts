@@ -18,7 +18,7 @@ export type AboutLaunch = {
   href: string;
   /**
    * No page visit answers it, so the Show me press does: a unit that names its own destination outside About, or the
-   * rules launch, which only Home answers though it opens `/about/rules`.
+   * rules launch, which only Home answers though it opens `/rules`.
    */
   leavesAbout: boolean;
   /** The nav glyph of the page Show me opens (Shopping uses Decks'), or null for a rule, which keeps the diamond mark. */
