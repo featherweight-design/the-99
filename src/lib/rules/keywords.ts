@@ -48,19 +48,31 @@ export const KEYWORDS: readonly Keyword[] = [
 ];
 const BY = new Map(KEYWORDS.map((x) => [x.name.toLowerCase(), x]));
 
+// Words any reminder text may hold, so sharing them proves nothing.
+const COMMON = new Set("a an and as be can creature for if in it its may of on or permanent spell ability target that the this to with you your".split(" "));
+const telling = (text: string) => new Set((text.toLowerCase().replace(/\{[^}]*\}/g, " ").match(/[a-z']+/g) ?? []).filter((w) => !COMMON.has(w)));
+/** How much of a keyword's own definition a card's text in parentheses says, from 0 to 1. */
+function said(text: string, k: Keyword): number {
+  const held = [...telling(k.text)];
+  const words = telling(text);
+  return held.filter((w) => words.has(w)).length / held.length;
+}
+/** Whether that text explains this keyword alone, and not a mana symbol or (also) another keyword the card has. */
+const explains = (text: string, k: Keyword, all: readonly Keyword[]) => said(text, k) >= 0.25 && !all.some((o) => o !== k && said(text, o) >= 0.75);
+
 /**
  * The keywords a card has that we hold a definition for, in the order they stand on the card. The card's own printed
  * reminder text wins, because it carries this card's cost or number. An ability word (Landfall) has no definition in the
  * rules, so it is never one of these.
  */
 export function keywordsOnCard(names: readonly string[], oracleText: string): Keyword[] {
-  return names
-    .flatMap((n) => BY.get(n.toLowerCase()) ?? [])
+  const all = names.flatMap((n) => BY.get(n.toLowerCase()) ?? []);
+  return all
     .map((x) => {
       const word = x.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       const at = oracleText.search(new RegExp(`\\b${word}\\b`, "i"));
-      // "Ward {3} (…)" and "Ward—Pay 3 life. (…)"; never across a comma, where the text belongs to the next keyword.
-      const own = new RegExp(`\\b${word}\\b[^,.\\n(]*\\.?\\s?\\(([^)]+)\\)`, "i").exec(oracleText)?.[1];
+      // "Ward {3} (…)" and "Ward—Pay 3 life. (…)"; never across a comma or a semicolon, where the text belongs to the next keyword.
+      const own = [...oracleText.matchAll(new RegExp(`\\b${word}\\b[^,;.\\n(]*\\.?\\s?\\(([^)]+)\\)`, "gi"))].map((m) => m[1]).find((t) => explains(t, x, all));
       return { at: at < 0 ? Infinity : at, k: own ? { name: x.name, rule: x.rule, text: own } : x };
     })
     .sort((a, b) => (a.at === b.at ? 0 : a.at - b.at))
