@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { aiUseCopy as c } from "../../lib/copy/ai-use";
 import { PendingReporter } from "../shell/pending-reporter";
 
@@ -19,6 +19,17 @@ export function AiMark() {
  * own result carries no icon (Hugh, 2026-12-22).
  */
 export function AiLabel({ tools = false, className = "" }: { tools?: boolean; className?: string }) {
+  const words = tools ? c.tools : c.line;
+  return <LinkTip testid="ai-label" name={words} words={words} href={c.href} link={c.link} className={className} mark={<AiMark />} />;
+}
+
+/** An ⓘ whose tip holds a link. The same tip as `AiLabel`'s, with the ring every other ⓘ in the app has. */
+export function InfoLinkTip({ name, words, href, link, className = "" }: { name: string; words: ReactNode; href: string; link: string; className?: string }) {
+  return <LinkTip testid="info-link-tip" name={name} words={words} href={href} link={link} className={className} wide
+    mark={<span aria-hidden="true" className="flex size-[18px] items-center justify-center rounded-full border border-solid border-[color:var(--fg-faint)] font-mono text-[10.5px]">i</span>} />;
+}
+
+function LinkTip({ testid, name, words, href, link, mark, wide = false, className }: { testid: string; name: string; words: ReactNode; href: string; link: string; mark: ReactNode; wide?: boolean; className: string }) {
   const [hover, setHover] = useState(false);
   const [pinned, setPinned] = useState(false);
   const open = hover || pinned;
@@ -63,11 +74,10 @@ export function AiLabel({ tools = false, className = "" }: { tools?: boolean; cl
     document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
   }, [open]);
-  const words = tools ? c.tools : c.line;
   return (
     <span
       ref={box}
-      data-testid="ai-label"
+      data-testid={testid}
       className={`relative inline-flex flex-none align-middle font-sans font-normal normal-case tracking-normal ${className}`}
       onPointerEnter={(e) => { if (e.pointerType === "mouse") setHover(true); }}
       onPointerLeave={(e) => { if (e.pointerType === "mouse") setHover(false); }}
@@ -76,20 +86,20 @@ export function AiLabel({ tools = false, className = "" }: { tools?: boolean; cl
       <button
         ref={button}
         type="button"
-        aria-label={words}
+        aria-label={name}
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={() => { setPinned(!pinned); if (pinned) setHover(false); }}
         className={`relative inline-flex cursor-pointer items-center rounded-[4px] after:absolute after:-inset-x-[12px] after:-inset-y-[13px] after:content-[''] hover:text-[color:var(--fg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] ${open ? "text-[color:var(--fg)]" : "text-[color:var(--fg-muted)]"}`}
       >
-        <AiMark />
+        {mark}
       </button>
       {open && (
         // The 8px between the icon and the box is part of it, so the pointer can cross to the link.
         <span id={id} ref={pop} popover="manual" className="fixed inset-auto m-0 overflow-visible border-0 bg-transparent p-0 py-[8px]">
-          <span className="block w-[250px] rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--elevated)] px-[14px] py-[12px] text-left text-[13px] leading-[1.5] text-[color:var(--fg-body)] shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
+          <span className={(wide ? "w-[300px]" : "w-[250px]") + " block rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--elevated)] px-[14px] py-[12px] text-left text-[13px] leading-[1.5] text-[color:var(--fg-body)] shadow-[0_8px_24px_rgba(0,0,0,0.45)]"}>
             {words}
-            <Link href={c.href} className="block w-fit whitespace-nowrap text-[color:var(--accent-text)] underline underline-offset-2">{c.link}<PendingReporter href={c.href} /></Link>
+            <Link href={href} className={(wide ? "mt-[4px] " : "") + "block w-fit whitespace-nowrap text-[color:var(--accent-text)] underline underline-offset-2"}>{link}<PendingReporter href={href} /></Link>
           </span>
         </span>
       )}

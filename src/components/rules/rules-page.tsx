@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { rulesCopy } from "../../lib/copy/rules";
 import { mirrorUrl } from "../../lib/url/mirror";
 import { Keywords } from "./keywords-box";
+import { InfoLinkTip } from "../ui/ai-label";
 import { SegmentedSwitch } from "../ui/segmented-switch";
 
 const copy = rulesCopy.page;
@@ -20,7 +21,10 @@ export function RulesPage({ changes, start = "keywords" }: { changes: ReactNode;
     <div className="flex flex-col pb-[32px] md:px-[30px]">
       <div className="w-full max-w-[920px]">
         <header className="flex flex-col gap-[6px] px-[16px] pt-[18px] md:px-0 md:pt-[30px]">
-          <h1 className="m-0 font-display text-[27px] font-semibold text-[color:var(--fg)] md:text-[34px] md:tracking-[0.01em]">{copy.title}</h1>
+          <div className="flex items-center gap-[10px]">
+            <h1 className="m-0 font-display text-[27px] font-semibold text-[color:var(--fg)] md:text-[34px] md:tracking-[0.01em]">{copy.title}</h1>
+            <InfoLinkTip name={copy.ai.aria} href="/ai" link={copy.ai.link} words={<><strong className="mb-[4px] block font-semibold text-[color:var(--fg)]">{copy.ai.lead}</strong>{copy.ai.text}</>} />
+          </div>
           <p className="m-0 text-[14.5px] leading-[1.5] text-[color:var(--fg-body)] [text-wrap:balance]">{copy.line}</p>
         </header>
         <div className="flex flex-col gap-[16px] px-[16px] pt-[16px] md:px-0 md:pt-[20px]">
