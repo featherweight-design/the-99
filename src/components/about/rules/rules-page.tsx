@@ -11,6 +11,9 @@ import { PendingReporter } from "../../shell/pending-reporter";
 import { formatDeckDate } from "../../../lib/decks/format";
 import { BracketMark } from "../../decks/bracket-mark";
 import { FindingMark } from "../../decks/finding-mark";
+import { CardDetailTrigger, toSibling } from "../../cards/card-detail-context";
+import { HoverPreviewProvider } from "../../decks/hover-preview";
+import type { RulesCards } from "../../../lib/rules-history/cards";
 import { RULES_CHANGES_LOG, RULES_IN_USE, rulesKindLabels, SCALE_NOW, rulesPageCopy as copy, type RulesChange } from "../../../lib/copy/rules-history";
 
 type B = 1 | 2 | 3 | 4 | 5;
@@ -56,7 +59,36 @@ const ARROW = <span aria-hidden className="font-mono text-[12px] text-[color:var
 const OLD = "text-[13px] text-[color:var(--fg-muted)] line-through decoration-[color:var(--fg-faint)]";
 const NEW = "text-[13px] font-semibold text-[color:var(--fg)]";
 
-function Moved({ m }: { m: NonNullable<RulesChange["moved"]> }) {
+const PILL = "inline-flex items-center gap-[6px] rounded-full border border-solid px-[10px] py-[4px] text-[12.5px] ";
+/** The pill as a press: the same pill, with a finger's reach to halfway across the 6px gap around it. */
+const PILL_PRESS = "relative text-left [font-family:inherit] [letter-spacing:inherit] [line-height:inherit] transition-colors hover:border-[color:var(--accent)] after:absolute after:-inset-[4px] after:content-[''] ";
+
+/** One list of cards that moved. Each opens its card details, paging this list; a name the catalog lacks stays text. */
+function MovedCards({ g, cards }: { g: NonNullable<NonNullable<RulesChange["moved"]>["cards"]>[number]; cards: RulesCards }) {
+  const siblings = g.names.flatMap((n) => (cards[n] ? [toSibling(cards[n])] : []));
+  const look = g.list === "left" || g.list === "stayBanned"
+    ? "border-[color:var(--border)] text-[color:var(--fg-muted)]"
+    : "border-[color:var(--border-strong)] bg-[color:var(--surface-raised,var(--surface))] text-[color:var(--fg)]";
+  return (
+    <ul className="m-0 flex list-none flex-wrap gap-[6px] p-0">
+      {g.names.map((n) => {
+        const card = cards[n];
+        const inner = <>{(g.list === "joined" || g.list === "left") && <FindingMark id="gameChangers" />}{n}</>;
+        return card ? (
+          <li key={n} className="flex">
+            <CardDetailTrigger oracleId={card.oracleId} name={n} siblings={siblings} imageUri={card.imageUri} preview className={PILL + PILL_PRESS + look} style={{ padding: "4px 10px" }}>
+              {inner}
+            </CardDetailTrigger>
+          </li>
+        ) : (
+          <li key={n} className={PILL + look}>{inner}</li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Moved({ m, cards }: { m: NonNullable<RulesChange["moved"]>; cards: RulesCards }) {
   return (
     <div className="flex flex-col gap-[14px] px-[14px] pt-[14px] md:px-[16px]">
       {m.renames && (
@@ -93,22 +125,7 @@ function Moved({ m }: { m: NonNullable<RulesChange["moved"]> }) {
       {m.cards?.map((g) => (
         <div key={g.list} className="flex flex-col gap-[8px]">
           <h4 className={LABEL}>{copy.lists[g.list]} · {g.names.length}</h4>
-          <ul className="m-0 flex list-none flex-wrap gap-[6px] p-0">
-            {g.names.map((n) => (
-              <li
-                key={n}
-                className={
-                  "inline-flex items-center gap-[6px] rounded-full border border-solid px-[10px] py-[4px] text-[12.5px] "
-                  + (g.list === "left" || g.list === "stayBanned"
-                    ? "border-[color:var(--border)] text-[color:var(--fg-muted)]"
-                    : "border-[color:var(--border-strong)] bg-[color:var(--surface-raised,var(--surface))] text-[color:var(--fg)]")
-                }
-              >
-                {(g.list === "joined" || g.list === "left") && <FindingMark id="gameChangers" />}
-                {n}
-              </li>
-            ))}
-          </ul>
+          <MovedCards g={g} cards={cards} />
         </div>
       ))}
     </div>
@@ -152,7 +169,7 @@ function Checks({ items }: { items: readonly string[] }) {
   );
 }
 
-function Change({ c, moves }: { c: RulesChange; moves?: readonly RulesDeckMove[] }) {
+function Change({ c, moves, cards }: { c: RulesChange; moves?: readonly RulesDeckMove[]; cards: RulesCards }) {
   const split = c.app.length > 0 && c.wizards.length > 0;
   return (
     <DeckBox id={anchorOf(c)} data-rules-change={c.date}>
@@ -162,7 +179,7 @@ function Change({ c, moves }: { c: RulesChange; moves?: readonly RulesDeckMove[]
         aside={<span className="flex-none font-mono text-[11px] tracking-[.06em] text-[color:var(--fg-muted)] md:hidden">{day(c.date)}</span>}
       />
       {moves && <YourDecks moves={moves} />}
-      {c.moved && <Moved m={c.moved} />}
+      {c.moved && <Moved m={c.moved} cards={cards} />}
       <div className={`grid gap-[16px] px-[14px] py-[14px] md:px-[16px] ${split ? "md:grid-cols-2 md:gap-[28px]" : ""}`}>
         {c.wizards.length > 0 && (
           <div className="flex flex-col gap-[8px]">
@@ -190,7 +207,7 @@ function Change({ c, moves }: { c: RulesChange; moves?: readonly RulesDeckMove[]
 }
 
 /** One step on the timeline: the date node on the spine, the change box beside it. */
-function Step({ c, moves, last }: { c: RulesChange; moves?: readonly RulesDeckMove[]; last: boolean }) {
+function Step({ c, moves, cards, last }: { c: RulesChange; moves?: readonly RulesDeckMove[]; cards: RulesCards; last: boolean }) {
   return (
     <li className="relative grid grid-cols-1 md:grid-cols-[112px_1fr] md:gap-x-[20px]">
       <div className="relative hidden flex-col items-end md:flex">
@@ -198,7 +215,7 @@ function Step({ c, moves, last }: { c: RulesChange; moves?: readonly RulesDeckMo
         <span className="block whitespace-nowrap pt-[48px] pr-[22px] text-right font-mono text-[11px] leading-[1.3] tracking-[.04em] text-[color:var(--fg-muted)] md:block">{day(c.date)}</span>
         <span aria-hidden className={`absolute top-[50px] right-[1px] h-[11px] w-[11px] rotate-45 border border-solid border-[color:var(--accent)] ${c.since ? "bg-[color:var(--accent)]" : "bg-[color:var(--bg)]"}`} />
       </div>
-      <div className="min-w-0 pb-[14px]"><Change c={c} moves={moves} /></div>
+      <div className="min-w-0 pb-[14px]"><Change c={c} moves={moves} cards={cards} /></div>
     </li>
   );
 }
@@ -231,23 +248,26 @@ function Scale() {
   );
 }
 
-/** Every bracket and ban change (was the whole of `/about/rules`), now a tab of the Rules page. */
-export function RulesChanges({ moves }: { moves?: readonly RulesDeckMove[] } = {}) {
+const NO_CARDS: RulesCards = {};
+
+/** Every bracket and ban change (was the whole of `/about/rules`), now a tab of the Rules page. `cards` makes each card
+ *  named here open its details, and needs a `CardDetailProvider` around it; without it the names are text. */
+export function RulesChanges({ moves, cards = NO_CARDS }: { moves?: readonly RulesDeckMove[]; cards?: RulesCards } = {}) {
   const followed = RULES_CHANGES_LOG.filter((c) => c.since !== null);
   const before = RULES_CHANGES_LOG.filter((c) => c.since === null);
   return (
-    <div className="flex flex-col gap-[14px]">
+    <HoverPreviewProvider className="flex flex-col gap-[14px]">
       <p className="m-0 text-[14.5px] leading-[1.5] text-[color:var(--fg-body)] [text-wrap:balance]">{copy.line}</p>
       <Scale />
       <h2 className={`${LABEL} mt-[10px]`}>{copy.changes}</h2>
       <ol className="m-0 list-none p-0">
-        {followed.map((c, i) => <Step key={c.date + c.kind} c={c} moves={i === 0 ? moves : undefined} last={false} />)}
+        {followed.map((c, i) => <Step key={c.date + c.kind} c={c} cards={cards} moves={i === 0 ? moves : undefined} last={false} />)}
       </ol>
       <h2 className={`${LABEL} mt-[2px] md:pl-[132px]`}>{copy.before}</h2>
       <ol className="m-0 list-none p-0">
-        {before.map((c, i) => <Step key={c.date + c.kind} c={c} last={i === before.length - 1} />)}
+        {before.map((c, i) => <Step key={c.date + c.kind} c={c} cards={cards} last={i === before.length - 1} />)}
       </ol>
-    </div>
+    </HoverPreviewProvider>
   );
 }
 

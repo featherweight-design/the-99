@@ -3,9 +3,11 @@
 // About's index row, Home's banner line when the rules move, and the deck notices' Bracket rules group. Signed in only.
 import { requireUserId } from "../../lib/auth";
 import { RulesChanges, type RulesDeckMove } from "../../components/about/rules/rules-page";
+import { CardDetailProvider } from "../../components/cards/card-detail-provider";
 import { RulesPage } from "../../components/rules/rules-page";
 import { requestFlags } from "../../lib/flags/request";
 import { stackGuideEnabled } from "../../lib/rules/stack-flag";
+import { readRulesCards, type RulesCards } from "../../lib/rules-history/cards";
 import { readRulesMoves } from "../../lib/rules-history/moves";
 import { reportSurvived } from "../../lib/sentry/survived";
 
@@ -15,14 +17,23 @@ export default async function RulesRoute({ searchParams }: { searchParams: Promi
   const start = tab === "changes" ? "changes" : tab === "stack" && stack ? "stack" : "keywords";
   // The reader's decks the Dec 14, 2026 rules moved (P4). Unreadable, or not re-read yet, the box is left off rather than
   // drawn as "none moved".
-  let moves: RulesDeckMove[] | undefined;
-  try {
-    moves = await readRulesMoves(userId);
-  } catch (error) {
+  const movesRead = readRulesMoves(userId).catch((error: unknown): RulesDeckMove[] | undefined => {
     reportSurvived("rules.moved-decks", error);
     console.error("rules: the moved decks could not be read", error instanceof Error ? error.message : "");
-  }
+    return undefined;
+  });
+  // The cards the changes name, so each opens its card details. Unreadable, their names stay as text.
+  const cardsRead = readRulesCards().catch((error: unknown): RulesCards | undefined => {
+    reportSurvived("rules.cards", error);
+    console.error("rules: the cards could not be read", error instanceof Error ? error.message : "");
+    return undefined;
+  });
+  const [moves, cards] = await Promise.all([movesRead, cardsRead]);
   // A visit here does not answer Home's rules line: only the ✕ or Show me on Home does (`rules-launch.ts`). Keyed, so a link
   // to the other tab from this page opens it.
-  return <RulesPage key={start} start={start} stack={stack} changes={<RulesChanges moves={moves} />} />;
+  return (
+    <CardDetailProvider>
+      <RulesPage key={start} start={start} stack={stack} changes={<RulesChanges moves={moves} cards={cards} />} />
+    </CardDetailProvider>
+  );
 }
