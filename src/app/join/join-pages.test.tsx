@@ -75,6 +75,7 @@ describe("what a pasted /join link shows", () => {
     expect(personal.title).toBe(publicPagesCopy.linkPreview.inviteTitle);
     expect(personal.images[0].url).toBe("/link-preview/home.jpg");
     expect(m.readJoin).not.toHaveBeenCalled();
+    expect(m.readFlyerJoin).not.toHaveBeenCalled();
   });
 });
 

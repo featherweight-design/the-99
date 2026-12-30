@@ -30,7 +30,7 @@ export function publicCardKey(generation: string, hex: string, deployment: strin
 
 /**
  * The link-preview image's key (`opengraph-image.tsx`, F3 PR 2b): the same parts as the read's, under its own name, so a
- * catalog refresh or a new build retires a card's PNG exactly when it retires the card.
+ * catalog refresh or a new build retires a card's picture exactly when it retires the card.
  */
 export function publicCardImageKey(generation: string, hex: string, deployment: string = DEPLOYMENT_ID): string[] {
   return ["public-card-image", ...publicCardKey(generation, hex, deployment).slice(1)];

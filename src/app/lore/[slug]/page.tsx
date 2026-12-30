@@ -8,6 +8,7 @@ import { LoreArtistCount, LoreOwned } from "../../../components/lore/lore-yours"
 import { loreCopy } from "../../../lib/copy/lore";
 import { resolveFlags } from "../../../lib/flags/snapshot";
 import { loreEnabled } from "../../../lib/lore/flag";
+import { HOME_PICTURE } from "../../../lib/og/link-preview";
 import { loadLorePiece } from "../../../lib/public/lore";
 import { observeAnonymousHit } from "../../../lib/rate/anon";
 
@@ -28,13 +29,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!piece) return {};
   const title = loreCopy.pageTitle(piece.title);
   const url = `/lore/${slug}`;
-  const images = piece.card?.art ? [{ url: piece.card.art }] : undefined;
+  const images = [piece.card?.art ? { url: piece.card.art } : HOME_PICTURE];
   return {
     title,
     description: piece.hook || undefined,
     alternates: { canonical: url },
     openGraph: { title, description: piece.hook || undefined, url, type: "article", images },
-    twitter: { card: "summary_large_image", title, description: piece.hook || undefined },
+    twitter: { card: "summary_large_image", title, description: piece.hook || undefined, images },
   };
 }
 

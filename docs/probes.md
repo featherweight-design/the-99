@@ -3905,7 +3905,7 @@ ANTHROPIC_ADMIN_KEY`. With no key it prints `no_key: ANTHROPIC_ADMIN_KEY is not 
   A4 Sol Ring `6ad8011d3471`) and in `PROBE_COMMANDERS` (default the seven rows of `f3-commander-page.json`, under
   `/commander/`, whose `og:title` must end ` · Commander · The 99`) it proves the bare id and a wrong name part both 308 to one canonical address, that address
   answers 200 with the page's marker, `og:title`, `og:description`, `og:image` and `twitter:card` `summary_large_image`,
-  and the `og:image` answers 200 `image/png`. An unknown id (`PROBE_UNKNOWN`, default `000000000000`) answers 404 with the
+  and the `og:image` answers 200 `image/jpeg`. An unknown id (`PROBE_UNKNOWN`, default `000000000000`) answers 404 with the
   public not-found (C3) in its payload with no card or commander page, under both prefixes, and no `View decks` in the drawn markup (the 404 is an empty shell the browser draws, so `Back home` itself is proved by the contact sheet's C3 row in a real browser, not here), and its image a bare 404. No response may carry
   `Set-Cookie`. Exits 1 on any failure, after a summary.
 

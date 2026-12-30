@@ -40,7 +40,7 @@ export function cutAtWord(text: string, max: number = DESCRIPTION_MAX): string {
 
 /**
  * The description: the type line, then the rules text, cut at a word near 155 characters. Both faces' text, the second
- * after a ` // `; line breaks become spaces. Symbols stay as the catalog writes them (`{T}`), which reads as plain text.
+ * after a ` // `; line breaks become spaces. Symbols become words or plain letters (`symbolsAsText`).
  */
 export function cardDescription(card: Pick<PublicCard, "faces" | "typeLine" | "oracleText">): string {
   const type = previewTypeLine(card);

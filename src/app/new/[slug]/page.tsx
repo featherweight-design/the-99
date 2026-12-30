@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!post) return {};
   const { title, hook: description } = post.copy;
   const url = newsHref(post);
-  return { metadataBase: siteOrigin(), title, description, alternates: { canonical: url }, openGraph: { title, description, url, type: "article", images: [post.art] } };
+  return { metadataBase: siteOrigin(), title, description, alternates: { canonical: url }, openGraph: { title, description, url, type: "article", images: [post.art] }, twitter: { card: "summary_large_image", title, description, images: [post.art] } };
 }
 
 /** The reader's decks with strategies waiting. The page stands without them, so a failed read draws none. */
