@@ -18,4 +18,4 @@ The handoff can be built. The data exists: `printings.rarity`, `sets.icon_svg_ur
 
 ## Design round-trip needed
 
-The set symbol on the Review list's lines (README, Not drawn yet). It does not block the rest.
+None. The set symbol on the Review list's lines was drawn and approved on 2026-12-31 (README).
