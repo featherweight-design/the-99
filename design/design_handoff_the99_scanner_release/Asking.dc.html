@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>When it asks</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Chakra+Petch:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:930px;min-height:1120px;box-sizing:border-box;padding:48px 56px 64px;background:#0A0B0F;font-family:'IBM Plex Sans',sans-serif;color:#E6E8F0;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<h1 style="margin:0;font:700 30px 'Chakra Petch',sans-serif;color:#E6E8F0">When it asks</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#B1B6C7;max-width:1300px">Questions stay put too. Today &ldquo;Not sure&rdquo; can disappear when the camera loses focus.</p>
+</div><div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap"><figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Not sure</p></div>
+<img src="art/notsure.webp" alt="Not sure" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">Stays until you answer or the card leaves the frame.</figcaption>
+</figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px;width:390px;flex:none">
+<div style="display:flex;gap:8px;align-items:center"><p style="margin:0;font:600 14px 'IBM Plex Sans',sans-serif;color:#E6E8F0">Choosing a printing in Normal</p></div>
+<img src="art/choose.webp" alt="Choosing a printing in Normal" style="width:390px;height:844px;display:block;border-radius:14px;border:1px solid #262A35">
+<figcaption style="margin:0;font-size:13px;line-height:1.55;color:#959AAD">The price follows the printing you select.</figcaption>
+</figure></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":930,"height":1120}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
