@@ -6,16 +6,23 @@ import { DEFAULT_RANGE, newCardsHref, NEW_CARDS_PATH, parseRange } from "./range
 import { newCardsEnabled } from "./flag";
 
 const free = { owned: 1, claims: [] } as unknown as Availability;
+const NOW = Date.UTC(2027, 1, 10);
+const ago = (days: number) => NOW - days * 86_400_000;
 
 describe("newCardsLine", () => {
   it("counts the free cards and keeps the newest arrival among them", () => {
     expect(availabilityState(free)).toBe("free");
     const availability = new Map([["a", free], ["b", free]]);
-    expect(newCardsLine([{ id: "a", at: 5 }, { id: "b", at: 9 }, { id: "taken", at: 20 }], availability)).toEqual({ cards: 2, newest: 9 });
+    const arrivals = [{ id: "a", at: ago(5) }, { id: "b", at: ago(3) }, { id: "gone", at: ago(1) }, { id: "a", at: ago(60) }];
+    expect(newCardsLine(arrivals, availability, NOW)).toEqual({ cards: 2, newest: ago(3), range: "30" });
+  });
+
+  it("reaches back 90 days when nothing newer is free", () => {
+    expect(newCardsLine([{ id: "a", at: ago(45) }], new Map([["a", free]]), NOW)).toEqual({ cards: 1, newest: ago(45), range: "90" });
   });
 
   it("is no line at all with nothing free", () => {
-    expect(newCardsLine([{ id: "a", at: 5 }], new Map())).toBeNull();
+    expect(newCardsLine([{ id: "a", at: ago(5) }], new Map(), NOW)).toBeNull();
   });
 });
 

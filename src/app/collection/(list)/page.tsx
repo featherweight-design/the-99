@@ -28,7 +28,6 @@ import { loadFindADeckState } from "../../../lib/collection/find-a-deck";
 import { loadNewArrivals } from "../../../lib/new-cards/arrivals";
 import { newCardsEnabled } from "../../../lib/new-cards/flag";
 import { newCardsLine } from "../../../lib/new-cards/line";
-import { DEFAULT_RANGE } from "../../../lib/new-cards/range";
 import { CollectionZero } from "../../../components/collection/collection-zero";
 import { requestFlags } from "../../../lib/flags/request";
 import { readerStoreForPage } from "../../../lib/stores/preference";
@@ -91,16 +90,16 @@ export default async function CollectionPage({
       reportSurvived("collection.find-a-deck", error);
       return null;
     }),
-    // The cards that arrived in the last 30 days, for the line that opens Decks for your new cards. Quiet failure: no line.
+    // The cards that arrived in the last 90 days, for the line that opens Decks for your new cards. Quiet failure: no line.
     newCardsEnabled(env)
-      ? perf.timed("newCards", () => loadNewArrivals(userId, DEFAULT_RANGE)).catch((error) => {
+      ? perf.timed("newCards", () => loadNewArrivals(userId, "90")).catch((error) => {
           reportSurvived("collection.new-cards", error);
           return [];
         })
       : [],
   ]);
-  // Counted free by the availability the list draws, so the line and the In no deck filter agree. No deck, no line.
-  const newCards = availability && findADeck?.hasDeck ? newCardsLine(arrivals, availability) : null;
+  // Free by the availability the list draws, less any card a draft already lists. No deck, no line.
+  const newCards = availability && findADeck?.hasDeck ? newCardsLine(arrivals, availability, new Date().getTime()) : null;
 
   // Flattened onto the cards here: a Map cannot cross the server/client
   // boundary as a prop, and every consumer below wants one card's entry. Encoded

@@ -8,6 +8,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("../../../lib/auth", () => ({ requireUserId: async () => "user_1" }));
 vi.mock("../../../lib/flags/request", () => ({ requestFlags: async () => ({ NEW_CARDS_ENABLED: state.on ? "true" : "false" }) }));
 vi.mock("../../../lib/new-cards/read", () => ({ loadNewCards: vi.fn(async () => ({ all: 0 })) }));
+vi.mock("../../../lib/new-cards/placed", () => ({ loadPlaced: vi.fn(async () => ({ taken: [], parked: [] })) }));
 vi.mock("../../../lib/sentry/survived", () => ({ reportSurvived: vi.fn() }));
 vi.mock("../../../lib/decks/maybe", () => ({
   MAYBE_LIMIT: 3,
@@ -17,8 +18,9 @@ vi.mock("../../../lib/decks/maybe", () => ({
   unparkManyFor: vi.fn(async () => ({ ok: true, changed: true })),
 }));
 
-const { moveNewCards, readNewCards } = await import("./actions");
+const { moveNewCards, readNewCards, readPlaced } = await import("./actions");
 const { loadNewCards } = await import("../../../lib/new-cards/read");
+const { loadPlaced } = await import("../../../lib/new-cards/placed");
 const { reportSurvived } = await import("../../../lib/sentry/survived");
 const { parkFor, parkManyFor, unparkFor, unparkManyFor } = await import("../../../lib/decks/maybe");
 const { revalidatePath } = await import("next/cache");
@@ -43,6 +45,18 @@ describe("readNewCards", () => {
     vi.mocked(loadNewCards).mockRejectedValueOnce(new Error("down"));
     expect(await readNewCards("30")).toBeNull();
     expect(reportSurvived).toHaveBeenCalled();
+  });
+});
+
+describe("readPlaced", () => {
+  it("asks for the signed-in reader's cards, and says nothing for bad ids or the switch off", async () => {
+    expect(await readPlaced([A])).toEqual({ taken: [], parked: [] });
+    expect(loadPlaced).toHaveBeenCalledWith("user_1", [A]);
+    expect(await readPlaced(["a"])).toBeNull();
+    expect(await readPlaced([])).toBeNull();
+    state.on = false;
+    expect(await readPlaced([A])).toBeNull();
+    expect(loadPlaced).toHaveBeenCalledTimes(1);
   });
 });
 

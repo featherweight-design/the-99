@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shapeNewCards, SYNERGY_MIN, THEME_MIN, type ShapeCard, type ShapeDeck } from "./shape";
+import { shapeNewCards, SYNERGY_MIN, THEME_MIN, withPlaced, type ShapeCard, type ShapeDeck } from "./shape";
 
 const card = (id: string, colors: string[] = ["R"]): ShapeCard => ({ id, name: id, image: null, colors });
 const deck = (id: string, identity: string[] = ["R"]): ShapeDeck => ({ id, name: id, commanders: ["Krenko, Mob Boss"], identity });
@@ -51,5 +51,22 @@ describe("shapeNewCards", () => {
     const read = shape({ cards: [card("a"), card("b")], leads: [lead("a", 50), lead("b", 70)] });
     expect(read.leads.map((l) => l.id)).toEqual(["b", "a"]);
     expect([read.rest, read.hasDeck]).toEqual([[], false]);
+  });
+});
+
+describe("withPlaced", () => {
+  const read = shape({
+    cards: [card("a"), card("b"), card("c"), card("d")], decks: [deck("one"), deck("two")],
+    synergy: grid({ one: { a: 0.4, b: 0.3 }, two: { c: 0.3 } }), parked: new Set(["one:a"]),
+  });
+
+  it("drops what a deck has taken, box and all, and reads the Maybeboards afresh", () => {
+    const next = withPlaced(read, { taken: ["c", "d"], parked: ["one:b"] }, new Set());
+    expect(next.decks.map((d) => [d.id, d.cards.map((c) => [c.id, c.parked])])).toEqual([["one", [["a", false], ["b", true]]]]);
+    expect([next.all, next.fit, next.rest]).toEqual([2, 2, []]);
+  });
+
+  it("keeps a card added on the page itself", () => {
+    expect(withPlaced(read, { taken: ["c"], parked: [] }, new Set(["c"])).fit).toBe(3);
   });
 });

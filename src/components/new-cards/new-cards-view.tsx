@@ -5,17 +5,17 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
-import { moveNewCards, readNewCards } from "../../app/collection/new-cards/actions";
+import { moveNewCards, readNewCards, readPlaced } from "../../app/collection/new-cards/actions";
 import { captureEngagement, captureToolEvent } from "../../lib/analytics/posthog";
 import { maybeCopy } from "../../lib/copy/maybe";
 import { newCardsCopy as copy } from "../../lib/copy/new-cards";
 import { swapToolsCopy } from "../../lib/copy/swap-tools";
-import { newCardsHref, type Range } from "../../lib/new-cards/range";
-import type { NewCardDeck, NewCardFace, NewCardLead, NewCardRow, NewCardsRead } from "../../lib/new-cards/shape";
+import { newCardsHref, parseRange, RANGE_PARAM, type Range } from "../../lib/new-cards/range";
+import { withPlaced, type NewCardDeck, type NewCardFace, type NewCardLead, type NewCardRow, type NewCardsRead } from "../../lib/new-cards/shape";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { addFromFits } from "../../lib/swaps/actions";
 import { mirrorUrl } from "../../lib/url/mirror";
-import { useCardDetailActions, useCardIntent } from "../cards/card-detail-context";
+import { useCardDetailActions, useCardDetailSelect, useCardIntent } from "../cards/card-detail-context";
 import { useAddCards } from "../collection/add-cards-host";
 import { FindADeckButton } from "../collection/find-a-deck-button";
 import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../decks/deck-box";
@@ -41,16 +41,18 @@ const FOOT = "flex-row! items-center justify-between py-[4px]! md:py-[6px]!";
 const DOTTED = "cursor-pointer border-0 bg-transparent p-0 text-left font-mono text-[10.5px] [border-bottom:1px_dotted_var(--accent)]";
 
 /**
- * This visit's presses, kept above the boxes. `parked` overlays what the server read; `sent` is what a box's last Send all
- * moved, which is all its Undo takes back.
+ * This visit's presses, kept above the boxes. `parked` overlays what the server read, and `saved` is what the server last
+ * answered for a square, which a refusal goes back to; `sent` is what a box's last Send all moved, which is all its Undo
+ * takes back.
  */
 type Acts = {
   added: ReadonlySet<string>;
   parked: ReadonlyMap<string, boolean>;
+  saved: ReadonlyMap<string, boolean>;
   sent: ReadonlyMap<string, readonly string[]>;
   errors: ReadonlyMap<string, string>;
 };
-const NO_ACTS: Acts = { added: new Set(), parked: new Map(), sent: new Map(), errors: new Map() };
+const NO_ACTS: Acts = { added: new Set(), parked: new Map(), saved: new Map(), sent: new Map(), errors: new Map() };
 const keyOf = (deckId: string, cardId: string) => `${deckId}:${cardId}`;
 const without = <K, V>(m: ReadonlyMap<K, V>, k: K) => { const next = new Map(m); next.delete(k); return next; };
 
@@ -58,13 +60,24 @@ const without = <K, V>(m: ReadonlyMap<K, V>, k: K) => { const next = new Map(m);
  * Every press here is Instant (`docs/agents/press-registry.md`): drawn at the press, the action behind it, and put back with
  * its reason under the row or the box's foot when refused. Next sends one page's actions in order, so a second press on the
  * same square always lands after the first; only the newest press on a square may put it back.
+ *
+ * The presses belong to one read (`visit`): a new one has them in it, so they start afresh. `onWrite` hears each that landed.
  */
-function useNewCardActs() {
+function useNewCardActs(visit: number, onWrite: () => void) {
   const [acts, setActs] = useState<Acts>(NO_ACTS);
+  const [of, setOf] = useState(visit);
+  if (of !== visit) {
+    setOf(visit);
+    setActs(NO_ACTS);
+  }
   const newest = useRef(new Map<string, number>());
+  /** Presses made, and presses still out: a check of what has been placed may only be believed when neither moved under it. */
+  const presses = useRef({ made: 0, out: 0 });
 
   const add = useCallback(async (deckId: string, cardId: string) => {
     const key = keyOf(deckId, cardId);
+    presses.current.made++;
+    presses.current.out++;
     setActs((a) => ({ ...a, added: new Set(a.added).add(key), errors: without(a.errors, key) }));
     const back = (message: string) => setActs((a) => {
       const added = new Set(a.added);
@@ -73,12 +86,15 @@ function useNewCardActs() {
     });
     try {
       const r = await addFromFits(deckId, cardId);
-      if (!r.ok) back(r.message);
+      if (r.ok) onWrite();
+      else back(r.message);
     } catch (e) {
       captureClientError("new-cards.add", e);
       back(copy.addFailed);
+    } finally {
+      presses.current.out--;
     }
-  }, []);
+  }, [onWrite]);
 
   /** `all` is a box's Send all or its Undo, whose refusal shows at the box's foot. */
   const move = useCallback(async (deckId: string, cardIds: readonly string[], to: boolean, all = false) => {
@@ -89,36 +105,47 @@ function useNewCardActs() {
       newest.current.set(key, n);
       return [key, n] as const;
     }));
-    const put = (a: Acts, value: boolean, still: (key: string) => boolean) => {
-      const parked = new Map(a.parked);
-      for (const key of turn.keys()) if (still(key)) parked.set(key, value);
-      return parked;
-    };
+    presses.current.made++;
+    presses.current.out++;
     setActs((a) => ({
       ...a,
-      parked: put(a, to, () => true),
+      parked: new Map([...a.parked, ...[...turn.keys()].map((key) => [key, to] as const)]),
       sent: all ? (to ? new Map(a.sent).set(deckId, cardIds) : without(a.sent, deckId)) : a.sent,
       errors: without(a.errors, errorKey),
     }));
-    const back = (message: string) => setActs((a) => ({
-      ...a,
-      parked: put(a, !to, (key) => newest.current.get(key) === turn.get(key)),
-      sent: all ? (to ? without(a.sent, deckId) : new Map(a.sent).set(deckId, cardIds)) : a.sent,
-      errors: new Map(a.errors).set(errorKey, message),
-    }));
+    const back = (message: string) => setActs((a) => {
+      const parked = new Map(a.parked);
+      for (const [key, n] of turn) {
+        if (newest.current.get(key) !== n) continue;
+        const saved = a.saved.get(key);
+        if (saved === undefined) parked.delete(key);
+        else parked.set(key, saved);
+      }
+      return {
+        ...a,
+        parked,
+        sent: all ? (to ? without(a.sent, deckId) : new Map(a.sent).set(deckId, cardIds)) : a.sent,
+        errors: new Map(a.errors).set(errorKey, message),
+      };
+    });
     const fallback = cardIds.length > 1 ? maybeCopy.error.fallbackMany : maybeCopy.error.fallback;
     try {
       const r = await moveNewCards(deckId, [...cardIds], to);
-      if (!r.ok) back(r.message === maybeCopy.error.fallback ? fallback : r.message);
-      else if (to) captureEngagement("feature_used", { feature: "maybeboard" });
+      if (!r.ok) return back(r.message === maybeCopy.error.fallback ? fallback : r.message);
+      setActs((a) => ({ ...a, saved: new Map([...a.saved, ...[...turn.keys()].map((key) => [key, to] as const)]) }));
+      onWrite();
+      if (to) captureEngagement("feature_used", { feature: "maybeboard" });
     } catch (e) {
       captureClientError("new-cards.maybe", e);
       back(fallback);
+    } finally {
+      presses.current.out--;
     }
-  }, []);
+  }, [onWrite]);
 
-  const clear = useCallback(() => setActs(NO_ACTS), []);
-  return { acts, add, move, clear };
+  /** The Maybeboards as just read again: their squares are the truth, and nothing here overlays them. */
+  const settle = useCallback(() => setActs((a) => ({ ...a, parked: new Map(), saved: new Map() })), []);
+  return { acts, add, move, settle, presses };
 }
 type Press = Pick<ReturnType<typeof useNewCardActs>, "acts" | "add" | "move">;
 
@@ -196,7 +223,7 @@ function Row({ card, deck, press }: { card: NewCardRow; deck: NewCardDeck; press
           ) : r.kind === "theme" ? (
             fits.reasonTheme(r.n, typeof r.theme === "string" ? fits.themeWord[r.theme] : r.theme.type)
           ) : (
-            copy.plays(deck.commanders.map((c) => c.split(",")[0]).join(" & "))
+            copy.plays(deck.commanders.join(" and "))
           )}
         </span>
         {card.more > 0 ? (
@@ -247,13 +274,14 @@ function DeckGroup({ deck, wide, press }: { deck: NewCardDeck; wide: boolean; pr
   const anyParked = deck.cards.some(parkedNow);
   const error = acts.errors.get(deck.id);
 
-  // Send all gives way to its Undo and back; the focus of whoever pressed goes with it.
+  // Send all gives way to its Undo, and a refusal brings it back; the focus of whoever pressed goes with it, unless they
+  // have moved it on themself.
   const pressed = useRef(false);
   const place = useRef<HTMLButtonElement | null>(null);
   const undoing = waiting.length === 0 && sent !== undefined;
   useEffect(() => {
-    if (pressed.current) place.current?.focus({ preventScroll: true });
-    pressed.current = false;
+    const lost = document.activeElement === null || document.activeElement === document.body;
+    if (pressed.current && lost) place.current?.focus({ preventScroll: true });
   }, [undoing]);
 
   const send = waiting.length > 0 ? (
@@ -329,18 +357,18 @@ function Rest({ cards, open: startOpen, canFind }: { cards: readonly NewCardFace
   const { open } = useCardDetailActions();
   const [folded, setFolded] = useState(!startOpen);
   const [shown, setShown] = useState(SHOWN);
-  const list = useRevealFocus(shown > SHOWN, "button");
+  const list = useRevealFocus(shown > SHOWN, "[data-card-name]");
   // Past the first press the grid grows as its end comes near, so hundreds of pictures are not asked for at once.
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = end.current;
-    if (!el || shown <= SHOWN || shown >= cards.length) return;
+    if (folded || !el || shown <= SHOWN || shown >= cards.length) return;
     const seen = new IntersectionObserver((entries) => {
       if (entries.some((e) => e.isIntersecting)) setShown((n) => n + REST_STEP);
     }, { rootMargin: "600px" });
     seen.observe(el);
     return () => seen.disconnect();
-  }, [shown, cards.length]);
+  }, [folded, shown, cards.length]);
   return (
     <DeckBox className="mt-0! md:mt-0!" data-rest>
       <WishlistBoxBand id="new-cards-head-rest" title={copy.rest} count={cards.length} folded={folded} onToggle={() => setFolded((f) => !f)} bodyId="new-cards-rest" />
@@ -351,6 +379,7 @@ function Rest({ cards, open: startOpen, canFind }: { cards: readonly NewCardFace
               <li key={c.id} className="flex flex-col gap-[6px]">
                 <button
                   type="button"
+                  data-card-name
                   aria-label={c.name}
                   onClick={(e) => open(c.id, cards.map(siblingOf), undefined, { opener: e.currentTarget, art: c.image })}
                   className="relative block w-full cursor-pointer overflow-hidden rounded-[9px] border-0 bg-[color:var(--elevated)] p-0"
@@ -385,34 +414,34 @@ const FAN = <PageMark mark={(size) => <FanMark size={size} />} />;
 
 export type NewCardsInitial = { range: Range; /** Null when the read failed. */ read: NewCardsRead | null };
 
+/**
+ * Reads from the server that a press has since changed. The browser keeps a page it left, so Back draws the read it was left
+ * with: one in here is read again on arrival.
+ */
+const changed = new WeakSet<NewCardsInitial>();
+
+/** What the page draws. `asking` is the read it is waiting for; an answer to any other is dropped. */
+type Shown = { range: Range; read: NewCardsRead | null; asking: object | null; visit: number };
+
 export function NewCardsView({ initial }: { initial: NewCardsInitial }) {
   const [served, setServed] = useState(initial);
-  const [range, setRange] = useState(initial.range);
-  const [read, setRead] = useState(initial.read);
-  const [loading, setLoading] = useState(false);
-  // The read on screen, so its boxes start afresh (unfolded, six rows) with each new one.
-  const [visit, setVisit] = useState(0);
-  const { acts, add, move, clear } = useNewCardActs();
+  const [shown, setShown] = useState<Shown>({ ...initial, asking: null, visit: 0 });
+  const { range, read, visit } = shown;
+  const loading = shown.asking !== null;
+  const { acts, add, move, settle, presses } = useNewCardActs(visit, useCallback(() => { changed.add(initial); }, [initial]));
   const press: Press = { acts, add, move };
   const addCards = useAddCards();
-  const asked = useRef(0);
 
   // A fresh server read of this page wins (cards added from here, a return to the tab), with this visit's presses in it. One
-  // that failed says nothing about the cards already on screen.
+  // that failed says nothing about the cards already on screen, unless it was for another range.
   if (served !== initial) {
     setServed(initial);
-    if (initial.read || !read) {
-      setRange(initial.range);
-      setRead(initial.read);
-      setLoading(false);
-      clear();
-    }
+    if (initial.read || !read || initial.range !== range) setShown((s) => ({ ...initial, asking: null, visit: s.visit + 1 }));
   }
 
   const load = useCallback(async (next: Range) => {
-    const n = ++asked.current;
-    setRange(next);
-    setLoading(true);
+    const asking = {};
+    setShown((s) => ({ ...s, range: next, asking }));
     mirrorUrl(newCardsHref(next));
     let answer: NewCardsRead | null = null;
     try {
@@ -420,13 +449,44 @@ export function NewCardsView({ initial }: { initial: NewCardsInitial }) {
     } catch (e) {
       captureClientError("new-cards.read", e);
     }
-    // A later pick is on its way: this answer is about a range no longer named.
-    if (n !== asked.current) return;
-    setRead(answer);
-    setLoading(false);
-    setVisit((v) => v + 1);
-    clear();
-  }, [clear]);
+    setShown((s) => (s.asking === asking ? { range: next, read: answer, asking: null, visit: s.visit + 1 } : s));
+  }, []);
+
+  // Back to this page draws the read it was left with, whatever range was picked or pressed since.
+  const arrived = useRef(false);
+  useEffect(() => {
+    if (arrived.current) return;
+    arrived.current = true;
+    const live = parseRange(new URLSearchParams(window.location.search).get(RANGE_PARAM));
+    // Once, on arrival, and only the browser knows the address and what this visit changed.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (live !== initial.range || changed.has(initial)) void load(live);
+  }, [initial, load]);
+
+  // A card's details can add it to a deck or send it to a Maybeboard (Find a deck), so what has been placed is read again
+  // when they close.
+  const detailsOpen = useCardDetailSelect((s) => s.sessionActive);
+  const wasOpen = useRef(false);
+  const latest = useRef({ read, acts, asking: shown.asking });
+  useEffect(() => { latest.current = { read, acts, asking: shown.asking }; });
+  useEffect(() => {
+    const closed = wasOpen.current && !detailsOpen;
+    wasOpen.current = detailsOpen;
+    const before = latest.current.read;
+    if (!closed || !before || latest.current.asking) return;
+    const ids = [...new Set([...before.decks.flatMap((d) => d.cards), ...before.leads, ...before.rest].map((c) => c.id))];
+    if (ids.length === 0) return;
+    const { made } = presses.current;
+    void readPlaced(ids).then((placed) => {
+      // A press made meanwhile is newer than this answer; the next close asks again.
+      if (!placed || presses.current.made !== made || presses.current.out > 0) return;
+      const mine = new Set([...latest.current.acts.added].map((key) => key.slice(key.indexOf(":") + 1)));
+      setShown((s) => (s.read === before && !s.asking ? { ...s, read: withPlaced(before, placed, mine) } : s));
+      if (latest.current.read !== before) return;
+      settle();
+      if (placed.taken.length > 0) changed.add(initial);
+    }).catch((e) => captureClientError("new-cards.placed", e));
+  }, [detailsOpen, initial, presses, settle]);
 
   let body: ReactNode;
   let result: string | null = null;

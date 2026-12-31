@@ -39,6 +39,28 @@ export type NewCardsRead = {
   hasDeck: boolean;
 };
 
+/** What changed under a read since it was made: cards a deck has taken, and every `deck:card` now on a Maybeboard. */
+export type NewCardsPlaced = { taken: string[]; parked: string[] };
+
+/** The same read with what has been placed since. `keep` holds the cards added on the page itself, whose rows say so. */
+export function withPlaced(read: NewCardsRead, placed: NewCardsPlaced, keep: ReadonlySet<string>): NewCardsRead {
+  const gone = new Set(placed.taken.filter((id) => !keep.has(id)));
+  const parked = new Set(placed.parked);
+  const stays = (c: { id: string }) => !gone.has(c.id);
+  const matched = read.decks.flatMap((d) => d.cards);
+  const lost = new Set([...matched, ...read.leads, ...read.rest].filter((c) => gone.has(c.id)).map((c) => c.id));
+  return {
+    ...read,
+    all: read.all - lost.size,
+    fit: read.fit - matched.filter((c) => gone.has(c.id)).length,
+    decks: read.decks
+      .map((d) => ({ ...d, cards: d.cards.filter(stays).map((c) => ({ ...c, parked: parked.has(`${d.id}:${c.id}`) })) }))
+      .filter((d) => d.cards.length > 0),
+    leads: read.leads.filter(stays),
+    rest: read.rest.filter(stays),
+  };
+}
+
 export type ShapeCard = NewCardFace & { colors: readonly string[] };
 export type ShapeDeck = { id: string; name: string; commanders: string[]; identity: readonly string[] };
 

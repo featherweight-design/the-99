@@ -5,15 +5,15 @@ import { newCardsCopy as copy } from "../../lib/copy/new-cards";
 import { swapToolsCopy } from "../../lib/copy/swap-tools";
 import type { NewCardDeck, NewCardsRead } from "../../lib/new-cards/shape";
 
-const h = vi.hoisted(() => ({ read: vi.fn(), move: vi.fn(), add: vi.fn(), open: vi.fn() }));
-vi.mock("../../app/collection/new-cards/actions", () => ({ readNewCards: h.read, moveNewCards: h.move }));
+const h = vi.hoisted(() => ({ read: vi.fn(), move: vi.fn(), add: vi.fn(), open: vi.fn(), placed: vi.fn(), details: false }));
+vi.mock("../../app/collection/new-cards/actions", () => ({ readNewCards: h.read, moveNewCards: h.move, readPlaced: h.placed }));
 vi.mock("../../lib/swaps/actions", () => ({ addFromFits: h.add }));
 vi.mock("../../lib/analytics/posthog", async (orig) => ({ ...(await orig<object>()), captureEngagement: vi.fn(), captureToolEvent: vi.fn() }));
 vi.mock("../../lib/sentry/capture-client", () => ({ captureClientError: vi.fn() }));
 vi.mock("../../lib/url/mirror", () => ({ mirrorUrl: vi.fn() }));
 vi.mock("../collection/add-cards-host", () => ({ useAddCards: () => null }));
 vi.mock("../cards/card-detail-context", async () => (await import("../../test/card-detail-mock")).withSplitHooks({
-  useCardDetail: () => ({ open: h.open }),
+  useCardDetail: () => ({ open: h.open, sessionActive: h.details }),
   useCardIntent: () => ({}),
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), usePathname: () => "/collection/new-cards", useRouter: () => ({}) }));
@@ -32,6 +32,7 @@ const read = (over: Partial<NewCardsRead> = {}): NewCardsRead => ({
   all: 10, fit: 8, decks: [{ id: "d1", name: "Goblins", commanders: ["Krenko, Mob Boss"], cards: cards(8) }], leads: [], rest: [], hasDeck: true, ...over,
 });
 const mount = (r: NewCardsRead | null = read()) => render(<NewCardsView initial={{ range: "30", read: r }} />);
+const refusal = { ok: false, message: maybeCopy.error.full };
 const box = () => within(document.querySelector<HTMLElement>("[data-deck=d1]")!);
 const addTo = (i: number) => box().queryByRole("button", { name: fits.addUsesFreeAria(`Card ${i}`, "Goblins") });
 const park = (i: number) => box().queryByRole("button", { name: maybeCopy.sendToDeckAria(`Card ${i}`, "Goblins") });
@@ -43,6 +44,9 @@ const held = () => {
 
 beforeEach(() => {
   h.read.mockReset();
+  h.placed.mockReset().mockResolvedValue(null);
+  h.details = false;
+  window.history.replaceState(null, "", "/collection/new-cards");
   h.open.mockReset();
   h.move.mockReset().mockResolvedValue({ ok: true });
   h.add.mockReset().mockResolvedValue({ ok: true });
@@ -52,7 +56,7 @@ describe("NewCardsView", () => {
   it("shows six of a deck's cards until Show all, with why each fits", () => {
     mount();
     expect(document.querySelectorAll("[data-row]")).toHaveLength(6);
-    expect(box().getAllByText(copy.plays("Krenko"))).toHaveLength(6);
+    expect(box().getAllByText(copy.plays("Krenko, Mob Boss"))).toHaveLength(6);
     expect(screen.getByText(copy.result(8, 10))).toBeInTheDocument();
     fireEvent.click(box().getByRole("button", { name: copy.showAll(8) }));
     expect(document.querySelectorAll("[data-row]")).toHaveLength(8);
@@ -80,6 +84,80 @@ describe("NewCardsView", () => {
     await wait.answer({ ok: false, message: maybeCopy.error.full });
     expect(park(1)).not.toBeNull();
     expect(box().getByRole("alert")).toHaveTextContent(maybeCopy.error.full);
+  });
+
+  it("goes back to what the server last had when two presses on one square both fail", async () => {
+    const [one, two] = [held(), held()];
+    h.move.mockReturnValueOnce(one.promise).mockReturnValueOnce(two.promise);
+    mount();
+    const square = park(1)!;
+    fireEvent.click(square);
+    fireEvent.click(square);
+    await one.answer(refusal);
+    await two.answer(refusal);
+    expect(park(1)).not.toBeNull();
+  });
+
+  it("gives focus back to Send all when it is refused", async () => {
+    const wait = held();
+    h.move.mockReturnValueOnce(wait.promise);
+    mount();
+    const send = box().getByRole("button", { name: copy.sendAll(8) });
+    send.focus();
+    fireEvent.click(send);
+    expect(box().getByRole("button", { name: copy.undo })).toHaveFocus();
+    await wait.answer(refusal);
+    expect(box().getByRole("button", { name: copy.sendAll(8) })).toHaveFocus();
+  });
+
+  it("drops a card its details put in a deck, once they close", async () => {
+    h.placed.mockResolvedValue({ taken: ["c0"], parked: ["d1:c1"] });
+    const initial = { range: "30" as const, read: read() };
+    h.details = true;
+    const { rerender } = render(<NewCardsView initial={initial} />);
+    h.details = false;
+    rerender(<NewCardsView initial={initial} />);
+    await waitFor(() => expect(addTo(0)).toBeNull());
+    expect(park(1)).toBeNull();
+    expect(screen.getByText(copy.result(7, 9))).toBeInTheDocument();
+  });
+
+  it("reads again on a return whose address names another range, or after a press", async () => {
+    h.read.mockResolvedValue(read({ fit: 3 }));
+    window.history.replaceState(null, "", "/collection/new-cards?added=7");
+    const { unmount } = mount();
+    expect(h.read).toHaveBeenCalledWith("7");
+    expect(await screen.findByText(copy.result(3, 10))).toBeInTheDocument();
+    unmount();
+
+    h.read.mockClear();
+    window.history.replaceState(null, "", "/collection/new-cards");
+    const initial = { range: "30" as const, read: read() };
+    const first = render(<NewCardsView initial={initial} />);
+    expect(h.read).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.click(addTo(1)!); });
+    first.unmount();
+    render(<NewCardsView initial={initial} />);
+    expect(h.read).toHaveBeenCalledWith("30");
+    expect(await screen.findByText(copy.result(3, 10))).toBeInTheDocument();
+  });
+
+  it("drops an answer about a range the page has since left, and says so when the new one failed", async () => {
+    const wait = held();
+    h.read.mockReturnValueOnce(wait.promise);
+    window.history.replaceState(null, "", "/collection/new-cards?added=7");
+    const { rerender } = render(<NewCardsView initial={{ range: "30", read: read() }} />);
+    rerender(<NewCardsView initial={{ range: "last", read: null }} />);
+    expect(screen.getByText(copy.failed.head)).toBeInTheDocument();
+    await wait.answer(read());
+    expect(screen.getByText(copy.failed.head)).toBeInTheDocument();
+  });
+
+  it("focuses the first card Show all brings in, past each tile's Find a deck", () => {
+    const rest = Array.from({ length: 9 }, (_, i) => ({ id: `r${i}`, name: `Rest ${i}`, image: null }));
+    mount(read({ decks: [], fit: 0, rest }));
+    fireEvent.click(screen.getByRole("button", { name: copy.showAll(9) }));
+    expect(screen.getByRole("button", { name: "Rest 6" })).toHaveFocus();
   });
 
   it("sends every card not yet placed, the folded ones too, and Undo takes back only those", async () => {

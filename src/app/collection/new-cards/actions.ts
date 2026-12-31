@@ -11,7 +11,8 @@ import { requestFlags } from "../../../lib/flags/request";
 import { newCardsEnabled } from "../../../lib/new-cards/flag";
 import { isRange } from "../../../lib/new-cards/range";
 import { loadNewCards } from "../../../lib/new-cards/read";
-import type { NewCardsRead } from "../../../lib/new-cards/shape";
+import { loadPlaced } from "../../../lib/new-cards/placed";
+import type { NewCardsPlaced, NewCardsRead } from "../../../lib/new-cards/shape";
 import { reportSurvived } from "../../../lib/sentry/survived";
 import { isUuid } from "../../../lib/uuid";
 
@@ -24,6 +25,23 @@ export async function readNewCards(range: unknown): Promise<NewCardsRead | null>
     return await loadNewCards(userId, range, env);
   } catch (error) {
     reportSurvived("new-cards.read", error);
+    return null;
+  }
+}
+
+/** More new cards than any reader has brought in at once; past it the page simply does not ask again. */
+const PLACED_LIMIT = 5000;
+
+/** What has been placed since the page was read. Null says nothing: the page keeps what it draws. */
+export async function readPlaced(oracleIds: string[]): Promise<NewCardsPlaced | null> {
+  const userId = await requireUserId();
+  const env = await requestFlags(userId);
+  const valid = Array.isArray(oracleIds) && oracleIds.length > 0 && oracleIds.length <= PLACED_LIMIT && oracleIds.every((id) => isUuid(id));
+  if (!newCardsEnabled(env) || !valid) return null;
+  try {
+    return await loadPlaced(userId, oracleIds);
+  } catch (error) {
+    reportSurvived("new-cards.placed", error);
     return null;
   }
 }
