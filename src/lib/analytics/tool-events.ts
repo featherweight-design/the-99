@@ -8,7 +8,7 @@ import { FEED_KINDS, type FeedKind } from "../feed/kinds";
 import type { ToolId } from "../discovery/tools";
 
 /** Where a press that asks for Find a deck came from (counted at the press, before the card arrives): a tile's button, a phone row's strip, a desktop row's button, the card window's door, or an Ask answer in the card search. */
-export const FIND_A_DECK_FROM = ["tile_button", "row_strip", "row_button", "card_door", "ask", "quick_chip"] as const;
+export const FIND_A_DECK_FROM = ["tile_button", "row_strip", "row_button", "card_door", "ask", "quick_chip", "new_cards"] as const;
 export type FindADeckFrom = (typeof FIND_A_DECK_FROM)[number];
 
 /** Where the one credits modal (Where credits work) was opened from: Home's welcome strip (alone, or as the search panel's foot), the /credits Welcome cell, or a credit line's `What uses credits?`. */

@@ -45,6 +45,10 @@ import { SHEET_PANEL_CLASS } from "./sheet-frame";
 import { CardScanner } from "./scan/card-scanner";
 import { useScanReader } from "./scan/frame-reader";
 import { useUnsavedCardsReader } from "./unsaved-cards-scope";
+import { FitsGlyph } from "../cards/fits-glyph";
+import { newCardsCopy } from "../../lib/copy/new-cards";
+import { newCardsHref } from "../../lib/new-cards/range";
+import { useNewCards } from "../new-cards/new-cards-scope";
 import { useScannerRelease } from "./scanner-release-scope";
 import type { AddOutcome, ScanCapture, ScanPicked } from "./scan/use-card-scan";
 import type { ScanGuess, ScanMode } from "./scan/scan-view";
@@ -228,6 +232,7 @@ function AddMode({
   const [scanning, setScanning] = useState(scan && initialScan);
   // Review (scanner release, R7): on a phone the list slides up over the open camera, which rests beneath it.
   const release = useScannerRelease();
+  const newCards = useNewCards();
   const [shelf, setShelf] = useState(false);
   const onShelf = release && shelf && scanning && phone;
   /** The scanner is over the list: it says its own problems, and no printing is asked for behind it. */
@@ -974,7 +979,19 @@ function AddMode({
               historyLabel={copy.seeInHistory}
               onNavigate={() => onClose(true)}
             >
-              <div className="mt-[8px] flex w-full flex-col gap-[8px] md:flex-row">
+              {/* Decks for your new cards, on this save's cards (handoff C7). Tokens alone have no deck to find. */}
+              {newCards && saved.cards > 0 ? (
+                <Link
+                  href={newCardsHref("last")}
+                  onNavigate={() => onClose(true)}
+                  className="mt-[8px] flex min-h-[44px] w-full items-center justify-center gap-[8px] rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] px-[16px] text-[14px] font-semibold text-[color:var(--fg)] md:min-h-[38px] md:w-auto"
+                >
+                  <FitsGlyph />
+                  {newCardsCopy.receipt}
+                  <PendingReporter href={newCardsHref("last")} />
+                </Link>
+              ) : null}
+              <div className={`${newCards && saved.cards > 0 ? "" : "mt-[8px] "}flex w-full flex-col gap-[8px] md:flex-row`}>
                 <button type="button" onClick={addMore} className="min-h-[44px] cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] px-[16px] text-[14px] md:min-h-[38px]">
                   {copy.addMore}
                 </button>

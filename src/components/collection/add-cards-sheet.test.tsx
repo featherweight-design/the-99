@@ -4,6 +4,8 @@ import type { PrintingChoice, CatalogCardResult } from "../../lib/collection/cat
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { AddCardsSheet, type AddCardsSheetProps } from "./add-cards-sheet";
 import { addedCopyCopy } from "../../lib/copy/added-copy";
+import { newCardsCopy } from "../../lib/copy/new-cards";
+import { NewCardsScope } from "../new-cards/new-cards-scope";
 import type { ContestedCard } from "../../lib/collection/summary-read";
 
 const copy = collectionEditCopy.add;
@@ -287,6 +289,23 @@ describe("AddCardsSheet (add)", () => {
     await screen.findByRole("link", { name: copy.seeInHistory });
     expect(screen.queryByText(addedCopyCopy.line.head(1))).toBeNull();
     expect(screen.queryByText(addedCopyCopy.line.nobodyOne("Sol Ring"))).toBeNull();
+  });
+
+  it.each([true, false])("offers decks for the saved cards only where the switch is on (%s)", async (on) => {
+    add.mockResolvedValue({ applied: { id: "x" } });
+    const onClose = vi.fn();
+    render(<NewCardsScope on={on}><AddCardsSheet mode="add" onClose={onClose} totalCards={4492} /></NewCardsScope>);
+    await find("sol ring", [card()]);
+    await pickFirst();
+    fireEvent.click((await screen.findAllByRole("radio"))[0]);
+    await waitFor(() => expect(field()).not.toBeDisabled());
+    fireEvent.click(screen.getByRole("button", { name: copy.save(1) }));
+    await screen.findByText(copy.savedTitle(1));
+    const link = screen.queryByRole("link", { name: newCardsCopy.receipt });
+    if (!on) return expect(link).toBeNull();
+    expect(link).toHaveAttribute("href", "/collection/new-cards?added=last");
+    fireEvent.click(link!);
+    expect(onClose).toHaveBeenCalledWith(true);
   });
 
   it("starts a fresh action id for Add more", async () => {

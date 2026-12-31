@@ -312,7 +312,7 @@ export type DeckCard = {
 };
 
 /** The open decks' decklist rows, read once for both counts below. */
-async function readDeckCards(deckIds: string[]): Promise<DeckCard[]> {
+export async function readDeckCards(deckIds: string[]): Promise<DeckCard[]> {
   const { rows } = await db.execute<DeckCard>(sql`
     select dc.deck_id, dc.oracle_id, dc.quantity, c.name, c.type_line, c.oracle_text, c.keywords
     from deck_cards dc join cards c on c.oracle_id = dc.oracle_id
@@ -346,21 +346,42 @@ export function themeReason(
   isCreatureType: (word: string) => boolean,
 ): { theme: Theme | { type: string }; n: number } | null {
   const others = deck.filter((c) => c.oracle_id !== card.oracleId);
-  // Each deck card is read once, whatever the number of themes asked about.
-  const theirs = card.themes.length ? others.map((c) => cardThemes({ typeLine: c.type_line, oracleText: c.oracle_text }, isCreatureType)) : [];
+  return joinedTheme(card, deckThemes(others, commanderTypes, isCreatureType));
+}
+
+/** What `themeReason` reads off a deck, counted once so many cards can be asked about it (`src/lib/new-cards/read.ts`). */
+export type DeckThemes = { cards: ReadonlyMap<Theme, number>; key: string | null; keyCards: number };
+
+export function deckThemes(
+  deck: readonly DeckCard[],
+  commanderTypes: readonly string[],
+  isCreatureType: (word: string) => boolean,
+): DeckThemes {
+  const cards = new Map<Theme, number>();
+  for (const c of deck) {
+    for (const t of new Set(cardThemes({ typeLine: c.type_line, oracleText: c.oracle_text }, isCreatureType))) cards.set(t, (cards.get(t) ?? 0) + 1);
+  }
+  // Copies decide the key type (a deck of 30 Relentless Rats is a Rat deck); `keyCards` still counts cards.
+  const key = keyCreatureType(deck.map((c) => ({ typeLine: c.type_line, quantity: Number(c.quantity) })), commanderTypes);
+  return { cards, key, keyCards: key ? deck.filter((c) => creatureSubtypes(c.type_line).includes(key)).length : 0 };
+}
+
+/** `themeReason` against a deck already counted. The deck must not hold the card. */
+export function joinedTheme(
+  card: { themes: readonly Theme[]; subtypes: readonly string[] },
+  deck: DeckThemes,
+): { theme: Theme | { type: string }; n: number } | null {
   let best: { theme: Theme | { type: string }; n: number; rank: number } | null = null;
   for (const theme of card.themes) {
-    const n = theirs.filter((t) => t.includes(theme)).length;
+    const n = deck.cards.get(theme) ?? 0;
     const rank = THEME_ORDER.indexOf(theme);
     if (n > 0 && (!best || n > best.n || (n === best.n && rank < best.rank))) best = { theme, n, rank };
   }
-  // Copies decide the key type (a deck of 30 Relentless Rats is a Rat deck); `n` below still counts cards.
-  const key = keyCreatureType(others.map((c) => ({ typeLine: c.type_line, quantity: Number(c.quantity) })), commanderTypes);
-  if (key && card.subtypes.includes(key)) {
-    const n = others.filter((c) => creatureSubtypes(c.type_line).includes(key)).length;
+  if (deck.key && card.subtypes.includes(deck.key)) {
+    const n = deck.keyCards;
     // Membership is the tribal theme's other half, so it ranks where tribal does.
     const rank = THEME_ORDER.indexOf("tribal");
-    if (n > 0 && (!best || n > best.n || (n === best.n && rank < best.rank))) best = { theme: { type: key }, n, rank };
+    if (n > 0 && (!best || n > best.n || (n === best.n && rank < best.rank))) best = { theme: { type: deck.key }, n, rank };
   }
   return best ? { theme: best.theme, n: best.n } : null;
 }

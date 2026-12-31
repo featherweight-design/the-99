@@ -76,6 +76,7 @@ export const ROUTE_PATTERNS: readonly string[] = [
   "/collection",
   "/collection/history",
   "/collection/proxies",
+  "/collection/new-cards",
   "/collection/replace",
   "/collection/replace/summary/[uploadId]",
   "/collection/sets",

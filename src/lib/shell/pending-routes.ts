@@ -100,6 +100,8 @@ function routeFor(href: string): PendingRoute {
     case "terms":
       return { kind: "overlay", key: "about" };
     case "collection":
+      // Decks for your new cards keeps its own boundary: the boxes' shapes. A direct load streams the collection screen first.
+      if (second === "new-cards") return { kind: "kept", screen: "collection" };
       if (second === "proxies") return { kind: "overlay", key: "proxies" };
       if (second === "sets") return { kind: "overlay", key: third ? "setGrid" : "sets" };
       return { kind: "overlay", key: "collection" };

@@ -49,6 +49,8 @@ import { CardSearchRoot } from "../card-search/card-search";
 import { AddCardsHost } from "../collection/add-cards-host";
 import { ScannerReleaseScope } from "../collection/scanner-release-scope";
 import { scannerReleaseEnabled } from "../../lib/scan/release-flag";
+import { NewCardsScope } from "../new-cards/new-cards-scope";
+import { newCardsEnabled } from "../../lib/new-cards/flag";
 import { SameInfoScope } from "../collection/same-info-scope";
 import { sameInfoEnabled } from "../../lib/collection/same-info-flag";
 import { UnsavedCardsScope } from "../collection/unsaved-cards-scope";
@@ -216,6 +218,7 @@ export default async function Shell({
       {/* The Add cards sheet from any page (add a card from anywhere, READINESS O5): around the search root, whose Add
           several cards opens it. `totalCards` is the receipt's `4,492 → 4,493 cards`. */}
       <ScannerReleaseScope on={scannerReleaseEnabled(env)}>
+      <NewCardsScope on={newCardsEnabled(env)}>
       <SameInfoScope on={sameInfoEnabled(env)}>
       <UnsavedCardsScope userId={userId}>
       <AddCardsHost totalCards={stats.totalCards}>
@@ -282,6 +285,7 @@ export default async function Shell({
       </AddCardsHost>
       </UnsavedCardsScope>
       </SameInfoScope>
+      </NewCardsScope>
       </ScannerReleaseScope>
       </CollectionEditScope>
       </MomentsProvider>

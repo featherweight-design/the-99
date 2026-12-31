@@ -22,6 +22,7 @@ import { withPrintedRarity, type PrintedRarities } from "../../lib/collection/wi
 import type { OwnedSetMeta } from "../../lib/collection/set-filter";
 import { decodeCollection, type CollectionRow, type CollectionWire } from "../../lib/collection/list-wire";
 import type { ViewHint } from "./browser";
+import type { NewCardsLine } from "../../lib/new-cards/line";
 import type { FindADeckState } from "../../lib/collection/find-a-deck";
 
 export function CollectionClient({
@@ -35,6 +36,7 @@ export function CollectionClient({
   savedToken = null,
   findADeck = null,
   comboPairCount = 0,
+  newCards = null,
 }: {
   wire: CollectionWire;
   ownedSets: OwnedSetMeta[];
@@ -53,6 +55,8 @@ export function CollectionClient({
   findADeck?: FindADeckState | null;
   /** Own-both combo pairs: the Two-card combos chip's figure (`comboPairCount` of the list payload). */
   comboPairCount?: number;
+  /** New cards in no deck (`newCardsLine`), for the line above the list; null draws none. */
+  newCards?: NewCardsLine | null;
 }) {
   // Decoded once per payload: the same wire identity is the same list, so everything below
   // that compares `cards` by identity keeps working.
@@ -115,6 +119,7 @@ export function CollectionClient({
         savedToken={savedToken}
         findADeck={findADeck}
         comboPairCount={comboPairCount}
+        newCards={newCards}
       />
     </CardDetailProvider>
   );

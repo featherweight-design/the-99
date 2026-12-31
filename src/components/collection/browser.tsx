@@ -52,6 +52,7 @@ import { collectionChassisCopy } from "../../lib/copy/collection";
 import type { FilterChip } from "../ui/filter-chassis";
 import { RowsView } from "./rows-view";
 import { GridView } from "./grid-view";
+import { NewCardsStrip } from "../new-cards/new-cards-strip";
 import { HoverPreviewProvider } from "../decks/hover-preview";
 import { useStoredView } from "../ui/use-stored-view";
 import { NoResults } from "./no-results";
@@ -66,6 +67,7 @@ import { FieldsFailed } from "../ui/fields-failed";
 import { withheldFieldsCopy } from "../../lib/copy/withheld-fields";
 import { isFreeAlone } from "../../lib/collection/quick-filters";
 import { FIND_A_DECK_FROM_PLACE, type FindADeckButtons } from "./find-a-deck-button";
+import type { NewCardsLine } from "../../lib/new-cards/line";
 import type { FindADeckState } from "../../lib/collection/find-a-deck";
 import { filterControlUsed } from "../../lib/analytics/collection-filter-control";
 import { captureEngagement, captureToolEvent } from "../../lib/analytics/posthog";
@@ -288,6 +290,7 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
   savedToken = null,
   findADeck = null,
   comboPairCount = 0,
+  newCards = null,
 }: {
   /**
    * The list, whole cards and WITHHELD ones (list payload plan, PR 4): the page ships the draw
@@ -328,6 +331,8 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
   findADeck?: FindADeckState | null;
   /** Own-both pairs the reader holds: the Two-card combos chip's figure. The pairs load when the view opens. */
   comboPairCount?: number;
+  /** New cards in no deck, for the line that opens Decks for your new cards; null draws none. */
+  newCards?: NewCardsLine | null;
   /** The URL as it stood on mount (`CollectionBrowser`). */
   search: Pick<URLSearchParams, "get">;
   /** `router.refresh`, from `CollectionBrowser`. */
@@ -872,6 +877,7 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
         </p>
       ) : null}
 
+      {newCards ? <NewCardsStrip line={newCards} kept={freeAlone} /> : null}
       {/* Wrapping only the cards: the provider is a `div`, and the page's section is a flex column whose
           `flex-1` child is the list, so the wrapper takes over that sizing and the chassis above stays a direct child. */}
       <HoverPreviewProvider className="flex flex-1 flex-col">

@@ -1,6 +1,7 @@
 import { announcementsEnabled } from "../announcements/flag";
 import { listCacheEnabled } from "../cache/list-cache-flag";
 import { pushEnabled } from "../push/flag";
+import { newCardsEnabled } from "../new-cards/flag";
 import type { ModelFeature } from "../model/allowance-rule";
 import { modelCallsEnabled } from "../model/calls-flag";
 import { publicLandingEnabled, publicPagesEnabled } from "../public/flag";
@@ -40,6 +41,7 @@ export const SWITCH_FLAGS: Readonly<Record<SwitchName, (env: NodeJS.ProcessEnv) 
   LIST_CACHE_ENABLED: listCacheEnabled,
   LORE_ENABLED: loreEnabled,
   MODEL_CALLS_ENABLED: modelCallsEnabled,
+  NEW_CARDS_ENABLED: newCardsEnabled,
   OPEN_SIGN_UP_ENABLED: openSignUpEnabled,
   PAYMENTS_ENABLED: paymentsEnabled,
   PRECON_UPGRADE_ENABLED: preconUpgradeEnabled,
