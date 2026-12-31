@@ -36,7 +36,9 @@ async function savePrecons(manapoolRead: boolean): Promise<number> {
       const feed = await load[store]();
       if (!feed) continue;
       const rows = preconPriceRows(feed.offers, decks, store === "tcgplayer" ? await manapoolProductIds(decks) : undefined);
-      const r = await savePreconPrices(store, feed.day, rows, await insideCents(store));
+      // Extra to the price: losing it must not lose a day that can never be fetched again.
+      const inside = await insideCents(store).catch((error) => { failed++; console.error(`${store}: no figure for the cards inside:`, error); return new Map<string, number>(); });
+      const r = await savePreconPrices(store, feed.day, rows, inside);
       console.log(r.olderThan ? `${store}: ${r.day} is older than ${r.olderThan}, already saved.` : `${store}: ${r.written} precons priced for ${r.day}.`);
     } catch (error) {
       failed++;

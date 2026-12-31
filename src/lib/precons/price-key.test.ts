@@ -12,6 +12,7 @@ describe("a deck's key", () => {
     expect(deckPriceKey("msc", "Doom Prevails")).toBe(doom.key);
     expect(foldDeckName("Limit Break (FINAL FANTASY VII)")).toBe(foldDeckName("Limit Break"));
     expect(foldDeckName("Éowyn & Friends Collector’s Edition")).toBe("eowynandfriends");
+    expect(foldDeckName("Æther Rising")).toBe(foldDeckName("Aether Rising"));
     expect(isDeckPriceKey(doom.key)).toBe(true);
     for (const bad of ["msc:doom", "MSC:", "MSC:Doom Prevails", 4, null]) expect(isDeckPriceKey(bad)).toBe(false);
   });
@@ -25,7 +26,7 @@ describe("matchSealedDeck", () => {
     expect(matchSealedDeck("Commander 2013 - Power Hungry Deck", index)).toEqual({ key: "C13:powerhungry", edition: "regular" });
   });
   it("refuses what is not one deck: several, a case, less in the box, a deck we don't know", () => {
-    for (const name of ["Commander Decks [Set of 4] Doom Prevails", "Doom Prevails Case", "Doom Prevails (Minimal Packaging)", "Commander Deck Someone Else"]) expect(matchSealedDeck(name, index)).toBeNull();
+    for (const name of ["Commander Decks [Set of 4] Doom Prevails", "Commander Deck Display Doom Prevails", "Doom Prevails (Minimal Packaging)", "Commander Deck Someone Else"]) expect(matchSealedDeck(name, index)).toBeNull();
   });
   it("refuses a name two sets share unless the store names the set, and never answers for an anthology", () => {
     expect(matchSealedDeck("Commander Deck Shared Name", index)).toBeNull();

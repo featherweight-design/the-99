@@ -15,19 +15,20 @@ import { loadUpcomingSets, RELEASED_GRACE_DAYS, utcDay } from "./upcoming";
 
 /**
  * Every deck we have a page or a tile for: the listed precons, and the decks an announced set's post names. A set's lists can
- * arrive days after its release, so a set just out keeps its announced names until they do: a deck known by neither would
- * read as none for sale.
+ * arrive days after its release, so a set just out keeps its announced names until every one could be listed: a deck known by
+ * neither would read as none for sale.
  */
 export async function loadKnownDecks(now = new Date()): Promise<KnownDeck[]> {
   const listed = (await db.execute<{ set_code: string; name: string }>(sql`select set_code, name from precons where twin_of is null`)).rows;
   // No reader: only the sets are wanted, and the seen state of nobody is false.
   const today = utcDay(now);
-  const listedSets = new Set(listed.map((d) => d.set_code.toUpperCase()));
+  const listedIn = (code: string) => listed.filter((d) => d.set_code.toUpperCase() === code.toUpperCase()).length;
   const recent = await loadUpcomingSets("", new Date(now.getTime() - RELEASED_GRACE_DAYS * 86_400_000));
-  const names = await loadAnnouncedDeckNames(recent.filter((s) => s.releasesOn > today || !listedSets.has(s.code.toUpperCase())));
+  const names = await loadAnnouncedDeckNames(recent);
+  const out = new Set(recent.filter((s) => s.releasesOn <= today).map((s) => s.code.toLowerCase()));
   return [
     ...listed.map((d) => ({ setCode: d.set_code, name: d.name })),
-    ...Object.entries(names).flatMap(([setCode, decks]) => decks.map((name) => ({ setCode, name }))),
+    ...Object.entries(names).flatMap(([setCode, decks]) => (out.has(setCode) && listedIn(setCode) >= decks.length ? [] : decks).map((name) => ({ setCode, name }))),
   ];
 }
 
@@ -56,9 +57,10 @@ export function preconPriceRows(offers: readonly SealedOffer[], decks: readonly 
 
 /**
  * Mana Pool's newest saved day as offers, from its own tables, English only. A second feed on one day leaves the rows of what
- * it no longer lists, so only products in the newest feed (`as_of`) are for sale.
+ * it no longer lists, so only products in the newest feed (`as_of`) are for sale. Throws on none: the feed's
+ * languages or links have moved.
  */
-export async function manapoolOffers(): Promise<SealedOffers | null> {
+export async function manapoolOffers(): Promise<SealedOffers> {
   const { rows } = await db.execute<{ day: string; name: string; set_code: string | null; tcgplayer_product_id: number | null; low: number; market: number | null; quantity: number; url: string }>(sql`
     select mp.day::text as day, pr.name as name, pr.set_code as set_code, pr.tcgplayer_product_id as tcgplayer_product_id,
       mp.low_price_cents as low, mp.market_price_cents as market, mp.available_quantity as quantity, pr.url as url
@@ -66,7 +68,7 @@ export async function manapoolOffers(): Promise<SealedOffers | null> {
     join manapool_sealed_products pr on pr.product_id = mp.product_id and pr.language_id = mp.language_id
     where mp.day = (select max(day) from manapool_sealed_prices) and pr.as_of = (select max(as_of) from manapool_sealed_products) and mp.language_id = 'EN'
       and mp.low_price_cents > 0 and pr.url like 'https://manapool.com/%'`);
-  if (rows.length === 0) return null;
+  if (rows.length === 0) throw new Error("Mana Pool sealed: no English product with a link in the newest day");
   return {
     day: rows[0].day,
     offers: rows.map((r) => ({ name: r.name, setCode: r.set_code, tcgplayerProductId: r.tcgplayer_product_id, priceCents: r.low, marketCents: r.market, quantity: r.quantity, url: r.url })),
@@ -87,8 +89,9 @@ export async function manapoolProductIds(decks: readonly KnownDeck[]): Promise<M
 
 /**
  * What each listed deck's own cards cost at `store`, by deck and edition: each at the box's printing in its finish, or at
- * the card's cheapest printing where the store has none of that one. A deck with a card the store has none of at all, basic
- * lands aside, has no figure: a total with a hole in it reads as a bargain.
+ * the card's cheapest printing, any finish, where the store has none of that. A deck with a card the store has none of at all, basic
+ * lands aside (they count as nothing), has no figure: a total with a hole in it reads as a bargain. TCGplayer gives no stock,
+ * so its every price counts.
  */
 export async function insideCents(store: Store): Promise<Map<string, number>> {
   const live = store === "manapool"
@@ -103,8 +106,8 @@ export async function insideCents(store: Store): Promise<Map<string, number>> {
       from live lv join printings pr on pr.scryfall_id = lv.scryfall_id join wanted w on w.oracle_id = pr.oracle_id
       group by pr.oracle_id)
     select p.name as name, p.set_code as set_code,
-      sum((pc.quantity - pc.foil_quantity) * coalesce(lv.price_cents, lv.price_cents_foil, ch.cents, 0)
-        + pc.foil_quantity * coalesce(lv.price_cents_foil, lv.price_cents, ch.cents, 0)) as cents
+      sum((pc.quantity - pc.foil_quantity) * coalesce(lv.price_cents, ch.cents, 0)
+        + pc.foil_quantity * coalesce(lv.price_cents_foil, ch.cents, 0)) as cents
     from precons p
     join precon_cards pc on pc.file_name = p.file_name
     join cards k on k.oracle_id = pc.oracle_id
@@ -126,10 +129,13 @@ export type PreconPriceResult = { day: string; written: number; olderThan: strin
 /**
  * One store's day, in one transaction. A day older than the store's newest writes nothing; a second run on one day replaces
  * it. A day with under half the decks of the one before is refused: a deck missing from the newest day reads as none for
- * sale, so a feed that lost its shape would empty every page.
+ * sale, so a feed that lost its shape would empty every page. A day past tomorrow is refused too: every real day after it
+ * would read as older. The lock keeps two runs of one store from interleaving.
  */
 export async function savePreconPrices(store: Store, day: string, rows: readonly PreconPriceRow[], inside: ReadonlyMap<string, number>, checkedAt = new Date()): Promise<PreconPriceResult> {
+  if (day > utcDay(new Date(checkedAt.getTime() + 86_400_000))) throw new Error(`${store}: its day, ${day}, has not come yet`);
   return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`precon_prices:${store}`}))`);
     const { rows: [last] } = await tx.execute<{ day: string | null; decks: number }>(sql`
       select max(pp.day)::text as day, count(*) filter (where pp.day = (select max(day) from precon_prices where store = ${store} and day < ${day}::date))::int as decks
       from precon_prices pp where pp.store = ${store}`);

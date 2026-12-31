@@ -85,7 +85,10 @@ export const loadCardKingdomSealed = async (): Promise<SealedOffers> => parseCar
 /** A volunteer's daily copy of TCGplayer's catalog, by group (a set). It asks for a pause between requests and a named caller. */
 const TCGCSV = "https://tcgcsv.com";
 const TCGCSV_PAUSE_MS = 100;
-/** About 150 requests, a minute or two: past this the site is too slow to finish, and the run must end by itself. */
+/**
+ * About 150 requests, a minute or two: no set is started past this, so a slow site fails here, not at the workflow's own
+ * limit. The last set begun can add six and a half minutes (two requests, each three timeouts and their waits).
+ */
 const TCGCSV_LIMIT_MS = 10 * 60_000;
 const MAGIC = 1;
 
@@ -128,12 +131,12 @@ export function parseTcgcsvGroup(products: unknown, prices: unknown, setCode: st
  * failure past its retries fails the run and the last prices stand.
  */
 export async function loadTcgplayerSealed(setCodes: ReadonlySet<string>): Promise<SealedOffers> {
+  const started = Date.now();
   const day = (await get(`${TCGCSV}/last-updated.txt`, (res) => res.text())).trim();
   if (!DAY.test(day)) throw new Error("TCGCSV last-updated.txt is not a date");
   const groups = parseTcgcsvGroups(await get(`${TCGCSV}/tcgplayer/${MAGIC}/groups`, json), setCodes);
   if (groups.length === 0) throw new Error("TCGCSV groups: none of our sets; the feed's shape may have moved");
   const offers: SealedOffer[] = [];
-  const started = Date.now();
   for (const { groupId, setCode } of groups) {
     if (Date.now() - started > TCGCSV_LIMIT_MS) throw new Error(`TCGCSV: ${offers.length} products read when the time ran out`);
     const base = `${TCGCSV}/tcgplayer/${MAGIC}/${groupId}`;

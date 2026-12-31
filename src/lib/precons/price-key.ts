@@ -16,7 +16,7 @@ export const editionOf = (name: string): PriceEdition => (COLLECTOR.test(name) ?
 /** A name with its edition, any bracketed note ("(FINAL FANTASY X)", "[Set of 2]"), case, accents and punctuation taken out. */
 export const foldDeckName = (name: string): string =>
   name.replace(COLLECTOR, " ").replace(PREMIUM, " ").replace(/\([^)]*\)|\[[^\]]*\]/g, " ")
-    .normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "");
+    .normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/æ/g, "ae").replace(/œ/g, "oe").replace(/&/g, "and").replace(/[^a-z0-9]+/g, "");
 
 export const deckPriceKey = (setCode: string, name: string): string => `${setCode.toUpperCase()}:${foldDeckName(name)}`;
 

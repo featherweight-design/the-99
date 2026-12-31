@@ -5,8 +5,8 @@ import { MANAPOOL_HEADERS } from "./client";
 
 /**
  * Mana Pool's sealed product prices, kept daily (Hugh, 2026-12-28), ahead of price drop alerts for precons. A past
- * day's price can never be fetched again, so every Magic product in the feed is kept, not only the Commander decks:
- * nothing yet confirms which products our precons are. No screen reads these tables.
+ * day's price can never be fetched again, so every Magic product in the feed is kept, not only the Commander decks.
+ * No screen reads these tables; `precons/price-save.ts` makes the precon prices from them.
  */
 export const MANAPOOL_SEALED_URL = "https://manapool.com/api/v1/prices/sealed";
 
