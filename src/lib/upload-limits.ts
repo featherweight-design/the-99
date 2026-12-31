@@ -29,7 +29,7 @@ export const PASTE_MAX_LABEL = "100 KB";
  * array is the source of truth so a third arrival route cannot be added without
  * `isDeckImportTooLargeMessage` learning about it.
  */
-export const DECK_IMPORT_SOURCES = ["paste", "file"] as const;
+export const DECK_IMPORT_SOURCES = ["paste", "file", "link"] as const;
 export type DeckImportSource = (typeof DECK_IMPORT_SOURCES)[number];
 
 /**
@@ -43,6 +43,8 @@ export function deckImportMaxBytes(source: DeckImportSource): number {
   // to prevent. Written this way, adding one is a type error until it is priced.
   switch (source) {
     case "paste":
+    // The link itself; the deck it names has its own cap (`ARCHIDEKT_MAX_BYTES`).
+    case "link":
       return PASTE_MAX_BYTES;
     case "file":
       return DECK_IMPORT_FILE_MAX_BYTES;
@@ -71,6 +73,7 @@ function assertNever(source: never): void {
 export function deckImportTooLargeMessage(source: DeckImportSource): string {
   switch (source) {
     case "paste":
+    case "link":
       return importReviewCopy.errors.pasteTooLarge(PASTE_MAX_LABEL);
     case "file":
       return importReviewCopy.errors.fileTooLarge(DECK_IMPORT_FILE_MAX_LABEL);

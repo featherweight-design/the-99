@@ -7,14 +7,18 @@ import { db } from "../../db";
 import { cards, collectionItems, deckCards, deckUnresolvedRows, decks } from "../../db/schema";
 import { requireUserId } from "../../lib/auth";
 import { requestFlags } from "../../lib/flags/request";
+import { archidektLinksEnabled } from "../../lib/archidekt/flag";
+import { fetchArchidektDeck } from "../../lib/archidekt/client";
+import { readDeckLink } from "../../lib/decks/deck-link";
+import { enforceHit } from "../../lib/rate/observe";
 import { isUuid } from "../../lib/uuid";
 import { loadMatchInputs } from "../../lib/collection/import";
 import { invalidateCollectionReaders } from "../../lib/collection/invalidate";
 import { importDeckOwned, readDeckOwnLines } from "../../lib/decks/import-own";
 import { warmCommanderScores } from "../../lib/recs/warm";
-import { validateDeckName } from "../../lib/decks/deck-name";
+import { DECK_NAME_MAX, validateDeckName } from "../../lib/decks/deck-name";
 import {
-  buildDeckImport, resolveDeckListInput, type DeckImport, type ImportNote,
+  buildDeckImport, resolveDeckListInput, type DeckImport, type ImportNote, type ResolvedDeckListInput,
 } from "../../lib/decks/import";
 import { isBasicLand } from "../../lib/decks/grouping";
 import { heldKey, importPicks, type ImportPrintingPick } from "../../lib/decks/import-printings";
@@ -33,7 +37,7 @@ import {
 import { reportSurvived } from "../../lib/sentry/survived";
 
 export type ImportDeckInput = {
-  /** The decklist exactly as the player gave it — pasted text or file text. */
+  /** The decklist exactly as the player gave it — pasted text or file text — or, from a link, the deck's address. */
   text: string;
   /**
    * Which entry point produced `text`, and therefore which cap applies. A paste is
@@ -42,6 +46,7 @@ export type ImportDeckInput = {
    * valid 200 KB export would be rejected as an oversized paste.
    */
   source: DeckImportSource;
+  /** Blank from a link, which brings the deck's own name; the commander step sends the name the player left there. */
   name: string;
   /** Set only once the player has picked one; a declared commander needs no pick. */
   commanderOracleId?: string;
@@ -95,6 +100,8 @@ export type ImportDeckResult =
        */
       printingsKept: number;
       printingsNotOwned: number;
+      /** From a link: the deck's number on Archidekt, and the cards that came over besides the commanders. */
+      link?: { deckId: string; cards: number };
     }
   /** States 11–12: the source named no commander, so the picker runs before any write. */
   | {
@@ -106,7 +113,11 @@ export type ImportDeckResult =
       /** State 12's copy renders the total it found no commander among. */
       lineCount: number;
       notes: ImportNote[];
+      /** From a link: the deck's own name, for the picker's name field. */
+      name?: string;
     }
+  /** A link that is not an open Archidekt deck: private or deleted, or Archidekt did not answer. Nothing was written. */
+  | { ok: false; reason: "linkNotDeck" | "linkCantOpen" | "linkNoAnswer"; notes: ImportNote[] }
   /** State 10: nothing parsed at all. */
   | { ok: false; reason: "noRows"; notes: ImportNote[] }
   /**
@@ -189,7 +200,8 @@ async function heldPrintingKeys(userId: string, oracleIds: string[]): Promise<Se
 export async function importDeck(input: ImportDeckInput): Promise<ImportDeckResult> {
   const userId = await requireUserId();
   const env = await requestFlags(userId);
-  const name = validateDeckName(input.name);
+  const fromLink = input.source === "link";
+  let name = fromLink ? "" : validateDeckName(input.name);
   const maxBytes = deckImportMaxBytes(input.source);
   if (Buffer.byteLength(input.text, "utf8") > maxBytes) {
     throw new Error(deckImportTooLargeMessage(input.source));
@@ -201,7 +213,26 @@ export async function importDeck(input: ImportDeckInput): Promise<ImportDeckResu
   // paste or text file parses to no rows here, and `loadMatchInputs` returns the
   // same empty indexes for an empty row list that it always has, so this costs
   // nothing on the path that cannot use it.
-  const resolved = resolveDeckListInput(input.text);
+  let resolved: ResolvedDeckListInput;
+  let commanderLines: ReadonlySet<number> | undefined;
+  let linkedDeckId: string | null = null;
+  if (fromLink) {
+    const link = readDeckLink(input.text);
+    if (link.kind !== "archidekt") return { ok: false, reason: "linkNotDeck", notes: [] };
+    // Off or killed while a tab is still open: Archidekt is asked for nothing, and the link and the other ways in stay.
+    if (!archidektLinksEnabled(env)) return { ok: false, reason: "linkNoAnswer", notes: [] };
+    if ((await enforceHit(userId, "archidekt-deck")) !== null) return { ok: false, reason: "linkNoAnswer", notes: [] };
+    const answer = await fetchArchidektDeck(link.deckId);
+    if (answer.kind !== "deck") {
+      return { ok: false, reason: answer.kind === "cantOpen" ? "linkCantOpen" : "linkNoAnswer", notes: [] };
+    }
+    linkedDeckId = link.deckId;
+    commanderLines = answer.deck.commanderLines;
+    name = input.name.trim() ? validateDeckName(input.name) : answer.deck.name;
+    resolved = { kind: "rows", rows: answer.deck.rows };
+  } else {
+    resolved = resolveDeckListInput(input.text);
+  }
   if (resolved.kind === "rejected") {
     return { ok: false, reason: "csvInvalid", detail: resolved.detail, notes: [] };
   }
@@ -211,7 +242,7 @@ export async function importDeck(input: ImportDeckInput): Promise<ImportDeckResu
   );
   const result =
     resolved.kind === "rows"
-      ? buildDeckImport({ rows: resolved.rows, catalog, indexes })
+      ? buildDeckImport({ rows: resolved.rows, commanderLines, catalog, indexes })
       : buildDeckImport({ text: resolved.text, catalog, indexes });
 
   // Both counts come from the import's own cleaned line count, never from `rows`:
@@ -243,6 +274,7 @@ export async function importDeck(input: ImportDeckInput): Promise<ImportDeckResu
       backgrounds: listed.slice(result.legendaryCandidates.length),
       lineCount: result.lineCount,
       notes: result.notes,
+      ...(fromLink ? { name } : {}),
     };
   }
 
@@ -326,7 +358,9 @@ export async function importDeck(input: ImportDeckInput): Promise<ImportDeckResu
     commanderOracleId,
     ...(partnerOracleId !== null ? [partnerOracleId] : []),
   ]);
-  const body = new Set(deckCardValues.map((c) => c.oracleId));
+  // What each body card counts for in the strip: a line from a list, its copies from a link, whose headline counts cards.
+  const body = new Map(deckCardValues.map((c) => [c.oracleId, fromLink ? c.quantity : 1]));
+  const counted = (oracleIds: string[]) => oracleIds.reduce((n, id) => n + (body.get(id) ?? 0), 0);
   let held: Set<string> = new Set();
   /** The deck's picks and the strip's two clauses, from the printings the player holds. */
   const choosePrintings = () => {
@@ -335,8 +369,8 @@ export async function importDeck(input: ImportDeckInput): Promise<ImportDeckResu
     // The strip's clauses count what its headline counts, the body's lines, so a commander's pick
     // is written but not counted: `All 99 lines … 100 with the printing you own` would contradict
     // itself.
-    printingsKept = chosen.picks.filter((p) => body.has(p.oracleId)).length;
-    printingsNotOwned = chosen.notOwned.filter((id) => body.has(id)).length;
+    printingsKept = counted(chosen.picks.map((p) => p.oracleId));
+    printingsNotOwned = counted(chosen.notOwned);
   };
   if (pickPrintings) {
     held = new Set(await heldPrintingKeys(userId, [...new Set(result.printings.map((p) => p.oracleId))]));
@@ -345,7 +379,8 @@ export async function importDeck(input: ImportDeckInput): Promise<ImportDeckResu
 
   const deck = {
     userId,
-    name,
+    // Only a link can arrive with no name of its own; the commander's stands in.
+    name: name || commander.name.slice(0, DECK_NAME_MAX),
     commanderOracleId,
     partnerOracleId,
     cards: deckCardValues.map((c) => ({ oracleId: c.oracleId, quantity: c.quantity })),
@@ -401,6 +436,7 @@ export async function importDeck(input: ImportDeckInput): Promise<ImportDeckResu
     notes,
     printingsKept,
     printingsNotOwned,
+    ...(linkedDeckId ? { link: { deckId: linkedDeckId, cards: deckCardValues.reduce((n, c) => n + c.quantity, 0) } } : {}),
   };
 }
 

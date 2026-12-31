@@ -20,6 +20,7 @@ import { rewardCreditsEnabled } from "../rewards/flag";
 import { scannerReleaseEnabled } from "../scan/release-flag";
 import { stackGuideEnabled } from "../rules/stack-flag";
 import { openSignUpEnabled } from "../sign-up/flag";
+import { archidektLinksEnabled } from "../archidekt/flag";
 import type { SwitchName } from "./registry";
 
 /**
@@ -29,6 +30,7 @@ import type { SwitchName } from "./registry";
  */
 export const SWITCH_FLAGS: Readonly<Record<SwitchName, (env: NodeJS.ProcessEnv) => boolean>> = {
   ANNOUNCEMENTS_ENABLED: announcementsEnabled,
+  ARCHIDEKT_LINKS_ENABLED: archidektLinksEnabled,
   FEATURE_POSTS_ENABLED: featurePostsEnabled,
   FEEDBACK_ENABLED: feedbackEnabled,
   FLYER_TRIAL_ENABLED: flyerTrialEnabled,

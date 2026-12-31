@@ -114,7 +114,8 @@ export type DeckImportInput = { catalog: ImportCatalogCard[]; indexes?: MatchInd
   | { text: string; rows?: never }
   // CSV mode, already normalised to the parser's row shape. A CSV carries no
   // section markers, so none are looked for.
-  | { rows: CollectionRow[]; text?: never }
+  // Commanders are only declared by a source that knows them (an Archidekt deck), by row line.
+  | { rows: CollectionRow[]; commanderLines?: ReadonlySet<number>; text?: never }
 );
 
 /**
@@ -300,7 +301,7 @@ export function buildDeckImport(input: DeckImportInput): DeckImport {
   let notes: ImportNote[] = [];
   // Lines a `Commander` header, a `*CMDR*` flag or a trailing `(Commander)`
   // marked as the deck's leader.
-  const commanderLines = new Set<number>();
+  const commanderLines = new Set<number>(input.rows ? input.commanderLines : []);
 
   if (input.rows) {
     rows = input.rows;

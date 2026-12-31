@@ -27,6 +27,8 @@ export const RATE_RULES = {
   "card-scan": { limit: 150, windowMs: 60_000 },
   /** `POST /api/scan-lab/spike`: one row per tapped card and per 40 frames compared, so a few a minute while scanning. */
   "scan-lab-spike": { limit: 60, windowMs: 60_000 },
+  /** An Archidekt link imported (`src/lib/archidekt/client.ts`), per player, ENFORCED: each is one request to someone else's site. An honest reader brings a few decks over in a sitting. */
+  "archidekt-deck": { limit: 15, windowMs: 600_000 },
   /**
    * Creating a Checkout Session (payments scope §5.4). ENFORCED: `checkout.ts` refuses the
    * 11th in an hour, because a Session is a card-testing surface and

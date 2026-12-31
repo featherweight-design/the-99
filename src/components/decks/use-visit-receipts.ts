@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import {
+  ARCHIDEKT_PARAM,
   IMPORTED_PARAM,
   PRECON_ADDED_PARAM,
   PRECON_ARRIVAL_PARAM,
   PRINTINGS_PARAM,
   UPDATED_PARAM,
   type ArrivalPrintings,
+  type ArrivedFromLink,
   type UpdateArrivalState,
 } from "../../lib/decks/arrival";
 import type { ImportAddReceipt } from "../../lib/decks/import-add-receipt";
@@ -18,6 +20,8 @@ import { mirrorUrl } from "../../lib/url/mirror";
 /** What the page's one navigation said: the five receipts it may carry, each already read on the server. */
 export type VisitReceipts = {
   fromImport: boolean;
+  /** The Archidekt deck a link brought over; only ever beside `fromImport`. */
+  link: ArrivedFromLink | null;
   printings: ArrivalPrintings | null;
   importAdd: ImportAddReceipt | null;
   precon: PreconArrival | null;
@@ -25,7 +29,7 @@ export type VisitReceipts = {
   update: UpdateArrivalState | null;
 };
 
-const KEYS: (keyof VisitReceipts)[] = ["fromImport", "printings", "importAdd", "precon", "preconAdd", "update"];
+const KEYS: (keyof VisitReceipts)[] = ["fromImport", "link", "printings", "importAdd", "precon", "preconAdd", "update"];
 
 /** Whether the navigation carried a receipt at all. */
 export const hasReceipt = (r: VisitReceipts) => r.fromImport || r.precon !== null || r.update !== null;
@@ -43,7 +47,7 @@ export function receiptDrawn(r: VisitReceipts, shown: boolean, unresolved: numbe
 const sameReceipts = (a: VisitReceipts, b: VisitReceipts) => KEYS.every((k) => a[k] === b[k]);
 
 /** The URL parameters a receipt rides on. All of them leave the address once the page has read them. */
-const RECEIPT_PARAMS = [IMPORTED_PARAM, PRINTINGS_PARAM, PRECON_ARRIVAL_PARAM, PRECON_ADDED_PARAM, UPDATED_PARAM];
+const RECEIPT_PARAMS = [IMPORTED_PARAM, PRINTINGS_PARAM, PRECON_ARRIVAL_PARAM, PRECON_ADDED_PARAM, UPDATED_PARAM, ARCHIDEKT_PARAM];
 
 /**
  * A receipt lasts the visit it arrived with (deck messages A10, A12, A13): the page reads the parameters once, the

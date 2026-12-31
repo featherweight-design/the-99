@@ -7,7 +7,7 @@
  */
 import { THEMES, type ThemeKey } from "../theme/themes";
 
-export const DECK_CREATED_SOURCE = ["scratch", "free", "precon", "import", "guided"] as const;
+export const DECK_CREATED_SOURCE = ["scratch", "free", "precon", "import", "archidekt", "guided"] as const;
 export const DECK_CARD_ADDED_VIA = ["search", "suggestion", "combo"] as const;
 export const COLLECTION_IMPORTED_VIA = ["csv", "sync"] as const;
 /** How many cards an import carried, bucketed: the exact count is never sent. */

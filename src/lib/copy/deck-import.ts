@@ -10,8 +10,7 @@
 //   - §Shape of the flow    → no review gate; nothing here confirms an import
 //   - §Reconciliation model → unresolved rows never read as errors or as "to buy"
 //   - §Commander            → a declared commander is used SILENTLY; no strings for it
-//   - §Entry failures       → the blocks a paste or a file can reach; the four the spec
-//                             wrote for URL fetching are gone with the mode itself (#282)
+//   - §Entry failures       → the blocks a paste, a file, or an Archidekt link can reach
 //   - §Locked decisions     → sideboard/maybeboard, dedupe and re-import are silent;
 //                             quantity > 1 on a non-basic is the only parse note
 
@@ -34,21 +33,27 @@ export const deckImportCopy = {
     headingMobile: "Bring a deck over",
     heading: "Bring a deck over",
     /**
-     * The handoff's `subMobile` names three doors, the third being a deck link.
-     * That mode does not exist and is not being built (#282) — a decklist arrives
-     * here by paste or by file — so the phone's one line of orienting copy names
-     * the two doors that open. Design asked to ratify the wording.
+     * With the link tab off (`ARCHIDEKT_LINKS_ENABLED`), a decklist arrives by paste or
+     * by file, so the phone's one line names those two doors. `subLinkMobile` names all three.
      */
     subMobile: "Paste it or drop a file.",
+    /** Both lines once the Archidekt link tab is on. */
+    subLinkMobile: "Paste a link or a list, or drop a file.",
     // Names both doors. The drawn line was mode-agnostic ("Point us at it")
     // because a link was one of three; with two left, naming them is clearer
     // than a phrase that fits neither exactly.
     sub: "You built it somewhere else. Paste it in or drop a file and we’ll set it up here.",
+    subLink: "You built it somewhere else. Paste a link or a list, or drop a file, and we’ll set it up here.",
 
     modePaste: "Paste a list",
     modePasteShort: "Paste",
     modeFile: "Upload a file",
     modeFileShort: "File",
+    modeLink: "Archidekt link",
+
+    linkLabel: "Archidekt deck link",
+    linkPlaceholder: "archidekt.com/decks/…",
+    linkHint: "Private decks won’t import",
 
     pasteLabel: "Your list",
     pastePlaceholder: "1 Sol Ring\n1 Cultivate\n1 Rhystic Study",
@@ -76,15 +81,16 @@ export const deckImportCopy = {
     aboutWhatComesHeading: "What comes over",
     aboutWhatComes:
       "The commander and the 99. Sideboard and maybeboard stay behind: Commander doesn’t have either.",
+    /** The link brings the deck's own name, which is why its tab has no Deck name field. */
+    aboutWhatComesLink:
+      "The deck’s name, the commander, and the 99. Sideboard and maybeboard stay behind: Commander doesn’t have either.",
     aboutFailureHeading: "If a line won’t match",
     aboutFailure:
       "The deck still gets made. We’ll flag the line inside it and you can sort it out there.",
   },
 
   // ---- Waiting state -------------------------------------------------------
-  // One of them. The spec drew a second for the third-party round trip a link
-  // mode would have made; there is no such round trip, so reading is all there
-  // is to wait on.
+  // Reading the list, or getting the deck from Archidekt when the import came from a link.
   parsing: {
     heading: "Reading the list",
     body: (total: string) => `Matching ${total} lines to cards.`,
@@ -92,14 +98,36 @@ export const deckImportCopy = {
       `Matching ${total} lines to cards. Found the commander: ${commander}.`,
     progress: (done: string, total: string) => `${done} / ${total}`,
     live: "Reading the list.",
+    headingLink: "Getting your deck from Archidekt",
+    liveLink: "Getting your deck from Archidekt.",
   },
 
   // ---- Entry failures ------------------------------------------------------
   // Each block is {heading, body, bodyMobile, action}. Nothing here carries a
-  // Try again button but the ticked import's two (`addFailed`, `addUnsure`): every
-  // other failure is one where trying the same thing again cannot succeed. The four the spec wrote for a link fetch — bad URL,
-  // private, 404, upstream down — went with the mode.
+  // Try again button but the ticked import's two (`addFailed`, `addUnsure`) and a link Archidekt did not answer for: every
+  // other failure is one where trying the same thing again cannot succeed.
   failures: {
+    // ---- The four a link can reach. Archidekt answers a private deck and a missing one the same way, so one block covers both.
+    linkNotDeck: {
+      heading: "That isn’t an Archidekt deck link",
+      body: "Open the deck on Archidekt and copy its address. It looks like archidekt.com/decks/123456.",
+      action: "Paste a list instead",
+    },
+    linkMoxfield: {
+      heading: "Moxfield deck links don’t import yet",
+      body: "Moxfield doesn’t let deck-building apps read them today.",
+      action: "Paste a list instead",
+    },
+    linkCantOpen: {
+      heading: "We can’t open that deck",
+      body: "It may be private, or it may have been deleted. If it’s yours, make it public on Archidekt and import it again.",
+      action: "Paste a list instead",
+    },
+    linkNoAnswer: {
+      heading: "Archidekt isn’t answering",
+      body: "Your link is still here. Try again in a few minutes, or paste a list instead.",
+      action: "Try again",
+    },
     fileRejected: {
       heading: "We can’t open that file",
       // Both numbers are interpolated so the message names the actual file.
@@ -379,6 +407,11 @@ export const deckImportCopy = {
     // its clause; the caller uses `clean` when both are.
     cleanWithPrintings: (lineCountText: string, kept: number, notOwned: number) =>
       `All ${lineCountText} lines came over clean, ${printingClauses(kept, notOwned, "with the printing you own")}. Imported from your list a moment ago.`,
+    /** From a link: cards, not lines, and Archidekt's name links to the deck there (they ask apps to link back). */
+    cleanLink: (cardCountText: string, kept: number, notOwned: number) =>
+      `All ${cardCountText} cards came over clean${kept > 0 || notOwned > 0 ? `, ${printingClauses(kept, notOwned, "with the printing you own")}` : ""}. Imported from `,
+    cleanLinkName: "Archidekt",
+    cleanLinkEnd: " a moment ago.",
     dismiss: "Dismiss",
     // No-collection entry R2 (S10): the ticked import's strip, in the precon start's three-line form
     // at both widths. `lines` is the deck's line count, `copies` the copies the add wrote.

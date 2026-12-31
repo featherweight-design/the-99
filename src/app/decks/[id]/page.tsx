@@ -48,7 +48,9 @@ import { readStoredPermits } from "../../../lib/profile/stored";
 import { randomUUID } from "node:crypto";
 import { LandingKeyed } from "../../../components/decks/landing-keyed";
 import {
+  ARCHIDEKT_PARAM,
   arrivedFromImport,
+  readArrivedFromLink,
   IMPORTED_PARAM,
   PRECON_ADDED_PARAM,
   PRECON_ARRIVAL_PARAM,
@@ -929,10 +931,11 @@ async function DeckBuilderBody({
       gameOpponents={deckOpponents ? opponentsWire(deckOpponents) : null}
       gameSummary={gameSummary}
       versions={versions}
-      // The receipts' parameters (`imported`, `printings`, `from`, `added`, `updated`) are read here once.
+      // The receipts' parameters (`imported`, `printings`, `from`, `added`, `updated`, `archidekt`) are read here once.
       // The shell holds what they said for the visit and takes them off the address, so a refresh or a
       // bookmark brings no receipt (`useVisitReceipts`).
       arrivedFromImport={arrivedFromImport(query[IMPORTED_PARAM])}
+      arrivedFromLink={arrivedFromImport(query[IMPORTED_PARAM]) ? readArrivedFromLink(query[ARCHIDEKT_PARAM]) : null}
       // `?from=precon`: the one navigation "Start a deck from this" made.
       preconArrival={preconArrivalRead ? await preconArrivalRead : null}
       preconAddReceipt={preconAddReceiptRead ? await preconAddReceiptRead : null}

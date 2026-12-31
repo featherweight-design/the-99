@@ -81,6 +81,18 @@ export function readArrivalPrintings(value: string | string[] | undefined): Arri
   return { kept, notOwned };
 }
 
+/** `?archidekt=123456-99`, beside `imported`, when the deck came over from its Archidekt link: the deck's number there, and the cards that
+ *  came besides its commanders. */
+export const ARCHIDEKT_PARAM = "archidekt";
+
+export type ArrivedFromLink = { href: string; cards: number };
+
+/** Strict, as `readArrivalPrintings` is: any other value draws the ordinary strip. The address is built from the number alone. */
+export function readArrivedFromLink(value: string | string[] | undefined): ArrivedFromLink | null {
+  const match = typeof value === "string" ? /^(\d{1,12})-(\d{1,5})$/.exec(value) : null;
+  return match ? { href: `https://archidekt.com/decks/${match[1]}`, cards: Number(match[2]) } : null;
+}
+
 /** A deck started from a precon lands with `?from=precon`, read once, as `imported` is. */
 export const PRECON_ARRIVAL_PARAM = "from";
 export const PRECON_ARRIVAL_VALUE = "precon";
