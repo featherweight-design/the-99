@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { resolveDeckListInput } from "../decks/import";
+import { deckPasteCardCount } from "../decks/paste-count";
 import { looksLikeCsv, missingRequiredColumn, parseCollectionCsv } from "./parse";
 
 // import.meta.url, not __dirname: Vitest runs tests as ESM.
@@ -281,5 +283,63 @@ describe("a quoted cell with a line break in it", () => {
   it("an inch mark inside a plain cell opens nothing", () => {
     const { rows } = parseCollectionCsv('Name,Quantity,Notes\nSol Ring,1,the 3" one\nOpt,4,a 5" one\n');
     expect(rows.map((r) => r.name)).toEqual(["Sol Ring", "Opt"]);
+  });
+});
+
+describe("ManaBox lists (Binder Type)", () => {
+  // The whole-collection export's own header. A made-up collection: a binder, a deck, and a wishlist.
+  const HEADER = "Binder Name,Binder Type,Name,Set code,Set name,Collector number,Foil,Rarity,Quantity,ManaBox ID,Scryfall ID,Purchase price,Misprint,Altered,Signed,Condition,Language,Proxy,Purchase price currency,Added";
+  const row = (place: string, type: string, name: string, quantity: string) =>
+    `${place},${type},${name},C21,Commander 2021,263,normal,uncommon,${quantity},1,,1.50,false,false,false,near_mint,en,false,USD,2026-01-01T00:00:00.000Z`;
+  const read = (...lines: string[]) => parseCollectionCsv([HEADER, ...lines].join("\n"));
+  const names = (r: ReturnType<typeof read>) => r.rows.map((x) => [x.name, x.quantity, x.line]);
+
+  it("counts binder and deck rows as owned and leaves list rows out", () => {
+    const result = read(
+      row("Wishlist", "list", "Mana Crypt", "1"),
+      row("Main", "binder", "Sol Ring", "2"),
+      row("Elves", "deck", "Llanowar Elves", "1"),
+      row("Wishlist", "List", "Sol Ring", "1"),
+    );
+    expect(names(result)).toEqual([["Sol Ring", 2, 3], ["Llanowar Elves", 1, 4]]);
+    expect(result.errors).toEqual([]);
+    expect(result.listRows).toBe(2);
+  });
+
+  it("does not report an unreadable list row, and still reports a binder's", () => {
+    const { errors } = read(
+      row("Wishlist", "list", "Mana Crypt", "abc"),
+      row("Main", "binder", "Sol Ring", "abc"),
+      row("Main", "binder", "Opt", "1"),
+    );
+    expect(errors.map((e) => e.line)).toEqual([3]);
+  });
+
+  it("keeps a row whose type is blank or unknown", () => {
+    expect(names(read(row("", "", "Sol Ring", "1"), row("Box", "box", "Opt", "1"), row("Wishlist", "list", "Mana Crypt", "1"))))
+      .toEqual([["Sol Ring", 1, 2], ["Opt", 1, 3]]);
+  });
+
+  it("reads a file that holds only lists whole", () => {
+    expect(names(read(row("Shoebox", "list", "Sol Ring", "1"), row("Other", "list", "Opt", "3"))))
+      .toEqual([["Sol Ring", 1, 2], ["Opt", 3, 3]]);
+  });
+
+  it("reads the lists when the only other row is unreadable, and reports that row", () => {
+    const result = read(row("Shoebox", "list", "Sol Ring", "1"), row("Main", "binder", "Opt", "abc"));
+    expect(names(result)).toEqual([["Sol Ring", 1, 2]]);
+    expect(result.errors.map((e) => e.line)).toEqual([3]);
+    expect(result.listRows).toBe(0);
+  });
+
+  it("keeps list rows for a deck import", () => {
+    const text = [HEADER, row("Main", "binder", "Sol Ring", "1"), row("Ideas", "list", "Opt", "1")].join("\n");
+    expect(parseCollectionCsv(text, { keepLists: true }).rows.map((r) => r.name)).toEqual(["Sol Ring", "Opt"]);
+    expect(deckPasteCardCount(text)).toBe(2);
+    expect(resolveDeckListInput(text)).toMatchObject({ kind: "rows", rows: [{ name: "Sol Ring" }, { name: "Opt" }] });
+  });
+
+  it("goes by Binder Type alone: a binder named Wishlist is owned", () => {
+    expect(names(read(row("Wishlist", "binder", "Sol Ring", "1"), row("Trades", "list", "Opt", "1")))).toEqual([["Sol Ring", 1, 2]]);
   });
 });

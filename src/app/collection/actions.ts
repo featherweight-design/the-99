@@ -62,6 +62,8 @@ export type UploadPreview = {
   /** The rows of `skippedByDesignCount` that are tokens a Sync records, so its "will be skipped" line leaves them out. Null as above. */
   recordedTokenRowCount?: number | null;
   parseErrors: { line: number; reason: string }[];
+  /** ManaBox list rows left out of the file (`parseCollectionCsv`), counted in no other figure here. */
+  listRowCount?: number;
   currentCollectionCount: number;
   filename: string;
   rowCount: number;
@@ -80,8 +82,10 @@ async function buildPreview(args: {
   errors: ParseError[];
   /** Which entry the rows came from: a pasted list reads as a list, a file as a file. */
   source: "file" | "paste";
+  /** ManaBox list rows the parser left out. */
+  listRows?: number;
 }): Promise<UploadPreview> {
-  const { userId, filename, rows, errors, source } = args;
+  const { userId, filename, rows, errors, source, listRows = 0 } = args;
 
   if (rows.length === 0) {
     const e = importReviewCopy.errors;
@@ -141,6 +145,7 @@ async function buildPreview(args: {
     skippedEmblemCount: indexes.tokensRead ? emblemCount : null,
     recordedTokenRowCount: indexes.tokensRead ? tokenRows.length : null,
     parseErrors: errors.map((e) => ({ line: e.line, reason: e.reason })),
+    listRowCount: listRows,
     currentCollectionCount,
     filename,
     rowCount: rows.length + errors.length,
@@ -152,8 +157,8 @@ export async function previewUpload(formData: FormData): Promise<UploadPreview> 
   const file = formData.get("file");
   if (!(file instanceof File)) throw new Error(importReviewCopy.errors.noFile);
   if (file.size > COLLECTION_FILE_MAX_BYTES) throw new Error(importReviewCopy.errors.fileTooLarge(COLLECTION_FILE_MAX_LABEL));
-  const { rows, errors } = parseCollectionCsv(await readCsvText(file));
-  return buildPreview({ userId, filename: file.name, rows, errors, source: "file" });
+  const { rows, errors, listRows } = parseCollectionCsv(await readCsvText(file));
+  return buildPreview({ userId, filename: file.name, rows, errors, source: "file", listRows });
 }
 
 export async function previewPaste(text: string): Promise<UploadPreview> {
