@@ -12,7 +12,7 @@ Every frame is the real `ScannerView` or Add cards sheet, rendered with fixture 
 - **R2 Between cards** the panel is one line in one box, so only its words change. The Auto or Normal explanation shows until a card is on the list.
 - **R3 Price.** The matched printing's price at the player's chosen store. No price draws nothing.
 - **R4 Printing.** On the Added panel the type line gives way to the printing. A token keeps its type line.
-- **R5 Set symbol.** 28px, beside the printing, in the color of its rarity (below).
+- **R5 Set symbol.** 20px (28px until Hugh asked for smaller symbols on 2026-12-31), beside the printing, in the color of its rarity (below).
 - **R6 Review** moves to the top right with its count. The bar at the bottom goes. The Auto and Normal control moves left.
 - **R7 The shelf.** Review slides the list up over the camera. It goes back by a swipe down, ✕, or a press on the camera above it. Nothing reloads.
 - **R8 The camera rests** while the shelf is open, so no card is added behind it.
@@ -37,4 +37,4 @@ The symbol is masked as `SetIcon` is: Scryfall's symbols carry no fill of their 
 
 ## The Review list's symbol
 
-Each line with a printing has its set symbol, 20px, 8px before the printing, in the color of its rarity. Approved on the canvas 2026-12-31, after the rest.
+Each line with a printing has its set symbol, 14px (20px until 2026-12-31), 8px before the printing, in the color of its rarity. Approved on the canvas 2026-12-31, after the rest.

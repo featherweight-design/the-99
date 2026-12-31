@@ -317,9 +317,8 @@ export const GridView = memo(function GridView({
                   </span>
                 )}
                 </span>
-                {/* 20px in a 17px line: it spills into the padding and the gap, so the caption is no taller for it. */}
                 {setIcons && (
-                  <span className="-my-[2px] ml-auto flex flex-none">
+                  <span className="ml-auto flex flex-none">
                     <SetSymbol card={c} icons={setIcons} />
                   </span>
                 )}

@@ -9,7 +9,7 @@ Every frame is the real `CollectionBrowser`, rendered with sample cards. "Today"
 ## Calls (approved)
 
 - **C1 One set of facts.** A tile or row never changes with the sort. The date and price that joined on their own sorts go.
-- **C2 Set symbol.** 20px on tiles and rows, phone and desktop, in the rarity colors of the scanner release handoff (`RarityIcon`). The rarity in words goes from the screen and is still spoken.
+- **C2 Set symbol.** 14px on tiles and rows, phone and desktop (20px until Hugh asked for smaller on 2026-12-31, next to ManaBox’s 14px), in the rarity colors of the scanner release handoff (`RarityIcon`). The rarity in words goes from the screen and is still spoken.
 - **C3 Tiles.** The symbol closes the marks line at the right. Under the name: set code left, price right. The tile is exactly as tall as today.
 - **C4 Phone price.** Phone tiles drop the words "foil" and "max" from the price. Both are still spoken, and the foil mark stays. Desktop keeps them.
 - **C5 Phone rows.** The symbol is centered above the set code. The price leads the type line.

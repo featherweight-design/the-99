@@ -185,7 +185,7 @@ export function AddLine(props: AddLineProps) {
             </span>
           )) : (
             <span className={release ? "flex items-center gap-[8px]" : "contents"}>
-            {release && p.setIcon && <RarityIcon uri={p.setIcon} rarity={p.rarity ?? null} size={20} />}
+            {release && p.setIcon && <RarityIcon uri={p.setIcon} rarity={p.rarity ?? null} size={14} />}
             <button
               type="button"
               {...held(disabled)}
