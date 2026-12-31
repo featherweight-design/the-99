@@ -50,13 +50,12 @@ afterEach(() => vi.restoreAllMocks());
 const outlineEl = () => screen.getByTestId("scan-outline");
 
 describe("ScannerView", () => {
-  it("looks for a card with no outline until a card is seen, the mode's line, and an empty tray whose Review is held (D7)", () => {
+  it("looks for a card with no outline until a card is seen, the mode's line, and Review held while nothing is on the list (D7)", () => {
     const p = draw();
     expect(panel().dataset.state).toBe("looking");
     expect(screen.queryByTestId("scan-outline")).toBeNull();
     expect(screen.queryByTestId("scan-guide")).toBeNull();
     expect(panel().textContent).toBe(`${copy.view.looking}${copy.mode.fast}: ${copy.mode.fastLine}`);
-    expect(screen.getByTestId("scan-tray-count").textContent).toBe(copy.view.emptyList);
     const review = screen.getByRole("button", { name: copy.view.reviewEmpty });
     expect(review.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(review);
@@ -102,8 +101,8 @@ describe("ScannerView", () => {
     expect(p.onAdd).toHaveBeenCalledTimes(3);
     fireEvent.pointerCancel(add);
     expect(p.onCancelHold).toHaveBeenCalled();
-    expect(screen.getByTestId("scan-tray-count").textContent).toBe("3 on the list");
-    expect(screen.getByRole("button", { name: copy.view.review(3) })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: copy.view.review(3) }));
+    expect(p.onReview).toHaveBeenCalledTimes(1);
   });
 
   it("marks a held guess and cancels when the finger slides off", () => {
@@ -248,12 +247,47 @@ describe("ScannerView", () => {
     expect(screen.getByRole("button", { name: copy.again.addSecond })).toBeTruthy();
   });
 
-  it("announces an added card (V5), and the count card turns to show it", () => {
-    draw({ panel: { kind: "added", guess: SOL, count: 1, settling: false }, count: 4, flipTo: "https://img/sol" });
-    const card = screen.getByTestId("scan-count-card");
-    expect(card.hasAttribute("data-flip")).toBe(true);
-    expect(card.querySelector("img")?.getAttribute("src")).toBe("https://img/sol");
-    expect(screen.getByTestId("scan-flight").getAttribute("aria-hidden")).toBe("true");
+  it("between cards, once one is on the list, holds one line and no more", () => {
+    draw({ count: 1 });
+    expect(panel().textContent).toBe(copy.view.looking);
+    cleanup();
+    draw({ count: 1, panel: { kind: "unsure", agreeing: 2 } });
+    expect(panel().textContent).toBe(copy.view.unsure);
+  });
+
+  it("shows the added card's printing in its rarity and its price, each only where there is one", () => {
+    const added: ScanPanel = { kind: "added", guess: SOL, count: 1, settling: false };
+    const at = (over: object) => new Map([[SOL.oracleId, { label: "SLD 1512", setIcon: "https://img/sld.svg", rarity: "mythic", cents: 499, ...over }]]);
+    draw({ panel: added, count: 1, printings: at({}) });
+    expect(panel().textContent).toContain("SLD 1512");
+    expect(panel().textContent).toContain("$4.99");
+    expect(within(panel()).getByRole("img", { name: "mythic" })).toBeTruthy();
+    cleanup();
+    draw({ panel: added, count: 1, printings: at({ setIcon: null, cents: null }) });
+    expect(panel().textContent).toContain("SLD 1512");
+    expect(panel().textContent).not.toContain("$");
+    cleanup();
+    // Not read yet: neither an older printing nor a zero price.
+    draw({ panel: added, count: 1, printings: new Map() });
+    expect(panel().textContent).not.toMatch(/SLD|\$/);
+  });
+
+  it("prices the printing step at the one selected", () => {
+    const pc = (n: string, cents: number) => ({
+      scryfallId: `00000000-0000-4000-8000-00000000000${n}`, setCode: `s${n}`, setName: null, collectorNumber: n,
+      releasedAt: null, imageUri: null, flavorName: null, finishes: ["nonfoil" as const], owned: {}, prices: { nonfoil: cents },
+    });
+    const choices = [pc("1", 100), pc("2", 250)];
+    const guess = { ...SOL, printings: choices.map((c, i) => ({ scryfallId: c.scryfallId, score: 0.9 - i / 10 })) };
+    draw({ mode: "normal", panel: { kind: "choose", guess, choices } });
+    expect(panel().textContent).toContain("$1.00");
+    fireEvent.click(within(panel()).getAllByRole("radio")[1]);
+    expect(panel().textContent).toContain("$2.50");
+    expect(panel().textContent).not.toContain("$1.00");
+  });
+
+  it("announces an added card (V5)", () => {
+    draw({ panel: { kind: "added", guess: SOL, count: 1, settling: false }, count: 4 });
     expect(panel().closest("[aria-live=polite]")).toBeTruthy();
     expect(within(panel()).getByText("Sol Ring")).toBeTruthy();
     expect(within(panel()).getByText(copy.again.stillOn(1))).toBeTruthy();
@@ -341,12 +375,12 @@ describe("ScannerView", () => {
     expect(screen.getByText(copy.camera.blockedBody)).toBeTruthy();
   });
 
-  it("on the desktop draws the webcam panel with Stop and no tray or light", () => {
+  it("on the desktop draws the webcam panel with Stop and no Review or light", () => {
     const p = draw({ mode: "normal", layout: "desk", panel: { kind: "sure", guess: SOL, held: false, again: null } });
     expect(screen.getByText(copy.camera.webcam)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: copy.camera.stop }));
     expect(p.onClose).toHaveBeenCalled();
-    expect(screen.queryByTestId("scan-tray-count")).toBeNull();
+    expect(screen.queryByRole("button", { name: copy.view.reviewEmpty })).toBeNull();
     expect(screen.queryByRole("button", { name: copy.view.light })).toBeNull();
     expect(screen.getByRole("button", { name: copy.view.add })).toBeTruthy();
   });

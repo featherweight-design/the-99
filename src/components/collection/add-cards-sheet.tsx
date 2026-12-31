@@ -9,6 +9,7 @@
 //
 // Adding never lowers a count, so there is no deck check and no `Checking decks` phase (B7).
 
+import { formatCents } from "../../lib/cards/price-fact";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import Link from "next/link";
 import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type RefObject } from "react";
@@ -18,7 +19,7 @@ import { useInertPage } from "../../lib/a11y/inert-page";
 import { leaveDialogsForNavigation, useBackDismiss, useDialogA11y } from "../../lib/a11y/dialog";
 import { PICK_FROM_COLLECTION_HREF } from "../../lib/precons/pick";
 import {
-  addTokenLine, asksPrinting, canSave, choosePrinting, openLine, removeLine, setFinish, setQuantity, summarize, swapScannedCard,
+  addTokenLine, asksPrinting, canSave, choosePrinting, listedPrintings, listTotal, openLine, removeLine, setFinish, setQuantity, summarize, swapScannedCard,
   toPayload, tokenPayload, type AddLineState,
 } from "../../lib/collection/add-lines";
 import { identityGradient } from "../../lib/cards/gradients";
@@ -177,6 +178,7 @@ function AddMode({
   const listId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const shelfCloseRef = useRef<HTMLButtonElement>(null);
   const keepRef = useRef<HTMLButtonElement>(null);
 
   // Minted once per session of adding, and re-minted by `Add more`: one Save is one entry.
@@ -225,6 +227,11 @@ function AddMode({
   const [scanning, setScanning] = useState(scan && initialScan);
   // The scanner's models, kept from the first Scan press until the sheet closes, so Review and
   // back to scanning finds it loaded (Hugh, 2026-12-27). Only the camera stops while the list is being read.
+  // Review (scanner release, R7): on a phone the list slides up over the open camera, which rests beneath it.
+  const [shelf, setShelf] = useState(false);
+  const onShelf = shelf && scanning && phone;
+  /** The scanner is over the list: it says its own problems, and no printing is asked for behind it. */
+  const scannerUp = scanning && !onShelf;
   const [scannerLoaded, setScannerLoaded] = useState(scanning);
   if (scanning && !scannerLoaded) setScannerLoaded(true);
   const reader = useScanReader(scannerLoaded);
@@ -241,8 +248,8 @@ function AddMode({
   // Whether the scanner is still up when a scanned add's printings answer: it says its own failures, the sheet the rest.
   const scanningRef = useRef(false);
   useEffect(() => {
-    scanningRef.current = scanning;
-  }, [scanning]);
+    scanningRef.current = scannerUp;
+  }, [scannerUp]);
   // Scanned adds whose printings are still loading: the printing step waits for them before it asks.
   const [scanPending, setScanPending] = useState(0);
   // The scanned line whose name was pressed, its fix open (card-scan L2): the scan's photo and closest cards.
@@ -252,7 +259,7 @@ function AddMode({
   // The line whose printing is being asked for: the one opened, else (Normal mode's scanned lines wait for theirs)
   // the first still without one, once the scanner is closed and every scanned add has landed.
   const pickerFor =
-    pickerChosen ?? (!scanning && scanPending === 0 ? (lines.find(asksPrinting)?.id ?? null) : null);
+    pickerChosen ?? (!scannerUp && scanPending === 0 ? (lines.find(asksPrinting)?.id ?? null) : null);
 
   // The fix is open only while its line is on the list with its scan and nothing else is being asked: a line folded
   // into a twin (by a swap, a printing or a finish) takes its fix with it, a line a search pick joined keeps no scan,
@@ -293,7 +300,7 @@ function AddMode({
   const blocked = choosing !== null || loadingCard !== null;
   const saving = phase === "saving";
   // The receipt takes the lines' place in the same scroll box, and Add more gives it back.
-  const bodyRef = useDiscardedScroll<HTMLDivElement>([phase === "saved"]);
+  const bodyRef = useDiscardedScroll<HTMLDivElement>([phase === "saved", onShelf]);
   // A scanned card still loading its printings lands on the list later: a search pick in the meantime would build
   // from a list without it, and drop it.
   const searchDisabled = blocked || saving || scanPending > 0 || swapping;
@@ -391,26 +398,44 @@ function AddMode({
   }, [pickerFor, writeLines]);
 
   // Escape and the close button share one answer, in order: the question, the picker, the list.
-  // Every way out of the scanner (✕, Review, Escape, Back) puts focus back on the search it was opened beside.
+  // Every way out of the scanner (✕, Escape, Back) puts focus back on the search it was opened beside.
   const closeScanner = useCallback(() => {
     setScanning(false);
+    setShelf(false);
     queueMicrotask(() => searchRef.current?.focus());
   }, []);
+
+  // The shelf goes back to the camera it came up over, and focus to the press that opened it.
+  const shelfFocus = useRef<"close" | "search">("close");
+  const openShelf = useCallback((at: "close" | "search") => {
+    shelfFocus.current = at;
+    setShelf(true);
+  }, []);
+  const closeShelf = useCallback(() => setShelf(false), []);
+  const shelfWas = useRef(false);
+  useEffect(() => {
+    if (shelfWas.current === onShelf) return;
+    shelfWas.current = onShelf;
+    if (onShelf) (shelfFocus.current === "search" ? searchRef : shelfCloseRef).current?.focus();
+    // Any other way off the shelf (a save, a turn to desktop) places focus itself.
+    else if (scannerUp && phone) document.querySelector<HTMLElement>("[data-testid=scanner] [data-scan-review]")?.focus();
+  }, [onShelf, scannerUp, phone]);
 
   const requestClose = useCallback(() => {
     // A write in flight cannot be called back, so it cannot be discarded either.
     if (saving) return;
     // Escape and Back close the scanner first, back to the list it fills.
-    if (scanning) return closeScanner();
+    if (scannerUp) return closeScanner();
     if (discarding) return setDiscarding(false);
     // A swap waiting on its printings cannot be called back, as a save cannot: the fix stays until it lands, so focus
     // has a line to come back to.
     if (swapping) return;
     if (fixing !== null) return setFixing(null);
     if (pickerFor !== null) return cancelPicker();
+    if (onShelf) return closeShelf();
     if (dirty) return setDiscarding(true);
     onClose();
-  }, [saving, swapping, scanning, closeScanner, discarding, fixing, pickerFor, cancelPicker, dirty, onClose]);
+  }, [saving, swapping, scannerUp, closeScanner, discarding, fixing, pickerFor, cancelPicker, onShelf, closeShelf, dirty, onClose]);
 
   useDialogA11y(panelRef, requestClose, { initialFocusRef: searchRef, lockScroll: false, returnFocusRef });
   // The phone sheet is the visible window, which the keyboard shrinks (sheet-frame.ts).
@@ -419,6 +444,8 @@ function AddMode({
   useMomentHold(true);
   // The ✕'s own path: a list not saved is asked about, so the sheet comes back up to hold the question.
   const drag = useSheetDrag(!(scanning && phone) && !discarding, requestClose, { leaves: lines.length === 0 && !saving });
+  // A question still open on the list is answered first, as Escape has it, so the shelf then stays.
+  const shelfDrag = useSheetDrag(onShelf && !discarding, requestClose, { leaves: !saving && !swapping && fixing === null && pickerFor === null });
   const discardDrag = useSheetDrag(discarding, () => setDiscarding(false));
   // `lockScroll: false` also turns the hook's Back handling off; Back still has to ask before
   // it throws away an unsaved list.
@@ -656,17 +683,32 @@ function AddMode({
     finish(r, lineId, name);
   }
 
-  /** L2's way out, and V6's None of these: the scan is set aside and the sheet's own search by name takes over. */
+  /** L2's way out, and V6's None of these: the scan is set aside and the sheet's own search by name takes over, on the
+   * shelf while the phone's camera is up (R9). */
   function searchInstead(lineId: string | null) {
     if (lineId !== null) {
       writeLines((ls) => removeLine(ls, lineId));
       setFixing(null);
     }
-    closeScanner();
+    if (scanning && phone) openShelf("search");
+    else closeScanner();
+  }
+
+  /** Clear (R11): every line off the list, and back to the camera. Nothing was saved, so there is nothing to undo there. */
+  function clearList() {
+    attempt.current = null;
+    scannedRef.current = false;
+    writeLines([]);
+    setRemoved(null);
+    setNotice(null);
+    setPhase("editing");
+    setDiscarding(false);
+    setAnnounce(copy.clear.done);
+    closeShelf();
   }
 
 
-  /** Copies of each card on the list, for the scanner's tray and its "again". */
+  /** Copies of each card on the list, for the scanner's Review and its "again". */
   const listed = useMemo(() => {
     const m = new Map<string, number>();
     for (const l of lines) m.set(l.oracleId, (m.get(l.oracleId) ?? 0) + l.quantity);
@@ -718,8 +760,10 @@ function AddMode({
     if (saveHeld) return;
     phaseRef.current = "saving";
     setPhase("saving");
-    // The desktop's scanner stays open beside Save; the save takes the sheet to its receipt, and the scanner goes.
+    // The scanner stays open beside the desktop's Save and under the shelf's; the save takes the sheet to its receipt, and
+    // the scanner goes.
     setScanning(false);
+    setShelf(false);
     setNotice(null);
     const payload = toPayload(lines);
     const tokenLines = tokenPayload(lines);
@@ -771,8 +815,13 @@ function AddMode({
   const showResults = trimmed !== "" && phase !== "saved";
   const failed = showResults && searched === trimmed && searchFailed;
   const noResults = showResults && searched === trimmed && results.length === 0 && !searchFailed;
-  // The phone's scanner covers the sheet: what it covers takes no focus and no press.
+  // The phone's scanner covers the sheet: what it covers takes no focus and no press. Its list comes back on the shelf.
   const covered = (scanning && phone) || undefined;
+  const listCovered = (scannerUp && phone) || undefined;
+  // Which question `discarding` asks: Clear's on the shelf, else the sheet's own on the way out.
+  const clearing = discarding && onShelf;
+  const total = useMemo(() => listTotal(lines), [lines]);
+  const printings = useMemo(() => listedPrintings(lines), [lines]);
 
   const dialog = (
     <div
@@ -804,10 +853,49 @@ function AddMode({
             starting it again: its session, its mode and its photos stay. On a phone it covers the sheet, whose own
             controls sit inert beneath it. */}
         {phase !== "saved" && scanning && (
-          <CardScanner layout={phone ? "phone" : "desk"} reader={reader} listed={listed} onAdd={addScanned} onClose={closeScanner} onNoneOfThese={() => searchInstead(null)} />
+          <div inert={onShelf || undefined} className="contents">
+            <CardScanner
+              layout={phone ? "phone" : "desk"}
+              reader={reader}
+              listed={listed}
+              printings={printings}
+              resting={onShelf}
+              onAdd={addScanned}
+              onClose={closeScanner}
+              onReview={() => openShelf("close")}
+              onNoneOfThese={() => searchInstead(null)}
+            />
+          </div>
+        )}
+        {/* The camera above the shelf: a press on it goes back (R7). The shelf's ✕ is the same way out for a keyboard. */}
+        {onShelf && (
+          <div aria-hidden data-testid="scan-shelf-back" onClick={requestClose} className="absolute inset-0 z-[45] bg-[color-mix(in_oklab,var(--bg)_55%,transparent)]" />
+        )}
+        {/* The list's one place in the tree, so what is typed or open in it stays as the shelf comes and goes. */}
+        <div
+          {...(onShelf ? { "data-sheet-panel": "", "data-testid": "scan-shelf", role: "group", "aria-label": copy.review } : {})}
+          className={onShelf ? "anim-sheet-in-phone absolute inset-x-0 bottom-0 top-[84px] z-50 flex flex-col overflow-hidden rounded-t-[18px] border-0 border-t border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)]" : "contents"}
+          style={onShelf ? shelfDrag.style : undefined}
+        >
+        {onShelf && (
+          <>
+            <SheetGrabber handlers={shelfDrag.handle} className="touch-none cursor-grab" barClassName="mb-0" />
+            <div {...shelfDrag.head} className="flex items-center gap-[12px] px-[18px] pb-[12px] pt-[16px]">
+              <h2 className="m-0 flex-1 font-display text-[19px] font-bold">{copy.review}</h2>
+              <button
+                ref={shelfCloseRef}
+                type="button"
+                aria-label={copy.reviewClose}
+                onClick={requestClose}
+                className="flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-[10px] bg-[color:var(--elevated)] text-[color:var(--fg-muted)]"
+              >
+                {"✕"}
+              </button>
+            </div>
+          </>
         )}
         {phase !== "saved" && !(scanning && !phone) && (
-          <div inert={covered} className={`flex items-center gap-[8px] px-[18px] md:px-[22px]`} style={{ opacity: choosing !== null && !waits ? 0.4 : undefined }}>
+          <div inert={listCovered} className={`flex items-center gap-[8px] px-[18px] md:px-[22px]`} style={{ opacity: choosing !== null && !waits ? 0.4 : undefined }}>
             <SearchField
               ref={searchRef}
               role="combobox"
@@ -830,7 +918,7 @@ function AddMode({
               containerClassName="h-[48px] min-w-0 flex-1 py-0 md:h-[46px]"
               className="text-[16px] [@media(pointer:fine)]:md:text-[14px]"
             />
-            {scan && (
+            {scan && !onShelf && (
               <button
                 type="button"
                 disabled={choosing !== null && !waits}
@@ -853,7 +941,7 @@ function AddMode({
         )}
 
         {/* Under the desktop's webcam panel the body starts 10px down (W2/W3's inline padding-top), else 12px. */}
-        <div ref={bodyRef} inert={covered} className={`min-h-0 flex-1 overflow-y-auto px-[18px] pb-[12px] md:px-[22px] ${scanning && !phone ? "pt-[10px]" : "pt-[12px]"}`}>
+        <div ref={bodyRef} inert={listCovered} className={`min-h-0 flex-1 overflow-y-auto px-[18px] pb-[12px] md:px-[22px] ${scanning && !phone ? "pt-[10px]" : "pt-[12px]"}`}>
           {notice && (
             <p
               role={notice.kind === "error" ? "alert" : "status"}
@@ -926,7 +1014,7 @@ function AddMode({
               {/* Phone only, and only at zero cards: "Have a file? Upload it instead" (Hugh, 2026-10-09). With cards in,
                   Update collection lives in the Cards toolbar's File menu alone (collection update home R1, M1), so this sheet
                   is only about adding cards. Cards draws no File menu at zero cards, so the upload's lead stays here then. */}
-              {(totalCardsNow ?? 0) === 0 ? (
+              {(totalCardsNow ?? 0) === 0 && !onShelf ? (
                 <Link
                   href="/collection/replace"
                   data-testid="collection-upload-phone"
@@ -942,7 +1030,7 @@ function AddMode({
                   the head. Closes the sheet as it opens the pick, on a navigation in this tab only (`onNavigate`: a
                   modified click opens a new tab and leaves this one as it was); the sheet's history entry stays under
                   the new route. */}
-              {preconPick ? (
+              {preconPick && !onShelf ? (
                 <Link
                   href={PICK_FROM_COLLECTION_HREF}
                   onNavigate={(e) => {
@@ -1021,10 +1109,20 @@ function AddMode({
         </div>
 
         {phase !== "saved" && (
-          <div inert={covered} className="flex items-center gap-[12px] border-0 border-t border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-rail)] px-[18px] pb-[16px] pt-[12px] md:px-[22px] md:pb-[18px] md:pt-[14px]">
-            <span className="flex-1 text-[12px] text-[color:var(--fg-muted)]">
+          <div inert={listCovered} className="flex items-center gap-[12px] border-0 border-t border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-rail)] px-[18px] pb-[16px] pt-[12px] md:px-[22px] md:pb-[18px] md:pt-[14px]">
+            <span className="flex flex-1 flex-col gap-[2px] text-[12px] text-[color:var(--fg-muted)]">
+              {!choosing && total > 0 && <b className="font-mono text-[16px] font-semibold text-[color:var(--fg)]">{formatCents(total)}</b>}
               {choosing ? copy.needsPrinting(choosing.name) : lines.length > 0 ? copy.summary(stats.lines + stats.tokenLines, stats.copies, stats.tokens) : copy.nothingYet}
             </span>
+            {onShelf && lines.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setDiscarding(true)}
+                className="h-[46px] flex-none cursor-pointer rounded-[10px] border border-solid border-[color:var(--border-strong)] px-[14px] text-[15px]"
+              >
+                {copy.clear.press}
+              </button>
+            )}
             <button
               type="button"
               // A scanned card whose printings are still loading is not on the list yet: Save waits for it. Held is
@@ -1042,10 +1140,11 @@ function AddMode({
             </button>
           </div>
         )}
+        </div>
       </div>
 
       {discarding && (
-        <div className="absolute inset-0 z-10 flex items-end justify-center bg-[color-mix(in_oklab,var(--bg)_72%,transparent)] md:items-center">
+        <div className="absolute inset-0 z-[60] flex items-end justify-center bg-[color-mix(in_oklab,var(--bg)_72%,transparent)] md:items-center">
           <div
             role="alertdialog"
             aria-modal="true"
@@ -1055,18 +1154,19 @@ function AddMode({
             style={discardDrag.style}
           >
             <SheetGrabber handlers={discardDrag.handle} className={`${GRAB_AREA} -mt-[20px]`} barClassName="mb-[10px]" />
-            <p id={`${titleId}-discard`} className="m-0 font-display text-[17px] font-semibold">{copy.discardTitle(lines.length - stats.tokenLines, stats.tokens)}</p>
-            <p id={`${titleId}-discard-body`} className="mb-0 mt-[8px] text-[13.5px] text-[color:var(--fg-body)]">{copy.discardBody}</p>
+            <p id={`${titleId}-discard`} className="m-0 font-display text-[17px] font-semibold">{clearing ? copy.clear.title(stats.copies + stats.tokens) : copy.discardTitle(lines.length - stats.tokenLines, stats.tokens)}</p>
+            <p id={`${titleId}-discard-body`} className="mb-0 mt-[8px] text-[13.5px] text-[color:var(--fg-body)]">{clearing ? copy.clear.body : copy.discardBody}</p>
             <div className="mt-auto flex gap-[10px] pt-[16px]">
               <button
                 type="button"
                 onClick={() => {
+                  if (clearing) return clearList();
                   if (userId !== null && keeping) clearUnsavedCards(userId);
                   onClose();
                 }}
                 className="min-h-[44px] flex-1 cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] text-[14px]"
               >
-                {copy.discard}
+                {clearing ? copy.clear.press : copy.discard}
               </button>
               <button ref={keepRef} type="button" onClick={() => setDiscarding(false)} className={`min-h-[44px] flex-1 cursor-pointer rounded-[8px] text-[14px] font-semibold ${PRIMARY}`}>
                 {copy.keep}

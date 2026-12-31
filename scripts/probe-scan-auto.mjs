@@ -110,18 +110,16 @@ try {
     });
     const panel = scanner.locator("[data-testid=scan-panel]");
 
-    // The add, held: Added while the printings read is still in flight, and the tray already counts it.
+    // The add, held: Added while the printings read is still in flight, and Review already counts it.
     await panel.and(page.locator("[data-state=added]")).waitFor({ timeout: 90_000 });
     check("Added shows while the printings read is still in flight", actions.inFlight > 0);
     check("the panel names the card", (await panel.textContent())?.includes(CARD.name));
     check("the panel says it is on the list", (await panel.textContent())?.includes("On the list · ×1"));
-    // The copies on the list: the phone's tray ("<n> on the list"), else the desktop list's summary line.
+    // The copies on the list: the phone's "Review <n>", else the desktop list's summary line.
     const onList = () => page.evaluate(() => {
-      for (const el of document.querySelectorAll("[role=dialog] *")) {
-        const m = el.textContent?.trim().match(/^(\d+) on the list$/);
-        if (m) return Number(m[1]);
-      }
-      // The desktop draws no tray: the sheet's list beside the camera says its copies.
+      const review = document.querySelector("[data-scan-review]");
+      if (review) return Number(review.textContent?.match(/\d+/)?.[0] ?? 0);
+      // The desktop draws no Review: the sheet's list beside the camera says its copies.
       for (const el of document.querySelectorAll("[role=dialog] *")) {
         const m = el.textContent?.trim().match(/^\d+ lines? · (\d+) cop(?:y|ies)$/);
         if (m) return Number(m[1]);
@@ -130,7 +128,7 @@ try {
     });
     const rows = () => page.locator("[role=dialog] li").filter({ hasText: CARD.name }).count();
     const first = await onList();
-    if (label === "phone") check("the tray already counts it", first >= 1, `${first} on the list`);
+    if (label === "phone") check("Review already counts it", first >= 1, `${first} on the list`);
     // The desktop's summary counts only lines with a printing; the pending line itself is drawn beside the camera.
     else check("the list beside the camera already draws it", (await rows()) >= 1, `${await rows()} rows`);
     const seen = await page.evaluate(() => window.__seen.join("\n"));

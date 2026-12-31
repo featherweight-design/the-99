@@ -211,6 +211,32 @@ export function setQuantity<L extends AddLineState>(lines: L[], id: string, quan
   return lines.map((l) => (l.id === id ? { ...l, quantity: Math.max(1, Math.min(tokenCap(lines, l, cap), Math.trunc(quantity))) } : l));
 }
 
+/** One copy of a line at the player's store, in cents, for the finish it holds; null when the store has no price for it. */
+export const linePrice = (l: AddLineState): number | null => l.printing?.prices?.[l.finish] ?? null;
+
+/** What the list is worth at the player's store: every copy of every line with a price. A line with none adds nothing. */
+export const listTotal = (lines: readonly AddLineState[]): number => lines.reduce((sum, l) => sum + (linePrice(l) ?? 0) * l.quantity, 0);
+
+/** What the scanner's panel says of a card on the list: its printing, that printing's symbol and rarity, and its price. */
+export type ListedPrinting = { label: string; setIcon: string | null; rarity: string | null; cents: number | null };
+
+/**
+ * The printing each card on the list was last put there at, by oracle id. The list is newest first, so a card's first
+ * line is the one just scanned; while that line's printing is still being read the card has no entry, never an older
+ * line's printing.
+ */
+export function listedPrintings(lines: readonly AddLineState[]): Map<string, ListedPrinting> {
+  const out = new Map<string, ListedPrinting>();
+  const seen = new Set<string>();
+  for (const l of lines) {
+    if (l.kind === "token" || seen.has(l.oracleId)) continue;
+    seen.add(l.oracleId);
+    const p = l.printing;
+    if (p) out.set(l.oracleId, { label: `${p.setCode.toUpperCase()} ${p.collectorNumber}`.trim(), setIcon: p.setIcon ?? null, rarity: p.rarity ?? null, cents: linePrice(l) });
+  }
+  return out;
+}
+
 export const removeLine = <L extends AddLineState>(lines: L[], id: string) => lines.filter((l) => l.id !== id);
 
 export function summarize(lines: AddLineState[]): { lines: number; copies: number; tokenLines: number; tokens: number } {

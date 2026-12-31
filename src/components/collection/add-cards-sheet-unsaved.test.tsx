@@ -44,7 +44,7 @@ const mounts = { n: 0 };
 const readerOn = vi.fn();
 vi.mock("./scan/frame-reader", () => ({ useScanReader: (on: boolean) => (readerOn(on), { read: async () => null, ready: false }) }));
 vi.mock("./scan/card-scanner", () => ({
-  CardScanner: function FakeScanner({ layout, onAdd, onClose, listed }: { layout: string; onAdd: (g: typeof SOL, m: "fast" | "normal") => Promise<unknown>; onClose: () => void; listed: ReadonlyMap<string, number> }) {
+  CardScanner: function FakeScanner({ layout, onAdd, onClose, listed }: { layout: string;  onAdd: (g: typeof SOL, m: "fast" | "normal") => Promise<unknown>; onClose: () => void; listed: ReadonlyMap<string, number> }) {
     const [mount] = useState(() => ++mounts.n);
     return (
     <div data-testid="fake-scanner" data-layout={layout} data-mount={mount}>

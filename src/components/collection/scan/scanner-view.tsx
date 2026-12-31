@@ -6,7 +6,10 @@ import { collectionEditCopy } from "../../../lib/copy/collection-edit";
 import { CLOSER_BELOW, outlineInBox, outlineShare, type OutlineStore } from "../../../lib/scan/outline";
 import { PrintingRegion } from "../../cards/printing-region";
 import { TokenTag } from "../../cards/token-tag";
+import { RarityIcon } from "../../sets/rarity-icon";
 import { LineShape, LoadingShapes } from "../../ui/loading-shapes";
+import { formatCents } from "../../../lib/cards/price-fact";
+import { defaultFinish, type ListedPrinting } from "../../../lib/collection/add-lines";
 import { orderPrintings } from "../../../lib/scan/printing-order";
 import { outlineLook, scanThumb, type ScanGuess, type ScanLoading, type ScanMode, type ScanPanel, type ScanScreen, type ScanTorch } from "./scan-view";
 
@@ -15,12 +18,12 @@ const chooseCopy = collectionEditCopy.add.choose;
 
 /**
  * The scanner's screen (card-scan PR 3, `docs/superpowers/design-tables/card-scan-viewfinder.md`): the camera's feed
- * behind the detected card's outline, the top bar (✕, Auto/Normal, the light), the dark line, the result panel and, on the phone,
- * the tray. Drawn from `screen` alone: what the camera sees and what the server said arrive as data, and every press
+ * behind the detected card's outline, the top bar (✕, Auto/Normal, the light, Review), the dark line and the
+ * result panel. Drawn from `screen` alone: what the camera sees and what the server said arrive as data, and every press
  * is a callback, so the hook that runs the camera owns all state but the press.
  *
  * `layout` is the phone's full screen or the desktop's webcam panel inside the Add cards sheet (W2, W3, W6), which
- * draws no tray, no light and no dark line. `feed` is the `<video>` the hook renders into.
+ * draws no Review, no light and no dark line. `feed` is the `<video>` the hook renders into.
  */
 export type ScannerViewProps = {
   layout: "phone" | "desk";
@@ -30,8 +33,8 @@ export type ScannerViewProps = {
   mode: ScanMode;
   torch: ScanTorch;
   count: number;
-  /** The image of the card just added (V5): the tray's count card flips to it for a moment. */
-  flipTo?: string | null;
+  /** The printing each card on the list went there at, by oracle id, for the Added panel; a card still being read has none. */
+  printings?: ReadonlyMap<string, ListedPrinting>;
   /** A transient problem (a lookup that failed, no connection), said over the feed and gone on its own. */
   notice?: string | null;
   feed?: ReactNode;
@@ -40,6 +43,7 @@ export type ScannerViewProps = {
   onMode: (m: ScanMode) => void;
   onTorch: () => void;
   onClose: () => void;
+  /** Opens the list over the camera (scanner release, R6). The phone's alone: the desktop's list is already in view. */
   onReview: () => void;
   /** The add press: down holds the guess (V4), up on the press adds it, leaving it cancels. */
   onHold: () => void;
@@ -96,25 +100,6 @@ export function ScannerView(p: ScannerViewProps) {
       <div aria-live="polite" className={phone ? undefined : "flex min-h-0 flex-col"}>
         <Panel {...p} panel={p.screen.panel} />
       </div>
-      {phone && p.flipTo && (
-        // V5's flight, decorative: drawn only when motion is welcome, and gone with the flip.
-        <span
-          aria-hidden="true"
-          data-testid="scan-flight"
-          className="pointer-events-none absolute left-[150px] top-[470px] z-[5] hidden h-[154px] w-[110px] overflow-hidden rounded-[8px] shadow-[0_14px_30px_rgba(0,0,0,.6)] motion-safe:block motion-safe:animate-[scan-fly_450ms_ease-in_forwards]"
-        >
-          <img src={p.flipTo} alt="" className="h-full w-full object-cover" />
-        </span>
-      )}
-      {phone && p.flipTo && (
-        // The tray's pulse beside the flight (V5): a ring round the count card while it flips.
-        <span
-          aria-hidden="true"
-          data-testid="scan-tray-pulse"
-          className="pointer-events-none absolute bottom-[16px] left-[10px] z-[5] h-[60px] w-[72px] rounded-[12px] shadow-[0_0_0_2px_color-mix(in_srgb,var(--accent)_60%,transparent)]"
-        />
-      )}
-      {phone && <Tray count={p.count} flipTo={p.flipTo ?? null} onReview={p.onReview} />}
     </section>
   );
 }
@@ -167,7 +152,7 @@ export function ModeSegment({ mode, onMode, desk }: { mode: ScanMode; onMode: (m
       type="button"
       aria-pressed={mode === m}
       onClick={() => onMode(m)}
-      className={`rounded-[9px] px-[14px] font-medium ${desk ? "h-[30px] min-w-[64px] text-[13px]" : "h-[38px] min-w-[76px] text-[14px]"} ${
+      className={`rounded-[9px] font-medium ${desk ? "h-[30px] min-w-[64px] px-[14px] text-[13px]" : "h-[38px] min-w-[58px] px-[8px] text-[14px]"} ${
         mode === m
           ? "bg-[color:var(--elevated)] text-[color:var(--fg)] shadow-[inset_0_-2px_0_var(--accent)]"
           : "bg-transparent text-[color:var(--fg-body)]"
@@ -181,7 +166,7 @@ export function ModeSegment({ mode, onMode, desk }: { mode: ScanMode; onMode: (m
       role="group"
       aria-label={copy.mode.label}
       className={`inline-flex gap-[2px] rounded-[12px] border border-[color:var(--border-strong)] p-[3px] ${
-        desk ? "bg-[color:var(--bg)]" : "mx-auto bg-[color:color-mix(in_srgb,var(--bg)_78%,transparent)]"
+        desk ? "bg-[color:var(--bg)]" : "mr-auto bg-[color:color-mix(in_srgb,var(--bg)_78%,transparent)]"
       }`}
     >
       {btn("fast", copy.mode.fast)}
@@ -196,7 +181,7 @@ const SCRIM = "bg-[color:color-mix(in_srgb,var(--bg)_72%,transparent)] text-[col
 function TopBar(p: ScannerViewProps) {
   const dark = p.screen.kind === "scanning" && p.screen.dark;
   return (
-    <div className="absolute inset-x-0 top-0 z-[3] flex h-[68px] items-center gap-[10px] px-[12px] pt-[12px]">
+    <div className="absolute inset-x-0 top-0 z-[3] flex h-[68px] items-center gap-[6px] px-[12px] pt-[12px]">
       <button type="button" data-scan-close="" aria-label={copy.close} onClick={p.onClose} className={`${ROUND} ${SCRIM} text-[15px]`}>
         ✕
       </button>
@@ -221,10 +206,8 @@ function TopBar(p: ScannerViewProps) {
             <path d="M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0012 3z" />
           </svg>
         </button>
-      ) : (
-        // No torch (V8): no control at all, never a greyed one; the space keeps the segment centred.
-        <span aria-hidden="true" className="h-[44px] w-[44px] flex-none" />
-      )}
+      ) : null /* No torch (V8): no control at all, never a greyed one. */}
+      <ReviewPress count={p.count} onReview={p.onReview} />
     </div>
   );
 }
@@ -268,7 +251,9 @@ function DarkLine({ torch }: { torch: ScanTorch }) {
 }
 
 const PANEL_PHONE =
-  "absolute inset-x-[8px] bottom-[92px] z-[3] flex flex-col rounded-[18px] border border-[color:var(--border-strong)] bg-[color:color-mix(in_srgb,var(--surface-rail)_94%,transparent)] p-[16px] shadow-[0_-10px_40px_rgba(0,0,0,.35)]";
+  "absolute inset-x-[8px] bottom-[12px] z-[3] flex flex-col rounded-[18px] border border-[color:var(--border-strong)] bg-[color:color-mix(in_srgb,var(--surface-rail)_94%,transparent)] p-[16px] shadow-[0_-10px_40px_rgba(0,0,0,.35)]";
+/** The price beside a matched card, on the Added panel and the printing step. */
+const PRICE = "font-mono text-[18px] font-semibold text-[color:var(--fg)]";
 const PANEL_DESK = "flex flex-col gap-[12px] border-t-[1px] border-t-[color:var(--border)] px-[14px] py-[12px]";
 const HEAD = "m-0 text-[16px] font-semibold text-[color:var(--fg)]";
 /** W2/W3 leave the heading's size unset, so it takes the sheet's. */
@@ -298,6 +283,14 @@ function Panel(p: ScannerViewProps & { panel: ScanPanel }) {
   const H = phone ? HEAD : HEAD_DESK;
   const gap = panel.kind === "notSure" || panel.kind === "pickToken" ? "gap-[12px]" : "gap-[14px]";
   const box = phone ? `${PANEL_PHONE} ${gap}` : PANEL_DESK;
+  // Between cards: one line in one box, so only its words change until a card is matched.
+  if (p.count > 0 && !p.loading && (panel.kind === "looking" || panel.kind === "unsure")) {
+    return (
+      <div data-testid="scan-panel" data-state={panel.kind} className={phone ? `${PANEL_PHONE} min-h-[56px] justify-center !py-[12px]` : `${PANEL_DESK} min-h-[48px] justify-center`}>
+        <p className={H}>{panel.kind === "looking" ? copy.view.looking : seen && outlineShare(seen) < CLOSER_BELOW ? copy.view.closer : copy.view.unsure}</p>
+      </div>
+    );
+  }
   switch (panel.kind) {
     case "looking": {
       const l = p.loading ?? null;
@@ -348,7 +341,7 @@ function Panel(p: ScannerViewProps & { panel: ScanPanel }) {
       // says so from the answer's own frame, before the add has even been handed over. A card that never left the
       // frame since it was added is the one sure card Auto does not take, and says how to add another.
       if (p.mode === "fast" && !panel.held && panel.again?.kind !== "duplicate") {
-        return <AddedPanel {...p} panel={{ kind: "added", guess: panel.guess, count: (panel.again?.count ?? 0) + 1, settling: false }} box={box} />;
+        return <AddedPanel {...p} printings={undefined} panel={{ kind: "added", guess: panel.guess, count: (panel.again?.count ?? 0) + 1, settling: false }} box={box} />;
       }
       return <SurePanel {...p} panel={panel} box={box} />;
     case "choose":
@@ -356,14 +349,16 @@ function Panel(p: ScannerViewProps & { panel: ScanPanel }) {
         // The desktop's panel shrinks to the room the sheet leaves it (its section clips), and the printing grid's box
         // gives up that height first, so Add this printing and Not this card stay in view under it at 1300x900.
         <div data-testid="scan-panel" data-state="choose" className={phone ? box : `${box} min-h-0`}>
-          <p className={H}>{panel.guess.name}</p>
           {panel.choices === null ? (
-            // Held to the same box as the grid it becomes, so Not this card stays in view under it.
-            <div className={phone ? "min-w-0" : "max-h-[min(320px,40dvh)] min-h-0 overflow-hidden"}>
-              <PrintingsLoading phone={phone} />
-            </div>
+            <>
+              <p className={H}>{panel.guess.name}</p>
+              {/* Held to the same box as the grid it becomes, so Not this card stays in view under it. */}
+              <div className={phone ? "min-w-0" : "max-h-[min(320px,40dvh)] min-h-0 overflow-hidden"}>
+                <PrintingsLoading phone={phone} />
+              </div>
+            </>
           ) : (
-            <ChoosePrintings key={panel.guess.oracleId} guess={panel.guess} choices={panel.choices} phone={phone} onChoose={(c) => p.onChoosePrinting?.(c)} />
+            <ChoosePrintings key={panel.guess.oracleId} guess={panel.guess} heading={H} choices={panel.choices} phone={phone} onChoose={(c) => p.onChoosePrinting?.(c)} />
           )}
           <button
             type="button"
@@ -530,6 +525,7 @@ export function Thumb({ guess, className }: { guess: ScanGuess; className: strin
 function AddedPanel(p: ScannerViewProps & { panel: Extract<ScanPanel, { kind: "added" }>; box: string }) {
   const phone = p.layout === "phone";
   const { guess, count, owned } = p.panel;
+  const listed = p.printings?.get(guess.oracleId);
   // A token's next copy is a tap on the pick, which comes back by itself.
   const token = guess.kind === "token";
   // Words sit under the card at every width, where the name keeps its line; only a button sits beside it on desktop.
@@ -541,8 +537,25 @@ function AddedPanel(p: ScannerViewProps & { panel: Extract<ScanPanel, { kind: "a
         <Thumb guess={guess} className={`flex-none rounded-[6px] shadow-[0_6px_14px_rgba(0,0,0,.4)] ${phone ? "h-[89px] w-[64px]" : "h-[70px] w-[50px]"}`} />
         <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
           <p className="m-0 text-[16px] font-semibold text-[color:var(--fg)]">{guess.name}</p>
-          <span className="font-mono text-[11px] text-[color:var(--fg-faint)]">{guess.typeLine}</span>
-          <span className="whitespace-nowrap font-mono text-[12px] text-[color:var(--success)]">{copy.again.stillOn(count)}</span>
+          {token ? (
+            <span className="font-mono text-[12px] text-[color:var(--fg-faint)]">{guess.typeLine}</span>
+          ) : (
+            // The card is on the list before its printing is read (Auto): the row stands at its height until it lands.
+            <span className="flex h-[28px] items-center gap-[8px] font-mono text-[12px] text-[color:var(--fg-faint)]">
+              {listed ? (
+                <>
+                  {listed.setIcon && <RarityIcon uri={listed.setIcon} rarity={listed.rarity} size={28} />}
+                  {listed.label}
+                </>
+              ) : (
+                <LineShape w={96} line={28} />
+              )}
+            </span>
+          )}
+          <span className="flex items-baseline justify-between gap-[10px]">
+            <span className="whitespace-nowrap font-mono text-[12px] text-[color:var(--success)]">{copy.again.stillOn(count)}</span>
+            {listed != null && listed.cents !== null && <span className={PRICE}>{formatCents(listed.cents)}</span>}
+          </span>
           {/* (token scan pick A3) A token already held: the count it lands at, the Add cards line's own words. */}
           {owned && <span className="font-mono text-[12px] text-[color:var(--fg-muted)]">{collectionEditCopy.add.owned(owned.have, owned.after)}</span>}
         </div>
@@ -653,64 +666,19 @@ function SurePanel(p: ScannerViewProps & { panel: Extract<ScanPanel, { kind: "su
   );
 }
 
-function Tray({ count, flipTo, onReview }: { count: number; flipTo: string | null; onReview: () => void }) {
+/** Review, with the list's count, in the top right: it opens the list over the camera. */
+function ReviewPress({ count, onReview }: { count: number; onReview: () => void }) {
   const empty = count === 0;
   return (
-    <div className="absolute inset-x-0 bottom-0 z-[4] flex h-[84px] items-center gap-[12px] border-t-[1px] border-t-[color:var(--border)] bg-[color:var(--bg)] px-[14px] pb-[8px]">
-      {!empty && <CountCard count={count} flipTo={flipTo} />}
-      <span data-testid="scan-tray-count" className={`flex-1 text-[14px] ${empty ? "text-[color:var(--fg-faint)]" : "text-[color:var(--fg-body)]"}`}>
-        {empty
-          ? copy.view.emptyList
-          : copy.view.onList(count).map((part, i) =>
-              part.strong ? (
-                <b key={i} className="font-semibold text-[color:var(--fg)]">
-                  {part.text}
-                </b>
-              ) : (
-                <span key={i}>{part.text}</span>
-              ),
-            )}
-      </span>
-      <button
-        type="button"
-        aria-disabled={empty || undefined}
-        onClick={empty ? undefined : onReview}
-        className={`h-[48px] rounded-[10px] border-0 bg-[color:var(--accent)] px-[20px] text-[15px] font-semibold text-[color:var(--bg)] ${empty ? "opacity-50" : ""}`}
-      >
-        {empty ? copy.view.reviewEmpty : copy.view.review(count)}
-      </button>
-    </div>
-  );
-}
-
-/**
- * Three fanned cards, the front one carrying the count. While `flipTo` is set (the hook holds it about 0.8s after an
- * add) the front card turns to show the added card's image; under reduced motion it never turns and the count just
- * ticks, as READINESS says both animations drop.
- */
-function CountCard({ count, flipTo }: { count: number; flipTo: string | null }) {
-  const back = "absolute top-[4px] h-[45px] w-[32px] rounded-[4px] shadow-[0_2px_6px_rgba(0,0,0,.5)]";
-  return (
-    <span aria-hidden="true" className="relative h-[52px] w-[62px] flex-none">
-      <span className={`${back} left-[2px] -rotate-[8deg] border border-[color:var(--border-strong)] bg-[color:var(--elevated)]`} />
-      <span className={`${back} left-[13px] -rotate-[1deg] border border-[color:var(--border-dashed)] bg-[color:var(--surface-raised)]`} />
-      <span
-        data-testid="scan-count-card"
-        data-flip={flipTo ? "" : undefined}
-        className={`${back} left-[24px] flex rotate-[7deg] items-center justify-center overflow-hidden border border-[color:var(--accent)] bg-[color:color-mix(in_srgb,var(--accent)_14%,var(--surface))] font-display text-[17px] font-bold text-[color:var(--accent-text)] transition-transform duration-300 motion-reduce:transition-none ${
-          flipTo ? "motion-safe:[transform:rotate(7deg)_perspective(200px)_rotateY(18deg)]" : ""
-        }`}
-      >
-        {flipTo ? (
-          <>
-            <img src={flipTo} alt="" className="hidden h-full w-full object-cover motion-safe:block" />
-            <span className="motion-safe:hidden">{count}</span>
-          </>
-        ) : (
-          count
-        )}
-      </span>
-    </span>
+    <button
+      type="button"
+      data-scan-review=""
+      aria-disabled={empty || undefined}
+      onClick={empty ? undefined : onReview}
+      className={`h-[44px] flex-none whitespace-nowrap rounded-[12px] border-0 bg-[color:var(--accent)] px-[10px] text-[14px] font-semibold text-[color:var(--bg)] min-[390px]:px-[14px] ${empty ? "opacity-50" : ""}`}
+    >
+      {empty ? copy.view.reviewEmpty : copy.view.review(count)}
+    </button>
   );
 }
 
@@ -798,18 +766,24 @@ function PrintingsLoading({ phone }: { phone: boolean }) {
  * selection (Hugh, 2026-10-16). Without them (a server built before the scores) every printing is drawn and a tap
  * takes it, as before. Tiles draw Scryfall's small picture, the one the scanner fetched ahead as the card was answered.
  */
-function ChoosePrintings({ guess, choices, phone, onChoose }: { guess: ScanGuess; choices: PrintingChoice[]; phone: boolean; onChoose: (c: PrintingChoice) => void }) {
+function ChoosePrintings({ guess, heading, choices, phone, onChoose }: { guess: ScanGuess; heading: string; choices: PrintingChoice[]; phone: boolean; onChoose: (c: PrintingChoice) => void }) {
   const order = orderPrintings(choices, guess.printings ?? []);
   const scored = order.short.length > 0;
   const [selected, setSelected] = useState<string | null>(order.preselected?.scryfallId ?? null);
   const thumbs = choices.map((c) => (c.imageUri ? { ...c, imageUri: scanThumb(c.imageUri) } : c));
   const pick = thumbs.find((c) => c.scryfallId === selected) ?? null;
+  // The price follows the printing selected, in the finish it is added in.
+  const cents = pick?.prices?.[defaultFinish(pick)];
   return (
     <>
+      <div className="flex items-baseline justify-between gap-[12px]">
+        <p className={heading}>{guess.name}</p>
+        {cents !== undefined && <span className={PRICE}>{formatCents(cents)}</span>}
+      </div>
       {/* The desktop's grid scrolls in its own box, so a card with many printings never pushes Not this card out of
           the scanner's panel, which clips: the box is capped, and shrinks below the cap (min-h-0, in a panel that
           shrinks too) when the sheet is shorter. The phone's one row scrolls sideways. */}
-      <div data-testid="scan-printings" className={phone ? "min-w-0" : "max-h-[min(320px,40dvh)] min-h-0 overflow-y-auto"}>
+      <div data-testid="scan-printings" className={phone ? "min-w-0 [&_[role=radiogroup]]:mt-[8px]" : "[&_[role=radiogroup]]:mt-[8px] -mx-[6px] max-h-[min(348px,42dvh)] min-h-0 overflow-y-auto px-[6px]"}>
         <PrintingRegion
           role="choose"
           source="catalog"

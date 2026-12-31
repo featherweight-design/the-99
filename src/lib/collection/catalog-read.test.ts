@@ -2,7 +2,7 @@
 // what it may match is the whole of the guarantee. The probe proves the answers against a real
 // catalog (`probe:collection-write`); this pins the question.
 import { describe, expect, it } from "vitest";
-import { resolvePrintingsQuery, withHoldings } from "./catalog-read";
+import { printingPricesQuery, resolvePrintingsQuery, withHoldings, withPrices } from "./catalog-read";
 
 const A = "11111111-1111-1111-1111-111111111111";
 const B = "22222222-2222-2222-2222-222222222222";
@@ -20,6 +20,31 @@ describe("resolvePrintingsQuery", () => {
     expect(q.params).toEqual(expect.arrayContaining([A, B, "lea", "1", "c21", "263"]));
     // Its finishes come back with its id, for the finish check.
     expect(q.sql).toMatch(/^select .*"finishes" from "printings"/);
+  });
+});
+
+describe("printingPricesQuery", () => {
+  it("reads one card's printings at the store asked for, and Mana Pool's from its own table", () => {
+    const pool = printingPricesQuery(A, "manapool").toSQL();
+    expect(pool.sql).toContain('inner join "printing_prices" on "printing_prices"."scryfall_id" = "printings"."scryfall_id"');
+    expect(pool.params).toEqual([A]);
+    const other = printingPricesQuery(A, "tcgplayer").toSQL();
+    expect(other.sql).toContain('inner join "printing_store_prices"');
+    expect(other.sql).toMatch(/"printings"."oracle_id" = \$1 and "printing_store_prices"."store" = \$2/);
+    expect(other.params).toEqual([A, "tcgplayer"]);
+  });
+});
+
+describe("withPrices", () => {
+  it("prices each printing in the finishes it has, leaving out one with no price", () => {
+    const at = (scryfallId: string, finishes: ("nonfoil" | "foil")[]) => ({
+      scryfallId, setCode: "c21", setName: null, collectorNumber: "1", releasedAt: null, imageUri: null, flavorName: null, finishes, owned: {},
+    });
+    const out = withPrices([at("a", ["nonfoil", "foil"]), at("b", ["nonfoil"]), at("c", ["foil"])], [
+      { scryfallId: "a", nonfoil: 150, foil: null, etched: null },
+      { scryfallId: "b", nonfoil: 0, foil: 900, etched: null },
+    ]);
+    expect(out.map((p) => p.prices)).toEqual([{ nonfoil: 150 }, {}, undefined]);
   });
 });
 

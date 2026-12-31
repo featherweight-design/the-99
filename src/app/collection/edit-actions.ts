@@ -332,11 +332,11 @@ export async function searchCollectionCards(query: unknown): Promise<CatalogCard
   return searchCollectionCatalog(userId, query);
 }
 
-/** One card's catalog printings for the required printing step, with what the player holds. */
+/** One card's catalog printings for the required printing step, with what the player holds and their store's prices. */
 export async function loadPrintingChoices(oracleId: unknown): Promise<PrintingChoice[]> {
   const userId = await signedInEditor();
   if (!isUuid(oracleId)) return [];
-  return readPrintingChoices(userId, oracleId as string);
+  return readPrintingChoices(userId, oracleId as string, readerStoreForPage(userId));
 }
 
 /**

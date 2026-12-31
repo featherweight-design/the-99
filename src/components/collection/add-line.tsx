@@ -3,9 +3,10 @@
 // art, a printing chip that reopens the picker, a Foil chip, a stepper and the holdings note. A line
 // whose printing is not chosen yet draws the required step in its place (B4a/B4m).
 
+import { formatCents } from "../../lib/cards/price-fact";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { identityGradient } from "../../lib/cards/gradients";
-import { lineFinishes, ownedNote, SPECIAL_FINISHES, type AddLineState } from "../../lib/collection/add-lines";
+import { lineFinishes, linePrice, ownedNote, SPECIAL_FINISHES, type AddLineState } from "../../lib/collection/add-lines";
 import { isSynthetic, printingLabel as labelOf } from "../../lib/collection/edit-lines";
 import type { PrintingChoice } from "../../lib/collection/catalog-read";
 import { collectionEditCopy, finishCountCopy } from "../../lib/copy/collection-edit";
@@ -94,6 +95,7 @@ export type AddLineProps = {
 export function AddLine(props: AddLineProps) {
   const { line, picking, collapsed, pulse, phone, disabled } = props;
   const p = line.printing;
+  const cents = linePrice(line);
   const isToken = line.kind === "token";
   // A token never has to name a printing, so a line naming none asks for none (task 8.12). Edit copies' lines for held
   // tokens do carry one (the "No printing recorded" line's names no set), and their chip re-picks it as a card's does.
@@ -177,6 +179,7 @@ export function AddLine(props: AddLineProps) {
               {copy.choosePrinting}
             </span>
           )) : (
+            <span className="flex items-center justify-between gap-[10px]">
             <button
               type="button"
               {...held(disabled)}
@@ -188,6 +191,13 @@ export function AddLine(props: AddLineProps) {
               {printingLabel(p)}
               <Chevron open={picking} />
             </button>
+              {cents !== null && (
+                <span className="-mr-[42px] font-mono text-[14px] font-medium text-[color:var(--fg)] md:-mr-[34px]">
+                  {formatCents(cents)}
+                  {line.quantity > 1 && <span className="text-[11px] font-normal text-[color:var(--fg-faint)]">{copy.each}</span>}
+                </span>
+              )}
+            </span>
           )}
         </div>
         <button

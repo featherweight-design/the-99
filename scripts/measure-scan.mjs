@@ -151,6 +151,12 @@ try {
       await page.waitForTimeout(4000);
     }
     await page.locator("[data-testid=scanner]").getByRole("button", { name: /review/i }).first().click();
+    // The list slides up over the open camera; the row posts once the scanner closes.
+    await page.locator("[data-testid=scan-shelf]").waitFor();
+    await page.waitForTimeout(500);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(500);
+    await page.keyboard.press("Escape");
     const row = await Promise.race([rowPosted, new Promise((r) => setTimeout(() => r(null), 30_000))]);
     if (!row) throw new Error("the scanner posted no timing row");
     rows.push(row);

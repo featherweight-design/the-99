@@ -286,7 +286,7 @@ describe("the sheet's reads", () => {
     expect(await loadPrintingChoices("nope")).toEqual([]);
     expect(stub.choices).not.toHaveBeenCalled();
     await loadPrintingChoices(ORACLE);
-    expect(stub.choices).toHaveBeenCalledWith("user_1", ORACLE);
+    expect(stub.choices).toHaveBeenCalledWith("user_1", ORACLE, expect.anything());
   });
 });
 

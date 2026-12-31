@@ -79,13 +79,25 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   `addScanned` lists the card at once as a `pending` line and returns `{ settled }` (`AddOutcome` in `use-card-scan.ts`);
   the panel reads Added from the answer's own frame (never an adding line), the hook releases the read loop at once,
   and `loadPrintingChoices` runs behind the camera. Its printings landing give the line the first; none (or a throw)
-  take the line back off, and the scanner undoes the Added panel, the duplicate rule and the tray count and says
+  take the line back off, and the scanner undoes the Added panel, the duplicate rule and Review's count and says
   `view.removed`, dismissing that answer while it stays in view. `scanPending` holds the save, the search and the
   printing step while a line is pending. Normal's pick and the photos path stay as they were (photos await `settled`).
   **One confirmation per card held up**: the Added panel stays from the add until its card leaves the frame or another
   answer lands, at least `ADDED_MS`, and says how to add another copy from its first frame. A missed read, a hand
   passing or a lookup in flight does not swap it (`addedLeft` in `screen-state.ts`); `ADDED_UNSEEN_MS` unread with
-  something else in view lets it go. A token still goes back to its pick after `ADDED_MS`.
+  something else in view lets it go. Any answer that names the added card first, sure or not, is still that card. A token
+  still goes back to its pick after `ADDED_MS`.
+  **A question holds still too** (scanner release, `design/design_handoff_the99_scanner_release/`): Not sure and a token's
+  pick stand through missed frames and rereads of the same cards, in their first order (`nextAsked`), under the same
+  `ADDED_UNSEEN_MS`. Between cards, once one is on the list, the panel is one line (Show a card, Hold it still).
+  **Each scanned card shows its printing and price**: `loadPrintingChoices` reads the player's store beside the printings
+  (`printingPricesQuery`: the last known price, sold out or not) and each printing's rarity and set symbol. A price read
+  that fails draws no price and never holds up an add. The review's lines carry the price of one copy, and its foot the
+  total.
+  **Review is a shelf over the open camera** on a phone: the sheet's own list, in its one place in the tree, drawn
+  over the scanner. `resting` stops the reads, drops the one under way and pauses the picture, so nothing is added
+  beneath it; closing it (✕, Escape, Back, a swipe, the camera above it) goes back with nothing to load. None of these
+  opens it at the search. Clear, on the shelf only, asks, then empties the list. Save closes both.
   **The read loop reads no frame while the scanner waits on the server** (speed lane, 2026-10-16): a lookup in flight,
   an add waiting for the list, or Normal's printings loading, and each read starts only after the previous frame is
   painted (`afterPaint`). A read is one long run of the models, and every step of a response (its headers, its body,
@@ -119,7 +131,7 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   shared (`loadModelBytes`), so a scanner mounted twice never fetches the files twice side by side.
   **The models outlast the scanner** (Hugh, 2026-12-27): the Add cards sheet holds them (`useScanReader`, `frame-reader.ts`)
   from its first Scan press until it closes, so Review and back to scanning opens on loaded models with no loading
-  panel; only the camera stops while the list is read. The start-up marks belong to that load, not to each opening.
+  panel. The start-up marks belong to that load, not to each opening.
   **An unsaved list is kept** (Hugh, 2026-12-30): the Add cards sheet writes its list to this browser under the reader's
   key (`src/lib/collection/unsaved-cards.ts`, whose reader the shell names with `UnsavedCardsScope`) and puts it back at
   the next open. Save, Discard, a pressed Sign out and Delete account clear it. One open sheet holds it at a time, across tabs

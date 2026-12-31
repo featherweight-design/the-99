@@ -41,6 +41,7 @@ describe("CardScanner", () => {
         }}
         onAdd={vi.fn(async () => true)}
         onClose={vi.fn()}
+        onReview={vi.fn()}
         onNoneOfThese={vi.fn()}
       />
     );
@@ -57,7 +58,7 @@ describe("CardScanner", () => {
 
   it("draws no loading state when it opens on models already loaded, however long the camera takes", async () => {
     const el = (reader: typeof LOADED) => (
-      <CardScanner reader={reader} layout="phone" listed={new Map()} deps={{ getUserMedia: () => new Promise<MediaStream>(() => {}), storage: null }} onAdd={vi.fn(async () => true)} onClose={vi.fn()} onNoneOfThese={vi.fn()} />
+      <CardScanner reader={reader} layout="phone" listed={new Map()} deps={{ getUserMedia: () => new Promise<MediaStream>(() => {}), storage: null }} onAdd={vi.fn(async () => true)} onClose={vi.fn()} onReview={vi.fn()} onNoneOfThese={vi.fn()} />
     );
     const first = render(el(LOADING));
     await screen.findByText(collectionEditCopy.scan.loading.reopen);
@@ -77,6 +78,7 @@ describe("CardScanner", () => {
         deps={{ getUserMedia: () => new Promise<MediaStream>((_, r) => (refuse = r)), storage: null }}
         onAdd={vi.fn(async () => true)}
         onClose={vi.fn()}
+        onReview={vi.fn()}
         onNoneOfThese={vi.fn()}
       />,
     );
@@ -95,7 +97,7 @@ describe("CardScanner", () => {
     const scan = document.createElement("button");
     document.body.append(scan);
     scan.focus();
-    render(<CardScanner reader={LOADING} layout="desk" listed={new Map()} deps={{ getUserMedia: () => new Promise<MediaStream>(() => {}), storage: null }} onAdd={vi.fn(async () => true)} onClose={vi.fn()} onNoneOfThese={vi.fn()} />);
+    render(<CardScanner reader={LOADING} layout="desk" listed={new Map()} deps={{ getUserMedia: () => new Promise<MediaStream>(() => {}), storage: null }} onAdd={vi.fn(async () => true)} onClose={vi.fn()} onReview={vi.fn()} onNoneOfThese={vi.fn()} />);
     expect(document.activeElement?.hasAttribute("data-scan-close")).toBe(true);
     scan.remove();
   });
@@ -103,7 +105,7 @@ describe("CardScanner", () => {
   it("takes focus back from a sheet control when it is turned onto a phone, where that control goes inert", () => {
     const deps = { getUserMedia: () => new Promise<MediaStream>(() => {}), storage: null };
     const el = (layout: "phone" | "desk") => (
-      <CardScanner reader={LOADING} layout={layout} listed={new Map()} deps={deps} onAdd={vi.fn(async () => true)} onClose={vi.fn()} onNoneOfThese={vi.fn()} />
+      <CardScanner reader={LOADING} layout={layout} listed={new Map()} deps={deps} onAdd={vi.fn(async () => true)} onClose={vi.fn()} onReview={vi.fn()} onNoneOfThese={vi.fn()} />
     );
     const { rerender } = render(el("desk"));
     const save = document.createElement("button");
@@ -119,7 +121,7 @@ describe("CardScanner", () => {
   it("leaves focus alone once it went outside the scanner, even onto nothing focusable", () => {
     const deps = { getUserMedia: () => new Promise<MediaStream>(() => {}), storage: null };
     // A new list each time, as the sheet passes one, so the scanner renders again.
-    const el = () => <CardScanner reader={LOADING} layout="desk" listed={new Map()} deps={deps} onAdd={vi.fn(async () => true)} onClose={vi.fn()} onNoneOfThese={vi.fn()} />;
+    const el = () => <CardScanner reader={LOADING} layout="desk" listed={new Map()} deps={deps} onAdd={vi.fn(async () => true)} onClose={vi.fn()} onReview={vi.fn()} onNoneOfThese={vi.fn()} />;
     const { rerender } = render(el());
     const outside = document.createElement("button");
     document.body.append(outside);
@@ -160,6 +162,7 @@ describe("CardScanner", () => {
         }}
         onAdd={vi.fn(async () => true)}
         onClose={vi.fn()}
+        onReview={vi.fn()}
         onNoneOfThese={vi.fn()}
       />,
     );
@@ -191,6 +194,7 @@ describe("CardScanner", () => {
         }}
         onAdd={onAdd}
         onClose={vi.fn()}
+        onReview={vi.fn()}
         onNoneOfThese={vi.fn()}
       />,
     );

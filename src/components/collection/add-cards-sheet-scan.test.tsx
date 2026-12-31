@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import type { PrintingChoice } from "../../lib/collection/catalog-read";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
@@ -40,16 +40,17 @@ const mounts = { n: 0 };
 const readerOn = vi.fn();
 vi.mock("./scan/frame-reader", () => ({ useScanReader: (on: boolean) => (readerOn(on), { read: async () => null, ready: false }) }));
 vi.mock("./scan/card-scanner", () => ({
-  CardScanner: function FakeScanner({ layout, onAdd, onClose, listed }: { layout: string; onAdd: (g: typeof SOL, m: "fast" | "normal") => Promise<unknown>; onClose: () => void; listed: ReadonlyMap<string, number> }) {
+  CardScanner: function FakeScanner({ layout, onAdd, onClose, onReview, resting, listed }: { layout: string; onReview: () => void; resting: boolean; onAdd: (g: typeof SOL, m: "fast" | "normal") => Promise<unknown>; onClose: () => void; listed: ReadonlyMap<string, number> }) {
     const [mount] = useState(() => ++mounts.n);
     return (
-    <div data-testid="fake-scanner" data-layout={layout} data-mount={mount}>
+    <div data-testid="fake-scanner" data-layout={layout} data-mount={mount} data-resting={resting}>
       <span data-testid="tray">{listed.get(SOL.oracleId) ?? 0}</span>
       <button type="button" onClick={() => void onAdd(SOL, "fast").then((o) => outcomes.push(o))}>fast add</button>
       <button type="button" onClick={() => onAdd(SOL, "normal")}>normal add</button>
       <button type="button" onClick={() => void onAdd(SOL_MATCHED, "fast").then((o) => outcomes.push(o))}>fast add matched</button>
       <button type="button" onClick={() => void onAdd(TREASURE, "fast")}>add token</button>
       <button type="button" onClick={onClose}>close scanner</button>
+      <button type="button" onClick={onReview}>review the list</button>
     </div>
     );
   },
@@ -364,6 +365,68 @@ describe("AddCardsSheet: the scanner across the 768px line", () => {
     turn(true);
     expect(scanner.closest("[inert]")).toBeNull();
     expect(screen.getByRole("button", { name: copy.closeAria }).closest("[inert]")).toBeNull();
+  });
+});
+
+describe("AddCardsSheet: the Review shelf over the phone's camera (scanner release)", () => {
+  const PRICED = [printing({ prices: { nonfoil: 150 } })];
+  /** A phone's scanner with two copies of Sol Ring at $1.50 on the list, and the shelf up. */
+  async function shelf(onClose = vi.fn()) {
+    choices.mockResolvedValue(PRICED);
+    render(<AddCardsSheet mode="add" onClose={onClose} totalCards={10} scan />);
+    fireEvent.click(screen.getByRole("button", { name: scan.press }));
+    fireEvent.click(screen.getByRole("button", { name: "fast add" }));
+    fireEvent.click(screen.getByRole("button", { name: "fast add" }));
+    await waitFor(() => expect(outcomes).toHaveLength(2));
+    await act(async () => { await Promise.all(outcomes.map((o) => (o as { settled: Promise<boolean> }).settled)); });
+    fireEvent.click(screen.getByRole("button", { name: "review the list" }));
+    await screen.findByTestId("scan-shelf");
+    return onClose;
+  }
+  const scanner = () => screen.getByTestId("fake-scanner");
+
+  it("slides the list up over the open camera, which rests, with each line's price and the total", async () => {
+    await shelf();
+    expect(scanner().dataset.resting).toBe("true");
+    expect(scanner().closest("[inert]")).not.toBeNull();
+    const list = screen.getByTestId("scan-shelf");
+    expect(list.closest("[inert]")).toBeNull();
+    expect(list.textContent).toContain(`$1.50${copy.each}`);
+    expect(list.textContent).toContain("$3.00");
+    expect(screen.getByText(copy.summary(1, 2))).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: copy.reviewClose }));
+  });
+
+  it("goes back to the same scanner from its ✕, the camera above it and Escape, never closing the sheet", async () => {
+    const onClose = await shelf();
+    const mount = scanner().dataset.mount;
+    const ways = [
+      () => fireEvent.click(screen.getByRole("button", { name: copy.reviewClose })),
+      () => fireEvent.click(screen.getByTestId("scan-shelf-back")),
+      () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }),
+    ];
+    for (const back of ways) {
+      back();
+      await waitFor(() => expect(screen.queryByTestId("scan-shelf")).toBeNull());
+      expect(scanner().dataset.mount).toBe(mount);
+      expect(scanner().dataset.resting).toBe("false");
+      fireEvent.click(screen.getByRole("button", { name: "review the list" }));
+      await screen.findByTestId("scan-shelf");
+    }
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("asks before Clear takes every line off, then goes back to the camera", async () => {
+    await shelf();
+    fireEvent.click(screen.getByRole("button", { name: copy.clear.press }));
+    const ask = screen.getByRole("alertdialog");
+    expect(ask.textContent).toContain(copy.clear.title(2));
+    fireEvent.click(screen.getByRole("button", { name: copy.keep }));
+    expect(screen.getByTestId("tray").textContent).toBe("2");
+    fireEvent.click(screen.getByRole("button", { name: copy.clear.press }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: copy.clear.press }));
+    await waitFor(() => expect(screen.queryByTestId("scan-shelf")).toBeNull());
+    expect(screen.getByTestId("tray").textContent).toBe("0");
   });
 });
 
