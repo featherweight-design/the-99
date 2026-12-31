@@ -9,6 +9,7 @@ import { themeCopy } from "../../lib/copy/theme";
 import { themeNames } from "../../lib/copy/themes";
 import { tourAgainCopy } from "../../lib/copy/discovery";
 import { aboutMenuCopy } from "../../lib/copy/about";
+import { unsavedCardsKey } from "../../lib/collection/unsaved-cards";
 
 // Clerk's signOut is thenable — the component releases `busy` on rejection.
 const signOut = vi.fn(() => Promise.resolve());
@@ -36,6 +37,7 @@ vi.mock("../social/signature-picker", () => ({
 vi.mock("@clerk/nextjs", () => ({
   useUser: () => ({
     user: {
+      id: "user_ana",
       firstName: "Ana",
       lastName: "Ruiz",
       fullName: "Ana Ruiz",
@@ -486,6 +488,22 @@ describe("AccountMenu items", () => {
     await waitFor(() =>
       expect(screen.getByRole("menuitem", { name: shellCopy.accountMenu.signOut })).not.toHaveAttribute("aria-busy"),
     );
+  });
+
+  it("clears a list of cards not saved yet at Sign out, and puts it back when signing out fails", async () => {
+    const key = unsavedCardsKey("user_ana");
+    const line = { id: "l", oracleId: "o", name: "Sol Ring", imageUri: null, choices: [], printing: null, finish: "nonfoil", quantity: 1 };
+    window.localStorage.setItem(key, JSON.stringify({ v: 1, lines: [line], scanned: false, attempt: null }));
+    let fail = (_e: Error) => {};
+    signOut.mockReturnValueOnce(new Promise<void>((_, reject) => { fail = reject; }));
+    render(<AccountMenu panel="popover" theme="amonkhet" />);
+    fireEvent.click(trigger());
+    fireEvent.click(screen.getByRole("menuitem", { name: shellCopy.accountMenu.signOut }));
+    await waitFor(() => expect(signOut).toHaveBeenCalled());
+    expect(window.localStorage.getItem(key)).toBeNull();
+    fail(new Error("no"));
+    await waitFor(() => expect(window.localStorage.getItem(key)).toContain("Sol Ring"));
+    window.localStorage.removeItem(key);
   });
 
   it("signals Sign out with words plus a danger marker, never colour alone", () => {

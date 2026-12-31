@@ -30,6 +30,7 @@ import { creditsPageCopy } from "../../lib/copy/credits-page";
 import { joinCopy, signInCopy } from "../../lib/copy/join";
 import { warnsBeforeDelete, type HeldPaid } from "../../lib/payments/held-rule";
 import { clearRecent } from "../../lib/card-search/recent";
+import { clearUnsavedCards } from "../../lib/collection/unsaved-cards";
 import { held as heldMark, waiting as waitingMark } from "../ui/pending-mark";
 import { clearSavedFields } from "../ui/saved-fields";
 import { forgetThisDevice } from "../../lib/push/forget-device";
@@ -169,6 +170,8 @@ export function DeleteAccount({ facts, onClose, returnFocusRef, preview }: { fac
     // The session is already gone on Clerk's side; should Clerk's sign-out itself throw, a load of the landing is the way out
     // (READINESS clarification 7). Its token can outlive the session by about a minute, so that load is the fallback only.
     void clearSavedFields();
+    // Cards not saved yet go only now: a delete that fails leaves the account, and its list, as they were.
+    if (user) clearUnsavedCards(user.id);
     clerk.signOut({ redirectUrl: DELETED_HREF }).catch((e) => {
       captureClientError("settings.delete-sign-out", e);
       window.location.replace(DELETED_HREF);

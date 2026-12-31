@@ -120,6 +120,11 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   **The models outlast the scanner** (Hugh, 2026-12-27): the Add cards sheet holds them (`useScanReader`, `frame-reader.ts`)
   from its first Scan press until it closes, so Review and back to scanning opens on loaded models with no loading
   panel; only the camera stops while the list is read. The start-up marks belong to that load, not to each opening.
+  **An unsaved list is kept** (Hugh, 2026-12-30): the Add cards sheet writes its list to this browser under the reader's
+  key (`src/lib/collection/unsaved-cards.ts`, whose reader the shell names with `UnsavedCardsScope`) and puts it back at
+  the next open. Save, Discard, a pressed Sign out and Delete account clear it. One open sheet holds it at a time, across tabs
+  (Web Locks); a second tab's sheet keeps its own list as before. A save whose answer never came returns as a failed
+  save with its action id, so sending it again cannot add twice. `you own ×N` on a kept line is as it was when added.
   **The embedder runs on WebGPU where the phone has it** (2026-11-14; `src/lib/scan/webgpu.ts`): the lab's two phones
   matched WASM to a cosine of at least 0.9999995 on all 770 frames, with the embedder at 29ms against 82 (iPhone) and
   85 against 236 (Android); the detector was slower on WebGPU on both, so it stays on WASM. Two runtimes: the WASM build

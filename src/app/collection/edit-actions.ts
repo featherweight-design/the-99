@@ -11,6 +11,7 @@ import { invalidateCollectionReaders } from "../../lib/collection/invalidate";
 import { isFinish, type CollectionItemIdentity } from "../../lib/collection/key";
 import { warmCollectionList } from "../../lib/collection/payload";
 import type { PendingItem } from "../../lib/collection/pending";
+import { saveLanded } from "../../lib/collection/save-landed";
 import {
   applyCollectionChange, parseShortDecks, type ChangeResult, type EditRow, type ShortChoice, type ShortDeck,
 } from "../../lib/collection/write";
@@ -55,6 +56,13 @@ export async function settleCollectionWrite(): Promise<void> {
   const { userId, env } = await signedInEditorEnv();
   invalidateCollectionReaders(userId);
   after(async () => warmCollectionList(userId, await readerStoreForPage(userId), env));
+}
+
+/** Whether a save whose answer the sheet never heard was written, asked when its kept list comes back. */
+export async function collectionSaveLanded(actionId: string): Promise<boolean> {
+  const userId = await signedInEditor();
+  if (!isUuid(actionId)) throw new Error("bad action id");
+  return saveLanded(userId, actionId);
 }
 
 /** A sheet session is ten to forty cards; this is a bound on a request, not on a session. */

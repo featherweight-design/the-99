@@ -47,6 +47,7 @@ import { MomentsProvider } from "../moments/moments-provider";
 import { TargetsProvider } from "../discovery/targets-provider";
 import { CardSearchRoot } from "../card-search/card-search";
 import { AddCardsHost } from "../collection/add-cards-host";
+import { UnsavedCardsScope } from "../collection/unsaved-cards-scope";
 import { CreditUsesProvider } from "../credits/credit-uses-provider";
 import { HelpRoot } from "../help/help-root";
 import { unseenCount } from "../../lib/feed/read";
@@ -210,6 +211,7 @@ export default async function Shell({
       <CollectionEditScope>
       {/* The Add cards sheet from any page (add a card from anywhere, READINESS O5): around the search root, whose Add
           several cards opens it. `totalCards` is the receipt's `4,492 → 4,493 cards`. */}
+      <UnsavedCardsScope userId={userId}>
       <AddCardsHost totalCards={stats.totalCards}>
       <CardSearchRoot userId={userId}>
       <HelpRoot>
@@ -272,6 +274,7 @@ export default async function Shell({
       </HelpRoot>
       </CardSearchRoot>
       </AddCardsHost>
+      </UnsavedCardsScope>
       </CollectionEditScope>
       </MomentsProvider>
       </TargetsProvider>
