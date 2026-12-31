@@ -95,6 +95,24 @@ describe("the game this device holds", () => {
     expect(screen.getByRole("region", { name: copy.inProgressAria })).toBeTruthy();
   });
 
+  it("names no turn and no round for a game with turns off", async () => {
+    keep(base);
+    await draw(TABLES.T1);
+    const card = () => screen.getByRole("region", { name: copy.inProgressAria });
+    expect(card().textContent).toContain(copy.savedPhoneYou);
+    expect(card().textContent).toContain("Round 1");
+    cleanup();
+    keep({ ...base, config: { ...base.config, turns: false } });
+    await draw(TABLES.T1);
+    expect(card().textContent).toContain(copy.savedPhoneNoTurn);
+    expect(card().textContent).toContain(copy.savedDeviceNoTurn);
+    expect(card().textContent).not.toMatch(/turn|round/i);
+    cleanup();
+    keep({ ...finished, config: { ...finished.config, turns: false } });
+    await draw(TABLES.T1);
+    expect(screen.getByRole("region", { name: copy.lastAria }).textContent).not.toMatch(/round/i);
+  });
+
   it("shows the last game, not logged until the viewer logs from the table after it ended (S6, ruling 4)", async () => {
     keep(finished);
     await draw({ ...TABLES.T1, loggedAt: new Date(ENDED - 10 * 60_000) });

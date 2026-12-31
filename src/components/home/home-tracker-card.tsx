@@ -21,7 +21,7 @@ const copy = trackerCopy.entry;
 const KICKER = "font-mono text-[10.5px] leading-[14px] font-medium uppercase tracking-[.14em] text-[color:var(--accent-text)]";
 const TITLE = "m-0 font-display text-[18px] leading-[25px] font-bold text-[color:var(--fg)]";
 
-type Live = { href: string; players: number; round: number; length: string; art: string[]; readAt: number; startedAt: number };
+type Live = { href: string; players: number; /** Null with turns off: the game has no round. */ round: number | null; length: string; art: string[]; readAt: number; startedAt: number };
 
 /** The device's held game for this account while it is still being played, read after mount. A finished one reads as none (C3). */
 function useLiveGame(marker: string): { read: boolean; live: Live | null } {
@@ -42,7 +42,7 @@ function useLiveGame(marker: string): { read: boolean; live: Live | null } {
         live: {
           href: held.own ? "/play?from=resume" : `/friends/table/${held.tableId}/play`,
           players: players.length,
-          round: game.round,
+          round: game.turns ? game.round : null,
           length: gameLength(now - startedAt),
           art: players.flatMap((p) => (p.art ? [p.art] : [])),
           readAt: now,
