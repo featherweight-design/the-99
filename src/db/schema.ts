@@ -420,6 +420,54 @@ export const manapoolSealedPrices = pgTable("manapool_sealed_prices", {
 }, (t) => [primaryKey({ columns: [t.productId, t.languageId, t.day] })]);
 
 /**
+ * What a sealed Commander deck costs at each store, one row per deck, edition, store and day (precon prices, design
+ * handoff `design_handoff_the99_precon_prices`). `deck_key` is the deck's set and folded name (`deckPriceKey`), never a
+ * `precons.file_name`: an announced deck has a price before it has a list, and the key stays the same after.
+ *
+ * Mana Pool lists only what is for sale and Card Kingdom keeps a price at `quantity` 0, so a deck is for sale while its
+ * newest row is the store's newest day and its `quantity` is not 0 (null: TCGplayer gives no count). `inside_cents` is
+ * what the box's own cards cost bought one by one at that store that day, null when one has no price there or the list
+ * is not out. `checked_at` is when the run read the store. Catalog data: no reader owns a row.
+ */
+export const preconPrices = pgTable("precon_prices", {
+  deckKey: text("deck_key").notNull(),
+  edition: text("edition").notNull(),
+  store: text("store").notNull(),
+  day: date("day", { mode: "string" }).notNull(),
+  priceCents: integer("price_cents").notNull(),
+  marketCents: integer("market_cents"),
+  quantity: integer("quantity"),
+  insideCents: integer("inside_cents"),
+  url: text("url").notNull(),
+  checkedAt: timestamp("checked_at", { withTimezone: true }).notNull(),
+}, (t) => [
+  primaryKey({ columns: [t.deckKey, t.edition, t.store, t.day] }),
+  index("precon_prices_store_day_idx").on(t.store, t.day),
+  check("precon_prices_edition_check", sql`${t.edition} in ('regular', 'premium', 'collector')`),
+  check("precon_prices_store_check", sql`${t.store} in ('manapool', 'tcgplayer', 'cardkingdom')`),
+  check("precon_prices_price_check", sql`${t.priceCents} > 0`),
+]);
+
+/**
+ * A reader's price alert on a sealed precon: tell me when it costs `target_cents` or less. It names no store, because it
+ * follows the reader's (`user_prefs.preferred_store`). It goes off once: the run that tells the reader deletes the row
+ * (`noticePreconAlerts`), as does adding the precon to the collection. `deck_name` is the deck as the reader saw it, for a
+ * deck with no list yet. Per-user, so it is in `PURGE_ORDER`; no cached page reads it, so it has no `user_data_touch`.
+ */
+export const preconAlerts = pgTable("precon_alerts", {
+  userId: text("user_id").notNull(),
+  deckKey: text("deck_key").notNull(),
+  edition: text("edition").notNull(),
+  deckName: text("deck_name").notNull(),
+  targetCents: integer("target_cents").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  primaryKey({ columns: [t.userId, t.deckKey, t.edition] }),
+  check("precon_alerts_edition_check", sql`${t.edition} in ('regular', 'premium', 'collector')`),
+  check("precon_alerts_target_check", sql`${t.targetCents} between 1 and 10000000`),
+]);
+
+/**
  * Each account's collection value, one row per store and day (collection value over time, design handoff
  * `design_handoff_the99_collection_value`, Q1: Hugh 2026-12-17). Written by every price run AFTER its own transaction
  * commits (`recordCollectionValues`, `src/lib/collection/value.ts`), for the day that run's history wrote, so the
