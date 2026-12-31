@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How a card gets matched</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1628px;min-height:598px;box-sizing:border-box;padding:64px;display:flex;flex-direction:column;gap:40px;background:#14161D;color:#E6E8F0;font-family:Inter,system-ui,sans-serif">
+<div style="display:flex;flex-direction:column;gap:12px"><h1 style="margin:0;font-size:40px;font-weight:600">How a card gets matched</h1><p style="margin:0;font-size:20px;line-height:1.5;color:#B4B9CA;max-width:1200px;text-wrap:pretty">No credits and no AI. These rules decide what you see.</p></div>
+<div style="display:flex;gap:56px;align-items:flex-start"><section style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:16px"><h2 style="margin:0;font-size:24px;font-weight:600">What counts as new</h2><p style="margin:0;font-size:18px;line-height:1.55;color:#C9CDDA;text-wrap:pretty">Any card added in the time you pick, scanned or added by hand. It works for cards you’ve already added.</p><p style="margin:0;font-size:18px;line-height:1.55;color:#C9CDDA;text-wrap:pretty">Only copies that no deck has taken. Basic lands are left out, and so is the first upload that started a collection.</p></section><section style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:16px"><h2 style="margin:0;font-size:24px;font-weight:600">When a card stands out</h2><p style="margin:0;font-size:18px;line-height:1.55;color:#C9CDDA;text-wrap:pretty">It completes a two-card combo with a card in the deck, or players with the same commander run it far more often than other decks do.</p><p style="margin:0;font-size:18px;line-height:1.55;color:#C9CDDA;text-wrap:pretty">Our card labels give the reason when they can, such as “Joins 17 other drain cards.” Combos that need a third card don’t count.</p><p style="margin:0;font-size:18px;line-height:1.55;color:#C9CDDA;text-wrap:pretty">Each card appears once, under its best deck. “1 more deck” opens Find a deck for that card.</p></section><section style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:16px"><h2 style="margin:0;font-size:24px;font-weight:600">What the test showed</h2><p style="margin:0;font-size:18px;line-height:1.55;color:#C9CDDA;text-wrap:pretty">On the staging copy of your decks, 25 of 63 cards stood out. 18 went to Goblins, 3 to Kratos, and 1 each to four other decks.</p><p style="margin:0;font-size:18px;line-height:1.55;color:#C9CDDA;text-wrap:pretty">New commanders have little play data, so for those the labels need to find matches by themselves. That part isn’t tested yet, and it’s the first thing to check in the build.</p></section></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1628,"height":598}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
